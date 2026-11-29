@@ -356,13 +356,14 @@ const move = async (p: BoardPost, dir: -1 | 1) => {
           >
             {{ it.label }}
             <em v-if="!it.ready">준비 중</em>
+            <b v-if="it.warn" class="ops-warn" :title="it.warn">{{ it.warn.split(' · ')[0] }}</b>
           </button>
         </div>
       </nav>
 
       <div class="ops-main">
       <div class="adm-head">
-        <h1>{{ menuItem?.label ?? '운영' }}</h1>
+        <h1>{{ menuItem?.label ?? '운영' }}<span v-if="menuItem?.warn" class="ops-warn h">{{ menuItem.warn }}</span></h1>
         <p>{{ menuItem?.desc }}</p>
       </div>
 
@@ -682,6 +683,9 @@ const move = async (p: BoardPost, dir: -1 | 1) => {
 .ops-need { margin-top: 8px !important; color: #2a3f8f !important; font-weight: 700; }
 .adm-head { margin-bottom: 20px; }
 .adm-head h1 { margin: 0 0 6px; font-size: 24px; font-weight: 800; color: #111827; }
+.ops-warn { margin-left: 6px; font-size: 12px; font-weight: 700; color: #dc2626; }   /* 메뉴 이름 옆 빨간 경고(저장소 스위치 '임시 · 건드리지 마세요') */
+.ops-item.on .ops-warn { color: #fecaca; }
+.ops-warn.h { margin-left: 10px; font-size: 14px; vertical-align: 3px; }
 .adm-head p { margin: 0; font-size: 13px; color: #6b7280; }
 .adm-head b { color: #1f3a72; }
 .adb-err { margin: 0 0 12px; font-size: 12.5px; color: #c62828; }
