@@ -913,7 +913,9 @@ const fetchRealTradeRowsForMonth = async (
     const first = await requestJson(buildPageUrl(1));
     // 한도 초과 · 키 오류도 200 으로 올 때가 있다 — 그걸 '거래 0건'으로 받아 저장하면
     // 그 달이 한동안(지난 달은 1년) 빈 채로 굳는다. 오류로 던져 저장하지 않는다
-    const code = String(first?.response?.header?.resultCode ?? '000');
+    // 정상 응답 꼴(response.header)이 아니면 오류 — data.go.kr 이 'OpenAPI_ServiceResponse(HTTP 에러)' 꼴로 줄 때 결과 코드가 비어 '정상 0건'으로 저장됐다(2026-11-29 9 · 10 · 11월 0건)
+    if (!first?.response?.header) throw new Error(`응답 오류 ${String(first?.OpenAPI_ServiceResponse?.cmmMsgHeader?.returnAuthMsg ?? first?.OpenAPI_ServiceResponse?.cmmMsgHeader?.errMsg ?? '')}`.trim());
+    const code = String(first.response.header.resultCode ?? '000');
     if (!/^0+$/.test(code)) throw new Error(`${code} ${String(first?.response?.header?.resultMsg ?? '')}`.trim());
     const rawRows = asArray(first?.response?.body?.items?.item);
     const totalCount = Number(first?.response?.body?.totalCount ?? rawRows.length) || rawRows.length;
@@ -1054,7 +1056,9 @@ const fetchMonthWithRetry = async (
   const hit = await readCache<MonthFetchResult>('cacheTradeMonth', id, monthCacheTtl(dealYmd));
   // 빈 달은 정상 응답으로 확인된 것(checked)만 믿는다 — 표 없이 예전에 저장된 0건은 오류 응답이 '0건'으로 굳은 것일 수 있어 다시 받는다.
   // 예전엔 0건이면 늘 다시 받아, 거래 없는 달이 많은 빌라 · 작은 구는 열 때마다 국토부를 불렀다(2026-11-10)
-  if (hit && !hit.error && (hit.rows.length > 0 || hit.checked)) return hit;
+  // 최근 석 달의 '0건'은 믿지 않고 다시 묻는다 — 9 · 10 · 11월이 0건으로 저장돼 1년 거래가 315건 → 261건으로 줄어 보였다(2026-11-29). 지난 달들은 0건도 그대로 믿는다
+  const recentMonth = monthCacheTtl(dealYmd) < 48 * 60 * 60 * 1000;
+  if (hit && !hit.error && (hit.rows.length > 0 || (hit.checked && !recentMonth))) return hit;
   // 403 으로 막아 둔 API 는 국토부만 안 부른다 — DB 에 받아 둔 달(새벽 적재 · 다른 사람)은 위에서 먼저 쓴다.
   // 예전엔 이 검사가 DB 보다 앞이라, 그날 한 번 403 이 나면 DB 에 있는 전월세까지 하루 내내 0건이었다(2026-11-10 상록구 아파트 전월세)
   if (deniedPaths().includes(path)) return { rows: [], error: '403 (data.go.kr 해당 데이터셋 활용신청/승인 필요 — 오늘은 다시 부르지 않음)', typeLabel: '' };
@@ -1120,6 +1124,7 @@ const fetchDongTitleRows = async (bCode10: string): Promise<Record<string, unkno
   };
   const first = await call(1);
   // 한도 초과 · 키 오류도 200 으로 올 때가 있다 — 그때 0 을 내면 '세대 없음'과 구분이 안 된다. 오류로 던진다
+  if (!first?.response?.header) throw new Error('건축물대장 조회 실패(응답 오류)');   // 정상 응답 꼴이 아니면 오류(결과 코드가 비어 정상으로 쳤다, 2026-11-29)
   const code = String(first?.response?.header?.resultCode ?? '00');
   if (!/^0+$/.test(code)) throw new Error(`건축물대장 조회 실패(${code} ${String(first?.response?.header?.resultMsg ?? '')})`);
   const total = Number(first?.response?.body?.totalCount ?? 0) || 0;
@@ -1185,6 +1190,7 @@ export const fetchBuildingFacts = async (bCode10: string, jibun: string): Promis
   url.searchParams.set('pageNo', '1');
   url.searchParams.set('_type', 'json');
   const json = await requestJson(url);
+  if (!json?.response?.header) throw new Error('건축물대장 조회 실패(응답 오류)');   // 정상 응답 꼴이 아니면 오류
   const code = String(json?.response?.header?.resultCode ?? '00');
   if (!/^0+$/.test(code)) throw new Error(`건축물대장 조회 실패(${code})`);
   const rows = asArray(json?.response?.body?.items?.item) as Record<string, unknown>[];
@@ -1221,7 +1227,8 @@ export const fetchUnitSupply = async (bCode10: string, jibun: string, dong: stri
     url.searchParams.set('pageNo', '1');
     url.searchParams.set('_type', 'json');
     const json = await requestJson(url);
-    const code = String(json?.response?.header?.resultCode ?? '00');
+    if (!json?.response?.header) throw new Error('건축물대장 조회 실패(응답 오류)');   // 정상 응답 꼴이 아니면 오류
+  const code = String(json?.response?.header?.resultCode ?? '00');
     if (!/^0+$/.test(code)) throw new Error(`건축물대장 조회 실패(${code})`);
     return asArray(json?.response?.body?.items?.item);
   };
@@ -1257,7 +1264,8 @@ export const fetchComplexSupplies = async (bCode10: string, jibun: string): Prom
     url.searchParams.set('pageNo', String(pageNo));
     url.searchParams.set('_type', 'json');
     const json = await requestJson(url);
-    const code = String(json?.response?.header?.resultCode ?? '00');
+    if (!json?.response?.header) throw new Error('건축물대장 조회 실패(응답 오류)');   // 정상 응답 꼴이 아니면 오류
+  const code = String(json?.response?.header?.resultCode ?? '00');
     if (!/^0+$/.test(code)) throw new Error(`건축물대장 조회 실패(${code})`);
     return { rows: asArray(json?.response?.body?.items?.item), total: Number(json?.response?.body?.totalCount) || 0 };
   };
