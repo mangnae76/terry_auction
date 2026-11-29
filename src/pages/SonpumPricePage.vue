@@ -388,19 +388,37 @@ const trendSvg = computed(() => {
   const t = trendData.value; if (!t) return null;
   const pts = t.months.map((m, i) => ({ i, v: m.med, label: m.label })).filter((p) => p.v != null) as Array<{ i: number; v: number; label: string }>;
   if (pts.length < 2) return null;
-  const W = 560, H = 210, x0 = 48, x1 = W - 34, y0 = 24, y1 = 176;
+  const W = 600, H = 214, x0 = 46, x1 = W - 92, y0 = 30, y1 = 172;   // 오른쪽 여백 — 시작 · 이번 달 값을 선 밖에 적는다(선과 겹쳤다)
   const vs = pts.map((p) => p.v); const lo = Math.min(...vs); const hi = Math.max(...vs); const pad = Math.max((hi - lo) * 0.15, hi * 0.03);
   const mn = lo - pad, mx = hi + pad;
   const last = t.months.length - 1; const X = (i: number) => x0 + ((x1 - x0) * i) / last; const Y = (v: number) => y1 - ((y1 - y0) * (v - mn)) / (mx - mn);
   const step = (mx - mn) / 3; const grid = [1, 2].map((k) => mn + step * k);
+  // 달 이름 — 점 하나가 한 달. 매달 적되(24개월이면 두 달마다) 첫 달 · 1월에만 해를 붙인다
+  const every = last > 12 ? 2 : 1;
+  const labels = t.months.map((m, i) => { const [yy, mm] = m.label.split('.'); const mo = Number(mm); return { x: X(i), mo: `${mo}월`, yr: i === 0 || mo === 1 ? `${yy}년` : '' }; }).filter((_, i) => i % every === 0 || i === last);
+  const first = pts[0]; const lastP = pts[pts.length - 1];
   return {
     W, H, x0, x1,
     path: pts.map((p, k) => `${k ? 'L' : 'M'}${X(p.i).toFixed(1)} ${Y(p.v).toFixed(1)}`).join(' '),
-    dots: pts.map((p, k) => ({ x: X(p.i), y: Y(p.v), last: k === pts.length - 1, v: p.v })),
-    base: Y(pts[0].v),
+    dots: pts.map((p, k) => ({ x: X(p.i), y: Y(p.v), now: k === pts.length - 1 && p.i === last, v: p.v })),
+    base: Y(first.v), baseTx: `시작 ${manWon(first.v)}만`,
+    nowTx: lastP.i === last ? `이번 달 ${manWon(lastP.v)}만` : '',
+    // 두 글이 겹치면 이번 달 글을 위 · 아래로 비킨다
+    nowLabelY: (() => { const ny = Y(lastP.v) + 4; const by = Y(first.v) + 4; return Math.abs(ny - by) < 14 ? (ny <= by ? by - 14 : by + 14) : ny; })(),
     grid: grid.map((g) => ({ y: Y(g), t: Math.round(g / 1e4).toLocaleString('ko-KR') })),
-    labels: t.months.map((m, i) => ({ x: X(i), t: m.label })).filter((_, i) => i % (last > 12 ? 4 : 2) === 0),
+    labels,
   };
+});
+/** 한 줄 결론 — 이 카드로 알아야 할 것: 요즘 이 동 빌라 평당가가 오르나 내리나(범위가 0을 넘나들면 단정하지 않는다) */
+const trendMsg = computed(() => {
+  const t = trendData.value; if (!t || !t.now.med) return '';
+  const w = TREND_WINS.find((x) => x[0] === trendWin.value)?.[1] ?? '';
+  const c = t.cmp[0];
+  if (!c) return `최근 ${w} 평당가 가운데값은 ${manWon(t.now.med)}만입니다.`;
+  if (c.pct == null) return `최근 ${w} 평당가 가운데값은 ${manWon(t.now.med)}만입니다. 1년 전 같은 기간은 거래가 적어 비교하지 않습니다.`;
+  if (c.verdict === '상승') return `1년 전보다 평당가가 ${pctTx(c.pct)} 올랐습니다. 거래를 바꿔 다시 계산해도 오름이라 오름세로 볼 수 있습니다.`;
+  if (c.verdict === '하락') return `1년 전보다 평당가가 ${pctTx(c.pct)} 내렸습니다. 거래를 바꿔 다시 계산해도 내림이라 내림세로 볼 수 있습니다.`;
+  return `1년 전보다 ${pctTx(c.pct)}이지만, 거래에 따라 오름 · 내림이 갈려 방향을 단정하기 어렵습니다(보합에 가깝다).`;
 });
 const manWon = (v: number) => `${Math.round(v / 1e4).toLocaleString('ko-KR')}`;
 const pctTx = (v: number | null) => { if (v == null) return '-'; const t = v.toFixed(1); return t === '-0.0' || t === '0.0' ? '0.0%' : `${v > 0 ? '+' : ''}${t}%`; };   // -0.0% 로 나오지 않게
@@ -1757,6 +1775,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
   <!-- 빌라 가격동향(시안 v7) — 시세분석 표 아래. 반경(또는 동 전체) 안 매매 실거래 평당가, 비교는 중개거래만 -->
   <section v-if="trendOn && !fs" class="pa pa-card mk-trend" aria-label="빌라 가격동향">
     <div class="mk-th"><span class="pa-tag">동향</span><h3>빌라 가격동향</h3><span class="mk-sub">{{ region?.dong ?? '' }} 전체 · 연립다세대 · 매매 실거래 평당가 · 최근 2년 실거래로 계산(위 조회 · 필터와 따로)</span><span class="mk-win" role="radiogroup" aria-label="묶음 기간"><button v-for="[w, t] in TREND_WINS" :key="w" type="button" role="radio" :aria-checked="trendWin === w" :class="{ on: trendWin === w }" @click="trendWin = w">{{ t }}</button></span></div>
+    <p v-if="trendMsg" class="mk-msg">{{ trendMsg }}</p>
     <div v-if="!trendData" class="mk-tw"><p class="mk-mini">2년치 실거래를 받는 중이거나, 거래가 없습니다.</p></div>
     <div v-else class="mk-tw">
       <div class="mk-tl">
@@ -1770,15 +1789,18 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
         <div class="mk-line"><span class="lb">매물 소화기간</span><template v-if="dmListings && dongMonthly">네이버 매물수 {{ dmListings.toLocaleString('ko-KR') }}건 ÷ 월평균 거래 {{ dongMonthly.toFixed(1) }}건 = {{ (dmListings / dongMonthly).toFixed(1) }}개월<template v-if="dmListings / dongMonthly >= 12">(약 {{ (dmListings / dongMonthly / 12).toFixed(1) }}년)</template></template><template v-else>수요분석에서 총 매물수를 넣으면 계산합니다</template></div>
       </div>
       <div class="mk-tr">
-        <svg v-if="trendSvg" :viewBox="`0 0 ${trendSvg.W} ${trendSvg.H}`" role="img" aria-label="월별 평당가 가운데값">
-          <g v-for="g in trendSvg.grid" :key="g.y"><line :x1="trendSvg.x0" :x2="trendSvg.x1" :y1="g.y" :y2="g.y" stroke="currentColor" stroke-opacity=".12" /><text :x="trendSvg.x0 - 8" :y="g.y + 4" font-size="12" fill="currentColor" fill-opacity=".55" text-anchor="end">{{ g.t }}</text></g>
-          <line :x1="trendSvg.x0" :x2="trendSvg.x1" :y1="trendSvg.base" :y2="trendSvg.base" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="4 4" />
+        <svg v-if="trendSvg" :viewBox="`0 0 ${trendSvg.W} ${trendSvg.H}`" role="img" aria-label="달마다 평당가 가운데값">
+          <text :x="trendSvg.x0 - 8" y="14" font-size="11" fill="currentColor" fill-opacity=".55" text-anchor="end">만원/평</text>
+          <g v-for="g in trendSvg.grid" :key="g.y"><line :x1="trendSvg.x0" :x2="trendSvg.x1" :y1="g.y" :y2="g.y" stroke="currentColor" stroke-opacity=".1" /><text :x="trendSvg.x0 - 8" :y="g.y + 4" font-size="11" fill="currentColor" fill-opacity=".5" text-anchor="end">{{ g.t }}</text></g>
+          <line :x1="trendSvg.x0" :x2="trendSvg.x1" :y1="trendSvg.base" :y2="trendSvg.base" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4" />
+          <text :x="trendSvg.x1 + 10" :y="trendSvg.base + 4" font-size="11" fill="currentColor" fill-opacity=".6">{{ trendSvg.baseTx }}</text>
           <path :d="trendSvg.path" fill="none" stroke="#2b6df3" stroke-width="2" />
-          <g v-for="(d, i) in trendSvg.dots" :key="i"><circle :cx="d.x" :cy="d.y" :r="d.last ? 5 : 3" fill="#2b6df3" /><text v-if="d.last" :x="d.x" :y="d.y - 10" font-size="13" font-weight="800" fill="#2b6df3" text-anchor="middle">{{ manWon(d.v) }}</text></g>
-          <text v-for="l in trendSvg.labels" :key="l.t" :x="l.x" :y="trendSvg.H - 10" font-size="12" fill="currentColor" fill-opacity=".6" text-anchor="middle">{{ l.t }}</text>
+          <g v-for="(d, i) in trendSvg.dots" :key="i"><circle :cx="d.x" :cy="d.y" :r="d.now ? 4.5 : 3" :fill="d.now ? 'var(--surface, #fff)' : '#2b6df3'" stroke="#2b6df3" :stroke-width="d.now ? 2 : 0" /></g>
+          <text v-if="trendSvg.nowTx" :x="trendSvg.x1 + 10" :y="trendSvg.nowLabelY" font-size="12" font-weight="700" fill="#2b6df3">{{ trendSvg.nowTx }}</text>
+          <g v-for="l in trendSvg.labels" :key="l.x"><text :x="l.x" :y="trendSvg.H - 22" font-size="11" fill="currentColor" fill-opacity=".65" text-anchor="middle">{{ l.mo }}</text><text v-if="l.yr" :x="l.x" :y="trendSvg.H - 8" font-size="11" fill="currentColor" fill-opacity=".45" text-anchor="middle">{{ l.yr }}</text></g>
         </svg>
         <p v-else class="mk-mini">달마다 거래가 모자라 선을 그리지 않습니다.</p>
-        <div class="mk-mini">월별 평당가 가운데값(만) · 점선은 첫 달 · {{ trendData.cmp.length ? `${TREND_WINS.find((x) => x[0] === trendWin)?.[1]}씩 묶어 비교 · ` : '' }} {{ trendData.cmp.length ? `비교 거래 12개월 전 ${trendData.cmp[0].nThen}건 / ` : '' }}최근 {{ trendData.now.n }}건</div>
+        <div class="mk-leg"><span><i class="d" />점 하나 = 한 달 매매 평당가 가운데값(중개거래)</span><span><i class="l" />점선 = 시작 달 값</span><span><i class="o" />이번 달(아직 거래가 다 안 들어옴)</span></div>
       </div>
     </div>
   </section>

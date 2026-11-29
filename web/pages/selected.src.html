@@ -1715,6 +1715,13 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 .mk-trend .mk-line .lb { display: inline-block; margin-right: 8px; font-size: 12px; color: var(--muted); }
 .mk-trend .mk-tr { display: grid; gap: 6px; min-width: 0; color: var(--text); }
 .mk-trend .mk-tr svg { width: 100%; height: auto; }
+.mk-trend .mk-msg { margin: 0; padding: 10px 12px; border-radius: 8px; background: rgba(43, 109, 243, .07); font-size: 14px; color: var(--text); line-height: 1.5; }   /* 한 줄 결론 */
+.mk-trend .mk-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
+.mk-trend .mk-leg span { display: inline-flex; align-items: center; gap: 5px; }
+.mk-trend .mk-leg i { display: inline-block; flex: none; }
+.mk-trend .mk-leg i.d { width: 7px; height: 7px; border-radius: 50%; background: #2b6df3; }
+.mk-trend .mk-leg i.l { width: 16px; border-top: 1.5px dashed currentColor; opacity: .6; }
+.mk-trend .mk-leg i.o { width: 9px; height: 9px; border-radius: 50%; border: 2px solid #2b6df3; box-sizing: border-box; }
 @media (max-width: 900px) { .mk-trend .mk-tw { grid-template-columns: 1fr; } }
 .pa.mk-v .map .legend .lg-me { width: 19px; height: 19px; vertical-align: -4px; margin-right: 1px; }
 .pa.mk-v .map .mk-pop { position: absolute; z-index: 1000; min-width: 0; padding: 8px 10px; border-radius: 8px; background: var(--surface); color: var(--text); box-shadow: 0 6px 20px rgba(0, 0, 0, .18); font-size: 12px; line-height: 1.35; }
