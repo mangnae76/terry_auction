@@ -1782,9 +1782,9 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
         <div class="mk-cap">최근 {{ TREND_WINS.find((x) => x[0] === trendWin)?.[1] }} 평당가 가운데값</div>
         <div class="mk-hl"><span class="mk-v">{{ trendData.now.med ? manWon(trendData.now.med) : '-' }}<small>만</small></span><span class="mk-say">{{ trendData.cmp.length ? `12개월 전 대비 ${trendData.cmp[0].verdict || '거래 부족'}` : '2년은 그 전 2년 자료를 받지 않아 비교하지 않습니다' }}</span></div>
         <div v-if="trendData.cmp.length" class="mk-st3" :style="{ gridTemplateColumns: `repeat(${trendData.cmp.length}, minmax(0, 1fr))` }">
-          <div v-for="c in trendData.cmp" :key="c.k"><span class="k">{{ c.k }}개월 전 대비 변화율</span><b :class="c.pct == null ? '' : c.pct > 0 ? 'up' : 'dn'">{{ pctTx(c.pct) }}</b><span class="r">{{ c.lo == null ? `거래 ${c.nThen}건` : `${pctTx(c.lo)} ~ ${pctTx(c.hi)}` }}</span></div>
+          <div v-for="c in trendData.cmp" :key="c.k"><span class="k">{{ c.k }}개월 전 대비 변화율</span><b :class="c.pct == null ? '' : c.pct > 0 ? 'up' : 'dn'">{{ pctTx(c.pct) }}</b><span class="r">{{ c.lo == null ? `거래 ${c.nThen}건` : `변화율 범위 ${pctTx(c.lo)} ~ ${pctTx(c.hi)}` }}</span></div>
         </div>
-        <div v-if="trendData.cmp.length" class="mk-mini">작은 글씨 = 거래 몇 건이 달랐어도 나올 수 있는 변화율 범위입니다. 범위가 모두 +면 오름, 모두 −면 내림, +와 −가 섞이면 판단어려움입니다. 묶음 거래가 3건 아래면 비교하지 않습니다.</div>
+        <div v-if="trendData.cmp.length" class="mk-mini">변화율 범위 = 거래 몇 건이 달랐어도 나올 수 있는 변화율 범위입니다. 범위가 모두 +면 오름, 모두 −면 내림, +와 −가 섞이면 판단어려움입니다. 묶음 거래가 3건 아래면 비교하지 않습니다.</div>
         <div class="mk-line"><span class="lb">직거래</span>최근 1년 {{ trendData.direct.n.toLocaleString('ko-KR') }}건({{ trendData.direct.share.toFixed(1) }}%)<template v-if="trendData.direct.gap != null"> · 같은 기간 중개거래보다 평당가 {{ Math.abs(trendData.direct.gap).toFixed(1) }}% {{ trendData.direct.gap >= 0 ? '낮음' : '높음' }}</template></div>
         <div class="mk-line"><span class="lb">매물 소화기간</span><template v-if="dmListings && dongMonthly">네이버 매물수 {{ dmListings.toLocaleString('ko-KR') }}건 ÷ 월평균 거래 {{ dongMonthly.toFixed(1) }}건 = {{ (dmListings / dongMonthly).toFixed(1) }}개월<template v-if="dmListings / dongMonthly >= 12">(약 {{ (dmListings / dongMonthly / 12).toFixed(1) }}년)</template></template><template v-else>수요분석에서 총 매물수를 넣으면 계산합니다</template></div>
       </div>
