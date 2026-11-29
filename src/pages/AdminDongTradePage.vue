@@ -246,11 +246,11 @@ onMounted(() => {
 });
 onBeforeUnmount(() => { barObserver?.disconnect(); });
 // 웹 경로 표시에 지금 탭 이름을 알린다 — '홈 › 시장분석 › 실거래분석 › 수요공급'
-const TAB_LABEL: Record<string, string> = { map: '랭킹지도', top: '거래랭킹', bld: '건물랭킹', supply: '수요분석', table: '지역별분석', dist: '유형분포', detail: '상세분포', deals: '거래상세', case: '시세분석', auc: '낙찰분석' };
+const TAB_LABEL: Record<string, string> = { map: '랭킹지도', top: '거래랭킹', bld: '건물랭킹', supply: '수요분석', table: '지역별분석', dist: '유형분포', detail: '상세분포', deals: '거래상세', case: '실거래분석', auc: '낙찰분석' };
 const tellTab = () => {
   if (!webEmbed) return;
   const label = TAB_LABEL[listView.value];
-  window.dispatchEvent(new CustomEvent('adm:tab', { detail: { trail: [props.rankMode ? '랭킹분석' : props.sonMode ? '시세예측' : '실거래분석', label] } }));
+  window.dispatchEvent(new CustomEvent('adm:tab', { detail: { trail: [props.rankMode ? '랭킹분석' : props.sonMode ? '시세분석' : '실거래분석', label] } }));
 };
 watch([listView, dong], tellTab);
 onMounted(tellTab);
@@ -1254,7 +1254,7 @@ const downloadCsv = () => {
         <nav v-else-if="all.length > 0 || listView === 'case' || listView === 'auc'" class="adm-view-tabs" role="tablist">
               <button v-if="props.sonMode" type="button" role="tab" :aria-selected="listView === 'supply'" :class="{ on: listView === 'supply' }" @click="listView = 'supply'">수요분석</button>
               <!-- 경매지번 — 시장분석 › 경매지번 분석 화면을 그대로(주소 줄 · 종류 · 기간 · 내비 · 표 · 저장). 주소 줄은 위 고르는 줄 자리에 -->
-              <button v-if="props.sonMode" type="button" role="tab" :aria-selected="listView === 'case'" :class="{ on: listView === 'case' }" @click="listView = 'case'">시세분석</button>
+              <button v-if="props.sonMode" type="button" role="tab" :aria-selected="listView === 'case'" :class="{ on: listView === 'case' }" @click="listView = 'case'">실거래분석</button>
               <button v-if="props.sonMode && isOps" type="button" role="tab" :aria-selected="listView === 'auc'" :class="{ on: listView === 'auc' }" @click="listView = 'auc'">낙찰분석<span class="adm-chip son-op">운영</span></button>
               <template v-if="!props.sonMode">
               <button type="button" role="tab" :aria-selected="listView === 'table'" :class="{ on: listView === 'table' }" @click="listView = 'table'">지역별분석</button>
