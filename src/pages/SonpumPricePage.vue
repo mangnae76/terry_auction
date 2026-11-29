@@ -377,9 +377,9 @@ const trendData = computed(() => {
       return true;
     })
     .map((r) => ({ ymd: r.contractDate.replace(/\D/g, ''), perPy: r.price / (r.areaM2 / PY), direct: r.kind === '직거래' }));
-  return rows.length ? priceTrend(rows, trendEnd.value, trendWin.value) : null;
+  return rows.length ? priceTrend(rows, new Date(), trendWin.value) : null;
 });
-/** 동향 기준일 — 지난달 · 이번 달은 실거래 신고 기한(계약 후 30일)이 남아 거래가 덜 들어온다. 그 전 달 말일까지로 계산(2026-11-29 사용자 '9월 기준이 맞다') */
+/** 그래프 끝 — 지난달 · 이번 달은 실거래 신고 기한(계약 후 30일)이 남아 거래가 덜 들어와 그래프에서만 뺀다(숫자는 오늘 기준 그대로, 2026-11-29 사용자 '그래프에서만') */
 const trendEnd = computed(() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth() - 1, 0); });
 const trendSkip = computed(() => { const n = new Date(); const a = new Date(n.getFullYear(), n.getMonth() - 1, 1); return `${a.getMonth() + 1}월 · ${n.getMonth() + 1}월`; });
 /** 가격동향 묶음 길이 — 카드 안에서 고른다(위 조회 기간과 따로, 2026-11-29 사용자 '6개월치 보고 싶으면') */
@@ -400,16 +400,18 @@ const dongMonthly = computed(() => (res.value?.dongRows ?? []).length ? periodRo
 /** 그래프 — 월별 가운데값 선(빈 달은 건너뛴다), 첫 달 점선 기준 */
 const trendSvg = computed(() => {
   const t = trendData.value; if (!t) return null;
-  const pts = t.months.map((m, i) => ({ i, v: m.med, label: m.label })).filter((p) => p.v != null) as Array<{ i: number; v: number; label: string }>;
+  const endKey = `${String(trendEnd.value.getFullYear()).slice(2)}.${String(trendEnd.value.getMonth() + 1).padStart(2, '0')}`;
+  const months = t.months.slice(0, t.months.findIndex((m) => m.label === endKey) + 1 || t.months.length);
+  const pts = months.map((m, i) => ({ i, v: m.med, label: m.label })).filter((p) => p.v != null) as Array<{ i: number; v: number; label: string }>;
   if (pts.length < 2) return null;
   const W = 600, H = 214, x0 = 46, x1 = W - 92, y0 = 30, y1 = 172;   // 오른쪽 여백 — 시작 · 이번 달 값을 선 밖에 적는다(선과 겹쳤다)
   const vs = pts.map((p) => p.v); const lo = Math.min(...vs); const hi = Math.max(...vs); const pad = Math.max((hi - lo) * 0.15, hi * 0.03);
   const mn = lo - pad, mx = hi + pad;
-  const last = t.months.length - 1; const X = (i: number) => x0 + ((x1 - x0) * i) / last; const Y = (v: number) => y1 - ((y1 - y0) * (v - mn)) / (mx - mn);
+  const last = months.length - 1; const X = (i: number) => x0 + ((x1 - x0) * i) / last; const Y = (v: number) => y1 - ((y1 - y0) * (v - mn)) / (mx - mn);
   const step = (mx - mn) / 3; const grid = [1, 2].map((k) => mn + step * k);
   // 달 이름 — 점 하나가 한 달. 매달 적되(24개월이면 두 달마다) 첫 달 · 1월에만 해를 붙인다
   const every = last > 12 ? 2 : 1;
-  const labels = t.months.map((m, i) => { const [yy, mm] = m.label.split('.'); const mo = Number(mm); return { x: X(i), mo: `${mo}월`, yr: i === 0 || mo === 1 ? `${yy}년` : '' }; }).filter((_, i) => i % every === 0 || i === last);
+  const labels = months.map((m, i) => { const [yy, mm] = m.label.split('.'); const mo = Number(mm); return { x: X(i), mo: `${mo}월`, yr: i === 0 || mo === 1 ? `${yy}년` : '' }; }).filter((_, i) => i % every === 0 || i === last);
   const first = pts[0]; const lastP = pts[pts.length - 1];
   return {
     W, H, x0, x1,
@@ -1815,7 +1817,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
         </svg>
         <p v-else class="mk-mini">달마다 거래가 모자라 선을 그리지 않습니다.</p>
         <div class="mk-leg"><span><i class="d" />점 하나 = 한 달 매매 평당가 가운데값(중개거래)</span><span><i class="l" />점선 = 시작 달 값</span></div>
-        <p class="mk-mini">※ {{ trendSkip }}은 실거래 신고 기한(계약 후 30일)이 남아 거래가 덜 들어와서 빼고, {{ trendEnd.getMonth() + 1 }}월 말까지로 계산합니다.</p>
+        <p class="mk-mini">※ 그래프는 {{ trendSkip }}을 뺐습니다. 실거래 신고 기한(계약 후 30일)이 남아 거래가 덜 들어온 달이라 점이 튑니다. 위 숫자는 오늘까지 거래로 계산합니다.</p>
       </div>
     </div>
   </section>
