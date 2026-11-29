@@ -13,6 +13,8 @@ compatibility_date = "2025-01-15"
 # Optional: `[vars]` here is for non-secret defaults. Keep secrets out of this file.
 [vars]
 ALLOWED_ORIGINS = "*"
+# Supabase 공용 캐시(순차 이전 1단계) — 주소만 여기. 비밀 키는 `npx wrangler secret put SUPABASE_SECRET_KEY`
+SUPABASE_URL = "https://weaqixyhfwmcqkrvmlbj.supabase.co"
 
 # 공공데이터 실거래(RTMS) 응답을 저장해 두는 곳 — 하루 호출 한도를 아끼려고 같은 요청은 여기서 돌려준다
 [[kv_namespaces]]

@@ -84,7 +84,12 @@ export const writeCache = async <T>(
   savedAt: number = Date.now(),
 ): Promise<void> => {
   if (!id) return;
-  if (await viaSupabase()) { try { await sbWrite(collection, id, payload, savedAt); } catch { /* 무시 */ } return; }
+  if (await viaSupabase()) {
+    // 국토부 달 자료는 서버(Worker)만 적는다 — 브라우저가 오류를 0건으로 덮는 일을 막는다(2026-11-29 사고). 다른 캐시는 브라우저가 적는다
+    if (collection === 'cacheTradeMonth') return;
+    try { await sbWrite(collection, id, payload, savedAt); } catch { /* 무시 */ }
+    return;
+  }
   if (!firestore) return;
   try {
     await setDoc(doc(firestore, collection, id), {

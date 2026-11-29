@@ -14,6 +14,10 @@ export interface Env {
   FIREBASE_SERVICE_ACCOUNT_JSON?: string;
   /** 국토부 실거래(RTMS) 응답 저장소 — 같은 요청은 공공데이터까지 가지 않는다(하루 호출 한도 아끼기) */
   TRADE_CACHE?: KVNamespace;
+  /** Supabase(순차 이전 1단계, 2026-11-29) — 정상 국토부 달 자료를 공용 캐시 표 cache_docs 에 서버가 적는다(브라우저는 읽기만).
+   *  주소는 vars, 비밀 키는 `npx wrangler secret put SUPABASE_SECRET_KEY` 로만. 둘 중 하나라도 없으면 적지 않는다 */
+  SUPABASE_URL?: string;
+  SUPABASE_SECRET_KEY?: string;
 }
 
 interface Route {
@@ -156,10 +160,42 @@ const rtmsTtl = (url: URL) => {
   const cutYm = `${cut.getUTCFullYear()}${String(cut.getUTCMonth() + 1).padStart(2, '0')}`;
   return ymd < cutYm ? 30 * 24 * 3600 : 6 * 3600;
 };
+// ===== Supabase 공용 캐시(cache_docs)에 국토부 달 자료 적기 — 웹 · 앱 marketCache 의 cacheTradeMonth 와 같은 꼴 =====
+// id = cacheKey(시군구, 경로, 달): '/' · '.' 등은 '-' 로, 빈칸은 빼고, '_' 로 잇는다(src/services/marketCache.ts cacheKey 와 같게).
+// rows 는 국토부 item 그대로 + __typeLabel, typeLabel 은 매매 세 종류만 이름, 나머지는 경로 그대로(publicDataApi propertyTypeLabel 와 같게).
+// 한 쪽(페이지)에 다 든 달만 적는다 — 여러 쪽짜리는 브라우저가 쪽을 모아 쓰므로 여기서 반쪽을 적지 않는다.
+const SB_TYPE_LABEL: Record<string, string> = {
+  '/1613000/RTMSDataSvcRHTrade/getRTMSDataSvcRHTrade': '연립다세대',
+  '/1613000/RTMSDataSvcOffiTrade/getRTMSDataSvcOffiTrade': '오피스텔',
+  '/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev': '아파트',
+};
+const sbCacheKey = (...parts: string[]) => parts.map((p) => String(p).replace(/\s+/g, '').replace(/[/\\.#$[\]]/g, '-')).join('_');
+const saveTradeMonthToSupabase = async (env: Env, path: string, url: URL, body: string): Promise<void> => {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return;
+  const lawd = (url.searchParams.get('LAWD_CD') ?? '').trim(); const ymd = (url.searchParams.get('DEAL_YMD') ?? '').trim();
+  if (!/^\d{5}$/.test(lawd) || !/^\d{6}$/.test(ymd) || (url.searchParams.get('pageNo') ?? '1') !== '1') return;
+  let json: { response?: { header?: { resultCode?: string }; body?: { items?: { item?: unknown } | string; totalCount?: number | string; numOfRows?: number | string } } };
+  try { json = JSON.parse(body); } catch { return; }   // XML 등은 적지 않는다
+  const code = String(json?.response?.header?.resultCode ?? '');
+  if (!json?.response?.header || !/^0+$/.test(code)) return;
+  const it = typeof json.response.body?.items === 'object' ? (json.response.body?.items as { item?: unknown }).item : undefined;
+  const items = (Array.isArray(it) ? it : it ? [it] : []) as Record<string, unknown>[];
+  const total = Number(json.response.body?.totalCount ?? items.length) || 0;
+  const per = Number(url.searchParams.get('numOfRows') ?? json.response.body?.numOfRows ?? 10) || 10;
+  if (total > per || total > items.length) return;   // 여러 쪽 — 적지 않음
+  const typeLabel = SB_TYPE_LABEL[path] ?? path;
+  const payload = { rows: items.map((r) => ({ ...r, __typeLabel: typeLabel })), typeLabel, checked: 1 };
+  await fetch(`${env.SUPABASE_URL}/rest/v1/cache_docs`, {
+    method: 'POST',
+    headers: { apikey: env.SUPABASE_SECRET_KEY, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({ collection: 'cacheTradeMonth', id: sbCacheKey(lawd, path, ymd), saved_at: Date.now(), payload, updated_at: new Date().toISOString() }),
+  }).catch(() => undefined);
+};
+
 const rtmsLooksOk = (body: string) =>
   /resultCode["'\s:>]*"?0+["'<]/.test(body) && !/LIMITED_NUMBER|SERVICE_KEY_IS|SERVICE ERROR|SERVICE_TIMEOUT/i.test(body);
 
-const handleProxy = async (request: Request, env: Env, route: Route): Promise<Response> => {
+const handleProxy = async (request: Request, env: Env, route: Route, ctx?: ExecutionContext): Promise<Response> => {
   const origin = request.headers.get('origin') ?? '*';
   const cors = corsHeaders(origin, env);
   const url = new URL(request.url);
@@ -225,6 +261,8 @@ const handleProxy = async (request: Request, env: Env, route: Route): Promise<Re
       } catch {
         // 저장 한도에 걸려도 응답은 그대로 준다
       }
+      // Supabase 공용 캐시에도 — 응답을 늦추지 않게 뒤에서(waitUntil)
+      ctx?.waitUntil(saveTradeMonthToSupabase(env, url.pathname.slice(route.prefix.length), url, body));
     }
     return new Response(body, {
       status: upstream.status,
@@ -239,7 +277,7 @@ const handleProxy = async (request: Request, env: Env, route: Route): Promise<Re
 };
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const origin = request.headers.get('origin') ?? '*';
     const cors = corsHeaders(origin, env);
 
@@ -256,7 +294,7 @@ export default {
     if (url.pathname === '/api-news') return handleNews(env, cors);   // 대문 부동산 뉴스
 
     const route = ROUTES.find((r) => url.pathname === r.prefix || url.pathname.startsWith(`${r.prefix}/`));
-    if (route) return handleProxy(request, env, route);
+    if (route) return handleProxy(request, env, route, ctx);
 
     if (url.pathname === '/' || url.pathname === '/health') {
       return new Response(JSON.stringify({ ok: true, routes: ROUTES.map((r) => r.prefix) }), {
