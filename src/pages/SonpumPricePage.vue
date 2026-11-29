@@ -1033,7 +1033,7 @@ const drawMap = () => {
       if ((rent && rentOff.value) || (!rent && !sold && unOff.value) || (sold && soldOff.value)) return;
       addDot(`a:${a.i}`, spots.value[a.lot]!, sold ? DOT.sold : rent ? DOT.rent : DOT.un, 2, 60, () => { popFromMap = true; meOpen.value = false; focus.value = ''; focusAuc.value = focusAuc.value === a.i ? null : a.i; });
     });
-    if (!props.dongOnly) mv.pin(m, { className: 'cmp-bub mkd me', html: '<svg class="mk-me" data-j="__me" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>', onClick: () => { popFromMap = true; focus.value = ''; focusAuc.value = null; meOpen.value = !meOpen.value; }, z: 1000 });
+    if (!props.dongOnly) mv.pin(m, { className: 'cmp-bub mkd me', html: '<svg class="mk-me" data-j="__me" viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>', onClick: () => { popFromMap = true; focus.value = ''; focusAuc.value = null; meOpen.value = !meOpen.value; }, z: 1000 });
     onKey = ''; syncOn(); drawFocusParcel();
     return;
   }
@@ -1109,7 +1109,7 @@ const placePop = () => {
   pe.style.left = keepL;
   if (!w || !h) return;
   let left: number; let top: number; let side: string;
-  const topGap = d.key === '__me' ? 28 : G;   // 조회물건 핀(24px) 위
+  const topGap = d.key === '__me' ? 36 : G;   // 조회물건 핀(32px) 위
   if (dy - h - topGap >= 8) { side = 'above'; top = dy - h - topGap; } else if (dy + G + h <= mh - 8) { side = 'below'; top = dy + G; } else { side = dx + G + w <= mw - R0 ? 'right' : 'left'; top = Math.max(8, Math.min(dy - h / 2, mh - h - 8)); }
   if (side === 'above' || side === 'below') left = Math.max(8, Math.min(dx - w / 2, mw - w - R0)); else left = side === 'right' ? dx + G : dx - G - w;
   popPos.value = { left, top, side, tx: Math.max(14, Math.min(dx - left, w - 14)), ty: Math.max(14, Math.min(dy - top, h - 14)) };

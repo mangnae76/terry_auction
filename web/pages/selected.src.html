@@ -1686,7 +1686,7 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 .pa.mk-v .mv-pin.cmp-bub.mkd .mk-dot { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; background: #2b6df3; }   /* 흰 테두리 · 그림자 · 깜빡임 없이 단순하게 — 점이 수백 개라 무거웠다(2026-11-29 사용자) */
 .pa.mk-v .mv-pin.cmp-bub.mkd.on .mk-dot { left: -8px; top: -8px; width: 16px; height: 16px; outline: 2px solid #111827; }   /* 고른 점 — 조금 크게 + 진한 테두리(움직임 없음) */
 .pa.mk-v .mv-pin.cmp-bub.mkd.off .mk-dot { background: #b8bfcc; }
-.pa.mk-v .mv-pin.cmp-bub.mkd.me .mk-me { position: absolute; left: -12px; top: -22px; display: block; }   /* 조회물건 — 작은 핀 아이콘, 끝이 그 자리(2026-11-29 사용자) */
+.pa.mk-v .mv-pin.cmp-bub.mkd.me .mk-me { position: absolute; left: -16px; top: -29px; display: block; }   /* 조회물건 — 작은 핀 아이콘, 끝이 그 자리(2026-11-29 사용자) */
 .pa.mk-v .map .mk-pulse { display: block; width: 14px; height: 14px; border-radius: 50%; pointer-events: none; animation: mkPulse 1.4s ease-out infinite; }   /* 고른 점 고리 — 하나만 */
 @keyframes mkPulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pc, #2b6df3) 55%, transparent); } 70% { box-shadow: 0 0 0 10px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
 /* 빌라 가격동향(시안 v7) — 시세분석 표 아래 카드 */
@@ -1740,12 +1740,12 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 .pa.mk-v .map .legend span:is(.lg-rent, .lg-un) { cursor: pointer; }
 .pa.mk-v .map .legend span.off { opacity: .45; text-decoration: line-through; }
 /* 시세예측 빌라 범례 — 흰 상자 대신 어두운 반투명(지도 위에서 더 잘 보이게, 2026-11-29 사용자) */
-.pa.mk-v .map .legend { background: rgba(17, 24, 39, .5); color: #fff; }
+.pa.mk-v .map .legend { background: rgba(17, 24, 39, .72); color: #fff; }
 .pa.mk-v .map .legend span > i { box-sizing: border-box; border: 1.5px solid #fff; }
 /* 범례 묶음 — 실거래(주)와 같은 조건의 낙찰 셋(하위)을 한 캡슐로 붙인다. 앞은 주 항목, 뒤는 옅은 칸 속 작은 글(2026-11-29 사용자 '하위라는 느낌') */
 .pa.mk-v .map .legend { align-items: center; }
-.pa.mk-v .map .legend .lg-main { padding: 3px 4px 3px 9px; margin-right: -10px; border-radius: 7px 0 0 7px; background: rgba(255, 255, 255, .16); }
-.pa.mk-v .map .legend .lg-sub { display: inline-flex; align-items: center; gap: 9px; padding: 3px 9px 3px 10px; border-radius: 0 7px 7px 0; background: rgba(255, 255, 255, .08); border-left: 1px solid rgba(255, 255, 255, .28); font-size: 12px; }
+.pa.mk-v .map .legend .lg-main { padding: 3px 10px 3px 9px; margin-right: -10px; border-radius: 7px 0 0 7px; background: rgba(255, 255, 255, .24); font-weight: 700; }
+.pa.mk-v .map .legend .lg-sub { display: inline-flex; align-items: center; gap: 9px; padding: 3px 9px 3px 10px; border-radius: 0 7px 7px 0; background: rgba(0, 0, 0, .28); border: 1px solid rgba(255, 255, 255, .24); border-left-width: 2px; font-size: 12px; color: rgba(255, 255, 255, .85); }
 .pa.mk-v .map .legend .lg-sub > span { display: inline-flex; align-items: center; gap: 5px; }
 .pa.mk-v .map .legend .lg-sub i { width: 9px; height: 9px; }   /* 범례 점도 지도 점처럼 흰 테두리 — 어두운 상자에서 파랑이 안 보였다 */
 :root[data-theme="dark"] .pa.mk-v .map :is(.legend, .legend span) { color: #fff !important; }
