@@ -1734,14 +1734,20 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 .pa.mk-v .mv-pin.cmp-bub.mkd.nk .mk-dot { background: #e03131; }
 .pa.mk-v .mv-pin.cmp-bub.mkd.rent .mk-dot { background: #16a34a; }
 .pa.mk-v .mv-pin.cmp-bub.mkd.un .mk-dot { background: #f7a1c4; }   /* 낙찰만(매도 없음) — 연한 분홍으로 꽉 채움(빨강 '낙찰 후 매도'와 갈리게). 반투명 흰 안 + 빨간 테두리는 뒤 점이 비쳤다(2026-11-29 사용자) */
-.pa.mk-v .map .legend > span.lg-nk > i { background: #e03131; }
-.pa.mk-v .map .legend > span.lg-rent > i { background: #16a34a; }
-.pa.mk-v .map .legend > span.lg-un > i { background: #fff; border: 2px solid #e03131 !important; box-sizing: border-box; }
-.pa.mk-v .map .legend > span:is(.lg-rent, .lg-un) { cursor: pointer; }
-.pa.mk-v .map .legend > span.off { opacity: .45; text-decoration: line-through; }
+.pa.mk-v .map .legend span.lg-nk > i { background: #e03131; }
+.pa.mk-v .map .legend span.lg-rent > i { background: #16a34a; }
+.pa.mk-v .map .legend span.lg-un > i { background: #fff; border: 2px solid #e03131 !important; box-sizing: border-box; }
+.pa.mk-v .map .legend span:is(.lg-rent, .lg-un) { cursor: pointer; }
+.pa.mk-v .map .legend span.off { opacity: .45; text-decoration: line-through; }
 /* 시세예측 빌라 범례 — 흰 상자 대신 어두운 반투명(지도 위에서 더 잘 보이게, 2026-11-29 사용자) */
 .pa.mk-v .map .legend { background: rgba(17, 24, 39, .5); color: #fff; }
-.pa.mk-v .map .legend > span > i { box-sizing: border-box; border: 1.5px solid #fff; }   /* 범례 점도 지도 점처럼 흰 테두리 — 어두운 상자에서 파랑이 안 보였다 */
+.pa.mk-v .map .legend span > i { box-sizing: border-box; border: 1.5px solid #fff; }
+/* 범례 묶음 — 실거래(주)와 같은 조건의 낙찰 셋(하위)을 한 캡슐로 붙인다. 앞은 주 항목, 뒤는 옅은 칸 속 작은 글(2026-11-29 사용자 '하위라는 느낌') */
+.pa.mk-v .map .legend { align-items: center; }
+.pa.mk-v .map .legend .lg-main { padding: 3px 4px 3px 9px; margin-right: -10px; border-radius: 7px 0 0 7px; background: rgba(255, 255, 255, .16); }
+.pa.mk-v .map .legend .lg-sub { display: inline-flex; align-items: center; gap: 9px; padding: 3px 9px 3px 10px; border-radius: 0 7px 7px 0; background: rgba(255, 255, 255, .08); border-left: 1px solid rgba(255, 255, 255, .28); font-size: 12px; }
+.pa.mk-v .map .legend .lg-sub > span { display: inline-flex; align-items: center; gap: 5px; }
+.pa.mk-v .map .legend .lg-sub i { width: 9px; height: 9px; }   /* 범례 점도 지도 점처럼 흰 테두리 — 어두운 상자에서 파랑이 안 보였다 */
 :root[data-theme="dark"] .pa.mk-v .map :is(.legend, .legend span) { color: #fff !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pa.mk-v .map :is(.legend, .legend span) { color: #fff !important; } }
 .pa.mk-v .map .mk-pop dd.big2 { color: #e03131; font-weight: 800; }
