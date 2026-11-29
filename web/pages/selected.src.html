@@ -1687,8 +1687,8 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 .pa.mk-v .mv-pin.cmp-bub.mkd.on .mk-dot { left: -8px; top: -8px; width: 16px; height: 16px; outline: 2px solid #111827; }   /* 고른 점 — 조금 크게 + 진한 테두리(움직임 없음) */
 .pa.mk-v .mv-pin.cmp-bub.mkd.off .mk-dot { background: #b8bfcc; }
 .pa.mk-v .mv-pin.cmp-bub.mkd.me .mk-me { position: absolute; left: -16px; top: -29px; display: block; }   /* 조회물건 — 작은 핀 아이콘, 끝이 그 자리(2026-11-29 사용자) */
-.pa.mk-v .map .mk-pulse { display: block; width: 14px; height: 14px; border-radius: 50%; pointer-events: none; animation: mkPulse 1.4s ease-out infinite; }   /* 고른 점 고리 — 하나만 */
-@keyframes mkPulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pc, #2b6df3) 55%, transparent); } 70% { box-shadow: 0 0 0 10px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.pa.mk-v .map .mk-pulse { display: block; width: 14px; height: 14px; border-radius: 50%; pointer-events: none; animation: mkPulse 1.2s ease-out infinite; }   /* 고른 점 고리 — 하나만 */
+@keyframes mkPulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pc, #2b6df3) 85%, transparent), 0 0 0 0 color-mix(in srgb, var(--pc, #2b6df3) 45%, transparent); } 70% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--pc, #2b6df3) 0%, transparent), 0 0 0 18px transparent; } 100% { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; } }   /* 두 겹으로 더 또렷하게 퍼진다 */
 /* 빌라 가격동향(시안 v7) — 시세분석 표 아래 카드 */
 .pa.mk-trend { display: grid; gap: 12px; margin-top: 16px; }
 .mk-trend .mk-th { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -1746,10 +1746,11 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 .pa.mk-v .map .legend span > i { box-sizing: border-box; border: 1.5px solid #fff; }
 /* 범례 묶음 — 실거래(주)와 같은 조건의 낙찰 셋(하위)을 한 캡슐로 붙인다. 앞은 주 항목, 뒤는 옅은 칸 속 작은 글(2026-11-29 사용자 '하위라는 느낌') */
 .pa.mk-v .map .legend { align-items: center; }
-.pa.mk-v .map .legend .lg-main { padding: 3px 10px 3px 9px; margin-right: -10px; border-radius: 7px 0 0 7px; background: rgba(255, 255, 255, .24); font-weight: 700; }
-.pa.mk-v .map .legend .lg-sub { display: inline-flex; align-items: center; gap: 9px; padding: 3px 9px 3px 10px; border-radius: 0 7px 7px 0; background: rgba(0, 0, 0, .28); border: 1px solid rgba(255, 255, 255, .24); border-left-width: 2px; font-size: 12px; color: rgba(255, 255, 255, .85); }
+.pa.mk-v .map .legend .lg-main { padding: 3px 10px 3px 9px; margin-right: -10px; border-radius: 7px 0 0 7px; background: rgba(0, 0, 0, .45); font-weight: 700; }   /* 주(유사 실거래) — 더 어둡게 해 흰 글이 또렷이(하위와 색을 바꿈, 2026-11-29 사용자) */
+.pa.mk-v .map .legend .lg-sub { display: inline-flex; align-items: center; gap: 9px; padding: 3px 9px 3px 10px; border-radius: 0 7px 7px 0; background: rgba(255, 255, 255, .11); border: 1px solid rgba(255, 255, 255, .24); border-left-width: 2px; font-size: 12px; color: rgba(255, 255, 255, .85); }
 .pa.mk-v .map .legend .lg-sub > span { display: inline-flex; align-items: center; gap: 5px; }
-.pa.mk-v .map .legend .lg-sub i { width: 9px; height: 9px; }   /* 범례 점도 지도 점처럼 흰 테두리 — 어두운 상자에서 파랑이 안 보였다 */
+.pa.mk-v .map .legend .lg-sub i { width: 9px; height: 9px; }
+.pa.mk-v .map .legend .lg-sub-h { font-weight: 700; }   /* 뒤칸 머리 '낙찰 N →' */   /* 범례 점도 지도 점처럼 흰 테두리 — 어두운 상자에서 파랑이 안 보였다 */
 :root[data-theme="dark"] .pa.mk-v .map :is(.legend, .legend span) { color: #fff !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pa.mk-v .map :is(.legend, .legend span) { color: #fff !important; } }
 .pa.mk-v .map .mk-pop dd.big2 { color: #e03131; font-weight: 800; }
