@@ -343,6 +343,12 @@ service cloud.firestore {
         && request.resource.data.popup is map && request.resource.data.popup.keys().hasOnly(['on', 'title', 'body', 'linkUrl', 'startAt', 'endAt', 'version'])
         && request.resource.data.popup.title is string && request.resource.data.popup.title.size() <= 60
         && request.resource.data.popup.body is string && request.resource.data.popup.body.size() <= 500;
+      // 저장소 스위치(Supabase 순차 이전, 2026-11-29) — 묶음마다 firebase · supabase 만. 운영 › 저장소 스위치
+      allow write: if isAdmin() && id == 'dataBackend'
+        && request.resource.data.keys().hasOnly(['cache', 'sale', 'user', 'updatedAt', 'updatedBy'])
+        && request.resource.data.cache in ['firebase', 'supabase']
+        && request.resource.data.sale in ['firebase', 'supabase']
+        && request.resource.data.user in ['firebase', 'supabase'];
     }
 
     // 1:1 문의 · 정보 오류 제보 — 회원은 제 글만 쓰고 보고, 답변대기일 때만 지운다. 답은 운영자만 단다(운영 › 문의함 · 제보 처리)

@@ -7,6 +7,7 @@ import BrandLogo from '../components/BrandLogo.vue';
 import AdminTopTabs from '../components/AdminTopTabs.vue';
 import AdminInquiryBox from '../components/AdminInquiryBox.vue';
 import AdminSiteConfigBox from '../components/AdminSiteConfigBox.vue';
+import AdminBackendBox from '../components/AdminBackendBox.vue';
 import AdminAccessBox from '../components/AdminAccessBox.vue';
 import AdminMembersBox from '../components/AdminMembersBox.vue';
 import AdminLeaveBox from '../components/AdminLeaveBox.vue';
@@ -374,6 +375,8 @@ const move = async (p: BoardPost, dir: -1 | 1) => {
       <AdminInquiryBox v-if="menu === 'inquiries' || menu === 'reports'" :key="menu" :mode="menu" />
       <!-- 점검 모드 · 앱 시작 팝업 — DB siteConfig/main, 웹 · 앱은 SiteNotice 가 따라간다 -->
       <AdminSiteConfigBox v-else-if="menu === 'maintenance' || menu === 'popup'" :key="menu" :mode="menu" />
+      <!-- 저장소 스위치 — DB siteConfig/dataBackend(Supabase 순차 이전, 2026-11-29) -->
+      <AdminBackendBox v-else-if="menu === 'backend'" />
       <!-- 접근 권한 관리 — 운영자 계정(DB adminConfig/main) -->
       <AdminAccessBox v-else-if="menu === 'access'" />
       <!-- 회원 관리 · 탈퇴 처리 — DB users · withdrawRequests(운영자 읽기) -->
