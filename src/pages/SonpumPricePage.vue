@@ -450,11 +450,21 @@ watch([aucAfter, aucRaw, loadedMonths], () => {
 /** 실거래 줄 → 그 집 낙찰(낙찰 후 매도인 매매 줄만) */
 const resaleOf = computed(() => { const m = new Map<string, AucRec>(); aucRaw.value.forEach((a) => { const x = aucAfter.value.get(a.i); if (x?.k === 'sell') m.set(rowKey(x.r), a); }); return m; });
 /** 지도 · 범례 — 고른 기간 · 반경 안 낙찰 중 매도가 안 된 것(전세 · 거래 없음) */
+/** 낙찰도 실거래와 같은 조건(유사도 · 직접범위의 면적 · 연식, 엘베, 층)으로 — 낙찰분석 표와 시세분석 지도 낙찰 점이 같이 쓴다(2026-11-29 사용자: 유사 실거래 59인데 낙찰 151이 동 전체라 안 맞았다) */
+function aucCondPass(a: AucRec, c: PriceCond): boolean {
+  if (a.area && !areaIn(a.area, c)) return false;
+  if (a.year && (a.year < c.yMin || a.year > c.yMax)) return false;
+  const ev = elevs.value[a.lot]; if (c.elev && ev != null && (c.elev === 'yes' ? !(ev > 0) : ev !== 0)) return false;
+  if (floorLv.value && !(floorLv.value === 5 ? a.floor >= 5 : a.floor === floorLv.value)) return false;
+  if (!props.dongOnly && rangeCond.value.floor === 0 && me.value.floor && a.floor && a.floor !== me.value.floor) return false;
+  return true;
+}
 const aucUnsold = computed(() => {
   if (!aucOn.value) return [] as AucRec[];
   const w = tradeWindowOf(Date.now(), loadedMonths.value); const from = `${w.start.getFullYear()}${String(w.start.getMonth() + 1).padStart(2, '0')}${String(w.start.getDate()).padStart(2, '0')}`;
   const m = mySpot.value;
-  return aucRaw.value.filter((a) => a.ymd >= from && aucAfter.value.get(a.i)?.k !== 'sell' && spots.value[a.lot] && (radius.value === -1 || !m || distM(m, spots.value[a.lot]!) <= radius.value));
+  const c = cond.value;
+  return aucRaw.value.filter((a) => a.ymd >= from && aucAfter.value.get(a.i)?.k !== 'sell' && spots.value[a.lot] && (radius.value === -1 || !m || distM(m, spots.value[a.lot]!) <= radius.value) && aucCondPass(a, c));
 });
 /** 지도 범례 숫자(2026-11-29 사용자) — 유사 실거래: 지도에 찍힌 거래 수. 낙찰 후 매도: 그 안에서 낙찰 뒤 매도된 거래 */
 const aucSoldN = computed(() => {
@@ -475,12 +485,7 @@ const aucRows = computed(() => {
   return aucRaw.value.filter((a) => {
     if (a.ymd < (dongAll ? fromOf(aucPer.value) : from)) return false;
     if (!dongAll) { const p = spots.value[a.lot]; if (!p || !m || distM(m, p) > radius.value) return false; }
-    if (a.area && !areaIn(a.area, c)) return false;
-    if (a.year && (a.year < c.yMin || a.year > c.yMax)) return false;
-    const ev = elevs.value[a.lot]; if (c.elev && ev != null && (c.elev === 'yes' ? !(ev > 0) : ev !== 0)) return false;
-    if (floorLv.value && !(floorLv.value === 5 ? a.floor >= 5 : a.floor === floorLv.value)) return false;
-    if (props.dongOnly) { /* 기준 물건 없음 */ } else if (rangeCond.value.floor === 0 && me.value.floor && a.floor && a.floor !== me.value.floor) return false;
-    return true;
+    return aucCondPass(a, c);
   });
 });
 const monthsBetween = (ymd: string, date: string) => { const a = new Date(`${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}`); const d = date.replace(/\D/g, ''); const b = new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`); return Math.max(0, Math.round((b.getTime() - a.getTime()) / 2.63e9)); };
