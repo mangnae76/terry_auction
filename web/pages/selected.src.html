@@ -1742,7 +1742,7 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 .pa.mk-v .map .legend span:is(.lg-rent, .lg-un) { cursor: pointer; }
 .pa.mk-v .map .legend span.off { opacity: .45; text-decoration: line-through; }
 /* 시세예측 빌라 범례 — 흰 상자 대신 어두운 반투명(지도 위에서 더 잘 보이게, 2026-11-29 사용자) */
-.pa.mk-v .map .legend { background: rgba(17, 24, 39, .88); color: #fff; }
+.pa.mk-v .map .legend { background: rgba(0, 0, 0, .62); color: #fff; }   /* 검정에 가깝게 + 투명 — 글은 또렷하고 뒤 지도도 보이게(2026-11-29 사용자) */
 .pa.mk-v .map .legend span > i { box-sizing: border-box; border: 1.5px solid #fff; }
 /* 범례 묶음 — 실거래(주)와 같은 조건의 낙찰 셋(하위)을 한 캡슐로 붙인다. 앞은 주 항목, 뒤는 옅은 칸 속 작은 글(2026-11-29 사용자 '하위라는 느낌') */
 .pa.mk-v .map .legend { align-items: center; }
@@ -1761,7 +1761,7 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 .pa table.mk-v .kind.nak { display: block; width: fit-content; margin: 3px auto 0; background: #fdecec; color: #e03131; }
 .pa table.mk-v small.nakv { color: #e03131; }
 .pa table.mk-v .me-k { display: inline-flex; align-items: center; gap: 3px; }   /* 조회물건 칩 왼쪽 핀 — 지도 핀과 같은 꼴(2026-11-29 사용자) */
-.pa table.mk-v .me-k .me-pin { flex: none; }
+.pa table.mk-v td.ck-td .me-pin { display: block; margin: 0 auto; }   /* 체크 상자 자리 가운데 */
 /* 시세예측 유사 실거래 · 낙찰사례 표 — 굵은 글 없이(2026-11-29 사용자) */
 .pa table:is(.mk-v, .mk-auc) tbody :is(td, b, strong, small, .kind, .ab-b, .nakv, .nakp) { font-weight: 400 !important; }
 :root[data-theme="dark"] .pa table.mk-v .kind.nak { background: rgba(224, 62, 62, .14); color: #ff8a8a; }

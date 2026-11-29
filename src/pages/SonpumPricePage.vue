@@ -467,12 +467,15 @@ const aucUnsold = computed(() => {
   return aucRaw.value.filter((a) => a.ymd >= from && aucAfter.value.get(a.i)?.k !== 'sell' && spots.value[a.lot] && (radius.value === -1 || !m || distM(m, spots.value[a.lot]!) <= radius.value) && aucCondPass(a, c));
 });
 /** 지도 범례 숫자(2026-11-29 사용자) — 유사 실거래: 지도에 찍힌 거래 수. 낙찰 후 매도: 그 안에서 낙찰 뒤 매도된 거래 */
-const aucSoldN = computed(() => {
-  // 지도에 찍힌 실거래(유사도 · 필터를 거친 것) 가운데 낙찰 후 매도인 거래 — 유사 실거래 건수 안의 숫자(2026-11-29 사용자: 59건인데 66건이 나와 어긋났다)
-  if (!aucOn.value) return 0;
-  return mapGroups.value.reduce((n, g) => n + g.list.filter((r) => resaleOf.value.has(rowKey(r))).length, 0);
+/** 범례 숫자 = 위 칸 건수와 같은 거래(2026-11-29 사용자: 위 33 · 지도 29 로 어긋났다). 같은 건물(조회물건 핀 자리) · 위치 못 찾은 거래도 센다, 제외 체크한 거래는 뺀다 */
+const tileRows = computed<PriceRow[]>(() => (props.dongOnly ? candLv.value.filter((r) => r.group === kindF.value && !isOff(r)) : kindF.value === '전세' ? jeonseRows.value : kindF.value === '월세' ? monthRows.value : saleRows.value));
+const legendN = computed(() => tileRows.value.length);
+const aucSoldN = computed(() => (aucOn.value ? tileRows.value.filter((r) => resaleOf.value.has(rowKey(r))).length : 0));
+/** 범례 말풍선 — 지도에 점으로 안 찍힌 거래 */
+const legendTip = computed(() => {
+  const rs = tileRows.value; const same = rs.filter((r) => r.same).length; const noLoc = rs.filter((r) => !r.same && !spots.value[r.jibun]).length;
+  return [`${simWord.value} ${rs.length}건(위 칸 건수와 같다)`, same ? `같은 건물 ${same}건은 조회물건 핀 자리` : '', noLoc ? `위치를 못 찾은 ${noLoc}건은 지도에 점이 없다` : ''].filter(Boolean).join(' · ');
 });
-const mapDealN = computed(() => mapGroups.value.reduce((n, g) => n + g.list.length, 0));
 // ===== 낙찰사례 탭 — 고른 범위 · 기간 · 필터의 낙찰 =====
 const aucRes = ref<'낙찰결과' | '실거래포함'>('낙찰결과');
 /** 동 전체 낙찰사례 기간 — 연도 대신 오늘부터 거꾸로 범위(6개월 · 1년 · 2년, 2026-11-29 사용자). 처음엔 위 조회 기간(없으면 1년) */
@@ -1484,7 +1487,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
           <dl><template v-for="(r, i) in popData.rows" :key="i"><dt>{{ r[0] }}</dt><dd :class="{ big: r[0] === '실거래가', big2: r[0] === '낙찰가' }">{{ r[1] }}<span v-if="r[2]" class="pct"> {{ r[2] }}</span></dd></template></dl>
           <template v-if="popData.sec"><div :class="['ph', popData.sec.c]">{{ popData.sec.t }}</div><dl><template v-for="(r, i) in popData.sec.rows" :key="i"><dt>{{ r[0] }}</dt><dd :class="{ big2: r[0] === '낙찰가' || r[0] === '매도가' }">{{ r[1] }}<span v-if="r[2]" class="pct"> {{ r[2] }}</span></dd></template></dl></template>
         </div>
-        <div class="legend"><span v-if="!dongOnly"><svg v-if="mkV" class="lg-me" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg><i v-else style="background:#e03e3e" />{{ meName }}</span><span v-if="!aucTab || aucRes === '실거래포함'" :class="{ 'lg-main': mkV && !aucTab && aucOn }"><i style="background:#2b4fd8" />{{ mkV ? `${simWord} ${mapDealN.toLocaleString('ko-KR')}` : '유사물건' }}<template v-if="mkV && !aucTab && aucOn"><span class="lg-inc">(<i class="lg-sold-i" />낙찰 후 매도 {{ aucSoldN.toLocaleString('ko-KR') }} 포함)</span></template></span><template v-if="aucOn && aucTab"><span :class="['lg-nk', { off: soldOff }]" title="눌러서 켜고 끄기" style="cursor:pointer" @click="soldOff = !soldOff"><i />낙찰 후 매도 {{ aucStat.sold }}</span><span :class="['lg-rent', { off: rentOff }]" title="눌러서 켜고 끄기" @click="rentOff = !rentOff"><i />낙찰 후 전세 {{ aucRows.filter((a) => aucAfter.get(a.i)?.k === 'rent').length }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기" @click="unOff = !unOff"><i />낙찰 {{ aucRows.filter((a) => !aucAfter.get(a.i)).length }}</span></template><span v-else-if="aucOn" class="lg-sub" :title="`아직 매매되지 않은 낙찰 물건 — ${simWord}와 같은 유사도 · 필터로 거른 것`"><span :class="['lg-rent', { off: rentOff }]" title="눌러서 켜고 끄기" @click="rentOff = !rentOff"><i />낙찰 후 전세 {{ aucUnsold.filter((a) => aucAfter.get(a.i)?.k === 'rent').length }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기" @click="unOff = !unOff"><i />낙찰 {{ aucUnsold.filter((a) => aucAfter.get(a.i)?.k !== 'rent').length }}</span></span></div>
+        <div class="legend"><span v-if="!dongOnly"><svg v-if="mkV" class="lg-me" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg><i v-else style="background:#e03e3e" />{{ meName }}</span><span v-if="!aucTab || aucRes === '실거래포함'" :class="{ 'lg-main': mkV && !aucTab && aucOn }" :title="mkV ? legendTip : undefined"><i style="background:#2b4fd8" />{{ mkV ? `${simWord} ${legendN.toLocaleString('ko-KR')}` : '유사물건' }}<template v-if="mkV && !aucTab && aucOn"><span class="lg-inc">(<i class="lg-sold-i" />낙찰 후 매도 {{ aucSoldN.toLocaleString('ko-KR') }} 포함)</span></template></span><template v-if="aucOn && aucTab"><span :class="['lg-nk', { off: soldOff }]" title="눌러서 켜고 끄기" style="cursor:pointer" @click="soldOff = !soldOff"><i />낙찰 후 매도 {{ aucStat.sold }}</span><span :class="['lg-rent', { off: rentOff }]" title="눌러서 켜고 끄기" @click="rentOff = !rentOff"><i />낙찰 후 전세 {{ aucRows.filter((a) => aucAfter.get(a.i)?.k === 'rent').length }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기" @click="unOff = !unOff"><i />낙찰 {{ aucRows.filter((a) => !aucAfter.get(a.i)).length }}</span></template><span v-else-if="aucOn" class="lg-sub" :title="`아직 매매되지 않은 낙찰 물건 — ${simWord}와 같은 유사도 · 필터로 거른 것`"><span :class="['lg-rent', { off: rentOff }]" title="눌러서 켜고 끄기" @click="rentOff = !rentOff"><i />낙찰 후 전세 {{ aucUnsold.filter((a) => aucAfter.get(a.i)?.k === 'rent').length }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기" @click="unOff = !unOff"><i />낙찰 {{ aucUnsold.filter((a) => aucAfter.get(a.i)?.k !== 'rent').length }}</span></span></div>
         <p v-if="!mySpot && !loading && res" class="map-msg">{{ meName }} 위치를 찾지 못했습니다</p>
       </div>
 
@@ -1667,8 +1670,9 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
           <tbody>
             <!-- 맨 위 고정 — 선정물건. 거래가 아니라 견줄 기준이라 실거래가 예상을 적는다 -->
             <tr v-if="!dongOnly" :class="['mine', { on: webEmbed ? pickedRow === 'mine' : meOpen }]" @click="pickMineRow">
-              <td v-if="webEmbed" class="ck-td" />
-              <td><span class="me-k"><svg v-if="mkV" class="me-pin" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg><span class="kind me q">{{ meName }}</span></span></td>
+              <!-- 조회물건 핀 — 체크 칸 줄에 체크 상자와 같은 줄 · 비슷한 크기(2026-11-29 사용자) -->
+              <td v-if="webEmbed" class="ck-td"><svg v-if="mkV" class="me-pin" viewBox="0 0 24 24" width="22" height="22" aria-label="조회물건"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg></td>
+              <td><span class="me-k"><span class="kind me q">{{ meName }}</span></span></td>
               <td class="r"><span class="est-lab">{{ kindF }} 예상</span></td>
               <td v-if="kindF === '월세'" class="r pa-num two est-v">{{ view ? n0(view.est) : '-' }}<small>월세</small></td>
               <td v-else class="r pa-num est-v">{{ view ? n0(view.est) : '-' }}</td>
