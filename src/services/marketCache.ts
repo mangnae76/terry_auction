@@ -7,6 +7,23 @@ import {
   doc, getDoc, setDoc, serverTimestamp,
 } from 'firebase/firestore';
 import { firestore } from './firebase';
+import { backendOf } from './dataBackend';
+import { getSupabase } from './supabase';
+
+// ===== 저장소 스위치(Supabase 순차 이전 1단계, 2026-11-29) =====
+// 묶음 'cache' 가 supabase 면 표 cache_docs(collection · id · saved_at · payload)에 읽고 쓴다. 기본은 firebase(지금 그대로).
+// Postgres 는 1MB 제한이 없어 조각으로 나누지 않고 통째로 한 줄에 담는다.
+const viaSupabase = async () => (await backendOf('cache')) === 'supabase';
+const sbRead = async <T>(collection: string, id: string): Promise<{ value: T; savedAt: number } | null> => {
+  const sb = await getSupabase(); if (!sb) return null;
+  const { data, error } = await sb.from('cache_docs').select('saved_at, payload').eq('collection', collection).eq('id', id).maybeSingle();
+  if (error || !data || data.payload == null) return null;
+  return { value: data.payload as T, savedAt: Number(data.saved_at) };
+};
+const sbWrite = async <T>(collection: string, id: string, payload: T, savedAt: number): Promise<void> => {
+  const sb = await getSupabase(); if (!sb) return;
+  await sb.from('cache_docs').upsert({ collection, id, saved_at: savedAt, payload, updated_at: new Date().toISOString() });
+};
 
 /** 얼마나 오래 쓸 것인가 */
 export const CACHE_TTL = {
@@ -33,7 +50,11 @@ export const readCacheEntry = async <T>(
   id: string,
   maxAgeMs: number,
 ): Promise<CacheEntry<T> | null> => {
-  if (!firestore || !id) return null;
+  if (!id) return null;
+  if (await viaSupabase()) {
+    try { const r = await sbRead<T>(collection, id); return r && r.savedAt && Date.now() - r.savedAt <= maxAgeMs ? r : null; } catch { return null; }
+  }
+  if (!firestore) return null;
   try {
     const snap = await getDoc(doc(firestore, collection, id));
     if (!snap.exists()) return null;
@@ -62,7 +83,9 @@ export const writeCache = async <T>(
   payload: T,
   savedAt: number = Date.now(),
 ): Promise<void> => {
-  if (!firestore || !id) return;
+  if (!id) return;
+  if (await viaSupabase()) { try { await sbWrite(collection, id, payload, savedAt); } catch { /* 무시 */ } return; }
+  if (!firestore) return;
   try {
     await setDoc(doc(firestore, collection, id), {
       savedAt,
@@ -169,7 +192,11 @@ export const loadOrFail = async <T>(
 // 머리 문서(조각 수 · 적은 시각)와 조각 문서(id#0, id#1 …)로 나눈다. 조각은 글(JSON)을 잘라 담는다.
 const PIECE = 700 * 1024;
 export const readChunkedCache = async <T>(collection: string, id: string, maxAgeMs: number): Promise<T | null> => {
-  if (!firestore || !id) return null;
+  if (!id) return null;
+  if (await viaSupabase()) {
+    try { const r = await sbRead<T>(collection, id); return r && r.savedAt && Date.now() - r.savedAt <= maxAgeMs ? r.value : null; } catch { return null; }
+  }
+  if (!firestore) return null;
   try {
     const head = await getDoc(doc(firestore, collection, id));
     if (!head.exists()) return null;
@@ -186,7 +213,9 @@ export const readChunkedCache = async <T>(collection: string, id: string, maxAge
   }
 };
 export const writeChunkedCache = async <T>(collection: string, id: string, payload: T): Promise<void> => {
-  if (!firestore || !id) return;
+  if (!id) return;
+  if (await viaSupabase()) { try { await sbWrite(collection, id, payload, Date.now()); } catch { /* 무시 */ } return; }
+  if (!firestore) return;
   try {
     const text = JSON.stringify(payload);
     const pieces = Math.max(1, Math.ceil(text.length / PIECE));
