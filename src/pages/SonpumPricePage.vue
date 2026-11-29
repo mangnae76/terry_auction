@@ -924,9 +924,10 @@ const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 // 점은 지도 기본 표식(mv.dot) — HTML 상자는 붙일 때마다 카카오가 크기를 재서 374개에 2초 멈췄다(2026-11-29 잼)
 // 점 — 색으로 채우고 흰 테두리. 낙찰만(매도 없음)은 흰 안 + 빨간 테두리(주황은 어색, 2026-11-29 사용자). 테두리는 점 그림 안이라 무게가 늘지 않는다
 const UN = '#e03131|hollow';
-const DOT = { blue: '#2b6df3', off: '#b8bfcc', sold: '#e03131', rent: '#16a34a', un: UN };
+const SOLD = '#2b6df3|edge';   // 낙찰 후 매도 — 실거래(파랑)이면서 낙찰 물건(빨간 테두리)이라 '실거래 안에 든다'가 보이게(2026-11-29 사용자)
+const DOT = { blue: '#2b6df3', off: '#b8bfcc', sold: SOLD, rent: '#16a34a', un: UN };
 const DOT_SIZE = 10; const DOT_ON = 14; const DOT_RING = '#111827';
-const dotStyle = (color: string, size: number, ring?: string): DotStyle => (color === UN ? { color: '#e03131', hollow: true, size, ring } : { color, size, ring });
+const dotStyle = (color: string, size: number, ring?: string): DotStyle => (color === UN ? { color: '#e03131', hollow: true, size, ring } : color === SOLD ? { color: '#2b6df3', edge: '#e03131', size, ring } : { color, size, ring });
 const pinH = new Map<string, { h: DotHandle; at: LatLng; color: string; z: number; onZ: number }>();
 let onKey = '';
 const addDot = (key: string, at: LatLng, color: string, z: number, onZ: number, onClick: () => void) => {
@@ -938,7 +939,7 @@ const syncOn = () => {
   const was = pinH.get(onKey); if (was) { was.h.set(dotStyle(was.color, DOT_SIZE)); was.h.setZ(was.z); }
   const now = pinH.get(key); if (now) { now.h.set(dotStyle(now.color, DOT_ON, DOT_RING)); now.h.setZ(now.onZ); }
   onKey = key;
-  pulseAt(now ? now.at : null, now ? (now.color === UN ? '#e03131' : now.color) : '');
+  pulseAt(now ? now.at : null, now ? (now.color === UN || now.color === SOLD ? '#e03131' : now.color) : '');
 };
 // 고른 점 깜빡이는 고리 — 점은 그림이라 움직임을 못 줘서, 고른 점 하나에만 고리 표식 하나를 겹친다(2026-11-29 사용자 '가벼워졌으니 넣어도 된다')
 type KOverlay = { setMap: (m: unknown) => void; setPosition: (p: unknown) => void };
@@ -1483,7 +1484,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
           <dl><template v-for="(r, i) in popData.rows" :key="i"><dt>{{ r[0] }}</dt><dd :class="{ big: r[0] === '실거래가', big2: r[0] === '낙찰가' }">{{ r[1] }}<span v-if="r[2]" class="pct"> {{ r[2] }}</span></dd></template></dl>
           <template v-if="popData.sec"><div :class="['ph', popData.sec.c]">{{ popData.sec.t }}</div><dl><template v-for="(r, i) in popData.sec.rows" :key="i"><dt>{{ r[0] }}</dt><dd :class="{ big2: r[0] === '낙찰가' || r[0] === '매도가' }">{{ r[1] }}<span v-if="r[2]" class="pct"> {{ r[2] }}</span></dd></template></dl></template>
         </div>
-        <div class="legend"><span v-if="!dongOnly"><svg v-if="mkV" class="lg-me" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg><i v-else style="background:#e03e3e" />{{ meName }}</span><span v-if="!aucTab || aucRes === '실거래포함'" :class="{ 'lg-main': mkV && !aucTab && aucOn }"><i style="background:#2b4fd8" />{{ mkV ? `${simWord} ${mapDealN.toLocaleString('ko-KR')}` : '유사물건' }}</span><template v-if="aucOn && aucTab"><span :class="['lg-nk', { off: soldOff }]" title="눌러서 켜고 끄기" style="cursor:pointer" @click="soldOff = !soldOff"><i />낙찰 후 매도 {{ aucStat.sold }}</span><span :class="['lg-rent', { off: rentOff }]" title="눌러서 켜고 끄기" @click="rentOff = !rentOff"><i />낙찰 후 전세 {{ aucRows.filter((a) => aucAfter.get(a.i)?.k === 'rent').length }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기" @click="unOff = !unOff"><i />낙찰 {{ aucRows.filter((a) => !aucAfter.get(a.i)).length }}</span></template><span v-else-if="aucOn" class="lg-sub" :title="`${simWord}와 같은 조건의 낙찰 물건 — 낙찰 후 매도는 ${simWord} 안의 거래`"><span class="lg-nk"><i />낙찰 후 매도 {{ aucSoldN.toLocaleString('ko-KR') }}</span><span :class="['lg-rent', { off: rentOff }]" title="눌러서 켜고 끄기" @click="rentOff = !rentOff"><i />낙찰 후 전세 {{ aucUnsold.filter((a) => aucAfter.get(a.i)?.k === 'rent').length }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기" @click="unOff = !unOff"><i />낙찰 {{ aucUnsold.filter((a) => aucAfter.get(a.i)?.k !== 'rent').length }}</span></span></div>
+        <div class="legend"><span v-if="!dongOnly"><svg v-if="mkV" class="lg-me" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg><i v-else style="background:#e03e3e" />{{ meName }}</span><span v-if="!aucTab || aucRes === '실거래포함'" :class="{ 'lg-main': mkV && !aucTab && aucOn }"><i style="background:#2b4fd8" />{{ mkV ? `${simWord} ${mapDealN.toLocaleString('ko-KR')}` : '유사물건' }}<template v-if="mkV && !aucTab && aucOn"><span class="lg-inc">(<i class="lg-sold-i" />낙찰 후 매도 {{ aucSoldN.toLocaleString('ko-KR') }} 포함)</span></template></span><template v-if="aucOn && aucTab"><span :class="['lg-nk', { off: soldOff }]" title="눌러서 켜고 끄기" style="cursor:pointer" @click="soldOff = !soldOff"><i />낙찰 후 매도 {{ aucStat.sold }}</span><span :class="['lg-rent', { off: rentOff }]" title="눌러서 켜고 끄기" @click="rentOff = !rentOff"><i />낙찰 후 전세 {{ aucRows.filter((a) => aucAfter.get(a.i)?.k === 'rent').length }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기" @click="unOff = !unOff"><i />낙찰 {{ aucRows.filter((a) => !aucAfter.get(a.i)).length }}</span></template><span v-else-if="aucOn" class="lg-sub" :title="`아직 매매되지 않은 낙찰 물건 — ${simWord}와 같은 유사도 · 필터로 거른 것`"><span :class="['lg-rent', { off: rentOff }]" title="눌러서 켜고 끄기" @click="rentOff = !rentOff"><i />낙찰 후 전세 {{ aucUnsold.filter((a) => aucAfter.get(a.i)?.k === 'rent').length }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기" @click="unOff = !unOff"><i />낙찰 {{ aucUnsold.filter((a) => aucAfter.get(a.i)?.k !== 'rent').length }}</span></span></div>
         <p v-if="!mySpot && !loading && res" class="map-msg">{{ meName }} 위치를 찾지 못했습니다</p>
       </div>
 
@@ -1653,7 +1654,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
         <div v-else class="tbl-wrap"><table ref="tableEl" :class="['even', { 'mk-v': mkV }]">
           <colgroup v-if="webEmbed && colWidths.length"><col v-for="(w, i) in colWidths" :key="i" :style="{ width: `${w}px` }"></colgroup>
           <thead><tr>
-            <th v-if="webEmbed" class="ck-th" title="체크하면 매도가 예상 · 평균 · 건수에서 빠집니다">제외</th>
+            <th v-if="webEmbed" class="ck-th" title="체크하면 매도가 예상 · 평균 · 건수에서 빠집니다">{{ mkV ? '' : '제외' }}</th>
             <th>구분</th>
             <th v-for="c in shownCols" :key="c.key" :data-k="c.key" :aria-sort="sortK === c.key ? (webEmbed && sortDir === 'asc' ? 'ascending' : 'descending') : undefined" :class="{ hl: ['won', 'perPy', 'pub', 'gap'].includes(c.key) }">
               <span class="hk" :title="c.key === 'gap' ? '전세 = 공시가 × 126%(보증보험 한도)' : undefined" @click="sortBy(c.key)">{{ c.key === 'pub' ? (webEmbed ? '공시가' : '공시가 / 매매가율') : c.key === 'gap' ? '전세 / 갭' : c.key === 'area' && isAptKind ? '면적' : c.label }}<small v-if="c.key === 'area' && isAptKind" class="hk-sub">공급(전용)<i v-if="webEmbed" :class="['sdir', { on: sortK === c.key }]" aria-hidden="true">{{ sortK === c.key && sortDir === 'asc' ? '▲' : '▼' }}</i></small><small v-if="c.key === 'pub' && webEmbed" class="hk-sub">매매가율<i v-if="!mkV" :class="['sdir', { on: sortK === c.key }]" aria-hidden="true">{{ sortK === c.key && sortDir === 'asc' ? '▲' : '▼' }}</i></small><small v-if="c.key === 'won' && aucOn" class="hk-sub">낙찰가</small><small v-if="c.key === 'year' && mkV" class="hk-sub">연차</small><i v-if="mkV && c.key !== 'won'" :class="['sdir', { on: sortK === c.key }]" aria-hidden="true">{{ sortK === c.key && sortDir === 'asc' ? '▲' : '▼' }}</i></span>
@@ -1667,7 +1668,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
             <!-- 맨 위 고정 — 선정물건. 거래가 아니라 견줄 기준이라 실거래가 예상을 적는다 -->
             <tr v-if="!dongOnly" :class="['mine', { on: webEmbed ? pickedRow === 'mine' : meOpen }]" @click="pickMineRow">
               <td v-if="webEmbed" class="ck-td" />
-              <td><span class="kind me q">{{ meName }}</span></td>
+              <td><span class="me-k"><svg v-if="mkV" class="me-pin" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg><span class="kind me q">{{ meName }}</span></span></td>
               <td class="r"><span class="est-lab">{{ kindF }} 예상</span></td>
               <td v-if="kindF === '월세'" class="r pa-num two est-v">{{ view ? n0(view.est) : '-' }}<small>월세</small></td>
               <td v-else class="r pa-num est-v">{{ view ? n0(view.est) : '-' }}</td>
