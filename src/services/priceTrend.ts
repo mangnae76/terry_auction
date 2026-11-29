@@ -7,10 +7,10 @@
 
 export type TrendRow = { /** 'YYYYMMDD' */ ymd: string; perPy: number; direct: boolean };
 export type TrendMonth = { label: string; med: number | null; n: number };
-export type TrendCmp = { k: 3 | 6 | 12; pct: number | null; lo: number | null; hi: number | null; nNow: number; nThen: number; verdict: '상승' | '하락' | '판단어려움' | '' };
+export type TrendCmp = { k: number; pct: number | null; lo: number | null; hi: number | null; nNow: number; nThen: number; verdict: '상승' | '하락' | '판단어려움' | '' };
 export type PriceTrend = {
   months: TrendMonth[];
-  /** 최근 3개월 중개 매매 평당가 가운데값 */
+  /** 최근 win개월 중개 매매 평당가 가운데값 */
   now: { med: number | null; n: number };
   cmp: TrendCmp[];
   direct: { n: number; share: number; gap: number | null };
@@ -28,19 +28,21 @@ const monthsBack = (d: Date, n: number) => { const x = new Date(d.getFullYear(),
 /** 같은 입력이면 같은 범위가 나오게 — 고정 씨앗 난수 */
 const rng = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 
-export const priceTrend = (rows: TrendRow[], today = new Date()): PriceTrend => {
+/** win — 묶음 길이(3 · 6 · 12개월). 비교는 그 길이만큼씩 앞 묶음과(3: 12·6·3개월 전, 6: 12·6개월 전, 12: 12개월 전). 2년치 안에서 된다 */
+export const priceTrend = (rows: TrendRow[], today = new Date(), win: 3 | 6 | 12 = 3): PriceTrend => {
   const ok = rows.filter((r) => r.perPy > 0 && /^\d{8}$/.test(r.ymd));
   const broker = ok.filter((r) => !r.direct);
   const end = ymdOf(today);
-  const win = (fromMo: number, toMo: number) => { const a = ymdOf(monthsBack(today, fromMo)); const b = toMo === 0 ? end : ymdOf(monthsBack(today, toMo)); return broker.filter((r) => r.ymd > a && r.ymd <= b).map((r) => r.perPy); };
-  const nowXs = win(3, 0);
-  const cmp: TrendCmp[] = ([12, 6, 3] as const).map((k) => {
-    const then = win(k + 3, k);
+  const pick = (fromMo: number, toMo: number) => { const a = ymdOf(monthsBack(today, fromMo)); const b = toMo === 0 ? end : ymdOf(monthsBack(today, toMo)); return broker.filter((r) => r.ymd > a && r.ymd <= b).map((r) => r.perPy); };
+  const nowXs = pick(win, 0);
+  const ks = win === 3 ? [12, 6, 3] : win === 6 ? [12, 6] : [12];
+  const cmp: TrendCmp[] = ks.map((k) => {
+    const then = pick(k + win, k);
     if (nowXs.length < MIN_N || then.length < MIN_N) return { k, pct: null, lo: null, hi: null, nNow: nowXs.length, nThen: then.length, verdict: '' };
     const pct = (median(nowXs) / median(then) - 1) * 100;
     const r = rng(nowXs.length * 7919 + then.length * 104729 + k);
-    const pick = (xs: number[]) => xs.map(() => xs[Math.floor(r() * xs.length)]);
-    const sims = Array.from({ length: 500 }, () => (median(pick(nowXs)) / median(pick(then)) - 1) * 100).sort((a, b) => a - b);
+    const re = (xs: number[]) => xs.map(() => xs[Math.floor(r() * xs.length)]);
+    const sims = Array.from({ length: 500 }, () => (median(re(nowXs)) / median(re(then)) - 1) * 100).sort((a, b) => a - b);
     const lo = sims[Math.floor(sims.length * 0.1)]; const hi = sims[Math.floor(sims.length * 0.9)];
     return { k, pct, lo, hi, nNow: nowXs.length, nThen: then.length, verdict: lo > 0 ? '상승' : hi < 0 ? '하락' : '판단어려움' };
   });
