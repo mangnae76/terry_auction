@@ -5,7 +5,7 @@ import {
   mapStandardLandPriceToAuction,
 } from './auctionMapper';
 import { apiPath, usesRelay } from './apiBase';
-import { cacheKey, readCache, writeCache } from './marketCache';
+import { cacheKey, readCacheEntry, writeCache } from './marketCache';
 import type { AuctionDetail, AuctionSearchParams } from '../types/auction';
 
 interface ApiResult {
@@ -1053,7 +1053,10 @@ const fetchMonthWithRetry = async (
   tries = 2,
 ): Promise<MonthFetchResult> => {
   const id = cacheKey(lawdCd5, path, dealYmd);
-  const hit = await readCache<MonthFetchResult>('cacheTradeMonth', id, monthCacheTtl(dealYmd));
+  // 기한이 지난 저장본도 한 번 읽어 둔다 — 국토부가 오류를 내면 그것을 쓰고, 거래가 있던 달을 0건으로 덮지 않는다(2026-11-29 사용자 'DB 에 남아 있었잖아')
+  const entry = await readCacheEntry<MonthFetchResult>('cacheTradeMonth', id, Number.MAX_SAFE_INTEGER);
+  const hit = entry && Date.now() - entry.savedAt <= monthCacheTtl(dealYmd) ? entry.value : null;
+  const stale = entry && !entry.value.error && entry.value.rows.length > 0 ? entry.value : null;
   // 빈 달은 정상 응답으로 확인된 것(checked)만 믿는다 — 표 없이 예전에 저장된 0건은 오류 응답이 '0건'으로 굳은 것일 수 있어 다시 받는다.
   // 예전엔 0건이면 늘 다시 받아, 거래 없는 달이 많은 빌라 · 작은 구는 열 때마다 국토부를 불렀다(2026-11-10)
   // 최근 석 달의 '0건'은 믿지 않고 다시 묻는다 — 9 · 10 · 11월이 0건으로 저장돼 1년 거래가 315건 → 261건으로 줄어 보였다(2026-11-29). 지난 달들은 0건도 그대로 믿는다
@@ -1067,6 +1070,8 @@ const fetchMonthWithRetry = async (
     if (isQuotaBlocked()) return { rows: [], error: QUOTA_EXCEEDED_MSG, typeLabel: '' };
     last = await fetchRealTradeRowsForMonth(path, lawdCd5, dealYmd);
     if (!last.error) {
+      // 거래가 있던 달이 0건으로 왔으면 믿지 않는다 — 저장본을 그대로 쓰고 덮지 않는다
+      if (last.rows.length === 0 && stale) return stale;
       last = { ...last, checked: 1 };   // 정상 응답 — 0건이어도 다음엔 믿는다
       void writeCache('cacheTradeMonth', id, last);
       return last;
@@ -1075,7 +1080,8 @@ const fetchMonthWithRetry = async (
     if (/403/.test(last.error)) { markDenied(path); return last; }
     await napMs(300 * (i + 1));
   }
-  return last;
+  // 끝내 못 받았으면 기한이 지난 저장본이라도 쓴다(없으면 오류 그대로 — 화면이 '못 받은 달'로 알린다)
+  return stale ?? last;
 };
 
 /** 한 번에 다 던지면 data.go.kr이 막는다 — 12개씩 끊어 보낸다 */
