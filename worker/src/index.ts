@@ -170,26 +170,44 @@ const SB_TYPE_LABEL: Record<string, string> = {
   '/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev': '아파트',
 };
 const sbCacheKey = (...parts: string[]) => parts.map((p) => String(p).replace(/\s+/g, '').replace(/[/\\.#$[\]]/g, '-')).join('_');
-const saveTradeMonthToSupabase = async (env: Env, path: string, url: URL, body: string): Promise<void> => {
-  if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return;
+const saveTradeMonthToSupabase = async (env: Env, path: string, url: URL, body: string): Promise<string> => {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return '설정 없음';
   const lawd = (url.searchParams.get('LAWD_CD') ?? '').trim(); const ymd = (url.searchParams.get('DEAL_YMD') ?? '').trim();
-  if (!/^\d{5}$/.test(lawd) || !/^\d{6}$/.test(ymd) || (url.searchParams.get('pageNo') ?? '1') !== '1') return;
+  if (!/^\d{5}$/.test(lawd) || !/^\d{6}$/.test(ymd) || (url.searchParams.get('pageNo') ?? '1') !== '1') return '조건 밖';
   let json: { response?: { header?: { resultCode?: string }; body?: { items?: { item?: unknown } | string; totalCount?: number | string; numOfRows?: number | string } } };
-  try { json = JSON.parse(body); } catch { return; }   // XML 등은 적지 않는다
+  try { json = JSON.parse(body); } catch { return 'JSON 아님'; }   // XML 등은 적지 않는다
   const code = String(json?.response?.header?.resultCode ?? '');
-  if (!json?.response?.header || !/^0+$/.test(code)) return;
+  if (!json?.response?.header || !/^0+$/.test(code)) return '오류 응답';
   const it = typeof json.response.body?.items === 'object' ? (json.response.body?.items as { item?: unknown }).item : undefined;
   const items = (Array.isArray(it) ? it : it ? [it] : []) as Record<string, unknown>[];
   const total = Number(json.response.body?.totalCount ?? items.length) || 0;
   const per = Number(url.searchParams.get('numOfRows') ?? json.response.body?.numOfRows ?? 10) || 10;
-  if (total > per || total > items.length) return;   // 여러 쪽 — 적지 않음
+  if (total > per || total > items.length) return '여러 쪽';   // 여러 쪽 — 적지 않음
   const typeLabel = SB_TYPE_LABEL[path] ?? path;
   const payload = { rows: items.map((r) => ({ ...r, __typeLabel: typeLabel })), typeLabel, checked: 1 };
-  await fetch(`${env.SUPABASE_URL}/rest/v1/cache_docs`, {
+  const r = await fetch(`${env.SUPABASE_URL}/rest/v1/cache_docs`, {
     method: 'POST',
     headers: { apikey: env.SUPABASE_SECRET_KEY, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
     body: JSON.stringify({ collection: 'cacheTradeMonth', id: sbCacheKey(lawd, path, ymd), saved_at: Date.now(), payload, updated_at: new Date().toISOString() }),
-  }).catch(() => undefined);
+  }).catch(() => null);
+  return r ? `저장 ${r.status} ${r.ok ? '' : (await r.text()).slice(0, 120)} · ${items.length}건`.trim() : '저장 요청 실패';
+};
+
+/** 시험 — 국토부를 부르지 않고 이 Worker 가 예전에 받아 둔 정상 응답(KV)으로 Supabase 저장을 그대로 돌려 본다.
+ *  공개 자료를 같은 꼴로 다시 적을 뿐이라 누가 불러도 해가 없다. /api-sb-selftest?path=/1613000/…&LAWD_CD=…&DEAL_YMD=… */
+const handleSbSelftest = async (url: URL, env: Env, cors: Record<string, string>): Promise<Response> => {
+  const path = url.searchParams.get('path') ?? '';
+  const fake = new URL(`https://x/api-data${path}`);
+  ['LAWD_CD', 'DEAL_YMD'].forEach((k) => fake.searchParams.set(k, url.searchParams.get(k) ?? ''));
+  fake.searchParams.set('_type', 'json'); fake.searchParams.set('numOfRows', '1000'); fake.searchParams.set('pageNo', '1');
+  const out: Record<string, unknown> = { key: rtmsKey(fake) };
+  if (!/^\/1613000\/RTMSDataSvc/.test(path) || !env.TRADE_CACHE) out.result = '경로 밖';
+  else {
+    const body = await env.TRADE_CACHE.get(rtmsKey(fake));
+    out.kv = body !== null;
+    out.result = body === null ? 'KV 에 없음' : await saveTradeMonthToSupabase(env, path, fake, body);
+  }
+  return new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors } });
 };
 
 const rtmsLooksOk = (body: string) =>
@@ -262,7 +280,7 @@ const handleProxy = async (request: Request, env: Env, route: Route, ctx?: Execu
         // 저장 한도에 걸려도 응답은 그대로 준다
       }
       // Supabase 공용 캐시에도 — 응답을 늦추지 않게 뒤에서(waitUntil)
-      ctx?.waitUntil(saveTradeMonthToSupabase(env, url.pathname.slice(route.prefix.length), url, body));
+      ctx?.waitUntil(saveTradeMonthToSupabase(env, url.pathname.slice(route.prefix.length), url, body).then(() => undefined));
     }
     return new Response(body, {
       status: upstream.status,
@@ -292,6 +310,7 @@ export default {
     if (url.pathname === '/api-kakao-login') return handleSocialLogin(request, env, cors, 'kakao');
     if (url.pathname === '/api-naver-login') return handleSocialLogin(request, env, cors, 'naver');
     if (url.pathname === '/api-news') return handleNews(env, cors);   // 대문 부동산 뉴스
+    if (url.pathname === '/api-sb-selftest') return handleSbSelftest(url, env, cors);   // Supabase 저장 시험(KV 보관본으로)
 
     const route = ROUTES.find((r) => url.pathname === r.prefix || url.pathname.startsWith(`${r.prefix}/`));
     if (route) return handleProxy(request, env, route, ctx);
