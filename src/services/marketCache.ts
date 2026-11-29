@@ -52,7 +52,8 @@ export const readCacheEntry = async <T>(
 ): Promise<CacheEntry<T> | null> => {
   if (!id) return null;
   if (await viaSupabase()) {
-    try { const r = await sbRead<T>(collection, id); return r && r.savedAt && Date.now() - r.savedAt <= maxAgeMs ? r : null; } catch { return null; }
+    try { const r = await sbRead<T>(collection, id); if (r) return r.savedAt && Date.now() - r.savedAt <= maxAgeMs ? r : null; } catch { /* 아래 Firebase 로 */ }
+    // Supabase 에 아직 없으면(옮기지 않은 지역) Firebase 에 있던 것을 읽기만 한다 — 국토부가 막혀도 비어 보이지 않게(2026-11-29 켜기 전 안전장치)
   }
   if (!firestore) return null;
   try {
@@ -199,7 +200,8 @@ const PIECE = 700 * 1024;
 export const readChunkedCache = async <T>(collection: string, id: string, maxAgeMs: number): Promise<T | null> => {
   if (!id) return null;
   if (await viaSupabase()) {
-    try { const r = await sbRead<T>(collection, id); return r && r.savedAt && Date.now() - r.savedAt <= maxAgeMs ? r.value : null; } catch { return null; }
+    try { const r = await sbRead<T>(collection, id); if (r) return r.savedAt && Date.now() - r.savedAt <= maxAgeMs ? r.value : null; } catch { /* 아래 Firebase 로 */ }
+    // Supabase 에 없으면 Firebase 에 있던 것을 읽기만(위와 같은 안전장치)
   }
   if (!firestore) return null;
   try {
