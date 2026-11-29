@@ -3,6 +3,8 @@
 이 앱이 쓰는 모든 컬렉션과 그 안에 담기는 값입니다.
 개발 전에 이 문서와 `src/types/auction.ts`, `src/types/finance.ts` 를 먼저 보세요.
 
+> 실거래 · 매각물건 · 마이 수집 자료 · 공용 캐시는 Supabase 로 옮기는 중입니다 — [DB-이전.md](DB-이전.md)(나누는 기준 · 한 것 · 할 것).
+
 - Firebase 프로젝트: `terryauction-6b374`
 - 접근 규칙: `firestore.rules`
 - **서브컬렉션은 쓰지 않습니다.** 모두 최상위 컬렉션이고, 문서마다 `uid` 로 주인을 가립니다.
