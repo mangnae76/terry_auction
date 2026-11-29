@@ -4,7 +4,7 @@
 name: 새벽 실거래 적재
 # 실행 목록에 뜨는 이름 — 손으로 돌릴 때 '적재 이름'을 적으면 그 이름(예 '인천 전체 아파트 · 빌라 1년'), 비우면 더한 지역 코드 · 달 수.
 # 예약 실행은 '새벽 정기' + 받는 지역(run.mjs ALWAYS_LAWD 기본값). 실제로 받은 지역 · 종류 · 달은 실행 화면 요약 표에(2026-11-10)
-run-name: ${{ inputs.label && format('실거래 적재 — {0}', inputs.label) || (github.event_name == 'schedule' && '실거래 적재 — 새벽 정기 · DB 에 있는 지역 전체 + 안산 상록 · 단원, 인천 서해 · 미추홀 · 부평 (4년)' || format('실거래 적재 — {0} · {1}개월', inputs.extra_targets || '저장된 지역', inputs.history_months || '49')) }}
+run-name: ${{ inputs.label && format('실거래 적재 — {0}', inputs.label) || (github.event_name == 'schedule' && '실거래 적재 — 새벽 정기 · DB 에 있는 지역 전체 + 인천 전체 · 안산 상록 · 단원 (4년)' || format('실거래 적재 — {0} · {1}개월', inputs.extra_targets || '저장된 지역', inputs.history_months || '49')) }}
 
 on:
   # 2026-11-10 잠시 멈춤 → 2026-11-30 사용자 요청으로 다시 켬(Supabase 같이 쓰기와 함께)
@@ -64,6 +64,7 @@ jobs:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          ALWAYS_SIDO: 인천광역시   # 2026-11-30 사용자 요청 — 인천 전 시군구 × 모든 종류(ALWAYS_LAWD 안산 두 구는 그대로)
           EXTRA_TARGETS: ${{ inputs.extra_targets || vars.TRADE_EXTRA_TARGETS || '' }}
           BACKFILL_BUDGET: ${{ inputs.backfill_budget || '1500' }}
           COUNT_ONLY: ${{ inputs.count_only && '1' || '' }}
