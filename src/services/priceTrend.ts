@@ -53,7 +53,7 @@ export const priceTrend = (rows: TrendRow[], today = new Date(), win: 3 | 6 | 12
     return { label: `${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, '0')}`, med: xs.length ? median(xs) : null, n: xs.length };
   });
   const yAgo = ymdOf(monthsBack(today, 12));
-  const yr = ok.filter((r) => r.ymd > yAgo);
+  const yr = ok.filter((r) => r.ymd > yAgo && r.ymd <= end);   // 기준일(today) 뒤 거래는 넣지 않는다
   const dXs = yr.filter((r) => r.direct).map((r) => r.perPy); const bXs = yr.filter((r) => !r.direct).map((r) => r.perPy);
   return {
     months, cmp,

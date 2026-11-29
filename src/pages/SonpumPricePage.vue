@@ -364,10 +364,24 @@ watch([res, trendOn], ([r, on]) => {
 /** 그 동 전체 매매 — 위 필터(반경 등)와 따로(2026-11-29 사용자: 반경 500m 가 위 메뉴와 섞여 헷갈렸다) */
 const trendData = computed(() => {
   if (!trendOn.value) return null;
+  // 물건으로 — 표와 같은 조건(위 필터의 반경 · 유사도/직접범위 면적 · 연식 · 층 · 엘베)으로 이 물건과 비슷한 빌라만(2026-11-29 사용자). 지역으로 — 기준 물건이 없어 동 전체
+  const c = cond.value; const myFloor = me.value.floor;
   const rows = trend2y.value.filter((r) => (r.kind === '매매' || r.kind === '직거래') && r.price > 0 && r.areaM2 > 0)
+    .filter((r) => {
+      if (props.dongOnly) return true;
+      const pr = { ...r, group: '매매', floorNo: floorNum(r.floor), elev: r.jibun in elevs.value ? elevs.value[r.jibun] : undefined } as unknown as PriceRow;
+      const same = !!r.jibun && squash(r.jibun) === squash(lot.value);
+      if (!same && radius.value !== DONG) { const d = distOf(r.jibun); if (d == null || d > radius.value) return false; }
+      if (!matchCond(pr, c, myFloor)) return false;
+      if (floorLv.value && !(floorLv.value === 5 ? pr.floorNo >= 5 : pr.floorNo === floorLv.value)) return false;
+      return true;
+    })
     .map((r) => ({ ymd: r.contractDate.replace(/\D/g, ''), perPy: r.price / (r.areaM2 / PY), direct: r.kind === '직거래' }));
-  return rows.length ? priceTrend(rows, new Date(), trendWin.value) : null;
+  return rows.length ? priceTrend(rows, trendEnd.value, trendWin.value) : null;
 });
+/** 동향 기준일 — 지난달 · 이번 달은 실거래 신고 기한(계약 후 30일)이 남아 거래가 덜 들어온다. 그 전 달 말일까지로 계산(2026-11-29 사용자 '9월 기준이 맞다') */
+const trendEnd = computed(() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth() - 1, 0); });
+const trendSkip = computed(() => { const n = new Date(); const a = new Date(n.getFullYear(), n.getMonth() - 1, 1); return `${a.getMonth() + 1}월 · ${n.getMonth() + 1}월`; });
 /** 가격동향 묶음 길이 — 카드 안에서 고른다(위 조회 기간과 따로, 2026-11-29 사용자 '6개월치 보고 싶으면') */
 const trendWin = ref<3 | 6 | 12 | 24>(3);
 const TREND_WINS = [[3, '3개월'], [6, '6개월'], [12, '1년'], [24, '2년']] as const;
@@ -400,9 +414,9 @@ const trendSvg = computed(() => {
   return {
     W, H, x0, x1,
     path: pts.map((p, k) => `${k ? 'L' : 'M'}${X(p.i).toFixed(1)} ${Y(p.v).toFixed(1)}`).join(' '),
-    dots: pts.map((p, k) => ({ x: X(p.i), y: Y(p.v), now: k === pts.length - 1 && p.i === last, v: p.v })),
+    dots: pts.map((p) => ({ x: X(p.i), y: Y(p.v), now: false, v: p.v })),
     base: Y(first.v), baseTx: `시작 ${manWon(first.v)}만`,
-    nowTx: lastP.i === last ? `이번 달 ${manWon(lastP.v)}만` : '',
+    nowTx: `${Number(lastP.label.split('.')[1])}월 ${manWon(lastP.v)}만`,
     // 두 글이 겹치면 이번 달 글을 위 · 아래로 비킨다
     nowLabelY: (() => { const ny = Y(lastP.v) + 4; const by = Y(first.v) + 4; return Math.abs(ny - by) < 14 ? (ny <= by ? by - 14 : by + 14) : ny; })(),
     grid: grid.map((g) => ({ y: Y(g), t: Math.round(g / 1e4).toLocaleString('ko-KR') })),
@@ -1774,7 +1788,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
 
   <!-- 빌라 가격동향(시안 v7) — 시세분석 표 아래. 반경(또는 동 전체) 안 매매 실거래 평당가, 비교는 중개거래만 -->
   <section v-if="trendOn && !fs" class="pa pa-card mk-trend" aria-label="빌라 가격동향">
-    <div class="mk-th"><span class="pa-tag">동향</span><h3>빌라 가격동향</h3><span class="mk-sub">{{ region?.dong ?? '' }} 전체 · 연립다세대 · 매매 실거래 평당가 · 최근 2년 실거래로 계산(위 조회 · 필터와 따로)</span><span class="mk-win" role="radiogroup" aria-label="묶음 기간"><button v-for="[w, t] in TREND_WINS" :key="w" type="button" role="radio" :aria-checked="trendWin === w" :class="{ on: trendWin === w }" @click="trendWin = w">{{ t }}</button></span></div>
+    <div class="mk-th"><span class="pa-tag">동향</span><h3>빌라 가격동향</h3><span class="mk-sub">{{ dongOnly ? `${region?.dong ?? ''} 전체` : `${radius === DONG ? `${region?.dong ?? ''} 전체` : `반경 ${radText(radius)}`} · 이 물건과 비슷한 빌라(위 필터 조건)` }} · 매매 실거래 평당가 · 최근 2년 실거래로 계산</span><span class="mk-win" role="radiogroup" aria-label="묶음 기간"><button v-for="[w, t] in TREND_WINS" :key="w" type="button" role="radio" :aria-checked="trendWin === w" :class="{ on: trendWin === w }" @click="trendWin = w">{{ t }}</button></span></div>
     <p v-if="trendMsg" class="mk-msg">{{ trendMsg }}</p>
     <div v-if="!trendData" class="mk-tw"><p class="mk-mini">2년치 실거래를 받는 중이거나, 거래가 없습니다.</p></div>
     <div v-else class="mk-tw">
@@ -1800,7 +1814,8 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
           <g v-for="l in trendSvg.labels" :key="l.x"><text :x="l.x" :y="trendSvg.H - 22" font-size="11" fill="currentColor" fill-opacity=".65" text-anchor="middle">{{ l.mo }}</text><text v-if="l.yr" :x="l.x" :y="trendSvg.H - 8" font-size="11" fill="currentColor" fill-opacity=".45" text-anchor="middle">{{ l.yr }}</text></g>
         </svg>
         <p v-else class="mk-mini">달마다 거래가 모자라 선을 그리지 않습니다.</p>
-        <div class="mk-leg"><span><i class="d" />점 하나 = 한 달 매매 평당가 가운데값(중개거래)</span><span><i class="l" />점선 = 시작 달 값</span><span><i class="o" />이번 달(아직 거래가 다 안 들어옴)</span></div>
+        <div class="mk-leg"><span><i class="d" />점 하나 = 한 달 매매 평당가 가운데값(중개거래)</span><span><i class="l" />점선 = 시작 달 값</span></div>
+        <p class="mk-mini">※ {{ trendSkip }}은 실거래 신고 기한(계약 후 30일)이 남아 거래가 덜 들어와서 빼고, {{ trendEnd.getMonth() + 1 }}월 말까지로 계산합니다.</p>
       </div>
     </div>
   </section>
