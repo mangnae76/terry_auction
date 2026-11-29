@@ -67,7 +67,7 @@ const won = (n: number) => (n > 0 ? Math.round(n).toLocaleString('ko-KR') : '-')
 
 /** 시군구 한 곳의 매매·전월세를 통째로 받는다 (받아 둔 것이 있으면 그걸 쓴다) */
 const loadDistrict = async (lawdCd5: string, propertyType: CasePropertyType, years: number) => {
-  const key = cacheKey(lawdCd5, propertyType, `y${years}d`);   // d — 아파트 동(aptDong)을 더한 뒤(2026-11-11). 달 문서(cacheTradeMonth)는 원본 그대로라 국토부를 다시 부르지 않고 새로 편다
+  const key = cacheKey(lawdCd5, propertyType, `y${years}e`);   // e — 국토부 'HTTP 에러'가 '정상 0건'으로 들어간 묶음을 버리고 새로(2026-11-29). d — 아파트 동(aptDong)을 더한 뒤(2026-11-11)   // d — 아파트 동(aptDong)을 더한 뒤(2026-11-11). 달 문서(cacheTradeMonth)는 원본 그대로라 국토부를 다시 부르지 않고 새로 편다
   type Payload = Awaited<ReturnType<typeof fetchPlaceHistory>>;
   // ① 이 브라우저 → ② DB(조각으로 나눠 둔 것, 다른 기기 · 다른 사람이 받아 둔 것) → ③ 국토부에서 새로(194번쯤). 하루 지나면 새로
   // 대문 숫자(모아 둔 실거래 · 단지) — 불러온 시군구를 하루 한 번 집계에 더한다(services/landingStats)
@@ -238,6 +238,8 @@ export const analyzeAddress = async (
       allRows: rows,
       scanned: rows.length,
       missedMonths: data.missedMonths,
+      // 매매를 못 받은 달이 있으면 알린다 — 조용히 비면 거래가 줄어든 것처럼 보였다(2026-11-29)
+      ...((data.tradeMissed ?? data.missedMonths) > 0 ? { error: `국토부 자료 ${data.tradeMissed ?? data.missedMonths}개월을 받지 못했습니다(국토부 응답 오류) — 거래 수가 실제보다 적게 보입니다. 잠시 뒤 다시 조회해 주세요.` } : {}),
     };
   } catch (err) {
     return { ...empty, error: userMessage(err) };

@@ -1269,6 +1269,8 @@ const downloadCsv = () => {
             </nav>
         <div id="admCrumbSlot" class="adm-crumb-slot" />
       </div>
+      <!-- 시세분석 — 위 옛 줄(안내 포함)을 숨겨서, 못 받은 달 안내를 탭 아래에 따로(2026-11-29) -->
+      <p v-if="props.sonMode && listView === 'supply' && notice" class="adm-msg warn son-warn">{{ notice }}</p>
 
       <!-- 지도 — 지역분석의 조건(지역 · 종류 · 매매 · 기간)으로 거래량 랭킹 지도. 지도에서 동을 누르면 위 읍면동도 따라온다 -->
       <TradeStatsPage

@@ -1798,6 +1798,9 @@ export const fetchDongTradeDetails = async (params: {
     5,
   );
   const errSet = new Set(settled.map((r) => r.error).filter((v): v is string => !!v));
+  // 못 받은 달이 있으면 몇 달인지 쉬운 말로 — 조용히 비면 거래가 줄어든 것처럼 보였다(2026-11-29 9 · 10 · 11월)
+  const failed = settled.filter((r) => r.error).length;
+  if (failed && !isQuotaBlocked()) { errSet.clear(); errSet.add(`국토부 자료 ${failed}개월을 받지 못했습니다(국토부 응답 오류) — 거래 수가 실제보다 적게 보입니다. 잠시 뒤 다시 조회해 주세요.`); }
   // 한도에 걸려 아예 못 부른 달이 있으면 '0건'이 아니라 한도 초과로 알린다(조용히 비면 '거래 없음'으로 보였다)
   if (settled.length < dealYmds.length) errSet.add(isQuotaBlocked() ? QUOTA_EXCEEDED_MSG : `${dealYmds.length - settled.length}개월 자료를 받지 못했습니다`);
   const raw = settled.flatMap((r) => r.rows) as Record<string, unknown>[];
