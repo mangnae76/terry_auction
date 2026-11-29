@@ -11,6 +11,7 @@
 //
 // 환경변수
 //  FIREBASE_SERVICE_ACCOUNT  서비스 계정 JSON (GitHub 비밀값)
+//  SUPABASE_URL · SUPABASE_SECRET_KEY  Supabase(순차 이전) — 있으면 cache_docs · trades 에도 같이 적는다(비밀 키는 GitHub 비밀값)
 //  DATA_GO_KR_KEY            공공데이터포털 서비스키 (GitHub 비밀값)
 //  EXTRA_TARGETS             손으로 더할 지역 — '28260:villa,11200:apt' (종류 apt · villa · officetel · single · commercial)
 //  ALWAYS_LAWD               늘 받을 시군구 5자리 — 기본 '41271,41273,28275,28177,28237' (안산은 구 코드로만 거래가 온다)
@@ -22,7 +23,7 @@
 // 끝나면 DB 전체(사용자 조회분 + 새벽 적재분 — 같은 지역 · 같은 달은 문서 한 장이라 겹치지 않는다)를 세어
 // 대문(로그인 전) 숫자 한 장 publicStats/landing 에 적는다 — '전국 실거래 데이터' · '분석 가능한 단지'
 import { appendFileSync, readFileSync } from 'node:fs';
-import { COLLECTION, KIND_PATHS, PATHS, QuotaError, addLandingDoc, docId, fetchMonth, kindNameOf, regionNames, monthFinalAt, newLandingCount, parseDocId, regionTable, ymdAgo } from './rtms.mjs';
+import { COLLECTION, KIND_PATHS, PATHS, QuotaError, addLandingDoc, docId, fetchMonth, kindNameOf, regionNames, monthFinalAt, newLandingCount, parseDocId, regionTable, saveMonthToSupabase, supabaseOn, ymdAgo } from './rtms.mjs';
 
 const HISTORY_MONTHS = Number(process.env.HISTORY_MONTHS) || 49;        // 손품조사 4년치 = 4년 전 그달부터 이번 달까지. 손으로 돌릴 때 줄일 수 있다(인천 1년치 = 13, 2026-11-10)
 const ONLY_EXTRA = process.env.ONLY_EXTRA === '1';   // 손으로 더한 지역(EXTRA_TARGETS)만 — DB 에 있는 다른 지역은 건드리지 않는다
@@ -158,6 +159,8 @@ const main = async () => {
       if (Buffer.byteLength(JSON.stringify(payload)) > MAX_DOC_BYTES) { stat.tooBig += 1; return; }
       await db.collection(COLLECTION).doc(id).set({ savedAt: Date.now(), updatedAt: FieldValue.serverTimestamp(), payload });
       stat.written += 1;
+      // Supabase 에도(같이 쓰기 — 2026-11-30 순차 이전). 실패해도 Firebase 저장은 그대로, 건수만 센다
+      if (supabaseOn()) { try { await saveMonthToSupabase({ lawdCd5, path, ymd, payload }); stat.sb = (stat.sb ?? 0) + 1; } catch (e) { stat.sbFail = (stat.sbFail ?? 0) + 1; if (failures.length < 20) failures.push(`${id} ${e instanceof Error ? e.message : e}`); } }
       const pp = perOf(lawdCd5, path); pp.months += 1; pp.rows += result.rows.length;
     } catch (err) {
       stat.calls += 1;

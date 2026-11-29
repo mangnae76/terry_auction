@@ -1,6 +1,6 @@
 # 실거래 적재 — 매일 한국 시각 01:17 에 국토부 실거래를 받아 Firestore(cacheTradeMonth)에 적어 둔다.
 # 화면은 그 문서를 먼저 읽으므로 국토부를 덜 부르고 빨리 뜬다. 내용은 jobs/trade-nightly/run.mjs.
-# 비밀값(저장소 Settings › Secrets and variables › Actions): FIREBASE_SERVICE_ACCOUNT · DATA_GO_KR_KEY
+# 비밀값(저장소 Settings › Secrets and variables › Actions): FIREBASE_SERVICE_ACCOUNT · DATA_GO_KR_KEY · SUPABASE_SECRET_KEY(없으면 Supabase 는 건너뜀)
 name: 새벽 실거래 적재
 # 실행 목록에 뜨는 이름 — 손으로 돌릴 때 '적재 이름'을 적으면 그 이름(예 '인천 전체 아파트 · 빌라 1년'), 비우면 더한 지역 코드 · 달 수.
 # 예약 실행은 '새벽 정기' + 받는 지역(run.mjs ALWAYS_LAWD 기본값). 실제로 받은 지역 · 종류 · 달은 실행 화면 요약 표에(2026-11-10)
@@ -62,6 +62,8 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           EXTRA_TARGETS: ${{ inputs.extra_targets || vars.TRADE_EXTRA_TARGETS || '' }}
           BACKFILL_BUDGET: ${{ inputs.backfill_budget || '1500' }}
           COUNT_ONLY: ${{ inputs.count_only && '1' || '' }}

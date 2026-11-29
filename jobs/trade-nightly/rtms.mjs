@@ -132,7 +132,9 @@ export const fetchMonth = async ({ path, lawdCd5, ymd, serviceKey, fetchImpl = f
   };
   let calls = 1;
   const first = await getPage(pageUrl(1), fetchImpl);
-  const code = String(first?.response?.header?.resultCode ?? '000');
+  // 정상 응답 꼴(response.header)이 아니면 오류 — data.go.kr 'HTTP 에러'(OpenAPI_ServiceResponse) 꼴이 '정상 0건'으로 들어가 달이 비었다(2026-11-29 앱 사고와 같은 버그)
+  if (!first?.response?.header) throw new Error(`응답 오류 ${String(first?.OpenAPI_ServiceResponse?.cmmMsgHeader?.returnAuthMsg ?? first?.OpenAPI_ServiceResponse?.cmmMsgHeader?.errMsg ?? '')}`.trim());
+  const code = String(first.response.header.resultCode ?? '000');
   if (!/^0+$/.test(code)) {
     const msg = `${code} ${String(first?.response?.header?.resultMsg ?? '')}`.trim();
     if (code === '22') throw new QuotaError(msg);
@@ -143,7 +145,9 @@ export const fetchMonth = async ({ path, lawdCd5, ymd, serviceKey, fetchImpl = f
   const pages = Math.min(MAX_PAGES, Math.ceil(total / PAGE_SIZE));
   for (let p = 2; p <= pages; p += 1) {
     calls += 1;
-    raw.push(...asArray((await getPage(pageUrl(p), fetchImpl))?.response?.body?.items?.item));
+    const page = await getPage(pageUrl(p), fetchImpl);
+    if (!page?.response?.header || !/^0+$/.test(String(page.response.header.resultCode ?? ''))) throw new Error(`${p}쪽 응답 오류`);   // 반쪽 달을 저장하지 않게
+    raw.push(...asArray(page?.response?.body?.items?.item));
   }
   // checked — 정상 응답(000)으로 받은 달. 앱은 이 표가 있으면 0건도 믿고 다시 부르지 않는다(publicDataApi fetchMonthWithRetry)
   return { result: { rows: raw.map((r) => ({ ...r, __typeLabel: typeLabel })), typeLabel, checked: 1 }, calls };
@@ -167,3 +171,43 @@ export const addLandingDoc = (acc, id, rows) => {
   return acc;
 };
 
+
+// ===== Supabase(순차 이전, 2026-11-30) — 공용 캐시 cache_docs 와 실거래 표 trades 에도 적는다 =====
+// 웹 · Worker 와 같은 꼴: cache_docs 는 cacheTradeMonth 문서 그대로, trades 는 거래 한 건 한 줄(달 단위로 지우고 다시 넣는다).
+// 환경변수 SUPABASE_URL · SUPABASE_SECRET_KEY 가 없으면 아무것도 하지 않는다.
+const sval = (v) => { const x = String(v ?? '').trim(); return x || null; };
+const snum = (v) => { const x = String(v ?? '').replace(/[^\d.-]/g, ''); if (!x) return null; const n = Number(x); return Number.isFinite(n) ? n : null; };
+const sint = (v) => { const n = snum(v); return n == null ? null : Math.round(n); };
+/** 국토부 줄 → trades 한 줄(worker/src/index.ts toTradeRows 와 같은 셈) */
+export const toTradeRows = (lawd, path, ym, rows) => {
+  const src = String(path.split('/')[2] ?? '').replace('RTMSDataSvc', '');
+  return rows.map((x) => {
+    const y = String(x.dealYear ?? '').trim(); const m = String(x.dealMonth ?? '').trim().padStart(2, '0'); const d = String(x.dealDay ?? '').trim().padStart(2, '0');
+    return {
+      lawd, src, ym, d: /^\d{4}$/.test(y) ? `${y}-${m}-${d}` : null, umd: sval(x.umdNm), jibun: sval(x.jibun), name: sval(x.aptNm ?? x.offiNm ?? x.mhouseNm), apt_dong: sval(x.aptDong),
+      price: sint(x.dealAmount), deposit: sint(x.deposit), monthly: sint(x.monthlyRent), area: snum(x.excluUseAr ?? x.totalFloorAr), land_area: snum(x.landAr ?? x.plottageAr),
+      floor: sint(x.floor), build_year: sint(x.buildYear), house_type: sval(x.houseType), deal_gbn: sval(x.dealingGbn),
+      cancelled: String(x.cdealType ?? '').trim().toUpperCase() === 'O' || String(x.cdealDay ?? '').replace(/[^\d]/g, '').length >= 6,
+      rgst_date: sval(x.rgstDate), contract_type: sval(x.contractType),
+    };
+  });
+};
+export const supabaseOn = () => !!(process.env.SUPABASE_URL && process.env.SUPABASE_SECRET_KEY);
+const sbFetch = (path, init) => fetch(`${process.env.SUPABASE_URL}/rest/v1/${path}`, {
+  ...init, headers: { apikey: process.env.SUPABASE_SECRET_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal', ...(init.headers ?? {}) },
+});
+/** 한 달치를 Supabase 에 — cache_docs(문서 그대로) + trades(지우고 다시) */
+export const saveMonthToSupabase = async ({ lawdCd5, path, ymd, payload }) => {
+  if (!supabaseOn()) return;
+  const id = docId(lawdCd5, path, ymd);
+  const r1 = await sbFetch('cache_docs', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ collection: COLLECTION, id, saved_at: Date.now(), payload, updated_at: new Date().toISOString() }) });
+  if (!r1.ok) throw new Error(`Supabase cache_docs ${r1.status} ${(await r1.text()).slice(0, 120)}`);
+  const src = String(path.split('/')[2] ?? '').replace('RTMSDataSvc', '');
+  const r2 = await sbFetch(`trades?lawd=eq.${lawdCd5}&src=eq.${src}&ym=eq.${ymd}`, { method: 'DELETE' });
+  if (!r2.ok) throw new Error(`Supabase trades 지우기 ${r2.status}`);
+  const rows = toTradeRows(lawdCd5, path, ymd, payload.rows ?? []);
+  for (let i = 0; i < rows.length; i += 1000) {
+    const r3 = await sbFetch('trades', { method: 'POST', body: JSON.stringify(rows.slice(i, i + 1000)) });
+    if (!r3.ok) throw new Error(`Supabase trades 넣기 ${r3.status} ${(await r3.text()).slice(0, 120)}`);
+  }
+};
