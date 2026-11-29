@@ -29,13 +29,13 @@ const monthsBack = (d: Date, n: number) => { const x = new Date(d.getFullYear(),
 const rng = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 
 /** win — 묶음 길이(3 · 6 · 12개월). 비교는 그 길이만큼씩 앞 묶음과(3: 12·6·3개월 전, 6: 12·6개월 전, 12: 12개월 전). 2년치 안에서 된다 */
-export const priceTrend = (rows: TrendRow[], today = new Date(), win: 3 | 6 | 12 = 3): PriceTrend => {
+export const priceTrend = (rows: TrendRow[], today = new Date(), win: 3 | 6 | 12 | 24 = 3): PriceTrend => {
   const ok = rows.filter((r) => r.perPy > 0 && /^\d{8}$/.test(r.ymd));
   const broker = ok.filter((r) => !r.direct);
   const end = ymdOf(today);
   const pick = (fromMo: number, toMo: number) => { const a = ymdOf(monthsBack(today, fromMo)); const b = toMo === 0 ? end : ymdOf(monthsBack(today, toMo)); return broker.filter((r) => r.ymd > a && r.ymd <= b).map((r) => r.perPy); };
   const nowXs = pick(win, 0);
-  const ks = win === 3 ? [12, 6, 3] : win === 6 ? [12, 6] : [12];
+  const ks = win === 3 ? [12, 6, 3] : win === 6 ? [12, 6] : win === 12 ? [12] : [];   // 2년은 앞 2년 자료가 없어 비교하지 않는다
   const cmp: TrendCmp[] = ks.map((k) => {
     const then = pick(k + win, k);
     if (nowXs.length < MIN_N || then.length < MIN_N) return { k, pct: null, lo: null, hi: null, nNow: nowXs.length, nThen: then.length, verdict: '' };
@@ -46,8 +46,9 @@ export const priceTrend = (rows: TrendRow[], today = new Date(), win: 3 | 6 | 12
     const lo = sims[Math.floor(sims.length * 0.1)]; const hi = sims[Math.floor(sims.length * 0.9)];
     return { k, pct, lo, hi, nNow: nowXs.length, nThen: then.length, verdict: lo > 0 ? '상승' : hi < 0 ? '하락' : '판단어려움' };
   });
-  const months: TrendMonth[] = Array.from({ length: 12 }, (_, i) => {
-    const d = monthsBack(today, 11 - i); const key = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}`;
+  const span = win === 24 ? 24 : 12;   // 그래프 달 수
+  const months: TrendMonth[] = Array.from({ length: span }, (_, i) => {
+    const d = monthsBack(today, span - 1 - i); const key = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}`;
     const xs = broker.filter((r) => r.ymd.startsWith(key)).map((r) => r.perPy);
     return { label: `${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, '0')}`, med: xs.length ? median(xs) : null, n: xs.length };
   });
