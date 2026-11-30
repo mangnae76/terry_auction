@@ -554,6 +554,8 @@ const aucStat = computed(() => {
     soldGain: sold.length ? sold.reduce((t, z) => t + (z.x.r.price / z.a.pr - 1) * 100, 0) / sold.length : 0,
   };
 });
+/** 낙찰부터 지금까지 몇 개월 — 보유추정 줄 · 지도 말풍선 '지난 기간'과 같은 셈 */
+const aucHeldMo = (a: AucRec) => Math.max(0, Math.floor((Date.now() - new Date(`${a.ymd.slice(0, 4)}-${a.ymd.slice(4, 6)}-${a.ymd.slice(6, 8)}`).getTime()) / 2.63e9));
 const aucMore = ref(false);
 const aucList = computed(() => (aucMore.value ? aucRows.value : aucRows.value.slice(0, MORE_AT)));
 const aucExtra = computed(() => [...(radius.value === -1 ? [{ key: 'per', label: '기간', opts: AUC_PERS.map(periodText), value: periodText(aucPer.value) }] : []), { key: 'res', label: '결과', opts: ['낙찰결과', '실거래포함'] as const, value: aucRes.value }]);
@@ -1666,12 +1668,13 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
 
       <div v-if="aucTab" class="pa-list">
         <div class="tbl-wrap"><table class="even mk-auc">
-          <colgroup><col style="width: 84px"><col style="width: 112px"><col style="width: 44px"><col style="width: 100px"><col style="width: 104px"><col style="width: 48px"><col style="width: 74px"><col style="width: 52px"><col style="width: 56px"><col style="width: 56px"><col><col style="width: 90px"></colgroup>
-          <thead><tr><th>매각일</th><th>사건번호</th><th>차수</th><th><span class="hk">감정가<small class="hk-sub">최저가</small></span></th><th><span class="hk">낙찰가<small class="hk-sub">낙찰가율</small></span></th><th>응찰</th><th>전용</th><th>엘베</th><th><span class="hk">건축<small class="hk-sub">연차</small></span></th><th>거리</th><th>주소</th><th class="acts-th"><span class="sr">바로가기</span></th></tr></thead>
+          <colgroup><col style="width: 74px"><col style="width: 108px"><col style="width: 44px"><col style="width: 100px"><col style="width: 104px"><col style="width: 48px"><col style="width: 74px"><col style="width: 52px"><col style="width: 56px"><col v-if="!dongOnly" style="width: 56px"><col><col style="width: 112px"><col style="width: 90px"></colgroup>
+          <thead><tr><th>구분</th><th><span class="hk">매각일<small class="hk-sub">사건번호</small></span></th><th>차수</th><th><span class="hk">감정가<small class="hk-sub">최저가</small></span></th><th><span class="hk">낙찰가<small class="hk-sub">낙찰가율</small></span></th><th>응찰</th><th>전용</th><th>엘베</th><th><span class="hk">건축<small class="hk-sub">연차</small></span></th><th v-if="!dongOnly">거리</th><th>주소</th><th><span class="hk">매도 계약일<small class="hk-sub">매도가</small></span></th><th class="acts-th"><span class="sr">바로가기</span></th></tr></thead>
           <tbody>
             <tr v-for="a in aucList" :key="a.i" :class="{ on: focusAuc === a.i }" @click="pickAuc(a)">
-              <td class="pa-num">{{ a.date }}</td>
-              <td>{{ a.cs }}</td>
+              <!-- 구분 — 실거래분석 표처럼 맨 앞 칩(매도 · 전세 · 보유추정), 매각일 · 사건번호는 한 칸 두 줄(2026-11-30 사용자) -->
+              <td><span :class="['ab-b', aucAfter.get(a.i)?.k === 'sell' ? 'sold' : aucAfter.get(a.i)?.k === 'rent' ? 'rent' : 'un']">{{ aucAfter.get(a.i)?.k === 'sell' ? '매도' : aucAfter.get(a.i)?.k === 'rent' ? '전세' : '보유추정' }}</span></td>
+              <td class="pa-num two">{{ a.date }}<small>{{ a.cs }}</small></td>
               <td class="pa-num">{{ a.fails + 1 }}차</td>
               <td class="r pa-num two">{{ n0(a.ap) }}<small>{{ a.low ? n0(a.low) : '-' }}</small></td>
               <td class="r pa-num two"><span class="nakp">{{ n0(a.pr) }}</span><small><b>{{ a.rate.toFixed(1) }}%</b></small></td>
@@ -1679,21 +1682,24 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
               <td class="pa-num two">{{ a.area ? `${a.area.toFixed(2)}㎡` : '-' }}<small v-if="a.area">{{ (a.area / PY).toFixed(2) }}평</small></td>
               <td><span v-if="elevs[a.lot] === undefined || elevs[a.lot] === null" class="ev u">-</span><span v-else-if="(elevs[a.lot] ?? 0) > 0" class="ev o">있음</span><span v-else class="ev x">없음</span></td>
               <td class="pa-num two">{{ a.year || '-' }}<small v-if="a.year">{{ yearMax - a.year + 1 }}년차</small></td>
-              <td class="pa-num">{{ spots[a.lot] && mySpot && !dongOnly ? `${Math.round(distM(mySpot, spots[a.lot]!)).toLocaleString('ko-KR')}m` : '-' }}</td>
-              <td class="l" :data-tip="a.addr" data-tip-pos="right"><div class="pa-addr"><span class="addr">{{ [region?.dong, a.lot, a.name, a.ho ? `${a.ho}호` : ''].filter(Boolean).join(' ') }}</span>
-                <!-- 낙찰 후 거래 — 칸을 따로 두지 않고 주소 아래 작게(표가 넓어지지 않게, 2026-11-29 사용자) -->
-                <span v-if="aucAfter.get(a.i)" class="aft-s" :title="aucAfter.get(a.i)!.est ? aucAfter.get(a.i)!.cand : undefined"><span :class="['ab-b', aucAfter.get(a.i)!.k === 'sell' ? 'sold' : 'rent']">{{ aucAfter.get(a.i)!.k === 'sell' ? '매도' : '전세' }}</span>{{ aucAfter.get(a.i)!.r.contractDate }} · {{ n0(aucAfter.get(a.i)!.r.price) }}<template v-if="aucAfter.get(a.i)!.k === 'sell'"> · {{ monthsBetween(a.ymd, aucAfter.get(a.i)!.r.contractDate) }}개월 뒤</template><template v-if="aucAfter.get(a.i)!.est"> · 추정</template></span></div></td>
+              <td v-if="!dongOnly" class="pa-num">{{ spots[a.lot] && mySpot ? `${Math.round(distM(mySpot, spots[a.lot]!)).toLocaleString('ko-KR')}m` : '-' }}</td>
+              <td class="l" :data-tip="a.addr" data-tip-pos="right"><div class="pa-addr"><span class="addr">{{ [region?.dong, a.lot, a.name, a.ho ? `${a.ho}호` : ''].filter(Boolean).join(' ') }}</span></div></td>
+              <!-- 매도 계약일 · 매도가 — 전세면 계약일 · 보증금, 보유추정은 낙찰부터 몇 개월째(지도 말풍선과 같다) -->
+              <td class="pa-num two" :title="aucAfter.get(a.i)?.est ? `호수 추정 — ${aucAfter.get(a.i)!.cand}` : undefined">
+                <template v-if="aucAfter.get(a.i)">{{ aucAfter.get(a.i)!.r.contractDate }}<small>{{ aucAfter.get(a.i)!.k === 'rent' ? `전세 ${n0(aucAfter.get(a.i)!.r.price)}` : n0(aucAfter.get(a.i)!.r.price) }}</small></template>
+                <template v-else>-<small>{{ aucHeldMo(a) }}개월째</small></template>
+              </td>
               <td class="acts-td" @click.stop><span class="acts">
                 <button type="button" class="ab n" title="네이버 부동산에서 보기" aria-label="네이버 부동산에서 보기" @click="goNaver(a.addr)">N</button>
                 <button type="button" :class="['ab p', { ok: okKey === `a${a.i}P` }]" title="부동산플래닛에서 보기" aria-label="부동산플래닛에서 보기" @click="goPlanet(`${region?.dong ?? ''} ${a.lot}`, `a${a.i}P`)">P</button>
                 <button type="button" :class="['ab', { ok: okKey === `a${a.i}C` }]" title="주소 복사" aria-label="주소 복사" @click="copy(a.addr, `a${a.i}C`)"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg></button>
               </span></td>
             </tr>
-            <tr v-if="!aucRows.length" class="nohover"><td colspan="12" class="pa-empty">{{ aucRaw.length ? '고른 범위 · 조건에 낙찰사례가 없습니다.' : '낙찰 자료를 불러오는 중이거나 이 동의 낙찰 자료가 없습니다.' }}</td></tr>
+            <tr v-if="!aucRows.length" class="nohover"><td :colspan="dongOnly ? 12 : 13" class="pa-empty">{{ aucRaw.length ? '고른 범위 · 조건에 낙찰사례가 없습니다.' : '낙찰 자료를 불러오는 중이거나 이 동의 낙찰 자료가 없습니다.' }}</td></tr>
           </tbody>
         </table></div>
         <button v-if="aucRows.length > MORE_AT" type="button" class="more" @click="aucMore = !aucMore">{{ aucMore ? '접기' : `더 보기 (${aucRows.length - MORE_AT}건)` }}</button>
-        <p class="list-foot">※ 낙찰은 매각된 사건만 넣습니다(유찰 · 취하 · 변경은 뺍니다). 낙찰가율은 낙찰가 ÷ 감정가로 계산합니다.<br>※ 낙찰 후 거래는 낙찰일 뒤 2년 안의 실거래(매매 · 전세) 중 호수가 낙찰 호수와 같은 것입니다. 실거래 호수는 공동주택가격 호실 목록에서 같은 층 · 같은 전용 호실로 찾고, 그런 호실이 둘 이상이면 '○○·○○호 중 추정'으로 적습니다. 호수를 못 찾은 거래는 잇지 않습니다.<br>※ 보유추정은 낙찰 뒤 매매 · 전세 신고를 찾지 못한 것입니다(낙찰자가 갖고 있는 것으로 봅니다. 호수를 못 맞춘 거래가 드물게 섞일 수 있습니다).<br>※ 운영 표시는 지금 자료가 운영진만 보는 자료라는 뜻입니다.</p>
+        <p class="list-foot">※ 낙찰은 매각된 사건만 넣습니다(유찰 · 취하 · 변경은 뺍니다). 낙찰가율은 낙찰가 ÷ 감정가로 계산합니다.<br>※ 구분 · 매도 계약일은 낙찰일 뒤 2년 안의 실거래(매매 · 전세) 중 호수가 낙찰 호수와 같은 것입니다. 실거래 호수는 공동주택가격 호실 목록에서 같은 층 · 같은 전용 호실로 찾고, 그런 호실이 둘 이상이면 '○○·○○호 중 추정'으로 적습니다. 호수를 못 찾은 거래는 잇지 않습니다.<br>※ 보유추정은 낙찰 뒤 매매 · 전세 신고를 찾지 못한 것입니다(낙찰자가 갖고 있는 것으로 봅니다. 호수를 못 맞춘 거래가 드물게 섞일 수 있습니다).<br>※ 운영 표시는 지금 자료가 운영진만 보는 자료라는 뜻입니다.</p>
       </div>
       <div v-else class="pa-list">
         <!-- 앱 — 유사물건 표는 다섯 칸(주소 · 실거래가 · 연식 · 전용 · 엘베), 옆으로 밀지 않는다. 주소는 잘리면 … · 누르면 말풍선(2026-11-13 사용자) -->
