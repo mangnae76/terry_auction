@@ -183,7 +183,8 @@ const runUni = async () => {
     regionQ.value = { address: [sido.value, district.value.label, dong.value].filter(Boolean).join(' '), kind: kind.value, months: periodMonths.value, at: Date.now(), dong: dong.value };
     try { localStorage.setItem(REGION_Q_KEY, JSON.stringify(regionQ.value)); } catch { /* 그만 */ }
   }
-  if (listView.value === 'supply' || !all.value.length) await load();
+  // 어느 탭에서 조회하든 수요분석 자료도 같은 조건으로 — 실거래분석에서 2년으로 조회해도 수요분석은 1년 314건 그대로였다(2026-11-30 사용자: 조회가 의도)
+  await load();
 };
 /** 낙찰사례 탭(운영 전용, 2026-11-29 시안 v7) — 운영진만 */
 const isOps = computed(() => isAdminEmail(auth.email));

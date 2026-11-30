@@ -473,7 +473,7 @@ const aucCell = computed(() => {
   ];
   // 실거래 건수는 위 거래량 칸에 있어 빼고 매도만(2026-11-30 사용자)
   const line = n === null ? '' : so && !so.wait ? `낙찰 후 매도 ${so.rows.toLocaleString('ko-KR')}건` : '계산 중';
-  const note = ready ? `보유추정 ${left.toLocaleString('ko-KR')}건${perMonth > 0 ? ` · 소요 약 ${dec1(left / perMonth)}개월 예상` : ''}` : '';   // '약 N개월치' 대신(2026-11-30 사용자)
+  const note = ready ? `보유추정 ${left.toLocaleString('ko-KR')}건${perMonth > 0 ? `\n소요 약 ${dec1(left / perMonth)}개월 예상` : ''}` : '';   // 두 줄 — 한 줄이면 가로 1440 에서 칸을 넘쳤다   // '약 N개월치' 대신(2026-11-30 사용자)
   return { value, tip, line, note };
 });
 const areaText = (n: number) => (n > 0 ? dec1(n) : '-');
@@ -866,6 +866,7 @@ const downloadCsv = () => {
 </template>
 
 <style scoped>
+.dm-auc .dm-note { white-space: pre-line; }   /* 경매 칸 밑줄 두 줄(보유추정 / 소요) */
 .adm-shell { min-height: 100vh; background: #f5f7fb; color: #111827; display: flex; flex-direction: column; }
 
 .adm-top {
