@@ -592,7 +592,13 @@ function unitOfRow(r: { jibun: string; areaM2: number; floor?: string; floorNo?:
   if (r.rgstDate && r.jibun && r.jibun === lot.value && myOwnDates.value.has(ymdOf(r.rgstDate)) && myHo.value !== '-') return { text: [myDong.value ? `${myDong.value}동` : '', myHo.value].filter(Boolean).join(' '), dong: myDong.value, est: false };
   return unitLabelOf(units.value[r.jibun] ?? [], r.areaM2, r.floorNo ?? floorNum(r.floor ?? ''), r.dong);
 }
-function hoCand(r: PriceRow): string { return unitOfRow(r).text; }
+/** 표 · 말풍선 호 글 — 낙찰과 짝지어진 매도 거래는 후보('301·302호 중 추정') 대신 그 낙찰 호수(낙찰된 그 집을 판 거래로 맞췄다, 2026-11-30 사용자: 아이리스 A동 301호) */
+function hoCand(r: PriceRow): string {
+  const t = unitOfRow(r).text;
+  const a = aucOn.value ? resaleOf.value.get(rowKey(r)) : undefined;
+  if (a?.ho && /중 추정/.test(t)) return `${t.match(/^(\S+동)\s/)?.[1] ? `${t.match(/^(\S+동)\s/)![1]} ` : ''}${a.ho}호`;
+  return t;
+}
 const isOff = (r: PriceRow) => webEmbed && dropped.value.includes(rowKey(r));
 /** 앱 표 주소 말풍선 — 누른 칸 바로 아래(화면 밖으로 나가지 않게), 다시 누르거나 밖을 누르거나 스크롤하면 닫는다 */
 const addrTip = ref<{ text: string; style: Record<string, string> } | null>(null);
@@ -903,6 +909,17 @@ const shapes = shallowRef<Record<string, Array<{ lat: number; lng: number }> | n
 let mvP: Promise<void> | null = null;
 // 카카오맵이면 오른쪽 지도 도구 막대(로드뷰 · 지적도 · 재기 · 검색 …)를 붙인다 — 카카오 물건은 Vue 가 감싸지 않게 markRaw
 const kTools = shallowRef<{ k: unknown; map: unknown } | null>(null);
+// ===== 단지형 빌라 — 한 지번에 동이 여럿이면 지도 점을 동마다(2026-11-30 사용자 확정) =====
+// 국토부 연립다세대 거래엔 동이 없어 호실 목록(같은 층 · 같은 전용)으로 정한다. 못 정하면 '동 모름' 점 하나로.
+// 동별 좌표는 없어 지번 자리 둘레에 화면 7px 간격으로 둘러 놓는다(점 위치는 동의 실제 자리가 아니다)
+const normDong = (d: unknown) => String(d ?? '').replace(/동$/, '').trim();
+const dongsAt = (j: string) => [...new Set((units.value[j] ?? []).map((u) => normDong(u.dong)).filter(Boolean))];
+const splitAt = (j: string) => mkV.value && dongsAt(j).length >= 2;
+const dongOfRow = (r: PriceRow) => normDong(unitOfRow(r).dong);
+/** 지도 점 열쇠 — 동이 여럿인 지번은 '지번#동'('?' = 동 모름) */
+const dotKeyOf = (r: PriceRow) => (splitAt(r.jibun) ? `${r.jibun}#${dongOfRow(r) || '?'}` : r.jibun);
+/** 고른 점의 지번 */
+const focusJ = computed(() => focus.value.split('#')[0]);
 const mapGroups = computed(() => {
   const by = new Map<string, PriceRow[]>();
   (webEmbed ? kindRows.value : colFilter.rows.value).filter((r) => !r.same && spots.value[r.jibun]).forEach((r) => { by.set(r.jibun, [...(by.get(r.jibun) ?? []), r]); });
@@ -984,28 +1001,30 @@ const SOLD = '#e03131|sold';
 const DOT = { blue: '#2b6df3', off: '#b8bfcc', sold: SOLD, rent: '#16a34a', un: UN };
 const DOT_SIZE = 9; const DOT_ON = 10; const DOT_RING = '#111827';   // 고른 점은 조금만 키우고 퍼지는 고리로 보이게(2026-11-29 사용자) const DOT_RING = '#111827';
 const dotStyle = (color: string, size: number, ring?: string): DotStyle => (color === UN ? { color: '#e03131', size, ring } : color === SOLD ? { color: '#e03131', hollow: true, size, ring } : { color, size, ring });
-const pinH = new Map<string, { h: DotHandle; at: LatLng; color: string; z: number; onZ: number }>();
+type Off = { dx: number; dy: number };
+const pinH = new Map<string, { h: DotHandle; at: LatLng; color: string; z: number; onZ: number; off: Off }>();
 let onKey = '';
-const addDot = (key: string, at: LatLng, color: string, z: number, onZ: number, onClick: () => void) => {
-  pinH.set(key, { h: mv!.dot(at, { ...dotStyle(color, DOT_SIZE), z, onClick }), at, color, z, onZ });
+const addDot = (key: string, at: LatLng, color: string, z: number, onZ: number, onClick: () => void, off: Off = { dx: 0, dy: 0 }) => {
+  pinH.set(key, { h: mv!.dot(at, { ...dotStyle(color, DOT_SIZE), ...off, z, onClick }), at, color, z, onZ, off });
 };
 const syncOn = () => {
   const key = focusAuc.value != null ? `a:${focusAuc.value}` : focus.value;
   if (key === onKey) return;
-  const was = pinH.get(onKey); if (was) { was.h.set(dotStyle(was.color, DOT_SIZE)); was.h.setZ(was.z); }
-  const now = pinH.get(key); if (now) { now.h.set(dotStyle(now.color, DOT_ON, DOT_RING)); now.h.setZ(now.onZ); }
+  const was = pinH.get(onKey); if (was) { was.h.set({ ...dotStyle(was.color, DOT_SIZE), ...was.off }); was.h.setZ(was.z); }
+  const now = pinH.get(key); if (now) { now.h.set({ ...dotStyle(now.color, DOT_ON, DOT_RING), ...now.off }); now.h.setZ(now.onZ); }
   onKey = key;
-  pulseAt(now ? now.at : null, now ? (now.color === UN || now.color === SOLD ? '#e03131' : now.color) : '');
+  pulseAt(now ? now.at : null, now ? (now.color === UN || now.color === SOLD ? '#e03131' : now.color) : '', now?.off);
 };
 // 고른 점 깜빡이는 고리 — 점은 그림이라 움직임을 못 줘서, 고른 점 하나에만 고리 표식 하나를 겹친다(2026-11-29 사용자 '가벼워졌으니 넣어도 된다')
 type KOverlay = { setMap: (m: unknown) => void; setPosition: (p: unknown) => void };
 let pulse: KOverlay | null = null; let pulseEl: HTMLElement | null = null;
-const pulseAt = (at: LatLng | null, color: string) => {
+const pulseAt = (at: LatLng | null, color: string, off?: Off) => {
   const t = kTools.value;
   if (!at || !t) { pulse?.setMap(null); return; }
   const k = t.k as { LatLng: new (a: number, b: number) => unknown; CustomOverlay: new (o: Record<string, unknown>) => KOverlay };
   if (!pulse || !pulseEl) { pulseEl = document.createElement('i'); pulseEl.className = 'mk-pulse'; pulse = new k.CustomOverlay({ position: new k.LatLng(at.lat, at.lng), content: pulseEl, xAnchor: 0.5, yAnchor: 0.5, zIndex: 0, clickable: false }); }
   pulseEl.style.setProperty('--pc', color);
+  pulseEl.style.translate = off && (off.dx || off.dy) ? `${off.dx}px ${off.dy}px` : '';   // 동별 점 — 옮겨 그린 만큼 고리도
   pulse.setPosition(new k.LatLng(at.lat, at.lng)); pulse.setMap(t.map);
 };
 type KPoly = { setMap: (m: unknown) => void };
@@ -1013,7 +1032,7 @@ let focPoly: KPoly | null = null;
 const drawFocusParcel = () => {
   focPoly?.setMap(null); focPoly = null;
   const t = kTools.value; if (!t || !webEmbed || !mkV.value) return;
-  const g = focus.value ? mapGroups.value.find((x) => x.jibun === focus.value) : null; if (!g) return;
+  const g = focus.value ? mapGroups.value.find((x) => x.jibun === focusJ.value) : null; if (!g) return;
   const pk = `p:${g.spot.lat.toFixed(6)},${g.spot.lng.toFixed(6)}`; const pts = shapes.value[pk];
   if (pts) {
     const k = t.k as { LatLng: new (a: number, b: number) => unknown; Polygon: new (o: Record<string, unknown>) => KPoly };
@@ -1034,7 +1053,7 @@ const drawMap = () => {
     if (shapes.value[`d:${dk}`]) mv.polygon(shapes.value[`d:${dk}`]!, { color: '#475569', weight: 2, dash: true, fillOpacity: 0.02 });
     else if (!(`d:${dk}` in shapes.value)) { shapes.value = { ...shapes.value, [`d:${dk}`]: null }; void dongShapeOf(m.lat, m.lng).then((v) => { shapes.value = { ...shapes.value, [`d:${dk}`]: v }; if (v) drawMap(); }); }
     // 시세예측 빌라 — 고른 건물 테두리는 drawFocusParcel 이 따로 그린다(누를 때 지도 전체를 다시 그리지 않게)
-    const g = focus.value && !mkV.value ? mapGroups.value.find((x) => x.jibun === focus.value) : null;
+    const g = focus.value && !mkV.value ? mapGroups.value.find((x) => x.jibun === focusJ.value) : null;
     const p = g ? g.spot : m;
     if (!g && props.dongOnly) { /* 동만 — 선정물건 필지 없음 */ } else {
     const pk = `p:${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;
@@ -1060,6 +1079,19 @@ const drawMap = () => {
     if (mkV.value && props.aucTab && aucRes.value !== '실거래포함') return;
     if (mkV.value) {
       // 시세예측 빌라(시안 v7) — 평소엔 점만, 누르면 말풍선(꼬리 · X). 고른 점은 조금 커지고 고리가 깜빡인다
+      if (splitAt(g.jibun)) {
+        const subs = new Map<string, PriceRow[]>();
+        g.list.forEach((r) => { const d = dongOfRow(r) || '?'; subs.set(d, [...(subs.get(d) ?? []), r]); });
+        const ks = [...subs.keys()].sort((a, b) => (a === '?' ? 1 : b === '?' ? -1 : a.localeCompare(b, 'ko', { numeric: true })));
+        ks.forEach((d, i) => {
+          const list = subs.get(d)!; const key = `${g.jibun}#${d}`;
+          const ang = -Math.PI / 2 + (2 * Math.PI * i) / ks.length;
+          const o = ks.length > 1 ? { dx: Math.round(7 * Math.cos(ang)), dy: Math.round(7 * Math.sin(ang)) } : { dx: 0, dy: 0 };
+          const offD = webEmbed && list.every((r) => isOff(r));
+          addDot(key, g.spot, offD ? DOT.off : aucOn.value && list.some(soldInWin) ? DOT.sold : DOT.blue, 1, 50, () => { popFromMap = true; meOpen.value = false; focusAuc.value = null; focus.value = focus.value === key ? '' : key; }, o);
+        });
+        return;
+      }
       const nk = aucOn.value && g.list.some(soldInWin);
       addDot(g.jibun, g.spot, off ? DOT.off : nk ? DOT.sold : DOT.blue, 1, 50, () => { popFromMap = true; meOpen.value = false; focusAuc.value = null; focus.value = focus.value === g.jibun ? '' : g.jibun; });
       return;
@@ -1135,8 +1167,11 @@ const popData = computed(() => {
     const mp = shownRows.value.filter((r) => r.same && !isOff(r)).map((r) => r.price);
     return { key: '__me', title: myLabel.value, sub: '', rows: mp.length ? [['실거래가', eok(mp.reduce((a, b) => a + b, 0) / mp.length)], ['건수', `${mp.length}건`]] : [['', meName.value]] };
   }
-  const g = focus.value ? mapGroups.value.find((x) => x.jibun === focus.value) : null;
-  if (!g) return null;
+  const g0 = focus.value ? mapGroups.value.find((x) => x.jibun === focusJ.value) : null;
+  if (!g0) return null;
+  // 동별 점이면 그 동 거래만(제목에 동)
+  const fd = focus.value.includes('#') ? focus.value.split('#')[1] : '';
+  const g = fd ? { ...g0, list: g0.list.filter((r) => (dongOfRow(r) || '?') === fd) } : g0;
   const live = g.list.filter((r) => !isOff(r)); const lp = (live.length ? live : g.list).map((r) => r.price);
   const ho = hosOf(g); const est = /중 추정/.test(ho);
   // 낙찰 후 매도 — 그 건물 거래 가운데 낙찰된 집을 판 것 모두(동 · 호, 낙찰가)
@@ -1144,15 +1179,19 @@ const popData = computed(() => {
   // 동이 여럿인 건물 — 건수를 동별로(국토부 연립다세대 거래엔 동이 없어 호실 목록으로 추정, 못 정하면 '동 모름', 2026-11-30 사용자)
   const dongs = [...new Set((units.value[g.jibun] ?? []).map((u) => String(u.dong ?? '').replace(/동$/, '').trim()).filter(Boolean))];
   const byDong: string[] = [];
-  if (dongs.length >= 2) {
+  if (dongs.length >= 2 && !fd) {
     const cnt = new Map<string, number>();
     live.forEach((r) => { const d = unitOfRow(r).dong || ''; const k = d ? `${d.replace(/동$/, '')}동` : '동 모름'; cnt.set(k, (cnt.get(k) ?? 0) + 1); });
     [...cnt.entries()].sort((a, b) => (a[0] === '동 모름' ? 1 : b[0] === '동 모름' ? -1 : a[0].localeCompare(b[0], 'ko', { numeric: true }))).forEach(([k, n]) => byDong.push(`${k} ${n}건`));
   }
   const rows: Array<[string, string]> = [['실거래가', eok(lp.reduce((a, b) => a + b, 0) / (lp.length || 1))], ['건수', `${lp.length}건`]];
   if (byDong.length) rows.push(['동별', byDong.join(' · ')]);
-  return { key: g.jibun, title: [g.name, ho.replace(/\s*중 추정$/, '')].filter(Boolean).join(' '), sub: est ? '호수 중 추정' : '', rows,
-    sec: sold.length ? { t: '낙찰 후 매도', c: 'sold', rows: sold.map((x) => [[x.a.ho ? `${x.a.ho}호` : '', x.r.contractDate].filter(Boolean).join(' · ') + ' 낙찰가', `${n0(x.a.pr)}원`] as [string, string]) } : undefined };
+  return { key: focus.value, title: [g.name, fd ? (fd === '?' ? '동 모름' : `${fd}동`) : '', ho.replace(/\s*중 추정$/, '')].filter(Boolean).join(' '), sub: est ? '호수 중 추정' : '', rows,
+    // 낙찰일 · 낙찰가와 매도일을 나눠 적는다 — '301호 · 2026.03.19 낙찰가'로 붙여 매도일이 낙찰일처럼 보였다(2026-11-30 사용자)
+    sec: sold.length ? { t: '낙찰 후 매도', c: 'sold', rows: sold.flatMap((x) => {
+      const h = sold.length > 1 && x.a.ho ? `${x.a.ho}호 ` : '';
+      return [[`${h}낙찰`, `${x.a.date} · ${n0(x.a.pr)}원`], [`${h}매도`, `${x.r.contractDate} · ${monthsBetween(x.a.ymd, x.r.contractDate)}개월 뒤`]] as Array<[string, string]>;
+    }) } : undefined };
 });
 const closePop = () => { focus.value = ''; meOpen.value = false; focusAuc.value = null; };
 const placePop = () => {
@@ -1214,7 +1253,7 @@ const ensureMap = async () => {
 watch(mySpot, () => { void ensureMap(); });
 watch(radius, fitMap);
 // 점 · 원이 실제로 바뀔 때만 다시 그린다 — 공시가 · 엘베가 들어올 때마다 지도를 통째로 다시 그리지 않게
-const mapKey = computed(() => `${dropped.value.join('~')}|${radius.value}|${mkV.value ? '' : `${focus.value}|${meOpen.value}`}|${sameCount.value}|${mySpot.value?.lat}|${mapGroups.value.map((g) => `${g.jibun}:${g.list.length}:${g.range}:${orderOf.value[g.jibun] ?? ''}:${hosOf(g)}`).join(',')}|${aucUnsold.value.map((a) => a.i).join(',')}|${mkV.value ? '' : focusAuc.value}|${unOff.value}|${rentOff.value}|${resaleOf.value.size}|${props.aucTab ? `${aucRows.value.map((a) => a.i).join(',')}|${aucRes.value}|${soldOff.value}` : ''}`);   // 호(호실 목록이 나중에 들어온다)도 — 들어오면 말풍선을 다시 그린다
+const mapKey = computed(() => `${dropped.value.join('~')}|${radius.value}|${mkV.value ? '' : `${focus.value}|${meOpen.value}`}|${sameCount.value}|${mySpot.value?.lat}|${mapGroups.value.map((g) => `${g.jibun}:${g.list.length}:${g.range}:${orderOf.value[g.jibun] ?? ''}:${hosOf(g)}:${splitAt(g.jibun) ? g.list.map(dotKeyOf).join('/') : ''}`).join(',')}|${aucUnsold.value.map((a) => a.i).join(',')}|${mkV.value ? '' : focusAuc.value}|${unOff.value}|${rentOff.value}|${resaleOf.value.size}|${props.aucTab ? `${aucRows.value.map((a) => a.i).join(',')}|${aucRes.value}|${soldOff.value}` : ''}`);   // 호(호실 목록이 나중에 들어온다)도 — 들어오면 말풍선을 다시 그린다
 watch(mapKey, drawMap);
 // 숨은 탭에서 처음 그려지면 크기를 모른다 — 보일 때 다시 잰다
 const sonTab = inject<Ref<string> | null>('sonpumTab', null);
@@ -1410,7 +1449,7 @@ const pickRow = (r: PriceRow) => {
   if (casePickable(r)) casePick.value = casePick.value === k ? '' : k;
   pickedRow.value = again ? '' : k;
   if (r.same) { focus.value = ''; meOpen.value = !again; return; }
-  meOpen.value = false; focus.value = again ? '' : r.jibun;
+  meOpen.value = false; focus.value = again ? '' : dotKeyOf(r);
 };
 watch([focus, meOpen], ([f, m]) => { if (!f && !m) pickedRow.value = ''; });
 // 시세예측 빌라 — 지도 점을 누르면 표의 그 줄도 표시. 그 줄이 '더 보기' 뒤면 펼친다(2026-11-28 사용자)
@@ -1767,7 +1806,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
                 <button type="button" :class="['ab', { ok: okKey === 'mineC' }]" title="주소 복사" aria-label="주소 복사" @click="copy(props.auction.address, 'mineC')"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg></button>
               </span></td>
             </tr>
-            <tr v-for="r in listRows" :key="r.id" :class="{ on: webEmbed ? (pickedRow === rowKey(r) || (mkV && !pickedRow && !!focus && focus === r.jibun)) : (r.same ? meOpen : (focus && focus === r.jibun)), off: isOff(r) }" @click="pickRow(r)">
+            <tr v-for="r in listRows" :key="r.id" :class="{ on: webEmbed ? (pickedRow === rowKey(r) || (mkV && !pickedRow && !!focus && focus === dotKeyOf(r))) : (r.same ? meOpen : (focus && focus === r.jibun)), off: isOff(r) }" @click="pickRow(r)">
               <td v-if="webEmbed" class="ck-td" @click.stop><input type="checkbox" :checked="isOff(r)" :aria-label="`${r.contractDate} ${r.name || r.jibun} 평균에서 빼기`" @change="toggleDrop(r)" /></td>
               <td><span :class="['kind', r.group === '전세' ? 'j' : r.group === '월세' ? 'm' : '']">{{ r.group }}</span><span v-if="aucOn && resaleOf.has(rowKey(r))" class="kind nak" title="이 호수가 경매로 낙찰된 뒤 팔린 거래(운영)">낙찰</span><span v-if="simPick && simPick === rowKey(r)" class="sim-pick" title="손품결론 '유사물건 실거래가'로 들어갑니다 — 다시 누르면 뺍니다">유사</span><span v-if="casePick && casePick === rowKey(r)" class="sim-pick" title="손품결론 '경매지번 실거래가'로 들어갑니다 — 다시 누르면 뺍니다">선택</span></td>
               <td class="pa-num">{{ r.contractDate }}</td>

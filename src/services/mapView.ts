@@ -110,7 +110,7 @@ const box = (o: PinOpts) => {
 };
 /** 가벼운 점 — 색 · 지름(px) · 고른 점 테두리. HTML 상자가 아니라 지도 기본 표식이라 수백 개여도 가볍다(2026-11-29 시세예측) */
 /** hollow — 흰 안 + color 테두리(속 빈 원). 아니면 color 로 채우고 흰 테두리. ring — 고른 점 바깥 테두리 */
-export type DotStyle = { color: string; size: number; ring?: string; hollow?: boolean; /** 흰 대신 이 색 테두리(낙찰 후 매도 — 파란 실거래 점에 빨간 테두리) */ edge?: string };
+export type DotStyle = { /** 화면에서 좌표로부터 옮겨 그리기(px) — 같은 지번의 동별 점을 둘레에 놓는다(2026-11-30) */ dx?: number; dy?: number; color: string; size: number; ring?: string; hollow?: boolean; /** 흰 대신 이 색 테두리(낙찰 후 매도 — 파란 실거래 점에 빨간 테두리) */ edge?: string };
 export type DotOpts = DotStyle & { z?: number; onClick?: () => void };
 export interface DotHandle {
   set(s: DotStyle): void;
@@ -150,7 +150,7 @@ const kakaoView = (k: KakaoMaps, el: HTMLElement, opts: MapOpts): MapView => {
   // 점 그림 — 같은 색 · 크기는 한 번만 만든다
   const dotImgs = new Map<string, unknown>();
   const dotImage = (st: DotStyle) => {
-    const key = `${st.color}|${st.size}|${st.ring ?? ''}|${st.hollow ? 1 : 0}|${st.edge ?? ''}`;
+    const key = `${st.color}|${st.size}|${st.ring ?? ''}|${st.hollow ? 1 : 0}|${st.edge ?? ''}|${st.dx ?? 0}|${st.dy ?? 0}`;
     let im = dotImgs.get(key);
     if (!im) {
       // 모든 점의 바깥 지름 = size — 테두리(흰 · 색)는 다 지름 안쪽에(2026-11-30 사용자: 흰 테두리가 바깥에 붙은 파란 점만 3px 커 보였다, 크기 통일)
@@ -161,7 +161,7 @@ const kakaoView = (k: KakaoMaps, el: HTMLElement, opts: MapOpts): MapView => {
         ? `<circle cx="${c}" cy="${c}" r="${st.size / 2 - 1.1}" fill="${st.hollow ? '#fff' : st.color}" stroke="${st.hollow ? st.color : st.edge}" stroke-width="2.2"/>`
         : `<circle cx="${c}" cy="${c}" r="${st.size / 2 - 0.75}" fill="${st.color}" stroke="#fff" stroke-width="1.5"/>`;
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}">${ring}${dot}</svg>`;
-      im = new k.MarkerImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, new k.Size(S, S), { offset: new k.Point(c, c) });
+      im = new k.MarkerImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, new k.Size(S, S), { offset: new k.Point(c - (st.dx ?? 0), c - (st.dy ?? 0)) });
       dotImgs.set(key, im);
     }
     return im;
