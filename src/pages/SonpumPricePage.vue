@@ -1796,7 +1796,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
             <tr v-if="!aucRows.length" class="nohover"><td :colspan="dongOnly ? 12 : 13" class="pa-empty">{{ aucRaw.length ? '고른 범위 · 조건에 낙찰사례가 없습니다.' : '낙찰 자료를 불러오는 중이거나 이 동의 낙찰 자료가 없습니다.' }}</td></tr>
           </tbody>
         </table></div>
-        <button v-if="aucRows.length > MORE_AT" type="button" class="more" @click="aucMore = !aucMore">{{ aucMore ? '접기' : `더 보기 (${aucRows.length - MORE_AT}건)` }}</button>
+        <button v-if="aucRows.length > MORE_AT" type="button" class="more" @click="aucMore = !aucMore">{{ aucMore ? '접기' : `전체 ${aucRows.length.toLocaleString('ko-KR')}건 · 더 보기` }}</button>
         <p class="list-foot">※ 낙찰은 매각된 사건만 넣습니다(유찰 · 취하 · 변경은 뺍니다). 낙찰가율은 낙찰가 ÷ 감정가로 계산합니다.<br>※ 구분 · 매도 계약일은 낙찰일 뒤 2년 안의 실거래(매매 · 전세) 중 호수가 낙찰 호수와 같은 것입니다. 실거래 호수는 공동주택가격 호실 목록에서 같은 층 · 같은 전용 호실로 찾고, 그런 호실이 둘 이상이면 '○○·○○호 중 추정'으로 적습니다. 호수를 못 찾은 거래는 잇지 않습니다.<br>※ 보유추정은 낙찰 뒤 매매 · 전세 신고를 찾지 못한 것입니다(낙찰자가 갖고 있는 것으로 봅니다. 호수를 못 맞춘 거래가 드물게 섞일 수 있습니다).<br>※ 운영 표시는 지금 자료가 운영진만 보는 자료라는 뜻입니다.</p>
       </div>
       <div v-else class="pa-list">
@@ -1906,7 +1906,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
             </td></tr>
           </tbody>
         </table></div>
-        <button v-if="shownRows.length > MORE_AT" type="button" class="more" @click="showAll = !showAll">{{ showAll ? '접기' : `더 보기 (${shownRows.length - MORE_AT}건)` }}</button>
+        <button v-if="shownRows.length > MORE_AT" type="button" class="more" @click="showAll = !showAll">{{ showAll ? '접기' : `전체 ${shownRows.length.toLocaleString('ko-KR')}건 · 더 보기` }}</button>
       </div>
       <!-- 앱 — 제외 · 공시가 칸이 없어 그 설명은 뺀다 -->
       <p v-if="props.app" class="list-foot">※ 맨 위 빨간 줄은 {{ meName }}입니다(비교 기준이라 계산에 넣지 않습니다).<br>※ 위치를 찾은 거래만 나옵니다. 주소 앞 번호는 비교 임장 순서입니다.</p>

@@ -449,11 +449,16 @@ const aucSold = computed(() => {
 });
 /** 센 기간 'YY.MM.DD~YY.MM.DD' — 실거래 창(period)과 같다 */
 const aucSpan = computed(() => { const f = (x: string) => (x.length === 8 ? `${x.slice(2, 4)}.${x.slice(4, 6)}.${x.slice(6, 8)}` : ''); return `${f(period.value.from)}~${f(period.value.to)}`; });
+/** 경매 칸 결과 저장 — 같은 자료(동 · 기간 · 기준 시각 · 종류)면 결과도 같다. 새로고침 · 다시 열 때 다시 맞추느라 27초 '계산 중'이던 것을 바로(2026-11-30) */
+const AUC_SAVE = 'mt.dm.aucCell';
+const aucSaveKey = computed(() => `${dongFilter.value}|${months.value}|${props.embed?.asOf ?? 0}|${kind.value}|${dealKind.value}`);
+const aucSaved = (): { n: number; rows: number; aucN: number } | null => { try { const v = JSON.parse(localStorage.getItem(AUC_SAVE) || 'null'); return v && v.key === aucSaveKey.value ? v : null; } catch { return null; } };
 const aucCell = computed(() => {
   const deals = navStats.value.deals;
-  const n = aucN.value;
   const sale = dealKind.value === 'sale';
-  const so = aucSold.value;
+  let n = aucN.value;
+  let so = aucSold.value;
+  if (sale && (n === null || !so || so.wait)) { const sv = aucSaved(); if (sv) { n = sv.aucN; so = { n: sv.n, rows: sv.rows, est: 0, wait: 0 }; } }
   const ready = sale && n !== null && !!so && !so.wait;
   // 매도 기준(2026-11-30 사용자) — 이 기간 매매 가운데 경매로 낙찰된 집을 판 거래 ÷ 실거래. 실거래분석 범례 '낙찰 후 매도 N 포함'과 같은 숫자
   const v = ready && deals > 0 ? (so!.rows / deals) * 100 : -1;
@@ -475,6 +480,10 @@ const aucCell = computed(() => {
   const line = n === null ? '' : so && !so.wait ? `낙찰 후 매도 ${so.rows.toLocaleString('ko-KR')}건` : '계산 중';
   const note = ready ? `보유추정 ${left.toLocaleString('ko-KR')}건${perMonth > 0 ? `\n소요 약 ${dec1(left / perMonth)}개월 예상` : ''}` : '';   // 두 줄 — 한 줄이면 가로 1440 에서 칸을 넘쳤다   // '약 N개월치' 대신(2026-11-30 사용자)
   return { value, tip, line, note };
+});
+watch(() => [aucN.value, aucSold.value] as const, ([n, so]) => {
+  if (n === null || !so || so.wait || dealKind.value !== 'sale') return;
+  try { localStorage.setItem(AUC_SAVE, JSON.stringify({ key: aucSaveKey.value, n: so.n, rows: so.rows, aucN: n })); } catch { /* 그만 */ }
 });
 const areaText = (n: number) => (n > 0 ? dec1(n) : '-');
 /** 건축연수 — 햇수식 N년차(올해 − 평균 건축연도 + 1), 위 navStats.age 와 같은 셈 */
