@@ -204,7 +204,7 @@ const retryUnits = async (r: StatRow) => {
 watch([stats, kind], () => { void fetchAutoUnits(); });
 /** 총 세대수 칸의 흐린 글 — 받은 값 · 0(없음) · 못 받음 · 받는 중 */
 const unitsHint = (sigungu: string, umdNm: string) => {
-  const what = kind.value === 'apt' ? '아파트 세대수' : kind.value === 'officetel' ? '오피스텔 호수' : '연립·다세대 세대수';
+  const what = kind.value === 'apt' ? '아파트 세대수' : kind.value === 'officetel' ? '오피스텔 호수' : '연립·다세대 · 도시형생활주택 세대수';
   const v = autoUnits.value[rowKey(sigungu, umdNm)];
   if (v === undefined) return { text: '받는 중', tip: '건축물대장에서 세대수를 받는 중' };
   if (v < 0) return { text: webEmbed ? '받기실패' : '못 받음', fail: true, tip: webEmbed ? '건축물대장 조회 실패(하루 한도 · 잠깐 막힘) — 누르면 다시 받습니다' : '건축물대장 조회 실패(하루 한도 · 오류) — 내일 다시 조회해 주세요' };
@@ -319,6 +319,8 @@ const navStats = computed(() => {
 });
 /** 말풍선 속 종류 이름 */
 const kindWhat = computed(() => (kind.value === 'apt' ? '아파트' : kind.value === 'officetel' ? '오피스텔' : '연립·다세대'));
+/** 총 세대수 범위 — 도시형생활주택은 다세대형 · 원룸형은 빌라, 아파트로 적힌 것은 아파트(국토부 실거래 신고와 같은 쪽, 2026-11-30 사용자) */
+const unitScope = computed(() => (kind.value === 'apt' ? '아파트(아파트형 도시형생활주택 포함)' : kind.value === 'officetel' ? '오피스텔' : '연립·다세대 · 도시형생활주택(아파트형 빼고)'));
 /** 지표 ⓘ '의미' 줄의 범위 — '성포동 전체 아파트'(수요분석이 보는 동을 따라간다, 2026-11-10) */
 const tipScope = computed(() => `${dongFilter.value || dmArea.value} 전체 ${kindWhat.value}`);
 /** 제목 — '인천광역시 서해구' (읍면동을 고르면 '… 검암동') 뒤에 '수요분석' */
@@ -353,7 +355,7 @@ const dmInputs = computed(() => {
     { id: 'deal' as DmId, label: '거래량', value: '', ym: { year: v.yearly, month: v.monthly }, note: '', wait: false,
       tip: dealCountTip({ normal: v.count, direct: directShown.value, cancel: cancelShown.value, months: months.value, from: day(period.value.from), to: day(period.value.to) }) },
     { id: 'units' as DmId, label: '총 세대수', value: unitsTally.value.ready ? (v.units > 0 ? `${n(v.units)}세대` : '-') : (unitsTally.value.pending ? '받는 중' : '-'), ym: null, note: unitsNote.value, wait: unitsTally.value.pending > 0,
-      tip: [['출처', '건축HUB(건축물대장) · 자동 입력'], ['갱신', '30일 후 업데이트'], ['범위', `${dmArea.value} ${kindWhat.value}`], ['합산', '건물마다의 세대수를 모두 더한 값']] as TipRow[] },
+      tip: [['출처', '건축HUB(건축물대장) · 자동 입력'], ['갱신', '30일 후 업데이트'], ['범위', `${dmArea.value} ${unitScope.value}`], ['합산', '건물마다의 세대수를 모두 더한 값']] as TipRow[] },
     { id: 'listings' as DmId, label: '총 매물수', value: n(v.listings), ym: null,
       note: '', wait: false,
       tip: (listingRow.value
@@ -855,7 +857,7 @@ const downloadCsv = () => {
       <p v-if="!webEmbed && rows.length > 0" class="adm-foot">
         회전율 = 1년 거래량 ÷ 세대수 &nbsp;·&nbsp; 소화율 = 1년 거래량 ÷ 매물수 &nbsp;·&nbsp;
         매물율 = 매물수 ÷ 세대수 &nbsp;·&nbsp; 소화기간 = 매물수 ÷ 월평균 거래량.
-        총 세대수는 건축물대장에서 자동으로 채웁니다(연립·다세대 · 아파트는 세대수, 오피스텔은 호수). 파란 칸(총 매물수)은 손으로 적습니다 — 적어 두면 다음에도 남습니다.
+        총 세대수는 건축물대장에서 자동으로 채웁니다(연립·다세대 · 도시형생활주택 · 아파트는 세대수, 오피스텔은 호수. 아파트형 도시형생활주택은 아파트). 파란 칸(총 매물수)은 손으로 적습니다 — 적어 두면 다음에도 남습니다.
       </p>
     </div>
   </section>
