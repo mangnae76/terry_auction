@@ -89,8 +89,10 @@ export const matchAllAfter = <R extends { jibun: string; contractDate: string }>
   byLot.forEach((l) => l.sort((x, y) => x.contractDate.localeCompare(y.contractDate)));
   const order = aucs.filter((a) => a.lot && a.ho).sort((x, y) => x.ymd.localeCompare(y.ymd) || x.i - y.i);
   // 같은 집(지번 · 호)이 또 낙찰됐으면 그 뒤 매매는 뒤 낙찰 몫 — 앞 낙찰은 다음 낙찰 전 매매만 맞춘다
+  // 한 번 훑기 — 서로 다 비교하면(낙찰 941건 → 약 44만 번) 호실 목록이 들어올 때마다 다시 돌아 화면이 느려졌다(2026-11-30)
   const nextOf = new Map<number, string>();
-  order.forEach((a, k) => { const n = order.slice(k + 1).find((b) => b.lot === a.lot && b.ho === a.ho && b.ymd > a.ymd); if (n) nextOf.set(a.i, n.ymd); });
+  const lastAt = new Map<string, AucRec>();
+  order.forEach((a) => { const k = `${a.lot}|${a.ho}`; const p = lastAt.get(k); if (p && a.ymd > p.ymd) nextOf.set(p.i, a.ymd); lastAt.set(k, a); });
   for (const exactOnly of [true, false]) {
     for (const a of order) {
       if (out.has(a.i)) continue;

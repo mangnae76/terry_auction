@@ -455,16 +455,28 @@ watch([aucOn, () => region.value?.dong], async ([on, d]) => {
   // 낙찰 지번 — 위치(지도) · 호실 목록(호수 잇기) · 엘베(표)를 실거래와 같은 길로 받는다
   const r = region.value; const id = runId;
   const lots = [...new Set(list.map((a) => a.lot).filter(Boolean))];
+  // 받은 것은 모아 두었다가 0.4초마다 한꺼번에 — 한 지번씩 넣으면 그때마다 낙찰 짝짓기 · 지도 다시 그리기가 돌아 화면이 느렸다(2026-11-30)
+  const pend = { spots: {} as Record<string, LatLng | null>, units: {} as Record<string, ApartUnit[]>, elevs: {} as Record<string, number | null> };
+  let flushT = 0;
+  const flush = () => {
+    flushT = 0;
+    if (Object.keys(pend.spots).length) { spots.value = { ...spots.value, ...pend.spots }; pend.spots = {}; }
+    if (Object.keys(pend.units).length) { units.value = { ...units.value, ...pend.units }; pend.units = {}; }
+    if (Object.keys(pend.elevs).length) { elevs.value = { ...elevs.value, ...pend.elevs }; pend.elevs = {}; }
+  };
+  const later = () => { if (!flushT) flushT = window.setTimeout(flush, 400); };
   await limit(lots, 6, async (j) => {
     const [p, u, e] = await Promise.all([
       j in spots.value ? Promise.resolve(undefined) : geocodeAddress(lotAddr(d as string, j), { quick: true }).catch(() => null),
       j in units.value || !r?.bCode10 ? Promise.resolve(undefined) : fetchApartUnits(r.bCode10, j).catch(() => [] as ApartUnit[]),
       j in elevs.value ? Promise.resolve(undefined) : getBuildingFacts(lotAddr(d as string, j)).then((f) => (f ? f.elevator : null)).catch(() => null),
     ]);
-    if (p !== undefined) spots.value = { ...spots.value, [j]: p ? { lat: p.lat, lng: p.lng } : null };
-    if (u !== undefined) units.value = { ...units.value, [j]: u };
-    if (e !== undefined) elevs.value = { ...elevs.value, [j]: e };
+    if (p !== undefined) pend.spots[j] = p ? { lat: p.lat, lng: p.lng } : null;
+    if (u !== undefined) pend.units[j] = u;
+    if (e !== undefined) pend.elevs[j] = e;
+    later();
   }, id);
+  window.clearTimeout(flushT); flush();
 }, { immediate: true });
 /** 낙찰 뒤 거래 — 같은 지번 · 낙찰일 뒤 실거래(매매 먼저, 없으면 전세) 가운데 호수가 낙찰 호수와 같은 것. 실거래 호수는 공동주택가격 호실 목록으로(같은 층 · 같은 전용) */
 type AucAfter = { k: 'sell' | 'rent'; r: PriceRow; est: boolean; cand: string };
@@ -938,7 +950,10 @@ const dongOfRow = (r: PriceRow) => {
 /** 동을 못 정한 거래의 후보 동(같은 층 · 같은 전용 호실이 있는 동들) */
 const candDongsOf = (r: PriceRow) => [...new Set(unitsAt(units.value[r.jibun] ?? [], r.areaM2, r.floorNo).map((u) => normDong(u.dong)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
 /** 지도 점 열쇠 — 동이 여럿인 지번은 '지번#동'('?' = 동 모름) */
-const dotKeyOf = (r: PriceRow) => {
+const dotKeyOf = (r: PriceRow) => dotKeys.value.get(rowKey(r)) ?? r.jibun;
+/** 거래 → 지도 점 열쇠 — 한 번만 계산해 둔다(표 줄마다 · 지도 다시 그릴 때마다 호실 후보를 다시 찾아 느렸다) */
+const dotKeys = computed(() => { const m = new Map<string, string>(); if (mkV.value) allRows.value.forEach((r) => { if (splitAt(r.jibun)) m.set(rowKey(r), dotKeyCalc(r)); }); return m; });
+const dotKeyCalc = (r: PriceRow) => {
   if (!splitAt(r.jibun)) return r.jibun;
   const d = dongOfRow(r); if (d && dongSpots.value[r.jibun]?.[d]) return `${r.jibun}#${d}`;
   // 동 미정 — 후보 동이 하나면 그 동, 여럿이면 후보 묶음마다 한 점(후보 동들 가운데에, 2026-11-30 사용자: 지번 자리가 2동 위라 2동 거래처럼 보였다)
@@ -1034,10 +1049,9 @@ const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 // 2026-11-30 사용자 — 보유추정은 빨간 원 + 흰 테두리(가장 봐야 할 남은 물량), 낙찰 후 매도는 흰 속 + 빨간 테두리(파란 실거래 점과 헷갈려 안 보였다)
 const UN = '#e03131|un';
 const SOLD = '#e03131|sold';
-const UNK = '#6b7280|unk';   // 동 미정 — 속 빈 회색(2026-11-30)
-const DOT = { blue: '#2b6df3', off: '#b8bfcc', sold: SOLD, rent: '#16a34a', un: UN, unk: UNK };
+const DOT = { blue: '#2b6df3', off: '#b8bfcc', sold: SOLD, rent: '#16a34a', un: UN };
 const DOT_SIZE = 9; const DOT_ON = 10; const DOT_RING = '#111827';   // 고른 점은 조금만 키우고 퍼지는 고리로 보이게(2026-11-29 사용자) const DOT_RING = '#111827';
-const dotStyle = (color: string, size: number, ring?: string): DotStyle => (color === UN ? { color: '#e03131', size, ring } : color === SOLD ? { color: '#e03131', hollow: true, size, ring } : color === UNK ? { color: '#6b7280', hollow: true, size, ring } : { color, size, ring });
+const dotStyle = (color: string, size: number, ring?: string): DotStyle => (color === UN ? { color: '#e03131', size, ring } : color === SOLD ? { color: '#e03131', hollow: true, size, ring } : { color, size, ring });
 type Off = { dx: number; dy: number };
 const pinH = new Map<string, { h: DotHandle; at: LatLng; color: string; z: number; onZ: number; off: Off }>();
 let onKey = '';
@@ -1124,10 +1138,10 @@ const drawMap = () => {
         ks.forEach((d) => {
           const list = subs.get(d)!; const key = `${g.jibun}#${d}`;
           const offD = webEmbed && list.every((r) => isOff(r));
-          // 동 미정('?1,2') — 후보 동 건물 중심들의 가운데, 속 빈 회색 점
+          // 동 미정('?1,2') — 후보 동 건물 중심들의 가운데(색은 다른 점과 같은 규칙, 2026-11-30 사용자: 색 구분 반대)
           const cand = d.startsWith('?') ? d.slice(1).split(',').filter((x) => at[x]) : [];
           const pos = at[d] ?? (cand.length ? { lat: cand.reduce((t, x) => t + at[x].lat, 0) / cand.length, lng: cand.reduce((t, x) => t + at[x].lng, 0) / cand.length } : g.spot);
-          addDot(key, pos, offD ? DOT.off : aucOn.value && list.some(soldInWin) ? DOT.sold : d.startsWith('?') ? DOT.unk : DOT.blue, 1, 50, () => { popFromMap = true; meOpen.value = false; focusAuc.value = null; focus.value = focus.value === key ? '' : key; });
+          addDot(key, pos, offD ? DOT.off : aucOn.value && list.some(soldInWin) ? DOT.sold : DOT.blue, 1, 50, () => { popFromMap = true; meOpen.value = false; focusAuc.value = null; focus.value = focus.value === key ? '' : key; });
         });
         return;
       }
