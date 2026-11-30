@@ -5181,6 +5181,37 @@ span.cal-day.has { cursor: help; }
   .xl-head > :last-child:not(#_) { flex: 1 1 100%; }
   .app-page[data-k="finance"] .fin-ledger .xl-head:not(#_) { padding-right: 0 !important; padding-top: 40px; }   /* 오른쪽 260 은 위에 떠 있는 낙찰목록 · 매도목록 칩 자리 — 휴대폰은 칩 밑으로 */
   .xl-head .xl-sum:not(#_) { white-space: nowrap; }
+  /* ===== 휴대폰 3차 ===== */
+  /* 대문 일정 — 네 칸(때 | 사건 | 회차 · 금액 | ›)이 눌려 글이 포개졌다 → 회차 · 금액은 사건 밑 줄 */
+  .hm-sched button:not(#_) { grid-template-columns: auto minmax(0, 1fr) 16px !important; row-gap: 4px; }
+  .hm-sched .hm-when:not(#_) { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+  .hm-sched .hm-tx:not(#_) { grid-column: 2; grid-row: 1; }
+  .hm-sched .hm-rd:not(#_) { grid-column: 2; grid-row: 2; padding-left: 0 !important; border-left: 0 !important; }
+  .hm-sched .hm-go:not(#_) { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
+  /* 콘텐츠 카드 — 두 칸이 좁아 칩 · '자세히보기'가 세로로 쌓였다 → 한 칸 */
+  .st-grid:not(#_) { grid-template-columns: minmax(0, 1fr) !important; }
+  .st-card :is(.st-meta, .st-body) :is(button, span, a):not(#_) { white-space: nowrap; }
+  /* 알림 설정 — 이름 칸 190 고정에 설명이 낱말마다 꺾였다 → 이름 위 · 설명 아래 */
+  .app-page[data-k="more"] .alr-opt-txt:not(#_) { flex-direction: column !important; align-items: flex-start !important; gap: 2px !important; }
+  .app-page[data-k="more"] .alr-opt-txt strong:not(#_) { width: auto; }
+  .app-page[data-k="more"] .alr-opt:not(#_) { align-items: flex-start; gap: 10px; }
+  .app-page[data-k="more"] .alr-opt > :last-child:not(#_) { flex: none; }
+  /* 내콘텐츠 — 제목이 한 글자 + … 로 잘렸다 → 제목 위 · 받은 날 아래 */
+  .myc .list li .ttl:not(#_) { flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+  .myc .list li .ttl > :not(#_) { max-width: 100%; }
+  /* 입찰 캘린더 — 칸이 42px 라 일정 카드가 찌그러졌다 → 날짜 + 'N건'만, 칸은 낮게 */
+  .cal-cell .cal-event:not(#_), .cal-cell .cal-more:not(#_) { display: none !important; }
+  .cal-cell .cal-count:not(#_) { position: static !important; display: block; transform: none !important; margin-top: 2px; font-size: 12px !important; text-align: center; }
+  .cal-grid.cal-body .cal-cell:not(#_) { min-height: 54px !important; height: auto !important; }
+  /* 낙찰이후 카드 머리 — 칩에 밀려 제목이 세로 6줄 → 제목 한 줄, 칩은 아래 줄 */
+  .pw-card-head:not(#_) { flex-wrap: wrap !important; row-gap: 6px; }
+  .pw-card-head h2:not(#_) { white-space: nowrap; flex: 1 1 auto; }
+  /* 기일입찰 제목 — 튜토리얼 링크에 밀려 '이 물/건 입/찰' */
+  .it-head:not(#_) { flex-wrap: wrap; row-gap: 4px; }
+  .it-head h2:not(#_) { white-space: nowrap; }
+  /* 세금신고 요약 칸 — 세 칸이 좁아 낱말이 끊겼다 → 두 칸 */
+  .tax-cards:not(#_) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .tax-cards .tax-card :is(small, b, span):not(#_) { word-break: keep-all; }
   /* 단추 · 칩 글자는 쪼개지 않는다 */
   :is(.adm-seg, .pa-seg, .sx-seg, .seg, .adm-chips, .st-card-acts, .st-chips) > :is(button, span, a):not(#_) { white-space: nowrap; }   /* 휴대폰 — 탭 줄 위 '저장됨 · N분 전'이 다섯째 탭 글자를 덮었다 */
   .app-detail .bida .bx-row > .bx-d { grid-column: 1; grid-row: 2; justify-self: start; text-align: left; max-width: none; font-size: 11px; }   /* '감정가 대비' 같은 설명은 이름 밑 줄로 */
