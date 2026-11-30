@@ -3876,7 +3876,7 @@ const dmTipData = computed<Record<string, { arrow: string; rows: Array<[string, 
   units: { arrow: '37%', rows: [
     ['출처', '건축HUB(건축물대장) · 자동 입력'],
     ['갱신', `30일 후 업데이트${unitsUpdatedAt.value ? ` (${unitsUpdatedAt.value})` : ''}`],
-    ['범위', `${surveyAreaLabel.value} 연립·다세대 · 도시형생활주택(아파트형 빼고)`],
+    ['범위', `${surveyAreaLabel.value} 연립·다세대 · 도시형생활주택(빌라형)`],
     ['합산', '건물마다의 세대수를 모두 더한 값'],
   ] },
   listings: { arrow: '62%', rows: [

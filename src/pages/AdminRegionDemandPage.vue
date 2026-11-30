@@ -320,7 +320,7 @@ const navStats = computed(() => {
 /** 말풍선 속 종류 이름 */
 const kindWhat = computed(() => (kind.value === 'apt' ? '아파트' : kind.value === 'officetel' ? '오피스텔' : '연립·다세대'));
 /** 총 세대수 범위 — 도시형생활주택은 다세대형 · 원룸형은 빌라, 아파트로 적힌 것은 아파트(국토부 실거래 신고와 같은 쪽, 2026-11-30 사용자) */
-const unitScope = computed(() => (kind.value === 'apt' ? '아파트(아파트형 도시형생활주택 포함)' : kind.value === 'officetel' ? '오피스텔' : '연립·다세대 · 도시형생활주택(아파트형 빼고)'));
+const unitScope = computed(() => (kind.value === 'apt' ? '아파트(아파트형 도시형생활주택 포함)' : kind.value === 'officetel' ? '오피스텔' : '연립·다세대 · 도시형생활주택(빌라형)'));
 /** 지표 ⓘ '의미' 줄의 범위 — '성포동 전체 아파트'(수요분석이 보는 동을 따라간다, 2026-11-10) */
 const tipScope = computed(() => `${dongFilter.value || dmArea.value} 전체 ${kindWhat.value}`);
 /** 제목 — '인천광역시 서해구' (읍면동을 고르면 '… 검암동') 뒤에 '수요분석' */
