@@ -1541,14 +1541,14 @@ html.mk-map-lock :is(.foot, .foot-note) { display: none; }
 :is(.app-market[data-k="ranking"], .app-market .tsp-in-dong) .tsp-web-picked small { font-size: 14px; font-weight: 400; color: #2b6df3; }
 :is(.app-market[data-k="ranking"], .app-market .tsp-in-dong) .tsp-panel > * + * { border-top: 1px solid #e5e7eb; padding-top: 14px; }
 /* 지도 알약(등수 · 동 · 건수) — 약 20% 크게 */
-:is(.app-market[data-k="ranking"], .app-market .tsp-in-dong) .trade-map-pin { padding: 4px 11px 4px 4px !important; gap: 6px !important; }
-:is(.app-market[data-k="ranking"], .app-market .tsp-in-dong) .trade-map-pin i { width: 20px !important; height: 20px !important; font-size: 12.5px !important; }
-:is(.app-market[data-k="ranking"], .app-market .tsp-in-dong) .trade-map-pin b { font-size: 13px !important; }
-:is(.app-market[data-k="ranking"], .app-market .tsp-in-dong) .trade-map-pin span { font-size: 12.5px !important; }
-:is(.app-market[data-k="ranking"], .app-market .tsp-in-dong) .trade-map-pin.top { padding: 4px 11px 4px 4px !important; }   /* 1등도 다른 알약과 같은 크기 — 색으로 갈린다(2026-11-07) */
-:is(.app-market[data-k="ranking"], .app-market .tsp-in-dong) .trade-map-pin.top i { width: 20px !important; height: 20px !important; font-size: 12.5px !important; }
-:is(.app-market[data-k="ranking"], .app-market .tsp-in-dong) .trade-map-pin.top b { font-size: 13px !important; }
-:is(.app-market[data-k="ranking"], .app-market .tsp-in-dong) .trade-map-pin.top span { font-size: 12.5px !important; }
+:is(.app-market[data-k="ranking"], .app-market .tsp-in-dong) .trade-map-pin:not(.card) { padding: 4px 11px 4px 4px !important; gap: 6px !important; }
+:is(.app-market[data-k="ranking"], .app-market .tsp-in-dong) .trade-map-pin:not(.card) i { width: 20px !important; height: 20px !important; font-size: 12.5px !important; }
+:is(.app-market[data-k="ranking"], .app-market .tsp-in-dong) .trade-map-pin:not(.card) b { font-size: 13px !important; }
+:is(.app-market[data-k="ranking"], .app-market .tsp-in-dong) .trade-map-pin:not(.card) span { font-size: 12.5px !important; }
+:is(.app-market[data-k="ranking"], .app-market .tsp-in-dong) .trade-map-pin:not(.card).top { padding: 4px 11px 4px 4px !important; }   /* 1등도 다른 알약과 같은 크기 — 색으로 갈린다(2026-11-07) */
+:is(.app-market[data-k="ranking"], .app-market .tsp-in-dong) .trade-map-pin:not(.card).top i { width: 20px !important; height: 20px !important; font-size: 12.5px !important; }
+:is(.app-market[data-k="ranking"], .app-market .tsp-in-dong) .trade-map-pin:not(.card).top b { font-size: 13px !important; }
+:is(.app-market[data-k="ranking"], .app-market .tsp-in-dong) .trade-map-pin:not(.card).top span { font-size: 12.5px !important; }
 /* 왼쪽 판 글자 · 칸 크기 — 최소 14, 소제목(거래량 랭킹 · 고른 지역 · 통계 정보 · 동별 거래 랭킹) 16.
    고르는 칸은 높이 40 · 글자 16 (입력 칸 규칙), 종류 · 거래 단추 15 */
 :is(.app-market[data-k="ranking"], .app-market .tsp-in-dong) .tsp-panel :is(.tsp-web-head strong, .tsp-web-picked strong, h3) { font-size: var(--title-fs) !important; }

@@ -13,6 +13,8 @@ import KakaoMapTools from '../components/KakaoMapTools.vue';
 import { useRouter } from 'vue-router';
 import {
   fetchTradeVolumeStats,
+  histAdd,
+  histMedian,
   tradeWindowOf,
   type PropertyType,
   type TradeVolumeStat,
@@ -284,18 +286,25 @@ const isLightBadge = (rank: number) => (rank > TOP_N
 
 /** 웹 — 지도 알약에 보일 값 하나: 거래건수 · 평균가 · 평당가 (통계 정보 위 단추로 고른다) */
 type PinMetric = 'count' | 'avg' | 'unit';
-const pinMetric = ref<PinMetric>('count');
-const pinValue = (row: RankedRow) => (pinMetric.value === 'avg' ? shortWon(row.avgPrice)
-  : pinMetric.value === 'unit' ? `평${manWon(unitOf(row))}` : `${row.count.toLocaleString('ko-KR')}건`);
-/** 지도 표시 — 등수·동 이름·고른 값을 한 알약에 담는다 (전에는 동그라미와 이름표가 따로였다) */
-const makePin = (row: RankedRow) => {
-  const [, deep] = paletteColors(row.rank);
-  const color = isLightBadge(row.rank) ? '#1e293b' : '#fff';
-  const top = row.rank <= TOP_N ? ' top' : '';
-  const value = pinValue(row);
-  return `<div class="trade-map-pin${top}" style="background:${deep};color:${color}">`
-    + `<i>${row.rank}</i><b>${row.region}</b><span>${value}</span></div>`;
+const pinMetric = ref<PinMetric>('unit');   // 지도는 평당가가 기본(색 진하기 · 큰 글씨) — 2026-12-01 사용자
+/** 지도 카드(2026-12-01 사용자) — 위 띠: 순위 · 이름, 큰 글씨: 고른 값(기본 평당가), 흰 줄: 거래건수(평당가를 고르면 그 자리), 배지: 가운데 전용 평.
+    띠 색은 고른 값의 다섯 단계(진할수록 높다) */
+const cardHtml = (o: { rank?: number; name: string; u: { count: number; ps?: number; pc?: number; us?: number; uc?: number; ph?: Record<string, number> }; top?: boolean }) => {
+  const v = zoomVal(o.u);
+  const idx = zoomColorIdx(v);
+  const bg = V2_COLORS[idx];
+  const fg = idx < 2 ? '#1e3a8a' : '#fff';
+  const big = pinMetric.value === 'count' ? `${o.u.count.toLocaleString('ko-KR')}건` : pinMetric.value === 'unit' ? `평 ${manWon(v)}` : shortWon(v);
+  const unitV = (o.u.uc ?? 0) > 0 ? (o.u.us ?? 0) / (o.u.uc ?? 1) : 0;
+  const sub = pinMetric.value === 'count' ? `평 ${manWon(unitV)}` : `${o.u.count.toLocaleString('ko-KR')}건`;
+  const py = histMedian(o.u.ph);
+  return `<div class="trade-map-pin card${o.top ? ' top' : ''}" style="--c:${bg};--t:${fg}">`
+    + `<div class="cd-h">${o.rank ? `<i>${o.rank}</i>` : ''}<b>${o.name}</b></div>`
+    + `<div class="cd-v">${big}</div><div class="cd-n">${sub}</div>${py ? `<em>${py}평</em>` : ''}</div>`;
 };
+/** 카드 이름 — 시군구 전체로 조회했을 때 앞의 구 이름은 뗀다(동 이름만) */
+const shortName = (region: string) => { const g = guOf(region); return g && region.startsWith(`${g} `) ? region.slice(g.length + 1) : region; };
+const makePin = (row: RankedRow) => cardHtml({ rank: row.rank, name: shortName(row.region), u: { count: row.count, ps: row.priceSum, pc: row.priceCount, us: row.unitSum, uc: row.unitCount, ph: row.pyHist }, top: row.rank <= TOP_N });
 
 
 /* 지난번에 담은 범위 — 다시 열 때 처음부터 그 범위로 연다. 넓은 기본 화면(줌 11)으로 띄웠다가 동들에 맞춰 확대하면
@@ -365,7 +374,7 @@ const drawMap = async (fit = true) => {
     const pin = v.pin(at, {
       className: 'trade-map-marker-wrap',
       html: makePin(row),
-      size: [112, 26],
+      size: [120, 64],
       z: 10,
       onClick: () => { selectedRegion.value = selectedRegion.value === row.region ? null : row.region; },
     });
@@ -376,7 +385,7 @@ const drawMap = async (fit = true) => {
     zoomUnits.value.forEach((u) => {
       if (!u.pts.length || (mode === 'dong' && !u.merged)) return;
       const at = { lat: u.pts.reduce((a, p) => a + p.lat, 0) / u.pts.length, lng: u.pts.reduce((a, p) => a + p.lng, 0) / u.pts.length };
-      v.pin(at, { className: 'trade-map-marker-wrap', html: `<div class="trade-map-pin gu" style="background:#1e3a8a;color:#fff"><b>${u.key}</b><span>${v2Fmt(zoomVal(u))}</span></div>`, size: [140, 26], z: 10, onClick: () => { v.fitPoints(u.pts, 40, 14); } });
+      v.pin(at, { className: 'trade-map-marker-wrap', html: cardHtml({ rank: mode === 'sido' ? undefined : unitRank.value.get(u.key), name: mode === 'dong' ? shortName(u.key) : u.key, u }), size: [120, 64], z: 10, onClick: () => { v.fitPoints(u.pts, 40, 14); } });
     });
   }
   void loadShapes();   // 경계를 아직 안 받은 동만 받아 다시 그린다
@@ -431,13 +440,14 @@ const guOf = (region: string) => (isAllDistricts.value ? baseDistricts.value.fin
 /** 군의 리 → 그 면(마지막 낱말이 '…리'면 뗀다) */
 const emdOf = (region: string) => { const t = region.split(' '); return t.length >= 2 && /리$/.test(t[t.length - 1]) ? t.slice(0, -1).join(' ') : region; };
 const unitKeyOf = (region: string, kind: ZoomUnitKind) => (kind === 'sido' ? selectedSido.value : kind === 'gu' ? (guOf(region) || region) : emdOf(region));
-type V2Unit = { key: string; count: number; ps: number; pc: number; us: number; uc: number; pts: LatLng[]; rows: number; merged: boolean };
+type V2Unit = { key: string; count: number; ps: number; pc: number; us: number; uc: number; pts: LatLng[]; rows: number; merged: boolean; ph: Record<string, number> };
 const zoomUnits = computed(() => {
   const kind = zoomUnit.value;
   const m = new Map<string, V2Unit>();
   allRankedRows.value.forEach((r) => {
     const k = unitKeyOf(r.region, kind);
-    const u = m.get(k) ?? { key: k, count: 0, ps: 0, pc: 0, us: 0, uc: 0, pts: [], rows: 0, merged: false };
+    const u = m.get(k) ?? { key: k, count: 0, ps: 0, pc: 0, us: 0, uc: 0, pts: [], rows: 0, merged: false, ph: {} };
+    u.ph = histAdd(u.ph, r.pyHist);
     u.count += r.count; u.ps += r.priceSum; u.pc += r.priceCount; u.us += r.unitSum ?? 0; u.uc += r.unitCount ?? 0; u.rows += 1;
     if (k !== r.region) u.merged = true;
     if (r.lat != null && r.lng != null) u.pts.push({ lat: r.lat, lng: r.lng });
@@ -445,6 +455,8 @@ const zoomUnits = computed(() => {
   });
   return m;
 });
+/** 묶음 순위 — 거래건수 순(왼쪽 거래랭킹과 같은 기준) */
+const unitRank = computed(() => new Map([...zoomUnits.value.values()].sort((a, b) => b.count - a.count).map((u, i) => [u.key, i + 1])));
 const zoomVal = (u: { count: number; ps?: number; pc?: number; us?: number; uc?: number }) => (pinMetric.value === 'avg' ? ((u.pc ?? 0) > 0 ? (u.ps ?? 0) / (u.pc ?? 1) : 0) : pinMetric.value === 'unit' ? ((u.uc ?? 0) > 0 ? (u.us ?? 0) / (u.uc ?? 1) : 0) : u.count);
 const V2_COLORS = ['#dbeafe', '#93c5fd', '#60a5fa', '#2563eb', '#1e3a8a'];
 /** 지금 보이는 단위의 값으로 다섯 단계 — 같은 수가 되도록 나눈다(묶음이 하나뿐이면 한 색) */
@@ -453,7 +465,8 @@ const zoomBins = computed(() => {
   if (vals.length < 2) return [] as number[];
   return [1, 2, 3, 4].map((i) => vals[Math.min(vals.length - 1, Math.floor((vals.length * i) / 5))]);
 });
-const zoomColor = (v: number) => { const b = zoomBins.value; if (!b.length) return V2_COLORS[3]; let i = 0; while (i < b.length && v >= b[i]) i += 1; return V2_COLORS[Math.min(i, 4)]; };
+const zoomColorIdx = (v: number) => { const b = zoomBins.value; if (!b.length) return 3; let i = 0; while (i < b.length && v >= b[i]) i += 1; return Math.min(i, 4); };
+const zoomColor = (v: number) => V2_COLORS[zoomColorIdx(v)];
 const v2Fmt = (v: number) => (pinMetric.value === 'count' ? `${Math.round(v).toLocaleString('ko-KR')}건` : pinMetric.value === 'unit' ? `평${manWon(v)}` : shortWon(v));
 const ZOOM_UNIT_NAME: Record<ZoomUnitKind, string> = { sido: '시도', gu: '시군구', dong: '읍면동' };
 const zoomLegend = computed(() => {
@@ -631,6 +644,8 @@ const loadStats = async () => {
           existing.unitCount = (existing.unitCount ?? 0) + (row.unitCount ?? 0);
           existing.directCount = (existing.directCount ?? 0) + (row.directCount ?? 0);
           existing.cancelCount = (existing.cancelCount ?? 0) + (row.cancelCount ?? 0);
+          existing.yearHist = histAdd(existing.yearHist, row.yearHist);
+          existing.pyHist = histAdd(existing.pyHist, row.pyHist);
           row.sources.forEach((s) => {
             if (!existing.sources.includes(s)) existing.sources.push(s);
           });
@@ -645,6 +660,8 @@ const loadStats = async () => {
             unitCount: row.unitCount ?? 0,
             directCount: row.directCount ?? 0,
             cancelCount: row.cancelCount ?? 0,
+            yearHist: histAdd(undefined, row.yearHist),
+            pyHist: histAdd(undefined, row.pyHist),
           });
         }
       });
@@ -923,7 +940,7 @@ onMounted(async () => {
                     </div>
                     <small class="tsp-rank-pct">{{ row.share.toFixed(1) }}%</small>
                   </div>
-                  <small class="tsp-rank-avg">{{ avgLabel }} {{ shortWon(row.avgPrice) }}<template v-if="webEmbed"> / 평당 {{ manWon(unitOf(row)) }}</template></small>
+                  <small class="tsp-rank-avg">{{ avgLabel }} {{ shortWon(row.avgPrice) }}<template v-if="webEmbed"> / 평당 {{ manWon(unitOf(row)) }}<template v-if="histMedian(row.yearHist)"> / 연식 {{ histMedian(row.yearHist) }}년</template></template></small>
                 </div>
               </li>
             </TransitionGroup>
@@ -1141,6 +1158,17 @@ onMounted(async () => {
 :global(.trade-map-pin.top i) { width: 19px; height: 19px; font-size: 11.5px; }
 :global(.trade-map-pin.top b) { font-size: 12.5px; }
 :global(.trade-map-pin.top span) { font-size: 11.5px; }
+
+/* 지도 카드 — 위 띠(순위 · 이름 + 큰 값)는 단계 색, 아래 흰 줄은 거래건수, 오른쪽 아래 평 배지 */
+:global(.trade-map-pin.card) { position: relative; display: inline-flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; border-radius: 9px; border: 2px solid var(--c); background: #fff; color: #111827; min-width: 74px; overflow: visible; }
+:global(.trade-map-pin.card .cd-h) { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 8px 0; background: var(--c); color: var(--t); border-radius: 6px 6px 0 0; }
+:global(.trade-map-pin.card .cd-h i) { width: 16px; height: 16px; font-size: 10px; background: #fff; color: #1e3a8a; }
+:global(.trade-map-pin.card .cd-h b) { font-size: 11px; font-weight: 800; }
+:global(.trade-map-pin.card .cd-v) { padding: 2px 8px 4px; background: var(--c); color: var(--t); font-size: 13px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+:global(.trade-map-pin.card .cd-n) { padding: 3px 22px 3px 8px; font-size: 11px; font-weight: 700; text-align: center; color: #111827; font-variant-numeric: tabular-nums; border-radius: 0 0 7px 7px; }
+:global(.trade-map-pin.card em) { position: absolute; right: -12px; bottom: -8px; padding: 1px 5px; border: 1.5px solid #2563eb; border-radius: 999px; background: #fff; color: #2563eb; font-style: normal; font-size: 10px; font-weight: 800; line-height: 1.3; }
+:global(.trade-map-pin.card.top .cd-h b) { font-size: 12px; }
+:global(.trade-map-pin.card.top .cd-v) { font-size: 14px; }
 
 @media (max-width: 900px) {
   .tsp-stage { height: auto; min-height: 0; border: none; background: transparent; display: flex; flex-direction: column-reverse; gap: 12px; }
