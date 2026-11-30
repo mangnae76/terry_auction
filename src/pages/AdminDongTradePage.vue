@@ -774,7 +774,8 @@ const load = async () => {
     const res = await fetchDongTradeDetails({
       lawdCd5: d.lawdCode,
       propertyType: kind.value,
-      months: 12,
+      // 고른 기간만큼(2년이면 24개월) — 늘 12개월만 받아 2년을 고르면 1년치를 2년으로 나눠 '연 157건'이 됐다(2026-11-30 사용자)
+      months: Math.max(12, periodMonths.value),
       dealKind: webEmbed ? dealKind.value : 'sale',
     });
     asOf.value = askedAt;

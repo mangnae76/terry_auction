@@ -432,11 +432,11 @@ const laterSales = (a: AucRec) => (props.embed?.rows ?? []).filter((r) => r.umdN
 const aucSold = computed(() => {
   if (dealKind.value !== 'sale' || aucN.value === null) return null;
   // 낙찰분석이 맞춰 둔 값이 있으면 그대로(두 화면 같은 숫자). 아직 그 탭을 안 열었으면 아래에서 같은 함수로 계산
+  // 늘 이 화면 거래로 새로 센다 — 실거래분석이 넘긴 값은 호실 목록을 받는 동안만 잠깐(기간을 바꿔 다시 받으면 예전 값이 남았다, 2026-11-30)
   const shared = aucSoldShared.value[soldKey(dongFilter.value, months.value)];
-  if (shared != null) return { n: shared.n, rows: shared.rows, est: 0, wait: 0 };
   // 호실 목록을 아직 받는 지번이 있으면 '계산 중' — 맞추는 셈은 낙찰분석과 같은 함수(auctionNear.matchAllAfter, 거래 한 건은 낙찰 한 건에만)
   const wait = aucAll.value.filter((a) => a.lot && a.ho && laterSales(a).length && !aucUnits.value[a.lot]).length;
-  if (wait) return { n: 0, rows: 0, est: 0, wait };
+  if (wait) return shared ? { n: shared.n, rows: shared.rows, est: 0, wait: 0 } : { n: 0, rows: 0, est: 0, wait };
   const pool = (props.embed?.rows ?? []).filter((r) => r.umdNm === dongFilter.value && r.kind !== '계약해제');
   const hit = matchAllAfter(aucAll.value, pool, (r) => unitLabelOf(aucUnits.value[r.jibun] ?? [], r.areaM2, r.floorNum),
     (r) => [r.contractDate, r.jibun, r.priceWon, r.floorNum, Math.round(r.areaM2 * 100)].join('|'));
@@ -445,7 +445,6 @@ const aucSold = computed(() => {
   // 실거래분석이 아직 안 열렸어도 다음엔 바로 — 같은 열쇠로 남긴다
   // 매도 기준 — 이 기간 매매 가운데 낙찰된 집을 판 거래(낙찰은 기간 전이어도, 낙찰 뒤 2년 안). 짝은 1:1 이라 맞춘 수 = 그 거래 수
   const rows = hit.size;
-  aucSoldShared.value = { ...aucSoldShared.value, [soldKey(dongFilter.value, months.value)]: { n, rows } };
   return { n, rows, est, wait: 0 };
 });
 /** 센 기간 'YY.MM.DD~YY.MM.DD' — 실거래 창(period)과 같다 */
@@ -469,11 +468,12 @@ const aucCell = computed(() => {
     ['계산', calc],
     ['낙찰 후 매도', '이 기간 매매 가운데 경매로 낙찰된 집(같은 지번 · 같은 호)을 판 거래 — 낙찰은 이 기간 전이어도, 낙찰 뒤 2년 안 매도만'],
     ['보유추정', ready ? `이 기간 낙찰 ${n!.toLocaleString('ko-KR')}건 가운데 아직 팔지 않은 ${left.toLocaleString('ko-KR')}건(전세를 준 집도 듭니다)` : '-'],
-    ['개월치', ready && perMonth > 0 ? `보유추정 ${left.toLocaleString('ko-KR')}건 ÷ 한 달 실거래 ${dec1(perMonth)}건 = 약 ${dec1(left / perMonth)}개월 — 보유추정이 모두 매물로 나오면 지금 거래 속도로 다 팔리는 데 걸리는 기간` : '-'],
+    ['소요', ready && perMonth > 0 ? `보유추정 ${left.toLocaleString('ko-KR')}건 ÷ 한 달 실거래 ${dec1(perMonth)}건 = 약 ${dec1(left / perMonth)}개월 — 보유추정이 모두 매물로 나오면 지금 거래 속도로 다 팔리는 데 걸리는 기간` : '-'],
     ['범위', `같은 동 · 같은 종류 · ${aucSpan.value}(조회일 기준 ${months.value}개월) · 실거래는 계약해제 제외`],
   ];
-  const line = n === null ? '' : so && !so.wait ? `낙찰 후 매도 ${so.rows.toLocaleString('ko-KR')}건 / 실거래 ${deals.toLocaleString('ko-KR')}건` : '계산 중';
-  const note = ready ? `보유추정 ${left.toLocaleString('ko-KR')}건${perMonth > 0 ? ` · 약 ${dec1(left / perMonth)}개월치` : ''}` : '';
+  // 실거래 건수는 위 거래량 칸에 있어 빼고 매도만(2026-11-30 사용자)
+  const line = n === null ? '' : so && !so.wait ? `낙찰 후 매도 ${so.rows.toLocaleString('ko-KR')}건` : '계산 중';
+  const note = ready ? `보유추정 ${left.toLocaleString('ko-KR')}건${perMonth > 0 ? ` · 소요 약 ${dec1(left / perMonth)}개월 예상` : ''}` : '';   // '약 N개월치' 대신(2026-11-30 사용자)
   return { value, tip, line, note };
 });
 const areaText = (n: number) => (n > 0 ? dec1(n) : '-');
