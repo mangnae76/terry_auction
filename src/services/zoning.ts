@@ -73,6 +73,35 @@ export const parcelShapeOf = (lat: number, lng: number) => {
   return parcelMemo.get(key)!;
 };
 
+/** 단지형 빌라 동별 자리 — 브이월드 도로명주소 건물(LT_C_SPBD)에서 그 건물 이름의 동(buld_nm_dc '1동')마다 건물 중심.
+ *  지번 점 둘레 약 70m 안에서 이름이 같은 건물만. { '1': {lat,lng}, '2': … } — 못 받으면 빈 값(그땐 지번 점 하나로, 2026-11-30 사용자: 둘레에 대충 찍기 반대) */
+const dongSpotMemo = new Map<string, Promise<Record<string, { lat: number; lng: number }>>>();
+const normName = (s: unknown) => String(s ?? '').replace(/\s+/g, '').replace(/[()]/g, '');
+export const buildingDongSpots = (lat: number, lng: number, name: string) => {
+  const key = `${lat.toFixed(6)},${lng.toFixed(6)},${normName(name)}`;
+  if (!dongSpotMemo.has(key)) dongSpotMemo.set(key, (async () => {
+    const out: Record<string, { lat: number; lng: number }> = {};
+    const nm = normName(name); if (!nm) return out;
+    const d = 0.0007;
+    const q = new URLSearchParams({ service: 'data', request: 'GetFeature', data: 'LT_C_SPBD', geomFilter: `BOX(${lng - d},${lat - d},${lng + d},${lat + d})`, format: 'json', size: '200', crs: 'EPSG:4326', geometry: 'true', attribute: 'true' });
+    try {
+      const res = await fetch(`${VWORLD_BASE}/req/data?${q.toString()}`);
+      if (!res.ok) return out;
+      const json = (await res.json()) as { response?: { result?: { featureCollection?: { features?: Array<Feature & { properties?: { buld_nm?: string; buld_nm_dc?: string } }> } } } };
+      (json.response?.result?.featureCollection?.features ?? []).forEach((f) => {
+        const bn = normName(f.properties?.buld_nm); const dc = String(f.properties?.buld_nm_dc ?? '').trim();
+        if (!bn || !(bn === nm || bn.includes(nm) || nm.includes(bn))) return;
+        const dk = dc.replace(/동$/, '').trim(); if (!dk) return;
+        const ring = polygonsOf(f.geometry)[0]?.[0] ?? []; if (ring.length < 3) return;
+        const xs = ring.map((p) => p[0]); const ys = ring.map((p) => p[1]);
+        out[dk] = { lat: (Math.min(...ys) + Math.max(...ys)) / 2, lng: (Math.min(...xs) + Math.max(...xs)) / 2 };
+      });
+    } catch { /* 못 받음 — 빈 값 */ }
+    return out;
+  })());
+  return dongSpotMemo.get(key)!;
+};
+
 /** 이 점에서 가장 가까운 상업지역 — 안에 있으면 1m, 1.3km 안에 없거나 못 받으면 빈 배열 */
 export const fetchCommercialZone = async (lat: number, lng: number): Promise<NearbyPlace[]> => {
   const d = 0.012;
