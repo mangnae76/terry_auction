@@ -3749,7 +3749,7 @@ img.eb-cv { aspect-ratio: auto; height: auto; max-height: 260px; object-fit: con
 .st-cnt { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); font-size: 12px; font-weight: 800; vertical-align: 1px; }   /* 내콘텐츠 — 받은 책 개수 */
 .st-mine-out { display: grid; justify-items: center; gap: 14px; padding: 48px 16px; text-align: center; } .st-mine-out p { margin: 0; font-size: 15px; color: var(--text-2); } .st-mine-out .st-buy { width: 160px; margin: 0; }
 /* ===== 홈 — 로그인 후 대문(2026-11-03). 배치를 먼저 세우고 내용은 하나씩 바꿔 간다 ===== */
-.home-content { display: grid; gap: 18px; padding-top: 18px; padding-bottom: 44px; }
+.home-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding-top: 18px; padding-bottom: 44px; }
 .hm-card { min-width: 0; padding: 20px 22px; border: 1px solid var(--card-line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-card); }
 .hm-h { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; }
 .hm-h h2 { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 16px; font-weight: 800; color: var(--text); }
@@ -5105,6 +5105,42 @@ span.cal-day.has { cursor: help; }
   /* 시장분석 › 경매사례 — 기간 단추(3 ~ 24개월)는 박스 안에서 줄을 바꾼다 */
   .app-market.mk-sale .adm-bar > .adm-f { max-width: 100%; min-width: 0; }
   .mk-sale .adm-seg { display: flex; flex-wrap: wrap; }
+}
+
+/* ===== 좁은 폭(태블릿 · 휴대폰) — 카드 밖으로 넘치던 곳(2026-11-30 전 화면 × 768 · 390 검사). 데스크톱(1280 이상)엔 걸리지 않게 모두 폭 조건 안에 ===== */
+.app-page[data-k="more"] .mpc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* 두 열 — 1fr 은 글 길이만큼 버텨 768 에서 넘쳤다(640 이하 한 열 규칙이 뒤에서 덮는다) */
+@media (max-width: 1100px) {
+  .pa-list .tbl-wrap { overflow-x: auto !important; -webkit-overflow-scrolling: touch; }   /* 칸 많은 표는 표 안에서 옆으로 */
+  .sx-card.sx-collect, .bpt-card .bpt-in { overflow-x: auto; }   /* 운영 수집 상자(매각분석) — 상자 안에서 옆으로 */
+  :is(.pw-chaptabs, .app-market .adm-view-tabs, .st-tabs) { overflow-x: auto !important; overflow-y: hidden !important; scrollbar-width: none; }
+  :is(.pw-chaptabs, .app-market .adm-view-tabs, .st-tabs)::-webkit-scrollbar { display: none; }
+  :is(.pw-chaptabs, .app-market .adm-view-tabs, .st-tabs) > button { flex: 0 0 auto; }
+  .app-page[data-k="postwin"] .pw-chaptabs { overflow-x: auto !important; overflow-y: hidden !important; }   /* 위 줄(겹침 그림자용 overflow visible)보다 세게 */
+  .sx-filt { overflow-x: auto; }   /* 매각사례 지도 필터 묶음 — 상자 안에서 옆으로 */
+}
+@media (max-width: 640px) {
+  .st-tabs { gap: 22px; }
+  .rg-head { flex-wrap: wrap; row-gap: 6px; } .rg-head .rg-stats { flex-wrap: wrap; white-space: normal; row-gap: 2px; }
+  .pwt.web .pwt-row { flex-wrap: wrap; } .pwt.web .pwt-ctrl { flex: 1 0 100%; }   /* 단추 셋은 다음 줄 오른쪽 */
+  .pwt.web .pwt-head { flex-wrap: wrap; row-gap: 6px; } .pwt.web .pwt-head h2 { white-space: nowrap; flex: 1 0 100%; } .pwt.web .pwt-head .pwt-cap { flex: 1 1 100%; } .pwt.web .pwt-head > button { white-space: nowrap; }   /* 머리 — 제목 · 설명 · 단추를 줄로 쌓는다(글자가 세로로 쪼개지던 것) */
+  .pwt.web .pwt-head > button:first-of-type { margin-left: 0; }
+  .pwt.web .pwt-colhead { flex-wrap: wrap; } .pwt.web .pwt-colhead > * { white-space: nowrap; } .pwt.web .pwt-colhead .c-todo { flex: 1 1 auto; padding-left: 0; } .pwt.web .pwt-colhead .c-ctrl { display: none; }
+  .pa-load-r { flex-wrap: wrap; margin-left: 0; row-gap: 6px; }
+  .app-detail.tab-field .adp-fs-row:not(#_) { grid-template-columns: minmax(0, 1fr) !important; row-gap: 6px !important; }   /* :not(#_) — 묶음별로 칸 폭을 고정한 센 규칙(세 번째 묶음 112 + 196)까지 덮는다 */
+  .app-detail.tab-field .adp-fs-row .lbl { padding-left: 0; }
+  .app-detail .adp-profit-head:has(.adp-head-plans) { flex-wrap: wrap !important; row-gap: 8px; }
+  .app-detail .adp-head-plans { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .adp-rdoc-survey { grid-template-columns: minmax(0, 1fr) !important; }
+  .adp-rdoc-survey :is(.adp-rdoc-input, .adp-date-btn, .adp-agency-trigger) { width: 100% !important; min-width: 0 !important; }
+  .rt-doc { min-width: 0; overflow-wrap: anywhere; }
+  .hm-sch { grid-template-columns: minmax(0, 1fr); }   /* 대문 일정 — 달력 위 · 목록 아래 */
+  .hm-sch-list .hm-sched { grid-template-columns: minmax(0, 1fr); } .hm-sch-list .hm-sched li { min-width: 0; } .hm-sch-list .hm-sched li > button { min-width: 0; overflow: hidden; }
+  .adm-pager { flex-wrap: wrap; row-gap: 6px; }
+  .app-detail.tab-field .adp-fs-sections { grid-template-columns: minmax(0, 1fr) !important; }   /* 임장조사 두 칸 묶음 — 휴대폰은 한 칸씩 */
+  .app-detail.tab-field .adp-fs-sections > .adp-fs-section { grid-column: 1 !important; grid-row: auto !important; }
+  .app-detail.tab-field .adp-fs-sections .adp-survey-row > .adp-fs-check { grid-column: auto !important; }
+  .app-detail.tab-field .adp-fs-row > :is(.lbl, .ctl, .ext) { grid-column: 1 / -1 !important; grid-row: auto !important; text-align: left; }
+  .app-detail .bida-kpi strong { font-size: 20px !important; }
 }
 </style>
 
