@@ -212,7 +212,7 @@ const listView = ref<'map' | 'top' | 'bld' | 'supply' | 'table' | 'dist' | 'deta
 const mapRun = ref(0);
 const mapEmbed = computed(() => ({
   sido: sido.value,
-  district: district.value?.label ?? '',
+  district: district.value?.label ?? (props.rankMode && sido.value ? '전체' : ''),   // 랭킹지도 — 시군구를 비우면 시도 전체(지도 쪽 '전체', 2026-12-01)
   dong: dong.value,
   kind: kind.value,
   deal: (dealKind.value === 'jeonse' ? 'rent' : 'sale') as 'sale' | 'rent',
@@ -649,6 +649,14 @@ const loadRankTop = async () => {
 };
 /** 거래랭킹 탭 — 읍면동 칸을 뺀다 */
 const noDongPick = computed(() => !!props.rankMode && listView.value === 'top');
+/** 시군구를 비워 두고 시도 전체로 조회할 수 있는 탭 — 거래랭킹 · 랭킹지도(2026-12-01 사용자) */
+const sidoAllOk = computed(() => !!props.rankMode && (listView.value === 'top' || listView.value === 'map'));
+/** 랭킹지도 시도 전체 — 받아 둔 시도만(나머지는 안내, 국토부에 새로 받지 않는다) */
+const runMapAll = () => {
+  if (!sido.value) return;
+  if (!RANK_READY_SIDO.includes(sido.value)) { notice.value = `${sido.value} 실거래 자료가 아직 없습니다 — 받아 둔 지역(인천광역시)만 나옵니다`; return; }
+  notice.value = ''; dong.value = ''; mapRun.value += 1;
+};
 const RANK_MIN = 5;
 /** 실거래를 받아 둔 시도 — 거래랭킹 TOP 20 은 이 시도만 계산한다 */
 const RANK_READY_SIDO = ['인천광역시'];
@@ -1388,7 +1396,7 @@ const downloadCsv = () => {
         <label class="adm-f">
           <small>시 · 군 · 구</small>
           <select v-model="districtCode" :class="['adm-input', 'narrow', { ph: !districtCode }]" :disabled="!sido">
-            <option value="">{{ noDongPick ? '시군구 전체' : webEmbed ? '시군구 선택' : '선택' }}</option>
+            <option value="">{{ sidoAllOk ? '시군구 전체' : webEmbed ? '시군구 선택' : '선택' }}</option>
             <option v-for="d in districts" :key="d.lawdCode" :value="d.lawdCode">{{ d.label }}</option>
           </select>
         </label>
@@ -1421,7 +1429,7 @@ const downloadCsv = () => {
           </div>
         </label>
         <!-- 웹 — 엑셀 내려받기는 뺐다 (매매 · 전세 · 기간이 들어오며 고르는 줄이 좁아서) -->
-        <button type="button" class="adm-load" :disabled="noDongPick ? (!sido || rankLoading) : (loading || !district)" @click="noDongPick ? runRankTop() : load()">
+        <button type="button" class="adm-load" :disabled="noDongPick ? (!sido || rankLoading) : (sidoAllOk && !district) ? !sido : (loading || !district)" @click="noDongPick ? runRankTop() : (sidoAllOk && !district) ? runMapAll() : load()">
           <template v-if="loading && webEmbed">조회 중<span class="adm-dots" aria-hidden="true"><i /><i /><i /></span></template>
           <template v-else>{{ loading ? '불러오는 중…' : (webEmbed ? '조회' : '데이터 로드') }}</template>
         </button>
