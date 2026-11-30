@@ -557,18 +557,22 @@ const aucRows = computed(() => {
   if (!props.aucTab || !aucOn.value) return [] as AucRec[];
   const m = mySpot.value; const c = cond.value; const dongAll = radius.value === -1; const from = fromOf(viewMonths.value);
   return aucRaw.value.filter((a) => {
-    if (a.ymd < from) return false;
+    // 이 기간 낙찰 + 이전 낙찰(그 전에 낙찰돼 이 기간에 팔린 것) — 이 기간의 경매 물건 하나로, 매도 + 보유추정 = 이 수(2026-11-30 사용자 확정)
+    const x = aucAfter.value.get(a.i);
+    if (a.ymd < from && !(x?.k === 'sell' && x.r.contractDate.replace(/\D/g, '') >= from)) return false;
     if (!dongAll) { const p = spots.value[a.lot]; if (!p || !m || distM(m, p) > radius.value) return false; }
     return aucCondPass(a, c);
   });
 });
 const monthsBetween = (ymd: string, date: string) => { const a = new Date(`${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}`); const d = date.replace(/\D/g, ''); const b = new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`); return Math.max(0, Math.round((b.getTime() - a.getTime()) / 2.63e9)); };
 const aucStat = computed(() => {
-  const rs = aucRows.value; const rates = rs.map((a) => a.rate).filter((x) => x > 0).sort((a, b) => a - b);
-  const sold = rs.map((a) => ({ a, x: aucAfter.value.get(a.i) })).filter((z) => z.x?.k === 'sell') as Array<{ a: AucRec; x: AucAfter }>;
+  const all = aucRows.value; const from = fromOf(viewMonths.value);
+  // 낙찰 시세(낙찰가율 · 응찰 · 유찰 뒤 낙찰)는 이 기간 낙찰만 — 이전 낙찰의 2년 전 낙찰가가 섞이면 지금 시세가 흐려진다
+  const rs = all.filter((a) => a.ymd >= from); const rates = rs.map((a) => a.rate).filter((x) => x > 0).sort((a, b) => a - b);
+  const sold = all.map((a) => ({ a, x: aucAfter.value.get(a.i) })).filter((z) => z.x?.k === 'sell') as Array<{ a: AucRec; x: AucAfter }>;
   const mid = rates.length ? (rates.length % 2 ? rates[(rates.length - 1) / 2] : (rates[rates.length / 2 - 1] + rates[rates.length / 2]) / 2) : 0;
   return {
-    n: rs.length, avg: rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : 0, mid,
+    n: rs.length, total: all.length, pre: all.length - rs.length, avg: rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : 0, mid,
     bids: rs.length ? rs.reduce((a, b) => a + b.bids, 0) / rs.length : 0, fail: rs.filter((a) => a.fails > 0).length,
     sold: sold.length, soldMo: sold.length ? sold.reduce((t, z) => t + monthsBetween(z.a.ymd, z.x.r.contractDate), 0) / sold.length : 0,
     soldGain: sold.length ? sold.reduce((t, z) => t + (z.x.r.price / z.a.pr - 1) * 100, 0) / sold.length : 0,
@@ -1748,7 +1752,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
 
       <!-- 앱 — 지번 · 거래 수는 위 '유사물건' 옆으로 옮겼다(2026-11-13 사용자) -->
       <div v-if="!props.app" class="list-tools">
-        <span v-if="webEmbed && aucTab" class="lt-count pa-num">낙찰 {{ aucStat.n.toLocaleString('ko-KR') }}건</span>
+        <span v-if="webEmbed && aucTab" class="lt-count pa-num">{{ aucStat.total.toLocaleString('ko-KR') }}건<template v-if="aucStat.pre"> (이 기간 낙찰 {{ aucStat.n.toLocaleString('ko-KR') }} · 이전 낙찰 {{ aucStat.pre.toLocaleString('ko-KR') }})</template></span>
         <span v-else-if="webEmbed" class="lt-count pa-num">지번 {{ listPlaces }}곳 · 거래 {{ shownRows.length }}건</span>
         <!-- 앱 — 공시가 · 전세가율 글은 뺐다(공시가 칸이 없다, 2026-11-13 사용자) -->
         <div v-if="!props.app && !dongOnly && !aucTab" class="warn-box" role="note">
@@ -1771,7 +1775,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
           <tbody>
             <tr v-for="a in aucList" :key="a.i" :class="{ on: focusAuc === a.i }" @click="pickAuc(a)">
               <!-- 구분 — 실거래분석 표처럼 맨 앞 칩(매도 · 전세 · 보유추정), 매각일 · 사건번호는 한 칸 두 줄(2026-11-30 사용자) -->
-              <td><span :class="['ab-b', aucAfter.get(a.i)?.k === 'sell' ? 'sold' : aucAfter.get(a.i)?.k === 'rent' ? 'rent' : 'un']">{{ aucAfter.get(a.i)?.k === 'sell' ? '매도' : aucAfter.get(a.i)?.k === 'rent' ? '전세' : '보유추정' }}</span></td>
+              <td><span :class="['ab-b', aucAfter.get(a.i)?.k === 'sell' ? 'sold' : aucAfter.get(a.i)?.k === 'rent' ? 'rent' : 'un']">{{ aucAfter.get(a.i)?.k === 'sell' ? '매도' : aucAfter.get(a.i)?.k === 'rent' ? '전세' : '보유추정' }}</span><small v-if="a.ymd < fromOf(viewMonths)" class="pre-auc" title="조회 기간 전에 낙찰돼 이 기간 안에 팔린 집">이전 낙찰</small></td>
               <td class="pa-num two">{{ a.date }}<small>{{ a.cs }}</small></td>
               <td class="pa-num">{{ a.fails + 1 }}차</td>
               <td class="r pa-num two">{{ n0(a.ap) }}<small>{{ a.low ? n0(a.low) : '-' }}</small></td>
