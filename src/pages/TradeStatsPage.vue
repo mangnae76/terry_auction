@@ -7,6 +7,7 @@ import UnitText from '../components/UnitText.vue';
 import YmCount from '../components/YmCount.vue';
 import { useScreenSnapshot } from '../composables/useScreenSnapshot';
 import { createMapView, type LatLng, type MapView, type PinHandle } from '../services/mapView';
+import { dongShapeOf } from '../services/zoning';
 import { computed, inject, markRaw, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 import KakaoMapTools from '../components/KakaoMapTools.vue';
 import { useRouter } from 'vue-router';
@@ -296,7 +297,6 @@ const makePin = (row: RankedRow) => {
     + `<i>${row.rank}</i><b>${row.region}</b><span>${value}</span></div>`;
 };
 
-const markerRadius = (count: number) => 8 + Math.sqrt(Math.max(count, 0)) * 2;
 
 /* 지난번에 담은 범위 — 다시 열 때 처음부터 그 범위로 연다. 넓은 기본 화면(줌 11)으로 띄웠다가 동들에 맞춰 확대하면
    '크게 → 툭 줌인'으로 튀고, 지도 조각도 두 번 받아 느렸다(2026-11-03) */
@@ -336,21 +336,20 @@ const drawMap = async () => {
   if (!v) return;
   v.clear();
   markerByRegion.clear();
+  const drawnShapes = new Set<string>();
 
   const plotted: LatLng[] = [];
   // 지도에는 받아 온 동을 모두 찍는다 — 다섯 줄은 왼쪽 목록에서만 추린다
   allRankedRows.value.forEach((row) => {
     if (row.lat == null || row.lng == null) return;
     const at = { lat: row.lat, lng: row.lng };
-    const [cFrom, cTo] = paletteColors(row.rank);
-    // 거래가 많을수록 큰 동그라미 — 테두리 진하게, 속은 옅게
-    const r = markerRadius(row.count);
-    v.pin(at, {
-      className: 'trade-map-ring',
-      html: `<i style="position:absolute;inset:0;border-radius:50%;border:2px solid ${cTo}"></i><i style="position:absolute;inset:2px;border-radius:50%;background:${cFrom};opacity:.35"></i>`,
-      size: [r * 2, r * 2],
-      interactive: false,
-    });
+    // 동그라미 대신 동 경계를 순위 색으로 채운다(2026-12-01 사용자) — 같은 경계(군의 리 → 면)는 한 번만, 순위가 높은 동 색으로
+    const [, cTo] = paletteColors(row.rank);
+    const shape = dongShapes.value[row.region];
+    if (shape && shape.length >= 3) {
+      const sk = `${shape[0].lat.toFixed(5)},${shape[0].lng.toFixed(5)},${shape.length}`;
+      if (!drawnShapes.has(sk)) { drawnShapes.add(sk); v.polygon(shape, { color: cTo, weight: 1.5, fillOpacity: 0.22 }); }
+    }
 
     // 말풍선은 띄우지 않는다 — 누르면 왼쪽 판이 그 동 것으로 바뀐다
     const pin = v.pin(at, {
@@ -363,6 +362,7 @@ const drawMap = async () => {
     markerByRegion.set(row.region, { pin, at });
     plotted.push(at);
   });
+  void loadShapes();   // 경계를 아직 안 받은 동만 받아 다시 그린다
 
   if (plotted.length > 0) {
     // 웹 — 동들을 꽉 차게(여백 줄임) 담는다. 처음 한 번은 움직임 없이 바로(감춰 둔 채 맞추고 보인다)
@@ -405,6 +405,35 @@ const focusRegion = (region: string) => {
   if (!marker || !mv) return;
   mv.focus(marker.at, 13);
 };
+/** 동 경계(동마다 한 번, 받는 대로 모아 다시 그린다) — 카카오 지도 위에 VWorld 경계 좌표만 받아 그린다(지도는 카카오 그대로) */
+const dongShapes = ref<Record<string, LatLng[] | null>>({});
+let shapeJob = 0;
+const loadShapes = async () => {
+  const job = ++shapeJob;
+  const todo = allRankedRows.value.filter((r) => r.lat != null && r.lng != null && !(r.region in dongShapes.value));
+  if (!todo.length) return;
+  const got: Record<string, LatLng[] | null> = {};
+  await runWithConcurrency(todo, 6, async (r) => { got[r.region] = await dongShapeOf(r.lat!, r.lng!).catch(() => null); });
+  if (job !== shapeJob) return;
+  dongShapes.value = { ...dongShapes.value, ...got };
+  await drawMap();
+  if (selectedRegion.value) void drawSelShape(selectedRegion.value);
+};
+/** 고른 동의 경계선 — 실거래분석과 같은 VWorld 읍면동 경계 · 같은 파란 선(2026-12-01 사용자 '선택했을 때'). 고른 동 하나만, 다시 그려도 남게 따로 둔다 */
+type KShape = { setMap: (m: unknown) => void };
+let selShape: KShape | null = null;
+const drawSelShape = async (region: string | null) => {
+  (selShape as KShape | null)?.setMap(null); selShape = null;
+  const marker = region ? markerByRegion.get(region) : null;
+  if (!region || !marker || !mv?.native) return;
+  const pts = await dongShapeOf(marker.at.lat, marker.at.lng).catch(() => null);
+  if (!pts || selectedRegion.value !== region || !mv?.native) return;
+  (selShape as KShape | null)?.setMap(null);
+  const { k, map } = mv.native as unknown as { k: { Polygon: new (o: Record<string, unknown>) => KShape; LatLng: new (a: number, b: number) => unknown }; map: unknown };
+  selShape = new k.Polygon({ path: pts.map((q) => new k.LatLng(q.lat, q.lng)), strokeWeight: 3, strokeColor: '#111827', strokeOpacity: 0.95, fillColor: '#2b4fd8', fillOpacity: 0, zIndex: 2 });   // 고른 동 — 진한 테두리만(색은 아래 채움 그대로)
+  selShape.setMap(map);
+};
+watch(selectedRegion, (r) => { void drawSelShape(r); });
 
 const regionGeocodeQuery = new Map<string, string>();
 

@@ -41,6 +41,10 @@ const dongMemo = new Map<string, Promise<Array<{ lat: number; lng: number }> | n
 export const dongShapeOf = (lat: number, lng: number) => {
   const key = `${lat.toFixed(5)},${lng.toFixed(5)}`;
   if (!dongMemo.has(key)) dongMemo.set(key, (async () => {
+    // 이 브라우저에 30일 — 랭킹지도가 동 100여 곳 경계를 한꺼번에 그려 열 때마다 다시 묻지 않게(2026-12-01). 받은 것만 적는다
+    const bk = `dongShape1_${key}`;
+    const saved = await browserCacheGet<Array<{ lat: number; lng: number }>>(bk, 30 * 24 * 3600 * 1000);
+    if (saved && saved.length >= 3) return saved;
     const q = new URLSearchParams({ service: 'data', request: 'GetFeature', data: 'LT_C_ADEMD_INFO', geomFilter: `POINT(${lng} ${lat})`, format: 'json', size: '5', crs: 'EPSG:4326', geometry: 'true', attribute: 'true' });
     try {
       const res = await fetch(`${VWORLD_BASE}/req/data?${q.toString()}`);
@@ -49,7 +53,9 @@ export const dongShapeOf = (lat: number, lng: number) => {
       const f = json.response?.result?.featureCollection?.features?.[0];
       const rings = polygonsOf(f?.geometry).map((poly) => poly[0] ?? []).sort((a, b) => b.length - a.length);
       const ring = rings[0] ?? [];
-      return ring.length >= 3 ? ring.map((p) => ({ lat: p[1], lng: p[0] })) : null;
+      const out = ring.length >= 3 ? ring.map((p) => ({ lat: p[1], lng: p[0] })) : null;
+      if (out) void browserCachePut(bk, out);
+      return out;
     } catch { return null; }
   })());
   return dongMemo.get(key)!;
