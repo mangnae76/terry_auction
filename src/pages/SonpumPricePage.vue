@@ -1773,7 +1773,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
 
       <!-- 앱 — 지번 · 거래 수는 위 '유사물건' 옆으로 옮겼다(2026-11-13 사용자) -->
       <div v-if="!props.app" class="list-tools">
-        <span v-if="webEmbed && aucTab" class="lt-count pa-num">{{ aucStat.total.toLocaleString('ko-KR') }}건<template v-if="aucStat.pre"> ({{ periodText(viewMonths) }} 내 낙찰 {{ aucStat.n.toLocaleString('ko-KR') }} · {{ periodText(viewMonths) }} 이전 낙찰 {{ aucStat.pre.toLocaleString('ko-KR') }})</template></span>
+        <span v-if="webEmbed && aucTab" class="lt-count pa-num">{{ aucStat.total.toLocaleString('ko-KR') }}건<template v-if="aucStat.pre"> ({{ periodText(viewMonths) }} 내 낙찰 {{ aucStat.n.toLocaleString('ko-KR') }}건 · {{ periodText(viewMonths) }} 이전 낙찰 {{ aucStat.pre.toLocaleString('ko-KR') }}건)</template></span>
         <span v-else-if="webEmbed" class="lt-count pa-num">지번 {{ listPlaces }}곳 · 거래 {{ shownRows.length }}건</span>
         <!-- 앱 — 공시가 · 전세가율 글은 뺐다(공시가 칸이 없다, 2026-11-13 사용자) -->
         <div v-if="!props.app && !dongOnly && !aucTab" class="warn-box" role="note">
