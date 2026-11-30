@@ -123,6 +123,19 @@ export const parseSaleChunk = (text: unknown): SaleRecord[] => {
 };
 
 /** 요약 + 조각을 읽어 모은 물건 전부 */
+/** 공용 매각물건 — 머리 문서(판 번호)만 읽고, 이 브라우저에 같은 판이 있으면 그것을 쓴다. 새로고침마다 조각 전부를 다시 받아 4초 걸리던 것(2026-11-30) */
+export const loadAgentDatasetCached = async (): Promise<SaleRecord[]> => {
+  const { browserCacheGet, browserCachePut } = await import('./browserCache');
+  const m = await getDoc(metaRef(''));
+  if (!m.exists()) return [];
+  const meta = m.data() as AgentDatasetMeta;
+  const key = `saleDataset_${meta.version ?? 0}_${meta.count ?? 0}_${meta.chunks ?? 0}_${meta.updatedAt?.toMillis?.() ?? 0}`;   // 마이 · 웹이 새로 적으면 판 · 시각이 바뀐다
+  const hit = await browserCacheGet<SaleRecord[]>(key, 7 * 24 * 3600 * 1000);
+  if (hit?.length) return hit;
+  const { recs } = await loadAgentDataset('');
+  if (recs.length) void browserCachePut(key, recs);
+  return recs;
+};
 export const loadAgentDataset = async (uid: string): Promise<{ recs: SaleRecord[]; meta: AgentDatasetMeta | null }> => {
   const m = await getDoc(metaRef(uid));
   if (!m.exists()) return { recs: [], meta: null };

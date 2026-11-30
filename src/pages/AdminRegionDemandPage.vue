@@ -422,13 +422,16 @@ watch(() => [aucShareOn.value, props.embed?.sido, dongFilter.value, period.value
   }
   if (seq !== aucSeq) return;
   if (!b10) { aucUnits.value = { ...aucUnits.value, ...Object.fromEntries(lots.map((j) => [j, [] as ApartUnit[]])) }; return; }
+  // 받은 호실 목록은 모아 두었다가 한 번에 — 하나씩 넣으면 그때마다 경매 칸 셈을 처음부터 다시 해 화면이 7초 멈췄다(2026-11-30)
+  const got: Record<string, ApartUnit[]> = {};
   await runLimited(lots, 16, async (j) => {   // 16개씩 — 6개씩이면 2년에 저장본 읽기 약 190번이 16초 걸렸다(2026-11-30). 대부분 저장본(DB) 읽기라 외부 API 한도와는 무관
-    const u = await fetchApartUnits(b10, j).catch(() => [] as ApartUnit[]);
-    if (seq === aucSeq) aucUnits.value = { ...aucUnits.value, [j]: u };
+    got[j] = await fetchApartUnits(b10, j).catch(() => [] as ApartUnit[]);
   }, () => seq !== aucSeq);
+  if (seq === aucSeq) aucUnits.value = { ...aucUnits.value, ...got };
 }, { immediate: true });
 /** 그 낙찰 지번에서 낙찰일 뒤 매매(계약해제 제외) — 수요분석이 받아 둔 기간 안 거래에서 */
-const laterSales = (a: AucRec) => (props.embed?.rows ?? []).filter((r) => r.umdNm === dongFilter.value && r.jibun === a.lot && r.kind !== '계약해제' && r.contractDate.replace(/\D/g, '') > a.ymd);
+const salesByLot = computed(() => { const m = new Map<string, Array<{ ymd: string }>>(); (props.embed?.rows ?? []).forEach((r) => { if (r.umdNm !== dongFilter.value || r.kind === '계약해제') return; const l = m.get(r.jibun) ?? []; l.push({ ymd: r.contractDate.replace(/\D/g, '') }); m.set(r.jibun, l); }); return m; });   // 지번별로 한 번만 — 낙찰마다 거래 전체를 훑어 느렸다(2026-11-30)
+const laterSales = (a: AucRec) => (salesByLot.value.get(a.lot) ?? []).filter((r) => r.ymd > a.ymd);
 /** 낙찰 뒤 매도 — 건수 · 그중 호수 추정. 매매로 조회했을 때만(전세 거래로는 셀 수 없다) */
 const aucSold = computed(() => {
   if (dealKind.value !== 'sale' || aucN.value === null) return null;

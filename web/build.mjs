@@ -48,7 +48,7 @@ await build({
     outDir: out,
     emptyOutDir: false,
     copyPublicDir: false,
-    sourcemap: false,
+    sourcemap: process.env.WEB_MAP ? 'hidden' : false,   // 느린 곳 찾기용(WEB_MAP=1) — 배포본엔 없음
     minify: true,
     rolldownOptions: {
       // pdf.js 안의 Node 전용 부분(import.meta.url) 경고 — 브라우저에서는 안 타는 길이라 감춘다

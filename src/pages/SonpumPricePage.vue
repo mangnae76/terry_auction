@@ -53,7 +53,8 @@ const simWord = computed(() => (props.dongOnly ? '실거래' : '유사 실거래
 const meName = computed(() => (props.loose ? '조회물건' : '선정물건'));
 const store = useAuctionStore();
 
-const n0 = (w: number) => Math.round(w).toLocaleString('ko-KR');
+const NF0 = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
+const n0 = (w: number) => NF0.format(Math.round(w));   // toLocaleString 은 부를 때마다 꼴을 새로 만들어 느렸다(2026-11-30)
 const eok = (w: number) => `${n0(w)}원`;   // 원까지 다(1.5억 아님, 2026-11-17 사용자 — 손품조사 · 시세예측 시세분석 · 앱 같게)
 const man = (w: number) => `${Math.round(w / 1e4).toLocaleString('ko-KR')}만/평`;
 const squash = (v: string) => String(v ?? '').replace(/\s+/g, '').toLowerCase();
@@ -983,7 +984,8 @@ const kTools = shallowRef<{ k: unknown; map: unknown } | null>(null);
 // 국토부 연립다세대 거래엔 동이 없어 호실 목록(같은 층 · 같은 전용)으로 정한다. 못 정하면 '동 모름' 점 하나로.
 // 동 자리는 브이월드 건물(동 이름)의 실제 건물 중심 — 찾은 동이 둘 이상일 때만 나눈다. 못 찾으면 지번 점 하나(둘레에 대충 찍지 않는다, 2026-11-30 사용자)
 const normDong = (d: unknown) => String(d ?? '').replace(/동$/, '').trim();
-const dongsAt = (j: string) => [...new Set((units.value[j] ?? []).map((u) => normDong(u.dong)).filter(Boolean))];
+const dongsMap = computed(() => { const m = new Map<string, string[]>(); for (const [j, us] of Object.entries(units.value)) m.set(j, [...new Set((us ?? []).map((u) => normDong(u.dong)).filter(Boolean))]); return m; });
+const dongsAt = (j: string) => dongsMap.value.get(j) ?? [];   // 지번마다 한 번만 센다 — 거래 줄마다 호실 목록을 훑어 느렸다(2026-11-30)
 /** 지번 → 동 → 건물 중심(받는 중이면 없음) */
 const dongSpots = ref<Record<string, Record<string, LatLng>>>({});
 const splitAt = (j: string) => mkV.value && dongsAt(j).length >= 2 && Object.keys(dongSpots.value[j] ?? {}).length >= 2;
@@ -1039,10 +1041,16 @@ const mapGroups = computed(() => {
 });
 // 동 자리 받기 — 동이 여럿인 지번만(지도 묶음 · 호실 목록이 생긴 뒤. 위에 두면 처음 계산에서 '초기화 전 접근'으로 감시가 죽었다)
 watch(() => (mkV.value ? mapGroups.value.filter((g) => dongsAt(g.jibun).length >= 2 && !(g.jibun in dongSpots.value)).map((g) => `${g.jibun}|${g.spot.lat}|${g.spot.lng}|${g.name}`) : []), (need) => {
+  if (!need.length) return;
+  // 받은 것은 모아 두었다가 0.3초에 한 번 넣는다 — 하나씩 넣으면 그때마다 지도를 통째로 다시 그려 새로고침 뒤 2초 동안 멈췄다(2026-11-30)
+  const pend: Record<string, Record<string, { lat: number; lng: number }>> = {};
+  need.forEach((k) => { pend[k.split('|')[0]] = {}; });
+  dongSpots.value = { ...dongSpots.value, ...pend };
+  const got: typeof pend = {}; let t = 0;
+  const put = () => { t = 0; if (Object.keys(got).length) { dongSpots.value = { ...dongSpots.value, ...got }; Object.keys(got).forEach((j) => { delete got[j]; }); } };
   need.forEach((k) => {
     const [j, la, ln, ...nm] = k.split('|');
-    dongSpots.value = { ...dongSpots.value, [j]: {} };
-    void buildingDongSpots(Number(la), Number(ln), nm.join('|')).then((v) => { dongSpots.value = { ...dongSpots.value, [j]: v }; });
+    void buildingDongSpots(Number(la), Number(ln), nm.join('|')).then((v) => { got[j] = v; if (!t) t = window.setTimeout(put, 300); });
   });
 }, { immediate: true });
 /** 웹 표 머리 '근거 유사물건' 옆 — 표에 든 지번 수 · 거래 수(거르기 · 거래 종류 그대로) */
@@ -1115,7 +1123,7 @@ const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const UN = '#16a34a|un';   // 보유추정 — 초록 원 + 흰 테두리(2026-11-30 사용자: 빨간 원 + 흰 테두리는 범례 '낙찰' 표시로)
 const SOLD = '#e03131|sold';
 const DOT = { blue: '#2b6df3', off: '#b8bfcc', sold: SOLD, rent: '#16a34a', un: UN };
-const DOT_SIZE = 6; const DOT_ON = 7;   // 9 → 6(3분의 1 줄임, 2026-11-30 사용자 '점이 너무 커')
+const DOT_SIZE = 7; const DOT_ON = 8;   // 9 → 6(3분의 1 줄임) → 7(20% 키움, 2026-11-30 사용자)
 const DOT_RING = '#111827';   // 고른 점은 조금만 키우고 퍼지는 고리로 보이게(2026-11-29 사용자)
 // 매도 = 빨강 꽉(파란 실거래 점과 같은 꼴 · 크기), 보유추정 = 빨간 테두리 + 왼쪽 반만 빨강(아직 들고 있다, 2026-11-30 사용자)
 const dotStyle = (color: string, size: number, ring?: string): DotStyle => (color === UN ? { color: '#e03131', half: true, size, ring } : color === SOLD ? { color: '#e03131', size, ring } : { color, size, ring });
@@ -1274,7 +1282,7 @@ const drawMap = () => {
 // ===== 시세예측 빌라 — 지도 말풍선(점 위 → 아래 → 옆, 꼬리는 점을 가리키고 점은 가리지 않는다) =====
 const popEl = ref<HTMLElement | null>(null);
 const popPos = ref<{ left: number; top: number; side: string; tx: number; ty: number } | null>(null);
-const popHide = ref(false);
+
 /** 지도에서 눌러 연 말풍선만 — 가리면 화면을 옮긴다. 표 줄로 연 것은 화면을 옮기지 않는다(2026-11-28 사용자) */
 let popFromMap = false;
 const popData = computed(() => {
@@ -1362,9 +1370,11 @@ let popEvt = false;
 watch(kTools, (t) => {
   if (!t || popEvt || !mkV.value) return; popEvt = true;
   const k = t.k as { event?: { addListener: (m: unknown, ev: string, f: () => void) => void } }; const map = t.map;
-  k.event?.addListener(map, 'dragstart', () => { popHide.value = true; });
-  k.event?.addListener(map, 'zoom_start', () => { popHide.value = true; });
-  k.event?.addListener(map, 'idle', () => { popHide.value = false; placePop(); });
+  // 말풍선 숨김은 그 상자만 직접 — 반응 값으로 두면 지도를 끌 때마다 화면 전체(표 수백 줄)를 다시 그려 버벅였다(2026-11-30 사용자)
+  const hidePop = (on: boolean) => { const el = popEl.value as HTMLElement | null | undefined; if (el) el.style.opacity = on ? '0' : ''; };
+  k.event?.addListener(map, 'dragstart', () => hidePop(true));
+  k.event?.addListener(map, 'zoom_start', () => hidePop(true));
+  k.event?.addListener(map, 'idle', () => { hidePop(false); placePop(); });
   k.event?.addListener(map, 'click', () => { if (popData.value) closePop(); });
 });
 const fitMap = () => {
@@ -1384,7 +1394,9 @@ watch(mySpot, () => { void ensureMap(); });
 watch(radius, fitMap);
 // 점 · 원이 실제로 바뀔 때만 다시 그린다 — 공시가 · 엘베가 들어올 때마다 지도를 통째로 다시 그리지 않게
 const mapKey = computed(() => `${dropped.value.join('~')}|${radius.value}|${mkV.value ? '' : `${focus.value}|${meOpen.value}`}|${sameCount.value}|${mySpot.value?.lat}|${mapGroups.value.map((g) => `${g.jibun}:${g.list.length}:${g.range}:${orderOf.value[g.jibun] ?? ''}:${hosOf(g)}:${splitAt(g.jibun) ? `${Object.keys(dongSpots.value[g.jibun] ?? {}).join('')}~${g.list.map(dotKeyOf).join('/')}` : ''}`).join(',')}|${aucUnsold.value.map((a) => a.i).join(',')}|${mkV.value ? '' : focusAuc.value}|${unOff.value}|${rentOff.value}|${resaleOf.value.size}|${props.aucTab ? `${aucRows.value.map((a) => a.i).join(',')}|${aucRes.value}|${soldOff.value}` : ''}`);   // 호(호실 목록이 나중에 들어온다)도 — 들어오면 말풍선을 다시 그린다
-watch(mapKey, drawMap);
+// 짧은 사이에 여러 번 바뀌면 한 번만 그린다(위치 · 호실 · 동 자리가 따로따로 들어온다)
+let drawT = 0;
+watch(mapKey, () => { if (!drawT) drawT = window.setTimeout(() => { drawT = 0; drawMap(); }, 120); });
 // 숨은 탭에서 처음 그려지면 크기를 모른다 — 보일 때 다시 잰다
 const sonTab = inject<Ref<string> | null>('sonpumTab', null);
 if (sonTab) watch(sonTab, (t) => { if (t === 'price') void nextTick(() => { mv?.relayout(); fitMap(); }); });
@@ -1504,12 +1516,16 @@ const fitNb = () => {
   // 칸 번호가 아니라 머리 열쇠로 — 칸 순서가 바뀌어도(운영 낙찰 칸 등) 숫자 칸마다 '오른쪽 맞춤 + 가장 넓은 값이 칸 가운데'(2026-11-30 사용자: 오른쪽으로 튀어나와 보였다)
   const ths = [...t.querySelectorAll('thead th')] as HTMLElement[];
   const cols = ths.map((th, i) => ({ n: i + 1, k: th.dataset.k ?? '' })).filter((c) => c.k && c.k !== 'elev' && c.k !== 'name');
-  cols.forEach(({ n }) => {
+  // 먼저 다 재고, 그다음 한꺼번에 적는다 — 칸마다 재고 적기를 번갈아 하면 그때마다 표 전체를 다시 배치해 점 누르기가 0.3초씩 걸렸다(2026-11-30)
+  const rg = document.createRange();
+  const pads = cols.map(({ n }) => {
     let mw = 0; let cw = 0;
-    rows.forEach((tr) => { const td = tr.children[n - 1] as HTMLElement | undefined; if (!td) return; cw = td.clientWidth; const rg = document.createRange(); rg.selectNodeContents(td); [...rg.getClientRects()].forEach((b) => { mw = Math.max(mw, b.width); }); });
-    if (!cw || !mw) return;
-    const pad = `${Math.max(6, Math.floor((cw - mw) / 2))}px`;
-    rows.forEach((tr) => { const td = tr.children[n - 1] as HTMLElement | undefined; if (!td || td.classList.contains('l')) return; td.dataset.amt = '1'; td.style.setProperty('text-align', 'right', 'important'); td.style.setProperty('padding-right', pad, 'important'); });
+    rows.forEach((tr) => { const td = tr.children[n - 1] as HTMLElement | undefined; if (!td) return; if (!cw) cw = td.clientWidth; rg.selectNodeContents(td); const rs = rg.getClientRects(); for (let i = 0; i < rs.length; i += 1) mw = Math.max(mw, rs[i].width); });
+    return cw && mw ? `${Math.max(6, Math.floor((cw - mw) / 2))}px` : '';
+  });
+  cols.forEach(({ n }, ci) => {
+    const pad = pads[ci]; if (!pad) return;
+    rows.forEach((tr) => { const td = tr.children[n - 1] as HTMLElement | undefined; if (!td || td.classList.contains('l')) return; if (td.dataset.pad === pad) return; td.dataset.amt = '1'; td.dataset.pad = pad; td.style.setProperty('text-align', 'right', 'important'); td.style.setProperty('padding-right', pad, 'important'); });
   });
 };
 watch([listRows, colWidths, mkV], () => { void nextTick(() => window.setTimeout(fitNb, 80)); });
@@ -1725,7 +1741,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
           <template v-if="savedCompare?.items.length && !addOpen">✓ 비교 임장경로 {{ savedCompare.items.length }}곳</template><template v-else>＋ 비교 임장경로에 추가</template>
         </button>
         <p v-if="addMsg" class="add-msg">{{ addMsg }}</p>
-        <div v-if="mkV && popData" ref="popEl" :class="['mk-pop', popPos?.side]" :style="[popPos ? { left: `${popPos.left}px`, top: `${popPos.top}px`, '--tx': `${popPos.tx}px`, '--ty': `${popPos.ty}px` } : { left: '-9999px', top: '0' }, popHide || !popPos ? { visibility: 'hidden' } : {}]" @click.stop>
+        <div v-if="mkV && popData" ref="popEl" :class="['mk-pop', popPos?.side]" :style="[popPos ? { left: `${popPos.left}px`, top: `${popPos.top}px`, '--tx': `${popPos.tx}px`, '--ty': `${popPos.ty}px` } : { left: '-9999px', top: '0' }, !popPos ? { visibility: 'hidden' } : {}]" @click.stop>
           <div class="t"><span class="tt">{{ popData.title }}</span><button type="button" class="mk-x" aria-label="닫기" title="닫기" @click="closePop"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></div>
           <div v-if="popData.sub" class="sub">{{ popData.sub }}</div>
           <dl><template v-for="(r, i) in popData.rows" :key="i"><dt>{{ r[0] }}</dt><dd :class="{ big: r[0] === '실거래가', big2: r[0] === '낙찰가' }"><span v-if="r[2]" class="pct">{{ r[2] }}</span>{{ r[1] }}</dd></template></dl>

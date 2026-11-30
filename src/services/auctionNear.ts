@@ -1,7 +1,7 @@
 // 시세예측 빌라 — 낙찰 자료(saleData/main, 운영 전용)를 동 단위로 골라 쓴다(2026-11-29 시안 v7, docs/시세예측-v7-대조표.md).
 // 읽기만 한다. 좌표는 없어서 화면이 지번으로 찾는다(실거래와 같은 길).
 import { shallowRef } from 'vue';
-import { loadAgentDataset, type SaleRecord } from './agentRemote';
+import { loadAgentDatasetCached, type SaleRecord } from './agentRemote';
 import { buildingName } from './saleAnalysis';
 
 export type AucRec = {
@@ -38,7 +38,7 @@ const rateOf = (v: number, pr: number, ap: number) => (v > 0 ? (v <= 3 ? v * 100
 
 let all: Promise<SaleRecord[]> | null = null;
 /** 모은 낙찰 전부 — 한 번만 받는다(같은 창 안) */
-const loadAll = () => (all ??= loadAgentDataset('').then((x) => x.recs).catch(() => { all = null; return [] as SaleRecord[]; }));
+const loadAll = () => (all ??= loadAgentDatasetCached().catch(() => { all = null; return [] as SaleRecord[]; }));
 
 /** 그 동(읍면동) 빌라 낙찰 — 매각된 것만(매각가 있는 것). 시도 앞 두 글자 · 동 이름으로 고른다 */
 export const auctionsOfDong = async (sido: string, dong: string): Promise<AucRec[]> => {

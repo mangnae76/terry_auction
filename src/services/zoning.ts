@@ -3,6 +3,7 @@
 // 브이월드는 CORS 를 막고 키를 query 로 받아 중계 서버(/api-vworld)가 키를 붙인다
 import { apiPath } from './apiBase';
 import type { NearbyPlace } from './kakaoNearby';
+import { browserCacheGet, browserCachePut } from './browserCache';
 
 const VWORLD_BASE = apiPath('/api-vworld');
 type Ring = number[][];
@@ -82,6 +83,10 @@ export const buildingDongSpots = (lat: number, lng: number, name: string) => {
   if (!dongSpotMemo.has(key)) dongSpotMemo.set(key, (async () => {
     const out: Record<string, { lat: number; lng: number }> = {};
     const nm = normName(name); if (!nm) return out;
+    // 이 브라우저에 30일 — 새로고침마다 VWorld 에 90번씩 다시 묻던 것(2026-11-30). 받은 것만 적는다(못 받은 것은 다음에 다시)
+    const bk = `dongSpots1_${key}`;
+    const saved = await browserCacheGet<Record<string, { lat: number; lng: number }>>(bk, 30 * 24 * 3600 * 1000);
+    if (saved) return saved;
     const d = 0.0007;
     const q = new URLSearchParams({ service: 'data', request: 'GetFeature', data: 'LT_C_SPBD', geomFilter: `BOX(${lng - d},${lat - d},${lng + d},${lat + d})`, format: 'json', size: '200', crs: 'EPSG:4326', geometry: 'true', attribute: 'true' });
     try {
@@ -96,6 +101,7 @@ export const buildingDongSpots = (lat: number, lng: number, name: string) => {
         const xs = ring.map((p) => p[0]); const ys = ring.map((p) => p[1]);
         out[dk] = { lat: (Math.min(...ys) + Math.max(...ys)) / 2, lng: (Math.min(...xs) + Math.max(...xs)) / 2 };
       });
+      void browserCachePut(bk, out);
     } catch { /* 못 받음 — 빈 값 */ }
     return out;
   })());

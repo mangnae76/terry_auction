@@ -162,7 +162,7 @@ const kakaoView = (k: KakaoMaps, el: HTMLElement, opts: MapOpts): MapView => {
       // 흰 테두리를 안쪽에 넣었더니 지도 위에선 흰 테두리가 묻혀 파란 점이 빨간 테두리 점보다 작아 보였다(2026-11-30 사용자 '테두리 크기 정도로')
       const colorEdge = !!(st.hollow || st.edge);
       const ew = colorEdge && !st.half ? 0 : 1;   // 흰 테두리 폭(바깥) — 점을 6으로 줄이며 1.5 → 1
-      const sw = st.size <= 7 ? 1.2 : 2.2;   // 색 테두리 폭 — 작은 점은 얇게(1.6 도 두껍다, 2026-11-30 사용자)
+      const sw = st.size <= 9 ? 1.2 : 2.2;   // 색 테두리 폭 — 작은 점은 얇게(1.6 도 두껍다, 2026-11-30 사용자)
       const rw = st.ring ? 2 : 0; const S = Math.ceil(st.size + ew * 2 + rw * 2); const c = S / 2;
       const ring = st.ring ? `<circle cx="${c}" cy="${c}" r="${st.size / 2 + ew + rw / 2}" fill="none" stroke="${st.ring}" stroke-width="${rw}"/>` : '';
       const r0 = st.size / 2;
