@@ -53,7 +53,7 @@ const props = defineProps<{
    *  range: 쓸 수 있는 반경 값만 · sim: 유사도 막기 · floorPick: '같은 층' 자리에 층별 드롭다운 */
   lock?: { range?: Array<string | number>; sim?: boolean; floorPick?: boolean; floorSame?: boolean };
   /** 덧붙이는 단추 묶음(첫 줄 끝) — 낙찰사례 '기간(연도)' · '결과' 같은 것(2026-11-29 시안 v7) */
-  extra?: Array<{ key: string; label: string; opts: readonly string[]; value: string }>;
+  extra?: Array<{ key: string; label: string; opts: readonly string[]; value: string; /** 고를 수 없는 값(흐리게) */ lock?: readonly string[]; lockTip?: string }>;
 }>();
 const emit = defineEmits<{ 'update:draft': [v: SearchFilter]; apply: []; reset: []; save: []; extra: [key: string, value: string] }>();
 const off = (k: SearchFilterKey) => !!props.hide?.includes(k);
@@ -132,7 +132,7 @@ const pyTx = (lo: number, hi: number) => `${(lo / 3.305785).toFixed(1)}~${(hi / 
       <span v-if="!off('floor') && !lock?.floorPick" class="pa-lab">층<span class="pa-seg pa-out" role="radiogroup" aria-label="층"><button type="button" role="radio" :class="{ on: floorD !== 'same' }" :aria-checked="floorD !== 'same'" data-t="전체" @click="floorD = null">전체</button><button type="button" role="radio" :class="{ on: floorD === 'same' }" :aria-checked="floorD === 'same'" data-t="같은 층" @click="floorD = 'same'">같은 층</button></span></span>
       <!-- 기준 물건이 없을 때 — '같은 층' 자리에 층별 드롭다운(자리 · 높이는 같게, 2026-11-29 시안 v7) -->
       <span v-if="!off('floor') && lock?.floorPick" class="pa-lab">층<span class="pa-seg pa-out" role="radiogroup" aria-label="층"><button type="button" role="radio" :class="{ on: !draft.floorLv && draft.floor !== 'same' }" :aria-checked="!draft.floorLv && draft.floor !== 'same'" data-t="전체" @click="set({ floorLv: null, floor: null })">전체</button><select :class="['flsel', { on: !!draft.floorLv || draft.floor === 'same' }]" aria-label="층별" :value="draft.floor === 'same' && lock?.floorSame ? 'same' : draft.floorLv ?? ''" @change="pickFloor(($event.target as HTMLSelectElement).value)"><option value="">층별</option><option v-if="lock?.floorSame" value="same">같은 층</option><option v-for="[v, t] in FLOOR_LV" :key="v" :value="v">{{ t }}</option></select></span></span>
-      <span v-for="x in extra ?? []" :key="x.key" class="pa-lab">{{ x.label }}<span class="pa-seg pa-out" role="radiogroup" :aria-label="x.label"><button v-for="t in x.opts" :key="t" type="button" role="radio" :class="{ on: x.value === t }" :aria-checked="x.value === t" :data-t="t" @click="keepPlace(); emit('extra', x.key, t)">{{ t }}</button></span></span>
+      <span v-for="x in extra ?? []" :key="x.key" class="pa-lab">{{ x.label }}<span class="pa-seg pa-out" role="radiogroup" :aria-label="x.label"><button v-for="t in x.opts" :key="t" type="button" role="radio" :class="{ on: x.value === t, lk: x.lock?.includes(t) }" :aria-checked="x.value === t" :data-t="t" :disabled="x.lock?.includes(t)" :title="x.lock?.includes(t) ? x.lockTip : undefined" @click="keepPlace(); emit('extra', x.key, t)">{{ t }}</button></span></span>
     </div>
     <!-- 면적 · 건축 막대 — 거르기 줄 밑 한 줄, 두 상자가 위 줄 폭에 맞게 반씩(2026-11-12 사용자) -->
     <!-- 면적 · 건축 상자(적는 칸), 조회하기 · 저장하기는 오른쪽 — 단추는 위 거르기까지 다 같이 쓴다(2026-11-12 사용자) -->

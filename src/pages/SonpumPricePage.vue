@@ -66,6 +66,11 @@ const saved = (): PriceView | undefined => store.auctions.find((x) => x.id === p
 const sv = saved();
 const months = ref<number>(props.months ?? (sv?.months && (PERIODS as readonly number[]).includes(sv.months) ? sv.months : 12));
 const loadedMonths = ref(months.value);
+/** 아래 필터의 기간 — 위에서 조회한 기간(loadedMonths) 안에서만 고른다. 다시 조회하면 위 기간으로 맞춘다.
+ *  결론 · 지도 · 범례 · 표 · 낙찰분석이 모두 이 기간을 따른다(2026-11-30 사용자: 위는 조회, 아래는 받아 온 것 안에서 거르기) */
+const viewMonths = ref(loadedMonths.value);
+watch(loadedMonths, (m) => { viewMonths.value = m; });
+const VIEW_PERS = [3, 6, 12, 24] as const;
 const radius = ref<number>(props.dongOnly ? -1 : sv?.radius ?? 500);   // -1 = 동전체(아래 DONG)
 const kindF = ref<Kind>(sv?.kind ?? '매매');
 const simMode = ref<'sim' | 'range'>(props.dongOnly ? 'range' : sv?.simMode ?? 'sim');
@@ -269,7 +274,7 @@ const distOf = (jibun: string): number | null => {
 
 // ===== 줄 — 기간 안 이 동 거래에 거리 · 공시가 · 호수 · 엘베를 붙인다 =====
 const periodRows = computed<CaseTradeRow[]>(() => {
-  const w = tradeWindowOf(Date.now(), loadedMonths.value);
+  const w = tradeWindowOf(Date.now(), viewMonths.value);
   const from = `${w.start.getFullYear()}${String(w.start.getMonth() + 1).padStart(2, '0')}${String(w.start.getDate()).padStart(2, '0')}`;
   return (res.value?.dongRows ?? []).filter((r) => r.price > 0 && groupOf(r.kind) && r.contractDate.replace(/\D/g, '') >= from);
 });
@@ -396,7 +401,7 @@ watch([trendOn, () => region.value?.dong, () => authT.uid], async ([on, d, uid])
   const hit = Object.entries(m).find(([k, v]) => k.startsWith('villa|') && k.endsWith(`|${d}`) && (v?.listings ?? 0) > 0);
   dmListings.value = hit ? hit[1].listings ?? null : null;
 }, { immediate: true });
-const dongMonthly = computed(() => (res.value?.dongRows ?? []).length ? periodRows.value.filter((r) => r.kind === '매매' || r.kind === '직거래').length / Math.max(1, loadedMonths.value) : 0);
+const dongMonthly = computed(() => (res.value?.dongRows ?? []).length ? periodRows.value.filter((r) => r.kind === '매매' || r.kind === '직거래').length / Math.max(1, viewMonths.value) : 0);
 /** 그래프 — 월별 가운데값 선(빈 달은 건너뛴다), 첫 달 점선 기준 */
 const trendSvg = computed(() => {
   const t = trendData.value; if (!t) return null;
@@ -475,11 +480,11 @@ const aucAfter = computed(() => {
   return out;
 });
 // 지역으로(동 전체) — 조회 기간 안 낙찰 중 매도된 건수를 수요분석에 넘긴다(그 칸이 따로 계산하지 않고 이 값을 쓴다)
-watch([aucAfter, aucRaw, loadedMonths], () => {
+watch([aucAfter, aucRaw, viewMonths], () => {
   if (!props.dongOnly || !aucOn.value || !region.value?.dong || !aucRaw.value.length) return;
-  const from = fromOf(loadedMonths.value);
+  const from = fromOf(viewMonths.value);
   const n = aucRaw.value.filter((a) => a.ymd >= from && aucAfter.value.get(a.i)?.k === 'sell').length;
-  aucSoldShared.value = { ...aucSoldShared.value, [soldKey(region.value.dong, loadedMonths.value)]: n };
+  aucSoldShared.value = { ...aucSoldShared.value, [soldKey(region.value.dong, viewMonths.value)]: n };
 });
 /** 실거래 줄 → 그 집 낙찰(낙찰 후 매도인 매매 줄만) */
 const resaleOf = computed(() => { const m = new Map<string, AucRec>(); aucRaw.value.forEach((a) => { const x = aucAfter.value.get(a.i); if (x?.k === 'sell') m.set(rowKey(x.r), a); }); return m; });
@@ -498,7 +503,7 @@ function aucCondPass(a: AucRec, c: PriceCond): boolean {
 const aucScope = computed(() => {
   if (!aucOn.value) return [] as AucRec[];
   // fromOf 는 아래에서 만든다(const) — 여기서 부르면 화면이 처음 뜰 때 '초기화 전 접근'으로 멈췄다(2026-11-30). 같은 셈을 바로 한다
-  const w = tradeWindowOf(Date.now(), loadedMonths.value); const from = `${w.start.getFullYear()}${String(w.start.getMonth() + 1).padStart(2, '0')}${String(w.start.getDate()).padStart(2, '0')}`;
+  const w = tradeWindowOf(Date.now(), viewMonths.value); const from = `${w.start.getFullYear()}${String(w.start.getMonth() + 1).padStart(2, '0')}${String(w.start.getDate()).padStart(2, '0')}`;
   const m = mySpot.value; const c = cond.value; const dongAll = radius.value === -1;
   return aucRaw.value.filter((a) => {
     if (a.ymd < from) return false;
@@ -531,14 +536,13 @@ const legendTip = computed(() => {
 // ===== 낙찰사례 탭 — 고른 범위 · 기간 · 필터의 낙찰 =====
 const aucRes = ref<'낙찰결과' | '실거래포함'>('낙찰결과');
 /** 동 전체 낙찰사례 기간 — 연도 대신 오늘부터 거꾸로 범위(6개월 · 1년 · 2년, 2026-11-29 사용자). 처음엔 위 조회 기간(없으면 1년) */
-const AUC_PERS = [6, 12, 24] as const;
-const aucPer = ref<number>(AUC_PERS.includes(props.months as 6 | 12 | 24) ? props.months! : 12);
+
 const fromOf = (mo: number) => { const w = tradeWindowOf(Date.now(), mo); return `${w.start.getFullYear()}${String(w.start.getMonth() + 1).padStart(2, '0')}${String(w.start.getDate()).padStart(2, '0')}`; };
 const aucRows = computed(() => {
   if (!props.aucTab || !aucOn.value) return [] as AucRec[];
-  const m = mySpot.value; const c = cond.value; const dongAll = radius.value === -1; const from = fromOf(loadedMonths.value);
+  const m = mySpot.value; const c = cond.value; const dongAll = radius.value === -1; const from = fromOf(viewMonths.value);
   return aucRaw.value.filter((a) => {
-    if (a.ymd < (dongAll ? fromOf(aucPer.value) : from)) return false;
+    if (a.ymd < from) return false;
     if (!dongAll) { const p = spots.value[a.lot]; if (!p || !m || distM(m, p) > radius.value) return false; }
     return aucCondPass(a, c);
   });
@@ -561,8 +565,12 @@ const dateLead = (v: string): [string, string] | null => { const m = /^(\d{4}\.\
 const aucHeldMo = (a: AucRec) => Math.max(0, Math.floor((Date.now() - new Date(`${a.ymd.slice(0, 4)}-${a.ymd.slice(4, 6)}-${a.ymd.slice(6, 8)}`).getTime()) / 2.63e9));
 const aucMore = ref(false);
 const aucList = computed(() => (aucMore.value ? aucRows.value : aucRows.value.slice(0, MORE_AT)));
-const aucExtra = computed(() => [...(radius.value === -1 ? [{ key: 'per', label: '기간', opts: AUC_PERS.map(periodText), value: periodText(aucPer.value) }] : []), { key: 'res', label: '결과', opts: ['낙찰결과', '실거래포함'] as const, value: aucRes.value }]);
-const onExtra = (k: string, v: string) => { if (k === 'per') aucPer.value = AUC_PERS.find((m) => periodText(m) === v) ?? 12; else if (k === 'res') aucRes.value = v as '낙찰결과' | '실거래포함'; };
+/** 아래 필터 기간 칸 — 위에서 조회한 기간보다 긴 것은 흐리게 막는다 */
+/** 결론 머리 기간 글 — 아래 기간이 위 조회 기간과 다르면 '2년 조회 중 1년' */
+const perShown = computed(() => (viewMonths.value === loadedMonths.value ? periodText(viewMonths.value) : `${periodText(loadedMonths.value)} 조회 중 ${periodText(viewMonths.value)}`));
+const perExtra = computed(() => ({ key: 'per', label: '기간', opts: VIEW_PERS.map(periodText), value: periodText(viewMonths.value), lock: VIEW_PERS.filter((m) => m > loadedMonths.value).map(periodText), lockTip: '위에서 더 긴 기간으로 조회해야 고를 수 있습니다' }));
+const aucExtra = computed(() => [perExtra.value, { key: 'res', label: '결과', opts: ['낙찰결과', '실거래포함'] as const, value: aucRes.value }]);
+const onExtra = (k: string, v: string) => { if (k === 'per') { const m = VIEW_PERS.find((x) => periodText(x) === v); if (m && m <= loadedMonths.value) viewMonths.value = m; } else if (k === 'res') aucRes.value = v as '낙찰결과' | '실거래포함'; };
 const pickAuc = (a: AucRec) => { popFromMap = false; focus.value = ''; meOpen.value = false; focusAuc.value = focusAuc.value === a.i ? null : a.i; };
 const unOff = ref(false);
 const soldOff = ref(false);
@@ -739,7 +747,7 @@ const pct = (a: number, b: number) => (a > 0 && b > 0 ? `${Math.round((a / b) * 
 const tolText = computed(() => (simMode.value === 'sim'
   ? `유사도 기준 ${sim.value}%(${webEmbed ? simDefText(sim.value).replace(/ · 층.*$/, '') : simDefText(sim.value)})`
   : `면적 ${cond.value.mMin}~${cond.value.mMax}㎡ · 건축 ${cond.value.yMin}~${cond.value.yMax}년${cond.value.floor === null ? '' : ' · 같은 층'}`));
-const condText = computed(() => `${region.value?.dong ?? ''} · ${radius.value === -1 ? '전체' : `반경 ${radText(radius.value)}`} · ${tolText.value} · 최근 ${periodText(loadedMonths.value)}`);
+const condText = computed(() => `${region.value?.dong ?? ''} · ${radius.value === -1 ? '전체' : `반경 ${radText(radius.value)}`} · ${tolText.value} · 최근 ${periodText(viewMonths.value)}`);
 
 // ===== 조건 줄 — 유사도 / 직접범위, 초기화(5초 되돌리기) =====
 const setSimMode = (m: 'sim' | 'range') => {
@@ -1539,7 +1547,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
     <div v-if="estFix" class="zone-ph" :style="{ height: `${estFix.h}px` }" aria-hidden="true" />
     <div ref="zoneEl" class="zone zone-est" :style="estFix ? estFix.style : undefined">
       <div class="zone-h"><span class="pa-tag">결론</span><h3>{{ aucTab ? '낙찰분석' : dongOnly ? `${region?.dong ?? ''} 시세` : webEmbed ? '이 물건 매도가 예상' : '이 물건 실거래가 예상' }}</h3>
-        <span :class="['bar-desc', { hi: webEmbed }]"><svg v-if="webEmbed" class="flt" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z" /></svg>{{ regionText || '지역 확인 중' }}{{ aucTab ? `${isDong ? ` 전체 · 최근 ${periodText(aucPer)}` : ` · 반경 ${radText(radius)} · 최근 ${periodText(loadedMonths)}`} · ${aucStat.n.toLocaleString('ko-KR')}건` : dongOnly ? ` 전체 · ${periodText(loadedMonths)}` : webEmbed ? `${isDong ? ' 전체' : ` · 반경 ${radText(radius)}`} · ${periodText(loadedMonths)} · ${(view?.n ?? 0).toLocaleString('ko-KR')}건` : '' }} · {{ KIND_LABEL[kind] }} {{ aucTab ? '낙찰' : '실거래' }}</span>
+        <span :class="['bar-desc', { hi: webEmbed }]"><svg v-if="webEmbed" class="flt" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z" /></svg>{{ regionText || '지역 확인 중' }}{{ aucTab ? `${isDong ? ` 전체 · 최근 ${perShown}` : ` · 반경 ${radText(radius)} · 최근 ${perShown}`} · ${aucStat.n.toLocaleString('ko-KR')}건` : dongOnly ? ` 전체 · ${perShown}` : webEmbed ? `${isDong ? ' 전체' : ` · 반경 ${radText(radius)}`} · ${perShown} · ${(view?.n ?? 0).toLocaleString('ko-KR')}건` : '' }} · {{ KIND_LABEL[kind] }} {{ aucTab ? '낙찰' : '실거래' }}</span>
         <span class="pa-load-r">
           <span v-if="progress.total && progress.done < progress.total" class="prog">위치 찾는 중 {{ progress.done }} / {{ progress.total }}</span>
           <!-- 앱 — 기간 단추 · 조회는 뺐다(저장된 기간 그대로, 2026-11-13 사용자) -->
@@ -1642,7 +1650,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
         <p v-if="!fsList.length" class="none">지도에 유사물건이 없습니다.</p>
       </div>
       <!-- 웹 — 매매수요와 같은 필터 부품(1줄 반경 · 거래 · 엘베 · 층, 2줄 기준 묶음 · 초기화 · 저장). 기간은 위 조회기간. 전체화면은 좁은 꼴 -->
-      <SearchFilterBar v-if="webEmbed && !props.app" :draft="sfDraft" :compact="fs || sonApp" :hide="aucTab ? ['period', 'save', 'kind'] : loose ? ['period', 'save'] : ['period']" :extra="aucTab ? aucExtra : undefined" @extra="onExtra" :range-options="sfRadii" :period-options="[]" :kinds="KINDS" :kind-count="(k) => kindCount(k).toLocaleString('ko-KR')"
+      <SearchFilterBar v-if="webEmbed && !props.app" :draft="sfDraft" :compact="fs || sonApp" :hide="aucTab ? ['period', 'save', 'kind'] : loose ? ['period', 'save'] : ['period']" :extra="aucTab ? aucExtra : [perExtra]" @extra="onExtra" :range-options="sfRadii" :period-options="[]" :kinds="KINDS" :kind-count="(k) => kindCount(k).toLocaleString('ko-KR')"
         :base-area="dongOnly ? 0 : me.areaM2" :base-year="dongOnly ? 0 : me.year" :lock="dongOnly ? { range: [DONG], sim: true, floorPick: true } : mkV ? { floorPick: true, floorSame: true } : undefined" :area-max="AREA_MAX" :year-min="YEAR_MIN" :year-max="yearMax" :sim-range="sfSimRange"
         :is-default="false" :can-save="!loose" :saving="saving" :saved="!webDirty" :saved-day="savedAt ? new Date(savedAt).toLocaleDateString('sv-SE') : ''" @update:draft="sfSet" @reset="reset" @save="saveNow" />
       <div v-else-if="!props.app" :class="['conds', { web: webEmbed }]">
