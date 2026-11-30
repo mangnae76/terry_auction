@@ -5139,7 +5139,11 @@ span.cal-day.has { cursor: help; }
   .app-detail.tab-field .adp-fs-sections { grid-template-columns: minmax(0, 1fr) !important; }   /* 임장조사 두 칸 묶음 — 휴대폰은 한 칸씩 */
   .app-detail.tab-field .adp-fs-sections > .adp-fs-section { grid-column: 1 !important; grid-row: auto !important; }
   .app-detail.tab-field .adp-fs-sections .adp-survey-row > .adp-fs-check { grid-column: auto !important; }
-  .app-detail.tab-field .adp-fs-row > :is(.lbl, .ctl, .ext) { grid-column: 1 / -1 !important; grid-row: auto !important; text-align: left; }
+  .app-detail.tab-field .adp-fs-row:not(#_) { grid-template-columns: minmax(0, 1fr) auto !important; }   /* 이름 | 체크(한 줄) · 고르는 칸은 아래 줄 — 체크박스가 혼자 한 줄을 차지했다 */
+  .app-detail.tab-field .adp-fs-row > .lbl:not(#_) { grid-column: 1 !important; grid-row: 1 !important; text-align: left; }
+  .app-detail.tab-field .adp-fs-row > .ctl:not(#_) { grid-column: 2 !important; grid-row: 1 !important; }
+  .app-detail.tab-field .adp-fs-row > .ctl:has(.adp-toggle-btn):not(#_) { grid-column: 1 / -1 !important; grid-row: auto !important; text-align: left; }
+  .app-detail.tab-field .adp-fs-row > .ext:not(#_) { grid-column: 1 / -1 !important; grid-row: auto !important; text-align: left; }
   /* 수익분석 금액 줄 — 휴대폰. 금액 칸을 모든 줄에서 같은 폭으로 고정하고 입력칸 · 글 금액의 안쪽 여백을 같게 해 일의 자리를 한 세로줄로(2026-12-01 사용자 '입찰가 중심으로 일의 자리'). 이름 칸은 남는 폭만, 길면 줄바꿈 */
   .app-detail.tab-profit { --card-pad-x: 12px; }   /* 카드 안쪽 여백은 변수로 — 고정 머리(adp-profit-sticky)가 이 값만큼 바깥으로 뚫는다. 여백만 바꾸면 머리가 카드 밖으로 삐져나왔다 */
   .app-detail .bida-card { padding-left: 12px !important; padding-right: 12px !important; }
@@ -5236,6 +5240,17 @@ span.cal-day.has { cursor: help; }
   .app-detail .bida-kpi .sub { display: none !important; }
   .app-detail .bida-kpi strong { font-size: 17px !important; letter-spacing: -0.3px; }
   .app-detail .bida-kpi strong small { font-size: 12px !important; margin-left: 2px !important; }
+  /* ===== 휴대폰 4차 ===== */
+  .pwt.web .pwt-meta:not(#_) { flex-wrap: wrap; column-gap: 8px; row-gap: 2px; }   /* 낙찰이후 — 날짜 · D-day 가 '2027-03-' / '12' 로 쪼개졌다 */
+  .pwt.web .pwt-meta > :not(#_) { white-space: nowrap; }
+  .pwt.web .pwt-meta .pwt-base:not(#_) { margin-left: 0; text-align: left; flex: 1 1 100%; }
+  .app-detail.tab-rights tr:has(> td.adp-rdoc-note-cell):not(#_) { display: grid; grid-template-columns: minmax(0, 1fr); }   /* 권리분석 현황조사 · 세대열람 — 이름 위 · 칸 아래(칸 값이 '2026-…'로 잘렸다) */
+  .app-detail.tab-rights tr:has(> td.adp-rdoc-note-cell) > :is(th, td):not(#_) { width: auto !important; }
+  .sx-tbl:not(#_) { overflow-x: auto; }   /* 매각사례 기간별 평균 표 — 칸이 짓눌려 숫자가 겹쳤다 → 표 안에서 옆으로 */
+  .sx-tbl table:not(#_) { width: max-content !important; min-width: 100%; table-layout: auto !important; }
+  .sx-tbl :is(th, td):not(#_) { white-space: nowrap; }
+  .cmp-map-legend > span:not(#_) { white-space: nowrap; }   /* 매매수요 지도 범례 — '선정물/건' 쪼개짐 */
+  .cmp-map-legend:not(#_) { flex-wrap: wrap; row-gap: 4px; }
   .app-detail .bida-kpi :is(.bida-ok, .bida-chip, .chip, em) { font-size: 11px !important; }
 }
 </style>
