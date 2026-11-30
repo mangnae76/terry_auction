@@ -23,6 +23,7 @@ import YmCount from '../components/YmCount.vue';
 import { computed, inject, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../stores/authStore';
+import { cacheKey, readCacheEntry, writeCache } from '../services/marketCache';
 import { aucSoldShared, aucsForMatch, auctionsOfDong, matchAllAfter, soldKey, type AucRec } from '../services/auctionNear';
 import { lookupAddress } from '../services/addressLookup';
 import { fetchApartUnits, type ApartUnit } from '../services/vworldApi';
@@ -452,7 +453,17 @@ const aucSpan = computed(() => { const f = (x: string) => (x.length === 8 ? `${x
 /** 경매 칸 결과 저장 — 같은 자료(동 · 기간 · 기준 시각 · 종류)면 결과도 같다. 새로고침 · 다시 열 때 다시 맞추느라 27초 '계산 중'이던 것을 바로(2026-11-30) */
 const AUC_SAVE = 'mt.dm.aucCell';
 const aucSaveKey = computed(() => `${dongFilter.value}|${months.value}|${props.embed?.asOf ?? 0}|${kind.value}|${dealKind.value}`);
-const aucSaved = (): { n: number; rows: number; aucN: number } | null => { try { const v = JSON.parse(localStorage.getItem(AUC_SAVE) || 'null'); return v && v.key === aucSaveKey.value ? v : null; } catch { return null; } };
+/** 공용 캐시(그날 · 그 시군구 · 동 · 종류 · 기간) — 같은 날 누가 한 번 계산하면 다른 사람은 계산 없이 바로(10초 → 1초 안, 2026-11-30 사용자: 회원에게도 열 것) */
+const aucDayKey = computed(() => { const d = new Date(props.embed?.asOf ?? Date.now()); return cacheKey(districtCode.value, dongFilter.value, kind.value, String(months.value), `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`); });
+const aucDay = ref<{ key: string; n: number; rows: number; aucN: number } | null>(null);
+watch(aucDayKey, async (k) => {
+  aucDay.value = null;
+  if (!aucShareOn.value || !dongFilter.value || dealKind.value !== 'sale') return;
+  const hit = await readCacheEntry<{ n: number; rows: number; aucN: number }>('aucShareDay', k, 36 * 3600 * 1000).catch(() => null);
+  if (hit && k === aucDayKey.value) aucDay.value = { key: k, ...hit.value };
+}, { immediate: true });
+const aucSaved = (): { n: number; rows: number; aucN: number } | null => {
+  if (aucDay.value && aucDay.value.key === aucDayKey.value) return aucDay.value; try { const v = JSON.parse(localStorage.getItem(AUC_SAVE) || 'null'); return v && v.key === aucSaveKey.value ? v : null; } catch { return null; } };
 const aucCell = computed(() => {
   const deals = navStats.value.deals;
   const sale = dealKind.value === 'sale';
@@ -485,6 +496,8 @@ const aucCell = computed(() => {
 watch(() => [aucN.value, aucSold.value] as const, ([n, so]) => {
   if (n === null || !so || so.wait || dealKind.value !== 'sale') return;
   try { localStorage.setItem(AUC_SAVE, JSON.stringify({ key: aucSaveKey.value, n: so.n, rows: so.rows, aucN: n })); } catch { /* 그만 */ }
+  // 공용 캐시에도 — 같은 열쇠가 이미 있으면 안 쓴다
+  if (!(aucDay.value && aucDay.value.key === aucDayKey.value)) void writeCache('aucShareDay', aucDayKey.value, { n: so.n, rows: so.rows, aucN: n }).catch(() => undefined);
 });
 const areaText = (n: number) => (n > 0 ? dec1(n) : '-');
 /** 건축연수 — 햇수식 N년차(올해 − 평균 건축연도 + 1), 위 navStats.age 와 같은 셈 */

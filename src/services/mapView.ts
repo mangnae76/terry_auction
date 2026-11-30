@@ -324,18 +324,18 @@ const leafletView = (el: HTMLElement, opts: MapOpts): MapView => {
   };
 };
 
-// 어느 지도를 쓸지 — .env VITE_MAP_PROVIDER(kakao | vworld). 확인 전에는 vworld 로 두고,
-// 시험할 때는 브라우저에서 localStorage.mapProvider = 'kakao' 로 그 브라우저만 바꿔 본다
-const provider = (): string => {
-  try { const v = localStorage.getItem('mapProvider'); if (v) return v; } catch { /* 그만 */ }
-  return (import.meta.env.VITE_MAP_PROVIDER as string | undefined) ?? 'vworld';
-};
-
-/** el 에 지도를 만든다 — 카카오맵을 쓰기로 했으면 먼저 해 보고, 안 되면 브이월드 */
+// 지도는 카카오맵만(2026-11-30 사용자: 브이월드가 나오면 안 된다). 예전 브라우저 저장값(mapProvider = vworld)도 따르지 않는다.
+// 카카오 키가 아예 없을 때(개발 환경)만 브이월드
+/** el 에 지도를 만든다 — 카카오가 늦으면 브이월드로 바꾸지 않고 올 때까지 다시 기다린다 */
 export const createMapView = async (el: HTMLElement, opts: MapOpts = {}): Promise<MapView> => {
-  const k = provider() === 'kakao' ? await loadKakaoMaps() : null;
-  if (k) {
-    try { return kakaoView(k, el, opts); } catch { /* 카카오가 만들다 실패 — 브이월드로 */ }
+  if (!KAKAO_KEY) return leafletView(el, opts);
+  for (;;) {
+    const k = await loadKakaoMaps();
+    if (k) {
+      try { return kakaoView(k, el, opts); } catch { /* 만들다 실패 — 잠깐 뒤 다시 */ }
+    }
+    await new Promise((r) => setTimeout(r, 800));
   }
-  return leafletView(el, opts);
 };
+/** 사이트를 열자마자 카카오 지도 스크립트를 미리 받아 둔다 — 지도를 그릴 때 받기 시작하면 그만큼 늦게 떴다 */
+export const preloadKakaoMaps = () => { if (KAKAO_KEY) void loadKakaoMaps(); };

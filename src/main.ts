@@ -37,6 +37,8 @@ import('./stores/authStore').then(({ useAuthStore }) => {
 });
 
 app.mount('#app');
+// 카카오 지도 스크립트 미리 받기(지도 화면에서 바로 뜨게, 2026-11-30)
+void import('./services/mapView').then((m) => { const run = () => m.preloadKakaoMaps(); if ('requestIdleCallback' in window) (window as unknown as { requestIdleCallback: (f: () => void) => void }).requestIdleCallback(run); else setTimeout(run, 300); });
 
 if (import.meta.env.DEV) {
   import('./stores/auctionStore').then(({ useAuctionStore }) => {
