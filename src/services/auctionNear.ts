@@ -48,13 +48,15 @@ export const auctionsOfDong = async (sido: string, dong: string): Promise<AucRec
   const out: AucRec[] = [];
   recs.forEach((r) => {
     const addr = String(r['소재지'] ?? '');
-    if (!addr.includes(dong) || (sd && !addr.startsWith(sd) && !addr.includes(sd))) return;
+    // 띄어쓰기 없이 견준다 — 군 지역은 실거래 이름이 '영흥면내리', 소재지는 '영흥면 내리'로 온다(2026-12-01)
+    const compact = addr.replace(/\s+/g, ''); const dongC = dong.replace(/\s+/g, '');
+    if (!compact.includes(dongC) || (sd && !addr.startsWith(sd) && !addr.includes(sd))) return;
     const kind = String(r['종류'] ?? '');
     if (kind && !VILLA.test(kind)) return;
     const pr = num(r['매각가']); const ap = num(r['감정가']);
     const ymd = ymdOf(r['매각일']);
     if (!(pr > 0) || !ymd) return;
-    const after = addr.slice(addr.indexOf(dong) + dong.length);
+    const after = addr.includes(dong) ? addr.slice(addr.indexOf(dong) + dong.length) : compact.slice(compact.indexOf(dongC) + dongC.length);
     const lot = (after.match(/^\s*(산?\s?\d+(?:-\d+)?)/)?.[1] ?? '').replace(/\s+/g, '');
     const ho = addr.match(/(\d{2,5})\s*호/)?.[1] ?? '';
     out.push({
