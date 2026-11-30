@@ -23,7 +23,7 @@
 // 끝나면 DB 전체(사용자 조회분 + 새벽 적재분 — 같은 지역 · 같은 달은 문서 한 장이라 겹치지 않는다)를 세어
 // 대문(로그인 전) 숫자 한 장 publicStats/landing 에 적는다 — '전국 실거래 데이터' · '분석 가능한 단지'
 import { appendFileSync, readFileSync } from 'node:fs';
-import { COLLECTION, KIND_PATHS, PATHS, QuotaError, addLandingDoc, docId, fetchMonth, kindNameOf, regionNames, monthFinalAt, newLandingCount, parseDocId, regionTable, saveMonthToSupabase, supabaseOn, ymdAgo } from './rtms.mjs';
+import { COLLECTION, KIND_PATHS, PATHS, QuotaError, addLandingDoc, docId, fetchMonth, kindNameOf, regionNames, monthFinalAt, newLandingCount, parseDocId, regionTable, saveJobLog, saveMonthToSupabase, supabaseOn, ymdAgo } from './rtms.mjs';
 
 const HISTORY_MONTHS = Number(process.env.HISTORY_MONTHS) || 49;        // 손품조사 4년치 = 4년 전 그달부터 이번 달까지. 손으로 돌릴 때 줄일 수 있다(인천 1년치 = 13, 2026-11-10)
 const ONLY_EXTRA = process.env.ONLY_EXTRA === '1';   // 손으로 더한 지역(EXTRA_TARGETS)만 — DB 에 있는 다른 지역은 건드리지 않는다
@@ -40,7 +40,12 @@ const table = regionTable(readFileSync(new URL('../../src/services/regionCodes.t
 const knownCodes = new Set(Object.values(table).flat());
 const names = regionNames(readFileSync(new URL('../../src/services/regionCodes.ts', import.meta.url), 'utf8'));
 const nameOf = (lawdCd5) => names[lawdCd5] ?? lawdCd5;
-const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+const LOG_LINES = [];
+const log = (...a) => { const line = [new Date().toISOString().slice(11, 19), ...a].join(' '); console.log(line); if (LOG_LINES.length < 400) LOG_LINES.push(line); };
+/** 한 번만 받기(2026-12-01 인천) — ONLY_SIDO 그 시도만 · SKIP_EXISTING 이미 있는 달(확정 전이라도)은 건너뜀 */
+const ONLY_SIDO = (process.env.ONLY_SIDO ?? '').trim();
+const SKIP_EXISTING = process.env.SKIP_EXISTING === '1';
+const JOB_ID = `trade-${process.env.GITHUB_RUN_ID ?? 'local'}`;
 
 if (!serviceKey && !COUNT_ONLY) { console.error('DATA_GO_KR_KEY 가 없습니다'); process.exit(1); }
 
@@ -126,7 +131,10 @@ const main = async () => {
   // 대상 지역 · 종류
   const targets = new Map();
   const add = (t) => targets.set(`${t.lawdCd5}|${t.path}`, t);
-  if (!ONLY_EXTRA) {
+  if (ONLY_SIDO) {
+    for (const lawdCd5 of table[ONLY_SIDO] ?? []) for (const path of Object.values(PATHS)) add({ lawdCd5, path });
+    log(`${ONLY_SIDO}만 — ${(table[ONLY_SIDO] ?? []).length}개 시군구 × ${Object.values(PATHS).length}종류${SKIP_EXISTING ? ' · 이미 있는 달은 건너뜀' : ''}`);
+  } else if (!ONLY_EXTRA) {
     for (const sido of alwaysSido) for (const lawdCd5 of table[sido] ?? []) for (const path of Object.values(PATHS)) add({ lawdCd5, path });
     for (const lawdCd5 of alwaysLawd) for (const path of Object.values(PATHS)) add({ lawdCd5, path });
     let stale = 0;
@@ -182,7 +190,7 @@ const main = async () => {
     const ymd = ymdAgo(age); const finalAt = monthFinalAt(ymd);
     for (const t of list) {
       const at = saved.get(docId(t.lawdCd5, t.path, ymd));
-      if (at && at >= finalAt) { done += 1; perOf(t.lawdCd5, t.path).skipped += 1; continue; }        // 확정 뒤에 받아 둠 — 다시 받지 않는다
+      if (at && (SKIP_EXISTING || at >= finalAt)) { done += 1; perOf(t.lawdCd5, t.path).skipped += 1; continue; }        // 확정 뒤에 받아 둠 — 다시 받지 않는다
       if (finalAt > now) live.push([t, ymd]);                  // 아직 바뀌는 달
       else older.push([t, ymd]);                               // 지난 달 — 없거나 확정 전에 받아 둔 것
     }
@@ -204,8 +212,9 @@ const main = async () => {
   log(`끝 — 저장 ${stat.written} · 0건 ${stat.empty} · 너무 커서 못 담음 ${stat.tooBig} · 실패 ${stat.failed} · 한도 · 미신청 ${stat.quota} · 국토부 호출 ${stat.calls}`);
   failures.forEach((f) => log(`실패 ${f}`));
   writeSummary(stat, per);
+  await saveJobLog(JOB_ID, { ok: true, label: process.env.RUN_LABEL ?? '', stat, lines: LOG_LINES });
   // 하나도 못 받았으면 실패로 끝내 GitHub 가 알리게 한다
   if (stat.written === 0 && !DRY && stat.failed + stat.quota > 0) process.exit(1);
 };
 
-main().catch((err) => { console.error(err); process.exit(1); });
+main().catch(async (err) => { console.error(err); log(`멈춤 — ${err instanceof Error ? err.stack ?? err.message : err}`); await saveJobLog(JOB_ID, { ok: false, label: process.env.RUN_LABEL ?? '', lines: LOG_LINES }); process.exit(1); });

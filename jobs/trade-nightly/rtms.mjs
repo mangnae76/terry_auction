@@ -196,6 +196,11 @@ export const supabaseOn = () => !!(process.env.SUPABASE_URL && process.env.SUPAB
 const sbFetch = (path, init) => fetch(`${process.env.SUPABASE_URL}/rest/v1/${path}`, {
   ...init, headers: { apikey: process.env.SUPABASE_SECRET_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal', ...(init.headers ?? {}) },
 });
+/** 실행 기록을 Supabase cache_docs(collection 'jobLog')에 — GitHub 로그는 로그인해야 보여 실패 원인을 못 봤다(2026-12-01). 실패해도 그만 */
+export const saveJobLog = async (id, payload) => {
+  if (!supabaseOn()) return;
+  try { await sbFetch('cache_docs', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ collection: 'jobLog', id, saved_at: Date.now(), payload, updated_at: new Date().toISOString() }) }); } catch { /* 그만 */ }
+};
 /** 한 달치를 Supabase 에 — cache_docs(문서 그대로) + trades(지우고 다시) */
 export const saveMonthToSupabase = async ({ lawdCd5, path, ymd, payload }) => {
   if (!supabaseOn()) return;
