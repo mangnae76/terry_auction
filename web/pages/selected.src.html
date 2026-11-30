@@ -8591,7 +8591,7 @@ span.cal-day.has { cursor: help; }
   const AG = { on: false, uid: '', status: null, meta: null, recs: [], cov: [], queue: [], qDraft: '', covOpen: false, covQ: '',
     reg: (() => { const d = { sido: '', sgg: '', dong: '', kind: '연립다세대' }; try { const v = { ...d, ...JSON.parse(localStorage.getItem('ta.web.agent.reg') || '{}') }; if (!['연립다세대', '아파트', '오피스텔'].includes(v.kind)) v.kind = d.kind; return v; } catch (e) { return d; } })(), sending: false, note: '', noteAt: 0, unsub: [], tick: null };
   const AG_SEL_KEY = 'ta.web.agent.sel';
-  const AG_MONTHS = [[6, '6개월'], [12, '12개월'], [24, '24개월'], [36, '36개월']];   /* 36개월 되살림(2026-12-01 사용자 — 실거래 · 낙찰분석 2년 보기에 3년치 낙찰이 필요). 전체는 여전히 뺌 */
+  const AG_MONTHS = [[6, '6개월'], [12, '12개월'], [24, '24개월']];   /* 수집은 최대 2년(2026-12-01 사용자 확정 — 36개월 잠깐 되살렸다가 다시 뺌) */
   /* 고른 사이트 · 기간은 이 브라우저에 남긴다(새로고침해도 그대로). '처음부터새로'는 한 번 쓰고 끈다.
      수집대상은 늘 인근 — 동일지번 물건은 인근 목록에 이미 들어 있어 동일지번 탭이 지번으로 골라 보여 준다(따로 모으지 않음) */
   const agSel = (() => {
