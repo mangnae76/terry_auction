@@ -512,7 +512,10 @@ const aucUnsold = computed(() => aucScope.value.filter((a) => aucAfter.value.get
 const tileRows = computed<PriceRow[]>(() => (props.dongOnly ? candLv.value.filter((r) => r.group === kindF.value && !isOff(r)) : kindF.value === '전세' ? jeonseRows.value : kindF.value === '월세' ? monthRows.value : saleRows.value));
 const legendN = computed(() => tileRows.value.length);
 /** 낙찰 후 매도 — 조회 기간 안에 낙찰된 집을 판 거래만(범례 앞칸 '포함'과 뒤칸 '낙찰 → 매도'가 같은 숫자 · 수요분석과 같은 기준, 2026-11-29) */
-const soldInWin = (r: PriceRow) => { const a = resaleOf.value.get(rowKey(r)); return !!a && a.ymd >= fromOf(loadedMonths.value); };
+/** 이 거래가 낙찰된 집을 판 것인가 — 낙찰 날짜는 따지지 않는다(2026-11-30 사용자: 아이리스 A동 301 · 다채움 1동 202 는 낙찰이 조회 기간보다 앞이라
+ *  지도 점만 파랗게 나왔다 · 말풍선 · 표 칩은 '낙찰 후 매도'). 점 · 표 칩 · 말풍선 · 범례 '(낙찰 후 매도 N 포함)'이 이것 하나로 센다.
+ *  '낙찰 N → 매도 N'과 수요분석 경매 물건 비중은 기간 안에 낙찰된 사건으로 따로 센다(aucScope · aucSoldShared) */
+const soldInWin = (r: PriceRow) => resaleOf.value.has(rowKey(r));
 /** 범례 '낙찰 N → 매도 · 전세 · 보유추정' — 사건 하나당(2026-11-30 사용자) */
 const aucSoldN = computed(() => aucScope.value.filter((a) => aucAfter.value.get(a.i)?.k === 'sell').length);
 const aucRentN = computed(() => aucScope.value.filter((a) => aucAfter.value.get(a.i)?.k === 'rent').length);
@@ -1134,8 +1137,20 @@ const popData = computed(() => {
   if (!g) return null;
   const live = g.list.filter((r) => !isOff(r)); const lp = (live.length ? live : g.list).map((r) => r.price);
   const ho = hosOf(g); const est = /중 추정/.test(ho);
-  const na = aucOn.value ? g.list.map((r) => resaleOf.value.get(rowKey(r))).find(Boolean) : undefined;
-  return { key: g.jibun, title: [g.name, ho.replace(/\s*중 추정$/, '')].filter(Boolean).join(' '), sub: est ? '호수 중 추정' : '', rows: [['실거래가', eok(lp.reduce((a, b) => a + b, 0) / (lp.length || 1))], ['건수', `${lp.length}건`]], sec: na ? { t: '낙찰 후 매도', c: 'sold', rows: [['낙찰가', `${n0(na.pr)}원`]] } : undefined };
+  // 낙찰 후 매도 — 그 건물 거래 가운데 낙찰된 집을 판 것 모두(동 · 호, 낙찰가)
+  const sold = aucOn.value ? g.list.map((r) => ({ r, a: resaleOf.value.get(rowKey(r)) })).filter((x) => x.a) as Array<{ r: PriceRow; a: AucRec }> : [];
+  // 동이 여럿인 건물 — 건수를 동별로(국토부 연립다세대 거래엔 동이 없어 호실 목록으로 추정, 못 정하면 '동 모름', 2026-11-30 사용자)
+  const dongs = [...new Set((units.value[g.jibun] ?? []).map((u) => String(u.dong ?? '').replace(/동$/, '').trim()).filter(Boolean))];
+  const byDong: string[] = [];
+  if (dongs.length >= 2) {
+    const cnt = new Map<string, number>();
+    live.forEach((r) => { const d = unitOfRow(r).dong || ''; const k = d ? `${d.replace(/동$/, '')}동` : '동 모름'; cnt.set(k, (cnt.get(k) ?? 0) + 1); });
+    [...cnt.entries()].sort((a, b) => (a[0] === '동 모름' ? 1 : b[0] === '동 모름' ? -1 : a[0].localeCompare(b[0], 'ko', { numeric: true }))).forEach(([k, n]) => byDong.push(`${k} ${n}건`));
+  }
+  const rows: Array<[string, string]> = [['실거래가', eok(lp.reduce((a, b) => a + b, 0) / (lp.length || 1))], ['건수', `${lp.length}건`]];
+  if (byDong.length) rows.push(['동별', byDong.join(' · ')]);
+  return { key: g.jibun, title: [g.name, ho.replace(/\s*중 추정$/, '')].filter(Boolean).join(' '), sub: est ? '호수 중 추정' : '', rows,
+    sec: sold.length ? { t: '낙찰 후 매도', c: 'sold', rows: sold.map((x) => [[x.a.ho ? `${x.a.ho}호` : '', x.r.contractDate].filter(Boolean).join(' · ') + ' 낙찰가', `${n0(x.a.pr)}원`] as [string, string]) } : undefined };
 });
 const closePop = () => { focus.value = ''; meOpen.value = false; focusAuc.value = null; };
 const placePop = () => {
@@ -1366,7 +1381,10 @@ const syncEstFix = () => {
   const gone = endB < top + h;
   estFix.value = { h, style: { position: 'fixed', top: `${Math.round(top)}px`, left: `${Math.round(paR.left + 1)}px`, width: `${Math.round(paR.width - 2)}px`, margin: '0', transition: 'opacity .15s', ...(gone ? { opacity: '0', pointerEvents: 'none' } : {}) } };
 };
-const onEstScroll = () => { if (!estRaf) estRaf = requestAnimationFrame(syncEstFix); };
+/** 결론 머리가 검색 띠 밑에 붙어 있나 — 붙어 있으면 위 모서리를 각지게(둥근 틈으로 뒤 상자 모서리가 튀어나와 보였다, 2026-11-30 사용자) */
+const estStuck = ref(false);
+const syncStuck = () => { const z = zoneEl.value; const pa = z?.closest('.pa') as HTMLElement | null; if (!z || !pa) { estStuck.value = false; return; } estStuck.value = pa.getBoundingClientRect().top < z.getBoundingClientRect().top - 1; };
+const onEstScroll = () => { syncStuck(); if (!estRaf) estRaf = requestAnimationFrame(syncEstFix); };
 if (typeof window !== 'undefined' && webEmbed && !props.app) {
   window.addEventListener('scroll', onEstScroll, { passive: true });
   const onEstResize = () => onEstScroll();
@@ -1428,7 +1446,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
 <template>
   <div :class="['pa-wrap', { app: props.app, phone: sonApp }]">
   <Teleport to="body" :disabled="!fs">
-  <section :class="['pa', 'pa-card', { fs, stick: webEmbed && !props.app, web: webEmbed && !props.app, 'mk-v': mkV, 'mk-auc': aucTab, 'mk-dong': dongOnly && !aucTab }]" aria-label="시세분석">
+  <section :class="['pa', 'pa-card', { fs, stick: webEmbed && !props.app, stuck: estStuck, web: webEmbed && !props.app, 'mk-v': mkV, 'mk-auc': aucTab, 'mk-dong': dongOnly && !aucTab }]" aria-label="시세분석">
     <!-- 전체화면 위 띠 — 닫기 · 사건 · 조회기간 · 조회 -->
     <div v-if="fs" class="fs-top">
       <button type="button" class="fs-x" @click="fs = false"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>전체화면 닫기</button>
@@ -1535,7 +1553,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
           <dl><template v-for="(r, i) in popData.rows" :key="i"><dt>{{ r[0] }}</dt><dd :class="{ big: r[0] === '실거래가', big2: r[0] === '낙찰가' }">{{ r[1] }}<span v-if="r[2]" class="pct"> {{ r[2] }}</span></dd></template></dl>
           <template v-if="popData.sec"><div :class="['ph', popData.sec.c]">{{ popData.sec.t }}</div><dl><template v-for="(r, i) in popData.sec.rows" :key="i"><dt>{{ r[0] }}</dt><dd :class="{ big2: r[0] === '낙찰가' || r[0] === '매도가' }">{{ r[1] }}<span v-if="r[2]" class="pct"> {{ r[2] }}</span></dd></template></dl></template>
         </div>
-        <div class="legend"><span v-if="!dongOnly"><svg v-if="mkV" class="lg-me" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg><i v-else style="background:#e03e3e" />{{ meName }}</span><span v-if="!aucTab || aucRes === '실거래포함'" :class="{ 'lg-main': mkV && !aucTab && aucOn }" :title="mkV ? legendTip : undefined"><i style="background:#2b4fd8" />{{ mkV ? `${simWord} ${legendN.toLocaleString('ko-KR')}` : '유사물건' }}<template v-if="mkV && !aucTab && aucOn && kindF === '매매'"><span class="lg-inc">(<i class="lg-sold-i" />낙찰 후 매도 {{ aucSoldRowsN.toLocaleString('ko-KR') }} 포함)</span></template></span><template v-if="aucOn && aucTab"><span :class="['lg-sub', { solo: aucRes !== '실거래포함' }]" title="고른 범위 · 기간 · 필터의 낙찰 사건 — 사건 하나당 매도 아니면 보유추정(전세를 준 집 포함)"><b class="lg-sub-h">낙찰 {{ aucRows.length.toLocaleString('ko-KR') }} →</b><span :class="['lg-nk', { off: soldOff }]" title="눌러서 켜고 끄기" style="cursor:pointer" @click="soldOff = !soldOff"><i />매도 {{ aucStat.sold.toLocaleString('ko-KR') }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기 — 낙찰 뒤 매매를 못 찾은 집(전세를 준 집 포함)" @click="unOff = !unOff"><i />보유추정 {{ (aucRows.length - aucStat.sold).toLocaleString('ko-KR') }}</span><span v-if="aucRows.some((a) => aucAfter.get(a.i)?.k === 'rent')" :class="['lg-rent', { off: rentOff }]" title="눌러서 켜고 끄기 — 보유추정 가운데 낙찰 뒤 전세를 준 집" @click="rentOff = !rentOff">(<i />전세 {{ aucRows.filter((a) => aucAfter.get(a.i)?.k === 'rent').length.toLocaleString('ko-KR') }} 포함)</span></span></template><span v-else-if="aucOn" class="lg-sub" :title="`조회 기간 안 낙찰 사건 — ${simWord}와 같은 유사도 · 필터로 거른 것. 사건 하나당 매도 · 전세 · 보유추정 중 하나(거래 한 건은 낙찰 한 건에만 맞춤)`"><b class="lg-sub-h">낙찰 {{ (aucSoldN + aucRentN + aucUnN).toLocaleString('ko-KR') }} →</b><span class="lg-nk"><i />매도 {{ aucSoldN.toLocaleString('ko-KR') }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기 — 낙찰 뒤 매매를 못 찾은 집(전세를 준 집 포함)" @click="unOff = !unOff"><i />보유추정 {{ (aucUnN + aucRentN).toLocaleString('ko-KR') }}</span><span v-if="aucRentN" :class="['lg-rent', { off: rentOff }]" title="눌러서 켜고 끄기 — 보유추정 가운데 낙찰 뒤 전세를 준 집" @click="rentOff = !rentOff">(<i />전세 {{ aucRentN.toLocaleString('ko-KR') }} 포함)</span></span></div>
+        <div class="legend"><span v-if="!dongOnly"><svg v-if="mkV" class="lg-me" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg><i v-else style="background:#e03e3e" />{{ meName }}</span><span v-if="!aucTab || aucRes === '실거래포함'" :class="{ 'lg-main': mkV && !aucTab && aucOn }" :title="mkV ? legendTip : undefined"><i style="background:#2b4fd8" />{{ mkV ? `${simWord} ${legendN.toLocaleString('ko-KR')}` : '유사물건' }}<template v-if="mkV && !aucTab && aucOn && kindF === '매매'"><span class="lg-inc" title="이 기간 실거래 가운데 낙찰된 집을 판 거래(낙찰일은 기간과 상관없이 낙찰 뒤 2년 안). 뒤 칸 '낙찰 → 매도'는 이 기간에 낙찰된 사건만 센다">(<i class="lg-sold-i" />낙찰 후 매도 {{ aucSoldRowsN.toLocaleString('ko-KR') }} 포함)</span></template></span><template v-if="aucOn && aucTab"><span :class="['lg-sub', { solo: aucRes !== '실거래포함' }]" title="고른 범위 · 기간 · 필터의 낙찰 사건 — 사건 하나당 매도 아니면 보유추정(전세를 준 집 포함)"><b class="lg-sub-h">낙찰 {{ aucRows.length.toLocaleString('ko-KR') }} →</b><span :class="['lg-nk', { off: soldOff }]" title="눌러서 켜고 끄기" style="cursor:pointer" @click="soldOff = !soldOff"><i />매도 {{ aucStat.sold.toLocaleString('ko-KR') }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기 — 낙찰 뒤 매매를 못 찾은 집(전세를 준 집 포함)" @click="unOff = !unOff"><i />보유추정 {{ (aucRows.length - aucStat.sold).toLocaleString('ko-KR') }}</span><span v-if="aucRows.some((a) => aucAfter.get(a.i)?.k === 'rent')" :class="['lg-rent', { off: rentOff }]" title="눌러서 켜고 끄기 — 보유추정 가운데 낙찰 뒤 전세를 준 집" @click="rentOff = !rentOff">(<i />전세 {{ aucRows.filter((a) => aucAfter.get(a.i)?.k === 'rent').length.toLocaleString('ko-KR') }} 포함)</span></span></template><span v-else-if="aucOn" class="lg-sub" :title="`조회 기간 안 낙찰 사건 — ${simWord}와 같은 유사도 · 필터로 거른 것. 사건 하나당 매도 · 전세 · 보유추정 중 하나(거래 한 건은 낙찰 한 건에만 맞춤)`"><b class="lg-sub-h">낙찰 {{ (aucSoldN + aucRentN + aucUnN).toLocaleString('ko-KR') }} →</b><span class="lg-nk"><i />매도 {{ aucSoldN.toLocaleString('ko-KR') }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기 — 낙찰 뒤 매매를 못 찾은 집(전세를 준 집 포함)" @click="unOff = !unOff"><i />보유추정 {{ (aucUnN + aucRentN).toLocaleString('ko-KR') }}</span><span v-if="aucRentN" :class="['lg-rent', { off: rentOff }]" title="눌러서 켜고 끄기 — 보유추정 가운데 낙찰 뒤 전세를 준 집" @click="rentOff = !rentOff">(<i />전세 {{ aucRentN.toLocaleString('ko-KR') }} 포함)</span></span></div>
         <p v-if="!mySpot && !loading && res" class="map-msg">{{ meName }} 위치를 찾지 못했습니다</p>
       </div>
 
@@ -1675,7 +1693,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
           </tbody>
         </table></div>
         <button v-if="aucRows.length > MORE_AT" type="button" class="more" @click="aucMore = !aucMore">{{ aucMore ? '접기' : `더 보기 (${aucRows.length - MORE_AT}건)` }}</button>
-        <p class="list-foot">※ 낙찰은 매각된 사건만 넣습니다(유찰 · 취하 · 변경은 뺍니다). 낙찰가율은 낙찰가 ÷ 감정가로 계산합니다.<br>※ 낙찰 후 거래는 낙찰일 뒤의 실거래(매매 · 전세) 중 호수가 낙찰 호수와 같은 것입니다. 실거래 호수는 공동주택가격 호실 목록에서 같은 층 · 같은 전용 호실로 찾고, 그런 호실이 둘 이상이면 '○○·○○호 중 추정'으로 적습니다. 호수를 못 찾은 거래는 잇지 않습니다.<br>※ 보유추정은 낙찰 뒤 매매 · 전세 신고를 찾지 못한 것입니다(낙찰자가 갖고 있는 것으로 봅니다. 호수를 못 맞춘 거래가 드물게 섞일 수 있습니다).<br>※ 운영 표시는 지금 자료가 운영진만 보는 자료라는 뜻입니다.</p>
+        <p class="list-foot">※ 낙찰은 매각된 사건만 넣습니다(유찰 · 취하 · 변경은 뺍니다). 낙찰가율은 낙찰가 ÷ 감정가로 계산합니다.<br>※ 낙찰 후 거래는 낙찰일 뒤 2년 안의 실거래(매매 · 전세) 중 호수가 낙찰 호수와 같은 것입니다. 실거래 호수는 공동주택가격 호실 목록에서 같은 층 · 같은 전용 호실로 찾고, 그런 호실이 둘 이상이면 '○○·○○호 중 추정'으로 적습니다. 호수를 못 찾은 거래는 잇지 않습니다.<br>※ 보유추정은 낙찰 뒤 매매 · 전세 신고를 찾지 못한 것입니다(낙찰자가 갖고 있는 것으로 봅니다. 호수를 못 맞춘 거래가 드물게 섞일 수 있습니다).<br>※ 운영 표시는 지금 자료가 운영진만 보는 자료라는 뜻입니다.</p>
       </div>
       <div v-else class="pa-list">
         <!-- 앱 — 유사물건 표는 다섯 칸(주소 · 실거래가 · 연식 · 전용 · 엘베), 옆으로 밀지 않는다. 주소는 잘리면 … · 누르면 말풍선(2026-11-13 사용자) -->
@@ -2385,6 +2403,7 @@ td.acts-td, th.acts-th { width: 1%; padding-left: 4px !important; padding-right:
 /* 웹 — 결론 단락(제목 줄 + 내비게이터 네 칸)을 스크롤해도 위에 붙여 둔다. 매각분석 결과 머리(.sx-hero)와 같은 자리 · 같은 그림자(2026-11-13 사용자).
    붙는 높이는 웹이 화면마다 --pa-stick-top 으로 준다. 단락은 시세분석 상자(.pa) 바로 아래 칸이라 상자 끝까지 붙어 있다 */
 .pa.stick:not(.fs) > .zone-est { position: sticky; top: var(--pa-stick-top, 8px); z-index: 19; margin: -18px -22px 0; padding: 18px 22px 14px; border-radius: 12px; background: inherit; box-shadow: 0 6px 16px rgba(17, 24, 39, .08); }   /* 결론 제목 줄('이 물건 매도가 예상' · 조건 · 기간 · 조회)까지 한 덩어리로(2026-11-13 사용자) */
+.pa.stick.stuck:not(.fs) > .zone-est { border-top-left-radius: 0; border-top-right-radius: 0; }   /* 붙어 있을 때 — 둥근 위 모서리 틈으로 뒤 상자의 네모 모서리가 튀어나와 보였다(2026-11-30 사용자) */
 .zone-ph { margin: -18px 0 0; }   /* 고정한 머리 자리 받침 — 머리의 위 여백(-18)과 같게 */
 /* 붙는 자리는 머리띠 · 고정카드 바로 아래(틈 0) — 8px 틈으로 아래 필터 줄이 반쯤 걸쳐 보였다. 대신 위 안쪽 여백을 18 로 늘려 글 자리는 그대로(2026-11-15 사용자) */
 </style>

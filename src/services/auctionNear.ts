@@ -77,6 +77,9 @@ export const hoHit = (text: string, ho: string) => !!ho && new RegExp(`(^|[^\\d]
  *  거래 한 건이 낙찰 두세 건에 같이 맞춰졌다(낙찰 기준 66 · 거래 기준 51로 갈림). 호수가 확실한 거래부터, 먼저 낙찰된 사건부터 맞추고 쓴 거래는 다시 안 쓴다.
  *  aucs 는 기간과 상관없이 그 동 낙찰 전부를 넘긴다(두 화면이 같은 짝을 얻게) — 센 기간은 부르는 쪽이 거른다.
  *  used 를 넘기면 그 거래(keyOf)는 건너뛰고, 맞춘 거래를 거기에 더한다 */
+/** 낙찰 뒤 이 개월 안의 거래만 '낙찰 후' 거래로 본다 — 2012년 낙찰이 올해 매매와 짝지어졌다(그 사이 몇 번 팔렸을 수 있다, 2026-11-30). 바꾸면 모든 화면이 같이 */
+export const AFTER_MONTHS = 24;
+const plusMonths = (ymd: string, m: number) => { const y = Number(ymd.slice(0, 4)); const mo = Number(ymd.slice(4, 6)) - 1 + m; return `${y + Math.floor(mo / 12)}${String((mo % 12) + 1).padStart(2, '0')}${ymd.slice(6, 8)}`; };
 export const matchAllAfter = <R extends { jibun: string; contractDate: string }>(
   aucs: AucRec[], rows: R[], unitOf: (r: R) => { text: string; est: boolean }, keyOf: (r: R) => string, used: Set<string> = new Set(),
 ): Map<number, { r: R; est: boolean; text: string }> => {
@@ -95,6 +98,7 @@ export const matchAllAfter = <R extends { jibun: string; contractDate: string }>
         const d = r.contractDate.replace(/\D/g, '');
         if (d <= a.ymd) continue;
         const nx = nextOf.get(a.i); if (nx && d > nx) break;
+        if (d > plusMonths(a.ymd, AFTER_MONTHS)) break;   // 계약일 순이라 넘으면 그 뒤도 다 넘는다
         const k = keyOf(r); if (used.has(k)) continue;
         const u = unitOf(r);
         if (exactOnly && u.est) continue;
