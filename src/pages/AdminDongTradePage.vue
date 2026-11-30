@@ -534,16 +534,20 @@ watch(dong, (v) => {
 });
 const snapChip = snap.chip;
 
+/** 랭킹분석은 처음 들어오면 빈 조건(시도선택 · 시군구 전체 · 읍면동 선택)에서 시작한다 — 지난 지역 · 화면을 되살리지 않는다(2026-12-01 사용자) */
+const freshStart = !!props.rankMode && webEmbed;
 onMounted(async () => {
-  if (!auth.uid) { prefsLoaded.value = true; await restoreSnapshot(); return; }
+  if (!auth.uid) { prefsLoaded.value = true; if (!freshStart) await restoreSnapshot(); return; }
   const prefs = await loadUserPrefs(auth.uid);
   const f = prefs?.adminDongFilter;
   if (f) {
     restoring = true;
-    sido.value = f.sido || '';
-    districtCode.value = f.districtCode || '';
+    if (!freshStart) {
+      sido.value = f.sido || '';
+      districtCode.value = f.districtCode || '';
+      dong.value = f.dong || '';
+    }
     kind.value = (f.kind as Kind) || kind.value;
-    dong.value = f.dong || '';
     applyPeriod(f.periodMonths || 12);
     // 웹은 면적 · 건축년도 칸이 없다 — 예전에 저장한 값이 보이지 않게 걸러 내지 않도록 웹에선 안 불러온다
     if (!webEmbed) {
@@ -560,7 +564,7 @@ onMounted(async () => {
   // 내 설정 DB 의 기간은 수요분석 조회 때만 바뀌어, 실거래분석에서 2년으로 조회해도 다음에 열면 1년으로 덮었다(2026-11-30 사용자)
   if (props.sonMode && [3, 6, 12, 24].includes(Number(regionQ.value?.months))) applyPeriod(Number(regionQ.value!.months));
   prefsLoaded.value = true;
-  await restoreSnapshot(); // 마지막으로 본 자료가 있으면 그게 우선
+  if (!freshStart) await restoreSnapshot(); // 마지막으로 본 자료가 있으면 그게 우선
   if (props.sonMode) void sonGoto();   // 거래랭킹에서 동을 눌러 왔으면 그 동으로(되살린 자료보다 우선)
 });
 
