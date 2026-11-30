@@ -1768,6 +1768,8 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 :root[data-theme="dark"] .pa.mk-v .map :is(.legend, .legend span) { color: #fff !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pa.mk-v .map :is(.legend, .legend span) { color: #fff !important; } }
 .pa.mk-v .map .mk-pop dd.big2 { color: #e03131; font-weight: 800; }
+.pa.mk-v .map .mk-pop dd.dlead { display: flex; justify-content: space-between; gap: 12px; text-align: left; }   /* 날짜는 왼쪽 세로 맞춤 · 금액 · 개월은 오른쪽(2026-11-30 사용자) */
+.pa.mk-v .map .mk-pop dd.dlead .d { font-variant-numeric: tabular-nums; }
 .pa.mk-v .map .mk-pop dd .pct { margin-left: 6px; color: var(--muted); font-weight: 700; }   /* 값과 띄움 — 글 속 빈칸은 빌드에서 사라졌다(103,130,00064.5%) */
 .pa.mk-v .map .mk-pop .ph { margin: 5px 0 2px; padding-top: 4px; border-top: 1px solid var(--line); font-weight: 800; }
 .pa.mk-v .map .mk-pop .ph.sold { color: #e03131; }
