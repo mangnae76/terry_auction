@@ -974,9 +974,10 @@ const aucDongOf = (a: AucRec) => normDong(/(?:,|\s)([0-9A-Za-z가-힣]{1,3})동\
 /** 낙찰 동 · 호 글 — 동이 여럿인 단지면 동을 붙인다('1동 202호'). 동은 짝지은 매도 거래의 동, 없으면 낙찰 주소의 동 */
 const aucUnitText = (a: AucRec) => {
   const ho = a.ho ? `${a.ho}호` : '';
-  if (dongsAt(a.lot).length < 2) return ho;
+  const ds = dongsAt(a.lot); if (!ds.length) return ho;
   const x = aucAfter.value.get(a.i); const k = x ? dotKeyOf(x.r).split('#')[1] : '';
-  const d = k && !k.startsWith('?') ? k : aucDongOf(a);
+  // 동이 하나뿐인 건물도 그 동을 적는다(실거래분석 '아이리스A동 A동 301호'와 같게)
+  const d = ds.length === 1 ? ds[0] : k && !k.startsWith('?') ? k : aucDongOf(a);
   return [d ? `${d}동` : '', ho].filter(Boolean).join(' ');
 };
 /** 낙찰 점 자리 — 실거래분석과 같은 규칙(2026-11-30 사용자): 팔린 낙찰은 그 매도 거래 점 자리(동별 점), 아니면 낙찰 주소의 동 건물, 그도 없으면 지번 */
@@ -1237,7 +1238,7 @@ const popData = computed(() => {
     const x = aucAfter.value.get(a.i); const ev = elevs.value[a.lot];
     const mo = Math.max(0, Math.floor((Date.now() - new Date(`${a.ymd.slice(0, 4)}-${a.ymd.slice(4, 6)}-${a.ymd.slice(6, 8)}`).getTime()) / 2.63e9));
     return {
-      key: `a:${a.i}`, title: [a.name, aucUnitText(a)].filter(Boolean).join(' '), sub: `${a.cs} · ${a.date} 매각`,
+      key: `a:${a.i}`, title: [(x?.k === 'sell' && x.r.name) || a.name, aucUnitText(a)].filter(Boolean).join(' '), sub: `${a.cs} · ${a.date} 매각`,   // 팔린 낙찰은 매도 거래의 건물 이름(실거래분석과 같게)
       rows: [['감정가', n0(a.ap)], ['낙찰가', n0(a.pr), `${a.rate.toFixed(1)}%`], ['차수 · 응찰', `${a.fails + 1}차 · ${a.bids}명`], ['전용 · 건축', `${a.area}㎡ · ${a.year || '-'}년 · 엘베 ${ev == null ? '-' : ev > 0 ? '있음' : '없음'}`]],
       // 낙찰과 짝지은 매도는 그 낙찰 집 — 후보 호수('301·302호 중 추정')를 붙이지 않는다(실거래분석과 같은 규칙, 2026-11-30 사용자)
       sec: x?.k === 'sell' ? { t: '낙찰 후 매도', c: 'sold', rows: [['매도가', n0(x.r.price), `+${((x.r.price / a.pr - 1) * 100).toFixed(1)}%`], ['매도일 · 매도기간', `${x.r.contractDate} · ${monthsBetween(a.ymd, x.r.contractDate)}개월`]] }
@@ -1790,27 +1791,24 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
 
       <div v-if="aucTab" class="pa-list">
         <div class="tbl-wrap"><table class="even mk-auc">
-          <colgroup><col style="width: 74px"><col style="width: 108px"><col style="width: 44px"><col style="width: 100px"><col style="width: 104px"><col style="width: 48px"><col style="width: 74px"><col style="width: 52px"><col style="width: 56px"><col v-if="!dongOnly" style="width: 56px"><col><col style="width: 112px"><col style="width: 90px"></colgroup>
-          <thead><tr><th>구분</th><th><span class="hk">매각일<small class="hk-sub">사건번호</small></span></th><th>차수</th><th><span class="hk">감정가<small class="hk-sub">최저가</small></span></th><th><span class="hk">낙찰가<small class="hk-sub">낙찰가율</small></span></th><th>응찰</th><th>전용</th><th>엘베</th><th><span class="hk">건축<small class="hk-sub">연차</small></span></th><th v-if="!dongOnly">거리</th><th>주소</th><th><span class="hk">매도 계약일<small class="hk-sub">매도가</small></span></th><th class="acts-th"><span class="sr">바로가기</span></th></tr></thead>
+          <colgroup><col style="width: 74px"><col style="width: 92px"><col style="width: 132px"><col style="width: 108px"><col style="width: 44px"><col style="width: 100px"><col style="width: 48px"><col style="width: 74px"><col style="width: 52px"><col style="width: 56px"><col v-if="!dongOnly" style="width: 56px"><col><col style="width: 90px"></colgroup>
+          <thead><tr><th>구분</th><th>계약일</th><th><span class="hk">실거래가<small class="hk-sub">낙찰가</small></span></th><th><span class="hk">매각일<small class="hk-sub">사건번호</small></span></th><th>차수</th><th><span class="hk">감정가<small class="hk-sub">최저가</small></span></th><th>응찰</th><th>전용</th><th>엘베</th><th><span class="hk">건축<small class="hk-sub">연차</small></span></th><th v-if="!dongOnly">거리</th><th>주소</th><th class="acts-th"><span class="sr">바로가기</span></th></tr></thead>
           <tbody>
             <tr v-for="a in aucList" :key="a.i" :class="{ on: focusAuc === a.i }" @click="pickAuc(a)">
               <!-- 구분 — 실거래분석 표처럼 맨 앞 칩(매도 · 전세 · 보유추정), 매각일 · 사건번호는 한 칸 두 줄(2026-11-30 사용자) -->
               <td><span :class="['ab-b', aucAfter.get(a.i)?.k === 'sell' ? 'sold' : aucAfter.get(a.i)?.k === 'rent' ? 'rent' : 'un']">{{ aucAfter.get(a.i)?.k === 'sell' ? '매도' : aucAfter.get(a.i)?.k === 'rent' ? '전세' : '보유추정' }}</span><small v-if="a.ymd < fromOf(viewMonths)" class="pre-auc" title="조회 기간 전에 낙찰돼 이 기간 안에 팔린 집">이전 낙찰</small></td>
+              <!-- 실거래분석 표와 같은 꼴(2026-11-30 사용자) — 계약일 · 실거래가(매도가) 위 / 낙찰가 밑(낙찰가율은 금액 왼쪽에 작게), 금액 일의 자리 세로 맞춤 -->
+              <td class="pa-num"><template v-if="aucAfter.get(a.i)">{{ aucAfter.get(a.i)!.r.contractDate }}</template><template v-else>-<small>{{ aucHeldMo(a) }}개월째</small></template></td>
+              <td class="r pa-num two"><template v-if="aucAfter.get(a.i)?.k === 'sell'">{{ n0(aucAfter.get(a.i)!.r.price) }}</template><template v-else-if="aucAfter.get(a.i)?.k === 'rent'"><span class="rent-v">전세 </span>{{ n0(aucAfter.get(a.i)!.r.price) }}</template><template v-else>-</template><small><span class="rate-l">{{ a.rate.toFixed(1) }}%</span><span class="nakp">{{ n0(a.pr) }}</span></small></td>
               <td class="pa-num two">{{ a.date }}<small>{{ a.cs }}</small></td>
               <td class="pa-num">{{ a.fails + 1 }}차</td>
               <td class="r pa-num two">{{ n0(a.ap) }}<small>{{ a.low ? n0(a.low) : '-' }}</small></td>
-              <td class="r pa-num two"><span class="nakp">{{ n0(a.pr) }}</span><small><b>{{ a.rate.toFixed(1) }}%</b></small></td>
               <td class="pa-num">{{ a.bids }}명</td>
               <td class="pa-num two">{{ a.area ? `${a.area.toFixed(2)}㎡` : '-' }}<small v-if="a.area">{{ (a.area / PY).toFixed(2) }}평</small></td>
               <td><span v-if="elevs[a.lot] === undefined || elevs[a.lot] === null" class="ev u">-</span><span v-else-if="(elevs[a.lot] ?? 0) > 0" class="ev o">있음</span><span v-else class="ev x">없음</span></td>
               <td class="pa-num two">{{ a.year || '-' }}<small v-if="a.year">{{ yearMax - a.year + 1 }}년차</small></td>
               <td v-if="!dongOnly" class="pa-num">{{ spots[a.lot] && mySpot ? `${Math.round(distM(mySpot, spots[a.lot]!)).toLocaleString('ko-KR')}m` : '-' }}</td>
               <td class="l" :data-tip="a.addr" data-tip-pos="right"><div class="pa-addr"><span class="addr">{{ [region?.dong, a.lot, a.name, aucUnitText(a)].filter(Boolean).join(' ') }}</span></div></td>
-              <!-- 매도 계약일 · 매도가 — 전세면 계약일 · 보증금, 보유추정은 낙찰부터 몇 개월째(지도 말풍선과 같다) -->
-              <td class="pa-num two">
-                <template v-if="aucAfter.get(a.i)">{{ aucAfter.get(a.i)!.r.contractDate }}<small>{{ aucAfter.get(a.i)!.k === 'rent' ? `전세 ${n0(aucAfter.get(a.i)!.r.price)}` : n0(aucAfter.get(a.i)!.r.price) }}</small></template>
-                <template v-else>-<small>{{ aucHeldMo(a) }}개월째</small></template>
-              </td>
               <td class="acts-td" @click.stop><span class="acts">
                 <button type="button" class="ab n" title="네이버 부동산에서 보기" aria-label="네이버 부동산에서 보기" @click="goNaver(a.addr)">N</button>
                 <button type="button" :class="['ab p', { ok: okKey === `a${a.i}P` }]" title="부동산플래닛에서 보기" aria-label="부동산플래닛에서 보기" @click="goPlanet(`${region?.dong ?? ''} ${a.lot}`, `a${a.i}P`)">P</button>

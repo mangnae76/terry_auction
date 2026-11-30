@@ -1796,7 +1796,7 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 .pa table.mk-auc thead th .hk-sub { display: block; font-size: inherit !important; font-weight: inherit !important; color: inherit !important; margin: 0 !important; }
 .pa table.mk-auc tbody td { text-align: center !important; }
 .pa table.mk-auc tbody td small { display: block; }
-.pa table.mk-auc tbody td:is(:nth-child(4), :nth-child(5)) { text-align: right !important; font-variant-numeric: tabular-nums; padding-right: 10px !important; }
+.pa table.mk-auc tbody td:is(:nth-child(3), :nth-child(6)) { text-align: right !important; font-variant-numeric: tabular-nums; padding-right: 10px !important; }
 .pa table.mk-auc tbody td.l { text-align: left !important; overflow: hidden; }
 .pa table.mk-auc td.l .pa-addr { display: block; min-width: 0; }
 .pa table.mk-auc td.l .addr { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1804,6 +1804,9 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 .pa table.mk-auc .ab-b { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 4px; padding: 0 5px; line-height: 17px; margin-right: 4px; }
 .pa table.mk-auc .ab-b.sold { background: #fdecec; color: #e03131; }
 .pa table.mk-auc .ab-b.rent { background: #e7f6ee; color: #16794a; }
+.pa table.mk-auc small .rate-l { margin-right: 6px; color: var(--muted); }   /* 낙찰가율 — 낙찰가 왼쪽에 작게(2026-11-30) */
+.pa table.mk-auc small .nakp { color: #e03131; }
+.pa table.mk-auc .rent-v { font-size: 12px; color: var(--muted); }
 .pa table.mk-auc small.pre-auc { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }   /* 구분 칩 밑 '이전 낙찰'(2026-11-30) */
 .pa table.mk-auc .ab-b.un { background: #f1f3f7; color: #4b5563; }   /* 보유추정 — 구분 칸(2026-11-30) */
 .pa table.mk-auc .nakp { color: #e03131; font-weight: 700; }
