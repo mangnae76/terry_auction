@@ -34,6 +34,7 @@ import DongQuadrant from '../components/DongQuadrant.vue';
 import { avgUnitPriceOf, medianOf, PYEONG_M2 } from '../services/dongQuadrant';
 import { useScreenSnapshot } from '../composables/useScreenSnapshot';
 import { auctionsOfDong } from '../services/auctionNear';
+import { cacheKey, readCacheEntry, writeCache } from '../services/marketCache';
 import { peekDongUnitCount } from '../services/dongUnits';
 import { useAuctionStore } from '../stores/auctionStore';
 import { useColumnFilters, type ColumnDef } from '../composables/useColumnFilters';
@@ -589,6 +590,7 @@ let rankKey = '';
 const loadRank = async () => {
   const q = lastQuery.value;
   const scope = rankScope.value;
+  if (props.rankMode && listView.value === 'top') { void loadRankTop(); return; }   // TOP 20 은 따로(동별 묶음 · 공용 캐시)
   if (!props.rankMode || !q || !scope || !(listView.value === 'top' || listView.value === 'bld' || periodMonths.value > 12)) return;   // 건물랭킹 · 24개월 요약도 24개월 자료를 쓴다
   const key = `${scope.parts.map((x) => x.lawd).join(',')}|${q.kind}|${q.deal}|${asOf.value}`;
   if (key === rankKey) return;
@@ -611,6 +613,40 @@ const loadRank = async () => {
   } catch (e) { rankErr.value = userMessage(e, '전년 자료를 받지 못했습니다'); } finally { if (key === rankKey) rankLoading.value = false; }
 };
 watch([listView, lastQuery, asOf, periodMonths], () => { void loadRank(); });
+/** 거래랭킹 TOP 20 — 동별로 묶은 값(거래 · 전년 · 금액 합 · 평 합)을 그날 공용 캐시(rankDongDay)에. 그날 두 번째부터는 바로(20초 → 1초 안, 2026-12-01 사용자)
+ *  처음 한 번은 시군구들을 동시에 4곳씩 읽는다(대부분 저장본 읽기 — 차례로 읽어 20초가 걸렸다) */
+const rankAgg = ref<RankRow[] | null>(null);
+let rankTopKey = '';
+const loadRankTop = async () => {
+  const q = lastQuery.value; const scope = rankScope.value;
+  if (!q || !scope) return;
+  const day = (() => { const d = new Date(asOf.value || Date.now()); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; })();
+  const key = cacheKey('rk1', scope.parts.length > 1 ? `${scope.parts[0].sido}-all` : scope.parts[0].lawd, q.kind, q.deal, day);
+  if (key === rankTopKey && rankAgg.value) return;
+  rankTopKey = key; rankErr.value = ''; rankNoData.value = ''; rankAgg.value = null;
+  if (!RANK_READY_SIDO.includes(scope.parts[0]?.sido ?? '')) { rankNoData.value = `${scope.parts[0]?.sido ?? ''} 실거래 자료가 아직 없습니다 — 받아 둔 지역(인천광역시)만 나옵니다`; return; }
+  rankLoading.value = true;
+  try {
+    const hit = await readCacheEntry<RankRow[]>('rankDongDay', key, 36 * 3600 * 1000).catch(() => null);
+    if (key !== rankTopKey) return;
+    if (hit?.value?.length) { rankAgg.value = hit.value; return; }
+    const all: RankDeal[] = []; const errs = new Set<string>();
+    let i = 0;
+    await Promise.all(Array.from({ length: Math.min(4, scope.parts.length) }, async () => {
+      while (i < scope.parts.length) {
+        const part = scope.parts[i]; i += 1;
+        const res = await fetchDongTradeDetails({ lawdCd5: part.lawd, propertyType: q.kind, months: 24, dealKind: q.deal }).catch((e) => ({ rows: [], error: userMessage(e, '못 받음') } as { rows: DongTradeDetailRow[]; error?: string }));
+        res.rows.forEach((r) => all.push({ ...r, sido: part.sido, gu: part.gu }));
+        if (res.error) errs.add(res.error);
+      }
+    }));
+    if (key !== rankTopKey) return;
+    const agg = aggByDong(all);
+    rankAgg.value = agg;
+    if (errs.size) rankErr.value = [...errs].join(' · ');
+    else void writeCache('rankDongDay', key, agg);   // 덜 받은 날은 적지 않는다
+  } finally { if (key === rankTopKey) rankLoading.value = false; }
+};
 /** 거래랭킹 탭 — 읍면동 칸을 뺀다 */
 const noDongPick = computed(() => !!props.rankMode && listView.value === 'top');
 const RANK_MIN = 5;
@@ -620,11 +656,11 @@ const rankNoData = ref('');
 /** ps · pys — 최근 1년 정상 · 직거래 금액 합 · 평 합(평균가 · 평균 평형) */
 type RankRow = { id: string; name: string; sido: string; gu: string; cur: number; prev: number; pct: number | null; ps: number; pys: number };
 /** 동마다 이번 1년 · 전년 1년 거래건수(계약해제 제외) */
-const rankByDong = computed<RankRow[]>(() => {
+const aggByDong = (rows: RankDeal[]): RankRow[] => {
   const s12 = tradeWindowOf(asOf.value, 12).start.getTime();
   const s24 = tradeWindowOf(asOf.value, 24).start.getTime();
   const m = new Map<string, RankRow>();
-  rankRows.value.forEach((r) => {
+  rows.forEach((r) => {
     if (r.kind === '계약해제' || !r.umdNm || !r.dealTime) return;
     const id = `${r.sido}|${r.gu}|${r.umdNm}`;
     const e = m.get(id) ?? { id, name: r.umdNm, sido: r.sido, gu: r.gu, cur: 0, prev: 0, pct: null, ps: 0, pys: 0 };
@@ -632,7 +668,8 @@ const rankByDong = computed<RankRow[]>(() => {
     m.set(id, e);
   });
   return [...m.values()].map((v) => ({ ...v, pct: v.prev > 0 ? ((v.cur - v.prev) / v.prev) * 100 : null }));
-});
+};
+const rankByDong = computed<RankRow[]>(() => aggByDong(rankRows.value));
 /** 웹 랭킹분석 › 건물랭킹 — 조회한 기간 · 종류의 실거래를 건물(동 + 지번)로 묶어 많이 팔린 순(2026-11-08).
  *  이름은 비거나 표기가 달라 지번으로 묶고 이름은 가장 많이 쓰인 것으로 보인다. 읍면동을 고르면 그 동만, 계약해제는 뺀다 */
 type BldRow = { rank?: number; id: string; name: string; umd: string; jibun: string; addr: string; deals: DongTradeDetailRow[]; n: number; direct: number; trend: number | null; avg: number; perPy: number; last: string; aMin: number; aMax: number; year: number };
@@ -787,12 +824,12 @@ const rankListings = (r: RankRow) => rankManual.value[rankManualKey(r)]?.listing
 /** 낙찰 — 운영 · 빌라만. 마이가 모은 매각물건 중 그 동 최근 1년 낙찰(낙찰 비율 = 낙찰 건수 ÷ 총 거래건수, 낙찰가율 = 가운데 값) */
 const rankAuc = ref<Record<string, { n: number; rate: number | null }>>({});
 let rankAucJob = 0;
-watch([rankByDong, () => auth.email], async () => {
+watch([() => rankAgg.value, () => auth.email], async () => {
   const job = ++rankAucJob; rankAuc.value = {};
   if (!isAdminEmail(auth.email) || listView.value !== 'top' || (lastQuery.value?.kind ?? 'villa') !== 'villa') return;
   const s = tradeWindowOf(asOf.value, 12).start; const from = `${s.getFullYear()}${String(s.getMonth() + 1).padStart(2, '0')}${String(s.getDate()).padStart(2, '0')}`;
   const out: Record<string, { n: number; rate: number | null }> = {};
-  for (const r of rankByDong.value) {
+  for (const r of rankAgg.value ?? []) {
     if (r.cur <= 0) continue;
     const list = (await auctionsOfDong(r.sido, r.name).catch(() => [])).filter((a) => a.ymd >= from);
     if (job !== rankAucJob) return;
@@ -808,7 +845,7 @@ const rankSelDongs = computed(() => new Set(auctionStore.auctions.map((a) => Str
 const rankHasSel = (r: RankRow) => { for (const a of rankSelDongs.value) if ((a.includes(` ${r.name} `) || a.endsWith(` ${r.name}`)) && a.startsWith(r.sido.slice(0, 2))) return true; return false; };
 type RankView = RankRow & { no: number; avg: number; py: number; aucN: number | null; aucPct: number | null; rate: number | null; listings: number; listingsSet: boolean; clear: number | null; turn: number | null; sel: boolean };
 const rankAll = computed<RankView[]>(() => {
-  const base = rankByDong.value.filter((r) => r.cur > 0);
+  const base = (rankAgg.value ?? []).filter((r) => r.cur > 0);
   const order = [...base].sort((a, b) => (b.cur - a.cur) || a.name.localeCompare(b.name, 'ko'));
   const noOf = new Map(order.map((r, i) => [r.id, i + 1]));
   return base.map((r) => {
@@ -870,6 +907,33 @@ const sonGoto = async () => {
 const onSonGoto = () => { if (props.sonMode) window.setTimeout(() => { void sonGoto(); }, 50); };
 onMounted(() => window.addEventListener('adm:son-goto', onSonGoto));
 onBeforeUnmount(() => window.removeEventListener('adm:son-goto', onSonGoto));
+/** 평균가 — 한 단위(만)로 일의 자리를 맞춘다(1.14억 · 8,888만처럼 단위가 섞이면 세로로 안 맞았다) */
+const rkMan = (v: number) => (v > 0 ? `${Math.round(v / 1e4).toLocaleString('ko-KR')}만` : '—');
+/** 증감 — 글자 없이 %(보합은 회색 · 화살표 없음) — % 소수점이 세로로 맞게 */
+const rkPct = (p: number | null) => (p === null ? '신규' : Math.abs(p) < 3 ? `${p > 0 ? '+' : ''}${p.toFixed(1)}%` : `${p > 0 ? '▲ +' : '▼ '}${p.toFixed(1)}%`);
+/** 숫자 칸 맞춤 — 칸마다 오른쪽 맞춤 + 가장 넓은 값이 칸 가운데, 머리말도 같은 오른쪽 선(실거래분석 표와 같은 방식) */
+const rk20Tbl = ref<HTMLTableElement | null>(null);
+const rkAlign = () => {
+  const t = rk20Tbl.value; if (!t) return;
+  const ths = [...t.querySelectorAll('thead th')] as HTMLElement[];
+  const rows = [...t.querySelectorAll('tbody tr')].filter((tr) => tr.children.length > 2) as HTMLElement[];
+  const rg = document.createRange();
+  const pads = ths.map((th, ci) => {
+    if (!th.classList.contains('n')) return '';
+    let mw = 0; const cw = th.clientWidth;
+    rg.selectNodeContents(th); mw = Math.max(mw, rg.getBoundingClientRect().width);
+    rows.forEach((tr) => { const td = tr.children[ci] as HTMLElement | undefined; if (!td) return; const inp = td.querySelector('input'); if (inp) { mw = Math.max(mw, inp.getBoundingClientRect().width); return; } rg.selectNodeContents(td); for (const b of rg.getClientRects()) mw = Math.max(mw, b.width); });
+    return cw && mw ? `${Math.max(10, Math.floor((cw - mw) / 2))}px` : '';
+  });
+  ths.forEach((th, ci) => {
+    const pad = pads[ci]; if (!pad) return;
+    th.style.textAlign = 'right'; th.style.paddingRight = pad;
+    rows.forEach((tr) => { const td = tr.children[ci] as HTMLElement | undefined; if (td) { td.style.textAlign = 'right'; td.style.paddingRight = pad; } });
+  });
+};
+watch([rankTop, isOps], () => { void nextTick(() => window.setTimeout(rkAlign, 30)); });
+onMounted(() => window.addEventListener('resize', rkAlign));
+onBeforeUnmount(() => window.removeEventListener('resize', rkAlign));
 /** 거래랭킹 조회 — 시도만 골라도(시군구 '전체') */
 const runRankTop = () => {
   if (!sido.value) return;
@@ -1597,23 +1661,22 @@ const downloadCsv = () => {
                 </template>
               </div>
             </div>
-            <p class="rk20-desc">순위 동그라미 = 거래량 순위(정렬을 바꿔도 그대로) · 값이 없는 동은 맨 아래 · 줄을 누르면 그 동 시세분석으로</p>
             <div class="rk20-wrap">
-              <table class="rk20-tbl">
+              <table ref="rk20Tbl" class="rk20-tbl">
                 <thead>
                   <tr>
-                    <th>순위</th><th class="l">동네</th><th>최근 1년 거래</th><th>증감(전년 대비)</th><th>평균가 · 평형</th>
-                    <th v-if="isOps">낙찰 비율<em class="rk20-ops">운영</em></th><th v-if="isOps">낙찰가율<em class="rk20-ops">운영</em></th>
-                    <th>매물수</th><th>매물소화</th><th>회전율</th><th />
+                    <th>순위</th><th class="l">동네</th><th class="n">최근 1년 거래</th><th class="n">증감(전년 대비)</th><th class="n">평균가 · 평형</th>
+                    <th v-if="isOps" class="n">낙찰 비율<em class="rk20-ops">운영</em></th><th v-if="isOps" class="n">낙찰가율<em class="rk20-ops">운영</em></th>
+                    <th class="n">매물수</th><th class="n">매물소화</th><th class="n">회전율</th><th />
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-for="(r, i) in rankTop" :key="r.id" class="rk-in" :style="{ '--i': i }" @click="goRankSon(r)">
-                    <td class="c"><span :class="['rk20-no', { t3: r.no <= 3 }]">{{ r.no }}</span></td>
+                    <td class="c rk20-no">{{ r.no }}</td>
                     <td class="l"><b>{{ r.name }}</b><span v-if="r.sel" class="rk20-sel">선정물건</span><small>{{ r.gu }}</small></td>
                     <td class="r"><span class="rk20-cnt"><span class="rk20-bar"><i :style="{ width: `${Math.max(4, (r.cur / Math.max(1, ...rankTop.map((x) => x.cur))) * 100)}%` }" /></span><span><b>{{ r.cur.toLocaleString('ko-KR') }}건</b><small>전년 {{ r.prev.toLocaleString('ko-KR') }}</small></span></span></td>
-                    <td class="r"><span v-if="r.prev >= RANK_MIN" :class="['rk20-pct', rankTone(r.pct)]">{{ rankPctLabel(r.pct) }}</span><span v-else class="rk20-pct flat">{{ r.prev ? `전년 ${r.prev}건` : '신규' }}</span></td>
-                    <td class="r"><b class="n">{{ eokMan(r.avg) }}</b><small>{{ r.py.toFixed(1) }}평</small></td>
+                    <td class="r"><span v-if="r.prev >= RANK_MIN" :class="['rk20-pct', rankTone(r.pct)]">{{ rkPct(r.pct) }}</span><span v-else class="rk20-pct flat">{{ r.prev ? `전년 ${r.prev}건` : '신규' }}</span></td>
+                    <td class="r"><b class="n">{{ rkMan(r.avg) }}</b><small>{{ r.py.toFixed(1) }}평</small></td>
                     <td v-if="isOps" class="r"><template v-if="r.aucPct !== null"><b :class="['n', { good: r.aucPct < 10 }]">{{ r.aucPct.toFixed(1) }}%</b><small>{{ r.aucN }}건</small></template><span v-else class="na">—</span></td>
                     <td v-if="isOps" class="r"><b v-if="r.rate !== null" class="n">{{ r.rate.toFixed(1) }}%</b><span v-else class="na">—</span></td>
                     <td class="r" @click.stop><input :class="['rk20-lis', { def: !r.listingsSet }]" inputmode="numeric" :value="r.listings.toLocaleString('ko-KR')" :aria-label="`${r.name} 매물수`" @change="(e) => setRankListings(r, (e.target as HTMLInputElement).value)" /></td>
@@ -1990,12 +2053,12 @@ const downloadCsv = () => {
 .rk20-sort .lab { font-size: 13px; color: #6b7280; }
 .rk20-sort .adm-seg-btn { white-space: nowrap; }
 .rk20-ops { margin-left: 4px; padding: 0 5px; border-radius: 4px; background: #fff1e6; color: #c2410c; font-size: 11px; font-weight: 700; font-style: normal; }
-.rk20-desc { margin: 8px 0 12px; font-size: 13px; color: #6b7280; }
+.rk20-sort + .rk20-wrap { margin-top: 12px; }
 .rk20-wrap { overflow-x: auto; border: 1px solid #e3e8f0; border-radius: 8px; }
 .rk20-tbl { width: 100%; min-width: 1060px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.rk20-tbl th { padding: 9px 8px; background: #f7f9fc; border-bottom: 1px solid #e3e8f0; font-size: 13px; font-weight: 700; color: #374151; white-space: nowrap; text-align: center; }
+.rk20-tbl th { padding: 9px 12px; background: #f7f9fc; border-bottom: 1px solid #e3e8f0; font-size: 13px; font-weight: 700; color: #374151; white-space: nowrap; text-align: center; }
 .rk20-tbl th.l { text-align: left; }
-.rk20-tbl td { padding: 9px 8px; border-bottom: 1px solid #f0f2f7; white-space: nowrap; font-size: 14px; }
+.rk20-tbl td { padding: 9px 12px; border-bottom: 1px solid #f0f2f7; white-space: nowrap; font-size: 14px; }
 .rk20-tbl tbody tr:last-child td { border-bottom: 0; }
 .rk20-tbl tbody tr { cursor: pointer; }
 .rk20-tbl tbody tr:hover { background: #f7faff; }
@@ -2008,8 +2071,7 @@ const downloadCsv = () => {
 .rk20-tbl .na { color: #c0c6d2; }
 .rk20-tbl td.go { color: #2b6df3; font-size: 13px; }
 .rk20-tbl td.empty { padding: 40px 0; text-align: center; color: #6b7280; }
-.rk20-no { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #eef2ff; color: #1f3a72; font-size: 13px; font-weight: 800; }
-.rk20-no.t3 { background: #fff4d6; color: #92400e; }
+.rk20-tbl td.rk20-no { width: 48px; font-size: 14px; font-weight: 800; color: #1f3a72; }
 .rk20-sel { display: inline-block; margin-left: 6px; padding: 0 4px; border: 1px solid #e03131; border-radius: 3px; color: #e03131; font-size: 11px; font-weight: 700; vertical-align: 2px; }
 .rk20-cnt { display: inline-grid; grid-template-columns: 90px 4.6em; align-items: center; gap: 8px; }
 .rk20-cnt b { font-size: 15px; }
