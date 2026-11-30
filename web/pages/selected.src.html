@@ -5140,12 +5140,14 @@ span.cal-day.has { cursor: help; }
   .app-detail.tab-field .adp-fs-sections > .adp-fs-section { grid-column: 1 !important; grid-row: auto !important; }
   .app-detail.tab-field .adp-fs-sections .adp-survey-row > .adp-fs-check { grid-column: auto !important; }
   .app-detail.tab-field .adp-fs-row > :is(.lbl, .ctl, .ext) { grid-column: 1 / -1 !important; grid-row: auto !important; text-align: left; }
-  .app-detail .bida-kpi strong { font-size: 20px !important; }
   /* 수익분석 금액 줄 — 휴대폰. 금액 칸을 모든 줄에서 같은 폭으로 고정하고 입력칸 · 글 금액의 안쪽 여백을 같게 해 일의 자리를 한 세로줄로(2026-12-01 사용자 '입찰가 중심으로 일의 자리'). 이름 칸은 남는 폭만, 길면 줄바꿈 */
-  .app-detail.tab-profit .adp-card { padding-left: 12px !important; padding-right: 12px !important; }
+  .app-detail.tab-profit { --card-pad-x: 12px; }   /* 카드 안쪽 여백은 변수로 — 고정 머리(adp-profit-sticky)가 이 값만큼 바깥으로 뚫는다. 여백만 바꾸면 머리가 카드 밖으로 삐져나왔다 */
   .app-detail .bida-card { padding-left: 12px !important; padding-right: 12px !important; }
-  .app-detail .bida .bx-row:not(#_) { grid-template-columns: minmax(0, 1fr) auto 112px !important; column-gap: 6px !important; row-gap: 0 !important; }   /* 이름 | 비율 | 금액(고정) */
-  .app-detail .bida .bx-row > .bx-k { grid-column: 1; grid-row: 1; min-width: 0; white-space: normal; }
+  .app-detail .bida .bx-row:not(#_) { grid-template-columns: minmax(0, 1fr) auto 126px !important; column-gap: 6px !important; row-gap: 0 !important; }   /* 이름 | 비율 | 금액(고정 126 — 125,000,000 큰 글도 안 잘리게) */
+  .app-detail .bida .bx-row > .bx-k { grid-column: 1; grid-row: 1; min-width: 0; white-space: normal; word-break: keep-all; }
+  .app-detail .bida .bx-row:has(.bx-f.ded) > .bx-p { grid-column: 1 / span 2; grid-row: 3; justify-self: start; margin-top: 4px; }   /* 세율 · 공제 두 칸 — 이름 밑 줄로(이름이 세로로 쪼개졌다) */
+  .app-detail .bida .bx-row:has(.bx-f.ded) > .bx-a { grid-row: 1 / span 3; }
+  #saveMark { display: none !important; }   /* 휴대폰 — 탭 줄 위 '저장됨 · N분 전'이 다섯째 탭 글자를 덮었다 */
   .app-detail .bida .bx-row > .bx-d { grid-column: 1; grid-row: 2; justify-self: start; text-align: left; max-width: none; font-size: 11px; }   /* '감정가 대비' 같은 설명은 이름 밑 줄로 */
   .app-detail .bida .bx-row > .bx-p { grid-column: 2; grid-row: 1 / span 2; }
   .app-detail .bida .bx-row > .bx-a { grid-column: 3; grid-row: 1 / span 2; }
@@ -5157,8 +5159,18 @@ span.cal-day.has { cursor: help; }
   .app-detail .bida .bx-p .bx-f.ro:not(#_) { font-size: 14px; }
   .app-detail .bida :is(.bx-f.amt, .bx-f.ro):not(#_) { padding: 0 8px; font-size: 15px; }   /* 입력칸 · 글 금액 모두 오른쪽 안쪽 8 + 테두리 1 → 일의 자리 같은 자리 */
   .app-detail .bida-cash .bidc-step:not(#_) { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; padding: 10px 12px; }
-  .app-detail .bida-cash .bidc-step > :is(.row, .bidc-stepnote, .what) { grid-column: 1 / -1; }
-  .app-detail .bida-cash .bidc-step > b { grid-column: 2; }
+  .app-detail .bida-cash .bidc-step .no { grid-column: 1; grid-row: 1; }
+  .app-detail .bida-cash .bidc-step > b { grid-column: 2; grid-row: 1; }
+  .app-detail .bida-cash .bidc-step .what { grid-column: 1 / -1; grid-row: 2; }   /* 제목 — 번호 줄 밑(겹치던 것) */
+  .app-detail .bida-cash .bidc-step > :is(.row, .bidc-stepnote) { grid-column: 1 / -1; grid-row: auto; }
+  /* 고정 숫자 카드 — 휴대폰은 납작하게(두 줄 × 두 칸, 설명 줄 뺌). 고정 묶음이 화면 절반을 가렸다 */
+  .app-detail .bida > .bida-sum { gap: 6px !important; }
+  .app-detail .bida-kpi { padding: 8px 10px !important; gap: 2px !important; border-radius: 10px !important; }
+  .app-detail .bida-kpi .lab { font-size: 12px !important; }
+  .app-detail .bida-kpi .sub { display: none !important; }
+  .app-detail .bida-kpi strong { font-size: 17px !important; letter-spacing: -0.3px; }
+  .app-detail .bida-kpi strong small { font-size: 12px !important; margin-left: 2px !important; }
+  .app-detail .bida-kpi :is(.bida-ok, .bida-chip, .chip, em) { font-size: 11px !important; }
 }
 </style>
 
@@ -11302,7 +11314,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
     /* 물건상세 위 고정 상자(사건 요약) 높이 — 그 아래에 붙는 것(예상수익분석 제목 · A~D 칩)이 이 값만큼 더 내려 선다 */
     /* 보이는 것을 고른다 — 시장분석 물건분석의 머리 카드(#sonShell)도 같은 틀(.item-shell)이라, 숨은 물건상세 것을 먼저 집으면 높이가 안 맞았다 */
     const shell = [...document.querySelectorAll('.item-shell')].find((x) => x.offsetParent);
-    setRootVar('--item-shell-h', `${shell ? shell.offsetHeight : 0}px`);
+    setRootVar('--item-shell-h', `${shell && /sticky|fixed/.test(getComputedStyle(shell).position) ? shell.offsetHeight : 0}px`);   /* 고정일 때만 — 휴대폰은 상자가 같이 올라가는데 높이를 더해 그 아래 고정 줄이 화면 가운데 붙었다(2026-12-01) */
     const pwHead = document.querySelector('.pw-webhead'); if (pwHead && pwHead.offsetParent) setRootVar('--pw-head-h', `${pwHead.offsetHeight}px`);   /* 낙찰이후 장 탭이 그 아래 붙는다 */   /* 안 보이면 0 — 앞 화면 높이가 남으면 물건분석 탭 줄이 그만큼 아래 붙어 그 틈으로 지도 · 상자가 비쳤다 */
   };
   syncStickTop();
