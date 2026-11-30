@@ -5141,6 +5141,24 @@ span.cal-day.has { cursor: help; }
   .app-detail.tab-field .adp-fs-sections .adp-survey-row > .adp-fs-check { grid-column: auto !important; }
   .app-detail.tab-field .adp-fs-row > :is(.lbl, .ctl, .ext) { grid-column: 1 / -1 !important; grid-row: auto !important; text-align: left; }
   .app-detail .bida-kpi strong { font-size: 20px !important; }
+  /* 수익분석 금액 줄 — 휴대폰. 금액 칸을 모든 줄에서 같은 폭으로 고정하고 입력칸 · 글 금액의 안쪽 여백을 같게 해 일의 자리를 한 세로줄로(2026-12-01 사용자 '입찰가 중심으로 일의 자리'). 이름 칸은 남는 폭만, 길면 줄바꿈 */
+  .app-detail.tab-profit .adp-card { padding-left: 12px !important; padding-right: 12px !important; }
+  .app-detail .bida-card { padding-left: 12px !important; padding-right: 12px !important; }
+  .app-detail .bida .bx-row:not(#_) { grid-template-columns: minmax(0, 1fr) auto 112px !important; column-gap: 6px !important; row-gap: 0 !important; }   /* 이름 | 비율 | 금액(고정) */
+  .app-detail .bida .bx-row > .bx-k { grid-column: 1; grid-row: 1; min-width: 0; white-space: normal; }
+  .app-detail .bida .bx-row > .bx-d { grid-column: 1; grid-row: 2; justify-self: start; text-align: left; max-width: none; font-size: 11px; }   /* '감정가 대비' 같은 설명은 이름 밑 줄로 */
+  .app-detail .bida .bx-row > .bx-p { grid-column: 2; grid-row: 1 / span 2; }
+  .app-detail .bida .bx-row > .bx-a { grid-column: 3; grid-row: 1 / span 2; }
+  .app-detail .bida .bx-k :is(.bx-kl, .bx-kd) { white-space: nowrap; }   /* 이름 · 날짜는 쪼개지 않는다(최저가(3차) · 2026-12-09) */
+  .app-detail .bida .bx-k .bx-kl { min-width: 0; margin-right: 6px; }
+  .app-detail .bida .bx-k .bx-kd { margin-left: 0; }
+  .app-detail .bida .bx-past small { display: flex; flex-wrap: wrap; column-gap: 6px; white-space: nowrap; }
+  .app-detail .bida .bx-f.pct:not(#_) { width: 62px; padding: 0 8px; font-size: 14px; }   /* 비율 입력 — 글 비율과 같은 안쪽 8 + 테두리 1(소수점 세로 맞춤) */
+  .app-detail .bida .bx-p .bx-f.ro:not(#_) { font-size: 14px; }
+  .app-detail .bida :is(.bx-f.amt, .bx-f.ro):not(#_) { padding: 0 8px; font-size: 15px; }   /* 입력칸 · 글 금액 모두 오른쪽 안쪽 8 + 테두리 1 → 일의 자리 같은 자리 */
+  .app-detail .bida-cash .bidc-step:not(#_) { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; padding: 10px 12px; }
+  .app-detail .bida-cash .bidc-step > :is(.row, .bidc-stepnote, .what) { grid-column: 1 / -1; }
+  .app-detail .bida-cash .bidc-step > b { grid-column: 2; }
 }
 </style>
 
