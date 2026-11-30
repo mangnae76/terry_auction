@@ -969,6 +969,23 @@ const dotKeyCalc = (r: PriceRow) => {
 };
 /** 고른 점의 지번 */
 const focusJ = computed(() => focus.value.split('#')[0]);
+/** 낙찰 주소의 동('1동 2층202호' → '1') */
+const aucDongOf = (a: AucRec) => normDong(/(?:,|\s)([0-9A-Za-z가-힣]{1,3})동\s*\d*층?\s*\d+호/.exec(a.addr)?.[1] ?? '');
+/** 낙찰 동 · 호 글 — 동이 여럿인 단지면 동을 붙인다('1동 202호'). 동은 짝지은 매도 거래의 동, 없으면 낙찰 주소의 동 */
+const aucUnitText = (a: AucRec) => {
+  const ho = a.ho ? `${a.ho}호` : '';
+  if (dongsAt(a.lot).length < 2) return ho;
+  const x = aucAfter.value.get(a.i); const k = x ? dotKeyOf(x.r).split('#')[1] : '';
+  const d = k && !k.startsWith('?') ? k : aucDongOf(a);
+  return [d ? `${d}동` : '', ho].filter(Boolean).join(' ');
+};
+/** 낙찰 점 자리 — 실거래분석과 같은 규칙(2026-11-30 사용자): 팔린 낙찰은 그 매도 거래 점 자리(동별 점), 아니면 낙찰 주소의 동 건물, 그도 없으면 지번 */
+const aucSpot = (a: AucRec): LatLng => {
+  const x = aucAfter.value.get(a.i); const at = dongSpots.value[a.lot] ?? {};
+  if (x) { const k = dotKeyOf(x.r).split('#')[1]; if (k && !k.startsWith('?') && at[k]) return at[k]; }
+  const ad = aucDongOf(a); if (ad && at[ad]) return at[ad];
+  return spots.value[a.lot]!;
+};
 
 const mapGroups = computed(() => {
   const by = new Map<string, PriceRow[]>();
@@ -1183,9 +1200,7 @@ const drawMap = () => {
       if ((!sold && unOff.value) || (sold && soldOff.value)) return;
       // 집 하나 = 점 하나 — 실거래포함이면 팔린 낙찰은 그 매도 거래 점으로 이미 나온다(낙찰 점을 또 찍어 다채움이 4개 → 5개였다, 2026-11-30 사용자)
       if (sold && props.aucTab && aucRes.value === '실거래포함') return;
-      // 자리 — 낙찰 주소의 동 건물(단지형 빌라 동 자리를 알면), 아니면 지번
-      const ad = normDong(/(?:,|\s)([0-9A-Za-z가-힣]{1,3})동\s*\d*층?\s*\d+호/.exec(a.addr)?.[1] ?? '');
-      addDot(`a:${a.i}`, (ad && dongSpots.value[a.lot]?.[ad]) || spots.value[a.lot]!, sold ? DOT.sold : DOT.un, 2, 60, () => { popFromMap = true; meOpen.value = false; focus.value = ''; focusAuc.value = focusAuc.value === a.i ? null : a.i; });
+      addDot(`a:${a.i}`, aucSpot(a), sold ? DOT.sold : DOT.un, 2, 60, () => { popFromMap = true; meOpen.value = false; focus.value = ''; focusAuc.value = focusAuc.value === a.i ? null : a.i; });
     });
     if (!props.dongOnly) mv.pin(m, { className: 'cmp-bub mkd me', html: '<svg class="mk-me" data-j="__me" viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>', onClick: () => { popFromMap = true; focus.value = ''; focusAuc.value = null; meOpen.value = !meOpen.value; }, z: 1000 });
     onKey = ''; syncOn(); drawFocusParcel();
@@ -1222,9 +1237,10 @@ const popData = computed(() => {
     const x = aucAfter.value.get(a.i); const ev = elevs.value[a.lot];
     const mo = Math.max(0, Math.floor((Date.now() - new Date(`${a.ymd.slice(0, 4)}-${a.ymd.slice(4, 6)}-${a.ymd.slice(6, 8)}`).getTime()) / 2.63e9));
     return {
-      key: `a:${a.i}`, title: [a.name, a.ho ? `${a.ho}호` : ''].filter(Boolean).join(' '), sub: `${a.cs} · ${a.date} 매각`,
+      key: `a:${a.i}`, title: [a.name, aucUnitText(a)].filter(Boolean).join(' '), sub: `${a.cs} · ${a.date} 매각`,
       rows: [['감정가', n0(a.ap)], ['낙찰가', n0(a.pr), `${a.rate.toFixed(1)}%`], ['차수 · 응찰', `${a.fails + 1}차 · ${a.bids}명`], ['전용 · 건축', `${a.area}㎡ · ${a.year || '-'}년 · 엘베 ${ev == null ? '-' : ev > 0 ? '있음' : '없음'}`]],
-      sec: x?.k === 'sell' ? { t: `낙찰 후 매도${x.est ? ` · ${x.cand}` : ''}`, c: 'sold', rows: [['매도가', n0(x.r.price), `+${((x.r.price / a.pr - 1) * 100).toFixed(1)}%`], ['매도일 · 매도기간', `${x.r.contractDate} · ${monthsBetween(a.ymd, x.r.contractDate)}개월`]] }
+      // 낙찰과 짝지은 매도는 그 낙찰 집 — 후보 호수('301·302호 중 추정')를 붙이지 않는다(실거래분석과 같은 규칙, 2026-11-30 사용자)
+      sec: x?.k === 'sell' ? { t: '낙찰 후 매도', c: 'sold', rows: [['매도가', n0(x.r.price), `+${((x.r.price / a.pr - 1) * 100).toFixed(1)}%`], ['매도일 · 매도기간', `${x.r.contractDate} · ${monthsBetween(a.ymd, x.r.contractDate)}개월`]] }
         : x?.k === 'rent' ? { t: '낙찰 후 전세', c: 'rent', rows: [['계약일 · 보증금', `${x.r.contractDate} · ${n0(x.r.price)}`]] } : { t: '낙찰 · 보유추정', c: 'un', rows: [['지난 기간', `${mo}개월째 매도 없음`]] },
     };
   }
@@ -1789,9 +1805,9 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
               <td><span v-if="elevs[a.lot] === undefined || elevs[a.lot] === null" class="ev u">-</span><span v-else-if="(elevs[a.lot] ?? 0) > 0" class="ev o">있음</span><span v-else class="ev x">없음</span></td>
               <td class="pa-num two">{{ a.year || '-' }}<small v-if="a.year">{{ yearMax - a.year + 1 }}년차</small></td>
               <td v-if="!dongOnly" class="pa-num">{{ spots[a.lot] && mySpot ? `${Math.round(distM(mySpot, spots[a.lot]!)).toLocaleString('ko-KR')}m` : '-' }}</td>
-              <td class="l" :data-tip="a.addr" data-tip-pos="right"><div class="pa-addr"><span class="addr">{{ [region?.dong, a.lot, a.name, a.ho ? `${a.ho}호` : ''].filter(Boolean).join(' ') }}</span></div></td>
+              <td class="l" :data-tip="a.addr" data-tip-pos="right"><div class="pa-addr"><span class="addr">{{ [region?.dong, a.lot, a.name, aucUnitText(a)].filter(Boolean).join(' ') }}</span></div></td>
               <!-- 매도 계약일 · 매도가 — 전세면 계약일 · 보증금, 보유추정은 낙찰부터 몇 개월째(지도 말풍선과 같다) -->
-              <td class="pa-num two" :title="aucAfter.get(a.i)?.est ? `호수 추정 — ${aucAfter.get(a.i)!.cand}` : undefined">
+              <td class="pa-num two">
                 <template v-if="aucAfter.get(a.i)">{{ aucAfter.get(a.i)!.r.contractDate }}<small>{{ aucAfter.get(a.i)!.k === 'rent' ? `전세 ${n0(aucAfter.get(a.i)!.r.price)}` : n0(aucAfter.get(a.i)!.r.price) }}</small></template>
                 <template v-else>-<small>{{ aucHeldMo(a) }}개월째</small></template>
               </td>
