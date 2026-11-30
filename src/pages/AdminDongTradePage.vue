@@ -617,10 +617,18 @@ watch([listView, lastQuery, asOf, periodMonths], () => { void loadRank(); });
  *  처음 한 번은 시군구들을 동시에 4곳씩 읽는다(대부분 저장본 읽기 — 차례로 읽어 20초가 걸렸다) */
 const rankAgg = ref<RankRow[] | null>(null);
 let rankTopKey = '';
+/** TOP 20 조회 조건 — 이 탭에서 [조회]를 눌렀을 때만(들어오자마자 예전에 본 시군구 하나로 7곳만 나오던 것, 2026-12-01 사용자) */
+const rankTopQ = ref<{ lawd: string; kind: Kind; deal: 'sale' | 'jeonse'; sido: string; at: number } | null>(null);
+const rankTopScope = computed<RankScope | null>(() => {
+  const q = rankTopQ.value; if (!q) return null;
+  if (!q.lawd) return { label: `${q.sido} 전체`, parts: districtsOf(q.sido).map((d) => ({ lawd: d.lawdCode, sido: q.sido, gu: d.label })) };
+  const gu = districtsOf(q.sido).find((d) => d.lawdCode === q.lawd)?.label ?? '';
+  return { label: gu || q.sido, parts: [{ lawd: q.lawd, sido: q.sido, gu }] };
+});
 const loadRankTop = async () => {
-  const q = lastQuery.value; const scope = rankScope.value;
+  const q = rankTopQ.value; const scope = rankTopScope.value;
   if (!q || !scope) return;
-  const day = (() => { const d = new Date(asOf.value || Date.now()); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; })();
+  const day = (() => { const d = new Date(q.at); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; })();
   const key = cacheKey('rk1', scope.parts.length > 1 ? `${scope.parts[0].sido}-all` : scope.parts[0].lawd, q.kind, q.deal, day);
   if (key === rankTopKey && rankAgg.value) return;
   rankTopKey = key; rankErr.value = ''; rankNoData.value = ''; rankAgg.value = null;
@@ -641,7 +649,7 @@ const loadRankTop = async () => {
       }
     }));
     if (key !== rankTopKey) return;
-    const agg = aggByDong(all);
+    const agg = aggByDong(all, q.at);
     rankAgg.value = agg;
     if (errs.size) rankErr.value = [...errs].join(' · ');
     else void writeCache('rankDongDay', key, agg);   // 덜 받은 날은 적지 않는다
@@ -664,9 +672,9 @@ const rankNoData = ref('');
 /** ps · pys — 최근 1년 정상 · 직거래 금액 합 · 평 합(평균가 · 평균 평형) */
 type RankRow = { id: string; name: string; sido: string; gu: string; cur: number; prev: number; pct: number | null; ps: number; pys: number };
 /** 동마다 이번 1년 · 전년 1년 거래건수(계약해제 제외) */
-const aggByDong = (rows: RankDeal[]): RankRow[] => {
-  const s12 = tradeWindowOf(asOf.value, 12).start.getTime();
-  const s24 = tradeWindowOf(asOf.value, 24).start.getTime();
+const aggByDong = (rows: RankDeal[], at: number = asOf.value): RankRow[] => {
+  const s12 = tradeWindowOf(at, 12).start.getTime();
+  const s24 = tradeWindowOf(at, 24).start.getTime();
   const m = new Map<string, RankRow>();
   rows.forEach((r) => {
     if (r.kind === '계약해제' || !r.umdNm || !r.dealTime) return;
@@ -816,7 +824,7 @@ const rankSort = ref<RankSort>('cur');
 /** 매물수 기본 — 동마다 아직 안 적었으면 이 값(사용자가 칸에서 바꾼다, 수요분석 총 매물수와 같은 저장 칸) */
 const RANK_LISTINGS_DEFAULT = 100;
 const rankManual = ref<Record<string, { units?: number; listings?: number }>>({});
-const rankManualKey = (r: RankRow) => `${lastQuery.value?.kind ?? kind.value}|${r.gu}|${r.name}`;
+const rankManualKey = (r: RankRow) => `${rankTopQ.value?.kind ?? kind.value}|${r.gu}|${r.name}`;
 watch(() => auth.uid, async (uid) => { if (!uid) return; const p = await loadUserPrefs(uid).catch(() => null); rankManual.value = { ...(p?.adminRegionManual ?? {}) }; }, { immediate: true });
 /** 매물수 고치기 — 저장 직전에 다시 읽어 합친다(수요분석이 같은 칸을 쓴다) */
 const setRankListings = async (r: RankRow, raw: string) => {
@@ -834,8 +842,8 @@ const rankAuc = ref<Record<string, { n: number; rate: number | null }>>({});
 let rankAucJob = 0;
 watch([() => rankAgg.value, () => auth.email], async () => {
   const job = ++rankAucJob; rankAuc.value = {};
-  if (!isAdminEmail(auth.email) || listView.value !== 'top' || (lastQuery.value?.kind ?? 'villa') !== 'villa') return;
-  const s = tradeWindowOf(asOf.value, 12).start; const from = `${s.getFullYear()}${String(s.getMonth() + 1).padStart(2, '0')}${String(s.getDate()).padStart(2, '0')}`;
+  if (!isAdminEmail(auth.email) || listView.value !== 'top' || (rankTopQ.value?.kind ?? 'villa') !== 'villa') return;
+  const s = tradeWindowOf(rankTopQ.value?.at ?? asOf.value, 12).start; const from = `${s.getFullYear()}${String(s.getMonth() + 1).padStart(2, '0')}${String(s.getDate()).padStart(2, '0')}`;
   const out: Record<string, { n: number; rate: number | null }> = {};
   for (const r of rankAgg.value ?? []) {
     if (r.cur <= 0) continue;
@@ -882,7 +890,7 @@ const rankTop = computed<RankView[]>(() => {
   return [...list].sort(by[k]).slice(0, 20);
 });
 watch(rankTop, async (rows) => {
-  const k = lastQuery.value?.kind ?? kind.value; const need = rows.filter((r) => !(r.id in rankUnits.value));
+  const k = rankTopQ.value?.kind ?? kind.value; const need = rows.filter((r) => !(r.id in rankUnits.value));
   if (!need.length) return;
   const got = await Promise.all(need.map((r) => peekDongUnitCount(`${r.sido} ${r.gu} ${r.name}`, k).catch(() => undefined)));
   const add: Record<string, number> = {}; need.forEach((r, i) => { add[r.id] = got[i] ?? -1; });
@@ -891,11 +899,11 @@ watch(rankTop, async (rows) => {
 /** 줄을 누르면 그 동 시세분석(지역으로)으로 — 시세분석은 되살린 마지막 자료보다 이 동을 먼저 조회한다(sonGoto) */
 const goRankSon = (r: RankRow) => {
   const lawd = districtsOf(r.sido).find((d) => d.label === r.gu)?.lawdCode ?? '';
-  try { sessionStorage.setItem(SON_GOTO_KEY, JSON.stringify({ sido: r.sido, lawd, dong: r.name, kind: lastQuery.value?.kind ?? kind.value, deal: lastQuery.value?.deal ?? 'sale' })); } catch { /* 그만 */ }
+  try { sessionStorage.setItem(SON_GOTO_KEY, JSON.stringify({ sido: r.sido, lawd, dong: r.name, kind: rankTopQ.value?.kind ?? kind.value, deal: rankTopQ.value?.deal ?? 'sale' })); } catch { /* 그만 */ }
   window.dispatchEvent(new Event('adm:son-goto'));
   try {
     localStorage.setItem('son.market.mode', 'region');
-    localStorage.setItem(REGION_Q_KEY, JSON.stringify({ address: `${r.sido} ${r.gu} ${r.name}`, kind: lastQuery.value?.kind ?? kind.value, months: 12, at: Date.now(), dong: r.name }));
+    localStorage.setItem(REGION_Q_KEY, JSON.stringify({ address: `${r.sido} ${r.gu} ${r.name}`, kind: rankTopQ.value?.kind ?? kind.value, months: 12, at: Date.now(), dong: r.name }));
   } catch { /* 그만 */ }
   window.location.hash = '#/market/son';
 };
@@ -945,9 +953,9 @@ onBeforeUnmount(() => window.removeEventListener('resize', rkAlign));
 /** 거래랭킹 조회 — 시도만 골라도(시군구 '전체') */
 const runRankTop = () => {
   if (!sido.value) return;
-  asOf.value = Date.now();
-  lastQuery.value = { lawd: districtCode.value || '', kind: kind.value, deal: webEmbed ? dealKind.value : 'sale', sido: sido.value };
+  rankTopQ.value = { lawd: districtCode.value || '', kind: kind.value, deal: webEmbed ? dealKind.value : 'sale', sido: sido.value, at: Date.now() };
 };
+watch(rankTopQ, () => { if (props.rankMode && listView.value === 'top') void loadRankTop(); });
 /** 증감 — ±3% 안은 보합 */
 const rankTone = (p: number | null) => (p === null ? 'new' : Math.abs(p) < 3 ? 'flat' : p > 0 ? 'up' : 'down');
 const rankPctLabel = (p: number | null) => (p === null ? '신규' : Math.abs(p) < 3 ? `${p > 0 ? '+' : ''}${p.toFixed(1)}% 보합` : rankPctText(p));
@@ -1654,12 +1662,13 @@ const downloadCsv = () => {
         <!-- 거래랭킹 TOP 20(2026-12-01 시안 그대로) — 시도 전체 또는 시군구 안 동네, 최근 1년 고정. 정렬을 바꿔도 순위 동그라미는 거래량 순위 -->
         <div v-else-if="webEmbed && listView === 'top'" class="rk20">
           <p v-if="rankNoData" class="adm-msg">{{ rankNoData }}</p>
-          <p v-else-if="rankLoading" class="adm-msg">최근 2년 거래를 읽는 중입니다…</p>
+          <p v-else-if="rankLoading" class="adm-msg">최근 1년 · 전년 거래를 읽는 중입니다…</p>
+          <p v-else-if="!rankTopQ" class="adm-msg">시도를 고른 뒤 조회해 주세요 — 시군구를 비우면 시도 전체, 고르면 그 구 안 동네 TOP 20 입니다.</p>
           <p v-else-if="rankErr" class="adm-msg warn">{{ rankErr }}</p>
-          <section v-if="!rankNoData && !rankLoading && lastQuery" class="rk20-card">
+          <section v-if="!rankNoData && !rankLoading && rankTopQ" class="rk20-card">
             <header class="rk20-head">
               <strong><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" /></svg>거래량 TOP 20 동네</strong>
-              <small>{{ rankScope?.label }} · {{ KINDS.find((k) => k.key === lastQuery!.kind)?.label }} {{ lastQuery.deal === 'jeonse' ? '전세' : '매매' }} 최근 1년 · 동 {{ rankAll.length.toLocaleString('ko-KR') }}곳 중</small>
+              <small>{{ rankTopScope?.label }} · {{ KINDS.find((k) => k.key === rankTopQ!.kind)?.label }} {{ rankTopQ.deal === 'jeonse' ? '전세' : '매매' }} 최근 1년 · 동 {{ rankAll.length.toLocaleString('ko-KR') }}곳 중</small>
             </header>
             <div class="rk20-sort" role="tablist">
               <span class="lab">정렬</span>
