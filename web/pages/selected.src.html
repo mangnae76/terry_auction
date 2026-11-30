@@ -1804,8 +1804,9 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 .pa table.mk-auc .ab-b { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 4px; padding: 0 5px; line-height: 17px; margin-right: 4px; }
 .pa table.mk-auc .ab-b.sold { background: #fdecec; color: #e03131; }
 .pa table.mk-auc .ab-b.rent { background: #e7f6ee; color: #16794a; }
-.pa table.mk-auc small .rate-l { margin-right: 6px; color: var(--muted); }   /* 낙찰가율 — 낙찰가 왼쪽에 작게(2026-11-30) */
-.pa table.mk-auc small .nakp { color: #e03131; }
+.pa table.mk-auc small .rate-l { display: inline-block; min-width: 3.6em; margin-right: 6px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }   /* 낙찰가율 — 낙찰가 왼쪽, 폭 고정 · 오른쪽 맞춤이라 줄마다 소수점 자리가 세로로 맞는다(2026-11-30) */
+.pa table.mk-auc small .nakp { display: inline-block; min-width: 6.6em; text-align: right; color: #e03131; font-variant-numeric: tabular-nums; }   /* 낙찰가 폭 고정 — 율 칸이 줄마다 같은 자리에 서게. 금액은 오른쪽 맞춤이라 실거래가와 일의 자리 세로 맞춤 */
+.pa table.mk-auc tbody td.two { font-variant-numeric: tabular-nums; }
 .pa table.mk-auc .rent-v { font-size: 12px; color: var(--muted); }
 .pa table.mk-auc small.pre-auc { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }   /* 구분 칩 밑 '이전 낙찰'(2026-11-30) */
 .pa table.mk-auc .ab-b.un { background: #f1f3f7; color: #4b5563; }   /* 보유추정 — 구분 칸(2026-11-30) */

@@ -1773,7 +1773,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
 
       <!-- 앱 — 지번 · 거래 수는 위 '유사물건' 옆으로 옮겼다(2026-11-13 사용자) -->
       <div v-if="!props.app" class="list-tools">
-        <span v-if="webEmbed && aucTab" class="lt-count pa-num">{{ aucStat.total.toLocaleString('ko-KR') }}건<template v-if="aucStat.pre"> (이 기간 낙찰 {{ aucStat.n.toLocaleString('ko-KR') }} · 이전 낙찰 {{ aucStat.pre.toLocaleString('ko-KR') }})</template></span>
+        <span v-if="webEmbed && aucTab" class="lt-count pa-num">{{ aucStat.total.toLocaleString('ko-KR') }}건<template v-if="aucStat.pre"> ({{ periodText(viewMonths) }} 내 낙찰 {{ aucStat.n.toLocaleString('ko-KR') }} · {{ periodText(viewMonths) }} 이전 낙찰 {{ aucStat.pre.toLocaleString('ko-KR') }})</template></span>
         <span v-else-if="webEmbed" class="lt-count pa-num">지번 {{ listPlaces }}곳 · 거래 {{ shownRows.length }}건</span>
         <!-- 앱 — 공시가 · 전세가율 글은 뺐다(공시가 칸이 없다, 2026-11-13 사용자) -->
         <div v-if="!props.app && !dongOnly && !aucTab" class="warn-box" role="note">
@@ -1791,12 +1791,12 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
 
       <div v-if="aucTab" class="pa-list">
         <div class="tbl-wrap"><table class="even mk-auc">
-          <colgroup><col style="width: 74px"><col style="width: 92px"><col style="width: 132px"><col style="width: 108px"><col style="width: 44px"><col style="width: 100px"><col style="width: 48px"><col style="width: 74px"><col style="width: 52px"><col style="width: 56px"><col v-if="!dongOnly" style="width: 56px"><col><col style="width: 90px"></colgroup>
+          <colgroup><col style="width: 74px"><col style="width: 88px"><col style="width: 160px"><col style="width: 104px"><col style="width: 44px"><col style="width: 100px"><col style="width: 48px"><col style="width: 74px"><col style="width: 52px"><col style="width: 56px"><col v-if="!dongOnly" style="width: 56px"><col><col style="width: 90px"></colgroup>
           <thead><tr><th>구분</th><th>계약일</th><th><span class="hk">실거래가<small class="hk-sub">낙찰가</small></span></th><th><span class="hk">매각일<small class="hk-sub">사건번호</small></span></th><th>차수</th><th><span class="hk">감정가<small class="hk-sub">최저가</small></span></th><th>응찰</th><th>전용</th><th>엘베</th><th><span class="hk">건축<small class="hk-sub">연차</small></span></th><th v-if="!dongOnly">거리</th><th>주소</th><th class="acts-th"><span class="sr">바로가기</span></th></tr></thead>
           <tbody>
             <tr v-for="a in aucList" :key="a.i" :class="{ on: focusAuc === a.i }" @click="pickAuc(a)">
               <!-- 구분 — 실거래분석 표처럼 맨 앞 칩(매도 · 전세 · 보유추정), 매각일 · 사건번호는 한 칸 두 줄(2026-11-30 사용자) -->
-              <td><span :class="['ab-b', aucAfter.get(a.i)?.k === 'sell' ? 'sold' : aucAfter.get(a.i)?.k === 'rent' ? 'rent' : 'un']">{{ aucAfter.get(a.i)?.k === 'sell' ? '매도' : aucAfter.get(a.i)?.k === 'rent' ? '전세' : '보유추정' }}</span><small v-if="a.ymd < fromOf(viewMonths)" class="pre-auc" title="조회 기간 전에 낙찰돼 이 기간 안에 팔린 집">이전 낙찰</small></td>
+              <td><span :class="['ab-b', aucAfter.get(a.i)?.k === 'sell' ? 'sold' : aucAfter.get(a.i)?.k === 'rent' ? 'rent' : 'un']">{{ aucAfter.get(a.i)?.k === 'sell' ? '매도' : aucAfter.get(a.i)?.k === 'rent' ? '전세' : '보유추정' }}</span><small v-if="a.ymd < fromOf(viewMonths)" class="pre-auc" title="조회 기간 전에 낙찰돼 이 기간 안에 팔린 집">{{ periodText(viewMonths) }} 이전 낙찰</small></td>
               <!-- 실거래분석 표와 같은 꼴(2026-11-30 사용자) — 계약일 · 실거래가(매도가) 위 / 낙찰가 밑(낙찰가율은 금액 왼쪽에 작게), 금액 일의 자리 세로 맞춤 -->
               <td class="pa-num"><template v-if="aucAfter.get(a.i)">{{ aucAfter.get(a.i)!.r.contractDate }}</template><template v-else>-<small>{{ aucHeldMo(a) }}개월째</small></template></td>
               <td class="r pa-num two"><template v-if="aucAfter.get(a.i)?.k === 'sell'">{{ n0(aucAfter.get(a.i)!.r.price) }}</template><template v-else-if="aucAfter.get(a.i)?.k === 'rent'"><span class="rent-v">전세 </span>{{ n0(aucAfter.get(a.i)!.r.price) }}</template><template v-else>-</template><small><span class="rate-l">{{ a.rate.toFixed(1) }}%</span><span class="nakp">{{ n0(a.pr) }}</span></small></td>
