@@ -23,7 +23,7 @@ import YmCount from '../components/YmCount.vue';
 import { computed, inject, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../stores/authStore';
-import { aucSoldShared, auctionsOfDong, matchAllAfter, soldKey, type AucRec } from '../services/auctionNear';
+import { aucSoldShared, aucsForMatch, auctionsOfDong, matchAllAfter, soldKey, type AucRec } from '../services/auctionNear';
 import { lookupAddress } from '../services/addressLookup';
 import { fetchApartUnits, type ApartUnit } from '../services/vworldApi';
 import { unitLabelOf } from '../services/priceAnalysis';
@@ -352,7 +352,7 @@ const dmInputs = computed(() => {
   const day = (x: string) => (x.length >= 6 ? [x.slice(0, 4), x.slice(4, 6), x.slice(6, 8)].filter(Boolean).join('-') : x);
   const n = (x: number) => (x > 0 ? x.toLocaleString('ko-KR') : '-');
   return [
-    { id: 'deal' as DmId, label: '거래량', value: '', ym: { year: v.yearly, month: v.monthly }, note: '', wait: false,
+    { id: 'deal' as DmId, label: '거래량', value: '', ym: { year: v.yearly, month: v.monthly, lead: months.value % 12 === 0 ? `${months.value / 12}년` : `${months.value}개월`, leadN: v.deals },   // 앞 칸은 조회 기간 합계('2년 627건') — '연'으로 바꿔 보여 2년 627건이 '연 314'로 보였다(2026-11-30 사용자). 회전율 등 셈은 안에서 1년 기준 그대로 note: '', wait: false,
       tip: dealCountTip({ normal: v.count, direct: directShown.value, cancel: cancelShown.value, months: months.value, from: day(period.value.from), to: day(period.value.to) }) },
     { id: 'units' as DmId, label: '총 세대수', value: unitsTally.value.ready ? (v.units > 0 ? `${n(v.units)}세대` : '-') : (unitsTally.value.pending ? '받는 중' : '-'), ym: null, note: unitsNote.value, wait: unitsTally.value.pending > 0,
       tip: [['출처', '건축HUB(건축물대장) · 자동 입력'], ['갱신', '30일 후 업데이트'], ['범위', `${dmArea.value} ${unitScope.value}`], ['합산', '건물마다의 세대수를 모두 더한 값']] as TipRow[] },
@@ -409,9 +409,9 @@ watch(() => [aucShareOn.value, props.embed?.sido, dongFilter.value, period.value
   const list = await auctionsOfDong(sd ?? '', d).catch(() => [] as AucRec[]);
   if (seq !== aucSeq) return;
   const inWin = list.filter((a) => a.ymd >= from && a.ymd <= to);
-  aucN.value = inWin.length; aucList.value = inWin; aucAll.value = list;
+  aucN.value = inWin.length; aucList.value = inWin; aucAll.value = aucsForMatch(list, from);
   // 낙찰 뒤 매매가 있는 지번만 호실 목록을 받는다(요청을 줄이려고)
-  const lots = [...new Set(list.filter((a) => a.lot && a.ho && laterSales(a).length).map((a) => a.lot))].filter((j) => !(j in aucUnits.value));
+  const lots = [...new Set(aucAll.value.filter((a) => a.lot && a.ho && laterSales(a).length).map((a) => a.lot))].filter((j) => !(j in aucUnits.value));
   if (!lots.length) return;
   // 법정동 코드 — 낙찰 주소 몇 개로 차례로 찾는다. 끝내 못 찾으면 호실 목록 없이(맞춘 매도 0) 끝낸다 — '계산 중'에서 멈추지 않게(2026-11-29 사용자)
   let b10 = '';
@@ -738,7 +738,7 @@ const downloadCsv = () => {
               />
               <button type="button" class="nv-btn" :title="`${listingRow.umdNm}만 보기 — 네이버 부동산 매매 매물`" @click="openDongListing(listingRow)">네이버매물<svg viewBox="0 0 12 12" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5h5.5V8" /><path d="M9.5 2.5 2.5 9.5" /></svg></button>
             </div>
-            <div v-else :class="['dm-body', { 'has-note': c.note }]"><b :class="{ wait: c.wait }"><YmCount v-if="c.ym" :year="c.ym.year" :month="c.ym.month" unit="건" /><UnitText v-else :text="c.value" /></b><small v-if="c.note" class="dm-note">{{ c.note }}</small></div>
+            <div v-else :class="['dm-body', { 'has-note': c.note }]"><b :class="{ wait: c.wait }"><YmCount v-if="c.ym" :year="c.ym.year" :month="c.ym.month" :lead="c.ym.lead" :lead-n="c.ym.leadN" unit="건" /><UnitText v-else :text="c.value" /></b><small v-if="c.note" class="dm-note">{{ c.note }}</small></div>
           </div>
         </div>
         <p v-if="!props.embed" class="dm-block-head">② 수요지표</p>

@@ -79,7 +79,10 @@ export const hoHit = (text: string, ho: string) => !!ho && new RegExp(`(^|[^\\d]
  *  used 를 넘기면 그 거래(keyOf)는 건너뛰고, 맞춘 거래를 거기에 더한다 */
 /** 낙찰 뒤 이 개월 안의 거래만 '낙찰 후' 거래로 본다 — 2012년 낙찰이 올해 매매와 짝지어졌다(그 사이 몇 번 팔렸을 수 있다, 2026-11-30). 바꾸면 모든 화면이 같이 */
 export const AFTER_MONTHS = 24;
-const plusMonths = (ymd: string, m: number) => { const y = Number(ymd.slice(0, 4)); const mo = Number(ymd.slice(4, 6)) - 1 + m; return `${y + Math.floor(mo / 12)}${String((mo % 12) + 1).padStart(2, '0')}${ymd.slice(6, 8)}`; };
+const plusMonths = (ymd: string, m: number) => { const y = Number(ymd.slice(0, 4)); const mo = Number(ymd.slice(4, 6)) - 1 + m; const yy = y + Math.floor(mo / 12); const mm = ((mo % 12) + 12) % 12; return `${yy}${String(mm + 1).padStart(2, '0')}${ymd.slice(6, 8)}`; };
+/** 짝짓기에 쓸 낙찰 — 조회 기간 시작(YYYYMMDD) 2년 전부터만. 그보다 오래된 낙찰은 기간 안 매도와 짝지어질 수 없다(낙찰 뒤 2년 규칙).
+ *  2012년부터 941건을 다 넣었더니 그 지번 호실 목록을 수백 번 새로 받아 화면이 계속 '받는 중'이었다(2026-11-30) — 두 화면이 같은 범위를 쓴다 */
+export const aucsForMatch = (list: AucRec[], fromYmd: string) => { const cut = plusMonths(fromYmd, -AFTER_MONTHS); return list.filter((a) => a.ymd >= cut); };
 export const matchAllAfter = <R extends { jibun: string; contractDate: string }>(
   aucs: AucRec[], rows: R[], unitOf: (r: R) => { text: string; est: boolean }, keyOf: (r: R) => string, used: Set<string> = new Set(),
 ): Map<number, { r: R; est: boolean; text: string }> => {

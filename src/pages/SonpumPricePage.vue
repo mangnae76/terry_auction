@@ -36,7 +36,7 @@ import type { TipRow } from '../services/tipRows';
 import { useAuctionStore } from '../stores/auctionStore';
 import { useAuthStore } from '../stores/authStore';
 import { isAdminEmail } from '../services/accessControl';
-import { aucSoldShared, auctionsOfDong, matchAllAfter, soldKey, type AucRec } from '../services/auctionNear';
+import { aucSoldShared, aucsForMatch, auctionsOfDong, matchAllAfter, soldKey, type AucRec } from '../services/auctionNear';
 import { priceTrend } from '../services/priceTrend';
 import { loadUserPrefs } from '../services/userPrefsRepository';
 
@@ -447,10 +447,12 @@ const authS = useAuthStore();
 const aucOn = computed(() => mkV.value && isAdminEmail(authS.email));
 const aucRaw = shallowRef<AucRec[]>([]);
 const aucSido = computed(() => { const r = region.value; if (!r) return ''; return REGION_GROUPS.find((g) => g.districts.some((d) => d.lawdCode === r.lawdCd5))?.sido ?? r.sido ?? ''; });
-watch([aucOn, () => region.value?.dong], async ([on, d]) => {
+watch([aucOn, () => region.value?.dong, loadedMonths], async ([on, d]) => {
   if (!on || !d) { aucRaw.value = []; return; }
-  const list = await auctionsOfDong(aucSido.value, d as string).catch(() => [] as AucRec[]);
+  const all = await auctionsOfDong(aucSido.value, d as string).catch(() => [] as AucRec[]);
   if (region.value?.dong !== d) return;
+  // 받아 온 실거래 기간 시작 2년 전부터의 낙찰만 — 그보다 오래된 낙찰은 짝지어질 수도, 기간 안에 보일 수도 없다. 2012년부터 다 받으면 지번 수백 곳을 새로 받아 느렸다(2026-11-30)
+  const list = aucsForMatch(all, fromOf(loadedMonths.value));
   aucRaw.value = list;
   // 낙찰 지번 — 위치(지도) · 호실 목록(호수 잇기) · 엘베(표)를 실거래와 같은 길로 받는다
   const r = region.value; const id = runId;

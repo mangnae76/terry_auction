@@ -259,11 +259,15 @@ const supplyToken = ref(0);
 /** 수요공급 탭을 한 번이라도 열었나 — 열고 나면 계속 띄워 둔다 */
 const supplySeen = ref(false);
 watch(listView, (v) => { if (v === 'supply') supplySeen.value = true; }, { immediate: true });
+/** 수요분석이 쓰는 기간 — 단추가 아니라 실제로 받아 온 기간(조회를 누른 때의 기간). 단추만 바꾸고 아직 받기 전엔 앞 기간 그대로라
+ *  1년치 자료에 2년 기간이 섞여 '연 157건' · 보유추정 261 같은 엉뚱한 숫자가 잠깐 보였다(2026-11-30 사용자) */
+const supplyMonths = ref(12);
+const supplyRows = computed(() => { const w = tradeWindowOf(asOf.value, supplyMonths.value); const f = w.start.getTime(); const t = w.end.getTime(); return all.value.filter((r) => !r.dealTime || (r.dealTime >= f && r.dealTime <= t)); });
 const supplyEmbed = computed(() => ({
   sido: sido.value, districtCode: districtCode.value, dong: dong.value, kind: kind.value,
-  dealKind: loadedDeal.value, months: periodMonths.value, token: supplyToken.value,
+  dealKind: loadedDeal.value, months: supplyMonths.value, token: supplyToken.value,
   // 수요분석은 따로 국토부에 묻지 않고 이 화면이 받아 둔 같은 거래 · 같은 기준일로 센다(숫자가 하나로)
-  rows: windowRows.value, asOf: asOf.value, label: loadedLabel.value,
+  rows: supplyRows.value, asOf: asOf.value, label: loadedLabel.value,
 }));
 // ===== 웹 '거래상세' — 월별 평균가 추이 + 개별 거래 목록 (조건검색 · 검색어를 따른다, 계약해제 제외) =====
 const dealBase = computed(() => searched.value.filter((r) => r.kind !== '계약해제'));
@@ -487,7 +491,7 @@ const saveFilters = async () => {
 // ===== 웹 — 마지막으로 받은 자료를 이 브라우저에 남겨 새로고침해도 요약 · 지역별 분석 · 유형분포가 그대로 (composables/useScreenSnapshot) =====
 type Snapshot = {
   sido: string; districtCode: string; kind: Kind; dong: string; dealKind: 'sale' | 'jeonse';
-  rows: DongTradeDetailRow[]; dongNames: string[]; period: { from: string; to: string };
+  rows: DongTradeDetailRow[]; dongNames: string[]; period: { from: string; to: string }; months?: number;
   loadedLabel: string;
   /** 조회 기준 시각 — 예전 저장본에는 없어서 savedAt 으로 갈음한다 */
   asOf?: number; savedAt?: number;
@@ -497,7 +501,7 @@ const saveSnapshot = () => {
   if (!webEmbed) return;
   void snap.save({
     sido: sido.value, districtCode: districtCode.value, kind: kind.value, dong: dong.value, dealKind: loadedDeal.value,
-    rows: all.value, dongNames: dongNames.value, period: period.value, loadedLabel: loadedLabel.value, asOf: asOf.value,
+    rows: all.value, dongNames: dongNames.value, period: period.value, loadedLabel: loadedLabel.value, asOf: asOf.value, months: supplyMonths.value,
   });
 };
 const restoreSnapshot = async () => {
@@ -509,6 +513,7 @@ const restoreSnapshot = async () => {
   dealKind.value = s.dealKind; loadedDeal.value = s.dealKind;
   all.value = s.rows; dongNames.value = s.dongNames; period.value = s.period; loadedLabel.value = s.loadedLabel;
   asOf.value = s.asOf ?? s.savedAt ?? Date.now();
+  supplyMonths.value = [3, 6, 12, 24].includes(Number(s.months)) ? Number(s.months) : 12;
   // 거래랭킹도 되살린 조건으로 받는다 — 빠뜨리면 조회를 다시 누르기 전까지 세 목록이 비어 있었다
   if (s.districtCode) lastQuery.value = { lawd: s.districtCode, kind: s.kind, deal: s.dealKind ?? 'sale' };
   await nextTick();
@@ -779,6 +784,7 @@ const load = async () => {
       dealKind: webEmbed ? dealKind.value : 'sale',
     });
     asOf.value = askedAt;
+    supplyMonths.value = periodMonths.value;
     all.value = res.rows;
     lastQuery.value = { lawd: d.lawdCode, kind: kind.value, deal: webEmbed ? dealKind.value : 'sale' };
     mapRun.value += 1;
