@@ -74,9 +74,14 @@ export const loadKakaoMaps = (): Promise<KakaoMaps | null> => {
     const w = window as unknown as { kakao?: { maps?: KakaoMaps } };
     if (!KAKAO_KEY) { ok(null); return; }
     if (w.kakao?.maps?.LatLng) { ok(w.kakao.maps); return; }
-    const done = (v: KakaoMaps | null) => { window.clearTimeout(t); ok(v); };
-    const t = window.setTimeout(() => ok(null), 6000);
+    const done = (v: KakaoMaps | null) => { window.clearTimeout(t); if (!v) kakaoP = null; ok(v); };
+    // 15초 — 6초는 페이지가 처음 뜰 때 바쁘면 넘겨 브이월드로 바뀌었고, 그 실패를 기억해 새로고침 전까지 계속 브이월드였다(2026-11-30 사용자).
+    // 못 기다렸으면 기억하지 않는다(kakaoP = null) — 스크립트는 그대로 받고 있어 다음 지도부터는 카카오
+    const t = window.setTimeout(() => { kakaoP = null; ok(null); }, 15000);
+    const had = document.querySelector('script[data-kakao-maps]') as HTMLScriptElement | null;
+    if (had) { had.addEventListener('load', () => { try { w.kakao!.maps!.load(() => done(w.kakao!.maps!)); } catch { done(null); } }); return; }
     const s = document.createElement('script');
+    s.dataset.kakaoMaps = '1';
     s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(KAKAO_KEY)}&autoload=false&libraries=services`;   // services — 장소 · 주소 검색(지도 도구)
     s.async = true;
     s.onload = () => { try { w.kakao!.maps!.load(() => done(w.kakao!.maps!)); } catch { done(null); } };
