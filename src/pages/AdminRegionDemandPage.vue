@@ -433,18 +433,20 @@ const aucSold = computed(() => {
   if (dealKind.value !== 'sale' || aucN.value === null) return null;
   // 낙찰분석이 맞춰 둔 값이 있으면 그대로(두 화면 같은 숫자). 아직 그 탭을 안 열었으면 아래에서 같은 함수로 계산
   const shared = aucSoldShared.value[soldKey(dongFilter.value, months.value)];
-  if (shared != null) return { n: shared, est: 0, wait: 0 };
+  if (shared != null) return { n: shared.n, rows: shared.rows, est: 0, wait: 0 };
   // 호실 목록을 아직 받는 지번이 있으면 '계산 중' — 맞추는 셈은 낙찰분석과 같은 함수(auctionNear.matchAllAfter, 거래 한 건은 낙찰 한 건에만)
   const wait = aucAll.value.filter((a) => a.lot && a.ho && laterSales(a).length && !aucUnits.value[a.lot]).length;
-  if (wait) return { n: 0, est: 0, wait };
+  if (wait) return { n: 0, rows: 0, est: 0, wait };
   const pool = (props.embed?.rows ?? []).filter((r) => r.umdNm === dongFilter.value && r.kind !== '계약해제');
   const hit = matchAllAfter(aucAll.value, pool, (r) => unitLabelOf(aucUnits.value[r.jibun] ?? [], r.areaM2, r.floorNum),
     (r) => [r.contractDate, r.jibun, r.priceWon, r.floorNum, Math.round(r.areaM2 * 100)].join('|'));
   let n = 0; let est = 0;
   aucList.value.forEach((a) => { const h = hit.get(a.i); if (h) { n += 1; if (h.est) est += 1; } });
   // 실거래분석이 아직 안 열렸어도 다음엔 바로 — 같은 열쇠로 남긴다
-  aucSoldShared.value = { ...aucSoldShared.value, [soldKey(dongFilter.value, months.value)]: n };
-  return { n, est, wait: 0 };
+  // 매도 기준 — 이 기간 매매 가운데 낙찰된 집을 판 거래(낙찰은 기간 전이어도, 낙찰 뒤 2년 안). 짝은 1:1 이라 맞춘 수 = 그 거래 수
+  const rows = hit.size;
+  aucSoldShared.value = { ...aucSoldShared.value, [soldKey(dongFilter.value, months.value)]: { n, rows } };
+  return { n, rows, est, wait: 0 };
 });
 /** 센 기간 'YY.MM.DD~YY.MM.DD' — 실거래 창(period)과 같다 */
 const aucSpan = computed(() => { const f = (x: string) => (x.length === 8 ? `${x.slice(2, 4)}.${x.slice(4, 6)}.${x.slice(6, 8)}` : ''); return `${f(period.value.from)}~${f(period.value.to)}`; });
@@ -454,23 +456,23 @@ const aucCell = computed(() => {
   const sale = dealKind.value === 'sale';
   const so = aucSold.value;
   const ready = sale && n !== null && !!so && !so.wait;
-  const v = ready && deals > 0 ? (so!.n / deals) * 100 : -1;
+  // 매도 기준(2026-11-30 사용자) — 이 기간 매매 가운데 경매로 낙찰된 집을 판 거래 ÷ 실거래. 실거래분석 범례 '낙찰 후 매도 N 포함'과 같은 숫자
+  const v = ready && deals > 0 ? (so!.rows / deals) * 100 : -1;
   const value = !sale ? '-' : n === null || (so && so.wait) ? '받는 중' : v >= 0 ? `${dec1(v)}%` : '-';
-  // 보유추정 — 낙찰 뒤 매매를 못 찾은 사건(낙찰자가 아직 가진 집, 전세를 준 집도 든다). 몇 개월치 = 보유추정 ÷ 한 달 실거래(실거래 ÷ 개월)
+  // 보유추정 — 이 기간에 낙찰받고 아직 팔지 않은 집(전세를 준 집도 든다). 몇 개월치 = 보유추정 ÷ 한 달 실거래
   const left = ready ? Math.max(0, n! - so!.n) : 0;
   const perMonth = deals > 0 && months.value > 0 ? deals / months.value : 0;
   const calc = !sale ? '매매로 조회했을 때 계산합니다' : !ready ? '낙찰 자료를 받는 중입니다'
-    : `낙찰 뒤 매도 ${so!.n.toLocaleString('ko-KR')}건 ÷ 실거래 ${deals.toLocaleString('ko-KR')}건 = ${v >= 0 ? `${dec1(v)}%` : '-'}`;
+    : `낙찰 후 매도 ${so!.rows.toLocaleString('ko-KR')}건 ÷ 실거래 ${deals.toLocaleString('ko-KR')}건 = ${v >= 0 ? `${dec1(v)}%` : '-'}`;
   const tip: TipRow[] = [
     ['뜻', '이 동 실거래 가운데 경매로 낙찰된 집을 되판 거래가 얼마나 되나'],
     ['계산', calc],
-    ['매도', `같은 기간 낙찰 사건 가운데 낙찰 뒤 같은 집(같은 지번 · 같은 호)이 매매된 사건${ready && so!.est ? `(호수 추정 ${so!.est}건 포함)` : ''}. 사건 하나당 한 번, 거래 한 건은 낙찰 한 건에만 맞춥니다`],
-    ['보유추정', ready ? `낙찰 ${n!.toLocaleString('ko-KR')}건 − 매도 ${so!.n.toLocaleString('ko-KR')}건 = ${left.toLocaleString('ko-KR')}건(낙찰자가 아직 가진 집, 전세를 준 집도 듭니다)` : '-'],
+    ['낙찰 후 매도', '이 기간 매매 가운데 경매로 낙찰된 집(같은 지번 · 같은 호)을 판 거래 — 낙찰은 이 기간 전이어도, 낙찰 뒤 2년 안 매도만'],
+    ['보유추정', ready ? `이 기간 낙찰 ${n!.toLocaleString('ko-KR')}건 가운데 아직 팔지 않은 ${left.toLocaleString('ko-KR')}건(전세를 준 집도 듭니다)` : '-'],
     ['개월치', ready && perMonth > 0 ? `보유추정 ${left.toLocaleString('ko-KR')}건 ÷ 한 달 실거래 ${dec1(perMonth)}건 = 약 ${dec1(left / perMonth)}개월 — 보유추정이 모두 매물로 나오면 지금 거래 속도로 다 팔리는 데 걸리는 기간` : '-'],
-    ['범위', `같은 동 · 같은 종류 · ${aucSpan.value}(조회일 기준 ${months.value}개월, 실거래와 같은 기간) · 실거래는 계약해제 제외`],
+    ['범위', `같은 동 · 같은 종류 · ${aucSpan.value}(조회일 기준 ${months.value}개월) · 실거래는 계약해제 제외`],
   ];
-  // 칸 오른쪽 — 낙찰 / 매도 한 줄, 그 밑에 보유추정 · 몇 개월치(2026-11-30 사용자: 기준선 뺌, 낙찰분석 범례와 같은 말)
-  const line = n === null ? '' : `낙찰 ${n.toLocaleString('ko-KR')}건 / 매도 ${so && !so.wait ? `${so.n.toLocaleString('ko-KR')}건` : '계산 중'}`;
+  const line = n === null ? '' : so && !so.wait ? `낙찰 후 매도 ${so.rows.toLocaleString('ko-KR')}건 / 실거래 ${deals.toLocaleString('ko-KR')}건` : '계산 중';
   const note = ready ? `보유추정 ${left.toLocaleString('ko-KR')}건${perMonth > 0 ? ` · 약 ${dec1(left / perMonth)}개월치` : ''}` : '';
   return { value, tip, line, note };
 });

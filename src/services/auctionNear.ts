@@ -113,5 +113,5 @@ export const matchAllAfter = <R extends { jibun: string; contractDate: string }>
 
 /** 낙찰분석(시세예측 지역으로)이 맞춰 둔 '그 기간 낙찰 중 매도된 건수' — 수요분석 경매 물건 비중 칸이 그대로 가져다 쓴다(두 화면 숫자를 하나로, 2026-11-29 사용자).
  *  열쇠 soldKey(동, 개월, 오늘) */
-export const aucSoldShared = shallowRef<Record<string, number>>({});
+export const aucSoldShared = shallowRef<Record<string, { /** 기간 안 낙찰 중 팔린 사건(보유추정 셈) */ n: number; /** 기간 안 매매 가운데 낙찰된 집을 판 거래(경매 물건 비중 · 실거래분석 '낙찰 후 매도 N 포함', 2026-11-30 매도 기준) */ rows: number }>>({});
 export const soldKey = (dong: string, months: number) => `${dong}|${months}|${new Date().toISOString().slice(0, 10)}`;

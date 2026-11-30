@@ -492,11 +492,13 @@ const aucAfter = computed(() => {
   return out;
 });
 // 지역으로(동 전체) — 조회 기간 안 낙찰 중 매도된 건수를 수요분석에 넘긴다(그 칸이 따로 계산하지 않고 이 값을 쓴다)
-watch([aucAfter, aucRaw, viewMonths], () => {
+watch([aucAfter, aucRaw, viewMonths, allRows], () => {
   if (!props.dongOnly || !aucOn.value || !region.value?.dong || !aucRaw.value.length) return;
   const from = fromOf(viewMonths.value);
   const n = aucRaw.value.filter((a) => a.ymd >= from && aucAfter.value.get(a.i)?.k === 'sell').length;
-  aucSoldShared.value = { ...aucSoldShared.value, [soldKey(region.value.dong, viewMonths.value)]: n };
+  // 매도 기준 — 동 전체 매매(필터 없이) 가운데 낙찰된 집을 판 거래. 수요분석 경매 물건 비중이 이 값을 쓴다
+  const rows = allRows.value.filter((r) => r.group === '매매' && resaleOf.value.has(rowKey(r))).length;
+  aucSoldShared.value = { ...aucSoldShared.value, [soldKey(region.value.dong, viewMonths.value)]: { n, rows } };
 });
 /** 실거래 줄 → 그 집 낙찰(낙찰 후 매도인 매매 줄만) */
 const resaleOf = computed(() => { const m = new Map<string, AucRec>(); aucRaw.value.forEach((a) => { const x = aucAfter.value.get(a.i); if (x?.k === 'sell') m.set(rowKey(x.r), a); }); return m; });
