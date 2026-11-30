@@ -115,7 +115,7 @@ const box = (o: PinOpts) => {
 };
 /** 가벼운 점 — 색 · 지름(px) · 고른 점 테두리. HTML 상자가 아니라 지도 기본 표식이라 수백 개여도 가볍다(2026-11-29 시세예측) */
 /** hollow — 흰 안 + color 테두리(속 빈 원). 아니면 color 로 채우고 흰 테두리. ring — 고른 점 바깥 테두리 */
-export type DotStyle = { /** 화면에서 좌표로부터 옮겨 그리기(px) — 같은 지번의 동별 점을 둘레에 놓는다(2026-11-30) */ dx?: number; dy?: number; color: string; size: number; ring?: string; hollow?: boolean; /** 흰 대신 이 색 테두리(낙찰 후 매도 — 파란 실거래 점에 빨간 테두리) */ edge?: string };
+export type DotStyle = { /** 화면에서 좌표로부터 옮겨 그리기(px) — 같은 지번의 동별 점을 둘레에 놓는다(2026-11-30) */ dx?: number; dy?: number; color: string; size: number; ring?: string; hollow?: boolean; /** 빨간 테두리 + 왼쪽 반만 색(보유추정) */ half?: boolean; /** 흰 대신 이 색 테두리(낙찰 후 매도 — 파란 실거래 점에 빨간 테두리) */ edge?: string };
 export type DotOpts = DotStyle & { z?: number; onClick?: () => void };
 export interface DotHandle {
   set(s: DotStyle): void;
@@ -155,17 +155,20 @@ const kakaoView = (k: KakaoMaps, el: HTMLElement, opts: MapOpts): MapView => {
   // 점 그림 — 같은 색 · 크기는 한 번만 만든다
   const dotImgs = new Map<string, unknown>();
   const dotImage = (st: DotStyle) => {
-    const key = `${st.color}|${st.size}|${st.ring ?? ''}|${st.hollow ? 1 : 0}|${st.edge ?? ''}|${st.dx ?? 0}|${st.dy ?? 0}`;
+    const key = `${st.color}|${st.size}|${st.ring ?? ''}|${st.hollow ? 1 : 0}|${st.half ? 1 : 0}|${st.edge ?? ''}|${st.dx ?? 0}|${st.dy ?? 0}`;
     let im = dotImgs.get(key);
     if (!im) {
       // 색이 보이는 지름 = size 로 모든 점을 맞춘다 — 채운 점(파랑 · 초록)의 흰 테두리는 지름 바깥에 붙인다.
       // 흰 테두리를 안쪽에 넣었더니 지도 위에선 흰 테두리가 묻혀 파란 점이 빨간 테두리 점보다 작아 보였다(2026-11-30 사용자 '테두리 크기 정도로')
       const colorEdge = !!(st.hollow || st.edge);
-      const ew = colorEdge ? 0 : 1;   // 흰 테두리 폭(바깥) — 점을 6으로 줄이며 1.5 → 1
+      const ew = colorEdge && !st.half ? 0 : 1;   // 흰 테두리 폭(바깥) — 점을 6으로 줄이며 1.5 → 1
       const sw = st.size <= 7 ? 1.2 : 2.2;   // 색 테두리 폭 — 작은 점은 얇게(1.6 도 두껍다, 2026-11-30 사용자)
       const rw = st.ring ? 2 : 0; const S = Math.ceil(st.size + ew * 2 + rw * 2); const c = S / 2;
       const ring = st.ring ? `<circle cx="${c}" cy="${c}" r="${st.size / 2 + ew + rw / 2}" fill="none" stroke="${st.ring}" stroke-width="${rw}"/>` : '';
-      const dot = colorEdge
+      const r0 = st.size / 2;
+      const dot = st.half   // 흰 바깥 테두리 · 흰 바탕 · 왼쪽 반 색 · 색 테두리 — 겉 크기는 채운 점과 같다
+        ? `<circle cx="${c}" cy="${c}" r="${r0 + ew}" fill="#fff"/><path d="M${c} ${c - r0}A${r0} ${r0} 0 0 0 ${c} ${c + r0}Z" fill="${st.color}"/><circle cx="${c}" cy="${c}" r="${r0 - sw / 2}" fill="none" stroke="${st.color}" stroke-width="${sw}"/>`
+        : colorEdge
         ? `<circle cx="${c}" cy="${c}" r="${st.size / 2 - sw / 2}" fill="${st.hollow ? '#fff' : st.color}" stroke="${st.hollow ? st.color : st.edge}" stroke-width="${sw}"/>`
         : `<circle cx="${c}" cy="${c}" r="${st.size / 2 + ew}" fill="#fff"/><circle cx="${c}" cy="${c}" r="${st.size / 2}" fill="${st.color}"/>`;
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}">${ring}${dot}</svg>`;

@@ -1116,8 +1116,9 @@ const UN = '#16a34a|un';   // 보유추정 — 초록 원 + 흰 테두리(2026-1
 const SOLD = '#e03131|sold';
 const DOT = { blue: '#2b6df3', off: '#b8bfcc', sold: SOLD, rent: '#16a34a', un: UN };
 const DOT_SIZE = 6; const DOT_ON = 7;   // 9 → 6(3분의 1 줄임, 2026-11-30 사용자 '점이 너무 커')
- const DOT_RING = '#111827';   // 고른 점은 조금만 키우고 퍼지는 고리로 보이게(2026-11-29 사용자) const DOT_RING = '#111827';
-const dotStyle = (color: string, size: number, ring?: string): DotStyle => (color === UN ? { color: '#16a34a', size, ring } : color === SOLD ? { color: '#e03131', hollow: true, size, ring } : { color, size, ring });
+const DOT_RING = '#111827';   // 고른 점은 조금만 키우고 퍼지는 고리로 보이게(2026-11-29 사용자)
+// 매도 = 빨강 꽉(파란 실거래 점과 같은 꼴 · 크기), 보유추정 = 빨간 테두리 + 왼쪽 반만 빨강(아직 들고 있다, 2026-11-30 사용자)
+const dotStyle = (color: string, size: number, ring?: string): DotStyle => (color === UN ? { color: '#e03131', half: true, size, ring } : color === SOLD ? { color: '#e03131', size, ring } : { color, size, ring });
 type Off = { dx: number; dy: number };
 const pinH = new Map<string, { h: DotHandle; at: LatLng; color: string; z: number; onZ: number; off: Off }>();
 let onKey = '';
