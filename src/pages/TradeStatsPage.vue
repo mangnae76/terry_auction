@@ -329,7 +329,7 @@ const ensureMap = async () => {
         mv = v; if (v.native) kTools.value = markRaw(v.native); if (last) v.fitPoints(last, webEmbed ? 12 : 40, 14, false);
         // 멀리 보기는 한국 전체까지만(카카오 13단계) — 더 빼면 지도 조각이 없는 빈 바다 · 흰 칸이 보였다(2026-12-01 사용자)
         if (v.native) (v.native.map as unknown as { setMaxLevel: (n: number) => void }).setMaxLevel(MAX_LEVEL);
-        if (ZOOM_V2 && v.native) { const nat = v.native as unknown as { k: { event: { addListener: (m: unknown, e: string, f: () => void) => void } }; map: { getLevel: () => number } }; nat.k.event.addListener(nat.map, 'zoom_changed', () => { mapLevel.value = nat.map.getLevel(); }); mapLevel.value = nat.map.getLevel(); }
+        if (v.native) { const nat = v.native as unknown as { k: { event: { addListener: (m: unknown, e: string, f: () => void) => void } }; map: { getLevel: () => number } }; nat.k.event.addListener(nat.map, 'zoom_changed', () => { mapLevel.value = nat.map.getLevel(); }); mapLevel.value = nat.map.getLevel(); }
       });
   }
   await mvP;
@@ -344,26 +344,24 @@ const drawMap = async (fit = true) => {
   const drawnShapes = new Set<string>();
 
   const plotted: LatLng[] = [];
-  // 지도에는 받아 온 동을 모두 찍는다 — 다섯 줄은 왼쪽 목록에서만 추린다
+  // 확대 단계에 따라 묶어 그린다(2026-12-01 사용자, 참고 지도와 같은 단계) — 멀리 시도, 중간 시군구, 가까이 읍면동(군의 리는 면으로 묶음).
+  // 경계는 동(읍면동) 모양을 그 묶음 값 색으로 채운다 — 같은 경계(군의 리 → 면)는 한 번만
+  const mode = zoomUnit.value;
   allRankedRows.value.forEach((row) => {
     if (row.lat == null || row.lng == null) return;
     const at = { lat: row.lat, lng: row.lng };
-    // 동그라미 대신 동 경계를 순위 색으로 채운다(2026-12-01 사용자) — 같은 경계(군의 리 → 면)는 한 번만, 순위가 높은 동 색으로
-    const [, cTo] = paletteColors(row.rank);
+    const unit = zoomUnits.value.get(unitKeyOf(row.region, mode));
     const shape = dongShapes.value[row.region];
     if (shape && shape.length >= 3) {
       const sk = `${shape[0].lat.toFixed(5)},${shape[0].lng.toFixed(5)},${shape.length}`;
       if (!drawnShapes.has(sk)) {
         drawnShapes.add(sk);
-        if (!ZOOM_V2) v.polygon(shape, { color: cTo, weight: 1.5, fillOpacity: 0.22 });
-        else if (sidoMode.value) v.polygon(shape, { color: SIDO_COLOR, weight: 0.3, fillOpacity: 0.7 });   // 시도 — 그 시도 동들을 한 색으로
-        else if (guMode.value) { const gu = v2Gus.value.get(guOf(row.region)); v.polygon(shape, { color: v2Color(gu ? v2Val(gu) : 0), weight: 0.5, fillOpacity: 0.7 }); }   // 구 — 그 구 동들을 같은 색으로(구 경계 대신)
-        else v.polygon(shape, { color: v2Color(v2Val({ count: row.count, ps: row.priceSum, pc: row.priceCount, us: row.unitSum, uc: row.unitCount })), weight: 1, fillOpacity: 0.6 });
+        v.polygon(shape, { color: unit ? zoomColor(zoomVal(unit)) : V2_COLORS[0], weight: mode === 'dong' ? 1 : 0.4, fillOpacity: mode === 'dong' ? 0.6 : 0.7 });
       }
     }
-    if (guMode.value) { plotted.push(at); return; }   // 구로 볼 때는 동 이름표를 안 단다
-
-    // 말풍선은 띄우지 않는다 — 누르면 왼쪽 판이 그 동 것으로 바뀐다
+    plotted.push(at);
+    // 읍면동 단위에서 리로 묶이지 않은 동은 순위 알약 — 누르면 왼쪽 판이 그 동 것으로 바뀐다
+    if (mode !== 'dong' || !unit || unit.merged) return;
     const pin = v.pin(at, {
       className: 'trade-map-marker-wrap',
       html: makePin(row),
@@ -372,19 +370,13 @@ const drawMap = async (fit = true) => {
       onClick: () => { selectedRegion.value = selectedRegion.value === row.region ? null : row.region; },
     });
     markerByRegion.set(row.region, { pin, at });
-    plotted.push(at);
   });
-  if (sidoMode.value) {   // 시도 이름표 하나 — 동 좌표 가운데, 누르면 그 시도 범위로
-    const u = v2Sido.value;
-    if (u.pts.length) {
+  // 묶음 이름표 — 동 좌표 가운데, 누르면 그 묶음 범위로 확대(→ 한 단계 아래로 바뀐다)
+  {
+    zoomUnits.value.forEach((u) => {
+      if (!u.pts.length || (mode === 'dong' && !u.merged)) return;
       const at = { lat: u.pts.reduce((a, p) => a + p.lat, 0) / u.pts.length, lng: u.pts.reduce((a, p) => a + p.lng, 0) / u.pts.length };
-      v.pin(at, { className: 'trade-map-marker-wrap', html: `<div class="trade-map-pin gu" style="background:#1e3a8a;color:#fff"><b>${u.key}</b><span>${v2Fmt(v2Val(u))}</span></div>`, size: [140, 26], z: 10, onClick: () => { v.fitPoints(u.pts, 40, 14); } });
-    }
-  } else if (guMode.value) {   // 구 이름표 — 동 좌표 가운데, 누르면 그 구로 확대(→ 동 단위로 바뀐다)
-    v2Gus.value.forEach((u) => {
-      if (!u.pts.length) return;
-      const at = { lat: u.pts.reduce((a, p) => a + p.lat, 0) / u.pts.length, lng: u.pts.reduce((a, p) => a + p.lng, 0) / u.pts.length };
-      v.pin(at, { className: 'trade-map-marker-wrap', html: `<div class="trade-map-pin gu" style="background:#1e3a8a;color:#fff"><b>${u.key}</b><span>${v2Fmt(v2Val(u))}</span></div>`, size: [112, 26], z: 10, onClick: () => { v.fitPoints(u.pts, 40, 14); } });
+      v.pin(at, { className: 'trade-map-marker-wrap', html: `<div class="trade-map-pin gu" style="background:#1e3a8a;color:#fff"><b>${u.key}</b><span>${v2Fmt(zoomVal(u))}</span></div>`, size: [140, 26], z: 10, onClick: () => { v.fitPoints(u.pts, 40, 14); } });
     });
   }
   void loadShapes();   // 경계를 아직 안 받은 동만 받아 다시 그린다
@@ -405,11 +397,7 @@ const drawMap = async (fit = true) => {
 };
 
 // 값만 바꿔 그린다 — 지도 위치 · 확대는 그대로
-watch(pinMetric, () => {
-  if (ZOOM_V2) { void drawMap(false); return; }
-  allRankedRows.value.forEach((row) => { markerByRegion.get(row.region)?.pin.setHtml(makePin(row)); });
-  markSelectedPin();
-});
+watch(pinMetric, () => { void drawMap(false); });
 /** 웹 — 고른 알약은 커지며 파란 테두리가 퍼지고 맨 앞으로, 나머지 알약은 흐리게 */
 const markSelectedPin = () => {
   if (!webEmbed) return;
@@ -430,47 +418,52 @@ const focusRegion = (region: string) => {
   if (!marker || !mv) return;
   mv.focus(marker.at, 13);
 };
-// ===== 시안(2026-12-01) — 멀리 보면 시군구, 가까이 보면 동. 주소에 ?rkv2=1 을 붙인 브라우저에서만(회원 화면은 그대로) =====
+// ===== 확대 단계별 묶음(2026-12-01) — 멀리 시도 → 시군구 → 가까이 읍면동(참고 지도: 1km 막대까지 읍면동 · 2~8km 시군구 · 10km~ 시도) =====
+/** 멀리 보기는 한국 전체까지만(카카오 13단계) — 더 빼면 지도 조각이 없는 빈 바다 · 흰 칸이 보였다 */
 const MAX_LEVEL = 13;
-const ZOOM_V2 = (() => { try { const q = new URLSearchParams(location.search).get('rkv2'); if (q === '1') localStorage.setItem('tsp.v2', '1'); if (q === '0') localStorage.removeItem('tsp.v2'); return localStorage.getItem('tsp.v2') === '1'; } catch { return false; } })();
-/** 카카오 확대 단계(숫자가 클수록 멀리) — 이 단계 이상이면 시군구로 */
-const GU_LEVEL = 9;
-/** 시도로 묶어 보는 단계 — 지금은 한 번에 시도 하나만 조회하니 그 시도 이름표 하나 */
-const SIDO_LEVEL = 11;
+/** 카카오 확대 단계(숫자가 클수록 멀리) — 이 단계 이상이면 그 단위로 묶는다 */
+const SIDO_LEVEL = 10;
+const GU_LEVEL = 7;
 const mapLevel = ref(0);
-const guOf = (region: string) => baseDistricts.value.find((d) => region.startsWith(`${d.label} `))?.label ?? '';
-const guMode = computed(() => ZOOM_V2 && isAllDistricts.value && mapLevel.value >= GU_LEVEL);
-const sidoMode = computed(() => guMode.value && mapLevel.value >= SIDO_LEVEL);
-const SIDO_COLOR = '#2563eb';
-type V2Unit = { key: string; count: number; ps: number; pc: number; us: number; uc: number; pts: LatLng[] };
-const v2Gus = computed(() => {
+type ZoomUnitKind = 'sido' | 'gu' | 'dong';
+const zoomUnit = computed<ZoomUnitKind>(() => (mapLevel.value >= SIDO_LEVEL ? 'sido' : mapLevel.value >= GU_LEVEL ? 'gu' : 'dong'));
+const guOf = (region: string) => (isAllDistricts.value ? baseDistricts.value.find((d) => region.startsWith(`${d.label} `))?.label ?? '' : selectedDistrict.value);
+/** 군의 리 → 그 면(마지막 낱말이 '…리'면 뗀다) */
+const emdOf = (region: string) => { const t = region.split(' '); return t.length >= 2 && /리$/.test(t[t.length - 1]) ? t.slice(0, -1).join(' ') : region; };
+const unitKeyOf = (region: string, kind: ZoomUnitKind) => (kind === 'sido' ? selectedSido.value : kind === 'gu' ? (guOf(region) || region) : emdOf(region));
+type V2Unit = { key: string; count: number; ps: number; pc: number; us: number; uc: number; pts: LatLng[]; rows: number; merged: boolean };
+const zoomUnits = computed(() => {
+  const kind = zoomUnit.value;
   const m = new Map<string, V2Unit>();
   allRankedRows.value.forEach((r) => {
-    const g = guOf(r.region); if (!g) return;
-    const u = m.get(g) ?? { key: g, count: 0, ps: 0, pc: 0, us: 0, uc: 0, pts: [] };
-    u.count += r.count; u.ps += r.priceSum; u.pc += r.priceCount; u.us += r.unitSum ?? 0; u.uc += r.unitCount ?? 0;
+    const k = unitKeyOf(r.region, kind);
+    const u = m.get(k) ?? { key: k, count: 0, ps: 0, pc: 0, us: 0, uc: 0, pts: [], rows: 0, merged: false };
+    u.count += r.count; u.ps += r.priceSum; u.pc += r.priceCount; u.us += r.unitSum ?? 0; u.uc += r.unitCount ?? 0; u.rows += 1;
+    if (k !== r.region) u.merged = true;
     if (r.lat != null && r.lng != null) u.pts.push({ lat: r.lat, lng: r.lng });
-    m.set(g, u);
+    m.set(k, u);
   });
   return m;
 });
-const v2Sido = computed<V2Unit>(() => {
-  const u: V2Unit = { key: selectedSido.value, count: 0, ps: 0, pc: 0, us: 0, uc: 0, pts: [] };
-  v2Gus.value.forEach((g) => { u.count += g.count; u.ps += g.ps; u.pc += g.pc; u.us += g.us; u.uc += g.uc; u.pts.push(...g.pts); });
-  return u;
-});
-const v2Val = (u: { count: number; ps?: number; pc?: number; us?: number; uc?: number }) => (pinMetric.value === 'avg' ? ((u.pc ?? 0) > 0 ? (u.ps ?? 0) / (u.pc ?? 1) : 0) : pinMetric.value === 'unit' ? ((u.uc ?? 0) > 0 ? (u.us ?? 0) / (u.uc ?? 1) : 0) : u.count);
+const zoomVal = (u: { count: number; ps?: number; pc?: number; us?: number; uc?: number }) => (pinMetric.value === 'avg' ? ((u.pc ?? 0) > 0 ? (u.ps ?? 0) / (u.pc ?? 1) : 0) : pinMetric.value === 'unit' ? ((u.uc ?? 0) > 0 ? (u.us ?? 0) / (u.uc ?? 1) : 0) : u.count);
 const V2_COLORS = ['#dbeafe', '#93c5fd', '#60a5fa', '#2563eb', '#1e3a8a'];
-/** 지금 보이는 단위(구 또는 동)의 값으로 다섯 단계 — 같은 수가 되도록 나눈다 */
-const v2Bins = computed(() => {
-  const vals = (guMode.value ? [...v2Gus.value.values()].map(v2Val) : allRankedRows.value.map((r) => v2Val({ count: r.count, ps: r.priceSum, pc: r.priceCount, us: r.unitSum, uc: r.unitCount }))).filter((v) => v > 0).sort((a, b) => a - b);
-  if (!vals.length) return [] as number[];
+/** 지금 보이는 단위의 값으로 다섯 단계 — 같은 수가 되도록 나눈다(묶음이 하나뿐이면 한 색) */
+const zoomBins = computed(() => {
+  const vals = [...zoomUnits.value.values()].map(zoomVal).filter((v) => v > 0).sort((a, b) => a - b);
+  if (vals.length < 2) return [] as number[];
   return [1, 2, 3, 4].map((i) => vals[Math.min(vals.length - 1, Math.floor((vals.length * i) / 5))]);
 });
-const v2Color = (v: number) => { const b = v2Bins.value; let i = 0; while (i < b.length && v >= b[i]) i += 1; return V2_COLORS[Math.min(i, 4)]; };
+const zoomColor = (v: number) => { const b = zoomBins.value; if (!b.length) return V2_COLORS[3]; let i = 0; while (i < b.length && v >= b[i]) i += 1; return V2_COLORS[Math.min(i, 4)]; };
 const v2Fmt = (v: number) => (pinMetric.value === 'count' ? `${Math.round(v).toLocaleString('ko-KR')}건` : pinMetric.value === 'unit' ? `평${manWon(v)}` : shortWon(v));
-const v2Legend = computed(() => { if (sidoMode.value) return [{ c: SIDO_COLOR, t: v2Fmt(v2Val(v2Sido.value)) }]; const b = v2Bins.value; if (!b.length) return []; const edges = [0, ...b]; return V2_COLORS.map((c, i) => ({ c, t: i === 0 ? `~${v2Fmt(edges[1])}` : i < 4 ? `${v2Fmt(edges[i])}~` : `${v2Fmt(edges[4])}~` })); });
-watch([guMode, sidoMode], () => { void drawMap(false); });
+const ZOOM_UNIT_NAME: Record<ZoomUnitKind, string> = { sido: '시도', gu: '시군구', dong: '읍면동' };
+const zoomLegend = computed(() => {
+  const b = zoomBins.value;
+  if (!b.length) { const one = [...zoomUnits.value.values()][0]; return one ? [{ c: V2_COLORS[3], t: v2Fmt(zoomVal(one)) }] : []; }
+  const edges = [0, ...b];
+  // 같은 값 경계가 겹치면(작은 수) 한 줄로
+  return V2_COLORS.map((c, i) => ({ c, t: i === 0 ? `~${v2Fmt(edges[1])}` : `${v2Fmt(edges[i])}~` })).filter((l, i, a) => i === 0 || l.t !== a[i - 1].t);
+});
+watch(zoomUnit, () => { void drawMap(false); });
 /** 동 경계(동마다 한 번, 받는 대로 모아 다시 그린다) — 카카오 지도 위에 VWorld 경계 좌표만 받아 그린다(지도는 카카오 그대로) */
 const dongShapes = ref<Record<string, LatLng[] | null>>({});
 let shapeJob = 0;
@@ -854,7 +847,7 @@ onMounted(async () => {
       <section class="tsp-stage">
         <!-- 감추기는 style 로 — class 를 묶으면 Vue 가 Leaflet 이 붙인 class(leaflet-container …)를 지운다 -->
         <div id="trade-map" class="tsp-map" :style="{ opacity: mapReady ? 1 : 0 }" />
-        <div v-if="ZOOM_V2 && v2Legend.length" class="tsp-v2legend"><b>{{ sidoMode ? '시도' : guMode ? '시군구' : '동' }} · {{ pinMetric === 'avg' ? '매매평균가' : pinMetric === 'unit' ? '평당가' : '거래건수' }}</b><span v-for="l in v2Legend" :key="l.c"><i :style="{ background: l.c }" />{{ l.t }}</span><small>멀리 시도 · 중간 시군구 · 가까이 동</small></div>
+        <div v-if="zoomLegend.length" class="tsp-v2legend"><b>{{ ZOOM_UNIT_NAME[zoomUnit] }} · {{ pinMetric === 'avg' ? '매매평균가' : pinMetric === 'unit' ? '평당가' : '거래건수' }}</b><span v-for="l in zoomLegend" :key="l.c"><i :style="{ background: l.c }" />{{ l.t }}</span><small>줄이면 시군구 · 시도로 묶어요</small></div>
         <KakaoMapTools v-if="kTools && mapReady" :k="kTools.k" :map="kTools.map" />
 
         <aside class="tsp-panel">
