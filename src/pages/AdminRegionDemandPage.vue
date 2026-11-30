@@ -23,7 +23,7 @@ import YmCount from '../components/YmCount.vue';
 import { computed, inject, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../stores/authStore';
-import { aucSoldShared, auctionsOfDong, matchAfter, soldKey, type AucRec } from '../services/auctionNear';
+import { aucSoldShared, auctionsOfDong, matchAllAfter, soldKey, type AucRec } from '../services/auctionNear';
 import { lookupAddress } from '../services/addressLookup';
 import { fetchApartUnits, type ApartUnit } from '../services/vworldApi';
 import { unitLabelOf } from '../services/priceAnalysis';
@@ -389,8 +389,7 @@ const dmResults = computed(() => {
     { id: 'clear' as DmId, metric: 'clear' as const, label: '매물 소화기간', value: v.clearMonths > 0 ? `${dec1(v.clearMonths)}개월` : '-', note: v.clearMonths >= 12 ? `약 ${dec1(v.clearMonths / 12)}년` : '',   /* 1년이 넘으면 몇 년인지 기준 밑에 작게(2026-11-29 사용자) */ grade: v.grades.clear, tip: demandTip('clear', tipScope.value, kind.value === 'apt'), plain: DEMAND_PLAIN.clear },
   ];
 });
-// ===== 경매비중(운영 전용) — 임시 계산식: 낙찰 건수 × 70% ÷ 실거래 건수(예외, 2026-11-28 사용자 · 대조표 6-2) =====
-const AUC_RESALE = 0.7;
+// ===== 경매 물건 비중(운영 전용) — 낙찰 뒤 매도된 사건 ÷ 실거래(2026-11-30 사용자: 70% 임시 비율 · 기준선 뺌, 사건 하나당으로) =====
 const aucShareOn = computed(() => !!props.aucShare && kind.value === 'villa' && !!dongFilter.value);
 /** 같은 동 · 위 조회 기간 안 낙찰 건수 — null 은 받는 중 */
 const aucN = ref<number | null>(null);
@@ -431,16 +430,14 @@ const aucSold = computed(() => {
   // 낙찰분석이 맞춰 둔 값이 있으면 그대로(두 화면 같은 숫자). 아직 그 탭을 안 열었으면 아래에서 같은 함수로 계산
   const shared = aucSoldShared.value[soldKey(dongFilter.value, months.value)];
   if (shared != null) return { n: shared, est: 0, wait: 0 };
-  let n = 0; let est = 0; let wait = 0;
-  aucList.value.forEach((a) => {
-    if (!a.lot || !a.ho) return;
-    const later = laterSales(a); if (!later.length) return;
-    const us = aucUnits.value[a.lot]; if (!us) { wait += 1; return; }
-    // 맞추는 셈은 낙찰사례 탭과 같은 함수(auctionNear.matchAfter)
-    const hit = matchAfter(a, later, (r) => unitLabelOf(us, r.areaM2, r.floorNum));
-    if (hit) { n += 1; if (hit.est) est += 1; }
-  });
-  return { n, est, wait };
+  // 호실 목록을 아직 받는 지번이 있으면 '계산 중' — 맞추는 셈은 낙찰분석과 같은 함수(auctionNear.matchAllAfter, 거래 한 건은 낙찰 한 건에만)
+  const wait = aucList.value.filter((a) => a.lot && a.ho && laterSales(a).length && !aucUnits.value[a.lot]).length;
+  if (wait) return { n: 0, est: 0, wait };
+  const pool = (props.embed?.rows ?? []).filter((r) => r.umdNm === dongFilter.value && r.kind !== '계약해제');
+  const hit = matchAllAfter(aucList.value, pool, (r) => unitLabelOf(aucUnits.value[r.jibun] ?? [], r.areaM2, r.floorNum),
+    (r) => [r.contractDate, r.jibun, r.priceWon, r.floorNum, Math.round(r.areaM2 * 100)].join('|'));
+  let est = 0; hit.forEach((h) => { if (h.est) est += 1; });
+  return { n: hit.size, est, wait: 0 };
 });
 /** 센 기간 'YY.MM.DD~YY.MM.DD' — 실거래 창(period)과 같다 */
 const aucSpan = computed(() => { const f = (x: string) => (x.length === 8 ? `${x.slice(2, 4)}.${x.slice(4, 6)}.${x.slice(6, 8)}` : ''); return `${f(period.value.from)}~${f(period.value.to)}`; });
@@ -448,23 +445,27 @@ const aucCell = computed(() => {
   const deals = navStats.value.deals;
   const n = aucN.value;
   const sale = dealKind.value === 'sale';
-  const v = sale && n !== null && deals > 0 ? (n * AUC_RESALE / deals) * 100 : -1;
-  const value = !sale ? '-' : n === null ? '받는 중' : v >= 0 ? `${dec1(v)}%` : '-';
-  const calc = !sale ? '매매로 조회했을 때 계산합니다' : n === null ? '낙찰 자료를 받는 중입니다'
-    : `낙찰 ${n.toLocaleString('ko-KR')}건 × 70% ÷ 실거래 ${deals.toLocaleString('ko-KR')}건 = ${v >= 0 ? `${dec1(v)}%` : '-'}`;
-  const tip: TipRow[] = [
-    ['뜻', '이 동 실거래에 견줘 경매로 풀린 물량이 얼마나 되나'],
-    ['계산', calc],
-    ['70%', '낙찰된 집 가운데 다시 매물로 나온다고 보는 몫. 정확한 출처 값이 아닌 임시 비율이라 예외로 둡니다'],
-    ['범위', `같은 동 · 같은 종류 · ${aucSpan.value}(조회일 기준 ${months.value}개월, 실거래와 같은 기간) · 실거래는 계약해제 제외`],
-    ['기준', '15% 이하 적합 · 15~30% 주의 · 30% 넘으면 위험'],
-  ];
-  // 이 동 낙찰 건수 — '15% 이하 적합' 밑에 작게. 센 기간(날짜)은 ⓘ 범위 줄에(2026-11-29 사용자)
-  // 낙찰 건수 / 그중 낙찰 뒤 매도 — 한 줄(2026-11-29 사용자). 실거래 건수는 위 거래량 칸에 있어 뺌
   const so = aucSold.value;
-  const note = n === null ? '' : `낙찰 ${n.toLocaleString('ko-KR')}건${so ? ` / 매도 ${so.wait ? '계산 중' : `${so.n.toLocaleString('ko-KR')}건`}` : ''}`;
-  if (so && !so.wait) tip.splice(2, 0, ['매도', `낙찰 ${(n ?? 0).toLocaleString('ko-KR')}건 가운데 낙찰 뒤 같은 집(같은 지번 · 같은 호)이 매매된 것 ${so.n.toLocaleString('ko-KR')}건${so.est ? `(호수 추정 ${so.est}건 포함)` : ''}. 실거래 ${deals.toLocaleString('ko-KR')}건 안에 든 거래`]);
-  return { value, tip, note };
+  const ready = sale && n !== null && !!so && !so.wait;
+  const v = ready && deals > 0 ? (so!.n / deals) * 100 : -1;
+  const value = !sale ? '-' : n === null || (so && so.wait) ? '받는 중' : v >= 0 ? `${dec1(v)}%` : '-';
+  // 보유추정 — 낙찰 뒤 매매를 못 찾은 사건(낙찰자가 아직 가진 집, 전세를 준 집도 든다). 몇 개월치 = 보유추정 ÷ 한 달 실거래(실거래 ÷ 개월)
+  const left = ready ? Math.max(0, n! - so!.n) : 0;
+  const perMonth = deals > 0 && months.value > 0 ? deals / months.value : 0;
+  const calc = !sale ? '매매로 조회했을 때 계산합니다' : !ready ? '낙찰 자료를 받는 중입니다'
+    : `낙찰 뒤 매도 ${so!.n.toLocaleString('ko-KR')}건 ÷ 실거래 ${deals.toLocaleString('ko-KR')}건 = ${v >= 0 ? `${dec1(v)}%` : '-'}`;
+  const tip: TipRow[] = [
+    ['뜻', '이 동 실거래 가운데 경매로 낙찰된 집을 되판 거래가 얼마나 되나'],
+    ['계산', calc],
+    ['매도', `같은 기간 낙찰 사건 가운데 낙찰 뒤 같은 집(같은 지번 · 같은 호)이 매매된 사건${ready && so!.est ? `(호수 추정 ${so!.est}건 포함)` : ''}. 사건 하나당 한 번, 거래 한 건은 낙찰 한 건에만 맞춥니다`],
+    ['보유추정', ready ? `낙찰 ${n!.toLocaleString('ko-KR')}건 − 매도 ${so!.n.toLocaleString('ko-KR')}건 = ${left.toLocaleString('ko-KR')}건(낙찰자가 아직 가진 집, 전세를 준 집도 듭니다)` : '-'],
+    ['개월치', ready && perMonth > 0 ? `보유추정 ${left.toLocaleString('ko-KR')}건 ÷ 한 달 실거래 ${dec1(perMonth)}건 = 약 ${dec1(left / perMonth)}개월 — 보유추정이 모두 매물로 나오면 지금 거래 속도로 다 팔리는 데 걸리는 기간` : '-'],
+    ['범위', `같은 동 · 같은 종류 · ${aucSpan.value}(조회일 기준 ${months.value}개월, 실거래와 같은 기간) · 실거래는 계약해제 제외`],
+  ];
+  // 칸 오른쪽 — 낙찰 / 매도 한 줄, 그 밑에 보유추정 · 몇 개월치(2026-11-30 사용자: 기준선 뺌, 낙찰분석 범례와 같은 말)
+  const line = n === null ? '' : `낙찰 ${n.toLocaleString('ko-KR')}건 / 매도 ${so && !so.wait ? `${so.n.toLocaleString('ko-KR')}건` : '계산 중'}`;
+  const note = ready ? `보유추정 ${left.toLocaleString('ko-KR')}건${perMonth > 0 ? ` · 약 ${dec1(left / perMonth)}개월치` : ''}` : '';
+  return { value, tip, line, note };
 });
 const areaText = (n: number) => (n > 0 ? dec1(n) : '-');
 /** 건축연수 — 햇수식 N년차(올해 − 평균 건축연도 + 1), 위 navStats.age 와 같은 셈 */
@@ -738,8 +739,8 @@ const downloadCsv = () => {
           <!-- 경매비중 — 운영진 · 빌라 · 동을 골랐을 때만. 누르면 낙찰사례 탭으로(대조표 6-1~6-3) -->
           <div v-if="aucShareOn" class="dm-cell dm-auc" role="button" tabindex="0" title="낙찰분석 탭으로" @click="emit('goAuc')" @keydown.enter="emit('goAuc')">
             <span class="adm-chip son-op dm-op">운영</span>
-            <div class="dm-head"><InfoTip :rows="aucCell.tip" under="box" align="end">경매 물건 비중</InfoTip><em class="dm-plain">매물 중 경매 물건 비중</em></div>
-            <div class="dm-body"><b :class="{ wait: aucCell.value === '받는 중' }"><UnitText :text="aucCell.value" /><em class="nbar">|</em><span class="pass-col"><span class="pass">15% 이하 적합</span><small v-if="aucCell.note" class="dm-note">{{ aucCell.note }}</small></span></b></div>
+            <div class="dm-head"><InfoTip :rows="aucCell.tip" under="box" align="end">경매 물건 비중</InfoTip><em class="dm-plain">실거래 중 경매 물건 비중</em></div>
+            <div class="dm-body"><b :class="{ wait: aucCell.value === '받는 중' }"><UnitText :text="aucCell.value" /><em class="nbar">|</em><span class="pass-col"><span class="pass">{{ aucCell.line }}</span><small v-if="aucCell.note" class="dm-note">{{ aucCell.note }}</small></span></b></div>
           </div>
         </div>
               <!-- 종합 의견 — 등급 대신 매물율 × 회전율 네 칸 한 줄(2026-11-10). 매물수를 넣어야 나온다 -->
