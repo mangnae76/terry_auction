@@ -1181,7 +1181,11 @@ const drawMap = () => {
       const sold = aucAfter.value.get(a.i)?.k === 'sell';
       // 전세를 준 집도 안 판 집 — 보유추정과 같은 빨간 점 · 같은 켜고 끄기(2026-11-30 사용자: 간소화)
       if ((!sold && unOff.value) || (sold && soldOff.value)) return;
-      addDot(`a:${a.i}`, spots.value[a.lot]!, sold ? DOT.sold : DOT.un, 2, 60, () => { popFromMap = true; meOpen.value = false; focus.value = ''; focusAuc.value = focusAuc.value === a.i ? null : a.i; });
+      // 집 하나 = 점 하나 — 실거래포함이면 팔린 낙찰은 그 매도 거래 점으로 이미 나온다(낙찰 점을 또 찍어 다채움이 4개 → 5개였다, 2026-11-30 사용자)
+      if (sold && props.aucTab && aucRes.value === '실거래포함') return;
+      // 자리 — 낙찰 주소의 동 건물(단지형 빌라 동 자리를 알면), 아니면 지번
+      const ad = normDong(/(?:,|\s)([0-9A-Za-z가-힣]{1,3})동\s*\d*층?\s*\d+호/.exec(a.addr)?.[1] ?? '');
+      addDot(`a:${a.i}`, (ad && dongSpots.value[a.lot]?.[ad]) || spots.value[a.lot]!, sold ? DOT.sold : DOT.un, 2, 60, () => { popFromMap = true; meOpen.value = false; focus.value = ''; focusAuc.value = focusAuc.value === a.i ? null : a.i; });
     });
     if (!props.dongOnly) mv.pin(m, { className: 'cmp-bub mkd me', html: '<svg class="mk-me" data-j="__me" viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>', onClick: () => { popFromMap = true; focus.value = ''; focusAuc.value = null; meOpen.value = !meOpen.value; }, z: 1000 });
     onKey = ''; syncOn(); drawFocusParcel();
