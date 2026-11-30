@@ -7724,7 +7724,7 @@ span.cal-day.has { cursor: help; }
     const loading = st.sgg && DONG_PEEK[regPeekKey(st.sido, st.sgg, kind)] === null;
     return one('sido', '시 · 도', '시도선택', regSidos(), false)
       + one('sgg', '시 · 군 · 구', '시군구 선택', regSggs(st.sido).map((d) => d.label), !st.sido)
-      + one('dong', '읍 · 면 · 동', loading && !dongs.length ? '불러오는 중…' : '읍면동 선택', dongs, !st.sgg);
+      + one('dong', '읍 · 면 · 동', loading && !dongs.length ? '불러오는 중…' : act === 'ag-reg' && st.sgg ? `구 전체(동 ${dongs.length}곳)` : '읍면동 선택', dongs, !st.sgg);   /* 마이 수집 — 동을 비워 두면 그 구 전체(2026-12-01 사용자) */
   }
   /* 종류 — 도우미가 적은 목록 종류('다세대주택')로. 종류가 없는 예전 물건은 어느 종류에나 */
   const SALE_KIND_RE = { 연립다세대: /다세대|연립|빌라|도시형/, 아파트: /아파트/, 오피스텔: /오피스텔/ };
@@ -8591,7 +8591,7 @@ span.cal-day.has { cursor: help; }
   const AG = { on: false, uid: '', status: null, meta: null, recs: [], cov: [], queue: [], qDraft: '', covOpen: false, covQ: '',
     reg: (() => { const d = { sido: '', sgg: '', dong: '', kind: '연립다세대' }; try { const v = { ...d, ...JSON.parse(localStorage.getItem('ta.web.agent.reg') || '{}') }; if (!['연립다세대', '아파트', '오피스텔'].includes(v.kind)) v.kind = d.kind; return v; } catch (e) { return d; } })(), sending: false, note: '', noteAt: 0, unsub: [], tick: null };
   const AG_SEL_KEY = 'ta.web.agent.sel';
-  const AG_MONTHS = [[6, '6개월'], [12, '12개월'], [24, '24개월']];   /* 수집은 24개월까지(2026-11-03 — 36개월 · 전체는 뺐다) */
+  const AG_MONTHS = [[6, '6개월'], [12, '12개월'], [24, '24개월'], [36, '36개월']];   /* 36개월 되살림(2026-12-01 사용자 — 실거래 · 낙찰분석 2년 보기에 3년치 낙찰이 필요). 전체는 여전히 뺌 */
   /* 고른 사이트 · 기간은 이 브라우저에 남긴다(새로고침해도 그대로). '처음부터새로'는 한 번 쓰고 끈다.
      수집대상은 늘 인근 — 동일지번 물건은 인근 목록에 이미 들어 있어 동일지번 탭이 지번으로 골라 보여 준다(따로 모으지 않음) */
   const agSel = (() => {
@@ -8755,10 +8755,16 @@ span.cal-day.has { cursor: help; }
     return `<div class="ag-qline">${line}${chips || hint ? `<div class="ag-cov">${chips}${hint}</div>` : ''}</div>`;
   }
   /* 고른 동 하나 — 도우미가 탱크옥션 종합검색(그 동 · 매각전부 · 종류)으로 끝까지 모은다 */
-  function agDongItem() {
-    const r = AG.reg; if (!r.sido || !r.sgg || !r.dong) return null;
-    const label = `${AG_SIDO[r.sido] || r.sido} ${r.sgg} ${r.dong}`;
-    return { case: '', dong: label, lawd: regLawd(r.sido, r.sgg), sgg: r.sgg, dongName: r.dong, kind: r.kind, at: Date.now() };
+  function agDongItem(dongName) {
+    const r = AG.reg; const d = dongName || r.dong; if (!r.sido || !r.sgg || !d) return null;
+    const label = `${AG_SIDO[r.sido] || r.sido} ${r.sgg} ${d}`;
+    return { case: '', dong: label, lawd: regLawd(r.sido, r.sgg), sgg: r.sgg, dongName: d, kind: r.kind, at: Date.now() };
+  }
+  /* 구 단위 — 동을 비워 두고 [추가]를 누르면 그 구의 동(최근 거래가 있는 동)을 한꺼번에. 마이는 지금처럼 동마다 차례로 모은다(2026-12-01 사용자 '구 단위로도') */
+  function agGuItems() {
+    const r = AG.reg; if (!r.sido || !r.sgg || r.dong) return null;
+    const list = regDongs(r.sido, r.sgg, r.kind);
+    return list.map((d) => agDongItem(d)).filter(Boolean);
   }
   const AG_REG_KEY = 'ta.web.agent.reg';
   async function agQueueSave(list, note) {
@@ -8771,6 +8777,13 @@ span.cal-day.has { cursor: help; }
     const add = []; const notes = []; const say = (t) => { AG.note = t; AG.noteAt = Date.now(); agPaint(); };
     const dong = agDongItem();
     if (dong) { if (AG.queue.some((q) => agQid(q) === agQid(dong))) notes.push('이미 있는 동 · 종류'); else add.push(dong); }
+    const gu = agGuItems();
+    if (gu) {
+      if (!gu.length) { say('그 구의 동 목록을 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요.'); return; }
+      const fresh = gu.filter((x) => !AG.queue.some((q) => agQid(q) === agQid(x)));
+      if (fresh.length < gu.length) notes.push(`이미 있는 동 ${gu.length - fresh.length}곳`);
+      add.push(...fresh);
+    }
     const v = String(($('agQIn') || {}).value || AG.qDraft || '').replace(/\s+/g, '');
     if (v) {
       if (!/^\d{4}\D*\d+/.test(v)) { say('사건번호를 2026타경503385 꼴로 넣어 주세요.'); return; }
@@ -8779,7 +8792,7 @@ span.cal-day.has { cursor: help; }
     }
     if (!add.length) { say(notes.length ? `${notes.join(' · ')}입니다.` : '동을 고르거나 사건번호를 넣어 주세요.'); return; }
     if (v) AG.qDraft = '';
-    void agQueueSave([...AG.queue, ...add], `수집 목록에 올렸습니다 — ${add.map(agQid).join(' · ')}${add.some((x) => !x.dong) ? ` (${AG.reg.kind})` : ''}`);
+    void agQueueSave([...AG.queue, ...add], `수집 목록에 올렸습니다 — ${gu && add.length > 3 ? `${AG.reg.sgg} 동 ${add.filter((x) => x.dong).length}곳` : add.map(agQid).join(' · ')}${add.some((x) => !x.dong) ? ` (${AG.reg.kind})` : ''}`);
   }
   /* 'web-agent 2026.11.01-4' 가 [2026, 11, 1, 4] 이상인지 */
   const agVerAtLeast = (v, want) => {
