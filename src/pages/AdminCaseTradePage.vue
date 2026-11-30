@@ -43,7 +43,7 @@ const KINDS: Array<{ key: CasePropertyType; label: string }> = [
   { key: 'apt', label: '아파트' },
   { key: 'officetel', label: '오피스텔' },
 ];
-const YEARS = [2, 4, 8, 10];
+const YEARS = [1, 2, 3];   // 실거래는 3년치만 남긴다(2026-12-01 사용자 '전부 3년')
 const PYEONG = 3.305785;
 
 /** inDong — 지역분석 › 경매지번 탭 안에 붙어 쓴다(주소 줄은 지역분석 고르는 줄 자리로, 경로는 지역분석 탭 줄에) */
@@ -58,8 +58,8 @@ const auth = useAuthStore();
 // ===== 주소 한 줄 =====
 const address = ref('');
 const kind = ref<CasePropertyType>('villa');
-// 웹 시세조사는 4년 고정 — 같은 동 유사물건 · 조건분석까지 이 한 번으로 끝난다
-const years = ref(webEmbed ? 4 : 10);
+// 시세조사는 3년 — 실거래를 3년치만 남겨서(2026-12-01, 예전 웹 4년 · 앱 10년)
+const years = ref(3);
 
 const loading = ref(false);
 const errorMsg = ref('');
@@ -877,7 +877,7 @@ const openSnap = (snap: CaseSnapshot) => {
   snapLabel.value = snap.label ?? '';
   address.value = snap.address ?? '';
   kind.value = snap.kind ?? 'villa';
-  years.value = snap.years ?? 10;
+  years.value = Math.min(3, snap.years ?? 3);
   baseArea.value = snap.baseAreaM2 ?? 0;
   price.value = snap.price ?? null;
   rateText.value = String(snap.rate ?? 126);
@@ -1040,7 +1040,7 @@ onMounted(async () => {
   const s = await screen.restore();
   if (!s) return;
   restoringScreen = true;
-  address.value = s.address ?? ''; kind.value = s.kind ?? 'villa'; years.value = webEmbed ? 4 : (s.years ?? 10);
+  address.value = s.address ?? ''; kind.value = s.kind ?? 'villa'; years.value = Math.min(3, s.years ?? 3);
   region.value = s.region ?? null; lot.value = s.lot ?? ''; ho.value = s.ho ?? ''; buildingDong.value = s.buildingDong ?? '';
   price.value = s.price ?? null; // 예전 저장본에 남은 계약해제 줄은 뺀다(없던 거래)
   rows.value = (s.rows ?? []).filter((r) => r.kind !== '계약해제'); dongRows.value = (s.dongRows ?? []).filter((r) => r.kind !== '계약해제'); mode.value = s.mode ?? MODES[0];

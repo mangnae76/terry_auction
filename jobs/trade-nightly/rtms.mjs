@@ -196,6 +196,13 @@ export const supabaseOn = () => !!(process.env.SUPABASE_URL && process.env.SUPAB
 const sbFetch = (path, init) => fetch(`${process.env.SUPABASE_URL}/rest/v1/${path}`, {
   ...init, headers: { apikey: process.env.SUPABASE_SECRET_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal', ...(init.headers ?? {}) },
 });
+/** Supabase 지우기(정리 모드) — 지운 줄 수를 돌려준다 */
+export const sbDelete = async (path) => {
+  if (!supabaseOn()) return 0;
+  const r = await sbFetch(path, { method: 'DELETE', headers: { Prefer: 'count=exact,return=minimal' } });
+  if (!r.ok) throw new Error(`Supabase 지우기 ${r.status} ${(await r.text()).slice(0, 120)}`);
+  return Number(String(r.headers.get('content-range') ?? '').split('/')[1]) || 0;
+};
 /** 실행 기록을 Supabase cache_docs(collection 'jobLog')에 — GitHub 로그는 로그인해야 보여 실패 원인을 못 봤다(2026-12-01). 실패해도 그만 */
 export const saveJobLog = async (id, payload) => {
   if (!supabaseOn()) return;

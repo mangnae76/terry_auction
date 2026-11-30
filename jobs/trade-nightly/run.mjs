@@ -23,9 +23,9 @@
 // 끝나면 DB 전체(사용자 조회분 + 새벽 적재분 — 같은 지역 · 같은 달은 문서 한 장이라 겹치지 않는다)를 세어
 // 대문(로그인 전) 숫자 한 장 publicStats/landing 에 적는다 — '전국 실거래 데이터' · '분석 가능한 단지'
 import { appendFileSync, readFileSync } from 'node:fs';
-import { COLLECTION, KIND_PATHS, PATHS, QuotaError, addLandingDoc, docId, fetchMonth, kindNameOf, regionNames, monthFinalAt, newLandingCount, parseDocId, regionTable, saveJobLog, saveMonthToSupabase, supabaseOn, ymdAgo } from './rtms.mjs';
+import { COLLECTION, KIND_PATHS, PATHS, QuotaError, addLandingDoc, docId, fetchMonth, kindNameOf, regionNames, monthFinalAt, newLandingCount, parseDocId, regionTable, saveJobLog, saveMonthToSupabase, sbDelete, supabaseOn, ymdAgo } from './rtms.mjs';
 
-const HISTORY_MONTHS = Number(process.env.HISTORY_MONTHS) || 49;        // 손품조사 4년치 = 4년 전 그달부터 이번 달까지. 손으로 돌릴 때 줄일 수 있다(인천 1년치 = 13, 2026-11-10)
+const HISTORY_MONTHS = Number(process.env.HISTORY_MONTHS) || 37;   // 3년치(이번 달 포함 37달) — 2026-12-01 사용자 '3년만 남기고'. 예전 49(4년)        // 손품조사 4년치 = 4년 전 그달부터 이번 달까지. 손으로 돌릴 때 줄일 수 있다(인천 1년치 = 13, 2026-11-10)
 const ONLY_EXTRA = process.env.ONLY_EXTRA === '1';   // 손으로 더한 지역(EXTRA_TARGETS)만 — DB 에 있는 다른 지역은 건드리지 않는다
 const MAX_DOC_BYTES = 1_000_000;  // Firestore 문서 한도(1MiB) 안쪽
 const CONCURRENCY = 4;
@@ -46,6 +46,8 @@ const log = (...a) => { const line = [new Date().toISOString().slice(11, 19), ..
 const ONLY_SIDO = (process.env.ONLY_SIDO ?? '').trim();
 const SKIP_EXISTING = process.env.SKIP_EXISTING === '1';
 const JOB_ID = `trade-${process.env.GITHUB_RUN_ID ?? 'local'}`;
+/** 정리 모드(2026-12-01 사용자 '3년치만 남기고 지워') — 이 달(YYYYMM)보다 오래된 실거래 달 묶음 · 줄을 Firebase · Supabase 에서 지운다. 받지는 않는다 */
+const PRUNE_BEFORE = /^\d{6}$/.test(process.env.PRUNE_BEFORE ?? '') ? process.env.PRUNE_BEFORE : '';
 
 if (!serviceKey && !COUNT_ONLY) { console.error('DATA_GO_KR_KEY 가 없습니다'); process.exit(1); }
 
@@ -126,6 +128,32 @@ const main = async () => {
     const snap = await db.collection(COLLECTION).select('savedAt').get();
     snap.docs.forEach((d) => saved.set(d.id, Number(d.get('savedAt')) || 0));
     log(`DB 에 있는 달 문서 ${saved.size.toLocaleString()}개`);
+  }
+  if (PRUNE_BEFORE && !DRY) {
+    const old = [...saved.keys()].filter((id) => { const m = /_(\d{6})$/.exec(id); return m && m[1] < PRUNE_BEFORE; });
+    const yms = [...new Set(old.map((id) => id.slice(-6)))].sort();
+    log(`정리 — ${PRUNE_BEFORE} 전 달 문서 ${old.length.toLocaleString()}개(${yms[0] ?? '-'} ~ ${yms[yms.length - 1] ?? '-'}) 지움 시작`);
+    // Firebase — 달 묶음
+    const bw = db.bulkWriter(); old.forEach((id) => bw.delete(db.collection(COLLECTION).doc(id))); await bw.close();
+    log(`Firebase 달 묶음 ${old.length.toLocaleString()}개 지움`);
+    // Firebase — 기간이 바뀐 단지 이력 캐시(10년 · 4년 열쇠). 하루짜리 캐시라 3년 열쇠로 다시 생긴다
+    let ph = 0;
+    for (const c of ['cachePlaceHistory', 'cachePlaceHistoryV2']) {
+      const snap = await db.collection(c).select().get(); const w = db.bulkWriter(); snap.docs.forEach((d) => { w.delete(d.ref); ph += 1; }); await w.close();
+    }
+    log(`Firebase 단지 이력 캐시 ${ph.toLocaleString()}개 지움`);
+    if (supabaseOn()) {
+      let docs = 0; let rows = 0;
+      for (let i = 0; i < old.length; i += 100) docs += await sbDelete(`cache_docs?collection=eq.${COLLECTION}&id=in.(${old.slice(i, i + 100).map((x) => `"${x}"`).join(',')})`);
+      const sbYms = new Set(yms);
+      for (let y = 2006; y <= Number(PRUNE_BEFORE.slice(0, 4)); y += 1) for (let m = 1; m <= 12; m += 1) { const ym = `${y}${String(m).padStart(2, '0')}`; if (ym < PRUNE_BEFORE) sbYms.add(ym); }
+      for (const ym of [...sbYms].sort()) rows += await sbDelete(`trades?ym=eq.${ym}`);
+      const phs = await sbDelete('cache_docs?collection=in.(cachePlaceHistory,cachePlaceHistoryV2)');
+      log(`Supabase 달 묶음 ${docs.toLocaleString()}개 · 실거래 줄 ${rows.toLocaleString()}줄 · 단지 이력 캐시 ${phs.toLocaleString()}개 지움`);
+    }
+    try { await writeLandingStats(db, await import('firebase-admin/firestore')); } catch (err) { log(`대문 숫자 못 적음 — ${err instanceof Error ? err.message : err}`); }
+    await saveJobLog(JOB_ID, { ok: true, label: 'prune', lines: LOG_LINES });
+    return;
   }
 
   // 대상 지역 · 종류
