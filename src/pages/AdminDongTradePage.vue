@@ -560,6 +560,7 @@ onMounted(async () => {
   if (props.sonMode && [3, 6, 12, 24].includes(Number(regionQ.value?.months))) applyPeriod(Number(regionQ.value!.months));
   prefsLoaded.value = true;
   await restoreSnapshot(); // 마지막으로 본 자료가 있으면 그게 우선
+  if (props.sonMode) void sonGoto();   // 거래랭킹에서 동을 눌러 왔으면 그 동으로(되살린 자료보다 우선)
 });
 
 // ===== 랭킹분석 › 거래랭킹 — 1년 거래건수(정상 + 직거래)를 전년 같은 12개월과 견준다. 24개월을 받는다(겹치는 12개월은 저장본) =====
@@ -842,14 +843,33 @@ watch(rankTop, async (rows) => {
   const add: Record<string, number> = {}; need.forEach((r, i) => { add[r.id] = got[i] ?? -1; });
   rankUnits.value = { ...rankUnits.value, ...add };
 });
-/** 줄을 누르면 그 동 시세분석(지역으로)으로 */
+/** 줄을 누르면 그 동 시세분석(지역으로)으로 — 시세분석은 되살린 마지막 자료보다 이 동을 먼저 조회한다(sonGoto) */
 const goRankSon = (r: RankRow) => {
+  const lawd = districtsOf(r.sido).find((d) => d.label === r.gu)?.lawdCode ?? '';
+  try { sessionStorage.setItem(SON_GOTO_KEY, JSON.stringify({ sido: r.sido, lawd, dong: r.name, kind: lastQuery.value?.kind ?? kind.value, deal: lastQuery.value?.deal ?? 'sale' })); } catch { /* 그만 */ }
+  window.dispatchEvent(new Event('adm:son-goto'));
   try {
     localStorage.setItem('son.market.mode', 'region');
     localStorage.setItem(REGION_Q_KEY, JSON.stringify({ address: `${r.sido} ${r.gu} ${r.name}`, kind: lastQuery.value?.kind ?? kind.value, months: 12, at: Date.now(), dong: r.name }));
   } catch { /* 그만 */ }
   window.location.hash = '#/market/son';
 };
+const SON_GOTO_KEY = 'adm.son.goto';
+/** 시세분석 — 거래랭킹에서 넘겨준 동(지역으로 · 1년)으로 조회. 화면이 이미 떠 있으면 신호(adm:son-goto)로 */
+const sonGoto = async () => {
+  let g: { sido: string; lawd: string; dong: string; kind: Kind; deal: 'sale' | 'jeonse' } | null = null;
+  try { g = JSON.parse(sessionStorage.getItem(SON_GOTO_KEY) || 'null'); sessionStorage.removeItem(SON_GOTO_KEY); } catch { g = null; }
+  if (!g || !g.sido || !g.lawd || !g.dong) return;
+  restoring = true;
+  sonPick.value = 'region'; listView.value = 'supply';
+  sido.value = g.sido; await nextTick(); districtCode.value = g.lawd; await nextTick(); dong.value = g.dong;
+  kind.value = g.kind; dealKind.value = g.deal; applyPeriod(12);
+  await nextTick(); restoring = false;
+  await runUni();
+};
+const onSonGoto = () => { if (props.sonMode) window.setTimeout(() => { void sonGoto(); }, 50); };
+onMounted(() => window.addEventListener('adm:son-goto', onSonGoto));
+onBeforeUnmount(() => window.removeEventListener('adm:son-goto', onSonGoto));
 /** 거래랭킹 조회 — 시도만 골라도(시군구 '전체') */
 const runRankTop = () => {
   if (!sido.value) return;
