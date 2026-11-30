@@ -14,6 +14,7 @@ import {
   PY, HUG_RATE, RADII, PERIODS, radText, periodText, simCond, simDefText, groupOf, floorNum, matchUnit, unitLabelOf, inRange,
   estStats, jeonseEstimate, distM, visitOrder, areaIn, matchCond, type PriceCond, type PriceRow,
   type SonPriceOut,
+  unitsAt,
 } from '../services/priceAnalysis';
 import { fetchApartUnits, type ApartUnit } from '../services/vworldApi';
 import { buildingDongSpots, dongShapeOf, parcelShapeOf } from '../services/zoning';
@@ -919,9 +920,23 @@ const dongsAt = (j: string) => [...new Set((units.value[j] ?? []).map((u) => nor
 /** 지번 → 동 → 건물 중심(받는 중이면 없음) */
 const dongSpots = ref<Record<string, Record<string, LatLng>>>({});
 const splitAt = (j: string) => mkV.value && dongsAt(j).length >= 2 && Object.keys(dongSpots.value[j] ?? {}).length >= 2;
-const dongOfRow = (r: PriceRow) => normDong(unitOfRow(r).dong);
+/** 거래의 동 — 낙찰과 짝지어진 매도는 낙찰 주소의 동(그 집이다), 아니면 호실 목록으로 하나로 정해질 때만 */
+const dongOfRow = (r: PriceRow) => {
+  const a = aucOn.value ? resaleOf.value.get(rowKey(r)) : undefined;
+  const ad = a ? /(?:,|\s)([0-9A-Za-z가-힣]{1,3})동\s*\d*층?\s*\d+호/.exec(a.addr)?.[1] : '';
+  if (ad && dongSpots.value[r.jibun]?.[normDong(ad)]) return normDong(ad);
+  return normDong(unitOfRow(r).dong);
+};
+/** 동을 못 정한 거래의 후보 동(같은 층 · 같은 전용 호실이 있는 동들) */
+const candDongsOf = (r: PriceRow) => [...new Set(unitsAt(units.value[r.jibun] ?? [], r.areaM2, r.floorNo).map((u) => normDong(u.dong)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
 /** 지도 점 열쇠 — 동이 여럿인 지번은 '지번#동'('?' = 동 모름) */
-const dotKeyOf = (r: PriceRow) => { if (!splitAt(r.jibun)) return r.jibun; const d = dongOfRow(r); return `${r.jibun}#${d && dongSpots.value[r.jibun]?.[d] ? d : '?'}`; };
+const dotKeyOf = (r: PriceRow) => {
+  if (!splitAt(r.jibun)) return r.jibun;
+  const d = dongOfRow(r); if (d && dongSpots.value[r.jibun]?.[d]) return `${r.jibun}#${d}`;
+  // 동 미정 — 후보 동이 하나면 그 동, 여럿이면 후보 묶음마다 한 점(후보 동들 가운데에, 2026-11-30 사용자: 지번 자리가 2동 위라 2동 거래처럼 보였다)
+  const c = candDongsOf(r).filter((x) => dongSpots.value[r.jibun]?.[x]);
+  return c.length === 1 ? `${r.jibun}#${c[0]}` : `${r.jibun}#?${c.join(',')}`;
+};
 /** 고른 점의 지번 */
 const focusJ = computed(() => focus.value.split('#')[0]);
 
@@ -1011,9 +1026,10 @@ const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 // 2026-11-30 사용자 — 보유추정은 빨간 원 + 흰 테두리(가장 봐야 할 남은 물량), 낙찰 후 매도는 흰 속 + 빨간 테두리(파란 실거래 점과 헷갈려 안 보였다)
 const UN = '#e03131|un';
 const SOLD = '#e03131|sold';
-const DOT = { blue: '#2b6df3', off: '#b8bfcc', sold: SOLD, rent: '#16a34a', un: UN };
+const UNK = '#6b7280|unk';   // 동 미정 — 속 빈 회색(2026-11-30)
+const DOT = { blue: '#2b6df3', off: '#b8bfcc', sold: SOLD, rent: '#16a34a', un: UN, unk: UNK };
 const DOT_SIZE = 9; const DOT_ON = 10; const DOT_RING = '#111827';   // 고른 점은 조금만 키우고 퍼지는 고리로 보이게(2026-11-29 사용자) const DOT_RING = '#111827';
-const dotStyle = (color: string, size: number, ring?: string): DotStyle => (color === UN ? { color: '#e03131', size, ring } : color === SOLD ? { color: '#e03131', hollow: true, size, ring } : { color, size, ring });
+const dotStyle = (color: string, size: number, ring?: string): DotStyle => (color === UN ? { color: '#e03131', size, ring } : color === SOLD ? { color: '#e03131', hollow: true, size, ring } : color === UNK ? { color: '#6b7280', hollow: true, size, ring } : { color, size, ring });
 type Off = { dx: number; dy: number };
 const pinH = new Map<string, { h: DotHandle; at: LatLng; color: string; z: number; onZ: number; off: Off }>();
 let onKey = '';
@@ -1094,13 +1110,16 @@ const drawMap = () => {
       // 시세예측 빌라(시안 v7) — 평소엔 점만, 누르면 말풍선(꼬리 · X). 고른 점은 조금 커지고 고리가 깜빡인다
       if (splitAt(g.jibun)) {
         const subs = new Map<string, PriceRow[]>();
-        g.list.forEach((r) => { const d0 = dongOfRow(r); const d = d0 && dongSpots.value[g.jibun]?.[d0] ? d0 : '?'; subs.set(d, [...(subs.get(d) ?? []), r]); });
+        g.list.forEach((r) => { const d = dotKeyOf(r).split('#')[1] ?? '?'; subs.set(d, [...(subs.get(d) ?? []), r]); });
         const ks = [...subs.keys()].sort((a, b) => (a === '?' ? 1 : b === '?' ? -1 : a.localeCompare(b, 'ko', { numeric: true })));
         const at = dongSpots.value[g.jibun] ?? {};
         ks.forEach((d) => {
           const list = subs.get(d)!; const key = `${g.jibun}#${d}`;
           const offD = webEmbed && list.every((r) => isOff(r));
-          addDot(key, at[d] ?? g.spot, offD ? DOT.off : aucOn.value && list.some(soldInWin) ? DOT.sold : DOT.blue, 1, 50, () => { popFromMap = true; meOpen.value = false; focusAuc.value = null; focus.value = focus.value === key ? '' : key; });
+          // 동 미정('?1,2') — 후보 동 건물 중심들의 가운데, 속 빈 회색 점
+          const cand = d.startsWith('?') ? d.slice(1).split(',').filter((x) => at[x]) : [];
+          const pos = at[d] ?? (cand.length ? { lat: cand.reduce((t, x) => t + at[x].lat, 0) / cand.length, lng: cand.reduce((t, x) => t + at[x].lng, 0) / cand.length } : g.spot);
+          addDot(key, pos, offD ? DOT.off : aucOn.value && list.some(soldInWin) ? DOT.sold : d.startsWith('?') ? DOT.unk : DOT.blue, 1, 50, () => { popFromMap = true; meOpen.value = false; focusAuc.value = null; focus.value = focus.value === key ? '' : key; });
         });
         return;
       }
@@ -1200,7 +1219,7 @@ const popData = computed(() => {
   if (byDong.length) rows.push(['동별', byDong.join(' · ')]);
   // 호 글에 이미 동이 있으면('2동 502호') 동을 또 붙이지 않는다
   const hoT = ho.replace(/\s*중 추정$/, '');
-  return { key: focus.value, title: [g.name, fd && !/\S+동\s/.test(hoT) ? (fd === '?' ? '동 모름' : `${fd}동`) : '', hoT].filter(Boolean).join(' '), sub: est ? '호수 중 추정' : '', rows,
+  return { key: focus.value, title: [g.name, fd && !/\S+동\s/.test(hoT) ? (fd.startsWith('?') ? '동 미정' : `${fd}동`) : '', hoT].filter(Boolean).join(' '), sub: est ? '호수 중 추정' : '', rows,
     // 낙찰일 · 낙찰가와 매도일을 나눠 적는다 — '301호 · 2026.03.19 낙찰가'로 붙여 매도일이 낙찰일처럼 보였다(2026-11-30 사용자)
     sec: sold.length ? { t: '낙찰 후 매도', c: 'sold', rows: sold.flatMap((x) => {
       const h = sold.length > 1 && x.a.ho ? `${x.a.ho}호 ` : '';
