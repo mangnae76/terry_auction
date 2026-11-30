@@ -1216,7 +1216,7 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-results > .sx-hero { position: sticky; top: calc(var(--stick-top) + var(--gnb-h) + var(--subtab-h) + var(--item-shell-h, 0px) + var(--boxtab-h, 0px) + 8px); z-index: 19; box-shadow: 0 6px 16px rgba(17, 24, 39, .08); }
 /* 시세분석 내비게이터도 같은 자리에 붙는다(SonpumPricePage .pa.stick .est) — 선정물건 손품조사는 매각분석 머리와 같은 높이, 시장분석 시세예측은 검색 띠 아래(2026-11-13 사용자) */
 .app-market[data-s="son"] { --pa-stick-top: calc(var(--stick-top) + var(--gnb-h) + var(--subtab-h) + var(--item-shell-h, 0px) + var(--boxtab-h, 0px)); }   /* 틈 없이 — 머리 상자가 위 안쪽 여백으로 대신 띄운다 */
-.app-market[data-s="sonq"] { --pa-stick-top: calc(var(--stick-top) + var(--gnb-h) + var(--subtab-h) + 60px); }
+.app-market[data-s="sonq"] { --pa-stick-top: calc(var(--stick-top) + var(--gnb-h) + var(--subtab-h) + var(--bar-h, 52px) + 12px); }   /* 검색 띠 끝(상자 아래 6px)에 딱 붙게 — 60px 이면 띠 안으로 올라와 카드 네모 모서리가 검색 상자 둥근 모서리 밑으로 튀어나왔다(2026-11-30 사용자) */
 .sx-results > .sx-hero { box-shadow: 0 -9px 0 0 var(--bg), 0 6px 16px rgba(17, 24, 39, .08) !important; }   /* 고정카드와 사이 8px 틈 — 아래 글이 비치지 않게 바탕색으로 덮는다(2026-11-15) */
 .sx-results > .sx-card:not(.sx-hero) { position: relative; z-index: 0; }   /* 지도 도구 · 핀이 붙박이 상자 위로 올라오지 않게 */
 .sx-where { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
@@ -1792,7 +1792,8 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 .pa.mk-auc .sfb .cmp-conds > .pa-lab > .pa-seg > button { padding: 0 6px !important; }
 .pa.mk-auc .sfb, .pa.mk-auc .map, .pa.mk-auc .pa-list { max-width: 100%; min-width: 0; }
 .pa table.mk-auc thead th { text-align: center !important; vertical-align: middle !important; }
-.pa table.mk-auc thead th .hk { display: inline-flex; flex-direction: column; align-items: center; }
+.pa table.mk-auc thead th .hk { position: relative; display: inline-flex; flex-direction: column; align-items: center; }
+.pa table.mk-auc thead th .hk .sdir { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 3px; }   /* 정렬 ▼ — 실거래분석 표와 같은 자리(2026-11-30) */
 .pa table.mk-auc thead th .hk-sub { display: block; font-size: inherit !important; font-weight: inherit !important; color: inherit !important; margin: 0 !important; }
 .pa table.mk-auc tbody td { text-align: center !important; }
 .pa table.mk-auc tbody td small { display: block; }

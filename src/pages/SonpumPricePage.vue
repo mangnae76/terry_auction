@@ -583,7 +583,30 @@ const dateLead = (v: string): [string, string] | null => { const m = /^(\d{4}\.\
 /** 낙찰부터 지금까지 몇 개월 — 보유추정 줄 · 지도 말풍선 '지난 기간'과 같은 셈 */
 const aucHeldMo = (a: AucRec) => Math.max(0, Math.floor((Date.now() - new Date(`${a.ymd.slice(0, 4)}-${a.ymd.slice(4, 6)}-${a.ymd.slice(6, 8)}`).getTime()) / 2.63e9));
 const aucMore = ref(false);
-const aucList = computed(() => (aucMore.value ? aucRows.value : aucRows.value.slice(0, MORE_AT)));
+/** 낙찰사례 표 머리 — 실거래분석 표처럼 누르면 내림 · 올림 정렬(▼ · ▲, 2026-11-30 사용자) */
+const AUC_HEADS = [
+  { k: 'date', t: '계약일', s: '실거래가' }, { k: 'ymd', t: '매각일', s: '사건번호' }, { k: 'fails', t: '차수', s: '' },
+  { k: 'ap', t: '감정가', s: '최저가' }, { k: 'pr', t: '낙찰가', s: '낙찰가율' }, { k: 'bids', t: '응찰', s: '' }, { k: 'area', t: '전용', s: '' },
+  { k: 'elev', t: '엘베', s: '' }, { k: 'year', t: '건축', s: '연차' }, { k: 'dist', t: '거리', s: '' }, { k: 'addr', t: '주소', s: '' },
+] as const;
+const aucSortK = ref(''); const aucSortDir = ref<'desc' | 'asc'>('desc');
+const aucSortBy = (k: string) => { if (aucSortK.value === k) aucSortDir.value = aucSortDir.value === 'desc' ? 'asc' : 'desc'; else { aucSortK.value = k; aucSortDir.value = 'desc'; } };
+const aucSortVal = (a: AucRec, k: string): number | string => {
+  const x = aucAfter.value.get(a.i);
+  switch (k) {
+    case 'date': return x ? Number(x.r.contractDate.replace(/\D/g, '')) : 0;
+    case 'ymd': return Number(a.ymd); case 'fails': return a.fails; case 'ap': return a.ap; case 'pr': return a.pr;
+    case 'bids': return a.bids; case 'area': return a.area; case 'year': return a.year;
+    case 'dist': { const p = spots.value[a.lot]; return p && mySpot.value ? distM(mySpot.value, p) : 1e9; }
+    default: return [a.lot, a.name].join(' ');
+  }
+};
+const aucSorted = computed(() => {
+  const k = aucSortK.value; if (!k) return aucRows.value;
+  const d = aucSortDir.value === 'asc' ? 1 : -1;
+  return [...aucRows.value].sort((p, q) => { const a = aucSortVal(p, k); const b = aucSortVal(q, k); return (typeof a === 'string' ? String(a).localeCompare(String(b), 'ko', { numeric: true }) : (a as number) - (b as number)) * d; });
+});
+const aucList = computed(() => (aucMore.value ? aucSorted.value : aucSorted.value.slice(0, MORE_AT)));
 /** 아래 필터 기간 칸 — 위에서 조회한 기간보다 긴 것은 흐리게 막는다 */
 /** 결론 머리 기간 글 — 아래 기간이 위 조회 기간과 다르면 '2년 조회 중 1년' */
 const perShown = computed(() => (viewMonths.value === loadedMonths.value ? periodText(viewMonths.value) : `${periodText(loadedMonths.value)} 조회 중 ${periodText(viewMonths.value)}`));
@@ -1792,7 +1815,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
       <div v-if="aucTab" class="pa-list">
         <div class="tbl-wrap"><table class="even mk-auc">
           <colgroup><col style="width: 78px"><col style="width: 112px"><col style="width: 104px"><col style="width: 44px"><col style="width: 100px"><col style="width: 104px"><col style="width: 48px"><col style="width: 74px"><col style="width: 52px"><col style="width: 56px"><col v-if="!dongOnly" style="width: 56px"><col><col style="width: 90px"></colgroup>
-          <thead><tr><th>구분</th><th><span class="hk">계약일<small class="hk-sub">실거래가</small></span></th><th><span class="hk">매각일<small class="hk-sub">사건번호</small></span></th><th>차수</th><th><span class="hk">감정가<small class="hk-sub">최저가</small></span></th><th><span class="hk">낙찰가<small class="hk-sub">낙찰가율</small></span></th><th>응찰</th><th>전용</th><th>엘베</th><th><span class="hk">건축<small class="hk-sub">연차</small></span></th><th v-if="!dongOnly">거리</th><th>주소</th><th class="acts-th"><span class="sr">바로가기</span></th></tr></thead>
+          <thead><tr><th>구분</th><th v-for="h in AUC_HEADS" v-show="h.k !== 'dist' || !dongOnly" :key="h.k" :aria-sort="aucSortK === h.k ? (aucSortDir === 'asc' ? 'ascending' : 'descending') : undefined"><span v-if="h.k !== 'elev'" class="hk" style="cursor:pointer" @click="aucSortBy(h.k)">{{ h.t }}<small v-if="h.s" class="hk-sub">{{ h.s }}</small><i :class="['sdir', { on: aucSortK === h.k }]" aria-hidden="true">{{ aucSortK === h.k && aucSortDir === 'asc' ? '▲' : '▼' }}</i></span><template v-else>{{ h.t }}</template></th><th class="acts-th"><span class="sr">바로가기</span></th></tr></thead>
           <tbody>
             <tr v-for="a in aucList" :key="a.i" :class="{ on: focusAuc === a.i }" @click="pickAuc(a)">
               <!-- 구분 — 실거래분석 표처럼 맨 앞 칩(매도 · 전세 · 보유추정), 매각일 · 사건번호는 한 칸 두 줄(2026-11-30 사용자) -->
