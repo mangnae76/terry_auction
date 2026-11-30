@@ -2045,7 +2045,7 @@ const downloadCsv = () => {
 .adm-bld-row .mny, .adm-bld-row .dt { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } .adm-bld-row :is(.mny, .dt) small { font-size: 12px; color: #9ca3af; margin-right: 6px; }
 @media (max-width: 900px) { .adm-bld-row { grid-template-columns: 26px minmax(0, 1fr) 56px; } .adm-bld-row :is(.ad, .yr, .ar, .evc, .bar, .mny, .dt, .go) { display: none; } }
 /* ===== 거래랭킹 TOP 20(2026-12-01 시안) ===== */
-.rk20 { display: grid; gap: 10px; }
+.rk20 { display: grid; gap: 10px; margin-top: 12px; }   /* 탭 줄과 띄움 — 건물랭킹(요약 상자)과 같은 12 */
 .rk20-card { background: #fff; border: 1px solid #e3e8f0; border-radius: 12px; padding: 18px 22px; }
 .rk20-head strong { display: flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 800; color: #111827; }
 .rk20-head small { display: block; margin-top: 4px; font-size: 13px; color: #6b7280; }

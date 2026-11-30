@@ -5251,6 +5251,13 @@ span.cal-day.has { cursor: help; }
   .sx-tbl :is(th, td):not(#_) { white-space: nowrap; }
   .cmp-map-legend > span:not(#_) { white-space: nowrap; }   /* 매매수요 지도 범례 — '선정물/건' 쪼개짐 */
   .cmp-map-legend:not(#_) { flex-wrap: wrap; row-gap: 4px; }
+  .dsc-kinds:not(#_) { flex-wrap: wrap; row-gap: 6px; } .dsc-kinds > button:not(#_) { white-space: nowrap; }   /* 실거래분석 분포 단추 — '금액/대' 쪼개짐 */
+  .dsc-top:not(#_) { display: flex !important; flex-direction: column; align-items: stretch; gap: 8px; }   /* 분포 머리 — 색 단추 줄과 범례가 한 칸에 겹쳤다 → 위아래로 */
+  .dsc-colors:not(#_) { flex-wrap: wrap; row-gap: 6px; } .dsc-colors button:not(#_) { white-space: nowrap; }
+  .dsc-legend:not(#_) { position: static !important; }
+  .ftp-od-row:not(#_) { flex-wrap: wrap; row-gap: 8px; }   /* 경로 — 출발 · 도착 칸이 내위치 · 즐겨찾기 단추에 밀려 글이 잘리고 ⇅ 가 겹쳤다 → 칸은 한 줄 전체, 단추는 아래 줄 */
+  .ftp-od-row > :first-child:not(#_) { flex: 1 1 100%; min-width: 0; }
+  .ftp-od-row > .ftp-fav:not(#_) { flex: 1 1 0; flex-direction: row; gap: 6px; height: 38px; }
   .app-detail .bida-kpi :is(.bida-ok, .bida-chip, .chip, em) { font-size: 11px !important; }
 }
 </style>
