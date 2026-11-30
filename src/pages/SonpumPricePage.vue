@@ -607,7 +607,7 @@ function unitOfRow(r: { jibun: string; areaM2: number; floor?: string; floorNo?:
 function hoCand(r: PriceRow): string {
   const t = unitOfRow(r).text;
   const a = aucOn.value ? resaleOf.value.get(rowKey(r)) : undefined;
-  if (a?.ho && /중 추정/.test(t)) return `${t.match(/^(\S+동)\s/)?.[1] ? `${t.match(/^(\S+동)\s/)![1]} ` : ''}${a.ho}호`;
+  if (a?.ho && /중 추정/.test(t)) { const d = dongOfRow(r); return `${d ? `${d}동 ` : ''}${a.ho}호`; }   // 낙찰 짝 — 그 집(동은 낙찰 주소 · 호실 목록으로 정해질 때만)
   return t;
 }
 const isOff = (r: PriceRow) => webEmbed && dropped.value.includes(rowKey(r));

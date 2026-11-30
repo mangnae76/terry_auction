@@ -115,12 +115,18 @@ export const unitLabelOf = (units: ApartUnit[], areaM2: number, floor: number, d
   const hit = unitsAt(units, areaM2, floor, dong);
   const dk = dongKey(dong);
   if (hit.length === 1) return { text: unitText(hit[0]), dong: dongKey(hit[0].dong) || dk, est: false };
-  if (hit.length >= 2 && hit.length <= 4) {
-    const ds = [...new Set(hit.map((u) => dongKey(u.dong)))];
-    const hos = [...hit].sort((a, b) => (a.dong + a.ho).localeCompare(b.dong + b.ho));
-    const text = ds.length === 1
-      ? `${ds[0] ? `${ds[0]}동 ` : ''}${hos.map((u) => u.ho.replace(/\D/g, '')).join('·')}호 중 추정`
-      : `${hos.map(unitText).join(' · ')} 중 추정`;
+  if (hit.length >= 2 && hit.length <= 8) {
+    // 동마다 후보 호수를 모은다 — 호수가 같으면 동끼리 · 호수끼리 한 번만('102·103동 201·202·301·302호 중 추정'),
+    // 다르면 동별로('1동 403호 · 2동 404호 중 추정'). 하나하나 다 쓰지 않는다(2026-11-30 사용자)
+    const num = (h: string) => h.replace(/\D/g, '');
+    const byD = new Map<string, string[]>();
+    [...hit].sort((a, b) => Number(num(a.ho)) - Number(num(b.ho))).forEach((u) => { const d = dongKey(u.dong); const l = byD.get(d) ?? []; if (!l.includes(num(u.ho))) l.push(num(u.ho)); byD.set(d, l); });
+    const ds = [...byD.keys()].sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
+    const same = ds.every((d) => byD.get(d)!.join(',') === byD.get(ds[0])!.join(','));
+    const dl = (xs: string[]) => (xs.filter(Boolean).length ? `${xs.filter(Boolean).join('·')}동 ` : '');
+    const text = same
+      ? `${dl(ds)}${byD.get(ds[0])!.join('·')}호 중 추정`
+      : `${ds.map((d) => `${dl([d])}${byD.get(d)!.join('·')}호`).join(' · ')} 중 추정`;
     return { text, dong: ds.length === 1 ? ds[0] : dk, est: true };
   }
   return { text: dk ? `${dk}동` : '', dong: dk, est: false };

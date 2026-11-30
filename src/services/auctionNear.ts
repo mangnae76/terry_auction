@@ -68,7 +68,7 @@ export const auctionsOfDong = async (sido: string, dong: string): Promise<AucRec
 };
 
 /** 실거래 호 글('101동 201호' · '201호 중 추정' 등)에 낙찰 호가 드나 — 동 이름 숫자와 헷갈리지 않게 'N동 '은 빼고 본다 */
-export const hoHit = (text: string, ho: string) => !!ho && new RegExp(`(^|[^\\d])${ho}(?!\\d)`).test(text.replace(/[0-9A-Za-z]+동\s/g, ' '));
+export const hoHit = (text: string, ho: string) => !!ho && new RegExp(`(^|[^\\d])${ho}(?!\\d)`).test(text.replace(/[0-9A-Za-z가-힣·]+동\s/g, ' '));   // '102·103동 ' 처럼 묶인 동도 뺀다
 
 /** 낙찰 뒤 거래 맞추기 — 같은 지번 · 낙찰일 뒤 거래 가운데 호수가 낙찰 호수와 같은 첫 거래(계약일 순).
  *  낙찰분석 탭 · 시세분석 지도 범례(낙찰 후 매도 · 전세)와 수요분석(경매 물건 비중 칸)이 같이 쓴다 — 셈이 한 곳(2026-11-29 사용자).
