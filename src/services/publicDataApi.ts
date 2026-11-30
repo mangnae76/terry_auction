@@ -1128,7 +1128,9 @@ const fetchDongTitleRows = async (bCode10: string): Promise<Record<string, unkno
     url.searchParams.set('_type', 'json');
     return requestJson(url);
   };
-  const first = await call(1);
+  type Page = { response?: { header?: { resultCode?: string; resultMsg?: string }; body?: { totalCount?: number | string; items?: { item?: unknown } } } };
+  const itemsOf = (j: Page) => asArray(j?.response?.body?.items?.item) as Record<string, unknown>[];
+  const first = await call(1) as Page;
   // 한도 초과 · 키 오류도 200 으로 올 때가 있다 — 그때 0 을 내면 '세대 없음'과 구분이 안 된다. 오류로 던진다
   if (!first?.response?.header) throw new Error('건축물대장 조회 실패(응답 오류)');   // 정상 응답 꼴이 아니면 오류(결과 코드가 비어 정상으로 쳤다, 2026-11-29)
   const code = String(first?.response?.header?.resultCode ?? '00');
@@ -1136,29 +1138,54 @@ const fetchDongTitleRows = async (bCode10: string): Promise<Record<string, unkno
   const total = Number(first?.response?.body?.totalCount ?? 0) || 0;
   if (total === 0) return [];
   const pages = Math.min(40, Math.ceil(total / PAGE));
+  /** 그 쪽에 와야 할 건수 — 마지막 쪽만 나머지 */
+  const want = (pg: number) => (pg < pages || total <= pages * PAGE ? Math.min(PAGE, total - (pg - 1) * PAGE) : PAGE);
+  /** 한 쪽 — 오류 꼴이거나 건수가 모자라면 쉬었다가 다시(4번). 그래도 안 되면 던진다.
+   *  2026-11-30 검암동: 15쪽 가운데 8쪽이 빈 응답으로 와 그냥 0건으로 더해졌다 → 아파트 단지가 통째로 빠져 940세대(실제 약 4,700) */
+  const getPage = async (pg: number, had?: Page): Promise<Page> => {
+    let j = had;
+    // 이 서버는 빈 응답 · SERVICETIMEOUT 을 자주 낸다(2026-11-30 쪽마다 절반쯤) — 8번까지, 쉬는 틈을 늘려 가며
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      if (j?.response?.header && /^0+$/.test(String(j.response.header.resultCode ?? '00')) && itemsOf(j).length >= want(pg)) return j;
+      if (attempt === 7) break;
+      await sleep(attempt === 0 && !had ? 0 : Math.min(4000, 800 * attempt));
+      j = await (call(pg) as Promise<Page>).catch(() => undefined);
+    }
+    throw new Error(`건축물대장 ${pg}쪽을 받지 못했습니다`);
+  };
   // 쪽은 한 장씩 차례로 — 한꺼번에 던지면 429(너무 많이)로 막힌다(아파트가 많은 동은 수십 쪽)
-  const rest: unknown[] = [];
+  const all: Page[] = [await getPage(1, first)];
   for (let pg = 2; pg <= pages; pg += 1) {
-    rest.push(await call(pg));
     await sleep(120);
+    all.push(await getPage(pg));
   }
   const rows: Record<string, unknown>[] = [];
-  ([first, ...rest] as Array<{ response?: { body?: { items?: { item?: unknown } } } }>).forEach((json) => rows.push(...asArray(json?.response?.body?.items?.item)));
+  all.forEach((json) => rows.push(...itemsOf(json)));
   const seen = new Map<string, Record<string, unknown>>();
   rows.forEach((r) => seen.set(String(r.mgmBldrgstPk ?? `${r.platPlc}|${r.bldNm}|${r.dongNm}`), r));
   return [...seen.values()];
 };
 const cnt = (v: unknown) => Number(String(v ?? '').replace(/[^\d]/g, '')) || 0;
-/** 종류별 세대수 — 연립·다세대(공동주택 중 아파트 아님) · 아파트(공동주택 중 아파트) · 오피스텔(호수) */
-export type DongUnits = { villa: number; apt: number; officetel: number };
+/** 종류별 세대수 — 연립·다세대(공동주택 중 아파트 아님) · 아파트(공동주택 중 아파트) · 오피스텔(호수).
+ *  full: 모든 쪽을 다 받은 값(2026-11-30 쪽 빠짐 고친 뒤) — 이 표시가 없는 저장본은 다시 받는다 */
+export type DongUnits = { villa: number; apt: number; officetel: number; full?: number };
+/** 저장본 판 — 셈이 바뀌면 올린다. 이 판이 아닌 저장본은 다시 받는다(2: 쪽 빠짐 고침 + '공동주택'만 적힌 건물 층수로 나눔, 2026-11-30) */
+export const DONG_UNITS_VER = 2;
 export const dongUnitsOf = (rows: Record<string, unknown>[]): DongUnits => {
   const out: DongUnits = { villa: 0, apt: 0, officetel: 0 };
   rows.forEach((r) => {
     const main = String(r.mainPurpsCdNm ?? '');
     const etc = String(r.etcPurps ?? '');
     if (main === '공동주택') {
-      if (/아파트/.test(etc)) out.apt += cnt(r.hhldCnt);
-      else out.villa += cnt(r.hhldCnt);
+      // 기타용도에 종류가 적혀 있으면 그대로. 그냥 '공동주택'으로만 적힌 건물은 층수로 — 큰 아파트 단지가 그렇게 적혀
+      // 빌라로 세어졌다(2026-11-30 검암동: 서해그랑블 951 · 풍림아이원 · 신명스카이뷰 · 삼보해피하임 → 아파트 940 · 빌라 10,013).
+      // 6층 이상 = 아파트(1층 필로티 + 4개 층 다세대가 5층으로 적혀 5층은 빌라로 둔다). 층수가 비었으면(0 · 1) 한 동 20세대 이상을 아파트로
+      const n = cnt(r.hhldCnt);
+      const floors = cnt(r.grndFlrCnt);
+      const isApt = /아파트/.test(etc) ? true
+        : /다세대|연립|도시형|다가구/.test(etc) ? false
+          : floors >= 6 || (floors <= 1 && n >= 20);
+      if (isApt) out.apt += n; else out.villa += n;
     } else if (/오피스텔/.test(etc) || /오피스텔/.test(main)) {
       // 오피스텔은 세대수 칸이 비어 오는 일이 많다 — 호수를 쓴다
       out.officetel += cnt(r.hoCnt) || cnt(r.hhldCnt);
@@ -1167,7 +1194,7 @@ export const dongUnitsOf = (rows: Record<string, unknown>[]): DongUnits => {
   return out;
 };
 /** 그 동의 종류별 세대수 한 번에(웹 수요분석) */
-export const fetchDongUnits = async (bCode10: string): Promise<DongUnits> => dongUnitsOf(await fetchDongTitleRows(bCode10));
+export const fetchDongUnits = async (bCode10: string): Promise<DongUnits> => ({ ...dongUnitsOf(await fetchDongTitleRows(bCode10)), full: DONG_UNITS_VER });
 
 /** 한 필지(지번)의 건축물대장 표제부 — 주차대수 · 승강기 수. 개별성 분석의 주차수 · 엘베를 PDF에 없을 때 채운다.
  *  jibun = '670-4' · '12' · '산 12-3'. 건물이 여럿이면 더한다. 못 찾으면 null(그때는 손으로) */
