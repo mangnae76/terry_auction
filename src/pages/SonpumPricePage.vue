@@ -1422,7 +1422,7 @@ const evenCols = () => {
     const tw = (txt: string, font: string) => { if (!ctx) return txt.length * 8; ctx.font = font; return ctx.measureText(txt).width; };
     // 칸마다 들어갈 수 있는 가장 긴 값(숫자는 자릿수가 가장 많은 꼴) — 매매 · 전세 · 월세를 다 합친 것이라 탭을 바꿔도 칸 폭이 같다. 바뀌면 여기만
     const SAMPLE: Record<string, string[]> = {
-      date: mkV.value ? ['2026.12.31', '매매 예상', isAptKind ? '9,999,999,999' : '999,999,999 · 월 999만'] : ['2026.12.31', '매매 예상', '전세 예상', '월세 예상'],
+      date: mkV.value ? ['2026.12.31', '매매 예상', isAptKind ? '9,999,999,999' : '999,999,999', '월 999만'] : ['2026.12.31', '매매 예상', '전세 예상', '월세 예상'],
       auc: ['999,999,999', '99.9%'],
       sale: ['2026.12.31', '2026-500000'],
       won: [isAptKind ? '9,999,999,999' : '999,999,999'],
@@ -1436,7 +1436,7 @@ const evenCols = () => {
       floor: ['99층'],
     };
     const natOf = (pad: number) => ths.map((th) => {
-      if (th.classList.contains('ck-th')) return 44;
+      if (th.classList.contains('ck-th')) return mkV.value ? 36 : 44;
       if (th.classList.contains('acts-th')) return Math.max(74, ...[...t.querySelectorAll('td.acts-td .acts')].map((e) => (e as HTMLElement).scrollWidth)) + 16;   // 잴 때 단추가 아직 안 그려져 0이면 N · P · 복사 세 단추 폭(2026-11-29 — 동 전체에서 16px로 줄어 넘쳤다)
       const key2 = th.dataset.k ?? '';
       const head = (th.querySelector('.hk') as HTMLElement | null)?.innerText ?? th.innerText;
@@ -1450,7 +1450,7 @@ const evenCols = () => {
     const ai = ths.findIndex((th) => th.dataset.k === 'name');
     const ADDR_MIN = 170;
     // 시세예측 빌라 — 칸 안 여백을 넉넉히(좌우 12씩). 금액 · 평당가 · 전세 칸이 옆 칸과 붙어 보였다(2026-11-29 사용자). 남는 폭은 주소
-    const PADV = mkV.value ? 24 : 10;
+    const PADV = mkV.value ? 12 : 10;   // 24 → 12 — 칸마다 빈 곳이 많아 표가 넘쳤다(2026-11-30 사용자)
     let nat = natOf(PADV); t.classList.remove('tight', 'tighter');   // 칸 안 여백 24 → 10 — 그만큼 주소가 넓어진다(보떼하우스 '401·402호 중'까지 보이게, 2026-11-14 사용자)
     const others = () => nat.reduce((a, w, i) => (i === ai ? a : a + w), 0);
     if (cw - others() < ADDR_MIN) { t.classList.add('tight'); nat = natOf(10); }   // 좁으면 시세예측도 10으로   // 좁으면 칸 안 여백을 줄인다
@@ -1949,7 +1949,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
               <td v-if="webEmbed" class="ck-td" @click.stop><input type="checkbox" :checked="isOff(r)" :aria-label="`${r.contractDate} ${r.name || r.jibun} 평균에서 빼기`" @change="toggleDrop(r)" /></td>
               <td><span :class="['kind', r.group === '전세' ? 'j' : r.group === '월세' ? 'm' : '']">{{ r.group }}</span><span v-if="aucOn && resaleOf.has(rowKey(r))" class="kind nak" title="이 호수가 경매로 낙찰된 뒤 팔린 거래(운영)">낙찰</span><span v-if="simPick && simPick === rowKey(r)" class="sim-pick" title="손품결론 '유사물건 실거래가'로 들어갑니다 — 다시 누르면 뺍니다">유사</span><span v-if="casePick && casePick === rowKey(r)" class="sim-pick" title="손품결론 '경매지번 실거래가'로 들어갑니다 — 다시 누르면 뺍니다">선택</span></td>
               <!-- 시세예측(웹) — 계약일 위 · 실거래가 밑(낙찰분석 표와 같은 꼴, 2026-11-30 사용자) -->
-              <td v-if="mkV" class="r pa-num two">{{ r.contractDate }}<small>{{ n0(r.price) }}<template v-if="r.group === '월세'"> · 월 {{ Math.round((r.monthly ?? 0) / 1e4) }}만</template></small></td>
+              <td v-if="mkV" class="r pa-num two">{{ r.contractDate }}<small>{{ n0(r.price) }}</small><small v-if="r.group === '월세'">월 {{ Math.round((r.monthly ?? 0) / 1e4) }}만</small></td>
               <td v-else class="pa-num">{{ r.contractDate }}</td>
               <template v-if="r.group === '월세'">
                 <td v-if="!mkV" class="r pa-num two">{{ n0(r.price) }}<small>월 {{ Math.round((r.monthly ?? 0) / 1e4) }}만</small></td>
@@ -2073,7 +2073,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
 .pa-load.dirty { box-shadow: 0 0 0 3px #dbe5ff; }
 .pa-load:disabled { opacity: .7; cursor: default; }
 
-.zone { display: grid; gap: 10px; min-width: 0; }
+.zone { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }   /* 칸 하나를 상자 폭에 묶는다 — 없으면 표 폭만큼 칸이 커져 표가 카드 오른쪽 밖으로 넘쳤다(2026-11-30) */
 .zone-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .zone-h h3 { margin: 0; font-size: 15px; font-weight: 800; }
 .pa-tag { font-size: 13px; font-weight: 700; color: var(--blue); background: var(--blue-tint); border-radius: 5px; padding: 3px 8px; }
@@ -2330,6 +2330,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
 .pa-list table.even.measure th, .pa-list table.even.measure td { width: 1%; }
 .pa-list table.even.measure td.l { white-space: nowrap; }
 .pa-list table.even th, .pa-list table.even td { padding-left: 12px; padding-right: 12px; }
+.pa.mk-v .pa-list table.even:not(.tight, .tighter) th, .pa.mk-v .pa-list table.even:not(.tight, .tighter) td { padding-left: 6px; padding-right: 6px; }   /* 시세예측 빌라 — 칸 안 여백 좌우 6(셈 PADV 12 와 같다, 2026-11-30 사용자 '공백 줄여 다 집어넣어') */
 .pa-list table.even.tight th, .pa-list table.even.tight td { padding-left: 5px; padding-right: 5px; }
 .pa-list table.even.tighter th, .pa-list table.even.tighter td { padding-left: 2px; padding-right: 2px; }
 .pa-list table.even td.l { white-space: normal; word-break: keep-all; }   /* 주소는 낱말 단위로 줄바꿈 */
