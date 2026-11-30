@@ -446,6 +446,8 @@ const applyPeriod = (m: number) => {
   dateTo.value = localIso(w.end);
 };
 applyPeriod(12);
+// 시세예측(손품) — 지역으로 마지막 조회 기간으로 단추를 되살린다. 2년으로 조회하고 새로 열면 실거래분석은 2년치(627건)인데 단추는 1년에 불이 들어왔다(2026-11-30 사용자)
+if (props.sonMode && [3, 6, 12, 24].includes(Number(regionQ.value?.months))) applyPeriod(Number(regionQ.value!.months));
 watch(asOf, () => applyPeriod(periodMonths.value));
 
 const resetFilters = () => {
@@ -544,6 +546,9 @@ onMounted(async () => {
   if (props.rankMode && webEmbed) {
     try { const m = Number(localStorage.getItem(RANK_PERIOD_KEY)); if ([3, 6, 12, 24].includes(m)) applyPeriod(m); } catch { /* 그만 */ }
   }
+  // 시세예측 — 가장 최근 조회(지역으로 조회 조건, 실거래분석 · 낙찰분석 · 수요분석 모두 조회 때 적는다)의 기간이 우선.
+  // 내 설정 DB 의 기간은 수요분석 조회 때만 바뀌어, 실거래분석에서 2년으로 조회해도 다음에 열면 1년으로 덮었다(2026-11-30 사용자)
+  if (props.sonMode && [3, 6, 12, 24].includes(Number(regionQ.value?.months))) applyPeriod(Number(regionQ.value!.months));
   prefsLoaded.value = true;
   await restoreSnapshot(); // 마지막으로 본 자료가 있으면 그게 우선
 });
