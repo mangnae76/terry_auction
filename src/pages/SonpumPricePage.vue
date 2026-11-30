@@ -467,7 +467,7 @@ watch([aucOn, () => region.value?.dong, loadedMonths], async ([on, d]) => {
     if (Object.keys(pend.elevs).length) { elevs.value = { ...elevs.value, ...pend.elevs }; pend.elevs = {}; }
   };
   const later = () => { if (!flushT) flushT = window.setTimeout(flush, 400); };
-  await limit(lots, 6, async (j) => {
+  await limit(lots, 10, async (j) => {   // 10개씩(6개씩은 느렸다, 2026-11-30)
     const [p, u, e] = await Promise.all([
       j in spots.value ? Promise.resolve(undefined) : geocodeAddress(lotAddr(d as string, j), { quick: true }).catch(() => null),
       j in units.value || !r?.bCode10 ? Promise.resolve(undefined) : fetchApartUnits(r.bCode10, j).catch(() => [] as ApartUnit[]),

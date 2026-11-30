@@ -421,7 +421,7 @@ watch(() => [aucShareOn.value, props.embed?.sido, dongFilter.value, period.value
   }
   if (seq !== aucSeq) return;
   if (!b10) { aucUnits.value = { ...aucUnits.value, ...Object.fromEntries(lots.map((j) => [j, [] as ApartUnit[]])) }; return; }
-  await runLimited(lots, 6, async (j) => {
+  await runLimited(lots, 16, async (j) => {   // 16개씩 — 6개씩이면 2년에 저장본 읽기 약 190번이 16초 걸렸다(2026-11-30). 대부분 저장본(DB) 읽기라 외부 API 한도와는 무관
     const u = await fetchApartUnits(b10, j).catch(() => [] as ApartUnit[]);
     if (seq === aucSeq) aucUnits.value = { ...aucUnits.value, [j]: u };
   }, () => seq !== aucSeq);
@@ -478,7 +478,8 @@ const aucCell = computed(() => {
   ];
   // 실거래 건수는 위 거래량 칸에 있어 빼고 매도만(2026-11-30 사용자)
   const line = n === null ? '' : so && !so.wait ? `낙찰 후 매도 ${so.rows.toLocaleString('ko-KR')}건` : '계산 중';
-  const note = ready ? `보유추정 ${left.toLocaleString('ko-KR')}건${perMonth > 0 ? `\n소요 약 ${dec1(left / perMonth)}개월 예상` : ''}` : '';   // 두 줄 — 한 줄이면 가로 1440 에서 칸을 넘쳤다   // '약 N개월치' 대신(2026-11-30 사용자)
+  // '(낙찰 N건 중)' — 위 '낙찰 후 매도'(매도 기준)와 더해 보지 않게, 보유추정은 이 기간 낙찰에서 센 것임을 붙인다(147 + 237 = 384 로 읽혔다)
+  const note = ready ? `보유추정 ${left.toLocaleString('ko-KR')}건(낙찰 ${n!.toLocaleString('ko-KR')}건 중)${perMonth > 0 ? `\n소요 약 ${dec1(left / perMonth)}개월 예상` : ''}` : '';   // 두 줄 — 한 줄이면 가로 1440 에서 칸을 넘쳤다   // '약 N개월치' 대신(2026-11-30 사용자)
   return { value, tip, line, note };
 });
 watch(() => [aucN.value, aucSold.value] as const, ([n, so]) => {

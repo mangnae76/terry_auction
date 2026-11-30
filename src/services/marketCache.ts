@@ -14,13 +14,24 @@ import { getSupabase } from './supabase';
 // 묶음 'cache' 가 supabase 면 표 cache_docs(collection · id · saved_at · payload)에 읽고 쓴다. 기본은 firebase(지금 그대로).
 // Postgres 는 1MB 제한이 없어 조각으로 나누지 않고 통째로 한 줄에 담는다.
 const viaSupabase = async () => (await backendOf('cache')) === 'supabase';
-const sbRead = async <T>(collection: string, id: string): Promise<{ value: T; savedAt: number } | null> => {
+const sbReadRaw = async <T>(collection: string, id: string): Promise<{ value: T; savedAt: number } | null> => {
   const sb = await getSupabase(); if (!sb) return null;
   const { data, error } = await sb.from('cache_docs').select('saved_at, payload').eq('collection', collection).eq('id', id).maybeSingle();
   if (error || !data || data.payload == null) return null;
   return { value: data.payload as T, savedAt: Number(data.saved_at) };
 };
+/** 한 창 안에서 같은 문서는 5분 동안 한 번만 읽는다 — 수요분석 · 실거래분석 · 가격동향이 같은 달 묶음을 따로 읽어 2년 조회에 요청 216번이 나갔다(2026-11-30) */
+const sbMemo = new Map<string, { at: number; p: Promise<{ value: unknown; savedAt: number } | null> }>();
+const sbRead = <T>(collection: string, id: string): Promise<{ value: T; savedAt: number } | null> => {
+  const k = `${collection}|${id}`; const now = Date.now(); const m = sbMemo.get(k);
+  if (m && now - m.at < 5 * 60 * 1000) return m.p as Promise<{ value: T; savedAt: number } | null>;
+  const p = sbReadRaw<T>(collection, id).catch(() => null);
+  sbMemo.set(k, { at: now, p });
+  void p.then((v) => { if (!v) sbMemo.delete(k); });   // 없던 문서는 기억하지 않는다(곧 생길 수 있다)
+  return p;
+};
 const sbWrite = async <T>(collection: string, id: string, payload: T, savedAt: number): Promise<void> => {
+  sbMemo.set(`${collection}|${id}`, { at: Date.now(), p: Promise.resolve({ value: payload as unknown, savedAt }) });
   const sb = await getSupabase(); if (!sb) return;
   await sb.from('cache_docs').upsert({ collection, id, saved_at: savedAt, payload, updated_at: new Date().toISOString() });
 };
