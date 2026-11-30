@@ -153,13 +153,13 @@ const kakaoView = (k: KakaoMaps, el: HTMLElement, opts: MapOpts): MapView => {
     const key = `${st.color}|${st.size}|${st.ring ?? ''}|${st.hollow ? 1 : 0}|${st.edge ?? ''}`;
     let im = dotImgs.get(key);
     if (!im) {
-      // 색 테두리(속 빈 원 · 낙찰 후 매도)는 지름 안쪽에, 흰 테두리는 지름 바깥에 — 흰 테두리가 안쪽에 있으면 파란 점이 작아 보였다(2026-11-29 사용자)
-      const colorEdge = !!(st.hollow || st.edge); const white = colorEdge ? 0 : 1.5;
-      const rw = st.ring ? 2 : 0; const S = st.size + (rw + white) * 2; const c = S / 2;
-      const ring = st.ring ? `<circle cx="${c}" cy="${c}" r="${st.size / 2 + white + rw / 2}" fill="none" stroke="${st.ring}" stroke-width="${rw}"/>` : '';
+      // 모든 점의 바깥 지름 = size — 테두리(흰 · 색)는 다 지름 안쪽에(2026-11-30 사용자: 흰 테두리가 바깥에 붙은 파란 점만 3px 커 보였다, 크기 통일)
+      const colorEdge = !!(st.hollow || st.edge);
+      const rw = st.ring ? 2 : 0; const S = st.size + rw * 2; const c = S / 2;
+      const ring = st.ring ? `<circle cx="${c}" cy="${c}" r="${st.size / 2 + rw / 2}" fill="none" stroke="${st.ring}" stroke-width="${rw}"/>` : '';
       const dot = colorEdge
         ? `<circle cx="${c}" cy="${c}" r="${st.size / 2 - 1.1}" fill="${st.hollow ? '#fff' : st.color}" stroke="${st.hollow ? st.color : st.edge}" stroke-width="2.2"/>`
-        : `<circle cx="${c}" cy="${c}" r="${st.size / 2 + white / 2}" fill="${st.color}" stroke="#fff" stroke-width="${white}"/><circle cx="${c}" cy="${c}" r="${st.size / 2}" fill="${st.color}"/>`;
+        : `<circle cx="${c}" cy="${c}" r="${st.size / 2 - 0.75}" fill="${st.color}" stroke="#fff" stroke-width="1.5"/>`;
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}">${ring}${dot}</svg>`;
       im = new k.MarkerImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, new k.Size(S, S), { offset: new k.Point(c, c) });
       dotImgs.set(key, im);

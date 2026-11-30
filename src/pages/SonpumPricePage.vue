@@ -974,7 +974,7 @@ const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const UN = '#e03131|hollow';
 const SOLD = '#2b6df3|edge';   // 낙찰 후 매도 — 실거래(파랑)이면서 낙찰 물건(빨간 테두리)이라 '실거래 안에 든다'가 보이게(2026-11-29 사용자)
 const DOT = { blue: '#2b6df3', off: '#b8bfcc', sold: SOLD, rent: '#16a34a', un: UN };
-const DOT_SIZE = 10; const DOT_ON = 11; const DOT_RING = '#111827';   // 고른 점은 조금만 키우고 퍼지는 고리로 보이게(2026-11-29 사용자) const DOT_RING = '#111827';
+const DOT_SIZE = 9; const DOT_ON = 10; const DOT_RING = '#111827';   // 고른 점은 조금만 키우고 퍼지는 고리로 보이게(2026-11-29 사용자) const DOT_RING = '#111827';
 const dotStyle = (color: string, size: number, ring?: string): DotStyle => (color === UN ? { color: '#e03131', hollow: true, size, ring } : color === SOLD ? { color: '#2b6df3', edge: '#e03131', size, ring } : { color, size, ring });
 const pinH = new Map<string, { h: DotHandle; at: LatLng; color: string; z: number; onZ: number }>();
 let onKey = '';
