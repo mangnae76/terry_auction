@@ -326,6 +326,8 @@ const dongStat = computed(() => {
 });
 
 // ===== 머리글 ▾ 값 거르기(지금 표들과 같은 창) · 머리글 글자 = 정렬 =====
+/** 갭 — 부호를 붙여(+ 빨강 · - 파랑, 2026-11-30 사용자). '갭' 글자는 머리에만 */
+const gapSigned = (v: number) => `${v < 0 ? '-' : '+'}${n0(Math.abs(v))}`;
 const gapText = (r: PriceRow) => (r.pub ? (r.price - r.pub * HUG_RATE < 0 ? '갭 마이너스' : '갭 있음') : '공시가 없음');
 const elevText = (r: PriceRow) => (r.elev === undefined ? '조회 중' : r.elev === null ? '-' : r.elev > 0 ? `${r.elev}대있음` : '없음');
 // 아파트 동(653동)도 — 같은 단지 안에서 어느 동 거래인지 보이게(2026-11-11 사용자). 국토부가 동을 안 준 거래는 비운다
@@ -1240,7 +1242,7 @@ const evenCols = () => {
       won: [isAptKind ? '9,999,999,999' : '999,999,999'],
       perPy: ['99,999,999'],
       pub: [isAptKind ? '9,999,999,999' : '999,999,999', '999.9%', '공시가 없음'],
-      gap: isAptKind ? ['9,999,999,999', '▲ 9,999,999,999', '한도 안', '갭 -9,999,999,999'] : ['999,999,999', '▲ 999,999,999', '한도 안', '갭 -999,999,999'],
+      gap: isAptKind ? ['9,999,999,999', '▲ 9,999,999,999', '한도 안', '-9,999,999,999'] : ['999,999,999', '▲ 999,999,999', '한도 안', '-999,999,999'],
       area: isAptKind ? ['999.99㎡ (999.99)'] : ['999.99㎡', '999.99평'],
       elev: ['조회 중', isAptKind ? '99대있음' : '9대있음'],   // 아파트는 30대도 있다 — 9대로 잡아 '30대 있음'이 두 줄로 꺾였다
       year: ['2026년'],
@@ -1706,7 +1708,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
             <th v-if="webEmbed" class="ck-th" title="체크하면 매도가 예상 · 평균 · 건수에서 빠집니다">{{ mkV ? '선택' : '제외' }}</th>
             <th>구분</th>
             <th v-for="c in shownCols" :key="c.key" :data-k="c.key" :aria-sort="sortK === c.key ? (webEmbed && sortDir === 'asc' ? 'ascending' : 'descending') : undefined" :class="{ hl: ['won', 'perPy', 'pub', 'gap'].includes(c.key) }">
-              <span class="hk" :title="c.key === 'gap' ? '전세 = 공시가 × 126%(보증보험 한도)' : undefined" @click="sortBy(c.key)">{{ c.key === 'pub' ? (webEmbed ? '공시가' : '공시가 / 매매가율') : c.key === 'gap' ? '전세 / 갭' : c.key === 'area' && isAptKind ? '면적' : c.label }}<small v-if="c.key === 'area' && isAptKind" class="hk-sub">공급(전용)<i v-if="webEmbed" :class="['sdir', { on: sortK === c.key }]" aria-hidden="true">{{ sortK === c.key && sortDir === 'asc' ? '▲' : '▼' }}</i></small><small v-if="c.key === 'pub' && webEmbed" class="hk-sub">매매가율<i v-if="!mkV" :class="['sdir', { on: sortK === c.key }]" aria-hidden="true">{{ sortK === c.key && sortDir === 'asc' ? '▲' : '▼' }}</i></small><small v-if="c.key === 'won' && aucOn" class="hk-sub">낙찰가</small><small v-if="c.key === 'year' && mkV" class="hk-sub">연차</small><i v-if="mkV && c.key !== 'won'" :class="['sdir', { on: sortK === c.key }]" aria-hidden="true">{{ sortK === c.key && sortDir === 'asc' ? '▲' : '▼' }}</i></span>
+              <span class="hk" :title="c.key === 'gap' ? '전세가 = 공시가 × 126%(보증보험 한도) · 갭 = 실거래가 − 전세가' : undefined" @click="sortBy(c.key)">{{ c.key === 'pub' ? (webEmbed ? '공시가' : '공시가 / 매매가율') : c.key === 'gap' ? '전세가 / 갭' : c.key === 'area' && isAptKind ? '면적' : c.label }}<small v-if="c.key === 'area' && isAptKind" class="hk-sub">공급(전용)<i v-if="webEmbed" :class="['sdir', { on: sortK === c.key }]" aria-hidden="true">{{ sortK === c.key && sortDir === 'asc' ? '▲' : '▼' }}</i></small><small v-if="c.key === 'pub' && webEmbed" class="hk-sub">매매가율<i v-if="!mkV" :class="['sdir', { on: sortK === c.key }]" aria-hidden="true">{{ sortK === c.key && sortDir === 'asc' ? '▲' : '▼' }}</i></small><small v-if="c.key === 'won' && aucOn" class="hk-sub">낙찰가</small><small v-if="c.key === 'year' && mkV" class="hk-sub">연차</small><i v-if="mkV && c.key !== 'won'" :class="['sdir', { on: sortK === c.key }]" aria-hidden="true">{{ sortK === c.key && sortDir === 'asc' ? '▲' : '▼' }}</i></span>
               <!-- 두 줄 머리(공시가 / 매매가율 · 면적 / 공급(전용))는 ▼ 를 아랫줄 오른쪽에 붙인다(2026-11-15 사용자). 시세예측은 두 줄 머리도 ▼ 를 글 밖 오른쪽 — 아랫줄 안에 두면 그 줄만 밀려 가운데가 어긋났다(2026-11-29 사용자) -->
               <i v-if="webEmbed && !hk2(c.key) && !mkV" :class="['sdir', { on: sortK === c.key }]" aria-hidden="true" @click="sortBy(c.key)">{{ sortK === c.key && sortDir === 'asc' ? '▲' : '▼' }}</i>
               <button v-else-if="!webEmbed" type="button" :class="['fv', { act: colFilter.isActive(c.key) }]" :aria-label="`${c.label} 값 거르기`" @click.stop="colFilter.open(c.key, $event)">▾</button>
@@ -1727,7 +1729,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
               <td v-else class="r pa-num two">{{ n0(curPub) }}<small>{{ view && kindF !== '월세' ? pct(view.est, curPub) : '-' }}</small></td>
               <td v-if="!curPub || kindF === '월세'" class="r two">{{ curPub ? n0(hug) : '-' }}</td>
               <td v-else-if="kindF === '전세'" class="r pa-num two">{{ n0(hug) }}<small :class="{ neg: view && view.est > hug }">{{ !view ? '-' : view.est > hug ? `▲ ${n0(view.est - hug)}` : '한도 안' }}</small></td>
-              <td v-else class="r pa-num two">{{ n0(hug) }}<small :class="{ neg: view && view.est - hug < 0 }">{{ view ? `갭 ${n0(view.est - hug)}` : '-' }}</small></td>
+              <td v-else class="r pa-num two">{{ n0(hug) }}<small :class="view ? (view.est - hug < 0 ? 'gm' : 'gp') : ''">{{ view ? gapSigned(view.est - hug) : '-' }}</small></td>
               <td v-if="isAptKind" class="r pa-num two">{{ areaLines(aptMyArea)[0] }}<small v-if="areaLines(aptMyArea)[1]">{{ areaLines(aptMyArea)[1] }}</small></td>
               <td v-else class="r pa-num two">{{ me.areaM2.toFixed(2) }}㎡<small>{{ myPy.toFixed(2) }}평</small></td>
               <td><span v-if="myElev === null" class="ev u">-</span><span v-else-if="myElev > 0" class="ev o two">{{ myElev }}대<br>있음</span><span v-else class="ev x">없음</span></td>
@@ -1758,7 +1760,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
                 <td v-else class="r pa-num two">{{ n0(r.pub) }}<small>{{ pct(r.price, r.pub) }}</small></td>
                 <td v-if="!r.pub" class="r two">-</td>
                 <td v-else-if="r.group === '전세'" class="r pa-num two">{{ n0(r.pub * HUG_RATE) }}<small :class="{ neg: r.price > r.pub * HUG_RATE }">{{ r.price > r.pub * HUG_RATE ? `▲ ${n0(r.price - r.pub * HUG_RATE)}` : '한도 안' }}</small></td>
-                <td v-else class="r pa-num two">{{ n0(r.pub * HUG_RATE) }}<small :class="{ neg: r.price - r.pub * HUG_RATE < 0 }">갭 {{ n0(r.price - r.pub * HUG_RATE) }}</small></td>
+                <td v-else class="r pa-num two">{{ n0(r.pub * HUG_RATE) }}<small :class="r.price - r.pub * HUG_RATE < 0 ? 'gm' : 'gp'">{{ gapSigned(r.price - r.pub * HUG_RATE) }}</small></td>
               </template>
               <td v-if="isAptKind" class="r pa-num two">{{ areaLines(aptRowArea(r.areaM2, !!r.same, r))[0] }}<small v-if="areaLines(aptRowArea(r.areaM2, !!r.same, r))[1]">{{ areaLines(aptRowArea(r.areaM2, !!r.same, r))[1] }}</small></td>
               <td v-else class="r pa-num two">{{ r.areaM2.toFixed(2) }}㎡<small>{{ (r.areaM2 / PY).toFixed(2) }}평</small></td>
