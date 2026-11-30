@@ -183,10 +183,10 @@ const units = ref<Record<string, ApartUnit[]>>({});
 const elevs = ref<Record<string, number | null>>({});
 const progress = ref({ done: 0, total: 0 });
 const lotAddr = (umd: string, jibun: string) => `${region.value?.sido ?? ''} ${region.value?.sigungu ?? ''} ${umd} ${jibun}`.trim();
-const limit = async <T>(items: T[], n: number, fn: (x: T) => Promise<void>, id: number) => {
+const limit = async <T>(items: T[], n: number, fn: (x: T) => Promise<void>, id: number, alive: () => boolean = () => id === runId) => {
   let i = 0;
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
-    while (i < items.length && id === runId) { const x = items[i]; i += 1; await fn(x).catch(() => undefined); }
+    while (i < items.length && alive()) { const x = items[i]; i += 1; await fn(x).catch(() => undefined); }
   }));
 };
 // 지번마다 찾은 위치 · 엘베 · 공시가 호실을 동 하나로 묶어 이 브라우저에 둔다 — 새로고침해도 한 번 읽으면 끝(못 찾은 위치도 「없음」으로 둔다)
@@ -446,8 +446,12 @@ const pctTx = (v: number | null) => { if (v == null) return '-'; const t = v.toF
 const authS = useAuthStore();
 const aucOn = computed(() => mkV.value && isAdminEmail(authS.email));
 const aucRaw = shallowRef<AucRec[]>([]);
+/** 낙찰 지번의 호실 목록까지 다 받았나 — 그 전엔 범례 낙찰 숫자를 '계산 중'으로 둔다 */
+const aucReady = ref(false);
+let aucRun = 0;
 const aucSido = computed(() => { const r = region.value; if (!r) return ''; return REGION_GROUPS.find((g) => g.districts.some((d) => d.lawdCode === r.lawdCd5))?.sido ?? r.sido ?? ''; });
 watch([aucOn, () => region.value?.dong, loadedMonths], async ([on, d]) => {
+  aucReady.value = false;
   if (!on || !d) { aucRaw.value = []; return; }
   const all = await auctionsOfDong(aucSido.value, d as string).catch(() => [] as AucRec[]);
   if (region.value?.dong !== d) return;
@@ -455,30 +459,35 @@ watch([aucOn, () => region.value?.dong, loadedMonths], async ([on, d]) => {
   const list = aucsForMatch(all, fromOf(loadedMonths.value));
   aucRaw.value = list;
   // 낙찰 지번 — 위치(지도) · 호실 목록(호수 잇기) · 엘베(표)를 실거래와 같은 길로 받는다
-  const r = region.value; const id = runId;
+  const r = region.value; const id = runId; const my = ++aucRun;
   const lots = [...new Set(list.map((a) => a.lot).filter(Boolean))];
   // 받은 것은 모아 두었다가 0.4초마다 한꺼번에 — 한 지번씩 넣으면 그때마다 낙찰 짝짓기 · 지도 다시 그리기가 돌아 화면이 느렸다(2026-11-30)
   const pend = { spots: {} as Record<string, LatLng | null>, units: {} as Record<string, ApartUnit[]>, elevs: {} as Record<string, number | null> };
   let flushT = 0;
-  const flush = () => {
+  const flushSpots = () => {
     flushT = 0;
     if (Object.keys(pend.spots).length) { spots.value = { ...spots.value, ...pend.spots }; pend.spots = {}; }
-    if (Object.keys(pend.units).length) { units.value = { ...units.value, ...pend.units }; pend.units = {}; }
-    if (Object.keys(pend.elevs).length) { elevs.value = { ...elevs.value, ...pend.elevs }; pend.elevs = {}; }
   };
-  const later = () => { if (!flushT) flushT = window.setTimeout(flush, 400); };
+  const later = () => { if (!flushT) flushT = window.setTimeout(flushSpots, 400); };
+  // 1) 위치 · 호실 목록 — 호실 목록은 다 받은 뒤 한 번에 넣는다. 받는 대로 넣으면 범례 매도 수가 0 → 147 로 10초 동안 바뀌었다(2026-11-30)
   await limit(lots, 10, async (j) => {   // 10개씩(6개씩은 느렸다, 2026-11-30)
-    const [p, u, e] = await Promise.all([
+    const [p, u] = await Promise.all([
       j in spots.value ? Promise.resolve(undefined) : geocodeAddress(lotAddr(d as string, j), { quick: true }).catch(() => null),
       j in units.value || !r?.bCode10 ? Promise.resolve(undefined) : fetchApartUnits(r.bCode10, j).catch(() => [] as ApartUnit[]),
-      j in elevs.value ? Promise.resolve(undefined) : getBuildingFacts(lotAddr(d as string, j)).then((f) => (f ? f.elevator : null)).catch(() => null),
     ]);
     if (p !== undefined) pend.spots[j] = p ? { lat: p.lat, lng: p.lng } : null;
     if (u !== undefined) pend.units[j] = u;
-    if (e !== undefined) pend.elevs[j] = e;
     later();
-  }, id);
-  window.clearTimeout(flushT); flush();
+  }, id, () => my === aucRun);
+  window.clearTimeout(flushT); flushSpots();
+  if (my !== aucRun || region.value?.dong !== d) return;
+  if (Object.keys(pend.units).length) { units.value = { ...units.value, ...pend.units }; pend.units = {}; }
+  aucReady.value = true;
+  // 2) 엘베(표 칸) — 건축물대장이 느려 숫자 · 지도가 다 나온 뒤에 받는다
+  await limit(lots.filter((j) => !(j in elevs.value)), 10, async (j) => {
+    pend.elevs[j] = await getBuildingFacts(lotAddr(d as string, j)).then((f) => (f ? f.elevator : null)).catch(() => null);
+  }, id, () => my === aucRun);
+  if (Object.keys(pend.elevs).length) elevs.value = { ...elevs.value, ...pend.elevs };
 }, { immediate: true });
 /** 낙찰 뒤 거래 — 같은 지번 · 낙찰일 뒤 실거래(매매 먼저, 없으면 전세) 가운데 호수가 낙찰 호수와 같은 것. 실거래 호수는 공동주택가격 호실 목록으로(같은 층 · 같은 전용) */
 type AucAfter = { k: 'sell' | 'rent'; r: PriceRow; est: boolean; cand: string };
@@ -1139,13 +1148,17 @@ let focPoly: KPoly | null = null;
 const drawFocusParcel = () => {
   focPoly?.setMap(null); focPoly = null;
   const t = kTools.value; if (!t || !webEmbed || !mkV.value) return;
-  const g = focus.value ? mapGroups.value.find((x) => x.jibun === focusJ.value) : null; if (!g) return;
-  const pk = `p:${g.spot.lat.toFixed(6)},${g.spot.lng.toFixed(6)}`; const pts = shapes.value[pk];
+  // 고른 지번 — 거래 점(동별 점은 '지번#동')이든 낙찰 점이든 같은 지번 테두리(2026-11-30 낙찰 점 · 동별 점은 테두리가 안 그려졌다)
+  const fa = focusAuc.value != null ? aucRaw.value.find((a) => a.i === focusAuc.value) : null;
+  const j = focus.value ? focusJ.value : fa?.lot ?? ''; if (!j) return;
+  const g = mapGroups.value.find((x) => x.jibun === j); const spot = g?.spot ?? (fa ? aucSpot(fa) : null); if (!spot) return;
+  const want = () => (focus.value ? focusJ.value : focusAuc.value != null ? aucRaw.value.find((a) => a.i === focusAuc.value)?.lot ?? '' : '') === j;
+  const pk = `p:${spot.lat.toFixed(6)},${spot.lng.toFixed(6)}`; const pts = shapes.value[pk];
   if (pts) {
     const k = t.k as { LatLng: new (a: number, b: number) => unknown; Polygon: new (o: Record<string, unknown>) => KPoly };
     focPoly = new k.Polygon({ path: pts.map((q) => new k.LatLng(q.lat, q.lng)), strokeWeight: 2.4, strokeColor: '#2b4fd8', strokeOpacity: 0.95, fillColor: '#2b4fd8', fillOpacity: 0.08 });
     focPoly.setMap(t.map);
-  } else if (!(pk in shapes.value)) { shapes.value = { ...shapes.value, [pk]: null }; void parcelShapeOf(g.spot.lat, g.spot.lng).then((v) => { shapes.value = { ...shapes.value, [pk]: v }; if (v && focus.value === g.jibun) drawFocusParcel(); }); }
+  } else if (!(pk in shapes.value)) { shapes.value = { ...shapes.value, [pk]: null }; void parcelShapeOf(spot.lat, spot.lng).then((v) => { shapes.value = { ...shapes.value, [pk]: v }; if (v && want()) drawFocusParcel(); }); }
 };
 watch([focus, focusAuc], () => { if (mkV.value && mv) { syncOn(); drawFocusParcel(); } });
 const drawMap = () => {
@@ -1716,7 +1729,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
           <dl><template v-for="(r, i) in popData.rows" :key="i"><dt>{{ r[0] }}</dt><dd :class="{ big: r[0] === '실거래가', big2: r[0] === '낙찰가' }"><span v-if="r[2]" class="pct">{{ r[2] }}</span>{{ r[1] }}</dd></template></dl>
           <template v-if="popData.sec"><div :class="['ph', popData.sec.c]">{{ popData.sec.t }}</div><dl><template v-for="(r, i) in popData.sec.rows" :key="i"><dt>{{ r[0] }}</dt><dd v-if="dateLead(r[1])" class="dlead"><span class="d">{{ dateLead(r[1])![0] }}</span><span><span v-if="/^[\d.]+%\s/.test(dateLead(r[1])![1])" class="pct">{{ dateLead(r[1])![1].split(/\s+/)[0] }}</span>{{ /^[\d.]+%\s/.test(dateLead(r[1])![1]) ? dateLead(r[1])![1].replace(/^[\d.]+%\s+/, '') : dateLead(r[1])![1] }}</span></dd><dd v-else :class="{ big2: r[0] === '낙찰가' || r[0] === '매도가' }"><span v-if="r[2]" class="pct">{{ r[2] }}</span>{{ r[1] }}</dd></template></dl></template>
         </div>
-        <div class="legend"><span v-if="!dongOnly"><svg v-if="mkV" class="lg-me" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg><i v-else style="background:#e03e3e" />{{ meName }}</span><span v-if="!aucTab || aucRes === '실거래포함'" :class="{ 'lg-main': mkV && !aucTab && aucOn }" :title="mkV ? legendTip : undefined"><i style="background:#2b4fd8" />{{ mkV ? `${simWord} ${legendN.toLocaleString('ko-KR')}` : '유사물건' }}<template v-if="mkV && !aucTab && aucOn && kindF === '매매'"><span class="lg-inc" title="이 기간 실거래 가운데 경매로 낙찰된 집을 판 거래(낙찰일은 이 기간 전이어도, 낙찰 뒤 2년 안)">(<i class="lg-sold-i" />{{ aucSoldRowsN.toLocaleString('ko-KR') }} 포함)</span></template></span><template v-if="aucOn && aucTab"><span :class="['lg-sub', { solo: aucRes !== '실거래포함' }]" title="고른 범위 · 기간 · 필터의 낙찰 사건 — 사건 하나당 매도 아니면 보유추정(전세를 준 집 포함)"><b class="lg-sub-h"><i class="lg-auc-i" />낙찰 {{ aucRows.length.toLocaleString('ko-KR') }} →</b><span :class="['lg-nk', { off: soldOff }]" title="눌러서 켜고 끄기" style="cursor:pointer" @click="soldOff = !soldOff"><i />매도 {{ aucStat.sold.toLocaleString('ko-KR') }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기 — 낙찰 뒤 매매를 못 찾은 집(전세를 준 집 포함)" @click="unOff = !unOff"><i />보유추정 {{ (aucRows.length - aucStat.sold).toLocaleString('ko-KR') }}</span><span v-if="aucRows.some((a) => aucAfter.get(a.i)?.k === 'rent')" class="lg-note">(전세 {{ aucRows.filter((a) => aucAfter.get(a.i)?.k === 'rent').length.toLocaleString('ko-KR') }} 포함)</span></span></template><span v-else-if="aucOn" class="lg-sub" title="이 기간의 경매 물건 — 이 기간 낙찰 + 그 전에 낙찰돼 이 기간에 팔린 집. 매도 + 보유추정 = 낙찰"><b class="lg-sub-h"><i class="lg-auc-i" />낙찰 {{ (aucSoldRowsN + aucUnN + aucRentN).toLocaleString('ko-KR') }} →</b><span class="lg-nk"><i />매도 {{ aucSoldRowsN.toLocaleString('ko-KR') }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기 — 이 기간에 낙찰받고 아직 팔지 않은 집(전세를 준 집 포함)" @click="unOff = !unOff"><i />보유추정 {{ (aucUnN + aucRentN).toLocaleString('ko-KR') }}</span><span v-if="aucRentN" class="lg-note">(전세 {{ aucRentN.toLocaleString('ko-KR') }} 포함)</span></span></div>
+        <div class="legend"><span v-if="!dongOnly"><svg v-if="mkV" class="lg-me" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg><i v-else style="background:#e03e3e" />{{ meName }}</span><span v-if="!aucTab || aucRes === '실거래포함'" :class="{ 'lg-main': mkV && !aucTab && aucOn }" :title="mkV ? legendTip : undefined"><i style="background:#2b4fd8" />{{ mkV ? `${simWord} ${legendN.toLocaleString('ko-KR')}` : '유사물건' }}<template v-if="mkV && !aucTab && aucOn && aucReady && kindF === '매매'"><span class="lg-inc" title="이 기간 실거래 가운데 경매로 낙찰된 집을 판 거래(낙찰일은 이 기간 전이어도, 낙찰 뒤 2년 안)">(<i class="lg-sold-i" /> 포함)</span></template></span><span v-if="aucOn && !aucReady" class="lg-sub" title="낙찰 물건의 호실을 맞춰 보는 중 — 다 센 뒤 한 번에 보여 줍니다"><b class="lg-sub-h"><i class="lg-auc-i" />낙찰 계산 중</b></span><template v-else-if="aucOn && aucTab"><span :class="['lg-sub', { solo: aucRes !== '실거래포함' }]" title="고른 범위 · 기간 · 필터의 낙찰 사건 — 사건 하나당 매도 아니면 보유추정(전세를 준 집 포함)"><b class="lg-sub-h"><i class="lg-auc-i" />낙찰 {{ aucRows.length.toLocaleString('ko-KR') }} →</b><span :class="['lg-nk', { off: soldOff }]" title="눌러서 켜고 끄기" style="cursor:pointer" @click="soldOff = !soldOff"><i />매도 {{ aucStat.sold.toLocaleString('ko-KR') }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기 — 낙찰 뒤 매매를 못 찾은 집(전세를 준 집 포함)" @click="unOff = !unOff"><i />보유추정 {{ (aucRows.length - aucStat.sold).toLocaleString('ko-KR') }}</span><span v-if="aucRows.some((a) => aucAfter.get(a.i)?.k === 'rent')" class="lg-note">(전세 {{ aucRows.filter((a) => aucAfter.get(a.i)?.k === 'rent').length.toLocaleString('ko-KR') }} 포함)</span></span></template><span v-else-if="aucOn" class="lg-sub" title="이 기간의 경매 물건 — 이 기간 낙찰 + 그 전에 낙찰돼 이 기간에 팔린 집. 매도 + 보유추정 = 낙찰"><b class="lg-sub-h"><i class="lg-auc-i" />낙찰 {{ (aucSoldRowsN + aucUnN + aucRentN).toLocaleString('ko-KR') }} →</b><span class="lg-nk"><i />매도 {{ aucSoldRowsN.toLocaleString('ko-KR') }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기 — 이 기간에 낙찰받고 아직 팔지 않은 집(전세를 준 집 포함)" @click="unOff = !unOff"><i />보유추정 {{ (aucUnN + aucRentN).toLocaleString('ko-KR') }}</span><span v-if="aucRentN" class="lg-note">(전세 {{ aucRentN.toLocaleString('ko-KR') }} 포함)</span></span></div>
         <p v-if="!mySpot && !loading && res" class="map-msg">{{ meName }} 위치를 찾지 못했습니다</p>
       </div>
 

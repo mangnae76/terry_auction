@@ -14,12 +14,35 @@ import { getSupabase } from './supabase';
 // 묶음 'cache' 가 supabase 면 표 cache_docs(collection · id · saved_at · payload)에 읽고 쓴다. 기본은 firebase(지금 그대로).
 // Postgres 는 1MB 제한이 없어 조각으로 나누지 않고 통째로 한 줄에 담는다.
 const viaSupabase = async () => (await backendOf('cache')) === 'supabase';
-const sbReadRaw = async <T>(collection: string, id: string): Promise<{ value: T; savedAt: number } | null> => {
-  const sb = await getSupabase(); if (!sb) return null;
-  const { data, error } = await sb.from('cache_docs').select('saved_at, payload').eq('collection', collection).eq('id', id).maybeSingle();
-  if (error || !data || data.payload == null) return null;
-  return { value: data.payload as T, savedAt: Number(data.saved_at) };
+type SbRow = { value: unknown; savedAt: number } | null;
+/** 묶어 읽기 — 같은 순간(20ms)에 들어온 요청을 묶음(collection)별로 모아 한 번에 최대 150개씩 읽는다.
+ *  물건 하나마다 한 번씩 읽어 2년 조회 첫 화면에 요청이 950번 나가던 것(2026-11-30) */
+const sbQueue = new Map<string, Map<string, Array<(v: SbRow) => void>>>();
+let sbTimer: ReturnType<typeof setTimeout> | null = null;
+const sbFlush = async () => {
+  sbTimer = null;
+  const jobs = [...sbQueue.entries()]; sbQueue.clear();
+  const sb = await getSupabase().catch(() => null);
+  await Promise.all(jobs.flatMap(([collection, waiters]) => {
+    const ids = [...waiters.keys()];
+    const parts: string[][] = []; for (let i = 0; i < ids.length; i += 150) parts.push(ids.slice(i, i + 150));
+    return parts.map(async (part) => {
+      const got = new Map<string, SbRow>();
+      if (sb) {
+        try {
+          const { data, error } = await sb.from('cache_docs').select('id, saved_at, payload').eq('collection', collection).in('id', part);
+          if (!error && data) for (const d of data as Array<{ id: string; saved_at: number; payload: unknown }>) if (d.payload != null) got.set(d.id, { value: d.payload, savedAt: Number(d.saved_at) });
+        } catch { /* 없음으로 */ }
+      }
+      for (const id of part) for (const done of waiters.get(id) ?? []) done(got.get(id) ?? null);
+    });
+  }));
 };
+const sbReadRaw = <T>(collection: string, id: string): Promise<{ value: T; savedAt: number } | null> => new Promise((done) => {
+  let m = sbQueue.get(collection); if (!m) { m = new Map(); sbQueue.set(collection, m); }
+  const w = m.get(id) ?? []; w.push(done as (v: SbRow) => void); m.set(id, w);
+  if (!sbTimer) sbTimer = setTimeout(() => { void sbFlush(); }, 20);
+});
 /** 한 창 안에서 같은 문서는 5분 동안 한 번만 읽는다 — 수요분석 · 실거래분석 · 가격동향이 같은 달 묶음을 따로 읽어 2년 조회에 요청 216번이 나갔다(2026-11-30) */
 const sbMemo = new Map<string, { at: number; p: Promise<{ value: unknown; savedAt: number } | null> }>();
 const sbRead = <T>(collection: string, id: string): Promise<{ value: T; savedAt: number } | null> => {
@@ -74,6 +97,8 @@ export const readCacheEntry = async <T>(
     const savedAt = Number(data.savedAt ?? 0);
     if (!savedAt || Date.now() - savedAt > maxAgeMs) return null;
     if (data.payload === undefined || data.payload === null) return null;
+    // Supabase 로 켜져 있는데 Firebase 에만 있던 값 — 옮겨 적어 다음부터는 Firebase 를 한 건씩 읽지 않게(2026-11-30, 첫 화면 Firebase 읽기 498번)
+    if (collection !== 'cacheTradeMonth' && (await viaSupabase())) void sbWrite(collection, id, data.payload as T, savedAt).catch(() => {});
     return { value: data.payload as T, savedAt };
   } catch {
     // 캐시는 있으면 좋은 것이다 — 못 읽어도 화면은 실시간 조회로 돌아간다
