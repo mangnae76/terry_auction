@@ -163,7 +163,7 @@ const kakaoView = (k: KakaoMaps, el: HTMLElement, opts: MapOpts): MapView => {
       const colorEdge = !!(st.hollow || st.edge);
       const ew = colorEdge && !st.half ? 0 : 1;   // 흰 테두리 폭(바깥) — 점을 6으로 줄이며 1.5 → 1
       const sw = st.size <= 9 ? 1.2 : 2.2;   // 색 테두리 폭 — 작은 점은 얇게(1.6 도 두껍다, 2026-11-30 사용자)
-      const rw = st.ring ? 2 : 0; const S = Math.ceil(st.size + ew * 2 + rw * 2); const c = S / 2;
+      const rw = st.ring ? 2 : 0; const sh = 2; const S = Math.ceil(st.size + ew * 2 + rw * 2 + sh * 2); const c = S / 2;   // sh — 그림자 자리
       const ring = st.ring ? `<circle cx="${c}" cy="${c}" r="${st.size / 2 + ew + rw / 2}" fill="none" stroke="${st.ring}" stroke-width="${rw}"/>` : '';
       const r0 = st.size / 2;
       const dot = st.half   // 흰 바깥 테두리 · 흰 바탕 · 왼쪽 반 색 · 색 테두리 — 겉 크기는 채운 점과 같다
@@ -171,7 +171,8 @@ const kakaoView = (k: KakaoMaps, el: HTMLElement, opts: MapOpts): MapView => {
         : colorEdge
         ? `<circle cx="${c}" cy="${c}" r="${st.size / 2 - sw / 2}" fill="${st.hollow ? '#fff' : st.color}" stroke="${st.hollow ? st.color : st.edge}" stroke-width="${sw}"/>`
         : `<circle cx="${c}" cy="${c}" r="${st.size / 2 + ew}" fill="#fff"/><circle cx="${c}" cy="${c}" r="${st.size / 2}" fill="${st.color}"/>`;
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}">${ring}${dot}</svg>`;
+      // 살짝 그림자 — 지도 위에서 점이 떠 보이게(2026-11-30 사용자)
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}"><defs><filter id="d" x="-60%" y="-60%" width="220%" height="220%"><feDropShadow dx="0" dy="0.6" stdDeviation="0.7" flood-color="#000" flood-opacity=".35"/></filter></defs><g filter="url(#d)">${ring}${dot}</g></svg>`;
       im = new k.MarkerImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, new k.Size(S, S), { offset: new k.Point(c - (st.dx ?? 0), c - (st.dy ?? 0)) });
       dotImgs.set(key, im);
     }
