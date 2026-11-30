@@ -1169,8 +1169,8 @@ const cnt = (v: unknown) => Number(String(v ?? '').replace(/[^\d]/g, '')) || 0;
 /** 종류별 세대수 — 연립·다세대(공동주택 중 아파트 아님) · 아파트(공동주택 중 아파트) · 오피스텔(호수).
  *  full: 모든 쪽을 다 받은 값(2026-11-30 쪽 빠짐 고친 뒤) — 이 표시가 없는 저장본은 다시 받는다 */
 export type DongUnits = { villa: number; apt: number; officetel: number; full?: number };
-/** 저장본 판 — 셈이 바뀌면 올린다. 이 판이 아닌 저장본은 다시 받는다(2: 쪽 빠짐 고침 + '공동주택'만 적힌 건물 층수로 나눔, 2026-11-30) */
-export const DONG_UNITS_VER = 2;
+/** 저장본 판 — 셈이 바뀌면 올린다. 이 판이 아닌 저장본은 다시 받는다(2: 쪽 빠짐 고침 + '공동주택'만 적힌 건물 층수로 나눔, 3: 도시형생활주택은 늘 빌라 — 2026-11-30) */
+export const DONG_UNITS_VER = 3;
 export const dongUnitsOf = (rows: Record<string, unknown>[]): DongUnits => {
   const out: DongUnits = { villa: 0, apt: 0, officetel: 0 };
   rows.forEach((r) => {
@@ -1182,9 +1182,11 @@ export const dongUnitsOf = (rows: Record<string, unknown>[]): DongUnits => {
       // 6층 이상 = 아파트(1층 필로티 + 4개 층 다세대가 5층으로 적혀 5층은 빌라로 둔다). 층수가 비었으면(0 · 1) 한 동 20세대 이상을 아파트로
       const n = cnt(r.hhldCnt);
       const floors = cnt(r.grndFlrCnt);
-      const isApt = /아파트/.test(etc) ? true
-        : /다세대|연립|도시형|다가구/.test(etc) ? false
-          : floors >= 6 || (floors <= 1 && n >= 20);
+      // 도시형생활주택은 층수 · '아파트(도시형생활주택)' 표기와 상관없이 늘 빌라(2026-11-30 사용자 결정)
+      const isApt = /도시형/.test(etc) ? false
+        : /아파트/.test(etc) ? true
+          : /다세대|연립|다가구/.test(etc) ? false
+            : floors >= 6 || (floors <= 1 && n >= 20);
       if (isApt) out.apt += n; else out.villa += n;
     } else if (/오피스텔/.test(etc) || /오피스텔/.test(main)) {
       // 오피스텔은 세대수 칸이 비어 오는 일이 많다 — 호수를 쓴다
