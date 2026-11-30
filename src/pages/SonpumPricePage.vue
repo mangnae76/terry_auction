@@ -624,7 +624,7 @@ const SALE_COL: ColumnDef<PriceRow> = { key: 'sale', label: '매각일', text: (
 const shownCols = computed<Array<ColumnDef<PriceRow>>>(() => {
   if (!mkV.value) return COLS;
   const by = (k: string) => COLS.find((c) => c.key === k)!;
-  return [by('date'), by('perPy'), by('pub'), by('gap'), ...(aucOn.value ? [AUC_COL] : []), by('area'), by('elev'), by('year'), by('dist'), by('floor'), ...(aucOn.value ? [SALE_COL] : []), by('name')];
+  return [by('date'), by('perPy'), by('pub'), by('gap'), ...(aucOn.value ? [SALE_COL, AUC_COL] : []), by('area'), by('elev'), by('year'), by('dist'), by('floor'), by('name')];   // 매각일 / 사건번호는 낙찰가 바로 왼쪽(2026-11-30 사용자)
 });
 /** 선정물건 호 — 주소의 '402호' */
 /** 선정물건 동 — 주소의 '101동 23층2301호'에서 101(동 이름에 한글 읍면동은 뺀다) */
@@ -1486,10 +1486,15 @@ if (sonTab) watch(sonTab, (t) => { if (t === 'price') void nextTick(evenCols); }
 const fitNb = () => {
   const t = tableEl.value; if (!mkV.value || !t) return;
   const rows = [...t.querySelectorAll('tbody tr')].filter((tr) => !tr.classList.contains('nohover'));
-  [3, 4, 5, 6, 7].forEach((n) => {
+  // 칸 번호가 아니라 머리 열쇠로 — 칸 순서가 바뀌어도(운영 낙찰 칸 등) 숫자 칸마다 '오른쪽 맞춤 + 가장 넓은 값이 칸 가운데'(2026-11-30 사용자: 오른쪽으로 튀어나와 보였다)
+  const ths = [...t.querySelectorAll('thead th')] as HTMLElement[];
+  const cols = ths.map((th, i) => ({ n: i + 1, k: th.dataset.k ?? '' })).filter((c) => c.k && c.k !== 'elev' && c.k !== 'name');
+  cols.forEach(({ n }) => {
     let mw = 0; let cw = 0;
     rows.forEach((tr) => { const td = tr.children[n - 1] as HTMLElement | undefined; if (!td) return; cw = td.clientWidth; const rg = document.createRange(); rg.selectNodeContents(td); [...rg.getClientRects()].forEach((b) => { mw = Math.max(mw, b.width); }); });
-    if (cw && mw) t.style.setProperty(`--nb${n}`, `${Math.max(6, Math.floor((cw - mw) / 2))}px`);
+    if (!cw || !mw) return;
+    const pad = `${Math.max(6, Math.floor((cw - mw) / 2))}px`;
+    rows.forEach((tr) => { const td = tr.children[n - 1] as HTMLElement | undefined; if (!td || td.classList.contains('l')) return; td.dataset.amt = '1'; td.style.setProperty('text-align', 'right', 'important'); td.style.setProperty('padding-right', pad, 'important'); });
   });
 };
 watch([listRows, colWidths, mkV], () => { void nextTick(() => window.setTimeout(fitNb, 80)); });
@@ -1711,7 +1716,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
           <dl><template v-for="(r, i) in popData.rows" :key="i"><dt>{{ r[0] }}</dt><dd :class="{ big: r[0] === '실거래가', big2: r[0] === '낙찰가' }"><span v-if="r[2]" class="pct">{{ r[2] }}</span>{{ r[1] }}</dd></template></dl>
           <template v-if="popData.sec"><div :class="['ph', popData.sec.c]">{{ popData.sec.t }}</div><dl><template v-for="(r, i) in popData.sec.rows" :key="i"><dt>{{ r[0] }}</dt><dd v-if="dateLead(r[1])" class="dlead"><span class="d">{{ dateLead(r[1])![0] }}</span><span><span v-if="/^[\d.]+%\s/.test(dateLead(r[1])![1])" class="pct">{{ dateLead(r[1])![1].split(/\s+/)[0] }}</span>{{ /^[\d.]+%\s/.test(dateLead(r[1])![1]) ? dateLead(r[1])![1].replace(/^[\d.]+%\s+/, '') : dateLead(r[1])![1] }}</span></dd><dd v-else :class="{ big2: r[0] === '낙찰가' || r[0] === '매도가' }"><span v-if="r[2]" class="pct">{{ r[2] }}</span>{{ r[1] }}</dd></template></dl></template>
         </div>
-        <div class="legend"><span v-if="!dongOnly"><svg v-if="mkV" class="lg-me" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg><i v-else style="background:#e03e3e" />{{ meName }}</span><span v-if="!aucTab || aucRes === '실거래포함'" :class="{ 'lg-main': mkV && !aucTab && aucOn }" :title="mkV ? legendTip : undefined"><i style="background:#2b4fd8" />{{ mkV ? `${simWord} ${legendN.toLocaleString('ko-KR')}` : '유사물건' }}<template v-if="mkV && !aucTab && aucOn && kindF === '매매'"><span class="lg-inc" title="이 기간 실거래 가운데 경매로 낙찰된 집을 판 거래(낙찰일은 이 기간 전이어도, 낙찰 뒤 2년 안)">(<i class="lg-sold-i" />경매 물건 {{ aucSoldRowsN.toLocaleString('ko-KR') }} 포함)</span></template></span><template v-if="aucOn && aucTab"><span :class="['lg-sub', { solo: aucRes !== '실거래포함' }]" title="고른 범위 · 기간 · 필터의 낙찰 사건 — 사건 하나당 매도 아니면 보유추정(전세를 준 집 포함)"><b class="lg-sub-h"><i class="lg-auc-i" />낙찰 {{ aucRows.length.toLocaleString('ko-KR') }} →</b><span :class="['lg-nk', { off: soldOff }]" title="눌러서 켜고 끄기" style="cursor:pointer" @click="soldOff = !soldOff"><i />매도 {{ aucStat.sold.toLocaleString('ko-KR') }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기 — 낙찰 뒤 매매를 못 찾은 집(전세를 준 집 포함)" @click="unOff = !unOff"><i />보유추정 {{ (aucRows.length - aucStat.sold).toLocaleString('ko-KR') }}</span><span v-if="aucRows.some((a) => aucAfter.get(a.i)?.k === 'rent')" class="lg-note">(전세 {{ aucRows.filter((a) => aucAfter.get(a.i)?.k === 'rent').length.toLocaleString('ko-KR') }} 포함)</span></span></template><span v-else-if="aucOn" class="lg-sub" title="이 기간의 경매 물건 — 이 기간 낙찰 + 그 전에 낙찰돼 이 기간에 팔린 집. 매도 + 보유추정 = 낙찰"><b class="lg-sub-h"><i class="lg-auc-i" />낙찰 {{ (aucSoldRowsN + aucUnN + aucRentN).toLocaleString('ko-KR') }} →</b><span class="lg-nk"><i />매도 {{ aucSoldRowsN.toLocaleString('ko-KR') }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기 — 이 기간에 낙찰받고 아직 팔지 않은 집(전세를 준 집 포함)" @click="unOff = !unOff"><i />보유추정 {{ (aucUnN + aucRentN).toLocaleString('ko-KR') }}</span><span v-if="aucRentN" class="lg-note">(전세 {{ aucRentN.toLocaleString('ko-KR') }} 포함)</span></span></div>
+        <div class="legend"><span v-if="!dongOnly"><svg v-if="mkV" class="lg-me" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg><i v-else style="background:#e03e3e" />{{ meName }}</span><span v-if="!aucTab || aucRes === '실거래포함'" :class="{ 'lg-main': mkV && !aucTab && aucOn }" :title="mkV ? legendTip : undefined"><i style="background:#2b4fd8" />{{ mkV ? `${simWord} ${legendN.toLocaleString('ko-KR')}` : '유사물건' }}<template v-if="mkV && !aucTab && aucOn && kindF === '매매'"><span class="lg-inc" title="이 기간 실거래 가운데 경매로 낙찰된 집을 판 거래(낙찰일은 이 기간 전이어도, 낙찰 뒤 2년 안)">(<i class="lg-sold-i" />{{ aucSoldRowsN.toLocaleString('ko-KR') }} 포함)</span></template></span><template v-if="aucOn && aucTab"><span :class="['lg-sub', { solo: aucRes !== '실거래포함' }]" title="고른 범위 · 기간 · 필터의 낙찰 사건 — 사건 하나당 매도 아니면 보유추정(전세를 준 집 포함)"><b class="lg-sub-h"><i class="lg-auc-i" />낙찰 {{ aucRows.length.toLocaleString('ko-KR') }} →</b><span :class="['lg-nk', { off: soldOff }]" title="눌러서 켜고 끄기" style="cursor:pointer" @click="soldOff = !soldOff"><i />매도 {{ aucStat.sold.toLocaleString('ko-KR') }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기 — 낙찰 뒤 매매를 못 찾은 집(전세를 준 집 포함)" @click="unOff = !unOff"><i />보유추정 {{ (aucRows.length - aucStat.sold).toLocaleString('ko-KR') }}</span><span v-if="aucRows.some((a) => aucAfter.get(a.i)?.k === 'rent')" class="lg-note">(전세 {{ aucRows.filter((a) => aucAfter.get(a.i)?.k === 'rent').length.toLocaleString('ko-KR') }} 포함)</span></span></template><span v-else-if="aucOn" class="lg-sub" title="이 기간의 경매 물건 — 이 기간 낙찰 + 그 전에 낙찰돼 이 기간에 팔린 집. 매도 + 보유추정 = 낙찰"><b class="lg-sub-h"><i class="lg-auc-i" />낙찰 {{ (aucSoldRowsN + aucUnN + aucRentN).toLocaleString('ko-KR') }} →</b><span class="lg-nk"><i />매도 {{ aucSoldRowsN.toLocaleString('ko-KR') }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기 — 이 기간에 낙찰받고 아직 팔지 않은 집(전세를 준 집 포함)" @click="unOff = !unOff"><i />보유추정 {{ (aucUnN + aucRentN).toLocaleString('ko-KR') }}</span><span v-if="aucRentN" class="lg-note">(전세 {{ aucRentN.toLocaleString('ko-KR') }} 포함)</span></span></div>
         <p v-if="!mySpot && !loading && res" class="map-msg">{{ meName }} 위치를 찾지 못했습니다</p>
       </div>
 
@@ -1912,6 +1917,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
               <td v-if="!curPub || kindF === '월세'" class="r two">{{ curPub ? n0(hug) : '-' }}</td>
               <td v-else-if="kindF === '전세'" class="r pa-num two">{{ n0(hug) }}<small :class="{ neg: view && view.est > hug }">{{ !view ? '-' : view.est > hug ? `▲ ${n0(view.est - hug)}` : '한도 안' }}</small></td>
               <td v-else class="r pa-num two">{{ n0(hug) }}<small :class="view ? (view.est - hug < 0 ? 'gm' : 'gp') : ''">{{ view ? gapSigned(view.est - hug) : '-' }}</small></td>
+              <td v-if="mkV && aucOn" class="pa-num">-</td>
               <td v-if="mkV && aucOn" class="r pa-num">-</td>
               <td v-if="isAptKind" class="r pa-num two">{{ areaLines(aptMyArea)[0] }}<small v-if="areaLines(aptMyArea)[1]">{{ areaLines(aptMyArea)[1] }}</small></td>
               <td v-else class="r pa-num two">{{ me.areaM2.toFixed(2) }}㎡<small>{{ myPy.toFixed(2) }}평</small></td>
@@ -1919,7 +1925,6 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
               <td :class="['pa-num', { two: mkV && me.year }]">{{ me.year || '-' }}<small v-if="mkV && me.year">{{ yearMax - me.year + 1 }}년차</small></td>
               <td class="r pa-num">0m</td>
               <td class="pa-num">{{ me.floor || '-' }}</td>
-              <td v-if="mkV && aucOn" class="pa-num">-</td>
               <td class="l" :data-tip="webEmbed ? myAddr : undefined" data-tip-pos="right"><div class="pa-addr"><span class="addr">{{ myAddr }}</span><span class="chips"><span class="same">경매지번</span></span></div></td>
               <td class="acts-td"><span class="acts">
                 <button type="button" class="ab n" title="네이버 부동산에서 이 빌라 보기" aria-label="네이버 부동산에서 보기" @click="goNaver(props.auction.address)">N</button>
@@ -1948,6 +1953,8 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
                 <td v-else-if="r.group === '전세'" class="r pa-num two">{{ n0(r.pub * HUG_RATE) }}<small :class="{ neg: r.price > r.pub * HUG_RATE }">{{ r.price > r.pub * HUG_RATE ? `▲ ${n0(r.price - r.pub * HUG_RATE)}` : '한도 안' }}</small></td>
                 <td v-else class="r pa-num two">{{ n0(r.pub * HUG_RATE) }}<small :class="r.price - r.pub * HUG_RATE < 0 ? 'gm' : 'gp'">{{ gapSigned(r.price - r.pub * HUG_RATE) }}</small></td>
               </template>
+              <!-- 매각일 / 사건번호 — 경매 물건 줄만(운영), 낙찰가 바로 왼쪽 -->
+              <td v-if="mkV && aucOn" class="pa-num two"><template v-if="resaleOf.get(rowKey(r))">{{ resaleOf.get(rowKey(r))!.date }}<small>{{ resaleOf.get(rowKey(r))!.cs }}</small></template><template v-else>-</template></td>
               <!-- 낙찰가 / 낙찰가율 — 경매 물건 줄만(운영) -->
               <td v-if="mkV && aucOn" class="r pa-num two"><template v-if="resaleOf.get(rowKey(r))"><span class="nakv">{{ n0(resaleOf.get(rowKey(r))!.pr) }}</span><small>{{ resaleOf.get(rowKey(r))!.rate.toFixed(1) }}%</small></template><template v-else>-</template></td>
               <td v-if="isAptKind" class="r pa-num two">{{ areaLines(aptRowArea(r.areaM2, !!r.same, r))[0] }}<small v-if="areaLines(aptRowArea(r.areaM2, !!r.same, r))[1]">{{ areaLines(aptRowArea(r.areaM2, !!r.same, r))[1] }}</small></td>
@@ -1956,8 +1963,6 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
               <td :class="['pa-num', { two: mkV && r.buildYear }]">{{ r.buildYear || '-' }}<small v-if="mkV && r.buildYear">{{ yearMax - r.buildYear + 1 }}년차</small></td>
               <td class="r pa-num">{{ r.dist ?? '-' }}m</td>
               <td class="pa-num">{{ r.floorNo || '-' }}</td>
-              <!-- 매각일 / 사건번호 — 경매 물건 줄만(운영), 주소 왼쪽 -->
-              <td v-if="mkV && aucOn" class="pa-num two"><template v-if="resaleOf.get(rowKey(r))">{{ resaleOf.get(rowKey(r))!.date }}<small>{{ resaleOf.get(rowKey(r))!.cs }}</small></template><template v-else>-</template></td>
               <td class="l" :data-tip="webEmbed ? addrOf(r) : undefined" data-tip-pos="right"><div class="pa-addr"><span class="addr"><i v-if="orderOf[r.jibun]" class="no" :title="`임장 순서 ${orderOf[r.jibun]}번 — 지도 번호와 같다`">{{ orderOf[r.jibun] }}</i>{{ webEmbed ? addrShort(r) : addrOf(r) }}</span><span v-if="r.same" class="chips"><span class="same">경매지번</span><span v-if="Math.abs(r.areaM2 - me.areaM2) <= 0.05" class="same eq">같은면적</span></span><span v-else-if="fieldChips(r.jibun).length" class="chips"><span v-for="c in fieldChips(r.jibun)" :key="c.t" :class="['pa-fc', c.k]">{{ c.t }}</span></span></div></td>
               <td class="acts-td" @click.stop><span class="acts">
                 <button type="button" class="ab n" title="네이버 부동산에서 이 빌라 보기 — 그 건물을 가운데 두고 지도를 바로 엽니다" aria-label="네이버 부동산에서 보기" @click="goNaver(fullAddr(r))">N</button>
