@@ -460,6 +460,8 @@ watch([aucOn, () => region.value?.dong], async ([on, d]) => {
 }, { immediate: true });
 /** 낙찰 뒤 거래 — 같은 지번 · 낙찰일 뒤 실거래(매매 먼저, 없으면 전세) 가운데 호수가 낙찰 호수와 같은 것. 실거래 호수는 공동주택가격 호실 목록으로(같은 층 · 같은 전용) */
 type AucAfter = { k: 'sell' | 'rent'; r: PriceRow; est: boolean; cand: string };
+/** 거래 줄 열쇠 — 낙찰 맞추기(aucAfter)가 먼저 쓰므로 그보다 위에 둔다(아래에 두면 '초기화 전 접근'으로 화면이 멈춘다) */
+const rowKey = (r: PriceRow) => [r.group, r.contractDate, r.jibun, r.price, r.floorNo, Math.round(r.areaM2 * 100)].join('|');
 const aucAfter = computed(() => {
   const out = new Map<number, AucAfter>();
   // 매매 먼저, 못 맞춘 낙찰만 전세로 — 맞추는 셈은 공통(auctionNear.matchAllAfter, 거래 한 건은 낙찰 한 건에만 · 수요분석 경매 물건 비중과 같은 셈)
@@ -492,7 +494,8 @@ function aucCondPass(a: AucRec, c: PriceCond): boolean {
  *  동 전체(지역으로)는 위치를 못 찾은 낙찰도 센다(지도에 점만 없다) */
 const aucScope = computed(() => {
   if (!aucOn.value) return [] as AucRec[];
-  const from = fromOf(loadedMonths.value);
+  // fromOf 는 아래에서 만든다(const) — 여기서 부르면 화면이 처음 뜰 때 '초기화 전 접근'으로 멈췄다(2026-11-30). 같은 셈을 바로 한다
+  const w = tradeWindowOf(Date.now(), loadedMonths.value); const from = `${w.start.getFullYear()}${String(w.start.getMonth() + 1).padStart(2, '0')}${String(w.start.getDate()).padStart(2, '0')}`;
   const m = mySpot.value; const c = cond.value; const dongAll = radius.value === -1;
   return aucRaw.value.filter((a) => {
     if (a.ymd < from) return false;
@@ -563,7 +566,6 @@ const myHo = computed(() => { const m = String(props.auction?.address ?? '').mat
 /** 앱 손품조사 탭이 띄운 웹 시세분석 — 지도만 뺀다(2026-11-12 사용자 '앱에서는 지도 기능만 없이') */
 const sonApp = inject<boolean>('sonApp', false);
 /** 줄 열쇠 — 다시 불러와도 같은 줄이 같은 열쇠(순번 id 는 불러올 때마다 바뀐다) */
-const rowKey = (r: PriceRow) => [r.group, r.contractDate, r.jibun, r.price, r.floorNo, Math.round(r.areaM2 * 100)].join('|');
 const dropped = ref<string[]>(Array.isArray(sv?.drop) ? [...sv.drop] : []);
 /** 손품결론 '유사물건 실거래가' — 다른 건물 매매 줄을 누르면 그 거래, 다시 누르면 뺀다(아파트 · 빌라, 2026-11-15 사용자).
  *  거르기를 바꿔 표에서 사라져도 고른 거래는 남긴다(사용자가 고른 값) */

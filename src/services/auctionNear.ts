@@ -75,6 +75,7 @@ export const hoHit = (text: string, ho: string) => !!ho && new RegExp(`(^|[^\\d]
  *  rows 는 부르는 쪽이 종류(매매 · 전세)를 골라 넘긴다. unitOf 는 그 거래의 호 글(공동주택가격 호실 목록으로 짝지은 것).
  *  **거래 한 건은 낙찰 한 건에만**(2026-11-30 사용자) — 같은 층 · 같은 면적 호실이 여럿이면 호 글이 '201호 · 202호 중 추정'처럼 여럿이라
  *  거래 한 건이 낙찰 두세 건에 같이 맞춰졌다(낙찰 기준 66 · 거래 기준 51로 갈림). 호수가 확실한 거래부터, 먼저 낙찰된 사건부터 맞추고 쓴 거래는 다시 안 쓴다.
+ *  aucs 는 기간과 상관없이 그 동 낙찰 전부를 넘긴다(두 화면이 같은 짝을 얻게) — 센 기간은 부르는 쪽이 거른다.
  *  used 를 넘기면 그 거래(keyOf)는 건너뛰고, 맞춘 거래를 거기에 더한다 */
 export const matchAllAfter = <R extends { jibun: string; contractDate: string }>(
   aucs: AucRec[], rows: R[], unitOf: (r: R) => { text: string; est: boolean }, keyOf: (r: R) => string, used: Set<string> = new Set(),
@@ -84,11 +85,16 @@ export const matchAllAfter = <R extends { jibun: string; contractDate: string }>
   rows.forEach((r) => { const l = byLot.get(r.jibun); if (l) l.push(r); else byLot.set(r.jibun, [r]); });
   byLot.forEach((l) => l.sort((x, y) => x.contractDate.localeCompare(y.contractDate)));
   const order = aucs.filter((a) => a.lot && a.ho).sort((x, y) => x.ymd.localeCompare(y.ymd) || x.i - y.i);
+  // 같은 집(지번 · 호)이 또 낙찰됐으면 그 뒤 매매는 뒤 낙찰 몫 — 앞 낙찰은 다음 낙찰 전 매매만 맞춘다
+  const nextOf = new Map<number, string>();
+  order.forEach((a, k) => { const n = order.slice(k + 1).find((b) => b.lot === a.lot && b.ho === a.ho && b.ymd > a.ymd); if (n) nextOf.set(a.i, n.ymd); });
   for (const exactOnly of [true, false]) {
     for (const a of order) {
       if (out.has(a.i)) continue;
       for (const r of byLot.get(a.lot) ?? []) {
-        if (r.contractDate.replace(/\D/g, '') <= a.ymd) continue;
+        const d = r.contractDate.replace(/\D/g, '');
+        if (d <= a.ymd) continue;
+        const nx = nextOf.get(a.i); if (nx && d > nx) break;
         const k = keyOf(r); if (used.has(k)) continue;
         const u = unitOf(r);
         if (exactOnly && u.est) continue;

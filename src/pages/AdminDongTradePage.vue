@@ -1287,6 +1287,13 @@ const downloadCsv = () => {
       </template>
       <div v-if="webEmbed && listView === 'case' && sonPick === 'region'" class="son-price"><SonpumPricePage v-if="regionAuction && regionQ && regionQ.kind === 'villa'" :key="regionAuction.id" :auction="regionAuction" kind="villa" :months="regionQ.months" loose dong-only /><p v-else class="son-msg">{{ kind !== 'villa' ? '지역으로(동 전체)는 연립다세대만 됩니다 — 물건으로에서 주소를 적어 주세요.' : '위 칸에서 시 · 도 / 시 · 군 · 구 / 읍 · 면 · 동을 고르고 조회를 눌러 주세요.' }}</p></div>
       <div v-if="webEmbed && listView === 'case' && sonPick === 'item'" class="son-price"><SonpumPricePage v-if="priceAuction && priceQ" :key="priceAuction.id" :auction="priceAuction" :kind="priceQ.kind" :months="priceQ.months ?? 12" loose /><p v-else class="son-msg">위 칸에 전체 주소를 넣고 종류를 고른 뒤 조회를 누르세요.</p></div>
+      <!-- 웹 '수요공급' 탭 — 수요공급 화면(세대수 · 매물수 입력, 회전율 · 소화율 · 부담률 · 소진기간, 요약 상자 7개)을 그대로. 조건은 위 고르는 줄 -->
+      <!-- 수요공급은 한 번 띄우면 계속 들고 있다(v-show) — 탭을 오갈 때마다 새로 띄우면 비었다가 차며 깜빡였다 -->
+      <!-- 흰 카드(.dm-card) 안에 수요분석 상자 — 손품분석 수요조사와 같은 짜임(웹 CSS 가 같은 규칙을 씌운다) -->
+      <!-- 실거래분석 · 낙찰분석 탭으로 가도 지우지 않는다 — 전엔 아래 묶음(v-if, 실거래분석이면 사라짐) 안에 있어 돌아올 때마다 새로 띄워 세대수까지 다시 받았다(2026-11-30 사용자) -->
+      <div v-if="webEmbed && supplySeen && all.length > 0" v-show="listView === 'supply'" class="dm-card">
+        <AdminRegionDemandPage :embed="supplyEmbed" :chip="snapChip" :auc-share="!!props.sonMode && isOps" class="adm-supply" @go-auc="goAuc" />
+      </div>
       <template v-if="all.length > 0 && listView !== 'map' && listView !== 'case'">
         <!-- 웹 — 위 요약 상자 틀은 하나. 읍면동을 고르면 안의 상자만 셋(총 거래건수 · 실거래가 평균 · 평당가 평균)으로 -->
         <section v-if="webEmbed && listView !== 'supply'" class="adm-gunav">
@@ -1386,12 +1393,6 @@ const downloadCsv = () => {
         </div>
 
         <!-- 웹 '거래상세' 탭 — 월별 평균가 추이(선 그래프) + 개별 거래 목록. 조건검색(기간 · 면적 · 연식 · 검색어)을 그대로 따른다 -->
-        <!-- 웹 '수요공급' 탭 — 수요공급 화면(세대수 · 매물수 입력, 회전율 · 소화율 · 부담률 · 소진기간, 요약 상자 7개)을 그대로. 조건은 위 고르는 줄 -->
-        <!-- 수요공급은 한 번 띄우면 계속 들고 있다(v-show) — 탭을 오갈 때마다 새로 띄우면 비었다가 차며 깜빡였다 -->
-        <!-- 흰 카드(.dm-card) 안에 수요분석 상자 — 손품분석 수요조사와 같은 짜임(웹 CSS 가 같은 규칙을 씌운다) -->
-        <div v-if="webEmbed && supplySeen" v-show="listView === 'supply'" class="dm-card">
-          <AdminRegionDemandPage :embed="supplyEmbed" :chip="snapChip" :auc-share="!!props.sonMode && isOps" class="adm-supply" @go-auc="goAuc" />
-        </div>
         <template v-if="webEmbed && listView === 'supply'" />
         <!-- 랭킹분석 › 건물랭킹 — 많이 팔린 건물 순위(막대 · 건수 · 평균가 · 평당가 · 최근 거래) -->
         <section v-else-if="webEmbed && listView === 'bld'" :class="['adm-bld', { sale: !!saleCaseIndex }]">

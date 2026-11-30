@@ -393,21 +393,23 @@ const dmResults = computed(() => {
 const aucShareOn = computed(() => !!props.aucShare && kind.value === 'villa' && !!dongFilter.value);
 /** 같은 동 · 위 조회 기간 안 낙찰 건수 — null 은 받는 중 */
 const aucN = ref<number | null>(null);
-/** 그 낙찰 — 낙찰 뒤 매도(같은 지번 · 낙찰일 뒤 매매 가운데 호수가 같은 것) 세기에 쓴다 */
+/** 그 낙찰(조회 기간 안) — 건수 · 매도 셈 대상 */
 const aucList = shallowRef<AucRec[]>([]);
+/** 그 동 낙찰 전부(기간 밖 포함) — 매도 짝 맞추기는 실거래분석과 같은 낙찰 묶음으로 해야 숫자가 같다(2026-11-30) */
+const aucAll = shallowRef<AucRec[]>([]);
 /** 지번별 호실 목록(공동주택가격) — 실거래 호수 맞추기. 낙찰사례 탭과 같은 길 */
 const aucUnits = shallowRef<Record<string, ApartUnit[]>>({});
 let aucSeq = 0;
 watch(() => [aucShareOn.value, props.embed?.sido, dongFilter.value, period.value.from, period.value.to] as const, async ([on, sd, d, from, to]) => {
   const seq = ++aucSeq;
-  aucN.value = null; aucList.value = [];
+  aucN.value = null; aucList.value = []; aucAll.value = [];
   if (!on || !d || !from || !to) return;
   const list = await auctionsOfDong(sd ?? '', d).catch(() => [] as AucRec[]);
   if (seq !== aucSeq) return;
   const inWin = list.filter((a) => a.ymd >= from && a.ymd <= to);
-  aucN.value = inWin.length; aucList.value = inWin;
+  aucN.value = inWin.length; aucList.value = inWin; aucAll.value = list;
   // 낙찰 뒤 매매가 있는 지번만 호실 목록을 받는다(요청을 줄이려고)
-  const lots = [...new Set(inWin.filter((a) => a.lot && a.ho && laterSales(a).length).map((a) => a.lot))].filter((j) => !(j in aucUnits.value));
+  const lots = [...new Set(list.filter((a) => a.lot && a.ho && laterSales(a).length).map((a) => a.lot))].filter((j) => !(j in aucUnits.value));
   if (!lots.length) return;
   // 법정동 코드 — 낙찰 주소 몇 개로 차례로 찾는다. 끝내 못 찾으면 호실 목록 없이(맞춘 매도 0) 끝낸다 — '계산 중'에서 멈추지 않게(2026-11-29 사용자)
   let b10 = '';
@@ -431,13 +433,16 @@ const aucSold = computed(() => {
   const shared = aucSoldShared.value[soldKey(dongFilter.value, months.value)];
   if (shared != null) return { n: shared, est: 0, wait: 0 };
   // 호실 목록을 아직 받는 지번이 있으면 '계산 중' — 맞추는 셈은 낙찰분석과 같은 함수(auctionNear.matchAllAfter, 거래 한 건은 낙찰 한 건에만)
-  const wait = aucList.value.filter((a) => a.lot && a.ho && laterSales(a).length && !aucUnits.value[a.lot]).length;
+  const wait = aucAll.value.filter((a) => a.lot && a.ho && laterSales(a).length && !aucUnits.value[a.lot]).length;
   if (wait) return { n: 0, est: 0, wait };
   const pool = (props.embed?.rows ?? []).filter((r) => r.umdNm === dongFilter.value && r.kind !== '계약해제');
-  const hit = matchAllAfter(aucList.value, pool, (r) => unitLabelOf(aucUnits.value[r.jibun] ?? [], r.areaM2, r.floorNum),
+  const hit = matchAllAfter(aucAll.value, pool, (r) => unitLabelOf(aucUnits.value[r.jibun] ?? [], r.areaM2, r.floorNum),
     (r) => [r.contractDate, r.jibun, r.priceWon, r.floorNum, Math.round(r.areaM2 * 100)].join('|'));
-  let est = 0; hit.forEach((h) => { if (h.est) est += 1; });
-  return { n: hit.size, est, wait: 0 };
+  let n = 0; let est = 0;
+  aucList.value.forEach((a) => { const h = hit.get(a.i); if (h) { n += 1; if (h.est) est += 1; } });
+  // 실거래분석이 아직 안 열렸어도 다음엔 바로 — 같은 열쇠로 남긴다
+  aucSoldShared.value = { ...aucSoldShared.value, [soldKey(dongFilter.value, months.value)]: n };
+  return { n, est, wait: 0 };
 });
 /** 센 기간 'YY.MM.DD~YY.MM.DD' — 실거래 창(period)과 같다 */
 const aucSpan = computed(() => { const f = (x: string) => (x.length === 8 ? `${x.slice(2, 4)}.${x.slice(4, 6)}.${x.slice(6, 8)}` : ''); return `${f(period.value.from)}~${f(period.value.to)}`; });
@@ -546,7 +551,9 @@ const applyEmbed = async (e: EmbedFilter, fetch: boolean) => {
 };
 watch(() => props.embed?.token, () => { if (props.embed) void applyEmbed(props.embed, true); });
 // 기간(3 · 6 · 12개월)이나 받아 둔 거래가 바뀌면 다시 센다(묻지 않고)
-watch(() => [props.embed?.rows, props.embed?.months, props.embed?.asOf], () => { if (props.embed?.rows) void applyEmbed(props.embed, false); });
+// 거래 목록이 내용은 같은데 새 묶음으로 다시 넘어오면(탭을 오갈 때) 다시 세지 않는다 — 세대수까지 다시 받아 깜빡였다(2026-11-30 사용자)
+const rowsSig = (rs?: DongTradeDetailRow[]) => (rs ? `${rs.length}|${rs[0]?.contractDate ?? ''}|${rs[rs.length - 1]?.contractDate ?? ''}|${rs.reduce((t, r) => (t + (r.priceWon % 1000003)) % 1000000007, 0)}` : '');
+watch(() => `${rowsSig(props.embed?.rows)}|${props.embed?.months}|${props.embed?.asOf}`, () => { if (props.embed?.rows) void applyEmbed(props.embed, false); });
 watch(() => props.embed?.dong, (d) => { if (props.embed && d !== undefined) dongFilter.value = d; });
 onMounted(() => { if (props.embed) void applyEmbed(props.embed, true); });
 
