@@ -7,7 +7,7 @@ import { dongsOfSgg, type SggDong } from '../services/zoning';
 import { findAgencies, isMobile, type AgencyPlace } from '../services/agencyFinder';
 import { fetchBrokerOffices, matchOffice, type BrokerOffice } from '../services/brokerOffices';
 import { createMapView, type MapView, type PinHandle } from '../services/mapView';
-import { newAgencyId, RATING_PAIRS, ratingTags, shortAgencyName, toggleRating, useAgencyBook, type AgencyPreset } from '../services/agencyBook';
+import { bookName, newAgencyId, RATING_PAIRS, ratingTags, toggleRating, useAgencyBook, type AgencyPreset } from '../services/agencyBook';
 import { useAuthStore } from '../stores/authStore';
 import { formatPhone } from '../utils/phone';
 import SmsSendDialog from './SmsSendDialog.vue';
@@ -69,12 +69,12 @@ const offices = shallowRef<BrokerOffice[]>([]);
 const officeById = computed(() => { const m = new Map<string, BrokerOffice | null>(); places.value.forEach((p) => m.set(p.id, matchOffice(offices.value, p.name, p.addr))); return m; });
 // ===== 등록업체(중개업체 목록) =====
 const favs = computed(() => book.agencies.value);
-const favOf = (p: AgencyPlace) => favs.value.find((a) => (a.kakaoId && a.kakaoId === p.id) || (shortAgencyName(a.name) === p.name && (a.phone || '').replace(/\D/g, '') === p.phone.replace(/\D/g, '')));
+const favOf = (p: AgencyPlace) => favs.value.find((a) => (a.kakaoId && a.kakaoId === p.id) || (bookName(a.name) === bookName(p.name) && (a.phone || '').replace(/\D/g, '') === p.phone.replace(/\D/g, '')));
 const saveMsg = ref('');
 const saveFavs = async (list: AgencyPreset[]) => {
   try { await book.save(auth.uid, list); saveMsg.value = ''; } catch { saveMsg.value = '저장하지 못했습니다 — 잠시 뒤 다시 눌러 주세요.'; }
 };
-const toFav = (p: AgencyPlace): AgencyPreset => ({ id: newAgencyId(), name: p.name, phone: p.phone, region: `${sggList.value.find((d) => d.lawdCode === lawd.value)?.label ?? ''} ${p.dong}`.trim(), kakaoId: p.id, addr: p.addr });
+const toFav = (p: AgencyPlace): AgencyPreset => ({ id: newAgencyId(), name: bookName(p.name), phone: p.phone, region: `${sggList.value.find((d) => d.lawdCode === lawd.value)?.label ?? ''} ${p.dong}`.trim(), kakaoId: p.id, addr: p.addr });
 const toggleFav = (p: AgencyPlace) => {
   const hit = favOf(p);
   void saveFavs(hit ? favs.value.filter((a) => a !== hit) : [...favs.value, toFav(p)]);
@@ -88,8 +88,8 @@ const addChecked = () => {
 // 문자 보내기 — 고른 곳(목록 · 등록업체)을 내 휴대폰 문자앱으로(SmsSendDialog)
 const favChecked = ref<string[]>([]);
 const smsTo = ref<Array<{ name: string; phone: string }> | null>(null);
-const smsFromList = () => { smsTo.value = places.value.filter((p) => checked.value.includes(p.id)).map((p) => ({ name: p.name, phone: telOf(p) })); };
-const smsFromFav = () => { smsTo.value = favs.value.filter((a) => favChecked.value.includes(a.id)).map((a) => ({ name: a.name, phone: a.mobile || a.phone })); };
+const smsFromList = () => { if (!checked.value.length) { saveMsg.value = '문자 보낼 곳을 왼쪽 네모로 먼저 골라 주세요.'; return; } saveMsg.value = ''; smsTo.value = places.value.filter((p) => checked.value.includes(p.id)).map((p) => ({ name: p.name, phone: telOf(p) })); };
+const smsFromFav = () => { if (!favChecked.value.length) { saveMsg.value = '문자 보낼 곳을 왼쪽 네모로 먼저 골라 주세요.'; return; } saveMsg.value = ''; smsTo.value = favs.value.filter((a) => favChecked.value.includes(a.id)).map((a) => ({ name: a.name, phone: a.mobile || a.phone })); };
 const removeFav = (a: AgencyPreset) => { void saveFavs(favs.value.filter((x) => x !== a)); };
 /** 평가 · 협의 내용 — 마이페이지 › 중개업체 관리와 같은 칸(rating · deal) */
 const setField = (a: AgencyPreset, k: 'rating' | 'deal' | 'mobile', v: string) => { const val = k === 'mobile' ? formatPhone(v.trim()) : v.trim(); void saveFavs(favs.value.map((x) => (x === a ? { ...x, [k]: val } : x))); };
@@ -214,7 +214,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
             <button v-for="[d, n] in dongCounts" :key="d" type="button" :class="['af-chip', { on: dongF === d }]" @click="dongF = dongF === d ? '' : d">{{ d }} {{ n }}</button>
             <button type="button" :class="['af-chip', { on: onlyMobile }]" @click="onlyMobile = !onlyMobile">휴대전화만</button>
             <button type="button" class="af-starbtn" :disabled="!checked.length" @click="addChecked">☆ 등록하기</button>
-            <button type="button" class="af-smsbtn" :disabled="!checked.length" @click="smsFromList">문자보내기</button>
+            <button type="button" class="af-smsbtn" @click="smsFromList">문자보내기</button>
           </div>
           <div class="af-tblwrap">
             <table class="af-tbl">
@@ -239,7 +239,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
           <div class="af-filt">
             <button type="button" :class="['af-chip', { on: !favRegionF }]" @click="favRegionF = ''">전체 {{ favs.length }}</button>
             <button v-for="r in favRegions" :key="r" type="button" :class="['af-chip', { on: favRegionF === r }]" @click="favRegionF = favRegionF === r ? '' : r">{{ r }}</button>
-            <button type="button" class="af-smsbtn" style="margin-left:auto" :disabled="!favChecked.length" @click="smsFromFav">문자보내기</button>
+            <button type="button" class="af-smsbtn" style="margin-left:auto" @click="smsFromFav">문자보내기</button>
           </div>
           <div class="af-tblwrap">
             <table class="af-tbl">
@@ -249,7 +249,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
                 <tr v-for="a in favShown" :key="a.id">
                   <td class="c"><input v-model="favChecked" type="checkbox" :value="a.id" /></td>
                   <td class="c"><button type="button" class="af-star on" aria-label="등록 빼기" @click="removeFav(a)">★</button></td>
-                  <td class="nm" :title="a.name"><b>{{ shortAgencyName(a.name) }}</b><div class="af-ln"><span class="ph">{{ phoneText(a.phone) }}</span><span class="ad">{{ a.addr ? a.addr.replace(/^\S+\s\S+\s/, '') : (a.region || '') }}</span></div><input class="af-memo mobin" :class="{ mob: isMobile(a.mobile || '') }" :value="a.mobile || ''" inputmode="tel" placeholder="휴대폰 직접 적기" @change="setField(a, 'mobile', ($event.target as HTMLInputElement).value)" /></td>
+                  <td class="nm" :title="a.name"><b>{{ bookName(a.name) }}</b><div class="af-ln"><span class="ph">{{ phoneText(a.phone) }}</span><span class="ad">{{ a.addr ? a.addr.replace(/^\S+\s\S+\s/, '') : (a.region || '') }}</span></div><input class="af-memo mobin" :class="{ mob: isMobile(a.mobile || '') }" :value="a.mobile || ''" inputmode="tel" placeholder="휴대폰 직접 적기" @change="setField(a, 'mobile', ($event.target as HTMLInputElement).value)" /></td>
                   <td class="fv"><div class="af-fv"><div class="af-rate"><template v-for="(pr, pi) in RATING_PAIRS" :key="pi"><span v-if="pi" class="sep" /><button v-for="t in pr" :key="t" type="button" :class="{ on: ratingTags(a.rating).includes(t), bad: t === '불친절' || t === '소극' }" @click="setField(a, 'rating', toggleRating(a.rating, t))">{{ t }}</button></template></div><input class="af-memo" :value="a.deal || ''" placeholder="협의 — 입금 · 매도 조건 등" @change="setField(a, 'deal', ($event.target as HTMLInputElement).value)" /></div></td>
                 </tr>
                 <tr v-if="!favShown.length"><td colspan="4" class="af-empty">지역목록에서 ☆를 누르면 여기에 모입니다</td></tr>

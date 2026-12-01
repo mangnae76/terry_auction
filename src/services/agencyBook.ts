@@ -36,6 +36,11 @@ export const DEFAULT_AGENCIES: AgencyPreset[] = [
 export const shortAgencyName = (name: string) => { const v = String(name ?? '').trim(); const s = v.replace(/\s*(공인중개사사무소|공인중개사무소|공인중개사|중개사무소|부동산중개)$/, '').trim(); return s || v; };
 
 /** 평가 단추(웹) — 둘 중 하나씩(친절 · 불친절 / 적극 · 소극). rating 글에 '친절, 적극'처럼 담고, 단추 밖 글(예전에 손으로 적은 평가)은 그대로 둔다 */
+/** 등록업체 이름 — 꼬리 '부동산 · 공인중개사(사)무소 · 중개사무소' 를 여러 겹 다 떼고 담는다(2026-12-01 사용자 '등록업체엔 그 말 쓰지 마'). 다 떼면 빈 글이면 그대로 */
+export const bookName = (name: string) => {
+  let v = String(name ?? '').trim();
+  for (;;) { const n = v.replace(/\s*(공인중개사사무소|공인중개사무소|공인중개사|중개사무소|부동산중개|부동산)$/, '').trim(); if (n === v || !n) return v; v = n; }
+};
 export const RATING_PAIRS: Array<[string, string]> = [['친절', '불친절'], ['적극', '소극']];
 const RATING_TAGS = RATING_PAIRS.flat();
 export const ratingTags = (r: string | undefined) => String(r ?? '').split(',').map((v) => v.trim()).filter((v) => RATING_TAGS.includes(v));
@@ -65,12 +70,14 @@ export const useAgencyBook = () => {
     const saved = prefs?.agencies;
     if (Array.isArray(saved) && saved.length > 0) agencies.value = saved as AgencyPreset[];
   };
+  /** 담을 때 이름 꼬리를 뗀다. 저장 못 하면 던진다 — 화면이 '저장하지 못했습니다'를 띄우게(전엔 조용히 넘어가 적은 휴대폰이 사라졌다) */
   const save = async (uid: string, list: AgencyPreset[]) => {
-    agencies.value = list;
-    if (uid) await saveUserPrefs(uid, { agencies: list });
+    const clean = list.map((a) => ({ ...a, name: bookName(a.name) }));
+    agencies.value = clean;
+    if (uid && !(await saveUserPrefs(uid, { agencies: clean }))) throw new Error('userPrefs save failed');
   };
   /** 상호로 찾는다 — 상담표가 전화번호를 채울 때 쓴다 */
-  const findByName = (name: string) => agencies.value.find((a) => a.name === String(name ?? '').trim());
+  const findByName = (name: string) => { const v = String(name ?? '').trim(); return agencies.value.find((a) => a.name === v) ?? (v ? agencies.value.find((a) => bookName(a.name) === bookName(v)) : undefined); };
   return {
     agencies: computed(() => agencies.value),
     names: computed(() => agencies.value.map((a) => a.name).filter(Boolean)),

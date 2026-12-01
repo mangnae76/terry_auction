@@ -85,12 +85,14 @@ const removeRow = (idx: number) => {
   };
 };
 
+const saveErr = ref('');
 const save = async () => {
   const cleaned = rows.value
     .map((r) => ({ ...r, name: r.name.trim(), phone: r.phone.trim(), rating: (r.rating ?? '').trim() }))
     .filter((r) => r.name || r.phone);
-  await book.save(auth.uid, cleaned);
-  rows.value = cleaned.map((r) => ({ ...r }));
+  try { await book.save(auth.uid, cleaned); } catch { saveErr.value = '저장하지 못했습니다 — 잠시 뒤 다시 눌러 주세요.'; return; }
+  saveErr.value = '';
+  rows.value = book.agencies.value.map((r) => ({ ...r }));
   dirty.value = false;
   emit('saved', cleaned.length);
 };
@@ -115,6 +117,7 @@ defineExpose({ save, dirty });
       <button type="button" class="agb-save" :class="{ on: dirty }" @click="save">💾 저장</button>
     </div>
 
+    <p v-if="saveErr" class="agb-err">{{ saveErr }}</p>
     <div class="agb-list">
       <article v-for="(row, i) in rows" :key="row.id" :class="['agb-card', { pinned: (pin ?? []).includes(row.name) }]">
         <div class="agb-line">
@@ -246,6 +249,7 @@ defineExpose({ save, dirty });
 .agb-rate button { flex: 1 1 0; min-width: 0; height: 36px; border: 1px solid #dde3ee; border-radius: 8px; background: #fff; font: inherit; font-size: 14px; font-weight: 700; color: #6b7280; cursor: pointer; }
 .agb-rate button.on { border-color: #2b6df3; background: #eef3ff; color: #2b6df3; } .agb-rate button.on.bad { border-color: #e03131; background: #fdecec; color: #c92a2a; }
 .agb-rate .sep { width: 1px; height: 20px; background: #e3e8f0; }
+.agb-err { margin: 0; font-size: 13px; color: #e03131; }
 .agb-card.pinned { border-color: #b9cdf7 !important; box-shadow: inset 3px 0 0 #2b6df3; }
 .agb-panel.web .agb-fld.region { flex-basis: 14%; } .agb-panel.web .agb-fld.name { flex-basis: 23%; }   /* 휴대폰 칸이 들어와 전화 · 휴대폰이 잘리지 않게(032-567-0004 한 줄) */
 .agb-panel.web .agb-input { height: 40px; padding: 0 12px; border-radius: 8px; font-size: 14px; }

@@ -5,7 +5,7 @@
 // 칸 구성·안내글·삭제 버튼을 여기 한곳에서만 고치면 두 화면이 같이 바뀐다.
 import { computed, inject, onMounted, ref, watch } from 'vue';
 import { useAuthStore } from '../stores/authStore';
-import { newAgencyId, shortAgencyName, telDigits, useAgencyBook } from '../services/agencyBook';
+import { bookName, newAgencyId, shortAgencyName, telDigits, useAgencyBook } from '../services/agencyBook';
 import { nearAgencies, type NearbyPlace } from '../services/kakaoNearby';
 import { geocodeAddress } from '../services/routeOptimizer';
 import { formatPhone } from '../utils/phone';
@@ -54,14 +54,15 @@ const loadNear = async () => {
 };
 const openName = (i: number) => { nameOpen.value = nameOpen.value === i ? -1 : i; if (nameOpen.value >= 0) void loadNear(); };
 /** 이 동네 중개사무소 — 이미 업체 목록에 있는 상호는 위에서 고르므로 뺀다 */
-const nearShown = computed(() => { const have = new Set(book.names.value.map(shortAgencyName)); return (nearList.value ?? []).map((p) => ({ ...p, name: shortAgencyName(p.name) })).filter((p) => !have.has(p.name)); });
+const nearShown = computed(() => { const have = new Set(book.names.value.map(bookName)); return (nearList.value ?? []).map((p) => ({ ...p, name: shortAgencyName(p.name) })).filter((p) => !have.has(bookName(p.name))); });
 const dongOf = (addr: string | undefined) => (addr ?? '').match(/(\S+[동리가])\s/)?.[1] ?? '';
 const addToBook = async (name: string, phone: string, region: string) => {
+  name = bookName(name);
   if (!name || book.findByName(name)) return;
   try { await book.save(auth.uid, [...book.agencies.value, { id: newAgencyId(), name, phone, region }]); } catch { /* 고른 줄에는 들어갔다 — 목록 저장만 못 했다 */ }
 };
 const pickNear = (row: AgencyRow, p: NearbyPlace) => {
-  row.name = p.name; row.phone = p.phone ? formatPhone(p.phone) : '';
+  row.name = bookName(p.name); row.phone = p.phone ? formatPhone(p.phone) : '';
   nameOpen.value = -1; emit('change');
   void addToBook(p.name, row.phone, dongOf(p.address));
 };
@@ -74,7 +75,7 @@ const bookInfo = (row: AgencyRow) => {
 const manualName = ref('');
 const pickManual = (row: AgencyRow) => {
   const v = manualName.value.trim(); if (!v) return;
-  row.name = v; manualName.value = ''; nameOpen.value = -1; emit('change');
+  row.name = bookName(v); manualName.value = ''; nameOpen.value = -1; emit('change');
   void addToBook(v, (row.phone ?? '').trim(), '');
 };
 
