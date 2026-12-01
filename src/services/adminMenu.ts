@@ -45,7 +45,6 @@ export const OPS_MENU: OpsGroup[] = [
       { key: 'points', label: '포인트 정책 관리', desc: '적립율·등급 기준·쓰는 단위', need: '지금은 pointPolicy.ts 에 적혀 있습니다' },
       { key: 'trial', label: '무료체험 관리', desc: '체험 일수와 안내 글', need: '지금은 trialInfo.ts 에 적혀 있습니다' },
       { key: 'faq', label: 'FAQ 관리', desc: '고객센터 · 커뮤니티 FAQ 질문과 답', ready: true },
-      { key: 'loanAdvisors', label: '대출상담사 목록', desc: '통합도구 › 대출상담사 찾기에 보이는 연락처 — 엑셀로 올리기(로그인 회원만 봄)', ready: true },
       { key: 'legal', label: '약관 관리', desc: '이용약관 · 개인정보처리방침 · 환불 · 저작권 · 사업제휴 글, 판 올리기', ready: true },
     ],
   },
@@ -80,6 +79,10 @@ export const OPS_MENU: OpsGroup[] = [
     items: [
       { key: 'stats', label: '사용 통계', desc: '가입·접속·물건 수와 글 조회수', need: '집계 자리' },
     ],
+  },
+  {
+    title: '도구',   // 통합도구에 쓰이는 자료(2026-12-01 사용자 — 운영자 가이드 위에)
+    items: [{ key: 'loanAdvisors', label: '대출상담사 목록', desc: '통합도구 › 대출상담사 찾기에 보이는 연락처 — 엑셀로 올리기(로그인 회원만 봄)', ready: true }],
   },
   {
     // 운영자 가이드 — 이용가이드에서 옮겨 옴(2026-11-23). 글은 DB adminDocs/guide 에만(운영자만 읽음)
