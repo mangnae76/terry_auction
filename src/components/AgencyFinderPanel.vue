@@ -258,7 +258,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
           </div>
         </template>
         <p v-if="saveMsg" class="af-err">{{ saveMsg }}</p>
-        <p class="af-note">· 대표 · 영업 상태는 국토교통부 중개업 등록정보(상호 · 지번이 맞는 곳만, 전화번호는 그 자료에 없음). 휴대폰은 등록업체에 직접 적으면 목록 · 문자보내기에 그 번호가 쓰입니다(초록 글씨). 등록업체는 마이페이지 › 중개업체 관리와 같은 목록입니다.</p>
+        <p class="af-note">· 대표 · 영업 상태는 국토교통부 중개업 등록정보</p>
       </div>
     </div>
     <SmsSendDialog :open="!!smsTo" :to="smsTo ?? []" store-key="agency" @close="smsTo = null" />
