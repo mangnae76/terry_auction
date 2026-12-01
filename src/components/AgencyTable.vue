@@ -265,7 +265,7 @@ const rangeText = (row: AgencyRow, g: { from: MoneyKey; to: MoneyKey }) => {
           @click="emit('remove', i)"
         >×</button>
       </div>
-      <!-- 업체정보(기타도구 등록업체 · 업체정보 팝업에 적은 평가 · 협의 · 휴대폰)를 글로 — 고르기만 하면 여기서 바로 본다(웹, 2026-12-01) -->
+      <!-- 업체정보(경매도구 등록업체 · 업체정보 팝업에 적은 평가 · 협의 · 휴대폰)를 글로 — 고르기만 하면 여기서 바로 본다(웹, 2026-12-01) -->
       <div v-if="webEmbed && bookInfo(row).length" class="adp-agency-bookinfo">
         <span v-for="b in bookInfo(row)" :key="b.k"><em>{{ b.k }}</em>{{ b.v }}</span>
       </div>

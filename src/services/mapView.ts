@@ -34,6 +34,8 @@ export interface PinHandle {
   el(): HTMLElement | null;
   setHtml(html: string): void;
   setZ(z: number): void;
+  /** 이 표식만 지운다(화면 안 박스만 그릴 때) */
+  remove(): void;
 }
 export interface MapView {
   kind: 'kakao' | 'leaflet';
@@ -260,7 +262,7 @@ const kakaoView = (k: KakaoMaps, el: HTMLElement, opts: MapOpts): MapView => {
       content.addEventListener('mouseenter', () => { ov.setZIndex(rz.raise(p)); });
       content.addEventListener('touchstart', () => { ov.setZIndex(rz.raise(p)); }, { passive: true });
       ov.setMap(map); items.push(ov);
-      return { el: () => content, setHtml: (h) => { content.innerHTML = h; }, setZ: (z) => ov.setZIndex(z) };
+      return { el: () => content, setHtml: (h) => { content.innerHTML = h; }, setZ: (z) => ov.setZIndex(z), remove: () => { ov.setMap(null); items = items.filter((x) => x !== ov); } };
     },
     dot(p, o) {
       const mk = new k.Marker({ position: new k.LatLng(p.lat, p.lng), image: dotImage(o), zIndex: o.z ?? 1, clickable: !!o.onClick });
@@ -333,7 +335,7 @@ const leafletView = (el: HTMLElement, opts: MapOpts): MapView => {
       mk.on('mousedown touchstart', () => { mk.setZIndexOffset(rz.raise(p)); });
       if (o.popup) mk.bindPopup(o.popup.html, { maxWidth: 680, minWidth: 0, className: o.popup.className ?? '' });
       mk.addTo(layer);
-      return { el: () => mk.getElement() ?? null, setHtml: (h) => { mk.setIcon(iconOf(h)); }, setZ: (z) => { mk.setZIndexOffset(z); } };
+      return { el: () => mk.getElement() ?? null, setHtml: (h) => { mk.setIcon(iconOf(h)); }, setZ: (z) => { mk.setZIndexOffset(z); }, remove: () => { mk.remove(); } };
     },
     dot(p, o) {
       const styleOf = (st: DotStyle) => ({ radius: st.size / 2, fillColor: st.hollow ? '#fff' : st.color, fillOpacity: 1, stroke: true, color: st.ring ?? (st.hollow ? st.color : st.edge ?? '#fff'), weight: st.ring ? 2 : st.edge ? 2.2 : 1.5 });

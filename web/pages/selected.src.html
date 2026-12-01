@@ -5284,7 +5284,7 @@ span.cal-day.has { cursor: help; }
       <!-- 메뉴 두 묶음(2026-11-03) — 경매 진행(물건등록 ~ 자금관리)은 '›'로 잇고, 세로선 뒤 도구 · 콘텐츠는 아이콘 + 옅은 글. 표시는 placeNavMarks 가 메뉴 사이 한가운데에 놓는다 -->
       <span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-div" aria-hidden="true"></span>
       <a class="g-menu m3 tool" href="#/market" data-act="go-market" id="navMarket"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>시장분석</a>
-      <a class="g-menu m4t tool" href="#/tools" data-act="go-tools" id="navTools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20"/></svg>기타도구</a>
+      <a class="g-menu m4t tool" href="#/tools" data-act="go-tools" id="navTools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20"/></svg>경매도구</a>
       <a class="g-menu m4s tool" href="#/store" data-act="go-store" id="navStore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg>콘텐츠</a>
       <a class="g-menu m5 tool" href="#/more" data-act="go-more" id="navMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>마이페이지</a>
       <!-- 메뉴 줄 오른쪽 끝 — [펼치기 ▼] 이름 ▼ · 로그아웃 (10-31 위 줄에서 내렸다) -->
@@ -5655,11 +5655,11 @@ span.cal-day.has { cursor: help; }
     finance: ['cashFlow', 'businessExpense', 'fuelMeal', 'itemPurchase', 'interior', 'tax'],
     more: ['mypage', 'alerts', 'billing', ...(SHOW_POINTS ? ['points'] : []), 'support', 'calendar'],   /* 내콘텐츠는 계정관리 카드로(2026-12-01) */   /* contents — 마이페이지 › 내콘텐츠(전자책, /my-contents — 콘텐츠 › 내콘텐츠와 같은 화면) */   /* calendar — 마이페이지 › 입찰 캘린더(앱 화면 /bid-calendar) */   /* 공지는 커뮤니티로 옮겼다 · 포인트는 SHOW_POINTS 일 때만(옛 주소 #/more/points 는 내정보로) */
     community: ['notice'],   /* 오류및제안은 게시판으로 옮겼다(2026-11-05) */
-    tools: ['home', 'agency', 'loanpro', 'invest', 'loan', 'rent', 'vat'],   /* 기타도구(2026-12-01) — 첫 화면(묶음 카드) · 중개사무소 · 대출상담사 */
+    tools: ['home', 'agency', 'loanpro', 'invest', 'loan', 'rent', 'vat'],   /* 경매도구(2026-12-01) — 첫 화면(묶음 카드) · 중개사무소 · 대출상담사 */
     board: ['suggest', 'review'],   /* 게시판 — 오류및제안 · 사용후기(머리 오른쪽 위 '공지' 옆 '게시판'). 가입인사는 뺐다 */   /* 위 메뉴에서 커뮤니티를 뺐다(2026-11-02) — 머리 오른쪽 위 '공지'로 들어온다. FAQ 는 이용가이드로 */
   };
   /* 앱 화면을 그대로 띄우는 메뉴 — 열쇠 → 이름 (mountAppPage 의 열쇠와 같다) */
-  const APP_PAGE_NAMES = { postwin: '낙찰이후', finance: '자금관리', more: '마이페이지', community: '공지', board: '게시판', tools: '기타도구' }; /* 앱 '더보기' 화면 — 웹 이름은 마이페이지. 커뮤니티는 메뉴에서 빼고 '공지'로 부른다 */
+  const APP_PAGE_NAMES = { postwin: '낙찰이후', finance: '자금관리', more: '마이페이지', community: '공지', board: '게시판', tools: '경매도구' }; /* 앱 '더보기' 화면 — 웹 이름은 마이페이지. 커뮤니티는 메뉴에서 빼고 '공지'로 부른다 */
   /* 공지 · 게시판 — 위 하위 탭 줄 대신 본문 맨 위 박스 탭 */
   const BOXTAB_PAGES = ['community', 'board'];
   const PLAIN_ROUTES = ['register', 'trip', 'store', 'mobile'];
@@ -5805,7 +5805,7 @@ span.cal-day.has { cursor: help; }
     ['m3c', [['진행절차', 'go-postwin'], ['절차별체크', 'go-postwin']]],   /* 가이드는 콘텐츠 › 매뉴얼로 옮겼다 */
     ['m3f', [['자금입출금', 'go-finance'], ['필요경비', 'go-finance'], ['사업경비', 'go-finance'], ['세금신고', 'go-finance']]],
     ['m3', [['실거래분석', 'go-market'], ['시세분석', 'go-market'], ['랭킹분석', 'go-market'], ['매각분석', 'go-market']]],   /* 경매사례 → 매각분석(2026-11-08) */
-    ['m4t', [['전체', 'go-tools'], ['중개업체', 'go-tools'], ['대출상담사', 'go-tools'], ['실투자금', 'go-tools'], ['대출계산기', 'go-tools'], ['월세계산기', 'go-tools'], ['건물부가세', 'go-tools']]],   /* 기타도구(2026-12-01) */
+    ['m4t', [['전체', 'go-tools'], ['중개업체', 'go-tools'], ['대출상담사', 'go-tools'], ['실투자금', 'go-tools'], ['대출계산기', 'go-tools'], ['월세계산기', 'go-tools'], ['건물부가세', 'go-tools']]],   /* 경매도구(2026-12-01) */
     ['m4s', [['전체', 'go-store'], ['전자책', 'go-store'], ['리포트', 'go-store'], ['매뉴얼', 'go-store'], ['모바일앱', 'go-store'], ['내콘텐츠', 'go-store']]],
     ['m5', [['내정보', 'go-more'], ['알림', 'go-more'], ['결제하기', 'go-more'], ...(SHOW_POINTS ? [['포인트', 'go-more']] : []), ['고객센터', 'go-more']]],   /* 자금관리는 마이페이지 아래 */
   ];
@@ -7045,7 +7045,7 @@ span.cal-day.has { cursor: help; }
     more: [['mypage', '', '내정보'], ['alerts', '', '알림', 'hide'], ['billing', '', '결제하기'], ['calendar', '', '입찰 캘린더'], ['points', '', '포인트', SHOW_POINTS ? '' : 'hide'], ['support', '', '고객센터', 'hide']],   /* 입찰 캘린더 — 결제하기 옆. 고객센터는 탭에서 빼고 바닥 링크(환불정책 옆)로(2026-11-03) */
     community: [['notice', '', '공지']],
     board: [['suggest', '', '오류및제안'], ['review', '', '사용후기']],
-    tools: [['home', '', '전체'], ['agency', '', '중개업체'], ['loanpro', '', '대출상담사'], ['invest', '', '실투자금'], ['loan', '', '대출계산기'], ['rent', '', '월세계산기'], ['vat', '', '건물부가세']],   /* 기타도구(2026-12-01) */   /* FAQ 는 이용가이드(/guide/)에 — 같은 목록(supportFaq) */
+    tools: [['home', '', '전체'], ['agency', '', '중개업체'], ['loanpro', '', '대출상담사'], ['invest', '', '실투자금'], ['loan', '', '대출계산기'], ['rent', '', '월세계산기'], ['vat', '', '건물부가세']],   /* 경매도구(2026-12-01) */   /* FAQ 는 이용가이드(/guide/)에 — 같은 목록(supportFaq) */
     /* 가격정보는 뺐다 — 시세는 손품조사(시세분석 · 손품결론), 인근 매각사례는 손품결론 아래로 옮겼다(웹). 옛 주소(…/verify)는 손품조사로 */
     item: [['cards', '', '물건카드'], ['basic', '', '물건정보'], ['rights', '', '권리분석'], ['survey', '', '손품조사'], ['profit', '', '수익분석'], ['field', '', '임장조사'], ['bid', '', '기일입찰']],   /* 기일입찰 — 입찰 당일 봉투에 넣을 서류(법원 공식 서식 그대로, 2026-11-19) */
   };

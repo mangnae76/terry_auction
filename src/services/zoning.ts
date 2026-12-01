@@ -62,7 +62,7 @@ export const dongShapeOf = (lat: number, lng: number) => {
 };
 
 /** 시군구(법정 코드 5자리)의 읍면동 — 이름 · 코드 · 경계(가장 큰 다각형 바깥 고리). 브이월드 LT_C_ADEMD_INFO(공식).
- *  기타도구 › 중개사무소의 읍면동 고르기 · 그 동 안 부동산 찾기 범위(2026-12-01). 이 브라우저에 30일 */
+ *  경매도구 › 중개사무소의 읍면동 고르기 · 그 동 안 부동산 찾기 범위(2026-12-01). 이 브라우저에 30일 */
 export type SggDong = { name: string; code: string; ring: Array<{ lat: number; lng: number }> };
 const sggMemo = new Map<string, Promise<SggDong[]>>();
 export const dongsOfSgg = (lawd5: string): Promise<SggDong[]> => {

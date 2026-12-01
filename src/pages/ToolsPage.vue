@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// 기타도구(2026-12-01 사용자 시안 tools_mock) — 마이페이지처럼 묶음 카드, 줄을 누르면 그 도구 화면으로(?tab=agency …).
-// 메뉴는 시안대로 다 보이고, 지금 만든 것은 중개사무소(인테리어 업체는 앱에 있던 화면). 나머지는 '준비 중'(사용자 '일단 둬'). 웹 위 메뉴 '기타도구'가 띄운다(shared.entry mountAppPage 'tools')
+// 경매도구(2026-12-01 사용자 시안 tools_mock) — 마이페이지처럼 묶음 카드, 줄을 누르면 그 도구 화면으로(?tab=agency …).
+// 메뉴는 시안대로 다 보이고, 지금 만든 것은 중개사무소(인테리어 업체는 앱에 있던 화면). 나머지는 '준비 중'(사용자 '일단 둬'). 웹 위 메뉴 '경매도구'가 띄운다(shared.entry mountAppPage 'tools')
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AgencyFinderPanel from '../components/AgencyFinderPanel.vue';

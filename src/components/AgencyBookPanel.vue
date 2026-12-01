@@ -61,7 +61,7 @@ const setPhone = (row: AgencyPreset, el: HTMLInputElement) => {
   touch();
 };
 
-/** 직접 적는 휴대폰(웹) — 기타도구 › 중개사무소 등록업체와 같은 칸 */
+/** 직접 적는 휴대폰(웹) — 경매도구 › 중개사무소 등록업체와 같은 칸 */
 const setMobile = (row: AgencyPreset, el: HTMLInputElement) => {
   const next = formatPhone(el.value);
   row.mobile = next;
@@ -120,7 +120,7 @@ defineExpose({ save, dirty });
     <p v-if="saveErr" class="agb-err">{{ saveErr }}</p>
     <div class="agb-list">
       <article v-for="(row, i) in rows" :key="row.id" :class="['agb-card', { pinned: (pin ?? []).includes(row.name) }]">
-        <!-- 업체정보 팝업(noAdd) — 지역 · 상호 · 전화 · 휴대폰은 저장된 값을 글로(고칠 칸 아님). 고치는 건 마이페이지 › 중개업체 관리 · 기타도구 › 중개업체 -->
+        <!-- 업체정보 팝업(noAdd) — 지역 · 상호 · 전화 · 휴대폰은 저장된 값을 글로(고칠 칸 아님). 고치는 건 마이페이지 › 중개업체 관리 · 경매도구 › 중개업체 -->
         <div v-if="noAdd" class="agb-view">
           <b class="nm">{{ row.name }}</b><span v-if="row.region" class="rg">{{ row.region }}</span>
           <a v-if="telHref(row.phone)" class="tel" :href="telHref(row.phone)">{{ row.phone }}</a><span v-else-if="row.phone" class="tel">{{ row.phone }}</span>

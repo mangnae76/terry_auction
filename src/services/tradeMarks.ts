@@ -6,6 +6,8 @@
 // 등수 동그라미는 위 왼쪽(둥근 모서리 쪽) 끝에 붙이고, 이름은 상자 가운데. 동그라미 세로 가운데 = 이름 글줄 세로 가운데(줄 높이 고정, 2026-12-01 사용자)
 // 그림 · 글은 여기서만 만든다 — 화면마다 따로 만들지 않기(shared-rules-module-first)
 
+import { ref, watch } from 'vue';
+
 /** 점 크기 — 시장분석 › 시세분석 지도 점과 같게(SonpumPricePage DOT_SIZE 7) */
 export const TRADE_DOT = { color: '#2b6df3', size: 7 } as const;   // 시세분석 실거래 점과 똑같이(DOT.blue · DOT_SIZE, 덧테두리 없음)
 
@@ -16,15 +18,28 @@ export const eokText = (won: number) => (!(won > 0) ? '-' : won >= 1e8 ? `${Numb
 /** 평단가(만원/평) — 전용면적 기준(평형은 전용으로, area-by-exclusive) */
 export const unitPerPy = (won: number, areaM2: number) => (won > 0 && areaM2 > 0 ? Math.round(won / 1e4 / (areaM2 / PY)) : 0);
 
+/** 원 → '1억 3,300' · '9,800만'(표의 실거래가 꼴) */
+export const wonText = (won: number) => { if (!(won > 0)) return '-'; const man = Math.round(won / 1e4); const eok = Math.floor(man / 1e4); const rest = man % 1e4; return eok ? `${eok}억${rest ? ` ${rest.toLocaleString('ko-KR')}` : ''}` : `${man.toLocaleString('ko-KR')}만`; };
+/** 박스 큰 숫자 — 평단가 · 실거래가(평균) 단추. 매매수요 · 시세분석 지도가 같이 쓰고, 고른 것은 새로고침 · 다른 물건에서도 남는다(2026-12-01 사용자) */
+export type TmVal = 'unit' | 'price';
+const TM_VAL_KEY = 'tm.val';
+export const tmVal = ref<TmVal>((() => { try { return localStorage.getItem(TM_VAL_KEY) === 'price' ? 'price' : 'unit'; } catch { return 'unit'; } })());
+watch(tmVal, (v) => { try { localStorage.setItem(TM_VAL_KEY, v); } catch { /* 이 창에서만 */ } });
+export const setTmVal = (v: TmVal) => { tmVal.value = v; };
+/** 박스를 보이는 확대 단계(카카오, 이 값 이하로 가까이 볼 때만) — 더 빼면 점만 */
+export const TM_CARD_LEVEL = 4;
+/** 박스 큰 숫자 — 지금 고른 단추대로 */
+const valText = (unitMan: number, priceWon?: number) => (tmVal.value === 'price' ? wonText(priceWon ?? 0) : unitMan > 0 ? `${unitMan.toLocaleString('ko-KR')}만` : '-');
+
 /** 이름표 — 점 바로 위에 선다(좌표 = 꼬리 끝) */
 /** 이름 다섯 글자까지, 넘으면 … (2026-12-01 사용자) */
 const short5 = (v: string) => { const a = [...String(v ?? '').trim()]; return a.length > 5 ? `${a.slice(0, 5).join('')}…` : a.join(''); };
 /** 이름표 — 크기 하나(폭 98)로 통일, 왼쪽 아래는 각진 모서리에서 꼬리가 곧게 내려간다. 위 파란 칸에 작은 이름(5자까지) · ③ 등수 + 평단가, 아래 연식, 평수 알약(2026-12-01 사용자) */
-export const bldCardHtml = (o: { rank?: number | null; name: string; kind?: string; mine?: boolean; /** 최근 낙찰 이력(운영진) — 평단가 왼쪽 빨간 점 */ auc?: boolean; unitMan: number; year?: number; areaM2?: number; on?: boolean }) => {
+export const bldCardHtml = (o: { rank?: number | null; name: string; kind?: string; mine?: boolean; /** 최근 낙찰 이력(운영진) — 평단가 왼쪽 빨간 점 */ auc?: boolean; unitMan: number; /** 실거래가(평균, 원) — '실거래가' 단추일 때 */ priceWon?: number; /** 평균에서 다 뺀 건물 — 회색 */ off?: boolean; year?: number; areaM2?: number; on?: boolean }) => {
   const py = o.areaM2 && o.areaM2 > 0 ? `${Math.round(o.areaM2 / PY)}평` : '';
-  return `<div class="tm-card${o.mine ? ' mine' : ''}">`
+  return `<div class="tm-card${o.mine ? ' mine' : ''}${o.off ? ' off' : ''}">`
     + `<div class="nm" title="${esc(o.name)}">${o.rank ? `<i>${o.rank}</i>` : ''}<span>${esc(short5(o.name))}</span></div>`
-    + `<div class="v">${o.auc ? '<i class="auc" title="1년 안 낙찰"></i>' : ''}${o.unitMan > 0 ? `${o.unitMan.toLocaleString('ko-KR')}만` : '-'}</div>`
+    + `<div class="v">${o.auc ? '<i class="auc" title="1년 안 낙찰"></i>' : ''}${valText(o.unitMan, o.priceWon)}</div>`
     + `<div class="n">${o.year ? `${o.year}년` : '연식 -'}${py ? `<i></i><em class="py">${py}</em>` : ''}</div></div>`;
 };
 
@@ -52,20 +67,30 @@ export const bldPopHtml = (o: { name: string; kind: string; deals: PopDeal[]; ye
 };
 
 /** 동 평균 카드(줌을 많이 뺐을 때) — 랭킹지도 카드와 같은 느낌: 위 파란 칸 ① 등수 · 동 이름 · 평균 평단가, 아래 거래 수. 내 동은 테두리 굵게 */
-export const dongCardHtml = (o: { rank: number; name: string; unitMan: number; n: number; mine?: boolean }) =>
-  `<div class="tm-dong${o.mine ? ' mine' : ''}"><div class="nm">${o.rank ? `<i>${o.rank}</i>` : ''}${esc(o.name)}</div><div class="v">${o.unitMan > 0 ? `${o.unitMan.toLocaleString('ko-KR')}만` : '-'}</div><div class="n">거래 ${o.n.toLocaleString('ko-KR')}건</div></div>`;
+export const dongCardHtml = (o: { rank: number; name: string; unitMan: number; priceWon?: number; n: number; mine?: boolean }) =>
+  `<div class="tm-dong${o.mine ? ' mine' : ''}"><div class="nm">${o.rank ? `<i>${o.rank}</i>` : ''}${esc(o.name)}</div><div class="v">${valText(o.unitMan, o.priceWon)}</div><div class="n">거래 ${o.n.toLocaleString('ko-KR')}건</div></div>`;
 
 /** 누른 건물 — 이름표(꼬리 왼쪽 아래가 점) 오른쪽에 거래 상자를 붙인 한 덩어리 */
 /** dir — 거래 상자를 이름표의 어느 쪽에 붙일지(다른 이름표를 덮지 않는 쪽, 부르는 쪽이 고른다) */
 export type SideDir = 'right' | 'left' | 'up' | 'down';
 export const bldComboHtml = (cardHtml: string, popHtml: string, dir: SideDir = 'right') => `<div class="tm-combo d-${dir}">${cardHtml}<div class="tm-side">${popHtml}</div></div>`;
 /** 이름표 · 거래 상자 대략 크기(px) — 덮는지 셀 때 */
-export const CARD_BOX = { w: 78, h: 54, lift: 12 };
+export const CARD_BOX = { w: 86, h: 54, lift: 12 };   // 박스 폭 86(.tm-card width)
 export const SIDE_BOX = { w: 230, h: 76 };
 type Rect = { x: number; y: number; w: number; h: number };
 const hit = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 /** 이름표 꼬리 끝이 p 일 때 이름표 네모 */
 export const cardRectAt = (p: { x: number; y: number }): Rect => ({ x: p.x, y: p.y - CARD_BOX.lift - CARD_BOX.h, w: CARD_BOX.w, h: CARD_BOX.h });
+/** 박스 겹침 줄이기 — 앞(우선) 것부터 놓고, 이미 놓은 박스와 겹치면 그 박스는 빼고 점만 둔다. 확대하면 빠진 박스가 나온다(2026-12-01 사용자, 시세분석 건물이 촘촘해 박스가 서로 덮였다) */
+export const declutterCards = (list: Array<{ key: string; p: { x: number; y: number } }>, gap = 2): Set<string> => {
+  const placed: Rect[] = []; const out = new Set<string>();
+  list.forEach(({ key, p }) => {
+    const r = cardRectAt(p); const g = { x: r.x - gap, y: r.y - gap, w: r.w + gap * 2, h: r.h + gap * 2 };
+    if (placed.some((o) => hit(g, o))) return;
+    placed.push(r); out.add(key);
+  });
+  return out;
+};
 /** 오른쪽 → 왼쪽 → 아래 → 위 차례로, 다른 이름표를 가장 적게 덮는 쪽 */
 export const pickSide = (me: { x: number; y: number }, others: Array<{ x: number; y: number }>, view?: { w: number; h: number }): SideDir => {
   const c = cardRectAt(me); const g = 6;
@@ -110,6 +135,10 @@ const CSS = [
   '.tm-card.mine{border-color:#e03131}.tm-card.mine .nm,.tm-card.mine .v{background:#e03131}.tm-card.mine .nm{color:#ffe3e3}.tm-card.mine .nm i{color:#e03131}.tm-card.mine .py{color:#e03131}',   /* 선정물건만 빨강(2026-12-01 사용자) */
   '.tm-card.mine:hover,.tm-combo .tm-card.mine{border-color:#b91c1c}.tm-card.mine:hover .nm,.tm-card.mine:hover .v,.tm-combo .tm-card.mine .nm,.tm-combo .tm-card.mine .v{background:#b91c1c}.tm-card.mine:hover .py{color:#b91c1c}',   /* 선정물건도 마우스 올리면 진한 빨강 */
   '.tm-card .v .auc{flex:none;width:7px;height:7px;margin-right:4px;border-radius:50%;background:#e03131;box-shadow:0 0 0 1px #fff}',   /* 최근 낙찰 이력 — 평단가 왼쪽 빨간 점(2026-12-01 사용자) */
+  '.tm-card.off{border-color:#b8bfcc}.tm-card.off .nm,.tm-card.off .v{background:#b8bfcc}.tm-card.off .py{color:#8a93a5}',   /* 표에서 다 제외한 건물 — 회색(점과 같게) */
+  '.tm-val{display:inline-flex;flex:none;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(127,127,127,.5)}',
+  '.tm-val button{width:52px;height:20px !important;min-height:0 !important;padding:0 !important;margin:0 !important;border:0 !important;border-radius:0 !important;background:transparent !important;color:inherit !important;font-size:12px !important;font-weight:400 !important;line-height:20px !important;cursor:pointer;opacity:.8}',
+  '.tm-val button:hover:not(.on){opacity:1;background:rgba(127,127,127,.18) !important}.tm-val button.on{background:#2b6df3 !important;color:#fff !important;opacity:1}',   /* 박스 숫자 단추 — 범례 맨 앞(밝은 · 어두운 범례 둘 다) */
   '.tm-me-wrap{width:0;height:0;position:relative;cursor:pointer}.tm-me{position:absolute;left:-16px;top:-30px;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}',
   '.kpop.tm{margin-bottom:14px;padding:10px 12px}',
   '.tm-combo{position:absolute;left:0;bottom:13px}',
