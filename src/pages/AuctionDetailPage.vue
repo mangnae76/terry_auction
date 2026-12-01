@@ -6568,16 +6568,17 @@ const cmpViewRows = computed(() => {
 // 지도 거래 상자용 건축물대장(연식 · 세대 · 엘베 · 주차) — 지도에 그린 건물을 미리 한 번에(저장본으로 그릴 때도). 같은 공용 캐시라 대부분 바로 온다.
 // 누를 때 받던 것을 없앴다(2026-12-01 사용자 '이미 있는 걸 왜 또 받아, 너무 느려')
 let cmpFactsRun = 0;
-/** 최근 2년 안 낙찰이 있는 건물('동|지번') — 운영진 · 빌라만(낙찰 자료가 마이, 2026-12-01 사용자 시안 A) */
+/** 최근 1년(수급분석과 같은 12개월) 안 낙찰이 있는 건물('동|지번') — 운영진 · 빌라만(낙찰 자료가 마이, 2026-12-01 사용자 시안 A) */
 const cmpAucLots = ref<Set<string>>(new Set());
 const cmpAucDongs = new Set<string>();
-/** 2년 안 낙찰 지번의 좌표 · 건수 — 지도에 빨간 점(운영진 · 빌라) */
+/** 1년 안 낙찰 지번의 좌표 · 건수 — 지도에 빨간 점(운영진 · 빌라) */
 const cmpAucPts = ref<Record<string, { lat: number; lng: number; n: number } | null>>({});
 let cmpDrawT = 0;
 const cmpDrawSoon = () => { window.clearTimeout(cmpDrawT); cmpDrawT = window.setTimeout(() => cmpDraw(), 250); };
 watch(() => (isOperator.value && webEmbed && !isApartment.value ? [...new Set(cmpViewRows.value.map((r) => r.umdNm).filter(Boolean))].join(',') : ''), async (ds) => {
   const sido = supRegion.value?.sido ?? ''; if (!ds || !sido) return;
-  const d2 = new Date(); d2.setFullYear(d2.getFullYear() - 2);
+  // 기간 — 수급분석 거래량 · 경매비중과 같은 1년(조회일부터 12개월, tradeWindowOf)
+  const w12 = tradeWindowOf(Date.now(), 12); const d2 = w12.start;
   const from = `${d2.getFullYear()}${String(d2.getMonth() + 1).padStart(2, '0')}${String(d2.getDate()).padStart(2, '0')}`;
   for (const dong of ds.split(',')) {
     if (cmpAucDongs.has(dong)) continue; cmpAucDongs.add(dong);
@@ -10391,7 +10392,7 @@ const goBack = () => router.back();
                   <KakaoMapTools v-if="cmpTools" :k="cmpTools.k" :map="cmpTools.map" :near="cmpMePoint" />
                   <button v-if="!cmpFs" type="button" class="fs-btn" aria-label="지도 전체화면으로 보기" @click="cmpFs = true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>전체화면</button>
                   <!-- 범례 — 시세분석 지도처럼 왼쪽 아래(2026-11-11) -->
-                  <div class="cmp-map-legend"><span><i class="dot me" />선정물건</span><span v-if="isOperator && !isApartment && cmpAucLots.size"><i class="leg-auc" />2년 안 낙찰(점 · 평단가 옆)</span><span><i class="dot" />비교 {{ cmpN }}</span><span><i class="ring dash" />읍면동 경계</span><span v-if="cmpRange !== 'dong'"><i class="ring dash blue" />반경 {{ (cmpRange as number) >= 1000 ? `${(cmpRange as number) / 1000}km` : `${cmpRange}m` }}</span></div>
+                  <div class="cmp-map-legend"><span><i class="dot me" />선정물건</span><span v-if="isOperator && !isApartment && cmpAucLots.size"><i class="leg-auc" />1년 안 낙찰(점 · 평단가 옆)</span><span><i class="dot" />비교 {{ cmpN }}</span><span><i class="ring dash" />읍면동 경계</span><span v-if="cmpRange !== 'dong'"><i class="ring dash blue" />반경 {{ (cmpRange as number) >= 1000 ? `${(cmpRange as number) / 1000}km` : `${cmpRange}m` }}</span></div>
                   <p v-if="!cmpRows.some((r) => r.point)" class="cmp-wait">{{ supLoaded ? `${cmpN} 위치를 찾는 중입니다…` : '실거래를 받는 중입니다…' }}</p>
                 </div>
                 <aside v-if="cmpFs" class="cmp-fs-list">

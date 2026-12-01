@@ -24,7 +24,7 @@ export const bldCardHtml = (o: { rank?: number | null; name: string; kind?: stri
   const py = o.areaM2 && o.areaM2 > 0 ? `${Math.round(o.areaM2 / PY)}평` : '';
   return `<div class="tm-card${o.mine ? ' mine' : ''}">`
     + `<div class="nm" title="${esc(o.name)}">${o.rank ? `<i>${o.rank}</i>` : ''}<span>${esc(short5(o.name))}</span></div>`
-    + `<div class="v">${o.auc ? '<i class="auc" title="2년 안 낙찰"></i>' : ''}${o.unitMan > 0 ? `${o.unitMan.toLocaleString('ko-KR')}만` : '-'}</div>`
+    + `<div class="v">${o.auc ? '<i class="auc" title="1년 안 낙찰"></i>' : ''}${o.unitMan > 0 ? `${o.unitMan.toLocaleString('ko-KR')}만` : '-'}</div>`
     + `<div class="n">${o.year ? `${o.year}년` : '연식 -'}${py ? `<i></i><em class="py">${py}</em>` : ''}</div></div>`;
 };
 
