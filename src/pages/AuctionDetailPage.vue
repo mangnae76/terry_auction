@@ -6354,11 +6354,13 @@ const cmpVillaMark = (mv: MapView, r: CmpRow) => {
   // 이름표는 늘 보인다(③ 평단가 · 연식 · 평수) — 누르면 그 위에 거래 상자까지 한 덩어리로(2026-12-01 사용자)
   if (cmpLevel.value <= CMP_LV_CARD) cmpCardSpec.set(key, { r, click });
 };
+// 매매수요 지도 낙찰 점은 뺐다(2026-12-01 사용자 '녹색 낙찰 다 지워') — 받지도 않는다(MAP_AUC_ON)
+const MAP_AUC_ON = false;
 /** 낙찰 점(운영진 · 빌라, tag 'auc') — 위치를 받는 대로 이것만 다시 찍는다 */
 const cmpDrawAuc = () => {
   const mv = cmpMv; if (!mv) return;
   mv.clearTag('auc');
-  if (isApartment.value || !isOperator.value || cmpLevel.value > CMP_LV_MYDONG) return;
+  if (!MAP_AUC_ON || isApartment.value || !isOperator.value || cmpLevel.value > CMP_LV_MYDONG) return;
   const bld = new Set(cmpViewRows.value.filter((r) => r.point).map((r) => `${r.umdNm}|${r.jibun.replace(/\s+/g, '')}`));
   mv.tagged('auc', () => { cmpAucInRange.value.forEach(([k, v]) => { if (v) mv.dot({ lat: v.lat, lng: v.lng }, { ...TRADE_DOT, color: CMP_AUC_GREEN, dx: bld.has(k) ? 8 : 0, z: 25 }); }); });
 };
@@ -6655,11 +6657,10 @@ const cmpAucInRange = computed(() => {
   const myDong = cmpCandidates.value.find((c) => c.mine)?.umdNm ?? '';
   return Object.entries(cmpAucPts.value).filter(([k, v]) => !!v && (r === 'dong' ? k.startsWith(`${myDong}|`) : !!me && metersBetween(me, v) <= r)) as [string, { lat: number; lng: number; n: number }][];
 });
-const cmpAucN = computed(() => cmpAucInRange.value.length);
 let cmpDrawT = 0;
 const cmpDrawSoon = () => { window.clearTimeout(cmpDrawT); cmpDrawT = window.setTimeout(() => cmpDrawAuc(), 250); };
 let cmpAucScope = 0;
-watch(() => (isOperator.value && webEmbed && !isApartment.value ? `${[...new Set(cmpViewRows.value.map((r) => r.umdNm).filter(Boolean))].join(',')}#${cmpScopeMonths.value}` : ''), async (key) => {
+watch(() => (MAP_AUC_ON && isOperator.value && webEmbed && !isApartment.value ? `${[...new Set(cmpViewRows.value.map((r) => r.umdNm).filter(Boolean))].join(',')}#${cmpScopeMonths.value}` : ''), async (key) => {
   const [ds] = key.split('#');
   const sido = supRegion.value?.sido ?? ''; if (!ds || !sido) return;
   // 조회 범위(1년 · 2년)가 바뀌면 낙찰 표시를 새로 — 받아 둔 동 · 점을 비운다
@@ -10484,7 +10485,7 @@ const goBack = () => router.back();
                   <KakaoMapTools v-if="cmpTools" :k="cmpTools.k" :map="cmpTools.map" :near="cmpMePoint" />
                   <button v-if="!cmpFs" type="button" class="fs-btn" aria-label="지도 전체화면으로 보기" @click="cmpFs = true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>전체화면</button>
                   <!-- 범례 — 시세분석 지도처럼 왼쪽 아래(2026-11-11) -->
-                  <div :class="['cmp-map-legend', { villa: !isApartment }]" data-dk-skip><TmValToggle v-if="!isApartment" /><span><i class="dot me" />선정물건</span><span :class="{ 'lg-main': isOperator && !isApartment && cmpAucN }"><i class="dot" />{{ isApartment ? `비교 ${cmpN}` : '유사빌라' }}</span><span v-if="isOperator && !isApartment && cmpAucN" class="lg-sub"><span><i class="leg-auc" />낙찰 {{ cmpAucN }}</span></span><span v-if="cmpRange !== 'dong'"><i class="ring dash blue" />반경 {{ (cmpRange as number) >= 1000 ? `${(cmpRange as number) / 1000}km` : `${cmpRange}m` }}</span></div>
+                  <div :class="['cmp-map-legend', { villa: !isApartment }]" data-dk-skip><TmValToggle v-if="!isApartment" /><span><i class="dot me" />선정물건</span><span><i class="dot" />{{ isApartment ? `비교 ${cmpN}` : '유사빌라' }}</span><span v-if="cmpRange !== 'dong'"><i class="ring dash blue" />반경 {{ (cmpRange as number) >= 1000 ? `${(cmpRange as number) / 1000}km` : `${cmpRange}m` }}</span></div>
                   <p v-if="!cmpRows.some((r) => r.point)" class="cmp-wait">{{ supLoaded ? `${cmpN} 위치를 찾는 중입니다…` : '실거래를 받는 중입니다…' }}</p>
                 </div>
                 <aside v-if="cmpFs" class="cmp-fs-list">
