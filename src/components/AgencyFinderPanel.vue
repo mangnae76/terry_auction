@@ -101,6 +101,10 @@ const phoneText = (v: string) => (v ? formatPhone(v) : '—');
 
 // ===== 지도 =====
 const mapEl = ref<HTMLElement | null>(null);
+// 임장경로처럼 — 지도는 머리 아래부터 화면 아래 끝까지(창 높이에서 이 칸의 위치를 뺀다)
+const mainEl = ref<HTMLElement | null>(null);
+const topPx = ref(180);
+const measureTop = () => { const el = mainEl.value; if (el) topPx.value = Math.max(60, Math.round(el.getBoundingClientRect().top + window.scrollY)); };
 let mv: MapView | null = null;
 let mvP: Promise<MapView | null> | null = null;
 const ensureMap = async () => {
@@ -128,7 +132,7 @@ const drawMap = async (fit: boolean) => {
     if (!pts.length) return;
     // 왼쪽 목록 판(폭 580 + 여백)에 가리지 않게 — 카카오면 왼쪽 여백을 판만큼 두고 맞춘다
     const nat = v.native as { k?: { LatLngBounds: new () => { extend: (p: unknown) => void }; LatLng: new (a: number, b: number) => unknown }; map?: { setBounds: (b: unknown, t: number, r: number, bt: number, l: number) => void } } | undefined;
-    const side = window.innerWidth > 1100 ? 620 + Math.max(0, (window.innerWidth - 1440) / 2) : 30;   // 왼쪽 목록 판(우리 랭킹지도와 같은 자리)
+    const side = window.innerWidth > 1100 ? 600 : 30;   // 왼쪽 목록 판(임장경로와 같은 자리 — 화면 왼쪽 18px · 폭 560)
     if (nat?.k && nat.map) { const b = new nat.k.LatLngBounds(); pts.forEach((pt) => b.extend(new nat.k!.LatLng(pt.lat, pt.lng))); nat.map.setBounds(b, 40, 80, 40, side); }
     else v.fitPoints(pts, 30, 17);
   }
@@ -150,37 +154,37 @@ const exportCsv = () => {
   URL.revokeObjectURL(url);
 };
 
-onMounted(() => { document.addEventListener('click', onDocClick); void book.load(auth.uid); void ensureMap(); });
+onMounted(() => { document.addEventListener('click', onDocClick); window.addEventListener('resize', measureTop); measureTop(); window.setTimeout(measureTop, 400); void book.load(auth.uid); void ensureMap(); });
 watch(() => auth.uid, (u) => { if (u) void book.load(u); });
-onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); job += 1; });
+onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); window.removeEventListener('resize', measureTop); job += 1; });
 </script>
 
 <template>
   <section class="af">
-    <!-- 지역 — 시도 · 시군구는 하나, 읍면동만 여러 개(시군구 전체를 한꺼번에 받지 않게) -->
-    <div class="af-card af-bar">
-      <select v-model="sido" class="af-in" :class="{ ph: !sido }"><option value="">시도선택</option><option v-for="g in REGION_GROUPS" :key="g.sido" :value="g.sido">{{ g.sido }}</option></select>
-      <select v-model="lawd" class="af-in" :class="{ ph: !lawd }" :disabled="!sido"><option value="">시군구선택</option><option v-for="d in sggList" :key="d.lawdCode" :value="d.lawdCode">{{ d.label }}</option></select>
-      <div class="af-dong">
-        <button type="button" class="af-in af-dong-btn" :class="{ ph: !picked.length, open: dongOpen }" :disabled="!lawd || !dongList.length" @click="dongOpen = !dongOpen">
-          <span class="t">{{ lawd && !dongList.length ? '읍면동 불러오는 중' : dongLabel }}</span><b v-if="picked.length" class="n">{{ picked.length }}</b><i>▾</i>
-        </button>
-        <div v-if="dongOpen" class="af-dong-pop">
-          <div class="af-dong-acts"><button type="button" @click="pickAll">전체선택</button><button type="button" @click="pickNone">전체해제</button></div>
-          <label v-for="d in dongList" :key="d.code" :class="{ on: picked.includes(d.name) }"><input type="checkbox" :checked="picked.includes(d.name)" @change="togglePick(d.name)" />{{ d.name }}</label>
-        </div>
-      </div>
-      <input v-model="nameQ" class="af-in af-q" placeholder="상호" />
-      <button type="button" class="af-go" :disabled="!canSearch" @click="search">{{ loading ? '찾는 중' : '찾기' }}</button>
-      <span class="af-src">{{ loading ? progress : err || `카카오 장소 '중개업소'${searchedAt ? ` · ${searchedAt}` : ''}` }}</span>
-    </div>
-
-    <div class="af-main">
+    <div ref="mainEl" class="af-main" :style="{ '--af-top': `${topPx}px` }">
       <div class="af-map-box">
         <div ref="mapEl" class="af-map" />
         <div class="af-leg">🏠 중개사무소 · <b class="st">★</b> 즐겨찾기 — 목록 줄을 누르면 지도에서 그곳으로</div>
       </div>
       <div class="af-card af-side">
+        <!-- 지역 — 시도 · 시군구는 하나, 읍면동만 여러 개(시군구 전체를 한꺼번에 받지 않게) -->
+        <div class="af-bar">
+          <select v-model="sido" class="af-in" :class="{ ph: !sido }"><option value="">시도선택</option><option v-for="g in REGION_GROUPS" :key="g.sido" :value="g.sido">{{ g.sido }}</option></select>
+          <select v-model="lawd" class="af-in" :class="{ ph: !lawd }" :disabled="!sido"><option value="">시군구선택</option><option v-for="d in sggList" :key="d.lawdCode" :value="d.lawdCode">{{ d.label }}</option></select>
+          <div class="af-dong">
+            <button type="button" class="af-in af-dong-btn" :class="{ ph: !picked.length, open: dongOpen }" :disabled="!lawd || !dongList.length" @click="dongOpen = !dongOpen">
+              <span class="t">{{ lawd && !dongList.length ? '읍면동 불러오는 중' : dongLabel }}</span><b v-if="picked.length" class="n">{{ picked.length }}</b><i>▾</i>
+            </button>
+            <div v-if="dongOpen" class="af-dong-pop">
+              <div class="af-dong-acts"><button type="button" @click="pickAll">전체선택</button><button type="button" @click="pickNone">전체해제</button></div>
+              <label v-for="d in dongList" :key="d.code" :class="{ on: picked.includes(d.name) }"><input type="checkbox" :checked="picked.includes(d.name)" @change="togglePick(d.name)" />{{ d.name }}</label>
+            </div>
+          </div>
+          <input v-model="nameQ" class="af-in af-q" placeholder="상호" />
+          <button type="button" class="af-go" :disabled="!canSearch" @click="search">{{ loading ? '찾는 중' : '찾기' }}</button>
+          <span class="af-src">{{ loading ? progress : err || `카카오 장소 '중개업소'${searchedAt ? ` · ${searchedAt}` : ''}` }}</span>
+        </div>
+
         <div class="af-tabs">
           <button type="button" :class="{ on: tab === 'list' }" @click="tab = 'list'">지역 목록<b>{{ places.length.toLocaleString('ko-KR') }}</b></button>
           <button type="button" :class="{ on: tab === 'fav' }" @click="tab = 'fav'">★ 즐겨찾기<b>{{ favs.length.toLocaleString('ko-KR') }}</b></button>
@@ -190,8 +194,8 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); job +
           <div class="af-filt">
             <button type="button" :class="['af-chip', { on: !dongF }]" @click="dongF = ''">전체</button>
             <button v-for="[d, n] in dongCounts" :key="d" type="button" :class="['af-chip', { on: dongF === d }]" @click="dongF = dongF === d ? '' : d">{{ d }} {{ n }}</button>
-            <button type="button" :class="['af-chip', { on: onlyMobile }]" @click="onlyMobile = !onlyMobile">휴대전화 있는 곳</button>
-            <button type="button" class="af-starbtn" :disabled="!checked.length" @click="addChecked">☆ 고른 곳 즐겨찾기</button>
+            <button type="button" :class="['af-chip', { on: onlyMobile }]" @click="onlyMobile = !onlyMobile">휴대전화만</button>
+            <button type="button" class="af-starbtn" :disabled="!checked.length" @click="addChecked">☆ 즐겨찾기</button>
             <button type="button" class="af-smsbtn" :disabled="!checked.length" @click="smsFromList">문자보내기</button>
           </div>
           <div class="af-tblwrap">
@@ -244,7 +248,11 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); job +
 <style scoped>
 .af { display: grid; gap: 12px; }
 .af-card { background: #fff; border-radius: 12px; padding: 16px 20px; }
-.af-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.af-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 0 12px; border-bottom: 1px solid #e3e8f0; margin: 0 0 4px; }
+.af-bar > select.af-in { flex: 1 1 calc(50% - 4px); min-width: 0; }
+.af-bar .af-dong { flex: 1 1 200px; } .af-bar .af-dong-btn { width: 100%; }
+.af-bar .af-q { flex: 1 1 120px; min-width: 0; }
+.af-bar .af-src { flex: 1 1 100%; margin: 0; }
 .af-in { height: 36px; border: 1px solid #dfe4ec; border-radius: 8px; padding: 0 10px; font: inherit; font-size: 14px; background: #fff; color: #111827; min-width: 150px; }
 .af-in.ph { color: #9aa3b2; }
 .af-q { min-width: 160px; }
@@ -262,19 +270,19 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); job +
 .af-go { height: 36px; padding: 0 22px; border: 0; border-radius: 8px; background: #1f3a72; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .af-go:disabled { opacity: .45; cursor: default; }
 .af-src { margin-left: auto; font-size: 12.5px; color: #6b7280; }
-.af-main { position: relative; width: 100vw; margin-left: calc(50% - 50vw); }   /* 지도는 화면 가로 끝까지 꽉 차게(2026-12-01 사용자 '풀스크린'), 목록은 그 위 왼쪽에 떠 있는 판(랭킹지도와 같은 자리) */
-.af-map-box { position: relative; height: max(600px, calc(100vh - 200px)); overflow: hidden; background: #eef1f6; }
+.af-main { position: relative; width: 100vw; margin-left: calc(50% - 50vw); margin-top: -12px; }   /* 지도는 화면 가로 끝까지 꽉 차게(2026-12-01 사용자 '풀스크린'), 목록은 그 위 왼쪽에 떠 있는 판(랭킹지도와 같은 자리) */
+.af-map-box { position: relative; height: max(560px, calc(100vh - var(--af-top, 180px))); overflow: hidden; background: #eef1f6; }
 .af-map { position: absolute; inset: 0; }
-.af-leg { position: absolute; right: max(64px, calc((100vw - 1440px) / 2 + 64px)); bottom: 12px; z-index: 5; background: #fff; border: 1px solid #e3e8f0; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; color: #374151; }
+.af-leg { position: absolute; right: 64px; bottom: 12px; z-index: 5; background: #fff; border: 1px solid #e3e8f0; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; color: #374151; }
 .af-leg .st { color: #f5a524; }
-.af-side { position: absolute; top: 12px; left: max(16px, calc((100vw - 1440px) / 2 + 16px)); bottom: 12px; width: 580px; z-index: 6; display: flex; flex-direction: column; min-width: 0; padding-top: 6px; box-shadow: 0 8px 28px rgba(15, 23, 42, .18); }
+.af-side { position: absolute; top: 18px; left: 18px; bottom: 18px; width: 560px; z-index: 6; display: flex; flex-direction: column; min-width: 0; padding-top: 6px; box-shadow: 0 8px 28px rgba(15, 23, 42, .18); }
 .af-tabs { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid #e3e8f0; margin: 0 -20px 12px; padding: 0 20px; }
 .af-tabs > button:not(.af-csv) { height: 44px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; font: inherit; font-size: 15px; font-weight: 700; color: #6b7280; cursor: pointer; margin-bottom: -1px; }
 .af-tabs > button.on { color: #1f2a44; border-bottom-color: #1f2a44; }
 .af-tabs b { margin-left: 5px; color: #2b6df3; font-weight: 800; }
 .af-csv { margin-left: auto; height: 32px; padding: 0 14px; border: 1px solid #dfe4ec; border-radius: 8px; background: #fff; font: inherit; font-size: 13px; font-weight: 700; color: #374151; cursor: pointer; }
 .af-filt { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-.af-chip { height: 30px; padding: 0 11px; border: 1px solid #dfe4ec; border-radius: 999px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: #4b5563; cursor: pointer; white-space: nowrap; }
+.af-chip { height: 30px; padding: 0 10px; border: 1px solid #dfe4ec; border-radius: 999px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: #4b5563; cursor: pointer; white-space: nowrap; }
 .af-chip.on { background: #eef3ff; border-color: #b9cdf7; color: #2b6df3; }
 .af-chip.off { margin-left: auto; color: #9aa3b2; cursor: default; }
 .af-starbtn { margin-left: auto; height: 32px; padding: 0 12px; border: 1px solid #f4d48a; border-radius: 8px; background: #fff8e6; font: inherit; font-size: 13px; font-weight: 700; color: #b45309; cursor: pointer; white-space: nowrap; }
