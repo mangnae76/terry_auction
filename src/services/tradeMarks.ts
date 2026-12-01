@@ -20,12 +20,12 @@ export const unitPerPy = (won: number, areaM2: number) => (won > 0 && areaM2 > 0
 /** 이름 다섯 글자까지, 넘으면 … (2026-12-01 사용자) */
 const short5 = (v: string) => { const a = [...String(v ?? '').trim()]; return a.length > 5 ? `${a.slice(0, 5).join('')}…` : a.join(''); };
 /** 이름표 — 크기 하나(폭 98)로 통일, 왼쪽 아래는 각진 모서리에서 꼬리가 곧게 내려간다. 위 파란 칸에 작은 이름(5자까지) · ③ 등수 + 평단가, 아래 연식, 평수 알약(2026-12-01 사용자) */
-export const bldCardHtml = (o: { rank?: number | null; name: string; kind?: string; mine?: boolean; /** 최근 낙찰 이력(운영진) — 오른쪽 위 모서리 '경매' 꼬리표 */ auc?: boolean; unitMan: number; year?: number; areaM2?: number; on?: boolean }) => {
+export const bldCardHtml = (o: { rank?: number | null; name: string; kind?: string; mine?: boolean; /** 최근 낙찰 이력(운영진) — 평단가 왼쪽 빨간 점 */ auc?: boolean; unitMan: number; year?: number; areaM2?: number; on?: boolean }) => {
   const py = o.areaM2 && o.areaM2 > 0 ? `${Math.round(o.areaM2 / PY)}평` : '';
   return `<div class="tm-card${o.mine ? ' mine' : ''}">`
     + `<div class="nm" title="${esc(o.name)}">${o.rank ? `<i>${o.rank}</i>` : ''}<span>${esc(short5(o.name))}</span></div>`
-    + `<div class="v">${o.unitMan > 0 ? `${o.unitMan.toLocaleString('ko-KR')}만` : '-'}</div>`
-    + `<div class="n">${o.year ? `${o.year}년` : '연식 -'}${py ? `<i></i><em class="py">${py}</em>` : ''}</div>${o.auc ? '<span class="auc">경매</span>' : ''}</div>`;
+    + `<div class="v">${o.auc ? '<i class="auc" title="2년 안 낙찰"></i>' : ''}${o.unitMan > 0 ? `${o.unitMan.toLocaleString('ko-KR')}만` : '-'}</div>`
+    + `<div class="n">${o.year ? `${o.year}년` : '연식 -'}${py ? `<i></i><em class="py">${py}</em>` : ''}</div></div>`;
 };
 
 /** 선정물건 핀 — 시세분석 '물건'과 같은 빨간 핀(끝이 좌표) */
@@ -109,7 +109,7 @@ const CSS = [
   '.tm-card:hover,.tm-combo .tm-card{border-color:#1747b8}.tm-card:hover .nm,.tm-card:hover .v,.tm-combo .tm-card .nm,.tm-combo .tm-card .v{background:#1747b8}',   /* 마우스 올림 · 고른 이름표 — 진한 파랑 */
   '.tm-card.mine{border-color:#e03131}.tm-card.mine .nm,.tm-card.mine .v{background:#e03131}.tm-card.mine .nm{color:#ffe3e3}.tm-card.mine .nm i{color:#e03131}.tm-card.mine .py{color:#e03131}',   /* 선정물건만 빨강(2026-12-01 사용자) */
   '.tm-card.mine:hover,.tm-combo .tm-card.mine{border-color:#b91c1c}.tm-card.mine:hover .nm,.tm-card.mine:hover .v,.tm-combo .tm-card.mine .nm,.tm-combo .tm-card.mine .v{background:#b91c1c}.tm-card.mine:hover .py{color:#b91c1c}',   /* 선정물건도 마우스 올리면 진한 빨강 */
-  '.tm-card .auc{position:absolute;top:-8px;right:-8px;padding:0 5px;border-radius:999px;border:1px solid #fff;background:#e03131;color:#fff;font-size:10px !important;font-weight:800;line-height:15px}',   /* 최근 낙찰 이력 — 오른쪽 위 모서리 꼬리표(시안 A) */
+  '.tm-card .v .auc{flex:none;width:7px;height:7px;margin-right:4px;border-radius:50%;background:#e03131;box-shadow:0 0 0 1px #fff}',   /* 최근 낙찰 이력 — 평단가 왼쪽 빨간 점(2026-12-01 사용자) */
   '.tm-me-wrap{width:0;height:0;position:relative;cursor:pointer}.tm-me{position:absolute;left:-16px;top:-30px;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}',
   '.kpop.tm{margin-bottom:14px;padding:10px 12px}',
   '.tm-combo{position:absolute;left:0;bottom:13px}',
