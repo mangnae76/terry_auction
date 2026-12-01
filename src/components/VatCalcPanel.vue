@@ -67,6 +67,8 @@ const land = ref<{ price: number; year: string } | null>(null);
 const useYear = ref(0);
 /** 마지막으로 불러온 때 — [조회]를 눌러도 화면이 그대로면 안 된 줄 안다(2026-12-01 사용자) */
 const lookedAt = ref('');
+/** ㎡당 공시지가도 고칠 수 있다(2026-12-01 사용자) */
+const setLandPrice = (v: string) => { const n = Number(String(v).replace(/\D/g, '')) || 0; land.value = n ? { price: n, year: land.value?.year ?? '' } : null; };
 const lookup = async () => {
   err.value = ''; aptPrice.value = null; land.value = null; useYear.value = 0; lookedAt.value = '';
   if (!addr.value.trim()) { err.value = '주소를 적어 주세요.'; return; }
@@ -149,8 +151,8 @@ const copy = async () => { try { await navigator.clipboard.writeText(contract.va
           <div><span>사용승인년도</span><b>{{ useYear || '—' }}</b></div>
           <div><span>전용면적</span><div class="inw"><input :value="areaM2 || ''" inputmode="decimal" placeholder="입력" @input="areaM2 = Number(($event.target as HTMLInputElement).value) || 0" /><i>㎡</i></div></div>
           <div><span>공급면적</span><div class="inw"><input :value="supplyM2 || ''" inputmode="decimal" placeholder="입력" @input="supplyM2 = Number(($event.target as HTMLInputElement).value) || 0" /><i>㎡</i></div></div>
-          <div><span>대지권 면적<em class="tg in">고칠 수 있음</em></span><div class="inw"><input :value="landM2 || ''" class="in" inputmode="decimal" placeholder="대지권 입력" @input="landM2 = Number(($event.target as HTMLInputElement).value) || 0" /><i>㎡</i></div></div>
-          <div><span>㎡당 공시지가</span><b>{{ land ? `${won(land.price)}원` : '—' }}<small v-if="land">{{ land.year }}년</small></b></div>
+          <div><span>대지권 면적</span><div class="inw"><input :value="landM2 || ''" inputmode="decimal" placeholder="대지권 입력" @input="landM2 = Number(($event.target as HTMLInputElement).value) || 0" /><i>㎡</i></div></div>
+          <div><span>㎡당 공시지가<small v-if="land?.year" class="yr">{{ land.year }}년</small></span><div class="inw"><input :value="land?.price ? won(land.price) : ''" inputmode="numeric" placeholder="공시지가 입력" @input="setLandPrice(($event.target as HTMLInputElement).value)" /><i>원</i></div></div>
           <div class="w2"><span>공동주택가격(기준시가 합계)</span><b>{{ aptPrice ? `${won(aptPrice.price)}원` : '—' }}<small v-if="aptPrice">{{ aptPrice.year }}년</small></b></div>
           <div v-if="!aptPrice" class="w2"><span>건물 기준시가 — 공동주택이 아니면 적기</span><div class="inw"><input v-model="bldManualText" class="in" inputmode="numeric" /><i>원</i></div></div>
         </div>
@@ -169,18 +171,19 @@ const copy = async () => { try { await navigator.clipboard.writeText(contract.va
     <div class="lc-card">
       <h3 class="lc-ttl"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>자동 계산 결과<em class="tg calc">자동 계산</em><em :class="['lc-chip', verdict.taxable ? 'tax' : 'free']">{{ verdict.taxable ? '과세' : '면세' }}</em><small class="why">{{ verdict.why }} · 매매사업자가 팔 때 · 기준시가 비율로 토지 · 건물을 나눔(기준 원칙)</small></h3>
       <table class="vt-tbl">
+        <colgroup><col class="c-k" /><col class="c-r" /><col class="c-r" /><col /><col /><col /><col /></colgroup>
         <thead><tr><th class="l">구분</th><th>건물 비율</th><th>토지 비율</th><th>토지 공급가액</th><th>건물 공급가액</th><th>부가세(10%)</th><th>합계</th></tr></thead>
         <tbody>
-          <tr v-if="base"><td class="l">기준 원칙</td><td>{{ pct(ratioB) }}</td><td>{{ pct(1 - ratioB) }}</td><td>{{ won(base.land) }}<small>{{ man(base.land) }}</small></td><td>{{ won(base.bld) }}<small>{{ man(base.bld) }}</small></td><td class="vat">{{ won(base.vat) }}<small>{{ man(base.vat) }}</small></td><td>{{ won(base.total) }}<small>{{ man(base.total) }}</small></td></tr>
-          <tr v-if="base && adj && adjPct !== 0" class="adj"><td class="l">계약서 조정<small>건물 {{ adjPct > 0 ? '+' : '−' }}{{ Math.abs(adjPct) }}%</small></td><td>{{ pct(adjRatio) }}</td><td>{{ pct(1 - adjRatio) }}</td><td>{{ won(adj.land) }}<small>{{ man(adj.land) }}</small></td><td>{{ won(adj.bld) }}<small>{{ man(adj.bld) }}</small></td><td class="vat">{{ won(adj.vat) }}<small :class="adj.vat < base.vat ? 'down' : 'up'">{{ adj.vat < base.vat ? '−' : '+' }}{{ won(Math.abs(adj.vat - base.vat)) }}</small></td><td>{{ won(adj.total) }}<small>{{ man(adj.total) }}</small></td></tr>
-          <tr v-if="!base"><td colspan="7" class="vt-empty">매도가 · 대지권 면적을 입력하면 자동으로 계산합니다</td></tr>
+          <!-- 두 줄은 늘 박아 둔다(숫자 없으면 '-') — 줄이 생겼다 없어지며 표가 튀지 않게(2026-12-01 사용자) -->
+          <tr><td class="l">기준 원칙<small>기준시가 비율</small></td><td>{{ base ? pct(ratioB) : '-' }}</td><td>{{ base ? pct(1 - ratioB) : '-' }}</td><td>{{ base ? won(base.land) : '-' }}<small>{{ base ? man(base.land) : '\u00a0' }}</small></td><td>{{ base ? won(base.bld) : '-' }}<small>{{ base ? man(base.bld) : '\u00a0' }}</small></td><td class="vat">{{ base ? won(base.vat) : '-' }}<small>{{ base ? man(base.vat) : '\u00a0' }}</small></td><td>{{ base ? won(base.total) : '-' }}<small>{{ base ? man(base.total) : '\u00a0' }}</small></td></tr>
+          <tr class="adj"><td class="l">계약서 조정<small>{{ base && adjPct !== 0 ? `건물 ${adjPct > 0 ? '+' : '−'}${Math.abs(adjPct)}%` : '아래 막대로 조정' }}</small></td><td>{{ base && adj && adjPct !== 0 ? pct(adjRatio) : '-' }}</td><td>{{ base && adj && adjPct !== 0 ? pct(1 - adjRatio) : '-' }}</td><td>{{ base && adj && adjPct !== 0 ? won(adj.land) : '-' }}<small>{{ base && adj && adjPct !== 0 ? man(adj.land) : '\u00a0' }}</small></td><td>{{ base && adj && adjPct !== 0 ? won(adj.bld) : '-' }}<small>{{ base && adj && adjPct !== 0 ? man(adj.bld) : '\u00a0' }}</small></td><td class="vat">{{ base && adj && adjPct !== 0 ? won(adj.vat) : '-' }}<small :class="base && adj && adj.vat < base.vat ? 'down' : 'up'">{{ base && adj && adjPct !== 0 ? `${adj.vat < base.vat ? '−' : '+'}${won(Math.abs(adj.vat - base.vat))}` : '\u00a0' }}</small></td><td>{{ base && adj && adjPct !== 0 ? won(adj.total) : '-' }}<small>{{ base && adj && adjPct !== 0 ? man(adj.total) : '\u00a0' }}</small></td></tr>
         </tbody>
       </table>
       <p class="lc-sub flat">· 부가세를 매도가에 포함하면 매도가 = 토지 + 건물 + 건물 × 10%로 거꾸로 나눕니다. 따로 붙이면 매도가 = 공급가액 합계, 부가세는 따로 붙습니다.</p>
 
       <h4>계약서로 나누기<small>토지 · 건물 가액을 계약서에 적으면 그 값 — 둘 다 기준시가 안분가액과 30% 미만 차이일 때만 인정되어 그 안에서만 움직입니다</small></h4>
       <div class="vt-adj">
-        <div class="lc-slide"><input v-model.number="adjPct" type="range" :min="-adjMax" :max="adjMax" step="1" :disabled="!base || !adjMax" /><div class="lab"><span>건물 −{{ adjMax }}%</span><span>{{ adjPct === 0 ? '기준 원칙' : `건물 ${adjPct > 0 ? '+' : '−'}${Math.abs(adjPct)}% · 토지 ${adjPct > 0 ? '−' : '+'}${base ? Math.abs((ratioB * adjPct) / (1 - ratioB)).toFixed(1) : 0}%` }}</span><span>건물 +{{ adjMax }}%</span></div></div>
+        <div class="lc-slide"><input v-model.number="adjPct" type="range" :min="-adjMax" :max="adjMax" step="1" :disabled="!base || !adjMax" /><div class="lab"><span>건물 −{{ adjMax }}%</span><span class="mid">{{ adjPct === 0 ? '기준 원칙' : `건물 ${adjPct > 0 ? '+' : '−'}${Math.abs(adjPct)}% · 토지 ${adjPct > 0 ? '−' : '+'}${base ? Math.abs((ratioB * adjPct) / (1 - ratioB)).toFixed(1) : 0}%` }}</span><span>건물 +{{ adjMax }}%</span></div></div>
         <div class="lc-contract"><b>계약서에 넣을 문구</b><p>{{ contract || '계산하면 여기에 나옵니다' }}</p><button type="button" :disabled="!contract" @click="copy">{{ copied ? '복사됨' : '문구복사' }}</button></div>
       </div>
       <p class="lc-sub flat">· 근거 — 토지 공급은 면세, 건물분만 10%(부가가치세법). 토지 · 건물 가액 구분이 없거나 기준시가 안분가액과 30% 이상 차이 나면 기준시가 비율로 안분(부가가치세법 제29조 제9항 · 시행령 제64조). 전용 85㎡ 이하 국민주택 규모 주택은 면세(수도권 밖 읍 · 면은 100㎡ — 이 계산은 85㎡로만 봅니다). 매매사업자 등 사업자가 팔 때만 해당하고, 사업자가 아닌 개인 매도는 부가세가 없습니다. 실제 신고 전 세무사와 확인해 주세요.</p>
@@ -228,6 +231,7 @@ h4 small { font-size: 12px; font-weight: 400; color: #6b7280; }
 .vt-facts > div { display: grid; gap: 4px; align-content: start; min-width: 0; }
 .vt-facts > div.w2 { grid-column: span 2; }
 .vt-facts span { font-size: 13px; font-weight: 700; color: #4b5563; }
+.vt-facts span .yr { margin-left: 6px; font-size: 12px; font-weight: 400; color: #6b7280; }
 .vt-facts b { height: 32px; display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 0 11px; border-radius: 6px; background: #f3faf5; border: 1px solid #d4eedc; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .vt-facts b small { font-size: 12px; font-weight: 400; color: #6b7280; }
 .inw { position: relative; }
@@ -246,10 +250,12 @@ h4 small { font-size: 12px; font-weight: 400; color: #6b7280; }
 .vt-tbl tr.sum td { background: #f7f9fc; color: #2b6df3; }
 .vt-tbl tr.adj td { background: #f5f8ff; }
 .vt-tbl.base { margin-top: auto; }
+.vt-tbl:not(.base) { table-layout: fixed; } .vt-tbl:not(.base) td { vertical-align: top; } .vt-tbl col.c-k { width: 150px; } .vt-tbl col.c-r { width: 100px; }   /* 칸 폭 고정 — 숫자가 바뀌어도 표가 흔들리지 않게 */
 .vt-empty { text-align: center !important; color: #6b7280; font-weight: 400 !important; font-size: 13px !important; padding: 22px 0 !important; }
 .vt-adj { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
 .lc-slide input { width: 100%; accent-color: #1f3a72; }
-.lc-slide .lab { display: flex; justify-content: space-between; font-size: 12px; color: #6b7280; }
+.lc-slide .lab { display: grid; grid-template-columns: 1fr auto 1fr; font-size: 12px; color: #6b7280; font-variant-numeric: tabular-nums; }
+.lc-slide .lab > span:last-child { text-align: right; } .lc-slide .lab .mid { min-width: 200px; text-align: center; }   /* 가운데 글 폭 고정 — 막대를 움직여도 양옆이 흔들리지 않게 */
 .lc-contract { border: 1px dashed #b9cdf7; border-radius: 8px; padding: 12px 14px; background: #f7faff; font-size: 13px; line-height: 1.7; color: #1f2a44; }
 .lc-contract p { margin: 4px 0 8px; }
 .lc-contract button { height: 28px; padding: 0 12px; border: 1px solid #dde3ee; border-radius: 6px; background: #fff; font: inherit; font-size: 12px; font-weight: 700; color: #1f3a72; cursor: pointer; }
