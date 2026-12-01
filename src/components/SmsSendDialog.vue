@@ -43,6 +43,9 @@ watch([qrHref, () => props.open], async () => {
   } catch { if (my === qrJob) { qrSrc.value = ''; qrErr.value = '문구가 길어 QR에 다 담지 못합니다 — 문구를 줄여 주세요.'; } }
 }, { immediate: true });
 const copied = ref(false);
+const bodyCopied = ref(false);
+/** 문구 복사 — 채팅+ PC · 구글 메시지 웹 등에 붙여넣기(2026-12-01) */
+const copyBody = async () => { try { await navigator.clipboard.writeText(body.value); bodyCopied.value = true; window.setTimeout(() => { bodyCopied.value = false; }, 1200); } catch { /* 그만 */ } };
 const copyNums = async () => { try { await navigator.clipboard.writeText(mobiles.value.map((m) => digits(m.phone)).join(', ')); copied.value = true; window.setTimeout(() => { copied.value = false; }, 1200); } catch { /* 그만 */ } };
 </script>
 
@@ -69,7 +72,8 @@ const copyNums = async () => { try { await navigator.clipboard.writeText(mobiles
         </div>
       </div>
       <div class="acts">
-        <button type="button" class="sub" :disabled="!mobiles.length" @click="copyNums">{{ copied ? '복사됨' : '번호 복사' }}</button>
+        <button type="button" class="sub" :disabled="!mobiles.length" @click="copyNums">{{ copied ? '복사됨' : '번호복사' }}</button>
+        <button type="button" class="sub" :disabled="!body.trim()" @click="copyBody">{{ bodyCopied ? '복사됨' : '문구복사' }}</button>
         <a v-if="isPhone" :class="['go', { off: !mobiles.length }]" :href="mobiles.length ? href : undefined" @click="mobiles.length && emit('close')">문자앱 열기</a>
       </div>
     </div>
