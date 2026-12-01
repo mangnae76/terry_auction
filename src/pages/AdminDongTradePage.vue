@@ -772,7 +772,7 @@ const bldView = computed<BldRow[]>(() => {
   const { k, desc } = bldSort.value;
   const val = (b: BldRow): number | string => (k === 'rank' ? b.rank ?? 0 : k === 'name' ? b.name : k === 'addr' ? `${b.umd} ${b.jibun}` : k === 'year' ? b.year
     : k === 'area' ? b.aMin : k === 'elev' ? (bldElev.value[b.id] ?? -1) : k === 'hh' ? (bldHh.value[b.id] ? b.n / bldHh.value[b.id] : -1) : k === 'n' ? b.n : k === 'avg' ? b.avg : k === 'perPy' ? b.perPy
-      : k === 'jr' ? (bldJRate.value[b.id] ?? -1) : k === 'sale' ? (saleOf(b)?.n ?? -1) : k === 'saleRate' ? (saleOf(b)?.rate || -1) : b.last);
+      : k === 'jr' ? (bldJRate.value[b.id] ?? -1) : k === 'sale' ? (saleOf(b) ? saleOf(b)!.n / b.n : -1) : k === 'saleRate' ? (saleOf(b)?.rate || -1) : b.last);
   return [...bldRank.value].sort((a, b) => { const x = val(a); const y = val(b); const c = typeof x === 'string' ? x.localeCompare(String(y), 'ko') : x - (y as number); return desc ? -c : c; });
 });
 const bldTotal = computed(() => {
@@ -1732,7 +1732,7 @@ const downloadCsv = () => {
           <p v-if="rankLoading && periodMonths > 12" class="adm-msg">24개월 거래를 받는 중입니다…</p>
           <p v-else-if="!bldRank.length" class="adm-msg">이 조건으로 팔린 건물이 없습니다.</p>
           <div v-if="bldRank.length" class="adm-bld-row adm-bld-head">
-            <button v-for="h in ([['rank', '순위', ''], ['name', '건물명', ''], ['addr', '주소', ''], ['year', '연식', ''], ['area', '전용 ㎡ / 평', ''], ['elev', '엘베', ''], ['hh', '회전율', 'r'], ['n', '거래건수', 'r'], ['avg', '평균가', 'r'], ['perPy', '평당가', 'r'], ['jr', '전세가율', 'r'], ...(saleCaseIndex ? [['sale', '경매', 'r'], ['saleRate', '매각가율', 'r']] : []), ['last', '최근 거래', 'r']] as Array<[BldSortKey, string, string]>)" :key="h[1]" type="button" :class="['sh', h[2], { on: bldSort.k === h[0] }]" @click="bldSortBy(h[0])">{{ h[1] }}<i>{{ bldArrow(h[0]) }}</i></button>
+            <button v-for="h in ([['rank', '순위', ''], ['name', '건물명', ''], ['addr', '주소', ''], ['year', '연식', ''], ['area', '전용 ㎡ / 평', ''], ['elev', '엘베', ''], ['hh', '회전율', 'r'], ['n', '거래건수', 'r'], ['avg', '평균가', 'r'], ['perPy', '평당가', 'r'], ['jr', '전세가율', 'r'], ...(saleCaseIndex ? [['sale', '경매비중', 'r'], ['saleRate', '매각가율', 'r']] : []), ['last', '최근 거래', 'r']] as Array<[BldSortKey, string, string]>)" :key="h[1]" type="button" :class="['sh', h[2], { on: bldSort.k === h[0] }]" @click="bldSortBy(h[0])">{{ h[1] }}<i>{{ bldArrow(h[0]) }}</i></button>
             <span class="c">바로가기</span>
           </div>
           <ol v-if="bldRank.length" class="adm-bld-list">
@@ -1754,8 +1754,8 @@ const downloadCsv = () => {
               <span class="num2"><b>{{ bldWon(b.avg) }}</b><small v-if="b.trend !== null" :class="b.trend >= 0.03 ? 'up' : b.trend <= -0.03 ? 'down' : ''">{{ b.trend >= 0.03 ? '▲' : b.trend <= -0.03 ? '▼' : '' }} 최근 {{ b.trend >= 0 ? '+' : '' }}{{ (b.trend * 100).toFixed(1) }}%</small></span>
               <span class="num2"><b>{{ bldWon(b.perPy) }}</b></span>
               <span class="num2"><b>{{ bldJRate[b.id] ? pct(bldJRate[b.id]) : '-' }}</b></span>
-              <!-- 경매(운영) — 기간 안 낙찰 건수, 아래 작게 그중 기간 안 매도(시세분석과 같은 셈). 매각가율은 다음 칸 -->
-              <span v-if="saleCaseIndex" class="num2"><b>{{ saleOf(b) ? `${saleOf(b)!.n}건` : '-' }}</b><small v-if="saleOf(b)?.wait">계산 중</small><small v-else-if="saleOf(b) && saleOf(b)!.sold !== null">매도 {{ saleOf(b)!.sold }}건</small></span>
+              <!-- 경매비중(운영) — 기간 안 낙찰 건수 ÷ 거래건수(거래랭킹과 같은 셈, 2026-12-01 사용자), 아래 작게 낙찰 건수 · 그중 기간 안 매도(시세분석과 같은 셈). 매각가율은 다음 칸 -->
+              <span v-if="saleCaseIndex" class="num2"><b>{{ saleOf(b) ? `${((saleOf(b)!.n / b.n) * 100).toFixed(1)}%` : '-' }}</b><small v-if="saleOf(b)">낙찰 {{ saleOf(b)!.n }}건<template v-if="saleOf(b)!.wait"> · 계산 중</template><template v-else-if="saleOf(b)!.sold !== null"> · 매도 {{ saleOf(b)!.sold }}건</template></small></span>
               <span v-if="saleCaseIndex" class="num2"><b>{{ saleOf(b)?.rate ? `${saleOf(b)!.rate.toFixed(1)}%` : '-' }}</b></span>
               <span class="num2"><b>{{ b.last.slice(2) }}</b></span>
               <span class="go">
@@ -2157,7 +2157,7 @@ const downloadCsv = () => {
 .adm-bld-head { cursor: default !important; padding-top: 6px; padding-bottom: 6px; background: #f7f9fc; border-radius: 6px; font-size: 12px; font-weight: 700; color: #6b7280; }
 .adm-bld-head:hover { background: #f7f9fc !important; } .adm-bld-head .r { text-align: right; justify-content: flex-end; } .adm-bld-head .c { text-align: center; }
 /* 칸 너비는 머리글 · 내용 중 넓은 쪽에 맞추고(건물명은 180px, 넘으면 … ) 남는 자리는 칸 사이에 고르게 나눈다 — 건물명과 주소 사이만 벌어지지 않게 */
-.adm-bld.sale .adm-bld-row { --bld-cols: 36px 180px 88px 48px 90px 36px 50px 88px 88px 56px 60px 64px 64px 64px 74px; }
+.adm-bld.sale .adm-bld-row { --bld-cols: 36px 180px 88px 48px 90px 36px 50px 88px 88px 56px 60px 112px 64px 64px 74px; }
 .adm-bld-row .num2 { display: grid; justify-items: end; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .adm-bld-row .num2 b { font-weight: 700; } .adm-bld-row .num2 small { font-size: 11.5px; color: #9ca3af; }
 /* 연식 · 전용도 건수 칸과 같은 두 줄 꼴 */
