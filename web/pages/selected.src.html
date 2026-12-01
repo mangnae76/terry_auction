@@ -9671,7 +9671,7 @@ span.cal-day.has { cursor: help; }
     closeAppDetail();
     box.innerHTML = `${ITEM_LEAD.survey ? `<div class="rg-lead it-lead">${ITEM_LEAD.survey.map((t, i) => `<p class="l${i + 1}">${t}</p>`).join('')}</div>` : ''}<div class="app-market item-son" data-k="dong" data-s="son" id="itemSonMount"></div>`;   /* 손품조사도 다른 탭처럼 위에 안내 한 줄 */
     detailKey = key;
-    const stop = CLOUD.T.mountAppAdmin($('itemSonMount'), 'sonItem', { sonSaleTab: agIsAdmin() });   /* 운영자면 시세분석 오른쪽에 경매사례 탭 */
+    const stop = CLOUD.T.mountAppAdmin($('itemSonMount'), 'sonItem', { sonSaleTab: false });   /* 손품조사 매각분석 탭은 지웠다(2026-12-01 사용자 '아예 지워') — 매각분석은 시장분석 › 매각분석에서 */
     detailUnmount = () => { parkItemCrumbs(); stop(); };
   }
   /* ===== 선정물건 › 기일입찰(2026-11-19) — 입찰 당일 봉투에 넣을 서류를 법원 공식 서식 그대로 적고 인쇄 =====

@@ -2295,8 +2295,8 @@ const scAfterTaxRate = (sc: ProfitScenario) => (
 const scProfitAtBid = (sc: ProfitScenario, bid: number) => {
   const c = sc.cost;
   if (!c) return 0;
-  const acqRate = c.acquisitionTaxRate && c.acquisitionTaxRate > 0 ? c.acquisitionTaxRate : ACQ_TAX_DEFAULT_RATE;
-  const costs = Math.round((bid * acqRate) / 100)
+  // 01~05 는 입찰가를 바꿔도 그대로(2026-12-01 사용자) — 취득세도 적힌 금액으로
+  const costs = (c.acquisitionTaxAmount ?? Math.round((bid * ACQ_TAX_DEFAULT_RATE) / 100))
     + (c.legalCostAmount ?? 0)
     + (c.interestAmount ?? 0)
     + (c.midRepaymentAmount ?? 0)
@@ -2326,6 +2326,18 @@ const scSetAfterTaxProfit = (sc: ProfitScenario, value: number | string) => {
     if (scProfitAtBid(sc, mid) >= target) lo = mid; else hi = mid;
   }
   sc.bid.myBidValue = Math.round(lo);
+};
+/** 목표 수익률(세후 순이익 ÷ 실투자금)을 적으면 입찰가를 거꾸로 푼다 — 입찰가가 오르면 수익률은 줄기만 한다(01~05 비용 · 대출은 그대로) */
+const scSetAfterTaxRate = (sc: ProfitScenario, raw: number | string) => {
+  const want = parseFloat(String(raw));
+  if (!Number.isFinite(want) || !sc.cost) return;
+  const loan = sc.cost.loanAmount ?? 0;
+  const rateAt = (bid: number) => { const net = bid - loan + scTotalCosts(sc); return net > 0 ? (scProfitAtBid(sc, bid) / net) * 100 : Infinity; };
+  let lo = 0; let hi = Math.max(scSale(sc), apprValue.value) * 2;
+  if (hi <= 0) return;
+  if (rateAt(lo) < want) { sc.bid.myBidValue = 0; return; }
+  for (let i = 0; i < 40; i += 1) { const mid = (lo + hi) / 2; if (rateAt(mid) >= want) lo = mid; else hi = mid; }
+  sc.bid.myBidValue = Math.round(lo / 10_000) * 10_000;
 };
 const scPctOfBid = (sc: ProfitScenario, n: number | undefined | null) => (
   scBid(sc) > 0 && n ? (n / scBid(sc)) * 100 : 0
@@ -2415,6 +2427,16 @@ const PROFIT_NAV_LABELS = ['A', 'B', 'C', 'D']; // 산정표가 D안까지 있�
 const selectedPlan = ref(0);
 watch(() => profitScenarios.value.length, (n) => { if (selectedPlan.value > n - 1) selectedPlan.value = Math.max(0, n - 1); });
 
+/** 취득세 · 법무비 % — 적어 둔 비율(없으면 금액 ÷ 입찰가) */
+const scAcqPct = (sc: ProfitScenario) => ((sc.cost?.acquisitionTaxRate ?? 0) > 0 ? sc.cost.acquisitionTaxRate ?? 0 : scPctOfBid(sc, sc.cost?.acquisitionTaxAmount));
+const scLegalPct = (sc: ProfitScenario) => ((sc.cost?.legalCostRate ?? 0) > 0 ? sc.cost.legalCostRate ?? 0 : scPctOfBid(sc, sc.cost?.legalCostAmount));
+/** 취득세 % 를 고치면 비율 · 금액을 같이 적는다(사용자가 고칠 때만) */
+const scSetAcqPct = (sc: ProfitScenario, raw: string | number) => {
+  const pct = typeof raw === 'number' ? raw : parseFloat(raw);
+  if (!Number.isFinite(pct) || !sc.cost) return;
+  sc.cost.acquisitionTaxRate = pct;
+  sc.cost.acquisitionTaxAmount = Math.round((scBid(sc) * pct) / 100);
+};
 const scSetAmountByPct = (sc: ProfitScenario, key: BidCostAmountKey, raw: string | number) => {
   const pct = typeof raw === 'number' ? raw : parseFloat(raw);
   if (!Number.isFinite(pct)) return;
@@ -2495,6 +2517,7 @@ const RATE_ROWS: RateRow[] = [
 const scRowPct = (sc: ProfitScenario, row: RateRow) => {
   const c = sc.cost;
   if (!c) return 0;
+  if ((c[row.rateKey] ?? 0) > 0) return c[row.rateKey] ?? 0;   // 적어 둔 비율 그대로(금액 ÷ 기준으로 다시 세면 입찰가 · 매도가를 바꿀 때 %가 움직였다)
   const base = row.base(sc);
   const amount = c[row.amountKey] ?? 0;
   if (base > 0 && amount) return ((amount * (row.divisor ?? 1)) / base) * 100;
@@ -2531,9 +2554,10 @@ watch(
     profitScenarios.value.forEach((sc) => {
       const c = sc.cost;
       if (!c) return;
+      // 01~05(취득세 · 법무비채권 · 중도상환 · 이자 · 매도중개료)는 사용자가 고칠 때만 바뀐다 — 입찰가 · 매도가 · 목표 순이익을 바꿔도
+      // 따라 움직이지 않는다(2026-12-01 사용자 '절대 바뀌면 안 돼'). 아직 비어 있는 표에만 기본 비율로 한 번 채운다
       if (!c.acquisitionTaxRate || c.acquisitionTaxRate <= 0) c.acquisitionTaxRate = ACQ_TAX_DEFAULT_RATE;
-      const expected = Math.round((scBid(sc) * c.acquisitionTaxRate) / 100);
-      if (c.acquisitionTaxAmount !== expected) c.acquisitionTaxAmount = expected;
+      if (!(c.acquisitionTaxAmount ?? 0) && scBid(sc) > 0) c.acquisitionTaxAmount = Math.round((scBid(sc) * c.acquisitionTaxRate) / 100);
       // 법무비(채권 포함)는 늘 드는 돈이다 — 아직 안 적은 표에만 0.5% 를 깔아 둔다.
       // 한 번 적은 표는 그 금액을 지킨다(입찰가가 바뀌어도 건드리지 않는다).
       // 비중이 0 이면 쓰는 사람이 일부러 비운 것이다 — 그 표에는 끼어들지 않는다
@@ -2544,9 +2568,8 @@ watch(
       }
       RATE_ROWS.forEach((row) => {
         const rate = c[row.rateKey] ?? 0;
-        if (rate <= 0) return;
-        const want = Math.round((row.base(sc) * rate) / 100 / (row.divisor ?? 1));
-        if (c[row.amountKey] !== want) c[row.amountKey] = want;
+        if (rate <= 0 || (c[row.amountKey] ?? 0) || row.base(sc) <= 0) return;   // 이미 적힌 금액은 지킨다
+        c[row.amountKey] = Math.round((row.base(sc) * rate) / 100 / (row.divisor ?? 1));
       });
     });
   },
@@ -2665,19 +2688,21 @@ const measureBidaTop = () => {
   bidaRaf = 0;
   if (!webNew.value) return;
   // 계산 공식 상자 아래 끝을 왼쪽 수익 상자 아래 끝에 맞춘다 — 늘어난 높이는 공식 줄 사이에 고르게
-  const profitCard = document.querySelector('.bida-col > .bida-card:last-child') as HTMLElement | null;
+  // 왼쪽 마지막 상자(돈이 나가는 순서) · 오른쪽 마지막 상자(계산 공식) — 짧은 쪽을 늘려 두 단 아래 끝을 맞춘다(2026-12-01 사용자: 오른쪽이 길어지면 왼쪽을)
+  const left = document.querySelector('.bida-col > .bida-card:last-child') as HTMLElement | null;
   const formula = document.querySelector('.bida-right .bida-formula') as HTMLElement | null;
-  if (profitCard && formula) {
-    const want = Math.round(profitCard.getBoundingClientRect().bottom - formula.getBoundingClientRect().top);
-    const h = `${Math.max(0, want)}px`;
-    if (formula.style.minHeight !== h) formula.style.minHeight = h;
+  if (left && formula) {
+    left.style.minHeight = ''; formula.style.minHeight = '';
+    const lb = left.getBoundingClientRect().bottom; const rb = formula.getBoundingClientRect().bottom;
+    if (lb > rb + 0.5) formula.style.minHeight = `${Math.round(lb - formula.getBoundingClientRect().top)}px`;
+    else if (rb > lb + 0.5) left.style.minHeight = `${Math.round(rb - left.getBoundingClientRect().top)}px`;
   }
 };
 const onBidaResize = () => { if (!bidaRaf) bidaRaf = requestAnimationFrame(measureBidaTop); };
 let bidaRo: ResizeObserver | null = null;
 const watchBida = () => nextTick(() => {
   const el = document.querySelector('.bida-col');
-  if (el && window.ResizeObserver) { bidaRo?.disconnect(); bidaRo = new ResizeObserver(onBidaResize); bidaRo.observe(el); }
+  if (el && window.ResizeObserver) { bidaRo?.disconnect(); bidaRo = new ResizeObserver(onBidaResize); bidaRo.observe(el); const r = document.querySelector('.bida-right .bida-card'); if (r) bidaRo.observe(r); }
   onBidaResize();
 });
 watch(() => [activeTab.value, webNew.value, selectedPlan.value, profitScenarios.value.length], watchBida);
@@ -7919,7 +7944,7 @@ const goBack = () => router.back();
                 <td rowspan="10" class="adp-cat">비용</td>
                 <td><span class="adp-cost-no">①</span>취득세</td>
                 <td class="r">
-                  <span v-if="editingProfit" class="adp-pct-wrap"><input :value="pctShow(`scPctOfBidscsccostacquis-${si}`, scPctOfBid(sc, sc.cost.acquisitionTaxAmount))" inputmode="decimal" class="adp-cell-input sm" @blur="pctDone()" @input="pctType(`scPctOfBidscsccostacquis-${si}`, $event); scSetAmountByPct(sc, 'acquisitionTaxAmount', ($event.target as HTMLInputElement).value)" /><span class="adp-pct-suf">%</span></span><template v-else>{{ formatPct(scPctOfBid(sc, sc.cost.acquisitionTaxAmount)) }}</template>
+                  <span v-if="editingProfit" class="adp-pct-wrap"><input :value="pctShow(`scPctOfBidscsccostacquis-${si}`, scAcqPct(sc))" inputmode="decimal" class="adp-cell-input sm" @blur="pctDone()" @input="pctType(`scPctOfBidscsccostacquis-${si}`, $event); scSetAcqPct(sc, ($event.target as HTMLInputElement).value)" /><span class="adp-pct-suf">%</span></span><template v-else>{{ formatPct(scAcqPct(sc)) }}</template>
                 </td>
                 <td class="r">
                   <FormattedNumberInput v-if="editingProfit" v-model="sc.cost.acquisitionTaxAmount" class="adp-cell-input" live-group @update:model-value="scSyncAcqRate(sc)" /><template v-else>{{ formatMoney(sc.cost.acquisitionTaxAmount) }}</template>
@@ -7928,7 +7953,7 @@ const goBack = () => router.back();
               <tr>
                 <td><span class="adp-cost-no">②</span>법무비/채권</td>
                 <td class="r">
-                  <span v-if="editingProfit" class="adp-pct-wrap"><input :value="pctShow(`scPctOfBidscsccostlegalC-${si}`, scPctOfBid(sc, sc.cost.legalCostAmount))" inputmode="decimal" class="adp-cell-input sm" @blur="pctDone()" @input="pctType(`scPctOfBidscsccostlegalC-${si}`, $event); scSetLegalPct(sc, ($event.target as HTMLInputElement).value)" /><span class="adp-pct-suf">%</span></span><template v-else>{{ formatPct(scPctOfBid(sc, sc.cost.legalCostAmount)) }}</template>
+                  <span v-if="editingProfit" class="adp-pct-wrap"><input :value="pctShow(`scPctOfBidscsccostlegalC-${si}`, scLegalPct(sc))" inputmode="decimal" class="adp-cell-input sm" @blur="pctDone()" @input="pctType(`scPctOfBidscsccostlegalC-${si}`, $event); scSetLegalPct(sc, ($event.target as HTMLInputElement).value)" /><span class="adp-pct-suf">%</span></span><template v-else>{{ formatPct(scLegalPct(sc)) }}</template>
                 </td>
                 <td class="r">
                   <!-- 금액은 입찰가 × % 로 따라온다 — 고치는 것은 왼쪽 % 뿐이다 -->
@@ -8143,8 +8168,8 @@ const goBack = () => router.back();
                 </section>
                 <section class="bida-card">
                   <div class="bida-hrow"><h3 class="bida-h">비용</h3></div>
-                  <div class="bx-row"><span class="bx-k"><i class="bx-no">01</i>취득세</span><span class="bx-d">입찰가 대비</span><span class="bx-p"><input class="bx-f pct" :value="pctShow(`cAcq-${si}`, scPctOfBid(sc, sc.cost.acquisitionTaxAmount))" inputmode="decimal" aria-label="취득세 비중" @blur="pctDone()" @input="pctType(`cAcq-${si}`, $event); scSetAmountByPct(sc, 'acquisitionTaxAmount', ($event.target as HTMLInputElement).value)" /><i>%</i></span><span class="bx-a"><FormattedNumberInput v-model="sc.cost.acquisitionTaxAmount" class="bx-f amt" live-group @update:model-value="scSyncAcqRate(sc)" /></span></div>
-                  <div class="bx-row"><span class="bx-k"><i class="bx-no">02</i>법무비 · 채권</span><span class="bx-d">입찰가 대비</span><span class="bx-p"><input class="bx-f pct" :value="pctShow(`cLegal-${si}`, scPctOfBid(sc, sc.cost.legalCostAmount))" inputmode="decimal" aria-label="법무비 비중" @blur="pctDone()" @input="pctType(`cLegal-${si}`, $event); scSetLegalPct(sc, ($event.target as HTMLInputElement).value)" /><i>%</i></span><span class="bx-a"><b class="bx-f ro">{{ formatMoney(sc.cost.legalCostAmount) }}</b></span></div>
+                  <div class="bx-row"><span class="bx-k"><i class="bx-no">01</i>취득세</span><span class="bx-d">입찰가 대비</span><span class="bx-p"><input class="bx-f pct" :value="pctShow(`cAcq-${si}`, scAcqPct(sc))" inputmode="decimal" aria-label="취득세 비중" @blur="pctDone()" @input="pctType(`cAcq-${si}`, $event); scSetAcqPct(sc, ($event.target as HTMLInputElement).value)" /><i>%</i></span><span class="bx-a"><FormattedNumberInput v-model="sc.cost.acquisitionTaxAmount" class="bx-f amt" live-group @update:model-value="scSyncAcqRate(sc)" /></span></div>
+                  <div class="bx-row"><span class="bx-k"><i class="bx-no">02</i>법무비 · 채권</span><span class="bx-d">입찰가 대비</span><span class="bx-p"><input class="bx-f pct" :value="pctShow(`cLegal-${si}`, scLegalPct(sc))" inputmode="decimal" aria-label="법무비 비중" @blur="pctDone()" @input="pctType(`cLegal-${si}`, $event); scSetLegalPct(sc, ($event.target as HTMLInputElement).value)" /><i>%</i></span><span class="bx-a"><b class="bx-f ro">{{ formatMoney(sc.cost.legalCostAmount) }}</b></span></div>
                   <div class="bx-row"><span class="bx-k"><i class="bx-no">03</i>중도상환</span><span class="bx-d">대출금 대비</span><span class="bx-p"><input class="bx-f pct" :value="pctShow(`cMid-${si}`, scRowPct(sc, RATE_ROWS[0]))" inputmode="decimal" aria-label="중도상환 비율" @blur="pctDone()" @input="pctType(`cMid-${si}`, $event); scSetRowPct(sc, RATE_ROWS[0], ($event.target as HTMLInputElement).value)" /><i>%</i></span><span class="bx-a"><FormattedNumberInput v-model="sc.cost.midRepaymentAmount" class="bx-f amt" live-group @update:model-value="scSyncRowRate(sc, RATE_ROWS[0])" /></span></div>
                   <div class="bx-row"><span class="bx-k"><i class="bx-no">04</i>이자(3개월)</span><span class="bx-d">대출금 · 연이율</span><span class="bx-p"><input class="bx-f pct" :value="pctShow(`cInt-${si}`, scRowPct(sc, RATE_ROWS[1]))" inputmode="decimal" aria-label="이자율" @blur="pctDone()" @input="pctType(`cInt-${si}`, $event); scSetRowPct(sc, RATE_ROWS[1], ($event.target as HTMLInputElement).value)" /><i>%</i></span><span class="bx-a"><FormattedNumberInput v-model="sc.cost.interestAmount" class="bx-f amt" live-group @update:model-value="scSyncRowRate(sc, RATE_ROWS[1])" /></span></div>
                   <div class="bx-row"><span class="bx-k"><i class="bx-no">05</i>매도중개료</span><span class="bx-d">매도가 대비</span><span class="bx-p"><input class="bx-f pct" :value="pctShow(`cBrk-${si}`, scRowPct(sc, RATE_ROWS[2]))" inputmode="decimal" aria-label="매도중개료율" @blur="pctDone()" @input="pctType(`cBrk-${si}`, $event); scSetRowPct(sc, RATE_ROWS[2], ($event.target as HTMLInputElement).value)" /><i>%</i></span><span class="bx-a"><b class="bx-f ro">{{ formatMoney(sc.cost.brokerageAmount) }}</b></span></div>
@@ -8190,7 +8215,12 @@ const goBack = () => router.back();
                     <div class="bx-row last"><span class="bx-k">지방세</span><span class="bx-d">소득세 대비</span><span class="bx-p"><input class="bx-f pct" :value="String(scLocalTaxRate(sc))" inputmode="decimal" aria-label="지방세율" @input="limitPct($event); scSetLocalTaxRate(sc, ($event.target as HTMLInputElement).value)" /><i>%</i></span><span class="bx-a"><b class="bx-f ro">{{ formatMoney(scLocalTax(sc)) }}</b></span></div>
                     <div class="bx-row net"><span class="bx-k">세후 순이익</span><span class="bx-d"><span :class="['rate', { neg: scAfterTaxRate(sc) < 0 }]">수익률 {{ formatPct(scAfterTaxRate(sc)) }}</span></span><span class="bx-p"></span><span class="bx-a"><b class="bx-f ro" :class="{ neg: scAfterTaxProfit(sc) < 0 }">{{ formatMoney(scAfterTaxProfit(sc)) }}</b></span></div>
                     <!-- 목표 순이익을 적으면 입찰가를 거꾸로 푼다 -->
-                    <div class="bx-row goal"><span class="bx-k"><label :for="`bida-goal-${si}`">목표 순이익</label></span><span class="bx-d">적으면 입찰가 역계산</span><span class="bx-p"></span><span class="bx-a"><FormattedNumberInput :id="`bida-goal-${si}`" :model-value="Math.round(scAfterTaxProfit(sc))" class="bx-f amt" live-group @update:model-value="scSetAfterTaxProfit(sc, $event)" /></span></div>
+                    <div class="bx-row hi goal"><span class="bx-k"><label :for="`bida-goal-${si}`">목표 순이익</label></span><span class="bx-d">실투자금 대비</span><span class="bx-p"><input class="bx-f pct" :value="pctShow(`goal-${si}`, scAfterTaxRate(sc))" inputmode="decimal" aria-label="목표 수익률" @blur="pctDone()" @input="pctType(`goal-${si}`, $event); scSetAfterTaxRate(sc, ($event.target as HTMLInputElement).value)" /><i>%</i></span><span class="bx-a"><FormattedNumberInput :id="`bida-goal-${si}`" :model-value="Math.round(scAfterTaxProfit(sc))" class="bx-f amt big" live-group @update:model-value="scSetAfterTaxProfit(sc, $event)" /></span></div>
+                    <!-- 목표 수익률 슬라이드 — 밀면 입찰가를 거꾸로 푼다(2026-12-01 사용자) -->
+                    <div class="bx-slide goal">
+                      <input type="range" min="0" max="100" step="0.5" :value="Math.min(100, Math.max(0, scAfterTaxRate(sc)))" :aria-label="`${sc.label} 목표 수익률`" @input="scSetAfterTaxRate(sc, ($event.target as HTMLInputElement).value)" />
+                      <div class="lab"><span>0%</span><span>적거나 밀면 입찰가 역계산</span><span>100%</span></div>
+                    </div>
                   </section>
                 <!-- 개인소득세율 — 따로 있던 칸을 상자로 감싸 예상수익분석 안으로. 고른 안의 사업소득금액이 걸리는 구간을 짚어 준다 -->
                 <section class="bida-card bida-taxr">
@@ -8228,7 +8258,7 @@ const goBack = () => router.back();
               <section class="bida-auto wide">
                 <h3 class="bida-h">자동 적용 항목</h3>
                 <ul>
-                  <li>취득세 · 법무비(채권) — 입찰가의 {{ fmtPctPlain(scPctOfBid(sc, sc.cost.acquisitionTaxAmount)) }}% · {{ fmtPctPlain(scPctOfBid(sc, sc.cost.legalCostAmount)) }}%, 입찰가가 바뀌면 따라 계산</li>
+                  <li>취득세 · 법무비(채권) — 입찰가의 {{ fmtPctPlain(scAcqPct(sc)) }}% · {{ fmtPctPlain(scLegalPct(sc)) }}%, 입찰가가 바뀌면 따라 계산</li>
                   <li>중도상환 · 이자 — 대출금 기준, 이자는 연이율의 3개월분</li>
                   <li>사업소득세 — 매매사업자(종합소득세) 기준, 사업소득금액 구간별 세율 · 누진공제 자동</li>
                   <li>지방세 — 사업소득세의 {{ scLocalTaxRate(sc) }}%</li>
@@ -8295,7 +8325,7 @@ const goBack = () => router.back();
             <section class="bida-auto">
               <h3 class="bida-h">자동 적용 항목</h3>
               <ul>
-                <li>취득세 · 법무비(채권) — 입찰가의 {{ fmtPctPlain(scPctOfBid(sc, sc.cost.acquisitionTaxAmount)) }}% · {{ fmtPctPlain(scPctOfBid(sc, sc.cost.legalCostAmount)) }}%, 입찰가가 바뀌면 따라 계산</li>
+                <li>취득세 · 법무비(채권) — 입찰가의 {{ fmtPctPlain(scAcqPct(sc)) }}% · {{ fmtPctPlain(scLegalPct(sc)) }}%, 입찰가가 바뀌면 따라 계산</li>
                 <li>중도상환 · 이자 — 대출금 기준, 이자는 연이율의 3개월분</li>
                 <li>사업소득세 — 매매사업자(종합소득세) 기준, 사업소득금액 구간별 세율 · 누진공제 자동</li>
                 <li>지방세 — 사업소득세의 {{ scLocalTaxRate(sc) }}%</li>
@@ -15195,7 +15225,10 @@ select.adp-pub-input option { text-align: center; }
 .bx-row.hi.sale { background: #fff6f4; }
 .bx-row.hi.sale .bx-k { color: #9a3412; }
 .bida :deep(.bx-f.amt.big) { height: 34px; font-size: 16px; font-weight: 800; color: #1f2a44; }
-.bx-row.hi.sale :deep(.bx-f.amt.big), .bx-row.hi.bid :deep(.bx-f.amt.big) { color: #9a3412; }
+.bx-row.hi.sale :deep(.bx-f.amt.big), .bx-row.hi.bid :deep(.bx-f.amt.big), .bx-row.hi.goal :deep(.bx-f.amt.big) { color: #9a3412; }
+.bx-row.hi.goal { background: #fff6f4; }   /* 목표 순이익도 예상 매도가 줄과 같은 빨강 굵은 꼴(2026-12-01 사용자) */
+.bx-row.hi.goal .bx-k { color: #9a3412; }
+.bx-slide.goal input[type='range'] { accent-color: #c2410c; }
 .bx-slide { box-sizing: border-box; height: 88px; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 0; border-bottom: 1px solid #f0f2f7; }   /* 줄 두 칸(44 × 2) — 아래 줄들이 한 칸 격자에 그대로 놓인다 */
 .bx-slide input[type='range'] { width: 100%; margin: 0; accent-color: #2b6df3; cursor: pointer; }
 .bx-slide.sale input[type='range'], .bx-slide.bid input[type='range'] { accent-color: #c2410c; }
