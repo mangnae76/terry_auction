@@ -10484,7 +10484,7 @@ const goBack = () => router.back();
                   <KakaoMapTools v-if="cmpTools" :k="cmpTools.k" :map="cmpTools.map" :near="cmpMePoint" />
                   <button v-if="!cmpFs" type="button" class="fs-btn" aria-label="지도 전체화면으로 보기" @click="cmpFs = true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>전체화면</button>
                   <!-- 범례 — 시세분석 지도처럼 왼쪽 아래(2026-11-11) -->
-                  <div class="cmp-map-legend"><TmValToggle v-if="!isApartment" /><span><i class="dot me" />선정물건</span><span><i class="dot" />비교 {{ cmpN }}</span><span v-if="isOperator && !isApartment && cmpAucN"><i class="leg-auc" />낙찰 {{ cmpAucN }}</span><span><i class="ring dash" />읍면동 경계</span><span v-if="cmpRange !== 'dong'"><i class="ring dash blue" />반경 {{ (cmpRange as number) >= 1000 ? `${(cmpRange as number) / 1000}km` : `${cmpRange}m` }}</span></div>
+                  <div :class="['cmp-map-legend', { villa: !isApartment }]" data-dk-skip><TmValToggle v-if="!isApartment" /><span><i class="dot me" />선정물건</span><span :class="{ 'lg-main': isOperator && !isApartment && cmpAucN }"><i class="dot" />비교 {{ cmpN }}</span><span v-if="isOperator && !isApartment && cmpAucN" class="lg-sub"><span><i class="leg-auc" />낙찰 {{ cmpAucN }}</span></span><span><i class="ring dash" />읍면동 경계</span><span v-if="cmpRange !== 'dong'"><i class="ring dash blue" />반경 {{ (cmpRange as number) >= 1000 ? `${(cmpRange as number) / 1000}km` : `${cmpRange}m` }}</span></div>
                   <p v-if="!cmpRows.some((r) => r.point)" class="cmp-wait">{{ supLoaded ? `${cmpN} 위치를 찾는 중입니다…` : '실거래를 받는 중입니다…' }}</p>
                 </div>
                 <aside v-if="cmpFs" class="cmp-fs-list">
@@ -13486,13 +13486,15 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 .cmp-map { position: relative; z-index: 0; isolation: isolate; border: 1px solid #e3e8f0; border-radius: 10px; overflow: hidden; background: #eef2f6; }   /* 지도 안 z-index 를 이 상자에 가둔다(시세분석 .map 과 같게) */
 .cmp-map-in { height: 620px; }   /* 시세분석 지도(SonpumPricePage .map-in)와 같은 높이 · 둥글기(2026-11-10) */
 .cmp-map-slot { margin: 0 0 6px; }   /* 좌우를 위 실사용자 안쪽 상자 · 칸 줄 · 아래 표와 같은 선에 맞춘다(2026-11-11, 예전엔 -8px 로 시세분석 지도 폭에 맞췄다) */
-.cmp-map-legend { position: absolute; left: 10px; bottom: 10px; z-index: 500; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, .94); font-size: 12px; color: #111827; }   /* 시세분석 지도 .legend 와 같은 자리 · 꼴 */
+.cmp-map-legend { position: absolute; left: 10px; bottom: 10px; z-index: 500; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; background: rgba(0, 0, 0, .62); font-size: 12px; color: #fff; }   /* 시세분석 지도 범례(.pa.mk-v .map .legend)와 같은 꼴 — 검정 가까운 투명 바탕 · 흰 글(2026-12-01 사용자 '시세분석 디자인으로') */
+.cmp-map-legend, .cmp-map-legend span { color: #fff !important; }   /* 어두운 화면 공통 글색 규칙보다 세게 */   /* 시세분석 지도 .legend 와 같은 자리 · 꼴 */
 .cmp-map-legend span { display: inline-flex; align-items: center; gap: 5px; }
-.cmp-map-legend .dot { width: 10px; height: 10px; border-radius: 50%; background: #2b4fd8; }
+.cmp-map-legend .dot { box-sizing: content-box; width: 7px; height: 7px; border: 1px solid #fff; border-radius: 50%; background: #2b4fd8; }   /* 색 7 + 흰 테두리 바깥 — 시세분석 범례 점과 같다 */
+.cmp-map-legend.villa .dot { background: #2b6df3; } .cmp-map-legend.villa .dot.me { background: #e03131; }   /* 빌라 — 지도 점 색(실거래 파랑 · 선정물건 빨강) 그대로 */
 .cmp-map-legend .dot.me { background: #f05a28; }
-.cmp-map-legend .ring { width: 14px; height: 0; border-top: 2px solid #475569; }
-.cmp-map-legend .ring.dash { border-top-style: dashed; }
-.cmp-map-legend .ring.blue { border-top-color: #2b4fd8; }   /* 반경 원 — 파랑, 읍면동 경계 — 회색 */
+.cmp-map-legend .ring { width: 14px; height: 0; border-top: 2px solid #cbd5e1 !important; }   /* 어두운 바탕 — 읍면동 경계(지도 회색)를 밝은 회색으로 */
+.cmp-map-legend .ring.dash { border-top-style: dashed !important; }
+.cmp-map-legend .ring.blue { border-top-color: #8fb0ff !important; }   /* 어두운 화면 공통 테두리색 규칙보다 세게 */   /* 반경 원 — 파랑, 읍면동 경계 — 회색 */
 .cmp-map.fs .cmp-map-legend { left: 12px; bottom: 12px; font-size: 13px; }   /* 전체화면 — 왼쪽 끝 아래(목록 밑, 2026-11-11 사용자) */   /* 전체화면 — 떠 있는 왼쪽 목록 옆으로 */
 .cmp-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: 13px; color: #6b7280; pointer-events: none; }
 .cmp-map :deep(.cmp-bub) { position: relative; cursor: pointer; }
@@ -13578,7 +13580,11 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 .dm-qgo:disabled { opacity: .6; cursor: default; } .dm-qgo.dirty { background: #2b6df3; } .dm-qgo.dirty:hover:not(:disabled) { background: #1f5ad8; }
 .dm-qseg button:hover:not(.on) { background: #e8edf5; color: #1f2a44; }   /* 고른 기간이 조회한 것과 다르면 파랑(눌러야 반영) — 시세분석 조회 단추와 같다 */
 .dm-qgo { width: 136px; height: 32px !important; min-height: 0 !important; border: 0; border-radius: 6px; background: #1f3a72; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-.cmp-map-legend .leg-auc { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #16a34a; vertical-align: 1px; }
+.cmp-map-legend .leg-auc { display: inline-block; box-sizing: content-box; width: 7px; height: 7px; border: 1px solid #fff; border-radius: 50%; background: #16a34a; }
+/* 묶음 — 비교(주)와 그 범위 낙찰(하위)을 한 캡슐로(시세분석 범례 lg-main · lg-sub 와 같은 값) */
+.cmp-map-legend .lg-main { padding: 3px 10px 3px 9px; margin-right: -10px; border-radius: 7px 0 0 7px; background: rgba(0, 0, 0, .45); font-weight: 700; }
+.cmp-map-legend .lg-sub { display: inline-flex; align-items: center; gap: 9px; padding: 3px 9px 3px 10px; border-radius: 0 7px 7px 0; background: rgba(255, 255, 255, .11); border: 1px solid rgba(255, 255, 255, .24); border-left-width: 2px; }
+.cmp-map-legend .lg-sub, .cmp-map-legend .lg-sub span { color: rgba(255, 255, 255, .85) !important; }
 .cmp-map-legend .leg-pin { flex: none; margin-right: 4px; vertical-align: -2px; }   /* 빌라 — 선정물건은 지도와 같은 빨간 핀(2026-12-01) */
 .cmp-legend { margin: 0 2px 12px; font-size: 12px; color: #9ca3af; }
 .cmp-ic { margin-right: 6px; }
