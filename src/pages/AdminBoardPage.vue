@@ -14,6 +14,7 @@ import AdminLeaveBox from '../components/AdminLeaveBox.vue';
 import AdminFaqBox from '../components/AdminFaqBox.vue';
 import AdminLegalBox from '../components/AdminLegalBox.vue';
 import AdminGuideBox from '../components/AdminGuideBox.vue';
+import AdminLoanAdvisorsBox from '../components/AdminLoanAdvisorsBox.vue';
 import DateTimeField from '../components/DateTimeField.vue';
 import { useAuthStore } from '../stores/authStore';
 import { OPS_MENU, opsItem } from '../services/adminMenu';
@@ -387,6 +388,8 @@ const move = async (p: BoardPost, dir: -1 | 1) => {
       <AdminFaqBox v-else-if="menu === 'faq'" />
       <AdminLegalBox v-else-if="menu === 'legal'" />
       <AdminGuideBox v-else-if="menu === 'guide'" />
+      <!-- 대출상담사 목록 — DB loanAdvisors/list(통합도구 › 대출상담사 찾기) -->
+      <AdminLoanAdvisorsBox v-else-if="menu === 'loanAdvisors'" />
 
       <!-- 아직 만들지 않은 칸 -->
       <section v-else-if="!menuKind" class="adb-card ops-soon">

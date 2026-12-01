@@ -45,6 +45,7 @@ export const OPS_MENU: OpsGroup[] = [
       { key: 'points', label: '포인트 정책 관리', desc: '적립율·등급 기준·쓰는 단위', need: '지금은 pointPolicy.ts 에 적혀 있습니다' },
       { key: 'trial', label: '무료체험 관리', desc: '체험 일수와 안내 글', need: '지금은 trialInfo.ts 에 적혀 있습니다' },
       { key: 'faq', label: 'FAQ 관리', desc: '고객센터 · 커뮤니티 FAQ 질문과 답', ready: true },
+      { key: 'loanAdvisors', label: '대출상담사 목록', desc: '통합도구 › 대출상담사 찾기에 보이는 연락처 — 엑셀로 올리기(로그인 회원만 봄)', ready: true },
       { key: 'legal', label: '약관 관리', desc: '이용약관 · 개인정보처리방침 · 환불 · 저작권 · 사업제휴 글, 판 올리기', ready: true },
     ],
   },

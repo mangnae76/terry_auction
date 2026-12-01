@@ -4,6 +4,7 @@
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AgencyFinderPanel from '../components/AgencyFinderPanel.vue';
+import LoanAdvisorPanel from '../components/LoanAdvisorPanel.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -21,7 +22,7 @@ const GROUPS: Array<{ title: string; sub: string; tools: Tool[] }> = [
         svg: `<svg viewBox="0 0 24 24" ${A}><ellipse cx="9" cy="6" rx="6" ry="2.5"/><path d="M3 6v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6"/><path d="M3 10v4c0 1.4 2.7 2.5 6 2.5"/><circle cx="17" cy="16" r="3.5"/><path d="m19.5 18.5 2 2"/></svg>` },
       { key: 'loan', name: '대출계산기', desc: '매달 갚을 돈과 총이자', color: '#0f8a6a', bg: '#e9f7f2', soon: true,
         svg: `<svg viewBox="0 0 24 24" ${A}><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="m10 17 5-6"/><circle cx="10.3" cy="11.3" r="1"/><circle cx="14.7" cy="16.7" r="1"/></svg>` },
-      { key: 'loanpro', name: '대출상담사 찾기', desc: '지역별 대출 상담 연락처 · 회원 전용', color: '#7a4fd6', bg: '#f2edfc', soon: true,
+      { key: 'loanpro', name: '대출상담사 찾기', desc: '대출 상담 연락처 · 회원 전용', color: '#7a4fd6', bg: '#f2edfc',
         svg: `<svg viewBox="0 0 24 24" ${A}><circle cx="12" cy="9" r="4"/><path d="M5 9a7 7 0 0 1 14 0"/><path d="M5 9v3h2V9M19 9v3h-2"/><path d="M17 12c0 2-1.5 3-3.5 3H12"/><path d="M6 21a6 6 0 0 1 12 0"/></svg>` },
       { key: 'vat', name: '건물 부가세 계산기', desc: '건물분 공급가액 · 부가세 10% 자동 계산', color: '#8a5a00', bg: '#fdf6e3', soon: true,
         svg: `<svg viewBox="0 0 24 24" ${A}><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="m9 14 6-6"/><circle cx="9.5" cy="8.5" r="1"/><circle cx="14.5" cy="13.5" r="1"/></svg>` },
@@ -58,6 +59,7 @@ const pick = (t: Tool) => { if (t.soon) return; if (t.path) { void router.push(t
       </section>
     </template>
     <AgencyFinderPanel v-else-if="tab === 'agency'" />
+    <LoanAdvisorPanel v-else-if="tab === 'loanpro'" />
   </div>
 </template>
 
