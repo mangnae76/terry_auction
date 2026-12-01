@@ -22,10 +22,15 @@ const href = computed(() => {
   const b = encodeURIComponent(body.value);
   return isIOS ? `sms:/open?addresses=${nums}${b ? `&body=${b}` : ''}` : `sms:${nums}${b ? `?body=${b}` : ''}`;
 });
-// ===== PC — QR을 휴대폰으로 한 번 찍으면 '보낼 목록' 화면(public/sms.html)이 열린다: [번호복사] · [문구복사] → 메시지 앱 '새 단체 문자'에 붙여넣기, 또는 한 명씩 [보내기].
-// 받는 사람 · 문구는 주소 # 뒤에만 담는다(서버로 가지 않고 저장 안 함). 2026-12-01 사용자 '3번 해 봐' =====
-const toB64Url = (text: string) => { const bytes = new TextEncoder().encode(text); let bin = ''; bytes.forEach((b) => { bin += String.fromCharCode(b); }); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
-const qrHref = computed(() => `${location.origin}/sms.html#d=${toB64Url(JSON.stringify({ n: mobiles.value.map((m) => ({ name: m.name, phone: digits(m.phone) })), b: body.value }))}`);
+// ===== PC — 휴대폰 카메라로 찍으면 그 폰 문자앱이 받는 사람 · 문구가 채워진 채 바로 열리는 QR(2026-12-01 사용자 — 찍으면 바로 단체 문자). 아이폰 · 갤럭시는 주소 꼴이 달라 고른다 =====
+const QR_OS_KEY = 'sms.qr.os';
+const qrOs = ref<'ios' | 'android'>((() => { try { return localStorage.getItem(QR_OS_KEY) === 'ios' ? 'ios' : 'android'; } catch { return 'android'; } })());
+watch(qrOs, (v) => { try { localStorage.setItem(QR_OS_KEY, v); } catch { /* 그만 */ } });
+const qrHref = computed(() => {
+  const nums = mobiles.value.map((m) => digits(m.phone)).join(',');
+  const b = encodeURIComponent(body.value);
+  return qrOs.value === 'ios' ? `sms:/open?addresses=${nums}${b ? `&body=${b}` : ''}` : `sms:${nums}${b ? `?body=${b}` : ''}`;
+});
 const qrSrc = ref('');
 const qrErr = ref('');
 let qrJob = 0;
@@ -60,9 +65,9 @@ const copyNums = async () => { try { await navigator.clipboard.writeText(mobiles
         <img v-if="qrSrc" :src="qrSrc" alt="문자 보내기 QR" width="180" height="180" />
         <div v-else class="qr-ph">{{ qrErr || 'QR 만드는 중' }}</div>
         <div class="qr-r">
-          <b>휴대폰 카메라로 한 번 찍으세요</b>
-          <p>휴대폰에 보낼 목록이 열립니다. [번호복사] · [문구복사]로 메시지 앱 '새 단체 문자'에 붙여넣거나, 한 명씩 [보내기]를 누르면 됩니다.</p>
-          <small>받는 사람 · 문구는 QR 안에만 담기고 저장되지 않습니다.</small>
+          <b>휴대폰 카메라로 찍으세요</b>
+          <p>내 휴대폰 문자앱이 받는 사람 · 문구가 채워진 채 열립니다. 전송만 누르면 됩니다.</p>
+          <div class="seg"><button type="button" :class="{ on: qrOs === 'android' }" @click="qrOs = 'android'">갤럭시 · 안드로이드</button><button type="button" :class="{ on: qrOs === 'ios' }" @click="qrOs = 'ios'">아이폰</button></div>
         </div>
       </div>
       <div class="acts">
