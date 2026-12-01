@@ -166,10 +166,10 @@ const bar = computed(() => {
 /* 한눈에 */
 .iv-hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, .9fr); gap: 12px; }
 .iv-main, .iv-guide, .iv-mini { border-radius: 12px; padding: 20px 22px; display: grid; gap: 6px; align-content: center; }
-.iv-main { background: linear-gradient(135deg, #1f3a72, #2b6df3); color: #fff; }
-.iv-main .cap { color: #dbe6ff; }
-.iv-main .big { font-size: 34px; font-weight: 800; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
-.iv-main small { font-size: 12.5px; color: #dbe6ff; }
+.iv-main { background: #fff; box-shadow: inset 4px 0 0 #2b6df3; }   /* 우리 꼴 — 흰 카드 · 파란 숫자(남색 그라데이션 뺌) */
+
+.iv-main .big { font-size: 32px; font-weight: 800; letter-spacing: -.5px; color: #2b6df3; font-variant-numeric: tabular-nums; }
+.iv-main small { font-size: 12px; color: #6b7280; }
 .iv-guide { background: #fff; }
 .iv-guide .mid { font-size: 22px; font-weight: 800; color: #1f3a72; }
 .iv-guide .mid.dim { font-size: 15px; font-weight: 600; color: #9ca3af; }
