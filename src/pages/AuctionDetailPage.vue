@@ -10809,7 +10809,7 @@ const goBack = () => router.back();
             <!-- 4. 부동산 유선 상담 — 한 업체를 두 줄로 나눠 가로 스크롤 없이 담는다. 손품조사(웹)에도 다시(2026-11-17 사용자 — 임장 전 부동산 시세 문의 상자, 호가 상자 아래) -->
             <div :class="['adp-dm-head', sonpumMode ? 'son-agency-head' : 'sec2']">
               <strong class="adp-dm-title"><template v-if="sonpumMode"><svg class="son-h-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" /></svg>부동산 유선상담</template><template v-else>4. 부동산 유선 상담</template></strong>
-              <button type="button" class="adp-mkt-addrow agency-book" title="중개업체 관리" @click="agencyBookOpen = true">＋ 업체</button>
+              <button type="button" class="adp-mkt-addrow agency-book" title="업체정보 — 평가 · 협의 보기 · 고치기" @click="agencyBookOpen = true">업체정보</button>
               <span class="adp-mkt-step">
                 <span class="lab">행</span>
                 <button type="button" aria-label="행 삭제" :disabled="agencyRows.length <= AGENCY_ROW_MIN" @click="removeLastAgencyRow">−</button>
@@ -10817,7 +10817,7 @@ const goBack = () => router.back();
               </span>
             </div>
             <div class="adp-sub-block noline">
-              <AgencyTable :rows="agencyRows" :min-rows="AGENCY_ROW_MIN" :hide-note="sonpumMode" @change="persistSoon" @remove="removeAgencyRow" />
+              <AgencyTable :rows="agencyRows" :min-rows="AGENCY_ROW_MIN" :hide-note="sonpumMode" :near-addr="fullAddress" @change="persistSoon" @remove="removeAgencyRow" />
             </div>
           </div>
         </section>
@@ -11064,14 +11064,14 @@ const goBack = () => router.back();
             <!-- 4. 부동산 현장 상담 — 현장에서 들은 내용을 업체별로 적는다 -->
             <div class="adp-dm-head sec2">
               <strong class="adp-dm-title">4. 부동산 현장 상담</strong>
-              <button type="button" class="adp-mkt-addrow agency-book" title="중개업체 관리" @click="agencyBookOpen = true">＋ 업체</button>
+              <button type="button" class="adp-mkt-addrow agency-book" title="업체정보 — 평가 · 협의 보기 · 고치기" @click="agencyBookOpen = true">업체정보</button>
               <span class="adp-mkt-step">
                 <span class="lab">행</span>
                 <button type="button" aria-label="행 삭제" :disabled="siteAgencyRows.length <= AGENCY_ROW_MIN" @click="removeLastSiteAgencyRow">−</button>
                 <button type="button" aria-label="행 추가" @click="addSiteAgencyRow">＋</button>
               </span>
             </div>
-            <AgencyTable :rows="siteAgencyRows" @change="persistSoon" @remove="removeSiteAgencyRow" />
+            <AgencyTable :rows="siteAgencyRows" :near-addr="fullAddress" @change="persistSoon" @remove="removeSiteAgencyRow" />
           </div>
         </section>
 
@@ -11215,7 +11215,7 @@ const goBack = () => router.back();
     <!-- 손품분석은 이 화면이 숨은 탭(수요분석) 자리에 있어 창 · 알림이 같이 숨었다 — 화면 맨 위(body)로 꺼낸다 -->
     <Teleport to="body" :disabled="!sonpumMode"><AppConfirm :box="confirmBox" @close="confirmBox = null" /></Teleport>
 
-    <Teleport to="body" :disabled="!sonpumMode"><AgencyBookModal :open="agencyBookOpen" @close="agencyBookOpen = false" /></Teleport>
+    <Teleport to="body" :disabled="!sonpumMode"><AgencyBookModal :open="agencyBookOpen" info :pin="[...agencyRows, ...siteAgencyRows].map((r) => r.name ?? '')" @close="agencyBookOpen = false" /></Teleport>
     <AppMobileBottomNav active="watchlist" />
     <Teleport to="body" :disabled="!sonpumMode"><AppToast :visible="!!copiedMsg" :text="copiedMsg" :tone="copiedTone" /></Teleport>
 

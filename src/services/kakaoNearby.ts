@@ -273,3 +273,10 @@ export const fetchNearbyEnvironment = async (
     market: dedupe(market),
   };
 };
+
+/** 물건 둘레 중개사무소(카카오 '중개업소' AG2) — 상담표 상호선택의 '이 동네 중개사무소'. 가까운 순 45곳까지(2026-12-01) */
+export const nearAgencies = async (lat: number, lng: number, radius = 800): Promise<NearbyPlace[]> => {
+  const pages = await Promise.all([1, 2, 3].map((pg) => searchByCategory(lng, lat, 'AG2', radius, 15, pg)));
+  const seen = new Set<string>();
+  return pages.flat().filter((p) => { const k = `${p.name}|${p.phone ?? ''}`; if (seen.has(k)) return false; seen.add(k); return true; });
+};

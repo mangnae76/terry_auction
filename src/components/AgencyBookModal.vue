@@ -3,7 +3,8 @@
 // 화면을 옮기지 않으므로 보던 자리를 잃지 않는다.
 import AgencyBookPanel from './AgencyBookPanel.vue';
 
-defineProps<{ open: boolean }>();
+/** info — 상담표(손품조사 · 임장조사)의 [업체정보]: 제목 '업체정보', 업체 추가 없이 보기 · 고치기, 이 물건 상담표에 적힌 업체(pin)를 맨 위로 */
+defineProps<{ open: boolean; info?: boolean; pin?: string[] }>();
 const emit = defineEmits<{ (e: 'close'): void }>();
 </script>
 
@@ -12,10 +13,10 @@ const emit = defineEmits<{ (e: 'close'): void }>();
     <div class="abm-veil" @click="emit('close')" />
     <section class="abm-box" @click.stop>
       <header class="abm-head">
-        <strong>중개업체 관리</strong>
+        <strong>{{ info ? '업체정보' : '중개업체 관리' }}</strong>
         <button type="button" class="abm-close" aria-label="닫기" @click="emit('close')">×</button>
       </header>
-      <AgencyBookPanel @saved="emit('close')" />
+      <AgencyBookPanel :no-add="info" :pin="pin" @saved="emit('close')" />
     </section>
   </template>
 </template>

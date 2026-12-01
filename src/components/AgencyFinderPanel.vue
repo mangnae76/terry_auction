@@ -160,7 +160,7 @@ const drawMap = async (fit: boolean) => {
     if (!pts.length) return;
     // 왼쪽 목록 판(폭 580 + 여백)에 가리지 않게 — 카카오면 왼쪽 여백을 판만큼 두고 맞춘다
     const nat = v.native as { k?: { LatLngBounds: new () => { extend: (p: unknown) => void }; LatLng: new (a: number, b: number) => unknown }; map?: { setBounds: (b: unknown, t: number, r: number, bt: number, l: number) => void } } | undefined;
-    const side = window.innerWidth > 1100 ? 720 : 30;   // 왼쪽 목록 판(임장경로와 같은 자리 — 화면 왼쪽 18px · 폭 680)
+    const side = window.innerWidth > 1100 ? 616 : 30;   // 왼쪽 목록 판(임장경로와 같은 자리 — 화면 왼쪽 18px · 폭 576)
     if (nat?.k && nat.map) { const b = new nat.k.LatLngBounds(); pts.forEach((pt) => b.extend(new nat.k!.LatLng(pt.lat, pt.lng))); nat.map.setBounds(b, 40, 80, 40, side); }
     else v.fitPoints(pts, 30, 17);
   }
@@ -224,7 +224,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
                 <tr v-for="p in shown" :key="p.id" :data-af="p.id" :class="{ fav: !!favOf(p), focus: focusId === p.id }" @click="focusPlace(p)">
                   <td class="c" @click.stop><input v-model="checked" type="checkbox" :value="p.id" /></td>
                   <td class="c" @click.stop><button type="button" :class="['af-star', { on: !!favOf(p) }]" :aria-label="favOf(p) ? '등록 빼기' : '등록하기'" @click="toggleFav(p)">{{ favOf(p) ? '★' : '☆' }}</button></td>
-                  <td><b>{{ p.name }}</b></td>
+                  <td :title="p.name"><b>{{ p.name }}</b></td>
                   <td class="bs"><template v-if="officeById.get(p.id)">{{ officeById.get(p.id)!.boss }}<em v-if="officeById.get(p.id)!.state !== '영업중'" class="af-st">{{ officeById.get(p.id)!.state }}</em></template><span v-else class="dim">—</span></td>
                   <td :class="['ph', { mob: isMobile(telOf(p)) }]" :title="favOf(p)?.mobile ? `직접 적은 휴대폰 · 대표번호 ${phoneText(p.phone)}` : ''">{{ phoneText(telOf(p)) }}</td>
                   <td class="ad">{{ p.addr.replace(/^\S+\s\S+\s/, '') }}</td>
@@ -244,13 +244,13 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
           <div class="af-tblwrap">
             <table class="af-tbl">
               <colgroup><col class="w-ck" /><col class="w-st" /><col class="w-nm" /><col /></colgroup>
-              <thead><tr><th class="c"><input type="checkbox" :checked="favShown.length > 0 && favShown.every((a) => favChecked.includes(a.id))" @change="favChecked = ($event.target as HTMLInputElement).checked ? favShown.map((a) => a.id) : []" /></th><th class="c" /><th>상호 · 전화 · 지역</th><th>휴대폰 · 평가 · 협의 내용</th></tr></thead>
+              <thead><tr><th class="c"><input type="checkbox" :checked="favShown.length > 0 && favShown.every((a) => favChecked.includes(a.id))" @change="favChecked = ($event.target as HTMLInputElement).checked ? favShown.map((a) => a.id) : []" /></th><th class="c" /><th>상호 · 주소 · 전화 · 휴대폰</th><th>평가 · 협의 내용</th></tr></thead>
               <tbody>
                 <tr v-for="a in favShown" :key="a.id">
                   <td class="c"><input v-model="favChecked" type="checkbox" :value="a.id" /></td>
                   <td class="c"><button type="button" class="af-star on" aria-label="등록 빼기" @click="removeFav(a)">★</button></td>
-                  <td><b>{{ a.name }}</b><small>{{ phoneText(a.phone) }}</small><small>{{ a.region || '' }}</small></td>
-                  <td class="fv"><input class="af-memo mobin" :value="a.mobile || ''" inputmode="tel" placeholder="휴대폰 — 직접 적기(010-0000-0000)" @change="setField(a, 'mobile', ($event.target as HTMLInputElement).value)" /><input class="af-memo" :value="a.rating || ''" placeholder="평가 — 써 보고 남길 말(응대 · 매물 수준 등)" @change="setField(a, 'rating', ($event.target as HTMLInputElement).value)" /><input class="af-memo" :value="a.deal || ''" placeholder="협의 — 이 업체와 협의한 내용(입금 · 매도 조건 등)" @change="setField(a, 'deal', ($event.target as HTMLInputElement).value)" /></td>
+                  <td class="nm"><b>{{ a.name }}</b><div class="af-ln"><span class="ad">{{ a.addr ? a.addr.replace(/^\S+\s\S+\s/, '') : (a.region || '') }}</span><span class="ph">{{ phoneText(a.phone) }}</span></div><input class="af-memo mobin" :class="{ mob: isMobile(a.mobile || '') }" :value="a.mobile || ''" inputmode="tel" placeholder="휴대폰 직접 적기" @change="setField(a, 'mobile', ($event.target as HTMLInputElement).value)" /></td>
+                  <td class="fv"><div class="af-fv"><input class="af-memo" :value="a.rating || ''" placeholder="평가 — 응대 · 매물 수준 등" @change="setField(a, 'rating', ($event.target as HTMLInputElement).value)" /><input class="af-memo" :value="a.deal || ''" placeholder="협의 — 입금 · 매도 조건 등" @change="setField(a, 'deal', ($event.target as HTMLInputElement).value)" /></div></td>
                 </tr>
                 <tr v-if="!favShown.length"><td colspan="4" class="af-empty">지역목록에서 ☆를 누르면 여기에 모입니다</td></tr>
               </tbody>
@@ -296,7 +296,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 .af-map { position: absolute; inset: 0; }
 .af-leg { position: absolute; right: 64px; bottom: 12px; z-index: 5; background: #fff; border: 1px solid #e3e8f0; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; color: #374151; }
 .af-leg .st { color: #f5a524; }
-.af-side { position: absolute; top: 18px; left: 18px; bottom: 18px; width: 680px; z-index: 6; display: flex; flex-direction: column; min-width: 0; padding-top: 6px; box-shadow: 0 8px 28px rgba(15, 23, 42, .18); }
+.af-side { position: absolute; top: 18px; left: 18px; bottom: 18px; width: 576px; z-index: 6; display: flex; flex-direction: column; min-width: 0; padding-top: 6px; box-shadow: 0 8px 28px rgba(15, 23, 42, .18); }
 .af-tabs { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid #e3e8f0; margin: 0 -20px 12px; padding: 0 20px; }
 .af-tabs > button { height: 44px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; font: inherit; font-size: 15px; font-weight: 700; color: #6b7280; cursor: pointer; margin-bottom: -1px; }
 .af-tabs > button.on { color: #1f2a44; border-bottom-color: #1f2a44; }
@@ -312,7 +312,12 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 .af-tblwrap { flex: 1 1 auto; min-height: 0; overflow: auto; border: 1px solid #e3e8f0; border-radius: 8px; }
 .af-tbl { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13.5px; }
 /* 칸 폭 고정 — 말머리 글 시작 = 내용 글 시작, 칸 사이 간격은 모두 같은 12(좌우 6씩) */
-.af-tbl col.w-ck, .af-tbl col.w-st { width: 32px; } .af-tbl col.w-bs { width: 62px; } .af-tbl col.w-ph { width: 112px; } .af-tbl col.w-ad { width: 104px; } .af-tbl col.w-go { width: 76px; } .af-tbl col.w-nm { width: 210px; }
+.af-tbl col.w-ck, .af-tbl col.w-st { width: 32px; } .af-tbl col.w-bs { width: 56px; } .af-tbl col.w-ph { width: 106px; } .af-tbl col.w-ad { width: 96px; } .af-tbl col.w-go { width: 64px; } .af-tbl col.w-nm { width: 220px; }
+/* 등록업체 왼쪽 칸 — 상호 / 주소(왼) · 전화(오른) / 휴대폰 적는 칸. 지역은 주소에 있어 따로 쓰지 않는다 */
+.af-tbl td.nm { vertical-align: top; }
+.af-ln { display: flex; justify-content: space-between; gap: 8px; margin: 3px 0 5px; font-size: 12px; color: #6b7280; }
+.af-ln .ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .af-ln .ph { flex: none; font-variant-numeric: tabular-nums; }
+.af-tbl td.nm .af-memo { width: 100%; box-sizing: border-box; } .af-tbl .af-memo.mob { color: #15803d; font-weight: 700; }
 .af-tbl td:nth-child(3) b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .af-tbl td.ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .af-tbl th { position: sticky; top: 0; z-index: 1; text-align: left; padding: 8px 6px; background: #f7f9fc; border-bottom: 1px solid #e3e8f0; font-size: 12px; font-weight: 700; color: #6b7280; white-space: nowrap; }
@@ -320,7 +325,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 .af-tbl :is(th, td).c { text-align: center; }
 .af-tbl :is(th, td) { padding-left: 6px !important; padding-right: 6px !important; }
 .af-tbl td b { font-weight: 700; }
-.af-tbl td small { display: block; font-size: 12px; color: #6b7280; }
+.af-tbl td small { display: block; font-size: 12px; color: #6b7280; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .af-tbl tr { cursor: pointer; }
 .af-tbl tr:hover td { background: #f7faff; }
 .af-tbl tr.fav td { background: #fffbf0; }
@@ -340,7 +345,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 /* 바로가기 칩 — 건물랭킹 N · P 칩과 같은 꼴(22px 네모, N 초록) */
 .af-tbl .ab { width: 22px; height: 22px; margin: 0 2px; border: 1px solid #dde3ee; border-radius: 5px; background: #fff; display: inline-grid; place-items: center; font-size: 11px; font-weight: 800; text-decoration: none; }
 .af-tbl .ab.n { color: #03a94d; } .af-tbl .ab.k { color: #c48a00; } .af-tbl .ab:hover { border-color: #2b6df3; }
-.af-tbl td.fv { display: grid; gap: 4px; }
+.af-tbl td.fv { vertical-align: top; } .af-fv { display: grid; gap: 4px; }
 .af-memo { width: 100%; height: 30px; border: 1px solid #dfe4ec; border-radius: 6px; padding: 0 8px; font: inherit; font-size: 13px; }
 .af-empty { padding: 36px 0 !important; text-align: center; color: #6b7280; }
 .af-err { margin: 8px 0 0; font-size: 12.5px; color: #e03131; }

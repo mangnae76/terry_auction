@@ -10,7 +10,8 @@ import { newAgencyId, telDigits, useAgencyBook, type AgencyPreset } from '../ser
 import { formatPhone } from '../utils/phone';
 
 /** title — 주면 단추 줄 맨 앞에 목록 제목을 세우고 건수(○곳)를 그 바로 옆에 붙인다(앱 중개업체 관리) */
-defineProps<{ title?: string }>();
+/** noAdd — 업체정보 팝업: 업체 추가 단추 없음. pin — 이 상호들을 맨 위로(이 물건 상담표에 적힌 업체) */
+const props = defineProps<{ title?: string; noAdd?: boolean; pin?: string[] }>();
 const emit = defineEmits<{ (e: 'saved', count: number): void }>();
 /** 웹 — 업체마다 '협의' 칸을 더 두고, 글자 · 칸을 웹 규격(글자 14 · 칸 40 · 모서리 8)으로 */
 const webEmbed = inject<boolean>('webEmbed', false);
@@ -22,7 +23,9 @@ const book = useAgencyBook();
 const rows = ref<AgencyPreset[]>([]);
 const dirty = ref(false);
 const syncFromBook = () => {
-  rows.value = book.agencies.value.map((a) => ({ ...a }));
+  const pin = (props.pin ?? []).map((v) => v.trim()).filter(Boolean);
+  const rank = (a: AgencyPreset) => { const i = pin.indexOf(a.name); return i < 0 ? 9999 : i; };
+  rows.value = book.agencies.value.map((a) => ({ ...a })).sort((a, b) => rank(a) - rank(b));
   dirty.value = false;
 };
 onMounted(async () => {
@@ -105,7 +108,7 @@ defineExpose({ save, dirty });
     <div class="agb-tools">
       <b v-if="title" class="agb-listttl">{{ title }}</b>
       <span :class="['agb-eyebrow', { 'by-title': title }]">{{ rows.length }}곳</span>
-      <button type="button" class="agb-add" @click="addRow">＋ 업체 추가</button>
+      <button v-if="!noAdd" type="button" class="agb-add" @click="addRow">＋ 업체 추가</button>
       <!-- 많아지면 찾기 어렵다 — 상호나 지역으로 줄을 세운다 -->
       <button type="button" :class="['agb-sort', { on: sortKey === 'name' }]" @click="sortBy('name')">가나다순</button>
       <button type="button" :class="['agb-sort', { on: sortKey === 'region' }]" @click="sortBy('region')">지역순</button>
@@ -113,7 +116,7 @@ defineExpose({ save, dirty });
     </div>
 
     <div class="agb-list">
-      <article v-for="(row, i) in rows" :key="row.id" class="agb-card">
+      <article v-for="(row, i) in rows" :key="row.id" :class="['agb-card', { pinned: (pin ?? []).includes(row.name) }]">
         <div class="agb-line">
           <label class="agb-fld region">
             <small>지역</small>
@@ -234,6 +237,7 @@ defineExpose({ save, dirty });
 .agb-panel.web .agb-fld { gap: 0; }
 .agb-panel.web .agb-line { align-items: center; }   /* 이름표를 뺀 뒤 — 줄마다 칸 40, 줄 사이 10, 상자 안쪽 14 로 고르게 */
 .agb-panel.web .agb-fld small { display: none; }   /* 웹 — 칸 이름(지역 · 상호 · 연락처 · 평가 · 협의)은 빼고 칸 안 안내 글로 */
+.agb-card.pinned { border-color: #b9cdf7 !important; box-shadow: inset 3px 0 0 #2b6df3; }
 .agb-panel.web .agb-fld.region { flex-basis: 14%; } .agb-panel.web .agb-fld.name { flex-basis: 23%; }   /* 휴대폰 칸이 들어와 전화 · 휴대폰이 잘리지 않게(032-567-0004 한 줄) */
 .agb-panel.web .agb-input { height: 40px; padding: 0 12px; border-radius: 8px; font-size: 14px; }
 .agb-panel.web .agb-del { flex-basis: 40px; height: 40px; border-radius: 8px; font-size: 18px; line-height: 38px; }

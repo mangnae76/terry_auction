@@ -3,9 +3,12 @@
 //
 // 예전에는 두 곳에 같은 마크업이 복사돼 있어, 한쪽만 고치면 서로 어긋났다.
 // 칸 구성·안내글·삭제 버튼을 여기 한곳에서만 고치면 두 화면이 같이 바뀐다.
-import { inject, onMounted, ref, watch } from 'vue';
+import { computed, inject, onMounted, ref, watch } from 'vue';
 import { useAuthStore } from '../stores/authStore';
-import { telDigits, useAgencyBook } from '../services/agencyBook';
+import { newAgencyId, telDigits, useAgencyBook } from '../services/agencyBook';
+import { nearAgencies, type NearbyPlace } from '../services/kakaoNearby';
+import { geocodeAddress } from '../services/routeOptimizer';
+import { formatPhone } from '../utils/phone';
 import type { AgencyRow } from '../types/auction';
 
 const props = withDefaults(defineProps<{
@@ -16,7 +19,9 @@ const props = withDefaults(defineProps<{
   minRows?: number;
   /** 협의 줄을 뺀다 — 웹 손품분석은 협의를 중개업체 관리(업소별)에 적는다 */
   hideNote?: boolean;
-}>(), { editing: true, minRows: 1, hideNote: false });
+  /** 물건 주소 — 주면 상호선택에 '이 동네 중개사무소'(카카오) · '직접 적기'가 붙는다(웹 손품조사 · 임장조사, 2026-12-01) */
+  nearAddr?: string;
+}>(), { editing: true, minRows: 1, hideNote: false, nearAddr: '' });
 
 const emit = defineEmits<{
   /** 값이 바뀌었다 — 저장은 부르는 쪽이 한다 */
@@ -34,6 +39,38 @@ const clearInfo = (row: AgencyRow) => { row.info = ''; infoOpen.value = -1; emit
 /** 열려 있는 드롭다운 — 표마다 따로 센다 */
 const infoOpen = ref(-1);
 const nameOpen = ref(-1);
+// ===== 업체 더하기는 상호선택 안에서(업체정보 팝업은 보기 · 고치기만) — 이 동네 중개사무소를 고르거나 직접 적으면 업체 목록에도 들어간다 =====
+const nearMemo = new Map<string, Promise<NearbyPlace[]>>();
+const nearList = ref<NearbyPlace[] | null>(null);
+const nearBusy = ref(false);
+const loadNear = async () => {
+  const addr = props.nearAddr.trim();
+  if (!addr || nearList.value || nearBusy.value) return;
+  nearBusy.value = true;
+  try {
+    if (!nearMemo.has(addr)) nearMemo.set(addr, (async () => { const p = await geocodeAddress(addr); return p ? nearAgencies(p.lat, p.lng) : []; })());
+    nearList.value = await nearMemo.get(addr)!;
+  } catch { nearList.value = []; } finally { nearBusy.value = false; }
+};
+const openName = (i: number) => { nameOpen.value = nameOpen.value === i ? -1 : i; if (nameOpen.value >= 0) void loadNear(); };
+/** 이 동네 중개사무소 — 이미 업체 목록에 있는 상호는 위에서 고르므로 뺀다 */
+const nearShown = computed(() => (nearList.value ?? []).filter((p) => !book.names.value.includes(p.name)));
+const dongOf = (addr: string | undefined) => (addr ?? '').match(/(\S+[동리가])\s/)?.[1] ?? '';
+const addToBook = async (name: string, phone: string, region: string) => {
+  if (!name || book.findByName(name)) return;
+  try { await book.save(auth.uid, [...book.agencies.value, { id: newAgencyId(), name, phone, region }]); } catch { /* 고른 줄에는 들어갔다 — 목록 저장만 못 했다 */ }
+};
+const pickNear = (row: AgencyRow, p: NearbyPlace) => {
+  row.name = p.name; row.phone = p.phone ? formatPhone(p.phone) : '';
+  nameOpen.value = -1; emit('change');
+  void addToBook(p.name, row.phone, dongOf(p.address));
+};
+const manualName = ref('');
+const pickManual = (row: AgencyRow) => {
+  const v = manualName.value.trim(); if (!v) return;
+  row.name = v; manualName.value = ''; nameOpen.value = -1; emit('change');
+  void addToBook(v, (row.phone ?? '').trim(), '');
+};
 
 // 고를 수 있는 업체는 '중개업소 관리'에서 사용자가 손보는 목록이다 (services/agencyBook)
 const auth = useAuthStore();
@@ -133,7 +170,7 @@ const rangeText = (row: AgencyRow, g: { from: MoneyKey; to: MoneyKey }) => {
             <button
               type="button"
               class="adp-mkt-input left adp-agency-trigger"
-              @click="nameOpen = nameOpen === i ? -1 : i"
+              @click="openName(i)"
             >
               <span :class="['txt', { ph: !row.name }]"><em v-if="regionOf(row.name)" class="agency-rg">{{ regionOf(row.name) }}</em>{{ row.name || '상호선택' }}</span>
               <span class="caret">▾</span>
@@ -151,6 +188,18 @@ const rangeText = (row: AgencyRow, g: { from: MoneyKey; to: MoneyKey }) => {
                   <span><em v-if="regionOf(opt)" class="agency-rg">{{ regionOf(opt) }}</em>{{ opt }}</span>
                   <span v-if="row.name === opt" class="ck">✓</span>
                 </li>
+                <template v-if="webEmbed && props.nearAddr">
+                  <li class="adp-agency-sec">이 동네 중개사무소<small>카카오 · 가까운 순</small></li>
+                  <li v-if="nearBusy" class="adp-agency-option dim"><span>찾는 중…</span></li>
+                  <li v-else-if="nearList && !nearShown.length" class="adp-agency-option dim"><span>더 고를 곳이 없습니다</span></li>
+                  <li v-for="p in nearShown" :key="`n-${p.name}-${p.phone}`" class="adp-agency-option near" @click="pickNear(row, p)">
+                    <span class="nm">{{ p.name }}</span><span class="ds">{{ p.distance }}</span>
+                  </li>
+                  <li class="adp-agency-manual" @click.stop>
+                    <input v-model="manualName" placeholder="직접 적기 — 상호 적고 Enter" @keydown.enter.prevent="pickManual(row)" />
+                    <button type="button" :disabled="!manualName.trim()" @click="pickManual(row)">넣기</button>
+                  </li>
+                </template>
               </ul>
             </template>
           </div>
@@ -389,4 +438,15 @@ const rangeText = (row: AgencyRow, g: { from: MoneyKey; to: MoneyKey }) => {
 /* 웹 — 상호 왼쪽 업체 지역(작은 회색), 맨 위 '선택 안 함' */
 .agency-rg { font-style: normal; margin-right: 6px; font-size: 12px; color: #6b7280; }
 .adp-agency-option.clear { color: #9ca3af; }
+/* 이 동네 중개사무소 · 직접 적기 — 목록이 길어져 상자 안에서 스크롤 */
+.adp-agency-options:has(.adp-agency-sec) { max-height: 360px; overflow-y: auto; }
+.adp-agency-sec { display: flex; align-items: baseline; gap: 6px; margin: 6px 0 2px; padding: 8px 7px 4px; border-top: 1px solid #eef1f6; font-size: 12px; font-weight: 800; color: #1f3a72; }
+.adp-agency-sec small { font-size: 12px; font-weight: 400; color: #9ca3af; }
+.adp-agency-option.dim { color: #9ca3af; cursor: default; }
+.adp-agency-option.near .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adp-agency-option.near .ds { flex: none; font-size: 12px; color: #9ca3af; font-variant-numeric: tabular-nums; }
+.adp-agency-manual { display: flex; gap: 6px; padding: 8px 4px 4px; margin-top: 4px; border-top: 1px solid #eef1f6; }
+.adp-agency-manual input { flex: 1 1 auto; min-width: 0; height: 32px; border: 1px solid #dde3ee; border-radius: 6px; padding: 0 10px; font: inherit; font-size: 13px; }
+.adp-agency-manual button { flex: none; height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: #1f3a72; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.adp-agency-manual button:disabled { opacity: .4; cursor: default; }
 </style>
