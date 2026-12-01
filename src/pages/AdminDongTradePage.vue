@@ -5,7 +5,7 @@ import { userMessage } from '../services/userMessage';
 // 시군구 12개월치를 한 번 받아 두고, 읍면동·기간·면적·연식은 받아 둔 줄
 // 안에서 추린다. 조건을 바꿀 때마다 다시 부르면 하루 한도만 깎아먹는다.
 import { dealCountTip } from '../services/tipRows';
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../stores/authStore';
 import { REGION_GROUPS, districtsOf, type DistrictOption } from '../services/regionCodes';
@@ -24,7 +24,9 @@ import TradeStatsPage from './TradeStatsPage.vue';
 import SonpumPricePage from './SonpumPricePage.vue';
 import { lookupAddress } from '../services/addressLookup';
 import { isAdminEmail } from '../services/accessControl';
-import { PERIODS as PRICE_PERIODS, periodText } from '../services/priceAnalysis';
+import { PERIODS as PRICE_PERIODS, periodText, unitLabelOf } from '../services/priceAnalysis';
+import { fetchApartUnits, type ApartUnit } from '../services/vworldApi';
+import { runLimited } from '../utils/runLimited';
 import type { AuctionDetail } from '../types/auction';
 import DotStackChart, { type DotView } from '../components/DotStackChart.vue';
 import BubbleMatrix from '../components/BubbleMatrix.vue';
@@ -33,7 +35,7 @@ import { CHART_ICONS } from '../services/chartIcons';
 import DongQuadrant from '../components/DongQuadrant.vue';
 import { avgUnitPriceOf, medianOf, PYEONG_M2 } from '../services/dongQuadrant';
 import { useScreenSnapshot } from '../composables/useScreenSnapshot';
-import { auctionsOfDong } from '../services/auctionNear';
+import { aucsForMatch, auctionsOfDong, matchAllAfter, type AucRec } from '../services/auctionNear';
 import { cacheKey, readCacheEntry, writeCache } from '../services/marketCache';
 import { peekDongUnitCount } from '../services/dongUnits';
 import { useAuctionStore } from '../stores/auctionStore';
@@ -733,7 +735,7 @@ const bldRank = computed<BldRow[]>(() => {
   return out.sort((a, b) => (b.n - a.n) || b.last.localeCompare(a.last)).slice(0, 30).map((b, i) => ({ ...b, rank: i + 1 }));
 });
 /** 머리글 정렬 — 누르면 내림차순 ▼ → 오름차순 ▲(2026-11-08). 순위 숫자는 많이 팔린 순 그대로 */
-type BldSortKey = 'rank' | 'name' | 'addr' | 'year' | 'area' | 'elev' | 'hh' | 'n' | 'avg' | 'perPy' | 'jr' | 'sale' | 'last';
+type BldSortKey = 'rank' | 'name' | 'addr' | 'year' | 'area' | 'elev' | 'hh' | 'n' | 'avg' | 'perPy' | 'jr' | 'sale' | 'saleRate' | 'last';
 const bldSort = ref<{ k: BldSortKey; desc: boolean }>({ k: 'rank', desc: false });
 const bldSortBy = (k: BldSortKey) => { bldSort.value = bldSort.value.k === k ? { k, desc: !bldSort.value.desc } : { k, desc: !['rank', 'name', 'addr'].includes(k) }; };
 const bldArrow = (k: BldSortKey) => (bldSort.value.k === k ? (bldSort.value.desc ? '▼' : '▲') : '▼');
@@ -741,7 +743,7 @@ const bldView = computed<BldRow[]>(() => {
   const { k, desc } = bldSort.value;
   const val = (b: BldRow): number | string => (k === 'rank' ? b.rank ?? 0 : k === 'name' ? b.name : k === 'addr' ? `${b.umd} ${b.jibun}` : k === 'year' ? b.year
     : k === 'area' ? b.aMin : k === 'elev' ? (bldElev.value[b.id] ?? -1) : k === 'hh' ? (bldHh.value[b.id] ? b.n / bldHh.value[b.id] : -1) : k === 'n' ? b.n : k === 'avg' ? b.avg : k === 'perPy' ? b.perPy
-      : k === 'jr' ? (bldJRate.value[b.id] ?? -1) : k === 'sale' ? (saleOf(b)?.n ?? -1) : b.last);
+      : k === 'jr' ? (bldJRate.value[b.id] ?? -1) : k === 'sale' ? (saleOf(b)?.n ?? -1) : k === 'saleRate' ? (saleOf(b)?.rate || -1) : b.last);
   return [...bldRank.value].sort((a, b) => { const x = val(a); const y = val(b); const c = typeof x === 'string' ? x.localeCompare(String(y), 'ko') : x - (y as number); return desc ? -c : c; });
 });
 const bldTotal = computed(() => {
@@ -804,9 +806,70 @@ const bldJRate = computed<Record<string, number>>(() => {
 });
 /** 경매 매각사례 — 웹(운영자)이 모아 둔 매각물건에서 같은 지번 건수 · 평균 매각가율. 운영자가 아니면 칸이 없다 */
 const saleCaseIndex = inject<null | (() => Promise<Map<string, { n: number; rate: number }> | null>)>('saleCaseIndex', null);
-const bldSale = ref<Map<string, { n: number; rate: number }> | null>(null);
-watch(listView, (v) => { if (v === 'bld' && saleCaseIndex && !bldSale.value) void saleCaseIndex().then((m) => { bldSale.value = m; }).catch(() => {}); }, { immediate: true });
-const saleOf = (b: BldRow) => bldSale.value?.get(`${b.umd} ${b.jibun}`) ?? null;
+/** 건물랭킹 경매 칸(운영) — 위에서 고른 기간 안 낙찰 건수 · 그중 기간 안 매도 · 매각가율(2026-12-01 사용자: 거래건수와 같은 기간으로 견주게).
+ *  매도는 시세분석 · 수요분석과 같은 셈(auctionNear.matchAllAfter — 낙찰 뒤 2년 안 같은 호수 매매, 거래 한 건은 낙찰 한 건에만) */
+const bldAucOn = computed(() => !!saleCaseIndex && webEmbed && listView.value === 'bld');
+/** 동 이름 → 그 동 낙찰 전부(마이 자료) */
+const bldAucByDong = shallowRef<Map<string, AucRec[]>>(new Map());
+/** '동|지번' → 호실 목록(공동주택가격) — 실거래 호수 맞추기 */
+const bldAucUnits = shallowRef<Record<string, ApartUnit[]>>({});
+const ymdOf = (iso: string) => iso.replace(/\D/g, '');
+let bldAucSeq = 0;
+watch(() => [bldAucOn.value, sido.value, [...new Set(bldRank.value.map((b) => b.umd))].join(','), dateFrom.value, dateTo.value, loadedDeal.value] as const, async ([on, sd, dongs, from]) => {
+  const seq = ++bldAucSeq;
+  if (!on || !dongs) return;
+  const need = dongs.split(',').filter((d) => d && !bldAucByDong.value.has(d));
+  if (need.length) {
+    const got = new Map(bldAucByDong.value);
+    await Promise.all(need.map(async (d) => { got.set(d, await auctionsOfDong(sd, d).catch(() => [] as AucRec[])); }));
+    if (seq !== bldAucSeq) return;
+    bldAucByDong.value = got;
+  }
+  if (loadedDeal.value !== 'sale') return;
+  // 낙찰 뒤 이 건물 매매가 있는 지번만 호실 목록을 받는다(요청을 줄이려고)
+  const f = ymdOf(from);
+  const lots = bldRank.value.filter((b) => {
+    const k = `${b.umd}|${b.jibun}`; if (k in bldAucUnits.value) return false;
+    const aucs = (bldAucByDong.value.get(b.umd) ?? []).filter((a) => a.lot === b.jibun && a.ho && a.ymd >= f);
+    return aucs.some((a) => b.deals.some((r) => ymdOf(r.contractDate) > a.ymd));
+  });
+  if (!lots.length) return;
+  const got: Record<string, ApartUnit[]> = {};
+  const b10Of = new Map<string, string>();
+  await runLimited(lots, 8, async (b) => {
+    let b10 = b10Of.get(b.umd);
+    if (b10 === undefined) {
+      const a0 = (bldAucByDong.value.get(b.umd) ?? []).find((a) => a.lot === b.jibun);
+      b10 = a0 ? ((await lookupAddress(a0.addr, { withPrice: false }).catch(() => null))?.region?.bCode10 ?? '') : '';
+      b10Of.set(b.umd, b10);
+    }
+    got[`${b.umd}|${b.jibun}`] = b10 ? await fetchApartUnits(b10, b.jibun).catch(() => [] as ApartUnit[]) : [];
+  }, () => seq !== bldAucSeq);
+  if (seq === bldAucSeq) bldAucUnits.value = { ...bldAucUnits.value, ...got };
+}, { immediate: true });
+type BldAuc = { n: number; sold: number | null; wait: boolean; rate: number };
+const bldAucStat = computed(() => {
+  const out: Record<string, BldAuc> = {};
+  if (!bldAucOn.value) return out;
+  const f = ymdOf(dateFrom.value); const t = ymdOf(dateTo.value) || '99999999';
+  const sale = loadedDeal.value === 'sale';
+  bldRank.value.forEach((b) => {
+    const lotAll = (bldAucByDong.value.get(b.umd) ?? []).filter((a) => a.lot === b.jibun);
+    const inWin = lotAll.filter((a) => a.ymd >= f && a.ymd <= t);
+    if (!inWin.length) return;
+    const rates = inWin.map((a) => a.rate).filter((x) => x > 0);
+    const rate = rates.length ? rates.reduce((x, y) => x + y, 0) / rates.length : 0;
+    if (!sale) { out[b.id] = { n: inWin.length, sold: null, wait: false, rate }; return; }
+    const k = `${b.umd}|${b.jibun}`;
+    const needUnits = inWin.some((a) => a.ho && b.deals.some((r) => ymdOf(r.contractDate) > a.ymd));
+    if (needUnits && !(k in bldAucUnits.value)) { out[b.id] = { n: inWin.length, sold: null, wait: true, rate }; return; }
+    const units = bldAucUnits.value[k] ?? [];
+    const hit = matchAllAfter(aucsForMatch(lotAll, f), b.deals, (r) => unitLabelOf(units, r.areaM2, r.floorNum), (r) => [r.contractDate, r.priceWon, r.floorNum, Math.round(r.areaM2 * 100)].join('|'));
+    out[b.id] = { n: inWin.length, sold: inWin.filter((a) => hit.has(a.i)).length, wait: false, rate };
+  });
+  return out;
+});
+const saleOf = (b: BldRow): BldAuc | null => bldAucStat.value[b.id] ?? null;
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 /** 건물 거래 목록 팝업 — 줄 · 화살표를 누르면 그 건물의 거래를 최근 순으로(계약일 · 층 · 전용 ㎡/평 · 거래가 · 평당가 · 구분) */
 const bldOpen = ref<BldRow | null>(null);
@@ -1615,7 +1678,7 @@ const downloadCsv = () => {
           <p v-if="rankLoading && periodMonths > 12" class="adm-msg">24개월 거래를 받는 중입니다…</p>
           <p v-else-if="!bldRank.length" class="adm-msg">이 조건으로 팔린 건물이 없습니다.</p>
           <div v-if="bldRank.length" class="adm-bld-row adm-bld-head">
-            <button v-for="h in ([['rank', '순위', ''], ['name', '건물명', ''], ['addr', '주소', ''], ['year', '연식', ''], ['area', '전용 ㎡ / 평', ''], ['elev', '엘베', ''], ['hh', '회전율', 'r'], ['n', '건수', 'r'], ['avg', '평균가', 'r'], ['perPy', '평당가', 'r'], ['jr', '전세가율', 'r'], ...(saleCaseIndex ? [['sale', '경매', 'r']] : []), ['last', '최근 거래', 'r']] as Array<[BldSortKey, string, string]>)" :key="h[1]" type="button" :class="['sh', h[2], { on: bldSort.k === h[0] }]" @click="bldSortBy(h[0])">{{ h[1] }}<i>{{ bldArrow(h[0]) }}</i></button>
+            <button v-for="h in ([['rank', '순위', ''], ['name', '건물명', ''], ['addr', '주소', ''], ['year', '연식', ''], ['area', '전용 ㎡ / 평', ''], ['elev', '엘베', ''], ['hh', '회전율', 'r'], ['n', '거래건수', 'r'], ['avg', '평균가', 'r'], ['perPy', '평당가', 'r'], ['jr', '전세가율', 'r'], ...(saleCaseIndex ? [['sale', '경매', 'r'], ['saleRate', '매각가율', 'r']] : []), ['last', '최근 거래', 'r']] as Array<[BldSortKey, string, string]>)" :key="h[1]" type="button" :class="['sh', h[2], { on: bldSort.k === h[0] }]" @click="bldSortBy(h[0])">{{ h[1] }}<i>{{ bldArrow(h[0]) }}</i></button>
             <span class="c">바로가기</span>
           </div>
           <ol v-if="bldRank.length" class="adm-bld-list">
@@ -1637,7 +1700,9 @@ const downloadCsv = () => {
               <span class="num2"><b>{{ bldWon(b.avg) }}</b><small v-if="b.trend !== null" :class="b.trend >= 0.03 ? 'up' : b.trend <= -0.03 ? 'down' : ''">{{ b.trend >= 0.03 ? '▲' : b.trend <= -0.03 ? '▼' : '' }} 최근 {{ b.trend >= 0 ? '+' : '' }}{{ (b.trend * 100).toFixed(1) }}%</small></span>
               <span class="num2"><b>{{ bldWon(b.perPy) }}</b></span>
               <span class="num2"><b>{{ bldJRate[b.id] ? pct(bldJRate[b.id]) : '-' }}</b></span>
-              <span v-if="saleCaseIndex" class="num2"><b>{{ saleOf(b) ? `${saleOf(b)!.n}건` : '-' }}</b><small v-if="saleOf(b) && saleOf(b)!.rate">매각가율 {{ pct(saleOf(b)!.rate) }}</small></span>
+              <!-- 경매(운영) — 기간 안 낙찰 건수, 아래 작게 그중 기간 안 매도(시세분석과 같은 셈). 매각가율은 다음 칸 -->
+              <span v-if="saleCaseIndex" class="num2"><b>{{ saleOf(b) ? `${saleOf(b)!.n}건` : '-' }}</b><small v-if="saleOf(b)?.wait">계산 중</small><small v-else-if="saleOf(b) && saleOf(b)!.sold !== null">매도 {{ saleOf(b)!.sold }}건</small></span>
+              <span v-if="saleCaseIndex" class="num2"><b>{{ saleOf(b)?.rate ? `${saleOf(b)!.rate.toFixed(1)}%` : '-' }}</b></span>
               <span class="num2"><b>{{ b.last.slice(2) }}</b></span>
               <span class="go">
                 <button type="button" class="ab n" title="네이버 부동산에서 이 건물 보기" aria-label="네이버 부동산에서 보기" @click.stop="bldNaver(b)">N</button>
@@ -2038,7 +2103,7 @@ const downloadCsv = () => {
 .adm-bld-head { cursor: default !important; padding-top: 6px; padding-bottom: 6px; background: #f7f9fc; border-radius: 6px; font-size: 12px; font-weight: 700; color: #6b7280; }
 .adm-bld-head:hover { background: #f7f9fc !important; } .adm-bld-head .r { text-align: right; justify-content: flex-end; } .adm-bld-head .c { text-align: center; }
 /* 칸 너비는 머리글 · 내용 중 넓은 쪽에 맞추고(건물명은 180px, 넘으면 … ) 남는 자리는 칸 사이에 고르게 나눈다 — 건물명과 주소 사이만 벌어지지 않게 */
-.adm-bld.sale .adm-bld-row { --bld-cols: 36px 180px 88px 48px 90px 36px 50px 88px 88px 56px 60px 80px 64px 74px; }
+.adm-bld.sale .adm-bld-row { --bld-cols: 36px 180px 88px 48px 90px 36px 50px 88px 88px 56px 60px 64px 64px 64px 74px; }
 .adm-bld-row .num2 { display: grid; justify-items: end; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .adm-bld-row .num2 b { font-weight: 700; } .adm-bld-row .num2 small { font-size: 11.5px; color: #9ca3af; }
 /* 연식 · 전용도 건수 칸과 같은 두 줄 꼴 */
