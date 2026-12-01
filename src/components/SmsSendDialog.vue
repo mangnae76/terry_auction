@@ -102,7 +102,7 @@ textarea { width: 100%; box-sizing: border-box; border: 1px solid #dfe4ec; borde
 .qr-r b { font-size: 14px; font-weight: 800; color: #111827; }
 .qr-r p { margin: 0; font-size: 13px; color: #374151; line-height: 1.55; }
 .qr-r small { font-size: 12px; color: #6b7280; line-height: 1.5; }
-.qr .seg { display: flex; gap: 4px; background: #eef1f6; border-radius: 6px; padding: 3px; }
-.qr .seg button { flex: 1 1 0; height: 26px; border: 1px solid transparent; border-radius: 5px; background: transparent; font: inherit; font-size: 12px; font-weight: 700; color: #6b7280; cursor: pointer; white-space: nowrap; }
+.qr .seg { display: flex; align-items: center; gap: 4px; height: 36px; box-sizing: border-box; background: #eef1f6; border-radius: 8px; padding: 4px; }   /* 단추가 회색 바탕 밖으로 삐지지 않게 — 높이 고정 · 가운데 */
+.qr .seg button { flex: 1 1 0; display: flex; align-items: center; justify-content: center; height: 28px !important; min-height: 0 !important; margin: 0 !important; padding: 0 8px !important; box-sizing: border-box; line-height: 1; border: 1px solid transparent; border-radius: 6px; background: transparent; font: inherit; font-size: 12px; font-weight: 700; color: #6b7280; cursor: pointer; white-space: nowrap; }
 .qr .seg button.on { background: #fff; color: #2b6df3; border-color: #2b6df3; }
 </style>
