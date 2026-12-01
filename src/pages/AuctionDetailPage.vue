@@ -5920,6 +5920,8 @@ watch([() => auction.value?.id, cmpMonths, () => webEmbed, () => cmpQueried.valu
   const out = await analyzeAddress({ address: a.address, propertyType: priceKind.value, years: 2 }).catch(() => null);
   if (auction.value?.id === id && cmpMonths.value === 24) cmpRows2y.value = out?.allRows ?? [];
 }, { immediate: true });
+/** 지도 · 목록이 쓰는 실거래 기간 글 — '실거래 최근 6개월(25.06.02~26.12.01)'(2026-12-01 사용자 '몇 년치인지 사용자가 몰라') */
+const cmpPeriodText = computed(() => { const w = tradeWindowOf(Date.now(), cmpMonths.value); const f = (d: Date) => `${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; return `실거래 최근 ${cmpMonths.value === 12 ? '1년' : cmpMonths.value === 24 ? '2년' : `${cmpMonths.value}개월`}(${f(w.start)}~${f(w.end)})`; });
 const cmpFrom = computed(() => { const w = tradeWindowOf(Date.now(), cmpMonths.value); return `${w.start.getFullYear()}${String(w.start.getMonth() + 1).padStart(2, '0')}${String(w.start.getDate()).padStart(2, '0')}`; });
 const cmpSquash = (v: string) => String(v ?? '').replace(/\s+/g, '');
 /** 범위 · 기간 · 평형 폭으로 고른 후보(반경은 아직 거리로 거르기 전) */
@@ -10392,7 +10394,7 @@ const goBack = () => router.back();
                   <KakaoMapTools v-if="cmpTools" :k="cmpTools.k" :map="cmpTools.map" :near="cmpMePoint" />
                   <button v-if="!cmpFs" type="button" class="fs-btn" aria-label="지도 전체화면으로 보기" @click="cmpFs = true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>전체화면</button>
                   <!-- 범례 — 시세분석 지도처럼 왼쪽 아래(2026-11-11) -->
-                  <div class="cmp-map-legend"><span><i class="dot me" />선정물건</span><span v-if="isOperator && !isApartment && cmpAucLots.size"><i class="leg-auc" />1년 안 낙찰(점 · 평단가 옆)</span><span><i class="dot" />비교 {{ cmpN }}</span><span><i class="ring dash" />읍면동 경계</span><span v-if="cmpRange !== 'dong'"><i class="ring dash blue" />반경 {{ (cmpRange as number) >= 1000 ? `${(cmpRange as number) / 1000}km` : `${cmpRange}m` }}</span></div>
+                  <div class="cmp-map-legend"><span class="per">{{ cmpPeriodText }}</span><span><i class="dot me" />선정물건</span><span v-if="isOperator && !isApartment && cmpAucLots.size"><i class="leg-auc" />1년 안 낙찰(점 · 평단가 옆)</span><span><i class="dot" />비교 {{ cmpN }}</span><span><i class="ring dash" />읍면동 경계</span><span v-if="cmpRange !== 'dong'"><i class="ring dash blue" />반경 {{ (cmpRange as number) >= 1000 ? `${(cmpRange as number) / 1000}km` : `${cmpRange}m` }}</span></div>
                   <p v-if="!cmpRows.some((r) => r.point)" class="cmp-wait">{{ supLoaded ? `${cmpN} 위치를 찾는 중입니다…` : '실거래를 받는 중입니다…' }}</p>
                 </div>
                 <aside v-if="cmpFs" class="cmp-fs-list">
@@ -13477,6 +13479,7 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 .cmp-fs-places b { font-weight: 400; color: #111827; }
 .cmp-fs-places i { font-style: normal; }
 .cmp-fs-places .cmp-rk { margin-left: auto; width: 24px; height: 24px; font-style: normal; font-size: 13px; }
+.cmp-map-legend .per { font-weight: 700; color: #1f3a72; padding-right: 10px; border-right: 1px solid #e3e8f0; }   /* 지도 기간 — 이름표 평단가 · 점이 몇 개월치인지 */
 .cmp-map-legend .leg-auc { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #e03131; vertical-align: 1px; }
 .cmp-map-legend .leg-pin { flex: none; margin-right: 4px; vertical-align: -2px; }   /* 빌라 — 선정물건은 지도와 같은 빨간 핀(2026-12-01) */
 .cmp-legend { margin: 0 2px 12px; font-size: 12px; color: #9ca3af; }
