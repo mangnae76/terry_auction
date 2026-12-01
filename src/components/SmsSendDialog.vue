@@ -58,6 +58,7 @@ const copyNums = async () => { try { await navigator.clipboard.writeText(mobiles
       <textarea v-model="body" rows="6" maxlength="1000" placeholder="보낼 문구 입력" />
       <ul class="warn">
         <li>내 휴대폰 문자앱으로 보냅니다. 마이턴이 보내지 않으며, 가입한 요금제에 따라 문자 요금이 나올 수 있습니다(장문 · 여러 명은 더 나올 수 있음).</li>
+        <li>사진 · 파일은 문자앱이 열린 뒤 휴대폰에서 첨부하세요(입력칸 옆 ＋).</li>
         <li>영업 · 홍보 문자는 '(광고)' 표기, 수신거부 안내, 밤 9시~아침 8시 발송 금지 등 광고성 문자 규정을 지켜 주세요.</li>
       </ul>
       <!-- PC — 휴대폰 카메라로 찍어 보내기 -->
