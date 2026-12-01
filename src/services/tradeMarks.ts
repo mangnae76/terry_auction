@@ -86,11 +86,11 @@ export const pickSide = (me: { x: number; y: number }, others: Array<{ x: number
 const CSS = [
   '.tm-wrap{width:0;height:0;position:relative}',
   // 이름표 — 참고 화면(하늘색 상자)과 같은 짜임에 우리 파랑: 위 파란 칸(작은 종류 글 · 큰 평단가), 아래 흰 칸(연식), 꼬리 왼쪽 아래, 평수 알약은 오른쪽 아래 모서리. 고른 것도 색은 그대로(빨강 쓰지 않기)
-  '.tm-card{position:absolute;left:1px;bottom:12px;display:flex;flex-direction:column;width:76px;box-sizing:border-box;border:1.5px solid #2b6df3;border-radius:7px 7px 7px 0;background:#fff;cursor:pointer;font-family:inherit;white-space:nowrap}',
+  '.tm-card{position:absolute;left:-0.75px;bottom:12px;display:flex;flex-direction:column;width:76px;box-sizing:border-box;border:1.5px solid #2b6df3;border-radius:7px 7px 7px 0;background:#fff;cursor:pointer;font-family:inherit;white-space:nowrap}',
   // 꼬리 — 상자 왼쪽 모서리에서 곧게 내려오는 직각 삼각형(왼쪽 변이 상자 왼쪽 선과 한 줄, 끝이 점, 2026-12-01 사용자 '완전 왼쪽 모서리에서 일자로')
   // 꼬리 — 그림(svg) 한 장: 왼쪽 선은 상자 왼쪽 테두리와 한 줄로 곧게, 대각선도 같은 1.5px(겹쳐 그려 두꺼워지지 않게, 2026-12-01 사용자)
-  `.tm-card::before{content:"";position:absolute;left:-1.5px;top:100%;width:11px;height:13.5px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='11' height='13.5' viewBox='0 0 11 13.5'><path d='M0.75 0 V12.75 L10 0' fill='%23fff' stroke='%232b6df3' stroke-width='1.5' stroke-linejoin='miter'/></svg>") no-repeat}`,
-  `.tm-card:hover::before,.tm-combo .tm-card::before{content:"";position:absolute;left:-1.5px;top:100%;width:11px;height:13.5px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='11' height='13.5' viewBox='0 0 11 13.5'><path d='M0.75 0 V12.75 L10 0' fill='%23fff' stroke='%231747b8' stroke-width='1.5' stroke-linejoin='miter'/></svg>") no-repeat}`,
+  `.tm-card::before{content:"";position:absolute;left:-1.5px;top:100%;width:12px;height:14px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='14' viewBox='0 0 12 14'><path d='M1.5 0 H10.84 L1.5 11.8 Z' fill='%23fff'/><path d='M0.75 0 V12.75 L10.25 0.75' fill='none' stroke='%232b6df3' stroke-width='1.5' stroke-linecap='butt' stroke-linejoin='miter'/></svg>") no-repeat}`,
+  `.tm-card:hover::before,.tm-combo .tm-card::before{content:"";position:absolute;left:-1.5px;top:100%;width:12px;height:14px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='14' viewBox='0 0 12 14'><path d='M1.5 0 H10.84 L1.5 11.8 Z' fill='%23fff'/><path d='M0.75 0 V12.75 L10.25 0.75' fill='none' stroke='%231747b8' stroke-width='1.5' stroke-linecap='butt' stroke-linejoin='miter'/></svg>") no-repeat}`,
   '.tm-card .nm i{position:absolute;left:2px;top:3px;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:8px;line-height:11px;font-weight:800;letter-spacing:0}',
   '.tm-card .nm{position:relative;display:flex;align-items:center;justify-content:center;padding:3px 11px 0 13px;background:#2b6df3;color:#dce7ff;font-size:9px;letter-spacing:-.3px;font-weight:700;border-radius:5px 5px 0 0}.tm-card .nm span{white-space:nowrap}',
   '.tm-card .v{display:flex;align-items:center;justify-content:center;padding:0 4px 3px;background:#2b6df3;color:#fff;font-size:15px;font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums}',
@@ -105,7 +105,7 @@ const CSS = [
   '.tm-card:hover,.tm-combo .tm-card{border-color:#1747b8}.tm-card:hover .nm,.tm-card:hover .v,.tm-combo .tm-card .nm,.tm-combo .tm-card .v{background:#1747b8}',   /* 마우스 올림 · 고른 이름표 — 진한 파랑 */
   '.tm-me-wrap{width:0;height:0;position:relative;cursor:pointer}.tm-me{position:absolute;left:-16px;top:-30px;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}',
   '.kpop.tm{margin-bottom:14px;padding:10px 12px}',
-  '.tm-combo{position:absolute;left:1px;bottom:12px}',
+  '.tm-combo{position:absolute;left:-0.75px;bottom:12px}',
   '.tm-combo .tm-side{position:absolute}.tm-combo.d-right .tm-side{left:calc(100% + 6px);bottom:0}.tm-combo.d-left .tm-side{right:calc(100% + 6px);bottom:0}.tm-combo.d-up .tm-side{left:0;bottom:calc(100% + 6px)}.tm-combo.d-down .tm-side{left:0;top:calc(100% + 18px)}',
   '.tm-combo .tm-card{position:relative;left:auto;bottom:auto}',
   '.tm-side{background:#fff;border:1px solid #dfe5ef;border-radius:8px;padding:5px 9px;cursor:default;box-shadow:0 2px 8px rgba(15,23,42,.16)}',
