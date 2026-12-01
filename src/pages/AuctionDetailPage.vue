@@ -3230,11 +3230,17 @@ const supAllRows = ref<CaseTradeRow[]>([]);
 const supRegion = ref<{ sido: string; sigungu: string; dong: string; jibun: string; lat: number; lng: number } | null>(null);
 const supLoaded = ref(false);
 // 물건이 바뀔 때만 — 배열을 돌려주는 한 함수로 지켜보면 저장할 때마다(물건 객체가 바뀔 때마다) 다시 돌았다
-/** 입지비교 조회 기간(위 · 사용자가 고르고 [조회]) — 고른 값 cmpYears, 받아 온 값 cmpScopeYears. 새로 열어도 마지막 조회 값(규칙 query-is-intent, 2026-12-01 사용자) */
-const CMP_YEARS_KEY = 'son.cmp.years';
-const cmpScopeYears = ref<1 | 2>((() => { try { return localStorage.getItem(CMP_YEARS_KEY) === '2' ? 2 : 1; } catch { return 1; } })());
-const cmpYears = ref<1 | 2>(cmpScopeYears.value);
-const cmpQueryRun = () => { cmpScopeYears.value = cmpYears.value; if (cmpMonths.value > cmpYears.value * 12) cmpMonths.value = 12; try { localStorage.setItem(CMP_YEARS_KEY, String(cmpYears.value)); } catch { /* 그만 */ } };
+/** 매매수요 조회 기간(위 · 시세분석과 같은 자리 · 같은 꼴, 사용자가 고르고 [조회]) — 고른 값 cmpQMonths, 받아 온 값 cmpScopeMonths.
+ *  받는 실거래는 1년(≤12개월) 또는 2년, 아래 결과(입지비교 · 낙찰 표시)는 조회한 개월만. 새로 열어도 마지막 조회 값(규칙 query-is-intent, 2026-12-01 사용자) */
+const CMP_QM_KEY = 'son.cmp.qm';
+const CMP_QMONTHS: Array<[3 | 6 | 12 | 24, string]> = [[3, '3개월'], [6, '6개월'], [12, '1년'], [24, '2년']];
+const cmpScopeMonths = ref<3 | 6 | 12 | 24>((() => { try { const v = Number(localStorage.getItem(CMP_QM_KEY)); return ([3, 6, 12, 24].includes(v) ? v : 12) as 3 | 6 | 12 | 24; } catch { return 12; } })());
+const cmpQMonths = ref<3 | 6 | 12 | 24>(cmpScopeMonths.value);
+const cmpScopeYears = computed<1 | 2>(() => (cmpScopeMonths.value > 12 ? 2 : 1));
+const cmpQueryRun = () => {
+  cmpScopeMonths.value = cmpQMonths.value; cmpMonths.value = cmpQMonths.value; cmpDraft.value = { ...cmpDraft.value, months: cmpQMonths.value };
+  try { localStorage.setItem(CMP_QM_KEY, String(cmpQMonths.value)); } catch { /* 그만 */ }
+};
 watch([() => auction.value?.id, () => webEmbed, () => cmpScopeYears.value] as const, async ([id, web, yrs]) => {
   supRows.value = []; supLoaded.value = false; supDongRows.value = []; supAllRows.value = []; supRegion.value = null;
   const a = auction.value;
@@ -5807,7 +5813,7 @@ const CMP_RANGES = computed<Array<[CmpRange, string]>>(() => (isApartment.value
 const cmpMonths = ref<3 | 6 | 12 | 24>(6);
 const CMP_PERIODS_ALL: Array<[3 | 6 | 12 | 24, string]> = [[3, '3개월'], [6, '6개월'], [12, '1년'], [24, '2년']];
 /** 아래 기간 필터 — 위에서 조회한 범위 안의 단추만 */
-const CMP_PERIODS_REF = computed(() => CMP_PERIODS_ALL.filter(([m]) => m <= cmpScopeYears.value * 12));   // 2년 뺌 — 처음 받는 1년치 안에서만 고른다(2026-11-12 사용자)
+const CMP_PERIODS_REF = computed(() => CMP_PERIODS_ALL.filter(([m]) => m <= cmpScopeYears.value * 12));   // 앱만 아래에 기간 단추(웹은 위 조회)   // 2년 뺌 — 처음 받는 1년치 안에서만 고른다(2026-11-12 사용자)
 /** 평형 폭 — ±3㎡로 고정. ±1㎡로 좁혀 봤더니 같은 건물의 조금 다른 평형(정성드림빌 52.32㎡ ↔ 55.14㎡) 거래가 빠졌다 — 예외 처리 없이 ±3㎡ 하나로(2026-11-12 사용자) */
 const cmpTol = ref<1 | 3 | 5 | 10>(3);
 const cmpKind = ref<'매매' | '전세'>('매매');   // 강의 — 단지 비교 기본 잣대는 매매
@@ -5866,7 +5872,7 @@ const cmpNormFilter = (f?: DemandFilter | null): CmpFilter => {
 const cmpF = useFilterDraft<CmpFilter>(
   () => ({ range: cmpRange.value, months: cmpMonths.value, kind: cmpKind.value, mode: cmpModeR.value, sim: cmpSimR.value, area: [...cmpAreaR.value] as [number | null, number | null], year: [...cmpYearR.value] as [number | null, number | null], floor: cmpFloorR.value, elev: cmpElevR.value }),
   (v) => {
-    cmpRange.value = v.range as CmpRange; cmpMonths.value = v.months as 3 | 6 | 12 | 24; cmpKind.value = v.kind === '전세' ? '전세' : '매매';
+    cmpRange.value = v.range as CmpRange; cmpMonths.value = (webEmbed ? cmpScopeMonths.value : v.months) as 3 | 6 | 12 | 24; cmpKind.value = v.kind === '전세' ? '전세' : '매매';
     cmpModeR.value = v.mode; cmpSimR.value = v.sim;
     cmpAreaR.value = [...v.area] as [number | null, number | null]; cmpYearR.value = [...v.year] as [number | null, number | null];
     cmpFloorR.value = v.floor; cmpElevR.value = v.elev;
@@ -5928,7 +5934,7 @@ watch([() => auction.value?.id, cmpMonths, () => webEmbed, () => cmpQueried.valu
   if (auction.value?.id === id && cmpMonths.value === 24) cmpRows2y.value = out?.allRows ?? [];
 }, { immediate: true });
 /** 위 — 받아 온 자료 범위(조회 범위): 실거래 · 낙찰 1년(조회일부터 12개월). 아래 기간 단추는 이 안에서 거르는 필터(규칙 query-is-intent, 2026-12-01 사용자) */
-const cmpScopeText = computed(() => { const w = tradeWindowOf(Date.now(), cmpScopeYears.value * 12); const f = (d: Date) => `${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; return `${cmpScopeYears.value}년 조회됨(${f(w.start)}~${f(w.end)})`; });
+const cmpScopeText = computed(() => { const w = tradeWindowOf(Date.now(), cmpScopeMonths.value); const f = (d: Date) => `${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; return `${CMP_QMONTHS.find(([m]) => m === cmpScopeMonths.value)?.[1] ?? ''} 조회(${f(w.start)}~${f(w.end)})`; });
 const cmpFrom = computed(() => { const w = tradeWindowOf(Date.now(), cmpMonths.value); return `${w.start.getFullYear()}${String(w.start.getMonth() + 1).padStart(2, '0')}${String(w.start.getDate()).padStart(2, '0')}`; });
 const cmpSquash = (v: string) => String(v ?? '').replace(/\s+/g, '');
 /** 범위 · 기간 · 평형 폭으로 고른 후보(반경은 아직 거리로 거르기 전) */
@@ -6585,13 +6591,13 @@ const cmpAucPts = ref<Record<string, { lat: number; lng: number; n: number } | n
 let cmpDrawT = 0;
 const cmpDrawSoon = () => { window.clearTimeout(cmpDrawT); cmpDrawT = window.setTimeout(() => cmpDraw(), 250); };
 let cmpAucScope = 0;
-watch(() => (isOperator.value && webEmbed && !isApartment.value ? `${[...new Set(cmpViewRows.value.map((r) => r.umdNm).filter(Boolean))].join(',')}#${cmpScopeYears.value}` : ''), async (key) => {
+watch(() => (isOperator.value && webEmbed && !isApartment.value ? `${[...new Set(cmpViewRows.value.map((r) => r.umdNm).filter(Boolean))].join(',')}#${cmpScopeMonths.value}` : ''), async (key) => {
   const [ds] = key.split('#');
   const sido = supRegion.value?.sido ?? ''; if (!ds || !sido) return;
   // 조회 범위(1년 · 2년)가 바뀌면 낙찰 표시를 새로 — 받아 둔 동 · 점을 비운다
-  if (cmpAucScope !== cmpScopeYears.value) { cmpAucScope = cmpScopeYears.value; cmpAucDongs.clear(); cmpAucLots.value = new Set(); cmpAucPts.value = {}; }
+  if (cmpAucScope !== cmpScopeMonths.value) { cmpAucScope = cmpScopeMonths.value; cmpAucDongs.clear(); cmpAucLots.value = new Set(); cmpAucPts.value = {}; }
   // 기간 — 수급분석 거래량 · 경매비중과 같은 1년(조회일부터 12개월, tradeWindowOf)
-  const w12 = tradeWindowOf(Date.now(), cmpScopeYears.value * 12); const d2 = w12.start;
+  const w12 = tradeWindowOf(Date.now(), cmpScopeMonths.value); const d2 = w12.start;
   const from = `${d2.getFullYear()}${String(d2.getMonth() + 1).padStart(2, '0')}${String(d2.getDate()).padStart(2, '0')}`;
   for (const dong of ds.split(',')) {
     if (cmpAucDongs.has(dong)) continue; cmpAucDongs.add(dong);
@@ -9660,15 +9666,20 @@ const goBack = () => router.back();
         </div>
         <!-- 매매수요 — 동단위 수요·공급 (빌라) -->
         <section v-show="!appPrice || sonSub === 'demand'" :class="['adp-card', { 'son-under': appPrice }]">
-          <header class="adp-card-head adp-survey-head" @click="toggleSection('demand')">
+          <header class="adp-card-head adp-survey-head" @click="!(webEmbed && sonpumMode) && toggleSection('demand')">
             <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V10M9 21V4M15 21v-7M21 21v-11"/></svg>매매수요 조사</h2>
             <!-- 단계 — 제목 옆(세로 길이를 아낀다, 2026-11-11 사용자). 눌러도 카드가 접히지 않게 -->
             <nav v-if="cmpOn" class="cmp-steps" aria-label="매매수요 조사 단계" @click.stop><button v-for="st in CMP_STEPS" :key="st.no" type="button" @click="cmpGo($event, st.sel)"><b>{{ st.no }}</b>{{ st.t }}</button></nav>
-            <img :src="chevronDownIcon" :class="['adp-chev', { up: isCollapsed('demand') }]" alt="" />
+            <!-- 웹 손품조사 — 접기 대신 조회(시세분석과 같은 자리 · 같은 꼴: 기간 단추 + [조회], 2026-12-01 사용자) -->
+            <div v-if="webEmbed && sonpumMode" class="dm-qbar" @click.stop>
+              <span class="dm-qseg"><button v-for="[m, t] in CMP_QMONTHS" :key="m" type="button" :class="{ on: cmpQMonths === m }" @click="cmpQMonths = m">{{ t }}</button></span>
+              <button type="button" class="dm-qgo" @click="cmpQueryRun">조회</button>
+            </div>
+            <img v-else :src="chevronDownIcon" :class="['adp-chev', { up: isCollapsed('demand') }]" alt="" />
           </header>
           <!-- 웹 · 아파트 손품조사(cmpOn) — 보이는 순서: 실사용자 → 전세 칸 줄 → 단지 입지비교 → 입지/개별성 → 지역 수요분석 → 단지 수요분석(2026-11-11).
                테두리 규칙이 앞뒤 형제(+)를 보므로 마크업 순서는 그대로 두고 flex order 로만 바꾼다 -->
-          <div v-if="!isCollapsed('demand')" :class="['adp-dm-body', { 'cmp-order': personaOn }]">
+          <div v-if="(webEmbed && sonpumMode) || !isCollapsed('demand')" :class="['adp-dm-body', { 'cmp-order': personaOn }]">
             <!-- 1. 수요분석 — 손품분석에서는 지역분석 수요분석(수요분석 상자 · 동 표)이 대신한다(slot 'son-demand') -->
             <!-- 매매수요 조사 맨 위 — 선정물건 면적 · 룸수 · 세대구성 · 입지조건(웹 · 아파트, 2026-11-11). 룸수를 고르면 아래 단지 입지비교 조건 · 등수가 같이 바뀐다 -->
               <div v-if="personaOn" class="cmp-persona top o-persona">
@@ -10359,7 +10370,7 @@ const goBack = () => router.back();
             <!-- 고른 단지 전세 칸 줄 — 시세분석 결론 칸 줄과 같은 꼴(2026-11-11). 아래 표 · 지도에서 고른 단지(처음엔 선정물건)의 같은 평형 전세 -->
             <section v-if="webEmbed && sonpumMode" class="adp-dm-block boxed cmp-box cmp-est-box o-est">
               <div class="cmp-est-h"><h3><span class="cmp-no">②</span>{{ cmpN }} 입지비교<span class="cmp-scope-chip">{{ [sonApp ? '' : supRegion?.sigungu, supRegion?.dong].filter(Boolean).join(' ') || surveyAreaLabel }}<template v-if="cmpPick && cmpPicked"> · {{ cmpPicked.name || cmpPicked.jibun }}</template></span><span class="cmp-q">{{ isApartment ? '내가 선정한 아파트 단지는 몇 등일까?' : '내가 선정한 빌라는 주변 유사 빌라 중 몇 등일까?' }}</span></h3>
-                <span class="cmp-est-desc"><svg class="cmp-flt" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z" /></svg><span class="cmp-desc-hi">필터 기준 검색</span></span><span class="cmp-qbar"><span class="cmp-qseg"><button v-for="y in ([1, 2] as const)" :key="y" type="button" :class="{ on: cmpYears === y }" @click="cmpYears = y">{{ y }}년</button></span><button type="button" class="cmp-qgo" :disabled="cmpYears === cmpScopeYears && supLoaded" @click="cmpQueryRun">조회</button><small>{{ cmpScopeText }}</small></span>
+                <span class="cmp-est-desc"><svg class="cmp-flt" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z" /></svg><span class="cmp-desc-hi">필터 기준 검색</span><span class="cmp-scope">{{ cmpScopeText }}</span></span>
               </div>
               <div :class="['cmp-est', { bare: !isApartment }]">
                 <!-- 내비게이터(위 여섯 칸) — 빌라는 뺐다: 동 전체로 계산해 리스트와 숫자가 달랐다(2026-11-12 사용자). 아파트는 그대로 -->
@@ -10412,7 +10423,7 @@ const goBack = () => router.back();
                   <!-- 접기 — 지도를 넓게 보게 목록을 접는다(머리 줄만 남김, 2026-11-11 사용자) -->
                   <div class="cmp-fs-lh"><b>{{ cmpN }} {{ cmpHold ? `받는 중 ${cmpProg.done.toLocaleString('ko-KR')} / ${cmpProg.total.toLocaleString('ko-KR')}` : `${cmpRows.length}곳` }}<small>{{ cmpN }}를 누르면 아래에 순위 이유가 나옵니다.</small></b><button type="button" class="cmp-fs-fold" :aria-label="cmpFsFold ? '목록 펼치기' : '목록 접기'" :aria-expanded="!cmpFsFold" @click="cmpFsFold = !cmpFsFold"><img :src="chevronDownIcon" :class="['adp-chev', { up: !cmpFsFold }]" alt="" /></button></div>
                   <!-- 전체화면 거르기 — 왼쪽 창 머리 아래(목록 바로 위, 접어도 남는다). 밖과 같은 부품(필터 기본 부품 세트)을 좁은 꼴로 — 엘베 · 층 · 기준까지 같은 값(2026-11-12 사용자) -->
-                  <SearchFilterBar v-model:draft="cmpDraft" compact :range-options="CMP_RANGES" :period-options="CMP_PERIODS_REF" :kind-count="cmpKindCount" :base-area="supMyArea" :base-year="cmpMyYear" :area-max="cmpAreaBarMax" :year-min="CMP_YEAR_MIN" :year-max="cmpYearMax" :sim-range="cmpSimRanges" :is-default="cmpIsDefault" :can-save="cmpLiveReady" :loading="cmpLoading" :saving="cmpSaving" :saved="cmpSnapOn && !cmpDirty" :saved-day="cmpSnapDay" @apply="cmpApply" @reset="cmpReset" @save="cmpSave" />
+                  <SearchFilterBar v-model:draft="cmpDraft" compact :range-options="CMP_RANGES" :period-options="CMP_PERIODS_REF" :hide="webEmbed ? ['period'] : []" :kind-count="cmpKindCount" :base-area="supMyArea" :base-year="cmpMyYear" :area-max="cmpAreaBarMax" :year-min="CMP_YEAR_MIN" :year-max="cmpYearMax" :sim-range="cmpSimRanges" :is-default="cmpIsDefault" :can-save="cmpLiveReady" :loading="cmpLoading" :saving="cmpSaving" :saved="cmpSnapOn && !cmpDirty" :saved-day="cmpSnapDay" @apply="cmpApply" @reset="cmpReset" @save="cmpSave" />
                   <template v-if="!cmpFsFold">
                   <!-- 단지 줄을 테두리 상자 하나로 묶고 위에 회색 머리(단지 · 평균 ○○가) — 줄마다 '평균 ○○가'를 적지 않는다(2026-11-11 사용자) -->
                   <div class="cmp-fs-rows">
@@ -10439,7 +10450,7 @@ const goBack = () => router.back();
               </div>
               <p v-if="!cmpConds.length" class="cmp-noroom">매매수요 조사 맨 위에서 <b>룸수</b>를 고르면 세대구성에 맞는 입지조건과 {{ cmpN }}별 입지등수가 나옵니다.</p>
               <!-- 검색 거르기 — 지도와 빌라 · 단지 리스트 사이(2026-11-12 사용자). 부품 하나(components/SearchFilterBar, '필터 기본 부품 세트' 2026-11-12). 다른 화면은 이 부품을 그대로 끼우고 hide 로 뺄 항목만 끈다 -->
-              <SearchFilterBar ref="cmpBarRef" v-model:draft="cmpDraft" :compact="sonApp" :range-options="CMP_RANGES" :period-options="CMP_PERIODS_REF" :kind-count="cmpKindCount" :base-area="supMyArea" :base-year="cmpMyYear" :area-max="cmpAreaBarMax" :year-min="CMP_YEAR_MIN" :year-max="cmpYearMax" :sim-range="cmpSimRanges" :is-default="cmpIsDefault" :can-save="cmpLiveReady" :loading="cmpLoading" :saving="cmpSaving" :saved="cmpSnapOn && !cmpDirty" :saved-day="cmpSnapDay" @apply="cmpApply" @reset="cmpReset" @save="cmpSave" />
+              <SearchFilterBar ref="cmpBarRef" v-model:draft="cmpDraft" :compact="sonApp" :range-options="CMP_RANGES" :period-options="CMP_PERIODS_REF" :hide="webEmbed ? ['period'] : []" :kind-count="cmpKindCount" :base-area="supMyArea" :base-year="cmpMyYear" :area-max="cmpAreaBarMax" :year-min="CMP_YEAR_MIN" :year-max="cmpYearMax" :sim-range="cmpSimRanges" :is-default="cmpIsDefault" :can-save="cmpLiveReady" :loading="cmpLoading" :saving="cmpSaving" :saved="cmpSnapOn && !cmpDirty" :saved-day="cmpSnapDay" @apply="cmpApply" @reset="cmpReset" @save="cmpSave" />
               <div class="son-demand sup-tbl">
                 <div class="adm-table-wrap">
                   <table class="adm-table cmp-tbl">
@@ -13490,13 +13501,12 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 .cmp-fs-places b { font-weight: 400; color: #111827; }
 .cmp-fs-places i { font-style: normal; }
 .cmp-fs-places .cmp-rk { margin-left: auto; width: 24px; height: 24px; font-style: normal; font-size: 13px; }
-.cmp-qbar { display: inline-flex; align-items: center; gap: 8px; margin-left: 12px; }   /* 위 조회 — 기간 고르고 [조회](아래 기간 단추는 이 안의 필터) */
-.cmp-qseg { display: inline-flex; gap: 3px; background: #f3f5f9; border-radius: 6px; padding: 3px; }
-.cmp-qseg button { height: 26px; padding: 0 12px !important; border: 1px solid transparent; border-radius: 5px; background: transparent; font: inherit; font-size: 13px; font-weight: 700; color: #6b7280; cursor: pointer; }
-.cmp-qseg button.on { background: #fff; color: #2b6df3; border-color: #2b6df3; }
-.cmp-qgo { height: 32px; padding: 0 16px !important; border: 0; border-radius: 6px; background: #1f3a72; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-.cmp-qgo:disabled { opacity: .45; cursor: default; }
-.cmp-qbar small { font-size: 12px; color: #6b7280; white-space: nowrap; }
+.cmp-est-desc .cmp-scope { margin-left: 8px; padding-left: 8px; border-left: 1px solid #d7deea; color: #4b5563; font-weight: 600; }   /* 받아 온 범위(위 조회 값) */
+.dm-qbar { margin-left: auto; display: flex; align-items: center; gap: 8px; }   /* 매매수요 조사 머리 오른쪽 — 시세분석 조회 줄과 같은 자리 · 꼴 */
+.dm-qseg { display: inline-flex; gap: 4px; height: 32px; box-sizing: border-box; padding: 3px; border-radius: 6px; background: #f3f5f9; }
+.dm-qseg button { height: 26px !important; min-height: 0 !important; padding: 0 14px !important; border: 1px solid transparent; border-radius: 5px; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: #4b5563; cursor: pointer; }
+.dm-qseg button.on { background: #fff; color: #2b6df3; border-color: #2b6df3; font-weight: 700; }
+.dm-qgo { width: 136px; height: 32px !important; min-height: 0 !important; border: 0; border-radius: 6px; background: #1f3a72; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .cmp-map-legend .leg-auc { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #e03131; vertical-align: 1px; }
 .cmp-map-legend .leg-pin { flex: none; margin-right: 4px; vertical-align: -2px; }   /* 빌라 — 선정물건은 지도와 같은 빨간 핀(2026-12-01) */
 .cmp-legend { margin: 0 2px 12px; font-size: 12px; color: #9ca3af; }
