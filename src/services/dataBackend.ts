@@ -15,7 +15,8 @@ export type DataBackend = 'firebase' | 'supabase';
 type BackendMap = Record<DataDomain, DataBackend>;
 
 const DOMAINS: DataDomain[] = ['cache', 'sale', 'user'];
-const DEFAULT: BackendMap = { cache: 'firebase', sale: 'firebase', user: 'firebase' };
+// 공용 캐시는 11-29 부터 Supabase — 기본값도 Supabase(2026-12-01: Firestore 하루 한도가 막히자 운영 설정을 못 읽어 Firebase 로 되돌아가 캐시가 다 막혔다)
+const DEFAULT: BackendMap = { cache: 'supabase', sale: 'firebase', user: 'firebase' };
 const TEST_KEY = 'mt.backend.test';
 
 const clean = (v: unknown): Partial<BackendMap> => {

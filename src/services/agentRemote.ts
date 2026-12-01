@@ -131,11 +131,13 @@ export const loadAgentDatasetCached = async (): Promise<SaleRecord[]> => {
   const meta = m.data() as AgentDatasetMeta;
   const key = `saleDataset_${meta.version ?? 0}_${meta.count ?? 0}_${meta.chunks ?? 0}_${meta.updatedAt?.toMillis?.() ?? 0}`;   // 마이 · 웹이 새로 적으면 판 · 시각이 바뀐다
   const hit = await browserCacheGet<SaleRecord[]>(key, 7 * 24 * 3600 * 1000);
-  if (hit?.length) return hit;
+  if (hit?.length) { withYears(hit); return hit; }
   const { recs } = await loadAgentDataset('');
   if (recs.length) void browserCachePut(key, recs);
   return recs;
 };
+/** 건축연도 빈 매각사례 — 건축물대장 공용 캐시에서 붙인다(없는 건물만 받는다, 뒤에서). 마이(탱크)는 건축연도를 받지 않는다(2026-12-01) */
+const withYears = (recs: SaleRecord[]) => { if (recs.length) void import('./saleYears').then(({ fillSaleYears }) => fillSaleYears(recs)).catch(() => 0); };
 export const loadAgentDataset = async (uid: string): Promise<{ recs: SaleRecord[]; meta: AgentDatasetMeta | null }> => {
   const m = await getDoc(metaRef(uid));
   if (!m.exists()) return { recs: [], meta: null };
@@ -144,7 +146,9 @@ export const loadAgentDataset = async (uid: string): Promise<{ recs: SaleRecord[
   const parts = snaps.docs.map((d) => d.data() as { i?: number; data?: string })
     .filter((d) => typeof d.i === 'number' && d.i < meta.chunks)
     .sort((a, b) => (a.i ?? 0) - (b.i ?? 0));
-  return { recs: parts.flatMap((p) => parseSaleChunk(p.data)), meta };
+  const recs = parts.flatMap((p) => parseSaleChunk(p.data));
+  withYears(recs);
+  return { recs, meta };
 };
 
 /** 레코드를 700KB 이하 JSON 조각으로 — Firestore 문서 1MB 제한(auction-web splitChunks 와 같다) */
