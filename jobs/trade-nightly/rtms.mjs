@@ -203,6 +203,33 @@ export const sbDelete = async (path) => {
   if (!r.ok) throw new Error(`Supabase 지우기 ${r.status} ${(await r.text()).slice(0, 120)}`);
   return Number(String(r.headers.get('content-range') ?? '').split('/')[1]) || 0;
 };
+const sbGet = async (path) => {
+  const r = await sbFetch(path, { method: 'GET' });
+  if (!r.ok) throw new Error(`Supabase 읽기 ${r.status} ${(await r.text()).slice(0, 120)}`);
+  return r.json();
+};
+/** 이미 받아 둔 달 — Supabase cache_docs 의 실거래 달 묶음(문서 이름 → 적어 둔 시각). 2026-12-01 새벽 적재는 Supabase 에만 쌓는다 */
+export const sbSavedMonths = async () => {
+  const out = new Map();
+  for (let off = 0; ; off += 1000) {
+    const j = await sbGet(`cache_docs?select=id,saved_at&collection=eq.${COLLECTION}&order=id&limit=1000&offset=${off}`);
+    j.forEach((x) => out.set(x.id, Number(x.saved_at) || 0));
+    if (j.length < 1000) break;
+  }
+  return out;
+};
+/** 대문 숫자용 — 그 달 거래(trades)를 addLandingDoc 이 읽는 꼴로(동 · 지번 · 이름만) */
+export const sbMonthRows = async (id) => {
+  const p = parseDocId(id); if (!p) return [];
+  const src = String(p.path.split('/')[2] ?? '').replace('RTMSDataSvc', '');
+  const ym = id.slice(-6); const rows = [];
+  for (let off = 0; ; off += 1000) {
+    const j = await sbGet(`trades?select=umd,jibun,name&lawd=eq.${p.lawdCd5}&src=eq.${src}&ym=eq.${ym}&order=d,jibun,floor&limit=1000&offset=${off}`);
+    rows.push(...j.map((r) => ({ umdNm: r.umd ?? '', jibun: r.jibun ?? '', aptNm: r.name ?? '' })));
+    if (j.length < 1000) break;
+  }
+  return rows;
+};
 /** 실행 기록을 Supabase cache_docs(collection 'jobLog')에 — GitHub 로그는 로그인해야 보여 실패 원인을 못 봤다(2026-12-01). 실패해도 그만 */
 export const saveJobLog = async (id, payload) => {
   if (!supabaseOn()) return;

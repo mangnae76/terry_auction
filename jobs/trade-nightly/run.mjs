@@ -1,6 +1,9 @@
 // 새벽 실거래 적재 — 매일 새벽 1시 17분(한국)에 GitHub Actions 가 돌린다 (.github/workflows/trade-nightly.yml).
 //
-//  1) 대상: 지금까지 누군가 조회해서 DB(cacheTradeMonth)에 남은 지역 · 종류 (+ EXTRA_TARGETS 로 손으로 더한 것)
+// 2026-12-01 사용자 '새벽 적재는 Supabase 에만' — 달 묶음은 Supabase cache_docs + trades 에만 쌓는다(Firebase 에는 쓰지 않는다).
+//  Firebase 는 대문 숫자 한 장(publicStats/landing — 대문이 로그인 없이 읽는다)만 적는다. 숫자는 Supabase trades 로 센다.
+//
+//  1) 대상: 지금까지 누군가 조회해서 DB(Supabase cache_docs 실거래 달 묶음)에 남은 지역 · 종류 (+ EXTRA_TARGETS 로 손으로 더한 것)
 //          + ALWAYS_LAWD 시군구(기본 안산 상록 · 단원, 인천 서해 · 미추홀 · 부평) × 모든 종류 — 늘 받는다
 //          (+ ALWAYS_SIDO 를 주면 그 시도의 모든 시군구 × 모든 종류 — 기본은 비움. 인천 · 경기 전체는 저장량 때문에 보류, 2026-11-01)
 //     지역 표(src/services/regionCodes.ts)에 없는 코드는 건너뛴다 — 개편 전 옛 코드(인천 중구 28110 등)는 0건만 와서
@@ -23,11 +26,10 @@
 // 끝나면 DB 전체(사용자 조회분 + 새벽 적재분 — 같은 지역 · 같은 달은 문서 한 장이라 겹치지 않는다)를 세어
 // 대문(로그인 전) 숫자 한 장 publicStats/landing 에 적는다 — '전국 실거래 데이터' · '분석 가능한 단지'
 import { appendFileSync, readFileSync } from 'node:fs';
-import { COLLECTION, KIND_PATHS, PATHS, QuotaError, addLandingDoc, docId, fetchMonth, kindNameOf, regionNames, monthFinalAt, newLandingCount, parseDocId, regionTable, saveJobLog, saveMonthToSupabase, sbDelete, supabaseOn, ymdAgo } from './rtms.mjs';
+import { COLLECTION, KIND_PATHS, PATHS, QuotaError, addLandingDoc, docId, fetchMonth, kindNameOf, regionNames, monthFinalAt, newLandingCount, parseDocId, regionTable, saveJobLog, saveMonthToSupabase, sbDelete, sbMonthRows, sbSavedMonths, supabaseOn, ymdAgo } from './rtms.mjs';
 
 const HISTORY_MONTHS = Number(process.env.HISTORY_MONTHS) || 37;   // 3년치(이번 달 포함 37달) — 2026-12-01 사용자 '3년만 남기고'. 예전 49(4년)        // 손품조사 4년치 = 4년 전 그달부터 이번 달까지. 손으로 돌릴 때 줄일 수 있다(인천 1년치 = 13, 2026-11-10)
 const ONLY_EXTRA = process.env.ONLY_EXTRA === '1';   // 손으로 더한 지역(EXTRA_TARGETS)만 — DB 에 있는 다른 지역은 건드리지 않는다
-const MAX_DOC_BYTES = 1_000_000;  // Firestore 문서 한도(1MiB) 안쪽
 const CONCURRENCY = 4;
 
 const DRY = process.env.DRY_RUN === '1';
@@ -50,19 +52,14 @@ const JOB_ID = `trade-${process.env.GITHUB_RUN_ID ?? 'local'}`;
 const PRUNE_BEFORE = /^\d{6}$/.test(process.env.PRUNE_BEFORE ?? '') ? process.env.PRUNE_BEFORE : '';
 
 if (!serviceKey && !COUNT_ONLY) { console.error('DATA_GO_KR_KEY 가 없습니다'); process.exit(1); }
+if (!DRY && !supabaseOn()) { console.error('SUPABASE_URL · SUPABASE_SECRET_KEY 가 없습니다 — 새벽 적재는 Supabase 에만 쌓는다'); process.exit(1); }
 
-/** 대문 숫자 — DB 의 달 문서를 100장씩 읽어 센다(한꺼번에 다 올리면 메모리가 모자랄 수 있다) */
-const writeLandingStats = async (db, fs) => {
+/** 대문 숫자 — Supabase 의 달 묶음 목록마다 그 달 거래(trades)를 읽어 센다(예전엔 Firebase 달 문서를 읽었다). 결과 한 장만 Firebase 에 */
+const writeLandingStats = async (db) => {
   const acc = newLandingCount();
-  let last = null; let docs = 0;
-  for (;;) {
-    let q = db.collection(COLLECTION).select('payload').orderBy(fs.FieldPath.documentId()).limit(100);
-    if (last) q = q.startAfter(last);
-    const snap = await q.get();
-    if (snap.empty) break;
-    snap.docs.forEach((d) => { const pl = d.get('payload'); addLandingDoc(acc, d.id, pl && pl.rows); docs += 1; });
-    last = snap.docs[snap.docs.length - 1];
-  }
+  const ids = [...(await sbSavedMonths()).keys()];
+  let docs = 0;
+  await pool(ids.map((id) => async () => { addLandingDoc(acc, id, await sbMonthRows(id)); docs += 1; }), 6);
   const ref = db.collection('publicStats').doc('landing');
   // 전일 대비 — 어제 적은 건수(baseTrades)와의 차이. 같은 날 다시 세면(손으로 COUNT_ONLY) 어제 기준을 그대로 쓴다
   const prev = (await ref.get()).data() ?? {};
@@ -116,32 +113,23 @@ const writeSummary = (stat, per) => {
 };
 
 const main = async () => {
-  let db = null; let FieldValue = null;
+  let db = null;
   /** 문서 이름 → 적어 둔 시각(ms) */
   const saved = new Map();
   if (!DRY) {
     const { initializeApp, cert } = await import('firebase-admin/app');
     const fs = await import('firebase-admin/firestore');
     initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT ?? '{}')) });
-    db = fs.getFirestore(); FieldValue = fs.FieldValue;
-    if (COUNT_ONLY) { await writeLandingStats(db, fs); return; }
-    const snap = await db.collection(COLLECTION).select('savedAt').get();
-    snap.docs.forEach((d) => saved.set(d.id, Number(d.get('savedAt')) || 0));
-    log(`DB 에 있는 달 문서 ${saved.size.toLocaleString()}개`);
+    db = fs.getFirestore();
+    if (COUNT_ONLY) { await writeLandingStats(db); return; }
+    (await sbSavedMonths()).forEach((v, k) => saved.set(k, v));
+    log(`Supabase 에 있는 달 묶음 ${saved.size.toLocaleString()}개`);
   }
   if (PRUNE_BEFORE && !DRY) {
     const old = [...saved.keys()].filter((id) => { const m = /_(\d{6})$/.exec(id); return m && m[1] < PRUNE_BEFORE; });
     const yms = [...new Set(old.map((id) => id.slice(-6)))].sort();
     log(`정리 — ${PRUNE_BEFORE} 전 달 문서 ${old.length.toLocaleString()}개(${yms[0] ?? '-'} ~ ${yms[yms.length - 1] ?? '-'}) 지움 시작`);
-    // Firebase — 달 묶음
-    const bw = db.bulkWriter(); old.forEach((id) => bw.delete(db.collection(COLLECTION).doc(id))); await bw.close();
-    log(`Firebase 달 묶음 ${old.length.toLocaleString()}개 지움`);
-    // Firebase — 기간이 바뀐 단지 이력 캐시(10년 · 4년 열쇠). 하루짜리 캐시라 3년 열쇠로 다시 생긴다
-    let ph = 0;
-    for (const c of ['cachePlaceHistory', 'cachePlaceHistoryV2']) {
-      const snap = await db.collection(c).select().get(); const w = db.bulkWriter(); snap.docs.forEach((d) => { w.delete(d.ref); ph += 1; }); await w.close();
-    }
-    log(`Firebase 단지 이력 캐시 ${ph.toLocaleString()}개 지움`);
+    // 2026-12-01 — 달 묶음 · 단지 이력 캐시는 Supabase 에만 있다(Firebase 쪽은 옮긴 뒤 지웠다)
     if (supabaseOn()) {
       let docs = 0; let rows = 0;
       for (let i = 0; i < old.length; i += 100) docs += await sbDelete(`cache_docs?collection=eq.${COLLECTION}&id=in.(${old.slice(i, i + 100).map((x) => `"${x}"`).join(',')})`);
@@ -151,7 +139,7 @@ const main = async () => {
       const phs = await sbDelete('cache_docs?collection=in.(cachePlaceHistory,cachePlaceHistoryV2)');
       log(`Supabase 달 묶음 ${docs.toLocaleString()}개 · 실거래 줄 ${rows.toLocaleString()}줄 · 단지 이력 캐시 ${phs.toLocaleString()}개 지움`);
     }
-    try { await writeLandingStats(db, await import('firebase-admin/firestore')); } catch (err) { log(`대문 숫자 못 적음 — ${err instanceof Error ? err.message : err}`); }
+    try { await writeLandingStats(db); } catch (err) { log(`대문 숫자 못 적음 — ${err instanceof Error ? err.message : err}`); }
     await saveJobLog(JOB_ID, { ok: true, label: 'prune', lines: LOG_LINES });
     return;
   }
@@ -191,12 +179,10 @@ const main = async () => {
       stat.calls += calls;
       if (!result.rows.length) stat.empty += 1;
       if (DRY) { log(`${id} ${result.rows.length}건`); return; }
-      const payload = JSON.parse(JSON.stringify(result));   // undefined 없애기 (Firestore 는 못 받는다)
-      if (Buffer.byteLength(JSON.stringify(payload)) > MAX_DOC_BYTES) { stat.tooBig += 1; return; }
-      await db.collection(COLLECTION).doc(id).set({ savedAt: Date.now(), updatedAt: FieldValue.serverTimestamp(), payload });
+      const payload = JSON.parse(JSON.stringify(result));   // undefined 없애기
+      // Supabase 에만(2026-12-01 사용자) — cache_docs 달 묶음 + trades 줄. 못 적으면 실패로 센다(아래 catch)
+      await saveMonthToSupabase({ lawdCd5, path, ymd, payload });
       stat.written += 1;
-      // Supabase 에도(같이 쓰기 — 2026-11-30 순차 이전). 실패해도 Firebase 저장은 그대로, 건수만 센다
-      if (supabaseOn()) { try { await saveMonthToSupabase({ lawdCd5, path, ymd, payload }); stat.sb = (stat.sb ?? 0) + 1; } catch (e) { stat.sbFail = (stat.sbFail ?? 0) + 1; if (failures.length < 20) failures.push(`${id} ${e instanceof Error ? e.message : e}`); } }
       const pp = perOf(lawdCd5, path); pp.months += 1; pp.rows += result.rows.length;
     } catch (err) {
       stat.calls += 1;
@@ -236,8 +222,8 @@ const main = async () => {
     log(`지난 달 채우기 끝 (오늘 최대 호출 ${budget})`);
   }
 
-  if (!DRY) { try { await writeLandingStats(db, await import('firebase-admin/firestore')); } catch (err) { log(`대문 숫자 못 적음 — ${err instanceof Error ? err.message : err}`); } }
-  log(`끝 — 저장 ${stat.written} · 0건 ${stat.empty} · 너무 커서 못 담음 ${stat.tooBig} · 실패 ${stat.failed} · 한도 · 미신청 ${stat.quota} · 국토부 호출 ${stat.calls}`);
+  if (!DRY) { try { await writeLandingStats(db); } catch (err) { log(`대문 숫자 못 적음 — ${err instanceof Error ? err.message : err}`); } }
+  log(`끝 — Supabase 저장 ${stat.written} · 0건 ${stat.empty} · 실패 ${stat.failed} · 한도 · 미신청 ${stat.quota} · 국토부 호출 ${stat.calls}`);
   failures.forEach((f) => log(`실패 ${f}`));
   writeSummary(stat, per);
   await saveJobLog(JOB_ID, { ok: true, label: process.env.RUN_LABEL ?? '', stat, lines: LOG_LINES });
