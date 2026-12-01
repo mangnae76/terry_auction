@@ -197,7 +197,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
                 <tr v-for="p in shown" :key="p.id" :data-af="p.id" :class="{ fav: !!favOf(p), focus: focusId === p.id }" @click="focusPlace(p)">
                   <td class="c" @click.stop><input v-model="checked" type="checkbox" :value="p.id" /></td>
                   <td class="c" @click.stop><button type="button" :class="['af-star', { on: !!favOf(p) }]" :aria-label="favOf(p) ? '즐겨찾기 빼기' : '즐겨찾기'" @click="toggleFav(p)">{{ favOf(p) ? '★' : '☆' }}</button></td>
-                  <td><b>{{ p.name }}</b><small>{{ p.dong }}</small></td>
+                  <td><b>{{ p.name }}</b></td>
                   <td :class="['ph', { mob: isMobile(p.phone) }]">{{ phoneText(p.phone) }}</td>
                   <td class="ad">{{ p.addr.replace(/^\S+\s\S+\s/, '') }}</td>
                   <td class="c go" @click.stop><a :href="naverRoute(p)" target="_blank" rel="noopener" class="ab n" title="네이버 지도로 길찾기">N</a><a :href="kakaoRoute(p)" target="_blank" rel="noopener" class="ab k" title="카카오맵으로 길찾기">K</a></td>
