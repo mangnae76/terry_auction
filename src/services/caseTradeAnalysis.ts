@@ -66,7 +66,9 @@ const squash = (v: string) => String(v ?? '').replace(/\s+/g, '').toLowerCase();
 const won = (n: number) => (n > 0 ? Math.round(n).toLocaleString('ko-KR') : '-');
 
 /** 시군구 한 곳의 매매·전월세를 통째로 받는다 (받아 둔 것이 있으면 그걸 쓴다) */
-const loadDistrict = async (lawdCd5: string, propertyType: CasePropertyType, years: number) => {
+/** 물건정보 '단지 이력'도 이것을 같이 쓴다 — 예전엔 물건정보가 따로 cachePlaceHistory 에 같은 시군구 이력을 또 저장했다(2026-12-02 하나로). force — 저장본을 건너뛰고 새로 */
+export const loadDistrictHistory = (lawdCd5: string, propertyType: CasePropertyType, years: number, force = false) => loadDistrict(lawdCd5, propertyType, years, force);
+const loadDistrict = async (lawdCd5: string, propertyType: CasePropertyType, years: number, force = false) => {
   const key = cacheKey(lawdCd5, propertyType, `y${years}e`);   // e — 국토부 'HTTP 에러'가 '정상 0건'으로 들어간 묶음을 버리고 새로(2026-11-29). d — 아파트 동(aptDong)을 더한 뒤(2026-11-11)   // d — 아파트 동(aptDong)을 더한 뒤(2026-11-11). 달 문서(cacheTradeMonth)는 원본 그대로라 국토부를 다시 부르지 않고 새로 편다
   type Payload = Awaited<ReturnType<typeof fetchPlaceHistory>>;
   // ① 이 브라우저 → ② DB(조각으로 나눠 둔 것, 다른 기기 · 다른 사람이 받아 둔 것) → ③ 국토부에서 새로(194번쯤). 하루 지나면 새로
@@ -75,9 +77,9 @@ const loadDistrict = async (lawdCd5: string, propertyType: CasePropertyType, yea
   // 전월세를 못 받은 채 저장된 것(rentMissed — 키 미등록 403 때)은 다시 받는다. 매매 달은 달 문서(cacheTradeMonth)에서 바로 와 국토부를 거의 안 부른다.
   // 예전엔 하루 동안 그대로 써서, 전월세 키가 풀린 뒤에도 상록구 아파트 전월세가 0건으로 보였다(2026-11-10)
   const whole = (v: Payload | null) => !!v && !(v.rentMissed ?? 0);
-  const local = await browserCacheGet<Payload>(`place_${key}`, CACHE_TTL.place);
+  const local = force ? null : await browserCacheGet<Payload>(`place_${key}`, CACHE_TTL.place);
   if (whole(local)) { void noteDistrictStats(statKey, local!); return local!; }
-  const shared = await readChunkedCache<Payload>('cachePlaceHistoryV2', key, CACHE_TTL.place);
+  const shared = force ? null : await readChunkedCache<Payload>('cachePlaceHistoryV2', key, CACHE_TTL.place);
   if (whole(shared)) { void browserCachePut(`place_${key}`, shared); void noteDistrictStats(statKey, shared!); return shared!; }
   const fresh = await fetchPlaceHistory({ lawdCd5, propertyType, years });
   if (fresh.missedMonths === 0) void noteDistrictStats(statKey, fresh);

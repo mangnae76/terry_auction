@@ -63,3 +63,16 @@ export const peekDongUnitCount = async (address: string, kind: UnitKind): Promis
   } catch { /* 저장본 없음 */ }
   return undefined;
 };
+
+/** 한 값 + 적어 둔 시각 — 물건정보 '세대수' 칸(갱신 시각을 같이 적는다). 예전엔 물건정보가 따로 cacheDongUnits 에 빌라 값만 저장했다 —
+ *  같은 동을 두 번 받아 두 곳에 쌓여 하나(cacheDongUnitsAll)로 합쳤다(2026-12-02 사용자 'Supabase 안 겹치는 것 하나로') */
+export const dongUnitEntry = async (address: string, kind: UnitKind): Promise<{ value: number; savedAt: number } | null> => {
+  try {
+    const region = await resolveRegionFromAddress(address);
+    if (!region?.bCode10) return null;
+    const hit = await readCacheEntry<DongUnits>('cacheDongUnitsAll', cacheKey(region.bCode10), CACHE_TTL.units);
+    if (hit?.value?.full === DONG_UNITS_VER) return { value: hit.value[kind], savedAt: hit.savedAt };
+    const got = await unitsOnce(region.bCode10);
+    return got ? { value: got[kind], savedAt: Date.now() } : null;
+  } catch { return null; }
+};

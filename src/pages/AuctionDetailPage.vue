@@ -66,9 +66,10 @@ import chevronDownIcon from '../assets/icones/chevron-down (1).png';
 import alertIcon from '../assets/icones/triangle-alert.png';
 import fileTextIcon from '../assets/icones/file-text.png';
 import { resolveRegionFromAddress } from '../services/regionResolver';
-import { fetchRealTradeAverage, fetchPlaceHistory, fetchDongHouseholds, PLACE_HISTORY_YEARS, tradeWindowOf, type RealTradeMatchRow } from '../services/publicDataApi';
-import { analyzeAddress, type CaseTradeRow } from '../services/caseTradeAnalysis';
-import { cached, cachedEntryOrStale, loadOrFail, cacheKey, readCache, writeCache, CACHE_TTL, type FetchState } from '../services/marketCache';
+import { fetchRealTradeAverage, PLACE_HISTORY_YEARS, tradeWindowOf, type RealTradeMatchRow } from '../services/publicDataApi';
+import { analyzeAddress, loadDistrictHistory, type CaseTradeRow } from '../services/caseTradeAnalysis';
+import { dongUnitEntry } from '../services/dongUnits';
+import { cached, cachedEntryOrStale, loadOrFail, cacheKey, CACHE_TTL, type FetchState } from '../services/marketCache';
 // 셈은 화면 밖에 따로 둔다 — 표로 매번 확인할 수 있게 (profitMath.test.ts · registryAnalysis.test.ts)
 import { taxRateOf, taxDeductOf, incomeTaxOf, localTaxOf, afterTaxProfitOf, ACQ_TAX_DEFAULT_RATE } from '../services/profitMath';
 import { baseDateOf, isTakenOver, normalizeYmd } from '../services/registryAnalysis';
@@ -974,20 +975,8 @@ const loadSamePlaceTrades = async (forceReload = false) => {
       : byName(name) && (!dongHere || squash(umdNm ?? '') === dongHere));
     // 받은 건 무조건 저장한다. 한 달이라도 실패하면 저장을 건너뛰게 해 뒀더니
     // 매번 처음부터 다시 받고 있었다. 모자란 건 '다시 조회'로 메운다.
-    const placeKey = cacheKey(region.lawdCd5, publicTradeType.value, `y${PLACE_HISTORY_YEARS}`);
-    type PlacePayload = Awaited<ReturnType<typeof fetchPlaceHistory>>;
-    let data = forceReload
-      ? null
-      : await readCache<PlacePayload>('cachePlaceHistory', placeKey, CACHE_TTL.place);
-    if (!data) {
-      data = await fetchPlaceHistory({
-        lawdCd5: region.lawdCd5,
-        propertyType: publicTradeType.value,
-      });
-      if (data.trades.length > 0 || data.rents.length > 0) {
-        void writeCache('cachePlaceHistory', placeKey, data);
-      }
-    }
+    // 시군구 단지 이력 — 손품조사 · 시장분석과 같은 저장본 하나(cachePlaceHistoryV2, caseTradeAnalysis). 예전엔 여기만 따로 cachePlaceHistory 에 쌓았다(2026-12-02)
+    const data = await loadDistrictHistory(region.lawdCd5, publicTradeType.value, PLACE_HISTORY_YEARS, forceReload);
     const { trades, rents, missedMonths } = data;
     const rows: PlaceRow[] = [
       // 계약해제는 없던 거래다 — 정상거래 · 직거래만 (총 거래건수와 같은 셈)
@@ -3770,19 +3759,10 @@ const fetchDongUnits = async () => {
   unitsState.value = 'fresh';
   const fail = () => { unitsState.value = 'failed'; unitsAuto.value = 0; unitsUpdatedAt.value = ''; };
   try {
-    const region = await resolveRegionFromAddress(address);
-    if (!region?.bCode10) { fail(); return; }
-    const got = await cachedEntryOrStale(
-      'cacheDongUnits',
-      cacheKey(region.bCode10),
-      CACHE_TTL.units,
-      () => fetchDongHouseholds(region.bCode10),
-      (n) => n > 0,
-      // 세대수는 건물이 들어서야 바뀐다 — 한 해까지는 옛 값이어도 쓸 만하다
-      365 * 24 * 60 * 60 * 1000,
-    );
-    if (got.value === null) { fail(); return; }
-    unitsState.value = got.state;
+    // 동 세대수 — 시장분석과 같은 저장본 하나(cacheDongUnitsAll, services/dongUnits). 예전엔 여기만 따로 cacheDongUnits 에 쌓았다(2026-12-02)
+    const got = await dongUnitEntry(address, 'villa');
+    if (!got) { fail(); return; }
+    unitsState.value = 'fresh';
     unitsAuto.value = got.value;
     unitsUpdatedAt.value = updateStamp(got.savedAt);
   } catch {
