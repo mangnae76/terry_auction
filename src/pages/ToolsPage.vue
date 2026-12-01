@@ -8,6 +8,7 @@ import LoanAdvisorPanel from '../components/LoanAdvisorPanel.vue';
 import VatCalcPanel from '../components/VatCalcPanel.vue';
 import LoanCalcPanel from '../components/LoanCalcPanel.vue';
 import RentCalcPanel from '../components/RentCalcPanel.vue';
+import InvestCalcPanel from '../components/InvestCalcPanel.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -21,7 +22,7 @@ const GROUPS: Array<{ title: string; sub: string; tools: Tool[] }> = [
   {
     title: '자금 · 대출', sub: '입찰 전에 내 돈과 대출부터 맞춰 보세요',
     tools: [
-      { key: 'invest', name: '실투자금 분석기', desc: '내 돈으로 얼마짜리 집까지 되는지', color: '#2b6df3', bg: '#eef3ff', soon: true,
+      { key: 'invest', name: '실투자금 분석기', desc: '내 돈으로 얼마짜리 집까지 되는지', color: '#2b6df3', bg: '#eef3ff',
         svg: `<svg viewBox="0 0 24 24" ${A}><ellipse cx="9" cy="6" rx="6" ry="2.5"/><path d="M3 6v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6"/><path d="M3 10v4c0 1.4 2.7 2.5 6 2.5"/><circle cx="17" cy="16" r="3.5"/><path d="m19.5 18.5 2 2"/></svg>` },
       { key: 'loan', name: '대출계산기', desc: '빌릴 수 있는 돈 · 매달 갚을 돈 · 총이자 · DSR', color: '#0f8a6a', bg: '#e9f7f2',
         svg: `<svg viewBox="0 0 24 24" ${A}><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="m10 17 5-6"/><circle cx="10.3" cy="11.3" r="1"/><circle cx="14.7" cy="16.7" r="1"/></svg>` },
@@ -68,6 +69,7 @@ const pick = (t: Tool) => { if (t.soon) return; if (t.path) { void router.push(t
     <VatCalcPanel v-else-if="tab === 'vat'" />
     <LoanCalcPanel v-else-if="tab === 'loan'" />
     <RentCalcPanel v-else-if="tab === 'rent'" />
+    <InvestCalcPanel v-else-if="tab === 'invest'" />
   </div>
 </template>
 
