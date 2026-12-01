@@ -97,7 +97,7 @@ import { bestPlaceOf, complexesOf, complexNearbyOf, complexPointOf, metersBetwee
 import KakaoMapTools from '../components/KakaoMapTools.vue';
 import { areaUnit, aptAreaText, toggleAreaUnit } from '../services/areaUnit';
 import { createMapView, type MapView } from '../services/mapView';
-import { bldCardHtml, bldPopHtml, ME_PIN_HTML, TRADE_DOT, unitPerPy, type PopFacts } from '../services/tradeMarks';
+import { bldCardHtml, bldComboHtml, bldPopHtml, ME_PIN_HTML, TRADE_DOT, unitPerPy, type PopFacts } from '../services/tradeMarks';
 import { geocodeAddress } from '../services/routeOptimizer';
 import {
   eduInfoFiltered500mOf, eduInfoOf, nearbyDisplayOf, naverMapUrl as naverMapUrlOf, pdfNearbyDisplayOf,
@@ -6290,13 +6290,15 @@ let cmpPopKey = '';
 const cmpFacts = new Map<string, PopFacts>();
 /** 건축물대장 주소 — 선정물건 주소의 동 앞부분(시도 · 시군구)에 그 건물 동 · 지번 */
 const cmpAddrOf = (r: { umdNm: string; jibun: string }) => { const a = auction.value?.address ?? ''; const i = r.umdNm ? a.indexOf(r.umdNm) : -1; return `${i > 0 ? a.slice(0, i) : ''}${r.umdNm} ${r.jibun}`.trim(); };
+/** 누른 건물 — 이름표(①등수 · 평단가 · 연식 · 평수, 꼬리 왼쪽 아래) + 오른쪽에 거래 상자. 맨 위에(시설 상자보다 위), 안 누르면 점만(2026-12-01 사용자) */
 const cmpOpenPop = (mv: MapView, r: CmpRow) => {
-  const key = cmpKeyOf(r); cmpPopKey = key;
+  const key = cmpKeyOf(r);
   const kinds = cmpKind.value === '매매' ? ['매매', '직거래'] : ['전세'];
   const deals = r.deals.filter((d) => kinds.includes(d.kind)).map((d) => ({ ymd: d.contractDate, price: d.price, areaM2: d.areaM2 || r.area, floor: d.floor }));
-  const html = (f: PopFacts) => bldPopHtml({ name: r.name || r.jibun, kind: `${cmpKind.value} · 전용 ${r.area}㎡`, deals, year: r.buildYear, facts: f });
+  const card = bldCardHtml({ rank: cmpRankOf.value.get(key), name: r.name || r.jibun, unitMan: unitPerPy(cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, r.area), year: r.buildYear, areaM2: r.area, on: true });
+  const html = (f: PopFacts) => bldComboHtml(card, bldPopHtml({ name: r.name || r.jibun, kind: `${cmpKind.value} · 전용 ${r.area}㎡`, deals, year: r.buildYear, facts: f }));
   const got = cmpFacts.get(key);
-  const h = mv.openPop(r.point!, html(got ?? 'loading'), 'tm');
+  const h = mv.pin(r.point!, { className: 'tm-wrap', html: html(got ?? 'loading'), onClick: () => { /* 상자 안을 눌러도 닫히지 않게 */ }, z: 5000 });
   if (got === undefined) {
     cmpFacts.set(key, 'loading');
     void getBuildingFacts(cmpAddrOf(r)).then((f) => { const v: PopFacts = f ? { year: f.year, households: f.households, elevator: f.elevator, parking: f.parking } : null; cmpFacts.set(key, v); if (cmpPopKey === key) h.setHtml(html(v)); }).catch(() => { cmpFacts.set(key, null); if (cmpPopKey === key) h.setHtml(html(null)); });
@@ -6304,11 +6306,9 @@ const cmpOpenPop = (mv: MapView, r: CmpRow) => {
 };
 const cmpVillaMark = (mv: MapView, r: CmpRow) => {
   const key = cmpKeyOf(r); const on = cmpIsOn(r);
-  const click = () => { cmpPick.value = key; cmpOpenPop(mv, r); };
+  const click = () => { cmpPopKey = key; if (cmpPick.value === key) cmpDraw(); else cmpPick.value = key; };
   if (r.mine) { mv.pin(r.point!, { className: 'tm-me-wrap', html: ME_PIN_HTML, onClick: click, z: 1000 }); return; }
   mv.dot(r.point!, { ...TRADE_DOT, z: on ? 900 : 20, onClick: click });
-  const unit = unitPerPy(cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, r.area);
-  mv.pin(r.point!, { className: 'tm-wrap', html: bldCardHtml({ rank: cmpRankOf.value.get(key), name: r.name || r.jibun, unitMan: unit, year: r.buildYear, areaM2: r.area, on }), onClick: click, z: on ? 1000 : 10 });
 };
 const cmpDraw = () => {
   const mv = cmpMv; if (!mv) return;
@@ -6388,7 +6388,7 @@ const cmpEnsureMap = async () => {
   // 조회하기 전에도 지도는 먼저 — 선정물건 좌표만 알면 그린다(2026-11-12 사용자)
   if (!cmpMvP && el && (cmpRows.value.some((r) => r.point) || cmpMePt.value)) {
     cmpMapHost = el;
-    cmpMvP = createMapView(el, { zoomControl: 'topright', kakaoTools: true, leaflet: { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.25 } }).then((v) => { cmpMv = v; if (v.native) cmpTools.value = markRaw(v.native); v.onClick(() => { cmpPopKey = ''; }); });
+    cmpMvP = createMapView(el, { zoomControl: 'topright', kakaoTools: true, leaflet: { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.25 } }).then((v) => { cmpMv = v; if (v.native) cmpTools.value = markRaw(v.native); v.onClick(() => { if (cmpPopKey) { cmpPopKey = ''; cmpDraw(); } }); });
     if (typeof ResizeObserver !== 'undefined') {
       let w0 = 0; let h0 = 0;
       cmpMapRO = new ResizeObserver(([e]) => { const { width, height } = e.contentRect; if (width === w0 && height === h0) return; const wasZero = !w0 || !h0; w0 = width; h0 = height; if (width && height) { cmpMv?.relayout(); if (wasZero) { cmpFitted = ''; cmpDraw(); } } });

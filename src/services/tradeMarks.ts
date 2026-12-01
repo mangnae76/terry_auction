@@ -1,6 +1,6 @@
 // 지도 위 건물 표시 — 빌라 입지비교 · 시세분석 · 실거래분석이 같이 쓰는 한 벌(2026-12-01 사용자 '점들을 통일성 있게').
 //  · 실거래 점: 파란 점 + 흰 테두리(mapView.dot)
-//  · 이름표(랭킹지도 카드 꼴): 남색 띠에 등수 동그라미 ① + 건물명, 큰 글씨 평단가, 아래 연식 + 작은 평수 칸
+//  · 이름표(랭킹지도 카드 꼴, 꼬리는 왼쪽 아래 — 점 오른쪽 위로 선다): 남색 띠에 등수 동그라미 ① + 건물명, 큰 글씨 평단가, 아래 연식 + 작은 평수 칸
 //  · 점을 누르면 말풍선: 거래연월 · 가격 · 평단가 · 층 최근 3줄 + 연식(년차) · 세대 · 엘베 · 주차(건축물대장)
 //  · 선정물건: 시세분석 '물건' 핀(빨강)
 // 그림 · 글은 여기서만 만든다 — 화면마다 따로 만들지 않기(shared-rules-module-first)
@@ -16,12 +16,13 @@ export const eokText = (won: number) => (!(won > 0) ? '-' : won >= 1e8 ? `${Numb
 export const unitPerPy = (won: number, areaM2: number) => (won > 0 && areaM2 > 0 ? Math.round(won / 1e4 / (areaM2 / PY)) : 0);
 
 /** 이름표 — 점 바로 위에 선다(좌표 = 꼬리 끝) */
-export const bldCardHtml = (o: { rank?: number | null; name: string; unitMan: number; year?: number; areaM2?: number; on?: boolean }) => {
+/** 머리 띠엔 이름 대신 종류(빌라 · 아파트) — 이름은 옆 거래 상자에(2026-12-01 사용자 '빌라 이름 안 써도') */
+export const bldCardHtml = (o: { rank?: number | null; name: string; kind?: string; unitMan: number; year?: number; areaM2?: number; on?: boolean }) => {
   const py = o.areaM2 && o.areaM2 > 0 ? `${Math.round(o.areaM2 / PY)}평` : '';
   return `<div class="tm-card${o.on ? ' on' : ''}">`
-    + `<div class="h">${o.rank ? `<i>${o.rank}</i>` : ''}<b title="${esc(o.name)}">${esc(o.name)}</b></div>`
+    + `<div class="h" title="${esc(o.name)}">${o.rank ? `<i>${o.rank}</i>` : ''}<b>${esc(o.kind ?? '빌라')}</b></div>`
     + `<div class="v">${o.unitMan > 0 ? `${o.unitMan.toLocaleString('ko-KR')}만` : '-'}</div>`
-    + `<div class="n">${o.year ? `${o.year}년` : '연식 -'}${py ? `<em>${py}</em>` : ''}</div></div>`;
+    + `<div class="n">${o.year ? `${o.year}년` : '연식 -'}</div>${py ? `<em class="py">${py}</em>` : ''}</div>`;
 };
 
 /** 선정물건 핀 — 시세분석 '물건'과 같은 빨간 핀(끝이 좌표) */
@@ -47,20 +48,26 @@ export const bldPopHtml = (o: { name: string; kind: string; deals: PopDeal[]; ye
     + `<div class="f">${facts}</div></div>`;
 };
 
+/** 누른 건물 — 이름표(꼬리 왼쪽 아래가 점) 오른쪽에 거래 상자를 붙인 한 덩어리 */
+export const bldComboHtml = (cardHtml: string, popHtml: string) => `<div class="tm-combo">${cardHtml}<div class="tm-side">${popHtml}</div></div>`;
+
 // ===== 그림 꼴 — 한 번만 문서에 붙인다 =====
 const CSS = [
   '.tm-wrap{width:0;height:0;position:relative}',
-  '.tm-card{position:absolute;left:0;bottom:9px;transform:translateX(-50%);display:flex;flex-direction:column;min-width:74px;border:2px solid #1e3a8a;border-radius:8px;background:#fff;cursor:pointer;font-family:inherit;white-space:nowrap}',
-  '.tm-card::after{content:"";position:absolute;left:50%;bottom:-6px;width:8px;height:8px;margin-left:-4px;background:#fff;border-right:2px solid #1e3a8a;border-bottom:2px solid #1e3a8a;transform:rotate(45deg)}',
+  '.tm-card{position:absolute;left:-12px;bottom:9px;display:flex;flex-direction:column;min-width:74px;border:2px solid #1e3a8a;border-radius:8px;background:#fff;cursor:pointer;font-family:inherit;white-space:nowrap}',
+  '.tm-card::after{content:"";position:absolute;left:12px;bottom:-6px;width:8px;height:8px;margin-left:-4px;background:#fff;border-right:2px solid #1e3a8a;border-bottom:2px solid #1e3a8a;transform:rotate(45deg)}',
   '.tm-card .h{display:flex;align-items:center;justify-content:center;gap:3px;padding:3px 6px 0;background:#1e3a8a;color:#fff;border-radius:5px 5px 0 0;max-width:120px}',
   '.tm-card .h i{flex:none;display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#fff;color:#1e3a8a;font-style:normal;font-size:10px;font-weight:800}',
   '.tm-card .h b{font-size:11px;font-weight:700;overflow:hidden;text-overflow:ellipsis}',
   '.tm-card .v{padding:1px 6px 3px;background:#1e3a8a;color:#fff;font-size:14px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}',
   '.tm-card .n{display:flex;align-items:center;justify-content:center;gap:4px;padding:2px 6px;font-size:11px;font-weight:700;color:#111827;border-radius:0 0 6px 6px;font-variant-numeric:tabular-nums}',
-  '.tm-card .n em{font-style:normal;padding:0 4px;border-radius:3px;background:#e8f0ff;color:#2b6df3;font-size:10px;font-weight:700}',
+  '.tm-card .py{position:absolute;right:-12px;bottom:-9px;padding:1px 6px;border-radius:999px;border:1.5px solid #fff;background:#e8f0ff;color:#2b6df3;font-style:normal;font-size:10px;font-weight:800;line-height:14px;z-index:1}',   /* 평수 — 알약으로 오른쪽 아래 모서리에 걸침 */
   '.tm-card.on{border-color:#e03131;z-index:5}.tm-card.on .h,.tm-card.on .v{background:#e03131}.tm-card.on::after{border-color:#e03131}',
   '.tm-me-wrap{width:0;height:0;position:relative;cursor:pointer}.tm-me{position:absolute;left:-16px;top:-30px;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}',
   '.kpop.tm{margin-bottom:14px;padding:10px 12px}',
+  '.tm-combo{position:absolute;left:-12px;bottom:9px;display:flex;align-items:flex-end;gap:6px}',
+  '.tm-combo .tm-card{position:relative;left:auto;bottom:auto}',
+  '.tm-side{background:#fff;border:1.5px solid #c9d3e3;border-radius:8px;padding:8px 10px;cursor:default}',
   '.tm-pop{font-size:13px;color:#111827;white-space:nowrap}',
   '.tm-pop .t{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.tm-pop .t b{font-size:14px;font-weight:800}.tm-pop .t span{font-size:12px;color:#6b7280}',
   '.tm-pop table{border-collapse:collapse;font-variant-numeric:tabular-nums}',
