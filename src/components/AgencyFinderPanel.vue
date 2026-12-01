@@ -29,7 +29,7 @@ watch(lawd, async (v, old) => {
   if (old !== undefined && v !== old) picked.value = [];
   dongList.value = v ? await dongsOfSgg(v) : [];
 }, { immediate: true });
-const dongLabel = computed(() => (!picked.value.length ? '읍면동 선택' : picked.value.length <= 2 ? picked.value.join(' · ') : `${picked.value.slice(0, 2).join(' · ')} 외 ${picked.value.length - 2}`));
+const dongLabel = computed(() => (!picked.value.length ? '읍면동 선택' : picked.value.length === 1 ? picked.value[0] : `${picked.value[0]} 외 ${picked.value.length - 1}`));   // 한 줄 칸이 좁아 '검암동 외 1'
 const togglePick = (n: string) => { picked.value = picked.value.includes(n) ? picked.value.filter((x) => x !== n) : [...picked.value, n]; };
 const pickAll = () => { picked.value = dongList.value.map((d) => d.name); };
 const pickNone = () => { picked.value = []; };
@@ -240,9 +240,10 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 .af { display: grid; gap: 12px; }
 .af-card { background: #fff; border-radius: 12px; padding: 16px 20px; }
 .af-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 0 12px; border-bottom: 1px solid #e3e8f0; margin: 0 0 4px; }
-.af-bar > select.af-in { flex: 0 0 calc((100% - 16px) / 3); min-width: 0; }   /* 첫 줄 시도 · 시군구 · 읍면동 3등분(2026-12-01 사용자), 둘째 줄 상호 · 찾기 */
-.af-bar .af-dong { flex: 0 0 calc((100% - 16px) / 3); min-width: 0; } .af-bar .af-dong-btn { width: 100%; min-width: 0; }
-.af-bar .af-q { flex: 1 1 0; min-width: 0; } .af-bar .af-go { flex: 0 0 auto; }
+.af-bar { flex-wrap: nowrap; gap: 6px; }   /* 시도 · 시군구 · 읍면동 · 상호 · 찾기 한 줄(2026-12-01 사용자) */
+.af-bar > select.af-in { flex: 1 1 0; min-width: 0; padding: 0 6px; font-size: 13.5px; }
+.af-bar .af-dong { flex: 1.3 1 0; min-width: 0; } .af-bar .af-dong-btn { width: 100%; min-width: 0; padding: 0 8px; font-size: 13.5px; }
+.af-bar .af-q { flex: 0.9 1 0; min-width: 0; padding: 0 8px; font-size: 13.5px; } .af-bar .af-go { flex: 0 0 auto; padding: 0 14px; }
 .af-tabs .af-src { margin-left: auto; font-size: 12.5px; color: #6b7280; white-space: nowrap; } .af-tabs .af-src.warn { color: #b45309; white-space: normal; text-align: right; }
 .af-in { height: 36px; border: 1px solid #dfe4ec; border-radius: 8px; padding: 0 10px; font: inherit; font-size: 14px; background: #fff; color: #111827; min-width: 150px; }
 .af-in.ph { color: #9aa3b2; }
