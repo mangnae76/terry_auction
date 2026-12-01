@@ -6308,8 +6308,7 @@ const cmpOpenPop = (mv: MapView, r: CmpRow) => {
   // 아직 못 받은 건물도 '불러오는 중' 없이 — 목록에 있는 연식 · 엘베를 먼저 보이고, 세대 · 주차는 받는 대로 채운다(2026-12-01 사용자)
   const first: PopFacts = got && got !== 'loading' ? got : { year: r.buildYear || undefined, elevator: cmpElevs.value[key] ?? undefined };
   const h = mv.pin(r.point!, { className: 'tm-wrap', html: html(first), onClick: () => { /* 상자 안을 눌러도 닫히지 않게 */ }, z: 5000 });
-  if (got === undefined || got === 'loading') {
-    if (got === 'loading') return;
+  if (got === undefined) {
     cmpFacts.set(key, 'loading');
     void getBuildingFacts(cmpAddrOf(r)).then((f) => { const v: PopFacts = f ? { year: f.year, households: f.households, elevator: f.elevator, parking: f.parking } : null; cmpFacts.set(key, v); if (cmpPopKey === key) h.setHtml(html(v)); }).catch(() => { cmpFacts.set(key, null); if (cmpPopKey === key) h.setHtml(html(null)); });
   }
@@ -6560,6 +6559,23 @@ const cmpViewRows = computed(() => {
   if (!cmpHold.value) { cmpShown = cmpRows.value; return cmpRows.value; }
   return cmpShown.length ? cmpShown : cmpRows.value.filter((r) => r.mine);
 });
+// 지도 거래 상자용 건축물대장(연식 · 세대 · 엘베 · 주차) — 지도에 그린 건물을 미리 한 번에(저장본으로 그릴 때도). 같은 공용 캐시라 대부분 바로 온다.
+// 누를 때 받던 것을 없앴다(2026-12-01 사용자 '이미 있는 걸 왜 또 받아, 너무 느려')
+let cmpFactsRun = 0;
+watch(() => (isApartment.value || !webEmbed ? '' : cmpViewRows.value.filter((r) => r.point).map((r) => cmpKeyOf(r)).join(',')), async () => {
+  if (isApartment.value || !webEmbed || !supRegion.value) return;
+  const run = ++cmpFactsRun;
+  const need = cmpViewRows.value.filter((r) => r.point && !cmpFacts.has(cmpKeyOf(r)));
+  if (!need.length) return;
+  need.forEach((r) => cmpFacts.set(cmpKeyOf(r), 'loading'));
+  await loadBuildingFacts(need, cmpAddr, 8, () => run === cmpFactsRun, (c, f) => {
+    const k = cmpKeyOf(c);
+    cmpFacts.set(k, f ? { year: f.year, households: f.households, elevator: f.elevator, parking: f.parking } : null);
+    if (f && !(k in cmpElevs.value)) cmpElevs.value = { ...cmpElevs.value, [k]: f.elevator };
+    if (cmpPopKey === k) cmpDraw();
+  });
+  if (run !== cmpFactsRun) need.forEach((r) => { if (cmpFacts.get(cmpKeyOf(r)) === 'loading') cmpFacts.delete(cmpKeyOf(r)); });
+}, { immediate: true });
 /** 리스트가 바뀔 때 보던 자리 지키기 — 필터 위치를 바뀌기 전에 재고(pre), 그린 뒤 밀렸으면(페이지가 짧아져 끌어올려진 것) 그만큼 아래를 받쳐 되돌린다 */
 const cmpBarRef = ref<{ $el?: HTMLElement } | null>(null);
 const cmpSpacerEl = ref<HTMLElement | null>(null);
