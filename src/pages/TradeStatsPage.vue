@@ -1219,7 +1219,7 @@ onMounted(async () => {
 /* 지도 카드 — 위 띠(순위 · 이름 + 큰 값)는 단계 색, 아래 흰 줄은 거래건수 */
 :global(.trade-map-pin.card) { position: relative; display: inline-flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; border-radius: 9px; border: 2px solid var(--c); background: #fff; color: #111827; min-width: 74px; overflow: visible; }
 :global(.trade-map-pin.card .cd-h) { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 8px 0; background: var(--c); color: var(--t); border-radius: 6px 6px 0 0; }
-:global(.trade-map-pin.card .cd-h i) { width: 16px; height: 16px; font-size: 10px; background: #fff; color: #1e3a8a; }
+:global(.trade-map-pin.card .cd-h i) { width: 13px; height: 13px; font-size: 9.5px; line-height: 13px; background: #fff; color: #1e3a8a; }   /* 등수 동그라미 — 숫자에 맞게 작게(2026-12-01 사용자, 매매수요 지도와 같은 치수) */
 :global(.trade-map-pin.card .cd-h b) { font-size: 11px; font-weight: 800; }
 :global(.trade-map-pin.card .cd-v) { padding: 2px 8px 4px; background: var(--c); color: var(--t); font-size: 13px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
 :global(.trade-map-pin.card .cd-n) { padding: 3px 8px; font-size: 11px; font-weight: 700; text-align: center; color: #111827; font-variant-numeric: tabular-nums; border-radius: 0 0 7px 7px; }
