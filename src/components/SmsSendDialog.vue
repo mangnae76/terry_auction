@@ -50,7 +50,7 @@ const copyNums = async () => { try { await navigator.clipboard.writeText(mobiles
       <header><b>문자 보내기</b><button type="button" class="x" aria-label="닫기" @click="emit('close')">×</button></header>
       <p class="to">받는 사람 <b>{{ mobiles.length }}명</b><span v-if="skipped"> · 휴대전화가 아닌 {{ skipped }}곳은 뺐습니다</span></p>
       <div class="chips"><span v-for="m in mobiles.slice(0, 12)" :key="m.phone">{{ m.name }}</span><span v-if="mobiles.length > 12">외 {{ mobiles.length - 12 }}</span></div>
-      <textarea v-model="body" rows="6" maxlength="1000" placeholder="보낼 문구 — 이 브라우저에 남아 다음에도 그대로 씁니다" />
+      <textarea v-model="body" rows="6" maxlength="1000" placeholder="보낼 문구 입력" />
       <ul class="warn">
         <li>내 휴대폰 문자앱으로 보냅니다. 마이턴이 보내지 않으며, 가입한 요금제에 따라 문자 요금이 나올 수 있습니다(장문 · 여러 명은 더 나올 수 있음).</li>
         <li>영업 · 홍보 문자는 '(광고)' 표기, 수신거부 안내, 밤 9시~아침 8시 발송 금지 등 광고성 문자 규정을 지켜 주세요.</li>

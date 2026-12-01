@@ -199,7 +199,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
               <label v-for="d in dongList" :key="d.code" :class="{ on: picked.includes(d.name) }"><input type="checkbox" :checked="picked.includes(d.name)" @change="togglePick(d.name)" />{{ d.name }}</label>
             </div>
           </div>
-          <input v-model="nameQ" class="af-in af-q" placeholder="상호" />
+          <input v-model="nameQ" class="af-in af-q" placeholder="상호 입력" />
           <button type="button" class="af-go" :disabled="!canSearch" @click="search">{{ loading ? '찾는 중' : '찾기' }}</button>
         </div>
 
@@ -249,8 +249,8 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
                 <tr v-for="a in favShown" :key="a.id">
                   <td class="c"><input v-model="favChecked" type="checkbox" :value="a.id" /></td>
                   <td class="c"><button type="button" class="af-star on" aria-label="등록 빼기" @click="removeFav(a)">★</button></td>
-                  <td class="nm" :title="a.name"><b>{{ bookName(a.name) }}</b><div class="af-ln"><span class="ph">{{ phoneText(a.phone) }}</span><span class="ad">{{ a.addr ? a.addr.replace(/^\S+\s\S+\s/, '') : (a.region || '') }}</span></div><input class="af-memo mobin" :class="{ mob: isMobile(a.mobile || '') }" :value="a.mobile || ''" inputmode="tel" placeholder="휴대폰 직접 적기" @change="setField(a, 'mobile', ($event.target as HTMLInputElement).value)" /></td>
-                  <td class="fv"><div class="af-fv"><div class="af-rate"><template v-for="(pr, pi) in RATING_PAIRS" :key="pi"><span v-if="pi" class="sep" /><button v-for="t in pr" :key="t" type="button" :class="{ on: ratingTags(a.rating).includes(t), bad: t === '불친절' || t === '소극' }" @click="setField(a, 'rating', toggleRating(a.rating, t))">{{ t }}</button></template></div><input class="af-memo" :value="a.deal || ''" placeholder="협의 — 입금 · 매도 조건 등" @change="setField(a, 'deal', ($event.target as HTMLInputElement).value)" /></div></td>
+                  <td class="nm" :title="a.name"><b>{{ bookName(a.name) }}</b><div class="af-ln"><span class="ph">{{ phoneText(a.phone) }}</span><span class="ad">{{ a.addr ? a.addr.replace(/^\S+\s\S+\s/, '') : (a.region || '') }}</span></div><input class="af-memo mobin" :class="{ mob: isMobile(a.mobile || '') }" :value="a.mobile || ''" inputmode="tel" placeholder="휴대폰 입력" @change="setField(a, 'mobile', ($event.target as HTMLInputElement).value)" /></td>
+                  <td class="fv"><div class="af-fv"><div class="af-rate"><template v-for="(pr, pi) in RATING_PAIRS" :key="pi"><span v-if="pi" class="sep" /><button v-for="t in pr" :key="t" type="button" :class="{ on: ratingTags(a.rating).includes(t), bad: t === '불친절' || t === '소극' }" @click="setField(a, 'rating', toggleRating(a.rating, t))">{{ t }}</button></template></div><input class="af-memo" :value="a.deal || ''" placeholder="협의 내용 입력" @change="setField(a, 'deal', ($event.target as HTMLInputElement).value)" /></div></td>
                 </tr>
                 <tr v-if="!favShown.length"><td colspan="4" class="af-empty">지역목록에서 ☆를 누르면 여기에 모입니다</td></tr>
               </tbody>

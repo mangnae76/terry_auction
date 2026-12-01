@@ -32,7 +32,7 @@ const copy = async (d: LoanAdvisor) => { try { await navigator.clipboard.writeTe
     <div class="la-card">
       <div class="la-bar">
         <h3>대출상담사 찾기<small>경락잔금 · 일반 대출 상담 연락처 · 회원 전용</small></h3>
-        <span class="la-right"><input v-model="q" class="la-q" placeholder="이름 · 비고 · 번호로 찾기" /><button type="button" class="la-sms" :disabled="!picked.length" @click="openSms">문자보내기{{ picked.length ? ` ${picked.length}` : '' }}</button></span>
+        <span class="la-right"><input v-model="q" class="la-q" placeholder="이름 · 번호 입력" /><button type="button" class="la-sms" :disabled="!picked.length" @click="openSms">문자보내기{{ picked.length ? ` ${picked.length}` : '' }}</button></span>
       </div>
       <div v-if="groups.length > 1" class="la-chips">
         <button type="button" :class="['la-chip', { on: !groupF }]" @click="groupF = ''">전체 {{ items.length }}</button>

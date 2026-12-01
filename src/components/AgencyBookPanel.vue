@@ -129,11 +129,11 @@ defineExpose({ save, dirty });
         <div v-else class="agb-line">
           <label class="agb-fld region">
             <small>지역</small>
-            <input v-model="row.region" class="agb-input" :placeholder="webEmbed ? '지역' : '동네'" @input="touch" />
+            <input v-model="row.region" class="agb-input" :placeholder="webEmbed ? '지역 입력' : '동네'" @input="touch" />
           </label>
           <label class="agb-fld name">
             <small>상호</small>
-            <input v-model="row.name" class="agb-input" :placeholder="webEmbed ? '상호' : '상호 입력'" @input="touch" />
+            <input v-model="row.name" class="agb-input" placeholder="상호 입력" @input="touch" />
           </label>
           <label class="agb-fld">
             <small>연락처</small>
@@ -143,7 +143,7 @@ defineExpose({ save, dirty });
                 class="agb-input"
                 :class="{ dial: telHref(row.phone) }"
                 inputmode="tel"
-                placeholder="010-0000-0000"
+                placeholder="연락처 입력"
                 @input="setPhone(row, $event.target as HTMLInputElement)"
               />
               <a v-if="telHref(row.phone)" class="agb-call" :href="telHref(row.phone)" aria-label="전화 걸기">
@@ -153,7 +153,7 @@ defineExpose({ save, dirty });
           </label>
           <label v-if="webEmbed" class="agb-fld">
             <small>휴대폰</small>
-            <input :value="row.mobile || ''" class="agb-input" inputmode="tel" placeholder="휴대폰" @input="setMobile(row, $event.target as HTMLInputElement)" />
+            <input :value="row.mobile || ''" class="agb-input" inputmode="tel" placeholder="휴대폰 입력" @input="setMobile(row, $event.target as HTMLInputElement)" />
           </label>
           <button type="button" class="agb-del" aria-label="업체 빼기" @click="removeRow(i)">×</button>
         </div>
@@ -167,7 +167,7 @@ defineExpose({ save, dirty });
         </label>
         <div v-if="webEmbed" class="agb-rate deal">
           <span class="lab">협의</span>
-          <input v-model="row.deal" class="agb-input" placeholder="이 업체와 협의한 내용(입금 · 매도 조건 등)" @input="touch" />
+          <input v-model="row.deal" class="agb-input" placeholder="협의 내용 입력" @input="touch" />
         </div>
       </article>
 

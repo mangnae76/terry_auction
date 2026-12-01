@@ -203,7 +203,7 @@ const rangeText = (row: AgencyRow, g: { from: MoneyKey; to: MoneyKey }) => {
                     <span class="nm">{{ p.name }}</span><span class="ds">{{ p.distance }}</span>
                   </li>
                   <li class="adp-agency-manual" @click.stop>
-                    <input v-model="manualName" placeholder="직접 적기 — 상호 적고 Enter" @keydown.enter.prevent="pickManual(row)" />
+                    <input v-model="manualName" placeholder="상호 입력" @keydown.enter.prevent="pickManual(row)" />
                     <button type="button" :disabled="!manualName.trim()" @click="pickManual(row)">넣기</button>
                   </li>
                 </template>

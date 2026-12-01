@@ -114,7 +114,7 @@ const barW = (v: number) => (Number.isFinite(v) && v > 0 ? Math.min(100, (v / yM
           <label class="fld"><span>취득세율</span><div class="inw"><input v-model.number="acqPct" inputmode="decimal" /><i>%</i></div><small>{{ won(acq) }} · 상가 · 오피스텔 4.6%</small></label>
         </div>
         <div class="rc-grid c5">
-          <label v-for="c in COSTS" :key="c.k" class="fld sm"><span>{{ c.k }}</span><div class="inw"><input v-model="c.m.value" inputmode="numeric" placeholder="0" /><i>만</i></div></label>
+          <label v-for="c in COSTS" :key="c.k" class="fld sm"><span>{{ c.k }}</span><div class="inw"><input v-model="c.m.value" inputmode="numeric" placeholder="입력" /><i>만</i></div></label>
         </div>
         <div class="rc-sec">월세</div>
         <div class="rc-grid">
