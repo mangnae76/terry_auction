@@ -317,7 +317,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 .af-tbl td.nm { vertical-align: top; }
 .af-ln { display: flex; justify-content: space-between; gap: 8px; margin: 3px 0 5px; font-size: 12px; color: #6b7280; }
 .af-ln .ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; } .af-ln .ph { flex: none; font-variant-numeric: tabular-nums; }
-.af-tbl td.nm .af-memo { width: 100%; box-sizing: border-box; } .af-tbl .af-memo.mob { color: #15803d; font-weight: 700; }
+.af-tbl td.nm .af-memo { width: 100%; box-sizing: border-box; } .af-tbl .af-memo.mob { color: #2b6df3; font-weight: 400; }
 .af-tbl td:nth-child(3) b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .af-tbl td.ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .af-tbl th { position: sticky; top: 0; z-index: 1; text-align: left; padding: 8px 6px; background: #f7f9fc; border-bottom: 1px solid #e3e8f0; font-size: 12px; font-weight: 700; color: #6b7280; white-space: nowrap; }
@@ -331,7 +331,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 .af-tbl tr.fav td { background: #fffbf0; }
 .af-tbl tr.focus td { box-shadow: inset 0 -2px 0 #2b6df3; }
 .af-tbl .ph { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.af-tbl .mob { color: #15803d; font-weight: 700; }
+.af-tbl .mob { color: #2b6df3; font-weight: 400; }   /* 휴대폰 — 파랑, 굵기 없음(2026-12-01 사용자) */
 .af-tbl td.bs { font-size: 13px; color: #374151; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .af-tbl .dim { color: #c0c6d0; }
 .af-st { display: block; font-style: normal; font-size: 11px; font-weight: 700; color: #c92a2a; }
 .af-tbl .af-memo.mobin { font-variant-numeric: tabular-nums; }
