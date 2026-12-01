@@ -1148,15 +1148,16 @@ const addDot = (key: string, at: LatLng, color: string, z: number, onZ: number, 
 };
 // ===== 건물 박스(매매수요 지도와 같은 tradeMarks 박스, 2026-12-01 사용자) — 가까이 볼 때(TM_CARD_LEVEL 이하)만, 화면 안(+30%) 것만 붙인다.
 // HTML 상자는 붙일 때마다 카카오가 크기를 재 수백 개면 멈췄다 — 그래서 점은 그대로 두고 박스만 보이는 데 따라 붙이고 뗀다
-type CardSpec = { at: LatLng; html: () => string; onClick: () => void; pri: number };
+type CardSpec = { at: LatLng; html: () => string; onClick: () => void; pri: number; cls?: string };
 const cardSpecs = new Map<string, CardSpec>();
 /** 박스 한 판(mapView.cardLayer) — 박스를 하나씩 붙이면 하나마다 화면 모양 계산이 돌아 확대 한 번에 0.8초 멈췄다 */
 let cardLayer: CardLayer | null = null; let cardSig = '';
 /** 박스 숫자 — 평균에서 뺀(제외) 거래는 빼고, 다 뺐으면 원래 값을 회색으로. 평단가는 결론 '평균 평당가'와 같은 셈(거래마다 평당가의 평균) */
-const cardHtmlOf = (name: string, list: PriceRow[]) => {
+const cardHtmlOf = (name: string, list: PriceRow[], mine?: { year: number; areaM2: number }) => {
   const off = webEmbed && list.every((r) => isOff(r));
   const live = off ? list : list.filter((r) => !isOff(r));
   const avg = (f: (r: PriceRow) => number) => live.reduce((t, r) => t + f(r), 0) / (live.length || 1);
+  if (mine) return bldCardHtml({ name, unitMan: live.length ? Math.round(avg((r) => r.perPy) / 1e4) : 0, priceWon: live.length ? avg((r) => r.price) : 0, year: mine.year || undefined, areaM2: mine.areaM2, mine: true });   // 선정물건 — 같은 건물 거래(없으면 '-'), 연식 · 평수는 물건 자료(매매수요 빨간 박스와 같게)
   return bldCardHtml({ name, unitMan: Math.round(avg((r) => r.perPy) / 1e4), priceWon: avg((r) => r.price), year: live.find((r) => r.buildYear)?.buildYear, areaM2: avg((r) => r.areaM2), off });
 };
 const addCard = (key: string, at: LatLng, name: string, list: PriceRow[], onClick: () => void) => { cardSpecs.set(key, { at, html: () => cardHtmlOf(name, list), onClick, pri: list.filter((r) => !isOff(r)).length * 1e5 - (list[0]?.dist ?? 0) }); };
@@ -1175,8 +1176,8 @@ const syncCards = () => {
   // 보이는 것 가운데 고른 건물 → 거래 많은 → 가까운 차례로 놓고, 겹치는 박스는 뺀다(점은 그대로)
   const f = focus.value;
   const cand = [...cardSpecs.entries()].filter(([, c]) => inView(c.at)).sort(([ka, a], [kb, b]) => (kb === f ? 1 : 0) - (ka === f ? 1 : 0) || b.pri - a.pri);
-  const keep = declutterCards(cand.map(([key, c]) => ({ key, p: mv!.toPoint(c.at) ?? { x: -1e5, y: -1e5 } })));
-  const list = [...keep].map((k) => ({ key: k, at: cardSpecs.get(k)!.at, html: cardSpecs.get(k)!.html(), z: k === f ? 2 : 0 }));
+  const keep = declutterCards(cand.map(([key, c]) => { const pt = mv!.toPoint(c.at) ?? { x: -1e5, y: -1e5 }; return { key, p: c.cls?.includes('tm-up') ? { x: pt.x, y: pt.y - 29 } : pt }; }));   // 선정물건 박스는 핀 위(29px)
+  const list = [...keep].map((k) => ({ key: k, at: cardSpecs.get(k)!.at, cls: cardSpecs.get(k)!.cls, html: cardSpecs.get(k)!.html(), z: k === f ? 2 : k === '__me' ? 1 : 0 }));
   // 끌기만 했으면(같은 박스 · 같은 글) 그대로 — 판이 지도와 같이 움직인다
   const sig = list.map((x) => `${x.key}|${x.z}|${x.html}`).join('\n');
   if (sig === cardSig) return;
@@ -1314,6 +1315,13 @@ const drawMap = () => {
       addDot(`a:${a.i}`, aucSpot(a), sold ? DOT.sold : DOT.un, 2, 60, () => { popFromMap = true; meOpen.value = false; focus.value = ''; focusAuc.value = focusAuc.value === a.i ? null : a.i; });
     });
     if (!props.dongOnly) mv.pin(m, { className: 'cmp-bub mkd me', html: '<svg class="mk-me" data-j="__me" viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>', onClick: () => { popFromMap = true; focus.value = ''; focusAuc.value = null; meOpen.value = !meOpen.value; }, z: 1000 });
+    // 선정물건 빨간 박스(매매수요와 같게, 2026-12-01 사용자 '빠뜨린 것') — 핀 머리 위에 선다(tm-up), 늘 먼저 놓는다
+    if (!props.dongOnly) {
+      const meRows = (webEmbed ? kindRows.value : colFilter.rows.value).filter((r) => r.same);
+      const meNm = res.value?.price?.name || sameRaw.value[0]?.name || myLabel.value;
+      const meClick = () => { popFromMap = true; focus.value = ''; focusAuc.value = null; meOpen.value = !meOpen.value; };
+      cardSpecs.set('__me', { at: m, cls: 'tm-wrap tm-up', html: () => cardHtmlOf(meNm, meRows, { year: me.value.year, areaM2: me.value.areaM2 }), onClick: meClick, pri: Number.MAX_SAFE_INTEGER });
+    }
     onKey = ''; syncOn(); drawFocusParcel(); syncCards();
     return;
   }
