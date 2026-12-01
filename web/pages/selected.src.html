@@ -1620,6 +1620,15 @@ html.mk-map-lock :is(.foot, .foot-note) { display: none; }
 :root { --gnb-h: 57px; --subtab-h: 43px; --stick-top: env(safe-area-inset-top, 0px); }
 /* 세로 스크롤바 자리는 늘 잡아 둔다 — 랭킹지도처럼 스크롤을 잠그는 화면으로 오갈 때 스크롤바가 생겼다 없어지며 화면 전체가 좌우로 움직였다(2026-11-03) */
 html { scrollbar-gutter: stable; overflow-anchor: none; }   /* 스크롤 고정점 끔 — 필터로 리스트 · 표가 줄면 브라우저가 화면을 끌어올려 보던 자리에서 밀렸다(2026-11-12 사용자). 화면이 직접 자리를 지킨다 */
+/* 공통 규칙(2026-12-01 사용자) — 스크롤 막대는 둥근 모서리 안쪽에서: 위아래(가로 막대는 좌우)를 10px 띄워 판 모서리를 네모로 깎지 않게, 막대는 얇게 · 둥글게. 창 전체(html) 막대는 그대로 */
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: #cfd6e2; border-radius: 4px; border: 2px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb:hover { background: #aeb8c8; background-clip: padding-box; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-track:vertical { margin: 10px 0; }
+*::-webkit-scrollbar-track:horizontal { margin: 0 10px; }
+*::-webkit-scrollbar-corner { background: transparent; }
+html::-webkit-scrollbar { width: auto; height: auto; } html::-webkit-scrollbar-track:vertical { margin: 0; } html::-webkit-scrollbar-thumb { border: 0; border-radius: 0; background: #c1c7d2; }
 html.ta-leaving body { visibility: hidden; }   /* 로그아웃 중 — 대문으로 갈 때까지 화면을 가린다 */
 /* 엣지 — 비밀번호 칸에 브라우저가 붙이는 '보기' 눈 단추를 숨긴다(우리 눈 단추와 둘이 나왔다, 2026-11-07) */
 input[type="password"]::-ms-reveal, input[type="password"]::-ms-clear { display: none; }
