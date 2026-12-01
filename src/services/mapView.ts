@@ -348,12 +348,50 @@ const leafletView = (el: HTMLElement, opts: MapOpts): MapView => {
 // 지도는 카카오맵만(2026-11-30 사용자: 브이월드가 나오면 안 된다). 예전 브라우저 저장값(mapProvider = vworld)도 따르지 않는다.
 // 카카오 키가 아예 없을 때(개발 환경)만 브이월드
 /** el 에 지도를 만든다 — 카카오가 늦으면 브이월드로 바꾸지 않고 올 때까지 다시 기다린다 */
+// ===== 지도 규칙(2026-12-01 사용자 '지도 넣을 때 규칙') — 모든 카카오 지도에 자동 =====
+// 줌아웃은 지도 조각이 없는 빈 바다 · 흰 칸이 보이지 않는 데까지만(한국 전체가 최대, 큰 화면이면 더 일찍 멈춤), 끌어도 범위 안.
+/** 멀리 보기 한도 — 카카오 13단계(한국 전체) */
+export const MAX_LEVEL = 13;
+/** 지도 조각이 있는 범위(카카오) — 이 밖이 화면에 들어오면 빈 바다 · 흰 칸이 보인다 */
+export const TILE_BOX = { s: 31.5, w: 117.0, n: 43.5, e: 137.0 };
+/** 줌아웃은 지도 끝이 안 보이는 데까지만(2026-12-01 사용자: 큰 화면에선 13단계도 끝이 보였다).
+ *  확대 단계가 바뀌거나 창 크기가 바뀌면 보이는 범위를 재서, 끝이 보이면 한 단계 당기고 그 단계를 최대로 묶는다.
+ *  끌어서 끝이 보이면 범위 안으로 되돌린다 */
+export const keepInTiles = (native: unknown) => {
+  type LL = { getLat: () => number; getLng: () => number };
+  const nat = native as { k: { event: { addListener: (m: unknown, e: string, f: () => void) => void }; LatLng: new (a: number, b: number) => unknown }; map: { getLevel: () => number; setLevel: (n: number) => void; setMaxLevel: (n: number) => void; getBounds: () => { getSouthWest: () => LL; getNorthEast: () => LL }; getCenter: () => LL; setCenter: (c: unknown) => void } };
+  const out = () => { const b = nat.map.getBounds(); const sw = b.getSouthWest(); const ne = b.getNorthEast(); return { sw, ne, bad: sw.getLat() < TILE_BOX.s || sw.getLng() < TILE_BOX.w || ne.getLat() > TILE_BOX.n || ne.getLng() > TILE_BOX.e }; };
+  let busy = false;
+  const check = () => {
+    if (busy) return; busy = true;
+    try {
+      let o = out();
+      // 보이는 폭 · 높이가 조각 범위보다 크면 — 당긴다(그 단계를 최대로)
+      while (o.bad && (o.ne.getLng() - o.sw.getLng() > TILE_BOX.e - TILE_BOX.w || o.ne.getLat() - o.sw.getLat() > TILE_BOX.n - TILE_BOX.s) && nat.map.getLevel() > 6) {
+        const lv = nat.map.getLevel() - 1; nat.map.setMaxLevel(lv); nat.map.setLevel(lv); o = out();
+      }
+      // 범위 밖으로 끌렸으면 — 가운데를 안으로
+      if (o.bad) {
+        const c = nat.map.getCenter(); const hw = (o.ne.getLng() - o.sw.getLng()) / 2; const hh = (o.ne.getLat() - o.sw.getLat()) / 2;
+        const lat = Math.min(TILE_BOX.n - hh, Math.max(TILE_BOX.s + hh, c.getLat())); const lng = Math.min(TILE_BOX.e - hw, Math.max(TILE_BOX.w + hw, c.getLng()));
+        if (Math.abs(lat - c.getLat()) > 1e-6 || Math.abs(lng - c.getLng()) > 1e-6) nat.map.setCenter(new nat.k.LatLng(lat, lng));
+      }
+    } finally { busy = false; }
+  };
+  nat.k.event.addListener(nat.map, 'idle', check);
+  window.addEventListener('resize', () => { nat.map.setMaxLevel(MAX_LEVEL); window.setTimeout(check, 200); });
+  window.setTimeout(check, 300);
+};
 export const createMapView = async (el: HTMLElement, opts: MapOpts = {}): Promise<MapView> => {
   if (!KAKAO_KEY) return leafletView(el, opts);
   for (;;) {
     const k = await loadKakaoMaps();
     if (k) {
-      try { return kakaoView(k, el, opts); } catch { /* 만들다 실패 — 잠깐 뒤 다시 */ }
+      try {
+        const v = kakaoView(k, el, opts);
+        if (v.native) { try { (v.native.map as unknown as { setMaxLevel: (n: number) => void }).setMaxLevel(MAX_LEVEL); keepInTiles(v.native); } catch { /* 규칙을 못 걸어도 지도는 쓴다 */ } }
+        return v;
+      } catch { /* 만들다 실패 — 잠깐 뒤 다시 */ }
     }
     await new Promise((r) => setTimeout(r, 800));
   }

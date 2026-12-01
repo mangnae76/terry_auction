@@ -317,8 +317,7 @@ const ensureMap = async () => {
       .then((v) => {
         mv = v; if (v.native) kTools.value = markRaw(v.native); if (last) v.fitPoints(last, webEmbed ? 12 : 40, 14, false);
         // 멀리 보기는 한국 전체까지만(카카오 13단계) — 더 빼면 지도 조각이 없는 빈 바다 · 흰 칸이 보였다(2026-12-01 사용자)
-        if (v.native) (v.native.map as unknown as { setMaxLevel: (n: number) => void }).setMaxLevel(MAX_LEVEL);
-        if (v.native) { const nat = v.native as unknown as { k: { event: { addListener: (m: unknown, e: string, f: () => void) => void } }; map: { getLevel: () => number } }; nat.k.event.addListener(nat.map, 'zoom_changed', () => { mapLevel.value = nat.map.getLevel(); }); mapLevel.value = nat.map.getLevel(); keepInTiles(v.native); }
+        if (v.native) { const nat = v.native as unknown as { k: { event: { addListener: (m: unknown, e: string, f: () => void) => void } }; map: { getLevel: () => number } }; nat.k.event.addListener(nat.map, 'zoom_changed', () => { mapLevel.value = nat.map.getLevel(); }); mapLevel.value = nat.map.getLevel(); }
       });
   }
   await mvP;
@@ -435,38 +434,6 @@ const focusRegion = (region: string) => {
   mv.focus(marker.at, 13);
 };
 // ===== 확대 단계별 묶음(2026-12-01) — 멀리 시도 → 시군구 → 가까이 읍면동(참고 지도: 1km 막대까지 읍면동 · 2~8km 시군구 · 10km~ 시도) =====
-/** 멀리 보기는 한국 전체까지만(카카오 13단계) — 더 빼면 지도 조각이 없는 빈 바다 · 흰 칸이 보였다 */
-const MAX_LEVEL = 13;
-/** 지도 조각이 있는 범위(카카오) — 이 밖이 화면에 들어오면 빈 바다 · 흰 칸이 보인다 */
-const TILE_BOX = { s: 31.5, w: 117.0, n: 43.5, e: 137.0 };
-/** 줌아웃은 지도 끝이 안 보이는 데까지만(2026-12-01 사용자: 큰 화면에선 13단계도 끝이 보였다).
- *  확대 단계가 바뀌거나 창 크기가 바뀌면 보이는 범위를 재서, 끝이 보이면 한 단계 당기고 그 단계를 최대로 묶는다.
- *  끌어서 끝이 보이면 범위 안으로 되돌린다 */
-const keepInTiles = (native: unknown) => {
-  type LL = { getLat: () => number; getLng: () => number };
-  const nat = native as { k: { event: { addListener: (m: unknown, e: string, f: () => void) => void }; LatLng: new (a: number, b: number) => unknown }; map: { getLevel: () => number; setLevel: (n: number) => void; setMaxLevel: (n: number) => void; getBounds: () => { getSouthWest: () => LL; getNorthEast: () => LL }; getCenter: () => LL; setCenter: (c: unknown) => void } };
-  const out = () => { const b = nat.map.getBounds(); const sw = b.getSouthWest(); const ne = b.getNorthEast(); return { sw, ne, bad: sw.getLat() < TILE_BOX.s || sw.getLng() < TILE_BOX.w || ne.getLat() > TILE_BOX.n || ne.getLng() > TILE_BOX.e }; };
-  let busy = false;
-  const check = () => {
-    if (busy) return; busy = true;
-    try {
-      let o = out();
-      // 보이는 폭 · 높이가 조각 범위보다 크면 — 당긴다(그 단계를 최대로)
-      while (o.bad && (o.ne.getLng() - o.sw.getLng() > TILE_BOX.e - TILE_BOX.w || o.ne.getLat() - o.sw.getLat() > TILE_BOX.n - TILE_BOX.s) && nat.map.getLevel() > 6) {
-        const lv = nat.map.getLevel() - 1; nat.map.setMaxLevel(lv); nat.map.setLevel(lv); o = out();
-      }
-      // 범위 밖으로 끌렸으면 — 가운데를 안으로
-      if (o.bad) {
-        const c = nat.map.getCenter(); const hw = (o.ne.getLng() - o.sw.getLng()) / 2; const hh = (o.ne.getLat() - o.sw.getLat()) / 2;
-        const lat = Math.min(TILE_BOX.n - hh, Math.max(TILE_BOX.s + hh, c.getLat())); const lng = Math.min(TILE_BOX.e - hw, Math.max(TILE_BOX.w + hw, c.getLng()));
-        if (Math.abs(lat - c.getLat()) > 1e-6 || Math.abs(lng - c.getLng()) > 1e-6) nat.map.setCenter(new nat.k.LatLng(lat, lng));
-      }
-    } finally { busy = false; }
-  };
-  nat.k.event.addListener(nat.map, 'idle', check);
-  window.addEventListener('resize', () => { nat.map.setMaxLevel(MAX_LEVEL); window.setTimeout(check, 200); });
-  window.setTimeout(check, 300);
-};
 /** 카카오 확대 단계(숫자가 클수록 멀리) — 이 단계 이상이면 그 단위로 묶는다 */
 const SIDO_LEVEL = 10;
 const GU_LEVEL = 7;

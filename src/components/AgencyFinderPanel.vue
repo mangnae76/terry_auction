@@ -85,7 +85,8 @@ const smsTo = ref<Array<{ name: string; phone: string }> | null>(null);
 const smsFromList = () => { smsTo.value = places.value.filter((p) => checked.value.includes(p.id)).map((p) => ({ name: p.name, phone: p.phone })); };
 const smsFromFav = () => { smsTo.value = favs.value.filter((a) => favChecked.value.includes(a.id)).map((a) => ({ name: a.name, phone: a.phone })); };
 const removeFav = (a: AgencyPreset) => { void saveFavs(favs.value.filter((x) => x !== a)); };
-const setMemo = (a: AgencyPreset, v: string) => { void saveFavs(favs.value.map((x) => (x === a ? { ...x, rating: v } : x))); };
+/** 평가 · 협의 내용 — 마이페이지 › 중개업체 관리와 같은 칸(rating · deal) */
+const setField = (a: AgencyPreset, k: 'rating' | 'deal', v: string) => { void saveFavs(favs.value.map((x) => (x === a ? { ...x, [k]: v.trim() } : x))); };
 
 // ===== 목록 =====
 const tab = ref<'list' | 'fav'>('list');
@@ -145,17 +146,6 @@ const focusId = ref('');
 const focusRow = (id: string) => { focusId.value = id; nextTick(() => document.querySelector(`[data-af="${id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })); };
 const focusPlace = (p: AgencyPlace) => { focusId.value = p.id; mv?.focus({ lat: p.lat, lng: p.lng }, 16); };
 
-// ===== 엑셀(csv) =====
-const exportCsv = () => {
-  const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-  const rows = tab.value === 'fav'
-    ? [['상호', '전화', '지역', '메모'], ...favShown.value.map((a) => [a.name, a.phone, a.region || '', a.rating || ''])]
-    : [['상호', '전화', '읍면동', '지번주소', '도로명주소', '카카오'], ...shown.value.map((p) => [p.name, p.phone, p.dong, p.addr, p.road, p.url])];
-  const text = '﻿' + rows.map((r) => r.map((c) => esc(String(c ?? ''))).join(',')).join('\n');
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
-  const a = document.createElement('a'); a.href = url; a.download = tab.value === 'fav' ? '중개업체_즐겨찾기.csv' : `중개사무소_${picked.value.join('_')}.csv`; a.click();
-  URL.revokeObjectURL(url);
-};
 
 onMounted(() => { document.addEventListener('click', onDocClick); window.addEventListener('resize', measureTop); measureTop(); window.setTimeout(measureTop, 400); void book.load(auth.uid); void ensureMap(); });
 watch(() => auth.uid, (u) => { if (u) void book.load(u); });
@@ -185,13 +175,12 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
           </div>
           <input v-model="nameQ" class="af-in af-q" placeholder="상호" />
           <button type="button" class="af-go" :disabled="!canSearch" @click="search">{{ loading ? '찾는 중' : '찾기' }}</button>
-          <span class="af-src">{{ loading ? progress : err || `카카오 장소 '중개업소'${searchedAt ? ` · ${searchedAt}` : ''}` }}</span>
         </div>
 
         <div class="af-tabs">
           <button type="button" :class="{ on: tab === 'list' }" @click="tab = 'list'">지역 목록<b>{{ places.length.toLocaleString('ko-KR') }}</b></button>
           <button type="button" :class="{ on: tab === 'fav' }" @click="tab = 'fav'">★ 즐겨찾기<b>{{ favs.length.toLocaleString('ko-KR') }}</b></button>
-          <button type="button" class="af-csv" @click="exportCsv">엑셀저장</button>
+          <span :class="['af-src', { warn: !!err && !loading }]">{{ loading ? progress : err || `카카오 장소 '중개업소'${searchedAt ? ` · ${searchedAt}` : ''}` }}</span>
         </div>
         <template v-if="tab === 'list'">
           <div class="af-filt">
@@ -226,16 +215,15 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
           </div>
           <div class="af-tblwrap">
             <table class="af-tbl">
-              <thead><tr><th class="c"><input type="checkbox" :checked="favShown.length > 0 && favShown.every((a) => favChecked.includes(a.id))" @change="favChecked = ($event.target as HTMLInputElement).checked ? favShown.map((a) => a.id) : []" /></th><th class="c" /><th>상호 · 전화</th><th>지역</th><th>메모</th></tr></thead>
+              <thead><tr><th class="c"><input type="checkbox" :checked="favShown.length > 0 && favShown.every((a) => favChecked.includes(a.id))" @change="favChecked = ($event.target as HTMLInputElement).checked ? favShown.map((a) => a.id) : []" /></th><th class="c" /><th>상호 · 전화 · 지역</th><th>평가 · 협의 내용</th></tr></thead>
               <tbody>
                 <tr v-for="a in favShown" :key="a.id">
                   <td class="c"><input v-model="favChecked" type="checkbox" :value="a.id" /></td>
                   <td class="c"><button type="button" class="af-star on" aria-label="즐겨찾기 빼기" @click="removeFav(a)">★</button></td>
-                  <td><b>{{ a.name }}</b><small :class="{ mob: isMobile(a.phone) }">{{ phoneText(a.phone) }}</small></td>
-                  <td class="ad">{{ a.region || '—' }}</td>
-                  <td><input class="af-memo" :value="a.rating || ''" placeholder="메모" @change="setMemo(a, ($event.target as HTMLInputElement).value)" /></td>
+                  <td><b>{{ a.name }}</b><small :class="{ mob: isMobile(a.phone) }">{{ phoneText(a.phone) }}</small><small>{{ a.region || '' }}</small></td>
+                  <td class="fv"><input class="af-memo" :value="a.rating || ''" placeholder="평가 — 써 보고 남길 말(응대 · 매물 수준 등)" @change="setField(a, 'rating', ($event.target as HTMLInputElement).value)" /><input class="af-memo" :value="a.deal || ''" placeholder="협의 — 이 업체와 협의한 내용(입금 · 매도 조건 등)" @change="setField(a, 'deal', ($event.target as HTMLInputElement).value)" /></td>
                 </tr>
-                <tr v-if="!favShown.length"><td colspan="5" class="af-empty">지역 목록에서 ☆를 누르면 여기에 모입니다</td></tr>
+                <tr v-if="!favShown.length"><td colspan="4" class="af-empty">지역 목록에서 ☆를 누르면 여기에 모입니다</td></tr>
               </tbody>
             </table>
           </div>
@@ -252,10 +240,10 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 .af { display: grid; gap: 12px; }
 .af-card { background: #fff; border-radius: 12px; padding: 16px 20px; }
 .af-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 0 12px; border-bottom: 1px solid #e3e8f0; margin: 0 0 4px; }
-.af-bar > select.af-in { flex: 1 1 calc(50% - 4px); min-width: 0; }
-.af-bar .af-dong { flex: 1 1 200px; } .af-bar .af-dong-btn { width: 100%; }
-.af-bar .af-q { flex: 1 1 120px; min-width: 0; }
-.af-bar .af-src { flex: 1 1 100%; margin: 0; }
+.af-bar > select.af-in { flex: 0 0 calc((100% - 16px) / 3); min-width: 0; }   /* 첫 줄 시도 · 시군구 · 읍면동 3등분(2026-12-01 사용자), 둘째 줄 상호 · 찾기 */
+.af-bar .af-dong { flex: 0 0 calc((100% - 16px) / 3); min-width: 0; } .af-bar .af-dong-btn { width: 100%; min-width: 0; }
+.af-bar .af-q { flex: 1 1 0; min-width: 0; } .af-bar .af-go { flex: 0 0 auto; }
+.af-tabs .af-src { margin-left: auto; font-size: 12.5px; color: #6b7280; white-space: nowrap; } .af-tabs .af-src.warn { color: #b45309; white-space: normal; text-align: right; }
 .af-in { height: 36px; border: 1px solid #dfe4ec; border-radius: 8px; padding: 0 10px; font: inherit; font-size: 14px; background: #fff; color: #111827; min-width: 150px; }
 .af-in.ph { color: #9aa3b2; }
 .af-q { min-width: 160px; }
@@ -273,17 +261,16 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 .af-go { height: 36px; padding: 0 22px; border: 0; border-radius: 8px; background: #1f3a72; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .af-go:disabled { opacity: .45; cursor: default; }
 .af-src { margin-left: auto; font-size: 12.5px; color: #6b7280; }
-.af-main { position: relative; width: 100vw; margin-left: calc(50% - 50vw); margin-top: -12px; }   /* 지도는 화면 가로 끝까지 꽉 차게(2026-12-01 사용자 '풀스크린'), 목록은 그 위 왼쪽에 떠 있는 판(랭킹지도와 같은 자리) */
+.af-main { position: relative; width: 100vw; margin-left: calc(50% - 50vw); }   /* 지도는 화면 가로 끝까지 꽉 차게(2026-12-01 사용자 '풀스크린'), 목록은 그 위 왼쪽에 떠 있는 판(랭킹지도와 같은 자리) */
 .af-map-box { position: relative; height: max(560px, calc(100vh - var(--af-top, 180px))); overflow: hidden; background: #eef1f6; }
 .af-map { position: absolute; inset: 0; }
 .af-leg { position: absolute; right: 64px; bottom: 12px; z-index: 5; background: #fff; border: 1px solid #e3e8f0; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; color: #374151; }
 .af-leg .st { color: #f5a524; }
 .af-side { position: absolute; top: 18px; left: 18px; bottom: 18px; width: 560px; z-index: 6; display: flex; flex-direction: column; min-width: 0; padding-top: 6px; box-shadow: 0 8px 28px rgba(15, 23, 42, .18); }
 .af-tabs { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid #e3e8f0; margin: 0 -20px 12px; padding: 0 20px; }
-.af-tabs > button:not(.af-csv) { height: 44px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; font: inherit; font-size: 15px; font-weight: 700; color: #6b7280; cursor: pointer; margin-bottom: -1px; }
+.af-tabs > button { height: 44px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; font: inherit; font-size: 15px; font-weight: 700; color: #6b7280; cursor: pointer; margin-bottom: -1px; }
 .af-tabs > button.on { color: #1f2a44; border-bottom-color: #1f2a44; }
 .af-tabs b { margin-left: 5px; color: #2b6df3; font-weight: 800; }
-.af-csv { margin-left: auto; height: 32px; padding: 0 14px; border: 1px solid #dfe4ec; border-radius: 8px; background: #fff; font: inherit; font-size: 13px; font-weight: 700; color: #374151; cursor: pointer; }
 .af-filt { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
 .af-chip { height: 30px; padding: 0 10px; border: 1px solid #dfe4ec; border-radius: 999px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: #4b5563; cursor: pointer; white-space: nowrap; }
 .af-chip.on { background: #eef3ff; border-color: #b9cdf7; color: #2b6df3; }
@@ -312,6 +299,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 /* 바로가기 칩 — 건물랭킹 N · P 칩과 같은 꼴(22px 네모, N 초록) */
 .af-tbl .ab { width: 22px; height: 22px; margin: 0 2px; border: 1px solid #dde3ee; border-radius: 5px; background: #fff; display: inline-grid; place-items: center; font-size: 11px; font-weight: 800; text-decoration: none; }
 .af-tbl .ab.n { color: #03a94d; } .af-tbl .ab.k { color: #c48a00; } .af-tbl .ab:hover { border-color: #2b6df3; }
+.af-tbl td.fv { display: grid; gap: 4px; min-width: 220px; }
 .af-memo { width: 100%; height: 30px; border: 1px solid #dfe4ec; border-radius: 6px; padding: 0 8px; font: inherit; font-size: 13px; }
 .af-empty { padding: 36px 0 !important; text-align: center; color: #6b7280; }
 .af-err { margin: 8px 0 0; font-size: 12.5px; color: #e03131; }
