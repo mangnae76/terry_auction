@@ -249,7 +249,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
                 <tr v-for="a in favShown" :key="a.id">
                   <td class="c"><input v-model="favChecked" type="checkbox" :value="a.id" /></td>
                   <td class="c"><button type="button" class="af-star on" aria-label="등록 빼기" @click="removeFav(a)">★</button></td>
-                  <td class="nm"><b>{{ a.name }}</b><div class="af-ln"><span class="ad">{{ a.addr ? a.addr.replace(/^\S+\s\S+\s/, '') : (a.region || '') }}</span><span class="ph">{{ phoneText(a.phone) }}</span></div><input class="af-memo mobin" :class="{ mob: isMobile(a.mobile || '') }" :value="a.mobile || ''" inputmode="tel" placeholder="휴대폰 직접 적기" @change="setField(a, 'mobile', ($event.target as HTMLInputElement).value)" /></td>
+                  <td class="nm"><b>{{ a.name }}</b><div class="af-ln"><span class="ph">{{ phoneText(a.phone) }}</span><span class="ad">{{ a.addr ? a.addr.replace(/^\S+\s\S+\s/, '') : (a.region || '') }}</span></div><input class="af-memo mobin" :class="{ mob: isMobile(a.mobile || '') }" :value="a.mobile || ''" inputmode="tel" placeholder="휴대폰 직접 적기" @change="setField(a, 'mobile', ($event.target as HTMLInputElement).value)" /></td>
                   <td class="fv"><div class="af-fv"><input class="af-memo" :value="a.rating || ''" placeholder="평가 — 응대 · 매물 수준 등" @change="setField(a, 'rating', ($event.target as HTMLInputElement).value)" /><input class="af-memo" :value="a.deal || ''" placeholder="협의 — 입금 · 매도 조건 등" @change="setField(a, 'deal', ($event.target as HTMLInputElement).value)" /></div></td>
                 </tr>
                 <tr v-if="!favShown.length"><td colspan="4" class="af-empty">지역목록에서 ☆를 누르면 여기에 모입니다</td></tr>
@@ -313,10 +313,10 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 .af-tbl { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13.5px; }
 /* 칸 폭 고정 — 말머리 글 시작 = 내용 글 시작, 칸 사이 간격은 모두 같은 12(좌우 6씩) */
 .af-tbl col.w-ck, .af-tbl col.w-st { width: 32px; } .af-tbl col.w-bs { width: 56px; } .af-tbl col.w-ph { width: 106px; } .af-tbl col.w-ad { width: 96px; } .af-tbl col.w-go { width: 64px; } .af-tbl col.w-nm { width: 220px; }
-/* 등록업체 왼쪽 칸 — 상호 / 주소(왼) · 전화(오른) / 휴대폰 적는 칸. 지역은 주소에 있어 따로 쓰지 않는다 */
+/* 등록업체 왼쪽 칸 — 상호 / 전화(왼) · 주소(오른) / 휴대폰 적는 칸. 지역은 주소에 있어 따로 쓰지 않는다 */
 .af-tbl td.nm { vertical-align: top; }
 .af-ln { display: flex; justify-content: space-between; gap: 8px; margin: 3px 0 5px; font-size: 12px; color: #6b7280; }
-.af-ln .ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .af-ln .ph { flex: none; font-variant-numeric: tabular-nums; }
+.af-ln .ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; } .af-ln .ph { flex: none; font-variant-numeric: tabular-nums; }
 .af-tbl td.nm .af-memo { width: 100%; box-sizing: border-box; } .af-tbl .af-memo.mob { color: #15803d; font-weight: 700; }
 .af-tbl td:nth-child(3) b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .af-tbl td.ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
