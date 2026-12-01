@@ -49,8 +49,10 @@ export const ME_PIN_HTML = '<svg class="tm-me" viewBox="0 0 24 24" width="32" he
 export type PopDeal = { ymd: string; price: number; areaM2: number; floor: string };
 export type PopFacts = { year?: number; households?: number; elevator?: number; parking?: number } | null | 'loading';
 /** 말풍선 — 위 표(거래연월 · 가격 · 평단가 · 층) 3줄, 아래 연식 · 세대 · 엘베 · 주차 */
-export const bldPopHtml = (o: { name: string; kind: string; deals: PopDeal[]; year?: number; facts: PopFacts }) => {
-  const rows = o.deals.slice(0, 3).map((d) => {
+export type PopSec = { t: string; c?: string; rows: Array<[string, string]> };
+/** title — 위 제목 줄(이름 · 동 · 호, 실거래분석). all — 거래를 다 적는다(많으면 상자 안에서 내려 본다). sec — 아래 칸막이 뒤 낙찰 후 매도 등 */
+export const bldPopHtml = (o: { name: string; kind: string; deals: PopDeal[]; year?: number; facts: PopFacts; title?: string; all?: boolean; sec?: PopSec }) => {
+  const rows = (o.all ? o.deals : o.deals.slice(0, 3)).map((d) => {
     const ym = d.ymd.replace(/\D/g, ''); const yy = ym.slice(2, 4); const mm = ym.slice(4, 6);
     const u = unitPerPy(d.price, d.areaM2);
     return `<tr><td>${yy}.${mm}</td><td class="p">${eokText(d.price)}</td><td>${u ? `${u.toLocaleString('ko-KR')}만` : '-'}</td><td>${esc(String(d.floor || '-').replace(/층$/, ''))}층</td></tr>`;
@@ -61,9 +63,11 @@ export const bldPopHtml = (o: { name: string; kind: string; deals: PopDeal[]; ye
   const facts = f === 'loading'
     ? '<span class="dim">건축물대장 불러오는 중…</span>'
     : `<div>${[age, f?.households ? `${f.households.toLocaleString('ko-KR')}세대` : '', f?.elevator != null ? `엘베 ${f.elevator}대` : '', f?.parking != null ? `주차 ${f.parking}` : ''].filter(Boolean).join('<i></i>')}</div>`;
-  return `<div class="tm-pop" title="${esc(o.name)} · ${esc(o.kind)}">`
-    + `<table><thead><tr><th>거래연월</th><th>가격</th><th>평단가</th><th>층</th></tr></thead><tbody>${rows}</tbody></table>`
-    + `<div class="f">${facts}</div></div>`;
+  const sec = o.sec ? `<div class="s"><div class="sh ${esc(o.sec.c ?? '')}">${esc(o.sec.t)}</div>${o.sec.rows.map(([k, v]) => `<div class="sr"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>` : '';
+  return `<div class="tm-pop${o.all ? ' all' : ''}" title="${esc(o.name)} · ${esc(o.kind)}">`
+    + (o.title ? `<div class="tt">${esc(o.title)}<em>${o.deals.length.toLocaleString('ko-KR')}건</em></div>` : '')
+    + `<div class="tw"><table><thead><tr><th>거래연월</th><th>가격</th><th>평단가</th><th>층</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    + `<div class="f">${facts}</div>${sec}</div>`;
 };
 
 /** 동 평균 카드(줌을 많이 뺐을 때) — 랭킹지도 카드와 같은 느낌: 위 파란 칸 ① 등수 · 동 이름 · 평균 평단가, 아래 거래 수. 내 동은 테두리 굵게 */
@@ -92,8 +96,9 @@ export const declutterCards = (list: Array<{ key: string; p: { x: number; y: num
   return out;
 };
 /** 오른쪽 → 왼쪽 → 아래 → 위 차례로, 다른 이름표를 가장 적게 덮는 쪽 */
-export const pickSide = (me: { x: number; y: number }, others: Array<{ x: number; y: number }>, view?: { w: number; h: number }): SideDir => {
-  const c = cardRectAt(me); const g = 6;
+/** side — 거래 상자 크기(거래를 다 적으면 길어진다). 없으면 SIDE_BOX */
+export const pickSide = (me: { x: number; y: number }, others: Array<{ x: number; y: number }>, view?: { w: number; h: number }, side: { w: number; h: number } = SIDE_BOX): SideDir => {
+  const c = cardRectAt(me); const g = 6; const SIDE_BOX = side;
   const cand: Array<[SideDir, Rect]> = [
     ['right', { x: c.x + c.w + g, y: c.y + c.h - SIDE_BOX.h, w: SIDE_BOX.w, h: SIDE_BOX.h }],
     ['left', { x: c.x - g - SIDE_BOX.w, y: c.y + c.h - SIDE_BOX.h, w: SIDE_BOX.w, h: SIDE_BOX.h }],
@@ -153,6 +158,12 @@ const CSS = [
   '.tm-pop.tm-pop th{padding:0 0 2px 10px !important;font-size:10px !important;font-weight:700;line-height:13px;color:#6b7280;text-align:right;border-bottom:1px solid #e3e8f0}.tm-pop.tm-pop th:first-child,.tm-pop.tm-pop td:first-child{padding-left:0;text-align:left}',
   '.tm-pop.tm-pop td{padding:1px 0 0 10px !important;font-size:12px !important;line-height:16px;font-weight:400;color:#374151;text-align:right}.tm-pop.tm-pop td.p{font-size:12px !important;font-weight:400;color:#111827}.tm-pop.tm-pop td.e{color:#9ca3af}',
   '.tm-pop.tm-pop .f{margin-top:3px;padding-top:3px;border-top:1px solid #eef1f6;font-size:12px !important;line-height:16px;font-weight:400;color:#374151;white-space:nowrap}.tm-pop.tm-pop .f>div{display:flex;align-items:center;gap:6px}',
+  // 실거래분석 — 제목 줄(이름 · 동 · 호 · 건수) · 거래 다(8줄 넘으면 상자 안에서 내려 봄) · 칸막이 뒤 낙찰 후 매도(2026-12-01 사용자)
+  '.tm-pop.tm-pop .tt{margin:0 0 4px;font-size:12px !important;font-weight:700;color:#111827;white-space:nowrap}.tm-pop.tm-pop .tt em{margin-left:6px;font-style:normal;font-weight:400;color:#6b7280}',
+  '.tm-pop.all .tw{max-height:150px;overflow-y:auto}.tm-pop.all .tw thead th{position:sticky;top:0;background:#fff}',
+  '.tm-pop.tm-pop .s{margin-top:4px;padding-top:4px;border-top:1px solid #e3e8f0}.tm-pop.tm-pop .sh{margin-bottom:2px;font-size:12px !important;font-weight:700;color:#e03131}',
+  '.tm-pop.tm-pop .sr{display:flex;justify-content:space-between;gap:12px;font-size:12px !important;line-height:16px;color:#374151}.tm-pop.tm-pop .sr b{font-weight:400;font-variant-numeric:tabular-nums}',
+  '.tm-wrap.tm-up>.tm-combo{bottom:42px}',
   '.tm-pop.tm-pop .f i{width:1px;height:11px;background:#d1d5db}.tm-pop.tm-pop .f .dim{font-size:12px !important;font-weight:400;color:#9ca3af}',
 ].join('');
 if (typeof document !== 'undefined' && !document.getElementById('tm-css')) {

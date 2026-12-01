@@ -25,7 +25,7 @@ import { geocodeAddress } from '../services/routeOptimizer';
 import { getBuildingFacts } from '../services/buildingFacts';
 import { tradeWindowOf } from '../services/publicDataApi';
 import { createMapView, type CardLayer, type DotHandle, type DotStyle, type LatLng, type MapView } from '../services/mapView';
-import { bldCardHtml, declutterCards, tmVal, TM_CARD_LEVEL } from '../services/tradeMarks';
+import { bldCardHtml, bldComboHtml, bldPopHtml, declutterCards, pickSide, tmVal, TM_CARD_LEVEL, type PopDeal, type PopFacts, type PopSec } from '../services/tradeMarks';
 import TmValToggle from '../components/TmValToggle.vue';
 import KakaoMapTools from '../components/KakaoMapTools.vue';
 import { openNaverSpot, openPlanetSpot } from '../services/naverListing';
@@ -1151,7 +1151,7 @@ const addDot = (key: string, at: LatLng, color: string, z: number, onZ: number, 
 type CardSpec = { at: LatLng; html: () => string; onClick: () => void; pri: number; cls?: string };
 const cardSpecs = new Map<string, CardSpec>();
 /** 박스 한 판(mapView.cardLayer) — 박스를 하나씩 붙이면 하나마다 화면 모양 계산이 돌아 확대 한 번에 0.8초 멈췄다 */
-let cardLayer: CardLayer | null = null; let cardSig = '';
+let cardLayer: CardLayer | null = null; let cardSig = ''; let cardKeysOn: string[] = [];
 /** 박스 숫자 — 평균에서 뺀(제외) 거래는 빼고, 다 뺐으면 원래 값을 회색으로. 평단가는 결론 '평균 평당가'와 같은 셈(거래마다 평당가의 평균) */
 const cardHtmlOf = (name: string, list: PriceRow[], mine?: { year: number; areaM2: number }) => {
   const off = webEmbed && list.every((r) => isOff(r));
@@ -1182,10 +1182,76 @@ const syncCards = () => {
   const sig = list.map((x) => `${x.key}|${x.z}|${x.html}`).join('\n');
   if (sig === cardSig) return;
   if (!cardLayer) { cardLayer = mv.cardLayer(); cardLayer.onClick((k) => cardSpecs.get(k)?.onClick()); }
-  cardLayer.set(list); cardSig = sig;
+  cardLayer.set(list); cardSig = sig; cardKeysOn = [...keep];
+  renderCombo();
 };
 // 박스 숫자 단추(평단가 · 실거래가) — 붙어 있는 박스 글만 바꾼다(지도를 다시 그리지 않는다)
-watch(tmVal, () => { syncCards(); });
+watch(tmVal, () => { syncCards(); renderCombo(); });
+// ===== 누른 건물 — 매매수요와 같은 꼴(2026-12-01 사용자): 파란 박스 옆에 거래 상자(거래연월 · 가격 · 평단가 · 층 → 연식 · 세대 · 엘베 · 주차),
+// 거래는 다 적고, 아래 칸막이 뒤 낙찰 후 매도. 상자는 다른 박스를 덮지 않는 쪽(pickSide). 손품조사 · 시장분석 실거래분석이 같은 화면이라 둘 다 같다
+let comboLayer: CardLayer | null = null;
+const bldFacts = ref<Record<string, PopFacts>>({});
+/** 호 글 합치기 — 같은 동은 동 한 번, 같은 호는 한 번('3동 201호 · 3동 201호' → '3동 201호', '201·202호 중 · 202호' → '201·202호 중 추정') */
+const mergeHo = (texts: string[]) => {
+  const est = texts.some((t) => /중 추정|중$/.test(t));
+  const by = new Map<string, Set<string>>(); const raw = new Set<string>();
+  texts.forEach((t0) => {
+    const t = t0.replace(/\s*중 추정$|\s*중$/, '').trim(); if (!t || t === '모름' || t === '-') return;
+    t.split(/\s+·\s+/).forEach((part) => {
+      const m = part.match(/^(?:(\S+?)동\s+)?([\d·\s]+)호$/);
+      if (!m) { raw.add(part); return; }
+      const d = m[1] ?? ''; const set = by.get(d) ?? new Set<string>(); m[2].split('·').map((x) => x.trim()).filter(Boolean).forEach((h) => set.add(h)); by.set(d, set);
+    });
+  });
+  const out = [...by.entries()].map(([d, hs]) => `${d ? `${d}동 ` : ''}${[...hs].sort((a, b) => Number(a) - Number(b)).join('·')}호`);
+  const txt = [...out, ...raw].join(' · ');
+  return txt ? `${txt}${est ? ' 중 추정' : ''}` : '';
+};
+const renderCombo = () => {
+  if (!mv || !mkV.value) return;
+  if (!comboLayer) { comboLayer = mv.cardLayer(5000); comboLayer.onClick(() => { /* 상자 안을 눌러도 닫히지 않게 */ }); }
+  const key = meOpen.value ? '__me' : focusAuc.value == null ? focus.value : '';
+  const spec = key ? cardSpecs.get(key) : undefined;
+  if (!key || !spec) { comboLayer.clear(); return; }
+  let rows: PriceRow[]; let name: string; let title: string; let jibun: string; let umd: string;
+  if (key === '__me') {
+    rows = (webEmbed ? kindRows.value : colFilter.rows.value).filter((r) => r.same);
+    name = res.value?.price?.name || sameRaw.value[0]?.name || myLabel.value; title = myLabel.value; jibun = lot.value; umd = region.value?.dong ?? '';
+  } else {
+    const g0 = mapGroups.value.find((x) => x.jibun === focusJ.value); if (!g0) { comboLayer.clear(); return; }
+    const fd = key.includes('#') ? key.split('#')[1] : '';
+    rows = fd ? g0.list.filter((r) => dotKeyOf(r) === key) : g0.list;
+    // 이름에 이미 '2동'이 있으면 호 글의 '2동'은 뺀다(같은 동은 한 번만, 2026-12-01 사용자)
+    const ho = mergeHo(rows.filter((r) => !isOff(r)).map((r) => hoCand(r))).split(' · ').map((t) => { const m = t.match(/^(\S+?)동\s+(.+)$/); return m && g0.name.replace(/\s+/g, '').endsWith(`${m[1]}동`) ? m[2] : t; }).join(' · ');
+    name = g0.name; jibun = g0.jibun; umd = rows[0]?.umdNm ?? '';
+    title = [g0.name, fd && !/\S+동\s/.test(ho) ? (fd.startsWith('?') ? '동 미정' : `${fd}동`) : '', ho].filter(Boolean).join(' ');
+  }
+  const live = rows.filter((r) => !isOff(r)); const use = live.length ? live : rows;
+  const deals: PopDeal[] = [...use].sort((a, b) => b.contractDate.localeCompare(a.contractDate)).map((r) => ({ ymd: r.contractDate, price: r.price, areaM2: r.areaM2, floor: r.floor }));
+  // 낙찰 후 매도(운영진) — 그 건물 거래 가운데 낙찰된 집을 판 것
+  const sold = aucOn.value ? use.map((r) => ({ r, a: resaleOf.value.get(rowKey(r)) })).filter((x) => x.a) as Array<{ r: PriceRow; a: AucRec }> : [];
+  const sec: PopSec | undefined = sold.length ? { t: '낙찰 후 매도', c: 'sold', rows: sold.flatMap((x) => {
+    const h = sold.length > 1 && x.a.ho ? `${x.a.ho}호 ` : '';
+    return [[`${h}낙찰`, `${x.a.date} · ${x.a.rate.toFixed(1)}% · ${n0(x.a.pr)}원`], [`${h}매도`, `${x.r.contractDate} · ${monthsBetween(x.a.ymd, x.r.contractDate)}개월 뒤`]] as Array<[string, string]>;
+  }) } : undefined;
+  // 건축물대장 — 받아 둔 것(같은 저장소), 없으면 목록 연식 · 엘베 먼저 보이고 받는 대로 채운다
+  const got = bldFacts.value[jibun];
+  const facts: PopFacts = got && got !== 'loading' ? got : { year: (key === '__me' ? me.value.year : use.find((r) => r.buildYear)?.buildYear) || undefined, elevator: elevs.value[jibun] ?? undefined };
+  if (got === undefined && jibun) {
+    bldFacts.value = { ...bldFacts.value, [jibun]: 'loading' };
+    void getBuildingFacts(lotAddr(umd, jibun)).then((f) => { bldFacts.value = { ...bldFacts.value, [jibun]: f ? { year: f.year, households: f.households, elevator: f.elevator, parking: f.parking } : null }; }).catch(() => { bldFacts.value = { ...bldFacts.value, [jibun]: null }; });
+  }
+  const pop = bldPopHtml({ name, kind: `${kindF.value}`, deals, facts, title, all: true, sec });
+  // 거래 상자 자리 — 다른 박스를 덮지 않는 쪽(오른쪽 → 왼쪽 → 아래 → 위), 매매수요와 같은 규칙
+  const up = !!spec.cls?.includes('tm-up');
+  const pt0 = mv.toPoint(spec.at); const meP = pt0 ? { x: pt0.x, y: pt0.y - (up ? 29 : 0) } : null;
+  const others = cardKeysOn.filter((k) => k !== key).map((k) => { const c = cardSpecs.get(k); const p = c ? mv!.toPoint(c.at) : null; return p ? { x: p.x, y: p.y - (c?.cls?.includes('tm-up') ? 29 : 0) } : null; }).filter((x): x is { x: number; y: number } => !!x);
+  const el = mapEl.value;
+  const sideH = 44 + Math.min(deals.length, 8) * 17 + (sec ? 22 + sec.rows.length * 16 : 0);
+  const dir = meP ? pickSide(meP, others, el ? { w: el.clientWidth, h: el.clientHeight } : undefined, { w: 236, h: sideH }) : 'right';
+  comboLayer.set([{ key: 'combo', at: spec.at, cls: spec.cls ?? 'tm-wrap', html: bldComboHtml(spec.html(), pop, dir), z: 10 }]);
+};
+watch([focus, meOpen, focusAuc, bldFacts, kindF], () => { if (mkV.value) renderCombo(); });
 const syncOn = () => {
   const key = focusAuc.value != null ? `a:${focusAuc.value}` : focus.value;
   if (key === onKey) return;
@@ -1322,7 +1388,7 @@ const drawMap = () => {
       const meClick = () => { popFromMap = true; focus.value = ''; focusAuc.value = null; meOpen.value = !meOpen.value; };
       cardSpecs.set('__me', { at: m, cls: 'tm-wrap tm-up', html: () => cardHtmlOf(meNm, meRows, { year: me.value.year, areaM2: me.value.areaM2 }), onClick: meClick, pri: Number.MAX_SAFE_INTEGER });
     }
-    onKey = ''; syncOn(); drawFocusParcel(); syncCards();
+    onKey = ''; syncOn(); drawFocusParcel(); syncCards(); renderCombo();
     return;
   }
   if (webEmbed) {
@@ -1450,7 +1516,7 @@ const ensureMap = async () => {
   if (!mvP && mapEl.value) {
     const el = mapEl.value;
     mvP = createMapView(el, { zoomControl: 'topright', kakaoTools: true, leaflet: { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.25 } }).then((v) => {
-      mv = v; cardLayer = null; cardSig = ''; if (v.native) kTools.value = markRaw(v.native);
+      mv = v; cardLayer = null; cardSig = ''; comboLayer = null; if (v.native) kTools.value = markRaw(v.native);
       // 확대 · 옮김이 끝나면 박스를 보이는 데 맞춰 붙이고 뗀다(지도 전체는 다시 그리지 않는다)
       const nat = v.native as { k?: { event: { addListener: (t: unknown, e: string, f: () => void) => void } }; map?: unknown } | undefined;
       if (nat?.k && nat.map) nat.k.event.addListener(nat.map, 'idle', syncCards);
@@ -1810,7 +1876,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
           <template v-if="savedCompare?.items.length && !addOpen">✓ 비교 임장경로 {{ savedCompare.items.length }}곳</template><template v-else>＋ 비교 임장경로에 추가</template>
         </button>
         <p v-if="addMsg" class="add-msg">{{ addMsg }}</p>
-        <div v-if="mkV && popData" ref="popEl" :class="['mk-pop', popPos?.side]" :style="[popPos ? { left: `${popPos.left}px`, top: `${popPos.top}px`, '--tx': `${popPos.tx}px`, '--ty': `${popPos.ty}px` } : { left: '-9999px', top: '0' }, !popPos ? { visibility: 'hidden' } : {}]" @click.stop>
+        <div v-if="mkV && popData && popData.key.startsWith('a:')" ref="popEl" :class="['mk-pop', popPos?.side]" :style="[popPos ? { left: `${popPos.left}px`, top: `${popPos.top}px`, '--tx': `${popPos.tx}px`, '--ty': `${popPos.ty}px` } : { left: '-9999px', top: '0' }, !popPos ? { visibility: 'hidden' } : {}]" @click.stop>
           <div class="t"><span class="tt">{{ popData.title }}</span><button type="button" class="mk-x" aria-label="닫기" title="닫기" @click="closePop"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></div>
           <div v-if="popData.sub" class="sub">{{ popData.sub }}</div>
           <dl><template v-for="(r, i) in popData.rows" :key="i"><dt>{{ r[0] }}</dt><dd :class="{ big: r[0] === '실거래가', big2: r[0] === '낙찰가' }"><span v-if="r[2]" class="pct">{{ r[2] }}</span>{{ r[1] }}</dd></template></dl>
