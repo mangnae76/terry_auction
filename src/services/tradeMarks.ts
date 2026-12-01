@@ -5,7 +5,8 @@
 //  · 선정물건: 시세분석 '물건' 핀(빨강)
 // 그림 · 글은 여기서만 만든다 — 화면마다 따로 만들지 않기(shared-rules-module-first)
 
-export const TRADE_DOT = { color: '#2b6df3', size: 12, ring: '#fff' } as const;
+/** 점 크기 — 시장분석 › 시세분석 지도 점과 같게(SonpumPricePage DOT_SIZE 7) */
+export const TRADE_DOT = { color: '#2b6df3', size: 7, ring: '#fff' } as const;
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
 const PY = 3.305785;
@@ -49,7 +50,7 @@ export const bldPopHtml = (o: { name: string; kind: string; deals: PopDeal[]; ye
 // ===== 그림 꼴 — 한 번만 문서에 붙인다 =====
 const CSS = [
   '.tm-wrap{width:0;height:0;position:relative}',
-  '.tm-card{position:absolute;left:0;bottom:12px;transform:translateX(-50%);display:flex;flex-direction:column;min-width:74px;border:2px solid #1e3a8a;border-radius:8px;background:#fff;cursor:pointer;font-family:inherit;white-space:nowrap}',
+  '.tm-card{position:absolute;left:0;bottom:9px;transform:translateX(-50%);display:flex;flex-direction:column;min-width:74px;border:2px solid #1e3a8a;border-radius:8px;background:#fff;cursor:pointer;font-family:inherit;white-space:nowrap}',
   '.tm-card::after{content:"";position:absolute;left:50%;bottom:-6px;width:8px;height:8px;margin-left:-4px;background:#fff;border-right:2px solid #1e3a8a;border-bottom:2px solid #1e3a8a;transform:rotate(45deg)}',
   '.tm-card .h{display:flex;align-items:center;justify-content:center;gap:3px;padding:3px 6px 0;background:#1e3a8a;color:#fff;border-radius:5px 5px 0 0;max-width:120px}',
   '.tm-card .h i{flex:none;display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#fff;color:#1e3a8a;font-style:normal;font-size:10px;font-weight:800}',
