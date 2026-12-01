@@ -120,7 +120,13 @@ defineExpose({ save, dirty });
     <p v-if="saveErr" class="agb-err">{{ saveErr }}</p>
     <div class="agb-list">
       <article v-for="(row, i) in rows" :key="row.id" :class="['agb-card', { pinned: (pin ?? []).includes(row.name) }]">
-        <div class="agb-line">
+        <!-- 업체정보 팝업(noAdd) — 지역 · 상호 · 전화 · 휴대폰은 저장된 값을 글로(고칠 칸 아님). 고치는 건 마이페이지 › 중개업체 관리 · 기타도구 › 중개업체 -->
+        <div v-if="noAdd" class="agb-view">
+          <b class="nm">{{ row.name }}</b><span v-if="row.region" class="rg">{{ row.region }}</span>
+          <a v-if="telHref(row.phone)" class="tel" :href="telHref(row.phone)">{{ row.phone }}</a><span v-else-if="row.phone" class="tel">{{ row.phone }}</span>
+          <a v-if="row.mobile && telHref(row.mobile)" class="tel mob" :href="telHref(row.mobile)">{{ row.mobile }}</a>
+        </div>
+        <div v-else class="agb-line">
           <label class="agb-fld region">
             <small>지역</small>
             <input v-model="row.region" class="agb-input" :placeholder="webEmbed ? '지역' : '동네'" @input="touch" />
@@ -159,10 +165,10 @@ defineExpose({ save, dirty });
           <small>평가</small>
           <input v-model="row.rating" class="agb-input" :placeholder="webEmbed ? '평가 — 써 보고 남길 말(응대 · 매물 수준 등)' : '써 보고 남길 말 — 응대·매물 수준 등'" @input="touch" />
         </label>
-        <label v-if="webEmbed" class="agb-fld wide">
-          <small>협의</small>
-          <input v-model="row.deal" class="agb-input" placeholder="협의 — 이 업체와 협의한 내용(입금 · 매도 조건 등)" @input="touch" />
-        </label>
+        <div v-if="webEmbed" class="agb-rate deal">
+          <span class="lab">협의</span>
+          <input v-model="row.deal" class="agb-input" placeholder="이 업체와 협의한 내용(입금 · 매도 조건 등)" @input="touch" />
+        </div>
       </article>
 
       <p v-if="rows.length === 0" class="agb-empty">적어 둔 업체가 없습니다. 위의 <b>＋ 업체 추가</b>를 누르세요.</p>
@@ -248,7 +254,11 @@ defineExpose({ save, dirty });
 .agb-rate .lab { flex: none; width: 40px; font-size: 13px; font-weight: 700; color: #6b7280; }
 .agb-rate button { flex: 1 1 0; min-width: 0; height: 36px; border: 1px solid #dde3ee; border-radius: 8px; background: #fff; font: inherit; font-size: 14px; font-weight: 700; color: #6b7280; cursor: pointer; }
 .agb-rate button.on { border-color: #2b6df3; background: #eef3ff; color: #2b6df3; } .agb-rate button.on.bad { border-color: #e03131; background: #fdecec; color: #c92a2a; }
+.agb-rate.deal .agb-input { flex: 1 1 auto; min-width: 0; }   /* 협의 칸 — 이름(협의)은 평가와 같은 폭, 칸은 친절 단추 왼쪽 끝부터 */
 .agb-rate .sep { width: 1px; height: 20px; background: #e3e8f0; }
+.agb-view { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; }
+.agb-view .nm { font-size: 15px; font-weight: 800; color: #111827; } .agb-view .rg { color: #6b7280; font-size: 13px; }
+.agb-view .tel { color: #374151; text-decoration: none; font-variant-numeric: tabular-nums; } .agb-view .tel.mob { color: #2b6df3; } .agb-view a.tel:hover { text-decoration: underline; }
 .agb-err { margin: 0; font-size: 13px; color: #e03131; }
 .agb-card.pinned { border-color: #b9cdf7 !important; box-shadow: inset 3px 0 0 #2b6df3; }
 .agb-panel.web .agb-fld.region { flex-basis: 14%; } .agb-panel.web .agb-fld.name { flex-basis: 23%; }   /* 휴대폰 칸이 들어와 전화 · 휴대폰이 잘리지 않게(032-567-0004 한 줄) */
