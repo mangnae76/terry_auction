@@ -118,8 +118,8 @@ const bar = computed(() => {
         <div class="iv-row"><span class="k">실투자금</span><div class="inw"><input v-model="equityT" class="big" inputmode="numeric" placeholder="자기자본 입력" /><i>만원</i><small>{{ equityMan ? won(equityMan) : '' }}</small></div></div>
         <div class="iv-row"><span class="k">지역</span><div class="seg"><button v-for="r in (['reg', 'metro', 'local'] as Region[])" :key="r" type="button" :class="{ on: region === r }" @click="region = r">{{ REGION_NAME[r] }}</button></div></div>
         <div v-if="region === 'reg'" class="iv-regs">
-          <div class="g"><em>서울</em><span class="chip">25개 구 전체</span></div>
-          <div class="g"><em>경기 12곳</em><span v-for="c in REG_GG" :key="c" class="chip">{{ c }}</span></div>
+          <div class="g"><em>서울</em><span class="txt">25개 구 전체</span></div>
+          <div class="g"><em>경기 12곳</em><span class="txt">{{ REG_GG.join(' · ') }}</span></div>
           <small>2025.10.15 대책 기준</small>
         </div>
         <template v-if="kind === 'house'">
@@ -201,9 +201,9 @@ h4 { margin: 18px 0 10px; padding-top: 14px; border-top: 1px solid #eef1f6; font
 .iv-row .inw i { left: 200px; right: auto; transform: translate(calc(-100% - 10px), -50%); }
 .inw small { font-size: 13px; color: #6b7280; white-space: nowrap; }
 .iv-regs { margin: 0 0 10px 102px; padding: 10px 12px; border: 1px solid #eef1f6; border-radius: 8px; background: #fafbfd; display: grid; gap: 8px; }
-.iv-regs .g { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.iv-regs .g { display: flex; align-items: baseline; gap: 6px; }
 .iv-regs em { font-style: normal; flex: 0 0 64px; font-size: 12px; font-weight: 700; color: #6b7280; }
-.iv-regs .chip { padding: 3px 9px; border-radius: 999px; background: #eef1f6; font-size: 12px; font-weight: 600; color: #374151; }
+.iv-regs .txt { flex: 1 1 0; min-width: 0; font-size: 13px; color: #374151; line-height: 1.6; }   /* 알약 말고 글로(2026-12-01 사용자) */
 .iv-regs small { font-size: 12px; color: #9ca3af; }
 .iv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; margin-top: 6px; padding-top: 12px; border-top: 1px solid #eef1f6; }
 .fld { display: grid; gap: 4px; align-content: start; min-width: 0; }
