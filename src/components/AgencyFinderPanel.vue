@@ -120,10 +120,10 @@ const drawMap = async (fit: boolean) => {
   if (fit) {
     const pts = list.length ? list.map((p) => ({ lat: p.lat, lng: p.lng })) : dongList.value.filter((d) => picked.value.includes(d.name)).flatMap((d) => d.ring);
     if (!pts.length) return;
-    // 오른쪽 목록 판(폭 600 + 여백)에 가리지 않게 — 카카오면 오른쪽 여백을 판만큼 두고 맞춘다
+    // 왼쪽 목록 판(폭 580 + 여백)에 가리지 않게 — 카카오면 왼쪽 여백을 판만큼 두고 맞춘다
     const nat = v.native as { k?: { LatLngBounds: new () => { extend: (p: unknown) => void }; LatLng: new (a: number, b: number) => unknown }; map?: { setBounds: (b: unknown, t: number, r: number, bt: number, l: number) => void } } | undefined;
-    const side = window.innerWidth > 1100 ? 690 : 30;
-    if (nat?.k && nat.map) { const b = new nat.k.LatLngBounds(); pts.forEach((pt) => b.extend(new nat.k!.LatLng(pt.lat, pt.lng))); nat.map.setBounds(b, 40, side, 40, 40); }
+    const side = window.innerWidth > 1100 ? 620 + Math.max(0, (window.innerWidth - 1440) / 2) : 30;   // 왼쪽 목록 판(우리 랭킹지도와 같은 자리)
+    if (nat?.k && nat.map) { const b = new nat.k.LatLngBounds(); pts.forEach((pt) => b.extend(new nat.k!.LatLng(pt.lat, pt.lng))); nat.map.setBounds(b, 40, 80, 40, side); }
     else v.fitPoints(pts, 30, 17);
   }
 };
@@ -253,12 +253,12 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); job +
 .af-go { height: 36px; padding: 0 22px; border: 0; border-radius: 8px; background: #1f3a72; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .af-go:disabled { opacity: .45; cursor: default; }
 .af-src { margin-left: auto; font-size: 12.5px; color: #6b7280; }
-.af-main { position: relative; }   /* 지도는 꽉 차게(2026-12-01 사용자 '풀스크린'), 목록은 그 위 오른쪽에 떠 있는 판 */
-.af-map-box { position: relative; height: max(640px, calc(100vh - 230px)); border-radius: 12px; overflow: hidden; background: #eef1f6; }
+.af-main { position: relative; width: 100vw; margin-left: calc(50% - 50vw); }   /* 지도는 화면 가로 끝까지 꽉 차게(2026-12-01 사용자 '풀스크린'), 목록은 그 위 왼쪽에 떠 있는 판(랭킹지도와 같은 자리) */
+.af-map-box { position: relative; height: max(600px, calc(100vh - 200px)); overflow: hidden; background: #eef1f6; }
 .af-map { position: absolute; inset: 0; }
-.af-leg { position: absolute; left: 12px; bottom: 12px; z-index: 5; background: #fff; border: 1px solid #e3e8f0; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; color: #374151; }
+.af-leg { position: absolute; right: max(64px, calc((100vw - 1440px) / 2 + 64px)); bottom: 12px; z-index: 5; background: #fff; border: 1px solid #e3e8f0; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; color: #374151; }
 .af-leg .st { color: #f5a524; }
-.af-side { position: absolute; top: 12px; right: 64px; bottom: 12px; width: 600px; z-index: 6; display: flex; flex-direction: column; min-width: 0; padding-top: 6px; box-shadow: 0 8px 28px rgba(15, 23, 42, .18); }
+.af-side { position: absolute; top: 12px; left: max(16px, calc((100vw - 1440px) / 2 + 16px)); bottom: 12px; width: 580px; z-index: 6; display: flex; flex-direction: column; min-width: 0; padding-top: 6px; box-shadow: 0 8px 28px rgba(15, 23, 42, .18); }
 .af-tabs { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid #e3e8f0; margin: 0 -20px 12px; padding: 0 20px; }
 .af-tabs > button:not(.af-csv) { height: 44px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; font: inherit; font-size: 15px; font-weight: 700; color: #6b7280; cursor: pointer; margin-bottom: -1px; }
 .af-tabs > button.on { color: #1f2a44; border-bottom-color: #1f2a44; }
@@ -294,5 +294,5 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); job +
 .af-note { margin: 8px 0 0; font-size: 12px; color: #6b7280; }
 :global(.af-pin) { font-size: 16px; line-height: 1; cursor: pointer; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .25)); }
 :global(.af-pin.fav) { font-size: 12px; font-weight: 800; white-space: nowrap; background: #fff; border: 2px solid #f5a524; border-radius: 999px; padding: 2px 8px; color: #111827; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); filter: none; }
-@media (max-width: 1100px) { .af-map-box { height: 360px; } .af-side { position: static; width: auto; margin-top: 12px; box-shadow: none; } .af-tblwrap { max-height: 520px; } }
+@media (max-width: 1100px) { .af-main { width: auto; margin-left: 0; } .af-map-box { height: 360px; border-radius: 12px; } .af-side { position: static; width: auto; margin-top: 12px; box-shadow: none; } .af-tblwrap { max-height: 520px; } }
 </style>
