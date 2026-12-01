@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 통합도구 › 중개사무소(2026-12-01 사용자 시안 agency_mock) — 시도 · 시군구(하나) · 읍면동(여러 개)을 고르면
-// 그 동 안의 부동산(카카오 '중개업소')을 지도와 목록으로. ☆를 누르면 중개업체 목록(userPrefs.agencies — 중개업체 관리와 같은 자료)에 담겨 ★ 즐겨찾기 탭에서 관리.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+// 그 동 안의 부동산(카카오 '중개업소')을 지도와 목록으로. ☆를 누르면 중개업체 목록(userPrefs.agencies — 중개업체 관리와 같은 자료)에 담겨 ★ 등록업체 탭에서 관리.
+import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { REGION_GROUPS, districtsOf } from '../services/regionCodes';
 import { dongsOfSgg, type SggDong } from '../services/zoning';
 import { findAgencies, isMobile, type AgencyPlace } from '../services/agencyFinder';
@@ -10,6 +10,7 @@ import { newAgencyId, useAgencyBook, type AgencyPreset } from '../services/agenc
 import { useAuthStore } from '../stores/authStore';
 import { formatPhone } from '../utils/phone';
 import SmsSendDialog from './SmsSendDialog.vue';
+import KakaoMapTools from './KakaoMapTools.vue';
 
 const auth = useAuthStore();
 const book = useAgencyBook();
@@ -61,7 +62,7 @@ const search = async () => {
   } finally { if (my === job) { loading.value = false; progress.value = ''; void drawMap(true); } }
 };
 
-// ===== 즐겨찾기(중개업체 목록) =====
+// ===== 등록업체(중개업체 목록) =====
 const favs = computed(() => book.agencies.value);
 const favOf = (p: AgencyPlace) => favs.value.find((a) => (a.kakaoId && a.kakaoId === p.id) || (a.name === p.name && (a.phone || '').replace(/\D/g, '') === p.phone.replace(/\D/g, '')));
 const saveMsg = ref('');
@@ -79,7 +80,7 @@ const addChecked = () => {
   if (add.length) void saveFavs([...favs.value, ...add]);
   checked.value = [];
 };
-// 문자 보내기 — 고른 곳(목록 · 즐겨찾기)을 내 휴대폰 문자앱으로(SmsSendDialog)
+// 문자 보내기 — 고른 곳(목록 · 등록업체)을 내 휴대폰 문자앱으로(SmsSendDialog)
 const favChecked = ref<string[]>([]);
 const smsTo = ref<Array<{ name: string; phone: string }> | null>(null);
 const smsFromList = () => { smsTo.value = places.value.filter((p) => checked.value.includes(p.id)).map((p) => ({ name: p.name, phone: p.phone })); };
@@ -99,9 +100,22 @@ const favRegionF = ref('');
 const favRegions = computed(() => [...new Set(favs.value.map((a) => (a.region || '').split(' ').pop() || '').filter(Boolean))]);
 const favShown = computed(() => favs.value.filter((a) => !favRegionF.value || (a.region || '').endsWith(favRegionF.value)));
 const phoneText = (v: string) => (v ? formatPhone(v) : '—');
-/** 길찾기 — 출발은 지금 위치(지도 앱이 묻는다), 도착은 그 중개사무소. 임장경로 · 물건상세와 같은 주소 꼴 */
-const naverRoute = (p: AgencyPlace) => `https://map.naver.com/p/directions/-/${p.lng},${p.lat},${encodeURIComponent(p.name)},,PLACE_POI/-/car`;
-const kakaoRoute = (p: AgencyPlace) => `https://map.kakao.com/link/to/${encodeURIComponent(p.name)},${p.lat},${p.lng}`;
+// ===== 길찾기 — 임장경로처럼 내 위치를 출발로(화면에 들어오면 한 번 자동으로 찾는다), 누르면 출발 · 도착이 채워진 길찾기가 바로 =====
+const myPos = ref<{ lat: number; lng: number } | null>(null);
+const locState = ref<'idle' | 'busy' | 'ok' | 'denied' | 'fail'>('idle');
+const locate = () => {
+  if (!('geolocation' in navigator)) { locState.value = 'fail'; return; }
+  locState.value = 'busy';
+  navigator.geolocation.getCurrentPosition(
+    (pos) => { myPos.value = { lat: pos.coords.latitude, lng: pos.coords.longitude }; locState.value = 'ok'; },
+    (e) => { locState.value = e.code === 1 ? 'denied' : 'fail'; },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+  );
+};
+const ME = encodeURIComponent('내 위치');
+/** 네이버 — 임장경로 구간 길찾기와 같은 꼴(좌표,이름,,PLACE_POI). 내 위치를 못 찾았으면 출발은 비움(지도 앱이 묻는다) */
+const naverRoute = (p: AgencyPlace) => { const s = myPos.value; const end = `${p.lng},${p.lat},${encodeURIComponent(p.name)},,PLACE_POI`; return `https://map.naver.com/p/directions/${s ? `${s.lng},${s.lat},${ME},,PLACE_POI` : '-'}/${end}/-/car`; };
+const kakaoRoute = (p: AgencyPlace) => { const s = myPos.value; const to = `to/${encodeURIComponent(p.name)},${p.lat},${p.lng}`; return s ? `https://map.kakao.com/link/from/${ME},${s.lat},${s.lng}/${to}` : `https://map.kakao.com/link/${to}`; };
 
 // ===== 지도 =====
 const mapEl = ref<HTMLElement | null>(null);
@@ -110,10 +124,12 @@ const mainEl = ref<HTMLElement | null>(null);
 const topPx = ref(180);
 const measureTop = () => { const el = mainEl.value; if (el) topPx.value = Math.max(60, Math.round(el.getBoundingClientRect().top + window.scrollY)); };
 let mv: MapView | null = null;
+// 지도 도구 막대(확대 · 축소 ~ 인쇄) — 지도 넣을 때 기본으로 붙이는 세트(임장경로 · 랭킹지도와 같은 KakaoMapTools)
+const kTools = shallowRef<{ k: unknown; map: unknown } | null>(null);
 let mvP: Promise<MapView | null> | null = null;
 const ensureMap = async () => {
   await nextTick();
-  if (!mvP && mapEl.value) mvP = createMapView(mapEl.value, { center: { lat: 37.48, lng: 126.68 }, zoom: 12, zoomControl: 'topright' }).then((v) => { mv = v; return v; }).catch(() => null);
+  if (!mvP && mapEl.value) mvP = createMapView(mapEl.value, { center: { lat: 37.48, lng: 126.68 }, zoom: 12, zoomControl: 'topright', kakaoTools: true }).then((v) => { mv = v; if (v.native) kTools.value = markRaw(v.native); return v; }).catch(() => null);
   return mvP ? await mvP : null;
 };
 const pinByPlace = new Map<string, PinHandle>();
@@ -147,7 +163,7 @@ const focusRow = (id: string) => { focusId.value = id; nextTick(() => document.q
 const focusPlace = (p: AgencyPlace) => { focusId.value = p.id; mv?.focus({ lat: p.lat, lng: p.lng }, 16); };
 
 
-onMounted(() => { document.addEventListener('click', onDocClick); window.addEventListener('resize', measureTop); measureTop(); window.setTimeout(measureTop, 400); void book.load(auth.uid); void ensureMap(); });
+onMounted(() => { locate(); document.addEventListener('click', onDocClick); window.addEventListener('resize', measureTop); measureTop(); window.setTimeout(measureTop, 400); void book.load(auth.uid); void ensureMap(); });
 watch(() => auth.uid, (u) => { if (u) void book.load(u); });
 onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); window.removeEventListener('resize', measureTop); job += 1; });
 </script>
@@ -157,7 +173,8 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
     <div ref="mainEl" class="af-main" :style="{ '--af-top': `${topPx}px` }">
       <div class="af-map-box">
         <div ref="mapEl" class="af-map" />
-        <div class="af-leg">🏠 중개사무소 · <b class="st">★</b> 즐겨찾기 — 목록 줄을 누르면 지도에서 그곳으로</div>
+        <KakaoMapTools v-if="kTools" :k="kTools.k" :map="kTools.map" />
+        <div class="af-leg">🏠 중개사무소 · <b class="st">★</b> 등록업체 — 목록 줄을 누르면 지도에서 그곳으로</div>
       </div>
       <div class="af-card af-side">
         <!-- 지역 — 시도 · 시군구는 하나, 읍면동만 여러 개(시군구 전체를 한꺼번에 받지 않게) -->
@@ -178,8 +195,8 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
         </div>
 
         <div class="af-tabs">
-          <button type="button" :class="{ on: tab === 'list' }" @click="tab = 'list'">지역 목록<b>{{ places.length.toLocaleString('ko-KR') }}</b></button>
-          <button type="button" :class="{ on: tab === 'fav' }" @click="tab = 'fav'">★ 즐겨찾기<b>{{ favs.length.toLocaleString('ko-KR') }}</b></button>
+          <button type="button" :class="{ on: tab === 'list' }" @click="tab = 'list'">지역목록<b>{{ places.length.toLocaleString('ko-KR') }}</b></button>
+          <button type="button" :class="{ on: tab === 'fav' }" @click="tab = 'fav'">★ 등록업체<b>{{ favs.length.toLocaleString('ko-KR') }}</b></button>
           <span :class="['af-src', { warn: !!err && !loading }]">{{ loading ? progress : err || `카카오 장소 '중개업소'${searchedAt ? ` · ${searchedAt}` : ''}` }}</span>
         </div>
         <template v-if="tab === 'list'">
@@ -187,16 +204,16 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
             <button type="button" :class="['af-chip', { on: !dongF }]" @click="dongF = ''">전체</button>
             <button v-for="[d, n] in dongCounts" :key="d" type="button" :class="['af-chip', { on: dongF === d }]" @click="dongF = dongF === d ? '' : d">{{ d }} {{ n }}</button>
             <button type="button" :class="['af-chip', { on: onlyMobile }]" @click="onlyMobile = !onlyMobile">휴대전화만</button>
-            <button type="button" class="af-starbtn" :disabled="!checked.length" @click="addChecked">☆ 즐겨찾기</button>
+            <button type="button" class="af-starbtn" :disabled="!checked.length" @click="addChecked">☆ 등록하기</button>
             <button type="button" class="af-smsbtn" :disabled="!checked.length" @click="smsFromList">문자보내기</button>
           </div>
           <div class="af-tblwrap">
             <table class="af-tbl">
-              <thead><tr><th class="c" /><th class="c" /><th>상호</th><th>전화</th><th>주소</th><th class="c">길찾기</th></tr></thead>
+              <thead><tr><th class="c" /><th class="c" /><th>상호</th><th>전화</th><th>주소</th><th class="c"><button type="button" :class="['af-loc', locState]" :title="locState === 'ok' ? '출발 = 내 위치(눌러서 다시 찾기)' : locState === 'denied' ? '위치 허용이 꺼져 있습니다 — 브라우저 설정에서 허용 후 눌러 주세요' : '내 위치 찾기'" @click="locate">{{ locState === 'busy' ? '찾는 중' : locState === 'ok' ? '📍내위치' : '📍위치?' }}</button></th></tr></thead>
               <tbody>
                 <tr v-for="p in shown" :key="p.id" :data-af="p.id" :class="{ fav: !!favOf(p), focus: focusId === p.id }" @click="focusPlace(p)">
                   <td class="c" @click.stop><input v-model="checked" type="checkbox" :value="p.id" /></td>
-                  <td class="c" @click.stop><button type="button" :class="['af-star', { on: !!favOf(p) }]" :aria-label="favOf(p) ? '즐겨찾기 빼기' : '즐겨찾기'" @click="toggleFav(p)">{{ favOf(p) ? '★' : '☆' }}</button></td>
+                  <td class="c" @click.stop><button type="button" :class="['af-star', { on: !!favOf(p) }]" :aria-label="favOf(p) ? '등록 빼기' : '등록하기'" @click="toggleFav(p)">{{ favOf(p) ? '★' : '☆' }}</button></td>
                   <td><b>{{ p.name }}</b></td>
                   <td :class="['ph', { mob: isMobile(p.phone) }]">{{ phoneText(p.phone) }}</td>
                   <td class="ad">{{ p.addr.replace(/^\S+\s\S+\s/, '') }}</td>
@@ -219,17 +236,17 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
               <tbody>
                 <tr v-for="a in favShown" :key="a.id">
                   <td class="c"><input v-model="favChecked" type="checkbox" :value="a.id" /></td>
-                  <td class="c"><button type="button" class="af-star on" aria-label="즐겨찾기 빼기" @click="removeFav(a)">★</button></td>
+                  <td class="c"><button type="button" class="af-star on" aria-label="등록 빼기" @click="removeFav(a)">★</button></td>
                   <td><b>{{ a.name }}</b><small :class="{ mob: isMobile(a.phone) }">{{ phoneText(a.phone) }}</small><small>{{ a.region || '' }}</small></td>
                   <td class="fv"><input class="af-memo" :value="a.rating || ''" placeholder="평가 — 써 보고 남길 말(응대 · 매물 수준 등)" @change="setField(a, 'rating', ($event.target as HTMLInputElement).value)" /><input class="af-memo" :value="a.deal || ''" placeholder="협의 — 이 업체와 협의한 내용(입금 · 매도 조건 등)" @change="setField(a, 'deal', ($event.target as HTMLInputElement).value)" /></td>
                 </tr>
-                <tr v-if="!favShown.length"><td colspan="4" class="af-empty">지역 목록에서 ☆를 누르면 여기에 모입니다</td></tr>
+                <tr v-if="!favShown.length"><td colspan="4" class="af-empty">지역목록에서 ☆를 누르면 여기에 모입니다</td></tr>
               </tbody>
             </table>
           </div>
         </template>
         <p v-if="saveMsg" class="af-err">{{ saveMsg }}</p>
-        <p class="af-note">· 즐겨찾기는 마이페이지 › 중개업체 관리와 같은 목록입니다(어디서 고쳐도 같이 바뀝니다). 휴대전화(010)는 초록 글씨.</p>
+        <p class="af-note">· 등록업체는 마이페이지 › 중개업체 관리와 같은 목록입니다(어디서 고쳐도 같이 바뀝니다). 휴대전화(010)는 초록 글씨.</p>
       </div>
     </div>
     <SmsSendDialog :open="!!smsTo" :to="smsTo ?? []" store-key="agency" @close="smsTo = null" />
@@ -297,6 +314,9 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 .af-star { border: 0; background: none; font-size: 17px; line-height: 1; color: #c9ced8; cursor: pointer; padding: 2px; }
 .af-star.on { color: #f5a524; }
 .af-tbl td.go { white-space: nowrap; width: 62px; }
+/* 출발 = 내 위치 — 임장경로 [내위치]처럼. 찾으면 파랑, 못 찾으면 회색(눌러서 다시) */
+.af-loc { height: 22px; padding: 0 6px; border: 1px solid #dde3ee; border-radius: 5px; background: #fff; font: inherit; font-size: 11px; font-weight: 700; color: #6b7280; cursor: pointer; white-space: nowrap; }
+.af-loc.ok { border-color: #b9cdf7; background: #eef3ff; color: #2b6df3; } .af-loc.denied, .af-loc.fail { color: #b45309; }
 /* 바로가기 칩 — 건물랭킹 N · P 칩과 같은 꼴(22px 네모, N 초록) */
 .af-tbl .ab { width: 22px; height: 22px; margin: 0 2px; border: 1px solid #dde3ee; border-radius: 5px; background: #fff; display: inline-grid; place-items: center; font-size: 11px; font-weight: 800; text-decoration: none; }
 .af-tbl .ab.n { color: #03a94d; } .af-tbl .ab.k { color: #c48a00; } .af-tbl .ab:hover { border-color: #2b6df3; }
