@@ -383,7 +383,7 @@ const BoardPage = {
     return () => { const b = BOARD_KEYS.includes(String(route.query.tab)) ? String(route.query.tab) : 'suggest'; return h('div', { class: 'community-shell' }, [h(SuggestBoard, { key: b, board: b })]); };
   },
 };
-const APP_PAGES = { postwin: '/post-win', finance: '/finance', more: '/more', community: '/community', board: '/board' };
+const APP_PAGES = { postwin: '/post-win', finance: '/finance', more: '/more', community: '/community', board: '/board', tools: '/tools' };   /* tools — 통합도구(2026-12-01) */
 const APP_PAGE_ROUTES = [
   { path: '/post-win', component: PostWinPage },
   { path: '/finance', component: FinancePage },
@@ -391,6 +391,7 @@ const APP_PAGE_ROUTES = [
   { path: '/more', component: MorePage },
   { path: '/community', component: CommunityPage },
   { path: '/board', component: BoardPage },
+  { path: '/tools', component: () => import('../../src/pages/ToolsPage.vue') },
   { path: '/trash', component: () => import('../../src/pages/TrashPage.vue') },
   { path: '/archive', component: () => import('../../src/pages/TrashPage.vue') },
   { path: '/bid-calendar', component: () => import('../../src/pages/BidCalendarPage.vue') },

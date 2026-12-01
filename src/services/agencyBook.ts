@@ -17,6 +17,9 @@ export interface AgencyPreset {
   rating?: string;
   /** 이 업체와 협의한 내용(웹 중개업체 관리) — 입금 · 매도 조건 등. 물건별 상담표가 아니라 업소에 붙는다 */
   deal?: string;
+  /** 통합도구 › 중개사무소에서 ★로 담은 곳 — 카카오 장소 번호 · 주소(같은 목록에 담는다, 새 저장소 없음 · 2026-12-01) */
+  kakaoId?: string;
+  addr?: string;
 }
 
 /** 처음 쓰는 사용자에게 깔아 두는 목록 */

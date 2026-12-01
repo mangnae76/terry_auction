@@ -61,6 +61,34 @@ export const dongShapeOf = (lat: number, lng: number) => {
   return dongMemo.get(key)!;
 };
 
+/** 시군구(법정 코드 5자리)의 읍면동 — 이름 · 코드 · 경계(가장 큰 다각형 바깥 고리). 브이월드 LT_C_ADEMD_INFO(공식).
+ *  통합도구 › 중개사무소의 읍면동 고르기 · 그 동 안 부동산 찾기 범위(2026-12-01). 이 브라우저에 30일 */
+export type SggDong = { name: string; code: string; ring: Array<{ lat: number; lng: number }> };
+const sggMemo = new Map<string, Promise<SggDong[]>>();
+export const dongsOfSgg = (lawd5: string): Promise<SggDong[]> => {
+  if (!/^\d{5}$/.test(lawd5)) return Promise.resolve([]);
+  if (!sggMemo.has(lawd5)) sggMemo.set(lawd5, (async () => {
+    const bk = `sggDongs1_${lawd5}`;
+    const saved = await browserCacheGet<SggDong[]>(bk, 30 * 24 * 3600 * 1000);
+    if (saved && saved.length) return saved;
+    const q = new URLSearchParams({ service: 'data', request: 'GetFeature', data: 'LT_C_ADEMD_INFO', attrFilter: `emd_cd:like:${lawd5}`, format: 'json', size: '1000', crs: 'EPSG:4326', geometry: 'true', attribute: 'true' });
+    try {
+      const res = await fetch(`${VWORLD_BASE}/req/data?${q.toString()}`);
+      if (!res.ok) return [];
+      const json = (await res.json()) as { response?: { result?: { featureCollection?: { features?: Feature[] } } } };
+      const out: SggDong[] = (json.response?.result?.featureCollection?.features ?? []).map((f) => {
+        const pr = (f as unknown as { properties?: Record<string, string> }).properties ?? {};
+        const ring = polygonsOf(f.geometry).map((poly) => poly[0] ?? []).sort((a, b) => b.length - a.length)[0] ?? [];
+        return { name: String(pr.emd_kor_nm ?? ''), code: String(pr.emd_cd ?? ''), ring: ring.map((pt) => ({ lat: pt[1], lng: pt[0] })) };
+      }).filter((d) => d.name && d.ring.length >= 3).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+      if (out.length) void browserCachePut(bk, out);
+      else sggMemo.delete(lawd5);
+      return out;
+    } catch { sggMemo.delete(lawd5); return []; }
+  })());
+  return sggMemo.get(lawd5)!;
+};
+
 /** 이 점이 들어 있는 필지의 경계(바깥 고리, 위경도) — 브이월드 연속지적도(LP_PA_CBND_BUBUN). 아파트 단지 테두리를 그린다(2026-11-11).
  *  같은 점은 이 창에서 한 번만 받는다. 못 받으면 null */
 const parcelMemo = new Map<string, Promise<Array<{ lat: number; lng: number }> | null>>();

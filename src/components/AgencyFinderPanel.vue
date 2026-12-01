@@ -1,0 +1,298 @@
+<script setup lang="ts">
+// 통합도구 › 중개사무소(2026-12-01 사용자 시안 agency_mock) — 시도 · 시군구(하나) · 읍면동(여러 개)을 고르면
+// 그 동 안의 부동산(카카오 '중개업소')을 지도와 목록으로. ☆를 누르면 중개업체 목록(userPrefs.agencies — 중개업체 관리와 같은 자료)에 담겨 ★ 즐겨찾기 탭에서 관리.
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { REGION_GROUPS, districtsOf } from '../services/regionCodes';
+import { dongsOfSgg, type SggDong } from '../services/zoning';
+import { findAgencies, isMobile, type AgencyPlace } from '../services/agencyFinder';
+import { createMapView, type MapView, type PinHandle } from '../services/mapView';
+import { newAgencyId, useAgencyBook, type AgencyPreset } from '../services/agencyBook';
+import { useAuthStore } from '../stores/authStore';
+import { formatPhone } from '../utils/phone';
+
+const auth = useAuthStore();
+const book = useAgencyBook();
+
+// ===== 지역 =====
+const LAST = 'tools.agency.region';
+const saved = (() => { try { return JSON.parse(localStorage.getItem(LAST) || 'null') as { sido: string; lawd: string; dongs: string[] } | null; } catch { return null; } })();
+const sido = ref(saved?.sido ?? '');
+const lawd = ref(saved?.lawd ?? '');
+const sggList = computed(() => (sido.value ? districtsOf(sido.value) : []));
+const dongList = shallowRef<SggDong[]>([]);
+const picked = ref<string[]>(saved?.dongs ?? []);
+const dongOpen = ref(false);
+const nameQ = ref('');
+watch(sido, (v, old) => { if (old !== undefined && v !== old) { lawd.value = ''; picked.value = []; } });
+watch(lawd, async (v, old) => {
+  if (old !== undefined && v !== old) picked.value = [];
+  dongList.value = v ? await dongsOfSgg(v) : [];
+}, { immediate: true });
+const dongLabel = computed(() => (!picked.value.length ? '읍면동 선택' : picked.value.length <= 2 ? picked.value.join(' · ') : `${picked.value.slice(0, 2).join(' · ')} 외 ${picked.value.length - 2}`));
+const togglePick = (n: string) => { picked.value = picked.value.includes(n) ? picked.value.filter((x) => x !== n) : [...picked.value, n]; };
+const pickAll = () => { picked.value = dongList.value.map((d) => d.name); };
+const pickNone = () => { picked.value = []; };
+const onDocClick = (e: MouseEvent) => { if (dongOpen.value && !(e.target as HTMLElement).closest('.af-dong')) dongOpen.value = false; };
+
+// ===== 찾기 =====
+const places = shallowRef<AgencyPlace[]>([]);
+const loading = ref(false);
+const progress = ref('');
+const err = ref('');
+const searchedAt = ref('');
+let job = 0;
+const canSearch = computed(() => !!lawd.value && picked.value.length > 0 && !loading.value);
+const search = async () => {
+  if (!lawd.value) return;
+  if (!picked.value.length) { err.value = '읍면동을 골라 주세요(시군구 전체를 한꺼번에 받지 않습니다).'; return; }
+  err.value = ''; const my = ++job; loading.value = true; places.value = []; tab.value = 'list'; dongF.value = '';
+  try { localStorage.setItem(LAST, JSON.stringify({ sido: sido.value, lawd: lawd.value, dongs: picked.value })); } catch { /* 그만 */ }
+  try {
+    await ensureMap();
+    const k = (mv?.native as { k?: unknown } | undefined)?.k;
+    if (!k) { err.value = '카카오 지도를 불러오지 못했습니다.'; return; }
+    const ds = dongList.value.filter((d) => picked.value.includes(d.name));
+    let done = 0;
+    const got = await findAgencies(k, ds, () => my !== job, (name, n) => { done += 1; progress.value = `${name} ${n}곳 · ${done}/${ds.length}`; });
+    if (my !== job) return;
+    places.value = got.sort((a, b) => a.dong.localeCompare(b.dong, 'ko') || a.name.localeCompare(b.name, 'ko'));
+    const d = new Date(); searchedAt.value = `${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+  } finally { if (my === job) { loading.value = false; progress.value = ''; void drawMap(true); } }
+};
+
+// ===== 즐겨찾기(중개업체 목록) =====
+const favs = computed(() => book.agencies.value);
+const favOf = (p: AgencyPlace) => favs.value.find((a) => (a.kakaoId && a.kakaoId === p.id) || (a.name === p.name && (a.phone || '').replace(/\D/g, '') === p.phone.replace(/\D/g, '')));
+const saveMsg = ref('');
+const saveFavs = async (list: AgencyPreset[]) => {
+  try { await book.save(auth.uid, list); saveMsg.value = ''; } catch { saveMsg.value = '저장하지 못했습니다 — 잠시 뒤 다시 눌러 주세요.'; }
+};
+const toFav = (p: AgencyPlace): AgencyPreset => ({ id: newAgencyId(), name: p.name, phone: p.phone, region: `${sggList.value.find((d) => d.lawdCode === lawd.value)?.label ?? ''} ${p.dong}`.trim(), kakaoId: p.id, addr: p.addr });
+const toggleFav = (p: AgencyPlace) => {
+  const hit = favOf(p);
+  void saveFavs(hit ? favs.value.filter((a) => a !== hit) : [...favs.value, toFav(p)]);
+};
+const checked = ref<string[]>([]);
+const addChecked = () => {
+  const add = places.value.filter((p) => checked.value.includes(p.id) && !favOf(p)).map(toFav);
+  if (add.length) void saveFavs([...favs.value, ...add]);
+  checked.value = [];
+};
+const removeFav = (a: AgencyPreset) => { void saveFavs(favs.value.filter((x) => x !== a)); };
+const setMemo = (a: AgencyPreset, v: string) => { void saveFavs(favs.value.map((x) => (x === a ? { ...x, rating: v } : x))); };
+
+// ===== 목록 =====
+const tab = ref<'list' | 'fav'>('list');
+const onlyMobile = ref(false);
+const dongF = ref('');
+const dongCounts = computed(() => { const m = new Map<string, number>(); places.value.forEach((p) => m.set(p.dong, (m.get(p.dong) ?? 0) + 1)); return [...m.entries()]; });
+const shown = computed(() => places.value.filter((p) => (!onlyMobile.value || isMobile(p.phone)) && (!dongF.value || p.dong === dongF.value)
+  && (!nameQ.value.trim() || p.name.includes(nameQ.value.trim()))));
+const favRegionF = ref('');
+const favRegions = computed(() => [...new Set(favs.value.map((a) => (a.region || '').split(' ').pop() || '').filter(Boolean))]);
+const favShown = computed(() => favs.value.filter((a) => !favRegionF.value || (a.region || '').endsWith(favRegionF.value)));
+const phoneText = (v: string) => (v ? formatPhone(v) : '—');
+
+// ===== 지도 =====
+const mapEl = ref<HTMLElement | null>(null);
+let mv: MapView | null = null;
+let mvP: Promise<MapView | null> | null = null;
+const ensureMap = async () => {
+  await nextTick();
+  if (!mvP && mapEl.value) mvP = createMapView(mapEl.value, { center: { lat: 37.48, lng: 126.68 }, zoom: 12, zoomControl: 'topright' }).then((v) => { mv = v; return v; }).catch(() => null);
+  return mvP ? await mvP : null;
+};
+const pinByPlace = new Map<string, PinHandle>();
+const drawMap = async (fit: boolean) => {
+  const v = await ensureMap(); if (!v) return;
+  v.clear(); pinByPlace.clear();
+  dongList.value.filter((d) => picked.value.includes(d.name)).forEach((d) => v.polygon(d.ring, { color: '#2b6df3', weight: 1.5, dash: true, fillOpacity: 0.04 }));
+  const list = tab.value === 'fav' ? places.value.filter((p) => favOf(p)) : shown.value;
+  list.forEach((p) => {
+    const fav = !!favOf(p);
+    const h = v.pin({ lat: p.lat, lng: p.lng }, {
+      className: 'af-pin-wrap', z: fav ? 20 : 10,
+      html: fav ? `<div class="af-pin fav">★ ${p.name.replace(/</g, '&lt;')}</div>` : '<div class="af-pin">🏠</div>',
+      onClick: () => focusRow(p.id),
+    });
+    pinByPlace.set(p.id, h);
+  });
+  if (fit) {
+    const pts = list.length ? list.map((p) => ({ lat: p.lat, lng: p.lng })) : dongList.value.filter((d) => picked.value.includes(d.name)).flatMap((d) => d.ring);
+    if (!pts.length) return;
+    // 오른쪽 목록 판(폭 600 + 여백)에 가리지 않게 — 카카오면 오른쪽 여백을 판만큼 두고 맞춘다
+    const nat = v.native as { k?: { LatLngBounds: new () => { extend: (p: unknown) => void }; LatLng: new (a: number, b: number) => unknown }; map?: { setBounds: (b: unknown, t: number, r: number, bt: number, l: number) => void } } | undefined;
+    const side = window.innerWidth > 1100 ? 690 : 30;
+    if (nat?.k && nat.map) { const b = new nat.k.LatLngBounds(); pts.forEach((pt) => b.extend(new nat.k!.LatLng(pt.lat, pt.lng))); nat.map.setBounds(b, 40, side, 40, 40); }
+    else v.fitPoints(pts, 30, 17);
+  }
+};
+watch([shown, tab, favs], () => { void drawMap(false); });
+const focusId = ref('');
+const focusRow = (id: string) => { focusId.value = id; nextTick(() => document.querySelector(`[data-af="${id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })); };
+const focusPlace = (p: AgencyPlace) => { focusId.value = p.id; mv?.focus({ lat: p.lat, lng: p.lng }, 16); };
+
+// ===== 엑셀(csv) =====
+const exportCsv = () => {
+  const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const rows = tab.value === 'fav'
+    ? [['상호', '전화', '지역', '메모'], ...favShown.value.map((a) => [a.name, a.phone, a.region || '', a.rating || ''])]
+    : [['상호', '전화', '읍면동', '지번주소', '도로명주소', '카카오'], ...shown.value.map((p) => [p.name, p.phone, p.dong, p.addr, p.road, p.url])];
+  const text = '﻿' + rows.map((r) => r.map((c) => esc(String(c ?? ''))).join(',')).join('\n');
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a'); a.href = url; a.download = tab.value === 'fav' ? '중개업체_즐겨찾기.csv' : `중개사무소_${picked.value.join('_')}.csv`; a.click();
+  URL.revokeObjectURL(url);
+};
+
+onMounted(() => { document.addEventListener('click', onDocClick); void book.load(auth.uid); void ensureMap(); });
+watch(() => auth.uid, (u) => { if (u) void book.load(u); });
+onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); job += 1; });
+</script>
+
+<template>
+  <section class="af">
+    <!-- 지역 — 시도 · 시군구는 하나, 읍면동만 여러 개(시군구 전체를 한꺼번에 받지 않게) -->
+    <div class="af-card af-bar">
+      <select v-model="sido" class="af-in" :class="{ ph: !sido }"><option value="">시도선택</option><option v-for="g in REGION_GROUPS" :key="g.sido" :value="g.sido">{{ g.sido }}</option></select>
+      <select v-model="lawd" class="af-in" :class="{ ph: !lawd }" :disabled="!sido"><option value="">시군구선택</option><option v-for="d in sggList" :key="d.lawdCode" :value="d.lawdCode">{{ d.label }}</option></select>
+      <div class="af-dong">
+        <button type="button" class="af-in af-dong-btn" :class="{ ph: !picked.length, open: dongOpen }" :disabled="!lawd || !dongList.length" @click="dongOpen = !dongOpen">
+          <span class="t">{{ lawd && !dongList.length ? '읍면동 불러오는 중' : dongLabel }}</span><b v-if="picked.length" class="n">{{ picked.length }}</b><i>▾</i>
+        </button>
+        <div v-if="dongOpen" class="af-dong-pop">
+          <div class="af-dong-acts"><button type="button" @click="pickAll">전체선택</button><button type="button" @click="pickNone">전체해제</button></div>
+          <label v-for="d in dongList" :key="d.code" :class="{ on: picked.includes(d.name) }"><input type="checkbox" :checked="picked.includes(d.name)" @change="togglePick(d.name)" />{{ d.name }}</label>
+        </div>
+      </div>
+      <input v-model="nameQ" class="af-in af-q" placeholder="상호" />
+      <button type="button" class="af-go" :disabled="!canSearch" @click="search">{{ loading ? '찾는 중' : '찾기' }}</button>
+      <span class="af-src">{{ loading ? progress : err || `카카오 장소 '중개업소'${searchedAt ? ` · ${searchedAt}` : ''}` }}</span>
+    </div>
+
+    <div class="af-main">
+      <div class="af-map-box">
+        <div ref="mapEl" class="af-map" />
+        <div class="af-leg">🏠 중개사무소 · <b class="st">★</b> 즐겨찾기 — 목록 줄을 누르면 지도에서 그곳으로</div>
+      </div>
+      <div class="af-card af-side">
+        <div class="af-tabs">
+          <button type="button" :class="{ on: tab === 'list' }" @click="tab = 'list'">지역 목록<b>{{ places.length.toLocaleString('ko-KR') }}</b></button>
+          <button type="button" :class="{ on: tab === 'fav' }" @click="tab = 'fav'">★ 즐겨찾기<b>{{ favs.length.toLocaleString('ko-KR') }}</b></button>
+          <button type="button" class="af-csv" @click="exportCsv">엑셀저장</button>
+        </div>
+        <template v-if="tab === 'list'">
+          <div class="af-filt">
+            <button type="button" :class="['af-chip', { on: !dongF }]" @click="dongF = ''">전체</button>
+            <button v-for="[d, n] in dongCounts" :key="d" type="button" :class="['af-chip', { on: dongF === d }]" @click="dongF = dongF === d ? '' : d">{{ d }} {{ n }}</button>
+            <button type="button" :class="['af-chip', { on: onlyMobile }]" @click="onlyMobile = !onlyMobile">휴대전화 있는 곳</button>
+            <button type="button" class="af-starbtn" :disabled="!checked.length" @click="addChecked">☆ 고른 곳 즐겨찾기</button>
+          </div>
+          <div class="af-tblwrap">
+            <table class="af-tbl">
+              <thead><tr><th class="c" /><th class="c" /><th>상호</th><th>전화</th><th>주소</th><th class="c">지도</th></tr></thead>
+              <tbody>
+                <tr v-for="p in shown" :key="p.id" :data-af="p.id" :class="{ fav: !!favOf(p), focus: focusId === p.id }" @click="focusPlace(p)">
+                  <td class="c" @click.stop><input v-model="checked" type="checkbox" :value="p.id" /></td>
+                  <td class="c" @click.stop><button type="button" :class="['af-star', { on: !!favOf(p) }]" :aria-label="favOf(p) ? '즐겨찾기 빼기' : '즐겨찾기'" @click="toggleFav(p)">{{ favOf(p) ? '★' : '☆' }}</button></td>
+                  <td><b>{{ p.name }}</b><small>{{ p.dong }}</small></td>
+                  <td :class="['ph', { mob: isMobile(p.phone) }]">{{ phoneText(p.phone) }}</td>
+                  <td class="ad">{{ p.addr.replace(/^\S+\s\S+\s/, '') }}</td>
+                  <td class="c" @click.stop><a v-if="p.url" :href="p.url" target="_blank" rel="noopener" class="af-k">카</a><a :href="`https://map.naver.com/p/search/${encodeURIComponent(`${p.name} ${p.dong}`)}`" target="_blank" rel="noopener" class="af-n">N</a></td>
+                </tr>
+                <tr v-if="!shown.length"><td colspan="6" class="af-empty">{{ loading ? '찾는 중입니다…' : places.length ? '조건에 맞는 곳이 없습니다' : '시도 · 시군구 · 읍면동을 고르고 [찾기]를 눌러 주세요' }}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </template>
+        <template v-else>
+          <div class="af-filt">
+            <button type="button" :class="['af-chip', { on: !favRegionF }]" @click="favRegionF = ''">전체 {{ favs.length }}</button>
+            <button v-for="r in favRegions" :key="r" type="button" :class="['af-chip', { on: favRegionF === r }]" @click="favRegionF = favRegionF === r ? '' : r">{{ r }}</button>
+            <button type="button" class="af-chip off" disabled title="나중 단계 — 발송 업체 · 광고 표기 · 수신거부 규정 확인 뒤">문자보내기</button>
+          </div>
+          <div class="af-tblwrap">
+            <table class="af-tbl">
+              <thead><tr><th class="c" /><th>상호 · 전화</th><th>지역</th><th>메모</th></tr></thead>
+              <tbody>
+                <tr v-for="a in favShown" :key="a.id">
+                  <td class="c"><button type="button" class="af-star on" aria-label="즐겨찾기 빼기" @click="removeFav(a)">★</button></td>
+                  <td><b>{{ a.name }}</b><small :class="{ mob: isMobile(a.phone) }">{{ phoneText(a.phone) }}</small></td>
+                  <td class="ad">{{ a.region || '—' }}</td>
+                  <td><input class="af-memo" :value="a.rating || ''" placeholder="메모" @change="setMemo(a, ($event.target as HTMLInputElement).value)" /></td>
+                </tr>
+                <tr v-if="!favShown.length"><td colspan="4" class="af-empty">지역 목록에서 ☆를 누르면 여기에 모입니다</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </template>
+        <p v-if="saveMsg" class="af-err">{{ saveMsg }}</p>
+        <p class="af-note">· 즐겨찾기는 마이페이지 › 중개업체 관리와 같은 목록입니다(어디서 고쳐도 같이 바뀝니다). 휴대전화(010)는 초록 글씨.</p>
+      </div>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.af { display: grid; gap: 12px; }
+.af-card { background: #fff; border-radius: 12px; padding: 16px 20px; }
+.af-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.af-in { height: 36px; border: 1px solid #dfe4ec; border-radius: 8px; padding: 0 10px; font: inherit; font-size: 14px; background: #fff; color: #111827; min-width: 150px; }
+.af-in.ph { color: #9aa3b2; }
+.af-q { min-width: 160px; }
+.af-dong { position: relative; }
+.af-dong-btn { display: inline-flex; align-items: center; gap: 6px; width: 230px; text-align: left; cursor: pointer; }
+.af-dong-btn.open { border-color: #2b6df3; }
+.af-dong-btn .t { flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.af-dong-btn .n { font-size: 11px; font-weight: 800; color: #2b6df3; background: #eef3ff; border-radius: 999px; padding: 0 6px; }
+.af-dong-btn i { font-style: normal; color: #9aa3b2; }
+.af-dong-pop { position: absolute; top: 42px; left: 0; z-index: 30; width: 250px; max-height: 340px; overflow-y: auto; background: #fff; border: 1px solid #e3e8f0; border-radius: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, .16); padding: 8px; }
+.af-dong-acts { display: flex; gap: 6px; padding: 2px 2px 8px; margin-bottom: 4px; border-bottom: 1px solid #f0f2f7; }
+.af-dong-acts button { height: 26px; padding: 0 10px; border: 1px solid #e3e8f0; border-radius: 999px; background: #f6f7f9; font: inherit; font-size: 12px; font-weight: 700; color: #4b5563; cursor: pointer; }
+.af-dong-pop label { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; font-size: 14px; cursor: pointer; }
+.af-dong-pop label.on { background: #f3f7ff; }
+.af-go { height: 36px; padding: 0 22px; border: 0; border-radius: 8px; background: #1f3a72; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.af-go:disabled { opacity: .45; cursor: default; }
+.af-src { margin-left: auto; font-size: 12.5px; color: #6b7280; }
+.af-main { position: relative; }   /* 지도는 꽉 차게(2026-12-01 사용자 '풀스크린'), 목록은 그 위 오른쪽에 떠 있는 판 */
+.af-map-box { position: relative; height: max(640px, calc(100vh - 230px)); border-radius: 12px; overflow: hidden; background: #eef1f6; }
+.af-map { position: absolute; inset: 0; }
+.af-leg { position: absolute; left: 12px; bottom: 12px; z-index: 5; background: #fff; border: 1px solid #e3e8f0; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; color: #374151; }
+.af-leg .st { color: #f5a524; }
+.af-side { position: absolute; top: 12px; right: 64px; bottom: 12px; width: 600px; z-index: 6; display: flex; flex-direction: column; min-width: 0; padding-top: 6px; box-shadow: 0 8px 28px rgba(15, 23, 42, .18); }
+.af-tabs { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid #e3e8f0; margin: 0 -20px 12px; padding: 0 20px; }
+.af-tabs > button:not(.af-csv) { height: 44px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; font: inherit; font-size: 15px; font-weight: 700; color: #6b7280; cursor: pointer; margin-bottom: -1px; }
+.af-tabs > button.on { color: #1f2a44; border-bottom-color: #1f2a44; }
+.af-tabs b { margin-left: 5px; color: #2b6df3; font-weight: 800; }
+.af-csv { margin-left: auto; height: 32px; padding: 0 14px; border: 1px solid #dfe4ec; border-radius: 8px; background: #fff; font: inherit; font-size: 13px; font-weight: 700; color: #374151; cursor: pointer; }
+.af-filt { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.af-chip { height: 30px; padding: 0 11px; border: 1px solid #dfe4ec; border-radius: 999px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: #4b5563; cursor: pointer; white-space: nowrap; }
+.af-chip.on { background: #eef3ff; border-color: #b9cdf7; color: #2b6df3; }
+.af-chip.off { margin-left: auto; color: #9aa3b2; cursor: default; }
+.af-starbtn { margin-left: auto; height: 32px; padding: 0 12px; border: 1px solid #f4d48a; border-radius: 8px; background: #fff8e6; font: inherit; font-size: 13px; font-weight: 700; color: #b45309; cursor: pointer; white-space: nowrap; }
+.af-starbtn:disabled { opacity: .5; cursor: default; }
+.af-tblwrap { flex: 1 1 auto; min-height: 0; overflow: auto; border: 1px solid #e3e8f0; border-radius: 8px; }
+.af-tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.af-tbl th { position: sticky; top: 0; z-index: 1; text-align: left; padding: 8px 6px; background: #f7f9fc; border-bottom: 1px solid #e3e8f0; font-size: 12px; font-weight: 700; color: #6b7280; white-space: nowrap; }
+.af-tbl td { padding: 8px 6px; border-bottom: 1px solid #f0f2f7; vertical-align: middle; }
+.af-tbl :is(th, td).c { text-align: center; width: 30px; }
+.af-tbl td b { font-weight: 700; }
+.af-tbl td small { display: block; font-size: 12px; color: #6b7280; }
+.af-tbl tr { cursor: pointer; }
+.af-tbl tr:hover td { background: #f7faff; }
+.af-tbl tr.fav td { background: #fffbf0; }
+.af-tbl tr.focus td { box-shadow: inset 0 -2px 0 #2b6df3; }
+.af-tbl .ph { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.af-tbl .mob { color: #15803d; font-weight: 700; }
+.af-tbl .ad { font-size: 12.5px; color: #4b5563; }
+.af-star { border: 0; background: none; font-size: 17px; line-height: 1; color: #c9ced8; cursor: pointer; padding: 2px; }
+.af-star.on { color: #f5a524; }
+.af-k, .af-n { display: inline-block; min-width: 20px; margin: 0 1px; padding: 1px 4px; border-radius: 999px; font-size: 11px; font-weight: 800; text-decoration: none; }
+.af-k { background: #fff4e5; color: #c2410c; } .af-n { background: #e8f7ee; color: #15803d; }
+.af-memo { width: 100%; height: 30px; border: 1px solid #dfe4ec; border-radius: 6px; padding: 0 8px; font: inherit; font-size: 13px; }
+.af-empty { padding: 36px 0 !important; text-align: center; color: #6b7280; }
+.af-err { margin: 8px 0 0; font-size: 12.5px; color: #e03131; }
+.af-note { margin: 8px 0 0; font-size: 12px; color: #6b7280; }
+:global(.af-pin) { font-size: 16px; line-height: 1; cursor: pointer; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .25)); }
+:global(.af-pin.fav) { font-size: 12px; font-weight: 800; white-space: nowrap; background: #fff; border: 2px solid #f5a524; border-radius: 999px; padding: 2px 8px; color: #111827; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); filter: none; }
+@media (max-width: 1100px) { .af-map-box { height: 360px; } .af-side { position: static; width: auto; margin-top: 12px; box-shadow: none; } .af-tblwrap { max-height: 520px; } }
+</style>
