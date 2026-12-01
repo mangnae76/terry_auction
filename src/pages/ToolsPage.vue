@@ -7,6 +7,7 @@ import AgencyFinderPanel from '../components/AgencyFinderPanel.vue';
 import LoanAdvisorPanel from '../components/LoanAdvisorPanel.vue';
 import VatCalcPanel from '../components/VatCalcPanel.vue';
 import LoanCalcPanel from '../components/LoanCalcPanel.vue';
+import RentCalcPanel from '../components/RentCalcPanel.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -24,6 +25,8 @@ const GROUPS: Array<{ title: string; sub: string; tools: Tool[] }> = [
         svg: `<svg viewBox="0 0 24 24" ${A}><ellipse cx="9" cy="6" rx="6" ry="2.5"/><path d="M3 6v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6"/><path d="M3 10v4c0 1.4 2.7 2.5 6 2.5"/><circle cx="17" cy="16" r="3.5"/><path d="m19.5 18.5 2 2"/></svg>` },
       { key: 'loan', name: '대출계산기', desc: '빌릴 수 있는 돈 · 매달 갚을 돈 · 총이자 · DSR', color: '#0f8a6a', bg: '#e9f7f2',
         svg: `<svg viewBox="0 0 24 24" ${A}><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="m10 17 5-6"/><circle cx="10.3" cy="11.3" r="1"/><circle cx="14.7" cy="16.7" r="1"/></svg>` },
+      { key: 'rent', name: '월세계산기', desc: '월세 수익률 · 대출 수익률 · 입찰가 산정', color: '#c2410c', bg: '#fff1e8',
+        svg: `<svg viewBox="0 0 24 24" ${A}><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M9 17l2-3 2 2 3-4"/></svg>` },
       { key: 'loanpro', name: '대출상담사 찾기', desc: '대출 상담 연락처 · 회원 전용', color: '#7a4fd6', bg: '#f2edfc',
         svg: `<svg viewBox="0 0 24 24" ${A}><circle cx="12" cy="9" r="4"/><path d="M5 9a7 7 0 0 1 14 0"/><path d="M5 9v3h2V9M19 9v3h-2"/><path d="M17 12c0 2-1.5 3-3.5 3H12"/><path d="M6 21a6 6 0 0 1 12 0"/></svg>` },
       { key: 'vat', name: '건물 부가세 계산기', desc: '건물분 공급가액 · 부가세 10% 자동 계산', color: '#8a5a00', bg: '#fdf6e3',
@@ -64,6 +67,7 @@ const pick = (t: Tool) => { if (t.soon) return; if (t.path) { void router.push(t
     <LoanAdvisorPanel v-else-if="tab === 'loanpro'" />
     <VatCalcPanel v-else-if="tab === 'vat'" />
     <LoanCalcPanel v-else-if="tab === 'loan'" />
+    <RentCalcPanel v-else-if="tab === 'rent'" />
   </div>
 </template>
 
