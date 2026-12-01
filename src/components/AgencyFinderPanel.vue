@@ -5,6 +5,7 @@ import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRe
 import { REGION_GROUPS, districtsOf } from '../services/regionCodes';
 import { dongsOfSgg, type SggDong } from '../services/zoning';
 import { findAgencies, isMobile, type AgencyPlace } from '../services/agencyFinder';
+import { fetchBrokerOffices, matchOffice, type BrokerOffice } from '../services/brokerOffices';
 import { createMapView, type MapView, type PinHandle } from '../services/mapView';
 import { newAgencyId, useAgencyBook, type AgencyPreset } from '../services/agencyBook';
 import { useAuthStore } from '../stores/authStore';
@@ -48,6 +49,7 @@ const search = async () => {
   if (!lawd.value) return;
   if (!picked.value.length) { err.value = '읍면동을 골라 주세요(시군구 전체를 한꺼번에 받지 않습니다).'; return; }
   err.value = ''; const my = ++job; loading.value = true; places.value = []; tab.value = 'list'; dongF.value = '';
+  offices.value = []; void fetchBrokerOffices(lawd.value).then((l) => { if (my === job) offices.value = l; }).catch(() => { /* 대표 칸만 빈다 */ });
   try { localStorage.setItem(LAST, JSON.stringify({ sido: sido.value, lawd: lawd.value, dongs: picked.value })); } catch { /* 그만 */ }
   try {
     await ensureMap();
@@ -62,6 +64,9 @@ const search = async () => {
   } finally { if (my === job) { loading.value = false; progress.value = ''; void drawMap(true); } }
 };
 
+// ===== 국토부 중개업 등록정보 — 대표 이름 · 영업 상태(전화번호는 이 자료에 없다). 상호 · 지번이 맞는 곳만 잇고, 못 이으면 비운다 =====
+const offices = shallowRef<BrokerOffice[]>([]);
+const officeById = computed(() => { const m = new Map<string, BrokerOffice | null>(); places.value.forEach((p) => m.set(p.id, matchOffice(offices.value, p.name, p.addr))); return m; });
 // ===== 등록업체(중개업체 목록) =====
 const favs = computed(() => book.agencies.value);
 const favOf = (p: AgencyPlace) => favs.value.find((a) => (a.kakaoId && a.kakaoId === p.id) || (a.name === p.name && (a.phone || '').replace(/\D/g, '') === p.phone.replace(/\D/g, '')));
@@ -83,18 +88,20 @@ const addChecked = () => {
 // 문자 보내기 — 고른 곳(목록 · 등록업체)을 내 휴대폰 문자앱으로(SmsSendDialog)
 const favChecked = ref<string[]>([]);
 const smsTo = ref<Array<{ name: string; phone: string }> | null>(null);
-const smsFromList = () => { smsTo.value = places.value.filter((p) => checked.value.includes(p.id)).map((p) => ({ name: p.name, phone: p.phone })); };
-const smsFromFav = () => { smsTo.value = favs.value.filter((a) => favChecked.value.includes(a.id)).map((a) => ({ name: a.name, phone: a.phone })); };
+const smsFromList = () => { smsTo.value = places.value.filter((p) => checked.value.includes(p.id)).map((p) => ({ name: p.name, phone: telOf(p) })); };
+const smsFromFav = () => { smsTo.value = favs.value.filter((a) => favChecked.value.includes(a.id)).map((a) => ({ name: a.name, phone: a.mobile || a.phone })); };
 const removeFav = (a: AgencyPreset) => { void saveFavs(favs.value.filter((x) => x !== a)); };
 /** 평가 · 협의 내용 — 마이페이지 › 중개업체 관리와 같은 칸(rating · deal) */
-const setField = (a: AgencyPreset, k: 'rating' | 'deal', v: string) => { void saveFavs(favs.value.map((x) => (x === a ? { ...x, [k]: v.trim() } : x))); };
+const setField = (a: AgencyPreset, k: 'rating' | 'deal' | 'mobile', v: string) => { const val = k === 'mobile' ? formatPhone(v.trim()) : v.trim(); void saveFavs(favs.value.map((x) => (x === a ? { ...x, [k]: val } : x))); };
+/** 직접 적은 휴대폰(등록업체)이 있으면 그 번호, 없으면 카카오 대표번호 */
+const telOf = (p: AgencyPlace) => favOf(p)?.mobile || p.phone;
 
 // ===== 목록 =====
 const tab = ref<'list' | 'fav'>('list');
 const onlyMobile = ref(false);
 const dongF = ref('');
 const dongCounts = computed(() => { const m = new Map<string, number>(); places.value.forEach((p) => m.set(p.dong, (m.get(p.dong) ?? 0) + 1)); return [...m.entries()]; });
-const shown = computed(() => places.value.filter((p) => (!onlyMobile.value || isMobile(p.phone)) && (!dongF.value || p.dong === dongF.value)
+const shown = computed(() => places.value.filter((p) => (!onlyMobile.value || isMobile(telOf(p))) && (!dongF.value || p.dong === dongF.value)
   && (!nameQ.value.trim() || p.name.includes(nameQ.value.trim()))));
 const favRegionF = ref('');
 const favRegions = computed(() => [...new Set(favs.value.map((a) => (a.region || '').split(' ').pop() || '').filter(Boolean))]);
@@ -199,7 +206,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
         <div class="af-tabs">
           <button type="button" :class="{ on: tab === 'list' }" @click="tab = 'list'">지역목록<b>{{ places.length.toLocaleString('ko-KR') }}</b></button>
           <button type="button" :class="{ on: tab === 'fav' }" @click="tab = 'fav'">★ 등록업체<b>{{ favs.length.toLocaleString('ko-KR') }}</b></button>
-          <span :class="['af-src', { warn: !!err && !loading }]">{{ loading ? progress : err || `카카오 장소 '중개업소'${searchedAt ? ` · ${searchedAt}` : ''}` }}</span>
+          <span :class="['af-src', { warn: !!err && !loading }]">{{ loading ? progress : err || `카카오 장소 · 국토부 등록정보${searchedAt ? ` · ${searchedAt}` : ''}` }}</span>
         </div>
         <template v-if="tab === 'list'">
           <div class="af-filt">
@@ -211,17 +218,19 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
           </div>
           <div class="af-tblwrap">
             <table class="af-tbl">
-              <thead><tr><th class="c" /><th class="c" /><th>상호</th><th>전화</th><th>주소</th><th class="c"><button type="button" :class="['af-loc', locState]" :title="locState === 'ok' ? '출발 = 내 위치(눌러서 다시 찾기)' : locState === 'denied' ? '위치 허용이 꺼져 있습니다 — 브라우저 설정에서 허용 후 눌러 주세요' : '내 위치 찾기'" @click="locate">{{ locState === 'busy' ? '찾는 중' : locState === 'ok' ? '📍내위치' : '📍위치?' }}</button></th></tr></thead>
+              <colgroup><col class="w-ck" /><col class="w-st" /><col /><col class="w-bs" /><col class="w-ph" /><col class="w-ad" /><col class="w-go" /></colgroup>
+              <thead><tr><th class="c"><input type="checkbox" :checked="shown.length > 0 && shown.every((p) => checked.includes(p.id))" @change="checked = ($event.target as HTMLInputElement).checked ? shown.map((p) => p.id) : []" /></th><th class="c" /><th>상호</th><th>대표</th><th>전화</th><th>주소</th><th class="c"><button type="button" :class="['af-loc', locState]" :title="locState === 'ok' ? '출발 = 내 위치(눌러서 다시 찾기)' : locState === 'denied' ? '위치 허용이 꺼져 있습니다 — 브라우저 설정에서 허용 후 눌러 주세요' : '내 위치 찾기'" @click="locate">{{ locState === 'busy' ? '찾는 중' : locState === 'ok' ? '📍내위치' : '📍위치?' }}</button></th></tr></thead>
               <tbody>
                 <tr v-for="p in shown" :key="p.id" :data-af="p.id" :class="{ fav: !!favOf(p), focus: focusId === p.id }" @click="focusPlace(p)">
                   <td class="c" @click.stop><input v-model="checked" type="checkbox" :value="p.id" /></td>
                   <td class="c" @click.stop><button type="button" :class="['af-star', { on: !!favOf(p) }]" :aria-label="favOf(p) ? '등록 빼기' : '등록하기'" @click="toggleFav(p)">{{ favOf(p) ? '★' : '☆' }}</button></td>
                   <td><b>{{ p.name }}</b></td>
-                  <td :class="['ph', { mob: isMobile(p.phone) }]">{{ phoneText(p.phone) }}</td>
+                  <td class="bs"><template v-if="officeById.get(p.id)">{{ officeById.get(p.id)!.boss }}<em v-if="officeById.get(p.id)!.state !== '영업중'" class="af-st">{{ officeById.get(p.id)!.state }}</em></template><span v-else class="dim">—</span></td>
+                  <td :class="['ph', { mob: isMobile(telOf(p)) }]" :title="favOf(p)?.mobile ? `직접 적은 휴대폰 · 대표번호 ${phoneText(p.phone)}` : ''">{{ phoneText(telOf(p)) }}</td>
                   <td class="ad">{{ p.addr.replace(/^\S+\s\S+\s/, '') }}</td>
                   <td class="c go" @click.stop><a :href="naverRoute(p)" target="_blank" rel="noopener" class="ab n" title="네이버 지도로 길찾기">N</a><a :href="kakaoRoute(p)" target="_blank" rel="noopener" class="ab k" title="카카오맵으로 길찾기">K</a></td>
                 </tr>
-                <tr v-if="!shown.length"><td colspan="6" class="af-empty">{{ loading ? '찾는 중입니다…' : places.length ? '조건에 맞는 곳이 없습니다' : '시도 · 시군구 · 읍면동을 고르고 [찾기]를 눌러 주세요' }}</td></tr>
+                <tr v-if="!shown.length"><td colspan="7" class="af-empty">{{ loading ? '찾는 중입니다…' : places.length ? '조건에 맞는 곳이 없습니다' : '시도 · 시군구 · 읍면동을 고르고 [찾기]를 눌러 주세요' }}</td></tr>
               </tbody>
             </table>
           </div>
@@ -234,13 +243,14 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
           </div>
           <div class="af-tblwrap">
             <table class="af-tbl">
-              <thead><tr><th class="c"><input type="checkbox" :checked="favShown.length > 0 && favShown.every((a) => favChecked.includes(a.id))" @change="favChecked = ($event.target as HTMLInputElement).checked ? favShown.map((a) => a.id) : []" /></th><th class="c" /><th>상호 · 전화 · 지역</th><th>평가 · 협의 내용</th></tr></thead>
+              <colgroup><col class="w-ck" /><col class="w-st" /><col class="w-nm" /><col /></colgroup>
+              <thead><tr><th class="c"><input type="checkbox" :checked="favShown.length > 0 && favShown.every((a) => favChecked.includes(a.id))" @change="favChecked = ($event.target as HTMLInputElement).checked ? favShown.map((a) => a.id) : []" /></th><th class="c" /><th>상호 · 전화 · 지역</th><th>휴대폰 · 평가 · 협의 내용</th></tr></thead>
               <tbody>
                 <tr v-for="a in favShown" :key="a.id">
                   <td class="c"><input v-model="favChecked" type="checkbox" :value="a.id" /></td>
                   <td class="c"><button type="button" class="af-star on" aria-label="등록 빼기" @click="removeFav(a)">★</button></td>
-                  <td><b>{{ a.name }}</b><small :class="{ mob: isMobile(a.phone) }">{{ phoneText(a.phone) }}</small><small>{{ a.region || '' }}</small></td>
-                  <td class="fv"><input class="af-memo" :value="a.rating || ''" placeholder="평가 — 써 보고 남길 말(응대 · 매물 수준 등)" @change="setField(a, 'rating', ($event.target as HTMLInputElement).value)" /><input class="af-memo" :value="a.deal || ''" placeholder="협의 — 이 업체와 협의한 내용(입금 · 매도 조건 등)" @change="setField(a, 'deal', ($event.target as HTMLInputElement).value)" /></td>
+                  <td><b>{{ a.name }}</b><small>{{ phoneText(a.phone) }}</small><small>{{ a.region || '' }}</small></td>
+                  <td class="fv"><input class="af-memo mobin" :value="a.mobile || ''" inputmode="tel" placeholder="휴대폰 — 직접 적기(010-0000-0000)" @change="setField(a, 'mobile', ($event.target as HTMLInputElement).value)" /><input class="af-memo" :value="a.rating || ''" placeholder="평가 — 써 보고 남길 말(응대 · 매물 수준 등)" @change="setField(a, 'rating', ($event.target as HTMLInputElement).value)" /><input class="af-memo" :value="a.deal || ''" placeholder="협의 — 이 업체와 협의한 내용(입금 · 매도 조건 등)" @change="setField(a, 'deal', ($event.target as HTMLInputElement).value)" /></td>
                 </tr>
                 <tr v-if="!favShown.length"><td colspan="4" class="af-empty">지역목록에서 ☆를 누르면 여기에 모입니다</td></tr>
               </tbody>
@@ -248,7 +258,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
           </div>
         </template>
         <p v-if="saveMsg" class="af-err">{{ saveMsg }}</p>
-        <p class="af-note">· 등록업체는 마이페이지 › 중개업체 관리와 같은 목록입니다(어디서 고쳐도 같이 바뀝니다). 휴대전화(010)는 초록 글씨.</p>
+        <p class="af-note">· 대표 · 영업 상태는 국토교통부 중개업 등록정보(상호 · 지번이 맞는 곳만, 전화번호는 그 자료에 없음). 휴대폰은 등록업체에 직접 적으면 목록 · 문자보내기에 그 번호가 쓰입니다(초록 글씨). 등록업체는 마이페이지 › 중개업체 관리와 같은 목록입니다.</p>
       </div>
     </div>
     <SmsSendDialog :open="!!smsTo" :to="smsTo ?? []" store-key="agency" @close="smsTo = null" />
@@ -300,10 +310,15 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 .af-smsbtn { height: 32px; padding: 0 12px; border: 1px solid #b9cdf7; border-radius: 8px; background: #eef3ff; font: inherit; font-size: 13px; font-weight: 700; color: #2b6df3; cursor: pointer; white-space: nowrap; }
 .af-smsbtn:disabled { opacity: .5; cursor: default; }
 .af-tblwrap { flex: 1 1 auto; min-height: 0; overflow: auto; border: 1px solid #e3e8f0; border-radius: 8px; }
-.af-tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.af-tbl { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13.5px; }
+/* 칸 폭 고정 — 말머리 글 시작 = 내용 글 시작, 칸 사이 간격은 모두 같은 12(좌우 6씩) */
+.af-tbl col.w-ck, .af-tbl col.w-st { width: 32px; } .af-tbl col.w-bs { width: 62px; } .af-tbl col.w-ph { width: 112px; } .af-tbl col.w-ad { width: 104px; } .af-tbl col.w-go { width: 76px; } .af-tbl col.w-nm { width: 210px; }
+.af-tbl td:nth-child(3) b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.af-tbl td.ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .af-tbl th { position: sticky; top: 0; z-index: 1; text-align: left; padding: 8px 6px; background: #f7f9fc; border-bottom: 1px solid #e3e8f0; font-size: 12px; font-weight: 700; color: #6b7280; white-space: nowrap; }
 .af-tbl td { padding: 8px 6px; border-bottom: 1px solid #f0f2f7; vertical-align: middle; }
-.af-tbl :is(th, td).c { text-align: center; width: 30px; }
+.af-tbl :is(th, td).c { text-align: center; }
+.af-tbl :is(th, td) { padding-left: 6px !important; padding-right: 6px !important; }
 .af-tbl td b { font-weight: 700; }
 .af-tbl td small { display: block; font-size: 12px; color: #6b7280; }
 .af-tbl tr { cursor: pointer; }
@@ -312,17 +327,20 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 .af-tbl tr.focus td { box-shadow: inset 0 -2px 0 #2b6df3; }
 .af-tbl .ph { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .af-tbl .mob { color: #15803d; font-weight: 700; }
+.af-tbl td.bs { font-size: 13px; color: #374151; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .af-tbl .dim { color: #c0c6d0; }
+.af-st { display: block; font-style: normal; font-size: 11px; font-weight: 700; color: #c92a2a; }
+.af-tbl .af-memo.mobin { font-variant-numeric: tabular-nums; }
 .af-tbl .ad { font-size: 12.5px; color: #4b5563; }
 .af-star { border: 0; background: none; font-size: 17px; line-height: 1; color: #c9ced8; cursor: pointer; padding: 2px; }
 .af-star.on { color: #f5a524; }
-.af-tbl td.go { white-space: nowrap; width: 62px; }
+.af-tbl td.go { white-space: nowrap; }
 /* 출발 = 내 위치 — 임장경로 [내위치]처럼. 찾으면 파랑, 못 찾으면 회색(눌러서 다시) */
 .af-loc { height: 22px; padding: 0 6px; border: 1px solid #dde3ee; border-radius: 5px; background: #fff; font: inherit; font-size: 11px; font-weight: 700; color: #6b7280; cursor: pointer; white-space: nowrap; }
 .af-loc.ok { border-color: #b9cdf7; background: #eef3ff; color: #2b6df3; } .af-loc.denied, .af-loc.fail { color: #b45309; }
 /* 바로가기 칩 — 건물랭킹 N · P 칩과 같은 꼴(22px 네모, N 초록) */
 .af-tbl .ab { width: 22px; height: 22px; margin: 0 2px; border: 1px solid #dde3ee; border-radius: 5px; background: #fff; display: inline-grid; place-items: center; font-size: 11px; font-weight: 800; text-decoration: none; }
 .af-tbl .ab.n { color: #03a94d; } .af-tbl .ab.k { color: #c48a00; } .af-tbl .ab:hover { border-color: #2b6df3; }
-.af-tbl td.fv { display: grid; gap: 4px; min-width: 220px; }
+.af-tbl td.fv { display: grid; gap: 4px; }
 .af-memo { width: 100%; height: 30px; border: 1px solid #dfe4ec; border-radius: 6px; padding: 0 8px; font: inherit; font-size: 13px; }
 .af-empty { padding: 36px 0 !important; text-align: center; color: #6b7280; }
 .af-err { margin: 8px 0 0; font-size: 12.5px; color: #e03131; }
