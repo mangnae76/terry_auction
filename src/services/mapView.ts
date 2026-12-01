@@ -256,6 +256,8 @@ const kakaoView = (k: KakaoMaps, el: HTMLElement, opts: MapOpts): MapView => {
         xAnchor: o.size ? 0.5 : 0, yAnchor: o.size ? 0.5 : 0,
       });
       content.addEventListener('mousedown', () => { ov.setZIndex(rz.raise(p)); });
+      // 마우스를 올리면 맨 위로 — 겹친 이름표도 올린 것이 다 보이게(2026-12-01 사용자)
+      content.addEventListener('mouseenter', () => { ov.setZIndex(rz.raise(p)); });
       content.addEventListener('touchstart', () => { ov.setZIndex(rz.raise(p)); }, { passive: true });
       ov.setMap(map); items.push(ov);
       return { el: () => content, setHtml: (h) => { content.innerHTML = h; }, setZ: (z) => ov.setZIndex(z) };

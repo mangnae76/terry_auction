@@ -98,7 +98,7 @@ import KakaoMapTools from '../components/KakaoMapTools.vue';
 import { areaUnit, aptAreaText, toggleAreaUnit } from '../services/areaUnit';
 import { createMapView, type MapView } from '../services/mapView';
 import { REGION_GROUPS } from '../services/regionCodes';
-import { bldCardHtml, bldComboHtml, bldPopHtml, dongCardHtml, TRADE_DOT, unitPerPy, type PopFacts } from '../services/tradeMarks';
+import { bldCardHtml, bldComboHtml, bldPopHtml, dongCardHtml, pickSide, TRADE_DOT, type SideDir, unitPerPy, type PopFacts } from '../services/tradeMarks';
 import { geocodeAddress } from '../services/routeOptimizer';
 import {
   eduInfoFiltered500mOf, eduInfoOf, nearbyDisplayOf, naverMapUrl as naverMapUrlOf, pdfNearbyDisplayOf,
@@ -6297,8 +6297,13 @@ const cmpOpenPop = (mv: MapView, r: CmpRow) => {
   const kinds = cmpKind.value === '매매' ? ['매매', '직거래'] : ['전세'];
   const deals = r.deals.filter((d) => kinds.includes(d.kind)).map((d) => ({ ymd: d.contractDate, price: d.price, areaM2: d.areaM2 || r.area, floor: d.floor }));
   const card = bldCardHtml({ rank: cmpRankOf.value.get(key), name: r.name || r.jibun, unitMan: unitPerPy(cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, r.area), year: r.buildYear, areaM2: r.area, on: true });
-  const html = (f: PopFacts) => bldComboHtml(card, bldPopHtml({ name: r.name || r.jibun, kind: `${cmpKind.value} · 전용 ${r.area}㎡`, deals, year: r.buildYear, facts: f }));
+  let dir: SideDir = 'right';
+  const html = (f: PopFacts) => bldComboHtml(card, bldPopHtml({ name: r.name || r.jibun, kind: `${cmpKind.value} · 전용 ${r.area}㎡`, deals, year: r.buildYear, facts: f }), dir);
   const got = cmpFacts.get(key);
+  // 거래 상자는 다른 이름표를 덮지 않는 쪽으로(오른쪽 → 왼쪽 → 아래 → 위, 2026-12-01 사용자)
+  const meP = mv.toPoint(r.point!);
+  const others = meP ? cmpViewRows.value.filter((x) => x.point && cmpKeyOf(x) !== key).map((x) => mv.toPoint(x.point!)).filter((x): x is { x: number; y: number } => !!x) : [];
+  const el = cmpMapEl.value; dir = meP ? pickSide(meP, others, el ? { w: el.clientWidth, h: el.clientHeight } : undefined) : 'right';
   const h = mv.pin(r.point!, { className: 'tm-wrap', html: html(got ?? 'loading'), onClick: () => { /* 상자 안을 눌러도 닫히지 않게 */ }, z: 5000 });
   if (got === undefined) {
     cmpFacts.set(key, 'loading');

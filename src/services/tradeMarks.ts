@@ -3,6 +3,7 @@
 //  · 이름표(랭킹지도 카드 꼴, 꼬리는 왼쪽 아래 — 점 오른쪽 위로 선다): 남색 띠에 등수 동그라미 ① + 건물명, 큰 글씨 평단가, 아래 연식 + 작은 평수 칸
 //  · 점을 누르면 말풍선: 거래연월 · 가격 · 평단가 · 층 최근 3줄 + 연식(년차) · 세대 · 엘베 · 주차(건축물대장)
 //  · 선정물건: 시세분석 '물건' 핀(빨강)
+// 등수 동그라미는 위 왼쪽(둥근 모서리 쪽) 끝에 붙이고, 이름은 상자 가운데(2026-12-01 사용자)
 // 그림 · 글은 여기서만 만든다 — 화면마다 따로 만들지 않기(shared-rules-module-first)
 
 /** 점 크기 — 시장분석 › 시세분석 지도 점과 같게(SonpumPricePage DOT_SIZE 7) */
@@ -44,8 +45,7 @@ export const bldPopHtml = (o: { name: string; kind: string; deals: PopDeal[]; ye
   const age = y ? `'${String(y).slice(2)}(${new Date().getFullYear() - y + 1}년)` : '연식 -';
   const facts = f === 'loading'
     ? '<span class="dim">건축물대장 불러오는 중…</span>'
-    : `<div>${[age, f?.households ? `${f.households.toLocaleString('ko-KR')}세대` : ''].filter(Boolean).join('<i></i>')}</div>`
-      + `<div>${[f?.elevator != null ? `엘베 ${f.elevator}대` : '', f?.parking != null ? `주차 ${f.parking}` : ''].filter(Boolean).join('<i></i>')}</div>`;
+    : `<div>${[age, f?.households ? `${f.households.toLocaleString('ko-KR')}세대` : '', f?.elevator != null ? `엘베 ${f.elevator}대` : '', f?.parking != null ? `주차 ${f.parking}` : ''].filter(Boolean).join('<i></i>')}</div>`;
   return `<div class="tm-pop" title="${esc(o.name)} · ${esc(o.kind)}">`
     + `<table><thead><tr><th>거래연월</th><th>가격</th><th>평단가</th><th>층</th></tr></thead><tbody>${rows}</tbody></table>`
     + `<div class="f">${facts}</div></div>`;
@@ -56,38 +56,65 @@ export const dongCardHtml = (o: { rank: number; name: string; unitMan: number; n
   `<div class="tm-dong${o.mine ? ' mine' : ''}"><div class="nm">${o.rank ? `<i>${o.rank}</i>` : ''}${esc(o.name)}</div><div class="v">${o.unitMan > 0 ? `${o.unitMan.toLocaleString('ko-KR')}만` : '-'}</div><div class="n">거래 ${o.n.toLocaleString('ko-KR')}건</div></div>`;
 
 /** 누른 건물 — 이름표(꼬리 왼쪽 아래가 점) 오른쪽에 거래 상자를 붙인 한 덩어리 */
-export const bldComboHtml = (cardHtml: string, popHtml: string) => `<div class="tm-combo">${cardHtml}<div class="tm-side">${popHtml}</div></div>`;
+/** dir — 거래 상자를 이름표의 어느 쪽에 붙일지(다른 이름표를 덮지 않는 쪽, 부르는 쪽이 고른다) */
+export type SideDir = 'right' | 'left' | 'up' | 'down';
+export const bldComboHtml = (cardHtml: string, popHtml: string, dir: SideDir = 'right') => `<div class="tm-combo d-${dir}">${cardHtml}<div class="tm-side">${popHtml}</div></div>`;
+/** 이름표 · 거래 상자 대략 크기(px) — 덮는지 셀 때 */
+export const CARD_BOX = { w: 78, h: 54, lift: 12 };
+export const SIDE_BOX = { w: 230, h: 76 };
+type Rect = { x: number; y: number; w: number; h: number };
+const hit = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+/** 이름표 꼬리 끝이 p 일 때 이름표 네모 */
+export const cardRectAt = (p: { x: number; y: number }): Rect => ({ x: p.x, y: p.y - CARD_BOX.lift - CARD_BOX.h, w: CARD_BOX.w, h: CARD_BOX.h });
+/** 오른쪽 → 왼쪽 → 아래 → 위 차례로, 다른 이름표를 가장 적게 덮는 쪽 */
+export const pickSide = (me: { x: number; y: number }, others: Array<{ x: number; y: number }>, view?: { w: number; h: number }): SideDir => {
+  const c = cardRectAt(me); const g = 6;
+  const cand: Array<[SideDir, Rect]> = [
+    ['right', { x: c.x + c.w + g, y: c.y + c.h - SIDE_BOX.h, w: SIDE_BOX.w, h: SIDE_BOX.h }],
+    ['left', { x: c.x - g - SIDE_BOX.w, y: c.y + c.h - SIDE_BOX.h, w: SIDE_BOX.w, h: SIDE_BOX.h }],
+    ['down', { x: c.x, y: me.y + 6, w: SIDE_BOX.w, h: SIDE_BOX.h }],
+    ['up', { x: c.x, y: c.y - g - SIDE_BOX.h, w: SIDE_BOX.w, h: SIDE_BOX.h }],
+  ];
+  const rects = others.map(cardRectAt);
+  const score = (r: Rect) => rects.filter((o) => hit(r, o)).length * 10 + (view && (r.x < 0 || r.y < 0 || r.x + r.w > view.w || r.y + r.h > view.h) ? 5 : 0);
+  let best = cand[0]; let bs = score(best[1]);
+  cand.slice(1).forEach((cd) => { const sc = score(cd[1]); if (sc < bs) { best = cd; bs = sc; } });
+  return best[0];
+};
 
 // ===== 그림 꼴 — 한 번만 문서에 붙인다 =====
 const CSS = [
   '.tm-wrap{width:0;height:0;position:relative}',
   // 이름표 — 참고 화면(하늘색 상자)과 같은 짜임에 우리 파랑: 위 파란 칸(작은 종류 글 · 큰 평단가), 아래 흰 칸(연식), 꼬리 왼쪽 아래, 평수 알약은 오른쪽 아래 모서리. 고른 것도 색은 그대로(빨강 쓰지 않기)
-  '.tm-card{position:absolute;left:1.5px;bottom:12px;display:flex;flex-direction:column;width:70px;box-sizing:border-box;border:1.5px solid #2b6df3;border-radius:7px 7px 7px 0;background:#fff;cursor:pointer;font-family:inherit;white-space:nowrap}',
+  '.tm-card{position:absolute;left:1px;bottom:12px;display:flex;flex-direction:column;width:76px;box-sizing:border-box;border:1.5px solid #2b6df3;border-radius:7px 7px 7px 0;background:#fff;cursor:pointer;font-family:inherit;white-space:nowrap}',
   // 꼬리 — 상자 왼쪽 모서리에서 곧게 내려오는 직각 삼각형(왼쪽 변이 상자 왼쪽 선과 한 줄, 끝이 점, 2026-12-01 사용자 '완전 왼쪽 모서리에서 일자로')
-  // 꼬리 선 굵기 = 상자 테두리 1.5px(대각선도 같은 굵기가 되게 안쪽 흰 삼각형을 1.5px 안으로 평행하게)
-  '.tm-card::before{content:"";position:absolute;left:-1.5px;top:100%;width:10px;height:12px;background:#2b6df3;clip-path:polygon(0 0,100% 0,0 100%)}',
-  '.tm-card::after{content:"";position:absolute;left:0;top:100%;width:6.6px;height:7.9px;background:#fff;clip-path:polygon(0 0,100% 0,0 100%)}',
-  '.tm-card .nm i{flex:none;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:8px;line-height:11px;font-weight:800;letter-spacing:0}',
-  '.tm-card .nm{display:flex;align-items:center;justify-content:center;gap:3px;padding:3px 4px 0;background:#2b6df3;color:#dce7ff;font-size:10px;font-weight:700;border-radius:5px 5px 0 0}.tm-card .nm span{overflow:hidden;text-overflow:ellipsis}',
-  '.tm-card .v{display:flex;align-items:center;justify-content:center;padding:0 4px 3px;background:#2b6df3;color:#fff;font-size:13px;font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums}',
-  '.tm-card .n{display:flex;align-items:center;justify-content:center;padding:2px 4px 3px;font-size:12px;font-weight:800;color:#111827;border-radius:0 0 6px 0;font-variant-numeric:tabular-nums}',
+  // 꼬리 — 그림(svg) 한 장: 왼쪽 선은 상자 왼쪽 테두리와 한 줄로 곧게, 대각선도 같은 1.5px(겹쳐 그려 두꺼워지지 않게, 2026-12-01 사용자)
+  `.tm-card::before{content:"";position:absolute;left:-1.5px;top:100%;width:11px;height:13.5px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='11' height='13.5' viewBox='0 0 11 13.5'><path d='M0.75 0 V12.75 L10 0' fill='%23fff' stroke='%232b6df3' stroke-width='1.5' stroke-linejoin='miter'/></svg>") no-repeat}`,
+  `.tm-card:hover::before,.tm-combo .tm-card::before{content:"";position:absolute;left:-1.5px;top:100%;width:11px;height:13.5px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='11' height='13.5' viewBox='0 0 11 13.5'><path d='M0.75 0 V12.75 L10 0' fill='%23fff' stroke='%231747b8' stroke-width='1.5' stroke-linejoin='miter'/></svg>") no-repeat}`,
+  '.tm-card .nm i{position:absolute;left:2px;top:3px;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:8px;line-height:11px;font-weight:800;letter-spacing:0}',
+  '.tm-card .nm{position:relative;display:flex;align-items:center;justify-content:center;padding:3px 11px 0 13px;background:#2b6df3;color:#dce7ff;font-size:9px;letter-spacing:-.3px;font-weight:700;border-radius:5px 5px 0 0}.tm-card .nm span{white-space:nowrap}',
+  '.tm-card .v{display:flex;align-items:center;justify-content:center;padding:0 4px 3px;background:#2b6df3;color:#fff;font-size:15px;font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums}',
+  '.tm-card .n{display:flex;align-items:center;justify-content:center;padding:1px 4px;font-size:12px;line-height:15px;font-weight:800;color:#111827;border-radius:0 0 6px 0;font-variant-numeric:tabular-nums}',
   '.tm-card .py{position:absolute;right:-12px;bottom:-8px;padding:0 5px;border-radius:999px;border:1.5px solid #2b6df3;background:#eef4ff;color:#2b6df3;font-style:normal;font-size:9px;font-weight:800;line-height:12px;z-index:1}',
   '.tm-dong{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;flex-direction:column;min-width:80px;border:1.5px solid #2b6df3;border-radius:7px;background:#fff;white-space:nowrap;font-family:inherit;text-align:center}',
-  '.tm-dong .nm{display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 8px 0;background:#2b6df3;color:#dce7ff;font-size:11.5px;font-weight:700;border-radius:5px 5px 0 0}',
-  '.tm-dong .nm i{display:grid;place-items:center;width:13px;height:13px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:9.5px;line-height:13px;font-weight:800}',
+  '.tm-dong .nm{position:relative;display:flex;align-items:center;justify-content:center;padding:4px 18px 0;background:#2b6df3;color:#dce7ff;font-size:11.5px;font-weight:700;border-radius:5px 5px 0 0}',
+  '.tm-dong .nm i{position:absolute;left:4px;top:4px;display:grid;place-items:center;width:13px;height:13px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:9.5px;line-height:13px;font-weight:800}',
   '.tm-dong .v{padding:0 8px 4px;background:#2b6df3;color:#fff;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}',
   '.tm-dong .n{padding:3px 8px 4px;font-size:12px;font-weight:700;color:#111827}',
+  '.tm-card:hover .py,.tm-combo .tm-card .py{border-color:#1747b8;color:#1747b8}',
+  '.tm-card:hover,.tm-combo .tm-card{border-color:#1747b8}.tm-card:hover .nm,.tm-card:hover .v,.tm-combo .tm-card .nm,.tm-combo .tm-card .v{background:#1747b8}',   /* 마우스 올림 · 고른 이름표 — 진한 파랑 */
   '.tm-me-wrap{width:0;height:0;position:relative;cursor:pointer}.tm-me{position:absolute;left:-16px;top:-30px;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}',
   '.kpop.tm{margin-bottom:14px;padding:10px 12px}',
-  '.tm-combo{position:absolute;left:1.5px;bottom:12px;display:flex;align-items:flex-end;gap:6px}',
+  '.tm-combo{position:absolute;left:1px;bottom:12px}',
+  '.tm-combo .tm-side{position:absolute}.tm-combo.d-right .tm-side{left:calc(100% + 6px);bottom:0}.tm-combo.d-left .tm-side{right:calc(100% + 6px);bottom:0}.tm-combo.d-up .tm-side{left:0;bottom:calc(100% + 6px)}.tm-combo.d-down .tm-side{left:0;top:calc(100% + 18px)}',
   '.tm-combo .tm-card{position:relative;left:auto;bottom:auto}',
-  '.tm-side{background:#fff;border:1px solid #dfe5ef;border-radius:10px;padding:10px 12px;cursor:default;box-shadow:0 2px 8px rgba(15,23,42,.16)}',
+  '.tm-side{background:#fff;border:1px solid #dfe5ef;border-radius:8px;padding:5px 9px;cursor:default;box-shadow:0 2px 8px rgba(15,23,42,.16)}',
   '.tm-pop{font-size:13px;color:#111827;white-space:nowrap}',
   '.tm-pop .t{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.tm-pop .t b{font-size:14px;font-weight:800}.tm-pop .t span{font-size:12px;color:#6b7280}',
-  '.tm-pop table{border-collapse:collapse;font-variant-numeric:tabular-nums}',
-  '.tm-pop th{padding:0 0 4px 14px;font-size:11px;font-weight:600;color:#9ca3af;text-align:right}.tm-pop th:first-child,.tm-pop td:first-child{padding-left:0;text-align:left}',
-  '.tm-pop td{padding:2px 0 2px 14px;font-size:13.5px;font-weight:600;color:#374151;text-align:right}.tm-pop td.p{font-size:16px;font-weight:800;color:#111827}.tm-pop td.e{color:#9ca3af}',
-  '.tm-pop .f{display:grid;gap:3px;margin-top:6px;padding-top:7px;border-top:1px solid #eef1f6;font-size:13.5px;font-weight:800;color:#111827;white-space:nowrap}.tm-pop .f>div{display:flex;align-items:center;gap:7px}',
+  '.tm-pop table{border-collapse:collapse;margin-bottom:1px;font-variant-numeric:tabular-nums}',
+  '.tm-pop th{padding:0 0 2px 10px;font-size:10px;font-weight:700;color:#6b7280;text-align:right;border-bottom:1px solid #e3e8f0}.tm-pop th:first-child,.tm-pop td:first-child{padding-left:0;text-align:left}',
+  '.tm-pop td{padding:1px 0 0 10px;font-size:12px;line-height:16px;font-weight:400;color:#374151;text-align:right}.tm-pop td.p{font-size:12px;font-weight:400;color:#111827}.tm-pop td.e{color:#9ca3af}',
+  '.tm-pop .f{margin-top:3px;padding-top:3px;border-top:1px solid #eef1f6;font-size:12px;line-height:16px;font-weight:400;color:#374151;white-space:nowrap}.tm-pop .f>div{display:flex;align-items:center;gap:6px}',
   '.tm-pop .f i{width:1px;height:11px;background:#d1d5db}.tm-pop .f .dim{font-size:12px;font-weight:400;color:#9ca3af}',
 ].join('');
 if (typeof document !== 'undefined' && !document.getElementById('tm-css')) {
