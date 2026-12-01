@@ -463,7 +463,7 @@ watch(aucDayKey, async (k) => {
   aucDay.value = null;
   if (!aucShareOn.value || !dongFilter.value || dealKind.value !== 'sale') return;
   const hit = await readCacheEntry<{ n: number; rows: number; aucN: number }>('aucShareDay', k, 36 * 3600 * 1000).catch(() => null);
-  if (hit && k === aucDayKey.value) aucDay.value = { key: k, ...hit.value };
+  if (hit && hit.value.aucN > 0 && k === aucDayKey.value) aucDay.value = { key: k, ...hit.value };   // 낙찰 0건 저장본은 믿지 않는다(못 읽은 순간의 값일 수 있다)
 }, { immediate: true });
 const aucSaved = (): { n: number; rows: number; aucN: number } | null => {
   if (aucDay.value && aucDay.value.key === aucDayKey.value) return aucDay.value; try { const v = JSON.parse(localStorage.getItem(AUC_SAVE) || 'null'); return v && v.key === aucSaveKey.value ? v : null; } catch { return null; } };
@@ -502,7 +502,8 @@ watch(() => [aucN.value, aucSold.value] as const, ([n, so]) => {
   if (n === null || !so || so.wait || dealKind.value !== 'sale') return;
   try { localStorage.setItem(AUC_SAVE, JSON.stringify({ key: aucSaveKey.value, n: so.n, rows: so.rows, aucN: n })); } catch { /* 그만 */ }
   // 공용 캐시에도 — 같은 열쇠가 이미 있으면 안 쓴다
-  if (!(aucDay.value && aucDay.value.key === aucDayKey.value)) void writeCache('aucShareDay', aucDayKey.value, { n: so.n, rows: so.rows, aucN: n }).catch(() => undefined);
+  // 낙찰 0건은 적지 않는다 — 매각사례를 못 읽은 순간(Firestore 한도 등)의 0 이 하루 동안 남아 거래랭킹 · 수요분석이 '매도 0'으로 보였다(2026-12-01)
+  if (n > 0 && !(aucDay.value && aucDay.value.key === aucDayKey.value)) void writeCache('aucShareDay', aucDayKey.value, { n: so.n, rows: so.rows, aucN: n }).catch(() => undefined);
 });
 const areaText = (n: number) => (n > 0 ? dec1(n) : '-');
 /** 건축연수 — 햇수식 N년차(올해 − 평균 건축연도 + 1), 위 navStats.age 와 같은 셈 */

@@ -20,9 +20,10 @@ export const aucShareOf = (o: { sido: string; lawd: string; dong: string; kind: 
   const key = aucShareKey(o.lawd, o.dong, o.kind, o.months, o.at);
   const run = busy.get(key) ?? (async () => {
     const hit = await readCacheEntry<{ n: number; rows: number; aucN: number }>('aucShareDay', key, 36 * 3600 * 1000).catch(() => null);
-    if (hit?.value) return { aucN: hit.value.aucN, sold: hit.value.n, rows: hit.value.rows };
+    if (hit?.value && hit.value.aucN > 0) return { aucN: hit.value.aucN, sold: hit.value.n, rows: hit.value.rows };   // 낙찰 0건 저장본은 믿지 않는다(못 읽은 순간의 값일 수 있다)
     const w = tradeWindowOf(o.at, o.months); const from = ymd(w.start); const to = ymd(w.end);
-    const list = await auctionsOfDong(o.sido, o.dong).catch(() => [] as AucRec[]);
+    let list: AucRec[];
+    try { list = await auctionsOfDong(o.sido, o.dong); } catch { return null; }   // 못 읽었으면 저장하지 않는다
     const inWin = list.filter((a) => a.ymd >= from && a.ymd <= to);
     if (!inWin.length) return { aucN: 0, sold: 0, rows: 0 };
     const aucAll = aucsForMatch(list, from);
@@ -33,15 +34,17 @@ export const aucShareOf = (o: { sido: string; lawd: string; dong: string; kind: 
     const byLot = new Map<string, DongTradeDetailRow[]>(); pool.forEach((r) => { const l = byLot.get(r.jibun); if (l) l.push(r); else byLot.set(r.jibun, [r]); });
     const lots = [...new Set(aucAll.filter((a) => a.lot && a.ho && (byLot.get(a.lot) ?? []).some((r) => r.contractDate.replace(/\D/g, '') > a.ymd)).map((a) => a.lot))];
     const units: Record<string, ApartUnit[]> = {};
+    let shaky = false;   // 호실 목록을 못 받은 곳이 있으면 — 결과는 보여 주되 저장하지 않는다(다음에 다시 계산)
     if (lots.length) {
       let b10 = '';
       for (const a of inWin.slice(0, 3)) { b10 = (await lookupAddress(a.addr, { withPrice: false }).catch(() => null))?.region?.bCode10 ?? ''; if (b10) break; }
-      if (b10) await runLimited(lots, 8, async (j) => { units[j] = await fetchApartUnits(b10, j).catch(() => [] as ApartUnit[]); });
+      if (!b10) shaky = true;
+      else await runLimited(lots, 4, async (j) => { try { units[j] = await fetchApartUnits(b10, j); } catch { units[j] = []; shaky = true; } });
     }
     const hitMap = matchAllAfter(aucAll, pool, (r) => unitLabelOf(units[r.jibun] ?? [], r.areaM2, r.floorNum),
       (r) => [r.contractDate, r.jibun, r.priceWon, r.floorNum, Math.round(r.areaM2 * 100)].join('|'));
     const out: AucShare = { aucN: inWin.length, sold: inWin.filter((a) => hitMap.has(a.i)).length, rows: hitMap.size };
-    void writeCache('aucShareDay', key, { n: out.sold, rows: out.rows, aucN: out.aucN }).catch(() => {});
+    if (!shaky) void writeCache('aucShareDay', key, { n: out.sold, rows: out.rows, aucN: out.aucN }).catch(() => {});
     return out;
   })().finally(() => busy.delete(key));
   busy.set(key, run);
