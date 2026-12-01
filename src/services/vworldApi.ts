@@ -208,3 +208,29 @@ export const fetchApartHousingPrice = async (params: {
   void writeCache('cacheAptPrice', id, out);
   return out;
 };
+
+
+/** 개별공시지가(원/㎡) — 그 필지의 가장 최근 해. 브이월드 getIndvdLandPriceAttr(국토교통부 공식). 건물 부가세 계산기의 토지 기준시가(2026-12-01).
+ *  이 브라우저에 30일 · 같은 창에서 한 번만. 못 찾으면 null */
+const landMemo = new Map<string, Promise<{ year: string; price: number } | null>>();
+export const fetchIndvdLandPrice = (bCode10: string, lotText: string): Promise<{ year: string; price: number } | null> => {
+  const pnu = buildPnu(bCode10, lotText);
+  if (!pnu) return Promise.resolve(null);
+  if (!landMemo.has(pnu)) landMemo.set(pnu, (async () => {
+    const bk = `landPrice1_${pnu}`;
+    const saved = await browserCacheGet<{ year: string; price: number }>(bk, 30 * 24 * 3600 * 1000);
+    if (saved?.price) return saved;
+    try {
+      const qs = new URLSearchParams({ pnu, format: 'json', numOfRows: '100', pageNo: '1' });
+      const res = await fetch(`${VWORLD_BASE}/ned/data/getIndvdLandPriceAttr?${qs.toString()}`);
+      if (!res.ok) return null;
+      const json = (await res.json()) as { indvdLandPrices?: { field?: Array<{ stdrYear?: string; pblntfPclnd?: string }> } };
+      const rows = (json.indvdLandPrices?.field ?? []).filter((r) => Number(r.pblntfPclnd) > 0).sort((a, b) => String(b.stdrYear).localeCompare(String(a.stdrYear)));
+      const top = rows[0];
+      const out = top ? { year: String(top.stdrYear), price: Number(top.pblntfPclnd) } : null;
+      if (out) void browserCachePut(bk, out);
+      return out;
+    } catch { landMemo.delete(pnu); return null; }
+  })());
+  return landMemo.get(pnu)!;
+};

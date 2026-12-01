@@ -5645,7 +5645,7 @@ span.cal-day.has { cursor: help; }
     finance: ['cashFlow', 'businessExpense', 'fuelMeal', 'itemPurchase', 'interior', 'tax'],
     more: ['mypage', 'alerts', 'billing', ...(SHOW_POINTS ? ['points'] : []), 'support', 'calendar', 'contents'],   /* contents — 마이페이지 › 내콘텐츠(전자책, /my-contents — 콘텐츠 › 내콘텐츠와 같은 화면) */   /* calendar — 마이페이지 › 입찰 캘린더(앱 화면 /bid-calendar) */   /* 공지는 커뮤니티로 옮겼다 · 포인트는 SHOW_POINTS 일 때만(옛 주소 #/more/points 는 내정보로) */
     community: ['notice'],   /* 오류및제안은 게시판으로 옮겼다(2026-11-05) */
-    tools: ['home', 'agency', 'loanpro'],   /* 통합도구(2026-12-01) — 첫 화면(묶음 카드) · 중개사무소 · 대출상담사 */
+    tools: ['home', 'agency', 'loanpro', 'vat'],   /* 통합도구(2026-12-01) — 첫 화면(묶음 카드) · 중개사무소 · 대출상담사 */
     board: ['suggest', 'review'],   /* 게시판 — 오류및제안 · 사용후기(머리 오른쪽 위 '공지' 옆 '게시판'). 가입인사는 뺐다 */   /* 위 메뉴에서 커뮤니티를 뺐다(2026-11-02) — 머리 오른쪽 위 '공지'로 들어온다. FAQ 는 이용가이드로 */
   };
   /* 앱 화면을 그대로 띄우는 메뉴 — 열쇠 → 이름 (mountAppPage 의 열쇠와 같다) */
@@ -5795,7 +5795,7 @@ span.cal-day.has { cursor: help; }
     ['m3c', [['진행절차', 'go-postwin'], ['절차별체크', 'go-postwin']]],   /* 가이드는 콘텐츠 › 매뉴얼로 옮겼다 */
     ['m3f', [['자금입출금', 'go-finance'], ['필요경비', 'go-finance'], ['사업경비', 'go-finance'], ['세금신고', 'go-finance']]],
     ['m3', [['실거래분석', 'go-market'], ['시세분석', 'go-market'], ['랭킹분석', 'go-market'], ['매각분석', 'go-market']]],   /* 경매사례 → 매각분석(2026-11-08) */
-    ['m4t', [['전체', 'go-tools'], ['중개사무소', 'go-tools'], ['대출상담사', 'go-tools']]],   /* 통합도구(2026-12-01) */
+    ['m4t', [['전체', 'go-tools'], ['중개사무소', 'go-tools'], ['대출상담사', 'go-tools'], ['건물부가세', 'go-tools']]],   /* 통합도구(2026-12-01) */
     ['m4s', [['전체', 'go-store'], ['전자책', 'go-store'], ['리포트', 'go-store'], ['매뉴얼', 'go-store'], ['모바일앱', 'go-store'], ['내콘텐츠', 'go-store']]],
     ['m5', [['내정보', 'go-more'], ['알림', 'go-more'], ['결제하기', 'go-more'], ...(SHOW_POINTS ? [['포인트', 'go-more']] : []), ['고객센터', 'go-more']]],   /* 자금관리는 마이페이지 아래 */
   ];
@@ -7035,7 +7035,7 @@ span.cal-day.has { cursor: help; }
     more: [['mypage', '', '내정보'], ['alerts', '', '알림', 'hide'], ['billing', '', '결제하기'], ['calendar', '', '입찰 캘린더'], ['contents', '', '내콘텐츠'], ['points', '', '포인트', SHOW_POINTS ? '' : 'hide'], ['support', '', '고객센터', 'hide']],   /* 입찰 캘린더 — 결제하기 옆. 고객센터는 탭에서 빼고 바닥 링크(환불정책 옆)로(2026-11-03) */
     community: [['notice', '', '공지']],
     board: [['suggest', '', '오류및제안'], ['review', '', '사용후기']],
-    tools: [['home', '', '전체'], ['agency', '', '중개사무소'], ['loanpro', '', '대출상담사']],   /* 통합도구(2026-12-01) */   /* FAQ 는 이용가이드(/guide/)에 — 같은 목록(supportFaq) */
+    tools: [['home', '', '전체'], ['agency', '', '중개사무소'], ['loanpro', '', '대출상담사'], ['vat', '', '건물부가세']],   /* 통합도구(2026-12-01) */   /* FAQ 는 이용가이드(/guide/)에 — 같은 목록(supportFaq) */
     /* 가격정보는 뺐다 — 시세는 손품조사(시세분석 · 손품결론), 인근 매각사례는 손품결론 아래로 옮겼다(웹). 옛 주소(…/verify)는 손품조사로 */
     item: [['cards', '', '물건카드'], ['basic', '', '물건정보'], ['rights', '', '권리분석'], ['survey', '', '손품조사'], ['profit', '', '수익분석'], ['field', '', '임장조사'], ['bid', '', '기일입찰']],   /* 기일입찰 — 입찰 당일 봉투에 넣을 서류(법원 공식 서식 그대로, 2026-11-19) */
   };
