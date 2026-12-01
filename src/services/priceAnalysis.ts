@@ -178,25 +178,32 @@ export const distM = (a: { lat: number; lng: number }, b: { lat: number; lng: nu
  * 길이 꼬인 곳을 풀어(2-opt) 전체 거리를 줄인다. 직선거리 기준. 돌아오는 길은 셈하지 않는다.
  */
 export const visitOrder = <T extends { lat: number; lng: number }>(start: { lat: number; lng: number }, points: T[]): T[] => {
-  const left = [...points];
-  const path: T[] = [];
-  let at: { lat: number; lng: number } = start;
+  // 셈 순서 · 비교는 예전과 똑같다(결과 번호가 같다). 거리만 한 번 구해 표(d)로 두고 꺼내 쓴다 —
+  // 예전엔 비교할 때마다 삼각함수로 다시 구해 지번 수백 개(동 전체)에서 한 번에 0.6초씩 걸렸다(2026-12-01 사용자 '지도 느림')
+  const n = points.length; const S = n;   // S = 출발점 번호
+  const W = n + 1; const d = new Float64Array(W * W);
+  const at = (i: number) => (i === S ? start : points[i]);
+  for (let i = 0; i < W; i += 1) for (let j = i + 1; j < W; j += 1) { const v = distM(at(i), at(j)); d[i * W + j] = v; d[j * W + i] = v; }
+  const left: number[] = points.map((_, i) => i);
+  const path: number[] = [];
+  let cur = S;
   while (left.length) {
     let bi = 0;
-    left.forEach((p, i) => { if (distM(at, p) < distM(at, left[bi])) bi = i; });
-    at = left[bi]; path.push(left[bi]); left.splice(bi, 1);
+    for (let i = 0; i < left.length; i += 1) if (d[cur * W + left[i]] < d[cur * W + left[bi]]) bi = i;
+    cur = left[bi]; path.push(left[bi]); left.splice(bi, 1);
   }
-  const node = (i: number) => (i < 0 ? start : path[i]);
+  const node = (i: number) => (i < 0 ? S : path[i]);
   for (let improved = true, guard = 0; improved && guard < 50; guard += 1) {
     improved = false;
     for (let i = 0; i < path.length - 1; i += 1) {
       for (let k = i + 1; k < path.length; k += 1) {
         // i..k 구간을 뒤집으면 짧아지나 — 앞 연결(i-1→i)과 뒤 연결(k→k+1)만 바뀐다
-        const before = distM(node(i - 1), path[i]) + (k + 1 < path.length ? distM(path[k], path[k + 1]) : 0);
-        const after = distM(node(i - 1), path[k]) + (k + 1 < path.length ? distM(path[i], path[k + 1]) : 0);
+        const a = node(i - 1);
+        const before = d[a * W + path[i]] + (k + 1 < path.length ? d[path[k] * W + path[k + 1]] : 0);
+        const after = d[a * W + path[k]] + (k + 1 < path.length ? d[path[i] * W + path[k + 1]] : 0);
         if (after + 0.5 < before) { path.splice(i, k - i + 1, ...path.slice(i, k + 1).reverse()); improved = true; }
       }
     }
   }
-  return path;
+  return path.map((i) => points[i]);
 };

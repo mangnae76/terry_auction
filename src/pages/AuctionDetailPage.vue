@@ -96,7 +96,7 @@ import { useFilterDraft } from '../composables/useFilterDraft';
 import { bestPlaceOf, complexesOf, complexNearbyOf, complexPointOf, metersBetween, LOCATION_SOURCES, nearestPlaceOf, PLACE_ICON, placeRatio, placeRatioLabel, rankFromMeters, walkMinOf, WALK_DETOUR, WALK_M_PER_MIN, type CompareComplex, type ComplexNearby } from '../services/complexCompare';
 import KakaoMapTools from '../components/KakaoMapTools.vue';
 import { areaUnit, aptAreaText, toggleAreaUnit } from '../services/areaUnit';
-import { createMapView, type MapView } from '../services/mapView';
+import { createMapView, type CardItem, type CardLayer, type DotHandle, type MapView } from '../services/mapView';
 import { REGION_GROUPS } from '../services/regionCodes';
 import { auctionsOfDong } from '../services/auctionNear';
 import { bldCardHtml, bldComboHtml, bldPopHtml, dongCardHtml, pickSide, TRADE_DOT, type SideDir, unitPerPy, type PopFacts, tmVal } from '../services/tradeMarks';
@@ -6290,7 +6290,7 @@ watch(() => `${cmpSnapOn.value}|${cmpQueried.value}|${cmpElevR.value}|${cmpRange
   if (cmpElevR.value || !isApartment.value) {   // 빌라는 표에 엘베 칸이 있어 늘 받는다(2026-11-12 사용자)
     const ev = cmpListBase.value.filter((c) => !c.mine && !(cmpKeyOf(c) in cmpElevs.value));
     // 건축물대장 받기는 시장분석 건물랭킹과 같은 한 벌(services/buildingGroup) — 같은 저장소라 건물랭킹에서 본 건물은 바로 나온다
-    await loadBuildingFacts(ev, cmpAddr, 6, () => run === cmpRun, (c, f) => { cmpElevs.value = { ...cmpElevs.value, [cmpKeyOf(c)]: f ? f.elevator : null }; cmpFacts.set(cmpKeyOf(c), f ? { year: f.year, households: f.households, elevator: f.elevator, parking: f.parking } : null); if (cmpPopKey === cmpKeyOf(c)) cmpDraw(); });   // 목록이 받은 건축물대장을 지도 거래 상자도 같이 쓴다(다시 받지 않게, 2026-12-01 사용자)
+    await loadBuildingFacts(ev, cmpAddr, 6, () => run === cmpRun, (c, f) => { cmpElevs.value = { ...cmpElevs.value, [cmpKeyOf(c)]: f ? f.elevator : null }; cmpFacts.set(cmpKeyOf(c), f ? { year: f.year, households: f.households, elevator: f.elevator, parking: f.parking } : null); if (cmpPopKey === cmpKeyOf(c)) cmpDrawPick(); });   // 목록이 받은 건축물대장을 지도 거래 상자도 같이 쓴다(다시 받지 않게, 2026-12-01 사용자)
   }
   const todo = cmpList.value.filter((c) => !c.mine && !(cmpKeyOf(c) in cmpNearby.value));
   await cmpPool(todo, 8, run, async (c) => { const nb = await complexNearbyOf(cmpAddr(c)).catch(() => null); if (run === cmpRun) cmpNearby.value = { ...cmpNearby.value, [cmpKeyOf(c)]: nb }; });
@@ -6319,7 +6319,7 @@ let cmpPopKey = '';
 /** 건축물대장 주소 — 선정물건 주소의 동 앞부분(시도 · 시군구)에 그 건물 동 · 지번 */
 const cmpAddrOf = (r: { umdNm: string; jibun: string }) => { const a = auction.value?.address ?? ''; const i = r.umdNm ? a.indexOf(r.umdNm) : -1; return `${i > 0 ? a.slice(0, i) : ''}${r.umdNm} ${r.jibun}`.trim(); };
 /** 누른 건물 — 이름표(①등수 · 평단가 · 연식 · 평수, 꼬리 왼쪽 아래) + 오른쪽에 거래 상자. 맨 위에(시설 상자보다 위), 안 누르면 점만(2026-12-01 사용자) */
-const cmpOpenPop = (mv: MapView, r: CmpRow) => {
+const cmpOpenPop = (mv: MapView, r: CmpRow): CardItem => {
   const key = cmpKeyOf(r);
   const kinds = cmpKind.value === '매매' ? ['매매', '직거래'] : ['전세'];
   const deals = r.deals.filter((d) => kinds.includes(d.kind)).map((d) => ({ ymd: d.contractDate, price: d.price, areaM2: d.areaM2 || r.area, floor: d.floor }));
@@ -6333,20 +6333,53 @@ const cmpOpenPop = (mv: MapView, r: CmpRow) => {
   const el = cmpMapEl.value; dir = meP ? pickSide(meP, others, el ? { w: el.clientWidth, h: el.clientHeight } : undefined) : 'right';
   // 아직 못 받은 건물도 '불러오는 중' 없이 — 목록에 있는 연식 · 엘베를 먼저 보이고, 세대 · 주차는 받는 대로 채운다(2026-12-01 사용자)
   const first: PopFacts = got && got !== 'loading' ? got : { year: r.buildYear || undefined, elevator: cmpElevs.value[key] ?? undefined };
-  const h = mv.pin(r.point!, { className: 'tm-wrap', html: html(first), onClick: () => { /* 상자 안을 눌러도 닫히지 않게 */ }, z: 5000 });
   if (got === undefined) {
     cmpFacts.set(key, 'loading');
-    void getBuildingFacts(cmpAddrOf(r)).then((f) => { const v: PopFacts = f ? { year: f.year, households: f.households, elevator: f.elevator, parking: f.parking } : null; cmpFacts.set(key, v); if (cmpPopKey === key) h.setHtml(html(v)); }).catch(() => { cmpFacts.set(key, null); if (cmpPopKey === key) h.setHtml(html(null)); });
+    // 받으면 고른 건물 쪽만 다시(한 판이라 한 번에)
+    void getBuildingFacts(cmpAddrOf(r)).then((f) => { const v: PopFacts = f ? { year: f.year, households: f.households, elevator: f.elevator, parking: f.parking } : null; cmpFacts.set(key, v); if (cmpPopKey === key) cmpDrawPick(); }).catch(() => { cmpFacts.set(key, null); if (cmpPopKey === key) cmpDrawPick(); });
   }
+  return { key: `pop:${key}`, at: r.point!, html: html(first), z: 10 };
 };
+// ===== 지도는 나눠 그린다(2026-12-01 사용자 '지도 느림') — 바탕(원 · 경계 · 점 · 박스 한 판 · 동 카드) / 고른 건물(테두리 · 시설 선 · 거래 상자, tag 'pick') / 낙찰 점(tag 'auc').
+// 건물을 눌러도 바탕은 그대로 두고 고른 건물 쪽만 다시 그린다. 박스는 한 판(mapView.cardLayer)에 — 하나씩 붙이면 하나마다 화면 모양 계산이 돌았다
+const cmpDotH = new Map<string, { h: DotHandle; mine: boolean }>();
+const cmpCardSpec = new Map<string, { r: CmpRow; click: () => void }>();
+let cmpCardLayer: CardLayer | null = null; let cmpDongLayer: CardLayer | null = null; let cmpPickLayer: CardLayer | null = null; let cmpNearLayer: CardLayer | null = null;
+const cmpClickOf = (key: string) => () => { cmpPopKey = key; if (cmpPick.value === key) cmpDrawPick(); else cmpPick.value = key; };
 const cmpVillaMark = (mv: MapView, r: CmpRow) => {
   const key = cmpKeyOf(r); const on = cmpIsOn(r);
-  const click = () => { cmpPopKey = key; if (cmpPick.value === key) cmpDraw(); else cmpPick.value = key; };
+  const click = cmpClickOf(key);
   // 선정물건 — 빨간 점(파란 실거래 점과 같은 크기 · 꼴, 2026-12-01 사용자)
-  mv.dot(r.point!, { ...TRADE_DOT, ...(r.mine ? { color: '#e03131' } : {}), z: r.mine ? 950 : on ? 900 : 20, onClick: click });
+  cmpDotH.set(key, { h: mv.dot(r.point!, { ...TRADE_DOT, ...(r.mine ? { color: '#e03131' } : {}), z: r.mine ? 950 : on ? 900 : 20, onClick: click }), mine: r.mine });
   // 이름표는 늘 보인다(③ 평단가 · 연식 · 평수) — 누르면 그 위에 거래 상자까지 한 덩어리로(2026-12-01 사용자)
-  const unit = unitPerPy(cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, r.area);
-  if (cmpLevel.value <= CMP_LV_CARD) mv.pin(r.point!, { className: 'tm-wrap', html: bldCardHtml({ rank: cmpRankOf.value.get(key), name: r.name || r.jibun, unitMan: unit, priceWon: cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, year: r.buildYear, areaM2: r.area, mine: r.mine }), onClick: click, z: on ? 900 : 30 });   // 시설 상자(20)보다 위
+  if (cmpLevel.value <= CMP_LV_CARD) cmpCardSpec.set(key, { r, click });
+};
+/** 낙찰 점(운영진 · 빌라, tag 'auc') — 위치를 받는 대로 이것만 다시 찍는다 */
+const cmpDrawAuc = () => {
+  const mv = cmpMv; if (!mv) return;
+  mv.clearTag('auc');
+  if (isApartment.value || !isOperator.value || cmpLevel.value > CMP_LV_MYDONG) return;
+  const bld = new Set(cmpViewRows.value.filter((r) => r.point).map((r) => `${r.umdNm}|${r.jibun.replace(/\s+/g, '')}`));
+  mv.tagged('auc', () => { cmpAucInRange.value.forEach(([k, v]) => { if (v) mv.dot({ lat: v.lat, lng: v.lng }, { ...TRADE_DOT, color: CMP_AUC_GREEN, dx: bld.has(k) ? 8 : 0, z: 25 }); }); });
+};
+/** 박스 한 판 — 고른 건물 박스가 맨 위 */
+const cmpSetCards = () => {
+  const mv = cmpMv; if (!mv) return;
+  if (!cmpCardLayer) { cmpCardLayer = mv.cardLayer(); cmpCardLayer.onClick((k) => cmpCardSpec.get(k)?.click()); }
+  const list: CardItem[] = [...cmpCardSpec.entries()].map(([key, { r }]) => ({
+    key, at: r.point!, z: cmpIsOn(r) ? 2 : 0,
+    html: bldCardHtml({ rank: cmpRankOf.value.get(key), name: r.name || r.jibun, unitMan: unitPerPy(cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, r.area), priceWon: cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, year: r.buildYear, areaM2: r.area, mine: r.mine }),
+  }));
+  cmpCardLayer.set(list);
+};
+/** 고른 건물이 바뀌면 — 점 앞뒤만 바꾸고 고른 건물 쪽(tag 'pick')만 다시 그린다 */
+const cmpDrawPick = () => {
+  const mv = cmpMv; if (!mv) return;
+  if (isApartment.value) { cmpDraw(); return; }   // 아파트 말풍선은 고른 단지 꼴이 달라 통째로(예전 그대로)
+  cmpDotH.forEach(({ h, mine }, k) => h.setZ(mine ? 950 : k === cmpPick.value ? 900 : 20));
+  if (cmpCardSpec.size) cmpSetCards();
+  mv.clearTag('pick');
+  mv.tagged('pick', () => cmpDrawPickParts(mv));
 };
 // ===== 빌라 입지비교 — 줌 단계(랭킹지도와 같은 느낌, 2026-12-01 사용자): 가까이 점 + 이름표 → 조금 빼면 점만 → 더 빼면 내 동 평균 카드 → 더 빼면 시군구 모든 동 평균 카드 =====
 const CMP_LV_CARD = 4; const CMP_LV_DOT = 5; const CMP_LV_MYDONG = 6;
@@ -6375,21 +6408,56 @@ const cmpDongAvg = computed(() => {
   const rank = new Map([...list].sort((a, b) => b.unitMan - a.unitMan).map((x, i) => [x.dong, i + 1]));
   return new Map(list.map((x) => [x.dong, { ...x, rank: rank.get(x.dong) ?? 0 }]));
 });
-const cmpDrawDongCards = (mv: MapView, onlyMine: boolean) => {
+const cmpDrawDongCards = (mv: MapView, onlyMine: boolean | null) => {
+  if (!cmpDongLayer) cmpDongLayer = mv.cardLayer();
+  if (onlyMine === null) { cmpDongLayer.clear(); return; }
   cmpLoadDongs();
   const mine = supRegion.value?.dong ?? '';
+  const list: CardItem[] = [];
   cmpDongs.value.forEach((d) => {
     if (onlyMine && d.name !== mine) return;
     const a = cmpDongAvg.value.get(d.name); const at = ringCenter(d.ring); if (!a || !at) return;
-    mv.pin(at, { className: 'tm-wrap', html: dongCardHtml({ rank: a.rank, name: d.name, unitMan: a.unitMan, priceWon: a.priceWon, n: a.n, mine: d.name === mine }), z: d.name === mine ? 60 : 40, interactive: false });
+    list.push({ key: d.name, at, html: dongCardHtml({ rank: a.rank, name: d.name, unitMan: a.unitMan, priceWon: a.priceWon, n: a.n, mine: d.name === mine }), z: d.name === mine ? 1 : 0 });
   });
+  cmpDongLayer.set(list);
 };
 /** 박스 숫자 단추(평단가 · 실거래가)를 바꾸면 다시 그린다 */
-watch(tmVal, () => { if (!isApartment.value) cmpDraw(); });
+watch(tmVal, () => { if (!isApartment.value) cmpSetCards(); });
+/** 고른 건물 쪽 — 단지 테두리 · 가까운 시설 선 · 거래 상자(빌라). cmpDraw 와 cmpDrawPick 이 같이 쓴다 */
+const cmpDrawPickParts = (mv: MapView) => {
+  const rows = cmpViewRows.value.filter((r) => r.point); const pick = cmpPicked.value;
+  const items: CardItem[] = []; const near: CardItem[] = [];
+  // 단지 테두리 — 보고 있는 단지 하나만(처음엔 선정물건, 2026-11-11 사용자). 선정물건 주황 · 비교 단지 파랑. 처음 보는 단지는 받아 와서 다시 그린다
+  rows.filter((r) => pick && cmpKeyOf(r) === cmpKeyOf(pick)).forEach((r) => {
+    const key = cmpKeyOf(r); const sh = cmpParcels.value[key];
+    if (sh) mv.polygon(sh, { color: r.mine ? '#f05a28' : '#2b4fd8', weight: 2.4, fillOpacity: 0.08 });
+    else if (!(key in cmpParcels.value)) {
+      cmpParcels.value = { ...cmpParcels.value, [key]: null };
+      void parcelShapeOf(r.point!.lat, r.point!.lng).then((v) => { cmpParcels.value = { ...cmpParcels.value, [key]: v }; if (v && cmpPicked.value && cmpKeyOf(cmpPicked.value) === key) cmpDrawPick(); });
+    }
+  });
+  if (pick?.point) {
+    // 도보 5분 · 10분 원은 뺐다 — 시설 직선 · 거리와 단지 테두리가 같은 걸 더 정확히 보여 준다(2026-11-11 사용자)
+    // 조건별 가장 가까운 시설 — 지도 도구 '주변'과 같은 그림 · 색 상자(이름 · 거리), 단지와 선으로 잇는다
+    pick.places.forEach((p, pi) => {
+      if (!p?.lat || !p.lng) return;
+      mv.line([pick.point!, { lat: p.lat, lng: p.lng }], { color: p.color, weight: 2, opacity: 0.7 });
+      // 선 끝(시설 쪽)에 작은 원 — 선만 뚝 끊겨 보이던 끝을 마감한다(아파트 · 빌라 같은 지도, 2026-11-12 사용자)
+      near.push({ key: `pd${pi}`, at: { lat: p.lat, lng: p.lng }, cls: 'cmp-dot', html: `<i class="kt-dot" style="--c:${p.color}"></i>`, size: [10, 10], z: 1, passive: true });
+      near.push({ key: `pn${pi}`, at: { lat: p.lat, lng: p.lng }, cls: 'cmp-near', html: `<div class="kt-near" style="--c:${p.color}">${p.ic} ${cmpEsc(p.name)} · ${p.m.toLocaleString('ko-KR')}m</div>`, z: 2, passive: true });
+    });
+  }
+  if (cmpPopKey && !isApartment.value && cmpLevel.value <= CMP_LV_CARD) { const pr = rows.find((x) => cmpKeyOf(x) === cmpPopKey); if (pr) items.push(cmpOpenPop(mv, pr)); else cmpPopKey = ''; }
+  // 판 둘 — 시설 이름표는 건물 박스(30) 아래(20, 예전 z 19 · 20 그대로), 거래 상자는 맨 위(5000). 하나씩 붙이면 붙일 때마다 화면 모양 계산이 돌았다
+  if (!cmpNearLayer) cmpNearLayer = mv.cardLayer(20);
+  cmpNearLayer.set(near);
+  if (!cmpPickLayer) { cmpPickLayer = mv.cardLayer(5000); cmpPickLayer.onClick(() => { /* 상자 안을 눌러도 닫히지 않게 */ }); }
+  cmpPickLayer.set(items);
+};
 const cmpDraw = () => {
   const mv = cmpMv; if (!mv) return;
-  mv.clear();
-  const rows = cmpViewRows.value.filter((r) => r.point); const pick = cmpPicked.value;   // 받는 중엔 선정물건만 — 다 받으면 한 번에
+  mv.clear(); cmpDotH.clear(); cmpCardSpec.clear();
+  const rows = cmpViewRows.value.filter((r) => r.point);   // 받는 중엔 선정물건만 — 다 받으면 한 번에
   // 범위가 지도에서 어디까지인지 — 읍면동이면 법정동 경계, 1km 면 선정물건에서 1km 원(2026-11-11 사용자)
   const me = cmpMePt.value;
   if (me && cmpRange.value !== 'dong') mv.circle(me, cmpRange.value, { color: '#2b4fd8', weight: 1.6, dash: true, fillOpacity: 0 });
@@ -6397,26 +6465,6 @@ const cmpDraw = () => {
   if (me) {
     if (cmpDongShape.value) mv.polygon(cmpDongShape.value, { color: '#475569', weight: 2, dash: true, fillOpacity: 0.02 });
     else if (!cmpDongAsked) { cmpDongAsked = true; void dongShapeOf(me.lat, me.lng).then((v) => { cmpDongShape.value = v; if (v) cmpDraw(); }); }
-  }
-  // 단지 테두리 — 보고 있는 단지 하나만(처음엔 선정물건, 2026-11-11 사용자). 선정물건 주황 · 비교 단지 파랑. 처음 보는 단지는 받아 와서 다시 그린다
-  rows.filter((r) => pick && cmpKeyOf(r) === cmpKeyOf(pick)).forEach((r) => {
-    const key = cmpKeyOf(r); const sh = cmpParcels.value[key];
-    if (sh) mv.polygon(sh, { color: r.mine ? '#f05a28' : '#2b4fd8', weight: 2.4, fillOpacity: 0.08 });
-    else if (!(key in cmpParcels.value)) {
-      cmpParcels.value = { ...cmpParcels.value, [key]: null };
-      void parcelShapeOf(r.point!.lat, r.point!.lng).then((v) => { cmpParcels.value = { ...cmpParcels.value, [key]: v }; if (v) cmpDraw(); });
-    }
-  });
-  if (pick?.point) {
-    // 도보 5분 · 10분 원은 뺐다 — 시설 직선 · 거리와 단지 테두리가 같은 걸 더 정확히 보여 준다(2026-11-11 사용자)
-    // 조건별 가장 가까운 시설 — 지도 도구 '주변'과 같은 그림 · 색 상자(이름 · 거리), 단지와 선으로 잇는다
-    pick.places.forEach((p) => {
-      if (!p?.lat || !p.lng) return;
-      mv.line([pick.point!, { lat: p.lat, lng: p.lng }], { color: p.color, weight: 2, opacity: 0.7 });
-      // 선 끝(시설 쪽)에 작은 원 — 선만 뚝 끊겨 보이던 끝을 마감한다(아파트 · 빌라 같은 지도, 2026-11-12 사용자)
-      mv.pin({ lat: p.lat, lng: p.lng }, { className: 'cmp-dot', html: `<i class="kt-dot" style="--c:${p.color}"></i>`, size: [10, 10], z: 19, interactive: false });
-      mv.pin({ lat: p.lat, lng: p.lng }, { className: 'cmp-near', html: `<div class="kt-near" style="--c:${p.color}">${p.ic} ${cmpEsc(p.name)} · ${p.m.toLocaleString('ko-KR')}m</div>`, z: 20, interactive: false });
-    });
   }
   // 단지마다 말풍선 — 위 흰 칸에 단지 이름, 아래 색 띠에 평균 전세가 · 등수평균. 내 물건은 주황, 비교 단지는 파랑(2026-11-10 사용자 그림).
   // 고른 단지는 테두리를 굵게 · 맨 앞으로
@@ -6442,13 +6490,10 @@ const cmpDraw = () => {
     const nm = cmpEsc(supName.value || '선정물건');
     mv.pin(me, { className: 'cmp-bub me', html: `<div class="cb"><b><span class="nm" title="${nm}">${nm}</span></b><span>선정물건</span></div>`, z: 500, interactive: false });
   }
-  if (!isApartment.value && cmpLevel.value >= CMP_LV_MYDONG) cmpDrawDongCards(mv, cmpLevel.value === CMP_LV_MYDONG);
+  if (!isApartment.value) { cmpSetCards(); cmpDrawDongCards(mv, cmpLevel.value >= CMP_LV_MYDONG ? cmpLevel.value === CMP_LV_MYDONG : null); }
   // 낙찰 물건 빨간 점(운영진 · 빌라, 시세분석 낙찰 점과 같은 색 · 크기) — 같은 지번에 비교 건물 점이 있으면 오른쪽으로 비켜 찍는다
-  if (!isApartment.value && isOperator.value && cmpLevel.value <= CMP_LV_MYDONG) {
-    const bld = new Set(rows.map((r) => `${r.umdNm}|${r.jibun.replace(/\s+/g, '')}`));
-    cmpAucInRange.value.forEach(([k, v]) => { if (v) mv.dot({ lat: v.lat, lng: v.lng }, { ...TRADE_DOT, color: CMP_AUC_GREEN, dx: bld.has(k) ? 8 : 0, z: 25 }); });
-  }
-  if (cmpPopKey && !isApartment.value && cmpLevel.value <= CMP_LV_CARD) { const pr = rows.find((x) => cmpKeyOf(x) === cmpPopKey); if (pr) cmpOpenPop(mv, pr); else cmpPopKey = ''; }
+  cmpDrawAuc();
+  mv.tagged('pick', () => cmpDrawPickParts(mv));
   // 지도 맞추기는 범위를 바꿀 때만 — 필터(유사도 · 기간 …)로 말풍선이 바뀔 때마다 다시 맞춰 지도가 출렁였다(2026-11-12 사용자 '말풍선만 사라지면 되잖아')
   // 반경이면 그 원에, 읍면동이면 처음 그린 건물들에
   if (me && cmpRange.value !== 'dong') {
@@ -6470,7 +6515,7 @@ const cmpEnsureMap = async () => {
   // 조회하기 전에도 지도는 먼저 — 선정물건 좌표만 알면 그린다(2026-11-12 사용자)
   if (!cmpMvP && el && (cmpRows.value.some((r) => r.point) || cmpMePt.value)) {
     cmpMapHost = el;
-    cmpMvP = createMapView(el, { zoomControl: 'topright', kakaoTools: true, leaflet: { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.25 } }).then((v) => { cmpMv = v; if (v.native) cmpTools.value = markRaw(v.native); v.onClick(() => { if (cmpPopKey) { cmpPopKey = ''; cmpDraw(); } });
+    cmpMvP = createMapView(el, { zoomControl: 'topright', kakaoTools: true, leaflet: { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.25 } }).then((v) => { cmpMv = v; cmpCardLayer = null; cmpDongLayer = null; cmpPickLayer = null; cmpNearLayer = null; if (v.native) cmpTools.value = markRaw(v.native); v.onClick(() => { if (cmpPopKey) { cmpPopKey = ''; cmpDrawPick(); } });
       const nat = v.native as { k?: { event: { addListener: (t: unknown, e: string, f: () => void) => void } }; map?: { getLevel: () => number } } | undefined;
       if (nat?.k && nat.map) { const mp = nat.map; cmpLevel.value = mp.getLevel(); nat.k.event.addListener(mp, 'zoom_changed', () => { const lv = mp.getLevel(); const band = (x: number) => (x <= CMP_LV_CARD ? 0 : x === CMP_LV_DOT ? 1 : x === CMP_LV_MYDONG ? 2 : 3); const was = band(cmpLevel.value); cmpLevel.value = lv; if (band(lv) !== was && !isApartment.value) cmpDraw(); }); }
     });
@@ -6483,7 +6528,9 @@ const cmpEnsureMap = async () => {
   if (cmpMvP) { await cmpMvP; cmpDraw(); }
 };
 onBeforeUnmount(() => { cmpMapRO?.disconnect(); });
-watch(() => `${cmpMePt.value ? 1 : 0}|${cmpRange.value}|${cmpKind.value}|${cmpPick.value}|${cmpPicked.value ? cmpKeyOf(cmpPicked.value) : ''}|${cmpRows.value.map((r) => `${cmpKeyOf(r)}:${r.point ? 1 : 0}:${r.tot === null ? '' : Math.round(r.tot)}`).join(',')}`, () => { void cmpEnsureMap(); });
+// 고른 건물은 빼고 — 빌라는 고른 건물이 바뀌면 그쪽만 다시 그린다(아래 watch). 아파트는 말풍선 꼴이 바뀌어 예전처럼 통째로
+watch(() => `${cmpMePt.value ? 1 : 0}|${cmpRange.value}|${cmpKind.value}|${isApartment.value ? `${cmpPick.value}|${cmpPicked.value ? cmpKeyOf(cmpPicked.value) : ''}` : ''}|${cmpRows.value.map((r) => `${cmpKeyOf(r)}:${r.point ? 1 : 0}:${r.tot === null ? '' : Math.round(r.tot)}`).join(',')}`, () => { void cmpEnsureMap(); });
+watch(() => (isApartment.value ? '' : `${cmpPick.value}|${cmpPicked.value ? cmpKeyOf(cmpPicked.value) : ''}|${cmpPicked.value?.places.map((p) => (p ? `${p.lat},${p.lng}` : '-')).join(';') ?? ''}`), () => { if (!isApartment.value) cmpDrawPick(); });
 if (sonpumTab) watch(sonpumTab, (t) => { if (t === 'demand') void nextTick(() => { cmpMv?.relayout(); cmpFitted = ''; cmpDraw(); }); });
 /** 지도 도구 막대(시세분석 지도와 같은 것 — 주변 · 로드뷰 · 거리재기 …) */
 const cmpTools = shallowRef<{ k: unknown; map: unknown } | null>(null);
@@ -6610,7 +6657,7 @@ const cmpAucInRange = computed(() => {
 });
 const cmpAucN = computed(() => cmpAucInRange.value.length);
 let cmpDrawT = 0;
-const cmpDrawSoon = () => { window.clearTimeout(cmpDrawT); cmpDrawT = window.setTimeout(() => cmpDraw(), 250); };
+const cmpDrawSoon = () => { window.clearTimeout(cmpDrawT); cmpDrawT = window.setTimeout(() => cmpDrawAuc(), 250); };
 let cmpAucScope = 0;
 watch(() => (isOperator.value && webEmbed && !isApartment.value ? `${[...new Set(cmpViewRows.value.map((r) => r.umdNm).filter(Boolean))].join(',')}#${cmpScopeMonths.value}` : ''), async (key) => {
   const [ds] = key.split('#');
@@ -6632,7 +6679,7 @@ watch(() => (isOperator.value && webEmbed && !isApartment.value ? `${[...new Set
       const n = list.filter((a) => a.lot === lot && a.ymd >= from).length;
       cmpAucPts.value = { ...cmpAucPts.value, [k]: pt ? { ...pt, n } : null }; cmpDrawSoon();
     });
-    if (next.size !== cmpAucLots.value.size) { cmpAucLots.value = next; cmpDraw(); }
+    if (next.size !== cmpAucLots.value.size) { cmpAucLots.value = next; cmpDrawAuc(); }
   }
 }, { immediate: true });
 watch(() => (isApartment.value || !webEmbed ? '' : cmpViewRows.value.filter((r) => r.point).map((r) => cmpKeyOf(r)).join(',')), async () => {
@@ -6645,7 +6692,7 @@ watch(() => (isApartment.value || !webEmbed ? '' : cmpViewRows.value.filter((r) 
     const k = cmpKeyOf(c);
     cmpFacts.set(k, f ? { year: f.year, households: f.households, elevator: f.elevator, parking: f.parking } : null);
     if (f && !(k in cmpElevs.value)) cmpElevs.value = { ...cmpElevs.value, [k]: f.elevator };
-    if (cmpPopKey === k) cmpDraw();
+    if (cmpPopKey === k) cmpDrawPick();
   });
   if (run !== cmpFactsRun) need.forEach((r) => { if (cmpFacts.get(cmpKeyOf(r)) === 'loading') cmpFacts.delete(cmpKeyOf(r)); });
 }, { immediate: true });

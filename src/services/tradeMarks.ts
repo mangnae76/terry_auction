@@ -112,6 +112,7 @@ export const pickSide = (me: { x: number; y: number }, others: Array<{ x: number
 // 글자 크기는 !important + 거래 상자는 .tm-pop.tm-pop(겹 클래스) — 웹 공통 '글자 하한' 규칙(.app-detail.tab-survey :where(th…) 14px !important)보다 세게(2026-12-01)
 const CSS = [
   '.tm-wrap{width:0;height:0;position:relative}',
+  '.mv-cards>.tm-wrap:hover{z-index:9 !important}',   /* 박스 한 판 — 마우스 올린 박스가 맨 위 */
   // 이름표 — 참고 화면(하늘색 상자)과 같은 짜임에 우리 파랑: 위 파란 칸(작은 종류 글 · 큰 평단가), 아래 흰 칸(연식), 꼬리 왼쪽 아래, 평수 알약은 오른쪽 아래 모서리. 고른 것도 색은 그대로(빨강 쓰지 않기)
   '.tm-card{position:absolute;left:0;bottom:13px;display:flex;flex-direction:column;width:86px;box-sizing:border-box;border:1px solid #2b6df3;box-shadow:0 1px 4px rgba(15,23,42,.35);border-radius:7px 7px 7px 0;background:#fff;cursor:pointer;font-family:inherit;white-space:nowrap}',
   // 꼬리 — 상자 왼쪽 모서리에서 곧게 내려오는 직각 삼각형(왼쪽 변이 상자 왼쪽 선과 한 줄, 끝이 점, 2026-12-01 사용자 '완전 왼쪽 모서리에서 일자로')

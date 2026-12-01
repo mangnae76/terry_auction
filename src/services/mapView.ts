@@ -37,6 +37,11 @@ export interface PinHandle {
   /** 이 표식만 지운다(화면 안 박스만 그릴 때) */
   remove(): void;
 }
+/** 박스 한 판 — 박스 여럿을 표식 하나에 담는다(2026-12-01 사용자 '지도 느림').
+ *  이 사이트는 공통 CSS 가 무거워 표식을 하나 붙일 때마다 화면 모양 계산(6ms쯤)이 다시 돌았다 — 36개면 0.8초.
+ *  한 판이면 한 번만 계산하고, 확대하면 자리만 다시 센다 */
+export type CardItem = { key: string; at: LatLng; html: string; z?: number; /** 상자 꼴(기본 tm-wrap) */ cls?: string; /** [가로, 세로] — 주면 상자 한가운데가 좌표 */ size?: [number, number]; /** true — 눌러도 아무 일 없이 지도로(시설 이름표 같은 장식) */ passive?: boolean };
+export interface CardLayer { set(list: CardItem[]): void; clear(): void; onClick(fn: (key: string) => void): void }
 export interface MapView {
   kind: 'kakao' | 'leaflet';
   /** 가운데에서 반지름 meters 가 다 보이게(조금 여유) */
@@ -59,6 +64,11 @@ export interface MapView {
   /** 그 자리에 말풍선 하나(앞의 것은 닫는다) — 지도를 누르면 닫힌다. 내용은 나중에 바꿀 수 있다(건축물대장을 받아 온 뒤 등, 2026-12-01) */
   openPop(p: LatLng, html: string, className?: string): { setHtml(h: string): void; close(): void };
   clear(): void;
+  /** 박스 한 판(위 CardLayer) — clear() 로 지워지지 않는다, 판의 clear() 로만 */
+  cardLayer(zIndex?: number): CardLayer;
+  /** fn 안에서 그린 것(원 · 선 · 다각형 · 표식 · 점)을 tag 로 묶는다 — clearTag(tag) 로 그것만 지운다 */
+  tagged(tag: string, fn: () => void): void;
+  clearTag(tag: string): void;
   /** true — 한 손가락 끌기 · 휠 확대를 막는다(두 손가락 · 두 번 눌러 확대는 그대로) */
   setLocked(locked: boolean): void;
   onClick(fn: () => void): void;
@@ -157,7 +167,10 @@ const kakaoView = (k: KakaoMaps, el: HTMLElement, opts: MapOpts): MapView => {
   map.setDraggable(true); map.setZoomable(true);
   // 카카오 로고 · 축척은 오른쪽 아래 — 왼쪽은 웹의 경로설정 · 통계 판, 가격분석 범례가 덮는다(로고는 가리면 안 된다)
   map.setCopyrightPosition(k.CopyrightPosition.BOTTOMRIGHT, true);
-  let items: Array<{ setMap: (m: unknown) => void }> = [];
+  type Item = { setMap: (m: unknown) => void };
+  let items: Item[] = [];
+  const tags = new Map<string, Set<Item>>(); let curTag = '';
+  const track = (o: Item) => { items.push(o); if (curTag) { const t = tags.get(curTag) ?? new Set<Item>(); t.add(o); tags.set(curTag, t); } };
   let pop: { setMap: (m: unknown) => void } | null = null;
   // 점 그림 — 같은 색 · 크기는 한 번만 만든다
   const dotImgs = new Map<string, unknown>();
@@ -211,14 +224,14 @@ const kakaoView = (k: KakaoMaps, el: HTMLElement, opts: MapOpts): MapView => {
         strokeWeight: s.weight ?? 1.6, strokeColor: s.color, strokeOpacity: 1, strokeStyle: s.dash ? 'dash' : 'solid',
         fillColor: s.color, fillOpacity: s.fillOpacity ?? 0.06,
       });
-      o.setMap(map); items.push(o);
+      o.setMap(map); track(o);
     },
     line(points, s) {
       const o = new k.Polyline({
         path: points.map((p) => new k.LatLng(p.lat, p.lng)),
         strokeWeight: s.weight ?? 4, strokeColor: s.color, strokeOpacity: s.opacity ?? 0.85, strokeStyle: s.dash ? 'shortdash' : 'solid',
       });
-      o.setMap(map); items.push(o);
+      o.setMap(map); track(o);
     },
     polygon(points, s) {
       const o = new k.Polygon({
@@ -226,7 +239,7 @@ const kakaoView = (k: KakaoMaps, el: HTMLElement, opts: MapOpts): MapView => {
         strokeWeight: s.weight ?? 2, strokeColor: s.color, strokeOpacity: 0.95, strokeStyle: s.dash ? 'dash' : 'solid',
         fillColor: s.color, fillOpacity: s.fillOpacity ?? 0.06,
       });
-      o.setMap(map); items.push(o);
+      o.setMap(map); track(o);
     },
     area(points, s) {
       const opt = (x: CircleStyle) => ({ strokeWeight: x.weight ?? 2, strokeColor: x.color, strokeOpacity: 0.95, strokeStyle: x.dash ? 'dash' : 'solid', fillColor: x.color, fillOpacity: x.fillOpacity ?? 0.06 });
@@ -261,13 +274,13 @@ const kakaoView = (k: KakaoMaps, el: HTMLElement, opts: MapOpts): MapView => {
       // 마우스를 올리면 맨 위로 — 겹친 이름표도 올린 것이 다 보이게(2026-12-01 사용자)
       content.addEventListener('mouseenter', () => { ov.setZIndex(rz.raise(p)); });
       content.addEventListener('touchstart', () => { ov.setZIndex(rz.raise(p)); }, { passive: true });
-      ov.setMap(map); items.push(ov);
-      return { el: () => content, setHtml: (h) => { content.innerHTML = h; }, setZ: (z) => ov.setZIndex(z), remove: () => { ov.setMap(null); items = items.filter((x) => x !== ov); } };
+      ov.setMap(map); track(ov);
+      return { el: () => content, setHtml: (h) => { content.innerHTML = h; }, setZ: (z) => ov.setZIndex(z), remove: () => { ov.setMap(null); items = items.filter((x) => x !== ov); tags.forEach((t) => t.delete(ov)); } };
     },
     dot(p, o) {
       const mk = new k.Marker({ position: new k.LatLng(p.lat, p.lng), image: dotImage(o), zIndex: o.z ?? 1, clickable: !!o.onClick });
       if (o.onClick) k.event.addListener(mk, 'click', o.onClick);
-      mk.setMap(map); items.push(mk);
+      mk.setMap(map); track(mk);
       return { set: (st) => mk.setImage(dotImage(st)), setZ: (z) => mk.setZIndex(z) };
     },
     toPoint(p) { const pt = map.getProjection().containerPointFromCoords(new k.LatLng(p.lat, p.lng)); return pt ? { x: pt.x, y: pt.y } : null; },
@@ -281,7 +294,49 @@ const kakaoView = (k: KakaoMaps, el: HTMLElement, opts: MapOpts): MapView => {
       next.setMap(map); pop = next;
       return { setHtml: (h: string) => { pe.innerHTML = h; }, close: () => { if (pop === next) closePop(); } };
     },
-    clear() { closePop(); items.forEach((x) => x.setMap(null)); items = []; },
+    clear() { closePop(); items.forEach((x) => x.setMap(null)); items = []; tags.clear(); },
+    tagged(tag, fn) { const was = curTag; curTag = tag; try { fn(); } finally { curTag = was; } },
+    clearTag(tag) { const t = tags.get(tag); if (!t) return; t.forEach((x) => x.setMap(null)); items = items.filter((x) => !t.has(x)); tags.delete(tag); },
+    cardLayer(zIndex = 30) {
+      const root = document.createElement('div');
+      root.className = 'mv-cards'; root.style.position = 'relative'; root.style.width = '0'; root.style.height = '0';
+      let list: CardItem[] = []; let anchor: LatLng | null = null; let ov: { setMap: (m: unknown) => void; setPosition: (p: unknown) => void } | null = null;
+      let clickFn: ((key: string) => void) | null = null;
+      root.addEventListener('click', (e) => { const t = (e.target as HTMLElement).closest('[data-ck]'); if (!t) return; e.stopPropagation(); clickFn?.(t.getAttribute('data-ck') ?? ''); });
+      // 자리 — 판의 기준점에서 몇 px 떨어졌나(확대 단계마다 다르다, 옮기기는 판이 같이 움직여 그대로)
+      const place = () => {
+        if (!anchor || !list.length) return;
+        const proj = map.getProjection(); const a = proj.containerPointFromCoords(new k.LatLng(anchor.lat, anchor.lng));
+        const kids = root.children;
+        for (let i = 0; i < kids.length; i += 1) { const it = list[i]; const p = proj.containerPointFromCoords(new k.LatLng(it.at.lat, it.at.lng)); const st = (kids[i] as HTMLElement).style; st.left = `${Math.round(p.x - a.x)}px`; st.top = `${Math.round(p.y - a.y)}px`; }
+      };
+      k.event.addListener(map, 'zoom_changed', place);
+      // 기준점은 늘 화면 안에 — 카카오는 기준점이 화면 밖인 표식을 통째로 숨긴다(확대 · 끌기 뒤 박스가 다 사라졌다, 2026-12-01)
+      const reAnchor = () => {
+        if (!ov || !list.length) return;
+        const b = map.getBounds(); const c = map.getCenter();
+        if (anchor && b.contain(new k.LatLng(anchor.lat, anchor.lng))) return;
+        anchor = { lat: c.getLat(), lng: c.getLng() }; ov.setPosition(c); place();
+      };
+      k.event.addListener(map, 'idle', reAnchor);
+      const escK = (v: string) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
+      return {
+        set(next) {
+          list = next;
+          if (!next.length) { root.innerHTML = ''; return; }
+          const c0 = map.getCenter(); anchor = { lat: c0.getLat(), lng: c0.getLng() };
+          root.innerHTML = next.map((it) => {
+            const sz = it.size ? `width:${it.size[0]}px;height:${it.size[1]}px;margin:${-it.size[1] / 2}px 0 0 ${-it.size[0] / 2}px;` : '';
+            return `<div class="mv-pin ${it.cls ?? 'tm-wrap'}"${it.passive ? '' : ` data-ck="${escK(it.key)}"`} style="position:absolute;left:0;top:0;${sz}z-index:${it.z ?? 0}${it.passive ? ';pointer-events:none' : ''}">${it.html}</div>`;
+          }).join('');
+          const pos = new k.LatLng(anchor.lat, anchor.lng);
+          if (!ov) { const o = new k.CustomOverlay({ position: pos, content: root, xAnchor: 0, yAnchor: 0, zIndex, clickable: true }); o.setMap(map); ov = o; } else ov.setPosition(pos);
+          place();
+        },
+        clear() { list = []; root.innerHTML = ''; },
+        onClick(fn) { clickFn = fn; },
+      };
+    },
     setLocked(locked) { map.setDraggable(!locked); map.setZoomable(!locked); },
     onClick(fn) { k.event.addListener(map, 'click', fn); },
     relayout() { map.relayout(); },
@@ -298,7 +353,9 @@ const leafletView = (el: HTMLElement, opts: MapOpts): MapView => {
   const map = L.map(el, { zoomControl: false, ...opts.leaflet }).setView([c0.lat, c0.lng], opts.zoom ?? 15);
   if (!reused && opts.zoomControl !== false) L.control.zoom({ position: opts.zoomControl ?? 'topright' }).addTo(map);
   if (!reused) addBaseTiles(map);
-  const layer = L.layerGroup().addTo(map);
+  const base = L.layerGroup().addTo(map);
+  const tagLayers = new Map<string, L.LayerGroup>(); let curLayer: L.LayerGroup = base;
+  const layer = { clearLayers: () => base.clearLayers() };
   const ll = (p: LatLng) => L.latLng(p.lat, p.lng);
   return {
     kind: 'leaflet',
@@ -311,13 +368,13 @@ const leafletView = (el: HTMLElement, opts: MapOpts): MapView => {
     },
     focus(p, minZoom) { map.setView(ll(p), Math.max(map.getZoom(), minZoom), { animate: true }); },
     circle(c, meters, s) {
-      L.circle(ll(c), { radius: meters, color: s.color, weight: s.weight ?? 1.6, dashArray: s.dash ? '7 5' : undefined, fillColor: s.color, fillOpacity: s.fillOpacity ?? 0.06 }).addTo(layer);
+      L.circle(ll(c), { radius: meters, color: s.color, weight: s.weight ?? 1.6, dashArray: s.dash ? '7 5' : undefined, fillColor: s.color, fillOpacity: s.fillOpacity ?? 0.06 }).addTo(curLayer);
     },
     line(points, s) {
-      L.polyline(points.map(ll), { color: s.color, weight: s.weight ?? 4, opacity: s.opacity ?? 0.85, dashArray: s.dash ? '6 6' : undefined }).addTo(layer);
+      L.polyline(points.map(ll), { color: s.color, weight: s.weight ?? 4, opacity: s.opacity ?? 0.85, dashArray: s.dash ? '6 6' : undefined }).addTo(curLayer);
     },
     polygon(points, s) {
-      L.polygon(points.map(ll), { color: s.color, weight: s.weight ?? 2, dashArray: s.dash ? '7 5' : undefined, fillColor: s.color, fillOpacity: s.fillOpacity ?? 0.06 }).addTo(layer);
+      L.polygon(points.map(ll), { color: s.color, weight: s.weight ?? 2, dashArray: s.dash ? '7 5' : undefined, fillColor: s.color, fillOpacity: s.fillOpacity ?? 0.06 }).addTo(curLayer);
     },
     area(points, s) {
       const opt = (x: CircleStyle) => ({ color: x.color, weight: x.weight ?? 2, dashArray: x.dash ? '7 5' : undefined, fillColor: x.color, fillOpacity: x.fillOpacity ?? 0.06 });
@@ -334,14 +391,14 @@ const leafletView = (el: HTMLElement, opts: MapOpts): MapView => {
       if (o.onClick) mk.on('click', o.onClick);
       mk.on('mousedown touchstart', () => { mk.setZIndexOffset(rz.raise(p)); });
       if (o.popup) mk.bindPopup(o.popup.html, { maxWidth: 680, minWidth: 0, className: o.popup.className ?? '' });
-      mk.addTo(layer);
+      mk.addTo(curLayer);
       return { el: () => mk.getElement() ?? null, setHtml: (h) => { mk.setIcon(iconOf(h)); }, setZ: (z) => { mk.setZIndexOffset(z); }, remove: () => { mk.remove(); } };
     },
     dot(p, o) {
       const styleOf = (st: DotStyle) => ({ radius: st.size / 2, fillColor: st.hollow ? '#fff' : st.color, fillOpacity: 1, stroke: true, color: st.ring ?? (st.hollow ? st.color : st.edge ?? '#fff'), weight: st.ring ? 2 : st.edge ? 2.2 : 1.5 });
       const mk = L.circleMarker(ll(p), { ...styleOf(o), interactive: !!o.onClick });
       if (o.onClick) mk.on('click', o.onClick);
-      mk.addTo(layer);
+      mk.addTo(curLayer);
       return { set: (st) => { mk.setStyle(styleOf(st)); mk.setRadius(st.size / 2); }, setZ: (z) => { if (z > 1) mk.bringToFront(); } };
     },
     toPoint(p) { const pt = map.latLngToContainerPoint(ll(p)); return { x: pt.x, y: pt.y }; },
@@ -349,7 +406,17 @@ const leafletView = (el: HTMLElement, opts: MapOpts): MapView => {
       const pp = L.popup({ className: `kpop ${className ?? ''}`, closeButton: false, offset: [0, -6] }).setLatLng(ll(p)).setContent(html).openOn(map);
       return { setHtml: (h: string) => { pp.setContent(h); }, close: () => { map.closePopup(pp); } };
     },
-    clear() { layer.clearLayers(); },
+    clear() { layer.clearLayers(); tagLayers.forEach((g) => g.clearLayers()); },
+    tagged(tag, fn) { const was = curLayer; let g = tagLayers.get(tag); if (!g) { g = L.layerGroup().addTo(map); tagLayers.set(tag, g); } curLayer = g; try { fn(); } finally { curLayer = was; } },
+    clearTag(tag) { tagLayers.get(tag)?.clearLayers(); },
+    cardLayer(zIndex = 30) {
+      const g = L.layerGroup().addTo(map); let clickFn: ((key: string) => void) | null = null;
+      return {
+        set(list) { g.clearLayers(); list.forEach((it) => { const mk = L.marker(ll(it.at), { icon: L.divIcon({ className: `mv-pin ${it.cls ?? 'tm-wrap'}`, html: it.html, iconSize: it.size ?? [0, 0] }), keyboard: false, zIndexOffset: zIndex * 100 + (it.z ?? 0), interactive: !it.passive }); mk.on('click', () => clickFn?.(it.key)); mk.addTo(g); }); },
+        clear() { g.clearLayers(); },
+        onClick(fn) { clickFn = fn; },
+      };
+    },
     setLocked(locked) {
       if (locked) { map.dragging.disable(); map.scrollWheelZoom.disable(); } else { map.dragging.enable(); map.scrollWheelZoom.enable(); }
       map.touchZoom.enable(); map.doubleClickZoom.enable();

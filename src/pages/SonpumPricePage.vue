@@ -24,7 +24,7 @@ import { browserCacheGet, browserCachePut } from '../services/browserCache';
 import { geocodeAddress } from '../services/routeOptimizer';
 import { getBuildingFacts } from '../services/buildingFacts';
 import { tradeWindowOf } from '../services/publicDataApi';
-import { createMapView, type DotHandle, type DotStyle, type LatLng, type MapView, type PinHandle } from '../services/mapView';
+import { createMapView, type CardLayer, type DotHandle, type DotStyle, type LatLng, type MapView } from '../services/mapView';
 import { bldCardHtml, declutterCards, tmVal, TM_CARD_LEVEL } from '../services/tradeMarks';
 import TmValToggle from '../components/TmValToggle.vue';
 import KakaoMapTools from '../components/KakaoMapTools.vue';
@@ -719,7 +719,10 @@ const showAll = ref(false);
 // 엘베로 거를 때 — 건물마다 엘베를 0.5초마다 조금씩 받아 와, 받는 대로 줄이 빠졌다 들어왔다 하며 표가 계속 흔들렸다(2026-11-12 사용자 '엘베 없음 누르면 흔들리기 시작').
 // 받는 동안엔 바로 전 표를 그대로 두고, 다 받으면 한 번에 바꾼다
 const stableRows = shallowRef<PriceRow[]>([]);
-const liveRows = computed(() => (showAll.value ? shownRows.value : shownRows.value.slice(0, MORE_AT)));
+/** 지도에서 누른 거래가 접힌 줄 아래면 그 줄까지만 편다 — 예전엔 표 전체를 펴서 동 전체(1,000줄 넘게)면 화면 요소가 2만 개를 넘어 그 뒤 모든 동작이 느렸다(2026-12-01 사용자 '점 누르면 느림') */
+const showTo = ref(0);
+watch(() => shownRows.value.length, () => { showTo.value = 0; });
+const liveRows = computed(() => (showAll.value ? shownRows.value : shownRows.value.slice(0, Math.max(MORE_AT, showTo.value))));
 // 엘베를 바꾼 직후부터 붙잡는다 — 받기가 조금 뒤에 시작돼 첫 번째 바뀜이 새어 나갔다. 받기가 끝나면(1초 안에 시작도 안 하면) 놓는다
 const elevHold = ref(false);
 let elevHoldT = 0;
@@ -1060,11 +1063,17 @@ watch(() => (mkV.value ? mapGroups.value.filter((g) => dongsAt(g.jibun).length >
 /** 웹 표 머리 '근거 유사물건' 옆 — 표에 든 지번 수 · 거래 수(거르기 · 거래 종류 그대로) */
 const listPlaces = computed(() => new Set(shownRows.value.map((r) => r.jibun)).size);
 // 임장 순서 — 현장(선정물건)에서 출발해 가까운 곳부터 도는 동선. 지도 점 · 표 주소 앞 번호가 같다
+// 출발점 · 지번 · 자리가 그대로면 앞서 구한 순서를 그대로 — 엘베 · 공시가를 0.5초마다 받을 때마다 다시 셈해 화면이 계속 바빴다(2026-12-01)
+let orderMemo: { key: string; out: Record<string, number> } = { key: '', out: {} };
 const orderOf = computed(() => {
   const m = mySpot.value;
+  if (!m) return {} as Record<string, number>;
+  const pts = mapGroups.value.map((g) => ({ jibun: g.jibun, lat: g.spot.lat, lng: g.spot.lng }));
+  const key = `${m.lat},${m.lng}|${pts.map((p) => `${p.jibun}@${p.lat},${p.lng}`).join(';')}`;
+  if (key === orderMemo.key) return orderMemo.out;
   const out: Record<string, number> = {};
-  if (!m) return out;
-  visitOrder(m, mapGroups.value.map((g) => ({ jibun: g.jibun, lat: g.spot.lat, lng: g.spot.lng }))).forEach((p, i) => { out[p.jibun] = i + 1; });
+  visitOrder(m, pts).forEach((p, i) => { out[p.jibun] = i + 1; });
+  orderMemo = { key, out };
   return out;
 });
 // ===== 임장경로에 추가 — 번호 붙은 유사물건을 이 물건(fieldCompare)에 둔다. 임장경로 정류장의 「현장 기록」이 읽는다 =====
@@ -1141,7 +1150,8 @@ const addDot = (key: string, at: LatLng, color: string, z: number, onZ: number, 
 // HTML 상자는 붙일 때마다 카카오가 크기를 재 수백 개면 멈췄다 — 그래서 점은 그대로 두고 박스만 보이는 데 따라 붙이고 뗀다
 type CardSpec = { at: LatLng; html: () => string; onClick: () => void; pri: number };
 const cardSpecs = new Map<string, CardSpec>();
-const cardsOn = new Map<string, PinHandle>();
+/** 박스 한 판(mapView.cardLayer) — 박스를 하나씩 붙이면 하나마다 화면 모양 계산이 돌아 확대 한 번에 0.8초 멈췄다 */
+let cardLayer: CardLayer | null = null; let cardSig = '';
 /** 박스 숫자 — 평균에서 뺀(제외) 거래는 빼고, 다 뺐으면 원래 값을 회색으로. 평단가는 결론 '평균 평당가'와 같은 셈(거래마다 평당가의 평균) */
 const cardHtmlOf = (name: string, list: PriceRow[]) => {
   const off = webEmbed && list.every((r) => isOff(r));
@@ -1155,7 +1165,7 @@ const syncCards = () => {
   type B = { getLat: () => number; getLng: () => number };
   const nat = kTools.value as { map?: { getLevel: () => number; getBounds: () => { getSouthWest: () => B; getNorthEast: () => B } } } | null;
   const lv = nat?.map ? nat.map.getLevel() : 0;
-  if (!mkV.value || lv > TM_CARD_LEVEL) { cardsOn.forEach((h) => h.remove()); cardsOn.clear(); return; }
+  if (!mkV.value || lv > TM_CARD_LEVEL) { if (cardSig) { cardLayer?.clear(); cardSig = ''; } return; }
   let inView = (_p: LatLng) => true;
   if (nat?.map) {
     const b = nat.map.getBounds(); const sw = b.getSouthWest(); const ne = b.getNorthEast();
@@ -1166,11 +1176,15 @@ const syncCards = () => {
   const f = focus.value;
   const cand = [...cardSpecs.entries()].filter(([, c]) => inView(c.at)).sort(([ka, a], [kb, b]) => (kb === f ? 1 : 0) - (ka === f ? 1 : 0) || b.pri - a.pri);
   const keep = declutterCards(cand.map(([key, c]) => ({ key, p: mv!.toPoint(c.at) ?? { x: -1e5, y: -1e5 } })));
-  cardsOn.forEach((h, k) => { if (!keep.has(k)) { h.remove(); cardsOn.delete(k); } });
-  keep.forEach((k) => { const c = cardSpecs.get(k)!; if (!cardsOn.has(k)) cardsOn.set(k, mv!.pin(c.at, { className: 'tm-wrap', html: c.html(), onClick: c.onClick, z: 30 })); });
+  const list = [...keep].map((k) => ({ key: k, at: cardSpecs.get(k)!.at, html: cardSpecs.get(k)!.html(), z: k === f ? 2 : 0 }));
+  // 끌기만 했으면(같은 박스 · 같은 글) 그대로 — 판이 지도와 같이 움직인다
+  const sig = list.map((x) => `${x.key}|${x.z}|${x.html}`).join('\n');
+  if (sig === cardSig) return;
+  if (!cardLayer) { cardLayer = mv.cardLayer(); cardLayer.onClick((k) => cardSpecs.get(k)?.onClick()); }
+  cardLayer.set(list); cardSig = sig;
 };
 // 박스 숫자 단추(평단가 · 실거래가) — 붙어 있는 박스 글만 바꾼다(지도를 다시 그리지 않는다)
-watch(tmVal, () => { cardsOn.forEach((h, k) => { const c = cardSpecs.get(k); if (c) h.setHtml(c.html()); }); });
+watch(tmVal, () => { syncCards(); });
 const syncOn = () => {
   const key = focusAuc.value != null ? `a:${focusAuc.value}` : focus.value;
   if (key === onKey) return;
@@ -1211,7 +1225,7 @@ const drawFocusParcel = () => {
 watch([focus, focusAuc], () => { if (mkV.value && mv) { syncOn(); drawFocusParcel(); syncCards(); } });
 const drawMap = () => {
   if (!mv) return;
-  mv.clear(); pinH.clear(); cardSpecs.clear(); cardsOn.clear();
+  mv.clear(); pinH.clear(); cardSpecs.clear();
   const m = mySpot.value;
   if (!m) return;
   if (radius.value !== DONG) mv.circle(m, radius.value, { color: '#2b4fd8', weight: 1.6, dash: true, fillOpacity: 0.06 });
@@ -1428,7 +1442,7 @@ const ensureMap = async () => {
   if (!mvP && mapEl.value) {
     const el = mapEl.value;
     mvP = createMapView(el, { zoomControl: 'topright', kakaoTools: true, leaflet: { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.25 } }).then((v) => {
-      mv = v; if (v.native) kTools.value = markRaw(v.native);
+      mv = v; cardLayer = null; cardSig = ''; if (v.native) kTools.value = markRaw(v.native);
       // 확대 · 옮김이 끝나면 박스를 보이는 데 맞춰 붙이고 뗀다(지도 전체는 다시 그리지 않는다)
       const nat = v.native as { k?: { event: { addListener: (t: unknown, e: string, f: () => void) => void } }; map?: unknown } | undefined;
       if (nat?.k && nat.map) nat.k.event.addListener(nat.map, 'idle', syncCards);
@@ -1440,7 +1454,7 @@ const ensureMap = async () => {
 watch(mySpot, () => { void ensureMap(); });
 watch(radius, fitMap);
 // 점 · 원이 실제로 바뀔 때만 다시 그린다 — 공시가 · 엘베가 들어올 때마다 지도를 통째로 다시 그리지 않게
-const mapKey = computed(() => `${dropped.value.join('~')}|${radius.value}|${mkV.value ? '' : `${focus.value}|${meOpen.value}`}|${sameCount.value}|${mySpot.value?.lat}|${mapGroups.value.map((g) => `${g.jibun}:${g.list.length}:${g.range}:${orderOf.value[g.jibun] ?? ''}:${hosOf(g)}:${splitAt(g.jibun) ? `${Object.keys(dongSpots.value[g.jibun] ?? {}).join('')}~${g.list.map(dotKeyOf).join('/')}` : ''}`).join(',')}|${aucUnsold.value.map((a) => a.i).join(',')}|${mkV.value ? '' : focusAuc.value}|${unOff.value}|${rentOff.value}|${resaleOf.value.size}|${props.aucTab ? `${aucRows.value.map((a) => a.i).join(',')}|${aucRes.value}|${soldOff.value}` : ''}`);   // 호(호실 목록이 나중에 들어온다)도 — 들어오면 말풍선을 다시 그린다
+const mapKey = computed(() => `${dropped.value.join('~')}|${radius.value}|${mkV.value ? '' : `${focus.value}|${meOpen.value}`}|${sameCount.value}|${mySpot.value?.lat}|${mapGroups.value.map((g) => `${g.jibun}:${g.list.length}:${mkV.value ? '' : `${g.range}:${orderOf.value[g.jibun] ?? ''}:${hosOf(g)}`}:${splitAt(g.jibun) ? `${Object.keys(dongSpots.value[g.jibun] ?? {}).join('')}~${g.list.map(dotKeyOf).join('/')}` : ''}`).join(',')}|${aucUnsold.value.map((a) => a.i).join(',')}|${mkV.value ? '' : focusAuc.value}|${unOff.value}|${rentOff.value}|${resaleOf.value.size}|${props.aucTab ? `${aucRows.value.map((a) => a.i).join(',')}|${aucRes.value}|${soldOff.value}` : ''}`);   // 호(호실 목록이 나중에 들어온다)도 — 들어오면 말풍선을 다시 그린다. 빌라 시세분석(mkV) 지도는 호 · 번호 · 가격대를 안 그려 열쇠에서 뺀다(받는 동안 통째로 다시 그려 느렸다, 2026-12-01)
 // 짧은 사이에 여러 번 바뀌면 한 번만 그린다(위치 · 호실 · 동 자리가 따로따로 들어온다)
 let drawT = 0;
 watch(mapKey, () => { if (!drawT) drawT = window.setTimeout(() => { drawT = 0; drawMap(); }, 120); });
@@ -1653,7 +1667,7 @@ const pickRow = (r: PriceRow) => {
 };
 watch([focus, meOpen], ([f, m]) => { if (!f && !m) pickedRow.value = ''; });
 // 시세예측 빌라 — 지도 점을 누르면 표의 그 줄도 표시. 그 줄이 '더 보기' 뒤면 펼친다(2026-11-28 사용자)
-watch(focus, (f) => { if (!mkV.value || !f || showAll.value) return; const i = shownRows.value.findIndex((r) => r.jibun === f); if (i >= MORE_AT) showAll.value = true; });
+watch(focus, (f) => { if (!mkV.value || !f || showAll.value) return; const i = shownRows.value.findIndex((r) => r.jibun === f); if (i >= MORE_AT && i >= showTo.value) showTo.value = i + 1; });
 const pickMineRow = () => { popFromMap = false; if (!webEmbed) { pickMine(); return; } const again = pickedRow.value === 'mine'; pickedRow.value = again ? '' : 'mine'; focus.value = ''; meOpen.value = !again; };   // 지도에서 고른 것을 풀면 줄도 푼다
 const fsGo = (g: { jibun: string; spot: { lat: number; lng: number } }) => { meOpen.value = false; focus.value = focus.value === g.jibun ? '' : g.jibun; if (focus.value && mv) mv.focus(g.spot, 16); };
 const onFsKey = (e: KeyboardEvent) => { if (e.key === 'Escape') fs.value = false; };
@@ -2057,7 +2071,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
             </td></tr>
           </tbody>
         </table></div>
-        <button v-if="shownRows.length > MORE_AT" type="button" class="more" @click="showAll = !showAll">{{ showAll ? '접기' : `전체 ${shownRows.length.toLocaleString('ko-KR')}건 · 더 보기` }}</button>
+        <button v-if="shownRows.length > MORE_AT" type="button" class="more" @click="showAll = !showAll; showTo = 0">{{ showAll ? '접기' : `전체 ${shownRows.length.toLocaleString('ko-KR')}건 · 더 보기` }}</button>
       </div>
       <!-- 앱 — 제외 · 공시가 칸이 없어 그 설명은 뺀다 -->
       <p v-if="props.app" class="list-foot">※ 맨 위 빨간 줄은 {{ meName }}입니다(비교 기준이라 계산에 넣지 않습니다).<br>※ 위치를 찾은 거래만 나옵니다. 주소 앞 번호는 비교 임장 순서입니다.</p>
