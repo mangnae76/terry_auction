@@ -558,7 +558,8 @@ const restoreRankLast = async () => {
   try { q = JSON.parse(localStorage.getItem(RANK_LAST_KEY) || 'null') as RankLast | null; } catch { q = null; }
   if (!q || !q.sido) return;
   restoring = true;
-  sido.value = q.sido; districtCode.value = q.districtCode || ''; dong.value = q.dong || '';
+  // 시도만 되살린다 — 시군구는 '시군구 전체', 읍면동은 비워서(2026-12-01 사용자: 들어갈 때마다 지난 서해구가 잡혀 있었다)
+  sido.value = q.sido; districtCode.value = ''; dong.value = '';
   if (q.kind) kind.value = q.kind;
   if (q.deal) dealKind.value = q.deal;
   await nextTick();

@@ -6,7 +6,7 @@ import InfoTip from '../components/InfoTip.vue';
 import UnitText from '../components/UnitText.vue';
 import YmCount from '../components/YmCount.vue';
 import { useScreenSnapshot } from '../composables/useScreenSnapshot';
-import { createMapView, type LatLng, type MapView, type PinHandle } from '../services/mapView';
+import { createMapView, type AreaHandle, type LatLng, type MapView, type PinHandle } from '../services/mapView';
 import { dongShapeOf } from '../services/zoning';
 import { computed, inject, markRaw, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 import KakaoMapTools from '../components/KakaoMapTools.vue';
@@ -318,12 +318,32 @@ const ensureMap = async () => {
         mv = v; if (v.native) kTools.value = markRaw(v.native); if (last) v.fitPoints(last, webEmbed ? 12 : 40, 14, false);
         // 멀리 보기는 한국 전체까지만(카카오 13단계) — 더 빼면 지도 조각이 없는 빈 바다 · 흰 칸이 보였다(2026-12-01 사용자)
         if (v.native) (v.native.map as unknown as { setMaxLevel: (n: number) => void }).setMaxLevel(MAX_LEVEL);
-        if (v.native) { const nat = v.native as unknown as { k: { event: { addListener: (m: unknown, e: string, f: () => void) => void } }; map: { getLevel: () => number } }; nat.k.event.addListener(nat.map, 'zoom_changed', () => { mapLevel.value = nat.map.getLevel(); }); mapLevel.value = nat.map.getLevel(); }
+        if (v.native) { const nat = v.native as unknown as { k: { event: { addListener: (m: unknown, e: string, f: () => void) => void } }; map: { getLevel: () => number } }; nat.k.event.addListener(nat.map, 'zoom_changed', () => { mapLevel.value = nat.map.getLevel(); }); mapLevel.value = nat.map.getLevel(); keepInTiles(v.native); }
       });
   }
   await mvP;
 };
 
+/** 오래 두는 동 경계(모양 열쇠 → 손잡이 · 지금 모양새) */
+const areaByKey = new Map<string, { h: AreaHandle; sig: string }>();
+/** 경계 점 줄이기(더글러스-포커, 약 8m) — 점이 수천 개인 동이 있어 만들 때 · 움직일 때 무거웠다 */
+const simplify = (pts: LatLng[], tol = 0.00008): LatLng[] => {
+  if (pts.length < 8) return pts;
+  const keep = new Uint8Array(pts.length); keep[0] = 1; keep[pts.length - 1] = 1;
+  const stack: Array<[number, number]> = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop()!; const A = pts[a]; const B = pts[b];
+    const dx = B.lng - A.lng; const dy = B.lat - A.lat; const len = Math.hypot(dx, dy) || 1e-12;
+    let far = -1; let fd = 0;
+    for (let i = a + 1; i < b; i += 1) { const d = Math.abs(dy * (pts[i].lng - A.lng) - dx * (pts[i].lat - A.lat)) / len; if (d > fd) { fd = d; far = i; } }
+    if (far > 0 && fd > tol) { keep[far] = 1; stack.push([a, far], [far, b]); }
+  }
+  const out = pts.filter((_, i) => keep[i]);
+  return out.length >= 3 ? out : pts;
+};
+/** 단계 · 들어간 시군구 · 지표가 바뀔 때 — 한 박자 모아 한 번만 그린다(휠로 여러 단계를 넘기면 단계마다 그렸다) */
+let redrawT = 0;
+const redraw = () => { window.clearTimeout(redrawT); redrawT = window.setTimeout(() => { void drawMap(false); }, 90); };
 const drawMap = async (fit = true) => {
   await ensureMap();
   const v = mv;
@@ -331,6 +351,7 @@ const drawMap = async (fit = true) => {
   v.clear();
   markerByRegion.clear();
   const drawnShapes = new Set<string>();
+  const dropAreas = () => { areaByKey.forEach((a, k) => { if (!drawnShapes.has(k)) { a.h.remove(); areaByKey.delete(k); } }); };
 
   const plotted: LatLng[] = [];
   // 확대 단계에 따라 묶어 그린다(2026-12-01 사용자, 참고 지도와 같은 단계) — 멀리 시도, 중간 시군구, 가까이 읍면동(군의 리는 면으로 묶음).
@@ -345,7 +366,12 @@ const drawMap = async (fit = true) => {
       const sk = `${shape[0].lat.toFixed(5)},${shape[0].lng.toFixed(5)},${shape.length}`;
       if (!drawnShapes.has(sk)) {
         drawnShapes.add(sk);
-        v.polygon(shape, { color: unit ? zoomFill(zoomVal(unit)) : FILL_COLORS[0], weight: mode === 'dong' ? 1 : 0.4, fillOpacity: mode === 'dong' ? 0.6 : 0.7 });
+        // 경계는 한 번 만들어 두고 색 · 굵기만 바꾼다 — 단계가 바뀔 때마다 111개를 지우고 새로 만들어 버벅였다(2026-12-01)
+        const st = { color: unit ? zoomFill(zoomVal(unit)) : FILL_COLORS[0], weight: mode === 'dong' ? 1 : 0.4, fillOpacity: mode === 'dong' ? 0.6 : 0.7 };
+        const sig = `${st.color}|${st.weight}|${st.fillOpacity}`;
+        const a = areaByKey.get(sk);
+        if (!a) areaByKey.set(sk, { h: v.area(simplify(shape), st), sig });
+        else if (a.sig !== sig) { a.h.style(st); a.sig = sig; }
       }
     }
     plotted.push(at);
@@ -368,6 +394,7 @@ const drawMap = async (fit = true) => {
       v.pin(at, { className: 'trade-map-marker-wrap', html: cardHtml({ rank: unitRank.value.get(u.key), name: mode === 'dong' ? shortName(u.key) : u.key, u }), size: [120, 64], z: 10, onClick: () => { if (mode === 'gu') focusGu.value = u.key; drillTo(u.pts, mode); } });
     });
   }
+  dropAreas();   // 이번 조회에 없는 동 경계는 지운다
   void loadShapes();   // 경계를 아직 안 받은 동만 받아 다시 그린다
 
   if (plotted.length > 0) {
@@ -386,7 +413,7 @@ const drawMap = async (fit = true) => {
 };
 
 // 값만 바꿔 그린다 — 지도 위치 · 확대는 그대로
-watch(pinMetric, () => { void drawMap(false); });
+watch(pinMetric, () => { redraw(); });
 /** 웹 — 고른 알약은 커지며 파란 테두리가 퍼지고 맨 앞으로, 나머지 알약은 흐리게 */
 const markSelectedPin = () => {
   if (!webEmbed) return;
@@ -410,6 +437,36 @@ const focusRegion = (region: string) => {
 // ===== 확대 단계별 묶음(2026-12-01) — 멀리 시도 → 시군구 → 가까이 읍면동(참고 지도: 1km 막대까지 읍면동 · 2~8km 시군구 · 10km~ 시도) =====
 /** 멀리 보기는 한국 전체까지만(카카오 13단계) — 더 빼면 지도 조각이 없는 빈 바다 · 흰 칸이 보였다 */
 const MAX_LEVEL = 13;
+/** 지도 조각이 있는 범위(카카오) — 이 밖이 화면에 들어오면 빈 바다 · 흰 칸이 보인다 */
+const TILE_BOX = { s: 31.5, w: 117.0, n: 43.5, e: 137.0 };
+/** 줌아웃은 지도 끝이 안 보이는 데까지만(2026-12-01 사용자: 큰 화면에선 13단계도 끝이 보였다).
+ *  확대 단계가 바뀌거나 창 크기가 바뀌면 보이는 범위를 재서, 끝이 보이면 한 단계 당기고 그 단계를 최대로 묶는다.
+ *  끌어서 끝이 보이면 범위 안으로 되돌린다 */
+const keepInTiles = (native: unknown) => {
+  type LL = { getLat: () => number; getLng: () => number };
+  const nat = native as { k: { event: { addListener: (m: unknown, e: string, f: () => void) => void }; LatLng: new (a: number, b: number) => unknown }; map: { getLevel: () => number; setLevel: (n: number) => void; setMaxLevel: (n: number) => void; getBounds: () => { getSouthWest: () => LL; getNorthEast: () => LL }; getCenter: () => LL; setCenter: (c: unknown) => void } };
+  const out = () => { const b = nat.map.getBounds(); const sw = b.getSouthWest(); const ne = b.getNorthEast(); return { sw, ne, bad: sw.getLat() < TILE_BOX.s || sw.getLng() < TILE_BOX.w || ne.getLat() > TILE_BOX.n || ne.getLng() > TILE_BOX.e }; };
+  let busy = false;
+  const check = () => {
+    if (busy) return; busy = true;
+    try {
+      let o = out();
+      // 보이는 폭 · 높이가 조각 범위보다 크면 — 당긴다(그 단계를 최대로)
+      while (o.bad && (o.ne.getLng() - o.sw.getLng() > TILE_BOX.e - TILE_BOX.w || o.ne.getLat() - o.sw.getLat() > TILE_BOX.n - TILE_BOX.s) && nat.map.getLevel() > 6) {
+        const lv = nat.map.getLevel() - 1; nat.map.setMaxLevel(lv); nat.map.setLevel(lv); o = out();
+      }
+      // 범위 밖으로 끌렸으면 — 가운데를 안으로
+      if (o.bad) {
+        const c = nat.map.getCenter(); const hw = (o.ne.getLng() - o.sw.getLng()) / 2; const hh = (o.ne.getLat() - o.sw.getLat()) / 2;
+        const lat = Math.min(TILE_BOX.n - hh, Math.max(TILE_BOX.s + hh, c.getLat())); const lng = Math.min(TILE_BOX.e - hw, Math.max(TILE_BOX.w + hw, c.getLng()));
+        if (Math.abs(lat - c.getLat()) > 1e-6 || Math.abs(lng - c.getLng()) > 1e-6) nat.map.setCenter(new nat.k.LatLng(lat, lng));
+      }
+    } finally { busy = false; }
+  };
+  nat.k.event.addListener(nat.map, 'idle', check);
+  window.addEventListener('resize', () => { nat.map.setMaxLevel(MAX_LEVEL); window.setTimeout(check, 200); });
+  window.setTimeout(check, 300);
+};
 /** 카카오 확대 단계(숫자가 클수록 멀리) — 이 단계 이상이면 그 단위로 묶는다 */
 const SIDO_LEVEL = 10;
 const GU_LEVEL = 7;
@@ -510,8 +567,8 @@ const zoomLegend = computed(() => {
   // 같은 값 경계가 겹치면(작은 수) 한 줄로
   return FILL_COLORS.map((c, i) => ({ c, t: i === 0 ? `~${v2Fmt(edges[1])}` : `${v2Fmt(edges[i])}~` })).filter((l, i, a) => i === 0 || l.t !== a[i - 1].t);
 });
-watch(zoomUnit, () => { void drawMap(false); });
-watch(focusGu, () => { void drawMap(false); });
+watch(zoomUnit, () => { redraw(); });
+watch(focusGu, () => { redraw(); });
 watch(rows, () => { focusGu.value = ''; });   // 새로 조회하면 들어간 시군구를 푼다
 /** 동 경계(동마다 한 번, 받는 대로 모아 다시 그린다) — 카카오 지도 위에 VWorld 경계 좌표만 받아 그린다(지도는 카카오 그대로) */
 const dongShapes = ref<Record<string, LatLng[] | null>>({});

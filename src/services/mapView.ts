@@ -7,6 +7,7 @@ import { addBaseTiles } from './mapTiles';
 
 export type LatLng = { lat: number; lng: number };
 export type CircleStyle = { color: string; weight?: number; dash?: boolean; fillOpacity?: number };
+export type AreaHandle = { style(s: CircleStyle): void; remove(): void };
 export type LineStyle = { color: string; weight?: number; opacity?: number; dash?: boolean };
 export type PinOpts = {
   className: string; html: string; z?: number;
@@ -46,6 +47,8 @@ export interface MapView {
   line(points: LatLng[], s: LineStyle): void;
   /** 다각형 테두리 · 옅은 칠(단지 경계 등) */
   polygon(points: LatLng[], s: CircleStyle): void;
+  /** 오래 두는 다각형 — clear() 로 안 지워지고, 색 · 굵기만 바꿔 쓴다(랭킹지도 동 경계: 확대 단계가 바뀔 때마다 지우고 새로 만들면 버벅였다, 2026-12-01) */
+  area(points: LatLng[], s: CircleStyle): AreaHandle;
   pin(p: LatLng, o: PinOpts): PinHandle;
   /** 점 하나 — 많이 찍을 때(수백 개) pin 대신. 카카오는 표식 그림이라 붙일 때마다 크기를 재지 않는다 */
   dot(p: LatLng, o: DotOpts): DotHandle;
@@ -221,6 +224,12 @@ const kakaoView = (k: KakaoMaps, el: HTMLElement, opts: MapOpts): MapView => {
       });
       o.setMap(map); items.push(o);
     },
+    area(points, s) {
+      const opt = (x: CircleStyle) => ({ strokeWeight: x.weight ?? 2, strokeColor: x.color, strokeOpacity: 0.95, strokeStyle: x.dash ? 'dash' : 'solid', fillColor: x.color, fillOpacity: x.fillOpacity ?? 0.06 });
+      const o = new k.Polygon({ path: points.map((p) => new k.LatLng(p.lat, p.lng)), ...opt(s) });
+      o.setMap(map);
+      return { style: (x) => o.setOptions(opt(x)), remove: () => o.setMap(null) };
+    },
     pin(p, o) {
       const content = box(o);
       content.style.position = 'relative';   // 안쪽 그림(절대 위치)이 이 상자를 기준으로 서게
@@ -293,6 +302,11 @@ const leafletView = (el: HTMLElement, opts: MapOpts): MapView => {
     },
     polygon(points, s) {
       L.polygon(points.map(ll), { color: s.color, weight: s.weight ?? 2, dashArray: s.dash ? '7 5' : undefined, fillColor: s.color, fillOpacity: s.fillOpacity ?? 0.06 }).addTo(layer);
+    },
+    area(points, s) {
+      const opt = (x: CircleStyle) => ({ color: x.color, weight: x.weight ?? 2, dashArray: x.dash ? '7 5' : undefined, fillColor: x.color, fillOpacity: x.fillOpacity ?? 0.06 });
+      const o = L.polygon(points.map(ll), opt(s)).addTo(map);
+      return { style: (x) => { o.setStyle(opt(x)); }, remove: () => { o.remove(); } };
     },
     pin(p, o) {
       const iconOf = (html: string) => L.divIcon({
