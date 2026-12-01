@@ -198,11 +198,6 @@ const router = createRouter({
       component: () => import('../pages/ProfilePage.vue'),
     },
     {
-      path: '/agencies',
-      name: 'agencies',
-      component: () => import('../pages/AgencyBookPage.vue'),
-    },
-    {
       // 관리자 도구 — 탭을 빼고 운영으로 바로 간다(2026-11-08). 웹에서만 쓰는 화면이라 앱 메뉴에는 올리지 않는다
       path: '/admin',
       name: 'admin',

@@ -407,7 +407,6 @@ const APP_PAGE_ROUTES = [
   { path: '/privacy', component: () => import('../../src/pages/PrivacyPage.vue') },
   { path: '/billing', component: () => import('../../src/pages/BillingPage.vue') },
   { path: '/profile', component: () => import('../../src/pages/ProfilePage.vue') },
-  { path: '/agencies', component: () => import('../../src/pages/AgencyBookPage.vue') },
   { path: '/interior-vendors', component: () => import('../../src/pages/InteriorVendorsPage.vue') },
   { path: '/post/:id', component: () => import('../../src/pages/BoardPostPage.vue'), props: true },
 ];

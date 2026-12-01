@@ -64,13 +64,12 @@ const PICK_CARDS = computed<Card[]>(() => [
   { icon: '📦', title: '보관함', desc: '선정물건 중 보관 물건', path: '/archive' },
   { icon: '🗑️', title: '휴지통', desc: '물건 지우기 및 되살리기', path: '/trash' },
   { icon: '🔔', title: '알림설정', desc: '기한·일정 알림', path: '/notifications' },
-  { icon: '🏢', title: '중개업체 관리', desc: '상호·연락처 관리', path: '/agencies' },
-  { icon: '🛠️', title: '인테리어 업체', desc: '견적·업체 비딩 관리', path: '/interior-vendors' },
-]);   // 입찰 캘린더는 기타설정에서 뺐다 — 앱은 머리글 날짜, 웹은 마이페이지 탭으로 들어간다(2026-11-09)
+]);   // 중개업체 관리 · 인테리어 업체는 지움(2026-12-01 사용자) — 기타도구 › 중개업체 · 인테리어 업체로   // 입찰 캘린더는 기타설정에서 뺐다 — 앱은 머리글 날짜, 웹은 마이페이지 탭으로 들어간다(2026-11-09)
 
 /** 웹 — AI 설정(자동 분석 켜고 끄기 · 제미나이 키 등록 한 창)을 계정관리에 둔다. 누르면 웹이 설정 창을 띄운다 */
 const webEmbed = inject<boolean>('webEmbed', false);
 const WEB_AI_CARDS: Card[] = [
+  { icon: '📚', title: '내콘텐츠', desc: '받은 전자책 · 자료 보기', path: '/my-contents' },   // 마이페이지 하위 탭에서 계정관리로(웹, 2026-12-01 사용자)
   { icon: '🤖', title: 'AI 자동 분석 설정', desc: '켜고 끄기 · 제미나이 API 키 등록', path: '/web-ai' },
 ];
 const ACCOUNT_CARDS_BASE: Card[] = [
@@ -83,7 +82,7 @@ const ACCOUNT_CARDS_BASE: Card[] = [
 ].filter((c) => POINTS_OPEN || c.path !== '/point-history');   // 포인트내역은 포인트를 붙일 때까지 뺀다
 /** 웹 — 중요한 차례로, 두 칸씩 비슷한 것끼리 짝지어 놓는다(왼쪽 | 오른쪽)
  *  내 계정(정보수정 | AI 설정) → 결제(결제하기 | 결제관리) → 혜택(포인트내역 | 3일무료체험) → 회원탈퇴는 맨 끝 */
-const WEB_ACCOUNT_ORDER = ['정보수정', 'AI 자동 분석 설정', '결제하기', '결제관리', ...(POINTS_OPEN ? ['포인트내역'] : []), '3일무료체험', '회원탈퇴'];
+const WEB_ACCOUNT_ORDER = ['정보수정', 'AI 자동 분석 설정', '결제하기', '결제관리', ...(POINTS_OPEN ? ['포인트내역'] : []), '3일무료체험', '알림설정', '보관함', '휴지통', '내콘텐츠', '회원탈퇴'];   // 보관함 · 알림설정 · 휴지통은 기타설정에서 계정관리로(웹, 2026-12-01 사용자)
 /** 앱 — AI 설정은 물건등록 화면 맨 위(자동등록 탭)의 AI 자동 분석 칸으로 간다 */
 const APP_AI_CARDS: Card[] = [
   { icon: '🤖', title: 'AI 자동 분석 설정', desc: '켜고 끄기 · 제미나이 API 키 등록', path: '/auctions/import?tab=auto' },
@@ -92,7 +91,7 @@ const APP_AI_CARDS: Card[] = [
  *  칸은 두 칸씩 가로로 채워지므로 왼쪽 · 오른쪽을 번갈아 적는다 */
 const APP_ACCOUNT_ORDER = ['정보수정', 'AI 자동 분석 설정', '결제하기', '결제관리', '3일무료체험', '회원탈퇴', ...(POINTS_OPEN ? ['포인트내역'] : [])];
 const ACCOUNT_CARDS = (webEmbed
-  ? WEB_ACCOUNT_ORDER.map((t) => [...ACCOUNT_CARDS_BASE, ...WEB_AI_CARDS].find((c) => c.title === t))
+  ? WEB_ACCOUNT_ORDER.map((t) => [...ACCOUNT_CARDS_BASE, ...WEB_AI_CARDS, ...PICK_CARDS.value].find((c) => c.title === t))
   : APP_ACCOUNT_ORDER.map((t) => [...ACCOUNT_CARDS_BASE, ...APP_AI_CARDS].find((c) => c.title === t))
 ).filter((c): c is Card => !!c);
 
@@ -228,8 +227,8 @@ const go = (c: Card) => {
     </div>
 
     <!-- 기타설정 — 예전 「선정물건」 묶음(보관함 · 휴지통 · 알림설정 …). 계정관리 아래로. 나의 선정물건은 위 내 자리 칸에 있어 앱 · 웹 모두 뺀다 -->
-    <h2 class="mpc-h2">기타설정</h2>
-    <div class="mpc-grid">
+    <h2 v-if="!webEmbed" class="mpc-h2">기타설정</h2>
+    <div v-if="!webEmbed" class="mpc-grid">
       <button
         v-for="c in PICK_CARDS.filter((x) => !x.lead)"
         :key="c.title"

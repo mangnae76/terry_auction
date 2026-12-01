@@ -91,7 +91,7 @@ const smsTo = ref<Array<{ name: string; phone: string }> | null>(null);
 const smsFromList = () => { if (!checked.value.length) { saveMsg.value = '문자 보낼 곳을 왼쪽 네모로 먼저 골라 주세요.'; return; } saveMsg.value = ''; smsTo.value = places.value.filter((p) => checked.value.includes(p.id)).map((p) => ({ name: p.name, phone: telOf(p) })); };
 const smsFromFav = () => { if (!favChecked.value.length) { saveMsg.value = '문자 보낼 곳을 왼쪽 네모로 먼저 골라 주세요.'; return; } saveMsg.value = ''; smsTo.value = favs.value.filter((a) => favChecked.value.includes(a.id)).map((a) => ({ name: a.name, phone: a.mobile || a.phone })); };
 const removeFav = (a: AgencyPreset) => { void saveFavs(favs.value.filter((x) => x !== a)); };
-/** 평가 · 협의 내용 — 마이페이지 › 중개업체 관리와 같은 칸(rating · deal) */
+/** 평가 · 협의 내용 — 업체정보 팝업 · 상담표와 같은 칸(rating · deal) */
 const setField = (a: AgencyPreset, k: 'rating' | 'deal' | 'mobile', v: string) => { const val = k === 'mobile' ? formatPhone(v.trim()) : v.trim(); void saveFavs(favs.value.map((x) => (x === a ? { ...x, [k]: val } : x))); };
 /** 직접 적은 휴대폰(등록업체)이 있으면 그 번호, 없으면 카카오 대표번호 */
 const telOf = (p: AgencyPlace) => favOf(p)?.mobile || p.phone;
@@ -104,6 +104,16 @@ const dongCounts = computed(() => { const m = new Map<string, number>(); places.
 const shown = computed(() => places.value.filter((p) => (!onlyMobile.value || isMobile(telOf(p))) && (!dongF.value || p.dong === dongF.value)
   && (!nameQ.value.trim() || p.name.includes(nameQ.value.trim()))));
 const favRegionF = ref('');
+const addOpen = ref(false);
+const nf = ref({ name: '', phone: '', mobile: '', addr: '' });
+/** 직접 추가 — 상호 꼬리는 떼고(bookName), 지역은 주소의 동 이름 */
+const addManual = () => {
+  const name = bookName(nf.value.name.trim()); if (!name) return;
+  const addr = nf.value.addr.trim();
+  const region = addr.match(/(\S+[동리가읍면])(?:\s|$)/)?.[1] ?? '';
+  void saveFavs([{ id: newAgencyId(), name, phone: formatPhone(nf.value.phone.trim()), mobile: nf.value.mobile.trim() ? formatPhone(nf.value.mobile.trim()) : undefined, region, addr: addr || undefined }, ...favs.value]);
+  nf.value = { name: '', phone: '', mobile: '', addr: '' }; addOpen.value = false;
+};
 const favRegions = computed(() => [...new Set(favs.value.map((a) => (a.region || '').split(' ').pop() || '').filter(Boolean))]);
 const favShown = computed(() => favs.value.filter((a) => !favRegionF.value || (a.region || '').endsWith(favRegionF.value)));
 const phoneText = (v: string) => (v ? formatPhone(v) : '—');
@@ -239,8 +249,18 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
           <div class="af-filt">
             <button type="button" :class="['af-chip', { on: !favRegionF }]" @click="favRegionF = ''">전체 {{ favs.length }}</button>
             <button v-for="r in favRegions" :key="r" type="button" :class="['af-chip', { on: favRegionF === r }]" @click="favRegionF = favRegionF === r ? '' : r">{{ r }}</button>
-            <button type="button" class="af-smsbtn" style="margin-left:auto" @click="smsFromFav">문자보내기</button>
+            <button type="button" class="af-addbtn" @click="addOpen = !addOpen">＋ 직접 추가</button>
+            <button type="button" class="af-smsbtn" @click="smsFromFav">문자보내기</button>
           </div>
+          <!-- 직접 추가 — 카카오 목록에 없는 업체(2026-12-01, 마이페이지 중개업체 관리를 지우며 여기로) -->
+          <form v-if="addOpen" class="af-add" @submit.prevent="addManual">
+            <input v-model="nf.name" placeholder="상호 입력" />
+            <input v-model="nf.phone" inputmode="tel" placeholder="전화 입력" />
+            <input v-model="nf.mobile" inputmode="tel" placeholder="휴대폰 입력" />
+            <input v-model="nf.addr" class="w" placeholder="주소 입력" />
+            <button type="submit" class="go" :disabled="!nf.name.trim()">추가</button>
+            <button type="button" class="no" @click="addOpen = false">취소</button>
+          </form>
           <div class="af-tblwrap">
             <table class="af-tbl">
               <colgroup><col class="w-ck" /><col class="w-st" /><col class="w-nm" /><col /></colgroup>
@@ -305,6 +325,13 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 .af-chip { height: 30px; padding: 0 10px; border: 1px solid #dfe4ec; border-radius: 999px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: #4b5563; cursor: pointer; white-space: nowrap; }
 .af-chip.on { background: #eef3ff; border-color: #b9cdf7; color: #2b6df3; }
 .af-chip.off { margin-left: auto; color: #9aa3b2; cursor: default; }
+.af-addbtn { margin-left: auto; height: 32px; padding: 0 12px; border: 1px solid #c9d3e3; border-radius: 8px; background: #fff; font: inherit; font-size: 13px; font-weight: 700; color: #1f3a72; cursor: pointer; white-space: nowrap; }
+.af-add { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 10px; padding: 10px; border: 1px solid #e3e8f0; border-radius: 8px; background: #f7f9fc; }
+.af-add input { height: 32px; min-width: 0; border: 1px solid #dfe4ec; border-radius: 6px; padding: 0 8px; font: inherit; font-size: 13px; background: #fff; }
+.af-add input.w { grid-column: span 3; }
+.af-add .go, .af-add .no { height: 32px; border-radius: 6px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.af-add .go { grid-column: span 2; border: 0; background: #1f3a72; color: #fff; } .af-add .go:disabled { opacity: .45; cursor: default; }
+.af-add .no { border: 1px solid #dfe4ec; background: #fff; color: #4b5563; }
 .af-starbtn { margin-left: auto; height: 32px; padding: 0 12px; border: 1px solid #f4d48a; border-radius: 8px; background: #fff8e6; font: inherit; font-size: 13px; font-weight: 700; color: #b45309; cursor: pointer; white-space: nowrap; }
 .af-starbtn:disabled { opacity: .5; cursor: default; }
 .af-smsbtn { height: 32px; padding: 0 12px; border: 1px solid #b9cdf7; border-radius: 8px; background: #eef3ff; font: inherit; font-size: 13px; font-weight: 700; color: #2b6df3; cursor: pointer; white-space: nowrap; }
