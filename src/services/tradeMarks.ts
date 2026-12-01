@@ -20,9 +20,9 @@ export const unitPerPy = (won: number, areaM2: number) => (won > 0 && areaM2 > 0
 /** 이름 다섯 글자까지, 넘으면 … (2026-12-01 사용자) */
 const short5 = (v: string) => { const a = [...String(v ?? '').trim()]; return a.length > 5 ? `${a.slice(0, 5).join('')}…` : a.join(''); };
 /** 이름표 — 크기 하나(폭 98)로 통일, 왼쪽 아래는 각진 모서리에서 꼬리가 곧게 내려간다. 위 파란 칸에 작은 이름(5자까지) · ③ 등수 + 평단가, 아래 연식, 평수 알약(2026-12-01 사용자) */
-export const bldCardHtml = (o: { rank?: number | null; name: string; kind?: string; unitMan: number; year?: number; areaM2?: number; on?: boolean }) => {
+export const bldCardHtml = (o: { rank?: number | null; name: string; kind?: string; mine?: boolean; unitMan: number; year?: number; areaM2?: number; on?: boolean }) => {
   const py = o.areaM2 && o.areaM2 > 0 ? `${Math.round(o.areaM2 / PY)}평` : '';
-  return `<div class="tm-card">`
+  return `<div class="tm-card${o.mine ? ' mine' : ''}">`
     + `<div class="nm" title="${esc(o.name)}">${o.rank ? `<i>${o.rank}</i>` : ''}<span>${esc(short5(o.name))}</span></div>`
     + `<div class="v">${o.unitMan > 0 ? `${o.unitMan.toLocaleString('ko-KR')}만` : '-'}</div>`
     + `<div class="n">${o.year ? `${o.year}년` : '연식 -'}${py ? `<i></i><em class="py">${py}</em>` : ''}</div></div>`;
@@ -93,6 +93,7 @@ const CSS = [
   // 꼬리 — 선 1px · 정수 자리(반 픽셀이면 흐려져 두꺼워 보인다, 2026-12-01). 그림(svg) 한 장: 왼쪽 선은 상자 왼쪽 테두리와 한 줄로 곧게, 대각선도 같은 1.5px(겹쳐 그려 두꺼워지지 않게, 2026-12-01 사용자)
   `.tm-card::before{content:"";position:absolute;left:-1px;top:100%;width:12px;height:14px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='14' viewBox='0 0 12 14' shape-rendering='geometricPrecision'><path d='M1 0 H11.2 L1 12.6 Z' fill='%23fff'/><path d='M0.5 0 V13.5 L10.6 0.5' fill='none' stroke='%232b6df3' stroke-width='1' stroke-linecap='square'/></svg>") no-repeat}`,
   `.tm-card:hover::before,.tm-combo .tm-card::before{content:"";position:absolute;left:-1px;top:100%;width:12px;height:14px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='14' viewBox='0 0 12 14' shape-rendering='geometricPrecision'><path d='M1 0 H11.2 L1 12.6 Z' fill='%23fff'/><path d='M0.5 0 V13.5 L10.6 0.5' fill='none' stroke='%231747b8' stroke-width='1' stroke-linecap='square'/></svg>") no-repeat}`,
+  `.tm-card.mine::before{content:"";position:absolute;left:-1px;top:100%;width:12px;height:14px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='14' viewBox='0 0 12 14' shape-rendering='geometricPrecision'><path d='M1 0 H11.2 L1 12.6 Z' fill='%23fff'/><path d='M0.5 0 V13.5 L10.6 0.5' fill='none' stroke='%23e03131' stroke-width='1' stroke-linecap='square'/></svg>") no-repeat}`,
   '.tm-card .nm i{position:absolute;left:2px;top:4px;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:8px !important;line-height:11px;font-weight:800;letter-spacing:0}',
   '.tm-card .nm{position:relative;display:flex;align-items:center;justify-content:center;padding:3px 11px 0 13px;line-height:13px;background:#2b6df3;color:#dce7ff;font-size:9px !important;letter-spacing:-.3px;font-weight:700;border-radius:5px 5px 0 0}.tm-card .nm span{white-space:nowrap}',
   '.tm-card .v{display:flex;align-items:center;justify-content:center;padding:0 4px 3px;background:#2b6df3;color:#fff;font-size:15px !important;font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums}',
@@ -105,6 +106,7 @@ const CSS = [
   '.tm-dong .n{padding:3px 8px 4px;font-size:12px !important;font-weight:700;color:#111827}',
   '.tm-card:hover .py,.tm-combo .tm-card .py{color:#1747b8}',
   '.tm-card:hover,.tm-combo .tm-card{border-color:#1747b8}.tm-card:hover .nm,.tm-card:hover .v,.tm-combo .tm-card .nm,.tm-combo .tm-card .v{background:#1747b8}',   /* 마우스 올림 · 고른 이름표 — 진한 파랑 */
+  '.tm-card.mine{border-color:#e03131}.tm-card.mine .nm,.tm-card.mine .v{background:#e03131}.tm-card.mine .nm{color:#ffe3e3}.tm-card.mine .nm i{color:#e03131}.tm-card.mine .py{color:#e03131}',   /* 선정물건만 빨강(2026-12-01 사용자) */
   '.tm-me-wrap{width:0;height:0;position:relative;cursor:pointer}.tm-me{position:absolute;left:-16px;top:-30px;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}',
   '.kpop.tm{margin-bottom:14px;padding:10px 12px}',
   '.tm-combo{position:absolute;left:0;bottom:13px}',

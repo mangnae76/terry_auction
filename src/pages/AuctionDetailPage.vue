@@ -5826,6 +5826,8 @@ const cmpElevR = ref<'yes' | 'no' | null>(null);
 const cmpMyFloor = computed(() => Number(String(auction.value?.basicSummary?.['sum.floorCurrent'] ?? '').replace(/[^\d-]/g, '')) || 0);
 /** 건물마다 엘베 수(건축물대장) — 엘베로 거를 때만 받는다. null = 대장에 없음 */
 const cmpElevs = ref<Record<string, number | null>>({});
+/** 건물마다 건축물대장(연식 · 세대 · 엘베 · 주차) — 목록이 받은 것을 지도 거래 상자가 같이 쓴다 */
+const cmpFacts = new Map<string, PopFacts>();
 const cmpMyYear = computed(() => Number(String(auction.value?.buildingHeader?.approvalDate || auction.value?.approvalDate || '').slice(0, 4)) || 0);
 /** 설명 글 — '전용 52~59㎡' · 건축을 좁혔으면 '· 건축 2005~2015년' */
 const cmpRangeTx = (r: [number | null, number | null], u: string) => (r[0] == null && r[1] == null ? '' : r[0] == null ? `${r[1]}${u} 이하` : r[1] == null ? `${r[0]}${u} 이상` : `${r[0]}~${r[1]}${u}`);
@@ -6262,7 +6264,7 @@ watch(() => `${cmpSnapOn.value}|${cmpQueried.value}|${cmpElevR.value}|${cmpRange
   if (cmpElevR.value || !isApartment.value) {   // 빌라는 표에 엘베 칸이 있어 늘 받는다(2026-11-12 사용자)
     const ev = cmpListBase.value.filter((c) => !c.mine && !(cmpKeyOf(c) in cmpElevs.value));
     // 건축물대장 받기는 시장분석 건물랭킹과 같은 한 벌(services/buildingGroup) — 같은 저장소라 건물랭킹에서 본 건물은 바로 나온다
-    await loadBuildingFacts(ev, cmpAddr, 6, () => run === cmpRun, (c, f) => { cmpElevs.value = { ...cmpElevs.value, [cmpKeyOf(c)]: f ? f.elevator : null }; });
+    await loadBuildingFacts(ev, cmpAddr, 6, () => run === cmpRun, (c, f) => { cmpElevs.value = { ...cmpElevs.value, [cmpKeyOf(c)]: f ? f.elevator : null }; cmpFacts.set(cmpKeyOf(c), f ? { year: f.year, households: f.households, elevator: f.elevator, parking: f.parking } : null); });   // 목록이 받은 건축물대장을 지도 거래 상자도 같이 쓴다(다시 받지 않게, 2026-12-01 사용자)
   }
   const todo = cmpList.value.filter((c) => !c.mine && !(cmpKeyOf(c) in cmpNearby.value));
   await cmpPool(todo, 8, run, async (c) => { const nb = await complexNearbyOf(cmpAddr(c)).catch(() => null); if (run === cmpRun) cmpNearby.value = { ...cmpNearby.value, [cmpKeyOf(c)]: nb }; });
@@ -6288,7 +6290,6 @@ const cmpParcels = ref<Record<string, Array<{ lat: number; lng: number }> | null
 // ===== 빌라 입지비교 지도 표시(services/tradeMarks 한 벌) =====
 /** 말풍선을 연 건물(지도를 다시 그려도 다시 연다 · 지도를 누르면 닫는다) */
 let cmpPopKey = '';
-const cmpFacts = new Map<string, PopFacts>();
 /** 건축물대장 주소 — 선정물건 주소의 동 앞부분(시도 · 시군구)에 그 건물 동 · 지번 */
 const cmpAddrOf = (r: { umdNm: string; jibun: string }) => { const a = auction.value?.address ?? ''; const i = r.umdNm ? a.indexOf(r.umdNm) : -1; return `${i > 0 ? a.slice(0, i) : ''}${r.umdNm} ${r.jibun}`.trim(); };
 /** 누른 건물 — 이름표(①등수 · 평단가 · 연식 · 평수, 꼬리 왼쪽 아래) + 오른쪽에 거래 상자. 맨 위에(시설 상자보다 위), 안 누르면 점만(2026-12-01 사용자) */
@@ -6296,7 +6297,7 @@ const cmpOpenPop = (mv: MapView, r: CmpRow) => {
   const key = cmpKeyOf(r);
   const kinds = cmpKind.value === '매매' ? ['매매', '직거래'] : ['전세'];
   const deals = r.deals.filter((d) => kinds.includes(d.kind)).map((d) => ({ ymd: d.contractDate, price: d.price, areaM2: d.areaM2 || r.area, floor: d.floor }));
-  const card = bldCardHtml({ rank: cmpRankOf.value.get(key), name: r.name || r.jibun, unitMan: unitPerPy(cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, r.area), year: r.buildYear, areaM2: r.area, on: true });
+  const card = bldCardHtml({ rank: cmpRankOf.value.get(key), name: r.name || r.jibun, unitMan: unitPerPy(cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, r.area), year: r.buildYear, areaM2: r.area, on: true, mine: r.mine });
   let dir: SideDir = 'right';
   const html = (f: PopFacts) => bldComboHtml(card, bldPopHtml({ name: r.name || r.jibun, kind: `${cmpKind.value} · 전용 ${r.area}㎡`, deals, year: r.buildYear, facts: f }), dir);
   const got = cmpFacts.get(key);
@@ -6317,7 +6318,7 @@ const cmpVillaMark = (mv: MapView, r: CmpRow) => {
   mv.dot(r.point!, { ...TRADE_DOT, ...(r.mine ? { color: '#e03131' } : {}), z: r.mine ? 950 : on ? 900 : 20, onClick: click });
   // 이름표는 늘 보인다(③ 평단가 · 연식 · 평수) — 누르면 그 위에 거래 상자까지 한 덩어리로(2026-12-01 사용자)
   const unit = unitPerPy(cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, r.area);
-  if (cmpLevel.value <= CMP_LV_CARD) mv.pin(r.point!, { className: 'tm-wrap', html: bldCardHtml({ rank: cmpRankOf.value.get(key), name: r.name || r.jibun, unitMan: unit, year: r.buildYear, areaM2: r.area }), onClick: click, z: on ? 900 : 30 });   // 시설 상자(20)보다 위
+  if (cmpLevel.value <= CMP_LV_CARD) mv.pin(r.point!, { className: 'tm-wrap', html: bldCardHtml({ rank: cmpRankOf.value.get(key), name: r.name || r.jibun, unitMan: unit, year: r.buildYear, areaM2: r.area, mine: r.mine }), onClick: click, z: on ? 900 : 30 });   // 시설 상자(20)보다 위
 };
 // ===== 빌라 입지비교 — 줌 단계(랭킹지도와 같은 느낌, 2026-12-01 사용자): 가까이 점 + 이름표 → 조금 빼면 점만 → 더 빼면 내 동 평균 카드 → 더 빼면 시군구 모든 동 평균 카드 =====
 const CMP_LV_CARD = 4; const CMP_LV_DOT = 5; const CMP_LV_MYDONG = 6;
