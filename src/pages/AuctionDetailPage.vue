@@ -195,7 +195,7 @@ const sonSub = computed<SonSub>({
   get: () => (sonSubSaved.value === 'sale' && !isOperator.value ? 'demand' : sonSubSaved.value),
   set: (v) => { sonSubSaved.value = v; try { localStorage.setItem(SON_SUB_KEY, v); } catch { /* 그만 */ } },
 });
-const sonSubTabs = computed(() => ([['demand', '매매수요'], ['price', '시세분석'], ...(isOperator.value ? [['sale', '매각분석']] : [])] as Array<[SonSub, string]>));
+const sonSubTabs = computed(() => ([['demand', '매매수요'], ['price', '실거래분석'], ...(isOperator.value ? [['sale', '매각분석']] : [])] as Array<[SonSub, string]>));
 
 type TabKey = 'basic' | 'rights' | 'profit' | 'verify' | 'survey' | 'field';
 const TAB_KEYS: TabKey[] = ['basic', 'rights', 'profit', 'verify', 'survey', 'field'];
