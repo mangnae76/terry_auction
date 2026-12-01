@@ -825,6 +825,14 @@ const RANK_SORTS: Array<{ key: RankSort; label: string; ops?: boolean }> = [
   { key: 'auc', label: '낙찰 비율 낮은순', ops: true }, { key: 'rate', label: '낙찰가율 낮은순', ops: true }, { key: 'clear', label: '매물소화 짧은순' },
 ];
 const rankSort = ref<RankSort>('cur');
+/** 정렬이 걸린 표 칸 — 머리 파랑 + ▼/▲, 칸 전체 옅은 파랑(정렬 단추가 많아 헷갈렸다 — 2026-12-01 사용자) */
+type RankCol = 'cur' | 'pct' | 'auc' | 'rate' | 'clear';
+const RANK_COL_OF: Record<RankSort, RankCol> = { cur: 'cur', up: 'pct', down: 'pct', auc: 'auc', rate: 'rate', clear: 'clear' };
+const rkOn = (c: RankCol) => RANK_COL_OF[rankSort.value] === c;
+/** 화살표 — 큰 값이 위(▼) · 작은 값이 위(▲) */
+const rkArrow = computed(() => (['cur', 'up'].includes(rankSort.value) ? '▼' : '▲'));
+/** 머리를 눌러도 정렬 — 증감은 급증 ↔ 급감을 오간다 */
+const rkHeadSort = (c: RankCol) => { rankSort.value = c === 'pct' ? (rankSort.value === 'up' ? 'down' : 'up') : c; };
 /** 매물수 기본 — 동마다 아직 안 적었으면 이 값(사용자가 칸에서 바꾼다, 수요분석 총 매물수와 같은 저장 칸) */
 const RANK_LISTINGS_DEFAULT = 100;
 const rankManual = ref<Record<string, { units?: number; listings?: number }>>({});
@@ -1686,22 +1694,28 @@ const downloadCsv = () => {
               <table ref="rk20Tbl" class="rk20-tbl">
                 <thead>
                   <tr>
-                    <th>순위</th><th class="l">동네</th><th class="n">최근 1년 거래</th><th class="n">증감(전년 대비)</th><th class="n">평균가 · 평형</th>
-                    <th v-if="isOps" class="n">낙찰 비율<em class="rk20-ops">운영</em></th><th v-if="isOps" class="n">낙찰가율<em class="rk20-ops">운영</em></th>
-                    <th class="n">매물수</th><th class="n">매물소화</th><th class="n">회전율</th><th />
+                    <th>순위</th><th class="l">동네</th>
+                    <th :class="['n', 'srt', { on: rkOn('cur') }]" @click="rkHeadSort('cur')">최근 1년 거래<i>{{ rkOn('cur') ? rkArrow : '▼' }}</i></th>
+                    <th :class="['n', 'srt', { on: rkOn('pct') }]" @click="rkHeadSort('pct')">증감(전년 대비)<i>{{ rkOn('pct') ? rkArrow : '▼' }}</i></th>
+                    <th class="n">평균가 · 평형</th>
+                    <th v-if="isOps" :class="['n', 'srt', { on: rkOn('auc') }]" @click="rkHeadSort('auc')">낙찰 비율<em class="rk20-ops">운영</em><i>{{ rkOn('auc') ? rkArrow : '▲' }}</i></th>
+                    <th v-if="isOps" :class="['n', 'srt', { on: rkOn('rate') }]" @click="rkHeadSort('rate')">낙찰가율<em class="rk20-ops">운영</em><i>{{ rkOn('rate') ? rkArrow : '▲' }}</i></th>
+                    <th class="n">매물수</th>
+                    <th :class="['n', 'srt', { on: rkOn('clear') }]" @click="rkHeadSort('clear')">매물소화<i>{{ rkOn('clear') ? rkArrow : '▲' }}</i></th>
+                    <th class="n">회전율</th><th />
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-for="(r, i) in rankTop" :key="r.id" class="rk-in" :style="{ '--i': i }" @click="goRankSon(r)">
                     <td class="c rk20-no">{{ r.no }}</td>
                     <td class="l"><b>{{ r.name }}</b><span v-if="r.sel" class="rk20-sel">선정물건</span><small>{{ r.gu }}</small></td>
-                    <td class="r"><span class="rk20-cnt"><span class="rk20-bar"><i :style="{ width: `${Math.max(4, (r.cur / Math.max(1, ...rankTop.map((x) => x.cur))) * 100)}%` }" /></span><span><b>{{ r.cur.toLocaleString('ko-KR') }}건</b><small>전년 {{ r.prev.toLocaleString('ko-KR') }}</small></span></span></td>
-                    <td class="r"><span v-if="r.prev >= RANK_MIN" :class="['rk20-pct', rankTone(r.pct)]">{{ rkPct(r.pct) }}</span><span v-else class="rk20-pct flat">{{ r.prev ? `전년 ${r.prev}건` : '신규' }}</span></td>
+                    <td :class="['r', { on: rkOn('cur') }]"><span class="rk20-cnt"><span class="rk20-bar"><i :style="{ width: `${Math.max(4, (r.cur / Math.max(1, ...rankTop.map((x) => x.cur))) * 100)}%` }" /></span><span><b>{{ r.cur.toLocaleString('ko-KR') }}건</b><small>전년 {{ r.prev.toLocaleString('ko-KR') }}</small></span></span></td>
+                    <td :class="['r', { on: rkOn('pct') }]"><span v-if="r.prev >= RANK_MIN" :class="['rk20-pct', rankTone(r.pct)]">{{ rkPct(r.pct) }}</span><span v-else class="rk20-pct flat">{{ r.prev ? `전년 ${r.prev}건` : '신규' }}</span></td>
                     <td class="r"><b class="n">{{ rkMan(r.avg) }}</b><small>{{ r.py.toFixed(1) }}평</small></td>
-                    <td v-if="isOps" class="r"><template v-if="r.aucPct !== null"><b :class="['n', { good: r.aucPct < 10 }]">{{ r.aucPct.toFixed(1) }}%</b><small>{{ r.aucN }}건</small></template><span v-else class="na">—</span></td>
-                    <td v-if="isOps" class="r"><b v-if="r.rate !== null" class="n">{{ r.rate.toFixed(1) }}%</b><span v-else class="na">—</span></td>
+                    <td v-if="isOps" :class="['r', { on: rkOn('auc') }]"><template v-if="r.aucPct !== null"><b :class="['n', { good: r.aucPct < 10 }]">{{ r.aucPct.toFixed(1) }}%</b><small>{{ r.aucN }}건</small></template><span v-else class="na">—</span></td>
+                    <td v-if="isOps" :class="['r', { on: rkOn('rate') }]"><b v-if="r.rate !== null" class="n">{{ r.rate.toFixed(1) }}%</b><span v-else class="na">—</span></td>
                     <td class="r" @click.stop><input :class="['rk20-lis', { def: !r.listingsSet }]" inputmode="numeric" :value="r.listings.toLocaleString('ko-KR')" :aria-label="`${r.name} 매물수`" @change="(e) => setRankListings(r, (e.target as HTMLInputElement).value)" /></td>
-                    <td class="r"><b v-if="r.clear !== null" :class="['n', { slow: r.clear > 12 }]">{{ r.clear.toFixed(1) }}개월</b><span v-else class="na">—</span></td>
+                    <td :class="['r', { on: rkOn('clear') }]"><b v-if="r.clear !== null" :class="['n', { slow: r.clear > 12 }]">{{ r.clear.toFixed(1) }}개월</b><span v-else class="na">—</span></td>
                     <td class="r"><b v-if="r.turn !== null" class="n">{{ r.turn.toFixed(1) }}%</b><span v-else class="na">—</span></td>
                     <td class="r go">시세분석 ›</td>
                   </tr>
@@ -2079,6 +2093,13 @@ const downloadCsv = () => {
 .rk20-tbl { width: 100%; min-width: 1060px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .rk20-tbl th { padding: 9px 12px; background: #f7f9fc; border-bottom: 1px solid #e3e8f0; font-size: 13px; font-weight: 700; color: #374151; white-space: nowrap; text-align: center; }
 .rk20-tbl th.l { text-align: left; }
+/* 정렬이 걸린 칸 — 머리 파랑 글 + ▼/▲(안 걸린 칸은 흐린 화살표로 자리만), 칸 전체 옅은 파랑 바탕 */
+.rk20-tbl th.srt { cursor: pointer; user-select: none; }
+.rk20-tbl th.srt:hover { color: #2b6df3; }
+.rk20-tbl th.srt i { margin-left: 3px; font-style: normal; font-size: 10px; color: #c3cad6; }
+.rk20-tbl th.srt.on { background: #e8f0fe; color: #2b6df3; box-shadow: inset 0 -2px 0 #2b6df3; }
+.rk20-tbl th.srt.on i { color: #2b6df3; }
+.rk20-tbl td.on { background: #f5f8ff; }
 .rk20-tbl td { padding: 9px 12px; border-bottom: 1px solid #f0f2f7; white-space: nowrap; font-size: 14px; }
 .rk20-tbl tbody tr:last-child td { border-bottom: 0; }
 .rk20-tbl tbody tr { cursor: pointer; }
