@@ -1028,27 +1028,52 @@ const onSonGoto = () => { if (props.sonMode) window.setTimeout(() => { void sonG
 onMounted(() => window.addEventListener('adm:son-goto', onSonGoto));
 onBeforeUnmount(() => window.removeEventListener('adm:son-goto', onSonGoto));
 /** 평균가 — 한 단위(만)로 일의 자리를 맞춘다(1.14억 · 8,888만처럼 단위가 섞이면 세로로 안 맞았다) */
-const rkMan = (v: number) => (v > 0 ? `${Math.round(v / 1e4).toLocaleString('ko-KR')}만` : '—');
 /** 증감 — 글자 없이 %(보합은 회색 · 화살표 없음) — % 소수점이 세로로 맞게 */
 const rkPct = (p: number | null) => (p === null ? '신규' : Math.abs(p) < 3 ? `${p > 0 ? '+' : ''}${p.toFixed(1)}%` : `${p > 0 ? '▲ +' : '▼ '}${p.toFixed(1)}%`);
 /** 숫자 칸 맞춤 — 칸마다 오른쪽 맞춤 + 가장 넓은 값이 칸 가운데, 머리말도 같은 오른쪽 선(실거래분석 표와 같은 방식) */
 const rk20Tbl = ref<HTMLTableElement | null>(null);
+/** 표 맞춤(2026-12-01 사용자) — 칸마다 내용(머리 글 · 값) 폭을 재고, 남는 폭을 모든 칸에 똑같이 나눠 칸 사이를 고르게.
+ *  숫자 칸은 오른쪽 끝(단위 상자 끝)을 머리 글 끝과 같은 선에, 동네는 왼쪽, 순위는 가운데 */
 const rkAlign = () => {
   const t = rk20Tbl.value; if (!t) return;
   const ths = [...t.querySelectorAll('thead th')] as HTMLElement[];
   const rows = [...t.querySelectorAll('tbody tr')].filter((tr) => tr.children.length > 2) as HTMLElement[];
+  if (!ths.length) return;
   const rg = document.createRange();
-  const pads = ths.map((th, ci) => {
-    if (!th.classList.contains('n')) return '';
-    let mw = 0; const cw = th.clientWidth;
-    rg.selectNodeContents(th); mw = Math.max(mw, rg.getBoundingClientRect().width);
-    rows.forEach((tr) => { const td = tr.children[ci] as HTMLElement | undefined; if (!td) return; const inp = td.querySelector('input'); if (inp) { mw = Math.max(mw, inp.getBoundingClientRect().width); return; } rg.selectNodeContents(td); for (const b of rg.getClientRects()) mw = Math.max(mw, b.width); });
-    return cw && mw ? `${Math.max(10, Math.floor((cw - mw) / 2))}px` : '';
+  // 글자만 잰다 — 블록(b · small)을 통째로 재면 칸 폭 전체가 잡혔다. 글 조각 · 단위 상자 · 칩 · 입력칸의 왼쪽 끝 ~ 오른쪽 끝
+  const wOf = (el: Element) => {
+    let l = Infinity; let r = -Infinity;
+    const add = (q: DOMRect) => { if (q.width > 0) { l = Math.min(l, q.left); r = Math.max(r, q.right); } };
+    const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = tw.nextNode(); n; n = tw.nextNode()) { if (!n.textContent?.trim()) continue; if ((n.parentElement?.closest('i') && n.parentElement.closest('th'))) continue; rg.selectNodeContents(n); for (const q of rg.getClientRects()) add(q); }
+    el.querySelectorAll('.u, .rk20-sel, .rk20-ops, input').forEach((e) => add(e.getBoundingClientRect()));
+    return r > l ? r - l : 0;
+  };
+  const mw = ths.map((th, ci) => {
+    let w = wOf(th.querySelector('.h') ?? th);
+    rows.forEach((tr) => { const td = tr.children[ci]; if (td) w = Math.max(w, wOf(td)); });
+    return Math.ceil(w);
   });
+  const avail = (t.parentElement?.clientWidth ?? t.clientWidth) - 2;
+  const sum = mw.reduce((a, b) => a + b, 0);
+  const gap = Math.max(20, Math.floor((avail - sum) / ths.length));
+  const widths = mw.map((w) => w + gap);
+  const total = widths.reduce((a, b) => a + b, 0);
+  if (total < avail) widths[widths.length - 1] += avail - total;   // 반올림 나머지는 끝 칸에
+  t.style.tableLayout = 'fixed'; t.style.width = `${Math.max(avail, total)}px`; t.style.minWidth = '0';
+  const half = `${Math.floor(gap / 2)}px`;
+  const place = (el: HTMLElement, align: string, inputPad = 0) => {
+    el.style.textAlign = align;
+    el.style.paddingLeft = align === 'left' ? half : '0';
+    el.style.paddingRight = align === 'right' ? `${Math.floor(gap / 2) + inputPad}px` : '0';
+  };
   ths.forEach((th, ci) => {
-    const pad = pads[ci]; if (!pad) return;
-    th.style.textAlign = 'right'; th.style.paddingRight = pad;
-    rows.forEach((tr) => { const td = tr.children[ci] as HTMLElement | undefined; if (td) { td.style.textAlign = 'right'; td.style.paddingRight = pad; } });
+    th.style.width = `${widths[ci]}px`;
+    const td0 = rows[0]?.children[ci] as HTMLElement | undefined;
+    const align = ci === 0 ? 'center' : th.classList.contains('l') ? 'left' : 'right';
+    // 매물수 — 칸 안 숫자는 입력칸 오른쪽 안쪽 여백(8 + 테두리 1)만큼 들어가 있다 — 머리도 그만큼 들인다
+    place(th, align, td0?.querySelector('input') ? 9 : 0);
+    rows.forEach((tr) => { const td = tr.children[ci] as HTMLElement | undefined; if (td) place(td, align); });
   });
 };
 watch([rankTop, isOps], () => { void nextTick(() => window.setTimeout(rkAlign, 30)); });
@@ -1789,13 +1814,13 @@ const downloadCsv = () => {
                 <thead>
                   <tr>
                     <th>순위</th><th class="l">동네</th>
-                    <th :class="['n', 'srt', { on: rkOn('cur') }]" @click="rkHeadSort('cur')">최근 1년 거래<i>{{ rkOn('cur') ? rkArrow : '▼' }}</i></th>
-                    <th :class="['n', 'srt', { on: rkOn('pct') }]" @click="rkHeadSort('pct')">증감(전년 대비)<i>{{ rkOn('pct') ? rkArrow : '▼' }}</i></th>
+                    <th :class="['n', 'srt', { on: rkOn('cur') }]" @click="rkHeadSort('cur')"><span class="h">최근 1년 거래</span><i>{{ rkOn('cur') ? rkArrow : '▼' }}</i></th>
+                    <th :class="['n', 'srt', { on: rkOn('pct') }]" @click="rkHeadSort('pct')"><span class="h">증감(전년 대비)</span><i>{{ rkOn('pct') ? rkArrow : '▼' }}</i></th>
                     <th class="n">평균가 · 평형</th>
-                    <th v-if="isOps" :class="['n', 'srt', { on: rkOn('auc') }]" @click="rkHeadSort('auc')">낙찰비율<em class="rk20-ops">운영</em><i>{{ rkOn('auc') ? rkArrow : '▲' }}</i></th>
-                    <th v-if="isOps" :class="['n', 'srt', { on: rkOn('rate') }]" @click="rkHeadSort('rate')">낙찰가율<em class="rk20-ops">운영</em><i>{{ rkOn('rate') ? rkArrow : '▲' }}</i></th>
+                    <th v-if="isOps" :class="['n', 'srt', { on: rkOn('auc') }]" @click="rkHeadSort('auc')"><span class="h">낙찰비율<em class="rk20-ops">운영</em></span><i>{{ rkOn('auc') ? rkArrow : '▲' }}</i></th>
+                    <th v-if="isOps" :class="['n', 'srt', { on: rkOn('rate') }]" @click="rkHeadSort('rate')"><span class="h">낙찰가율<em class="rk20-ops">운영</em></span><i>{{ rkOn('rate') ? rkArrow : '▲' }}</i></th>
                     <th class="n">매물수</th>
-                    <th :class="['n', 'srt', { on: rkOn('clear') }]" @click="rkHeadSort('clear')">매물소화<i>{{ rkOn('clear') ? rkArrow : '▲' }}</i></th>
+                    <th :class="['n', 'srt', { on: rkOn('clear') }]" @click="rkHeadSort('clear')"><span class="h">매물소화</span><i>{{ rkOn('clear') ? rkArrow : '▲' }}</i></th>
                     <th class="n">회전율</th><th />
                   </tr>
                 </thead>
@@ -1803,14 +1828,14 @@ const downloadCsv = () => {
                   <tr v-for="(r, i) in rankTop" :key="r.id" class="rk-in" :style="{ '--i': i }" @click="goRankSon(r)">
                     <td class="c rk20-no">{{ r.no }}</td>
                     <td class="l"><b>{{ r.name }}</b><span v-if="r.sel" class="rk20-sel">선정물건</span><small>{{ r.gu }}</small></td>
-                    <td :class="['r', { on: rkOn('cur') }]"><span class="rk20-cnt"><span><b>{{ r.cur.toLocaleString('ko-KR') }}건</b><small>전년 {{ r.prev.toLocaleString('ko-KR') }}</small></span></span></td>
-                    <td :class="['r', { on: rkOn('pct') }]"><span v-if="r.prev >= RANK_MIN" :class="['rk20-pct', rankTone(r.pct)]">{{ rkPct(r.pct) }}</span><span v-else class="rk20-pct flat">{{ r.prev ? `전년 ${r.prev}건` : '신규' }}</span></td>
-                    <td class="r"><b class="n">{{ rkMan(r.avg) }}</b><small>{{ r.py.toFixed(1) }}평</small></td>
-                    <td v-if="isOps" :class="['r', { on: rkOn('auc') }]"><template v-if="r.aucPct !== null"><b :class="['n', { good: r.aucPct < 10 }]">{{ r.aucPct.toFixed(1) }}%</b><small>{{ r.aucN }}건</small></template><span v-else class="na">—</span></td>
-                    <td v-if="isOps" :class="['r', { on: rkOn('rate') }]"><b v-if="r.rate !== null" class="n">{{ r.rate.toFixed(1) }}%</b><span v-else class="na">—</span></td>
+                    <td :class="['r', { on: rkOn('cur') }]"><b>{{ r.cur.toLocaleString('ko-KR') }}<span class="u">건</span></b><small>전년 {{ r.prev.toLocaleString('ko-KR') }}<span class="u">건</span></small></td>
+                    <td :class="['r', { on: rkOn('pct') }]"><span v-if="r.prev >= RANK_MIN && r.pct !== null" :class="['rk20-pct', rankTone(r.pct)]">{{ rkPct(r.pct).replace('%', '') }}<span class="u">%</span></span><span v-else-if="r.prev" class="rk20-pct flat">전년 {{ r.prev }}<span class="u">건</span></span><span v-else class="rk20-pct flat">신규</span></td>
+                    <td class="r"><template v-if="r.avg > 0"><b class="n">{{ Math.round(r.avg / 1e4).toLocaleString('ko-KR') }}<span class="u">만</span></b><small>{{ r.py.toFixed(1) }}<span class="u">평</span></small></template><span v-else class="na">—</span></td>
+                    <td v-if="isOps" :class="['r', { on: rkOn('auc') }]"><template v-if="r.aucPct !== null"><b :class="['n', { good: r.aucPct < 10 }]">{{ r.aucPct.toFixed(1) }}<span class="u">%</span></b><small>{{ r.aucN }}<span class="u">건</span></small></template><span v-else class="na">—</span></td>
+                    <td v-if="isOps" :class="['r', { on: rkOn('rate') }]"><b v-if="r.rate !== null" class="n">{{ r.rate.toFixed(1) }}<span class="u">%</span></b><span v-else class="na">—</span></td>
                     <td class="r" @click.stop><input :class="['rk20-lis', { def: !r.listingsSet }]" inputmode="numeric" :value="r.listings.toLocaleString('ko-KR')" :aria-label="`${r.name} 매물수`" @change="(e) => setRankListings(r, (e.target as HTMLInputElement).value)" /></td>
                     <td :class="['r', { on: rkOn('clear') }]"><b v-if="r.clear !== null" :class="['n', { slow: r.clear > 12 }]">{{ r.clear.toFixed(1) }}개월</b><span v-else class="na">—</span></td>
-                    <td class="r"><b v-if="r.turn !== null" class="n">{{ r.turn.toFixed(1) }}%</b><span v-else class="na">—</span></td>
+                    <td class="r"><b v-if="r.turn !== null" class="n">{{ r.turn.toFixed(1) }}<span class="u">%</span></b><span v-else class="na">—</span></td>
                     <td class="r go">시세분석 ›</td>
                   </tr>
                   <tr v-if="!rankTop.length"><td :colspan="isOps ? 11 : 9" class="empty">{{ rankSort === 'up' || rankSort === 'down' ? `전년 ${RANK_MIN}건 이상인 동이 없습니다` : '거래가 없습니다' }}</td></tr>
@@ -2190,7 +2215,9 @@ const downloadCsv = () => {
 /* 정렬이 걸린 칸 — 머리 파랑 글 + ▼/▲(안 걸린 칸은 흐린 화살표로 자리만), 칸 전체 옅은 파랑 바탕 */
 .rk20-tbl th.srt { cursor: pointer; user-select: none; }
 .rk20-tbl th.srt:hover { color: #2b6df3; }
-.rk20-tbl th.srt i { margin-left: 3px; font-style: normal; font-size: 10px; color: #c3cad6; }
+.rk20-tbl th.srt { position: relative; }
+/* 화살표는 흐름 밖 — 머리 글 끝이 아래 숫자 끝과 같은 선(화살표는 그 뒤 여백에) */
+.rk20-tbl th.srt i { position: absolute; margin-left: 3px; font-style: normal; font-size: 10px; color: #c3cad6; }
 .rk20-tbl th.srt.on { background: #e8f0fe; color: #2b6df3; box-shadow: inset 0 -2px 0 #2b6df3; }
 .rk20-tbl th.srt.on i { color: #2b6df3; }
 .rk20-tbl td.on { background: #f5f8ff; }
@@ -2200,6 +2227,9 @@ const downloadCsv = () => {
 .rk20-tbl tbody tr:hover { background: #f7faff; }
 .rk20-tbl td.c { text-align: center; } .rk20-tbl td.r { text-align: right; } .rk20-tbl td.l { text-align: left; }
 .rk20-tbl td small { display: block; margin-top: 1px; font-size: 12px; color: #6b7280; }
+.rk20-tbl td.r b { display: block; }
+/* 단위(건 · 만 · 평 · %)는 같은 폭 상자 — 위아래 줄 글 크기가 달라도 일의 자리가 세로로 맞는다 */
+.rk20-tbl .u { display: inline-block; width: 16px; text-align: left; padding-left: 1px; }
 .rk20-tbl td.l b { font-size: 15px; font-weight: 700; }
 .rk20-tbl b.n { font-weight: 700; }
 .rk20-tbl b.n.good { color: #16a34a; }
@@ -2209,8 +2239,7 @@ const downloadCsv = () => {
 .rk20-tbl td.empty { padding: 40px 0; text-align: center; color: #6b7280; }
 .rk20-tbl td.rk20-no { width: 48px; font-size: 14px; font-weight: 800; color: #1f3a72; }
 .rk20-sel { display: inline-block; margin-left: 6px; padding: 0 4px; border: 1px solid #e03131; border-radius: 3px; color: #e03131; font-size: 11px; font-weight: 700; vertical-align: 2px; }
-.rk20-cnt { display: inline-grid; grid-template-columns: 4.6em; align-items: center; }   /* 가로 막대는 뺐다(2026-12-01 사용자) */
-.rk20-cnt b { font-size: 15px; }
+.rk20-tbl td.r b { font-size: 15px; }
 .rk20-pct { font-weight: 600; }
 .rk20-pct.up { color: #e03131; } .rk20-pct.down { color: #2b6df3; } .rk20-pct.flat, .rk20-pct.new { color: #6b7280; }
 .rk20-lis { width: 76px; height: 30px; padding: 0 8px; border: 1px solid #dfe4ec; border-radius: 6px; text-align: right; font: inherit; font-variant-numeric: tabular-nums; }
