@@ -2,6 +2,7 @@
 // 문자 보내기(2026-12-01 사용자) — 회원마다 자기 휴대폰 문자앱으로 보낸다(우리 서버에서 보내지 않음 → 문자 요금은 그 회원 요금제에 따라).
 // 고른 번호 중 휴대전화(010 …)만 받는 사람으로, 문구는 이 브라우저에 남겨 다음에 다시 쓴다. 중개사무소 · 대출상담사가 같이 쓴다
 import { computed, ref, watch } from 'vue';
+import QRCode from 'qrcode';
 
 const props = defineProps<{ open: boolean; to: Array<{ name: string; phone: string }>; storeKey: string }>();
 const emit = defineEmits<{ (e: 'close'): void }>();
@@ -21,6 +22,26 @@ const href = computed(() => {
   const b = encodeURIComponent(body.value);
   return isIOS ? `sms:/open?addresses=${nums}${b ? `&body=${b}` : ''}` : `sms:${nums}${b ? `?body=${b}` : ''}`;
 });
+// ===== PC — 휴대폰 카메라로 찍으면 그 폰 문자앱이 번호 · 문구가 채워진 채 열리는 QR(2026-12-01 사용자 '2번 해 봐'). 아이폰 · 갤럭시는 주소 꼴이 달라 고른다 =====
+const QR_OS_KEY = 'sms.qr.os';
+const qrOs = ref<'ios' | 'android'>((() => { try { return localStorage.getItem(QR_OS_KEY) === 'android' ? 'android' : 'ios'; } catch { return 'ios'; } })());
+watch(qrOs, (v) => { try { localStorage.setItem(QR_OS_KEY, v); } catch { /* 그만 */ } });
+const qrHref = computed(() => {
+  const nums = mobiles.value.map((m) => digits(m.phone)).join(',');
+  const b = encodeURIComponent(body.value);
+  return qrOs.value === 'ios' ? `sms:/open?addresses=${nums}${b ? `&body=${b}` : ''}` : `sms:${nums}${b ? `?body=${b}` : ''}`;
+});
+const qrSrc = ref('');
+const qrErr = ref('');
+let qrJob = 0;
+watch([qrHref, () => props.open], async () => {
+  const my = ++qrJob;
+  if (!props.open || isPhone || !mobiles.value.length) { qrSrc.value = ''; return; }
+  try {
+    const url = await QRCode.toDataURL(qrHref.value, { errorCorrectionLevel: 'L', margin: 1, width: 220, color: { dark: '#111827', light: '#ffffff' } });
+    if (my === qrJob) { qrSrc.value = url; qrErr.value = ''; }
+  } catch { if (my === qrJob) { qrSrc.value = ''; qrErr.value = '문구가 길어 QR에 다 담지 못합니다 — 문구를 줄여 주세요.'; } }
+}, { immediate: true });
 const copied = ref(false);
 const copyNums = async () => { try { await navigator.clipboard.writeText(mobiles.value.map((m) => digits(m.phone)).join(', ')); copied.value = true; window.setTimeout(() => { copied.value = false; }, 1200); } catch { /* 그만 */ } };
 </script>
@@ -35,11 +56,21 @@ const copyNums = async () => { try { await navigator.clipboard.writeText(mobiles
       <ul class="warn">
         <li>내 휴대폰 문자앱으로 보냅니다. 마이턴이 보내지 않으며, 가입한 요금제에 따라 문자 요금이 나올 수 있습니다(장문 · 여러 명은 더 나올 수 있음).</li>
         <li>영업 · 홍보 문자는 '(광고)' 표기, 수신거부 안내, 밤 9시~아침 8시 발송 금지 등 광고성 문자 규정을 지켜 주세요.</li>
-        <li v-if="!isPhone">PC에서는 문자앱이 열리지 않을 수 있습니다 — 휴대폰에서 이 화면을 열거나, 번호를 복사해 보내 주세요.</li>
       </ul>
+      <!-- PC — 휴대폰 카메라로 찍어 보내기 -->
+      <div v-if="!isPhone && mobiles.length" class="qr">
+        <img v-if="qrSrc" :src="qrSrc" alt="문자 보내기 QR" width="180" height="180" />
+        <div v-else class="qr-ph">{{ qrErr || 'QR 만드는 중' }}</div>
+        <div class="qr-r">
+          <b>휴대폰 카메라로 찍으세요</b>
+          <p>내 휴대폰 문자앱이 받는 사람 · 문구가 채워진 채 열립니다. 전송만 누르면 됩니다.</p>
+          <div class="seg"><button type="button" :class="{ on: qrOs === 'ios' }" @click="qrOs = 'ios'">아이폰</button><button type="button" :class="{ on: qrOs === 'android' }" @click="qrOs = 'android'">갤럭시 · 안드로이드</button></div>
+          <small>여러 명에게 한 번에 보내는 것은 기종 · 문자앱에 따라 한 명만 채워질 수 있습니다.</small>
+        </div>
+      </div>
       <div class="acts">
         <button type="button" class="sub" :disabled="!mobiles.length" @click="copyNums">{{ copied ? '복사됨' : '번호 복사' }}</button>
-        <a :class="['go', { off: !mobiles.length }]" :href="mobiles.length ? href : undefined" @click="mobiles.length && emit('close')">문자앱 열기</a>
+        <a v-if="isPhone" :class="['go', { off: !mobiles.length }]" :href="mobiles.length ? href : undefined" @click="mobiles.length && emit('close')">문자앱 열기</a>
       </div>
     </div>
   </div>
@@ -61,4 +92,14 @@ textarea { width: 100%; box-sizing: border-box; border: 1px solid #dfe4ec; borde
 .sub { height: 36px; padding: 0 14px; border: 1px solid #dfe4ec; border-radius: 8px; background: #fff; font: inherit; font-weight: 700; color: #374151; cursor: pointer; }
 .go { height: 36px; padding: 0 18px; display: inline-flex; align-items: center; border-radius: 8px; background: #2b6df3; color: #fff; font-weight: 700; text-decoration: none; }
 .go.off { opacity: .45; pointer-events: none; }
+.qr { display: flex; gap: 14px; align-items: center; margin: 0 0 12px; padding: 12px; border: 1px solid #e3e8f0; border-radius: 10px; background: #f7f9fc; }
+.qr img, .qr-ph { flex: none; width: 180px; height: 180px; border-radius: 8px; background: #fff; }
+.qr-ph { display: grid; place-items: center; padding: 12px; box-sizing: border-box; text-align: center; font-size: 12px; color: #b45309; }
+.qr-r { display: grid; gap: 6px; min-width: 0; }
+.qr-r b { font-size: 14px; font-weight: 800; color: #111827; }
+.qr-r p { margin: 0; font-size: 13px; color: #374151; line-height: 1.55; }
+.qr-r small { font-size: 12px; color: #6b7280; line-height: 1.5; }
+.qr .seg { display: flex; gap: 4px; background: #eef1f6; border-radius: 6px; padding: 3px; }
+.qr .seg button { flex: 1 1 0; height: 26px; border: 1px solid transparent; border-radius: 5px; background: transparent; font: inherit; font-size: 12px; font-weight: 700; color: #6b7280; cursor: pointer; white-space: nowrap; }
+.qr .seg button.on { background: #fff; color: #2b6df3; border-color: #2b6df3; }
 </style>
