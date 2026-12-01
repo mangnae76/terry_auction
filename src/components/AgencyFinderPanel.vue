@@ -98,6 +98,9 @@ const favRegionF = ref('');
 const favRegions = computed(() => [...new Set(favs.value.map((a) => (a.region || '').split(' ').pop() || '').filter(Boolean))]);
 const favShown = computed(() => favs.value.filter((a) => !favRegionF.value || (a.region || '').endsWith(favRegionF.value)));
 const phoneText = (v: string) => (v ? formatPhone(v) : '—');
+/** 길찾기 — 출발은 지금 위치(지도 앱이 묻는다), 도착은 그 중개사무소. 임장경로 · 물건상세와 같은 주소 꼴 */
+const naverRoute = (p: AgencyPlace) => `https://map.naver.com/p/directions/-/${p.lng},${p.lat},${encodeURIComponent(p.name)},,PLACE_POI/-/car`;
+const kakaoRoute = (p: AgencyPlace) => `https://map.kakao.com/link/to/${encodeURIComponent(p.name)},${p.lat},${p.lng}`;
 
 // ===== 지도 =====
 const mapEl = ref<HTMLElement | null>(null);
@@ -200,7 +203,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
           </div>
           <div class="af-tblwrap">
             <table class="af-tbl">
-              <thead><tr><th class="c" /><th class="c" /><th>상호</th><th>전화</th><th>주소</th><th class="c">지도</th></tr></thead>
+              <thead><tr><th class="c" /><th class="c" /><th>상호</th><th>전화</th><th>주소</th><th class="c">길찾기</th></tr></thead>
               <tbody>
                 <tr v-for="p in shown" :key="p.id" :data-af="p.id" :class="{ fav: !!favOf(p), focus: focusId === p.id }" @click="focusPlace(p)">
                   <td class="c" @click.stop><input v-model="checked" type="checkbox" :value="p.id" /></td>
@@ -208,7 +211,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
                   <td><b>{{ p.name }}</b><small>{{ p.dong }}</small></td>
                   <td :class="['ph', { mob: isMobile(p.phone) }]">{{ phoneText(p.phone) }}</td>
                   <td class="ad">{{ p.addr.replace(/^\S+\s\S+\s/, '') }}</td>
-                  <td class="c" @click.stop><a v-if="p.url" :href="p.url" target="_blank" rel="noopener" class="af-k">카</a><a :href="`https://map.naver.com/p/search/${encodeURIComponent(`${p.name} ${p.dong}`)}`" target="_blank" rel="noopener" class="af-n">N</a></td>
+                  <td class="c go" @click.stop><a :href="naverRoute(p)" target="_blank" rel="noopener" class="ab n" title="네이버 지도로 길찾기">N</a><a :href="kakaoRoute(p)" target="_blank" rel="noopener" class="ab k" title="카카오맵으로 길찾기">K</a></td>
                 </tr>
                 <tr v-if="!shown.length"><td colspan="6" class="af-empty">{{ loading ? '찾는 중입니다…' : places.length ? '조건에 맞는 곳이 없습니다' : '시도 · 시군구 · 읍면동을 고르고 [찾기]를 눌러 주세요' }}</td></tr>
               </tbody>
@@ -305,8 +308,10 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 .af-tbl .ad { font-size: 12.5px; color: #4b5563; }
 .af-star { border: 0; background: none; font-size: 17px; line-height: 1; color: #c9ced8; cursor: pointer; padding: 2px; }
 .af-star.on { color: #f5a524; }
-.af-k, .af-n { display: inline-block; min-width: 20px; margin: 0 1px; padding: 1px 4px; border-radius: 999px; font-size: 11px; font-weight: 800; text-decoration: none; }
-.af-k { background: #fff4e5; color: #c2410c; } .af-n { background: #e8f7ee; color: #15803d; }
+.af-tbl td.go { white-space: nowrap; width: 62px; }
+/* 바로가기 칩 — 건물랭킹 N · P 칩과 같은 꼴(22px 네모, N 초록) */
+.af-tbl .ab { width: 22px; height: 22px; margin: 0 2px; border: 1px solid #dde3ee; border-radius: 5px; background: #fff; display: inline-grid; place-items: center; font-size: 11px; font-weight: 800; text-decoration: none; }
+.af-tbl .ab.n { color: #03a94d; } .af-tbl .ab.k { color: #c48a00; } .af-tbl .ab:hover { border-color: #2b6df3; }
 .af-memo { width: 100%; height: 30px; border: 1px solid #dfe4ec; border-radius: 6px; padding: 0 8px; font: inherit; font-size: 13px; }
 .af-empty { padding: 36px 0 !important; text-align: center; color: #6b7280; }
 .af-err { margin: 8px 0 0; font-size: 12.5px; color: #e03131; }
