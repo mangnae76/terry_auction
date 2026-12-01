@@ -6264,7 +6264,7 @@ watch(() => `${cmpSnapOn.value}|${cmpQueried.value}|${cmpElevR.value}|${cmpRange
   if (cmpElevR.value || !isApartment.value) {   // 빌라는 표에 엘베 칸이 있어 늘 받는다(2026-11-12 사용자)
     const ev = cmpListBase.value.filter((c) => !c.mine && !(cmpKeyOf(c) in cmpElevs.value));
     // 건축물대장 받기는 시장분석 건물랭킹과 같은 한 벌(services/buildingGroup) — 같은 저장소라 건물랭킹에서 본 건물은 바로 나온다
-    await loadBuildingFacts(ev, cmpAddr, 6, () => run === cmpRun, (c, f) => { cmpElevs.value = { ...cmpElevs.value, [cmpKeyOf(c)]: f ? f.elevator : null }; cmpFacts.set(cmpKeyOf(c), f ? { year: f.year, households: f.households, elevator: f.elevator, parking: f.parking } : null); });   // 목록이 받은 건축물대장을 지도 거래 상자도 같이 쓴다(다시 받지 않게, 2026-12-01 사용자)
+    await loadBuildingFacts(ev, cmpAddr, 6, () => run === cmpRun, (c, f) => { cmpElevs.value = { ...cmpElevs.value, [cmpKeyOf(c)]: f ? f.elevator : null }; cmpFacts.set(cmpKeyOf(c), f ? { year: f.year, households: f.households, elevator: f.elevator, parking: f.parking } : null); if (cmpPopKey === cmpKeyOf(c)) cmpDraw(); });   // 목록이 받은 건축물대장을 지도 거래 상자도 같이 쓴다(다시 받지 않게, 2026-12-01 사용자)
   }
   const todo = cmpList.value.filter((c) => !c.mine && !(cmpKeyOf(c) in cmpNearby.value));
   await cmpPool(todo, 8, run, async (c) => { const nb = await complexNearbyOf(cmpAddr(c)).catch(() => null); if (run === cmpRun) cmpNearby.value = { ...cmpNearby.value, [cmpKeyOf(c)]: nb }; });
@@ -6305,8 +6305,11 @@ const cmpOpenPop = (mv: MapView, r: CmpRow) => {
   const meP = mv.toPoint(r.point!);
   const others = meP ? cmpViewRows.value.filter((x) => x.point && cmpKeyOf(x) !== key).map((x) => mv.toPoint(x.point!)).filter((x): x is { x: number; y: number } => !!x) : [];
   const el = cmpMapEl.value; dir = meP ? pickSide(meP, others, el ? { w: el.clientWidth, h: el.clientHeight } : undefined) : 'right';
-  const h = mv.pin(r.point!, { className: 'tm-wrap', html: html(got ?? 'loading'), onClick: () => { /* 상자 안을 눌러도 닫히지 않게 */ }, z: 5000 });
-  if (got === undefined) {
+  // 아직 못 받은 건물도 '불러오는 중' 없이 — 목록에 있는 연식 · 엘베를 먼저 보이고, 세대 · 주차는 받는 대로 채운다(2026-12-01 사용자)
+  const first: PopFacts = got && got !== 'loading' ? got : { year: r.buildYear || undefined, elevator: cmpElevs.value[key] ?? undefined };
+  const h = mv.pin(r.point!, { className: 'tm-wrap', html: html(first), onClick: () => { /* 상자 안을 눌러도 닫히지 않게 */ }, z: 5000 });
+  if (got === undefined || got === 'loading') {
+    if (got === 'loading') return;
     cmpFacts.set(key, 'loading');
     void getBuildingFacts(cmpAddrOf(r)).then((f) => { const v: PopFacts = f ? { year: f.year, households: f.households, elevator: f.elevator, parking: f.parking } : null; cmpFacts.set(key, v); if (cmpPopKey === key) h.setHtml(html(v)); }).catch(() => { cmpFacts.set(key, null); if (cmpPopKey === key) h.setHtml(html(null)); });
   }

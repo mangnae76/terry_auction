@@ -13,6 +13,8 @@ import AdminRegionDemandPage from './AdminRegionDemandPage.vue';
 import SonpumPricePage from './SonpumPricePage.vue';
 import AuctionDetailPage from './AuctionDetailPage.vue';
 import { areaUnit } from '../services/areaUnit';
+import { useAuthStore } from '../stores/authStore';
+import { isAdminEmail } from '../services/accessControl';
 import type { SonPriceOut } from '../services/priceAnalysis';
 
 // 손품조사 화면을 손품분석 모드로 — 본건사진 · 입지/개별성만, 그 사이에 아래 수요분석을 끼운다
@@ -103,6 +105,9 @@ const demandEmbed = computed(() => (region.value && auction.value ? {
 // ===== 시세조사 — 물건 주소 · 종류로 바로 조회 =====
 // id — 시세조사에서 고른 값을 이 물건 문서에 남긴다(웹 · 앱 · 다른 기기에서 같게)
 const casePreset = computed(() => (auction.value?.address ? { address: auction.value.address, kind: kindOf(auction.value.propertyType), id: auction.value.id } : null));
+/** 경매비중(③ 수급분석) — 낙찰 자료는 마이(운영 전용)라 운영진에게만(2026-12-01) */
+const authS = useAuthStore();
+const isOps = computed(() => isAdminEmail(authS.email));
 </script>
 
 <template>
@@ -128,7 +133,7 @@ const casePreset = computed(() => (auction.value?.address ? { address: auction.v
           <template #son-demand>
             <div class="son-demand">
               <p v-if="loading" class="son-msg">{{ region?.label }} 최근 12개월 거래를 받는 중입니다…</p>
-              <AdminRegionDemandPage v-if="demandEmbed && rows.length" :embed="demandEmbed" box-no="③" class="adm-supply" />
+              <AdminRegionDemandPage v-if="demandEmbed && rows.length" :embed="demandEmbed" box-no="③" :auc-share="isOps" class="adm-supply" />
               <p v-else-if="!loading && region" class="son-msg">이 지역의 최근 12개월 거래가 없습니다.</p>
             </div>
           </template>
