@@ -9,6 +9,7 @@ import { createMapView, type MapView, type PinHandle } from '../services/mapView
 import { newAgencyId, useAgencyBook, type AgencyPreset } from '../services/agencyBook';
 import { useAuthStore } from '../stores/authStore';
 import { formatPhone } from '../utils/phone';
+import SmsSendDialog from './SmsSendDialog.vue';
 
 const auth = useAuthStore();
 const book = useAgencyBook();
@@ -78,6 +79,11 @@ const addChecked = () => {
   if (add.length) void saveFavs([...favs.value, ...add]);
   checked.value = [];
 };
+// 문자 보내기 — 고른 곳(목록 · 즐겨찾기)을 내 휴대폰 문자앱으로(SmsSendDialog)
+const favChecked = ref<string[]>([]);
+const smsTo = ref<Array<{ name: string; phone: string }> | null>(null);
+const smsFromList = () => { smsTo.value = places.value.filter((p) => checked.value.includes(p.id)).map((p) => ({ name: p.name, phone: p.phone })); };
+const smsFromFav = () => { smsTo.value = favs.value.filter((a) => favChecked.value.includes(a.id)).map((a) => ({ name: a.name, phone: a.phone })); };
 const removeFav = (a: AgencyPreset) => { void saveFavs(favs.value.filter((x) => x !== a)); };
 const setMemo = (a: AgencyPreset, v: string) => { void saveFavs(favs.value.map((x) => (x === a ? { ...x, rating: v } : x))); };
 
@@ -186,6 +192,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); job +
             <button v-for="[d, n] in dongCounts" :key="d" type="button" :class="['af-chip', { on: dongF === d }]" @click="dongF = dongF === d ? '' : d">{{ d }} {{ n }}</button>
             <button type="button" :class="['af-chip', { on: onlyMobile }]" @click="onlyMobile = !onlyMobile">휴대전화 있는 곳</button>
             <button type="button" class="af-starbtn" :disabled="!checked.length" @click="addChecked">☆ 고른 곳 즐겨찾기</button>
+            <button type="button" class="af-smsbtn" :disabled="!checked.length" @click="smsFromList">문자보내기</button>
           </div>
           <div class="af-tblwrap">
             <table class="af-tbl">
@@ -208,19 +215,20 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); job +
           <div class="af-filt">
             <button type="button" :class="['af-chip', { on: !favRegionF }]" @click="favRegionF = ''">전체 {{ favs.length }}</button>
             <button v-for="r in favRegions" :key="r" type="button" :class="['af-chip', { on: favRegionF === r }]" @click="favRegionF = favRegionF === r ? '' : r">{{ r }}</button>
-            <button type="button" class="af-chip off" disabled title="나중 단계 — 발송 업체 · 광고 표기 · 수신거부 규정 확인 뒤">문자보내기</button>
+            <button type="button" class="af-smsbtn" style="margin-left:auto" :disabled="!favChecked.length" @click="smsFromFav">문자보내기</button>
           </div>
           <div class="af-tblwrap">
             <table class="af-tbl">
-              <thead><tr><th class="c" /><th>상호 · 전화</th><th>지역</th><th>메모</th></tr></thead>
+              <thead><tr><th class="c"><input type="checkbox" :checked="favShown.length > 0 && favShown.every((a) => favChecked.includes(a.id))" @change="favChecked = ($event.target as HTMLInputElement).checked ? favShown.map((a) => a.id) : []" /></th><th class="c" /><th>상호 · 전화</th><th>지역</th><th>메모</th></tr></thead>
               <tbody>
                 <tr v-for="a in favShown" :key="a.id">
+                  <td class="c"><input v-model="favChecked" type="checkbox" :value="a.id" /></td>
                   <td class="c"><button type="button" class="af-star on" aria-label="즐겨찾기 빼기" @click="removeFav(a)">★</button></td>
                   <td><b>{{ a.name }}</b><small :class="{ mob: isMobile(a.phone) }">{{ phoneText(a.phone) }}</small></td>
                   <td class="ad">{{ a.region || '—' }}</td>
                   <td><input class="af-memo" :value="a.rating || ''" placeholder="메모" @change="setMemo(a, ($event.target as HTMLInputElement).value)" /></td>
                 </tr>
-                <tr v-if="!favShown.length"><td colspan="4" class="af-empty">지역 목록에서 ☆를 누르면 여기에 모입니다</td></tr>
+                <tr v-if="!favShown.length"><td colspan="5" class="af-empty">지역 목록에서 ☆를 누르면 여기에 모입니다</td></tr>
               </tbody>
             </table>
           </div>
@@ -229,6 +237,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); job +
         <p class="af-note">· 즐겨찾기는 마이페이지 › 중개업체 관리와 같은 목록입니다(어디서 고쳐도 같이 바뀝니다). 휴대전화(010)는 초록 글씨.</p>
       </div>
     </div>
+    <SmsSendDialog :open="!!smsTo" :to="smsTo ?? []" store-key="agency" @close="smsTo = null" />
   </section>
 </template>
 
@@ -270,6 +279,8 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); job +
 .af-chip.off { margin-left: auto; color: #9aa3b2; cursor: default; }
 .af-starbtn { margin-left: auto; height: 32px; padding: 0 12px; border: 1px solid #f4d48a; border-radius: 8px; background: #fff8e6; font: inherit; font-size: 13px; font-weight: 700; color: #b45309; cursor: pointer; white-space: nowrap; }
 .af-starbtn:disabled { opacity: .5; cursor: default; }
+.af-smsbtn { height: 32px; padding: 0 12px; border: 1px solid #b9cdf7; border-radius: 8px; background: #eef3ff; font: inherit; font-size: 13px; font-weight: 700; color: #2b6df3; cursor: pointer; white-space: nowrap; }
+.af-smsbtn:disabled { opacity: .5; cursor: default; }
 .af-tblwrap { flex: 1 1 auto; min-height: 0; overflow: auto; border: 1px solid #e3e8f0; border-radius: 8px; }
 .af-tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .af-tbl th { position: sticky; top: 0; z-index: 1; text-align: left; padding: 8px 6px; background: #f7f9fc; border-bottom: 1px solid #e3e8f0; font-size: 12px; font-weight: 700; color: #6b7280; white-space: nowrap; }
