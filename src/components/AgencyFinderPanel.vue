@@ -119,10 +119,11 @@ const kakaoRoute = (p: AgencyPlace) => { const s = myPos.value; const to = `to/$
 
 // ===== 지도 =====
 const mapEl = ref<HTMLElement | null>(null);
-// 임장경로처럼 — 지도는 머리 아래부터 화면 아래 끝까지(창 높이에서 이 칸의 위치를 뺀다)
-const mainEl = ref<HTMLElement | null>(null);
+// 임장경로처럼 — 지도는 머리 아래부터 화면 아래 끝까지
 const topPx = ref(180);
-const measureTop = () => { const el = mainEl.value; if (el) topPx.value = Math.max(60, Math.round(el.getBoundingClientRect().top + window.scrollY)); };
+// 지도 칸은 화면에 고정(임장경로 .ftp-map-wrap 과 같은 꼴) — 위치는 제자리 표시(anchorEl)로 잰다. 감싼 칸의 폭 · 여백 · 스크롤 막대와 상관없이 화면 왼쪽 끝 ~ 오른쪽 끝
+const anchorEl = ref<HTMLElement | null>(null);
+const measureTop = () => { const el = anchorEl.value; if (el) topPx.value = Math.max(60, Math.round(el.getBoundingClientRect().top + window.scrollY)); };
 let mv: MapView | null = null;
 // 지도 도구 막대(확대 · 축소 ~ 인쇄) — 지도 넣을 때 기본으로 붙이는 세트(임장경로 · 랭킹지도와 같은 KakaoMapTools)
 const kTools = shallowRef<{ k: unknown; map: unknown } | null>(null);
@@ -152,7 +153,7 @@ const drawMap = async (fit: boolean) => {
     if (!pts.length) return;
     // 왼쪽 목록 판(폭 580 + 여백)에 가리지 않게 — 카카오면 왼쪽 여백을 판만큼 두고 맞춘다
     const nat = v.native as { k?: { LatLngBounds: new () => { extend: (p: unknown) => void }; LatLng: new (a: number, b: number) => unknown }; map?: { setBounds: (b: unknown, t: number, r: number, bt: number, l: number) => void } } | undefined;
-    const side = window.innerWidth > 1100 ? 600 : 30;   // 왼쪽 목록 판(임장경로와 같은 자리 — 화면 왼쪽 18px · 폭 560)
+    const side = window.innerWidth > 1100 ? 720 : 30;   // 왼쪽 목록 판(임장경로와 같은 자리 — 화면 왼쪽 18px · 폭 680)
     if (nat?.k && nat.map) { const b = new nat.k.LatLngBounds(); pts.forEach((pt) => b.extend(new nat.k!.LatLng(pt.lat, pt.lng))); nat.map.setBounds(b, 40, 80, 40, side); }
     else v.fitPoints(pts, 30, 17);
   }
@@ -170,7 +171,8 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 
 <template>
   <section class="af">
-    <div ref="mainEl" class="af-main" :style="{ '--af-top': `${topPx}px` }">
+    <div ref="anchorEl" class="af-anchor" />
+    <div class="af-main" :style="{ '--af-top': `${topPx}px` }">
       <div class="af-map-box">
         <div ref="mapEl" class="af-map" />
         <KakaoMapTools v-if="kTools" :k="kTools.k" :map="kTools.map" />
@@ -279,12 +281,12 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 .af-go { height: 36px; padding: 0 22px; border: 0; border-radius: 8px; background: #1f3a72; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .af-go:disabled { opacity: .45; cursor: default; }
 .af-src { margin-left: auto; font-size: 12.5px; color: #6b7280; }
-.af-main { position: relative; width: 100vw; margin-left: calc(50% - 50vw); }   /* 지도는 화면 가로 끝까지 꽉 차게(2026-12-01 사용자 '풀스크린'), 목록은 그 위 왼쪽에 떠 있는 판(랭킹지도와 같은 자리) */
-.af-map-box { position: relative; height: max(560px, calc(100vh - var(--af-top, 180px))); overflow: hidden; background: #eef1f6; }
+.af-main { position: fixed; left: 0; right: 0; top: var(--af-top, 180px); bottom: 0; z-index: 1; }   /* 지도는 화면 가로 끝까지 꽉 차게(2026-12-01 사용자 '풀스크린'), 목록은 그 위 왼쪽에 떠 있는 판(랭킹지도와 같은 자리) */
+.af-map-box { position: relative; height: 100%; overflow: hidden; background: #eef1f6; }
 .af-map { position: absolute; inset: 0; }
 .af-leg { position: absolute; right: 64px; bottom: 12px; z-index: 5; background: #fff; border: 1px solid #e3e8f0; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; color: #374151; }
 .af-leg .st { color: #f5a524; }
-.af-side { position: absolute; top: 18px; left: 18px; bottom: 18px; width: 560px; z-index: 6; display: flex; flex-direction: column; min-width: 0; padding-top: 6px; box-shadow: 0 8px 28px rgba(15, 23, 42, .18); }
+.af-side { position: absolute; top: 18px; left: 18px; bottom: 18px; width: 680px; z-index: 6; display: flex; flex-direction: column; min-width: 0; padding-top: 6px; box-shadow: 0 8px 28px rgba(15, 23, 42, .18); }
 .af-tabs { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid #e3e8f0; margin: 0 -20px 12px; padding: 0 20px; }
 .af-tabs > button { height: 44px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; font: inherit; font-size: 15px; font-weight: 700; color: #6b7280; cursor: pointer; margin-bottom: -1px; }
 .af-tabs > button.on { color: #1f2a44; border-bottom-color: #1f2a44; }
@@ -327,5 +329,5 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 .af-note { margin: 8px 0 0; font-size: 12px; color: #6b7280; }
 :global(.af-pin) { font-size: 16px; line-height: 1; cursor: pointer; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .25)); }
 :global(.af-pin.fav) { font-size: 12px; font-weight: 800; white-space: nowrap; background: #fff; border: 2px solid #f5a524; border-radius: 999px; padding: 2px 8px; color: #111827; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); filter: none; }
-@media (max-width: 1100px) { .af-main { width: auto; margin-left: 0; } .af-map-box { height: 360px; border-radius: 12px; } .af-side { position: static; width: auto; margin-top: 12px; box-shadow: none; } .af-tblwrap { max-height: 520px; } }
+@media (max-width: 1100px) { .af-main { position: static; } .af-map-box { height: 360px; border-radius: 12px; } .af-side { position: static; width: auto; margin-top: 12px; box-shadow: none; } .af-tblwrap { max-height: 520px; } }
 </style>
