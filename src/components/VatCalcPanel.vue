@@ -34,6 +34,7 @@ const bldManualText = computed({ get: () => (bldManual.value ? bldManual.value.t
 /** 주소 끝의 '2동 501호' · '101동 1502호' 를 뗀다 */
 const unitOf = (a: string) => { const m = /(?:([\dA-Za-z가-힣]+)동\s*)?(?:제?\s*\d+층\s*)?(?:제?\s*)?(\d{2,5})호/.exec(a); return { dong: m?.[1] ?? '', ho: m?.[2] ?? '' }; };
 /** 물건정보(요약 칸)에 적힌 값을 채운다 — 대지권 · 전용 · 공급면적 · 동호(2026-12-01 사용자 '우리 대지권 면적 갖고 올 수 있잖아') */
+const landMissing = ref('');
 const fillFromItem = (a: AuctionDetail, withAddr: boolean) => {
   const sv = (k: string) => String(a.basicSummary?.[k] ?? '').trim();
   const sn = (k: string) => { const v = parseFloat(sv(k).replace(/[^\d.]/g, '')); return Number.isFinite(v) ? v : 0; };
@@ -41,10 +42,11 @@ const fillFromItem = (a: AuctionDetail, withAddr: boolean) => {
   const u = unitOf(a.address); dongNo.value = sv('sum.dong').replace(/동$/, '') || u.dong; hoNo.value = sv('sum.ho').replace(/호$/, '') || u.ho;
   kind.value = a.propertyType || ''; areaM2.value = sn('sum.exclusiveArea') || a.buildingAreaM2 || 0; landM2.value = sn('sum.landArea') || a.landAreaM2 || 0;
   supplyM2.value = sn('sum.supplyArea');
+  landMissing.value = landM2.value > 0 ? '' : `${a.caseNumber} 물건정보에 대지권(대지면적)이 비어 있습니다 — 물건정보에서 채우면 여기에도 들어옵니다.`;
   if (!sale.value && a.expectedSaleValue) sale.value = a.expectedSaleValue;
 };
 let skipAuto = false;
-watch(pickId, (id) => { const a = items.value.find((x) => x.id === id); if (!a) return; skipAuto = true; fillFromItem(a, true); void lookup(); });
+watch(pickId, (id) => { landMissing.value = ''; const a = items.value.find((x) => x.id === id); if (!a) return; skipAuto = true; fillFromItem(a, true); void lookup(); });
 /** 주소만 적어도 — 내 선정물건 중 같은 주소(번지까지)가 있으면 그 물건 값을 채운다 */
 const norm = (v: string) => v.replace(/\s+/g, '').replace(/^(서울|인천|경기|부산|대구|광주|대전|울산|세종|강원|충북|충남|전북|전남|경북|경남|제주)[^\s]*?(시|도)?/, '');
 const lotKey = (v: string) => { const m = /([가-힣0-9]+(?:동|리|가|로|길))\s*(산?\d+(?:-\d+)?)/.exec(v); return m ? `${m[1]}${m[2]}` : norm(v); };
@@ -124,6 +126,7 @@ const copy = async () => { try { await navigator.clipboard.writeText(contract.va
         <h3 class="lc-ttl"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18" /><path d="M5 21V8l7-4 7 4v13" /><path d="M10 21v-5h4v5" /></svg>물건<em class="tg in">적는 칸</em></h3>
         <div class="lc-row"><span class="lc-k">선정물건</span><select v-model="pickId" class="lc-in wide l"><option value="">직접 적기</option><option v-for="a in items" :key="a.id" :value="a.id">{{ a.caseNumber }} · {{ a.address }}</option></select></div>
         <p class="lc-sub">고르면 물건정보의 주소 · 동호 · 전용 · 공급면적 · 대지권 면적이 채워집니다.</p>
+        <p v-if="landMissing" class="lc-sub warn">{{ landMissing }}</p>
         <div class="lc-row"><span class="lc-k">주소</span><input v-model="addr" class="lc-in wide l" placeholder="지번 또는 도로명 — 예) 인천 미추홀구 주안동 844-29" /></div>
         <div class="lc-row"><span class="lc-k">동 · 호</span><div class="lc-inw"><input v-model="dongNo" class="lc-in sm l" placeholder="동(없으면 비움)" /><input v-model="hoNo" class="lc-in sm l" placeholder="호" /></div></div>
         <div class="lc-row"><span class="lc-k">매도가</span><div class="lc-inw"><input v-model="saleText" class="lc-in" inputmode="numeric" placeholder="300,000,000" /><i>원</i><small class="lc-eq">{{ sale ? `${man(sale)}원` : '' }}</small></div></div>
