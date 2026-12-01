@@ -7,6 +7,8 @@ import { useAuctionStore } from '../stores/auctionStore';
 import { resolveRegionFromAddress } from '../services/regionResolver';
 import { fetchApartHousingPrice, fetchIndvdLandPrice } from '../services/vworldApi';
 import { getBuildingFacts } from '../services/buildingFacts';
+import { getComplexAreas } from '../services/complexAreas';
+import type { AuctionDetail } from '../types/auction';
 import { vatOf } from '../services/postWinMoney';
 
 const store = useAuctionStore();
@@ -23,16 +25,36 @@ const vatIn = ref(true);
 const kind = ref('');
 const areaM2 = ref(0);
 const landM2 = ref(0);
+const supplyM2 = ref(0);
+const acqYear = ref(new Date().getFullYear());
+const saleYear = ref(new Date().getFullYear());
 const bldManual = ref(0);   // 공동주택가격이 없을 때(상가 · 오피스텔) 건물 기준시가를 적는다
 const bldManualText = computed({ get: () => (bldManual.value ? bldManual.value.toLocaleString('ko-KR') : ''), set: (v: string) => { bldManual.value = Number(String(v).replace(/\D/g, '')) || 0; } });
 
 /** 주소 끝의 '2동 501호' · '101동 1502호' 를 뗀다 */
 const unitOf = (a: string) => { const m = /(?:([\dA-Za-z가-힣]+)동\s*)?(?:제?\s*\d+층\s*)?(?:제?\s*)?(\d{2,5})호/.exec(a); return { dong: m?.[1] ?? '', ho: m?.[2] ?? '' }; };
-watch(pickId, (id) => {
-  const a = items.value.find((x) => x.id === id); if (!a) return;
-  addr.value = a.address; const u = unitOf(a.address); dongNo.value = u.dong; hoNo.value = u.ho;
-  kind.value = a.propertyType || ''; areaM2.value = a.buildingAreaM2 || 0; landM2.value = a.landAreaM2 || 0;
+/** 물건정보(요약 칸)에 적힌 값을 채운다 — 대지권 · 전용 · 공급면적 · 동호(2026-12-01 사용자 '우리 대지권 면적 갖고 올 수 있잖아') */
+const fillFromItem = (a: AuctionDetail, withAddr: boolean) => {
+  const sv = (k: string) => String(a.basicSummary?.[k] ?? '').trim();
+  const sn = (k: string) => { const v = parseFloat(sv(k).replace(/[^\d.]/g, '')); return Number.isFinite(v) ? v : 0; };
+  if (withAddr) addr.value = a.address;
+  const u = unitOf(a.address); dongNo.value = sv('sum.dong').replace(/동$/, '') || u.dong; hoNo.value = sv('sum.ho').replace(/호$/, '') || u.ho;
+  kind.value = a.propertyType || ''; areaM2.value = sn('sum.exclusiveArea') || a.buildingAreaM2 || 0; landM2.value = sn('sum.landArea') || a.landAreaM2 || 0;
+  supplyM2.value = sn('sum.supplyArea');
   if (!sale.value && a.expectedSaleValue) sale.value = a.expectedSaleValue;
+};
+let skipAuto = false;
+watch(pickId, (id) => { const a = items.value.find((x) => x.id === id); if (!a) return; skipAuto = true; fillFromItem(a, true); void lookup(); });
+/** 주소만 적어도 — 내 선정물건 중 같은 주소(번지까지)가 있으면 그 물건 값을 채운다 */
+const norm = (v: string) => v.replace(/\s+/g, '').replace(/^(서울|인천|경기|부산|대구|광주|대전|울산|세종|강원|충북|충남|전북|전남|경북|경남|제주)[^\s]*?(시|도)?/, '');
+const lotKey = (v: string) => { const m = /([가-힣0-9]+(?:동|리|가|로|길))\s*(산?\d+(?:-\d+)?)/.exec(v); return m ? `${m[1]}${m[2]}` : norm(v); };
+const itemOfAddr = (v: string) => { const k = lotKey(v); return k ? items.value.find((a) => lotKey(a.address) === k) : undefined; };
+// 주소 · 동 · 호를 적고 손을 멈추면 바로 조회(조회 단추 안 눌러도)
+let autoT = 0;
+watch([addr, dongNo, hoNo], () => {
+  if (skipAuto) { skipAuto = false; return; }
+  window.clearTimeout(autoT);
+  autoT = window.setTimeout(() => { if (/\d/.test(addr.value)) void lookup(); }, 900);
 });
 
 // ===== 공식 자료 =====
@@ -55,6 +77,15 @@ const lookup = async () => {
     ]);
     aptPrice.value = ap; land.value = lp; useYear.value = bf?.year ?? 0;
     if (ap?.areaM2 && !areaM2.value) areaM2.value = ap.areaM2;
+    if (ap && !kind.value) kind.value = '공동주택';
+    // 내 선정물건에 같은 주소가 있으면 대지권 · 면적을 거기서(고르지 않고 주소만 적었을 때)
+    if (!pickId.value) { const hit = itemOfAddr(addr.value); if (hit) fillFromItem(hit, false); }
+    // 전용 · 공급 — 건축물대장 전유공용면적(우리 DB 단지 문서 · 호실 캐시)
+    if (!supplyM2.value || !areaM2.value) {
+      const full = /호/.test(addr.value) ? addr.value : `${addr.value}${dongNo.value ? ` ${dongNo.value}동` : ''}${hoNo.value ? ` ${hoNo.value}호` : ''}`;
+      const ca = await getComplexAreas(full).catch(() => null);
+      if (ca?.mine) { if (!supplyM2.value) supplyM2.value = Math.round(ca.mine.supply * 100) / 100; if (!areaM2.value) areaM2.value = Math.round(ca.mine.exclusive * 100) / 100; }
+    }
     if (!ap) err.value = '공동주택가격을 찾지 못했습니다 — 공동주택이 아니면 아래에 건물 기준시가를 적어 주세요.';
   } finally { loading.value = false; }
 };
@@ -86,116 +117,130 @@ const copy = async () => { try { await navigator.clipboard.writeText(contract.va
 </script>
 
 <template>
-  <section class="lc">
-    <!-- 대출 · 월세계산기와 같은 꼴 — 왼쪽 입력 · 오른쪽 계산결과, 두 카드 아래 끝 맞춤(규칙) -->
-    <div class="lc-card">
-      <h3 class="lc-ttl"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="m9 14 6-6" /><circle cx="9.5" cy="8.5" r="1" /><circle cx="14.5" cy="13.5" r="1" /></svg>입력</h3>
-
-      <h4 class="first">물건</h4>
-      <div class="lc-row"><span class="lc-k">선정물건</span><select v-model="pickId" class="lc-in wide l"><option value="">직접 적기</option><option v-for="a in items" :key="a.id" :value="a.id">{{ a.caseNumber }} · {{ a.address }}</option></select></div>
-      <div class="lc-row"><span class="lc-k">주소</span><input v-model="addr" class="lc-in wide l" placeholder="지번 또는 도로명 — 예) 인천 미추홀구 주안동 844-29" /></div>
-      <div class="lc-row"><span class="lc-k">동 · 호</span><div class="lc-inw"><input v-model="dongNo" class="lc-in sm l" placeholder="동(없으면 비움)" /><input v-model="hoNo" class="lc-in sm l" placeholder="호" /></div></div>
-      <div class="lc-row"><span class="lc-k">물건종류</span><input v-model="kind" class="lc-in l" placeholder="다세대 · 아파트 · 상가" /></div>
-      <div class="lc-row"><span class="lc-k">전용면적</span><div class="lc-inw"><input v-model.number="areaM2" class="lc-in" inputmode="decimal" /><i>㎡</i></div></div>
-      <div class="lc-row"><span class="lc-k" /><div class="lc-inw"><button type="button" class="lc-go" :disabled="loading" @click="lookup">{{ loading ? '조회 중' : '공식 자료 조회' }}</button><small class="lc-eq">공동주택가격 · 개별공시지가 · 건축물대장</small></div></div>
-      <p v-if="err" class="lc-sub warn">{{ err }}</p>
-
-      <h4>매도가</h4>
-      <div class="lc-row"><span class="lc-k">매도가</span><div class="lc-inw"><input v-model="saleText" class="lc-in" inputmode="numeric" placeholder="300,000,000" /><i>원</i><small class="lc-eq">{{ sale ? `${man(sale)}원` : '' }}</small></div></div>
-      <div class="lc-row"><span class="lc-k">부가세</span><div class="lc-seg"><button type="button" :class="{ on: vatIn }" @click="vatIn = true">매도가에 포함</button><button type="button" :class="{ on: !vatIn }" @click="vatIn = false">따로 붙임</button></div></div>
-
-      <h4>공식 자료</h4>
-      <div class="lc-row"><span class="lc-k">사용승인</span><b class="lc-val">{{ useYear ? `${useYear}년` : '—' }}</b></div>
-      <div class="lc-row"><span class="lc-k">공동주택가격</span><b class="lc-val">{{ aptPrice ? `${won(aptPrice.price)}원` : '—' }}<small v-if="aptPrice">{{ aptPrice.year }}년 · 기준시가 합계</small></b></div>
-      <div class="lc-row"><span class="lc-k">㎡당 공시지가</span><b class="lc-val">{{ land ? `${won(land.price)}원` : '—' }}<small v-if="land">{{ land.year }}년</small></b></div>
-      <div class="lc-row"><span class="lc-k">대지권 면적</span><div class="lc-inw"><input v-model.number="landM2" class="lc-in" inputmode="decimal" /><i>㎡</i><small class="lc-eq">등기부 '대지권의 비율'</small></div></div>
-      <div v-if="!aptPrice" class="lc-row"><span class="lc-k">건물 기준시가</span><div class="lc-inw"><input v-model="bldManualText" class="lc-in" inputmode="numeric" /><i>원</i><small class="lc-eq">공동주택이 아니면 적기</small></div></div>
-    </div>
-
-    <div class="lc-card">
-      <h3 class="lc-ttl"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>계산결과<em :class="['lc-chip', verdict.taxable ? 'tax' : 'free']">{{ verdict.taxable ? '과세' : '면세' }}</em><small class="why">{{ verdict.why }} · 매매사업자가 팔 때</small></h3>
-      <div class="lc-kpis">
-        <div class="lc-kpi"><span>건물 비율</span><b>{{ ratioB ? pct(ratioB) : '—' }}</b><small>토지 {{ ratioB ? pct(1 - ratioB) : '—' }}</small></div>
-        <div class="lc-kpi"><span>부가세(10%)</span><b class="red">{{ base ? `${man(base.vat)}원` : '—' }}</b><small>{{ base ? `${won(base.vat)}원` : '기준 원칙' }}</small></div>
-        <div class="lc-kpi"><span>토지 공급가액</span><b>{{ base ? `${man(base.land)}원` : '—' }}</b><small>{{ base ? `${won(base.land)}원` : '' }}</small></div>
-        <div class="lc-kpi"><span>건물 공급가액</span><b>{{ base ? `${man(base.bld)}원` : '—' }}</b><small>{{ base ? `${won(base.bld)}원` : '' }}</small></div>
+  <section class="vt">
+    <div class="vt-two">
+      <!-- 1 · 물건 (왼쪽) · 2 · 공식 자료 (오른쪽) — 두 카드 아래 끝 맞춤(규칙) -->
+      <div class="lc-card">
+        <h3 class="lc-ttl"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18" /><path d="M5 21V8l7-4 7 4v13" /><path d="M10 21v-5h4v5" /></svg>물건<em class="tg in">적는 칸</em></h3>
+        <div class="lc-row"><span class="lc-k">선정물건</span><select v-model="pickId" class="lc-in wide l"><option value="">직접 적기</option><option v-for="a in items" :key="a.id" :value="a.id">{{ a.caseNumber }} · {{ a.address }}</option></select></div>
+        <p class="lc-sub">고르면 물건정보의 주소 · 동호 · 전용 · 공급면적 · 대지권 면적이 채워집니다.</p>
+        <div class="lc-row"><span class="lc-k">주소</span><input v-model="addr" class="lc-in wide l" placeholder="지번 또는 도로명 — 예) 인천 미추홀구 주안동 844-29" /></div>
+        <div class="lc-row"><span class="lc-k">동 · 호</span><div class="lc-inw"><input v-model="dongNo" class="lc-in sm l" placeholder="동(없으면 비움)" /><input v-model="hoNo" class="lc-in sm l" placeholder="호" /></div></div>
+        <div class="lc-row"><span class="lc-k">매도가</span><div class="lc-inw"><input v-model="saleText" class="lc-in" inputmode="numeric" placeholder="300,000,000" /><i>원</i><small class="lc-eq">{{ sale ? `${man(sale)}원` : '' }}</small></div></div>
+        <div class="lc-row"><span class="lc-k">부가세</span><div class="lc-seg"><button type="button" :class="{ on: vatIn }" @click="vatIn = true">매도가에 포함</button><button type="button" :class="{ on: !vatIn }" @click="vatIn = false">따로 붙임</button></div></div>
+        <div class="lc-row"><span class="lc-k">취득 · 양도년도</span><div class="lc-inw"><input v-model.number="acqYear" class="lc-in sm" inputmode="numeric" /><input v-model.number="saleYear" class="lc-in sm" inputmode="numeric" /></div></div>
+        <div class="lc-row"><span class="lc-k">물건종류</span><input v-model="kind" class="lc-in l" placeholder="다세대 · 아파트 · 상가" /></div>
+        <div class="lc-row"><span class="lc-k" /><div class="lc-inw"><button type="button" class="lc-go" :disabled="loading" @click="lookup">{{ loading ? '조회 중' : '조회' }}</button><small class="lc-eq">공동주택가격 · 개별공시지가 · 건축물대장</small></div></div>
+        <p v-if="err" class="lc-sub warn">{{ err }}</p>
       </div>
 
-      <h4>기준시가</h4>
-      <dl class="lc-kv">
-        <dt>토지 = 대지권 × ㎡당 공시지가</dt><dd>{{ landBase ? `${won(landBase)}원` : '—' }}</dd>
-        <dt>건물 = {{ aptPrice ? '공동주택가격 − 토지' : '적은 값' }}</dt><dd>{{ bldBase ? `${won(bldBase)}원` : '—' }}</dd>
-      </dl>
+      <div class="lc-card">
+        <h3 class="lc-ttl"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10l4 4v14H3V3z" /><path d="M7 12h10M7 16h6" /></svg>공식 자료<em class="tg auto">자동</em><small class="why">공동주택가격 · 개별공시지가(국토교통부) · 건축물대장</small></h3>
+        <div class="vt-facts">
+          <div><span>용도</span><b>{{ kind || '—' }}</b></div>
+          <div><span>사용승인년도</span><b>{{ useYear || '—' }}</b></div>
+          <div><span>전용면적</span><div class="inw"><input v-model.number="areaM2" inputmode="decimal" /><i>㎡</i></div></div>
+          <div><span>공급면적</span><div class="inw"><input v-model.number="supplyM2" inputmode="decimal" /><i>㎡</i></div></div>
+          <div><span>대지권 면적<em class="tg in">고칠 수 있음</em></span><div class="inw"><input v-model.number="landM2" class="in" inputmode="decimal" placeholder="등기부 대지권" /><i>㎡</i></div></div>
+          <div><span>㎡당 공시지가</span><b>{{ land ? `${won(land.price)}원` : '—' }}<small v-if="land">{{ land.year }}년</small></b></div>
+          <div class="w2"><span>공동주택가격(기준시가 합계)</span><b>{{ aptPrice ? `${won(aptPrice.price)}원` : '—' }}<small v-if="aptPrice">{{ aptPrice.year }}년</small></b></div>
+          <div v-if="!aptPrice" class="w2"><span>건물 기준시가 — 공동주택이 아니면 적기</span><div class="inw"><input v-model="bldManualText" class="in" inputmode="numeric" /><i>원</i></div></div>
+        </div>
+        <table class="vt-tbl base">
+          <thead><tr><th class="l">기준시가</th><th>금액</th><th>비율</th></tr></thead>
+          <tbody>
+            <tr><td class="l">토지 기준시가<small>대지권 × ㎡당 공시지가</small></td><td>{{ landBase ? `${won(landBase)}원` : '—' }}</td><td>{{ ratioB ? pct(1 - ratioB) : '—' }}</td></tr>
+            <tr><td class="l">건물 기준시가<small>{{ aptPrice ? '공동주택가격 − 토지 기준시가' : '적은 값' }}</small></td><td>{{ bldBase ? `${won(bldBase)}원` : '—' }}</td><td>{{ ratioB ? pct(ratioB) : '—' }}</td></tr>
+            <tr class="sum"><td class="l">기준시가 합계</td><td>{{ totalBase ? `${won(totalBase)}원` : '—' }}</td><td>{{ ratioB ? '100.00%' : '—' }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
 
-      <h4>기준 원칙으로 나누기</h4>
-      <dl v-if="base" class="lc-kv">
-        <dt>토지 공급가액</dt><dd>{{ won(base.land) }}원</dd>
-        <dt>건물 공급가액</dt><dd>{{ won(base.bld) }}원</dd>
-        <dt>부가세(10%)</dt><dd class="red">{{ won(base.vat) }}원</dd>
-        <dt class="b">합계</dt><dd class="b">{{ won(base.total) }}원</dd>
-      </dl>
-      <p v-else class="lc-empty">매도가 · 대지권을 적고 [공식 자료 조회]를 누르면 계산합니다</p>
+    <!-- 3 · 자동 계산 결과 -->
+    <div class="lc-card">
+      <h3 class="lc-ttl"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>자동 계산 결과<em class="tg calc">자동 계산</em><em :class="['lc-chip', verdict.taxable ? 'tax' : 'free']">{{ verdict.taxable ? '과세' : '면세' }}</em><small class="why">{{ verdict.why }} · 매매사업자가 팔 때 · 기준시가 비율로 토지 · 건물을 나눔(기준 원칙)</small></h3>
+      <table class="vt-tbl">
+        <thead><tr><th class="l">구분</th><th>건물 비율</th><th>토지 비율</th><th>토지 공급가액</th><th>건물 공급가액</th><th>부가세(10%)</th><th>합계</th></tr></thead>
+        <tbody>
+          <tr v-if="base"><td class="l">기준 원칙</td><td>{{ pct(ratioB) }}</td><td>{{ pct(1 - ratioB) }}</td><td>{{ won(base.land) }}<small>{{ man(base.land) }}</small></td><td>{{ won(base.bld) }}<small>{{ man(base.bld) }}</small></td><td class="vat">{{ won(base.vat) }}<small>{{ man(base.vat) }}</small></td><td>{{ won(base.total) }}<small>{{ man(base.total) }}</small></td></tr>
+          <tr v-if="base && adj && adjPct !== 0" class="adj"><td class="l">계약서 조정<small>건물 {{ adjPct > 0 ? '+' : '−' }}{{ Math.abs(adjPct) }}%</small></td><td>{{ pct(adjRatio) }}</td><td>{{ pct(1 - adjRatio) }}</td><td>{{ won(adj.land) }}<small>{{ man(adj.land) }}</small></td><td>{{ won(adj.bld) }}<small>{{ man(adj.bld) }}</small></td><td class="vat">{{ won(adj.vat) }}<small :class="adj.vat < base.vat ? 'down' : 'up'">{{ adj.vat < base.vat ? '−' : '+' }}{{ won(Math.abs(adj.vat - base.vat)) }}</small></td><td>{{ won(adj.total) }}<small>{{ man(adj.total) }}</small></td></tr>
+          <tr v-if="!base"><td colspan="7" class="vt-empty">매도가 · 대지권 면적을 적고 [조회]하면 계산합니다</td></tr>
+        </tbody>
+      </table>
+      <p class="lc-sub flat">· 부가세를 매도가에 포함하면 매도가 = 토지 + 건물 + 건물 × 10%로 거꾸로 나눕니다. 따로 붙이면 매도가 = 공급가액 합계, 부가세는 따로 붙습니다.</p>
 
-      <h4>계약서로 나누기<small>기준시가 비율과 30% 넘게 다르면 인정되지 않아 30% 안에서만</small></h4>
-      <div class="lc-slide"><input v-model.number="adjPct" type="range" min="-30" max="30" step="1" :disabled="!base" /><div class="lab"><span>건물 −30%</span><span>{{ adjPct === 0 ? '기준 원칙' : `건물 ${adjPct > 0 ? '+' : '−'}${Math.abs(adjPct)}%` }}</span><span>건물 +30%</span></div></div>
-      <dl v-if="adj && base" class="lc-kv">
-        <dt>건물 비율</dt><dd>{{ pct(adjRatio) }}</dd>
-        <dt>토지 · 건물 공급가액</dt><dd>{{ won(adj.land) }}원 · {{ won(adj.bld) }}원</dd>
-        <dt>부가세</dt><dd class="red">{{ won(adj.vat) }}원</dd>
-        <dt>기준 원칙보다</dt><dd :class="adj.vat <= base.vat ? 'down' : 'red'">{{ adj.vat === base.vat ? '—' : `${adj.vat < base.vat ? '−' : '+'}${won(Math.abs(adj.vat - base.vat))}원` }}</dd>
-      </dl>
-      <div class="lc-contract"><b>계약서에 넣을 문구</b><p>{{ contract || '계산하면 여기에 나옵니다' }}</p><button type="button" :disabled="!contract" @click="copy">{{ copied ? '복사됨' : '문구복사' }}</button></div>
-      <p class="lc-sub lc-end">· 부가세를 매도가에 포함하면 매도가 = 토지 + 건물 + 건물 × 10%로 거꾸로 나눕니다. 30% 기준은 부가가치세법 시행령(토지 · 건물 가액 구분이 기준시가 안분가액과 30% 이상 차이 나면 안분 계산)에 따른 것입니다. 실제 신고 전 세무사와 확인해 주세요.</p>
+      <h4>계약서로 나누기<small>토지 · 건물 가액을 계약서에 적으면 그 값 — 기준시가 비율과 30% 넘게 다르면 인정되지 않아 30% 안에서만</small></h4>
+      <div class="vt-adj">
+        <div class="lc-slide"><input v-model.number="adjPct" type="range" min="-30" max="30" step="1" :disabled="!base" /><div class="lab"><span>건물 −30%</span><span>{{ adjPct === 0 ? '기준 원칙' : `건물 ${adjPct > 0 ? '+' : '−'}${Math.abs(adjPct)}%` }}</span><span>건물 +30%</span></div></div>
+        <div class="lc-contract"><b>계약서에 넣을 문구</b><p>{{ contract || '계산하면 여기에 나옵니다' }}</p><button type="button" :disabled="!contract" @click="copy">{{ copied ? '복사됨' : '문구복사' }}</button></div>
+      </div>
+      <p class="lc-sub flat">· 30% 기준은 부가가치세법 시행령(토지 · 건물 가액 구분이 기준시가 안분가액과 30% 이상 차이 나면 안분 계산)에 따른 것입니다. 실제 신고 전 세무사와 확인해 주세요.</p>
     </div>
   </section>
 </template>
 
 <style scoped>
-/* 대출계산기(LoanCalcPanel) · 월세계산기와 같은 꼴 — 줄마다 이름 칸 폭 하나(--lab), 32 칸, 회색 단추 묶음, 요약 타일 */
-.lc { --lab: 104px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
+/* 대출 · 월세계산기와 같은 부품 — 줄마다 이름 칸 폭 하나(--lab), 32 칸, 회색 단추 묶음, 표 모서리 8 */
+.vt { --lab: 112px; display: grid; gap: 12px; }
+.vt-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
 .lc-card { background: #fff; border-radius: 12px; padding: 18px 22px; display: flex; flex-direction: column; min-width: 0; }
-.lc-ttl { margin: 0 0 14px; display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; color: #111827; }
+.lc-ttl { margin: 0 0 14px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 16px; font-weight: 800; color: #111827; }
 .lc-ttl svg { color: #1f3a72; flex: none; }
 .lc-ttl .why { font-size: 12px; font-weight: 400; color: #6b7280; }
+.tg { font-style: normal; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 1px 6px; margin-left: 4px; }
+.tg.in { background: #fff4d6; color: #92400e; } .tg.auto { background: #e6f6ec; color: #15803d; } .tg.calc { background: #fdecec; color: #c92a2a; }
 .lc-chip { font-style: normal; font-size: 12px; font-weight: 800; border-radius: 4px; padding: 2px 7px; }
 .lc-chip.tax { background: #fdecec; color: #c92a2a; } .lc-chip.free { background: #e9f7ef; color: #15803d; }
 h4 { display: flex; align-items: baseline; gap: 8px; margin: 18px 0 10px; padding-top: 14px; border-top: 1px solid #eef1f6; font-size: 15px; font-weight: 800; color: #111827; }
 h4 small { font-size: 12px; font-weight: 400; color: #6b7280; }
-h4.first { margin-top: 0; padding-top: 0; border-top: 0; }
 .lc-row { display: grid; grid-template-columns: var(--lab) minmax(0, 1fr); align-items: center; gap: 10px; margin-bottom: 8px; min-height: 32px; }
 .lc-k { font-size: 13px; font-weight: 700; color: #4b5563; white-space: nowrap; }
 .lc-inw { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; }
 .lc-in { width: 180px; flex: none; box-sizing: border-box; height: 32px; border: 1px solid #dde3ee; border-radius: 6px; padding: 0 40px 0 11px; font: inherit; font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; background: #fff; color: #111827; min-width: 0; }
 .lc-in.l { text-align: left; padding-right: 11px; }
 .lc-in.wide { width: 100%; }
-.lc-in.sm { width: 120px; }
+.lc-in.sm { width: 120px; padding-right: 11px; }
 .lc-inw > i { position: absolute; left: 180px; transform: translateX(calc(-100% - 10px)); font-style: normal; font-size: 12px; color: #6b7280; pointer-events: none; }
 .lc-eq { font-size: 13px; color: #6b7280; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lc-val { font-size: 14px; font-weight: 700; color: #111827; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 8px; }
-.lc-val small { font-size: 12px; font-weight: 400; color: #6b7280; }
-.lc-go { height: 32px; padding: 0 16px; border: 0; border-radius: 6px; background: #1f3a72; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; flex: none; }
+.lc-go { height: 32px; padding: 0 22px; border: 0; border-radius: 6px; background: #1f3a72; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; flex: none; }
 .lc-go:disabled { opacity: .5; }
 .lc-seg { display: flex; gap: 4px; background: #f3f5f9; border-radius: 6px; padding: 3px; }
 .lc-seg button { flex: 1 1 0; min-width: 0; height: 26px; padding: 0 8px; border: 1px solid transparent; border-radius: 5px; background: transparent; font: inherit; font-size: 13px; font-weight: 700; color: #6b7280; cursor: pointer; white-space: nowrap; }
 .lc-seg button.on { background: #fff; color: #2b6df3; border-color: #2b6df3; box-shadow: 0 1px 3px rgba(43, 109, 243, .18); }
 .lc-sub { margin: -2px 0 8px calc(var(--lab) + 10px); font-size: 12px; color: #6b7280; line-height: 1.55; }
+.lc-sub.flat { margin: 8px 0 0; }
 .lc-sub.warn { color: #b45309; }
-.lc-end { margin: auto 0 0; padding-top: 12px; }
-.lc-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.lc-kpi { background: #f6f8fb; border-radius: 8px; padding: 12px 14px; display: grid; gap: 2px; text-align: center; }
-.lc-kpi span { font-size: 13px; color: #4b5563; }
-.lc-kpi b { font-size: 20px; font-weight: 800; color: #2b6df3; font-variant-numeric: tabular-nums; }
-.lc-kpi b.red { color: #c92a2a; }
-.lc-kpi small { font-size: 12px; color: #6b7280; font-variant-numeric: tabular-nums; }
-.lc-kv { display: grid; grid-template-columns: 1fr auto; margin: 0; row-gap: 8px; align-items: center; }
-.lc-kv dt { font-size: 13px; color: #4b5563; } .lc-kv dd { margin: 0; text-align: right; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.lc-kv .b { font-weight: 800; color: #111827; } .lc-kv dd.b { color: #2b6df3; } .lc-kv dd.red { color: #c92a2a; } .lc-kv dd.down { color: #15803d; }
-.lc-empty { margin: 0; padding: 14px 0; text-align: center; font-size: 13px; color: #6b7280; }
+/* 공식 자료 — 두 칸 격자 */
+.vt-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin-bottom: 14px; }
+.vt-facts > div { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.vt-facts > div.w2 { grid-column: span 2; }
+.vt-facts span { font-size: 13px; font-weight: 700; color: #4b5563; }
+.vt-facts b { height: 32px; display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 0 11px; border-radius: 6px; background: #f3faf5; border: 1px solid #d4eedc; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vt-facts b small { font-size: 12px; font-weight: 400; color: #6b7280; }
+.inw { position: relative; }
+.inw input { width: 100%; box-sizing: border-box; height: 32px; border: 1px solid #dde3ee; border-radius: 6px; padding: 0 34px 0 11px; font: inherit; font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; background: #fff; }
+.inw input.in { background: #fffbea; border-color: #f1d98a; }
+.inw i { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 12px; color: #6b7280; pointer-events: none; }
+/* 표 — 모서리 8, 칸 선은 위쪽(규칙) */
+.vt-tbl { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #e3e8f0; border-radius: 8px; overflow: hidden; font-variant-numeric: tabular-nums; }
+.vt-tbl th { padding: 8px 12px; background: #f7f9fc; border-bottom: 1px solid #e3e8f0; font-size: 12.5px; font-weight: 700; color: #4b5563; text-align: right; white-space: nowrap; }
+.vt-tbl td { padding: 10px 12px; border-top: 1px solid #f0f2f7; text-align: right; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.vt-tbl tbody tr:first-child td { border-top: 0; }
+.vt-tbl td small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: #6b7280; }
+.vt-tbl :is(th, td).l { text-align: left; }
+.vt-tbl td.vat { color: #c92a2a; }
+.vt-tbl small.down { color: #15803d; } .vt-tbl small.up { color: #c92a2a; }
+.vt-tbl tr.sum td { background: #f7f9fc; color: #2b6df3; }
+.vt-tbl tr.adj td { background: #f5f8ff; }
+.vt-tbl.base { margin-top: auto; }
+.vt-empty { text-align: center !important; color: #6b7280; font-weight: 400 !important; font-size: 13px !important; padding: 22px 0 !important; }
+.vt-adj { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
 .lc-slide input { width: 100%; accent-color: #1f3a72; }
-.lc-slide .lab { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 12px; color: #6b7280; }
-.lc-contract { margin-top: 12px; border: 1px dashed #b9cdf7; border-radius: 8px; padding: 12px 14px; background: #f7faff; font-size: 13px; line-height: 1.7; color: #1f2a44; }
+.lc-slide .lab { display: flex; justify-content: space-between; font-size: 12px; color: #6b7280; }
+.lc-contract { border: 1px dashed #b9cdf7; border-radius: 8px; padding: 12px 14px; background: #f7faff; font-size: 13px; line-height: 1.7; color: #1f2a44; }
 .lc-contract p { margin: 4px 0 8px; }
 .lc-contract button { height: 28px; padding: 0 12px; border: 1px solid #dde3ee; border-radius: 6px; background: #fff; font: inherit; font-size: 12px; font-weight: 700; color: #1f3a72; cursor: pointer; }
 .lc-contract button:disabled { opacity: .5; cursor: default; }
-@media (max-width: 900px) { .lc { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .vt-two, .vt-adj { grid-template-columns: minmax(0, 1fr); } .vt-tbl { display: block; overflow-x: auto; } }
 </style>
