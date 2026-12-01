@@ -6416,6 +6416,11 @@ const cmpDraw = () => {
     mv.pin(me, { className: 'cmp-bub me', html: `<div class="cb"><b><span class="nm" title="${nm}">${nm}</span></b><span>선정물건</span></div>`, z: 500, interactive: false });
   }
   if (!isApartment.value && cmpLevel.value >= CMP_LV_MYDONG) cmpDrawDongCards(mv, cmpLevel.value === CMP_LV_MYDONG);
+  // 낙찰 물건 빨간 점(운영진 · 빌라, 시세분석 낙찰 점과 같은 색 · 크기) — 같은 지번에 비교 건물 점이 있으면 오른쪽으로 비켜 찍는다
+  if (!isApartment.value && isOperator.value && cmpLevel.value <= CMP_LV_MYDONG) {
+    const bld = new Set(rows.map((r) => `${r.umdNm}|${r.jibun.replace(/\s+/g, '')}`));
+    Object.entries(cmpAucPts.value).forEach(([k, v]) => { if (v) mv.dot({ lat: v.lat, lng: v.lng }, { ...TRADE_DOT, color: '#e03131', dx: bld.has(k) ? 8 : 0, z: 25 }); });
+  }
   if (cmpPopKey && !isApartment.value && cmpLevel.value <= CMP_LV_CARD) { const pr = rows.find((x) => cmpKeyOf(x) === cmpPopKey); if (pr) cmpOpenPop(mv, pr); else cmpPopKey = ''; }
   // 지도 맞추기는 범위를 바꿀 때만 — 필터(유사도 · 기간 …)로 말풍선이 바뀔 때마다 다시 맞춰 지도가 출렁였다(2026-11-12 사용자 '말풍선만 사라지면 되잖아')
   // 반경이면 그 원에, 읍면동이면 처음 그린 건물들에
@@ -6566,6 +6571,10 @@ let cmpFactsRun = 0;
 /** 최근 2년 안 낙찰이 있는 건물('동|지번') — 운영진 · 빌라만(낙찰 자료가 마이, 2026-12-01 사용자 시안 A) */
 const cmpAucLots = ref<Set<string>>(new Set());
 const cmpAucDongs = new Set<string>();
+/** 2년 안 낙찰 지번의 좌표 · 건수 — 지도에 빨간 점(운영진 · 빌라) */
+const cmpAucPts = ref<Record<string, { lat: number; lng: number; n: number } | null>>({});
+let cmpDrawT = 0;
+const cmpDrawSoon = () => { window.clearTimeout(cmpDrawT); cmpDrawT = window.setTimeout(() => cmpDraw(), 250); };
 watch(() => (isOperator.value && webEmbed && !isApartment.value ? [...new Set(cmpViewRows.value.map((r) => r.umdNm).filter(Boolean))].join(',') : ''), async (ds) => {
   const sido = supRegion.value?.sido ?? ''; if (!ds || !sido) return;
   const d2 = new Date(); d2.setFullYear(d2.getFullYear() - 2);
@@ -6574,6 +6583,14 @@ watch(() => (isOperator.value && webEmbed && !isApartment.value ? [...new Set(cm
     if (cmpAucDongs.has(dong)) continue; cmpAucDongs.add(dong);
     const list = await auctionsOfDong(sido, dong).catch(() => []);
     const next = new Set(cmpAucLots.value); list.filter((a) => a.lot && a.ymd >= from).forEach((a) => next.add(`${dong}|${a.lot}`));
+    // 지도 점(시험 2026-12-01, 기점 restore-261201-before-auc-dots) — 지번마다 한 점, 좌표는 건물 좌표 캐시(complexPointOf)
+    const lots = [...new Set(list.filter((a) => a.lot && a.ymd >= from).map((a) => a.lot))];
+    void cmpPool(lots, 6, cmpRun, async (lot) => {
+      const k = `${dong}|${lot}`; if (k in cmpAucPts.value) return;
+      const pt = await complexPointOf(`${sido} ${supRegion.value?.sigungu ?? ''} ${dong} ${lot}`).catch(() => null);
+      const n = list.filter((a) => a.lot === lot && a.ymd >= from).length;
+      cmpAucPts.value = { ...cmpAucPts.value, [k]: pt ? { ...pt, n } : null }; cmpDrawSoon();
+    });
     if (next.size !== cmpAucLots.value.size) { cmpAucLots.value = next; cmpDraw(); }
   }
 }, { immediate: true });
@@ -10374,7 +10391,7 @@ const goBack = () => router.back();
                   <KakaoMapTools v-if="cmpTools" :k="cmpTools.k" :map="cmpTools.map" :near="cmpMePoint" />
                   <button v-if="!cmpFs" type="button" class="fs-btn" aria-label="지도 전체화면으로 보기" @click="cmpFs = true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>전체화면</button>
                   <!-- 범례 — 시세분석 지도처럼 왼쪽 아래(2026-11-11) -->
-                  <div class="cmp-map-legend"><span><i class="dot me" />선정물건</span><span v-if="isOperator && !isApartment && cmpAucLots.size"><i class="leg-auc" />2년 안 낙찰</span><span><i class="dot" />비교 {{ cmpN }}</span><span><i class="ring dash" />읍면동 경계</span><span v-if="cmpRange !== 'dong'"><i class="ring dash blue" />반경 {{ (cmpRange as number) >= 1000 ? `${(cmpRange as number) / 1000}km` : `${cmpRange}m` }}</span></div>
+                  <div class="cmp-map-legend"><span><i class="dot me" />선정물건</span><span v-if="isOperator && !isApartment && cmpAucLots.size"><i class="leg-auc" />2년 안 낙찰(점 · 평단가 옆)</span><span><i class="dot" />비교 {{ cmpN }}</span><span><i class="ring dash" />읍면동 경계</span><span v-if="cmpRange !== 'dong'"><i class="ring dash blue" />반경 {{ (cmpRange as number) >= 1000 ? `${(cmpRange as number) / 1000}km` : `${cmpRange}m` }}</span></div>
                   <p v-if="!cmpRows.some((r) => r.point)" class="cmp-wait">{{ supLoaded ? `${cmpN} 위치를 찾는 중입니다…` : '실거래를 받는 중입니다…' }}</p>
                 </div>
                 <aside v-if="cmpFs" class="cmp-fs-list">
