@@ -83,30 +83,21 @@ const numT = (r: { value: number }) => computed({ get: () => (r.value ? r.value.
 const equityT = numT(equityMan); const pyT = numT(pyeongPrice);
 /** 자금 막대 — 시세 + 취득세 + 부대비용 = 자기자본 + 대출 */
 const bar = computed(() => {
-  const t = P.value + acq.value + fee.value; if (!(t > 0)) return [];
-  return [{ k: '자기자본', v: equityMan.value, c: 'eq' }, { k: '대출', v: loan.value, c: 'ln' }].map((x) => ({ ...x, w: Math.min(100, (x.v / t) * 100) }));
+  const t = equityMan.value + loan.value; if (!(t > 0)) return [];
+  return [{ k: '자기자본', v: equityMan.value, c: 'eq' }, { k: '대출', v: loan.value, c: 'ln' }].filter((x) => x.v > 0).map((x) => ({ ...x, w: (x.v / t) * 100 }));
 });
 </script>
 
 <template>
   <section class="iv">
-    <!-- 한눈에 — 큰 숫자 · 추천 평형 · 요약 -->
-    <div class="iv-hero">
-      <div class="iv-main">
-        <span class="cap">매수 가능한 KB시세 상한</span>
-        <b class="big">{{ P > 0 ? won(P) : '—' }}</b>
-        <small>LTV {{ ltv }}% 적용{{ capHit ? ` · 금액 상한 ${won(capOf(P))}에 걸림` : '' }} · 취득세 · 부대비용 포함</small>
-      </div>
-      <div class="iv-guide">
-        <span class="cap">추천 평형 · 거주 가이드</span>
-        <b v-if="guide" class="mid">{{ guide.text }}</b>
-        <b v-else class="mid dim">{{ kind === 'house' ? '지역 평당가를 입력하면 나옵니다' : '주거용만 계산합니다' }}</b>
-        <small v-if="guide">평당 {{ won(pyeongPrice) }} 기준 · 약 {{ guide.py.toFixed(1) }}평</small>
-      </div>
-      <div class="iv-mini">
-        <div><span>대출</span><b>{{ won(loan) }}</b></div>
-        <div><span>월 원리금</span><b>{{ won(monthly) }}</b></div>
-        <div><span>필요 연소득</span><b>{{ won(needIncome) }}</b></div>
+    <!-- 한눈에 — 시장분석 요약 칸과 같은 꼴(흰 카드 안 회색 타일, 가운데 정렬, 파란 숫자). 색 띠 · 그라데이션 쓰지 않기(2026-12-01 사용자) -->
+    <div class="iv-card iv-top">
+      <div class="iv-tiles">
+        <div class="iv-tile main"><span>매수 가능한 KB시세 상한</span><b>{{ P > 0 ? won(P) : '—' }}</b><small>LTV {{ ltv }}%{{ capHit ? ' · 금액 상한' : '' }} · 취득세 · 부대비용 포함</small></div>
+        <div class="iv-tile"><span>추천 평형 · 거주 가이드</span><b :class="{ dim: !guide }">{{ guide ? guide.text : '—' }}</b><small>{{ guide ? `평당 ${won(pyeongPrice)} 기준` : kind === 'house' ? '지역 평당가를 입력하면 나옵니다' : '주거용만 계산합니다' }}</small></div>
+        <div class="iv-tile"><span>대출 가능액</span><b>{{ won(loan) }}</b><small>자기자본 {{ won(equityMan) }}</small></div>
+        <div class="iv-tile"><span>월 원리금</span><b>{{ won(monthly) }}</b><small>{{ years }}년 · {{ ratePct }}%</small></div>
+        <div class="iv-tile"><span>필요 연소득</span><b>{{ won(needIncome) }}</b><small>DSR 40% · 다른 대출 없을 때</small></div>
       </div>
     </div>
 
@@ -139,8 +130,8 @@ const bar = computed(() => {
 
       <div class="iv-card">
         <h3 class="iv-ttl"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>자금 구성</h3>
-        <div class="iv-bar"><span v-for="b in bar" :key="b.k" :class="b.c" :style="{ width: `${b.w}%` }" /></div>
-        <div class="iv-leg"><span><i class="eq" />자기자본</span><span><i class="ln" />대출</span></div>
+        <div class="iv-bar"><span v-for="b in bar" :key="b.k" :class="b.c" :style="{ width: `${b.w}%` }"><em v-if="b.w >= 12">{{ Math.round(b.w) }}%</em></span></div>
+        <div class="iv-leg"><span v-for="b in bar" :key="b.k"><i :class="b.c" />{{ b.k }} <b>{{ Math.round(b.w) }}%</b> · {{ won(b.v) }}</span></div>
         <dl class="iv-kv">
           <dt>자기자본(실투자금)</dt><dd>{{ won(equityMan) }}</dd>
           <dt>대출 가능액(LTV {{ ltv }}%{{ capHit ? ' · 상한' : '' }})</dt><dd>{{ won(loan) }}</dd>
@@ -163,21 +154,15 @@ const bar = computed(() => {
 
 <style scoped>
 .iv { display: grid; gap: 12px; }
-/* 한눈에 */
-.iv-hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, .9fr); gap: 12px; }
-.iv-main, .iv-guide, .iv-mini { border-radius: 12px; padding: 20px 22px; display: grid; gap: 6px; align-content: center; }
-.iv-main { background: #fff; box-shadow: inset 4px 0 0 #2b6df3; }   /* 우리 꼴 — 흰 카드 · 파란 숫자(남색 그라데이션 뺌) */
-
-.iv-main .big { font-size: 32px; font-weight: 800; letter-spacing: -.5px; color: #2b6df3; font-variant-numeric: tabular-nums; }
-.iv-main small { font-size: 12px; color: #6b7280; }
-.iv-guide { background: #fff; }
-.iv-guide .mid { font-size: 22px; font-weight: 800; color: #1f3a72; }
-.iv-guide .mid.dim { font-size: 15px; font-weight: 600; color: #9ca3af; }
-.iv-guide small { font-size: 12px; color: #6b7280; }
-.cap { font-size: 13px; font-weight: 700; color: #4b5563; }
-.iv-mini { background: #fff; gap: 10px; }
-.iv-mini > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.iv-mini span { font-size: 13px; color: #6b7280; } .iv-mini b { font-size: 16px; font-weight: 800; color: #111827; font-variant-numeric: tabular-nums; }
+/* 한눈에 — 시장분석 요약 칸 꼴 */
+.iv-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.iv-tile { background: #f6f8fb; border-radius: 8px; padding: 14px 12px; display: grid; gap: 3px; text-align: center; align-content: center; min-width: 0; }
+.iv-tile span { font-size: 13px; color: #4b5563; }
+.iv-tile b { font-size: 20px; font-weight: 800; color: #2b6df3; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.iv-tile b.dim { color: #9ca3af; }
+.iv-tile.main { background: #e8f0ff; }   /* 핵심 칸만 단색(연파랑) — 띠 · 그라데이션 없이 */
+.iv-tile.main b { font-size: 24px; }
+.iv-tile small { font-size: 12px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 아래 두 카드 — 아래 끝 맞춤(규칙) */
 .iv-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
 .iv-card { background: #fff; border-radius: 12px; padding: 18px 22px; display: flex; flex-direction: column; min-width: 0; }
@@ -209,13 +194,13 @@ h4 { margin: 18px 0 10px; padding-top: 14px; border-top: 1px solid #eef1f6; font
 .fld { display: grid; gap: 4px; align-content: start; min-width: 0; }
 .fld > span { font-size: 13px; font-weight: 700; color: #4b5563; }
 /* 자금 구성 */
-.iv-bar { display: flex; gap: 2px; height: 16px; border-radius: 6px; overflow: hidden; background: #eef1f6; }
-.iv-bar span { display: block; height: 100%; }
+.iv-bar { display: flex; gap: 2px; height: 22px; border-radius: 6px; overflow: hidden; background: #eef1f6; }
+.iv-bar span { display: flex; align-items: center; justify-content: center; height: 100%; } .iv-bar em { font-style: normal; font-size: 12px; font-weight: 800; color: #fff; }
 .eq { background: #f59f00; } .ln { background: #1f3a72; }
-.iv-leg { display: flex; gap: 16px; margin: 8px 0 12px; font-size: 12px; color: #6b7280; }
+.iv-leg { display: flex; gap: 18px; margin: 8px 0 12px; font-size: 13px; color: #4b5563; } .iv-leg b { color: #111827; }
 .iv-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .iv-kv { display: grid; grid-template-columns: 1fr auto; margin: 0; row-gap: 9px; align-items: center; }
 .iv-kv dt { font-size: 13px; color: #4b5563; } .iv-kv dd { margin: 0; text-align: right; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .iv-kv .b { font-weight: 800; color: #111827; } .iv-kv dd.b { color: #2b6df3; }
-@media (max-width: 1000px) { .iv-hero, .iv-two { grid-template-columns: minmax(0, 1fr); } .iv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { .iv-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .iv-two { grid-template-columns: minmax(0, 1fr); } .iv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
