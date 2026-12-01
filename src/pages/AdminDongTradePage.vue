@@ -536,10 +536,38 @@ watch(dong, (v) => {
 });
 const snapChip = snap.chip;
 
-/** 랭킹분석은 처음 들어오면 빈 조건(시도선택 · 시군구 전체 · 읍면동 선택)에서 시작한다 — 지난 지역 · 화면을 되살리지 않는다(2026-12-01 사용자) */
+/** 랭킹분석은 처음 들어오면 빈 조건(시도선택 · 시군구 전체 · 읍면동 선택)에서 시작한다 — 다른 화면(시세분석 등)에서 고른 지역은 끌어오지 않는다(2026-12-01 사용자).
+ *  다만 랭킹분석에서 한 번 조회했으면 그 조건을 이 브라우저에 남겨 F5 · 다시 들어와도 목록이 그대로(같은 날, 사용자: '유저가 한번 해놨는데 사라지면 안 되지') */
 const freshStart = !!props.rankMode && webEmbed;
+const RANK_LAST_KEY = 'adm.rank.last';
+type RankLast = { sido: string; districtCode: string; dong: string; kind: Kind; deal: 'sale' | 'jeonse' };
+const saveRankLast = () => {
+  if (!freshStart) return;
+  try { localStorage.setItem(RANK_LAST_KEY, JSON.stringify({ sido: sido.value, districtCode: districtCode.value, dong: dong.value, kind: kind.value, deal: dealKind.value } satisfies RankLast)); } catch { /* 그만 */ }
+};
+/** 랭킹분석 [조회] — 탭에 맞는 조회를 하고 조건을 남긴다 */
+const runRankQuery = () => {
+  saveRankLast();
+  if (noDongPick.value) runRankTop();
+  else if (sidoAllOk.value && !districtCode.value) runMapAll();
+  else void load();
+};
+/** 남긴 조건으로 세 탭(랭킹지도 · 거래랭킹 · 건물랭킹)을 다시 채운다 */
+const restoreRankLast = async () => {
+  let q: RankLast | null = null;
+  try { q = JSON.parse(localStorage.getItem(RANK_LAST_KEY) || 'null') as RankLast | null; } catch { q = null; }
+  if (!q || !q.sido) return;
+  restoring = true;
+  sido.value = q.sido; districtCode.value = q.districtCode || ''; dong.value = q.dong || '';
+  if (q.kind) kind.value = q.kind;
+  if (q.deal) dealKind.value = q.deal;
+  await nextTick();
+  restoring = false;
+  if (RANK_READY_SIDO.includes(q.sido)) runRankTop();
+  if (districtCode.value) await load(); else runMapAll();
+};
 onMounted(async () => {
-  if (!auth.uid) { prefsLoaded.value = true; if (!freshStart) await restoreSnapshot(); return; }
+  if (!auth.uid) { prefsLoaded.value = true; if (!freshStart) await restoreSnapshot(); else await restoreRankLast(); return; }
   const prefs = await loadUserPrefs(auth.uid);
   const f = prefs?.adminDongFilter;
   if (f) {
@@ -567,6 +595,7 @@ onMounted(async () => {
   if (props.sonMode && [3, 6, 12, 24].includes(Number(regionQ.value?.months))) applyPeriod(Number(regionQ.value!.months));
   prefsLoaded.value = true;
   if (!freshStart) await restoreSnapshot(); // 마지막으로 본 자료가 있으면 그게 우선
+  else await restoreRankLast();   // 랭킹분석 — 여기서 한 번 조회한 조건이 있으면 그대로
   if (props.sonMode) void sonGoto();   // 거래랭킹에서 동을 눌러 왔으면 그 동으로(되살린 자료보다 우선)
 });
 
@@ -1512,7 +1541,7 @@ const downloadCsv = () => {
           </div>
         </label>
         <!-- 웹 — 엑셀 내려받기는 뺐다 (매매 · 전세 · 기간이 들어오며 고르는 줄이 좁아서) -->
-        <button type="button" class="adm-load" :disabled="noDongPick ? (!sido || rankLoading) : (sidoAllOk && !district) ? !sido : (loading || !district)" @click="noDongPick ? runRankTop() : (sidoAllOk && !district) ? runMapAll() : load()">
+        <button type="button" class="adm-load" :disabled="noDongPick ? (!sido || rankLoading) : (sidoAllOk && !district) ? !sido : (loading || !district)" @click="props.rankMode && webEmbed ? runRankQuery() : noDongPick ? runRankTop() : (sidoAllOk && !district) ? runMapAll() : load()">
           <template v-if="loading && webEmbed">조회 중<span class="adm-dots" aria-hidden="true"><i /><i /><i /></span></template>
           <template v-else>{{ loading ? '불러오는 중…' : (webEmbed ? '조회' : '데이터 로드') }}</template>
         </button>
