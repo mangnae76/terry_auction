@@ -127,26 +127,6 @@ const allRankedRows = computed<RankedRow[]>(() => {
   });
 });
 
-const rankedRows = computed<RankedRow[]>(() => allRankedRows.value.slice(0, TOP_N));
-
-const topCount = computed(() => rankedRows.value[0]?.count ?? 0);
-// 웹 — 순위 목록 움직임: 건수가 0(또는 앞 값)에서 새 값까지 올라간다. 순위가 바뀌면 줄이 제자리로 미끄러진다(TransitionGroup)
-const shownCount = ref<Record<string, number>>({});
-const rankMotion = webEmbed && !(typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
-let countRaf = 0;
-watch(rankedRows, (rows) => {
-  if (!rankMotion) return;
-  const from = { ...shownCount.value }; const t0 = performance.now(); const DUR = 900;
-  cancelAnimationFrame(countRaf);
-  const step = (now: number) => {
-    const k = Math.min(1, (now - t0) / DUR); const e = 1 - Math.pow(1 - k, 3);
-    const next: Record<string, number> = {};
-    rows.forEach((r) => { const a = from[r.region] ?? 0; next[r.region] = a + (r.count - a) * e; });
-    shownCount.value = next;
-    if (k < 1) countRaf = requestAnimationFrame(step);
-  };
-  countRaf = requestAnimationFrame(step);
-}, { immediate: true });
 const countText = (row: RankedRow) => Math.round(rankMotion ? (shownCount.value[row.region] ?? row.count) : row.count).toLocaleString();
 
 /** 통계 정보 — 동을 고르면 그 동 것만, 아니면 받아 온 동을 통째로 센다 */
@@ -304,7 +284,7 @@ const cardHtml = (o: { rank?: number; name: string; u: { count: number; ps?: num
 };
 /** 카드 이름 — 시군구 전체로 조회했을 때 앞의 구 이름은 뗀다(동 이름만) */
 const shortName = (region: string) => { const g = guOf(region); return g && region.startsWith(`${g} `) ? region.slice(g.length + 1) : region; };
-const makePin = (row: RankedRow) => cardHtml({ rank: row.rank, name: shortName(row.region), u: { count: row.count, ps: row.priceSum, pc: row.priceCount, us: row.unitSum, uc: row.unitCount}, top: row.rank <= TOP_N });
+const makePin = (row: RankedRow) => { const rk = webEmbed ? unitRank.value.get(row.region) : row.rank; return cardHtml({ rank: rk, name: shortName(row.region), u: { count: row.count, ps: row.priceSum, pc: row.priceCount, us: row.unitSum, uc: row.unitCount}, top: !!rk && rk <= TOP_N }); };
 
 
 /* 지난번에 담은 범위 — 다시 열 때 처음부터 그 범위로 연다. 넓은 기본 화면(줌 11)으로 띄웠다가 동들에 맞춰 확대하면
@@ -385,7 +365,7 @@ const drawMap = async (fit = true) => {
     zoomUnits.value.forEach((u) => {
       if (!u.pts.length || (mode === 'dong' && !u.merged)) return;
       const at = { lat: u.pts.reduce((a, p) => a + p.lat, 0) / u.pts.length, lng: u.pts.reduce((a, p) => a + p.lng, 0) / u.pts.length };
-      v.pin(at, { className: 'trade-map-marker-wrap', html: cardHtml({ rank: mode === 'sido' ? undefined : unitRank.value.get(u.key), name: mode === 'dong' ? shortName(u.key) : u.key, u }), size: [120, 64], z: 10, onClick: () => { v.fitPoints(u.pts, 40, 14); } });
+      v.pin(at, { className: 'trade-map-marker-wrap', html: cardHtml({ rank: unitRank.value.get(u.key), name: mode === 'dong' ? shortName(u.key) : u.key, u }), size: [120, 64], z: 10, onClick: () => { if (mode === 'gu') focusGu.value = u.key; drillTo(u.pts, mode); } });
     });
   }
   void loadShapes();   // 경계를 아직 안 받은 동만 받아 다시 그린다
@@ -440,13 +420,14 @@ const guOf = (region: string) => (isAllDistricts.value ? baseDistricts.value.fin
 /** 군의 리 → 그 면(마지막 낱말이 '…리'면 뗀다) */
 const emdOf = (region: string) => { const t = region.split(' '); return t.length >= 2 && /리$/.test(t[t.length - 1]) ? t.slice(0, -1).join(' ') : region; };
 const unitKeyOf = (region: string, kind: ZoomUnitKind) => (kind === 'sido' ? selectedSido.value : kind === 'gu' ? (guOf(region) || region) : emdOf(region));
-type V2Unit = { key: string; count: number; ps: number; pc: number; us: number; uc: number; pts: LatLng[]; rows: number; merged: boolean };
+type V2Unit = { key: string; count: number; ps: number; pc: number; us: number; uc: number; pts: LatLng[]; rows: number; merged: boolean; yh: Record<string, number> };
 const zoomUnits = computed(() => {
   const kind = zoomUnit.value;
   const m = new Map<string, V2Unit>();
   allRankedRows.value.forEach((r) => {
     const k = unitKeyOf(r.region, kind);
-    const u = m.get(k) ?? { key: k, count: 0, ps: 0, pc: 0, us: 0, uc: 0, pts: [], rows: 0, merged: false };
+    const u = m.get(k) ?? { key: k, count: 0, ps: 0, pc: 0, us: 0, uc: 0, pts: [], rows: 0, merged: false, yh: {} };
+    u.yh = histAdd(u.yh, r.yearHist);
     u.count += r.count; u.ps += r.priceSum; u.pc += r.priceCount; u.us += r.unitSum ?? 0; u.uc += r.unitCount ?? 0; u.rows += 1;
     if (k !== r.region) u.merged = true;
     if (r.lat != null && r.lng != null) u.pts.push({ lat: r.lat, lng: r.lng });
@@ -454,8 +435,61 @@ const zoomUnits = computed(() => {
   });
   return m;
 });
-/** 묶음 순위 — 거래건수 순(왼쪽 거래랭킹과 같은 기준) */
-const unitRank = computed(() => new Map([...zoomUnits.value.values()].sort((a, b) => b.count - a.count).map((u, i) => [u.key, i + 1])));
+/** 지도와 같이 가는 왼쪽 거래랭킹(2026-12-01 사용자) — 지금 지도 단위(시도 · 시군구 · 읍면동)로 묶어 거래건수 순.
+ *  시군구 카드(또는 왼쪽 줄)를 눌러 들어가면 그 시군구 안 동만(focusGu). 휠로 확대 · 축소하면 그 단계 전체 */
+const focusGu = ref('');
+watch(zoomUnit, (m) => { if (m !== 'dong') focusGu.value = ''; });
+const listRows = computed<RankedRow[]>(() => {
+  if (!webEmbed) return allRankedRows.value;
+  let us = [...zoomUnits.value.values()];
+  if (zoomUnit.value === 'dong' && focusGu.value) us = us.filter((u) => guOf(u.key) === focusGu.value);
+  us.sort((a, b) => b.count - a.count || a.key.localeCompare(b.key, 'ko'));
+  const sum = us.reduce((a, u) => a + u.count, 0);
+  return us.map((u, i) => ({
+    region: u.key, count: u.count, sources: [], priceSum: u.ps, priceCount: u.pc, unitSum: u.us, unitCount: u.uc, yearHist: u.yh,
+    rank: i + 1, share: sum > 0 ? (u.count / sum) * 100 : 0, avgPrice: u.pc > 0 ? u.ps / u.pc : 0,
+  }));
+});
+/** 지도 카드 순위 = 왼쪽 목록 순위(시도 카드는 순위 없음 · 들어간 시군구 밖 동도 없음) */
+const unitRank = computed(() => new Map(zoomUnit.value === 'sido' ? [] : listRows.value.map((r) => [r.region, r.rank] as [string, number])));
+/** 묶음 안으로 — 그 범위로 맞추고, 맞춘 뒤에도 같은 단위가 보이면 한 단계 안쪽 단위가 보이게 더 다가간다(강화군 · 인천 전체처럼 넓은 곳) */
+const drillTo = (pts: LatLng[], kind: ZoomUnitKind) => {
+  if (!mv || !pts.length) return;
+  mv.fitPoints(pts, 40, 14);
+  const nat = kTools.value?.map as unknown as { getLevel: () => number; setLevel: (n: number) => void } | undefined;
+  const cap = kind === 'sido' ? SIDO_LEVEL - 1 : kind === 'gu' ? GU_LEVEL - 1 : 0;
+  if (!nat || !cap) return;
+  const fix = () => { if (nat.getLevel() > cap) nat.setLevel(cap); };
+  fix(); window.setTimeout(fix, 350);
+};
+/** 왼쪽 줄 누르기 — 동(읍면동)은 그 동을 고르고, 묶음(시도 · 시군구 · 리를 묶은 면)은 지도 카드를 누른 것처럼 안으로 */
+const pickListRow = (row: RankedRow) => {
+  const kind = zoomUnit.value; const u = zoomUnits.value.get(row.region);
+  if (!webEmbed || (kind === 'dong' && u && !u.merged)) { focusRegion(row.region); return; }
+  if (kind === 'gu') focusGu.value = row.region;
+  if (u) drillTo(u.pts, kind);
+};
+// 왼쪽 목록 다섯 줄 — listRows(아래 지도 단위) 뒤에 둔다(앞에 두면 처음 그릴 때 '초기화 전 접근'으로 멈췄다)
+const rankedRows = computed<RankedRow[]>(() => listRows.value.slice(0, TOP_N));
+
+const topCount = computed(() => rankedRows.value[0]?.count ?? 0);
+// 웹 — 순위 목록 움직임: 건수가 0(또는 앞 값)에서 새 값까지 올라간다. 순위가 바뀌면 줄이 제자리로 미끄러진다(TransitionGroup)
+const shownCount = ref<Record<string, number>>({});
+const rankMotion = webEmbed && !(typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+let countRaf = 0;
+watch(rankedRows, (rows) => {
+  if (!rankMotion) return;
+  const from = { ...shownCount.value }; const t0 = performance.now(); const DUR = 900;
+  cancelAnimationFrame(countRaf);
+  const step = (now: number) => {
+    const k = Math.min(1, (now - t0) / DUR); const e = 1 - Math.pow(1 - k, 3);
+    const next: Record<string, number> = {};
+    rows.forEach((r) => { const a = from[r.region] ?? 0; next[r.region] = a + (r.count - a) * e; });
+    shownCount.value = next;
+    if (k < 1) countRaf = requestAnimationFrame(step);
+  };
+  countRaf = requestAnimationFrame(step);
+}, { immediate: true });
 const zoomVal = (u: { count: number; ps?: number; pc?: number; us?: number; uc?: number }) => (pinMetric.value === 'avg' ? ((u.pc ?? 0) > 0 ? (u.ps ?? 0) / (u.pc ?? 1) : 0) : pinMetric.value === 'unit' ? ((u.uc ?? 0) > 0 ? (u.us ?? 0) / (u.uc ?? 1) : 0) : u.count);
 /** 지금 보이는 단위의 값으로 다섯 단계 — 같은 수가 되도록 나눈다(묶음이 하나뿐이면 한 색) */
 const zoomBins = computed(() => {
@@ -477,6 +511,8 @@ const zoomLegend = computed(() => {
   return FILL_COLORS.map((c, i) => ({ c, t: i === 0 ? `~${v2Fmt(edges[1])}` : `${v2Fmt(edges[i])}~` })).filter((l, i, a) => i === 0 || l.t !== a[i - 1].t);
 });
 watch(zoomUnit, () => { void drawMap(false); });
+watch(focusGu, () => { void drawMap(false); });
+watch(rows, () => { focusGu.value = ''; });   // 새로 조회하면 들어간 시군구를 푼다
 /** 동 경계(동마다 한 번, 받는 대로 모아 다시 그린다) — 카카오 지도 위에 VWorld 경계 좌표만 받아 그린다(지도는 카카오 그대로) */
 const dongShapes = ref<Record<string, LatLng[] | null>>({});
 let shapeJob = 0;
@@ -910,7 +946,7 @@ onMounted(async () => {
 
           <section class="tsp-rank">
             <h3>{{ webEmbed ? '거래랭킹' : '동별 거래 랭킹' }}
-              <small v-if="allRankedRows.length > 0">{{ rankedRows.length }} / {{ allRankedRows.length }}</small>
+              <small v-if="listRows.length > 0"><template v-if="webEmbed">{{ ZOOM_UNIT_NAME[zoomUnit] }}{{ focusGu ? ` · ${focusGu}` : '' }} · </template>{{ rankedRows.length }} / {{ listRows.length }}</small>
             </h3>
             <p v-if="rankedRows.length === 0" class="tsp-empty">조회 결과가 여기에 표시됩니다.</p>
             <!-- 웹 — 줄이 차례로 올라오고, 순위가 바뀌면 줄이 미끄러져 자리를 바꾼다(기간 · 매매/전세를 바꿀 때 레이스처럼) -->
@@ -920,7 +956,7 @@ onMounted(async () => {
                 :key="row.region"
                 :class="['tsp-rank-row', { active: selectedRegion === row.region }]"
                 :style="{ '--i': idx }"
-                @click="focusRegion(row.region)"
+                @click="pickListRow(row)"
               >
                 <span
                   class="tsp-rank-badge"

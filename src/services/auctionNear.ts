@@ -73,7 +73,7 @@ export const auctionsOfDong = async (sido: string, dong: string): Promise<AucRec
 export const hoHit = (text: string, ho: string) => !!ho && new RegExp(`(^|[^\\d])${ho}(?!\\d)`).test(text.replace(/[0-9A-Za-z가-힣·]+동\s/g, ' '));   // '102·103동 ' 처럼 묶인 동도 뺀다
 
 /** 낙찰 뒤 거래 맞추기 — 같은 지번 · 낙찰일 뒤 거래 가운데 호수가 낙찰 호수와 같은 첫 거래(계약일 순).
- *  낙찰분석 탭 · 시세분석 지도 범례(낙찰 후 매도 · 전세)와 수요분석(경매 물건 비중 칸)이 같이 쓴다 — 셈이 한 곳(2026-11-29 사용자).
+ *  낙찰분석 탭 · 시세분석 지도 범례(낙찰 후 매도 · 전세)와 수요분석(경매비중 칸)이 같이 쓴다 — 셈이 한 곳(2026-11-29 사용자).
  *  rows 는 부르는 쪽이 종류(매매 · 전세)를 골라 넘긴다. unitOf 는 그 거래의 호 글(공동주택가격 호실 목록으로 짝지은 것).
  *  **거래 한 건은 낙찰 한 건에만**(2026-11-30 사용자) — 같은 층 · 같은 면적 호실이 여럿이면 호 글이 '201호 · 202호 중 추정'처럼 여럿이라
  *  거래 한 건이 낙찰 두세 건에 같이 맞춰졌다(낙찰 기준 66 · 거래 기준 51로 갈림). 호수가 확실한 거래부터, 먼저 낙찰된 사건부터 맞추고 쓴 거래는 다시 안 쓴다.
@@ -116,7 +116,7 @@ export const matchAllAfter = <R extends { jibun: string; contractDate: string }>
   return out;
 };
 
-/** 낙찰분석(시세예측 지역으로)이 맞춰 둔 '그 기간 낙찰 중 매도된 건수' — 수요분석 경매 물건 비중 칸이 그대로 가져다 쓴다(두 화면 숫자를 하나로, 2026-11-29 사용자).
+/** 낙찰분석(시세예측 지역으로)이 맞춰 둔 '그 기간 낙찰 중 매도된 건수' — 수요분석 경매비중 칸이 그대로 가져다 쓴다(두 화면 숫자를 하나로, 2026-11-29 사용자).
  *  열쇠 soldKey(동, 개월, 오늘) */
-export const aucSoldShared = shallowRef<Record<string, { /** 기간 안 낙찰 중 팔린 사건(보유추정 셈) */ n: number; /** 기간 안 매매 가운데 낙찰된 집을 판 거래(경매 물건 비중 · 실거래분석 '낙찰 후 매도 N 포함', 2026-11-30 매도 기준) */ rows: number }>>({});
+export const aucSoldShared = shallowRef<Record<string, { /** 기간 안 낙찰 중 팔린 사건(보유추정 셈) */ n: number; /** 기간 안 매매 가운데 낙찰된 집을 판 거래(경매비중 · 실거래분석 '낙찰 후 매도 N 포함', 2026-11-30 매도 기준) */ rows: number }>>({});
 export const soldKey = (dong: string, months: number) => `${dong}|${months}|${new Date().toISOString().slice(0, 10)}`;

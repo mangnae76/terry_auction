@@ -914,7 +914,7 @@ const bldWon = (w: number) => { if (!(w > 0)) return '-'; const e = Math.floor(w
 type RankSort = 'cur' | 'up' | 'down' | 'auc' | 'rate' | 'clear';
 const RANK_SORTS: Array<{ key: RankSort; label: string; ops?: boolean }> = [
   { key: 'cur', label: '거래량순' }, { key: 'up', label: '거래급증' }, { key: 'down', label: '거래급감' },
-  { key: 'auc', label: '낙찰비율 낮은순', ops: true }, { key: 'rate', label: '낙찰가율 낮은순', ops: true }, { key: 'clear', label: '매물소화 짧은순' },
+  { key: 'auc', label: '경매비중 낮은순', ops: true }, { key: 'rate', label: '낙찰가율 낮은순', ops: true }, { key: 'clear', label: '매물소화 짧은순' },
 ];
 const rankSort = ref<RankSort>('cur');
 /** 정렬이 걸린 표 칸 — 머리 파랑 + ▼/▲, 칸 전체 옅은 파랑(정렬 단추가 많아 헷갈렸다 — 2026-12-01 사용자) */
@@ -941,7 +941,7 @@ const setRankListings = async (r: RankRow, raw: string) => {
   await saveUserPrefs(auth.uid, { adminRegionManual: apply({ ...(p?.adminRegionManual ?? {}) }) });
 };
 const rankListings = (r: RankRow) => rankManual.value[rankManualKey(r)]?.listings ?? null;
-/** 낙찰 — 운영 · 빌라만. 마이가 모은 매각물건 중 그 동 최근 1년 낙찰(낙찰비율 = 낙찰 건수 ÷ 총 거래건수, 낙찰가율 = 가운데 값) */
+/** 낙찰 — 운영 · 빌라만. 마이가 모은 매각물건 중 그 동 최근 1년 낙찰(경매비중 = 낙찰 건수 ÷ 총 거래건수, 낙찰가율 = 가운데 값) */
 const rankAuc = ref<Record<string, { n: number; rate: number | null }>>({});
 let rankAucJob = 0;
 watch([() => rankAgg.value, () => auth.email], async () => {
@@ -1817,7 +1817,7 @@ const downloadCsv = () => {
                     <th :class="['n', 'srt', { on: rkOn('cur') }]" @click="rkHeadSort('cur')"><span class="h">최근 1년 거래</span><i>{{ rkOn('cur') ? rkArrow : '▼' }}</i></th>
                     <th :class="['n', 'srt', { on: rkOn('pct') }]" @click="rkHeadSort('pct')"><span class="h">증감(전년 대비)</span><i>{{ rkOn('pct') ? rkArrow : '▼' }}</i></th>
                     <th class="n">평균가 · 평형</th>
-                    <th v-if="isOps" :class="['n', 'srt', { on: rkOn('auc') }]" @click="rkHeadSort('auc')"><span class="h">낙찰비율<em class="rk20-ops">운영</em></span><i>{{ rkOn('auc') ? rkArrow : '▲' }}</i></th>
+                    <th v-if="isOps" :class="['n', 'srt', { on: rkOn('auc') }]" @click="rkHeadSort('auc')"><span class="h">경매비중<em class="rk20-ops">운영</em></span><i>{{ rkOn('auc') ? rkArrow : '▲' }}</i></th>
                     <th v-if="isOps" :class="['n', 'srt', { on: rkOn('rate') }]" @click="rkHeadSort('rate')"><span class="h">낙찰가율<em class="rk20-ops">운영</em></span><i>{{ rkOn('rate') ? rkArrow : '▲' }}</i></th>
                     <th class="n">매물수</th>
                     <th :class="['n', 'srt', { on: rkOn('clear') }]" @click="rkHeadSort('clear')"><span class="h">매물소화</span><i>{{ rkOn('clear') ? rkArrow : '▲' }}</i></th>
@@ -1845,7 +1845,7 @@ const downloadCsv = () => {
             <div class="rk20-notes">
               <p>※ 최근 1년 = 조회일 기준 12개월, 전년 = 그 앞 12개월(총 거래건수 — 정상 + 직거래, 계약해제 제외). 급증 · 급감은 전년 {{ RANK_MIN }}건 이상인 동만 견줍니다.</p>
               <p>※ 매물소화 = 매물수 ÷ 월 거래(최근 1년 ÷ 12), 12개월 넘으면 빨강. 매물수는 칸에서 고칩니다(수요분석 총 매물수와 같은 값 · 아직 안 적은 동은 {{ RANK_LISTINGS_DEFAULT }}). 회전율 = 1년 거래 ÷ 총 세대수(세대수를 받아 둔 동만).</p>
-              <p v-if="isOps">※ 낙찰비율 = 최근 1년 낙찰 건수 ÷ 최근 1년 총 거래건수(마이가 모은 빌라 낙찰 · 모은 동네만). 낙찰가율 = 그 낙찰들의 가운데 값.</p>
+              <p v-if="isOps">※ 경매비중 = 최근 1년 낙찰 건수 ÷ 최근 1년 총 거래건수(마이가 모은 빌라 낙찰 · 모은 동네만). 낙찰가율 = 그 낙찰들의 가운데 값.</p>
             </div>
           </section>
         </div>

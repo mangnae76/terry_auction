@@ -392,7 +392,7 @@ const dmResults = computed(() => {
     { id: 'clear' as DmId, metric: 'clear' as const, label: '매물 소화기간', value: v.clearMonths > 0 ? `${dec1(v.clearMonths)}개월` : '-', note: v.clearMonths >= 12 ? `약 ${dec1(v.clearMonths / 12)}년` : '',   /* 1년이 넘으면 몇 년인지 기준 밑에 작게(2026-11-29 사용자) */ grade: v.grades.clear, tip: demandTip('clear', tipScope.value, kind.value === 'apt'), plain: DEMAND_PLAIN.clear },
   ];
 });
-// ===== 경매 물건 비중(운영 전용) — 낙찰 뒤 매도된 사건 ÷ 실거래(2026-11-30 사용자: 70% 임시 비율 · 기준선 뺌, 사건 하나당으로) =====
+// ===== 경매비중(운영 전용) — 낙찰 뒤 매도된 사건 ÷ 실거래(2026-11-30 사용자: 70% 임시 비율 · 기준선 뺌, 사건 하나당으로) =====
 const aucShareOn = computed(() => !!props.aucShare && kind.value === 'villa' && !!dongFilter.value);
 /** 같은 동 · 위 조회 기간 안 낙찰 건수 — null 은 받는 중 */
 const aucN = ref<number | null>(null);
@@ -778,7 +778,7 @@ const downloadCsv = () => {
           <!-- 경매비중 — 운영진 · 빌라 · 동을 골랐을 때만. 누르면 낙찰사례 탭으로(대조표 6-1~6-3) -->
           <div v-if="aucShareOn" class="dm-cell dm-auc" role="button" tabindex="0" title="낙찰분석 탭으로" @click="emit('goAuc')" @keydown.enter="emit('goAuc')">
             <span class="adm-chip son-op dm-op">운영</span>
-            <div class="dm-head"><InfoTip :rows="aucCell.tip" under="box" align="end">경매 물건 비중</InfoTip><em class="dm-plain">실거래 중 경매 물건 비중</em></div>
+            <div class="dm-head"><InfoTip :rows="aucCell.tip" under="box" align="end">경매비중</InfoTip><em class="dm-plain">실거래 중 경매 물건 비중</em></div>
             <div class="dm-body"><b :class="{ wait: aucCell.value === '받는 중' }"><UnitText :text="aucCell.value" /><em class="nbar">|</em><span class="pass-col"><span class="pass">{{ aucCell.line }}</span><small v-if="aucCell.note" class="dm-note">{{ aucCell.note }}</small></span></b></div>
           </div>
         </div>

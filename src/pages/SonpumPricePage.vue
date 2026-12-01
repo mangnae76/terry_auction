@@ -496,7 +496,7 @@ type AucAfter = { k: 'sell' | 'rent'; r: PriceRow; est: boolean; cand: string };
 const rowKey = (r: PriceRow) => [r.group, r.contractDate, r.jibun, r.price, r.floorNo, Math.round(r.areaM2 * 100)].join('|');
 const aucAfter = computed(() => {
   const out = new Map<number, AucAfter>();
-  // 매매 먼저, 못 맞춘 낙찰만 전세로 — 맞추는 셈은 공통(auctionNear.matchAllAfter, 거래 한 건은 낙찰 한 건에만 · 수요분석 경매 물건 비중과 같은 셈)
+  // 매매 먼저, 못 맞춘 낙찰만 전세로 — 맞추는 셈은 공통(auctionNear.matchAllAfter, 거래 한 건은 낙찰 한 건에만 · 수요분석 경매비중과 같은 셈)
   const sell = matchAllAfter(aucRaw.value, allRows.value.filter((r) => r.group === '매매'), unitOfRow, rowKey);
   sell.forEach((h, i) => out.set(i, { k: 'sell', r: h.r, est: h.est, cand: h.est ? h.text : '' }));
   const rent = matchAllAfter(aucRaw.value.filter((a) => !out.has(a.i)), allRows.value.filter((r) => r.group === '전세'), unitOfRow, rowKey);
@@ -508,7 +508,7 @@ watch([aucAfter, aucRaw, viewMonths, allRows], () => {
   if (!props.dongOnly || !aucOn.value || !region.value?.dong || !aucRaw.value.length) return;
   const from = fromOf(viewMonths.value);
   const n = aucRaw.value.filter((a) => a.ymd >= from && aucAfter.value.get(a.i)?.k === 'sell').length;
-  // 매도 기준 — 동 전체 매매(필터 없이) 가운데 낙찰된 집을 판 거래. 수요분석 경매 물건 비중이 이 값을 쓴다
+  // 매도 기준 — 동 전체 매매(필터 없이) 가운데 낙찰된 집을 판 거래. 수요분석 경매비중이 이 값을 쓴다
   const rows = allRows.value.filter((r) => r.group === '매매' && resaleOf.value.has(rowKey(r))).length;
   aucSoldShared.value = { ...aucSoldShared.value, [soldKey(region.value.dong, viewMonths.value)]: { n, rows } };
 });
@@ -546,7 +546,7 @@ const legendN = computed(() => tileRows.value.length);
 /** 낙찰 후 매도 — 조회 기간 안에 낙찰된 집을 판 거래만(범례 앞칸 '포함'과 뒤칸 '낙찰 → 매도'가 같은 숫자 · 수요분석과 같은 기준, 2026-11-29) */
 /** 이 거래가 낙찰된 집을 판 것인가 — 낙찰 날짜는 따지지 않는다(2026-11-30 사용자: 아이리스 A동 301 · 다채움 1동 202 는 낙찰이 조회 기간보다 앞이라
  *  지도 점만 파랗게 나왔다 · 말풍선 · 표 칩은 '낙찰 후 매도'). 점 · 표 칩 · 말풍선 · 범례 '(낙찰 후 매도 N 포함)'이 이것 하나로 센다.
- *  '낙찰 N → 매도 N'과 수요분석 경매 물건 비중은 기간 안에 낙찰된 사건으로 따로 센다(aucScope · aucSoldShared) */
+ *  '낙찰 N → 매도 N'과 수요분석 경매비중은 기간 안에 낙찰된 사건으로 따로 센다(aucScope · aucSoldShared) */
 const soldInWin = (r: PriceRow) => resaleOf.value.has(rowKey(r));
 /** 범례 '낙찰 N → 매도 · 전세 · 보유추정' — 사건 하나당(2026-11-30 사용자) */
 const aucRentN = computed(() => aucScope.value.filter((a) => aucAfter.value.get(a.i)?.k === 'rent').length);
