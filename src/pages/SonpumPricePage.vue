@@ -318,7 +318,7 @@ const candidates = computed(() => {
   return list.filter((r) => !r.same || !r.floorNo || r.floorNo === me.value.floor);
 });
 /** 층별(동만) — 1~4층 · 5 = 5층이상, 비우면 전체 */
-const floorLv = ref<number | null>(null);
+const floorLv = ref<number | null>(sv?.floorLv ?? null);
 // 층별 — 동 전체와 물건으로(시세예측 빌라) 모두(물건으로에서 층을 못 고르던 것, 2026-11-29 사용자)
 const candLv = computed(() => ((props.dongOnly || mkV.value) && floorLv.value ? candidates.value.filter((r) => (floorLv.value === 5 ? r.floorNo >= 5 : r.floorNo === floorLv.value)) : candidates.value));
 const kindRows = computed(() => candLv.value.filter((r) => r.group === kindF.value));
@@ -359,7 +359,8 @@ if (sv?.keep) colFilter.picked.value = { ...colFilter.picked.value, ...sv.keep }
 // 웹 — 머리글 ▾ 거르기 대신 줄마다 '제외' 체크(처음엔 비어 있다 · 체크하면 실거래가 예상 · 평균 · 건수에서 빠지고 표엔 흐리게 남는다) · 머리글은 오름 · 내림 정렬(2026-11-05). 앱은 그대로
 const webEmbed = inject<boolean>('webEmbed', false) || !!props.app;
 /** 시장분석 › 시세예측 빌라(웹) — 시안 v7(2026-11-29 사용자, docs/시세예측-v7-대조표.md). 손품조사 · 아파트 · 오피스텔 · 앱은 그대로 */
-const mkV = computed(() => !!props.loose && webEmbed && !props.app && props.kind === 'villa');
+// 손품조사 시세분석(선정물건)도 같은 꼴 — 표 · 지도 · 범례 · 동전체 · 낙찰 칸(운영)까지 시장분석 시세분석과 같게(2026-12-01 사용자). 위 조회 칸은 시장분석에만
+const mkV = computed(() => webEmbed && !props.app && props.kind === 'villa');
 // ===== 빌라 가격동향(시안 v7, 2026-11-29) — 시세분석 표 아래 카드. 12개월 전 대비를 보려면 15개월치가 있어야 해서 2년치를 따로 받는다(같은 시군구 달 자료는 캐시) =====
 const trendOn = computed(() => mkV.value && !props.aucTab);
 const trend2y = shallowRef<CaseTradeRow[]>([]);
@@ -899,6 +900,7 @@ const body = computed((): Omit<MarketPicks, 'savedAt'> => {
     keep: Object.fromEntries(Object.entries(colFilter.picked.value).filter(([, v]) => v.length)), typedPub: typedPub.value,
     ...(dropped.value.length ? { drop: [...dropped.value] } : {}),
     ...(elevPick.value ? { elev: elevPick.value } : {}),
+    ...(floorLv.value ? { floorLv: floorLv.value } : {}),
     ...(simPick.value ? { simPick: simPick.value } : {}),
     ...(casePick.value ? { casePick: casePick.value } : {}),
     estSale: s?.est ?? 0, estJeonse: Math.round(j?.est ?? 0), estPerPy: s?.avgPy ?? 0, estCount: s?.n ?? 0,
@@ -924,7 +926,7 @@ let lastJson = (() => { const mp = store.auctions.find((x) => x.id === props.auc
 let saveTimer = 0;
 // 사용자가 고른 값(기간 · 반경 · 거래 · 유사도 · 직접범위 · 값 거르기 · 공시가)만 — 이것이 바뀐 저장만 '최근 작성'에 남긴다.
 // 자료가 새로 들어와 셈만 달라진 자동 저장은 조용히(silent) 적는다
-const choicesOf = (v?: PriceView) => (v ? stable({ months: v.months, radius: v.radius, kind: v.kind, simMode: v.simMode, sim: v.sim, cond: v.cond, keep: v.keep, typedPub: v.typedPub, drop: v.drop ?? [], elev: v.elev ?? null, simPick: v.simPick ?? '', casePick: v.casePick ?? '' }) : '');
+const choicesOf = (v?: PriceView) => (v ? stable({ months: v.months, radius: v.radius, kind: v.kind, simMode: v.simMode, sim: v.sim, cond: v.cond, keep: v.keep, typedPub: v.typedPub, drop: v.drop ?? [], elev: v.elev ?? null, floorLv: v.floorLv ?? null, simPick: v.simPick ?? '', casePick: v.casePick ?? '' }) : '');
 let lastChoices: string | null = (() => { const v = store.auctions.find((x) => x.id === props.auction.id)?.marketPicks?.price; return v ? choicesOf(v) : null; })();
 /** manual — 저장 단추로 부르면 위치를 받는 중이어도 바로 적는다 */
 const saveNow = async (manual?: unknown) => {
@@ -1920,7 +1922,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
         <div v-else class="tbl-wrap"><table ref="tableEl" :class="['even', { 'mk-v': mkV }]">
           <colgroup v-if="webEmbed && colWidths.length"><col v-for="(w, i) in colWidths" :key="i" :style="{ width: `${w}px` }"></colgroup>
           <thead><tr>
-            <th v-if="webEmbed" class="ck-th" title="체크하면 매도가 예상 · 평균 · 건수에서 빠집니다">{{ mkV ? '선택' : '제외' }}</th>
+            <th v-if="webEmbed" class="ck-th" title="체크하면 매도가 예상 · 평균 · 건수에서 빠집니다">{{ mkV && loose ? '선택' : '제외' }}</th>
             <th>구분</th>
             <th v-for="c in shownCols" :key="c.key" :data-k="c.key" :aria-sort="sortK === c.key ? (webEmbed && sortDir === 'asc' ? 'ascending' : 'descending') : undefined" :class="{ hl: ['won', 'perPy', 'pub', 'gap'].includes(c.key) }">
               <span class="hk" :title="c.key === 'gap' ? '전세가 = 공시가 × 126%(보증보험 한도) · 갭 = 실거래가 − 전세가' : undefined" @click="sortBy(c.key)">{{ c.key === 'pub' ? (webEmbed ? '공시가' : '공시가 / 매매가율') : c.key === 'gap' ? '전세가 / 갭' : c.key === 'area' && isAptKind ? '면적' : c.label }}<small v-if="c.key === 'area' && isAptKind" class="hk-sub">공급(전용)<i v-if="webEmbed" :class="['sdir', { on: sortK === c.key }]" aria-hidden="true">{{ sortK === c.key && sortDir === 'asc' ? '▲' : '▼' }}</i></small><small v-if="c.key === 'pub' && webEmbed" class="hk-sub">매매가율<i v-if="!mkV" :class="['sdir', { on: sortK === c.key }]" aria-hidden="true">{{ sortK === c.key && sortDir === 'asc' ? '▲' : '▼' }}</i></small><small v-if="c.key === 'date' && mkV" class="hk-sub">실거래가</small><small v-if="c.key === 'auc'" class="hk-sub">낙찰가율</small><small v-if="c.key === 'sale'" class="hk-sub">사건번호</small><small v-if="c.key === 'year' && mkV" class="hk-sub">연차</small><i v-if="mkV" :class="['sdir', { on: sortK === c.key }]" aria-hidden="true">{{ sortK === c.key && sortDir === 'asc' ? '▲' : '▼' }}</i></span>
@@ -1934,7 +1936,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
             <!-- 맨 위 고정 — 선정물건. 거래가 아니라 견줄 기준이라 실거래가 예상을 적는다 -->
             <tr v-if="!dongOnly" :class="['mine', { on: webEmbed ? pickedRow === 'mine' : meOpen }]" @click="pickMineRow">
               <!-- 조회물건 핀 — 체크 칸 줄에 체크 상자와 같은 줄 · 비슷한 크기(2026-11-29 사용자) -->
-              <td v-if="webEmbed" class="ck-td"><svg v-if="mkV" class="me-pin" viewBox="0 0 24 24" width="22" height="22" aria-label="조회물건"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg></td>
+              <td v-if="webEmbed" class="ck-td"><svg v-if="mkV" class="me-pin" viewBox="0 0 24 24" width="22" height="22" :aria-label="meName"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg></td>
               <td><span class="me-k"><span class="kind me q">{{ meName }}</span></span></td>
               <td v-if="mkV" class="r pa-num two"><span class="est-lab">{{ kindF }} 예상</span><small class="est-v">{{ view ? n0(view.est) : '-' }}</small></td>
               <td v-else class="r"><span class="est-lab">{{ kindF }} 예상</span></td>
