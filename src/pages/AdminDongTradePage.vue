@@ -1709,7 +1709,7 @@ const downloadCsv = () => {
                   <tr v-for="(r, i) in rankTop" :key="r.id" class="rk-in" :style="{ '--i': i }" @click="goRankSon(r)">
                     <td class="c rk20-no">{{ r.no }}</td>
                     <td class="l"><b>{{ r.name }}</b><span v-if="r.sel" class="rk20-sel">선정물건</span><small>{{ r.gu }}</small></td>
-                    <td :class="['r', { on: rkOn('cur') }]"><span class="rk20-cnt"><span class="rk20-bar"><i :style="{ width: `${Math.max(4, (r.cur / Math.max(1, ...rankTop.map((x) => x.cur))) * 100)}%` }" /></span><span><b>{{ r.cur.toLocaleString('ko-KR') }}건</b><small>전년 {{ r.prev.toLocaleString('ko-KR') }}</small></span></span></td>
+                    <td :class="['r', { on: rkOn('cur') }]"><span class="rk20-cnt"><span><b>{{ r.cur.toLocaleString('ko-KR') }}건</b><small>전년 {{ r.prev.toLocaleString('ko-KR') }}</small></span></span></td>
                     <td :class="['r', { on: rkOn('pct') }]"><span v-if="r.prev >= RANK_MIN" :class="['rk20-pct', rankTone(r.pct)]">{{ rkPct(r.pct) }}</span><span v-else class="rk20-pct flat">{{ r.prev ? `전년 ${r.prev}건` : '신규' }}</span></td>
                     <td class="r"><b class="n">{{ rkMan(r.avg) }}</b><small>{{ r.py.toFixed(1) }}평</small></td>
                     <td v-if="isOps" :class="['r', { on: rkOn('auc') }]"><template v-if="r.aucPct !== null"><b :class="['n', { good: r.aucPct < 10 }]">{{ r.aucPct.toFixed(1) }}%</b><small>{{ r.aucN }}건</small></template><span v-else class="na">—</span></td>
@@ -2115,10 +2115,8 @@ const downloadCsv = () => {
 .rk20-tbl td.empty { padding: 40px 0; text-align: center; color: #6b7280; }
 .rk20-tbl td.rk20-no { width: 48px; font-size: 14px; font-weight: 800; color: #1f3a72; }
 .rk20-sel { display: inline-block; margin-left: 6px; padding: 0 4px; border: 1px solid #e03131; border-radius: 3px; color: #e03131; font-size: 11px; font-weight: 700; vertical-align: 2px; }
-.rk20-cnt { display: inline-grid; grid-template-columns: 90px 4.6em; align-items: center; gap: 8px; }
+.rk20-cnt { display: inline-grid; grid-template-columns: 4.6em; align-items: center; }   /* 가로 막대는 뺐다(2026-12-01 사용자) */
 .rk20-cnt b { font-size: 15px; }
-.rk20-bar { position: relative; height: 6px; border-radius: 3px; background: #dbe5fb; overflow: hidden; }
-.rk20-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: #2b6df3; }
 .rk20-pct { font-weight: 600; }
 .rk20-pct.up { color: #e03131; } .rk20-pct.down { color: #2b6df3; } .rk20-pct.flat, .rk20-pct.new { color: #6b7280; }
 .rk20-lis { width: 76px; height: 30px; padding: 0 8px; border: 1px solid #dfe4ec; border-radius: 6px; text-align: right; font: inherit; font-variant-numeric: tabular-nums; }
