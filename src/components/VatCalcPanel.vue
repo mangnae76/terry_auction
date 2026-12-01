@@ -175,7 +175,7 @@ const copy = async () => { try { await navigator.clipboard.writeText(contract.va
 .vt-tbl td.down { color: #15803d; } .vt-tbl td.up { color: #e03131; }
 .vt-empty { text-align: center !important; color: #6b7280; font-weight: 500 !important; font-size: 13px !important; padding: 26px 0 !important; }
 .vt-cap { margin: 8px 0 0; font-size: 12px; color: #6b7280; line-height: 1.6; }
-.vt-adj { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.vt-adj { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: stretch; }   /* 두 칸 아래 끝 맞춤(규칙) */
 .vt-slide input { width: 100%; accent-color: #c2410c; }
 .vt-slide .lab { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 12px; color: #6b7280; }
 .vt-contract { border: 1px dashed #b9cdf7; border-radius: 10px; padding: 12px 14px; background: #f7faff; font-size: 13px; line-height: 1.75; color: #1f2a44; }

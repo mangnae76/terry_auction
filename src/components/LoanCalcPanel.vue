@@ -81,105 +81,97 @@ const useMax = () => { loanMan.value = Math.floor(maxLoan.value); };
 
 <template>
   <section class="lc">
-    <div class="lc-left lc-card">
-      <div class="lc-seg big"><button type="button" :class="{ on: who === 'person' }" @click="who = 'person'">개인</button><button type="button" :class="{ on: who === 'biz' }" @click="who = 'biz'">사업자 · 법인</button></div>
+    <!-- 왼쪽 · 오른쪽 두 카드는 아래 끝을 맞춘다(규칙 — 두 줄 상자는 끝단 맞춤) -->
+    <div class="lc-card">
+      <h3 class="lc-ttl"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2.5" /><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h2M12 18h2M16 15v3" /></svg>대출 조건</h3>
+      <div class="lc-row"><span class="lc-k">대출 받는 사람</span><div class="lc-seg"><button type="button" :class="{ on: who === 'person' }" @click="who = 'person'">개인</button><button type="button" :class="{ on: who === 'biz' }" @click="who = 'biz'">사업자 · 법인</button></div></div>
 
       <h4>살 집</h4>
       <div class="lc-row"><span class="lc-k">물건 종류</span><div class="lc-seg"><button type="button" :class="{ on: kind === 'house' }" @click="kind = 'house'">주택</button><button type="button" :class="{ on: kind === 'other' }" @click="kind = 'other'">상가 · 오피스텔 등</button></div></div>
-      <div class="lc-row"><span class="lc-k">집값</span><div class="lc-inw"><input v-model="priceManT" class="lc-in" inputmode="numeric" /><i>만원</i></div><small class="lc-eq">= {{ won(priceMan) }}</small></div>
+      <div class="lc-row"><span class="lc-k">집값</span><div class="lc-inw"><input v-model="priceManT" class="lc-in" inputmode="numeric" /><i>만원</i><small class="lc-eq">{{ won(priceMan) }}</small></div></div>
       <div class="lc-row"><span class="lc-k">지역</span><div class="lc-seg"><button v-for="r in (['reg', 'metro', 'local'] as Region[])" :key="r" type="button" :class="{ on: region === r }" @click="region = r">{{ REGION_NAME[r] }}</button></div></div>
-      <div v-if="kind === 'house'" class="lc-row"><span class="lc-k">주택 수</span><div class="lc-seg wrap"><button v-for="o in (['first', 'none', 'one', 'multi'] as Own[])" :key="o" type="button" :class="{ on: own === o }" @click="own = o">{{ OWN_NAME[o] }}</button></div></div>
-      <div class="lc-row"><span class="lc-k">LTV(집값 대비)</span><div class="lc-inw"><input v-model.number="ltv" class="lc-in" inputmode="decimal" /><i>%</i></div><small class="lc-note">{{ kind === 'other' ? '비주택은 은행 심사로 정해집니다(보통 70%대) — 은행이 알려 준 비율로 바꿔 넣으세요.' : ltv === 0 ? '이 조건은 주택 구입 목적 대출이 막혀 있습니다(수도권 · 규제지역 다주택).' : '금융위 10.15 대책 · 2026 가계부채 관리방안 기준으로 채웠습니다. 은행이 알려 준 비율이 다르면 바꿔 넣으세요.' }}</small></div>
-      <div class="lc-row"><span class="lc-k">금액 상한</span><div class="lc-inw"><input v-model="capManT" class="lc-in" inputmode="numeric" /><i>만원</i></div><small class="lc-note">{{ capMan > 0 ? `= ${won(capMan)} · 수도권 · 규제지역 시가 15억 이하 6억 · 25억 이하 4억 · 그 위 2억` : '상한 없음(지방 · 비주택)' }}</small></div>
+      <div v-if="kind === 'house'" class="lc-row"><span class="lc-k">주택 수</span><div class="lc-seg"><button v-for="o in (['first', 'none', 'one', 'multi'] as Own[])" :key="o" type="button" :class="{ on: own === o }" @click="own = o">{{ OWN_NAME[o] }}</button></div></div>
+      <div class="lc-row"><span class="lc-k">LTV</span><div class="lc-inw"><input v-model.number="ltv" class="lc-in" inputmode="decimal" /><i>%</i><small class="lc-eq">집값 대비</small></div></div>
+      <p class="lc-sub">{{ kind === 'other' ? '비주택은 은행 심사로 정해집니다(보통 70%대) — 은행이 알려 준 비율로 바꿔 넣으세요.' : ltv === 0 ? '이 조건은 주택 구입 목적 대출이 막혀 있습니다(수도권 · 규제지역 다주택).' : '금융위 10.15 대책 · 2026 가계부채 관리방안 기준으로 채웠습니다. 은행이 알려 준 비율이 다르면 바꿔 넣으세요.' }}</p>
+      <div class="lc-row"><span class="lc-k">금액 상한</span><div class="lc-inw"><input v-model="capManT" class="lc-in" inputmode="numeric" /><i>만원</i><small class="lc-eq">{{ capMan > 0 ? won(capMan) : '상한 없음' }}</small></div></div>
+      <p class="lc-sub">수도권 · 규제지역 주택 시가 15억 이하 6억 · 25억 이하 4억 · 그 위 2억, 지방 · 비주택은 없음</p>
 
-      <h4>대출 조건</h4>
-      <div class="lc-row"><span class="lc-k">대출 원금</span><div class="lc-inw"><input v-model="loanManT" class="lc-in" inputmode="numeric" /><i>만원</i></div><small class="lc-eq">= {{ won(loanMan) }} <button type="button" class="lc-lnk" @click="useMax">최대로 채우기</button></small></div>
-      <div class="lc-row two"><div><span class="lc-k">금리</span><div class="lc-inw"><input v-model.number="rate" class="lc-in" inputmode="decimal" /><i>%</i></div></div><div><span class="lc-k">기간</span><div class="lc-inw"><input v-model.number="years" class="lc-in" inputmode="numeric" /><i>년</i></div></div></div>
+      <h4>대출</h4>
+      <div class="lc-row"><span class="lc-k">대출 원금</span><div class="lc-inw"><input v-model="loanManT" class="lc-in" inputmode="numeric" /><i>만원</i><small class="lc-eq">{{ won(loanMan) }}</small><button type="button" class="lc-mini" @click="useMax">최대로</button></div></div>
+      <div class="lc-row"><span class="lc-k">금리</span><div class="lc-inw"><input v-model.number="rate" class="lc-in" inputmode="decimal" /><i>%</i></div></div>
+      <div class="lc-row"><span class="lc-k">기간</span><div class="lc-inw"><input v-model.number="years" class="lc-in" inputmode="numeric" /><i>년</i></div></div>
       <div class="lc-row"><span class="lc-k">갚는 방식</span><div class="lc-seg"><button v-for="w in (['equal', 'principal', 'bullet'] as const)" :key="w" type="button" :class="{ on: way === w }" @click="way = w">{{ WAY_NAME[w] }}</button></div></div>
 
       <template v-if="who === 'person'">
-        <h4>소득(DSR 심사)</h4>
-        <div class="lc-row two"><div><span class="lc-k">연소득</span><div class="lc-inw"><input v-model="incomeManT" class="lc-in" inputmode="numeric" /><i>만원</i></div></div><div><span class="lc-k">다른 대출 1년 상환액</span><div class="lc-inw"><input v-model="otherYearManT" class="lc-in" inputmode="numeric" /><i>만원</i></div></div></div>
-        <div class="lc-row two"><div><span class="lc-k">DSR 한도</span><div class="lc-inw"><input v-model.number="dsrPct" class="lc-in" inputmode="decimal" /><i>%</i></div></div><div><span class="lc-k">스트레스 금리</span><div class="lc-inw"><input v-model.number="stress" class="lc-in" inputmode="decimal" /><i>%p</i></div></div></div>
+        <h4>소득 · DSR 심사</h4>
+        <div class="lc-row"><span class="lc-k">연소득</span><div class="lc-inw"><input v-model="incomeManT" class="lc-in" inputmode="numeric" /><i>만원</i><small class="lc-eq">{{ won(incomeMan) }}</small></div></div>
+        <div class="lc-row"><span class="lc-k">다른 대출 상환</span><div class="lc-inw"><input v-model="otherYearManT" class="lc-in" inputmode="numeric" /><i>만원</i><small class="lc-eq">1년 원리금</small></div></div>
+        <div class="lc-row"><span class="lc-k">DSR 한도</span><div class="lc-inw"><input v-model.number="dsrPct" class="lc-in" inputmode="decimal" /><i>%</i></div></div>
+        <div class="lc-row"><span class="lc-k">스트레스 금리</span><div class="lc-inw"><input v-model.number="stress" class="lc-in" inputmode="decimal" /><i>%p</i><small class="lc-eq">한도 계산에만</small></div></div>
       </template>
-      <p v-else class="lc-note">사업자 · 법인 대출은 DSR 대신 은행마다 다른 기준(임대업 RTI 등)으로 봅니다 — 아래 한도는 LTV · 상한만입니다.</p>
+      <p v-else class="lc-sub">사업자 · 법인 대출은 DSR 대신 은행마다 다른 기준(임대업 RTI 등)으로 봅니다 — 한도는 LTV · 상한만 봅니다.</p>
     </div>
 
-    <div class="lc-right">
-      <div class="lc-card hero"><span>매달 갚을 돈</span><b>{{ won(monthly) }}</b><small>{{ years }}년 · {{ WAY_NAME[way] }}{{ way === 'principal' ? ' · 첫 달(점점 줄어듦)' : way === 'bullet' ? ' · 이자만, 원금은 만기에' : ' · 매달 같은 금액' }}</small></div>
-
-      <div class="lc-card">
-        <h4>빌릴 수 있는 돈</h4>
-        <dl class="lc-kv">
-          <dt>집값 × {{ ltv }}% (LTV)</dt><dd>{{ won(byLtv) }}</dd>
-          <dt>금액 상한</dt><dd>{{ capMan > 0 ? won(capMan) : '없음' }}</dd>
-          <template v-if="dsrOn"><dt>소득 기준(DSR {{ dsrPct }}%)</dt><dd>{{ won(byDsr) }}</dd></template>
-          <dt class="b">최대(가장 작은 한도)</dt><dd class="b blue">{{ won(maxLoan) }} <em :class="['chip', within ? 'ok' : 'over']">{{ within ? '한도 안' : '한도 넘음' }}</em></dd>
-        </dl>
-        <button type="button" class="lc-link" @click="router.push({ path: '/tools', query: { tab: 'loanpro' } })"><b>한도 상담받기</b><span>대출상담사 찾기</span><i>›</i></button>
+    <div class="lc-card">
+      <h3 class="lc-ttl"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>계산 결과</h3>
+      <div class="lc-kpis">
+        <div class="lc-kpi"><span>매달 갚을 돈</span><b>{{ won(monthly) }}</b><small>{{ way === 'principal' ? '첫 달 · 점점 줄어듦' : way === 'bullet' ? '이자만 · 원금은 만기에' : `${years}년 · 매달 같은 금액` }}</small></div>
+        <div class="lc-kpi"><span>빌릴 수 있는 최대</span><b>{{ won(maxLoan) }}</b><small :class="within ? 'ok' : 'over'">{{ within ? '대출 원금이 한도 안' : '대출 원금이 한도 넘음' }}</small></div>
+        <div class="lc-kpi"><span>총 이자</span><b>{{ won(totalInterest) }}</b><small>원금 합쳐 {{ won(loanMan + totalInterest) }}</small></div>
+        <div class="lc-kpi"><span>내 DSR</span><b>{{ dsrOn ? `${myDsr.toFixed(1)}%` : '—' }}</b><small :class="dsrOn ? (myDsr <= dsrPct ? 'ok' : 'over') : ''">{{ dsrOn ? (myDsr <= dsrPct ? `한도 ${dsrPct}% 안 · 통과` : `한도 ${dsrPct}% 넘음`) : '사업자 · 법인은 안 봄' }}</small></div>
       </div>
 
-      <div class="lc-card">
-        <h4>모두 합치면</h4>
-        <dl class="lc-kv"><dt>총 이자</dt><dd>{{ won(totalInterest) }}</dd><dt class="b">총 갚을 돈(원금 + 이자)</dt><dd class="b blue">{{ won(loanMan + totalInterest) }}</dd></dl>
-      </div>
+      <h4>빌릴 수 있는 돈</h4>
+      <dl class="lc-kv">
+        <dt>집값 × LTV {{ ltv }}%</dt><dd>{{ won(byLtv) }}</dd>
+        <dt>금액 상한</dt><dd>{{ capMan > 0 ? won(capMan) : '없음' }}</dd>
+        <template v-if="dsrOn"><dt>소득 기준 · DSR {{ dsrPct }}%</dt><dd>{{ won(byDsr) }}</dd><dt>심사 1년 상환액(금리 {{ stressRate.toFixed(1) }}%)</dt><dd>{{ won(yearPay(loanMan, stressRate) + otherYearMan) }}</dd></template>
+        <dt class="b">최대(가장 작은 한도)</dt><dd class="b">{{ won(maxLoan) }}</dd>
+      </dl>
+      <button type="button" class="lc-link" @click="router.push({ path: '/tools', query: { tab: 'loanpro' } })"><b>한도 상담받기</b><span>대출상담사 찾기</span><i>›</i></button>
 
-      <div v-if="dsrOn" class="lc-card">
-        <h4>은행 심사(DSR)<small>한도 {{ dsrPct }}%</small></h4>
-        <dl class="lc-kv">
-          <dt>내 DSR</dt><dd>{{ myDsr.toFixed(1) }}% <em :class="['chip', myDsr <= dsrPct ? 'ok' : 'over']">{{ myDsr <= dsrPct ? '통과' : '넘음' }}</em></dd>
-          <dt>심사 기준 1년 상환액(다른 대출 포함)</dt><dd>{{ won(yearPay(loanMan, stressRate) + otherYearMan) }} / 년</dd>
-        </dl>
-        <p class="lc-note">심사 금리 {{ stressRate.toFixed(1) }}% 기준(스트레스 {{ stress }}%p는 한도 계산에만 쓰고, 실제 이자엔 붙지 않습니다)</p>
-      </div>
-
-      <div class="lc-card">
-        <h4>금리가 달라지면</h4>
-        <table class="lc-tbl"><thead><tr><th>금리</th><th>매달 갚을 돈</th><th>총 이자</th></tr></thead>
-          <tbody><tr v-for="r in RATES" :key="r" :class="{ cur: Math.abs(r - rate) < 0.01 }"><td>{{ r }}%</td><td>{{ won(monthlyOf(loanMan, r)) }}</td><td>{{ won(way === 'bullet' ? loanMan * r / 1200 * n : way === 'principal' ? loanMan * r / 1200 * (n + 1) / 2 : monthlyOf(loanMan, r) * n - loanMan) }}</td></tr></tbody></table>
-      </div>
-      <p class="lc-note">· 정책 숫자(LTV · 금액 상한 · DSR · 스트레스 금리)는 바뀔 수 있습니다. 실제 한도 · 금리는 은행 · 상담사에게 꼭 확인하세요.</p>
+      <h4>금리가 달라지면</h4>
+      <table class="lc-tbl"><thead><tr><th>금리</th><th>매달 갚을 돈</th><th>총 이자</th></tr></thead>
+        <tbody><tr v-for="r in RATES" :key="r" :class="{ cur: Math.abs(r - rate) < 0.01 }"><td>{{ r.toFixed(1) }}%</td><td>{{ won(monthlyOf(loanMan, r)) }}</td><td>{{ won(way === 'bullet' ? loanMan * r / 1200 * n : way === 'principal' ? loanMan * r / 1200 * (n + 1) / 2 : monthlyOf(loanMan, r) * n - loanMan) }}</td></tr></tbody></table>
+      <p class="lc-sub lc-end">· 정책 숫자(LTV · 금액 상한 · DSR · 스트레스 금리)는 바뀔 수 있습니다. 실제 한도 · 금리는 은행 · 상담사에게 꼭 확인하세요.</p>
     </div>
   </section>
 </template>
 
 <style scoped>
-.lc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
-.lc-card { background: #fff; border-radius: 12px; padding: 20px 24px; }
-.lc-right { display: grid; gap: 12px; position: sticky; top: calc(var(--stick-top, 0px) + 12px); }
-h4 { margin: 18px 0 10px; font-size: 15px; font-weight: 800; color: #111827; display: flex; align-items: baseline; gap: 6px; }
-h4 small { font-size: 12.5px; font-weight: 600; color: #6b7280; }
-.lc-card > h4:first-child { margin-top: 0; }
-.lc-seg { display: flex; gap: 6px; flex-wrap: wrap; }
-.lc-seg button { flex: 1 1 0; min-width: 0; height: 38px; padding: 0 10px; border: 1px solid #dfe4ec; border-radius: 999px; background: #fff; font: inherit; font-size: 14px; font-weight: 600; color: #4b5563; cursor: pointer; white-space: nowrap; }
-.lc-seg button.on { background: #2b6df3; border-color: #2b6df3; color: #fff; }
-.lc-seg.big button { height: 44px; font-size: 15px; }
-.lc-seg.wrap button { flex: 1 1 calc(50% - 6px); }
-.lc-row { display: grid; gap: 6px; margin-bottom: 14px; }
-.lc-row .lc-k { font-size: 13px; font-weight: 700; color: #374151; }
-.lc-row.two { grid-template-columns: 1fr 1fr; gap: 12px; }
-.lc-row.two > div { display: grid; gap: 6px; }
-.lc-inw { position: relative; }
-.lc-in { width: 100%; box-sizing: border-box; height: 40px; border: 1px solid #dfe4ec; border-radius: 8px; padding: 0 44px 0 12px; font: inherit; font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; }
-.lc-inw i { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 13px; color: #6b7280; }
-.lc-eq { font-size: 12.5px; color: #2b6df3; font-weight: 600; }
-.lc-lnk { margin-left: 8px; border: 0; background: none; font: inherit; font-size: 12.5px; color: #6b7280; text-decoration: underline; cursor: pointer; }
-.lc-note { margin: 0; font-size: 12px; color: #6b7280; line-height: 1.55; }
-.hero { background: #eef3ff; border: 1px solid #c9d8fb; display: grid; gap: 4px; }
-.hero span { font-size: 13px; color: #4b5563; font-weight: 600; }
-.hero b { font-size: 30px; font-weight: 800; color: #1d4ed8; font-variant-numeric: tabular-nums; }
-.hero small { font-size: 12.5px; color: #6b7280; }
-.lc-kv { display: grid; grid-template-columns: 1fr auto; margin: 0; row-gap: 10px; }
-.lc-kv dt { font-size: 13.5px; color: #4b5563; } .lc-kv dd { margin: 0; text-align: right; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.lc-kv .b { font-weight: 800; color: #111827; } .lc-kv dd.blue { color: #1d4ed8; }
-.chip { margin-left: 6px; font-style: normal; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 1px 6px; vertical-align: 2px; }
-.chip.ok { background: #e6f6ec; color: #15803d; } .chip.over { background: #fdecec; color: #c92a2a; }
-.lc-link { margin-top: 14px; width: 100%; display: flex; align-items: center; gap: 8px; padding: 12px 14px; border: 1px solid #e3e8f0; border-radius: 10px; background: #f7f9fc; font: inherit; cursor: pointer; text-align: left; }
-.lc-link b { color: #2b6df3; font-weight: 800; } .lc-link span { font-size: 12.5px; color: #6b7280; } .lc-link i { margin-left: auto; font-style: normal; color: #9aa3b2; }
-.lc-tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.lc-tbl th { padding: 8px 10px; background: #f7f9fc; border-bottom: 1px solid #e3e8f0; font-size: 12.5px; color: #4b5563; text-align: right; }
-.lc-tbl th:first-child, .lc-tbl td:first-child { text-align: center; }
-.lc-tbl td { padding: 8px 10px; border-bottom: 1px solid #f0f2f7; text-align: right; font-size: 14px; }
-.lc-tbl tr.cur td { background: #eef3ff; font-weight: 800; color: #1d4ed8; }
-@media (max-width: 900px) { .lc { grid-template-columns: minmax(0, 1fr); } .lc-right { position: static; } }
+/* 우리 화면 꼴 — 시장분석 조회 줄과 같은 회색 바탕 단추 묶음(adm-seg) · 32 높이 칸, 줄마다 이름 칸 폭 하나(--lab) */
+.lc { --lab: 104px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.lc-card { background: #fff; border-radius: 12px; padding: 18px 22px; display: flex; flex-direction: column; min-width: 0; }
+.lc-ttl { margin: 0 0 14px; display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; color: #111827; }
+.lc-ttl svg { color: #1f3a72; flex: none; }
+h4 { margin: 18px 0 10px; padding-top: 14px; border-top: 1px solid #eef1f6; font-size: 15px; font-weight: 800; color: #111827; }
+.lc-row { display: grid; grid-template-columns: var(--lab) minmax(0, 1fr); align-items: center; gap: 10px; margin-bottom: 8px; }
+.lc-k { font-size: 13px; font-weight: 700; color: #4b5563; white-space: nowrap; }
+.lc-seg { display: flex; gap: 4px; background: #f3f5f9; border-radius: 6px; padding: 3px; }
+.lc-seg button { flex: 1 1 0; min-width: 0; height: 26px; padding: 0 8px; border: 0; border-radius: 5px; background: transparent; font: inherit; font-size: 13px; font-weight: 700; color: #6b7280; cursor: pointer; white-space: nowrap; }
+.lc-seg button.on { background: #fff; color: #1f3a72; box-shadow: 0 1px 3px rgba(17, 24, 39, .1); }
+.lc-inw { position: relative; display: flex; align-items: center; gap: 10px; }
+.lc-in { width: 180px; flex: none; box-sizing: border-box; height: 32px; border: 1px solid #dde3ee; border-radius: 6px; padding: 0 40px 0 11px; font: inherit; font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; background: #fff; color: #111827; }
+.lc-inw > i { position: absolute; left: 180px; transform: translateX(calc(-100% - 10px)); font-style: normal; font-size: 12px; color: #6b7280; pointer-events: none; }
+.lc-eq { font-size: 13px; color: #6b7280; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lc-mini { margin-left: auto; height: 26px; padding: 0 10px; border: 1px solid #dde3ee; border-radius: 6px; background: #fff; font: inherit; font-size: 12px; font-weight: 700; color: #1f3a72; cursor: pointer; }
+.lc-sub { margin: -2px 0 8px calc(var(--lab) + 10px); font-size: 12px; color: #6b7280; line-height: 1.55; }
+.lc-end { margin: auto 0 0; padding-top: 12px; }
+.lc-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.lc-kpi { background: #f6f8fb; border-radius: 8px; padding: 12px 14px; display: grid; gap: 2px; text-align: center; }
+.lc-kpi span { font-size: 13px; color: #4b5563; }
+.lc-kpi b { font-size: 20px; font-weight: 800; color: #2b6df3; font-variant-numeric: tabular-nums; }
+.lc-kpi small { font-size: 12px; color: #6b7280; } .lc-kpi small.ok { color: #15803d; } .lc-kpi small.over { color: #c92a2a; }
+.lc-kv { display: grid; grid-template-columns: 1fr auto; margin: 0; row-gap: 8px; }
+.lc-kv dt { font-size: 13px; color: #4b5563; } .lc-kv dd { margin: 0; text-align: right; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lc-kv .b { font-weight: 800; color: #111827; } .lc-kv dd.b { color: #2b6df3; }
+.lc-link { margin-top: 12px; width: 100%; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 1px solid #e3e8f0; border-radius: 8px; background: #f7f9fc; font: inherit; cursor: pointer; text-align: left; }
+.lc-link b { font-size: 13px; color: #1f3a72; font-weight: 800; } .lc-link span { font-size: 12px; color: #6b7280; } .lc-link i { margin-left: auto; font-style: normal; color: #9aa3b2; }
+.lc-tbl { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #e3e8f0; border-radius: 8px; overflow: hidden; font-variant-numeric: tabular-nums; }
+.lc-tbl th { padding: 7px 12px; background: #f7f9fc; border-bottom: 1px solid #e3e8f0; font-size: 12px; font-weight: 700; color: #4b5563; text-align: right; }
+.lc-tbl :is(th, td):first-child { text-align: center; }
+.lc-tbl td { padding: 7px 12px; border-top: 1px solid #f0f2f7; text-align: right; font-size: 13.5px; }
+.lc-tbl tr:first-child td { border-top: 0; }
+.lc-tbl tr.cur td { background: #eef3ff; font-weight: 800; color: #1f3a72; }
+@media (max-width: 900px) { .lc { grid-template-columns: minmax(0, 1fr); } }
 </style>

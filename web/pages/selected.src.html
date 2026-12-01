@@ -2053,7 +2053,8 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 #itemContent .app-detail.tab-field :is(.adp-fs-input, .adp-fs-multi, .adp-fs-unit, .adp-mkt-input) { height: var(--ctl-h) !important; min-height: 0 !important; }
 /* 손품결론 — 표 줄 위아래 */
 #itemContent .son-conc .adp-conc-table :is(th, td) { padding-top: 7px !important; padding-bottom: 7px !important; }
-#appPageContent:has(.app-page:is([data-k="more"], [data-k="community"], [data-k="board"])) { padding-top: 12px; }
+/* 규칙(2026-12-01 사용자) — 하위 탭 줄 바로 아래 첫 상자는 12px 띄운다(붙으면 안 됨). 화면 꽉 찬 지도(중개사무소)만 뺀다 */
+#appPageContent:has(.app-page:is([data-k="more"], [data-k="community"], [data-k="board"], [data-k="tools"])):not(:has(.af-main)) { padding-top: 12px; }
 /* 경로를 카드 아래로 옮겨 간 빈 자리는 2px 도 남기지 않는다 — 남으면 낙찰이후 고정 카드가 붙을 때 2px 튄다 */
 #crumbSlotAppPage:empty { display: none; }
 .u-link { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; font-size: 13px; color: var(--text-2); white-space: nowrap; transition: background .15s, color .15s; }
