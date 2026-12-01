@@ -83,39 +83,40 @@ export const pickSide = (me: { x: number; y: number }, others: Array<{ x: number
 };
 
 // ===== 그림 꼴 — 한 번만 문서에 붙인다 =====
+// 글자 크기는 !important + 거래 상자는 .tm-pop.tm-pop(겹 클래스) — 웹 공통 '글자 하한' 규칙(.app-detail.tab-survey :where(th…) 14px !important)보다 세게(2026-12-01)
 const CSS = [
   '.tm-wrap{width:0;height:0;position:relative}',
   // 이름표 — 참고 화면(하늘색 상자)과 같은 짜임에 우리 파랑: 위 파란 칸(작은 종류 글 · 큰 평단가), 아래 흰 칸(연식), 꼬리 왼쪽 아래, 평수 알약은 오른쪽 아래 모서리. 고른 것도 색은 그대로(빨강 쓰지 않기)
-  '.tm-card{position:absolute;left:-0.75px;bottom:12px;display:flex;flex-direction:column;width:76px;box-sizing:border-box;border:1.5px solid #2b6df3;border-radius:7px 7px 7px 0;background:#fff;cursor:pointer;font-family:inherit;white-space:nowrap}',
+  '.tm-card{position:absolute;left:0;bottom:13px;display:flex;flex-direction:column;width:76px;box-sizing:border-box;border:1px solid #2b6df3;border-radius:7px 7px 7px 0;background:#fff;cursor:pointer;font-family:inherit;white-space:nowrap}',
   // 꼬리 — 상자 왼쪽 모서리에서 곧게 내려오는 직각 삼각형(왼쪽 변이 상자 왼쪽 선과 한 줄, 끝이 점, 2026-12-01 사용자 '완전 왼쪽 모서리에서 일자로')
-  // 꼬리 — 그림(svg) 한 장: 왼쪽 선은 상자 왼쪽 테두리와 한 줄로 곧게, 대각선도 같은 1.5px(겹쳐 그려 두꺼워지지 않게, 2026-12-01 사용자)
-  `.tm-card::before{content:"";position:absolute;left:-1.5px;top:100%;width:12px;height:14px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='14' viewBox='0 0 12 14'><path d='M1.5 0 H10.84 L1.5 11.8 Z' fill='%23fff'/><path d='M0.75 0 V12.75 L10.25 0.75' fill='none' stroke='%232b6df3' stroke-width='1.5' stroke-linecap='butt' stroke-linejoin='miter'/></svg>") no-repeat}`,
-  `.tm-card:hover::before,.tm-combo .tm-card::before{content:"";position:absolute;left:-1.5px;top:100%;width:12px;height:14px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='14' viewBox='0 0 12 14'><path d='M1.5 0 H10.84 L1.5 11.8 Z' fill='%23fff'/><path d='M0.75 0 V12.75 L10.25 0.75' fill='none' stroke='%231747b8' stroke-width='1.5' stroke-linecap='butt' stroke-linejoin='miter'/></svg>") no-repeat}`,
-  '.tm-card .nm i{position:absolute;left:2px;top:3px;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:8px;line-height:11px;font-weight:800;letter-spacing:0}',
-  '.tm-card .nm{position:relative;display:flex;align-items:center;justify-content:center;padding:3px 11px 0 13px;background:#2b6df3;color:#dce7ff;font-size:9px;letter-spacing:-.3px;font-weight:700;border-radius:5px 5px 0 0}.tm-card .nm span{white-space:nowrap}',
-  '.tm-card .v{display:flex;align-items:center;justify-content:center;padding:0 4px 3px;background:#2b6df3;color:#fff;font-size:15px;font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums}',
-  '.tm-card .n{display:flex;align-items:center;justify-content:center;padding:1px 4px;font-size:12px;line-height:15px;font-weight:800;color:#111827;border-radius:0 0 6px 0;font-variant-numeric:tabular-nums}',
-  '.tm-card .py{position:absolute;right:-12px;bottom:-8px;padding:0 5px;border-radius:999px;border:1.5px solid #2b6df3;background:#eef4ff;color:#2b6df3;font-style:normal;font-size:9px;font-weight:800;line-height:12px;z-index:1}',
+  // 꼬리 — 선 1px · 정수 자리(반 픽셀이면 흐려져 두꺼워 보인다, 2026-12-01). 그림(svg) 한 장: 왼쪽 선은 상자 왼쪽 테두리와 한 줄로 곧게, 대각선도 같은 1.5px(겹쳐 그려 두꺼워지지 않게, 2026-12-01 사용자)
+  `.tm-card::before{content:"";position:absolute;left:-1px;top:100%;width:12px;height:14px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='14' viewBox='0 0 12 14' shape-rendering='geometricPrecision'><path d='M1 0 H11.2 L1 12.6 Z' fill='%23fff'/><path d='M0.5 0 V13.5 L10.6 0.5' fill='none' stroke='%232b6df3' stroke-width='1' stroke-linecap='square'/></svg>") no-repeat}`,
+  `.tm-card:hover::before,.tm-combo .tm-card::before{content:"";position:absolute;left:-1px;top:100%;width:12px;height:14px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='14' viewBox='0 0 12 14' shape-rendering='geometricPrecision'><path d='M1 0 H11.2 L1 12.6 Z' fill='%23fff'/><path d='M0.5 0 V13.5 L10.6 0.5' fill='none' stroke='%231747b8' stroke-width='1' stroke-linecap='square'/></svg>") no-repeat}`,
+  '.tm-card .nm i{position:absolute;left:2px;top:3px;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:8px !important;line-height:11px;font-weight:800;letter-spacing:0}',
+  '.tm-card .nm{position:relative;display:flex;align-items:center;justify-content:center;padding:3px 11px 0 13px;background:#2b6df3;color:#dce7ff;font-size:9px !important;letter-spacing:-.3px;font-weight:700;border-radius:5px 5px 0 0}.tm-card .nm span{white-space:nowrap}',
+  '.tm-card .v{display:flex;align-items:center;justify-content:center;padding:0 4px 3px;background:#2b6df3;color:#fff;font-size:15px !important;font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums}',
+  '.tm-card .n{display:flex;align-items:center;justify-content:center;padding:1px 4px;font-size:12px !important;line-height:15px;font-weight:800;color:#111827;border-radius:0 0 6px 0;font-variant-numeric:tabular-nums}',
+  '.tm-card .py{position:absolute;right:-12px;bottom:-8px;padding:0 5px;border-radius:999px;border:1px solid #2b6df3;background:#eef4ff;color:#2b6df3;font-style:normal;font-size:9px !important;font-weight:800;line-height:12px;z-index:1}',
   '.tm-dong{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;flex-direction:column;min-width:80px;border:1.5px solid #2b6df3;border-radius:7px;background:#fff;white-space:nowrap;font-family:inherit;text-align:center}',
-  '.tm-dong .nm{position:relative;display:flex;align-items:center;justify-content:center;padding:4px 18px 0;background:#2b6df3;color:#dce7ff;font-size:11.5px;font-weight:700;border-radius:5px 5px 0 0}',
-  '.tm-dong .nm i{position:absolute;left:4px;top:4px;display:grid;place-items:center;width:13px;height:13px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:9.5px;line-height:13px;font-weight:800}',
-  '.tm-dong .v{padding:0 8px 4px;background:#2b6df3;color:#fff;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}',
-  '.tm-dong .n{padding:3px 8px 4px;font-size:12px;font-weight:700;color:#111827}',
+  '.tm-dong .nm{position:relative;display:flex;align-items:center;justify-content:center;padding:4px 18px 0;background:#2b6df3;color:#dce7ff;font-size:11.5px !important;font-weight:700;border-radius:5px 5px 0 0}',
+  '.tm-dong .nm i{position:absolute;left:4px;top:4px;display:grid;place-items:center;width:13px;height:13px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:9.5px !important;line-height:13px;font-weight:800}',
+  '.tm-dong .v{padding:0 8px 4px;background:#2b6df3;color:#fff;font-size:16px !important;font-weight:800;font-variant-numeric:tabular-nums}',
+  '.tm-dong .n{padding:3px 8px 4px;font-size:12px !important;font-weight:700;color:#111827}',
   '.tm-card:hover .py,.tm-combo .tm-card .py{border-color:#1747b8;color:#1747b8}',
   '.tm-card:hover,.tm-combo .tm-card{border-color:#1747b8}.tm-card:hover .nm,.tm-card:hover .v,.tm-combo .tm-card .nm,.tm-combo .tm-card .v{background:#1747b8}',   /* 마우스 올림 · 고른 이름표 — 진한 파랑 */
   '.tm-me-wrap{width:0;height:0;position:relative;cursor:pointer}.tm-me{position:absolute;left:-16px;top:-30px;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}',
   '.kpop.tm{margin-bottom:14px;padding:10px 12px}',
-  '.tm-combo{position:absolute;left:-0.75px;bottom:12px}',
+  '.tm-combo{position:absolute;left:0;bottom:13px}',
   '.tm-combo .tm-side{position:absolute}.tm-combo.d-right .tm-side{left:calc(100% + 6px);bottom:0}.tm-combo.d-left .tm-side{right:calc(100% + 6px);bottom:0}.tm-combo.d-up .tm-side{left:0;bottom:calc(100% + 6px)}.tm-combo.d-down .tm-side{left:0;top:calc(100% + 18px)}',
   '.tm-combo .tm-card{position:relative;left:auto;bottom:auto}',
   '.tm-side{background:#fff;border:1px solid #dfe5ef;border-radius:8px;padding:5px 9px;cursor:default;box-shadow:0 2px 8px rgba(15,23,42,.16)}',
-  '.tm-pop{font-size:13px;color:#111827;white-space:nowrap}',
-  '.tm-pop .t{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.tm-pop .t b{font-size:14px;font-weight:800}.tm-pop .t span{font-size:12px;color:#6b7280}',
+  '.tm-pop{font-size:13px !important;color:#111827;white-space:nowrap}',
+  '.tm-pop .t{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.tm-pop .t b{font-size:14px !important;font-weight:800}.tm-pop .t span{font-size:12px !important;color:#6b7280}',
   '.tm-pop table{border-collapse:collapse;margin-bottom:1px;font-variant-numeric:tabular-nums}',
-  '.tm-pop th{padding:0 0 2px 10px;font-size:10px;font-weight:700;color:#6b7280;text-align:right;border-bottom:1px solid #e3e8f0}.tm-pop th:first-child,.tm-pop td:first-child{padding-left:0;text-align:left}',
-  '.tm-pop td{padding:1px 0 0 10px;font-size:12px;line-height:16px;font-weight:400;color:#374151;text-align:right}.tm-pop td.p{font-size:12px;font-weight:400;color:#111827}.tm-pop td.e{color:#9ca3af}',
-  '.tm-pop .f{margin-top:3px;padding-top:3px;border-top:1px solid #eef1f6;font-size:12px;line-height:16px;font-weight:400;color:#374151;white-space:nowrap}.tm-pop .f>div{display:flex;align-items:center;gap:6px}',
-  '.tm-pop .f i{width:1px;height:11px;background:#d1d5db}.tm-pop .f .dim{font-size:12px;font-weight:400;color:#9ca3af}',
+  '.tm-pop.tm-pop th{padding:0 0 2px 10px !important;font-size:10px !important;font-weight:700;line-height:13px;color:#6b7280;text-align:right;border-bottom:1px solid #e3e8f0}.tm-pop.tm-pop th:first-child,.tm-pop.tm-pop td:first-child{padding-left:0;text-align:left}',
+  '.tm-pop.tm-pop td{padding:1px 0 0 10px !important;font-size:12px !important;line-height:16px;font-weight:400;color:#374151;text-align:right}.tm-pop.tm-pop td.p{font-size:12px !important;font-weight:400;color:#111827}.tm-pop.tm-pop td.e{color:#9ca3af}',
+  '.tm-pop.tm-pop .f{margin-top:3px;padding-top:3px;border-top:1px solid #eef1f6;font-size:12px !important;line-height:16px;font-weight:400;color:#374151;white-space:nowrap}.tm-pop.tm-pop .f>div{display:flex;align-items:center;gap:6px}',
+  '.tm-pop.tm-pop .f i{width:1px;height:11px;background:#d1d5db}.tm-pop.tm-pop .f .dim{font-size:12px !important;font-weight:400;color:#9ca3af}',
 ].join('');
 if (typeof document !== 'undefined' && !document.getElementById('tm-css')) {
   const st = document.createElement('style'); st.id = 'tm-css'; st.textContent = CSS; document.head.appendChild(st);
