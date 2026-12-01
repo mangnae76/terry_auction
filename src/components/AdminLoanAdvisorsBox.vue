@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 운영 › 대출상담사 목록(2026-12-01) — 엑셀을 올려 미리 보고 [저장]. 저장하면 통채로 바뀐다(통합도구 › 대출상담사 찾기가 이 목록을 읽는다)
+// 운영 › 대출상담사 목록(2026-12-01) — 엑셀을 올려 미리 보고 [저장]. 저장하면 통채로 바뀐다(기타도구 › 대출상담사 찾기가 이 목록을 읽는다)
 import { onMounted, ref } from 'vue';
 import { loadLoanAdvisors, parseLoanAdvisorSheet, saveLoanAdvisors, type LoanAdvisor } from '../services/loanAdvisors';
 import { formatPhone } from '../utils/phone';
@@ -32,7 +32,7 @@ onMounted(load);
       <h2>대출상담사 목록<small>지금 {{ items.length.toLocaleString('ko-KR') }}명 · 바꾼 때 {{ when(updatedAt) }}</small></h2>
       <label class="lab-up">엑셀 올리기<input type="file" accept=".xlsx" hidden @change="onFile" /></label>
     </header>
-    <p class="lab-note">엑셀 머리 줄에 '이름' · '전화번호'(있으면 '비고') 칸이 있으면 됩니다. 글 한 칸만 있는 줄(예: 일반대출)은 묶음 이름으로 읽습니다. 저장하면 목록이 통째로 바뀝니다. 회원은 통합도구 › 대출상담사 찾기에서 봅니다(로그인 회원만).</p>
+    <p class="lab-note">엑셀 머리 줄에 '이름' · '전화번호'(있으면 '비고') 칸이 있으면 됩니다. 글 한 칸만 있는 줄(예: 일반대출)은 묶음 이름으로 읽습니다. 저장하면 목록이 통째로 바뀝니다. 회원은 기타도구 › 대출상담사 찾기에서 봅니다(로그인 회원만).</p>
     <p v-if="msg" class="lab-msg">{{ msg }}</p>
     <div v-if="draft" class="lab-draft">
       <b>{{ fileName }}</b> — {{ draft.length.toLocaleString('ko-KR') }}명 읽음<span v-if="draft.some((d) => d.group)"> · 묶음 {{ [...new Set(draft.map((d) => d.group).filter(Boolean))].join(' · ') }}</span>

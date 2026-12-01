@@ -388,7 +388,7 @@ const move = async (p: BoardPost, dir: -1 | 1) => {
       <AdminFaqBox v-else-if="menu === 'faq'" />
       <AdminLegalBox v-else-if="menu === 'legal'" />
       <AdminGuideBox v-else-if="menu === 'guide'" />
-      <!-- 대출상담사 목록 — DB loanAdvisors/list(통합도구 › 대출상담사 찾기) -->
+      <!-- 대출상담사 목록 — DB loanAdvisors/list(기타도구 › 대출상담사 찾기) -->
       <AdminLoanAdvisorsBox v-else-if="menu === 'loanAdvisors'" />
 
       <!-- 아직 만들지 않은 칸 -->

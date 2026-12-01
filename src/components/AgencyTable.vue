@@ -5,7 +5,7 @@
 // 칸 구성·안내글·삭제 버튼을 여기 한곳에서만 고치면 두 화면이 같이 바뀐다.
 import { computed, inject, onMounted, ref, watch } from 'vue';
 import { useAuthStore } from '../stores/authStore';
-import { newAgencyId, telDigits, useAgencyBook } from '../services/agencyBook';
+import { newAgencyId, shortAgencyName, telDigits, useAgencyBook } from '../services/agencyBook';
 import { nearAgencies, type NearbyPlace } from '../services/kakaoNearby';
 import { geocodeAddress } from '../services/routeOptimizer';
 import { formatPhone } from '../utils/phone';
@@ -54,7 +54,7 @@ const loadNear = async () => {
 };
 const openName = (i: number) => { nameOpen.value = nameOpen.value === i ? -1 : i; if (nameOpen.value >= 0) void loadNear(); };
 /** 이 동네 중개사무소 — 이미 업체 목록에 있는 상호는 위에서 고르므로 뺀다 */
-const nearShown = computed(() => (nearList.value ?? []).filter((p) => !book.names.value.includes(p.name)));
+const nearShown = computed(() => { const have = new Set(book.names.value.map(shortAgencyName)); return (nearList.value ?? []).map((p) => ({ ...p, name: shortAgencyName(p.name) })).filter((p) => !have.has(p.name)); });
 const dongOf = (addr: string | undefined) => (addr ?? '').match(/(\S+[동리가])\s/)?.[1] ?? '';
 const addToBook = async (name: string, phone: string, region: string) => {
   if (!name || book.findByName(name)) return;
@@ -64,6 +64,12 @@ const pickNear = (row: AgencyRow, p: NearbyPlace) => {
   row.name = p.name; row.phone = p.phone ? formatPhone(p.phone) : '';
   nameOpen.value = -1; emit('change');
   void addToBook(p.name, row.phone, dongOf(p.address));
+};
+/** 고른 상호의 업체정보 — 평가 · 협의 · 휴대폰 중 적힌 것만 */
+const bookInfo = (row: AgencyRow) => {
+  const a = row.name ? book.findByName(row.name) : undefined;
+  if (!a) return [] as Array<{ k: string; v: string }>;
+  return [{ k: '평가', v: (a.rating ?? '').trim() }, { k: '협의', v: (a.deal ?? '').trim() }, { k: '휴대폰', v: (a.mobile ?? '').trim() }].filter((x) => x.v);
 };
 const manualName = ref('');
 const pickManual = (row: AgencyRow) => {
@@ -172,7 +178,7 @@ const rangeText = (row: AgencyRow, g: { from: MoneyKey; to: MoneyKey }) => {
               class="adp-mkt-input left adp-agency-trigger"
               @click="openName(i)"
             >
-              <span :class="['txt', { ph: !row.name }]"><em v-if="regionOf(row.name)" class="agency-rg">{{ regionOf(row.name) }}</em>{{ row.name || '상호선택' }}</span>
+              <span :class="['txt', { ph: !row.name }]"><em v-if="regionOf(row.name)" class="agency-rg">{{ regionOf(row.name) }}</em>{{ row.name ? shortAgencyName(row.name) : '상호선택' }}</span>
               <span class="caret">▾</span>
             </button>
             <template v-if="nameOpen === i">
@@ -185,7 +191,7 @@ const rangeText = (row: AgencyRow, g: { from: MoneyKey; to: MoneyKey }) => {
                   :class="['adp-agency-option', { on: row.name === opt }]"
                   @click="pickName(row, opt)"
                 >
-                  <span><em v-if="regionOf(opt)" class="agency-rg">{{ regionOf(opt) }}</em>{{ opt }}</span>
+                  <span><em v-if="regionOf(opt)" class="agency-rg">{{ regionOf(opt) }}</em>{{ shortAgencyName(opt) }}</span>
                   <span v-if="row.name === opt" class="ck">✓</span>
                 </li>
                 <template v-if="webEmbed && props.nearAddr">
@@ -203,7 +209,7 @@ const rangeText = (row: AgencyRow, g: { from: MoneyKey; to: MoneyKey }) => {
               </ul>
             </template>
           </div>
-          <span v-else>{{ row.name || '-' }}</span>
+          <span v-else>{{ row.name ? shortAgencyName(row.name) : '-' }}</span>
         </div>
         <label class="adp-agency-fld">
           <span v-if="props.editing" class="adp-agency-tel">
@@ -257,6 +263,10 @@ const rangeText = (row: AgencyRow, g: { from: MoneyKey; to: MoneyKey }) => {
           aria-label="업체 삭제"
           @click="emit('remove', i)"
         >×</button>
+      </div>
+      <!-- 업체정보(기타도구 등록업체 · 업체정보 팝업에 적은 평가 · 협의 · 휴대폰)를 글로 — 고르기만 하면 여기서 바로 본다(웹, 2026-12-01) -->
+      <div v-if="webEmbed && bookInfo(row).length" class="adp-agency-bookinfo">
+        <span v-for="b in bookInfo(row)" :key="b.k"><em>{{ b.k }}</em>{{ b.v }}</span>
       </div>
       <!-- 둘째 줄 — 금액은 범위로 적는다. 이름과 단위는 칸 바깥에 둔다 -->
       <div class="adp-agency-line money">
@@ -438,6 +448,8 @@ const rangeText = (row: AgencyRow, g: { from: MoneyKey; to: MoneyKey }) => {
 /* 웹 — 상호 왼쪽 업체 지역(작은 회색), 맨 위 '선택 안 함' */
 .agency-rg { font-style: normal; margin-right: 6px; font-size: 12px; color: #6b7280; }
 .adp-agency-option.clear { color: #9ca3af; }
+.adp-agency-bookinfo { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 2px 0 6px; padding: 7px 10px; border-radius: 6px; background: #f6f8fb; font-size: 12.5px; color: #374151; line-height: 1.5; }
+.adp-agency-bookinfo em { font-style: normal; margin-right: 6px; color: #6b7280; font-weight: 700; }
 /* 이 동네 중개사무소 · 직접 적기 — 목록이 길어져 상자 안에서 스크롤 */
 .adp-agency-options:has(.adp-agency-sec) { max-height: 360px; overflow-y: auto; }
 .adp-agency-sec { display: flex; align-items: baseline; gap: 6px; margin: 6px 0 2px; padding: 8px 7px 4px; border-top: 1px solid #eef1f6; font-size: 12px; font-weight: 800; color: #1f3a72; }

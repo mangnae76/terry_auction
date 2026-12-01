@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 통합도구 › 대출상담사 찾기(2026-12-01) — 운영진이 올린 목록(DB loanAdvisors/list, 로그인 회원만 읽음)을 검색 · 묶음으로 본다
+// 기타도구 › 대출상담사 찾기(2026-12-01) — 운영진이 올린 목록(DB loanAdvisors/list, 로그인 회원만 읽음)을 검색 · 묶음으로 본다
 import { computed, onMounted, ref, watch } from 'vue';
 import { loadLoanAdvisors, type LoanAdvisor } from '../services/loanAdvisors';
 import { useAuthStore } from '../stores/authStore';

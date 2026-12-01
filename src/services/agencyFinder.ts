@@ -1,4 +1,5 @@
-// 통합도구 › 중개사무소 — 읍면동 경계 안의 부동산(카카오 장소 분류 '중개업소' AG2, 지도 도구 '부동산'과 같은 자료)을 모은다(2026-12-01).
+// 기타도구 › 중개사무소 — 읍면동 경계 안의 부동산(카카오 장소 분류 '중개업소' AG2, 지도 도구 '부동산'과 같은 자료)을 모은다(2026-12-01).
+import { shortAgencyName } from './agencyBook';
 // 카카오는 한 번 찾기에 45곳(15곳 × 3쪽)까지만 준다 — 가득 차면 그 칸을 넷으로 나눠 다시 찾는다.
 // 모은 목록은 따로 저장하지 않는다(사용자 결정 전 — 같은 자료 먼저 묻기 규칙). 즐겨찾기만 중개업체 목록(userPrefs.agencies)에 담는다.
 import type { SggDong } from './zoning';
@@ -69,7 +70,7 @@ export const findAgencies = async (k: KakaoNS, dongs: SggDong[], stop: () => boo
       const addr = String(p.address_name ?? '');
       if (!inRing(lat, lng, d.ring) && !addr.includes(` ${d.name} `)) return;
       if (all.has(p.id)) return;
-      all.set(p.id, { id: p.id, name: p.place_name, phone: String(p.phone ?? ''), addr, road: String(p.road_address_name ?? ''), lat, lng, url: String(p.place_url ?? ''), dong: d.name });
+      all.set(p.id, { id: p.id, name: shortAgencyName(p.place_name), phone: String(p.phone ?? ''), addr, road: String(p.road_address_name ?? ''), lat, lng, url: String(p.place_url ?? ''), dong: d.name });
       n += 1;
     });
     onDong?.(d.name, n);

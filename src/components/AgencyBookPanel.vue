@@ -6,7 +6,7 @@ import { inject, onMounted, ref, watch } from 'vue';
 import AppConfirm from './AppConfirm.vue';
 import { skipsToday, type ConfirmBox } from '../services/confirmBox';
 import { useAuthStore } from '../stores/authStore';
-import { newAgencyId, telDigits, useAgencyBook, type AgencyPreset } from '../services/agencyBook';
+import { newAgencyId, RATING_PAIRS, ratingTags, telDigits, toggleRating, useAgencyBook, type AgencyPreset } from '../services/agencyBook';
 import { formatPhone } from '../utils/phone';
 
 /** title — 주면 단추 줄 맨 앞에 목록 제목을 세우고 건수(○곳)를 그 바로 옆에 붙인다(앱 중개업체 관리) */
@@ -61,7 +61,7 @@ const setPhone = (row: AgencyPreset, el: HTMLInputElement) => {
   touch();
 };
 
-/** 직접 적는 휴대폰(웹) — 통합도구 › 중개사무소 등록업체와 같은 칸 */
+/** 직접 적는 휴대폰(웹) — 기타도구 › 중개사무소 등록업체와 같은 칸 */
 const setMobile = (row: AgencyPreset, el: HTMLInputElement) => {
   const next = formatPhone(el.value);
   row.mobile = next;
@@ -148,7 +148,11 @@ defineExpose({ save, dirty });
           </label>
           <button type="button" class="agb-del" aria-label="업체 빼기" @click="removeRow(i)">×</button>
         </div>
-        <label class="agb-fld wide">
+        <div v-if="webEmbed" class="agb-rate">
+          <span class="lab">평가</span>
+          <template v-for="(pr, pi) in RATING_PAIRS" :key="pi"><span v-if="pi" class="sep" /><button v-for="t in pr" :key="t" type="button" :class="{ on: ratingTags(row.rating).includes(t), bad: t === '불친절' || t === '소극' }" @click="row.rating = toggleRating(row.rating, t); touch()">{{ t }}</button></template>
+        </div>
+        <label v-else class="agb-fld wide">
           <small>평가</small>
           <input v-model="row.rating" class="agb-input" :placeholder="webEmbed ? '평가 — 써 보고 남길 말(응대 · 매물 수준 등)' : '써 보고 남길 말 — 응대·매물 수준 등'" @input="touch" />
         </label>
@@ -237,6 +241,11 @@ defineExpose({ save, dirty });
 .agb-panel.web .agb-fld { gap: 0; }
 .agb-panel.web .agb-line { align-items: center; }   /* 이름표를 뺀 뒤 — 줄마다 칸 40, 줄 사이 10, 상자 안쪽 14 로 고르게 */
 .agb-panel.web .agb-fld small { display: none; }   /* 웹 — 칸 이름(지역 · 상호 · 연락처 · 평가 · 협의)은 빼고 칸 안 안내 글로 */
+.agb-rate { display: flex; align-items: center; gap: 6px; }
+.agb-rate .lab { flex: none; width: 40px; font-size: 13px; font-weight: 700; color: #6b7280; }
+.agb-rate button { flex: 1 1 0; min-width: 0; height: 36px; border: 1px solid #dde3ee; border-radius: 8px; background: #fff; font: inherit; font-size: 14px; font-weight: 700; color: #6b7280; cursor: pointer; }
+.agb-rate button.on { border-color: #2b6df3; background: #eef3ff; color: #2b6df3; } .agb-rate button.on.bad { border-color: #e03131; background: #fdecec; color: #c92a2a; }
+.agb-rate .sep { width: 1px; height: 20px; background: #e3e8f0; }
 .agb-card.pinned { border-color: #b9cdf7 !important; box-shadow: inset 3px 0 0 #2b6df3; }
 .agb-panel.web .agb-fld.region { flex-basis: 14%; } .agb-panel.web .agb-fld.name { flex-basis: 23%; }   /* 휴대폰 칸이 들어와 전화 · 휴대폰이 잘리지 않게(032-567-0004 한 줄) */
 .agb-panel.web .agb-input { height: 40px; padding: 0 12px; border-radius: 8px; font-size: 14px; }

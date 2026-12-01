@@ -31,7 +31,7 @@ export const fetchBrokerOffices = (lawd5: string): Promise<BrokerOffice[]> => {
 };
 
 /** 상호 비교용 — 띄어쓰기 · (주) · '공인중개사사무소/공인중개사/부동산' 꼬리를 떼고 본다 */
-const core = (s: string) => s.replace(/\s|\(주\)|주식회사|㈜/g, '').replace(/(공인중개사사무소|공인중개사|중개사무소|부동산중개|부동산)$/g, '');
+const core = (s: string) => { let v = s.replace(/\s|\(주\)|주식회사|㈜/g, ''); for (;;) { const n = v.replace(/(공인중개사사무소|공인중개사무소|공인중개사|중개사무소|부동산중개|부동산)$/, ''); if (n === v || !n) return v; v = n; } };
 /** 지번 끝 '동 번지'(예: 검암동 661-4) */
 const dongLot = (s: string) => { const m = s.trim().match(/(\S+[동리가])\s+(산?\d+(?:-\d+)?)$/); return m ? `${m[1]} ${m[2]}` : ''; };
 

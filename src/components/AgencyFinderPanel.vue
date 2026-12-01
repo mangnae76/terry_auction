@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 통합도구 › 중개사무소(2026-12-01 사용자 시안 agency_mock) — 시도 · 시군구(하나) · 읍면동(여러 개)을 고르면
+// 기타도구 › 중개사무소(2026-12-01 사용자 시안 agency_mock) — 시도 · 시군구(하나) · 읍면동(여러 개)을 고르면
 // 그 동 안의 부동산(카카오 '중개업소')을 지도와 목록으로. ☆를 누르면 중개업체 목록(userPrefs.agencies — 중개업체 관리와 같은 자료)에 담겨 ★ 등록업체 탭에서 관리.
 import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { REGION_GROUPS, districtsOf } from '../services/regionCodes';
@@ -7,7 +7,7 @@ import { dongsOfSgg, type SggDong } from '../services/zoning';
 import { findAgencies, isMobile, type AgencyPlace } from '../services/agencyFinder';
 import { fetchBrokerOffices, matchOffice, type BrokerOffice } from '../services/brokerOffices';
 import { createMapView, type MapView, type PinHandle } from '../services/mapView';
-import { newAgencyId, useAgencyBook, type AgencyPreset } from '../services/agencyBook';
+import { newAgencyId, RATING_PAIRS, ratingTags, shortAgencyName, toggleRating, useAgencyBook, type AgencyPreset } from '../services/agencyBook';
 import { useAuthStore } from '../stores/authStore';
 import { formatPhone } from '../utils/phone';
 import SmsSendDialog from './SmsSendDialog.vue';
@@ -69,7 +69,7 @@ const offices = shallowRef<BrokerOffice[]>([]);
 const officeById = computed(() => { const m = new Map<string, BrokerOffice | null>(); places.value.forEach((p) => m.set(p.id, matchOffice(offices.value, p.name, p.addr))); return m; });
 // ===== 등록업체(중개업체 목록) =====
 const favs = computed(() => book.agencies.value);
-const favOf = (p: AgencyPlace) => favs.value.find((a) => (a.kakaoId && a.kakaoId === p.id) || (a.name === p.name && (a.phone || '').replace(/\D/g, '') === p.phone.replace(/\D/g, '')));
+const favOf = (p: AgencyPlace) => favs.value.find((a) => (a.kakaoId && a.kakaoId === p.id) || (shortAgencyName(a.name) === p.name && (a.phone || '').replace(/\D/g, '') === p.phone.replace(/\D/g, '')));
 const saveMsg = ref('');
 const saveFavs = async (list: AgencyPreset[]) => {
   try { await book.save(auth.uid, list); saveMsg.value = ''; } catch { saveMsg.value = '저장하지 못했습니다 — 잠시 뒤 다시 눌러 주세요.'; }
@@ -249,8 +249,8 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
                 <tr v-for="a in favShown" :key="a.id">
                   <td class="c"><input v-model="favChecked" type="checkbox" :value="a.id" /></td>
                   <td class="c"><button type="button" class="af-star on" aria-label="등록 빼기" @click="removeFav(a)">★</button></td>
-                  <td class="nm"><b>{{ a.name }}</b><div class="af-ln"><span class="ph">{{ phoneText(a.phone) }}</span><span class="ad">{{ a.addr ? a.addr.replace(/^\S+\s\S+\s/, '') : (a.region || '') }}</span></div><input class="af-memo mobin" :class="{ mob: isMobile(a.mobile || '') }" :value="a.mobile || ''" inputmode="tel" placeholder="휴대폰 직접 적기" @change="setField(a, 'mobile', ($event.target as HTMLInputElement).value)" /></td>
-                  <td class="fv"><div class="af-fv"><input class="af-memo" :value="a.rating || ''" placeholder="평가 — 응대 · 매물 수준 등" @change="setField(a, 'rating', ($event.target as HTMLInputElement).value)" /><input class="af-memo" :value="a.deal || ''" placeholder="협의 — 입금 · 매도 조건 등" @change="setField(a, 'deal', ($event.target as HTMLInputElement).value)" /></div></td>
+                  <td class="nm" :title="a.name"><b>{{ shortAgencyName(a.name) }}</b><div class="af-ln"><span class="ph">{{ phoneText(a.phone) }}</span><span class="ad">{{ a.addr ? a.addr.replace(/^\S+\s\S+\s/, '') : (a.region || '') }}</span></div><input class="af-memo mobin" :class="{ mob: isMobile(a.mobile || '') }" :value="a.mobile || ''" inputmode="tel" placeholder="휴대폰 직접 적기" @change="setField(a, 'mobile', ($event.target as HTMLInputElement).value)" /></td>
+                  <td class="fv"><div class="af-fv"><div class="af-rate"><template v-for="(pr, pi) in RATING_PAIRS" :key="pi"><span v-if="pi" class="sep" /><button v-for="t in pr" :key="t" type="button" :class="{ on: ratingTags(a.rating).includes(t), bad: t === '불친절' || t === '소극' }" @click="setField(a, 'rating', toggleRating(a.rating, t))">{{ t }}</button></template></div><input class="af-memo" :value="a.deal || ''" placeholder="협의 — 입금 · 매도 조건 등" @change="setField(a, 'deal', ($event.target as HTMLInputElement).value)" /></div></td>
                 </tr>
                 <tr v-if="!favShown.length"><td colspan="4" class="af-empty">지역목록에서 ☆를 누르면 여기에 모입니다</td></tr>
               </tbody>
@@ -312,7 +312,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 .af-tblwrap { flex: 1 1 auto; min-height: 0; overflow: auto; border: 1px solid #e3e8f0; border-radius: 8px; }
 .af-tbl { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13.5px; }
 /* 칸 폭 고정 — 말머리 글 시작 = 내용 글 시작, 칸 사이 간격은 모두 같은 12(좌우 6씩) */
-.af-tbl col.w-ck, .af-tbl col.w-st { width: 32px; } .af-tbl col.w-bs { width: 56px; } .af-tbl col.w-ph { width: 106px; } .af-tbl col.w-ad { width: 96px; } .af-tbl col.w-go { width: 64px; } .af-tbl col.w-nm { width: 220px; }
+.af-tbl col.w-ck, .af-tbl col.w-st { width: 32px; } .af-tbl col.w-bs { width: 56px; } .af-tbl col.w-ph { width: 106px; } .af-tbl col.w-ad { width: 96px; } .af-tbl col.w-go { width: 64px; } .af-tbl col.w-nm { width: 172px; }
 /* 등록업체 왼쪽 칸 — 상호 / 전화(왼) · 주소(오른) / 휴대폰 적는 칸. 지역은 주소에 있어 따로 쓰지 않는다 */
 .af-tbl td.nm { vertical-align: top; }
 .af-ln { display: flex; justify-content: space-between; gap: 8px; margin: 3px 0 5px; font-size: 12px; color: #6b7280; }
@@ -346,6 +346,11 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 .af-tbl .ab { width: 22px; height: 22px; margin: 0 2px; border: 1px solid #dde3ee; border-radius: 5px; background: #fff; display: inline-grid; place-items: center; font-size: 11px; font-weight: 800; text-decoration: none; }
 .af-tbl .ab.n { color: #03a94d; } .af-tbl .ab.k { color: #c48a00; } .af-tbl .ab:hover { border-color: #2b6df3; }
 .af-tbl td.fv { vertical-align: top; } .af-fv { display: grid; gap: 4px; }
+/* 평가 단추 — 친절 · 불친절 / 적극 · 소극 둘 중 하나씩 */
+.af-rate { display: flex; align-items: center; gap: 4px; }
+.af-rate button { flex: 1 1 0; min-width: 0; height: 30px; padding: 0 4px; border: 1px solid #dfe4ec; border-radius: 6px; background: #fff; font: inherit; font-size: 12px; font-weight: 700; color: #6b7280; cursor: pointer; white-space: nowrap; }
+.af-rate button.on { border-color: #2b6df3; background: #eef3ff; color: #2b6df3; } .af-rate button.on.bad { border-color: #e03131; background: #fdecec; color: #c92a2a; }
+.af-rate .sep { width: 1px; height: 18px; background: #e3e8f0; margin: 0 2px; }
 .af-memo { width: 100%; height: 30px; border: 1px solid #dfe4ec; border-radius: 6px; padding: 0 8px; font: inherit; font-size: 13px; }
 .af-empty { padding: 36px 0 !important; text-align: center; color: #6b7280; }
 .af-err { margin: 8px 0 0; font-size: 12.5px; color: #e03131; }

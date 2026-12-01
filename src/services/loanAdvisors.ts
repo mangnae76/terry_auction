@@ -1,4 +1,4 @@
-// 대출상담사 목록(2026-12-01 사용자) — 운영진이 엑셀로 올리고(운영 › 대출상담사 목록), 회원은 통합도구 › 대출상담사 찾기에서 본다.
+// 대출상담사 목록(2026-12-01 사용자) — 운영진이 엑셀로 올리고(운영 › 대출상담사 목록), 회원은 기타도구 › 대출상담사 찾기에서 본다.
 // DB loanAdvisors/list 하나(로그인 회원 읽기 · 운영진 쓰기 — firestore.rules). 개인 연락처라 코드 · 공개 설정(siteConfig)에는 두지 않는다.
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { auth, firestore } from './firebase';
