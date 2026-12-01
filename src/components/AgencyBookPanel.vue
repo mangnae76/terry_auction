@@ -141,7 +141,7 @@ defineExpose({ save, dirty });
           </label>
           <label v-if="webEmbed" class="agb-fld">
             <small>휴대폰</small>
-            <input :value="row.mobile || ''" class="agb-input" inputmode="tel" placeholder="휴대폰 010-0000-0000" @input="setMobile(row, $event.target as HTMLInputElement)" />
+            <input :value="row.mobile || ''" class="agb-input" inputmode="tel" placeholder="휴대폰" @input="setMobile(row, $event.target as HTMLInputElement)" />
           </label>
           <button type="button" class="agb-del" aria-label="업체 빼기" @click="removeRow(i)">×</button>
         </div>
@@ -234,6 +234,7 @@ defineExpose({ save, dirty });
 .agb-panel.web .agb-fld { gap: 0; }
 .agb-panel.web .agb-line { align-items: center; }   /* 이름표를 뺀 뒤 — 줄마다 칸 40, 줄 사이 10, 상자 안쪽 14 로 고르게 */
 .agb-panel.web .agb-fld small { display: none; }   /* 웹 — 칸 이름(지역 · 상호 · 연락처 · 평가 · 협의)은 빼고 칸 안 안내 글로 */
+.agb-panel.web .agb-fld.region { flex-basis: 14%; } .agb-panel.web .agb-fld.name { flex-basis: 23%; }   /* 휴대폰 칸이 들어와 전화 · 휴대폰이 잘리지 않게(032-567-0004 한 줄) */
 .agb-panel.web .agb-input { height: 40px; padding: 0 12px; border-radius: 8px; font-size: 14px; }
 .agb-panel.web .agb-del { flex-basis: 40px; height: 40px; border-radius: 8px; font-size: 18px; line-height: 38px; }
 .agb-panel.web .agb-call { width: 26px; height: 26px; right: 7px; }

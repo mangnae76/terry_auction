@@ -15,7 +15,6 @@ const emit = defineEmits<{ (e: 'close'): void }>();
         <strong>중개업체 관리</strong>
         <button type="button" class="abm-close" aria-label="닫기" @click="emit('close')">×</button>
       </header>
-      <p class="abm-note">여기 적어 둔 업체가 상담표의 상호 목록에 그대로 섭니다. 상호를 고르면 전화번호도 따라 들어갑니다.</p>
       <AgencyBookPanel @saved="emit('close')" />
     </section>
   </template>
@@ -25,18 +24,18 @@ const emit = defineEmits<{ (e: 'close'): void }>();
 .abm-veil { position: fixed; inset: 0; z-index: 140; background: rgba(17, 24, 39, 0.35); }
 .abm-box {
   position: fixed; z-index: 141; left: 10px; right: 10px; top: 48px;
-  max-height: calc(100vh - 96px); overflow-y: auto;
+  max-height: calc(100vh - 96px); overflow: hidden; display: flex; flex-direction: column;
   background: #f5f7fb; border: 1px solid #dde3ee; border-radius: 12px;
   box-shadow: 0 12px 28px rgba(17, 24, 39, 0.18); padding: 10px 12px 14px;
 }
-.abm-head { display: flex; align-items: center; margin-bottom: 6px; }
+.abm-head { display: flex; align-items: center; margin-bottom: 6px; flex: none; }
+/* 스크롤은 창 안쪽 목록에서만 — 창 가장자리에 막대가 붙으면 오른쪽 둥근 모서리가 네모로 잘린다 */
+.abm-box :deep(.agb-panel) { flex: 1 1 auto; min-height: 0; }
+.abm-box :deep(.agb-tools) { flex: none; }
+.abm-box :deep(.agb-list) { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 6px; margin-right: -6px; }
 .abm-head strong { font-size: 14px; font-weight: 800; color: #111827; }
 .abm-close {
   margin-left: auto; border: none; background: transparent; cursor: pointer;
   font-size: 20px; line-height: 1; color: #9ca3af; padding: 0 2px;
-}
-.abm-note {
-  margin: 0 0 8px; padding: 7px 9px; background: #eaf1ff; border-radius: 8px;
-  font-size: 11.5px; font-weight: 600; color: #35507f; line-height: 1.5;
 }
 </style>
