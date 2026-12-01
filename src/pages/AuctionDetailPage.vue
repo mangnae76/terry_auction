@@ -98,6 +98,7 @@ import KakaoMapTools from '../components/KakaoMapTools.vue';
 import { areaUnit, aptAreaText, toggleAreaUnit } from '../services/areaUnit';
 import { createMapView, type MapView } from '../services/mapView';
 import { REGION_GROUPS } from '../services/regionCodes';
+import { auctionsOfDong } from '../services/auctionNear';
 import { bldCardHtml, bldComboHtml, bldPopHtml, dongCardHtml, pickSide, TRADE_DOT, type SideDir, unitPerPy, type PopFacts } from '../services/tradeMarks';
 import { geocodeAddress } from '../services/routeOptimizer';
 import {
@@ -6297,7 +6298,7 @@ const cmpOpenPop = (mv: MapView, r: CmpRow) => {
   const key = cmpKeyOf(r);
   const kinds = cmpKind.value === '매매' ? ['매매', '직거래'] : ['전세'];
   const deals = r.deals.filter((d) => kinds.includes(d.kind)).map((d) => ({ ymd: d.contractDate, price: d.price, areaM2: d.areaM2 || r.area, floor: d.floor }));
-  const card = bldCardHtml({ rank: cmpRankOf.value.get(key), name: r.name || r.jibun, unitMan: unitPerPy(cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, r.area), year: r.buildYear, areaM2: r.area, on: true, mine: r.mine });
+  const card = bldCardHtml({ rank: cmpRankOf.value.get(key), name: r.name || r.jibun, unitMan: unitPerPy(cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, r.area), year: r.buildYear, areaM2: r.area, on: true, mine: r.mine, auc: !r.mine && cmpAucLots.value.has(`${r.umdNm}|${r.jibun.replace(/\s+/g, '')}`) });
   let dir: SideDir = 'right';
   const html = (f: PopFacts) => bldComboHtml(card, bldPopHtml({ name: r.name || r.jibun, kind: `${cmpKind.value} · 전용 ${r.area}㎡`, deals, year: r.buildYear, facts: f }), dir);
   const got = cmpFacts.get(key);
@@ -6320,7 +6321,7 @@ const cmpVillaMark = (mv: MapView, r: CmpRow) => {
   mv.dot(r.point!, { ...TRADE_DOT, ...(r.mine ? { color: '#e03131' } : {}), z: r.mine ? 950 : on ? 900 : 20, onClick: click });
   // 이름표는 늘 보인다(③ 평단가 · 연식 · 평수) — 누르면 그 위에 거래 상자까지 한 덩어리로(2026-12-01 사용자)
   const unit = unitPerPy(cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, r.area);
-  if (cmpLevel.value <= CMP_LV_CARD) mv.pin(r.point!, { className: 'tm-wrap', html: bldCardHtml({ rank: cmpRankOf.value.get(key), name: r.name || r.jibun, unitMan: unit, year: r.buildYear, areaM2: r.area, mine: r.mine }), onClick: click, z: on ? 900 : 30 });   // 시설 상자(20)보다 위
+  if (cmpLevel.value <= CMP_LV_CARD) mv.pin(r.point!, { className: 'tm-wrap', html: bldCardHtml({ rank: cmpRankOf.value.get(key), name: r.name || r.jibun, unitMan: unit, year: r.buildYear, areaM2: r.area, mine: r.mine, auc: !r.mine && cmpAucLots.value.has(`${r.umdNm}|${r.jibun.replace(/\s+/g, '')}`) }), onClick: click, z: on ? 900 : 30 });   // 시설 상자(20)보다 위
 };
 // ===== 빌라 입지비교 — 줌 단계(랭킹지도와 같은 느낌, 2026-12-01 사용자): 가까이 점 + 이름표 → 조금 빼면 점만 → 더 빼면 내 동 평균 카드 → 더 빼면 시군구 모든 동 평균 카드 =====
 const CMP_LV_CARD = 4; const CMP_LV_DOT = 5; const CMP_LV_MYDONG = 6;
@@ -6562,6 +6563,20 @@ const cmpViewRows = computed(() => {
 // 지도 거래 상자용 건축물대장(연식 · 세대 · 엘베 · 주차) — 지도에 그린 건물을 미리 한 번에(저장본으로 그릴 때도). 같은 공용 캐시라 대부분 바로 온다.
 // 누를 때 받던 것을 없앴다(2026-12-01 사용자 '이미 있는 걸 왜 또 받아, 너무 느려')
 let cmpFactsRun = 0;
+/** 최근 2년 안 낙찰이 있는 건물('동|지번') — 운영진 · 빌라만(낙찰 자료가 마이, 2026-12-01 사용자 시안 A) */
+const cmpAucLots = ref<Set<string>>(new Set());
+const cmpAucDongs = new Set<string>();
+watch(() => (isOperator.value && webEmbed && !isApartment.value ? [...new Set(cmpViewRows.value.map((r) => r.umdNm).filter(Boolean))].join(',') : ''), async (ds) => {
+  const sido = supRegion.value?.sido ?? ''; if (!ds || !sido) return;
+  const d2 = new Date(); d2.setFullYear(d2.getFullYear() - 2);
+  const from = `${d2.getFullYear()}${String(d2.getMonth() + 1).padStart(2, '0')}${String(d2.getDate()).padStart(2, '0')}`;
+  for (const dong of ds.split(',')) {
+    if (cmpAucDongs.has(dong)) continue; cmpAucDongs.add(dong);
+    const list = await auctionsOfDong(sido, dong).catch(() => []);
+    const next = new Set(cmpAucLots.value); list.filter((a) => a.lot && a.ymd >= from).forEach((a) => next.add(`${dong}|${a.lot}`));
+    if (next.size !== cmpAucLots.value.size) { cmpAucLots.value = next; cmpDraw(); }
+  }
+}, { immediate: true });
 watch(() => (isApartment.value || !webEmbed ? '' : cmpViewRows.value.filter((r) => r.point).map((r) => cmpKeyOf(r)).join(',')), async () => {
   if (isApartment.value || !webEmbed || !supRegion.value) return;
   const run = ++cmpFactsRun;
@@ -10359,7 +10374,7 @@ const goBack = () => router.back();
                   <KakaoMapTools v-if="cmpTools" :k="cmpTools.k" :map="cmpTools.map" :near="cmpMePoint" />
                   <button v-if="!cmpFs" type="button" class="fs-btn" aria-label="지도 전체화면으로 보기" @click="cmpFs = true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>전체화면</button>
                   <!-- 범례 — 시세분석 지도처럼 왼쪽 아래(2026-11-11) -->
-                  <div class="cmp-map-legend"><span><i class="dot me" />선정물건</span><span><i class="dot" />비교 {{ cmpN }}</span><span><i class="ring dash" />읍면동 경계</span><span v-if="cmpRange !== 'dong'"><i class="ring dash blue" />반경 {{ (cmpRange as number) >= 1000 ? `${(cmpRange as number) / 1000}km` : `${cmpRange}m` }}</span></div>
+                  <div class="cmp-map-legend"><span><i class="dot me" />선정물건</span><span v-if="isOperator && !isApartment && cmpAucLots.size"><i class="leg-auc">경매</i>2년 안 낙찰</span><span><i class="dot" />비교 {{ cmpN }}</span><span><i class="ring dash" />읍면동 경계</span><span v-if="cmpRange !== 'dong'"><i class="ring dash blue" />반경 {{ (cmpRange as number) >= 1000 ? `${(cmpRange as number) / 1000}km` : `${cmpRange}m` }}</span></div>
                   <p v-if="!cmpRows.some((r) => r.point)" class="cmp-wait">{{ supLoaded ? `${cmpN} 위치를 찾는 중입니다…` : '실거래를 받는 중입니다…' }}</p>
                 </div>
                 <aside v-if="cmpFs" class="cmp-fs-list">
@@ -13444,6 +13459,7 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 .cmp-fs-places b { font-weight: 400; color: #111827; }
 .cmp-fs-places i { font-style: normal; }
 .cmp-fs-places .cmp-rk { margin-left: auto; width: 24px; height: 24px; font-style: normal; font-size: 13px; }
+.cmp-map-legend .leg-auc { font-style: normal; margin-right: 4px; padding: 0 5px; border-radius: 999px; background: #e03131; color: #fff; font-size: 10px; font-weight: 800; line-height: 15px; }
 .cmp-map-legend .leg-pin { flex: none; margin-right: 4px; vertical-align: -2px; }   /* 빌라 — 선정물건은 지도와 같은 빨간 핀(2026-12-01) */
 .cmp-legend { margin: 0 2px 12px; font-size: 12px; color: #9ca3af; }
 .cmp-ic { margin-right: 6px; }
