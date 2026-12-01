@@ -6309,6 +6309,9 @@ const cmpVillaMark = (mv: MapView, r: CmpRow) => {
   const click = () => { cmpPopKey = key; if (cmpPick.value === key) cmpDraw(); else cmpPick.value = key; };
   if (r.mine) { mv.pin(r.point!, { className: 'tm-me-wrap', html: ME_PIN_HTML, onClick: click, z: 1000 }); return; }
   mv.dot(r.point!, { ...TRADE_DOT, z: on ? 900 : 20, onClick: click });
+  // 이름표는 늘 보인다(③ 평단가 · 연식 · 평수) — 누르면 그 위에 거래 상자까지 한 덩어리로(2026-12-01 사용자)
+  const unit = unitPerPy(cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, r.area);
+  mv.pin(r.point!, { className: 'tm-wrap', html: bldCardHtml({ rank: cmpRankOf.value.get(key), name: r.name || r.jibun, unitMan: unit, year: r.buildYear, areaM2: r.area }), onClick: click, z: on ? 900 : 30 });   // 시설 상자(20)보다 위
 };
 const cmpDraw = () => {
   const mv = cmpMv; if (!mv) return;
