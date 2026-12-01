@@ -183,7 +183,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
       <div class="af-map-box">
         <div ref="mapEl" class="af-map" />
         <KakaoMapTools v-if="kTools" :k="kTools.k" :map="kTools.map" />
-        <div class="af-leg">🏠 중개사무소 · <b class="st">★</b> 등록업체 — 목록 줄을 누르면 지도에서 그곳으로</div>
+        <div class="af-leg">🏠 중개업체 · <b class="st">★</b> 등록업체 — 목록 줄을 누르면 지도에서 그곳으로</div>
       </div>
       <div class="af-card af-side">
         <!-- 지역 — 시도 · 시군구는 하나, 읍면동만 여러 개(시군구 전체를 한꺼번에 받지 않게) -->

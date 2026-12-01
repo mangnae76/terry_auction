@@ -36,7 +36,7 @@ const GROUPS: Array<{ title: string; sub: string; tools: Tool[] }> = [
   {
     title: '중개 · 인테리어', sub: '물건 주변 중개사와 공사 업체를 한곳에서',
     tools: [
-      { key: 'agency', name: '중개사무소', desc: '지역별 연락처 찾기 · ★ 등록업체 관리', color: '#c2611f', bg: '#fdf1e7',
+      { key: 'agency', name: '중개업체', desc: '지역별 연락처 찾기 · ★ 등록업체 관리', color: '#c2611f', bg: '#fdf1e7',
         svg: `<svg viewBox="0 0 24 24" ${A}><path d="M3 11 11 4l8 7"/><path d="M5 10v10h6"/><path d="M18 21s-4-3.6-4-6.5a4 4 0 0 1 8 0c0 2.9-4 6.5-4 6.5z"/><circle cx="18" cy="14.5" r="1.3"/></svg>` },
       { key: 'interior', name: '인테리어 업체', desc: '견적 · 업체 비딩 관리', color: '#1f6f8b', bg: '#e8f3f7', path: '/interior-vendors',
         svg: `<svg viewBox="0 0 24 24" ${A}><path d="M3 21h18"/><path d="M5 21V10h14v11"/><path d="M4 10l8-6 8 6"/><path d="M10 21v-5h4v5"/><path d="M15 4h3v3"/></svg>` },
