@@ -97,6 +97,7 @@ import { bestPlaceOf, complexesOf, complexNearbyOf, complexPointOf, metersBetwee
 import KakaoMapTools from '../components/KakaoMapTools.vue';
 import { areaUnit, aptAreaText, toggleAreaUnit } from '../services/areaUnit';
 import { createMapView, type MapView } from '../services/mapView';
+import { bldCardHtml, bldPopHtml, ME_PIN_HTML, TRADE_DOT, unitPerPy, type PopFacts } from '../services/tradeMarks';
 import { geocodeAddress } from '../services/routeOptimizer';
 import {
   eduInfoFiltered500mOf, eduInfoOf, nearbyDisplayOf, naverMapUrl as naverMapUrlOf, pdfNearbyDisplayOf,
@@ -6283,6 +6284,32 @@ let cmpDongAsked = false;
 watch(() => auction.value?.id, () => { cmpDongShape.value = null; cmpDongAsked = false; });
 /** 단지 테두리(연속지적도 필지 경계) — 단지마다 한 번 받아 둔다(null 이면 받는 중이거나 없음, 2026-11-11 사용자) */
 const cmpParcels = ref<Record<string, Array<{ lat: number; lng: number }> | null>>({});
+// ===== 빌라 입지비교 지도 표시(services/tradeMarks 한 벌) =====
+/** 말풍선을 연 건물(지도를 다시 그려도 다시 연다 · 지도를 누르면 닫는다) */
+let cmpPopKey = '';
+const cmpFacts = new Map<string, PopFacts>();
+/** 건축물대장 주소 — 선정물건 주소의 동 앞부분(시도 · 시군구)에 그 건물 동 · 지번 */
+const cmpAddrOf = (r: { umdNm: string; jibun: string }) => { const a = auction.value?.address ?? ''; const i = r.umdNm ? a.indexOf(r.umdNm) : -1; return `${i > 0 ? a.slice(0, i) : ''}${r.umdNm} ${r.jibun}`.trim(); };
+const cmpOpenPop = (mv: MapView, r: CmpRow) => {
+  const key = cmpKeyOf(r); cmpPopKey = key;
+  const kinds = cmpKind.value === '매매' ? ['매매', '직거래'] : ['전세'];
+  const deals = r.deals.filter((d) => kinds.includes(d.kind)).map((d) => ({ ymd: d.contractDate, price: d.price, areaM2: d.areaM2 || r.area, floor: d.floor }));
+  const html = (f: PopFacts) => bldPopHtml({ name: r.name || r.jibun, kind: `${cmpKind.value} · 전용 ${r.area}㎡`, deals, year: r.buildYear, facts: f });
+  const got = cmpFacts.get(key);
+  const h = mv.openPop(r.point!, html(got ?? 'loading'), 'tm');
+  if (got === undefined) {
+    cmpFacts.set(key, 'loading');
+    void getBuildingFacts(cmpAddrOf(r)).then((f) => { const v: PopFacts = f ? { year: f.year, households: f.households, elevator: f.elevator, parking: f.parking } : null; cmpFacts.set(key, v); if (cmpPopKey === key) h.setHtml(html(v)); }).catch(() => { cmpFacts.set(key, null); if (cmpPopKey === key) h.setHtml(html(null)); });
+  }
+};
+const cmpVillaMark = (mv: MapView, r: CmpRow) => {
+  const key = cmpKeyOf(r); const on = cmpIsOn(r);
+  const click = () => { cmpPick.value = key; cmpOpenPop(mv, r); };
+  if (r.mine) { mv.pin(r.point!, { className: 'tm-me-wrap', html: ME_PIN_HTML, onClick: click, z: 1000 }); return; }
+  mv.dot(r.point!, { ...TRADE_DOT, z: on ? 900 : 20, onClick: click });
+  const unit = unitPerPy(cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, r.area);
+  mv.pin(r.point!, { className: 'tm-wrap', html: bldCardHtml({ rank: cmpRankOf.value.get(key), name: r.name || r.jibun, unitMan: unit, year: r.buildYear, areaM2: r.area, on }), onClick: click, z: on ? 1000 : 10 });
+};
 const cmpDraw = () => {
   const mv = cmpMv; if (!mv) return;
   mv.clear();
@@ -6318,6 +6345,8 @@ const cmpDraw = () => {
   // 단지마다 말풍선 — 위 흰 칸에 단지 이름, 아래 색 띠에 평균 전세가 · 등수평균. 내 물건은 주황, 비교 단지는 파랑(2026-11-10 사용자 그림).
   // 고른 단지는 테두리를 굵게 · 맨 앞으로
   rows.forEach((r) => {
+    // 빌라 — 실거래 점(파랑 · 흰 테두리) + 이름표(①등수 · 건물명 · 평단가 · 연식 · 평수), 선정물건은 빨간 핀, 누르면 거래 말풍선(2026-12-01 사용자, services/tradeMarks)
+    if (!isApartment.value) { cmpVillaMark(mv, r); return; }
     const on = cmpIsOn(r);
     const v = cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg;   // 말풍선 금액 — 고른 거래(매매 · 전세)
     const eok = v > 0 ? `${cmpKind.value} ${Number((v / 1e8).toFixed(1))}억` : `${cmpKind.value} -`;
@@ -6332,10 +6361,12 @@ const cmpDraw = () => {
     });
   });
   // 조회 전(리스트 없음) — 선정물건 말풍선만 두고 반경(읍면동이면 1km)에 맞춘다
-  if (me && !rows.some((r) => r.mine)) {
+  if (me && !rows.some((r) => r.mine) && !isApartment.value) mv.pin(me, { className: 'tm-me-wrap', html: ME_PIN_HTML, z: 1000, interactive: false });
+  else if (me && !rows.some((r) => r.mine)) {
     const nm = cmpEsc(supName.value || '선정물건');
     mv.pin(me, { className: 'cmp-bub me', html: `<div class="cb"><b><span class="nm" title="${nm}">${nm}</span></b><span>선정물건</span></div>`, z: 500, interactive: false });
   }
+  if (cmpPopKey && !isApartment.value) { const pr = rows.find((x) => cmpKeyOf(x) === cmpPopKey); if (pr) cmpOpenPop(mv, pr); else cmpPopKey = ''; }
   // 지도 맞추기는 범위를 바꿀 때만 — 필터(유사도 · 기간 …)로 말풍선이 바뀔 때마다 다시 맞춰 지도가 출렁였다(2026-11-12 사용자 '말풍선만 사라지면 되잖아')
   // 반경이면 그 원에, 읍면동이면 처음 그린 건물들에
   if (me && cmpRange.value !== 'dong') {
@@ -6357,7 +6388,7 @@ const cmpEnsureMap = async () => {
   // 조회하기 전에도 지도는 먼저 — 선정물건 좌표만 알면 그린다(2026-11-12 사용자)
   if (!cmpMvP && el && (cmpRows.value.some((r) => r.point) || cmpMePt.value)) {
     cmpMapHost = el;
-    cmpMvP = createMapView(el, { zoomControl: 'topright', kakaoTools: true, leaflet: { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.25 } }).then((v) => { cmpMv = v; if (v.native) cmpTools.value = markRaw(v.native); });
+    cmpMvP = createMapView(el, { zoomControl: 'topright', kakaoTools: true, leaflet: { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.25 } }).then((v) => { cmpMv = v; if (v.native) cmpTools.value = markRaw(v.native); v.onClick(() => { cmpPopKey = ''; }); });
     if (typeof ResizeObserver !== 'undefined') {
       let w0 = 0; let h0 = 0;
       cmpMapRO = new ResizeObserver(([e]) => { const { width, height } = e.contentRect; if (width === w0 && height === h0) return; const wasZero = !w0 || !h0; w0 = width; h0 = height; if (width && height) { cmpMv?.relayout(); if (wasZero) { cmpFitted = ''; cmpDraw(); } } });

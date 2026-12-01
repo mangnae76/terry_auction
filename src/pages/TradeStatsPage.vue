@@ -1198,21 +1198,18 @@ onMounted(async () => {
 :global(.trade-map-pin) {
   display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
   padding: 3px 9px 3px 3px; border-radius: 999px; border: 2px solid #fff;
-  box-shadow: 0 2px 7px rgba(15, 23, 42, 0.32); line-height: 1;
+  line-height: 1;   /* 그림자 · 반투명 없음 — 카드가 많아지면 무거워진다(2026-12-01 사용자) */
 }
 :global(.trade-map-pin i) {
   flex: 0 0 auto; width: 17px; height: 17px; border-radius: 50%;
-  background: rgba(255, 255, 255, 0.92); color: #111827;
+  background: #fff; color: #111827;
   display: inline-flex; align-items: center; justify-content: center;
   font-style: normal; font-size: 10.5px; font-weight: 800;
 }
 :global(.trade-map-pin b) { font-size: 11px; font-weight: 800; }
 /* 웹 — 고른 알약(.sel)은 커지고 파란 테두리가 한 번 퍼진다, 나머지(.dim)는 흐리게 */
-:global(.trade-map-pin) { transition: transform .25s cubic-bezier(.3, 1.4, .5, 1), opacity .2s, box-shadow .2s, filter .2s; }
-:global(.trade-map-pin.sel) { transform: scale(1.22); box-shadow: 0 0 0 3px #fff, 0 0 0 6px rgba(43, 109, 243, .7), 0 10px 22px rgba(17, 24, 39, .3); animation: tmPinRing 1.2s ease-out 1; }
-:global(.trade-map-pin.dim) { opacity: .8; filter: saturate(.75); }   /* 너무 흐리면 다른 동이 안 보였다 */
-@keyframes tmPinRing { 0% { box-shadow: 0 0 0 3px #fff, 0 0 0 6px rgba(43, 109, 243, .7), 0 0 0 6px rgba(43, 109, 243, .5); } 100% { box-shadow: 0 0 0 3px #fff, 0 0 0 6px rgba(43, 109, 243, .7), 0 0 0 22px rgba(43, 109, 243, 0); } }
-:global(.trade-map-pin span) { font-size: 10.5px; font-weight: 700; opacity: 0.92; }
+:global(.trade-map-pin.sel) { transform: scale(1.15); outline: 3px solid #2b6df3; outline-offset: 1px; }   /* 고른 카드 — 반투명 · 그림자 · 움직임 없이 테두리만(가볍게) */
+:global(.trade-map-pin span) { font-size: 10.5px; font-weight: 700; }
 /* 앞 다섯은 한 치수 크게 — 지도에서 먼저 눈에 들어와야 한다 */
 :global(.trade-map-pin.top) { padding: 4px 11px 4px 4px; }
 :global(.trade-map-pin.top i) { width: 19px; height: 19px; font-size: 11.5px; }

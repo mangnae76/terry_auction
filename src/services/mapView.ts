@@ -54,6 +54,8 @@ export interface MapView {
   dot(p: LatLng, o: DotOpts): DotHandle;
   /** 그 좌표가 지도 칸 안 어디(px)인가 — 말풍선 자리 잡기 */
   toPoint(p: LatLng): { x: number; y: number } | null;
+  /** 그 자리에 말풍선 하나(앞의 것은 닫는다) — 지도를 누르면 닫힌다. 내용은 나중에 바꿀 수 있다(건축물대장을 받아 온 뒤 등, 2026-12-01) */
+  openPop(p: LatLng, html: string, className?: string): { setHtml(h: string): void; close(): void };
   clear(): void;
   /** true — 한 손가락 끌기 · 휠 확대를 막는다(두 손가락 · 두 번 눌러 확대는 그대로) */
   setLocked(locked: boolean): void;
@@ -265,6 +267,16 @@ const kakaoView = (k: KakaoMaps, el: HTMLElement, opts: MapOpts): MapView => {
       return { set: (st) => mk.setImage(dotImage(st)), setZ: (z) => mk.setZIndex(z) };
     },
     toPoint(p) { const pt = map.getProjection().containerPointFromCoords(new k.LatLng(p.lat, p.lng)); return pt ? { x: pt.x, y: pt.y } : null; },
+    openPop(p, html, className) {
+      closePop();
+      const pe = document.createElement('div');
+      pe.className = `kpop ${className ?? ''}`;
+      pe.innerHTML = html;
+      pe.addEventListener('click', (e) => e.stopPropagation());
+      const next = new k.CustomOverlay({ position: new k.LatLng(p.lat, p.lng), content: pe, xAnchor: 0.5, yAnchor: 1, zIndex: Math.max(3000, rz.top() + 1), clickable: true });
+      next.setMap(map); pop = next;
+      return { setHtml: (h: string) => { pe.innerHTML = h; }, close: () => { if (pop === next) closePop(); } };
+    },
     clear() { closePop(); items.forEach((x) => x.setMap(null)); items = []; },
     setLocked(locked) { map.setDraggable(!locked); map.setZoomable(!locked); },
     onClick(fn) { k.event.addListener(map, 'click', fn); },
@@ -329,6 +341,10 @@ const leafletView = (el: HTMLElement, opts: MapOpts): MapView => {
       return { set: (st) => { mk.setStyle(styleOf(st)); mk.setRadius(st.size / 2); }, setZ: (z) => { if (z > 1) mk.bringToFront(); } };
     },
     toPoint(p) { const pt = map.latLngToContainerPoint(ll(p)); return { x: pt.x, y: pt.y }; },
+    openPop(p, html, className) {
+      const pp = L.popup({ className: `kpop ${className ?? ''}`, closeButton: false, offset: [0, -6] }).setLatLng(ll(p)).setContent(html).openOn(map);
+      return { setHtml: (h: string) => { pp.setContent(h); }, close: () => { map.closePopup(pp); } };
+    },
     clear() { layer.clearLayers(); },
     setLocked(locked) {
       if (locked) { map.dragging.disable(); map.scrollWheelZoom.disable(); } else { map.dragging.enable(); map.scrollWheelZoom.enable(); }
