@@ -19,7 +19,7 @@ export const LOCATION_SOURCES: Record<string, Array<keyof NearbyEnvironment>> = 
   공원: ['park'],
   유치원: ['daycare'],
   초등학교: ['school'],
-  // 학원가 — 학원 하나가 아니라 200m 안 10곳 이상 모인 곳(kakaoNearby academyClusterOf, 2026-11-10)
+  // 학원가 — 지도 학원 도형과 같은 묶음(academyMap: 학원끼리 100m 안 · 5곳 이상). 거리는 가장 가까운 실제 학원까지(2026-12-02). 학원 수 비율은 그대로(10곳 미만 0%)
   학원가: ['academyCluster'],
 };
 /** 도보 1분 ≈ 80m. 5분 안쪽 1등, 10분 안쪽 2등, 그 밖 3등 */
@@ -108,7 +108,7 @@ export const metersBetween = (a: { lat: number; lng: number }, b: { lat: number;
 };
 /** 주소 하나의 좌표 + 주변시설 — 이 브라우저 → DB → 카카오 순. 못 찾으면 null */
 export const complexNearbyOf = async (address: string): Promise<ComplexNearby | null> => {
-  const key = cacheKey('nb4', address);   // nb4 — 인프라에 전통시장을 더한 뒤(2026-11-11)   // nb3 — 인프라(큰 공원 · 상업지역) · 학원가(밀집)를 더한 뒤
+  const key = cacheKey('nb5', address);   // nb5 — 학원가를 지도 학원 도형과 같은 100m 묶음 · 가장 가까운 실제 학원까지로(2026-12-02)   // nb4 — 인프라에 전통시장을 더한 뒤(2026-11-11)   // nb3 — 인프라(큰 공원 · 상업지역) · 학원가(밀집)를 더한 뒤
   const local = await browserCacheGet<ComplexNearby>(key, NEARBY_TTL);
   if (local) return local;
   const shared = await readCache<ComplexNearby>('cacheNearby', key, NEARBY_TTL);

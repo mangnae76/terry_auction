@@ -101,18 +101,6 @@ export const searchCategoryRect = async (code: string, rect: [number, number, nu
   } catch { return null; }
 };
 
-/** 그 업종이 반경 안에 모두 몇 곳인지 — 카카오는 목록을 45곳까지만 주지만 total_count 는 전체 수다(학원가 규모, 2026-11-12) */
-const countByCategory = async (lng: number, lat: number, categoryCode: string, radius: number): Promise<number> => {
-  const params = new URLSearchParams({ category_group_code: categoryCode, x: String(lng), y: String(lat), radius: String(radius), size: '1' });
-  try {
-    const res = await fetch(`${KAKAO_BASE}/v2/local/search/category.json?${params.toString()}`, { headers: buildHeaders() });
-    if (!res.ok) return 0;
-    const data = (await res.json()) as { meta?: { total_count?: number } };
-    return Number(data.meta?.total_count ?? 0);
-  } catch {
-    return 0;
-  }
-};
 
 const searchByKeyword = async (
   lng: number,
@@ -247,21 +235,14 @@ export const fetchNearbyEnvironment = async (
   ]);
   // 인프라 — 큰 병원 · 큰 공원 · 상업지역(2026-11-10). 병원 업종 15곳은 의원이 먼저 차서 종합병원이 밀린다 — '종합병원'으로 한 번 더 찾는다
   // 학원가 — 학원을 세 쪽(45곳)까지 받아 200m 안 10곳 이상 모인 곳을 찾는다
-  const [bigHospital, commercialZone, academy2, academy3, market] = await Promise.all([
+  const [bigHospital, commercialZone, market] = await Promise.all([
     searchByKeyword(lng, lat, '종합병원', radius, 15).then((items) => items.filter((p) => /종합병원|대학병원/.test(p.category))),
     fetchCommercialZone(lat, lng),
-    academy.length >= 15 ? searchByCategory(lng, lat, 'AC5', radius, 15, 2) : Promise.resolve([] as NearbyPlace[]),
-    academy.length >= 15 ? searchByCategory(lng, lat, 'AC5', radius, 15, 3) : Promise.resolve([] as NearbyPlace[]),
     searchByKeyword(lng, lat, '전통시장', radius, 10).then((items) => items.filter((p) => /시장/.test(p.name))),
   ]);
-  const allAcademy = dedupe([...academy, ...academy2, ...academy3]);
   // 학원가 규모 — 받은 45곳으로는 큰 학원가(대치 953곳 등)를 다 못 센다. 가운데에서 300m 안 전체 수로 이름을 바꾼다(2026-11-12 사용자)
-  const academyCluster = academyClusterOf(lat, lng, allAcademy);
-  const c0 = academyCluster[0];
-  if (c0?.lat && c0.lng) {
-    const n = await countByCategory(c0.lng, c0.lat, 'AC5', ACADEMY_COUNT_RADIUS);
-    if (n > 0) academyCluster[0] = { ...c0, name: `학원가 · 학원 ${n.toLocaleString('ko-KR')}곳` };
-  }
+  // 학원가 — 지도 학원 도형과 같은 묶음(academyMap, 100m · 5곳 이상)으로, 반경 안 학원가마다 가장 가까운 실제 학원까지(2026-12-02 사용자). 못 받으면 비움
+  const academyCluster: NearbyPlace[] = await import('./academyMap').then((m) => m.academyZonesNear(lat, lng, radius)).catch(() => []);
   const bigPark = park.filter((p) => /공원$|공원\s|수목원|숲$/.test(p.name) && !/어린이|소공원|쌈지|놀이터|주차장|화장실|입구|정류장/.test(p.name));
   return {
     busStop: dedupe(busStop),

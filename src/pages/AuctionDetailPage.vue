@@ -6424,13 +6424,13 @@ const cmpDrawPickParts = (mv: MapView) => {
   });
   if (pick?.point) {
     // 도보 5분 · 10분 원은 뺐다 — 시설 직선 · 거리와 단지 테두리가 같은 걸 더 정확히 보여 준다(2026-11-11 사용자)
-    // 조건별 가장 가까운 시설 — 지도 도구 '주변'과 같은 그림 · 색 상자(이름 · 거리), 단지와 선으로 잇는다
+    // 조건별 가장 가까운 시설 — 색 상자에 거리만(이름 · 그림은 지도에 이미 있다, 2026-12-02 사용자), 단지와 선으로 잇는다
     pick.places.forEach((p, pi) => {
       if (!p?.lat || !p.lng) return;
       mv.line([pick.point!, { lat: p.lat, lng: p.lng }], { color: p.color, weight: 2, opacity: 0.7 });
       // 선 끝(시설 쪽)에 작은 원 — 선만 뚝 끊겨 보이던 끝을 마감한다(아파트 · 빌라 같은 지도, 2026-11-12 사용자)
       near.push({ key: `pd${pi}`, at: { lat: p.lat, lng: p.lng }, cls: 'cmp-dot', html: `<i class="kt-dot" style="--c:${p.color}"></i>`, size: [10, 10], z: 1, passive: true });
-      near.push({ key: `pn${pi}`, at: { lat: p.lat, lng: p.lng }, cls: 'cmp-near', html: `<div class="kt-near" style="--c:${p.color}">${p.ic} ${cmpEsc(p.name)} · ${p.m.toLocaleString('ko-KR')}m</div>`, z: 2, passive: true });
+      near.push({ key: `pn${pi}`, at: { lat: p.lat, lng: p.lng }, cls: 'cmp-near', html: `<div class="kt-near" style="--c:${p.color}" title="${cmpEsc(p.name)}">${p.m.toLocaleString('ko-KR')}m</div>`, z: 2, passive: true });
     });
   }
   if (cmpPopKey && !isApartment.value && cmpLevel.value <= CMP_LV_CARD) { const pr = rows.find((x) => cmpKeyOf(x) === cmpPopKey); if (pr) items.push(cmpOpenPop(mv, pr)); else cmpPopKey = ''; }
