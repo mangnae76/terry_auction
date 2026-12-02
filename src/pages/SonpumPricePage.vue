@@ -25,8 +25,8 @@ import { geocodeAddress } from '../services/routeOptimizer';
 import { getBuildingFacts } from '../services/buildingFacts';
 import { tradeWindowOf } from '../services/publicDataApi';
 import { createMapView, type CardLayer, type DotHandle, type DotStyle, type LatLng, type MapView } from '../services/mapView';
-import { bldCardHtml, bldComboHtml, bldPopHtml, declutterCards, pickSide, PIN_UP, tmVal, TM_CARD_LEVEL, type PopDeal, type PopFacts, type PopSec } from '../services/tradeMarks';
-import TmValToggle from '../components/TmValToggle.vue';
+import { bldCardHtml, bldComboHtml, bldPopHtml, declutterCards, dongCardHtml, lastDealYear, pickSide, PIN_UP, tmVal, tmYear, TM_CARD_LEVEL, type PopDeal, type PopFacts, type PopSec } from '../services/tradeMarks';
+import TmBoxOpts from '../components/TmBoxOpts.vue';
 import KakaoMapTools from '../components/KakaoMapTools.vue';
 import { openNaverSpot, openPlanetSpot } from '../services/naverListing';
 import { REGION_GROUPS } from '../services/regionCodes';
@@ -1157,15 +1157,36 @@ const cardHtmlOf = (name: string, list: PriceRow[], mine?: { year: number; areaM
   const off = webEmbed && list.every((r) => isOff(r));
   const live = off ? list : list.filter((r) => !isOff(r));
   const avg = (f: (r: PriceRow) => number) => live.reduce((t, r) => t + f(r), 0) / (live.length || 1);
-  if (mine) return bldCardHtml({ name, unitMan: live.length ? Math.round(avg((r) => r.perPy) / 1e4) : 0, priceWon: live.length ? avg((r) => r.price) : 0, year: mine.year || undefined, areaM2: mine.areaM2, mine: true });   // 선정물건 — 같은 건물 거래(없으면 '-'), 연식 · 평수는 물건 자료(매매수요 빨간 박스와 같게)
-  return bldCardHtml({ name, unitMan: Math.round(avg((r) => r.perPy) / 1e4), priceWon: avg((r) => r.price), year: live.find((r) => r.buildYear)?.buildYear, areaM2: avg((r) => r.areaM2), off });
+  const dealYear = live.length ? lastDealYear(live.map((r) => r.contractDate)) : 0;
+  if (mine) return bldCardHtml({ name, unitMan: live.length ? Math.round(avg((r) => r.perPy) / 1e4) : 0, priceWon: live.length ? avg((r) => r.price) : 0, dealYear, year: mine.year || undefined, areaM2: mine.areaM2, mine: true });   // 선정물건 — 같은 건물 거래(없으면 '-'), 연식 · 평수는 물건 자료(매매수요 빨간 박스와 같게)
+  return bldCardHtml({ name, unitMan: Math.round(avg((r) => r.perPy) / 1e4), priceWon: avg((r) => r.price), dealYear: off ? 0 : dealYear, year: live.find((r) => r.buildYear)?.buildYear, areaM2: avg((r) => r.areaM2), off });
 };
 const addCard = (key: string, at: LatLng, name: string, list: PriceRow[], onClick: () => void) => { cardSpecs.set(key, { at, html: () => cardHtmlOf(name, list), onClick, pri: list.filter((r) => !isOff(r)).length * 1e5 - (list[0]?.dist ?? 0) }); };
+// ===== 줌아웃 — 점은 그대로 두고 우리 동 평균 카드 한 장(2026-12-02 시안). 숫자는 위 결론과 같은 거래(아래 필터를 거친 것) =====
+let dongCardLayer: CardLayer | null = null; let dongSig = '';
+const syncDongCard = (lv: number) => {
+  if (!mv) return;
+  if (!dongCardLayer) dongCardLayer = mv.cardLayer(40);
+  const m = mySpot.value; const v = view.value;
+  const show = mkV.value && (!props.aucTab || aucRes.value === '실거래포함') && lv > TM_CARD_LEVEL && !!m && !!v && v.n > 0;
+  if (!show) { if (dongSig) { dongCardLayer.clear(); dongSig = ''; } return; }
+  const rows = kindF.value === '전세' ? jeonseRows.value : kindF.value === '월세' ? monthRows.value : saleRows.value;
+  const price = rows.length ? rows.reduce((t, r) => t + r.price, 0) / rows.length : 0;
+  // 자리 — 읍면동 경계의 가운데(없으면 선정물건 자리)
+  const dk = `${m!.lat.toFixed(5)},${m!.lng.toFixed(5)}`; const ring = shapes.value[`d:${dk}`];
+  const at = ring && ring.length ? { lat: ring.reduce((t, p) => t + p.lat, 0) / ring.length, lng: ring.reduce((t, p) => t + p.lng, 0) / ring.length } : m!;
+  const html = dongCardHtml({ rank: 0, name: region.value?.dong ?? '', unitMan: Math.round(v!.avgPy / 1e4), priceWon: price, n: v!.n, mine: true });
+  const sig = `${at.lat},${at.lng}|${html}`;
+  if (sig === dongSig) return;
+  dongCardLayer.set([{ key: 'dong', at, html, passive: true }]); dongSig = sig;
+};
+watch(() => (view.value ? `${view.value.avgPy}|${view.value.n}|${kindF.value}` : ''), () => { syncCards(); });
 const syncCards = () => {
   if (!mv) return;
   type B = { getLat: () => number; getLng: () => number };
   const nat = kTools.value as { map?: { getLevel: () => number; getBounds: () => { getSouthWest: () => B; getNorthEast: () => B } } } | null;
   const lv = nat?.map ? nat.map.getLevel() : 0;
+  syncDongCard(lv);
   if (!mkV.value || lv > TM_CARD_LEVEL) { if (cardSig) { cardLayer?.clear(); cardSig = ''; } return; }
   let inView = (_p: LatLng) => true;
   if (nat?.map) {
@@ -1186,7 +1207,7 @@ const syncCards = () => {
   renderCombo();
 };
 // 박스 숫자 단추(평단가 · 실거래가) — 붙어 있는 박스 글만 바꾼다(지도를 다시 그리지 않는다)
-watch(tmVal, () => { syncCards(); renderCombo(); });
+watch([tmVal, tmYear], () => { cardSig = ''; syncCards(); renderCombo(); });
 // ===== 누른 건물 — 매매수요와 같은 꼴(2026-12-01 사용자): 파란 박스 옆에 거래 상자(거래연월 · 가격 · 평단가 · 층 → 연식 · 세대 · 엘베 · 주차),
 // 거래는 다 적고, 아래 칸막이 뒤 낙찰 후 매도. 상자는 다른 박스를 덮지 않는 쪽(pickSide). 손품조사 · 시장분석 실거래분석이 같은 화면이라 둘 다 같다
 let comboLayer: CardLayer | null = null;
@@ -1516,7 +1537,7 @@ const ensureMap = async () => {
   if (!mvP && mapEl.value) {
     const el = mapEl.value;
     mvP = createMapView(el, { zoomControl: 'topright', kakaoTools: true, leaflet: { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.25 } }).then((v) => {
-      mv = v; cardLayer = null; cardSig = ''; comboLayer = null; if (v.native) kTools.value = markRaw(v.native);
+      mv = v; cardLayer = null; cardSig = ''; comboLayer = null; dongCardLayer = null; dongSig = ''; if (v.native) kTools.value = markRaw(v.native);
       // 확대 · 옮김이 끝나면 박스를 보이는 데 맞춰 붙이고 뗀다(지도 전체는 다시 그리지 않는다)
       const nat = v.native as { k?: { event: { addListener: (t: unknown, e: string, f: () => void) => void } }; map?: unknown } | undefined;
       if (nat?.k && nat.map) nat.k.event.addListener(nat.map, 'idle', syncCards);
@@ -1861,8 +1882,9 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
       </Teleport>
       <div v-if="!sonApp && !props.app" class="map">
         <div ref="mapEl" class="map-in" />
-        <KakaoMapTools v-if="kTools" :k="kTools.k" :map="kTools.map" :near="webEmbed ? mySpot : null" />
-        <button v-if="webEmbed && !fs && !props.app" type="button" class="fs-btn" aria-label="지도 전체화면으로 보기" @click="fs = true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>전체화면</button>
+        <KakaoMapTools v-if="kTools" :k="kTools.k" :map="kTools.map" :near="webEmbed ? mySpot : null" :fs="webEmbed && !props.app ? (fs ? 'on' : 'off') : undefined" @fs="fs = !fs" />
+        <TmBoxOpts v-if="mkV && (!aucTab || aucRes === '실거래포함')" class="tmo" />
+        <!-- 전체화면 단추는 오른쪽 도구 막대 ＋ 위로(2026-12-02 사용자) -->
         <!-- 근거 제목은 지도 왼쪽 위에 — 따로 줄을 두지 않아 지도를 위로 더 보인다 -->
         <div v-if="!props.app" class="map-title"><span class="pa-tag">근거</span><b>{{ mkV ? simWord : '유사물건' }}</b></div>
         <div v-if="addOpen && !loose" class="add-pop" role="dialog" aria-label="임장경로에 비교 물건 넣기">
@@ -1882,7 +1904,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
           <dl><template v-for="(r, i) in popData.rows" :key="i"><dt>{{ r[0] }}</dt><dd :class="{ big: r[0] === '실거래가', big2: r[0] === '낙찰가' }"><span v-if="r[2]" class="pct">{{ r[2] }}</span>{{ r[1] }}</dd></template></dl>
           <template v-if="popData.sec"><div :class="['ph', popData.sec.c]">{{ popData.sec.t }}</div><dl><template v-for="(r, i) in popData.sec.rows" :key="i"><dt>{{ r[0] }}</dt><dd v-if="dateLead(r[1])" class="dlead"><span class="d">{{ dateLead(r[1])![0] }}</span><span><span v-if="/^[\d.]+%\s/.test(dateLead(r[1])![1])" class="pct">{{ dateLead(r[1])![1].split(/\s+/)[0] }}</span>{{ /^[\d.]+%\s/.test(dateLead(r[1])![1]) ? dateLead(r[1])![1].replace(/^[\d.]+%\s+/, '') : dateLead(r[1])![1] }}</span></dd><dd v-else :class="{ big2: r[0] === '낙찰가' || r[0] === '매도가' }"><span v-if="r[2]" class="pct">{{ r[2] }}</span>{{ r[1] }}</dd></template></dl></template>
         </div>
-        <div class="legend"><TmValToggle v-if="mkV && (!aucTab || aucRes === '실거래포함')" /><span v-if="!dongOnly"><svg v-if="mkV" class="lg-me" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg><i v-else style="background:#e03e3e" />{{ meName }}</span><span v-if="!aucTab || aucRes === '실거래포함'" :class="{ 'lg-main': mkV && !aucTab && aucOn }" :title="mkV ? legendTip : undefined"><i style="background:#2b4fd8" />{{ mkV ? `${simWord} ${legendN.toLocaleString('ko-KR')}` : '유사물건' }}<template v-if="mkV && !aucTab && aucOn && aucReady && kindF === '매매'"><span class="lg-inc" title="이 기간 실거래 가운데 경매로 낙찰된 집을 판 거래(낙찰일은 이 기간 전이어도, 낙찰 뒤 2년 안)">(<i class="lg-sold-i" /> 포함)</span></template></span><span v-if="aucOn && !aucReady" class="lg-sub" title="낙찰 물건의 호실을 맞춰 보는 중 — 다 센 뒤 한 번에 보여 줍니다"><b class="lg-sub-h">낙찰 계산 중</b></span><template v-else-if="aucOn && aucTab"><span :class="['lg-sub', { solo: aucRes !== '실거래포함' }]" title="고른 범위 · 기간 · 필터의 낙찰 사건 — 사건 하나당 매도 아니면 보유추정(전세를 준 집 포함)"><b class="lg-sub-h">낙찰 {{ aucRows.length.toLocaleString('ko-KR') }} →</b><span :class="['lg-nk', { off: soldOff }]" title="눌러서 켜고 끄기" style="cursor:pointer" @click="soldOff = !soldOff"><i />매도 {{ aucStat.sold.toLocaleString('ko-KR') }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기 — 낙찰 뒤 매매를 못 찾은 집(전세를 준 집 포함)" @click="unOff = !unOff"><i />보유추정 {{ (aucRows.length - aucStat.sold).toLocaleString('ko-KR') }}</span><span v-if="aucRows.some((a) => aucAfter.get(a.i)?.k === 'rent')" class="lg-note">(전세 {{ aucRows.filter((a) => aucAfter.get(a.i)?.k === 'rent').length.toLocaleString('ko-KR') }} 포함)</span></span></template><span v-else-if="aucOn" class="lg-sub" title="이 기간의 경매 물건 — 이 기간 낙찰 + 그 전에 낙찰돼 이 기간에 팔린 집. 매도 + 보유추정 = 낙찰"><b class="lg-sub-h">낙찰 {{ (aucSoldRowsN + aucUnN + aucRentN).toLocaleString('ko-KR') }} →</b><span class="lg-nk"><i />매도 {{ aucSoldRowsN.toLocaleString('ko-KR') }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기 — 이 기간에 낙찰받고 아직 팔지 않은 집(전세를 준 집 포함)" @click="unOff = !unOff"><i />보유추정 {{ (aucUnN + aucRentN).toLocaleString('ko-KR') }}</span><span v-if="aucRentN" class="lg-note">(전세 {{ aucRentN.toLocaleString('ko-KR') }} 포함)</span></span></div>
+        <div class="legend"><span v-if="!dongOnly"><svg v-if="mkV" class="lg-me" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg><i v-else style="background:#e03e3e" />{{ meName }}</span><span v-if="!aucTab || aucRes === '실거래포함'" :class="{ 'lg-main': mkV && !aucTab && aucOn }" :title="mkV ? legendTip : undefined"><i style="background:#2b4fd8" />{{ mkV ? `${simWord} ${legendN.toLocaleString('ko-KR')}` : '유사물건' }}<template v-if="mkV && !aucTab && aucOn && aucReady && kindF === '매매'"><span class="lg-inc" title="이 기간 실거래 가운데 경매로 낙찰된 집을 판 거래(낙찰일은 이 기간 전이어도, 낙찰 뒤 2년 안)">(<i class="lg-sold-i" /> 포함)</span></template></span><span v-if="aucOn && !aucReady" class="lg-sub" title="낙찰 물건의 호실을 맞춰 보는 중 — 다 센 뒤 한 번에 보여 줍니다"><b class="lg-sub-h">낙찰 계산 중</b></span><template v-else-if="aucOn && aucTab"><span :class="['lg-sub', { solo: aucRes !== '실거래포함' }]" title="고른 범위 · 기간 · 필터의 낙찰 사건 — 사건 하나당 매도 아니면 보유추정(전세를 준 집 포함)"><b class="lg-sub-h">낙찰 {{ aucRows.length.toLocaleString('ko-KR') }} →</b><span :class="['lg-nk', { off: soldOff }]" title="눌러서 켜고 끄기" style="cursor:pointer" @click="soldOff = !soldOff"><i />매도 {{ aucStat.sold.toLocaleString('ko-KR') }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기 — 낙찰 뒤 매매를 못 찾은 집(전세를 준 집 포함)" @click="unOff = !unOff"><i />보유추정 {{ (aucRows.length - aucStat.sold).toLocaleString('ko-KR') }}</span><span v-if="aucRows.some((a) => aucAfter.get(a.i)?.k === 'rent')" class="lg-note">(전세 {{ aucRows.filter((a) => aucAfter.get(a.i)?.k === 'rent').length.toLocaleString('ko-KR') }} 포함)</span></span></template><span v-else-if="aucOn" class="lg-sub" title="이 기간의 경매 물건 — 이 기간 낙찰 + 그 전에 낙찰돼 이 기간에 팔린 집. 매도 + 보유추정 = 낙찰"><b class="lg-sub-h">낙찰 {{ (aucSoldRowsN + aucUnN + aucRentN).toLocaleString('ko-KR') }} →</b><span class="lg-nk"><i />매도 {{ aucSoldRowsN.toLocaleString('ko-KR') }}</span><span :class="['lg-un', { off: unOff }]" title="눌러서 켜고 끄기 — 이 기간에 낙찰받고 아직 팔지 않은 집(전세를 준 집 포함)" @click="unOff = !unOff"><i />보유추정 {{ (aucUnN + aucRentN).toLocaleString('ko-KR') }}</span><span v-if="aucRentN" class="lg-note">(전세 {{ aucRentN.toLocaleString('ko-KR') }} 포함)</span></span></div>
         <p v-if="!mySpot && !loading && res" class="map-msg">{{ meName }} 위치를 찾지 못했습니다</p>
       </div>
 
@@ -2511,7 +2533,8 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
 .fs-hint { font-size: 12px; color: rgba(255, 255, 255, .6); white-space: nowrap; }
 /* 임장경로처럼 — 지도가 위 띠 아래를 꽉 채우고, 왼쪽 상자들은 그 위에 떠 있다 */
 .pa.fs .map { grid-column: 1 / -1; grid-row: 2 / -1; margin-top: -12px; border: 0; border-radius: 0; min-height: 0; z-index: 0; }
-.pa.fs .map .legend { left: 364px; }   /* 범례는 떠 있는 왼쪽 상자 옆으로 */
+.pa.fs .map .legend { left: 364px; }
+.pa.fs .tmo { left: 364px; }   /* 박스 숫자 · 연도 상자도 떠 있는 왼쪽 목록 옆으로 */   /* 범례는 떠 있는 왼쪽 상자 옆으로 */
 .pa.fs .map-in { height: 100%; }
 /* 오른쪽 칸 — 결론(등수 칸 둘 줄) · 조건 · 목록 */
 .pa.fs .zone-h, .pa.fs .pa-err { display: none; }

@@ -26,6 +26,14 @@ const TM_VAL_KEY = 'tm.val';
 export const tmVal = ref<TmVal>((() => { try { return localStorage.getItem(TM_VAL_KEY) === 'price' ? 'price' : 'unit'; } catch { return 'unit'; } })());
 watch(tmVal, (v) => { try { localStorage.setItem(TM_VAL_KEY, v); } catch { /* 이 창에서만 */ } });
 export const setTmVal = (v: TmVal) => { tmVal.value = v; };
+/** 박스 아래 연도 — 준공(건축연도) · 거래(필터 안 가장 최근 거래 해). 지도 왼쪽 위 작은 상자에서 고른다(2026-12-02 시안) */
+export type TmYear = 'built' | 'deal';
+const TM_YEAR_KEY = 'tm.year';
+export const tmYear = ref<TmYear>((() => { try { return localStorage.getItem(TM_YEAR_KEY) === 'deal' ? 'deal' : 'built'; } catch { return 'built'; } })());
+watch(tmYear, (v) => { try { localStorage.setItem(TM_YEAR_KEY, v); } catch { /* 이 창에서만 */ } });
+export const setTmYear = (v: TmYear) => { tmYear.value = v; };
+/** 거래 목록(계약일 'YYYY.MM.DD' · 'YYYY-MM-DD' …)에서 가장 최근 해 — 없으면 0 */
+export const lastDealYear = (dates: string[]) => dates.reduce((m, d) => { const y = Number(String(d ?? '').replace(/\D/g, '').slice(0, 4)); return y > m ? y : m; }, 0);
 /** 박스를 보이는 확대 단계(카카오, 이 값 이하로 가까이 볼 때만) — 더 빼면 점만 */
 export const TM_CARD_LEVEL = 4;
 /** 박스 큰 숫자 — 지금 고른 단추대로 */
@@ -37,12 +45,12 @@ const valText = (unitMan: number, priceWon?: number) => (tmVal.value === 'price'
 /** 이름 다섯 글자까지, 넘으면 … (2026-12-01 사용자) */
 const short5 = (v: string) => { const a = [...String(v ?? '').trim()]; return a.length > 5 ? `${a.slice(0, 5).join('')}…` : a.join(''); };
 /** 이름표 — 크기 하나(폭 98)로 통일, 왼쪽 아래는 각진 모서리에서 꼬리가 곧게 내려간다. 위 파란 칸에 작은 이름(5자까지) · ③ 등수 + 평단가, 아래 연식, 평수 알약(2026-12-01 사용자) */
-export const bldCardHtml = (o: { rank?: number | null; name: string; kind?: string; mine?: boolean; /** 최근 낙찰 이력(운영진) — 평단가 왼쪽 빨간 점 */ auc?: boolean; unitMan: number; /** 실거래가(평균, 원) — '실거래가' 단추일 때 */ priceWon?: number; /** 평균에서 다 뺀 건물 — 회색 */ off?: boolean; year?: number; areaM2?: number; on?: boolean }) => {
+export const bldCardHtml = (o: { rank?: number | null; name: string; kind?: string; mine?: boolean; /** 최근 낙찰 이력(운영진) — 평단가 왼쪽 빨간 점 */ auc?: boolean; unitMan: number; /** 실거래가(평균, 원) — '실거래가' 단추일 때 */ priceWon?: number; /** 필터 안 가장 최근 거래 해 — '거래' 연도일 때 */ dealYear?: number; /** 평균에서 다 뺀 건물 — 회색 */ off?: boolean; year?: number; areaM2?: number; on?: boolean }) => {
   const py = o.areaM2 && o.areaM2 > 0 ? `${Math.round(o.areaM2 / PY)}평` : '';
   return `<div class="tm-card${o.mine ? ' mine' : ''}${o.off ? ' off' : ''}">`
     + `<div class="nm" title="${esc(o.name)}">${o.rank ? `<i>${o.rank}</i>` : ''}<span>${esc(short5(o.name))}</span></div>`
     + `<div class="v">${o.auc ? '<i class="auc" title="1년 안 낙찰"></i>' : ''}${valText(o.unitMan, o.priceWon)}</div>`
-    + `<div class="n">${o.year ? `${o.year}년` : '연식 -'}${py ? `<i></i><em class="py">${py}</em>` : ''}</div></div>`;
+    + `<div class="n">${tmYear.value === 'deal' ? (o.dealYear ? `<span class="t">${String(o.dealYear).slice(2)}년 거래</span>` : '<span class="t">거래 없음</span>') : o.year ? `${o.year}년` : '연식 -'}${py ? `<i></i><em class="py">${py}</em>` : ''}</div></div>`;
 };
 
 /** 선정물건 핀 — 시세분석 '물건'과 같은 빨간 핀(끝이 좌표) */
@@ -122,6 +130,7 @@ export const pickSide = (me: { x: number; y: number }, others: Array<{ x: number
 const CSS = [
   '.tm-wrap{width:0;height:0;position:relative}',
   '.mv-cards>.tm-wrap:hover{z-index:9 !important}',
+  '.tm-card .n .t{font-size:10px !important;font-weight:700;color:#6b7280}',   /* 거래 연도 — 작게(박스 폭 그대로) */
   '.tm-card .v .none,.tm-dong .v .none{font-size:12px !important;font-weight:700;letter-spacing:0;line-height:18px}',   /* 거래 없음 — 큰 숫자 자리에 작게(박스 높이는 그대로) */
   '.tm-wrap.tm-up>.tm-card{bottom:28px}',   /* 핀(32px) 위 — 선정물건 박스 꼬리가 핀 머리를 가리킨다(시세분석) */   /* 박스 한 판 — 마우스 올린 박스가 맨 위 */
   // 이름표 — 참고 화면(하늘색 상자)과 같은 짜임에 우리 파랑: 위 파란 칸(작은 종류 글 · 큰 평단가), 아래 흰 칸(연식), 꼬리 왼쪽 아래, 평수 알약은 오른쪽 아래 모서리. 고른 것도 색은 그대로(빨강 쓰지 않기)

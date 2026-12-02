@@ -7,7 +7,9 @@ import { onBeforeUnmount, ref } from 'vue';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /** near — 주어지면 '주변' 단추가 생긴다(그 점 둘레 500m · 1km 안 지하철 · 버스 · 병원 · 약국 · 마트 · 편의점 · 공원 · 관공서). 웹 시세분석만 넘긴다 */
 /** nearCenter — 내 물건이 없는 지도(랭킹지도)는 지금 지도에 보이는 동네 전체에서 '주변'을 찾는다. 지도를 옮기면 다시 찾는다 */
-const props = defineProps<{ k: any; map: any; near?: { lat: number; lng: number } | null; nearCenter?: boolean }>();
+/** fs — 주면 ＋ 위에 전체화면 단추(아이콘 + 작은 '전체' · 켜져 있으면 '닫기'). 누르면 'fs' 를 알린다(2026-12-02 사용자 — 왼쪽 위 자리는 박스 숫자 · 연도 상자) */
+const props = defineProps<{ k: any; map: any; near?: { lat: number; lng: number } | null; nearCenter?: boolean; fs?: 'on' | 'off' }>();   // 불리언이면 안 넘겨도 false 가 돼 모든 지도에 단추가 생긴다 — 글로 받는다
+const emit = defineEmits<{ (e: 'fs'): void }>();
 const hasNear = () => !!props.near || !!props.nearCenter;
 const nearPoint = (): { lat: number; lng: number } | null => {
   if (props.near) return props.near;
@@ -357,6 +359,9 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="kt kt-noprint" @click.stop @mousedown.stop @wheel.stop>
+    <div v-if="props.fs" class="kt-g">
+      <button type="button" :class="{ on: props.fs === 'on' }" :title="props.fs === 'on' ? '전체화면 닫기' : '지도 전체화면으로 보기'" :aria-label="props.fs === 'on' ? '전체화면 닫기' : '지도 전체화면으로 보기'" @click="emit('fs')"><svg v-if="props.fs !== 'on'" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg><svg v-else viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg><span>{{ props.fs === 'on' ? '닫기' : '전체' }}</span></button>
+    </div>
     <div class="kt-g">
       <button type="button" title="확대" @click="zoom(-1)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></button>
       <button type="button" title="축소" @click="zoom(1)"><svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg></button>

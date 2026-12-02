@@ -100,8 +100,8 @@ import { areaUnit, aptAreaText, toggleAreaUnit } from '../services/areaUnit';
 import { createMapView, type CardItem, type CardLayer, type DotHandle, type MapView } from '../services/mapView';
 import { REGION_GROUPS } from '../services/regionCodes';
 import { auctionsOfDong } from '../services/auctionNear';
-import { bldCardHtml, bldComboHtml, bldPopHtml, dongCardHtml, ME_PIN_HTML, pickSide, PIN_UP, TRADE_DOT, type SideDir, unitPerPy, type PopFacts, tmVal } from '../services/tradeMarks';
-import TmValToggle from '../components/TmValToggle.vue';
+import { bldCardHtml, bldComboHtml, bldPopHtml, dongCardHtml, ME_PIN_HTML, pickSide, PIN_UP, TRADE_DOT, type SideDir, unitPerPy, type PopFacts, tmVal, tmYear, lastDealYear } from '../services/tradeMarks';
+import TmBoxOpts from '../components/TmBoxOpts.vue';
 import { geocodeAddress } from '../services/routeOptimizer';
 import {
   eduInfoFiltered500mOf, eduInfoOf, nearbyDisplayOf, naverMapUrl as naverMapUrlOf, pdfNearbyDisplayOf,
@@ -6303,7 +6303,7 @@ const cmpOpenPop = (mv: MapView, r: CmpRow): CardItem => {
   const key = cmpKeyOf(r);
   const kinds = cmpKind.value === '매매' ? ['매매', '직거래'] : ['전세'];
   const deals = r.deals.filter((d) => kinds.includes(d.kind)).map((d) => ({ ymd: d.contractDate, price: d.price, areaM2: d.areaM2 || r.area, floor: d.floor }));
-  const card = bldCardHtml({ rank: cmpRankOf.value.get(key), name: r.name || r.jibun, unitMan: unitPerPy(cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, r.area), priceWon: cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, year: r.buildYear, areaM2: r.area, on: true, mine: r.mine });
+  const card = bldCardHtml({ rank: cmpRankOf.value.get(key), name: r.name || r.jibun, unitMan: unitPerPy(cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, r.area), priceWon: cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, dealYear: cmpDealYear(r), year: r.buildYear, areaM2: r.area, on: true, mine: r.mine });
   let dir: SideDir = 'right';
   const html = (f: PopFacts) => bldComboHtml(card, bldPopHtml({ name: r.name || r.jibun, kind: `${cmpKind.value} · 전용 ${r.area}㎡`, deals, year: r.buildYear, facts: f }), dir);
   const got = cmpFacts.get(key);
@@ -6346,13 +6346,15 @@ const cmpDrawAuc = () => {
   const bld = new Set(cmpViewRows.value.filter((r) => r.point).map((r) => `${r.umdNm}|${r.jibun.replace(/\s+/g, '')}`));
   mv.tagged('auc', () => { cmpAucInRange.value.forEach(([k, v]) => { if (v) mv.dot({ lat: v.lat, lng: v.lng }, { ...TRADE_DOT, color: CMP_AUC_GREEN, dx: bld.has(k) ? 8 : 0, z: 25 }); }); });
 };
+/** 박스 '거래' 연도 — 고른 거래(매매 · 전세) 가운데 가장 최근 해 */
+const cmpDealYear = (r: CmpRow) => lastDealYear(r.deals.filter((d) => (cmpKind.value === '매매' ? d.kind !== '전세' : d.kind === '전세')).map((d) => d.contractDate));
 /** 박스 한 판 — 고른 건물 박스가 맨 위 */
 const cmpSetCards = () => {
   const mv = cmpMv; if (!mv) return;
   if (!cmpCardLayer) { cmpCardLayer = mv.cardLayer(); cmpCardLayer.onClick((k) => cmpCardSpec.get(k)?.click()); }
   const list: CardItem[] = [...cmpCardSpec.entries()].map(([key, { r }]) => ({
     key, at: r.point!, z: cmpIsOn(r) ? 2 : r.mine ? 1 : 0, cls: r.mine ? 'tm-wrap tm-up' : undefined,   // 선정물건 박스는 핀 머리 위
-    html: bldCardHtml({ rank: cmpRankOf.value.get(key), name: r.name || r.jibun, unitMan: unitPerPy(cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, r.area), priceWon: cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, year: r.buildYear, areaM2: r.area, mine: r.mine }),
+    html: bldCardHtml({ rank: cmpRankOf.value.get(key), name: r.name || r.jibun, unitMan: unitPerPy(cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, r.area), priceWon: cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, dealYear: cmpDealYear(r), year: r.buildYear, areaM2: r.area, mine: r.mine }),
   }));
   cmpCardLayer.set(list);
 };
@@ -6406,7 +6408,7 @@ const cmpDrawDongCards = (mv: MapView, onlyMine: boolean | null) => {
   cmpDongLayer.set(list);
 };
 /** 박스 숫자 단추(평단가 · 실거래가)를 바꾸면 다시 그린다 */
-watch(tmVal, () => { if (!isApartment.value) cmpSetCards(); });
+watch([tmVal, tmYear], () => { if (!isApartment.value) { cmpSetCards(); cmpDrawPick(); } });
 /** 고른 건물 쪽 — 단지 테두리 · 가까운 시설 선 · 거래 상자(빌라). cmpDraw 와 cmpDrawPick 이 같이 쓴다 */
 const cmpDrawPickParts = (mv: MapView) => {
   const rows = cmpViewRows.value.filter((r) => r.point); const pick = cmpPicked.value;
@@ -6454,7 +6456,7 @@ const cmpDraw = () => {
   // 고른 단지는 테두리를 굵게 · 맨 앞으로
   rows.forEach((r) => {
     // 빌라 — 실거래 점(파랑 · 흰 테두리) + 이름표(①등수 · 건물명 · 평단가 · 연식 · 평수), 선정물건은 빨간 핀, 누르면 거래 말풍선(2026-12-01 사용자, services/tradeMarks)
-    if (!isApartment.value) { if (cmpLevel.value < CMP_LV_MYDONG + 1) cmpVillaMark(mv, r); return; }
+    if (!isApartment.value) { cmpVillaMark(mv, r); return; }   // 줌아웃에도 점은 남긴다(2026-12-02 시안 — 실거래분석과 같게)
     const on = cmpIsOn(r);
     const v = cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg;   // 말풍선 금액 — 고른 거래(매매 · 전세)
     const eok = v > 0 ? `${cmpKind.value} ${Number((v / 1e8).toFixed(1))}억` : `${cmpKind.value} -`;
@@ -10464,10 +10466,11 @@ const goBack = () => router.back();
                 <!-- 지도 칸 — 도구 막대 · 전체화면 단추는 이 칸 안에(전체화면에서 오른쪽 목록과 겹치지 않게) -->
                 <div class="cmp-map-box">
                   <div ref="cmpMapEl" class="cmp-map-in" />
-                  <KakaoMapTools v-if="cmpTools" :k="cmpTools.k" :map="cmpTools.map" :near="cmpMePoint" />
-                  <button v-if="!cmpFs" type="button" class="fs-btn" aria-label="지도 전체화면으로 보기" @click="cmpFs = true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>전체화면</button>
+                  <KakaoMapTools v-if="cmpTools" :k="cmpTools.k" :map="cmpTools.map" :near="cmpMePoint" :fs="cmpFs ? 'on' : 'off'" @fs="cmpFs = !cmpFs" />
+                  <TmBoxOpts v-if="!isApartment" class="tmo" />
+                  <!-- 전체화면 단추는 오른쪽 도구 막대 ＋ 위로(2026-12-02 사용자) -->
                   <!-- 범례 — 시세분석 지도처럼 왼쪽 아래(2026-11-11) -->
-                  <div :class="['cmp-map-legend', { villa: !isApartment }]" data-dk-skip><TmValToggle v-if="!isApartment" /><span><svg v-if="!isApartment" class="leg-pin" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" stroke="#fff" stroke-width="1.5" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg><i v-else class="dot me" />선정물건</span><span><i class="dot" />{{ isApartment ? `비교 ${cmpN}` : '유사빌라' }}</span><span v-if="cmpRange !== 'dong'"><i class="ring dash blue" />반경 {{ (cmpRange as number) >= 1000 ? `${(cmpRange as number) / 1000}km` : `${cmpRange}m` }}</span></div>
+                  <div :class="['cmp-map-legend', { villa: !isApartment }]" data-dk-skip><span><svg v-if="!isApartment" class="leg-pin" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" stroke="#fff" stroke-width="1.5" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg><i v-else class="dot me" />선정물건</span><span><i class="dot" />{{ isApartment ? `비교 ${cmpN}` : '유사빌라' }}</span><span v-if="cmpRange !== 'dong'"><i class="ring dash blue" />반경 {{ (cmpRange as number) >= 1000 ? `${(cmpRange as number) / 1000}km` : `${cmpRange}m` }}</span></div>
                   <p v-if="!cmpRows.some((r) => r.point)" class="cmp-wait">{{ supLoaded ? `${cmpN} 위치를 찾는 중입니다…` : '실거래를 받는 중입니다…' }}</p>
                 </div>
                 <aside v-if="cmpFs" class="cmp-fs-list">
