@@ -200,6 +200,8 @@ const pyTx = (lo: number, hi: number) => `${(lo / 3.305785).toFixed(1)}~${(hi / 
 
 .sfb.compact > .cmp-conds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 6px; }
 .sfb.compact > .cmp-conds > .pa-lab { grid-column: 1 / -1; height: 38px; box-sizing: border-box; }
+/* 줄 안 세로 가운데 — 위아래 여백이 달라 회색 판 · 단추가 줄 가운데보다 2px 아래에 놓였다(2026-12-02 사용자). 높이 38 안에서 가운데 */
+.sfb.compact > .cmp-conds > .pa-lab, .sfb.compact .cmp-bars > .cmp-mode { align-items: center !important; padding-top: 0 !important; padding-bottom: 0 !important; }
 .sfb.compact > .cmp-conds > .pa-lab:has([aria-label="엘베"]), .sfb.compact > .cmp-conds > .pa-lab:has([aria-label="층"]) { grid-column: auto; }
 .sfb.compact > .cmp-bars-row { flex-direction: column; gap: 6px; }
 .sfb.compact .cmp-bars { flex-direction: column; flex-wrap: nowrap; gap: 6px; }

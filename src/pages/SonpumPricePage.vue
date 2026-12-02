@@ -1800,7 +1800,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
     <!-- 전체화면 위 띠 — 닫기 · 사건 · 조회기간 · 조회 -->
     <div v-if="fs" class="fs-top">
       <button type="button" class="fs-x" @click="fs = false"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>전체화면 닫기</button>
-      <b class="fs-t">시세분석<small>{{ [props.auction.caseNumber, regionText].filter(Boolean).join(' · ') }}</small></b>
+      <b class="fs-t">{{ aucTab ? '낙찰분석' : '실거래분석' }}<small>{{ [props.auction.caseNumber, regionText].filter(Boolean).join(' · ') }}</small></b>
       <span class="fs-r">
         <template v-if="!props.months">
         <span class="pa-seg pa-out" role="radiogroup" aria-label="조회기간">
@@ -2516,7 +2516,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
 .fs-btn:hover { color: var(--blue); }
 /* ===== 전체화면(C안) — 왼쪽 340 고정 칸(결론 → 조건 → 유사물건 목록) · 오른쪽 지도. 거래 랭킹처럼 목록이 왼쪽(2026-11-05) ===== */
 .pa.fs { position: fixed; inset: 0; z-index: 3000; margin: 0; border-radius: 0; padding: 0; gap: 12px; background: #e7ebf1; overflow: hidden;
-  display: grid; grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: 52px auto auto minmax(0, 1fr); }
+  display: grid; grid-template-columns: 410px minmax(0, 1fr); grid-template-rows: 52px auto auto minmax(0, 1fr); }   /* 왼쪽 칸 340 → 410 — '동전체'가 잘리고 목록 머리가 두 줄이었다(2026-12-02 사용자) */
 .pa.fs > .zone { display: contents; }
 .pa.fs .fs-top { grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; gap: 12px; padding: 0 14px; background: #213366; color: #fff; }
 .fs-x { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 8px; background: transparent; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
@@ -2533,8 +2533,8 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
 .fs-hint { font-size: 12px; color: rgba(255, 255, 255, .6); white-space: nowrap; }
 /* 임장경로처럼 — 지도가 위 띠 아래를 꽉 채우고, 왼쪽 상자들은 그 위에 떠 있다 */
 .pa.fs .map { grid-column: 1 / -1; grid-row: 2 / -1; margin-top: -12px; border: 0; border-radius: 0; min-height: 0; z-index: 0; }
-.pa.fs .map .legend { left: 364px; }
-.pa.fs .tmo { left: 364px; }   /* 박스 숫자 · 연도 상자도 떠 있는 왼쪽 목록 옆으로 */   /* 범례는 떠 있는 왼쪽 상자 옆으로 */
+.pa.fs .map .legend { left: 434px; }
+.pa.fs .tmo { left: 434px; }   /* 박스 숫자 · 연도 상자도 떠 있는 왼쪽 목록 옆으로 */   /* 범례는 떠 있는 왼쪽 상자 옆으로 */
 .pa.fs .map-in { height: 100%; }
 /* 오른쪽 칸 — 결론(등수 칸 둘 줄) · 조건 · 목록 */
 .pa.fs .zone-h, .pa.fs .pa-err { display: none; }
