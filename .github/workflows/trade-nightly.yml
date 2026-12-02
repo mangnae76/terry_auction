@@ -4,7 +4,7 @@
 name: 새벽 실거래 적재
 # 실행 목록에 뜨는 이름 — 손으로 돌릴 때 '적재 이름'을 적으면 그 이름(예 '인천 전체 아파트 · 빌라 1년'), 비우면 더한 지역 코드 · 달 수.
 # 예약 실행은 '새벽 정기' + 받는 지역(run.mjs ALWAYS_LAWD 기본값). 실제로 받은 지역 · 종류 · 달은 실행 화면 요약 표에(2026-11-10)
-run-name: ${{ github.event_name == 'push' && '실거래 적재 — 경기 전체 한 번(없는 달만 · 3년, 2026-12-03)' || inputs.label && format('실거래 적재 — {0}', inputs.label) || (github.event_name == 'schedule' && '실거래 적재 — 새벽 정기 · DB 에 있는 지역 전체 + 인천 · 경기 전체 (3년)' || format('실거래 적재 — {0} · {1}개월', inputs.extra_targets || '저장된 지역', inputs.history_months || '49')) }}
+run-name: ${{ github.event_name == 'push' && '실거래 적재 — 서울 전체 한 번(없는 달만 · 3년, 2026-12-03)' || inputs.label && format('실거래 적재 — {0}', inputs.label) || (github.event_name == 'schedule' && '실거래 적재 — 새벽 정기 · DB 에 있는 지역 전체 + 인천 · 경기 · 서울 전체 (3년)' || format('실거래 적재 — {0} · {1}개월', inputs.extra_targets || '저장된 지역', inputs.history_months || '49')) }}
 
 on:
   # 2026-11-10 잠시 멈춤 → 2026-11-30 다시 켬 → 2026-12-01 사용자 요청으로 다시 멈춤 → 2026-12-03 사용자 '경기 전체 받아줘'로 다시 켬(인천 · 경기 전체)
@@ -15,7 +15,7 @@ on:
   # 경기 전체 한 번(2026-12-03 사용자) — 아래 파일을 고쳐 푸시하면 경기 47개 시군구 × 모든 종류 × 3년을 '없는 달만' 받는다. 이 컴퓨터엔 실행 단추 권한(gh)이 없어 푸시로 시작. 끝나면 걷어 낸다
   push:
     branches: [main]
-    paths: ['jobs/trade-nightly/once-gyeonggi.txt']
+    paths: ['jobs/trade-nightly/once-seoul.txt']   # 12-03 경기(once-gyeonggi.txt)에 이어 서울 — 받을 시도는 아래 ONLY_SIDO
   workflow_dispatch:         # Actions 탭에서 손으로도 돌린다
     inputs:
       label:
@@ -70,13 +70,13 @@ jobs:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-          ALWAYS_SIDO: 인천광역시,경기도   # 2026-11-30 인천 · 2026-12-03 경기(사용자) — 시도 전 시군구 × 모든 종류(ALWAYS_LAWD 기본값은 그대로)
+          ALWAYS_SIDO: 인천광역시,경기도,서울특별시   # 2026-11-30 인천 · 2026-12-03 경기 · 서울(사용자) — 시도 전 시군구 × 모든 종류(ALWAYS_LAWD 기본값은 그대로)
           EXTRA_TARGETS: ${{ inputs.extra_targets || vars.TRADE_EXTRA_TARGETS || '' }}
           BACKFILL_BUDGET: ${{ github.event_name == 'push' && '20000' || inputs.backfill_budget || '1500' }}
-          ONLY_SIDO: ${{ github.event_name == 'push' && '경기도' || '' }}
+          ONLY_SIDO: ${{ github.event_name == 'push' && '서울특별시' || '' }}
           SKIP_EXISTING: ${{ github.event_name == 'push' && '1' || '' }}
           COUNT_ONLY: ${{ inputs.count_only && '1' || '' }}
           HISTORY_MONTHS: ${{ inputs.history_months || '37' }}
           PRUNE_BEFORE: ''   # 정리 모드는 12-01 한 번으로 끝 — 푸시가 정리를 다시 돌리지 않게 비움
           ONLY_EXTRA: ${{ inputs.only_extra && '1' || '' }}
-          RUN_LABEL: ${{ github.event_name == 'push' && '경기 전체 한 번(없는 달만)' || inputs.label || '' }}
+          RUN_LABEL: ${{ github.event_name == 'push' && '서울 전체 한 번(없는 달만)' || inputs.label || '' }}
