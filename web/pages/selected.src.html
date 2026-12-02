@@ -1431,14 +1431,14 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-map .pa-pin b { font-weight: 700; }
 .sx-map .pa-pin.me b { color: #e03e3e; }
 /* 전체화면 — 시세분석 C안: 위 남색 띠 52 · 지도가 그 아래를 꽉 채우고 왼쪽 340 칸(조건 · 목록)이 떠 있다 */
-.sx-fs { position: fixed; inset: 0; z-index: 3000; display: grid; grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: 52px auto minmax(0, 1fr); gap: 12px; background: #e7ebf1; overflow: hidden; }
+.sx-fs { position: fixed; inset: 0; z-index: 3000; display: grid; grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); gap: 12px; background: #e7ebf1; overflow: hidden; }
 .sx-fs > .fs-pane { display: contents; }
-.sx-fs .fs-top { grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; gap: 12px; padding: 0 14px; background: #213366; color: #fff; }
-.sx-fs .fs-x { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 8px; background: transparent; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
-.sx-fs .fs-t { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.sx-fs .fs-t small { margin-left: 8px; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, .72); }
-.sx-fs .fs-msg { margin-left: auto; color: rgba(255, 255, 255, .72); }
-.sx-fs > .fs-map { grid-column: 1 / -1; grid-row: 2 / -1; margin-top: -12px; min-height: 0; z-index: 0; }
+.sx-fs.sx { padding-bottom: 0; }   /* 경매사례 '.sx' 바닥 여백(56px)이 전체화면에도 붙어 지도 아래 회색 띠가 남던 것(2026-12-03) */
+.sx-fs .fs-top { grid-column: 1; grid-row: 1; position: relative; z-index: 2; margin: 12px 0 0 12px; padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 20px rgba(17, 24, 39, .14); color: #18213a; }   /* 위 띠 없음 — 왼쪽 판 머리(2026-12-03) */
+.sx-fs .fs-t { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.sx-fs .fs-t small { margin-left: 8px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.sx-fs .fs-msg { width: 100%; font-size: 12px; color: var(--muted); } .sx-fs .fs-msg:empty { display: none; }
+.sx-fs > .fs-map { grid-column: 1 / -1; grid-row: 1 / -1; min-height: 0; z-index: 0; }
 .sx-fs .sx-map { height: 100%; border: 0; border-radius: 0; }
 .sx-fs .sx-map-in { height: 100%; }
 .sx-fs .sx-map .legend { left: 364px; }
@@ -7985,7 +7985,7 @@ span.cal-day.has { cursor: help; }
     const me = sxMe(); const q = saleApplied || {};
     const seg = (k, opts) => `<span class="sx-mseg" role="radiogroup">${opts.map(([v, t]) => `<button type="button" role="radio" class="${String(SXM[k]) === String(v) ? 'on' : ''}" aria-checked="${String(SXM[k]) === String(v)}" data-act="sxm-set" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</span>`;
     const list = SXG.groups.map((g) => `<button type="button" class="fs-it ${SXG.focus === g.k ? 'on' : ''}" data-act="sxm-go" data-v="${esc(g.k)}"><i class="n">${g.no}</i><span class="nm">${esc(g.name)}<small>${g.list.length}건${g.dist != null ? ` · ${g.dist.toLocaleString('ko-KR')}m` : ''}</small></span><span class="pr num">${g.range}</span></button>`).join('');
-    return `<div class="fs-top"><button type="button" class="fs-x" data-act="sxm-fs"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>닫기</button>`
+    return `<div class="fs-top">`   /* 위 남색 띠(닫기)는 걷고 왼쪽 판 맨 위 상자로 — 닫기는 오른쪽 도구 막대(2026-12-03 사용자) */
       + `<b class="fs-t">인근 유사 매각사례<small>${esc([me && me.caseNo, [q.sido, q.sgg, q.dong].filter(Boolean).join(' ')].filter(Boolean).join(' · '))}</small></b><span class="sx-mapmsg fs-msg" id="sxFsMsg">${esc(sxMapMsgText())}</span></div>`
       + (me && CLOUD.T && CLOUD.T.mountSearchFilter ? '<div class="fs-conds fs-filt"><div id="sxFsFiltSlot"></div></div>' : '')   /* 전체화면 — 같은 필터 부품 좁은 꼴(2026-11-12) */
       + (me && CLOUD.T && CLOUD.T.mountSearchFilter ? '' : `<div class="fs-conds"><span class="sx-mlab">반경${seg('radius', [[100, '100m'], [300, '300m'], [500, '500m'], [1000, '1km']])}</span><span class="sx-mlab">엘베${seg('elev', [['', '전체'], ['yes', '있음'], ['no', '없음']])}</span><span class="sx-mlab">층${seg('floor', [['', '전체'], ['0', '같은층']])}</span></div>`)
@@ -8014,6 +8014,7 @@ span.cal-day.has { cursor: help; }
       const slot = $('sxMapSlot'); if (slot && SXG.host) slot.appendChild(SXG.host);
     }
     if (SXG.host) SXG.host.classList.toggle('in-fs', !!on);
+    if (SXG.tools && SXG.tools.setFs) SXG.tools.setFs(!!on);   /* 도구 막대 전체 ↔ 닫기 */
     sxFsPaint();
     /* 칸 크기가 바뀌었으니 지도를 다시 재고, 반경이 다 보이게(시세분석과 같게 세 번) */
     [0, 120, 400].forEach((ms) => window.setTimeout(() => { const mv = SXG.mv; if (!mv) return; mv.relayout(); const me = sxMe(); const p = me ? SXG.spots[sxLotKey(me.addr)] : null; if (p && !SXG.focus) mv.fitRadius(p, SXM.radius); }, ms));
@@ -8027,7 +8028,7 @@ span.cal-day.has { cursor: help; }
     if (!SXG.host) {
       SXG.host = document.createElement('div'); SXG.host.className = 'sx-map';
       SXG.host.innerHTML = '<div class="sx-map-in"></div><div class="sx-map-tools"></div>'
-        + '<button type="button" class="fs-btn" data-act="sxm-fs" aria-label="지도 전체화면으로 보기"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>전체화면</button>'
+        /* 전체화면 단추는 오른쪽 도구 막대(전체 · 닫기)로 — 지도 왼쪽 위 따로 있던 단추는 걷음(2026-12-03, 다른 지도와 같게) */
         + '<div class="legend"><span class="lg-me"><i style="background:#e03e3e"></i><b class="lg-me-t">경매물건</b></span><span><i style="background:#2b4fd8"></i>매각물건</span></div>';
     }
     if (SXG.fs) { if (!$('sxFs')) sxSetFs(true); } else if (slot) slot.appendChild(SXG.host);
@@ -8037,7 +8038,7 @@ span.cal-day.has { cursor: help; }
         .then((mv) => {
           SXG.mv = mv; SXG.mvP = null; SXG.fitKey = '';
           /* 카카오맵이면 오른쪽 도구 막대(로드뷰 · 지적도 · 재기 · 주변 생활시설 …) — 시세분석과 같은 부품 */
-          if (mv.native && T.mountKakaoTools) { try { const me = sxMe(); SXG.tools = T.mountKakaoTools(SXG.host.querySelector('.sx-map-tools'), mv.native.k, mv.native.map, me ? SXG.spots[sxLotKey(me.addr)] : null); } catch (e) { /* 도구 없이 지도만 */ } }
+          if (mv.native && T.mountKakaoTools) { try { const me = sxMe(); SXG.tools = T.mountKakaoTools(SXG.host.querySelector('.sx-map-tools'), mv.native.k, mv.native.map, me ? SXG.spots[sxLotKey(me.addr)] : null, () => sxSetFs(!SXG.fs)); if (SXG.tools.setFs) SXG.tools.setFs(SXG.fs); } catch (e) { /* 도구 없이 지도만 */ } }
           sxDrawMap();
         })
         .catch(() => { SXG.mvP = null; });

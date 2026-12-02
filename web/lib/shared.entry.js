@@ -104,11 +104,12 @@ export { getBuildingFacts } from '../../src/services/buildingFacts';
 /* 경매사례 지도 오른쪽 도구 막대 — 손품조사 시세분석과 같은 KakaoMapTools(로드뷰 · 지적도 · 재기 · 주변 생활시설 …)를 웹 칸에 띄운다 */
 import { reactive as vueReactive } from 'vue';
 import KakaoMapTools from '../../src/components/KakaoMapTools.vue';
-export const mountKakaoTools = (el, k, map, near) => {
-  const st = vueReactive({ near: near || null });
-  const app = createApp({ render: () => h(KakaoMapTools, { k, map, near: st.near }) });
+/* onFs 를 주면 도구 막대에 전체 · 닫기 단추(다른 지도와 같게, 2026-12-03 — 지도 왼쪽 위 따로 있던 전체화면 단추 · 위 남색 띠의 닫기를 걷음). setFs(true/false) 로 모양만 맞춘다 */
+export const mountKakaoTools = (el, k, map, near, onFs) => {
+  const st = vueReactive({ near: near || null, fs: onFs ? 'off' : undefined });
+  const app = createApp({ render: () => h(KakaoMapTools, { k, map, near: st.near, fs: st.fs, onFs: () => { if (onFs) onFs(); } }) });
   app.mount(el);
-  return { setNear: (p) => { st.near = p || null; }, unmount: () => app.unmount() };
+  return { setNear: (p) => { st.near = p || null; }, setFs: (on) => { if (onFs) st.fs = on ? 'on' : 'off'; }, unmount: () => app.unmount() };
 };
 /* 필터 기본 부품 세트(SearchFilterBar) — 매매수요 · 시세분석과 같은 필터를 웹 매각분석 칸에 띄운다(2026-11-12 사용자).
    props 는 부품 그대로(draft · rangeOptions …), on.change(v) · on.reset() · on.save() 로 웹 쪽 값을 바꾼다. set(p) 로 값만 새로 넘긴다 */

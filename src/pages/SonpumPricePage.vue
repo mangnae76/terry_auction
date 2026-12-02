@@ -1797,9 +1797,8 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
   <div :class="['pa-wrap', { app: props.app, phone: sonApp }]">
   <Teleport to="body" :disabled="!fs">
   <section :class="['pa', 'pa-card', { fs, stick: webEmbed && !props.app, stuck: estStuck, web: webEmbed && !props.app, 'mk-v': mkV, 'mk-auc': aucTab, 'mk-dong': dongOnly && !aucTab }]" aria-label="시세분석">
-    <!-- 전체화면 위 띠 — 닫기 · 사건 · 조회기간 · 조회 -->
+    <!-- 전체화면 머리 — 예전 위 남색 띠(닫기 · 사건 · 조회기간 · 조회)를 걷고 왼쪽 판 맨 위 흰 상자로(2026-12-03 사용자). 닫기는 오른쪽 위 도구 막대 -->
     <div v-if="fs" class="fs-top">
-      <button type="button" class="fs-x" @click="fs = false"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>전체화면 닫기</button>
       <b class="fs-t">{{ aucTab ? '낙찰분석' : '실거래분석' }}<small>{{ [props.auction.caseNumber, regionText].filter(Boolean).join(' · ') }}</small></b>
       <span class="fs-r">
         <template v-if="!props.months">
@@ -2516,23 +2515,19 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
 .fs-btn:hover { color: var(--blue); }
 /* ===== 전체화면(C안) — 왼쪽 340 고정 칸(결론 → 조건 → 유사물건 목록) · 오른쪽 지도. 거래 랭킹처럼 목록이 왼쪽(2026-11-05) ===== */
 .pa.fs { position: fixed; inset: 0; z-index: 3000; margin: 0; border-radius: 0; padding: 0; gap: 12px; background: #e7ebf1; overflow: hidden;
-  display: grid; grid-template-columns: 410px minmax(0, 1fr); grid-template-rows: 52px auto auto minmax(0, 1fr); }   /* 왼쪽 칸 340 → 410 — '동전체'가 잘리고 목록 머리가 두 줄이었다(2026-12-02 사용자) */
+  display: grid; grid-template-columns: 410px minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); }   /* 위 띠 없음 — 첫 줄은 왼쪽 판 머리 상자(2026-12-03) */   /* 왼쪽 칸 340 → 410 — '동전체'가 잘리고 목록 머리가 두 줄이었다(2026-12-02 사용자) */
 .pa.fs > .zone { display: contents; }
-.pa.fs .fs-top { grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; gap: 12px; padding: 0 14px; background: #213366; color: #fff; }
-.fs-x { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 8px; background: transparent; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.pa.fs .fs-top { grid-column: 1; grid-row: 1; position: relative; z-index: 2; margin: 12px 0 0 12px; padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 20px rgba(17, 24, 39, .14); color: var(--fg); }
 .fs-t { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.fs-t small { margin-left: 8px; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, .72); }
-.fs-r { display: flex; align-items: center; gap: 8px; margin-left: 4px; }   /* 조회기간 · 조회는 사건 · 지역 바로 옆 */
-/* 남색 띠 위 고르기 — 옅은 흰 바탕에 흰 글, 고른 것은 흰 바탕 남색 글 · 조회는 흰 단추 */
-.pa.fs .fs-top .pa-seg { background: rgba(255, 255, 255, .12); }
-.pa.fs .fs-top .pa-seg button { color: rgba(255, 255, 255, .78); }
-.pa.fs .fs-top .pa-seg button:hover { color: #fff; }
-.pa.fs .fs-top .pa-seg.pa-out button.on { background: #fff; color: #213366; box-shadow: none; }
-.pa.fs .fs-top .pa-load { background: #fff; color: #213366; }
-.pa.fs .fs-top .pa-load:hover { background: #e8edf8; }
+.fs-t { font-size: 15px; }
+.fs-t small { margin-left: 8px; font-size: 13px; font-weight: 400; color: var(--sub); }
+.fs-r { display: flex; align-items: center; gap: 8px; width: 100%; }   /* 조회기간 · 조회 — 제목 아래 줄, 판 폭 가득 */
+.fs-r:empty { display: none; }
+.pa.fs .fs-top .fs-r .pa-seg { flex: 1 1 auto; }
+.pa.fs .fs-top .fs-r .pa-seg button { flex: 1 1 0; }
 .fs-hint { font-size: 12px; color: rgba(255, 255, 255, .6); white-space: nowrap; }
 /* 임장경로처럼 — 지도가 위 띠 아래를 꽉 채우고, 왼쪽 상자들은 그 위에 떠 있다 */
-.pa.fs .map { grid-column: 1 / -1; grid-row: 2 / -1; margin-top: -12px; border: 0; border-radius: 0; min-height: 0; z-index: 0; }
+.pa.fs .map { grid-column: 1 / -1; grid-row: 1 / -1; border: 0; border-radius: 0; min-height: 0; z-index: 0; }   /* 위 띠가 없어 지도가 화면 맨 위부터 */
 .pa.fs .map .legend { left: 434px; }
 .pa.fs .tmo { left: 434px; }   /* 박스 숫자 · 연도 상자도 떠 있는 왼쪽 목록 옆으로 */   /* 범례는 떠 있는 왼쪽 상자 옆으로 */
 .pa.fs .map-in { height: 100%; }

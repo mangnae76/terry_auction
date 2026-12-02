@@ -10473,10 +10473,7 @@ const goBack = () => router.back();
               <div v-if="!sonApp" class="cmp-map-slot">
               <Teleport to="body" :disabled="!cmpFs">
               <div :class="['cmp-map', { fs: cmpFs }]">
-                <div v-if="cmpFs" class="cmp-fs-top">
-                  <button type="button" class="cmp-fs-x" @click="cmpFs = false"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>전체화면 닫기</button>
-                  <b>{{ cmpN }} 입지비교<small>{{ [auction?.caseNumber, [supRegion?.sigungu, supRegion?.dong].filter(Boolean).join(' ')].filter(Boolean).join(' · ') }}</small></b>
-                </div>
+                <!-- 전체화면 위 파란 띠(닫기 · 제목)는 걷었다 — 닫기는 오른쪽 위 도구 막대, 제목 · 사건 · 동은 왼쪽 목록 머리로(2026-12-03 사용자) -->
                 <!-- 지도 칸 — 도구 막대 · 전체화면 단추는 이 칸 안에(전체화면에서 오른쪽 목록과 겹치지 않게) -->
                 <div class="cmp-map-box">
                   <div ref="cmpMapEl" class="cmp-map-in" />
@@ -10489,7 +10486,7 @@ const goBack = () => router.back();
                 </div>
                 <aside v-if="cmpFs" class="cmp-fs-list">
                   <!-- 접기 — 지도를 넓게 보게 목록을 접는다(머리 줄만 남김, 2026-11-11 사용자) -->
-                  <div class="cmp-fs-lh"><b>{{ cmpN }} {{ cmpHold ? `받는 중 ${cmpProg.done.toLocaleString('ko-KR')} / ${cmpProg.total.toLocaleString('ko-KR')}` : `${cmpRows.length}곳` }}<small>{{ cmpN }}를 누르면 아래에 순위 이유가 나옵니다.</small></b><button type="button" class="cmp-fs-fold" :aria-label="cmpFsFold ? '목록 펼치기' : '목록 접기'" :aria-expanded="!cmpFsFold" @click="cmpFsFold = !cmpFsFold"><img :src="chevronDownIcon" :class="['adp-chev', { up: !cmpFsFold }]" alt="" /></button></div>
+                  <div class="cmp-fs-lh"><b>{{ cmpN }} 입지비교<small>{{ [auction?.caseNumber, [supRegion?.sigungu, supRegion?.dong].filter(Boolean).join(' ')].filter(Boolean).join(' · ') }}</small></b><span class="cmp-fs-n">{{ cmpHold ? `받는 중 ${cmpProg.done.toLocaleString('ko-KR')} / ${cmpProg.total.toLocaleString('ko-KR')}` : `${cmpRows.length}곳` }}</span><button type="button" class="cmp-fs-fold" :aria-label="cmpFsFold ? '목록 펼치기' : '목록 접기'" :aria-expanded="!cmpFsFold" @click="cmpFsFold = !cmpFsFold"><img :src="chevronDownIcon" :class="['adp-chev', { up: !cmpFsFold }]" alt="" /></button></div>
                   <!-- 전체화면 거르기 — 왼쪽 창 머리 아래(목록 바로 위, 접어도 남는다). 밖과 같은 부품(필터 기본 부품 세트)을 좁은 꼴로 — 엘베 · 층 · 기준까지 같은 값(2026-11-12 사용자) -->
                   <SearchFilterBar v-model:draft="cmpDraft" compact :range-options="CMP_RANGES" :period-options="CMP_PERIODS_REF" :hide="webEmbed ? ['period'] : []" :kind-count="cmpKindCount" :base-area="supMyArea" :base-year="cmpMyYear" :area-max="cmpAreaBarMax" :year-min="CMP_YEAR_MIN" :year-max="cmpYearMax" :sim-range="cmpSimRanges" :is-default="cmpIsDefault" :can-save="cmpLiveReady" :loading="cmpLoading" :saving="cmpSaving" :saved="cmpSnapOn && !cmpDirty" :saved-day="cmpSnapDay" @apply="cmpApply" @reset="cmpReset" @save="cmpSave" />
                   <template v-if="!cmpFsFold">
@@ -13519,24 +13516,21 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 .fs-btn { position: absolute; left: 10px; top: 10px; z-index: 500; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(17, 24, 39, .18); font: inherit; font-size: 12.5px; font-weight: 400; color: #111827; cursor: pointer; }   /* 굵기 없음 — 다른 화면 전체화면 단추와 같게(2026-11-11) */
 .fs-btn:hover { color: #2b6df3; }
 /* 전체화면 — 시세분석 전체화면과 같은 꼴: 남색 위 띠(52) · 지도가 아래를 꽉 채우고 · 왼쪽에 흰 상자(모서리 12 · 그림자)가 떠 있다(2026-11-11) */
-.cmp-map.fs { position: fixed; inset: 0; z-index: 2000; border: 0; border-radius: 0; display: grid; grid-template-columns: 456px minmax(0, 1fr); grid-template-rows: 52px minmax(0, 1fr); background: #fff; }
+.cmp-map.fs { position: fixed; inset: 0; z-index: 2000; border: 0; border-radius: 0; display: grid; grid-template-columns: 456px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); background: #fff; }   /* 위 띠 없음(2026-12-03) */
 .cmp-map-box { position: relative; isolation: isolate; }   /* 지도 도구 막대 · 전체화면 단추 · 범례의 기준 — 전체화면에서도 위 남색 띠 아래부터(시세분석처럼) */
-.cmp-map.fs .cmp-map-box { grid-column: 1 / -1; grid-row: 2; min-height: 0; }
+.cmp-map.fs .cmp-map-box { grid-column: 1 / -1; grid-row: 1; min-height: 0; }
 .cmp-map.fs .cmp-map-in { height: 100%; }
 .cmp-map.fs .tmo { left: 468px; top: 12px; z-index: 600; }   /* 숫자 · 연도 상자 — 전체화면에선 떠 있는 왼쪽 목록(456px) 뒤에 깔려 안 보였다. 목록 바로 오른쪽 · 맨 앞(2026-12-03 사용자) */
-.cmp-fs-top { grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; gap: 14px; padding: 0 14px; background: #213366; color: #fff; }
-.cmp-fs-top b { font-size: 14px; font-weight: 800; color: #fff; }
-.cmp-fs-top b small { margin-left: 8px; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, .72); }
-.cmp-fs-x { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 8px; background: transparent; font: inherit; font-size: 14px; color: #fff; cursor: pointer; }
-.cmp-fs-x:hover { background: rgba(255, 255, 255, .1); }
 .cmp-fs-list > * { min-width: 0; }   /* 긴 이름 · 표가 창을 옆으로 밀지 않게 */
-.cmp-fs-list { overflow-x: hidden !important; scrollbar-gutter: stable; grid-column: 1; grid-row: 2; position: relative; z-index: 2; align-self: start; max-height: calc(100% - 24px); margin: 12px 0 12px 12px; overflow-y: auto; padding: 10px 10px 14px; display: grid; gap: 6px; align-content: start; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 6px 20px rgba(17, 24, 39, .14); }
+.cmp-fs-list { overflow-x: hidden !important; scrollbar-gutter: stable; grid-column: 1; grid-row: 1; position: relative; z-index: 2; align-self: start; max-height: calc(100% - 24px); margin: 12px 0 12px 12px; overflow-y: auto; padding: 10px 10px 14px; display: grid; gap: 6px; align-content: start; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 6px 20px rgba(17, 24, 39, .14); }
 .cmp-fs-lh { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 2px 4px 4px; }
 .cmp-fs-lh > b { font-size: 15px; font-weight: 800; color: #111827; }   /* 전체화면 왼쪽 목록 — 글을 한 단계씩 키움(상자 제목 15 · 800, 2026-11-11 사용자) */
 .cmp-fs-fold { display: inline-grid; place-items: center; width: 30px; height: 30px; flex: 0 0 auto; border: 1px solid #dde3ee; border-radius: 8px; background: #fff; cursor: pointer; }   /* 라운드 상자 + V 화살표 */
 .cmp-fs-fold:hover { background: #f7f9fc; }
 .cmp-fs-fold .adp-chev { width: 16px; height: 16px; }
 .cmp-fs-lh small { margin-left: 6px; font-size: 13px; font-weight: 400; color: #6b7280; }
+.cmp-fs-lh > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-fs-n { margin-left: auto; font-size: 13px; color: #6b7280; white-space: nowrap; }   /* 몇 곳 — 제목 오른쪽, 접기 단추 앞 */
 /* 단지 줄 — 시세분석 전체화면 유사물건 목록(.fs-it)과 같은 크기 · 굵기 */
 .cmp-fs-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 9px; background: #f7f9fc; font: inherit; text-align: left; cursor: pointer; }
 .cmp-fs-row:hover { border-color: #c7d0e2; }
