@@ -62,7 +62,7 @@ const legacyCoverageRef = (uid: string) => doc(db(), 'users', uid, 'agent', 'cov
 
 // ===== Supabase(2026-12-02 saleData 이전) — 저장소 스위치 'sale' 이 supabase 면 마이 수집 자료를 Supabase 에서 읽는다 =====
 // 매각물건 = 표 auction_sales(사건 한 건 한 줄), 기일 · 조회수 · 달력 · 모은 동네 · 예상 매도가 2 = 표 mai_docs(path = Firestore 경로, data = 문서 그대로).
-// 마이를 바꾸기 전까지는 마이가 Firebase 에 쓰고 Supabase 로 복사한다 — 그래서 웹이 쓰는 것(파일 저장 · CSV · 예상 매도가 2)은 두 곳 모두에 쓴다(한쪽만 쓰면 마이가 덮는다).
+// 12-02 마이도 Supabase 를 원본으로(설정 saleStore) — 웹이 쓰는 것(파일 저장 · CSV · 예상 매도가 2)도 Supabase 한 곳에만. 스위치가 firebase 면 예전처럼 Firebase.
 // 명령 · 상태 · 대기열은 Firebase 그대로(마이 상태 · 명령은 Firebase 라는 기준). 실시간 감시 대신 30초마다 다시 본다.
 const viaSb = async () => (await backendOf('sale')) === 'supabase';
 const SB_POLL_MS = 30_000;
@@ -277,7 +277,7 @@ const splitSaleChunks = (recs: SaleRecord[], limit = 700_000): string[] => {
 export const saveSaleDataset = async (recs: SaleRecord[], expectVersion: number | null): Promise<number> => {
   if (recs.length > 20_000) throw new Error('한 번에 20,000건까지 저장할 수 있습니다.');
   if (await viaSb()) {
-    // Supabase — 판(마지막 고친 시각)이 그대로일 때만. 새 목록을 덮어쓰고 목록에 없는 사건은 지운다. 그다음 Firebase 에도(마이가 아직 Firebase 를 읽어 합친다)
+    // Supabase — 판(마지막 고친 시각)이 그대로일 때만. 새 목록을 덮어쓰고 목록에 없는 사건은 지운다(12-02 마이도 Supabase 원본 — Firebase 에는 쓰지 않는다)
     const cur = await sbSaleMeta();
     if (expectVersion !== null && (cur?.version ?? 0) !== expectVersion) throw new Error('그 사이 MyAgent 수집 등으로 자료가 바뀌었습니다 — 다시 불러온 뒤 해 주세요.');
     const sb = await sbClient();
@@ -287,7 +287,6 @@ export const saveSaleDataset = async (recs: SaleRecord[], expectVersion: number 
     for (let i = 0; i < list.length; i += 500) { const { error } = await sb.from('auction_sales').upsert(list.slice(i, i + 500), { onConflict: 'case_no,addr' }); if (error) throw new Error(error.message); }
     const gone = (await sbSaleAll()).filter((r) => !rows.has(`${r.case_no}\u0000${r.addr}`));
     for (const r of gone) { const { error } = await sb.from('auction_sales').delete().eq('case_no', r.case_no).eq('addr', r.addr); if (error) throw new Error(error.message); }
-    await saveSaleDatasetFb(recs, null);
     return (await sbSaleMeta())?.version ?? 0;
   }
   return saveSaleDatasetFb(recs, expectVersion);
@@ -368,8 +367,8 @@ export const loadDayListsRange = async (from: string, to: string): Promise<DayLi
     : (await getDocs(query(dayCol(), where('date', '>=', from), where('date', '<=', to)))).docs.map(dayDocOf);
 /** CSV(엑셀) 줄 — 그 매각기일의 '날짜_csv' 문서로 통째 저장 */
 export const saveDayCsv = async (date: string, rows: DayListRow[]): Promise<void> => {
+  if (await viaSb()) { await sbMaiPut(`${DAY_PREFIX}${date}_csv`, { date, court: '', dept: '', sptCd: '', dptCd: '', rows: rows.slice(0, 600), by: 'web', at: new Date().toISOString() }); return; }
   await setDoc(doc(dayCol(), `${date}_csv`), { date, court: '', dept: '', sptCd: '', dptCd: '', rows: rows.slice(0, 600), by: 'web', at: serverTimestamp() });
-  if (await viaSb()) await sbMaiPut(`${DAY_PREFIX}${date}_csv`, { date, court: '', dept: '', sptCd: '', dptCd: '', rows: rows.slice(0, 600), by: 'web', at: new Date().toISOString() });   // 두 곳 모두(마이를 바꾸기 전까지)
 };
 
 /* ===== 사건별 날짜별 조회수(탱크옥션 차트) — 사건(tid)마다 한 문서, 마이가 넣는다(2026-11-14) ===== */
@@ -415,11 +414,12 @@ export const loadSale2 = async (): Promise<Record<string, Sale2>> => {
 };
 /** 한 사건만 바꾼다(merge) — null 이면 지운다 */
 export const saveSale2 = async (key: string, v: Sale2 | null): Promise<void> => {
-  await setDoc(sale2Ref(), { m: { [key]: v ? { p: Math.max(0, Math.round(v.p)), use: v.use } : deleteField() }, at: serverTimestamp() }, { merge: true });
-  if (await viaSb()) {   // 두 곳 모두 — Supabase 는 한 장을 읽어 그 사건만 바꿔 다시 쓴다
+  if (await viaSb()) {   // Supabase — 한 장을 읽어 그 사건만 바꿔 다시 쓴다
     const m = { ...((await sbMaiGet<{ m?: Record<string, Sale2> }>(SALE2_PATH))?.m ?? {}) };
     if (v) m[key] = { p: Math.max(0, Math.round(v.p)), use: v.use }; else delete m[key];
     await sbMaiPut(SALE2_PATH, { m, at: new Date().toISOString() });
+    return;
   }
+  await setDoc(sale2Ref(), { m: { [key]: v ? { p: Math.max(0, Math.round(v.p)), use: v.use } : deleteField() }, at: serverTimestamp() }, { merge: true });
 };
 
