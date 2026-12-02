@@ -527,13 +527,13 @@ onBeforeUnmount(() => {
 .kt-g button.on { background: #eaf0ff; color: #2b6df3; }
 .kt-g svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .kt-g span { font-size: 9.5px; font-weight: 700; line-height: 1; letter-spacing: -0.3px; }
-.kt-slope { position: absolute; right: 56px; bottom: 0; width: 168px; display: grid; gap: 3px; padding: 8px 10px; background: #fff; border: 1px solid #d7deea; border-radius: 10px; box-shadow: 0 4px 14px rgba(17, 24, 39, .16); font-size: 12px; color: #111827; }   /* 경사도 범례 — 도구 막대 왼쪽 아래 */
+.kt-slope { position: absolute; right: 56px; bottom: 0; width: 168px; display: grid; gap: 3px; padding: 8px 10px; background: #fff; border: 1px solid #d7deea; border-radius: 10px; box-shadow: 0 1px 4px rgba(17, 24, 39, .14); font-size: 12px; color: #111827; }   /* 경사도 범례 — 도구 막대 왼쪽 아래 */
 .kt-slope b { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; margin-bottom: 2px; }
 .kt-slope .r { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 6px; }
 .kt-slope .r i { width: 12px; height: 12px; border-radius: 3px; opacity: .8; }
 .kt-slope .r em { font-style: normal; color: #6b7280; font-variant-numeric: tabular-nums; }
 .kt-slope small { margin-top: 3px; font-size: 12px; color: #6b7280; line-height: 1.4; }
-.kt-pop { position: absolute; right: 56px; top: 0; width: 260px; background: #fff; border: 1px solid #d7deea; border-radius: 10px; box-shadow: 0 10px 28px rgba(17, 24, 39, .18); padding: 10px 12px; display: grid; gap: 6px; font-size: 13px; }
+.kt-pop { position: absolute; right: 56px; top: 0; width: 260px; background: #fff; border: 1px solid #d7deea; border-radius: 10px; box-shadow: 0 1px 4px rgba(17, 24, 39, .14);   /* 도구 막대와 같은 옅은 그림자 — 짙은 그림자가 아래 경사도 상자에 닿아 층이 진 것처럼 보였다(2026-12-02) */ padding: 10px 12px; display: grid; gap: 6px; font-size: 13px; }
 .kt-layers { top: 94px; width: 170px; }
 .kt-layers b { font-size: 12.5px; }
 .kt-layers label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
