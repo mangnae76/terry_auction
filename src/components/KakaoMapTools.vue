@@ -449,7 +449,7 @@ onBeforeUnmount(() => {
 .kt-res:hover b { color: #2b6df3; }
 .kt-hint { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 600; display: flex; align-items: center; gap: 8px; background: rgba(17, 24, 39, .82); color: #fff; border-radius: 999px; padding: 6px 8px 6px 14px; font-size: 12.5px; white-space: nowrap; }
 .kt-hint button { height: 24px; padding: 0 10px; border: 0; border-radius: 999px; background: #fff; color: #111827; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
-.kt-rv { position: absolute; left: 0; right: 66px; bottom: 0; height: 58%; z-index: 650; background: #111; border-top: 2px solid #2b6df3; }
+.kt-rv { position: absolute; right: 70px; top: 10px; bottom: 10px; aspect-ratio: 1 / 1; max-width: calc(100% - 90px); z-index: 650; background: #111; border: 2px solid #2b6df3; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 16px rgba(15, 23, 42, .35); }   /* 오른쪽 정사각형(2026-12-02 사용자 — 가로로 길게 나와 많이 일그러졌다). 도구 막대 왼쪽, 위아래 10px 띄우고 높이 = 폭 */
 .kt-rv-in { position: absolute; inset: 0; }
 .kt-rv-msg { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; color: #fff; font-size: 13px; background: rgba(17, 24, 39, .7); }
 .kt-rv-x { position: absolute; right: 8px; top: 8px; z-index: 2; width: 30px; height: 30px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .92); font-size: 14px; cursor: pointer; }
