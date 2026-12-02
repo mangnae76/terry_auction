@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// 지도 왼쪽 위 작은 상자 — 박스 숫자(평단가 · 실거래가) · 연도(준공연 · 거래연). 매매수요 · 실거래분석 · 시장분석이 같이 쓴다(2026-12-02 시안).
+// 지도 왼쪽 위 작은 상자 — 박스 숫자(평단가 · 실거래가) · 연도(준공년 · 거래년). 매매수요 · 실거래분석 · 시장분석이 같이 쓴다(2026-12-02 시안).
 // 이름은 tmo- 로만 — 사이트 공통 '.seg' 규칙(테두리 · 여백)이 붙어 단추가 3px 밀리고 파란 칸이 잘렸다(2026-12-02 사용자)
 import { setTmVal, setTmYear, tmVal, tmYear, type TmVal, type TmYear } from '../services/tradeMarks';
 const VALS: Array<[TmVal, string]> = [['unit', '평단가'], ['price', '실거래가']];
-const YEARS: Array<[TmYear, string]> = [['built', '준공연'], ['deal', '거래연']];
+const YEARS: Array<[TmYear, string]> = [['built', '준공년'], ['deal', '거래년']];
 </script>
 
 <template>

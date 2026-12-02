@@ -11514,7 +11514,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
 (() => {
   const mq = window.matchMedia('(prefers-color-scheme: dark)');
   const isDark = () => { const t = document.documentElement.getAttribute('data-theme'); return t === 'dark' || (t !== 'light' && mq.matches); };
-  const SKIP = '.gnb, .subtabs, .foot, .leaflet-container, svg, img, canvas, video, iframe, [data-dk-skip]';
+  const SKIP = '.gnb, .subtabs, .foot, .leaflet-container, .kmap-box, .tm-opts, .kt-slope i, svg, img, canvas, video, iframe, [data-dk-skip]';   /* .kmap-box — 카카오 지도 안(건물 박스 · 시설 이름표 · 거래 상자)은 밤에도 그대로 흰색(2026-12-02 사용자) */
   const rgb = (c) => { const m = c && c.match(/[\d.]+/g); if (!m || m.length < 3) return null; const [r, g, b, a = 1] = m.map(Number); return { r, g, b, a }; };
   const lum = ({ r, g, b }) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
   const hs = ({ r, g, b }) => {
