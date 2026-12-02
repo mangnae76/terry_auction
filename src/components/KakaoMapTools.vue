@@ -12,7 +12,8 @@ import { tradeZonesOf, type TradeZone } from '../services/tradeZoneMap';
 /** near — 주어지면 '주변' 단추가 생긴다(그 점 둘레 500m · 1km 안 지하철 · 버스 · 병원 · 약국 · 마트 · 편의점 · 공원 · 관공서). 웹 시세분석만 넘긴다 */
 /** nearCenter — 내 물건이 없는 지도(랭킹지도)는 지금 지도에 보이는 동네 전체에서 '주변'을 찾는다. 지도를 옮기면 다시 찾는다 */
 /** fs — 주면 ＋ 위에 전체화면 단추(아이콘 + 작은 '전체' · 켜져 있으면 '닫기'). 누르면 'fs' 를 알린다(2026-12-02 사용자 — 왼쪽 위 자리는 박스 숫자 · 연도 상자) */
-const props = defineProps<{ k: any; map: any; near?: { lat: number; lng: number } | null; nearCenter?: boolean; fs?: 'on' | 'off' }>();   // 불리언이면 안 넘겨도 false 가 돼 모든 지도에 단추가 생긴다 — 글로 받는다
+/** boxes — 지도에 빌라 박스(실거래 상자)가 있으면 칠하기 묶음 맨 위에 '실거래' 단추(기본으로 켜짐). 빌라 실거래분석 · 낙찰분석 · 매매수요만 */
+const props = defineProps<{ k: any; map: any; near?: { lat: number; lng: number } | null; nearCenter?: boolean; fs?: 'on' | 'off'; boxes?: boolean }>();   // 불리언이면 안 넘겨도 false 가 돼 모든 지도에 단추가 생긴다 — 글로 받는다
 const emit = defineEmits<{ (e: 'fs'): void }>();
 const hasNear = () => !!props.near || !!props.nearCenter;
 const nearPoint = (): { lat: number; lng: number } | null => {
@@ -176,9 +177,11 @@ const measureLayerTop = () => { const bt = layerBtn.value?.getBoundingClientRect
 onMounted(() => window.setTimeout(measureLayerTop, 0));
 const openLayers = () => { measureLayerTop(); layerOpen.value = !layerOpen.value; searchOpen.value = false; };
 const OVER: Record<'district' | 'terrain' | 'traffic' | 'bicycle', string> = { district: 'USE_DISTRICT', terrain: 'TERRAIN', traffic: 'TRAFFIC', bicycle: 'BICYCLE' };
+// 바탕 묶음(위성 · 지적도 · 겹쳐 보기)은 칠하기 묶음(실거래 · 노후 · 경사 · 학원 · 상권)과 같이 켜진다(2026-12-02 사용자 시안). 겹쳐 보기 목록 안(지형도 · 교통 · 자전거)만 하나씩
+const POP_LAYERS = ['terrain', 'traffic', 'bicycle'] as const;
 const toggleLayer = (key: keyof typeof layers.value) => {
   const nowOn = !layers.value[key];
-  if (nowOn) offOthers(key);
+  if (nowOn && (POP_LAYERS as readonly string[]).includes(key)) POP_LAYERS.forEach((x) => { if (x !== key && layers.value[x]) toggleLayer(x); });
   layers.value = { ...layers.value, [key]: nowOn };
   if (key === 'sky') { map.setMapTypeId(nowOn ? k.MapTypeId.HYBRID : k.MapTypeId.ROADMAP); return; }
   const id = k.MapTypeId[OVER[key]];
@@ -380,8 +383,8 @@ const toggleAge = () => {
   onAgeIdle();
 };
 /** 겹쳐 보기는 한 번에 하나만(2026-12-02 사용자) — 하나를 켜면 나머지(스카이뷰 · 지형도 · 교통 · 자전거 · 지적편집도 · 경사도 · 노후도)는 끈다. 도구 막대 '지적도'도 같은 지적편집도 */
+/** 칠하기 묶음은 하나만 — keep 말고 끈다. 'deal'(실거래)이면 모두 끄고 박스로 돌아간다 */
 function offOthers(keep: string) {
-  (Object.keys(layers.value) as Array<keyof typeof layers.value>).forEach((key) => { if (key !== keep && layers.value[key]) toggleLayer(key); });
   if (keep !== 'slope' && slopeOn.value) toggleSlope();
   if (keep !== 'age' && ageOn.value) toggleAge();
   if (keep !== 'acad' && acad.on.value) acad.toggle();
@@ -479,6 +482,7 @@ const trade = makeZoneLayer({
 });
 const acadOn = acad.on; const acadNote = acad.note; const toggleAcad = acad.toggle; const ACAD_CLS = acad.cls;
 const tradeOn = trade.on; const tradeNote = trade.note; const toggleTrade = trade.toggle; const TRADE_CLS = trade.cls;
+const showDeals = () => offOthers('deal');
 // 노후 · 경사 · 학원 · 상권을 켜면 지도 위 빌라 박스(거래 상자 · 동 카드 · 선정물건 상자, tm-wrap)는 숨긴다 — 칠한 색을 가린다(2026-12-02 사용자, 모든 지도). 점 · 핀은 그대로
 watch(() => ageOn.value || slopeOn.value || acadOn.value || tradeOn.value, (v) => { root.value?.parentElement?.classList.toggle('kt-thematic', v); }, { immediate: true, flush: 'post' });
 onMounted(() => root.value?.parentElement?.classList.toggle('kt-thematic', ageOn.value || slopeOn.value || acadOn.value || tradeOn.value));
@@ -665,16 +669,20 @@ onBeforeUnmount(() => {
     <div v-if="props.fs" class="kt-g">
       <button type="button" :class="{ on: props.fs === 'on' }" :title="props.fs === 'on' ? '전체화면 닫기' : '지도 전체화면으로 보기'" :aria-label="props.fs === 'on' ? '전체화면 닫기' : '지도 전체화면으로 보기'" @click="emit('fs')"><svg v-if="props.fs !== 'on'" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg><svg v-else viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg><span>{{ props.fs === 'on' ? '닫기' : '전체' }}</span></button>
     </div>
-    <div class="kt-g">
-      <button type="button" :class="{ on: tool === 'rv' }" @click="startTool('rv')"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2" /><path d="M9 21l1.5-7L8 12l2-4h4l2 4-2.5 2L15 21" /></svg><span>로드뷰</span></button>
-      <!-- 위성 · 지적도 · 노후 · 경사는 바깥 단추로(2026-12-02 사용자) — 겹쳐 보기와 함께 한 번에 하나만 -->
-      <button ref="layerBtn" type="button" :class="{ on: layers.sky }" @click="toggleLayer('sky')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.6 2.4 2.6 14.6 0 17M12 3.5c-2.6 2.4-2.6 14.6 0 17" /></svg><span>위성</span></button>
+    <!-- 바탕 묶음(옅은 회색, 여러 개 같이) — 로드뷰 · 위성 · 지적도 · 겹쳐 보기 -->
+    <div class="kt-g base">
+      <button ref="layerBtn" type="button" :class="{ on: tool === 'rv' }" @click="startTool('rv')"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2" /><path d="M9 21l1.5-7L8 12l2-4h4l2 4-2.5 2L15 21" /></svg><span>로드뷰</span></button>
+      <button type="button" :class="{ on: layers.sky }" @click="toggleLayer('sky')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.6 2.4 2.6 14.6 0 17M12 3.5c-2.6 2.4-2.6 14.6 0 17" /></svg><span>위성</span></button>
       <button type="button" :class="{ on: layers.district }" @click="toggleLayer('district')"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5" /><path d="M3.5 9.5h17M3.5 15h17M9.5 3.5v17M15 3.5v17" /></svg><span>지적도</span></button>
+      <button type="button" :class="{ on: layerOpen || layers.terrain || layers.traffic || layers.bicycle }" @click="openLayers"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 8 12 13l9.5-5L12 3Z" /><path d="m2.5 12.5 9.5 5 9.5-5M2.5 17l9.5 5 9.5-5" /></svg><span>겹침</span></button>
+    </div>
+    <!-- 칠하기 묶음(흰색, 하나만) — 실거래(박스, 기본) · 노후 · 경사 · 학원 · 상권 -->
+    <div class="kt-g pick">
+      <button v-if="props.boxes" type="button" :class="{ on: !(ageOn || slopeOn || acadOn || tradeOn) }" title="빌라 실거래 박스" @click="showDeals"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="10.5" rx="2" /><path d="M8.5 16 6.5 19M7.5 10.75h9" /></svg><span>실거래</span></button>
       <button type="button" :class="{ on: ageOn }" @click="toggleAge"><svg viewBox="0 0 24 24"><path d="M4 20.5V9l6-4.5V20.5M10 20.5V11h10v9.5M2.5 20.5h19" /><path d="M13 14h1.5M16.5 14H18M13 17h1.5M16.5 17H18M6.5 12h1M6.5 15h1" /></svg><span>노후</span></button>
       <button type="button" :class="{ on: slopeOn }" @click="toggleSlope"><svg viewBox="0 0 24 24"><path d="M2.5 19.5 21.5 6v13.5z" /><path d="M15 19.5v-3.5h3" /></svg><span>경사</span></button>
       <button type="button" :class="{ on: acadOn }" @click="toggleAcad"><svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z" /></svg><span>학원</span></button>
       <button type="button" :class="{ on: tradeOn }" @click="toggleTrade"><svg viewBox="0 0 24 24"><path d="M3.5 9.5 5 4.5h14l1.5 5" /><path d="M3.5 9.5a2.8 2.8 0 0 0 5.67 0 2.8 2.8 0 0 0 5.66 0 2.8 2.8 0 0 0 5.67 0" /><path d="M5 12.5v7h14v-7M10 19.5v-4h4v4" /></svg><span>상권</span></button>
-      <button type="button" :class="{ on: layerOpen || layers.terrain || layers.traffic || layers.bicycle }" @click="openLayers"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 8 12 13l9.5-5L12 3Z" /><path d="m2.5 12.5 9.5 5 9.5-5M2.5 17l9.5 5 9.5-5" /></svg><span>겹침</span></button>
     </div>
     <div class="kt-g">
       <button type="button" :class="{ on: tool === 'dist' }" @click="startTool('dist')"><svg viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="8" rx="1.5" /><path d="M6.5 8v3M10.5 8v4M14.5 8v3M18.5 8v4" /></svg><span>거리재기</span></button>
@@ -756,6 +764,11 @@ onBeforeUnmount(() => {
 .kt-g button:first-child { border-top: 0; }
 .kt-g button:hover { background: #f4f7ff; }
 .kt-g button.on { background: #eaf0ff; color: #2b6df3; }
+.kt-g.base { background: #f1f4f9; border-color: #cdd6e4; }   /* 바탕 묶음 — 옅은 회색 상자(2026-12-02 시안) */
+.kt-g.base button { background: #f1f4f9; border-top-color: #e2e8f1; }
+.kt-g.base button:hover { background: #e8edf6; }
+.kt-g.base button.on { background: #e3ebfb; color: #2b6df3; }
+.kt-g.pick button.on { background: #2b6df3; color: #fff; }   /* 칠하기 묶음 — 고른 칸만 파란 바탕 */
 .kt-g svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .kt-g span { font-size: 9.5px; font-weight: 700; line-height: 1; letter-spacing: -0.3px; }
 .kt-side { position: absolute; right: 56px; width: 170px; display: flex; flex-direction: column; gap: 8px; }   /* 겹쳐 보기 목록 · 범례 세로 묶음 — 위는 겹침 단추 높이(layerTop) */

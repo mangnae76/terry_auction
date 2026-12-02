@@ -1882,7 +1882,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
       </Teleport>
       <div v-if="!sonApp && !props.app" class="map">
         <div ref="mapEl" class="map-in" />
-        <KakaoMapTools v-if="kTools" :k="kTools.k" :map="kTools.map" :near="webEmbed ? mySpot : null" :fs="webEmbed && !props.app ? (fs ? 'on' : 'off') : undefined" @fs="fs = !fs" />
+        <KakaoMapTools v-if="kTools" :k="kTools.k" :map="kTools.map" :boxes="mkV" :near="webEmbed ? mySpot : null" :fs="webEmbed && !props.app ? (fs ? 'on' : 'off') : undefined" @fs="fs = !fs" />
         <TmBoxOpts v-if="mkV && (!aucTab || aucRes === '실거래포함')" class="tmo" />
         <!-- 전체화면 단추는 오른쪽 도구 막대 ＋ 위로(2026-12-02 사용자) -->
         <!-- 근거 제목은 지도 왼쪽 위에 — 따로 줄을 두지 않아 지도를 위로 더 보인다 -->

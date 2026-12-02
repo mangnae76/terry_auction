@@ -10466,7 +10466,7 @@ const goBack = () => router.back();
                 <!-- 지도 칸 — 도구 막대 · 전체화면 단추는 이 칸 안에(전체화면에서 오른쪽 목록과 겹치지 않게) -->
                 <div class="cmp-map-box">
                   <div ref="cmpMapEl" class="cmp-map-in" />
-                  <KakaoMapTools v-if="cmpTools" :k="cmpTools.k" :map="cmpTools.map" :near="cmpMePoint" :fs="cmpFs ? 'on' : 'off'" @fs="cmpFs = !cmpFs" />
+                  <KakaoMapTools v-if="cmpTools" :k="cmpTools.k" :map="cmpTools.map" :boxes="!isApartment" :near="cmpMePoint" :fs="cmpFs ? 'on' : 'off'" @fs="cmpFs = !cmpFs" />
                   <TmBoxOpts v-if="!isApartment" class="tmo" />
                   <!-- 전체화면 단추는 오른쪽 도구 막대 ＋ 위로(2026-12-02 사용자) -->
                   <!-- 범례 — 시세분석 지도처럼 왼쪽 아래(2026-11-11) -->
