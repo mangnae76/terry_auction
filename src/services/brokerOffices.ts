@@ -1,7 +1,7 @@
 // 국토교통부 부동산중개업 등록정보(브이월드 NED getEBOfficeInfo) — 시군구(5자리) 한 번에 다 받아 상호 · 지번으로 카카오 장소와 잇는다.
-// 공식 자료라 전화번호 칸은 없다(2026-12-01 확인) — 대표(중개업자) 이름 · 영업 상태 · 등록번호만. 브라우저에 7일 둔다(새 저장소 없음).
+// 공식 자료라 전화번호 칸은 없다(2026-12-01 확인) — 대표(중개업자) 이름 · 영업 상태 · 등록번호만. 브라우저 7일 · 우리 DB(공용 캐시) 7일.
 import { apiPath } from './apiBase';
-import { browserCacheGet, browserCachePut } from './browserCache';
+import { DAY, sharedCached } from './sharedCache';
 
 export type BrokerOffice = { name: string; boss: string; state: string; jibun: string; road: string; regNo: string };
 const BASE = apiPath('/api-vworld');
@@ -10,22 +10,27 @@ const memo = new Map<string, Promise<BrokerOffice[]>>();
 export const fetchBrokerOffices = (lawd5: string): Promise<BrokerOffice[]> => {
   if (!/^\d{5}$/.test(lawd5)) return Promise.resolve([]);
   if (!memo.has(lawd5)) memo.set(lawd5, (async () => {
-    const bk = `ebOffice1_${lawd5}`;
-    const saved = await browserCacheGet<BrokerOffice[]>(bk, 7 * 24 * 3600 * 1000);
-    if (saved?.length) return saved;
-    const out: BrokerOffice[] = [];
-    for (let page = 1; page <= 20; page += 1) {
-      const qs = new URLSearchParams({ ldCode: lawd5, format: 'json', numOfRows: '1000', pageNo: String(page) });
-      const res = await fetch(`${BASE}/ned/data/getEBOfficeInfo?${qs.toString()}`);
-      if (!res.ok) break;
-      const json = (await res.json()) as { EDOffices?: { totalCount?: string; field?: Array<Record<string, string>> } };
-      const rows = json.EDOffices?.field ?? [];
-      rows.forEach((r) => out.push({ name: r.bsnmCmpnm ?? '', boss: r.brkrNm ?? '', state: r.sttusSeCodeNm ?? '', jibun: r.mnnmadr ?? '', road: r.rdnmadr ?? '', regNo: r.jurirno ?? '' }));
-      if (rows.length < 1000 || out.length >= Number(json.EDOffices?.totalCount ?? 0)) break;
-    }
-    if (out.length) void browserCachePut(bk, out);
-    else memo.delete(lawd5);
-    return out;
+    // 이 브라우저(7일) → 우리 DB(공용 캐시 brokerOffices, 7일) → 브이월드(2026-12-03 DB 에도 — 시군구마다 같은 목록을 사람마다 받지 않게)
+    const out = await sharedCached<BrokerOffice[]>({
+      collection: 'brokerOffices', id: lawd5, browserKey: `ebOffice1_${lawd5}`, browserTtl: 7 * DAY, dbTtl: 7 * DAY, ok: (v) => !!v && v.length > 0,
+      fetch: async () => {
+        const got: BrokerOffice[] = [];
+        try {
+          for (let page = 1; page <= 20; page += 1) {
+            const qs = new URLSearchParams({ ldCode: lawd5, format: 'json', numOfRows: '1000', pageNo: String(page) });
+            const res = await fetch(`${BASE}/ned/data/getEBOfficeInfo?${qs.toString()}`);
+            if (!res.ok) break;
+            const json = (await res.json()) as { EDOffices?: { totalCount?: string; field?: Array<Record<string, string>> } };
+            const rows = json.EDOffices?.field ?? [];
+            rows.forEach((r) => got.push({ name: r.bsnmCmpnm ?? '', boss: r.brkrNm ?? '', state: r.sttusSeCodeNm ?? '', jibun: r.mnnmadr ?? '', road: r.rdnmadr ?? '', regNo: r.jurirno ?? '' }));
+            if (rows.length < 1000 || got.length >= Number(json.EDOffices?.totalCount ?? 0)) break;
+          }
+        } catch { /* 받은 데까지 */ }
+        return got.length ? got : null;
+      },
+    });
+    if (!out?.length) memo.delete(lawd5);
+    return out ?? [];
   })());
   return memo.get(lawd5)!;
 };

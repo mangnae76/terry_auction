@@ -4,6 +4,7 @@
 import { apiPath } from './apiBase';
 import type { NearbyPlace } from './kakaoNearby';
 import { browserCacheGet, browserCachePut } from './browserCache';
+import { DAY, sharedCached } from './sharedCache';
 
 const VWORLD_BASE = apiPath('/api-vworld');
 type Ring = number[][];
@@ -41,22 +42,22 @@ const dongMemo = new Map<string, Promise<Array<{ lat: number; lng: number }> | n
 export const dongShapeOf = (lat: number, lng: number) => {
   const key = `${lat.toFixed(5)},${lng.toFixed(5)}`;
   if (!dongMemo.has(key)) dongMemo.set(key, (async () => {
-    // 이 브라우저에 30일 — 랭킹지도가 동 100여 곳 경계를 한꺼번에 그려 열 때마다 다시 묻지 않게(2026-12-01). 받은 것만 적는다
-    const bk = `dongShape1_${key}`;
-    const saved = await browserCacheGet<Array<{ lat: number; lng: number }>>(bk, 30 * 24 * 3600 * 1000);
-    if (saved && saved.length >= 3) return saved;
-    const q = new URLSearchParams({ service: 'data', request: 'GetFeature', data: 'LT_C_ADEMD_INFO', geomFilter: `POINT(${lng} ${lat})`, format: 'json', size: '5', crs: 'EPSG:4326', geometry: 'true', attribute: 'true' });
-    try {
-      const res = await fetch(`${VWORLD_BASE}/req/data?${q.toString()}`);
-      if (!res.ok) return null;
-      const json = (await res.json()) as { response?: { result?: { featureCollection?: { features?: Feature[] } } } };
-      const f = json.response?.result?.featureCollection?.features?.[0];
-      const rings = polygonsOf(f?.geometry).map((poly) => poly[0] ?? []).sort((a, b) => b.length - a.length);
-      const ring = rings[0] ?? [];
-      const out = ring.length >= 3 ? ring.map((p) => ({ lat: p[1], lng: p[0] })) : null;
-      if (out) void browserCachePut(bk, out);
-      return out;
-    } catch { return null; }
+    // 이 브라우저(30일) → 우리 DB(공용 캐시 vwDongShape, 180일) → 브이월드 — 랭킹지도가 동 100여 곳 경계를 한꺼번에 그려도 사람마다 다시 묻지 않게(2026-12-03 DB 에도)
+    return sharedCached<Array<{ lat: number; lng: number }>>({
+      collection: 'vwDongShape', id: key, browserKey: `dongShape1_${key}`, browserTtl: 30 * DAY, dbTtl: 180 * DAY, ok: (v) => !!v && v.length >= 3,
+      fetch: async () => {
+        const q = new URLSearchParams({ service: 'data', request: 'GetFeature', data: 'LT_C_ADEMD_INFO', geomFilter: `POINT(${lng} ${lat})`, format: 'json', size: '5', crs: 'EPSG:4326', geometry: 'true', attribute: 'true' });
+        try {
+          const res = await fetch(`${VWORLD_BASE}/req/data?${q.toString()}`);
+          if (!res.ok) return null;
+          const json = (await res.json()) as { response?: { result?: { featureCollection?: { features?: Feature[] } } } };
+          const f = json.response?.result?.featureCollection?.features?.[0];
+          const rings = polygonsOf(f?.geometry).map((poly) => poly[0] ?? []).sort((a, b) => b.length - a.length);
+          const ring = rings[0] ?? [];
+          return ring.length >= 3 ? ring.map((p) => ({ lat: p[1], lng: p[0] })) : null;
+        } catch { return null; }
+      },
+    });
   })());
   return dongMemo.get(key)!;
 };
@@ -68,23 +69,25 @@ const sggMemo = new Map<string, Promise<SggDong[]>>();
 export const dongsOfSgg = (lawd5: string): Promise<SggDong[]> => {
   if (!/^\d{5}$/.test(lawd5)) return Promise.resolve([]);
   if (!sggMemo.has(lawd5)) sggMemo.set(lawd5, (async () => {
-    const bk = `sggDongs1_${lawd5}`;
-    const saved = await browserCacheGet<SggDong[]>(bk, 30 * 24 * 3600 * 1000);
-    if (saved && saved.length) return saved;
-    const q = new URLSearchParams({ service: 'data', request: 'GetFeature', data: 'LT_C_ADEMD_INFO', attrFilter: `emd_cd:like:${lawd5}`, format: 'json', size: '1000', crs: 'EPSG:4326', geometry: 'true', attribute: 'true' });
-    try {
-      const res = await fetch(`${VWORLD_BASE}/req/data?${q.toString()}`);
-      if (!res.ok) return [];
-      const json = (await res.json()) as { response?: { result?: { featureCollection?: { features?: Feature[] } } } };
-      const out: SggDong[] = (json.response?.result?.featureCollection?.features ?? []).map((f) => {
-        const pr = (f as unknown as { properties?: Record<string, string> }).properties ?? {};
-        const ring = polygonsOf(f.geometry).map((poly) => poly[0] ?? []).sort((a, b) => b.length - a.length)[0] ?? [];
-        return { name: String(pr.emd_kor_nm ?? ''), code: String(pr.emd_cd ?? ''), ring: ring.map((pt) => ({ lat: pt[1], lng: pt[0] })) };
-      }).filter((d) => d.name && d.ring.length >= 3).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-      if (out.length) void browserCachePut(bk, out);
-      else sggMemo.delete(lawd5);
-      return out;
-    } catch { sggMemo.delete(lawd5); return []; }
+    // 이 브라우저(30일) → 우리 DB(공용 캐시 vwSggDongs, 180일) → 브이월드(2026-12-03 DB 에도)
+    const out = await sharedCached<SggDong[]>({
+      collection: 'vwSggDongs', id: lawd5, browserKey: `sggDongs1_${lawd5}`, browserTtl: 30 * DAY, dbTtl: 180 * DAY, ok: (v) => !!v && v.length > 0,
+      fetch: async () => {
+        const q = new URLSearchParams({ service: 'data', request: 'GetFeature', data: 'LT_C_ADEMD_INFO', attrFilter: `emd_cd:like:${lawd5}`, format: 'json', size: '1000', crs: 'EPSG:4326', geometry: 'true', attribute: 'true' });
+        try {
+          const res = await fetch(`${VWORLD_BASE}/req/data?${q.toString()}`);
+          if (!res.ok) return null;
+          const json = (await res.json()) as { response?: { result?: { featureCollection?: { features?: Feature[] } } } };
+          return (json.response?.result?.featureCollection?.features ?? []).map((f) => {
+            const pr = (f as unknown as { properties?: Record<string, string> }).properties ?? {};
+            const ring = polygonsOf(f.geometry).map((poly) => poly[0] ?? []).sort((a, b) => b.length - a.length)[0] ?? [];
+            return { name: String(pr.emd_kor_nm ?? ''), code: String(pr.emd_cd ?? ''), ring: ring.map((pt) => ({ lat: pt[1], lng: pt[0] })) };
+          }).filter((d) => d.name && d.ring.length >= 3).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+        } catch { return null; }
+      },
+    });
+    if (!out?.length) sggMemo.delete(lawd5);
+    return out ?? [];
   })());
   return sggMemo.get(lawd5)!;
 };
@@ -115,29 +118,39 @@ const normName = (s: unknown) => String(s ?? '').replace(/\s+/g, '').replace(/[(
 export const buildingDongSpots = (lat: number, lng: number, name: string) => {
   const key = `${lat.toFixed(6)},${lng.toFixed(6)},${normName(name)}`;
   if (!dongSpotMemo.has(key)) dongSpotMemo.set(key, (async () => {
-    const out: Record<string, { lat: number; lng: number }> = {};
-    const nm = normName(name); if (!nm) return out;
-    // 이 브라우저에 30일 — 새로고침마다 VWorld 에 90번씩 다시 묻던 것(2026-11-30). 받은 것만 적는다(못 받은 것은 다음에 다시)
+    const nm = normName(name); if (!nm) return {};
+    // 이 브라우저(30일) → 우리 DB(공용 캐시 vwBldDongSpots, 180일) → 브이월드 — 새로고침마다 VWorld 에 90번씩 다시 묻던 것(2026-11-30, 12-03 DB 에도).
+    // 동이 하나도 안 나온 건물(빈 값)은 이 브라우저에만 30일 기억한다(DB 에는 적지 않는다). 못 받은 것은 어디에도 적지 않는다
     const bk = `dongSpots1_${key}`;
-    const saved = await browserCacheGet<Record<string, { lat: number; lng: number }>>(bk, 30 * 24 * 3600 * 1000);
+    const saved = await browserCacheGet<Record<string, { lat: number; lng: number }>>(bk, 30 * DAY);
     if (saved) return saved;
-    const d = 0.0007;
-    const q = new URLSearchParams({ service: 'data', request: 'GetFeature', data: 'LT_C_SPBD', geomFilter: `BOX(${lng - d},${lat - d},${lng + d},${lat + d})`, format: 'json', size: '200', crs: 'EPSG:4326', geometry: 'true', attribute: 'true' });
-    try {
-      const res = await fetch(`${VWORLD_BASE}/req/data?${q.toString()}`);
-      if (!res.ok) return out;
-      const json = (await res.json()) as { response?: { result?: { featureCollection?: { features?: Array<Feature & { properties?: { buld_nm?: string; buld_nm_dc?: string } }> } } } };
-      (json.response?.result?.featureCollection?.features ?? []).forEach((f) => {
-        const bn = normName(f.properties?.buld_nm); const dc = String(f.properties?.buld_nm_dc ?? '').trim();
-        if (!bn || !(bn === nm || bn.includes(nm) || nm.includes(bn))) return;
-        const dk = dc.replace(/동$/, '').trim(); if (!dk) return;
-        const ring = polygonsOf(f.geometry)[0]?.[0] ?? []; if (ring.length < 3) return;
-        const xs = ring.map((p) => p[0]); const ys = ring.map((p) => p[1]);
-        out[dk] = { lat: (Math.min(...ys) + Math.max(...ys)) / 2, lng: (Math.min(...xs) + Math.max(...xs)) / 2 };
-      });
-      void browserCachePut(bk, out);
-    } catch { /* 못 받음 — 빈 값 */ }
-    return out;
+    let empty = false;
+    const got = await sharedCached<Record<string, { lat: number; lng: number }>>({
+      collection: 'vwBldDongSpots', id: key, browserKey: bk, browserTtl: 30 * DAY, dbTtl: 180 * DAY, ok: (v) => !!v && Object.keys(v).length > 0,
+      fetch: async () => {
+        const d = 0.0007;
+        const q = new URLSearchParams({ service: 'data', request: 'GetFeature', data: 'LT_C_SPBD', geomFilter: `BOX(${lng - d},${lat - d},${lng + d},${lat + d})`, format: 'json', size: '200', crs: 'EPSG:4326', geometry: 'true', attribute: 'true' });
+        try {
+          const res = await fetch(`${VWORLD_BASE}/req/data?${q.toString()}`);
+          if (!res.ok) return null;
+          const json = (await res.json()) as { response?: { result?: { featureCollection?: { features?: Array<Feature & { properties?: { buld_nm?: string; buld_nm_dc?: string } }> } } } };
+          const out: Record<string, { lat: number; lng: number }> = {};
+          (json.response?.result?.featureCollection?.features ?? []).forEach((f) => {
+            const bn = normName(f.properties?.buld_nm); const dc = String(f.properties?.buld_nm_dc ?? '').trim();
+            if (!bn || !(bn === nm || bn.includes(nm) || nm.includes(bn))) return;
+            const dk = dc.replace(/동$/, '').trim(); if (!dk) return;
+            const ring = polygonsOf(f.geometry)[0]?.[0] ?? []; if (ring.length < 3) return;
+            const xs = ring.map((p) => p[0]); const ys = ring.map((p) => p[1]);
+            out[dk] = { lat: (Math.min(...ys) + Math.max(...ys)) / 2, lng: (Math.min(...xs) + Math.max(...xs)) / 2 };
+          });
+          empty = !Object.keys(out).length;
+          return out;
+        } catch { return null; }
+      },
+    });
+    if (got && Object.keys(got).length) return got;
+    if (empty) void browserCachePut(bk, {});
+    return {};
   })());
   return dongSpotMemo.get(key)!;
 };
