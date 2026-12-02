@@ -2,7 +2,7 @@
 // 카카오맵 지도 도구 막대 — 지도 오른쪽에 세로로. 확대 · 로드뷰 · 지적도 · 겹침 · 거리재기 · 면적재기 · 반경표시 · 검색 · 교육(학교) · 인쇄.
 // 카카오맵 기능만 쓴다(학군 경계 · 개발 정보는 카카오에 없어 넣지 않았다). 지도는 부르는 화면이 만들어 k(kakao.maps) · map 으로 넘긴다.
 // 재기 · 반경은 지도를 눌러 점을 찍고, 오른쪽 클릭이나 [끝내기]로 마친다. 같은 단추를 다시 누르면 그린 것을 지운다.
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { readCacheEntry } from '../services/marketCache';
 import { ageReady, ageTile, ageTileX, ageTileY } from '../services/buildingAge';
 import { academyZonesOf, sggCodeAt, type AcademyZone } from '../services/academyMap';
@@ -482,10 +482,18 @@ const trade = makeZoneLayer({
 });
 const acadOn = acad.on; const acadNote = acad.note; const toggleAcad = acad.toggle; const ACAD_CLS = acad.cls;
 const tradeOn = trade.on; const tradeNote = trade.note; const toggleTrade = trade.toggle; const TRADE_CLS = trade.cls;
-const showDeals = () => offOthers('deal');
-// 노후 · 경사 · 학원 · 상권을 켜면 지도 위 빌라 박스(거래 상자 · 동 카드 · 선정물건 상자, tm-wrap)는 숨긴다 — 칠한 색을 가린다(2026-12-02 사용자, 모든 지도). 점 · 핀은 그대로
-watch(() => ageOn.value || slopeOn.value || acadOn.value || tradeOn.value, (v) => { root.value?.parentElement?.classList.toggle('kt-thematic', v); }, { immediate: true, flush: 'post' });
-onMounted(() => root.value?.parentElement?.classList.toggle('kt-thematic', ageOn.value || slopeOn.value || acadOn.value || tradeOn.value));
+// '실거래'를 켠 채 다시 누르면 꺼짐 — 칠하기 묶음 아무것도 안 고른 상태, 빌라 박스도 숨긴다(2026-12-02 사용자). 다른 칠하기를 켜면 풀린다. 이 브라우저에 남김
+const DEAL_OFF_KEY = 'kt-deal-off';
+const dealOff = ref((() => { try { return localStorage.getItem(DEAL_OFF_KEY) === '1'; } catch { return false; } })());
+const setDealOff = (v: boolean) => { dealOff.value = v; try { if (v) localStorage.setItem(DEAL_OFF_KEY, '1'); else localStorage.removeItem(DEAL_OFF_KEY); } catch { /* 이 창에서만 */ } };
+const pickOn = computed(() => ageOn.value || slopeOn.value || acadOn.value || tradeOn.value);
+const dealOn = computed(() => !pickOn.value && !dealOff.value);
+const showDeals = () => { if (dealOn.value) { setDealOff(true); return; } offOthers('deal'); setDealOff(false); };
+watch(pickOn, (v) => { if (v && dealOff.value) setDealOff(false); });
+// 노후 · 경사 · 학원 · 상권을 켜거나 실거래를 끄면 지도 위 빌라 박스(거래 상자 · 동 카드 · 선정물건 상자, tm-wrap)는 숨긴다 — 칠한 색을 가린다(2026-12-02 사용자, 모든 지도). 점 · 핀은 그대로
+const boxesHidden = computed(() => pickOn.value || (!!props.boxes && dealOff.value));
+watch(boxesHidden, (v) => { root.value?.parentElement?.classList.toggle('kt-thematic', v); }, { immediate: true, flush: 'post' });
+onMounted(() => root.value?.parentElement?.classList.toggle('kt-thematic', boxesHidden.value));
 // 저장값으로 둘 이상 켜져 있으면 하나만
 if (acadOn.value && (slopeOn.value || ageOn.value)) toggleAcad();
 if (tradeOn.value && (slopeOn.value || ageOn.value || acadOn.value)) toggleTrade();
@@ -678,7 +686,7 @@ onBeforeUnmount(() => {
     </div>
     <!-- 칠하기 묶음(흰색, 하나만) — 실거래(박스, 기본) · 노후 · 경사 · 학원 · 상권 -->
     <div class="kt-g pick">
-      <button v-if="props.boxes" type="button" :class="{ on: !(ageOn || slopeOn || acadOn || tradeOn) }" title="빌라 실거래 박스" @click="showDeals"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="10.5" rx="2" /><path d="M8.5 16 6.5 19M7.5 10.75h9" /></svg><span>실거래</span></button>
+      <button v-if="props.boxes" type="button" :class="{ on: dealOn }" :title="dealOn ? '빌라 실거래 박스 — 다시 누르면 숨김' : '빌라 실거래 박스 보기'" @click="showDeals"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="10.5" rx="2" /><path d="M8.5 16 6.5 19M7.5 10.75h9" /></svg><span>실거래</span></button>
       <button type="button" :class="{ on: ageOn }" @click="toggleAge"><svg viewBox="0 0 24 24"><path d="M4 20.5V9l6-4.5V20.5M10 20.5V11h10v9.5M2.5 20.5h19" /><path d="M13 14h1.5M16.5 14H18M13 17h1.5M16.5 17H18M6.5 12h1M6.5 15h1" /></svg><span>노후</span></button>
       <button type="button" :class="{ on: slopeOn }" @click="toggleSlope"><svg viewBox="0 0 24 24"><path d="M2.5 19.5 21.5 6v13.5z" /><path d="M15 19.5v-3.5h3" /></svg><span>경사</span></button>
       <button type="button" :class="{ on: acadOn }" @click="toggleAcad"><svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z" /></svg><span>학원</span></button>
