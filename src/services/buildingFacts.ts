@@ -1,5 +1,5 @@
 // 물건 한 채의 건축물대장(표제부) 사실 — 주차대수 · 승강기 수 · 건물명. 개별성 분석의 주차수 · 엘베를 PDF에 없을 때 채운다.
-// 필지마다 30일 저장(cacheBldFacts) — 건물은 잘 바뀌지 않고, 건축물대장 하루 한도를 아낀다.
+// 필지마다 1년 저장(cacheBldFacts, 2026-12-03 30일 → 1년) — 건물은 잘 바뀌지 않고, 건축물대장 하루 한도를 아낀다.
 import { cachedEntryOrStale, cacheKey, CACHE_TTL } from './marketCache';
 import { fetchBuildingFacts, type BuildingFacts } from './publicDataApi';
 import { resolveRegionFromAddress } from './regionResolver';
