@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 카카오맵 지도 도구 막대 — 지도 오른쪽에 세로로. 확대 · 로드뷰 · 지적도 · 겹침 · 거리재기 · 면적재기 · 반경표시 · 검색 · 교육(학교) · 인쇄.
 // 카카오맵 기능만 쓴다(학군 경계 · 개발 정보는 카카오에 없어 넣지 않았다). 지도는 부르는 화면이 만들어 k(kakao.maps) · map 으로 넘긴다.
-// 재기 · 반경은 지도를 눌러 점을 찍고, 오른쪽 클릭이나 [끝내기]로 마친다. 같은 단추를 다시 누르면 그린 것을 지운다.
+// 재기 · 반경은 지도를 눌러 점을 찍고, 오른쪽 클릭이나 [끝내기]로 마친다(재기 상태도 꺼지고 그린 것은 남는다). 재는 중 같은 단추나 [지우기]는 그린 것을 지운다.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { readCacheEntry } from '../services/marketCache';
 import { ageReady, ageTile, ageTileX, ageTileY } from '../services/buildingAge';
@@ -76,17 +76,19 @@ const finish = () => {
   if (tool.value === 'dist' && path.length > 1) label(path[path.length - 1], `총거리 <b>${fmtLen(lenOf(path))}</b> · 도보 약 ${Math.max(1, Math.round(lenOf(path) / 67))}분`, 'end');
   if (tool.value === 'area' && path.length > 2) label(path[path.length - 1], `면적 <b>${fmtArea(new k.Polygon({ path }).getArea())}</b>`, 'end');
   if (shape && tool.value === 'area' && path.length < 3) shape.setMap(null);
-  stopDraw();
+  endTool();
 };
+/** 재기를 마친다 — 그린 것(선 · 면 · 원 · 글)은 남기고 재기 상태 · 안내 · 지도 듣기를 끈다. [끝내기]를 눌러도 재기가 이어져 '안 끝난다'고 보였다(2026-12-02 사용자). 같은 단추를 다시 누르면 지우고 새로 잰다 */
+const endTool = () => { stopDraw(); offAll(); tool.value = ''; hint.value = ''; measuring(false); };
 const startTool = (t: Tool) => {
   offAll(); stopDraw(); clearDrawn();
   if (tool.value === 'rv') { map.removeOverlayMapTypeId(k.MapTypeId.ROADVIEW); rvClose(); }
-  if (tool.value === t) { tool.value = ''; hint.value = ''; measuring(false); return; }   // 같은 단추 — 끄면서 지운다
+  if (tool.value === t) { tool.value = ''; hint.value = ''; measuring(false); return; }   // 재는 중 같은 단추 — 끄면서 지운다. 끝낸 뒤 다시 누르면 지난 것을 지우고 새로 잰다
   tool.value = t;
   measuring(t === 'dist' || t === 'area' || t === 'radius');
   layerOpen.value = false; searchOpen.value = false;
   if (t === 'dist') {
-    hint.value = '지도를 눌러 점을 찍으세요 · 오른쪽 클릭이나 [끝내기]로 마칩니다';
+    hint.value = '잴 길을 따라 지도를 차례로 누르세요 · 다 찍었으면 [끝내기]';
     on('click', (e) => {
       const p = e.latLng;
       if (!shape) { shape = keep(new k.Polyline({ map, path: [p], strokeWeight: 3, strokeColor: '#e03e3e', strokeOpacity: 0.9 })); path = [p]; }
@@ -104,7 +106,7 @@ const startTool = (t: Tool) => {
       liveLbl.setContent(`<div class="kt-lbl live">${fmtLen(total)}</div>`);
     });
   } else if (t === 'area') {
-    hint.value = '지도를 눌러 꼭짓점을 찍으세요 · 오른쪽 클릭이나 [끝내기]로 마칩니다';
+    hint.value = '잴 땅의 모서리를 차례로 누르세요(3곳 이상) · 다 찍었으면 [끝내기]';
     on('click', (e) => {
       path.push(e.latLng);
       if (!shape) shape = keep(new k.Polygon({ map, path, strokeWeight: 2, strokeColor: '#2b6df3', strokeOpacity: 0.9, fillColor: '#2b6df3', fillOpacity: 0.15 }));
@@ -128,7 +130,7 @@ const startTool = (t: Tool) => {
       keep(new k.Circle({ map, center: first, radius: r, strokeWeight: 2, strokeColor: '#f4700a', strokeOpacity: 0.9, strokeStyle: 'dash', fillColor: '#f4700a', fillOpacity: 0.08 }));
       keep(new k.Polyline({ map, path: [first, e.latLng], strokeWeight: 2, strokeColor: '#f4700a' }));
       label(e.latLng, `반경 <b>${fmtLen(r)}</b>`, 'end');
-      stopDraw();
+      endTool();
     });
     on('mousemove', (e) => {
       if (!first) return;
@@ -806,7 +808,7 @@ onBeforeUnmount(() => {
 .kt-rv-msg { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; color: #fff; font-size: 13px; background: rgba(17, 24, 39, .7); }
 .kt-rv-x { position: absolute; right: 8px; top: 8px; z-index: 2; width: 30px; height: 30px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .92); font-size: 14px; cursor: pointer; }
 /* 지도 위 표식(카카오가 지도 안에 그린다 — :deep 없이 전역 이름이라 kt- 로 묶는다) */
-:global(.kt-measuring .cmp-bub), :global(.kt-measuring .cmp-bub *), :global(.kt-measuring .cmp-near), :global(.kt-measuring .cmp-near *), :global(.kt-measuring .kt-dot), :global(.kt-measuring .kt-lbl), :global(.kt-measuring .pa-pin), :global(.kt-measuring .pa-pin *), :global(.kt-measuring .trip-marker), :global(.kt-measuring .trade-map-marker-wrap) { pointer-events: none !important; }
+:global(.kt-measuring .cmp-bub), :global(.kt-measuring .cmp-bub *), :global(.kt-measuring .cmp-near), :global(.kt-measuring .cmp-near *), :global(.kt-measuring .kt-dot), :global(.kt-measuring .kt-lbl), :global(.kt-measuring .pa-pin), :global(.kt-measuring .pa-pin *), :global(.kt-measuring .trip-marker), :global(.kt-measuring .trade-map-marker-wrap), :global(.kt-measuring .mv-cards), :global(.kt-measuring .mv-cards *), :global(.kt-measuring .mv-pin), :global(.kt-measuring .mv-pin *), :global(.kt-measuring .tm-wrap), :global(.kt-measuring .tm-wrap *) { pointer-events: none !important; }   /* 빌라 박스 · 핀 · 상자 판도 — 그 위를 눌러도 점이 찍히게(2026-12-02 사용자 '면적재기 안 됨') */
 :global(.kt-lbl) { background: #fff; border: 1px solid #e03e3e; border-radius: 6px; padding: 3px 8px; font-size: 12px; color: #111827; white-space: nowrap; box-shadow: 0 1px 4px rgba(17, 24, 39, .2); }
 :global(.kt-lbl.live) { border-color: #9ca3af; color: #4b5563; }
 :global(.kt-lbl.end) { border-width: 2px; font-size: 12.5px; }
