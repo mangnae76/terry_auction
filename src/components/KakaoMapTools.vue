@@ -3,6 +3,7 @@
 // 카카오맵 기능만 쓴다(학군 경계 · 개발 정보는 카카오에 없어 넣지 않았다). 지도는 부르는 화면이 만들어 k(kakao.maps) · map 으로 넘긴다.
 // 재기 · 반경은 지도를 눌러 점을 찍고, 오른쪽 클릭이나 [끝내기]로 마친다. 같은 단추를 다시 누르면 그린 것을 지운다.
 import { onBeforeUnmount, ref } from 'vue';
+import { readCacheEntry } from '../services/marketCache';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /** near — 주어지면 '주변' 단추가 생긴다(그 점 둘레 500m · 1km 안 지하철 · 버스 · 병원 · 약국 · 마트 · 편의점 · 공원 · 관공서). 웹 시세분석만 넘긴다 */
@@ -173,6 +174,90 @@ const toggleLayer = (key: keyof typeof layers.value) => {
   const id = k.MapTypeId[OVER[key]];
   if (nowOn) map.addOverlayMapTypeId(id); else map.removeOverlayMapTypeId(id);
 };
+
+// ===== 경사도(2026-12-02 사용자) — 칸(약 120m)마다 경사 % 색 + 내려가는 쪽 화살표. 가까이 볼 때(축척 100m 이하)만, 켠 사람만.
+// 자료: 공개 지형 높이 타일(키 없음)로 미리 계산해 Supabase cache_docs 'slopeZ14'(z14 타일마다 16×16 칸)에 넣어 둔 것 — 볼 때 바깥 API 를 부르지 않는다.
+// 그림은 한 장(캔버스 하나를 지도 왼쪽 위에 붙인 표식) — 칸마다 상자를 붙이면 느려진다
+const SLOPE_KEY = 'map.slope';
+const SLOPE_LV = 4;   // 카카오 4단계 = 축척 100m
+const slopeOn = ref((() => { try { return localStorage.getItem(SLOPE_KEY) === '1'; } catch { return false; } })());
+const slopeNote = ref('');
+/** 경사 칸 색 — 낮은 경사는 노랑 → 초록 → 가파르면 파랑 */
+const SLOPE_CLS: Array<[number, number, string, string]> = [[2, 5, '#f5c542', '완만'], [5, 9, '#c9dd4f', '약간 경사'], [9, 12, '#8fd05a', '경사'], [12, 16, '#3f9d4a', '가파름'], [16, 999, '#5b6ff0', '매우 가파름']];
+const slopeColor = (pct: number) => SLOPE_CLS.find(([lo, hi]) => pct >= lo && pct < hi)?.[2] ?? '';
+type SlopeTile = { n: number; s: Uint8Array; a: Uint8Array } | null;
+const slopeTiles = new Map<string, Promise<SlopeTile>>();
+const b64 = (t: string) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+const slopeTile = (x: number, y: number) => {
+  const id = `${x}_${y}`; let p = slopeTiles.get(id);
+  if (!p) { p = readCacheEntry<{ n: number; s: string; a: string }>('slopeZ14', id, Number.MAX_SAFE_INTEGER).then((e) => (e ? { n: e.value.n, s: b64(e.value.s), a: b64(e.value.a) } : null)).catch(() => null); slopeTiles.set(id, p); }
+  return p;
+};
+const Z = 14; const ZN = 2 ** Z;
+const lng2x = (lng: number) => ((lng + 180) / 360) * ZN;
+const lat2y = (lat: number) => { const r = (lat * Math.PI) / 180; return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * ZN; };
+const x2lng = (x: number) => (x / ZN) * 360 - 180;
+const y2lat = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / ZN))) * 180) / Math.PI;
+let slopeOv: any = null; let slopeCv: HTMLCanvasElement | null = null; let slopeRun = 0;
+const slopeHide = () => { if (slopeCv) slopeCv.style.visibility = 'hidden'; };
+const slopeDraw = async () => {
+  const run = ++slopeRun;
+  if (!slopeOn.value || map.getLevel() > SLOPE_LV) { slopeOv?.setMap(null); slopeNote.value = slopeOn.value ? '지도를 더 확대하면(축척 100m 이하) 경사가 보입니다' : ''; return; }
+  // 지도 칸 크기 — 도구 막대(root)가 든 지도 칸. 카카오 지도에 getNode 가 없어 여기서 잰다
+  const box = (root.value?.parentElement ?? null) as HTMLElement | null; if (!box) return;
+  const W = box.clientWidth; const H = box.clientHeight;
+  const b = map.getBounds(); const sw = b.getSouthWest(); const ne = b.getNorthEast();
+  const tx0 = Math.floor(lng2x(sw.getLng())); const tx1 = Math.floor(lng2x(ne.getLng())); const ty0 = Math.floor(lat2y(ne.getLat())); const ty1 = Math.floor(lat2y(sw.getLat()));
+  const jobs: Array<Promise<[number, number, SlopeTile]>> = [];
+  for (let x = tx0; x <= tx1; x += 1) for (let y = ty0; y <= ty1; y += 1) jobs.push(slopeTile(x, y).then((t) => [x, y, t]));
+  const tiles = await Promise.all(jobs);
+  if (run !== slopeRun) return;
+  if (!tiles.some(([, , t]) => t)) { slopeOv?.setMap(null); slopeNote.value = '이 지역은 아직 경사 자료가 없습니다(인천 · 부천 · 시흥 · 안산만)'; return; }
+  slopeNote.value = '';
+  if (!slopeCv) { slopeCv = document.createElement('canvas'); slopeCv.style.pointerEvents = 'none'; slopeCv.style.display = 'block'; }
+  const dpr = window.devicePixelRatio || 1;
+  slopeCv.width = Math.round(W * dpr); slopeCv.height = Math.round(H * dpr); slopeCv.style.width = `${W}px`; slopeCv.style.height = `${H}px`;
+  const g = slopeCv.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  // 기준점은 지도 가운데 — 모서리에 두면 카카오가 '화면 밖'으로 보고 통째로 숨겼다
+  const proj = map.getProjection(); const ctr = map.getCenter(); const oc = proj.containerPointFromCoords(ctr); const ox = oc.x - W / 2; const oy = oc.y - H / 2;
+  const pt = (lat: number, lng: number) => { const q = proj.containerPointFromCoords(new k.LatLng(lat, lng)); return [q.x - ox, q.y - oy]; };
+  tiles.forEach(([x, y, t]) => {
+    if (!t) return;
+    const n = t.n;
+    for (let r = 0; r < n; r += 1) {
+      const la0 = y2lat(y + r / n); const la1 = y2lat(y + (r + 1) / n);
+      for (let c = 0; c < n; c += 1) {
+        const v = t.s[r * n + c]; if (v === 255) continue;
+        const pct = v / 2; const col = slopeColor(pct); if (!col) continue;
+        const [px0, py0] = pt(la0, x2lng(x + c / n)); const [px1, py1] = pt(la1, x2lng(x + (c + 1) / n));
+        if (px1 < 0 || py1 < 0 || px0 > W || py0 > H) continue;
+        g.globalAlpha = 0.42; g.fillStyle = col; g.fillRect(px0, py0, px1 - px0, py1 - py0);
+        // 내려가는 쪽 화살표 — 칸이 충분히 클 때만
+        const cw = px1 - px0;
+        if (cw >= 28 && t.a[r * n + c] !== 255) {
+          const ang = -(t.a[r * n + c] * Math.PI) / 4; const cx = (px0 + px1) / 2; const cy = (py0 + py1) / 2; const L = Math.min(11, cw * 0.22);
+          g.globalAlpha = 0.95; g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.lineCap = 'round';
+          const ex = cx + Math.cos(ang) * L; const ey = cy + Math.sin(ang) * L; const bx = cx - Math.cos(ang) * L; const by = cy - Math.sin(ang) * L;
+          g.beginPath(); g.moveTo(bx, by); g.lineTo(ex, ey);
+          g.moveTo(ex, ey); g.lineTo(ex - Math.cos(ang - 0.55) * 5, ey - Math.sin(ang - 0.55) * 5);
+          g.moveTo(ex, ey); g.lineTo(ex - Math.cos(ang + 0.55) * 5, ey - Math.sin(ang + 0.55) * 5); g.stroke();
+        }
+      }
+    }
+  });
+  g.globalAlpha = 1;
+  if (!slopeOv) slopeOv = new k.CustomOverlay({ position: ctr, content: slopeCv, xAnchor: 0.5, yAnchor: 0.5, zIndex: 1, clickable: false });
+  slopeOv.setPosition(ctr); slopeOv.setMap(map); slopeCv.style.visibility = 'visible';
+};
+const onSlopeIdle = () => { slopeDraw().catch((e) => console.warn('[경사도]', e)); };
+k.event.addListener(map, 'idle', onSlopeIdle);
+k.event.addListener(map, 'zoom_start', slopeHide);
+const toggleSlope = () => {
+  slopeOn.value = !slopeOn.value;
+  try { if (slopeOn.value) localStorage.setItem(SLOPE_KEY, '1'); else localStorage.removeItem(SLOPE_KEY); } catch { /* 이 창에서만 */ }
+  onSlopeIdle();
+};
+if (slopeOn.value) window.setTimeout(onSlopeIdle, 300);
 
 // ===== 검색 =====
 const places = new k.services.Places();
@@ -354,6 +439,7 @@ onBeforeUnmount(() => {
   if (school.value) k.event.removeListener(map, 'idle', onIdle);
   schoolMarks.forEach((m) => m.setMap(null)); found?.setMap(null); rvMark?.setMap(null);
   clearNear(); k.event.removeListener(map, 'idle', onNearIdle);
+  k.event.removeListener(map, 'idle', onSlopeIdle); k.event.removeListener(map, 'zoom_start', slopeHide); slopeOv?.setMap(null);
 });
 </script>
 
@@ -369,7 +455,7 @@ onBeforeUnmount(() => {
     <div class="kt-g">
       <button type="button" :class="{ on: tool === 'rv' }" @click="startTool('rv')"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2" /><path d="M9 21l1.5-7L8 12l2-4h4l2 4-2.5 2L15 21" /></svg><span>로드뷰</span></button>
       <button type="button" :class="{ on: layers.district }" @click="toggleLayer('district')"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5" /><path d="M3.5 9.5h17M3.5 15h17M9.5 3.5v17M15 3.5v17" /></svg><span>지적도</span></button>
-      <button type="button" :class="{ on: layerOpen || layers.sky || layers.terrain || layers.traffic || layers.bicycle }" @click="layerOpen = !layerOpen; searchOpen = false"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 8 12 13l9.5-5L12 3Z" /><path d="m2.5 12.5 9.5 5 9.5-5M2.5 17l9.5 5 9.5-5" /></svg><span>겹침</span></button>
+      <button type="button" :class="{ on: layerOpen || layers.sky || layers.terrain || layers.traffic || layers.bicycle || slopeOn }" @click="layerOpen = !layerOpen; searchOpen = false"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 8 12 13l9.5-5L12 3Z" /><path d="m2.5 12.5 9.5 5 9.5-5M2.5 17l9.5 5 9.5-5" /></svg><span>겹침</span></button>
     </div>
     <div class="kt-g">
       <button type="button" :class="{ on: tool === 'dist' }" @click="startTool('dist')"><svg viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="8" rx="1.5" /><path d="M6.5 8v3M10.5 8v4M14.5 8v3M18.5 8v4" /></svg><span>거리재기</span></button>
@@ -385,6 +471,12 @@ onBeforeUnmount(() => {
       <button type="button" @click="printMap"><svg viewBox="0 0 24 24"><path d="M7 8V3.5h10V8" /><rect x="3.5" y="8" width="17" height="8" rx="1.5" /><path d="M7 13.5h10v7H7z" /></svg><span>인쇄</span></button>
     </div>
 
+    <!-- 경사도 범례 — 켜져 있을 때 도구 막대 왼쪽 아래 -->
+    <div v-if="slopeOn" class="kt-slope" @click.stop>
+      <b>경사도<button type="button" class="kt-x" aria-label="경사도 끄기" @click="toggleSlope">✕</button></b>
+      <span v-for="[lo, hi, col, nm] in SLOPE_CLS" :key="nm" class="r"><i :style="{ background: col }" />{{ nm }}<em>{{ hi > 100 ? `${lo}% 이상` : `${lo}~${hi - 1}%` }}</em></span>
+      <small>{{ slopeNote || '화살표 = 내려가는 쪽 · 칸 약 120m' }}</small>
+    </div>
     <!-- 겹침 고르기 -->
     <div v-if="layerOpen" class="kt-pop kt-layers">
       <b>겹쳐 보기</b>
@@ -393,6 +485,7 @@ onBeforeUnmount(() => {
       <label><input type="checkbox" :checked="layers.traffic" @change="toggleLayer('traffic')" />교통정보</label>
       <label><input type="checkbox" :checked="layers.bicycle" @change="toggleLayer('bicycle')" />자전거길</label>
       <label><input type="checkbox" :checked="layers.district" @change="toggleLayer('district')" />지적편집도</label>
+      <label><input type="checkbox" :checked="slopeOn" @change="toggleSlope" />경사도</label>
     </div>
     <!-- 주변 — 종류 켜고 끄기 · 500m 안 개수 -->
     <div v-if="nearOpen" class="kt-pop kt-nearpop">
@@ -434,6 +527,12 @@ onBeforeUnmount(() => {
 .kt-g button.on { background: #eaf0ff; color: #2b6df3; }
 .kt-g svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .kt-g span { font-size: 9.5px; font-weight: 700; line-height: 1; letter-spacing: -0.3px; }
+.kt-slope { position: absolute; right: 56px; bottom: 0; width: 168px; display: grid; gap: 3px; padding: 8px 10px; background: #fff; border: 1px solid #d7deea; border-radius: 10px; box-shadow: 0 4px 14px rgba(17, 24, 39, .16); font-size: 12px; color: #111827; }   /* 경사도 범례 — 도구 막대 왼쪽 아래 */
+.kt-slope b { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; margin-bottom: 2px; }
+.kt-slope .r { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 6px; }
+.kt-slope .r i { width: 12px; height: 12px; border-radius: 3px; opacity: .8; }
+.kt-slope .r em { font-style: normal; color: #6b7280; font-variant-numeric: tabular-nums; }
+.kt-slope small { margin-top: 3px; font-size: 12px; color: #6b7280; line-height: 1.4; }
 .kt-pop { position: absolute; right: 56px; top: 0; width: 260px; background: #fff; border: 1px solid #d7deea; border-radius: 10px; box-shadow: 0 10px 28px rgba(17, 24, 39, .18); padding: 10px 12px; display: grid; gap: 6px; font-size: 13px; }
 .kt-layers { top: 94px; width: 170px; }
 .kt-layers b { font-size: 12.5px; }
