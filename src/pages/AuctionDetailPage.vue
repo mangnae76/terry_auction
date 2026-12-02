@@ -90,7 +90,7 @@ import { collectRightsParts } from '../services/rightsDocParts';
 import RightsPanel from '../components/RightsPanel.vue';
 import SonpumPricePage from './SonpumPricePage.vue';
 import type { CasePropertyType } from '../services/caseTradeAnalysis';
-import { fetchNearbyEnvironment, type NearbyEnvironment } from '../services/kakaoNearby';
+import { fetchNearbyEnvironment, type NearbyEnvironment, type NearbyPlace } from '../services/kakaoNearby';
 import { dongShapeOf, dongsOfSgg, parcelShapeOf, type SggDong } from '../services/zoning';
 import SearchFilterBar, { type SearchFilter } from '../components/SearchFilterBar.vue';
 import { useFilterDraft } from '../composables/useFilterDraft';
@@ -6004,6 +6004,20 @@ const cmpSnapOn = computed(() => {
   const now = { range: cmpRange.value, months: cmpMonths.value, kind: cmpKind.value, mode: cmpModeR.value, sim: cmpSimR.value, area: cmpAreaR.value, year: cmpYearR.value, floor: cmpFloorR.value, elev: cmpElevR.value };
   return JSON.stringify(cmpNormFilter(s.filter)) === JSON.stringify(now);
 });
+/** 저장본 학원가 — 저장할 때의 학원가(예전 방식: 계산한 가운데 점 · 300m 수)는 쓰지 않고, 지금 기준(지도 학원 도형과 같은 100m 묶음)으로 다시 잰다(2026-12-02 사용자).
+ *  줄 좌표마다 한 번 — services/academyMap(시군구 학원가는 이 브라우저 30일) */
+const cmpSnapAcad = ref<Record<string, NearbyPlace[] | null>>({});
+watch(() => (cmpSnapOn.value ? cmpSnap.value!.rows.map((r) => (r.point ? `${r.point.lat.toFixed(6)},${r.point.lng.toFixed(6)}` : '')).join('|') : ''), async (sig) => {
+  if (!sig) return;
+  const { academyZonesNear } = await import('../services/academyMap');
+  for (const k of sig.split('|')) {
+    if (!k || k in cmpSnapAcad.value) continue;
+    const [la, ln] = k.split(',').map(Number);
+    cmpSnapAcad.value = { ...cmpSnapAcad.value, [k]: null };
+    const list = await academyZonesNear(la, ln, 1000).catch(() => null);
+    cmpSnapAcad.value = { ...cmpSnapAcad.value, [k]: list };
+  }
+}, { immediate: true });
 const cmpSnapRows = computed(() => { const m = new Map<string, DemandSnapRow>(); if (cmpSnapOn.value) cmpSnap.value!.rows.forEach((r) => m.set(cmpKeyOf(r), r)); return m; });
 /** 거래 단추로 리스트까지 거른다 — 매매면 기간 안 매매(직거래 포함)가 있는 빌라 · 단지만, 전세면 전세가 있는 곳만. 선정물건은 늘(2026-11-12 사용자) */
 const cmpHasKind = (c: CompareComplex, k: '매매' | '전세') => c.deals.some((d) => (k === '전세' ? d.kind === '전세' : d.kind !== '전세' && d.kind !== '월세') && d.price > 0);
@@ -6195,7 +6209,7 @@ const cmpRows = computed<CmpRow[]>(() => {
     const sr = cmpSnapRows.value.get(cmpKeyOf(c));   // 저장본 줄 — 있으면 시설 · 좌표 · 공급면적을 여기서
     const nb = sr || c.mine ? null : cmpNearby.value[cmpKeyOf(c)];
     const env = sr ? (sr.env ? true : null) : c.mine ? nearbyEnv.value : nb?.env ?? null;
-    const places = conds.map((cond) => { if (sr) { const q = sr.places[cond]; const qi = q ? PLACE_ICON[q.src as keyof typeof PLACE_ICON] : undefined; return q ? { cond, name: q.name, m: q.m, lat: q.lat, lng: q.lng, ic: qi?.ic ?? '📍', color: qi?.color ?? '#6b7280', src: q.src, ratio: placeRatio({ src: q.src, name: q.name, category: q.cat }) } : null; }
+    const places = conds.map((cond) => { if (sr && cond === '학원가' && sr.point) { const live = cmpSnapAcad.value[`${sr.point.lat.toFixed(6)},${sr.point.lng.toFixed(6)}`]; if (live) { const p = bestPlaceOf({ academyCluster: live } as NearbyEnvironment, cond, cmpDistScore); const ic = PLACE_ICON.academyCluster; return p ? { cond, name: p.name, m: p.distanceMeters, lat: p.lat, lng: p.lng, ic: ic?.ic ?? '📍', color: ic?.color ?? '#6b7280', src: 'academyCluster', ratio: p.ratio } : null; } } if (sr) { const q = sr.places[cond]; const qi = q ? PLACE_ICON[q.src as keyof typeof PLACE_ICON] : undefined; return q ? { cond, name: q.name, m: q.m, lat: q.lat, lng: q.lng, ic: qi?.ic ?? '📍', color: qi?.color ?? '#6b7280', src: q.src, ratio: placeRatio({ src: q.src, name: q.name, category: q.cat }) } : null; }
       // 가장 가까운 곳이 아니라 '거리 점수 × 비율'이 가장 높은 곳(역 노선 · 학원가 규모, 2026-11-12 사용자)
       const p = bestPlaceOf(env as NearbyEnvironment | null, cond, cmpDistScore); const ic = p ? PLACE_ICON[p.src] : undefined; return p ? { cond, name: p.name, m: p.distanceMeters, lat: p.lat, lng: p.lng, ic: ic?.ic ?? '📍', color: ic?.color ?? '#6b7280', src: String(p.src), ratio: p.ratio } : null; });
     // 내 물건도 다른 단지와 같은 자동 등수 — 웹 손품조사엔 등수 손입력이 없다(2026-11-12 사용자, 예전 손입력 값은 DB에서 지움)
