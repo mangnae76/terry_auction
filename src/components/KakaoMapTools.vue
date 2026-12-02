@@ -676,8 +676,8 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="kt kt-noprint" @click.stop @mousedown.stop @wheel.stop>
-    <div v-if="props.fs" class="kt-g">
-      <button type="button" :class="{ on: props.fs === 'on' }" :title="props.fs === 'on' ? '전체화면 닫기' : '지도 전체화면으로 보기'" :aria-label="props.fs === 'on' ? '전체화면 닫기' : '지도 전체화면으로 보기'" @click="emit('fs')"><svg v-if="props.fs !== 'on'" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg><svg v-else viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg><span>{{ props.fs === 'on' ? '닫기' : '전체' }}</span></button>
+    <div v-if="props.fs" class="kt-g kt-fsg">
+      <button type="button" :class="['kt-fs', props.fs === 'on' ? 'close' : 'open']" :title="props.fs === 'on' ? '전체화면 닫기' : '지도 전체화면으로 보기'" :aria-label="props.fs === 'on' ? '전체화면 닫기' : '지도 전체화면으로 보기'" @click="emit('fs')"><svg v-if="props.fs !== 'on'" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg><svg v-else viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg><span>{{ props.fs === 'on' ? '닫기' : '전체' }}</span></button>
     </div>
     <!-- 바탕 묶음(옅은 회색, 여러 개 같이) — 로드뷰 · 위성 · 지적도 · 겹쳐 보기 -->
     <div class="kt-g base">
@@ -774,6 +774,13 @@ onBeforeUnmount(() => {
 .kt-g button:first-child { border-top: 0; }
 .kt-g button:hover { background: #f4f7ff; }
 .kt-g button.on { background: #eaf0ff; color: #2b6df3; }
+/* 전체 · 닫기 — 눈에 먼저 들어오게 옅은 색(2026-12-03 사용자). 전체는 파랑, 닫기는 빨강 */
+.kt-g.kt-fsg { border-color: #bcd0fb; }
+.kt-g button.kt-fs.open { background: #eaf1ff; color: #2b6df3; }
+.kt-g button.kt-fs.open:hover { background: #dbe7ff; }
+.kt-g.kt-fsg:has(.close) { border-color: #f5c2c2; }
+.kt-g button.kt-fs.close { background: #fdecec; color: #e03131; }
+.kt-g button.kt-fs.close:hover { background: #fbdcdc; }
 .kt-g.base { background: #f1f4f9; border-color: #cdd6e4; }   /* 바탕 묶음 — 옅은 회색 상자(2026-12-02 시안) */
 .kt-g.base button { background: #f1f4f9; border-top-color: #e2e8f1; }
 .kt-g.base button:hover { background: #e8edf6; }
