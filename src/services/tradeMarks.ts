@@ -29,7 +29,9 @@ export const setTmVal = (v: TmVal) => { tmVal.value = v; };
 /** 박스를 보이는 확대 단계(카카오, 이 값 이하로 가까이 볼 때만) — 더 빼면 점만 */
 export const TM_CARD_LEVEL = 4;
 /** 박스 큰 숫자 — 지금 고른 단추대로 */
-const valText = (unitMan: number, priceWon?: number) => (tmVal.value === 'price' ? wonText(priceWon ?? 0) : unitMan > 0 ? `${unitMan.toLocaleString('ko-KR')}만` : '-');
+/** 조회 기간 · 거르기 안에 그 건물 거래가 없으면 '-' 대신 '거래 없음'(2026-12-02 사용자 — 빈칸처럼 보였다) */
+const NONE = '<span class="none">거래 없음</span>';
+const valText = (unitMan: number, priceWon?: number) => (tmVal.value === 'price' ? (priceWon && priceWon > 0 ? wonText(priceWon) : NONE) : unitMan > 0 ? `${unitMan.toLocaleString('ko-KR')}만` : NONE);
 
 /** 이름표 — 점 바로 위에 선다(좌표 = 꼬리 끝) */
 /** 이름 다섯 글자까지, 넘으면 … (2026-12-01 사용자) */
@@ -118,6 +120,7 @@ export const pickSide = (me: { x: number; y: number }, others: Array<{ x: number
 const CSS = [
   '.tm-wrap{width:0;height:0;position:relative}',
   '.mv-cards>.tm-wrap:hover{z-index:9 !important}',
+  '.tm-card .v .none,.tm-dong .v .none{font-size:12px !important;font-weight:700;letter-spacing:0;line-height:18px}',   /* 거래 없음 — 큰 숫자 자리에 작게(박스 높이는 그대로) */
   '.tm-wrap.tm-up>.tm-card{bottom:42px}',   /* 핀(32px) 위 — 선정물건 박스 꼬리가 핀 머리를 가리킨다(시세분석) */   /* 박스 한 판 — 마우스 올린 박스가 맨 위 */
   // 이름표 — 참고 화면(하늘색 상자)과 같은 짜임에 우리 파랑: 위 파란 칸(작은 종류 글 · 큰 평단가), 아래 흰 칸(연식), 꼬리 왼쪽 아래, 평수 알약은 오른쪽 아래 모서리. 고른 것도 색은 그대로(빨강 쓰지 않기)
   '.tm-card{position:absolute;left:0;bottom:13px;display:flex;flex-direction:column;width:86px;box-sizing:border-box;border:1px solid #2b6df3;box-shadow:0 1px 4px rgba(15,23,42,.35);border-radius:7px 7px 7px 0;background:#fff;cursor:pointer;font-family:inherit;white-space:nowrap}',
