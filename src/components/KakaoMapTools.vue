@@ -354,14 +354,19 @@ const ageDraw = async () => {
     ageTilesOf(W0, S0, E0, N0).slice(0, 24).forEach(([x, y]) => { void ageTile(x, y); });
     return;
   }
-  const want = ageTilesOf(W0, S0, E0, N0);
-  if (want.length > 32) { ageOv?.setMap(null); return; }   // 아주 큰 화면 — 받는 양이 커서 그만
+  // 가운데 칸부터 — 큰 모니터 · 전체화면은 100m 에서 칸이 40개 가까이 된다. 예전엔 32칸 넘으면 그리지 않아 100m 에서 노후도가 사라졌다(2026-12-02 사용자)
+  const ctx0 = ageTileX((W0 + E0) / 2); const cty0 = ageTileY((S0 + N0) / 2);
+  const want = ageTilesOf(W0, S0, E0, N0).sort((a, b) => Math.hypot(a[0] - ctx0, a[1] - cty0) - Math.hypot(b[0] - ctx0, b[1] - cty0));
+  if (want.length > 90) { ageOv?.setMap(null); return; }   // 4K 화면 전체 등 — 받는 양이 너무 커서 그만
   agePaint();   // 받아 둔 것부터 바로
   const miss = want.filter(([x, y]) => !ageReady.has(`${x}_${y}`));
   if (!miss.length) { ageNote.value = ''; return; }
   ageNote.value = '불러오는 중…';
   let fail = false;
-  await Promise.all(miss.map(([x, y]) => ageTile(x, y).then((t) => { if (!t) fail = true; if (run === ageRun) agePaintSoon(); })));
+  // 한 번에 8칸씩(가운데부터) — 한꺼번에 수십 칸을 물으면 앞 칸도 늦게 왔다
+  let qi = 0;
+  const next = async (): Promise<void> => { while (qi < miss.length && run === ageRun) { const [x, y] = miss[qi]; qi += 1; const t = await ageTile(x, y); if (!t) fail = true; if (run === ageRun) agePaintSoon(); } };
+  await Promise.all(Array.from({ length: 8 }, next));
   if (run !== ageRun) return;
   ageNote.value = fail ? '일부를 받지 못했습니다 — 지도를 움직이면 다시 받습니다' : '';
 };
