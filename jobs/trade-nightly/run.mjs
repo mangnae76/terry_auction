@@ -1,7 +1,7 @@
 // 새벽 실거래 적재 — 매일 새벽 1시 17분(한국)에 GitHub Actions 가 돌린다 (.github/workflows/trade-nightly.yml).
 //
-// 2026-12-01 사용자 '새벽 적재는 Supabase 에만' — 달 묶음은 Supabase cache_docs + trades 에만 쌓는다(Firebase 에는 쓰지 않는다).
-//  Firebase 는 대문 숫자 한 장(publicStats/landing — 대문이 로그인 없이 읽는다)만 적는다. 숫자는 Supabase trades 로 센다.
+// 2026-12-01 사용자 '새벽 적재는 Supabase 에만' — 달 묶음은 Supabase cache_docs 에만 쌓는다(Firebase 에는 쓰지 않는다). 거래 한 줄 표 trades 는 12-02 걷었다.
+//  Firebase 는 대문 숫자 한 장(publicStats/landing — 대문이 로그인 없이 읽는다)만 적는다. 숫자는 DB 함수 trade_landing_stats()가 달 묶음을 센다.
 //
 //  1) 대상: 지금까지 누군가 조회해서 DB(Supabase cache_docs 실거래 달 묶음)에 남은 지역 · 종류 (+ EXTRA_TARGETS 로 손으로 더한 것)
 //          + ALWAYS_LAWD 시군구(기본 안산 상록 · 단원, 인천 서해 · 미추홀 · 부평) × 모든 종류 — 늘 받는다
@@ -14,7 +14,7 @@
 //
 // 환경변수
 //  FIREBASE_SERVICE_ACCOUNT  서비스 계정 JSON (GitHub 비밀값)
-//  SUPABASE_URL · SUPABASE_SECRET_KEY  Supabase(순차 이전) — 있으면 cache_docs · trades 에도 같이 적는다(비밀 키는 GitHub 비밀값)
+//  SUPABASE_URL · SUPABASE_SECRET_KEY  Supabase — 달 묶음을 cache_docs 에 적는다(비밀 키는 GitHub 비밀값)
 //  DATA_GO_KR_KEY            공공데이터포털 서비스키 (GitHub 비밀값)
 //  EXTRA_TARGETS             손으로 더할 지역 — '28260:villa,11200:apt' (종류 apt · villa · officetel · single · commercial)
 //  ALWAYS_LAWD               늘 받을 시군구 5자리 — 기본 '41271,41273,28275,28177,28237' (안산은 구 코드로만 거래가 온다)
@@ -26,7 +26,7 @@
 // 끝나면 DB 전체(사용자 조회분 + 새벽 적재분 — 같은 지역 · 같은 달은 문서 한 장이라 겹치지 않는다)를 세어
 // 대문(로그인 전) 숫자 한 장 publicStats/landing 에 적는다 — '전국 실거래 데이터' · '분석 가능한 단지'
 import { appendFileSync, readFileSync } from 'node:fs';
-import { COLLECTION, KIND_PATHS, PATHS, QuotaError, addLandingDoc, docId, fetchMonth, kindNameOf, regionNames, monthFinalAt, newLandingCount, parseDocId, regionTable, saveJobLog, saveMonthToSupabase, sbDelete, sbMonthRows, sbSavedMonths, supabaseOn, ymdAgo } from './rtms.mjs';
+import { COLLECTION, KIND_PATHS, PATHS, QuotaError, docId, fetchMonth, kindNameOf, regionNames, monthFinalAt, parseDocId, regionTable, saveJobLog, saveMonthToSupabase, sbDelete, sbLandingStats, sbSavedMonths, supabaseOn, ymdAgo } from './rtms.mjs';
 
 const HISTORY_MONTHS = Number(process.env.HISTORY_MONTHS) || 37;   // 3년치(이번 달 포함 37달) — 2026-12-01 사용자 '3년만 남기고'. 예전 49(4년)        // 손품조사 4년치 = 4년 전 그달부터 이번 달까지. 손으로 돌릴 때 줄일 수 있다(인천 1년치 = 13, 2026-11-10)
 const ONLY_EXTRA = process.env.ONLY_EXTRA === '1';   // 손으로 더한 지역(EXTRA_TARGETS)만 — DB 에 있는 다른 지역은 건드리지 않는다
@@ -54,12 +54,11 @@ const PRUNE_BEFORE = /^\d{6}$/.test(process.env.PRUNE_BEFORE ?? '') ? process.en
 if (!serviceKey && !COUNT_ONLY) { console.error('DATA_GO_KR_KEY 가 없습니다'); process.exit(1); }
 if (!DRY && !supabaseOn()) { console.error('SUPABASE_URL · SUPABASE_SECRET_KEY 가 없습니다 — 새벽 적재는 Supabase 에만 쌓는다'); process.exit(1); }
 
-/** 대문 숫자 — Supabase 의 달 묶음 목록마다 그 달 거래(trades)를 읽어 센다(예전엔 Firebase 달 문서를 읽었다). 결과 한 장만 Firebase 에 */
+/** 대문 숫자 — DB 함수(trade_landing_stats)가 달 묶음을 센 값. 결과 한 장만 Firebase 에 */
 const writeLandingStats = async (db) => {
-  const acc = newLandingCount();
-  const ids = [...(await sbSavedMonths()).keys()];
-  let docs = 0;
-  await pool(ids.map((id) => async () => { addLandingDoc(acc, id, await sbMonthRows(id)); docs += 1; }), 6);
+  const st = await sbLandingStats();
+  const acc = { trades: Number(st.trades) || 0, complexKeys: { size: Number(st.complexes) || 0 }, lawds: { size: Number(st.districts) || 0 } };
+  const docs = Number(st.docs) || 0;
   const ref = db.collection('publicStats').doc('landing');
   // 전일 대비 — 어제 적은 건수(baseTrades)와의 차이. 같은 날 다시 세면(손으로 COUNT_ONLY) 어제 기준을 그대로 쓴다
   const prev = (await ref.get()).data() ?? {};
@@ -131,13 +130,10 @@ const main = async () => {
     log(`정리 — ${PRUNE_BEFORE} 전 달 문서 ${old.length.toLocaleString()}개(${yms[0] ?? '-'} ~ ${yms[yms.length - 1] ?? '-'}) 지움 시작`);
     // 2026-12-01 — 달 묶음 · 단지 이력 캐시는 Supabase 에만 있다(Firebase 쪽은 옮긴 뒤 지웠다)
     if (supabaseOn()) {
-      let docs = 0; let rows = 0;
+      let docs = 0;
       for (let i = 0; i < old.length; i += 100) docs += await sbDelete(`cache_docs?collection=eq.${COLLECTION}&id=in.(${old.slice(i, i + 100).map((x) => `"${x}"`).join(',')})`);
-      const sbYms = new Set(yms);
-      for (let y = 2006; y <= Number(PRUNE_BEFORE.slice(0, 4)); y += 1) for (let m = 1; m <= 12; m += 1) { const ym = `${y}${String(m).padStart(2, '0')}`; if (ym < PRUNE_BEFORE) sbYms.add(ym); }
-      for (const ym of [...sbYms].sort()) rows += await sbDelete(`trades?ym=eq.${ym}`);
       const phs = await sbDelete('cache_docs?collection=in.(cachePlaceHistory,cachePlaceHistoryV2)');
-      log(`Supabase 달 묶음 ${docs.toLocaleString()}개 · 실거래 줄 ${rows.toLocaleString()}줄 · 단지 이력 캐시 ${phs.toLocaleString()}개 지움`);
+      log(`Supabase 달 묶음 ${docs.toLocaleString()}개 · 단지 이력 캐시 ${phs.toLocaleString()}개 지움`);
     }
     try { await writeLandingStats(db); } catch (err) { log(`대문 숫자 못 적음 — ${err instanceof Error ? err.message : err}`); }
     await saveJobLog(JOB_ID, { ok: true, label: 'prune', lines: LOG_LINES });
@@ -180,7 +176,7 @@ const main = async () => {
       if (!result.rows.length) stat.empty += 1;
       if (DRY) { log(`${id} ${result.rows.length}건`); return; }
       const payload = JSON.parse(JSON.stringify(result));   // undefined 없애기
-      // Supabase 에만(2026-12-01 사용자) — cache_docs 달 묶음 + trades 줄. 못 적으면 실패로 센다(아래 catch)
+      // Supabase 에만(2026-12-01 사용자) — cache_docs 달 묶음. 못 적으면 실패로 센다(아래 catch)
       await saveMonthToSupabase({ lawdCd5, path, ymd, payload });
       stat.written += 1;
       const pp = perOf(lawdCd5, path); pp.months += 1; pp.rows += result.rows.length;

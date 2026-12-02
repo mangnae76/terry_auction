@@ -192,32 +192,10 @@ const saveTradeMonthToSupabase = async (env: Env, path: string, url: URL, body: 
   }).catch(() => null);
   if (!r) return '저장 요청 실패';
   if (!r.ok) return `저장 ${r.status} ${(await r.text()).slice(0, 120)}`;
-  // 실거래 표 trades — 그 달(시군구 · 종류 · 달)을 지우고 다시 넣는다(jobs/trade-nightly/rtms.mjs toTradeRows 와 같은 셈)
-  const sb = (q: string, init: RequestInit) => fetch(`${env.SUPABASE_URL}/rest/v1/${q}`, { ...init, headers: { apikey: env.SUPABASE_SECRET_KEY!, 'Content-Type': 'application/json', Prefer: 'return=minimal' } }).catch(() => null);
-  const src = String(path.split('/')[2] ?? '').replace('RTMSDataSvc', '');
-  const d1 = await sb(`trades?lawd=eq.${lawd}&src=eq.${src}&ym=eq.${ymd}`, { method: 'DELETE' });
-  if (!d1?.ok) return `캐시 저장 · trades 지우기 실패 ${d1?.status ?? ''}`;
-  const rows = toTradeRows(lawd, src, ymd, items);
-  for (let i = 0; i < rows.length; i += 1000) {
-    const w = await sb('trades', { method: 'POST', body: JSON.stringify(rows.slice(i, i + 1000)) });
-    if (!w?.ok) return `캐시 저장 · trades 넣기 실패 ${w?.status ?? ''} ${w ? (await w.text()).slice(0, 120) : ''}`.trim();
-  }
-  return `저장 ${r.status} · ${items.length}건 · trades ${rows.length}줄`;
+  // 실거래 표 trades 는 12-02 걷었다 — 화면은 달 묶음만 읽고, 같은 거래를 두 번 적어 DB(무료 0.5GB)의 60%를 차지했다(trades 179MB · 달 묶음 포함 캐시 73MB)
+  return `저장 ${r.status} · ${items.length}건`;
 };
-const sval = (v: unknown) => { const x = String(v ?? '').trim(); return x || null; };
-const snum = (v: unknown) => { const x = String(v ?? '').replace(/[^\d.-]/g, ''); if (!x) return null; const n = Number(x); return Number.isFinite(n) ? n : null; };
-const sint = (v: unknown) => { const n = snum(v); return n == null ? null : Math.round(n); };
-/** 국토부 줄 → trades 한 줄 */
-const toTradeRows = (lawd: string, src: string, ym: string, rows: Record<string, unknown>[]) => rows.map((x) => {
-  const y = String(x.dealYear ?? '').trim(); const m = String(x.dealMonth ?? '').trim().padStart(2, '0'); const d = String(x.dealDay ?? '').trim().padStart(2, '0');
-  return {
-    lawd, src, ym, d: /^\d{4}$/.test(y) ? `${y}-${m}-${d}` : null, umd: sval(x.umdNm), jibun: sval(x.jibun), name: sval(x.aptNm ?? x.offiNm ?? x.mhouseNm), apt_dong: sval(x.aptDong),
-    price: sint(x.dealAmount), deposit: sint(x.deposit), monthly: sint(x.monthlyRent), area: snum(x.excluUseAr ?? x.totalFloorAr), land_area: snum(x.landAr ?? x.plottageAr),
-    floor: sint(x.floor), build_year: sint(x.buildYear), house_type: sval(x.houseType), deal_gbn: sval(x.dealingGbn),
-    cancelled: String(x.cdealType ?? '').trim().toUpperCase() === 'O' || String(x.cdealDay ?? '').replace(/[^\d]/g, '').length >= 6,
-    rgst_date: sval(x.rgstDate), contract_type: sval(x.contractType),
-  };
-});
+
 
 /** 시험 — 국토부를 부르지 않고 이 Worker 가 예전에 받아 둔 정상 응답(KV)으로 Supabase 저장을 그대로 돌려 본다.
  *  공개 자료를 같은 꼴로 다시 적을 뿐이라 누가 불러도 해가 없다. /api-sb-selftest?path=/1613000/…&LAWD_CD=…&DEAL_YMD=… */

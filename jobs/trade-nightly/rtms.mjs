@@ -172,26 +172,9 @@ export const addLandingDoc = (acc, id, rows) => {
 };
 
 
-// ===== Supabase(순차 이전, 2026-11-30) — 공용 캐시 cache_docs 와 실거래 표 trades 에도 적는다 =====
-// 웹 · Worker 와 같은 꼴: cache_docs 는 cacheTradeMonth 문서 그대로, trades 는 거래 한 건 한 줄(달 단위로 지우고 다시 넣는다).
+// ===== Supabase(순차 이전, 2026-11-30) — 공용 캐시 cache_docs 에 적는다 =====
+// 웹 · Worker 와 같은 꼴: cache_docs 는 cacheTradeMonth 문서 그대로. 거래 한 건 한 줄 표 trades 는 12-02 걷었다.
 // 환경변수 SUPABASE_URL · SUPABASE_SECRET_KEY 가 없으면 아무것도 하지 않는다.
-const sval = (v) => { const x = String(v ?? '').trim(); return x || null; };
-const snum = (v) => { const x = String(v ?? '').replace(/[^\d.-]/g, ''); if (!x) return null; const n = Number(x); return Number.isFinite(n) ? n : null; };
-const sint = (v) => { const n = snum(v); return n == null ? null : Math.round(n); };
-/** 국토부 줄 → trades 한 줄(worker/src/index.ts toTradeRows 와 같은 셈) */
-export const toTradeRows = (lawd, path, ym, rows) => {
-  const src = String(path.split('/')[2] ?? '').replace('RTMSDataSvc', '');
-  return rows.map((x) => {
-    const y = String(x.dealYear ?? '').trim(); const m = String(x.dealMonth ?? '').trim().padStart(2, '0'); const d = String(x.dealDay ?? '').trim().padStart(2, '0');
-    return {
-      lawd, src, ym, d: /^\d{4}$/.test(y) ? `${y}-${m}-${d}` : null, umd: sval(x.umdNm), jibun: sval(x.jibun), name: sval(x.aptNm ?? x.offiNm ?? x.mhouseNm), apt_dong: sval(x.aptDong),
-      price: sint(x.dealAmount), deposit: sint(x.deposit), monthly: sint(x.monthlyRent), area: snum(x.excluUseAr ?? x.totalFloorAr), land_area: snum(x.landAr ?? x.plottageAr),
-      floor: sint(x.floor), build_year: sint(x.buildYear), house_type: sval(x.houseType), deal_gbn: sval(x.dealingGbn),
-      cancelled: String(x.cdealType ?? '').trim().toUpperCase() === 'O' || String(x.cdealDay ?? '').replace(/[^\d]/g, '').length >= 6,
-      rgst_date: sval(x.rgstDate), contract_type: sval(x.contractType),
-    };
-  });
-};
 export const supabaseOn = () => !!(process.env.SUPABASE_URL && process.env.SUPABASE_SECRET_KEY);
 const sbFetch = (path, init) => fetch(`${process.env.SUPABASE_URL}/rest/v1/${path}`, {
   ...init, headers: { apikey: process.env.SUPABASE_SECRET_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal', ...(init.headers ?? {}) },
@@ -218,35 +201,22 @@ export const sbSavedMonths = async () => {
   }
   return out;
 };
-/** 대문 숫자용 — 그 달 거래(trades)를 addLandingDoc 이 읽는 꼴로(동 · 지번 · 이름만) */
-export const sbMonthRows = async (id) => {
-  const p = parseDocId(id); if (!p) return [];
-  const src = String(p.path.split('/')[2] ?? '').replace('RTMSDataSvc', '');
-  const ym = id.slice(-6); const rows = [];
-  for (let off = 0; ; off += 1000) {
-    const j = await sbGet(`trades?select=umd,jibun,name&lawd=eq.${p.lawdCd5}&src=eq.${src}&ym=eq.${ym}&order=d,jibun,floor&limit=1000&offset=${off}`);
-    rows.push(...j.map((r) => ({ umdNm: r.umd ?? '', jibun: r.jibun ?? '', aptNm: r.name ?? '' })));
-    if (j.length < 1000) break;
-  }
-  return rows;
+/** 대문 숫자 — DB 안 함수 trade_landing_stats()가 달 묶음(cache_docs cacheTradeMonth)을 그 자리에서 센다(거래 수 · 단지 수 · 시군구 수 · 묶음 수).
+ *  12-02 trades 표를 걷으며 — 달 묶음을 다 내려받으면 하루 수백 MB 를 내보내게 된다. 세는 법은 addLandingDoc 과 같다 */
+export const sbLandingStats = async () => {
+  const r = await sbFetch('rpc/trade_landing_stats', { method: 'POST', body: '{}' });
+  if (!r.ok) throw new Error(`Supabase 대문 숫자 ${r.status} ${(await r.text()).slice(0, 120)}`);
+  return r.json();
 };
 /** 실행 기록을 Supabase cache_docs(collection 'jobLog')에 — GitHub 로그는 로그인해야 보여 실패 원인을 못 봤다(2026-12-01). 실패해도 그만 */
 export const saveJobLog = async (id, payload) => {
   if (!supabaseOn()) return;
   try { await sbFetch('cache_docs', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ collection: 'jobLog', id, saved_at: Date.now(), payload, updated_at: new Date().toISOString() }) }); } catch { /* 그만 */ }
 };
-/** 한 달치를 Supabase 에 — cache_docs(문서 그대로) + trades(지우고 다시) */
+/** 한 달치를 Supabase 에 — cache_docs 달 묶음(문서 그대로). trades 표는 12-02 걷었다(화면은 달 묶음만 읽는다) */
 export const saveMonthToSupabase = async ({ lawdCd5, path, ymd, payload }) => {
   if (!supabaseOn()) return;
   const id = docId(lawdCd5, path, ymd);
   const r1 = await sbFetch('cache_docs', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ collection: COLLECTION, id, saved_at: Date.now(), payload, updated_at: new Date().toISOString() }) });
   if (!r1.ok) throw new Error(`Supabase cache_docs ${r1.status} ${(await r1.text()).slice(0, 120)}`);
-  const src = String(path.split('/')[2] ?? '').replace('RTMSDataSvc', '');
-  const r2 = await sbFetch(`trades?lawd=eq.${lawdCd5}&src=eq.${src}&ym=eq.${ymd}`, { method: 'DELETE' });
-  if (!r2.ok) throw new Error(`Supabase trades 지우기 ${r2.status}`);
-  const rows = toTradeRows(lawdCd5, path, ymd, payload.rows ?? []);
-  for (let i = 0; i < rows.length; i += 1000) {
-    const r3 = await sbFetch('trades', { method: 'POST', body: JSON.stringify(rows.slice(i, i + 1000)) });
-    if (!r3.ok) throw new Error(`Supabase trades 넣기 ${r3.status} ${(await r3.text()).slice(0, 120)}`);
-  }
 };

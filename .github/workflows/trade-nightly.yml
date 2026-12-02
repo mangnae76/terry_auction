@@ -1,4 +1,4 @@
-# 실거래 적재 — 매일 한국 시각 01:17 에 국토부 실거래를 받아 Firestore(cacheTradeMonth)에 적어 둔다.
+# 실거래 적재 — 국토부 실거래를 받아 Supabase cache_docs(cacheTradeMonth 달 묶음)에 적어 둔다(2026-12-01부터 Firebase 에는 대문 숫자 한 장만).
 # 화면은 그 문서를 먼저 읽으므로 국토부를 덜 부르고 빨리 뜬다. 내용은 jobs/trade-nightly/run.mjs.
 # 비밀값(저장소 Settings › Secrets and variables › Actions): FIREBASE_SERVICE_ACCOUNT · DATA_GO_KR_KEY · SUPABASE_SECRET_KEY(없으면 Supabase 는 건너뜀)
 name: 새벽 실거래 적재
