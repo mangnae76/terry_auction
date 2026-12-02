@@ -54,9 +54,9 @@ export const bldCardHtml = (o: { rank?: number | null; name: string; kind?: stri
 };
 
 /** 선정물건 핀 — 시세분석 '물건'과 같은 빨간 핀(끝이 좌표) */
-/** 선정물건 핀 — 16px(2026-12-02 사용자 '절반으로'). 매매수요 · 실거래분석 · 낙찰분석 같은 크기 */
-export const PIN_UP = 15;   // 핀 머리 위 — 선정물건 박스는 이만큼 올려 핀을 가리지 않는다
-export const ME_PIN_HTML = '<svg class="tm-me" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>';
+/** 선정물건 핀 — 19px(16 에서 20% 키움, 2026-12-02 사용자). 매매수요 · 실거래분석 · 낙찰분석 같은 크기 */
+export const PIN_UP = 18;   // 핀 머리 위 — 선정물건 박스는 이만큼 올려 핀을 가리지 않는다
+export const ME_PIN_HTML = '<svg class="tm-me" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>';
 
 export type PopDeal = { ymd: string; price: number; areaM2: number; floor: string };
 export type PopFacts = { year?: number; households?: number; elevator?: number; parking?: number } | null | 'loading';
@@ -132,7 +132,7 @@ const CSS = [
   '.mv-cards>.tm-wrap:hover{z-index:9 !important}',
   '.tm-card .n .t{font-size:10px !important;font-weight:700;color:#6b7280}',   /* 거래 연도 — 작게(박스 폭 그대로) */
   '.tm-card .v .none,.tm-dong .v .none{font-size:12px !important;font-weight:700;letter-spacing:0;line-height:18px}',   /* 거래 없음 — 큰 숫자 자리에 작게(박스 높이는 그대로) */
-  '.tm-wrap.tm-up>.tm-card{bottom:28px}',   /* 핀(32px) 위 — 선정물건 박스 꼬리가 핀 머리를 가리킨다(시세분석) */   /* 박스 한 판 — 마우스 올린 박스가 맨 위 */
+  '.tm-wrap.tm-up>.tm-card{bottom:31px}',   /* 핀(32px) 위 — 선정물건 박스 꼬리가 핀 머리를 가리킨다(시세분석) */   /* 박스 한 판 — 마우스 올린 박스가 맨 위 */
   // 이름표 — 참고 화면(하늘색 상자)과 같은 짜임에 우리 파랑: 위 파란 칸(작은 종류 글 · 큰 평단가), 아래 흰 칸(연식), 꼬리 왼쪽 아래, 평수 알약은 오른쪽 아래 모서리. 고른 것도 색은 그대로(빨강 쓰지 않기)
   '.tm-card{position:absolute;left:0;bottom:13px;display:flex;flex-direction:column;width:86px;box-sizing:border-box;border:1px solid #2b6df3;box-shadow:0 1px 4px rgba(15,23,42,.35);border-radius:7px 7px 7px 0;background:#fff;cursor:pointer;font-family:inherit;white-space:nowrap}',
   // 꼬리 — 상자 왼쪽 모서리에서 곧게 내려오는 직각 삼각형(왼쪽 변이 상자 왼쪽 선과 한 줄, 끝이 점, 2026-12-01 사용자 '완전 왼쪽 모서리에서 일자로')
@@ -160,7 +160,7 @@ const CSS = [
   '.tm-val{display:inline-flex;flex:none;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(127,127,127,.5)}',
   '.tm-val button{width:52px;height:20px !important;min-height:0 !important;padding:0 !important;margin:0 !important;border:0 !important;border-radius:0 !important;background:transparent !important;color:inherit !important;font-size:12px !important;font-weight:400 !important;line-height:20px !important;cursor:pointer;opacity:.8}',
   '.tm-val button:hover:not(.on){opacity:1;background:rgba(127,127,127,.18) !important}.tm-val button.on{background:#2b6df3 !important;color:#fff !important;opacity:1}',   /* 박스 숫자 단추 — 범례 맨 앞(밝은 · 어두운 범례 둘 다) */
-  '.tm-me-wrap{width:0;height:0;position:relative;cursor:pointer}.tm-me{position:absolute;left:-8px;top:-15px;display:block;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.3))}',
+  '.tm-me-wrap{width:0;height:0;position:relative;cursor:pointer}.tm-me{position:absolute;left:-9.5px;top:-17.5px;display:block;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.3))}',
   '.kpop.tm{margin-bottom:14px;padding:10px 12px}',
   '.tm-combo{position:absolute;left:0;bottom:13px}',
   '.tm-combo .tm-side{position:absolute}.tm-combo.d-right .tm-side{left:calc(100% + 6px);bottom:0}.tm-combo.d-left .tm-side{right:calc(100% + 6px);bottom:0}.tm-combo.d-up .tm-side{left:0;bottom:calc(100% + 6px)}.tm-combo.d-down .tm-side{left:0;top:calc(100% + 18px)}',
@@ -168,16 +168,18 @@ const CSS = [
   '.tm-side{background:#fff;border:1px solid #dfe5ef;border-radius:8px;padding:5px 9px;cursor:default;box-shadow:0 2px 8px rgba(15,23,42,.16)}',
   '.tm-pop{font-size:13px !important;color:#111827;white-space:nowrap}',
   '.tm-pop .t{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.tm-pop .t b{font-size:14px !important;font-weight:800}.tm-pop .t span{font-size:12px !important;color:#6b7280}',
-  '.tm-pop table{width:100%;min-width:200px;table-layout:fixed;border-collapse:collapse;margin-bottom:1px;font-variant-numeric:tabular-nums}',
-  '.tm-pop.tm-pop th{padding:0 0 2px 10px !important;font-size:10px !important;font-weight:700;line-height:13px;color:#6b7280;text-align:right;border-bottom:1px solid #e3e8f0}.tm-pop.tm-pop th:first-child,.tm-pop.tm-pop td:first-child{padding-left:0;text-align:left}',
-  '.tm-pop.tm-pop td{padding:1px 0 0 10px !important;font-size:12px !important;line-height:16px;font-weight:400;color:#374151;text-align:right}.tm-pop.tm-pop td.p{font-size:12px !important;font-weight:400;color:#111827}.tm-pop.tm-pop td.e{color:#9ca3af}',
+  // 표는 네 칸 격자 — 칸 폭은 내용만큼, 칸 사이 틈은 모두 같게(space-between). 글머리와 값은 같은 칸이라 세로로 맞는다: 거래연월은 왼쪽, 나머지는 오른쪽 끝(일의 자리) 맞춤(2026-12-02 사용자)
+  '.tm-pop table{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;column-gap:12px;width:100%;min-width:200px;margin-bottom:1px;font-variant-numeric:tabular-nums}.tm-pop thead,.tm-pop tbody,.tm-pop tr{display:contents}.tm-pop th,.tm-pop td{display:block}',
+  '.tm-pop thead tr::after{content:"";grid-column:1/-1;height:1px;margin-bottom:1px;background:#e3e8f0}.tm-pop.tm-pop td.e{grid-column:1/-1;text-align:left;padding-left:0 !important}',
+  '.tm-pop.tm-pop th{padding:0 0 2px !important;font-size:10px !important;font-weight:700;line-height:13px;color:#6b7280;text-align:right}.tm-pop.tm-pop th:first-child,.tm-pop.tm-pop td:first-child{padding-left:0;text-align:left}',
+  '.tm-pop.tm-pop td{padding:1px 0 0 !important;font-size:12px !important;line-height:16px;font-weight:400;color:#374151;text-align:right}.tm-pop.tm-pop td.p{font-size:12px !important;font-weight:400;color:#111827}.tm-pop.tm-pop td.e{color:#9ca3af}',
   '.tm-pop.tm-pop .f{margin-top:3px;padding-top:3px;border-top:1px solid #eef1f6;font-size:12px !important;line-height:16px;font-weight:400;color:#374151;white-space:nowrap}.tm-pop.tm-pop .f>div{display:flex;align-items:center;gap:6px}',
   // 실거래분석 — 제목 줄(이름 · 동 · 호 · 건수) · 거래 다(8줄 넘으면 상자 안에서 내려 봄) · 칸막이 뒤 낙찰 후 매도(2026-12-01 사용자)
   '.tm-pop.tm-pop .tt{margin:0 0 4px;font-size:12px !important;font-weight:700;color:#111827;white-space:nowrap}.tm-pop.tm-pop .tt em{margin-left:6px;font-style:normal;font-weight:400;color:#6b7280}',
-  '.tm-pop.all .tw{max-height:150px;overflow-y:auto}.tm-pop.all .tw thead th{position:sticky;top:0;background:#fff}',
+  '.tm-pop.all .tw{max-height:150px;overflow-y:auto}.tm-pop.all .tw thead th{position:sticky;top:0;z-index:1;background:#fff}.tm-pop.all .tw thead tr::after{position:sticky;top:15px;z-index:1}',
   '.tm-pop.tm-pop .s{margin-top:4px;padding-top:4px;border-top:1px solid #e3e8f0}.tm-pop.tm-pop .sh{margin-bottom:2px;font-size:12px !important;font-weight:700;color:#e03131}',
   '.tm-pop.tm-pop .sr{display:flex;justify-content:space-between;gap:12px;font-size:12px !important;line-height:16px;color:#374151}.tm-pop.tm-pop .sr b{font-weight:400;font-variant-numeric:tabular-nums}',
-  '.tm-wrap.tm-up>.tm-combo{bottom:28px}',
+  '.tm-wrap.tm-up>.tm-combo{bottom:31px}',
   '.tm-pop.tm-pop .f i{width:1px;height:11px;background:#d1d5db}.tm-pop.tm-pop .f .dim{font-size:12px !important;font-weight:400;color:#9ca3af}',
 ].join('');
 if (typeof document !== 'undefined' && !document.getElementById('tm-css')) {

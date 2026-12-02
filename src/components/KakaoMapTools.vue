@@ -812,7 +812,7 @@ onBeforeUnmount(() => {
 :global(.kt-lbl.end) { border-width: 2px; font-size: 12.5px; }
 :global(.kt-dot) { display: block; width: 9px; height: 9px; border-radius: 50%; background: #fff; border: 2px solid #e03e3e; }
 :global(.kt-rv-at) { display: block; width: 16px; height: 16px; border-radius: 50%; background: #2b6df3; border: 3px solid #fff; box-shadow: 0 0 0 2px #2b6df3; }
-:global(.kt-thematic .tm-wrap) { display: none !important; }
+:global(.kt-thematic .tm-wrap), :global(.kt-thematic .tm-opts) { display: none !important; }   /* 박스를 숨기면 박스 숫자 · 연도 상자(TmBoxOpts)도 같이(2026-12-02 사용자) */
 :global(.kt-found) { background: #e03e3e; color: #fff; border-radius: 8px; padding: 5px 10px; font-size: 12.5px; white-space: nowrap; box-shadow: 0 2px 8px rgba(17, 24, 39, .3); }
 :global(.kt-near) { background: #fff; border: 1.5px solid var(--c); color: var(--c); border-radius: 6px; padding: 2px 7px; font-size: 11.5px; font-weight: 700; white-space: nowrap; box-shadow: 0 1px 4px rgba(17, 24, 39, .15); }
 .kt-nearpop { display: grid; gap: 6px; min-width: 170px; }

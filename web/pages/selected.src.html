@@ -1697,7 +1697,7 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 .pa.mk-v .mv-pin.cmp-bub.mkd .mk-dot { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; background: #2b6df3; }   /* 흰 테두리 · 그림자 · 깜빡임 없이 단순하게 — 점이 수백 개라 무거웠다(2026-11-29 사용자) */
 .pa.mk-v .mv-pin.cmp-bub.mkd.on .mk-dot { left: -8px; top: -8px; width: 16px; height: 16px; outline: 2px solid #111827; }   /* 고른 점 — 조금 크게 + 진한 테두리(움직임 없음) */
 .pa.mk-v .mv-pin.cmp-bub.mkd.off .mk-dot { background: #b8bfcc; }
-.pa.mk-v .mv-pin.cmp-bub.mkd.me .mk-me { position: absolute; left: -8px; top: -15px; display: block; }   /* 16px(2026-12-02 '절반') */   /* 조회물건 — 작은 핀 아이콘, 끝이 그 자리(2026-11-29 사용자) */
+.pa.mk-v .mv-pin.cmp-bub.mkd.me .mk-me { position: absolute; left: -9.5px; top: -17.5px; display: block; }   /* 19px(16 에서 20% 키움, 2026-12-02 사용자) */   /* 조회물건 — 작은 핀 아이콘, 끝이 그 자리(2026-11-29 사용자) */
 .pa.mk-v .map .mk-pulse { display: block; width: 14px; height: 14px; border-radius: 50%; pointer-events: none; animation: mkPulse 1.2s ease-out infinite; }   /* 고른 점 고리 — 하나만 */
 @keyframes mkPulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pc, #2b6df3) 85%, transparent), 0 0 0 0 color-mix(in srgb, var(--pc, #2b6df3) 45%, transparent); } 70% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--pc, #2b6df3) 0%, transparent), 0 0 0 18px transparent; } 100% { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; } }   /* 두 겹으로 더 또렷하게 퍼진다 */
 /* 빌라 가격동향(시안 v7) — 시세분석 표 아래 카드 */
