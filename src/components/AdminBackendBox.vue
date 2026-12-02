@@ -14,7 +14,7 @@ import { supabaseConfigured, supabasePing } from '../services/supabase';
 const auth = useAuthStore();
 const ROWS: Array<{ key: DataDomain; label: string; desc: string; ready: boolean }> = [
   { key: 'cache', label: '공용 캐시', desc: '국토부 실거래 · 건축물대장 · 공동주택가격 등(다시 받을 수 있는 자료)', ready: true },
-  { key: 'sale', label: '매각물건', desc: '마이가 모은 매각물건 · 기일 · 조회수', ready: false },
+  { key: 'sale', label: '매각물건', desc: '마이가 모은 매각물건 · 기일 · 조회수 · 달력 · 모은 동네 · 예상 매도가 2(명령 · 상태 · 대기열 · 명세서는 Firebase)', ready: true },
   { key: 'user', label: '회원 자료', desc: '내 물건 · 자금관리 · 문의 등', ready: false },
 ];
 type Map = Record<DataDomain, DataBackend>;
