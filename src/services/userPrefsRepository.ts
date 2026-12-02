@@ -60,6 +60,8 @@ export interface UserPrefs {
   /** AI 자동 분석 — 사용자 본인의 Gemini API 키(BYOK)와 켜짐 여부. 본인만 읽는 문서라 계정별로 둔다 */
   geminiKey?: string;
   geminiOn?: boolean;
+  /** 경매도구 › 대출상담사 즐겨찾기 — 전화번호(숫자만)와 내 메모. 배열로 통째 저장(지운 것이 merge 로 남지 않게, 2026-12-02) */
+  loanFavs?: Array<{ phone: string; memo?: string }>;
 }
 
 const COLLECTION = 'userPrefs';
