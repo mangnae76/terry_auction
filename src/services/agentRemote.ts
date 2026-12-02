@@ -14,6 +14,8 @@
 // 예전에는 모은 자료도 users/{uid}/datasets · agent/coverage 에 계정마다 쌓였다 — migrateLegacyAgentData 가 한 번 옮긴다.
 import { collection, deleteField, doc, getDoc, getDocFromServer, getDocs, onSnapshot, query, runTransaction, serverTimestamp, setDoc, where, type Unsubscribe } from 'firebase/firestore';
 import { firestore } from './firebase';
+import { backendOf } from './dataBackend';
+import { getSupabase } from './supabase';
 
 export type AgentCmdName = 'open' | 'screen' | 'auto' | 'enrich' | 'queue' | 'daylist' | 'hits' | 'restart' | 'pause' | 'resume';
 export type AgentCmdArgs = { site?: '옥션원' | '탱크옥션'; months?: 0 | 6 | 12 | 24 | 36; src?: 'near' | 'same'; fresh?: boolean; from?: string; to?: string; court?: string; dong?: string };
@@ -57,6 +59,90 @@ const chunksCol = () => collection(db(), 'saleData', 'main', 'chunks');
 const legacyMetaRef = (uid: string) => doc(db(), 'users', uid, 'datasets', 'main');
 const legacyCoverageRef = (uid: string) => doc(db(), 'users', uid, 'agent', 'coverage');
 
+
+// ===== Supabase(2026-12-02 saleData 이전) — 저장소 스위치 'sale' 이 supabase 면 마이 수집 자료를 Supabase 에서 읽는다 =====
+// 매각물건 = 표 auction_sales(사건 한 건 한 줄), 기일 · 조회수 · 달력 · 모은 동네 · 예상 매도가 2 = 표 mai_docs(path = Firestore 경로, data = 문서 그대로).
+// 마이를 바꾸기 전까지는 마이가 Firebase 에 쓰고 Supabase 로 복사한다 — 그래서 웹이 쓰는 것(파일 저장 · CSV · 예상 매도가 2)은 두 곳 모두에 쓴다(한쪽만 쓰면 마이가 덮는다).
+// 명령 · 상태 · 대기열은 Firebase 그대로(마이 상태 · 명령은 Firebase 라는 기준). 실시간 감시 대신 30초마다 다시 본다.
+const viaSb = async () => (await backendOf('sale')) === 'supabase';
+const SB_POLL_MS = 30_000;
+const sbClient = async () => { const sb = await getSupabase(); if (!sb) throw new Error('Supabase 설정이 없습니다'); return sb; };
+/** mai_docs 한 장(data) — 없으면 null */
+const sbMaiGet = async <T,>(path: string): Promise<T | null> => {
+  const { data, error } = await (await sbClient()).from('mai_docs').select('data').eq('path', path).maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data?.data as T) ?? null;
+};
+/** mai_docs 여러 장 — prefix 아래에서 data 의 칸(eq · gte · lte)으로 거른다 */
+const sbMaiList = async (prefix: string, f: (q: any) => any = (q) => q): Promise<Array<{ path: string; data: Record<string, unknown> }>> => {
+  const sb = await sbClient(); const out: Array<{ path: string; data: Record<string, unknown> }> = [];
+  for (let off = 0; ; off += 1000) {
+    const { data, error } = await f(sb.from('mai_docs').select('path,data').like('path', `${prefix}%`)).order('path').range(off, off + 999);
+    if (error) throw new Error(error.message);
+    out.push(...((data ?? []) as Array<{ path: string; data: Record<string, unknown> }>));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+};
+const sbMaiPut = async (path: string, data: Record<string, unknown>) => {
+  const { error } = await (await sbClient()).from('mai_docs').upsert({ path, data, updated_at: new Date().toISOString() }, { onConflict: 'path' });
+  if (error) throw new Error(error.message);
+};
+/** 시각 — Firebase 시각 · ISO 글자(마이 복사본) · 숫자 모두 ms 로 */
+const atMs = (v: unknown): number => {
+  if (v && typeof (v as { toMillis?: unknown }).toMillis === 'function') return (v as { toMillis(): number }).toMillis();
+  if (typeof v === 'number') return v;
+  if (typeof v === 'string') { const t = Date.parse(v); return Number.isFinite(t) ? t : 0; }
+  return 0;
+};
+type SaleRow = { case_no: string; addr: string; sale_date: string | null; appraised: number | null; min_price: number | null; sale_price: number | null; sale_rate: number | null; fails: number | null; bidders: number | null; area: number | null; build_year: number | null; build_ym: string | null; floor: number | null; kind: string | null; origin: string | null; detail_id: string | null; raw: string | null; updated_at?: string };
+/** auction_sales 한 줄 → 웹 매각물건(한글 칸 — 마이 nearby_avg FIELDS). Firebase 조각과 칸 · 값이 같다(2026-12-02 3,497건 대조) */
+const recOfRow = (r: SaleRow): SaleRecord => ({
+  사건번호: r.case_no, 소재지: r.addr, 매각일: r.sale_date ? r.sale_date.replace(/-/g, '.') : '', 감정가: r.appraised, 최저가: r.min_price, 매각가: r.sale_price, 매각가율: r.sale_rate,
+  유찰회수: r.fails, 응찰자수: r.bidders, 전용면적: r.area, 건축연도: r.build_year, 층: r.floor, 원본: r.raw, 상세ID: r.detail_id, 건축연월: r.build_ym, 출처: r.origin, 종류: r.kind,
+});
+const numOrNull = (v: unknown) => { const n = Number(String(v ?? '').replace(/[^\d.-]/g, '')); return String(v ?? '').trim() !== '' && Number.isFinite(n) ? n : null; };
+const txtOrNull = (v: unknown) => { const t = String(v ?? '').trim(); return t || null; };
+/** 웹 매각물건 → auction_sales 한 줄(마이 supabase_mirror.sale_row 와 같은 셈) */
+const rowOfRec = (x: SaleRecord): SaleRow | null => {
+  const cs = String(x['사건번호'] ?? '').trim(); const ad = String(x['소재지'] ?? '').trim();
+  if (!cs || !ad) return null;
+  const d = /(\d{4})\D?(\d{1,2})\D?(\d{1,2})/.exec(String(x['매각일'] ?? ''));
+  let rate = numOrNull(x['매각가율']); if (rate != null && rate > 3) rate /= 100;
+  const int = (v: unknown) => { const n = numOrNull(v); return n == null ? null : Math.round(n); };
+  return { case_no: cs, addr: ad, sale_date: d ? `${d[1]}-${d[2].padStart(2, '0')}-${d[3].padStart(2, '0')}` : null, appraised: int(x['감정가']), min_price: int(x['최저가']), sale_price: int(x['매각가']),
+    sale_rate: rate == null ? null : Math.round(rate * 10000) / 10000, fails: int(x['유찰회수']), bidders: int(x['응찰자수']), area: numOrNull(x['전용면적']), build_year: int(x['건축연도']), build_ym: txtOrNull(x['건축연월']),
+    floor: int(x['층']), kind: txtOrNull(x['종류']), origin: txtOrNull(x['출처']), detail_id: txtOrNull(x['상세ID']), raw: txtOrNull(x['원본']), updated_at: new Date().toISOString() };
+};
+/** Supabase 매각물건 판 — 건수 + 마지막으로 고친 시각(ms)을 판 번호로 */
+const sbSaleMeta = async (): Promise<AgentDatasetMeta | null> => {
+  const { data, count, error } = await (await sbClient()).from('auction_sales').select('updated_at', { count: 'exact' }).order('updated_at', { ascending: false }).limit(1);
+  if (error) throw new Error(error.message);
+  if (!count) return null;
+  const at = Date.parse(String((data?.[0] as { updated_at?: string } | undefined)?.updated_at ?? '')) || 0;
+  return { count, chunks: 0, version: at, by: 'supabase', updatedAt: { toMillis: () => at } };
+};
+const sbSaleAll = async (): Promise<SaleRow[]> => {
+  const sb = await sbClient(); const out: SaleRow[] = [];
+  for (let off = 0; ; off += 1000) {
+    const { data, error } = await sb.from('auction_sales').select('*').order('case_no').order('addr').range(off, off + 999);
+    if (error) throw new Error(error.message);
+    out.push(...((data ?? []) as SaleRow[]));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+};
+/** onSnapshot 대신 — 처음 한 번, 그다음 30초마다(화면이 보일 때만). 같으면 다시 부르지 않는다 */
+const sbPoll = <T,>(read: () => Promise<T>, cb: (v: T) => void, err: (e: Error) => void, same: (a: T, b: T) => boolean): Unsubscribe => {
+  let last: { v: T } | null = null; let stop = false;
+  const run = async () => {
+    if (stop || (typeof document !== 'undefined' && document.visibilityState === 'hidden' && last)) return;
+    try { const v = await read(); if (stop) return; if (!last || !same(last.v, v)) { last = { v }; cb(v); } } catch (e) { if (!stop) err(e as Error); }
+  };
+  void run(); const t = setInterval(() => { void run(); }, SB_POLL_MS);
+  return () => { stop = true; clearInterval(t); };
+};
+
 /** 도우미가 마지막 소식을 보낸 지 90초 안이면 연결됨 (도우미는 40초마다 알린다) */
 export const AGENT_ONLINE_MS = 90_000;
 export const agentOnline = (s: AgentStatus | null, now = Date.now()) =>
@@ -89,8 +175,15 @@ export const agentHeartbeat = async (uid: string): Promise<number> => {
 
 export const watchAgentStatus = (uid: string, cb: (s: AgentStatus | null) => void, err: (e: Error) => void = () => {}): Unsubscribe =>
   onSnapshot(statusRef(uid), (s) => cb(s.exists() ? (s.data() as AgentStatus) : null), err);
-export const watchAgentDatasetMeta = (uid: string, cb: (m: AgentDatasetMeta | null) => void, err: (e: Error) => void = () => {}): Unsubscribe =>
-  onSnapshot(metaRef(uid), (s) => cb(s.exists() ? (s.data() as AgentDatasetMeta) : null), err);
+export const watchAgentDatasetMeta = (uid: string, cb: (m: AgentDatasetMeta | null) => void, err: (e: Error) => void = () => {}): Unsubscribe => {
+  let un: Unsubscribe | null = null; let stop = false;
+  void viaSb().then((sb) => {
+    if (stop) return;
+    un = sb ? sbPoll(sbSaleMeta, cb, err, (a, b) => (a?.version ?? 0) === (b?.version ?? 0) && (a?.count ?? 0) === (b?.count ?? 0))
+      : onSnapshot(metaRef(uid), (s) => cb(s.exists() ? (s.data() as AgentDatasetMeta) : null), err);
+  });
+  return () => { stop = true; un?.(); };
+};
 
 export const watchAgentQueue = (uid: string, cb: (items: AgentQueueItem[]) => void, err: (e: Error) => void = () => {}): Unsubscribe =>
   onSnapshot(queueRef(uid), (s) => {
@@ -105,11 +198,16 @@ export const saveAgentQueue = async (uid: string, items: AgentQueueItem[]): Prom
 };
 
 /** 모은 동네 — 최근에 모은 순 */
-export const watchAgentCoverage = (uid: string, cb: (list: Array<AgentCoverage & { key: string }>) => void, err: (e: Error) => void = () => {}): Unsubscribe =>
-  onSnapshot(coverageRef(uid), (s) => {
-    const dongs = (s.exists() ? (s.data() as { dongs?: Record<string, AgentCoverage> }).dongs : null) ?? {};
-    cb(Object.entries(dongs).map(([key, v]) => ({ key, ...v })).sort((a, b) => (b.at || 0) - (a.at || 0)));
-  }, err);
+export const watchAgentCoverage = (uid: string, cb: (list: Array<AgentCoverage & { key: string }>) => void, err: (e: Error) => void = () => {}): Unsubscribe => {
+  const listOf = (dongs: Record<string, AgentCoverage> | null | undefined) => Object.entries(dongs ?? {}).map(([key, v]) => ({ key, ...v })).sort((a, b) => (b.at || 0) - (a.at || 0));
+  let un: Unsubscribe | null = null; let stop = false;
+  void viaSb().then((sb) => {
+    if (stop) return;
+    un = sb ? sbPoll(async () => (await sbMaiGet<{ dongs?: Record<string, AgentCoverage> }>('saleData/coverage'))?.dongs ?? {}, (d) => cb(listOf(d)), err, (a, b) => JSON.stringify(a) === JSON.stringify(b))
+      : onSnapshot(coverageRef(uid), (s) => cb(listOf(s.exists() ? (s.data() as { dongs?: Record<string, AgentCoverage> }).dongs : null)), err);
+  });
+  return () => { stop = true; un?.(); };
+};
 
 /** JSON 조각 하나 → 레코드들 (깨진 조각은 건너뛴다) */
 export const parseSaleChunk = (text: unknown): SaleRecord[] => {
@@ -126,10 +224,12 @@ export const parseSaleChunk = (text: unknown): SaleRecord[] => {
 /** 공용 매각물건 — 머리 문서(판 번호)만 읽고, 이 브라우저에 같은 판이 있으면 그것을 쓴다. 새로고침마다 조각 전부를 다시 받아 4초 걸리던 것(2026-11-30) */
 export const loadAgentDatasetCached = async (): Promise<SaleRecord[]> => {
   const { browserCacheGet, browserCachePut } = await import('./browserCache');
-  const m = await getDoc(metaRef(''));
-  if (!m.exists()) return [];
-  const meta = m.data() as AgentDatasetMeta;
-  const key = `saleDataset_${meta.version ?? 0}_${meta.count ?? 0}_${meta.chunks ?? 0}_${meta.updatedAt?.toMillis?.() ?? 0}`;   // 마이 · 웹이 새로 적으면 판 · 시각이 바뀐다
+  const sb = await viaSb();
+  let meta: AgentDatasetMeta | null;
+  if (sb) meta = await sbSaleMeta();
+  else { const m = await getDoc(metaRef('')); meta = m.exists() ? (m.data() as AgentDatasetMeta) : null; }
+  if (!meta) return [];
+  const key = `${sb ? 'sbSale_' : ''}saleDataset_${meta.version ?? 0}_${meta.count ?? 0}_${meta.chunks ?? 0}_${meta.updatedAt?.toMillis?.() ?? 0}`;   // 마이 · 웹이 새로 적으면 판 · 시각이 바뀐다
   const hit = await browserCacheGet<SaleRecord[]>(key, 7 * 24 * 3600 * 1000);
   if (hit?.length) { withYears(hit); return hit; }
   const { recs } = await loadAgentDataset('');
@@ -139,6 +239,12 @@ export const loadAgentDatasetCached = async (): Promise<SaleRecord[]> => {
 /** 건축연도 빈 매각사례 — 건축물대장 공용 캐시에서 붙인다(없는 건물만 받는다, 뒤에서). 마이(탱크)는 건축연도를 받지 않는다(2026-12-01) */
 const withYears = (recs: SaleRecord[]) => { if (recs.length) void import('./saleYears').then(({ fillSaleYears }) => fillSaleYears(recs)).catch(() => 0); };
 export const loadAgentDataset = async (uid: string): Promise<{ recs: SaleRecord[]; meta: AgentDatasetMeta | null }> => {
+  if (await viaSb()) {
+    const [meta, rows] = await Promise.all([sbSaleMeta(), sbSaleAll()]);
+    const recs = rows.map(recOfRow);
+    withYears(recs);
+    return { recs, meta };
+  }
   const m = await getDoc(metaRef(uid));
   if (!m.exists()) return { recs: [], meta: null };
   const meta = m.data() as AgentDatasetMeta;
@@ -170,6 +276,23 @@ const splitSaleChunks = (recs: SaleRecord[], limit = 700_000): string[] => {
  *  auction-web saveDataset 과 같은 모양(by: 'web'). 저장한 새 버전을 돌려준다 */
 export const saveSaleDataset = async (recs: SaleRecord[], expectVersion: number | null): Promise<number> => {
   if (recs.length > 20_000) throw new Error('한 번에 20,000건까지 저장할 수 있습니다.');
+  if (await viaSb()) {
+    // Supabase — 판(마지막 고친 시각)이 그대로일 때만. 새 목록을 덮어쓰고 목록에 없는 사건은 지운다. 그다음 Firebase 에도(마이가 아직 Firebase 를 읽어 합친다)
+    const cur = await sbSaleMeta();
+    if (expectVersion !== null && (cur?.version ?? 0) !== expectVersion) throw new Error('그 사이 MyAgent 수집 등으로 자료가 바뀌었습니다 — 다시 불러온 뒤 해 주세요.');
+    const sb = await sbClient();
+    const rows = new Map<string, SaleRow>();
+    recs.forEach((x) => { const r = rowOfRec(x); if (r) rows.set(`${r.case_no}\u0000${r.addr}`, r); });
+    const list = [...rows.values()];
+    for (let i = 0; i < list.length; i += 500) { const { error } = await sb.from('auction_sales').upsert(list.slice(i, i + 500), { onConflict: 'case_no,addr' }); if (error) throw new Error(error.message); }
+    const gone = (await sbSaleAll()).filter((r) => !rows.has(`${r.case_no}\u0000${r.addr}`));
+    for (const r of gone) { const { error } = await sb.from('auction_sales').delete().eq('case_no', r.case_no).eq('addr', r.addr); if (error) throw new Error(error.message); }
+    await saveSaleDatasetFb(recs, null);
+    return (await sbSaleMeta())?.version ?? 0;
+  }
+  return saveSaleDatasetFb(recs, expectVersion);
+};
+const saveSaleDatasetFb = async (recs: SaleRecord[], expectVersion: number | null): Promise<number> => {
   const chunks = splitSaleChunks(recs);
   if (chunks.length > 400) throw new Error('자료가 너무 큽니다.');
   return runTransaction(db(), async (tx) => {
@@ -229,18 +352,24 @@ export type DayListRow = { key: string; tid?: string; kind?: string; addr?: stri
 export type DayListDoc = { id: string; date: string; court: string; dept: string; rows: DayListRow[]; by: string; at: number };
 const dayCol = () => collection(db(), 'saleData', 'dayList', 'days');
 const dayDocOf = (d: { id: string; data(): unknown }): DayListDoc => {
-  const x = d.data() as Partial<DayListDoc> & { at?: { toMillis(): number } };
-  return { id: d.id, date: String(x.date ?? ''), court: String(x.court ?? ''), dept: String(x.dept ?? ''), rows: Array.isArray(x.rows) ? x.rows : [], by: String(x.by ?? ''), at: x.at?.toMillis?.() ?? 0 };
+  const x = d.data() as Partial<DayListDoc> & { at?: unknown };
+  return { id: d.id, date: String(x.date ?? ''), court: String(x.court ?? ''), dept: String(x.dept ?? ''), rows: Array.isArray(x.rows) ? x.rows : [], by: String(x.by ?? ''), at: atMs(x.at) };
 };
+const DAY_PREFIX = 'saleData/dayList/days/';
+/** mai_docs 줄 → Firestore 문서처럼(id · data()) */
+const asDoc = (r: { path: string; data: Record<string, unknown> }) => ({ id: r.path.slice(r.path.lastIndexOf('/') + 1), data: () => r.data });
 /** 그 매각기일의 문서 전부(계마다 + CSV) */
 export const loadDayLists = async (date: string): Promise<DayListDoc[]> =>
-  (await getDocs(query(dayCol(), where('date', '==', date)))).docs.map(dayDocOf);
+  (await viaSb()) ? (await sbMaiList(DAY_PREFIX, (q) => q.eq('data->>date', date))).map(asDoc).map(dayDocOf)
+    : (await getDocs(query(dayCol(), where('date', '==', date)))).docs.map(dayDocOf);
 /** 기간 안 매각기일 문서 전부 — 기일 달력(한 달) */
 export const loadDayListsRange = async (from: string, to: string): Promise<DayListDoc[]> =>
-  (await getDocs(query(dayCol(), where('date', '>=', from), where('date', '<=', to)))).docs.map(dayDocOf);
+  (await viaSb()) ? (await sbMaiList(DAY_PREFIX, (q) => q.gte('data->>date', from).lte('data->>date', to))).map(asDoc).map(dayDocOf)
+    : (await getDocs(query(dayCol(), where('date', '>=', from), where('date', '<=', to)))).docs.map(dayDocOf);
 /** CSV(엑셀) 줄 — 그 매각기일의 '날짜_csv' 문서로 통째 저장 */
 export const saveDayCsv = async (date: string, rows: DayListRow[]): Promise<void> => {
   await setDoc(doc(dayCol(), `${date}_csv`), { date, court: '', dept: '', sptCd: '', dptCd: '', rows: rows.slice(0, 600), by: 'web', at: serverTimestamp() });
+  if (await viaSb()) await sbMaiPut(`${DAY_PREFIX}${date}_csv`, { date, court: '', dept: '', sptCd: '', dptCd: '', rows: rows.slice(0, 600), by: 'web', at: new Date().toISOString() });   // 두 곳 모두(마이를 바꾸기 전까지)
 };
 
 /* ===== 사건별 날짜별 조회수(탱크옥션 차트) — 사건(tid)마다 한 문서, 마이가 넣는다(2026-11-14) ===== */
@@ -255,28 +384,31 @@ export type HitDoc = {
 /** 기일별물건 달력 숫자 — 모든 법원 · 계 · 날짜 · 건수, 달마다 문서 하나(마이가 탱크옥션을 열 때 저장). 어느 법원으로 갈지(2026-11-16) */
 export type CalRow = { d: string; court: string; dept: string; n: number };
 export const loadCal = async (month: string): Promise<CalRow[]> => {
-  const snap = await getDoc(doc(db(), 'saleData', 'dayList', 'cal', month));
-  const x = snap.data() as { rows?: CalRow[] } | undefined;
+  const x = (await viaSb()) ? ((await sbMaiGet<{ rows?: CalRow[] }>(`saleData/dayList/cal/${month}`)) ?? undefined)
+    : ((await getDoc(doc(db(), 'saleData', 'dayList', 'cal', month))).data() as { rows?: CalRow[] } | undefined);
   return Array.isArray(x?.rows) ? x!.rows.filter((r) => r && typeof r.d === 'string' && typeof r.court === 'string').map((r) => ({ d: r.d, court: r.court, dept: String(r.dept ?? ''), n: Number(r.n) || 0 })) : [];
 };
 /** 그 동의 사건 전부 */
 export const loadHits = async (dong: string): Promise<HitDoc[]> => {
-  const snaps = await getDocs(query(collection(db(), 'saleData', 'dayList', 'hits'), where('dong', '==', dong)));
-  return snaps.docs.map((d) => {
-    const x = d.data() as Partial<HitDoc> & { at?: { toMillis(): number } };
+  const docs = (await viaSb()) ? (await sbMaiList('saleData/dayList/hits/', (q) => q.eq('data->>dong', dong))).map(asDoc)
+    : (await getDocs(query(collection(db(), 'saleData', 'dayList', 'hits'), where('dong', '==', dong)))).docs;
+  return docs.map((d) => {
+    const x = d.data() as Partial<HitDoc> & { at?: unknown };
     const n = (v: unknown) => (typeof v === 'number' ? v : 0); const arr = <T,>(v: unknown) => (Array.isArray(v) ? (v as T[]) : []);
     return { key: String(x.key ?? ''), tid: String(x.tid ?? d.id), dong: String(x.dong ?? ''), addr: String(x.addr ?? ''), kind: String(x.kind ?? ''), area: typeof x.area === 'number' ? x.area : null,
       appr: n(x.appr), min: n(x.min), sold: n(x.sold), bids: n(x.bids), second: n(x.second), fails: n(x.fails), next: String(x.next ?? ''), state: String(x.state ?? ''), asOf: String(x.asOf ?? ''),
-      ev: arr<{ d: string; l: string }>(x.ev), hd: arr<string>(x.hd), hc: arr<number>(x.hc), he: arr<number>(x.he), at: x.at?.toMillis?.() ?? 0, creditor: String(x.creditor ?? ''), winner: String(x.winner ?? '') };
+      ev: arr<{ d: string; l: string }>(x.ev), hd: arr<string>(x.hd), hc: arr<number>(x.hc), he: arr<number>(x.he), at: atMs(x.at), creditor: String(x.creditor ?? ''), winner: String(x.winner ?? '') };
   });
 };
 
 /* ===== 예상 매도가 2 — 운영진이 알아본 매도 가능 가격 · 고른 칸(1 계산 · 2 직접), 사건 열쇠마다 한 문서 map(2026-11-20 사용자 저가매수 · 관심물건 시안) ===== */
 export type Sale2 = { p: number; use: 1 | 2 };
 const sale2Ref = () => doc(db(), 'saleData', 'dayList', 'sale2', 'main');
+const SALE2_PATH = 'saleData/dayList/sale2/main';
 export const loadSale2 = async (): Promise<Record<string, Sale2>> => {
-  const snap = await getDocFromServer(sale2Ref()).catch(() => getDoc(sale2Ref()));
-  const m = (snap.exists() ? (snap.data() as { m?: Record<string, unknown> }).m : null) ?? {};
+  let m: Record<string, unknown>;
+  if (await viaSb()) m = (await sbMaiGet<{ m?: Record<string, unknown> }>(SALE2_PATH))?.m ?? {};
+  else { const snap = await getDocFromServer(sale2Ref()).catch(() => getDoc(sale2Ref())); m = (snap.exists() ? (snap.data() as { m?: Record<string, unknown> }).m : null) ?? {}; }
   const out: Record<string, Sale2> = {};
   Object.entries(m).forEach(([k, v]) => { const x = v as { p?: unknown; use?: unknown }; const p = typeof x?.p === 'number' && Number.isFinite(x.p) ? x.p : 0; out[k] = { p, use: x?.use === 2 ? 2 : 1 }; });
   return out;
@@ -284,5 +416,10 @@ export const loadSale2 = async (): Promise<Record<string, Sale2>> => {
 /** 한 사건만 바꾼다(merge) — null 이면 지운다 */
 export const saveSale2 = async (key: string, v: Sale2 | null): Promise<void> => {
   await setDoc(sale2Ref(), { m: { [key]: v ? { p: Math.max(0, Math.round(v.p)), use: v.use } : deleteField() }, at: serverTimestamp() }, { merge: true });
+  if (await viaSb()) {   // 두 곳 모두 — Supabase 는 한 장을 읽어 그 사건만 바꿔 다시 쓴다
+    const m = { ...((await sbMaiGet<{ m?: Record<string, Sale2> }>(SALE2_PATH))?.m ?? {}) };
+    if (v) m[key] = { p: Math.max(0, Math.round(v.p)), use: v.use }; else delete m[key];
+    await sbMaiPut(SALE2_PATH, { m, at: new Date().toISOString() });
+  }
 };
 
