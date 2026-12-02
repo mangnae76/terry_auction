@@ -50,7 +50,7 @@ export const bldCardHtml = (o: { rank?: number | null; name: string; kind?: stri
   return `<div class="tm-card${o.mine ? ' mine' : ''}${o.off ? ' off' : ''}">`
     + `<div class="nm" title="${esc(o.name)}">${o.rank ? `<i>${o.rank}</i>` : ''}<span>${esc(short5(o.name))}</span></div>`
     + `<div class="v">${o.auc ? '<i class="auc" title="1년 안 낙찰"></i>' : ''}${valText(o.unitMan, o.priceWon)}</div>`
-    + `<div class="n">${tmYear.value === 'deal' ? (o.dealYear ? `<span class="t">${String(o.dealYear).slice(2)}년 거래</span>` : '<span class="t">거래 없음</span>') : o.year ? `${o.year}년` : '연식 -'}${py ? `<i></i><em class="py">${py}</em>` : ''}</div></div>`;
+    + `<div class="n">${tmYear.value === 'deal' ? (o.dealYear ? `${o.dealYear}년` : '<span class="t">거래 없음</span>')   /* 거래연 — 준공처럼 '2026년'(무엇인지는 왼쪽 위 단추가 알려 준다, 2026-12-02 사용자) */ : o.year ? `${o.year}년` : '연식 -'}${py ? `<i></i><em class="py">${py}</em>` : ''}</div></div>`;
 };
 
 /** 선정물건 핀 — 시세분석 '물건'과 같은 빨간 핀(끝이 좌표) */
