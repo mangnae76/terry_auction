@@ -212,15 +212,18 @@ export const fetchApartHousingPrice = async (params: {
 
 
 /** 개별공시지가(원/㎡) — 그 필지의 가장 최근 해. 브이월드 getIndvdLandPriceAttr(국토교통부 공식). 건물 부가세 계산기의 토지 기준시가(2026-12-01).
- *  이 브라우저 30일 · 우리 DB 90일 · 같은 창에서 한 번만. 못 찾으면 null */
+ *  이 브라우저 · 우리 DB · 같은 창에서 한 번만, 해마다 6월 1일 뒤 한 번 새로. 못 찾으면 null */
 const landMemo = new Map<string, Promise<{ year: string; price: number } | null>>();
 export const fetchIndvdLandPrice = (bCode10: string, lotText: string): Promise<{ year: string; price: number } | null> => {
   const pnu = buildPnu(bCode10, lotText);
   if (!pnu) return Promise.resolve(null);
   if (!landMemo.has(pnu)) landMemo.set(pnu, (async () => {
-    // 이 브라우저(30일) → 우리 DB(공용 캐시 landPrice, 90일 — 공시는 해마다 5~6월) → 브이월드(2026-12-03 DB 에도)
-    const out = await sharedCached<{ year: string; price: number }>({
-      collection: 'landPrice', id: pnu, browserKey: `landPrice1_${pnu}`, browserTtl: 30 * DAY, dbTtl: 90 * DAY, ok: (v) => !!v && v.price > 0,
+    // 이 브라우저 → 우리 DB(공용 캐시 landPrice) → 브이월드(2026-12-03 DB 에도). 개별공시지가는 해마다 5월 31일 공시 —
+    // 올해 6월 1일 뒤에 받은 값은 내년 6월 1일까지 그대로, 그 전에 받은 값은 6월 1일이 지나면 한 번 다시 받아 덮는다(날수 기한은 넉넉히 400일)
+    const now = new Date(); const y = now.getFullYear(); const june = `${y}-06-01`; const today = now.toISOString().slice(0, 10);
+    const out = await sharedCached<{ year: string; price: number; chk?: string }>({
+      collection: 'landPrice', id: pnu, browserKey: `landPrice2_${pnu}`, browserTtl: 400 * DAY, dbTtl: 400 * DAY, ok: (v) => !!v && v.price > 0,
+      stale: (v) => today >= june && String(v.chk ?? '') < june,
       fetch: async () => {
         try {
           const qs = new URLSearchParams({ pnu, format: 'json', numOfRows: '100', pageNo: '1' });
@@ -229,7 +232,7 @@ export const fetchIndvdLandPrice = (bCode10: string, lotText: string): Promise<{
           const json = (await res.json()) as { indvdLandPrices?: { field?: Array<{ stdrYear?: string; pblntfPclnd?: string }> } };
           const rows = (json.indvdLandPrices?.field ?? []).filter((r) => Number(r.pblntfPclnd) > 0).sort((a, b) => String(b.stdrYear).localeCompare(String(a.stdrYear)));
           const top = rows[0];
-          return top ? { year: String(top.stdrYear), price: Number(top.pblntfPclnd) } : null;
+          return top ? { year: String(top.stdrYear), price: Number(top.pblntfPclnd), chk: today } : null;   // chk — 받은 날(다시 받을 때를 가른다)
         } catch { return null; }
       },
     });
