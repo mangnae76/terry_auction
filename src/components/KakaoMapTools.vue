@@ -4,6 +4,7 @@
 // 재기 · 반경은 지도를 눌러 점을 찍고, 오른쪽 클릭이나 [끝내기]로 마친다. 같은 단추를 다시 누르면 그린 것을 지운다.
 import { onBeforeUnmount, ref } from 'vue';
 import { readCacheEntry } from '../services/marketCache';
+import { ageTile, ageTileX, ageTileY, type AgeBld } from '../services/buildingAge';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /** near — 주어지면 '주변' 단추가 생긴다(그 점 둘레 500m · 1km 안 지하철 · 버스 · 병원 · 약국 · 마트 · 편의점 · 공원 · 관공서). 웹 시세분석만 넘긴다 */
@@ -259,6 +260,75 @@ const toggleSlope = () => {
 };
 if (slopeOn.value) window.setTimeout(onSlopeIdle, 300);
 
+// ===== 노후도(2026-12-02 사용자) — 건물 모양마다 사용승인 뒤 햇수 색. 축척 50m 이하에서만, 켠 사람만. 자료는 services/buildingAge(브이월드 건물정보)
+// 그림은 경사도처럼 캔버스 한 장. 좌표 → 화면 점은 화면 세 점으로 맞춘 1차식(건물 수천 개 꼭짓점마다 카카오 계산을 부르지 않게)
+const AGE_KEY = 'map.age';
+const AGE_LV = 3;   // 카카오 3단계 = 축척 50m
+const ageOn = ref((() => { try { return localStorage.getItem(AGE_KEY) === '1'; } catch { return false; } })());
+const ageNote = ref('');
+/** 사용승인 뒤 햇수 — 새 건물은 옅게, 오래될수록 짙게(한 색 계열) */
+const AGE_CLS: Array<[number, number, string, string]> = [[0, 5, '#fde3c4', '5년 이하'], [6, 10, '#fbbf7c', '6~10년'], [11, 20, '#f39448', '11~20년'], [21, 30, '#dc5a26', '21~30년'], [31, 999, '#9c3216', '30년 넘음']];
+const AGE_NONE = '#c4cad4';
+const NOW_Y = new Date().getFullYear();
+const ageColor = (y: number) => { if (!y) return AGE_NONE; const a = NOW_Y - y; return AGE_CLS.find(([lo, hi]) => a >= lo && a <= hi)?.[2] ?? AGE_CLS[AGE_CLS.length - 1][2]; };
+let ageOv: any = null; let ageCv: HTMLCanvasElement | null = null; let ageRun = 0;
+const ageHide = () => { if (ageCv) ageCv.style.visibility = 'hidden'; };
+const ageDraw = async () => {
+  const run = ++ageRun;
+  if (!ageOn.value || map.getLevel() > AGE_LV) { ageOv?.setMap(null); ageNote.value = ageOn.value ? '지도를 더 확대하면(축척 50m 이하) 건물 노후도가 보입니다' : ''; return; }
+  const box = (root.value?.parentElement ?? null) as HTMLElement | null; if (!box) return;
+  const W = box.clientWidth; const H = box.clientHeight;
+  const b = map.getBounds(); const sw = b.getSouthWest(); const ne = b.getNorthEast();
+  const W0 = sw.getLng(); const S0 = sw.getLat(); const E0 = ne.getLng(); const N0 = ne.getLat();
+  const tx0 = ageTileX(W0); const tx1 = ageTileX(E0); const ty0 = ageTileY(N0); const ty1 = ageTileY(S0);
+  if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 20) { ageOv?.setMap(null); return; }   // 넓은 화면(전체화면 큰 모니터 등) — 받는 양이 커서 그만
+  ageNote.value = '불러오는 중…';
+  const jobs: Array<Promise<AgeBld[] | null>> = [];
+  for (let x = tx0; x <= tx1; x += 1) for (let y = ty0; y <= ty1; y += 1) jobs.push(ageTile(x, y));
+  const tiles = await Promise.all(jobs);
+  if (run !== ageRun) return;
+  ageNote.value = tiles.some((t) => !t) ? '건물 자료를 일부 받지 못했습니다 — 지도를 움직이면 다시 받습니다' : '';
+  if (!ageCv) { ageCv = document.createElement('canvas'); ageCv.style.pointerEvents = 'none'; ageCv.style.display = 'block'; }
+  const dpr = window.devicePixelRatio || 1;
+  ageCv.width = Math.round(W * dpr); ageCv.height = Math.round(H * dpr); ageCv.style.width = `${W}px`; ageCv.style.height = `${H}px`;
+  const g = ageCv.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const proj = map.getProjection(); const ctr = map.getCenter(); const oc = proj.containerPointFromCoords(ctr); const ox = oc.x - W / 2; const oy = oc.y - H / 2;
+  // 화면 세 점(남서 · 남동 · 북서)으로 경도 · 위도 → 캔버스 점 1차식
+  const P = (lat: number, lng: number) => { const q = proj.containerPointFromCoords(new k.LatLng(lat, lng)); return [q.x - ox, q.y - oy]; };
+  const [ax, ay] = P(S0, W0); const [bx, by] = P(S0, E0); const [cx, cy] = P(N0, W0);
+  const dl = E0 - W0 || 1e-9; const dt = N0 - S0 || 1e-9;
+  const kxl = (bx - ax) / dl; const kyl = (by - ay) / dl; const kxt = (cx - ax) / dt; const kyt = (cy - ay) / dt;
+  const seen = new Set<string>();
+  g.lineWidth = 0.6; g.strokeStyle = 'rgba(60, 30, 10, .35)';
+  tiles.forEach((t) => (t ?? []).forEach((d) => {
+    const [bw, bs, be, bn] = d.b;
+    if (be < W0 || bw > E0 || bn < S0 || bs > N0) return;
+    const id = `${bw},${bs}`; if (seen.has(id)) return; seen.add(id);   // 타일 경계에 걸친 건물은 두 타일에 다 온다
+    g.beginPath();
+    d.p.forEach((ring) => {
+      for (let i = 0; i < ring.length; i += 2) {
+        const dx = ring[i] - W0; const dy = ring[i + 1] - S0;
+        const px = ax + dx * kxl + dy * kxt; const py = ay + dx * kyl + dy * kyt;
+        if (i) g.lineTo(px, py); else g.moveTo(px, py);
+      }
+      g.closePath();
+    });
+    g.globalAlpha = d.y ? 0.85 : 0.55; g.fillStyle = ageColor(d.y); g.fill();
+    g.globalAlpha = 1; g.stroke();
+  }));
+  if (!ageOv) ageOv = new k.CustomOverlay({ position: ctr, content: ageCv, xAnchor: 0.5, yAnchor: 0.5, zIndex: 2, clickable: false });
+  ageOv.setPosition(ctr); ageOv.setMap(map); ageCv.style.visibility = 'visible';
+};
+const onAgeIdle = () => { ageDraw().catch((e) => console.warn('[노후도]', e)); };
+k.event.addListener(map, 'idle', onAgeIdle);
+k.event.addListener(map, 'zoom_start', ageHide);
+const toggleAge = () => {
+  ageOn.value = !ageOn.value;
+  try { if (ageOn.value) localStorage.setItem(AGE_KEY, '1'); else localStorage.removeItem(AGE_KEY); } catch { /* 이 창에서만 */ }
+  onAgeIdle();
+};
+if (ageOn.value) window.setTimeout(onAgeIdle, 300);
+
 // ===== 검색 =====
 const places = new k.services.Places();
 const q = ref('');
@@ -440,6 +510,7 @@ onBeforeUnmount(() => {
   schoolMarks.forEach((m) => m.setMap(null)); found?.setMap(null); rvMark?.setMap(null);
   clearNear(); k.event.removeListener(map, 'idle', onNearIdle);
   k.event.removeListener(map, 'idle', onSlopeIdle); k.event.removeListener(map, 'zoom_start', slopeHide); slopeOv?.setMap(null);
+  k.event.removeListener(map, 'idle', onAgeIdle); k.event.removeListener(map, 'zoom_start', ageHide); ageOv?.setMap(null);
 });
 </script>
 
@@ -455,7 +526,7 @@ onBeforeUnmount(() => {
     <div class="kt-g">
       <button type="button" :class="{ on: tool === 'rv' }" @click="startTool('rv')"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2" /><path d="M9 21l1.5-7L8 12l2-4h4l2 4-2.5 2L15 21" /></svg><span>로드뷰</span></button>
       <button type="button" :class="{ on: layers.district }" @click="toggleLayer('district')"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5" /><path d="M3.5 9.5h17M3.5 15h17M9.5 3.5v17M15 3.5v17" /></svg><span>지적도</span></button>
-      <button type="button" :class="{ on: layerOpen || layers.sky || layers.terrain || layers.traffic || layers.bicycle || slopeOn }" @click="layerOpen = !layerOpen; searchOpen = false"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 8 12 13l9.5-5L12 3Z" /><path d="m2.5 12.5 9.5 5 9.5-5M2.5 17l9.5 5 9.5-5" /></svg><span>겹침</span></button>
+      <button type="button" :class="{ on: layerOpen || layers.sky || layers.terrain || layers.traffic || layers.bicycle || slopeOn || ageOn }" @click="layerOpen = !layerOpen; searchOpen = false"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 8 12 13l9.5-5L12 3Z" /><path d="m2.5 12.5 9.5 5 9.5-5M2.5 17l9.5 5 9.5-5" /></svg><span>겹침</span></button>
     </div>
     <div class="kt-g">
       <button type="button" :class="{ on: tool === 'dist' }" @click="startTool('dist')"><svg viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="8" rx="1.5" /><path d="M6.5 8v3M10.5 8v4M14.5 8v3M18.5 8v4" /></svg><span>거리재기</span></button>
@@ -471,11 +542,19 @@ onBeforeUnmount(() => {
       <button type="button" @click="printMap"><svg viewBox="0 0 24 24"><path d="M7 8V3.5h10V8" /><rect x="3.5" y="8" width="17" height="8" rx="1.5" /><path d="M7 13.5h10v7H7z" /></svg><span>인쇄</span></button>
     </div>
 
-    <!-- 경사도 범례 — 켜져 있을 때 도구 막대 왼쪽 아래 -->
-    <div v-if="slopeOn" class="kt-slope" @click.stop>
-      <b>경사도<button type="button" class="kt-x" aria-label="경사도 끄기" @click="toggleSlope">✕</button></b>
-      <span v-for="[lo, hi, col, nm] in SLOPE_CLS" :key="nm" class="r"><i :style="{ background: col }" />{{ nm }}<em>{{ hi > 100 ? `${lo}% 이상` : `${lo}~${hi - 1}%` }}</em></span>
-      <small>{{ slopeNote || '화살표 = 내려가는 쪽 · 칸 약 120m' }}</small>
+    <!-- 경사도 · 노후도 범례 — 켜져 있을 때 도구 막대 왼쪽 아래, 둘 다면 옆으로 -->
+    <div v-if="slopeOn || ageOn" class="kt-legs" @click.stop>
+      <div v-if="ageOn" class="kt-slope">
+        <b>노후도<button type="button" class="kt-x" aria-label="노후도 끄기" @click="toggleAge">✕</button></b>
+        <span v-for="[lo, hi, col, nm] in AGE_CLS" :key="nm" class="r"><i :style="{ background: col }" />{{ nm }}<em>{{ hi > 100 ? `${NOW_Y - lo}년 이전` : lo ? `${NOW_Y - hi}~${NOW_Y - lo}년` : `${NOW_Y - hi}년 이후` }}</em></span>
+        <span class="r"><i :style="{ background: AGE_NONE }" />사용승인일 없음<em /></span>
+        <small>{{ ageNote || '사용승인일 기준 · 건물정보(국토부)' }}</small>
+      </div>
+      <div v-if="slopeOn" class="kt-slope">
+        <b>경사도<button type="button" class="kt-x" aria-label="경사도 끄기" @click="toggleSlope">✕</button></b>
+        <span v-for="[lo, hi, col, nm] in SLOPE_CLS" :key="nm" class="r"><i :style="{ background: col }" />{{ nm }}<em>{{ hi > 100 ? `${lo}% 이상` : `${lo}~${hi - 1}%` }}</em></span>
+        <small>{{ slopeNote || '화살표 = 내려가는 쪽 · 칸 약 120m' }}</small>
+      </div>
     </div>
     <!-- 겹침 고르기 -->
     <div v-if="layerOpen" class="kt-pop kt-layers">
@@ -486,6 +565,7 @@ onBeforeUnmount(() => {
       <label><input type="checkbox" :checked="layers.bicycle" @change="toggleLayer('bicycle')" />자전거길</label>
       <label><input type="checkbox" :checked="layers.district" @change="toggleLayer('district')" />지적편집도</label>
       <label><input type="checkbox" :checked="slopeOn" @change="toggleSlope" />경사도</label>
+      <label><input type="checkbox" :checked="ageOn" @change="toggleAge" />노후도</label>
     </div>
     <!-- 주변 — 종류 켜고 끄기 · 500m 안 개수 -->
     <div v-if="nearOpen" class="kt-pop kt-nearpop">
@@ -527,7 +607,8 @@ onBeforeUnmount(() => {
 .kt-g button.on { background: #eaf0ff; color: #2b6df3; }
 .kt-g svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .kt-g span { font-size: 9.5px; font-weight: 700; line-height: 1; letter-spacing: -0.3px; }
-.kt-slope { position: absolute; right: 56px; bottom: 0; width: 168px; display: grid; gap: 3px; padding: 8px 10px; background: #fff; border: 1px solid #d7deea; border-radius: 10px; box-shadow: 0 1px 4px rgba(17, 24, 39, .14); font-size: 12px; color: #111827; }   /* 경사도 범례 — 도구 막대 왼쪽 아래 */
+.kt-legs { position: absolute; right: 56px; bottom: 0; display: flex; gap: 8px; align-items: flex-end; }   /* 범례 묶음 — 도구 막대 왼쪽 아래, 둘이면 옆으로 나란히(위로 쌓으면 지도 위로 넘친다) */
+.kt-slope { width: 168px; display: grid; gap: 3px; padding: 8px 10px; background: #fff; border: 1px solid #d7deea; border-radius: 10px; box-shadow: 0 1px 4px rgba(17, 24, 39, .14); font-size: 12px; color: #111827; }   /* 경사도 범례 — 도구 막대 왼쪽 아래 */
 .kt-slope b { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; margin-bottom: 2px; }
 .kt-slope .r { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 6px; }
 .kt-slope .r i { width: 12px; height: 12px; border-radius: 3px; opacity: .8; }
