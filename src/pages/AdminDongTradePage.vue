@@ -655,7 +655,12 @@ watch([listView, lastQuery, asOf, periodMonths], () => { void loadRank(); });
 const rankAgg = ref<RankRow[] | null>(null);
 let rankTopKey = '';
 /** TOP 20 조회 조건 — 이 탭에서 [조회]를 눌렀을 때만(들어오자마자 예전에 본 시군구 하나로 7곳만 나오던 것, 2026-12-01 사용자) */
-const rankTopQ = ref<{ lawd: string; kind: Kind; deal: 'sale' | 'jeonse'; sido: string; at: number } | null>(null);
+const rankTopQ = ref<{ lawd: string; kind: Kind; deal: 'sale' | 'jeonse'; sido: string; at: number; months?: number } | null>(null);
+/** 거래랭킹 기간 — 조회할 때의 기간(3 · 6 · 12 · 24개월, 2026-12-02 사용자). 이전 같은 기간과 견준다 — 2년은 자료가 3년치라 견줄 이전 2년이 없다 */
+const rkN = computed(() => rankTopQ.value?.months ?? 12);
+const rkPrevOk = computed(() => rkN.value <= 12);
+const rkCurLab = computed(() => `최근 ${periodText(rkN.value)}`);
+const rkPrevLab = computed(() => (rkN.value === 12 ? '전년' : `이전 ${periodText(rkN.value)}`));
 const rankTopScope = computed<RankScope | null>(() => {
   const q = rankTopQ.value; if (!q) return null;
   if (!q.lawd) return { label: `${q.sido} 전체`, parts: districtsOf(q.sido).map((d) => ({ lawd: d.lawdCode, sido: q.sido, gu: d.label })) };
@@ -666,7 +671,7 @@ const loadRankTop = async () => {
   const q = rankTopQ.value; const scope = rankTopScope.value;
   if (!q || !scope) return;
   const day = (() => { const d = new Date(q.at); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; })();
-  const key = cacheKey('rk1', scope.parts.length > 1 ? `${scope.parts[0].sido}-all` : scope.parts[0].lawd, q.kind, q.deal, day);
+  const key = cacheKey('rk1', scope.parts.length > 1 ? `${scope.parts[0].sido}-all` : scope.parts[0].lawd, q.kind, q.deal, day, `m${q.months ?? 12}`);
   if (key === rankTopKey && rankAgg.value) return;
   rankTopKey = key; rankErr.value = ''; rankNoData.value = ''; rankAgg.value = null;
   if (!RANK_READY_SIDO.includes(scope.parts[0]?.sido ?? '')) { rankNoData.value = `${scope.parts[0]?.sido ?? ''} 실거래 자료가 아직 없습니다 — 받아 둔 지역(인천광역시)만 나옵니다`; return; }
@@ -686,7 +691,7 @@ const loadRankTop = async () => {
       }
     }));
     if (key !== rankTopKey) return;
-    const agg = aggByDong(all, q.at);
+    const agg = aggByDong(all, q.at, q.months ?? 12);
     rankAgg.value = agg;
     if (errs.size) rankErr.value = [...errs].join(' · ');
     else void writeCache('rankDongDay', key, agg);   // 덜 받은 날은 적지 않는다
@@ -709,9 +714,10 @@ const rankNoData = ref('');
 /** ps · pys — 최근 1년 정상 · 직거래 금액 합 · 평 합(평균가 · 평균 평형) */
 type RankRow = { id: string; name: string; sido: string; gu: string; cur: number; prev: number; pct: number | null; ps: number; pys: number };
 /** 동마다 이번 1년 · 전년 1년 거래건수(계약해제 제외) */
-const aggByDong = (rows: RankDeal[], at: number = asOf.value): RankRow[] => {
-  const s12 = tradeWindowOf(at, 12).start.getTime();
-  const s24 = tradeWindowOf(at, 24).start.getTime();
+/** months — 이번 기간(최근 N개월)과 그 앞 같은 길이. 2년이면 앞 2년 자료가 없어(3년치만) 견주지 않는다(prev 0) */
+const aggByDong = (rows: RankDeal[], at: number = asOf.value, months = 12): RankRow[] => {
+  const s12 = tradeWindowOf(at, months).start.getTime();
+  const s24 = months <= 12 ? tradeWindowOf(at, months * 2).start.getTime() : Infinity;
   const m = new Map<string, RankRow>();
   rows.forEach((r) => {
     if (r.kind === '계약해제' || !r.umdNm || !r.dealTime) return;
@@ -783,8 +789,8 @@ const bldTotal = computed(() => {
 });
 /** 위 기간 단추 — 건물랭킹에서만 24개월까지. 다른 탭으로 가면 12개월로 돌린다(그 탭 자료는 12개월까지) */
 /* 랭킹분석 — 랭킹지도 · 건물랭킹은 24개월까지. 거래랭킹은 '최근 1년 대 전년'이라 기간이 뜻이 없어 24개월은 뺀다(2026-11-08) */
-const WEB_PERIODS = computed(() => (props.rankMode && listView.value !== 'top' ? [...WEB_PERIODS_BASE, 24] : WEB_PERIODS_BASE));
-watch(listView, (v) => { if (props.rankMode && v === 'top' && periodMonths.value > 12) applyPeriod(12); });
+// 거래랭킹도 2년까지(2026-12-02 사용자) — 2년은 이전 기간과 견주지 않는다
+const WEB_PERIODS = computed(() => (props.rankMode ? [...WEB_PERIODS_BASE, 24] : WEB_PERIODS_BASE));
 /* 랭킹분석 기간은 이 브라우저에 남겨 새로고침해도 그대로(24개월은 건물랭킹에서만, 2026-11-08) */
 const RANK_PERIOD_KEY = 'adm.rank.period';
 watch(periodMonths, (m) => { if (props.rankMode && webEmbed) { try { localStorage.setItem(RANK_PERIOD_KEY, String(m)); } catch { /* 그만 */ } } });
@@ -949,7 +955,7 @@ let rankAucJob = 0;
 watch([() => rankAgg.value, () => auth.email], async () => {
   const job = ++rankAucJob; rankAuc.value = {};
   if (!isAdminEmail(auth.email) || listView.value !== 'top' || (rankTopQ.value?.kind ?? 'villa') !== 'villa') return;
-  const s = tradeWindowOf(rankTopQ.value?.at ?? asOf.value, 12).start; const from = `${s.getFullYear()}${String(s.getMonth() + 1).padStart(2, '0')}${String(s.getDate()).padStart(2, '0')}`;
+  const s = tradeWindowOf(rankTopQ.value?.at ?? asOf.value, rkN.value).start; const from = `${s.getFullYear()}${String(s.getMonth() + 1).padStart(2, '0')}${String(s.getDate()).padStart(2, '0')}`;
   const out: Record<string, { n: number; rate: number | null }> = {};
   for (const r of rankAgg.value ?? []) {
     if (r.cur <= 0) continue;
@@ -975,8 +981,8 @@ const rankAll = computed<RankView[]>(() => {
     return {
       ...r, no: noOf.get(r.id) ?? 0, avg: r.cur ? r.ps / r.cur : 0, py: r.cur ? r.pys / r.cur : 0,
       aucN: au ? au.n : null, aucPct: au ? (au.n / r.cur) * 100 : null, rate: au ? au.rate : null,
-      listings, listingsSet: ls != null, clear: r.cur > 0 ? listings / (r.cur / 12) : null,
-      turn: units && units > 0 ? (r.cur / units) * 100 : null, sel: rankHasSel(r),
+      listings, listingsSet: ls != null, clear: r.cur > 0 ? listings / (r.cur / rkN.value) : null,   // 월 거래 = 기간 거래 ÷ 기간 개월
+      turn: units && units > 0 ? ((r.cur * 12) / rkN.value / units) * 100 : null, sel: rankHasSel(r),   // 회전율은 1년 기준(기간 거래를 1년으로 늘려)
     };
   });
 });
@@ -1098,7 +1104,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', rkAlign));
 /** 거래랭킹 조회 — 시도만 골라도(시군구 '전체') */
 const runRankTop = () => {
   if (!sido.value) return;
-  rankTopQ.value = { lawd: districtCode.value || '', kind: kind.value, deal: webEmbed ? dealKind.value : 'sale', sido: sido.value, at: Date.now() };
+  rankTopQ.value = { lawd: districtCode.value || '', kind: kind.value, deal: webEmbed ? dealKind.value : 'sale', sido: sido.value, at: Date.now(), months: periodMonths.value };
 };
 watch(rankTopQ, () => { if (props.rankMode && listView.value === 'top') void loadRankTop(); });
 /** 증감 — ±3% 안은 보합 */
@@ -1574,11 +1580,11 @@ const downloadCsv = () => {
           </div>
         </label>
         <!-- 웹 — 기간은 검색조건 대신 여기서 (3 · 6 · 12개월) -->
-        <!-- 거래랭킹 TOP 20 은 최근 1년 고정(2026-12-01 사용자) — 기간 단추를 숨긴다 -->
-        <label v-if="webEmbed && !noDongPick" class="adm-f">
+        <!-- 거래랭킹도 기간(3개월 · 6개월 · 1년 · 2년)을 고른다(2026-12-02 사용자 — 예전엔 1년 고정이라 숨겼다) -->
+        <label v-if="webEmbed" class="adm-f">
           <small>기간</small>
           <div class="adm-seg">
-            <button v-for="m in WEB_PERIODS" :key="m" type="button" :class="['adm-seg-btn', { on: periodMonths === m }]" @click="applyPeriod(m)">{{ m }}개월</button>
+            <button v-for="m in WEB_PERIODS" :key="m" type="button" :class="['adm-seg-btn', { on: periodMonths === m }]" @click="applyPeriod(m)">{{ periodText(m) }}</button>
           </div>
         </label>
         <!-- 웹 — 엑셀 내려받기는 뺐다 (매매 · 전세 · 기간이 들어오며 고르는 줄이 좁아서) -->
@@ -1809,7 +1815,7 @@ const downloadCsv = () => {
         <!-- 거래랭킹 TOP 20(2026-12-01 시안 그대로) — 시도 전체 또는 시군구 안 동네, 최근 1년 고정. 정렬을 바꿔도 순위 동그라미는 거래량 순위 -->
         <div v-else-if="webEmbed && listView === 'top'" class="rk20">
           <p v-if="rankNoData" class="adm-msg">{{ rankNoData }}</p>
-          <p v-else-if="rankLoading" class="adm-msg">최근 1년 · 전년 거래를 읽는 중입니다…</p>
+          <p v-else-if="rankLoading" class="adm-msg">{{ rkCurLab }}{{ rkPrevOk ? ` · ${rkPrevLab}` : '' }} 거래를 읽는 중입니다…</p>
           <p v-else-if="!rankTopQ" class="adm-msg">시도를 고른 뒤 조회해 주세요 — 시군구를 비우면 시도 전체, 고르면 그 구 안 동네 TOP 20 입니다.</p>
           <p v-else-if="rankErr" class="adm-msg warn">{{ rankErr }}</p>
           <section v-if="!rankNoData && !rankLoading && rankTopQ" class="rk20-card">
@@ -1830,8 +1836,8 @@ const downloadCsv = () => {
                 <thead>
                   <tr>
                     <th>순위</th><th class="l">동네</th>
-                    <th :class="['n', 'srt', { on: rkOn('cur') }]" @click="rkHeadSort('cur')"><span class="h">최근 1년 거래</span><i>{{ rkOn('cur') ? rkArrow : '▼' }}</i></th>
-                    <th :class="['n', 'srt', { on: rkOn('pct') }]" @click="rkHeadSort('pct')"><span class="h">증감(전년 대비)</span><i>{{ rkOn('pct') ? rkArrow : '▼' }}</i></th>
+                    <th :class="['n', 'srt', { on: rkOn('cur') }]" @click="rkHeadSort('cur')"><span class="h">{{ rkCurLab }} 거래</span><i>{{ rkOn('cur') ? rkArrow : '▼' }}</i></th>
+                    <th :class="['n', 'srt', { on: rkOn('pct') }]" @click="rkHeadSort('pct')"><span class="h">증감({{ rkPrevOk ? `${rkPrevLab} 대비` : '비교 없음' }})</span><i>{{ rkOn('pct') ? rkArrow : '▼' }}</i></th>
                     <th class="n">평균가 · 평형</th>
                     <th v-if="isOps" :class="['n', 'srt', { on: rkOn('auc') }]" @click="rkHeadSort('auc')"><span class="h">경매비중<em class="rk20-ops">운영</em></span><i>{{ rkOn('auc') ? rkArrow : '▲' }}</i></th>
                     <th v-if="isOps" :class="['n', 'srt', { on: rkOn('rate') }]" @click="rkHeadSort('rate')"><span class="h">낙찰가율<em class="rk20-ops">운영</em></span><i>{{ rkOn('rate') ? rkArrow : '▲' }}</i></th>
@@ -1844,8 +1850,8 @@ const downloadCsv = () => {
                   <tr v-for="(r, i) in rankTop" :key="r.id" class="rk-in" :style="{ '--i': i }" @click="goRankSon(r)">
                     <td class="c rk20-no">{{ r.no }}</td>
                     <td class="l"><b>{{ r.name }}</b><span v-if="r.sel" class="rk20-sel">선정물건</span><small>{{ r.gu }}</small></td>
-                    <td :class="['r', { on: rkOn('cur') }]"><b>{{ r.cur.toLocaleString('ko-KR') }}<span class="u">건</span></b><small>전년 {{ r.prev.toLocaleString('ko-KR') }}<span class="u">건</span></small></td>
-                    <td :class="['r', { on: rkOn('pct') }]"><span v-if="r.prev >= RANK_MIN && r.pct !== null" :class="['rk20-pct', rankTone(r.pct)]">{{ rkPct(r.pct).replace('%', '') }}<span class="u">%</span></span><span v-else-if="r.prev" class="rk20-pct flat">전년 {{ r.prev }}<span class="u">건</span></span><span v-else class="rk20-pct flat">신규</span></td>
+                    <td :class="['r', { on: rkOn('cur') }]"><b>{{ r.cur.toLocaleString('ko-KR') }}<span class="u">건</span></b><small v-if="rkPrevOk">{{ rkPrevLab }} {{ r.prev.toLocaleString('ko-KR') }}<span class="u">건</span></small></td>
+                    <td :class="['r', { on: rkOn('pct') }]"><span v-if="r.prev >= RANK_MIN && r.pct !== null" :class="['rk20-pct', rankTone(r.pct)]">{{ rkPct(r.pct).replace('%', '') }}<span class="u">%</span></span><span v-else-if="!rkPrevOk" class="na" title="실거래는 3년치만 있어 이전 2년과 견줄 수 없습니다">—</span><span v-else-if="r.prev" class="rk20-pct flat">{{ rkPrevLab }} {{ r.prev }}<span class="u">건</span></span><span v-else class="rk20-pct flat">신규</span></td>
                     <td class="r"><template v-if="r.avg > 0"><b class="n">{{ Math.round(r.avg / 1e4).toLocaleString('ko-KR') }}<span class="u">만</span></b><small>{{ r.py.toFixed(1) }}<span class="u">평</span></small></template><span v-else class="na">—</span></td>
                     <td v-if="isOps" :class="['r', { on: rkOn('auc') }]"><template v-if="r.aucPct !== null"><b :class="['n', { good: r.aucPct < 10 }]">{{ r.aucPct.toFixed(1) }}<span class="u">%</span></b><small v-if="rankShare[r.id]">낙찰 {{ r.aucN }} → 매도 {{ rankShare[r.id]!.sold }} · 보유추정 {{ Math.max(0, (r.aucN ?? 0) - rankShare[r.id]!.sold) }}<span class="u">건</span></small><small v-else>낙찰 {{ r.aucN }}<span class="u">건</span> · 계산 중</small></template><span v-else class="na">—</span></td>
                     <td v-if="isOps" :class="['r', { on: rkOn('rate') }]"><b v-if="r.rate !== null" class="n">{{ r.rate.toFixed(1) }}<span class="u">%</span></b><span v-else class="na">—</span></td>
@@ -1859,9 +1865,9 @@ const downloadCsv = () => {
               </table>
             </div>
             <div class="rk20-notes">
-              <p>※ 최근 1년 = 조회일 기준 12개월, 전년 = 그 앞 12개월(총 거래건수 — 정상 + 직거래, 계약해제 제외). 급증 · 급감은 전년 {{ RANK_MIN }}건 이상인 동만 견줍니다.</p>
-              <p>※ 매물소화 = 매물수 ÷ 월 거래(최근 1년 ÷ 12), 12개월 넘으면 빨강. 매물수는 칸에서 고칩니다(수요분석 총 매물수와 같은 값 · 아직 안 적은 동은 {{ RANK_LISTINGS_DEFAULT }}). 회전율 = 1년 거래 ÷ 총 세대수(세대수를 받아 둔 동만).</p>
-              <p v-if="isOps">※ 경매비중 = 최근 1년 낙찰 건수 ÷ 최근 1년 총 거래건수. 아래 줄 '낙찰 → 매도 · 보유추정'은 그 낙찰 가운데 같은 기간에 판 집(같은 호수 매매) · 아직 안 판 집(전세를 준 집 포함) — 수요분석 경매비중과 같은 셈(마이가 모은 빌라 낙찰 · 모은 동네만). 낙찰가율 = 그 낙찰들의 가운데 값.</p>
+              <p>※ {{ rkCurLab }} = 조회일 기준 {{ rkN }}개월{{ rkPrevOk ? `, ${rkPrevLab} = 그 앞 ${rkN}개월` : ' — 실거래가 3년치라 이전 2년과는 견주지 않습니다' }}(총 거래건수 — 정상 + 직거래, 계약해제 제외). 급증 · 급감은 전년 {{ RANK_MIN }}건 이상인 동만 견줍니다.</p>
+              <p>※ 매물소화 = 매물수 ÷ 월 거래({{ rkCurLab }} 거래 ÷ {{ rkN }}), 12개월 넘으면 빨강. 매물수는 칸에서 고칩니다(수요분석 총 매물수와 같은 값 · 아직 안 적은 동은 {{ RANK_LISTINGS_DEFAULT }}). 회전율 = 1년 거래(기간 거래를 1년으로 늘린 값) ÷ 총 세대수(세대수를 받아 둔 동만).</p>
+              <p v-if="isOps">※ 경매비중 = {{ rkCurLab }} 낙찰 건수 ÷ {{ rkCurLab }} 총 거래건수. 아래 줄 '낙찰 → 매도 · 보유추정'은 그 낙찰 가운데 같은 기간에 판 집(같은 호수 매매) · 아직 안 판 집(전세를 준 집 포함) — 수요분석 경매비중과 같은 셈(마이가 모은 빌라 낙찰 · 모은 동네만). 낙찰가율 = 그 낙찰들의 가운데 값.</p>
             </div>
           </section>
         </div>
