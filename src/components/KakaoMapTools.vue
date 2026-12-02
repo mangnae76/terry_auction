@@ -474,6 +474,9 @@ const trade = makeZoneLayer({
 });
 const acadOn = acad.on; const acadNote = acad.note; const toggleAcad = acad.toggle; const ACAD_CLS = acad.cls;
 const tradeOn = trade.on; const tradeNote = trade.note; const toggleTrade = trade.toggle; const TRADE_CLS = trade.cls;
+// 노후 · 경사 · 학원 · 상권을 켜면 지도 위 빌라 박스(거래 상자 · 동 카드 · 선정물건 상자, tm-wrap)는 숨긴다 — 칠한 색을 가린다(2026-12-02 사용자, 모든 지도). 점 · 핀은 그대로
+watch(() => ageOn.value || slopeOn.value || acadOn.value || tradeOn.value, (v) => { root.value?.parentElement?.classList.toggle('kt-thematic', v); }, { immediate: true, flush: 'post' });
+onMounted(() => root.value?.parentElement?.classList.toggle('kt-thematic', ageOn.value || slopeOn.value || acadOn.value || tradeOn.value));
 // 저장값으로 둘 이상 켜져 있으면 하나만
 if (acadOn.value && (slopeOn.value || ageOn.value)) toggleAcad();
 if (tradeOn.value && (slopeOn.value || ageOn.value || acadOn.value)) toggleTrade();
@@ -648,7 +651,7 @@ onBeforeUnmount(() => {
   clearNear(); k.event.removeListener(map, 'idle', onNearIdle);
   k.event.removeListener(map, 'idle', onSlopeIdle); k.event.removeListener(map, 'zoom_start', slopeHide); slopeOv?.setMap(null);
   k.event.removeListener(map, 'idle', onAgeIdle); k.event.removeListener(map, 'zoom_start', ageHide); ageOv?.setMap(null);
-  acad.dispose(); trade.dispose();
+  acad.dispose(); trade.dispose(); root.value?.parentElement?.classList.remove('kt-thematic');
 });
 </script>
 
@@ -783,6 +786,7 @@ onBeforeUnmount(() => {
 :global(.kt-lbl.end) { border-width: 2px; font-size: 12.5px; }
 :global(.kt-dot) { display: block; width: 9px; height: 9px; border-radius: 50%; background: #fff; border: 2px solid #e03e3e; }
 :global(.kt-rv-at) { display: block; width: 16px; height: 16px; border-radius: 50%; background: #2b6df3; border: 3px solid #fff; box-shadow: 0 0 0 2px #2b6df3; }
+:global(.kt-thematic .tm-wrap) { display: none !important; }
 :global(.kt-found) { background: #e03e3e; color: #fff; border-radius: 8px; padding: 5px 10px; font-size: 12.5px; white-space: nowrap; box-shadow: 0 2px 8px rgba(17, 24, 39, .3); }
 :global(.kt-near) { background: #fff; border: 1.5px solid var(--c); color: var(--c); border-radius: 6px; padding: 2px 7px; font-size: 11.5px; font-weight: 700; white-space: nowrap; box-shadow: 0 1px 4px rgba(17, 24, 39, .15); }
 .kt-nearpop { display: grid; gap: 6px; min-width: 170px; }
