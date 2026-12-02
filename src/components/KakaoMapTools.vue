@@ -170,6 +170,7 @@ const rvClose = () => { rvShown.value = false; rvMark?.setMap(null); rvMark = nu
 const OVER: Record<'district' | 'terrain' | 'traffic' | 'bicycle', string> = { district: 'USE_DISTRICT', terrain: 'TERRAIN', traffic: 'TRAFFIC', bicycle: 'BICYCLE' };
 const toggleLayer = (key: keyof typeof layers.value) => {
   const nowOn = !layers.value[key];
+  if (nowOn) offOthers(key);
   layers.value = { ...layers.value, [key]: nowOn };
   if (key === 'sky') { map.setMapTypeId(nowOn ? k.MapTypeId.HYBRID : k.MapTypeId.ROADMAP); return; }
   const id = k.MapTypeId[OVER[key]];
@@ -254,18 +255,19 @@ const onSlopeIdle = () => { slopeDraw().catch((e) => console.warn('[경사도]',
 k.event.addListener(map, 'idle', onSlopeIdle);
 k.event.addListener(map, 'zoom_start', slopeHide);
 const toggleSlope = () => {
+  if (!slopeOn.value) offOthers('slope');
   slopeOn.value = !slopeOn.value;
   try { if (slopeOn.value) localStorage.setItem(SLOPE_KEY, '1'); else localStorage.removeItem(SLOPE_KEY); } catch { /* 이 창에서만 */ }
   onSlopeIdle();
 };
 if (slopeOn.value) window.setTimeout(onSlopeIdle, 300);
 
-// ===== 노후도(2026-12-02 사용자) — 필지마다 그 위 건물 사용승인 뒤 햇수 색(신축 필지만 따로 떨어져 보인다). 축척 50m 이하에서만, 켠 사람만. 자료는 services/buildingAge
-// 빠르게 — ① 축척 100~250m 에서 미리 받아 둔다(확대하면 바로) ② 받은 타일부터 바로 그린다 ③ 한 번 본 곳은 이 브라우저에 30일
+// ===== 노후도(2026-12-02 사용자) — 필지마다 그 위 건물 사용승인 뒤 햇수 색(신축 필지만 따로 떨어져 보인다). 축척 100m 이하에서만, 켠 사람만. 자료는 services/buildingAge
+// 빠르게 — ① 축척 250~500m 에서 미리 받아 둔다(확대하면 바로) ② 받은 타일부터 바로 그린다 ③ 한 번 본 곳은 이 브라우저에 30일
 // 그림은 경사도처럼 캔버스 한 장. 좌표 → 화면 점은 화면 세 점으로 맞춘 1차식(꼭짓점마다 카카오 계산을 부르지 않게)
 const AGE_KEY = 'map.age';
-const AGE_LV = 3;   // 카카오 3단계 = 축척 50m
-const AGE_PRE_LV = 5;   // 이 단계(축척 250m)부터 미리 받기
+const AGE_LV = 4;   // 카카오 4단계 = 축척 100m(2026-12-02 사용자 — 50m 에서 넓힘)
+const AGE_PRE_LV = 6;   // 이 단계(축척 500m)부터 미리 받기
 const ageOn = ref((() => { try { return localStorage.getItem(AGE_KEY) === '1'; } catch { return false; } })());
 const ageNote = ref('');
 /** 사용승인 뒤 햇수 — 새 건물은 옅게, 오래될수록 짙게(한 색 계열) */
@@ -318,28 +320,31 @@ const agePaint = () => {
   if (!ageOv) ageOv = new k.CustomOverlay({ position: ctr, content: ageCv, xAnchor: 0.5, yAnchor: 0.5, zIndex: 2, clickable: false });
   ageOv.setPosition(ctr); ageOv.setMap(map); ageCv.style.visibility = 'visible';
 };
+/** 타일이 잇따라 올 때 한 화면 틀에 한 번만 그린다 */
+let agePaintQ = 0;
+const agePaintSoon = () => { if (agePaintQ) return; agePaintQ = requestAnimationFrame(() => { agePaintQ = 0; agePaint(); }); };
 const ageDraw = async () => {
   const run = ++ageRun;
   const lv = map.getLevel();
-  if (!ageOn.value || lv > AGE_PRE_LV) { ageOv?.setMap(null); ageNote.value = ageOn.value ? '축척 50m 이하로 확대하면 보입니다' : ''; return; }
+  if (!ageOn.value || lv > AGE_PRE_LV) { ageOv?.setMap(null); ageNote.value = ageOn.value ? '축척 100m 이하로 확대하면 보입니다' : ''; return; }
   const b = map.getBounds(); const sw = b.getSouthWest(); const ne = b.getNorthEast();
   let W0 = sw.getLng(); let S0 = sw.getLat(); let E0 = ne.getLng(); let N0 = ne.getLat();
   if (lv > AGE_LV) {
     // 아직 멀다 — 가운데 둘레(약 1km × 0.7km)만 미리 받아 둔다. 그리지는 않는다
-    ageOv?.setMap(null); ageNote.value = '축척 50m 이하로 확대하면 보입니다';
-    const c = map.getCenter(); const hw = 0.0055; const hh = 0.0032;
+    ageOv?.setMap(null); ageNote.value = '축척 100m 이하로 확대하면 보입니다';
+    const c = map.getCenter(); const hw = 0.011; const hh = 0.0065;   // 약 2km × 1.4km — 100m 로 확대했을 때의 한 화면
     W0 = Math.max(W0, c.getLng() - hw); E0 = Math.min(E0, c.getLng() + hw); S0 = Math.max(S0, c.getLat() - hh); N0 = Math.min(N0, c.getLat() + hh);
-    ageTilesOf(W0, S0, E0, N0).slice(0, 12).forEach(([x, y]) => { void ageTile(x, y); });
+    ageTilesOf(W0, S0, E0, N0).slice(0, 24).forEach(([x, y]) => { void ageTile(x, y); });
     return;
   }
   const want = ageTilesOf(W0, S0, E0, N0);
-  if (want.length > 20) { ageOv?.setMap(null); return; }   // 아주 큰 화면 — 받는 양이 커서 그만
+  if (want.length > 32) { ageOv?.setMap(null); return; }   // 아주 큰 화면 — 받는 양이 커서 그만
   agePaint();   // 받아 둔 것부터 바로
   const miss = want.filter(([x, y]) => !ageReady.has(`${x}_${y}`));
   if (!miss.length) { ageNote.value = ''; return; }
   ageNote.value = '불러오는 중…';
   let fail = false;
-  await Promise.all(miss.map(([x, y]) => ageTile(x, y).then((t) => { if (!t) fail = true; if (run === ageRun) agePaint(); })));
+  await Promise.all(miss.map(([x, y]) => ageTile(x, y).then((t) => { if (!t) fail = true; if (run === ageRun) agePaintSoon(); })));
   if (run !== ageRun) return;
   ageNote.value = fail ? '일부를 받지 못했습니다 — 지도를 움직이면 다시 받습니다' : '';
 };
@@ -347,10 +352,19 @@ const onAgeIdle = () => { ageDraw().catch((e) => console.warn('[노후도]', e))
 k.event.addListener(map, 'idle', onAgeIdle);
 k.event.addListener(map, 'zoom_start', ageHide);
 const toggleAge = () => {
+  if (!ageOn.value) offOthers('age');
   ageOn.value = !ageOn.value;
   try { if (ageOn.value) localStorage.setItem(AGE_KEY, '1'); else localStorage.removeItem(AGE_KEY); } catch { /* 이 창에서만 */ }
   onAgeIdle();
 };
+/** 겹쳐 보기는 한 번에 하나만(2026-12-02 사용자) — 하나를 켜면 나머지(스카이뷰 · 지형도 · 교통 · 자전거 · 지적편집도 · 경사도 · 노후도)는 끈다. 도구 막대 '지적도'도 같은 지적편집도 */
+function offOthers(keep: string) {
+  (Object.keys(layers.value) as Array<keyof typeof layers.value>).forEach((key) => { if (key !== keep && layers.value[key]) toggleLayer(key); });
+  if (keep !== 'slope' && slopeOn.value) toggleSlope();
+  if (keep !== 'age' && ageOn.value) toggleAge();
+}
+// 예전에 둘 다 켜 두었으면(저장값) 노후도만 남긴다
+if (slopeOn.value && ageOn.value) toggleSlope();
 if (ageOn.value) window.setTimeout(onAgeIdle, 300);
 
 // ===== 검색 =====
@@ -566,8 +580,8 @@ onBeforeUnmount(() => {
       <button type="button" @click="printMap"><svg viewBox="0 0 24 24"><path d="M7 8V3.5h10V8" /><rect x="3.5" y="8" width="17" height="8" rx="1.5" /><path d="M7 13.5h10v7H7z" /></svg><span>인쇄</span></button>
     </div>
 
-    <!-- 경사도 · 노후도 범례 — 켜져 있을 때 도구 막대 왼쪽 아래, 둘 다면 옆으로 -->
-    <div v-if="slopeOn || ageOn" class="kt-legs" @click.stop>
+    <!-- 경사도 · 노후도 범례 — 켜져 있을 때 도구 막대 왼쪽 아래. 겹쳐 보기 목록이 열려 있으면 목록 왼쪽으로 비켜 둘 다 보이게(2026-12-02 사용자) -->
+    <div v-if="slopeOn || ageOn" :class="['kt-legs', { side: layerOpen }]" @click.stop>
       <div v-if="ageOn" class="kt-slope">
         <b>노후도<button type="button" class="kt-x" aria-label="노후도 끄기" @click="toggleAge">✕</button></b>
         <span v-for="[lo, hi, col, nm] in AGE_CLS" :key="nm" class="r"><i :style="{ background: col }" />{{ nm }}<em>{{ hi > 100 ? `${NOW_Y - lo}년 이전` : lo ? `${NOW_Y - hi}~${NOW_Y - lo}년` : `${NOW_Y - hi}년 이후` }}</em></span>
@@ -588,9 +602,8 @@ onBeforeUnmount(() => {
       <label><input type="checkbox" :checked="layers.traffic" @change="toggleLayer('traffic')" />교통정보</label>
       <label><input type="checkbox" :checked="layers.bicycle" @change="toggleLayer('bicycle')" />자전거길</label>
       <label><input type="checkbox" :checked="layers.district" @change="toggleLayer('district')" />지적편집도</label>
-      <!-- 범례가 나오는 겹침은 체크하면 목록을 닫는다 — 열린 목록이 아래 범례를 덮었다(2026-12-02 사용자) -->
-      <label><input type="checkbox" :checked="slopeOn" @change="toggleSlope(); layerOpen = false" />경사도</label>
-      <label><input type="checkbox" :checked="ageOn" @change="toggleAge(); layerOpen = false" />노후도</label>
+      <label><input type="checkbox" :checked="slopeOn" @change="toggleSlope" />경사도</label>
+      <label><input type="checkbox" :checked="ageOn" @change="toggleAge" />노후도</label>
     </div>
     <!-- 주변 — 종류 켜고 끄기 · 500m 안 개수 -->
     <div v-if="nearOpen" class="kt-pop kt-nearpop">
@@ -641,6 +654,7 @@ onBeforeUnmount(() => {
 .kt-slope small { margin-top: 3px; font-size: 12px; color: #6b7280; line-height: 1.4; }
 .kt-pop { position: absolute; right: 56px; top: 0; width: 260px; background: #fff; border: 1px solid #d7deea; border-radius: 10px; box-shadow: 0 1px 4px rgba(17, 24, 39, .14);   /* 도구 막대와 같은 옅은 그림자 — 짙은 그림자가 아래 경사도 상자에 닿아 층이 진 것처럼 보였다(2026-12-02) */ padding: 10px 12px; display: grid; gap: 6px; font-size: 13px; }
 .kt-layers { top: 94px; width: 170px; }
+.kt-legs.side { right: 234px; }   /* 겹쳐 보기 목록(56 + 170) 왼쪽 8px */
 .kt-layers b { font-size: 12.5px; }
 .kt-layers label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .kt-search { top: 214px; max-height: 300px; overflow: auto; }

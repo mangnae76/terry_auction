@@ -57,7 +57,7 @@ const build = (parcels: Feature[], blds: Feature[]): AgeBld[] => {
   const P = parcels.flatMap((f) => ringsOf(f.geometry)).map((ring) => {
     let w = 999; let s = 999; let e = -999; let n = -999;
     ring.forEach(([x, y]) => { if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y; });
-    return { ring, w, s, e, n, best: -1, bestY: 0, known: -1, knownY: 0 };
+    return { ring, w, s, e, n, best: -1, bestY: 0, known: -1, knownY: 0, sum: 0, blds: [] as Array<[number, Ring]> };
   });
   const out: AgeBld[] = [];
   const pack = (y: number, ring: Ring, b: [number, number, number, number]) => out.push({ y, p: [ring.flatMap(([x, yy]) => [r6(x), r6(yy)])], b: [r6(b[0]), r6(b[1]), r6(b[2]), r6(b[3])] });
@@ -65,7 +65,7 @@ const build = (parcels: Feature[], blds: Feature[]): AgeBld[] => {
     const d = String(f.properties?.useapr_day ?? '').trim();
     const yr = /^(19|20)\d{2}/.test(d) ? Number(d.slice(0, 4)) : 0;
     ringsOf(f.geometry).forEach((ring) => {
-      const ar = Number(f.properties?.archarea) || areaOf(ring) * 1e10;
+      const ar = Number(f.properties?.archarea) || areaOf(ring) * 111320 * Math.cos((ring[0][1] * Math.PI) / 180) * 110540;   // 건축면적(㎡), 없으면 모양 넓이
       const [cx, cy] = centerOf(ring);
       const p = P.find((q) => cx >= q.w && cx <= q.e && cy >= q.s && cy <= q.n && inside(cx, cy, q.ring));
       if (!p) {   // 필지를 못 찾은 건물(경계 밖 등) — 건물 모양 그대로
@@ -73,11 +73,19 @@ const build = (parcels: Feature[], blds: Feature[]): AgeBld[] => {
         ring.forEach(([x, y]) => { if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y; });
         pack(yr, ring, [w, s, e, n]); return;
       }
+      p.sum += ar; p.blds.push([yr, ring]);
       if (ar > p.best) { p.best = ar; p.bestY = yr; }
       if (yr && ar > p.known) { p.known = ar; p.knownY = yr; }
     });
   });
-  P.forEach((p) => { if (p.best >= 0) pack(p.bestY || p.knownY, p.ring, [p.w, p.s, p.e, p.n]); });
+  // 큰 필지(5,000㎡ 넘음)에 건물이 조금(바닥면적 합이 필지의 5% 미만)이면 — 숲 · 공원 · 학교 운동장 등. 필지 전체를 칠하면 동네가 통째로 낡아 보여 건물 모양만 칠한다
+  const m2 = (ring: Ring) => { const la = (ring[0][1] * Math.PI) / 180; return areaOf(ring) * 111320 * Math.cos(la) * 110540; };
+  P.forEach((p) => {
+    if (p.best < 0) return;
+    const pa = m2(p.ring);
+    if (pa > 5000 && p.sum < pa * 0.05) { p.blds.forEach(([yr, ring]) => { let w = 999; let s = 999; let e = -999; let n = -999; ring.forEach(([x, y]) => { if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y; }); pack(yr, ring, [w, s, e, n]); }); return; }
+    pack(p.bestY || p.knownY, p.ring, [p.w, p.s, p.e, p.n]);
+  });
   return out;
 };
 
@@ -89,7 +97,7 @@ export const ageTile = (x: number, y: number): Promise<AgeBld[] | null> => {
   const id = `${x}_${y}`;
   const hit = memo.get(id); if (hit) return hit;
   const p = (async () => {
-    const bk = `bldAge2_${id}`;
+    const bk = `bldAge3_${id}`;
     const saved = await browserCacheGet<AgeBld[]>(bk, 30 * 24 * 3600 * 1000);
     if (saved) { ageReady.set(id, saved); return saved; }
     const box = `${x2lng(x)},${y2lat(y + 1)},${x2lng(x + 1)},${y2lat(y)}`;
