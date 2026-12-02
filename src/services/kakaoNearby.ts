@@ -90,6 +90,17 @@ const searchByCategory = async (
   }
 };
 
+/** 네모 범위(서 · 남 · 동 · 북) 안 그 업종 한 쪽 — 지도 학원가(2026-12-02). total = 카카오 전체 수(목록은 45곳까지만 준다). 못 받으면 null */
+export const searchCategoryRect = async (code: string, rect: [number, number, number, number], page = 1): Promise<{ total: number; docs: Array<{ id: string; name: string; lat: number; lng: number }> } | null> => {
+  const params = new URLSearchParams({ category_group_code: code, rect: rect.join(','), size: '15', page: String(page) });
+  try {
+    const res = await fetch(`${KAKAO_BASE}/v2/local/search/category.json?${params.toString()}`, { headers: buildHeaders() });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { documents?: KakaoDoc[]; meta?: { total_count?: number } };
+    return { total: Number(data.meta?.total_count ?? 0), docs: (data.documents ?? []).map((d) => ({ id: d.id, name: d.place_name, lat: Number(d.y), lng: Number(d.x) })).filter((d) => d.lat && d.lng) };
+  } catch { return null; }
+};
+
 /** 그 업종이 반경 안에 모두 몇 곳인지 — 카카오는 목록을 45곳까지만 주지만 total_count 는 전체 수다(학원가 규모, 2026-11-12) */
 const countByCategory = async (lng: number, lat: number, categoryCode: string, radius: number): Promise<number> => {
   const params = new URLSearchParams({ category_group_code: categoryCode, x: String(lng), y: String(lat), radius: String(radius), size: '1' });

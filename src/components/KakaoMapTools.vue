@@ -2,9 +2,11 @@
 // 카카오맵 지도 도구 막대 — 지도 오른쪽에 세로로. 확대 · 로드뷰 · 지적도 · 겹침 · 거리재기 · 면적재기 · 반경표시 · 검색 · 교육(학교) · 인쇄.
 // 카카오맵 기능만 쓴다(학군 경계 · 개발 정보는 카카오에 없어 넣지 않았다). 지도는 부르는 화면이 만들어 k(kakao.maps) · map 으로 넘긴다.
 // 재기 · 반경은 지도를 눌러 점을 찍고, 오른쪽 클릭이나 [끝내기]로 마친다. 같은 단추를 다시 누르면 그린 것을 지운다.
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { readCacheEntry } from '../services/marketCache';
 import { ageReady, ageTile, ageTileX, ageTileY } from '../services/buildingAge';
+import { academyZonesOf, sggCodeAt, type AcademyZone } from '../services/academyMap';
+import { tradeZonesOf, type TradeZone } from '../services/tradeZoneMap';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /** near — 주어지면 '주변' 단추가 생긴다(그 점 둘레 500m · 1km 안 지하철 · 버스 · 병원 · 약국 · 마트 · 편의점 · 공원 · 관공서). 웹 시세분석만 넘긴다 */
@@ -183,6 +185,15 @@ const toggleLayer = (key: keyof typeof layers.value) => {
   if (nowOn) map.addOverlayMapTypeId(id); else map.removeOverlayMapTypeId(id);
 };
 
+// 지도 전체를 덮는 캔버스 붙이기 — 지도 가운데에 크기 0 상자를 붙이고 그 안에 캔버스를 (-W/2, -H/2) 에 둔다.
+// 캔버스를 바로 붙이고 xAnchor 0.5 로 맞추면, 카카오가 붙일 때 크기를 못 재는 경우 캔버스 왼쪽 위가 가운데에 붙어 그림이 반 화면 밀렸다(학원가, 2026-12-02)
+const canvasOverlay = (cv: HTMLCanvasElement, zIndex: number) => {
+  const wrap = document.createElement('div'); wrap.style.cssText = 'position:relative;width:0;height:0;pointer-events:none';
+  cv.style.position = 'absolute'; wrap.appendChild(cv);
+  return new k.CustomOverlay({ content: wrap, xAnchor: 0, yAnchor: 0, zIndex, clickable: false });
+};
+const placeCanvas = (ov: any, cv: HTMLCanvasElement, ctr: any, W: number, H: number) => { cv.style.left = `${-W / 2}px`; cv.style.top = `${-H / 2}px`; ov.setPosition(ctr); ov.setMap(map); cv.style.visibility = 'visible'; };
+
 // ===== 경사도(2026-12-02 사용자) — 칸(약 120m)마다 경사 % 색 + 내려가는 쪽 화살표. 가까이 볼 때(축척 100m 이하)만, 켠 사람만.
 // 자료: 공개 지형 높이 타일(키 없음)로 미리 계산해 Supabase cache_docs 'slopeZ14'(z14 타일마다 16×16 칸)에 넣어 둔 것 — 볼 때 바깥 API 를 부르지 않는다.
 // 그림은 한 장(캔버스 하나를 지도 왼쪽 위에 붙인 표식) — 칸마다 상자를 붙이면 느려진다
@@ -254,8 +265,8 @@ const slopeDraw = async () => {
     }
   });
   g.globalAlpha = 1;
-  if (!slopeOv) slopeOv = new k.CustomOverlay({ position: ctr, content: slopeCv, xAnchor: 0.5, yAnchor: 0.5, zIndex: 1, clickable: false });
-  slopeOv.setPosition(ctr); slopeOv.setMap(map); slopeCv.style.visibility = 'visible';
+  if (!slopeOv) slopeOv = canvasOverlay(slopeCv, 1);
+  placeCanvas(slopeOv, slopeCv, ctr, W, H);
 };
 const onSlopeIdle = () => { slopeDraw().catch((e) => console.warn('[경사도]', e)); };
 k.event.addListener(map, 'idle', onSlopeIdle);
@@ -323,8 +334,8 @@ const agePaint = () => {
     g.globalAlpha = d.y ? 0.5 : 0.35; g.fillStyle = ageColor(d.y); g.fill();
     g.globalAlpha = 1; g.stroke();
   }));
-  if (!ageOv) ageOv = new k.CustomOverlay({ position: ctr, content: ageCv, xAnchor: 0.5, yAnchor: 0.5, zIndex: 2, clickable: false });
-  ageOv.setPosition(ctr); ageOv.setMap(map); ageCv.style.visibility = 'visible';
+  if (!ageOv) ageOv = canvasOverlay(ageCv, 2);
+  placeCanvas(ageOv, ageCv, ctr, W, H);
 };
 /** 타일이 잇따라 올 때 한 화면 틀에 한 번만 그린다 */
 let agePaintQ = 0;
@@ -368,7 +379,104 @@ function offOthers(keep: string) {
   (Object.keys(layers.value) as Array<keyof typeof layers.value>).forEach((key) => { if (key !== keep && layers.value[key]) toggleLayer(key); });
   if (keep !== 'slope' && slopeOn.value) toggleSlope();
   if (keep !== 'age' && ageOn.value) toggleAge();
+  if (keep !== 'acad' && acad.on.value) acad.toggle();
+  if (keep !== 'trade' && trade.on.value) trade.toggle();
 }
+// ===== 학원가 · 상권(2026-12-02 사용자) — 모인 곳 도형 · 수 단계 색 · 검은 이름표 'N개 / ○○ 1위'. 둘 다 같은 그림(makeZoneLayer)
+// 학원가 — services/academyMap(카카오 학원 업종을 시군구 통째로 묶음), 상권 — services/tradeZoneMap(소상공인진흥공단 주요상권, 시도 통째). 이 브라우저 30일
+type ZoneItem = { n: number; hull: Array<[number, number]>; label2: string };
+type ZoneCls = Array<[number, number, string, string]>;
+const makeZoneLayer = (o: { key: string; store: string; lv: number; z: number; cls: ZoneCls; far: string; codes: (spots: Array<[number, number]>) => Promise<string[]>; load: (cd: string) => Promise<ZoneItem[] | null> }) => {
+  const on = ref((() => { try { return localStorage.getItem(o.store) === '1'; } catch { return false; } })());
+  const note = ref('');
+  const colorOf = (n: number) => o.cls.find(([lo, hi]) => n >= lo && n <= hi)?.[2] ?? o.cls[0][2];
+  const data = new Map<string, ZoneItem[]>();
+  let ov: any = null; let cv: HTMLCanvasElement | null = null; let run = 0;
+  const hide = () => { if (cv) cv.style.visibility = 'hidden'; };
+  const paint = () => {
+    if (!on.value || map.getLevel() > o.lv) return;
+    const box = (root.value?.parentElement ?? null) as HTMLElement | null; if (!box) return;
+    const W = box.clientWidth; const H = box.clientHeight;
+    if (!cv) { cv = document.createElement('canvas'); cv.style.pointerEvents = 'none'; cv.style.display = 'block'; }
+    const dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = `${W}px`; cv.style.height = `${H}px`; }
+    const g = cv.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const proj = map.getProjection(); const ctr = map.getCenter(); const oc = proj.containerPointFromCoords(ctr); const ox = oc.x - W / 2; const oy = oc.y - H / 2;
+    const P = (lat: number, lng: number) => { const q = proj.containerPointFromCoords(new k.LatLng(lat, lng)); return [q.x - ox, q.y - oy]; };
+    const labels: Array<{ x: number; y: number; z: ZoneItem }> = [];
+    [...data.values()].flat().forEach((z) => {
+      const pts = z.hull.map(([lng, lat]) => P(lat, lng));
+      const xs = pts.map((q) => q[0]); const ys = pts.map((q) => q[1]);
+      if (Math.max(...xs) < -40 || Math.min(...xs) > W + 40 || Math.max(...ys) < -60 || Math.min(...ys) > H + 40) return;
+      g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath();
+      g.globalAlpha = 0.72; g.fillStyle = colorOf(z.n); g.fill();
+      g.globalAlpha = 1; g.lineWidth = 1; g.strokeStyle = 'rgba(17, 24, 39, .35)'; g.stroke();
+      const top = pts.reduce((a2, q) => (q[1] < a2[1] ? q : a2), pts[0]);
+      labels.push({ x: top[0], y: top[1], z });
+    });
+    // 이름표 — 도형 위쪽 꼭짓점에서 선을 긋고 검은 상자. 큰 것을 나중에 그려 위에 오게
+    labels.sort((a2, b2) => a2.z.n - b2.z.n).forEach(({ x, y, z }) => {
+      const t1 = `${z.n.toLocaleString('ko-KR')}개`; const t2 = z.label2;
+      g.font = '700 12px Pretendard, -apple-system, sans-serif'; const w1 = g.measureText(t1).width;
+      g.font = '500 11px Pretendard, -apple-system, sans-serif'; const w2 = t2 ? g.measureText(t2).width : 0;
+      const bw = Math.max(w1, w2) + 14; const bh = t2 ? 36 : 22;
+      const bx = x - bw / 2; const by = y - 14 - bh;
+      g.strokeStyle = '#1f2329'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x, by + bh); g.stroke();
+      g.fillStyle = 'rgba(31, 35, 41, .92)'; g.beginPath(); g.roundRect(bx, by, bw, bh, 4); g.fill();
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '700 12px Pretendard, -apple-system, sans-serif'; g.fillText(t1, x, by + (t2 ? 12 : 11));
+      if (t2) { g.font = '500 11px Pretendard, -apple-system, sans-serif'; g.fillStyle = '#d6dae3'; g.fillText(t2, x, by + 26); }
+    });
+    if (!ov) ov = canvasOverlay(cv, o.z);
+    placeCanvas(ov, cv, ctr, W, H);
+  };
+  const draw = async () => {
+    const r = ++run;
+    if (!on.value || map.getLevel() > o.lv) { ov?.setMap(null); note.value = on.value ? o.far : ''; return; }
+    // 화면 가운데 · 네 모서리의 지역(겹치면 하나)
+    const bb = map.getBounds(); const sw = bb.getSouthWest(); const ne = bb.getNorthEast(); const c = map.getCenter();
+    const codes = await o.codes([[c.getLat(), c.getLng()], [sw.getLat(), sw.getLng()], [ne.getLat(), ne.getLng()], [sw.getLat(), ne.getLng()], [ne.getLat(), sw.getLng()]]);
+    if (r !== run) return;
+    paint();
+    const miss = codes.filter((cd) => !data.has(cd));
+    if (!miss.length) { note.value = ''; return; }
+    note.value = '불러오는 중…(처음 여는 지역은 몇 초)';
+    let fail = false;
+    await Promise.all(miss.map((cd) => o.load(cd).then((z) => { if (z) data.set(cd, z); else fail = true; if (r === run) paint(); })));
+    if (r !== run) return;
+    note.value = fail ? '일부를 받지 못했습니다 — 지도를 움직이면 다시 받습니다' : '';
+  };
+  const onIdle = () => { draw().catch((e) => console.warn(`[${o.key}]`, e)); };
+  k.event.addListener(map, 'idle', onIdle);
+  k.event.addListener(map, 'zoom_start', hide);
+  const toggle = () => {
+    if (!on.value) offOthers(o.key);
+    on.value = !on.value;
+    try { if (on.value) localStorage.setItem(o.store, '1'); else localStorage.removeItem(o.store); } catch { /* 이 창에서만 */ }
+    onIdle();
+  };
+  const dispose = () => { k.event.removeListener(map, 'idle', onIdle); k.event.removeListener(map, 'zoom_start', hide); ov?.setMap(null); };
+  if (on.value) window.setTimeout(onIdle, 300);
+  return { on, note, toggle, dispose, cls: o.cls };
+};
+const sggCodes = async (spots: Array<[number, number]>) => [...new Set((await Promise.all(spots.map(([la, ln]) => sggCodeAt(la, ln)))).filter(Boolean))];
+const acad = makeZoneLayer({
+  key: 'acad', store: 'map.acad', lv: 6, z: 3, far: '축척 500m 이하로 확대하면 보입니다',   // 카카오 6단계 = 축척 500m
+  cls: [[1, 10, '#93d84f', '1~10개'], [11, 20, '#f5cf3f', '11~20개'], [21, 50, '#f2913d', '21~50개'], [51, 100, '#ec4b4b', '51~100개'], [101, 200, '#4c6cec', '101~200개'], [201, 1e9, '#8a3fd6', '200개 넘음']],
+  codes: sggCodes,
+  load: (cd) => academyZonesOf(cd).then((zs) => zs && zs.map((z: AcademyZone) => ({ n: z.n, hull: z.hull, label2: z.top && z.dong ? `${z.dong} 1위` : '' }))),
+});
+const trade = makeZoneLayer({
+  key: 'trade', store: 'map.trade', lv: 7, z: 3, far: '축척 1km 이하로 확대하면 보입니다',   // 카카오 7단계 = 축척 1km
+  cls: [[1, 10, '#93d84f', '10개 이하'], [11, 50, '#f5cf3f', '11~50개'], [51, 300, '#f2913d', '51~300개'], [301, 1000, '#ec4b4b', '301~1,000개'], [1001, 2000, '#4c6cec', '1,001~2,000개'], [2001, 1e9, '#8a3fd6', '2,000개 넘음']],
+  codes: async (spots) => [...new Set((await sggCodes(spots)).map((c) => c.slice(0, 2)))],
+  load: (cd) => tradeZonesOf(cd).then((zs) => zs && zs.map((z: TradeZone) => ({ n: z.n, hull: z.hull, label2: z.top }))),
+});
+const acadOn = acad.on; const acadNote = acad.note; const toggleAcad = acad.toggle; const ACAD_CLS = acad.cls;
+const tradeOn = trade.on; const tradeNote = trade.note; const toggleTrade = trade.toggle; const TRADE_CLS = trade.cls;
+// 저장값으로 둘 이상 켜져 있으면 하나만
+if (acadOn.value && (slopeOn.value || ageOn.value)) toggleAcad();
+if (tradeOn.value && (slopeOn.value || ageOn.value || acadOn.value)) toggleTrade();
 // 예전에 둘 다 켜 두었으면(저장값) 노후도만 남긴다
 if (slopeOn.value && ageOn.value) toggleSlope();
 if (ageOn.value) window.setTimeout(onAgeIdle, 300);
@@ -379,6 +487,8 @@ const q = ref('');
 const results = ref<Array<{ name: string; addr: string; x: string; y: string }>>([]);
 const searchMsg = ref('');
 let found: any = null;
+// 검색 창을 닫으면 찍어 둔 빨간 이름표도 지운다 — 창을 닫아도 · 다른 단추를 눌러도 남아 있었다(2026-12-02 사용자)
+watch(searchOpen, (v) => { if (!v) { found?.setMap(null); found = null; } });
 const runSearch = () => {
   const text = q.value.trim();
   if (!text) return;
@@ -528,24 +638,7 @@ const groupCount = (g: NearKind['group']) => kindsOf(g).reduce((a, x) => a + (ne
 const setNearRadius = (r: number) => { if (nearRadius.value === r) return; nearRadius.value = r; nearCount.value = {}; drawNear(); };
 const radText = (r: number) => (r >= 1000 ? `${r / 1000}km` : `${r}m`);
 
-// ===== 인쇄 — 이 지도만 =====
-let printCss = false;
-const printMap = () => {
-  const box = root.value?.closest('.map') as HTMLElement | null;
-  if (!box) { window.print(); return; }
-  if (!printCss) {
-    printCss = true;
-    const st = document.createElement('style');
-    st.textContent = '@media print{body.kt-printing *{visibility:hidden!important}body.kt-printing .kt-print-area,body.kt-printing .kt-print-area *{visibility:visible!important}'
-      + 'body.kt-printing .kt-print-area{position:absolute!important;left:0!important;top:0!important}body.kt-printing .kt-noprint{display:none!important}}';
-    document.head.appendChild(st);
-  }
-  document.body.classList.add('kt-printing'); box.classList.add('kt-print-area');
-  const done = () => { document.body.classList.remove('kt-printing'); box.classList.remove('kt-print-area'); window.removeEventListener('afterprint', done); };
-  window.addEventListener('afterprint', done);
-  window.print();
-  window.setTimeout(done, 1500);
-};
+// 인쇄 단추는 뺐다(2026-12-02 사용자 — 모든 지도)
 
 onBeforeUnmount(() => {
   measuring(false);
@@ -555,6 +648,7 @@ onBeforeUnmount(() => {
   clearNear(); k.event.removeListener(map, 'idle', onNearIdle);
   k.event.removeListener(map, 'idle', onSlopeIdle); k.event.removeListener(map, 'zoom_start', slopeHide); slopeOv?.setMap(null);
   k.event.removeListener(map, 'idle', onAgeIdle); k.event.removeListener(map, 'zoom_start', ageHide); ageOv?.setMap(null);
+  acad.dispose(); trade.dispose();
 });
 </script>
 
@@ -570,6 +664,8 @@ onBeforeUnmount(() => {
       <button type="button" :class="{ on: layers.district }" @click="toggleLayer('district')"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5" /><path d="M3.5 9.5h17M3.5 15h17M9.5 3.5v17M15 3.5v17" /></svg><span>지적도</span></button>
       <button type="button" :class="{ on: ageOn }" @click="toggleAge"><svg viewBox="0 0 24 24"><path d="M4 20.5V9l6-4.5V20.5M10 20.5V11h10v9.5M2.5 20.5h19" /><path d="M13 14h1.5M16.5 14H18M13 17h1.5M16.5 17H18M6.5 12h1M6.5 15h1" /></svg><span>노후</span></button>
       <button type="button" :class="{ on: slopeOn }" @click="toggleSlope"><svg viewBox="0 0 24 24"><path d="M2.5 19.5 21.5 6v13.5z" /><path d="M15 19.5v-3.5h3" /></svg><span>경사</span></button>
+      <button type="button" :class="{ on: acadOn }" @click="toggleAcad"><svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z" /></svg><span>학원</span></button>
+      <button type="button" :class="{ on: tradeOn }" @click="toggleTrade"><svg viewBox="0 0 24 24"><path d="M3.5 9.5 5 4.5h14l1.5 5" /><path d="M3.5 9.5a2.8 2.8 0 0 0 5.67 0 2.8 2.8 0 0 0 5.66 0 2.8 2.8 0 0 0 5.67 0" /><path d="M5 12.5v7h14v-7M10 19.5v-4h4v4" /></svg><span>상권</span></button>
       <button type="button" :class="{ on: layerOpen || layers.terrain || layers.traffic || layers.bicycle }" @click="openLayers"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 8 12 13l9.5-5L12 3Z" /><path d="m2.5 12.5 9.5 5 9.5-5M2.5 17l9.5 5 9.5-5" /></svg><span>겹침</span></button>
     </div>
     <div class="kt-g">
@@ -582,13 +678,10 @@ onBeforeUnmount(() => {
       <button v-if="!hasNear()" type="button" :class="{ on: school }" @click="toggleSchool"><svg viewBox="0 0 24 24"><path d="M12 4 2 9l10 5 10-5-10-5Z" /><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5" /></svg><span>교육</span></button>
       <button v-if="hasNear()" type="button" :class="{ on: nearOn }" :title="props.near ? '선정물건 둘레 생활시설' : '지도에 보이는 곳의 생활시설'" @click="toggleNear"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10Z" /><circle cx="12" cy="11" r="2.2" /></svg><span>주변</span></button>
     </div>
-    <div class="kt-g">
-      <button type="button" @click="printMap"><svg viewBox="0 0 24 24"><path d="M7 8V3.5h10V8" /><rect x="3.5" y="8" width="17" height="8" rx="1.5" /><path d="M7 13.5h10v7H7z" /></svg><span>인쇄</span></button>
-    </div>
 
     <!-- 겹쳐 보기 목록(지형도 · 교통 · 자전거) + 그 아래 노후 · 경사 범례(2026-12-02 사용자 — 왼쪽에 두면 지도를 많이 가린다). 위성 단추 높이에서 시작, 목록이 닫혀 있으면 범례가 그 자리.
          겹쳐 보기는 하나만이라 범례도 늘 하나 -->
-    <div v-if="layerOpen || slopeOn || ageOn" class="kt-side" :style="{ top: `${layerTop}px` }" @click.stop>
+    <div v-if="layerOpen || slopeOn || ageOn || acadOn || tradeOn" class="kt-side" :style="{ top: `${layerTop}px` }" @click.stop>
       <div v-if="layerOpen" class="kt-pop kt-layers">
         <b>겹쳐 보기</b>
         <label><input type="checkbox" :checked="layers.terrain" @change="toggleLayer('terrain')" />지형도</label>
@@ -600,6 +693,16 @@ onBeforeUnmount(() => {
         <span v-for="[lo, hi, col, nm] in AGE_CLS" :key="nm" class="r"><i :style="{ background: col }" />{{ nm }}<em>{{ hi > 100 ? `${NOW_Y - lo}년 이전` : lo ? `${NOW_Y - hi}~${NOW_Y - lo}년` : `${NOW_Y - hi}년 이후` }}</em></span>
         <span class="r"><i :style="{ background: AGE_NONE }" />사용승인일 없음<em /></span>
         <small>{{ ageNote || '필지 위 건물 사용승인일 기준' }}</small>
+      </div>
+      <div v-if="acadOn" class="kt-slope">
+        <b>학원가<button type="button" class="kt-x" aria-label="학원가 끄기" @click="toggleAcad">✕</button></b>
+        <span v-for="[, , col, nm] in ACAD_CLS" :key="nm" class="r"><i :style="{ background: col }" />{{ nm }}<em /></span>
+        <small>{{ acadNote || '가까이 모인 학원 5곳 이상 · 이름표는 학원 수(동 1위)' }}</small>
+      </div>
+      <div v-if="tradeOn" class="kt-slope">
+        <b>상권<button type="button" class="kt-x" aria-label="상권 끄기" @click="toggleTrade">✕</button></b>
+        <span v-for="[, , col, nm] in TRADE_CLS" :key="nm" class="r"><i :style="{ background: col }" />{{ nm }}<em /></span>
+        <small>{{ tradeNote || '주요상권 안 상가 수(소상공인시장진흥공단) · 서울 · 인천 · 경기' }}</small>
       </div>
       <div v-if="slopeOn" class="kt-slope">
         <b>경사도<button type="button" class="kt-x" aria-label="경사도 끄기" @click="toggleSlope">✕</button></b>
