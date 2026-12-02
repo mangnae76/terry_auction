@@ -100,7 +100,7 @@ import { areaUnit, aptAreaText, toggleAreaUnit } from '../services/areaUnit';
 import { createMapView, type CardItem, type CardLayer, type DotHandle, type MapView } from '../services/mapView';
 import { REGION_GROUPS } from '../services/regionCodes';
 import { auctionsOfDong } from '../services/auctionNear';
-import { bldCardHtml, bldComboHtml, bldPopHtml, dongCardHtml, pickSide, TRADE_DOT, type SideDir, unitPerPy, type PopFacts, tmVal } from '../services/tradeMarks';
+import { bldCardHtml, bldComboHtml, bldPopHtml, dongCardHtml, ME_PIN_HTML, pickSide, PIN_UP, TRADE_DOT, type SideDir, unitPerPy, type PopFacts, tmVal } from '../services/tradeMarks';
 import TmValToggle from '../components/TmValToggle.vue';
 import { geocodeAddress } from '../services/routeOptimizer';
 import {
@@ -6308,8 +6308,9 @@ const cmpOpenPop = (mv: MapView, r: CmpRow): CardItem => {
   const html = (f: PopFacts) => bldComboHtml(card, bldPopHtml({ name: r.name || r.jibun, kind: `${cmpKind.value} · 전용 ${r.area}㎡`, deals, year: r.buildYear, facts: f }), dir);
   const got = cmpFacts.get(key);
   // 거래 상자는 다른 이름표를 덮지 않는 쪽으로(오른쪽 → 왼쪽 → 아래 → 위, 2026-12-01 사용자)
-  const meP = mv.toPoint(r.point!);
-  const others = meP ? cmpViewRows.value.filter((x) => x.point && cmpKeyOf(x) !== key).map((x) => mv.toPoint(x.point!)).filter((x): x is { x: number; y: number } => !!x) : [];
+  const up = (x: CmpRow, p: { x: number; y: number } | null) => (p && x.mine ? { x: p.x, y: p.y - PIN_UP } : p);   // 선정물건 박스는 핀 위
+  const meP = up(r, mv.toPoint(r.point!));
+  const others = meP ? cmpViewRows.value.filter((x) => x.point && cmpKeyOf(x) !== key).map((x) => up(x, mv.toPoint(x.point!))).filter((x): x is { x: number; y: number } => !!x) : [];
   const el = cmpMapEl.value; dir = meP ? pickSide(meP, others, el ? { w: el.clientWidth, h: el.clientHeight } : undefined) : 'right';
   // 아직 못 받은 건물도 '불러오는 중' 없이 — 목록에 있는 연식 · 엘베를 먼저 보이고, 세대 · 주차는 받는 대로 채운다(2026-12-01 사용자)
   const first: PopFacts = got && got !== 'loading' ? got : { year: r.buildYear || undefined, elevator: cmpElevs.value[key] ?? undefined };
@@ -6318,7 +6319,7 @@ const cmpOpenPop = (mv: MapView, r: CmpRow): CardItem => {
     // 받으면 고른 건물 쪽만 다시(한 판이라 한 번에)
     void getBuildingFacts(cmpAddrOf(r)).then((f) => { const v: PopFacts = f ? { year: f.year, households: f.households, elevator: f.elevator, parking: f.parking } : null; cmpFacts.set(key, v); if (cmpPopKey === key) cmpDrawPick(); }).catch(() => { cmpFacts.set(key, null); if (cmpPopKey === key) cmpDrawPick(); });
   }
-  return { key: `pop:${key}`, at: r.point!, html: html(first), z: 10 };
+  return { key: `pop:${key}`, at: r.point!, html: html(first), z: 10, cls: r.mine ? 'tm-wrap tm-up' : undefined };
 };
 // ===== 지도는 나눠 그린다(2026-12-01 사용자 '지도 느림') — 바탕(원 · 경계 · 점 · 박스 한 판 · 동 카드) / 고른 건물(테두리 · 시설 선 · 거래 상자, tag 'pick') / 낙찰 점(tag 'auc').
 // 건물을 눌러도 바탕은 그대로 두고 고른 건물 쪽만 다시 그린다. 박스는 한 판(mapView.cardLayer)에 — 하나씩 붙이면 하나마다 화면 모양 계산이 돌았다
@@ -6329,8 +6330,9 @@ const cmpClickOf = (key: string) => () => { cmpPopKey = key; if (cmpPick.value =
 const cmpVillaMark = (mv: MapView, r: CmpRow) => {
   const key = cmpKeyOf(r); const on = cmpIsOn(r);
   const click = cmpClickOf(key);
-  // 선정물건 — 빨간 점(파란 실거래 점과 같은 크기 · 꼴, 2026-12-01 사용자)
-  cmpDotH.set(key, { h: mv.dot(r.point!, { ...TRADE_DOT, ...(r.mine ? { color: '#e03131' } : {}), z: r.mine ? 950 : on ? 900 : 20, onClick: click }), mine: r.mine });
+  // 선정물건 — 빨간 핀(실거래분석과 같은 16px, 2026-12-02 사용자 '핀으로 통일' — 빨간 점은 낙찰 후 매도 점과 겹쳤다). 비교 건물은 파란 점
+  if (r.mine) mv.pin(r.point!, { className: 'tm-me-wrap', html: ME_PIN_HTML, onClick: click, z: 950 });
+  else cmpDotH.set(key, { h: mv.dot(r.point!, { ...TRADE_DOT, z: on ? 900 : 20, onClick: click }), mine: false });
   // 이름표는 늘 보인다(③ 평단가 · 연식 · 평수) — 누르면 그 위에 거래 상자까지 한 덩어리로(2026-12-01 사용자)
   if (cmpLevel.value <= CMP_LV_CARD) cmpCardSpec.set(key, { r, click });
 };
@@ -6349,7 +6351,7 @@ const cmpSetCards = () => {
   const mv = cmpMv; if (!mv) return;
   if (!cmpCardLayer) { cmpCardLayer = mv.cardLayer(); cmpCardLayer.onClick((k) => cmpCardSpec.get(k)?.click()); }
   const list: CardItem[] = [...cmpCardSpec.entries()].map(([key, { r }]) => ({
-    key, at: r.point!, z: cmpIsOn(r) ? 2 : 0,
+    key, at: r.point!, z: cmpIsOn(r) ? 2 : r.mine ? 1 : 0, cls: r.mine ? 'tm-wrap tm-up' : undefined,   // 선정물건 박스는 핀 머리 위
     html: bldCardHtml({ rank: cmpRankOf.value.get(key), name: r.name || r.jibun, unitMan: unitPerPy(cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, r.area), priceWon: cmpKind.value === '매매' ? r.saleAvg : r.jeonseAvg, year: r.buildYear, areaM2: r.area, mine: r.mine }),
   }));
   cmpCardLayer.set(list);
@@ -6467,7 +6469,7 @@ const cmpDraw = () => {
     });
   });
   // 조회 전(리스트 없음) — 선정물건 말풍선만 두고 반경(읍면동이면 1km)에 맞춘다
-  if (me && !rows.some((r) => r.mine) && !isApartment.value) mv.dot(me, { ...TRADE_DOT, color: '#e03131', z: 950 });
+  if (me && !rows.some((r) => r.mine) && !isApartment.value) mv.pin(me, { className: 'tm-me-wrap', html: ME_PIN_HTML, z: 950, interactive: false });
   else if (me && !rows.some((r) => r.mine)) {
     const nm = cmpEsc(supName.value || '선정물건');
     mv.pin(me, { className: 'cmp-bub me', html: `<div class="cb"><b><span class="nm" title="${nm}">${nm}</span></b><span>선정물건</span></div>`, z: 500, interactive: false });
@@ -10465,7 +10467,7 @@ const goBack = () => router.back();
                   <KakaoMapTools v-if="cmpTools" :k="cmpTools.k" :map="cmpTools.map" :near="cmpMePoint" />
                   <button v-if="!cmpFs" type="button" class="fs-btn" aria-label="지도 전체화면으로 보기" @click="cmpFs = true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>전체화면</button>
                   <!-- 범례 — 시세분석 지도처럼 왼쪽 아래(2026-11-11) -->
-                  <div :class="['cmp-map-legend', { villa: !isApartment }]" data-dk-skip><TmValToggle v-if="!isApartment" /><span><i class="dot me" />선정물건</span><span><i class="dot" />{{ isApartment ? `비교 ${cmpN}` : '유사빌라' }}</span><span v-if="cmpRange !== 'dong'"><i class="ring dash blue" />반경 {{ (cmpRange as number) >= 1000 ? `${(cmpRange as number) / 1000}km` : `${cmpRange}m` }}</span></div>
+                  <div :class="['cmp-map-legend', { villa: !isApartment }]" data-dk-skip><TmValToggle v-if="!isApartment" /><span><svg v-if="!isApartment" class="leg-pin" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" stroke="#fff" stroke-width="1.5" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg><i v-else class="dot me" />선정물건</span><span><i class="dot" />{{ isApartment ? `비교 ${cmpN}` : '유사빌라' }}</span><span v-if="cmpRange !== 'dong'"><i class="ring dash blue" />반경 {{ (cmpRange as number) >= 1000 ? `${(cmpRange as number) / 1000}km` : `${cmpRange}m` }}</span></div>
                   <p v-if="!cmpRows.some((r) => r.point)" class="cmp-wait">{{ supLoaded ? `${cmpN} 위치를 찾는 중입니다…` : '실거래를 받는 중입니다…' }}</p>
                 </div>
                 <aside v-if="cmpFs" class="cmp-fs-list">
@@ -13566,7 +13568,7 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 .cmp-map-legend .lg-main { padding: 3px 10px 3px 9px; margin-right: -10px; border-radius: 7px 0 0 7px; background: rgba(0, 0, 0, .45); font-weight: 700; }
 .cmp-map-legend .lg-sub { display: inline-flex; align-items: center; gap: 9px; padding: 3px 9px 3px 10px; border-radius: 0 7px 7px 0; background: rgba(255, 255, 255, .11); border: 1px solid rgba(255, 255, 255, .24); border-left-width: 2px; }
 .cmp-map-legend .lg-sub, .cmp-map-legend .lg-sub span { color: rgba(255, 255, 255, .85) !important; }
-.cmp-map-legend .leg-pin { flex: none; margin-right: 4px; vertical-align: -2px; }   /* 빌라 — 선정물건은 지도와 같은 빨간 핀(2026-12-01) */
+.cmp-map-legend .leg-pin { flex: none; margin-right: 0; vertical-align: -2px; }   /* 빌라 — 선정물건은 지도와 같은 빨간 핀(2026-12-01) */
 .cmp-legend { margin: 0 2px 12px; font-size: 12px; color: #9ca3af; }
 .cmp-ic { margin-right: 6px; }
 .sup-tbl .adm-table td.cmp-place { white-space: normal; word-break: keep-all; }   /* 긴 시설 이름은 잘리지 않고 줄을 바꾼다 */
