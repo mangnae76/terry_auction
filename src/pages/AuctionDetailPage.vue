@@ -13523,6 +13523,7 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 .cmp-map-box { position: relative; isolation: isolate; }   /* 지도 도구 막대 · 전체화면 단추 · 범례의 기준 — 전체화면에서도 위 남색 띠 아래부터(시세분석처럼) */
 .cmp-map.fs .cmp-map-box { grid-column: 1 / -1; grid-row: 2; min-height: 0; }
 .cmp-map.fs .cmp-map-in { height: 100%; }
+.cmp-map.fs .tmo { left: 468px; top: 12px; z-index: 600; }   /* 숫자 · 연도 상자 — 전체화면에선 떠 있는 왼쪽 목록(456px) 뒤에 깔려 안 보였다. 목록 바로 오른쪽 · 맨 앞(2026-12-03 사용자) */
 .cmp-fs-top { grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; gap: 14px; padding: 0 14px; background: #213366; color: #fff; }
 .cmp-fs-top b { font-size: 14px; font-weight: 800; color: #fff; }
 .cmp-fs-top b small { margin-left: 8px; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, .72); }
