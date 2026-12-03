@@ -84,7 +84,7 @@ export const bldPopHtml = (o: { name: string; kind: string; deals: PopDeal[]; ye
 
 /** 동 평균 카드(줌을 많이 뺐을 때) — 랭킹지도 카드와 같은 느낌: 위 파란 칸 ① 등수 · 동 이름 · 평균 평단가, 아래 거래 수. 내 동은 테두리 굵게 */
 export const dongCardHtml = (o: { rank: number; name: string; unitMan: number; priceWon?: number; n: number; mine?: boolean }) =>
-  `<div class="tm-dong${o.mine ? ' mine' : ''}"><div class="nm">${o.rank ? `<i>${o.rank}</i>` : ''}${esc(o.name)}</div><div class="v">${valText(o.unitMan, o.priceWon)}</div><div class="n">거래 ${o.n.toLocaleString('ko-KR')}건</div></div>`;
+  `<div class="tm-dong${o.mine ? ' mine' : ''}" title="${esc(o.name)}"><div class="v">${o.rank ? `<i class="rk">${o.rank}</i>` : ''}${valText(o.unitMan, o.priceWon)}</div><div class="n">거래 ${o.n.toLocaleString('ko-KR')}건</div></div>`;
 
 /** 누른 건물 — 이름표(꼬리 왼쪽 아래가 점) 오른쪽에 거래 상자를 붙인 한 덩어리 */
 /** dir — 거래 상자를 이름표의 어느 쪽에 붙일지(다른 이름표를 덮지 않는 쪽, 부르는 쪽이 고른다) */
@@ -151,6 +151,8 @@ const CSS = [
   '.tm-dong{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;flex-direction:column;min-width:80px;border:1.5px solid #2b6df3;border-radius:7px;background:#fff;white-space:nowrap;font-family:inherit;text-align:center}',
   '.tm-dong .nm{position:relative;display:flex;align-items:center;justify-content:center;padding:4px 18px 0;line-height:15px;background:#2b6df3;color:#dce7ff;font-size:11.5px !important;font-weight:700;border-radius:5px 5px 0 0}',
   '.tm-dong .nm i{position:absolute;left:4px;top:5px;display:grid;place-items:center;width:13px;height:13px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:9.5px !important;line-height:13px;font-weight:800}',
+  '.tm-dong .v{display:flex;align-items:center;justify-content:center;border-radius:5px 5px 0 0;padding-top:4px !important}',   /* 동 이름 줄도 뺐다 — 지도 바탕에 동 이름이 나온다(2026-12-03 사용자) */
+  '.tm-dong .v i.rk{flex:none;display:grid;place-items:center;width:16px;height:16px;margin-right:4px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:12px !important;line-height:16px;font-weight:800}.tm-dong.mine .v i.rk{color:#e03131}',
   '.tm-dong .v{padding:0 8px 4px;background:#2b6df3;color:#fff;font-size:16px !important;font-weight:800;font-variant-numeric:tabular-nums}',
   '.tm-dong .n{padding:3px 8px 4px;font-size:12px !important;font-weight:700;color:#111827}',
   '.tm-card:hover .py,.tm-combo .tm-card .py{color:#1747b8}',
