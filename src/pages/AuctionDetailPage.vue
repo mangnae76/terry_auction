@@ -3891,7 +3891,7 @@ const DM_ROW3: DmTipKey[] = ['gTurn', 'gBurden', 'gClear', 'gAbsorb'];
 /** 말풍선 라벨 끝의 '!' 는 '사용자가 직접 해야 하는 일' 표시 — 초록으로 보여 준다 */
 const tipAct = (label: string) => label.endsWith('!');
 const tipLabel = (label: string) => label.replace(/!$/, '');
-/** 수요지표 ⓘ — 웹 읍면동 수급분석과 같은 글(합격선 '1.5% 이상 적합' 등, 2026-11-13 사용자). 등급 A~C 글은 뺐다 */
+/** 수요지표 ⓘ — 웹 읍면동 수급분석과 같은 글(합격선 '3% 이상 적합' 등 — 빌라 1.5% → 3%는 2026-12-03). 등급 A~C 글은 뺐다 */
 const dmTipWhat = computed(() => (isApartment.value ? '아파트' : '연립·다세대'));
 const dmTipData = computed<Record<string, { arrow: string; rows: Array<[string, string]> }>>(() => ({
   deal: { arrow: '12%', rows: [

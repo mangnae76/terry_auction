@@ -6,7 +6,7 @@ export type DemandMetric = 'turnover' | 'absorb' | 'burden' | 'clear';
 
 /** a = A 경계, b = B 경계. higher = 클수록 좋다 */
 export const DEMAND_GRADE_RULES: Record<DemandMetric, { a: number; b: number; higher: boolean }> = {
-  turnover: { a: 3, b: 1.5, higher: true },   // 연간 회전율(%) — A 3%↑ · B 1.5%↑
+  turnover: { a: 5, b: 3, higher: true },   // 연간 회전율(%) — A 5%↑ · B 3%↑(빌라 합격선 1.5% → 3%, 2026-12-03 사용자)
   absorb: { a: 180, b: 120, higher: true },   // 연간 매물 소화율(%) — A 180%↑ · B 120%↑
   burden: { a: 3, b: 5, higher: false },      // 매물율(%) — A 3%↓ · B 5%↓
   clear: { a: 6, b: 10, higher: false },      // 매물 소화기간(개월) — A 6↓ · B 10↓(소화율 120% 와 같은 선 = 1,200 ÷ 120, 2026-11-10)
@@ -22,7 +22,7 @@ export const demandGradeOf = (metric: DemandMetric, ready: boolean, value: numbe
 
 /** 거래 회전율 합격선(연 %) — 아파트는 3%: 수도권 아파트 연 회전율이 2022년 0.56~1.66% · 2023년 1.76~3.23%(직방)라 3% 넘으면 평균 이상.
  *  전국 7.9%(2020)는 활황기 전국 값이라 수도권 기준으론 높다 — 5% → 3%(2026-11-10 사용자 결정). 지역 수치는 ⓘ 표(APT_TURNOVER_STATS)에.
- *  8% 이상(300세대에 월 2건, 2020 활황기 전국 평균)은 매우 활발. 빌라 · 그 밖은 엑셀 기준 그대로(1.5%, 공식 통계 아님) */
+ *  8% 이상(300세대에 월 2건, 2020 활황기 전국 평균)은 매우 활발. 빌라 · 그 밖도 3%(예전 엑셀 1.5% → 2026-12-03 사용자 확정) */
 export const APT_TURNOVER_LINE = 3;
 export const APT_TURNOVER_HOT = 8;
 /** 아파트 회전율 ⓘ 단계 — 선마다 어느 해 · 어느 지역 수준인지(APT_TURNOVER_STATS 와 직방 전국 값) */
@@ -53,10 +53,10 @@ export const DEMAND_PASS_TEXT: Record<DemandMetric, string> = {
   burden: `${DEMAND_GRADE_RULES.burden.b}% 이하 적합`,
 };
 
-/** 막대 뒤 합격선 글 — 아파트 회전율만 3%(빌라 1.5%) */
+/** 막대 뒤 합격선 글 — 회전율은 아파트 · 빌라 모두 3% */
 export const demandPassText = (m: DemandMetric, apt = false, complex = false) => (m === 'turnover' ? `${turnoverLineOf(apt)}% 이상 적합` : m === 'burden' && complex ? `${COMPLEX_BURDEN_LINE}% 이하 적합` : DEMAND_PASS_TEXT[m]);
 
-/** 종합 의견 — 매물(소화기간 10개월 · 매물율 5% 선) × 거래(회전율 1.5% 선, 아파트 3%) 네 칸. 등급 대신 한 줄(2026-11-10 사용자 시안 'Level 3 · 저매물 / 저거래').
+/** 종합 의견 — 매물(소화기간 10개월 · 매물율 5% 선) × 거래(회전율 3% 선, 아파트 · 빌라 같음) 네 칸. 등급 대신 한 줄(2026-11-10 사용자 시안 'Level 3 · 저매물 / 저거래').
  *  (2026-11-12 바뀜) 매물 많고 적음은 매물율 하나로 본다 — 소화기간은 매물율 ÷ 회전율 × 12 라 따로 세지 않고 결론 끝에 참고로. 매물율이 없을 때만 소화기간으로.
  *  소화기간 = 1,200 ÷ 소화율 이라 소화율로 받는다(거래 0건이면 소화율 0 → 고매물). 선은 DEMAND_PASS_TEXT 와 같은 합격선. 값이 없으면 null */
 // (예전 11-10: 매물율 · 소화기간 둘 중 하나만 넘어도 고매물 → 11-12 사용자가 매물율 하나로 바꿈)
@@ -70,7 +70,7 @@ export const demandOpinionOf = (absorb: number, turnover: number, ready: boolean
   const lowListing = burden > 0 ? burden <= burdenLine : clearMonths <= clearLine;
   const highDeal = turnover >= tLine;
   const over = burden > burdenLine * 2 || (!(burden > 0) && clearMonths > clearLine * 2);
-  // 거래가 얼마나 활발한지 한 낱말 — 아파트 3~5% 다소 · 5~8% · 8%↑ 매우(ⓘ 단계와 같다), 빌라 1.5~3% 다소 · 3%↑
+  // 거래가 얼마나 활발한지 한 낱말 — 아파트 3~5% 다소 · 5~8% · 8%↑ 매우(ⓘ 단계와 같다), 빌라 3~5% 다소 · 5%↑
   const lively = apt
     ? (turnover >= APT_TURNOVER_HOT ? '매우 활발' : turnover >= 5 ? '활발' : '다소 활발')
     : (turnover >= DEMAND_GRADE_RULES.turnover.a ? '활발' : '다소 활발');
@@ -106,7 +106,7 @@ export const demandTip = (metric: DemandMetric, what: string, apt = false, compl
     ['의미', `${what} 중 1년에 몇 %가 손바뀜되나`],
     ['기준', `${turnoverLineOf(apt)}% 이상 적합 · 미만 부적합`],
     ...(apt ? [...APT_TURNOVER_STEPS, ...APT_TURNOVER_STATS]
-      : [['참고', `${DEMAND_GRADE_RULES.turnover.b}%는 업계에서 쓰는 기준(공식 통계 아님)`] as [string, string]]),
+      : [['참고', '아파트와 같은 선'] as [string, string]]),
   ],
   absorb: [
     ['공식', '12개월 거래량 ÷ 총 매물수 × 100'],
