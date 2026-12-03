@@ -48,3 +48,14 @@ export const getBuildingFacts = async (address: string): Promise<BuildingFacts |
     return null;
   }
 };
+
+/** 동 묶음에서만 꺼낸다(받지 않는다) — 묶음이 없는 동이면 undefined, 묶음에 없는 지번(세대 없는 건물)이면 null.
+ *  손품조사 표 · 지도 엘베를 건물마다 대장 부르지 않고 바로 채운다(2026-12-04 사용자 '받으면 엘베 항상 보이게') */
+export const bundleFacts = async (bCode10: string, jibun: string): Promise<BuildingFacts | null | undefined> => {
+  const bun = await bundleOf(bCode10);
+  if (!bun) return undefined;
+  const lot = bun.b?.[jibunKeyOf(jibun)];
+  return lot ? fromLot(lot) : null;
+};
+/** 주소의 동 코드(10자리) — 카카오(이 브라우저에 저장) */
+export const bCode10Of = async (address: string) => (await resolveRegionFromAddress(address).catch(() => null))?.bCode10 ?? '';

@@ -22,7 +22,7 @@ import { getComplexAreas, type ComplexAreas } from '../services/complexAreas';
 import { areaUnit, aptAreaText } from '../services/areaUnit';
 import { browserCacheGet, browserCachePut } from '../services/browserCache';
 import { geocodeAddress } from '../services/routeOptimizer';
-import { getBuildingFacts } from '../services/buildingFacts';
+import { bCode10Of, bundleFacts, getBuildingFacts } from '../services/buildingFacts';
 import { tradeWindowOf } from '../services/publicDataApi';
 import { createMapView, type CardLayer, type DotHandle, type DotStyle, type LatLng, type MapView } from '../services/mapView';
 import { bldCardHtml, bldComboHtml, bldPopHtml, declutterCards, dongCardHtml, lastDealYear, pickSide, PIN_UP, tmVal, tmYear, TM_CARD_LEVEL, type PopDeal, type PopFacts, type PopSec } from '../services/tradeMarks';
@@ -187,6 +187,22 @@ const units = ref<Record<string, ApartUnit[]>>({});
 const elevs = ref<Record<string, number | null>>({});
 const progress = ref({ done: 0, total: 0 });
 const lotAddr = (umd: string, jibun: string) => `${region.value?.sido ?? ''} ${region.value?.sigungu ?? ''} ${umd} ${jibun}`.trim();
+/** 엘베를 건축물대장 동 묶음(새벽 작업)에서 바로 채운다 — 동마다 한 번 읽고, 다 모아 한 번에 넣는다(2026-12-04 사용자 '엘베 항상 보이게').
+ *  묶음이 아직 없는 동은 그대로 두고(엘베 필터를 켜면 그때 하나씩 받는다), 묶음에 없는 지번(세대 없는 건물)은 '-' */
+const umdCode = new Map<string, Promise<string>>();
+const fillElevsFromBundle = async (lots: Array<[string, string]>, alive: () => boolean) => {
+  const got: Record<string, number | null> = {};
+  const myUmd = region.value?.dong ?? ''; const myCode = region.value?.bCode10 ?? '';
+  await Promise.all(lots.map(async ([j, umd]) => {
+    let code = umd === myUmd ? myCode : '';
+    if (!code) { let p = umdCode.get(umd); if (!p) { p = bCode10Of(lotAddr(umd, j)); umdCode.set(umd, p); } code = await p; }
+    if (!code) return;
+    const f = await bundleFacts(code, j);
+    if (f === undefined || (f === null && j in elevs.value)) return;   // 묶음에 없는 지번은 이미 받은 값을 덮지 않는다
+    if (elevs.value[j] !== (f ? f.elevator : null)) got[j] = f ? f.elevator : null;
+  }));
+  if (alive() && Object.keys(got).length) elevs.value = { ...elevs.value, ...got };
+};
 const limit = async <T>(items: T[], n: number, fn: (x: T) => Promise<void>, id: number, alive: () => boolean = () => id === runId) => {
   let i = 0;
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
@@ -233,6 +249,8 @@ const enrichNow = async (id: number) => {
   // 공시가 호실 — 빈 목록(예전에 받다 실패한 것)은 저장값을 쓰지 않고 다시 받는다. 큰 단지(1,500세대)에서 한 번 실패하면 '공시가 없음'이 계속 남았다(2026-11-11)
   units.value = { ...Object.fromEntries(Object.entries(cache?.units ?? {}).filter(([, v]) => v && v.length)), ...units.value };
   const lots = [...new Map(periodRows.value.filter((x) => x.jibun).map((x) => [x.jibun, x.umdNm])).entries()];
+  await fillElevsFromBundle(lots, () => id === runId);
+  if (id !== runId) return;
   // 새로 받은 값은 모았다가 0.5초마다 한 번에 넣는다
   const got = { spots: {} as Record<string, Spot>, elevs: {} as Record<string, number | null>, units: {} as Record<string, ApartUnit[]>, done: 0 };
   let flushTimer = 0;
@@ -489,8 +507,9 @@ watch([aucOn, () => region.value?.dong, loadedMonths], async ([on, d]) => {
   if (my !== aucRun || region.value?.dong !== d) return;
   if (Object.keys(pend.units).length) { units.value = { ...units.value, ...pend.units }; pend.units = {}; }
   aucReady.value = true;
-  // 2) 엘베(표 칸) — 엘베 필터를 걸었을 때만(2026-12-04, 위와 같은 까닭)
-  if (!elevPick.value) return;
+  // 2) 엘베(표 칸) — 동 묶음에서 바로, 묶음이 없는 건물은 엘베 필터를 걸었을 때만 대장에서(2026-12-04)
+  await fillElevsFromBundle(lots.map((j) => [j, d as string] as [string, string]), () => my === aucRun);
+  if (!elevPick.value || my !== aucRun) return;
   await limit(lots.filter((j) => !(j in elevs.value)), 10, async (j) => {
     pend.elevs[j] = await getBuildingFacts(lotAddr(d as string, j)).then((f) => (f ? f.elevator : null)).catch(() => null);
   }, id, () => my === aucRun);
