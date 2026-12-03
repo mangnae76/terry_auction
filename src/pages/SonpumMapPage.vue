@@ -19,6 +19,8 @@ import AuctionDetailPage from './AuctionDetailPage.vue';
 import AgencyTable from '../components/AgencyTable.vue';
 import InfoTip from '../components/InfoTip.vue';
 import PhotoGrid from '../components/PhotoGrid.vue';
+import PhotoCountMark from '../components/PhotoCountMark.vue';
+import chevronDownIcon from '../assets/icones/chevron-down (1).png';
 import { placeRatioLabel, walkMinOf } from '../services/complexCompare';
 import RangeInputBox from '../components/RangeInputBox.vue';
 import type { TipRow } from '../services/tipRows';
@@ -610,6 +612,10 @@ const bldRows = computed(() => { const f = facts.value; if (!f || f === 'loading
 const closeDetail = () => { detailJ.value = ''; pickedJ.value = ''; };
 // ===== 사진(시안) — 고정카드 '사진 N' 칩을 누르면 상세판 자리에 본건사진 · 기타사진. 올리기 · 붙여넣기 · 지우기는 손품조사 본건사진 함수 그대로 =====
 const photoOpen = ref(false);
+/** 상세 사진 칸 접기 — 고른 것은 이 브라우저에 남긴다(다른 물건 · 새로 열어도 그대로) */
+const PHOTO_FOLD_KEY = 'smp.photoFold';
+const photoFold = ref((() => { try { return localStorage.getItem(PHOTO_FOLD_KEY) === '1'; } catch { return false; } })());
+const togglePhotoFold = () => { photoFold.value = !photoFold.value; try { localStorage.setItem(PHOTO_FOLD_KEY, photoFold.value ? '1' : '0'); } catch { /* 이 창에서만 */ } };
 const photoBig = ref('');
 const photoList = computed<string[]>(() => ((detEngine.value?.propertyPhotos ?? []) as Array<{ url: string }>).map((p) => p.url));
 const onPhotoEv = () => { photoOpen.value = !photoOpen.value; photoBig.value = ''; if (photoOpen.value) closeDetail(); };
@@ -950,15 +956,17 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         <div class="smp-d-head"><div class="smp-d-t"><b class="smp-d-nm">{{ dName === detailJ ? dAddr : `${dAddr} ${dName}` }}</b><span v-if="dUnit" class="smp-d-unit">{{ dUnit }}</span><span v-if="detailJ && detailJ === String(E?.lot ?? '')" class="smp-d-me">선정</span></div><button type="button" class="smp-d-x" aria-label="닫기" @click="closeDetail">×</button></div>
         <!-- 선정물건이면 탭 위에 본건사진 + 기타사진(올리기 · 붙여넣기 · 지우기는 손품조사 본건사진 함수 그대로) -->
         <div v-if="detEngine && detailJ && detailJ === String(E?.lot ?? '')" class="smp-d-photo">
-          <div class="smp-ph-head"><b>본건사진 + 기타사진</b><small>{{ photoList.length }}장</small></div>
+          <button type="button" class="smp-ph-head smp-ph-fold" :aria-expanded="!photoFold" @click="togglePhotoFold"><b>본건사진 + 기타사진</b><PhotoCountMark :n="photoList.length" /><img :src="chevronDownIcon" :class="['smp-chev', { 'smp-up': photoFold }]" alt="" /></button>
+          <template v-if="!photoFold">
           <input v-model="photoInput" type="text" class="smp-ph-in" placeholder="링크 또는 이미지 붙여넣기" title="링크는 엔터, 이미지는 붙여넣기" @keydown.enter.prevent="detEngine.addExteriorUrl()" @paste="detEngine.pasteImageInto($event, 'exterior')">
           <p v-if="detEngine.floorPlanUploading" class="smp-ph-note">업로드 중…</p>
           <p v-if="detEngine.exteriorErrMsg || detEngine.floorPlanErrMsg" class="smp-ph-err">{{ detEngine.exteriorErrMsg || detEngine.floorPlanErrMsg }}</p>
           <PhotoGrid class="smp-pg" :items="photoList" :src="detEngine.photoSrc" :broken="detEngine.brokenImages" alt="본건사진" @open="(u: string) => { photoBig = u; }" @error="detEngine.onImageError" @remove="(i: number) => detEngine && detEngine.removePropertyPhoto(detEngine.propertyPhotos[i])" @add="detEngine.pickPhotoFor('exterior')" />
           <div v-if="photoBig" class="smp-ph-big" title="누르면 닫힘" @click="photoBig = ''"><img :src="detEngine.photoSrc(photoBig) || photoBig" alt="본건사진 크게"></div>
+          </template>
         </div>
         <nav class="smp-d-tabs">
-          <button v-for="t in ([['loc', '입지', !!locDetail], ['deal', '실거래', true], ['nak', '낙찰', aucOn], ['bld', '건물', true]] as const)" :key="t[0]" type="button" :class="{ 'smp-on': dTab === t[0] }" :disabled="!t[2]" :title="t[2] ? '' : t[0] === 'nak' ? '운영 전용' : '입지비교에 없는 빌라'" @click="dTab = t[0]"><InfoTip v-if="t[0] === 'loc'" float :rows="LOC_TIP" align="start">{{ t[1] }}</InfoTip><template v-else>{{ t[1] }}</template></button>
+          <button v-for="t in ([['loc', '입지', !!locDetail], ['deal', '실거래', true], ['nak', '낙찰', aucOn], ['bld', '건물', true]] as const)" :key="t[0]" type="button" :class="{ 'smp-on': dTab === t[0] }" :disabled="!t[2]" :title="t[2] ? '' : t[0] === 'nak' ? '운영 전용' : '입지비교에 없는 빌라'" @click="dTab = t[0]">{{ t[1] }}<span v-if="t[0] === 'loc'" class="smp-tabtip" @click.stop><InfoTip float :rows="LOC_TIP" align="end" /></span></button>
         </nav>
         <div v-if="dTab === 'loc' && locDetail" class="smp-d-body">
           <!-- 손품조사 입지창(cmp-pop) 표 꼴 — 조건 · 가장 가까운 곳(노선 · 학원 수 비율) · 직선거리 · 도보 · 점수 · 비중 -->
@@ -1007,7 +1015,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 
       <!-- ===== 사진(시안) — 본건사진 + 기타사진 ===== -->
       <div v-if="photoOpen && detEngine" class="smp-photo">
-        <div class="smp-ph-head"><b>본건사진 + 기타사진</b><small>{{ photoList.length }}장</small><button type="button" class="smp-d-x" aria-label="닫기" @click="photoOpen = false">×</button></div>
+        <div class="smp-ph-head"><b>본건사진 + 기타사진</b><PhotoCountMark :n="photoList.length" /><button type="button" class="smp-d-x" aria-label="닫기" @click="photoOpen = false">×</button></div>
         <input v-model="photoInput" type="text" class="smp-ph-in" placeholder="링크 또는 이미지 붙여넣기" title="링크는 엔터, 이미지는 붙여넣기" @keydown.enter.prevent="detEngine.addExteriorUrl()" @paste="detEngine.pasteImageInto($event, 'exterior')">
         <p v-if="detEngine.floorPlanUploading" class="smp-ph-note">업로드 중…</p>
         <p v-if="detEngine.exteriorErrMsg || detEngine.floorPlanErrMsg" class="smp-ph-err">{{ detEngine.exteriorErrMsg || detEngine.floorPlanErrMsg }}</p>
@@ -1389,6 +1397,9 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-d-t { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
 .smp-d-t b { font-size: 16px; font-weight: 800; }
 .smp-d-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* 상세 제목 — '검암동 657-5 상이파크빌' 한 덩어리, 이름과 같은 크기 · 색(12-03 사용자) */
+.smp-ph-fold { width: 100%; border: 0; background: transparent; padding: 0; font-family: inherit; text-align: left; cursor: pointer; align-items: center; }
+.smp-chev { margin-left: auto; width: 14px; height: 14px; transition: transform .15s; }
+.smp-chev.smp-up { transform: rotate(180deg); }
 .smp-d-photo { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #eef1f6; }
 .smp-d-me { flex: none; height: 18px; padding: 0 5px; border-radius: 4px; background: #e03131; color: #fff; font-size: 12px; display: inline-flex; align-items: center; }   /* 시안 — 선정물건이면 '선정' */
 .smp-d-head small { font-size: 12px; color: #6b7280; }
@@ -1407,6 +1418,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-d-tabs { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid #e3e8f0; }
 .smp-d-tabs button { position: relative; height: 40px; border: 0; background: transparent; font-family: inherit; font-size: 15px; color: #6b7280; cursor: pointer; }
 .smp-d-tabs button.smp-on { font-weight: 800; color: #18213a; }
+.smp-tabtip { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; }   /* 입지 탭 ⓘ — 탭 오른쪽 끝(글자와 떨어져 탭을 누르기 쉽게, 12-04 사용자) */
+.smp-d-photo :deep(.adp-photo-mark), .smp-photo :deep(.adp-photo-mark) { display: inline-flex; align-items: center; margin-left: 5px; padding: 1px 7px; border-radius: 999px; background: #e4f6ea; color: #1f7a45; font-size: 12px; font-weight: 800; }   /* 사진 장수 — 웹 사진 카드와 같은 초록 동그라미 */
 .smp-d-tabs button.smp-on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #18213a; }
 .smp-d-tabs button:disabled { color: #c3c9d4; cursor: not-allowed; }
 .smp-d-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
