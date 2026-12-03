@@ -301,11 +301,12 @@ const locWho = computed(() => (room.value ? String(detEngine.value!.whoTextOf(ro
 watch([() => room.value?.id, step], () => { if (step.value === 'loc') void fitWho(); }, { immediate: true });
 const locConds = computed(() => (room.value ? (room.value.conditions as string[]).join(' · ') : '방수를 고르세요'));
 type LocDeal = { kind: string; price: number; areaM2: number; contractDate: string; floor: string };
-/** 최근 매매 한 건 — 선정물건은 입지 자료에 없으면 지도 박스와 같은 자료(같은 건물 실거래)로(한 화면 숫자 맞추기, 12-03) */
+/** 최근 매매 한 건 — 선정물건은 입지 자료에 없으면 지도 박스와 같은 자료(필터를 거친 같은 건물 매매)로(한 화면 숫자 맞추기, 12-03 · 12-04) */
 const lastSaleOf = (r: any): LocDeal | null => {
   const d = ((r.deals ?? []) as LocDeal[]).filter((x) => x.kind !== '전세').sort((a, b) => b.contractDate.localeCompare(a.contractDate))[0];
   if (d || !r.mine) return d ?? null;
-  const m = allRows.value.filter((x) => x.same && x.group === '매매').sort((a, b) => b.contractDate.localeCompare(a.contractDate))[0];
+  // 필터를 거친 거래(지도 선정물건 박스와 같은 자료) — '같은층'이면 같은 건물도 내 층만. 걸러지지 않은 전체를 쓰면 지도는 '거래없음'인데 목록엔 다른 층 값이 나왔다(12-04 사용자)
+  const m = ((E.value?.kindRows ?? []) as PriceRow[]).filter((x) => x.same && x.group === '매매' && !E.value?.isOff(x)).sort((a, b) => b.contractDate.localeCompare(a.contractDate))[0];
   return m ? { kind: '매매', price: m.price, areaM2: m.areaM2, contractDate: m.contractDate, floor: String(m.floorNo) } : null;
 };
 const locLast = (r: any) => { const d = lastSaleOf(r); if (!d) return '거래없음'; return tmVal.value === 'price' ? won(d.price) : man(d.price / (d.areaM2 / PY)); };
