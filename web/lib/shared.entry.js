@@ -234,6 +234,7 @@ import AdminRegionDemandPage from '../../src/pages/AdminRegionDemandPage.vue';
 import AdminDongTradePage from '../../src/pages/AdminDongTradePage.vue';
 import AdminCaseTradePage from '../../src/pages/AdminCaseTradePage.vue';
 import SonpumAnalysisPage from '../../src/pages/SonpumAnalysisPage.vue';
+import SonpumMapPage from '../../src/pages/SonpumMapPage.vue';
 const ADMIN_SCREENS = {
   ranking: ['/trade-stats', TradeStatsPage],
   kb: ['/admin/housing-index', HousingIndexPage],
@@ -246,6 +247,7 @@ const ADMIN_SCREENS = {
   son: ['/admin/dong-son', AdminDongTradePage, { sonMode: true }],
   /* 선정물건 › 손품조사 — 그 물건으로(사건 카드 · 수요분석 · 시세분석 · 손품결론) */
   sonItem: ['/admin/sonpum', SonpumAnalysisPage],
+  sonMap: ['/admin/sonmap', SonpumMapPage],   // 손품조사1 — 손품 지도 화면(2026-12-03 시안 D안)
 };
 export const hasAppAdminScreen = (key) => !!ADMIN_SCREENS[key];
 /* 시장분석 › 매각분석 › 낙찰가예측(운영) — 기일 목록 · 사건 차트 조회수로 사건마다 팔릴 확률 · 인원 · 낙찰가를 내고 채점(2026-11-14) */

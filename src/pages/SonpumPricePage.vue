@@ -7,7 +7,7 @@ import { userMessage } from '../services/userMessage';
 // 손품조사 › 시세분석 — 선정물건 둘레(반경) · 비슷한 조건(유사도)의 실거래로 「실거래가 예상」을 낸다.
 // 위→아래: ⓪ 조회 줄 → Ⓐ 실거래가 예상 띠 → Ⓑ 지도 · 조건 줄 · 유사물건 표 → Ⓒ 시세종합 → Ⓓ 호가 입력.
 // 셈은 services/priceAnalysis.ts, 이 화면은 자료를 모으고 그린다. 고른 조건 · 결과는 물건(marketPicks)에 남아 손품결론이 읽는다.
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, watch, type Ref, shallowRef, markRaw } from 'vue';
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, reactive, ref, watch, type Ref, shallowRef, markRaw } from 'vue';
 import type { AuctionDetail, MarketPickRow, MarketPicks, PriceView } from '../types/auction';
 import { analyzeAddress, floorOfHo, pickCaseTrade, type CasePropertyType, type CaseTradeResult, type CaseTradeRow } from '../services/caseTradeAnalysis';
 import {
@@ -48,7 +48,8 @@ import { loadUserPrefs } from '../services/userPrefsRepository';
  *  폰 폭에 맞춰 지도는 접어 두고(한 줄 '지도 보기'), 거르기는 반경 · 거래 · 엘베 · 층 · 기준 → 바로 아래 면적 · 건축 막대 차례로 쌓는다. 전체화면은 없다 */
 /** dongOnly — 시세예측 지역으로(동까지만, 기준 물건 없음, 2026-11-29 시안 v7): 반경은 동전체 · 기준은 직접범위 · 층은 층별, 선정물건 줄 · 핀 없음, 결론은 '○○동 시세' */
 /** aucTab — 시세예측 › 낙찰사례(운영 전용, 2026-11-29 시안 v7): 같은 지도 · 필터 위에 결론 · 표만 낙찰로 */
-const props = defineProps<{ auction: AuctionDetail; kind: CasePropertyType; loose?: boolean; months?: number; app?: boolean; dongOnly?: boolean; aucTab?: boolean }>();
+/** shell — 손품조사1(손품 지도 화면, 2026-12-03): 이 화면을 지도 엔진으로만 쓴다. 지도만 보이고, 왼쪽 판(SonpumMapPage)이 'sonEngine' 으로 값을 읽고 바꾼다 */
+const props = defineProps<{ auction: AuctionDetail; kind: CasePropertyType; loose?: boolean; months?: number; app?: boolean; dongOnly?: boolean; aucTab?: boolean; shell?: boolean }>();
 // 칩 · 범례 — 선정물건 손품조사는 '선정물건', 시장분석 › 시세예측(주소로 조회)은 '조회물건'(2026-11-14 사용자 — '검색주소'는 알아보기 어려웠다)
 /** 시세예측 — 물건으로는 '유사 실거래', 지역으로(동 전체)는 그냥 '실거래'(2026-11-29 사용자) */
 const simWord = computed(() => (props.dongOnly ? '실거래' : '유사 실거래'));
@@ -1692,7 +1693,7 @@ onMounted(() => { window.addEventListener('resize', onResize); void run(); });
 // ===== 웹 — 지도 전체화면(C안, 2026-11-05): 왼쪽 지도 · 오른쪽 고정 칸(결론 · 조건 · 유사물건 목록). 이 상자를 body 로 옮겨 화면을 채운다 =====
 /* 전체화면은 새로고침 · 다른 물건에서도 그대로(고른 보기는 남긴다) — 닫기를 눌러야 풀린다 */
 const FS_KEY = 'son.price.fs';
-const fs = ref(webEmbed && !props.app && (() => { try { return localStorage.getItem(FS_KEY) === '1'; } catch { return false; } })());
+const fs = ref(!props.shell && webEmbed && !props.app && (() => { try { return localStorage.getItem(FS_KEY) === '1'; } catch { return false; } })());
 /** 웹 손품조사 — 결론 머리(제목 줄 + 네 칸)는 CSS sticky 라 시세분석 상자(.pa) 안에서만 붙는다.
  *  아래 호실 예상가 · 호가매물(손품조사 화면의 다른 칸)까지 붙어 있게(2026-11-13 사용자 '끝까지'), 상자가 끝나면 화면에 고정하고
  *  시세분석 탭의 마지막 칸이 끝날 때 함께 밀려 올라간다. 시장분석(그 아래 칸이 없다)은 CSS sticky 그대로 */
@@ -1791,12 +1792,26 @@ watch(mapOpen, async (on) => {
 
 const onPubInput = (e: Event) => { typedPub.value = Number((e.target as HTMLInputElement).value.replace(/\D/g, '')) || 0; };
 const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
+// ===== 손품조사1 — 지도 엔진(shell). 값 · 동작을 한 묶음으로 내준다(읽기는 그대로, 바꾸기는 아래 함수만) =====
+const engineSink = inject<Ref<Record<string, unknown> | null> | null>('sonEngine', null);
+if (props.shell && engineSink) {
+  engineSink.value = reactive({
+    res, loading, progress, errorMsg, region, regionText, lot, me, myPy, myPub, curPub, mySpot, spots, elevs, fetchedAt,
+    months, loadedMonths, viewMonths, radius, kindF, simMode, sim, rangeCond, elevPick, floorLv, sfDraft, isDong,
+    allRows, candLv, kindRows, shownRows, listRows, saleRows, jeonseRows, stats, view, dongStat, mkV,
+    trendOn, trendData, trendMsg, trendWin, dmListings,
+    aucOn, aucRaw, aucAfter, aucRows, aucStat, aucReady,
+    focus, dropped, savedAt, saving, myHo, myDong,
+    run, sfSet, isOff, toggleDrop, pickRow, rowKey, hoCand, saveNow, closePop,
+    focusJibun: (j: string) => { const p = spots.value[j]; meOpen.value = false; focus.value = j; if (p && mv) mv.focus(p, 16); },
+  });
+}
 </script>
 
 <template>
-  <div :class="['pa-wrap', { app: props.app, phone: sonApp }]">
+  <div :class="['pa-wrap', { app: props.app, phone: sonApp, shell: props.shell }]">
   <Teleport to="body" :disabled="!fs">
-  <section :class="['pa', 'pa-card', { fs, stick: webEmbed && !props.app, stuck: estStuck, web: webEmbed && !props.app, 'mk-v': mkV, 'mk-auc': aucTab, 'mk-dong': dongOnly && !aucTab }]" aria-label="시세분석">
+  <section :class="['pa', 'pa-card', { shell: props.shell, fs, stick: webEmbed && !props.app, stuck: estStuck, web: webEmbed && !props.app, 'mk-v': mkV, 'mk-auc': aucTab, 'mk-dong': dongOnly && !aucTab }]" aria-label="시세분석">
     <!-- 전체화면 머리 — 예전 위 남색 띠(닫기 · 사건 · 조회기간 · 조회)를 걷고 왼쪽 판 맨 위 흰 상자로(2026-12-03 사용자). 닫기는 오른쪽 위 도구 막대 -->
     <div v-if="fs" class="fs-top">
       <b class="fs-t">{{ aucTab ? '낙찰분석' : '실거래분석' }}<small>{{ [props.auction.caseNumber, regionText].filter(Boolean).join(' · ') }}</small></b>
@@ -1854,7 +1869,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
     </div>
 
     <!-- Ⓑ 근거 -->
-    <div class="zone">
+    <div class="zone zmap">
       <!-- 앱 — 지도는 한 줄로 접어 두고 누르면 편다 -->
       <!-- 앱 — 근거 유사물건 아래 지도 · 필터는 뺐다. 이름 줄 · 지번 · 거래 수 · 리스트만(2026-11-13 사용자) -->
       <div v-if="props.app || sonApp" class="map-title static"><span class="pa-tag">근거</span><b>유사물건</b><span v-if="props.app" class="mt-count pa-num">지번 {{ listPlaces }}곳 · 거래 {{ shownRows.length }}건</span>
@@ -2222,6 +2237,16 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
 </template>
 
 <style scoped>
+/* 손품조사1(shell) — 지도만, 칸을 꽉 채운다. 나머지(결론 · 필터 · 목록 · 표)는 왼쪽 판이 그린다 */
+.pa-wrap.shell { position: absolute; inset: 0; }
+.pa.shell { position: absolute; inset: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.pa.shell > * { display: none !important; }
+.pa.shell > .zone.zmap { display: block !important; position: absolute; inset: 0; margin: 0; padding: 0; border: 0; background: transparent; }
+.pa.shell > .zone.zmap > * { display: none !important; }
+.pa.shell > .zone.zmap > .map { display: block !important; position: absolute; inset: 0; border: 0; border-radius: 0; }
+.pa.shell .map-in { height: 100%; }
+.pa.shell .map .map-title, .pa.shell .map .legend, .pa.shell .map .tmo { display: none !important; }
+
 .pa-wrap { display: grid; gap: 10px; min-width: 0; }   /* 가격분석 · 호가 입력 — 흰 상자 둘 */
 .pa { --fg: #111827; --sub: #6b7280; --line: #e5e7eb; --soft: #f7f8fb; --head: #f3f5f9; --navy: #2b3a67; --blue: #2b4fd8; --blue-tint: #eef2ff;
   --green: #5aae6e; --green-tint: #e8f6ee; --ok: #22a55a; --red: #e03e3e; --todo: #9ca3af; --amber: #b7791f;

@@ -1618,6 +1618,8 @@ html.mk-map-lock :is(.foot, .foot-note) { display: none; }
    필터 상자는 .toolbar-shell 로 감싸기만 하면 된다. 높이는 변수로 — 머리띠 --gnb-h, 하위 탭 줄 --subtab-h.
    화면 폭과 상관없이 늘 고정한다. 좁은 화면에선 머리띠가 두 줄이 되므로 --gnb-h 는 syncStickTop() 이 실제 높이로 맞춘다 */
 :root { --gnb-h: 57px; --subtab-h: 43px; --stick-top: env(safe-area-inset-top, 0px); }
+/* 손품조사1 — 지도 화면이라 고정카드(#itemHead)는 감춘다(왼쪽 판 사건 카드가 대신, 2026-12-03) */
+body.sonmap-on #itemHead { display: none !important; }
 /* 세로 스크롤바 자리는 늘 잡아 둔다 — 랭킹지도처럼 스크롤을 잠그는 화면으로 오갈 때 스크롤바가 생겼다 없어지며 화면 전체가 좌우로 움직였다(2026-11-03) */
 html { scrollbar-gutter: stable; overflow-anchor: none; }   /* 스크롤 고정점 끔 — 필터로 리스트 · 표가 줄면 브라우저가 화면을 끌어올려 보던 자리에서 밀렸다(2026-11-12 사용자). 화면이 직접 자리를 지킨다 */
 /* 공통 규칙(2026-12-01 사용자) — 스크롤 막대는 둥근 모서리 안쪽에서: 위아래(가로 막대는 좌우)를 10px 띄워 판 모서리를 네모로 깎지 않게, 막대는 얇게 · 둥글게. 창 전체(html) 막대는 그대로 */
@@ -5645,7 +5647,7 @@ span.cal-day.has { cursor: help; }
   const TYPE_MARK = (t) => [[/아파트/, 'A'], [/도시형|도생/, '도'], [/다세대|빌라/, '다'], [/근린|상가|점포/, '상'], [/연립/, '연'], [/오피스텔/, '오'], [/단독|주택|다가구/, '단']].find(([re]) => re.test(t))?.[1] ?? (t || '?')[0];
 
   /* 물건상세 하위 탭 — 주소 끝에 붙여 두고 새로고침 때 되살린다 */
-  const ITEM_TABS = ['basic', 'rights', 'survey', 'field', 'verify', 'profit', 'bid'];   /* bid — 기일입찰(2026-11-19) */
+  const ITEM_TABS = ['basic', 'rights', 'survey', 'survey1', 'field', 'verify', 'profit', 'bid'];   /* survey1 — 손품조사1(손품 지도 화면, 2026-12-03) */   /* bid — 기일입찰(2026-11-19) */
   const itemHash = (id, tab) => `#/item/${id}${tab && tab !== 'basic' ? `/${tab}` : ''}`;
   /* ===== 주소 한 곳 — 어느 화면 · 어느 하위 탭을 보는지 주소(#/…)에 적고, 새로고침 · 뒤로가기 때 거기서 되살린다.
      화면마다 따로 적지 않는다: 새 화면 · 새 하위 탭이 생기면 아래 두 표(SUB_TAB_KEYS · readHash/hashOf)에만 더한다 ===== */
@@ -7047,7 +7049,7 @@ span.cal-day.has { cursor: help; }
     board: [['suggest', '', '오류및제안'], ['review', '', '사용후기']],
     tools: [['home', '', '전체'], ['agency', '', '중개업체'], ['loanpro', '', '대출상담사'], ['invest', '', '실투자금'], ['loan', '', '대출계산기'], ['rent', '', '월세계산기'], ['vat', '', '건물부가세']],   /* 경매도구(2026-12-01) */   /* FAQ 는 이용가이드(/guide/)에 — 같은 목록(supportFaq) */
     /* 가격정보는 뺐다 — 시세는 손품조사(시세분석 · 손품결론), 인근 매각사례는 손품결론 아래로 옮겼다(웹). 옛 주소(…/verify)는 손품조사로 */
-    item: [['cards', '', '물건카드'], ['basic', '', '물건정보'], ['rights', '', '권리분석'], ['survey', '', '손품조사'], ['profit', '', '수익분석'], ['field', '', '임장조사'], ['bid', '', '기일입찰']],   /* 기일입찰 — 입찰 당일 봉투에 넣을 서류(법원 공식 서식 그대로, 2026-11-19) */
+    item: [['cards', '', '물건카드'], ['basic', '', '물건정보'], ['rights', '', '권리분석'], ['survey', '', '손품조사'], ['survey1', '', '손품조사1'], ['profit', '', '수익분석'], ['field', '', '임장조사'], ['bid', '', '기일입찰']],   /* 기일입찰 — 입찰 당일 봉투에 넣을 서류(법원 공식 서식 그대로, 2026-11-19) */
   };
   /* 선정물건도 같은 줄 — 맨 앞 '물건카드'가 목록, 나머지는 마지막으로 본 물건(없으면 목록 맨 위 물건)의 상세 탭.
      하위 탭 줄이 있으면 늘 하나가 선택돼 있다(낙찰이후 → 진행절차처럼) — 선정물건을 누르면 물건카드에 불(2026-11-03) */
@@ -9689,6 +9691,25 @@ span.cal-day.has { cursor: help; }
     const stop = CLOUD.T.mountAppAdmin($('itemSonMount'), 'sonItem', { sonSaleTab: false });   /* 손품조사 매각분석 탭은 지웠다(2026-12-01 사용자 '아예 지워') — 매각분석은 시장분석 › 매각분석에서 */
     detailUnmount = () => { parkItemCrumbs(); stop(); };
   }
+  /* 선정물건 › 손품조사1 — 손품 지도 화면(SonpumMapPage, 2026-12-03 시안 D안). 지도는 머리띠 · 하위 탭 아래를 꽉 채우고 왼쪽에 판을 띄운다.
+     고정카드(#itemHead)는 이 탭에서만 감춘다 — 왼쪽 판 맨 위 사건 카드가 대신한다 */
+  function renderItemSonMap(it) {
+    const box = $('itemContent');
+    if (!CLOUD.on || !CLOUD.raw.has(it.id)) {
+      closeAppDetail();
+      box.innerHTML = itCard('info', '손품조사1', itEmpty(S.authReady && !CLOUD.on ? '로그인하면 손품조사 화면이 열립니다.' : '불러오는 중입니다…'), true);
+      return;
+    }
+    const key = `${it.id}:sonmap`;
+    if (detailKey === key && box.querySelector('.item-sonmap')) return;
+    closeAppDetail();
+    box.innerHTML = '<div class="app-market item-sonmap" id="itemSonMapMount"></div>';
+    detailKey = key;
+    document.body.classList.add('sonmap-on');
+    window.dispatchEvent(new CustomEvent('son:pick', { detail: it.id }));
+    const stop = CLOUD.T.mountAppAdmin($('itemSonMapMount'), 'sonMap', {});
+    detailUnmount = () => { document.body.classList.remove('sonmap-on'); stop(); };
+  }
   /* ===== 선정물건 › 기일입찰(2026-11-19) — 입찰 당일 봉투에 넣을 서류를 법원 공식 서식 그대로 적고 인쇄 =====
      서식 본보기는 web/forms/bid-{유형}.html(scripts/bidforms/formgen.py 가 법원 원본 docx · RTF 를 읽어 만든다).
      본보기의 ⟦…⟧ 자리에 물건 값(법원 · 매각기일 · 사건번호 · 물건번호 · 보증금 · 수익분석 확정 입찰가)과 내 정보(이름 · 전화 · 주소)를 끼운다.
@@ -9973,6 +9994,7 @@ span.cal-day.has { cursor: help; }
     if (S.itemTab === 'verify') { S.itemTab = 'survey'; renderSubTabs(); syncCrumb(); }   /* 가격정보 탭은 뺐다 */
     if (/\/verify$/.test(location.hash)) writeHash(false);   /* 옛 주소(…/verify)는 손품조사 주소로 바꿔 둔다 */
     if (S.itemTab === 'survey') { renderItemSon(it); return; }
+    if (S.itemTab === 'survey1') { renderItemSonMap(it); return; }
     if (S.itemTab === 'bid') { renderItemBid(it); return; }   /* 기일입찰 — 법원 서식 본보기(web/forms) */
     if (['rights', 'survey', 'field', 'verify', 'profit'].includes(S.itemTab)) { renderAppDetailTab(it, S.itemTab); setTimeout(syncFoldBtn, 300); return; }
     closeAppDetail();
