@@ -607,7 +607,6 @@ watch(() => E.value?.focus as string | undefined, (j) => {
   if (step.value === 'price' && pTab.value === 'auc') { const x = aucList.value.find((y) => y.a.lot === j); aucPick.value = x ? x.a.i : null; }
   void nextTick(() => document.querySelector('.smp-body :is(.smp-llr, .smp-lr, .smp-alr).smp-on')?.scrollIntoView({ block: 'nearest' }));
 });
-const copyAddr = async () => { try { await navigator.clipboard.writeText(dAddr.value); } catch { /* 그만 */ } };
 
 // ===== 표 — 거래 한 줄(실거래가 · 공시가/매매가율 · 전세가/갭 · 전용 · 엘베 · 건축 · 거리 · 층/호 · 주소 · 바로가기) =====
 const tableOpen = ref(false);
@@ -923,7 +922,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 
       <!-- ===== 상세 판 — 왼쪽 판 오른쪽 ===== -->
       <aside v-if="detailJ" class="smp-detail">
-        <div class="smp-d-head"><div class="smp-d-t"><b>{{ dName }}</b><span v-if="dUnit" class="smp-d-unit">{{ dUnit }}</span><span v-if="detailJ && detailJ === String(E?.lot ?? '')" class="smp-d-me">선정</span><button type="button" class="smp-d-copy" @click="copyAddr"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" /></svg>주소복사</button><small class="smp-d-addr">{{ dAddr }}</small></div><button type="button" class="smp-d-x" aria-label="닫기" @click="closeDetail">×</button></div>
+        <div class="smp-d-head"><div class="smp-d-t"><b>{{ dName }}</b><span v-if="dUnit" class="smp-d-unit">{{ dUnit }}</span><span v-if="detailJ && detailJ === String(E?.lot ?? '')" class="smp-d-me">선정</span><small class="smp-d-addr">{{ dAddr }}</small></div><button type="button" class="smp-d-x" aria-label="닫기" @click="closeDetail">×</button></div>
         <!-- 선정물건이면 탭 위에 본건사진 + 기타사진(올리기 · 붙여넣기 · 지우기는 손품조사 본건사진 함수 그대로) -->
         <div v-if="detEngine && detailJ && detailJ === String(E?.lot ?? '')" class="smp-d-photo">
           <div class="smp-ph-head"><b>본건사진 + 기타사진</b><small>{{ photoList.length }}장</small></div>
@@ -1360,7 +1359,6 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-d-head { position: relative; flex: none; padding: 10px 40px 10px 12px; border-bottom: 1px solid #eef1f6; }
 .smp-d-t { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
 .smp-d-t b { font-size: 16px; font-weight: 800; }
-.smp-d-copy { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 3px; width: 72px; height: 22px; padding: 0; border: 1px solid #dfe4ec; border-radius: 11px; background: #fff; color: #2b4fd8; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }   /* 시안 — 복사 아이콘 + 주소복사 알약 */
 .smp-d-addr { min-width: 0; font-size: 12px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 주소는 이름 · 주소복사 옆 한 줄(12-03 사용자) */
 .smp-d-photo { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #eef1f6; }
 .smp-d-me { flex: none; height: 18px; padding: 0 5px; border-radius: 4px; background: #e03131; color: #fff; font-size: 12px; display: inline-flex; align-items: center; }   /* 시안 — 선정물건이면 '선정' */
