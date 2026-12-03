@@ -1154,13 +1154,16 @@ const cardSpecs = new Map<string, CardSpec>();
 /** 박스 한 판(mapView.cardLayer) — 박스를 하나씩 붙이면 하나마다 화면 모양 계산이 돌아 확대 한 번에 0.8초 멈췄다 */
 let cardLayer: CardLayer | null = null; let cardSig = ''; let cardKeysOn: string[] = [];
 /** 박스 숫자 — 평균에서 뺀(제외) 거래는 빼고, 다 뺐으면 원래 값을 회색으로. 평단가는 결론 '평균 평당가'와 같은 셈(거래마다 평당가의 평균) */
+/** 손품조사1 ①입지 — 박스에 입지 순위 동그라미(지번 → 순위, 선정물건은 'mine'). shell 에서만, 비면 안 붙인다 */
+const sonRanks = inject<Ref<Record<string, number> | null> | null>('sonRanks', null);
+const rankOfCard = (list: PriceRow[], mine: boolean) => { const m = props.shell ? sonRanks?.value : null; if (!m) return undefined; return mine ? m.mine : m[list[0]?.jibun ?? '']; };
 const cardHtmlOf = (name: string, list: PriceRow[], mine?: { year: number; areaM2: number }) => {
   const off = webEmbed && list.every((r) => isOff(r));
   const live = off ? list : list.filter((r) => !isOff(r));
   const avg = (f: (r: PriceRow) => number) => live.reduce((t, r) => t + f(r), 0) / (live.length || 1);
   const dealYear = live.length ? lastDealYear(live.map((r) => r.contractDate)) : 0;
-  if (mine) return bldCardHtml({ name, unitMan: live.length ? Math.round(avg((r) => r.perPy) / 1e4) : 0, priceWon: live.length ? avg((r) => r.price) : 0, dealYear, year: mine.year || undefined, areaM2: mine.areaM2, mine: true });   // 선정물건 — 같은 건물 거래(없으면 '-'), 연식 · 평수는 물건 자료(매매수요 빨간 박스와 같게)
-  return bldCardHtml({ name, unitMan: Math.round(avg((r) => r.perPy) / 1e4), priceWon: avg((r) => r.price), dealYear: off ? 0 : dealYear, year: live.find((r) => r.buildYear)?.buildYear, areaM2: avg((r) => r.areaM2), off });
+  if (mine) return bldCardHtml({ rank: rankOfCard(list, true), name, unitMan: live.length ? Math.round(avg((r) => r.perPy) / 1e4) : 0, priceWon: live.length ? avg((r) => r.price) : 0, dealYear, year: mine.year || undefined, areaM2: mine.areaM2, mine: true });   // 선정물건 — 같은 건물 거래(없으면 '-'), 연식 · 평수는 물건 자료(매매수요 빨간 박스와 같게)
+  return bldCardHtml({ rank: rankOfCard(list, false), name, unitMan: Math.round(avg((r) => r.perPy) / 1e4), priceWon: avg((r) => r.price), dealYear: off ? 0 : dealYear, year: live.find((r) => r.buildYear)?.buildYear, areaM2: avg((r) => r.areaM2), off });
 };
 const addCard = (key: string, at: LatLng, name: string, list: PriceRow[], onClick: () => void) => { cardSpecs.set(key, { at, html: () => cardHtmlOf(name, list), onClick, pri: list.filter((r) => !isOff(r)).length * 1e5 - (list[0]?.dist ?? 0) }); };
 // ===== 줌아웃 — 점은 그대로 두고 우리 동 평균 카드 한 장(2026-12-02 시안). 숫자는 위 결론과 같은 거래(아래 필터를 거친 것) =====
@@ -1209,6 +1212,7 @@ const syncCards = () => {
 };
 // 박스 숫자 단추(평단가 · 실거래가) — 붙어 있는 박스 글만 바꾼다(지도를 다시 그리지 않는다)
 watch([tmVal, tmYear], () => { cardSig = ''; syncCards(); renderCombo(); });
+if (sonRanks) watch(sonRanks, () => { cardSig = ''; syncCards(); }, { deep: true });
 // ===== 누른 건물 — 매매수요와 같은 꼴(2026-12-01 사용자): 파란 박스 옆에 거래 상자(거래연월 · 가격 · 평단가 · 층 → 연식 · 세대 · 엘베 · 주차),
 // 거래는 다 적고, 아래 칸막이 뒤 낙찰 후 매도. 상자는 다른 박스를 덮지 않는 쪽(pickSide). 손품조사 · 시장분석 실거래분석이 같은 화면이라 둘 다 같다
 let comboLayer: CardLayer | null = null;
