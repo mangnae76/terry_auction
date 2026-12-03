@@ -53,7 +53,8 @@ const props = defineProps<{ auction: AuctionDetail; kind: CasePropertyType; loos
 // 칩 · 범례 — 선정물건 손품조사는 '선정물건', 시장분석 › 시세예측(주소로 조회)은 '조회물건'(2026-11-14 사용자 — '검색주소'는 알아보기 어려웠다)
 /** 시세예측 — 물건으로는 '유사 실거래', 지역으로(동 전체)는 그냥 '실거래'(2026-11-29 사용자) */
 const simWord = computed(() => (props.dongOnly ? '실거래' : '유사 실거래'));
-const meName = computed(() => (props.loose ? '조회물건' : '선정물건'));
+// 손품조사1(shell)은 범례에도 '선정물건' 대신 건물명(2026-12-04 사용자)
+const meName = computed(() => (props.loose ? '조회물건' : props.shell ? (String(res.value?.price?.name || sameRaw.value[0]?.name || '').replace(/\s*\(\d+(-\d+)?\)\s*$/, '').trim() || '선정물건') : '선정물건'));
 const store = useAuctionStore();
 
 const NF0 = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
