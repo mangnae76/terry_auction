@@ -1,19 +1,47 @@
-// 물건 한 채의 건축물대장(표제부) 사실 — 주차대수 · 승강기 수 · 건물명. 개별성 분석의 주차수 · 엘베를 PDF에 없을 때 채운다.
-// 필지마다 1년 저장(cacheBldFacts, 2026-12-03 30일 → 1년) — 건물은 잘 바뀌지 않고, 건축물대장 하루 한도를 아낀다.
-import { cachedEntryOrStale, cacheKey, CACHE_TTL } from './marketCache';
+// 물건 한 채의 건축물대장(표제부) 사실 — 세대수 · 주차대수 · 승강기 수 · 사용승인 해 · 건물명.
+// 한 곳(Supabase cache_docs 'bldDong')에서 읽는다(2026-12-04 사용자 '이원화 하지 말고 한 곳에'):
+//  1) 동 묶음(id = 법정동 10자리) — 새벽 작업(jobs/trade-nightly/blddong.mjs)이 서울 · 경기 · 인천 세대 있는 건물을 동 단위로 받아 둔 것. 동 하나 한 번 읽으면 그 동 건물 전부
+//  2) 묶음에 없는 건물(상가 등 · 다른 시도 · 아직 안 받은 동)만 건축물대장을 하나씩 받아 같은 곳(id = 동코드_지번)에 남긴다. 대장에 없음은 { none: true }
+import { cachedEntryOrStale, cacheKey, CACHE_TTL, readCacheEntry } from './marketCache';
 import { fetchBuildingFacts, type BuildingFacts } from './publicDataApi';
 import { resolveRegionFromAddress } from './regionResolver';
 
-/** 주소 → 그 필지의 주차대수 · 승강기 수. 못 찾으면 null */
+/** 묶음 한 칸 — [사용승인 해, 세대수, 주차, 엘베, 건물명] */
+type Lot = [number, number, number, number, string];
+type DongBundle = { b: Record<string, Lot>; n?: number; at?: string };
+
+/** 지번 열쇠 — 새벽 작업 blddong.mjs jibunKey 와 같다('657-5' · '산12' · '12'). 지번 꼴이 아니면 '' */
+export const jibunKeyOf = (jibun: string) => {
+  const m = String(jibun ?? '').replace(/\s+/g, '').match(/^(산)?(\d+)(?:-(\d+))?$/);
+  if (!m) return '';
+  const b = Number(m[2]); const j = Number(m[3] ?? 0);
+  return b ? `${m[1] ? '산' : ''}${b}${j ? `-${j}` : ''}` : '';
+};
+
+const BUNDLE_AGE = 400 * 24 * 60 * 60 * 1000;   // 묶음은 매달 바뀐 것만 고친다 — 오래돼도 쓴다
+const bundles = new Map<string, Promise<DongBundle | null>>();
+const bundleOf = (bCode10: string) => {
+  let p = bundles.get(bCode10);
+  if (!p) {
+    p = readCacheEntry<DongBundle>('bldDong', bCode10, BUNDLE_AGE).then((r) => r?.value ?? null).catch(() => null);
+    bundles.set(bCode10, p);
+  }
+  return p;
+};
+const fromLot = (l: Lot): BuildingFacts => ({ ...(l[0] ? { year: l[0] } : {}), households: l[1], parking: l[2], elevator: l[3], name: l[4] });
+
+/** 주소 → 그 필지의 건축물대장 사실. 못 찾으면 null */
 export const getBuildingFacts = async (address: string): Promise<BuildingFacts | null> => {
   try {
     const region = await resolveRegionFromAddress(address);
     if (!region?.bCode10 || !region.jibun) return null;
-    // 'y' — 사용승인 해(year)까지 담은 판(2026-11-14). 예전 'h' 판(세대수) · 'n' 판에는 없어 열쇠를 바꿔 새로 받는다
-    // '대장에 없음'(빈 응답)도 { none: true } 로 저장한다 — 안 남기면 그런 건물은 열 때마다 다시 불러 한 건에 5~10초씩 기다렸다(2026-12-04 사용자 '받아놓은 데이터로').
-    // 저장소는 빈 값(null)을 '없음'으로 읽지 않아 표시값으로 남긴다. 오류(응답 이상 · 한도)는 fetchBuildingFacts 가 throw — 오류를 '없음'으로 남기지는 않는다
-    const got = await cachedEntryOrStale<BuildingFacts | { none: true }>('cacheBldFacts', cacheKey(region.bCode10, region.jibun, 'y'), CACHE_TTL.units,
-      async () => (await fetchBuildingFacts(region.bCode10, region.jibun)) ?? { none: true }, () => true, 365 * 24 * 60 * 60 * 1000);
+    const key = jibunKeyOf(region.jibun);
+    if (!key) return null;
+    const lot = (await bundleOf(region.bCode10))?.b?.[key];
+    if (lot) return fromLot(lot);
+    // 묶음에 없는 건물만 하나씩 — 받은 값(대장에 없음 포함)은 같은 곳에 1년. 오류 · 한도는 남기지 않는다(fetchBuildingFacts 가 throw)
+    const got = await cachedEntryOrStale<BuildingFacts | { none: true }>('bldDong', cacheKey(region.bCode10, key), CACHE_TTL.units,
+      async () => (await fetchBuildingFacts(region.bCode10, key)) ?? { none: true }, () => true, 365 * 24 * 60 * 60 * 1000);
     const v = got.value;
     return !v || 'none' in v ? null : v;
   } catch {

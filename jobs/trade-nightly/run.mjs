@@ -26,7 +26,6 @@
 // 끝나면 DB 전체(사용자 조회분 + 새벽 적재분 — 같은 지역 · 같은 달은 문서 한 장이라 겹치지 않는다)를 세어
 // 대문(로그인 전) 숫자 한 장 publicStats/landing 에 적는다 — '전국 실거래 데이터' · '분석 가능한 단지'
 import { appendFileSync, readFileSync } from 'node:fs';
-import { prefetchBldFacts } from './bldfacts.mjs';
 import { COLLECTION, KIND_PATHS, PATHS, QuotaError, docId, fetchMonth, kindNameOf, regionNames, monthFinalAt, parseDocId, regionTable, saveJobLog, saveMonthToSupabase, sbDelete, sbLandingStats, sbSavedMonths, supabaseOn, ymdAgo } from './rtms.mjs';
 
 const HISTORY_MONTHS = Number(process.env.HISTORY_MONTHS) || 37;   // 3년치(이번 달 포함 37달) — 2026-12-01 사용자 '3년만 남기고'. 예전 49(4년)        // 손품조사 4년치 = 4년 전 그달부터 이번 달까지. 손으로 돌릴 때 줄일 수 있다(인천 1년치 = 13, 2026-11-10)
@@ -220,8 +219,6 @@ const main = async () => {
   }
 
   if (!DRY) { try { await writeLandingStats(db); } catch (err) { log(`대문 숫자 못 적음 — ${err instanceof Error ? err.message : err}`); } }
-  // 건축물대장 미리 받기(2026-12-04 사용자 A안) — 선정물건 동의 빌라, 캐시에 없는 것만. 실패해도 실거래 적재는 그대로
-  if (!DRY) { try { await prefetchBldFacts({ db, serviceKey, months: HISTORY_MONTHS, log }); } catch (err) { log(`건축물대장 미리 받기 멈춤 — ${err instanceof Error ? err.message : err}`); } }
   log(`끝 — Supabase 저장 ${stat.written} · 0건 ${stat.empty} · 실패 ${stat.failed} · 한도 · 미신청 ${stat.quota} · 국토부 호출 ${stat.calls}`);
   failures.forEach((f) => log(`실패 ${f}`));
   writeSummary(stat, per);

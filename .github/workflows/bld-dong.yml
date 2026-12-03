@@ -1,0 +1,46 @@
+# 건축물대장 동 묶음 — 서울 · 경기 · 인천 세대 있는 건물의 세대수 · 엘베 · 주차 · 사용승인 해 · 건물명을 법정동 단위로 받아
+# Supabase cache_docs 'bldDong' 한 곳에 둔다(2026-12-04 사용자). 내용은 jobs/trade-nightly/blddong.mjs.
+#  · 처음 한 번은 전체 — 하루 한도에 걸리면 다음 날 새벽 3시에 이어서
+#  · 그 뒤엔 매달 1일 새벽 3시, 지난번 이후 대장에 새로 올라오거나 고쳐진 건물만(이미 있는 건물 값은 거의 안 바뀐다)
+#  · 날마다 3시에 깨지만 할 일이 없으면(이번 달 끝) 국토부는 부르지 않고 바로 끝난다. 1일 예약이 빠져도 다음 날 잡는다
+name: 건축물대장 동 묶음
+run-name: ${{ github.event_name == 'push' && '건축물대장 동 묶음 — 서울 · 경기 · 인천 전체 한 번(2026-12-04)' || '건축물대장 동 묶음 — 새벽 3시' }}
+
+on:
+  schedule:
+    - cron: '0 18 * * *'   # UTC 18:00 = 한국 03:00
+  push:
+    branches: [main]
+    paths: ['jobs/trade-nightly/once-blddong.txt']   # 오늘 전체 한 번(이 컴퓨터엔 실행 단추 권한이 없어 푸시로 시작)
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "강제 — full(전체 다시) · delta(바뀐 것만 지금) · 비우면 자동"
+        required: false
+        default: ''
+
+concurrency:
+  group: bld-dong
+  cancel-in-progress: false
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    defaults:
+      run:
+        working-directory: jobs/trade-nightly
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: jobs/trade-nightly/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: node run-blddong.mjs
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          BLD_FORCE: ${{ inputs.force || '' }}
