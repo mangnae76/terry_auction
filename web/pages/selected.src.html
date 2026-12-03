@@ -7797,8 +7797,8 @@ span.cal-day.has { cursor: help; }
     const dongs = regDongs(st.sido, st.sgg, kind);
     const loading = st.sgg && DONG_PEEK[regPeekKey(st.sido, st.sgg, kind)] === null;
     return one('sido', '시 · 도', '시도선택', regSidos(), false)
-      + one('sgg', '시 · 군 · 구', '시군구 선택', regSggs(st.sido).map((d) => d.label), !st.sido)
-      + one('dong', '읍 · 면 · 동', loading && !dongs.length ? '불러오는 중…' : act === 'ag-reg' && st.sgg ? `구 전체(동 ${dongs.length}곳)` : '읍면동 선택', dongs, !st.sgg);   /* 마이 수집 — 동을 비워 두면 그 구 전체(2026-12-01 사용자) */
+      + one('sgg', '시 · 군 · 구', act === 'ag-reg' && st.sido ? '시도 전체' : '시군구 선택', regSggs(st.sido).map((d) => d.label), !st.sido)
+      + one('dong', '읍 · 면 · 동', loading && !dongs.length ? '불러오는 중…' : act === 'ag-reg' && st.sgg ? '시군구 전체' : '읍면동 선택', dongs, !st.sgg);   /* 마이 수집 — 시군구를 비우면 시도 전체, 동을 비우면 시군구 전체를 탱크 검색 한 번으로(2026-12-03 사용자 '동 단위는 너무 오래') */
   }
   /* 종류 — 도우미가 적은 목록 종류('다세대주택')로. 종류가 없는 예전 물건은 어느 종류에나 */
   const SALE_KIND_RE = { 연립다세대: /다세대|연립|빌라|도시형/, 아파트: /아파트/, 오피스텔: /오피스텔/ };
@@ -8818,14 +8818,14 @@ span.cal-day.has { cursor: help; }
   /* 추가 — 사건번호 칸 바로 옆(2026-11-07). 고른 동 · 넣은 사건번호를 한 번에 올린다 */
   const AG_ADD_BTN = '<button type="button" class="ag-btn ag-add-main" data-act="ag-q-add">추가</button>';
   function agQueueHtml(tail = '') {
-    const dongChips = AG.queue.filter((q) => q.dong).map((q) => `<span class="ag-cov-chip">${esc(q.dong)} <i>${esc(q.kind || '동 전체')}</i><button type="button" class="ag-q-x" data-act="ag-q-del" data-v="${esc(agQid(q))}" aria-label="빼기">×</button></span>`).join('');
+    const dongChips = AG.queue.filter((q) => q.dong).map((q) => `<span class="ag-cov-chip">${esc(q.level === 'sgg' || q.level === 'sido' ? `${q.dong} 전체` : q.dong)} <i>${esc(q.kind || '동 전체')}</i><button type="button" class="ag-q-x" data-act="ag-q-del" data-v="${esc(agQid(q))}" aria-label="빼기">×</button></span>`).join('');
     const caseChips = AG.queue.filter((q) => !q.dong).map((q) => `<span class="ag-cov-chip">${esc(q.case)}${q.addr || q.kind ? ` <i>${esc([q.addr ? agRegionOf(q.addr) : '', q.kind || ''].filter(Boolean).join(' · '))}</i>` : ''}<button type="button" class="ag-q-x" data-act="ag-q-del" data-v="${esc(q.case)}" aria-label="빼기">×</button></span>`).join('');
     const hint = '';   /* '선정물건 중 안 모은 동네 ○곳은 …' 안내는 뺐다(2026-11-07 — 뜻이 잘 안 읽혔다). 수집은 예전처럼 같이 올라간다 */
     /* 한 줄에 세 묶음 — [읍면동으로 수집 · 시도 · 시군구 · 동] [사건번호로 수집 · 사건번호] [종류 · 추가](2026-11-06). 종류는 둘이 같이 쓴다.
        추가는 고른 동 · 넣은 사건번호를 한 번에 올린다. 알약(동 · 사건)은 그 아래 한 줄로 */
-    const line = `<div class="ag-cov ag-q-tools ag-q-line"><span class="ag-qgrp"><small>읍면동으로 수집</small>${regionSelects(AG.reg, 'ag-reg', AG.reg.kind)}</span>`
+    const line = `<div class="ag-cov ag-q-tools ag-q-line"><span class="ag-qgrp"><small>지역으로 수집</small>${regionSelects(AG.reg, 'ag-reg', AG.reg.kind)}</span>`
       + (AG_CASE_ADD ? `<span class="sx-vsep" aria-hidden="true"></span><span class="ag-qgrp"><small>사건번호로 수집</small><input type="text" class="adm-input" id="agQIn" placeholder="사건번호 예 2026타경503385" maxlength="30" value="${esc(AG.qDraft)}">${AG_ADD_BTN}</span>` : '')
-      + `${AG_CASE_ADD ? '' : AG_ADD_BTN}<span class="sx-vsep" aria-hidden="true"></span><span class="ag-qkind"><div class="adm-seg">${SALE_SEG.kind.map((v) => `<button type="button" class="adm-seg-btn ${AG.reg.kind === v ? 'on' : ''}" data-act="ag-reg-kind" data-v="${v}">${v}</button>`).join('')}</div></span>${tail}</div>`;
+      + `${AG_CASE_ADD ? '' : AG_ADD_BTN}<span class="sx-vsep" aria-hidden="true"></span><span class="ag-qkind"><div class="adm-seg">${['전체', ...SALE_SEG.kind].map((v) => `<button type="button" class="adm-seg-btn ${AG.reg.kind === v ? 'on' : ''}" data-act="ag-reg-kind" data-v="${v}">${v}</button>`).join('')}</div></span>${tail}</div>`;
     const chips = dongChips + caseChips;
     return `<div class="ag-qline">${line}${chips || hint ? `<div class="ag-cov">${chips}${hint}</div>` : ''}</div>`;
   }
@@ -8836,10 +8836,13 @@ span.cal-day.has { cursor: help; }
     return { case: '', dong: label, lawd: regLawd(r.sido, r.sgg), sgg: r.sgg, dongName: d, kind: r.kind, at: Date.now() };
   }
   /* 구 단위 — 동을 비워 두고 [추가]를 누르면 그 구의 동(최근 거래가 있는 동)을 한꺼번에. 마이는 지금처럼 동마다 차례로 모은다(2026-12-01 사용자 '구 단위로도') */
-  function agGuItems() {
-    const r = AG.reg; if (!r.sido || !r.sgg || r.dong) return null;
-    const list = regDongs(r.sido, r.sgg, r.kind);
-    return list.map((d) => agDongItem(d)).filter(Boolean);
+  /* 넓게 — 동을 비우면 시군구 전체(level 'sgg'), 시군구도 비우면 시도 전체(level 'sido')를 항목 하나로. 마이가 탱크 종합검색 한 번으로 그 범위를 다 모은다(2026-12-03 사용자) */
+  function agWideItem() {
+    const r = AG.reg; if (!r.sido || r.dong) return null;
+    const short = AG_SIDO[r.sido] || r.sido;
+    if (r.sgg) return { case: '', dong: `${short} ${r.sgg}`, level: 'sgg', lawd: regLawd(r.sido, r.sgg), sgg: r.sgg, dongName: '', kind: r.kind, at: Date.now() };
+    const code = String(((regSggs(r.sido) || [])[0] || {}).lawdCode || '').slice(0, 2);
+    return code ? { case: '', dong: short, level: 'sido', lawd: code, sgg: '', dongName: '', kind: r.kind, at: Date.now() } : null;
   }
   const AG_REG_KEY = 'ta.web.agent.reg';
   async function agQueueSave(list, note) {
@@ -8852,13 +8855,8 @@ span.cal-day.has { cursor: help; }
     const add = []; const notes = []; const say = (t) => { AG.note = t; AG.noteAt = Date.now(); agPaint(); };
     const dong = agDongItem();
     if (dong) { if (AG.queue.some((q) => agQid(q) === agQid(dong))) notes.push('이미 있는 동 · 종류'); else add.push(dong); }
-    const gu = agGuItems();
-    if (gu) {
-      if (!gu.length) { say('그 구의 동 목록을 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요.'); return; }
-      const fresh = gu.filter((x) => !AG.queue.some((q) => agQid(q) === agQid(x)));
-      if (fresh.length < gu.length) notes.push(`이미 있는 동 ${gu.length - fresh.length}곳`);
-      add.push(...fresh);
-    }
+    const wide = agWideItem();
+    if (wide) { if (AG.queue.some((q) => agQid(q) === agQid(wide))) notes.push(`이미 있는 ${wide.level === 'sido' ? '시도' : '시군구'} · 종류`); else add.push(wide); }
     const v = String(($('agQIn') || {}).value || AG.qDraft || '').replace(/\s+/g, '');
     if (v) {
       if (!/^\d{4}\D*\d+/.test(v)) { say('사건번호를 2026타경503385 꼴로 넣어 주세요.'); return; }
@@ -8867,7 +8865,7 @@ span.cal-day.has { cursor: help; }
     }
     if (!add.length) { say(notes.length ? `${notes.join(' · ')}입니다.` : '동을 고르거나 사건번호를 넣어 주세요.'); return; }
     if (v) AG.qDraft = '';
-    void agQueueSave([...AG.queue, ...add], `수집 목록에 올렸습니다 — ${gu && add.length > 3 ? `${AG.reg.sgg} 동 ${add.filter((x) => x.dong).length}곳` : add.map(agQid).join(' · ')}${add.some((x) => !x.dong) ? ` (${AG.reg.kind})` : ''}`);
+    void agQueueSave([...AG.queue, ...add], `수집 목록에 올렸습니다 — ${add.map((x) => (x.level === 'sgg' || x.level === 'sido' ? `${x.dong} 전체 ${x.kind || ''}`.trim() : agQid(x))).join(' · ')}${add.some((x) => !x.dong) ? ` (${AG.reg.kind})` : ''}`);
   }
   /* 'web-agent 2026.11.01-4' 가 [2026, 11, 1, 4] 이상인지 */
   const agVerAtLeast = (v, want) => {
