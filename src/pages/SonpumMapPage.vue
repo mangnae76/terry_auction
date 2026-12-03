@@ -15,6 +15,8 @@ import { areaUnit } from '../services/areaUnit';
 import { tmVal, tmYear } from '../services/tradeMarks';
 import { openNaverSpot, openPlanetSpot, openNaverDongListing } from '../services/naverListing';
 import AdminRegionDemandPage from './AdminRegionDemandPage.vue';
+import AuctionDetailPage from './AuctionDetailPage.vue';
+import type { SonPriceOut } from '../services/priceAnalysis';
 import { resolveRegionFromAddress } from '../services/regionResolver';
 import { REGION_GROUPS } from '../services/regionCodes';
 import { fetchDongTradeDetails, fetchDongNewVilla, tradeWindowOf, type DongTradeDetailRow } from '../services/publicDataApi';
@@ -24,6 +26,17 @@ import { useAuthStore } from '../stores/authStore';
 import { isAdminEmail } from '../services/accessControl';
 
 provide('sonApp', false);
+// ④보정 · ⑤호가 · ⑥결론 — 지금 손품조사 화면(AuctionDetailPage)을 안 보이게 띄우면, 그 칸들이 이 화면의 자리(#sonUnitSlot · #sonAskSlot)로 옮겨 그려진다.
+// 계산 · 저장(물건 문서 surveyForm)은 손품조사와 같다. 보정 기준가는 지도 엔진(시세)이 sonPriceOut 으로 건넨다
+provide('sonpumMode', true);
+provide('sonpumTab', ref('price'));
+const sonAskReady = ref(false);
+provide('sonAskReady', sonAskReady);
+provide('sonAreaUnit', areaUnit);
+const sonPriceOut = ref<SonPriceOut | null>(null);
+provide('sonPriceOut', sonPriceOut);
+const detEngine = shallowRef<Record<string, any> | null>(null);
+provide('sonDetailEngine', detEngine);
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Eng = Record<string, any>;
 const engine = shallowRef<Eng | null>(null);
@@ -61,9 +74,10 @@ const qt = (xs: number[], q: number) => { const a = xs.filter((v) => v > 0).sort
 type Step = 'loc' | 'demand' | 'price' | 'adj' | 'ask' | 'conc';
 const STEPS: Array<[Step, string, string, boolean]> = [
   ['loc', '입지', '실사용자 눈에 몇 등일까?', false], ['demand', '수급', '얼마나 빨리 팔릴까?', true], ['price', '시세', '비슷한 빌라는 얼마에 팔렸나?', true],
-  ['adj', '보정', '내 호실은 그보다 나은가?', false], ['ask', '호가', '지금 내놓은 값 · 부동산 말은?', false], ['conc', '결론', '얼마에 팔 수 있나 — 급매가', false],
+  ['adj', '보정', '내 호실은 그보다 나은가?', true], ['ask', '호가', '지금 내놓은 값 · 부동산 말은?', true], ['conc', '결론', '얼마에 팔 수 있나 — 급매가', true],
 ];
 const step = ref<Step>('price');
+const stepsShown = computed(() => STEPS.filter((x) => x[0] !== 'conc' || isOps.value));
 
 // ===== 조건 — 거래 · 기간 · 반경 · 엘베 · 층 · 방수 · 기준. 고르면 바로 걸러진다(조회 · 저장 단추 없음, 엔진이 물건에 저장) =====
 type Sel = 'deal' | 'period' | 'radius' | 'elev' | 'floor' | 'room' | 'basis';
@@ -205,6 +219,23 @@ const tilesTop = computed(() => {
   ];
 });
 const tilesBot = computed(() => {
+  const X = detEngine.value;
+  const eok = (w: number) => (w > 0 ? won(w) : '-');
+  if (step.value === 'adj' && X) {
+    const c = X.cmpUnitClamp as { lo: number; hi: number } | null; const t = X.totalAdj as [number, number];
+    const pt = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toFixed(1).replace(/\.0$/, '')}%`;
+    return [{ k: '보정 전', v: eok(Number(X.cmpUnitBase) || 0) }, { k: '보정률', v: t ? (t[0] === t[1] ? pt(t[0]) : `${pt(t[0])}~${pt(t[1])}`) : '-' }, { k: '보정 후', v: c ? (Math.abs(c.lo - c.hi) < 5e5 ? eok(c.lo) : `${eok2(c.lo).replace('억', '')}~${eok2(c.hi)}`) : '-' }];
+  }
+  if (step.value === 'ask' && X) {
+    const minOf = (sim: boolean) => { const n = Number(X.lowRowCountG(sim)) || 0; const xs: number[] = []; for (let i = 0; i < n; i += 1) { const v = Number(String(X.mktVal(X.lowKeyG(sim, i, 'saleAsk'))).replace(/[^\d]/g, '')); if (v > 0) xs.push(v); } return xs.length ? Math.min(...xs) : 0; };
+    const a = minOf(false); const b = minOf(true); const base = estMid.value;
+    const lo = [a, b].filter((x) => x > 0); const m = lo.length ? Math.min(...lo) : 0;
+    return [{ k: '경매빌라 호가', v: eok(a) }, { k: '유사빌라 호가', v: eok(b) }, { k: '실거래 대비', v: m && base ? `${m >= base ? '+' : '−'}${Math.abs((m / base - 1) * 100).toFixed(1)}%` : '-' }];
+  }
+  if (step.value === 'conc' && X) {
+    const q = Number(String(X.concVal('urgent', 'price')).replace(/[^\d]/g, '')) || 0; const mean = X.sonConcMean as { price: number; unit: number };
+    return [{ k: '조사 평균', v: eok(mean?.price ?? 0) }, { k: '급매가', v: eok(q) }, { k: '급매 평단가', v: q && myPy.value ? man(q / myPy.value) : '-' }];
+  }
   if (step.value === 'demand') {
     const v = D.value?.navStats; const ready = D.value?.unitsTally?.ready;
     return [
@@ -271,6 +302,9 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
       <!-- 지도(엔진) — 지도만 그린다 -->
       <div class="smp-map">
         <SonpumPricePage :key="auction.id" :auction="auction" :kind="kind" shell />
+        <!-- 손품조사 화면(보정 · 호가 · 결론 칸을 아래 자리로 옮겨 그린다) — 실거래가 카드 자리는 안 보이게 -->
+        <div id="sonNaverSlot" class="smp-hide" />
+        <div class="smp-hide"><AuctionDetailPage :key="`adp-${auction.id}`" mode="view" :id="auction.id" /></div>
         <!-- 수급 엔진 — 화면에는 안 보이고 값만(세대수 받기 · 매물수 저장 · 경매비중) -->
         <div v-if="dmEmbed" class="smp-hide"><AdminRegionDemandPage :key="`${auction.id}|${dmMonths}|${dmDeal}`" :embed="dmEmbed" :dong-label="true" :auc-share="isOps" /></div>
         <div class="smp-mode"><b>{{ mapMode.t }}</b><span>{{ mapMode.s }}</span></div>
@@ -309,7 +343,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 
         <!-- 단계 -->
         <nav class="smp-card smp-steps">
-          <button v-for="(s, i) in STEPS" :key="s[0]" type="button" :class="{ 'smp-on': step === s[0] }" :disabled="!s[3]" :title="s[3] ? '' : '다음 단계에서 엽니다'" @click="step = s[0]"><span class="smp-no">{{ '①②③④⑤⑥'[i] }}</span>{{ s[1] }}</button>
+          <button v-for="(s, i) in stepsShown" :key="s[0]" type="button" :class="{ 'smp-on': step === s[0] }" :disabled="!s[3]" :title="s[3] ? '' : '다음 단계에서 엽니다'" @click="step = s[0]"><span class="smp-no">{{ '①②③④⑤⑥'[i] }}</span>{{ s[1] }}</button>
         </nav>
 
         <!-- 단계 내용 — ② 수급 -->
@@ -334,6 +368,15 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <div v-if="dmOp" class="smp-op"><b>{{ dmOp.title }}</b><span>{{ dmOp.line }}</span></div>
             <p v-else class="smp-msg">총 매물수를 적으면 종합 의견이 나옵니다.</p>
           </template>
+        </section>
+
+        <!-- 단계 내용 — ④ 보정 · ⑤ 호가 · ⑥ 결론: 손품조사 화면의 진짜 칸이 이 자리로 온다(늘 깔아 두고 단계로 보이기만) -->
+        <section v-show="step === 'adj'" class="smp-card smp-body smp-slot">
+          <div id="sonUnitSlot" class="app-detail tab-survey son-detail son-unit" />
+        </section>
+        <section v-show="step === 'ask' || step === 'conc'" :class="['smp-card', 'smp-body', 'smp-slot', step === 'conc' ? 'smp-only-conc' : 'smp-no-conc']">
+          <div class="smp-stitle"><b>{{ step === 'conc' ? '시세결론' : '호가매물 · 유선상담' }}</b><small>{{ step === 'conc' ? '얼마에 팔 수 있나 — 급매가' : '지금 내놓은 값 · 부동산 말은?' }}</small></div>
+          <div id="sonAskSlot" :ref="(el) => { sonAskReady = !!el; }" class="app-detail tab-survey son-detail" />
         </section>
 
         <!-- 단계 내용 — ③ 시세 -->
@@ -493,6 +536,16 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-fh > span, .smp-fh small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .smp-fh small { font-size: 12px; color: #6b7280; }
 .smp-hide { display: none !important; }
+/* 옮겨 온 손품조사 칸 — 좁은 판에 맞춘다 */
+.smp-slot :deep(.adp-dm-block.boxed), .smp-slot :deep(.adp-mkt-block) { margin: 0; padding: 0; border: 0; box-shadow: none; background: transparent; }
+.smp-slot :deep(table) { max-width: 100%; }
+.smp-no-conc :deep(.son-conc-block) { display: none !important; }
+/* ④보정 — 빌라 · 호실 개별성 두 칸을 위아래로, 기준가 두 칸도 위아래로(좁은 판) */
+.smp-slot :deep(.cmp-two.pair), .smp-slot :deep(.cmp-bases) { display: flex !important; flex-direction: column !important; gap: 8px !important; grid-template-columns: none !important; }
+.smp-slot :deep(.cmp-two.pair > *), .smp-slot :deep(.cmp-bases > *) { width: auto !important; max-width: none !important; min-width: 0 !important; }
+.smp-slot :deep(.cmp-zone-guide) { white-space: normal; }
+.smp-only-conc :deep(#sonAskSlot) > :not(.son-conc-block) { display: none !important; }
+.smp-only-conc :deep(.son-conc-block) { display: block !important; }
 .smp-stitle { flex: none; display: flex; align-items: baseline; gap: 8px; height: 30px; padding: 5px 2px 0; box-sizing: border-box; white-space: nowrap; }
 .smp-stitle b { font-size: 15px; font-weight: 800; }
 .smp-stitle .smp-area { position: relative; top: 1px; font-size: 13px; font-weight: 700; color: #2b4fd8; }

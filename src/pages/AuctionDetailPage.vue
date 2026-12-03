@@ -36,7 +36,7 @@ import { complexNameOf, totalParkingOf } from '../services/aptComplex';
 import { getComplexAreas, supplyRowsOf, areaUnitsOf, sameExclusiveCountOf, type ComplexAreas } from '../services/complexAreas';
 import { COMPLEX_BURDEN_LINE, DEMAND_PLAIN, dec1, demandFitText, demandGradeOf, demandOpinionOf, demandPassText, demandTip, type DemandMetric } from '../services/demandGrade';
 import { openNaverComplexListing, openNaverDongListing, openNaverListing, openNaverSpot, openPlanetSpot } from '../services/naverListing';
-import { computed, inject, markRaw, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch, type Ref } from 'vue';
+import { computed, inject, markRaw, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch, type Ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AppMobileBottomNav from '../components/AppMobileBottomNav.vue';
 import AppToast from '../components/AppToast.vue';
@@ -7311,6 +7311,9 @@ const openSourcePdf = async () => {
 };
 
 const goBack = () => router.back();
+// ===== 손품조사1 — 보정 · 호가 · 결론 값을 결론 칸에(값만 읽는다, 'sonDetailEngine' 을 받은 화면에서만, 2026-12-03) =====
+const detailSink = inject<Ref<Record<string, unknown> | null> | null>('sonDetailEngine', null);
+if (detailSink) detailSink.value = reactive({ cmpUnitBase, totalAdj, cmpUnitClamp, sonConcMean, LOW_GROUPS, isOperator, repairMan, mktVal, lowKeyG, lowRowCountG, concVal });
 </script>
 
 <template>

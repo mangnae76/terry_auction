@@ -2227,7 +2227,7 @@ if (props.shell && engineSink) {
   </section>
 
   <!-- 입력 — 호가는 따로 흰 상자(손품조사에서만 — 시장분석 물건분석엔 호가를 옮겨 그릴 물건상세가 없다). 손품조사의 네이버 매물조사(호가)를 여기로 옮겨 그린다(AuctionDetailPage 가 #sonAskSlot 으로 보낸다) -->
-  <section v-if="sonAskReady" class="pa pa-card" aria-label="호가 입력">
+  <section v-if="sonAskReady && !props.shell" class="pa pa-card" aria-label="호가 입력">
     <div class="zone">
       <div class="zone-h"><span class="pa-tag">입력</span><h3>호가 입력</h3></div>
       <div id="sonAskSlot" :ref="askSlotRef" class="app-detail tab-survey son-detail" />
