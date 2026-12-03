@@ -588,6 +588,8 @@ const dAreas = computed(() => {
   const m = new Map<number, PriceRow[]>(); dRows.value.forEach((r) => { const k = Math.round(r.areaM2 * 100) / 100; m.set(k, [...(m.get(k) ?? []), r]); });
   // 세대 — 이 지번 호실 목록(건축물대장 전유부)에서 같은 전용면적 호실 수. 목록이 없으면 비운다(추정 안 함)
   const us = ((E.value?.units ?? {}) as Record<string, Array<{ areaM2: number }>>)[detailJ.value] ?? [];
+  // 거래가 없는 면적도 호실 목록에 있으면 줄을 둔다(전부 '거래없음') — 기간 안 거래가 있는 면적만 나와 그랜드비스타 51.42㎡(선정물건 평형)가 빠졌다(2026-12-04 사용자)
+  us.forEach((u) => { const k = Math.round(u.areaM2 * 100) / 100; if (k > 0 && ![...m.keys()].some((x) => Math.abs(x - k) < 0.01)) m.set(k, []); });
   return [...m.entries()].sort((a, b) => a[0] - b[0]).map(([a, rs]) => ({ a, n: rs.length, hh: us.length ? us.filter((u) => Math.abs(u.areaM2 - a) < 0.01).length : 0,
     by: (['매매', '전세', '월세'] as const).map((g) => { const gs = rs.filter((r) => r.group === g); const x = gs[0];
       return { g, c: gs.length, v: x ? won(x.price) : '', m: x && g === '월세' ? `/${Math.round((x.monthly ?? 0) / 1e4).toLocaleString('ko-KR')}만` : '', when: x ? `${ymd(x.contractDate)} · ${x.floorNo}층 · ${hoShort(x)}` : '' }; }) }));   // 연월일 · 층 · 호, 종류마다 건수(12-03 사용자)
