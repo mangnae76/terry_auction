@@ -1156,6 +1156,7 @@ let cardLayer: CardLayer | null = null; let cardSig = ''; let cardKeysOn: string
 /** 박스 숫자 — 평균에서 뺀(제외) 거래는 빼고, 다 뺐으면 원래 값을 회색으로. 평단가는 결론 '평균 평당가'와 같은 셈(거래마다 평당가의 평균) */
 /** 손품조사1 ①입지 — 박스에 입지 순위 동그라미(지번 → 순위, 선정물건은 'mine'). shell 에서만, 비면 안 붙인다 */
 const sonRanks = inject<Ref<Record<string, number> | null> | null>('sonRanks', null);
+const sonHideDeals = inject<Ref<boolean> | null>('sonHideDeals', null);
 const rankOfCard = (list: PriceRow[], mine: boolean) => { const m = props.shell ? sonRanks?.value : null; if (!m) return undefined; return mine ? m.mine : m[list[0]?.jibun ?? '']; };
 const cardHtmlOf = (name: string, list: PriceRow[], mine?: { year: number; areaM2: number }) => {
   const off = webEmbed && list.every((r) => isOff(r));
@@ -1191,7 +1192,7 @@ const syncCards = () => {
   const nat = kTools.value as { map?: { getLevel: () => number; getBounds: () => { getSouthWest: () => B; getNorthEast: () => B } } } | null;
   const lv = nat?.map ? nat.map.getLevel() : 0;
   syncDongCard(lv);
-  if (!mkV.value || lv > TM_CARD_LEVEL) { if (cardSig) { cardLayer?.clear(); cardSig = ''; } return; }
+  if (!mkV.value || lv > TM_CARD_LEVEL || (props.shell && sonHideDeals?.value)) { if (cardSig) { cardLayer?.clear(); cardSig = ''; } return; }   // 손품조사1 경매결과 — '실거래 같이 보기'를 끄면 박스를 걷는다
   let inView = (_p: LatLng) => true;
   if (nat?.map) {
     const b = nat.map.getBounds(); const sw = b.getSouthWest(); const ne = b.getNorthEast();
@@ -1213,6 +1214,7 @@ const syncCards = () => {
 // 박스 숫자 단추(평단가 · 실거래가) — 붙어 있는 박스 글만 바꾼다(지도를 다시 그리지 않는다)
 watch([tmVal, tmYear], () => { cardSig = ''; syncCards(); renderCombo(); });
 if (sonRanks) watch(sonRanks, () => { cardSig = ''; syncCards(); }, { deep: true });
+if (sonHideDeals) watch(sonHideDeals, (hide) => { if (hide) { cardLayer?.clear(); cardSig = ''; cardKeysOn = []; return; } cardSig = ''; syncCards(); });
 // ===== 누른 건물 — 매매수요와 같은 꼴(2026-12-01 사용자): 파란 박스 옆에 거래 상자(거래연월 · 가격 · 평단가 · 층 → 연식 · 세대 · 엘베 · 주차),
 // 거래는 다 적고, 아래 칸막이 뒤 낙찰 후 매도. 상자는 다른 박스를 덮지 않는 쪽(pickSide). 손품조사 · 시장분석 실거래분석이 같은 화면이라 둘 다 같다
 let comboLayer: CardLayer | null = null;
@@ -1803,10 +1805,10 @@ if (props.shell && engineSink) {
     res, loading, progress, errorMsg, region, regionText, lot, me, myPy, myPub, curPub, mySpot, spots, elevs, fetchedAt,
     months, loadedMonths, viewMonths, radius, kindF, simMode, sim, rangeCond, elevPick, floorLv, sfDraft, isDong,
     allRows, candLv, kindRows, shownRows, listRows, saleRows, jeonseRows, stats, view, dongStat, mkV,
-    trendOn, trendData, trendMsg, trendWin, dmListings,
+    trendOn, trendData, trendMsg, trendWin, dmListings, trendSvg, dongMonthly,
     aucOn, aucRaw, aucAfter, aucRows, aucStat, aucReady,
     focus, dropped, savedAt, saving, myHo, myDong,
-    run, sfSet, sfSimRange, reset, isOff, toggleDrop, pickRow, rowKey, hoCand, saveNow, closePop,
+    run, sfSet, sfSimRange, reset, lotAddr, isOff, toggleDrop, pickRow, rowKey, hoCand, saveNow, closePop,
     focusJibun: (j: string) => { const p = spots.value[j]; meOpen.value = false; focus.value = j; if (p && mv) mv.focus(p, 16); },
   });
 }

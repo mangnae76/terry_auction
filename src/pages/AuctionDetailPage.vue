@@ -4859,6 +4859,11 @@ const askMin = (sim: boolean) => {
   }
   return best;
 };
+/** 손품조사1 결론 ① 줄 — 보정 기준가(중간값 | 평균) 그대로 */
+const sonBaseLine = (line: (key: string, label: string, unit: number, raw: number, how: string, guide: string) => { key: string; label: string; unit: number; price: number; how: string; tag: string; guide: string }, myPy: number) => {
+  const med = unitBasePick.value === 'med'; const v = cmpUnitBase.value || 0;
+  return { ...line('condSale', med ? '① 유사물건 중간값' : '① 유사물건 평균', v > 0 && myPy > 0 ? Math.round(v / myPy) : 0, v, med ? '중간 평당가' : '평균 평당가', '④보정 기준가'), price: v };
+};
 const sonConcLines = computed(() => {
   // 저장한 값 위에 시세분석에서 방금 고른 값(저장 전)을 얹는다 — 고르면 바로 조사가격에(2026-11-15 사용자)
   const mp = { ...(auction.value?.marketPicks ?? {}), ...(sonPriceOut?.value?.picks ?? {}) } as Partial<MarketPicks>;
@@ -4901,8 +4906,9 @@ const sonConcLines = computed(() => {
     ] : [
       line('simSale', '유사물건 실거래가', perPyOf(mp?.simSale?.price ?? 0, mp?.simSale?.areaM2 ?? 0), mp?.simSale?.price ?? 0, '실거래 평당가', apt ? '유사물건 리스트에서 다른 건물 거래 선택' : ''),
       // 빌라 — ① 유사물건 평균 실거래가(= ① 매도가 예상) 바로 아래 ② 개별성 보정(2026-11-15 사용자)
-      { ...line('condSale', '① 유사물건 평균 실거래가', mp?.condSalePerPy ?? 0, mp?.condSaleAvg ?? 0, '평균 평당가', '유사물건 리스트 평균(① 매도가 예상)'), ...(mp?.condSaleAvg ? { price: mp.condSaleAvg } : {}) },
-      indivLine('simIndiv', '② 유사물건 평균 실거래가 · 개별성 보정'),
+      // 손품조사1(시안) — ① 은 ④보정 기준가(중간값 | 평균)를 따라간다(② 보정 전 값과 같은 숫자, 12-03). 예전 손품조사는 그대로 평균
+      ...(sonBaseDefault === 'med' ? [sonBaseLine(line, myPy)] : [{ ...line('condSale', '① 유사물건 평균 실거래가', mp?.condSalePerPy ?? 0, mp?.condSaleAvg ?? 0, '평균 평당가', '유사물건 리스트 평균(① 매도가 예상)'), ...(mp?.condSaleAvg ? { price: mp.condSaleAvg } : {}) }]),
+      indivLine('simIndiv', sonBaseDefault === 'med' ? '② 개별성 보정' : '② 유사물건 평균 실거래가 · 개별성 보정'),
     ]),
     { key: 'askCase', label: lc.label, unit: ca?.unit ?? 0, price: ca?.price ?? 0, how: '', tag: '', guide: apt ? '호가분석에 적은 가장 낮은 호가' : '' },   // 호가는 파는 사람이 부른 값 그대로 — 평수로 바꾸지 않는다(2026-11-15 사용자)
     { key: 'askSim', label: ls.label, unit: sa?.unit ?? 0, price: sa?.price ?? 0, how: '', tag: '', guide: apt ? '호가분석에 적은 가장 낮은 호가' : '' },   // 호가는 공식 없이 부른 값 그대로(2026-11-15 사용자)
