@@ -5738,8 +5738,10 @@ const CMP_WHO_ALL = [...new Set([...ROOM_TYPES.map((r) => whoTextOf(r.details)),
 const CMP_COND_ALL = [...new Set([...ROOM_TYPES.map((r) => r.conditions.join(' · ')), '룸수를 고르세요'])];
 /** 1.5룸 · 4룸은 뺐다(2026-11-11 사용자) — 예전에 고른 물건은 2룸 · 3룸으로 본다 */
 const ROOM_ALIAS: Record<string, string> = { '1.5': '2', '4': '3' };
+/** 손품조사1 — 방수를 고른 적 없으면 3룸으로 본다(저장은 하지 않음, 12-03 사용자 '방수는 기본 3룸') */
+const sonRoomDefault = inject<string>('sonRoomDefault', '');
 const selectedRoomType = computed(() => {
-  const id = auction.value?.realUserRoomId ?? '';
+  const id = auction.value?.realUserRoomId || sonRoomDefault;
   return ROOM_TYPES.find((r) => r.id === (ROOM_ALIAS[id] ?? id)) ?? null;
 });
 const pickRoomType = async (id: string) => {
@@ -7321,7 +7323,7 @@ const goBack = () => router.back();
 // ===== 손품조사1 — 보정 · 호가 · 결론 값을 결론 칸에(값만 읽는다, 'sonDetailEngine' 을 받은 화면에서만, 2026-12-03) =====
 const detailSink = inject<Ref<Record<string, unknown> | null> | null>('sonDetailEngine', null);
 if (detailSink) detailSink.value = reactive({ cmpUnitBase, totalAdj, cmpUnitClamp, sonConcMean, LOW_GROUPS, isOperator, repairMan, mktVal, lowKeyG, lowRowCountG, concVal,
-  cmpQMonths, cmpScopeMonths, cmpQueryRun, cmpQBusy, cmpRows, cmpRankOf, cmpKeyOf, cmpConds, cmpLocW, cmpDistScore, selectedRoomType, ROOM_TYPES, whoTextOf, pickRoomType,
+  cmpQMonths, cmpScopeMonths, cmpQueryRun, cmpQBusy, cmpRange, cmpKind, cmpModeR, cmpSimR, cmpAreaR, cmpYearR, cmpFloorR, cmpElevR, cmpRows, cmpRankOf, cmpKeyOf, cmpConds, cmpLocW, cmpDistScore, selectedRoomType, ROOM_TYPES, whoTextOf, pickRoomType,
   ZONE_UNIT_ITEMS, unitGroupsView, INDIV_AUTO, autoMissing, indivAutoText, ZONE_GRADED, ZONE_GRADE, indivPicked, indivPick, indivPickOne, unitPickGroups, optText,
   rateTyped, indivRateNum, indivRateInput, resetIndivValue, zoneMatched, zoneCmpOf, pickZoneCmp, ZONE_CMP, rateIdOf, repairText, repairDefaultMan, indivValue, indivPickText,
   resetRates, zoneRateKeys, unitRateKeys, cmpBase, unitBasePick, pickUnitBase, cmpEok, unitAdjText, cmpUnitEst, cmpUnitFormula, cmpFloorZero, cmpFloorsText, sumVal, zoneApplied, pctText, zoneAdjSum, unitAdjSum,

@@ -76,7 +76,9 @@ export const bldPopHtml = (o: { name: string; kind: string; deals: PopDeal[]; ye
   const facts = f === 'loading'
     ? '<span class="dim">건축물대장 불러오는 중…</span>'
     : `<div>${[age, f?.households ? `${f.households.toLocaleString('ko-KR')}세대` : '', f?.elevator != null ? `엘베 ${f.elevator}대` : '', f?.parking != null ? `주차 ${f.parking}` : ''].filter(Boolean).join('<i></i>')}</div>`;
-  const sec = o.sec ? `<div class="s"><div class="sh ${esc(o.sec.c ?? '')}">${esc(o.sec.t)}</div>${o.sec.rows.map(([k, v]) => `<div class="sr"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>` : '';
+  // 아래 칸(낙찰 후 매도 등) — 값이 날짜로 시작하면 [이름 | 날짜 | 나머지] 세 칸 표로: 낙찰 · 매도 날짜는 끝자리까지, 뒤 글('61.7% …' · '2개월 뒤')은 왼쪽 끝을 맞춘다(2026-12-03 사용자)
+  const lead = (v: string) => { const m = /^(\d{4}[.-]\d{2}[.-]\d{2})\s*·?\s*(.*)$/.exec(String(v ?? '')); return m ? [m[1].replace(/-/g, '.'), m[2]] : null; };
+  const sec = o.sec ? `<div class="s"><div class="sh ${esc(o.sec.c ?? '')}">${esc(o.sec.t)}</div><div class="sg">${o.sec.rows.map(([k, v]) => { const d = lead(v); return d ? `<span class="sk">${esc(k)}</span><b class="sd">${esc(d[0])}</b><b class="sv">${esc(d[1])}</b>` : `<span class="sk">${esc(k)}</span><b class="sv sw">${esc(v)}</b>`; }).join('')}</div></div>` : '';
   return `<div class="tm-pop${o.all ? ' all' : ''}" title="${esc(o.name)} · ${esc(o.kind)}">`
     + (o.title ? `<div class="tt">${esc(o.title)}<em>${o.deals.length.toLocaleString('ko-KR')}건</em></div>` : '')
     + `<div class="tw"><table${hasHo ? ' class="h5"' : ''}><thead><tr><th>거래연월</th><th>가격</th><th>평단가</th><th>층</th>${hasHo ? '<th>호</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>`
@@ -110,7 +112,8 @@ export const declutterCards = (list: Array<{ key: string; p: { x: number; y: num
 };
 /** 오른쪽 → 왼쪽 → 아래 → 위 차례로, 다른 이름표를 가장 적게 덮는 쪽 */
 /** side — 거래 상자 크기(거래를 다 적으면 길어진다). 없으면 SIDE_BOX */
-export const pickSide = (me: { x: number; y: number }, others: Array<{ x: number; y: number }>, view?: { w: number; h: number }, side: { w: number; h: number } = SIDE_BOX): SideDir => {
+/** offPenalty — 화면 밖으로 나가는 값(기본 5 = 박스 하나 덮는 것보다 덜 나쁨). 판 · 도구 막대에 가리는 손품조사1은 크게 */
+export const pickSide = (me: { x: number; y: number }, others: Array<{ x: number; y: number }>, view?: { w: number; h: number }, side: { w: number; h: number } = SIDE_BOX, offPenalty = 5): SideDir => {
   const c = cardRectAt(me); const g = 6; const SIDE_BOX = side;
   const cand: Array<[SideDir, Rect]> = [
     ['right', { x: c.x + c.w + g, y: c.y + c.h - SIDE_BOX.h, w: SIDE_BOX.w, h: SIDE_BOX.h }],
@@ -119,7 +122,7 @@ export const pickSide = (me: { x: number; y: number }, others: Array<{ x: number
     ['up', { x: c.x, y: c.y - g - SIDE_BOX.h, w: SIDE_BOX.w, h: SIDE_BOX.h }],
   ];
   const rects = others.map(cardRectAt);
-  const score = (r: Rect) => rects.filter((o) => hit(r, o)).length * 10 + (view && (r.x < 0 || r.y < 0 || r.x + r.w > view.w || r.y + r.h > view.h) ? 5 : 0);
+  const score = (r: Rect) => rects.filter((o) => hit(r, o)).length * 10 + (view && (r.x < 0 || r.y < 0 || r.x + r.w > view.w || r.y + r.h > view.h) ? offPenalty : 0);
   let best = cand[0]; let bs = score(best[1]);
   cand.slice(1).forEach((cd) => { const sc = score(cd[1]); if (sc < bs) { best = cd; bs = sc; } });
   return best[0];
@@ -184,6 +187,7 @@ const CSS = [
   '.tm-pop.tm-pop .tt{margin:0 0 4px;font-size:12px !important;font-weight:700;color:#111827;white-space:nowrap}.tm-pop.tm-pop .tt em{margin-left:6px;font-style:normal;font-weight:400;color:#6b7280}',
   '.tm-pop.all .tw{max-height:150px;overflow-y:auto}.tm-pop.all .tw thead th{position:sticky;top:0;z-index:1;background:#fff}.tm-pop.all .tw thead tr::after{position:sticky;top:15px;z-index:1}',
   '.tm-pop.tm-pop .s{margin-top:4px;padding-top:4px;border-top:1px solid #e3e8f0}.tm-pop.tm-pop .sh{margin-bottom:2px;font-size:12px !important;font-weight:700;color:#e03131}',
+  '.tm-pop.tm-pop .sg{display:grid;grid-template-columns:auto auto minmax(0,1fr);column-gap:8px;row-gap:1px;font-size:12px !important;line-height:16px;color:#374151;font-variant-numeric:tabular-nums}.tm-pop.tm-pop .sg b{font-weight:400}.tm-pop.tm-pop .sg .sv{text-align:left}.tm-pop.tm-pop .sg .sw{grid-column:2 / -1}',
   '.tm-pop.tm-pop .sr{display:flex;justify-content:space-between;gap:12px;font-size:12px !important;line-height:16px;color:#374151}.tm-pop.tm-pop .sr b{font-weight:400;font-variant-numeric:tabular-nums}',
   '.tm-wrap.tm-up>.tm-combo{bottom:31px}',
   '.tm-pop.tm-pop .f i{width:1px;height:11px;background:#d1d5db}.tm-pop.tm-pop .f .dim{font-size:12px !important;font-weight:400;color:#9ca3af}',

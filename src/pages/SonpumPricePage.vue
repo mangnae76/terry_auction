@@ -68,14 +68,14 @@ type Kind = typeof KINDS[number];
 // ===== 남겨 둔 조건(물건 문서) — 다시 열면 그대로 =====
 const saved = (): PriceView | undefined => store.auctions.find((x) => x.id === props.auction.id)?.marketPicks?.price;
 const sv = saved();
-const months = ref<number>(props.months ?? (sv?.months && (PERIODS as readonly number[]).includes(sv.months) ? sv.months : 12));
+const months = ref<number>(props.months ?? (sv?.months && (PERIODS as readonly number[]).includes(sv.months) ? sv.months : props.shell ? 24 : 12));   // 손품조사1 기본 2년(12-03 사용자)
 const loadedMonths = ref(months.value);
 /** 아래 필터의 기간 — 위에서 조회한 기간(loadedMonths) 안에서만 고른다. 다시 조회하면 위 기간으로 맞춘다.
  *  결론 · 지도 · 범례 · 표 · 낙찰분석이 모두 이 기간을 따른다(2026-11-30 사용자: 위는 조회, 아래는 받아 온 것 안에서 거르기) */
 const viewMonths = ref(loadedMonths.value);
 watch(loadedMonths, (m) => { viewMonths.value = m; });
 const VIEW_PERS = [3, 6, 12, 24] as const;
-const radius = ref<number>(props.dongOnly ? -1 : sv?.radius ?? 500);   // -1 = 동전체(아래 DONG)
+const radius = ref<number>(props.dongOnly ? -1 : sv?.radius ?? (props.shell ? -1 : 500));   // -1 = 동전체(아래 DONG). 손품조사1 기본 동전체(12-03 사용자)
 const kindF = ref<Kind>(sv?.kind ?? '매매');
 const simMode = ref<'sim' | 'range'>(props.dongOnly ? 'range' : sv?.simMode ?? 'sim');
 const sim = ref<number>(sv?.sim ?? 80);
@@ -871,7 +871,8 @@ const reset = () => {
   window.clearTimeout(undoTimer);
   if (undoSnap.value) { restore(undoSnap.value); undoSnap.value = null; return; }
   undoSnap.value = snapNow();
-  radius.value = 500; kindF.value = '매매'; simMode.value = 'sim'; sim.value = 80; colFilter.clearAll(); dropped.value = []; elevPick.value = null; sortK.value = '';
+  radius.value = props.shell ? DONG : 500; kindF.value = '매매'; simMode.value = 'sim'; sim.value = 80; colFilter.clearAll(); dropped.value = []; elevPick.value = null; sortK.value = '';
+  if (props.shell) { if (loadedMonths.value < 24) { months.value = 24; void run(); } viewMonths.value = 24; }   // 손품조사1 초기화 = 매매 · 2년 · 동전체 · 엘베 · 층 전체
   floorLv.value = null; rangeCond.value = { ...rangeCond.value, floor: null };   // 층(같은 층 · 층별)도 전체로
   // 동 전체(기준 물건 없음)는 반경 · 유사도가 없다 — 동전체 · 직접범위 빈 칸으로
   if (props.dongOnly) { radius.value = DONG; simMode.value = 'range'; rangeCond.value = { mMin: 0, mMax: 0, yMin: 0, yMax: 0, floor: null }; }
@@ -1217,7 +1218,7 @@ const syncCards = () => {
   const list = [...keep].map((k) => ({ key: k, at: specOf(k).at, cls: specOf(k).cls, html: specOf(k).html(), z: k === f ? 2 : k === '__me' ? 1 : 0 }));
   // 끌기만 했으면(같은 박스 · 같은 글) 그대로 — 판이 지도와 같이 움직인다
   const sig = list.map((x) => `${x.key}|${x.z}|${x.html}`).join('\n');
-  if (sig === cardSig) return;
+  if (sig === cardSig) { if (props.shell) renderCombo(); return; }   // 손품조사1 — 지도가 옮겨진 뒤(고른 빌라로) 말풍선 자리도 다시(옮기기 전엔 왼쪽 판 밑이라 방향이 틀렸다)
   if (!cardLayer) { cardLayer = mv.cardLayer(); cardLayer.onClick((k) => (cardSpecs.get(k) ?? extraSpecs.get(k))?.onClick()); }
   cardLayer.set(list); cardSig = sig; cardKeysOn = [...keep];
   renderCombo();
@@ -1247,6 +1248,8 @@ const mergeHo = (texts: string[]) => {
   const txt = [...out, ...raw].join(' · ');
   return txt ? `${txt}${est ? ' 중 추정' : ''}` : '';
 };
+/** 1억 2,109만 · 9,200만 · 2억 — 말풍선 낙찰가 */
+const eokMan = (w: number) => { const m = Math.round(w / 1e4); const e = Math.floor(m / 1e4); const r = m % 1e4; return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}만` : ''}` : `${m.toLocaleString('ko-KR')}만`; };
 const renderCombo = () => {
   if (!mv || !mkV.value) return;
   if (!comboLayer) { comboLayer = mv.cardLayer(5000); comboLayer.onClick(() => { /* 상자 안을 눌러도 닫히지 않게 */ }); }
@@ -1272,7 +1275,8 @@ const renderCombo = () => {
   const sold = aucOn.value ? use.map((r) => ({ r, a: resaleOf.value.get(rowKey(r)) })).filter((x) => x.a) as Array<{ r: PriceRow; a: AucRec }> : [];
   const sec: PopSec | undefined = sold.length ? { t: '낙찰 후 매도', c: 'sold', rows: sold.flatMap((x) => {
     const h = sold.length > 1 && x.a.ho ? `${x.a.ho}호 ` : '';
-    return [[`${h}낙찰`, `${x.a.date} · ${x.a.rate.toFixed(1)}% · ${n0(x.a.pr)}원`], [`${h}매도`, `${x.r.contractDate} · ${monthsBetween(x.a.ymd, x.r.contractDate)}개월 뒤`]] as Array<[string, string]>;
+    // 낙찰가는 '1억 2,109만'(말풍선이 넘쳤다, 12-03)
+    return [[`${h}낙찰`, `${x.a.date} · ${x.a.rate.toFixed(1)}% · ${eokMan(x.a.pr)}`], [`${h}매도`, `${x.r.contractDate} · ${monthsBetween(x.a.ymd, x.r.contractDate)}개월 뒤`]] as Array<[string, string]>;
   }) } : undefined;
   // 건축물대장 — 받아 둔 것(같은 저장소), 없으면 목록 연식 · 엘베 먼저 보이고 받는 대로 채운다
   const got = bldFacts.value[jibun];
@@ -1288,7 +1292,10 @@ const renderCombo = () => {
   const others = cardKeysOn.filter((k) => k !== key).map((k) => { const c = cardSpecs.get(k); const p = c ? mv!.toPoint(c.at) : null; return p ? { x: p.x, y: p.y - (c?.cls?.includes('tm-up') ? PIN_UP : 0) } : null; }).filter((x): x is { x: number; y: number } => !!x);
   const el = mapEl.value;
   const sideH = 44 + Math.min(deals.length, 8) * 17 + (sec ? 22 + sec.rows.length * 16 : 0);
-  const dir = meP ? pickSide(meP, others, el ? { w: el.clientWidth, h: el.clientHeight } : undefined, { w: 236, h: sideH }) : 'right';
+  // 손품조사1 — 왼쪽 판(· 상세판)과 오른쪽 도구 막대가 가린 곳은 빼고 자리를 고른다(말풍선이 판 · 막대 밑으로 숨었다)
+  const cut = props.shell ? (sonCover?.value ?? 0) : 0; const tools = props.shell ? 84 : 0;
+  const shift = (q: { x: number; y: number }) => ({ x: q.x - cut, y: q.y });
+  const dir = meP ? pickSide(shift(meP), others.map(shift), props.shell ? { w: window.innerWidth - cut - tools, h: (el?.clientHeight || window.innerHeight) } : el ? { w: el.clientWidth, h: el.clientHeight } : undefined, { w: 236, h: sideH }, props.shell ? 100 : 5) : 'right';
   comboLayer.set([{ key: 'combo', at: spec.at, cls: spec.cls ?? 'tm-wrap', html: bldComboHtml(spec.html(), pop, dir), z: 10 }]);
 };
 watch([focus, meOpen, focusAuc, bldFacts, kindF], () => { if (mkV.value) renderCombo(); });

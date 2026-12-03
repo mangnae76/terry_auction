@@ -6,6 +6,9 @@
 /** 상권 하나 — n 상가 수, hull 경계(경도 · 위도 쌍), name 상권 이름, top 그 시도 1위면 '인천 1위' */
 export type TradeZone = { n: number; hull: Array<[number, number]>; name: string; top: string };
 
+/** 인천은 '상가 모인 곳'(상가 위치를 50m 안끼리 묶고 20곳 이상, 음식 · 소매 · 생활서비스) — 주요상권 목록에 없는 검암역 앞 같은 동네 상권까지(2026-12-03 사용자 '검암동 상권 적어도').
+ *  이름표는 '검암동 1위'(동 기준). 서울 · 경기는 아직 주요상권 파일 */
+const TRADE_ZONE_FILE: Record<string, string> = { '28': 'trade-clusters-28' };
 /** 파일이 있는 시도 */
 export const TRADE_ZONE_SIDO = ['11', '28', '41'];
 
@@ -14,7 +17,7 @@ const memo = new Map<string, Promise<TradeZone[] | null>>();
 export const tradeZonesOf = (sido2: string): Promise<TradeZone[] | null> => {
   if (!TRADE_ZONE_SIDO.includes(sido2)) return Promise.resolve([]);
   const hit = memo.get(sido2); if (hit) return hit;
-  const p = fetch(`/data/trade-zones-${sido2}.json`)
+  const p = fetch(`/data/${TRADE_ZONE_FILE[sido2] ?? `trade-zones-${sido2}`}.json`)
     .then((r) => { if (!r.ok) throw new Error(`trade-zones ${r.status}`); return r.json() as Promise<{ zones: TradeZone[] }>; })
     .then((j) => j.zones ?? [])
     .catch((err) => { memo.delete(sido2); console.warn('[상권]', err); return null; });

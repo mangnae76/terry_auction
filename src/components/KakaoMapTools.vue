@@ -385,12 +385,10 @@ const toggleAge = () => {
   onAgeIdle();
 };
 /** 겹쳐 보기는 한 번에 하나만(2026-12-02 사용자) — 하나를 켜면 나머지(스카이뷰 · 지형도 · 교통 · 자전거 · 지적편집도 · 경사도 · 노후도)는 끈다. 도구 막대 '지적도'도 같은 지적편집도 */
-/** 칠하기 묶음은 하나만 — keep 말고 끈다. 'deal'(실거래)이면 모두 끄고 박스로 돌아간다 */
+/** 칠하기 묶음(노후 · 경사 · 학원 · 상권)은 여러 개 같이 켠다(2026-12-03 사용자 '멀티로'). 하나를 새로 켜면 지도 위 빌라 박스(실거래)만 먼저 숨긴다 —
+ *  [실거래]를 다시 누르면 칠한 것과 박스를 같이 본다. 이름은 예전(하나만 남기기) 그대로 두고 하는 일만 바꿨다 */
 function offOthers(keep: string) {
-  if (keep !== 'slope' && slopeOn.value) toggleSlope();
-  if (keep !== 'age' && ageOn.value) toggleAge();
-  if (keep !== 'acad' && acad.on.value) acad.toggle();
-  if (keep !== 'trade' && trade.on.value) trade.toggle();
+  if (keep !== 'deal' && props.boxes) setDealOff(true);
 }
 // ===== 학원가 · 상권(2026-12-02 사용자) — 모인 곳 도형 · 수 단계 색 · 검은 이름표 'N개 / ○○ 1위'. 둘 다 같은 그림(makeZoneLayer)
 // 학원가 — services/academyMap(카카오 학원 업종을 시군구 통째로 묶음), 상권 — services/tradeZoneMap(소상공인진흥공단 주요상권, 시도 통째). 이 브라우저 30일
@@ -489,18 +487,12 @@ const DEAL_OFF_KEY = 'kt-deal-off';
 const dealOff = ref((() => { try { return localStorage.getItem(DEAL_OFF_KEY) === '1'; } catch { return false; } })());
 const setDealOff = (v: boolean) => { dealOff.value = v; try { if (v) localStorage.setItem(DEAL_OFF_KEY, '1'); else localStorage.removeItem(DEAL_OFF_KEY); } catch { /* 이 창에서만 */ } };
 const pickOn = computed(() => ageOn.value || slopeOn.value || acadOn.value || tradeOn.value);
-const dealOn = computed(() => !pickOn.value && !dealOff.value);
-const showDeals = () => { if (dealOn.value) { setDealOff(true); return; } offOthers('deal'); setDealOff(false); };
-watch(pickOn, (v) => { if (v && dealOff.value) setDealOff(false); });
+const dealOn = computed(() => !dealOff.value);   // 실거래 박스 — 칠하기와 따로 켜고 끈다
+const showDeals = () => { setDealOff(dealOn.value); };
 // 노후 · 경사 · 학원 · 상권을 켜거나 실거래를 끄면 지도 위 빌라 박스(거래 상자 · 동 카드 · 선정물건 상자, tm-wrap)는 숨긴다 — 칠한 색을 가린다(2026-12-02 사용자, 모든 지도). 점 · 핀은 그대로
-const boxesHidden = computed(() => pickOn.value || (!!props.boxes && dealOff.value));
+const boxesHidden = computed(() => (props.boxes ? dealOff.value : pickOn.value));   // 실거래 단추가 있는 지도는 그 단추대로, 없는 지도는 칠하기를 켜면 숨김(예전 그대로)
 watch(boxesHidden, (v) => { root.value?.parentElement?.classList.toggle('kt-thematic', v); }, { immediate: true, flush: 'post' });
 onMounted(() => root.value?.parentElement?.classList.toggle('kt-thematic', boxesHidden.value));
-// 저장값으로 둘 이상 켜져 있으면 하나만
-if (acadOn.value && (slopeOn.value || ageOn.value)) toggleAcad();
-if (tradeOn.value && (slopeOn.value || ageOn.value || acadOn.value)) toggleTrade();
-// 예전에 둘 다 켜 두었으면(저장값) 노후도만 남긴다
-if (slopeOn.value && ageOn.value) toggleSlope();
 if (ageOn.value) window.setTimeout(onAgeIdle, 300);
 
 // ===== 검색 =====
@@ -686,7 +678,7 @@ onBeforeUnmount(() => {
       <button type="button" :class="{ on: layers.district }" @click="toggleLayer('district')"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5" /><path d="M3.5 9.5h17M3.5 15h17M9.5 3.5v17M15 3.5v17" /></svg><span>지적도</span></button>
       <button type="button" :class="{ on: layerOpen || layers.terrain || layers.traffic || layers.bicycle }" @click="openLayers"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 8 12 13l9.5-5L12 3Z" /><path d="m2.5 12.5 9.5 5 9.5-5M2.5 17l9.5 5 9.5-5" /></svg><span>겹침</span></button>
     </div>
-    <!-- 칠하기 묶음(흰색, 하나만) — 실거래(박스, 기본) · 노후 · 경사 · 학원 · 상권 -->
+    <!-- 칠하기 묶음(흰색, 여러 개 같이) — 실거래(박스, 기본) · 노후 · 경사 · 학원 · 상권 -->
     <div class="kt-g pick">
       <button v-if="props.boxes" type="button" :class="{ on: dealOn }" :title="dealOn ? '빌라 실거래 박스 — 다시 누르면 숨김' : '빌라 실거래 박스 보기'" @click="showDeals"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="10.5" rx="2" /><path d="M8.5 16 6.5 19M7.5 10.75h9" /></svg><span>실거래</span></button>
       <button type="button" :class="{ on: ageOn }" @click="toggleAge"><svg viewBox="0 0 24 24"><path d="M4 20.5V9l6-4.5V20.5M10 20.5V11h10v9.5M2.5 20.5h19" /><path d="M13 14h1.5M16.5 14H18M13 17h1.5M16.5 17H18M6.5 12h1M6.5 15h1" /></svg><span>노후</span></button>
@@ -728,7 +720,7 @@ onBeforeUnmount(() => {
       <div v-if="tradeOn" class="kt-slope">
         <b>상권<button type="button" class="kt-x" aria-label="상권 끄기" @click="toggleTrade">✕</button></b>
         <span v-for="[, , col, nm] in TRADE_CLS" :key="nm" class="r"><i :style="{ background: col }" />{{ nm }}<em /></span>
-        <small>{{ tradeNote || '주요상권 안 상가 수(소상공인시장진흥공단) · 서울 · 인천 · 경기' }}</small>
+        <small>{{ tradeNote || '상가 수(소상공인시장진흥공단) · 인천은 상가 모인 곳 · 서울 · 경기는 주요상권' }}</small>
       </div>
       <div v-if="slopeOn" class="kt-slope">
         <b>경사도<button type="button" class="kt-x" aria-label="경사도 끄기" @click="toggleSlope">✕</button></b>

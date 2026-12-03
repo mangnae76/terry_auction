@@ -37,6 +37,7 @@ provide('sonApp', false);
 // 계산 · 저장(물건 문서 surveyForm)은 손품조사와 같다. 보정 기준가는 지도 엔진(시세)이 sonPriceOut 으로 건넨다
 provide('sonpumMode', true);
 provide('sonBaseDefault', 'med');
+provide('sonRoomDefault', '3');   // 방수 기본 3룸(고른 적 없을 때, 저장 안 함)
 provide('sonpumTab', ref('price'));
 const sonAskReady = ref(false);
 provide('sonAskReady', sonAskReady);
@@ -106,13 +107,20 @@ const fv = computed(() => {
   return {
     deal: d.kind, period: PERS.find((p) => p[0] === e.viewMonths)?.[1] ?? `${e.viewMonths}개월`,
     radius: RADII.find((r) => r[0] === Number(d.range))?.[1] ?? `${d.range}m`,
-    elev: d.elev === 'yes' ? '있음' : d.elev === 'no' ? '없음' : '전체', floor: d.floor === 'same' ? '같은층' : '전체',
+    elev: d.elev === 'yes' ? '있음' : d.elev === 'no' ? '없음' : '전체', floor: d.floor === 'same' ? '같은층' : d.floorLv ? (d.floorLv === 5 ? '5층 이상' : `${d.floorLv}층`) : '전체',
     basis: d.mode === 'sim' ? `유사도 ${d.sim}%` : '직접범위', d,
   };
 });
+/** 걸려 있는 필터 — 칩 글자 오른쪽 위 파란 점(숫자 대신, 12-03 사용자 '매매를 골랐으면 거기도 점'). 거래 · 기간 · 기준은 늘 걸려 있고, 반경은 동전체가 아니면, 엘베 · 층은 전체가 아니면, 방수는 골랐으면 */
+const fltMod = computed<Record<string, boolean>>(() => {
+  const e = E.value; if (!e) return {} as Record<string, boolean>;
+  const d = e.sfDraft as SearchFilter;
+  return { deal: !!d.kind, period: Number(e.viewMonths) > 0, radius: Number(d.range) > 0, elev: d.elev != null, floor: d.floor != null || !!d.floorLv,
+    room: !!detEngine.value?.selectedRoomType, basis: !!d.mode };
+});
 const chips = computed(() => (['deal', 'period', 'radius', 'elev', 'floor', 'room', 'basis'] as Sel[]).map((k) => ({
   k, t: ({ deal: '거래', period: '기간', radius: '반경', elev: '엘베', floor: '층', room: '방수', basis: '기준' } as Record<Sel, string>)[k],
-  lock: false,
+  lock: false, mod: !!fltMod.value[k],
 })));
 const meArea = computed(() => Number(E.value?.me?.areaM2) || 0);
 const meYear = computed(() => Number(E.value?.me?.year) || 0);
@@ -158,6 +166,8 @@ const tCmp = computed(() => ((tdata.value?.cmp ?? []) as Array<{ k: number; pct:
 const tClear = computed(() => { const v = D.value?.navStats; return v && v.listings > 0 && v.monthly > 0 ? `매물 ${v.listings.toLocaleString('ko-KR')}건 ÷ 월평균 거래 ${dec1(v.monthly)}건 = ${dec1(v.listings / v.monthly)}개월` : '②수급에서 총 매물수를 넣으면 계산합니다'; });
 const KIND_DOT: Record<string, string> = { 매매: '#2b6df3', 전세: '#e8590c', 월세: '#2f9e44' };
 const hoOf = (r: PriceRow) => (E.value?.hoCand ? String(E.value.hoCand(r) || '') : '');
+/** 상세 판 호 — 이미 제목에 건물이 있으니 '상이파크빌동 303호' · '3동 503호'의 앞 동 이름은 뗀다. 모르면 '모름' */
+const hoShort = (r: PriceRow) => hoOf(r).replace(/^\S+동\s+(?=\S*호)/, '') || '모름';
 const valOf = (r: PriceRow) => (tmVal.value === 'price' ? (r.group === '월세' ? `${won(r.price)}/${Math.round((r.monthly ?? 0) / 1e4)}` : won(r.price)) : `${man(r.perPy)}`);
 const valHead = computed(() => (tmVal.value === 'price' ? `${kindNow.value === '월세' ? '보증금/월세' : `${kindNow.value}가`}` : `${kindNow.value} 평단가`));
 const pickedJ = ref('');
@@ -266,6 +276,20 @@ watch([() => Number(E.value?.viewMonths) || 0, () => !!detEngine.value], ([vm]) 
   X.cmpQMonths = want; X.cmpQueryRun();
 }, { immediate: true });
 const locBusy = computed(() => !!detEngine.value?.cmpQBusy);
+// 입지비교 거르기 = 손품조사1 필터(반경 · 거래 · 기준 유사도/직접범위 면적 · 건축 · 같은층 · 엘베) — 입지비교가 자기 거르기를 따로 들고 있어 필터가 안 먹었다(12-03 사용자). 화면 계산만, 저장 안 함
+watch(() => { const e = E.value; return e && detEngine.value ? JSON.stringify(e.sfDraft) : ''; }, (j) => {
+  const X = detEngine.value; if (!j || !X) return;
+  const d = JSON.parse(j) as SearchFilter;
+  const r = Number(d.range);
+  X.cmpRange = r < 0 ? 'dong' : ([100, 300, 500, 1000, 2000].includes(r) ? r : 500);
+  X.cmpKind = d.kind === '전세' ? '전세' : '매매';
+  X.cmpModeR = d.mode === 'range' ? 'range' : 'sim';
+  X.cmpSimR = Number(d.sim) || 80;
+  X.cmpAreaR = [d.area?.[0] ?? null, d.area?.[1] ?? null];
+  X.cmpYearR = [d.year?.[0] ?? null, d.year?.[1] ?? null];
+  X.cmpFloorR = d.floor === 'same' ? 'same' : null;
+  X.cmpElevR = d.elev === 'yes' || d.elev === 'no' ? d.elev : null;
+}, { immediate: true });
 const ROOMS = computed<Array<{ id: string; label: string }>>(() => (detEngine.value?.ROOM_TYPES ?? []) as Array<{ id: string; label: string }>);
 const pickRoom = (id: string) => { void detEngine.value?.pickRoomType(id); };
 /** 세대구성 · 입지조건 한 줄 — 들어가면 가운데 점 띄어 쓰고, 넘치면(2룸 · 큰 2룸) 띄어쓰기를 붙이고 12px 로(12-03 사용자) */
@@ -560,7 +584,7 @@ const dAreas = computed(() => {
   const us = ((E.value?.units ?? {}) as Record<string, Array<{ areaM2: number }>>)[detailJ.value] ?? [];
   return [...m.entries()].sort((a, b) => a[0] - b[0]).map(([a, rs]) => ({ a, n: rs.length, hh: us.length ? us.filter((u) => Math.abs(u.areaM2 - a) < 0.01).length : 0,
     by: (['매매', '전세', '월세'] as const).map((g) => { const gs = rs.filter((r) => r.group === g); const x = gs[0];
-      return { g, c: gs.length, v: x ? (g === '월세' ? `${won(x.price)}/${Math.round((x.monthly ?? 0) / 1e4)}` : won(x.price)) : '', when: x ? `${ymd(x.contractDate)} · ${x.floorNo}층 · ${hoOf(x).replace(/^\S+동\s+(?=\S*호)/, '') || '모름'}` : '' }; }) }));   // 연월일 · 층 · 호, 종류마다 건수(12-03 사용자)
+      return { g, c: gs.length, v: x ? won(x.price) : '', m: x && g === '월세' ? `/${Math.round((x.monthly ?? 0) / 1e4)}` : '', when: x ? `${ymd(x.contractDate)} · ${x.floorNo}층 · ${hoShort(x)}` : '' }; }) }));   // 연월일 · 층 · 호, 종류마다 건수(12-03 사용자)
 });
 // 상세 실거래 탭 — 평당가 흐름(달마다 가운데값, 매매 · 전세, 이 건물 모든 면적)
 const dFlow = computed(() => {
@@ -693,7 +717,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         <!-- 조건 — 모든 단계 공통(시안 그대로): 칩 7개 + 조절 아이콘, 닫히면 보기 단추 줄, 열리면 고른 칩의 판(높이 고정 102) + 초기화 · 조건 · 닫기 -->
         <div class="smp-card smp-flt">
           <div class="smp-flt-chips">
-            <button v-for="c in chips" :key="c.k" type="button" :class="['smp-chip', { 'smp-sel': fltOpen && sel === c.k }]" @click="pickChip(c.k)">{{ c.t }}</button>
+            <button v-for="c in chips" :key="c.k" type="button" :class="['smp-chip', { 'smp-sel': fltOpen && sel === c.k }]" :title="c.mod ? '필터 걸림' : ''" @click="pickChip(c.k)"><span class="smp-chipt">{{ c.t }}<i v-if="c.mod" class="smp-moddot" aria-label="필터 걸림" /></span></button>
             <button type="button" :class="['smp-fic', { 'smp-on': fltOpen }]" :aria-label="fltOpen ? '필터 닫기' : '필터 열기'" @click="toggleFlt"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /><circle cx="8" cy="6" r="2.4" fill="#fff" /><circle cx="16" cy="12" r="2.4" fill="#fff" /><circle cx="10" cy="18" r="2.4" fill="#fff" /></svg></button>
           </div>
           <div v-if="!fltOpen" class="smp-flt-view">
@@ -711,7 +735,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
               <div v-else-if="sel === 'period'" class="smp-seg"><button v-for="p in PERS" :key="p[0]" type="button" :class="{ 'smp-on': E && E.viewMonths === p[0] }" @click="setPeriod(p[0])">{{ p[1] }}</button></div>
               <div v-else-if="sel === 'radius'" class="smp-seg"><button v-for="r in RADII" :key="r[0]" type="button" :class="{ 'smp-on': Number(fv.d.range) === r[0] }" @click="setDraft({ range: r[0] })">{{ r[1] }}</button></div>
               <div v-else-if="sel === 'elev'" class="smp-seg"><button v-for="o in ([[null, '전체'], ['yes', '있음'], ['no', '없음']] as const)" :key="String(o[0])" type="button" :class="{ 'smp-on': fv.d.elev === o[0] }" @click="setDraft({ elev: o[0] })">{{ o[1] }}</button></div>
-              <div v-else-if="sel === 'floor'" class="smp-seg"><button v-for="o in ([[null, '전체'], ['same', '같은층']] as const)" :key="String(o[0])" type="button" :class="{ 'smp-on': fv.d.floor === o[0] }" @click="setDraft({ floor: o[0] })">{{ o[1] }}</button></div>
+              <div v-else-if="sel === 'floor'" class="smp-seg"><button v-for="o in ([[null, '전체'], ['same', '같은층']] as const)" :key="String(o[0])" type="button" :class="{ 'smp-on': fv.d.floor === o[0] && !fv.d.floorLv }" @click="setDraft({ floor: o[0], floorLv: null })">{{ o[1] }}</button><select :class="['smp-fsel', { 'smp-on': !!fv.d.floorLv }]" :value="fv.d.floorLv ?? ''" aria-label="층 고르기" @change="(e) => { const v = Number((e.target as HTMLSelectElement).value) || null; setDraft({ floor: null, floorLv: v }); }"><option value="">층 선택</option><option v-for="n in [1, 2, 3, 4]" :key="n" :value="n">{{ n }}층</option><option :value="5">5층 이상</option></select></div>
               <template v-else-if="sel === 'basis'">
                 <!-- 시안 그대로 — 윗줄: 유사도 | 직접범위 + 오른쪽 남은 칸 가운데 고른 값 · 범위 글. 아랫줄: 유사도 막대(판 폭 끝까지) 또는 면적 · 건축 두 상자 한 줄 -->
                 <div class="smp-basis"><span class="smp-btab"><button type="button" :class="{ 'smp-on': fv.d.mode === 'sim' }" @click="setDraft({ mode: 'sim' })">유사도</button><button type="button" :class="{ 'smp-on': fv.d.mode === 'range' }" @click="setDraft({ mode: 'range' })">직접범위</button></span><span v-if="fv.d.mode === 'sim'" class="smp-simn"><b>{{ simD }}%</b> · {{ simText }}</span></div>
@@ -742,7 +766,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 
         <!-- 단계 내용 — ① 입지 -->
         <section v-if="step === 'loc'" class="smp-card smp-body">
-          <div class="smp-stitle"><b>빌라 입지비교 {{ locRows.length }}곳</b><small>실사용자 눈에 몇 등일까?</small><button type="button" class="smp-tbl-btn" aria-label="표로 보기" @click="openTable('loc')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 10v10" /></svg>표</button></div>
+          <div class="smp-stitle"><b>빌라 입지비교 {{ locRows.length }}곳</b><small>내 선정 빌라는 몇 등일까?</small><button type="button" class="smp-tbl-btn" aria-label="표로 보기" @click="openTable('loc')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 10v10" /></svg>표</button></div>
           <div class="smp-who"><span v-if="room" ref="whoEl" :class="['smp-whog', { 'smp-tight': whoTight }]"><span class="smp-whok">세대구성</span><span class="smp-whov">{{ whoTight ? tightTx(locWho) : locWho }}</span><i class="smp-whosep" aria-hidden="true" /><span class="smp-whok">입지조건</span><span class="smp-whov">{{ whoTight ? tightTx(locConds) : locConds }}</span></span><span v-else class="smp-whok">위 필터 '방수'를 고르면 세대구성 · 입지조건이 나옵니다</span></div>
           <p v-if="!detEngine || locBusy" class="smp-msg">입지 자료를 불러오는 중입니다…</p>
           <template v-if="detEngine && !locBusy">
@@ -922,7 +946,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 
       <!-- ===== 상세 판 — 왼쪽 판 오른쪽 ===== -->
       <aside v-if="detailJ" class="smp-detail">
-        <div class="smp-d-head"><div class="smp-d-t"><b>{{ dName }}</b><span v-if="dUnit" class="smp-d-unit">{{ dUnit }}</span><span v-if="detailJ && detailJ === String(E?.lot ?? '')" class="smp-d-me">선정</span><small class="smp-d-addr">{{ dAddr }}</small></div><button type="button" class="smp-d-x" aria-label="닫기" @click="closeDetail">×</button></div>
+        <div class="smp-d-head"><div class="smp-d-t"><b class="smp-d-nm">{{ dName === detailJ ? dAddr : `${dAddr} ${dName}` }}</b><span v-if="dUnit" class="smp-d-unit">{{ dUnit }}</span><span v-if="detailJ && detailJ === String(E?.lot ?? '')" class="smp-d-me">선정</span></div><button type="button" class="smp-d-x" aria-label="닫기" @click="closeDetail">×</button></div>
         <!-- 선정물건이면 탭 위에 본건사진 + 기타사진(올리기 · 붙여넣기 · 지우기는 손품조사 본건사진 함수 그대로) -->
         <div v-if="detEngine && detailJ && detailJ === String(E?.lot ?? '')" class="smp-d-photo">
           <div class="smp-ph-head"><b>본건사진 + 기타사진</b><small>{{ photoList.length }}장</small></div>
@@ -937,7 +961,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         </nav>
         <div v-if="dTab === 'loc' && locDetail" class="smp-d-body">
           <!-- 손품조사 입지창(cmp-pop) 표 꼴 — 조건 · 가장 가까운 곳(노선 · 학원 수 비율) · 직선거리 · 도보 · 점수 · 비중 -->
-          <div class="smp-lpv">입지점수 <b>{{ locDetail.score }}</b><template v-if="locDetail.rank"> · <b>{{ locDetail.rank }}위</b></template></div>
+          <div class="smp-lpv">입지 <b>{{ locDetail.score }}점</b><template v-if="locDetail.rank"> · <b>{{ locDetail.rank }}위</b></template></div>
           <div class="smp-lptw"><table class="smp-lpt">
             <thead><tr><th>조건</th><th class="smp-l">가장 가까운 곳</th><th class="smp-r">직선거리 · 도보</th><th class="smp-r">점수</th><th class="smp-r">비중</th></tr></thead>
             <tbody><tr v-for="q in locDetail.rows" :key="q.k"><td><b>{{ q.k }}</b></td><td class="smp-l">{{ q.place }}<small v-if="q.ratio">{{ q.ratio }}</small></td><td class="smp-r">{{ q.d }}</td><td class="smp-r"><b>{{ q.pt }}</b></td><td class="smp-r">{{ q.w }}</td></tr></tbody>
@@ -961,7 +985,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         </div>
         <div v-if="dTab === 'deal'" class="smp-d-body">
           <span class="smp-dkind"><button type="button" :class="{ 'smp-on': dKind === 'sale' }" @click="dKind = 'sale'">매매</button><button type="button" :class="{ 'smp-on': dKind === 'rent' }" @click="dKind = 'rent'">전월세</button></span>
-          <div v-if="dLast" class="smp-d-last"><i class="smp-d-ico" aria-hidden="true">₩</i><span class="smp-d-lt"><b>최근 실거래</b><small>{{ ymd(dLast.contractDate) }}</small></span><span class="smp-d-lv"><span><b>{{ dLast.group === '월세' ? `${won(dLast.price)}/${Math.round((dLast.monthly ?? 0) / 1e4)}` : won(dLast.price) }}</b><small> ({{ dLast.floorNo }}층{{ hoOf(dLast) ? ` · ${hoOf(dLast).replace(/^\S+동\s+(?=\S*호)/, '')}` : '' }})</small></span><small>전용 {{ areaTx(dLast.areaM2) }}<template v-if="dLast.group !== '월세' && dLast.perPy > 0"> · 평단가 {{ man(dLast.perPy) }}</template></small></span></div>
+          <div v-if="dLast" class="smp-d-last"><i class="smp-d-ico" aria-hidden="true">₩</i><span class="smp-d-lt"><b>최근 실거래</b><small>{{ ymd(dLast.contractDate) }}</small></span><span class="smp-d-lv"><span><b>{{ dLast.group === '월세' ? `${won(dLast.price)}/${Math.round((dLast.monthly ?? 0) / 1e4)}` : won(dLast.price) }}</b><small> ({{ dLast.floorNo }}층 · {{ hoShort(dLast) }})</small></span><small>전용 {{ areaTx(dLast.areaM2) }}<template v-if="dLast.group !== '월세' && dLast.perPy > 0"> · 평단가 {{ man(dLast.perPy) }}</template></small></span></div>
           <p v-else class="smp-msg">조회 기간 안 거래없음</p>
           <div v-if="dFlow" class="smp-dflow"><div class="smp-dfh"><b>평당가 흐름</b><span><i class="smp-ks" />매매</span><span><i class="smp-kj" />전세</span><small>모든 면적 · 조회 기간</small></div>
             <svg :viewBox="`0 0 ${dFlow.W} ${dFlow.H}`" width="100%" role="img" aria-label="평당가 흐름">
@@ -972,10 +996,10 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             </svg>
           </div>
           <div class="smp-d-areas"><b>면적별 실거래 보기</b>
-            <div v-for="a in dAreas" :key="a.a" class="smp-d-area"><b class="smp-d-ar"><small>전용</small> {{ areaTx(a.a) }}<em v-if="a.hh"> · {{ a.hh.toLocaleString('ko-KR') }}세대</em></b><span><template v-for="x in a.by" :key="x.g"><i :class="['smp-k', x.g]">{{ x.g }}</i><em class="smp-d-cnt">{{ x.c ? `${x.c}건` : '' }}</em><template v-if="x.v"><b>{{ x.v }}</b><small>{{ x.when }}</small></template><small v-else class="smp-none">거래이력 없음</small></template></span></div>
+            <div v-for="a in dAreas" :key="a.a" class="smp-d-area"><b class="smp-d-ar"><small>전용</small> {{ areaTx(a.a) }}<em v-if="a.hh"> · {{ a.hh.toLocaleString('ko-KR') }}세대</em></b><span><template v-for="x in a.by" :key="x.g"><i :class="['smp-k', x.g]">{{ x.g }}</i><em class="smp-d-cnt">{{ x.c ? `${x.c}건` : '' }}</em><template v-if="x.v"><b>{{ x.v }}</b><b class="smp-d-mo">{{ x.m }}</b><small>{{ x.when }}</small></template><small v-else class="smp-none">거래이력 없음</small></template></span></div>
           </div>
           <div class="smp-d-list"><div class="smp-dl-h"><span>계약일</span><span>거래</span><span class="smp-r">금액</span><span class="smp-r">평단가</span><span class="smp-r">층 · 호</span></div>
-            <div v-for="r in dShown" :key="r.id" class="smp-dl-r"><span>{{ ymd(r.contractDate) }}</span><b :style="{ color: KIND_DOT[r.group] }">{{ r.group }}</b><b class="smp-r">{{ won(r.price) }}</b><span class="smp-r">{{ r.group === '월세' ? '-' : man(r.perPy) }}</span><span class="smp-r smp-fh"><span>{{ r.floorNo }}층</span><small>{{ hoOf(r) || '모름' }}</small></span></div>
+            <div v-for="r in dShown" :key="r.id" class="smp-dl-r"><span>{{ ymd(r.contractDate) }}</span><b :style="{ color: KIND_DOT[r.group] }">{{ r.group }}</b><b class="smp-r">{{ won(r.price) }}<small v-if="r.group === '월세'" class="smp-dl-mo">/{{ Math.round((r.monthly ?? 0) / 1e4) }}</small></b><span class="smp-r">{{ r.group === '월세' ? '-' : man(r.perPy) }}</span><span class="smp-r smp-dl-fh">{{ r.floorNo }}층 {{ hoShort(r) }}</span></div>
           </div>
         </div>
       </aside>
@@ -1100,16 +1124,20 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-rng2 :deep(.rib .me) { text-align: center; font-size: 13px; padding: 0; }
 .smp-chip { position: relative; height: 40px; border: 0; background: transparent; font-family: inherit; font-size: 14px; font-weight: 700; color: #18213a; cursor: pointer; }
 .smp-chip.smp-sel { color: #2b6df3; }
+.smp-chipt { position: relative; }
+.smp-moddot { position: absolute; top: -2px; right: -7px; width: 6px; height: 6px; border-radius: 50%; background: #2b6df3; }   /* 바뀐 필터 표시 — 글자 폭은 그대로(흔들림 없음) */
 .smp-chip.smp-sel::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; height: 3px; background: #2b6df3; z-index: 2; }
 .smp-chip.smp-lock { color: #c3c9d4; cursor: not-allowed; }
 .smp-seg { display: flex; flex-wrap: wrap; gap: 6px; }
 .smp-seg button { flex: 1 1 0; min-width: 64px; height: 32px; border: 1px solid #dfe4ec; border-radius: 16px; background: #fff; font-family: inherit; font-size: 13px; color: #374151; cursor: pointer; }
+.smp-fsel { flex: 1 1 0; min-width: 96px; height: 32px; padding: 0 10px; border: 1px solid #dfe4ec; border-radius: 16px; background: #fff; font-family: inherit; font-size: 13px; color: #374151; cursor: pointer; }   /* 층 고르기(1~4층 · 5층 이상) — 같은층 옆(12-03 사용자) */
+.smp-fsel.smp-on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; }
 .smp-seg button.smp-on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; }
 .smp-flt-view { display: flex; align-items: center; gap: 8px; padding: 6px 10px; }
 .smp-seg2 { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 2px; border-radius: 7px; background: #eef1f6; }   /* 짝 단추는 같은 폭(좌우 대칭) */
 .smp-seg2.smp-r { margin-left: auto; }
 .smp-seg2 button { height: 26px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; font-family: inherit; font-size: 12px; color: #374151; cursor: pointer; }
-.smp-seg2 button.smp-on { background: #eef4ff; color: #2b6df3; font-weight: 700; box-shadow: inset 0 0 0 1px #2b6df3; }   /* 필터 고른 칸과 같은 하늘색(12-03 사용자) */
+.smp-seg2 button.smp-on { background: #18213a; color: #fff; font-weight: 700; box-shadow: none; }   /* 고른 쪽 검정 — 상세 매매/전월세와 같은 꼴(12-03 사용자) */
 .smp-tiles { padding: 8px 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .smp-tile { height: 46px; box-sizing: border-box; border-radius: 8px; background: #f6f8fb; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .smp-tile small { font-size: 12px; color: #6b7280; white-space: nowrap; }
@@ -1128,7 +1156,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-steps button { height: 44px; border: 0; border-left: 1px solid #eef1f6; background: #fff; font-family: inherit; font-size: 14px; color: #374151; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; }
 .smp-steps button:first-child { border-left: 0; border-radius: 13px 0 0 13px; }
 .smp-steps button:last-child { border-radius: 0 13px 13px 0; }
-.smp-steps button.smp-on { margin: -1px; border-left-color: transparent; }   /* 고른 칸은 바깥 1px 테두리까지 덮는다 — 둘레에 연한 줄이 비치지 않게(12-03 사용자) */
+.smp-steps button.smp-on { margin: -1px; height: calc(100% + 2px); border-left-color: transparent; }   /* 위아래 1px 테두리까지 — 높이를 풀어야 아래쪽도 덮는다(44 고정이면 위로만 올라가 아래 1px 흰 줄) */   /* 고른 칸은 바깥 1px 테두리까지 덮는다 — 둘레에 연한 줄이 비치지 않게(12-03 사용자) */
 .smp-steps button.smp-on + button { border-left-color: transparent; }   /* 결론 탭 운영 칩이 모서리 위로 넘쳐 보이게(overflow visible) — 끝 칸 둥근 모서리는 단추가 직접 */
 .smp-steps button .smp-no { font-size: 13px; color: #2b6df3; }
 .smp-steps button.smp-on { background: #213366; color: #fff; font-weight: 800; }   /* 우리 네이비(웹 --nav) */
@@ -1294,7 +1322,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-whov { min-width: 0; height: 28px; display: inline-flex; align-items: center; padding: 0 8px; box-sizing: border-box; border-radius: 6px; background: #f3f5f9; color: #111827; font-weight: 700; letter-spacing: -.3px; overflow: hidden; text-overflow: ellipsis; }   /* 예전 손품조사(.cmp-persona .val) 그대로 */
 .smp-whog.smp-tight .smp-whov { font-size: 12px; padding: 0 5px; letter-spacing: -.4px; }
 .smp-whog.smp-tight { gap: 4px; }
-.smp-whog > .smp-whov:last-child { flex: 1 1 auto; }   /* 입지조건 상자는 오른쪽 끝까지 */
+.smp-whog > .smp-whov { flex: 1 1 auto; justify-content: center; padding: 0 12px; }   /* 두 값 상자가 남는 폭을 나눠 갖고 글은 가운데 — 양쪽 여유(12-03 사용자) */
 .smp-whosep { flex: none; width: 1px; height: 22px; margin: 0 2px; background: #dde3ee; }
 .smp-evid { flex: none; height: 18px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #374151; white-space: nowrap; overflow: hidden; }
 .smp-evk { flex: none; height: 18px; padding: 0 5px; border-radius: 4px; background: #eaf1ff; color: #2b6df3; font-weight: 700; display: inline-flex; align-items: center; }
@@ -1359,7 +1387,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-d-head { position: relative; flex: none; padding: 10px 40px 10px 12px; border-bottom: 1px solid #eef1f6; }
 .smp-d-t { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
 .smp-d-t b { font-size: 16px; font-weight: 800; }
-.smp-d-addr { min-width: 0; font-size: 12px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 주소는 이름 · 주소복사 옆 한 줄(12-03 사용자) */
+.smp-d-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* 상세 제목 — '검암동 657-5 상이파크빌' 한 덩어리, 이름과 같은 크기 · 색(12-03 사용자) */
 .smp-d-photo { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #eef1f6; }
 .smp-d-me { flex: none; height: 18px; padding: 0 5px; border-radius: 4px; background: #e03131; color: #fff; font-size: 12px; display: inline-flex; align-items: center; }   /* 시안 — 선정물건이면 '선정' */
 .smp-d-head small { font-size: 12px; color: #6b7280; }
@@ -1399,19 +1427,21 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-d-ar small { font-size: 13px; font-weight: 400; color: #6b7280; }
 .smp-d-ar em { font-style: normal; font-size: 13px; font-weight: 400; color: #6b7280; }
 /* 칸 폭 고정 — 줄마다 폭이 달라 금액 끝자리가 어긋났다. 금액 칸은 월세 세 자리(보증금/120)까지 들어가는 폭, 오른쪽 맞춤(12-03 사용자) */
-.smp-d-area > span { display: grid; grid-template-columns: 34px 28px 108px minmax(0, 1fr); gap: 4px 6px; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }   /* 칩 · 건수 · 금액(월세 세 자리 '1억 5,000만/100'까지 들어가는 폭, 끝자리 맞춤) · 날짜 층 호 — 칸 폭 고정이라 줄마다 안 흔들린다 */
+.smp-d-area > span { display: grid; grid-template-columns: 34px 28px 86px 30px minmax(0, 1fr); gap: 4px 6px; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }   /* 칩 · 건수 · 금액(월세 세 자리 '1억 5,000만/100'까지 들어가는 폭, 끝자리 맞춤) · 날짜 층 호 — 칸 폭 고정이라 줄마다 안 흔들린다 */
 .smp-d-area > span > b { text-align: right; white-space: nowrap; }
 .smp-d-area > span > small { white-space: nowrap; color: #6b7280; }
 .smp-d-area .smp-k { justify-self: start; }
 .smp-d-area .smp-k { font-style: normal; font-size: 12px; font-weight: 700; padding: 0 4px; border-radius: 3px; }
 .smp-d-area .smp-k.매매 { background: #2b6df31a; color: #2b6df3; } .smp-d-area .smp-k.전세 { background: #e8590c1a; color: #e8590c; } .smp-d-area .smp-k.월세 { background: #2f9e441a; color: #2f9e44; }
 .smp-d-area .smp-none { grid-column: 3 / -1; color: #9ca3af; }   /* 거래이력 없음 — 금액 칸 시작에 맞춤 */
+.smp-d-area > span > b.smp-d-mo { text-align: left; margin-left: -4px; }   /* 월세 '/70' — 보증금 '만' 끝을 다른 줄 '만'과 맞추고, 월세는 그 뒤 칸에(세 자리까지) */
 .smp-d-cnt { font-style: normal; font-size: 12px; font-weight: 800; color: #111827; text-align: right; }   /* 건수 — 칩과 따로, 검정 굵게(12-03 사용자) */
 .smp-d-list { display: flex; flex-direction: column; font-size: 13px; font-variant-numeric: tabular-nums; }
-.smp-dl-h, .smp-dl-r { display: grid; grid-template-columns: 60px 40px minmax(0, 1fr) 60px 70px; gap: 6px; align-items: center; padding: 7px 4px; border-bottom: 1px solid #f1f3f7; }
+.smp-dl-h, .smp-dl-r { display: grid; grid-template-columns: 58px 34px minmax(0, 1fr) 56px 96px; gap: 6px; align-items: center; padding: 7px 4px; border-bottom: 1px solid #f1f3f7; }
 .smp-dl-h { font-size: 12px; color: #6b7280; }
 .smp-dl-r .smp-r, .smp-dl-h .smp-r { text-align: right; }
-.smp-dl-r .smp-fh { align-items: flex-end; }
+.smp-dl-fh { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 층 · 호 한 줄(건물 이름은 제목에, 12-03 사용자 '두 줄 겹침') */
+.smp-dl-mo { font-size: 12px; font-weight: 400; color: #6b7280; }
 .smp-table { position: absolute; left: 12px; top: 12px; bottom: 12px; right: 84px; z-index: 900; background: #fff; border: 1px solid #e3e8f0; border-radius: 12px; box-shadow: 0 10px 28px rgba(17, 24, 39, .22); display: flex; flex-direction: column; overflow: hidden; }
 .smp-t-top { flex: none; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 12px; border-bottom: 1px solid #e3e8f0; }
 .smp-t-top > b { font-size: 15px; font-weight: 800; }
