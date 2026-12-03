@@ -965,7 +965,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         <div class="smp-d-head"><div class="smp-d-t"><b class="smp-d-nm">{{ dName === detailJ ? dAddr : `${dAddr} ${dName}` }}</b><span v-if="dUnit" class="smp-d-unit">{{ dUnit }}</span><span v-if="detailJ && detailJ === String(E?.lot ?? '')" class="smp-d-me">선정</span></div><button type="button" class="smp-d-x" aria-label="닫기" @click="closeDetail">×</button></div>
         <!-- 선정물건이면 탭 위에 본건사진 + 기타사진(올리기 · 붙여넣기 · 지우기는 손품조사 본건사진 함수 그대로) -->
         <div v-if="detEngine && detailJ && detailJ === String(E?.lot ?? '')" class="smp-d-photo">
-          <button type="button" class="smp-ph-head smp-ph-fold" :aria-expanded="!photoFold" @click="togglePhotoFold"><b>본건사진 + 기타사진</b><PhotoCountMark :n="photoList.length" /><img :src="chevronDownIcon" :class="['smp-chev', { 'smp-up': photoFold }]" alt="" /></button>
+          <button type="button" class="smp-ph-head smp-ph-fold" :aria-expanded="!photoFold" @click="togglePhotoFold"><b>본건사진</b><PhotoCountMark :n="photoList.length" /><img :src="chevronDownIcon" :class="['smp-chev', { 'smp-up': photoFold }]" alt="" /></button>
           <template v-if="!photoFold">
           <input v-model="photoInput" type="text" class="smp-ph-in" placeholder="링크 또는 이미지 붙여넣기" title="링크는 엔터, 이미지는 붙여넣기" @keydown.enter.prevent="detEngine.addExteriorUrl()" @paste="detEngine.pasteImageInto($event, 'exterior')">
           <p v-if="detEngine.floorPlanUploading" class="smp-ph-note">업로드 중…</p>
@@ -1024,7 +1024,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 
       <!-- ===== 사진(시안) — 본건사진 + 기타사진 ===== -->
       <div v-if="photoOpen && detEngine" class="smp-photo">
-        <div class="smp-ph-head"><b>본건사진 + 기타사진</b><PhotoCountMark :n="photoList.length" /><button type="button" class="smp-d-x" aria-label="닫기" @click="photoOpen = false">×</button></div>
+        <div class="smp-ph-head"><b>본건사진</b><PhotoCountMark :n="photoList.length" /><button type="button" class="smp-d-x" aria-label="닫기" @click="photoOpen = false">×</button></div>
         <input v-model="photoInput" type="text" class="smp-ph-in" placeholder="링크 또는 이미지 붙여넣기" title="링크는 엔터, 이미지는 붙여넣기" @keydown.enter.prevent="detEngine.addExteriorUrl()" @paste="detEngine.pasteImageInto($event, 'exterior')">
         <p v-if="detEngine.floorPlanUploading" class="smp-ph-note">업로드 중…</p>
         <p v-if="detEngine.exteriorErrMsg || detEngine.floorPlanErrMsg" class="smp-ph-err">{{ detEngine.exteriorErrMsg || detEngine.floorPlanErrMsg }}</p>
