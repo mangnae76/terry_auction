@@ -6,8 +6,8 @@ import { cachedEntryOrStale, cacheKey, CACHE_TTL, readCacheEntry } from './marke
 import { fetchBuildingFacts, type BuildingFacts } from './publicDataApi';
 import { resolveRegionFromAddress } from './regionResolver';
 
-/** 묶음 한 칸 — [사용승인 해, 세대수, 주차, 엘베, 건물명] */
-type Lot = [number, number, number, number, string];
+/** 묶음 한 칸 — [사용승인 해, 세대수, 주차, 엘베, 건물명, 가구수(판 2부터)] */
+type Lot = [number, number, number, number, string, number?];
 type DongBundle = { b: Record<string, Lot>; n?: number; at?: string };
 
 /** 지번 열쇠 — 새벽 작업 blddong.mjs jibunKey 와 같다('657-5' · '산12' · '12'). 지번 꼴이 아니면 '' */
@@ -28,7 +28,7 @@ const bundleOf = (bCode10: string) => {
   }
   return p;
 };
-const fromLot = (l: Lot): BuildingFacts => ({ ...(l[0] ? { year: l[0] } : {}), households: l[1], parking: l[2], elevator: l[3], name: l[4] });
+const fromLot = (l: Lot): BuildingFacts => ({ ...(l[0] ? { year: l[0] } : {}), households: l[1], parking: l[2], elevator: l[3], name: l[4], ...(l[5] !== undefined ? { families: l[5] } : {}) });
 
 /** 주소 → 그 필지의 건축물대장 사실. 못 찾으면 null */
 export const getBuildingFacts = async (address: string): Promise<BuildingFacts | null> => {

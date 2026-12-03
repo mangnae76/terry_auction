@@ -14,6 +14,8 @@ const PROXY = process.env.PROXY_BASE ?? 'https://terry-auction-proxy.goldenboy-a
 const BLD = process.env.BLD_BASE ?? 'https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo';
 const COL = 'bldDong';
 const STATE_ID = '_state';
+/** 묶음 판 — 2 = 가구수까지(2026-12-04) */
+const VER = 2;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const cnt = (v) => Number(String(v ?? '').replace(/[^\d]/g, '')) || 0;
 const asArray = (v) => (Array.isArray(v) ? v : v ? [v] : []);
@@ -44,17 +46,18 @@ const nameFromRows = (rows) => {
   const pick = (list) => { const n = new Map(); list.forEach((r) => { const nm = String(r.bldNm ?? '').trim(); if (nm) n.set(nm, (n.get(nm) ?? 0) + 1); }); return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? ''; };
   return pick(rows.filter((r) => live.test(String(r.mainPurpsCdNm ?? '')))) || pick(rows);
 };
-/** 한 지번의 표제부 줄들 → [사용승인 해, 세대수, 주차, 엘베, 건물명]. 세대 있는 건물이 아니면 null */
+/** 한 지번의 표제부 줄들 → [사용승인 해, 세대수, 주차, 엘베, 건물명, 가구수]. 세대 있는 건물이 아니면 null */
 export const factsOf = (rows) => {
   if (!rows.some((r) => cnt(r.hhldCnt) > 0 || LIVE.test(`${r.mainPurpsCdNm ?? ''} ${r.etcPurps ?? ''}`))) return null;
-  let parking = 0; let elevator = 0; let households = 0; let year = 0;
+  let parking = 0; let elevator = 0; let households = 0; let families = 0; let year = 0;
   rows.forEach((r) => {
+    families += cnt(r.fmlyCnt);   // 가구수 — 다가구는 세대수가 0이고 가구수에 적힌다(2026-12-04 사용자 '다가구 가구수도')
     parking += cnt(r.indrMechUtcnt) + cnt(r.oudrMechUtcnt) + cnt(r.indrAutoUtcnt) + cnt(r.oudrAutoUtcnt);
     elevator += cnt(r.rideUseElvtCnt) + cnt(r.emgenUseElvtCnt);
     households += cnt(r.hhldCnt);
     const y = Number(String(r.useAprDay ?? '').slice(0, 4)); if (y > 1900 && (!year || y < year)) year = y;
   });
-  return [year, households, parking, elevator, nameFromRows(rows)];
+  return [year, households, parking, elevator, nameFromRows(rows), families];
 };
 /** 줄들을 지번으로 묶는다(블록 지번 platGbCd 2 는 화면이 묻지 않아 뺀다) */
 export const groupRows = (rows) => {
@@ -198,8 +201,9 @@ export const runBldDong = async ({ serviceKey, log, sidos = ['11', '41', '28'], 
     // 이미 묶음이 있는 동은 건너뛴다(어제 받다 한도로 멈춘 데서 이어서)
     const have = new Set();
     for (let off = 0; ; off += 1000) {
-      const j = await sbGet(`cache_docs?select=id&collection=eq.${COL}&id=match.${encodeURIComponent('^[0-9]{10}$')}&order=id&limit=1000&offset=${off}`);
-      j.forEach((x) => have.add(x.id)); if (j.length < 1000) break;
+      // 판 2(가구수 들어간 것)만 받은 것으로 친다 — 12-04 첫 실행이 가구수 없이 넣은 동은 다시 받는다
+      const j = await sbGet(`cache_docs?select=id,v:payload->v&collection=eq.${COL}&id=match.${encodeURIComponent('^[0-9]{10}$')}&order=id&limit=1000&offset=${off}`);
+      j.forEach((x) => { if (Number(x.v) >= VER) have.add(x.id); }); if (j.length < 1000) break;
     }
     const todo = codes.filter((c) => !have.has(c));
     stat.done = codes.length - todo.length; stat.todo = todo.length;
@@ -218,7 +222,7 @@ export const runBldDong = async ({ serviceKey, log, sidos = ['11', '41', '28'], 
         const b = {};
         for (const [k, list] of groupRows(rows)) { const f = factsOf(list); if (f) b[k] = f; }
         stat.rows += rows.length; stat.lots += Object.keys(b).length;
-        pend.push({ id: b10, payload: { b, n: rows.length, at: today } });
+        pend.push({ id: b10, payload: { v: VER, b, n: rows.length, at: today } });
       });
       log(`${SIDO_NM[sd] ?? sd} ${stop ? '멈춤' : '끝'} — 저장 ${stat.saved - before.saved}곳 · 줄 ${stat.rows - before.rows} · 세대 있는 지번 ${stat.lots - before.lots}`);
     }
@@ -235,7 +239,7 @@ export const runBldDong = async ({ serviceKey, log, sidos = ['11', '41', '28'], 
       if (keys.length) {
         const cur = (await sbGet(`cache_docs?select=payload&collection=eq.${COL}&id=eq.${b10}`))[0]?.payload ?? { b: {}, n: 0 };
         for (const k of keys) { const f = factsOf(await lotRows(serviceKey, b10, k)); if (f) cur.b[k] = f; else delete cur.b[k]; stat.changed += 1; }
-        pend.push({ id: b10, payload: { ...cur, at: today } });
+        pend.push({ id: b10, payload: { ...cur, v: VER, at: today } });
       }
       doneSet.add(b10);
     });
