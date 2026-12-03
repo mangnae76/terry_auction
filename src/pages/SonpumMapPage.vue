@@ -3,7 +3,7 @@
 // 오른쪽은 지도 한 장, 왼쪽 판에 사건 카드 · 조건 · 결론 칸 · 단계(①입지 ②수급 ③시세 ④보정 ⑤호가 ⑥결론) · 단계 내용.
 // 지도 · 자료(실거래 · 위치 · 엘베 · 공시가 · 낙찰)는 실거래분석 화면(SonpumPricePage)을 엔진으로 그대로 쓴다(shell) — 숫자가 손품조사와 같다.
 // 단계별로 실제 자료를 잇는 중: 1단계 = ③시세. 아직 잇지 않은 단계는 잠가 둔다(빈 값 · 지어낸 값을 보이지 않으려고).
-import { computed, onBeforeUnmount, provide, ref, shallowRef, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useAuctionStore } from '../stores/auctionStore';
 import type { AuctionDetail } from '../types/auction';
@@ -107,7 +107,7 @@ const tilesTop = computed(() => {
   const lab = kindNow.value === '매매' ? '예상 매도가' : `예상 ${kindNow.value}가`;
   const r = estRange.value;
   return [
-    { k: r ? `${lab} ${eok2(r[0]).replace('억', '')}~${eok2(r[1])}` : lab, v: estMid.value ? won(estMid.value) : '-', main: true },
+    { k: lab, v: r ? `${eok2(r[0]).replace('억', '')} ~ ${eok2(r[1])}` : estMid.value ? won(estMid.value) : '-', main: true },
     { k: '입지 순위', v: '-', main: false },
     { k: '거래 회전율', v: '-', main: false },
   ];
@@ -152,9 +152,14 @@ const goP = (r: PriceRow) => openPlanetSpot([r.umdNm, r.jibun].filter(Boolean).j
 // ===== 지도 모드 칩 =====
 const mapMode = computed(() => ({ t: '실거래가', s: `${live.value.length}건 · 박스 = ${tmVal.value === 'price' ? `최근 ${kindNow.value}가` : `${kindNow.value} 평단가`}` }));
 
+// 웹 고정카드(#itemHead)가 왼쪽 판 맨 위에 붙는다(웹 CSS) — 판은 그 높이만큼 내려 시작한다
+const headH = ref(0);
+let headRo: ResizeObserver | null = null;
+const watchHead = () => { const el = document.getElementById('itemHead'); if (!el) { headH.value = 0; return; } headH.value = el.offsetHeight; headRo?.disconnect(); headRo = new ResizeObserver(() => { headH.value = el.offsetHeight; }); headRo.observe(el); };
+onMounted(() => { watchHead(); window.setTimeout(watchHead, 600); });
+onBeforeUnmount(() => headRo?.disconnect());
 // 물건이 바뀌면 상세 · 표를 닫는다
 watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; });
-const dday = computed(() => { const d = auction.value?.eventDate; if (!d) return ''; const t = new Date(String(d).slice(0, 10)); const n = Math.ceil((t.getTime() - Date.now()) / 864e5); return n >= 0 ? `D-${n}` : ''; });
 </script>
 
 <template>
@@ -168,121 +173,112 @@ const dday = computed(() => { const d = auction.value?.eventDate; if (!d) return
       </div>
 
       <!-- ===== 왼쪽 판 ===== -->
-      <aside class="smp-panel">
-        <!-- 사건 카드 -->
-        <div class="card me-card">
-          <div class="mc-top"><svg width="20" height="24" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg>
-            <b class="mc-no">{{ auction.caseNumber }}</b><span class="mc-sub">{{ auction.courtName }} · {{ String(auction.eventDate || '').slice(5, 10).replace('-', '.') }}</span><b v-if="dday" class="mc-d">{{ dday }}</b>
-          </div>
-          <div class="mc-row"><span class="mc-chip">{{ auction.propertyType }}</span><span>전용 {{ areaTx(Number(auction.buildingAreaM2) || 0) }}</span></div>
-          <div class="mc-addr">{{ auction.address }}</div>
-        </div>
-
+      <aside class="smp-panel" :style="{ top: `${headH + 20}px` }">
         <!-- 조건 — 모든 단계 공통 -->
-        <div class="card flt">
-          <div class="flt-chips">
-            <button v-for="c in chips" :key="c.k" type="button" :class="['chip', { sel: sel === c.k, lock: c.lock }]" :disabled="c.lock" :title="c.lock ? '①입지를 이을 때 엽니다' : ''" @click="sel = sel === c.k ? '' : c.k">{{ c.t }}</button>
+        <div class="smp-card smp-flt">
+          <div class="smp-flt-chips">
+            <button v-for="c in chips" :key="c.k" type="button" :class="['smp-chip', { 'smp-sel': sel === c.k, 'smp-lock': c.lock }]" :disabled="c.lock" :title="c.lock ? '①입지를 이을 때 엽니다' : ''" @click="sel = sel === c.k ? '' : c.k">{{ c.t }}</button>
           </div>
-          <div v-if="sel && fv" class="flt-body">
-            <div v-if="sel === 'deal'" class="seg"><button v-for="k in ['매매', '전세', '월세']" :key="k" type="button" :class="{ on: fv.deal === k }" @click="setDraft({ kind: k as SearchFilter['kind'] })">{{ k }}</button></div>
-            <div v-else-if="sel === 'period'" class="seg"><button v-for="p in PERS" :key="p[0]" type="button" :class="{ on: E && E.viewMonths === p[0] }" @click="setPeriod(p[0])">{{ p[1] }}</button></div>
-            <div v-else-if="sel === 'radius'" class="seg"><button v-for="r in RADII" :key="r[0]" type="button" :class="{ on: Number(fv.d.range) === r[0] }" @click="setDraft({ range: r[0] })">{{ r[1] }}</button></div>
-            <div v-else-if="sel === 'elev'" class="seg"><button v-for="o in ([[null, '전체'], ['yes', '있음'], ['no', '없음']] as const)" :key="String(o[0])" type="button" :class="{ on: fv.d.elev === o[0] }" @click="setDraft({ elev: o[0] })">{{ o[1] }}</button></div>
-            <div v-else-if="sel === 'floor'" class="seg"><button v-for="o in ([[null, '전체'], ['same', '같은층']] as const)" :key="String(o[0])" type="button" :class="{ on: fv.d.floor === o[0] }" @click="setDraft({ floor: o[0] })">{{ o[1] }}</button></div>
-            <div v-else-if="sel === 'basis'" class="seg">
-              <button v-for="v in [70, 80, 90]" :key="v" type="button" :class="{ on: fv.d.mode === 'sim' && fv.d.sim === v }" @click="setDraft({ mode: 'sim', sim: v })">유사도 {{ v }}%</button>
-              <button type="button" :class="{ on: fv.d.mode === 'range' }" @click="setDraft({ mode: 'range' })">직접범위</button>
+          <div v-if="sel && fv" class="smp-flt-body">
+            <div v-if="sel === 'deal'" class="smp-seg"><button v-for="k in ['매매', '전세', '월세']" :key="k" type="button" :class="{ 'smp-on': fv.deal === k }" @click="setDraft({ kind: k as SearchFilter['kind'] })">{{ k }}</button></div>
+            <div v-else-if="sel === 'period'" class="smp-seg"><button v-for="p in PERS" :key="p[0]" type="button" :class="{ 'smp-on': E && E.viewMonths === p[0] }" @click="setPeriod(p[0])">{{ p[1] }}</button></div>
+            <div v-else-if="sel === 'radius'" class="smp-seg"><button v-for="r in RADII" :key="r[0]" type="button" :class="{ 'smp-on': Number(fv.d.range) === r[0] }" @click="setDraft({ range: r[0] })">{{ r[1] }}</button></div>
+            <div v-else-if="sel === 'elev'" class="smp-seg"><button v-for="o in ([[null, '전체'], ['yes', '있음'], ['no', '없음']] as const)" :key="String(o[0])" type="button" :class="{ 'smp-on': fv.d.elev === o[0] }" @click="setDraft({ elev: o[0] })">{{ o[1] }}</button></div>
+            <div v-else-if="sel === 'floor'" class="smp-seg"><button v-for="o in ([[null, '전체'], ['same', '같은층']] as const)" :key="String(o[0])" type="button" :class="{ 'smp-on': fv.d.floor === o[0] }" @click="setDraft({ floor: o[0] })">{{ o[1] }}</button></div>
+            <div v-else-if="sel === 'basis'" class="smp-seg">
+              <button v-for="v in [70, 80, 90]" :key="v" type="button" :class="{ 'smp-on': fv.d.mode === 'sim' && fv.d.sim === v }" @click="setDraft({ mode: 'sim', sim: v })">유사도 {{ v }}%</button>
+              <button type="button" :class="{ 'smp-on': fv.d.mode === 'range' }" @click="setDraft({ mode: 'range' })">직접범위</button>
             </div>
           </div>
-          <div class="flt-view">
-            <span class="seg2"><button type="button" :class="{ on: tmVal === 'price' }" @click="tmVal = 'price'">실거래가</button><button type="button" :class="{ on: tmVal === 'unit' }" @click="tmVal = 'unit'">평단가</button></span>
-            <span class="seg2"><button type="button" :class="{ on: tmYear === 'built' }" @click="tmYear = 'built'">준공년</button><button type="button" :class="{ on: tmYear === 'deal' }" @click="tmYear = 'deal'">거래년</button></span>
-            <span class="seg2 r"><button type="button" :class="{ on: areaUnit === 'py' }" @click="areaUnit = 'py'">평</button><button type="button" :class="{ on: areaUnit === 'm2' }" @click="areaUnit = 'm2'">㎡</button></span>
+          <div class="smp-flt-view">
+            <span class="smp-seg2"><button type="button" :class="{ 'smp-on': tmVal === 'price' }" @click="tmVal = 'price'">실거래가</button><button type="button" :class="{ 'smp-on': tmVal === 'unit' }" @click="tmVal = 'unit'">평단가</button></span>
+            <span class="smp-seg2"><button type="button" :class="{ 'smp-on': tmYear === 'built' }" @click="tmYear = 'built'">준공년</button><button type="button" :class="{ 'smp-on': tmYear === 'deal' }" @click="tmYear = 'deal'">거래년</button></span>
+            <span class="smp-seg2 smp-r"><button type="button" :class="{ 'smp-on': areaUnit === 'py' }" @click="areaUnit = 'py'">평</button><button type="button" :class="{ 'smp-on': areaUnit === 'm2' }" @click="areaUnit = 'm2'">㎡</button></span>
           </div>
         </div>
 
         <!-- 결론 칸 -->
-        <div class="card tiles">
-          <div v-for="(t, i) in tilesTop" :key="`t${i}`" :class="['tile', { main: t.main }]"><small>{{ t.k }}</small><b>{{ t.v }}</b></div>
-          <div v-for="(t, i) in tilesBot" :key="`b${i}`" class="tile bot"><small>{{ t.k }}</small><b>{{ t.v }}</b></div>
+        <div class="smp-card smp-tiles">
+          <div v-for="(t, i) in tilesTop" :key="`t${i}`" :class="['smp-tile', { 'smp-main': t.main }]"><small>{{ t.k }}</small><b>{{ t.v }}</b></div>
+          <div v-for="(t, i) in tilesBot" :key="`b${i}`" class="smp-tile smp-bot"><small>{{ t.k }}</small><b>{{ t.v }}</b></div>
         </div>
 
         <!-- 단계 -->
-        <nav class="card steps">
-          <button v-for="(s, i) in STEPS" :key="s[0]" type="button" :class="{ on: step === s[0] }" :disabled="!s[3]" :title="s[3] ? '' : '다음 단계에서 엽니다'" @click="step = s[0]"><span class="no">{{ '①②③④⑤⑥'[i] }}</span>{{ s[1] }}</button>
+        <nav class="smp-card smp-steps">
+          <button v-for="(s, i) in STEPS" :key="s[0]" type="button" :class="{ 'smp-on': step === s[0] }" :disabled="!s[3]" :title="s[3] ? '' : '다음 단계에서 엽니다'" @click="step = s[0]"><span class="smp-no">{{ '①②③④⑤⑥'[i] }}</span>{{ s[1] }}</button>
         </nav>
 
         <!-- 단계 내용 — ③ 시세 -->
-        <section v-if="step === 'price'" class="card body">
-          <div class="b-head">
-            <span class="tabs"><button type="button" class="on">실거래가 <em>{{ rows.length }}</em></button></span>
-            <button type="button" class="tbl-btn" aria-label="표로 보기" @click="tableOpen = true">표</button>
+        <section v-if="step === 'price'" class="smp-card smp-body">
+          <div class="smp-b-head">
+            <span class="smp-tabs"><button type="button" class="smp-on">실거래가 <em>{{ rows.length }}</em></button></span>
+            <button type="button" class="smp-tbl-btn" aria-label="표로 보기" @click="tableOpen = true">표</button>
           </div>
-          <div class="desc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg><span>{{ descText }}</span></div>
-          <div v-if="trend" class="trend"><b>빌라 가격동향</b><span>평당 중간값 <b>{{ trend.med }}</b></span><span v-if="trend.pct != null" :class="trend.pct >= 0 ? 'up' : 'dn'">12개월 {{ pctTx(trend.pct) }}</span></div>
-          <div v-if="trimOn && minMax" class="trim"><span>평단가 최저 <b>{{ man(minMax.lo.perPy) }}</b> · 최고 <b>{{ man(minMax.hi.perPy) }}</b></span><button type="button" @click="trimBoth">최저 · 최고 빼기</button></div>
-          <p v-if="E && E.loading" class="msg">실거래를 불러오는 중입니다…</p>
-          <p v-else-if="E && E.errorMsg" class="msg err">{{ E.errorMsg }}</p>
+          <div class="smp-desc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg><span>{{ descText }}</span></div>
+          <div v-if="trend" class="smp-trend"><b>빌라 가격동향</b><span>평당 중간값 <b>{{ trend.med }}</b></span><span v-if="trend.pct != null" :class="trend.pct >= 0 ? 'smp-up' : 'smp-dn'">12개월 {{ pctTx(trend.pct) }}</span></div>
+          <div v-if="trimOn && minMax" class="smp-trim"><span>평단가 최저 <b>{{ man(minMax.lo.perPy) }}</b> · 최고 <b>{{ man(minMax.hi.perPy) }}</b></span><button type="button" @click="trimBoth">최저 · 최고 빼기</button></div>
+          <p v-if="E && E.loading" class="smp-msg">실거래를 불러오는 중입니다…</p>
+          <p v-else-if="E && E.errorMsg" class="smp-msg smp-err">{{ E.errorMsg }}</p>
           <template v-else>
-            <div class="lh"><span /><span>빌라</span><span>계약일</span><span>전용</span><span>층 · 호</span><span class="r">{{ valHead }}</span><span>제외</span></div>
-            <div class="lr me"><svg width="18" height="22" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg><b class="nm">선정물건</b><span class="red">예상</span><span>{{ areaTx(Number(auction.buildingAreaM2) || 0) }}</span><span /><b class="v red">{{ myRowVal }}</b><span /></div>
-            <div v-for="r in rows" :key="r.id" :class="['lr', { off: E && E.isOff(r), on: pickedJ === r.jibun }]" @click="pickRow(r)">
-              <i class="dot" :style="{ background: KIND_DOT[r.group] }" />
-              <span class="nm"><b>{{ r.name || r.jibun }}</b><em v-if="tagOf(r)" class="tag">{{ tagOf(r) }}</em></span>
+            <div class="smp-lh"><span /><span>빌라</span><span>계약일</span><span>전용</span><span>층 · 호</span><span class="smp-r">{{ valHead }}</span><span>제외</span></div>
+            <div class="smp-lr smp-me"><svg width="18" height="22" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg><b class="smp-nm">선정물건</b><span class="smp-red">예상</span><span>{{ areaTx(Number(auction.buildingAreaM2) || 0) }}</span><span /><b class="smp-v smp-red">{{ myRowVal }}</b><span /></div>
+            <div v-for="r in rows" :key="r.id" :class="['smp-lr', { 'smp-off': E && E.isOff(r), 'smp-on': pickedJ === r.jibun }]" @click="pickRow(r)">
+              <i class="smp-dot" :style="{ background: KIND_DOT[r.group] }" />
+              <span class="smp-nm"><b>{{ r.name || r.jibun }}</b><em v-if="tagOf(r)" class="smp-tag">{{ tagOf(r) }}</em></span>
               <span>{{ ymd(r.contractDate) }}</span><span>{{ areaTx(r.areaM2) }}</span>
-              <span class="fh"><span>{{ r.floorNo }}층</span><small>{{ hoOf(r) || '모름' }}</small></span>
-              <b class="v">{{ valOf(r) }}</b>
+              <span class="smp-fh"><span>{{ r.floorNo }}층</span><small>{{ hoOf(r) || '모름' }}</small></span>
+              <b class="smp-v">{{ valOf(r) }}</b>
               <input type="checkbox" aria-label="이 거래 제외" :checked="E ? E.isOff(r) : false" @click.stop @change="E && E.toggleDrop(r)">
             </div>
-            <p v-if="!rows.length" class="msg">조건에 맞는 거래가 없습니다.</p>
+            <p v-if="!rows.length" class="smp-msg">조건에 맞는 거래가 없습니다.</p>
           </template>
         </section>
       </aside>
 
       <!-- ===== 상세 판 — 왼쪽 판 오른쪽 ===== -->
       <aside v-if="detailJ" class="smp-detail">
-        <div class="d-head"><div class="d-t"><b>{{ dName }}</b><button type="button" class="d-copy" @click="copyAddr">주소복사</button></div><small>{{ dAddr }}</small><button type="button" class="d-x" aria-label="닫기" @click="closeDetail">×</button></div>
-        <nav class="d-tabs">
-          <button v-for="t in ([['loc', '입지', false], ['deal', '실거래', true], ['nak', '낙찰', false], ['bld', '건물', false]] as const)" :key="t[0]" type="button" :class="{ on: dTab === t[0] }" :disabled="!t[2]" :title="t[2] ? '' : '다음 단계에서 엽니다'" @click="dTab = t[0]">{{ t[1] }}</button>
+        <div class="smp-d-head"><div class="smp-d-t"><b>{{ dName }}</b><button type="button" class="smp-d-copy" @click="copyAddr">주소복사</button></div><small>{{ dAddr }}</small><button type="button" class="smp-d-x" aria-label="닫기" @click="closeDetail">×</button></div>
+        <nav class="smp-d-tabs">
+          <button v-for="t in ([['loc', '입지', false], ['deal', '실거래', true], ['nak', '낙찰', false], ['bld', '건물', false]] as const)" :key="t[0]" type="button" :class="{ 'smp-on': dTab === t[0] }" :disabled="!t[2]" :title="t[2] ? '' : '다음 단계에서 엽니다'" @click="dTab = t[0]">{{ t[1] }}</button>
         </nav>
-        <div v-if="dTab === 'deal'" class="d-body">
-          <span class="seg2"><button type="button" :class="{ on: dKind === 'sale' }" @click="dKind = 'sale'">매매</button><button type="button" :class="{ on: dKind === 'rent' }" @click="dKind = 'rent'">전월세</button></span>
-          <div v-if="dLast" class="d-last"><span>최근 실거래 <small>{{ ymd(dLast.contractDate) }}</small></span><b>{{ won(dLast.price) }} <small>({{ dLast.floorNo }}층)</small></b><small>전용 {{ areaTx(dLast.areaM2) }}</small></div>
-          <p v-else class="msg">조회 기간 안 거래 없음</p>
-          <div class="d-areas"><b>면적별 실거래 보기</b>
-            <div v-for="a in dAreas" :key="a.a" class="d-area"><b>{{ areaTx(a.a) }} <small>{{ a.n }}건</small></b><span><template v-for="x in a.by" :key="x.g"><i :class="['k', x.g]">{{ x.g }}</i><b v-if="x.v">{{ x.v }}</b><small v-if="x.v">{{ x.when }}</small><small v-else class="none">거래이력 없음</small></template></span></div>
+        <div v-if="dTab === 'deal'" class="smp-d-body">
+          <span class="smp-seg2"><button type="button" :class="{ 'smp-on': dKind === 'sale' }" @click="dKind = 'sale'">매매</button><button type="button" :class="{ 'smp-on': dKind === 'rent' }" @click="dKind = 'rent'">전월세</button></span>
+          <div v-if="dLast" class="smp-d-last"><span>최근 실거래 <small>{{ ymd(dLast.contractDate) }}</small></span><b>{{ won(dLast.price) }} <small>({{ dLast.floorNo }}층)</small></b><small>전용 {{ areaTx(dLast.areaM2) }}</small></div>
+          <p v-else class="smp-msg">조회 기간 안 거래 없음</p>
+          <div class="smp-d-areas"><b>면적별 실거래 보기</b>
+            <div v-for="a in dAreas" :key="a.a" class="smp-d-area"><b>{{ areaTx(a.a) }} <small>{{ a.n }}건</small></b><span><template v-for="x in a.by" :key="x.g"><i :class="['smp-k', x.g]">{{ x.g }}</i><b v-if="x.v">{{ x.v }}</b><small v-if="x.v">{{ x.when }}</small><small v-else class="smp-none">거래이력 없음</small></template></span></div>
           </div>
-          <div class="d-list"><div class="dl-h"><span>계약일</span><span>거래</span><span class="r">금액</span><span class="r">평단가</span><span class="r">층 · 호</span></div>
-            <div v-for="r in dShown" :key="r.id" class="dl-r"><span>{{ ymd(r.contractDate) }}</span><b :style="{ color: KIND_DOT[r.group] }">{{ r.group }}</b><b class="r">{{ won(r.price) }}</b><span class="r">{{ r.group === '월세' ? '-' : man(r.perPy) }}</span><span class="r fh"><span>{{ r.floorNo }}층</span><small>{{ hoOf(r) || '모름' }}</small></span></div>
+          <div class="smp-d-list"><div class="smp-dl-h"><span>계약일</span><span>거래</span><span class="smp-r">금액</span><span class="smp-r">평단가</span><span class="smp-r">층 · 호</span></div>
+            <div v-for="r in dShown" :key="r.id" class="smp-dl-r"><span>{{ ymd(r.contractDate) }}</span><b :style="{ color: KIND_DOT[r.group] }">{{ r.group }}</b><b class="smp-r">{{ won(r.price) }}</b><span class="smp-r">{{ r.group === '월세' ? '-' : man(r.perPy) }}</span><span class="smp-r smp-fh"><span>{{ r.floorNo }}층</span><small>{{ hoOf(r) || '모름' }}</small></span></div>
           </div>
         </div>
       </aside>
 
       <!-- ===== 표 ===== -->
       <div v-if="tableOpen" class="smp-table">
-        <div class="t-top"><b>실거래 {{ rows.length }}</b><button type="button" :class="['ho', { on: hoOnly }]" @click="hoOnly = !hoOnly">호수만보기</button><span class="note">회색 전세가 = 같은 면적 전세 없어 공시가 × 126%</span><button type="button" class="t-x" @click="tableOpen = false">닫기 ×</button></div>
-        <div class="t-scroll">
+        <div class="smp-t-top"><b>실거래 {{ rows.length }}</b><button type="button" :class="['smp-ho', { 'smp-on': hoOnly }]" @click="hoOnly = !hoOnly">호수만보기</button><span class="smp-note">회색 전세가 = 같은 면적 전세 없어 공시가 × 126%</span><button type="button" class="smp-t-x" @click="tableOpen = false">닫기 ×</button></div>
+        <div class="smp-t-scroll">
           <table>
-            <thead><tr><th>제외</th><th>구분</th><th class="r">계약일<small>실거래가</small></th><th class="r">평단가</th><th class="r">공시가<small>매매가율</small></th><th class="r">전세가<small>갭</small></th><th>전용<small>평</small></th><th>엘베</th><th>건축<small>연차</small></th><th class="r">거리</th><th>층<small>호</small></th><th class="l">주소</th><th>바로가기</th></tr></thead>
+            <thead><tr><th>제외</th><th>구분</th><th class="smp-r">계약일<small>실거래가</small></th><th class="smp-r">평단가</th><th class="smp-r">공시가<small>매매가율</small></th><th class="smp-r">전세가<small>갭</small></th><th>전용<small>평</small></th><th>엘베</th><th>건축<small>연차</small></th><th class="smp-r">거리</th><th>층<small>호</small></th><th class="smp-l">주소</th><th>바로가기</th></tr></thead>
             <tbody>
-              <tr v-for="r in tRows" :key="r.id" :class="{ off: E && E.isOff(r) }">
+              <tr v-for="r in tRows" :key="r.id" :class="{ 'smp-off': E && E.isOff(r) }">
                 <td><input type="checkbox" :checked="E ? E.isOff(r) : false" aria-label="이 거래 제외" @change="E && E.toggleDrop(r)"></td>
                 <td :style="{ color: KIND_DOT[r.group], fontWeight: 700 }">{{ r.group }}</td>
-                <td class="r"><small>{{ ymd(r.contractDate) }}</small><b>{{ won(r.price) }}</b></td>
-                <td class="r"><b>{{ r.group === '월세' ? '-' : man(r.perPy) }}</b></td>
-                <td class="r">{{ r.pub ? won(r.pub) : '-' }}<small>{{ r.pub ? `${Math.round(r.price / r.pub * 100)}%` : '' }}</small></td>
-                <td class="r" :class="{ est: jeonOf(r).est }">{{ jeonOf(r).v ? won(jeonOf(r).v) : '-' }}<small :class="jeonOf(r).est ? '' : (r.price - jeonOf(r).v >= 0 ? 'up' : 'dn')">{{ jeonOf(r).v ? `${r.price - jeonOf(r).v >= 0 ? '+' : '−'}${man(Math.abs(r.price - jeonOf(r).v))}` : '' }}</small></td>
+                <td class="smp-r"><small>{{ ymd(r.contractDate) }}</small><b>{{ won(r.price) }}</b></td>
+                <td class="smp-r"><b>{{ r.group === '월세' ? '-' : man(r.perPy) }}</b></td>
+                <td class="smp-r">{{ r.pub ? won(r.pub) : '-' }}<small>{{ r.pub ? `${Math.round(r.price / r.pub * 100)}%` : '' }}</small></td>
+                <td class="smp-r" :class="{ 'smp-est': jeonOf(r).est }">{{ jeonOf(r).v ? won(jeonOf(r).v) : '-' }}<small :class="jeonOf(r).est ? '' : (r.price - jeonOf(r).v >= 0 ? 'smp-up' : 'smp-dn')">{{ jeonOf(r).v ? `${r.price - jeonOf(r).v >= 0 ? '+' : '−'}${man(Math.abs(r.price - jeonOf(r).v))}` : '' }}</small></td>
                 <td>{{ r.areaM2 }}㎡<small>{{ (r.areaM2 / PY).toFixed(1) }}평</small></td>
                 <td>{{ r.elev == null ? '-' : r.elev > 0 ? '○' : '✕' }}</td>
                 <td>{{ r.buildYear || '-' }}<small>{{ r.buildYear ? `${new Date().getFullYear() - r.buildYear + 1}년차` : '' }}</small></td>
-                <td class="r">{{ r.dist == null ? '-' : r.same ? '-' : `${Math.round(r.dist).toLocaleString('ko-KR')}m` }}</td>
+                <td class="smp-r">{{ r.dist == null ? '-' : r.same ? '-' : `${Math.round(r.dist).toLocaleString('ko-KR')}m` }}</td>
                 <td>{{ r.floorNo }}층<small>{{ hoOf(r) || '모름' }}</small></td>
-                <td class="l">{{ [r.umdNm, r.jibun, r.name, hoOf(r)].filter(Boolean).join(' ') }}<em v-if="r.same" class="chip-red">경매지번</em></td>
-                <td><span class="links"><button type="button" class="ab n" title="네이버 부동산" @click="goN(r)">N</button><button type="button" class="ab p" title="부동산플래닛" @click="goP(r)">P</button></span></td>
+                <td class="smp-l">{{ [r.umdNm, r.jibun, r.name, hoOf(r)].filter(Boolean).join(' ') }}<em v-if="r.same" class="smp-chip-red">경매지번</em></td>
+                <td><span class="smp-links"><button type="button" class="smp-ab smp-n" title="네이버 부동산" @click="goN(r)">N</button><button type="button" class="smp-ab smp-p" title="부동산플래닛" @click="goP(r)">P</button></span></td>
               </tr>
             </tbody>
           </table>
-          <p v-if="!tRows.length" class="msg">조건에 맞는 거래가 없습니다.</p>
+          <p v-if="!tRows.length" class="smp-msg">조건에 맞는 거래가 없습니다.</p>
         </div>
       </div>
     </template>
@@ -290,130 +286,135 @@ const dday = computed(() => { const d = auction.value?.eventDate; if (!d) return
 </template>
 
 <style scoped>
+/* 웹 공통 단추 꼴(둥근 모서리 · 여백) 지우기 — :where 라 아래 각 단추 규칙이 이긴다 */
+.smp :where(button) { border-radius: 0; padding: 0; margin: 0; min-height: 0; box-shadow: none; line-height: normal; }
 .smp { position: fixed; left: 0; right: 0; top: calc(var(--stick-top, 0px) + var(--gnb-h, 57px) + var(--subtab-h, 43px)); bottom: 0; z-index: 1; background: #e9edf2; font-size: 13px; color: #18213a; }
 .smp-empty { padding: 24px; color: #6b7280; }
 .smp-map { position: absolute; inset: 0; }
 .smp-mode { position: absolute; right: 84px; top: 12px; z-index: 700; height: 32px; box-sizing: border-box; padding: 0 12px; border-radius: 16px; background: rgba(24, 33, 58, .86); color: #fff; font-size: 13px; display: flex; align-items: center; gap: 6px; white-space: nowrap; pointer-events: none; }
 .smp-mode span { color: #c9d3e3; }
 .smp-panel { position: absolute; left: 12px; top: 12px; bottom: 12px; width: 470px; z-index: 800; display: flex; flex-direction: column; gap: 8px; }
-.card { flex: none; background: #fff; border: 1px solid #e3e8f0; border-radius: 12px; box-shadow: 0 6px 20px rgba(17, 24, 39, .14); }
-.me-card { padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; }
-.mc-top { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-.mc-no { font-size: 16px; font-weight: 800; color: #2b4fd8; }
-.mc-sub { position: relative; top: 1px; font-size: 13px; color: #6b7280; }
-.mc-d { margin-left: auto; color: #2b6df3; font-size: 13px; }
-.mc-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-.mc-chip { height: 22px; padding: 0 8px; border-radius: 11px; background: #eaf1ff; color: #2b6df3; font-weight: 700; display: inline-flex; align-items: center; }
-.mc-addr { font-size: 13px; color: #374151; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.flt { overflow: hidden; }
-.flt-chips { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1px solid #e3e8f0; }
-.chip { height: 40px; border: 0; background: transparent; font-family: inherit; font-size: 14px; font-weight: 700; color: #18213a; cursor: pointer; }
-.chip.sel { box-shadow: inset 0 -3px 0 #2b6df3; color: #2b6df3; }
-.chip.lock { color: #c3c9d4; cursor: not-allowed; }
-.flt-body { padding: 8px 10px; border-bottom: 1px solid #e3e8f0; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-.seg button { flex: 1 1 0; min-width: 64px; height: 32px; border: 1px solid #dfe4ec; border-radius: 16px; background: #fff; font-family: inherit; font-size: 13px; color: #374151; cursor: pointer; }
-.seg button.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; }
-.flt-view { display: flex; align-items: center; gap: 8px; padding: 6px 10px; }
-.seg2 { display: inline-flex; gap: 2px; padding: 2px; border-radius: 7px; background: #eef1f6; }
-.seg2.r { margin-left: auto; }
-.seg2 button { height: 26px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; font-family: inherit; font-size: 12px; color: #374151; cursor: pointer; }
-.seg2 button.on { background: #2b4fd8; color: #fff; font-weight: 700; }
-.tiles { padding: 8px 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.tile { height: 46px; box-sizing: border-box; border-radius: 8px; background: #f6f8fb; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-.tile small { font-size: 12px; color: #6b7280; white-space: nowrap; }
-.tile b { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.tile.main { background: #57a86b; color: #fff; }
-.tile.main small { color: #eaf7ec; }
-.tile.bot { background: #eef4ff; }
-.tile.bot small { color: #2b4fd8; }
-.steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); overflow: hidden; }
-.steps button { height: 44px; border: 0; border-left: 1px solid #eef1f6; background: #fff; font-family: inherit; font-size: 14px; color: #374151; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; }
-.steps button:first-child { border-left: 0; }
-.steps button .no { font-size: 13px; color: #2b6df3; }
-.steps button.on { background: #2b4fd8; color: #fff; font-weight: 800; }
-.steps button.on .no { color: #fff; }
-.steps button:disabled { color: #c3c9d4; cursor: not-allowed; }
-.steps button:disabled .no { color: #c3c9d4; }
-.body { flex: 1 1 auto; min-height: 0; padding: 10px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
-.b-head { flex: none; display: flex; align-items: stretch; height: 30px; }
-.tabs { display: flex; }
-.tabs button { height: 30px; padding: 0 12px; border: 0; background: transparent; font-family: inherit; font-size: 15px; color: #6b7280; cursor: pointer; }
-.tabs button.on { font-weight: 800; color: #18213a; box-shadow: inset 0 -2px 0 #18213a; }
-.tabs em { font-style: normal; font-weight: 400; color: #6b7280; }
-.tbl-btn { margin-left: auto; align-self: center; height: 26px; padding: 0 10px; border: 1px solid #d5dbe6; border-radius: 6px; background: #fff; font-family: inherit; font-size: 12px; font-weight: 700; color: #374151; cursor: pointer; }
-.desc { flex: none; height: 36px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 8px; background: #f6f8fb; font-size: 12px; color: #374151; white-space: nowrap; overflow: hidden; }
-.trend { flex: none; display: flex; align-items: center; gap: 8px; height: 34px; box-sizing: border-box; padding: 0 10px; border: 1px solid #e3e8f0; border-radius: 8px; background: #f7f9fc; font-size: 13px; white-space: nowrap; }
-.trend .up { color: #e03131; } .trend .dn { color: #2b6df3; }
-.trim { flex: none; display: flex; align-items: center; gap: 8px; height: 30px; font-size: 12px; color: #374151; font-variant-numeric: tabular-nums; }
-.trim button { margin-left: auto; height: 26px; padding: 0 10px; border: 1px solid #2b6df3; border-radius: 6px; background: #eef4ff; color: #2b6df3; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
-.lh, .lr { display: grid; grid-template-columns: 22px minmax(0, 1fr) 56px 50px 66px 82px 22px; column-gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
-.lh { flex: none; height: 22px; font-size: 12px; color: #6b7280; }
-.lh span { text-align: center; } .lh .r { text-align: right; }
-.lr { flex: none; height: 38px; box-sizing: border-box; border: 1px solid #e3e8f0; border-radius: 8px; background: #f7f9fc; font-size: 12px; color: #6b7280; cursor: pointer; font-variant-numeric: tabular-nums; }
-.lr > span { text-align: center; }
-.lr.on { box-shadow: inset 0 0 0 1.5px #2b6df3; }
-.lr.off { opacity: .45; }
-.lr.me { background: #fff3f3; border-color: #f3c9c9; cursor: default; }
-.lr .nm { display: flex; align-items: center; gap: 5px; min-width: 0; text-align: left; }
-.lr .nm b, .lr b.nm { font-size: 13px; color: #18213a; overflow: hidden; text-overflow: ellipsis; }
-.lr .tag { flex: none; height: 18px; padding: 0 5px; border-radius: 4px; background: #fff4d6; color: #b7791f; font-size: 12px; font-style: normal; font-weight: 700; display: inline-flex; align-items: center; }
-.lr .dot { justify-self: center; width: 8px; height: 8px; border-radius: 50%; }
-.lr .v { font-size: 13px; color: #18213a; text-align: right; }
-.lr .red { color: #e03131; font-weight: 700; }
-.fh { display: flex; flex-direction: column; align-items: center; line-height: 14px; min-width: 0; max-width: 100%; }
-.fh > span, .fh small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fh small { font-size: 12px; color: #6b7280; }
-.msg { margin: 8px 0; text-align: center; font-size: 13px; color: #9ca3af; }
-.msg.err { color: #e03131; }
+.smp-card { flex: none; background: #fff; border: 1px solid #e3e8f0; border-radius: 12px; box-shadow: 0 6px 20px rgba(17, 24, 39, .14); }
+.smp-me-card { padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; }
+.smp-mc-top { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.smp-mc-no { font-size: 16px; font-weight: 800; color: #2b4fd8; }
+.smp-mc-sub { position: relative; top: 1px; font-size: 13px; color: #6b7280; }
+.smp-mc-d { margin-left: auto; color: #2b6df3; font-size: 13px; }
+.smp-mc-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.smp-mc-chip { height: 22px; padding: 0 8px; border-radius: 11px; background: #eaf1ff; color: #2b6df3; font-weight: 700; display: inline-flex; align-items: center; }
+.smp-mc-addr { font-size: 13px; color: #374151; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.smp-flt { overflow: hidden; }
+.smp-flt-chips { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1px solid #e3e8f0; }
+.smp-chip { position: relative; height: 40px; border: 0; background: transparent; font-family: inherit; font-size: 14px; font-weight: 700; color: #18213a; cursor: pointer; }
+.smp-chip.smp-sel { color: #2b6df3; }
+.smp-chip.smp-sel::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; height: 3px; background: #2b6df3; }
+.smp-chip.smp-lock { color: #c3c9d4; cursor: not-allowed; }
+.smp-flt-body { padding: 8px 10px; border-bottom: 1px solid #e3e8f0; }
+.smp-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.smp-seg button { flex: 1 1 0; min-width: 64px; height: 32px; border: 1px solid #dfe4ec; border-radius: 16px; background: #fff; font-family: inherit; font-size: 13px; color: #374151; cursor: pointer; }
+.smp-seg button.smp-on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; }
+.smp-flt-view { display: flex; align-items: center; gap: 8px; padding: 6px 10px; }
+.smp-seg2 { display: inline-flex; gap: 2px; padding: 2px; border-radius: 7px; background: #eef1f6; }
+.smp-seg2.smp-r { margin-left: auto; }
+.smp-seg2 button { height: 26px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; font-family: inherit; font-size: 12px; color: #374151; cursor: pointer; }
+.smp-seg2 button.smp-on { background: #2b4fd8; color: #fff; font-weight: 700; }
+.smp-tiles { padding: 8px 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.smp-tile { height: 46px; box-sizing: border-box; border-radius: 8px; background: #f6f8fb; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.smp-tile small { font-size: 12px; color: #6b7280; white-space: nowrap; }
+.smp-tile b { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.smp-tile.smp-main { background: #57a86b; color: #fff; }
+.smp-tile.smp-main small { color: #eaf7ec; }
+.smp-tile.smp-bot { background: #eef4ff; }
+.smp-tile.smp-bot small { color: #2b4fd8; }
+.smp-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); overflow: hidden; }
+.smp-steps button { height: 44px; border: 0; border-left: 1px solid #eef1f6; background: #fff; font-family: inherit; font-size: 14px; color: #374151; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; }
+.smp-steps button:first-child { border-left: 0; }
+.smp-steps button .smp-no { font-size: 13px; color: #2b6df3; }
+.smp-steps button.smp-on { background: #2b4fd8; color: #fff; font-weight: 800; }
+.smp-steps button.smp-on .smp-no { color: #fff; }
+.smp-steps button:disabled { color: #c3c9d4; cursor: not-allowed; }
+.smp-steps button:disabled .smp-no { color: #c3c9d4; }
+.smp-body { flex: 1 1 auto; min-height: 0; padding: 10px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+.smp-b-head { flex: none; display: flex; align-items: stretch; height: 30px; }
+.smp-tabs { display: flex; }
+.smp-tabs button { position: relative; height: 30px; padding: 0 12px; border: 0; background: transparent; font-family: inherit; font-size: 15px; color: #6b7280; cursor: pointer; }
+.smp-tabs button.smp-on { font-weight: 800; color: #18213a; }
+.smp-tabs button.smp-on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #18213a; }
+.smp-tabs em { font-style: normal; font-weight: 400; color: #6b7280; }
+.smp-tbl-btn { margin-left: auto; align-self: center; height: 26px; padding: 0 10px; border: 1px solid #d5dbe6; border-radius: 6px; background: #fff; font-family: inherit; font-size: 12px; font-weight: 700; color: #374151; cursor: pointer; }
+.smp-desc { flex: none; height: 36px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 8px; background: #f6f8fb; font-size: 12px; color: #374151; white-space: nowrap; overflow: hidden; }
+.smp-trend { flex: none; display: flex; align-items: center; gap: 8px; height: 34px; box-sizing: border-box; padding: 0 10px; border: 1px solid #e3e8f0; border-radius: 8px; background: #f7f9fc; font-size: 13px; white-space: nowrap; }
+.smp-trend .smp-up { color: #e03131; } .smp-trend .smp-dn { color: #2b6df3; }
+.smp-trim { flex: none; display: flex; align-items: center; gap: 8px; height: 30px; font-size: 12px; color: #374151; font-variant-numeric: tabular-nums; }
+.smp-trim button { margin-left: auto; height: 26px; padding: 0 10px; border: 1px solid #2b6df3; border-radius: 6px; background: #eef4ff; color: #2b6df3; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.smp-lh, .smp-lr { display: grid; grid-template-columns: 22px minmax(0, 1fr) 56px 50px 66px 82px 22px; column-gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
+.smp-lh { flex: none; height: 22px; font-size: 12px; color: #6b7280; }
+.smp-lh span { text-align: center; } .smp-lh .smp-r { text-align: right; }
+.smp-lr { flex: none; height: 38px; box-sizing: border-box; border: 1px solid #e3e8f0; border-radius: 8px; background: #f7f9fc; font-size: 12px; color: #6b7280; cursor: pointer; font-variant-numeric: tabular-nums; }
+.smp-lr > span { text-align: center; }
+.smp-lr.smp-on { box-shadow: inset 0 0 0 1.5px #2b6df3; }
+.smp-lr.smp-off { opacity: .45; }
+.smp-lr.smp-me { background: #fff3f3; border-color: #f3c9c9; cursor: default; }
+.smp-lr .smp-nm { display: flex; align-items: center; gap: 5px; min-width: 0; text-align: left; }
+.smp-lr .smp-nm b, .smp-lr b.smp-nm { font-size: 13px; color: #18213a; overflow: hidden; text-overflow: ellipsis; }
+.smp-lr .smp-tag { flex: none; height: 18px; padding: 0 5px; border-radius: 4px; background: #fff4d6; color: #b7791f; font-size: 12px; font-style: normal; font-weight: 700; display: inline-flex; align-items: center; }
+.smp-lr .smp-dot { justify-self: center; width: 8px; height: 8px; border-radius: 50%; }
+.smp-lr .smp-v { font-size: 13px; color: #18213a; text-align: right; }
+.smp-lr .smp-red { color: #e03131; font-weight: 700; }
+.smp-fh { display: flex; flex-direction: column; align-items: center; line-height: 14px; min-width: 0; max-width: 100%; }
+.smp-fh > span, .smp-fh small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.smp-fh small { font-size: 12px; color: #6b7280; }
+.smp-msg { margin: 8px 0; text-align: center; font-size: 13px; color: #9ca3af; }
+.smp-msg.smp-err { color: #e03131; }
 .smp-detail { position: absolute; left: 494px; top: 12px; bottom: 12px; width: 400px; z-index: 790; background: #fff; border: 1px solid #e3e8f0; border-radius: 12px; box-shadow: 0 10px 28px rgba(17, 24, 39, .22); display: flex; flex-direction: column; overflow: hidden; }
-.d-head { position: relative; flex: none; padding: 10px 40px 10px 12px; border-bottom: 1px solid #eef1f6; }
-.d-t { display: flex; align-items: center; gap: 8px; }
-.d-t b { font-size: 16px; font-weight: 800; }
-.d-copy { height: 22px; padding: 0 8px; border: 1px solid #d5dbe6; border-radius: 11px; background: #fff; color: #2b4fd8; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
-.d-head small { font-size: 12px; color: #6b7280; }
-.d-x { position: absolute; right: 8px; top: 8px; width: 28px; height: 28px; border: 0; background: transparent; font-size: 22px; line-height: 1; color: #374151; cursor: pointer; }
-.d-tabs { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid #e3e8f0; }
-.d-tabs button { height: 40px; border: 0; background: transparent; font-family: inherit; font-size: 15px; color: #6b7280; cursor: pointer; }
-.d-tabs button.on { font-weight: 800; color: #18213a; box-shadow: inset 0 -2px 0 #18213a; }
-.d-tabs button:disabled { color: #c3c9d4; cursor: not-allowed; }
-.d-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
-.d-body > .seg2 { align-self: flex-start; }
-.d-last { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 10px 12px; border: 1px solid #e3e8f0; border-radius: 10px; }
-.d-last > b { font-size: 18px; font-weight: 800; text-align: right; }
-.d-last small { font-size: 12px; color: #6b7280; }
-.d-areas { display: flex; flex-direction: column; border: 1px solid #e3e8f0; border-radius: 10px; overflow: hidden; }
-.d-areas > b { padding: 10px 12px; font-size: 16px; font-weight: 800; }
-.d-area { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 10px 12px; border-top: 1px solid #eef1f6; }
-.d-area > span { display: grid; grid-template-columns: auto auto auto; gap: 3px 8px; align-items: center; justify-items: end; font-size: 12px; font-variant-numeric: tabular-nums; }
-.d-area .k { font-style: normal; font-size: 12px; font-weight: 700; padding: 0 4px; border-radius: 3px; }
-.d-area .k.매매 { background: #2b6df31a; color: #2b6df3; } .d-area .k.전세 { background: #e8590c1a; color: #e8590c; } .d-area .k.월세 { background: #2f9e441a; color: #2f9e44; }
-.d-area .none { grid-column: span 2; color: #9ca3af; }
-.d-list { display: flex; flex-direction: column; font-size: 13px; font-variant-numeric: tabular-nums; }
-.dl-h, .dl-r { display: grid; grid-template-columns: 60px 40px minmax(0, 1fr) 60px 70px; gap: 6px; align-items: center; padding: 7px 4px; border-bottom: 1px solid #f1f3f7; }
-.dl-h { font-size: 12px; color: #6b7280; }
-.dl-r .r, .dl-h .r { text-align: right; }
-.dl-r .fh { align-items: flex-end; }
+.smp-d-head { position: relative; flex: none; padding: 10px 40px 10px 12px; border-bottom: 1px solid #eef1f6; }
+.smp-d-t { display: flex; align-items: center; gap: 8px; }
+.smp-d-t b { font-size: 16px; font-weight: 800; }
+.smp-d-copy { height: 22px; padding: 0 8px; border: 1px solid #d5dbe6; border-radius: 11px; background: #fff; color: #2b4fd8; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.smp-d-head small { font-size: 12px; color: #6b7280; }
+.smp-d-x { position: absolute; right: 8px; top: 8px; width: 28px; height: 28px; border: 0; background: transparent; font-size: 22px; line-height: 1; color: #374151; cursor: pointer; }
+.smp-d-tabs { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid #e3e8f0; }
+.smp-d-tabs button { position: relative; height: 40px; border: 0; background: transparent; font-family: inherit; font-size: 15px; color: #6b7280; cursor: pointer; }
+.smp-d-tabs button.smp-on { font-weight: 800; color: #18213a; }
+.smp-d-tabs button.smp-on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #18213a; }
+.smp-d-tabs button:disabled { color: #c3c9d4; cursor: not-allowed; }
+.smp-d-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.smp-d-body > .smp-seg2 { align-self: flex-start; }
+.smp-d-last { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 10px 12px; border: 1px solid #e3e8f0; border-radius: 10px; }
+.smp-d-last > b { font-size: 18px; font-weight: 800; text-align: right; }
+.smp-d-last small { font-size: 12px; color: #6b7280; }
+.smp-d-areas { display: flex; flex-direction: column; border: 1px solid #e3e8f0; border-radius: 10px; overflow: hidden; }
+.smp-d-areas > b { padding: 10px 12px; font-size: 16px; font-weight: 800; }
+.smp-d-area { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 10px 12px; border-top: 1px solid #eef1f6; }
+.smp-d-area > span { display: grid; grid-template-columns: auto auto auto; gap: 3px 8px; align-items: center; justify-items: end; font-size: 12px; font-variant-numeric: tabular-nums; }
+.smp-d-area .smp-k { font-style: normal; font-size: 12px; font-weight: 700; padding: 0 4px; border-radius: 3px; }
+.smp-d-area .smp-k.매매 { background: #2b6df31a; color: #2b6df3; } .smp-d-area .smp-k.전세 { background: #e8590c1a; color: #e8590c; } .smp-d-area .smp-k.월세 { background: #2f9e441a; color: #2f9e44; }
+.smp-d-area .smp-none { grid-column: span 2; color: #9ca3af; }
+.smp-d-list { display: flex; flex-direction: column; font-size: 13px; font-variant-numeric: tabular-nums; }
+.smp-dl-h, .smp-dl-r { display: grid; grid-template-columns: 60px 40px minmax(0, 1fr) 60px 70px; gap: 6px; align-items: center; padding: 7px 4px; border-bottom: 1px solid #f1f3f7; }
+.smp-dl-h { font-size: 12px; color: #6b7280; }
+.smp-dl-r .smp-r, .smp-dl-h .smp-r { text-align: right; }
+.smp-dl-r .smp-fh { align-items: flex-end; }
 .smp-table { position: absolute; left: 12px; top: 12px; bottom: 12px; right: 84px; z-index: 900; background: #fff; border: 1px solid #e3e8f0; border-radius: 12px; box-shadow: 0 10px 28px rgba(17, 24, 39, .22); display: flex; flex-direction: column; overflow: hidden; }
-.t-top { flex: none; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 12px; border-bottom: 1px solid #e3e8f0; }
-.t-top > b { font-size: 15px; font-weight: 800; }
-.t-top .ho { height: 28px; padding: 0 10px; border: 1px solid #d5dbe6; border-radius: 6px; background: #fff; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
-.t-top .ho.on { border-color: #2b6df3; color: #2b6df3; background: #eef4ff; }
-.t-top .note { font-size: 12px; color: #6b7280; }
-.t-x { margin-left: auto; height: 32px; padding: 0 12px; border: 1px solid #d5dbe6; border-radius: 8px; background: #fff; font-family: inherit; font-size: 14px; font-weight: 700; color: #4b5563; cursor: pointer; }
-.t-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.smp-t-top { flex: none; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 12px; border-bottom: 1px solid #e3e8f0; }
+.smp-t-top > b { font-size: 15px; font-weight: 800; }
+.smp-t-top .smp-ho { height: 28px; padding: 0 10px; border: 1px solid #d5dbe6; border-radius: 6px; background: #fff; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.smp-t-top .smp-ho.smp-on { border-color: #2b6df3; color: #2b6df3; background: #eef4ff; }
+.smp-t-top .smp-note { font-size: 12px; color: #6b7280; }
+.smp-t-x { margin-left: auto; height: 32px; padding: 0 12px; border: 1px solid #d5dbe6; border-radius: 8px; background: #fff; font-family: inherit; font-size: 14px; font-weight: 700; color: #4b5563; cursor: pointer; }
+.smp-t-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
 th { position: sticky; top: 0; z-index: 1; background: #f6f8fb; border-bottom: 1px solid #e3e8f0; padding: 6px 10px; font-size: 12px; font-weight: 700; color: #6b7280; white-space: nowrap; text-align: center; vertical-align: middle; }
 th small, td small { display: block; font-size: 12px; font-weight: 400; color: #6b7280; }
 td { padding: 6px 10px; border-bottom: 1px solid #f1f3f7; white-space: nowrap; text-align: center; vertical-align: middle; }
 td b { font-size: 13px; font-weight: 800; }
-th.r, td.r { text-align: right; }
-th.l, td.l { text-align: left; }
-td.est, td.est small { color: #9ca3af; }
-td small.up { color: #e03131; } td small.dn { color: #2b6df3; }
-tr.off { opacity: .45; }
-.chip-red { margin-left: 6px; height: 18px; padding: 0 5px; border-radius: 4px; background: #fdecec; color: #e03131; font-size: 12px; font-style: normal; font-weight: 700; }
-.links { display: inline-flex; gap: 3px; }
-.ab { width: 22px; height: 22px; padding: 0; border: 1px solid #dde3ee; border-radius: 6px; background: #fff; font-family: inherit; font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer; }
-.ab.n { color: #03a94d; } .ab.p { color: #2f5bea; }
+th.smp-r, td.smp-r { text-align: right; }
+th.smp-l, td.smp-l { text-align: left; }
+td.smp-est, td.smp-est small { color: #9ca3af; }
+td small.smp-up { color: #e03131; } td small.smp-dn { color: #2b6df3; }
+tr.smp-off { opacity: .45; }
+.smp-chip-red { margin-left: 6px; height: 18px; padding: 0 5px; border-radius: 4px; background: #fdecec; color: #e03131; font-size: 12px; font-style: normal; font-weight: 700; }
+.smp-links { display: inline-flex; gap: 3px; }
+.smp-ab { width: 22px; height: 22px; padding: 0; border: 1px solid #dde3ee; border-radius: 6px; background: #fff; font-family: inherit; font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer; }
+.smp-ab.smp-n { color: #03a94d; } .smp-ab.smp-p { color: #2f5bea; }
 </style>

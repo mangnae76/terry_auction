@@ -1618,8 +1618,23 @@ html.mk-map-lock :is(.foot, .foot-note) { display: none; }
    필터 상자는 .toolbar-shell 로 감싸기만 하면 된다. 높이는 변수로 — 머리띠 --gnb-h, 하위 탭 줄 --subtab-h.
    화면 폭과 상관없이 늘 고정한다. 좁은 화면에선 머리띠가 두 줄이 되므로 --gnb-h 는 syncStickTop() 이 실제 높이로 맞춘다 */
 :root { --gnb-h: 57px; --subtab-h: 43px; --stick-top: env(safe-area-inset-top, 0px); }
-/* 손품조사1 — 지도 화면이라 고정카드(#itemHead)는 감춘다(왼쪽 판 사건 카드가 대신, 2026-12-03) */
-body.sonmap-on #itemHead { display: none !important; }
+/* 손품조사1(2026-12-03) — 진짜 고정카드(#itemHead)를 왼쪽 판 맨 위 작은 카드로(시안 D안). 단계 · 물건카드 · 보관 · 휴지통 · 별점 · 주소복사는 웹 동작 그대로.
+   세 줄: ① 핀 사건번호 · 법원 · 기일 … 보관 · 휴지통  ② 종류 칩 · 매각구분 · 전용 … 단계 · 물건카드  ③ 주소복사 · 주소 … 별점 */
+body.sonmap-on #itemHead { position: fixed !important; left: 12px; top: calc(var(--stick-top) + var(--gnb-h) + var(--subtab-h) + 12px); width: 470px; max-width: none !important; z-index: 860;
+  margin: 0 !important; box-sizing: border-box; padding: 10px 12px !important; background: #fff !important; border: 1px solid #e3e8f0 !important; border-radius: 12px !important; box-shadow: 0 6px 20px rgba(17, 24, 39, .14) !important;
+  display: flex !important; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 3px; }
+/* 줄마다 따로 흐른다 — 감춘 뒤로가기 · 접기 단추를 줄바꿈 자리로 쓴다(order) */
+body.sonmap-on #itemHead :is(.ih-top, .ih-prop, .ih-right, .ih-line) { display: contents !important; }
+body.sonmap-on #itemHead :is(.ih-back, .ih-fold) { display: block !important; flex: 0 0 100%; height: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; overflow: hidden; visibility: hidden; }
+body.sonmap-on #itemHead .ih-back { order: 2; }
+body.sonmap-on #itemHead .ih-fold { order: 7; }
+body.sonmap-on #itemHead :is(.ih-title, .ih-court, .ibtn) { order: 1; }
+body.sonmap-on #itemHead .ih-kind { order: 3; } body.sonmap-on #itemHead .ih-sale { order: 4; } body.sonmap-on #itemHead .ih-stage { order: 5; } body.sonmap-on #itemHead .sx-pickanchor { order: 6; }
+body.sonmap-on #itemHead .ih-copy { order: 8; } body.sonmap-on #itemHead .ih-addr { order: 9; } body.sonmap-on #itemHead .ih-stars { order: 10; }
+body.sonmap-on #itemHead .ih-title { margin: 0; display: inline-flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 800; color: #2b4fd8; white-space: nowrap; }
+body.sonmap-on #itemHead .ih-tag { width: 18px; height: 22px; font-size: 0 !important; padding: 0 !important; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 32'%3E%3Cpath d='M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z' fill='%23e03131'/%3E%3Ccircle cx='13' cy='12.5' r='4.5' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat !important; border: 0 !important; }
+body.sonmap-on #itemHead :is(.ih-court, .ih-sale, .ih-addr) { flex: 1 1 0; min-width: 0; margin: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.sonmap-on #itemHead .ih-court { color: #6b7280; }
 /* 세로 스크롤바 자리는 늘 잡아 둔다 — 랭킹지도처럼 스크롤을 잠그는 화면으로 오갈 때 스크롤바가 생겼다 없어지며 화면 전체가 좌우로 움직였다(2026-11-03) */
 html { scrollbar-gutter: stable; overflow-anchor: none; }   /* 스크롤 고정점 끔 — 필터로 리스트 · 표가 줄면 브라우저가 화면을 끌어올려 보던 자리에서 밀렸다(2026-11-12 사용자). 화면이 직접 자리를 지킨다 */
 /* 공통 규칙(2026-12-01 사용자) — 스크롤 막대는 둥근 모서리 안쪽에서: 위아래(가로 막대는 좌우)를 10px 띄워 판 모서리를 네모로 깎지 않게, 막대는 얇게 · 둥글게. 창 전체(html) 막대는 그대로 */
@@ -9703,7 +9718,7 @@ span.cal-day.has { cursor: help; }
     const key = `${it.id}:sonmap`;
     if (detailKey === key && box.querySelector('.item-sonmap')) return;
     closeAppDetail();
-    box.innerHTML = '<div class="app-market item-sonmap" id="itemSonMapMount"></div>';
+    box.innerHTML = '<div class="item-sonmap" id="itemSonMapMount"></div>';
     detailKey = key;
     document.body.classList.add('sonmap-on');
     window.dispatchEvent(new CustomEvent('son:pick', { detail: it.id }));
