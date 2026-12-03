@@ -5833,6 +5833,8 @@ const cmpYear2 = computed<[number, number]>(() => (cmpModeR.value === 'sim' ? cm
 const cmpAreaBarMax = computed(() => Math.max(150, Math.ceil((supMyArea.value || 0) * 1.5)));   // 시세분석과 같은 20~150㎡(큰 평형이면 더 넓게)
 /** 층 · 엘베 거르기(시세분석과 같은 단추 — 층: 전체 · 같은 층, 엘베: 전체 · 있음 · 없음, 2026-11-12 사용자) */
 const cmpFloorR = ref<'same' | null>(null);
+/** 층 고르기(1 ~ 4층 · 5 = 5층 이상) — 손품조사1 필터가 넣는다(화면 계산만, 저장 안 함, 2026-12-04 사용자 '입지비교에 층이 들어가야') */
+const cmpFloorLvR = ref<number | null>(null);
 const cmpElevR = ref<'yes' | 'no' | null>(null);
 /** 선정물건 층 — 정보요약 '2층' */
 const cmpMyFloor = computed(() => Number(String(auction.value?.basicSummary?.['sum.floorCurrent'] ?? '').replace(/[^\d-]/g, '')) || 0);
@@ -5979,7 +5981,10 @@ const cmpCandidatesNow = (range: CmpRange = cmpRange.value): CompareComplex[] =>
   const src = range === 'dong' ? (dong ? all.filter((r) => cmpSquash(r.umdNm) === dong) : supDongRows.value) : all;
   const [ylo, yhi] = cmpYear2.value;
   // 같은 층 — 선정물건 층과 같은 거래만(층을 모르는 거래는 뺀다)
-  const fsrc = cmpFloorR.value === 'same' && cmpMyFloor.value ? src.filter((d) => Number(String(d.floor ?? '').replace(/[^\d-]/g, '')) === cmpMyFloor.value) : src;
+  const flNo = (d: { floor?: unknown }) => Number(String(d.floor ?? '').replace(/[^\d-]/g, ''));
+  const lv = cmpFloorLvR.value;
+  const fsrc = cmpFloorR.value === 'same' && cmpMyFloor.value ? src.filter((d) => flNo(d) === cmpMyFloor.value)
+    : lv ? src.filter((d) => (lv >= 5 ? flNo(d) >= 5 : flNo(d) === lv)) : src;
   const list = complexesOf(fsrc, myArea, myJibun, cmpFrom.value, cmpTol.value, supRegion.value?.dong ?? '', { lo: cmpArea2.value[0], hi: cmpArea2.value[1] })
     .filter((c) => c.mine || !c.buildYear || (c.buildYear >= ylo && c.buildYear <= yhi));   // 건축 막대 — 연도를 모르는 건물은 남긴다(시세분석과 같게)
   if (!list.some((c) => c.mine)) list.push({ jibun: myJibun, name: supName.value, umdNm: supRegion.value?.dong ?? '', area: myArea, jeonseAvg: 0, saleAvg: 0, deals: [], mine: true, buildYear: 0 });
@@ -7326,7 +7331,7 @@ const goBack = () => router.back();
 // ===== 손품조사1 — 보정 · 호가 · 결론 값을 결론 칸에(값만 읽는다, 'sonDetailEngine' 을 받은 화면에서만, 2026-12-03) =====
 const detailSink = inject<Ref<Record<string, unknown> | null> | null>('sonDetailEngine', null);
 if (detailSink) detailSink.value = reactive({ cmpUnitBase, totalAdj, cmpUnitClamp, sonConcMean, LOW_GROUPS, isOperator, repairMan, mktVal, lowKeyG, lowRowCountG, concVal,
-  cmpQMonths, cmpScopeMonths, cmpQueryRun, cmpQBusy, cmpRange, cmpKind, cmpModeR, cmpSimR, cmpAreaR, cmpYearR, cmpFloorR, cmpElevR, cmpRows, cmpRankOf, cmpKeyOf, cmpConds, cmpLocW, cmpDistScore, selectedRoomType, ROOM_TYPES, whoTextOf, pickRoomType,
+  cmpQMonths, cmpScopeMonths, cmpQueryRun, cmpQBusy, cmpRange, cmpKind, cmpModeR, cmpSimR, cmpAreaR, cmpYearR, cmpFloorR, cmpFloorLvR, cmpElevR, cmpRows, cmpRankOf, cmpKeyOf, cmpConds, cmpLocW, cmpDistScore, selectedRoomType, ROOM_TYPES, whoTextOf, pickRoomType,
   ZONE_UNIT_ITEMS, unitGroupsView, INDIV_AUTO, autoMissing, indivAutoText, ZONE_GRADED, ZONE_GRADE, indivPicked, indivPick, indivPickOne, unitPickGroups, optText,
   rateTyped, indivRateNum, indivRateInput, resetIndivValue, zoneMatched, zoneCmpOf, pickZoneCmp, ZONE_CMP, rateIdOf, repairText, repairDefaultMan, indivValue, indivPickText,
   resetRates, zoneRateKeys, unitRateKeys, cmpBase, unitBasePick, pickUnitBase, cmpEok, unitAdjText, cmpUnitEst, cmpUnitFormula, cmpFloorZero, cmpFloorsText, sumVal, zoneApplied, pctText, zoneAdjSum, unitAdjSum,
