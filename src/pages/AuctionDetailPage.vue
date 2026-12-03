@@ -7327,6 +7327,7 @@ if (detailSink) detailSink.value = reactive({ cmpUnitBase, totalAdj, cmpUnitClam
   resetRates, zoneRateKeys, unitRateKeys, cmpBase, unitBasePick, pickUnitBase, cmpEok, unitAdjText, cmpUnitEst, cmpUnitFormula, cmpFloorZero, cmpFloorsText, sumVal, zoneApplied, pctText, zoneAdjSum, unitAdjSum,
   setMktVal, persistSoon, addLowRowG, removeLowRowG, lowUnitTextG, lowAreaShow, lowAreaSet, openAskMap, subjectBuildingName, LOW_ROW_MAX,
   sonConcLines, sonConcOff, toggleSonConc, setConcOwn, fieldVal, setExtraNote,
+  propertyPhotos, photoSrc, brokenImages, onImageError, removePropertyPhoto, pickPhotoFor, addExteriorUrl, pasteImageInto, exteriorInput, exteriorErrMsg, floorPlanErrMsg, floorPlanUploading,
   indivTip, agencyRows, AGENCY_ROW_MIN, addAgencyRow, removeAgencyRow, removeLastAgencyRow, fullAddress, openAgencyBook: () => { agencyBookOpen.value = true; } });
 </script>
 

@@ -18,6 +18,7 @@ import AdminRegionDemandPage from './AdminRegionDemandPage.vue';
 import AuctionDetailPage from './AuctionDetailPage.vue';
 import AgencyTable from '../components/AgencyTable.vue';
 import InfoTip from '../components/InfoTip.vue';
+import PhotoGrid from '../components/PhotoGrid.vue';
 import RangeInputBox from '../components/RangeInputBox.vue';
 import type { TipRow } from '../services/tipRows';
 import type { SonPriceOut } from '../services/priceAnalysis';
@@ -258,7 +259,7 @@ watch([step, locRows], () => {
 const room = computed(() => detEngine.value?.selectedRoomType ?? null);
 const ROOMS = computed<Array<{ id: string; label: string }>>(() => (detEngine.value?.ROOM_TYPES ?? []) as Array<{ id: string; label: string }>);
 const pickRoom = (id: string) => { void detEngine.value?.pickRoomType(id); };
-const locWho = computed(() => (room.value ? String(detEngine.value!.whoTextOf(room.value.details)).replace(/\(([^)]*)\)/, (_m: string, x: string) => `(${x.replace(/ · /g, '·')})`) : '방수를 고르세요'));
+const locWho = computed(() => (room.value ? String(detEngine.value!.whoTextOf(room.value.details)) : '방수를 고르세요'));   // 예전 손품조사 세대구성 글 그대로
 const locConds = computed(() => (room.value ? (room.value.conditions as string[]).join(' · ') : '방수를 고르세요'));
 type LocDeal = { kind: string; price: number; areaM2: number; contractDate: string; floor: string };
 /** 최근 매매 한 건 — 선정물건은 입지 자료에 없으면 지도 박스와 같은 자료(같은 건물 실거래)로(한 화면 숫자 맞추기, 12-03) */
@@ -546,6 +547,21 @@ watch(detailJ, async (j) => {
 });
 const bldRows = computed(() => { const f = facts.value; if (!f || f === 'loading') return []; const hh = f.households ?? 0; return [['건물명', f.name || dName.value], ['사용승인', f.year ? `${f.year}년 · ${new Date().getFullYear() - f.year + 1}년차` : '-'], ['세대', hh ? `${hh}세대` : '-'], ['엘베', `${f.elevator}대`], ['주차', `${f.parking}대${hh ? ` · 세대당 ${(f.parking / hh).toFixed(1)}` : ''}`]] as Array<[string, string]>; });
 const closeDetail = () => { detailJ.value = ''; pickedJ.value = ''; };
+// ===== 사진(시안) — 고정카드 '사진 N' 칩을 누르면 상세판 자리에 본건사진 · 기타사진. 올리기 · 붙여넣기 · 지우기는 손품조사 본건사진 함수 그대로 =====
+const photoOpen = ref(false);
+const photoBig = ref('');
+const photoList = computed<string[]>(() => ((detEngine.value?.propertyPhotos ?? []) as Array<{ url: string }>).map((p) => p.url));
+const onPhotoEv = () => { photoOpen.value = !photoOpen.value; photoBig.value = ''; if (photoOpen.value) closeDetail(); };
+window.addEventListener('son:photo', onPhotoEv);
+onBeforeUnmount(() => window.removeEventListener('son:photo', onPhotoEv));
+// 칩 숫자 · 눌린 표시 — 고정카드는 웹이 그려 다시 그릴 때도 남게 window 에도 적는다
+const paintPhotoChip = () => { const n = photoList.value.length; (window as unknown as { __sonPhotoN?: number }).__sonPhotoN = n; const el = document.querySelector('#itemHead .ih-photo'); if (!el) return; const b = el.querySelector('b'); if (b) b.textContent = n ? String(n) : ''; el.classList.toggle('on', photoOpen.value); };
+watch([photoList, photoOpen], paintPhotoChip, { immediate: true });
+let photoMo: MutationObserver | null = null;
+onMounted(() => { const h = document.getElementById('itemHead'); if (h) { photoMo = new MutationObserver(() => paintPhotoChip()); photoMo.observe(h, { childList: true }); } });
+onBeforeUnmount(() => { photoMo?.disconnect(); (window as unknown as { __sonPhotoN?: number }).__sonPhotoN = undefined; });
+watch(detailJ, (j) => { if (j) photoOpen.value = false; });
+const photoInput = computed({ get: () => String(detEngine.value?.exteriorInput ?? ''), set: (v: string) => { if (detEngine.value) detEngine.value.exteriorInput = v; } });
 // 지도 박스를 눌러도 상세판(시안) — 엔진이 고른 건물(focus)을 따라 연다. 탭은 단계에 맞춰
 watch(() => E.value?.focus as string | undefined, (j) => {
   if (!j || j === detailJ.value || j.startsWith('__')) return;
@@ -688,7 +704,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         <!-- 단계 내용 — ① 입지 -->
         <section v-if="step === 'loc'" class="smp-card smp-body">
           <div class="smp-stitle"><b>빌라 입지비교 {{ locRows.length }}곳</b><small>실사용자 눈에 몇 등일까?</small><button type="button" class="smp-tbl-btn" aria-label="표로 보기" @click="openTable('loc')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 10v10" /></svg>표</button></div>
-          <div class="smp-who"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg><template v-if="room"><span class="smp-whok">실사용자</span><span>{{ locWho }}</span><span class="smp-whok">입지조건</span><span>{{ locConds }}</span></template><span v-else>위 필터 '방수'를 고르면 실사용자 · 입지조건이 나옵니다</span></div>
+          <div class="smp-who"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg><span v-if="room" class="smp-whog"><span class="smp-whok">세대구성</span><span class="smp-whov">{{ locWho }}</span><span class="smp-whok">입지조건</span><span class="smp-whov">{{ locConds }}</span></span><span v-else class="smp-whok">위 필터 '방수'를 고르면 세대구성 · 입지조건이 나옵니다</span></div>
           <p v-if="!detEngine" class="smp-msg">입지 자료를 불러오는 중입니다…</p>
           <template v-else>
             <div class="smp-llh"><span>순위</span><span class="smp-l">빌라</span><span>입지점수</span><span>면적</span><span>연식</span><span>엘베</span><span class="smp-r">{{ locHead }}</span></div>
@@ -911,6 +927,16 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           </div>
         </div>
       </aside>
+
+      <!-- ===== 사진(시안) — 본건사진 + 기타사진 ===== -->
+      <div v-if="photoOpen && detEngine" class="smp-photo">
+        <div class="smp-ph-head"><b>본건사진 + 기타사진</b><small>{{ photoList.length }}장</small><button type="button" class="smp-d-x" aria-label="닫기" @click="photoOpen = false">×</button></div>
+        <input v-model="photoInput" type="text" class="smp-ph-in" placeholder="링크 또는 이미지 붙여넣기" title="링크는 엔터, 이미지는 붙여넣기" @keydown.enter.prevent="detEngine.addExteriorUrl()" @paste="detEngine.pasteImageInto($event, 'exterior')">
+        <p v-if="detEngine.floorPlanUploading" class="smp-ph-note">업로드 중…</p>
+        <p v-if="detEngine.exteriorErrMsg || detEngine.floorPlanErrMsg" class="smp-ph-err">{{ detEngine.exteriorErrMsg || detEngine.floorPlanErrMsg }}</p>
+        <PhotoGrid class="smp-pg" :items="photoList" :src="detEngine.photoSrc" :broken="detEngine.brokenImages" alt="본건사진" @open="(u: string) => { photoBig = u; }" @error="detEngine.onImageError" @remove="(i: number) => detEngine && detEngine.removePropertyPhoto(detEngine.propertyPhotos[i])" @add="detEngine.pickPhotoFor('exterior')" />
+        <div v-if="photoBig" class="smp-ph-big" title="누르면 닫힘" @click="photoBig = ''"><img :src="detEngine.photoSrc(photoBig) || photoBig" alt="본건사진 크게"></div>
+      </div>
 
       <!-- ===== 표 ===== -->
       <div v-if="tableOpen" class="smp-table" :style="{ top: `${headH ? headH + 20 : 12}px` }">
@@ -1210,8 +1236,11 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-adj-res { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .smp-adj-res > div { background: #f6f8fb; border-radius: 8px; padding: 8px; text-align: center; }
 .smp-adj-res small { font-size: 12px; color: #6b7280; } .smp-adj-res b { display: block; font-size: 15px; font-weight: 800; }
-.smp-who { flex: none; height: 36px; box-sizing: border-box; display: flex; align-items: center; gap: 3px; padding: 0 5px; border-radius: 8px; background: #f6f8fb; font-size: 12px; letter-spacing: -.5px; white-space: nowrap; overflow: hidden; }
-.smp-whok { flex: none; height: 22px; padding: 0 4px; border-radius: 11px; background: #eaf1ff; color: #2b6df3; font-weight: 700; display: inline-flex; align-items: center; margin-left: 3px; }
+.smp-who { flex: none; min-height: 36px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; background: #f6f8fb; font-size: 13px; white-space: nowrap; overflow: hidden; }
+.smp-whok { flex: none; color: #9ca3af; font-weight: 400; }
+.smp-whog { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: 56px minmax(0, 1fr); row-gap: 2px; align-items: center; }   /* 두 줄로 — 이름 칸 폭 하나, 값은 같은 x 에서 시작 */   /* 예전 손품조사 꼴 — 이름은 흐린 회색 글, 칩 없이(12-03 사용자 '눈 아프다') */
+.smp-whov { min-width: 0; color: #111827; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.smp-whosep { flex: none; width: 1px; height: 14px; margin: 0 4px; background: #dde3ee; }
 .smp-evid { flex: none; height: 18px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #374151; white-space: nowrap; overflow: hidden; }
 .smp-evk { flex: none; height: 18px; padding: 0 5px; border-radius: 4px; background: #eaf1ff; color: #2b6df3; font-weight: 700; display: inline-flex; align-items: center; }
 .smp-llh, .smp-llr { display: grid; grid-template-columns: 24px minmax(0, 1fr) 50px 52px 80px 28px 72px; column-gap: 4px; align-items: center; padding: 0 10px 0 8px; white-space: nowrap; }
@@ -1270,6 +1299,16 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-d-t b { font-size: 16px; font-weight: 800; }
 .smp-d-copy { height: 22px; padding: 0 8px; border: 1px solid #d5dbe6; border-radius: 11px; background: #fff; color: #2b4fd8; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .smp-d-head small { font-size: 12px; color: #6b7280; }
+.smp-photo { position: absolute; left: 494px; top: 12px; width: 400px; max-height: calc(100% - 24px); overflow: auto; box-sizing: border-box; z-index: 795; background: #fff; border: 1px solid #cfd6e2; border-radius: 12px; box-shadow: 0 10px 28px rgba(17, 24, 39, .22); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.smp-ph-head { position: relative; display: flex; align-items: baseline; gap: 6px; padding-right: 30px; }
+.smp-ph-head b { font-size: 15px; font-weight: 800; }
+.smp-ph-head small { font-size: 12px; color: #6b7280; }
+.smp-ph-head .smp-d-x { top: -4px; right: -4px; }
+.smp-ph-in { height: 32px; box-sizing: border-box; border: 1px solid #d5dbe6; border-radius: 6px; padding: 0 8px; font-family: inherit; font-size: 13px; font-weight: 400; }
+.smp-ph-note { margin: 0; font-size: 12px; color: #6b7280; }
+.smp-ph-err { margin: 0; font-size: 12px; color: #e03131; }
+.smp-ph-big { border-radius: 8px; overflow: hidden; background: #eef1f6; cursor: zoom-out; }
+.smp-ph-big img { display: block; width: 100%; max-height: 420px; object-fit: contain; }
 .smp-d-unit { font-size: 14px; font-weight: 700; color: #374151; white-space: nowrap; }
 .smp-d-x { position: absolute; right: 8px; top: 8px; width: 28px; height: 28px; border: 0; background: transparent; font-size: 22px; line-height: 1; color: #374151; cursor: pointer; }
 .smp-d-tabs { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid #e3e8f0; }
