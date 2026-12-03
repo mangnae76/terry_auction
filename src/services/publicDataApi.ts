@@ -1234,6 +1234,20 @@ export const dongUnitsOf = (rows: Record<string, unknown>[]): DongUnits => {
   });
   return out;
 };
+/** 최근 n년 안 사용승인 난 연립 · 다세대(빌라) — 신축 공급(손품조사1 수급, 2026-12-03 사용자). 빌라 구분은 dongUnitsOf 와 같다 */
+export const fetchDongNewVilla = async (bCode10: string, years = 2): Promise<{ units: number; buildings: number; since: string }> => {
+  const d = new Date(); d.setFullYear(d.getFullYear() - years);
+  const since = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  let units = 0; let buildings = 0;
+  (await fetchDongTitleRows(bCode10)).forEach((r) => {
+    if (String(r.mainPurpsCdNm ?? '') !== '공동주택') return;
+    const etc = String(r.etcPurps ?? ''); const n = cnt(r.hhldCnt); const floors = cnt(r.grndFlrCnt);
+    const isApt = /아파트/.test(etc) ? true : /다세대|연립|도시형|다가구/.test(etc) ? false : floors >= 6 || (floors <= 1 && n >= 20);
+    if (isApt) return;
+    if (String(r.useAprDay ?? '').replace(/\D/g, '') >= since) { units += n; buildings += 1; }
+  });
+  return { units, buildings, since };
+};
 /** 그 동의 종류별 세대수 한 번에(웹 수요분석) */
 export const fetchDongUnits = async (bCode10: string): Promise<DongUnits> => ({ ...dongUnitsOf(await fetchDongTitleRows(bCode10)), full: DONG_UNITS_VER });
 

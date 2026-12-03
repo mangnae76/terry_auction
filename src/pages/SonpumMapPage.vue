@@ -13,13 +13,26 @@ import type { SearchFilter } from '../components/SearchFilterBar.vue';
 import SonpumPricePage from './SonpumPricePage.vue';
 import { areaUnit } from '../services/areaUnit';
 import { tmVal, tmYear } from '../services/tradeMarks';
-import { openNaverSpot, openPlanetSpot } from '../services/naverListing';
+import { openNaverSpot, openPlanetSpot, openNaverDongListing } from '../services/naverListing';
+import AdminRegionDemandPage from './AdminRegionDemandPage.vue';
+import { resolveRegionFromAddress } from '../services/regionResolver';
+import { REGION_GROUPS } from '../services/regionCodes';
+import { fetchDongTradeDetails, fetchDongNewVilla, tradeWindowOf, type DongTradeDetailRow } from '../services/publicDataApi';
+import { browserCacheGet, browserCachePut } from '../services/browserCache';
+import { demandPassText, demandTip, dec1 } from '../services/demandGrade';
+import { useAuthStore } from '../stores/authStore';
+import { isAdminEmail } from '../services/accessControl';
 
 provide('sonApp', false);
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Eng = Record<string, any>;
 const engine = shallowRef<Eng | null>(null);
 provide('sonEngine', engine);
+const dEngine = shallowRef<Eng | null>(null);
+provide('sonDemandEngine', dEngine);
+const D = computed<Eng | null>(() => dEngine.value);
+const authS = useAuthStore();
+const isOps = computed(() => isAdminEmail(authS.email));
 const E = computed<Eng | null>(() => engine.value);
 
 // ===== 물건 — 선정물건에서 마지막으로 연 물건(웹이 'son.pick' 에 적는다) =====
@@ -47,7 +60,7 @@ const qt = (xs: number[], q: number) => { const a = xs.filter((v) => v > 0).sort
 // ===== 단계 — 1단계는 ③시세만 연다 =====
 type Step = 'loc' | 'demand' | 'price' | 'adj' | 'ask' | 'conc';
 const STEPS: Array<[Step, string, string, boolean]> = [
-  ['loc', '입지', '실사용자 눈에 몇 등일까?', false], ['demand', '수급', '얼마나 빨리 팔릴까?', false], ['price', '시세', '비슷한 빌라는 얼마에 팔렸나?', true],
+  ['loc', '입지', '실사용자 눈에 몇 등일까?', false], ['demand', '수급', '얼마나 빨리 팔릴까?', true], ['price', '시세', '비슷한 빌라는 얼마에 팔렸나?', true],
   ['adj', '보정', '내 호실은 그보다 나은가?', false], ['ask', '호가', '지금 내놓은 값 · 부동산 말은?', false], ['conc', '결론', '얼마에 팔 수 있나 — 급매가', false],
 ];
 const step = ref<Step>('price');
@@ -102,6 +115,85 @@ const pickedJ = ref('');
 const pickRow = (r: PriceRow) => { pickedJ.value = r.jibun; detailJ.value = r.jibun; dTab.value = 'deal'; E.value?.focusJibun(r.jibun); };
 const myRowVal = computed(() => (tmVal.value === 'price' ? (estMid.value ? won(estMid.value) : '-') : (medPy.value ? man(medPy.value) : '-')));
 
+// ===== ② 수급 — 물건 주소의 동 · 조건의 기간(최대 2년, 12-03 확정) · 거래(매매/전세)로 수급 엔진(AdminRegionDemandPage)에 넘긴다 =====
+const region = ref<{ sido: string; districtCode: string; dong: string; bCode10: string; label: string } | null>(null);
+watch(() => auction.value?.address, async (addr) => {
+  region.value = null; if (!addr) return;
+  const r = await resolveRegionFromAddress(addr).catch(() => null); if (!r) return;
+  const sido = REGION_GROUPS.find((g) => g.districts.some((d) => d.lawdCode === r.lawdCd5))?.sido ?? r.sido;
+  const gu = REGION_GROUPS.flatMap((g) => g.districts).find((d) => d.lawdCode === r.lawdCd5)?.label ?? r.sigungu;
+  region.value = { sido, districtCode: r.lawdCd5, dong: r.dong, bCode10: r.bCode10, label: `${sido} ${gu}` };
+}, { immediate: true });
+const dmMonths = computed(() => Math.min(24, Number(E.value?.viewMonths) || 12));
+const dmDeal = computed<'sale' | 'jeonse'>(() => (kindNow.value === '전세' ? 'jeonse' : 'sale'));
+const dmRows = shallowRef<DongTradeDetailRow[]>([]);
+const dmAsOf = ref(0); const dmToken = ref(0);
+watch(() => `${region.value?.districtCode ?? ''}|${kind.value}|${dmMonths.value}|${dmDeal.value}`, async () => {
+  dmRows.value = []; const r = region.value; if (!r) return;
+  const res = await fetchDongTradeDetails({ lawdCd5: r.districtCode, propertyType: kind.value, months: dmMonths.value, dealKind: dmDeal.value }).catch(() => null);
+  if (!res) return;
+  const w = tradeWindowOf(Date.now(), dmMonths.value);
+  dmRows.value = res.rows.filter((x) => !x.dealTime || (x.dealTime >= w.start.getTime() && x.dealTime <= w.end.getTime()));
+  dmAsOf.value = Date.now(); dmToken.value += 1;
+}, { immediate: true });
+const dmEmbed = computed(() => (region.value && auction.value ? {
+  sido: region.value.sido, districtCode: region.value.districtCode, dong: region.value.dong, kind: kind.value,
+  dealKind: dmDeal.value, months: dmMonths.value, token: dmToken.value, rows: dmRows.value, asOf: dmAsOf.value, label: region.value.label, itemId: auction.value.id,
+} : null));
+/** 신축 공급 — 최근 2년 사용승인 빌라 세대(건축물대장). 30일 간직 */
+const newVilla = ref<{ units: number; buildings: number } | null>(null);
+watch(() => region.value?.bCode10, async (b) => {
+  newVilla.value = null; if (!b) return;
+  const key = `sonmap.newVilla.${b}`;
+  const hit = await browserCacheGet<{ at: number; units: number; buildings: number }>(key, 30 * 864e5).catch(() => null);
+  if (hit) { newVilla.value = { units: hit.units, buildings: hit.buildings }; return; }
+  const v = await fetchDongNewVilla(b, 2).catch(() => null); if (!v) return;
+  newVilla.value = { units: v.units, buildings: v.buildings };
+  void browserCachePut(key, { at: Date.now(), units: v.units, buildings: v.buildings });
+}, { immediate: true });
+// 칸 — 윗줄 거래량 · 총 세대수 · 총 매물수 · 경매비중(운영), 아랫줄 회전율 · 매물율 · 소화율 · 소화기간
+type DmId = 'deal' | 'units' | 'listings' | 'auc' | 'turn' | 'burden' | 'absorb' | 'clear';
+const dmLit = ref<DmId | ''>('');
+const LINKS: Record<string, DmId[]> = { turn: ['turn', 'deal', 'units'], burden: ['burden', 'listings', 'units'], absorb: ['absorb', 'deal', 'listings'], clear: ['clear', 'listings', 'deal'], deal: ['deal', 'turn', 'absorb', 'clear'], units: ['units', 'turn', 'burden'], listings: ['listings', 'burden', 'absorb', 'clear'] };
+const lit = (id: DmId) => !!dmLit.value && (LINKS[dmLit.value] ?? []).includes(id);
+const per = computed(() => (dmMonths.value % 12 === 0 ? `${dmMonths.value / 12}년` : `${dmMonths.value}개월`));
+const tipText = (rows: Array<[string, string]>) => rows.map(([k, v]) => `${k} ${v}`).join('\n');
+const dmTop = computed(() => {
+  const d = D.value; if (!d) return [];
+  const v = d.navStats; const t = d.unitsTally; const scope = `${region.value?.dong ?? ''} 전체 연립·다세대`;
+  const out = [
+    { id: 'deal' as DmId, k: '거래량', plain: `최근 ${per.value}`, v: v.deals > 0 ? v.deals.toLocaleString('ko-KR') : '-', u: '건', line: v.monthly > 0 ? `월 ${dec1(v.monthly)}건` : '', tip: '정상 + 직거래 · 계약해제 제외' },
+    { id: 'units' as DmId, k: '총 세대수', plain: '연립·다세대', v: t.ready ? (v.units > 0 ? v.units.toLocaleString('ko-KR') : '-') : '받는 중', u: t.ready && v.units > 0 ? '세대' : '', line: newVilla.value ? `신축 2년 ${newVilla.value.units.toLocaleString('ko-KR')}세대` : '', tip: `건축물대장 세대수 합 · ${scope}${newVilla.value ? `\n신축 최근 2년 사용승인 ${newVilla.value.buildings}동 ${newVilla.value.units}세대` : ''}` },
+    { id: 'listings' as DmId, k: '총 매물수', plain: '직접 입력', v: '', u: '', line: '', tip: '직접 입력 · 네이버 부동산 매물 수', input: true },
+  ];
+  return out;
+});
+const dmBot = computed(() => {
+  const d = D.value; if (!d) return [];
+  const v = d.navStats; const ready = d.unitsTally.ready; const apt = kind.value === 'apt'; const scope = `${region.value?.dong ?? ''} 연립·다세대`;
+  const pct = (x: number) => (x > 0 ? `${dec1(x)}%` : '-');
+  const G = v.grades as Record<string, string>;
+  const col = (g: string) => (g === 'A' || g === 'B' ? '#2f9e44' : g === 'C' ? '#e03131' : '#18213a');
+  return [
+    { id: 'turn' as DmId, k: '거래 회전율', plain: '거래 활발도', v: ready ? pct(v.turnover) : '받는 중', line: demandPassText('turnover', apt).replace(' 적합', ''), c: col(G.turnover), tip: tipText(demandTip('turnover', scope, apt) as Array<[string, string]>) },
+    { id: 'burden' as DmId, k: '매물율', plain: '매물 쌓임', v: ready ? pct(v.burden) : '받는 중', line: demandPassText('burden', apt).replace(' 적합', ''), c: col(G.burden), tip: tipText(demandTip('burden', scope, apt) as Array<[string, string]>) },
+    { id: 'absorb' as DmId, k: '매물 소화율', plain: '1년 소화 비율', v: pct(v.absorb), line: demandPassText('absorb', apt).replace(' 적합', ''), c: col(G.absorb), tip: tipText(demandTip('absorb', scope, apt) as Array<[string, string]>) },
+    { id: 'clear' as DmId, k: '매물 소화기간', plain: '다 팔리는 기간', v: v.clearMonths > 0 ? `${dec1(v.clearMonths)}개월` : '-', line: demandPassText('clear', apt).replace(' 적합', ''), c: col(G.clear), tip: tipText(demandTip('clear', scope, apt) as Array<[string, string]>) },
+  ];
+});
+const dmAuc = computed(() => { const d = D.value; if (!d || !isOps.value || !d.aucShareOn) return null; const c = d.aucCell; return { v: c.value, line: c.line ?? '', tip: tipText((c.tip ?? []) as Array<[string, string]>) }; });
+const dmListings = computed(() => { const n = D.value?.itemListings; return n ? String(n) : ''; });
+const setListings = (e: Event) => D.value?.setItemListings((e.target as HTMLInputElement).value);
+const goNaverDong = () => { const r = region.value; if (r) openNaverDongListing([r.sido, r.label.split(' ').slice(1).join(' '), r.dong].filter(Boolean).join(' '), kind.value); };
+/** 종합 의견 — 짧게(제목 + 한 줄) */
+const dmOp = computed(() => {
+  const d = D.value; const o = d?.dmOpinion; if (!o) return null;
+  const v = d!.navStats;
+  const lowL = /저매물/.test(o.title); const hiD = /고거래/.test(o.title);
+  const line = `${lowL ? '매물 적정' : '매물 많음'} · ${hiD ? '거래 활발' : '거래 둔함'} — ${o.level === 1 ? '매도자 우위' : o.level === 4 ? '매수자 우위' : o.level === 2 ? '수급 균형' : '관망'}${v.clearMonths > 0 ? `, ${dec1(v.clearMonths)}개월 안에 소화` : ''}`;
+  return { title: o.title, line };
+});
+
 // ===== 결론 칸 — 윗줄 3칸 고정, 아랫줄은 단계 숫자 =====
 const tilesTop = computed(() => {
   const lab = kindNow.value === '매매' ? '예상 매도가' : `예상 ${kindNow.value}가`;
@@ -109,14 +201,24 @@ const tilesTop = computed(() => {
   return [
     { k: lab, v: r ? `${eok2(r[0]).replace('억', '')} ~ ${eok2(r[1])}` : estMid.value ? won(estMid.value) : '-', main: true },
     { k: '입지 순위', v: '-', main: false },
-    { k: '거래 회전율', v: '-', main: false },
+    { k: '거래 회전율', v: D.value && D.value.unitsTally.ready && D.value.navStats.turnover > 0 ? `${dec1(D.value.navStats.turnover)}%` : '-', main: false },
   ];
 });
-const tilesBot = computed(() => [
-  { k: '중간 평단가', v: medPy.value ? man(medPy.value) : '-' },
-  { k: '유사 거래', v: `${live.value.length}건` },
-  { k: '12개월 변동', v: trend.value?.pct != null ? pctTx(trend.value.pct) : '-' },
-]);
+const tilesBot = computed(() => {
+  if (step.value === 'demand') {
+    const v = D.value?.navStats; const ready = D.value?.unitsTally?.ready;
+    return [
+      { k: `거래량 ${per.value} | 월`, v: v && v.deals > 0 ? `${v.deals.toLocaleString('ko-KR')} | ${dec1(v.monthly)}` : '-' },
+      { k: '매물율', v: v && ready && v.burden > 0 ? `${dec1(v.burden)}%` : '-' },
+      { k: '소화기간', v: v && v.clearMonths > 0 ? `${dec1(v.clearMonths)}개월` : '-' },
+    ];
+  }
+  return [
+    { k: '중간 평단가', v: medPy.value ? man(medPy.value) : '-' },
+    { k: '유사 거래', v: `${live.value.length}건` },
+    { k: '12개월 변동', v: trend.value?.pct != null ? pctTx(trend.value.pct) : '-' },
+  ];
+});
 
 // ===== 상세 판 — 목록 · 지도에서 고른 빌라(지번). 1단계는 실거래 탭 =====
 const detailJ = ref('');
@@ -169,6 +271,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
       <!-- 지도(엔진) — 지도만 그린다 -->
       <div class="smp-map">
         <SonpumPricePage :key="auction.id" :auction="auction" :kind="kind" shell />
+        <!-- 수급 엔진 — 화면에는 안 보이고 값만(세대수 받기 · 매물수 저장 · 경매비중) -->
+        <div v-if="dmEmbed" class="smp-hide"><AdminRegionDemandPage :key="`${auction.id}|${dmMonths}|${dmDeal}`" :embed="dmEmbed" :dong-label="true" :auc-share="isOps" /></div>
         <div class="smp-mode"><b>{{ mapMode.t }}</b><span>{{ mapMode.s }}</span></div>
       </div>
 
@@ -207,6 +311,30 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         <nav class="smp-card smp-steps">
           <button v-for="(s, i) in STEPS" :key="s[0]" type="button" :class="{ 'smp-on': step === s[0] }" :disabled="!s[3]" :title="s[3] ? '' : '다음 단계에서 엽니다'" @click="step = s[0]"><span class="smp-no">{{ '①②③④⑤⑥'[i] }}</span>{{ s[1] }}</button>
         </nav>
+
+        <!-- 단계 내용 — ② 수급 -->
+        <section v-if="step === 'demand'" class="smp-card smp-body">
+          <div class="smp-stitle"><b>수급분석</b><span class="smp-area">{{ region?.dong }}</span><small>얼마나 빨리 팔릴까?</small></div>
+          <div class="smp-desc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg><span>{{ [region?.dong, kindNow === '전세' ? '전세' : '매매', `최근 ${per}`].filter(Boolean).join(' · ') }}</span></div>
+          <p v-if="!D" class="smp-msg">수급 자료를 불러오는 중입니다…</p>
+          <template v-else>
+            <div class="smp-dm" :style="{ gridTemplateColumns: `repeat(${dmAuc ? 4 : 3}, minmax(0, 1fr))` }">
+              <div v-for="c in dmTop" :key="c.id" :class="['smp-dmc', { 'smp-lit': lit(c.id) }]" :title="c.tip" @mouseenter="dmLit = c.id" @mouseleave="dmLit = ''">
+                <span class="smp-dmh">{{ c.k }}<i>i</i></span><em>{{ c.plain }}</em>
+                <template v-if="c.input"><input type="text" :value="dmListings" placeholder="입력" aria-label="총 매물수" class="smp-dmin" @change="setListings"><button type="button" class="smp-nv" @click="goNaverDong">네이버매물<svg viewBox="0 0 12 12" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5h5.5V8" /><path d="M9.5 2.5 2.5 9.5" /></svg></button></template>
+                <template v-else><b>{{ c.v }}<small>{{ c.u }}</small></b><span class="smp-dml">{{ c.line }}</span></template>
+              </div>
+              <div v-if="dmAuc" class="smp-dmc smp-ops" :title="dmAuc.tip"><span class="smp-opsk">운영</span><span class="smp-dmh">경매비중<i>i</i></span><em>경매 물건 비중</em><b>{{ dmAuc.v }}</b><span class="smp-dml">{{ dmAuc.line }}</span></div>
+            </div>
+            <div class="smp-dm" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
+              <div v-for="c in dmBot" :key="c.id" :class="['smp-dmc', { 'smp-lit': lit(c.id) }]" :title="c.tip" @mouseenter="dmLit = c.id" @mouseleave="dmLit = ''">
+                <span class="smp-dmh">{{ c.k }}<i>i</i></span><em>{{ c.plain }}</em><b :style="{ color: c.c }">{{ c.v }}</b><span class="smp-dml">{{ c.line }}</span>
+              </div>
+            </div>
+            <div v-if="dmOp" class="smp-op"><b>{{ dmOp.title }}</b><span>{{ dmOp.line }}</span></div>
+            <p v-else class="smp-msg">총 매물수를 적으면 종합 의견이 나옵니다.</p>
+          </template>
+        </section>
 
         <!-- 단계 내용 — ③ 시세 -->
         <section v-if="step === 'price'" class="smp-card smp-body">
@@ -364,6 +492,25 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-fh { display: flex; flex-direction: column; align-items: center; line-height: 14px; min-width: 0; max-width: 100%; }
 .smp-fh > span, .smp-fh small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .smp-fh small { font-size: 12px; color: #6b7280; }
+.smp-hide { display: none !important; }
+.smp-stitle { flex: none; display: flex; align-items: baseline; gap: 8px; height: 30px; padding: 5px 2px 0; box-sizing: border-box; white-space: nowrap; }
+.smp-stitle b { font-size: 15px; font-weight: 800; }
+.smp-stitle .smp-area { position: relative; top: 1px; font-size: 13px; font-weight: 700; color: #2b4fd8; }
+.smp-stitle small { position: relative; top: 1px; font-size: 12px; color: #6b7280; }
+.smp-dm { display: grid; gap: 8px 6px; }
+.smp-dmc { position: relative; border: 1px solid #e3e8f0; border-radius: 8px; background: #fff; padding: 7px 6px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; min-width: 0; }
+.smp-dmc.smp-lit { border-color: #f0b4b4; background: #fff5f5; }
+.smp-dmh { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 800; letter-spacing: -.6px; white-space: nowrap; }
+.smp-dmh i { display: inline-grid; place-items: center; width: 13px; height: 13px; border: 1px solid #9ca3af; border-radius: 50%; font-size: 9px; font-style: normal; color: #6b7280; }
+.smp-dmc em { font-style: normal; font-size: 12px; color: #6b7280; line-height: 1.3; letter-spacing: -.3px; }
+.smp-dmc b { margin-top: auto; font-size: 15px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.smp-dmc b small { font-size: 12px; font-weight: 700; color: #6b7280; margin-left: 2px; }
+.smp-dml { font-size: 12px; color: #6b7280; line-height: 1.3; white-space: nowrap; letter-spacing: -.5px; }
+.smp-dmin { margin-top: auto; width: 64px; height: 26px; box-sizing: border-box; border: 1px solid #2b6df3; border-radius: 6px; text-align: right; padding: 0 6px; font-family: inherit; font-size: 14px; font-weight: 800; color: #18213a; }
+.smp-nv { display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 6px !important; border: 1px solid #dde3ee !important; border-radius: 999px !important; background: #fff; color: #6b7280; font-family: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.smp-ops { border-color: #f5c2c2; }
+.smp-opsk { position: absolute; right: 6px; top: -9px; height: 16px; padding: 0 4px; border-radius: 3px; background: #fdecec; color: #e03131; font-size: 12px; font-weight: 700; line-height: 16px; }
+.smp-op { border: 1px solid #e3e8f0; border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.5; display: flex; flex-direction: column; gap: 2px; align-items: center; text-align: center; }
 .smp-msg { margin: 8px 0; text-align: center; font-size: 13px; color: #9ca3af; }
 .smp-msg.smp-err { color: #e03131; }
 .smp-detail { position: absolute; left: 494px; top: 12px; bottom: 12px; width: 400px; z-index: 790; background: #fff; border: 1px solid #e3e8f0; border-radius: 12px; box-shadow: 0 10px 28px rgba(17, 24, 39, .22); display: flex; flex-direction: column; overflow: hidden; }

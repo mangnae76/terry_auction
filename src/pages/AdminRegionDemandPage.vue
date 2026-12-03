@@ -20,7 +20,7 @@ import SnapChip from '../components/SnapChip.vue';
 import { useScreenSnapshot } from '../composables/useScreenSnapshot';
 import UnitText from '../components/UnitText.vue';
 import YmCount from '../components/YmCount.vue';
-import { computed, inject, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, inject, nextTick, onMounted, reactive, ref, shallowRef, watch, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../stores/authStore';
 import { cacheKey, readCacheEntry, writeCache } from '../services/marketCache';
@@ -662,6 +662,9 @@ const downloadCsv = () => {
   a.click();
   URL.revokeObjectURL(a.href);
 };
+// ===== 손품조사1 — 수급 엔진. 'sonDemandEngine' 을 받은 화면(SonpumMapPage)에만 값 · 동작을 내준다(다른 화면은 그대로) =====
+const demandSink = inject<Ref<Record<string, unknown> | null> | null>('sonDemandEngine', null);
+if (demandSink) demandSink.value = reactive({ navStats, unitsTally, dmOpinion, aucCell, aucShareOn, months, dmArea, itemListings, setItemListings, kind });
 </script>
 
 <template>
