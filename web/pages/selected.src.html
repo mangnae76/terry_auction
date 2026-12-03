@@ -1637,12 +1637,7 @@ body.sonmap-on #itemHead :is(.ih-kind, .ih-copy) { height: 22px !important; min-
 body.sonmap-on #itemHead .ih-copy svg { width: 11px !important; height: 11px !important; }
 body.sonmap-on #itemHead :is(.ih-court, .ih-sale, .ih-addr) { flex: 1 1 0; min-width: 0; margin: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.sonmap-on #itemHead .ih-court { color: #6b7280; }
-.ih-photo { display: none; }   /* 사진 칩 — 손품조사1 고정카드에서만(시안) */
-body.sonmap-on #itemHead .ih-photo { order: 1; display: inline-flex; align-items: center; gap: 1px; height: 26px; padding: 0 2px; border: 0; background: transparent; font-family: inherit; font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; }   /* 사진 — 글자 없이 아이콘 × 장수, 보관 · 휴지통과 같은 회색 · 같은 16px(12-03 사용자) */
-body.sonmap-on #itemHead .ih-photo svg { width: 16px; height: 16px; flex: none; }
-body.sonmap-on #itemHead .ih-photo .x { font-style: normal; font-size: 12px; font-weight: 400; opacity: .8; margin: 0 1px 0 2px; }
-body.sonmap-on #itemHead .ih-photo b { font-weight: 700; font-variant-numeric: tabular-nums; }
-body.sonmap-on #itemHead .ih-photo:hover, body.sonmap-on #itemHead .ih-photo.on { color: #2b6df3; }
+.ih-photo { display: none; }   /* 사진 칩 — 손품조사1 고정카드에서도 뺌(2026-12-04 사용자 '사진 아이콘 ×1 지워', 사진은 상세 판 위 사진 칸에) */
 body.sonmap-on #itemHead :is(.ih-dlab, .ih-yr) { display: none; }   /* 좁은 카드 — '12.15(화) D-12' 만(시안) */
 body.sonmap-on #itemHead .ih-court em { color: #2b6df3; font-weight: 800; }
 body.sonmap-on #itemHead .ih-stage { height: 24px !important; width: auto !important; min-width: 0; padding: 0 20px 0 9px !important; font-size: 12px !important; border-width: 1px !important; border-radius: 12px !important; }
