@@ -7324,7 +7324,7 @@ if (detailSink) detailSink.value = reactive({ cmpUnitBase, totalAdj, cmpUnitClam
   cmpRows, cmpRankOf, cmpKeyOf, cmpConds, cmpLocW, cmpDistScore, selectedRoomType, ROOM_TYPES, whoTextOf, pickRoomType,
   ZONE_UNIT_ITEMS, unitGroupsView, INDIV_AUTO, autoMissing, indivAutoText, ZONE_GRADED, ZONE_GRADE, indivPicked, indivPick, indivPickOne, unitPickGroups, optText,
   rateTyped, indivRateNum, indivRateInput, resetIndivValue, zoneMatched, zoneCmpOf, pickZoneCmp, ZONE_CMP, rateIdOf, repairText, repairDefaultMan, indivValue, indivPickText,
-  resetRates, zoneRateKeys, unitRateKeys, cmpBase, unitBasePick, pickUnitBase, cmpEok, unitAdjText, cmpUnitEst, cmpUnitFormula, cmpFloorZero, zoneApplied, pctText, zoneAdjSum, unitAdjSum,
+  resetRates, zoneRateKeys, unitRateKeys, cmpBase, unitBasePick, pickUnitBase, cmpEok, unitAdjText, cmpUnitEst, cmpUnitFormula, cmpFloorZero, cmpFloorsText, sumVal, zoneApplied, pctText, zoneAdjSum, unitAdjSum,
   setMktVal, persistSoon, addLowRowG, removeLowRowG, lowUnitTextG, lowAreaShow, lowAreaSet, openAskMap, subjectBuildingName, LOW_ROW_MAX,
   sonConcLines, sonConcOff, toggleSonConc, setConcOwn, fieldVal, setExtraNote,
   indivTip, agencyRows, AGENCY_ROW_MIN, addAgencyRow, removeAgencyRow, removeLastAgencyRow, fullAddress, openAgencyBook: () => { agencyBookOpen.value = true; } });
@@ -10480,7 +10480,7 @@ if (detailSink) detailSink.value = reactive({ cmpUnitBase, totalAdj, cmpUnitClam
                   </template>
                 </div>
                 <!-- 근거 거래 한 줄 — 건물 · 단지를 고르면 칸 줄이 어느 거래로 계산됐는지. 고르기 전엔 안내만(자리를 늘 두어 지도가 위아래로 출렁이지 않게) -->
-                <p class="cmp-basis"><template v-if="cmpBasis"><b class="k">근거</b><template v-if="cmpBasis.n"><span v-for="(t, i) in cmpBasis.shown" :key="i" class="d"><i v-if="i" class="sep">|</i>{{ t }}</span><span v-if="cmpBasis.more" class="more">외 {{ cmpBasis.more }}건</span></template><span v-else class="d">기간 안 {{ cmpKind }} 거래 없음</span><span class="cmp-basis-nt">{{ cmpCondText }} 거래만 셌습니다{{ cmpBasis.out ? ` · 다른 평형 ${cmpBasis.out}건은 빠졌습니다` : '' }}</span></template><span v-else class="hint">{{ sonApp ? '리스트' : '리스트나 지도' }}에서 {{ cmpN }}를 선택하세요</span></p>
+                <p class="cmp-basis"><template v-if="cmpBasis"><b class="k">근거</b><template v-if="cmpBasis.n"><span v-for="(t, i) in cmpBasis.shown" :key="i" class="d"><i v-if="i" class="sep">|</i>{{ t }}</span><span v-if="cmpBasis.more" class="more">외 {{ cmpBasis.more }}건</span></template><span v-else class="d">기간 안 {{ cmpKind }} 거래없음</span><span class="cmp-basis-nt">{{ cmpCondText }} 거래만 셌습니다{{ cmpBasis.out ? ` · 다른 평형 ${cmpBasis.out}건은 빠졌습니다` : '' }}</span></template><span v-else class="hint">{{ sonApp ? '리스트' : '리스트나 지도' }}에서 {{ cmpN }}를 선택하세요</span></p>
               </div>
                           <!-- 칸 줄과 지도 · 표는 한 상자(2026-11-11) -->
               <div class="cmp-gap" />

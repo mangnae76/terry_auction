@@ -1288,7 +1288,7 @@ const downloadCsv = () => {
                 <!-- ④ 호가 — 손품조사 매물호가의 가장 낮은 값(직접 적은 값). 실거래가 아니라 점은 주황, 전세가율은 비운다 -->
                 <tr v-for="a in askLines" :key="a.key" :class="['res-ask', a.key === 'ac' ? 'pt' : 'pb', { has: !!a.row, cur: tool === 'ask' }]" @click="pickTool('ask')">
                   <td class="res-name"><i class="res-dot ask" />{{ a.label }}</td>
-                  <td class="n res-amt"><template v-if="a.row">{{ won(a.row.price) }}</template><span v-else class="res-empty">적은 호가 없음</span></td>
+                  <td class="n res-amt"><template v-if="a.row">{{ won(a.row.price) }}</template><span v-else class="res-empty">적은 호가없음</span></td>
                   <td class="n">{{ a.row ? won(a.row.unit) : '-' }}</td>
                   <td class="n res-pair">-</td>
                   <td class="n">{{ a.row ? pct(a.row.price, pubValue) : '-' }}</td>

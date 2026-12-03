@@ -37,20 +37,20 @@ export const lastDealYear = (dates: string[]) => dates.reduce((m, d) => { const 
 /** 박스를 보이는 확대 단계(카카오, 이 값 이하로 가까이 볼 때만) — 더 빼면 점만 */
 export const TM_CARD_LEVEL = 4;
 /** 박스 큰 숫자 — 지금 고른 단추대로 */
-/** 조회 기간 · 거르기 안에 그 건물 거래가 없으면 '-' 대신 '거래 없음'(2026-12-02 사용자 — 빈칸처럼 보였다) */
-const NONE = '<span class="none">거래 없음</span>';
-const valText = (unitMan: number, priceWon?: number) => (tmVal.value === 'price' ? (priceWon && priceWon > 0 ? wonText(priceWon) : NONE) : unitMan > 0 ? `${unitMan.toLocaleString('ko-KR')}만` : NONE);
+/** 조회 기간 · 거르기 안에 그 건물 거래가 없으면 '-' 대신 '거래없음'(2026-12-02 사용자 — 빈칸처럼 보였다) */
+const NONE = '<span class="none">거래없음</span>';
+/** 박스 금액 — 억 단위 소수(1.2억 · 1.23억), 1억 아래는 만(9,200만)(2026-12-03 사용자, 모든 지도 박스) */
+export const boxWon = (won: number) => { if (!(won > 0)) return '-'; const man = Math.round(won / 1e4); return man >= 1e4 ? `${Number((man / 1e4).toFixed(2))}억` : `${man.toLocaleString('ko-KR')}만`; };
+const valText = (unitMan: number, priceWon?: number) => (tmVal.value === 'price' ? (priceWon && priceWon > 0 ? boxWon(priceWon) : NONE) : unitMan > 0 ? `${unitMan.toLocaleString('ko-KR')}만` : NONE);
 
 /** 이름표 — 점 바로 위에 선다(좌표 = 꼬리 끝) */
-/** 이름 다섯 글자까지, 넘으면 … (2026-12-01 사용자) */
-const short5 = (v: string) => { const a = [...String(v ?? '').trim()]; return a.length > 5 ? `${a.slice(0, 5).join('')}…` : a.join(''); };
 /** 이름표 — 크기 하나(폭 98)로 통일, 왼쪽 아래는 각진 모서리에서 꼬리가 곧게 내려간다. 위 파란 칸에 작은 이름(5자까지) · ③ 등수 + 평단가, 아래 연식, 평수 알약(2026-12-01 사용자) */
 export const bldCardHtml = (o: { rank?: number | null; name: string; kind?: string; mine?: boolean; /** 최근 낙찰 이력(운영진) — 평단가 왼쪽 빨간 점 */ auc?: boolean; unitMan: number; /** 실거래가(평균, 원) — '실거래가' 단추일 때 */ priceWon?: number; /** 필터 안 가장 최근 거래 해 — '거래' 연도일 때 */ dealYear?: number; /** 평균에서 다 뺀 건물 — 회색 */ off?: boolean; year?: number; areaM2?: number; on?: boolean }) => {
   const py = o.areaM2 && o.areaM2 > 0 ? `${Math.round(o.areaM2 / PY)}평` : '';
-  return `<div class="tm-card${o.mine ? ' mine' : ''}${o.off ? ' off' : ''}">`
-    + `<div class="nm" title="${esc(o.name)}">${o.rank ? `<i>${o.rank}</i>` : ''}<span>${esc(short5(o.name))}</span></div>`
-    + `<div class="v">${o.auc ? '<i class="auc" title="1년 안 낙찰"></i>' : ''}${valText(o.unitMan, o.priceWon)}</div>`
-    + `<div class="n">${tmYear.value === 'deal' ? (o.dealYear ? `${o.dealYear}년` : '<span class="t">거래 없음</span>')   /* 거래연 — 준공처럼 '2026년'(무엇인지는 왼쪽 위 단추가 알려 준다, 2026-12-02 사용자) */ : o.year ? `${o.year}년` : '연식 -'}${py ? `<i></i><em class="py">${py}</em>` : ''}</div></div>`;
+  // 빌라 이름 줄은 뺐다 — 지도 바탕에 이름이 이미 나온다(2026-12-03 사용자). 이름은 마우스를 올리면(title), 순위는 값 앞 동그라미
+  return `<div class="tm-card${o.mine ? ' mine' : ''}${o.off ? ' off' : ''}" title="${esc(o.name)}">`
+    + `<div class="v">${o.rank ? `<i class="rk">${o.rank}</i>` : ''}${o.auc ? '<i class="auc" title="1년 안 낙찰"></i>' : ''}${valText(o.unitMan, o.priceWon)}</div>`
+    + `<div class="n">${tmYear.value === 'deal' ? (o.dealYear ? `${o.dealYear}년` : '<span class="t">거래없음</span>')   /* 거래연 — 준공처럼 '2026년'(무엇인지는 왼쪽 위 단추가 알려 준다, 2026-12-02 사용자) */ : o.year ? `${o.year}년` : '연식 -'}${py ? `<i></i><em class="py">${py}</em>` : ''}</div></div>`;
 };
 
 /** 선정물건 핀 — 시세분석 '물건'과 같은 빨간 핀(끝이 좌표) */
@@ -68,7 +68,7 @@ export const bldPopHtml = (o: { name: string; kind: string; deals: PopDeal[]; ye
     const ym = d.ymd.replace(/\D/g, ''); const yy = ym.slice(2, 4); const mm = ym.slice(4, 6);
     const u = unitPerPy(d.price, d.areaM2);
     return `<tr><td>${yy}.${mm}</td><td class="p">${eokText(d.price)}</td><td>${u ? `${u.toLocaleString('ko-KR')}만` : '-'}</td><td>${esc(String(d.floor || '-').replace(/층$/, ''))}층</td></tr>`;
-  }).join('') || '<tr><td colspan="4" class="e">최근 거래 없음</td></tr>';
+  }).join('') || '<tr><td colspan="4" class="e">최근 거래없음</td></tr>';
   const f = o.facts;
   const y = (f && f !== 'loading' && f.year) || o.year || 0;
   const age = y ? `'${String(y).slice(2)}(${new Date().getFullYear() - y + 1}년)` : '연식 -';
@@ -91,7 +91,7 @@ export const dongCardHtml = (o: { rank: number; name: string; unitMan: number; p
 export type SideDir = 'right' | 'left' | 'up' | 'down';
 export const bldComboHtml = (cardHtml: string, popHtml: string, dir: SideDir = 'right') => `<div class="tm-combo d-${dir}">${cardHtml}<div class="tm-side">${popHtml}</div></div>`;
 /** 이름표 · 거래 상자 대략 크기(px) — 덮는지 셀 때 */
-export const CARD_BOX = { w: 86, h: 54, lift: 12 };   // 박스 폭 86(.tm-card width)
+export const CARD_BOX = { w: 86, h: 42, lift: 12 };   // 박스 폭 86(.tm-card width)
 export const SIDE_BOX = { w: 230, h: 76 };
 type Rect = { x: number; y: number; w: number; h: number };
 const hit = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -131,7 +131,7 @@ const CSS = [
   '.tm-wrap{width:0;height:0;position:relative}',
   '.mv-cards>.tm-wrap:hover{z-index:9 !important}',
   '.tm-card .n .t{font-size:10px !important;font-weight:700;color:#6b7280}',   /* 거래 연도 — 작게(박스 폭 그대로) */
-  '.tm-card .v .none,.tm-dong .v .none{font-size:12px !important;font-weight:700;letter-spacing:0;line-height:18px}',   /* 거래 없음 — 큰 숫자 자리에 작게(박스 높이는 그대로) */
+  '.tm-card .v .none,.tm-dong .v .none{font-size:12px !important;font-weight:700;letter-spacing:0;line-height:18px}',   /* 거래없음 — 큰 숫자 자리에 작게(박스 높이는 그대로) */
   '.tm-wrap.tm-up>.tm-card{bottom:31px}',   /* 핀(32px) 위 — 선정물건 박스 꼬리가 핀 머리를 가리킨다(시세분석) */   /* 박스 한 판 — 마우스 올린 박스가 맨 위 */
   // 이름표 — 참고 화면(하늘색 상자)과 같은 짜임에 우리 파랑: 위 파란 칸(작은 종류 글 · 큰 평단가), 아래 흰 칸(연식), 꼬리 왼쪽 아래, 평수 알약은 오른쪽 아래 모서리. 고른 것도 색은 그대로(빨강 쓰지 않기)
   '.tm-card{position:absolute;left:0;bottom:13px;display:flex;flex-direction:column;width:86px;box-sizing:border-box;border:1px solid #2b6df3;box-shadow:0 1px 4px rgba(15,23,42,.35);border-radius:7px 7px 7px 0;background:#fff;cursor:pointer;font-family:inherit;white-space:nowrap}',
@@ -143,6 +143,8 @@ const CSS = [
   `.tm-card.mine:hover::before,.tm-combo .tm-card.mine::before{content:"";position:absolute;left:-1px;top:100%;width:12px;height:14px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='14' viewBox='0 0 12 14' shape-rendering='geometricPrecision'><path d='M1 0 H11.2 L1 12.6 Z' fill='%23fff'/><path d='M0.5 0 V13.5 L10.6 0.5' fill='none' stroke='%23b91c1c' stroke-width='1' stroke-linecap='square'/></svg>") no-repeat}`,
   '.tm-card .nm i{position:absolute;left:2px;top:4px;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:8px !important;line-height:11px;font-weight:800;letter-spacing:0}',
   '.tm-card .nm{position:relative;display:flex;align-items:center;justify-content:center;padding:3px 11px 0 13px;line-height:13px;background:#2b6df3;color:#dce7ff;font-size:9px !important;letter-spacing:-.3px;font-weight:700;border-radius:5px 5px 0 0}.tm-card .nm span{white-space:nowrap}',
+  '.tm-card .v{border-radius:5px 5px 0 0;padding-top:3px !important}',   /* 이름 줄이 빠져 값 줄이 맨 위 */
+  '.tm-card .v i.rk{flex:none;display:grid;place-items:center;width:16px;height:16px;margin-right:4px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:12px !important;line-height:16px;font-weight:800;letter-spacing:0}.tm-card.mine .v i.rk{color:#e03131}.tm-card.off .v i.rk{color:#8a93a5}',
   '.tm-card .v{display:flex;align-items:center;justify-content:center;padding:0 4px 3px;background:#2b6df3;color:#fff;font-size:15px !important;font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums}',
   '.tm-card .n{display:flex;align-items:center;justify-content:center;padding:1px 4px;font-size:12px !important;line-height:15px;font-weight:800;color:#111827;border-radius:0 0 6px 0;font-variant-numeric:tabular-nums}',
   '.tm-card .n i{width:1px;height:10px;margin:0 5px;background:#c9d3e3}.tm-card .py{font-style:normal;font-size:11px !important;font-weight:700;color:#2b6df3}',   /* 평수 — 연식 옆 세로 막대 뒤 파란 글(알약 대신, 2026-12-01 사용자) */
