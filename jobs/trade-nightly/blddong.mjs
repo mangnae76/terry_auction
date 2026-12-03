@@ -204,13 +204,24 @@ export const runBldDong = async ({ serviceKey, log, sidos = ['11', '41', '28'], 
     const todo = codes.filter((c) => !have.has(c));
     stat.done = codes.length - todo.length; stat.todo = todo.length;
     if (!st.fullStart) await saveState({ ...st, fullStart: start });
-    await pool(todo, 4, async (b10) => {
-      const rows = await dongRows(serviceKey, b10);
-      const b = {};
-      for (const [k, list] of groupRows(rows)) { const f = factsOf(list); if (f) b[k] = f; }
-      stat.rows += rows.length; stat.lots += Object.keys(b).length;
-      pend.push({ id: b10, payload: { b, n: rows.length, at: today } });
-    });
+    // 시도 하나씩 — 서울 → 경기 → 인천 차례로 끝낸다(사용자 '한 번에 못 받으면 나눠서'). 한도로 멈추면 다음 새벽 3시에 그 시도 남은 동부터
+    const SIDO_NM = { 11: '서울', 41: '경기', 28: '인천' };
+    for (const sd of sidos) {
+      if (stop) break;
+      const part = todo.filter((c) => c.startsWith(sd));
+      const all = codes.filter((c) => c.startsWith(sd)).length;
+      if (!part.length) { log(`${SIDO_NM[sd] ?? sd} — 이미 다 받음(${all}곳)`); continue; }
+      const before = { saved: stat.saved, rows: stat.rows, lots: stat.lots };
+      log(`${SIDO_NM[sd] ?? sd} 시작 — ${part.length}곳 남음(전체 ${all}곳)`);
+      await pool(part, 4, async (b10) => {
+        const rows = await dongRows(serviceKey, b10);
+        const b = {};
+        for (const [k, list] of groupRows(rows)) { const f = factsOf(list); if (f) b[k] = f; }
+        stat.rows += rows.length; stat.lots += Object.keys(b).length;
+        pend.push({ id: b10, payload: { b, n: rows.length, at: today } });
+      });
+      log(`${SIDO_NM[sd] ?? sd} ${stop ? '멈춤' : '끝'} — 저장 ${stat.saved - before.saved}곳 · 줄 ${stat.rows - before.rows} · 세대 있는 지번 ${stat.lots - before.lots}`);
+    }
     if (!stop && stat.failed === 0) { await saveState({ fullDone: true, fullStart: start, lastDelta: start }); log('전체 받기 끝 — 다음부터 매달 1일 바뀐 것만'); }
   } else {
     // 바뀐 것만 — 지난번(lastDelta) 이후 생성일인 줄의 지번만 다시 받아 묶음을 고친다. 한도로 멈추면 다음 날 이어서(deltaDone)
