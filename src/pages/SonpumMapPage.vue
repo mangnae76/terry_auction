@@ -695,9 +695,11 @@ onMounted(() => { watchHead(); window.setTimeout(watchHead, 600); });
 onBeforeUnmount(() => headRo?.disconnect());
 // 조건 자동 저장(12-03 결정 — 조회 · 저장 단추 없이) — 조건 · 기간 · 제외가 바뀌면 1.2초 뒤 물건 문서(marketPicks)에. 처음 불러온 값은 적지 않는다
 let saveT = 0;
+const SON_AUTOSAVE = false;
 watch(() => { const e = E.value; return e && e.res ? JSON.stringify([e.sfDraft, e.viewMonths, e.dropped]) : ''; }, (nv, ov) => {
   if (!nv || !ov) return;
-  window.clearTimeout(saveT); saveT = window.setTimeout(() => { void E.value?.saveNow(true); }, 1200);
+  // 12-04 — 물건 목록 탭이 계속 깜빡여(저장이 반복되는 것으로 보임) 자동 저장을 잠시 끔. 원인 확인 뒤 다시 켠다
+  if (SON_AUTOSAVE) { window.clearTimeout(saveT); saveT = window.setTimeout(() => { void E.value?.saveNow(true); }, 1200); }
 });
 onBeforeUnmount(() => window.clearTimeout(saveT));
 // 물건이 바뀌면 상세 · 표를 닫는다

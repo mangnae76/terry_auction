@@ -10,9 +10,12 @@ export const getBuildingFacts = async (address: string): Promise<BuildingFacts |
     const region = await resolveRegionFromAddress(address);
     if (!region?.bCode10 || !region.jibun) return null;
     // 'y' — 사용승인 해(year)까지 담은 판(2026-11-14). 예전 'h' 판(세대수) · 'n' 판에는 없어 열쇠를 바꿔 새로 받는다
-    const got = await cachedEntryOrStale('cacheBldFacts', cacheKey(region.bCode10, region.jibun, 'y'), CACHE_TTL.units,
-      () => fetchBuildingFacts(region.bCode10, region.jibun), (v) => v !== null, 365 * 24 * 60 * 60 * 1000);
-    return got.value ?? null;
+    // '대장에 없음'(빈 응답)도 { none: true } 로 저장한다 — 안 남기면 그런 건물은 열 때마다 다시 불러 한 건에 5~10초씩 기다렸다(2026-12-04 사용자 '받아놓은 데이터로').
+    // 저장소는 빈 값(null)을 '없음'으로 읽지 않아 표시값으로 남긴다. 오류(응답 이상 · 한도)는 fetchBuildingFacts 가 throw — 오류를 '없음'으로 남기지는 않는다
+    const got = await cachedEntryOrStale<BuildingFacts | { none: true }>('cacheBldFacts', cacheKey(region.bCode10, region.jibun, 'y'), CACHE_TTL.units,
+      async () => (await fetchBuildingFacts(region.bCode10, region.jibun)) ?? { none: true }, () => true, 365 * 24 * 60 * 60 * 1000);
+    const v = got.value;
+    return !v || 'none' in v ? null : v;
   } catch {
     return null;
   }
