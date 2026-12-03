@@ -164,7 +164,7 @@ const migrateOld = async (log) => {
   if (moved) log(`예전 지번 캐시 ${moved}건을 bldDong 으로 옮기고 지움`);
 };
 
-export const runBldDong = async ({ serviceKey, log, sidos = ['11', '41', '28'], force = '', limitDongs = 0 }) => {
+export const runBldDong = async ({ serviceKey, log, sidos = ['11', '28', '41'], force = '', limitDongs = 0 }) => {
   const stat = { mode: '', dongs: 0, done: 0, todo: 0, saved: 0, rows: 0, lots: 0, changed: 0, failed: 0, calls: 0, quota: '' };
   const st = (await sbGet(`cache_docs?select=payload&collection=eq.${COL}&id=eq.${STATE_ID}`))[0]?.payload ?? {};
   const today = kstDay();
@@ -208,7 +208,7 @@ export const runBldDong = async ({ serviceKey, log, sidos = ['11', '41', '28'], 
     const todo = codes.filter((c) => !have.has(c));
     stat.done = codes.length - todo.length; stat.todo = todo.length;
     if (!st.fullStart) await saveState({ ...st, fullStart: start });
-    // 시도 하나씩 — 서울 → 경기 → 인천 차례로 끝낸다(사용자 '한 번에 못 받으면 나눠서'). 한도로 멈추면 다음 새벽 3시에 그 시도 남은 동부터
+    // 시도 하나씩 — 서울 → 인천 → 경기 차례로 끝낸다(사용자 '한 번에 못 받으면 나눠서', 12-04 '인천부터 · 경기는 그다음'). 한도로 멈추면 다음 새벽 3시에 그 시도 남은 동부터
     const SIDO_NM = { 11: '서울', 41: '경기', 28: '인천' };
     for (const sd of sidos) {
       if (stop) break;
