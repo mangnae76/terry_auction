@@ -568,7 +568,7 @@ const aucRes = ref<'낙찰결과' | '실거래포함'>('낙찰결과');
 
 const fromOf = (mo: number) => { const w = tradeWindowOf(Date.now(), mo); return `${w.start.getFullYear()}${String(w.start.getMonth() + 1).padStart(2, '0')}${String(w.start.getDate()).padStart(2, '0')}`; };
 const aucRows = computed(() => {
-  if (!props.aucTab || !aucOn.value) return [] as AucRec[];
+  if (!(props.aucTab || props.shell) || !aucOn.value) return [] as AucRec[];   // 손품조사1(shell) 경매결과 탭도 같은 낙찰 목록
   const m = mySpot.value; const c = cond.value; const dongAll = radius.value === -1; const from = fromOf(viewMonths.value);
   return aucRaw.value.filter((a) => {
     // 이 기간 낙찰 + 이전 낙찰(그 전에 낙찰돼 이 기간에 팔린 것) — 이 기간의 경매 물건 하나로, 매도 + 보유추정 = 이 수(2026-11-30 사용자 확정)
@@ -1806,7 +1806,7 @@ if (props.shell && engineSink) {
     trendOn, trendData, trendMsg, trendWin, dmListings,
     aucOn, aucRaw, aucAfter, aucRows, aucStat, aucReady,
     focus, dropped, savedAt, saving, myHo, myDong,
-    run, sfSet, isOff, toggleDrop, pickRow, rowKey, hoCand, saveNow, closePop,
+    run, sfSet, sfSimRange, reset, isOff, toggleDrop, pickRow, rowKey, hoCand, saveNow, closePop,
     focusJibun: (j: string) => { const p = spots.value[j]; meOpen.value = false; focus.value = j; if (p && mv) mv.focus(p, 16); },
   });
 }

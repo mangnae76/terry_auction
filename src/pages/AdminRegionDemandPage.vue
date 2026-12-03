@@ -664,7 +664,7 @@ const downloadCsv = () => {
 };
 // ===== 손품조사1 — 수급 엔진. 'sonDemandEngine' 을 받은 화면(SonpumMapPage)에만 값 · 동작을 내준다(다른 화면은 그대로) =====
 const demandSink = inject<Ref<Record<string, unknown> | null> | null>('sonDemandEngine', null);
-if (demandSink) demandSink.value = reactive({ navStats, unitsTally, dmOpinion, aucCell, aucShareOn, months, dmArea, itemListings, setItemListings, kind });
+if (demandSink) demandSink.value = reactive({ navStats, unitsTally, dmOpinion, aucCell, aucShareOn, months, dmArea, itemListings, setItemListings, kind, dmInputs, dmResults });
 </script>
 
 <template>

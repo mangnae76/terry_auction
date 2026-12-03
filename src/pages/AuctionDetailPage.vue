@@ -6884,8 +6884,9 @@ const cmpBase = computed(() => {
   return { label: `시세분석 예상 ${o.kind}가`, value: o.est, note: '', formula, med, medFormula };
 });
 /** 예상가를 평균으로 낼지 중간값으로 낼지 — 두 칸 중 누른 것(물건 문서 개별성 값 'unit.base', 비우면 평균, 2026-11-12 사용자) */
-const unitBasePick = computed<'avg' | 'med'>(() => (indivValue('unit.base') === 'med' && cmpBase.value.med > 0 ? 'med' : 'avg'));
-const pickUnitBase = (v: 'avg' | 'med') => { if (unitBasePick.value === v) return; setIndivValue('unit.base', v === 'med' ? 'med' : ''); persistSoon(); };
+const sonBaseDefault = inject<'avg' | 'med'>('sonBaseDefault', 'avg');   // 손품조사1 — 고른 적 없으면 중간값(12-03 사용자)
+const unitBasePick = computed<'avg' | 'med'>(() => { const v = indivValue('unit.base'); return (v === 'med' || (!v && sonBaseDefault === 'med')) && cmpBase.value.med > 0 ? 'med' : 'avg'; });
+const pickUnitBase = (v: 'avg' | 'med') => { if (unitBasePick.value === v) return; setIndivValue('unit.base', v === 'med' ? 'med' : sonBaseDefault === 'med' ? 'avg' : ''); persistSoon(); };
 const cmpUnitBase = computed(() => (unitBasePick.value === 'med' ? cmpBase.value.med : cmpBase.value.value));
 /** 시세분석 조건으로 이미 맞춘 개별성 — 엘베를 걸었으면 엘베, 건축 연도 범위를 걸었으면 연식은 보정 0(두 번 세지 않게, 2026-11-12 사용자) */
 const zoneMatched = (id: string) => (id === 'ind.elevator' && !!sonPriceOut?.value?.elevFiltered) || (id === 'ind.age' && !!sonPriceOut?.value?.yearFiltered);
@@ -7317,7 +7318,10 @@ if (detailSink) detailSink.value = reactive({ cmpUnitBase, totalAdj, cmpUnitClam
   cmpRows, cmpRankOf, cmpKeyOf, cmpConds, cmpLocW, cmpDistScore, selectedRoomType, ROOM_TYPES, whoTextOf, pickRoomType,
   ZONE_UNIT_ITEMS, unitGroupsView, INDIV_AUTO, autoMissing, indivAutoText, ZONE_GRADED, ZONE_GRADE, indivPicked, indivPick, indivPickOne, unitPickGroups, optText,
   rateTyped, indivRateNum, indivRateInput, resetIndivValue, zoneMatched, zoneCmpOf, pickZoneCmp, ZONE_CMP, rateIdOf, repairText, repairDefaultMan, indivValue, indivPickText,
-  resetRates, zoneRateKeys, unitRateKeys, cmpBase, unitBasePick, pickUnitBase, cmpEok, unitAdjText, cmpUnitEst, cmpUnitFormula, cmpFloorZero, zoneApplied, pctText, zoneAdjSum, unitAdjSum });
+  resetRates, zoneRateKeys, unitRateKeys, cmpBase, unitBasePick, pickUnitBase, cmpEok, unitAdjText, cmpUnitEst, cmpUnitFormula, cmpFloorZero, zoneApplied, pctText, zoneAdjSum, unitAdjSum,
+  setMktVal, persistSoon, addLowRowG, removeLowRowG, lowUnitTextG, lowAreaShow, lowAreaSet, openAskMap, subjectBuildingName, LOW_ROW_MAX,
+  sonConcLines, sonConcOff, toggleSonConc, setConcOwn, fieldVal, setExtraNote,
+  indivTip, agencyRows, AGENCY_ROW_MIN, addAgencyRow, removeAgencyRow, removeLastAgencyRow, fullAddress, openAgencyBook: () => { agencyBookOpen.value = true; } });
 </script>
 
 <template>
