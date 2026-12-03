@@ -1397,8 +1397,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-d-t { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
 .smp-d-t b { font-size: 16px; font-weight: 800; }
 .smp-d-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* 상세 제목 — '검암동 657-5 상이파크빌' 한 덩어리, 이름과 같은 크기 · 색(12-03 사용자) */
-.smp-ph-fold { width: 100%; border: 0; background: transparent; padding: 0; font-family: inherit; text-align: left; cursor: pointer; align-items: center; }
-.smp-chev { margin-left: auto; width: 14px; height: 14px; transition: transform .15s; }
+.smp-ph-head.smp-ph-fold { width: 100%; border: 0; background: transparent; padding: 0; font-family: inherit; text-align: left; cursor: pointer; align-items: center; }
+.smp-chev { margin-left: auto; margin-right: -4px; width: 28px; height: 16px; box-sizing: border-box; padding: 0 6px; object-fit: contain; transition: transform .15s; }   /* 접기 — 위 닫기(×, 오른쪽 8px · 폭 28px)와 같은 세로줄(12-04 사용자) */
 .smp-chev.smp-up { transform: rotate(180deg); }
 .smp-d-photo { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #eef1f6; }
 .smp-d-me { flex: none; height: 18px; padding: 0 5px; border-radius: 4px; background: #e03131; color: #fff; font-size: 12px; display: inline-flex; align-items: center; }   /* 시안 — 선정물건이면 '선정' */
