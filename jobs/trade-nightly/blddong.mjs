@@ -7,6 +7,8 @@
 //  · 처음 한 번은 전체(하루 한도에 걸리면 다음 날 이어서). 그 뒤 매달 1일은 지난번 이후 대장에 새로 올라오거나 고쳐진 줄만(생성일 startDate~endDate) —
 //    엘베 · 연식 · 주차 · 세대수는 거의 안 바뀌어 다시 받을 까닭이 없다(사용자). 바뀐 지번은 그 지번만 다시 받아 묶음을 고친다.
 //  · 동 목록은 브이월드 법정구역(시군구 → 읍면동 → 읍 · 면이면 리) — 2026 인천 개편(서해구 · 검단구) 코드 그대로 나온다
+import { readFileSync } from 'node:fs';
+
 const PROXY = process.env.PROXY_BASE ?? 'https://terry-auction-proxy.goldenboy-auction.workers.dev';
 // BLD_BASE 를 중계 서버로 주면 키 없이 시험할 수 있다(중계가 키를 붙인다)
 const BLD = process.env.BLD_BASE ?? 'https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo';
@@ -112,7 +114,7 @@ const ned = async (op, admCode) => {
     const u = new URL(`${PROXY}/api-vworld/ned/data/${op}`);
     Object.entries({ admCode, format: 'json', numOfRows: '1000', pageNo: String(page) }).forEach(([k, v]) => u.searchParams.set(k, v));
     let j = null;
-    for (let i = 0; i < 3 && !j; i += 1) { try { const r = await fetch(u.toString(), { headers: { Origin: 'https://terryauction-6b374.web.app' } }); j = await r.json(); } catch { await sleep(1000 * (i + 1)); } }
+    for (let i = 0; i < 3 && !j; i += 1) { try { const r = await fetch(u.toString(), { headers: { Origin: 'https://terryauction-6b374.web.app' }, signal: AbortSignal.timeout(10000) }); j = await r.json(); } catch { await sleep(1000 * (i + 1)); } }
     const box = j?.admVOList; const list = asArray(box?.admVOList);
     out.push(...list);
     if (list.length < 1000 || out.length >= Number(box?.totalCount ?? 0)) break;
@@ -171,7 +173,10 @@ export const runBldDong = async ({ serviceKey, log, sidos = ['11', '41', '28'], 
   else if (force === 'delta' || (st.lastDelta ?? '') < monthFirst) mode = 'delta';
   stat.mode = mode || 'none';
   if (!mode) { log(`건축물대장 동 묶음 — 이번 달은 이미 끝(마지막 ${st.lastDelta})`); return stat; }
-  let codes = await dongCodes(sidos);
+  // 동 목록 — 파일(bld-dongs.json, 이 컴퓨터에서 브이월드로 만든 것)을 쓴다. GitHub(해외)에서는 브이월드가 막혀 첫 실행이 멈췄다(2026-12-04).
+  // 행정구역이 바뀌면 브이월드로 다시 만들어 본다 — 못 받으면 파일 그대로
+  let codes = JSON.parse(readFileSync(new URL('./bld-dongs.json', import.meta.url), 'utf8')).codes;
+  try { const fresh = await dongCodes(sidos); if (fresh.length >= codes.length * 0.9) codes = fresh; } catch (e) { log(`브이월드 동 목록 못 받음 — 파일(${codes.length}곳)로 (${e.message})`); }
   if (limitDongs) codes = codes.slice(0, limitDongs);
   stat.dongs = codes.length;
   log(`건축물대장 동 묶음 — ${mode === 'full' ? '전체' : '바뀐 것만'} · 법정동(리) ${codes.length}곳`);

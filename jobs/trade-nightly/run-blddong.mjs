@@ -14,4 +14,6 @@ try {
 const id = `bldDong-${new Date(started + 9 * 3600 * 1000).toISOString().slice(0, 16).replace(/[-:T]/g, '')}`;
 await saveJobLog(id, { job: 'bldDong', startedAt: started, endedAt: Date.now(), stat, err, lines: LINES });
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## 건축물대장 동 묶음\n\n${LINES.map((l) => `- ${l}`).join('\n')}\n`);
-if (err) process.exit(1);
+// 로그는 로그인해야 보여서, 줄을 GitHub 알림(annotation)으로도 남긴다 — 공개 API 로 결과를 볼 수 있게
+LINES.slice(-8).forEach((l) => console.log(`::notice::${l.replace(/\r?\n/g, ' ')}`));
+if (err) { console.log(`::error::${err}`); process.exit(1); }
