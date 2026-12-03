@@ -1267,7 +1267,7 @@ const renderCombo = () => {
     title = [g0.name, fd && !/\S+동\s/.test(ho) ? (fd.startsWith('?') ? '동 미정' : `${fd}동`) : '', ho].filter(Boolean).join(' ');
   }
   const live = rows.filter((r) => !isOff(r)); const use = live.length ? live : rows;
-  const deals: PopDeal[] = [...use].sort((a, b) => b.contractDate.localeCompare(a.contractDate)).map((r) => ({ ymd: r.contractDate, price: r.price, areaM2: r.areaM2, floor: r.floor }));
+  const deals: PopDeal[] = [...use].sort((a, b) => b.contractDate.localeCompare(a.contractDate)).map((r) => ({ ymd: r.contractDate, price: r.price, areaM2: r.areaM2, floor: r.floor, ...(props.shell ? { ho: String(hoCand(r) || '').replace(/^\S+동\s+(?=\S*호)/, '') } : {}) }));   // 손품조사1 — 층 옆 호(12-03 사용자)
   // 낙찰 후 매도(운영진) — 그 건물 거래 가운데 낙찰된 집을 판 것
   const sold = aucOn.value ? use.map((r) => ({ r, a: resaleOf.value.get(rowKey(r)) })).filter((x) => x.a) as Array<{ r: PriceRow; a: AucRec }> : [];
   const sec: PopSec | undefined = sold.length ? { t: '낙찰 후 매도', c: 'sold', rows: sold.flatMap((x) => {
@@ -1839,7 +1839,7 @@ const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
 const engineSink = inject<Ref<Record<string, unknown> | null> | null>('sonEngine', null);
 if (props.shell && engineSink) {
   engineSink.value = reactive({
-    res, loading, progress, errorMsg, region, regionText, lot, me, myPy, myPub, curPub, mySpot, spots, elevs, fetchedAt,
+    res, loading, progress, errorMsg, region, regionText, lot, me, myPy, myPub, curPub, mySpot, spots, elevs, units, fetchedAt,
     months, loadedMonths, viewMonths, radius, kindF, simMode, sim, rangeCond, elevPick, floorLv, sfDraft, isDong,
     allRows, candLv, kindRows, shownRows, listRows, saleRows, jeonseRows, stats, view, dongStat, mkV,
     trendOn, trendData, trendMsg, trendWin, dmListings, trendSvg, dongMonthly,

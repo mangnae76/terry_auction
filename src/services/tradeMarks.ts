@@ -58,16 +58,17 @@ export const bldCardHtml = (o: { rank?: number | null; name: string; kind?: stri
 export const PIN_UP = 18;   // 핀 머리 위 — 선정물건 박스는 이만큼 올려 핀을 가리지 않는다
 export const ME_PIN_HTML = '<svg class="tm-me" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>';
 
-export type PopDeal = { ymd: string; price: number; areaM2: number; floor: string };
+export type PopDeal = { ymd: string; price: number; areaM2: number; floor: string; /** 호 — 주면 층 옆에 '호' 칸(모르면 '모름', 2026-12-03 사용자) */ ho?: string };
 export type PopFacts = { year?: number; households?: number; elevator?: number; parking?: number } | null | 'loading';
 /** 말풍선 — 위 표(거래연월 · 가격 · 평단가 · 층) 3줄, 아래 연식 · 세대 · 엘베 · 주차 */
 export type PopSec = { t: string; c?: string; rows: Array<[string, string]> };
 /** title — 위 제목 줄(이름 · 동 · 호, 실거래분석). all — 거래를 다 적는다(많으면 상자 안에서 내려 본다). sec — 아래 칸막이 뒤 낙찰 후 매도 등 */
 export const bldPopHtml = (o: { name: string; kind: string; deals: PopDeal[]; year?: number; facts: PopFacts; title?: string; all?: boolean; sec?: PopSec }) => {
+  const hasHo = o.deals.some((d) => d.ho !== undefined);
   const rows = (o.all ? o.deals : o.deals.slice(0, 3)).map((d) => {
     const ym = d.ymd.replace(/\D/g, ''); const yy = ym.slice(2, 4); const mm = ym.slice(4, 6);
     const u = unitPerPy(d.price, d.areaM2);
-    return `<tr><td>${yy}.${mm}</td><td class="p">${eokText(d.price)}</td><td>${u ? `${u.toLocaleString('ko-KR')}만` : '-'}</td><td>${esc(String(d.floor || '-').replace(/층$/, ''))}층</td></tr>`;
+    return `<tr><td>${yy}.${mm}</td><td class="p">${eokText(d.price)}</td><td>${u ? `${u.toLocaleString('ko-KR')}만` : '-'}</td><td>${esc(String(d.floor || '-').replace(/층$/, ''))}층</td>${hasHo ? `<td class="h">${esc(d.ho || '모름')}</td>` : ''}</tr>`;
   }).join('') || '<tr><td colspan="4" class="e">최근 거래없음</td></tr>';
   const f = o.facts;
   const y = (f && f !== 'loading' && f.year) || o.year || 0;
@@ -78,7 +79,7 @@ export const bldPopHtml = (o: { name: string; kind: string; deals: PopDeal[]; ye
   const sec = o.sec ? `<div class="s"><div class="sh ${esc(o.sec.c ?? '')}">${esc(o.sec.t)}</div>${o.sec.rows.map(([k, v]) => `<div class="sr"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>` : '';
   return `<div class="tm-pop${o.all ? ' all' : ''}" title="${esc(o.name)} · ${esc(o.kind)}">`
     + (o.title ? `<div class="tt">${esc(o.title)}<em>${o.deals.length.toLocaleString('ko-KR')}건</em></div>` : '')
-    + `<div class="tw"><table><thead><tr><th>거래연월</th><th>가격</th><th>평단가</th><th>층</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    + `<div class="tw"><table${hasHo ? ' class="h5"' : ''}><thead><tr><th>거래연월</th><th>가격</th><th>평단가</th><th>층</th>${hasHo ? '<th>호</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>`
     + `<div class="f">${facts}</div>${sec}</div>`;
 };
 
@@ -174,6 +175,7 @@ const CSS = [
   '.tm-pop .t{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.tm-pop .t b{font-size:14px !important;font-weight:800}.tm-pop .t span{font-size:12px !important;color:#6b7280}',
   // 표는 네 칸 격자 — 칸 폭은 내용만큼, 칸 사이 틈은 모두 같게(space-between). 글머리와 값은 같은 칸이라 세로로 맞는다: 거래연월은 왼쪽, 나머지는 오른쪽 끝(일의 자리) 맞춤(2026-12-02 사용자)
   '.tm-pop table{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;column-gap:12px;width:100%;min-width:200px;margin-bottom:1px;font-variant-numeric:tabular-nums}.tm-pop thead,.tm-pop tbody,.tm-pop tr{display:contents}.tm-pop th,.tm-pop td{display:block}',
+  '.tm-pop table.h5{grid-template-columns:repeat(5,auto)}.tm-pop.tm-pop td.h{max-width:110px;overflow:hidden;text-overflow:ellipsis}',   /* 호 칸 — 층 옆(손품조사1) */
   '.tm-pop thead tr::after{content:"";grid-column:1/-1;height:1px;margin-bottom:1px;background:#e3e8f0}.tm-pop.tm-pop td.e{grid-column:1/-1;text-align:left;padding-left:0 !important}',
   '.tm-pop.tm-pop th{padding:0 0 2px !important;font-size:10px !important;font-weight:700;line-height:13px;color:#6b7280;text-align:right}.tm-pop.tm-pop th:first-child,.tm-pop.tm-pop td:first-child{padding-left:0;text-align:left}',
   '.tm-pop.tm-pop td{padding:1px 0 0 !important;font-size:12px !important;line-height:16px;font-weight:400;color:#374151;text-align:right}.tm-pop.tm-pop td.p{font-size:12px !important;font-weight:400;color:#111827}.tm-pop.tm-pop td.e{color:#9ca3af}',
