@@ -261,7 +261,8 @@ const enrichNow = async (id: number) => {
     && (!(j in units.value) || !(j in elevs.value)));
   await limit(near, 4, async ([j, umd]) => {
     if (!(j in units.value) && r.bCode10) got.units[j] = await fetchApartUnits(r.bCode10, j).catch(() => []);
-    if (!(j in elevs.value)) { const f = await getBuildingFacts(lotAddr(umd, j)); got.elevs[j] = f ? f.elevator : null; }
+    // 엘베는 엘베 필터를 걸었을 때만(2026-12-04 사용자 — 건물마다 건축물대장 5~10초, 받는 대로 다시 그려 깜빡이고 느렸다). 승강기 묶음이 들어오면 그것으로
+    if (elevPick.value && !(j in elevs.value)) { const f = await getBuildingFacts(lotAddr(umd, j)); got.elevs[j] = f ? f.elevator : null; }
     soon();
   }, id);
   flush();
@@ -488,7 +489,8 @@ watch([aucOn, () => region.value?.dong, loadedMonths], async ([on, d]) => {
   if (my !== aucRun || region.value?.dong !== d) return;
   if (Object.keys(pend.units).length) { units.value = { ...units.value, ...pend.units }; pend.units = {}; }
   aucReady.value = true;
-  // 2) 엘베(표 칸) — 건축물대장이 느려 숫자 · 지도가 다 나온 뒤에 받는다
+  // 2) 엘베(표 칸) — 엘베 필터를 걸었을 때만(2026-12-04, 위와 같은 까닭)
+  if (!elevPick.value) return;
   await limit(lots.filter((j) => !(j in elevs.value)), 10, async (j) => {
     pend.elevs[j] = await getBuildingFacts(lotAddr(d as string, j)).then((f) => (f ? f.elevator : null)).catch(() => null);
   }, id, () => my === aucRun);
@@ -729,6 +731,22 @@ const elevHold = ref(false);
 let elevHoldT = 0;
 watch(elevPick, () => { if (!webEmbed) return; elevHold.value = true; window.clearTimeout(elevHoldT); elevHoldT = window.setTimeout(() => { if (!enriching.value) elevHold.value = false; }, 1000); });
 watch(enriching, (on) => { if (!on) elevHold.value = false; });
+// 엘베 필터를 켠 그때만 범위 안 건물 엘베를 받는다 — 다 받은 뒤 한 번에 넣어 하나씩 다시 그리지 않는다(2026-12-04)
+watch(elevPick, async (v) => {
+  if (!v) return;
+  const id = runId;
+  const lots = [...new Map(periodRows.value.filter((x) => x.jibun).map((x) => [x.jibun, x.umdNm])).entries()]
+    .filter(([j]) => !(j in elevs.value) && (squash(j) === squash(lot.value) || (distOf(j) ?? Infinity) <= RADII[RADII.length - 1]));
+  if (!lots.length) return;
+  enriching.value = true;
+  const got: Record<string, number | null> = {};
+  try {
+    await limit(lots, 6, async ([j, umd]) => { got[j] = await getBuildingFacts(lotAddr(umd, j)).then((f) => (f ? f.elevator : null)).catch(() => null); }, id);
+  } finally { if (id === runId) enriching.value = false; }
+  if (id !== runId || !Object.keys(got).length) return;
+  elevs.value = { ...elevs.value, ...got };
+  void browserCachePut(lotKey(), { at: Date.now(), spots: spots.value, elevs: elevs.value, units: units.value } satisfies LotCache);
+});
 const holding = computed(() => webEmbed && !!elevPick.value && (enriching.value || elevHold.value) && stableRows.value.length > 0);
 watch([liveRows, holding], () => { if (!holding.value) stableRows.value = liveRows.value; }, { immediate: true });
 const listRows = computed(() => (holding.value ? stableRows.value : liveRows.value));
