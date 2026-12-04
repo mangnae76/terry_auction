@@ -1418,7 +1418,9 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-bid .r { font-size: 12px; color: var(--muted); }   /* 감정가 칸 아래 안내(12)와 같은 줄 */
 /* 중간값 입찰가(2026-12-04) — 왼쪽 고르기 · 적는 칸(이름 칸 폭 하나로 같은 x), 오른쪽 결과. 값이 바뀌어도 폭 그대로 */
 .sx-mb { padding: 16px; display: grid; gap: 10px; }
-.sx-mb-g { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+.sx-mb-g { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.9fr); gap: 18px; }   /* 적는 칸 · 입찰 기준가 · 실제 낙찰가(2026-12-04) */
+.sx-mb-a .v { color: var(--text); }   /* 실제 낙찰가 — 입찰 기준가(빨강)와 구분해 검정 */
+.sx-mb-r.up { color: #1a7f37; } .sx-mb-r.dn { color: #dc2626; }
 .sx-mb-l { --lab: 52px; display: grid; gap: 8px; align-content: start; }
 .sx-mb-row { display: flex; align-items: center; gap: 8px; min-height: 30px; }
 .sx-mb-lab { flex: 0 0 var(--lab); font-size: 13px; font-weight: 700; color: var(--muted); }
@@ -8423,14 +8425,21 @@ span.cal-day.has { cursor: help; }
   function sxMbCalc() {
     const rows = sxRows(); if (!rows) return null;
     const me = sxMe(); const s = sxMbState(me); const area = me && me.bldg > 0 ? me.bldg : 0;
-    const picks = sxMbPick(rows.filter((r) => !sxIsOff(r)), saleCut(`${s.m}개월`), area, s.p / 100);
+    /* 시뮬레이션(2026-12-04 사용자) — 기준물건이 이미 매각된 사례면 그 매각일 전 N개월 사례로만(자기 자신 · 그 뒤 매각분은 빼야 실제와 견줄 수 있다) */
+    const sold = me && me.__ref && Number(me.__ref['매각가']) > 0 ? me.__ref : null;
+    const dayOf = (r) => String(r['매각일'] || '').replace(/\./g, '-').slice(0, 10);
+    const refDay = sold ? dayOf(sold) : '';
+    const cutOf = (day, n) => { const d = new Date(`${day}T00:00:00`); d.setMonth(d.getMonth() - n); const z = (v) => String(v).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+    const pool = rows.filter((r) => !sxIsOff(r) && (!refDay || (r !== sold && dayOf(r) < refDay)));
+    const picks = sxMbPick(pool, refDay ? cutOf(refDay, s.m) : saleCut(`${s.m}개월`), area, s.p / 100);
     const rates = picks.map((r) => Number(r['매각가율']));
     const appr = sxParseWon(SX.my); const med = sxQuant(rates, 0.5);
     const base = appr > 0 && med != null ? Math.round(appr * med) : null;
     const mg = sxParseWon(s.mg); const rp = sxParseWon(s.rp);
     const addN = Number(String(s.add).replace(/,/g, '')) || 0;
     const add = s.u === '%' ? (appr > 0 ? Math.round(appr * addN / 100) : 0) : addN;
-    return { s, area, n: rates.length, med, q1: sxQuant(rates, 0.25), q3: sxQuant(rates, 0.75), appr, base, mg, rp, add, bid: base != null ? base - mg - rp + add : null };
+    const act = sold ? { price: Number(sold['매각가']), rate: Number(sold['매각가율']) || null, day: refDay, bids: Number(sold['응찰자수']) || 0 } : null;
+    return { s, area, n: rates.length, med, q1: sxQuant(rates, 0.25), q3: sxQuant(rates, 0.75), appr, base, mg, rp, add, bid: base != null ? base - mg - rp + add : null, act, refDay };
   }
   /* 결과 칸 — 값이 바뀔 때 이 칸만 다시 쓴다(적는 칸 포커스를 잃지 않게) */
   function sxMbOutHtml(c) {
@@ -8444,6 +8453,17 @@ span.cal-day.has { cursor: help; }
       + `<div class="sx-mb-r num">${c.base != null ? `기준선 ${won(c.base)} − ${won(c.mg)} − ${won(c.rp)} + ${won(c.add)}` : c.n ? '감정가를 입력하세요' : '고른 기간 · 면적에 사례가 없습니다'}</div>`
       + `<div class="sx-mb-r num">사례 ${c.n.toLocaleString('ko-KR')}건 · 중간 매각가율 ${sxPct(c.med)} · 범위 ${sxPct(c.q1)} ~ ${sxPct(c.q3)}${tail}${narrow}</div>`;
   }
+  /* 실제 낙찰가 칸(오른쪽) — 기준물건이 매각된 사례일 때만 값. 자리는 늘 잡아 둔다(흔들림 없게) */
+  function sxMbActHtml(c) {
+    const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
+    if (!c.act) return `<div class="sx-mb-f">실제 낙찰가</div><div class="sx-vrow"><span class="v num">-</span></div><div class="sx-mb-r">표에서 매각된 물건을 고르면 보입니다</div>`;
+    const a = c.act; const d = c.bid != null ? c.bid - a.price : null;
+    const dTxt = d == null ? '입찰 기준가가 없습니다' : d === 0 ? '입찰 기준가와 같음' : `입찰 기준가가 ${won(Math.abs(d))} ${d > 0 ? '높음 · 낙찰' : '낮음 · 패찰'}(${d > 0 ? '+' : '−'}${(Math.abs(d) / a.price * 100).toFixed(1)}%)`;
+    return `<div class="sx-mb-f">실제 낙찰가</div><div class="sx-vrow"><span class="v num">${won(a.price)}</span></div>`
+      + `<div class="sx-mb-r num">${a.day.replace(/-/g, '.')} · 매각가율 ${a.rate ? sxPct(a.rate) : '-'}${a.bids ? ` · 응찰 ${a.bids.toLocaleString('ko-KR')}명` : ''}</div>`
+      + `<div class="sx-mb-r num${d == null ? '' : d >= 0 ? ' up' : ' dn'}">${dTxt}</div>`
+      + `<div class="sx-mb-r">매각일 전 ${c.s.m}개월 사례로만 계산(자기 자신 뺌)</div>`;
+  }
   function sxMbHtml() {
     const c = sxMbCalc(); if (!c) return '';
     const s = c.s;
@@ -8456,7 +8476,7 @@ span.cal-day.has { cursor: help; }
       + `<div class="sx-mb-row"><span class="sx-mb-lab">수리비</span>${inp('sxMbRp', s.rp, '수리비 입력', '원')}</div>`
       + `<div class="sx-mb-row"><span class="sx-mb-lab">가산</span>${inp('sxMbAdd', s.add, '가산 입력', s.u)}${seg('sx-mb-u', ['원', '%'], s.u, (v) => v)}<small class="sx-mb-note">${s.u === '%' ? '감정가의 %' : ''}</small></div>`
       + `<div class="sx-mb-row"><span class="sx-mb-lab"></span><small class="sx-mb-hint">거래 많은 곳(최근 6개월 6건 이상)은 다들 더 씀 — 공식 없음, 모의입찰로 감</small></div>`
-      + `</div><div class="sx-mb-o" id="sxMbO">${sxMbOutHtml(c)}</div></div></section>`;
+      + `</div><div class="sx-mb-o" id="sxMbO">${sxMbOutHtml(c)}</div><div class="sx-mb-o sx-mb-a" id="sxMbA">${sxMbActHtml(c)}</div></div></section>`;
   }
   /* 내비게이터 칸 — 입찰 기준가 숫자만 크게, 아래 한 줄은 사례 · 중간 매각가율(적는 칸은 아래 상자) */
   function sxMbHeroHtml(c) {
@@ -8467,6 +8487,7 @@ span.cal-day.has { cursor: help; }
   function sxMbPaint() {
     const c = sxMbCalc(); if (!c) return;
     const el = $('sxMbO'); if (el) el.innerHTML = sxMbOutHtml(c);
+    const ea = $('sxMbA'); if (ea) ea.innerHTML = sxMbActHtml(c);
     const h = $('sxMbH'); if (h) h.innerHTML = sxMbHeroHtml(c);
   }
   /* 매각가율 분포 — 5% 구간 막대, 100% 이상은 강조색. 평균(실선) · 중앙값(점선) */
