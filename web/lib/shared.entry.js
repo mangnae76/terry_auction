@@ -46,6 +46,7 @@ export { isAllowedEmail, isAdminEmail } from '../../src/services/accessControl';
 /* 집 PC 수집 도우미(관리자만) — 시장분석 › 경매사례에서 명령 · 상태 · 모은 매각물건 */
 export {
   sendAgentCommand, sendAgentStop, agentHeartbeat, watchAgentStatus, watchAgentDatasetMeta, watchAgentCoverage, watchAgentQueue, saveAgentQueue, loadAgentDataset, agentOnline, migrateLegacyAgentData, saveSaleDataset,
+  loadDayListHeads, loadHitHeads,   /* 데이터수집 탭 '받은 것' 표(2026-12-04) */
 } from '../../src/services/agentRemote';
 /* 매각물건명세서 자동 받기(운영진만, 2026-12-04) — 등록 · 권리분석 칸이 비면 마이에게 spec, 받은 PDF 를 매물명세 칸에 */
 export { ensureSpec, requestSpecCase, specSlotText, specRows, watchSpecHeads, specFileUrl, onSpecChange, resumeSpecAuto } from '../../src/services/specAuto';

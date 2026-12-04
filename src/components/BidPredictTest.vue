@@ -15,7 +15,7 @@ import { lookupAddress } from '../services/addressLookup';
 import type { BuildingFacts } from '../services/publicDataApi';
 import { buildingAgeOf } from '../utils/buildingAge';
 import { addressWithName, buildingNameOf } from '../utils/addressName';
-import { agentOnline, loadAgentDataset, loadCal as loadCalNums, loadDayLists, loadDayListsRange, loadHits, saveDayCsv, sendAgentCommand, sendAgentStop, watchAgentStatus, type AgentStatus, type CalRow, type DayListRow, type HitDoc } from '../services/agentRemote';
+import { loadAgentDataset, loadCal as loadCalNums, loadDayLists, loadDayListsRange, loadHits, saveDayCsv, watchAgentStatus, type AgentStatus, type CalRow, type DayListRow, type HitDoc } from '../services/agentRemote';
 import { readSheetRows } from '../services/saleExcel';
 import { withConfirmedPlan } from '../services/confirmedPlan';
 import { breakEvenBidOf } from '../services/profitMath';
@@ -55,48 +55,23 @@ const dayDepts = ref<Array<{ court: string; dept: string; n: number; kinds: Reco
 const dbInfo = ref('');
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const plusDays = (iso: string, n: number) => { const d = new Date(`${iso}T00:00:00`); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-/** 수집 기간 — 처음은 오늘 ~ 7일 뒤(다가오는 기일). 고친 값은 이 브라우저에 남긴다(새로고침해도 그대로) */
-const COL_KEY = 'bidtest.col';
-const colSaved = (() => { try { return JSON.parse(localStorage.getItem(COL_KEY) || 'null') as { from?: string; to?: string } | null; } catch { return null; } })();
-const colFrom = ref(colSaved?.from || todayIso());
-const colTo = ref(colSaved?.to || plusDays(todayIso(), 7));
-watch([colFrom, colTo], () => { try { localStorage.setItem(COL_KEY, JSON.stringify({ from: colFrom.value, to: colTo.value })); } catch { /* 그만 */ } });
-const colCourt = ref('인천-본원');
-/** 법원 드롭다운 — 탱크옥션 이용권 범위(서울 · 경기 · 인천). 전체 묶음은 기일 목록을 다 받지 않기로 해 아직 없음(2026-11-16 사용자) */
-const COURTS = ['인천-본원', '인천-부천', '서울-중앙', '서울-동부', '서울-서부', '서울-남부', '서울-북부', '의정부-본원', '의정부-고양', '의정부-남양주', '수원-본원', '수원-성남', '수원-안산', '수원-안양', '수원-평택', '수원-여주'];
+/* 마이 명령(법원 · 기간 · 기일목록받기 · 조회수받기 · 다시시작 · 대기 · 중지)은 시장분석 › 마이데이터수집으로 옮겼다(2026-12-04 시안 v2). 여기는 분석만.
+ * 마이 상태는 조회수 받기가 끝났을 때 다시 읽으려고만 지켜본다 */
 const agent = ref<AgentStatus | null>(null);
-const agentNote = ref('');
-const agentOn = computed(() => agentOnline(agent.value, nowMs.value));   // 1초 시계로 다시 본다 — 시계 없이 두면 마이가 꺼져 새 소식이 안 와도 녹색이 남았다(2026-11-15)
 let stopAgent: (() => void) | null = null;
-/** 매각분석 수집 화면과 같은 연결 알약 — 'N초 전'은 1초마다 */
-const nowMs = ref(Date.now());
-let tick: ReturnType<typeof setInterval> | null = null;
-onMounted(() => { stopAgent = watchAgentStatus('', (st) => { agent.value = st; }, () => { agent.value = null; }); tick = setInterval(() => { nowMs.value = Date.now(); }, 1000); });
-onBeforeUnmount(() => { stopAgent?.(); if (tick) clearInterval(tick); });
+onMounted(() => { stopAgent = watchAgentStatus('', (st) => { agent.value = st; }, () => { agent.value = null; }); });
+onBeforeUnmount(() => { stopAgent?.(); });
+/** 마이데이터수집 탭으로 — 지금 동을 그 칸 '동'에 넣어 둔다 */
+const goCollect = () => {
+  try { const k = 'ta.web.collect.dl'; const v = JSON.parse(localStorage.getItem(k) || 'null') || {}; if (dongFilter.value.trim()) v.dong = dongFilter.value.trim(); localStorage.setItem(k, JSON.stringify(v)); } catch { /* 그만 */ }
+  location.hash = '#/market/collect';
+};
 /** 고른 줄 풀기 — 표 줄 · 아래 자세히 상자 밖을 누르면 고른 색을 지운다(다시 누른 줄도 풀린다, 2026-11-15 사용자) */
 const unpick = (e: MouseEvent) => { const t = e.target as Element | null; if (pick.value && t && !t.closest?.('.bpt-day .bpt-tbl.fixed tbody tr, .bpt-detail')) pick.value = ''; if (regOpen.value && t && !t.closest?.('.bpt-cal-reg')) regOpen.value = false; };
 onMounted(() => document.addEventListener('mousedown', unpick));
 onBeforeUnmount(() => document.removeEventListener('mousedown', unpick));
 /* 운영자 시험용 — 화면이 쓰는 자료를 그대로 꺼내 화면 밖에서 여러 방식을 견줘 본다(읽기만, 2026-11-15) */
 onMounted(() => { (window as unknown as Record<string, unknown>).__bptData = () => JSON.parse(JSON.stringify({ recs: recs.value, hitDocs: hitDocs.value, facts: extFacts.value, dbRows: dbRows.value })); });
-const agentAgo = computed(() => { const at = agent.value?.at?.toMillis?.(); return at ? Math.max(0, Math.round((nowMs.value - at) / 1000)) : 0; });
-/** 'web-agent 2026.11.14-2' → 'ver.26.11.14-2'(매각분석과 같게) */
-const verLabel = (v: string) => { const m = /(\d{4})\.(\d{2})\.(\d{2})(-\d+)?/.exec(v); return m ? `ver.${m[1].slice(2)}.${m[2]}.${m[3]}${m[4] || ''}` : v.replace(/^web-agent\s*/, ''); };
-const stopCmd = async () => { try { await sendAgentStop(''); agentNote.value = '중지를 보냈습니다. 지금 사건까지 저장하고 멈춥니다.'; } catch { agentNote.value = '중지를 보내지 못했습니다. 다시 해 주세요.'; } };
-/** 마이 다시시작 · 대기 · 실행(2026-11-19) */
-const maiCmd = async (name: 'restart' | 'pause' | 'resume') => {
-  try {
-    await sendAgentCommand('', name, {});
-    agentNote.value = name === 'restart' ? '다시시작을 보냈습니다. 몇 초 뒤 마이가 새로 뜹니다(크롬 · 로그인은 그대로).' : name === 'pause' ? '대기를 보냈습니다. 마이가 수집 명령을 받지 않습니다.' : '실행을 보냈습니다. 마이가 다시 명령을 받습니다.';
-  } catch { agentNote.value = '명령을 보내지 못했습니다. 다시 해 주세요.'; }
-};
-const sendCmd = async (name: 'open' | 'daylist' | 'hits') => {
-  try {
-    const range = { site: '탱크옥션' as const, from: colFrom.value, to: colTo.value, court: colCourt.value.trim() || '인천-본원' };
-    await sendAgentCommand('', name, name === 'open' ? { site: '탱크옥션' } : name === 'hits' ? { ...range, dong: dongFilter.value.trim() } : range);
-    agentNote.value = name === 'open' ? '브라우저 열기를 보냈습니다. 크롬에서 탱크옥션 로그인을 확인해 주세요.' : name === 'hits' ? `${dongFilter.value.trim()} 조회수 수집을 보냈습니다. 끝나면 다시 읽습니다.` : '기일 목록 수집을 보냈습니다. 끝나면 매각기일을 골라 다시 읽습니다.';
-  } catch { agentNote.value = '명령을 보내지 못했습니다. 다시 해 주세요.'; }
-};
 /* 도로명 주소(탱크옥션 사건 일부 — 검암동 500건 중 83건)는 지번 주소로 바꿔 쓴다. 건물명 · 엘베 · 대장 · 동 거르기가 모두 동 · 지번으로 묶이기 때문(2026-11-16).
  * 카카오 주소 변환(이 브라우저에 저장), 못 바꾸면 그대로. 원래 주소는 복사용으로 남긴다 */
 const rawAddr = new Map<string, string>();
@@ -171,29 +146,6 @@ const loadHitDocs = async () => {
 };
 watch(dongFilter, () => { void loadHitDocs(); }, { immediate: true });
 watch(() => agent.value?.message, (m, o) => { if (m && m !== o && m.startsWith('조회수 수집 끝')) void loadHitDocs(); });
-/** 마이 진행 — 상태 글의 '기일 목록 i/n' · '사건 차트 i/n'을 읽는다(목록 20% · 차트 80%) */
-const prog = ref<{ kind: 'hits' | 'daylist'; stage: 'list' | 'chart'; i: number; n: number; done: boolean } | null>(null);
-watch(() => agent.value?.message, (m) => {
-  if (!m) return;
-  const hits = m.startsWith('조회수 '); const day = m.startsWith('기일 목록 ');
-  if (m.startsWith('조회수 수집 끝') || m.startsWith('기일 목록 수집 끝')) { if (prog.value) prog.value = { ...prog.value, done: true }; return; }
-  const g = m.match(/(기일 목록|사건 차트) (\d+)\/(\d+)/);
-  if (g && (hits || day)) { prog.value = { kind: hits ? 'hits' : 'daylist', stage: g[1] === '사건 차트' ? 'chart' : 'list', i: Number(g[2]), n: Number(g[3]), done: false }; return; }
-  // 사건마다 '조회수 저장 — 사건 (N건)'과 '사건 차트 i/n'이 번갈아 온다 — 저장 글이면 건수만 올린다(처음 열었을 때는 전체 수를 모른다)
-  const s = m.match(/^조회수 저장 — .*\((\d+)건\)/);
-  if (s) prog.value = { kind: 'hits', stage: 'chart', i: Number(s[1]), n: prog.value?.stage === 'chart' ? Math.max(prog.value.n, Number(s[1])) : 0, done: false };
-}, { immediate: true });
-const progView = computed(() => {
-  const p0 = prog.value; if (!p0) return null;
-  // 마이 2026.11.14-2 다음 판부터는 상태에 진행 숫자(prog)를 바로 보낸다 — 있으면 그것으로
-  const ap = agent.value?.prog; const p = ap && ap.n > 0 && !p0.done && agent.value?.busy ? { ...p0, i: ap.i, n: ap.n } : p0;
-  if (!p.done && p.stage === 'chart' && !p.n) return { pct: 20, what: `2단계 사건 차트 ${p.i.toLocaleString('ko-KR')}건 저장(전체 수는 다음 글에서)`, left: '' };
-  const f = p.done ? 1 : p.kind === 'daylist' ? p.i / p.n : p.stage === 'list' ? 0.2 * (p.i / p.n) : 0.2 + 0.8 * (p.i / p.n);
-  // 남은 시간 — 목록은 하나에 2초 남짓, 차트는 사건마다 3 ~ 6초 쉬어 가며 연다(차트 수는 목록이 끝나야 안다)
-  const left = p.done ? 0 : p.kind === 'daylist' ? (p.n - p.i) * 6 : p.stage === 'list' ? (p.n - p.i) * 2 : (p.n - p.i) * 5;
-  const what = p.done ? '끝' : p.kind === 'daylist' ? `기일 목록 ${p.i}/${p.n}` : p.stage === 'list' ? `1단계 기일 목록 ${p.i.toLocaleString('ko-KR')}/${p.n.toLocaleString('ko-KR')}` : `2단계 사건 차트 ${p.i.toLocaleString('ko-KR')}/${p.n.toLocaleString('ko-KR')}`;
-  return { pct: Math.round(f * 100), what, left: p.done ? '' : left >= 60 ? `남은 시간 약 ${Math.ceil(left / 60)}분${p.kind === 'hits' && p.stage === 'list' ? ' + 차트' : ''}` : '곧 끝' };
-});
 const hitRounds = computed<Round[]>(() => hitDocs.value.flatMap((h) => roundsOf(h)));
 /** 다가오는 기일을 며칠 앞서 모았으면(전날까지 안 닿음) 그 날수 — 배울 때도 매각 그 날수 앞 값으로 맞춘다 */
 const leadDays = computed(() => {
@@ -808,36 +760,11 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       </header>
       <div class="bpt-in">
         <div class="bpt-box bpt-colbox">
-          <h3 class="bpt-colh">기일목록 · 조회수 수집</h3>
-          <!-- 마이 줄(2026-11-19 사용자 시안 B) — 상태 글 + 다시시작 · 대기/실행. 꺼짐은 웹에서 켤 수 없다(PC 자동 실행이 다시 띄움) -->
-          <div class="bpt-mai">
-            <span class="nm">마이</span>
-            <span :class="['s', !agentOn ? 'off' : agent?.paused ? 'rest' : 'on']"><i aria-hidden="true" /><template v-if="!agentOn">꺼짐 · PC가 켜지면 저절로 뜸</template><template v-else-if="agent?.paused">대기 중 · 수집 단추 잠김</template><template v-else>{{ agent?.busy ? '수집 중' : '켜짐' }} · <span class="ago">{{ agentAgo }}</span>초 전<template v-if="agent?.version && !agent?.busy"> · {{ verLabel(agent.version) }}</template></template></span>
-            <template v-if="agentOn">
-              <button type="button" class="b" @click="maiCmd('restart')">다시시작</button>
-              <button v-if="agent?.paused" type="button" class="b go" @click="maiCmd('resume')">실행</button>
-              <button v-else type="button" class="b" :disabled="!!agent?.busy" @click="maiCmd('pause')">대기</button>
-            </template>
-          </div>
-          <div class="bpt-pair"><label class="bpt-date">법원<select v-model="colCourt" class="court" aria-label="법원"><option v-for="c in COURTS" :key="c" :value="c">{{ c }}</option></select></label><label class="bpt-date">동선택<input v-model="dongFilter" type="text" class="court" placeholder="검암동" /></label></div>
-          <div class="bpt-date">기간<div class="bpt-range"><input v-model="colFrom" type="date" aria-label="시작일" /><span>~</span><input v-model="colTo" type="date" aria-label="끝일" /></div></div>
-          <div class="bpt-btns">
-            <button type="button" class="bpt-btn line" :disabled="!agentOn || !!agent?.busy || !!agent?.paused" @click="sendCmd('open')">브라우저열기</button>
-            <button type="button" class="bpt-btn" :disabled="!agentOn || !agent?.ready || !!agent?.busy || !!agent?.paused" @click="sendCmd('daylist')">기일목록수집</button>
-            <button type="button" class="bpt-btn" :disabled="!agentOn || !agent?.ready || !!agent?.busy || !!agent?.paused || !/(동|가|읍|면|리)$/.test(dongFilter.trim())" @click="sendCmd('hits')">조회수수집</button>
-          </div>
-          <div class="bpt-prog">
-            <p v-if="agentOn && agent?.busy && agent?.target" class="bpt-target">수집 중인 곳 <b>{{ agent.target }}</b></p>
-            <div class="row" role="progressbar" :aria-valuenow="agent?.busy && progView ? progView.pct : 0" aria-valuemin="0" aria-valuemax="100">
-              <span class="bar"><b :style="{ width: `${agent?.busy && progView ? progView.pct : progView?.pct === 100 ? 100 : 0}%` }" /></span>
-              <span v-if="progView && (agent?.busy || progView.pct === 100)" class="num"><b>{{ progView.pct }}%</b></span>
-              <button type="button" class="bpt-stop" :disabled="!agentOn || !agent?.busy" @click="stopCmd">{{ agentOn && agent?.busy ? '중지' : '수집없음' }}</button>
-            </div>
-            <p v-if="progView && agent?.busy" class="bpt-sub num">{{ progView.what }}<template v-if="progView.left"> · {{ progView.left }}</template></p>
-          </div>
+          <h3 class="bpt-colh">기일목록 · 조회수</h3>
+          <div class="bpt-pair"><label class="bpt-date">동선택<input v-model="dongFilter" type="text" class="court" placeholder="동 입력" /></label></div>
+          <p class="bpt-go">자료가 없으면 마이데이터수집 탭에서 받습니다<button type="button" class="bpt-golink" @click="goCollect">마이데이터수집</button></p>
           <p v-if="hitInfo" class="bpt-sub bpt-kv"><span class="k">조회수</span><InfoTip v-if="hitDocs.length" :rows="HIT_TIP" align="start">{{ hitInfo }}</InfoTip><template v-else>{{ hitInfo }}</template></p>
           <p v-if="hitRange" class="bpt-sub bpt-kv"><span class="k">기간</span>{{ hitRange }}</p>
-          <p v-if="agentNote || (agentOn && agent?.message)" class="bpt-sub">{{ agentNote || agent?.message }}</p>
           <hr class="bpt-part" />
           <label :class="['bpt-drop', { over: dropOver }]" @dragover.prevent="dropOver = true" @dragleave="dropOver = false" @drop.prevent="onDrop">
             <span class="ic" aria-hidden="true">📂</span>
@@ -886,14 +813,14 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
               <td><span :class="['bpt-rank', { one: i === 0 }]">{{ i + 1 }}순위</span></td>
               <td class="strong">{{ g.court }}</td>
               <td><span class="bpt-nb">{{ g.n.toLocaleString('ko-KR') }}<small class="bpt-at bpt-nb">{{ g.depts }}</small></span></td>
-              <td class="kinds"><template v-if="g.kinds">{{ g.kinds }}</template><small v-else class="bpt-at">기일목록수집 뒤</small></td>
+              <td class="kinds"><template v-if="g.kinds">{{ g.kinds }}</template><small v-else class="bpt-at">기일목록받기 뒤</small></td>
               <td class="recs">
                 <div v-if="g.recs.length" class="bpt-recs">
                   <div v-for="r in g.recs" :key="r.key" :class="['row', { on: pick === r.key }]">   <!-- 한 사건 한 줄(subgrid) — 고른 사건은 사건별 예측 표처럼 파란 바탕 · 왼쪽 파란 막대(2026-11-19 사용자) -->
                     <span class="bpt-rec" :data-tip="REC_TIP">경쟁↓</span><button type="button" class="bpt-link" @click="pick = r.key">{{ caseLabel(r.key) }}</button><span class="pl">{{ r.place }}</span><span>{{ r.round }}차</span><span class="pb"><b>{{ pct(r.pSold) }}</b><i>·</i><em>{{ r.bids.toFixed(1) }}명</em></span><span class="nb">{{ r.bid50 != null ? won(r.bid50) : '—' }}</span><span><span v-if="isHug(r.key)" class="bpt-hug sm" data-tip="채권자 허그(주택도시보증공사)">허그</span></span>
                   </div>
                 </div>
-                <small v-else class="bpt-at">{{ g.listed ? '경쟁↓ 없음 · 조회수 받은 사건 중 응찰확률 30% 아래 · 예상응찰 1명 아래가 없음' : '조회수수집 뒤' }}</small>
+                <small v-else class="bpt-at">{{ g.listed ? '경쟁↓ 없음 · 조회수 받은 사건 중 응찰확률 30% 아래 · 예상응찰 1명 아래가 없음' : '조회수받기 뒤' }}</small>
               </td>
             </tr>
           </tbody>
@@ -1037,7 +964,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
           </tbody>
         </table>
       </div>
-      <p v-else class="bpt-sub">이 날 목록 없음 · 기일목록수집 또는 CSV 파일 넣기</p>
+      <p v-else class="bpt-sub">이 날 목록 없음 · 마이데이터수집 탭에서 기일목록받기 또는 CSV 파일 넣기</p>
       <p class="bpt-sub">조회수 · 가장 늦게 모은 값(아래 모은 날) · 매각 뒤 값은 예측에 안 씀 · CSV엔 조회수 없음</p>
       </template>
     </section>
@@ -1052,7 +979,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       </div>
       <p v-if="extMsg" class="bpt-sub">엘베 · 세대수 · {{ extMsg }}{{ extReady ? ' · 채점하기를 누르면 + 엘베 칸이 같이 나옵니다' : '' }}</p>
       <p v-if="gradeMsg" class="bpt-sub">{{ gradeMsg }}</p>
-      <p v-else-if="!hitRounds.length" class="bpt-sub">사건 차트 없음 · 동선택에 동을 적고 조회수수집 먼저</p>
+      <p v-else-if="!hitRounds.length" class="bpt-sub">사건 차트 없음 · 마이데이터수집 탭에서 조회수받기 먼저</p>
       <template v-if="grade">
         <div class="bpt-grade">
           <div class="bpt-tile"><span>맞힌 회차</span><b>{{ grade.total.n.toLocaleString('ko-KR') }}회차</b><small>매각 {{ grade.total.sold.toLocaleString('ko-KR') }} · 유찰 {{ (grade.total.n - grade.total.sold).toLocaleString('ko-KR') }}{{ grade.skipped ? ` · 배울 자료 모자라 뺌 ${grade.skipped}` : '' }}</small></div>
@@ -1094,7 +1021,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-box.grow { flex: 1 1 420px; }
 .bpt-pair { display: flex; flex-wrap: wrap; gap: 8px 14px; }   /* 법원 · 동선택 한 줄 */
 /* 수집 상자 — 법원 · 동선택 칸이 기간 줄 오른쪽 끝까지 고르게(2026-11-17 사용자): 이름표 · 칸 · 이름표 · 칸 격자, 두 칸 같은 폭 */
-.bpt-colbox .bpt-pair { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.bpt-colbox .bpt-pair { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }   /* 동선택 한 칸(법원 · 기간은 마이데이터수집으로, 2026-12-04) */
 .bpt-colbox .bpt-pair .bpt-date { display: contents; }
 .bpt-colbox .bpt-pair .court { width: 100%; min-width: 0; }
 /* 수집 상자 — 폭은 법원 · 동선택 줄이 정한다. 기간 · 단추 · 진행줄 · 안내 · 파일 칸은 그 오른쪽 끝(검암동 칸 끝)까지만 늘고 글은 그 안에서 줄내림 */
@@ -1106,6 +1033,10 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-colbox .bpt-drop { flex: 1 1 auto; align-content: center; }   /* 파일 칸 아래 끝 = 오른쪽 기일별물건 달력표 아래 끝 */
 .bpt-part { width: 100%; margin: 6px 0 2px; border: 0; border-top: 1px solid #e3e7ee; }   /* 기일목록 · 조회수 수집 아래 — 기일목록 파일 칸 가름줄 */
 .bpt-kv { display: flex; gap: 8px; }
+/* 자료가 없으면 — 마이데이터수집 탭으로 가는 한 줄(2026-12-04) */
+.bpt-go { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; color: #4b5563; }
+.bpt-golink { height: 26px; padding: 0 10px; border: 1px solid #9fb8f5; border-radius: 6px; background: #eef3ff; color: #2b6df3; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.bpt-golink:hover { border-color: #2b6df3; }
 .bpt-kv > .k { flex: none; width: 3.2em; color: #9ca3af; }   /* 조회수 · 기간 이름표 */
 .bpt-cal { flex: 1 1 370px; min-width: 370px; }   /* 기일 달력 — 기일 목록 · 조회수 수집 오른쪽 */
 .bpt-cal-reg { margin-left: auto; position: relative; }
@@ -1365,7 +1296,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-at { display: block; font-size: 12px; color: #6b7280; }
 .bpt-at.after { color: #c4392f; }
 .bpt-tbl td .bpt-nb small.bpt-at { font-weight: 400; color: #6b7280; }   /* 금액 아랫줄 % — 굵은 · 색 칸(예상 · 실제 낙찰가)에서도 차이 칸처럼 회색 보통 굵기 */
-/* 매각분석 › 인근매각사례 데이터수집과 같은 꼴(연결 알약 · 진행 막대 · 중지) — selected.src.html .sx-conn · .sx-prog */
+/* 매각분석 › 인근매각사례 마이데이터수집과 같은 꼴(연결 알약 · 진행 막대 · 중지) — selected.src.html .sx-conn · .sx-prog */
 .bpt-colh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .bpt-conn { display: inline-flex; align-items: center; gap: 4px; height: 16px; padding: 0 7px; line-height: 16px; border-radius: 999px; background: #eef1f6; color: #6b7280; font-size: 12px; font-weight: 400; white-space: nowrap; }
 .bpt-conn i { width: 5px; height: 5px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #d5d9e0 0 10%, #9aa3b0 35%, #6b7482 70%, #4f5763 100%); }
@@ -1376,28 +1307,6 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 @media (prefers-reduced-motion: reduce) { .bpt-conn.on i { animation: none; } }
 .bpt-ver { font-size: 12px; font-weight: 400; color: #6b7280; white-space: nowrap; }
 /* 마이 줄 — 상태 + 다시시작 · 대기/실행(2026-11-19 사용자 시안 B) */
-.bpt-mai { display: flex; align-items: center; gap: 8px; background: #f7f9fd; border: 1px solid #e3e7ee; border-radius: 8px; padding: 6px 8px 6px 10px; }
-.bpt-mai .nm { font-size: 12px; font-weight: 700; color: #4b5563; white-space: nowrap; }
-.bpt-mai .s { flex: 1; min-width: 0; font-size: 12px; color: #4b5563; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bpt-mai .s i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; background: #9ca3af; }
-.bpt-mai .s.on i { background: #22c55e; box-shadow: 0 0 0 2px rgba(34, 197, 94, .25); }
-.bpt-mai .s.rest { color: #b45309; }
-.bpt-mai .s.rest i { background: #f59e0b; }
-.bpt-mai .s.off { color: #6b7280; }
-.bpt-mai .s .ago { display: inline-block; min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
-.bpt-mai .b { flex: none; min-width: 44px; height: 26px; padding: 0 10px; border: 1px solid #d5dbe5; border-radius: 6px; background: #fff; color: #4b5563; font: inherit; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; }
-.bpt-mai .b.go { background: #2b6df3; border-color: #2b6df3; color: #fff; }
-.bpt-mai .b:disabled { color: #c2c8d3; border-color: #e3e7ee; cursor: default; }
-.bpt-prog { display: grid; gap: 2px; }
-.bpt-target { margin: 0; font-size: 12px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bpt-target b { color: #2b6df3; font-weight: 700; }
-.bpt-prog .row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #6b7280; white-space: nowrap; }
-.bpt-prog .bar { flex: 1 1 auto; min-width: 96px; height: 6px; border-radius: 3px; background: #e3e7ee; overflow: hidden; }
-.bpt-prog .bar b { display: block; height: 100%; background: #2b6df3; transition: width .3s; }
-.bpt-prog .num { font-variant-numeric: tabular-nums; }
-.bpt-prog .num b { color: #1f5fe0; }
-.bpt-stop { min-width: 84px; height: 34px; padding: 0 12px; border: 1px solid #c22e2e; border-radius: 8px; background: none; color: #c22e2e; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
-.bpt-stop:disabled { border-color: #e3e7ee; color: #9ca3af; cursor: default; }   /* 수집없음 · 중지 한 단추 — 쉬면 회색 '수집없음', 수집 중이면 빨간 '중지'(폭 고정) */
 .bpt-grade-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .bpt-grade-head .bpt-h3 { margin-right: auto; }
 .bpt-grade { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }

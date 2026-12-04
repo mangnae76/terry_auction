@@ -3,7 +3,7 @@
  * 예상 매도가 1(계산) · 2(직접) 중 고른 값 − 최저가, 응찰 확률. 계산은 services/lowBuy(순수). 자료 — 마이 사건 차트(hits) · 건축물대장 · 국토부 실거래(웹 캐시) */
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { LB_HOT_RATE, lbJudge, lbKindGroup } from '../services/lowBuy';
-import { agentOnline, sendAgentCommand, watchAgentStatus, type AgentStatus } from '../services/agentRemote';
+import { watchAgentStatus, type AgentStatus } from '../services/agentRemote';
 import { courtOfRegion } from '../services/courtRegion';
 import { useSale2 } from '../composables/useSale2';
 import { lowBuyMany, lowBuyOf, type LowBuyData } from '../composables/useLowBuyData';
@@ -69,25 +69,23 @@ const asOfSpan = computed(() => { const ds = hits.value.map((h) => h.asOf).filte
 /** 받은 때 — 그 동 사건 문서가 마지막으로 저장된 때 '11.20 14:32' */
 const gotAt = computed(() => { const t = Math.max(0, ...hits.value.map((h) => h.at)); if (!t) return ''; const d = new Date(t); const z = (n: number) => String(n).padStart(2, '0'); return `${z(d.getMonth() + 1)}.${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; });
 
-/* ---------- 마이로 받기 — 낙찰가예측 '조회수수집'과 같은 명령(hits · 탱크옥션 기일 목록 → 그 동 사건 · 차트) ---------- */
+/* ---------- 마이 — 받기 단추는 시장분석 › 마이데이터수집 '기일목록 · 조회수' 칸으로 옮겼다(2026-12-04 시안 v2). 여기는 받는 중인지 보고 끝나면 다시 읽기만 ---------- */
 const agent = ref<AgentStatus | null>(null);
-const nowMs = ref(Date.now());
 let stopAgent: (() => void) | null = null;
-let tick: ReturnType<typeof setInterval> | null = null;
-const agentOn = computed(() => agentOnline(agent.value, nowMs.value));
-const agentAgo = computed(() => { const at = agent.value?.at?.toMillis?.(); return at ? Math.max(0, Math.round((nowMs.value - at) / 1000)) : 0; });
 /** 마이가 지금 이 동을 받는 중인가 — target '2026-05-24 ~ 2027-01-18 인천-본원 검암동' */
 const busyDong = computed(() => { const t = String(agent.value?.target ?? ''); if (!agent.value?.busy) return ''; return (isAll.value ? q.value.dongs ?? [] : [dong.value]).find((d) => t.endsWith(` ${d}`)) ?? ''; });
 const hitsBusy = computed(() => !!busyDong.value);
 const court = computed(() => courtOfRegion(q.value.sido, q.value.sgg));
-const cmdNote = ref('');
-const fetchHits = async (fresh: boolean) => {
-  if (!court.value) { cmdNote.value = `${q.value.sido} ${q.value.sgg}는 아직 마이가 받는 법원 목록에 없습니다.`; return; }
+/** 마이데이터수집 탭으로 — 이 동 · 법원 · 기간(지난 반년 + 앞으로 두 달, 예전 '마이로받기'와 같게)을 그 칸에 넣어 둔다 */
+const goCollect = () => {
   try {
-    /* 처음은 지난 반년 + 앞으로 두 달(응찰 확률을 배울 매각 사건까지), 다시받기는 지난 2주 + 앞으로 두 달 */
-    await sendAgentCommand('', 'hits', { site: '탱크옥션', from: isoPlus(fresh ? -180 : -14), to: isoPlus(60), court: court.value, dong: dong.value });
-    cmdNote.value = '';
-  } catch { cmdNote.value = '명령을 보내지 못했습니다. 다시 해 주세요.'; }
+    const k = 'ta.web.collect.dl'; const v = JSON.parse(localStorage.getItem(k) || 'null') || {};
+    if (court.value) v.court = court.value;
+    if (!isAll.value) v.dong = dong.value;
+    v.from = isoPlus(-180); v.to = isoPlus(60);
+    localStorage.setItem(k, JSON.stringify(v));
+  } catch { /* 그만 */ }
+  location.hash = '#/market/collect';
 };
 /* 받기가 끝나면(바쁨 → 쉼) 다시 읽는다 */
 let lastBusyDong = '';
@@ -96,9 +94,8 @@ watch(() => agent.value?.busy, (b, was) => { if (was && !b && lastBusyDong) { re
 onMounted(() => {
   window.addEventListener('lowbuy:query', onQuery);
   stopAgent = watchAgentStatus('', (st) => { agent.value = st; }, () => { agent.value = null; });
-  tick = setInterval(() => { nowMs.value = Date.now(); }, 1000);
 });
-onBeforeUnmount(() => { window.removeEventListener('lowbuy:query', onQuery); stopAgent?.(); if (tick) clearInterval(tick); });
+onBeforeUnmount(() => { window.removeEventListener('lowbuy:query', onQuery); stopAgent?.(); });
 
 /* ---------- 공통 표(CaseJudgeList) · 사건등록 — 관심물건과 같은 표 · 같은 저장 길(2026-11-20 사용자 '저가매수에서도 등록') ---------- */
 const auctions = useAuctionStore();
@@ -137,9 +134,8 @@ const openPhotos = (j: JudgeRow) => { if (j.tid) window.open(`${TANK_VIEW}${enco
       </header>
       <!-- 자료 상태 줄 — 받아 둔 자료 있음(초록) · 없음(주황) · 받는 중(파랑), 시안 그대로(2026-11-20) -->
       <div v-if="hitsBusy" class="lbp-state run"><i class="dot" /><b>{{ place }} {{ q.kind }}</b><span>마이가 탱크옥션에서 {{ isAll ? `${busyDong} ` : '' }}받는 중<template v-if="agent?.message"> · {{ agent.message }}</template></span></div>
-      <div v-else-if="loaded && !hits.length" class="lbp-state none"><i class="dot" /><b>{{ place }} {{ q.kind }}</b><span>받아 둔 자료가 없습니다</span><span class="sp" /><small>{{ agentOn ? `마이 켜짐 · ${agentAgo.toLocaleString('ko-KR')}초 전` : '마이 꺼짐' }}</small><button type="button" class="lbp-btn pri" :disabled="isAll || !agentOn || !!agent?.busy || !!agent?.paused" :data-tip="isAll ? '마이로받기는 읍면동을 골라서 합니다' : undefined" @click="fetchHits(true)">마이로받기</button></div>
-      <div v-else-if="hits.length" class="lbp-state"><i class="dot" /><b>{{ place }} {{ q.kind }}</b><span>진행 중 {{ liveHits.length.toLocaleString('ko-KR') }}건<template v-if="gotAt"> · {{ gotAt }} 받음(마이 · 탱크옥션)</template></span><span class="sp" /><small v-if="!agentOn">마이 꺼짐</small><button type="button" class="lbp-btn" :disabled="isAll || !agentOn || !!agent?.busy || !!agent?.paused" :data-tip="isAll ? '다시받기는 읍면동을 골라서 합니다' : undefined" @click="fetchHits(false)">다시받기</button></div>
-      <p v-if="cmdNote" class="lbp-msg">{{ cmdNote }}</p>
+      <div v-else-if="loaded && !hits.length" class="lbp-state none"><i class="dot" /><b>{{ place }} {{ q.kind }}</b><span>받아 둔 자료가 없습니다</span><span class="sp" /><small>자료가 없으면 마이데이터수집 탭에서 받습니다</small><button type="button" class="lbp-btn pri" @click="goCollect">마이데이터수집</button></div>
+      <div v-else-if="hits.length" class="lbp-state"><i class="dot" /><b>{{ place }} {{ q.kind }}</b><span>진행 중 {{ liveHits.length.toLocaleString('ko-KR') }}건<template v-if="gotAt"> · {{ gotAt }} 받음(마이 · 탱크옥션)</template></span><span class="sp" /><button type="button" class="lbp-btn" @click="goCollect">마이데이터수집</button></div>
       <p v-if="hits.length" class="lbp-desc"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v6l-4 2v-8L3 4Z" /></svg>{{ place }} · {{ q.kind }} · 진행 중 {{ liveHits.length.toLocaleString('ko-KR') }}건 · 1회 유찰 {{ cand.length.toLocaleString('ko-KR') }}건<template v-if="skipKeys.size"> · 뺀 물건 {{ skipText }}</template> · 가격매력 = 최저가 낙찰 차익 {{ Math.round(LB_HOT_RATE * 100) }}% 이상 · 매도가 근거 2건 이상 또는 매도가 2 입력({{ hotN }}건)</p>
       <div class="lbp-how">
         <div><b>예상 매도가 1</b>같은건물 같은평형 실거래, 없으면 같은 건물 다른 평형, 그래도 없으면 같은 동 비슷한 물건 1년 평균으로 계산합니다.</div>
