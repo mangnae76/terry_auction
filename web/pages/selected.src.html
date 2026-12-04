@@ -8108,6 +8108,9 @@ span.cal-day.has { cursor: help; }
         && (!cut || String(r['매각일'] || '').replace(/\./g, '-').slice(0, 10) >= cut);
     });
     AG.srOf = AG.recs; AG.srQ = q;
+    /* 건축연도 빈 사례 — 조회한 지역 것만 건축물대장에서 채운다. 채우면 다시 걸러 그린다(연식 칸 · 건축년도 거르기, 2026-12-04 사용자) */
+    const T = CLOUD.T; const sr = AG.sr;
+    if (T && T.fillSaleYears && sr.length) T.fillSaleYears(sr).then((n) => { if (n > 0 && AG.sr === sr) { AG.srOf = null; agAfterData(); } }).catch(() => {});
     return AG.sr;
   }
   /* ===== 경매사례 = 인근 매각물건 분석 — 시안 A(2026-11-03). 왼쪽 검색조건 · 오른쪽 결과(예상 입찰가 → 지표 → 매각가율 분포 → 검색리스트).

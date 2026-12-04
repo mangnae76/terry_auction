@@ -2,6 +2,7 @@
 // 읽기만 한다. 좌표는 없어서 화면이 지번으로 찾는다(실거래와 같은 길).
 import { shallowRef } from 'vue';
 import { loadAgentDatasetCached, type SaleRecord } from './agentRemote';
+import { fillSaleYears } from './saleYears';
 import { buildingName } from './saleAnalysis';
 
 export type AucRec = {
@@ -43,14 +44,16 @@ const loadAll = () => (all ??= loadAgentDatasetCached().catch(() => { all = null
 /** 그 동(읍면동) 빌라 낙찰 — 매각된 것만(매각가 있는 것). 시도 앞 두 글자 · 동 이름으로 고른다 */
 export const auctionsOfDong = async (sido: string, dong: string): Promise<AucRec[]> => {
   if (!dong) return [];
-  const recs = await loadAll();
+  const every = await loadAll();
   const sd = String(sido ?? '').slice(0, 2);
+  const dongC = dong.replace(/\s+/g, '');
+  // 띄어쓰기 없이 견준다 — 군 지역은 실거래 이름이 '영흥면내리', 소재지는 '영흥면 내리'로 온다(2026-12-01)
+  const recs = every.filter((r) => { const addr = String(r['소재지'] ?? ''); return addr.replace(/\s+/g, '').includes(dongC) && (!sd || addr.startsWith(sd) || addr.includes(sd)); });
+  await fillSaleYears(recs).catch(() => 0);   // 이 동 사례만 건축연도 채우기(2026-12-04)
   const out: AucRec[] = [];
   recs.forEach((r) => {
     const addr = String(r['소재지'] ?? '');
-    // 띄어쓰기 없이 견준다 — 군 지역은 실거래 이름이 '영흥면내리', 소재지는 '영흥면 내리'로 온다(2026-12-01)
-    const compact = addr.replace(/\s+/g, ''); const dongC = dong.replace(/\s+/g, '');
-    if (!compact.includes(dongC) || (sd && !addr.startsWith(sd) && !addr.includes(sd))) return;
+    const compact = addr.replace(/\s+/g, '');
     const kind = String(r['종류'] ?? '');
     if (kind && !VILLA.test(kind)) return;
     const pr = num(r['매각가']); const ap = num(r['감정가']);

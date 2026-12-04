@@ -236,18 +236,16 @@ export const loadAgentDatasetCached = async (): Promise<SaleRecord[]> => {
   if (!meta) return [];
   const key = `${sb ? 'sbSale_' : ''}saleDataset_${meta.version ?? 0}_${meta.count ?? 0}_${meta.chunks ?? 0}_${meta.updatedAt?.toMillis?.() ?? 0}`;   // 마이 · 웹이 새로 적으면 판 · 시각이 바뀐다
   const hit = await browserCacheGet<SaleRecord[]>(key, 7 * 24 * 3600 * 1000);
-  if (hit?.length) { withYears(hit); return hit; }
+  if (hit?.length) return hit;
   const { recs } = await loadAgentDataset('');
   if (recs.length) void browserCachePut(key, recs);
   return recs;
 };
-/** 건축연도 빈 매각사례 — 건축물대장 공용 캐시에서 붙인다(없는 건물만 받는다, 뒤에서). 마이(탱크)는 건축연도를 받지 않는다(2026-12-01) */
-const withYears = (recs: SaleRecord[]) => { if (recs.length) void import('./saleYears').then(({ fillSaleYears }) => fillSaleYears(recs)).catch(() => 0); };
+/* 건축연도 빈 매각사례는 화면이 조회한 지역만 saleYears.fillSaleYears 로 채운다 — 불러올 때 전국을 한꺼번에 묻지 않는다(2026-12-04 사용자) */
 export const loadAgentDataset = async (uid: string): Promise<{ recs: SaleRecord[]; meta: AgentDatasetMeta | null }> => {
   if (await viaSb()) {
     const [meta, rows] = await Promise.all([sbSaleMeta(), sbSaleAll()]);
     const recs = rows.map(recOfRow);
-    withYears(recs);
     return { recs, meta };
   }
   const m = await getDoc(metaRef(uid));
@@ -258,7 +256,6 @@ export const loadAgentDataset = async (uid: string): Promise<{ recs: SaleRecord[
     .filter((d) => typeof d.i === 'number' && d.i < meta.chunks)
     .sort((a, b) => (a.i ?? 0) - (b.i ?? 0));
   const recs = parts.flatMap((p) => parseSaleChunk(p.data));
-  withYears(recs);
   return { recs, meta };
 };
 

@@ -483,3 +483,5 @@ export const mountAppPage = (el, key, tab, hooks = {}) => {
 export { toggleAreaUnit, getAreaUnit, aptAreaText } from '../../src/services/areaUnit';
 // 면적 · 건축 양끝 막대 범위 규칙 — 앱 시세분석 · 입지비교(DualRangeBar)와 한 곳(2026-11-12)
 export { clampAroundBase } from '../../src/services/rangeClamp';
+/* 매각사례 건축연도 — 조회한 지역 사례만 채운다(2026-12-04) */
+export { fillSaleYears } from '../../src/services/saleYears';
