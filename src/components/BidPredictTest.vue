@@ -374,6 +374,9 @@ const dayItem = (d: DayRow): Item => {
   const round = Math.max(0, n - 1);
   return { ...base, failed: true, target: { round, appr: d.appr, min: Math.round(d.appr * 0.7 ** round / 1000) * 1000, area: d.area, year: null, floor, date: dayDate.value, dong: dongOf(d.addr) }, result: { sold: 0, bids: 0, second: 0 } };
 };
+/** 사건별 예측 접기 — 이 브라우저에 남긴다(2026-12-04 사용자) */
+const dayFold = ref((() => { try { return localStorage.getItem('ta.bp.dayfold') === '1'; } catch { return false; } })());
+watch(dayFold, (v) => { try { localStorage.setItem('ta.bp.dayfold', v ? '1' : '0'); } catch { /* 이 창에서만 */ } });
 /** 예측에 쓰는 자료 상자 접기 — 처음엔 접어 둔다 */
 const srcFold = ref((() => { try { return localStorage.getItem('ta.bp.srcfold') !== '0'; } catch { return true; } })());
 watch(srcFold, (v) => { try { localStorage.setItem('ta.bp.srcfold', v ? '1' : '0'); } catch { /* 이 창에서만 */ } });
@@ -932,10 +935,10 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       <p class="bpt-sub">건수 = 탱크 달력 숫자 · 물건 많은 법원일수록 건당 경쟁↓</p>
     </section>
 
-    <section v-if="items.length" class="bpt-card bpt-day">
+    <section v-if="items.length" :class="['bpt-card', 'bpt-day', { fold: dayFold }]">
       <div class="bpt-dayhead">
       <h3 class="bpt-h3">사건별 예측 <small v-if="useHits">{{ roundModel ? `그날 이전 ${roundModel.n.toLocaleString('ko-KR')}회차(매각 ${roundModel.nSold.toLocaleString('ko-KR')})로 배움` : '배울 회차 모자람' }}{{ leadDays ? ` · 조회수 매각 ${leadDays + 1}일 전 기준` : '' }}</small></h3>
-      </div>
+      <button type="button" class="bpt-go-x" :aria-expanded="!dayFold" :aria-label="dayFold ? '펼치기' : '접기'" @click="dayFold = !dayFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="dayFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></div>
       <table class="bpt-dayinfo">
         <tbody>
           <tr><th>매각기일</th><td class="chips date-row"><b class="date">{{ dayDate ? `${dayDate.slice(0, 4)}년 ${Number(dayDate.slice(5, 7))}월 ${Number(dayDate.slice(8))}일 (${WD[new Date(`${dayDate}T00:00:00`).getDay()]})` : '' }}</b>
@@ -1247,6 +1250,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-go-x { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; color: #6b7280; cursor: pointer; padding: 0; }
 .bpt-go-x:hover { border-color: #2b6df3; color: #2b6df3; }
 .bpt-go.fold > :not(.bpt-go-h) { display: none; }
+.bpt-day .bpt-dayhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }   /* 접기는 제목 줄 오른쪽 끝 */
+.bpt-day.fold > :not(.bpt-dayhead) { display: none; }
 .bpt-src .bpt-go-h .bpt-h3 { margin: 0; text-align: left; }
 .bpt-srctbl th, .bpt-srctbl td { text-align: left; vertical-align: middle; }   /* 글 칸 — 머리 · 내용 모두 왼쪽 */
 .bpt-srctbl td { white-space: normal; }   /* h3 기본 여백(위아래 16px)을 걷어 다른 상자 제목과 같은 간격(2026-11-17 사용자) */
