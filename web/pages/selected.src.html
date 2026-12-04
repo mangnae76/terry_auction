@@ -8489,11 +8489,11 @@ span.cal-day.has { cursor: help; }
     const mx = sxPfMaxBid(cc);
     const bid = mx ? mx.bid : null;
     const f0 = bid != null ? sxPfCalc(cc, bid) : null;
-    const cost = f0 ? f0.sum : 0; const tax = f0 && f0.pl ? Math.max(0, f0.pl.incomeTax) + Math.max(0, f0.pl.localTax) : 0;
+    const cost = f0 ? f0.sum : 0; const tax = f0 && f0.pl ? Math.max(0, Math.floor(f0.pl.incomeTax)) + Math.max(0, Math.floor(f0.pl.localTax)) : 0;   /* 세금은 원 아래 버림 */
     const sale = sxParseWon(s.sale); const goal = sxParseWon(s.goal);
-    /* 장부가 원 단위까지 맞게 — 세금은 원 아래 끝수가 있어, 매도가 − 필요경비 − 목표 − 입찰가로 맞춘다(차이는 1원 안) */
-    const taxShow = bid != null ? Math.max(0, sale - cost - goal - bid) : 0;
-    return { s, area, n: rates.length, med, q1: sxQuant(rates, 0.25), q3: sxQuant(rates, 0.75), appr, base, mg, rp, add: 0, bid, cost, tax: taxShow, sale, goal, act, refDay, sold };
+    /* 장부 마지막 줄은 실제 세후 순이익(= 매도가 − 필요경비 − 세금 − 입찰가) — 목표와 1원 안팎 차이가 날 수 있어 실제 값을 적는다 */
+    const afterAct = bid != null ? sale - cost - tax - bid : 0;
+    return { s, area, n: rates.length, med, q1: sxQuant(rates, 0.25), q3: sxQuant(rates, 0.75), appr, base, mg, rp, add: 0, bid, cost, tax, afterAct, sale, goal, act, refDay, sold };
   }
   /* 결과 칸 — 값이 바뀔 때 이 칸만 다시 쓴다(적는 칸 포커스를 잃지 않게) */
   function sxMaxHtml(c) {
@@ -8513,7 +8513,7 @@ span.cal-day.has { cursor: help; }
         + led('', '예상 매도가', '', won(c.sale))
         + led('−', '필요경비', '아래 비용 01 ~ 09', c.bid != null ? won(c.cost) : '-')
         + led('−', '세금', '사업소득세 + 지방세', c.bid != null ? won(c.tax) : '-')
-        + led('−', '목표 순이익', c.goal > 0 ? '세후' : '안 적으면 0원(본전)', won(c.goal))
+        + led('−', '세후 순이익', c.goal > 0 ? `목표 ${won(c.goal)}` : '목표 안 적음 = 본전', c.bid != null ? won(c.afterAct) : '-')
         + led('=', '입찰 기준가', c.bid == null ? '목표 순이익을 낼 수 없습니다' : '', c.bid != null ? won(c.bid) : '-', 'eq')
         + `</div>`;
     const cmp = c.base != null ? `중앙값 기준선(남들이 쓰는 값) ${won(c.base)}${c.bid != null ? ` · 입찰 기준가가 ${won(Math.abs(c.bid - c.base))} ${c.bid >= c.base ? '높음' : '낮음'}` : ''}` : '';
@@ -8582,7 +8582,8 @@ span.cal-day.has { cursor: help; }
   function sxPfOutHtml(f) {
     const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
     const row = (k, d, v, cls = '') => `<div class="sx-pf-row ${cls}"><span class="sx-pf-k">${k}</span><span class="sx-pf-d">${d}</span><span class="sx-pf-p"></span><b class="sx-pf-a num${v != null && v < 0 ? ' neg' : ''}">${v == null ? '-' : won(v)}</b></div>`;
-    const pl = f.pl;
+    const pl0 = f.pl;
+    const pl = pl0 ? (() => { const it = Math.max(0, Math.floor(pl0.incomeTax)); const lt = Math.max(0, Math.floor(pl0.localTax)); const after = pl0.gain - it - lt; return { ...pl0, incomeTax: it, localTax: lt, after, rate: pl0.net > 0 ? (after / pl0.net) * 100 : 0 }; })() : null;   /* 세금 원 아래 버림 — 위 장부와 같은 값 */
     if (!pl) return row('사업소득금액', '매도가 − 입찰가 − 비용', null) + row('사업소득세', '세율 − 누진공제', null) + row('지방세', '소득세의 10%', null) + row('세후 순이익', '예상 매도가 · 입찰 기준가가 있어야 계산', null, 'net') + row('실투자금', '입찰가 − 대출 + 비용', null);
     return row('사업소득금액', '매도가 − 입찰가 − 비용', pl.gain) + row('사업소득세', f.rate != null && pl.gain > 0 ? `세율 ${f.rate}% − 누진공제` : '세율 − 누진공제', pl.incomeTax)
       + row('지방세', '소득세의 10%', pl.localTax) + row('세후 순이익', `수익률 ${pl.rate.toFixed(1)}%`, pl.after, 'net') + row('실투자금', '입찰가 − 대출 + 비용', pl.net);
@@ -9092,11 +9093,12 @@ span.cal-day.has { cursor: help; }
       return `<div class="sx-results" id="sxResults">${hero}<section class="sx-card sx-wait"><b>${esc(place)} · ${esc(q.kind || '전체')} — 0건</b><span>${esc(msg)}</span>${!all ? '<button type="button" class="ag-link" data-act="go-collect">MyAgent</button>' : ''}</section>${sxMapCardHtml()}<section class="sx-card sx-list" aria-label="인근 유사 매각사례">${sxListHtml(rows)}</section></div>`;
     }
     /* 지표 한 줄 8칸(2026-11-17 사용자) — 평균 매각가 · 중앙값 매각가(사례 금액)는 위 예상 입찰가(내 감정가 × 비율)와 달라 헷갈려 뺌. 건수 · 평균 감정가 · 응찰 + 매각가율 다섯 */
+    /* 매각가율 분포 그래프는 화면에서 뺐다(2026-12-04 사용자 '그래프 지워버려') — 만드는 코드는 두되 그리지 않는다 */
     const dist = st.rates.length
       ? `<section class="sx-card sx-dist" aria-label="유사물건 매각가율 분포"><div class="sx-dist-h"><h3 class="sx-sec">유사물건 매각가율 분포 · ${st.rates.length.toLocaleString('ko-KR')}건</h3><div class="sx-legend"><span>평균</span><span class="med">중앙값</span><span class="over">100% 이상</span></div></div>${sxChart(st)}</section>`
       : '';
     sxSnapSave(me, q, st, rows, [where, q.kind || '전체', radTx, conds].filter(Boolean).join(' · '));
-    return `<div class="sx-results" id="sxResults">${hero}${sxMbHtml()}${dist}${sxMapCardHtml()}<section class="sx-card sx-list" aria-label="인근 유사 매각사례">${sxListHtml(rows)}</section></div>`;
+    return `<div class="sx-results" id="sxResults">${hero}${sxMbHtml()}${sxMapCardHtml()}<section class="sx-card sx-list" aria-label="인근 유사 매각사례">${sxListHtml(rows)}</section></div>`;
   }
   /* 동일지번 — 따로 긁지 않는다. 인근 목록에 같은 지번 물건이 이미 들어 있어(거리 0) 소재지의 '동 + 지번'으로 묶어 고른다.
      auction-web PC 프로그램 동일지번 탭과 같은 방식: [동일지번매각물건]에서 따로 모은 것 + 인근 데이터 중 지번이 같은 것 */
