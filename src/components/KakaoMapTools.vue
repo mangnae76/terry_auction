@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 카카오맵 지도 도구 막대 — 지도 오른쪽에 세로로. 확대 · 로드뷰 · 지적도 · 겹침 · 거리재기 · 면적재기 · 반경표시 · 검색 · 교육(학교) · 인쇄.
 // 카카오맵 기능만 쓴다(학군 경계 · 개발 정보는 카카오에 없어 넣지 않았다). 지도는 부르는 화면이 만들어 k(kakao.maps) · map 으로 넘긴다.
-// 재기 · 반경은 지도를 눌러 점을 찍고, 오른쪽 클릭이나 [끝내기]로 마친다(재기 상태도 꺼지고 그린 것은 남는다). 재는 중 같은 단추나 [지우기]는 그린 것을 지운다.
+// 재기 · 반경은 지도를 눌러 점을 찍고, 오른쪽 클릭이나 [끝내기]로 마친다(재기 상태도 꺼지고 그린 것은 남는다). 재는 중 같은 단추나 [취소]는 그린 것을 지우고 재기를 그만둔다. 다 잰 결과 글의 ✕는 그 그림을 지운다(2026-12-05).
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { readCacheEntry } from '../services/marketCache';
 import { ageReady, ageTile, ageTileX, ageTileY } from '../services/buildingAge';
@@ -43,6 +43,15 @@ const keep = <T,>(o: T): T => { drawn.push(o); return o; };
 const fmtLen = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(2)}km` : `${Math.round(m)}m`);
 const fmtArea = (m2: number) => `${Math.round(m2).toLocaleString('ko-KR')}㎡ (${(m2 / 3.305785).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}평)`;
 const label = (pos: any, html: string, cls = '') => keep(new k.CustomOverlay({ map, position: pos, content: `<div class="kt-lbl ${cls}">${html}</div>`, xAnchor: 0, yAnchor: 1.4, zIndex: 50 }));
+/** 다 잰 결과 글 — 오른쪽 작은 ✕를 누르면 이번에 그린 선 · 면 · 원 · 글을 지운다(끝낸 뒤 지울 길이 없었다, 2026-12-05 사용자). 모든 지도 같은 도구 */
+const endLabel = (pos: any, html: string) => {
+  const el = document.createElement('div'); el.className = 'kt-lbl end';
+  el.innerHTML = `${html}<button type="button" class="kt-lbl-x" aria-label="지우기" title="지우기">✕</button>`;
+  const x = el.querySelector('button')!;
+  x.addEventListener('mousedown', (e) => e.stopPropagation());
+  x.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); clearDrawn(); });
+  return keep(new k.CustomOverlay({ map, position: pos, content: el, xAnchor: 0, yAnchor: 1.4, zIndex: 50, clickable: true }));
+};
 const dot = (pos: any) => keep(new k.CustomOverlay({ map, position: pos, content: '<span class="kt-dot"></span>', xAnchor: 0.5, yAnchor: 0.5, zIndex: 40 }));
 const lenOf = (path: any[]) => new k.Polyline({ path }).getLength();
 
@@ -73,8 +82,8 @@ const stopDraw = () => {
   path = []; shape = null; first = null;
 };
 const finish = () => {
-  if (tool.value === 'dist' && path.length > 1) label(path[path.length - 1], `총거리 <b>${fmtLen(lenOf(path))}</b> · 도보 약 ${Math.max(1, Math.round(lenOf(path) / 67))}분`, 'end');
-  if (tool.value === 'area' && path.length > 2) label(path[path.length - 1], `면적 <b>${fmtArea(new k.Polygon({ path }).getArea())}</b>`, 'end');
+  if (tool.value === 'dist' && path.length > 1) endLabel(path[path.length - 1], `총거리 <b>${fmtLen(lenOf(path))}</b> · 도보 약 ${Math.max(1, Math.round(lenOf(path) / 67))}분`);
+  if (tool.value === 'area' && path.length > 2) endLabel(path[path.length - 1], `면적 <b>${fmtArea(new k.Polygon({ path }).getArea())}</b>`);
   if (shape && tool.value === 'area' && path.length < 3) shape.setMap(null);
   endTool();
 };
@@ -129,7 +138,7 @@ const startTool = (t: Tool) => {
       const r = lenOf([first, e.latLng]);
       keep(new k.Circle({ map, center: first, radius: r, strokeWeight: 2, strokeColor: '#f4700a', strokeOpacity: 0.9, strokeStyle: 'dash', fillColor: '#f4700a', fillOpacity: 0.08 }));
       keep(new k.Polyline({ map, path: [first, e.latLng], strokeWeight: 2, strokeColor: '#f4700a' }));
-      label(e.latLng, `반경 <b>${fmtLen(r)}</b>`, 'end');
+      endLabel(e.latLng, `반경 <b>${fmtLen(r)}</b>`);
       endTool();
     });
     on('mousemove', (e) => {
@@ -754,7 +763,7 @@ onBeforeUnmount(() => {
   <div v-if="hint" class="kt-hint kt-noprint" @click.stop>
     {{ hint }}
     <button v-if="tool === 'dist' || tool === 'area'" type="button" @click="finish">끝내기</button>
-    <button type="button" @click="startTool(tool)">지우기</button>
+    <button type="button" @click="startTool(tool)">취소</button>
   </div>
   <!-- 로드뷰 -->
   <div v-show="rvShown" class="kt-rv" @click.stop @mousedown.stop @wheel.stop>
@@ -815,7 +824,9 @@ onBeforeUnmount(() => {
 :global(.kt-measuring .cmp-bub), :global(.kt-measuring .cmp-bub *), :global(.kt-measuring .cmp-near), :global(.kt-measuring .cmp-near *), :global(.kt-measuring .kt-dot), :global(.kt-measuring .kt-lbl), :global(.kt-measuring .pa-pin), :global(.kt-measuring .pa-pin *), :global(.kt-measuring .trip-marker), :global(.kt-measuring .trade-map-marker-wrap), :global(.kt-measuring .mv-cards), :global(.kt-measuring .mv-cards *), :global(.kt-measuring .mv-pin), :global(.kt-measuring .mv-pin *), :global(.kt-measuring .tm-wrap), :global(.kt-measuring .tm-wrap *) { pointer-events: none !important; }   /* 빌라 박스 · 핀 · 상자 판도 — 그 위를 눌러도 점이 찍히게(2026-12-02 사용자 '면적재기 안 됨') */
 :global(.kt-lbl) { background: #fff; border: 1px solid #e03e3e; border-radius: 6px; padding: 3px 8px; font-size: 12px; color: #111827; white-space: nowrap; box-shadow: 0 1px 4px rgba(17, 24, 39, .2); }
 :global(.kt-lbl.live) { border-color: #9ca3af; color: #4b5563; }
-:global(.kt-lbl.end) { border-width: 2px; font-size: 12.5px; }
+:global(.kt-lbl.end) { border-width: 2px; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; }
+:global(.kt-lbl .kt-lbl-x) { flex: none; width: 16px; height: 16px; min-height: 0; padding: 0; display: grid; place-items: center; border: 0; border-radius: 4px; background: none; box-shadow: none; font-size: 10px; line-height: 1; color: #6b7280; cursor: pointer; pointer-events: auto; }   /* 범례 닫기와 같은 회색 ✕(16px) */
+:global(.kt-lbl .kt-lbl-x:hover) { background: #f3f4f6; color: #111827; }
 :global(.kt-dot) { display: block; width: 9px; height: 9px; border-radius: 50%; background: #fff; border: 2px solid #e03e3e; }
 :global(.kt-rv-at) { display: block; width: 16px; height: 16px; border-radius: 50%; background: #2b6df3; border: 3px solid #fff; box-shadow: 0 0 0 2px #2b6df3; }
 :global(.kt-thematic .tm-wrap), :global(.kt-thematic .tm-opts) { display: none !important; }   /* 박스를 숨기면 박스 숫자 · 연도 상자(TmBoxOpts)도 같이(2026-12-02 사용자) */
