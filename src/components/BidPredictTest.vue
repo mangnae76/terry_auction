@@ -98,7 +98,7 @@ const loadDb = async () => {
     const put = (r: DayListRow, csv: boolean) => {
       const o = m.get(r.key);
       const base: DbRow = o ?? { key: r.key, kind: '', addr: '', area: null, appr: 0, min: 0, sold: 0, second: 0, bids: 0, status: '', date: '', views: {}, from: '' };
-      const from = base.from && base.from !== (csv ? 'CSV' : '마이') ? '마이 · CSV' : csv ? 'CSV' : '마이';
+      const from = base.from && base.from !== (csv ? 'CSV' : 'MyAgent') ? 'MyAgent · CSV' : csv ? 'CSV' : 'MyAgent';
       const pickN = (a: number | undefined, b: number) => (a && a > 0 ? a : b);
       m.set(r.key, { ...base, kind: base.kind || r.kind || '', addr: base.addr || r.addr || '', area: base.area ?? r.area ?? null, appr: pickN(r.appr, base.appr), min: csv && base.min ? base.min : pickN(r.min, base.min),
         sold: pickN(r.sold, base.sold), second: pickN(r.second, base.second), bids: pickN(r.bids, base.bids), status: base.status || r.status || '', date: base.date || String((r as { date?: string }).date ?? ''), views: { ...base.views, ...(r.views ?? {}) }, from });
@@ -823,7 +823,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
           </tbody>
         </table>
       </div>
-      <p class="bpt-sub">달력의 '전국 N' = 그날 법원 물건 합계(달력의 법원 드롭다운으로 지역을 고르면 '합계 N'), 주황은 이달 많은 날 셋(물건이 많은 날일수록 입찰자가 나뉘어 가기 좋은 날 — 날을 먼저 고르고 법원은 그다음) · 건수는 탱크옥션 달력 숫자(마이가 탱크옥션을 열 때 저장) · 종류 · 사건은 그 법원 기일 목록 · 조회수를 받은 만큼만 · 한 법원에 오는 입찰자는 비슷해서 물건이 많은 날일수록 건당 경쟁이 줆 · 사건을 누르면 아래 사건별 예측 줄로</p>
+      <p class="bpt-sub">달력의 '전국 N' = 그날 법원 물건 합계(달력의 법원 드롭다운으로 지역을 고르면 '합계 N'), 주황은 이달 많은 날 셋(물건이 많은 날일수록 입찰자가 나뉘어 가기 좋은 날 — 날을 먼저 고르고 법원은 그다음) · 건수는 탱크옥션 달력 숫자(MyAgent가 탱크옥션을 열 때 저장) · 종류 · 사건은 그 법원 기일 목록 · 조회수를 받은 만큼만 · 한 법원에 오는 입찰자는 비슷해서 물건이 많은 날일수록 건당 경쟁이 줆 · 사건을 누르면 아래 사건별 예측 줄로</p>
     </section>
 
     <section v-if="items.length" class="bpt-card bpt-day">

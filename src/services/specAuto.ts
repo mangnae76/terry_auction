@@ -148,7 +148,7 @@ const syncStatusWatch = () => {
           if (back) saveLog();
         }
         if (s && /^명세서 받기: 받을 사건이 없습니다/.test(msg)) {
-          log.forEach((r) => { if (r.cmd && r.cmd === s.lastCmd && !answered(r)) r.fail = '마이가 받지 않음'; });
+          log.forEach((r) => { if (r.cmd && r.cmd === s.lastCmd && !answered(r)) r.fail = 'MyAgent가 받지 않음'; });
           saveLog();
         }
         flush(); changed();
@@ -254,8 +254,8 @@ export const specSlotText = (id: string): { t: string; tone: 'ok' | 'run' | 'wai
   if (busyAttach.has(id)) return { t: '법원에서 받는 중', tone: 'run' };
   if (noLine.has(id)) return { t: '법원 이름이 없어 못 받음', tone: 'bad' };
   if (r && !answered(r) && !r.fail) {
-    if (!r.sent) return { t: '마이 기다리는 중', tone: 'wait' };
-    return Date.now() - r.sent < WAIT_MS ? { t: '법원에서 받는 중', tone: 'run' } : { t: '마이 응답 없음', tone: 'bad' };
+    if (!r.sent) return { t: 'MyAgent 기다리는 중', tone: 'wait' };
+    return Date.now() - r.sent < WAIT_MS ? { t: '법원에서 받는 중', tone: 'run' } : { t: 'MyAgent 응답 없음', tone: 'bad' };
   }
   if (r?.fail) return { t: r.fail, tone: 'bad' };
   if (h?.state === 'none') return { t: '아직 공개 전', tone: 'wait' };

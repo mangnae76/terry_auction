@@ -132,9 +132,9 @@ const openPhotos = (j: JudgeRow) => { if (j.tid) window.open(`${TANK_VIEW}${enco
         <h2>저가매수 1회 유찰 최저가 낙찰 차익</h2>
       </header>
       <!-- 자료 상태 줄 — 받아 둔 자료 있음(초록) · 없음(주황) · 받는 중(파랑), 시안 그대로(2026-11-20) -->
-      <div v-if="hitsBusy" class="lbp-state run"><i class="dot" /><b>{{ place }} {{ q.kind }}</b><span>마이가 탱크옥션에서 {{ isAll ? `${busyDong} ` : '' }}받는 중<template v-if="agent?.message"> · {{ agent.message }}</template></span></div>
+      <div v-if="hitsBusy" class="lbp-state run"><i class="dot" /><b>{{ place }} {{ q.kind }}</b><span>MyAgent가 탱크옥션에서 {{ isAll ? `${busyDong} ` : '' }}받는 중<template v-if="agent?.message"> · {{ agent.message }}</template></span></div>
       <div v-else-if="loaded && !hits.length" class="lbp-state none"><i class="dot" /><b>{{ place }} {{ q.kind }}</b><span>받아 둔 자료가 없습니다</span><span class="sp" /><small>자료가 없으면 마이데이터수집 탭에서 받습니다</small><button type="button" class="lbp-btn pri" @click="goCollect">마이데이터수집</button></div>
-      <div v-else-if="hits.length" class="lbp-state"><i class="dot" /><b>{{ place }} {{ q.kind }}</b><span>진행 중 {{ liveHits.length.toLocaleString('ko-KR') }}건<template v-if="gotAt"> · {{ gotAt }} 받음(마이 · 탱크옥션)</template></span><span class="sp" /><button type="button" class="lbp-btn" @click="goCollect">마이데이터수집</button></div>
+      <div v-else-if="hits.length" class="lbp-state"><i class="dot" /><b>{{ place }} {{ q.kind }}</b><span>진행 중 {{ liveHits.length.toLocaleString('ko-KR') }}건<template v-if="gotAt"> · {{ gotAt }} 받음(MyAgent · 탱크옥션)</template></span><span class="sp" /><button type="button" class="lbp-btn" @click="goCollect">마이데이터수집</button></div>
       <p v-if="hits.length" class="lbp-desc"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v6l-4 2v-8L3 4Z" /></svg>{{ place }} · {{ q.kind }} · 진행 중 {{ liveHits.length.toLocaleString('ko-KR') }}건 · 1회 유찰 {{ cand.length.toLocaleString('ko-KR') }}건<template v-if="skipKeys.size"> · 뺀 물건 {{ skipText }}</template> · 가격매력 = 최저가 낙찰 차익 {{ Math.round(LB_HOT_RATE * 100) }}% 이상 · 매도가 근거 2건 이상 또는 매도가 2 입력({{ hotN }}건)</p>
       <div class="lbp-how">
         <div><b>예상 매도가 1</b>같은건물 같은평형 실거래, 없으면 같은 건물 다른 평형, 그래도 없으면 같은 동 비슷한 물건 1년 평균으로 계산합니다.</div>
@@ -153,7 +153,7 @@ const openPhotos = (j: JudgeRow) => { if (j.tid) window.open(`${TANK_VIEW}${enco
         </div>
         <CaseJudgeList :rows="shownRows" :busy-id="busyId" :empty="addrQuery.trim() ? '찾는 주소가 없습니다.' : '비교할 1회 유찰 물건이 없습니다.'" @register="register" @photo="openPhotos" />
       </template>
-      <p v-if="hits.length" class="lbp-note">숫자는 마이가 {{ asOfSpan }}에 모은 {{ place }} 사건과 저장된 국토부 실거래{{ tradeSpan ? `(${tradeSpan})` : '' }} 기준입니다. 연식 · 엘베는 건축물대장. 진행 상태는 그 뒤 바뀌었을 수 있습니다.</p>
+      <p v-if="hits.length" class="lbp-note">숫자는 MyAgent가 {{ asOfSpan }}에 모은 {{ place }} 사건과 저장된 국토부 실거래{{ tradeSpan ? `(${tradeSpan})` : '' }} 기준입니다. 연식 · 엘베는 건축물대장. 진행 상태는 그 뒤 바뀌었을 수 있습니다.</p>
     </section>
     <Teleport to="body"><AppConfirm :box="confirmBox" @close="confirmBox = null" /></Teleport>   <!-- 보관함에 있으면 꺼낼지 묻는다 -->
   </div>
