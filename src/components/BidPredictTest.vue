@@ -55,13 +55,13 @@ const dayDepts = ref<Array<{ court: string; dept: string; n: number; kinds: Reco
 const dbInfo = ref('');
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const plusDays = (iso: string, n: number) => { const d = new Date(`${iso}T00:00:00`); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-/* 마이 명령(법원 · 기간 · 기일목록받기 · 조회수받기 · 다시시작 · 대기 · 중지)은 시장분석 › 마이데이터수집으로 옮겼다(2026-12-04 시안 v2). 여기는 분석만.
+/* 마이 명령(법원 · 기간 · 기일목록받기 · 조회수받기 · 다시시작 · 대기 · 중지)은 시장분석 › MyAgent으로 옮겼다(2026-12-04 시안 v2). 여기는 분석만.
  * 마이 상태는 조회수 받기가 끝났을 때 다시 읽으려고만 지켜본다 */
 const agent = ref<AgentStatus | null>(null);
 let stopAgent: (() => void) | null = null;
 onMounted(() => { stopAgent = watchAgentStatus('', (st) => { agent.value = st; }, () => { agent.value = null; }); });
 onBeforeUnmount(() => { stopAgent?.(); });
-/** 마이데이터수집 탭으로(기일목록은 법원 단위라 넘길 값 없음) */
+/** MyAgent 탭으로(기일목록은 법원 단위라 넘길 값 없음) */
 const goCollect = () => { location.hash = '#/market/collect'; };
 /** 고른 줄 풀기 — 표 줄 · 아래 자세히 상자 밖을 누르면 고른 색을 지운다(다시 누른 줄도 풀린다, 2026-11-15 사용자) */
 const unpick = (e: MouseEvent) => { const t = e.target as Element | null; if (pick.value && t && !t.closest?.('.bpt-day .bpt-tbl.fixed tbody tr, .bpt-detail')) pick.value = ''; if (regOpen.value && t && !t.closest?.('.bpt-cal-reg')) regOpen.value = false; };
@@ -759,7 +759,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
         <div class="bpt-box bpt-colbox">
           <h3 class="bpt-colh">기일목록 · 조회수</h3>
           <div class="bpt-pair"><label class="bpt-date">동선택<input v-model="dongFilter" type="text" class="court" placeholder="동 입력" /></label></div>
-          <p class="bpt-go">자료가 없으면 마이데이터수집 탭에서 받습니다<button type="button" class="bpt-golink" @click="goCollect">마이데이터수집</button></p>
+          <p class="bpt-go">자료가 없으면 MyAgent 탭에서 받습니다<button type="button" class="bpt-golink" @click="goCollect">MyAgent</button></p>
           <p v-if="hitInfo" class="bpt-sub bpt-kv"><span class="k">조회수</span><InfoTip v-if="hitDocs.length" :rows="HIT_TIP" align="start">{{ hitInfo }}</InfoTip><template v-else>{{ hitInfo }}</template></p>
           <p v-if="hitRange" class="bpt-sub bpt-kv"><span class="k">기간</span>{{ hitRange }}</p>
           <hr class="bpt-part" />
@@ -961,7 +961,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
           </tbody>
         </table>
       </div>
-      <p v-else class="bpt-sub">이 날 목록 없음 · 마이데이터수집 탭에서 기일목록받기 또는 CSV 파일 넣기</p>
+      <p v-else class="bpt-sub">이 날 목록 없음 · MyAgent 탭에서 기일목록받기 또는 CSV 파일 넣기</p>
       <p class="bpt-sub">조회수 · 가장 늦게 모은 값(아래 모은 날) · 매각 뒤 값은 예측에 안 씀 · CSV엔 조회수 없음</p>
       </template>
     </section>
@@ -976,7 +976,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       </div>
       <p v-if="extMsg" class="bpt-sub">엘베 · 세대수 · {{ extMsg }}{{ extReady ? ' · 채점하기를 누르면 + 엘베 칸이 같이 나옵니다' : '' }}</p>
       <p v-if="gradeMsg" class="bpt-sub">{{ gradeMsg }}</p>
-      <p v-else-if="!hitRounds.length" class="bpt-sub">사건 차트 없음 · 마이데이터수집 탭에서 조회수받기 먼저</p>
+      <p v-else-if="!hitRounds.length" class="bpt-sub">사건 차트 없음 · MyAgent 탭에서 조회수받기 먼저</p>
       <template v-if="grade">
         <div class="bpt-grade">
           <div class="bpt-tile"><span>맞힌 회차</span><b>{{ grade.total.n.toLocaleString('ko-KR') }}회차</b><small>매각 {{ grade.total.sold.toLocaleString('ko-KR') }} · 유찰 {{ (grade.total.n - grade.total.sold).toLocaleString('ko-KR') }}{{ grade.skipped ? ` · 배울 자료 모자라 뺌 ${grade.skipped}` : '' }}</small></div>
@@ -1018,7 +1018,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-box.grow { flex: 1 1 420px; }
 .bpt-pair { display: flex; flex-wrap: wrap; gap: 8px 14px; }   /* 법원 · 동선택 한 줄 */
 /* 수집 상자 — 법원 · 동선택 칸이 기간 줄 오른쪽 끝까지 고르게(2026-11-17 사용자): 이름표 · 칸 · 이름표 · 칸 격자, 두 칸 같은 폭 */
-.bpt-colbox .bpt-pair { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }   /* 동선택 한 칸(법원 · 기간은 마이데이터수집으로, 2026-12-04) */
+.bpt-colbox .bpt-pair { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }   /* 동선택 한 칸(법원 · 기간은 MyAgent으로, 2026-12-04) */
 .bpt-colbox .bpt-pair .bpt-date { display: contents; }
 .bpt-colbox .bpt-pair .court { width: 100%; min-width: 0; }
 /* 수집 상자 — 폭은 법원 · 동선택 줄이 정한다. 기간 · 단추 · 진행줄 · 안내 · 파일 칸은 그 오른쪽 끝(검암동 칸 끝)까지만 늘고 글은 그 안에서 줄내림 */
@@ -1030,7 +1030,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-colbox .bpt-drop { flex: 1 1 auto; align-content: center; }   /* 파일 칸 아래 끝 = 오른쪽 기일별물건 달력표 아래 끝 */
 .bpt-part { width: 100%; margin: 6px 0 2px; border: 0; border-top: 1px solid #e3e7ee; }   /* 기일목록 · 조회수 수집 아래 — 기일목록 파일 칸 가름줄 */
 .bpt-kv { display: flex; gap: 8px; }
-/* 자료가 없으면 — 마이데이터수집 탭으로 가는 한 줄(2026-12-04) */
+/* 자료가 없으면 — MyAgent 탭으로 가는 한 줄(2026-12-04) */
 .bpt-go { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; color: #4b5563; }
 .bpt-golink { height: 26px; padding: 0 10px; border: 1px solid #9fb8f5; border-radius: 6px; background: #eef3ff; color: #2b6df3; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .bpt-golink:hover { border-color: #2b6df3; }
@@ -1293,7 +1293,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-at { display: block; font-size: 12px; color: #6b7280; }
 .bpt-at.after { color: #c4392f; }
 .bpt-tbl td .bpt-nb small.bpt-at { font-weight: 400; color: #6b7280; }   /* 금액 아랫줄 % — 굵은 · 색 칸(예상 · 실제 낙찰가)에서도 차이 칸처럼 회색 보통 굵기 */
-/* 매각분석 › 인근매각사례 마이데이터수집과 같은 꼴(연결 알약 · 진행 막대 · 중지) — selected.src.html .sx-conn · .sx-prog */
+/* 매각분석 › 인근매각사례 MyAgent과 같은 꼴(연결 알약 · 진행 막대 · 중지) — selected.src.html .sx-conn · .sx-prog */
 .bpt-colh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .bpt-conn { display: inline-flex; align-items: center; gap: 4px; height: 16px; padding: 0 7px; line-height: 16px; border-radius: 999px; background: #eef1f6; color: #6b7280; font-size: 12px; font-weight: 400; white-space: nowrap; }
 .bpt-conn i { width: 5px; height: 5px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #d5d9e0 0 10%, #9aa3b0 35%, #6b7482 70%, #4f5763 100%); }

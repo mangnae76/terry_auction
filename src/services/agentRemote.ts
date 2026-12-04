@@ -200,14 +200,16 @@ export const saveAgentQueue = async (uid: string, items: AgentQueueItem[]): Prom
     : { case: x.case, addr: x.addr ?? '', kind: x.kind ?? '', at: x.at })) });   // 사건도 종류(고르면) — 도우미가 사건 종류와 다르면 건너뛴다
 };
 
-/** 모은 동네 — 최근에 모은 순 */
-export const watchAgentCoverage = (uid: string, cb: (list: Array<AgentCoverage & { key: string }>) => void, err: (e: Error) => void = () => {}): Unsubscribe => {
+/** 모은 동네(최근에 모은 순) + full2y(2년치 채우기를 끝낸 '시군구코드|종류' → 날짜, MyAgent 2026-12-04 부터) */
+export const watchAgentCoverage = (uid: string, cb: (list: Array<AgentCoverage & { key: string }>, full2y: Record<string, string>) => void, err: (e: Error) => void = () => {}): Unsubscribe => {
+  type CovDoc = { dongs?: Record<string, AgentCoverage>; full2y?: Record<string, string> };
   const listOf = (dongs: Record<string, AgentCoverage> | null | undefined) => Object.entries(dongs ?? {}).map(([key, v]) => ({ key, ...v })).sort((a, b) => (b.at || 0) - (a.at || 0));
+  const emit = (d: CovDoc | null | undefined) => cb(listOf(d?.dongs), d?.full2y && typeof d.full2y === 'object' ? d.full2y : {});
   let un: Unsubscribe | null = null; let stop = false;
   void viaSb().then((sb) => {
     if (stop) return;
-    un = sb ? sbPoll(async () => (await sbMaiGet<{ dongs?: Record<string, AgentCoverage> }>('saleData/coverage'))?.dongs ?? {}, (d) => cb(listOf(d)), err, (a, b) => JSON.stringify(a) === JSON.stringify(b))
-      : onSnapshot(coverageRef(uid), (s) => cb(listOf(s.exists() ? (s.data() as { dongs?: Record<string, AgentCoverage> }).dongs : null)), err);
+    un = sb ? sbPoll(async () => (await sbMaiGet<CovDoc>('saleData/coverage')) ?? {}, emit, err, (a, b) => JSON.stringify(a) === JSON.stringify(b))
+      : onSnapshot(coverageRef(uid), (s) => emit(s.exists() ? (s.data() as CovDoc) : null), err);
   });
   return () => { stop = true; un?.(); };
 };
