@@ -944,7 +944,8 @@ const toPick = (r: CaseTradeRow | null): MarketPickRow | null => (r ? {
 const body = computed((): Omit<MarketPicks, 'savedAt'> => {
   const s = stats.value; const j = jeonse.value;
   const pv: PriceView = {
-    months: loadedMonths.value, radius: radius.value, kind: kindF.value, simMode: simMode.value, sim: sim.value, cond: { ...rangeCond.value },
+    // 보는 기간을 남긴다 — 받아 둔 기간(2년)을 적어 1년으로 봐도 새로고침하면 2년이 됐다(2026-12-05)
+    months: viewMonths.value || loadedMonths.value, radius: radius.value, kind: kindF.value, simMode: simMode.value, sim: sim.value, cond: { ...rangeCond.value },
     keep: Object.fromEntries(Object.entries(colFilter.picked.value).filter(([, v]) => v.length)), typedPub: typedPub.value,
     ...(dropped.value.length ? { drop: [...dropped.value] } : {}),
     ...(elevPick.value ? { elev: elevPick.value } : {}),
@@ -1011,6 +1012,8 @@ const saveSoon = () => {
   saveTimer = window.setTimeout(() => { void saveNow(); }, 800);
 };
 watch(bodyKey, saveSoon);
+/** 사람이 고른 값(기간 · 반경 · 거래 · 기준 · 엘베 · 층 · 제외 등)이 바뀌었을 때만 저장 — 자료만 새로 들어와 셈이 바뀐 것은 적지 않는다(되풀이 저장 · 깜빡임 막기, 2026-12-05) */
+const saveChoices = () => { const v = body.value.price; if (!res.value || !v || choicesOf(v) === lastChoices) return; void saveNow(true); };
 // 고른 값은 저장하기 전에도 손품결론에 바로 — 저장은 마지막에 저장하기로(2026-11-15 사용자)
 if (sonPriceOut) watch(bodyKey, () => {
   if (!sonPriceOut.value || !res.value) return;
@@ -1899,7 +1902,7 @@ const engineSink = inject<Ref<Record<string, unknown> | null> | null>('sonEngine
 if (props.shell && engineSink) {
   engineSink.value = reactive({
     res, loading, progress, errorMsg, region, regionText, lot, me, myPy, myPub, curPub, mySpot, spots, elevs, units, fetchedAt,
-    months, loadedMonths, viewMonths, radius, kindF, simMode, sim, rangeCond, elevPick, floorLv, sfDraft, isDong,
+    months, loadedMonths, viewMonths, radius, kindF, simMode, sim, rangeCond, elevPick, floorLv, sfDraft, isDong, saveChoices,
     allRows, candLv, kindRows, shownRows, listRows, saleRows, jeonseRows, stats, view, dongStat, mkV,
     trendOn, trendData, trendMsg, trendWin, dmListings, trendSvg, dongMonthly,
     aucOn, aucRaw, aucAfter, aucRows, aucStat, aucReady,
