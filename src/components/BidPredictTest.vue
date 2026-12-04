@@ -61,11 +61,8 @@ const agent = ref<AgentStatus | null>(null);
 let stopAgent: (() => void) | null = null;
 onMounted(() => { stopAgent = watchAgentStatus('', (st) => { agent.value = st; }, () => { agent.value = null; }); });
 onBeforeUnmount(() => { stopAgent?.(); });
-/** 마이데이터수집 탭으로 — 지금 동을 그 칸 '동'에 넣어 둔다 */
-const goCollect = () => {
-  try { const k = 'ta.web.collect.dl'; const v = JSON.parse(localStorage.getItem(k) || 'null') || {}; if (dongFilter.value.trim()) v.dong = dongFilter.value.trim(); localStorage.setItem(k, JSON.stringify(v)); } catch { /* 그만 */ }
-  location.hash = '#/market/collect';
-};
+/** 마이데이터수집 탭으로(기일목록은 법원 단위라 넘길 값 없음) */
+const goCollect = () => { location.hash = '#/market/collect'; };
 /** 고른 줄 풀기 — 표 줄 · 아래 자세히 상자 밖을 누르면 고른 색을 지운다(다시 누른 줄도 풀린다, 2026-11-15 사용자) */
 const unpick = (e: MouseEvent) => { const t = e.target as Element | null; if (pick.value && t && !t.closest?.('.bpt-day .bpt-tbl.fixed tbody tr, .bpt-detail')) pick.value = ''; if (regOpen.value && t && !t.closest?.('.bpt-cal-reg')) regOpen.value = false; };
 onMounted(() => document.addEventListener('mousedown', unpick));

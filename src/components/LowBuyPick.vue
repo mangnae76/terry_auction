@@ -76,12 +76,11 @@ let stopAgent: (() => void) | null = null;
 const busyDong = computed(() => { const t = String(agent.value?.target ?? ''); if (!agent.value?.busy) return ''; return (isAll.value ? q.value.dongs ?? [] : [dong.value]).find((d) => t.endsWith(` ${d}`)) ?? ''; });
 const hitsBusy = computed(() => !!busyDong.value);
 const court = computed(() => courtOfRegion(q.value.sido, q.value.sgg));
-/** 마이데이터수집 탭으로 — 이 동 · 법원 · 기간(지난 반년 + 앞으로 두 달, 예전 '마이로받기'와 같게)을 그 칸에 넣어 둔다 */
+/** 마이데이터수집 탭으로 — 이 지역 법원 · 기간(지난 반년 + 앞으로 두 달, 예전 '마이로받기'와 같게)을 그 칸에 넣어 둔다. 기일목록은 법원 단위라 동은 넘기지 않는다 */
 const goCollect = () => {
   try {
     const k = 'ta.web.collect.dl'; const v = JSON.parse(localStorage.getItem(k) || 'null') || {};
     if (court.value) v.court = court.value;
-    if (!isAll.value) v.dong = dong.value;
     v.from = isoPlus(-180); v.to = isoPlus(60);
     localStorage.setItem(k, JSON.stringify(v));
   } catch { /* 그만 */ }

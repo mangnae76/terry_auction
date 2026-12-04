@@ -865,14 +865,17 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
 /* 2 자동 일정 및 보고 — 현황 칸이 보고를 겸한다 */
 .dc .dc-sched .it-table { font-size: 13px; }
 .dc .dc-sched .it-table :is(th, td) { padding: 7px 10px; vertical-align: middle; }
-.dc .dc-sched .it-table td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dc .dc-sched { overflow-x: auto; }
-.dc .dc-sched .it-table { table-layout: fixed; min-width: 1040px; }   /* 좁은 화면에선 표 안에서 옆으로(범위 칸이 눌리지 않게) */
-.dc .dc-sched .r { text-align: right; font-variant-numeric: tabular-nums; }
-.dc .dc-sched .dc-tag { min-width: 60px; justify-content: center; }
-.dc .dc-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+.dc .dc-sched .it-table { table-layout: fixed; min-width: 760px; }   /* 좁은 화면에선 표 안에서 옆으로 */
+.dc .dc-sched .it-table td { vertical-align: middle; }
+.dc .dc-job { display: block; font-weight: 700; color: var(--text); }
+.dc .dc-scope { display: block; margin-top: 1px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dc .dc-st { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.dc .dc-st .dc-tag { min-width: 60px; justify-content: center; }
+.dc .dc-pg { font-size: 12px; color: var(--blue); font-weight: 700; font-variant-numeric: tabular-nums; }
+.dc .dc-rep { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.dc .dc-tag.bad { background: #fff5f5; color: #e03131; }
 /* 3 일마다 세 칸 */
-.dc .dc-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .dc .dc-box { display: grid; gap: 10px; align-content: start; }
 .dc .dc-box > .dc-h { margin: 0; }
 .dc .dc-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
@@ -896,19 +899,44 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
 .dc .dc-where { margin: 0; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
 .dc .dc-mini { font-size: 12px; table-layout: fixed; }
 .dc .dc-mini :is(th, td) { padding: 6px 8px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dc .dc-spec-wrap { max-height: 260px; overflow: auto; border-radius: var(--tbl-r, 8px); }
-.dc .dc-spec-wrap .dc-mini th { position: sticky; top: 0; z-index: 1; background: var(--surface-2, #f7f9fc); }
 .dc .ag-spec { margin-top: 0; }
 .dc .ag-spec-prog { margin: 0; }
 .dc .ag-spec-prog .sx-bar { flex: 1 1 auto; }
 .dc .dc-open { border: 0; cursor: pointer; font: inherit; font-size: 12px; }
 .dc .dc-open:hover { text-decoration: underline; text-underline-offset: 2px; }
 /* 4 수집 목록 — 바깥 카드 하나, 이름은 카드 제목 크기 */
-.dc .dc-list .ag-covbox { padding: 0; border: 0; overflow: visible; }
-.dc .dc-list small.ag-covttl { font-size: 16px; font-weight: 800; }
-.dc .dc-list .ag-covbox .ag-cov-wrap { margin: 10px 0 0; border: 1px solid var(--line); border-radius: 8px; }
-.dc .dc-list .sx-qtail .ag-btn { height: 30px; }
-@media (max-width: 1100px) { .dc .dc-three { grid-template-columns: minmax(0, 1fr); } }
+.dc .dc-box.is-run { border-color: #2b6df3; box-shadow: 0 0 0 1px #2b6df3; }   /* 지금 도는 칸 — 테두리 2px 처럼(자리는 그대로) */
+.dc .dc-sched tr.is-run > td { background: #eef4ff; box-shadow: inset 0 1px 0 #2b6df3, inset 0 -1px 0 #2b6df3; }   /* 도는 자동 일 — 연파랑 줄 + 파란 테두리 */
+.dc .dc-sched tr.is-run > td:first-child { box-shadow: inset 1px 1px 0 #2b6df3, inset 0 -1px 0 #2b6df3; }
+.dc .dc-sched tr.is-run > td:last-child { box-shadow: inset -1px 1px 0 #2b6df3, inset 0 -1px 0 #2b6df3; }
+.dc .dc-sched tr.is-run .dc-tag.run { background: #2b6df3; color: #fff; }   /* 연파랑 줄 위에서도 칩이 보이게 */
+.dc .dc-two { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 12px; align-items: stretch; }   /* 좌우 두 칸 아래 끝 맞춤 */
+.dc .dc-stack { display: grid; gap: 10px; }
+.dc .dc-manual .dc-box { padding: 12px 14px; border-radius: 10px; }
+.dc .dc-manual .dc-box .dc-h { font-size: 15px; }   /* 카드 안 상자 제목 15 · 800 */
+@media (max-width: 1100px) { .dc .dc-two { grid-template-columns: minmax(0, 1fr); } }
+.dc .cl-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+.dc .cl-top .dc-h { margin: 0; }
+.dc .cl-tabs { display: flex; gap: 18px; }
+.dc .cl-tabs button { position: relative; height: 32px; padding: 0 2px; border: 0; border-radius: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.dc .cl-tabs button.on { color: var(--blue); }
+.dc .cl-tabs button.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 2px; background: var(--blue); }   /* 탭 밑줄은 ::after 막대 */
+.dc .cl-find { display: inline-flex; align-items: center; gap: 6px; width: 220px; height: 32px; padding: 0 10px; border: 1px solid #dde3ee; border-radius: 8px; background: var(--surface); color: #9ca3af; box-sizing: border-box; }
+.dc .cl-find:focus-within, .dc .cl-find.on { border-color: #2b6df3; }
+.dc .cl-find input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; font: inherit; font-size: 13px; color: var(--text); }
+.dc .cl-find input::-webkit-search-cancel-button { display: none; }
+.dc .cl-top .sx-qtail { margin-left: auto; }
+.dc .cl-top .sx-qtail .ag-btn { height: 30px; }
+.dc .cl-wrap { max-height: max(240px, calc(100vh - 380px)); overflow: auto; border-radius: var(--tbl-r, 8px); }
+.dc .cl-tbl { font-size: 13px; table-layout: fixed; }
+.dc .cl-tbl :is(th, td) { padding: 7px 10px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.dc .cl-tbl :is(th, td).l { text-align: left; }
+.dc .cl-tbl :is(th, td).n { text-align: right; }
+.dc .cl-tbl th { position: sticky; top: 0; z-index: 1; background: var(--surface-2, #f7f9fc); cursor: pointer; user-select: none; }
+.dc .cl-tbl th .sdir { margin-left: 3px; font-style: normal; font-size: 10px; color: #c3c9d4; }
+.dc .cl-tbl th .sdir.on { color: #6b7280; }
+.dc .cl-tbl td.none { color: var(--muted); }
+.dc .cl-tbl[data-t="spec"] th:nth-child(2) { width: 46%; }
 @media (max-width: 900px) { .dc .dc-mai { grid-template-columns: minmax(0, 1fr); } .dc .dc-acts { flex-wrap: wrap; } }
 .mk-sale .sx-collect-row .ag-lab { flex: 0 0 auto; }   /* 수집기간 · 종류 — 지역으로 수집과 같은 작은 이름 + 단추(2026-12-04) */
 .mk-sale .ag-q-tools.ag-q-line .adm-f { flex: 1 1 0; min-width: 0; }
@@ -8794,130 +8822,180 @@ span.cal-day.has { cursor: help; }
      둘째 줄은 도우미 안내 · 저장 건수 · [수집 관리](모은 동네 · 모을 물건 대기열 · 동/사건으로 추가 — 예전 기능 그대로) */
   /* 도우미 판 — 'web-agent 2026.11.01-8' → 'ver.26.11.01-8' (굵기 없이) */
   const agVer = (v) => { const m = /(\d{4})\.(\d{2})\.(\d{2})(-\d+)?/.exec(String(v)); return m ? `ver.${m[1].slice(2)}.${m[2]}.${m[3]}${m[4] || ''}` : String(v).replace(/^web-agent\s*/, ''); };
-  /* 자동 일정 및 보고(2026-12-04 시안 v3) — 마이가 저절로 하는 일 넷. k 는 보고(status.report) 앞머리. 칸 시간 | 일 | 범위 | 현황 | 진행 | 결과 | 마지막, 모르는 값은 '-' */
+  /* 자동 일정 및 보고(2026-12-04 사용자 '간단하게') — 시간 | 일(밑에 범위 작게) | 현황 칩(+ 진행 N/M) | 보고(그 일의 최근 한 줄). k 는 마이 보고 꼬리표, p 는 예전 보고 앞머리 */
   const AG_SCHED = [
-    { k: '2년치 채우기', time: '새벽 1~6시', job: '인근매각사례 2년치', scope: '서울 · 인천 · 경기 시군구 × 3종류 249곳 · 하룻밤 10곳', unit: '곳' },
-    { k: '기일목록 · 조회수', time: '아침 7시', job: '기일목록 · 조회수', scope: '서울 · 인천 · 경기 16개 법원 · 전날 기일', unit: '법원' },
-    { k: '매일 받기', time: '아침 10시', job: '인근매각사례 매일', scope: '서울 · 인천 · 경기 시군구 × 3종류 249곳 · 전날 매각분', unit: '곳' },
-    { k: '명세서', time: '등록 즉시', job: '매각물건명세서', scope: '운영진이 등록한 물건 · 법원경매정보', unit: '건' },
+    { k: '2년치', p: '2년치 채우기', time: '새벽 1~6시', job: '인근매각사례 2년치', scope: '서울 · 인천 · 경기 249곳 · 하룻밤 10곳' },
+    { k: '기일', p: '기일목록 · 조회수', time: '아침 7시', job: '기일목록 · 조회수', scope: '서울 · 인천 · 경기 16개 법원만 · 전날 기일' },
+    { k: '매일', p: '매일 받기', time: '아침 10시', job: '인근매각사례 매일', scope: '서울 · 인천 · 경기 249곳 · 전날 매각분' },
+    { k: '명세서', p: '명세서', time: '등록 즉시', job: '매각물건명세서', scope: '운영진이 등록한 물건 · 등록 즉시' },
   ];
+  /* 마이 자동 일 머리말(run_tag) — '2년치 3/10곳 · ' · '2026.12.03 기일목록 5/16법원 · ' · '2026.12.03 매각분 · '(예전 '2년치(2024.12.04 ~) · ' 도) */
+  const AG_TAG_RE = /^(2년치(?:\([^)]*\))?(?: [\d,]+\/[\d,]+곳)?|\d{4}\.\d{2}\.\d{2} (?:매각분|기일목록(?: [\d,]+\/[\d,]+법원)?))\s*·\s*(.*)$/;
   const agIso = (ms) => { const d = new Date(ms); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
   const agMDot = (iso) => String(iso || '').slice(5, 10).replace('-', '.');
   const agYmd = (iso) => (/^\d{4}-\d{2}-\d{2}/.test(String(iso || '')) ? String(iso).slice(2, 10).replace(/-/g, '.') : '-');   /* 26.12.04 */
-  const agNum = (t) => Number(String(t || '').replace(/,/g, '')) || 0;
-  const agN = (n) => Number(n).toLocaleString('ko-KR');
-  /* 지금 마이가 하는 자동 일 — 지금 받는 곳(target) 머리말로 가른다(마이 run_tag: '2년치(…) · ' · '2026.12.03 기일목록 · ' · '2026.12.03 매각분 · ') */
+  /* 지금 마이가 하는 자동 일(k) — 지금 받는 곳 · 상태 글의 머리말로 가른다 */
   function agJobNow(st, busy) {
     if (!busy) return '';
     const tg = String(st.target || ''); const ms = String(st.message || ''); const has = (re) => re.test(tg) || re.test(ms);
-    if (/^2년치\(/.test(tg) || /^2년치\(/.test(ms)) return '2년치 채우기';
+    if (has(/^2년치[(\s]/)) return '2년치';
     if (tg === '법원 매각물건명세서' || st.lastCmd === 'spec') return '명세서';
-    if (has(/기일목록 · /)) return '기일목록 · 조회수';
-    if (has(/매각분 · /)) return '매일 받기';
+    if (has(/^\d{4}\.\d{2}\.\d{2} 기일목록/)) return '기일';
+    if (has(/^\d{4}\.\d{2}\.\d{2} 매각분/)) return '매일';
     return '';
   }
-  /* 그 일의 가장 최근 보고 — 앞머리(띄어쓰기 무시)로 맞춘다 */
-  const agJobReport = (rep, k) => { const key = k.replace(/\s+/g, ''); return rep.find((x) => String(x.t || '').replace(/\s+/g, '').startsWith(key)) || null; };
-  /* 보고 한 줄 → 진행 · 결과(마이 add_report 글꼴 그대로 읽는다. 못 읽으면 '-') */
-  function agJobNums(k, t) {
-    const s = String(t || '');
-    if (k === '2년치 채우기') { const left = /남은 곳 ([\d,]+)\s*\/\s*([\d,]+)/.exec(s); const nw = /새로 ([\d,]+)건/.exec(s); return { prog: left ? `${agN(agNum(left[2]) - agNum(left[1]))} / ${agN(agNum(left[2]))}곳` : '-', res: nw ? `매각사례 ${agN(agNum(nw[1]))}건` : '-' }; }
-    if (k === '기일목록 · 조회수') { const g = /([\d,]+)개 법원.*?기일 목록 ([\d,]+)개 · ([\d,]+)건/.exec(s); return { prog: g ? `${agN(agNum(g[1]))} / ${agN(agNum(g[1]))}법원` : '-', res: g ? `목록 ${agN(agNum(g[2]))}개 · 물건 ${agN(agNum(g[3]))}건` : '-' }; }
-    if (k === '매일 받기') { const nw = /새로 ([\d,]+)건/.exec(s); return { prog: '-', res: nw ? `매각사례 ${agN(agNum(nw[1]))}건` : '-' }; }
-    return { prog: '-', res: '-' };
+  /* 그 일의 가장 최근 보고 — 꼬리표 k 로, 꼬리표 없는 예전 보고는 앞머리(띄어쓰기 무시)로 */
+  const agJobReport = (rep, j) => { const key = j.p.replace(/\s+/g, ''); return rep.find((x) => (x.k ? x.k === j.k : String(x.t || '').replace(/\s+/g, '').startsWith(key))) || null; };
+  /* 진행중일 때 옆 숫자 — 매일 받기는 마이 진행(prog), 2년치 · 기일목록은 머리말의 N/M */
+  function agJobProg(j, st, pr) {
+    if (j.k === '매일' || j.k === '명세서') return pr ? `${(j.k === '명세서' ? pr.i + 1 : pr.i).toLocaleString('ko-KR')}/${pr.n.toLocaleString('ko-KR')}` : '';
+    const m = /^(?:2년치|\d{4}\.\d{2}\.\d{2} 기일목록)\S*\s([\d,]+\/[\d,]+)(곳|법원)/.exec(String(st.target || '')) || /^(?:2년치|\d{4}\.\d{2}\.\d{2} 기일목록)\S*\s([\d,]+\/[\d,]+)(곳|법원)/.exec(String(st.message || ''));
+    return m ? `${m[1]}${m[2]}` : '';
   }
   function agSchedHtml(st, busy, pr, now) {
     const rep = Array.isArray(st.report) ? st.report : [];
     const today = agIso(now);
     const cur = agJobNow(st, busy);
-    const T = CLOUD.T; const sp = T && T.specRows ? T.specRows(SP.heads, 20) : [];
-    const spBusy = sp.some((r) => r.state === 'wait' || r.state === 'run');
     const rows = AG_SCHED.map((j) => {
-      const last = j.k === '명세서' ? null : agJobReport(rep, j.k);
-      const nums = last ? agJobNums(j.k, last.t) : { prog: '-', res: '-' };
-      let prog = nums.prog; let res = nums.res; let when = last ? agYmd(last.d) : '-';
-      if (j.k === '명세서') {
-        const lastAt = sp.reduce((a, r) => Math.max(a, r.at || 0), 0);
-        const day = lastAt ? agIso(lastAt) : '';
-        const ok = sp.filter((r) => r.state === 'ok' && r.at && agIso(r.at) === day).length;
-        res = ok ? `명세서 ${agN(ok)}건` : '-';
-        when = day ? agYmd(day) : '다음 등록 때 요청';
-      }
-      if (cur === j.k) {
-        if (j.k === '기일목록 · 조회수') { const c = DL_COURTS.findIndex((x) => String(st.target || '').endsWith(` ${x}`)); prog = c >= 0 ? `${c + 1} / ${DL_COURTS.length}법원` : '-'; }
-        else if (pr) prog = `${agN(j.k === '명세서' ? pr.i + 1 : pr.i)} / ${agN(pr.n)}${j.unit}`;
-        else prog = '-';
-      }
-      const done = j.k === '명세서' ? !spBusy && sp.some((r) => r.at && agIso(r.at) === today) : !!(last && last.d === today);
-      const chip = cur === j.k ? '<span class="dc-tag run">진행중</span>' : done ? '<span class="dc-tag ok">완료</span>' : '<span class="dc-tag wait">진행예정</span>';
-      return `<tr><td>${j.time}</td><td>${j.job}</td><td>${j.scope}</td><td>${chip}</td><td class="r">${prog}</td><td class="r">${res}</td><td>${when}</td></tr>`;
+      const last = agJobReport(rep, j);
+      const stop = last && /멈춤|실패/.test(String(last.t || ''));
+      let chip;
+      if (cur === j.k) { const g = agJobProg(j, st, pr); chip = `<span class="dc-tag run">진행중</span>${g ? `<span class="dc-pg">${esc(g)}</span>` : ''}`; }
+      else if (stop) chip = '<span class="dc-tag bad">멈춤</span>';
+      else if (last && last.d === today) chip = '<span class="dc-tag ok">완료</span>';
+      else chip = '<span class="dc-tag wait">진행예정</span>';
+      const line = last ? `${agYmd(last.d)} · ${String(last.t || '')}` : '-';
+      return `<tr class="${cur === j.k ? 'is-run' : ''}"><td>${j.time}</td><td><b class="dc-job">${j.job}</b><small class="dc-scope">${j.scope}</small></td><td><div class="dc-st">${chip}</div></td><td class="dc-rep" title="${esc(line)}">${esc(line)}</td></tr>`;
     }).join('');
     return `<section class="dc-card" aria-label="자동 일정 및 보고"><h2 class="dc-h">자동 일정 및 보고<small>PC만 켜 두면 마이가 알아서 받습니다</small></h2>`
-      + `<div class="dc-sched"><table class="it-table"><colgroup><col style="width:96px"><col style="width:150px"><col><col style="width:92px"><col style="width:120px"><col style="width:190px"><col style="width:136px"></colgroup>`
-      + `<thead><tr><th>시간</th><th>일</th><th>범위</th><th>현황</th><th class="r">진행</th><th class="r">결과</th><th>마지막</th></tr></thead><tbody>${rows}</tbody></table></div>`
-      + '<p class="dc-note">곳 = 시군구 하나 × 종류 하나(예: 옹진군 빌라). 결과 = 그 일로 새로 들어온 자료 수. 마지막 = 그 일이 마지막으로 돈 날.</p></section>';
+      + `<div class="dc-sched"><table class="it-table"><colgroup><col style="width:100px"><col style="width:300px"><col style="width:170px"><col></colgroup>`
+      + `<thead><tr><th>시간</th><th>일</th><th>현황</th><th>보고</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
-  /* 기일목록 · 조회수 받기 — 낙찰가예측 · 저가매수에 있던 마이 단추를 여기로 모았다(2026-12-04). 법원 · 기간 · 동은 이 브라우저에 남긴다 */
+  /* 기일목록 받기 — 낙찰가예측 · 저가매수에 있던 마이 단추를 여기로 모았다(2026-12-04). 법원 하나씩 · 조회수는 기일목록에 같이 들어온다. 법원 · 기간은 이 브라우저에 남긴다 */
   const DL_KEY = 'ta.web.collect.dl';
-  const DL_COURTS = ['인천-본원', '인천-부천', '서울-중앙', '서울-동부', '서울-서부', '서울-남부', '서울-북부', '의정부-본원', '의정부-고양', '의정부-남양주', '수원-본원', '수원-성남', '수원-안산', '수원-안양', '수원-평택', '수원-여주'];
-  const DL = { court: '인천-본원', from: '', to: '', dong: '' };
-  /* 저장해 둔 값 읽기 — 탭을 열 때마다(낙찰가예측 · 저가매수의 '마이데이터수집' 단추가 동 · 법원 · 기간을 넣어 두고 넘어온다) */
+  /* 법원 — '전체'(마이가 60곳을 하나씩) + 탱크 법원 이름 그대로('지역-지원'), 지역으로 묶어서(2026-12-04 사용자) */
+  const DL_GROUPS = [
+    ['서울', ['중앙', '동부', '서부', '남부', '북부']], ['인천', ['본원', '부천']], ['의정부', ['본원', '고양', '남양주']], ['수원', ['본원', '성남', '안산', '안양', '평택', '여주']],
+    ['춘천', ['본원', '강릉', '속초', '영월', '원주']], ['대전', ['본원', '공주', '논산', '서산', '천안', '홍성']], ['청주', ['본원', '영동', '제천', '충주']],
+    ['대구', ['본원', '서부', '경주', '김천', '상주', '안동', '영덕', '의성', '포항']], ['부산', ['본원', '동부', '서부']], ['울산', ['본원']],
+    ['창원', ['본원', '거창', '마산', '밀양', '진주', '통영']], ['광주', ['본원', '목포', '순천', '장흥', '해남']], ['전주', ['본원', '군산', '남원', '정읍']], ['제주', ['본원']],
+  ];
+  const DL_COURTS = ['전체', ...DL_GROUPS.flatMap(([g, xs]) => xs.map((x) => `${g}-${x}`))];
+  const DL = { court: '인천-본원', from: '', to: '' };
+  /* 저장해 둔 값 읽기 — 탭을 열 때마다(저가매수의 '마이데이터수집' 단추가 법원 · 기간을 넣어 두고 넘어온다) */
   function dlRead() {
     const j = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } };
-    const old = j('bidtest.col'); const bt = j('bidtest.v1'); const t0 = agIso(Date.now());
-    const d = { court: '인천-본원', from: old.from || t0, to: old.to || agIso(Date.now() + 7 * 86400000), dong: typeof bt.dong === 'string' ? bt.dong : '' };
-    Object.assign(DL, d, j(DL_KEY)); if (!DL_COURTS.includes(DL.court)) DL.court = d.court;
+    const old = j('bidtest.col'); const t0 = agIso(Date.now());
+    const d = { court: '인천-본원', from: old.from || t0, to: old.to || agIso(Date.now() + 7 * 86400000) };
+    const v = j(DL_KEY);
+    Object.assign(DL, d, { court: v.court || d.court, from: v.from || d.from, to: v.to || d.to }); if (!DL_COURTS.includes(DL.court)) DL.court = d.court;
   }
   dlRead();
-  const dlSave = () => { try { localStorage.setItem(DL_KEY, JSON.stringify({ court: DL.court, from: DL.from, to: DL.to, dong: DL.dong })); } catch (e) { /* 그만 */ } };
-  const dlDongOk = () => /(동|가|읍|면|리)$/.test(String(DL.dong || '').trim());
-  /* 받은 것 표 — 기일목록(마이가 받은 가장 최근 법원 · 날짜 범위) · 조회수(고른 동 사건 수). 줄 내용은 빼고 머리만 읽는다 */
-  const DLR = { key: '', day: null, hit: null, busy: false };
+  const dlSave = () => { try { localStorage.setItem(DL_KEY, JSON.stringify({ court: DL.court, from: DL.from, to: DL.to })); } catch (e) { /* 그만 */ } };
+  /* 받은 것 — 마이가 받은 가장 최근 법원 · 날짜 범위(기일목록 머리만 가볍게) */
+  const DLR = { key: '', day: null, busy: false };
   function dlEnsure(force = false) {
-    const T = CLOUD.T; if (!T || !T.loadDayListHeads || !T.loadHitHeads || DLR.busy) return;
-    const dong = dlDongOk() ? DL.dong.trim() : '';
-    const key = `${agIso(Date.now())}|${dong}`;
+    const T = CLOUD.T; if (!T || !T.loadDayListHeads || DLR.busy) return;
+    const key = agIso(Date.now());
     if (!force && DLR.key === key) return;
     DLR.key = key; DLR.busy = true;
     const now = Date.now();
-    Promise.all([
-      T.loadDayListHeads(agIso(now - 30 * 86400000), agIso(now + 60 * 86400000)).catch(() => null),
-      dong ? T.loadHitHeads(dong).then((h) => ({ dong, ...h })).catch(() => null) : Promise.resolve(null),
-    ]).then(([heads, hit]) => {
+    T.loadDayListHeads(agIso(now - 30 * 86400000), agIso(now + 60 * 86400000)).catch(() => null).then((heads) => {
       const mine = (heads || []).filter((h) => h.by === 'agent' && h.court);
       const top = mine.reduce((a, b) => (b.at > (a ? a.at : 0) ? b : a), null);
       if (top) { const ds = mine.filter((h) => h.court === top.court).map((h) => h.date).filter(Boolean).sort(); DLR.day = { court: top.court, from: ds[0], to: ds[ds.length - 1], at: top.at }; } else DLR.day = null;
-      DLR.hit = hit && hit.n ? hit : null;
-    }).finally(() => { DLR.busy = false; agPaint(); });
+    }).finally(() => { DLR.busy = false; CL.day = null; agPaint(); });   /* 받기가 끝나면 아래 수집 목록 기일목록 탭도 다시 읽는다 */
   }
   function dlBoxHtml(canCmd) {
     dlEnsure();
-    const st = AG.status || {}; const run = !!st.busy && /기일 ?목록|조회수|사건 차트/.test(`${st.target || ''} ${st.message || ''}`);
-    const rows = [];
-    if (DLR.day) rows.push(`<tr><td>기일목록</td><td>${esc(DLR.day.court)} ${agMDot(DLR.day.from)}${DLR.day.to !== DLR.day.from ? ` ~ ${agMDot(DLR.day.to)}` : ''}</td><td>${DLR.day.at ? agMDot(agIso(DLR.day.at)) : '-'}</td></tr>`);
-    if (DLR.hit) rows.push(`<tr><td>조회수</td><td>${esc(DLR.hit.dong)} ${DLR.hit.n.toLocaleString('ko-KR')}건</td><td>${DLR.hit.at ? agMDot(agIso(DLR.hit.at)) : '-'}</td></tr>`);
-    const tbl = rows.length ? `<table class="it-table dc-mini"><colgroup><col style="width:72px"><col><col style="width:64px"></colgroup><thead><tr><th>받은 것</th><th>범위</th><th>날짜</th></tr></thead><tbody>${rows.join('')}</tbody></table>` : '';
-    return `<section class="dc-card dc-box" aria-label="기일목록 · 조회수"><h2 class="dc-h">기일목록 · 조회수<small>낙찰가예측 · 저가매수에 쓰는 자료</small></h2>`
-      + `<div class="dc-row"><span class="dc-lab">법원</span><select class="adm-input dc-grow" id="dlCourt" aria-label="법원">${DL_COURTS.map((c) => `<option value="${c}" ${DL.court === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>`
+    const st = AG.status || {}; const run = !!st.busy && /기일 ?목록/.test(`${st.target || ''} ${st.message || ''}`);
+    const tbl = DLR.day ? `<table class="it-table dc-mini"><colgroup><col style="width:72px"><col><col style="width:64px"></colgroup><thead><tr><th>받은 것</th><th>범위</th><th>날짜</th></tr></thead><tbody>`
+      + `<tr><td>기일목록</td><td>${esc(DLR.day.court)} ${agMDot(DLR.day.from)}${DLR.day.to !== DLR.day.from ? ` ~ ${agMDot(DLR.day.to)}` : ''}</td><td>${DLR.day.at ? agMDot(agIso(DLR.day.at)) : '-'}</td></tr></tbody></table>` : '';
+    return `<section class="dc-card dc-box${agManualRun() === 'day' ? ' is-run' : ''}" aria-label="기일목록 · 조회수"><h2 class="dc-h">기일목록 · 조회수<small>낙찰가예측 · 저가매수에 쓰는 자료</small></h2>`
+      + `<div class="dc-row"><span class="dc-lab">법원</span><select class="adm-input dc-grow" id="dlCourt" aria-label="법원"><option value="전체" ${DL.court === '전체' ? 'selected' : ''}>전체</option>${DL_GROUPS.map(([g, xs]) => `<optgroup label="${g}">${xs.map((x) => `<option value="${g}-${x}" ${DL.court === `${g}-${x}` ? 'selected' : ''}>${g}-${x}</option>`).join('')}</optgroup>`).join('')}</select></div>`
       + `<div class="dc-row"><span class="dc-lab">기간</span><input type="date" class="adm-input dc-grow" id="dlFrom" value="${esc(DL.from)}" aria-label="시작일"><span class="dc-til">~</span><input type="date" class="adm-input dc-grow" id="dlTo" value="${esc(DL.to)}" aria-label="끝일"></div>`
-      + `<div class="dc-row"><span class="dc-lab">동</span><input type="text" class="adm-input dc-grow${DL.dong ? ' filled' : ''}" id="dlDong" placeholder="동 입력" maxlength="20" value="${esc(DL.dong)}"></div>`
-      + `<div class="dc-row"><button type="button" class="ag-btn dc-act${run && /기일/.test(String(st.target || st.message || '')) ? ' now' : ''}" data-act="dl-cmd" data-v="daylist" ${canCmd ? '' : 'disabled'}>기일목록받기</button><button type="button" class="ag-btn dc-act" data-act="dl-cmd" data-v="hits" ${canCmd && dlDongOk() ? '' : 'disabled'}>조회수받기</button></div>`
+      + `<div class="dc-row"><button type="button" class="ag-btn dc-act${run ? ' now' : ''}" data-act="dl-cmd" data-v="daylist" ${canCmd ? '' : 'disabled'}>기일목록받기</button></div>`
       + tbl
-      + '<p class="dc-where">낙찰가예측 · 저가매수 탭은 이 자료로 분석만 합니다</p></section>';
+      + '<p class="dc-where">조회수는 기일목록에 같이 들어옵니다. 낙찰가예측 · 저가매수 탭은 이 자료로 분석만 합니다</p></section>';
   }
   async function dlSend(name) {
-    if (!AG.on || AG.sending) return;
+    if (!AG.on || AG.sending || name !== 'daylist') return;
     const say = (t) => { AG.note = t; AG.noteAt = Date.now(); agPaint(); };
     if (!DL.from || !DL.to || DL.from > DL.to) { say('기간을 확인해 주세요.'); return; }
-    if (name === 'hits' && !dlDongOk()) { say('동 이름을 넣어 주세요(예 검암동).'); return; }
     AG.sending = true; AG.lastSent = name; agPaint();
     try {
-      const range = { site: '탱크옥션', from: DL.from, to: DL.to, court: DL.court };
-      await CLOUD.T.sendAgentCommand(AG.uid, name, name === 'hits' ? { ...range, dong: DL.dong.trim() } : range);
-      AG.note = name === 'hits' ? `${DL.dong.trim()} 조회수 받기를 보냈습니다.` : `${DL.court} 기일목록 받기를 보냈습니다.`;
+      await CLOUD.T.sendAgentCommand(AG.uid, 'daylist', { site: '탱크옥션', from: DL.from, to: DL.to, court: DL.court });
+      AG.note = DL.court === '전체' ? '전체 법원 기일목록 받기를 보냈습니다. 마이가 60곳을 하나씩 받습니다.' : `${DL.court} 기일목록 받기를 보냈습니다.`;
     } catch (e) { AG.note = userMsg(e, '명령을 보내지 못했습니다. 다시 해 주세요.'); }
     AG.noteAt = Date.now(); AG.sending = false; agPaint();
   }
+  /* ===== 수집 목록(2026-12-04 사용자) — 탭 셋: 인근매각사례(동네별) · 기일목록(법원 · 계 · 기일) · 매각물건명세서(요청). 머리글을 누르면 정렬 ▲▼, 찾기 칸으로 거르기, 고른 탭은 이 브라우저에 ===== */
+  const CL_KEY = 'ta.web.collect.tab';
+  const CL_TABS = [['near', '인근매각사례'], ['day', '기일목록'], ['spec', '매각물건명세서']];
+  const CL = {
+    tab: (() => { try { const v = localStorage.getItem(CL_KEY); return CL_TABS.some(([k]) => k === v) ? v : 'near'; } catch (e) { return 'near'; } })(),
+    q: { near: '', day: '', spec: '' }, sort: { near: { k: 'at', desc: true }, day: { k: 'date', desc: true }, spec: { k: 'at', desc: true } }, day: null, dayBusy: false,
+  };
+  /* 칸 — [열쇠, 이름, 꼴(l 왼쪽 · n 숫자)] */
+  const CL_COLS = {
+    near: [['region', '동네', 'l'], ['kind', '종류'], ['what', '수집내용'], ['n', '물건', 'n'], ['at', '수집일'], ['site', '사이트']],
+    day: [['court', '법원'], ['dept', '계'], ['date', '기일'], ['n', '물건 수', 'n'], ['at', '수집일']],
+    spec: [['key', '사건번호'], ['name', '물건', 'l'], ['state', '상태'], ['at', '요청']],
+  };
+  const clStamp = (ms) => (!ms ? '-' : CLOUD.T && CLOUD.T.updateStamp ? CLOUD.T.updateStamp(ms) : agMD(ms));
+  /* 기일목록 탭 — 줄 수를 세려고 문서를 통째로 읽는다(지난 30일 ~ 앞으로 30일, 탭을 열 때만) */
+  function clLoadDay() {
+    const T = CLOUD.T; if (CL.day || CL.dayBusy || !T || !T.loadDayListsRange) return;
+    CL.dayBusy = true; const now = Date.now();
+    T.loadDayListsRange(agIso(now - 30 * 86400000), agIso(now + 30 * 86400000))
+      .then((docs) => { CL.day = docs.map((d) => ({ court: d.court || '-', dept: d.dept ? d.dept.replace(/^경매/, '') : 'CSV', date: d.date, n: Array.isArray(d.rows) ? d.rows.length : 0, at: d.at || 0 })); })
+      .catch(() => { CL.day = []; })
+      .finally(() => { CL.dayBusy = false; agPaint(); });
+  }
+  function clRows(tab) {
+    if (tab === 'near') return agCovView().map((c) => ({ region: c.region, kind: c.kind, what: '인근매각사례', n: c.n, at: c.at || 0, site: c.site || '-' }));
+    if (tab === 'day') { clLoadDay(); return CL.day || []; }
+    const T = CLOUD.T; if (!T || !T.specRows) return [];
+    specListStart();
+    return T.specRows(SP.heads, 1000).map((r) => { const it = r.id ? byId(r.id) : null; return { key: r.key.replace('-', '타경'), raw: r.key, name: it ? [it.addr, it.bld].filter(Boolean).join(' ') : '-', state: r.text, st: r.state, at: r.at || 0 }; });
+  }
+  function clCell(tab, k, r) {
+    if (k === 'at') return tab === 'spec' ? spTime(r.at) : clStamp(r.at);
+    if (k === 'n') return Number(r.n || 0).toLocaleString('ko-KR');
+    if (k === 'date') return agYmd(r.date);
+    if (k === 'state') return r.st === 'ok' ? `<button type="button" class="ag-spec-st ok dc-open" data-act="spec-open" data-v="${esc(r.raw)}" data-tip="받은 명세서 열기" data-tip-pos="top">${esc(r.state)}</button>` : `<span class="ag-spec-st ${r.st}">${esc(r.state)}</span>`;
+    return esc(r[k] == null || r[k] === '' ? '-' : String(r[k]));
+  }
+  function clBody() {
+    const tab = CL.tab; const cols = CL_COLS[tab];
+    const q = String(CL.q[tab] || '').replace(/\s+/g, '').toLowerCase();
+    const { k, desc } = CL.sort[tab];
+    const list = clRows(tab).filter((r) => !q || cols.map(([c]) => String(r[c] ?? '')).join('').replace(/\s+/g, '').toLowerCase().includes(q));
+    list.sort((a, b) => { const x = a[k]; const y = b[k]; const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), 'ko', { numeric: true }); return desc ? -c : c; });
+    if (!list.length) return `<tr><td colspan="${cols.length}" class="none">${tab === 'day' && CL.dayBusy ? '불러오는 중입니다…' : q ? '찾는 것이 없습니다' : '아직 없습니다'}</td></tr>`;
+    return list.map((r) => `<tr>${cols.map(([c, , f]) => `<td class="${f || ''}"${c === 'name' || c === 'region' ? ` title="${esc(String(r[c] || ''))}"` : ''}>${clCell(tab, c, r)}</td>`).join('')}</tr>`).join('');
+  }
+  function clHtml(cnt, metaHtml) {
+    const tab = CL.tab; const cols = CL_COLS[tab]; const { k, desc } = CL.sort[tab];
+    const cov = agCovView(); const places = new Set(cov.map((c) => c.region)).size;
+    const sum = tab === 'near' ? `${places.toLocaleString('ko-KR')}곳 · ${cnt}` : tab === 'day' ? (CL.day ? `${CL.day.length.toLocaleString('ko-KR')}개 목록 · 지난 30일 ~ 앞으로 30일` : '') : '최근 요청부터';
+    const tabs = `<nav class="cl-tabs" role="tablist" aria-label="수집 목록">${CL_TABS.map(([t, name]) => `<button type="button" role="tab" class="${tab === t ? 'on' : ''}" aria-selected="${tab === t}" data-act="cl-tab" data-v="${t}">${name}</button>`).join('')}</nav>`;
+    const find = `<span class="cl-find${CL.q[tab] ? ' on' : ''}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="clQ" placeholder="찾기" aria-label="수집 목록 찾기" value="${esc(CL.q[tab] || '')}"></span>`;
+    const head = cols.map(([c, name, f]) => `<th scope="col" class="${f || ''}" data-act="cl-sort" data-v="${c}"${c === k ? ` aria-sort="${desc ? 'descending' : 'ascending'}"` : ''}>${name}<i class="sdir${c === k ? ' on' : ''}" aria-hidden="true">${c === k && !desc ? '▲' : '▼'}</i></th>`).join('');
+    return `<section class="dc-card dc-list" aria-label="수집 목록"><div class="cl-top"><h2 class="dc-h">수집 목록<small>${esc(sum)}</small></h2>${tabs}${find}<span class="sx-qtail">${tab === 'near' ? metaHtml : ''}</span></div>`
+      + `<div class="cl-wrap"><table class="it-table cl-tbl" data-t="${tab}"><thead><tr>${head}</tr></thead><tbody id="clBody">${clBody()}</tbody></table></div></section>`;
+  }
+  /* 지금 도는 일의 칸 — 'near' 인근매각사례 · 'day' 기일목록 · 'spec' 명세서. 그 칸에 파란 테두리(2026-12-04 사용자) */
+  function agRunBox() {
+    const st = AG.status || {}; if (!st.busy) return '';
+    const tg = String(st.target || ''); const ms = String(st.message || ''); const lc = String(st.lastCmd || ''); const both = `${tg} ${ms}`;
+    if (lc === 'spec' || tg === '법원 매각물건명세서') return 'spec';
+    if (/기일목록|기일 목록/.test(both) || lc === 'daylist' || lc === 'hits') return 'day';
+    if (/매각분|^2년치|^(대기열|읍면동) /.test(tg) || /^(2년치|대기열|읍면동) |매각분/.test(ms) || ['queue', 'auto', 'screen', 'enrich'].includes(lc) || st.enriching) return 'near';
+    return '';
+  }
+  /* 손으로 시킨 일만(자동 일정 머리말이 아닌 것) — 그 칸 · '수동으로 받기' 머리에 파란 테두리. 자동 일은 일정 표 줄에 */
+  const agManualRun = () => { const st = AG.status || {}; return agJobNow(st, !!st.busy) ? '' : agRunBox(); };
   /* 마이 다시시작 · 대기 · 실행 — 낙찰가예측 마이 줄에서 옮겼다(2026-12-04) */
   async function agMai(name) {
     if (!AG.on) return;
@@ -8947,7 +9025,7 @@ span.cal-day.has { cursor: help; }
     let pr = busy && st0.prog && st0.prog.n > 0 ? st0.prog : null;
     if (busy && !pr) { const g = /(기일 목록|사건 차트) (\d+)\/(\d+)/.exec(String(st0.message || '')); if (g) pr = { i: Number(g[2]), n: Number(g[3]) }; }
     const enr = !!st0.enriching || st0.lastCmd === 'enrich';
-    const unit = enr || st0.lastCmd === 'queue' || /^(2년치\(|\d{4}\.\d{2}\.\d{2} 매각분)/.test(String(st0.target || '')) ? '곳' : '';   /* 2년치 · 매일 받기도 시군구×종류 곳 수 */
+    const unit = enr || st0.lastCmd === 'queue' || /^(2년치|\d{4}\.\d{2}\.\d{2} 매각분)/.test(String(st0.target || '')) ? '곳' : '';   /* 2년치 · 매일 받기도 시군구×종류 곳 수 */
     const target = busy && st0.target ? String(st0.target) : '';
     const qVerOk = !online || agVerAtLeast(s.version, [2026, 11, 1, 7]);
     let msg = !online ? '마이가 꺼져 있습니다. 수집할 컴퓨터에서 agent.py 를 켜 주세요.'
@@ -8955,9 +9033,9 @@ span.cal-day.has { cursor: help; }
     if (!qVerOk && AG.queue.length) msg = `읍면동 수집은 새 마이(2026.11.01-7 이상)에서 됩니다. 지금 ${s.version || '예전 버전'}.`;
     if (AG.note && Date.now() - AG.noteAt < 5000) msg = AG.note;
     /* 자동 일 머리말(마이 run_tag — '2026.12.03 매각분 · ' 등)은 파랑 굵게 앞에, 나머지 받는 곳은 아래 숫자 줄로 */
-    const tagM = /^(\d{4}\.\d{2}\.\d{2} (?:매각분|기일목록)|2년치\([^)]*\))\s*·\s*(.*)$/.exec(target);
+    const tagM = AG_TAG_RE.exec(target);
     const fresh = AG.note && Date.now() - AG.noteAt < 5000;
-    const msgHtml = tagM && !fresh && !String(msg).startsWith(tagM[1]) ? `<b>${esc(tagM[1])}</b> · ${esc(msg)}` : esc(msg).replace(/^(\d{4}\.\d{2}\.\d{2} (?:매각분|기일목록)|2년치\([^)]*\))/, '<b>$1</b>');   /* 상태 글이 이미 머리말로 시작하면 두 번 붙이지 않는다 */
+    const msgHtml = tagM && !fresh && !String(msg).startsWith(tagM[1]) ? `<b>${esc(tagM[1])}</b> · ${esc(msg)}` : esc(msg).replace(/^(2년치(?:\([^)]*\))?(?: [\d,]+\/[\d,]+곳)?|\d{4}\.\d{2}\.\d{2} (?:매각분|기일목록(?: [\d,]+\/[\d,]+법원)?))/, '<b>$1</b>');   /* 상태 글이 이미 머리말로 시작하면 두 번 붙이지 않는다 */
     const tgRest = tagM ? tagM[2] : target;
     const pct = pr ? Math.min(100, Math.round((pr.i / pr.n) * 100)) : 0;
     const tgShow = tgRest && !String(st0.message || '').includes(tgRest) ? tgRest : '';
@@ -8977,17 +9055,20 @@ span.cal-day.has { cursor: help; }
     const m = AG.meta;
     const cnt = Number((m && m.count) || 0);
     const places = new Set(agCovView().map((c) => c.region)).size;
-    const near = `<section class="dc-card dc-box" aria-label="인근매각사례"><h2 class="dc-h">인근매각사례<small>매각사례 · 낙찰가예측 근거</small></h2>${agQueueHtml()}`
+    const near = `<section class="dc-card dc-box${agManualRun() === 'near' ? ' is-run' : ''}" aria-label="인근매각사례"><h2 class="dc-h">인근매각사례<small>매각사례 · 낙찰가예측 근거</small></h2>${agQueueHtml()}`
       + `<div class="dc-row"><span class="dc-lab">사이트</span>${seg('site', [['옥션원', '옥션원'], ['탱크옥션', '탱크옥션']])}</div>`
-      + `<div class="dc-row"><span class="dc-lab">수집기간</span>${seg('months', AG_MONTHS)}<span class="dc-lab dc-lab2">종류</span><div class="adm-seg dc-kind">${['전체', ...SALE_SEG.kind].map((v) => `<button type="button" class="adm-seg-btn ${AG.reg.kind === v ? 'on' : ''}" data-act="ag-reg-kind" data-v="${v}">${v}</button>`).join('')}</div></div>`
+      + `<div class="dc-row"><span class="dc-lab">기간</span>${seg('months', AG_MONTHS)}<span class="dc-lab dc-lab2">종류</span><div class="adm-seg dc-kind">${['전체', ...SALE_SEG.kind].map((v) => `<button type="button" class="adm-seg-btn ${AG.reg.kind === v ? 'on' : ''}" data-act="ag-reg-kind" data-v="${v}">${v}</button>`).join('')}</div></div>`
       + `<div class="dc-row"><button type="button" class="ag-btn dc-act${qRun ? ' now' : ''}" data-act="ag-cmd" data-v="queue" ${ready && free && qVerOk && (AG.queue.length > 0 || !!agDongItem()) ? '' : 'disabled'}>읍면동수집</button>`
       + `<button type="button" class="ag-btn dc-act${eRun ? ' now' : ''}" data-act="ag-cmd" data-v="enrich" ${ready && free ? '' : 'disabled'} data-tip="응찰자수 빈 칸 채우기(건축연도는 건축물대장에서). 수집 끝에 저절로 돌아 끊겼을 때만 누릅니다" data-tip-pos="top">응찰채우기</button></div>`
       + `<p class="dc-where">받은 자료 ${places.toLocaleString('ko-KR')}곳 · ${cnt.toLocaleString('ko-KR')}건 → 아래 수집 목록</p></section>`;
     const metaUpd = m && m.updatedAt && m.updatedAt.toMillis && T.updateStamp ? `${T.UPDATE_PREFIX}${T.updateStamp(m.updatedAt.toMillis())}` : '';
     const ioBtns = `<button type="button" class="ag-btn" data-act="sx-import" ${busy || AG.io ? 'disabled' : ''}>${AG.io ? '저장하는 중…' : '데이터로드'}</button><button type="button" class="ag-btn" data-act="sx-excel">엑셀다운로드</button>`;
-    return `<div class="sx-top dc" id="agPanel">${mai}${agSchedHtml(st0, busy, pr, now)}`
-      + `<div class="dc-three">${near}${dlBoxHtml(ready && free)}${specListHtml()}</div>`
-      + `<section class="dc-card dc-list" aria-label="읍면동 수집데이터 리스트">${agCovHtml(`저장 총 ${cnt.toLocaleString('ko-KR')}건`, `${metaUpd ? `<span class="sx-meta">${metaUpd}</span>` : ''}${ioBtns}`)}</section>`
+    /* 위 마이 상태 → 두 칸(왼쪽 자동 일정 및 보고 · 오른쪽 수동으로 받기, 아래 끝 맞춤) → 아래 수집 목록(2026-12-04 사용자) */
+    return `<div class="sx-top dc" id="agPanel">${mai}`
+      + `<div class="dc-two">${agSchedHtml(st0, busy, pr, now)}`
+      + `<section class="dc-card dc-manual" aria-label="수동으로 받기"><h2 class="dc-h">수동으로 받기<small>자동 일정 밖에 따로 시킬 때</small></h2>`
+      + `<div class="dc-stack">${near}${dlBoxHtml(ready && free)}${specListHtml()}</div></section></div>`
+      + clHtml(`저장 총 ${cnt.toLocaleString('ko-KR')}건`, `${metaUpd ? `<span class="sx-meta">${metaUpd}</span>` : ''}${ioBtns}`)
       + `</div>`;
   }
   /* 모은 동네 — 도우미가 인근매각물건을 모을 때마다 동네 · 물건 수 · 날짜를 적는다(agent/coverage). 이미 모은 동네는 다시 모을 때 새로 나온 것만 더한다 */
@@ -9017,28 +9098,6 @@ span.cal-day.has { cursor: help; }
     AG.cv = rows; AG.cvOf = AG.recs; AG.cvCov = AG.cov;
     return rows;
   }
-  function agCovRows() {
-    const q = String(AG.covQ || '').replace(/\s+/g, '');
-    const list = agCovView().filter((c) => !q || c.region.replace(/\s+/g, '').includes(q));
-    if (!list.length) return `<tr><td colspan="6" class="none">${q ? '찾는 동네가 없습니다' : '아직 없습니다'}</td></tr>`;
-    return list.map((c) => `<tr><td class="l">${esc(c.region)}</td><td>${esc(c.kind)}</td><td>인근매각사례</td><td class="n">${c.n.toLocaleString('ko-KR')}</td><td>${c.at ? (CLOUD.T && CLOUD.T.updateStamp ? CLOUD.T.updateStamp(c.at) : agMD(c.at)) : '-'}</td><td>${esc(c.site || '-')}</td></tr>`).join('');
-  }
-  function agCovHtml(cnt = '', metaHtml = '') {
-    const rows = agCovView();
-    if (!rows.length) return `<div class="ag-covbox"><div class="ag-cov"><small class="ag-covttl">읍면동 수집데이터 리스트</small><span class="ag-cov-none">아직 없습니다 — 인근매각물건을 모으면 여기 동네별로 남습니다.</span><span class="sx-qtail">${metaHtml}</span></div></div>`;
-    const places = new Set(rows.map((c) => c.region)).size;
-    /* 몇 곳 · 저장 총 N건을 파랑으로 나란히, 바로 옆 목록보기 — 업데이트 시각은 오른쪽 끝(2026-11-06) */
-    const sum = `<span class="ag-cov-sum"><b>${places.toLocaleString('ko-KR')}곳</b> · <b>${esc(cnt)}</b></span>`;
-    const btn = `<button type="button" class="ag-link" data-act="ag-cov-open" aria-expanded="${AG.covOpen ? 'true' : 'false'}">${AG.covOpen ? '목록접기' : '목록보기'}<svg class="ag-tri" viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="${AG.covOpen ? 'M1 7.5 5 2.5 9 7.5Z' : 'M1 2.5 5 7.5 9 2.5Z'}" fill="currentColor"/></svg></button>`;
-    const list = AG.covOpen
-      ? `<div class="ag-cov-list">`
-        + `<div class="ag-cov-wrap"><table><thead><tr><th class="l">동네</th><th>종류</th><th>수집내용</th><th>물건</th><th>수집일</th><th>사이트</th></tr></thead><tbody id="agCovBody">${agCovRows()}</tbody></table></div></div>`
-      : '';
-    /* 목록을 펴면 동네 찾기 칸이 이름 바로 오른쪽에(2026-11-06) */
-    const find = AG.covOpen ? `<input type="text" class="adm-input ag-cov-find" id="agCovQ" placeholder="동네 찾기 예 검암동" value="${esc(AG.covQ || '')}">` : '';
-    /* 업데이트 시각 · 목록보기는 오른쪽 끝 — 목록보기 끝 = 아래 표 오른쪽 끝 */
-    return `<div class="ag-covbox"><div class="ag-cov"><small class="ag-covttl">읍면동 수집데이터 리스트</small>${find}${sum}<span class="sx-qtail">${metaHtml}${btn}</span></div>${list}</div>`;   /* 이름 줄 + 표를 둥근 상자 하나로 */
-  }
   /* 모을 물건 대기열 — 도우미가 사건마다 탱크옥션 검색 → 상세 → 인근매각사례를 끝까지 모으고 대기열에서 뺀다(agent/queue).
      [대기열수집]을 누르면 선정물건 중 아직 안 모은 동네(종류까지 같은)의 사건을 동네마다 하나씩 먼저 올린다 */
   const AG_SIDO = { 서울특별시: '서울', 부산광역시: '부산', 대구광역시: '대구', 인천광역시: '인천', 광주광역시: '광주', 대전광역시: '대전', 울산광역시: '울산', 세종특별자치시: '세종', 경기도: '경기', 강원특별자치도: '강원', 강원도: '강원', 충청북도: '충북', 충청남도: '충남', 전북특별자치도: '전북', 전라북도: '전북', 전라남도: '전남', 경상북도: '경북', 경상남도: '경남', 제주특별자치도: '제주' };
@@ -9067,8 +9126,8 @@ span.cal-day.has { cursor: help; }
     const dongChips = AG.queue.filter((q) => q.dong).map((q) => `<span class="ag-cov-chip">${esc(q.level === 'sgg' || q.level === 'sido' ? `${q.dong} 전체` : q.dong)} <i>${esc(q.kind || '동 전체')}</i><button type="button" class="ag-q-x" data-act="ag-q-del" data-v="${esc(agQid(q))}" aria-label="빼기">×</button></span>`).join('');
     const caseChips = AG.queue.filter((q) => !q.dong).map((q) => `<span class="ag-cov-chip">${esc(q.case)}${q.addr || q.kind ? ` <i>${esc([q.addr ? agRegionOf(q.addr) : '', q.kind || ''].filter(Boolean).join(' · '))}</i>` : ''}<button type="button" class="ag-q-x" data-act="ag-q-del" data-v="${esc(q.case)}" aria-label="빼기">×</button></span>`).join('');
     /* 마이데이터수집 인근매각사례 칸(2026-12-04 시안) — 지역으로 · 사건번호로 두 줄, 추가는 고른 동 · 넣은 사건번호를 한 번에 올린다. 올린 것(알약)은 그 아래 */
-    const rows = `<div class="dc-row dc-reg"><span class="dc-lab">지역으로</span>${regionSelects(AG.reg, 'ag-reg', AG.reg.kind)}</div>`
-      + (AG_CASE_ADD ? `<div class="dc-row"><span class="dc-lab">사건번호로</span><input type="text" class="adm-input dc-grow${AG.qDraft ? ' filled' : ''}" id="agQIn" placeholder="사건번호 입력" maxlength="30" value="${esc(AG.qDraft)}">${AG_ADD_BTN}</div>` : `<div class="dc-row">${AG_ADD_BTN}</div>`);
+    const rows = `<div class="dc-row dc-reg"><span class="dc-lab">지역</span>${regionSelects(AG.reg, 'ag-reg', AG.reg.kind)}</div>`
+      + (AG_CASE_ADD ? `<div class="dc-row"><span class="dc-lab">사건번호</span><input type="text" class="adm-input dc-grow${AG.qDraft ? ' filled' : ''}" id="agQIn" placeholder="사건번호 입력" maxlength="30" value="${esc(AG.qDraft)}">${AG_ADD_BTN}</div>` : `<div class="dc-row">${AG_ADD_BTN}</div>`);
     const chips = dongChips + caseChips;
     return `${rows}${chips ? `<div class="dc-chips">${chips}</div>` : ''}`;
   }
@@ -9130,7 +9189,7 @@ span.cal-day.has { cursor: help; }
     const el = $('agPanel'); if (!el || !agSaleOpen()) return;
     if (!force && sxHoldPick(el, () => agPaint())) return;
     /* 사건번호 입력칸 — 다시 그려도 쓰던 글자 · 커서는 그대로 */
-    const act = document.activeElement; const fid = act && ['agQIn', 'agCovQ', 'specIn', 'dlDong', 'dlFrom', 'dlTo'].includes(act.id) ? act.id : ''; const qs = fid ? act.selectionStart : 0;
+    const act = document.activeElement; const fid = act && ['agQIn', 'clQ', 'specIn', 'dlFrom', 'dlTo'].includes(act.id) ? act.id : ''; const qs = fid ? act.selectionStart : 0;
     el.outerHTML = agPanelHtml();
     const ni = fid && $(fid); if (ni) { ni.focus(); try { ni.setSelectionRange(qs, qs); } catch (e) { /* 그만 */ } }
   }
@@ -9244,22 +9303,17 @@ span.cal-day.has { cursor: help; }
   function specListHtml() {
     const T = CLOUD.T; if (!T || !T.specRows) return '';
     specListStart();
-    const rows = T.specRows(SP.heads, 20);
+    const rows = T.specRows(SP.heads, 1000);
     const note = SP.note && Date.now() - SP.noteAt < 6000 ? `<p class="ag-spec-note" role="status">${esc(SP.note)}</p>` : '';
     /* 진행 — 마이가 명세서를 받는 동안은 마이 진행(N / M), 쉬는 동안 보낼 차례인 요청이 있으면 대기 건수. 막대 자리는 늘 둔다(흔들림 없게) */
-    const st = AG.status || {}; const run = !!st.busy && st.target === '법원 매각물건명세서'; const pr = run && st.prog && st.prog.n > 0 ? st.prog : null;
+    const st = AG.status || {}; const run = agRunBox() === 'spec'; const pr = run && st.prog && st.prog.n > 0 ? st.prog : null;
     const wait = rows.filter((r) => r.state === 'wait').length; const going = rows.filter((r) => r.state === 'run').length;
     const ptxt = run ? (pr ? `${(pr.i + 1).toLocaleString('ko-KR')} / ${pr.n.toLocaleString('ko-KR')} 받는 중 · 법원경매정보` : '받기 시작')
       : wait || going ? `${going ? `보냄 ${going.toLocaleString('ko-KR')}건` : ''}${going && wait ? ' · ' : ''}${wait ? `대기 ${wait.toLocaleString('ko-KR')}건 · 마이가 쉬면 보냅니다` : ''}` : '받는 것 없음';
     const prog = `<div class="ag-spec-prog"><span class="sx-bar"><b style="width:${pr ? Math.min(100, Math.round(((pr.i + 1) / pr.n) * 100)) : 0}%"></b></span><span class="num">${ptxt}</span></div>`;
-    const list = rows.length ? `<div class="dc-spec-wrap"><table class="it-table dc-mini dc-spec"><colgroup><col style="width:118px"><col><col style="width:84px"><col style="width:84px"></colgroup><thead><tr><th>사건번호</th><th>물건</th><th>상태</th><th>요청</th></tr></thead><tbody>${rows.map((r) => {
-      const it = r.id ? byId(r.id) : null; const name = it ? [it.addr, it.bld].filter(Boolean).join(' ') : '';
-      return `<tr><td class="num">${esc(r.key.replace('-', '타경'))}</td><td class="dc-ell" title="${esc(name)}">${esc(name || '-')}</td>`
-        + `<td>${r.state === 'ok' ? `<button type="button" class="ag-spec-st ok dc-open" data-act="spec-open" data-v="${esc(r.key)}" data-tip="받은 명세서 열기" data-tip-pos="top">${esc(r.text)}</button>` : `<span class="ag-spec-st ${r.state}">${esc(r.text)}</span>`}</td><td class="num">${spTime(r.at)}</td></tr>`;
-    }).join('')}</tbody></table></div>` : '<p class="ag-report-none">물건을 등록하거나 권리분석 매물명세 칸이 비면 저절로 요청합니다.</p>';
-    return `<section class="dc-card dc-box ag-spec" aria-label="매각물건명세서"><h2 class="dc-h">매각물건명세서<small>운영진 물건 · 법원경매정보</small></h2>`
-      + `<div class="dc-row"><span class="dc-lab">사건번호로</span><input type="text" class="adm-input dc-grow${SP.draft ? ' filled' : ''}" id="specIn" placeholder="사건번호 입력" maxlength="40" value="${esc(SP.draft)}"><button type="button" class="ag-btn ag-add-main" data-act="spec-req" ${SP.busy ? 'disabled' : ''}>요청</button></div>`
-      + `${prog}${note}${list}<p class="dc-where">물건 등록 · 매물명세 칸이 비면 자동으로 요청 → 받으면 그 칸에 붙음</p></section>`;
+    return `<section class="dc-card dc-box ag-spec${agManualRun() === 'spec' ? ' is-run' : ''}" aria-label="매각물건명세서"><h2 class="dc-h">매각물건명세서<small>운영진 물건 · 법원경매정보</small></h2>`
+      + `<div class="dc-row"><span class="dc-lab">사건번호</span><input type="text" class="adm-input dc-grow${SP.draft ? ' filled' : ''}" id="specIn" placeholder="사건번호 입력" maxlength="40" value="${esc(SP.draft)}"><button type="button" class="ag-btn ag-add-main" data-act="spec-req" ${SP.busy ? 'disabled' : ''}>요청</button></div>`
+      + `${prog}${note}<p class="dc-where">물건 등록 · 매물명세 칸이 비면 자동으로 요청 → 받으면 그 칸에 붙음. 요청 목록은 아래 수집 목록</p></section>`;
   }
   async function specRequest() {
     const T = CLOUD.T; if (!T || !T.requestSpecCase || SP.busy) return;
@@ -11449,6 +11503,8 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'ag-q-add': agQueueAdd(); break;
       case 'spec-req': void specRequest(); break;
       case 'dl-cmd': void dlSend(v); break;
+      case 'cl-tab': if (CL_TABS.some(([k]) => k === v) && CL.tab !== v) { CL.tab = v; try { localStorage.setItem(CL_KEY, v); } catch (err) { /* 그만 */ } agPaint(true); } break;   /* 수집 목록 탭 */
+      case 'cl-sort': { const o = CL.sort[CL.tab]; if (o.k === v) o.desc = !o.desc; else { o.k = v; o.desc = v === 'at' || v === 'date' || v === 'n'; } agPaint(true); break; }   /* 머리글 정렬 ▲▼ */
       case 'go-collect': S.marketTab = 'collect'; if (S.route === 'market') { writeHash(true); renderSubTabs(); renderMarket(); toTop(); } else go('market'); break;   /* 자료가 없으면 — 시장분석 › 마이데이터수집으로 */   /* 기일목록받기 · 조회수받기(2026-12-04) */
       case 'ag-mai': void agMai(v); break;   /* 마이 다시시작 · 대기 · 실행 */
       case 'spec-open': specOpen(v); break;
@@ -11456,7 +11512,6 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'ag-reg-kind': AG.reg.kind = t.dataset.v; try { localStorage.setItem(AG_REG_KEY, JSON.stringify(AG.reg)); } catch (err) { /* 그만 */ } agPaint(); break;
       case 'slow-reload': location.reload(); break;
       case 'slow-relogin': try { localStorage.removeItem('ta.web.in'); } catch (err) { /* 그만 */ } location.replace('/web?login=1'); break;   /* 새로 열고 로그인 창부터 */
-      case 'ag-cov-open': AG.covOpen = !AG.covOpen; agPaint(); if (AG.covOpen) { const i = $('agCovQ'); if (i) i.focus(); } break;
       case 'ag-stop': if (AG.on) { void CLOUD.T.sendAgentStop(AG.uid).then(() => { AG.note = '중지 요청을 보냈습니다 — 지금 페이지까지 저장합니다.'; AG.noteAt = Date.now(); agPaint(); }).catch(() => {}); } break;
       case 'go-trip': go('trip'); break;
       /* 펼침 메뉴의 항목(data-name)을 누르면 그 하위 탭으로 바로 연다 */
@@ -11670,10 +11725,9 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
     if (e.target.id === 'q') { S.q = e.target.value; renderToolbar(); renderContent(); return; }
     if (e.target.id === 'agQIn') { AG.qDraft = e.target.value; e.target.classList.toggle('filled', !!e.target.value); return; }
     if (e.target.id === 'specIn') { SP.draft = e.target.value; e.target.classList.toggle('filled', !!e.target.value); return; }
-    if (e.target.id === 'dlDong') { DL.dong = e.target.value; dlSave(); e.target.classList.toggle('filled', !!e.target.value); return; }   /* 마이데이터수집 기일목록 · 조회수 — 동 */
     if (e.target.dataset && e.target.dataset.rk) { sxRangeInput(e.target); return; }
     if (e.target.id === 'sxSim') { SXM.sim = Number(e.target.value); const v = $('sxSimV'); if (v) v.textContent = `${SXM.sim}%`; const d = $('sxSimD'); if (d && CLOUD.T && CLOUD.T.simDefText) d.textContent = CLOUD.T.simDefText(SXM.sim); return; }
-    if (e.target.id === 'agCovQ') { AG.covQ = e.target.value; const tb = $('agCovBody'); if (tb) tb.innerHTML = agCovRows(); return; }
+    if (e.target.id === 'clQ') { CL.q[CL.tab] = e.target.value; e.target.parentElement.classList.toggle('on', !!e.target.value); const tb = $('clBody'); if (tb) tb.innerHTML = clBody(); return; }   /* 수집 목록 찾기 */
   });
   document.addEventListener('change', (e) => {
     if (e.target.id === 'pdfInput') { const fs = [...(e.target.files || [])]; e.target.value = ''; parseFiles(fs); return; }
@@ -11699,7 +11753,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       try { localStorage.setItem(AG_REG_KEY, JSON.stringify(AG.reg)); } catch (err) { /* 그만 */ }
       agPaint(true); return;
     }
-    if (['dlCourt', 'dlFrom', 'dlTo', 'dlDong'].includes(e.target.id)) { DL[{ dlCourt: 'court', dlFrom: 'from', dlTo: 'to', dlDong: 'dong' }[e.target.id]] = e.target.value; dlSave(); agPaint(true); return; }   /* 마이데이터수집 기일목록 · 조회수 — 법원 · 기간 · 동(2026-12-04) */
+    if (['dlCourt', 'dlFrom', 'dlTo'].includes(e.target.id)) { DL[{ dlCourt: 'court', dlFrom: 'from', dlTo: 'to' }[e.target.id]] = e.target.value; dlSave(); agPaint(true); return; }   /* 마이데이터수집 기일목록 · 조회수 — 법원 · 기간 · 동(2026-12-04) */
     if (e.target.dataset && e.target.dataset.act === 'ag-lot') { agLotSel = e.target.value; try { localStorage.setItem(AG_LOT_KEY, agLotSel); } catch (err) { /* 그만 */ } agPaintTable(true); return; }
   });
   document.addEventListener('keydown', (e) => {

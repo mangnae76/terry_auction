@@ -423,22 +423,6 @@ export const loadDayListHeads = async (from: string, to: string): Promise<DayLis
   }
   return (await loadDayListsRange(from, to)).map((d) => ({ date: d.date, court: d.court, dept: d.dept, by: d.by, at: d.at }));
 };
-/** 그 동 조회수 사건 수 · 마지막으로 받은 때(ms) */
-export const loadHitHeads = async (dong: string): Promise<{ n: number; at: number }> => {
-  if (await viaSb()) {
-    const sb = await sbClient(); let n = 0; let at = 0;
-    for (let off = 0; ; off += 1000) {
-      const { data, error } = await sb.from('mai_docs').select('path,at:data->>at').like('path', 'saleData/dayList/hits/%').eq('data->>dong', dong).order('path').range(off, off + 999);
-      if (error) throw new Error(error.message);
-      const rows = (data ?? []) as Array<Record<string, unknown>>;
-      n += rows.length; rows.forEach((r) => { at = Math.max(at, atTxt(r.at)); });
-      if (rows.length < 1000) break;
-    }
-    return { n, at };
-  }
-  const hs = await loadHits(dong);
-  return { n: hs.length, at: Math.max(0, ...hs.map((h) => h.at)) };
-};
 
 /* ===== 예상 매도가 2 — 운영진이 알아본 매도 가능 가격 · 고른 칸(1 계산 · 2 직접), 사건 열쇠마다 한 문서 map(2026-11-20 사용자 저가매수 · 관심물건 시안) ===== */
 export type Sale2 = { p: number; use: 1 | 2 };
