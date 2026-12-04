@@ -885,7 +885,15 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
 .dc .dc-chip.bad { background: #fdecec; color: #e03131; }
 .dc .dc-pg { flex: 0 0 64px; font-size: 12px; color: var(--blue); font-weight: 700; font-variant-numeric: tabular-nums; }
 .dc .dc-rep { word-break: keep-all; font-variant-numeric: tabular-nums; }
-.dc .dc-rep .dc-no { color: #dc2626; font-weight: 400; }   /* 정해 둔 것(DB 안 넣음 등) — 빨간 글, 굵기 없음 */
+.dc .dc-rep .dc-no { color: #dc2626; font-weight: 400; }
+.dc .dc-dupc { word-break: keep-all; }
+.dc .dc-sched tr.dc-grp > th { padding: 8px 12px; background: var(--band); color: var(--text); font-size: 14px; font-weight: 700; text-align: left; cursor: default; }   /* 전체 탭 묶음 머리 줄 — 자동 · 자동화할것 · 볼때만 · 한번받음 */
+.dc .dc-sched tr.dc-grp > th small { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.dc .dc-sched tr.dc-grp > th .n { margin-left: 8px; font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dc .dc-dup { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #fff4e5; color: #c2410c; font-size: 12px; font-weight: 400; line-height: 20px; white-space: nowrap; }   /* 데이터겹침 칩 */
+.dc .dc-dupc .dc-scope { display: block; margin-top: 3px; }
+.dc .dc-spec { margin-left: 6px; padding: 0 7px; height: 20px; border: 1px solid #c9d6f5; border-radius: 6px; background: var(--surface); color: #2b6df3; font-size: 12px; font-weight: 400; vertical-align: 1px; cursor: pointer; }   /* 명세 — 창으로 */
+.dc .dc-spec:hover { background: #eef4ff; }   /* 정해 둔 것(DB 안 넣음 등) — 빨간 글, 굵기 없음 */
 .dc .dc-tag.bad { background: #fff5f5; color: #e03131; }
 /* 3 일마다 세 칸 */
 .dc .dc-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
@@ -7047,6 +7055,32 @@ span.cal-day.has { cursor: help; }
     const d = window.TAPdf && window.TAPdf.legalDoc ? window.TAPdf.legalDoc(k) : null;
     return d ? d.html : '<p>글을 불러오지 못했습니다 — 새로고침 뒤 다시 열어 주세요.</p>';
   } }]));
+  /* 국토부 실거래 명세 — 공공데이터 › 실거래 줄 [명세](2026-12-04 사용자). 코드(jobs/trade-nightly · publicDataApi.ts)에서 확인한 것만 */
+  DOCS.tradeSpec = { title: '국토부 실거래 명세', body: () => `
+    <h3>받는 곳 · 때 · 범위</h3>
+    <ul><li>국토교통부 실거래가 공개 API 9종(공공데이터포털) — 중계 서버가 키를 붙인다</li>
+    <li>매일 새벽 1시 17분 GitHub 자동 일(늦을 수 있음)</li>
+    <li>서울 · 인천 · 경기 모든 시군구 × 9종 + 선정물건 지역</li>
+    <li>이번 달 포함 37달(3년). 달이 끝나고 60일 지나면 확정 — 그 달은 다시 받지 않는다</li>
+    <li>저장: DB(Supabase) 실거래 달 묶음 — 시군구 × 종류 × 달 한 묶음, API 칸을 그대로</li></ul>
+    <h3>API 9종</h3>
+    <table class="it-table dc-spec-t"><thead><tr><th>종류</th><th>매매</th><th>전월세</th></tr></thead><tbody>
+      <tr><td>아파트</td><td>받음</td><td>받음</td></tr>
+      <tr><td>연립 · 다세대</td><td>받음</td><td>받음</td></tr>
+      <tr><td>오피스텔</td><td>받음</td><td>받음</td></tr>
+      <tr><td>단독 · 다가구</td><td>받음</td><td>받음</td></tr>
+      <tr><td>상업업무용</td><td>받음</td><td>없음</td></tr></tbody></table>
+    <h3>화면이 쓰는 칸</h3>
+    <ul><li>위치 — 법정동 · 지번 · 도로명 · 시군구</li>
+    <li>계약 — 계약일(연 · 월 · 일) · 거래금액 · 거래유형(중개 · 직거래) · 계약해제 여부와 날짜 · 등기일</li>
+    <li>전월세 — 보증금 · 월세</li>
+    <li>건물 — 단지명 · 건물명 · 오피스텔명 · 주택유형 · 동 · 층 · 건축년도</li>
+    <li>면적 — 전용면적(단독 · 상업은 건물면적 · 대지면적 · 연면적)</li>
+    <li>그 밖 — 중개사 시군구</li></ul>
+    <h3>없는 것</h3>
+    <ul><li>호수 — 층까지만 온다</li><li>매수 · 매도한 사람</li></ul>
+    <h3>겹침</h3>
+    <ul><li>건축년도 — 건축물대장 연식 · 노후도와 같은 자료</li></ul>` };
   window.addEventListener('myturn:doc', (e) => { if (DOCS[e.detail]) { S.pop = ''; S.modal = { kind: 'doc', v: e.detail }; renderModal(); } });   /* 고객센터 › 약관 및 정책 */
   /* 알림 창 제목 앞 빨간 삼각형 느낌표 — 앱 확인창(AppConfirm)의 'warn' 과 같은 그림 */
   const WARN_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M10.3 3.9 1.8 18.5A2 2 0 0 0 3.5 21.5h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" fill="#d64545"/><path d="M12 9v5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.25" fill="#fff"/></svg>';
@@ -8952,9 +8986,9 @@ span.cal-day.has { cursor: help; }
   /* 자동 일정 및 보고(2026-12-04 사용자 '간단하게') — 시간 | 일(밑에 범위 작게) | 현황 칩(+ 진행 N/M) | 보고(그 일의 최근 한 줄). k 는 마이 보고 꼬리표, p 는 예전 보고 앞머리 */
   const AG_SCHED = [
     { k: '2년치', p: '2년치 채우기', time: '새벽 1~6시', job: '인근매각사례 2년치', scope: '서울 · 인천 · 경기 249곳 → 그 밖 지역 519곳 · 하룻밤 10곳', store: 'DB', storeSub: '매각사례' },
-    { k: '기일', p: '기일목록 · 조회수', time: '아침 7시', job: '기일목록 · 조회수', scope: '서울 · 인천 · 경기 16개 법원만 · 전날 기일 · 법원 달력 숫자 포함', store: 'DB', storeSub: '기일목록 · 조회수 · 달력' },
+    { k: '기일', p: '기일목록 · 조회수', time: '아침 7시', dup: '응찰자 수 — 매각사례 응찰 칸과 같은 값', job: '기일목록 · 조회수', scope: '서울 · 인천 · 경기 16개 법원만 · 전날 기일 · 법원 달력 숫자 포함', store: 'DB', storeSub: '기일목록 · 조회수 · 달력' },
     { k: '매일', p: '매일 받기', time: '아침 10시', job: '인근매각사례 매일', scope: '서울 · 인천 · 경기 249곳 + 2년치 끝낸 그 밖 지역 · 전날 매각분', store: 'DB', storeSub: '매각사례' },
-    { k: '응찰', p: '응찰', time: '매각사례 받은 뒤', job: '응찰자 수 채우기', scope: '새로 받은 매각사례의 응찰자 수 빈칸', store: 'DB', storeSub: '매각사례 응찰 칸' },   /* 2년치 · 매일 끝에 저절로(2026-12-04) */
+    { k: '응찰', p: '응찰', time: '매각사례 받은 뒤', dup: '응찰자 수 — 기일목록(낙찰가예측)에도 있음 · 그 값을 먼저 쓰고 없는 것만 상세 페이지에서', job: '응찰자 수 채우기', scope: '새로 받은 매각사례의 응찰자 수 빈칸', store: 'DB', storeSub: '매각사례 응찰 칸' },   /* 2년치 · 매일 끝에 저절로(2026-12-04) */
     { k: '명세서', p: '명세서', time: '등록 즉시', job: '매각물건명세서', scope: '운영진이 등록한 물건 · 등록 즉시', store: 'DB', storeSub: '명세서 → 물건 매물명세 칸' },
   ];
   /* 마이 자동 일 머리말(run_tag) — '2년치 3/10곳 · ' · '2026.12.03 기일목록 5/16법원 · ' · '2026.12.03 매각분 · '(예전 '2년치(2024.12.04 ~) · ' 도) */
@@ -8985,7 +9019,7 @@ span.cal-day.has { cursor: help; }
      처음엔 정해 둔 순서 그대로, 고른 정렬은 이 브라우저에 남긴다. 빈 칸('-')은 늘 아래 */
   const DS_KEY = 'ta.web.dc.sort';
   const DS = (() => { try { return JSON.parse(localStorage.getItem(DS_KEY) || '{}') || {}; } catch (e) { return {}; } })();
-  const DS_COLS = ['받는시간', '일', '저장', '현황', '보고'];
+  const DS_COLS = ['받는시간', '일', '저장', '현황', '보고', '겹침'];
   function dcHeadHtml(t) {
     const o = DS[t] || {};
     return `<thead><tr>${DS_COLS.map((n, i) => `<th scope="col" data-act="dc-sort" data-t="${t}" data-v="${i}"${o.k === i ? ` aria-sort="${o.desc ? 'descending' : 'ascending'}"` : ''}>${n}<i class="sdir${o.k === i ? ' on' : ''}" aria-hidden="true">${o.k === i && !o.desc ? '▲' : '▼'}</i></th>`).join('')}</tr></thead>`;
@@ -8997,6 +9031,10 @@ span.cal-day.has { cursor: help; }
     keyed.sort((a, b) => (!a.v !== !b.v ? (a.v ? -1 : 1) : ((o.desc ? -1 : 1) * a.v.localeCompare(b.v, 'ko', { numeric: true })) || a.i - b.i));
     return keyed.map((x) => x.h).join('');
   }
+  /* 겹침 칸(2026-12-04 사용자) — 같은 자료가 다른 줄(MyAgent · 공공데이터)에도 있으면 '데이터겹침' 칩 + 어디와 겹치는지 */
+  const dcDupCell = (j) => (j.dup ? `<span class="dc-dup">데이터겹침</span><small class="dc-scope">${esc(j.dup)}</small>` : '-');
+  /* 명세 — 받는 칸 · 범위를 창으로(실거래부터, 2026-12-04 사용자) */
+  const dcSpecBtn = (j) => (j.spec ? `<button type="button" class="dc-spec" data-act="doc" data-v="${j.spec}">명세</button>` : '');
   function dcSortSet(t, k) {
     const o = DS[t] || {}; DS[t] = o.k === k ? { k, desc: !o.desc } : { k, desc: true };
     try { localStorage.setItem(DS_KEY, JSON.stringify(DS)); } catch (e) { /* 이 창에서만 */ }
@@ -9013,11 +9051,11 @@ span.cal-day.has { cursor: help; }
       const chip = (cur === j.k ? '<span class="dc-chip run">진행중</span>' : stop ? '<span class="dc-chip bad">멈춤</span>' : last && last.d === today ? '<span class="dc-chip ok">완료</span>' : '<span class="dc-chip wait">진행예정</span>')
         + `<span class="dc-pg">${esc(g)}</span>`;
       const line = last ? `${agYmd(last.d)} · ${String(last.t || '')}` : '-';
-      return `<tr class="${cur === j.k ? 'is-run' : ''}"><td>${j.time}</td><td><b class="dc-job">${j.job}</b><small class="dc-scope">${j.scope}</small></td><td><b class="dc-job">${j.store || '-'}</b><small class="dc-scope">${j.storeSub || ''}</small></td><td><div class="dc-st">${chip}</div></td><td class="dc-rep" title="${esc(line)}">${esc(line)}</td></tr>`;   /* 저장 — 어디에 쌓이는지(2026-12-04 사용자) */
+      return `<tr class="${cur === j.k ? 'is-run' : ''}"><td>${j.time}</td><td><b class="dc-job">${j.job}</b>${dcSpecBtn(j)}<small class="dc-scope">${j.scope}</small></td><td><b class="dc-job">${j.store || '-'}</b><small class="dc-scope">${j.storeSub || ''}</small></td><td><div class="dc-st">${chip}</div></td><td class="dc-rep" title="${esc(line)}">${esc(line)}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;   /* 저장 — 어디에 쌓이는지(2026-12-04 사용자) */
     });
     rows = dcSortRows('ag', rows);
     return `<section class="dc-card" aria-label="수집데이터 자동화"><h2 class="dc-h">수집데이터 자동화<small>PC만 켜 두면 MyAgent가 알아서 받습니다</small></h2>`
-      + `<div class="dc-sched"><table class="it-table"><colgroup><col style="width:140px"><col style="width:340px"><col style="width:200px"><col style="width:170px"><col></colgroup>`
+      + `<div class="dc-sched"><table class="it-table"><colgroup><col style="width:140px"><col style="width:340px"><col style="width:200px"><col style="width:170px"><col><col style="width:260px"></colgroup>`
       + `${dcHeadHtml('ag')}<tbody>${rows}</tbody></table></div></section>`;
   }
   /* 기일목록 받기 — 낙찰가예측 · 저가매수에 있던 마이 단추를 여기로 모았다(2026-12-04). 법원 하나씩 · 조회수는 기일목록에 같이 들어온다. 법원 · 기간은 이 브라우저에 남긴다 */
@@ -9225,22 +9263,22 @@ span.cal-day.has { cursor: help; }
   const PD_GH = 'https://api.github.com/repos/mangnae76/terry_auction/actions/workflows/';
   /* k — 살아 있는 현황을 받는 일(GitHub 일 파일 · jobLog 앞머리), st — 살아 있는 자료가 없는 일의 칩 */
   const PD_SCHED = [
-    { grp: 'auto', k: 'trade', file: 'trade-nightly.yml', log: 'trade-', time: '매일 새벽 1시 17분', tsub: 'GitHub · 늦을 수 있음', nm: '실거래', job: '실거래(국토부)', scope: '서울 · 인천 · 경기 시군구 × 모든 종류 · 최근 37달 + 선정물건 지역', store: 'DB', storeSub: '실거래 달 묶음' },
-    { grp: 'auto', k: 'bld', file: 'bld-dong.yml', log: 'bldDong-', time: '매일 새벽 3시', tsub: '매달 1일 바뀐 것만', nm: '건축물대장', job: '건축물대장 동 묶음(세대수 · 가구수 · 엘베 · 주차 · 연식)', scope: '서울 → 인천 → 경기 2,731곳 · 하루 호출 한도로 나눠 받음', store: 'DB', storeSub: '건축물대장 동 묶음' },
+    { grp: 'auto', k: 'trade', file: 'trade-nightly.yml', log: 'trade-', time: '매일 새벽 1시 17분', tsub: 'GitHub · 늦을 수 있음', nm: '실거래', dup: '건축년도 — 건축물대장 연식 · 노후도와 겹침', spec: 'tradeSpec', job: '실거래(국토부)', scope: '서울 · 인천 · 경기 시군구 × 모든 종류 · 최근 37달 + 선정물건 지역', store: 'DB', storeSub: '실거래 달 묶음' },
+    { grp: 'auto', k: 'bld', file: 'bld-dong.yml', log: 'bldDong-', time: '매일 새벽 3시', tsub: '매달 1일 바뀐 것만', nm: '건축물대장', dup: '세대수 · 주차 · 엘베 — 아파트 단지 정보(K-apt) · 연식 — 실거래 건축년도 · 노후도 · 동 목록 — 법정구역 목록', job: '건축물대장 동 묶음(세대수 · 가구수 · 엘베 · 주차 · 연식)', scope: '서울 → 인천 → 경기 2,731곳 · 하루 호출 한도로 나눠 받음', store: 'DB', storeSub: '건축물대장 동 묶음' },
     { grp: 'todo', k: 'zone', time: '분기', tsub: '손으로', job: '상권 · 상가 모인 곳(소상공인)', scope: '서울 · 인천 · 경기 파일', store: '사이트 파일', storeSub: '상가 모인 곳(시도별)' },
-    { grp: 'todo', st: '준비중', time: '준비중', job: '학원가(소상공인 학원)', scope: '파일 만들기 전', store: '사이트 파일', storeSub: '만들기 전' },
-    { grp: 'todo', st: '준비중', time: '받음', tsub: 'DB 넣기 전', job: '입지 시설(학교 · 공원 · 버스정류장)', scope: '전국 파일', store: '이 PC 파일', storeSub: 'DB 넣기 전' },
-    { grp: 'todo', st: '신청필요', time: '신청필요', job: '지번 위치(위치정보요약DB)', scope: '본인인증 신청 뒤', store: 'DB', storeSub: '신청 뒤' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', job: '공시가격 호실 목록(브이월드)', scope: '건물 열 때 하나씩', store: 'DB', storeSub: '건물마다 · 브라우저 사본' },
+    { grp: 'todo', st: '준비중', time: '준비중', dup: '학원 — 입지 주변 시설 검색(카카오 학원)과 겹침', job: '학원가(소상공인 학원)', scope: '파일 만들기 전', store: '사이트 파일', storeSub: '만들기 전' },
+    { grp: 'todo', st: '준비중', time: '받음', tsub: 'DB 넣기 전', dup: '학교 · 공원 · 정류장 — 입지 주변 시설 검색(카카오)과 겹침', job: '입지 시설(학교 · 공원 · 버스정류장)', scope: '전국 파일', store: '이 PC 파일', storeSub: 'DB 넣기 전' },
+    { grp: 'todo', st: '신청필요', time: '신청필요', dup: '좌표 — 주소 → 좌표(카카오)와 겹침', job: '지번 위치(위치정보요약DB)', scope: '본인인증 신청 뒤', store: 'DB', storeSub: '신청 뒤' },
+    { grp: 'view', st: '볼때만', time: '볼 때만', dup: '호실 · 전용면적 — 공급면적 호실별 전유공용(건축HUB)과 겹침', job: '공시가격 호실 목록(브이월드)', scope: '건물 열 때 하나씩', store: 'DB', storeSub: '건물마다 · 브라우저 사본' },
     { grp: 'once', st: '완료', time: '미리 계산', job: '경사도', scope: 'DB', store: 'DB', storeSub: '미리 계산한 칸' },
     /* 볼 때만 받는 공공 · 외부 API 도 다 적는다(2026-12-04 사용자 '다 넣어') */
-    { grp: 'view', st: '볼때만', time: '볼 때만', job: '공급면적 호실별 전유공용(건축HUB)', scope: '건물 열 때 하나씩', store: 'DB', storeSub: '건물마다' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', job: '아파트 단지 정보(국토부 K-apt)', scope: '단지 열 때 · 세대수 · 주차 · 승강기', store: '브라우저', storeSub: '30일 사본' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', note: 'DB 안 넣음 — 서울 · 인천 · 경기 다 받으면 수 GB · 브이월드 호출 10만 번 넘음. 본 곳만 브라우저 30일(12-02 결정)', job: '노후도 필지 · 건물 연도(브이월드)', scope: '지도 노후도 켤 때', store: '브라우저', storeSub: 'DB 없음' },
+    { grp: 'view', st: '볼때만', time: '볼 때만', dup: '호실 · 전용면적 — 공시가격 호실 목록(브이월드)과 겹침', job: '공급면적 호실별 전유공용(건축HUB)', scope: '건물 열 때 하나씩', store: 'DB', storeSub: '건물마다' },
+    { grp: 'view', st: '볼때만', time: '볼 때만', dup: '세대수 · 주차 · 승강기 — 건축물대장 동 묶음과 겹침', job: '아파트 단지 정보(국토부 K-apt)', scope: '단지 열 때 · 세대수 · 주차 · 승강기', store: '브라우저', storeSub: '30일 사본' },
+    { grp: 'view', st: '볼때만', time: '볼 때만', note: 'DB 안 넣음 — 서울 · 인천 · 경기 다 받으면 수 GB · 브이월드 호출 10만 번 넘음. 본 곳만 브라우저 30일(12-02 결정)', dup: '건물 연도 — 건축물대장 연식 · 실거래 건축년도와 겹침', job: '노후도 필지 · 건물 연도(브이월드)', scope: '지도 노후도 켤 때', store: '브라우저', storeSub: 'DB 없음' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '동 경계 · 필지 · 지적도(브이월드)', scope: '지도 볼 때', store: 'DB', storeSub: '동 경계 180일 · 브라우저 30일' },
-    { grp: 'view', st: '볼때만', time: '필요할 때', job: '법정구역 목록 시군구 · 동(브이월드)', scope: '지역 고를 때', store: 'DB', storeSub: '180일 · 브라우저 30일' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', job: '입지 주변 시설 검색(카카오)', scope: '입지 열 때 · 역 · 학교 · 학원 등', store: 'DB', storeSub: '입지비교 단지 30일 · 브라우저 30일' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', job: '주소 → 좌표(카카오)', scope: '주소마다', store: '브라우저', storeSub: '사본 · 일부 DB' },
+    { grp: 'view', st: '볼때만', time: '필요할 때', dup: '동 목록 — 건축물대장 동 목록 파일과 겹침', job: '법정구역 목록 시군구 · 동(브이월드)', scope: '지역 고를 때', store: 'DB', storeSub: '180일 · 브라우저 30일' },
+    { grp: 'view', st: '볼때만', time: '볼 때만', dup: '학교 · 공원 · 정류장 — 입지 시설(공공 파일) · 학원 — 학원가와 겹침', job: '입지 주변 시설 검색(카카오)', scope: '입지 열 때 · 역 · 학교 · 학원 등', store: 'DB', storeSub: '입지비교 단지 30일 · 브라우저 30일' },
+    { grp: 'view', st: '볼때만', time: '볼 때만', dup: '좌표 — 지번 위치(위치정보요약DB)와 겹침', job: '주소 → 좌표(카카오)', scope: '주소마다', store: '브라우저', storeSub: '사본 · 일부 DB' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '용도지역 · 상업지 거리(브이월드)', scope: '입지 열 때 · 주변 시설과 같이', store: 'DB', storeSub: '30일 · 브라우저 30일' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '단지형 빌라 동 자리(브이월드 도로명 건물)', scope: '건물 열 때', store: 'DB', storeSub: '180일 · 브라우저 30일' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '개별공시지가(브이월드)', scope: '부가세 계산기 열 때', store: 'DB', storeSub: '400일 · 브라우저 400일' },
@@ -9354,18 +9392,22 @@ span.cal-day.has { cursor: help; }
     const time = `${j.time}${j.tsub ? `<small class="dc-scope">${j.tsub}</small>` : ''}`;
     const rep = j.note ? `<span class="dc-no">${esc(j.note)}</span>` : esc(line);   /* 정해 둔 것(DB 안 넣음 등)은 빨간 글로 · 까닭까지(2026-12-04 사용자) */
     if (j.note) tip = j.note;
-    return `<tr class="${cls}"><td>${time}</td><td><b class="dc-job">${j.job}</b><small class="dc-scope">${j.scope}</small></td><td><b class="dc-job">${j.store}</b><small class="dc-scope">${j.storeSub}</small></td><td><div class="dc-st">${chip}<span class="dc-pg">${esc(g)}</span></div></td><td class="dc-rep" title="${esc(tip || line)}">${rep}</td></tr>`;
+    return `<tr class="${cls}"><td>${time}</td><td><b class="dc-job">${j.job}</b>${dcSpecBtn(j)}<small class="dc-scope">${j.scope}</small></td><td><b class="dc-job">${j.store}</b><small class="dc-scope">${j.storeSub}</small></td><td><div class="dc-st">${chip}<span class="dc-pg">${esc(g)}</span></div></td><td class="dc-rep" title="${esc(tip || line)}">${rep}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;
   }
   /* 묶음은 상자 탭으로(2026-12-04 사용자 '탭으로 나눠') — 수집목록과 같은 폴더 꼴 탭, 고른 탭은 이 브라우저에 남긴다 */
   const PDG_KEY = 'ta.web.public.grp';
-  let PDG = (() => { try { const v = localStorage.getItem(PDG_KEY); return PD_GRPS.some(([g]) => g === v) ? v : 'auto'; } catch (e) { return 'auto'; } })();
+  /* 전체(맨 왼쪽, 2026-12-04 사용자) — 모든 줄을 묶음 머리 줄로 나눠 한 표에 */
+  const PDG_TABS = [['all', '전체', '모든 자료 · 묶음별로'], ...PD_GRPS];
+  let PDG = (() => { try { const v = localStorage.getItem(PDG_KEY); return PDG_TABS.some(([g]) => g === v) ? v : 'all'; } catch (e) { return 'all'; } })();
   function pdSchedHtml() {
-    const [g, , sub] = PD_GRPS.find(([k]) => k === PDG) || PD_GRPS[0];
-    const nav = `<nav class="rr-tabs cl-tabs" role="tablist">${PD_GRPS.map(([k, name]) => `<button type="button" role="tab" class="${k === g ? 'on' : ''}" aria-selected="${k === g}" data-act="pd-grp" data-v="${k}">${name}</button>`).join('')}</nav>`;
-    const js = PD_SCHED.filter((j) => j.grp === g);
+    const [g, , sub] = PDG_TABS.find(([k]) => k === PDG) || PDG_TABS[0];
+    const nav = `<nav class="rr-tabs cl-tabs" role="tablist">${PDG_TABS.map(([k, name]) => `<button type="button" role="tab" class="${k === g ? 'on' : ''}" aria-selected="${k === g}" data-act="pd-grp" data-v="${k}">${name}</button>`).join('')}</nav>`;
+    const body = g === 'all'
+      ? PD_GRPS.map(([k, name, gs]) => { const js = PD_SCHED.filter((j) => j.grp === k); return js.length ? `<tbody><tr class="dc-grp"><th colspan="${DS_COLS.length}" scope="rowgroup">${name}<small>${gs}</small><span class="n">${js.length.toLocaleString('ko-KR')}</span></th></tr>${dcSortRows('pd', js.map(pdRow))}</tbody>` : ''; }).join('')
+      : `<tbody>${dcSortRows('pd', PD_SCHED.filter((j) => j.grp === g).map(pdRow))}</tbody>`;
     return `<section class="dc-tabbox" aria-label="수집데이터 자동화">${nav}<div class="dc-card"><h2 class="dc-h">수집데이터 자동화<small>${sub}</small></h2>`
-      + `<div class="dc-sched"><table class="it-table"><colgroup><col style="width:140px"><col style="width:340px"><col style="width:200px"><col style="width:170px"><col></colgroup>`
-      + `${dcHeadHtml('pd')}<tbody>${dcSortRows('pd', js.map(pdRow))}</tbody></table></div></div></section>`;
+      + `<div class="dc-sched"><table class="it-table"><colgroup><col style="width:140px"><col style="width:340px"><col style="width:200px"><col style="width:170px"><col><col style="width:260px"></colgroup>`
+      + `${dcHeadHtml('pd')}${body}</table></div></div></section>`;
   }
   /* 위 요약 — 자동 일(GitHub) 중 오늘 완료 · 진행중 · 멈춤 */
   function pdTopHtml() {
@@ -11888,7 +11930,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'pd-sort': { const o = PL.sort[PL.tab]; if (o.k === v) o.desc = !o.desc; else { o.k = v; o.desc = ['got', 'all', 'pct', 'n'].includes(v); } pdPaint(); break; }
       case 'pd-refresh': pdLoad(true); pdPaint(); break;   /* GitHub · DB 현황 다시 받기 */
       case 'cl-tab': if (CL_TABS.some(([k]) => k === v) && CL.tab !== v) { CL.tab = v; try { localStorage.setItem(CL_KEY, v); } catch (err) { /* 그만 */ } agPaint(true); } break;   /* 수집 목록 탭 */
-      case 'pd-grp': if (PD_GRPS.some(([k]) => k === v) && PDG !== v) { PDG = v; try { localStorage.setItem(PDG_KEY, v); } catch (err) { /* 그만 */ } pdPaint(); } break;   /* 공공데이터 묶음 탭 */
+      case 'pd-grp': if (PDG_TABS.some(([k]) => k === v) && PDG !== v) { PDG = v; try { localStorage.setItem(PDG_KEY, v); } catch (err) { /* 그만 */ } pdPaint(); } break;   /* 공공데이터 묶음 탭 */
       case 'dc-sort': { dcSortSet(t.dataset.t, Number(v)); if (t.dataset.t === 'pd') pdPaint(); else agPaint(true); break; }
       case 'cl-sort': { const o = CL.sort[CL.tab]; if (o.k === v) o.desc = !o.desc; else { o.k = v; o.desc = v === 'at' || v === 'date' || v === 'n'; } agPaint(true); break; }   /* 머리글 정렬 ▲▼ */
       case 'go-collect': S.marketTab = 'collect'; if (S.route === 'market') { writeHash(true); renderSubTabs(); renderMarket(); toTop(); } else go('market'); break;   /* 자료가 없으면 — 시장분석 › MyAgent으로 */   /* 기일목록받기 · 조회수받기(2026-12-04) */
