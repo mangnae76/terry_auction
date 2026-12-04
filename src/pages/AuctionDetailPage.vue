@@ -100,6 +100,8 @@ import { areaUnit, aptAreaText, toggleAreaUnit } from '../services/areaUnit';
 import { createMapView, type CardItem, type CardLayer, type DotHandle, type MapView } from '../services/mapView';
 import { REGION_GROUPS } from '../services/regionCodes';
 import { auctionsOfDong } from '../services/auctionNear';
+import { createRegionZoomLayer, regionCtxOf } from '../services/regionZoomLayer';
+import { DONG_LEVEL } from '../services/regionZoom';
 import { bldCardHtml, bldComboHtml, bldPopHtml, dongCardHtml, ME_PIN_HTML, pickSide, PIN_UP, TRADE_DOT, type SideDir, unitPerPy, type PopFacts, tmVal, tmYear, lastDealYear } from '../services/tradeMarks';
 import TmBoxOpts from '../components/TmBoxOpts.vue';
 import { geocodeAddress } from '../services/routeOptimizer';
@@ -6452,7 +6454,7 @@ const cmpDrawPickParts = (mv: MapView) => {
       void parcelShapeOf(r.point!.lat, r.point!.lng).then((v) => { cmpParcels.value = { ...cmpParcels.value, [key]: v }; if (v && cmpPicked.value && cmpKeyOf(cmpPicked.value) === key) cmpDrawPick(); });
     }
   });
-  if (pick?.point) {
+  if (pick?.point && cmpLevel.value < DONG_LEVEL) {   // 줌아웃(250m~)이면 입지 선 · 거리 상자는 걷는다(2026-12-04 사용자)
     // 도보 5분 · 10분 원은 뺐다 — 시설 직선 · 거리와 단지 테두리가 같은 걸 더 정확히 보여 준다(2026-11-11 사용자)
     // 조건별 가장 가까운 시설 — 색 상자에 거리만(이름 · 그림은 지도에 이미 있다, 2026-12-02 사용자), 단지와 선으로 잇는다
     pick.places.forEach((p, pi) => {
@@ -6470,6 +6472,14 @@ const cmpDrawPickParts = (mv: MapView) => {
   if (!cmpPickLayer) { cmpPickLayer = mv.cardLayer(5000); cmpPickLayer.onClick(() => { /* 상자 안을 눌러도 닫히지 않게 */ }); }
   cmpPickLayer.set(items);
 };
+/** 줌아웃 지역 카드 · 동 경계 — 손품조사1 · 시세분석 지도와 같은 부품. 숫자는 매매수요 조회 기간 · 종류 · 매매만 */
+const cmpRegZ = shallowRef<ReturnType<typeof createRegionZoomLayer> | null>(null);
+const cmpRegLegend = computed(() => cmpRegZ.value?.legend.value ?? []);
+const cmpRegSync = () => {
+  const z = cmpRegZ.value; const r = supRegion.value; if (!z) return;
+  z.sync(cmpLevel.value, regionCtxOf(r as (typeof r & { lawdCd5?: string }), isApartment.value ? 'apt' : 'villa', cmpScopeMonths.value));
+};
+watch([tmVal, cmpScopeMonths], () => { cmpRegZ.value?.dirty(); cmpRegSync(); });
 const cmpDraw = () => {
   const mv = cmpMv; if (!mv) return;
   mv.clear(); cmpDotH.clear(); cmpCardSpec.clear();
@@ -6506,7 +6516,8 @@ const cmpDraw = () => {
     const nm = cmpEsc(supName.value || '선정물건');
     mv.pin(me, { className: 'cmp-bub me', html: `<div class="cb"><b><span class="nm" title="${nm}">${nm}</span></b><span>선정물건</span></div>`, z: 500, interactive: false });
   }
-  if (!isApartment.value) { cmpSetCards(); cmpDrawDongCards(mv, cmpLevel.value >= CMP_LV_MYDONG ? cmpLevel.value === CMP_LV_MYDONG : null); }
+  if (!isApartment.value) { cmpSetCards(); cmpDrawDongCards(mv, null); }   // 250m 부터는 공통 지역 카드(cmpRegSync)가 대신(2026-12-04 사용자 '손품조사도 같이')
+  cmpRegSync();
   // 낙찰 물건 빨간 점(운영진 · 빌라, 시세분석 낙찰 점과 같은 색 · 크기) — 같은 지번에 비교 건물 점이 있으면 오른쪽으로 비켜 찍는다
   cmpDrawAuc();
   mv.tagged('pick', () => cmpDrawPickParts(mv));
@@ -6531,9 +6542,9 @@ const cmpEnsureMap = async () => {
   // 조회하기 전에도 지도는 먼저 — 선정물건 좌표만 알면 그린다(2026-11-12 사용자)
   if (!cmpMvP && el && (cmpRows.value.some((r) => r.point) || cmpMePt.value)) {
     cmpMapHost = el;
-    cmpMvP = createMapView(el, { zoomControl: 'topright', kakaoTools: true, leaflet: { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.25 } }).then((v) => { cmpMv = v; cmpCardLayer = null; cmpDongLayer = null; cmpPickLayer = null; cmpNearLayer = null; if (v.native) cmpTools.value = markRaw(v.native); v.onClick(() => { if (cmpPopKey) { cmpPopKey = ''; cmpDrawPick(); } });
+    cmpMvP = createMapView(el, { zoomControl: 'topright', kakaoTools: true, leaflet: { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.25 } }).then((v) => { cmpMv = v; cmpRegZ.value = createRegionZoomLayer(v); cmpCardLayer = null; cmpDongLayer = null; cmpPickLayer = null; cmpNearLayer = null; if (v.native) cmpTools.value = markRaw(v.native); v.onClick(() => { if (cmpPopKey) { cmpPopKey = ''; cmpDrawPick(); } });
       const nat = v.native as { k?: { event: { addListener: (t: unknown, e: string, f: () => void) => void } }; map?: { getLevel: () => number } } | undefined;
-      if (nat?.k && nat.map) { const mp = nat.map; cmpLevel.value = mp.getLevel(); nat.k.event.addListener(mp, 'zoom_changed', () => { const lv = mp.getLevel(); const band = (x: number) => (x <= CMP_LV_CARD ? 0 : x === CMP_LV_DOT ? 1 : x === CMP_LV_MYDONG ? 2 : 3); const was = band(cmpLevel.value); cmpLevel.value = lv; if (band(lv) !== was && !isApartment.value) cmpDraw(); }); }
+      if (nat?.k && nat.map) { const mp = nat.map; cmpLevel.value = mp.getLevel(); nat.k.event.addListener(mp, 'zoom_changed', () => { const lv = mp.getLevel(); const band = (x: number) => (x <= CMP_LV_CARD ? 0 : x === CMP_LV_DOT ? 1 : x === CMP_LV_MYDONG ? 2 : 3); const was = band(cmpLevel.value); cmpLevel.value = lv; if (band(lv) !== was && !isApartment.value) cmpDraw(); else cmpRegSync(); }); }
     });
     if (typeof ResizeObserver !== 'undefined') {
       let w0 = 0; let h0 = 0;
@@ -10507,6 +10518,7 @@ if (detailSink) detailSink.value = reactive({ cmpUnitBase, totalAdj, cmpUnitClam
                   <div ref="cmpMapEl" class="cmp-map-in" />
                   <KakaoMapTools v-if="cmpTools" :k="cmpTools.k" :map="cmpTools.map" :boxes="!isApartment" :near="cmpMePoint" :fs="cmpFs ? 'on' : 'off'" @fs="cmpFs = !cmpFs" />
                   <TmBoxOpts v-if="!isApartment" class="tmo" />
+                  <div v-if="cmpRegLegend.length" class="reg-lg" aria-label="동 색 범례"><b>{{ tmVal === 'price' ? '평균 매매가' : '평단가' }}</b><span v-for="l in cmpRegLegend" :key="l.t"><i :style="{ background: l.c }" />{{ l.t }}</span></div>
                   <!-- 전체화면 단추는 오른쪽 도구 막대 ＋ 위로(2026-12-02 사용자) -->
                   <!-- 범례 — 시세분석 지도처럼 왼쪽 아래(2026-11-11) -->
                   <div :class="['cmp-map-legend', { villa: !isApartment }]" data-dk-skip><span><svg v-if="!isApartment" class="leg-pin" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" stroke="#fff" stroke-width="1.5" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg><i v-else class="dot me" />선정물건</span><span><i class="dot" />{{ isApartment ? `비교 ${cmpN}` : '유사빌라' }}</span><span v-if="cmpRange !== 'dong'"><i class="ring dash blue" />반경 {{ (cmpRange as number) >= 1000 ? `${(cmpRange as number) / 1000}km` : `${cmpRange}m` }}</span></div>
@@ -13508,6 +13520,10 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 .adp-dm-body > .adp-dm-block:has(+ .cmp-box) { border-bottom: 1px solid #e5e7eb; border-radius: 0 0 8px 8px; padding-bottom: 12px; }   /* 개별성 분석이 단락 끝 — 아래 테두리 */
 .cmp-sub { margin-left: 6px; font-size: 12px; font-weight: 400; color: #6b7280; }
 .cmp-sub.cmp-sub0 { margin-left: 0; }   /* 단지 입지비교가 입지/개별성 위로 올라가 번호(②)는 뺐다 — 제목은 위 칩 줄 */
+.reg-lg { position: absolute; left: 12px; bottom: 48px; z-index: 900; display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; background: rgba(255,255,255,.96); border: 1px solid #e3e8f0; border-radius: 8px; font-size: 12px; color: #374151; font-variant-numeric: tabular-nums; box-shadow: 0 2px 6px rgba(15,23,42,.12); }   /* 동 색 범례 — 손품조사1 과 같은 꼴(2026-12-04) */
+.reg-lg b { font-size: 12px; font-weight: 700; color: #111827; margin-bottom: 2px; }
+.reg-lg span { display: flex; align-items: center; gap: 6px; }
+.reg-lg i { width: 14px; height: 10px; border-radius: 3px; border: 1px solid rgba(15,23,42,.12); }
 .cmp-map { position: relative; z-index: 0; isolation: isolate; border: 1px solid #e3e8f0; border-radius: 10px; overflow: hidden; background: #eef2f6; }   /* 지도 안 z-index 를 이 상자에 가둔다(시세분석 .map 과 같게) */
 .cmp-map-in { height: 620px; }   /* 시세분석 지도(SonpumPricePage .map-in)와 같은 높이 · 둥글기(2026-11-10) */
 .cmp-map-slot { margin: 0 0 6px; }   /* 좌우를 위 실사용자 안쪽 상자 · 칸 줄 · 아래 표와 같은 선에 맞춘다(2026-11-11, 예전엔 -8px 로 시세분석 지도 폭에 맞췄다) */

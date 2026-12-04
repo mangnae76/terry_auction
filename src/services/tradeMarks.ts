@@ -93,8 +93,9 @@ export const dongCardHtml = (o: { rank: number; name: string; unitMan: number; p
  *  우리 물건 지역은 빨간 테두리 */
 export const rankCardHtml = (o: { rank?: number; name: string; n: number; unitMan: number; priceWon: number; mine?: boolean }) => {
   const sub = tmVal.value === 'price' ? (o.priceWon > 0 ? boxWon(o.priceWon) : '-') : o.unitMan > 0 ? `평 ${o.unitMan.toLocaleString('ko-KR')}만` : '-';
-  return `<div class="tm-rk${o.mine ? ' mine' : ''}" title="${esc(o.name)}"><div class="h">${o.rank ? `<i>${o.rank}</i>` : ''}<b>${esc(o.name)}</b></div>`
-    + `<div class="v">${o.n.toLocaleString('ko-KR')}건</div><div class="s">${sub}</div></div>`;
+  // 파란 칸(이름 · 건수)은 한 덩어리 배경 — 두 줄 사이에 흰 실선이 비치던 것(2026-12-04 사용자). 등수는 달지 않는다(사용자 '붙이지 말자')
+  return `<div class="tm-rk${o.mine ? ' mine' : ''}" title="${esc(o.name)}"><div class="t"><div class="h"><b>${esc(o.name)}</b></div>`
+    + `<div class="v">${o.n.toLocaleString('ko-KR')}건</div></div><div class="s">${sub}</div></div>`;
 };
 
 /** 누른 건물 — 이름표(꼬리 왼쪽 아래가 점) 오른쪽에 거래 상자를 붙인 한 덩어리 */
@@ -169,10 +170,11 @@ const CSS = [
   '.tm-dong .v{padding:0 8px 4px;background:#2b6df3;color:#fff;font-size:16px !important;font-weight:800;font-variant-numeric:tabular-nums}',
   '.tm-dong .n{padding:3px 8px 4px;font-size:12px !important;font-weight:700;color:#111827}',
   '.tm-rk{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;flex-direction:column;min-width:80px;border:2px solid #2b6df3;border-radius:9px;background:#fff;color:#111827;white-space:nowrap;font-family:inherit;box-shadow:0 2px 6px rgba(15,23,42,.18)}',   /* 줌아웃 지역 카드 — 랭킹지도 카드 치수 그대로 */
-  '.tm-rk .h{display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 10px 1px;background:#2b6df3;color:#fff;border-radius:6px 6px 0 0}',
+  '.tm-rk .t{background:#2b6df3;color:#fff;border-radius:7px 7px 0 0}',
+  '.tm-rk .h{display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 10px 1px}',
   '.tm-rk .h i{display:grid;place-items:center;width:13px;height:13px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:9.5px !important;line-height:13px;font-weight:800}',
   '.tm-rk .h b{font-size:12px !important;font-weight:800}',
-  '.tm-rk .v{padding:3px 10px 6px;background:#2b6df3;color:#fff;font-size:14px !important;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}',
+  '.tm-rk .v{padding:3px 10px 6px;font-size:14px !important;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}',
   '.tm-rk .s{padding:6px 10px;font-size:12px !important;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;border-radius:0 0 7px 7px}',
   '.tm-rk.mine{border-color:#e03131;box-shadow:0 0 0 2px rgba(224,49,49,.25),0 2px 6px rgba(15,23,42,.18)}',
   '.tm-card:hover .py,.tm-combo .tm-card .py{color:#1747b8}',
