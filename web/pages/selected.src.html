@@ -8943,7 +8943,7 @@ span.cal-day.has { cursor: help; }
   const CL_COLS = {
     near: [['region', '동네', 'l'], ['kind', '종류'], ['what', '수집내용'], ['n', '물건', 'n'], ['at', '수집일'], ['y2', '2년', 'c'], ['site', '사이트']],
     day: [['court', '법원'], ['dept', '계'], ['date', '기일'], ['n', '물건', 'n'], ['at', '수집일']],
-    spec: [['key', '사건번호'], ['name', '물건', 'l'], ['state', '상태', 'c'], ['at', '요청'], ['pdf', '열기 · 이동', 'c']],
+    spec: [['key', '사건번호'], ['name', '물건', 'l'], ['state', '상태', 'c'], ['at', '요청'], ['pdf', '열기', 'c'], ['go', '이동', 'c']],
   };
   const clStamp = (ms) => (!ms ? '-' : CLOUD.T && CLOUD.T.updateStamp ? CLOUD.T.updateStamp(ms) : agMD(ms));
   /* 기일목록 탭 — 줄 수를 세려고 문서를 통째로 읽는다(지난 30일 ~ 앞으로 30일, 탭을 열 때만) */
@@ -8975,7 +8975,8 @@ span.cal-day.has { cursor: help; }
     if (k === 'n') return Number(r.n || 0).toLocaleString('ko-KR');
     if (k === 'date') return agYmd(r.date);
     if (k === 'state') return `<span class="ag-spec-st ${r.st}">${esc(r.state)}</span>`;
-    if (k === 'pdf') return `<span class="ag-spec-acts">${r.st === 'ok' ? `<button type="button" class="ag-spec-open" data-act="spec-open" data-v="${esc(r.raw)}">열기</button>` : '<span class="ag-spec-none">-</span>'}${r.id ? `<a class="ag-spec-open ag-spec-go" href="${itemHash(r.id, 'rights')}">권리분석</a>` : ''}</span>`;   /* 받은 PDF 열기 · 그 물건 권리분석으로(2026-12-04 사용자) */
+    if (k === 'pdf') return r.st === 'ok' ? `<button type="button" class="ag-spec-open" data-act="spec-open" data-v="${esc(r.raw)}">열기</button>` : '-';   /* 받은 PDF 열기 */
+    if (k === 'go') return r.id ? `<a class="ag-spec-open ag-spec-go" href="${itemHash(r.id, 'rights')}">권리분석</a>` : '-';   /* 그 물건 권리분석으로 — 열기와 칸을 나눔(2026-12-04 사용자) */
     return esc(r[k] == null || r[k] === '' ? '-' : String(r[k]));
   }
   function clBody() {
