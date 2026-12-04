@@ -978,6 +978,8 @@ let saveTimer = 0;
 // 자료가 새로 들어와 셈만 달라진 자동 저장은 조용히(silent) 적는다
 const choicesOf = (v?: PriceView) => (v ? stable({ months: v.months, radius: v.radius, kind: v.kind, simMode: v.simMode, sim: v.sim, cond: v.cond, keep: v.keep, typedPub: v.typedPub, drop: v.drop ?? [], elev: v.elev ?? null, floorLv: v.floorLv ?? null, simPick: v.simPick ?? '', casePick: v.casePick ?? '' }) : '');
 let lastChoices: string | null = (() => { const v = store.auctions.find((x) => x.id === props.auction.id)?.marketPicks?.price; return v ? choicesOf(v) : null; })();
+/** 저장한 고른 값(화면 단추용) — '저장하기'(파랑)는 사람이 고른 값이 저장한 것과 다를 때만. 자료만 새로 들어온 건 다름으로 치지 않는다 */
+const savedChoices = ref<string | null>(lastChoices);
 /** manual — 저장 단추로 부르면 위치를 받는 중이어도 바로 적는다 */
 const saveNow = async (manual?: unknown) => {
   window.clearTimeout(saveTimer);
@@ -990,7 +992,7 @@ const saveNow = async (manual?: unknown) => {
     const at = Date.now();
     const choices = choicesOf(b.price);
     const picked = !!manual || (lastChoices !== null && choices !== lastChoices);
-    lastChoices = choices;
+    lastChoices = choices; savedChoices.value = choices;
     await store.saveAuction({ ...a, marketPicks: { ...b, savedAt: at } }, picked
       ? { where: '손품조사 › 시세분석', note: b.price?.estSale ? `실거래가 예상 ${eok(b.price.estSale)}` : '시세분석 저장' }
       : { silent: true });
@@ -1014,6 +1016,7 @@ const saveSoon = () => {
 };
 watch(bodyKey, saveSoon);
 /** 사람이 고른 값(기간 · 반경 · 거래 · 기준 · 엘베 · 층 · 제외 등)이 바뀌었을 때만 저장 — 자료만 새로 들어와 셈이 바뀐 것은 적지 않는다(되풀이 저장 · 깜빡임 막기, 2026-12-05) */
+const choicesDirty = computed(() => !!res.value && !!body.value.price && choicesOf(body.value.price) !== savedChoices.value);
 const saveChoices = () => { const v = body.value.price; if (!res.value || !v || choicesOf(v) === lastChoices) return; void saveNow(true); };
 // 고른 값은 저장하기 전에도 손품결론에 바로 — 저장은 마지막에 저장하기로(2026-11-15 사용자)
 if (sonPriceOut) watch(bodyKey, () => {
@@ -1907,7 +1910,7 @@ if (props.shell && engineSink) {
     allRows, candLv, kindRows, shownRows, listRows, saleRows, jeonseRows, stats, view, dongStat, mkV,
     trendOn, trendData, trendMsg, trendWin, dmListings, trendSvg, dongMonthly,
     aucOn, aucRaw, aucAfter, aucRows, aucStat, aucReady,
-    focus, dropped, savedAt, saving, myHo, myDong,
+    focus, dropped, savedAt, saving, myHo, myDong, choicesDirty,
     run, sfSet, sfSimRange, reset, lotAddr, isOff, toggleDrop, pickRow, rowKey, hoCand, saveNow, closePop,
     focusJibun: (j: string) => { const p = spots.value[j]; meOpen.value = false; focus.value = j; if (p && mv) focusShown(p); },
   });
