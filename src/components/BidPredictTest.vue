@@ -15,13 +15,12 @@ import { lookupAddress } from '../services/addressLookup';
 import type { BuildingFacts } from '../services/publicDataApi';
 import { buildingAgeOf } from '../utils/buildingAge';
 import { addressWithName, buildingNameOf } from '../utils/addressName';
-import { loadAgentDataset, loadCal as loadCalNums, loadDayLists, loadDayListsRange, loadHits, saveDayCsv, watchAgentStatus, type AgentStatus, type CalRow, type DayListRow, type HitDoc } from '../services/agentRemote';
-import { readSheetRows } from '../services/saleExcel';
+import { loadAgentDataset, loadCal as loadCalNums, loadDayLists, loadDayListsRange, loadHits, watchAgentStatus, type AgentStatus, type CalRow, type DayListRow, type HitDoc } from '../services/agentRemote';
 import { withConfirmedPlan } from '../services/confirmedPlan';
 import { breakEvenBidOf } from '../services/profitMath';
 import { resolveRegionFromAddress } from '../services/regionResolver';
 import {
-  BAND_NAMES, bandOf, caseKey, caseLabel, lotOf as lotParts, csvRows, dongOf, fitPriceModel, fitRoundModel, fitViewModel, parseViewLines, predictRound, priceDist, readDayRows, roundOfRatio, roundsOf, similarBands, soldOf, viewBands,
+  BAND_NAMES, bandOf, caseKey, caseLabel, lotOf as lotParts, dongOf, fitPriceModel, fitRoundModel, fitViewModel, parseViewLines, predictRound, priceDist, roundOfRatio, roundsOf, similarBands, soldOf, viewBands,
   type BidTarget, type DayRow, type Round, type ViewPair,
 } from '../services/bidPredict';
 
@@ -44,7 +43,6 @@ const Q_CELLS = [0.5, 0.6, 0.7, 0.8, 0.9, 1];
 const Q_SPAN = 50;   // 슬라이더 50 ~ 100
 const Q_VALS = Array.from({ length: Q_SPAN + 1 }, (_, i) => (50 + i) / 100);   // 값 상자 폭 — 51개 값을 겹쳐 가장 넓은 폭
 /* 줄을 눌러도 화면을 굴리지 않는다 — 상세가 표 위에 있어 굴리면 위로 튀었다(2026-11-17 사용자) */
-const fileMsg = ref('');
 /** 표에 올릴 동(주소에 이 글이 있는 줄만, 비우면 전부) */
 const dongFilter = ref((() => { try { return (JSON.parse(localStorage.getItem(STORE_KEY) || 'null') as { dong?: string } | null)?.dong ?? '검암동'; } catch { return '검암동'; } })());
 /** DB 기일 목록(계마다 + CSV)을 사건번호로 합친 것 — 조회수는 수집한 날짜별 */
@@ -61,8 +59,6 @@ const agent = ref<AgentStatus | null>(null);
 let stopAgent: (() => void) | null = null;
 onMounted(() => { stopAgent = watchAgentStatus('', (st) => { agent.value = st; }, () => { agent.value = null; }); });
 onBeforeUnmount(() => { stopAgent?.(); });
-/** MyAgent 탭으로(기일목록은 법원 단위라 넘길 값 없음) */
-const goCollect = () => { location.hash = '#/market/collect'; };
 /** 고른 줄 풀기 — 표 줄 · 아래 자세히 상자 밖을 누르면 고른 색을 지운다(다시 누른 줄도 풀린다, 2026-11-15 사용자) */
 const unpick = (e: MouseEvent) => { const t = e.target as Element | null; if (pick.value && t && !t.closest?.('.bpt-day .bpt-tbl.fixed tbody tr, .bpt-detail')) pick.value = ''; if (regOpen.value && t && !t.closest?.('.bpt-cal-reg')) regOpen.value = false; };
 onMounted(() => document.addEventListener('mousedown', unpick));
@@ -178,38 +174,7 @@ onMounted(async () => {
   } catch { recsInfo.value = '매각 자료를 읽지 못했습니다. 운영자 계정인지 확인해 주세요.'; }
 });
 
-const onFile = (e: Event) => {
-  const f = (e.target as HTMLInputElement).files?.[0]; (e.target as HTMLInputElement).value = '';
-  if (f) void readDayFile(f);
-};
-/** 파일 칸에 끌어다 놓기 — 권리분석 서류 올리기 칸과 같은 꼴 */
-const dropOver = ref(false);
-const onDrop = (e: DragEvent) => {
-  dropOver.value = false;
-  const f = e.dataTransfer?.files?.[0];
-  if (!f) return;
-  if (!/\.(xlsx|csv)$/i.test(f.name)) { fileMsg.value = '엑셀(.xlsx) · CSV 파일만 넣을 수 있습니다.'; return; }
-  void readDayFile(f);
-};
-const readDayFile = async (f: File) => {
-  try {
-    const buf = await f.arrayBuffer();
-    // CSV 는 UTF-8 이 아니면 한글 윈도 글(EUC-KR)로 읽는다
-    const text = () => { try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { return new TextDecoder('euc-kr').decode(buf); } };
-    const rows = /\.csv$/i.test(f.name) ? csvRows(text()) : await readSheetRows(buf);
-    const got = readDayRows(rows);
-    if (!got.length) { fileMsg.value = '사건번호 · 진행상태 칸을 찾지 못했습니다. 기일별물건에서 받은 파일인지 확인해 주세요.'; return; }
-    dayRows.value = got; dayName.value = f.name; fileMsg.value = '';
-    const sold = got.filter((d) => d.status === '매각' && d.date);
-    const cnt = new Map<string, number>(); sold.forEach((d) => cnt.set(d.date, (cnt.get(d.date) ?? 0) + 1));
-    dayDate.value = [...cnt.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? dayDate.value;
-    // DB 에도 — 그 매각기일의 '날짜_csv' 문서(입찰자수 · 2위는 CSV 에만 있다)
-    if (dayDate.value) {
-      try { await saveDayCsv(dayDate.value, got.map((d) => ({ key: d.key, kind: d.kind, addr: d.addr, area: d.area, appr: d.appr, min: d.min, sold: d.sold, second: d.second, bids: d.bids, status: d.status, date: d.date } as DayListRow))); await loadDb(); fileMsg.value = 'DB에 저장했습니다'; }
-      catch { fileMsg.value = 'DB에 저장하지 못했습니다(이 브라우저에만 남김)'; }
-    }
-  } catch (err) { fileMsg.value = err instanceof Error ? err.message : '파일을 읽지 못했습니다.'; }
-};
+/* 기일목록 파일 칸은 뺐다(2026-12-04 사용자 '필요 없잖아') — 기일목록은 MyAgent가 DB 에 넣는다 */
 
 const won = (n: number) => Math.round(n).toLocaleString('ko-KR');
 const man = (n: number) => { const m = Math.round(n / 1e4); const e = Math.floor(m / 1e4); const r = m % 1e4; return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}만` : ''}` : `${r.toLocaleString('ko-KR')}만`; };
@@ -369,8 +334,30 @@ const dayItem = (d: DayRow): Item => {
 /** 어디로 갈까 접기 — 이 브라우저에 남긴다(2026-12-04 사용자) */
 const goFold = ref((() => { try { return localStorage.getItem('ta.bp.gofold') === '1'; } catch { return false; } })());
 watch(goFold, (v) => { try { localStorage.setItem('ta.bp.gofold', v ? '1' : '0'); } catch { /* 이 창에서만 */ } });
-/** 동선택 고르기 목록 — 모은 매각사례에 있는 동, 많은 순(2026-12-04 사용자 '동선택 하게') */
-const dongChoices = computed(() => { const o = new Map<string, number>(); recs.value.forEach((x) => { if (x.dong) o.set(x.dong, (o.get(x.dong) ?? 0) + 1); }); return [...o.entries()].sort((a, b) => b[1] - a[1]).map(([d]) => d).slice(0, 400); });
+/** 지역 고르기 — 모은 매각사례 주소에서 시도 · 시군구 · 읍면동 나무를 만든다(2026-12-04 사용자 '시군구 읍면동 선택') */
+const regTree = computed(() => {
+  const t = new Map<string, Map<string, Set<string>>>();
+  recs.value.forEach((x) => {
+    const w = String(x.addr || '').trim().split(/\s+/); const d = x.dong || dongOf(x.addr); if (w.length < 3 || !d) return;
+    const sido = SIDO_FULL[w[0]] ?? w[0]; const sgg = /시$/.test(w[1]) && /구$/.test(w[2]) ? `${w[1]} ${w[2]}` : w[1];
+    if (!t.has(sido)) t.set(sido, new Map()); const g = t.get(sido)!; if (!g.has(sgg)) g.set(sgg, new Set()); g.get(sgg)!.add(d);
+  });
+  return t;
+});
+const ko = (a: string, b: string) => a.localeCompare(b, 'ko');
+/* 시도 이름 하나로 — 자료에 '인천' · '인천광역시'가 섞여 두 번 나왔다 */
+const SIDO_FULL: Record<string, string> = { 서울: '서울특별시', 인천: '인천광역시', 경기: '경기도', 부산: '부산광역시', 대구: '대구광역시', 광주: '광주광역시', 대전: '대전광역시', 울산: '울산광역시', 세종: '세종특별자치시', 강원: '강원특별자치도', 강원도: '강원특별자치도', 충북: '충청북도', 충남: '충청남도', 전북: '전북특별자치도', 전라북도: '전북특별자치도', 전남: '전라남도', 경북: '경상북도', 경남: '경상남도', 제주: '제주특별자치도' };
+const SIDO_FIRST = ['서울특별시', '인천광역시', '경기도'];
+const selSido = ref(''); const selSgg = ref('');
+/* 처음엔 지금 동(dongFilter)이 있는 시도 · 시군구로 맞춘다 */
+watch([regTree, dongFilter], () => {
+  if (selSido.value && selSgg.value && regTree.value.get(selSido.value)?.get(selSgg.value)?.has(dongFilter.value)) return;
+  for (const [sd, g] of regTree.value) for (const [sg, ds] of g) if (ds.has(dongFilter.value)) { selSido.value = sd; selSgg.value = sg; return; }
+}, { immediate: true });
+const sidoOpts = computed(() => [...regTree.value.keys()].sort((a, b) => { const x = SIDO_FIRST.indexOf(a); const y = SIDO_FIRST.indexOf(b); return x >= 0 || y >= 0 ? (x < 0 ? 99 : x) - (y < 0 ? 99 : y) : ko(a, b); }));   /* 서울 · 인천 · 경기 먼저 */
+const sggOpts = computed(() => [...(regTree.value.get(selSido.value)?.keys() ?? [])].sort(ko));
+const dongOptsSel = computed(() => [...(regTree.value.get(selSido.value)?.get(selSgg.value) ?? [])].sort(ko));
+watch(selSido, (v, o) => { if (o && v !== o) { selSgg.value = ''; } });
 /** 표에 올릴 줄 — 처음은 보고 있는 동(예측 있음), '모든동'이면 그날 기일 목록 전부(그 동 밖은 예측 칸 —) */
 const fDong = ref(dongFilter.value.trim());   // '' = 모든동
 watch(dongFilter, (v) => { fDong.value = v.trim(); });
@@ -766,18 +753,14 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       <div class="bpt-in">
         <div class="bpt-box bpt-colbox">
           <h3 class="bpt-colh">기일목록 · 조회수</h3>
-          <div class="bpt-pair"><label class="bpt-date">동선택<input v-model="dongFilter" type="text" class="court" placeholder="동 선택" list="bptDongList" autocomplete="off" /><datalist id="bptDongList"><option v-for="d in dongChoices" :key="d" :value="d" /></datalist></label></div>
-          <p class="bpt-go">자료가 없으면 MyAgent 탭에서 받습니다<button type="button" class="bpt-golink" @click="goCollect">MyAgent</button></p>
+          <!-- 지역 고르기 — 시도 · 시군구 · 읍면동(모은 매각사례에 있는 곳). 법원은 달력에서 고른다. 수집은 MyAgent 탭(2026-12-04 사용자) -->
+          <div class="bpt-regsel">
+            <label>시도<select v-model="selSido" aria-label="시도"><option value="" disabled>시도 선택</option><option v-for="x in sidoOpts" :key="x" :value="x">{{ x }}</option></select></label>
+            <label>시군구<select v-model="selSgg" aria-label="시군구" :disabled="!selSido"><option value="" disabled>시군구 선택</option><option v-for="x in sggOpts" :key="x" :value="x">{{ x }}</option></select></label>
+            <label>읍면동<select v-model="dongFilter" aria-label="읍면동" :disabled="!selSgg"><option value="" disabled>읍면동 선택</option><option v-for="x in dongOptsSel" :key="x" :value="x">{{ x }}</option></select></label>
+          </div>
           <p v-if="hitInfo" class="bpt-sub bpt-kv"><span class="k">조회수</span><InfoTip v-if="hitDocs.length" :rows="HIT_TIP" align="start">{{ hitInfo }}</InfoTip><template v-else>{{ hitInfo }}</template></p>
           <p v-if="hitRange" class="bpt-sub bpt-kv"><span class="k">기간</span>{{ hitRange }}</p>
-          <hr class="bpt-part" />
-          <label :class="['bpt-drop', { over: dropOver }]" @dragover.prevent="dropOver = true" @dragleave="dropOver = false" @drop.prevent="onDrop">
-            <span class="ic" aria-hidden="true">📂</span>
-            <b>기일목록 엑셀 · CSV 파일 선택하기</b><span>또는 이 칸에 끌어다 넣어 주세요.</span>
-            <input type="file" accept=".xlsx,.csv" hidden @change="onFile" />
-          </label>
-          <p v-if="dayName" class="bpt-sub">{{ dayName }} · {{ dayRows.length.toLocaleString('ko-KR') }}건</p>
-          <p v-if="fileMsg" class="bpt-warn">{{ fileMsg }}</p>
         </div>
         <div class="bpt-box bpt-cal">
           <h3 class="bpt-colh">기일별물건
@@ -1028,6 +1011,11 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 /* 수집 상자 — 법원 · 동선택 칸이 기간 줄 오른쪽 끝까지 고르게(2026-11-17 사용자): 이름표 · 칸 · 이름표 · 칸 격자, 두 칸 같은 폭 */
 .bpt-colbox .bpt-pair { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }   /* 동선택 한 칸(법원 · 기간은 MyAgent으로, 2026-12-04) */
 .bpt-colbox .bpt-pair .bpt-date { display: contents; }
+.bpt-regsel { --lab: 52px; display: grid; gap: 8px; }   /* 시도 · 시군구 · 읍면동 — 이름 칸 폭 하나, 고르기 칸은 같은 x 에서 끝까지 */
+.bpt-regsel label { display: grid; grid-template-columns: var(--lab) minmax(0, 1fr); align-items: center; gap: 8px; font-size: 13px; color: #374151; }
+.bpt-regsel select { height: 34px; border: 1px solid #d5dbe5; border-radius: 8px; padding: 0 8px; font: inherit; font-size: 14px; color: #111827; background: #fff; min-width: 0; }
+.bpt-regsel select:focus { border-color: #2b6df3; outline: none; }
+.bpt-regsel select:disabled { color: #9ca3af; background: #f6f8fb; }
 .bpt-colbox .bpt-pair .court { width: 100%; min-width: 0; }
 /* 수집 상자 — 폭은 법원 · 동선택 줄이 정한다. 기간 · 단추 · 진행줄 · 안내 · 파일 칸은 그 오른쪽 끝(검암동 칸 끝)까지만 늘고 글은 그 안에서 줄내림 */
 .bpt-colbox { flex: none; width: 394px; }   /* 폭 고정 — 법원 · 동선택 칸이 늘어나는 격자라 max-content 로는 폭을 못 정한다 */
@@ -1039,7 +1027,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-part { width: 100%; margin: 6px 0 2px; border: 0; border-top: 1px solid #e3e7ee; }   /* 기일목록 · 조회수 수집 아래 — 기일목록 파일 칸 가름줄 */
 .bpt-kv { display: flex; gap: 8px; }
 /* 자료가 없으면 — MyAgent 탭으로 가는 한 줄(2026-12-04) */
-.bpt-go { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; color: #4b5563; }
+.bpt-card.bpt-go { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin: 0; font-size: 12px; color: #4b5563; }   /* 어디로 갈까 — 세로로 쌓고 표는 상자 끝까지(옛 MyAgent 안내 줄 규칙이 섞여 가운데로 몰렸다, 2026-12-04) */
 .bpt-golink { height: 26px; padding: 0 10px; border: 1px solid #9fb8f5; border-radius: 6px; background: #eef3ff; color: #2b6df3; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .bpt-golink:hover { border-color: #2b6df3; }
 .bpt-kv > .k { flex: none; width: 3.2em; color: #9ca3af; }   /* 조회수 · 기간 이름표 */
@@ -1090,7 +1078,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-tbl td { padding: 7px 10px; border-bottom: 1px solid #eef1f6; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bpt-tbl tr:last-child td { border-bottom: 0; }
 .bpt-day .bpt-tbl th, .bpt-day .bpt-tbl td { padding-left: 5px; padding-right: 5px; text-align: center; }   /* 1440 화면 안에 들게 — 칸 폭 합 1,236 px, 화면 1280 */   /* 사건별 예측은 머리 · 내용 모두 가운데(2026-11-14 사용자) */
-.bpt-day .bpt-tbl td.act-sold { font-weight: 700; }
+.bpt-day .bpt-tbl td.act-sold { font-weight: 400; }   /* 실제 낙찰가 굵기 없음(2026-12-04 사용자) */
 /* 추천 줄 · 칩 — 조회수로 본 경쟁 적은 사건(2026-11-16) */
 .bpt-tbl td .bpt-rec, .bpt-recs .bpt-rec { display: inline-flex; align-items: center; justify-content: center; height: 20px; padding: 0 6px; border-radius: 4px; background: #e8f7ee; color: #15803d; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .bpt-tbl td .bpt-rec.under { display: block; width: max-content; margin: 2px auto 0; height: 18px; line-height: 18px; }   /* 사건번호 아래 한 줄 — 칸을 따로 두지 않는다(표가 옆으로 넘치지 않게) */
@@ -1164,7 +1152,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-hugnote .bpt-loss { color: #dc2626; }
 .bpt-hugnote .bpt-gain { color: #16a34a; }
 .bpt-pickhint { font-size: 14px; font-weight: 400; color: #2b6df3; }   /* 빈 내비게이터 제목 — 아직 고른 사건이 없을 때 */
-.bpt-tbl td .bpt-hug.two { background: #eef1f6; color: #4b5563; }   /* 1등 · 2등 칩 — 허그 칩과 같은 꼴, 회색 */
+.bpt-tbl td .bpt-hug.two { background: #eef1f6; color: #111827; }   /* 1등 · 2등 칩 — 회색 바탕에 검정 글(2026-12-04 사용자) */
+.bpt-tbl td .bpt-hug.sm { min-width: 30px; text-align: center; box-sizing: border-box; }   /* 허그 · 1등 · 2등 칩 폭 같게 */   /* 1등 · 2등 칩 — 허그 칩과 같은 꼴, 회색 */
 .bpt-day .bpt-tbl td.addr { text-align: left; }
 .bpt-day .bpt-tbl th.hd-addr { text-align: center; }   /* 주소 머리는 가운데 — 칸 폭을 내용 폭에 맞춰 내용 덩어리와 가운데가 맞는다(2026-11-17 사용자) */
 .bpt-tbl.fixed { table-layout: fixed; }
