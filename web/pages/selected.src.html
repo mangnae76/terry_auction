@@ -8951,9 +8951,9 @@ span.cal-day.has { cursor: help; }
   const agVer = (v) => { const m = /(\d{4})\.(\d{2})\.(\d{2})(-\d+)?/.exec(String(v)); return m ? `ver.${m[1].slice(2)}.${m[2]}.${m[3]}${m[4] || ''}` : String(v).replace(/^web-agent\s*/, ''); };
   /* 자동 일정 및 보고(2026-12-04 사용자 '간단하게') — 시간 | 일(밑에 범위 작게) | 현황 칩(+ 진행 N/M) | 보고(그 일의 최근 한 줄). k 는 마이 보고 꼬리표, p 는 예전 보고 앞머리 */
   const AG_SCHED = [
-    { k: '2년치', p: '2년치 채우기', time: '새벽 1~6시', job: '인근매각사례 2년치', scope: '서울 · 인천 · 경기 249곳 · 하룻밤 10곳', store: 'DB', storeSub: '매각사례' },
+    { k: '2년치', p: '2년치 채우기', time: '새벽 1~6시', job: '인근매각사례 2년치', scope: '서울 · 인천 · 경기 249곳 → 그 밖 지역 519곳 · 하룻밤 10곳', store: 'DB', storeSub: '매각사례' },
     { k: '기일', p: '기일목록 · 조회수', time: '아침 7시', job: '기일목록 · 조회수', scope: '서울 · 인천 · 경기 16개 법원만 · 전날 기일 · 법원 달력 숫자 포함', store: 'DB', storeSub: '기일목록 · 조회수 · 달력' },
-    { k: '매일', p: '매일 받기', time: '아침 10시', job: '인근매각사례 매일', scope: '서울 · 인천 · 경기 249곳 · 전날 매각분', store: 'DB', storeSub: '매각사례' },
+    { k: '매일', p: '매일 받기', time: '아침 10시', job: '인근매각사례 매일', scope: '서울 · 인천 · 경기 249곳 + 2년치 끝낸 그 밖 지역 · 전날 매각분', store: 'DB', storeSub: '매각사례' },
     { k: '응찰', p: '응찰', time: '매각사례 받은 뒤', job: '응찰자 수 채우기', scope: '새로 받은 매각사례의 응찰자 수 빈칸', store: 'DB', storeSub: '매각사례 응찰 칸' },   /* 2년치 · 매일 끝에 저절로(2026-12-04) */
     { k: '명세서', p: '명세서', time: '등록 즉시', job: '매각물건명세서', scope: '운영진이 등록한 물건 · 등록 즉시', store: 'DB', storeSub: '명세서 → 물건 매물명세 칸' },
   ];
@@ -9246,7 +9246,6 @@ span.cal-day.has { cursor: help; }
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '개별공시지가(브이월드)', scope: '부가세 계산기 열 때', store: 'DB', storeSub: '400일 · 브라우저 400일' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '표준지공시지가(국토부)', scope: '지역 조회 · 토지', store: '저장 안 함', storeSub: '조회 때마다' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '부동산중개업 등록정보(브이월드)', scope: '중개사무소 찾을 때 · 시군구 한 번에', store: 'DB', storeSub: '7일 · 브라우저 7일' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', job: '주택가격지수(한국은행 ECOS)', scope: '주택지수 화면 열 때', store: '저장 안 함', storeSub: '열 때마다' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '지도 배경(카카오 지도 · 브이월드 타일)', scope: '지도 볼 때', store: '저장 안 함', storeSub: '볼 때마다' },
     { grp: 'todo', st: '분기', time: '분기', tsub: '손으로', job: '상가 원본(소상공인)', scope: '서울 · 인천 · 경기 전체 상가', store: '이 PC 파일', storeSub: '상권 · 학원가 파일 만들 때' },
   ];

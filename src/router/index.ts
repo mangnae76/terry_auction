@@ -204,12 +204,6 @@ const router = createRouter({
       redirect: '/admin/board',
     },
     {
-      // KB 주택가격지수 — 분석 도구의 '부동산 시장정보' 묶음
-      path: '/admin/housing-index',
-      name: 'admin-housing-index',
-      component: () => import('../pages/HousingIndexPage.vue'),
-    },
-    {
       // 인테리어 업체 관리 — 견적 받아 둔 업체를 모아 둔다 (물건과 묶이지 않는다)
       path: '/interior-vendors',
       name: 'interior-vendors',

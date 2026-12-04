@@ -233,7 +233,6 @@ const dropMap = (el) => {
 // 계산·저장은 분석 도구와 똑같다. 각 화면의 '뒤로'(분석 도구 첫 화면으로)는 웹에서 CSS 로 감춘다.
 // 아직 화면이 없는 탭(낙찰가율분석 둘)은 웹이 빈 카드로 그린다.
 import TradeStatsPage from '../../src/pages/TradeStatsPage.vue';
-import HousingIndexPage from '../../src/pages/HousingIndexPage.vue';
 import AdminRegionDemandPage from '../../src/pages/AdminRegionDemandPage.vue';
 import AdminDongTradePage from '../../src/pages/AdminDongTradePage.vue';
 import AdminCaseTradePage from '../../src/pages/AdminCaseTradePage.vue';
@@ -241,7 +240,6 @@ import SonpumAnalysisPage from '../../src/pages/SonpumAnalysisPage.vue';
 import SonpumMapPage from '../../src/pages/SonpumMapPage.vue';
 const ADMIN_SCREENS = {
   ranking: ['/trade-stats', TradeStatsPage],
-  kb: ['/admin/housing-index', HousingIndexPage],
   region: ['/admin/region-demand', AdminRegionDemandPage],
   dong: ['/admin/dong-trades', AdminDongTradePage],
   /* 랭킹분석 — 지역분석과 같은 화면을 랭킹 탭(랭킹지도 · 거래랭킹)만으로 */
