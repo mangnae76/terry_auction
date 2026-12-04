@@ -809,7 +809,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
     </section>
 
     <section v-if="dayDate && goRows.length" :class="['bpt-card', 'bpt-go', 'bpt-tight', { fold: goFold }]">
-      <div class="bpt-go-h"><h3 class="bpt-ttl">{{ Number(dayDate.slice(5, 7)) }}월 {{ Number(dayDate.slice(8)) }}일 ({{ WD[new Date(`${dayDate}T00:00:00`).getDay()] }}) 어디로 갈까 <small>달력에서 고른 날 · 고른 지역({{ regLabel }}) 법원 중 물건 많은 순 한두 곳</small></h3><button type="button" class="bpt-go-x" :aria-expanded="!goFold" :aria-label="goFold ? '펼치기' : '접기'" @click="goFold = !goFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="goFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></div>
+      <div class="bpt-go-h"><h3 class="bpt-ttl">{{ Number(dayDate.slice(5, 7)) }}월 {{ Number(dayDate.slice(8)) }}일 ({{ WD[new Date(`${dayDate}T00:00:00`).getDay()] }}) 어디로 갈까</h3><button type="button" class="bpt-go-x" :aria-expanded="!goFold" :aria-label="goFold ? '펼치기' : '접기'" @click="goFold = !goFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="goFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></div>
       <div class="bpt-tbl-wrap">
         <table class="bpt-tbl bpt-gotbl">
           <colgroup><col style="width: 64px" /><col style="width: 110px" /><col style="width: 150px" /><col style="width: 140px" /><col /></colgroup>
@@ -832,7 +832,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
           </tbody>
         </table>
       </div>
-      <p class="bpt-sub">달력의 '전국 N' = 그날 법원 물건 합계(달력의 법원 드롭다운으로 지역을 고르면 '합계 N'), 주황은 이달 많은 날 셋(물건이 많은 날일수록 입찰자가 나뉘어 가기 좋은 날 — 날을 먼저 고르고 법원은 그다음) · 건수는 탱크옥션 달력 숫자(MyAgent가 탱크옥션을 열 때 저장) · 종류 · 사건은 그 법원 기일 목록 · 조회수를 받은 만큼만 · 한 법원에 오는 입찰자는 비슷해서 물건이 많은 날일수록 건당 경쟁이 줆 · 사건을 누르면 아래 사건별 예측 줄로</p>
+      <p class="bpt-sub">건수 = 탱크 달력 숫자 · 물건 많은 법원일수록 건당 경쟁↓</p>
     </section>
 
     <section v-if="items.length" class="bpt-card bpt-day">
