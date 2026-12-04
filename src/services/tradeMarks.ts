@@ -180,9 +180,9 @@ const CSS = [
   '@keyframes rkIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}.tm-rk.inl.tm-in{animation:rkIn .25s ease-out both;transform-origin:50% 50%}',   /* 랭킹지도 — 단계가 바뀔 때만 카드가 제자리에서 살짝 커지며 나타난다 */
   '@keyframes rkOut{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(.9)}}.tm-rk.inl.tm-out{animation:rkOut .18s ease-in both;transform-origin:50% 50%}',   /* 랭킹지도 — 옛 카드는 서서히 사라진다 */
   '@media (prefers-reduced-motion:reduce){.mv-pin.mv-new,.tm-rk.inl.tm-in,.tm-rk.inl.tm-out{animation:none}}',   /* 랭킹지도 — 핀 상자가 자리를 잡는다 */
-  '.tm-rk .h{position:relative;display:flex;align-items:center;justify-content:center;min-height:15px;padding:2px 8px 0}',   /* 줌아웃 카드 — 여백을 줄여 작게(글자 크기는 그대로, 2026-12-05 사용자) */
-  '.tm-rk.has-rk .h{padding:2px 8px 0 21px}',   /* 동그라미 자리(왼쪽)만 비운다 — 폭을 줄였다 */
-  '.tm-rk .h i{position:absolute;left:4px;top:calc(50% + 1px);transform:translateY(-50%);display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:10px !important;line-height:15px;font-weight:800;letter-spacing:-.5px}',   /* 등수 — 이름 줄 왼쪽 끝 고정, 이름과 가로 한가운데 선 */
+  '.tm-rk .h{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;min-height:15px;padding:2px 8px 0}',   /* 줌아웃 카드 — 여백을 줄여 작게(글자 크기는 그대로, 2026-12-05 사용자) */
+  '.tm-rk.has-rk .h{padding:2px 8px 0}',   /* 등수 동그라미 + 이름을 한 덩어리로 가로 가운데(2026-12-05 사용자) */   /* 동그라미 자리(왼쪽)만 비운다 — 폭을 줄였다 */
+  '.tm-rk .h i{flex:none;position:relative;display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:10px !important;line-height:15px;font-weight:800;letter-spacing:-.5px}',   /* 이름 앞에 붙여 같은 줄 · 같은 가운데 선 */   /* 등수 — 이름 줄 왼쪽 끝 고정, 이름과 가로 한가운데 선 */
   '.tm-rk .h b{font-size:12px !important;font-weight:800;line-height:15px}',
   '.tm-rk .v{padding:0 8px 2px;line-height:18px;font-size:14px !important;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}',
   '.tm-rk .s{padding:2px 8px;line-height:16px;background:#fff;color:#111827;font-size:12px !important;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;border-radius:0 0 7px 7px}',

@@ -344,9 +344,12 @@ const sonLocLines = computed(() => {
   if (!x || !a) return null;
   const lines = ((x.r.places ?? []) as Array<{ cond: string; name: string; m: number; lat: number; lng: number; color: string } | null>).filter((p): p is NonNullable<typeof p> => !!p && !!p.lat)
     .map((p) => ({ a, b: { lat: p.lat, lng: p.lng }, color: p.color || '#2b6df3', label: `${Math.round(p.m).toLocaleString('ko-KR')}m`, name: `${p.cond} · ${p.name}`,
-      zone: p.cond === '학원가' && locZones.value.acad ? locZones.value.acad.ring : undefined, zoneColor: p.cond === '학원가' ? locZones.value.acad?.color : undefined }));
+      zone: p.cond === '학원가' && locZones.value.acad ? locZones.value.acad.ring : undefined, zoneColor: p.cond === '학원가' ? locZones.value.acad?.color : undefined,
+      zoneLabel: p.cond === '학원가' && locZones.value.acad ? ['학원가', `학원 ${locZones.value.acad.n.toLocaleString('ko-KR')}곳`] : undefined, noLine: false }));
+  // 상권 — 도형 위에 검은 이름표(지도 상권 단추와 같은 꼴). 빌라가 안이면 선 · 거리 없이 이름표에 '빌라가 상권 안'
   const t = locZones.value.trade;
-  if (t) lines.push({ a, b: t.at, color: t.color, label: t.m < 1 ? '안' : `${Math.round(t.m).toLocaleString('ko-KR')}m`, name: t.name, zone: t.ring, zoneColor: t.color });
+  if (t) lines.push({ a, b: t.at, color: t.color, label: `${Math.round(t.m).toLocaleString('ko-KR')}m`, name: t.name, zone: t.ring, zoneColor: t.color,
+    zoneLabel: [`상권 · 상가 ${t.n.toLocaleString('ko-KR')}곳`, t.m < 1 ? '빌라가 상권 안' : t.name.split(' · ')[1] ?? ''], noLine: t.m < 1 });
   return lines;
 });
 provide('sonLocLines', sonLocLines);
