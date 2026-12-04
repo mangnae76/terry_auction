@@ -16,7 +16,7 @@ export const zoomUnitOf = (level: number): ZoomUnitKind => (level >= SIDO_LEVEL 
 export type { PropertyType };
 
 /** 한 지역 묶음 — 건수 · 매매가 합 · 평당가 합(랭킹지도와 같은 셈: 평균 = 합 ÷ 건수) */
-export type RegionSum = { key: string; count: number; ps: number; pc: number; us: number; uc: number };
+export type RegionSum = { key: string; count: number; ps: number; pc: number; us: number; uc: number; /** 시군구 묶음일 때 — 그 안 동 이름들(경계를 시군구 색으로 묶어 칠할 때) */ dongs?: string[] };
 export const avgPrice = (u: RegionSum) => (u.pc > 0 ? u.ps / u.pc : 0);
 export const avgUnit = (u: RegionSum) => (u.uc > 0 ? u.us / u.uc : 0);
 
@@ -43,7 +43,8 @@ export const sidoGuSums = (sido: string, propertyType: PropertyType, months: num
     const out: RegionSum[] = [];
     await runLimited(districtsOf(sido), 4, async (d) => {
       try {
-        const u = sumAll(d.label, await guDongSums(sido, d, propertyType, months));
+        const rows = await guDongSums(sido, d, propertyType, months);
+        const u = { ...sumAll(d.label, rows), dongs: rows.map((x) => (x.key.startsWith(`${d.label} `) ? x.key.slice(d.label.length + 1) : x.key)) };
         if (u.count > 0) out.push(u);
       } catch { /* 그 시군구만 빠진다 */ }
     });

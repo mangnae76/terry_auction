@@ -1,12 +1,13 @@
 // 줌아웃 지역 카드 · 동 경계 칠하기 한 벌 — 손품조사(입지비교 지도) · 손품조사1 · 시세분석 지도가 같이 쓴다(2026-12-04 사용자 '손품조사도 같이').
-// 250m ~ 500m: 그 시군구 동 카드 전부(거래 건수 등수) + 동 경계 밝은 파랑 다섯 단계(범례), 1km ~ 4km: 시군구 카드(등수), 8km ~ 32km: 시도 카드.
+// 250m ~ 500m: 그 시군구 동 카드 전부(거래 건수 등수) + 동 경계 밝은 파랑 다섯 단계(범례), 1km ~ 4km: 시군구 카드(등수) + 시군구마다 한 색으로 묶어 칠하기, 8km ~ 32km: 시도 카드.
 // 숫자는 조회 기간 · 종류 · 매매만(아래 필터는 안 씀) — 랭킹지도와 같은 묶음 셈(regionZoom)
 import { ref } from 'vue';
-import type { AreaHandle, CardLayer, LatLng, MapView } from './mapView';
+import type { AreaHandle, CardLayer, MapView } from './mapView';
 import { DONG_LEVEL, MAX_LEVEL, REGION_FILL, avgPrice, avgUnit, fillBins, fillIdx, guDongSums, regionSpot, sidoGuSums, sumAll, zoomUnitOf, type PropertyType, type RegionSum } from './regionZoom';
 import { boxWon, rankCardHtml, tmVal } from './tradeMarks';
 import { dongShapeOf } from './zoning';
 import { districtsOf, REGION_GROUPS } from './regionCodes';
+import { runLimited } from '../utils/runLimited';
 
 export type RegionCtx = { sido: string; gu: string; lawd?: string; dong: string; kind: PropertyType; months: number };
 
@@ -28,30 +29,36 @@ export const createRegionZoomLayer = (mv: MapView) => {
   /** 박스 단추(평단가 · 실거래가)를 바꿨을 때 — 다음 sync 에서 다시 그린다 */
   const dirty = () => { sig = ''; areas.forEach((a) => { a.s = ''; }); };
 
-  const paint = async (units: Array<{ u: RegionSum; addr: string; mine: boolean }>, spots: Array<LatLng | null>, my: number) => {
+  /** 경계 칠하기 — 동 단계는 동마다, 시군구 단계는 그 시군구 안 동 경계를 모두 시군구 색 하나로(묶어 보이게 테두리도 같은 색).
+   *  parts: 칠할 동 하나하나(주소 · 묶음 이름 · 우리 지역인가), 색은 묶음 값의 다섯 단계 */
+  let areaUnit = '';
+  const paint = async (unit: 'dong' | 'gu', groups: Array<{ u: RegionSum; mine: boolean; parts: string[] }>, my: number) => {
+    if (areaUnit !== unit) { clearAreas(); areaUnit = unit; }
     const byPrice = tmVal.value === 'price'; const valOf = (u: RegionSum) => (byPrice ? avgPrice(u) : avgUnit(u));
-    const bins = fillBins(units.map((x) => valOf(x.u)));
+    const bins = fillBins(groups.map((g) => valOf(g.u)));
     const fmt = (v: number) => (byPrice ? boxWon(v) : `평 ${Math.round(v / 1e4).toLocaleString('ko-KR')}만`);
     legend.value = bins.length ? REGION_FILL.map((c, i) => ({ c, t: i === 0 ? `~${fmt(bins[0])}` : `${fmt(bins[i - 1])}~` })).filter((l, i, a) => i === 0 || l.t !== a[i - 1].t) : [];
-    const shapes = await Promise.all(spots.map((at) => (at ? dongShapeOf(at.lat, at.lng).catch(() => null) : Promise.resolve(null))));
-    if (my !== tok) return;
-    const keep = new Set<string>();
-    units.forEach((x, i) => {
-      const ring = shapes[i]; if (!ring || ring.length < 3) return;
-      const c = REGION_FILL[fillIdx(bins, valOf(x.u))]; keep.add(x.addr);
-      const st = { color: x.mine ? '#e03131' : '#3b82f6', fill: c, weight: x.mine ? 2.5 : 1, fillOpacity: 0.45 };   // 채움은 단계 색, 테두리 파랑(우리 동 빨강)
-      const s = `${st.color}|${c}`; const a = areas.get(x.addr);
+    const parts = groups.flatMap((g) => { const c = REGION_FILL[fillIdx(bins, valOf(g.u))]; return g.parts.map((addr) => ({ addr, c, mine: g.mine })); });
+    const keep = new Set(parts.map((x) => x.addr));
+    areas.forEach((a, k) => { if (!keep.has(k)) { a.h.remove(); areas.delete(k); } });
+    // 자리 · 경계를 받는 대로 칠한다(시군구 단계는 동이 많아 처음엔 몇 초)
+    await runLimited(parts, 8, async (x) => {
+      const at = await regionSpot(x.addr); if (my !== tok || !at) return;
+      const ring = await dongShapeOf(at.lat, at.lng).catch(() => null); if (my !== tok || !ring || ring.length < 3) return;
+      const st = unit === 'dong'
+        ? { color: x.mine ? '#e03131' : '#3b82f6', fill: x.c, weight: x.mine ? 2.5 : 1, fillOpacity: 0.45 }   // 동 — 채움은 단계 색, 테두리 파랑(우리 동 빨강)
+        : { color: x.c, fill: x.c, weight: 0.6, fillOpacity: 0.5 };   // 시군구 — 동 테두리도 같은 색이라 한 덩어리로 보인다
+      const s = `${st.color}|${x.c}|${st.weight}`; const a = areas.get(x.addr);
       if (!a) areas.set(x.addr, { h: mv.area(ring, st), s });
       else if (a.s !== s) { a.h.style(st); a.s = s; }
     });
-    areas.forEach((a, k) => { if (!keep.has(k)) { a.h.remove(); areas.delete(k); } });
   };
 
   /** 지도 단계가 바뀌거나 조건이 바뀌면 부른다. ctx 가 없거나 250m 보다 가까우면 걷는다 */
   const sync = (lv: number, ctx: RegionCtx | null) => {
     if (!layer) layer = mv.cardLayer(45);
     const unit = lv >= DONG_LEVEL && lv <= MAX_LEVEL ? zoomUnitOf(lv) : null;
-    if (unit !== 'dong') clearAreas();
+    if (unit !== 'dong' && unit !== 'gu') { clearAreas(); areaUnit = ''; }
     if (!unit || !ctx || !ctx.sido) { tok += 1; if (sig) { layer.clear(); sig = ''; } return; }
     const my = ++tok;
     const lawd = ctx.lawd || districtsOf(ctx.sido).find((d) => d.label === ctx.gu)?.lawdCode || '';
@@ -67,7 +74,8 @@ export const createRegionZoomLayer = (mv: MapView) => {
       if (my !== tok || !layer) return;
       const list = units.flatMap((x, i) => { const at = spots[i]; if (!at || !(x.u.count > 0)) return [];
         return [{ key: `r:${x.addr}`, at, html: rankCardHtml({ rank: x.rank, name: x.name, n: x.u.count, unitMan: Math.round(avgUnit(x.u) / 1e4), priceWon: avgPrice(x.u), mine: x.mine }), passive: true, z: x.mine ? 1 : 0 }]; });
-      if (unit === 'dong') void paint(units, spots, my);
+      if (unit === 'dong') void paint('dong', units.map((x) => ({ u: x.u, mine: x.mine, parts: [x.addr] })), my);
+      else if (unit === 'gu') void paint('gu', units.map((x) => ({ u: x.u, mine: x.mine, parts: (x.u.dongs ?? []).map((d) => `${ctx.sido} ${x.name} ${d}`) })), my);
       const s = `${unit}|${list.map((c) => c.key + c.html).join('|')}`;
       if (s === sig) return;
       layer.set(list); sig = s;
