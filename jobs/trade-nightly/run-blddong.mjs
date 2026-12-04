@@ -10,7 +10,8 @@ const started = Date.now();
 // 노후도 칸(cache_docs 'bldAgeZ16')은 DB 에 두지 않는다(12-02 결정 — 칸당 약 250KB). 12-04 오전 몇 분 잘못 쌓였을 수 있어 지운다(사용자 '다 지워')
 try {
   const r = await fetch(`${process.env.SUPABASE_URL}/rest/v1/cache_docs?collection=eq.bldAgeZ16`, { method: 'DELETE', headers: { apikey: process.env.SUPABASE_SECRET_KEY, Prefer: 'count=exact,return=minimal' } });
-  log(`노후도 칸(bldAgeZ16) 지움 — ${r.ok ? `${Number(String(r.headers.get('content-range') ?? '').split('/')[1]) || 0}개` : `실패 ${r.status}`}`);
+  const msg = `노후도 칸(bldAgeZ16) 지움 — ${r.ok ? `${Number(String(r.headers.get('content-range') ?? '').split('/')[1]) || 0}개` : `실패 ${r.status}`}`;
+  log(msg); console.log(`::notice::${msg}`);   // 결과 줄이 길어 마지막 여덟 줄에서 빠지지 않게 바로 알림으로
 } catch (e) { log(`노후도 칸 지우기 실패 — ${e instanceof Error ? e.message : e}`); }
 let stat = null; let err = '';
 try {
