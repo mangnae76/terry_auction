@@ -20,7 +20,6 @@ import UnitText from '../components/UnitText.vue';
 import YmCount from '../components/YmCount.vue';
 import InfoTip from '../components/InfoTip.vue';
 import AdminRegionDemandPage from './AdminRegionDemandPage.vue';
-import TradeStatsPage from './TradeStatsPage.vue';
 import SonpumPricePage from './SonpumPricePage.vue';
 import { lookupAddress } from '../services/addressLookup';
 import { isAdminEmail } from '../services/accessControl';
@@ -210,29 +209,19 @@ const goAuc = () => {
   listView.value = 'auc';
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
-const listView = ref<'map' | 'top' | 'bld' | 'supply' | 'table' | 'dist' | 'detail' | 'deals' | 'case' | 'auc'>(props.rankMode ? 'map' : props.sonMode ? 'supply' : 'table');
+const listView = ref<'map' | 'top' | 'bld' | 'supply' | 'table' | 'dist' | 'detail' | 'deals' | 'case' | 'auc'>(props.rankMode ? 'top' : props.sonMode ? 'supply' : 'table');   // 랭킹지도 탭은 지웠다(2026-12-05 사용자) — 랭킹분석은 거래랭킹부터
 // 웹 — 맨 앞 '지도' 탭(예전 시장분석 › 거래랭킹). 조회할 때마다 mapRun 이 늘어 지도도 같은 조건으로 받는다
 const mapRun = ref(0);
-const mapEmbed = computed(() => ({
-  sido: sido.value,
-  district: district.value?.label ?? (props.rankMode && sido.value ? '전체' : ''),   // 랭킹지도 — 시군구를 비우면 시도 전체(지도 쪽 '전체', 2026-12-01)
-  dong: dong.value,
-  kind: kind.value,
-  deal: (dealKind.value === 'jeonse' ? 'rent' : 'sale') as 'sale' | 'rent',
-  months: periodMonths.value || 12,
-  // 지도도 같은 날짜 범위(조회일 기준 N개월)로 센다 — 건수가 지역분석 · 수요분석과 맞게
-  from: dateFrom.value,
-  to: dateTo.value,
-}));
+
 // 웹 — 보던 안 탭을 이 브라우저에 남겨 새로고침해도 그 탭으로(지역분석 · 랭킹분석 따로). 아래 예전 주소 표시가 있으면 그쪽이 이긴다
 const VIEW_KEY = `adm.view.${props.rankMode ? 'rank' : props.sonMode ? 'son' : 'dong'}`;
-const VIEWS_OF_MODE: string[] = props.rankMode ? ['map', 'top', 'bld'] : props.sonMode ? ['supply', 'case', 'auc'] : ['table', 'dist', 'detail', 'deals'];
+const VIEWS_OF_MODE: string[] = props.rankMode ? ['top', 'bld'] : props.sonMode ? ['supply', 'case', 'auc'] : ['table', 'dist', 'detail', 'deals'];
 if (webEmbed) {
   // 유사매물 탭은 뺐다 — 유사물건 찾기는 시세조사 안에서. 그 탭에 있던 사람은 시세조사로
   try { const raw = localStorage.getItem(VIEW_KEY); const v = raw === 'sim' ? 'case' : raw; if (v && VIEWS_OF_MODE.includes(v)) listView.value = v as typeof listView.value; } catch { /* 그만 */ }
 }
 watch(listView, (v) => { if (webEmbed && VIEWS_OF_MODE.includes(v)) { try { localStorage.setItem(VIEW_KEY, v); } catch { /* 그만 */ } } });
-try { if (props.rankMode && sessionStorage.getItem('adm.dong.openMap') === '1') { sessionStorage.removeItem('adm.dong.openMap'); listView.value = 'map'; } } catch { /* 그만 */ }
+try { if (props.rankMode && sessionStorage.getItem('adm.dong.openMap') === '1') { sessionStorage.removeItem('adm.dong.openMap'); listView.value = 'top'; } } catch { /* 그만 */ }   // 예전 '랭킹지도' 주소 — 거래랭킹으로
 // 예전 시장분석 › 경매지번 분석 주소로 오면 경매지번 탭으로
 try { if (props.sonMode && sessionStorage.getItem('adm.dong.openCase') === '1') { sessionStorage.removeItem('adm.dong.openCase'); listView.value = 'case'; } } catch { /* 그만 */ }
 // 웹 — 고르는 줄 · 탭 줄을 위에 붙여 둔다(CSS sticky). 탭 줄은 고르는 줄 높이만큼 아래에 붙어야 해서 그 높이를 --bar-h 로 흘려 준다
@@ -1600,7 +1589,6 @@ const downloadCsv = () => {
       <!-- 웹 — 탭 줄(요약 상자 위, 탭을 바꿔도 제자리) + 오른쪽에 경로(홈 › 시장분석 › 지역분석 › 탭). 경로는 웹의 경로 표시를 이 자리(#admCrumbSlot)로 옮겨 쓴다 -->
       <div v-if="webEmbed" class="adm-list-head adm-tabs-top">
         <nav v-if="props.rankMode" class="adm-view-tabs" role="tablist">
-              <button type="button" role="tab" :aria-selected="listView === 'map'" :class="{ on: listView === 'map' }" @click="listView = 'map'">랭킹지도</button>
               <button type="button" role="tab" :aria-selected="listView === 'top'" :class="{ on: listView === 'top' }" @click="listView = 'top'">거래랭킹</button>
               <button type="button" role="tab" :aria-selected="listView === 'bld'" :class="{ on: listView === 'bld' }" @click="listView = 'bld'">건물랭킹</button>
             </nav>
@@ -1626,13 +1614,7 @@ const downloadCsv = () => {
       <p v-if="props.sonMode && listView === 'supply' && notice" class="adm-msg warn son-warn">{{ notice }}</p>
 
       <!-- 지도 — 지역분석의 조건(지역 · 종류 · 매매 · 기간)으로 거래량 랭킹 지도. 지도에서 동을 누르면 위 읍면동도 따라온다 -->
-      <TradeStatsPage
-        v-if="webEmbed && listView === 'map'"
-        :embed="mapEmbed"
-        :run="mapRun"
-        :chip="snapChip"
-        @pick-dong="(d: string) => { dong = d; }"
-      />
+      <!-- 랭킹지도 탭은 지웠다(2026-12-05 사용자) -->
       <!-- 시세분석 — 선정물건 손품조사의 시세분석(지도 · 유사물건 · 예상 가격)을 위 주소 줄로 찾은 주소에. 선정물건에 없는 주소도 본다 -->
       <template v-if="webEmbed && listView === 'auc' && isOps">
         <div v-if="sonPick === 'region'" class="son-price"><SonpumPricePage v-if="regionAuction && regionQ && regionQ.kind === 'villa'" :key="`auc:${regionAuction.id}`" :auction="regionAuction" kind="villa" :months="regionQ.months" loose dong-only auc-tab /><p v-else class="son-msg">{{ kind !== 'villa' ? '낙찰분석은 연립다세대만 됩니다.' : '위 칸에서 시 · 도 / 시 · 군 · 구 / 읍 · 면 · 동을 고르고 조회를 눌러 주세요.' }}</p></div>
