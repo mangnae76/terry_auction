@@ -67,7 +67,7 @@ const offOf = (r: JudgeRow) => official.value[r.key] ?? null;
 /** 허그 전세보증 기준 전세가 — 공시가 × 126%(주택가격 공시가 140% × 전세가율 90%) */
 const HUG_JEONSE_RATE = 1.26;
 const hugJeonse = (r: JudgeRow) => { const o = offOf(r); return o ? Math.round(o.price * HUG_JEONSE_RATE) : null; };
-const emit = defineEmits<{ register: [row: JudgeRow]; photo: [row: JudgeRow]; toggle: [row: JudgeRow] }>();
+const emit = defineEmits<{ register: [row: JudgeRow]; toggle: [row: JudgeRow] }>();
 
 const won = (v: number) => Math.round(v).toLocaleString('ko-KR');
 const man = (v: number) => `${Math.round(v / 1e4).toLocaleString('ko-KR')}만`;
@@ -97,6 +97,16 @@ const onSale2 = (r: JudgeRow, ev: Event) => {
 };
 const pctOf = (p: number) => `${Math.round(p * 100)}%`;
 const d8s = (d: string) => (d ? ` · ${d8(d)}` : '');
+/** 예상 매도가 1 근거 거래 — 최근 3건(날짜 · 동 · 층 · 금액), 나머지는 '외 n건'. 국토부 동은 아파트만 있다(2026-12-04 사용자) */
+const EST_SHOW = 3;
+const estRows = (r: JudgeRow) => (r.lb?.est?.rows ?? []).slice(0, EST_SHOW);
+const estMore = (r: JudgeRow) => Math.max(0, (r.lb?.est?.rows?.length ?? 0) - EST_SHOW);
+const flrOf = (t: { floor?: string; dong?: string }) => {
+  const f = Number(t.floor);
+  const fl = t.floor && Number.isFinite(f) ? (f < 0 ? `지하${-f}층` : `${f}층`) : '층 모름';
+  const d = (t.dong ?? '').trim();
+  return d ? `${/동$/.test(d) ? d : `${d}동`} ${fl}` : fl;
+};
 const onRow = (r: JudgeRow) => { if (props.expandable) emit('toggle', r); };
 </script>
 
@@ -125,14 +135,14 @@ const onRow = (r: JudgeRow) => { if (props.expandable) emit('toggle', r); };
         <template v-if="judged(r)">
           <!-- 예상 매도가 1 — 계산값, 체크박스는 금액 왼쪽 -->
           <div :class="['c ctr pick', { on: !judgeOf(r).use2 && !!r.lb?.est }]" @click.stop>
-            <template v-if="r.lb?.est"><span class="ln"><input type="checkbox" :checked="!judgeOf(r).use2" :aria-label="`${r.caseNo} 예상 매도가 1로 계산`" @change="pick1(r)"><b>{{ won(r.lb.est.price) }}</b></span><small>{{ r.lb.est.how }} · {{ r.lb.est.n.toLocaleString('ko-KR') }}건{{ d8s(r.lb.est.last) }}</small></template>   <!-- '1건 — 호가 확인' 줄은 뺌 — 근거 줄이 같은 뜻(2026-11-20 사용자). 1건이면 칩을 안 다는 규칙은 그대로 -->
+            <template v-if="r.lb?.est"><span class="ln"><input type="checkbox" :checked="!judgeOf(r).use2" :aria-label="`${r.caseNo} 예상 매도가 1로 계산`" @change="pick1(r)"><b>{{ won(r.lb.est.price) }}</b></span><small>{{ r.lb.est.how }} · {{ r.lb.est.n.toLocaleString('ko-KR') }}건{{ d8s(r.lb.est.last) }}</small><span v-if="estRows(r).length" :class="['tl', { w4: r.lb.est.how === '같은건물' }]"><span v-for="(t, i) in estRows(r)" :key="i" class="tr"><i>{{ d8(t.date) }}</i><i v-if="r.lb.est.how === '같은건물'" class="p">{{ t.area.toFixed(1) }}㎡</i><i>{{ flrOf(t) }}</i><i class="p">{{ man(t.price) }}</i></span><i v-if="estMore(r)" class="more">외 {{ estMore(r).toLocaleString('ko-KR') }}건</i></span></template>   <!-- '1건 — 호가 확인' 줄은 뺌 — 근거 줄이 같은 뜻(2026-11-20 사용자). 1건이면 칩을 안 다는 규칙은 그대로 -->
             <span v-else class="mu">—</span>
           </div>
           <!-- 예상 매도가 2 — 알아본 값, 넣으면 저절로 체크 -->
           <div :class="['c ctr pick', { on: judgeOf(r).use2 }]" @click.stop>
             <span class="ln"><input type="checkbox" :checked="judgeOf(r).use2" :aria-label="`${r.caseNo} 예상 매도가 2로 계산`" @change="pick2(r, $event)"><input class="mev" inputmode="numeric" :value="sale2[r.key]?.p ? sale2[r.key].p.toLocaleString('ko-KR') : ''" :aria-label="`${r.caseNo} 예상 매도가 2`" @input="typeSale2" @change="onSale2(r, $event)" @keydown.enter="($event.target as HTMLInputElement).blur()"></span>
             <!-- 1 칸 아래 근거 줄과 같은 높이 자리 — 두 칸 첫 줄(체크박스 · 금액/입력칸)이 한 가로선에(2026-11-20 사용자) -->
-            <template v-if="r.lb?.est"><small class="ph" aria-hidden="true">{{ r.lb.est.how }} · {{ r.lb.est.n.toLocaleString('ko-KR') }}건{{ d8s(r.lb.est.last) }}</small></template>   <!-- 1 칸과 같은 글을 숨겨 둬 줄바꿈까지 같은 높이 -->
+            <template v-if="r.lb?.est"><small class="ph" aria-hidden="true">{{ r.lb.est.how }} · {{ r.lb.est.n.toLocaleString('ko-KR') }}건{{ d8s(r.lb.est.last) }}</small><span v-if="estRows(r).length" aria-hidden="true" :class="['tl ph', { w4: r.lb.est.how === '같은건물' }]"><span v-for="(t, i) in estRows(r)" :key="i" class="tr"><i>{{ d8(t.date) }}</i><i v-if="r.lb.est.how === '같은건물'" class="p">{{ t.area.toFixed(1) }}㎡</i><i>{{ flrOf(t) }}</i><i class="p">{{ man(t.price) }}</i></span><i v-if="estMore(r)" class="more">외 {{ estMore(r).toLocaleString('ko-KR') }}건</i></span></template>   <!-- 1 칸과 같은 글을 숨겨 둬 줄바꿈까지 같은 높이 -->
           </div>
           <div class="c ctr"><template v-if="judgeOf(r).gap != null"><b :class="judgeOf(r).gap! > 0 ? 'good' : 'bad'">{{ gainText(judgeOf(r).gap!) }}</b><small>{{ pctSigned(judgeOf(r).rate!) }}</small></template><span v-else class="mu">—</span></div>
           <div class="c ctr"><b v-if="r.lb?.pBid != null">{{ pctOf(r.lb.pBid) }}</b><span v-else class="mu">—</span></div>
@@ -142,8 +152,6 @@ const onRow = (r: JudgeRow) => { if (props.expandable) emit('toggle', r); };
         <div class="act" @click.stop>
           <span v-if="r.registered" class="tchip reg">등록됨</span>
           <button v-else type="button" class="tfp-btn" :disabled="!!busyId" @click="emit('register', r)">{{ busyId === r.id ? '등록 중' : '등록하기' }}</button>
-          <button type="button" class="tfp-btn sub" :disabled="!r.tid" @click="emit('photo', r)">사진 ↗</button>
-          <span class="tfp-btn sub off" role="button" aria-disabled="true" data-tip="준비 중">매물명세</span>   <!-- 마우스를 올리면 '준비 중'(2026-11-20 사용자) -->
         </div>
       </div>
       <slot v-if="openId === r.id" name="detail" :row="r" />
@@ -155,7 +163,7 @@ const onRow = (r: JudgeRow) => { if (props.expandable) emit('toggle', r); };
 .cjl { display: grid; border: 1px solid #e3e7ee; border-radius: 8px; overflow: hidden; background: #fff; }
 .cjl-info { margin: 0; padding: 8px 12px; background: #fff8e6; color: #8a5a00; font-size: 12px; line-height: 1.6; border-bottom: 1px solid #e3e7ee; }   /* 노란 안내 — 굵기 없음 */
 .cjl-empty { margin: 0; padding: 28px 12px; text-align: center; font-size: 13px; color: #6b7280; }
-.it { display: grid; grid-template-columns: minmax(0, 1fr) 118px 100px 68px 122px 116px 76px 46px 64px 76px;   /* 숫자 칸 폭 고르게 · 머리 · 값 모두 가운데(2026-11-20 사용자) */ gap: 8px; align-items: center; padding: 12px; border-bottom: 1px solid #e3e7ee; font-size: 13px; color: #111827; }
+.it { display: grid; grid-template-columns: minmax(0, 1fr) 118px 100px 68px 172px 116px 76px 46px 64px 76px;   /* 숫자 칸 폭 고르게 · 머리 · 값 모두 가운데(2026-11-20 사용자) */ gap: 8px; align-items: center; padding: 12px; border-bottom: 1px solid #e3e7ee; font-size: 13px; color: #111827; }
 .it.click { cursor: pointer; }
 .it:last-child { border-bottom: 0; }
 .it.hot { background: #fff5f5; }
@@ -204,7 +212,14 @@ const onRow = (r: JudgeRow) => { if (props.expandable) emit('toggle', r); };
 .c.pick { align-self: stretch; display: flex; flex-direction: column; justify-content: center; border-radius: 6px; padding: 4px 2px; }
 .c.pick.on { background: #eef3fe; }   /* 고른 매도가 칸 — 파란 테두리는 뺌(2026-11-20 사용자) */   /* 고른 매도가 칸 */
 .c.pick .ln { display: flex; align-items: center; justify-content: center; gap: 6px; height: 26px; }   /* 두 칸 첫 줄 높이 같게 — 입력칸 높이 26 */
-.c.pick small.ph { visibility: hidden; }   /* 체크박스는 금액 왼쪽 */
+.c.pick small.ph { visibility: hidden; }
+.c.pick .tl { display: grid; grid-template-columns: auto auto auto; justify-content: center; column-gap: 6px; row-gap: 1px; margin-top: 3px; font-size: 12px; color: #4b5563; font-variant-numeric: tabular-nums; }   /* 근거 거래 줄 — 날짜 · 층 · 금액 세로 맞춤 */
+.c.pick .tl.w4 { grid-template-columns: auto auto auto auto; }
+.c.pick .tl .tr { display: contents; }
+.c.pick .tl i { font-style: normal; white-space: nowrap; text-align: left; }
+.c.pick .tl i.p { text-align: right; }
+.c.pick .tl i.more { grid-column: 1 / -1; text-align: center; color: #6b7280; }
+.c.pick .tl.ph { visibility: hidden; }   /* 체크박스는 금액 왼쪽 */
 .c.pick input[type='checkbox'] { flex: none; margin: 0; width: 15px; height: 15px; accent-color: #2b6df3; cursor: pointer; }
 .c.pick input.mev { width: 88px; height: 26px; box-sizing: border-box; border: 1px solid #d5dbe5; border-radius: 6px; padding: 4px 6px; text-align: right; font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; background: #fff; color: #111827; }
 .c.pick input.mev:focus { outline: none; border-color: #2b6df3; }
@@ -222,8 +237,5 @@ const onRow = (r: JudgeRow) => { if (props.expandable) emit('toggle', r); };
 .act .tchip.reg { border: 1px solid #c9d6f5; font-weight: 700; }
 .tfp-btn { border: 1px solid #d5dbe5; background: #fff; color: #111827; border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .tfp-btn:disabled { color: #c2c8d3; cursor: default; }
-.act .tfp-btn.sub { font-weight: 400; color: #2b6df3; }
-.act .tfp-btn.off { color: #9ca3af; background: #f6f8fb; cursor: default; }
-.act .tfp-btn.sub:disabled { color: #9ca3af; background: #f6f8fb; cursor: default; }
 @media (max-width: 900px) { .it { grid-template-columns: minmax(0, 1fr); } }
 </style>

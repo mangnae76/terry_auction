@@ -119,9 +119,6 @@ const register = async (j: JudgeRow) => {
   await registerCase(j.key, caseNumberOf(c), () => parsedFromCase({ source: '저가매수', caseNo: c.caseNo, pn: c.pn, court: '', kind: j.kind, addr: j.addr, fails: j.fails, date: j.date, appr: j.appr, min: j.min, bArea: j.area }), (m) => { note.value = m; });
   busyId.value = '';
 };
-/** 사진 — 탱크 사건 화면을 새 창으로(관심물건과 같은 길) */
-const TANK_VIEW = 'https://www.tankauction.com/ca/inc/component/popup/caView.php?tid=';
-const openPhotos = (j: JudgeRow) => { if (j.tid) window.open(`${TANK_VIEW}${encodeURIComponent(j.tid)}`, '_blank', 'noopener'); };
 </script>
 
 <template>
@@ -151,7 +148,7 @@ const openPhotos = (j: JudgeRow) => { if (j.tid) window.open(`${TANK_VIEW}${enco
           <small v-if="addrQuery.trim()">{{ shownRows.length.toLocaleString('ko-KR') }}건</small>
           <button v-if="addrQuery" type="button" aria-label="검색어 지우기" @click="addrQuery = ''">×</button>
         </div>
-        <CaseJudgeList :rows="shownRows" :busy-id="busyId" :empty="addrQuery.trim() ? '찾는 주소가 없습니다.' : '비교할 1회 유찰 물건이 없습니다.'" @register="register" @photo="openPhotos" />
+        <CaseJudgeList :rows="shownRows" :busy-id="busyId" :empty="addrQuery.trim() ? '찾는 주소가 없습니다.' : '비교할 1회 유찰 물건이 없습니다.'" @register="register" />
       </template>
       <p v-if="hits.length" class="lbp-note">숫자는 MyAgent가 {{ asOfSpan }}에 모은 {{ place }} 사건과 저장된 국토부 실거래{{ tradeSpan ? `(${tradeSpan})` : '' }} 기준입니다. 연식 · 엘베는 건축물대장. 진행 상태는 그 뒤 바뀌었을 수 있습니다.</p>
     </section>

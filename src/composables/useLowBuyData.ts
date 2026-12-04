@@ -53,7 +53,7 @@ export const useLowBuyData = (dong: string, today: string, auto = true) => {
   /** 국토부 매매 실거래 — 웹이 받아 둔 시군구 자료(이 브라우저 → DB → 국토부). 빌라 2년, 아파트가 있으면 아파트 1년도 */
   const loadTrades = async () => {
     const addr = liveHits.value.find((h) => lotKey(h.addr))?.addr; if (!addr) { tradeMsg.value = ''; return; }
-    const toT = (r: CaseTradeRow, group: 'villa' | 'apt'): LowBuyTrade | null => { const d = r.contractDate.replace(/\D/g, ''); return r.kind === '매매' && d.length === 8 ? { date: `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`, price: r.price, area: r.areaM2, lot: `${r.umdNm} ${r.jibun}`, year: r.buildYear || undefined, group } : null; };
+    const toT = (r: CaseTradeRow, group: 'villa' | 'apt'): LowBuyTrade | null => { const d = r.contractDate.replace(/\D/g, ''); return r.kind === '매매' && d.length === 8 ? { date: `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`, price: r.price, area: r.areaM2, lot: `${r.umdNm} ${r.jibun}`, year: r.buildYear || undefined, group, floor: r.floor || undefined, dong: r.dong || undefined } : null; };
     try {
       const want: Array<['villa' | 'apt', number]> = [['villa', 2]]; if (liveHits.value.some((h) => /아파트/.test(h.kind))) want.push(['apt', 1]);
       const got = await Promise.all(want.map(([t, y]) => analyzeAddress({ address: addr, propertyType: t, years: y })));

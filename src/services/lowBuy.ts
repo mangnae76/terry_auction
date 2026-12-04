@@ -41,9 +41,9 @@ export type LowBuyCase = {
   lot: string;
 };
 /** 매매 실거래 한 줄(직거래 · 계약해제 뺀 것). year = 건축년도(없으면 undefined), group = 빌라 · 아파트(받은 자료 종류) */
-export type LowBuyTrade = { date: string; price: number; area: number; lot: string; year?: number; group?: 'villa' | 'apt' | 'etc' };
+export type LowBuyTrade = { date: string; price: number; area: number; lot: string; year?: number; group?: 'villa' | 'apt' | 'etc'; floor?: string; dong?: string };
 /** 예상 매도가 1 — 계산값과 근거 */
-export type LbEst = { price: number; how: '같은평형' | '같은건물' | '유사물건'; n: number; last: string };
+export type LbEst = { price: number; how: '같은평형' | '같은건물' | '유사물건'; n: number; last: string; /** 계산에 쓴 거래(최근 순) — 같은평형 · 같은건물만(2026-12-04 사용자 '근거를 동 · 층까지') */ rows?: LowBuyTrade[] };
 /** 예상 매도가 2 — 사람이 알아본 값 · 고른 칸(1 · 2) */
 export type LbSale2 = { p: number; use: 1 | 2 };
 export type LowBuyMkt = { price: number; n: number; last: string };
@@ -87,10 +87,11 @@ export const estSale = (trades: LowBuyTrade[] | null, c: Pick<LowBuyCase, 'lot' 
   if (!trades || !(c.area > 0)) return null;
   const py = c.area / LB_PY;
   const lastOf = (xs: LowBuyTrade[]) => xs.map((t) => t.date).sort().pop() ?? '';
+  const newest = (xs: LowBuyTrade[]) => [...xs].sort((a, b) => b.date.localeCompare(a.date));
   const bt = c.lot ? trades.filter((t) => t.lot === c.lot && t.date <= today) : [];
   const same = bt.filter((t) => Math.abs(t.area - c.area) <= 1);
-  if (same.length) return { price: median(same.map((t) => t.price)), how: '같은평형', n: same.length, last: lastOf(same) };
-  if (bt.length) return { price: median(bt.map((t) => t.price / (t.area / LB_PY))) * py, how: '같은건물', n: bt.length, last: lastOf(bt) };
+  if (same.length) return { price: median(same.map((t) => t.price)), how: '같은평형', n: same.length, last: lastOf(same), rows: newest(same) };
+  if (bt.length) return { price: median(bt.map((t) => t.price / (t.area / LB_PY))) * py, how: '같은건물', n: bt.length, last: lastOf(bt), rows: newest(bt) };
   const g = lbKindGroup(c.kind); const lo = monthsAdd(today, -12);
   const sim = trades.filter((t) => (!t.group || t.group === g) && t.date >= lo && t.date <= today && Math.abs(t.area - c.area) <= c.area * 0.1
     && (c.year == null || t.year == null || Math.abs(t.year - c.year) <= 5));
