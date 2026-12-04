@@ -1383,7 +1383,7 @@ const drawFocusParcel = () => {
 };
 watch([focus, focusAuc], () => { if (mkV.value && mv) { syncOn(); drawFocusParcel(); syncCards(); } });
 /** 손품조사1 ① 입지 — 고른 빌라에서 조건마다 고른 시설까지 선 · 거리 이름표(시안). 지도를 다시 그리면(clear) 같이 지워져 다시 긋는다 */
-const sonLocLines = inject<Ref<Array<{ a: LatLng; b: LatLng; color: string; label: string; name: string; zone?: LatLng[]; zoneColor?: string; zoneLabel?: string[]; noLine?: boolean }> | null> | null>('sonLocLines', null);
+const sonLocLines = inject<Ref<Array<{ a: LatLng; b: LatLng; color: string; label: string; name: string }> | null> | null>('sonLocLines', null);
 /** 손품조사1 — 왼쪽 판(· 상세판)이 가린 만큼 비켜 보이는 칸 한가운데로 옮긴다. 가린 폭은 'sonCover'(px) */
 const sonCover = inject<Ref<number> | null>('sonCover', null);
 const focusShown = (p: LatLng) => {
@@ -1402,18 +1402,10 @@ const drawSonLoc = () => {
   mv.clearTag('sonLoc'); const ls = locFar || lvNow() >= DONG_LEVEL ? [] : sonLocLines.value ?? [];
   // 손품조사 입지비교 지도(cmpDrawPickParts)와 같은 꼴 — 선(불투명 0.7) · 선 끝 작은 원 · 거리 상자(판 20, 건물 박스 아래)
   mv.tagged('sonLoc', () => ls.forEach((l) => {
-    // 학원가 · 상권 — 선 끝에 그 모인 곳 도형(지도 학원 · 상권 단추와 같은 색, 2026-12-05 사용자)
-    if (l.zone && l.zone.length >= 3) mv!.polygon(l.zone, { color: l.zoneColor || l.color, weight: 2, fillOpacity: 0.22 });
-    if (!l.noLine) mv!.line([l.a, l.b], { color: l.color, weight: 2, opacity: 0.7 });
+    mv!.line([l.a, l.b], { color: l.color, weight: 2, opacity: 0.7 });
   }));
   const near: Array<{ key: string; at: LatLng; cls: string; html: string; size?: [number, number]; z: number; passive: boolean }> = [];
   ls.forEach((l, i) => {
-    // 도형 이름표 — 위쪽 꼭짓점에서 짧은 줄 + 검은 상자(지도 학원 · 상권 단추 이름표와 같은 꼴)
-    if (l.zone && l.zone.length >= 3 && l.zoneLabel) {
-      const top = l.zone.reduce((b, q) => (q.lat > b.lat ? q : b), l.zone[0]);
-      near.push({ key: `pz${i}`, at: top, cls: 'cmp-near', html: `<div class="loc-zl"><b>${esc(l.zoneLabel[0])}</b>${l.zoneLabel[1] ? `<span>${esc(l.zoneLabel[1])}</span>` : ''}</div>`, z: 3, passive: true });
-    }
-    if (l.noLine) return;
     near.push({ key: `pd${i}`, at: l.b, cls: 'cmp-dot', html: `<i class="kt-dot" style="--c:${l.color}"></i>`, size: [10, 10], z: 1, passive: true });
     near.push({ key: `pn${i}`, at: l.b, cls: 'cmp-near', html: `<div class="kt-near" style="--c:${l.color}" title="${esc(l.name)}">${esc(l.label)}</div>`, z: 2, passive: true });
   });
@@ -2910,9 +2902,4 @@ td.acts-td, th.acts-th { width: 1%; padding-left: 4px !important; padding-right:
 .pa.stick.stuck:not(.fs) > .zone-est { border-top-left-radius: 0; border-top-right-radius: 0; }   /* 붙어 있을 때 — 둥근 위 모서리 틈으로 뒤 상자의 네모 모서리가 튀어나와 보였다(2026-11-30 사용자) */
 .zone-ph { margin: -18px 0 0; }   /* 고정한 머리 자리 받침 — 머리의 위 여백(-18)과 같게 */
 /* 붙는 자리는 머리띠 · 고정카드 바로 아래(틈 0) — 8px 틈으로 아래 필터 줄이 반쯤 걸쳐 보였다. 대신 위 안쪽 여백을 18 로 늘려 글 자리는 그대로(2026-11-15 사용자) */
-/* 입지 선 끝 학원가 · 상권 이름표 — 지도 학원 · 상권 단추의 검은 이름표와 같은 꼴(2026-12-05 사용자 '노란 영역이 뭔지 모르겠다') */
-:global(.loc-zl) { position: absolute; left: 0; bottom: 14px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 8px; border-radius: 4px; background: rgba(31, 35, 41, .92); color: #fff; white-space: nowrap; pointer-events: none; }
-:global(.loc-zl::after) { content: ''; position: absolute; left: 50%; bottom: -14px; width: 1.2px; height: 14px; background: #1f2329; }
-:global(.loc-zl b) { font-size: 12px; font-weight: 700; line-height: 15px; }
-:global(.loc-zl span) { font-size: 12px; font-weight: 500; line-height: 15px; color: #d6dae3; }
 </style>

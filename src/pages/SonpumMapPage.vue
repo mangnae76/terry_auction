@@ -3,7 +3,6 @@
 // 오른쪽은 지도 한 장, 왼쪽 판에 사건 카드 · 조건 · 결론 칸 · 단계(①입지 ②수급 ③시세 ④보정 ⑤호가 ⑥결론) · 단계 내용.
 // 지도 · 자료(실거래 · 위치 · 엘베 · 공시가 · 낙찰)는 실거래분석 화면(SonpumPricePage)을 엔진으로 그대로 쓴다(shell) — 숫자가 손품조사와 같다.
 // 단계별로 실제 자료를 잇는 중: 1단계 = ③시세. 아직 잇지 않은 단계는 잠가 둔다(빈 값 · 지어낸 값을 보이지 않으려고).
-import { academyZoneAt, nearestTradeZone, type LocZone } from '../services/locZones';
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useAuctionStore } from '../stores/auctionStore';
@@ -290,10 +289,11 @@ watch([step, locRows], () => {
 }, { immediate: true });
 const room = computed(() => detEngine.value?.selectedRoomType ?? null);
 // 입지 계산 기간 = 손품조사1 '기간'(입지비교는 3 · 6 · 12 · 24개월까지, 3년은 2년으로) — 기간을 바꾸면 입지비교도 같은 기간으로 다시 받는다(12-03 사용자 '2년 맞아?')
-watch([() => Number(E.value?.viewMonths) || 0, () => !!detEngine.value], ([vm]) => {
+watch([() => Number(E.value?.viewMonths) || 0, () => !!detEngine.value, () => Number(detEngine.value?.cmpMonths) || 0, () => Number(detEngine.value?.cmpScopeMonths) || 0], ([vm]) => {   // 물건 문서가 늦게 와 쓰는 기간을 되돌려도 다시 맞춘다
   const X = detEngine.value; if (!X || !vm) return;
   const want = (vm >= 24 ? 24 : vm >= 12 ? 12 : vm >= 6 ? 6 : 3) as 3 | 6 | 12 | 24;
-  if (Number(X.cmpScopeMonths) === want) return;
+  // 받아 온 기간(cmpScopeMonths)과 쓰는 기간(cmpMonths) 둘 다 맞아야 한다 — 물건에 저장된 매매수요 기간(예 3개월)이 쓰는 기간에 남아 입지비교가 선정물건만 나왔다(2026타경501308, 2026-12-05)
+  if (Number(X.cmpScopeMonths) === want && Number(X.cmpMonths) === want) return;
   X.cmpQMonths = want; X.cmpQueryRun();
 }, { immediate: true });
 const locBusy = computed(() => !!detEngine.value?.cmpQBusy);
@@ -352,37 +352,18 @@ const meLoc = computed(() => locRows.value.find((x) => x.r.mine) ?? null);
 const locPick = ref('');
 const pickLoc = (x: LocRow) => { const j = x.r.mine ? String(E.value?.lot ?? '') : x.r.jibun; locPick.value = x.r.mine ? 'mine' : x.r.jibun; detailJ.value = j; pickedJ.value = j; dTab.value = 'loc'; if (j) E.value?.focusJibun(j); };
 /** 지도 시설 선(시안 — 선 끝 = 조건마다 고른 시설, 이름표 = 거리). ① 입지에서만, 고른 빌라(없으면 선정물건) 기준 */
-/* 선 끝 학원가 · 상권 도형(2026-12-05 사용자) — 학원가는 입지 거리의 그 학원이 든 묶음, 상권은 가장 가까운 상가 모인 곳(가장자리까지). 점수는 그대로(상권은 보이기만) */
-const locZones = ref<{ key: string; acad: LocZone | null; trade: (LocZone & { m: number; at: { lat: number; lng: number } }) | null }>({ key: '', acad: null, trade: null });
-const locPickRow = computed(() => { if (step.value !== 'loc') return null; const want = locPick.value || 'mine'; return locRows.value.find((y) => (y.r.mine ? 'mine' : y.r.jibun) === want) ?? null; });
-const acadPlaceOf = (x: LocRow | null) => ((x?.r.places ?? []) as Array<{ cond: string; lat: number; lng: number } | null>).find((p) => p && p.cond === '학원가' && p.lat) ?? null;
-watch(() => { const x = locPickRow.value; const a = x?.r.point; const ap = acadPlaceOf(x); return a ? `${a.lat},${a.lng}|${ap ? `${ap.lat},${ap.lng}` : ''}` : ''; }, async (key) => {
-  if (!key) { locZones.value = { key: '', acad: null, trade: null }; return; }
-  const x = locPickRow.value!; const a = x.r.point as { lat: number; lng: number }; const ap = acadPlaceOf(x);
-  const [acad, trade] = await Promise.all([ap ? academyZoneAt({ lat: ap.lat, lng: ap.lng }).catch(() => null) : Promise.resolve(null), nearestTradeZone(a).catch(() => null)]);
-  const nowRow = locPickRow.value; const na = nowRow?.r.point; const nap = acadPlaceOf(nowRow);
-  if (!na || key !== `${na.lat},${na.lng}|${nap ? `${nap.lat},${nap.lng}` : ''}`) return;   // 그사이 다른 빌라를 골랐으면 버린다
-  locZones.value = { key, acad, trade };
-}, { immediate: true });
 const sonLocLines = computed(() => {
-  const x = locPickRow.value; const a = x?.r.point;
-  if (!x || !a) return null;
-  const t = locZones.value.trade;
-  const isTrade = (name: string) => /^상권 · /.test(String(name ?? ''));
-  const lines = ((x.r.places ?? []) as Array<{ cond: string; name: string; m: number; lat: number; lng: number; color: string } | null>).filter((p): p is NonNullable<typeof p> => !!p && !!p.lat)
+  if (step.value !== 'loc') return null;
+  const want = locPick.value || 'mine';
+  const x = locRows.value.find((y) => (y.r.mine ? 'mine' : y.r.jibun) === want); const a = x?.r.point;
+  if (!a) return null;
+  // 학원가 · 상권 도형 · 이름표는 지웠다 — 거리 상자에 종류만 붙인다('상권 212m' · '학원가 280m', 2026-12-05 사용자)
+  return ((x!.r.places ?? []) as Array<{ cond: string; name: string; m: number; lat: number; lng: number; color: string } | null>).filter((p): p is NonNullable<typeof p> => !!p && !!p.lat)
     .map((p) => {
-      // 인프라가 상권이면(가장 가까운 인프라가 상가 모인 곳) 그 선 끝에 상권 도형 · 이름표. 빌라가 안이면 선 없이 이름표만
-      const tr = isTrade(p.name) && t ? t : null;
-      const ac = p.cond === '학원가' ? locZones.value.acad : null;
-      return { a, b: { lat: p.lat, lng: p.lng }, color: p.color || '#2b6df3', label: `${Math.round(p.m).toLocaleString('ko-KR')}m`, name: `${p.cond} · ${p.name}`,
-        zone: tr ? tr.ring : ac ? ac.ring : undefined, zoneColor: tr ? tr.color : ac?.color,
-        zoneLabel: tr ? [`상권 · 상가 ${tr.n.toLocaleString('ko-KR')}곳`, tr.m < 1 ? '빌라가 상권 안' : p.cond] : ac ? ['학원가', `학원 ${ac.n.toLocaleString('ko-KR')}곳`] : undefined,
-        noLine: !!tr && tr.m < 1 };
+      const m = Math.round(p.m); const kind = /^상권 · /.test(String(p.name ?? '')) ? '상권' : p.cond === '학원가' ? '학원가' : '';
+      const dist = kind === '상권' && m <= 1 ? '안' : `${m.toLocaleString('ko-KR')}m`;
+      return { a, b: { lat: p.lat, lng: p.lng }, color: p.color || '#2b6df3', label: kind ? `${kind} ${dist}` : dist, name: `${p.cond} · ${p.name}` };
     });
-  // 인프라에 상권이 안 뽑혔으면(병원 · 공원이 더 가까움) 상권은 따로 한 줄 — 보이기만
-  if (t && !lines.some((l) => isTrade(l.name.split(' · ').slice(1).join(' · ')))) lines.push({ a, b: t.at, color: t.color, label: `${Math.round(t.m).toLocaleString('ko-KR')}m`, name: t.name, zone: t.ring, zoneColor: t.color,
-    zoneLabel: [`상권 · 상가 ${t.n.toLocaleString('ko-KR')}곳`, t.m < 1 ? '빌라가 상권 안' : t.name.split(' · ')[1] ?? ''], noLine: t.m < 1 });
-  return lines;
 });
 provide('sonLocLines', sonLocLines);
 /** ① 입지 — 조건 거래가 없어 박스가 없는 순위 빌라도 지도에(입지 자료의 최근 매매로) */
@@ -554,8 +535,12 @@ const nakSrc = computed(() => {
 const nakCards = computed(() => nakSrc.value.map((x) => {
   const sold = x.after?.k === 'sell'; const r = x.after?.r; const held = Math.max(0, Math.floor((Date.now() - new Date(`${x.a.ymd.slice(0, 4)}-${x.a.ymd.slice(4, 6)}-${x.a.ymd.slice(6, 8)}`).getTime()) / 2.63e9));
   return { i: x.a.i, ho: x.a.ho ? `${x.a.ho}호` : '호 모름', no: `${x.a.cs} · ${x.a.date} 매각`, sold, st: sold ? '매도' : x.after?.k === 'rent' ? '보유(전세)' : '보유추정',
-    cells: [['감정가', won(x.a.ap)], ['최저가', won(x.a.low)], ['낙찰가', won(x.a.pr)], ['낙찰가율', `${x.a.rate.toFixed(1)}%`], ['차수 · 응찰', `${x.a.fails + 1}차 · ${x.a.bids}명`], ['전용', areaTx(x.a.area)]],
-    after: sold && r ? `${ymd(r.contractDate)} · ${won(r.price)} · ${r.price >= x.a.pr ? '+' : '−'}${Math.abs((r.price / x.a.pr - 1) * 100).toFixed(1)}% · ${moBetween(x.a.ymd, r.contractDate)}개월` : `${held}개월째 매도 없음`, on: aucPick.value === x.a.i };
+    // 두 단 — 왼쪽 금액(낙찰가 옆에 낙찰가율 %), 오른쪽 차수 · 응찰 · 전용. 이름표와 값은 한 줄(2026-12-05 사용자)
+    left: [['감정가', won(x.a.ap), ''], ['최저가', won(x.a.low), ''], ['낙찰가', won(x.a.pr), `${x.a.rate.toFixed(1)}%`]] as Array<[string, string, string]>,
+    right: [['차수', `${x.a.fails + 1}차`], ['응찰', `${x.a.bids}명`], ['전용', areaTx(x.a.area)]] as Array<[string, string]>,
+    after: sold && r ? `${ymd(r.contractDate)} · ${won(r.price)} · ${r.price >= x.a.pr ? '+' : '−'}${Math.abs((r.price / x.a.pr - 1) * 100).toFixed(1)}% · ${moBetween(x.a.ymd, r.contractDate)}개월` : `${held}개월째 매도 없음`,
+    // 칩 옆 짧은 글 — 매도면 '8개월 · +12.3%', 보유면 'N개월'(아래 한 줄은 지웠다, 2026-12-05 사용자 '박스가 두껍다')
+    short: sold && r ? `${moBetween(x.a.ymd, r.contractDate)}개월 · ${r.price >= x.a.pr ? '+' : '−'}${Math.abs((r.price / x.a.pr - 1) * 100).toFixed(1)}%` : `${held}개월`, on: aucPick.value === x.a.i };
 }));
 
 // ===== 결론 칸 — 윗줄 3칸 고정, 아랫줄은 단계 숫자 =====
@@ -996,9 +981,11 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         <div v-if="dTab === 'nak' && nakCards.length" class="smp-d-body">
           <div class="smp-nsum"><span class="smp-opsk3">운영</span>낙찰 <b>{{ nakCards.length }}</b> → 매도 <b>{{ nakCards.filter((c) => c.sold).length }}</b> · 보유추정 <b>{{ nakCards.filter((c) => !c.sold).length }}</b></div>
           <div v-for="c in nakCards" :key="c.i" :class="['smp-ncard', { 'smp-on': c.on }]">
-            <div class="smp-nh"><b>{{ c.ho }}</b><small>{{ c.no }}</small><span :class="c.sold ? 'smp-st-sb' : 'smp-st-hb'">{{ c.st }}</span></div>
-            <div class="smp-ncell"><span v-for="x in c.cells" :key="x[0]"><small>{{ x[0] }}</small><b :class="{ 'smp-red': x[0] === '낙찰가' || x[0] === '낙찰가율' }">{{ x[1] }}</b></span></div>
-            <div :class="['smp-nafter', c.sold ? 'smp-sold' : 'smp-held']"><b>{{ c.sold ? '낙찰 후 매도' : '보유추정' }}</b><span>{{ c.after }}</span></div>
+            <div class="smp-nh"><b>{{ c.ho }}</b><small>{{ c.no }}</small><span class="smp-nst"><span :class="c.sold ? 'smp-st-sb' : 'smp-st-hb'" :title="c.after">{{ c.st }}</span><em :title="c.after">{{ c.short }}</em></span></div>
+            <div class="smp-ncell">
+              <div class="smp-ncol"><div v-for="x in c.left" :key="x[0]" class="smp-nrow"><small>{{ x[0] }}</small><b :class="{ 'smp-red': x[0] === '낙찰가' }">{{ x[1] }}<em v-if="x[2]" class="smp-nrate">{{ x[2] }}</em></b></div></div>
+              <div class="smp-ncol"><div v-for="x in c.right" :key="x[0]" class="smp-nrow"><small>{{ x[0] }}</small><b>{{ x[1] }}</b></div></div>
+            </div>
           </div>
         </div>
         <div v-if="dTab === 'bld'" class="smp-d-body">
@@ -1013,10 +1000,10 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           <p v-else class="smp-msg">조회 기간 안 거래없음</p>
           <!-- 평당가 흐름 그래프는 뺐다(2026-12-05 사용자) -->
           <div class="smp-d-areas"><b>면적별 실거래 보기</b>
-            <div v-for="a in dAreas" :key="a.a" class="smp-d-area"><b class="smp-d-ar"><small>전용</small> {{ areaTx(a.a) }}<em v-if="a.hh"> · {{ a.hh.toLocaleString('ko-KR') }}세대</em></b><span><template v-for="x in a.by" :key="x.g"><i :class="['smp-k', x.g]">{{ x.g }}</i><em class="smp-d-cnt">{{ x.c ? `${x.c}건` : '' }}</em><template v-if="x.v"><b>{{ x.v }}{{ x.m }}</b><small>{{ x.when }}</small></template><small v-else class="smp-none">거래없음</small></template></span></div>
+            <div v-for="a in dAreas" :key="a.a" class="smp-d-area"><b class="smp-d-ar"><small>전용</small> {{ areaTx(a.a) }}<em v-if="a.hh"> · {{ a.hh.toLocaleString('ko-KR') }}세대</em></b><span><template v-for="x in a.by" :key="x.g"><b>{{ x.v ? `${x.v}${x.m}` : '' }}</b><small>{{ x.v ? x.when : '' }}</small><span class="smp-d-kc"><i :class="['smp-k', x.g]">{{ x.g }}</i><em :class="['smp-d-cnt', { 'smp-none': !x.c }]">{{ x.c ? `${x.c}건` : '없음' }}</em></span></template></span></div>
           </div>
-          <div class="smp-d-list"><div class="smp-dl-h"><span>계약일</span><span>거래</span><span class="smp-r">금액</span><span class="smp-r">평단가</span><span class="smp-r">층 · 호</span></div>
-            <div v-for="r in dShown" :key="r.id" class="smp-dl-r"><span>{{ ymd(r.contractDate) }}</span><b :style="{ color: KIND_DOT[r.group] }">{{ r.group }}</b><b class="smp-r">{{ won(r.price) }}<small v-if="r.group === '월세'" class="smp-dl-mo">/{{ Math.round((r.monthly ?? 0) / 1e4) }}</small></b><span class="smp-r">{{ r.group === '월세' ? '-' : man(r.perPy) }}</span><span class="smp-r smp-dl-fh">{{ r.floorNo }}층 {{ hoShort(r) }}</span></div>
+          <div class="smp-d-list"><div class="smp-dl-h"><span>계약일</span><span>거래</span><span class="smp-r">금액</span><span class="smp-r">평단가</span><span>층 · 호</span></div>
+            <div v-for="r in dShown" :key="r.id" class="smp-dl-r"><span>{{ ymd(r.contractDate) }}</span><b :style="{ color: KIND_DOT[r.group] }">{{ r.group }}</b><b class="smp-r">{{ won(r.price) }}<small v-if="r.group === '월세'" class="smp-dl-mo">/{{ Math.round((r.monthly ?? 0) / 1e4) }}</small></b><span class="smp-r">{{ r.group === '월세' ? '-' : man(r.perPy) }}</span><span class="smp-dl-fh">{{ r.floorNo }}층 {{ hoShort(r) }}</span></div>
           </div>
         </div>
       </aside>
@@ -1249,8 +1236,14 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-nh { display: flex; align-items: baseline; gap: 8px; } .smp-nh b { font-size: 14px; font-weight: 800; } .smp-nh small { position: relative; top: 1px; font-size: 12px; color: #6b7280; }
 .smp-st-sb, .smp-st-hb { margin-left: auto; align-self: center; height: 20px; padding: 0 6px; border-radius: 4px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; }
 .smp-st-sb { background: #fdecec; color: #e03131; } .smp-st-hb { background: #fff4d6; color: #b7791f; }
-.smp-ncell { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 6px; font-variant-numeric: tabular-nums; }
-.smp-ncell span { display: flex; flex-direction: column; gap: 1px; min-width: 0; } .smp-ncell small { font-size: 12px; color: #6b7280; } .smp-ncell b { font-size: 13px; font-weight: 800; white-space: nowrap; }
+.smp-ncell { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); column-gap: 20px; font-variant-numeric: tabular-nums; }   /* 두 단 — 금액 | 차수 · 응찰 · 전용(2026-12-05 사용자) */
+.smp-ncol { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.smp-nrow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.smp-nrow small { flex: none; font-size: 12px; color: #6b7280; }
+.smp-nrow b { font-size: 13px; font-weight: 800; white-space: nowrap; text-align: right; }
+.smp-nst { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; } .smp-nst em { font-style: normal; font-size: 12px; font-weight: 700; color: #111827; font-variant-numeric: tabular-nums; }   /* 칩 + 기간 한 묶음, 오른쪽 */
+.smp-nrate { margin-left: 5px; font-style: normal; font-size: 12px; font-weight: 700; }   /* 낙찰가율 — 낙찰가 옆 % */
+
 .smp-nafter { display: flex; align-items: center; gap: 8px; white-space: nowrap; padding: 7px 10px; border-radius: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .smp-nafter b { flex: none; font-size: 12px; } .smp-sold { background: #f0faf3; } .smp-sold b { color: #16a34a; } .smp-held { background: #fffaf0; } .smp-held b { color: #b7791f; }
 .smp-opsk4 { position: absolute; right: 2px; top: -9px; z-index: 3; height: 16px; padding: 0 3px; box-shadow: 0 0 0 1px #fff; border-radius: 3px; background: #fdecec; color: #e03131; font-size: 12px; font-weight: 700; line-height: 16px; }   /* ⑥ 결론 탭 — 운영 칩은 탭에(12-03 사용자) */
@@ -1452,16 +1445,18 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-d-ar small { font-size: 13px; font-weight: 400; color: #6b7280; }
 .smp-d-ar em { font-style: normal; font-size: 13px; font-weight: 400; color: #6b7280; }
 /* 칸 폭 고정 — 줄마다 폭이 달라 금액 끝자리가 어긋났다. 금액 칸은 월세 세 자리(보증금/120)까지 들어가는 폭, 오른쪽 맞춤(12-03 사용자) */
-.smp-d-area > span { display: grid; grid-template-columns: 34px 28px 122px minmax(0, 1fr); gap: 4px 6px; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }   /* 칩 · 건수 · 금액(월세 세 자리 '1억 5,000만/100'까지 들어가는 폭, 끝자리 맞춤) · 날짜 층 호 — 칸 폭 고정이라 줄마다 안 흔들린다 */
+.smp-d-area > span { display: grid; grid-template-columns: 128px minmax(0, 1fr) auto; gap: 4px 6px; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }   /* 칩 · 건수 · 금액(월세 세 자리 '1억 5,000만/100'까지 들어가는 폭, 끝자리 맞춤) · 날짜 층 호 — 칸 폭 고정이라 줄마다 안 흔들린다 */
 .smp-d-area > span > b { text-align: right; white-space: nowrap; }
-.smp-d-area > span > small { white-space: nowrap; color: #6b7280; text-align: right; font-size: 12px; }   /* 날짜 · 층 · 호 · 거래없음 — 건수 · 금액과 같은 12px(2026-12-05 사용자 '스트링 크기 통일') */   /* 날짜 · 층 · 호 — 끝('503호')을 줄마다 맞춤(12-04 사용자) */
+.smp-d-area > span > small { white-space: normal; word-break: keep-all; color: #6b7280; text-align: left; font-size: 12px; }   /* 날짜 · 층 · 호 — 후보 호가 길면 줄바꿈(상자를 뚫지 않게, 2026-12-05 사용자) */
+.smp-d-area .smp-d-kc { justify-self: end; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }   /* 매매 · 전세 · 월세 칩 + 건수(없으면 '없음') — 오른쪽 끝 */
+.smp-d-area .smp-d-cnt { font-style: normal; font-size: 12px; font-weight: 700; color: #111827; }
+.smp-d-area .smp-d-cnt.smp-none { color: #9ca3af; font-weight: 400; }   /* 날짜 · 층 · 호 · 거래없음 — 건수 · 금액과 같은 12px(2026-12-05 사용자 '스트링 크기 통일') */   /* 날짜 · 층 · 호 — 끝('503호')을 줄마다 맞춤(12-04 사용자) */
 .smp-d-area .smp-k { justify-self: start; }
 .smp-d-area .smp-k { font-style: normal; font-size: 12px; font-weight: 700; padding: 0 4px; border-radius: 3px; }
 .smp-d-area .smp-k.매매 { background: #2b6df31a; color: #2b6df3; } .smp-d-area .smp-k.전세 { background: #e8590c1a; color: #e8590c; } .smp-d-area .smp-k.월세 { background: #2f9e441a; color: #2f9e44; }
-.smp-d-area .smp-none { grid-column: 3 / -1; color: #9ca3af; }   /* 거래없음 — 호 끝에 맞춤(12-04 사용자 '503호 호와 없음 음 맞춰') */
 .smp-d-cnt { font-style: normal; font-size: 12px; font-weight: 800; color: #111827; text-align: right; }   /* 건수 — 칩과 따로, 검정 굵게(12-03 사용자) */
 .smp-d-list { display: flex; flex-direction: column; font-size: 13px; font-variant-numeric: tabular-nums; }
-.smp-dl-h, .smp-dl-r { display: grid; grid-template-columns: 58px 34px minmax(0, 1fr) 56px 96px; gap: 6px; align-items: center; padding: 7px 4px; border-bottom: 1px solid #f1f3f7; }
+.smp-dl-h, .smp-dl-r { display: grid; grid-template-columns: 58px 34px 104px 64px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 7px 4px; border-bottom: 1px solid #f1f3f7; }   /* 계약일 · 거래 · 금액 · 평단가 · 층 호 — 금액 · 평단가 왼쪽으로, 칸 간격 같게(12px), 층 호는 왼쪽 세로선 맞춤(2026-12-05 사용자) */
 .smp-dl-h { font-size: 12px; color: #6b7280; }
 .smp-dl-r .smp-r, .smp-dl-h .smp-r { text-align: right; }
 .smp-dl-fh { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 층 · 호 한 줄(건물 이름은 제목에, 12-03 사용자 '두 줄 겹침') */

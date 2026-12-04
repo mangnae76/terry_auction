@@ -1985,6 +1985,8 @@ watch(
 
 // === 주변환경 (Kakao Local API) ===
 const nearbyEnv = ref<NearbyEnvironment | null>(null);
+/** 선정물건 주소 좌표(주변시설 받을 때 찾은 것) — 실거래 조회 지역에 좌표가 없을 때 입지비교 반경 · 지도 기준점으로 쓴다(2026-12-05) */
+const myGeoPt = ref<{ lat: number; lng: number } | null>(null);
 const fetchingNearby = ref(false);
 
 const nearbyDisplay = computed(() => nearbyDisplayOf(nearbyEnv.value));
@@ -2116,6 +2118,7 @@ const fetchNearbyForAuction = async () => {
     const point = await geocodeAddress(addr);
     console.log('[Nearby] geocode result:', point ? `${point.lat},${point.lng}` : 'NULL');
     if (!point) return;
+    myGeoPt.value = { lat: point.lat, lng: point.lng };
     console.log('[Nearby] fetching env at', point.lat, point.lng);
     const result = await fetchNearbyEnvironment(point.lat, point.lng, 1000);
     const counts = Object.fromEntries(Object.entries(result).map(([k, v]) => [k, (v as unknown[]).length]));
@@ -6004,7 +6007,8 @@ const cmpCandidatesNow = (range: CmpRange = cmpRange.value): CompareComplex[] =>
   const myYear = Number(String(a?.buildingHeader?.approvalDate || a?.approvalDate || surveyForm.value?.buildYear || '').slice(0, 4)) || 0;
   return capped.map((c) => (c.mine ? { ...c, name: supName.value || c.name, buildYear: c.buildYear || myYear } : c));
 };
-const cmpMePt = computed(() => (supRegion.value?.lat ? { lat: supRegion.value.lat, lng: supRegion.value.lng } : null));
+// 실거래 조회 지역에 좌표가 없으면 주소 좌표로 — 비어 있으면 반경(300m 등) 안 빌라가 하나도 안 잡혀 선정물건만 남았다(2026타경501308, 2026-12-05 사용자)
+const cmpMePt = computed(() => (supRegion.value?.lat ? { lat: supRegion.value.lat, lng: supRegion.value.lng } : myGeoPt.value));
 /** 반경 범위면 좌표를 아는 단지 중 반경 안만 */
 /** ===== 매매수요 저장본(2026-11-12 사용자) — 필터로 뽑은 리스트는 사용자 데이터라 바뀌면 안 된다.
  *  필터가 저장본과 같으면 새로 계산하지 않고 저장본(실거래 · 좌표 · 시설 거리)으로 그린다. 필터를 바꾸면 새로 계산하고, 다 받으면 자동으로 다시 저장한다. ===== */
@@ -6233,7 +6237,7 @@ const cmpRows = computed<CmpRow[]>(() => {
     const ready = env && ranks.length > 0 && ranks.every((r) => r !== null);
     const avg = ready ? ranks.reduce<number>((a, b) => a + (b ?? 0), 0) / ranks.length : null;
     const sum = places.reduce((a, p) => a + (p?.m ?? 9999), 0);
-    const point = sr ? sr.point : c.mine ? (supRegion.value?.lat ? { lat: supRegion.value.lat, lng: supRegion.value.lng } : null) : nb ? { lat: nb.lat, lng: nb.lng } : null;
+    const point = sr ? sr.point : c.mine ? cmpMePt.value : nb ? { lat: nb.lat, lng: nb.lng } : null;
     // 선정물건 — 이 호실 대장 공급면적, 없으면 다른 단지와 같게 같은 전용 호실의 공급면적(전용만 적지 않는다)
     const supply = sr ? sr.supply : c.mine ? (mySupplyM2.value ? { lo: mySupplyM2.value, hi: mySupplyM2.value } : cmpSupplyOf(complexAreas.value?.groups ?? [], c.area)) : cmpSupply.value[cmpKeyOf(c)] ?? null;
     // 입지점수 — 조건마다 거리 점수(1km 안에 없으면 0점)를 세대구성 비중으로. 주변시설을 아직 못 받았으면 null
@@ -6314,7 +6318,7 @@ watch(() => `${cmpSnapOn.value}|${cmpQueried.value}|${cmpElevR.value}|${cmpRange
     if (run === cmpRun) cmpSupply.value = { ...cmpSupply.value, [cmpKeyOf(c)]: v };
   });
 });
-watch(() => auction.value?.id, () => { cmpFitted = ''; cmpElevs.value = {}; cmpNearby.value = {}; cmpPoints.value = {}; cmpSupply.value = {}; cmpPick.value = ''; cmpLastCandidates = []; cmpDongLast = []; });
+watch(() => auction.value?.id, () => { myGeoPt.value = null; cmpFitted = ''; cmpElevs.value = {}; cmpNearby.value = {}; cmpPoints.value = {}; cmpSupply.value = {}; cmpPick.value = ''; cmpLastCandidates = []; cmpDongLast = []; });
 // 지도 — 시세분석 지도와 같은 점(웹 pa-pin). 평소엔 점만, 고른 단지는 크게 + 이름표 · 도보 5분 / 10분 원 · 조건별 가장 가까운 시설
 const cmpMapEl = ref<HTMLElement | null>(null);
 let cmpMv: MapView | null = null; let cmpMvP: Promise<void> | null = null; let cmpFitted = '';
@@ -7342,7 +7346,7 @@ const goBack = () => router.back();
 // ===== 손품조사1 — 보정 · 호가 · 결론 값을 결론 칸에(값만 읽는다, 'sonDetailEngine' 을 받은 화면에서만, 2026-12-03) =====
 const detailSink = inject<Ref<Record<string, unknown> | null> | null>('sonDetailEngine', null);
 if (detailSink) detailSink.value = reactive({ cmpUnitBase, totalAdj, cmpUnitClamp, sonConcMean, LOW_GROUPS, isOperator, repairMan, mktVal, lowKeyG, lowRowCountG, concVal,
-  cmpQMonths, cmpScopeMonths, cmpQueryRun, cmpQBusy, cmpRange, cmpKind, cmpModeR, cmpSimR, cmpAreaR, cmpYearR, cmpFloorR, cmpFloorLvR, cmpElevR, cmpRows, cmpRankOf, cmpKeyOf, cmpConds, cmpLocW, cmpDistScore, selectedRoomType, ROOM_TYPES, whoTextOf, pickRoomType,
+  cmpQMonths, cmpScopeMonths, cmpMonths, cmpQueryRun, cmpQBusy, cmpRange, cmpKind, cmpModeR, cmpSimR, cmpAreaR, cmpYearR, cmpFloorR, cmpFloorLvR, cmpElevR, cmpRows, cmpRankOf, cmpKeyOf, cmpConds, cmpLocW, cmpDistScore, selectedRoomType, ROOM_TYPES, whoTextOf, pickRoomType,
   ZONE_UNIT_ITEMS, unitGroupsView, INDIV_AUTO, autoMissing, indivAutoText, ZONE_GRADED, ZONE_GRADE, indivPicked, indivPick, indivPickOne, unitPickGroups, optText,
   rateTyped, indivRateNum, indivRateInput, resetIndivValue, zoneMatched, zoneCmpOf, pickZoneCmp, ZONE_CMP, rateIdOf, repairText, repairDefaultMan, indivValue, indivPickText,
   resetRates, zoneRateKeys, unitRateKeys, cmpBase, unitBasePick, pickUnitBase, cmpEok, unitAdjText, cmpUnitEst, cmpUnitFormula, cmpFloorZero, cmpFloorsText, sumVal, zoneApplied, pctText, zoneAdjSum, unitAdjSum,
