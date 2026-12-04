@@ -158,7 +158,8 @@ service cloud.firestore {
       match /agent/status {
         allow get: if isAgentOwner(uid);
         allow create, update: if isAgentOwner(uid)
-          && agentData().keys().hasOnly(['at', 'version', 'ready', 'busy', 'enriching', 'prog', 'message', 'lastCmd', 'site', 'target', 'paused'])
+          && agentData().keys().hasOnly(['at', 'version', 'ready', 'busy', 'enriching', 'prog', 'message', 'lastCmd', 'site', 'target', 'paused', 'report'])
+        && (!('report' in agentData()) || (agentData().report is list && agentData().report.size() <= 30))   // report — 데이터수집 탭 수집 보고(날짜 + 한 줄, 최근 30줄, 2026-12-04)
           && (!('message' in agentData()) || (agentData().message is string && agentData().message.size() <= 2000))
           && (!('target' in agentData()) || (agentData().target is string && agentData().target.size() <= 200));
       }
@@ -220,7 +221,8 @@ service cloud.firestore {
     match /saleData/agentStatus {
       allow get: if isAdmin();
       allow create, update: if isAdmin()
-        && agentData().keys().hasOnly(['at', 'version', 'ready', 'busy', 'enriching', 'prog', 'message', 'lastCmd', 'site', 'target', 'paused'])
+        && agentData().keys().hasOnly(['at', 'version', 'ready', 'busy', 'enriching', 'prog', 'message', 'lastCmd', 'site', 'target', 'paused', 'report'])
+        && (!('report' in agentData()) || (agentData().report is list && agentData().report.size() <= 30))   // report — 데이터수집 탭 수집 보고(날짜 + 한 줄, 최근 30줄, 2026-12-04)
         && (!('message' in agentData()) || (agentData().message is string && agentData().message.size() <= 2000))
         // target — 지금 받는 곳(읍면동 · 사건), 웹 진행 막대 위에 보인다(agent 2026.11.08)
         && (!('target' in agentData()) || (agentData().target is string && agentData().target.size() <= 200));

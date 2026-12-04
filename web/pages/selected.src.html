@@ -800,6 +800,12 @@ button { cursor: pointer; }
 .mk-sale .ag-q-line { gap: 12px; margin-top: 0; flex-wrap: nowrap; }   /* 왼쪽 끝 ~ 추가 오른쪽 끝 = 위 옥션원 ~ 처음부터새로 줄과 같은 폭(테두리 1 + 안쪽 8) — 칸이 늘어나 채운다 */
 .mk-sale .ag-qgrp { display: inline-flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; }   /* 묶음마다 테두리 없이 — 바깥 상자 하나(알약까지)로 */
 .mk-sale .ag-qgrp > small { margin-right: 0; white-space: nowrap; }
+.mk-sale .ag-report { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.mk-sale .ag-report-h { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 800; color: #18213a; }
+.mk-sale .ag-report ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.mk-sale .ag-report li { display: flex; gap: 10px; font-size: 13px; color: #374151; }
+.mk-sale .ag-report-d { flex: 0 0 40px; font-variant-numeric: tabular-nums; color: #6b7280; }
+.mk-sale .ag-report-none { margin: 0; font-size: 12px; color: #6b7280; }
 .mk-sale .sx-collect-row .ag-lab { flex: 0 0 auto; }   /* 수집기간 · 종류 — 지역으로 수집과 같은 작은 이름 + 단추(2026-12-04) */
 .mk-sale .ag-q-tools.ag-q-line .adm-f { flex: 1 1 0; min-width: 0; }
 .mk-sale .ag-q-tools.ag-q-line select.adm-input { width: 100%; min-width: 100px; }
@@ -8737,6 +8743,8 @@ span.cal-day.has { cursor: help; }
       /* 그다음 줄 — 사이트 · 기간 오른쪽에 ① · ②(화면만 · 대기열 · 자동 수집 한 상자) · ③ */
       + `<div class="sx-collect-row"><div class="sx-src">${seg('site', [['옥션원', '옥션원'], ['탱크옥션', '탱크옥션']])}<span class="sx-vsep" aria-hidden="true"></span><span class="ag-qgrp ag-lab"><small>수집기간</small>${seg('months', AG_MONTHS)}</span><span class="sx-vsep" aria-hidden="true"></span><span class="ag-qgrp ag-lab"><small>종류</small><span class="ag-qkind"><div class="adm-seg">${['전체', ...SALE_SEG.kind].map((v) => `<button type="button" class="adm-seg-btn ${AG.reg.kind === v ? 'on' : ''}" data-act="ag-reg-kind" data-v="${v}">${v}</button>`).join('')}</div></span></span></div>`
       + `<span class="sx-vsep" aria-hidden="true"></span><div class="sx-steps">${step(1, 'open', '브라우저 열기', online && free)}<div class="sx-stepcol"><div class="sx-steprow"><span class="sx-step2">${step(0, 'queue', qRun ? '읍면동 수집 중' : '읍면동 수집', ready && free && qVerOk && (AG.queue.length > 0 || !!agDongItem()))}</span>${step(0, 'enrich', '응찰채우기', ready && free, '응찰자수 빈 칸 채우기(건축연도는 건축물대장에서) — 수집 끝에 저절로 돌아 끊겼을 때만 누릅니다')}</div></div></div></div>`
+      /* 수집 보고 — 마이가 두 일(2년치 채우기 · 매일 받기)을 끝낼 때마다 남기는 날짜 + 한 줄(2026-12-04 사용자) */
+      + (() => { const rep = Array.isArray(st0.report) ? st0.report.slice(0, 10) : []; return `<div class="ag-report"><b class="ag-report-h">수집 보고</b>${rep.length ? `<ul>${rep.map((r) => `<li><span class="ag-report-d">${esc(String(r.d || '').slice(5).replace('-', '.'))}</span>${esc(r.t || '')}</li>`).join('')}</ul>` : '<p class="ag-report-none">아직 보고가 없습니다. 새벽 1~6시 2년치 채우기, 아침 10시 매일 받기가 끝나면 여기에 한 줄씩 남습니다.</p>'}</div>`; })()
       /* 수집 관리를 펼치면 업데이트 · 접기 단추는 수집데이터 줄 오른쪽 끝으로(2026-11-06), 접으면 이 줄에 */
       + `<div class="sx-manage">${agCovHtml(metaCnt, metaUpd ? `<span class="sx-meta">${metaUpd}</span>` : '')}</div>`
       + `</section></div>`;

@@ -31,6 +31,8 @@ export type AgentStatus = {
   site?: string;
   /** 지금 받는 곳(읍면동 · 사건) — 도우미 2026.11.08-2 부터 */
   target?: string;
+  /** 수집 보고 — 날짜(YYYY-MM-DD) + 한 줄, 최근 것 먼저(마이 2026-12-04 부터) */
+  report?: Array<{ d: string; t: string }>;
   /** 웹 [대기]로 명령을 안 받는 중 — 마이 2026-11-19 부터 */
   paused?: boolean;
 };
