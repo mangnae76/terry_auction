@@ -8456,13 +8456,11 @@ span.cal-day.has { cursor: help; }
   function sxMbCalc() {
     const rows = sxRows(); if (!rows) return null;
     const me = sxMe(); const s = sxMbState(me); const area = me && me.bldg > 0 ? me.bldg : 0;
-    /* 시뮬레이션(2026-12-04 사용자) — 기준물건이 이미 매각된 사례면 그 매각일 전 N개월 사례로만(자기 자신 · 그 뒤 매각분은 빼야 실제와 견줄 수 있다) */
     const sold = sxSoldOf(me);
     const dayOf = (r) => String(r['매각일'] || '').replace(/\./g, '-').slice(0, 10);
     const refDay = sold ? dayOf(sold) : '';
-    const cutOf = (day, n) => { const d = new Date(`${day}T00:00:00`); d.setMonth(d.getMonth() - n); const z = (v) => String(v).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
-    const pool = rows.filter((r) => !sxIsOff(r) && (!refDay || (r !== sold && dayOf(r) < refDay)));
-    const picks = sxMbPick(pool, refDay ? cutOf(refDay, s.m) : saleCut(`${s.m}개월`), area, s.p / 100);
+    /* 실제 낙찰가는 옆에 놓고 비교만 — 사례 고르기는 그대로(2026-12-04 사용자 '그냥 비교') */
+    const picks = sxMbPick(rows.filter((r) => !sxIsOff(r)), saleCut(`${s.m}개월`), area, s.p / 100);
     const rates = picks.map((r) => Number(r['매각가율']));
     const appr = sxParseWon(SX.my); const med = sxQuant(rates, 0.5);
     const base = appr > 0 && med != null ? Math.round(appr * med) : null;
@@ -8544,7 +8542,7 @@ span.cal-day.has { cursor: help; }
     return `<div class="sx-mb-f">실제 낙찰가</div><div class="sx-vrow"><span class="v num">${won(a.price)}</span></div>`
       + `<div class="sx-mb-r num">${a.day.replace(/-/g, '.')} · 매각가율 ${a.rate ? sxPct(a.rate) : '-'}${a.bids ? ` · 응찰 ${a.bids.toLocaleString('ko-KR')}명` : ''}</div>`
       + `<div class="sx-mb-r num${d == null ? '' : d >= 0 ? ' up' : ' dn'}">${dTxt}</div>`
-      + `<div class="sx-mb-r">매각일 전 ${c.s.m}개월 사례로만 계산(자기 자신 뺌)</div>`;
+      ;
   }
   function sxMbHtml() {
     const c = sxMbCalc(); if (!c) return '';
