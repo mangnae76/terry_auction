@@ -8475,7 +8475,20 @@ span.cal-day.has { cursor: help; }
     const addN = Number(String(s.add).replace(/,/g, '')) || 0;
     const add = s.u === '%' ? (appr > 0 ? Math.round(appr * addN / 100) : 0) : addN;
     const act = sold ? { price: Number(sold['매각가']), rate: Number(sold['매각가율']) || null, day: refDay, bids: Number(sold['응찰자수']) || 0 } : null;
-    return { s, area, n: rates.length, med, q1: sxQuant(rates, 0.25), q3: sxQuant(rates, 0.75), appr, base, mg, rp, add, bid: base != null ? base - mg - rp + add : null, act, refDay, sold };
+    /* 입찰 기준가 = 기준선 − 필요경비(01~09) − 세금 + 가산(2026-12-04 사용자 '필요경비 · 세금까지 넣어서').
+       취득세 · 법무비 · 대출 몫 · 세금이 입찰가를 따라 바뀌어 몇 번 되풀이해 맞춘다. 세금은 예상 매도가가 있을 때만 */
+    let bid = null; let cost = 0; let tax = 0;
+    if (base != null) {
+      bid = base - mg - rp + add;
+      const cc = { s, mg, rp };
+      for (let i = 0; i < 40; i += 1) {
+        const f = sxPfCalc(cc, Math.max(0, bid)); cost = f.sum; tax = f.pl ? Math.max(0, f.pl.incomeTax) + Math.max(0, f.pl.localTax) : 0;
+        const nb = Math.round(base - cost - tax + add);
+        if (Math.abs(nb - bid) < 1) { bid = nb; break; }
+        bid = nb;
+      }
+    }
+    return { s, area, n: rates.length, med, q1: sxQuant(rates, 0.25), q3: sxQuant(rates, 0.75), appr, base, mg, rp, add, bid, cost, tax, act, refDay, sold };
   }
   /* 결과 칸 — 값이 바뀔 때 이 칸만 다시 쓴다(적는 칸 포커스를 잃지 않게) */
   function sxMaxHtml(c) {
@@ -8491,10 +8504,10 @@ span.cal-day.has { cursor: help; }
     const q = saleApplied; const qm = q ? parseInt(q.period, 10) || 0 : 0;
     const tail = few ? ' · 조회 · 필터를 넓혀 보세요' : '';
     const narrow = '';
-    return `<div class="sx-mb-f">입찰 기준가 = 기준선 − 관리비 − 수리비 + 가산</div>`
+    return `<div class="sx-mb-f">입찰 기준가 = 기준선 − 필요경비 − 세금 + 가산</div>`
       + `<div class="sx-vrow"><span class="v num" id="sxMbV">${c.bid != null ? won(c.bid) : '-'}</span>${c.bid != null ? `<button type="button" class="sx-copy" data-act="sx-bid-copy" data-v="${Math.round(c.bid)}" aria-label="입찰 기준가 복사"${tip('일의 자리까지 복사')}>${I.copy}</button>` : ''}<span class="sx-mb-few${few ? '' : ' hide'}">사례적음</span></div>`
       + `<div class="sx-mb-mx num" id="sxMbMx">${sxMaxHtml(c)}</div>`
-      + `<div class="sx-mb-r num">${c.base != null ? `기준선 ${won(c.base)} − ${won(c.mg)} − ${won(c.rp)} + ${won(c.add)}` : c.n ? '감정가를 입력하세요' : '고른 기간 · 면적에 사례가 없습니다'}</div>`
+      + `<div class="sx-mb-r num">${c.base != null ? `기준선 ${won(c.base)} − 필요경비 ${won(c.cost)} − 세금 ${won(c.tax)}${sxParseWon(c.s.sale) > 0 ? '' : '(예상 매도가 넣으면)'} + 가산 ${won(c.add)}` : c.n ? '감정가를 입력하세요' : '표에 사례가 없습니다'}</div>`
       + `<div class="sx-mb-r num">사례 ${c.n.toLocaleString('ko-KR')}건 · 중앙값 매각가율 ${sxPct(c.med)} · 범위 ${sxPct(c.q1)} ~ ${sxPct(c.q3)}${tail}${narrow}</div>`;
   }
   /* ===== 비용 · 세금(2026-12-04 사용자 '수익분석 비용 · 세금 그대로') — 입찰 기준가로 사면 세후 얼마 남나. 셈은 수익분석과 같은 planSummaryOf.
@@ -8509,8 +8522,8 @@ span.cal-day.has { cursor: help; }
       ['mid', '03', '중도상환', '대출금 대비', 'midP', Math.round(loan * sxPfNum(s.midP) / 100)],
       ['int', '04', '이자(3개월)', '대출금 · 연이율', 'intP', Math.round(loan * sxPfNum(s.intP) / 100 / 4)],
       ['brk', '05', '매도중개료', '매도가 대비', 'brkP', Math.round(sale * sxPfNum(s.brkP) / 100)],
-      ['mg', '06', '미납관리비', '입찰가에서 뺌', '', c.mg],
-      ['rp', '07', '수리비', '입찰가에서 뺌', '', c.rp],
+      ['mg', '06', '미납관리비', '', '', c.mg],
+      ['rp', '07', '수리비', '', '', c.rp],
       ['ev', '08', '명도비', '', '', sxParseWon(s.ev)],
       ['ad', '09', '광고비', '원천징수 3.3% 포함', '', sxParseWon(s.ad)],
     ];
@@ -8547,7 +8560,7 @@ span.cal-day.has { cursor: help; }
       + costRows + addRow
       + `<div class="sx-pf-row"><span class="sx-pf-k">목표 순이익</span><span class="sx-pf-d">세후 · 최대 입찰가 역계산</span><span class="sx-pf-p"></span>${win('goal', s.goal, '목표 순이익 입력')}</div>`
       + `<div class="sx-pf-row sum"><span class="sx-pf-k">필요경비합계</span><span class="sx-pf-d">01 ~ 09(10 가산 뺌)</span><span class="sx-pf-p"></span>${amt('sum', f.sum)}</div>`
-      + `<small class="sx-mb-hint">입찰 기준가 = 기준선 − 06 − 07 + 10 · 거래 많은 곳(최근 6개월 6건 이상)은 다들 더 씀 — 모의입찰로 감</small></section>`
+      + `<small class="sx-mb-hint">입찰 기준가 = 기준선 − 필요경비(01~09) − 세금 + 10 가산 · 거래 많은 곳(최근 6개월 6건 이상)은 다들 더 씀 — 모의입찰로 감</small></section>`
       + `<section class="sx-pf-c"><h4 class="sx-pf-h">세금 · 수익</h4>`
       + `<div class="sx-pf-row"><span class="sx-pf-k">예상 매도가</span><span class="sx-pf-d"></span><span class="sx-pf-p"></span>${win('sale', s.sale, '예상 매도가 입력')}</div>`
       + `<div class="sx-pf-out" id="sxPfO">${sxPfOutHtml(f)}</div></section></div>`;
@@ -8601,7 +8614,7 @@ span.cal-day.has { cursor: help; }
     const seg = (act, list, cur, fmt) => `<div class="sx-seg sm" role="group">${list.map((v) => `<button type="button" class="${cur === v ? 'on' : ''}" data-act="${act}" data-v="${v}">${fmt(v)}</button>`).join('')}</div>`;
     const inp = (id, v, ph, unit) => `<span class="sx-mb-in"><input id="${id}" class="num" inputmode="${unit === '%' ? 'decimal' : 'numeric'}" autocomplete="off" placeholder="${ph}" value="${esc(v)}"><em>${unit}</em></span>`;
     return `<section class="sx-card sx-mb" id="sxMb" aria-label="중앙값 입찰가"><h3 class="sx-sec">중앙값 입찰가</h3><div class="sx-mb-g"><div class="sx-mb-l">`
-      + `<div class="sx-mb-row"><span class="sx-mb-lab"></span><small class="sx-mb-hint">사례는 표에 올라온 것 그대로(위 조회 · 아래 필터) · 관리비 · 수리비 · 가산은 비용 06 · 07 · 10</small></div>`
+      + `<div class="sx-mb-row"><span class="sx-mb-lab"></span><small class="sx-mb-hint">사례는 표에 올라온 것 그대로(위 조회 · 아래 필터) · 필요경비 · 가산은 아래 비용 칸</small></div>`
       + `</div><div class="sx-mb-o" id="sxMbO">${sxMbOutHtml(c)}</div><div class="sx-mb-o sx-mb-a" id="sxMbA">${sxMbActHtml(c)}</div></div>${sxPfHtml(c)}</section>`;
   }
   /* 내비게이터 칸 — 입찰 기준가 숫자만 크게, 아래 한 줄은 사례 · 중간 매각가율(적는 칸은 아래 상자) */
