@@ -392,7 +392,7 @@ function offOthers(keep: string) {
 }
 // ===== 학원가 · 상권(2026-12-02 사용자) — 모인 곳 도형 · 수 단계 색 · 검은 이름표 'N개 / ○○ 1위'. 둘 다 같은 그림(makeZoneLayer)
 // 학원가 — services/academyMap(카카오 학원 업종을 시군구 통째로 묶음), 상권 — services/tradeZoneMap(소상공인진흥공단 주요상권, 시도 통째). 이 브라우저 30일
-type ZoneItem = { n: number; hull: Array<[number, number]>; label2: string };
+type ZoneItem = { n: number; hull: Array<[number, number]>; label2: string; bb?: [number, number, number, number] };
 type ZoneCls = Array<[number, number, string, string]>;
 const makeZoneLayer = (o: { key: string; store: string; lv: number; z: number; cls: ZoneCls; far: string; codes: (spots: Array<[number, number]>) => Promise<string[]>; load: (cd: string) => Promise<ZoneItem[] | null> }) => {
   const on = ref((() => { try { return localStorage.getItem(o.store) === '1'; } catch { return false; } })());
@@ -412,7 +412,12 @@ const makeZoneLayer = (o: { key: string; store: string; lv: number; z: number; c
     const proj = map.getProjection(); const ctr = map.getCenter(); const oc = proj.containerPointFromCoords(ctr); const ox = oc.x - W / 2; const oy = oc.y - H / 2;
     const P = (lat: number, lng: number) => { const q = proj.containerPointFromCoords(new k.LatLng(lat, lng)); return [q.x - ox, q.y - oy]; };
     const labels: Array<{ x: number; y: number; z: ZoneItem }> = [];
+    // 화면 밖 도형은 좌표를 바꾸기 전에 위경도 상자로 먼저 거른다 — 서울 · 경기 상가 모인 곳은 수천 곳이라 다 바꾸면 지도를 움직일 때 느리다(2026-12-04)
+    const bnd = map.getBounds(); const sw = bnd.getSouthWest(); const ne = bnd.getNorthEast();
+    const padX = (ne.getLng() - sw.getLng()) * 0.1; const padY = (ne.getLat() - sw.getLat()) * 0.1;
     [...data.values()].flat().forEach((z) => {
+      const bb = z.bb ?? (z.bb = z.hull.reduce<[number, number, number, number]>((a, [x, y]) => [Math.min(a[0], x), Math.min(a[1], y), Math.max(a[2], x), Math.max(a[3], y)], [Infinity, Infinity, -Infinity, -Infinity]));
+      if (bb[2] < sw.getLng() - padX || bb[0] > ne.getLng() + padX || bb[3] < sw.getLat() - padY || bb[1] > ne.getLat() + padY) return;
       const pts = z.hull.map(([lng, lat]) => P(lat, lng));
       const xs = pts.map((q) => q[0]); const ys = pts.map((q) => q[1]);
       if (Math.max(...xs) < -40 || Math.min(...xs) > W + 40 || Math.max(...ys) < -60 || Math.min(...ys) > H + 40) return;
