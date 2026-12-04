@@ -601,7 +601,8 @@ const dAreas = computed(() => {
 const dFlow = computed(() => {
   const by = (g: string) => { const m = new Map<string, number[]>(); dRows.value.filter((r) => r.group === g && r.perPy > 0).forEach((r) => { const k = r.contractDate.replace(/\D/g, '').slice(2, 6); m.set(k, [...(m.get(k) ?? []), r.perPy]); }); return m; };
   // 가로축은 조회 기간 전체(2년이면 24달) — 거래가 있는 달만 늘어놓아 '2년 골랐는데 25.10 ~ 26.05' 로 보였다(2026-12-04 사용자)
-  const span = Math.max(2, Number(E.value?.viewMonths) || 24); const now = new Date(); const st = new Date(now.getFullYear(), now.getMonth() - (span - 1), 1);
+  // 조회 기간은 오늘부터 거꾸로 n달(2년 = 24.12.04 ~ 26.12.04) — 첫 달(24.12)도 축에 넣어 n+1 칸. 예전엔 이번 달부터 24칸이라 25.01 ~ 26.12 로 24.12 거래가 빠졌다(2026-12-04 사용자)
+  const months = Math.max(1, Number(E.value?.viewMonths) || 24); const span = months + 1; const now = new Date(); const st = new Date(now.getFullYear(), now.getMonth() - months, 1);
   const idxOf = (k: string) => (2000 + Number(k.slice(0, 2)) - st.getFullYear()) * 12 + (Number(k.slice(2, 4)) - 1 - st.getMonth());
   const S0 = by('매매'); const J0 = by('전세'); const inSpan = (m: Map<string, number[]>) => new Map([...m].filter(([k]) => idxOf(k) >= 0 && idxOf(k) < span));
   const S = inSpan(S0); const J = inSpan(J0); const keys = [...new Set([...S.keys(), ...J.keys()])].sort(); if (keys.length < 1) return null;
