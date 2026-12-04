@@ -751,7 +751,7 @@ watch(dayDate, () => { fMine.value = false; fDong.value = dongFilter.value.trim(
 const REC_TIP = '응찰확률 30% 아래 · 예상응찰 1명 아래 · 입찰자가 적어 최저가 근처로 받을 가능성이 높습니다';
 const REC_P = 0.3; const REC_BIDS = 1;   // 신건은 예상 낙찰가가 없어(확률만) 추천에서 뺀다
 /* 경쟁↓ 는 동을 골랐을 때만 — 범위(시군구 · 시도)는 법원 기일목록 조회수(매각 다음 날 값 하나)뿐이라 셈이 거의 다 '경쟁↓'로 쏠렸다(인천 전체 378 중 378, 2026-12-04 시험) */
-const recItems = computed(() => (!extSettled.value || !dongFilter.value.trim() ? [] : listItems.value).filter((it) => { const s = sellOf(it.key); return !!it.target && preds.value.has(it.key) && !!s && s.pSold < REC_P && s.expBids < REC_BIDS; }).sort((a, b) => sellOf(a.key)!.pSold - sellOf(b.key)!.pSold));
+const recItems = computed(() => (!extSettled.value || !dongFilter.value.trim() || !useHits.value ? [] : listItems.value).filter((it) => {   /* 동 조회수 차트가 있을 때만(달력과 같은 기준) */ const s = sellOf(it.key); return !!it.target && preds.value.has(it.key) && !!s && s.pSold < REC_P && s.expBids < REC_BIDS; }).sort((a, b) => sellOf(a.key)!.pSold - sellOf(b.key)!.pSold));
 const recKeys = computed(() => new Set(recItems.value.map((it) => it.key)));
 const isRec = (key: string) => recKeys.value.has(key);
 /** 낙찰확률 q 로 이기는 예상 낙찰가(입찰자가 있을 때) — 입찰가별 낙찰확률 표와 같은 셈 */
@@ -817,7 +817,7 @@ const goRows = computed(() => {
     /* 지난 날이면 실제 결과 — 응찰자 수 · 낙찰가 · 낙찰률(감정가 대비), 유찰이면 유찰(2026-12-04 사용자) */
     const actOf = (it: Item) => (!it.result ? null : it.result.sold > 0 ? { bids: it.result.bids, sold: it.result.sold, rate: it.target && it.target.appr ? it.result.sold / it.target.appr : null } : 'fail' as const);
     const recs = mine.length ? recItems.value.map((it) => ({ key: it.key, place: placeOf(it.addr), round: it.target!.round + 1, pSold: sellOf(it.key)!.pSold, bids: sellOf(it.key)!.expBids, bid50: bidQ(it, 0.5), act: actOf(it) })) : [];
-    return { court, n: g.n, depts: g.depts.join(' · '), kinds: kindArr, listed: mine.length > 0, recs, calc: !extSettled.value, wide: !dongFilter.value.trim() };
+    return { court, n: g.n, depts: g.depts.join(' · '), kinds: kindArr, listed: mine.length > 0, recs, calc: !extSettled.value, wide: !dongFilter.value.trim(), noChart: !!dongFilter.value.trim() && !useHits.value };
   });
 });
 /** 표의 응찰확률 · 예상응찰 */
@@ -877,7 +877,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
     </section>
 
     <section v-if="dayDate && goRows.length" :class="['bpt-card', 'bpt-go', 'bpt-tight', { fold: goFold }]">
-      <div class="bpt-go-h"><h3 class="bpt-ttl">{{ Number(dayDate.slice(5, 7)) }}월 {{ Number(dayDate.slice(8)) }}일 ({{ WD[new Date(`${dayDate}T00:00:00`).getDay()] }}) 어디로 갈까</h3><button type="button" class="bpt-go-x" :aria-expanded="!goFold" :aria-label="goFold ? '펼치기' : '접기'" @click="goFold = !goFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="goFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></div>
+      <div class="bpt-go-h"><h3 class="bpt-ttl">{{ Number(dayDate.slice(5, 7)) }}월 {{ Number(dayDate.slice(8)) }}일 ({{ WD[new Date(`${dayDate}T00:00:00`).getDay()] }}) 어디로 갈까<small v-if="recItems.length" class="bpt-gocnt">경쟁↓ {{ recItems.length }}건</small></h3><button type="button" class="bpt-go-x" :aria-expanded="!goFold" :aria-label="goFold ? '펼치기' : '접기'" @click="goFold = !goFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="goFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></div>
       <div class="bpt-tbl-wrap">
         <table class="bpt-tbl bpt-gotbl">
           <colgroup><col style="width: 64px" /><col style="width: 110px" /><col style="width: 210px" /><col style="width: 130px" /><col /></colgroup>
@@ -894,7 +894,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
                     <span class="bpt-rec" :data-tip="REC_TIP">경쟁↓</span><button type="button" class="bpt-link" @click="pick = r.key">{{ caseLabel(r.key) }}</button><span class="pl"><span class="nm">{{ unitSplit(r.place).nm }}</span><span class="ho">{{ unitSplit(r.place).ho }}</span></span><span>{{ r.round }}차</span><span class="pb"><b>{{ pct(r.pSold) }}</b><i>·</i><em>{{ r.bids.toFixed(1) }}명</em></span><span class="nb">{{ r.bid50 != null ? won(r.bid50) : '—' }}</span><span class="act"><template v-if="r.act === 'fail'"><em class="fail">유찰</em></template><template v-else-if="r.act"><em>{{ r.act.bids ? `${r.act.bids}명` : '-' }}</em><b>{{ won(r.act.sold) }}</b><i>{{ r.act.rate != null ? `${(r.act.rate * 100).toFixed(1)}%` : '-' }}</i></template><template v-else><em class="none">입찰 전</em></template></span><span><span v-if="isHug(r.key)" class="bpt-hug sm" data-tip="채권자 허그(주택도시보증공사)">허그</span></span>
                   </div>
                 </div>
-                <small v-else-if="g.wide" class="bpt-at">경쟁↓ 는 읍면동을 골라야 계산</small><small v-else-if="g.calc" class="bpt-at">경쟁↓ 계산 중 · 건축물대장 받는 중</small><small v-else class="bpt-at">{{ g.listed ? '경쟁↓ 없음 · 조회수 받은 사건 중 응찰확률 30% 아래 · 예상응찰 1명 아래가 없음' : '조회수받기 뒤' }}</small>
+                <small v-else-if="g.wide" class="bpt-at">경쟁↓ 는 읍면동을 골라야 계산</small><small v-else-if="g.noChart" class="bpt-at">{{ dongFilter }} 조회수 차트 없음 · MyAgent에서 받으면 계산</small><small v-else-if="g.calc" class="bpt-at">경쟁↓ 계산 중 · 건축물대장 받는 중</small><small v-else class="bpt-at">{{ g.listed ? '경쟁↓ 없음 · 조회수 받은 사건 중 응찰확률 30% 아래 · 예상응찰 1명 아래가 없음' : '조회수받기 뒤' }}</small>
               </td>
             </tr>
           </tbody>
@@ -1214,6 +1214,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-go .bpt-ttl { margin: 0; font-size: 15px; font-weight: 800; color: #111827; }
 .bpt-go-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; width: 100%; justify-self: stretch; align-self: stretch; }   /* 제목은 왼쪽, 접기는 오른쪽 끝(2026-12-04 사용자) */
 .bpt-go .bpt-ttl { text-align: left; }
+.bpt-go .bpt-ttl .bpt-gocnt { margin-left: 8px; font-size: 13px; font-weight: 700; color: #15803d; }
 .bpt-go-x { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; color: #6b7280; cursor: pointer; padding: 0; }
 .bpt-go-x:hover { border-color: #2b6df3; color: #2b6df3; }
 .bpt-go.fold > :not(.bpt-go-h) { display: none; }
