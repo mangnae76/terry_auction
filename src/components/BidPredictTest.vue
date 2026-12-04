@@ -1091,8 +1091,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
           <thead><tr><th>자료</th><th>받는 곳</th><th>쓰는 곳</th><th>기간</th></tr></thead>
           <tbody>
             <tr><td>매각사례</td><td>MyAgent 인근매각사례 → DB(공용 매각 자료)</td><td>낙찰가 · 낙찰가율 예측, 실제 낙찰가 · 응찰 칸</td><td>조회기간</td></tr>
-            <tr><td>사건 조회수 차트</td><td>MyAgent 조회수(동 단위) → DB</td><td>응찰확률 · 예상 응찰자 · 매각 · 유찰 확률, 회차 결과</td><td>조회기간</td></tr>
-            <tr><td>기일목록</td><td>MyAgent 기일목록(법원 · 계) → DB</td><td>그날 사건 목록 · 감정가 · 최저가 · 상태 · 차수</td><td>고른 날</td></tr>
+            <tr><td>사건 조회수 차트</td><td>MyAgent 매일 아침 7시 · 다음 기일 법원 단위(예전 검암동은 동 단위) → DB</td><td>응찰확률 · 예상 응찰자 · 매각 · 유찰 확률, 회차 결과</td><td>조회기간</td></tr>
+            <tr><td>기일목록</td><td>MyAgent 매일 아침 7시 · 다음 기일(법원 · 계) → DB</td><td>그날 사건 목록 · 감정가 · 최저가 · 상태 · 차수</td><td>고른 날</td></tr>
             <tr><td>달력 숫자</td><td>MyAgent(탱크 달력) → DB</td><td>날마다 법원 물건 수 · 경쟁↓ 수 · 어디로 갈까</td><td>고른 달</td></tr>
             <tr><td>채권자 · 낙찰자 · 2등</td><td>사건 조회수 차트 문서</td><td>허그 표시, 허그 낙찰이면 2등을 실질 낙찰가로</td><td>-</td></tr>
             <tr><td>건축물대장</td><td>공공데이터 건축HUB → DB(동 묶음)</td><td>엘베 · 세대수 덧붙임 계산(낙찰가 · 응찰 인원), 연식 · 건물명</td><td>-</td></tr>
