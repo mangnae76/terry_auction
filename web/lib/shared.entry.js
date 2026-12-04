@@ -46,7 +46,7 @@ export { isAllowedEmail, isAdminEmail } from '../../src/services/accessControl';
 /* 집 PC 수집 도우미(관리자만) — 시장분석 › 경매사례에서 명령 · 상태 · 모은 매각물건 */
 export {
   sendAgentCommand, sendAgentStop, agentHeartbeat, watchAgentStatus, watchAgentDatasetMeta, watchAgentCoverage, watchAgentQueue, saveAgentQueue, loadAgentDataset, agentOnline, migrateLegacyAgentData, saveSaleDataset,
-  loadDayListsRange, loadHits,   /* loadHits — 중간값 입찰가 낙찰자 · 2등 가격(2026-12-04) · 마이데이터수집 › 수집 목록 기일목록 탭(2026-12-04) */
+  loadDayListsRange, loadHits, loadHitsIn, loadHitsByNext,   /* loadHits — 중간값 입찰가 낙찰자 · 2등 가격(2026-12-04) · 마이데이터수집 › 수집 목록 기일목록 탭(2026-12-04) */
 } from '../../src/services/agentRemote';
 export { listJobLogs, bldDongProgress } from '../../src/services/jobStatus';   /* 시장분석 › 공공데이터(운영) — 새벽 적재 기록 · 건축물대장 받은 수(2026-12-04) */
 /* 매각물건명세서 자동 받기(운영진만, 2026-12-04) — 등록 · 권리분석 칸이 비면 마이에게 spec, 받은 PDF 를 매물명세 칸에 */

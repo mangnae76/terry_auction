@@ -393,9 +393,30 @@ export const loadCal = async (month: string): Promise<CalRow[]> => {
   return Array.isArray(x?.rows) ? x!.rows.filter((r) => r && typeof r.d === 'string' && typeof r.court === 'string').map((r) => ({ d: r.d, court: r.court, dept: String(r.dept ?? ''), n: Number(r.n) || 0 })) : [];
 };
 /** 그 동의 사건 전부 */
+/** 여러 동을 한 번에(시군구 · 시도 범위, 2026-12-04) — Supabase 는 in 하나, Firebase 는 30개씩 */
+export const loadHitsIn = async (dongs: string[]): Promise<HitDoc[]> => {
+  const ds = [...new Set(dongs.filter(Boolean))]; if (!ds.length) return [];
+  if (await viaSb()) {
+    const out: Array<{ path: string; data: Record<string, unknown> }> = [];
+    for (let i = 0; i < ds.length; i += 80) out.push(...await sbMaiList('saleData/dayList/hits/', (q) => q.in('data->>dong', ds.slice(i, i + 80))));
+    return hitDocsOf(out.map(asDoc));
+  }
+  const snaps = [];
+  for (let i = 0; i < ds.length; i += 30) snaps.push(...(await getDocs(query(collection(db(), 'saleData', 'dayList', 'hits'), where('dong', 'in', ds.slice(i, i + 30))))).docs);
+  return hitDocsOf(snaps);
+};
+/** 그 매각기일 사건 전부(MyAgent 가 기일 전날 법원 단위로 받은 차트) — 동과 상관없이 */
+export const loadHitsByNext = async (day: string): Promise<HitDoc[]> => {
+  if (await viaSb()) return hitDocsOf((await sbMaiList('saleData/dayList/hits/', (q) => q.eq('data->>next', day))).map(asDoc));
+  return hitDocsOf((await getDocs(query(collection(db(), 'saleData', 'dayList', 'hits'), where('next', '==', day)))).docs);
+};
 export const loadHits = async (dong: string): Promise<HitDoc[]> => {
   const docs = (await viaSb()) ? (await sbMaiList('saleData/dayList/hits/', (q) => q.eq('data->>dong', dong))).map(asDoc)
     : (await getDocs(query(collection(db(), 'saleData', 'dayList', 'hits'), where('dong', '==', dong)))).docs;
+  return hitDocsOf(docs);
+};
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const hitDocsOf = (docs: any[]): HitDoc[] => {
   return docs.map((d) => {
     const x = d.data() as Partial<HitDoc> & { at?: unknown };
     const n = (v: unknown) => (typeof v === 'number' ? v : 0); const arr = <T,>(v: unknown) => (Array.isArray(v) ? (v as T[]) : []);
