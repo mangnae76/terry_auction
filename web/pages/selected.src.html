@@ -806,6 +806,8 @@ button { cursor: pointer; }
 .mk-sale .ag-report li { display: flex; gap: 10px; font-size: 13px; color: #374151; }
 .mk-sale .ag-report-d { flex: 0 0 40px; font-variant-numeric: tabular-nums; color: #6b7280; }
 .mk-sale .ag-report-none { margin: 0; font-size: 12px; color: #6b7280; }
+.mk-sale .ag-sched .it-table { font-size: 13px; }   /* 자동 일정 — 공통 표(.it-table, 모서리 8)(2026-12-04) */
+.mk-sale .ag-sched .it-table :is(th, td) { padding: 6px 10px; }
 /* 매각물건명세서 — 수집 보고 아래(2026-12-04). 마이가 법원경매정보에서 받은 명세서 요청 · 결과 최근 20줄, 사건번호로 직접 요청 */
 .mk-sale .ag-spec { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .mk-sale .ag-spec-top { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
@@ -8712,6 +8714,12 @@ span.cal-day.has { cursor: help; }
      둘째 줄은 도우미 안내 · 저장 건수 · [수집 관리](모은 동네 · 모을 물건 대기열 · 동/사건으로 추가 — 예전 기능 그대로) */
   /* 도우미 판 — 'web-agent 2026.11.01-8' → 'ver.26.11.01-8' (굵기 없이) */
   const agVer = (v) => { const m = /(\d{4})\.(\d{2})\.(\d{2})(-\d+)?/.exec(String(v)); return m ? `ver.${m[1].slice(2)}.${m[2]}.${m[3]}${m[4] || ''}` : String(v).replace(/^web-agent\s*/, ''); };
+  const AG_SCHED = [
+    ['새벽 1~6시', '인근매각사례 2년치 채우기', '하룻밤 10곳, 12월 29일쯤 끝'],
+    ['아침 7시', '기일목록 · 조회수', '서울 · 인천 · 경기 16개 법원의 전날 기일'],
+    ['아침 10시', '인근매각사례 매일 받기', '전날 매각분, 서울 · 인천 · 경기 시군구 249곳'],
+    ['등록 즉시', '매각물건명세서', '운영진이 물건을 등록하면 바로 요청'],
+  ];
   function agPanelHtml() {
     const T = CLOUD.T; const s = AG.status;
     const now = Date.now() + (AG.skew || 0);   /* 서버 시계 기준 — 이 컴퓨터 시계가 틀려도 */
@@ -8768,6 +8776,8 @@ span.cal-day.has { cursor: help; }
       /* 그다음 줄 — 사이트 · 기간 오른쪽에 ① · ②(화면만 · 대기열 · 자동 수집 한 상자) · ③ */
       + `<div class="sx-collect-row"><div class="sx-src">${seg('site', [['옥션원', '옥션원'], ['탱크옥션', '탱크옥션']])}<span class="sx-vsep" aria-hidden="true"></span><span class="ag-qgrp ag-lab"><small>수집기간</small>${seg('months', AG_MONTHS)}</span><span class="sx-vsep" aria-hidden="true"></span><span class="ag-qgrp ag-lab"><small>종류</small><span class="ag-qkind"><div class="adm-seg">${['전체', ...SALE_SEG.kind].map((v) => `<button type="button" class="adm-seg-btn ${AG.reg.kind === v ? 'on' : ''}" data-act="ag-reg-kind" data-v="${v}">${v}</button>`).join('')}</div></span></span></div>`
       + `<span class="sx-vsep" aria-hidden="true"></span><div class="sx-steps">${step(1, 'open', '브라우저 열기', online && free)}<div class="sx-stepcol"><div class="sx-steprow"><span class="sx-step2">${step(0, 'queue', qRun ? '읍면동 수집 중' : '읍면동 수집', ready && free && qVerOk && (AG.queue.length > 0 || !!agDongItem()))}</span>${step(0, 'enrich', '응찰채우기', ready && free, '응찰자수 빈 칸 채우기(건축연도는 건축물대장에서) — 수집 끝에 저절로 돌아 끊겼을 때만 누릅니다')}</div></div></div></div>`
+      /* 자동 일정 — 마이가 저절로 하는 일 넷(고정 글, 2026-12-04) */
+      + `<div class="ag-report ag-sched"><b class="ag-report-h">자동 일정</b><table class="it-table"><colgroup><col style="width:120px"><col style="width:220px"><col></colgroup><thead><tr><th>시간</th><th>일</th><th>범위</th></tr></thead><tbody>${AG_SCHED.map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join('')}</tbody></table></div>`
       /* 수집 보고 — 마이가 두 일(2년치 채우기 · 매일 받기)을 끝낼 때마다 남기는 날짜 + 한 줄(2026-12-04 사용자) */
       + (() => { const rep = Array.isArray(st0.report) ? st0.report.slice(0, 10) : []; return `<div class="ag-report"><b class="ag-report-h">수집 보고</b>${rep.length ? `<ul>${rep.map((r) => `<li><span class="ag-report-d">${esc(String(r.d || '').slice(5).replace('-', '.'))}</span>${esc(r.t || '')}</li>`).join('')}</ul>` : '<p class="ag-report-none">아직 보고가 없습니다. 새벽 1~6시 2년치 채우기, 아침 10시 매일 받기가 끝나면 여기에 한 줄씩 남습니다.</p>'}</div>`; })()
       + (S.saleTab === 'collect' ? specListHtml() : '')
