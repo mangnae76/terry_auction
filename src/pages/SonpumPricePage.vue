@@ -946,12 +946,13 @@ const body = computed((): Omit<MarketPicks, 'savedAt'> => {
   const pv: PriceView = {
     // 보는 기간을 남긴다 — 받아 둔 기간(2년)을 적어 1년으로 봐도 새로고침하면 2년이 됐다(2026-12-05)
     months: viewMonths.value || loadedMonths.value, radius: radius.value, kind: kindF.value, simMode: simMode.value, sim: sim.value, cond: { ...rangeCond.value },
-    keep: Object.fromEntries(Object.entries(colFilter.picked.value).filter(([, v]) => v.length)), typedPub: typedPub.value,
-    ...(dropped.value.length ? { drop: [...dropped.value] } : {}),
-    ...(elevPick.value ? { elev: elevPick.value } : {}),
-    ...(floorLv.value ? { floorLv: floorLv.value } : {}),
-    ...(simPick.value ? { simPick: simPick.value } : {}),
-    ...(casePick.value ? { casePick: casePick.value } : {}),
+    // 푼 조건도 빈 값으로 분명히 적는다 — 칸을 빼고 보내면 Firestore 합쳐 쓰기라 예전 값이 남아, 엘베 '전체'로 바꿔도 F5 하면 '없음'으로 돌아왔다(2026-12-05)
+    keep: Object.fromEntries(Object.entries(colFilter.picked.value).map(([k, v]) => [k, [...v]])), typedPub: typedPub.value,
+    drop: [...dropped.value],
+    elev: elevPick.value ?? null,
+    floorLv: floorLv.value ?? null,
+    simPick: simPick.value || '',
+    casePick: casePick.value || '',
     estSale: s?.est ?? 0, estJeonse: Math.round(j?.est ?? 0), estPerPy: s?.avgPy ?? 0, estCount: s?.n ?? 0,
   };
   return {
