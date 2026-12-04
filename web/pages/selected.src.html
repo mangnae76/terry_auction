@@ -886,9 +886,6 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
 .dc .dc-pg { flex: 0 0 64px; font-size: 12px; color: var(--blue); font-weight: 700; font-variant-numeric: tabular-nums; }
 .dc .dc-rep { word-break: keep-all; font-variant-numeric: tabular-nums; }
 .dc .dc-rep .dc-no { color: #dc2626; font-weight: 400; }   /* 정해 둔 것(DB 안 넣음 등) — 빨간 글, 굵기 없음 */
-.dc .dc-sched tr.dc-grp > th { padding: 8px 12px; background: var(--band); color: var(--text); font-size: 14px; font-weight: 700; text-align: left; cursor: default; }   /* 묶음 머리 줄 — 자동 · 자동화할것 · 볼때만 · 한번받음 */
-.dc .dc-sched tr.dc-grp > th small { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--muted); }
-.dc .dc-sched tr.dc-grp > th .n { margin-left: 8px; font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
 .dc .dc-tag.bad { background: #fff5f5; color: #e03131; }
 /* 3 일마다 세 칸 */
 .dc .dc-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
@@ -9254,7 +9251,7 @@ span.cal-day.has { cursor: help; }
     { grp: 'todo', st: '분기', time: '분기', tsub: '손으로', job: '상가 원본(소상공인)', scope: '서울 · 인천 · 경기 전체 상가', store: '이 PC 파일', storeSub: '상권 · 학원가 파일 만들 때' },
   ];
   /* 묶음 — 자동으로 받는 것 · 자동화할 것 · 볼 때만 받는 것 · 한 번 받고 끝난 것(2026-12-04 사용자 '나눠야'). 정렬은 묶음 안에서만 */
-  const PD_GRPS = [['auto', '자동', 'GitHub가 정해진 시간에 받음'], ['todo', '자동화할것', '지금은 손으로 · 준비중 · 신청필요'], ['view', '볼때만', '화면 열 때 그 자리만 받음 · 미리 받지 않음'], ['once', '한번받음', '미리 계산해 둠 · 다시 받지 않음']];
+  const PD_GRPS = [['auto', '자동', 'GitHub가 정해진 시간에 받습니다 · 5분마다 새로 봅니다'], ['todo', '자동화할것', '지금은 손으로 · 준비중 · 신청필요'], ['view', '볼때만', '화면 열 때 그 자리만 받음 · 미리 받지 않음'], ['once', '한번받음', '미리 계산해 둠 · 다시 받지 않음']];
   const PD_SIDO = [['11', '서울'], ['28', '인천'], ['41', '경기']];
   const PD_BLD_ALL = { 11: 467, 28: 258, 41: 2006 };   /* jobs/trade-nightly/bld-dongs.json 시도별 동 수 */
   const PD = { at: 0, busy: false, run: {}, log: {}, bld: null, zone: null, err: {} };
@@ -9360,10 +9357,16 @@ span.cal-day.has { cursor: help; }
     if (j.note) tip = j.note;
     return `<tr class="${cls}"><td>${time}</td><td><b class="dc-job">${j.job}</b><small class="dc-scope">${j.scope}</small></td><td><b class="dc-job">${j.store}</b><small class="dc-scope">${j.storeSub}</small></td><td><div class="dc-st">${chip}<span class="dc-pg">${esc(g)}</span></div></td><td class="dc-rep" title="${esc(tip || line)}">${rep}</td></tr>`;
   }
+  /* 묶음은 상자 탭으로(2026-12-04 사용자 '탭으로 나눠') — 수집목록과 같은 폴더 꼴 탭, 고른 탭은 이 브라우저에 남긴다 */
+  const PDG_KEY = 'ta.web.public.grp';
+  let PDG = (() => { try { const v = localStorage.getItem(PDG_KEY); return PD_GRPS.some(([g]) => g === v) ? v : 'auto'; } catch (e) { return 'auto'; } })();
   function pdSchedHtml() {
-    return `<section class="dc-card" aria-label="수집데이터 자동화"><h2 class="dc-h">수집데이터 자동화<small>GitHub 자동 일은 5분마다 새로 봅니다</small></h2>`
+    const [g, , sub] = PD_GRPS.find(([k]) => k === PDG) || PD_GRPS[0];
+    const nav = `<nav class="rr-tabs cl-tabs" role="tablist">${PD_GRPS.map(([k, name]) => `<button type="button" role="tab" class="${k === g ? 'on' : ''}" aria-selected="${k === g}" data-act="pd-grp" data-v="${k}">${name}</button>`).join('')}</nav>`;
+    const js = PD_SCHED.filter((j) => j.grp === g);
+    return `<section class="dc-tabbox" aria-label="수집데이터 자동화">${nav}<div class="dc-card"><h2 class="dc-h">수집데이터 자동화<small>${sub}</small></h2>`
       + `<div class="dc-sched"><table class="it-table"><colgroup><col style="width:140px"><col style="width:340px"><col style="width:200px"><col style="width:170px"><col></colgroup>`
-      + `${dcHeadHtml('pd')}${PD_GRPS.map(([g, name, sub]) => { const js = PD_SCHED.filter((j) => j.grp === g); return js.length ? `<tbody><tr class="dc-grp"><th colspan="5" scope="rowgroup">${name}<small>${sub}</small><span class="n">${js.length.toLocaleString('ko-KR')}</span></th></tr>${dcSortRows('pd', js.map(pdRow))}</tbody>` : ''; }).join('')}</table></div></section>`;
+      + `${dcHeadHtml('pd')}<tbody>${dcSortRows('pd', js.map(pdRow))}</tbody></table></div></div></section>`;
   }
   /* 위 요약 — 자동 일(GitHub) 중 오늘 완료 · 진행중 · 멈춤 */
   function pdTopHtml() {
@@ -11886,6 +11889,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'pd-sort': { const o = PL.sort[PL.tab]; if (o.k === v) o.desc = !o.desc; else { o.k = v; o.desc = ['got', 'all', 'pct', 'n'].includes(v); } pdPaint(); break; }
       case 'pd-refresh': pdLoad(true); pdPaint(); break;   /* GitHub · DB 현황 다시 받기 */
       case 'cl-tab': if (CL_TABS.some(([k]) => k === v) && CL.tab !== v) { CL.tab = v; try { localStorage.setItem(CL_KEY, v); } catch (err) { /* 그만 */ } agPaint(true); } break;   /* 수집 목록 탭 */
+      case 'pd-grp': if (PD_GRPS.some(([k]) => k === v) && PDG !== v) { PDG = v; try { localStorage.setItem(PDG_KEY, v); } catch (err) { /* 그만 */ } pdPaint(); } break;   /* 공공데이터 묶음 탭 */
       case 'dc-sort': { dcSortSet(t.dataset.t, Number(v)); if (t.dataset.t === 'pd') pdPaint(); else agPaint(true); break; }
       case 'cl-sort': { const o = CL.sort[CL.tab]; if (o.k === v) o.desc = !o.desc; else { o.k = v; o.desc = v === 'at' || v === 'date' || v === 'n'; } agPaint(true); break; }   /* 머리글 정렬 ▲▼ */
       case 'go-collect': S.marketTab = 'collect'; if (S.route === 'market') { writeHash(true); renderSubTabs(); renderMarket(); toTop(); } else go('market'); break;   /* 자료가 없으면 — 시장분석 › MyAgent으로 */   /* 기일목록받기 · 조회수받기(2026-12-04) */
