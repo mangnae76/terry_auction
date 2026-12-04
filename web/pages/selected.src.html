@@ -8457,12 +8457,14 @@ span.cal-day.has { cursor: help; }
   };
   function sxMbCalc() {
     const rows = sxRows(); if (!rows) return null;
-    const me = sxMe(); const s = sxMbState(me); const area = me && me.bldg > 0 ? me.bldg : 0;
+    /* 면적은 거르지 않는다 — 아래 필터(유사 기준)에서 이미 면적으로 걸렀다(2026-12-04 사용자) */
+    const me = sxMe(); const s = sxMbState(me); const area = 0;
     const sold = sxSoldOf(me);
     const dayOf = (r) => String(r['매각일'] || '').replace(/\./g, '-').slice(0, 10);
     const refDay = sold ? dayOf(sold) : '';
     /* 실제 낙찰가는 옆에 놓고 비교만 — 사례 고르기는 그대로(2026-12-04 사용자 '그냥 비교') */
-    const picks = sxMbPick(rows.filter((r) => !sxIsOff(r)), saleCut(`${s.m}개월`), area, s.p / 100);
+    /* 기간도 거르지 않는다 — 표에 올라온 사례(위 조회 · 아래 필터, 제외 체크 뺌) 그대로(2026-12-04 사용자) */
+    const picks = sxMbPick(rows.filter((r) => !sxIsOff(r)), '', area, s.p / 100);
     const rates = picks.map((r) => Number(r['매각가율']));
     const appr = sxParseWon(SX.my); const med = sxQuant(rates, 0.5);
     const base = appr > 0 && med != null ? Math.round(appr * med) : null;
@@ -8477,8 +8479,8 @@ span.cal-day.has { cursor: help; }
     const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
     const few = c.n < 5;
     const q = saleApplied; const qm = q ? parseInt(q.period, 10) || 0 : 0;
-    const tail = few ? (c.s.m < 12 ? ' · 기간을 늘려 보세요' : ' · 면적을 넓혀 보세요') : '';
-    const narrow = qm && qm < c.s.m ? ` · 조회 기간 ${q.period} 안에서만` : '';
+    const tail = few ? ' · 조회 · 필터를 넓혀 보세요' : '';
+    const narrow = '';
     return `<div class="sx-mb-f">입찰 기준가 = 기준선 − 관리비 − 수리비 + 가산</div>`
       + `<div class="sx-vrow"><span class="v num" id="sxMbV">${c.bid != null ? won(c.bid) : '-'}</span>${c.bid != null ? `<button type="button" class="sx-copy" data-act="sx-bid-copy" data-v="${Math.round(c.bid)}" aria-label="입찰 기준가 복사"${tip('일의 자리까지 복사')}>${I.copy}</button>` : ''}<span class="sx-mb-few${few ? '' : ' hide'}">사례적음</span></div>`
       + `<div class="sx-mb-r num">${c.base != null ? `기준선 ${won(c.base)} − ${won(c.mg)} − ${won(c.rp)} + ${won(c.add)}` : c.n ? '감정가를 입력하세요' : '고른 기간 · 면적에 사례가 없습니다'}</div>`
@@ -8576,16 +8578,14 @@ span.cal-day.has { cursor: help; }
     const seg = (act, list, cur, fmt) => `<div class="sx-seg sm" role="group">${list.map((v) => `<button type="button" class="${cur === v ? 'on' : ''}" data-act="${act}" data-v="${v}">${fmt(v)}</button>`).join('')}</div>`;
     const inp = (id, v, ph, unit) => `<span class="sx-mb-in"><input id="${id}" class="num" inputmode="${unit === '%' ? 'decimal' : 'numeric'}" autocomplete="off" placeholder="${ph}" value="${esc(v)}"><em>${unit}</em></span>`;
     return `<section class="sx-card sx-mb" id="sxMb" aria-label="중간값 입찰가"><h3 class="sx-sec">중간값 입찰가</h3><div class="sx-mb-g"><div class="sx-mb-l">`
-      + `<div class="sx-mb-row"><span class="sx-mb-lab">기간</span>${seg('sx-mb-m', SX_MB_M, s.m, (v) => `${v}개월`)}</div>`
-      + `<div class="sx-mb-row"><span class="sx-mb-lab">면적</span>${seg('sx-mb-p', SX_MB_P, s.p, (v) => `±${v}%`)}<small class="sx-mb-note">${c.area > 0 ? `전용 ${c.area.toFixed(2)}㎡ 기준` : '기준 면적 없음 · 면적은 거르지 않습니다'}</small></div>`
-      + `<div class="sx-mb-row"><span class="sx-mb-lab"></span><small class="sx-mb-hint">관리비 · 수리비 · 가산은 아래 비용 06 · 07 · 10</small></div>`
+      + `<div class="sx-mb-row"><span class="sx-mb-lab"></span><small class="sx-mb-hint">사례는 표에 올라온 것 그대로(위 조회 · 아래 필터) · 관리비 · 수리비 · 가산은 비용 06 · 07 · 10</small></div>`
       + `</div><div class="sx-mb-o" id="sxMbO">${sxMbOutHtml(c)}</div><div class="sx-mb-o sx-mb-a" id="sxMbA">${sxMbActHtml(c)}</div></div>${sxPfHtml(c)}</section>`;
   }
   /* 내비게이터 칸 — 입찰 기준가 숫자만 크게, 아래 한 줄은 사례 · 중간 매각가율(적는 칸은 아래 상자) */
   function sxMbHeroHtml(c) {
     if (!c) return '<span class="sx-vrow"><span class="v num">-</span></span>';
     return `<span class="sx-vrow"><span class="v num">${c.bid != null ? `${Math.round(c.bid).toLocaleString('ko-KR')}원` : '-'}</span>${c.bid != null ? `<button type="button" class="sx-copy" data-act="sx-bid-copy" data-v="${Math.round(c.bid)}" aria-label="입찰 기준가 복사"${tip('일의 자리까지 복사')}>${I.copy}</button>` : ''}</span>`
-      + `<span class="r">${c.s.m}개월 · ±${c.s.p}% · ${c.n.toLocaleString('ko-KR')}건 · 중간 ${sxPct(c.med)}${c.n < 5 ? ' · 사례적음' : ''}</span>`;
+      + `<span class="r">${c.n.toLocaleString('ko-KR')}건 · 중간 ${sxPct(c.med)}${c.n < 5 ? ' · 사례적음' : ''}</span>`;
   }
   function sxMbPaint() {
     const c = sxMbCalc(); if (!c) return;
