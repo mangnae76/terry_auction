@@ -1170,11 +1170,11 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-tight .bpt-recs { gap: 1px 8px; }
 .bpt-rank { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 4px; background: #eef3ff; color: #1d4ed8; font-size: 12px; font-weight: 700; }
 .bpt-rank.one { background: #e8f7ee; color: #15803d; }
-.bpt-recs { display: grid; grid-template-columns: 52px 112px minmax(140px, 1fr) 36px 150px 104px 196px 44px; gap: 3px 8px; align-items: center; justify-items: center; font-size: 12.5px; }   /* 말머리(hd)와 줄이 같은 칸 폭 — 세로로 맞는다 */
+.bpt-recs { display: grid; grid-template-columns: 52px 112px minmax(170px, 1fr) 36px 130px 96px 184px 44px; gap: 3px 8px; align-items: center; justify-items: center; font-size: 12.5px; }   /* 말머리(hd)와 줄이 같은 칸 폭 — 세로로 맞는다 */
 .bpt-recs .pl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .bpt-recs .nb { font-variant-numeric: tabular-nums; }
 .bpt-recs > .row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; justify-items: center; border-radius: 4px; }
-.bpt-recs .act { display: grid; grid-template-columns: 36px 100px 48px; gap: 6px; justify-items: end; font-variant-numeric: tabular-nums; }   /* 실제 응찰 · 낙찰가 · 낙찰률 — 세 열 끝자리 맞춤 */
+.bpt-recs .act { display: grid; grid-template-columns: 32px 92px 46px; gap: 6px; justify-items: end; font-variant-numeric: tabular-nums; }   /* 실제 응찰 · 낙찰가 · 낙찰률 — 세 열 끝자리 맞춤 */
 .bpt-recs .act em, .bpt-recs .act i { font-style: normal; color: #111827; }
 .bpt-recs .act b { font-weight: 400; color: #111827; }
 .bpt-recs .act .fail, .bpt-recs .act .none { grid-column: 1 / -1; justify-self: center; color: #6b7280; }
