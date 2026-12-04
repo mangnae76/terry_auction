@@ -1386,8 +1386,9 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-wait { padding: 40px 24px; display: grid; gap: 8px; justify-items: center; text-align: center; color: var(--muted); font-size: 14px; }
 .sx-wait > b { color: var(--text); font-size: 16px; }
 /* 분석결과 — 감정가를 적으면 예상 입찰가 두 칸이 바로 바뀐다 */
-.sx-hero { padding: 16px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) minmax(0, 1.5fr); gap: 12px 18px; }   /* 감정가 · 중앙값 입찰가 · 입찰 기준가 */
-.sx-bid-med .v { color: var(--text); }   /* 중앙값은 검정, 내 입찰 기준가만 빨강 */   /* 감정가 · 중앙값 입찰가 두 칸 + 아래 매각지표 한 줄 — 예상 입찰가(평균 · 중앙값) 두 칸은 뺌(2026-12-04 사용자) */
+.sx-hero { padding: 16px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1.3fr); gap: 12px 18px; }   /* 감정가 · 중앙값 입찰가 · 입찰 기준가 · 낙찰가 수익 */
+.sx-hero .sx-bid-act .v { color: var(--text); }
+.sx-hero .sx-bid-med .v { color: var(--text); }   /* 중앙값은 검정, 내 입찰 기준가만 빨강 */   /* 감정가 · 중앙값 입찰가 두 칸 + 아래 매각지표 한 줄 — 예상 입찰가(평균 · 중앙값) 두 칸은 뺌(2026-12-04 사용자) */
 .sx-hero > .sx-metrics { grid-column: 1 / -1; }
 .sx-hero .sx-metrics .m { gap: 0; padding: 5px 12px; }
 .sx-hero .sx-metrics .k { font-size: 12px; }
@@ -1419,10 +1420,7 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-bid .r { font-size: 12px; color: var(--muted); }   /* 감정가 칸 아래 안내(12)와 같은 줄 */
 /* 중앙값 입찰가(2026-12-04) — 왼쪽 고르기 · 적는 칸(이름 칸 폭 하나로 같은 x), 오른쪽 결과. 값이 바뀌어도 폭 그대로 */
 .sx-mb { padding: 16px; display: grid; gap: 10px; }
-.sx-mb-g { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: start; }   /* 왼쪽 비용 → 세금 · 수익 한 줄로 쭉 · 오른쪽 입찰 기준가 → 실제 낙찰가(2026-12-04 사용자 '일렬로 왼쪽에') */
-.sx-mb-side { display: grid; gap: 18px; align-content: start; padding-left: 24px; border-left: 1px solid var(--line); }
-.sx-mb-side > .sx-mb-o { padding-left: 0; border-left: 0; }
-.sx-mb-side > .sx-mb-a { padding-top: 16px; border-top: 1px solid var(--line); }
+.sx-mb-g { display: grid; grid-template-columns: max-content minmax(0, 380px) minmax(0, 360px); gap: 24px; justify-content: start; align-items: start; }   /* 필요비용 · 입찰 기준가 · 실제 낙찰가 가로 한 줄, 왼쪽으로 몰기(2026-12-04 사용자) */   /* 왼쪽 비용 → 세금 · 수익 한 줄로 쭉 · 오른쪽 입찰 기준가 → 실제 낙찰가(2026-12-04 사용자 '일렬로 왼쪽에') */
 .sx-mb-med .v.sx-mb-medv { color: var(--text); }   /* 중앙값은 검정 — 내 입찰 기준가(빨강)와 구분 */
 
 .sx-mb-plain { font-size: 13px; color: var(--text); }
@@ -1430,8 +1428,19 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-mb-a .v { color: var(--text); }
 /* 비용 · 세금(수익분석과 같은 칸) — 위 세 칸 아래 두 칸 */
 .sx-pf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }   /* 비용 위 · 세금 · 수익 아래 */
+.sx-pfbox { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 12px; width: max-content; max-width: 100%; }   /* 필요비용 바깥 상자 */
+.sx-pfbox-h { display: grid; grid-template-columns: minmax(0, 1fr) auto 28px; align-items: center; gap: 10px; }
+.sx-pfbox:not(.fold) > .sx-pfbox-h { padding-bottom: 12px; border-bottom: 1px solid var(--line); }   /* 필요비용 제목 아래 가름줄(2026-12-04 사용자) — 접으면 없음 */
+.sx-pfbox-h .sx-pf-h { margin: 0; }
+.sx-pfbox-sum { font-weight: 700; padding-right: 0; }
+.sx-pfbox-sum em { display: inline-block; width: 16px; margin-left: 4px; font-style: normal; font-size: 12px; font-weight: 400; color: var(--muted); text-align: right; }
+.sx-pfbox-x { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); cursor: pointer; padding: 0; }
+.sx-pfbox-x:hover { border-color: var(--blue); }
+.sx-pfbox-x img { width: 12px; height: 12px; transform: rotate(180deg); transition: transform .2s; }   /* 펼친 상태 ▲(접기) */
+.sx-pfbox.fold .sx-pfbox-x img { transform: none; }   /* 접힌 상태 ▼(펼치기) */
+.sx-pfbox.fold > .sx-pf { display: none; }
 .sx-pf-h { margin: 0 0 6px; font-size: 15px; font-weight: 800; color: var(--text); }
-.sx-pf-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) 84px 150px; align-items: center; gap: 8px; min-height: 32px; border-bottom: 1px solid var(--card-line); font-size: 13px; }
+.sx-pf-row { display: grid; grid-template-columns: 112px 136px 84px 150px; align-items: center; gap: 8px; min-height: 32px; border-bottom: 1px solid var(--card-line); font-size: 13px; }   /* 폭 고정 — 필요비용 상자는 내용만큼(쓸데없이 넓지 않게) */
 .sx-pf-row.sum, .sx-pf-row.net { border-bottom: 0; font-weight: 700; }
 .sx-pf-row.net .sx-pf-a { color: var(--sx-accent); font-size: 15px; }
 .sx-pf-k { color: var(--text); white-space: nowrap; }
@@ -1445,7 +1454,7 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-pf-a em { display: inline-block; width: 16px; margin-left: 4px; font-style: normal; font-size: 12px; font-weight: 400; color: var(--muted); text-align: right; }   /* 입력칸의 '원'(오른쪽 10px · 숫자 끝 30px)과 같은 자리 */
 .sx-pf-row.sum .sx-pf-a, .sx-pf-row.net .sx-pf-a { font-weight: 700; }
 .sx-pf-a.neg { color: #dc2626; }
-.sx-led { display: grid; gap: 2px; margin: 4px 0 2px; max-width: 460px; }   /* 입찰 기준가 장부 — 부호 · 이름 · 금액(일의 자리 세로 맞춤) */
+.sx-led { display: grid; gap: 2px; margin: 4px 0 2px; max-width: 100%; }   /* 입찰 기준가 장부 — 부호 · 이름 · 금액(일의 자리 세로 맞춤) */
 .sx-led-r { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: baseline; gap: 6px; font-size: 13px; color: var(--text); }
 .sx-led-r .sg { color: var(--muted); text-align: center; }
 .sx-led-r .k small { margin-left: 6px; font-size: 12px; color: var(--muted); }
@@ -1524,6 +1533,7 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-tbl th.ck-th { cursor: default; }
 .sx-tbl td.ck-td input { width: 16px; height: 16px; margin: 0; accent-color: var(--blue); cursor: pointer; vertical-align: middle; }
 .sx-tbl tbody tr[data-act="sx-row"] { cursor: pointer; }
+.sx-medchip { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--blue, #2b6df3); border-radius: 4px; color: var(--blue, #2b6df3); font-size: 12px; font-weight: 700; line-height: 18px; vertical-align: 1px; }   /* 중앙값 줄 표시 */
 .sx-tbl tbody tr[data-act="sx-row"]:hover td { background: var(--surface-2, #f6f8fc); }
 .sx-tbl tbody tr.focus td { background: var(--blue-soft) !important; }   /* 지도와 같이 고른 지번 */
 .sx-tbl tbody tr.focus td:first-child { box-shadow: inset 3px 0 0 var(--blue); }
@@ -1734,7 +1744,7 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
   .sx-main { grid-template-columns: minmax(0, 1fr); }
   .sx-filters { position: static; }
   .sx-hero { grid-template-columns: minmax(0, 1fr); }
-  .sx-mb-g { grid-template-columns: minmax(0, 1fr); } .sx-mb-side { padding-left: 0; border-left: 0; padding-top: 16px; border-top: 1px solid var(--line); }
+  .sx-mb-g { grid-template-columns: minmax(0, 1fr); } .sx-pf-row { grid-template-columns: 100px minmax(0, 1fr) 76px 140px; }
   .sx-mb-o { padding-left: 0; padding-top: 14px; border-left: 0; border-top: 1px solid var(--line); }
   .sx-pf { grid-template-columns: minmax(0, 1fr); }
   .sx-bid { padding-left: 0; padding-top: 14px; border-left: 0; border-top: 1px solid var(--line); }
@@ -8518,26 +8528,27 @@ span.cal-day.has { cursor: help; }
     const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
     const few = c.n < 5; const hasSale = sxParseWon(c.s.sale) > 0;
     const led = (sign, k, sub, v, cls = '') => `<div class="sx-led-r ${cls}"><span class="sg">${sign}</span><span class="k">${k}${sub ? `<small>${sub}</small>` : ''}</span><b class="num sx-pf-a">${v}</b></div>`;
-    const ledger = !(c.sale > 0) ? `<div class="sx-mb-r">아래 '예상 매도가'를 적으면 계산합니다</div>`
+    const ledger = !(c.sale > 0) ? `<div class="sx-mb-r">예상 매도가 입력 시 계산</div>`
       : `<div class="sx-led">`
         + led('', '예상 매도가', '', sxWonEm(c.sale))
         + led('−', '필요경비', '아래 비용 01 ~ 09', sxWonEm(c.bid != null ? c.cost : null))
         + led('−', '세금', '사업소득세 + 지방세', sxWonEm(c.bid != null ? c.tax : null))
         + led('−', '세후 순이익', c.goal > 0 ? `목표 ${won(c.goal)}` : '목표 0원 = 본전', sxWonEm(c.bid != null ? c.afterAct : null))
-        + led('=', '입찰 기준가', c.bid == null ? '목표 순이익을 낼 수 없습니다' : '', sxWonEm(c.bid), 'eq')
+        + led('=', '입찰 기준가', c.bid == null ? '목표 순이익 불가' : '', sxWonEm(c.bid), 'eq')
         + `</div>`;
-    const cmp = c.base != null && c.bid != null ? `중앙값보다 ${won(Math.abs(c.bid - c.base))} ${c.bid >= c.base ? '높음' : '낮음'}` : '';
-    const plain = c.bid != null ? `${won(c.sale)}에 팔아 ${won(c.goal)} 남기려면 이 값까지 쓸 수 있습니다` : '';
+    const cmp = c.base != null && c.bid != null ? `중앙값보다 ${sxShortWon(c.bid - c.base)} ${c.bid >= c.base ? '높음' : '낮음'}` : '';
+    const plain = c.bid != null ? `${sxShortWon(c.sale)} 매도, ${sxShortWon(c.goal)} 수익 시 최대 입찰가` : '';
     return `<div class="sx-mb-f">입찰 기준가</div>`
       + `<div class="sx-vrow"><span class="v num" id="sxMbV">${c.bid != null ? won(c.bid) : '-'}</span>${c.bid != null ? `<button type="button" class="sx-copy" data-act="sx-bid-copy" data-v="${Math.round(c.bid)}" aria-label="입찰 기준가 복사"${tip('일의 자리까지 복사')}>${I.copy}</button>` : ''}<span class="sx-mb-few${few ? '' : ' hide'}">사례적음</span></div>`
-      + (plain ? `<div class="sx-mb-plain num">${plain}</div>` : '')
       + (cmp ? `<div class="sx-mb-r num${c.bid != null ? (c.bid >= c.base ? ' up' : ' dn') : ''}">${cmp}</div>` : '')
       + ledger
-      + (few ? `<div class="sx-mb-r">사례가 적습니다 · 조회 · 필터를 넓혀 보세요</div>` : '');
+      + (few ? `<div class="sx-mb-r">사례적음 · 필터 넓히기</div>` : '');
   }
   /* ===== 비용 · 세금(2026-12-04 사용자 '수익분석 비용 · 세금 그대로') — 입찰 기준가로 사면 세후 얼마 남나. 셈은 수익분석과 같은 planSummaryOf.
      관리비 · 수리비는 위 칸과 한 값(미납관리비 · 수리비). 01 · 02 는 입찰가, 03 · 04 는 대출금, 05 는 매도가 기준 ===== */
   /* 금액 글 — 입력칸과 같은 꼴(숫자 끝 · '원' 자리 같게, 2026-12-04 사용자 '끝자리 맞춰') */
+  /* 안내용 짧은 돈 — 1.5억 · 1,000만원 · 212만원(2026-12-04 사용자 규칙 '조각으로') */
+  const sxShortWon = (v) => { const a = Math.abs(Math.round(v)); if (a >= 1e8) return `${(Math.round(a / 1e6) / 100).toLocaleString('ko-KR')}억`; if (a >= 1e4) return `${Math.round(a / 1e4).toLocaleString('ko-KR')}만원`; return `${a.toLocaleString('ko-KR')}원`; };
   const sxWonEm = (v) => (v == null ? '-<em></em>' : `${Math.round(v).toLocaleString('ko-KR')}<em>원</em>`);
   const sxPfNum = (v) => Number(String(v || '').replace(/[^\d.]/g, '')) || 0;
   function sxPfCalc(c, bidAt) {
@@ -8582,7 +8593,10 @@ span.cal-day.has { cursor: help; }
         : `<span class="sx-pf-p"></span>${win(k, s[k], `${k === 'ev' ? '명도비' : '광고비'} 입력`)}`) + '</div>').join('');
     /* 10 가산 — 비용이 아니라 입찰가에 더하는 값(필요경비합계엔 안 들어감). 원 또는 감정가의 % */
     const addRow = `<div class="sx-pf-row"><span class="sx-pf-k"><i>10</i>가산</span><span class="sx-pf-d">${s.u === '%' ? '감정가의 % · 입찰가에 더함' : '입찰가에 더함'}</span><span class="sx-pf-p sx-pf-u"><span class="sx-seg sm" role="group">${['원', '%'].map((v) => `<button type="button" class="${s.u === v ? 'on' : ''}" data-act="sx-mb-u" data-v="${v}">${v}</button>`).join('')}</span></span>${win('', s.add, '가산 입력', 'sxMbAdd', s.u)}</div>`;
-    return `<div class="sx-pf" id="sxPf"><section class="sx-pf-c"><h4 class="sx-pf-h">비용</h4>`
+    /* 필요비용 상자 — 비용 · 세금 · 수익을 바깥 테두리로 한 번 더 감싸고 오른쪽 끝 접기(2026-12-04 사용자). 접은 상태는 이 브라우저에 남긴다 */
+    let fold = false; try { fold = localStorage.getItem('ta.web.sale.pffold') === '1'; } catch (e) { /* 그만 */ }
+    return `<div class="sx-pfbox${fold ? ' fold' : ''}" id="sxPfBox"><div class="sx-pfbox-h"><h4 class="sx-pf-h">필요비용</h4><span class="sx-pfbox-sum num" id="sxPfBoxSum">${sxWonEm(f.sum)}</span><button type="button" class="sx-pfbox-x" data-act="sx-pf-fold" aria-expanded="${!fold}" aria-label="${fold ? '펼치기' : '접기'}"><img src="${CHEV_PNG}" alt=""></button></div>`
+      + `<div class="sx-pf" id="sxPf"><section class="sx-pf-c"><h4 class="sx-pf-h">비용</h4>`
       + `<div class="sx-pf-row"><span class="sx-pf-k">대출(사업자)</span><span class="sx-pf-d">입찰가 대비</span>${pin('loanP', s.loanP)}${amt('loan', f.loan)}</div>`
       + costRows
       + `<div class="sx-pf-row sum"><span class="sx-pf-k">필요경비합계</span><span class="sx-pf-d">01 ~ 09</span><span class="sx-pf-p"></span>${amt('sum', f.sum)}</div>`
@@ -8591,7 +8605,7 @@ span.cal-day.has { cursor: help; }
       + `<div class="sx-pf-row"><span class="sx-pf-k">예상 매도가</span><span class="sx-pf-d">입찰 기준가 계산의 시작</span><span class="sx-pf-p"></span>${win('sale', s.sale, '예상 매도가 입력')}</div>`
       + `<div class="sx-pf-row"><span class="sx-pf-k">목표 순이익</span><span class="sx-pf-d">세후 · 기본 10,000,000원</span><span class="sx-pf-p"></span>${win('goal', s.goal, '목표 순이익 입력')}</div>`
       + `<div class="sx-pf-out" id="sxPfO">${sxPfOutHtml(f)}</div>`
-      + `</section></div>`;
+      + `</section></div></div>`;
   }
   function sxPfOutHtml(f) {
     const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
@@ -8605,7 +8619,7 @@ span.cal-day.has { cursor: help; }
   /* 숫자만 다시 쓴다 — 적는 칸 포커스를 잃지 않게 */
   function sxPfFill(c) {
     const f = sxPfCalc(c); const set = (id, v) => { const e = $(id); if (e) e.innerHTML = sxWonEm(v); };
-    f.rows.forEach(([k, , , , , v]) => set(`sxPfA_${k}`, v)); set('sxPfA_loan', f.loan); set('sxPfA_sum', f.sum);
+    f.rows.forEach(([k, , , , , v]) => set(`sxPfA_${k}`, v)); set('sxPfA_loan', f.loan); set('sxPfA_sum', f.sum); set('sxPfBoxSum', f.sum);
     const o = $('sxPfO'); if (o) o.innerHTML = sxPfOutHtml(f);
   }
   /* 낙찰자 · 2등(차순위) 가격 — 기일목록 사건 문서(dayList/hits, 동마다)에서 같은 사건번호로(2026-12-04 사용자). 동마다 한 번 읽어 둔다 */
@@ -8626,18 +8640,18 @@ span.cal-day.has { cursor: help; }
   /* 실제 낙찰가 칸(오른쪽) — 기준물건이 매각된 사례일 때만 값. 자리는 늘 잡아 둔다(흔들림 없게) */
   function sxMbActHtml(c) {
     const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
-    if (!c.act) return `<div class="sx-mb-f">실제 낙찰가</div><div class="sx-vrow"><span class="v num">-</span></div><div class="sx-mb-r">표에서 매각된 물건을 고르면 보입니다</div>`;
+    if (!c.act) return `<div class="sx-mb-f">실제 낙찰가</div><div class="sx-vrow"><span class="v num">-</span></div><div class="sx-mb-r">매각된 물건 선택 시 표시</div>`;
     const a = c.act; const h = sxHitOf(c.sold); const hit = h && h !== 'busy' ? h : null;
     /* 허그(주택도시보증공사)가 받은 사건은 실질 낙찰가 = 2등 — 허그 · 실거주는 경쟁 상대가 아니다(규칙 hug-not-competitor, 2026-12-04 사용자) */
     const hug = !!(hit && /^주/.test(String(hit.winner || '')) && /주택도시보증공사|주○/.test(String(hit.winner || '')));
     const vs = hug && hit.second > 0 ? { p: hit.second, k: '2등(실질 낙찰가)' } : { p: a.price, k: '낙찰가' };
     const d = c.bid != null ? c.bid - vs.p : null;
-    const dTxt = d == null ? '입찰 기준가가 없습니다' : d === 0 ? `입찰 기준가 = ${vs.k}` : `입찰 기준가가 ${vs.k}보다 ${won(Math.abs(d))} ${d > 0 ? '높음 · 낙찰' : '낮음 · 패찰'}(${d > 0 ? '+' : '−'}${(Math.abs(d) / vs.p * 100).toFixed(1)}%)`;
-    const who = h === 'busy' ? '불러오는 중입니다…' : hit ? `낙찰자 ${hit.winner || '-'}${hug ? '(허그)' : ''} · 2등(차순위) ${hit.second > 0 ? `${won(hit.second)} · 1등과 ${won(a.price - hit.second)} 차이` : '-'}` : '낙찰자 · 2등 가격 없음(기일목록에 안 받은 사건)';
+    const dTxt = d == null ? '입찰 기준가 없음' : d === 0 ? `${vs.k}와 같음` : `${hug ? '2등' : '낙찰가'}보다 ${sxShortWon(d)} ${d > 0 ? '높음 · 낙찰' : '낮음 · 패찰'}(${d > 0 ? '+' : '−'}${(Math.abs(d) / vs.p * 100).toFixed(1)}%)`;
+    const who = h === 'busy' ? '불러오는 중입니다…' : hit ? `낙찰자 ${hit.winner || '-'}${hug ? '(허그)' : ''} · 2등(차순위) ${hit.second > 0 ? `${won(hit.second)} · 1등과 ${sxShortWon(a.price - hit.second)} 차이` : '-'}` : '낙찰자 · 2등 가격 없음(기일목록에 안 받은 사건)';
     return `<div class="sx-mb-f">실제 낙찰가</div><div class="sx-vrow"><span class="v num">${won(a.price)}</span></div>`
       + `<div class="sx-mb-r num">${a.day.replace(/-/g, '.')} · 매각가율 ${a.rate ? sxPct(a.rate) : '-'}${a.bids ? ` · 응찰 ${a.bids.toLocaleString('ko-KR')}명` : ''}</div>`
       + `<div class="sx-mb-r num">${esc(who)}</div>`
-      + (hug ? `<div class="sx-mb-r">허그가 받은 사건 — 2등 가격과 비교</div>` : '')
+      + (hug ? `<div class="sx-mb-r">허그 낙찰 · 2등과 비교</div>` : '')
       + `<div class="sx-mb-r num${d == null ? '' : d >= 0 ? ' up' : ' dn'}">${dTxt}</div>`;
   }
   /* 맨 왼쪽 칸 — 필터에 걸린 사례 중앙값(감정가 × 중앙값 매각가율), 입찰 기준가 앞에(2026-12-04 사용자) */
@@ -8653,15 +8667,26 @@ span.cal-day.has { cursor: help; }
     const s = c.s;
     const seg = (act, list, cur, fmt) => `<div class="sx-seg sm" role="group">${list.map((v) => `<button type="button" class="${cur === v ? 'on' : ''}" data-act="${act}" data-v="${v}">${fmt(v)}</button>`).join('')}</div>`;
     const inp = (id, v, ph, unit) => `<span class="sx-mb-in"><input id="${id}" class="num" inputmode="${unit === '%' ? 'decimal' : 'numeric'}" autocomplete="off" placeholder="${ph}" value="${esc(v)}"><em>${unit}</em></span>`;
-    return `<section class="sx-card sx-mb" id="sxMb" aria-label="입찰가 상세"><h3 class="sx-sec">입찰가 상세</h3><div class="sx-mb-g">${sxPfHtml(c)}<div class="sx-mb-side"><div class="sx-mb-o" id="sxMbO">${sxMbOutHtml(c)}</div><div class="sx-mb-o sx-mb-a" id="sxMbA">${sxMbActHtml(c)}</div></div></div></section>`;
+    return `<section class="sx-card sx-mb" id="sxMb" aria-label="입찰가 상세"><h3 class="sx-sec">입찰가 상세</h3><div class="sx-mb-g">${sxPfHtml(c)}<div class="sx-mb-o" id="sxMbO">${sxMbOutHtml(c)}</div><div class="sx-mb-o sx-mb-a" id="sxMbA">${sxMbActHtml(c)}</div></div></section>`;
   }
   /* 내비게이터 칸 — 입찰 기준가 숫자만 크게, 아래 한 줄은 사례 · 중간 매각가율(적는 칸은 아래 상자) */
   /* 내비게이터 입찰 기준가 칸(2026-12-04 사용자) — 예상 매도가 − 필요경비 − 세금 − 목표 순이익 */
+  /* 내비게이터 맨 오른쪽 — 실제 낙찰가(허그 낙찰이면 2등)와 그 값에 샀을 때 수익 · 수익률(2026-12-04 사용자) */
+  function sxMbWinHeroHtml(c) {
+    if (!c || !c.act) return '<span class="sx-vrow"><span class="v num">-</span></span><span class="r">매각 전 · 매각된 물건 선택 시 표시</span>';
+    const h = sxHitOf(c.sold); const hit = h && h !== 'busy' ? h : null;
+    const hug = !!(hit && /주택도시보증공사|주○/.test(String(hit.winner || '')));
+    const price = hug && hit.second > 0 ? hit.second : c.act.price;
+    const f = sxParseWon(c.s.sale) > 0 ? sxPfCalc(c, price) : null;
+    const pl = f && f.pl ? (() => { const it = Math.max(0, Math.floor(f.pl.incomeTax)); const lt = Math.max(0, Math.floor(f.pl.localTax)); const after = f.pl.gain - it - lt; return { after, rate: f.pl.net > 0 ? (after / f.pl.net) * 100 : 0 }; })() : null;
+    return `<span class="sx-vrow"><span class="v num">${Math.round(price).toLocaleString('ko-KR')}원</span></span>`
+      + `<span class="r">${hug ? '허그 낙찰 · 2등 기준' : '실제 낙찰가'}${pl ? ` · 수익 ${pl.after < 0 ? '−' : ''}${sxShortWon(pl.after)} · 수익률 ${pl.rate.toFixed(1)}%` : ' · 예상 매도가 입력 시 수익 계산'}</span>`;
+  }
   function sxMbBidHeroHtml(c) {
     if (!c) return '<span class="sx-vrow"><span class="v num">-</span></span>';
     const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
     return `<span class="sx-vrow"><span class="v num">${c.bid != null ? won(c.bid) : '-'}</span>${c.bid != null ? `<button type="button" class="sx-copy" data-act="sx-bid-copy" data-v="${Math.round(c.bid)}" aria-label="입찰 기준가 복사"${tip('일의 자리까지 복사')}>${I.copy}</button>` : ''}</span>`
-      + `<span class="r">${c.bid != null ? `${won(c.sale)}에 팔아 ${won(c.goal)} 남길 때 · 중앙값보다 ${won(Math.abs(c.bid - c.base))} ${c.bid >= c.base ? '높음' : '낮음'}` : '아래 예상 매도가를 적으면 계산합니다'}</span>`;
+      + `<span class="r">${c.bid != null ? `${sxShortWon(c.sale)} 매도, ${sxShortWon(c.goal)} 수익 시 중앙값보다 ${sxShortWon(c.bid - c.base)} ${c.bid >= c.base ? '높음' : '낮음'}` : '예상 매도가 입력 시 계산'}</span>`;
   }
   function sxMbHeroHtml(c) {
     /* 내비게이터 — 필터에 걸린 사례 중앙값(감정가 × 중앙값 매각가율)을 먼저 크게, 아래 줄에 입찰 기준가(2026-12-04 사용자 '중앙값 먼저') */
@@ -8678,6 +8703,7 @@ span.cal-day.has { cursor: help; }
     sxPfFill(c);
     const h = $('sxMbH'); if (h) h.innerHTML = sxMbHeroHtml(c);
     const hb = $('sxMbB'); if (hb) hb.innerHTML = sxMbBidHeroHtml(c);
+    const hw = $('sxMbW'); if (hw) hw.innerHTML = sxMbWinHeroHtml(c);
   }
   /* 매각가율 분포 — 5% 구간 막대, 100% 이상은 강조색. 평균(실선) · 중앙값(점선) */
   function sxChart(st) {
@@ -8720,11 +8746,19 @@ span.cal-day.has { cursor: help; }
   /* 평당가 — 매각가 ÷ 전용 평(전용㎡ ÷ 3.305785). 손품조사 시세분석의 평당가와 같은 셈 */
   const sxPerPy = (r) => { const m2 = Number(r['전용면적']); const p = Number(r['매각가']); return m2 > 0 && p > 0 ? p / (m2 / 3.305785) : 0; };
   const sxVal = (r, k) => (k === '평당가' ? sxPerPy(r) : k === '거리' ? -(sxDistM(r['소재지']) ?? 1e9) : k === '엘베' ? (() => { const e = SXG.elevs[sxLotKey(r['소재지'])]; return e == null ? -1 : e; })() : k === '건축연도' ? agBuiltYear(r) : k === '년차' ? -agBuiltYear(r) : SX_NUMK.has(k) ? Number(r[k]) || 0 : String(r[k] || ''));
+  /* 중앙값 줄 — 표 사례(제외 뺌)를 매각가율로 줄 세워 가운데 줄(짝수면 두 줄)에 '중앙값' 칩(2026-12-04 사용자) */
+  let SX_MEDSET = new Set();
+  const sxMedSet = (rows) => {
+    const v = rows.filter((r) => !sxIsOff(r) && Number(r['매각가율']) > 0).sort((a, b) => Number(a['매각가율']) - Number(b['매각가율']));
+    if (!v.length) return new Set();
+    const i = (v.length - 1) / 2;
+    return new Set([v[Math.floor(i)], v[Math.ceil(i)]]);
+  };
   function sxRowHtml(r, lot = '') {
     const m2 = Number(r['전용면적']);
     const same = lot && agLotOf(r['소재지']) === lot;   /* 고정카드 물건과 같은 지번(같은 건물) 매각 */
     const rateV = Number(r['매각가율']);
-    const rate = rateV > 0 ? `<span class="sx-rate ${rateV >= 1 ? 'hi' : rateV < 0.75 ? 'lo' : ''}">${(rateV * 100).toFixed(1)}%</span>` : '-';
+    const rate = rateV > 0 ? `<span class="sx-rate ${rateV >= 1 ? 'hi' : rateV < 0.75 ? 'lo' : ''}">${(rateV * 100).toFixed(1)}%</span>${SX_MEDSET.has(r) ? '<span class="sx-medchip">중앙값</span>' : ''}` : '-';
     const int = (v, u) => (v != null && v !== '' && Number.isFinite(Number(v)) ? `${Math.round(Number(v))}${u}` : '-');
     const by = agBuiltYear(r); const ym = String(r['건축연월'] || '').trim();
     const built = ym && ym !== 'nan' ? esc(ym) : (by ? String(by) : '-');
@@ -8809,6 +8843,7 @@ span.cal-day.has { cursor: help; }
     const head = '<th scope="col" class="ck-th" title="체크하면 예상 입찰가 · 평균 · 건수에서 빠집니다">제외</th>' + SX_COLS.map(([h, k]) => `<th scope="col" data-act="sx-sort" data-v="${k}"${k === SX.sort ? ` aria-sort="${SX.desc ? 'descending' : 'ascending'}"` : ''}>${k === '전용면적' && sxAptKind() ? '면적<small class="it-th-sub">공급(전용)</small>' : h}<i class="sdir${k === SX.sort ? ' on' : ''}" aria-hidden="true">${k === SX.sort && !SX.desc ? '▲' : '▼'}</i></th>`).join('');
     const me = sxMe();
     const lot = me ? agLotOf(me.addr) : '';
+    SX_MEDSET = sxMedSet(rows);
     /* 지역으로에서 고른 기준물건은 맨 윗줄 빨간 줄로만 — 아래 목록에서는 뺀다(2026-11-08) */
     const body = (me ? sxMeRowHtml(me, sxStats(rows)) : '') + (view.length ? view.filter((r) => !(me && me.__ref === r)).map((r) => sxRowHtml(r, lot)).join('')
       : `<tr><td colspan="${SX_COLS.length + 1}" class="sx-empty">${q ? '찾는 주소 · 사건번호가 없습니다.' : '조건에 맞는 매각물건이 없습니다. 기간을 늘리거나 면적 · 건축년도 조건을 비워 보세요.'}</td></tr>`);
@@ -9113,6 +9148,7 @@ span.cal-day.has { cursor: help; }
       + `<div class="sx-my"><label for="sxMy">${me && me.__ref ? '기준물건 감정가' : !me && S.route === 'market' && saleMode === 'region' ? '감정가' : '경매물건 감정가'}</label><input id="sxMy" class="num" inputmode="numeric" autocomplete="off" placeholder="감정가 입력" value="${esc(SX.my || '')}"${me && !me.__ref && me.apr > 0 ? ' readonly' : ''}><small>${me && me.__ref ? '표 · 지도에서 고른 기준물건의 감정가입니다' : me ? '사건 고정카드에서 자동으로 입력합니다' : '직접 넣거나, 표 · 지도에서 기준물건을 고르면 들어갑니다'}</small></div>`
       + `<div class="sx-bid sx-bid-mb sx-bid-med"><span class="k">중앙값 입찰가</span><span class="sx-mbh" id="sxMbH">${sxMbHeroHtml(sxMbCalc())}</span></div>`
       + `<div class="sx-bid sx-bid-mb"><span class="k">입찰 기준가</span><span class="sx-mbh" id="sxMbB">${sxMbBidHeroHtml(sxMbCalc())}</span></div>`
+      + `<div class="sx-bid sx-bid-mb sx-bid-act"><span class="k">낙찰가 · 수익</span><span class="sx-mbh" id="sxMbW">${sxMbWinHeroHtml(sxMbCalc())}</span></div>`
       + `${st.n ? `<div class="sx-metrics" aria-label="유사물건 매각지표">${sxMetricsHtml(st)}</div>` : ''}</section>`;   /* 매각지표 8칸은 따로 상자 없이 내비게이터 둘째 줄로(2026-12-04 사용자) */   /* 평균 매각평당가 칸은 뺌 — 사례 건물 수준 따라 흔들려 지표로 안 씀(2026-11-17 사용자) */
     /* 0건 — 조회는 됐는데 아무것도 안 나오면 눌리지 않은 것처럼 보였다(2026-11-08). 왜 0건인지 적고, 조건을 바꿀 수 있게 지도 칸(검색 띠 · 아래 줄)은 그대로 */
     if (!st.n) {
@@ -12111,6 +12147,12 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'sx-import': { const f = $('sxFile'); if (f) f.click(); break; }
       case 'sx-drop': sxToggleDrop(v); agPaintTable(); break;
       /* 중앙값 입찰가 — 기간 · 면적 · 가산 단위. 이 상자만 다시 그린다 */
+      case 'sx-pf-fold': {   /* 필요비용 접기 · 펼치기 — 다시 그리지 않고 상자 꼴만 */
+        const box = $('sxPfBox'); if (!box) break; const fold = !box.classList.contains('fold');
+        box.classList.toggle('fold', fold); t.setAttribute('aria-expanded', String(!fold)); t.setAttribute('aria-label', fold ? '펼치기' : '접기');
+        try { localStorage.setItem('ta.web.sale.pffold', fold ? '1' : '0'); } catch (err) { /* 그만 */ }
+        break;
+      }
       case 'sx-mb-m': case 'sx-mb-p': case 'sx-mb-u': {
         const st = sxMbState(sxMe());
         if (act === 'sx-mb-m') st.m = Number(v); else if (act === 'sx-mb-p') st.p = Number(v); else if (st.u !== v) { st.u = v; st.add = ''; }   /* 단위를 바꾸면 가산은 비운다(원 ↔ % 숫자가 뜻이 달라서) */
