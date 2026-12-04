@@ -49,7 +49,7 @@ export const bldCardHtml = (o: { rank?: number | null; name: string; kind?: stri
   const py = o.areaM2 && o.areaM2 > 0 ? `${Math.round(o.areaM2 / PY)}평` : '';
   // 빌라 이름 줄은 뺐다 — 지도 바탕에 이름이 이미 나온다(2026-12-03 사용자). 이름은 마우스를 올리면(title), 순위는 값 앞 동그라미
   return `<div class="tm-card${o.mine ? ' mine' : ''}${o.off ? ' off' : ''}" title="${esc(o.name)}">`
-    + `<div class="v">${o.rank ? `<i class="rk">${o.rank}</i>` : ''}${o.auc ? '<i class="auc" title="1년 안 낙찰"></i>' : ''}${valText(o.unitMan, o.priceWon)}</div>`
+    + `<div class="v${o.rank ? ' rk1' : ''}">${o.rank ? `<i class="rk">${o.rank}</i>` : ''}${o.auc ? '<i class="auc" title="1년 안 낙찰"></i>' : ''}${valText(o.unitMan, o.priceWon)}</div>`
     + `<div class="n">${tmYear.value === 'deal' ? (o.dealYear ? `${o.dealYear}년` : '<span class="t">거래없음</span>')   /* 거래연 — 준공처럼 '2026년'(무엇인지는 왼쪽 위 단추가 알려 준다, 2026-12-02 사용자) */ : o.year ? `${o.year}년` : '연식 -'}${py ? `<i></i><em class="py">${py}</em>` : ''}</div></div>`;
 };
 
@@ -156,7 +156,8 @@ const CSS = [
   '.tm-card .nm i{position:absolute;left:2px;top:4px;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:8px !important;line-height:11px;font-weight:800;letter-spacing:0}',
   '.tm-card .nm{position:relative;display:flex;align-items:center;justify-content:center;padding:3px 11px 0 13px;line-height:13px;background:#2b6df3;color:#dce7ff;font-size:9px !important;letter-spacing:-.3px;font-weight:700;border-radius:5px 5px 0 0}.tm-card .nm span{white-space:nowrap}',
   '.tm-card .v{border-radius:5px 5px 0 0;padding-top:3px !important}',   /* 이름 줄이 빠져 값 줄이 맨 위 */
-  '.tm-card .v i.rk{flex:none;display:grid;place-items:center;width:16px;height:16px;margin-right:4px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:10px !important;line-height:16px;font-weight:800;letter-spacing:-.5px;padding-right:1px;box-sizing:border-box}.tm-card.mine .v i.rk{color:#e03131}.tm-card.off .v i.rk{color:#8a93a5}',
+  '.tm-card .v{position:relative}.tm-card .v.rk1{padding-left:21px}',   /* 등수 동그라미는 박스 왼쪽 끝에 붙여 고정 — 값 길이와 상관없이 같은 자리(2026-12-04 사용자) */
+  '.tm-card .v i.rk{position:absolute;left:3px;top:50%;transform:translateY(-50%);margin-top:1px;flex:none;display:grid;place-items:center;width:16px;height:16px;margin-right:0;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:10px !important;line-height:16px;font-weight:800;letter-spacing:-.5px;padding-right:1px;box-sizing:border-box}.tm-card.mine .v i.rk{color:#e03131}.tm-card.off .v i.rk{color:#8a93a5}',
   '.tm-card .v{display:flex;align-items:center;justify-content:center;padding:0 4px 3px;background:#2b6df3;color:#fff;font-size:15px !important;font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums}',
   '.tm-card .n{display:flex;align-items:center;justify-content:center;padding:4px 4px;font-size:12px !important;line-height:15px;font-weight:800;color:#111827;border-radius:0 0 6px 0;font-variant-numeric:tabular-nums}',
   '.tm-card .n i{width:1px;height:10px;margin:0 5px;background:#c9d3e3}.tm-card .py{font-style:normal;font-size:11px !important;font-weight:700;color:#2b6df3}',   /* 평수 — 연식 옆 세로 막대 뒤 파란 글(알약 대신, 2026-12-01 사용자) */
