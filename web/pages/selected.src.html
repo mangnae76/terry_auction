@@ -8843,8 +8843,9 @@ span.cal-day.has { cursor: help; }
   /* 자동 일정 및 보고(2026-12-04 사용자 '간단하게') — 시간 | 일(밑에 범위 작게) | 현황 칩(+ 진행 N/M) | 보고(그 일의 최근 한 줄). k 는 마이 보고 꼬리표, p 는 예전 보고 앞머리 */
   const AG_SCHED = [
     { k: '2년치', p: '2년치 채우기', time: '새벽 1~6시', job: '인근매각사례 2년치', scope: '서울 · 인천 · 경기 249곳 · 하룻밤 10곳' },
-    { k: '기일', p: '기일목록 · 조회수', time: '아침 7시', job: '기일목록 · 조회수', scope: '서울 · 인천 · 경기 16개 법원만 · 전날 기일' },
+    { k: '기일', p: '기일목록 · 조회수', time: '아침 7시', job: '기일목록 · 조회수', scope: '서울 · 인천 · 경기 16개 법원만 · 전날 기일 · 법원 달력 숫자 포함' },
     { k: '매일', p: '매일 받기', time: '아침 10시', job: '인근매각사례 매일', scope: '서울 · 인천 · 경기 249곳 · 전날 매각분' },
+    { k: '응찰', p: '응찰', time: '매각사례 받은 뒤', job: '응찰자 수 채우기', scope: '새로 받은 매각사례의 응찰자 수 빈칸' },   /* 2년치 · 매일 끝에 저절로(2026-12-04) */
     { k: '명세서', p: '명세서', time: '등록 즉시', job: '매각물건명세서', scope: '운영진이 등록한 물건 · 등록 즉시' },
   ];
   /* 마이 자동 일 머리말(run_tag) — '2년치 3/10곳 · ' · '2026.12.03 기일목록 5/16법원 · ' · '2026.12.03 매각분 · '(예전 '2년치(2024.12.04 ~) · ' 도) */
@@ -8855,6 +8856,7 @@ span.cal-day.has { cursor: help; }
   /* 지금 마이가 하는 자동 일(k) — 지금 받는 곳 · 상태 글의 머리말로 가른다 */
   function agJobNow(st, busy) {
     if (!busy) return '';
+    if (st.enriching || st.lastCmd === 'enrich') return '응찰';   /* 매각사례 받은 뒤 응찰자 수 채우기 */
     const tg = String(st.target || ''); const ms = String(st.message || ''); const has = (re) => re.test(tg) || re.test(ms);
     if (has(/^2년치[(\s]/)) return '2년치';
     if (tg === '법원 매각물건명세서' || st.lastCmd === 'spec') return '명세서';
@@ -8866,7 +8868,7 @@ span.cal-day.has { cursor: help; }
   const agJobReport = (rep, j) => { const key = j.p.replace(/\s+/g, ''); return rep.find((x) => (x.k ? x.k === j.k : String(x.t || '').replace(/\s+/g, '').startsWith(key))) || null; };
   /* 진행중일 때 옆 숫자 — 매일 받기는 마이 진행(prog), 2년치 · 기일목록은 머리말의 N/M */
   function agJobProg(j, st, pr) {
-    if (j.k === '매일' || j.k === '명세서') return pr ? `${(j.k === '명세서' ? pr.i + 1 : pr.i).toLocaleString('ko-KR')}/${pr.n.toLocaleString('ko-KR')}` : '';
+    if (j.k === '매일' || j.k === '명세서' || j.k === '응찰') return pr ? `${(j.k === '명세서' ? pr.i + 1 : pr.i).toLocaleString('ko-KR')}/${pr.n.toLocaleString('ko-KR')}` : '';
     const m = /^(?:2년치|\d{4}\.\d{2}\.\d{2} 기일목록)\S*\s([\d,]+\/[\d,]+)(곳|법원)/.exec(String(st.target || '')) || /^(?:2년치|\d{4}\.\d{2}\.\d{2} 기일목록)\S*\s([\d,]+\/[\d,]+)(곳|법원)/.exec(String(st.message || ''));
     return m ? `${m[1]}${m[2]}` : '';
   }
