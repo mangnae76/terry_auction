@@ -141,18 +141,20 @@ watch(dongFilter, () => { void loadHitDocs(); }, { immediate: true });
 watch(() => agent.value?.message, (m, o) => { if (m && m !== o && m.startsWith('조회수 수집 끝')) void loadHitDocs(); });
 const hitRounds = computed<Round[]>(() => hitDocs.value.flatMap((h) => roundsOf(h)));
 /** 다가오는 기일을 며칠 앞서 모았으면(전날까지 안 닿음) 그 날수 — 배울 때도 매각 그 날수 앞 값으로 맞춘다 */
-const leadDays = computed(() => {
-  const up = hitRounds.value.filter((r) => r.date === dayDate.value).map((r) => r.upTo).filter(Boolean).sort().pop();
-  if (!up || !dayDate.value) return 0;
-  return Math.max(0, Math.round((new Date(`${dayDate.value}T00:00:00Z`).getTime() - new Date(`${up}T00:00:00Z`).getTime()) / 864e5) - 1);
-});
+/** 그날 조회수를 며칠 전까지 셀지 — 날마다 다르다. 달력 칸도 그 날의 값으로 센다(고른 날이 바뀌어도 다른 날 숫자가 안 흔들리게, 2026-12-04) */
+const leadOf = (day: string) => {
+  const up = hitRounds.value.filter((r) => r.date === day).map((r) => r.upTo).filter(Boolean).sort().pop();
+  if (!up || !day) return 0;
+  return Math.max(0, Math.round((new Date(`${day}T00:00:00Z`).getTime() - new Date(`${up}T00:00:00Z`).getTime()) / 864e5) - 1);
+};
+const leadDays = computed(() => leadOf(dayDate.value));
 const roundsAt = computed<Round[]>(() => (leadDays.value ? hitDocs.value.flatMap((h) => roundsOf(h, undefined, leadDays.value)) : hitRounds.value));
 /** 매각 · 유찰 확률은 유효조회수(그날 본 사람 수)로 — 6월 ~ 11-12 시험에서 확률 오차(Brier) 0.1236 → 0.1176. 응찰 인원 · 낙찰가는 조회수 그대로(유효조회수로 바꾸면 낙찰가가 7.19 → 7.55% 로 나빠졌다, 2026-11-15) */
 const effOf = (h: HitDoc) => ({ ...h, hc: h.he });
 const roundsAtE = computed<Round[]>(() => hitDocs.value.flatMap((h) => roundsOf(effOf(h), undefined, leadDays.value || 0)));
 /** 이 매각기일 회차 — 붙여넣은 글이 없고 차트 자료가 있으면 이것으로 맞힌다 */
 const dayRounds = computed(() => (parseViewLines(viewsText.value).length ? [] : roundsAt.value.filter((r) => r.date === dayDate.value)));
-const useHits = computed(() => dayRounds.value.length > 0);
+const useHits = computed(() => !!dongFilter.value.trim() && dayRounds.value.length > 0);   /* 동을 골랐을 때만 동 조회수 차트로 — 시군구 · 시도는 법원 기일목록 조회수로 */
 /** 그날 이전 회차로만 배운 규칙(누적 조회수 + 마지막 7일 + 회차) */
 /** 조회 기간 — 예측에 쓰는 과거 사례를 고른 날 기준 최근 N개월로(0 = 있는 만큼 전부). 기본 1년(2026-12-04 사용자) */
 const winM = ref<number>((() => { try { const v = Number(localStorage.getItem('ta.bp.win')); return [6, 12, 24].includes(v) ? v : 12; } catch { return 12; } })());   /* 6개월 · 1년 · 2년(매각사례는 2년치만 쓴다, 2026-12-04 사용자) */
@@ -275,15 +277,16 @@ const dayMap = computed(() => { const m = new Map<string, DayRow & { views?: Rec
 /** 매각기일 전날까지 가장 늦게 모은 조회수(없으면 당일 값, 그것도 없으면 없음) */
 const viewOf = (v: Record<string, number> | undefined) => {
   const ks = Object.keys(v ?? {}).sort(); const before = ks.filter((k) => k < dayDate.value); const same = ks.filter((k) => k === dayDate.value);
-  const k = before[before.length - 1] ?? same[0];
+  /* 법원 기일목록은 매각 다음 날 아침에 받는다(MyAgent 매일 7시) — 전날 · 당일 값이 없으면 다음 날 아침 값(당일 조회 조금 섞임) */
+  const next = ks.filter((k) => k > dayDate.value && k <= plusDays(dayDate.value, 1));
+  const k = before[before.length - 1] ?? same[0] ?? next[0];
   return k ? { n: v![k], at: k } : null;
 };
 /** 표에 올릴 줄 — 붙여넣은 글이 있으면 그것, 없으면 DB 목록(동선택)에서 조회수 있는 것 */
 const baseLines = computed(() => {
   const pasted = parseViewLines(viewsText.value);
   if (pasted.length) return pasted.map((l) => ({ ...l, viewAt: '붙여넣기' }));
-  const f = dongFilter.value.trim();
-  return dbRows.value.filter((d) => !f || d.addr.includes(f)).map((d) => { const v = viewOf(d.views); return v ? { key: d.key, addr: d.addr, views: v.n, viewAt: v.at } : null; })
+  return dbRows.value.filter((d) => inRegion(d.addr)).map((d) => { const v = viewOf(d.views); return v ? { key: d.key, addr: d.addr, views: v.n, viewAt: v.at } : null; })
     .filter((x): x is { key: string; addr: string; views: number; viewAt: string } => !!x);
 });
 const soldMap = computed(() => { const m = new Map<string, Sold>(); recs.value.forEach((r) => { const o = m.get(r.key); if (!o || o.d < r.d) m.set(r.key, r); }); return m; });
@@ -367,7 +370,19 @@ watch([regTree, dongFilter], () => {
 const sidoOpts = computed(() => [...regTree.value.keys()].sort((a, b) => { const x = SIDO_FIRST.indexOf(a); const y = SIDO_FIRST.indexOf(b); return x >= 0 || y >= 0 ? (x < 0 ? 99 : x) - (y < 0 ? 99 : y) : ko(a, b); }));   /* 서울 · 인천 · 경기 먼저 */
 const sggOpts = computed(() => [...(regTree.value.get(selSido.value)?.keys() ?? [])].sort(ko));
 const dongOptsSel = computed(() => [...(regTree.value.get(selSido.value)?.get(selSgg.value) ?? [])].sort(ko));
-watch(selSido, (v, o) => { if (o && v !== o) { selSgg.value = ''; } });
+watch(selSido, (v, o) => { if (o && v !== o) { selSgg.value = ''; dongFilter.value = ''; } });
+watch(selSgg, (v, o) => { if (o && v !== o && !regTree.value.get(selSido.value)?.get(v)?.has(dongFilter.value)) dongFilter.value = ''; });
+/** 고른 범위(시도 · 시군구 · 읍면동) 안의 주소인가 — 읍면동 '전체'면 시군구까지, 시군구 '전체'면 시도까지(2026-12-04 사용자) */
+const regionLabel = computed(() => dongFilter.value.trim() || selSgg.value || selSido.value || '');
+const inRegion = (addr: string) => {
+  const w = String(addr || '').trim().split(/\s+/); if (!w[0]) return false;
+  const pad = ` ${w.join(' ')} `;
+  if (selSido.value) { const sd = SIDO_FULL[w[0]] ?? w[0]; if (/(시|도)$/.test(sd) && sd !== selSido.value) return false; }
+  /* 시군구 — 주소에 그 이름이 있거나, 그 시군구의 동이면(서구 → 서해구 · 검단구처럼 이름이 바뀐 곳) */
+  if (selSgg.value && !pad.includes(` ${selSgg.value} `)) { const ds = regTree.value.get(selSido.value)?.get(selSgg.value); if (!ds || !w.some((t) => ds.has(t))) return false; }
+  const dg = dongFilter.value.trim(); if (dg && !w.includes(dg)) return false;
+  return true;
+};
 /** 표에 올릴 줄 — 처음은 보고 있는 동(예측 있음), '모든동'이면 그날 기일 목록 전부(그 동 밖은 예측 칸 —) */
 const fDong = ref(dongFilter.value.trim());   // '' = 모든동
 watch(dongFilter, (v) => { fDong.value = v.trim(); });
@@ -394,6 +409,24 @@ const sellMap = computed(() => {
   if (rm) dayRounds.value.forEach((r) => { const p = predictRound(rm, r); const re = eOf.get(r.key); m.set(r.key, rmE && re ? { ...p, pSold: predictRound(rmE, re).pSold } : p); });
   return m;
 });
+/* ===== 범위 예측용 — 지난 법원 기일목록(그날 전 누적 조회수 → 실제 응찰 · 유찰)으로 응찰을 배운다. 조회기간 안, 고른 날 전만 ===== */
+const histDocs = ref<Awaited<ReturnType<typeof loadDayListsRange>>>([]);
+watch([dayDate, winM], async () => {
+  if (!dayDate.value) { histDocs.value = []; return; }
+  try { histDocs.value = (await loadDayListsRange(winFrom.value || '2000-01-01', plusDays(dayDate.value, -1))).filter((d) => d.by === 'agent'); } catch { histDocs.value = []; }
+}, { immediate: true });
+type HistPair = ViewPair & { d: string };
+const histPairs = computed<HistPair[]>(() => {
+  const out: HistPair[] = []; const seen = new Set<string>();
+  histDocs.value.forEach((doc) => doc.rows.forEach((r) => {
+    const st = String(r.status ?? ''); const sold = st.includes('매각') && (r.bids ?? 0) > 0; const fail = /유찰/.test(st);
+    if (!sold && !fail) return; const k = `${r.key}|${doc.date}`; if (seen.has(k)) return; seen.add(k);
+    const vs = r.views ?? {}; const vk = Object.keys(vs).filter((x) => x <= plusDays(doc.date, 1)).sort().pop(); if (!vk) return;   /* 전날 값, 없으면 다음 날 아침 값 */
+    out.push({ key: r.key, views: vs[vk], bids: sold ? (r.bids ?? 0) : 0, d: doc.date });
+  }));
+  return out;
+});
+const vmHist = computed(() => fitViewModel(histPairs.value.filter((x) => x.d < dayDate.value)));
 /** 조회 기간 안 매각 사례(낙찰가 모델용) · 표본 수 */
 const recsWin = computed(() => recsReal.value.filter((x) => inWin(x.d)));
 const winInfo = computed(() => `낙찰 ${recsWin.value.filter((x) => x.d < dayDate.value).length.toLocaleString('ko-KR')}건 · 회차 ${roundsWin.value.filter((x) => x.date < dayDate.value).length.toLocaleString('ko-KR')}건`);
@@ -414,7 +447,7 @@ const preds = computed(() => {
     if (!it.target) continue;
     const m = fitPriceModel(recsWin.value, it.target); if (!m) continue;
     const sim = similarBands(recs.value, it.target);
-    const vm = fitViewModel(pairs.value.filter((p) => p.key !== it.key));   // 자기 사건은 빼고 배운다
+    const vm = vmHist.value ?? fitViewModel(pairs.value.filter((p) => p.key !== it.key));   // 지난 기일목록으로 배운 것 먼저(그날 결과는 안 씀), 없으면 그날 다른 사건으로
     const vb = vm ? viewBands(vm, it.views) : null;
     out.set(it.key, { before: priceDist(m, it.target, sim.pi), after: vb ? priceDist(m, it.target, vb.pi) : null, piBefore: sim.pi, piAfter: vb?.pi ?? null, p0: vb?.p0 ?? null, simN: sim.n, loose: sim.loose, vmN: vm?.n ?? 0, expBids: vb?.bids ?? null });
   }
@@ -451,8 +484,7 @@ const winAt = (it: Item) => { const p = preds.value.get(it.key); return p && it.
 
 /** DB 에 들어 있는 이 날 목록(동선택) — 사건번호 · 주소 · 조회수 */
 const dbList = computed(() => {
-  const f = dongFilter.value.trim();
-  return dbRows.value.filter((d) => !f || d.addr.includes(f)).map((d) => {
+  return dbRows.value.filter((d) => inRegion(d.addr)).map((d) => {
     const ks = Object.keys(d.views ?? {}).sort(); const k = ks[ks.length - 1];   // 목록에는 가장 늦게 모은 값(매각 뒤여도) — 예측은 viewOf(전날까지)만
     return { ...d, v: k ? { n: d.views[k], at: k, after: k > dayDate.value } : null };
   });
@@ -463,9 +495,12 @@ const extFacts = ref<Record<string, BuildingFacts | null>>({});
 const extMsg = ref(''); const extBusy = ref(false);
 const extDone = ref(false);
 const extReady = computed(() => extDone.value);
+/** 건축물대장 덧붙임을 다 받았거나(또는 못 받았거나) — 그 전엔 경쟁↓ 수를 띄우지 않는다(받는 중엔 셈이 한 번 바뀌어 5 ↔ 7 로 흔들렸다, 2026-12-04 사용자) */
+const extFail = ref(false);
+const extSettled = computed(() => !extBusy.value && (extDone.value || extFail.value || !dongFilter.value.trim()));   /* 범위(동 안 고름)는 건축물대장 덧붙임을 안 쓴다 */
 const extMemo = new Map<string, number[]>();
 const loadExt = async () => {
-  if (extBusy.value) return; extBusy.value = true; extMemo.clear(); extDone.value = false;
+  if (extBusy.value) return; extBusy.value = true; extMemo.clear(); extDone.value = false; extFail.value = false;
   try {
     const dong = dongFilter.value.trim();
     const lots = new Map<string, string>();
@@ -477,7 +512,7 @@ const loadExt = async () => {
     }
     extMemo.clear(); extDone.value = true;
     extMsg.value = `건축물대장 ${lots.size.toLocaleString('ko-KR')}곳`;
-  } catch { extMsg.value = '건축물대장을 받지 못함'; }
+  } catch { extMsg.value = '건축물대장을 받지 못함'; extFail.value = true; }
   finally { extBusy.value = false; }
 };
 /** 아파트 사건 주소 — 세대수는 아파트만(빌라는 한 동 몇 세대라 뜻이 없다, 2026-11-15 사용자). 종별을 모르는 매각 자료 줄은 빌라로 본다 */
@@ -581,7 +616,7 @@ const loadCal = async () => { const m = calMonth.value; try { const got = await 
 watch(calMonth, () => { void loadCal(); void loadCalRows(); }, { immediate: true });
 watch(dayDate, (d) => { if (/^\d{4}-\d{2}/.test(d) && d.slice(0, 7) !== calMonth.value) calMonth.value = d.slice(0, 7); }, { immediate: true });   // 매각기일을 고르면 달력도 그 달로
 const calStep = (n: number) => { const [y, m] = calMonth.value.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); calMonth.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
-const calDong = computed(() => dongFilter.value.trim());
+const calDong = computed(() => regionLabel.value);
 const calWeeks = computed(() => {
   const [y, m] = calMonth.value.split('-').map(Number); const last = new Date(y, m, 0).getDate(); const today = todayIso();
   const dongN = new Map<string, number>(); hitRounds.value.forEach((r) => dongN.set(r.date, (dongN.get(r.date) ?? 0) + 1));
@@ -596,7 +631,7 @@ const calWeeks = computed(() => {
   const cellOf = (day: number) => {
     const d = `${calMonth.value}-${String(day).padStart(2, '0')}`; const docs = byDay.get(d) ?? []; const depts = docs.filter((x) => x.dept);
     const use = depts.length ? depts : docs;   // 계별 문서가 있으면 그것만(CSV 는 같은 사건을 또 담는다)
-    const lines = use.map((x) => ({ label: x.dept ? `${x.court.replace(/^[^-]+-/, '')} ${x.dept.replace(/^경매/, '')}` : 'CSV', n: x.rows.length, dong: calDong.value ? x.rows.filter((r) => String(r.addr ?? '').includes(calDong.value)).length : 0 }));
+    const lines = use.map((x) => ({ label: x.dept ? `${x.court.replace(/^[^-]+-/, '')} ${x.dept.replace(/^경매/, '')}` : 'CSV', n: x.rows.length, dong: regionLabel.value ? x.rows.filter((r) => inRegion(String(r.addr ?? ''))).length : 0 }));
     const courts = [...new Set(use.map((x) => x.court).filter(Boolean))];   // 날짜 옆 이름 — 한 법원이면 '인천-본원 375', 여럿이면 '총 375'
     return { d, day, court: courts.length === 1 ? courts[0] : '총', total: use.reduce((s, x) => s + x.rows.length, 0), lines, dongN: dongN.get(d) ?? 0, today: d === today, top: topOf(d), all: allOf(d), busy: busyDays.has(d), rec: recCountByDay.value.get(d) ?? 0 };
   };
@@ -715,24 +750,57 @@ watch(dayDate, () => { fMine.value = false; fDong.value = dongFilter.value.trim(
 /** '경쟁↓' 칩 툴팁(2026-11-17 사용자 — '추천'은 비싸게 들어가라는 뜻으로 읽혀 바꿈) */
 const REC_TIP = '응찰확률 30% 아래 · 예상응찰 1명 아래 · 입찰자가 적어 최저가 근처로 받을 가능성이 높습니다';
 const REC_P = 0.3; const REC_BIDS = 1;   // 신건은 예상 낙찰가가 없어(확률만) 추천에서 뺀다
-const recItems = computed(() => listItems.value.filter((it) => { const s = sellOf(it.key); return !!it.target && preds.value.has(it.key) && !!s && s.pSold < REC_P && s.expBids < REC_BIDS; }).sort((a, b) => sellOf(a.key)!.pSold - sellOf(b.key)!.pSold));
+/* 경쟁↓ 는 동을 골랐을 때만 — 범위(시군구 · 시도)는 법원 기일목록 조회수(매각 다음 날 값 하나)뿐이라 셈이 거의 다 '경쟁↓'로 쏠렸다(인천 전체 378 중 378, 2026-12-04 시험) */
+const recItems = computed(() => (!extSettled.value || !dongFilter.value.trim() ? [] : listItems.value).filter((it) => { const s = sellOf(it.key); return !!it.target && preds.value.has(it.key) && !!s && s.pSold < REC_P && s.expBids < REC_BIDS; }).sort((a, b) => sellOf(a.key)!.pSold - sellOf(b.key)!.pSold));
 const recKeys = computed(() => new Set(recItems.value.map((it) => it.key)));
 const isRec = (key: string) => recKeys.value.has(key);
 /** 낙찰확률 q 로 이기는 예상 낙찰가(입찰자가 있을 때) — 입찰가별 낙찰확률 표와 같은 셈 */
 const bidQ = (it: Item, q: number) => { const p = preds.value.get(it.key); if (!p || !it.target) return null; return qOf(it, q); };   // 표 · 어디로 갈까도 상세와 같은 값(위한선 · 인수 보증금)
 /** 건물 · 호만 — '검암동 647-3 부경캐슬 5층502호' → '부경캐슬 5층502호' */
 const placeOf = (addr: string) => { const t = tblAddr(addr).split(/\s+/); return (t.length > 2 ? t.slice(2) : t).join(' '); };
+/** 건물 칸을 이름 · 동호로 — 이름은 왼쪽 줄, 동호는 '호' 끝을 세로로 맞춘다(2026-12-04 사용자) */
+const unitSplit = (place: string) => { const m = /\s((?:\S+동\s+)?(?:지하)?\d+층\s*\S*호?|\S*\d+호)$/.exec(place); return m ? { nm: place.slice(0, m.index).trim(), ho: m[1] } : { nm: place, ho: '' }; };
 /** 달력 칸의 '추천 N' — 날마다 늘 보인다(2026-11-16 사용자). 그날 이전 자료로 회차 모델을 맞춰 표와 같은 기준으로 센다(유효조회수 모델의 응찰확률 30% 아래 · 조회수 모델의 예상응찰 1명 아래 · 신건 제외). 고른 날은 표의 추천 수 그대로 */
+/** lead 마다 회차 묶음 — 같은 lead 는 한 번만 만든다 */
+const leadCache = new Map<number, { h: Round[]; e: Round[] }>(); let leadCacheOf: unknown = null;
+const roundsByLead = (ld: number) => {
+  if (leadCacheOf !== hitDocs.value) { leadCache.clear(); leadCacheOf = hitDocs.value; }
+  let v = leadCache.get(ld);
+  if (!v) { v = { h: ld ? hitDocs.value.flatMap((h) => roundsOf(h, undefined, ld)) : hitRounds.value, e: hitDocs.value.flatMap((h) => roundsOf(effOf(h), undefined, ld || 0)) }; leadCache.set(ld, v); }
+  return v;
+};
 const recCountByDay = computed(() => {
   const out = new Map<string, number>();
+  if (!extSettled.value) return out;
+  if (!dongFilter.value.trim()) return out;   /* 범위는 경쟁↓ 를 세지 않는다(위 recItems 까닭) — 아래 셈은 법원 단위 조회수 차트가 쌓이면 다시 쓴다 */
+  if (!dongFilter.value.trim()) {
+    /* 범위(시군구 · 시도) — 그날 기일목록에서 범위 안 · 1회 유찰 이상 사건을 지난 기일목록으로 배운 응찰 셈으로 */
+    const byDay = new Map<string, typeof calDocs.value>(); calDocs.value.filter((d) => d.by === 'agent').forEach((d) => byDay.set(d.date, [...(byDay.get(d.date) ?? []), d]));
+    for (const [d, docs] of byDay) {
+      if (d === dayDate.value) { out.set(d, recItems.value.length); continue; }
+      const vm = fitViewModel(histPairs.value.filter((x) => x.d < d)); if (!vm) continue;
+      let n = 0;
+      docs.forEach((doc) => doc.rows.forEach((r) => {
+        if (!inRegion(String(r.addr ?? '')) || !(r.appr ?? 0) || roundOfRatio((r.min ?? 0) / (r.appr ?? 1)) < 1) return;
+        const vs = r.views ?? {}; const vk = Object.keys(vs).filter((x) => x <= plusDays(d, 1)).sort().pop(); if (!vk) return;
+        const vb = viewBands(vm, vs[vk]); if (vb && 1 - vb.p0 < REC_P && vb.bids < REC_BIDS) n += 1;
+      }));
+      out.set(d, n);
+    }
+    return out;
+  }
   if (!useHits.value) return out;
   const m = calMonth.value; const days = [...new Set(roundsAtE.value.filter((r) => r.date.startsWith(m) && r.round >= 1).map((r) => r.date))];
   for (const d of days) {
     if (d === dayDate.value) { out.set(d, recItems.value.length); continue; }
-    const mE = fitRoundModel(roundsAtE.value, d); const mH = fitRoundModel(roundsAt.value, d); if (!mE || !mH) continue;
-    const hs = new Map(roundsAt.value.filter((r) => r.date === d).map((r) => [r.key, r]));
+    /* 고른 날 표와 같은 셈 — 조회기간으로 자르고, 건축물대장 덧붙임도 같이(달력 숫자가 날을 고르면 5 ↔ 7 로 바뀌던 것, 2026-12-04 사용자) */
+    const from = (() => { if (!winM.value) return ''; const t = new Date(`${d}T00:00:00`); t.setMonth(t.getMonth() - winM.value); const z = (k: number) => String(k).padStart(2, '0'); return `${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())}`; })();
+    const inW = (x: Round) => !from || x.date >= from;
+    const ld = leadOf(d); const RS = roundsByLead(ld);
+    const mE = fitRoundModel(RS.e.filter(inW), d); const mH = fitRoundModel(RS.h.filter(inW), d, extReady.value ? xfRound : undefined); if (!mE || !mH) continue;
+    const hs = new Map(RS.h.filter((r) => r.date === d).map((r) => [r.key, r]));
     let n = 0;
-    roundsAtE.value.filter((r) => r.date === d && r.round >= 1).forEach((r) => { const h = hs.get(r.key); if (h && predictRound(mE, r).pSold < REC_P && predictRound(mH, h).expBids < REC_BIDS) n += 1; });
+    RS.e.filter((r) => r.date === d && r.round >= 1).forEach((r) => { const h = hs.get(r.key); if (h && predictRound(mE, r).pSold < REC_P && predictRound(mH, h).expBids < REC_BIDS) n += 1; });
     out.set(d, n);
   }
   return out;
@@ -749,7 +817,7 @@ const goRows = computed(() => {
     /* 지난 날이면 실제 결과 — 응찰자 수 · 낙찰가 · 낙찰률(감정가 대비), 유찰이면 유찰(2026-12-04 사용자) */
     const actOf = (it: Item) => (!it.result ? null : it.result.sold > 0 ? { bids: it.result.bids, sold: it.result.sold, rate: it.target && it.target.appr ? it.result.sold / it.target.appr : null } : 'fail' as const);
     const recs = mine.length ? recItems.value.map((it) => ({ key: it.key, place: placeOf(it.addr), round: it.target!.round + 1, pSold: sellOf(it.key)!.pSold, bids: sellOf(it.key)!.expBids, bid50: bidQ(it, 0.5), act: actOf(it) })) : [];
-    return { court, n: g.n, depts: g.depts.join(' · '), kinds: kindArr, listed: mine.length > 0, recs };
+    return { court, n: g.n, depts: g.depts.join(' · '), kinds: kindArr, listed: mine.length > 0, recs, calc: !extSettled.value, wide: !dongFilter.value.trim() };
   });
 });
 /** 표의 응찰확률 · 예상응찰 */
@@ -772,8 +840,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
           <!-- 지역 고르기 — 시도 · 시군구 · 읍면동(모은 매각사례에 있는 곳). 법원은 달력에서 고른다. 수집은 MyAgent 탭(2026-12-04 사용자) -->
           <div class="bpt-regsel">
             <label>시도<select v-model="selSido" aria-label="시도"><option value="" disabled>시도 선택</option><option v-for="x in sidoOpts" :key="x" :value="x">{{ x }}</option></select></label>
-            <label>시군구<select v-model="selSgg" aria-label="시군구" :disabled="!selSido"><option value="" disabled>시군구 선택</option><option v-for="x in sggOpts" :key="x" :value="x">{{ x }}</option></select></label>
-            <label>읍면동<select v-model="dongFilter" aria-label="읍면동" :disabled="!selSgg"><option value="" disabled>읍면동 선택</option><option v-for="x in dongOptsSel" :key="x" :value="x">{{ x }}</option></select></label>
+            <label>시군구<select v-model="selSgg" aria-label="시군구" :disabled="!selSido"><option value="">전체</option><option v-for="x in sggOpts" :key="x" :value="x">{{ x }}</option></select></label>
+            <label>읍면동<select v-model="dongFilter" aria-label="읍면동" :disabled="!selSgg"><option value="">전체</option><option v-for="x in dongOptsSel" :key="x" :value="x">{{ x }}</option></select></label>
             <div class="bpt-regrow"><span class="k">조회기간</span><span class="bpt-winseg" role="radiogroup" aria-label="조회 기간"><button v-for="[v, t] in ([[6, '6개월'], [12, '1년'], [24, '2년']] as const)" :key="v" type="button" role="radio" :aria-checked="winM === v" :class="{ on: winM === v }" @click="winM = v">{{ t }}</button></span></div>
             <div class="bpt-regrow"><span class="k"></span><small class="bpt-wininfo">{{ winInfo }}{{ winFrom ? ` · ${winFrom.replace(/-/g, '.')}부터` : '' }}</small></div>
           </div>
@@ -812,21 +880,21 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       <div class="bpt-go-h"><h3 class="bpt-ttl">{{ Number(dayDate.slice(5, 7)) }}월 {{ Number(dayDate.slice(8)) }}일 ({{ WD[new Date(`${dayDate}T00:00:00`).getDay()] }}) 어디로 갈까</h3><button type="button" class="bpt-go-x" :aria-expanded="!goFold" :aria-label="goFold ? '펼치기' : '접기'" @click="goFold = !goFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="goFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></div>
       <div class="bpt-tbl-wrap">
         <table class="bpt-tbl bpt-gotbl">
-          <colgroup><col style="width: 64px" /><col style="width: 110px" /><col style="width: 150px" /><col style="width: 140px" /><col /></colgroup>
+          <colgroup><col style="width: 64px" /><col style="width: 110px" /><col style="width: 210px" /><col style="width: 130px" /><col /></colgroup>
           <thead><tr><th>순위</th><th>법원</th><th>건수</th><th>종류</th><th class="rechd"><div class="bpt-recs hd"><span>경쟁↓</span><span>사건번호</span><span>건물</span><span>차수</span><span>응찰확률 · 예상응찰</span><span>낙찰확률 50%</span><span>실제 응찰 · 낙찰가 · 낙찰률</span><span>채권자</span></div></th></tr></thead>
           <tbody>
             <tr v-for="(g, i) in goRows" :key="g.court" :class="{ first: i === 0 }">
               <td><span :class="['bpt-rank', { one: i === 0 }]">{{ i + 1 }}순위</span></td>
               <td class="strong">{{ g.court }}</td>
-              <td><span class="bpt-nb">{{ g.n.toLocaleString('ko-KR') }}<small class="bpt-at bpt-nb">{{ g.depts }}</small></span></td>
+              <td><span class="bpt-nb bpt-cnt1">{{ g.n.toLocaleString('ko-KR') }}<small class="bpt-at">{{ g.depts }}</small></span></td>
               <td class="kinds"><span v-if="g.kinds.length" class="bpt-kinds"><template v-for="[k, n] in g.kinds" :key="k"><span>{{ k }}</span><b>{{ n.toLocaleString('ko-KR') }}</b></template></span><small v-else class="bpt-at">기일목록받기 뒤</small></td>
               <td class="recs">
                 <div v-if="g.recs.length" class="bpt-recs">
                   <div v-for="r in g.recs" :key="r.key" :class="['row', { on: pick === r.key }]">   <!-- 한 사건 한 줄(subgrid) — 고른 사건은 사건별 예측 표처럼 파란 바탕 · 왼쪽 파란 막대(2026-11-19 사용자) -->
-                    <span class="bpt-rec" :data-tip="REC_TIP">경쟁↓</span><button type="button" class="bpt-link" @click="pick = r.key">{{ caseLabel(r.key) }}</button><span class="pl">{{ r.place }}</span><span>{{ r.round }}차</span><span class="pb"><b>{{ pct(r.pSold) }}</b><i>·</i><em>{{ r.bids.toFixed(1) }}명</em></span><span class="nb">{{ r.bid50 != null ? won(r.bid50) : '—' }}</span><span class="act"><template v-if="r.act === 'fail'"><em class="fail">유찰</em></template><template v-else-if="r.act"><em>{{ r.act.bids ? `${r.act.bids}명` : '-' }}</em><b>{{ won(r.act.sold) }}</b><i>{{ r.act.rate != null ? `${(r.act.rate * 100).toFixed(1)}%` : '-' }}</i></template><template v-else><em class="none">입찰 전</em></template></span><span><span v-if="isHug(r.key)" class="bpt-hug sm" data-tip="채권자 허그(주택도시보증공사)">허그</span></span>
+                    <span class="bpt-rec" :data-tip="REC_TIP">경쟁↓</span><button type="button" class="bpt-link" @click="pick = r.key">{{ caseLabel(r.key) }}</button><span class="pl"><span class="nm">{{ unitSplit(r.place).nm }}</span><span class="ho">{{ unitSplit(r.place).ho }}</span></span><span>{{ r.round }}차</span><span class="pb"><b>{{ pct(r.pSold) }}</b><i>·</i><em>{{ r.bids.toFixed(1) }}명</em></span><span class="nb">{{ r.bid50 != null ? won(r.bid50) : '—' }}</span><span class="act"><template v-if="r.act === 'fail'"><em class="fail">유찰</em></template><template v-else-if="r.act"><em>{{ r.act.bids ? `${r.act.bids}명` : '-' }}</em><b>{{ won(r.act.sold) }}</b><i>{{ r.act.rate != null ? `${(r.act.rate * 100).toFixed(1)}%` : '-' }}</i></template><template v-else><em class="none">입찰 전</em></template></span><span><span v-if="isHug(r.key)" class="bpt-hug sm" data-tip="채권자 허그(주택도시보증공사)">허그</span></span>
                   </div>
                 </div>
-                <small v-else class="bpt-at">{{ g.listed ? '경쟁↓ 없음 · 조회수 받은 사건 중 응찰확률 30% 아래 · 예상응찰 1명 아래가 없음' : '조회수받기 뒤' }}</small>
+                <small v-else-if="g.wide" class="bpt-at">경쟁↓ 는 읍면동을 골라야 계산</small><small v-else-if="g.calc" class="bpt-at">경쟁↓ 계산 중 · 건축물대장 받는 중</small><small v-else class="bpt-at">{{ g.listed ? '경쟁↓ 없음 · 조회수 받은 사건 중 응찰확률 30% 아래 · 예상응찰 1명 아래가 없음' : '조회수받기 뒤' }}</small>
               </td>
             </tr>
           </tbody>
@@ -1171,8 +1239,13 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-rank { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 4px; background: #eef3ff; color: #1d4ed8; font-size: 12px; font-weight: 700; }
 .bpt-rank.one { background: #e8f7ee; color: #15803d; }
 .bpt-recs { display: grid; grid-template-columns: 52px 112px minmax(170px, 1fr) 36px 130px 96px 184px 44px; gap: 3px 8px; align-items: center; justify-items: center; font-size: 12.5px; }   /* 말머리(hd)와 줄이 같은 칸 폭 — 세로로 맞는다 */
-.bpt-recs .pl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.bpt-recs .nb { font-variant-numeric: tabular-nums; }
+.bpt-recs .pl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; width: 100%; justify-self: stretch; white-space: nowrap; }   /* 건물 — 이름 왼쪽 줄 · 동호 '호' 끝 맞춤 */
+.bpt-recs .pl .nm { overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.bpt-recs .pl .ho { text-align: right; font-variant-numeric: tabular-nums; }
+.bpt-recs .nb { font-variant-numeric: tabular-nums; justify-self: end; }   /* 낙찰확률 50% — 일의 자리 끝 맞춤 */
+.bpt-recs .pb, .bpt-recs .act { justify-self: end; }
+.bpt-recs.hd span:nth-child(3) { justify-self: start; }   /* 머리글도 내용과 같은 쪽 — 건물 왼쪽 */
+.bpt-recs.hd span:nth-child(5), .bpt-recs.hd span:nth-child(6), .bpt-recs.hd span:nth-child(7) { justify-self: end; }   /* 응찰확률 · 낙찰확률 · 실제 — 오른쪽 */
 .bpt-recs > .row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; justify-items: center; border-radius: 4px; }
 .bpt-recs .act { display: grid; grid-template-columns: 32px 92px 46px; gap: 6px; justify-items: end; font-variant-numeric: tabular-nums; }   /* 실제 응찰 · 낙찰가 · 낙찰률 — 세 열 끝자리 맞춤 */
 .bpt-recs .act em, .bpt-recs .act i { font-style: normal; color: #111827; }
@@ -1180,6 +1253,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-recs .act .fail, .bpt-recs .act .none { grid-column: 1 / -1; justify-self: center; color: #6b7280; }
 .bpt-kinds { display: inline-grid; grid-template-columns: auto auto; gap: 1px 10px; text-align: left; font-variant-numeric: tabular-nums; }   /* 종류 한 줄에 하나 — 이름 왼쪽 · 숫자 오른쪽 */
 .bpt-kinds b { font-weight: 400; text-align: right; }
+.bpt-cnt1 { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }   /* 건수 · 계 한 줄(2026-12-04 사용자) */
+.bpt-cnt1 small { display: inline; margin: 0; }
 .bpt-recs > .row.on { background: #e8effd; box-shadow: inset 3px 0 0 #2b6df3; }   /* 고른 사건 — 사건별 예측 표의 고른 줄과 같은 왼쪽 파란 막대 */
 /* 허그 칩(남색) — 실제 낙찰가 % 앞(허그가 직접 낙찰) · 어디로 갈까 채권자 칸에 작게(2026-11-17 사용자) */
 .bpt-tbl td .bpt-hug { display: inline-block; padding: 1px 6px; border-radius: 4px; background: #213366; color: #fff; font-size: 12px; font-weight: 700; line-height: 16px; margin-bottom: 2px; }
