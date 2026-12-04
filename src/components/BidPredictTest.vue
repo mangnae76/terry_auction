@@ -154,8 +154,15 @@ const roundsAtE = computed<Round[]>(() => hitDocs.value.flatMap((h) => roundsOf(
 const dayRounds = computed(() => (parseViewLines(viewsText.value).length ? [] : roundsAt.value.filter((r) => r.date === dayDate.value)));
 const useHits = computed(() => dayRounds.value.length > 0);
 /** 그날 이전 회차로만 배운 규칙(누적 조회수 + 마지막 7일 + 회차) */
-const roundModel = computed(() => (useHits.value ? fitRoundModel(roundsAt.value, dayDate.value, extReady.value ? xfRound : undefined) : null));
-const roundModelE = computed(() => (useHits.value ? fitRoundModel(roundsAtE.value, dayDate.value) : null));   // 덧붙임 없이 — 시험에서 확률 오차 0.1176 → 0.1131   // 시세 · 입지 자료가 있으면 같이(6월 ~ 11-12 시험에서 낙찰가 7.6% → 7.2%)
+/** 조회 기간 — 예측에 쓰는 과거 사례를 고른 날 기준 최근 N개월로(0 = 있는 만큼 전부). 기본 1년(2026-12-04 사용자) */
+const winM = ref<number>((() => { try { const v = Number(localStorage.getItem('ta.bp.win')); return [6, 12, 0].includes(v) && localStorage.getItem('ta.bp.win') !== null ? v : 12; } catch { return 12; } })());
+watch(winM, (v) => { try { localStorage.setItem('ta.bp.win', String(v)); } catch { /* 이 창에서만 */ } });
+const winFrom = computed(() => { if (!winM.value || !dayDate.value) return ''; const d = new Date(`${dayDate.value}T00:00:00`); d.setMonth(d.getMonth() - winM.value); const z = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; });
+const inWin = (date: string) => !winFrom.value || String(date).replace(/\./g, '-').slice(0, 10) >= winFrom.value;
+const roundsWin = computed(() => roundsAt.value.filter((r) => inWin(r.date)));
+const roundsWinE = computed(() => roundsAtE.value.filter((r) => inWin(r.date)));
+const roundModel = computed(() => (useHits.value ? fitRoundModel(roundsWin.value, dayDate.value, extReady.value ? xfRound : undefined) : null));
+const roundModelE = computed(() => (useHits.value ? fitRoundModel(roundsWinE.value, dayDate.value) : null));   // 덧붙임 없이 — 시험에서 확률 오차 0.1176 → 0.1131   // 시세 · 입지 자료가 있으면 같이(6월 ~ 11-12 시험에서 낙찰가 7.6% → 7.2%)
 
 try {
   const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null') as { dayRows?: DayRow[]; dayName?: string; dayDate?: string; viewsText?: string; pick?: string } | null;
@@ -384,6 +391,9 @@ const sellMap = computed(() => {
   if (rm) dayRounds.value.forEach((r) => { const p = predictRound(rm, r); const re = eOf.get(r.key); m.set(r.key, rmE && re ? { ...p, pSold: predictRound(rmE, re).pSold } : p); });
   return m;
 });
+/** 조회 기간 안 매각 사례(낙찰가 모델용) · 표본 수 */
+const recsWin = computed(() => recsReal.value.filter((x) => inWin(x.d)));
+const winInfo = computed(() => `낙찰 ${recsWin.value.filter((x) => x.d < dayDate.value).length.toLocaleString('ko-KR')}건 · 회차 ${roundsWin.value.filter((x) => x.date < dayDate.value).length.toLocaleString('ko-KR')}건`);
 const preds = computed(() => {
   const out = new Map<string, Pred>();
   if (!recs.value.length) return out;
@@ -391,7 +401,7 @@ const preds = computed(() => {
     const rm = roundModel.value;
     for (const it of items.value) {
       if (!it.target || it.target.round < 1) continue;   // 신건은 응찰확률만(배수 식은 1회 유찰부터)
-      const tg = { ...it.target, addr: it.addr }; const m = fitPriceModel(recsReal.value, tg, extReady.value ? pxPrice : undefined); if (!m) continue;
+      const tg = { ...it.target, addr: it.addr }; const m = fitPriceModel(recsWin.value, tg, extReady.value ? pxPrice : undefined); if (!m) continue;
       const sim = similarBands(recs.value, it.target); const s = sellMap.value.get(it.key);
       out.set(it.key, { before: priceDist(m, tg, sim.pi), after: s ? priceDist(m, tg, s.pi) : null, piBefore: sim.pi, piAfter: s?.pi ?? null, p0: s ? 1 - s.pSold : null, simN: sim.n, loose: sim.loose, vmN: rm?.n ?? 0, expBids: s?.expBids ?? null });
     }
@@ -399,7 +409,7 @@ const preds = computed(() => {
   }
   for (const it of items.value) {
     if (!it.target) continue;
-    const m = fitPriceModel(recsReal.value, it.target); if (!m) continue;
+    const m = fitPriceModel(recsWin.value, it.target); if (!m) continue;
     const sim = similarBands(recs.value, it.target);
     const vm = fitViewModel(pairs.value.filter((p) => p.key !== it.key));   // 자기 사건은 빼고 배운다
     const vb = vm ? viewBands(vm, it.views) : null;
@@ -758,6 +768,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
             <label>시도<select v-model="selSido" aria-label="시도"><option value="" disabled>시도 선택</option><option v-for="x in sidoOpts" :key="x" :value="x">{{ x }}</option></select></label>
             <label>시군구<select v-model="selSgg" aria-label="시군구" :disabled="!selSido"><option value="" disabled>시군구 선택</option><option v-for="x in sggOpts" :key="x" :value="x">{{ x }}</option></select></label>
             <label>읍면동<select v-model="dongFilter" aria-label="읍면동" :disabled="!selSgg"><option value="" disabled>읍면동 선택</option><option v-for="x in dongOptsSel" :key="x" :value="x">{{ x }}</option></select></label>
+            <div class="bpt-regrow"><span class="k">조회기간</span><span class="bpt-winseg" role="radiogroup" aria-label="조회 기간"><button v-for="[v, t] in ([[6, '6개월'], [12, '1년'], [0, '전체']] as const)" :key="v" type="button" role="radio" :aria-checked="winM === v" :class="{ on: winM === v }" @click="winM = v">{{ t }}</button></span></div>
+            <div class="bpt-regrow"><span class="k"></span><small class="bpt-wininfo">{{ winInfo }}{{ winFrom ? ` · ${winFrom.replace(/-/g, '.')}부터` : '' }}</small></div>
           </div>
           <p v-if="hitInfo" class="bpt-sub bpt-kv"><span class="k">조회수</span><InfoTip v-if="hitDocs.length" :rows="HIT_TIP" align="start">{{ hitInfo }}</InfoTip><template v-else>{{ hitInfo }}</template></p>
           <p v-if="hitRange" class="bpt-sub bpt-kv"><span class="k">기간</span>{{ hitRange }}</p>
@@ -1016,6 +1028,12 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-regsel select { height: 34px; border: 1px solid #d5dbe5; border-radius: 8px; padding: 0 8px; font: inherit; font-size: 14px; color: #111827; background: #fff; min-width: 0; }
 .bpt-regsel select:focus { border-color: #2b6df3; outline: none; }
 .bpt-regsel select:disabled { color: #9ca3af; background: #f6f8fb; }
+.bpt-regrow { display: grid; grid-template-columns: var(--lab) minmax(0, 1fr); align-items: center; gap: 8px; font-size: 13px; color: #374151; }
+.bpt-winseg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid #d5dbe5; border-radius: 8px; overflow: hidden; height: 34px; }
+.bpt-winseg button { border: 0; border-left: 1px solid #e5e7eb; background: #fff; font: inherit; font-size: 13px; color: #4b5563; cursor: pointer; }
+.bpt-winseg button:first-child { border-left: 0; }
+.bpt-winseg button.on { background: #eef4ff; color: #2b6df3; font-weight: 700; }
+.bpt-wininfo { font-size: 12px; color: #6b7280; }
 .bpt-colbox .bpt-pair .court { width: 100%; min-width: 0; }
 /* 수집 상자 — 폭은 법원 · 동선택 줄이 정한다. 기간 · 단추 · 진행줄 · 안내 · 파일 칸은 그 오른쪽 끝(검암동 칸 끝)까지만 늘고 글은 그 안에서 줄내림 */
 .bpt-colbox { flex: none; width: 394px; }   /* 폭 고정 — 법원 · 동선택 칸이 늘어나는 격자라 max-content 로는 폭을 못 정한다 */
