@@ -1491,7 +1491,7 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-mb-hint { font-size: 12px; color: var(--muted); }
 .sx-mb-o { display: grid; gap: 6px; align-content: start; padding-left: 18px; border-left: 1px solid var(--line); }
 .sx-mb-f { font-size: 13px; font-weight: 700; color: var(--muted); }
-.sx-mb-o .v { min-width: 15ch; font-size: 24px; font-weight: 800; color: var(--sx-accent); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.sx-mb-o .v { min-width: 15ch; font-size: 18px; font-weight: 800; color: var(--sx-accent); font-variant-numeric: tabular-nums; line-height: 1.2; }
 .sx-mb-o .sx-vrow { height: 40px; }
 .sx-mb-r { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .sx-mb-few { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 4px; background: #fff4e6; color: #e8590c; font-size: 12px; font-weight: 700; white-space: nowrap; }
@@ -8861,12 +8861,12 @@ span.cal-day.has { cursor: help; }
     const full = [it.addr, it.bld, it.unit].filter(Boolean).join(' '); const addr = esc(sxShortAddr(sxNameOf(full)));
     const won = (v) => (Number(v) > 0 ? `<td class="r num">${agWon(v)}</td>` : '<td>-</td>');
     return `<tr class="me"><td class="ck-td"></td><td class="num me-case"><span class="kind-me">경매물건</span><span class="cno">${esc(it.caseNo)}</span></td><td class="num">${it.date ? dotDate(it.date) : '-'}</td>${won(it.apr)}${won(it.min)}${(() => {
-        const est = (v, t, html, c = 'r num') => (v > 0 ? `<td class="${c} sx-est" data-tip="${t}" data-tip-pos="top">${html}</td>` : '<td>-</td>');   /* 매각가율은 아래 줄처럼 가운데(2026-11-17 사용자 — 경매물건 줄만 오른쪽으로 치우쳤다) */
-        const rate = st && st.avg; const apr = Number(it.apr);
-        return est(rate > 0 && apr > 0 ? Math.round(apr * rate) : 0, '예상 — 감정가 × 사례 평균 매각가율', agWon(Math.round(apr * (rate || 0))))
-          + '<td>-</td>'
-          + est(rate, '예상 — 사례 평균 매각가율', `${((rate || 0) * 100).toFixed(1)}%`, 'num');
-      })()}<td class="num">${esc(it.round || '-')}</td>${st && st.bids > 0 ? `<td class="num sx-est" data-tip="예상 — 사례 평균 응찰자수" data-tip-pos="top">${Math.round(st.bids)}명</td>` : '<td>-</td>'}`
+        /* 실제 매각 값만 — 이미 매각됐으면 그 사건의 실제 매각가 · 매각가율 · 응찰, 아니면 빈칸(평균으로 꾸민 예상은 안 씀, 2026-12-04 사용자) */
+        const sold = sxSoldOf(it);
+        return won(sold ? sold['매각가'] : 0)
+          + won(sold ? sxPerPy(sold) : 0)
+          + (sold && Number(sold['매각가율']) > 0 ? `<td><span class="sx-rate">${(Number(sold['매각가율']) * 100).toFixed(1)}%</span></td>` : '<td>-</td>');
+      })()}<td class="num">${esc(it.round || '-')}</td>${(() => { const sold = sxSoldOf(it); const b = sold ? Number(sold['응찰자수']) : 0; return b > 0 ? `<td class="num">${b}명</td>` : '<td>-</td>'; })()}`
       + `${sxAreaCell(m2, it.addr, /아파트/.test(String(a.propertyType || it.type || it.kind || '')))}${sxElevCell(it.addr)}<td class="num">${built}</td><td class="num">${age}</td><td class="num">-</td><td class="num">${fl}</td><td class="l" data-tip="${esc(full)}" data-tip-pos="right"><div class="sx-addr"><span class="addr">${addr || '-'}</span><span class="chips"><span class="same">경매지번</span></span></div></td></tr>`;
   }
   function sxListHtml(rows) {
@@ -8904,7 +8904,7 @@ span.cal-day.has { cursor: help; }
     const rows = raw.filter((r) => [r.saleInfo, r.appraisal, r.minimum, r.winning, r.rate, r.expectedWinning].some((v) => String(v ?? '').trim())).sort((a, b) => ord(a.saleInfo) - ord(b.saleInfo));
     const one = (v, cls = '') => `<td class="c${cls ? ` ${cls}` : ''}">${esc(String(v || '-'))}</td>`;   /* 한 칸에 한 값 — 두 줄로 쌓지 않는다(2026-11-12 사용자) */
     const body = rows.length
-      ? `<div class="sx-tbl sx-pdfnear"><table><thead><tr><th>구분</th><th>평균감정가</th><th>평균매각가</th><th>입찰인원</th><th>매각가율</th><th>예상매각가</th></tr></thead><tbody>${rows.map((r) => `<tr><td class="c">${esc(String(r.saleInfo || '-'))}</td>${one(r.appraisal)}${one(r.minimum)}${one(r.winning)}${one(r.rate, 'b')}<td class="c"><b>${esc(String(r.expectedWinning || '-'))}</b></td></tr>`).join('')}</tbody></table></div>`
+      ? `<div class="sx-tbl sx-pdfnear"><table><thead><tr><th>구분</th><th>평균감정가</th><th>입찰인원</th><th>매각가율</th></tr></thead><tbody>${rows.map((r) => `<tr><td class="c">${esc(String(r.saleInfo || '-'))}</td>${one(r.appraisal)}${one(r.winning)}${one(r.rate, 'b')}</tr>`).join('')}</tbody></table></div>`
       : '<p class="sx-pdfnear-none">물건 등록 때 읽은 PDF 에 인근 매각 통계가 없습니다.</p>';
     return `<div class="sx-pdfnear-box"><div class="sx-list-h"><h3 class="sx-sec">${esc(dong ? `${dong} 전체` : '인근')} 매각사례 평균</h3></div>${body}</div>`;
   }
