@@ -171,7 +171,10 @@ const CSS = [
   '.tm-dong .v{padding:0 8px 4px;background:#2b6df3;color:#fff;font-size:16px !important;font-weight:800;font-variant-numeric:tabular-nums}',
   '.tm-dong .n{padding:3px 8px 4px;font-size:12px !important;font-weight:700;color:#111827}',
   '.tm-rk{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;flex-direction:column;min-width:84px;padding:2px;border-radius:9px;background:#2b6df3;color:#fff;white-space:nowrap;font-family:inherit;box-shadow:0 2px 6px rgba(15,23,42,.2)}',   /* 카드 바탕 한 장이 파랑 — 테두리 · 칸마다 칠하지 않아 실선이 안 생긴다 */
-  '.tm-rk.inl{position:relative;transform:none}',   /* 랭킹지도 — 핀 상자가 자리를 잡는다 */
+  '.tm-rk.inl{position:relative;transform:none}',
+  '@keyframes mvIn{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:scale(1)}}',   /* 박스가 바뀔 때 — 0.2초 살짝 커지며 또렷해진다(모든 지도, 2026-12-05 사용자 1번) */
+  '.mv-pin.mv-new{animation:mvIn .2s ease-out both;transform-origin:0 0}.tm-rk.inl{animation:mvIn .2s ease-out both}',
+  '@media (prefers-reduced-motion:reduce){.mv-pin.mv-new,.tm-rk.inl{animation:none}}',   /* 랭킹지도 — 핀 상자가 자리를 잡는다 */
   '.tm-rk .h{position:relative;display:flex;align-items:center;justify-content:center;min-height:16px;padding:4px 8px 0}',
   '.tm-rk.has-rk .h{padding:4px 22px 0}',   /* 동그라미 자리만큼 양쪽을 같이 비워 이름은 한가운데 */
   '.tm-rk .h i{position:absolute;left:4px;top:calc(50% + 2px);transform:translateY(-50%);display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:10px !important;line-height:15px;font-weight:800;letter-spacing:-.5px}',   /* 등수 — 이름 줄 왼쪽 끝 고정, 이름과 가로 한가운데 선 */

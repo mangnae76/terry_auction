@@ -322,12 +322,14 @@ const kakaoView = (k: KakaoMaps, el: HTMLElement, opts: MapOpts): MapView => {
       const escK = (v: string) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
       return {
         set(next) {
+          // 새로 나타난 박스만 'mv-new' — 부드럽게 커지며 나타난다. 이미 있던 박스는 끌기 · 다시 그리기에도 그대로(깜빡이지 않게, 2026-12-05 사용자)
+          const had = new Set(list.map((x) => x.key));
           list = next;
           if (!next.length) { root.innerHTML = ''; return; }
           const c0 = map.getCenter(); anchor = { lat: c0.getLat(), lng: c0.getLng() };
           root.innerHTML = next.map((it) => {
             const sz = it.size ? `width:${it.size[0]}px;height:${it.size[1]}px;margin:${-it.size[1] / 2}px 0 0 ${-it.size[0] / 2}px;` : '';
-            return `<div class="mv-pin ${it.cls ?? 'tm-wrap'}"${it.passive ? '' : ` data-ck="${escK(it.key)}"`} style="position:absolute;left:0;top:0;${sz}z-index:${it.z ?? 0}${it.passive ? ';pointer-events:none' : ''}">${it.html}</div>`;
+            return `<div class="mv-pin ${it.cls ?? 'tm-wrap'}${had.has(it.key) ? '' : ' mv-new'}"${it.passive ? '' : ` data-ck="${escK(it.key)}"`} style="position:absolute;left:0;top:0;${sz}z-index:${it.z ?? 0}${it.passive ? ';pointer-events:none' : ''}">${it.html}</div>`;
           }).join('');
           const pos = new k.LatLng(anchor.lat, anchor.lng);
           if (!ov) { const o = new k.CustomOverlay({ position: pos, content: root, xAnchor: 0, yAnchor: 0, zIndex, clickable: true }); o.setMap(map); ov = o; } else ov.setPosition(pos);
@@ -410,10 +412,10 @@ const leafletView = (el: HTMLElement, opts: MapOpts): MapView => {
     tagged(tag, fn) { const was = curLayer; let g = tagLayers.get(tag); if (!g) { g = L.layerGroup().addTo(map); tagLayers.set(tag, g); } curLayer = g; try { fn(); } finally { curLayer = was; } },
     clearTag(tag) { tagLayers.get(tag)?.clearLayers(); },
     cardLayer(zIndex = 30) {
-      const g = L.layerGroup().addTo(map); let clickFn: ((key: string) => void) | null = null;
+      const g = L.layerGroup().addTo(map); let clickFn: ((key: string) => void) | null = null; let prevKeys: string[] = [];
       return {
-        set(list) { g.clearLayers(); list.forEach((it) => { const mk = L.marker(ll(it.at), { icon: L.divIcon({ className: `mv-pin ${it.cls ?? 'tm-wrap'}`, html: it.html, iconSize: it.size ?? [0, 0] }), keyboard: false, zIndexOffset: zIndex * 100 + (it.z ?? 0), interactive: !it.passive }); mk.on('click', () => clickFn?.(it.key)); mk.addTo(g); }); },
-        clear() { g.clearLayers(); },
+        set(list) { const had = new Set(prevKeys); prevKeys = list.map((x) => x.key); g.clearLayers(); list.forEach((it) => { const mk = L.marker(ll(it.at), { icon: L.divIcon({ className: `mv-pin ${it.cls ?? 'tm-wrap'}${had.has(it.key) ? '' : ' mv-new'}`, html: it.html, iconSize: it.size ?? [0, 0] }), keyboard: false, zIndexOffset: zIndex * 100 + (it.z ?? 0), interactive: !it.passive }); mk.on('click', () => clickFn?.(it.key)); mk.addTo(g); }); },
+        clear() { g.clearLayers(); prevKeys = []; },
         onClick(fn) { clickFn = fn; },
       };
     },
