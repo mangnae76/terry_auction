@@ -7,7 +7,7 @@
  */
 import InfoTip from './InfoTip.vue';
 import type { TipRow } from '../services/tipRows';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useAuctionStore } from '../stores/auctionStore';
 import { getBuildingFacts } from '../services/buildingFacts';
 import { kakaoBuildingName } from '../services/addressSearch';
@@ -26,7 +26,7 @@ import {
 
 type Sold = NonNullable<ReturnType<typeof soldOf>>;
 const STORE_KEY = 'bidtest.v1';
-const recs = ref<Sold[]>([]);
+const recs = shallowRef<Sold[]>([]);
 const recsInfo = ref('매각 자료를 읽는 중');
 const dayRows = ref<DayRow[]>([]);
 const dayName = ref('');
@@ -47,7 +47,7 @@ const Q_VALS = Array.from({ length: Q_SPAN + 1 }, (_, i) => (50 + i) / 100);   /
 const dongFilter = ref((() => { try { return (JSON.parse(localStorage.getItem(STORE_KEY) || 'null') as { dong?: string } | null)?.dong ?? '검암동'; } catch { return '검암동'; } })());
 /** DB 기일 목록(계마다 + CSV)을 사건번호로 합친 것 — 조회수는 수집한 날짜별 */
 type DbRow = DayRow & { views: Record<string, number>; from: string };
-const dbRows = ref<DbRow[]>([]);
+const dbRows = shallowRef<DbRow[]>([]);
 /** 그 매각기일 계마다 건수 · 종류별 건수(마이가 모은 기일 목록 — 그날 그 법원 전체) */
 const dayDepts = ref<Array<{ court: string; dept: string; n: number; kinds: Record<string, number>; stats: Record<string, number>; keys: string[] }>>([]);
 const dbInfo = ref('');
@@ -123,7 +123,7 @@ function statOfRow(r: DayListRow & { date?: string }): string {
 }
 
 /** 그 동 사건별 날짜별 조회수(마이가 차트에서 모은 것) → 회차표 */
-const hitDocs = ref<HitDoc[]>([]);
+const hitDocs = shallowRef<HitDoc[]>([]);
 const hitInfo = ref('');
 const hitRange = ref('');   // 조회수가 있는 첫날 ~ 끝날
 /** '검암동 주택 사건 500건' 말풍선 — 조회수수집이 사건마다 같이 받아 오는 것 */
@@ -260,9 +260,14 @@ const fillElevs = async () => {
   if (elevBusy) return; elevBusy = true;
   try {
     const want = [...new Set(shownItems.value.map((it) => lotOf(it.addr)).filter((k) => k && !(k in elevs.value)))].slice(0, 400);
+    /* 받은 값은 12곳마다 한 번에 넣는다 — 한 곳마다 넣으면 표 전체를 다시 그려 0.07초씩 수백 번 멈췄다(2026-12-04) */
+    const pe: Record<string, number | null> = {}; const py: Record<string, number | null> = {}; const pn: Record<string, string> = {};
+    const flush = () => { if (!Object.keys(pe).length) return; elevs.value = { ...elevs.value, ...pe }; bldYears.value = { ...bldYears.value, ...py }; bldNames.value = { ...bldNames.value, ...pn }; Object.keys(pe).forEach((k) => { delete pe[k]; delete py[k]; delete pn[k]; }); };
     for (let i = 0; i < want.length; i += 3) {
-      await Promise.all(want.slice(i, i + 3).map(async (k) => { const f = await getBuildingFacts(k); elevs.value = { ...elevs.value, [k]: f ? f.elevator : null }; bldYears.value = { ...bldYears.value, [k]: f?.year ?? null }; const nm = String(f?.name ?? '').trim() || await kakaoBuildingName(k) || await lookupAddress(k).then((r) => String(r.price?.name ?? '').trim()).catch(() => ''); bldNames.value = { ...bldNames.value, [k]: nm }; }));   /* 대장에 이름이 없으면 카카오 주소 검색의 건물명, 그래도 없으면 공동주택가격 단지명(2026-11-20) */
+      await Promise.all(want.slice(i, i + 3).map(async (k) => { const f = await getBuildingFacts(k); pe[k] = f ? f.elevator : null; py[k] = f?.year ?? null; const nm = String(f?.name ?? '').trim() || await kakaoBuildingName(k) || await lookupAddress(k).then((r) => String(r.price?.name ?? '').trim()).catch(() => ''); pn[k] = nm; }));   /* 대장에 이름이 없으면 카카오 주소 검색의 건물명, 그래도 없으면 공동주택가격 단지명(2026-11-20) */
+      if ((i / 3) % 4 === 3) flush();
     }
+    flush();
   } finally { elevBusy = false; }
   if (shownItems.value.some((it) => { const k = lotOf(it.addr); return k && !(k in elevs.value); })) void fillElevs();
 };
@@ -275,10 +280,11 @@ const sgn = (x: number) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1
 /** DB 를 먼저, 없으면 이 브라우저에 읽어 둔 파일 */
 const dayMap = computed(() => { const m = new Map<string, DayRow & { views?: Record<string, number> }>(dayRows.value.map((d) => [d.key, d])); dbRows.value.forEach((d) => m.set(d.key, { ...(m.get(d.key) ?? {}), ...d, bids: d.bids || m.get(d.key)?.bids || 0, second: d.second || m.get(d.key)?.second || 0 })); return m; });
 /** 매각기일 전날까지 가장 늦게 모은 조회수(없으면 당일 값, 그것도 없으면 없음) */
+const nextDayOf = computed(() => (dayDate.value ? plusDays(dayDate.value, 1) : ''));
 const viewOf = (v: Record<string, number> | undefined) => {
   const ks = Object.keys(v ?? {}).sort(); const before = ks.filter((k) => k < dayDate.value); const same = ks.filter((k) => k === dayDate.value);
   /* 법원 기일목록은 매각 다음 날 아침에 받는다(MyAgent 매일 7시) — 전날 · 당일 값이 없으면 다음 날 아침 값(당일 조회 조금 섞임) */
-  const next = ks.filter((k) => k > dayDate.value && k <= plusDays(dayDate.value, 1));
+  const nd = nextDayOf.value; const next = ks.filter((k) => k > dayDate.value && k <= nd);   /* 날짜 셈은 한 번만(줄마다 하면 몇백 ms) */
   const k = before[before.length - 1] ?? same[0] ?? next[0];
   return k ? { n: v![k], at: k } : null;
 };
@@ -410,7 +416,7 @@ const sellMap = computed(() => {
   return m;
 });
 /* ===== 범위 예측용 — 지난 법원 기일목록(그날 전 누적 조회수 → 실제 응찰 · 유찰)으로 응찰을 배운다. 조회기간 안, 고른 날 전만 ===== */
-const histDocs = ref<Awaited<ReturnType<typeof loadDayListsRange>>>([]);
+const histDocs = shallowRef<Awaited<ReturnType<typeof loadDayListsRange>>>([]);
 watch([dayDate, winM], async () => {
   if (!dayDate.value) { histDocs.value = []; return; }
   try { histDocs.value = (await loadDayListsRange(winFrom.value || '2000-01-01', plusDays(dayDate.value, -1))).filter((d) => d.by === 'agent'); } catch { histDocs.value = []; }
@@ -418,18 +424,26 @@ watch([dayDate, winM], async () => {
 type HistPair = ViewPair & { d: string };
 const histPairs = computed<HistPair[]>(() => {
   const out: HistPair[] = []; const seen = new Set<string>();
-  histDocs.value.forEach((doc) => doc.rows.forEach((r) => {
+  histDocs.value.forEach((doc) => { const lim = plusDays(doc.date, 1); doc.rows.forEach((r) => {
     const st = String(r.status ?? ''); const sold = st.includes('매각') && (r.bids ?? 0) > 0; const fail = /유찰/.test(st);
     if (!sold && !fail) return; const k = `${r.key}|${doc.date}`; if (seen.has(k)) return; seen.add(k);
-    const vs = r.views ?? {}; const vk = Object.keys(vs).filter((x) => x <= plusDays(doc.date, 1)).sort().pop(); if (!vk) return;   /* 전날 값, 없으면 다음 날 아침 값 */
+    const vs = r.views ?? {}; const vk = Object.keys(vs).filter((x) => x <= lim).sort().pop(); if (!vk) return;   /* 전날 값, 없으면 다음 날 아침 값 */
     out.push({ key: r.key, views: vs[vk], bids: sold ? (r.bids ?? 0) : 0, d: doc.date });
-  }));
+  }); });
   return out;
 });
 const vmHist = computed(() => fitViewModel(histPairs.value.filter((x) => x.d < dayDate.value)));
 /** 조회 기간 안 매각 사례(낙찰가 모델용) · 표본 수 */
 const recsWin = computed(() => recsReal.value.filter((x) => inWin(x.d)));
 const winInfo = computed(() => `낙찰 ${recsWin.value.filter((x) => x.d < dayDate.value).length.toLocaleString('ko-KR')}건 · 회차 ${roundsWin.value.filter((x) => x.date < dayDate.value).length.toLocaleString('ko-KR')}건`);
+/** 낙찰가 모델은 날짜 · 동 · 덧붙임만 따른다(그 밖 목표 칸은 안 씀) — 같으면 한 번만 배운다(사건마다 다시 배워 381건에 몇 초 걸렸다, 2026-12-04) */
+const pmMemo = new WeakMap<object, Map<string, ReturnType<typeof fitPriceModel>>>();
+const priceModelOf = (pool: Sold[], t: BidTarget, px?: typeof pxPrice) => {
+  let m = pmMemo.get(pool); if (!m) { m = new Map(); pmMemo.set(pool, m); }
+  const k = `${t.date}|${t.dong ?? ''}|${px ? 'x' : ''}`;
+  if (!m.has(k)) m.set(k, fitPriceModel(pool, t, px));
+  return m.get(k) ?? null;
+};
 const preds = computed(() => {
   const out = new Map<string, Pred>();
   if (!recs.value.length) return out;
@@ -437,7 +451,7 @@ const preds = computed(() => {
     const rm = roundModel.value;
     for (const it of items.value) {
       if (!it.target || it.target.round < 1) continue;   // 신건은 응찰확률만(배수 식은 1회 유찰부터)
-      const tg = { ...it.target, addr: it.addr }; const m = fitPriceModel(recsWin.value, tg, extReady.value ? pxPrice : undefined); if (!m) continue;
+      const tg = { ...it.target, addr: it.addr }; const m = priceModelOf(recsWin.value, tg, extReady.value ? pxPrice : undefined); if (!m) continue;
       const sim = similarBands(recs.value, it.target); const s = sellMap.value.get(it.key);
       out.set(it.key, { before: priceDist(m, tg, sim.pi), after: s ? priceDist(m, tg, s.pi) : null, piBefore: sim.pi, piAfter: s?.pi ?? null, p0: s ? 1 - s.pSold : null, simN: sim.n, loose: sim.loose, vmN: rm?.n ?? 0, expBids: s?.expBids ?? null });
     }
@@ -445,7 +459,7 @@ const preds = computed(() => {
   }
   for (const it of items.value) {
     if (!it.target) continue;
-    const m = fitPriceModel(recsWin.value, it.target); if (!m) continue;
+    const m = priceModelOf(recsWin.value, it.target); if (!m) continue;
     const sim = similarBands(recs.value, it.target);
     const vm = vmHist.value ?? fitViewModel(pairs.value.filter((p) => p.key !== it.key));   // 지난 기일목록으로 배운 것 먼저(그날 결과는 안 씀), 없으면 그날 다른 사건으로
     const vb = vm ? viewBands(vm, it.views) : null;
@@ -594,9 +608,9 @@ const bidDay = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(2, 4)}
 /* ===== 기일 달력 — 한 달 월~금, 날마다 법원 · 계별 건수(괄호 = 동선택의 동). 계별은 기일목록수집을 받은 날만, 나머지 날은 사건 차트의 다음 기일로 센 동 건수만.
  * 탱크옥션 기일별물건처럼 모든 법원 · 계 건수는 나중에 마이가 그 달력을 받아 채운다(2026-11-15 사용자) ===== */
 const calMonth = ref(todayIso().slice(0, 7));
-const calDocs = ref<Awaited<ReturnType<typeof loadDayListsRange>>>([]);
+const calDocs = shallowRef<Awaited<ReturnType<typeof loadDayListsRange>>>([]);
 /** 탱크옥션 달력 숫자(모든 법원 · 계 · 날짜 · 건수) — 마이가 달마다 저장. 칸마다 그날 물건이 가장 많은 법원을 보인다(2026-11-16) */
-const calRows = ref<CalRow[]>([]);
+const calRows = shallowRef<CalRow[]>([]);
 /** 달력 지역 고르기 — 드롭다운(전체 + 지역 목록, 여러 개). 처음은 서울 · 경기 · 인천(갈 수 있는 곳). 이 브라우저에 남긴다(2026-11-16 사용자) */
 const REGION_KEY = 'ta.web.bpt.calRegions';
 const REGION_ORDER = ['서울', '경기', '인천', '부산', '대구', '광주', '대전', '울산', '창원', '전주', '청주', '춘천', '제주'];

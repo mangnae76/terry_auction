@@ -116,7 +116,14 @@ export const priceDist = (m: PriceModel, t: BidTarget, pi: number[]) => {
   const bandWon = center.map((c) => Math.round(t.min * c));
   /** 이 금액을 쓰면 이길 확률 = 낙찰가가 이보다 낮게 나올 확률 */
   const tot = m.rw.map((r) => r.reduce((a, v) => a + v, 0) || 1);
-  const win = (w: number) => pi.reduce((s, p, k) => s + (p ? p * (m.res[k].reduce((a, e, i) => a + (center[k] * Math.exp(e) < w / t.min ? m.rw[k][i] : 0), 0) / tot[k]) : 0), 0);
+  /* 띠마다 (center · e^잔차, 무게)를 값 순으로 줄 세우고 무게를 누적해 둔다 — win 은 이분 탐색 한 번(예전엔 부를 때마다 잔차 전부를 돌아 표 한 장에 몇 초, 2026-12-04). 결과는 같다(엄격히 작은 것만 센다) */
+  const bands = m.res.map((r, k) => {
+    const pts = r.map((e, i) => [center[k] * Math.exp(e), m.rw[k][i]] as [number, number]).sort((a, b) => a[0] - b[0]);
+    const vs = pts.map((x) => x[0]); const cum: number[] = []; let acc = 0; pts.forEach((x) => { acc += x[1]; cum.push(acc); });
+    return { vs, cum };
+  });
+  const below = (k: number, x: number) => { const { vs, cum } = bands[k]; let lo = 0; let hi = vs.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (vs[mid] < x) lo = mid + 1; else hi = mid; } return lo ? cum[lo - 1] : 0; };
+  const win = (w: number) => pi.reduce((s, p, k) => s + (p ? p * (below(k, w / t.min) / tot[k]) : 0), 0);
   const q = (p: number) => { let lo = t.min, hi = t.min * 2.5; for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (win(mid) < p) lo = mid; else hi = mid; } return Math.round(hi / 10_000) * 10_000; };
   // 예상범위 — 차수마다 폭을 맞춘다(절반이 범위 안에 들게). 6월~11-12 시험: 신건은 76% 가 들어 너무 넓고, 3회차 이상은 40% 라 너무 좁았다(2026-11-15 사용자)
   const median = q(0.5); const s = RANGE_SCALE[Math.min(Math.max(t.round, 1), 3)];
