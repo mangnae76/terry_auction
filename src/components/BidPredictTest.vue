@@ -744,9 +744,12 @@ const goRows = computed(() => {
   return [...by.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 2).map(([court, g]) => {
     const mine = dayDepts.value.filter((d) => d.court === court);
     const kinds: Record<string, number> = {}; mine.forEach((d) => Object.entries(d.kinds).forEach(([k, n]) => { kinds[k] = (kinds[k] ?? 0) + n; }));
-    const kindStr = mine.length ? KIND5.filter((k) => kinds[k]).sort((a, b) => kinds[b] - kinds[a]).map((k) => `${k.replace('(주거)', '').replace('다세대주택', '다세대').replace('도시형생활주택', '도시형').replace('연립주택', '연립')} ${kinds[k].toLocaleString('ko-KR')}`).join(' · ') : '';
-    const recs = mine.length ? recItems.value.map((it) => ({ key: it.key, place: placeOf(it.addr), round: it.target!.round + 1, pSold: sellOf(it.key)!.pSold, bids: sellOf(it.key)!.expBids, bid50: bidQ(it, 0.5) })) : [];
-    return { court, n: g.n, depts: g.depts.join(' · '), kinds: kindStr, listed: mine.length > 0, recs };
+    /* 종류 — 한 줄에 하나씩 '다세대 133', 이름은 왼쪽 · 숫자는 오른쪽 열 맞춤(2026-12-04 사용자) */
+    const kindArr = mine.length ? KIND5.filter((k) => kinds[k]).sort((a, b) => kinds[b] - kinds[a]).map((k) => [k.replace('(주거)', '').replace('다세대주택', '다세대').replace('도시형생활주택', '도시형').replace('연립주택', '연립'), kinds[k]] as [string, number]) : [];
+    /* 지난 날이면 실제 결과 — 응찰자 수 · 낙찰가 · 낙찰률(감정가 대비), 유찰이면 유찰(2026-12-04 사용자) */
+    const actOf = (it: Item) => (!it.result ? null : it.result.sold > 0 ? { bids: it.result.bids, sold: it.result.sold, rate: it.target && it.target.appr ? it.result.sold / it.target.appr : null } : 'fail' as const);
+    const recs = mine.length ? recItems.value.map((it) => ({ key: it.key, place: placeOf(it.addr), round: it.target!.round + 1, pSold: sellOf(it.key)!.pSold, bids: sellOf(it.key)!.expBids, bid50: bidQ(it, 0.5), act: actOf(it) })) : [];
+    return { court, n: g.n, depts: g.depts.join(' · '), kinds: kindArr, listed: mine.length > 0, recs };
   });
 });
 /** 표의 응찰확률 · 예상응찰 */
@@ -809,18 +812,18 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       <div class="bpt-go-h"><h3 class="bpt-ttl">{{ Number(dayDate.slice(5, 7)) }}월 {{ Number(dayDate.slice(8)) }}일 ({{ WD[new Date(`${dayDate}T00:00:00`).getDay()] }}) 어디로 갈까 <small>달력에서 고른 날 · 고른 지역({{ regLabel }}) 법원 중 물건 많은 순 한두 곳</small></h3><button type="button" class="bpt-go-x" :aria-expanded="!goFold" :aria-label="goFold ? '펼치기' : '접기'" @click="goFold = !goFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="goFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></div>
       <div class="bpt-tbl-wrap">
         <table class="bpt-tbl bpt-gotbl">
-          <colgroup><col style="width: 64px" /><col style="width: 110px" /><col style="width: 150px" /><col style="width: 260px" /><col /></colgroup>
-          <thead><tr><th>순위</th><th>법원</th><th>건수</th><th>종류</th><th class="rechd"><div class="bpt-recs hd"><span>경쟁↓</span><span>사건번호</span><span>건물</span><span>차수</span><span>응찰확률 · 예상응찰</span><span>낙찰확률 50%</span><span>채권자</span></div></th></tr></thead>
+          <colgroup><col style="width: 64px" /><col style="width: 110px" /><col style="width: 150px" /><col style="width: 140px" /><col /></colgroup>
+          <thead><tr><th>순위</th><th>법원</th><th>건수</th><th>종류</th><th class="rechd"><div class="bpt-recs hd"><span>경쟁↓</span><span>사건번호</span><span>건물</span><span>차수</span><span>응찰확률 · 예상응찰</span><span>낙찰확률 50%</span><span>실제 응찰 · 낙찰가 · 낙찰률</span><span>채권자</span></div></th></tr></thead>
           <tbody>
             <tr v-for="(g, i) in goRows" :key="g.court" :class="{ first: i === 0 }">
               <td><span :class="['bpt-rank', { one: i === 0 }]">{{ i + 1 }}순위</span></td>
               <td class="strong">{{ g.court }}</td>
               <td><span class="bpt-nb">{{ g.n.toLocaleString('ko-KR') }}<small class="bpt-at bpt-nb">{{ g.depts }}</small></span></td>
-              <td class="kinds"><template v-if="g.kinds">{{ g.kinds }}</template><small v-else class="bpt-at">기일목록받기 뒤</small></td>
+              <td class="kinds"><span v-if="g.kinds.length" class="bpt-kinds"><template v-for="[k, n] in g.kinds" :key="k"><span>{{ k }}</span><b>{{ n.toLocaleString('ko-KR') }}</b></template></span><small v-else class="bpt-at">기일목록받기 뒤</small></td>
               <td class="recs">
                 <div v-if="g.recs.length" class="bpt-recs">
                   <div v-for="r in g.recs" :key="r.key" :class="['row', { on: pick === r.key }]">   <!-- 한 사건 한 줄(subgrid) — 고른 사건은 사건별 예측 표처럼 파란 바탕 · 왼쪽 파란 막대(2026-11-19 사용자) -->
-                    <span class="bpt-rec" :data-tip="REC_TIP">경쟁↓</span><button type="button" class="bpt-link" @click="pick = r.key">{{ caseLabel(r.key) }}</button><span class="pl">{{ r.place }}</span><span>{{ r.round }}차</span><span class="pb"><b>{{ pct(r.pSold) }}</b><i>·</i><em>{{ r.bids.toFixed(1) }}명</em></span><span class="nb">{{ r.bid50 != null ? won(r.bid50) : '—' }}</span><span><span v-if="isHug(r.key)" class="bpt-hug sm" data-tip="채권자 허그(주택도시보증공사)">허그</span></span>
+                    <span class="bpt-rec" :data-tip="REC_TIP">경쟁↓</span><button type="button" class="bpt-link" @click="pick = r.key">{{ caseLabel(r.key) }}</button><span class="pl">{{ r.place }}</span><span>{{ r.round }}차</span><span class="pb"><b>{{ pct(r.pSold) }}</b><i>·</i><em>{{ r.bids.toFixed(1) }}명</em></span><span class="nb">{{ r.bid50 != null ? won(r.bid50) : '—' }}</span><span class="act"><template v-if="r.act === 'fail'"><em class="fail">유찰</em></template><template v-else-if="r.act"><em>{{ r.act.bids ? `${r.act.bids}명` : '-' }}</em><b>{{ won(r.act.sold) }}</b><i>{{ r.act.rate != null ? `${(r.act.rate * 100).toFixed(1)}%` : '-' }}</i></template><template v-else><em class="none">입찰 전</em></template></span><span><span v-if="isHug(r.key)" class="bpt-hug sm" data-tip="채권자 허그(주택도시보증공사)">허그</span></span>
                   </div>
                 </div>
                 <small v-else class="bpt-at">{{ g.listed ? '경쟁↓ 없음 · 조회수 받은 사건 중 응찰확률 30% 아래 · 예상응찰 1명 아래가 없음' : '조회수받기 뒤' }}</small>
@@ -1167,10 +1170,16 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-tight .bpt-recs { gap: 1px 8px; }
 .bpt-rank { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 4px; background: #eef3ff; color: #1d4ed8; font-size: 12px; font-weight: 700; }
 .bpt-rank.one { background: #e8f7ee; color: #15803d; }
-.bpt-recs { display: grid; grid-template-columns: 52px 112px minmax(140px, 1fr) 36px 150px 104px 44px; gap: 3px 8px; align-items: center; justify-items: center; font-size: 12.5px; }   /* 말머리(hd)와 줄이 같은 칸 폭 — 세로로 맞는다 */
+.bpt-recs { display: grid; grid-template-columns: 52px 112px minmax(140px, 1fr) 36px 150px 104px 196px 44px; gap: 3px 8px; align-items: center; justify-items: center; font-size: 12.5px; }   /* 말머리(hd)와 줄이 같은 칸 폭 — 세로로 맞는다 */
 .bpt-recs .pl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .bpt-recs .nb { font-variant-numeric: tabular-nums; }
 .bpt-recs > .row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; justify-items: center; border-radius: 4px; }
+.bpt-recs .act { display: grid; grid-template-columns: 36px 100px 48px; gap: 6px; justify-items: end; font-variant-numeric: tabular-nums; }   /* 실제 응찰 · 낙찰가 · 낙찰률 — 세 열 끝자리 맞춤 */
+.bpt-recs .act em, .bpt-recs .act i { font-style: normal; color: #111827; }
+.bpt-recs .act b { font-weight: 400; color: #111827; }
+.bpt-recs .act .fail, .bpt-recs .act .none { grid-column: 1 / -1; justify-self: center; color: #6b7280; }
+.bpt-kinds { display: inline-grid; grid-template-columns: auto auto; gap: 1px 10px; text-align: left; font-variant-numeric: tabular-nums; }   /* 종류 한 줄에 하나 — 이름 왼쪽 · 숫자 오른쪽 */
+.bpt-kinds b { font-weight: 400; text-align: right; }
 .bpt-recs > .row.on { background: #e8effd; box-shadow: inset 3px 0 0 #2b6df3; }   /* 고른 사건 — 사건별 예측 표의 고른 줄과 같은 왼쪽 파란 막대 */
 /* 허그 칩(남색) — 실제 낙찰가 % 앞(허그가 직접 낙찰) · 어디로 갈까 채권자 칸에 작게(2026-11-17 사용자) */
 .bpt-tbl td .bpt-hug { display: inline-block; padding: 1px 6px; border-radius: 4px; background: #213366; color: #fff; font-size: 12px; font-weight: 700; line-height: 16px; margin-bottom: 2px; }
