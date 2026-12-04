@@ -7,6 +7,11 @@ const LINES = [];
 const log = (...a) => { const line = [new Date().toISOString().slice(11, 19), ...a].join(' '); console.log(line); if (LINES.length < 300) LINES.push(line); };
 if (!supabaseOn()) { console.error('SUPABASE_URL · SUPABASE_SECRET_KEY 없음'); process.exit(1); }
 const started = Date.now();
+// 노후도 칸(cache_docs 'bldAgeZ16')은 DB 에 두지 않는다(12-02 결정 — 칸당 약 250KB). 12-04 오전 몇 분 잘못 쌓였을 수 있어 지운다(사용자 '다 지워')
+try {
+  const r = await fetch(`${process.env.SUPABASE_URL}/rest/v1/cache_docs?collection=eq.bldAgeZ16`, { method: 'DELETE', headers: { apikey: process.env.SUPABASE_SECRET_KEY, Prefer: 'count=exact,return=minimal' } });
+  log(`노후도 칸(bldAgeZ16) 지움 — ${r.ok ? `${Number(String(r.headers.get('content-range') ?? '').split('/')[1]) || 0}개` : `실패 ${r.status}`}`);
+} catch (e) { log(`노후도 칸 지우기 실패 — ${e instanceof Error ? e.message : e}`); }
 let stat = null; let err = '';
 try {
   stat = await runBldDong({ serviceKey: process.env.DATA_GO_KR_KEY ?? '', log, force: process.env.BLD_FORCE ?? '', limitDongs: Number(process.env.BLD_DONG_LIMIT ?? 0) || 0 });
