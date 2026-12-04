@@ -1541,6 +1541,7 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-tbl th.ck-th { cursor: default; }
 .sx-tbl td.ck-td input { width: 16px; height: 16px; margin: 0; accent-color: var(--blue); cursor: pointer; vertical-align: middle; }
 .sx-tbl tbody tr[data-act="sx-row"] { cursor: pointer; }
+.sx-tbl .sx-pin { display: inline-grid; place-items: center; color: #e03e3e; }   /* 선정물건 줄 핀 */
 .sx-tbl .kind-med { display: inline-block; background: #2b6df3; color: #fff; font-size: 8.5px; padding: 1px 4px; border-radius: 3px; }   /* 중앙값 줄 — 사건번호 위 칩(경매물건 칩과 같은 꼴 · 파랑, 2026-12-04 사용자) */
 .sx-tbl tbody tr[data-act="sx-row"]:hover td { background: var(--surface-2, #f6f8fc); }
 .sx-tbl tbody tr.focus td { background: var(--blue-soft) !important; }   /* 지도와 같이 고른 지번 */
@@ -8860,7 +8861,8 @@ span.cal-day.has { cursor: help; }
     const fm = /(\d+)\s*층/.exec(it.unit || ''); const fl = fm ? `${fm[1]}층` : '-';
     const full = [it.addr, it.bld, it.unit].filter(Boolean).join(' '); const addr = esc(sxShortAddr(sxNameOf(full)));
     const won = (v) => (Number(v) > 0 ? `<td class="r num">${agWon(v)}</td>` : '<td>-</td>');
-    return `<tr class="me"><td class="ck-td"></td><td class="num me-case"><span class="kind-me">경매물건</span><span class="cno">${esc(it.caseNo)}</span></td><td class="num">${it.date ? dotDate(it.date) : '-'}</td>${won(it.apr)}${won(it.min)}${(() => {
+    /* 선정물건 줄 — 제외 칸에 핀(고정 · 빼지 못함), 사건번호 위 칩은 뺌(2026-12-04 사용자) */
+    return `<tr class="me"><td class="ck-td"><span class="sx-pin" title="선정물건" aria-label="선정물건"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M16 3a1 1 0 0 1 .7 1.7L15 6.4l2.6 4.5 1.7-.6a1 1 0 0 1 1 1.6l-3.7 3.7-.1.1L12 11.2 5.7 17.5a1 1 0 1 1-1.4-1.4l6.3-6.3-4.5-4.5.1-.1 3.7-3.7a1 1 0 0 1 1.6 1l-.6 1.7 4.5 2.6 1.7-1.7A1 1 0 0 1 16 3z"/></svg></span></td><td class="num">${esc(it.caseNo)}</td><td class="num">${it.date ? dotDate(it.date) : '-'}</td>${won(it.apr)}${won(it.min)}${(() => {
         /* 실제 매각 값만 — 이미 매각됐으면 그 사건의 실제 매각가 · 매각가율 · 응찰, 아니면 빈칸(평균으로 꾸민 예상은 안 씀, 2026-12-04 사용자) */
         const sold = sxSoldOf(it);
         return won(sold ? sold['매각가'] : 0)
