@@ -745,7 +745,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         <div class="smp-card smp-flt">
           <div class="smp-flt-chips">
             <button v-for="c in chips" :key="c.k" type="button" :class="['smp-chip', { 'smp-sel': fltOpen && sel === c.k }]" :title="c.mod ? '필터 걸림' : ''" @click="pickChip(c.k)"><span class="smp-chipt">{{ c.t }}<i v-if="c.mod" class="smp-moddot" aria-label="필터 걸림" /></span></button>
-            <button type="button" :class="['smp-fic', { 'smp-on': fltOpen }]" :aria-label="fltOpen ? '필터 닫기' : '필터 열기'" @click="toggleFlt"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /><circle cx="8" cy="6" r="2.4" fill="#fff" /><circle cx="16" cy="12" r="2.4" fill="#fff" /><circle cx="10" cy="18" r="2.4" fill="#fff" /></svg></button>
+            <button type="button" :class="['smp-fic', { 'smp-on': fltOpen }]" :aria-label="fltOpen ? '필터 닫기' : '필터 열기'" @click="toggleFlt"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /><circle cx="8" cy="6" r="2.4" fill="#fff" /><circle cx="16" cy="12" r="2.4" fill="#fff" /><circle cx="10" cy="18" r="2.4" fill="#fff" /></svg></button>
           </div>
           <div v-if="!fltOpen" class="smp-flt-view">
             <span class="smp-seg2"><button type="button" :class="{ 'smp-on': tmVal === 'price' }" @click="tmVal = 'price'">실거래가</button><button type="button" :class="{ 'smp-on': tmVal === 'unit' }" @click="tmVal = 'unit'">평단가</button></span>
@@ -776,7 +776,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
                 </div>
               </template>
             </div>
-            <div class="smp-flt-foot"><span class="smp-qn">{{ descText }}</span><button type="button" class="smp-fb" @click="resetFlt"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>초기화</button><button type="button" class="smp-fb" @click="fltOpen = false">닫기</button></div>
+            <div class="smp-flt-foot"><!-- 조건 설명 글은 뺐다(2026-12-05 사용자 '필터 내용 지워도 돼') — 필터를 열어도 박스 단추(실거래가 · 평단가 / 준공년 · 거래년 / 평 · ㎡)는 초기화 · 닫기 옆에(2026-12-05 사용자) --><span class="smp-seg2"><button type="button" :class="{ 'smp-on': tmVal === 'price' }" @click="tmVal = 'price'">실거래가</button><button type="button" :class="{ 'smp-on': tmVal === 'unit' }" @click="tmVal = 'unit'">평단가</button></span><span class="smp-seg2"><button type="button" :class="{ 'smp-on': tmYear === 'built' }" @click="tmYear = 'built'">준공년</button><button type="button" :class="{ 'smp-on': tmYear === 'deal' }" @click="tmYear = 'deal'">거래년</button></span><span class="smp-seg2"><button type="button" :class="{ 'smp-on': areaUnit === 'py' }" @click="areaUnit = 'py'">평</button><button type="button" :class="{ 'smp-on': areaUnit === 'm2' }" @click="areaUnit = 'm2'">㎡</button></span><span class="smp-qsp" /><button type="button" class="smp-fb" @click="resetFlt"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>초기화</button><button type="button" class="smp-fb" @click="fltOpen = false">닫기</button></div>
           </template>
         </div>
 
@@ -1111,9 +1111,9 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-mc-chip { height: 22px; padding: 0 8px; border-radius: 11px; background: #eaf1ff; color: #2b6df3; font-weight: 700; display: inline-flex; align-items: center; }
 .smp-mc-addr { font-size: 13px; color: #374151; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .smp-flt { overflow: hidden; }
-.smp-flt-chips { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 44px; height: 40px; }
+.smp-flt-chips { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 53px; height: 48px; }   /* 20% 키움 — 글자 17 · 높이 48 · 아이콘 26(2026-12-05 사용자) */
 .smp-flt-chips::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: #e3e8f0; z-index: 1; pointer-events: none; }   /* 아래 선은 조절 아이콘 칸까지 한 줄로 */
-.smp-fic { height: 40px; display: grid; place-items: center; border: 0; border-left: 1px solid #e3e8f0; background: transparent; color: #374151; cursor: pointer; }
+.smp-fic { height: 48px; display: grid; place-items: center; border: 0; border-left: 1px solid #e3e8f0; background: transparent; color: #374151; cursor: pointer; }
 .smp-fic.smp-on { color: #2b6df3; background: #eaf1ff; }   /* 시안 — 열렸을 때 흐린 하늘색 바탕 */
 .smp-flt-body { height: 102px; box-sizing: border-box; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .smp-hint { font-size: 12px; color: #6b7280; }
@@ -1135,6 +1135,9 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-rin i { font-style: normal; text-align: center; font-size: 13px; font-weight: 800; color: #e03e3e; }
 .smp-flt-foot { display: flex; align-items: center; gap: 6px; padding: 6px 10px 6px 14px; background: #f6f8fb; border-top: 1px solid #e3e8f0; }   /* 아래 줄은 얇게 — 설명 왼쪽, 초기화 · 닫기 붙여 오른쪽(12-03 사용자) */
 .smp-fb { flex: none; height: 28px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 10px; border: 1px solid #d5dbe6; border-radius: 6px; background: #fff; color: #4b5563; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.smp-qsp { flex: 1 1 0; }
+.smp-flt-foot .smp-seg2 button { white-space: nowrap; padding: 0 7px; }   /* 아래 줄 단추 — 한 줄로(꺾이지 않게) */
+.smp-flt-foot { gap: 5px !important; padding-left: 10px !important; }   /* 단추 줄 — 박스 단추 왼쪽, 초기화 · 닫기 오른쪽 */
 .smp-qn { flex: 1 1 0; min-width: 0; font-size: 12px; color: #6b7280; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 기준(시안) — 막대: 회색 6px 길 · 파란 채움 · 16px 파란 손잡이(흰 테), 눈금 12px */
 .smp-simbar { display: flex; flex-direction: column; gap: 4px; padding: 6px 4px 0; }
@@ -1152,10 +1155,10 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-rng2 :deep(.rib .vals) { display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px; align-items: center; gap: 2px; height: 32px; box-sizing: border-box; padding: 3px; }
 .smp-rng2 :deep(.rib .vals input.in.in) { width: 42px; padding: 0 !important; font-size: 13px !important; }
 .smp-rng2 :deep(.rib .me) { text-align: center; font-size: 13px; padding: 0; }
-.smp-chip { position: relative; height: 40px; border: 0; background: transparent; font-family: inherit; font-size: 14px; font-weight: 700; color: #18213a; cursor: pointer; }
+.smp-chip { position: relative; height: 48px; border: 0; background: transparent; font-family: inherit; font-size: 17px; font-weight: 700; color: #18213a; cursor: pointer; }
 .smp-chip.smp-sel { color: #2b6df3; }
 .smp-chipt { position: relative; }
-.smp-moddot { position: absolute; top: -2px; right: -7px; width: 6px; height: 6px; border-radius: 50%; background: #2b6df3; }   /* 바뀐 필터 표시 — 글자 폭은 그대로(흔들림 없음) */
+.smp-moddot { position: absolute; top: -2px; right: -8px; width: 7px; height: 7px; border-radius: 50%; background: #2b6df3; }   /* 바뀐 필터 표시 — 글자 폭은 그대로(흔들림 없음) */
 .smp-chip.smp-sel::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; height: 3px; background: #2b6df3; z-index: 2; }
 .smp-chip.smp-lock { color: #c3c9d4; cursor: not-allowed; }
 .smp-seg { display: flex; flex-wrap: wrap; gap: 6px; }
