@@ -323,18 +323,25 @@ const locWho = computed(() => (room.value ? String(detEngine.value!.whoTextOf(ro
 watch([() => room.value?.id, step], () => { if (step.value === 'loc') void fitWho(); }, { immediate: true });
 const locConds = computed(() => (room.value ? (room.value.conditions as string[]).join(' · ') : '방수를 고르세요'));
 type LocDeal = { kind: string; price: number; areaM2: number; contractDate: string; floor: string };
-/** 최근 매매 한 건 — 선정물건은 입지 자료에 없으면 지도 박스와 같은 자료(필터를 거친 같은 건물 매매)로(한 화면 숫자 맞추기, 12-03 · 12-04) */
+/** 최근 거래 한 건 — 지도 박스와 같은 자료(위 필터 · 기간 · 거래 종류를 거친 실거래, 제외한 줄은 뺌)만 쓴다.
+ *  예전엔 입지비교 자료(손품조사의 다른 기간 · 조건)를 먼저 써서, 기간을 바꾸면 같은 빌라가 금액 ↔ '거래없음'을 오갔다(2026-12-05 사용자) */
+const lastByJibun = computed(() => {
+  const m = new Map<string, PriceRow>(); const e = E.value; if (!e) return m;
+  ((e.kindRows ?? []) as PriceRow[]).forEach((x) => {
+    if (e.isOff(x)) return;
+    const k = x.same ? '__mine' : String(x.jibun);
+    const was = m.get(k); if (!was || x.contractDate > was.contractDate) m.set(k, x);
+  });
+  return m;
+});
 const lastSaleOf = (r: any): LocDeal | null => {
-  const d = ((r.deals ?? []) as LocDeal[]).filter((x) => x.kind !== '전세').sort((a, b) => b.contractDate.localeCompare(a.contractDate))[0];
-  if (d || !r.mine) return d ?? null;
-  // 필터를 거친 거래(지도 선정물건 박스와 같은 자료) — '같은층'이면 같은 건물도 내 층만. 걸러지지 않은 전체를 쓰면 지도는 '거래없음'인데 목록엔 다른 층 값이 나왔다(12-04 사용자)
-  const m = ((E.value?.kindRows ?? []) as PriceRow[]).filter((x) => x.same && x.group === '매매' && !E.value?.isOff(x)).sort((a, b) => b.contractDate.localeCompare(a.contractDate))[0];
-  return m ? { kind: '매매', price: m.price, areaM2: m.areaM2, contractDate: m.contractDate, floor: String(m.floorNo) } : null;
+  const x = lastByJibun.value.get(r.mine ? '__mine' : String(r.jibun));
+  return x ? { kind: x.group, price: x.price, areaM2: x.areaM2, contractDate: x.contractDate, floor: String(x.floorNo) } : null;
 };
 const locLast = (r: any) => { const d = lastSaleOf(r); if (!d) return '거래없음'; return tmVal.value === 'price' ? won(d.price) : man(d.price / (d.areaM2 / PY)); };
 /** 최근 매매가의 층(목록 '층' 칸) — 값과 같은 거래 */
 const locFloor = (r: any) => { const n = Number(String(lastSaleOf(r)?.floor ?? '').replace(/[^\d-]/g, '')); return n ? `${n}층` : '-'; };
-const locHead = computed(() => (tmVal.value === 'price' ? '최근 매매가' : '매매 평단가'));
+const locHead = computed(() => (tmVal.value === 'price' ? `최근 ${kindNow.value}가` : `${kindNow.value} 평단가`));
 const elevTx = (r: any) => { const v = E.value?.elevs?.[r.mine ? E.value?.lot : r.jibun]; return v == null ? '-' : v > 0 ? '있음' : '없음'; };   // ○ · ✕ 대신 글로(2026-12-05 사용자)
 /** 연식 — 선정물건은 입지비교 줄에 없으면 실거래 엔진의 사용승인 연도 */
 const yearOf = (r: any): number => Number(r.buildYear) || (r.mine ? Number(E.value?.me?.year) || 0 : 0);
@@ -562,46 +569,8 @@ const tilesTop = computed(() => {
     { k: '거래 회전율', v: D.value && D.value.unitsTally.ready && D.value.navStats.turnover > 0 ? `${dec1(D.value.navStats.turnover)}%` : '-', main: false },
   ];
 });
-const tilesBot = computed(() => {
-  const X = detEngine.value;
-  const eok = (w: number) => (w > 0 ? won(w) : '-');
-  if (step.value === 'adj' && X) {
-    const c = X.cmpUnitClamp as { lo: number; hi: number } | null; const t = X.totalAdj as [number, number];
-    const pt = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toFixed(1).replace(/\.0$/, '')}%`;
-    return [{ k: '보정 전', v: eok(Number(X.cmpUnitBase) || 0) }, { k: '보정률', v: t ? (t[0] === t[1] ? pt(t[0]) : `${pt(t[0])}~${pt(t[1])}`) : '-' }, { k: '보정 후', v: c ? (Math.abs(c.lo - c.hi) < 5e5 ? eok(c.lo) : `${eok2(c.lo).replace('억', '')}~${eok2(c.hi)}`) : '-' }];
-  }
-  if (step.value === 'ask' && X) {
-    const minOf = (sim: boolean) => { const n = Number(X.lowRowCountG(sim)) || 0; const xs: number[] = []; for (let i = 0; i < n; i += 1) { const v = Number(String(X.mktVal(X.lowKeyG(sim, i, 'saleAsk'))).replace(/[^\d]/g, '')); if (v > 0) xs.push(v); } return xs.length ? Math.min(...xs) : 0; };
-    const a = minOf(false); const b = minOf(true); const base = estMid.value;
-    const lo = [a, b].filter((x) => x > 0); const m = lo.length ? Math.min(...lo) : 0;
-    return [{ k: '경매빌라 호가', v: eok(a) }, { k: '유사빌라 호가', v: eok(b) }, { k: '실거래 대비', v: m && base ? `${m >= base ? '+' : '−'}${Math.abs((m / base - 1) * 100).toFixed(1)}%` : '-' }];
-  }
-  if (step.value === 'conc' && X) {
-    const q = Number(String(X.concVal('urgent', 'price')).replace(/[^\d]/g, '')) || 0; const mean = X.sonConcMean as { price: number; unit: number };
-    return [{ k: '조사 평균', v: eok(mean?.price ?? 0) }, { k: '급매가', v: eok(q) }, { k: '급매 평단가', v: q && myPy.value ? man(q / myPy.value) : '-' }];
-  }
-  if (step.value === 'price' && pTab.value === 'auc') {
-    const a = aucSum.value;
-    return [{ k: '낙찰가 대비 매도가', v: a.gain == null ? '-' : `${a.gain >= 0 ? '+' : '−'}${Math.abs(a.gain).toFixed(1)}%`, auc: true }, { k: '낙찰 → 매도 · 보유', v: `${a.n} → ${a.sold} · ${a.hold}`, auc: true }, { k: '매도까지', v: a.mo ? `평균 ${a.mo}개월` : '-', auc: true }];
-  }
-  if (step.value === 'loc') {
-    // ① 입지 — 아랫줄 세 칸은 지웠다(2026-12-05 사용자 '위 3개 빼고 밑에 3개 지워'). 점수는 위 입지 순위 옆
-    return [];
-  }
-  if (step.value === 'demand') {
-    const v = D.value?.navStats; const ready = D.value?.unitsTally?.ready;
-    return [
-      { k: `거래량 ${per.value} | 월`, v: v && v.deals > 0 ? `${v.deals.toLocaleString('ko-KR')} | ${dec1(v.monthly)}` : '-' },
-      { k: '매물율', v: v && ready && v.burden > 0 ? `${dec1(v.burden)}%` : '-' },
-      { k: '소화기간', v: v && v.clearMonths > 0 ? `${dec1(v.clearMonths)}개월` : '-' },
-    ];
-  }
-  return [
-    { k: '중간 평단가', v: medPy.value ? man(medPy.value) : '-' },
-    { k: '유사 거래', v: `${live.value.length}건` },
-    { k: '12개월 변동', v: trend.value?.pct != null ? pctTx(trend.value.pct) : '-' },
-  ];
-});
+// 아랫줄(단계 숫자) 세 칸은 모든 단계에서 지웠다 — 맞지도 않는 숫자로 헷갈린다, 정확한 값 몇 개만(2026-12-05 사용자)
+
 
 // ===== 상세 판 — 목록 · 지도에서 고른 빌라(지번). 1단계는 실거래 탭 =====
 const detailJ = ref('');
@@ -809,7 +778,6 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         <!-- 결론 칸 -->
         <div class="smp-card smp-tiles">
           <div v-for="(t, i) in tilesTop" :key="`t${i}`" :class="['smp-tile', { 'smp-main': t.main }]"><small>{{ t.k }}</small><b>{{ t.v }}</b></div>
-          <div v-for="(t, i) in tilesBot" :key="`b${i}`" :class="['smp-tile', 'smp-bot', { 'smp-auc': (t as any).auc }]"><small>{{ t.k }}</small><b>{{ t.v }}</b></div>
         </div>
 
         <!-- 단계 -->
@@ -1200,8 +1168,6 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-tile b { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .smp-tile.smp-main { background: #57a86b; color: #fff; }
 .smp-tile.smp-main small { color: #eaf7ec; }
-.smp-tile.smp-bot { background: #eef4ff; }
-.smp-tile.smp-bot small { color: #2b4fd8; }
 /* ① 입지 지도 시설 선 끝 — 손품조사 입지비교 지도(.cmp-map)와 같은 꼴 */
 .smp-map :deep(.cmp-near) { position: relative; }
 .smp-map :deep(.cmp-dot .kt-dot) { display: block; width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; background: var(--c); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(15, 23, 42, .25); }
