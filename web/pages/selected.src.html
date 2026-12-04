@@ -1386,7 +1386,8 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-wait { padding: 40px 24px; display: grid; gap: 8px; justify-items: center; text-align: center; color: var(--muted); font-size: 14px; }
 .sx-wait > b { color: var(--text); font-size: 16px; }
 /* 분석결과 — 감정가를 적으면 예상 입찰가 두 칸이 바로 바뀐다 */
-.sx-hero { padding: 16px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 3fr); gap: 12px 18px; }   /* 감정가 · 중앙값 입찰가 두 칸 + 아래 매각지표 한 줄 — 예상 입찰가(평균 · 중앙값) 두 칸은 뺌(2026-12-04 사용자) */
+.sx-hero { padding: 16px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) minmax(0, 1.5fr); gap: 12px 18px; }   /* 감정가 · 중앙값 입찰가 · 입찰 기준가 */
+.sx-bid-med .v { color: var(--text); }   /* 중앙값은 검정, 내 입찰 기준가만 빨강 */   /* 감정가 · 중앙값 입찰가 두 칸 + 아래 매각지표 한 줄 — 예상 입찰가(평균 · 중앙값) 두 칸은 뺌(2026-12-04 사용자) */
 .sx-hero > .sx-metrics { grid-column: 1 / -1; }
 .sx-hero .sx-metrics .m { gap: 0; padding: 5px 12px; }
 .sx-hero .sx-metrics .k { font-size: 12px; }
@@ -1418,14 +1419,17 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-bid .r { font-size: 12px; color: var(--muted); }   /* 감정가 칸 아래 안내(12)와 같은 줄 */
 /* 중앙값 입찰가(2026-12-04) — 왼쪽 고르기 · 적는 칸(이름 칸 폭 하나로 같은 x), 오른쪽 결과. 값이 바뀌어도 폭 그대로 */
 .sx-mb { padding: 16px; display: grid; gap: 10px; }
-.sx-mb-g { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; }   /* 중앙값 · 입찰 기준가 · 실제 낙찰가 세 칸(2026-12-04) */
+.sx-mb-g { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: start; }   /* 왼쪽 비용 → 세금 · 수익 한 줄로 쭉 · 오른쪽 입찰 기준가 → 실제 낙찰가(2026-12-04 사용자 '일렬로 왼쪽에') */
+.sx-mb-side { display: grid; gap: 18px; align-content: start; padding-left: 24px; border-left: 1px solid var(--line); }
+.sx-mb-side > .sx-mb-o { padding-left: 0; border-left: 0; }
+.sx-mb-side > .sx-mb-a { padding-top: 16px; border-top: 1px solid var(--line); }
 .sx-mb-med .v.sx-mb-medv { color: var(--text); }   /* 중앙값은 검정 — 내 입찰 기준가(빨강)와 구분 */
-.sx-mb-g > .sx-mb-o:first-child { padding-left: 0; border-left: 0; }
+
 .sx-mb-plain { font-size: 13px; color: var(--text); }
 .sx-mb-in input::placeholder, .sx-pf-p input::placeholder { color: var(--faint, #b3bbc9); }   /* 칸 안 한글 안내는 흐린 회색 */   /* 적는 칸 · 입찰 기준가 · 실제 낙찰가(2026-12-04) */
 .sx-mb-a .v { color: var(--text); }
 /* 비용 · 세금(수익분석과 같은 칸) — 위 세 칸 아래 두 칸 */
-.sx-pf { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.sx-pf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }   /* 비용 위 · 세금 · 수익 아래 */
 .sx-pf-h { margin: 0 0 6px; font-size: 15px; font-weight: 800; color: var(--text); }
 .sx-pf-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) 84px 150px; align-items: center; gap: 8px; min-height: 32px; border-bottom: 1px solid var(--card-line); font-size: 13px; }
 .sx-pf-row.sum, .sx-pf-row.net { border-bottom: 0; font-weight: 700; }
@@ -1730,7 +1734,7 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
   .sx-main { grid-template-columns: minmax(0, 1fr); }
   .sx-filters { position: static; }
   .sx-hero { grid-template-columns: minmax(0, 1fr); }
-  .sx-mb-g { grid-template-columns: minmax(0, 1fr); }
+  .sx-mb-g { grid-template-columns: minmax(0, 1fr); } .sx-mb-side { padding-left: 0; border-left: 0; padding-top: 16px; border-top: 1px solid var(--line); }
   .sx-mb-o { padding-left: 0; padding-top: 14px; border-left: 0; border-top: 1px solid var(--line); }
   .sx-pf { grid-template-columns: minmax(0, 1fr); }
   .sx-bid { padding-left: 0; padding-top: 14px; border-left: 0; border-top: 1px solid var(--line); }
@@ -8649,15 +8653,22 @@ span.cal-day.has { cursor: help; }
     const s = c.s;
     const seg = (act, list, cur, fmt) => `<div class="sx-seg sm" role="group">${list.map((v) => `<button type="button" class="${cur === v ? 'on' : ''}" data-act="${act}" data-v="${v}">${fmt(v)}</button>`).join('')}</div>`;
     const inp = (id, v, ph, unit) => `<span class="sx-mb-in"><input id="${id}" class="num" inputmode="${unit === '%' ? 'decimal' : 'numeric'}" autocomplete="off" placeholder="${ph}" value="${esc(v)}"><em>${unit}</em></span>`;
-    return `<section class="sx-card sx-mb" id="sxMb" aria-label="중앙값 입찰가"><h3 class="sx-sec">중앙값 입찰가</h3><div class="sx-mb-g"><div class="sx-mb-o sx-mb-med" id="sxMbM">${sxMbMedHtml(c)}</div><div class="sx-mb-o" id="sxMbO">${sxMbOutHtml(c)}</div><div class="sx-mb-o sx-mb-a" id="sxMbA">${sxMbActHtml(c)}</div></div>${sxPfHtml(c)}</section>`;
+    return `<section class="sx-card sx-mb" id="sxMb" aria-label="입찰가 상세"><h3 class="sx-sec">입찰가 상세</h3><div class="sx-mb-g">${sxPfHtml(c)}<div class="sx-mb-side"><div class="sx-mb-o" id="sxMbO">${sxMbOutHtml(c)}</div><div class="sx-mb-o sx-mb-a" id="sxMbA">${sxMbActHtml(c)}</div></div></div></section>`;
   }
   /* 내비게이터 칸 — 입찰 기준가 숫자만 크게, 아래 한 줄은 사례 · 중간 매각가율(적는 칸은 아래 상자) */
+  /* 내비게이터 입찰 기준가 칸(2026-12-04 사용자) — 예상 매도가 − 필요경비 − 세금 − 목표 순이익 */
+  function sxMbBidHeroHtml(c) {
+    if (!c) return '<span class="sx-vrow"><span class="v num">-</span></span>';
+    const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
+    return `<span class="sx-vrow"><span class="v num">${c.bid != null ? won(c.bid) : '-'}</span>${c.bid != null ? `<button type="button" class="sx-copy" data-act="sx-bid-copy" data-v="${Math.round(c.bid)}" aria-label="입찰 기준가 복사"${tip('일의 자리까지 복사')}>${I.copy}</button>` : ''}</span>`
+      + `<span class="r">${c.bid != null ? `${won(c.sale)}에 팔아 ${won(c.goal)} 남길 때 · 중앙값보다 ${won(Math.abs(c.bid - c.base))} ${c.bid >= c.base ? '높음' : '낮음'}` : '아래 예상 매도가를 적으면 계산합니다'}</span>`;
+  }
   function sxMbHeroHtml(c) {
     /* 내비게이터 — 필터에 걸린 사례 중앙값(감정가 × 중앙값 매각가율)을 먼저 크게, 아래 줄에 입찰 기준가(2026-12-04 사용자 '중앙값 먼저') */
     if (!c) return '<span class="sx-vrow"><span class="v num">-</span></span>';
     const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
     return `<span class="sx-vrow"><span class="v num">${c.base != null ? won(c.base) : '-'}</span>${c.base != null ? `<button type="button" class="sx-copy" data-act="sx-bid-copy" data-v="${Math.round(c.base)}" aria-label="중앙값 복사"${tip('일의 자리까지 복사')}>${I.copy}</button>` : ''}</span>`
-      + `<span class="r">${c.n.toLocaleString('ko-KR')}건 · 중앙값 ${sxPct(c.med)}${c.n < 5 ? ' · 사례적음' : ''} · 입찰 기준가 ${c.bid != null ? won(c.bid) : '예상 매도가 넣으면'}</span>`;
+      + `<span class="r">필터 결과 ${c.n.toLocaleString('ko-KR')}건 · 중앙값 ${sxPct(c.med)}${c.n < 5 ? ' · 사례적음' : ''}</span>`;
   }
   function sxMbPaint() {
     const c = sxMbCalc(); if (!c) return;
@@ -8666,6 +8677,7 @@ span.cal-day.has { cursor: help; }
     const ea = $('sxMbA'); if (ea) ea.innerHTML = sxMbActHtml(c);
     sxPfFill(c);
     const h = $('sxMbH'); if (h) h.innerHTML = sxMbHeroHtml(c);
+    const hb = $('sxMbB'); if (hb) hb.innerHTML = sxMbBidHeroHtml(c);
   }
   /* 매각가율 분포 — 5% 구간 막대, 100% 이상은 강조색. 평균(실선) · 중앙값(점선) */
   function sxChart(st) {
@@ -9099,7 +9111,8 @@ span.cal-day.has { cursor: help; }
     const radTx = me ? `${me.caseNo} 둘레 ${SXM.radius >= 1000 ? `${SXM.radius / 1000}km` : `${SXM.radius}m`}` : '지역 전체';
     const hero = `<section class="sx-card sx-hero" aria-label="분석결과"><div class="sx-where"><h2>${esc(where)} · ${esc(q.kind || '전체')}${S.route === 'market' && saleMode === 'region' && sxRef ? '<button type="button" class="sx-refx" data-act="sx-ref-clear">기준 해제 ×</button>' : ''}</h2><span>${esc([radTx, conds].filter(Boolean).join(' · '))}</span></div>`
       + `<div class="sx-my"><label for="sxMy">${me && me.__ref ? '기준물건 감정가' : !me && S.route === 'market' && saleMode === 'region' ? '감정가' : '경매물건 감정가'}</label><input id="sxMy" class="num" inputmode="numeric" autocomplete="off" placeholder="감정가 입력" value="${esc(SX.my || '')}"${me && !me.__ref && me.apr > 0 ? ' readonly' : ''}><small>${me && me.__ref ? '표 · 지도에서 고른 기준물건의 감정가입니다' : me ? '사건 고정카드에서 자동으로 입력합니다' : '직접 넣거나, 표 · 지도에서 기준물건을 고르면 들어갑니다'}</small></div>`
-      + `<div class="sx-bid sx-bid-mb"><span class="k">중앙값 입찰가</span><span class="sx-mbh" id="sxMbH">${sxMbHeroHtml(sxMbCalc())}</span></div>`
+      + `<div class="sx-bid sx-bid-mb sx-bid-med"><span class="k">중앙값 입찰가</span><span class="sx-mbh" id="sxMbH">${sxMbHeroHtml(sxMbCalc())}</span></div>`
+      + `<div class="sx-bid sx-bid-mb"><span class="k">입찰 기준가</span><span class="sx-mbh" id="sxMbB">${sxMbBidHeroHtml(sxMbCalc())}</span></div>`
       + `${st.n ? `<div class="sx-metrics" aria-label="유사물건 매각지표">${sxMetricsHtml(st)}</div>` : ''}</section>`;   /* 매각지표 8칸은 따로 상자 없이 내비게이터 둘째 줄로(2026-12-04 사용자) */   /* 평균 매각평당가 칸은 뺌 — 사례 건물 수준 따라 흔들려 지표로 안 씀(2026-11-17 사용자) */
     /* 0건 — 조회는 됐는데 아무것도 안 나오면 눌리지 않은 것처럼 보였다(2026-11-08). 왜 0건인지 적고, 조건을 바꿀 수 있게 지도 칸(검색 띠 · 아래 줄)은 그대로 */
     if (!st.n) {
