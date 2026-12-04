@@ -1536,7 +1536,7 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-tbl th.ck-th { cursor: default; }
 .sx-tbl td.ck-td input { width: 16px; height: 16px; margin: 0; accent-color: var(--blue); cursor: pointer; vertical-align: middle; }
 .sx-tbl tbody tr[data-act="sx-row"] { cursor: pointer; }
-.sx-medchip { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--blue, #2b6df3); border-radius: 4px; color: var(--blue, #2b6df3); font-size: 12px; font-weight: 700; line-height: 18px; vertical-align: 1px; }   /* 중앙값 줄 표시 */
+.sx-tbl .kind-med { display: inline-block; background: #2b6df3; color: #fff; font-size: 8.5px; padding: 1px 4px; border-radius: 3px; }   /* 중앙값 줄 — 사건번호 위 칩(경매물건 칩과 같은 꼴 · 파랑, 2026-12-04 사용자) */
 .sx-tbl tbody tr[data-act="sx-row"]:hover td { background: var(--surface-2, #f6f8fc); }
 .sx-tbl tbody tr.focus td { background: var(--blue-soft) !important; }   /* 지도와 같이 고른 지번 */
 .sx-tbl tbody tr.focus td:first-child { box-shadow: inset 3px 0 0 var(--blue); }
@@ -8762,7 +8762,7 @@ span.cal-day.has { cursor: help; }
     const m2 = Number(r['전용면적']);
     const same = lot && agLotOf(r['소재지']) === lot;   /* 고정카드 물건과 같은 지번(같은 건물) 매각 */
     const rateV = Number(r['매각가율']);
-    const rate = rateV > 0 ? `<span class="sx-rate ${rateV >= 1 ? 'hi' : rateV < 0.75 ? 'lo' : ''}">${(rateV * 100).toFixed(1)}%</span>${SX_MEDSET.has(r) ? '<span class="sx-medchip">중앙값</span>' : ''}` : '-';
+    const rate = rateV > 0 ? `<span class="sx-rate ${rateV >= 1 ? 'hi' : rateV < 0.75 ? 'lo' : ''}">${(rateV * 100).toFixed(1)}%</span>` : '-';
     const int = (v, u) => (v != null && v !== '' && Number.isFinite(Number(v)) ? `${Math.round(Number(v))}${u}` : '-');
     const by = agBuiltYear(r); const ym = String(r['건축연월'] || '').trim();
     const built = ym && ym !== 'nan' ? esc(ym) : (by ? String(by) : '-');
@@ -8772,7 +8772,7 @@ span.cal-day.has { cursor: help; }
     const won = (v) => (Number(v) > 0 ? `<td class="r num">${agWon(v)}</td>` : '<td>-</td>');
     const off = sxIsOff(r); const rk = sxRowKey(r); const lk = sxLotKey(r['소재지']);
     /* 줄을 누르면 지도의 그 지번 점을 고른다(다시 누르면 풀림) — 지도에서 점을 눌러도 이 줄들이 같이 골라진다 */
-    return `<tr class="${[same ? 'lot' : '', off ? 'off' : '', (same ? SXG.meOpen : lk && SXG.focus === lk) ? 'focus' : ''].filter(Boolean).join(' ')}" data-act="sx-row" data-v="${esc(lk)}" data-r="${esc(rk)}"><td class="ck-td"><input type="checkbox" data-act="sx-drop" data-v="${esc(rk)}" ${off ? 'checked' : ''} aria-label="${esc(String(r['사건번호'] || ''))} 제외"></td><td class="num">${esc(String(r['사건번호'] || '-'))}</td><td class="num">${agDate(r['매각일'])}</td>${won(r['감정가'])}${won(r['최저가'])}${won(r['매각가'])}${won(sxPerPy(r))}`
+    return `<tr class="${[same ? 'lot' : '', off ? 'off' : '', (same ? SXG.meOpen : lk && SXG.focus === lk) ? 'focus' : ''].filter(Boolean).join(' ')}" data-act="sx-row" data-v="${esc(lk)}" data-r="${esc(rk)}"><td class="ck-td"><input type="checkbox" data-act="sx-drop" data-v="${esc(rk)}" ${off ? 'checked' : ''} aria-label="${esc(String(r['사건번호'] || ''))} 제외"></td>${SX_MEDSET.has(r) ? `<td class="num me-case"><span class="kind-med">중앙값</span><span class="cno">${esc(String(r['사건번호'] || '-'))}</span></td>` : `<td class="num">${esc(String(r['사건번호'] || '-'))}</td>`}<td class="num">${agDate(r['매각일'])}</td>${won(r['감정가'])}${won(r['최저가'])}${won(r['매각가'])}${won(sxPerPy(r))}`
       + `<td>${rate}</td><td class="num">${int(r['유찰회수'], '회')}</td><td class="num">${int(r['응찰자수'], '명')}</td>`
       + `${sxAreaCell(m2, full, /아파트/.test(String(r['종류'] || '')))}${sxElevCell(full)}<td class="num">${built}</td><td class="num">${age}</td>${sxDistCell(full)}<td class="num">${fl}</td><td class="l" data-tip="${esc(full)}" data-tip-pos="right"><div class="sx-addr"><span class="addr">${addr || '-'}</span>${same ? '<span class="chips"><span class="same">경매지번</span></span>' : ''}</div></td></tr>`;
   }
