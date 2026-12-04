@@ -823,7 +823,7 @@ onBeforeUnmount(() => {
 :global(.kt-near) { background: #fff; border: 1.5px solid var(--c); color: var(--c); border-radius: 6px; padding: 2px 7px; font-size: 11.5px; font-weight: 700; white-space: nowrap; box-shadow: 0 1px 4px rgba(17, 24, 39, .15); }
 .kt-nearpop { display: grid; gap: 6px; min-width: 170px; }
 .kt-nearpop b { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
-.kt-nearpop .kt-x { width: 22px; height: 22px; border: 0; background: none; color: #6b7280; cursor: pointer; }
+.kt-nearpop .kt-x, .kt-slope .kt-x { flex: none; width: 16px; height: 16px; min-height: 0; padding: 0; display: grid; place-items: center; border: 0; border-radius: 4px; background: none; box-shadow: none; font-size: 10px; line-height: 1; color: #6b7280; cursor: pointer; }   /* 닫기 — 노후 · 경사 · 학원 · 상권 범례 · 주변 상자 모두 같은 회색 ✕, 30% 작게(2026-12-05 사용자 '우리 쓰는 걸로' · '일괄') */
 .kt-nr { display: flex; gap: 2px; padding: 2px; border-radius: 7px; background: #f1f4f9; }
 .kt-nr button { flex: 1; height: 24px; border: 0; border-radius: 5px; background: none; font: inherit; font-size: 12px; color: #6b7280; cursor: pointer; }
 .kt-nr button.on { background: #fff; color: #2b6df3; font-weight: 700; box-shadow: inset 0 0 0 1px #2b6df3; }
