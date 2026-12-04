@@ -8442,19 +8442,20 @@ span.cal-day.has { cursor: help; }
     && String(r['매각일'] || '').replace(/\./g, '-').slice(0, 10) >= cut
     && (!(area > 0) || (Number(r['전용면적']) > 0 && Math.abs(Number(r['전용면적']) - area) <= area * pct + 1e-9)));
   const SX_MB_M = [3, 6, 12]; const SX_MB_P = [5, 10, 20];
-  const SX_PF_DEF = '9,000,000';   /* 수리비 · 광고비 기본값(2026-12-04 사용자) */
+  const SX_PF_DEF = '9,000,000';
+  const SX_GOAL_DEF = '10,000,000';   /* 목표 순이익(세후) 기본값 — 사용자가 고칠 수 있다 */   /* 수리비 · 광고비 기본값(2026-12-04 사용자) */
   const sxMbId = (me) => (me ? (me.__ref ? `ref.${me.caseNo}` : String(me.id)) : 'none');
   const sxMbKey = (me) => `ta.web.sale.mb.${sxMbId(me)}`;
   let SXMB = null;
   const sxMbState = (me) => {
     const id = sxMbId(me); if (SXMB && SXMB.id === id) return SXMB;
     let s = {}; try { s = JSON.parse(localStorage.getItem(sxMbKey(me)) || '{}') || {}; } catch (e) { s = {}; }
-    const v2 = s.v === 2;   /* 비용 · 세금 칸을 더한 판(2026-12-04) — 그 전 저장분은 수리비 · 광고비 기본값 9,000,000원을 깐다 */
+    const v2 = s.v === 2 || s.v === 3;   /* 비용 · 세금 칸을 더한 판(2026-12-04) — 그 전 저장분은 수리비 · 광고비 기본값 9,000,000원을 깐다 */
     SXMB = { id, m: SX_MB_M.includes(s.m) ? s.m : 3, p: SX_MB_P.includes(s.p) ? s.p : 10, mg: s.mg || '', rp: v2 ? (s.rp ?? '') : (s.rp || SX_PF_DEF), add: s.add || '', u: s.u === '%' ? '%' : '원',
-      sale: s.sale || '', loanP: s.loanP ?? '', acqP: s.acqP ?? '1.1', legalP: s.legalP ?? '0.5', midP: s.midP ?? '', intP: s.intP ?? '', brkP: s.brkP ?? '', ev: s.ev || '', ad: v2 ? (s.ad ?? '') : SX_PF_DEF, goal: s.goal || '' };
+      sale: s.sale || '', loanP: s.loanP ?? '', acqP: s.acqP ?? '1.1', legalP: s.legalP ?? '0.5', midP: s.midP ?? '', intP: s.intP ?? '', brkP: s.brkP ?? '', ev: s.ev || '', ad: v2 ? (s.ad ?? '') : SX_PF_DEF, goal: s.v === 3 ? (s.goal ?? '') : SX_GOAL_DEF };   /* 목표 순이익 기본 10,000,000원(2026-12-04 사용자) — 고치면 그 값 */
     return SXMB;
   };
-  const sxMbSave = () => { const me = sxMe(); const s = sxMbState(me); try { localStorage.setItem(sxMbKey(me), JSON.stringify({ v: 2, m: s.m, p: s.p, mg: s.mg, rp: s.rp, add: s.add, u: s.u, sale: s.sale, loanP: s.loanP, acqP: s.acqP, legalP: s.legalP, midP: s.midP, intP: s.intP, brkP: s.brkP, ev: s.ev, ad: s.ad, goal: s.goal })); } catch (e) { /* 그만 */ } };
+  const sxMbSave = () => { const me = sxMe(); const s = sxMbState(me); try { localStorage.setItem(sxMbKey(me), JSON.stringify({ v: 3, m: s.m, p: s.p, mg: s.mg, rp: s.rp, add: s.add, u: s.u, sale: s.sale, loanP: s.loanP, acqP: s.acqP, legalP: s.legalP, midP: s.midP, intP: s.intP, brkP: s.brkP, ev: s.ev, ad: s.ad, goal: s.goal })); } catch (e) { /* 그만 */ } };
   /* 셈 — 화면과 따로(시험하기 쉽게) */
   /* 기준물건의 실제 매각 — 표에서 고른 매각사례면 그 줄, 선정물건이면 모은 매각사례에서 같은 사건번호(연도-번호)로 찾는다(2026-12-04 사용자 '실제 낙찰가 안 들어와').
      같은 사건이 여럿이면 매각가가 있는 가장 늦은 매각일 */
@@ -8513,7 +8514,7 @@ span.cal-day.has { cursor: help; }
         + led('', '예상 매도가', '', won(c.sale))
         + led('−', '필요경비', '아래 비용 01 ~ 09', c.bid != null ? won(c.cost) : '-')
         + led('−', '세금', '사업소득세 + 지방세', c.bid != null ? won(c.tax) : '-')
-        + led('−', '세후 순이익', c.goal > 0 ? `목표 ${won(c.goal)}` : '목표 안 적음 = 본전', c.bid != null ? won(c.afterAct) : '-')
+        + led('−', '세후 순이익', c.goal > 0 ? `목표 ${won(c.goal)}` : '목표 0원 = 본전', c.bid != null ? won(c.afterAct) : '-')
         + led('=', '입찰 기준가', c.bid == null ? '목표 순이익을 낼 수 없습니다' : '', c.bid != null ? won(c.bid) : '-', 'eq')
         + `</div>`;
     const cmp = c.base != null ? `중앙값 기준선(남들이 쓰는 값) ${won(c.base)}${c.bid != null ? ` · 입찰 기준가가 ${won(Math.abs(c.bid - c.base))} ${c.bid >= c.base ? '높음' : '낮음'}` : ''}` : '';
@@ -8575,7 +8576,7 @@ span.cal-day.has { cursor: help; }
       + `<small class="sx-mb-hint">입찰 기준가 = 예상 매도가 − 필요경비(01~09) − 세금 − 목표 순이익</small></section>`
       + `<section class="sx-pf-c"><h4 class="sx-pf-h">세금 · 수익</h4>`
       + `<div class="sx-pf-row"><span class="sx-pf-k">예상 매도가</span><span class="sx-pf-d">입찰 기준가 계산의 시작</span><span class="sx-pf-p"></span>${win('sale', s.sale, '예상 매도가 입력')}</div>`
-      + `<div class="sx-pf-row"><span class="sx-pf-k">목표 순이익</span><span class="sx-pf-d">세후 · 안 적으면 0원(본전)</span><span class="sx-pf-p"></span>${win('goal', s.goal, '목표 순이익 입력')}</div>`
+      + `<div class="sx-pf-row"><span class="sx-pf-k">목표 순이익</span><span class="sx-pf-d">세후 · 기본 10,000,000원</span><span class="sx-pf-p"></span>${win('goal', s.goal, '목표 순이익 입력')}</div>`
       + `<div class="sx-pf-out" id="sxPfO">${sxPfOutHtml(f)}</div>`
       + `</section></div>`;
   }
