@@ -9507,6 +9507,8 @@ span.cal-day.has { cursor: help; }
       : (st0.message || (busy && target) || (paused ? '대기 중입니다. 실행을 누르면 다시 명령을 받습니다.' : ready ? '대기 중입니다.' : '브라우저열기를 누르면 MyAgent 컴퓨터에 크롬이 열립니다.'));
     if (!qVerOk && AG.queue.length) msg = `읍면동 수집은 새 MyAgent(2026.11.01-7 이상)에서 됩니다. 지금 ${s.version || '예전 버전'}.`;
     if (AG.note && Date.now() - AG.noteAt < 5000) msg = AG.note;
+    /* 응찰 채우기 — '응찰 채우는 중: 220건 중 3건'(몇 건 중 몇 건, 2026-12-05 사용자). 마이가 보낸 글 꼴과 상관없이 숫자로 */
+    else if (online && enr && pr && /^응찰 채우는 중/.test(String(msg))) msg = `응찰 채우는 중: ${Number(pr.n).toLocaleString('ko-KR')}건 중 ${Number(pr.i).toLocaleString('ko-KR')}건`;
     /* 자동 일 머리말(마이 run_tag — '2026.12.03 매각분 · ' 등)은 파랑 굵게 앞에, 나머지 받는 곳은 아래 숫자 줄로 */
     const tagM = AG_TAG_RE.exec(target);
     const fresh = AG.note && Date.now() - AG.noteAt < 5000;
@@ -9514,7 +9516,7 @@ span.cal-day.has { cursor: help; }
     const tgRest = tagM ? tagM[2] : target;
     const pct = pr ? Math.min(100, Math.round((pr.i / pr.n) * 100)) : 0;
     const tgShow = tgRest && !String(st0.message || '').includes(tgRest) ? tgRest : '';
-    const nLine = pr ? `${enr ? '응찰 ' : ''}${Number(pr.i).toLocaleString('ko-KR')} / ${Number(pr.n).toLocaleString('ko-KR')}${unit}${tgShow ? ` · ${esc(tgShow)}` : ''}`
+    const nLine = pr ? `${enr ? `응찰 ${Number(pr.n).toLocaleString('ko-KR')}건 중 ${Number(pr.i).toLocaleString('ko-KR')}` : `${Number(pr.i).toLocaleString('ko-KR')} / ${Number(pr.n).toLocaleString('ko-KR')}`}${unit}${tgShow ? ` · ${esc(tgShow)}` : ''}`
       : (tgShow && st0.message ? esc(tgShow) : '&nbsp;');
     const mai = `<section class="dc-card dc-mai" aria-label="MyAgent 상태"><div class="dc-who"><span class="dc-dot ${!online ? 'off' : paused ? 'warn' : busy ? 'run' : 'ok'}" aria-hidden="true"></span><span class="dc-name">MyAgent${ver}</span>${chip}${info}</div>`
       + `<div class="dc-now" role="status" aria-live="polite"><div class="dc-what"><span>지금 하는 일</span>${msgHtml}</div><div class="dc-bar"><i style="width:${pct}%"></i></div><div class="dc-n">${nLine}</div></div>`
