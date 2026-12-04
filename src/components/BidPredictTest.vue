@@ -155,7 +155,7 @@ const dayRounds = computed(() => (parseViewLines(viewsText.value).length ? [] : 
 const useHits = computed(() => dayRounds.value.length > 0);
 /** 그날 이전 회차로만 배운 규칙(누적 조회수 + 마지막 7일 + 회차) */
 /** 조회 기간 — 예측에 쓰는 과거 사례를 고른 날 기준 최근 N개월로(0 = 있는 만큼 전부). 기본 1년(2026-12-04 사용자) */
-const winM = ref<number>((() => { try { const v = Number(localStorage.getItem('ta.bp.win')); return [6, 12, 0].includes(v) && localStorage.getItem('ta.bp.win') !== null ? v : 12; } catch { return 12; } })());
+const winM = ref<number>((() => { try { const v = Number(localStorage.getItem('ta.bp.win')); return [6, 12, 24].includes(v) ? v : 12; } catch { return 12; } })());   /* 6개월 · 1년 · 2년(매각사례는 2년치만 쓴다, 2026-12-04 사용자) */
 watch(winM, (v) => { try { localStorage.setItem('ta.bp.win', String(v)); } catch { /* 이 창에서만 */ } });
 const winFrom = computed(() => { if (!winM.value || !dayDate.value) return ''; const d = new Date(`${dayDate.value}T00:00:00`); d.setMonth(d.getMonth() - winM.value); const z = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; });
 const inWin = (date: string) => !winFrom.value || String(date).replace(/\./g, '-').slice(0, 10) >= winFrom.value;
@@ -338,6 +338,9 @@ const dayItem = (d: DayRow): Item => {
   const round = Math.max(0, n - 1);
   return { ...base, failed: true, target: { round, appr: d.appr, min: Math.round(d.appr * 0.7 ** round / 1000) * 1000, area: d.area, year: null, floor, date: dayDate.value, dong: dongOf(d.addr) }, result: { sold: 0, bids: 0, second: 0 } };
 };
+/** 예측에 쓰는 자료 상자 접기 — 처음엔 접어 둔다 */
+const srcFold = ref((() => { try { return localStorage.getItem('ta.bp.srcfold') !== '0'; } catch { return true; } })());
+watch(srcFold, (v) => { try { localStorage.setItem('ta.bp.srcfold', v ? '1' : '0'); } catch { /* 이 창에서만 */ } });
 /** 어디로 갈까 접기 — 이 브라우저에 남긴다(2026-12-04 사용자) */
 const goFold = ref((() => { try { return localStorage.getItem('ta.bp.gofold') === '1'; } catch { return false; } })());
 watch(goFold, (v) => { try { localStorage.setItem('ta.bp.gofold', v ? '1' : '0'); } catch { /* 이 창에서만 */ } });
@@ -768,7 +771,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
             <label>시도<select v-model="selSido" aria-label="시도"><option value="" disabled>시도 선택</option><option v-for="x in sidoOpts" :key="x" :value="x">{{ x }}</option></select></label>
             <label>시군구<select v-model="selSgg" aria-label="시군구" :disabled="!selSido"><option value="" disabled>시군구 선택</option><option v-for="x in sggOpts" :key="x" :value="x">{{ x }}</option></select></label>
             <label>읍면동<select v-model="dongFilter" aria-label="읍면동" :disabled="!selSgg"><option value="" disabled>읍면동 선택</option><option v-for="x in dongOptsSel" :key="x" :value="x">{{ x }}</option></select></label>
-            <div class="bpt-regrow"><span class="k">조회기간</span><span class="bpt-winseg" role="radiogroup" aria-label="조회 기간"><button v-for="[v, t] in ([[6, '6개월'], [12, '1년'], [0, '전체']] as const)" :key="v" type="button" role="radio" :aria-checked="winM === v" :class="{ on: winM === v }" @click="winM = v">{{ t }}</button></span></div>
+            <div class="bpt-regrow"><span class="k">조회기간</span><span class="bpt-winseg" role="radiogroup" aria-label="조회 기간"><button v-for="[v, t] in ([[6, '6개월'], [12, '1년'], [24, '2년']] as const)" :key="v" type="button" role="radio" :aria-checked="winM === v" :class="{ on: winM === v }" @click="winM = v">{{ t }}</button></span></div>
             <div class="bpt-regrow"><span class="k"></span><small class="bpt-wininfo">{{ winInfo }}{{ winFrom ? ` · ${winFrom.replace(/-/g, '.')}부터` : '' }}</small></div>
           </div>
           <p v-if="hitInfo" class="bpt-sub bpt-kv"><span class="k">조회수</span><InfoTip v-if="hitDocs.length" :rows="HIT_TIP" align="start">{{ hitInfo }}</InfoTip><template v-else>{{ hitInfo }}</template></p>
@@ -1007,6 +1010,27 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
         <p class="bpt-sub">{{ grade.from }} ~ {{ grade.to }} · 기일 {{ grade.days.length }}개 · 줄 누르면 그날 사건별 예측 · 실제응찰을 알아도 낙찰가 차이 약 7%(1등 금액은 사람마다 다름)</p>
       </template>
     </section>
+
+    <!-- 예측에 쓰는 자료 — 운영진용 정리(2026-12-04 사용자). 접어 두고 필요할 때 펼친다 -->
+    <section :class="['bpt-card', 'bpt-src', { fold: srcFold }]">
+      <div class="bpt-go-h"><h3 class="bpt-h3">예측에 쓰는 자료 <small>어디서 받아 무엇에 쓰나</small></h3><button type="button" class="bpt-go-x" :aria-expanded="!srcFold" :aria-label="srcFold ? '펼치기' : '접기'" @click="srcFold = !srcFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="srcFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></div>
+      <div v-if="!srcFold" class="bpt-tbl-wrap">
+        <table class="bpt-tbl bpt-srctbl">
+          <colgroup><col style="width: 180px" /><col style="width: 300px" /><col /><col style="width: 120px" /></colgroup>
+          <thead><tr><th>자료</th><th>받는 곳</th><th>쓰는 곳</th><th>기간</th></tr></thead>
+          <tbody>
+            <tr><td>매각사례</td><td>MyAgent 인근매각사례 → DB(공용 매각 자료)</td><td>낙찰가 · 낙찰가율 예측, 실제 낙찰가 · 응찰 칸</td><td>조회기간</td></tr>
+            <tr><td>사건 조회수 차트</td><td>MyAgent 조회수(동 단위) → DB</td><td>응찰확률 · 예상 응찰자 · 매각 · 유찰 확률, 회차 결과</td><td>조회기간</td></tr>
+            <tr><td>기일목록</td><td>MyAgent 기일목록(법원 · 계) → DB</td><td>그날 사건 목록 · 감정가 · 최저가 · 상태 · 차수</td><td>고른 날</td></tr>
+            <tr><td>달력 숫자</td><td>MyAgent(탱크 달력) → DB</td><td>날마다 법원 물건 수 · 경쟁↓ 수 · 어디로 갈까</td><td>고른 달</td></tr>
+            <tr><td>채권자 · 낙찰자 · 2등</td><td>사건 조회수 차트 문서</td><td>허그 표시, 허그 낙찰이면 2등을 실질 낙찰가로</td><td>-</td></tr>
+            <tr><td>건축물대장</td><td>공공데이터 건축HUB → DB(동 묶음)</td><td>엘베 · 세대수 덧붙임 계산(낙찰가 · 응찰 인원), 연식 · 건물명</td><td>-</td></tr>
+            <tr><td>수익분석</td><td>선정물건 수익분석(확정안, 없으면 A안)</td><td>손익분기 입찰가 선(매도가 − 필요경비)</td><td>-</td></tr>
+            <tr><td>권리분석</td><td>선정물건 권리분석(대항력 임차인)</td><td>인수 보증금만큼 입찰가를 낮춤</td><td>-</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </div>
 </template>
 
@@ -1121,7 +1145,10 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-go .bpt-ttl { text-align: left; }
 .bpt-go-x { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; color: #6b7280; cursor: pointer; padding: 0; }
 .bpt-go-x:hover { border-color: #2b6df3; color: #2b6df3; }
-.bpt-go.fold > :not(.bpt-go-h) { display: none; }   /* h3 기본 여백(위아래 16px)을 걷어 다른 상자 제목과 같은 간격(2026-11-17 사용자) */
+.bpt-go.fold > :not(.bpt-go-h) { display: none; }
+.bpt-src .bpt-go-h .bpt-h3 { margin: 0; text-align: left; }
+.bpt-srctbl th, .bpt-srctbl td { text-align: left; vertical-align: middle; }   /* 글 칸 — 머리 · 내용 모두 왼쪽 */
+.bpt-srctbl td { white-space: normal; }   /* h3 기본 여백(위아래 16px)을 걷어 다른 상자 제목과 같은 간격(2026-11-17 사용자) */
 .bpt-go .bpt-ttl small { font-size: 12px; font-weight: 400; color: #6b7280; margin-left: 8px; }
 .bpt-recs .pb { display: grid; grid-template-columns: 36px 16px 44px; align-items: baseline; font-variant-numeric: tabular-nums; }   /* 응찰확률 · 예상응찰 — % 끝자리 · 명 끝자리 세로로 맞춤 */
 .bpt-recs .pb b { text-align: right; }
