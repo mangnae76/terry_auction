@@ -7541,11 +7541,13 @@ span.cal-day.has { cursor: help; }
     const sale = (T ? T.saleKindOf(a) : '토건일괄매각').replace('토건일괄매각', '토지건물 일괄매각');
     /* 연차를 앞에, 면적을 뒤에(2026-11-11). 아파트는 '공급㎡ (전용)' + 오른쪽 ㎡ · 평 단추, 빌라는 '전용 ㎡/평' 그대로 */
     const yearOnly = T ? T.headMetaLineOf({ ...a, buildingAreaM2: 0 }, new Date().getFullYear()) : '';
-    const areaOnly = T ? T.headMetaLineOf({ ...a, approvalDate: '', buildingHeader: { ...(a.buildingHeader || {}), approvalDate: '' } }, new Date().getFullYear()) : '';
     const apt = isAptItem(a);
     /* 아파트는 무엇의 면적인지 앞에 '공급(전용)'을 적는다(2026-11-11 사용자). 공급을 몰라 '전용 …'으로 나오면 그대로 */
     const aptArea = apt ? aptAreaOf(it, a) : '';
-    const areaText = apt ? (aptArea && !/^전용/.test(aptArea) ? `공급(전용) ${aptArea}` : aptArea) : (areaOnly ? `전용 ${areaOnly}` : '');
+    /* 빌라도 평 · ㎡ 단추(손품조사1 · 고정카드)를 따른다 — ㎡ 면 '전용 47.86㎡', 평이면 '전용 14.5평'(2026-12-04 사용자 '사건 카드도 누르면 변하게') */
+    const exM2 = Number(a.buildingAreaM2) || 0; const unitPy = T && T.getAreaUnit && T.getAreaUnit() === 'py';
+    const villaArea = exM2 > 0 ? (unitPy ? `${(exM2 / 3.305785).toFixed(1)}평` : `${(Math.floor(exM2 * 100 + 1e-6) / 100).toFixed(2)}㎡`) : '';
+    const areaText = apt ? (aptArea && !/^전용/.test(aptArea) ? `공급(전용) ${aptArea}` : aptArea) : (villaArea ? `전용 ${villaArea}` : '');
     const metaText = [yearOnly, areaText].filter(Boolean).join(' · ');
     const stage = T && CLOUD.raw.has(it.id) ? T.stageLabelOf(a) : stageLabel(it);
     const hot = stage === '입찰진행'; const done = stage === '낙찰' || stage === '매도'; const off = stage === '유찰' || /취소/.test(stage);
