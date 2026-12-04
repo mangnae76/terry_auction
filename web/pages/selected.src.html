@@ -1373,7 +1373,12 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-wait { padding: 40px 24px; display: grid; gap: 8px; justify-items: center; text-align: center; color: var(--muted); font-size: 14px; }
 .sx-wait > b { color: var(--text); font-size: 16px; }
 /* 분석결과 — 감정가를 적으면 예상 입찰가 두 칸이 바로 바뀐다 */
-.sx-hero { padding: 16px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }   /* 감정가 · 평균 · 중앙값 세 칸(평당가 칸 뺌 2026-11-17) */
+.sx-hero { padding: 16px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px 18px; }   /* 감정가 · 평균 · 중앙값 · 중간값 입찰가 네 칸 + 아래 매각지표 한 줄(2026-12-04) */
+.sx-hero > .sx-metrics { grid-column: 1 / -1; }
+.sx-hero .sx-metrics .m { gap: 0; padding: 5px 12px; }
+.sx-hero .sx-metrics .k { font-size: 12px; }
+.sx-hero .sx-metrics .v { font-size: 14px; line-height: 1.35; }
+.sx-mbh { display: contents; }   /* 중간값 입찰가 칸 — 숫자 줄 · 아래 줄이 다른 칸과 같은 격자 */
 /* 매각분석 위 '○○동 · 연립다세대' 상자(감정가 · 예상 입찰가)는 내비게이터 — 내려도 위에 붙어 있다(사건 고정카드 바로 아래, 2026-11-12 사용자 '틀 고정') */
 .sx-results > .sx-hero { position: sticky; top: calc(var(--stick-top) + var(--gnb-h) + var(--subtab-h) + var(--item-shell-h, 0px) + var(--boxtab-h, 0px) + 8px); z-index: 19; box-shadow: 0 6px 16px rgba(17, 24, 39, .08); }
 /* 시세분석 내비게이터도 같은 자리에 붙는다(SonpumPricePage .pa.stick .est) — 선정물건 손품조사는 매각분석 머리와 같은 높이, 시장분석 시세예측은 검색 띠 아래(2026-11-13 사용자) */
@@ -1398,6 +1403,28 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-copy:hover { border-color: var(--blue); color: var(--blue); }
 .sx-copy svg { width: 15px; height: 15px; }
 .sx-bid .r { font-size: 12px; color: var(--muted); }   /* 감정가 칸 아래 안내(12)와 같은 줄 */
+/* 중간값 입찰가(2026-12-04) — 왼쪽 고르기 · 적는 칸(이름 칸 폭 하나로 같은 x), 오른쪽 결과. 값이 바뀌어도 폭 그대로 */
+.sx-mb { padding: 16px; display: grid; gap: 10px; }
+.sx-mb-g { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+.sx-mb-l { --lab: 52px; display: grid; gap: 8px; align-content: start; }
+.sx-mb-row { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+.sx-mb-lab { flex: 0 0 var(--lab); font-size: 13px; font-weight: 700; color: var(--muted); }
+.sx-mb-row .sx-seg { flex: 0 0 auto; }
+.sx-mb-l > .sx-mb-row:nth-child(-n + 2) .sx-seg { width: 240px; }
+.sx-mb-in { position: relative; flex: 0 0 240px; }
+.sx-mb-in input { width: 100%; height: 30px; padding: 0 30px 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 13.5px; text-align: right; font-variant-numeric: tabular-nums; }
+.sx-mb-in input:focus { outline: none; border-color: var(--blue); }
+.sx-mb-in input:not(:placeholder-shown) { border-color: var(--blue); }   /* 적은 값이 있으면 포커스가 빠져도 파란 테두리 */
+.sx-mb-in em { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 12px; color: var(--muted); }
+.sx-mb-note { min-width: 90px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.sx-mb-hint { font-size: 12px; color: var(--muted); }
+.sx-mb-o { display: grid; gap: 6px; align-content: start; padding-left: 18px; border-left: 1px solid var(--line); }
+.sx-mb-f { font-size: 13px; font-weight: 700; color: var(--muted); }
+.sx-mb-o .v { min-width: 15ch; font-size: 24px; font-weight: 800; color: var(--sx-accent); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.sx-mb-o .sx-vrow { height: 40px; }
+.sx-mb-r { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sx-mb-few { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 4px; background: #fff4e6; color: #e8590c; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.sx-mb-few.hide { visibility: hidden; }   /* 자리는 늘 잡아 둔다 */
 /* 지표결과 */
 /* 유사물건 매각지표 — 흰 카드 안에 제목(카드 안 상자 제목 15 · 800, 아이콘 없음) + 아웃라인 상자 한 줄 8칸(2026-11-17 사용자) */
 .sx-metrics-card { padding: 16px; display: grid; gap: 8px; }
@@ -1653,6 +1680,8 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
   .sx-main { grid-template-columns: minmax(0, 1fr); }
   .sx-filters { position: static; }
   .sx-hero { grid-template-columns: minmax(0, 1fr); }
+  .sx-mb-g { grid-template-columns: minmax(0, 1fr); }
+  .sx-mb-o { padding-left: 0; padding-top: 14px; border-left: 0; border-top: 1px solid var(--line); }
   .sx-bid { padding-left: 0; padding-top: 14px; border-left: 0; border-top: 1px solid var(--line); }
 }
 
@@ -8330,6 +8359,76 @@ span.cal-day.has { cursor: help; }
     const rows = sxRows(); if (!rows) return;
     const st = sxStats(rows);
     [['A', st.avg], ['B', st.med]].forEach(([k, r]) => { const el = $(`sxBid${k}`); const box = el && el.closest('.sx-bid'); if (box) box.innerHTML = `<span class="k">${k === 'A' ? '예상 입찰가 · 평균 매각가율' : '예상 입찰가 · 중앙값 매각가율'}</span>${sxBidHtml(k, r)}`; });
+    sxMbPaint();
+  }
+  /* ===== 중간값 입찰가(2026-12-04) — 최근 N개월 · 전용 ±P% 사례의 매각가율 중간값 × 감정가 = 기준선, 관리비 · 수리비 빼고 가산 더함.
+     범위는 사분위(25% ~ 75%). 고른 기간 · 면적 · 적은 값은 물건마다 이 브라우저에만 남긴다(DB 에 쓰지 않음) ===== */
+  /* 분위수 — 정렬 뒤 선형 보간(엑셀 QUARTILE.INC 와 같은 셈). p=0.5 면 중간값 */
+  const sxQuant = (a, p) => { if (!a.length) return null; const v = [...a].sort((x, y) => x - y); const i = (v.length - 1) * p; const lo = Math.floor(i); return lo + 1 < v.length ? v[lo] + (v[lo + 1] - v[lo]) * (i - lo) : v[lo]; };
+  /* 사례 고르기 — 매각일이 cut(YYYY-MM-DD) 이후, 기준 전용 area 가 있으면 ±pct 안. 매각가율 있는 것만 */
+  const sxMbPick = (rows, cut, area, pct) => rows.filter((r) => Number(r['매각가율']) > 0
+    && String(r['매각일'] || '').replace(/\./g, '-').slice(0, 10) >= cut
+    && (!(area > 0) || (Number(r['전용면적']) > 0 && Math.abs(Number(r['전용면적']) - area) <= area * pct + 1e-9)));
+  const SX_MB_M = [3, 6, 12]; const SX_MB_P = [5, 10, 20];
+  const sxMbId = (me) => (me ? (me.__ref ? `ref.${me.caseNo}` : String(me.id)) : 'none');
+  const sxMbKey = (me) => `ta.web.sale.mb.${sxMbId(me)}`;
+  let SXMB = null;
+  const sxMbState = (me) => {
+    const id = sxMbId(me); if (SXMB && SXMB.id === id) return SXMB;
+    let s = {}; try { s = JSON.parse(localStorage.getItem(sxMbKey(me)) || '{}') || {}; } catch (e) { s = {}; }
+    SXMB = { id, m: SX_MB_M.includes(s.m) ? s.m : 3, p: SX_MB_P.includes(s.p) ? s.p : 10, mg: s.mg || '', rp: s.rp || '', add: s.add || '', u: s.u === '%' ? '%' : '원' };
+    return SXMB;
+  };
+  const sxMbSave = () => { const me = sxMe(); const s = sxMbState(me); try { localStorage.setItem(sxMbKey(me), JSON.stringify({ m: s.m, p: s.p, mg: s.mg, rp: s.rp, add: s.add, u: s.u })); } catch (e) { /* 그만 */ } };
+  /* 셈 — 화면과 따로(시험하기 쉽게) */
+  function sxMbCalc() {
+    const rows = sxRows(); if (!rows) return null;
+    const me = sxMe(); const s = sxMbState(me); const area = me && me.bldg > 0 ? me.bldg : 0;
+    const picks = sxMbPick(rows.filter((r) => !sxIsOff(r)), saleCut(`${s.m}개월`), area, s.p / 100);
+    const rates = picks.map((r) => Number(r['매각가율']));
+    const appr = sxParseWon(SX.my); const med = sxQuant(rates, 0.5);
+    const base = appr > 0 && med != null ? Math.round(appr * med) : null;
+    const mg = sxParseWon(s.mg); const rp = sxParseWon(s.rp);
+    const addN = Number(String(s.add).replace(/,/g, '')) || 0;
+    const add = s.u === '%' ? (appr > 0 ? Math.round(appr * addN / 100) : 0) : addN;
+    return { s, area, n: rates.length, med, q1: sxQuant(rates, 0.25), q3: sxQuant(rates, 0.75), appr, base, mg, rp, add, bid: base != null ? base - mg - rp + add : null };
+  }
+  /* 결과 칸 — 값이 바뀔 때 이 칸만 다시 쓴다(적는 칸 포커스를 잃지 않게) */
+  function sxMbOutHtml(c) {
+    const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
+    const few = c.n < 5;
+    const q = saleApplied; const qm = q ? parseInt(q.period, 10) || 0 : 0;
+    const tail = few ? (c.s.m < 12 ? ' · 기간을 늘려 보세요' : ' · 면적을 넓혀 보세요') : '';
+    const narrow = qm && qm < c.s.m ? ` · 조회 기간 ${q.period} 안에서만` : '';
+    return `<div class="sx-mb-f">입찰 기준가 = 기준선 − 관리비 − 수리비 + 가산</div>`
+      + `<div class="sx-vrow"><span class="v num" id="sxMbV">${c.bid != null ? won(c.bid) : '-'}</span>${c.bid != null ? `<button type="button" class="sx-copy" data-act="sx-bid-copy" data-v="${Math.round(c.bid)}" aria-label="입찰 기준가 복사"${tip('일의 자리까지 복사')}>${I.copy}</button>` : ''}<span class="sx-mb-few${few ? '' : ' hide'}">사례적음</span></div>`
+      + `<div class="sx-mb-r num">${c.base != null ? `기준선 ${won(c.base)} − ${won(c.mg)} − ${won(c.rp)} + ${won(c.add)}` : c.n ? '감정가를 입력하세요' : '고른 기간 · 면적에 사례가 없습니다'}</div>`
+      + `<div class="sx-mb-r num">사례 ${c.n.toLocaleString('ko-KR')}건 · 중간 매각가율 ${sxPct(c.med)} · 범위 ${sxPct(c.q1)} ~ ${sxPct(c.q3)}${tail}${narrow}</div>`;
+  }
+  function sxMbHtml() {
+    const c = sxMbCalc(); if (!c) return '';
+    const s = c.s;
+    const seg = (act, list, cur, fmt) => `<div class="sx-seg sm" role="group">${list.map((v) => `<button type="button" class="${cur === v ? 'on' : ''}" data-act="${act}" data-v="${v}">${fmt(v)}</button>`).join('')}</div>`;
+    const inp = (id, v, ph, unit) => `<span class="sx-mb-in"><input id="${id}" class="num" inputmode="${unit === '%' ? 'decimal' : 'numeric'}" autocomplete="off" placeholder="${ph}" value="${esc(v)}"><em>${unit}</em></span>`;
+    return `<section class="sx-card sx-mb" id="sxMb" aria-label="중간값 입찰가"><h3 class="sx-sec">중간값 입찰가</h3><div class="sx-mb-g"><div class="sx-mb-l">`
+      + `<div class="sx-mb-row"><span class="sx-mb-lab">기간</span>${seg('sx-mb-m', SX_MB_M, s.m, (v) => `${v}개월`)}</div>`
+      + `<div class="sx-mb-row"><span class="sx-mb-lab">면적</span>${seg('sx-mb-p', SX_MB_P, s.p, (v) => `±${v}%`)}<small class="sx-mb-note">${c.area > 0 ? `전용 ${c.area.toFixed(2)}㎡ 기준` : '기준 면적 없음 · 면적은 거르지 않습니다'}</small></div>`
+      + `<div class="sx-mb-row"><span class="sx-mb-lab">관리비</span>${inp('sxMbMg', s.mg, '관리비 입력', '원')}</div>`
+      + `<div class="sx-mb-row"><span class="sx-mb-lab">수리비</span>${inp('sxMbRp', s.rp, '수리비 입력', '원')}</div>`
+      + `<div class="sx-mb-row"><span class="sx-mb-lab">가산</span>${inp('sxMbAdd', s.add, '가산 입력', s.u)}${seg('sx-mb-u', ['원', '%'], s.u, (v) => v)}<small class="sx-mb-note">${s.u === '%' ? '감정가의 %' : ''}</small></div>`
+      + `<div class="sx-mb-row"><span class="sx-mb-lab"></span><small class="sx-mb-hint">거래 많은 곳(최근 6개월 6건 이상)은 다들 더 씀 — 공식 없음, 모의입찰로 감</small></div>`
+      + `</div><div class="sx-mb-o" id="sxMbO">${sxMbOutHtml(c)}</div></div></section>`;
+  }
+  /* 내비게이터 칸 — 입찰 기준가 숫자만 크게, 아래 한 줄은 사례 · 중간 매각가율(적는 칸은 아래 상자) */
+  function sxMbHeroHtml(c) {
+    if (!c) return '<span class="sx-vrow"><span class="v num">-</span></span>';
+    return `<span class="sx-vrow"><span class="v num">${c.bid != null ? `${Math.round(c.bid).toLocaleString('ko-KR')}원` : '-'}</span>${c.bid != null ? `<button type="button" class="sx-copy" data-act="sx-bid-copy" data-v="${Math.round(c.bid)}" aria-label="입찰 기준가 복사"${tip('일의 자리까지 복사')}>${I.copy}</button>` : ''}</span>`
+      + `<span class="r">${c.s.m}개월 · ±${c.s.p}% · ${c.n.toLocaleString('ko-KR')}건 · 중간 ${sxPct(c.med)}${c.n < 5 ? ' · 사례적음' : ''}</span>`;
+  }
+  function sxMbPaint() {
+    const c = sxMbCalc(); if (!c) return;
+    const el = $('sxMbO'); if (el) el.innerHTML = sxMbOutHtml(c);
+    const h = $('sxMbH'); if (h) h.innerHTML = sxMbHeroHtml(c);
   }
   /* 매각가율 분포 — 5% 구간 막대, 100% 이상은 강조색. 평균(실선) · 중앙값(점선) */
   function sxChart(st) {
@@ -8744,6 +8843,10 @@ span.cal-day.has { cursor: help; }
       }, 1500);
     } catch (e) { /* 저장 못 해도 화면은 그대로 */ }
   }
+  /* 유사물건 매각지표 8칸 — 내비게이터 둘째 줄(2026-12-04). 평균 매각가 · 중앙값 매각가(사례 금액)는 예상 입찰가와 헷갈려 뺀 그대로 */
+  const sxMetricsHtml = (st) => [['매각건수', `${st.n.toLocaleString('ko-KR')}건`], ['평균 감정가', sxWon(st.appr)], ['평균 응찰자수', st.bids != null ? `${st.bids.toFixed(1)}명` : '-'],
+    ['최저 매각가율', sxPct(st.lo)], ['전체 매각가율', sxPct(st.all)], ['평균 매각가율', sxPct(st.avg), 1], ['중앙값 매각가율', sxPct(st.med), 1], ['최고 매각가율', sxPct(st.hi)]]
+    .map(([k, v, key]) => `<div class="m${key ? ' key' : ''}"><span class="k">${k}</span><span class="v num">${v}</span></div>`).join('');
   function sxResultsHtml() {
     sxKindSync();   /* 종류(아파트 · 빌라)에 맞는 엘베 · 층을 먼저 — 결과를 그 값으로 계산 */
     const rows = agIsAdmin() && AG.recs.length ? sxRows() : null;
@@ -8760,7 +8863,9 @@ span.cal-day.has { cursor: help; }
     const hero = `<section class="sx-card sx-hero" aria-label="분석결과"><div class="sx-where"><h2>${esc(where)} · ${esc(q.kind || '전체')}${S.route === 'market' && saleMode === 'region' && sxRef ? '<button type="button" class="sx-refx" data-act="sx-ref-clear">기준 해제 ×</button>' : ''}</h2><span>${esc([radTx, conds].filter(Boolean).join(' · '))}</span></div>`
       + `<div class="sx-my"><label for="sxMy">${me && me.__ref ? '기준물건 감정가' : !me && S.route === 'market' && saleMode === 'region' ? '감정가' : '경매물건 감정가'}</label><input id="sxMy" class="num" inputmode="numeric" autocomplete="off" placeholder="예: 235,000,000 또는 2억3500만" value="${esc(SX.my || '')}"><small>${me && me.__ref ? '표 · 지도에서 고른 기준물건의 감정가입니다' : me ? '사건 고정카드에서 자동으로 입력합니다' : '직접 넣거나, 표 · 지도에서 기준물건을 고르면 들어갑니다'}</small></div>`
       + `<div class="sx-bid"><span class="k">예상 입찰가 · 평균 매각가율</span>${sxBidHtml('A', st.avg)}</div>`
-      + `<div class="sx-bid"><span class="k">예상 입찰가 · 중앙값 매각가율</span>${sxBidHtml('B', st.med)}</div></section>`;   /* 평균 매각평당가 칸은 뺌 — 사례 건물 수준 따라 흔들려 지표로 안 씀(2026-11-17 사용자) */
+      + `<div class="sx-bid"><span class="k">예상 입찰가 · 중앙값 매각가율</span>${sxBidHtml('B', st.med)}</div>`
+      + `<div class="sx-bid sx-bid-mb"><span class="k">중간값 입찰가</span><span class="sx-mbh" id="sxMbH">${sxMbHeroHtml(sxMbCalc())}</span></div>`
+      + `${st.n ? `<div class="sx-metrics" aria-label="유사물건 매각지표">${sxMetricsHtml(st)}</div>` : ''}</section>`;   /* 매각지표 8칸은 따로 상자 없이 내비게이터 둘째 줄로(2026-12-04 사용자) */   /* 평균 매각평당가 칸은 뺌 — 사례 건물 수준 따라 흔들려 지표로 안 씀(2026-11-17 사용자) */
     /* 0건 — 조회는 됐는데 아무것도 안 나오면 눌리지 않은 것처럼 보였다(2026-11-08). 왜 0건인지 적고, 조건을 바꿀 수 있게 지도 칸(검색 띠 · 아래 줄)은 그대로 */
     if (!st.n) {
       const re = SALE_KIND_RE[q.kind]; const place = [q.sgg, q.dong].filter(Boolean).join(' ') || q.sido;
@@ -8775,14 +8880,11 @@ span.cal-day.has { cursor: help; }
       return `<div class="sx-results" id="sxResults">${hero}<section class="sx-card sx-wait"><b>${esc(place)} · ${esc(q.kind || '전체')} — 0건</b><span>${esc(msg)}</span>${!all ? '<button type="button" class="ag-link" data-act="go-collect">MyAgent</button>' : ''}</section>${sxMapCardHtml()}<section class="sx-card sx-list" aria-label="인근 유사 매각사례">${sxListHtml(rows)}</section></div>`;
     }
     /* 지표 한 줄 8칸(2026-11-17 사용자) — 평균 매각가 · 중앙값 매각가(사례 금액)는 위 예상 입찰가(내 감정가 × 비율)와 달라 헷갈려 뺌. 건수 · 평균 감정가 · 응찰 + 매각가율 다섯 */
-    const metrics = [['매각건수', `${st.n.toLocaleString('ko-KR')}건`], ['평균 감정가', sxWon(st.appr)], ['평균 응찰자수', st.bids != null ? `${st.bids.toFixed(1)}명` : '-'],
-      ['최저 매각가율', sxPct(st.lo)], ['전체 매각가율', sxPct(st.all)], ['평균 매각가율', sxPct(st.avg), 1], ['중앙값 매각가율', sxPct(st.med), 1], ['최고 매각가율', sxPct(st.hi)]]
-      .map(([k, v, key]) => `<div class="m${key ? ' key' : ''}"><span class="k">${k}</span><span class="v num">${v}</span></div>`).join('');
     const dist = st.rates.length
       ? `<section class="sx-card sx-dist" aria-label="유사물건 매각가율 분포"><div class="sx-dist-h"><h3 class="sx-sec">유사물건 매각가율 분포 · ${st.rates.length.toLocaleString('ko-KR')}건</h3><div class="sx-legend"><span>평균</span><span class="med">중앙값</span><span class="over">100% 이상</span></div></div>${sxChart(st)}</section>`
       : '';
     sxSnapSave(me, q, st, rows, [where, q.kind || '전체', radTx, conds].filter(Boolean).join(' · '));
-    return `<div class="sx-results" id="sxResults">${hero}<section class="sx-card sx-metrics-card" aria-label="유사물건 매각지표"><h3 class="sx-sec">유사물건 매각지표 · ${st.n.toLocaleString('ko-KR')}건</h3><div class="sx-metrics">${metrics}</div></section>${dist}${sxMapCardHtml()}<section class="sx-card sx-list" aria-label="인근 유사 매각사례">${sxListHtml(rows)}</section></div>`;
+    return `<div class="sx-results" id="sxResults">${hero}${sxMbHtml()}${dist}${sxMapCardHtml()}<section class="sx-card sx-list" aria-label="인근 유사 매각사례">${sxListHtml(rows)}</section></div>`;
   }
   /* 동일지번 — 따로 긁지 않는다. 인근 목록에 같은 지번 물건이 이미 들어 있어(거리 0) 소재지의 '동 + 지번'으로 묶어 고른다.
      auction-web PC 프로그램 동일지번 탭과 같은 방식: [동일지번매각물건]에서 따로 모은 것 + 인근 데이터 중 지번이 같은 것 */
@@ -8888,9 +8990,9 @@ span.cal-day.has { cursor: help; }
       const line = last ? `${agYmd(last.d)} · ${String(last.t || '')}` : '-';
       return `<tr class="${cur === j.k ? 'is-run' : ''}"><td>${j.time}</td><td><b class="dc-job">${j.job}</b><small class="dc-scope">${j.scope}</small></td><td><b class="dc-job">${j.store || '-'}</b><small class="dc-scope">${j.storeSub || ''}</small></td><td><div class="dc-st">${chip}</div></td><td class="dc-rep" title="${esc(line)}">${esc(line)}</td></tr>`;   /* 저장 — 어디에 쌓이는지(2026-12-04 사용자) */
     }).join('');
-    return `<section class="dc-card" aria-label="수집데이터 자동화 및 보고"><h2 class="dc-h">수집데이터 자동화 및 보고<small>PC만 켜 두면 MyAgent가 알아서 받습니다</small></h2>`
+    return `<section class="dc-card" aria-label="수집데이터 자동화"><h2 class="dc-h">수집데이터 자동화<small>PC만 켜 두면 MyAgent가 알아서 받습니다</small></h2>`
       + `<div class="dc-sched"><table class="it-table"><colgroup><col style="width:140px"><col style="width:340px"><col style="width:200px"><col style="width:170px"><col></colgroup>`
-      + `<thead><tr><th>시간</th><th>일</th><th>저장</th><th>현황</th><th>보고</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      + `<thead><tr><th>받는시간</th><th>일</th><th>저장</th><th>현황</th><th>보고</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   /* 기일목록 받기 — 낙찰가예측 · 저가매수에 있던 마이 단추를 여기로 모았다(2026-12-04). 법원 하나씩 · 조회수는 기일목록에 같이 들어온다. 법원 · 기간은 이 브라우저에 남긴다 */
   const DL_KEY = 'ta.web.collect.dl';
@@ -9097,14 +9199,23 @@ span.cal-day.has { cursor: help; }
   const PD_GH = 'https://api.github.com/repos/mangnae76/terry_auction/actions/workflows/';
   /* k — 살아 있는 현황을 받는 일(GitHub 일 파일 · jobLog 앞머리), st — 살아 있는 자료가 없는 일의 칩 */
   const PD_SCHED = [
-    { k: 'trade', file: 'trade-nightly.yml', log: 'trade-', time: '매일 새벽 1시 17분', tsub: 'GitHub · 늦을 수 있음', job: '실거래(국토부)', scope: '서울 · 인천 · 경기 시군구 × 모든 종류 · 최근 37달 + 선정물건 지역', store: 'DB', storeSub: '실거래 달 묶음' },
-    { k: 'bld', file: 'bld-dong.yml', log: 'bldDong-', time: '매일 새벽 3시', tsub: '매달 1일 바뀐 것만', job: '건축물대장 동 묶음(세대수 · 가구수 · 엘베 · 주차 · 연식)', scope: '서울 → 인천 → 경기 2,731곳 · 하루 호출 한도로 나눠 받음', store: 'DB', storeSub: '건축물대장 동 묶음' },
+    { k: 'trade', file: 'trade-nightly.yml', log: 'trade-', time: '매일 새벽 1시 17분', tsub: 'GitHub · 늦을 수 있음', nm: '실거래', job: '실거래(국토부)', scope: '서울 · 인천 · 경기 시군구 × 모든 종류 · 최근 37달 + 선정물건 지역', store: 'DB', storeSub: '실거래 달 묶음' },
+    { k: 'bld', file: 'bld-dong.yml', log: 'bldDong-', time: '매일 새벽 3시', tsub: '매달 1일 바뀐 것만', nm: '건축물대장', job: '건축물대장 동 묶음(세대수 · 가구수 · 엘베 · 주차 · 연식)', scope: '서울 → 인천 → 경기 2,731곳 · 하루 호출 한도로 나눠 받음', store: 'DB', storeSub: '건축물대장 동 묶음' },
     { k: 'zone', time: '분기', tsub: '손으로', job: '상권 · 상가 모인 곳(소상공인)', scope: '서울 · 인천 · 경기 파일', store: '사이트 파일', storeSub: '상가 모인 곳(시도별)' },
     { st: '준비중', time: '준비중', job: '학원가(소상공인 학원)', scope: '파일 만들기 전', store: '사이트 파일', storeSub: '만들기 전' },
     { st: '준비중', time: '받음', tsub: 'DB 넣기 전', job: '입지 시설(학교 · 공원 · 버스정류장)', scope: '전국 파일', store: '이 PC 파일', storeSub: 'DB 넣기 전' },
     { st: '신청필요', time: '신청필요', job: '지번 위치(위치정보요약DB)', scope: '본인인증 신청 뒤', store: 'DB', storeSub: '신청 뒤' },
     { st: '볼때만', time: '볼 때만', job: '공시가격 호실 목록(브이월드)', scope: '건물 열 때 하나씩', store: 'DB', storeSub: '건물마다 · 브라우저 사본' },
-    { st: '준비중', time: '미리계산', job: '경사도', scope: 'DB', store: 'DB', storeSub: '미리 계산한 칸' },
+    { st: '완료', time: '미리 계산', job: '경사도', scope: 'DB', store: 'DB', storeSub: '미리 계산한 칸' },
+    /* 볼 때만 받는 공공 · 외부 API 도 다 적는다(2026-12-04 사용자 '다 넣어') */
+    { st: '볼때만', time: '볼 때만', job: '공급면적 호실별 전유공용(건축HUB)', scope: '건물 열 때 하나씩', store: 'DB', storeSub: '건물마다' },
+    { st: '볼때만', time: '볼 때만', job: '아파트 단지 정보(국토부 K-apt)', scope: '단지 열 때 · 세대수 · 주차 · 승강기', store: '브라우저', storeSub: '30일 사본' },
+    { st: '볼때만', time: '볼 때만', job: '노후도 필지 · 건물 연도(브이월드)', scope: '지도 노후도 켤 때', store: '브라우저', storeSub: 'DB 없음' },
+    { st: '볼때만', time: '볼 때만', job: '동 경계 · 필지 · 지적도(브이월드)', scope: '지도 볼 때', store: '브라우저', storeSub: '사본' },
+    { st: '볼때만', time: '필요할 때', job: '법정구역 목록 시군구 · 동(브이월드)', scope: '지역 고를 때', store: '브라우저', storeSub: '사본' },
+    { st: '볼때만', time: '볼 때만', job: '입지 주변 시설 검색(카카오)', scope: '입지 열 때 · 역 · 학교 · 학원 등', store: 'DB', storeSub: '물건 주변' },
+    { st: '볼때만', time: '볼 때만', job: '주소 → 좌표(카카오)', scope: '주소마다', store: '브라우저', storeSub: '사본 · 일부 DB' },
+    { st: '분기', time: '분기', tsub: '손으로', job: '상가 원본(소상공인)', scope: '서울 · 인천 · 경기 전체 상가', store: '이 PC 파일', storeSub: '상권 · 학원가 파일 만들 때' },
   ];
   const PD_SIDO = [['11', '서울'], ['28', '인천'], ['41', '경기']];
   const PD_BLD_ALL = { 11: 467, 28: 258, 41: 2006 };   /* jobs/trade-nightly/bld-dongs.json 시도별 동 수 */
@@ -9163,6 +9274,30 @@ span.cal-day.has { cursor: help; }
     return run.conclusion === 'success' && pdKst(run.start) === agIso(Date.now()) ? 'ok' : 'wait';
   }
   const PD_CHIP = { run: '진행중', ok: '완료', bad: '멈춤', wait: '진행예정' };
+  /* 멈춤 — 어디서 · 왜(2026-12-04). 실행 기록(jobLog) 줄에서 읽는다. text 는 보고 칸, short 는 위 요약 괄호 안 */
+  function pdStop(j) {
+    const docs = PD.log[j.k] || []; const run = PD.run[j.k];
+    const doc = (j.k === 'trade' && run && docs.find((d) => d.id === `trade-${run.id}`)) || docs[0];
+    const lines = doc ? (doc.payload.lines || []).map((l) => String(l).replace(/^\d{2}:\d{2}:\d{2}\s+/, '')) : [];
+    const crash = lines.filter((l) => /^멈춤 — /.test(l)).pop();
+    const crashWhy = crash ? crash.replace(/^멈춤 — /, '').split('\n')[0].replace(/^Error:\s*/, '').slice(0, 40) : '';
+    if (j.k === 'bld') {
+      const sl = lines.filter((l) => /^(서울|인천|경기) 멈춤 — /.test(l)).pop();
+      const nm = sl ? sl.slice(0, 2) : ''; const sd = (PD_SIDO.find(([, x]) => x === nm) || [])[0];
+      const sum = lines.filter((l) => /^건축물대장 동 묶음 — /.test(l)).pop() || '';
+      const why = ((/멈춤\(([^,)]+)/.exec(sum) || [])[1] || crashWhy || (run && run.conclusion === 'failure' ? '실행 실패' : '')).replace(/\s*초과$/, '');
+      if (!nm && !why) return null;
+      const got = sd && PD.bld ? PD.bld.got[sd] : null;
+      const at = nm ? (got != null && sd ? `${nm} ${got.toLocaleString('ko-KR')}/${PD_BLD_ALL[sd].toLocaleString('ko-KR')}에서 멈춤` : `${nm}에서 멈춤`) : '멈춤';
+      const next = /한도/.test(why) ? ' · 다음 새벽 3시 이어서' : '';
+      return { text: `${at}${why ? ` · ${why}` : ''}${next}`, short: [nm, why.replace(/^하루 호출 한도$/, '하루 한도')].filter(Boolean).join(', ') };
+    }
+    const end = lines.filter((l) => /^끝 — /.test(l)).pop() || '';
+    const fail = Number((/실패 (\d+)/.exec(end) || [])[1]) || 0;
+    const quota = lines.some((l) => / — 오늘은 그만: /.test(l));
+    const why = crashWhy || (fail ? `실패 ${fail.toLocaleString('ko-KR')}건` : '') || (quota ? '호출 한도' : '') || (run && run.conclusion === 'failure' ? '실행 실패(GitHub)' : '');
+    return why ? { text: `멈춤 · ${why}`, short: why } : null;
+  }
   function pdRow(j) {
     let chip = ''; let g = ''; let line = '-'; let tip = ''; let cls = '';
     if (j.file) {
@@ -9172,22 +9307,23 @@ span.cal-day.has { cursor: help; }
       const lg = pdLogLine(j);
       const mins = run && run.start && run.end ? Math.max(0, Math.round((new Date(run.end) - new Date(run.start)) / 60000)) : 0;
       const gh = run ? `${agYmd(pdKst(run.start))} · ${run.status !== 'completed' ? '진행중' : run.conclusion === 'success' ? '성공' : '실패'} · ${mins.toLocaleString('ko-KR')}분` : (PD.err[j.k] || (PD.busy ? '불러오는 중입니다…' : '-'));
-      line = lg ? `${agYmd(lg.d)} · ${lg.t}` : gh; tip = run ? `${run.title || ''} · ${gh}` : line;
+      line = lg ? `${agYmd(lg.d)} · ${lg.t}` : gh; tip = run ? `${run.title || ''} · ${gh}${lg ? ` · ${lg.t}` : ''}` : line;
+      const stp = s === 'bad' ? pdStop(j) : null; if (stp) line = `${lg ? `${agYmd(lg.d)} · ` : ''}${stp.text}`;   /* 멈춤이면 어디서 · 왜를 앞에 */
     } else if (j.k === 'zone') {
       const z = PD.zone || []; const ok = z.length && z.every((r) => r.n != null);
       chip = `<span class="dc-chip ${ok ? 'ok' : 'wait'}">${ok ? '받음' : '-'}</span>`;
       line = !PD.zone ? (PD.busy ? '불러오는 중입니다…' : '-') : `${z[0] ? z[0].at : '-'} 기준 · ${z.map((r) => `${r.sido} ${r.n == null ? '-' : r.n.toLocaleString('ko-KR')}`).join(' · ')}곳`;
       tip = line;
     } else {
-      chip = `<span class="dc-chip wait">${j.st}</span>`;
+      chip = `<span class="dc-chip ${j.st === '완료' ? 'ok' : 'wait'}">${j.st}</span>`;   /* 완료는 초록(위 자동 일 완료와 같은 칩) */
     }
     const time = `${j.time}${j.tsub ? `<small class="dc-scope">${j.tsub}</small>` : ''}`;
     return `<tr class="${cls}"><td>${time}</td><td><b class="dc-job">${j.job}</b><small class="dc-scope">${j.scope}</small></td><td><b class="dc-job">${j.store}</b><small class="dc-scope">${j.storeSub}</small></td><td><div class="dc-st">${chip}<span class="dc-pg">${esc(g)}</span></div></td><td class="dc-rep" title="${esc(tip || line)}">${esc(line)}</td></tr>`;
   }
   function pdSchedHtml() {
-    return `<section class="dc-card" aria-label="수집데이터 자동화 및 보고"><h2 class="dc-h">수집데이터 자동화 및 보고<small>GitHub 자동 일은 5분마다 새로 봅니다</small></h2>`
+    return `<section class="dc-card" aria-label="수집데이터 자동화"><h2 class="dc-h">수집데이터 자동화<small>GitHub 자동 일은 5분마다 새로 봅니다</small></h2>`
       + `<div class="dc-sched"><table class="it-table"><colgroup><col style="width:140px"><col style="width:340px"><col style="width:200px"><col style="width:170px"><col></colgroup>`
-      + `<thead><tr><th>시간</th><th>일</th><th>저장</th><th>현황</th><th>보고</th></tr></thead><tbody>${PD_SCHED.map(pdRow).join('')}</tbody></table></div></section>`;
+      + `<thead><tr><th>받는시간</th><th>일</th><th>저장</th><th>현황</th><th>보고</th></tr></thead><tbody>${PD_SCHED.map(pdRow).join('')}</tbody></table></div></section>`;
   }
   /* 위 요약 — 자동 일(GitHub) 중 오늘 완료 · 진행중 · 멈춤 */
   function pdTopHtml() {
@@ -9196,8 +9332,9 @@ span.cal-day.has { cursor: help; }
     const tone = n('run') ? 'run' : n('bad') ? 'warn' : n('ok') === live.length ? 'ok' : 'off';
     const chip = PD.at && !PD.busy ? `<span class="dc-tag ${tone === 'warn' ? 'bad' : tone}">${n('run') ? '진행중' : n('bad') ? '멈춤 있음' : n('ok') === live.length ? '모두 완료' : '진행예정'}</span>` : '<span class="dc-tag off">확인 중</span>';
     const when = PD.at ? new Date(PD.at).toTimeString().slice(0, 5) : '-';
+    const stops = live.filter((j, i) => ss[i] === 'bad').map((j) => { const x = pdStop(j); return x && x.short ? `${j.nm}(${x.short})` : j.nm; }).join(' · ');   /* 멈춘 일 이름 — 건축물대장(서울, 하루 한도) */
     return `<section class="dc-card dc-mai" aria-label="공공데이터 수집"><div class="dc-who"><span class="dc-dot ${tone}" aria-hidden="true"></span><span class="dc-name">공공데이터 수집</span>${chip}</div>`
-      + `<div class="dc-now" role="status" aria-live="polite"><div class="dc-what"><span>오늘</span>완료 <b>${n('ok')}</b> · 진행중 <b>${n('run')}</b> · 멈춤 <b>${n('bad')}</b></div><div class="dc-n">자동 일 ${live.length}개(GitHub) 기준 · ${when} 확인</div></div>`
+      + `<div class="dc-now" role="status" aria-live="polite"><div class="dc-what"><span>오늘</span>완료 <b>${n('ok')}</b> · 진행중 <b>${n('run')}</b> · 멈춤 <b>${n('bad')}</b>${stops ? ` · ${esc(stops)}` : ''}</div><div class="dc-n">자동 일 ${live.length}개(GitHub) 기준 · ${when} 확인</div></div>`
       + `<div class="dc-acts"><button type="button" class="ag-btn" data-act="pd-refresh" ${PD.busy ? 'disabled' : ''}>새로고침</button></div></section>`;
   }
   function pdRows(tab) {
@@ -11386,6 +11523,13 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
     if (SXI[t.id]) { SX[SXI[t.id]] = t.value; return; }
     if (t.id === 'sxMy') { if (/^[\d,]*$/.test(t.value)) commaInput(t); SX.my = t.value; sxPaintBids(); return; }
     if (t.id === 'sxQ') { SX.q = t.value; sxPaintList(); return; }
+    /* 중간값 입찰가 — 관리비 · 수리비 · 가산(원은 쉼표, % 는 소수 하나까지). 결과 칸만 다시 쓴다 */
+    const SXMBI = { sxMbMg: 'mg', sxMbRp: 'rp', sxMbAdd: 'add' };
+    if (SXMBI[t.id]) {
+      const st = sxMbState(sxMe());
+      if (t.id === 'sxMbAdd' && st.u === '%') { const v = t.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').replace(/(\.\d).+$/, '$1'); if (v !== t.value) t.value = v; } else commaInput(t);
+      st[SXMBI[t.id]] = t.value; sxMbSave(); sxMbPaint(); return;
+    }
     if (t.id === 'mnAppr' || t.id === 'mnMin' || t.id === 'mnDep') commaInput(t);
     if (t.id === 'mnDep') { t.dataset.auto = ''; return; }
     if (t.id !== 'mnMin') return;
@@ -11671,6 +11815,12 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       }
       case 'sx-import': { const f = $('sxFile'); if (f) f.click(); break; }
       case 'sx-drop': sxToggleDrop(v); agPaintTable(); break;
+      /* 중간값 입찰가 — 기간 · 면적 · 가산 단위. 이 상자만 다시 그린다 */
+      case 'sx-mb-m': case 'sx-mb-p': case 'sx-mb-u': {
+        const st = sxMbState(sxMe());
+        if (act === 'sx-mb-m') st.m = Number(v); else if (act === 'sx-mb-p') st.p = Number(v); else if (st.u !== v) { st.u = v; st.add = ''; }   /* 단위를 바꾸면 가산은 비운다(원 ↔ % 숫자가 뜻이 달라서) */
+        sxMbSave(); const box = $('sxMb'); if (box) box.outerHTML = sxMbHtml(); sxMbPaint(); break;
+      }
       case 'sx-row': {
         /* 지역으로이고 기준이 없으면 — 누른 줄의 매각물건을 기준으로 */
         if (S.route === 'market' && saleMode === 'region' && !sxRef && t.dataset.r) { const r = (sxRows() || []).find((x) => sxRowKey(x) === t.dataset.r); if (r) { sxSetRef(r); break; } }
