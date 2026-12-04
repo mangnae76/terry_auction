@@ -869,6 +869,7 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
 .dc .dc-sched .it-table :is(th, td).c { text-align: center; }   /* 칩 칸은 머리글 · 칸 모두 가운데 */
 .dc .dc-sched .it-table { table-layout: fixed; }   /* 옆 넘김 없이 — 글은 줄바꿈 */
 .dc .dc-sched .it-table td { vertical-align: middle; }
+.dc .dc-sched .it-table td:first-child { white-space: nowrap; }   /* 시간은 한 줄 — '매각사례 받은 뒤'가 꺾여 줄이 어긋나 보였다(2026-12-04) */
 .dc .dc-job { display: block; font-weight: 700; color: var(--text); }
 .dc .dc-scope { display: block; margin-top: 1px; font-size: 12px; color: var(--muted); }
 .dc .dc-st { display: flex; align-items: center; gap: 8px; white-space: nowrap; }   /* 칩 + 숫자 칸 — 왼쪽, 칩 폭 고정(칩 칸 가운데 규칙의 예외) */
@@ -8887,7 +8888,7 @@ span.cal-day.has { cursor: help; }
       return `<tr class="${cur === j.k ? 'is-run' : ''}"><td>${j.time}</td><td><b class="dc-job">${j.job}</b><small class="dc-scope">${j.scope}</small></td><td><div class="dc-st">${chip}</div></td><td class="dc-rep" title="${esc(line)}">${esc(line)}</td></tr>`;
     }).join('');
     return `<section class="dc-card" aria-label="수집데이터 자동화 및 보고"><h2 class="dc-h">수집데이터 자동화 및 보고<small>PC만 켜 두면 MyAgent가 알아서 받습니다</small></h2>`
-      + `<div class="dc-sched"><table class="it-table"><colgroup><col style="width:110px"><col style="width:420px"><col style="width:150px"><col></colgroup>`
+      + `<div class="dc-sched"><table class="it-table"><colgroup><col style="width:140px"><col style="width:360px"><col style="width:170px"><col></colgroup>`
       + `<thead><tr><th>시간</th><th>일</th><th>현황</th><th>보고</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   /* 기일목록 받기 — 낙찰가예측 · 저가매수에 있던 마이 단추를 여기로 모았다(2026-12-04). 법원 하나씩 · 조회수는 기일목록에 같이 들어온다. 법원 · 기간은 이 브라우저에 남긴다 */
