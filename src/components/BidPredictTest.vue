@@ -323,7 +323,7 @@ const yearOfAddr = (addr: string) => {
 };
 
 type Item = { key: string; addr: string; views: number; viewAt: string; target: BidTarget | null; result: { sold: number; bids: number; second: number } | null; failed: boolean; src: string };
-const items = computed<Item[]>(() => useHits.value ? dayRounds.value.map((r) => ({
+const itemsRaw = computed<Item[]>(() => useHits.value ? dayRounds.value.map((r) => ({
   key: r.key, addr: r.addr, views: r.views, viewAt: r.upTo, src: '차트', failed: r.result === 'fail',
   target: { round: r.round, appr: r.appr, min: r.min, area: r.area, year: yearOfAddr(r.addr), floor: Number(r.addr.match(/(\d+)층/)?.[1] ?? 0) || null, date: r.date, dong: dongOf(r.addr) },
   result: r.result === 'sold' ? { sold: r.sold, bids: r.bids, second: r.second } : r.result === 'fail' ? { sold: 0, bids: 0, second: 0 } : null,
@@ -353,6 +353,9 @@ const items = computed<Item[]>(() => useHits.value ? dayRounds.value.map((r) => 
   }
   return { key: l.key, addr: l.addr, views: l.views, viewAt: l.viewAt, src: '', failed: false, target: null, result: null };
 }));
+/** 매각됐는데 기일목록 · 차트에 응찰자 수가 비면 모은 매각사례(같은 사건)의 실제 응찰자 수로(2026-12-04 사용자 — 503385 '모름') */
+const fillBids = (it: Item): Item => (it.result && it.result.sold > 0 && !it.result.bids ? { ...it, result: { ...it.result, bids: Number(soldMap.value.get(it.key)?.bids) || 0 } } : it);
+const items = computed<Item[]>(() => itemsRaw.value.map(fillBids));
 
 /** 기일 목록 한 줄 → 표 줄(조회수 · 예측 없이 사건 · 차수 · 최저가 · 결과만). 다른 동은 날짜별 조회수를 아직 안 모았다 */
 const dayItem = (d: DayRow): Item => {
@@ -369,7 +372,7 @@ watch(dongFilter, (v) => { fDong.value = v.trim(); });
 const allDayItems = computed<Item[]>(() => {
   if (!useHits.value) return items.value;
   const have = new Set(items.value.map((it) => it.key));
-  return [...items.value, ...dbRows.value.filter((d) => !have.has(d.key)).map(dayItem)];
+  return [...items.value, ...dbRows.value.filter((d) => !have.has(d.key)).map((d) => fillBids(dayItem(d)))];
 });
 const listItems = computed<Item[]>(() => (fDong.value === dongFilter.value.trim() || !useHits.value ? items.value : allDayItems.value.filter((it) => !fDong.value || dongOf(it.addr) === fDong.value)));
 /** 동 드롭다운 — 그날 목록(고른 계)에 있는 동과 건수, 많은 순 */
