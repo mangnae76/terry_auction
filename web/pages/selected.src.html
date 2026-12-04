@@ -8443,11 +8443,21 @@ span.cal-day.has { cursor: help; }
   };
   const sxMbSave = () => { const me = sxMe(); const s = sxMbState(me); try { localStorage.setItem(sxMbKey(me), JSON.stringify({ v: 2, m: s.m, p: s.p, mg: s.mg, rp: s.rp, add: s.add, u: s.u, sale: s.sale, loanP: s.loanP, acqP: s.acqP, legalP: s.legalP, midP: s.midP, intP: s.intP, brkP: s.brkP, ev: s.ev, ad: s.ad })); } catch (e) { /* 그만 */ } };
   /* 셈 — 화면과 따로(시험하기 쉽게) */
+  /* 기준물건의 실제 매각 — 표에서 고른 매각사례면 그 줄, 선정물건이면 모은 매각사례에서 같은 사건번호(연도-번호)로 찾는다(2026-12-04 사용자 '실제 낙찰가 안 들어와').
+     같은 사건이 여럿이면 매각가가 있는 가장 늦은 매각일 */
+  const sxCaseNo = (v) => { const m = /(\d{4})\D*?(\d{3,7})/.exec(String(v || '')); return m ? `${m[1]}-${Number(m[2])}` : ''; };
+  const sxSoldOf = (me) => {
+    if (!me) return null;
+    if (me.__ref) return Number(me.__ref['매각가']) > 0 ? me.__ref : null;
+    const k = sxCaseNo(me.caseNo); if (!k) return null;
+    const day = (r) => String(r['매각일'] || '').replace(/\./g, '-');
+    return (AG.recs || []).filter((r) => Number(r['매각가']) > 0 && sxCaseNo(r['사건번호']) === k).sort((a, b) => day(b).localeCompare(day(a)))[0] || null;
+  };
   function sxMbCalc() {
     const rows = sxRows(); if (!rows) return null;
     const me = sxMe(); const s = sxMbState(me); const area = me && me.bldg > 0 ? me.bldg : 0;
     /* 시뮬레이션(2026-12-04 사용자) — 기준물건이 이미 매각된 사례면 그 매각일 전 N개월 사례로만(자기 자신 · 그 뒤 매각분은 빼야 실제와 견줄 수 있다) */
-    const sold = me && me.__ref && Number(me.__ref['매각가']) > 0 ? me.__ref : null;
+    const sold = sxSoldOf(me);
     const dayOf = (r) => String(r['매각일'] || '').replace(/\./g, '-').slice(0, 10);
     const refDay = sold ? dayOf(sold) : '';
     const cutOf = (day, n) => { const d = new Date(`${day}T00:00:00`); d.setMonth(d.getMonth() - n); const z = (v) => String(v).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
