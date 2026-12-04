@@ -163,6 +163,8 @@ export interface NearbyEnvironment {
   academyCluster?: NearbyPlace[];
   /** 전통시장 — 중장년 · 노년층 인프라(2026-11-11 사용자). 예전에 저장한 값엔 없다 */
   market?: NearbyPlace[];
+  /** 상권 — 가장 가까운 상가 모인 곳(지도 상권 단추와 같은 도형) 가장자리까지, 안이면 1m. 인프라에 든다(2026-12-05 사용자). 저장하지 않고 그때 셈한다 */
+  tradeZone?: NearbyPlace[];
 }
 
 /** 학원가 — 반경 200m 안에 학원이 10곳 이상 모인 곳(2026-11-10 사용자 기준). 학원 하나로는 학원가로 보지 않는다.
@@ -243,6 +245,8 @@ export const fetchNearbyEnvironment = async (
   // 학원가 규모 — 받은 45곳으로는 큰 학원가(대치 953곳 등)를 다 못 센다. 가운데에서 300m 안 전체 수로 이름을 바꾼다(2026-11-12 사용자)
   // 학원가 — 지도 학원 도형과 같은 묶음(academyMap, 100m · 5곳 이상)으로, 반경 안 학원가마다 가장 가까운 실제 학원까지(2026-12-02 사용자). 못 받으면 비움
   const academyCluster: NearbyPlace[] = await import('./academyMap').then((m) => m.academyZonesNear(lat, lng, radius)).catch(() => []);
+  // 상권 — 상가 모인 곳(파일 자료, 지도 상권 단추와 같은 도형) 가장자리까지. 인프라에 든다(2026-12-05 사용자)
+  const tradeZone = await import('./locZones').then((m) => m.tradeZonePlaces(lat, lng)).catch(() => []);
   const bigPark = park.filter((p) => /공원$|공원\s|수목원|숲$/.test(p.name) && !/어린이|소공원|쌈지|놀이터|주차장|화장실|입구|정류장/.test(p.name));
   return {
     busStop: dedupe(busStop),
@@ -263,6 +267,7 @@ export const fetchNearbyEnvironment = async (
     commercialZone,
     academyCluster,
     market: dedupe(market),
+    tradeZone,
   };
 };
 

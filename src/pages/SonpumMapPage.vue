@@ -342,13 +342,20 @@ watch(() => { const x = locPickRow.value; const a = x?.r.point; const ap = acadP
 const sonLocLines = computed(() => {
   const x = locPickRow.value; const a = x?.r.point;
   if (!x || !a) return null;
-  const lines = ((x.r.places ?? []) as Array<{ cond: string; name: string; m: number; lat: number; lng: number; color: string } | null>).filter((p): p is NonNullable<typeof p> => !!p && !!p.lat)
-    .map((p) => ({ a, b: { lat: p.lat, lng: p.lng }, color: p.color || '#2b6df3', label: `${Math.round(p.m).toLocaleString('ko-KR')}m`, name: `${p.cond} · ${p.name}`,
-      zone: p.cond === '학원가' && locZones.value.acad ? locZones.value.acad.ring : undefined, zoneColor: p.cond === '학원가' ? locZones.value.acad?.color : undefined,
-      zoneLabel: p.cond === '학원가' && locZones.value.acad ? ['학원가', `학원 ${locZones.value.acad.n.toLocaleString('ko-KR')}곳`] : undefined, noLine: false }));
-  // 상권 — 도형 위에 검은 이름표(지도 상권 단추와 같은 꼴). 빌라가 안이면 선 · 거리 없이 이름표에 '빌라가 상권 안'
   const t = locZones.value.trade;
-  if (t) lines.push({ a, b: t.at, color: t.color, label: `${Math.round(t.m).toLocaleString('ko-KR')}m`, name: t.name, zone: t.ring, zoneColor: t.color,
+  const isTrade = (name: string) => /^상권 · /.test(String(name ?? ''));
+  const lines = ((x.r.places ?? []) as Array<{ cond: string; name: string; m: number; lat: number; lng: number; color: string } | null>).filter((p): p is NonNullable<typeof p> => !!p && !!p.lat)
+    .map((p) => {
+      // 인프라가 상권이면(가장 가까운 인프라가 상가 모인 곳) 그 선 끝에 상권 도형 · 이름표. 빌라가 안이면 선 없이 이름표만
+      const tr = isTrade(p.name) && t ? t : null;
+      const ac = p.cond === '학원가' ? locZones.value.acad : null;
+      return { a, b: { lat: p.lat, lng: p.lng }, color: p.color || '#2b6df3', label: `${Math.round(p.m).toLocaleString('ko-KR')}m`, name: `${p.cond} · ${p.name}`,
+        zone: tr ? tr.ring : ac ? ac.ring : undefined, zoneColor: tr ? tr.color : ac?.color,
+        zoneLabel: tr ? [`상권 · 상가 ${tr.n.toLocaleString('ko-KR')}곳`, tr.m < 1 ? '빌라가 상권 안' : p.cond] : ac ? ['학원가', `학원 ${ac.n.toLocaleString('ko-KR')}곳`] : undefined,
+        noLine: !!tr && tr.m < 1 };
+    });
+  // 인프라에 상권이 안 뽑혔으면(병원 · 공원이 더 가까움) 상권은 따로 한 줄 — 보이기만
+  if (t && !lines.some((l) => isTrade(l.name.split(' · ').slice(1).join(' · ')))) lines.push({ a, b: t.at, color: t.color, label: `${Math.round(t.m).toLocaleString('ko-KR')}m`, name: t.name, zone: t.ring, zoneColor: t.color,
     zoneLabel: [`상권 · 상가 ${t.n.toLocaleString('ko-KR')}곳`, t.m < 1 ? '빌라가 상권 안' : t.name.split(' · ')[1] ?? ''], noLine: t.m < 1 });
   return lines;
 });

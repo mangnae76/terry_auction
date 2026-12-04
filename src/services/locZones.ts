@@ -44,3 +44,10 @@ export const nearestTradeZone = async (from: LL): Promise<(LocZone & { m: number
   const b = best as { z: TradeZone; m: number; at: LL };
   return { ring: ringOf(b.z.hull), color: zoneColor(TRADE_CLS, b.z.n), n: b.z.n, name: `상권 · ${b.z.name || b.z.top || '상가 모인 곳'} · 상가 ${b.z.n.toLocaleString('ko-KR')}곳`, m: b.m, at: b.at };
 };
+
+/** 주변시설 '상권' 한 곳 — 인프라 점수에 쓰는 꼴(가장자리까지, 안이면 1m, 1km 밖이면 없음). 주변시설 받기 · 저장해 둔 주변시설 모두 이것으로 */
+export const tradeZonePlaces = async (lat: number, lng: number) => {
+  const t = await nearestTradeZone({ lat, lng }).catch(() => null);
+  const m = t ? Math.max(1, Math.round(t.m)) : 0;
+  return t && m <= 1000 ? [{ name: t.name, distanceMeters: m, distance: m >= 1000 ? `${(m / 1000).toFixed(2)}km` : `${m}m`, category: '상권', lat: t.at.lat, lng: t.at.lng }] : [];
+};

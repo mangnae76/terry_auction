@@ -15,7 +15,7 @@ import { buildingNameOf, buildingYearOf, groupByBuilding } from './buildingGroup
 export const LOCATION_SOURCES: Record<string, Array<keyof NearbyEnvironment>> = {
   교통: ['subway', 'busStop'],
   // 인프라 = 큰 병원 · 큰 공원 · 상업지역(도시계획 용도지역). 마트 · 음식점 · 학원 같은 작은 가게는 뺐다(2026-11-10 사용자 기준)
-  인프라: ['hospital', 'bigPark', 'commercialZone', 'market'],   // 전통시장 — 중장년 · 노년층(2026-11-11)
+  인프라: ['hospital', 'bigPark', 'commercialZone', 'market', 'tradeZone'],   // 전통시장 — 중장년 · 노년층(2026-11-11). 상권(상가 모인 곳) — 2026-12-05 사용자 '상권은 인프라에 속한다, 점수화'
   공원: ['park'],
   유치원: ['daycare'],
   초등학교: ['school'],
@@ -75,6 +75,7 @@ export const PLACE_ICON: Partial<Record<keyof NearbyEnvironment, { ic: string; c
   daycare: { ic: '🧒', color: '#a855f7', label: '어린이집' },
   academy: { ic: '📚', color: '#6d28d9', label: '학원' },
   academyCluster: { ic: '📚', color: '#6d28d9', label: '학원가' },
+  tradeZone: { ic: '🏪', color: '#f2913d', label: '상권' },
   subway: { ic: '🚇', color: '#2563eb', label: '지하철' },
   busStop: { ic: '🚌', color: '#0891b2', label: '버스정류장' },
   mart: { ic: '🛒', color: '#ea580c', label: '마트' },
@@ -110,16 +111,22 @@ export const metersBetween = (a: { lat: number; lng: number }, b: { lat: number;
 export const complexNearbyOf = async (address: string): Promise<ComplexNearby | null> => {
   const key = cacheKey('nb5', address);   // nb5 — 학원가를 지도 학원 도형과 같은 100m 묶음 · 가장 가까운 실제 학원까지로(2026-12-02)   // nb4 — 인프라에 전통시장을 더한 뒤(2026-11-11)   // nb3 — 인프라(큰 공원 · 상업지역) · 학원가(밀집)를 더한 뒤
   const local = await browserCacheGet<ComplexNearby>(key, NEARBY_TTL);
-  if (local) return local;
+  if (local) return withTradeZone(local);
   const shared = await readCache<ComplexNearby>('cacheNearby', key, NEARBY_TTL);
-  if (shared) { void browserCachePut(key, shared); return shared; }
+  if (shared) { void browserCachePut(key, shared); return withTradeZone(shared); }
   const p = await geocodeAddress(address, { quick: true }).catch(() => null);
   if (!p) return null;
   const env = await fetchNearbyEnvironment(p.lat, p.lng, 1000);
   const out = { lat: p.lat, lng: p.lng, env };
   void browserCachePut(key, out);
   void writeCache('cacheNearby', key, out);
-  return out;
+  return withTradeZone(out);
+};
+/** 상권(상가 모인 곳) — 파일 자료라 저장해 둔 주변시설에 없으면 그때 셈해 붙인다(카카오를 다시 부르지 않는다). 1km 밖이면 없음 */
+const withTradeZone = async (o: ComplexNearby): Promise<ComplexNearby> => {
+  if (o.env?.tradeZone) return o;
+  const tradeZone = await import('./locZones').then((m) => m.tradeZonePlaces(o.lat, o.lng)).catch(() => []);
+  return { ...o, env: { ...o.env, tradeZone } };
 };
 
 export type CompareComplex = {
