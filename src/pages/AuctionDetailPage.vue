@@ -6364,7 +6364,7 @@ const cmpVillaMark = (mv: MapView, r: CmpRow) => {
   const click = cmpClickOf(key);
   // 선정물건 — 빨간 핀(실거래분석과 같은 16px, 2026-12-02 사용자 '핀으로 통일' — 빨간 점은 낙찰 후 매도 점과 겹쳤다). 비교 건물은 파란 점
   if (r.mine) mv.pin(r.point!, { className: 'tm-me-wrap', html: ME_PIN_HTML, onClick: click, z: 950 });
-  else cmpDotH.set(key, { h: mv.dot(r.point!, { ...TRADE_DOT, z: on ? 900 : 20, onClick: click }), mine: false });
+  else if (cmpLevel.value < DONG_LEVEL) cmpDotH.set(key, { h: mv.dot(r.point!, { ...TRADE_DOT, z: on ? 900 : 20, onClick: click }), mine: false });   // 줌아웃(250m~)이면 점은 안 찍는다 — 동 · 시군구 카드만(선정물건 핀은 남김, 2026-12-05 사용자)
   // 이름표는 늘 보인다(③ 평단가 · 연식 · 평수) — 누르면 그 위에 거래 상자까지 한 덩어리로(2026-12-01 사용자)
   if (cmpLevel.value <= CMP_LV_CARD) cmpCardSpec.set(key, { r, click });
 };

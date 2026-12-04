@@ -546,7 +546,12 @@ const zoomLegend = computed(() => {
   // 같은 값 경계가 겹치면(작은 수) 한 줄로
   return FILL_COLORS.map((c, i) => ({ c, t: i === 0 ? `~${v2Fmt(edges[1])}` : `${v2Fmt(edges[i])}~` })).filter((l, i, a) => i === 0 || l.t !== a[i - 1].t);
 });
-watch(zoomUnit, () => { unitFade = true; redraw(); });
+watch(zoomUnit, () => {
+  // 옛 카드는 0.18초 동안 흐려지며 사라지고, 그다음 새 카드가 나타난다(2026-12-05 사용자 '서서히 사라지게')
+  unitFade = true;
+  document.getElementById('trade-map')?.querySelectorAll('.tm-rk.inl').forEach((e) => e.classList.add('tm-out'));
+  window.clearTimeout(redrawT); redrawT = window.setTimeout(() => { void drawMap(false); }, 180);
+});
 watch(focusGu, () => { redraw(); });
 watch(rows, () => { focusGu.value = ''; });   // 새로 조회하면 들어간 시군구를 푼다
 /** 동 경계(동마다 한 번, 받는 대로 모아 다시 그린다) — 카카오 지도 위에 VWorld 경계 좌표만 받아 그린다(지도는 카카오 그대로) */

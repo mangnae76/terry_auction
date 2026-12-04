@@ -178,7 +178,8 @@ const CSS = [
   '@keyframes mvIn{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:scale(1)}}',   /* 박스가 바뀔 때 — 0.2초 살짝 커지며 또렷해진다(모든 지도, 2026-12-05 사용자 1번) */
   '.mv-pin.mv-new{animation:mvIn .2s ease-out both;transform-origin:0 0}',   /* 랭킹지도 카드는 효과 없음(원래대로, 2026-12-05 사용자) */
   '@keyframes rkIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}.tm-rk.inl.tm-in{animation:rkIn .25s ease-out both;transform-origin:50% 50%}',   /* 랭킹지도 — 단계가 바뀔 때만 카드가 제자리에서 살짝 커지며 나타난다 */
-  '@media (prefers-reduced-motion:reduce){.mv-pin.mv-new,.tm-rk.inl.tm-in{animation:none}}',   /* 랭킹지도 — 핀 상자가 자리를 잡는다 */
+  '@keyframes rkOut{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(.9)}}.tm-rk.inl.tm-out{animation:rkOut .18s ease-in both;transform-origin:50% 50%}',   /* 랭킹지도 — 옛 카드는 서서히 사라진다 */
+  '@media (prefers-reduced-motion:reduce){.mv-pin.mv-new,.tm-rk.inl.tm-in,.tm-rk.inl.tm-out{animation:none}}',   /* 랭킹지도 — 핀 상자가 자리를 잡는다 */
   '.tm-rk .h{position:relative;display:flex;align-items:center;justify-content:center;min-height:15px;padding:2px 8px 0}',   /* 줌아웃 카드 — 여백을 줄여 작게(글자 크기는 그대로, 2026-12-05 사용자) */
   '.tm-rk.has-rk .h{padding:2px 8px 0 21px}',   /* 동그라미 자리(왼쪽)만 비운다 — 폭을 줄였다 */
   '.tm-rk .h i{position:absolute;left:4px;top:calc(50% + 1px);transform:translateY(-50%);display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:10px !important;line-height:15px;font-weight:800;letter-spacing:-.5px}',   /* 등수 — 이름 줄 왼쪽 끝 고정, 이름과 가로 한가운데 선 */

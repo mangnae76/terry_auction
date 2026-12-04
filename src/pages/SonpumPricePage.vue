@@ -1186,7 +1186,10 @@ const dotStyle = (color: string, size: number, ring?: string): DotStyle => (colo
 type Off = { dx: number; dy: number };
 const pinH = new Map<string, { h: DotHandle; at: LatLng; color: string; z: number; onZ: number; off: Off }>();
 let onKey = '';
+/** 줌아웃(250m~) — 동 · 시군구 · 시도 카드만 보이게 실거래 · 낙찰 점은 찍지 않는다(선정물건 핀은 남긴다, 2026-12-05 사용자) */
+const zoomFar = ref(false);
 const addDot = (key: string, at: LatLng, color: string, z: number, onZ: number, onClick: () => void, off: Off = { dx: 0, dy: 0 }) => {
+  if (zoomFar.value) return;
   pinH.set(key, { h: mv!.dot(at, { ...dotStyle(color, DOT_SIZE), ...off, z, onClick }), at, color, z, onZ, off });
 };
 // ===== 건물 박스(매매수요 지도와 같은 tradeMarks 박스, 2026-12-01 사용자) — 가까이 볼 때(TM_CARD_LEVEL 이하)만, 화면 안(+30%) 것만 붙인다.
@@ -1386,7 +1389,7 @@ let sonNearLayer: CardLayer | null = null;
 /** 줌아웃(250m~)이면 입지 선 · 거리 상자를 걷는다 — 지역 카드 뒤에 작게 남아 있었다(2026-12-04 사용자) */
 let locFar = false;
 const lvNow = () => { const nat = mv?.native as { map?: { getLevel: () => number } } | undefined; return nat?.map ? nat.map.getLevel() : 0; };
-const syncLocFar = (lv: number) => { const far = lv >= DONG_LEVEL; if (far === locFar) return; locFar = far; drawSonLoc(); };
+const syncLocFar = (lv: number) => { const far = lv >= DONG_LEVEL; zoomFar.value = far; if (far === locFar) return; locFar = far; drawSonLoc(); };
 const drawSonLoc = () => {
   if (!mv || !props.shell || !sonLocLines) return;
   mv.clearTag('sonLoc'); const ls = locFar || lvNow() >= DONG_LEVEL ? [] : sonLocLines.value ?? [];
@@ -1639,7 +1642,7 @@ const ensureMap = async () => {
 watch(mySpot, () => { void ensureMap(); });
 watch(radius, fitMap);
 // 점 · 원이 실제로 바뀔 때만 다시 그린다 — 공시가 · 엘베가 들어올 때마다 지도를 통째로 다시 그리지 않게
-const mapKey = computed(() => `${dropped.value.join('~')}|${radius.value}|${mkV.value ? '' : `${focus.value}|${meOpen.value}`}|${sameCount.value}|${mySpot.value?.lat}|${mapGroups.value.map((g) => `${g.jibun}:${g.list.length}:${mkV.value ? '' : `${g.range}:${orderOf.value[g.jibun] ?? ''}:${hosOf(g)}`}:${splitAt(g.jibun) ? `${Object.keys(dongSpots.value[g.jibun] ?? {}).join('')}~${g.list.map(dotKeyOf).join('/')}` : ''}`).join(',')}|${aucUnsold.value.map((a) => a.i).join(',')}|${mkV.value ? '' : focusAuc.value}|${unOff.value}|${rentOff.value}|${resaleOf.value.size}|${props.aucTab ? `${aucRows.value.map((a) => a.i).join(',')}|${aucRes.value}|${soldOff.value}` : ''}`);   // 호(호실 목록이 나중에 들어온다)도 — 들어오면 말풍선을 다시 그린다. 빌라 시세분석(mkV) 지도는 호 · 번호 · 가격대를 안 그려 열쇠에서 뺀다(받는 동안 통째로 다시 그려 느렸다, 2026-12-01)
+const mapKey = computed(() => `${zoomFar.value ? 'far' : ''}|${dropped.value.join('~')}|${radius.value}|${mkV.value ? '' : `${focus.value}|${meOpen.value}`}|${sameCount.value}|${mySpot.value?.lat}|${mapGroups.value.map((g) => `${g.jibun}:${g.list.length}:${mkV.value ? '' : `${g.range}:${orderOf.value[g.jibun] ?? ''}:${hosOf(g)}`}:${splitAt(g.jibun) ? `${Object.keys(dongSpots.value[g.jibun] ?? {}).join('')}~${g.list.map(dotKeyOf).join('/')}` : ''}`).join(',')}|${aucUnsold.value.map((a) => a.i).join(',')}|${mkV.value ? '' : focusAuc.value}|${unOff.value}|${rentOff.value}|${resaleOf.value.size}|${props.aucTab ? `${aucRows.value.map((a) => a.i).join(',')}|${aucRes.value}|${soldOff.value}` : ''}`);   // 호(호실 목록이 나중에 들어온다)도 — 들어오면 말풍선을 다시 그린다. 빌라 시세분석(mkV) 지도는 호 · 번호 · 가격대를 안 그려 열쇠에서 뺀다(받는 동안 통째로 다시 그려 느렸다, 2026-12-01)
 // 짧은 사이에 여러 번 바뀌면 한 번만 그린다(위치 · 호실 · 동 자리가 따로따로 들어온다)
 let drawT = 0;
 watch(mapKey, () => { if (!drawT) drawT = window.setTimeout(() => { drawT = 0; drawMap(); }, 120); });
