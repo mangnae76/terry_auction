@@ -17,8 +17,8 @@ import { firestore } from './firebase';
 import { backendOf } from './dataBackend';
 import { getSupabase } from './supabase';
 
-export type AgentCmdName = 'open' | 'screen' | 'auto' | 'enrich' | 'queue' | 'daylist' | 'hits' | 'restart' | 'pause' | 'resume';
-export type AgentCmdArgs = { site?: '옥션원' | '탱크옥션'; months?: 0 | 6 | 12 | 24 | 36; src?: 'near' | 'same'; fresh?: boolean; from?: string; to?: string; court?: string; dong?: string };
+export type AgentCmdName = 'open' | 'screen' | 'auto' | 'enrich' | 'queue' | 'daylist' | 'hits' | 'restart' | 'pause' | 'resume' | 'spec';   // spec — 법원 매각물건명세서 받기(2026-12-04 다시, services/specAuto)
+export type AgentCmdArgs = { site?: '옥션원' | '탱크옥션'; months?: 0 | 6 | 12 | 24 | 36; src?: 'near' | 'same'; fresh?: boolean; from?: string; to?: string; court?: string; dong?: string; cases?: string[] };
 export type AgentStatus = {
   at?: { toMillis(): number } | null;
   version?: string;

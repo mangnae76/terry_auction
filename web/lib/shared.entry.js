@@ -47,6 +47,8 @@ export { isAllowedEmail, isAdminEmail } from '../../src/services/accessControl';
 export {
   sendAgentCommand, sendAgentStop, agentHeartbeat, watchAgentStatus, watchAgentDatasetMeta, watchAgentCoverage, watchAgentQueue, saveAgentQueue, loadAgentDataset, agentOnline, migrateLegacyAgentData, saveSaleDataset,
 } from '../../src/services/agentRemote';
+/* 매각물건명세서 자동 받기(운영진만, 2026-12-04) — 등록 · 권리분석 칸이 비면 마이에게 spec, 받은 PDF 를 매물명세 칸에 */
+export { ensureSpec, requestSpecCase, specSlotText, specRows, watchSpecHeads, specFileUrl, onSpecChange, resumeSpecAuto } from '../../src/services/specAuto';
 /* 경매사례 — 엑셀 불러오기 · 백업 · 엑셀다운로드(PC 프로그램과 같은 양식). exceljs 는 단추를 누를 때 /vendor/ 에서 불러온다 */
 export { readWorkbook as readSaleWorkbook, exportNear as exportSaleNear, exportData as exportSaleData } from '../../src/services/saleExcel';
 export { mergeRecords as mergeSaleRecords, prepare as prepareSaleRows, normalizeRecords as normalizeSaleRecords } from '../../src/services/saleAnalysis';

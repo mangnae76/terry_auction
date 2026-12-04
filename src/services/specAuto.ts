@@ -1,0 +1,293 @@
+/* 매각물건명세서 자동 받기(운영진만, 2026-12-04).
+ * 물건을 등록했을 때 · 권리분석 서류의 '매물명세' 칸이 비어 있을 때 마이에게 spec 명령을 보내고,
+ * 마이가 법원경매정보 '파일저장'으로 받은 PDF 를 그 물건의 매물명세 칸(extraPhotos['doc.saleSpec'])에 붙인다 — 손으로 올린 것과 같은 자리 · 같은 꼴.
+ * 사용자가 올린 서류는 덮지 않는다(붙이기 직전에 칸이 비었는지 다시 본다).
+ *   머리 saleData/dayList/spec/{key}  — state ok(PDF 있음) · none(공개 전) · notfound · nocourt · bad, n 조각 수(마이 save_spec)
+ *   조각 saleData/dayList/spec/{key}~p0 … — base64
+ * 보낸 요청은 이 브라우저(localStorage)에 적는다 — 6시간 안에 같은 사건을 다시 보내지 않는다.
+ * 마이가 바쁘거나(다른 수집) 꺼져 있으면 보내지 않고 기다렸다가, 쉬는 때 한 번에(30건까지) 보낸다(바쁠 때 온 명령은 마이가 버린다) */
+import { collection, doc, getDoc, onSnapshot, query, where, type Unsubscribe } from 'firebase/firestore';
+import { firestore } from './firebase';
+import { agentOnline, sendAgentCommand, watchAgentStatus, type AgentStatus } from './agentRemote';
+import { deleteSitePdf, pdfNameOf, saveSitePdf } from './sitePhotoRepository';
+import { caseKey } from './bidPredict';
+import { isAdminEmail } from './accessControl';
+import { useAuctionStore } from '../stores/auctionStore';
+import { useAuthStore } from '../stores/authStore';
+import type { AuctionDetail } from '../types/auction';
+
+export const SPEC_SLOT = 'doc.saleSpec';
+export type SpecHead = { key: string; state: string; court: string; no: string; pn: number; name: string; n: number; at: number };
+/** 보낸 요청 하나 — at 요청 시각 · sent 보낸 시각(0 이면 아직) · cmd 명령 id · prevAt 그때 있던 머리 시각(이보다 새 머리가 오면 답) */
+type Req = { key: string; line: string; id: string; at: number; sent: number; cmd: string; prevAt: number; why: string; fail?: string; attached?: string };
+
+const LOG_KEY = 'ta.spec.req.v1';
+const AGAIN_MS = 6 * 3600_000;      // 같은 사건 다시 보내기까지
+const FAIL_AGAIN_MS = 24 * 3600_000; // 못 찾음 · 법원 이름 틀림은 하루 뒤에
+const WAIT_MS = 30 * 60_000;        // 보내고 이만큼 답이 없으면 '응답 없음'
+
+const db = () => {
+  if (!firestore) throw new Error('Firestore 가 준비되지 않았습니다.');
+  return firestore;
+};
+const headRef = (key: string) => doc(db(), 'saleData', 'dayList', 'spec', key);
+const atMs = (v: unknown) => (v && typeof (v as { toMillis?: unknown }).toMillis === 'function' ? (v as { toMillis(): number }).toMillis() : 0);
+const headOf = (id: string, x: Record<string, unknown>): SpecHead => ({
+  key: String(x.key ?? id), state: String(x.state ?? ''), court: String(x.court ?? ''), no: String(x.no ?? ''),
+  pn: Number(x.pn) || 0, name: String(x.name ?? ''), n: Number(x.n) || 0, at: atMs(x.at),
+});
+
+/* ---------- 사건 → 마이 명령 한 줄 ---------- */
+/** 법원 이름 → 마이가 받는 꼴('인천-본원' · '인천-부천' · '서울-중앙'). 못 알아보면 '' */
+export const specCourtOf = (name: string): string => {
+  const t = String(name ?? '').replace(/\s+/g, '');
+  const se = /서울(중앙|동부|서부|남부|북부)지방법원/.exec(t);
+  if (se) return `서울-${se[1]}`;
+  const mm = /([가-힣]+?)(?:지방법원|지법)/.exec(t);
+  const rest = mm ? t.slice((mm.index ?? 0) + mm[0].length) : t;
+  const br = /([가-힣]+?)지원/.exec(rest);
+  const out = br ? `${mm ? mm[1] : br[1]}-${br[1]}` : mm ? `${mm[1]}-본원` : '';
+  return /^[가-힣]{1,6}-[가-힣]{1,6}$/.test(out) ? out : '';
+};
+/** 사건 열쇠 — '2026-500727' · 물건번호가 있으면 '2026-500727(2)' */
+export const specKeyOf = (a: Pick<AuctionDetail, 'caseNumber' | 'propertyNumber'>): string => {
+  const k = caseKey(a.caseNumber);
+  if (!k || k.includes('(')) return k;
+  const pn = Number(String(a.propertyNumber ?? '').replace(/\D/g, ''));
+  return pn > 1 ? `${k}(${pn})` : k;
+};
+/** 마이 spec 명령 한 줄 — '인천-본원|2026타경500727|1|2026-500727(1)'. 법원을 모르면 '' */
+const lineOf = (court: string, key: string): string => {
+  const m = /^(\d{4})-(\d+)(?:\((\d+)\))?$/.exec(key);
+  return court && m ? `${court}|${m[1]}타경${m[2]}|${m[3] ?? ''}|${key}` : '';
+};
+export const specLineOf = (a: AuctionDetail): string => lineOf(specCourtOf(a.courtName), specKeyOf(a));
+
+/* ---------- 받은 PDF ---------- */
+export const loadSpecHead = async (key: string): Promise<SpecHead | null> => {
+  const s = await getDoc(headRef(key));
+  return s.exists() ? headOf(s.id, s.data() as Record<string, unknown>) : null;
+};
+/** 명세서 머리 전부(조각은 n 이 없어 빠진다) — 데이터수집 탭 목록 */
+export const watchSpecHeads = (cb: (rows: SpecHead[]) => void, err: (e: Error) => void = () => {}): Unsubscribe =>
+  onSnapshot(query(collection(db(), 'saleData', 'dayList', 'spec'), where('n', '>=', 0)),
+    (snap) => cb(snap.docs.map((d) => headOf(d.id, d.data() as Record<string, unknown>)).sort((a, b) => b.at - a.at)), err);
+/** 조각을 모아 File 로 */
+export const loadSpecFile = async (h: SpecHead): Promise<File | null> => {
+  if (h.state !== 'ok' || h.n < 1) return null;
+  const parts = await Promise.all(Array.from({ length: h.n }, (_, i) => getDoc(doc(db(), 'saleData', 'dayList', 'spec', `${h.key}~p${i}`))));
+  const b64 = parts.map((p) => String((p.data() as { data?: string } | undefined)?.data ?? '')).join('');
+  if (!b64) return null;
+  const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  return new File([bytes], h.name || `${h.no} 매각물건명세서.pdf`, { type: 'application/pdf' });
+};
+/** 목록의 '열기' — 받은 PDF 를 새 창 주소로 */
+export const specFileUrl = async (key: string): Promise<string> => {
+  const h = await loadSpecHead(key);
+  const f = h ? await loadSpecFile(h) : null;
+  return f ? URL.createObjectURL(f) : '';
+};
+
+/* ---------- 요청 기록(이 브라우저) ---------- */
+const readLog = (): Req[] => {
+  try { const v = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(v) ? v.filter((r) => r && typeof r.key === 'string') : []; } catch { return []; }
+};
+let log: Req[] = readLog();
+const saveLog = () => { log = log.slice(-60); try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch { /* 그만 */ } };
+const lastReq = (key: string) => [...log].reverse().find((r) => r.key === key);
+
+/* ---------- 상태 · 감시 ---------- */
+const heads = new Map<string, SpecHead | null>();   // 사건 열쇠 → 머리(없으면 null)
+const headWatch = new Map<string, Unsubscribe>();
+const busyAttach = new Set<string>();
+const noLine = new Set<string>();                   // 법원 · 사건번호를 몰라 못 보낸 물건 id
+let status: AgentStatus | null = null;
+let statusUn: Unsubscribe | null = null;
+let sending = false;
+let flushT: ReturnType<typeof setTimeout> | null = null;
+const listeners = new Set<() => void>();
+const changed = () => { listeners.forEach((f) => { try { f(); } catch { /* 그만 */ } }); };
+export const onSpecChange = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
+
+const isAdmin = () => { try { const a = useAuthStore(); return !!a.uid && isAdminEmail(a.email); } catch { return false; } };
+const allItems = (): AuctionDetail[] => { const s = useAuctionStore(); return [...s.auctions, ...s.archivedAuctions, ...s.hiddenAuctions]; };
+const itemById = (id: string) => allItems().find((a) => a.id === id);
+const hasSpec = (a: AuctionDetail | undefined) => !!a?.extraPhotos?.[SPEC_SLOT]?.[0];
+/** 요청에 답(이 요청 뒤에 마이가 적은 머리)이 왔나 */
+const answered = (r: Req) => { const h = heads.get(r.key); return !!h && h.at > r.prevAt; };
+const inFlight = (r: Req) => !r.fail && !answered(r) && (!r.sent || Date.now() - r.sent < WAIT_MS) && Date.now() - r.at < FAIL_AGAIN_MS;
+
+const watchHead = (key: string) => {
+  if (headWatch.has(key)) return;
+  try {
+    headWatch.set(key, onSnapshot(headRef(key), (s) => {
+      const h = s.exists() ? headOf(s.id, s.data() as Record<string, unknown>) : null;
+      heads.set(key, h);
+      const r = lastReq(key);
+      if (h && r && h.at > r.prevAt) {
+        if (h.state === 'ok' && r.id) void attach(r.id, h);
+        headWatch.get(key)?.(); headWatch.delete(key);   // 답이 왔다 — 그만 본다
+      }
+      changed();
+    }, () => { headWatch.delete(key); }));
+  } catch { /* Firestore 없음 */ }
+};
+/** 마이 상태 — 보낼 것이 남았거나 기다리는 동안만 본다 */
+const syncStatusWatch = () => {
+  const need = log.some(inFlight);
+  if (need && !statusUn) {
+    try {
+      statusUn = watchAgentStatus('', (s) => {
+        status = s;
+        // 마이가 바빠서 · 대기라서 버린 명령 — 다시 보낼 차례로 돌린다
+        const msg = String(s?.message ?? '');
+        if (s && !s.busy && /미뤘습니다|대기 중이라/.test(msg)) {
+          let back = false;
+          log.forEach((r) => { if (r.cmd && r.cmd === s.lastCmd && !answered(r)) { r.sent = 0; r.cmd = ''; back = true; } });
+          if (back) saveLog();
+        }
+        if (s && /^명세서 받기: 받을 사건이 없습니다/.test(msg)) {
+          log.forEach((r) => { if (r.cmd && r.cmd === s.lastCmd && !answered(r)) r.fail = '마이가 받지 않음'; });
+          saveLog();
+        }
+        flush(); changed();
+      }, () => {});
+    } catch { /* Firestore 없음 */ }
+  } else if (!need && statusUn) { statusUn(); statusUn = null; }
+};
+/** 기다리는 요청을 한 번에 — 마이가 켜져 있고 쉬고 있을 때만 */
+const flush = () => {
+  if (flushT) { clearTimeout(flushT); flushT = null; }
+  syncStatusWatch();
+  const pend = log.filter((r) => !r.sent && !r.fail && !answered(r) && Date.now() - r.at < FAIL_AGAIN_MS);
+  if (!pend.length || sending || !isAdmin()) return;
+  if (!agentOnline(status) || status?.busy || status?.paused) return;
+  const pick = pend.slice(0, 30);
+  const cases = [...new Set(pick.map((r) => r.line))];
+  sending = true;
+  void sendAgentCommand('', 'spec', { cases }).then((id) => {
+    const now = Date.now();
+    pick.forEach((r) => { r.sent = now; r.cmd = id; });
+    saveLog();
+  }).catch(() => { /* 다음 상태 소식 때 다시 */ }).finally(() => { sending = false; changed(); });
+};
+const flushSoon = () => { if (flushT) clearTimeout(flushT); flushT = setTimeout(flush, 1500); syncStatusWatch(); };
+
+/** 받은 PDF 를 물건 매물명세 칸에 — 칸이 비어 있을 때만. 칸이 그새 찼으면 올린 파일을 지운다 */
+const attach = async (id: string, h: SpecHead) => {
+  if (busyAttach.has(id) || !isAdmin()) return;
+  const a0 = itemById(id); if (!a0 || hasSpec(a0)) return;
+  const r = lastReq(h.key);
+  if (r && r.id === id && r.attached) return;   // 한 번 붙였는데 사용자가 지운 것 — 다시 붙이지 않는다
+  busyAttach.add(id); changed();
+  try {
+    const file = await loadSpecFile(h); if (!file) return;
+    const uid = useAuthStore().uid;
+    const entry = await saveSitePdf(id, uid, file);
+    const a = itemById(id);
+    if (!a || hasSpec(a)) { await deleteSitePdf(entry, uid).catch(() => undefined); return; }
+    await useAuctionStore().saveAuction({ ...a, extraPhotos: { ...(a.extraPhotos ?? {}), [SPEC_SLOT]: [entry] } }, { silent: true });
+    const rr = lastReq(h.key);
+    if (rr && rr.id === id) rr.attached = entry;
+    else log.push({ key: h.key, line: '', id, at: Date.now(), sent: 0, cmd: '', prevAt: h.at, why: 'attach', attached: entry });
+    saveLog();
+  } catch { /* 다음에 칸을 열 때 다시 */ } finally { busyAttach.delete(id); changed(); }
+};
+
+/** 물건 하나 — 매물명세가 비었으면 받은 것을 붙이거나 마이에게 요청한다(운영진만). why — 'reg' 등록 · 'slot' 권리분석 칸 */
+export const ensureSpec = async (id: string, why = 'slot'): Promise<void> => {
+  if (!isAdmin()) return;
+  const a = itemById(id);
+  if (!a || a.hidden || a.archived || a.status === '낙찰' || hasSpec(a)) return;
+  const key = specKeyOf(a); const line = specLineOf(a);
+  if (!key) return;
+  if (!line) { if (!noLine.has(id)) { noLine.add(id); changed(); } return; }
+  noLine.delete(id);
+  const r = lastReq(key);
+  if (r && r.id === id && r.attached) return;   // 붙였다가 사용자가 지운 물건
+  if (r && inFlight(r)) { if (!r.id) { r.id = id; saveLog(); } watchHead(key); syncStatusWatch(); return; }
+  let h: SpecHead | null = null;
+  try { h = await loadSpecHead(key); } catch { return; }   // 규칙 · 망 — 다음에
+  heads.set(key, h);
+  if (h?.state === 'ok') { await attach(id, h); return; }
+  const now = Date.now();
+  if (r && now - r.at < (r.fail ? FAIL_AGAIN_MS : AGAIN_MS)) { changed(); return; }
+  if (h && now - h.at < (h.state === 'none' ? AGAIN_MS : FAIL_AGAIN_MS)) { changed(); return; }
+  log.push({ key, line, id, at: now, sent: 0, cmd: '', prevAt: h?.at ?? 0, why });
+  saveLog(); watchHead(key); flushSoon(); changed();
+};
+
+/** 사건번호로 직접 요청(데이터수집 탭) — 물건목록에 있으면 그 물건 법원으로, 없으면 적은 글의 법원 이름으로. 돌려주는 값은 화면 안내 한 줄 */
+export const requestSpecCase = async (text: string): Promise<string> => {
+  if (!isAdmin()) return '운영진만 요청할 수 있습니다.';
+  const key0 = caseKey(text);
+  if (!key0) return '사건번호를 2026타경500727 꼴로 넣어 주세요.';
+  const a = allItems().find((x) => !x.hidden && (specKeyOf(x) === key0 || caseKey(x.caseNumber) === key0));
+  const key = a && !key0.includes('(') ? specKeyOf(a) : key0;
+  const court = a ? specCourtOf(a.courtName) : specCourtOf(text) || (() => { const w = /([가-힣]{2,4})/.exec(String(text).replace(/\d{4}\s*타\s*경\s*\d+/, '')); return w ? `${w[1]}-본원` : ''; })();
+  const line = lineOf(court, key);
+  if (!line) return a ? '물건의 법원 이름을 알 수 없습니다. 물건정보에서 법원을 적어 주세요.' : '물건목록에 없는 사건은 법원 이름도 같이 넣어 주세요.';
+  const r = lastReq(key);
+  if (r && inFlight(r)) return '이미 요청한 사건입니다.';
+  let h: SpecHead | null = null;
+  try { h = await loadSpecHead(key); } catch { /* 없음으로 */ }
+  heads.set(key, h);
+  if (h?.state === 'ok') { if (a && !hasSpec(a)) await attach(a.id, h); changed(); return '이미 받은 명세서입니다.'; }
+  log.push({ key, line, id: a?.id ?? '', at: Date.now(), sent: 0, cmd: '', prevAt: h?.at ?? 0, why: 'manual' });
+  saveLog(); watchHead(key); flushSoon(); changed();
+  return `${key.replace('-', '타경')} 요청했습니다.`;
+};
+
+/* ---------- 화면 글 ---------- */
+const FAIL_TEXT: Record<string, string> = { notfound: '법원에서 못 찾음', nocourt: '법원 이름 확인', bad: '받은 파일 오류' };
+/** 물건 매물명세 칸 아래 한 줄 — '' 이면 안 보인다 */
+export const specSlotText = (id: string): { t: string; tone: 'ok' | 'run' | 'wait' | 'bad' | '' } => {
+  if (!isAdmin()) return { t: '', tone: '' };
+  const a = itemById(id); if (!a) return { t: '', tone: '' };
+  const key = specKeyOf(a); const h = key ? heads.get(key) : null; const r = key ? lastReq(key) : undefined;
+  if (hasSpec(a)) {
+    const e = a.extraPhotos?.[SPEC_SLOT]?.[0] ?? '';
+    const mine = (r && r.attached === e) || (!!h && h.state === 'ok' && !!h.name && pdfNameOf(e) === h.name);
+    return mine ? { t: '받음 · 법원경매정보', tone: 'ok' } : { t: '', tone: '' };
+  }
+  if (busyAttach.has(id)) return { t: '법원에서 받는 중', tone: 'run' };
+  if (noLine.has(id)) return { t: '법원 이름이 없어 못 받음', tone: 'bad' };
+  if (r && !answered(r) && !r.fail) {
+    if (!r.sent) return { t: '마이 기다리는 중', tone: 'wait' };
+    return Date.now() - r.sent < WAIT_MS ? { t: '법원에서 받는 중', tone: 'run' } : { t: '마이 응답 없음', tone: 'bad' };
+  }
+  if (r?.fail) return { t: r.fail, tone: 'bad' };
+  if (h?.state === 'none') return { t: '아직 공개 전', tone: 'wait' };
+  if (h && FAIL_TEXT[h.state]) return { t: FAIL_TEXT[h.state], tone: 'bad' };
+  return { t: '', tone: '' };
+};
+/* 목록 칩 글 — 칩은 붙여 쓴다 */
+const ROW_FAIL: Record<string, string> = { notfound: '못찾음', nocourt: '법원확인', bad: '파일오류' };
+export type SpecRow = { key: string; id: string; state: 'run' | 'wait' | 'ok' | 'none' | 'bad'; text: string; at: number };
+/** 데이터수집 탭 목록 — 받은 머리와 이 브라우저의 요청을 합쳐 최근 n 줄 */
+export const specRows = (list: SpecHead[], n = 20): SpecRow[] => {
+  const byKey = new Map<string, SpecRow>();
+  list.forEach((h) => {
+    const state = h.state === 'ok' ? 'ok' : h.state === 'none' ? 'none' : 'bad';
+    byKey.set(h.key, { key: h.key, id: '', state, text: h.state === 'ok' ? '받음' : h.state === 'none' ? '공개전' : ROW_FAIL[h.state] || '실패', at: h.at });
+  });
+  const items = allItems();
+  log.forEach((r) => {
+    if (r.why === 'attach') return;
+    const h = list.find((x) => x.key === r.key);
+    const id = r.id || items.find((x) => specKeyOf(x) === r.key)?.id || '';
+    if (h && h.at > r.prevAt) { const row = byKey.get(r.key); if (row) row.id = row.id || id; return; }
+    const state = r.fail ? 'bad' : !r.sent ? 'wait' : Date.now() - r.sent < WAIT_MS ? 'run' : 'bad';
+    const text = r.fail ? '거절' : !r.sent ? '대기' : state === 'run' ? '받는중' : '응답없음';
+    byKey.set(r.key, { key: r.key, id, state, text, at: r.at });
+  });
+  byKey.forEach((row) => { if (!row.id) row.id = items.find((x) => specKeyOf(x) === row.key)?.id || ''; });
+  return [...byKey.values()].sort((a, b) => b.at - a.at).slice(0, n);
+};
+/** 웹이 등록 · 화면을 열 때 부른다 — 남은 요청(새로고침 전)을 이어 본다 */
+export const resumeSpecAuto = () => {
+  if (!isAdmin()) return;
+  log.filter(inFlight).forEach((r) => watchHead(r.key));
+  syncStatusWatch(); flush();
+};
