@@ -9092,6 +9092,167 @@ span.cal-day.has { cursor: help; }
       + `<div class="dc-right">${clHtml(`저장 총 ${cnt.toLocaleString('ko-KR')}건`, `${metaUpd ? `<span class="sx-meta">${metaUpd}</span>` : ''}${ioBtns}`, ctl[CL.tab] || '')}</div>`
       + `</div></div>`;
   }
+  /* ===== 시장분석 › 공공데이터(운영, 2026-12-04) — 공공 · 외부 API 로 받는 자료의 현황. MyAgent 탭과 같은 꼴(dc-*): 위 요약 · 자동화 및 보고 표 · 수집목록 상자 탭 =====
+     현황은 GitHub Actions 공개 API(로그인 없이 시간당 60번 — 5분 동안 이 창에 남겨 둔다) + Supabase 실행 기록(jobLog, 로그인 읽기). 비밀 키는 쓰지 않는다 */
+  const PD_GH = 'https://api.github.com/repos/mangnae76/terry_auction/actions/workflows/';
+  /* k — 살아 있는 현황을 받는 일(GitHub 일 파일 · jobLog 앞머리), st — 살아 있는 자료가 없는 일의 칩 */
+  const PD_SCHED = [
+    { k: 'trade', file: 'trade-nightly.yml', log: 'trade-', time: '매일 새벽 1시 17분', tsub: 'GitHub · 늦을 수 있음', job: '실거래(국토부)', scope: '서울 · 인천 · 경기 시군구 × 모든 종류 · 최근 37달 + 선정물건 지역', store: 'DB', storeSub: '실거래 달 묶음' },
+    { k: 'bld', file: 'bld-dong.yml', log: 'bldDong-', time: '매일 새벽 3시', tsub: '매달 1일 바뀐 것만', job: '건축물대장 동 묶음(세대수 · 가구수 · 엘베 · 주차 · 연식)', scope: '서울 → 인천 → 경기 2,731곳 · 하루 호출 한도로 나눠 받음', store: 'DB', storeSub: '건축물대장 동 묶음' },
+    { k: 'zone', time: '분기', tsub: '손으로', job: '상권 · 상가 모인 곳(소상공인)', scope: '서울 · 인천 · 경기 파일', store: '사이트 파일', storeSub: '상가 모인 곳(시도별)' },
+    { st: '준비중', time: '준비중', job: '학원가(소상공인 학원)', scope: '파일 만들기 전', store: '사이트 파일', storeSub: '만들기 전' },
+    { st: '준비중', time: '받음', tsub: 'DB 넣기 전', job: '입지 시설(학교 · 공원 · 버스정류장)', scope: '전국 파일', store: '이 PC 파일', storeSub: 'DB 넣기 전' },
+    { st: '신청필요', time: '신청필요', job: '지번 위치(위치정보요약DB)', scope: '본인인증 신청 뒤', store: 'DB', storeSub: '신청 뒤' },
+    { st: '볼때만', time: '볼 때만', job: '공시가격 호실 목록(브이월드)', scope: '건물 열 때 하나씩', store: 'DB', storeSub: '건물마다 · 브라우저 사본' },
+    { st: '준비중', time: '미리계산', job: '경사도', scope: 'DB', store: 'DB', storeSub: '미리 계산한 칸' },
+  ];
+  const PD_SIDO = [['11', '서울'], ['28', '인천'], ['41', '경기']];
+  const PD_BLD_ALL = { 11: 467, 28: 258, 41: 2006 };   /* jobs/trade-nightly/bld-dongs.json 시도별 동 수 */
+  const PD = { at: 0, busy: false, run: {}, log: {}, bld: null, zone: null, err: {} };
+  const PD_KEY = 'ta.web.public.tab';
+  const PD_TABS = [['trade', '실거래'], ['bld', '건축물대장'], ['zone', '상권']];
+  const PL = {
+    tab: (() => { try { const v = localStorage.getItem(PD_KEY); return PD_TABS.some(([k]) => k === v) ? v : 'bld'; } catch (e) { return 'bld'; } })(),
+    q: { trade: '', bld: '', zone: '' }, sort: { trade: { k: 'sido', desc: false }, bld: { k: 'sido', desc: false }, zone: { k: 'sido', desc: false } },
+  };
+  const PD_COLS = {
+    bld: [['sido', '시도'], ['got', '받은 동', 'n'], ['all', '전체', 'n'], ['pct', '진행률', 'n'], ['st', '상태', 'c']],
+    zone: [['sido', '시도'], ['file', '파일'], ['n', '상권', 'n'], ['at', '기준']],
+  };
+  /* GitHub 마지막 실행 하나 — 5분 동안은 이 창에 남긴 것 */
+  async function pdRun(file, force) {
+    const key = `ta.pd.gh.${file}`;
+    if (!force) { try { const c = JSON.parse(sessionStorage.getItem(key) || 'null'); if (c && Date.now() - c.at < 300000) return c.run; } catch (e) { /* 새로 */ } }
+    const r = await fetch(`${PD_GH}${file}/runs?per_page=1`, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!r.ok) throw new Error(`GitHub ${r.status}`);
+    const x = ((await r.json()).workflow_runs || [])[0];
+    const run = x ? { id: x.id, status: x.status, conclusion: x.conclusion, start: x.run_started_at, end: x.updated_at, url: x.html_url, title: x.display_title } : null;
+    try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), run })); } catch (e) { /* 그만 */ }
+    return run;
+  }
+  function pdLoad(force) {
+    if (PD.busy || (!force && PD.at && Date.now() - PD.at < 300000)) return;
+    PD.busy = true; PD.at = Date.now();
+    const T = CLOUD.T;
+    const jobs = PD_SCHED.filter((j) => j.file).map(async (j) => {
+      try { PD.run[j.k] = await pdRun(j.file, force); PD.err[j.k] = ''; } catch (e) { PD.err[j.k] = 'GitHub 현황을 못 받았습니다'; }
+      try { if (T && T.listJobLogs) PD.log[j.k] = await T.listJobLogs(j.log, 3); } catch (e) { /* GitHub 정보로 */ }
+    });
+    const bld = (async () => { try { if (T && T.bldDongProgress) PD.bld = await T.bldDongProgress(); } catch (e) { PD.bld = null; } })();
+    const zone = Promise.all(PD_SIDO.map(([sd, nm]) => fetch(`/data/trade-clusters-${sd}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      .then((j) => ({ sido: nm, sd, file: `trade-clusters-${sd}.json`, n: j && Array.isArray(j.zones) ? j.zones.length : null, at: (j && j.at) || '-' })))).then((rows) => { PD.zone = rows; });
+    Promise.all([...jobs, bld, zone]).finally(() => { PD.busy = false; pdPaint(); });
+  }
+  const pdKst = (iso) => (iso ? agIso(new Date(iso).getTime() + 9 * 3600000 + new Date().getTimezoneOffset() * 60000) : '');   /* 한국 날짜 */
+  /* 실행 기록 마지막 줄 — 'HH:MM:SS ' 떼고, 끝 · 멈춤 줄을 먼저 */
+  function pdLogLine(j) {
+    const docs = PD.log[j.k] || []; const run = PD.run[j.k];
+    const doc = (j.k === 'trade' && run && docs.find((d) => d.id === `trade-${run.id}`)) || docs[0];
+    if (!doc) return null;
+    const lines = (doc.payload.lines || []).map((l) => String(l).replace(/^\d{2}:\d{2}:\d{2}\s+/, '')).filter((l) => !/^노후도 칸/.test(l));
+    const pick = (j.k === 'trade' ? lines.filter((l) => /^끝 —|^멈춤/.test(l)) : lines.filter((l) => /^건축물대장 동 묶음 — (저장|이번 달)|^멈춤/.test(l))).pop() || lines[lines.length - 1] || '';
+    return pick ? { d: agIso(doc.payload.endedAt || doc.savedAt), t: pick.replace(/(?<![\d.\-])\d{4,}(?![\d.\-])/g, (x) => Number(x).toLocaleString('ko-KR')) } : null;   /* 숫자는 쉼표(날짜는 그대로) */
+  }
+  /* 현황 — 진행중(running) · 완료(오늘 성공) · 멈춤(실패) · 진행예정(그 밖) */
+  function pdState(j) {
+    const run = PD.run[j.k];
+    if (!run) return 'wait';
+    if (run.status !== 'completed') return 'run';
+    if (run.conclusion === 'failure') return 'bad';
+    const lg = pdLogLine(j); if (lg && /멈춤|실패 [1-9]/.test(lg.t) && lg.d === agIso(Date.now())) return 'bad';   /* 보고에 멈춤(한도 등)이면 멈춤 — MyAgent 표와 같은 셈 */
+    return run.conclusion === 'success' && pdKst(run.start) === agIso(Date.now()) ? 'ok' : 'wait';
+  }
+  const PD_CHIP = { run: '진행중', ok: '완료', bad: '멈춤', wait: '진행예정' };
+  function pdRow(j) {
+    let chip = ''; let g = ''; let line = '-'; let tip = ''; let cls = '';
+    if (j.file) {
+      const s = pdState(j); const run = PD.run[j.k]; cls = s === 'run' ? 'is-run' : '';
+      chip = `<span class="dc-chip ${s}">${PD_CHIP[s]}</span>`;
+      if (j.k === 'bld' && PD.bld && !(PD.bld.state && PD.bld.state.fullDone)) { const got = PD_SIDO.reduce((a, [sd]) => a + (PD.bld.got[sd] || 0), 0); g = `${Math.floor((got / 2731) * 100)}%`; }
+      const lg = pdLogLine(j);
+      const mins = run && run.start && run.end ? Math.max(0, Math.round((new Date(run.end) - new Date(run.start)) / 60000)) : 0;
+      const gh = run ? `${agYmd(pdKst(run.start))} · ${run.status !== 'completed' ? '진행중' : run.conclusion === 'success' ? '성공' : '실패'} · ${mins.toLocaleString('ko-KR')}분` : (PD.err[j.k] || (PD.busy ? '불러오는 중입니다…' : '-'));
+      line = lg ? `${agYmd(lg.d)} · ${lg.t}` : gh; tip = run ? `${run.title || ''} · ${gh}` : line;
+    } else if (j.k === 'zone') {
+      const z = PD.zone || []; const ok = z.length && z.every((r) => r.n != null);
+      chip = `<span class="dc-chip ${ok ? 'ok' : 'wait'}">${ok ? '받음' : '-'}</span>`;
+      line = !PD.zone ? (PD.busy ? '불러오는 중입니다…' : '-') : `${z[0] ? z[0].at : '-'} 기준 · ${z.map((r) => `${r.sido} ${r.n == null ? '-' : r.n.toLocaleString('ko-KR')}`).join(' · ')}곳`;
+      tip = line;
+    } else {
+      chip = `<span class="dc-chip wait">${j.st}</span>`;
+    }
+    const time = `${j.time}${j.tsub ? `<small class="dc-scope">${j.tsub}</small>` : ''}`;
+    return `<tr class="${cls}"><td>${time}</td><td><b class="dc-job">${j.job}</b><small class="dc-scope">${j.scope}</small></td><td><b class="dc-job">${j.store}</b><small class="dc-scope">${j.storeSub}</small></td><td><div class="dc-st">${chip}<span class="dc-pg">${esc(g)}</span></div></td><td class="dc-rep" title="${esc(tip || line)}">${esc(line)}</td></tr>`;
+  }
+  function pdSchedHtml() {
+    return `<section class="dc-card" aria-label="수집데이터 자동화 및 보고"><h2 class="dc-h">수집데이터 자동화 및 보고<small>GitHub 자동 일은 5분마다 새로 봅니다</small></h2>`
+      + `<div class="dc-sched"><table class="it-table"><colgroup><col style="width:140px"><col style="width:340px"><col style="width:200px"><col style="width:170px"><col></colgroup>`
+      + `<thead><tr><th>시간</th><th>일</th><th>저장</th><th>현황</th><th>보고</th></tr></thead><tbody>${PD_SCHED.map(pdRow).join('')}</tbody></table></div></section>`;
+  }
+  /* 위 요약 — 자동 일(GitHub) 중 오늘 완료 · 진행중 · 멈춤 */
+  function pdTopHtml() {
+    const live = PD_SCHED.filter((j) => j.file); const ss = live.map(pdState);
+    const n = (k) => ss.filter((x) => x === k).length;
+    const tone = n('run') ? 'run' : n('bad') ? 'warn' : n('ok') === live.length ? 'ok' : 'off';
+    const chip = PD.at && !PD.busy ? `<span class="dc-tag ${tone === 'warn' ? 'bad' : tone}">${n('run') ? '진행중' : n('bad') ? '멈춤 있음' : n('ok') === live.length ? '모두 완료' : '진행예정'}</span>` : '<span class="dc-tag off">확인 중</span>';
+    const when = PD.at ? new Date(PD.at).toTimeString().slice(0, 5) : '-';
+    return `<section class="dc-card dc-mai" aria-label="공공데이터 수집"><div class="dc-who"><span class="dc-dot ${tone}" aria-hidden="true"></span><span class="dc-name">공공데이터 수집</span>${chip}</div>`
+      + `<div class="dc-now" role="status" aria-live="polite"><div class="dc-what"><span>오늘</span>완료 <b>${n('ok')}</b> · 진행중 <b>${n('run')}</b> · 멈춤 <b>${n('bad')}</b></div><div class="dc-n">자동 일 ${live.length}개(GitHub) 기준 · ${when} 확인</div></div>`
+      + `<div class="dc-acts"><button type="button" class="ag-btn" data-act="pd-refresh" ${PD.busy ? 'disabled' : ''}>새로고침</button></div></section>`;
+  }
+  function pdRows(tab) {
+    if (tab === 'bld') {
+      if (!PD.bld) return [];
+      const done = !!(PD.bld.state && PD.bld.state.fullDone);
+      return PD_SIDO.map(([sd, nm], i) => { const got = PD.bld.got[sd] || 0; const all = PD_BLD_ALL[sd]; return { sido: nm, ord: i, got, all, pct: Math.min(100, Math.floor((got / all) * 100)), st: got >= all || done ? '완료' : got ? '받는중' : '아직' }; });
+    }
+    if (tab === 'zone') return (PD.zone || []).map((r, i) => ({ ...r, ord: i, n: r.n == null ? 0 : r.n }));
+    return [];
+  }
+  function pdCell(tab, k, r) {
+    if (k === 'st') return `<span class="dc-tag ${r.st === '완료' ? 'ok' : r.st === '받는중' ? 'run' : 'wait'}">${r.st}</span>`;
+    if (k === 'pct') return `${r.pct}%`;
+    if (typeof r[k] === 'number') return r[k].toLocaleString('ko-KR');
+    return esc(r[k] == null || r[k] === '' ? '-' : String(r[k]));
+  }
+  function pdBody() {
+    const tab = PL.tab; const cols = PD_COLS[tab]; if (!cols) return '';
+    const q = String(PL.q[tab] || '').replace(/\s+/g, '').toLowerCase(); const { k, desc } = PL.sort[tab];
+    const list = pdRows(tab).filter((r) => !q || cols.map(([c]) => String(r[c] ?? '')).join('').replace(/\s+/g, '').toLowerCase().includes(q));
+    const key = k === 'sido' ? 'ord' : k;
+    list.sort((a, b) => { const x = a[key]; const y = b[key]; const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), 'ko', { numeric: true }); return desc ? -c : c; });
+    if (!list.length) return `<tr><td colspan="${cols.length}" class="none">${PD.busy ? '불러오는 중입니다…' : q ? '찾는 것이 없습니다' : '아직 없습니다'}</td></tr>`;
+    return list.map((r) => `<tr>${cols.map(([c, , f]) => `<td class="${f || ''}">${pdCell(tab, c, r)}</td>`).join('')}</tr>`).join('');
+  }
+  function pdListHtml() {
+    const tab = PL.tab; const cols = PD_COLS[tab];
+    const tabs = `<nav class="rr-tabs cl-tabs" role="tablist">${PD_TABS.map(([t, name]) => `<button type="button" role="tab" class="${tab === t ? 'on' : ''}" aria-selected="${tab === t}" data-act="pd-tab" data-v="${t}">${name}</button>`).join('')}</nav>`;
+    const st = PD.bld && PD.bld.state;
+    const sum = tab === 'bld' ? (st && st.fullDone ? `전체 받기 끝 · 바뀐 것 ${st.lastDelta ? agYmd(`${st.lastDelta.slice(0, 4)}-${st.lastDelta.slice(4, 6)}-${st.lastDelta.slice(6, 8)}`) : '-'}` : '전체 받는 중 · 하루 호출 한도로 나눠 받음')
+      : tab === 'zone' ? '사이트 파일 · 시도별' : '';
+    if (!cols) {
+      return `<section class="dc-tabbox" aria-label="수집목록">${tabs}<div class="dc-card dc-list"><div class="cl-top"><h2 class="dc-h">수집목록<small>세부 목록은 다음에</small></h2></div>`
+        + '<p class="dc-hint">서울 · 인천 · 경기 시군구 × 모든 종류 · 최근 37달을 새벽마다 받습니다.</p></div></section>';
+    }
+    const { k, desc } = PL.sort[tab];
+    const find = `<span class="cl-find${PL.q[tab] ? ' on' : ''}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="pdQ" placeholder="찾기" aria-label="목록 찾기" value="${esc(PL.q[tab] || '')}"></span>`;
+    const head = cols.map(([c, name, f]) => `<th scope="col" class="${f || ''}" data-act="pd-sort" data-v="${c}"${c === k ? ` aria-sort="${desc ? 'descending' : 'ascending'}"` : ''}>${name}<i class="sdir${c === k ? ' on' : ''}" aria-hidden="true">${c === k && !desc ? '▲' : '▼'}</i></th>`).join('');
+    return `<section class="dc-tabbox" aria-label="수집목록">${tabs}<div class="dc-card dc-list">`
+      + `<div class="cl-top"><h2 class="dc-h">수집목록<small>${esc(sum)}</small></h2>${find}</div>`
+      + `<div class="cl-wrap"><table class="it-table cl-tbl" data-t="pd-${tab}"><thead><tr>${head}</tr></thead><tbody id="pdBody">${pdBody()}</tbody></table></div></div></section>`;
+  }
+  function pdHtml() {
+    return `<div class="app-market mk-sale sx dc-page" data-k="sale" data-s="public"><div class="sx-top dc" id="pdPanel">${pdTopHtml()}`
+      + `<div class="dc-grid"><div class="dc-left">${pdSchedHtml()}</div><div class="dc-right">${pdListHtml()}</div></div></div></div>`;
+  }
+  /* 다시 그리기 — 찾기 칸에 글을 쓰는 중이면 그 칸 · 커서를 되살린다 */
+  function pdPaint() {
+    if (S.route !== 'market' || S.marketTab !== 'public') return;
+    const box = $('marketContent'); if (!box) return;
+    const act = document.activeElement; const fq = act && act.id === 'pdQ' ? act.selectionStart : null;
+    box.innerHTML = pdHtml();
+    if (fq != null) { const el = $('pdQ'); if (el) { el.focus(); try { el.setSelectionRange(fq, fq); } catch (e) { /* 그만 */ } } }
+  }
   /* 모은 동네 — 도우미가 인근매각물건을 모을 때마다 동네 · 물건 수 · 날짜를 적는다(agent/coverage). 이미 모은 동네는 다시 모을 때 새로 나온 것만 더한다 */
   /* 모은 동네 — 요약 한 줄 + [목록보기]로 펼치는 표(찾기 · 최근 순). 동네가 많아져도 카드가 길어지지 않게 */
   const agMD = (ms) => { const t = new Date(ms); return `${String(t.getMonth() + 1).padStart(2, '0')}.${String(t.getDate()).padStart(2, '0')}`; };
@@ -9672,6 +9833,14 @@ span.cal-day.has { cursor: help; }
       agStart(); writeHash(false);   /* 예전 주소(#/market/sale/collect)로 왔으면 새 주소로 */
       dlRead();
       box.innerHTML = `<div class="app-market mk-sale sx dc-page" data-k="sale" data-s="collect"><input type="file" id="sxFile" accept=".xlsx" hidden>${agPanelHtml()}</div>`;
+      return;
+    }
+    /* 공공데이터 — 공공 · 외부 API 수집 현황(운영, 2026-12-04). MyAgent 탭과 같은 꼴 */
+    if (key === 'public') {
+      const ss = $('sonSaleSlot'); if (ss) ss.innerHTML = '';
+      closeAppMarket();
+      if (!agIsAdmin()) { box.innerHTML = itCard('chart', '공공데이터', itEmpty('불러오는 중입니다…'), true); return; }
+      box.innerHTML = pdHtml(); pdLoad(false);
       return;
     }
     if (key === 'sale') { const ss = $('sonSaleSlot'); if (ss) ss.innerHTML = '';   /* 숨은 물건상세 경매사례 그림을 비운다 — 지도 자리(#sxMapSlot) · 결과(#sxResults)가 둘이 되면 지도가 숨은 쪽으로 옮겨 붙었다(2026-11-08) */
@@ -11523,6 +11692,9 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'ag-q-add': agQueueAdd(); break;
       case 'spec-req': void specRequest(); break;
       case 'dl-cmd': void dlSend(v); break;
+      case 'pd-tab': if (PD_TABS.some(([k]) => k === v) && PL.tab !== v) { PL.tab = v; try { localStorage.setItem(PD_KEY, v); } catch (err) { /* 그만 */ } pdPaint(); } break;   /* 공공데이터 수집목록 탭(2026-12-04) */
+      case 'pd-sort': { const o = PL.sort[PL.tab]; if (o.k === v) o.desc = !o.desc; else { o.k = v; o.desc = ['got', 'all', 'pct', 'n'].includes(v); } pdPaint(); break; }
+      case 'pd-refresh': pdLoad(true); pdPaint(); break;   /* GitHub · DB 현황 다시 받기 */
       case 'cl-tab': if (CL_TABS.some(([k]) => k === v) && CL.tab !== v) { CL.tab = v; try { localStorage.setItem(CL_KEY, v); } catch (err) { /* 그만 */ } agPaint(true); } break;   /* 수집 목록 탭 */
       case 'cl-sort': { const o = CL.sort[CL.tab]; if (o.k === v) o.desc = !o.desc; else { o.k = v; o.desc = v === 'at' || v === 'date' || v === 'n'; } agPaint(true); break; }   /* 머리글 정렬 ▲▼ */
       case 'go-collect': S.marketTab = 'collect'; if (S.route === 'market') { writeHash(true); renderSubTabs(); renderMarket(); toTop(); } else go('market'); break;   /* 자료가 없으면 — 시장분석 › MyAgent으로 */   /* 기일목록받기 · 조회수받기(2026-12-04) */
@@ -11747,6 +11919,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
     if (e.target.id === 'specIn') { SP.draft = e.target.value; e.target.classList.toggle('filled', !!e.target.value); return; }
     if (e.target.dataset && e.target.dataset.rk) { sxRangeInput(e.target); return; }
     if (e.target.id === 'sxSim') { SXM.sim = Number(e.target.value); const v = $('sxSimV'); if (v) v.textContent = `${SXM.sim}%`; const d = $('sxSimD'); if (d && CLOUD.T && CLOUD.T.simDefText) d.textContent = CLOUD.T.simDefText(SXM.sim); return; }
+    if (e.target.id === 'pdQ') { PL.q[PL.tab] = e.target.value; e.target.parentElement.classList.toggle('on', !!e.target.value); const tb = $('pdBody'); if (tb) tb.innerHTML = pdBody(); return; }   /* 공공데이터 수집목록 찾기 */
     if (e.target.id === 'clQ') { CL.q[CL.tab] = e.target.value; e.target.parentElement.classList.toggle('on', !!e.target.value); const tb = $('clBody'); if (tb) tb.innerHTML = clBody(); return; }   /* 수집 목록 찾기 */
   });
   document.addEventListener('change', (e) => {
