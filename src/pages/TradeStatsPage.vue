@@ -7,6 +7,7 @@ import UnitText from '../components/UnitText.vue';
 import YmCount from '../components/YmCount.vue';
 import { useScreenSnapshot } from '../composables/useScreenSnapshot';
 import { REGION_FILL } from '../services/regionZoom';
+import { rankCardHtml } from '../services/tradeMarks';
 import { createMapView, type AreaHandle, type LatLng, type MapView, type PinHandle } from '../services/mapView';
 import { dongShapeOf } from '../services/zoning';
 import { computed, inject, markRaw, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
@@ -271,17 +272,11 @@ const pinMetric = ref<PinMetric>('unit');   // 지도는 평당가가 기본(색
 /** 지도 카드(2026-12-01 사용자) — 위 띠: 순위 · 이름, 큰 글씨: 고른 값(기본 평당가), (아래 줄 바꿈: 큰 글씨 거래건수 · 흰 줄 고른 값). 평 배지는 뺐다(2026-12-01 사용자).
     띠 색은 고른 값의 다섯 단계(진할수록 높다) */
 const cardHtml = (o: { rank?: number; name: string; u: { count: number; ps?: number; pc?: number; us?: number; uc?: number}; top?: boolean }) => {
+  // 모든 지도 같은 카드(tradeMarks.rankCardHtml, 2026-12-04 사용자 규칙) — 위 파랑 이름 · 거래 건수, 아래 흰 칸은 고른 값(평균가 · 평당가)
   const v = zoomVal(o.u);
-  // 카드 띠는 모두 남색 하나(1등 색으로 통일 — 2026-12-01 사용자). 단계 색은 지도 바닥에만
-  const bg = '#2b6df3';   // 손품조사 지도 박스와 같은 파랑(2026-12-04 사용자 '네이비 말고')
-  const fg = '#fff';
-  // 위 띠 큰 글씨는 거래건수, 흰 줄은 고른 값(기본 평당가 · 거래건수를 고르면 평당가) — 2026-12-01 사용자 '위치 바꾸자'
-  const big = `${o.u.count.toLocaleString('ko-KR')}건`;
   const unitV = (o.u.uc ?? 0) > 0 ? (o.u.us ?? 0) / (o.u.uc ?? 1) : 0;
   const sub = pinMetric.value === 'avg' ? shortWon(v) : `평 ${manWon(pinMetric.value === 'unit' ? v : unitV)}`;
-  return `<div class="trade-map-pin card${o.top ? ' top' : ''}" style="--c:${bg};--t:${fg}">`
-    + `<div class="cd-h">${o.rank ? `<i>${o.rank}</i>` : ''}<b>${o.name}</b></div>`
-    + `<div class="cd-v">${big}</div><div class="cd-n">${sub}</div></div>`;
+  return rankCardHtml({ rank: o.rank, name: o.name, n: o.u.count, unitMan: 0, priceWon: 0, inline: true, sub });
 };
 /** 카드 이름 — 시군구 전체로 조회했을 때 앞의 구 이름은 뗀다(동 이름만) */
 const shortName = (region: string) => { const g = guOf(region); return g && region.startsWith(`${g} `) ? region.slice(g.length + 1) : region; };

@@ -1,5 +1,5 @@
 // 줌아웃 지역 카드 · 동 경계 칠하기 한 벌 — 손품조사(입지비교 지도) · 손품조사1 · 시세분석 지도가 같이 쓴다(2026-12-04 사용자 '손품조사도 같이').
-// 250m ~ 500m: 그 시군구 동 카드 전부 + 동 경계 밝은 파랑 다섯 단계(범례), 1km ~ 4km: 시군구 카드, 8km ~: 시도 카드. 등수는 달지 않는다.
+// 250m ~ 500m: 그 시군구 동 카드 전부(거래 건수 등수) + 동 경계 밝은 파랑 다섯 단계(범례), 1km ~ 4km: 시군구 카드(등수), 8km ~ 32km: 시도 카드.
 // 숫자는 조회 기간 · 종류 · 매매만(아래 필터는 안 씀) — 랭킹지도와 같은 묶음 셈(regionZoom)
 import { ref } from 'vue';
 import type { AreaHandle, CardLayer, LatLng, MapView } from './mapView';
@@ -61,12 +61,12 @@ export const createRegionZoomLayer = (mv: MapView) => {
       if (my !== tok || !layer) return;
       const nameOf = (k: string) => (k.startsWith(`${ctx.gu} `) ? k.slice(ctx.gu.length + 1) : k);   // 동 이름 앞 시군구는 뗀다
       const units = unit === 'sido'
-        ? [{ u: sumAll(ctx.sido, sums), name: ctx.sido, addr: ctx.sido, mine: true }]
-        : sums.map((u) => { const nm = nameOf(u.key); return { u, name: nm, addr: unit === 'dong' ? `${ctx.sido} ${ctx.gu} ${nm}` : `${ctx.sido} ${nm}`, mine: unit === 'dong' ? nm === ctx.dong : nm === ctx.gu }; });
+        ? [{ u: sumAll(ctx.sido, sums), name: ctx.sido, addr: ctx.sido, mine: true, rank: 0 }]
+        : [...sums].sort((a, b) => b.count - a.count).map((u, i) => { const nm = nameOf(u.key); return { u, name: nm, addr: unit === 'dong' ? `${ctx.sido} ${ctx.gu} ${nm}` : `${ctx.sido} ${nm}`, mine: unit === 'dong' ? nm === ctx.dong : nm === ctx.gu, rank: i + 1 }; });   // 등수 — 거래 건수 순(동 · 시군구만)
       const spots = await Promise.all(units.map((x) => regionSpot(x.addr)));
       if (my !== tok || !layer) return;
       const list = units.flatMap((x, i) => { const at = spots[i]; if (!at || !(x.u.count > 0)) return [];
-        return [{ key: `r:${x.addr}`, at, html: rankCardHtml({ name: x.name, n: x.u.count, unitMan: Math.round(avgUnit(x.u) / 1e4), priceWon: avgPrice(x.u), mine: x.mine }), passive: true, z: x.mine ? 1 : 0 }]; });
+        return [{ key: `r:${x.addr}`, at, html: rankCardHtml({ rank: x.rank, name: x.name, n: x.u.count, unitMan: Math.round(avgUnit(x.u) / 1e4), priceWon: avgPrice(x.u), mine: x.mine }), passive: true, z: x.mine ? 1 : 0 }]; });
       if (unit === 'dong') void paint(units, spots, my);
       const s = `${unit}|${list.map((c) => c.key + c.html).join('|')}`;
       if (s === sig) return;

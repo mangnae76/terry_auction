@@ -89,13 +89,14 @@ export const bldPopHtml = (o: { name: string; kind: string; deals: PopDeal[]; ye
 export const dongCardHtml = (o: { rank: number; name: string; unitMan: number; priceWon?: number; n: number; mine?: boolean }) =>
   `<div class="tm-dong${o.mine ? ' mine' : ''}" title="${esc(o.name)}"><div class="v">${o.rank ? `<i class="rk">${o.rank}</i>` : ''}${valText(o.unitMan, o.priceWon)}</div><div class="n">거래 ${o.n.toLocaleString('ko-KR')}건</div></div>`;
 
-/** 줌아웃 지역 카드 — 랭킹지도 카드와 같은 꼴(2026-12-04 사용자): 위 파란 칸 등수 · 이름 · 거래 건수(고정), 아래 흰 칸 평단가 또는 평균 매매가(박스 단추대로).
- *  우리 물건 지역은 빨간 테두리 */
-export const rankCardHtml = (o: { rank?: number; name: string; n: number; unitMan: number; priceWon: number; mine?: boolean }) => {
-  const sub = tmVal.value === 'price' ? (o.priceWon > 0 ? boxWon(o.priceWon) : '-') : o.unitMan > 0 ? `평 ${o.unitMan.toLocaleString('ko-KR')}만` : '-';
-  // 파란 칸(이름 · 건수)은 한 덩어리 배경 — 두 줄 사이에 흰 실선이 비치던 것(2026-12-04 사용자). 등수는 달지 않는다(사용자 '붙이지 말자')
-  return `<div class="tm-rk${o.mine ? ' mine' : ''}" title="${esc(o.name)}"><div class="t"><div class="h"><b>${esc(o.name)}</b></div>`
-    + `<div class="v">${o.n.toLocaleString('ko-KR')}건</div></div><div class="s">${sub}</div></div>`;
+/** 지역 카드 — 모든 지도 같은 꼴(손품조사 · 손품조사1 · 시세분석 · 랭킹지도, 2026-12-04 사용자 규칙):
+ *  카드 바탕 한 장이 파랑(이름 · 거래 건수) — 줄 사이 흰 실선이 생기지 않게 칸마다 따로 칠하지 않는다. 아래 흰 칸은 평단가 또는 평균 매매가.
+ *  등수(거래 건수 순)는 동 · 시군구만 — 동그라미는 이름 줄 왼쪽 끝에 고정, 동그라미와 이름은 가로 한가운데 선을 맞춘다. 우리 지역은 빨강.
+ *  inline — 지도 핀 상자 안에 그대로 놓을 때(랭킹지도). sub — 아래 칸 글을 부르는 쪽이 정할 때 */
+export const rankCardHtml = (o: { rank?: number; name: string; n: number; unitMan: number; priceWon: number; mine?: boolean; inline?: boolean; sub?: string }) => {
+  const sub = o.sub ?? (tmVal.value === 'price' ? (o.priceWon > 0 ? boxWon(o.priceWon) : '-') : o.unitMan > 0 ? `평 ${o.unitMan.toLocaleString('ko-KR')}만` : '-');
+  return `<div class="tm-rk${o.mine ? ' mine' : ''}${o.inline ? ' inl' : ''}${o.rank ? ' has-rk' : ''}" title="${esc(o.name)}"><div class="h">${o.rank ? `<i>${o.rank}</i>` : ''}<b>${esc(o.name)}</b></div>`
+    + `<div class="v">${o.n.toLocaleString('ko-KR')}건</div><div class="s">${sub}</div></div>`;
 };
 
 /** 누른 건물 — 이름표(꼬리 왼쪽 아래가 점) 오른쪽에 거래 상자를 붙인 한 덩어리 */
@@ -169,14 +170,15 @@ const CSS = [
   '.tm-dong .v i.rk{flex:none;display:grid;place-items:center;width:16px;height:16px;margin-right:4px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:12px !important;line-height:16px;font-weight:800}.tm-dong.mine .v i.rk{color:#e03131}',
   '.tm-dong .v{padding:0 8px 4px;background:#2b6df3;color:#fff;font-size:16px !important;font-weight:800;font-variant-numeric:tabular-nums}',
   '.tm-dong .n{padding:3px 8px 4px;font-size:12px !important;font-weight:700;color:#111827}',
-  '.tm-rk{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;flex-direction:column;min-width:80px;border:2px solid #2b6df3;border-radius:9px;background:#fff;color:#111827;white-space:nowrap;font-family:inherit;box-shadow:0 2px 6px rgba(15,23,42,.18)}',   /* 줌아웃 지역 카드 — 랭킹지도 카드 치수 그대로 */
-  '.tm-rk .t{background:#2b6df3;color:#fff;border-radius:7px 7px 0 0}',
-  '.tm-rk .h{display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 10px 1px}',
-  '.tm-rk .h i{display:grid;place-items:center;width:13px;height:13px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:9.5px !important;line-height:13px;font-weight:800}',
-  '.tm-rk .h b{font-size:12px !important;font-weight:800}',
-  '.tm-rk .v{padding:3px 10px 6px;font-size:14px !important;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}',
-  '.tm-rk .s{padding:6px 10px;font-size:12px !important;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;border-radius:0 0 7px 7px}',
-  '.tm-rk.mine{border-color:#e03131;box-shadow:0 0 0 2px rgba(224,49,49,.25),0 2px 6px rgba(15,23,42,.18)}',
+  '.tm-rk{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;flex-direction:column;min-width:84px;padding:2px;border-radius:9px;background:#2b6df3;color:#fff;white-space:nowrap;font-family:inherit;box-shadow:0 2px 6px rgba(15,23,42,.2)}',   /* 카드 바탕 한 장이 파랑 — 테두리 · 칸마다 칠하지 않아 실선이 안 생긴다 */
+  '.tm-rk.inl{position:relative;transform:none}',   /* 랭킹지도 — 핀 상자가 자리를 잡는다 */
+  '.tm-rk .h{position:relative;display:flex;align-items:center;justify-content:center;min-height:16px;padding:4px 8px 0}',
+  '.tm-rk.has-rk .h{padding:4px 22px 0}',   /* 동그라미 자리만큼 양쪽을 같이 비워 이름은 한가운데 */
+  '.tm-rk .h i{position:absolute;left:4px;top:calc(50% + 2px);transform:translateY(-50%);display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:10px !important;line-height:15px;font-weight:800;letter-spacing:-.5px}',   /* 등수 — 이름 줄 왼쪽 끝 고정, 이름과 가로 한가운데 선 */
+  '.tm-rk .h b{font-size:12px !important;font-weight:800;line-height:16px}',
+  '.tm-rk .v{padding:2px 10px 5px;font-size:14px !important;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}',
+  '.tm-rk .s{padding:6px 10px;background:#fff;color:#111827;font-size:12px !important;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;border-radius:0 0 7px 7px}',
+  '.tm-rk.mine{background:#e03131}.tm-rk.mine .h i{color:#e03131}',   /* 우리 지역 — 빨강(건물 박스 선정물건과 같은 꼴) */
   '.tm-card:hover .py,.tm-combo .tm-card .py{color:#1747b8}',
   '.tm-card:hover,.tm-combo .tm-card{border-color:#1747b8}.tm-card:hover .nm,.tm-card:hover .v,.tm-combo .tm-card .nm,.tm-combo .tm-card .v{background:#1747b8}',   /* 마우스 올림 · 고른 이름표 — 진한 파랑 */
   '.tm-card.mine{border-color:#e03131}.tm-card.mine .nm,.tm-card.mine .v{background:#e03131}.tm-card.mine .nm{color:#ffe3e3}.tm-card.mine .nm i{color:#e03131}.tm-card.mine .py{color:#e03131}',   /* 선정물건만 빨강(2026-12-01 사용자) */
