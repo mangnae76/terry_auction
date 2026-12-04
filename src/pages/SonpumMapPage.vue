@@ -1488,7 +1488,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 /* 칸 폭 고정 — 줄마다 폭이 달라 금액 끝자리가 어긋났다. 금액 칸은 월세 세 자리(보증금/120)까지 들어가는 폭, 오른쪽 맞춤(12-03 사용자) */
 .smp-d-area > span { display: grid; grid-template-columns: 34px 28px 122px minmax(0, 1fr); gap: 4px 6px; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }   /* 칩 · 건수 · 금액(월세 세 자리 '1억 5,000만/100'까지 들어가는 폭, 끝자리 맞춤) · 날짜 층 호 — 칸 폭 고정이라 줄마다 안 흔들린다 */
 .smp-d-area > span > b { text-align: right; white-space: nowrap; }
-.smp-d-area > span > small { white-space: nowrap; color: #6b7280; text-align: right; }   /* 날짜 · 층 · 호 — 끝('503호')을 줄마다 맞춤(12-04 사용자) */
+.smp-d-area > span > small { white-space: nowrap; color: #6b7280; text-align: right; font-size: 12px; }   /* 날짜 · 층 · 호 · 거래없음 — 건수 · 금액과 같은 12px(2026-12-05 사용자 '스트링 크기 통일') */   /* 날짜 · 층 · 호 — 끝('503호')을 줄마다 맞춤(12-04 사용자) */
 .smp-d-area .smp-k { justify-self: start; }
 .smp-d-area .smp-k { font-style: normal; font-size: 12px; font-weight: 700; padding: 0 4px; border-radius: 3px; }
 .smp-d-area .smp-k.매매 { background: #2b6df31a; color: #2b6df3; } .smp-d-area .smp-k.전세 { background: #e8590c1a; color: #e8590c; } .smp-d-area .smp-k.월세 { background: #2f9e441a; color: #2f9e44; }
