@@ -96,8 +96,12 @@ const stepsShown = computed(() => STEPS.filter((x) => x[0] !== 'conc' || isOps.v
 
 // ===== 조건 — 거래 · 기간 · 반경 · 엘베 · 층 · 방수 · 기준. 고르면 바로 걸러진다(조회 · 저장 단추 없음, 엔진이 물건에 저장) =====
 type Sel = 'deal' | 'period' | 'radius' | 'elev' | 'floor' | 'room' | 'basis';
-const sel = ref<Sel | ''>('');
-const fltOpen = ref(false);
+/* 필터 판 열림 · 고른 칩 — 이 브라우저에 남겨 F5 해도 그대로(2026-12-05 사용자 '필터 박스 닫지 마') */
+const FLT_KEY = 'smp.flt';
+const fltSaved = (() => { try { return JSON.parse(localStorage.getItem(FLT_KEY) || 'null') as { open?: boolean; sel?: string } | null; } catch { return null; } })();
+const sel = ref<Sel | ''>((fltSaved?.sel as Sel) || '');
+const fltOpen = ref(!!fltSaved?.open && !!fltSaved?.sel);
+watch([fltOpen, sel], ([o, k]) => { try { localStorage.setItem(FLT_KEY, JSON.stringify({ open: o, sel: k })); } catch { /* 이 창에서만 */ } });
 const pickChip = (k: Sel) => { if (fltOpen.value && sel.value === k) { fltOpen.value = false; return; } sel.value = k; fltOpen.value = true; };
 const toggleFlt = () => { if (fltOpen.value) { fltOpen.value = false; return; } if (!sel.value) sel.value = 'basis'; fltOpen.value = true; };
 const setDraft = (patch: Partial<SearchFilter>) => { const e = E.value; if (!e) return; e.sfSet({ ...e.sfDraft, ...patch }); };
@@ -1160,7 +1164,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-flt-foot { display: flex; align-items: center; gap: 6px; padding: 6px 10px 6px 14px; background: #f6f8fb; border-top: 1px solid #e3e8f0; }   /* 아래 줄은 얇게 — 설명 왼쪽, 초기화 · 닫기 붙여 오른쪽(12-03 사용자) */
 .smp-fb { flex: none; height: 28px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 10px; border: 1px solid #d5dbe6; border-radius: 6px; background: #fff; color: #4b5563; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .smp-qsp { flex: 1 1 0; }
-.smp-flt-foot .smp-seg2 button { white-space: nowrap; padding: 0 7px; }   /* 아래 줄 단추 — 한 줄로(꺾이지 않게) */
+.smp-flt-foot .smp-seg2 button { white-space: nowrap; padding: 0 7px; }
+.smp-flt-foot .smp-fb { height: 30px; }   /* 초기화 · 닫기 — 옆 단추 묶음(26 + 위아래 2)과 같은 높이(2026-12-05 사용자) */   /* 아래 줄 단추 — 한 줄로(꺾이지 않게) */
 .smp-flt-foot { gap: 5px !important; padding-left: 10px !important; }   /* 단추 줄 — 박스 단추 왼쪽, 초기화 · 닫기 오른쪽 */
 .smp-qn { flex: 1 1 0; min-width: 0; font-size: 12px; color: #6b7280; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 기준(시안) — 막대: 회색 6px 길 · 파란 채움 · 16px 파란 손잡이(흰 테), 눈금 12px */
