@@ -398,7 +398,7 @@ const toggleAge = () => {
 /** 칠하기 묶음(노후 · 경사 · 학원 · 상권)은 여러 개 같이 켠다(2026-12-03 사용자 '멀티로'). 하나를 새로 켜면 지도 위 빌라 박스(실거래)만 먼저 숨긴다 —
  *  [실거래]를 다시 누르면 칠한 것과 박스를 같이 본다. 이름은 예전(하나만 남기기) 그대로 두고 하는 일만 바꿨다 */
 function offOthers(keep: string) {
-  if (keep !== 'deal' && props.boxes) setDealOff(true);
+  if (keep !== 'deal' && props.boxes) pickHide.value = true;   // 칠하기를 켜는 동안만 박스를 숨긴다 — 저장하지 않는다(2026-12-05)
 }
 // ===== 학원가 · 상권(2026-12-02 사용자) — 모인 곳 도형 · 수 단계 색 · 검은 이름표 'N개 / ○○ 1위'. 둘 다 같은 그림(makeZoneLayer)
 // 학원가 — services/academyMap(카카오 학원 업종을 시군구 통째로 묶음), 상권 — services/tradeZoneMap(소상공인진흥공단 주요상권, 시도 통째). 이 브라우저 30일
@@ -498,14 +498,20 @@ const trade = makeZoneLayer({
 const acadOn = acad.on; const acadNote = acad.note; const toggleAcad = acad.toggle; const ACAD_CLS = acad.cls;
 const tradeOn = trade.on; const tradeNote = trade.note; const toggleTrade = trade.toggle; const TRADE_CLS = trade.cls;
 // '실거래'를 켠 채 다시 누르면 꺼짐 — 칠하기 묶음 아무것도 안 고른 상태, 빌라 박스도 숨긴다(2026-12-02 사용자). 다른 칠하기를 켜면 풀린다. 이 브라우저에 남김
-const DEAL_OFF_KEY = 'kt-deal-off';
-const dealOff = ref((() => { try { return localStorage.getItem(DEAL_OFF_KEY) === '1'; } catch { return false; } })());
+// 2026-12-05 — 칠하기를 켜면 '실거래 꺼짐'으로 저장돼, 칠하기를 꺼도 박스가 계속 숨던 것을 고침. 예전 열쇠(kt-deal-off)에 남은 값은 버린다
+const DEAL_OFF_KEY = 'kt-deal-off2';
+try { localStorage.removeItem('kt-deal-off'); } catch { /* 그만 */ }
+const dealOff = ref((() => { try { return localStorage.getItem(DEAL_OFF_KEY) === '1'; } catch { return false; } })());   // 사람이 [실거래]를 눌러 끈 것만
+/** 칠하기를 켜서 잠깐 숨긴 것 — 칠하기를 다 끄면 저절로 풀린다 */
+const pickHide = ref(false);
 const setDealOff = (v: boolean) => { dealOff.value = v; try { if (v) localStorage.setItem(DEAL_OFF_KEY, '1'); else localStorage.removeItem(DEAL_OFF_KEY); } catch { /* 이 창에서만 */ } };
 const pickOn = computed(() => ageOn.value || slopeOn.value || acadOn.value || tradeOn.value);
-const dealOn = computed(() => !dealOff.value);   // 실거래 박스 — 칠하기와 따로 켜고 끈다
-const showDeals = () => { setDealOff(dealOn.value); };
+const dealOn = computed(() => !boxesHidden.value);   // 실거래 단추 켜짐 = 박스가 보임
+/** [실거래] — 숨어 있으면 보이게(칠하기와 같이 봄), 보이면 끈다(이건 기억) */
+const showDeals = () => { if (boxesHidden.value) { setDealOff(false); pickHide.value = false; } else setDealOff(true); };
 // 노후 · 경사 · 학원 · 상권을 켜거나 실거래를 끄면 지도 위 빌라 박스(거래 상자 · 동 카드 · 선정물건 상자, tm-wrap)는 숨긴다 — 칠한 색을 가린다(2026-12-02 사용자, 모든 지도). 점 · 핀은 그대로
-const boxesHidden = computed(() => (props.boxes ? dealOff.value : pickOn.value));   // 실거래 단추가 있는 지도는 그 단추대로, 없는 지도는 칠하기를 켜면 숨김(예전 그대로)
+const boxesHidden = computed(() => (props.boxes ? dealOff.value || (pickOn.value && pickHide.value) : pickOn.value));
+watch(pickOn, (v) => { if (!v) pickHide.value = false; });   // 칠하기를 다 끄면 박스가 다시 보인다   // 실거래 단추가 있는 지도는 그 단추대로, 없는 지도는 칠하기를 켜면 숨김(예전 그대로)
 watch(boxesHidden, (v) => { root.value?.parentElement?.classList.toggle('kt-thematic', v); }, { immediate: true, flush: 'post' });
 onMounted(() => root.value?.parentElement?.classList.toggle('kt-thematic', boxesHidden.value));
 if (ageOn.value) window.setTimeout(onAgeIdle, 300);

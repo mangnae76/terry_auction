@@ -557,7 +557,8 @@ const tilesTop = computed(() => {
   const r = estRange.value;
   return [
     { k: lab, v: r ? `${eok2(r[0]).replace('억', '')} ~ ${eok2(r[1])}` : estMid.value ? won(estMid.value) : '-', main: true },
-    { k: '입지 순위', v: meLoc.value?.rank ? `${meLoc.value.rank}위 / ${locRows.value.filter((y) => y.rank).length}곳` : '-', main: false },
+    // 입지 순위 옆에 점수(2026-12-05 사용자 '85점 이렇게')
+    { k: '입지 순위', v: meLoc.value?.rank ? `${meLoc.value.rank}위 / ${locRows.value.filter((y) => y.rank).length}곳${meLoc.value.r.tot != null ? ` · ${Math.round(meLoc.value.r.tot)}점` : ''}` : '-', main: false },
     { k: '거래 회전율', v: D.value && D.value.unitsTally.ready && D.value.navStats.turnover > 0 ? `${dec1(D.value.navStats.turnover)}%` : '-', main: false },
   ];
 });
@@ -585,7 +586,8 @@ const tilesBot = computed(() => {
   }
   if (step.value === 'loc') {
     const others = locRows.value.filter((y) => !y.r.mine).map((y) => lastSaleOf(y.r)?.price ?? 0).filter((v) => v > 0);
-    return [{ k: '입지점수', v: meLoc.value?.r.tot != null ? `${Math.round(meLoc.value.r.tot)} / 100` : '-' }, { k: '비교 매매가 중간값', v: others.length ? won(Math.round(med(others) / 1e5) * 1e5) : '-' }, { k: '비교 빌라', v: `${Math.max(0, locRows.value.length - 1)}곳` }];
+    // 입지점수 칸은 비웠다 — 점수는 위 입지 순위 옆으로, 이 자리에 넣을 것은 정하는 중(2026-12-05 사용자)
+    return [{ k: '', v: '' }, { k: '비교 매매가 중간값', v: others.length ? won(Math.round(med(others) / 1e5) * 1e5) : '-' }, { k: '비교 빌라', v: `${Math.max(0, locRows.value.length - 1)}곳` }];
   }
   if (step.value === 'demand') {
     const v = D.value?.navStats; const ready = D.value?.unitsTally?.ready;
