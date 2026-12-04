@@ -273,7 +273,7 @@ const pinMetric = ref<PinMetric>('unit');   // 지도는 평당가가 기본(색
 const cardHtml = (o: { rank?: number; name: string; u: { count: number; ps?: number; pc?: number; us?: number; uc?: number}; top?: boolean }) => {
   const v = zoomVal(o.u);
   // 카드 띠는 모두 남색 하나(1등 색으로 통일 — 2026-12-01 사용자). 단계 색은 지도 바닥에만
-  const bg = '#1e3a8a';
+  const bg = '#2b6df3';   // 손품조사 지도 박스와 같은 파랑(2026-12-04 사용자 '네이비 말고')
   const fg = '#fff';
   // 위 띠 큰 글씨는 거래건수, 흰 줄은 고른 값(기본 평당가 · 거래건수를 고르면 평당가) — 2026-12-01 사용자 '위치 바꾸자'
   const big = `${o.u.count.toLocaleString('ko-KR')}건`;
@@ -380,7 +380,7 @@ const drawMap = async (fit = true) => {
     const pin = v.pin(at, {
       className: 'trade-map-marker-wrap',
       html: makePin(row),
-      size: [120, 64],
+      size: [120, 76],
       z: 10,
       onClick: () => { selectedRegion.value = selectedRegion.value === row.region ? null : row.region; },
     });
@@ -391,7 +391,7 @@ const drawMap = async (fit = true) => {
     zoomUnits.value.forEach((u) => {
       if (!u.pts.length || (mode === 'dong' && !u.merged)) return;
       const at = { lat: u.pts.reduce((a, p) => a + p.lat, 0) / u.pts.length, lng: u.pts.reduce((a, p) => a + p.lng, 0) / u.pts.length };
-      v.pin(at, { className: 'trade-map-marker-wrap', html: cardHtml({ rank: unitRank.value.get(u.key), name: mode === 'dong' ? shortName(u.key) : u.key, u }), size: [120, 64], z: 10, onClick: () => { if (mode === 'gu') focusGu.value = u.key; drillTo(u.pts, mode); } });
+      v.pin(at, { className: 'trade-map-marker-wrap', html: cardHtml({ rank: unitRank.value.get(u.key), name: mode === 'dong' ? shortName(u.key) : u.key, u }), size: [120, 76], z: 10, onClick: () => { if (mode === 'gu') focusGu.value = u.key; drillTo(u.pts, mode); } });
     });
   }
   dropAreas();   // 이번 조회에 없는 동 경계는 지운다
@@ -1219,11 +1219,11 @@ onMounted(async () => {
 
 /* 지도 카드 — 위 띠(순위 · 이름 + 큰 값)는 단계 색, 아래 흰 줄은 거래건수 */
 :global(.trade-map-pin.card) { position: relative; display: inline-flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; border-radius: 9px; border: 2px solid var(--c); background: #fff; color: #111827; min-width: 74px; overflow: visible; box-shadow: 0 1px 4px rgba(15, 23, 42, .35); }   /* 그림자 — 겹칠 때 경계가 보이게(매매수요 지도 이름표와 같게, 2026-12-01 사용자) */
-:global(.trade-map-pin.card .cd-h) { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 8px 0; background: var(--c); color: var(--t); border-radius: 6px 6px 0 0; }
-:global(.trade-map-pin.card .cd-h i) { width: 13px; height: 13px; font-size: 9.5px; line-height: 13px; background: #fff; color: #1e3a8a; }   /* 등수 동그라미 — 숫자에 맞게 작게(2026-12-01 사용자, 매매수요 지도와 같은 치수) */
+:global(.trade-map-pin.card .cd-h) { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 6px 10px 1px; background: var(--c); color: var(--t); border-radius: 6px 6px 0 0; }
+:global(.trade-map-pin.card .cd-h i) { width: 13px; height: 13px; font-size: 9.5px; line-height: 13px; background: #fff; color: #2b6df3; }   /* 등수 동그라미 — 숫자에 맞게 작게(2026-12-01 사용자, 매매수요 지도와 같은 치수) */
 :global(.trade-map-pin.card .cd-h b) { font-size: 11px; font-weight: 800; }
-:global(.trade-map-pin.card .cd-v) { padding: 2px 8px 4px; background: var(--c); color: var(--t); font-size: 13px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
-:global(.trade-map-pin.card .cd-n) { padding: 3px 8px; font-size: 11px; font-weight: 700; text-align: center; color: #111827; font-variant-numeric: tabular-nums; border-radius: 0 0 7px 7px; }
+:global(.trade-map-pin.card .cd-v) { padding: 3px 10px 6px; background: var(--c); color: var(--t); font-size: 14px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+:global(.trade-map-pin.card .cd-n) { padding: 6px 10px; font-size: 12px; font-weight: 700; text-align: center; color: #111827; font-variant-numeric: tabular-nums; border-radius: 0 0 7px 7px; }
 :global(.trade-map-pin.card.top .cd-h b) { font-size: 12px; }
 :global(.trade-map-pin.card.top .cd-v) { font-size: 14px; }
 

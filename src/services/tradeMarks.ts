@@ -102,7 +102,7 @@ export const rankCardHtml = (o: { rank?: number; name: string; n: number; unitMa
 export type SideDir = 'right' | 'left' | 'up' | 'down';
 export const bldComboHtml = (cardHtml: string, popHtml: string, dir: SideDir = 'right') => `<div class="tm-combo d-${dir}">${cardHtml}<div class="tm-side">${popHtml}</div></div>`;
 /** 이름표 · 거래 상자 대략 크기(px) — 덮는지 셀 때 */
-export const CARD_BOX = { w: 86, h: 42, lift: 12 };   // 박스 폭 86(.tm-card width)
+export const CARD_BOX = { w: 86, h: 48, lift: 12 };   // 연식 · 평 줄을 세로로 넓혔다(2026-12-04)   // 박스 폭 86(.tm-card width)
 export const SIDE_BOX = { w: 230, h: 76 };
 type Rect = { x: number; y: number; w: number; h: number };
 const hit = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -156,9 +156,9 @@ const CSS = [
   '.tm-card .nm i{position:absolute;left:2px;top:4px;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:8px !important;line-height:11px;font-weight:800;letter-spacing:0}',
   '.tm-card .nm{position:relative;display:flex;align-items:center;justify-content:center;padding:3px 11px 0 13px;line-height:13px;background:#2b6df3;color:#dce7ff;font-size:9px !important;letter-spacing:-.3px;font-weight:700;border-radius:5px 5px 0 0}.tm-card .nm span{white-space:nowrap}',
   '.tm-card .v{border-radius:5px 5px 0 0;padding-top:3px !important}',   /* 이름 줄이 빠져 값 줄이 맨 위 */
-  '.tm-card .v i.rk{flex:none;display:grid;place-items:center;width:16px;height:16px;margin-right:4px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:12px !important;line-height:16px;font-weight:800;letter-spacing:0}.tm-card.mine .v i.rk{color:#e03131}.tm-card.off .v i.rk{color:#8a93a5}',
+  '.tm-card .v i.rk{flex:none;display:grid;place-items:center;width:16px;height:16px;margin-right:4px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:10px !important;line-height:16px;font-weight:800;letter-spacing:-.5px;padding-right:1px;box-sizing:border-box}.tm-card.mine .v i.rk{color:#e03131}.tm-card.off .v i.rk{color:#8a93a5}',
   '.tm-card .v{display:flex;align-items:center;justify-content:center;padding:0 4px 3px;background:#2b6df3;color:#fff;font-size:15px !important;font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums}',
-  '.tm-card .n{display:flex;align-items:center;justify-content:center;padding:1px 4px;font-size:12px !important;line-height:15px;font-weight:800;color:#111827;border-radius:0 0 6px 0;font-variant-numeric:tabular-nums}',
+  '.tm-card .n{display:flex;align-items:center;justify-content:center;padding:4px 4px;font-size:12px !important;line-height:15px;font-weight:800;color:#111827;border-radius:0 0 6px 0;font-variant-numeric:tabular-nums}',
   '.tm-card .n i{width:1px;height:10px;margin:0 5px;background:#c9d3e3}.tm-card .py{font-style:normal;font-size:11px !important;font-weight:700;color:#2b6df3}',   /* 평수 — 연식 옆 세로 막대 뒤 파란 글(알약 대신, 2026-12-01 사용자) */
   '.tm-dong{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;flex-direction:column;min-width:80px;border:1.5px solid #2b6df3;border-radius:7px;background:#fff;white-space:nowrap;font-family:inherit;text-align:center}',
   '.tm-dong .nm{position:relative;display:flex;align-items:center;justify-content:center;padding:4px 18px 0;line-height:15px;background:#2b6df3;color:#dce7ff;font-size:11.5px !important;font-weight:700;border-radius:5px 5px 0 0}',
@@ -167,12 +167,12 @@ const CSS = [
   '.tm-dong .v i.rk{flex:none;display:grid;place-items:center;width:16px;height:16px;margin-right:4px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:12px !important;line-height:16px;font-weight:800}.tm-dong.mine .v i.rk{color:#e03131}',
   '.tm-dong .v{padding:0 8px 4px;background:#2b6df3;color:#fff;font-size:16px !important;font-weight:800;font-variant-numeric:tabular-nums}',
   '.tm-dong .n{padding:3px 8px 4px;font-size:12px !important;font-weight:700;color:#111827}',
-  '.tm-rk{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;flex-direction:column;min-width:74px;border:2px solid #1e3a8a;border-radius:9px;background:#fff;color:#111827;white-space:nowrap;font-family:inherit;box-shadow:0 2px 6px rgba(15,23,42,.18)}',   /* 줌아웃 지역 카드 — 랭킹지도 카드 치수 그대로 */
-  '.tm-rk .h{display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 8px 0;background:#1e3a8a;color:#fff;border-radius:6px 6px 0 0}',
-  '.tm-rk .h i{display:grid;place-items:center;width:13px;height:13px;border-radius:50%;background:#fff;color:#1e3a8a;font-style:normal;font-size:9.5px !important;line-height:13px;font-weight:800}',
+  '.tm-rk{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;flex-direction:column;min-width:80px;border:2px solid #2b6df3;border-radius:9px;background:#fff;color:#111827;white-space:nowrap;font-family:inherit;box-shadow:0 2px 6px rgba(15,23,42,.18)}',   /* 줌아웃 지역 카드 — 랭킹지도 카드 치수 그대로 */
+  '.tm-rk .h{display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 10px 1px;background:#2b6df3;color:#fff;border-radius:6px 6px 0 0}',
+  '.tm-rk .h i{display:grid;place-items:center;width:13px;height:13px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:9.5px !important;line-height:13px;font-weight:800}',
   '.tm-rk .h b{font-size:12px !important;font-weight:800}',
-  '.tm-rk .v{padding:2px 8px 4px;background:#1e3a8a;color:#fff;font-size:13px !important;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}',
-  '.tm-rk .s{padding:3px 8px;font-size:12px !important;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;border-radius:0 0 7px 7px}',
+  '.tm-rk .v{padding:3px 10px 6px;background:#2b6df3;color:#fff;font-size:14px !important;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}',
+  '.tm-rk .s{padding:6px 10px;font-size:12px !important;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;border-radius:0 0 7px 7px}',
   '.tm-rk.mine{border-color:#e03131;box-shadow:0 0 0 2px rgba(224,49,49,.25),0 2px 6px rgba(15,23,42,.18)}',
   '.tm-card:hover .py,.tm-combo .tm-card .py{color:#1747b8}',
   '.tm-card:hover,.tm-combo .tm-card{border-color:#1747b8}.tm-card:hover .nm,.tm-card:hover .v,.tm-combo .tm-card .nm,.tm-combo .tm-card .v{background:#1747b8}',   /* 마우스 올림 · 고른 이름표 — 진한 파랑 */
