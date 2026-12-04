@@ -846,6 +846,7 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
 .dc .dc-mai { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; }
 .dc .dc-who { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; color: var(--text); white-space: nowrap; }
 .dc .dc-who .dc-tag { min-width: 112px; justify-content: center; gap: 0; white-space: pre; }   /* 켜짐 · 수집중 · 대기중 · 꺼짐이 바뀌어도 폭 그대로 */
+.dc .dc-name { display: grid; line-height: 1.25; }
 .dc .dc-ver { font-size: 12px; font-weight: 400; color: var(--muted); }
 .dc .dc-dot { width: 9px; height: 9px; border-radius: 50%; background: #9ca3af; box-shadow: 0 0 0 3px #f1f3f5; }
 .dc .dc-dot.ok { background: #2f9e44; box-shadow: 0 0 0 3px #ebfbee; }
@@ -865,19 +866,16 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
 /* 2 자동 일정 및 보고 — 현황 칸이 보고를 겸한다 */
 .dc .dc-sched .it-table { font-size: 13px; }
 .dc .dc-sched .it-table :is(th, td) { padding: 7px 10px; vertical-align: middle; }
-.dc .dc-sched { overflow-x: auto; }
-.dc .dc-sched .it-table { table-layout: fixed; min-width: 760px; }   /* 좁은 화면에선 표 안에서 옆으로 */
+.dc .dc-sched .it-table { table-layout: fixed; }   /* 옆 넘김 없이 — 글은 줄바꿈 */
 .dc .dc-sched .it-table td { vertical-align: middle; }
 .dc .dc-job { display: block; font-weight: 700; color: var(--text); }
-.dc .dc-scope { display: block; margin-top: 1px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dc .dc-st { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.dc .dc-scope { display: block; margin-top: 1px; font-size: 12px; color: var(--muted); }
+.dc .dc-st { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; white-space: nowrap; }
 .dc .dc-st .dc-tag { min-width: 60px; justify-content: center; }
 .dc .dc-pg { font-size: 12px; color: var(--blue); font-weight: 700; font-variant-numeric: tabular-nums; }
-.dc .dc-rep { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.dc .dc-rep { word-break: keep-all; font-variant-numeric: tabular-nums; }
 .dc .dc-tag.bad { background: #fff5f5; color: #e03131; }
 /* 3 일마다 세 칸 */
-.dc .dc-box { display: grid; gap: 10px; align-content: start; }
-.dc .dc-box > .dc-h { margin: 0; }
 .dc .dc-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .dc .dc-lab { flex: 0 0 64px; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .dc .dc-lab.dc-lab2 { flex: 0 0 auto; margin-left: 6px; }
@@ -897,30 +895,57 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
 .dc .dc-kind .adm-seg-btn { padding: 6px 9px; font-size: 12px; }
 .dc .dc-act { min-width: 104px; }
 .dc .dc-where { margin: 0; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
-.dc .dc-mini { font-size: 12px; table-layout: fixed; }
-.dc .dc-mini :is(th, td) { padding: 6px 8px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dc .ag-spec { margin-top: 0; }
 .dc .ag-spec-prog { margin: 0; }
 .dc .ag-spec-prog .sx-bar { flex: 1 1 auto; }
-.dc .dc-open { border: 0; cursor: pointer; font: inherit; font-size: 12px; }
-.dc .dc-open:hover { text-decoration: underline; text-underline-offset: 2px; }
 /* 4 수집 목록 — 바깥 카드 하나, 이름은 카드 제목 크기 */
-.dc .dc-box.is-run { border-color: #2b6df3; box-shadow: 0 0 0 1px #2b6df3; }   /* 지금 도는 칸 — 테두리 2px 처럼(자리는 그대로) */
 .dc .dc-sched tr.is-run > td { background: #eef4ff; box-shadow: inset 0 1px 0 #2b6df3, inset 0 -1px 0 #2b6df3; }   /* 도는 자동 일 — 연파랑 줄 + 파란 테두리 */
 .dc .dc-sched tr.is-run > td:first-child { box-shadow: inset 1px 1px 0 #2b6df3, inset 0 -1px 0 #2b6df3; }
 .dc .dc-sched tr.is-run > td:last-child { box-shadow: inset -1px 1px 0 #2b6df3, inset 0 -1px 0 #2b6df3; }
 .dc .dc-sched tr.is-run .dc-tag.run { background: #2b6df3; color: #fff; }   /* 연파랑 줄 위에서도 칩이 보이게 */
-.dc .dc-two { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 12px; align-items: stretch; }   /* 좌우 두 칸 아래 끝 맞춤 */
-.dc .dc-stack { display: grid; gap: 10px; }
-.dc .dc-manual .dc-box { padding: 12px 14px; border-radius: 10px; }
-.dc .dc-manual .dc-box .dc-h { font-size: 15px; }   /* 카드 안 상자 제목 15 · 800 */
-@media (max-width: 1100px) { .dc .dc-two { grid-template-columns: minmax(0, 1fr); } }
+.dc .dc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }   /* 왼쪽 · 오른쪽 아래 끝 맞춤 */
+.dc .dc-left { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.dc .dc-left > .dc-card:first-child { margin-top: 33px; }   /* 오른쪽 상자 탭(34) 아래 상자 위 끝과 맞춤 */
+@media (max-width: 1299.98px) { .dc .dc-left > .dc-card:first-child { margin-top: 0; } }
+.dc .dc-box { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; }
+.dc .dc-man > .dc-box .dc-g { width: auto; max-width: 100%; }
+.dc .dc-man > .dc-box { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.dc .dc-man > .dc-box > .dc-h { flex: 1 0 100%; }
+.dc .dc-man > .dc-box .adm-input { flex: 0 1 auto; }
+.dc .dc-man > .dc-box .dc-reg select.adm-input { width: 118px; }
+.dc .dc-man > .dc-box .dc-reg .adm-f { flex: 0 1 auto; }
+.dc .dc-man > .dc-box .dc-case { width: 160px; }
+.dc .dc-man > .dc-box .dc-court { width: 150px; }
+.dc .dc-man > .dc-box .dc-date { width: 140px; }
+.dc .dc-man > .dc-box .dc-grow1 { flex: 1 1 240px; }
+.dc .dc-man > .dc-box .dc-chips { flex: 1 0 100%; }
+.dc .dc-box > .dc-h { margin: 0 0 2px; font-size: 15px; }
+.dc .dc-box .dc-g { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; }
+.dc .dc-box .dc-lab { flex: 0 0 auto; }
+.dc .dc-box .adm-input { flex: 1 1 120px; width: auto; min-width: 0; height: 32px; font-size: 13px; }
+.dc .dc-box .dc-reg .adm-f { flex: 1 1 100px; min-width: 0; }
+.dc .dc-box .dc-reg .adm-f > small { display: none; }
+.dc .dc-box .dc-reg select.adm-input { width: 100%; }
+.dc .dc-box .dc-g > .ag-btn { flex: 1 1 auto; }
+.dc .dc-box .ag-add-main { flex: 0 0 auto !important; }
+.dc .dc-box .dc-g .ag-spec-prog { flex: 1 1 100%; }
+.dc .dc-box .dc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dc .dc-box .dc-kind { flex-wrap: wrap; }
+/* 오른쪽 수집목록 — 왼쪽 높이에 맞추고 표는 안에서 넘긴다 */
+.dc .dc-right { position: relative; min-width: 0; min-height: 420px; }
+.dc .dc-right > .dc-tabbox { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.dc .dc-tabbox > .dc-list { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.dc .dc-tabbox .cl-wrap { flex: 1 1 auto; min-height: 0; max-height: none; }
+@media (max-width: 1299.98px) { .dc .dc-grid { grid-template-columns: minmax(0, 1fr); } .dc .dc-right { min-height: 0; } .dc .dc-right > .dc-tabbox { position: static; } .dc .dc-tabbox .cl-wrap { max-height: max(320px, calc(100vh - 260px)); } }
+/* 수집목록 — 상자 탭(폴더 꼴)이 상자 위 끝에 붙는다: 탭 줄을 1px 내려 고른 탭이 상자 윗선을 덮는다 */
+.dc .dc-tabbox { min-width: 0; }
+.dc .dc-tabbox > .cl-tabs { position: relative; z-index: 2; height: 34px; margin-bottom: -1px; flex: none; }
+.dc .dc-tabbox > .cl-tabs::after { display: none; }   /* 공통 탭 밑선 대신 상자 윗선 — 고른 탭이 그 선을 덮어 상자와 이어진다 */
+.dc .dc-tabbox > .dc-card { position: relative; z-index: 1; border-color: var(--boxtab-line); border-top-left-radius: 0; }
+.dc .dc-hint { font-size: 12px; color: var(--muted); }
+body.sale-collect #marketContent { max-width: 2560px; }   /* 마이데이터수집만 화면 전체 폭(2560 까지, 다른 화면은 1440 그대로) */
 .dc .cl-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
 .dc .cl-top .dc-h { margin: 0; }
-.dc .cl-tabs { display: flex; gap: 18px; }
-.dc .cl-tabs button { position: relative; height: 32px; padding: 0 2px; border: 0; border-radius: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--muted); cursor: pointer; white-space: nowrap; }
-.dc .cl-tabs button.on { color: var(--blue); }
-.dc .cl-tabs button.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 2px; background: var(--blue); }   /* 탭 밑줄은 ::after 막대 */
 .dc .cl-find { display: inline-flex; align-items: center; gap: 6px; width: 220px; height: 32px; padding: 0 10px; border: 1px solid #dde3ee; border-radius: 8px; background: var(--surface); color: #9ca3af; box-sizing: border-box; }
 .dc .cl-find:focus-within, .dc .cl-find.on { border-color: #2b6df3; }
 .dc .cl-find input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; font: inherit; font-size: 13px; color: var(--text); }
@@ -936,7 +961,8 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
 .dc .cl-tbl th .sdir { margin-left: 3px; font-style: normal; font-size: 10px; color: #c3c9d4; }
 .dc .cl-tbl th .sdir.on { color: #6b7280; }
 .dc .cl-tbl td.none { color: var(--muted); }
-.dc .cl-tbl[data-t="spec"] th:nth-child(2) { width: 46%; }
+.dc .cl-tbl[data-t="spec"] th:nth-child(2) { width: 42%; }
+.dc .cl-tbl .ag-spec-open { height: 24px; padding: 0 10px; border: 1px solid var(--line-2, #cfd8e6); border-radius: 6px; background: var(--surface); font: inherit; font-size: 12px; color: var(--text); cursor: pointer; }
 @media (max-width: 900px) { .dc .dc-mai { grid-template-columns: minmax(0, 1fr); } .dc .dc-acts { flex-wrap: wrap; } }
 .mk-sale .sx-collect-row .ag-lab { flex: 0 0 auto; }   /* 수집기간 · 종류 — 지역으로 수집과 같은 작은 이름 + 단추(2026-12-04) */
 .mk-sale .ag-q-tools.ag-q-line .adm-f { flex: 1 1 0; min-width: 0; }
@@ -8867,8 +8893,8 @@ span.cal-day.has { cursor: help; }
       const line = last ? `${agYmd(last.d)} · ${String(last.t || '')}` : '-';
       return `<tr class="${cur === j.k ? 'is-run' : ''}"><td>${j.time}</td><td><b class="dc-job">${j.job}</b><small class="dc-scope">${j.scope}</small></td><td><div class="dc-st">${chip}</div></td><td class="dc-rep" title="${esc(line)}">${esc(line)}</td></tr>`;
     }).join('');
-    return `<section class="dc-card" aria-label="자동 일정 및 보고"><h2 class="dc-h">자동 일정 및 보고<small>PC만 켜 두면 마이가 알아서 받습니다</small></h2>`
-      + `<div class="dc-sched"><table class="it-table"><colgroup><col style="width:100px"><col style="width:300px"><col style="width:170px"><col></colgroup>`
+    return `<section class="dc-card" aria-label="수집데이터 자동화 및 보고"><h2 class="dc-h">수집데이터 자동화 및 보고<small>PC만 켜 두면 마이가 알아서 받습니다</small></h2>`
+      + `<div class="dc-sched"><table class="it-table"><colgroup><col style="width:88px"><col style="width:36%"><col style="width:136px"><col></colgroup>`
       + `<thead><tr><th>시간</th><th>일</th><th>현황</th><th>보고</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   /* 기일목록 받기 — 낙찰가예측 · 저가매수에 있던 마이 단추를 여기로 모았다(2026-12-04). 법원 하나씩 · 조회수는 기일목록에 같이 들어온다. 법원 · 기간은 이 브라우저에 남긴다 */
@@ -8892,31 +8918,13 @@ span.cal-day.has { cursor: help; }
   }
   dlRead();
   const dlSave = () => { try { localStorage.setItem(DL_KEY, JSON.stringify({ court: DL.court, from: DL.from, to: DL.to })); } catch (e) { /* 그만 */ } };
-  /* 받은 것 — 마이가 받은 가장 최근 법원 · 날짜 범위(기일목록 머리만 가볍게) */
-  const DLR = { key: '', day: null, busy: false };
-  function dlEnsure(force = false) {
-    const T = CLOUD.T; if (!T || !T.loadDayListHeads || DLR.busy) return;
-    const key = agIso(Date.now());
-    if (!force && DLR.key === key) return;
-    DLR.key = key; DLR.busy = true;
-    const now = Date.now();
-    T.loadDayListHeads(agIso(now - 30 * 86400000), agIso(now + 60 * 86400000)).catch(() => null).then((heads) => {
-      const mine = (heads || []).filter((h) => h.by === 'agent' && h.court);
-      const top = mine.reduce((a, b) => (b.at > (a ? a.at : 0) ? b : a), null);
-      if (top) { const ds = mine.filter((h) => h.court === top.court).map((h) => h.date).filter(Boolean).sort(); DLR.day = { court: top.court, from: ds[0], to: ds[ds.length - 1], at: top.at }; } else DLR.day = null;
-    }).finally(() => { DLR.busy = false; CL.day = null; agPaint(); });   /* 받기가 끝나면 아래 수집 목록 기일목록 탭도 다시 읽는다 */
-  }
-  function dlBoxHtml(canCmd) {
-    dlEnsure();
+  /* 기일목록 탭 위 한 줄 — 법원(전체 + 60곳) · 기간 · 기일목록받기 */
+  function dlCtlHtml(canCmd) {
     const st = AG.status || {}; const run = !!st.busy && /기일 ?목록/.test(`${st.target || ''} ${st.message || ''}`);
-    const tbl = DLR.day ? `<table class="it-table dc-mini"><colgroup><col style="width:72px"><col><col style="width:64px"></colgroup><thead><tr><th>받은 것</th><th>범위</th><th>날짜</th></tr></thead><tbody>`
-      + `<tr><td>기일목록</td><td>${esc(DLR.day.court)} ${agMDot(DLR.day.from)}${DLR.day.to !== DLR.day.from ? ` ~ ${agMDot(DLR.day.to)}` : ''}</td><td>${DLR.day.at ? agMDot(agIso(DLR.day.at)) : '-'}</td></tr></tbody></table>` : '';
-    return `<section class="dc-card dc-box${agManualRun() === 'day' ? ' is-run' : ''}" aria-label="기일목록 · 조회수"><h2 class="dc-h">기일목록 · 조회수<small>낙찰가예측 · 저가매수에 쓰는 자료</small></h2>`
-      + `<div class="dc-row"><span class="dc-lab">법원</span><select class="adm-input dc-grow" id="dlCourt" aria-label="법원"><option value="전체" ${DL.court === '전체' ? 'selected' : ''}>전체</option>${DL_GROUPS.map(([g, xs]) => `<optgroup label="${g}">${xs.map((x) => `<option value="${g}-${x}" ${DL.court === `${g}-${x}` ? 'selected' : ''}>${g}-${x}</option>`).join('')}</optgroup>`).join('')}</select></div>`
-      + `<div class="dc-row"><span class="dc-lab">기간</span><input type="date" class="adm-input dc-grow" id="dlFrom" value="${esc(DL.from)}" aria-label="시작일"><span class="dc-til">~</span><input type="date" class="adm-input dc-grow" id="dlTo" value="${esc(DL.to)}" aria-label="끝일"></div>`
-      + `<div class="dc-row"><button type="button" class="ag-btn dc-act${run ? ' now' : ''}" data-act="dl-cmd" data-v="daylist" ${canCmd ? '' : 'disabled'}>기일목록받기</button></div>`
-      + tbl
-      + '<p class="dc-where">조회수는 기일목록에 같이 들어옵니다. 낙찰가예측 · 저가매수 탭은 이 자료로 분석만 합니다</p></section>';
+    return `<span class="dc-g"><span class="dc-lab">법원</span><select class="adm-input dc-court" id="dlCourt" aria-label="법원"><option value="전체" ${DL.court === '전체' ? 'selected' : ''}>전체</option>${DL_GROUPS.map(([g, xs]) => `<optgroup label="${g}">${xs.map((x) => `<option value="${g}-${x}" ${DL.court === `${g}-${x}` ? 'selected' : ''}>${g}-${x}</option>`).join('')}</optgroup>`).join('')}</select></span>`
+      + `<span class="dc-g"><span class="dc-lab">기간</span><input type="date" class="adm-input dc-date" id="dlFrom" value="${esc(DL.from)}" aria-label="시작일"><span class="dc-til">~</span><input type="date" class="adm-input dc-date" id="dlTo" value="${esc(DL.to)}" aria-label="끝일"></span>`
+      + `<button type="button" class="ag-btn pri dc-act${run ? ' now' : ''}" data-act="dl-cmd" data-v="daylist" ${canCmd ? '' : 'disabled'}>기일목록받기</button>`
+      ;
   }
   async function dlSend(name) {
     if (!AG.on || AG.sending || name !== 'daylist') return;
@@ -8939,8 +8947,8 @@ span.cal-day.has { cursor: help; }
   /* 칸 — [열쇠, 이름, 꼴(l 왼쪽 · n 숫자)] */
   const CL_COLS = {
     near: [['region', '동네', 'l'], ['kind', '종류'], ['what', '수집내용'], ['n', '물건', 'n'], ['at', '수집일'], ['site', '사이트']],
-    day: [['court', '법원'], ['dept', '계'], ['date', '기일'], ['n', '물건 수', 'n'], ['at', '수집일']],
-    spec: [['key', '사건번호'], ['name', '물건', 'l'], ['state', '상태'], ['at', '요청']],
+    day: [['court', '법원'], ['dept', '계'], ['date', '기일'], ['n', '물건', 'n'], ['at', '수집일']],
+    spec: [['key', '사건번호'], ['name', '물건', 'l'], ['state', '상태'], ['at', '요청'], ['pdf', '열기']],
   };
   const clStamp = (ms) => (!ms ? '-' : CLOUD.T && CLOUD.T.updateStamp ? CLOUD.T.updateStamp(ms) : agMD(ms));
   /* 기일목록 탭 — 줄 수를 세려고 문서를 통째로 읽는다(지난 30일 ~ 앞으로 30일, 탭을 열 때만) */
@@ -8957,13 +8965,14 @@ span.cal-day.has { cursor: help; }
     if (tab === 'day') { clLoadDay(); return CL.day || []; }
     const T = CLOUD.T; if (!T || !T.specRows) return [];
     specListStart();
-    return T.specRows(SP.heads, 1000).map((r) => { const it = r.id ? byId(r.id) : null; return { key: r.key.replace('-', '타경'), raw: r.key, name: it ? [it.addr, it.bld].filter(Boolean).join(' ') : '-', state: r.text, st: r.state, at: r.at || 0 }; });
+    return T.specRows(SP.heads, 1000).map((r) => { const it = r.id ? byId(r.id) : null; return { key: r.key.replace('-', '타경'), raw: r.key, name: it ? [it.addr, it.bld].filter(Boolean).join(' ') : '-', state: r.text, st: r.state, at: r.at || 0, pdf: r.state === 'ok' ? 1 : 0 }; });
   }
   function clCell(tab, k, r) {
     if (k === 'at') return tab === 'spec' ? spTime(r.at) : clStamp(r.at);
     if (k === 'n') return Number(r.n || 0).toLocaleString('ko-KR');
     if (k === 'date') return agYmd(r.date);
-    if (k === 'state') return r.st === 'ok' ? `<button type="button" class="ag-spec-st ok dc-open" data-act="spec-open" data-v="${esc(r.raw)}" data-tip="받은 명세서 열기" data-tip-pos="top">${esc(r.state)}</button>` : `<span class="ag-spec-st ${r.st}">${esc(r.state)}</span>`;
+    if (k === 'state') return `<span class="ag-spec-st ${r.st}">${esc(r.state)}</span>`;
+    if (k === 'pdf') return r.st === 'ok' ? `<button type="button" class="ag-spec-open" data-act="spec-open" data-v="${esc(r.raw)}">열기</button>` : '-';   /* 받은 PDF 열기 */
     return esc(r[k] == null || r[k] === '' ? '-' : String(r[k]));
   }
   function clBody() {
@@ -8975,15 +8984,21 @@ span.cal-day.has { cursor: help; }
     if (!list.length) return `<tr><td colspan="${cols.length}" class="none">${tab === 'day' && CL.dayBusy ? '불러오는 중입니다…' : q ? '찾는 것이 없습니다' : '아직 없습니다'}</td></tr>`;
     return list.map((r) => `<tr>${cols.map(([c, , f]) => `<td class="${f || ''}"${c === 'name' || c === 'region' ? ` title="${esc(String(r[c] || ''))}"` : ''}>${clCell(tab, c, r)}</td>`).join('')}</tr>`).join('');
   }
+  /* 상자 탭 — 매각분석 탭(매각사례 · 낙찰가예측 · 저가매수)과 같은 꼴, 상자 위 끝에 붙는다. 수동받기 · 수집목록 둘이 같은 탭(CL.tab) */
+  function clTabsHtml() {
+    const tab = CL.tab;   /* 도는 표시는 자동 일정 표 줄에만(2026-12-04 사용자) — 탭 · 수동받기 상자엔 없음 */
+    return `<nav class="rr-tabs cl-tabs" role="tablist">${CL_TABS.map(([t, name]) => `<button type="button" role="tab" class="${tab === t ? 'on' : ''}" aria-selected="${tab === t}" data-act="cl-tab" data-v="${t}">${name}</button>`).join('')}</nav>`;
+  }
   function clHtml(cnt, metaHtml) {
     const tab = CL.tab; const cols = CL_COLS[tab]; const { k, desc } = CL.sort[tab];
     const cov = agCovView(); const places = new Set(cov.map((c) => c.region)).size;
     const sum = tab === 'near' ? `${places.toLocaleString('ko-KR')}곳 · ${cnt}` : tab === 'day' ? (CL.day ? `${CL.day.length.toLocaleString('ko-KR')}개 목록 · 지난 30일 ~ 앞으로 30일` : '') : '최근 요청부터';
-    const tabs = `<nav class="cl-tabs" role="tablist" aria-label="수집 목록">${CL_TABS.map(([t, name]) => `<button type="button" role="tab" class="${tab === t ? 'on' : ''}" aria-selected="${tab === t}" data-act="cl-tab" data-v="${t}">${name}</button>`).join('')}</nav>`;
-    const find = `<span class="cl-find${CL.q[tab] ? ' on' : ''}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="clQ" placeholder="찾기" aria-label="수집 목록 찾기" value="${esc(CL.q[tab] || '')}"></span>`;
+    const tabs = clTabsHtml();
+    const find = `<span class="cl-find${CL.q[tab] ? ' on' : ''}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="clQ" placeholder="찾기" aria-label="목록 찾기" value="${esc(CL.q[tab] || '')}"></span>`;
     const head = cols.map(([c, name, f]) => `<th scope="col" class="${f || ''}" data-act="cl-sort" data-v="${c}"${c === k ? ` aria-sort="${desc ? 'descending' : 'ascending'}"` : ''}>${name}<i class="sdir${c === k ? ' on' : ''}" aria-hidden="true">${c === k && !desc ? '▲' : '▼'}</i></th>`).join('');
-    return `<section class="dc-card dc-list" aria-label="수집 목록"><div class="cl-top"><h2 class="dc-h">수집 목록<small>${esc(sum)}</small></h2>${tabs}${find}<span class="sx-qtail">${tab === 'near' ? metaHtml : ''}</span></div>`
-      + `<div class="cl-wrap"><table class="it-table cl-tbl" data-t="${tab}"><thead><tr>${head}</tr></thead><tbody id="clBody">${clBody()}</tbody></table></div></section>`;
+    return `<section class="dc-tabbox" aria-label="수집목록">${tabs}<div class="dc-card dc-list">`
+      + `<div class="cl-top"><h2 class="dc-h">수집목록<small>${esc(sum)}</small></h2>${find}<span class="sx-qtail">${tab === 'near' ? metaHtml : ''}</span></div>`
+      + `<div class="cl-wrap"><table class="it-table cl-tbl" data-t="${tab}"><thead><tr>${head}</tr></thead><tbody id="clBody">${clBody()}</tbody></table></div></div></section>`;
   }
   /* 지금 도는 일의 칸 — 'near' 인근매각사례 · 'day' 기일목록 · 'spec' 명세서. 그 칸에 파란 테두리(2026-12-04 사용자) */
   function agRunBox() {
@@ -8994,8 +9009,6 @@ span.cal-day.has { cursor: help; }
     if (/매각분|^2년치|^(대기열|읍면동) /.test(tg) || /^(2년치|대기열|읍면동) |매각분/.test(ms) || ['queue', 'auto', 'screen', 'enrich'].includes(lc) || st.enriching) return 'near';
     return '';
   }
-  /* 손으로 시킨 일만(자동 일정 머리말이 아닌 것) — 그 칸 · '수동으로 받기' 머리에 파란 테두리. 자동 일은 일정 표 줄에 */
-  const agManualRun = () => { const st = AG.status || {}; return agJobNow(st, !!st.busy) ? '' : agRunBox(); };
   /* 마이 다시시작 · 대기 · 실행 — 낙찰가예측 마이 줄에서 옮겼다(2026-12-04) */
   async function agMai(name) {
     if (!AG.on) return;
@@ -9019,7 +9032,8 @@ span.cal-day.has { cursor: help; }
     const chip = !online ? '<span class="dc-tag off">꺼짐</span>'
       : paused ? '<span class="dc-tag warn">대기중</span>'
         : `<span class="dc-tag ${busy ? 'run' : 'ok'}">${busy ? '수집중' : '켜짐'} · <span class="sx-ago">${ago}</span>초 전</span>`;
-    const info = online ? (s.version ? `<span class="dc-ver">${esc(agVer(s.version))}</span>` : '')
+    const ver = online && s.version ? `<small class="dc-ver">${esc(agVer(s.version))}</small>` : '';   /* 판 번호는 '마이' 밑 둘째 줄(2026-12-04 사용자) */
+    const info = online ? ''
       : '<span class="sx-info" tabindex="0" data-tip="컴퓨터에서 agent.py 를 켜 두면 여기서 수집을 시킬 수 있습니다" data-tip-pos="right" aria-label="컴퓨터에서 agent.py 를 켜 두면 여기서 수집을 시킬 수 있습니다"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span>';
     /* 진행 — 마이가 보낸 숫자(prog), 없으면 상태 글의 '기일 목록 i/n' · '사건 차트 i/n' */
     let pr = busy && st0.prog && st0.prog.n > 0 ? st0.prog : null;
@@ -9041,7 +9055,7 @@ span.cal-day.has { cursor: help; }
     const tgShow = tgRest && !String(st0.message || '').includes(tgRest) ? tgRest : '';
     const nLine = pr ? `${enr ? '건축연도 ' : ''}${Number(pr.i).toLocaleString('ko-KR')} / ${Number(pr.n).toLocaleString('ko-KR')}${unit}${tgShow ? ` · ${esc(tgShow)}` : ''}`
       : (tgShow && st0.message ? esc(tgShow) : '&nbsp;');
-    const mai = `<section class="dc-card dc-mai" aria-label="마이 상태"><div class="dc-who"><span class="dc-dot ${!online ? 'off' : paused ? 'warn' : busy ? 'run' : 'ok'}" aria-hidden="true"></span>마이${chip}${info}</div>`
+    const mai = `<section class="dc-card dc-mai" aria-label="마이 상태"><div class="dc-who"><span class="dc-dot ${!online ? 'off' : paused ? 'warn' : busy ? 'run' : 'ok'}" aria-hidden="true"></span><span class="dc-name">마이${ver}</span>${chip}${info}</div>`
       + `<div class="dc-now" role="status" aria-live="polite"><div class="dc-what"><span>지금 하는 일</span>${msgHtml}</div><div class="dc-bar"><i style="width:${pct}%"></i></div><div class="dc-n">${nLine}</div></div>`
       + `<div class="dc-acts"><button type="button" class="ag-btn${ready ? ' done' : ''}" data-act="ag-cmd" data-v="open" ${online && free ? '' : 'disabled'}>브라우저열기</button>`
       + `<button type="button" class="ag-btn stop" data-act="ag-stop" ${busy ? '' : 'disabled'}>중지</button>`
@@ -9055,21 +9069,24 @@ span.cal-day.has { cursor: help; }
     const m = AG.meta;
     const cnt = Number((m && m.count) || 0);
     const places = new Set(agCovView().map((c) => c.region)).size;
-    const near = `<section class="dc-card dc-box${agManualRun() === 'near' ? ' is-run' : ''}" aria-label="인근매각사례"><h2 class="dc-h">인근매각사례<small>매각사례 · 낙찰가예측 근거</small></h2>${agQueueHtml()}`
-      + `<div class="dc-row"><span class="dc-lab">사이트</span>${seg('site', [['옥션원', '옥션원'], ['탱크옥션', '탱크옥션']])}</div>`
-      + `<div class="dc-row"><span class="dc-lab">기간</span>${seg('months', AG_MONTHS)}<span class="dc-lab dc-lab2">종류</span><div class="adm-seg dc-kind">${['전체', ...SALE_SEG.kind].map((v) => `<button type="button" class="adm-seg-btn ${AG.reg.kind === v ? 'on' : ''}" data-act="ag-reg-kind" data-v="${v}">${v}</button>`).join('')}</div></div>`
-      + `<div class="dc-row"><button type="button" class="ag-btn dc-act${qRun ? ' now' : ''}" data-act="ag-cmd" data-v="queue" ${ready && free && qVerOk && (AG.queue.length > 0 || !!agDongItem()) ? '' : 'disabled'}>읍면동수집</button>`
-      + `<button type="button" class="ag-btn dc-act${eRun ? ' now' : ''}" data-act="ag-cmd" data-v="enrich" ${ready && free ? '' : 'disabled'} data-tip="응찰자수 빈 칸 채우기(건축연도는 건축물대장에서). 수집 끝에 저절로 돌아 끊겼을 때만 누릅니다" data-tip-pos="top">응찰채우기</button></div>`
-      + `<p class="dc-where">받은 자료 ${places.toLocaleString('ko-KR')}곳 · ${cnt.toLocaleString('ko-KR')}건 → 아래 수집 목록</p></section>`;
+    const q = agQueueHtml();
+    const nearCtl = q.ctl
+      + `<span class="dc-g"><span class="dc-lab">사이트</span>${seg('site', [['옥션원', '옥션원'], ['탱크옥션', '탱크옥션']])}</span>`
+      + `<span class="dc-g"><span class="dc-lab">기간</span>${seg('months', AG_MONTHS)}</span>`
+      + `<span class="dc-g"><span class="dc-lab">종류</span><div class="adm-seg dc-kind">${['전체', ...SALE_SEG.kind].map((v) => `<button type="button" class="adm-seg-btn ${AG.reg.kind === v ? 'on' : ''}" data-act="ag-reg-kind" data-v="${v}">${v}</button>`).join('')}</div></span>`
+      + `<span class="dc-g"><button type="button" class="ag-btn pri dc-act${qRun ? ' now' : ''}" data-act="ag-cmd" data-v="queue" ${ready && free && qVerOk && (AG.queue.length > 0 || !!agDongItem()) ? '' : 'disabled'}>읍면동수집</button>`
+      + `<button type="button" class="ag-btn dc-act${eRun ? ' now' : ''}" data-act="ag-cmd" data-v="enrich" ${ready && free ? '' : 'disabled'} data-tip="응찰자수 빈 칸 채우기(건축연도는 건축물대장에서). 수집 끝에 저절로 돌아 끊겼을 때만 누릅니다" data-tip-pos="top">응찰채우기</button></span>`
+      + (q.chips ? `<div class="dc-chips">${q.chips}</div>` : '');
     const metaUpd = m && m.updatedAt && m.updatedAt.toMillis && T.updateStamp ? `${T.UPDATE_PREFIX}${T.updateStamp(m.updatedAt.toMillis())}` : '';
     const ioBtns = `<button type="button" class="ag-btn" data-act="sx-import" ${busy || AG.io ? 'disabled' : ''}>${AG.io ? '저장하는 중…' : '데이터로드'}</button><button type="button" class="ag-btn" data-act="sx-excel">엑셀다운로드</button>`;
-    /* 위 마이 상태 → 두 칸(왼쪽 자동 일정 및 보고 · 오른쪽 수동으로 받기, 아래 끝 맞춤) → 아래 수집 목록(2026-12-04 사용자) */
+    /* 위 마이 상태(전체 폭) → 왼쪽: 수집데이터 자동화 및 보고 + 그 아래 손으로 받기 세 칸(가로) · 오른쪽: 수집목록 탭 상자(왼쪽 높이에 맞춰 안에서 넘김)(2026-12-04 사용자 최종) */
+    /* 수동받기 — 상자 탭 셋(오른쪽 수집목록 탭과 같은 CL.tab 으로 함께 바뀐다), 탭마다 그 일의 칸 · 단추만 */
+    const ctl = { near: nearCtl, day: dlCtlHtml(ready && free), spec: specListHtml() };
+    const man = `<section class="dc-tabbox dc-man" aria-label="수동받기">${clTabsHtml()}<div class="dc-card dc-box"><h2 class="dc-h">수동받기<small>자동 일정 밖에 따로 시킬 때</small></h2>${ctl[CL.tab] || ''}</div></section>`;
     return `<div class="sx-top dc" id="agPanel">${mai}`
-      + `<div class="dc-two">${agSchedHtml(st0, busy, pr, now)}`
-      + `<section class="dc-card dc-manual" aria-label="수동으로 받기"><h2 class="dc-h">수동으로 받기<small>자동 일정 밖에 따로 시킬 때</small></h2>`
-      + `<div class="dc-stack">${near}${dlBoxHtml(ready && free)}${specListHtml()}</div></section></div>`
-      + clHtml(`저장 총 ${cnt.toLocaleString('ko-KR')}건`, `${metaUpd ? `<span class="sx-meta">${metaUpd}</span>` : ''}${ioBtns}`)
-      + `</div>`;
+      + `<div class="dc-grid"><div class="dc-left">${agSchedHtml(st0, busy, pr, now)}${man}</div>`
+      + `<div class="dc-right">${clHtml(`저장 총 ${cnt.toLocaleString('ko-KR')}건`, `${metaUpd ? `<span class="sx-meta">${metaUpd}</span>` : ''}${ioBtns}`)}</div>`
+      + `</div></div>`;
   }
   /* 모은 동네 — 도우미가 인근매각물건을 모을 때마다 동네 · 물건 수 · 날짜를 적는다(agent/coverage). 이미 모은 동네는 다시 모을 때 새로 나온 것만 더한다 */
   /* 모은 동네 — 요약 한 줄 + [목록보기]로 펼치는 표(찾기 · 최근 순). 동네가 많아져도 카드가 길어지지 않게 */
@@ -9125,11 +9142,10 @@ span.cal-day.has { cursor: help; }
   function agQueueHtml() {
     const dongChips = AG.queue.filter((q) => q.dong).map((q) => `<span class="ag-cov-chip">${esc(q.level === 'sgg' || q.level === 'sido' ? `${q.dong} 전체` : q.dong)} <i>${esc(q.kind || '동 전체')}</i><button type="button" class="ag-q-x" data-act="ag-q-del" data-v="${esc(agQid(q))}" aria-label="빼기">×</button></span>`).join('');
     const caseChips = AG.queue.filter((q) => !q.dong).map((q) => `<span class="ag-cov-chip">${esc(q.case)}${q.addr || q.kind ? ` <i>${esc([q.addr ? agRegionOf(q.addr) : '', q.kind || ''].filter(Boolean).join(' · '))}</i>` : ''}<button type="button" class="ag-q-x" data-act="ag-q-del" data-v="${esc(q.case)}" aria-label="빼기">×</button></span>`).join('');
-    /* 마이데이터수집 인근매각사례 칸(2026-12-04 시안) — 지역으로 · 사건번호로 두 줄, 추가는 고른 동 · 넣은 사건번호를 한 번에 올린다. 올린 것(알약)은 그 아래 */
-    const rows = `<div class="dc-row dc-reg"><span class="dc-lab">지역</span>${regionSelects(AG.reg, 'ag-reg', AG.reg.kind)}</div>`
-      + (AG_CASE_ADD ? `<div class="dc-row"><span class="dc-lab">사건번호</span><input type="text" class="adm-input dc-grow${AG.qDraft ? ' filled' : ''}" id="agQIn" placeholder="사건번호 입력" maxlength="30" value="${esc(AG.qDraft)}">${AG_ADD_BTN}</div>` : `<div class="dc-row">${AG_ADD_BTN}</div>`);
-    const chips = dongChips + caseChips;
-    return `${rows}${chips ? `<div class="dc-chips">${chips}</div>` : ''}`;
+    /* 인근매각사례 탭 위 한 줄(2026-12-04) — 지역 · 사건번호(+추가). 추가는 고른 동 · 넣은 사건번호를 한 번에 올린다. 올린 것(알약)은 줄 아래 */
+    const ctl = `<span class="dc-g dc-reg"><span class="dc-lab">지역</span>${regionSelects(AG.reg, 'ag-reg', AG.reg.kind)}</span>`
+      + (AG_CASE_ADD ? `<span class="dc-g"><span class="dc-lab">사건번호</span><input type="text" class="adm-input dc-case${AG.qDraft ? ' filled' : ''}" id="agQIn" placeholder="사건번호 입력" maxlength="30" value="${esc(AG.qDraft)}">${AG_ADD_BTN}</span>` : AG_ADD_BTN);
+    return { ctl, chips: dongChips + caseChips };
   }
   /* 고른 동 하나 — 도우미가 탱크옥션 종합검색(그 동 · 매각전부 · 종류)으로 끝까지 모은다 */
   function agDongItem(dongName) {
@@ -9249,7 +9265,7 @@ span.cal-day.has { cursor: help; }
     /* 모은 자료는 공용(saleData) — 예전에 이 계정 아래 쌓인 것이 있으면 한 번 옮긴다(공용 자리가 비어 있을 때만). 옮기면 아래 감시가 새 자료를 읽는다 */
     if (T.migrateLegacyAgentData) void T.migrateLegacyAgentData(uid);
     try {
-    AG.unsub.push(T.watchAgentStatus(uid, (st) => { const was = !!(AG.status && AG.status.busy); AG.status = st; if (was && !(st && st.busy)) DLR.key = ''; agPaint(); }, () => { AG.note = '도우미 상태를 읽지 못했습니다 — 관리자 계정인지 확인해 주세요.'; AG.noteAt = Date.now(); agPaint(); }));
+    AG.unsub.push(T.watchAgentStatus(uid, (st) => { const was = !!(AG.status && AG.status.busy); AG.status = st; if (was && !(st && st.busy)) CL.day = null; agPaint(); }, () => { AG.note = '도우미 상태를 읽지 못했습니다 — 관리자 계정인지 확인해 주세요.'; AG.noteAt = Date.now(); agPaint(); }));
     if (T.watchAgentQueue) AG.unsub.push(T.watchAgentQueue(uid, (list) => { AG.queue = list; agPaint(); }, () => {}));
     if (T.watchAgentCoverage) AG.unsub.push(T.watchAgentCoverage(uid, (list) => { AG.cov = list; agPaint(); }, () => {}));
     /* 떠 둔 자료가 있으면 먼저 그것으로 바로 그린다 — 판 번호 확인은 아래 감시가 */
@@ -9300,6 +9316,7 @@ span.cal-day.has { cursor: help; }
     try { T.watchSpecHeads((rows) => { SP.heads = rows; specRepaint(); }, () => { SP.on = false; }); } catch (e) { SP.on = false; }
   }
   const spTime = (ms) => { if (!ms) return '-'; const d = new Date(ms); const p = (n) => String(n).padStart(2, '0'); return `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+  /* 명세서 탭 위 한 줄 — 사건번호 · 요청 · 진행(2026-12-04, 표는 아래 수집 목록) */
   function specListHtml() {
     const T = CLOUD.T; if (!T || !T.specRows) return '';
     specListStart();
@@ -9311,9 +9328,8 @@ span.cal-day.has { cursor: help; }
     const ptxt = run ? (pr ? `${(pr.i + 1).toLocaleString('ko-KR')} / ${pr.n.toLocaleString('ko-KR')} 받는 중 · 법원경매정보` : '받기 시작')
       : wait || going ? `${going ? `보냄 ${going.toLocaleString('ko-KR')}건` : ''}${going && wait ? ' · ' : ''}${wait ? `대기 ${wait.toLocaleString('ko-KR')}건 · 마이가 쉬면 보냅니다` : ''}` : '받는 것 없음';
     const prog = `<div class="ag-spec-prog"><span class="sx-bar"><b style="width:${pr ? Math.min(100, Math.round(((pr.i + 1) / pr.n) * 100)) : 0}%"></b></span><span class="num">${ptxt}</span></div>`;
-    return `<section class="dc-card dc-box ag-spec${agManualRun() === 'spec' ? ' is-run' : ''}" aria-label="매각물건명세서"><h2 class="dc-h">매각물건명세서<small>운영진 물건 · 법원경매정보</small></h2>`
-      + `<div class="dc-row"><span class="dc-lab">사건번호</span><input type="text" class="adm-input dc-grow${SP.draft ? ' filled' : ''}" id="specIn" placeholder="사건번호 입력" maxlength="40" value="${esc(SP.draft)}"><button type="button" class="ag-btn ag-add-main" data-act="spec-req" ${SP.busy ? 'disabled' : ''}>요청</button></div>`
-      + `${prog}${note}<p class="dc-where">물건 등록 · 매물명세 칸이 비면 자동으로 요청 → 받으면 그 칸에 붙음. 요청 목록은 아래 수집 목록</p></section>`;
+    return `<span class="dc-g"><span class="dc-lab">사건번호</span><input type="text" class="adm-input dc-case${SP.draft ? ' filled' : ''}" id="specIn" placeholder="사건번호 입력" maxlength="40" value="${esc(SP.draft)}"><button type="button" class="ag-btn ag-add-main" data-act="spec-req" ${SP.busy ? 'disabled' : ''}>요청</button></span>`
+      + `<span class="dc-g dc-grow1">${prog}</span>${note}`;
   }
   async function specRequest() {
     const T = CLOUD.T; if (!T || !T.requestSpecCase || SP.busy) return;
