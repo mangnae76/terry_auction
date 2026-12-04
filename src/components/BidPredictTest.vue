@@ -127,6 +127,22 @@ const hitDocs = shallowRef<HitDoc[]>([]);
 const hitInfo = ref('');
 const hitRange = ref('');   // 조회수가 있는 첫날 ~ 끝날
 /** '검암동 주택 사건 500건' 말풍선 — 조회수수집이 사건마다 같이 받아 오는 것 */
+/** 두 상자 제목 옆 ⓘ — 쓰는 자료 · 규칙(2026-12-04 사용자) */
+const LIST_TIP: TipRow[] = [
+  ['기일목록', '매일 아침 7시 · 다음 기일(토 · 일 건너뜀) · 서울 · 인천 · 경기 16개 법원 · 계별 사건 목록'],
+  ['조회수', '같은 때 · 그날 주택 사건 전부의 날짜별 조회수 차트 · 오늘 받은 사건은 다시 안 받음'],
+  ['기일 없는 법원', '건너뜀 · 다음 기일은 그 전날 아침에'],
+  ['결과', '낙찰가 · 응찰 · 2등은 아침 10시 매각사례에서'],
+  ['범위', '시도 · 시군구 · 읍면동 · 고른 범위 안 사건만'],
+  ['조회기간', '예측에 쓰는 과거 사례 기간 · 6개월 · 1년 · 2년 · 기본 1년'],
+];
+const CAL_TIP: TipRow[] = [
+  ['숫자', '탱크 달력 숫자 · 날짜 · 법원 · 계별 물건 수'],
+  ['받는 때', '매일 아침 7시 · 이번 달 · 다음 달 통째로 다시 읽어 덮어씀'],
+  ['괄호', '고른 범위 안 물건 수 · 그날 기일목록 받은 날만'],
+  ['경쟁↓', '응찰확률 30%↓ · 예상응찰 1명↓ · 조회수 차트 있는 사건만'],
+  ['빨간 날', '그달 물건 많은 날 3일'],
+];
 const HIT_TIP: TipRow[] = [['사건', '사건번호 · 주소 · 종류 · 면적 · 감정가'], ['결과', '낙찰가 · 응찰자수 · 2등 가격 · 유찰 횟수'], ['기일', '회차마다 날짜 · 결과, 다음 매각기일'], ['조회수', '날마다 조회수 · 유효조회수(그날 하루치)']];
 const loadHitDocs = async () => {
   const dong = dongFilter.value.trim();
@@ -849,7 +865,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       </header>
       <div class="bpt-in">
         <div class="bpt-box bpt-colbox">
-          <h3 class="bpt-colh">기일목록 · 조회수</h3>
+          <h3 class="bpt-colh">기일목록 · 조회수<InfoTip :rows="LIST_TIP" align="start" /></h3>
           <!-- 지역 고르기 — 시도 · 시군구 · 읍면동(모은 매각사례에 있는 곳). 법원은 달력에서 고른다. 수집은 MyAgent 탭(2026-12-04 사용자) -->
           <div class="bpt-regsel">
             <label>시도<select v-model="selSido" aria-label="시도"><option value="" disabled>시도 선택</option><option v-for="x in sidoOpts" :key="x" :value="x">{{ x }}</option></select></label>
@@ -862,7 +878,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
           <p v-if="hitRange" class="bpt-sub bpt-kv"><span class="k">기간</span>{{ hitRange }}</p>
         </div>
         <div class="bpt-box bpt-cal">
-          <h3 class="bpt-colh">기일별물건
+          <h3 class="bpt-colh">기일별물건<InfoTip :rows="CAL_TIP" align="start" />
             <span v-if="dayDate" class="bpt-cal-day">매각기일 <b>{{ Number(dayDate.slice(5, 7)) }}월 {{ Number(dayDate.slice(8)) }}일 ({{ WD[new Date(`${dayDate}T00:00:00`).getDay()] }})</b><small v-if="dbInfo">{{ dbInfo }}</small></span>
             <span class="bpt-cal-reg"><button type="button" class="bpt-cal-regbtn" :aria-expanded="regOpen" @click="regOpen = !regOpen">법원 {{ regLabel }} ▾</button>
               <div v-if="regOpen" class="bpt-cal-regmenu">
