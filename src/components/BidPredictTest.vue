@@ -865,7 +865,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       </header>
       <div class="bpt-in">
         <div class="bpt-box bpt-colbox">
-          <h3 class="bpt-colh">기일목록 · 조회수<InfoTip :rows="LIST_TIP" align="start" /></h3>
+          <h3 class="bpt-colh">조회조건<InfoTip :rows="LIST_TIP" align="start" /></h3>
           <!-- 지역 고르기 — 시도 · 시군구 · 읍면동(모은 매각사례에 있는 곳). 법원은 달력에서 고른다. 수집은 MyAgent 탭(2026-12-04 사용자) -->
           <div class="bpt-regsel">
             <label>시도<select v-model="selSido" aria-label="시도"><option value="" disabled>시도 선택</option><option v-for="x in sidoOpts" :key="x" :value="x">{{ x }}</option></select></label>
