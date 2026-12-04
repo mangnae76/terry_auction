@@ -499,12 +499,12 @@ const acadOn = acad.on; const acadNote = acad.note; const toggleAcad = acad.togg
 const tradeOn = trade.on; const tradeNote = trade.note; const toggleTrade = trade.toggle; const TRADE_CLS = trade.cls;
 // '실거래'를 켠 채 다시 누르면 꺼짐 — 칠하기 묶음 아무것도 안 고른 상태, 빌라 박스도 숨긴다(2026-12-02 사용자). 다른 칠하기를 켜면 풀린다. 이 브라우저에 남김
 // 2026-12-05 — 칠하기를 켜면 '실거래 꺼짐'으로 저장돼, 칠하기를 꺼도 박스가 계속 숨던 것을 고침. 예전 열쇠(kt-deal-off)에 남은 값은 버린다
-const DEAL_OFF_KEY = 'kt-deal-off2';
-try { localStorage.removeItem('kt-deal-off'); } catch { /* 그만 */ }
-const dealOff = ref((() => { try { return localStorage.getItem(DEAL_OFF_KEY) === '1'; } catch { return false; } })());   // 사람이 [실거래]를 눌러 끈 것만
+// 실거래 꺼짐은 저장하지 않는다 — F5 하면 늘 박스가 보인다(2026-12-05 사용자 'F5 하면 점만 뜬다'). 예전 열쇠에 남은 값도 지운다
+try { localStorage.removeItem('kt-deal-off'); localStorage.removeItem('kt-deal-off2'); } catch { /* 그만 */ }
+const dealOff = ref(false);   // 사람이 [실거래]를 눌러 끈 것만 — 이 화면에서만
 /** 칠하기를 켜서 잠깐 숨긴 것 — 칠하기를 다 끄면 저절로 풀린다 */
 const pickHide = ref(false);
-const setDealOff = (v: boolean) => { dealOff.value = v; try { if (v) localStorage.setItem(DEAL_OFF_KEY, '1'); else localStorage.removeItem(DEAL_OFF_KEY); } catch { /* 이 창에서만 */ } };
+const setDealOff = (v: boolean) => { dealOff.value = v; };
 const pickOn = computed(() => ageOn.value || slopeOn.value || acadOn.value || tradeOn.value);
 const dealOn = computed(() => !boxesHidden.value);   // 실거래 단추 켜짐 = 박스가 보임
 /** [실거래] — 숨어 있으면 보이게(칠하기와 같이 봄), 보이면 끈다(이건 기억) */

@@ -585,9 +585,8 @@ const tilesBot = computed(() => {
     return [{ k: '낙찰가 대비 매도가', v: a.gain == null ? '-' : `${a.gain >= 0 ? '+' : '−'}${Math.abs(a.gain).toFixed(1)}%`, auc: true }, { k: '낙찰 → 매도 · 보유', v: `${a.n} → ${a.sold} · ${a.hold}`, auc: true }, { k: '매도까지', v: a.mo ? `평균 ${a.mo}개월` : '-', auc: true }];
   }
   if (step.value === 'loc') {
-    const others = locRows.value.filter((y) => !y.r.mine).map((y) => lastSaleOf(y.r)?.price ?? 0).filter((v) => v > 0);
-    // 입지점수 칸은 비웠다 — 점수는 위 입지 순위 옆으로, 이 자리에 넣을 것은 정하는 중(2026-12-05 사용자)
-    return [{ k: '', v: '' }, { k: '비교 매매가 중간값', v: others.length ? won(Math.round(med(others) / 1e5) * 1e5) : '-' }, { k: '비교 빌라', v: `${Math.max(0, locRows.value.length - 1)}곳` }];
+    // ① 입지 — 아랫줄 세 칸은 지웠다(2026-12-05 사용자 '위 3개 빼고 밑에 3개 지워'). 점수는 위 입지 순위 옆
+    return [];
   }
   if (step.value === 'demand') {
     const v = D.value?.navStats; const ready = D.value?.unitsTally?.ready;
@@ -1160,7 +1159,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-flt-foot .smp-fb { height: 30px; }
 .smp-flt-foot .smp-save { min-width: 72px; border: 0; font-weight: 700; }   /* 저장 — 웹 저장 단추 규칙: 파랑 '저장하기' · 회색 '저장됨'(2026-12-05 사용자 '잘 보이게 컬러') */
 .smp-flt-foot .smp-save.is-dirty { background: #2b6df3; color: #fff; cursor: pointer; }
-.smp-flt-foot .smp-save.is-saved, .smp-flt-foot .smp-save.is-saving { background: #eef1f6; color: #6b7280; cursor: default; }   /* 초기화 · 닫기 — 옆 단추 묶음(26 + 위아래 2)과 같은 높이(2026-12-05 사용자) */   /* 아래 줄 단추 — 한 줄로(꺾이지 않게) */
+.smp-flt-foot .smp-save.is-saved, .smp-flt-foot .smp-save.is-saving { background: #eef1f6; color: #6b7280; cursor: default; box-shadow: inset 0 0 0 1px #d5dbe6; }   /* 저장됨도 테두리(초기화와 같은 선) */   /* 초기화 · 닫기 — 옆 단추 묶음(26 + 위아래 2)과 같은 높이(2026-12-05 사용자) */   /* 아래 줄 단추 — 한 줄로(꺾이지 않게) */
 .smp-flt-foot { gap: 5px !important; padding-left: 10px !important; }   /* 단추 줄 — 박스 단추 왼쪽, 초기화 · 닫기 오른쪽 */
 .smp-qn { flex: 1 1 0; min-width: 0; font-size: 12px; color: #6b7280; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 기준(시안) — 막대: 회색 6px 길 · 파란 채움 · 16px 파란 손잡이(흰 테), 눈금 12px */
@@ -1190,7 +1189,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-fsel { flex: 1 1 0; min-width: 96px; height: 32px; padding: 0 10px; border: 1px solid #dfe4ec; border-radius: 16px; background: #fff; font-family: inherit; font-size: 13px; color: #374151; cursor: pointer; }   /* 층 고르기(1~4층 · 5층 이상) — 같은층 옆(12-03 사용자) */
 .smp-fsel.smp-on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; }
 .smp-seg button.smp-on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; }
-.smp-flt-view { display: flex; align-items: center; gap: 8px; padding: 6px 10px; }
+.smp-flt-view { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 10px; }   /* 단추 묶음 가로 가운데(2026-12-05 사용자) */
 .smp-seg2 { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 2px; border-radius: 7px; background: #eef1f6; }   /* 짝 단추는 같은 폭(좌우 대칭) */
 .smp-seg2.smp-r { margin-left: auto; }
 .smp-seg2 button { height: 26px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; font-family: inherit; font-size: 12px; color: #374151; cursor: pointer; }
