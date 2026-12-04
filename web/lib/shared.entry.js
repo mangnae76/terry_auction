@@ -252,6 +252,16 @@ const ADMIN_SCREENS = {
   sonMap: ['/admin/sonmap', SonpumMapPage],   // 손품조사1 — 손품 지도 화면(2026-12-03 시안 D안)
 };
 export const hasAppAdminScreen = (key) => !!ADMIN_SCREENS[key];
+/* 매각분석 › 매각사례 지도 — 손품조사 › 실거래분석 화면(SonpumPricePage)을 그대로 띄우고 웹이 지도 부분만 보인다(2026-12-04 사용자).
+   props — 물건으로: { auction, kind } · 지역으로: { auction: { id, address: '시도 시군구 동' }, kind: 'villa', loose: true, dongOnly: true } */
+import SonpumPricePageW from '../../src/pages/SonpumPricePage.vue';
+export const mountSonPrice = (el, props) => {
+  const app = createApp(SonpumPricePageW, props);
+  app.use(getActivePinia());
+  app.provide('webEmbed', true);
+  app.mount(el);
+  return () => app.unmount();
+};
 /* 시장분석 › 매각분석 › 낙찰가예측(운영) — 기일 목록 · 사건 차트 조회수로 사건마다 팔릴 확률 · 인원 · 낙찰가를 내고 채점(2026-11-14) */
 import BidPredictTest from '../../src/components/BidPredictTest.vue';
 export const mountBidPredict = (el) => {

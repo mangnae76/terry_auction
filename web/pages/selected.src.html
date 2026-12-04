@@ -1407,7 +1407,7 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-where span { font-size: 13px; color: var(--muted); }
 .sx-my { display: grid; gap: 6px; align-content: start; }
 .sx-my label { font-size: 13px; font-weight: 700; color: var(--muted); }
-.sx-my input { width: 100%; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }   /* 감정가 — 빨강 빼고 보통 입력칸(2026-12-04 사용자 '하나도 안 중요'). 지역으로에선 직접 적는다 */
+.sx-my input { width: 100%; min-width: 0; height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }   /* 글 크기 · 굵기 · 높이 = 옆 중앙값 입찰가 큰 숫자(20 · 800 · 48), 빨강만 뺌 */   /* 감정가 — 빨강 빼고 보통 입력칸(2026-12-04 사용자 '하나도 안 중요'). 지역으로에선 직접 적는다 */
 .sx-my input:focus { outline: none; border-color: var(--blue); }
 .sx-my input::placeholder { color: var(--faint, #b3bbc9); }
 .sx-my small { font-size: 12px; color: var(--muted); }
@@ -1423,6 +1423,8 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-bid .r { font-size: 12px; color: var(--muted); }   /* 감정가 칸 아래 안내(12)와 같은 줄 */
 /* 중앙값 입찰가(2026-12-04) — 왼쪽 고르기 · 적는 칸(이름 칸 폭 하나로 같은 x), 오른쪽 결과. 값이 바뀌어도 폭 그대로 */
 .sx-mb { padding: 16px; display: grid; gap: 10px; }
+.sx-spmap .zone-est, .sx-spmap .zone-ph, .sx-spmap .mk-trend, .sx-spmap section[aria-label="호가 입력"], .sx-spmap .zmap > :not(.map) { display: none !important; }   /* 실거래분석 화면에서 지도만 */
+.sx-spmap .pa-card { border: 0; box-shadow: none; padding: 0; background: transparent; }
 .sx-mb-g { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }   /* 필요비용 · 입찰 기준가 · 실제 낙찰가 가로 한 줄(2026-12-04 사용자) — 끝선 = 위 지표 줄 */   /* 상자 끝선 = 위 내비게이터 지표 줄 끝선(왼쪽 · 오른쪽 다, 2026-12-04 사용자 규칙) */   /* 왼쪽 입찰 기준가 · 필요비용, 오른쪽 실제 낙찰가 — 상자 폭 같게 */
 .sx-mb { position: relative; }
 .sx-mb-col { display: grid; gap: 16px; align-content: start; min-width: 0; }
@@ -1430,7 +1432,9 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-mb-body { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 2px; display: grid; gap: 8px; }   /* 금액 아래 가름줄 */
 .sx-mb.fold .sx-mb-body { display: none; }
 .sx-mb .sx-mb-pf .v, .sx-mb .sx-mb-a .v { color: var(--text); }   /* 필요비용 · 실제 낙찰가 금액은 검정 — 빨강은 입찰 기준가만 */   /* 필요비용 금액은 검정 — 빨강은 입찰 기준가만 */   /* 접으면 세 상자 제목 · 금액만 */
-.sx-mb-x { position: absolute; top: 28px; right: 30px; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); cursor: pointer; padding: 0; }
+.sx-mb-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }   /* 상세계산 제목 줄 — 접기는 이 줄 오른쪽 끝(상자 밖) */
+.sx-mb-head .sx-sec { margin: 0; }
+.sx-mb-x { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); cursor: pointer; padding: 0; }
 .sx-mb-x:hover { border-color: var(--blue); }
 .sx-mb-x img { width: 12px; height: 12px; transform: rotate(180deg); transition: transform .2s; }
 .sx-mb.fold .sx-mb-x img { transform: none; }   /* 필요비용 · 입찰 기준가 · 실제 낙찰가 가로 한 줄, 왼쪽으로 몰기(2026-12-04 사용자) */   /* 왼쪽 비용 → 세금 · 수익 한 줄로 쭉 · 오른쪽 입찰 기준가 → 실제 낙찰가(2026-12-04 사용자 '일렬로 왼쪽에') */
@@ -8341,9 +8345,33 @@ span.cal-day.has { cursor: help; }
   }
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && SXG.fs) sxSetFs(false); });
   /* 결과를 다시 그릴 때마다 — 지도는 한 번만 만들어 두고 새 자리(#sxMapSlot)로 옮겨 붙인다 */
+  /* 매각사례 지도 = 손품조사 › 실거래분석 지도(2026-12-04 사용자). 물건으로는 그 물건, 지역으로는 고른 동 전체(연립다세대).
+     같은 조건이면 다시 띄우지 않고 들고 있던 칸을 끼운다(표를 다시 그릴 때마다 지도가 새로 뜨지 않게) */
+  const sxSpProps = () => {
+    const me = sxMe(); const q = saleApplied || {};
+    const kindOf = (t) => (/아파트/.test(t) ? 'apt' : /오피스텔/.test(t) ? 'officetel' : 'villa');
+    if (me && !me.__ref) { const a = CLOUD.raw && CLOUD.raw.get(me.id); return a ? { key: `item:${me.id}`, props: { auction: a, kind: kindOf(String(a.propertyType || me.type || '')) } } : null; }
+    const addr = [q.sido, q.sgg, q.dong].filter(Boolean).join(' ');
+    if (!q.sgg || (q.kind && !/연립|다세대|빌라/.test(q.kind))) return null;   /* 동 전체 실거래 지도는 연립다세대만(손품조사와 같다) */
+    const months = parseInt(q.period, 10) || 12;
+    return { key: `dong:${addr}:${months}`, props: { auction: { id: `sale-dong:${addr}:${months}`, address: addr }, kind: 'villa', months, loose: true, dongOnly: true } };
+  };
+  function sxMountSp(slot) {
+    const T = CLOUD.T; if (!T || !T.mountSonPrice) return false;
+    const sp = sxSpProps(); if (!sp) return false;
+    if (!SXG.sp || SXG.sp.key !== sp.key) {
+      if (SXG.sp) { try { SXG.sp.stop(); } catch (e) { /* 그만 */ } }
+      const host = document.createElement('div'); host.className = 'sx-spmap';
+      let stop = () => {}; try { stop = T.mountSonPrice(host, sp.props); } catch (e) { return false; }
+      SXG.sp = { key: sp.key, host, stop };
+    }
+    if (SXG.sp.host.parentNode !== slot) slot.appendChild(SXG.sp.host);
+    return true;
+  }
   function sxMountMap() {
     sxMountFilt();
     const slot = $('sxMapSlot');
+    if (slot && !SXG.fs && sxMountSp(slot)) { void sxGeoRun(); return; }   /* 실거래분석 지도를 띄웠으면 예전 지도는 안 만든다 — 반경 거르기용 위치 찾기는 그대로 */
     if (!slot && !SXG.fs) return;
     if (!SXG.host) {
       SXG.host = document.createElement('div'); SXG.host.className = 'sx-map';
@@ -8669,7 +8697,7 @@ span.cal-day.has { cursor: help; }
     const inp = (id, v, ph, unit) => `<span class="sx-mb-in"><input id="${id}" class="num" inputmode="${unit === '%' ? 'decimal' : 'numeric'}" autocomplete="off" placeholder="${ph}" value="${esc(v)}"><em>${unit}</em></span>`;
     let fold = false; try { fold = localStorage.getItem('ta.web.sale.pffold') === '1'; } catch (e) { /* 그만 */ }
     /* 필요비용 · 입찰 기준가 · 실제 낙찰가 한 줄 · 오른쪽 위 접기 하나 — 접으면 세 상자 제목 · 금액만(2026-12-04 사용자) */
-    return `<section class="sx-card sx-mb${fold ? ' fold' : ''}" id="sxMb" aria-label="입찰가"><button type="button" class="sx-mb-x" data-act="sx-pf-fold" aria-expanded="${!fold}" aria-label="${fold ? '펼치기' : '접기'}"><img src="${CHEV_PNG}" alt=""></button>`
+    return `<section class="sx-card sx-mb${fold ? ' fold' : ''}" id="sxMb" aria-label="상세계산"><div class="sx-mb-head"><h3 class="sx-sec">상세계산</h3><button type="button" class="sx-mb-x" data-act="sx-pf-fold" aria-expanded="${!fold}" aria-label="${fold ? '펼치기' : '접기'}"><img src="${CHEV_PNG}" alt=""></button></div>`
       + `<div class="sx-mb-g">${sxPfHtml(c)}<div class="sx-mb-o sx-mbx" id="sxMbO">${sxMbOutHtml(c)}</div><div class="sx-mb-o sx-mbx sx-mb-a" id="sxMbA">${sxMbActHtml(c)}</div></div></section>`;
   }
   /* 내비게이터 칸 — 입찰 기준가 숫자만 크게, 아래 한 줄은 사례 · 중간 매각가율(적는 칸은 아래 상자) */
