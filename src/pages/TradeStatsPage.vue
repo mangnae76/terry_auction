@@ -375,7 +375,7 @@ const drawMap = async (fit = true) => {
     const pin = v.pin(at, {
       className: 'trade-map-marker-wrap',
       html: makePin(row),
-      size: [120, 76],
+      size: [120, 64],
       z: 10,
       onClick: () => { selectedRegion.value = selectedRegion.value === row.region ? null : row.region; },
     });
@@ -386,7 +386,7 @@ const drawMap = async (fit = true) => {
     zoomUnits.value.forEach((u) => {
       if (!u.pts.length || (mode === 'dong' && !u.merged)) return;
       const at = { lat: u.pts.reduce((a, p) => a + p.lat, 0) / u.pts.length, lng: u.pts.reduce((a, p) => a + p.lng, 0) / u.pts.length };
-      v.pin(at, { className: 'trade-map-marker-wrap', html: cardHtml({ rank: unitRank.value.get(u.key), name: mode === 'dong' ? shortName(u.key) : u.key, u }), size: [120, 76], z: 10, onClick: () => { if (mode === 'gu') focusGu.value = u.key; drillTo(u.pts, mode); } });
+      v.pin(at, { className: 'trade-map-marker-wrap', html: cardHtml({ rank: unitRank.value.get(u.key), name: mode === 'dong' ? shortName(u.key) : u.key, u }), size: [120, 64], z: 10, onClick: () => { if (mode === 'gu') focusGu.value = u.key; drillTo(u.pts, mode); } });
     });
   }
   dropAreas();   // 이번 조회에 없는 동 경계는 지운다
