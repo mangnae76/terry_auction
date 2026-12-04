@@ -276,7 +276,7 @@ const cardHtml = (o: { rank?: number; name: string; u: { count: number; ps?: num
   const v = zoomVal(o.u);
   const unitV = (o.u.uc ?? 0) > 0 ? (o.u.us ?? 0) / (o.u.uc ?? 1) : 0;
   const sub = pinMetric.value === 'avg' ? shortWon(v) : `평 ${manWon(pinMetric.value === 'unit' ? v : unitV)}`;
-  return rankCardHtml({ rank: o.rank, name: o.name, n: o.u.count, unitMan: 0, priceWon: 0, inline: true, sub });
+  return rankCardHtml({ rank: o.rank, name: o.name, n: o.u.count, unitMan: 0, priceWon: 0, inline: true, sub, cls: unitFade ? 'tm-in' : '' });
 };
 /** 카드 이름 — 시군구 전체로 조회했을 때 앞의 구 이름은 뗀다(동 이름만) */
 const shortName = (region: string) => { const g = guOf(region); return g && region.startsWith(`${g} `) ? region.slice(g.length + 1) : region; };
@@ -320,7 +320,22 @@ const ensureMap = async () => {
 };
 
 /** 오래 두는 동 경계(모양 열쇠 → 손잡이 · 지금 모양새) */
-const areaByKey = new Map<string, { h: AreaHandle; sig: string }>();
+const areaByKey = new Map<string, { h: AreaHandle; sig: string; st?: { color: string; weight: number; fillOpacity: number }; raf?: number }>();
+/* 시도 · 시군구 · 동 단계가 바뀔 때 — 경계 색을 0.25초 동안 옛 색에서 새 색으로 옮기고, 카드는 살짝 커지며 나타난다(틱 바뀌지 않게, 2026-12-05 사용자) */
+let unitFade = false;
+const hexRgb = (h: string) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const mixHex = (a: string, b: string, t: number) => { const x = hexRgb(a); const y = hexRgb(b); return `#${x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('')}`; };
+const tweenArea = (a: { h: AreaHandle; st?: { color: string; weight: number; fillOpacity: number }; raf?: number }, to: { color: string; weight: number; fillOpacity: number }) => {
+  const from = a.st; a.st = to; if (a.raf) cancelAnimationFrame(a.raf);
+  if (!from || !/^#[0-9a-f]{6}$/i.test(from.color) || !/^#[0-9a-f]{6}$/i.test(to.color)) { a.h.style(to); return; }
+  const t0 = performance.now(); const D = 250;
+  const step = (now: number) => {
+    const t = Math.min(1, (now - t0) / D); const e = 1 - (1 - t) * (1 - t);
+    a.h.style({ color: mixHex(from.color, to.color, e), weight: from.weight + (to.weight - from.weight) * e, fillOpacity: from.fillOpacity + (to.fillOpacity - from.fillOpacity) * e });
+    a.raf = t < 1 ? requestAnimationFrame(step) : 0;
+  };
+  a.raf = requestAnimationFrame(step);
+};
 /** 경계 점 줄이기(더글러스-포커, 약 8m) — 점이 수천 개인 동이 있어 만들 때 · 움직일 때 무거웠다 */
 const simplify = (pts: LatLng[], tol = 0.00008): LatLng[] => {
   if (pts.length < 8) return pts;
@@ -365,8 +380,8 @@ const drawMap = async (fit = true) => {
         const st = { color: unit ? zoomFill(zoomVal(unit)) : FILL_COLORS[0], weight: mode === 'dong' ? 1 : 0.4, fillOpacity: mode === 'dong' ? 0.6 : 0.7 };
         const sig = `${st.color}|${st.weight}|${st.fillOpacity}`;
         const a = areaByKey.get(sk);
-        if (!a) areaByKey.set(sk, { h: v.area(simplify(shape), st), sig });
-        else if (a.sig !== sig) { a.h.style(st); a.sig = sig; }
+        if (!a) areaByKey.set(sk, { h: v.area(simplify(shape), st), sig, st });
+        else if (a.sig !== sig) { if (unitFade) tweenArea(a, st); else { a.h.style(st); a.st = st; } a.sig = sig; }
       }
     }
     plotted.push(at);
@@ -390,6 +405,7 @@ const drawMap = async (fit = true) => {
     });
   }
   dropAreas();   // 이번 조회에 없는 동 경계는 지운다
+  unitFade = false;
   void loadShapes();   // 경계를 아직 안 받은 동만 받아 다시 그린다
 
   if (plotted.length > 0) {
@@ -530,7 +546,7 @@ const zoomLegend = computed(() => {
   // 같은 값 경계가 겹치면(작은 수) 한 줄로
   return FILL_COLORS.map((c, i) => ({ c, t: i === 0 ? `~${v2Fmt(edges[1])}` : `${v2Fmt(edges[i])}~` })).filter((l, i, a) => i === 0 || l.t !== a[i - 1].t);
 });
-watch(zoomUnit, () => { redraw(); });
+watch(zoomUnit, () => { unitFade = true; redraw(); });
 watch(focusGu, () => { redraw(); });
 watch(rows, () => { focusGu.value = ''; });   // 새로 조회하면 들어간 시군구를 푼다
 /** 동 경계(동마다 한 번, 받는 대로 모아 다시 그린다) — 카카오 지도 위에 VWorld 경계 좌표만 받아 그린다(지도는 카카오 그대로) */

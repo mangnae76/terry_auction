@@ -5,9 +5,8 @@ import { ref } from 'vue';
 import type { AreaHandle, CardLayer, MapView } from './mapView';
 import { DONG_LEVEL, MAX_LEVEL, REGION_FILL, avgPrice, avgUnit, fillBins, fillIdx, guDongSums, regionSpot, sidoGuSums, sumAll, zoomUnitOf, type PropertyType, type RegionSum } from './regionZoom';
 import { boxWon, rankCardHtml, tmVal } from './tradeMarks';
-import { dongShapeOf } from './zoning';
+import { dongsOfSgg } from './zoning';
 import { districtsOf, REGION_GROUPS } from './regionCodes';
-import { runLimited } from '../utils/runLimited';
 
 export type RegionCtx = { sido: string; gu: string; lawd?: string; dong: string; kind: PropertyType; months: number };
 
@@ -29,29 +28,35 @@ export const createRegionZoomLayer = (mv: MapView) => {
   /** 박스 단추(평단가 · 실거래가)를 바꿨을 때 — 다음 sync 에서 다시 그린다 */
   const dirty = () => { sig = ''; areas.forEach((a) => { a.s = ''; }); };
 
-  /** 경계 칠하기 — 동 단계는 동마다, 시군구 단계는 그 시군구 안 동 경계를 모두 시군구 색 하나로(묶어 보이게 테두리도 같은 색).
-   *  parts: 칠할 동 하나하나(주소 · 묶음 이름 · 우리 지역인가), 색은 묶음 값의 다섯 단계 */
+  /** 경계 칠하기 — 시군구의 읍면동 경계를 한 번에 받아(dongsOfSgg, DB 180일) 거래 없는 동까지 칠한다(2026-12-05 사용자 '거래 없는 동도 칠해').
+   *  동 단계: 동마다 값의 다섯 단계, 거래 없는 동은 옅은 회청(범례 '거래 없음'). 시군구 단계: 그 시군구 동 전부를 시군구 색 하나로(테두리도 같은 색이라 한 덩어리) */
   let areaUnit = '';
-  const paint = async (unit: 'dong' | 'gu', groups: Array<{ u: RegionSum; mine: boolean; parts: string[] }>, my: number) => {
+  const NO_DEAL = '#eef2f7';
+  const paint = async (unit: 'dong' | 'gu', groups: Array<{ lawd: string; gu: string; u: RegionSum | null; mine: boolean; dongVals?: Map<string, { u: RegionSum; mine: boolean }> }>, my: number) => {
     if (areaUnit !== unit) { clearAreas(); areaUnit = unit; }
     const byPrice = tmVal.value === 'price'; const valOf = (u: RegionSum) => (byPrice ? avgPrice(u) : avgUnit(u));
-    const bins = fillBins(groups.map((g) => valOf(g.u)));
+    const vals = unit === 'gu' ? groups.flatMap((g) => (g.u ? [valOf(g.u)] : [])) : [...(groups[0]?.dongVals?.values() ?? [])].map((x) => valOf(x.u));
+    const bins = fillBins(vals);
     const fmt = (v: number) => (byPrice ? boxWon(v) : `평 ${Math.round(v / 1e4).toLocaleString('ko-KR')}만`);
-    legend.value = bins.length ? REGION_FILL.map((c, i) => ({ c, t: i === 0 ? `~${fmt(bins[0])}` : `${fmt(bins[i - 1])}~` })).filter((l, i, a) => i === 0 || l.t !== a[i - 1].t) : [];
-    const parts = groups.flatMap((g) => { const c = REGION_FILL[fillIdx(bins, valOf(g.u))]; return g.parts.map((addr) => ({ addr, c, mine: g.mine })); });
-    const keep = new Set(parts.map((x) => x.addr));
-    areas.forEach((a, k) => { if (!keep.has(k)) { a.h.remove(); areas.delete(k); } });
-    // 자리 · 경계를 받는 대로 칠한다(시군구 단계는 동이 많아 처음엔 몇 초)
-    await runLimited(parts, 8, async (x) => {
-      const at = await regionSpot(x.addr); if (my !== tok || !at) return;
-      const ring = await dongShapeOf(at.lat, at.lng).catch(() => null); if (my !== tok || !ring || ring.length < 3) return;
-      const st = unit === 'dong'
-        ? { color: x.mine ? '#e03131' : '#3b82f6', fill: x.c, weight: x.mine ? 2.5 : 1, fillOpacity: 0.45 }   // 동 — 채움은 단계 색, 테두리 파랑(우리 동 빨강)
-        : { color: x.c, fill: x.c, weight: 0.6, fillOpacity: 0.5 };   // 시군구 — 동 테두리도 같은 색이라 한 덩어리로 보인다
-      const s = `${st.color}|${x.c}|${st.weight}`; const a = areas.get(x.addr);
-      if (!a) areas.set(x.addr, { h: mv.area(ring, st), s });
+    const lg = bins.length ? REGION_FILL.map((c, i) => ({ c, t: i === 0 ? `~${fmt(bins[0])}` : `${fmt(bins[i - 1])}~` })).filter((l, i, a) => i === 0 || l.t !== a[i - 1].t) : [];
+    legend.value = [...lg, { c: NO_DEAL, t: '거래 없음' }];
+    const rings = await Promise.all(groups.map((g) => dongsOfSgg(g.lawd).catch(() => [])));
+    if (my !== tok) return;
+    const keep = new Set<string>();
+    groups.forEach((g, gi) => rings[gi].forEach((d) => {
+      const k = `${g.lawd}:${d.code}`; keep.add(k);
+      let st: { color: string; fill: string; weight: number; fillOpacity: number };
+      if (unit === 'gu') { const c = g.u ? REGION_FILL[fillIdx(bins, valOf(g.u))] : NO_DEAL; st = { color: c, fill: c, weight: 0.6, fillOpacity: 0.5 }; }
+      else {
+        const hit = g.dongVals?.get(d.name);
+        const c = hit ? REGION_FILL[fillIdx(bins, valOf(hit.u))] : NO_DEAL;
+        st = { color: hit?.mine ? '#e03131' : '#3b82f6', fill: c, weight: hit?.mine ? 2.5 : 1, fillOpacity: hit ? 0.45 : 0.55 };
+      }
+      const s = `${st.color}|${st.fill}|${st.weight}`; const a = areas.get(k);
+      if (!a) areas.set(k, { h: mv.area(d.ring, st), s });
       else if (a.s !== s) { a.h.style(st); a.s = s; }
-    });
+    }));
+    areas.forEach((a, k) => { if (!keep.has(k)) { a.h.remove(); areas.delete(k); } });
   };
 
   /** 지도 단계가 바뀌거나 조건이 바뀌면 부른다. ctx 가 없거나 250m 보다 가까우면 걷는다 */
@@ -74,8 +79,9 @@ export const createRegionZoomLayer = (mv: MapView) => {
       if (my !== tok || !layer) return;
       const list = units.flatMap((x, i) => { const at = spots[i]; if (!at || !(x.u.count > 0)) return [];
         return [{ key: `r:${x.addr}`, at, html: rankCardHtml({ rank: x.rank, name: x.name, n: x.u.count, unitMan: Math.round(avgUnit(x.u) / 1e4), priceWon: avgPrice(x.u), mine: x.mine }), passive: true, z: x.mine ? 1 : 0 }]; });
-      if (unit === 'dong') void paint('dong', units.map((x) => ({ u: x.u, mine: x.mine, parts: [x.addr] })), my);
-      else if (unit === 'gu') void paint('gu', units.map((x) => ({ u: x.u, mine: x.mine, parts: (x.u.dongs ?? []).map((d) => `${ctx.sido} ${x.name} ${d}`) })), my);
+      // 동 이름 — 실거래는 군의 리를 '○○면 ○○리'로 주기도 해 앞 낱말(읍면동)로 맞춘다
+      if (unit === 'dong') void paint('dong', [{ lawd, gu: ctx.gu, u: null, mine: true, dongVals: new Map(units.map((x) => [x.name.split(' ')[0], { u: x.u, mine: x.mine }])) }], my);
+      else if (unit === 'gu') { const byGu = new Map(units.map((x) => [x.name, x])); void paint('gu', districtsOf(ctx.sido).map((d) => { const x = byGu.get(d.label); return { lawd: d.lawdCode, gu: d.label, u: x?.u ?? null, mine: d.label === ctx.gu }; }), my); }
       const s = `${unit}|${list.map((c) => c.key + c.html).join('|')}`;
       if (s === sig) return;
       layer.set(list); sig = s;
