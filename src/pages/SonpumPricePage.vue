@@ -24,8 +24,10 @@ import { browserCacheGet, browserCachePut } from '../services/browserCache';
 import { geocodeAddress } from '../services/routeOptimizer';
 import { bCode10Of, bundleFacts, getBuildingFacts } from '../services/buildingFacts';
 import { tradeWindowOf } from '../services/publicDataApi';
-import { createMapView, type CardLayer, type DotHandle, type DotStyle, type LatLng, type MapView } from '../services/mapView';
-import { bldCardHtml, bldComboHtml, bldPopHtml, declutterCards, dongCardHtml, lastDealYear, pickSide, PIN_UP, tmVal, tmYear, TM_CARD_LEVEL, type PopDeal, type PopFacts, type PopSec } from '../services/tradeMarks';
+import { DONG_LEVEL, zoomUnitOf, guDongSums, sidoGuSums, sumAll, regionSpot, avgPrice, avgUnit, REGION_FILL, fillBins, fillIdx, type RegionSum } from '../services/regionZoom';
+import type { PropertyType } from '../services/publicDataApi';
+import { createMapView, type AreaHandle, type CardLayer, type DotHandle, type DotStyle, type LatLng, type MapView } from '../services/mapView';
+import { bldCardHtml, bldComboHtml, bldPopHtml, declutterCards, rankCardHtml, boxWon, lastDealYear, pickSide, PIN_UP, tmVal, tmYear, TM_CARD_LEVEL, type PopDeal, type PopFacts, type PopSec } from '../services/tradeMarks';
 import TmBoxOpts from '../components/TmBoxOpts.vue';
 import KakaoMapTools from '../components/KakaoMapTools.vue';
 import { openNaverSpot, openPlanetSpot } from '../services/naverListing';
@@ -1209,23 +1211,58 @@ const cardHtmlOf = (name: string, list: PriceRow[], mine?: { year: number; areaM
   return bldCardHtml({ rank: rankOfCard(list, false), name, unitMan: Math.round(avg((r) => r.perPy) / 1e4), priceWon: avg((r) => r.price), dealYear: off ? 0 : dealYear, year: live.find((r) => r.buildYear)?.buildYear, areaM2: avg((r) => r.areaM2), off });
 };
 const addCard = (key: string, at: LatLng, name: string, list: PriceRow[], onClick: () => void) => { cardSpecs.set(key, { at, jb: list[0]?.jibun, html: () => cardHtmlOf(name, list), onClick, pri: list.filter((r) => !isOff(r)).length * 1e5 - (list[0]?.dist ?? 0) }); };
-// ===== 줌아웃 — 점은 그대로 두고 우리 동 평균 카드 한 장(2026-12-02 시안). 숫자는 위 결론과 같은 거래(아래 필터를 거친 것) =====
-let dongCardLayer: CardLayer | null = null; let dongSig = '';
-const syncDongCard = (lv: number) => {
+// ===== 더 줌아웃 — 랭킹지도처럼 시군구 · 시도 카드(거래건수 · 평당가 또는 평균 실거래가, 2026-12-04 사용자). 조회 기간 · 물건 종류 · 매매만(아래 필터는 안 씀) =====
+let regLayer: CardLayer | null = null; let regSig = ''; let regTok = 0;
+/* 500m ~ 250m(동 카드 단계)만 그 시군구 동 경계를 밝은 파랑 다섯 단계로 칠한다. 더 들어가면(100m) 칠은 걷고 건물 박스만(2026-12-04 사용자) */
+const regAreas = new Map<string, { h: AreaHandle; c: string }>();
+const regLegend = ref<Array<{ c: string; t: string }>>([]);
+const clearRegAreas = () => { regAreas.forEach((a) => a.h.remove()); regAreas.clear(); regLegend.value = []; };
+const regSido = computed(() => { const r = region.value; if (!r) return ''; return REGION_GROUPS.find((g) => g.districts.some((d) => d.lawdCode === r.lawdCd5))?.sido ?? r.sido ?? ''; });
+const regGu = computed(() => { const r = region.value; if (!r) return ''; return REGION_GROUPS.flatMap((g) => g.districts).find((d) => d.lawdCode === r.lawdCd5)?.label ?? r.sigungu ?? ''; });
+const syncRegionCards = (lv: number) => {
   if (!mv) return;
-  if (!dongCardLayer) dongCardLayer = mv.cardLayer(40);
-  const m = mySpot.value; const v = view.value;
-  const show = mkV.value && (!props.aucTab || aucRes.value === '실거래포함') && lv > TM_CARD_LEVEL && !!m && !!v && v.n > 0;
-  if (!show) { if (dongSig) { dongCardLayer.clear(); dongSig = ''; } return; }
-  const rows = kindF.value === '전세' ? jeonseRows.value : kindF.value === '월세' ? monthRows.value : saleRows.value;
-  const price = rows.length ? rows.reduce((t, r) => t + r.price, 0) / rows.length : 0;
-  // 자리 — 읍면동 경계의 가운데(없으면 선정물건 자리)
-  const dk = `${m!.lat.toFixed(5)},${m!.lng.toFixed(5)}`; const ring = shapes.value[`d:${dk}`];
-  const at = ring && ring.length ? { lat: ring.reduce((t, p) => t + p.lat, 0) / ring.length, lng: ring.reduce((t, p) => t + p.lng, 0) / ring.length } : m!;
-  const html = dongCardHtml({ rank: 0, name: region.value?.dong ?? '', unitMan: Math.round(v!.avgPy / 1e4), priceWon: price, n: v!.n, mine: true });
-  const sig = `${at.lat},${at.lng}|${html}`;
-  if (sig === dongSig) return;
-  dongCardLayer.set([{ key: 'dong', at, html, passive: true }]); dongSig = sig;
+  if (!regLayer) regLayer = mv.cardLayer(45);
+  const unit = lv >= DONG_LEVEL ? zoomUnitOf(lv) : null; const sido = regSido.value; const gu = regGu.value; const r = region.value;
+  const show = !!unit && mkV.value && (!props.aucTab || aucRes.value === '실거래포함') && !(props.shell && sonHideDeals?.value) && !!sido && !!r;
+  if (unit !== 'dong' || !show) clearRegAreas();
+  if (!show) { regTok += 1; if (regSig) { regLayer.clear(); regSig = ''; } return; }
+  const tok = ++regTok; const kind = (props.kind || 'villa') as PropertyType; const mo = Number(viewMonths.value) || 12;
+  const load: Promise<RegionSum[]> = unit === 'dong' ? guDongSums(sido, { label: gu, lawdCode: r!.lawdCd5 }, kind, mo) : sidoGuSums(sido, kind, mo);
+  void load.then(async (sums) => {
+    if (tok !== regTok || !mv || !regLayer) return;
+    // 동 이름 — 시군구를 앞에 붙여 오면 뗀다. 등수는 거래 건수 순(랭킹지도와 같다), 시도 하나는 등수 없음
+    const nameOf = (k: string) => (k.startsWith(`${gu} `) ? k.slice(gu.length + 1) : k);
+    const ranked = [...sums].sort((a, b) => b.count - a.count);
+    const units = unit === 'sido'
+      ? [{ u: sumAll(sido, sums), name: sido, addr: sido, rank: 0, mine: true }]
+      : ranked.map((u, i) => { const nm = nameOf(u.key); return { u, name: nm, addr: unit === 'dong' ? `${sido} ${gu} ${nm}` : `${sido} ${nm}`, rank: i + 1, mine: unit === 'dong' ? nm === r!.dong : nm === gu }; });
+    const spots = await Promise.all(units.map((x) => regionSpot(x.addr)));
+    if (tok !== regTok || !regLayer) return;
+    const list = units.flatMap((x, i) => { const at = spots[i]; if (!at || !(x.u.count > 0)) return [];
+      return [{ key: `r:${x.addr}`, at, html: rankCardHtml({ rank: x.rank, name: x.name, n: x.u.count, unitMan: Math.round(avgUnit(x.u) / 1e4), priceWon: avgPrice(x.u), mine: x.mine }), passive: true }]; });
+    if (unit === 'dong') void paintRegAreas(units, spots, tok);
+    const sig = `${unit}|${list.map((c) => c.key + c.html).join('|')}`;
+    if (sig === regSig) return;
+    regLayer.set(list); regSig = sig;
+  });
+};
+const paintRegAreas = async (units: Array<{ u: RegionSum; addr: string; mine: boolean }>, spots: Array<LatLng | null>, tok: number) => {
+  const byPrice = tmVal.value === 'price'; const valOf = (u: RegionSum) => (byPrice ? avgPrice(u) : avgUnit(u));
+  const bins = fillBins(units.map((x) => valOf(x.u)));
+  const fmt = (v: number) => (byPrice ? boxWon(v) : `평 ${Math.round(v / 1e4).toLocaleString('ko-KR')}만`);
+  regLegend.value = bins.length ? REGION_FILL.map((c, i) => ({ c, t: i === 0 ? `~${fmt(bins[0])}` : `${fmt(bins[i - 1])}~` })).filter((l, i, a) => i === 0 || l.t !== a[i - 1].t) : [];
+  const shapes = await Promise.all(spots.map((at) => (at ? dongShapeOf(at.lat, at.lng).catch(() => null) : Promise.resolve(null))));
+  if (tok !== regTok || !mv) return;
+  const keep = new Set<string>();
+  units.forEach((x, i) => {
+    const ring = shapes[i]; if (!ring || ring.length < 3) return;
+    const c = REGION_FILL[fillIdx(bins, valOf(x.u))]; const k = x.addr; keep.add(k);
+    const st = { color: x.mine ? '#e03131' : '#3b82f6', fill: c, weight: x.mine ? 2.5 : 1, fillOpacity: 0.45 };   // 채움은 단계 색, 테두리는 파랑(우리 동은 빨강)
+    const a = regAreas.get(k); const sig = `${st.color}|${c}`;
+    if (!a) regAreas.set(k, { h: mv!.area(ring, st), c: sig });
+    else if (a.c !== sig) { a.h.style(st); a.c = sig; }
+  });
+  regAreas.forEach((a, k) => { if (!keep.has(k)) { a.h.remove(); regAreas.delete(k); } });
 };
 watch(() => (view.value ? `${view.value.avgPy}|${view.value.n}|${kindF.value}` : ''), () => { syncCards(); });
 const syncCards = () => {
@@ -1233,7 +1270,7 @@ const syncCards = () => {
   type B = { getLat: () => number; getLng: () => number };
   const nat = kTools.value as { map?: { getLevel: () => number; getBounds: () => { getSouthWest: () => B; getNorthEast: () => B } } } | null;
   const lv = nat?.map ? nat.map.getLevel() : 0;
-  syncDongCard(lv);
+  syncRegionCards(lv);
   if (!mkV.value || lv > TM_CARD_LEVEL || (props.shell && sonHideDeals?.value)) { if (cardSig) { cardLayer?.clear(); cardSig = ''; } return; }   // 손품조사1 경매결과 — '실거래 같이 보기'를 끄면 박스를 걷는다
   let inView = (_p: LatLng) => true;
   if (nat?.map) {
@@ -1262,7 +1299,8 @@ const syncCards = () => {
   renderCombo();
 };
 // 박스 숫자 단추(평단가 · 실거래가) — 붙어 있는 박스 글만 바꾼다(지도를 다시 그리지 않는다)
-watch([tmVal, tmYear], () => { cardSig = ''; syncCards(); renderCombo(); });
+watch([tmVal, tmYear], () => { cardSig = ''; regSig = ''; syncCards(); renderCombo(); });
+watch(viewMonths, () => { regSig = ''; syncCards(); });
 if (sonRanks) watch(sonRanks, () => { cardSig = ''; syncCards(); }, { deep: true });
 if (sonRankCards) watch(sonRankCards, () => { cardSig = ''; syncCards(); });
 if (sonHideDeals) watch(sonHideDeals, (hide) => { if (hide) { cardLayer?.clear(); cardSig = ''; cardKeysOn = []; return; } cardSig = ''; syncCards(); });
@@ -1626,7 +1664,7 @@ const ensureMap = async () => {
   if (!mvP && mapEl.value) {
     const el = mapEl.value;
     mvP = createMapView(el, { zoomControl: 'topright', kakaoTools: true, leaflet: { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.25 } }).then((v) => {
-      mv = v; cardLayer = null; cardSig = ''; comboLayer = null; sonNearLayer = null; dongCardLayer = null; dongSig = ''; if (v.native) kTools.value = markRaw(v.native);
+      mv = v; cardLayer = null; cardSig = ''; comboLayer = null; sonNearLayer = null; regLayer = null; regAreas.clear(); regLegend.value = []; regSig = ''; if (v.native) kTools.value = markRaw(v.native);
       // 확대 · 옮김이 끝나면 박스를 보이는 데 맞춰 붙이고 뗀다(지도 전체는 다시 그리지 않는다)
       const nat = v.native as { k?: { event: { addListener: (t: unknown, e: string, f: () => void) => void } }; map?: unknown } | undefined;
       if (nat?.k && nat.map) nat.k.event.addListener(nat.map, 'idle', syncCards);
@@ -1986,6 +2024,7 @@ if (props.shell && engineSink) {
         <div ref="mapEl" class="map-in" />
         <KakaoMapTools v-if="kTools" :k="kTools.k" :map="kTools.map" :boxes="mkV" :near="webEmbed ? mySpot : null" :fs="webEmbed && !props.app ? (fs ? 'on' : 'off') : undefined" @fs="fs = !fs" />
         <TmBoxOpts v-if="mkV && (!aucTab || aucRes === '실거래포함')" class="tmo" />
+        <div v-if="regLegend.length" class="reg-lg" aria-label="동 색 범례"><b>{{ tmVal === 'price' ? '평균 매매가' : '평단가' }}</b><span v-for="l in regLegend" :key="l.t"><i :style="{ background: l.c }" />{{ l.t }}</span></div>
         <!-- 전체화면 단추는 오른쪽 도구 막대 ＋ 위로(2026-12-02 사용자) -->
         <!-- 근거 제목은 지도 왼쪽 위에 — 따로 줄을 두지 않아 지도를 위로 더 보인다 -->
         <div v-if="!props.app" class="map-title"><span class="pa-tag">근거</span><b>{{ mkV ? simWord : '유사물건' }}</b></div>
@@ -2398,6 +2437,10 @@ if (props.shell && engineSink) {
 .tiles.four .tile.key .cap { position: absolute; top: 6px; right: 6px; padding: 0 6px; line-height: 16px; }
 
 /* 지도 */
+.reg-lg { position: absolute; right: 12px; bottom: 64px; z-index: 900; display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; background: rgba(255,255,255,.96); border: 1px solid var(--line); border-radius: 8px; font-size: 12px; color: #374151; font-variant-numeric: tabular-nums; box-shadow: 0 2px 6px rgba(15,23,42,.12); }   /* 동 색 범례(2026-12-04) */
+.reg-lg b { font-size: 12px; font-weight: 700; color: #111827; margin-bottom: 2px; }
+.reg-lg span { display: flex; align-items: center; gap: 6px; }
+.reg-lg i { width: 14px; height: 10px; border-radius: 3px; border: 1px solid rgba(15,23,42,.12); }
 .map { position: relative; z-index: 0; isolation: isolate; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }   /* 지도 안 z-index(400~1000)를 이 상자에 가둔다 — 스크롤 때 위 고정 머리를 뚫고 나오지 않게 */
 .map-in { height: 620px; }   /* 조회 줄 · 근거 제목 줄을 걷은 만큼(약 100px) 늘렸고(510), 2026-11-03 표 3줄(약 110px)만큼 더 높였다 */
 .map-title { position: absolute; left: 10px; top: 10px; z-index: 500; display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, .95); border-radius: 8px; padding: 6px 12px 6px 8px; box-shadow: 0 1px 3px rgba(17, 24, 39, .12); }

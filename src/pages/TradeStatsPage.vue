@@ -6,6 +6,7 @@ import InfoTip from '../components/InfoTip.vue';
 import UnitText from '../components/UnitText.vue';
 import YmCount from '../components/YmCount.vue';
 import { useScreenSnapshot } from '../composables/useScreenSnapshot';
+import { REGION_FILL } from '../services/regionZoom';
 import { createMapView, type AreaHandle, type LatLng, type MapView, type PinHandle } from '../services/mapView';
 import { dongShapeOf } from '../services/zoning';
 import { computed, inject, markRaw, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
@@ -523,7 +524,7 @@ const zoomBins = computed(() => {
 });
 const zoomColorIdx = (v: number) => { const b = zoomBins.value; if (!b.length) return 3; let i = 0; while (i < b.length && v >= b[i]) i += 1; return Math.min(i, 4); };
 /** 지도 바닥(경계 채움)은 채도를 뺀 같은 다섯 단계 — 카드 띠보다 차분하게(2026-12-01 사용자) */
-const FILL_COLORS = ['#e4e9f1', '#bcc8da', '#93a5c0', '#6b80a3', '#465a7d'];
+const FILL_COLORS = REGION_FILL;   // 밝은 파랑 다섯 단계 — 손품조사 지도와 같은 색(2026-12-04 사용자 '탁하다')
 const zoomFill = (v: number) => FILL_COLORS[zoomColorIdx(v)];
 const v2Fmt = (v: number) => (pinMetric.value === 'count' ? `${Math.round(v).toLocaleString('ko-KR')}건` : pinMetric.value === 'unit' ? `평${manWon(v)}` : shortWon(v));
 const ZOOM_UNIT_NAME: Record<ZoomUnitKind, string> = { sido: '시도', gu: '시군구', dong: '읍면동' };

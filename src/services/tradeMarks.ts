@@ -89,6 +89,14 @@ export const bldPopHtml = (o: { name: string; kind: string; deals: PopDeal[]; ye
 export const dongCardHtml = (o: { rank: number; name: string; unitMan: number; priceWon?: number; n: number; mine?: boolean }) =>
   `<div class="tm-dong${o.mine ? ' mine' : ''}" title="${esc(o.name)}"><div class="v">${o.rank ? `<i class="rk">${o.rank}</i>` : ''}${valText(o.unitMan, o.priceWon)}</div><div class="n">거래 ${o.n.toLocaleString('ko-KR')}건</div></div>`;
 
+/** 줌아웃 지역 카드 — 랭킹지도 카드와 같은 꼴(2026-12-04 사용자): 위 파란 칸 등수 · 이름 · 거래 건수(고정), 아래 흰 칸 평단가 또는 평균 매매가(박스 단추대로).
+ *  우리 물건 지역은 빨간 테두리 */
+export const rankCardHtml = (o: { rank?: number; name: string; n: number; unitMan: number; priceWon: number; mine?: boolean }) => {
+  const sub = tmVal.value === 'price' ? (o.priceWon > 0 ? boxWon(o.priceWon) : '-') : o.unitMan > 0 ? `평 ${o.unitMan.toLocaleString('ko-KR')}만` : '-';
+  return `<div class="tm-rk${o.mine ? ' mine' : ''}" title="${esc(o.name)}"><div class="h">${o.rank ? `<i>${o.rank}</i>` : ''}<b>${esc(o.name)}</b></div>`
+    + `<div class="v">${o.n.toLocaleString('ko-KR')}건</div><div class="s">${sub}</div></div>`;
+};
+
 /** 누른 건물 — 이름표(꼬리 왼쪽 아래가 점) 오른쪽에 거래 상자를 붙인 한 덩어리 */
 /** dir — 거래 상자를 이름표의 어느 쪽에 붙일지(다른 이름표를 덮지 않는 쪽, 부르는 쪽이 고른다) */
 export type SideDir = 'right' | 'left' | 'up' | 'down';
@@ -159,6 +167,13 @@ const CSS = [
   '.tm-dong .v i.rk{flex:none;display:grid;place-items:center;width:16px;height:16px;margin-right:4px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:12px !important;line-height:16px;font-weight:800}.tm-dong.mine .v i.rk{color:#e03131}',
   '.tm-dong .v{padding:0 8px 4px;background:#2b6df3;color:#fff;font-size:16px !important;font-weight:800;font-variant-numeric:tabular-nums}',
   '.tm-dong .n{padding:3px 8px 4px;font-size:12px !important;font-weight:700;color:#111827}',
+  '.tm-rk{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;flex-direction:column;min-width:74px;border:2px solid #1e3a8a;border-radius:9px;background:#fff;color:#111827;white-space:nowrap;font-family:inherit;box-shadow:0 2px 6px rgba(15,23,42,.18)}',   /* 줌아웃 지역 카드 — 랭킹지도 카드 치수 그대로 */
+  '.tm-rk .h{display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 8px 0;background:#1e3a8a;color:#fff;border-radius:6px 6px 0 0}',
+  '.tm-rk .h i{display:grid;place-items:center;width:13px;height:13px;border-radius:50%;background:#fff;color:#1e3a8a;font-style:normal;font-size:9.5px !important;line-height:13px;font-weight:800}',
+  '.tm-rk .h b{font-size:12px !important;font-weight:800}',
+  '.tm-rk .v{padding:2px 8px 4px;background:#1e3a8a;color:#fff;font-size:13px !important;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}',
+  '.tm-rk .s{padding:3px 8px;font-size:12px !important;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;border-radius:0 0 7px 7px}',
+  '.tm-rk.mine{border-color:#e03131;box-shadow:0 0 0 2px rgba(224,49,49,.25),0 2px 6px rgba(15,23,42,.18)}',
   '.tm-card:hover .py,.tm-combo .tm-card .py{color:#1747b8}',
   '.tm-card:hover,.tm-combo .tm-card{border-color:#1747b8}.tm-card:hover .nm,.tm-card:hover .v,.tm-combo .tm-card .nm,.tm-combo .tm-card .v{background:#1747b8}',   /* 마우스 올림 · 고른 이름표 — 진한 파랑 */
   '.tm-card.mine{border-color:#e03131}.tm-card.mine .nm,.tm-card.mine .v{background:#e03131}.tm-card.mine .nm{color:#ffe3e3}.tm-card.mine .nm i{color:#e03131}.tm-card.mine .py{color:#e03131}',   /* 선정물건만 빨강(2026-12-01 사용자) */

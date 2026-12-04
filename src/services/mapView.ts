@@ -6,7 +6,7 @@ import L from 'leaflet';
 import { addBaseTiles } from './mapTiles';
 
 export type LatLng = { lat: number; lng: number };
-export type CircleStyle = { color: string; weight?: number; dash?: boolean; fillOpacity?: number };
+export type CircleStyle = { color: string; weight?: number; dash?: boolean; fillOpacity?: number; /** 채움 색 — 없으면 선 색(영역에서 테두리만 다른 색, 2026-12-04) */ fill?: string };
 export type AreaHandle = { style(s: CircleStyle): void; remove(): void };
 export type LineStyle = { color: string; weight?: number; opacity?: number; dash?: boolean };
 export type PinOpts = {
@@ -242,7 +242,7 @@ const kakaoView = (k: KakaoMaps, el: HTMLElement, opts: MapOpts): MapView => {
       o.setMap(map); track(o);
     },
     area(points, s) {
-      const opt = (x: CircleStyle) => ({ strokeWeight: x.weight ?? 2, strokeColor: x.color, strokeOpacity: 0.95, strokeStyle: x.dash ? 'dash' : 'solid', fillColor: x.color, fillOpacity: x.fillOpacity ?? 0.06 });
+      const opt = (x: CircleStyle) => ({ strokeWeight: x.weight ?? 2, strokeColor: x.color, strokeOpacity: 0.95, strokeStyle: x.dash ? 'dash' : 'solid', fillColor: x.fill ?? x.color, fillOpacity: x.fillOpacity ?? 0.06 });
       const o = new k.Polygon({ path: points.map((p) => new k.LatLng(p.lat, p.lng)), ...opt(s) });
       o.setMap(map);
       return { style: (x) => o.setOptions(opt(x)), remove: () => o.setMap(null) };
@@ -377,7 +377,7 @@ const leafletView = (el: HTMLElement, opts: MapOpts): MapView => {
       L.polygon(points.map(ll), { color: s.color, weight: s.weight ?? 2, dashArray: s.dash ? '7 5' : undefined, fillColor: s.color, fillOpacity: s.fillOpacity ?? 0.06 }).addTo(curLayer);
     },
     area(points, s) {
-      const opt = (x: CircleStyle) => ({ color: x.color, weight: x.weight ?? 2, dashArray: x.dash ? '7 5' : undefined, fillColor: x.color, fillOpacity: x.fillOpacity ?? 0.06 });
+      const opt = (x: CircleStyle) => ({ color: x.color, weight: x.weight ?? 2, dashArray: x.dash ? '7 5' : undefined, fillColor: x.fill ?? x.color, fillOpacity: x.fillOpacity ?? 0.06 });
       const o = L.polygon(points.map(ll), opt(s)).addTo(map);
       return { style: (x) => { o.setStyle(opt(x)); }, remove: () => { o.remove(); } };
     },
