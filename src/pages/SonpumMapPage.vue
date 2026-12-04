@@ -1041,7 +1041,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         </div>
         <div v-if="dTab === 'deal'" class="smp-d-body">
           <span class="smp-dkind"><button type="button" :class="{ 'smp-on': dKind === 'sale' }" @click="dKind = 'sale'">매매</button><button type="button" :class="{ 'smp-on': dKind === 'rent' }" @click="dKind = 'rent'">전월세</button></span>
-          <div v-if="dLast" class="smp-d-last"><i class="smp-d-ico" aria-hidden="true">₩</i><span class="smp-d-lt"><b>최근 실거래</b><small>{{ ymd(dLast.contractDate) }}</small></span><span class="smp-d-lv"><span><b>{{ dLast.group === '월세' ? `${won(dLast.price)}/${Math.round((dLast.monthly ?? 0) / 1e4)}` : won(dLast.price) }}</b><small> ({{ dLast.floorNo }}층 · {{ hoShort(dLast) }})</small></span><small>전용 {{ areaTx(dLast.areaM2) }}<template v-if="dLast.group !== '월세' && dLast.perPy > 0"> · 평단가 {{ man(dLast.perPy) }}</template></small></span></div>
+          <div v-if="dLast" class="smp-d-last"><i class="smp-d-ico" aria-hidden="true">₩</i><span class="smp-d-lt"><b>최근 실거래</b><small>{{ ymd(dLast.contractDate) }}</small></span><span class="smp-d-lv"><span><b>{{ dLast.group === '월세' ? `${won(dLast.price)}/${Math.round((dLast.monthly ?? 0) / 1e4)}` : won(dLast.price) }}</b></span><small class="smp-d-ho">{{ dLast.floorNo }}층 · {{ hoShort(dLast) }}</small><small>전용 {{ areaTx(dLast.areaM2) }}<template v-if="dLast.group !== '월세' && dLast.perPy > 0"> · 평단가 {{ man(dLast.perPy) }}</template></small></span></div>
           <p v-else class="smp-msg">조회 기간 안 거래없음</p>
           <!-- 평당가 흐름 그래프는 뺐다(2026-12-05 사용자) -->
           <div class="smp-d-areas"><b>면적별 실거래 보기</b>
@@ -1480,6 +1480,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-d-lt small, .smp-d-lv small { font-size: 12px; color: #6b7280; }
 .smp-d-lv { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
 .smp-d-lv b { font-size: 20px; font-weight: 800; }
+.smp-d-lv .smp-d-ho { max-width: 260px; text-align: right; white-space: normal; word-break: keep-all; }   /* 층 · 호는 금액 밑 줄로 — 후보 호가 늘어도 금액 줄은 그대로(2026-12-05 사용자) */
 .smp-d-area { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-top: 1px solid #eef1f6; }   /* 면적 머리 한 줄 + 아래 세 줄(12-03 사용자) */
 .smp-d-ar { font-size: 16px; font-weight: 800; color: #111827; white-space: nowrap; }
 .smp-d-ar small { font-size: 13px; font-weight: 400; color: #6b7280; }
