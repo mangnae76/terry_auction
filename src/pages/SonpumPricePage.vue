@@ -1376,7 +1376,7 @@ const drawFocusParcel = () => {
 };
 watch([focus, focusAuc], () => { if (mkV.value && mv) { syncOn(); drawFocusParcel(); syncCards(); } });
 /** 손품조사1 ① 입지 — 고른 빌라에서 조건마다 고른 시설까지 선 · 거리 이름표(시안). 지도를 다시 그리면(clear) 같이 지워져 다시 긋는다 */
-const sonLocLines = inject<Ref<Array<{ a: LatLng; b: LatLng; color: string; label: string; name: string }> | null> | null>('sonLocLines', null);
+const sonLocLines = inject<Ref<Array<{ a: LatLng; b: LatLng; color: string; label: string; name: string; zone?: LatLng[]; zoneColor?: string }> | null> | null>('sonLocLines', null);
 /** 손품조사1 — 왼쪽 판(· 상세판)이 가린 만큼 비켜 보이는 칸 한가운데로 옮긴다. 가린 폭은 'sonCover'(px) */
 const sonCover = inject<Ref<number> | null>('sonCover', null);
 const focusShown = (p: LatLng) => {
@@ -1394,7 +1394,11 @@ const drawSonLoc = () => {
   if (!mv || !props.shell || !sonLocLines) return;
   mv.clearTag('sonLoc'); const ls = locFar || lvNow() >= DONG_LEVEL ? [] : sonLocLines.value ?? [];
   // 손품조사 입지비교 지도(cmpDrawPickParts)와 같은 꼴 — 선(불투명 0.7) · 선 끝 작은 원 · 거리 상자(판 20, 건물 박스 아래)
-  mv.tagged('sonLoc', () => ls.forEach((l) => mv!.line([l.a, l.b], { color: l.color, weight: 2, opacity: 0.7 })));
+  mv.tagged('sonLoc', () => ls.forEach((l) => {
+    // 학원가 · 상권 — 선 끝에 그 모인 곳 도형(지도 학원 · 상권 단추와 같은 색, 2026-12-05 사용자)
+    if (l.zone && l.zone.length >= 3) mv!.polygon(l.zone, { color: l.zoneColor || l.color, weight: 2, fillOpacity: 0.22 });
+    mv!.line([l.a, l.b], { color: l.color, weight: 2, opacity: 0.7 });
+  }));
   const near: Array<{ key: string; at: LatLng; cls: string; html: string; size?: [number, number]; z: number; passive: boolean }> = [];
   ls.forEach((l, i) => {
     near.push({ key: `pd${i}`, at: l.b, cls: 'cmp-dot', html: `<i class="kt-dot" style="--c:${l.color}"></i>`, size: [10, 10], z: 1, passive: true });

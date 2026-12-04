@@ -2,6 +2,7 @@
 // 카카오맵 지도 도구 막대 — 지도 오른쪽에 세로로. 확대 · 로드뷰 · 지적도 · 겹침 · 거리재기 · 면적재기 · 반경표시 · 검색 · 교육(학교) · 인쇄.
 // 카카오맵 기능만 쓴다(학군 경계 · 개발 정보는 카카오에 없어 넣지 않았다). 지도는 부르는 화면이 만들어 k(kakao.maps) · map 으로 넘긴다.
 // 재기 · 반경은 지도를 눌러 점을 찍고, 오른쪽 클릭이나 [끝내기]로 마친다(재기 상태도 꺼지고 그린 것은 남는다). 재는 중 같은 단추나 [취소]는 그린 것을 지우고 재기를 그만둔다. 다 잰 결과 글의 ✕는 그 그림을 지운다(2026-12-05).
+import { ACAD_CLS as ACAD_TIERS, TRADE_CLS as TRADE_TIERS } from '../services/zoneTiers';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { readCacheEntry } from '../services/marketCache';
 import { ageReady, ageTile, ageTileX, ageTileY } from '../services/buildingAge';
@@ -484,13 +485,13 @@ const makeZoneLayer = (o: { key: string; store: string; lv: number; z: number; c
 const sggCodes = async (spots: Array<[number, number]>) => [...new Set((await Promise.all(spots.map(([la, ln]) => sggCodeAt(la, ln)))).filter(Boolean))];
 const acad = makeZoneLayer({
   key: 'acad', store: 'map.acad', lv: 6, z: 3, far: '축척 500m 이하로 확대하면 보입니다',   // 카카오 6단계 = 축척 500m
-  cls: [[1, 10, '#93d84f', '1~10개'], [11, 20, '#f5cf3f', '11~20개'], [21, 50, '#f2913d', '21~50개'], [51, 100, '#ec4b4b', '51~100개'], [101, 200, '#4c6cec', '101~200개'], [201, 1e9, '#8a3fd6', '200개 넘음']],
+  cls: ACAD_TIERS,   // 색 단계는 services/zoneTiers 한 곳(입지 선 끝 도형과 같은 색)
   codes: sggCodes,
   load: (cd) => academyZonesOf(cd).then((zs) => zs && zs.map((z: AcademyZone) => ({ n: z.n, hull: z.hull, label2: z.top && z.dong ? `${z.dong} 1위` : '' }))),
 });
 const trade = makeZoneLayer({
   key: 'trade', store: 'map.trade', lv: 7, z: 3, far: '축척 1km 이하로 확대하면 보입니다',   // 카카오 7단계 = 축척 1km
-  cls: [[1, 10, '#93d84f', '10개 이하'], [11, 50, '#f5cf3f', '11~50개'], [51, 300, '#f2913d', '51~300개'], [301, 1000, '#ec4b4b', '301~1,000개'], [1001, 2000, '#4c6cec', '1,001~2,000개'], [2001, 1e9, '#8a3fd6', '2,000개 넘음']],
+  cls: TRADE_TIERS,
   codes: async (spots) => [...new Set((await sggCodes(spots)).map((c) => c.slice(0, 2)))],
   load: (cd) => tradeZonesOf(cd).then((zs) => zs && zs.map((z: TradeZone) => ({ n: z.n, hull: z.hull, label2: z.top }))),
 });

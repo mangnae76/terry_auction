@@ -9970,7 +9970,7 @@ if (detailSink) detailSink.value = reactive({ cmpUnitBase, totalAdj, cmpUnitClam
             <!-- 앱 ② 빌라 · 단지 입지비교 — 웹 매매수요 빌라 · 단지 리스트(웹에서 저장한 값)에서 이름 · 입지점수 · 순위 · 평균 매매가 네 칸만.
                  필터는 앱에 두지 않고 웹에서 정한 값 그대로 — 룸수(입지조건)는 위 ① 과 같이 움직인다(2026-11-13 사용자) -->
             <div v-if="!webEmbed && !sonpumMode" class="adp-dm-block boxed o-loc">
-              <div class="adp-dm-sub o-loc-h"><span class="cmp-no">②</span><span class="o-loc-t">{{ cmpN }} 입지비교</span><span class="adp-dm-area">{{ surveyAreaLabel }}</span><small class="adp-ru-q o-loc-q">{{ isApartment ? '내가 선정한 아파트 단지는 몇 등일까?' : '내가 선정한 빌라는 주변 유사 빌라 중 몇 등일까?' }}</small></div>
+              <div class="adp-dm-sub o-loc-h"><span class="cmp-no">②</span><span class="o-loc-t">{{ isApartment ? '단지 입지비교' : '입지비교' }}</span><span class="adp-dm-area">{{ surveyAreaLabel }}</span><small class="adp-ru-q o-loc-q">{{ isApartment ? '내가 선정한 아파트 단지는 몇 등일까?' : '내가 선정한 빌라는 주변 유사 빌라 중 몇 등일까?' }}</small></div>
               <div v-if="cmpSnapOn && cmpRows.length" class="son-demand sup-tbl">
                 <div class="adm-table-wrap">
                   <table class="adm-table cmp-tbl app-loc">

@@ -3,6 +3,7 @@
 // 오른쪽은 지도 한 장, 왼쪽 판에 사건 카드 · 조건 · 결론 칸 · 단계(①입지 ②수급 ③시세 ④보정 ⑤호가 ⑥결론) · 단계 내용.
 // 지도 · 자료(실거래 · 위치 · 엘베 · 공시가 · 낙찰)는 실거래분석 화면(SonpumPricePage)을 엔진으로 그대로 쓴다(shell) — 숫자가 손품조사와 같다.
 // 단계별로 실제 자료를 잇는 중: 1단계 = ③시세. 아직 잇지 않은 단계는 잠가 둔다(빈 값 · 지어낸 값을 보이지 않으려고).
+import { academyZoneAt, nearestTradeZone, type LocZone } from '../services/locZones';
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useAuctionStore } from '../stores/auctionStore';
@@ -316,7 +317,7 @@ const locLast = (r: any) => { const d = lastSaleOf(r); if (!d) return '거래없
 /** 최근 매매가의 층(목록 '층' 칸) — 값과 같은 거래 */
 const locFloor = (r: any) => { const n = Number(String(lastSaleOf(r)?.floor ?? '').replace(/[^\d-]/g, '')); return n ? `${n}층` : '-'; };
 const locHead = computed(() => (tmVal.value === 'price' ? '최근 매매가' : '매매 평단가'));
-const elevTx = (r: any) => { const v = E.value?.elevs?.[r.mine ? E.value?.lot : r.jibun]; return v == null ? '-' : v > 0 ? '○' : '✕'; };
+const elevTx = (r: any) => { const v = E.value?.elevs?.[r.mine ? E.value?.lot : r.jibun]; return v == null ? '-' : v > 0 ? '있음' : '없음'; };   // ○ · ✕ 대신 글로(2026-12-05 사용자)
 /** 연식 — 선정물건은 입지비교 줄에 없으면 실거래 엔진의 사용승인 연도 */
 const yearOf = (r: any): number => Number(r.buildYear) || (r.mine ? Number(E.value?.me?.year) || 0 : 0);
 /** 선정물건 줄 이름 · 층호 — '선정물건' 글 대신 건물명(그랜드비스타) · '2층 201호'(2026-12-04 사용자) */
@@ -326,13 +327,27 @@ const meLoc = computed(() => locRows.value.find((x) => x.r.mine) ?? null);
 const locPick = ref('');
 const pickLoc = (x: LocRow) => { const j = x.r.mine ? String(E.value?.lot ?? '') : x.r.jibun; locPick.value = x.r.mine ? 'mine' : x.r.jibun; detailJ.value = j; pickedJ.value = j; dTab.value = 'loc'; if (j) E.value?.focusJibun(j); };
 /** 지도 시설 선(시안 — 선 끝 = 조건마다 고른 시설, 이름표 = 거리). ① 입지에서만, 고른 빌라(없으면 선정물건) 기준 */
+/* 선 끝 학원가 · 상권 도형(2026-12-05 사용자) — 학원가는 입지 거리의 그 학원이 든 묶음, 상권은 가장 가까운 상가 모인 곳(가장자리까지). 점수는 그대로(상권은 보이기만) */
+const locZones = ref<{ key: string; acad: LocZone | null; trade: (LocZone & { m: number; at: { lat: number; lng: number } }) | null }>({ key: '', acad: null, trade: null });
+const locPickRow = computed(() => { if (step.value !== 'loc') return null; const want = locPick.value || 'mine'; return locRows.value.find((y) => (y.r.mine ? 'mine' : y.r.jibun) === want) ?? null; });
+const acadPlaceOf = (x: LocRow | null) => ((x?.r.places ?? []) as Array<{ cond: string; lat: number; lng: number } | null>).find((p) => p && p.cond === '학원가' && p.lat) ?? null;
+watch(() => { const x = locPickRow.value; const a = x?.r.point; const ap = acadPlaceOf(x); return a ? `${a.lat},${a.lng}|${ap ? `${ap.lat},${ap.lng}` : ''}` : ''; }, async (key) => {
+  if (!key) { locZones.value = { key: '', acad: null, trade: null }; return; }
+  const x = locPickRow.value!; const a = x.r.point as { lat: number; lng: number }; const ap = acadPlaceOf(x);
+  const [acad, trade] = await Promise.all([ap ? academyZoneAt({ lat: ap.lat, lng: ap.lng }).catch(() => null) : Promise.resolve(null), nearestTradeZone(a).catch(() => null)]);
+  const nowRow = locPickRow.value; const na = nowRow?.r.point; const nap = acadPlaceOf(nowRow);
+  if (!na || key !== `${na.lat},${na.lng}|${nap ? `${nap.lat},${nap.lng}` : ''}`) return;   // 그사이 다른 빌라를 골랐으면 버린다
+  locZones.value = { key, acad, trade };
+}, { immediate: true });
 const sonLocLines = computed(() => {
-  if (step.value !== 'loc') return null;
-  const want = locPick.value || 'mine';
-  const x = locRows.value.find((y) => (y.r.mine ? 'mine' : y.r.jibun) === want); const a = x?.r.point;
-  if (!a) return null;
-  return ((x!.r.places ?? []) as Array<{ cond: string; name: string; m: number; lat: number; lng: number; color: string } | null>).filter((p): p is NonNullable<typeof p> => !!p && !!p.lat)
-    .map((p) => ({ a, b: { lat: p.lat, lng: p.lng }, color: p.color || '#2b6df3', label: `${Math.round(p.m).toLocaleString('ko-KR')}m`, name: `${p.cond} · ${p.name}` }));
+  const x = locPickRow.value; const a = x?.r.point;
+  if (!x || !a) return null;
+  const lines = ((x.r.places ?? []) as Array<{ cond: string; name: string; m: number; lat: number; lng: number; color: string } | null>).filter((p): p is NonNullable<typeof p> => !!p && !!p.lat)
+    .map((p) => ({ a, b: { lat: p.lat, lng: p.lng }, color: p.color || '#2b6df3', label: `${Math.round(p.m).toLocaleString('ko-KR')}m`, name: `${p.cond} · ${p.name}`,
+      zone: p.cond === '학원가' && locZones.value.acad ? locZones.value.acad.ring : undefined, zoneColor: p.cond === '학원가' ? locZones.value.acad?.color : undefined }));
+  const t = locZones.value.trade;
+  if (t) lines.push({ a, b: t.at, color: t.color, label: t.m < 1 ? '안' : `${Math.round(t.m).toLocaleString('ko-KR')}m`, name: t.name, zone: t.ring, zoneColor: t.color });
+  return lines;
 });
 provide('sonLocLines', sonLocLines);
 /** ① 입지 — 조건 거래가 없어 박스가 없는 순위 빌라도 지도에(입지 자료의 최근 매매로) */
@@ -698,11 +713,11 @@ const goP = (r: PriceRow) => openPlanetSpot([r.umdNm, r.jibun].filter(Boolean).j
 
 // ===== 지도 모드 칩 =====
 const mapMode = computed(() => {
-  const box = `박스 = ${tmVal.value === 'price' ? `최근 ${kindNow.value}가` : `${kindNow.value} 평단가`}`;
+  // '박스 = 최근 매매가' 글은 뺐다 — 알아듣기 어렵다(2026-12-05 사용자). 모든 단계 같게
   if (step.value === 'price' && pTab.value === 'auc') return { t: '경매결과', s: `낙찰 ${aucSum.value.n} → 매도 ${aucSum.value.sold} · 보유 ${aucSum.value.hold}` };
-  if (step.value === 'loc') return { t: '입지', s: `순위 · ${box}` };
-  if (step.value === 'demand') return { t: '수급', s: `${region.value?.dong ?? ''} · ${box}` };
-  return { t: ({ price: '실거래가', adj: '보정', ask: '호가', conc: '결론' } as Record<string, string>)[step.value] ?? '', s: step.value === 'price' ? `${live.value.length}건 · ${box}` : box };
+  if (step.value === 'loc') return { t: '입지', s: '순위' };
+  if (step.value === 'demand') return { t: '수급', s: region.value?.dong ?? '' };
+  return { t: ({ price: '실거래가', adj: '보정', ask: '호가', conc: '결론' } as Record<string, string>)[step.value] ?? '', s: step.value === 'price' ? `${live.value.length}건` : '' };
 });
 
 // 웹 고정카드(#itemHead)가 왼쪽 판 맨 위에 붙는다(웹 CSS) — 판은 그 높이만큼 내려 시작한다
@@ -793,7 +808,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 
         <!-- 단계 내용 — ① 입지 -->
         <section v-if="step === 'loc'" class="smp-card smp-body">
-          <div class="smp-stitle"><b>빌라 입지비교 {{ locRows.length }}곳</b><small>내 선정 빌라는 몇 등일까?</small><button type="button" class="smp-tbl-btn" aria-label="표로 보기" @click="openTable('loc')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 10v10" /></svg>표</button></div>
+          <div class="smp-stitle"><b>입지비교 {{ locRows.length }}곳</b><small>내 선정 빌라는 몇 등일까?</small><button type="button" class="smp-tbl-btn" aria-label="표로 보기" @click="openTable('loc')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 10v10" /></svg>표</button></div>
           <div class="smp-who"><span v-if="room" ref="whoEl" :class="['smp-whog', { 'smp-tight': whoTight }]"><span class="smp-whok">세대구성</span><span class="smp-whov">{{ whoTight ? tightTx(locWho) : locWho }}</span><i class="smp-whosep" aria-hidden="true" /><span class="smp-whok">입지조건</span><span class="smp-whov">{{ whoTight ? tightTx(locConds) : locConds }}</span></span><span v-else class="smp-whok">위 필터 '방수'를 고르면 세대구성 · 입지조건이 나옵니다</span></div>
           <p v-if="!detEngine || locBusy" class="smp-msg">입지 자료를 불러오는 중입니다…</p>
           <template v-if="detEngine && !locBusy">
@@ -1076,7 +1091,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
                 <td class="smp-r">{{ r.pub ? won(r.pub) : '-' }}</td><td class="smp-r">{{ r.pub && r.group === '매매' ? `${Math.round(r.price / r.pub * 100)}%` : '-' }}</td>
                 <td class="smp-r" :class="{ 'smp-est': jeonOf(r).est }">{{ jeonOf(r).v ? won(jeonOf(r).v) : '-' }}</td><td class="smp-r" :class="jeonOf(r).v ? (jeonOf(r).est ? 'smp-est' : (r.price - jeonOf(r).v >= 0 ? 'smp-up' : 'smp-dn')) : ''">{{ jeonOf(r).v ? `${r.price - jeonOf(r).v >= 0 ? '+' : '−'}${man(Math.abs(r.price - jeonOf(r).v))}` : '-' }}</td>
                 <td>{{ r.areaM2 }}㎡ / {{ (r.areaM2 / PY).toFixed(2) }}평</td>
-                <td>{{ r.elev == null ? '-' : r.elev > 0 ? '○' : '✕' }}</td>
+                <td>{{ r.elev == null ? '-' : r.elev > 0 ? '있음' : '없음' }}</td>
                 <td>{{ r.buildYear ? `${r.buildYear} / ${new Date().getFullYear() - r.buildYear + 1}년차` : '-' }}</td>
                 <td class="smp-r">{{ r.dist == null ? '-' : r.same ? '-' : `${Math.round(r.dist).toLocaleString('ko-KR')}m` }}</td>
                 <td>{{ r.floorNo }}층{{ hoShort(r) !== '모름' ? ` ${hoShort(r)}` : '' }}</td>
@@ -1155,7 +1170,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-rng2 :deep(.rib .vals) { display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px; align-items: center; gap: 2px; height: 32px; box-sizing: border-box; padding: 3px; }
 .smp-rng2 :deep(.rib .vals input.in.in) { width: 42px; padding: 0 !important; font-size: 13px !important; }
 .smp-rng2 :deep(.rib .me) { text-align: center; font-size: 13px; padding: 0; }
-.smp-chip { position: relative; height: 48px; border: 0; background: transparent; font-family: inherit; font-size: 17px; font-weight: 700; color: #18213a; cursor: pointer; }
+.smp-chip { position: relative; height: 48px; border: 0; background: transparent; font-family: inherit; font-size: 17px; font-weight: 600; color: #18213a; cursor: pointer; }
 .smp-chip.smp-sel { color: #2b6df3; }
 .smp-chipt { position: relative; }
 .smp-moddot { position: absolute; top: -2px; right: -8px; width: 7px; height: 7px; border-radius: 50%; background: #2b6df3; }   /* 바뀐 필터 표시 — 글자 폭은 그대로(흔들림 없음) */
@@ -1512,4 +1527,7 @@ tr.smp-off { opacity: .45; }
 .smp-links { display: inline-flex; gap: 3px; }
 .smp-ab { width: 22px; height: 22px; padding: 0; border: 1px solid #dde3ee; border-radius: 6px; background: #fff; font-family: inherit; font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer; }
 .smp-ab.smp-n { color: #03a94d; } .smp-ab.smp-p { color: #2f5bea; }
+/* '비교 임장경로에 추가' — 손품조사 시세분석과 같은 둥근 단추(.smp 단추 초기화가 모서리 · 여백 · 그림자를 지웠다, 2026-12-05 사용자) */
+.smp :deep(.add-btn) { border-radius: 8px; padding: 0 14px; box-shadow: 0 2px 8px rgba(17, 24, 39, .2); }
+.smp :deep(.add-btn.done) { box-shadow: inset 0 0 0 1px #cfe9d8, 0 2px 8px rgba(17, 24, 39, .12); }
 </style>
