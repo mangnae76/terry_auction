@@ -9674,7 +9674,7 @@ span.cal-day.has { cursor: help; }
       return;
     }
     if (key === 'sale') { const ss = $('sonSaleSlot'); if (ss) ss.innerHTML = '';   /* 숨은 물건상세 경매사례 그림을 비운다 — 지도 자리(#sxMapSlot) · 결과(#sxResults)가 둘이 되면 지도가 숨은 쪽으로 옮겨 붙었다(2026-11-08) */
-      closeAppMarket(); agStart(); box.innerHTML = agIsAdmin() ? saleTabs + saleCaseHtml() + `<div class="mk-index">${hmIndexTradeHtml()}</div>` : itCard('chart', '매각분석', itEmpty('불러오는 중입니다…'), true); sxMountMap(); return; }
+      closeAppMarket(); agStart(); box.innerHTML = agIsAdmin() ? saleTabs + saleCaseHtml()   /* 부동산 투자지표 · 실거래 동향은 매각사례에서 뺌(2026-12-04 사용자) */ : itCard('chart', '매각분석', itEmpty('불러오는 중입니다…'), true); sxMountMap(); return; }
     if (!CLOUD.on || !T || !T.hasAppAdminScreen || !T.hasAppAdminScreen(key)) {
       closeAppMarket();
       const msg = !CLOUD.on ? (S.authReady ? '로그인하면 볼 수 있습니다.' : '불러오는 중입니다…') : '준비 중인 화면입니다.';
