@@ -9500,7 +9500,7 @@ span.cal-day.has { cursor: help; }
     let pr = busy && st0.prog && st0.prog.n > 0 ? st0.prog : null;
     if (busy && !pr) { const g = /(기일 목록|사건 차트) (\d+)\/(\d+)/.exec(String(st0.message || '')); if (g) pr = { i: Number(g[2]), n: Number(g[3]) }; }
     const enr = !!st0.enriching || st0.lastCmd === 'enrich';
-    const unit = enr || st0.lastCmd === 'queue' || /^(2년치|\d{4}\.\d{2}\.\d{2} 매각분)/.test(String(st0.target || '')) ? '곳' : '';   /* 2년치 · 매일 받기도 시군구×종류 곳 수 */
+    const unit = enr ? '건' : st0.lastCmd === 'queue' || /^(2년치|\d{4}\.\d{2}\.\d{2} 매각분)/.test(String(st0.target || '')) ? '곳' : '';   /* 2년치 · 매일 받기도 시군구×종류 곳 수 */
     const target = busy && st0.target ? String(st0.target) : '';
     const qVerOk = !online || agVerAtLeast(s.version, [2026, 11, 1, 7]);
     let msg = !online ? 'MyAgent가 꺼져 있습니다. 수집할 컴퓨터에서 agent.py 를 켜 주세요.'
@@ -9514,7 +9514,7 @@ span.cal-day.has { cursor: help; }
     const tgRest = tagM ? tagM[2] : target;
     const pct = pr ? Math.min(100, Math.round((pr.i / pr.n) * 100)) : 0;
     const tgShow = tgRest && !String(st0.message || '').includes(tgRest) ? tgRest : '';
-    const nLine = pr ? `${enr ? '건축연도 ' : ''}${Number(pr.i).toLocaleString('ko-KR')} / ${Number(pr.n).toLocaleString('ko-KR')}${unit}${tgShow ? ` · ${esc(tgShow)}` : ''}`
+    const nLine = pr ? `${enr ? '응찰 ' : ''}${Number(pr.i).toLocaleString('ko-KR')} / ${Number(pr.n).toLocaleString('ko-KR')}${unit}${tgShow ? ` · ${esc(tgShow)}` : ''}`
       : (tgShow && st0.message ? esc(tgShow) : '&nbsp;');
     const mai = `<section class="dc-card dc-mai" aria-label="MyAgent 상태"><div class="dc-who"><span class="dc-dot ${!online ? 'off' : paused ? 'warn' : busy ? 'run' : 'ok'}" aria-hidden="true"></span><span class="dc-name">MyAgent${ver}</span>${chip}${info}</div>`
       + `<div class="dc-now" role="status" aria-live="polite"><div class="dc-what"><span>지금 하는 일</span>${msgHtml}</div><div class="dc-bar"><i style="width:${pct}%"></i></div><div class="dc-n">${nLine}</div></div>`
