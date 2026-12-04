@@ -8470,7 +8470,7 @@ span.cal-day.has { cursor: help; }
     const addN = Number(String(s.add).replace(/,/g, '')) || 0;
     const add = s.u === '%' ? (appr > 0 ? Math.round(appr * addN / 100) : 0) : addN;
     const act = sold ? { price: Number(sold['매각가']), rate: Number(sold['매각가율']) || null, day: refDay, bids: Number(sold['응찰자수']) || 0 } : null;
-    return { s, area, n: rates.length, med, q1: sxQuant(rates, 0.25), q3: sxQuant(rates, 0.75), appr, base, mg, rp, add, bid: base != null ? base - mg - rp + add : null, act, refDay };
+    return { s, area, n: rates.length, med, q1: sxQuant(rates, 0.25), q3: sxQuant(rates, 0.75), appr, base, mg, rp, add, bid: base != null ? base - mg - rp + add : null, act, refDay, sold };
   }
   /* 결과 칸 — 값이 바뀔 때 이 칸만 다시 쓴다(적는 칸 포커스를 잃지 않게) */
   function sxMbOutHtml(c) {
@@ -8541,14 +8541,32 @@ span.cal-day.has { cursor: help; }
     f.rows.forEach(([k, , , , , v]) => set(`sxPfA_${k}`, v)); set('sxPfA_loan', f.loan); set('sxPfA_sum', f.sum);
     const o = $('sxPfO'); if (o) o.innerHTML = sxPfOutHtml(f);
   }
+  /* 낙찰자 · 2등(차순위) 가격 — 기일목록 사건 문서(dayList/hits, 동마다)에서 같은 사건번호로(2026-12-04 사용자). 동마다 한 번 읽어 둔다 */
+  const SX_HITS = new Map();
+  const sxHitOf = (r) => {
+    const m = /([가-힣0-9]+(?:동|가|읍|면|리))\s+\d/.exec(String(r['소재지'] || '')); const dong = m ? m[1] : ''; const k = sxCaseNo(r['사건번호']);
+    if (!dong || !k) return null;
+    const got = SX_HITS.get(dong);
+    if (got === undefined) {
+      SX_HITS.set(dong, 'busy');
+      const T = CLOUD.T; if (!T || !T.loadHits) { SX_HITS.set(dong, []); return null; }
+      T.loadHits(dong).then((l) => { SX_HITS.set(dong, l || []); sxMbPaint(); }).catch(() => { SX_HITS.set(dong, []); sxMbPaint(); });
+      return 'busy';
+    }
+    if (got === 'busy') return 'busy';
+    return got.filter((h) => sxCaseNo(h.key) === k && h.sold > 0).sort((a, b) => b.sold - a.sold)[0] || null;
+  };
   /* 실제 낙찰가 칸(오른쪽) — 기준물건이 매각된 사례일 때만 값. 자리는 늘 잡아 둔다(흔들림 없게) */
   function sxMbActHtml(c) {
     const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
     if (!c.act) return `<div class="sx-mb-f">실제 낙찰가</div><div class="sx-vrow"><span class="v num">-</span></div><div class="sx-mb-r">표에서 매각된 물건을 고르면 보입니다</div>`;
     const a = c.act; const d = c.bid != null ? c.bid - a.price : null;
     const dTxt = d == null ? '입찰 기준가가 없습니다' : d === 0 ? '입찰 기준가와 같음' : `입찰 기준가가 ${won(Math.abs(d))} ${d > 0 ? '높음 · 낙찰' : '낮음 · 패찰'}(${d > 0 ? '+' : '−'}${(Math.abs(d) / a.price * 100).toFixed(1)}%)`;
+    const h = sxHitOf(c.sold);
+    const who = h === 'busy' ? '불러오는 중입니다…' : h ? `낙찰자 ${h.winner || '-'} · 2등(차순위) ${h.second > 0 ? `${won(h.second)} · 1등과 ${won(a.price - h.second)} 차이` : '-'}` : '낙찰자 · 2등 가격 없음(기일목록에 안 받은 사건)';
     return `<div class="sx-mb-f">실제 낙찰가</div><div class="sx-vrow"><span class="v num">${won(a.price)}</span></div>`
       + `<div class="sx-mb-r num">${a.day.replace(/-/g, '.')} · 매각가율 ${a.rate ? sxPct(a.rate) : '-'}${a.bids ? ` · 응찰 ${a.bids.toLocaleString('ko-KR')}명` : ''}</div>`
+      + `<div class="sx-mb-r num">${esc(who)}</div>`
       + `<div class="sx-mb-r num${d == null ? '' : d >= 0 ? ' up' : ' dn'}">${dTxt}</div>`
       ;
   }
@@ -9007,7 +9025,7 @@ span.cal-day.has { cursor: help; }
     const where = me ? ([q.sgg, q.dong || meDong].filter(Boolean).join(' ') || q.sido) : [q.sido, q.sgg, q.dong].filter(Boolean).join(' ');
     const radTx = me ? `${me.caseNo} 둘레 ${SXM.radius >= 1000 ? `${SXM.radius / 1000}km` : `${SXM.radius}m`}` : '지역 전체';
     const hero = `<section class="sx-card sx-hero" aria-label="분석결과"><div class="sx-where"><h2>${esc(where)} · ${esc(q.kind || '전체')}${S.route === 'market' && saleMode === 'region' && sxRef ? '<button type="button" class="sx-refx" data-act="sx-ref-clear">기준 해제 ×</button>' : ''}</h2><span>${esc([radTx, conds].filter(Boolean).join(' · '))}</span></div>`
-      + `<div class="sx-my"><label for="sxMy">${me && me.__ref ? '기준물건 감정가' : !me && S.route === 'market' && saleMode === 'region' ? '감정가' : '경매물건 감정가'}</label><input id="sxMy" class="num" inputmode="numeric" autocomplete="off" placeholder="예: 235,000,000 또는 2억3500만" value="${esc(SX.my || '')}"><small>${me && me.__ref ? '표 · 지도에서 고른 기준물건의 감정가입니다' : me ? '사건 고정카드에서 자동으로 입력합니다' : '직접 넣거나, 표 · 지도에서 기준물건을 고르면 들어갑니다'}</small></div>`
+      + `<div class="sx-my"><label for="sxMy">${me && me.__ref ? '기준물건 감정가' : !me && S.route === 'market' && saleMode === 'region' ? '감정가' : '경매물건 감정가'}</label><input id="sxMy" class="num" inputmode="numeric" autocomplete="off" placeholder="감정가 입력" value="${esc(SX.my || '')}"${me && !me.__ref && me.apr > 0 ? ' readonly' : ''}><small>${me && me.__ref ? '표 · 지도에서 고른 기준물건의 감정가입니다' : me ? '사건 고정카드에서 자동으로 입력합니다' : '직접 넣거나, 표 · 지도에서 기준물건을 고르면 들어갑니다'}</small></div>`
       + `<div class="sx-bid"><span class="k">예상 입찰가 · 평균 매각가율</span>${sxBidHtml('A', st.avg)}</div>`
       + `<div class="sx-bid"><span class="k">예상 입찰가 · 중앙값 매각가율</span>${sxBidHtml('B', st.med)}</div>`
       + `<div class="sx-bid sx-bid-mb"><span class="k">중간값 입찰가</span><span class="sx-mbh" id="sxMbH">${sxMbHeroHtml(sxMbCalc())}</span></div>`
@@ -10041,7 +10059,8 @@ span.cal-day.has { cursor: help; }
   }
   function saleCaseHtml(inItem = false) {
     /* 고른 카드가 있는데 감정가 칸이 비었으면 그 감정가로(새로고침 뒤에도 카드와 칸이 맞게) */
-    { const it = sxMe(); if (it && it.apr > 0 && !sxParseWon(SX.my)) SX.my = Number(it.apr).toLocaleString('ko-KR'); }
+    /* 물건으로 — 감정가 칸은 늘 그 물건 감정가(2026-12-04 사용자 '자동으로'). 예전에 남은 값 · 다른 물건 값이 남지 않게 매번 맞춘다 */
+    { const it = sxMe(); if (it && !it.__ref && it.apr > 0) SX.my = Number(it.apr).toLocaleString('ko-KR'); }
     return `<div class="app-market mk-sale sx" data-k="sale" data-s="sale"><input type="file" id="sxFile" accept=".xlsx" hidden><div class="sx-main nofilt">${sxResultsHtml()}</div></div>`;   /* 수집 띠(마이)는 'MyAgent' 탭으로(2026-12-04 사용자) */
   }
   /* ===== 물건상세 › 손품조사 › 경매사례 탭(운영자) — 시장분석 › 경매사례 화면을 이 물건으로(2026-11-07).
