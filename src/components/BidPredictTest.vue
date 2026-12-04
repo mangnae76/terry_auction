@@ -366,6 +366,11 @@ const dayItem = (d: DayRow): Item => {
   const round = Math.max(0, n - 1);
   return { ...base, failed: true, target: { round, appr: d.appr, min: Math.round(d.appr * 0.7 ** round / 1000) * 1000, area: d.area, year: null, floor, date: dayDate.value, dong: dongOf(d.addr) }, result: { sold: 0, bids: 0, second: 0 } };
 };
+/** 어디로 갈까 접기 — 이 브라우저에 남긴다(2026-12-04 사용자) */
+const goFold = ref((() => { try { return localStorage.getItem('ta.bp.gofold') === '1'; } catch { return false; } })());
+watch(goFold, (v) => { try { localStorage.setItem('ta.bp.gofold', v ? '1' : '0'); } catch { /* 이 창에서만 */ } });
+/** 동선택 고르기 목록 — 모은 매각사례에 있는 동, 많은 순(2026-12-04 사용자 '동선택 하게') */
+const dongChoices = computed(() => { const o = new Map<string, number>(); recs.value.forEach((x) => { if (x.dong) o.set(x.dong, (o.get(x.dong) ?? 0) + 1); }); return [...o.entries()].sort((a, b) => b[1] - a[1]).map(([d]) => d).slice(0, 400); });
 /** 표에 올릴 줄 — 처음은 보고 있는 동(예측 있음), '모든동'이면 그날 기일 목록 전부(그 동 밖은 예측 칸 —) */
 const fDong = ref(dongFilter.value.trim());   // '' = 모든동
 watch(dongFilter, (v) => { fDong.value = v.trim(); });
@@ -761,7 +766,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       <div class="bpt-in">
         <div class="bpt-box bpt-colbox">
           <h3 class="bpt-colh">기일목록 · 조회수</h3>
-          <div class="bpt-pair"><label class="bpt-date">동선택<input v-model="dongFilter" type="text" class="court" placeholder="동 입력" /></label></div>
+          <div class="bpt-pair"><label class="bpt-date">동선택<input v-model="dongFilter" type="text" class="court" placeholder="동 선택" list="bptDongList" autocomplete="off" /><datalist id="bptDongList"><option v-for="d in dongChoices" :key="d" :value="d" /></datalist></label></div>
           <p class="bpt-go">자료가 없으면 MyAgent 탭에서 받습니다<button type="button" class="bpt-golink" @click="goCollect">MyAgent</button></p>
           <p v-if="hitInfo" class="bpt-sub bpt-kv"><span class="k">조회수</span><InfoTip v-if="hitDocs.length" :rows="HIT_TIP" align="start">{{ hitInfo }}</InfoTip><template v-else>{{ hitInfo }}</template></p>
           <p v-if="hitRange" class="bpt-sub bpt-kv"><span class="k">기간</span>{{ hitRange }}</p>
@@ -802,8 +807,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       </div>
     </section>
 
-    <section v-if="dayDate && goRows.length" class="bpt-card bpt-go bpt-tight">
-      <h3 class="bpt-ttl">{{ Number(dayDate.slice(5, 7)) }}월 {{ Number(dayDate.slice(8)) }}일 ({{ WD[new Date(`${dayDate}T00:00:00`).getDay()] }}) 어디로 갈까 <small>달력에서 고른 날 · 고른 지역({{ regLabel }}) 법원 중 물건 많은 순 한두 곳</small></h3>
+    <section v-if="dayDate && goRows.length" :class="['bpt-card', 'bpt-go', 'bpt-tight', { fold: goFold }]">
+      <div class="bpt-go-h"><h3 class="bpt-ttl">{{ Number(dayDate.slice(5, 7)) }}월 {{ Number(dayDate.slice(8)) }}일 ({{ WD[new Date(`${dayDate}T00:00:00`).getDay()] }}) 어디로 갈까 <small>달력에서 고른 날 · 고른 지역({{ regLabel }}) 법원 중 물건 많은 순 한두 곳</small></h3><button type="button" class="bpt-go-x" :aria-expanded="!goFold" :aria-label="goFold ? '펼치기' : '접기'" @click="goFold = !goFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="goFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></div>
       <div class="bpt-tbl-wrap">
         <table class="bpt-tbl bpt-gotbl">
           <colgroup><col style="width: 64px" /><col style="width: 110px" /><col style="width: 150px" /><col style="width: 260px" /><col /></colgroup>
@@ -1105,7 +1110,12 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-cal-grid .cell .ln.top { font-weight: 700; color: #213366; }
 .bpt-cal-grid .cell .ln .recchip { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 4px; background: #e8f7ee; color: #15803d; font-size: 12px; font-weight: 700; line-height: 17px; vertical-align: 1px; }
 /* 어디로 갈까 */
-.bpt-go .bpt-ttl { margin: 0; font-size: 15px; font-weight: 800; color: #111827; }   /* h3 기본 여백(위아래 16px)을 걷어 다른 상자 제목과 같은 간격(2026-11-17 사용자) */
+.bpt-go .bpt-ttl { margin: 0; font-size: 15px; font-weight: 800; color: #111827; }
+.bpt-go-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; width: 100%; justify-self: stretch; align-self: stretch; }   /* 제목은 왼쪽, 접기는 오른쪽 끝(2026-12-04 사용자) */
+.bpt-go .bpt-ttl { text-align: left; }
+.bpt-go-x { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; color: #6b7280; cursor: pointer; padding: 0; }
+.bpt-go-x:hover { border-color: #2b6df3; color: #2b6df3; }
+.bpt-go.fold > :not(.bpt-go-h) { display: none; }   /* h3 기본 여백(위아래 16px)을 걷어 다른 상자 제목과 같은 간격(2026-11-17 사용자) */
 .bpt-go .bpt-ttl small { font-size: 12px; font-weight: 400; color: #6b7280; margin-left: 8px; }
 .bpt-recs .pb { display: grid; grid-template-columns: 36px 16px 44px; align-items: baseline; font-variant-numeric: tabular-nums; }   /* 응찰확률 · 예상응찰 — % 끝자리 · 명 끝자리 세로로 맞춤 */
 .bpt-recs .pb b { text-align: right; }
