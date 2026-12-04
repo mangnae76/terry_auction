@@ -869,7 +869,8 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
 .dc .dc-sched .it-table :is(th, td).c { text-align: center; }   /* 칩 칸은 머리글 · 칸 모두 가운데 */
 .dc .dc-sched .it-table { table-layout: fixed; }   /* 옆 넘김 없이 — 글은 줄바꿈 */
 .dc .dc-sched .it-table td { vertical-align: middle; }
-.dc .dc-sched .it-table td:first-child { white-space: nowrap; }   /* 시간은 한 줄 — '매각사례 받은 뒤'가 꺾여 줄이 어긋나 보였다(2026-12-04) */
+.dc .dc-sched .it-table td:first-child { white-space: nowrap; }
+.ag-spec-acts { display: inline-flex; align-items: center; gap: 6px; } .ag-spec-go { text-decoration: none; } .ag-spec-none { display: inline-block; min-width: 40px; text-align: center; color: var(--muted); }   /* 시간은 한 줄 — '매각사례 받은 뒤'가 꺾여 줄이 어긋나 보였다(2026-12-04) */
 .dc .dc-job { display: block; font-weight: 700; color: var(--text); }
 .dc .dc-scope { display: block; margin-top: 1px; font-size: 12px; color: var(--muted); }
 .dc .dc-st { display: flex; align-items: center; gap: 8px; white-space: nowrap; }   /* 칩 + 숫자 칸 — 왼쪽, 칩 폭 고정(칩 칸 가운데 규칙의 예외) */
@@ -8942,7 +8943,7 @@ span.cal-day.has { cursor: help; }
   const CL_COLS = {
     near: [['region', '동네', 'l'], ['kind', '종류'], ['what', '수집내용'], ['n', '물건', 'n'], ['at', '수집일'], ['y2', '2년', 'c'], ['site', '사이트']],
     day: [['court', '법원'], ['dept', '계'], ['date', '기일'], ['n', '물건', 'n'], ['at', '수집일']],
-    spec: [['key', '사건번호'], ['name', '물건', 'l'], ['state', '상태', 'c'], ['at', '요청'], ['pdf', '열기', 'c']],
+    spec: [['key', '사건번호'], ['name', '물건', 'l'], ['state', '상태', 'c'], ['at', '요청'], ['pdf', '열기 · 이동', 'c']],
   };
   const clStamp = (ms) => (!ms ? '-' : CLOUD.T && CLOUD.T.updateStamp ? CLOUD.T.updateStamp(ms) : agMD(ms));
   /* 기일목록 탭 — 줄 수를 세려고 문서를 통째로 읽는다(지난 30일 ~ 앞으로 30일, 탭을 열 때만) */
@@ -8959,7 +8960,7 @@ span.cal-day.has { cursor: help; }
     if (tab === 'day') { clLoadDay(); return CL.day || []; }
     const T = CLOUD.T; if (!T || !T.specRows) return [];
     specListStart();
-    return T.specRows(SP.heads, 1000).map((r) => { const it = r.id ? byId(r.id) : null; return { key: r.key.replace('-', '타경'), raw: r.key, name: it ? [it.addr, it.bld].filter(Boolean).join(' ') : '-', state: r.text, st: r.state, at: r.at || 0, pdf: r.state === 'ok' ? 1 : 0 }; });
+    return T.specRows(SP.heads, 1000).map((r) => { const it = r.id ? byId(r.id) : null; return { key: r.key.replace('-', '타경'), raw: r.key, name: it ? [it.addr, it.bld].filter(Boolean).join(' ') : '-', state: r.text, st: r.state, at: r.at || 0, pdf: r.state === 'ok' ? 1 : 0, id: it ? it.id : '' }; });
   }
   /* 2년 — 그 동네의 시군구 × 종류를 MyAgent 새벽 일정이 2년치 끝까지 받았는지(full2y '시군구코드|종류'). 옛 '인천 서구'는 서해구 · 검단구 둘 다 본다 */
   const agFullSido = (short) => regSidos().find((f) => AG_SIDO[f] === short) || '';
@@ -8974,7 +8975,7 @@ span.cal-day.has { cursor: help; }
     if (k === 'n') return Number(r.n || 0).toLocaleString('ko-KR');
     if (k === 'date') return agYmd(r.date);
     if (k === 'state') return `<span class="ag-spec-st ${r.st}">${esc(r.state)}</span>`;
-    if (k === 'pdf') return r.st === 'ok' ? `<button type="button" class="ag-spec-open" data-act="spec-open" data-v="${esc(r.raw)}">열기</button>` : '-';   /* 받은 PDF 열기 */
+    if (k === 'pdf') return `<span class="ag-spec-acts">${r.st === 'ok' ? `<button type="button" class="ag-spec-open" data-act="spec-open" data-v="${esc(r.raw)}">열기</button>` : '<span class="ag-spec-none">-</span>'}${r.id ? `<a class="ag-spec-open ag-spec-go" href="${itemHash(r.id, 'rights')}">권리분석</a>` : ''}</span>`;   /* 받은 PDF 열기 · 그 물건 권리분석으로(2026-12-04 사용자) */
     return esc(r[k] == null || r[k] === '' ? '-' : String(r[k]));
   }
   function clBody() {
