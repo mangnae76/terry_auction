@@ -8844,11 +8844,11 @@ span.cal-day.has { cursor: help; }
   const agVer = (v) => { const m = /(\d{4})\.(\d{2})\.(\d{2})(-\d+)?/.exec(String(v)); return m ? `ver.${m[1].slice(2)}.${m[2]}.${m[3]}${m[4] || ''}` : String(v).replace(/^web-agent\s*/, ''); };
   /* 자동 일정 및 보고(2026-12-04 사용자 '간단하게') — 시간 | 일(밑에 범위 작게) | 현황 칩(+ 진행 N/M) | 보고(그 일의 최근 한 줄). k 는 마이 보고 꼬리표, p 는 예전 보고 앞머리 */
   const AG_SCHED = [
-    { k: '2년치', p: '2년치 채우기', time: '새벽 1~6시', job: '인근매각사례 2년치', scope: '서울 · 인천 · 경기 249곳 · 하룻밤 10곳' },
-    { k: '기일', p: '기일목록 · 조회수', time: '아침 7시', job: '기일목록 · 조회수', scope: '서울 · 인천 · 경기 16개 법원만 · 전날 기일 · 법원 달력 숫자 포함' },
-    { k: '매일', p: '매일 받기', time: '아침 10시', job: '인근매각사례 매일', scope: '서울 · 인천 · 경기 249곳 · 전날 매각분' },
-    { k: '응찰', p: '응찰', time: '매각사례 받은 뒤', job: '응찰자 수 채우기', scope: '새로 받은 매각사례의 응찰자 수 빈칸' },   /* 2년치 · 매일 끝에 저절로(2026-12-04) */
-    { k: '명세서', p: '명세서', time: '등록 즉시', job: '매각물건명세서', scope: '운영진이 등록한 물건 · 등록 즉시' },
+    { k: '2년치', p: '2년치 채우기', time: '새벽 1~6시', job: '인근매각사례 2년치', scope: '서울 · 인천 · 경기 249곳 · 하룻밤 10곳', store: 'DB', storeSub: '매각사례' },
+    { k: '기일', p: '기일목록 · 조회수', time: '아침 7시', job: '기일목록 · 조회수', scope: '서울 · 인천 · 경기 16개 법원만 · 전날 기일 · 법원 달력 숫자 포함', store: 'DB', storeSub: '기일목록 · 조회수 · 달력' },
+    { k: '매일', p: '매일 받기', time: '아침 10시', job: '인근매각사례 매일', scope: '서울 · 인천 · 경기 249곳 · 전날 매각분', store: 'DB', storeSub: '매각사례' },
+    { k: '응찰', p: '응찰', time: '매각사례 받은 뒤', job: '응찰자 수 채우기', scope: '새로 받은 매각사례의 응찰자 수 빈칸', store: 'DB', storeSub: '매각사례 응찰 칸' },   /* 2년치 · 매일 끝에 저절로(2026-12-04) */
+    { k: '명세서', p: '명세서', time: '등록 즉시', job: '매각물건명세서', scope: '운영진이 등록한 물건 · 등록 즉시', store: 'DB', storeSub: '명세서 → 물건 매물명세 칸' },
   ];
   /* 마이 자동 일 머리말(run_tag) — '2년치 3/10곳 · ' · '2026.12.03 기일목록 5/16법원 · ' · '2026.12.03 매각분 · '(예전 '2년치(2024.12.04 ~) · ' 도) */
   const AG_TAG_RE = /^(2년치(?:\([^)]*\))?(?: [\d,]+\/[\d,]+곳)?|\d{4}\.\d{2}\.\d{2} (?:매각분|기일목록(?: [\d,]+\/[\d,]+법원)?))\s*·\s*(.*)$/;
@@ -8886,11 +8886,11 @@ span.cal-day.has { cursor: help; }
       const chip = (cur === j.k ? '<span class="dc-chip run">진행중</span>' : stop ? '<span class="dc-chip bad">멈춤</span>' : last && last.d === today ? '<span class="dc-chip ok">완료</span>' : '<span class="dc-chip wait">진행예정</span>')
         + `<span class="dc-pg">${esc(g)}</span>`;
       const line = last ? `${agYmd(last.d)} · ${String(last.t || '')}` : '-';
-      return `<tr class="${cur === j.k ? 'is-run' : ''}"><td>${j.time}</td><td><b class="dc-job">${j.job}</b><small class="dc-scope">${j.scope}</small></td><td><div class="dc-st">${chip}</div></td><td class="dc-rep" title="${esc(line)}">${esc(line)}</td></tr>`;
+      return `<tr class="${cur === j.k ? 'is-run' : ''}"><td>${j.time}</td><td><b class="dc-job">${j.job}</b><small class="dc-scope">${j.scope}</small></td><td><div class="dc-st">${chip}</div></td><td class="dc-rep" title="${esc(line)}">${esc(line)}</td><td><b class="dc-job">${j.store || '-'}</b><small class="dc-scope">${j.storeSub || ''}</small></td></tr>`;   /* 저장 — 어디에 쌓이는지(2026-12-04 사용자) */
     }).join('');
     return `<section class="dc-card" aria-label="수집데이터 자동화 및 보고"><h2 class="dc-h">수집데이터 자동화 및 보고<small>PC만 켜 두면 MyAgent가 알아서 받습니다</small></h2>`
-      + `<div class="dc-sched"><table class="it-table"><colgroup><col style="width:140px"><col style="width:360px"><col style="width:170px"><col></colgroup>`
-      + `<thead><tr><th>시간</th><th>일</th><th>현황</th><th>보고</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      + `<div class="dc-sched"><table class="it-table"><colgroup><col style="width:140px"><col style="width:340px"><col style="width:170px"><col><col style="width:210px"></colgroup>`
+      + `<thead><tr><th>시간</th><th>일</th><th>현황</th><th>보고</th><th>저장</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   /* 기일목록 받기 — 낙찰가예측 · 저가매수에 있던 마이 단추를 여기로 모았다(2026-12-04). 법원 하나씩 · 조회수는 기일목록에 같이 들어온다. 법원 · 기간은 이 브라우저에 남긴다 */
   const DL_KEY = 'ta.web.collect.dl';
