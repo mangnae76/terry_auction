@@ -8634,9 +8634,11 @@ span.cal-day.has { cursor: help; }
   }
   /* 내비게이터 칸 — 입찰 기준가 숫자만 크게, 아래 한 줄은 사례 · 중간 매각가율(적는 칸은 아래 상자) */
   function sxMbHeroHtml(c) {
+    /* 내비게이터 — 필터에 걸린 사례 중앙값(감정가 × 중앙값 매각가율)을 먼저 크게, 아래 줄에 입찰 기준가(2026-12-04 사용자 '중앙값 먼저') */
     if (!c) return '<span class="sx-vrow"><span class="v num">-</span></span>';
-    return `<span class="sx-vrow"><span class="v num">${c.bid != null ? `${Math.round(c.bid).toLocaleString('ko-KR')}원` : '-'}</span>${c.bid != null ? `<button type="button" class="sx-copy" data-act="sx-bid-copy" data-v="${Math.round(c.bid)}" aria-label="입찰 기준가 복사"${tip('일의 자리까지 복사')}>${I.copy}</button>` : ''}</span>`
-      + `<span class="r">${c.n.toLocaleString('ko-KR')}건 · 중앙값 ${sxPct(c.med)}${c.n < 5 ? ' · 사례적음' : ''}</span>`;
+    const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
+    return `<span class="sx-vrow"><span class="v num">${c.base != null ? won(c.base) : '-'}</span>${c.base != null ? `<button type="button" class="sx-copy" data-act="sx-bid-copy" data-v="${Math.round(c.base)}" aria-label="중앙값 복사"${tip('일의 자리까지 복사')}>${I.copy}</button>` : ''}</span>`
+      + `<span class="r">${c.n.toLocaleString('ko-KR')}건 · 중앙값 ${sxPct(c.med)}${c.n < 5 ? ' · 사례적음' : ''} · 입찰 기준가 ${c.bid != null ? won(c.bid) : '예상 매도가 넣으면'}</span>`;
   }
   function sxMbPaint() {
     const c = sxMbCalc(); if (!c) return;
@@ -9077,7 +9079,7 @@ span.cal-day.has { cursor: help; }
     const radTx = me ? `${me.caseNo} 둘레 ${SXM.radius >= 1000 ? `${SXM.radius / 1000}km` : `${SXM.radius}m`}` : '지역 전체';
     const hero = `<section class="sx-card sx-hero" aria-label="분석결과"><div class="sx-where"><h2>${esc(where)} · ${esc(q.kind || '전체')}${S.route === 'market' && saleMode === 'region' && sxRef ? '<button type="button" class="sx-refx" data-act="sx-ref-clear">기준 해제 ×</button>' : ''}</h2><span>${esc([radTx, conds].filter(Boolean).join(' · '))}</span></div>`
       + `<div class="sx-my"><label for="sxMy">${me && me.__ref ? '기준물건 감정가' : !me && S.route === 'market' && saleMode === 'region' ? '감정가' : '경매물건 감정가'}</label><input id="sxMy" class="num" inputmode="numeric" autocomplete="off" placeholder="감정가 입력" value="${esc(SX.my || '')}"${me && !me.__ref && me.apr > 0 ? ' readonly' : ''}><small>${me && me.__ref ? '표 · 지도에서 고른 기준물건의 감정가입니다' : me ? '사건 고정카드에서 자동으로 입력합니다' : '직접 넣거나, 표 · 지도에서 기준물건을 고르면 들어갑니다'}</small></div>`
-      + `<div class="sx-bid sx-bid-mb"><span class="k">중앙값 입찰가</span><span class="sx-mbh" id="sxMbH">${sxMbHeroHtml(sxMbCalc())}</span></div>`
+      + `<div class="sx-bid sx-bid-mb"><span class="k">중앙값 · 감정가 × 중앙값 매각가율</span><span class="sx-mbh" id="sxMbH">${sxMbHeroHtml(sxMbCalc())}</span></div>`
       + `${st.n ? `<div class="sx-metrics" aria-label="유사물건 매각지표">${sxMetricsHtml(st)}</div>` : ''}</section>`;   /* 매각지표 8칸은 따로 상자 없이 내비게이터 둘째 줄로(2026-12-04 사용자) */   /* 평균 매각평당가 칸은 뺌 — 사례 건물 수준 따라 흔들려 지표로 안 씀(2026-11-17 사용자) */
     /* 0건 — 조회는 됐는데 아무것도 안 나오면 눌리지 않은 것처럼 보였다(2026-11-08). 왜 0건인지 적고, 조건을 바꿀 수 있게 지도 칸(검색 띠 · 아래 줄)은 그대로 */
     if (!st.n) {
