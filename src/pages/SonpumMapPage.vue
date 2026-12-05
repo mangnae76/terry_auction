@@ -726,7 +726,7 @@ watch(() => E.value?.focus as string | undefined, (j) => {
   detailJ.value = j; pickedJ.value = j; dTab.value = step.value === 'loc' ? 'loc' : 'deal';   // 지도 실거래 점 · 박스 — 경매결과 탭이어도 상세는 실거래 칸(낙찰 점은 focusAuc 로 와서 경매결과 칸, 2026-12-06)
   // 지도에서 고르면 목록도 그 줄을 고르고 보이게(목록 → 지도와 짝, 12-03 사용자)
   if (step.value === 'loc') locPick.value = j === String(E.value?.lot ?? '') ? 'mine' : j;
-  if (step.value === 'price' && pTab.value === 'auc') { const x = aucList.value.find((y) => y.a.lot === j); aucPick.value = x ? x.a.i : null; }
+  if (step.value === 'price' && pTab.value === 'auc') aucPick.value = null;   // 지도 실거래 점(파란 점) — 같은 건물이어도 다른 호실이라 낙찰 줄은 고르지 않는다(2026-12-06 사용자 '302호 · 202호'). 낙찰 점은 focusAuc 로 와서 그 줄을 고른다
   void nextTick(() => document.querySelector('.smp-body :is(.smp-llr, .smp-lr, .smp-alr).smp-on')?.scrollIntoView({ block: 'nearest' }));
 });
 
