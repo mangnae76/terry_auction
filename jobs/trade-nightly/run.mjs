@@ -43,6 +43,12 @@ const alwaysSido = (process.env.ALWAYS_SIDO ?? '').split(',').map((s) => s.trim(
 const table = regionTable(readFileSync(new URL('../../src/services/regionCodes.ts', import.meta.url), 'utf8'));
 const knownCodes = new Set(Object.values(table).flat());
 const names = regionNames(readFileSync(new URL('../../src/services/regionCodes.ts', import.meta.url), 'utf8'));
+/** 전국(수도권 밖) 시군구 — lawd-nation.json(브이월드 LT_C_ADSIGG_INFO, 국토부와 같은 구 단위 · 새 코드 12 · 51 · 52, 2026-12-05 사용자 '나머지 전국 다').
+ *  LAWD_FILE 을 주면 매월 정기에도 이 시군구를 같이 받는다(지역 표에 없어도). NATION_ONLY=1 이면 이 파일 시군구만 */
+const LAWD_FILE = (process.env.LAWD_FILE ?? '').trim();
+const fileLawds = LAWD_FILE ? JSON.parse(readFileSync(new URL(LAWD_FILE, import.meta.url), 'utf8')) : [];
+fileLawds.forEach((x) => { knownCodes.add(x.lawd); if (!names[x.lawd]) names[x.lawd] = x.name; });
+const NATION_ONLY = process.env.NATION_ONLY === '1';
 const nameOf = (lawdCd5) => names[lawdCd5] ?? lawdCd5;
 const LOG_LINES = [];
 const log = (...a) => { const line = [new Date().toISOString().slice(11, 19), ...a].join(' '); console.log(line); if (LOG_LINES.length < 400) LOG_LINES.push(line); };
@@ -151,12 +157,16 @@ const main = async () => {
   // 대상 지역 · 종류
   const targets = new Map();
   const add = (t) => targets.set(`${t.lawdCd5}|${t.path}`, t);
-  if (ONLY_SIDO) {
+  if (NATION_ONLY) {
+    for (const x of fileLawds) for (const path of Object.values(PATHS)) add({ lawdCd5: x.lawd, path });
+    log(`전국(수도권 밖)만 — ${fileLawds.length}개 시군구 × ${Object.values(PATHS).length}종류${SKIP_EXISTING ? ' · 이미 있는 달은 건너뜀' : ''}`);
+  } else if (ONLY_SIDO) {
     for (const lawdCd5 of table[ONLY_SIDO] ?? []) for (const path of Object.values(PATHS)) add({ lawdCd5, path });
     log(`${ONLY_SIDO}만 — ${(table[ONLY_SIDO] ?? []).length}개 시군구 × ${Object.values(PATHS).length}종류${SKIP_EXISTING ? ' · 이미 있는 달은 건너뜀' : ''}`);
   } else if (!ONLY_EXTRA) {
     for (const sido of alwaysSido) for (const lawdCd5 of table[sido] ?? []) for (const path of Object.values(PATHS)) add({ lawdCd5, path });
     for (const lawdCd5 of alwaysLawd) for (const path of Object.values(PATHS)) add({ lawdCd5, path });
+    for (const x of fileLawds) for (const path of Object.values(PATHS)) add({ lawdCd5: x.lawd, path });   // 전국(수도권 밖) — 매월 정기에도
     let stale = 0;
     for (const id of saved.keys()) { const p = parseDocId(id); if (!p) continue; if (knownCodes.has(p.lawdCd5)) add(p); else stale += 1; }
     if (stale) log(`지역 표에 없는 옛 코드 문서 ${stale.toLocaleString()}개는 건너뜀`);
@@ -231,7 +241,8 @@ const main = async () => {
     try { if (before != null) delta = (Number((await sbLandingStats()).trades) || 0) - before; } catch { /* 앞 값 그대로 */ }
     // 3년치만 — 받을 달(이번 달 포함 HISTORY_MONTHS)보다 오래된 달을 지운다(매월 정기, 2026-12-05 사용자)
     if (KEEP_3Y) { try { await pruneBefore(ymdAgo(HISTORY_MONTHS - 1), saved); } catch (err) { log(`정리 못 함 — ${err instanceof Error ? err.message : err}`); } }
-    try { await writeLandingStats(db, delta); } catch (err) { log(`대문 숫자 못 적음 — ${err instanceof Error ? err.message : err}`); }
+    // '지난달 +N' 은 매월 정기만 — 손 · 한 번 받기(전국 등)는 앞 값 그대로
+    try { await writeLandingStats(db, KEEP_3Y ? delta : null); } catch (err) { log(`대문 숫자 못 적음 — ${err instanceof Error ? err.message : err}`); }
   }
   log(`끝 — Supabase 저장 ${stat.written} · 0건 ${stat.empty} · 실패 ${stat.failed} · 한도 · 미신청 ${stat.quota} · 국토부 호출 ${stat.calls}`);
   failures.forEach((f) => log(`실패 ${f}`));
