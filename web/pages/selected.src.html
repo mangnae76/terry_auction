@@ -9677,7 +9677,13 @@ span.cal-day.has { cursor: help; }
     const quota = lines.some((l) => / — 오늘은 그만: /.test(l));
     const calls = Number(((/국토부 호출 ([\d,]+)/.exec(end) || [])[1] || '0').replace(/,/g, ''));
     const temp = lines.some((l) => /^실패 .* (5\d\d|timeout|fetch failed)/i.test(l));   /* Supabase 503 등 잠깐 오류 */
-    const why = [crashWhy, fail ? `실패 ${fail.toLocaleString('ko-KR')}건${temp ? '(일시 오류)' : ''}` : '', calls >= 20000 ? '한 번 호출 상한 2만 번' : quota ? '호출 한도' : '', run && run.conclusion === 'failure' ? '실행 실패(GitHub)' : ''].filter(Boolean).join(' · ');
+    /* 실거래 멈춤 이유 — 사람이 읽는 말로(2026-12-05 사용자 '이유가 명확하지 않아'). 국토부 하루 한도인지 · 우리가 정한 한 번 상한인지 · 저장 오류인지를 가른다 */
+    const dayQuota = lines.some((l) => /하루 호출 한도 초과/.test(l));
+    const why = [crashWhy,
+      calls >= 20000 ? '한 번에 2만 번까지만 부르게 정해 둔 상한에 닿아 끝냄(국토부 한도 아님)' : '',
+      dayQuota ? '국토부 하루 호출 한도에 걸린 종류 있음' : '',
+      fail ? `${fail.toLocaleString('ko-KR')}달 저장 실패${temp ? '(Supabase 잠깐 응답 없음)' : ''}` : '',
+      run && run.conclusion === 'failure' ? '실행 실패(GitHub)' : ''].filter(Boolean).join(' · ');
     return why ? { text: `멈춤 · ${why}`, short: why } : null;
   }
   function pdRow(j) {
@@ -9688,7 +9694,7 @@ span.cal-day.has { cursor: help; }
       const stp0 = s === 'bad' ? pdStop(j) : null;
       const runAt = run ? `${agYmd(pdKst(run.start))} ${String(new Date(new Date(run.start).getTime() + 9 * 3600e3).toISOString()).slice(11, 16)}` : '';
       const stt = stp0 ? stp0.text.replace(/^멈춤 · /, '').replace(/ · 다음 새벽 3시 이어서$/, '') : '보고에 멈춤 · 실패';
-      const nextTx = j.k === 'bld' ? '새벽 3시 남은 곳부터 이어서' : /상한|한도/.test(stt) ? '다음 실행 때 못 받은 달만 이어서' : '다음 실행 때 다시 받음';
+      const nextTx = j.k === 'bld' ? '새벽 3시 남은 곳부터 이어서' : /상한|한도|실패/.test(stt) ? '다음 실행 때 못 받은 달만 이어서(받은 달은 건너뜀)' : '다음 실행 때 다시 받음';
       const stopTip = s === 'bad' ? [runAt ? `마지막 실행  ${runAt}` : '', `왜  ${stt}`, `다음  ${nextTx}`].filter(Boolean).join('\n') : '';
       chip = `<span class="dc-chip ${s}"${stopTip ? ` tabindex="0" data-tip="${esc(stopTip)}"` : ''}>${PD_CHIP[s]}</span>`;
       if (j.k === 'bld' && PD.bld && !(PD.bld.state && PD.bld.state.fullDone)) { const got = PD_SIDO.reduce((a, [sd]) => a + (PD.bld.got[sd] || 0), 0); g = `${Math.floor((got / 2731) * 100)}%`; }
