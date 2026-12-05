@@ -595,10 +595,10 @@ const aucSum = computed(() => {
   const L = aucList.value; const sold = L.filter((x) => x.after?.k === 'sell');
   const gains = sold.map((x) => (x.after!.r.price / x.a.pr - 1) * 100);
   const mos = sold.map((x) => moBetween(x.a.ymd, x.after!.r.contractDate));
-  const c: Record<number, number> = {}; L.forEach((x) => { const k = x.a.fails + 1; c[k] = (c[k] || 0) + 1; }); const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0];
+  /* 차수는 평균만 쓴다(최빈 차수 셈은 뺐다) */
   return { n: L.length, sold: sold.length, hold: L.length - sold.length, gain: gains.length ? med(gains.map((g) => g + 1000)) - 1000 : null,
     rate: L.length ? med(L.map((x) => x.a.rate)) : 0, bids: L.length ? Math.round(med(L.map((x) => x.a.bids).filter((b) => b > 0)) || 0) : 0,
-    fails: top ? `주로 ${top[0]}차 낙찰` : '-', /* 가장 많이 낙찰된 차수(2026-12-06 사용자 '보통 3차'가 안 읽힘) */ mo: mos.length ? Math.round(mos.reduce((a, b) => a + b, 0) / mos.length) : 0 };
+    fails: L.length ? `평균 ${Math.round(L.reduce((a, x) => a + x.a.fails + 1, 0) / L.length)}차` : '-', /* 낙찰 차수 평균(2026-12-06 사용자 '평균 3차로') */ mo: mos.length ? Math.round(mos.reduce((a, b) => a + b, 0) / mos.length) : 0 };
 });
 const aucPick = ref<number | null>(null);
 const pickAuc = (x: { a: Auc }) => { aucPick.value = x.a.i; detailJ.value = x.a.lot; pickedJ.value = x.a.lot; dTab.value = 'nak'; E.value?.focusJibun(x.a.lot); };
@@ -1003,8 +1003,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           </div>
           <div class="smp-desc smp-desc-b"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg><span>{{ descText }}</span></div>
           <template v-if="pTab === 'auc' && aucOn">
-            <div class="smp-asum"><span>낙찰 <b>{{ aucSum.n }}</b></span><span class="smp-sub">→</span><span><i class="smp-ds" />매도 <b>{{ aucSum.sold }}</b></span><span><i class="smp-dh" />보유추정 <b>{{ aucSum.hold }}</b></span><span class="smp-asr">낙찰가율 <b>{{ aucSum.rate ? `${aucSum.rate.toFixed(1)}%` : '-' }}</b> · 응찰 <b>{{ aucSum.bids ? `${aucSum.bids}명` : '-' }}</b> · <b>{{ aucSum.fails }}</b></span></div>
-            <label class="smp-with"><input v-model="aucWithDeals" type="checkbox">실거래 같이 보기<span>(지도에 실거래 박스도)</span></label>
+            <div class="smp-asum"><!-- 낙찰 · 매도 · 보유추정 수는 지도 위 · 목록에 이미 있어 뺐다(2026-12-06 사용자) --><span class="smp-asr2">낙찰가율 <b>{{ aucSum.rate ? `${aucSum.rate.toFixed(1)}%` : '-' }}</b> · 응찰 <b>{{ aucSum.bids ? `${aucSum.bids}명` : '-' }}</b> · <b>{{ aucSum.fails }}</b></span></div><!-- 낙찰가율 · 응찰 · 차수는 아랫줄로(2026-12-06 사용자) -->
+            <label class="smp-with"><input v-model="aucWithDeals" type="checkbox">실거래 같이 보기<span>지도에 실거래 박스도</span></label>
             <div class="smp-llt smp-plt smp-alt"><!-- 경매결과도 실거래와 같은 표 꼴(2026-12-06 사용자) -->
             <div class="smp-alh"><span /><span>빌라 · 호</span><span>매각일</span><span>낙찰가율</span><span>현황</span><span class="smp-r">낙찰가</span></div>
             <div :class="['smp-alr', 'smp-me', { 'smp-on': myAuc && aucPick === myAuc.a.i }]" @click="myAuc ? pickAuc(myAuc) : pickMe()"><svg width="20" height="24" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg><b class="smp-nm">{{ [myName, myAuc ? (myAuc.a.ho ? `${myAuc.a.ho}호` : '') : myFlHo].filter(Boolean).join(' ') }}</b><template v-if="myAuc"><span>{{ myAuc.a.date.slice(2) }}</span><span>{{ myAuc.a.rate.toFixed(1) }}%</span><span :class="myAuc.after?.k === 'sell' ? 'smp-st-s' : 'smp-st-h'">{{ myAuc.after?.k === 'sell' ? '매도' : '보유' }}</span><b class="smp-r smp-red">{{ won(myAuc.a.pr) }}</b></template><template v-else><span class="smp-red">입찰</span><span>-</span><span>-</span><b class="smp-r smp-red">{{ String(auction.eventDate || '').slice(2, 10).replace(/-/g, '.') }}</b></template></div><!-- 선정물건 — 이미 낙찰됐으면 실제 매각일 · 낙찰가율 · 현황 · 낙찰가, 아직이면 입찰 날짜(2026-12-06 사용자) -->
@@ -1350,11 +1350,12 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-opsk3 { margin-left: 4px; height: 18px; padding: 0 5px; border-radius: 4px; background: #fdecec; color: #e03131; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; }
 .smp-tile.smp-auc { background: #fff1f1; } .smp-tile.smp-auc small { color: #e03131; }
 .smp-asum { flex: none; display: flex; align-items: center; gap: 8px; height: 36px; box-sizing: border-box; padding: 0 10px; border: 1px solid #e3e8f0; border-radius: 8px; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.smp-asum { flex-wrap: wrap; height: auto !important; min-height: 36px; padding-top: 7px !important; padding-bottom: 7px !important; row-gap: 4px; } .smp-asr2 { flex-basis: 100%; color: #374151; }   /* 둘째 줄 */
 .smp-asum .smp-sub { color: #6b7280; } .smp-asum > span { display: inline-flex; align-items: center; gap: 4px; }
 .smp-asr { margin-left: auto; font-size: 12px; color: #374151; }
 .smp-ds { width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; background: #e03131; display: inline-block; }   /* 매도 · 보유추정 같은 크기로 키움(2026-12-06 사용자) */
 .smp-dh { width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #e03131; background: #fff; display: inline-block; }   /* 보유추정 — 매도 점과 같은 10px(테두리 포함) */
-.smp-alh, .smp-alr { display: grid; grid-template-columns: 22px minmax(0, 1fr) 52px 46px 34px 82px; column-gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
+.smp-alh, .smp-alr { display: grid; grid-template-columns: 22px minmax(0, 1fr) 52px 44px 34px 72px; column-gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
 .smp-alh { flex: none; height: 22px; font-size: 12px; color: #6b7280; } .smp-alh span { text-align: center; } .smp-alh .smp-r { text-align: right; }
 .smp-alr { flex: none; width: 100%; height: 38px; box-sizing: border-box; border: 1px solid #e3e8f0 !important; border-radius: 8px !important; background: #f7f9fc; font-family: inherit; font-size: 12px; color: #6b7280; cursor: pointer; text-align: center; font-variant-numeric: tabular-nums; }
 .smp-alr.smp-me { background: #fff3f3; border-color: #f3c9c9 !important; cursor: default; }
@@ -1388,6 +1389,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-nafter b { flex: none; font-size: 12px; } .smp-sold { background: #f0faf3; } .smp-sold b { color: #16a34a; } .smp-held { background: #fffaf0; } .smp-held b { color: #b7791f; }
 .smp-opsk4 { position: absolute; right: 2px; top: -9px; z-index: 3; height: 16px; padding: 0 3px; box-shadow: 0 0 0 1px #fff; border-radius: 3px; background: #fdecec; color: #e03131; font-size: 12px; font-weight: 700; line-height: 16px; }   /* ⑥ 결론 탭 — 운영 칩은 탭에(12-03 사용자) */
 .smp-opsk2 { align-self: flex-start; height: 20px; padding: 0 6px; border-radius: 4px; background: #fdecec; color: #e03131; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; margin-bottom: -4px; }
+.smp-cch, .smp-ccb, .smp-ccl, .smp-ccv, .smp-ccp, .smp-ccn { padding-top: 11px !important; padding-bottom: 11px !important; } .smp-ccq { padding-top: 8px !important; padding-bottom: 8px !important; }   /* 결론 표 세로 여유(2026-12-06 사용자) */
 .smp-cc { display: grid; grid-template-columns: 26px minmax(0, 1fr) 90px 68px; border: 1px solid #e3e8f0; border-radius: 8px; overflow: hidden; font-size: 13px; font-variant-numeric: tabular-nums; }
 .smp-cch { padding: 7px 6px; background: #f7f9fc; font-size: 12px; font-weight: 700; text-align: center; border-bottom: 1px solid #e3e8f0; }
 .smp-ccb { padding: 7px 4px; text-align: center; border-bottom: 1px solid #eef1f6; display: flex; align-items: center; justify-content: center; }
@@ -1510,7 +1512,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-llr:last-child { border-bottom: 0 !important; }
 .smp-llr:hover { background: #f7f9fc; }
 .smp-llr.smp-me { background: #fff3f3; }
-.smp-llr.smp-on { box-shadow: inset 0 0 0 1.5px #2b6df3; }   /* 고른 줄 — 줄 안쪽 파란 테두리(표 선은 그대로) */
+.smp-llr.smp-on { box-shadow: inset 0 0 0 1.5px #2b6df3; }
+.smp-llr, .smp-plt .smp-lr, .smp-alt .smp-alr { height: 42px !important; }   /* 입지 · 시세 실거래 · 경매결과 표 줄 높이 42로 통일(2026-12-06 사용자 '세로 여유') */   /* 고른 줄 — 줄 안쪽 파란 테두리(표 선은 그대로) */
 .smp-rk { justify-self: center; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #2b4fd8; color: #fff; font-size: 12px; font-weight: 800; line-height: 1; }
 .smp-pin { position: relative; justify-self: center; width: 20px; height: 25px; }
 .smp-pin b { position: absolute; left: 0; top: 3px; width: 20px; text-align: center; font-size: 12px; font-weight: 800; line-height: 14px; color: #fff; }
