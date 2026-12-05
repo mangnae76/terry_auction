@@ -28,7 +28,7 @@ import { DONG_LEVEL } from '../services/regionZoom';
 import { createRegionZoomLayer, regionCtxOf } from '../services/regionZoomLayer';
 import type { PropertyType } from '../services/publicDataApi';
 import { createMapView, type CardLayer, type DotHandle, type DotStyle, type LatLng, type MapView } from '../services/mapView';
-import { bldCardHtml, bldComboHtml, bldPopHtml, CARD_BOX, cardRectAt, lastDealYear, pickSide, PIN_UP, tmVal, tmYear, TM_CARD_LEVEL, type PopDeal, type PopFacts, type PopSec } from '../services/tradeMarks';
+import { bldCardHtml, bldComboHtml, bldPopHtml, lastDealYear, pickSide, PIN_UP, tmVal, tmYear, TM_CARD_LEVEL, type PopDeal, type PopFacts, type PopSec } from '../services/tradeMarks';
 import TmBoxOpts from '../components/TmBoxOpts.vue';
 import KakaoMapTools from '../components/KakaoMapTools.vue';
 import { openNaverSpot, openPlanetSpot } from '../services/naverListing';
@@ -1208,6 +1208,7 @@ const extraSpecs = new Map<string, CardSpec>();
 const sonRankCards = inject<Ref<Array<{ jb: string; at: LatLng; name: string; rank: number; unitMan: number; priceWon: number; year?: number; areaM2?: number; pick: () => void }>> | null>('sonRankCards', null);
 /** 박스 한 판(mapView.cardLayer) — 박스를 하나씩 붙이면 하나마다 화면 모양 계산이 돌아 확대 한 번에 0.8초 멈췄다 */
 let cardLayer: CardLayer | null = null; let cardSig = ''; let cardKeysOn: string[] = [];
+let cardsFar = false;   // 박스를 안 그리는 축척(TM_CARD_LEVEL 초과)
 /** 박스 숫자 — 평균에서 뺀(제외) 거래는 빼고, 다 뺐으면 원래 값을 회색으로. 평단가는 결론 '평균 평당가'와 같은 셈(거래마다 평당가의 평균) */
 /** 손품조사1 ①입지 — 박스에 입지 순위 동그라미(지번 → 순위, 선정물건은 'mine'). shell 에서만, 비면 안 붙인다 */
 const sonRanks = inject<Ref<Record<string, number> | null> | null>('sonRanks', null);
@@ -1240,7 +1241,8 @@ const syncCards = () => {
   const nat = kTools.value as { map?: { getLevel: () => number; getBounds: () => { getSouthWest: () => B; getNorthEast: () => B } } } | null;
   const lv = nat?.map ? nat.map.getLevel() : 0;
   syncRegionCards(lv); syncLocFar(lv);
-  if (!mkV.value || lv > TM_CARD_LEVEL || (props.shell && sonHideDeals?.value)) { if (cardSig) { cardLayer?.clear(); cardSig = ''; } return; }   // 손품조사1 경매결과 — '실거래 같이 보기'를 끄면 박스를 걷는다
+  cardsFar = lv > TM_CARD_LEVEL;
+  if (!mkV.value || cardsFar || (props.shell && sonHideDeals?.value)) { if (cardSig) { cardLayer?.clear(); cardSig = ''; } if (cardsFar) comboLayer?.clear(); return; }   // 줌아웃이면 고른 건물 · 선정물건 말풍선 박스도 걷는다(2026-12-05 사용자 '선정물건이어도 줌아웃하면 안 나와야지')   // 손품조사1 경매결과 — '실거래 같이 보기'를 끄면 박스를 걷는다
   let inView = (_p: LatLng) => true;
   if (nat?.map) {
     const b = nat.map.getBounds(); const sw = b.getSouthWest(); const ne = b.getNorthEast();
@@ -1257,26 +1259,10 @@ const syncCards = () => {
       html: () => bldCardHtml({ rank: x.rank, name: x.name, unitMan: x.unitMan, priceWon: x.priceWon, year: x.year, areaM2: x.areaM2 }) }));
   }
   const cand = [...cardSpecs.entries(), ...extraSpecs.entries()].filter(([k, c]) => inView(c.at) && (!rk || k === '__me' || (!!c.jb && rk[c.jb] != null))).sort(([ka, a], [kb, b]) => (kb === f ? 1 : 0) - (ka === f ? 1 : 0) || b.pri - a.pri);
-  // 박스는 겹쳐도 빼지 않는다 — 겹치면 아래에서 위로 쌓는다(2026-12-05 사용자 '그냥 다 보이게', 겹친 박스를 빼던 것은 사용자가 정한 적 없음)
+  // 박스는 겹쳐도 빼거나 옮기지 않는다 — 다 자기 점 위에(2026-12-05 사용자 '그냥 다 보이게' · '점 위치에서 뜨면 되잖아')
   const keep = new Set(cand.map(([key]) => key));
   const specOf = (k: string) => (cardSpecs.get(k) ?? extraSpecs.get(k))!;
-  // 겹치면 위로 쌓는다 — 앞 차례(입지 순위, 아니면 고른 건물 → 거래 많은 → 가까운)가 제자리, 겹치는 것은 박스 높이만큼 위로(점은 그대로)
-  const lift = new Map<string, number>();
-  {
-    const order = new Map(cand.map(([k], i) => [k, i]));
-    const rankOf = (k: string) => (rk ? ((k === '__me' ? (rk.mine ?? 0) : rk[specOf(k).jb ?? ''] ?? 99) || 0) : order.get(k) ?? 0);
-    const placed: Array<{ x: number; y: number; w: number; h: number }> = [];
-    const hitR = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => a.x < b.x + b.w + 2 && b.x < a.x + a.w + 2 && a.y < b.y + b.h + 2 && b.y < a.y + a.h + 2;
-    [...keep].sort((a, b) => rankOf(a) - rankOf(b)).forEach((k) => {
-      const c = specOf(k); const pt = mv!.toPoint(c.at); if (!pt) return;
-      const base = c.cls?.includes('tm-up') ? { x: pt.x, y: pt.y - PIN_UP } : pt;
-      let dy = 0; let r = cardRectAt(base);
-      for (let i = 0; i < 6 && placed.some((o) => hitR(r, o)); i += 1) { dy += CARD_BOX.h + 6; r = cardRectAt({ x: base.x, y: base.y - dy }); }
-      placed.push(r); if (dy) lift.set(k, dy);
-    });
-  }
-  const htmlOf = (k: string) => { const h = specOf(k).html(); const dy = lift.get(k); return dy ? `<div style="transform:translateY(-${dy}px)">${h}</div>` : h; };
-  const list = [...keep].map((k) => ({ key: k, at: specOf(k).at, cls: specOf(k).cls, html: htmlOf(k), z: k === f ? 2 : k === '__me' ? 1 : 0 }));
+  const list = [...keep].map((k) => ({ key: k, at: specOf(k).at, cls: specOf(k).cls, html: specOf(k).html(), z: k === f ? 2 : k === '__me' ? 1 : 0 }));
   // 끌기만 했으면(같은 박스 · 같은 글) 그대로 — 판이 지도와 같이 움직인다
   const sig = list.map((x) => `${x.key}|${x.z}|${x.html}`).join('\n');
   if (sig === cardSig) { if (props.shell) renderCombo(); return; }   // 손품조사1 — 지도가 옮겨진 뒤(고른 빌라로) 말풍선 자리도 다시(옮기기 전엔 왼쪽 판 밑이라 방향이 틀렸다)
@@ -1317,7 +1303,7 @@ const renderCombo = () => {
   if (!comboLayer) { comboLayer = mv.cardLayer(5000); comboLayer.onClick(() => { /* 상자 안을 눌러도 닫히지 않게 */ }); }
   const key = meOpen.value ? '__me' : focusAuc.value == null ? focus.value : '';
   const spec = key ? cardSpecs.get(key) : undefined;
-  if (!key || !spec) { comboLayer.clear(); return; }
+  if (!key || !spec || cardsFar) { comboLayer.clear(); return; }
   let rows: PriceRow[]; let name: string; let title: string; let jibun: string; let umd: string;
   if (key === '__me') {
     rows = (webEmbed ? kindRows.value : colFilter.rows.value).filter((r) => r.same);
