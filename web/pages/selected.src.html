@@ -7122,7 +7122,8 @@ span.cal-day.has { cursor: help; }
   DOCS.tradeSpec = { title: '국토부 실거래 명세', body: () => `
     <h3>받는 곳 · 때 · 범위</h3>
     <ul><li>국토교통부 실거래가 공개 API 9종(공공데이터포털) — 중계 서버가 키를 붙인다</li>
-    <li>매일 새벽 1시 17분 GitHub 자동 일(늦을 수 있음)</li>
+    <li>매월 1일 새벽 1시 17분 GitHub 자동 일(늦을 수 있음) · 받은 뒤 3년 넘은 달은 지움</li>
+    <li>최근 달은 화면 열 때 국토부에서 새로 받음</li>
     <li>서울 · 인천 · 경기 모든 시군구 × 9종 + 선정물건 지역</li>
     <li>이번 달 포함 37달(3년). 달이 끝나고 60일 지나면 확정 — 그 달은 다시 받지 않는다</li>
     <li>저장: DB(Supabase) 실거래 달 묶음 — 시군구 × 종류 × 달 한 묶음, API 칸을 그대로</li></ul>
@@ -9555,7 +9556,7 @@ span.cal-day.has { cursor: help; }
   const PD_GH = 'https://api.github.com/repos/mangnae76/terry_auction/actions/workflows/';
   /* k — 살아 있는 현황을 받는 일(GitHub 일 파일 · jobLog 앞머리), st — 살아 있는 자료가 없는 일의 칩 */
   const PD_SCHED = [
-    { grp: 'auto', k: 'trade', use: '실거래분석 · 시세분석 · 랭킹분석 · 손품조사 · 매각사례 지도 · 저가매수 예상 매도가', file: 'trade-nightly.yml', log: 'trade-', time: '매일 새벽 1시 17분', tsub: 'GitHub · 늦을 수 있음', nm: '실거래', dup: '건축년도 — 건축물대장 연식 · 노후도와 겹침', spec: 'tradeSpec', job: '실거래(국토부)', scope: '서울 · 인천 · 경기 시군구 × 모든 종류 · 최근 37달 + 선정물건 지역', store: 'DB(Supabase)', storeSub: '실거래 달 묶음' },
+    { grp: 'auto', k: 'trade', use: '실거래분석 · 시세분석 · 랭킹분석 · 손품조사 · 매각사례 지도 · 저가매수 예상 매도가', file: 'trade-nightly.yml', log: 'trade-', time: '매월 1일 새벽 1시 17분', tsub: 'GitHub · 늦을 수 있음 · 3년만 남김', nm: '실거래', dup: '건축년도 — 건축물대장 연식 · 노후도와 겹침', spec: 'tradeSpec', job: '실거래(국토부)', scope: '서울 · 인천 · 경기 시군구 × 모든 종류 · 최근 37달 + 선정물건 지역', store: 'DB(Supabase)', storeSub: '실거래 달 묶음' },
     { grp: 'auto', k: 'bld', use: '낙찰가예측 · 저가매수 엘베 · 연식 · 실거래분석 · 손품조사', file: 'bld-dong.yml', log: 'bldDong-', time: '매일 새벽 3시', tsub: '매달 1일 바뀐 것만', nm: '건축물대장', dup: '세대수 · 주차 · 엘베 — 아파트 단지 정보(K-apt) · 연식 — 실거래 건축년도 · 노후도 · 동 목록 — 법정구역 목록', job: '건축물대장 동 묶음(세대수 · 가구수 · 엘베 · 주차 · 연식)', scope: '서울 → 인천 → 경기 2,731곳 · 하루 호출 한도로 나눠 받음', store: 'DB(Supabase)', storeSub: '건축물대장 동 묶음' },
     { grp: 'todo', k: 'zone', time: '분기', tsub: '손으로', job: '상권 · 상가 모인 곳(소상공인)', scope: '서울 · 인천 · 경기 파일', store: '사이트 파일', storeSub: '상가 모인 곳(시도별)' },
     { grp: 'todo', st: '준비중', time: '준비중', dup: '학원 — 입지 주변 시설 검색(카카오 학원)과 겹침', job: '학원가(소상공인 학원)', scope: '파일 만들기 전', store: '사이트 파일', storeSub: '만들기 전' },
@@ -10322,9 +10323,9 @@ span.cal-day.has { cursor: help; }
     const saleTabs = `<nav class="cm-tabs sale-tabs" role="tablist" aria-label="매각분석">${[['near', '매각사례'], ['predict', '낙찰가예측'], ['lowbuy', '저가매수']].map(([k, t]) => { const on = k === 'near' ? !['predict', 'lowbuy'].includes(S.saleTab) : S.saleTab === k; return `<button type="button" role="tab" class="${on ? 'on' : ''}" aria-selected="${on}" data-act="sale-tab" data-v="${k}">${t}</button>`; }).join('')}</nav>`;   /* 매각분석 전체가 운영자만이라 탭에 운영 칩은 따로 달지 않는다 */
     /* 화면마다 받는 자료 — 빨간 한 줄(2026-12-04 사용자 '각 페이지별로 어떤 데이터를 받는지') */
     const SALE_SRC = {
-      near: '받는 자료 · 인근매각사례(마이 · 새벽 1~6시 2년치 · 아침 10시 전날분) · 응찰자 수(마이) · 조회수 차트(마이 · 아침 7시 · 허그 낙찰 가려냄) · 실거래(새벽 1시 17분 · 지도)',
+      near: '받는 자료 · 인근매각사례(마이 · 새벽 1~6시 2년치 · 아침 10시 전날분) · 응찰자 수(마이) · 조회수 차트(마이 · 아침 7시 · 허그 낙찰 가려냄) · 실거래(매월 1일 새벽 1시 17분 · 지도)',
       predict: '받는 자료 · 인근매각사례(마이 · 새벽 1~6시 · 아침 10시) · 기일목록 · 조회수 차트 · 달력 숫자(마이 · 아침 7시 · 다음 기일만) · 건축물대장(새벽 3시 · 엘베 · 연식)',
-      lowbuy: '받는 자료 · 조회수 차트(마이 · 아침 7시 · 다음 기일 사건만, 기일 전날 목록에 뜸) · 건축물대장(새벽 3시 · 엘베 · 연식) · 실거래(새벽 1시 17분 · 예상 매도가 1) · 공시가격(볼 때 · 허그 전세가)',
+      lowbuy: '받는 자료 · 조회수 차트(마이 · 아침 7시 · 다음 기일 사건만, 기일 전날 목록에 뜸) · 건축물대장(새벽 3시 · 엘베 · 연식) · 실거래(매월 1일 새벽 1시 17분 · 예상 매도가 1) · 공시가격(볼 때 · 허그 전세가)',
     };
     const saleSrc = (t) => `<p class="sale-src">${SALE_SRC[t]}</p>`;
     if (key === 'sale' && S.saleTab === 'predict' && agIsAdmin()) {

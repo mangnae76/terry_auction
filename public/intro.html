@@ -81,7 +81,7 @@
   .ld-stats b span { font-size: 15px; font-weight: 700; margin-left: 2px; color: var(--ink); }   /* 단위(건 · 곳 · +)는 검정 */
   .ld-stats em { font-style: normal; font-size: 12px; color: #9aa3b2; }
   .ld-stats #ldTools { color: var(--orange); }
-  .ld-up { margin-left: 6px; font-style: normal; font-size: 12px; font-weight: 700; color: #16a34a; white-space: nowrap; font-variant-numeric: tabular-nums; }   /* 전일 대비 +몇 — 또르륵 올라간다 */
+  .ld-up { margin-left: 6px; font-style: normal; font-size: 12px; font-weight: 700; color: #16a34a; white-space: nowrap; font-variant-numeric: tabular-nums; }   /* 지난달 +몇 — 또르륵 올라간다 */
   .ld-up.pop { animation: ldUpPop .6s ease-out; }
   @keyframes ldUpPop { 0% { opacity: 0; transform: translateY(4px); } 100% { opacity: 1; transform: none; } }   /* 분석 및 활용 도구 숫자는 마이턴 글자와 같은 주황(2026-11-03) */
   /* 오른쪽 — 우리 진행 단계(세로 줄). AI 가 하는 단계는 주황 AI 표시 */
@@ -824,12 +824,12 @@ input[type="password"]::-ms-reveal, input[type="password"]::-ms-clear { display:
     // 새로고침마다 '집계 중' → 숫자로 바뀌어 보였다(2026-11-03) — 지난번 숫자를 이 브라우저에 남겨 두고 들어오자마자 그 숫자까지 또르륵 올리고,
     // 서버 값이 다르면 거기서 이어 올린다. 못 읽으면 남겨 둔 숫자 그대로(처음 온 사람은 '집계 중')
     const LD_KEY = 'ld.stats';
-    /** 전일 대비 +몇 — '국토부 실거래가 누적' 옆 작은 초록 글씨. 0부터 또르륵. 늘지 않았으면 숨긴다 */
+    /** 지난달 +몇(2026-12-05 매월 적재) — '국토부 실거래가 누적' 옆 작은 초록 글씨. 매월 1일 적재로 늘어난 수. 0부터 또르륵. 늘지 않았으면 숨긴다 */
     const ldUp = (n) => {
       const el = $q('ldTradesUp'); if (!el) return;
       if (!(n > 0)) { el.hidden = true; return; }
       el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
-      const fmt = (v) => `전일 +${Math.round(v).toLocaleString('ko-KR')}`;
+      const fmt = (v) => `지난달 +${Math.round(v).toLocaleString('ko-KR')}`;
       if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = fmt(n); return; }
       cancelAnimationFrame(el.__raf);
       const t0 = performance.now(); const D = 1600;
@@ -845,7 +845,7 @@ input[type="password"]::-ms-reveal, input[type="password"]::-ms-clear { display:
       .then((d) => {
         const f = d && d.fields; if (!f) return;
         const n = (k) => Number((f[k] && (f[k].integerValue ?? f[k].doubleValue)) || 0);
-        const trades = n('trades'); const complexes = n('complexes'); const delta = n('dayDelta');
+        const trades = n('trades'); const complexes = n('complexes'); const delta = n('monthDelta');
         ldUp(delta);
         if (trades > 0 && trades !== ldSaved.trades) ldCount($q('ldTrades'), trades, '건');
         if (complexes > 0 && complexes !== ldSaved.complexes) ldCount($q('ldPlaces'), complexes, '곳');

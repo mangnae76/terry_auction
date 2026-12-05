@@ -1,4 +1,5 @@
-// 새벽 실거래 적재 — 매일 새벽 1시 17분(한국)에 GitHub Actions 가 돌린다 (.github/workflows/trade-nightly.yml).
+// 실거래 적재 — 매월 1일 새벽 1시 17분(한국)에 GitHub Actions 가 돌린다 (.github/workflows/trade-nightly.yml, 2026-12-05 사용자 '한 달에 한 번').
+//  받은 뒤 3년(이번 달 포함 37달)보다 오래된 달은 지운다(KEEP_3Y=1) — 늘 3년치만 둔다. 최근 달은 화면이 열 때 국토부에서 새로 받는다(publicDataApi monthCacheTtl).
 //
 // 2026-12-01 사용자 '새벽 적재는 Supabase 에만' — 달 묶음은 Supabase cache_docs 에만 쌓는다(Firebase 에는 쓰지 않는다). 거래 한 줄 표 trades 는 12-02 걷었다.
 //  Firebase 는 대문 숫자 한 장(publicStats/landing — 대문이 로그인 없이 읽는다)만 적는다. 숫자는 DB 함수 trade_landing_stats()가 달 묶음을 센다.
@@ -22,6 +23,7 @@
 //  BACKFILL_BUDGET           하룻밤 지난 달 채우기에 쓸 최대 호출 수 (기본 1500)
 //  DRY_RUN=1                 DB 없이 EXTRA_TARGETS 의 아직 바뀌는 달만 받아 건수만 찍는다 (시험용)
 //  COUNT_ONLY=1              국토부는 부르지 않고 대문 숫자만 다시 센다 (Actions 에서 손으로)
+//  KEEP_3Y=1                 받은 뒤 받을 달(HISTORY_MONTHS)보다 오래된 달 묶음을 지운다(매월 정기 실행)
 //
 // 끝나면 DB 전체(사용자 조회분 + 새벽 적재분 — 같은 지역 · 같은 달은 문서 한 장이라 겹치지 않는다)를 세어
 // 대문(로그인 전) 숫자 한 장 publicStats/landing 에 적는다 — '전국 실거래 데이터' · '분석 가능한 단지'
@@ -50,28 +52,27 @@ const SKIP_EXISTING = process.env.SKIP_EXISTING === '1';
 const JOB_ID = `trade-${process.env.GITHUB_RUN_ID ?? 'local'}`;
 /** 정리 모드(2026-12-01 사용자 '3년치만 남기고 지워') — 이 달(YYYYMM)보다 오래된 실거래 달 묶음 · 줄을 Firebase · Supabase 에서 지운다. 받지는 않는다 */
 const PRUNE_BEFORE = /^\d{6}$/.test(process.env.PRUNE_BEFORE ?? '') ? process.env.PRUNE_BEFORE : '';
+const KEEP_3Y = process.env.KEEP_3Y === '1';
 
 if (!serviceKey && !COUNT_ONLY) { console.error('DATA_GO_KR_KEY 가 없습니다'); process.exit(1); }
 if (!DRY && !supabaseOn()) { console.error('SUPABASE_URL · SUPABASE_SECRET_KEY 가 없습니다 — 새벽 적재는 Supabase 에만 쌓는다'); process.exit(1); }
 
 /** 대문 숫자 — DB 함수(trade_landing_stats)가 달 묶음을 센 값. 결과 한 장만 Firebase 에 */
-const writeLandingStats = async (db) => {
+const writeLandingStats = async (db, monthDelta) => {
   const st = await sbLandingStats();
   const acc = { trades: Number(st.trades) || 0, complexKeys: { size: Number(st.complexes) || 0 }, lawds: { size: Number(st.districts) || 0 } };
   const docs = Number(st.docs) || 0;
   const ref = db.collection('publicStats').doc('landing');
-  // 전일 대비 — 어제 적은 건수(baseTrades)와의 차이. 같은 날 다시 세면(손으로 COUNT_ONLY) 어제 기준을 그대로 쓴다
+  // 지난달 +N(2026-12-05 매월 적재) — 이번 적재로 늘어난 거래 수(받기 전 · 뒤 차이, 오래된 달 지우기 전). 손으로 다시 셀 때(COUNT_ONLY · 정리)는 앞 값을 그대로
   const prev = (await ref.get()).data() ?? {};
   const now = Date.now();
-  const kstDay = (ms) => new Date(ms + 9 * 3600 * 1000).toISOString().slice(0, 10);
-  const sameDay = prev.at && kstDay(prev.at) === kstDay(now);
-  const base = Number(sameDay && prev.baseTrades > 0 ? prev.baseTrades : prev.trades) || 0;
+  const md = monthDelta == null ? Number(prev.monthDelta) || 0 : Math.max(0, monthDelta);
   const out = {
-    trades: acc.trades, complexes: acc.complexKeys.size, districts: acc.lawds.size, docs, at: now, source: 'nightly',
-    baseTrades: base || acc.trades, dayDelta: base > 0 ? acc.trades - base : 0,
+    trades: acc.trades, complexes: acc.complexKeys.size, districts: acc.lawds.size, docs, at: now, source: 'monthly',
+    monthDelta: md, monthAt: monthDelta == null ? prev.monthAt ?? null : now,
   };
   await ref.set(out);
-  log(`대문 숫자 — 실거래 ${out.trades.toLocaleString()}건(전일 대비 ${out.dayDelta >= 0 ? '+' : ''}${out.dayDelta.toLocaleString()}) · 단지 ${out.complexes.toLocaleString()}곳 · 시군구 ${out.districts} · 문서 ${docs.toLocaleString()}장`);
+  log(`대문 숫자 — 실거래 ${out.trades.toLocaleString()}건(이번 적재 +${md.toLocaleString()}) · 단지 ${out.complexes.toLocaleString()}곳 · 시군구 ${out.districts} · 문서 ${docs.toLocaleString()}장`);
 };
 
 /** 'lawd:kind,…' → [{ lawdCd5, path }] */
@@ -111,6 +112,18 @@ const writeSummary = (stat, per) => {
   try { appendFileSync(file, lines.join('\n')); } catch (err) { log(`요약 못 적음 — ${err instanceof Error ? err.message : err}`); }
 };
 
+/** cut(YYYYMM) 보다 오래된 실거래 달 묶음을 지운다 — 달별 요약표(trade_month_stats)는 DB 트리거가 같이 지운다. 단지 이력 캐시는 옛 달이 섞여 있어 같이 비운다 */
+const pruneBefore = async (cut, saved) => {
+  const old = [...saved.keys()].filter((id) => { const m = /_(\d{6})$/.exec(id); return m && m[1] < cut; });
+  const yms = [...new Set(old.map((id) => id.slice(-6)))].sort();
+  log(`정리 — ${cut} 전 달 문서 ${old.length.toLocaleString()}개(${yms[0] ?? '-'} ~ ${yms[yms.length - 1] ?? '-'}) 지움 시작`);
+  if (!old.length || !supabaseOn()) return;
+  let docs = 0;
+  for (let i = 0; i < old.length; i += 100) docs += await sbDelete(`cache_docs?collection=eq.${COLLECTION}&id=in.(${old.slice(i, i + 100).map((x) => `"${x}"`).join(',')})`);
+  const phs = await sbDelete('cache_docs?collection=in.(cachePlaceHistory,cachePlaceHistoryV2)');
+  log(`Supabase 달 묶음 ${docs.toLocaleString()}개 · 단지 이력 캐시 ${phs.toLocaleString()}개 지움`);
+};
+
 const main = async () => {
   let db = null;
   /** 문서 이름 → 적어 둔 시각(ms) */
@@ -125,20 +138,15 @@ const main = async () => {
     log(`Supabase 에 있는 달 묶음 ${saved.size.toLocaleString()}개`);
   }
   if (PRUNE_BEFORE && !DRY) {
-    const old = [...saved.keys()].filter((id) => { const m = /_(\d{6})$/.exec(id); return m && m[1] < PRUNE_BEFORE; });
-    const yms = [...new Set(old.map((id) => id.slice(-6)))].sort();
-    log(`정리 — ${PRUNE_BEFORE} 전 달 문서 ${old.length.toLocaleString()}개(${yms[0] ?? '-'} ~ ${yms[yms.length - 1] ?? '-'}) 지움 시작`);
-    // 2026-12-01 — 달 묶음 · 단지 이력 캐시는 Supabase 에만 있다(Firebase 쪽은 옮긴 뒤 지웠다)
-    if (supabaseOn()) {
-      let docs = 0;
-      for (let i = 0; i < old.length; i += 100) docs += await sbDelete(`cache_docs?collection=eq.${COLLECTION}&id=in.(${old.slice(i, i + 100).map((x) => `"${x}"`).join(',')})`);
-      const phs = await sbDelete('cache_docs?collection=in.(cachePlaceHistory,cachePlaceHistoryV2)');
-      log(`Supabase 달 묶음 ${docs.toLocaleString()}개 · 단지 이력 캐시 ${phs.toLocaleString()}개 지움`);
-    }
+    await pruneBefore(PRUNE_BEFORE, saved);
     try { await writeLandingStats(db); } catch (err) { log(`대문 숫자 못 적음 — ${err instanceof Error ? err.message : err}`); }
     await saveJobLog(JOB_ID, { ok: true, label: 'prune', lines: LOG_LINES });
     return;
   }
+
+  // 받기 전 거래 수 — 대문 '지난달 +N'(이번 적재로 늘어난 수)
+  let before = null;
+  if (!DRY) { try { before = Number((await sbLandingStats()).trades) || 0; } catch (err) { log(`받기 전 숫자 못 셈 — ${err instanceof Error ? err.message : err}`); } }
 
   // 대상 지역 · 종류
   const targets = new Map();
@@ -218,7 +226,13 @@ const main = async () => {
     log(`지난 달 채우기 끝 (오늘 최대 호출 ${budget})`);
   }
 
-  if (!DRY) { try { await writeLandingStats(db); } catch (err) { log(`대문 숫자 못 적음 — ${err instanceof Error ? err.message : err}`); } }
+  if (!DRY) {
+    let delta = null;
+    try { if (before != null) delta = (Number((await sbLandingStats()).trades) || 0) - before; } catch { /* 앞 값 그대로 */ }
+    // 3년치만 — 받을 달(이번 달 포함 HISTORY_MONTHS)보다 오래된 달을 지운다(매월 정기, 2026-12-05 사용자)
+    if (KEEP_3Y) { try { await pruneBefore(ymdAgo(HISTORY_MONTHS - 1), saved); } catch (err) { log(`정리 못 함 — ${err instanceof Error ? err.message : err}`); } }
+    try { await writeLandingStats(db, delta); } catch (err) { log(`대문 숫자 못 적음 — ${err instanceof Error ? err.message : err}`); }
+  }
   log(`끝 — Supabase 저장 ${stat.written} · 0건 ${stat.empty} · 실패 ${stat.failed} · 한도 · 미신청 ${stat.quota} · 국토부 호출 ${stat.calls}`);
   failures.forEach((f) => log(`실패 ${f}`));
   writeSummary(stat, per);
