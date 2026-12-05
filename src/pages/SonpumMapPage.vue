@@ -1037,7 +1037,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         </nav>
         <section v-if="locDetail" data-sec="loc" class="smp-d-body">
           <!-- 칸 제목 줄 오른쪽에 점수 · 순위(2026-12-05 사용자 '입지랑 같은 라인에') — 손품조사 입지창(cmp-pop) 표 꼴 -->
-          <div class="smp-d-shr"><h4 class="smp-d-sh">입지</h4><span class="smp-lpv"><b>{{ locDetail.score }}점</b><b v-if="locDetail.rank" class="smp-rkbox">{{ locDetail.rank }}위</b></span></div>
+          <div class="smp-d-shr"><h4 class="smp-d-sh">입지</h4><span class="smp-lpv smp-rkbox"><b>{{ locDetail.score }}점</b><template v-if="locDetail.rank"><i class="smp-rkbar" aria-hidden="true" /><b>{{ locDetail.rank }}위</b></template></span><!-- 점수 · 순위 한 상자, 사이 막대(2026-12-05 사용자) --></div>
           <div class="smp-lptw"><table class="smp-lpt">
             <thead><tr><th>조건</th><th class="smp-l">가장 가까운 곳</th><th class="smp-r">직선거리 · 도보</th><th class="smp-r">점수</th><th class="smp-r">비중</th></tr></thead>
             <tbody><tr v-for="q in locDetail.rows" :key="q.k"><td>{{ q.k }}</td><td class="smp-l">{{ q.place }}<small v-if="q.ratio">{{ q.ratio }}</small></td><td class="smp-r">{{ q.d }}</td><td class="smp-r">{{ q.pt }}</td><td class="smp-r">{{ q.w }}</td></tr></tbody>
@@ -1458,7 +1458,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-c5 col:nth-child(1) { width: 17%; } .smp-c5 col:nth-child(2) { width: 16%; } .smp-c5 col:nth-child(3) { width: 26%; } .smp-c5 col:nth-child(4) { width: 15%; } .smp-c5 col:nth-child(5) { width: 26%; }
 .smp-nkt th, .smp-nkt td { padding-left: 6px; padding-right: 6px; }
 .smp-nkt .smp-nk-h td { padding: 8px 10px 2px; border-bottom: 0; }
-.smp-nk-hl { display: flex; align-items: center; gap: 8px; } .smp-nk-hl b { font-size: 13px; } .smp-nk-st { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; } .smp-nk-mo { font-size: 12px; color: #374151; font-variant-numeric: tabular-nums; } .smp-nk-mo2 { display: inline-block; min-width: 4em; text-align: right; }   /* 보유추정 칩 + 개월(두 자리까지 자리 잡음) — 오른쪽 끝에 붙여 줄마다 칩 자리 같게 */
+.smp-nk-hl { display: flex; align-items: center; gap: 8px; } .smp-nk-hl b { font-size: 13px; } .smp-nk-st { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; } .smp-nk-mo { font-size: 12px; color: #374151; font-variant-numeric: tabular-nums; } .smp-nk-mo2 { display: inline-block; min-width: 4em; text-align: left; }   /* 보유추정 칩 + 개월(두 자리까지 자리 잡음) — 오른쪽 끝에 붙여 줄마다 칩 자리 같게 */
 .smp-nk-bar { width: 1px; height: 12px; background: #d5dbe6; } .smp-nk-bid { font-size: 13px; color: #374151; }   /* 사건번호 | 응찰 인원 */
 .smp-nkt .smp-nk-m td { padding-top: 6px; padding-bottom: 6px; border-bottom: 0; white-space: nowrap; }
 .smp-nkt .smp-nk-s td { padding: 0 10px 10px; text-align: left; font-size: 12px; color: #6b7280; white-space: normal; word-break: keep-all; }
@@ -1475,6 +1475,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-lpv { display: inline-flex; align-items: baseline; gap: 6px; text-align: right; font-size: 14px; color: #374151; }
 .smp-rkbox { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; background: #eef4ff; color: #2b6df3; font-size: 14px !important; font-weight: 800; }   /* 입지 순위 강조 — 같은 줄 상자(2026-12-05 사용자) */   /* 표 위 오른쪽 끝 맞춤 */   /* 입지점수 · 순위 — 표 위, 숫자 굵게(12-03 사용자) */
 .smp-lpv b { font-size: 16px; font-weight: 800; color: #111827; }
+.smp-lpv.smp-rkbox { gap: 8px; align-items: center; height: 26px; padding: 0 10px; } .smp-lpv.smp-rkbox b { font-size: 14px; color: #2b6df3; } .smp-rkbar { width: 1px; height: 12px; background: #b9cdf6; }   /* 점수 · 순위 같은 크기 */
 .smp-lps small { color: #6b7280; font-size: 12px; }
 /* 옮겨 온 손품조사 칸 — 좁은 판에 맞춘다 */
 .smp-slot :deep(.adp-dm-block.boxed), .smp-slot :deep(.adp-mkt-block) { margin: 0; padding: 0; border: 0; box-shadow: none; background: transparent; }
