@@ -9339,7 +9339,7 @@ span.cal-day.has { cursor: help; }
     try { localStorage.setItem(DS_KEY, JSON.stringify(DS)); } catch (e) { /* 이 창에서만 */ }
   }
   /* 즉시수집(2026-12-05 사용자) — 마이 일을 정해진 시각 전에 지금. 오늘 이미 받은 일은 마이가 알리기만 한다. 명세서는 사건마다 요청 칸이 따로 */
-  const dcNowBtn = (j, can) => (j.now ? `<button type="button" class="dc-spec dc-now" data-act="ag-cmd" data-v="${j.now}" ${can ? '' : 'disabled'} title="${can ? '지금 받기' : 'MyAgent가 켜져 있고 쉬고 있을 때 누를 수 있습니다'}">즉시수집</button>` : '');
+  const dcNowBtn = (j, can) => (j.now ? `<button type="button" class="dc-spec dc-now" data-act="ag-cmd" data-v="${j.now}" ${can ? '' : 'disabled'} title="${can ? (j.now === 'schednow' ? '다음 10곳 · 응찰 포함' : '지금 받기') : 'MyAgent가 켜져 있고 쉬고 있을 때 누를 수 있습니다'}">즉시수집</button>` : '');
   function agSchedHtml(st, busy, pr, now, canNow) {
     const rep = Array.isArray(st.report) ? st.report : [];
     const today = agIso(now);
