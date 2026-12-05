@@ -944,10 +944,10 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           <div class="smp-desc smp-desc-b"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg><span>{{ descText }}</span></div>
           <p v-if="!askGroups.length" class="smp-msg">호가 자료를 불러오는 중입니다…</p>
           <div v-for="g in askGroups" :key="g.label" class="smp-ask-g">
-            <div class="smp-ask-h"><span class="smp-ref">참고</span><b>{{ g.label }}</b><span class="smp-rowctl">행<button type="button" :disabled="!g.canMinus" @click="g.minus">−</button><button type="button" :disabled="!g.canPlus" @click="g.plus">＋</button></span></div>
+            <div class="smp-ask-h"><span class="smp-ref">참고</span><b>{{ g.label }}</b><span class="smp-rowctl"><button type="button" :disabled="!g.canMinus" @click="g.minus">−</button><button type="button" :disabled="!g.canPlus" @click="g.plus">＋</button></span></div>
             <div v-for="r in g.rows" :key="r.i" class="smp-ask-r">
               <label class="smp-ask-a"><span>호가</span><input type="text" :value="r.ask" placeholder="입력" aria-label="매매호가(저가)" @change="r.setAsk"></label>
-              <span class="smp-ask-p"><small>평단</small> {{ r.unit }}</span>
+              <span class="smp-ask-p"><small>전용단가</small> {{ r.unit }}</span>
               <label class="smp-ask-m"><input type="text" :value="r.area" placeholder="입력" aria-label="전용면적" @change="r.setArea"><span>{{ areaUnit === 'py' ? '평' : '㎡' }}</span></label>
               <span class="smp-ask-d"><!-- 경매빌라 이름 글은 뺐다(2026-12-06 사용자) --><input type="text" :value="r.addr" :placeholder="g.sim ? '주소 입력' : '동 · 층 · 호 입력'" aria-label="주소" @change="r.setAddr"><button type="button" class="smp-ab smp-p" title="부동산플래닛" @click="r.goP">P</button><button type="button" class="smp-ab smp-n" title="네이버 부동산" @click="r.goN">N</button></span>
               <!-- 실거래 칩 · 내용은 뺐다 — 지도 박스를 누르면 상세에서 본다(2026-12-06 사용자) -->
@@ -955,7 +955,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             </div>
           </div>
           <div v-if="agency" class="smp-call">
-            <div class="smp-ask-h"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2b4fd8" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg><b>부동산 유선상담</b><span class="smp-rowctl"><button type="button" class="smp-mini" @click="detEngine?.openAgencyBook()">업체정보</button>행<button type="button" @click="detEngine?.removeLastAgencyRow()">−</button><button type="button" @click="detEngine?.addAgencyRow()">＋</button></span></div>
+            <div class="smp-ask-h"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2b4fd8" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg><b>부동산 유선상담</b><span class="smp-rowctl"><button type="button" class="smp-mini" @click="detEngine?.openAgencyBook()">업체정보</button><button type="button" @click="detEngine?.removeLastAgencyRow()">−</button><button type="button" @click="detEngine?.addAgencyRow()">＋</button></span></div>
             <div class="smp-agency"><AgencyTable :rows="agency.rows" :min-rows="agency.min" :hide-note="true" :compact="true" :near-addr="agency.near" @change="detEngine?.persistSoon()" @remove="(i: number) => detEngine?.removeAgencyRow(i)" /></div>
           </div>
         </section>
@@ -1385,7 +1385,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-ccm { padding: 7px 6px; background: #f7f9fc; }
 .smp-ccq { padding: 4px 6px; border-top: 1px solid #eef1f6; display: flex; align-items: center; }
 .smp-red { color: #e03131; }
-.smp-ccq.smp-ccv input { width: 82px; height: 26px; box-sizing: border-box; border: 1px solid #e03131; border-radius: 6px; text-align: right; font-family: inherit; font-size: 13px; font-weight: 800; color: #e03131; padding: 0 6px; }
+.smp-ccq.smp-ccv input { width: 104px; height: 28px; box-sizing: border-box; border: 1px solid #e03131; border-radius: 6px; text-align: right; font-family: inherit; font-size: 13px; font-weight: 800; color: #e03131; padding: 0 6px; }
 .smp-ccnote { grid-column: span 4; padding: 4px 6px 4px 32px; border-top: 1px solid #eef1f6; display: flex; align-items: center; gap: 8px; }
 .smp-ccnote b { flex: none; color: #374151; }
 .smp-ccnote input { flex: 1 1 auto; min-width: 0; height: 26px; box-sizing: border-box; border: 1px solid #e3e8f0; border-radius: 6px; padding: 0 6px; font-family: inherit; font-size: 12px; }
@@ -1398,7 +1398,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-rowctl { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #6b7280; }
 .smp-rowctl > button:not(.smp-mini) { width: 24px; height: 24px; border: 1px solid #d5dbe6; border-radius: 6px; background: #fff; cursor: pointer; font-family: inherit; }
 .smp-rowctl > button:disabled { color: #c3c9d4; cursor: default; }
-.smp-ask-r { display: grid; grid-template-columns: 150px minmax(0, 1fr) 96px; grid-template-areas: 'a p m' 'd d d' 't t t' 'e e e'; gap: 4px 6px; align-items: center; padding: 6px 8px; border: 1px solid #e3e8f0; border-radius: 8px; background: #fff; font-size: 12px; }
+.smp-ask-r { display: grid; grid-template-columns: 150px minmax(0, 1fr) 96px; grid-template-areas: 'a p m' 'd d d' 'e e e'; gap: 4px 6px; align-items: center; padding: 6px 8px; border: 1px solid #e3e8f0; border-radius: 8px; background: #fff; font-size: 12px; }
 .smp-ask-a, .smp-ask-m { display: flex; align-items: center; gap: 4px; height: 26px; box-sizing: border-box; border: 1px solid #d5dbe6; border-radius: 5px; padding: 0 6px; background: #fff; min-width: 0; cursor: text; }
 .smp-ask-a { grid-area: a; } .smp-ask-m { grid-area: m; }
 .smp-ask-a > span, .smp-ask-m > span { flex: none; font-size: 12px; color: #6b7280; }
@@ -1408,6 +1408,16 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-ask-p small { font-size: 12px; color: #6b7280; }
 .smp-ask-d { grid-area: d; display: flex; align-items: center; gap: 4px; min-width: 0; }
 .smp-agency :deep(.adp-mkt-input), .smp-agency :deep(input), .smp-agency :deep(select), .smp-agency :deep(.adp-agency-trigger) { border-radius: 6px !important; }   /* 유선상담 칸도 둥근 모서리 */
+/* 호가 칸 넓게 · 간격 일정(2026-12-06 사용자 '빡빡해') — 높이 32, 간격 8 */
+.smp-ask-g { gap: 8px !important; }
+.smp-ask-r { gap: 8px !important; padding: 10px !important; }
+.smp-ask-a, .smp-ask-m, .smp-ask-d input, .smp-ask-e { height: 32px !important; border-radius: 6px !important; }
+.smp-ask-d { gap: 6px !important; } .smp-ask-d .smp-ab { width: 32px !important; height: 32px !important; }
+.smp-agency :deep(.adp-agency-line) { gap: 8px; } .smp-agency :deep(.adp-agency-line) { align-items: center !important; } .smp-agency :deep(.adp-agency-tel), .smp-agency :deep(.adp-agency-tel .adp-mkt-input) { height: 32px !important; }
+.smp-agency :deep(.adp-agency-line + .adp-agency-line) { margin-top: 8px !important; padding-top: 8px !important; }
+.smp-agency :deep(.adp-mkt-input), .smp-agency :deep(.adp-agency-trigger) { height: 32px !important; font-size: 13px !important; }   /* 글자 하한 12 넘게 */
+.smp-agency :deep(.adp-agency-trigger) { justify-content: center; position: relative; } .smp-agency :deep(.adp-agency-trigger .txt) { flex: 1 1 auto; text-align: center; } .smp-agency :deep(.adp-agency-trigger .caret) { position: absolute; right: 8px; }   /* 고른 값 가운데 */
+.smp-agency :deep(.adp-agency-call) ~ input, .smp-agency :deep(input[inputmode="tel"]) { padding-right: 28px !important; }
 .smp-ask-hd { flex: none; font-style: normal; font-size: 12px; font-weight: 700; color: #374151; }
 .smp-ask-d input { flex: 1 1 auto; min-width: 0; height: 26px; box-sizing: border-box; border: 1px solid #d5dbe6; border-radius: 5px; padding: 0 6px; font-family: inherit; font-size: 12px; }
 .smp-ab { flex: none; width: 26px; height: 22px; border: 1px solid #dde3ee; border-radius: 6px; background: #fff; font-family: inherit; font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer; }
