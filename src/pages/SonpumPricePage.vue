@@ -267,7 +267,7 @@ const enrichNow = async (id: number) => {
     progress.value = { ...progress.value, done: Math.min(progress.value.total, progress.value.done + got.done) }; got.done = 0;
   };
   const soon = () => { if (!flushTimer) flushTimer = window.setTimeout(flush, 500); };
-  const missing = lots.filter(([j]) => !(j in spots.value));
+  const missing = sggOnly.value ? [] : lots.filter(([j]) => !(j in spots.value));   // 시군구 전체 — 건물 위치는 찾지 않는다(동 카드로 본다)
   progress.value = { done: 0, total: missing.length };
   await limit(missing, 8, async ([j, umd]) => {
     const p = await geocodeAddress(lotAddr(umd, j), { quick: true }).catch(() => null);
@@ -279,7 +279,7 @@ const enrichNow = async (id: number) => {
   // 위치는 다 받은 즉시 한 번 남긴다 — 공시가 · 엘베를 받다가 화면을 떠나도 다음엔 위치를 처음부터 다시 찾지 않게
   if (missing.length) void browserCachePut(lotKey(), { at: Date.now(), spots: spots.value, elevs: elevs.value, units: units.value } satisfies LotCache);
   // 공시가 · 엘베는 가장 넓은 반경(1km) 안 지번만 — 브이월드 · 건축물대장 한도를 아낀다
-  const near = lots.filter(([j]) => (squash(j) === squash(lot.value) || (distOf(j) ?? Infinity) <= RADII[RADII.length - 1])
+  const near = sggOnly.value ? [] : lots.filter(([j]) => (squash(j) === squash(lot.value) || (distOf(j) ?? Infinity) <= RADII[RADII.length - 1])
     && (!(j in units.value) || !(j in elevs.value)));
   await limit(near, 4, async ([j, umd]) => {
     if (!(j in units.value) && r.bCode10) got.units[j] = await fetchApartUnits(r.bCode10, j).catch(() => []);
@@ -883,6 +883,8 @@ const sfSet = (v: SearchFilter) => {
 const sfSimRange = (s: number) => { const c = simCond(s, me.value); return { area: [c.mMin, c.mMax] as [number, number], year: [c.yMin, c.yMax] as [number, number] }; };
 /** 반경 '동전체' — 받아 둔 이 동 거래 전부(거리로 거르지 않는다). 시세예측 빌라만 */
 const DONG = -1;
+/** 지역으로 · 시군구만(동 안 고름) — 건물 위치는 찾지 않고(수천 곳이라 느리다) 지도는 동 카드로 본다 */
+const sggOnly = computed(() => !!props.dongOnly && !!region.value && !region.value.dong);
 const isDong = computed(() => radius.value === DONG);
 const sfRadii = computed(() => [...RADII.map((r) => [r, radText(r)] as const), ...(mkV.value ? [[DONG, '동전체'] as const] : [])]);
 const AREA_MIN = 20; const AREA_MAX = 150;
@@ -1677,7 +1679,7 @@ watch(kTools, (t) => {
 });
 const fitMap = () => {
   const m = mySpot.value;
-  if (mv && m) mv.fitRadius(m, radius.value === DONG ? 1000 : radius.value);
+  if (mv && m) mv.fitRadius(m, sggOnly.value ? 4000 : radius.value === DONG ? 1000 : radius.value);   // 시군구 전체 — 구 축척(동 카드가 보이게)
 };
 const ensureMap = async () => {
   await nextTick();
@@ -1920,7 +1922,7 @@ watch(fs, async (on) => {
   if (on) window.addEventListener('keydown', onFsKey); else window.removeEventListener('keydown', onFsKey);
   await nextTick();
   // 칸 크기가 바뀌었으니 지도를 다시 재고, 반경이 다 보이게
-  [0, 120, 400].forEach((ms) => window.setTimeout(() => { mv?.relayout(); const m = mySpot.value; if (mv && m && !focus.value) mv.fitRadius(m, radius.value === DONG ? 1000 : radius.value); }, ms));
+  [0, 120, 400].forEach((ms) => window.setTimeout(() => { mv?.relayout(); const m = mySpot.value; if (mv && m && !focus.value) mv.fitRadius(m, sggOnly.value ? 4000 : radius.value === DONG ? 1000 : radius.value); }, ms));
 }, { immediate: true });
 onBeforeUnmount(() => { window.removeEventListener('keydown', onFsKey); if (fs.value) document.documentElement.style.overflow = ''; });
 onBeforeUnmount(() => { window.removeEventListener('resize', onResize); runId += 1; mv?.destroy(); mv = null; window.clearTimeout(saveTimer); window.clearTimeout(undoTimer); });
@@ -1974,7 +1976,7 @@ if (props.shell && engineSink) {
     <!-- 붙는 머리가 시세분석 상자 밖(호실 예상가 · 호가매물)까지 이어 붙을 때 — 빠진 자리를 같은 높이로 받친다 -->
     <div v-if="estFix" class="zone-ph" :style="{ height: `${estFix.h}px` }" aria-hidden="true" />
     <div ref="zoneEl" class="zone zone-est" :style="estFix ? estFix.style : undefined">
-      <div class="zone-h"><span class="pa-tag">결론</span><h3>{{ aucTab ? '낙찰분석' : dongOnly ? `${region?.dong ?? ''} 시세` : webEmbed ? '이 물건 매도가 예상' : '이 물건 실거래가 예상' }}</h3>
+      <div class="zone-h"><span class="pa-tag">결론</span><h3>{{ aucTab ? '낙찰분석' : dongOnly ? `${region?.dong || region?.sigungu || ''} 시세` : webEmbed ? '이 물건 매도가 예상' : '이 물건 실거래가 예상' }}</h3>
         <span :class="['bar-desc', { hi: webEmbed }]"><svg v-if="webEmbed" class="flt" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z" /></svg>{{ regionText || '지역 확인 중' }}{{ aucTab ? `${isDong ? ` 전체 · 최근 ${perShown}` : ` · 반경 ${radText(radius)} · 최근 ${perShown}`} · ${aucStat.n.toLocaleString('ko-KR')}건` : dongOnly ? ` 전체 · ${perShown}` : webEmbed ? `${isDong ? ' 전체' : ` · 반경 ${radText(radius)}`} · ${perShown} · ${(view?.n ?? 0).toLocaleString('ko-KR')}건` : '' }} · {{ KIND_LABEL[kind] }} {{ aucTab ? '낙찰' : '실거래' }}</span>
         <span class="pa-load-r">
           <span v-if="progress.total && progress.done < progress.total" class="prog">위치 찾는 중 {{ progress.done }} / {{ progress.total }}</span>

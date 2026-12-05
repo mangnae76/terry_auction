@@ -185,10 +185,9 @@ const runUni = async () => {
     return;
   }
   if (!district.value) return;
-  if (dong.value) {
-    regionQ.value = { address: [sido.value, district.value.label, dong.value].filter(Boolean).join(' '), kind: kind.value, months: periodMonths.value, at: Date.now(), dong: dong.value };
-    try { localStorage.setItem(REGION_Q_KEY, JSON.stringify(regionQ.value)); } catch { /* 그만 */ }
-  }
+  // 동을 안 골라도 시군구 전체로(2026-12-05 사용자 '시군구만 선택해서도 데이터 보이게')
+  regionQ.value = { address: [sido.value, district.value.label, dong.value].filter(Boolean).join(' '), kind: kind.value, months: periodMonths.value, at: Date.now(), dong: dong.value || '' };
+  try { localStorage.setItem(REGION_Q_KEY, JSON.stringify(regionQ.value)); } catch { /* 그만 */ }
   // 어느 탭에서 조회하든 수요분석 자료도 같은 조건으로 — 실거래분석에서 2년으로 조회해도 수요분석은 1년 314건 그대로였다(2026-11-30 사용자: 조회가 의도)
   await load();
 };

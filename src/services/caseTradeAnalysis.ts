@@ -236,7 +236,8 @@ export const analyzeAddress = async (
     return {
       ...empty,
       rows: pickHere(rows, { umdNm: overrides.umdNm ?? hit.region?.dong, lot, name }),
-      dongRows: dong ? rows.filter((r) => squash(r.umdNm) === dong) : [],
+      // 동을 안 고른 지역으로 조회(시군구만, 2026-12-05 사용자) — 시군구 전체
+      dongRows: dong ? rows.filter((r) => squash(r.umdNm) === dong) : overrides.dongOnly ? rows : [],
       allRows: rows,
       scanned: rows.length,
       missedMonths: data.missedMonths,
