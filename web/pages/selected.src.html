@@ -860,6 +860,7 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
 .dc .dc-bar i { display: block; height: 100%; background: var(--blue); border-radius: 3px; transition: width .3s; }
 .dc .dc-n { margin-top: 4px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dc .dc-acts { display: flex; gap: 6px; }
+.dc .dc-prog { margin-top: 6px; } .dc .dc-prog-bar { height: 6px; border-radius: 3px; background: #edf0f5; overflow: hidden; } .dc .dc-prog-bar i { display: block; height: 100%; background: var(--blue); border-radius: 3px; } .dc .dc-prog small { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; } .dc .dc-prog small b { color: var(--text); font-weight: 800; }   /* 저장 칸 진행률 — 전체 중 쌓인 비율 */
 .dc .dc-mai.dc-mai-ag { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; }   /* 마이 — 막대를 줄이고 오늘 요약 칸을 브라우저열기 왼쪽에(2026-12-05) */
 .dc .dc-sum { min-width: 0; padding-left: 16px; border-left: 1px solid var(--line, #e3e8f0); }   /* 칸막이 */
 .dc .dc-sum .dc-what b { color: var(--text); font-weight: 800; } .dc .dc-sum .dc-what b.bad { color: #e03131; }
@@ -9647,7 +9648,7 @@ span.cal-day.has { cursor: help; }
   const PD_GRPS = [['auto', '자동', 'GitHub가 정해진 시간에 받습니다 · 5분마다 새로 봅니다'], ['todo', '자동화할것', '지금은 손으로 · 준비중 · 신청필요'], ['view', '볼때만', '화면 열 때 그 자리만 받음 · 미리 받지 않음'], ['once', '한번받음', '미리 계산해 둠 · 다시 받지 않음']];
   const PD_SIDO = [['11', '서울'], ['28', '인천'], ['41', '경기']];
   const PD_BLD_ALL = { 11: 467, 28: 258, 41: 2006 };   /* jobs/trade-nightly/bld-dongs.json 시도별 동 수 */
-  const PD = { at: 0, busy: false, run: {}, log: {}, bld: null, trade: null, zone: null, err: {} };
+  const PD = { at: 0, busy: false, run: {}, log: {}, bld: null, trade: null, zone: null, pre: null, err: {} };
   const PD_KEY = 'ta.web.public.tab';
   const PD_TABS = [['trade', '실거래'], ['bld', '건축물대장'], ['zone', '상권']];
   const PL = {
@@ -9683,10 +9684,11 @@ span.cal-day.has { cursor: help; }
     });
     const bld = (async () => { try { if (T && T.bldDongProgress) PD.bld = await T.bldDongProgress(); } catch (e) { PD.bld = null; } })();
     const trade = (async () => { try { if (T && T.tradeMonthProgress) PD.trade = await T.tradeMonthProgress([...new Set(pdTradeSidos().map((x) => x.pre))]); } catch (e) { PD.trade = null; } })();
+    const pre = (async () => { try { if (T && T.preloadProgress) PD.pre = await T.preloadProgress(); } catch (e) { PD.pre = null; } })();
     /* 상권 — DB(tradeClusters, 매달 GitHub) 먼저 · 없으면 사이트 파일(2026-12-05) */
     const zone = Promise.all(PD_SIDO.map(([sd, nm]) => (T && T.tradeZoneInfo ? T.tradeZoneInfo(sd) : Promise.resolve(null)).catch(() => null)
       .then((x) => ({ sido: nm, sd, file: x && x.src === 'DB' ? 'DB(tradeClusters)' : `trade-clusters-${sd}.json`, n: x ? x.n : null, at: (x && x.at) || '-' })))).then((rows) => { PD.zone = rows; });
-    Promise.all([...jobs, bld, trade, zone]).finally(() => { PD.busy = false; pdPaint(); });
+    Promise.all([...jobs, bld, trade, zone, pre]).finally(() => { PD.busy = false; pdPaint(); });
   }
   const pdKst = (iso) => (iso ? agIso(new Date(iso).getTime() + 9 * 3600000 + new Date().getTimezoneOffset() * 60000) : '');   /* 한국 날짜 */
   /* 실행 기록 마지막 줄 — 'HH:MM:SS ' 떼고, 끝 · 멈춤 줄을 먼저 */
@@ -9774,7 +9776,7 @@ span.cal-day.has { cursor: help; }
     const rep = j.note ? `<span class="dc-no">${esc(j.note)}</span>` : esc(line);   /* 정해 둔 것(DB 안 넣음 등)은 빨간 글로 · 까닭까지(2026-12-04 사용자) */
     if (j.note) tip = j.note;
     /* 즉시수집 — GitHub 실행 화면을 새 창으로(웹에서 바로 돌리려면 서버에 GitHub 열쇠가 필요해 보류, 2026-12-05). 그 화면에서 Run workflow */
-    return `<tr class="${cls}"><td>${time}</td><td><b class="dc-job">${j.job}</b>${dcSpecBtn(j)}<small class="dc-scope">${j.scope}</small>${dcUse(j)}</td><td>${dcStore(j)}<small class="dc-scope">${j.storeSub}</small></td><td><div class="dc-st">${chip}<span class="dc-pg">${esc(g)}</span></div></td><td class="dc-rep" title="${esc(tip || line)}">${rep}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;
+    return `<tr class="${cls}"><td>${time}</td><td><b class="dc-job">${j.job}</b>${dcSpecBtn(j)}<small class="dc-scope">${j.scope}</small>${dcUse(j)}</td><td>${dcStore(j)}<small class="dc-scope">${j.storeSub}</small>${pdProg(j)}</td><td><div class="dc-st">${chip}<span class="dc-pg">${esc(g)}</span></div></td><td class="dc-rep" title="${esc(tip || line)}">${rep}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;
   }
   /* 묶음은 상자 탭으로(2026-12-04 사용자 '탭으로 나눠') — 수집목록과 같은 폴더 꼴 탭, 고른 탭은 이 브라우저에 남긴다 */
   const PDG_KEY = 'ta.web.public.grp';
@@ -9802,6 +9804,17 @@ span.cal-day.has { cursor: help; }
     return `<section class="dc-card dc-mai" aria-label="공공데이터 수집"><div class="dc-who"><span class="dc-dot ${tone}" aria-hidden="true"></span><span class="dc-name">공공데이터 수집</span>${chip}</div>`
       + `<div class="dc-now" role="status" aria-live="polite"><div class="dc-what"><span>오늘</span>완료 <b>${n('ok')}</b> · 진행중 <b>${n('run')}</b> · 멈춤 <b>${n('bad')}</b>${stops ? ` · ${esc(stops)}` : ''}</div><div class="dc-n">자동 일 ${live.length}개(GitHub) 기준 · ${when} 확인</div></div>`
       + `<div class="dc-acts"><button type="button" class="ag-btn" data-act="pd-refresh" ${PD.busy ? 'disabled' : ''}>새로고침</button></div></section>`;
+  }
+  /* 저장 칸 진행률 막대 — 받아야 할 전체 중 지금까지 쌓인 비율(하루 몫 아님, 2026-12-06 사용자) */
+  function pdProg(j) {
+    let got = null; let all = 0; let unit = '';
+    if (j.k === 'trade' && PD.trade) { const xs = pdTradeSidos(); got = xs.reduce((a, x) => a + (PD.trade[x.pre] || 0), 0); all = xs.reduce((a, x) => a + x.sgg * PD_TRADE_MONTHS * PD_TRADE_KINDS, 0); unit = '달 묶음'; }
+    else if (j.k === 'bld' && PD.bld) { got = PD_SIDO.reduce((a, [sd]) => a + (PD.bld.got[sd] || 0), 0); all = Object.values(PD_BLD_ALL).reduce((a, b) => a + b, 0); unit = '곳'; }
+    else if (j.k === 'prekapt' && PD.pre && PD.pre.kapt != null) { got = PD.pre.kapt; all = 256; unit = '시군구'; }
+    else if (j.k === 'zone' && PD.pre && PD.pre.zone != null) { got = PD.pre.zone; all = 3; unit = '시도'; }
+    if (got == null || !all) return '';
+    const pct = Math.min(100, Math.floor((got / all) * 100));
+    return `<div class="dc-prog" title="${got.toLocaleString('ko-KR')} / ${all.toLocaleString('ko-KR')}${unit}"><div class="dc-prog-bar"><i style="width:${pct}%"></i></div><small><b>${pct}%</b> · ${got.toLocaleString('ko-KR')}/${all.toLocaleString('ko-KR')}${unit}</small></div>`;
   }
   function pdRows(tab) {
     if (tab === 'trade') {

@@ -50,3 +50,13 @@ export const tradeMonthProgress = async (prefixes: string[]): Promise<Record<str
   }
   return Object.keys(got).length ? got : null;
 };
+
+/** 공공데이터 탭 진행률(2026-12-06 사용자 '전체 중 몇 % 받았나') — K-apt 는 다 받은 시군구(done) 수, 상권은 받은 시도 수 */
+export const preloadProgress = async (): Promise<{ kapt: number | null; zone: number | null }> => {
+  const sb = await getSupabase(); if (!sb) return { kapt: null, zone: null };
+  const [k, z] = await Promise.all([
+    sb.from('cache_docs').select('id', { count: 'exact', head: true }).eq('collection', 'kaptSgg').filter('payload->>done', 'eq', 'true'),
+    sb.from('cache_docs').select('id', { count: 'exact', head: true }).eq('collection', 'tradeClusters'),
+  ]);
+  return { kapt: k.error ? null : Number(k.count) || 0, zone: z.error ? null : Number(z.count) || 0 };
+};
