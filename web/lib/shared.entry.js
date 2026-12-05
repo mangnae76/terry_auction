@@ -95,6 +95,7 @@ export {
   stationItems500mOf, naverMapUrl, stripDistanceFromName,
 } from '../../src/services/locationInfo';
 export { fetchNearbyEnvironment } from '../../src/services/kakaoNearby';
+export { complexNearbyOf } from '../../src/services/complexCompare';   // 물건 상세 주변환경도 입지비교와 같은 저장(브라우저 30일 · DB 30일, 2026-12-05)
 export { geocodeAddress } from '../../src/services/routeOptimizer';
 /* 경매사례 지도 — 손품조사 시세분석과 같은 지도 · 거리 · 엘베(건축물대장) */
 export { createMapView } from '../../src/services/mapView';

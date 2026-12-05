@@ -7845,8 +7845,10 @@ span.cal-day.has { cursor: help; }
     const a = detailOf(it); const addr = a.roadAddress || a.address; if (!addr || !CLOUD.T) return;
     CLOUD.nearbyBusy = id; renderItem();
     try {
-      const point = await CLOUD.T.geocodeAddress(addr);
-      if (point) CLOUD.nearby.set(id, await CLOUD.T.fetchNearbyEnvironment(point.lat, point.lng, 1000));
+      /* 입지비교와 같은 저장 길(이 브라우저 30일 → DB 30일 → 카카오) — 한 번 본 주소는 다시 부르지 않는다(2026-12-05). 상권 칸은 입지비교 전용이라 뺀다 */
+      const r = CLOUD.T.complexNearbyOf ? await CLOUD.T.complexNearbyOf(addr) : null;
+      if (r && r.env) { const { tradeZone, ...env } = r.env; CLOUD.nearby.set(id, env); }
+      else { const point = await CLOUD.T.geocodeAddress(addr); if (point) CLOUD.nearby.set(id, await CLOUD.T.fetchNearbyEnvironment(point.lat, point.lng, 1000)); }
     } catch (e) { console.error('[Nearby]', e); }
     finally { CLOUD.nearbyBusy = ''; if (S.route === 'item' && S.itemId === id) renderItem(); }
   }
@@ -9578,21 +9580,22 @@ span.cal-day.has { cursor: help; }
     { grp: 'todo', st: '준비중', time: '준비중', keep: '쓰임  학원가 도형 · 학원 수(파일)\n카카오  입지 거리 계산용이라 따로', dup: '학원 — 입지 주변 시설 검색(카카오 학원)과 겹침', job: '학원가(소상공인 학원)', scope: '파일 만들기 전', store: '사이트 파일', storeSub: '만들기 전' },
     { grp: 'todo', st: '준비중', time: '받음', tsub: 'DB 넣기 전', dup: '학교 · 공원 · 정류장 — 입지 주변 시설 검색(카카오)과 겹침', job: '입지 시설(학교 · 공원 · 버스정류장)', scope: '전국 파일', store: '이 PC 파일', storeSub: 'DB 넣기 전' },
     { grp: 'todo', st: '신청필요', time: '신청필요', dup: '좌표 — 주소 → 좌표(카카오)와 겹침', job: '지번 위치(위치정보요약DB)', scope: '본인인증 신청 뒤', store: 'DB(Supabase)', storeSub: '신청 뒤' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', keep: '쓰임  호실별 공시가격(허그 전세가)\n건축HUB  공급면적용 · 칸이 달라 둘 다 필요', dup: '호실 · 전용면적 — 공급면적 호실별 전유공용(건축HUB)과 겹침', job: '공시가격 호실 목록(브이월드)', use: '저가매수 허그 전세가 · 경매지번', scope: '건물 열 때 하나씩', store: 'DB(Supabase)', storeSub: '건물마다 · 브라우저 사본' },
+    { grp: 'view', st: '볼때만', time: '볼 때만', keep: '쓰임  호실별 공시가격(허그 전세가)\n건축HUB  공급면적용 · 칸이 달라 둘 다 필요', dup: '호실 · 전용면적 — 공급면적 호실별 전유공용(건축HUB)과 겹침', job: '공시가격 호실 목록(브이월드)', use: '저가매수 허그 전세가 · 경매지번', scope: '건물 열 때 하나씩', store: 'DB(Supabase)', storeSub: '1년 · 브라우저 1년' },
     { grp: 'once', st: '완료', time: '미리 계산', job: '경사도', scope: '인천 내륙 · 부천 · 시흥 · 안산만 · 칸 약 120m · 12-02 계산', store: 'DB(Supabase)', storeSub: '미리 계산한 칸 357장' },
     /* 볼 때만 받는 공공 · 외부 API 도 다 적는다(2026-12-04 사용자 '다 넣어') */
-    { grp: 'view', st: '볼때만', time: '볼 때만', keep: '쓰임  호실별 공급면적\n브이월드  공시가격용 · 칸이 달라 둘 다 필요', dup: '호실 · 전용면적 — 공시가격 호실 목록(브이월드)과 겹침', job: '공급면적 호실별 전유공용(건축HUB)', scope: '건물 열 때 하나씩', store: 'DB(Supabase)', storeSub: '건물마다' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', note: 'DB 안 넣음 — 서울 · 인천 · 경기 다 받으면 수 GB · 브이월드 호출 10만 번 넘음. 본 곳만 브라우저 30일(12-02 결정)', keep: '쓰임  지도 노후도 칠하기(필지 도형)\n대장 · 실거래  도형이 없어 대신 못 씀', dup: '건물 연도 — 건축물대장 연식 · 실거래 건축년도와 겹침', job: '노후도 필지 · 건물 연도(브이월드)', scope: '지도 노후도 켤 때', store: '브라우저', storeSub: 'DB 없음' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', job: '동 경계 · 필지 · 지적도(브이월드)', scope: '지도 볼 때', store: 'DB(Supabase)', storeSub: '동 경계 180일 · 브라우저 30일' },
+    { grp: 'view', st: '볼때만', time: '볼 때만', keep: '쓰임  호실별 공급면적\n브이월드  공시가격용 · 칸이 달라 둘 다 필요', dup: '호실 · 전용면적 — 공시가격 호실 목록(브이월드)과 겹침', job: '공급면적 호실별 전유공용(건축HUB)', scope: '건물 열 때 하나씩', store: 'DB(Supabase)', storeSub: '1년 · 브라우저 저장 안 함' },
+    { grp: 'view', st: '볼때만', time: '볼 때만', note: 'DB 안 넣음 — 서울 · 인천 · 경기 다 받으면 수 GB · 브이월드 호출 10만 번 넘음. 본 곳만 브라우저 30일(12-02 결정)', keep: '쓰임  지도 노후도 칠하기(필지 도형)\n대장 · 실거래  도형이 없어 대신 못 씀', dup: '건물 연도 — 건축물대장 연식 · 실거래 건축년도와 겹침', job: '노후도 필지 · 건물 연도(브이월드)', scope: '지도 노후도 켤 때', store: '브라우저', storeSub: '30일 · DB 없음' },
+    { grp: 'view', st: '볼때만', time: '볼 때만', job: '동 경계 · 필지 · 지적도(브이월드)', scope: '지도 볼 때', store: 'DB(Supabase)', storeSub: '동 경계 180일 · 브라우저 30일 · 필지 저장 안 함' },
     { grp: 'view', st: '볼때만', time: '필요할 때', keep: '쓰임  화면 지역 고르기 · 최신 행정구역\n동 목록 파일  적재용 고정 목록이라 따로', dup: '동 목록 — 건축물대장 동 목록 파일과 겹침', job: '법정구역 목록 시군구 · 동(브이월드)', scope: '지역 고를 때', store: 'DB(Supabase)', storeSub: '180일 · 브라우저 30일' },
     /* 브이월드는 해외(GitHub)에서 부르면 520 — 동 경계 · 중개업 미리 받기는 걷고 볼 때만(2026-12-05) */
-    { grp: 'view', st: '볼때만', time: '볼 때만', keep: '쓰임  입지 점수 거리 계산(볼 때만)\n공공 파일  DB 넣기 전 · 합칠지는 그때 결정', dup: '학교 · 공원 · 정류장 — 입지 시설(공공 파일) · 학원 — 학원가와 겹침', job: '입지 주변 시설 검색(카카오)', scope: '입지 열 때 · 역 · 학교 · 학원 등', store: 'DB(Supabase)', storeSub: '입지비교 단지 30일 · 브라우저 30일' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', dup: '좌표 — 지번 위치(위치정보요약DB)와 겹침', job: '주소 → 좌표(카카오)', scope: '주소마다', store: '브라우저', storeSub: '사본 · 일부 Supabase' },
+    { grp: 'view', st: '볼때만', time: '볼 때만', keep: '쓰임  입지 점수 거리 계산(볼 때만)\n공공 파일  DB 넣기 전 · 합칠지는 그때 결정', dup: '학교 · 공원 · 정류장 — 입지 시설(공공 파일) · 학원 — 학원가와 겹침', job: '입지 주변 시설 검색(카카오)', scope: '입지 · 물건 주변환경 열 때 · 역 · 학교 · 학원 등', store: 'DB(Supabase)', storeSub: '주소마다 30일 · 브라우저 30일' },
+    { grp: 'view', st: '볼때만', time: '볼 때만', dup: '좌표 — 지번 위치(위치정보요약DB)와 겹침', job: '주소 → 좌표(카카오)', scope: '주소마다', store: '브라우저', storeSub: '기한 없음 · 입지비교 좌표만 DB 30일' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '용도지역 · 상업지 거리(브이월드)', scope: '입지 열 때 · 주변 시설과 같이', store: 'DB(Supabase)', storeSub: '30일 · 브라우저 30일' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '단지형 빌라 동 자리(브이월드 도로명 건물)', scope: '건물 열 때', store: 'DB(Supabase)', storeSub: '180일 · 브라우저 30일' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '개별공시지가(브이월드)', scope: '부가세 계산기 열 때', store: 'DB(Supabase)', storeSub: '400일 · 브라우저 400일' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '표준지공시지가(국토부)', scope: '지역 조회 · 토지', store: '저장 안 함', storeSub: '조회 때마다' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '부동산중개업 등록정보(브이월드)', scope: '중개사무소 찾을 때 · 시군구 한 번에', store: 'DB(Supabase)', storeSub: '7일 · 브라우저 7일' },
+    { grp: 'view', st: '볼때만', time: '볼 때만', job: '임장경로 길찾기(카카오 내비 · OSRM)', scope: '임장경로 짤 때 · 두 곳 사이마다', store: '브라우저', storeSub: '기한 없음 · DB 없음' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '지도 배경(카카오 지도 · 브이월드 타일)', scope: '지도 볼 때', store: '저장 안 함', storeSub: '볼 때마다' },
     { grp: 'todo', st: '분기', time: '분기', tsub: '손으로', job: '상가 원본(소상공인)', scope: '서울 · 인천 · 경기 전체 상가', store: '이 PC 파일', storeSub: '상권 · 학원가 파일 만들 때' },
   ];
