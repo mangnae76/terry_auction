@@ -40,7 +40,6 @@ export const OPS_MENU: OpsGroup[] = [
     title: '서비스 값',
     items: [
       { key: 'maintenance', label: '점검 모드', desc: '점검 중 안내를 띄우고 쓰기를 막는다', ready: true },
-      { key: 'backend', label: '저장소 스위치', desc: '자료 묶음마다 Firebase · Supabase 고르기(Supabase 순차 이전)', ready: true, warn: '임시 · 건드리지 마세요' },
       { key: 'plans', label: '요금제 관리', desc: '기준가와 기간별 할인율', need: '지금은 billingPlans.ts 에 적혀 있습니다' },
       { key: 'points', label: '포인트 정책 관리', desc: '적립율·등급 기준·쓰는 단위', need: '지금은 pointPolicy.ts 에 적혀 있습니다' },
       { key: 'trial', label: '무료체험 관리', desc: '체험 일수와 안내 글', need: '지금은 trialInfo.ts 에 적혀 있습니다' },
