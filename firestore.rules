@@ -173,7 +173,7 @@ service cloud.firestore {
     function validAgentCmd(c) {
       return c is map && c.keys().hasOnly(['id', 'name', 'args', 'at'])
         && c.id is string && c.id.size() <= 64
-        && c.name in ['open', 'screen', 'auto', 'enrich', 'queue', 'daylist', 'hits', 'restart', 'pause', 'resume', 'fav', 'spec']   // spec — 법원 매각물건명세서 받기(2026-11-20), restart · pause · resume — 웹에서 마이 다시시작 · 대기 · 실행(2026-11-19), fav — 탱크 관심물건 가져오기(2026-11-20)
+        && c.name in ['open', 'screen', 'auto', 'enrich', 'queue', 'daylist', 'hits', 'restart', 'pause', 'resume', 'fav', 'spec', 'schednow', 'daynow', 'dailynow']   // spec — 법원 매각물건명세서 받기(2026-11-20), restart · pause · resume — 웹에서 마이 다시시작 · 대기 · 실행(2026-11-19), fav — 탱크 관심물건 가져오기(2026-11-20)
         && c.args is map && c.args.keys().hasOnly(['site', 'months', 'src', 'fresh', 'from', 'to', 'court', 'dong', 'cases'])
         // spec — '인천-본원|2026타경500727|1|2026-500727(1)' 꼴 30건까지
         && (!('cases' in c.args) || (c.args.cases is list && c.args.cases.size() <= 30))
