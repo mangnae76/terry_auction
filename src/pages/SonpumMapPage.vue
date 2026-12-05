@@ -1296,7 +1296,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-steps button.smp-on { margin: -1px; height: calc(100% + 2px); border-left-color: transparent; }   /* 위아래 1px 테두리까지 — 높이를 풀어야 아래쪽도 덮는다(44 고정이면 위로만 올라가 아래 1px 흰 줄) */   /* 고른 칸은 바깥 1px 테두리까지 덮는다 — 둘레에 연한 줄이 비치지 않게(12-03 사용자) */
 .smp-steps button.smp-on + button { border-left-color: transparent; }   /* 결론 탭 운영 칩이 모서리 위로 넘쳐 보이게(overflow visible) — 끝 칸 둥근 모서리는 단추가 직접 */
 .smp-steps button .smp-no { font-size: 13px; color: #2b6df3; }
-.smp-steps button.smp-on { background: #213366; color: #fff; font-weight: 800; }   /* 우리 네이비(웹 --nav) */
+.smp-steps button.smp-on { background: #213366; color: #fff; font-weight: 800; }
+.smp-steps button { font-size: 15px !important; font-weight: 700; } .smp-steps button .smp-no { font-size: 14px; }   /* 단계 이름 굵게 · 한 단계 크게(2026-12-06 사용자) */   /* 우리 네이비(웹 --nav) */
 .smp-steps button.smp-on .smp-no { color: #fff; }
 .smp-steps button:disabled { color: #c3c9d4; cursor: not-allowed; }
 .smp-steps button:disabled .smp-no { color: #c3c9d4; }
