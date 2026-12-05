@@ -1214,14 +1214,17 @@ let cardsFar = false;   // 박스를 안 그리는 축척(TM_CARD_LEVEL 초과)
 const sonRanks = inject<Ref<Record<string, number> | null> | null>('sonRanks', null);
 const sonHideDeals = inject<Ref<boolean> | null>('sonHideDeals', null);
 const rankOfCard = (list: PriceRow[], mine: boolean) => { const m = props.shell ? sonRanks?.value : null; if (!m) return undefined; return mine ? m.mine : m[list[0]?.jibun ?? '']; };
+/** 조회 범위 안 낙찰이 있는 지번 */
+const aucLots = computed(() => new Set(aucScope.value.map((a) => a.lot)));
 const cardHtmlOf = (name: string, list: PriceRow[], mine?: { year: number; areaM2: number }) => {
   const off = webEmbed && list.every((r) => isOff(r));
   const live = off ? list : list.filter((r) => !isOff(r));
   // 박스 값 = 그 건물의 최근 실거래 한 건(12-03 결정 '건물 줄은 평균이 아니라 최근 한 건', 2026-12-05 사용자 '최근 한 건으로') — 목록 · 박스가 같은 숫자
   const last = live.reduce<PriceRow | null>((m, r) => (!m || r.contractDate > m.contractDate ? r : m), null);
   const dealYear = last ? lastDealYear([last.contractDate]) : 0;
-  if (mine) return bldCardHtml({ rank: rankOfCard(list, true), name, unitMan: last ? Math.round(last.perPy / 1e4) : 0, priceWon: last ? last.price : 0, dealYear, year: mine.year || undefined, areaM2: mine.areaM2, mine: true });   // 선정물건 — 같은 건물 거래(없으면 '-'), 연식 · 면적은 물건 것
-  return bldCardHtml({ rank: rankOfCard(list, false), name, unitMan: last ? Math.round(last.perPy / 1e4) : 0, priceWon: last ? last.price : 0, dealYear: off ? 0 : dealYear, year: live.find((r) => r.buildYear)?.buildYear, areaM2: last?.areaM2, off });
+  const auc = aucOn.value && !props.aucTab && aucLots.value.has(mine ? lot.value : list[0]?.jibun ?? '');   // 낙찰 이력 있는 건물 — 박스 빨간 점(운영진)
+  if (mine) return bldCardHtml({ auc, rank: rankOfCard(list, true), name, unitMan: last ? Math.round(last.perPy / 1e4) : 0, priceWon: last ? last.price : 0, dealYear, year: mine.year || undefined, areaM2: mine.areaM2, mine: true });   // 선정물건 — 같은 건물 거래(없으면 '-'), 연식 · 면적은 물건 것
+  return bldCardHtml({ auc, rank: rankOfCard(list, false), name, unitMan: last ? Math.round(last.perPy / 1e4) : 0, priceWon: last ? last.price : 0, dealYear: off ? 0 : dealYear, year: live.find((r) => r.buildYear)?.buildYear, areaM2: last?.areaM2, off });
 };
 const addCard = (key: string, at: LatLng, name: string, list: PriceRow[], onClick: () => void) => { cardSpecs.set(key, { at, jb: list[0]?.jibun, html: () => cardHtmlOf(name, list), onClick, pri: list.filter((r) => !isOff(r)).length * 1e5 - (list[0]?.dist ?? 0) }); };
 // ===== 더 줌아웃 — 랭킹지도처럼 동 · 시군구 · 시도 카드 + 동 경계 칠하기(공통 regionZoomLayer, 손품조사 입지비교 지도와 같은 부품, 2026-12-04 사용자) =====
@@ -1265,7 +1268,7 @@ const syncCards = () => {
   const specOf = (k: string) => (cardSpecs.get(k) ?? extraSpecs.get(k))!;
   // 손품조사1 ① 입지 — 순위 박스 값은 목록과 같은 '최근 실거래 한 건'(12-03 결정 · 건물 줄은 평균이 아님). 예전엔 박스만 그 건물 거래 평균이라 목록 892만 · 박스 853만처럼 달랐다(2026-12-05)
   const rc = new Map((rk && sonRankCards ? sonRankCards.value : []).map((x) => [x.jb, x]));
-  const htmlOf = (k: string) => { const sp = specOf(k); const x = k !== '__me' && sp.jb ? rc.get(sp.jb) : undefined; return x && x.unitMan ? bldCardHtml({ rank: x.rank, name: x.name, unitMan: x.unitMan, priceWon: x.priceWon, dealYear: x.dealYear, year: x.year, areaM2: x.areaM2 }) : sp.html(); };
+  const htmlOf = (k: string) => { const sp = specOf(k); const x = k !== '__me' && sp.jb ? rc.get(sp.jb) : undefined; return x && x.unitMan ? bldCardHtml({ auc: aucOn.value && aucLots.value.has(sp.jb ?? ''), rank: x.rank, name: x.name, unitMan: x.unitMan, priceWon: x.priceWon, dealYear: x.dealYear, year: x.year, areaM2: x.areaM2 }) : sp.html(); };
   const list = [...keep].map((k) => ({ key: k, at: specOf(k).at, cls: specOf(k).cls, html: htmlOf(k), z: k === f ? 2 : k === '__me' ? 1 : 0 }));
   // 끌기만 했으면(같은 박스 · 같은 글) 그대로 — 판이 지도와 같이 움직인다
   const sig = list.map((x) => `${x.key}|${x.z}|${x.html}`).join('\n');
@@ -1306,8 +1309,8 @@ const renderCombo = () => {
   if (!mv || !mkV.value) return;
   if (!comboLayer) { comboLayer = mv.cardLayer(5000); comboLayer.onClick(() => { /* 상자 안을 눌러도 닫히지 않게 */ }); }
   let key = meOpen.value ? '__me' : focusAuc.value == null ? focus.value : '';
-  // 동이 여럿인 건물은 점 · 박스가 '지번#동' 으로 나뉜다 — 목록 · 상세 판이 지번만으로 고르면 박스를 못 찾아 말풍선이 안 떴다(2026-12-05 파크빌A동 · E원캐슬B동 · 플로채106동). 그 지번의 첫 동으로
-  if (key && key !== '__me' && !cardSpecs.has(key) && !key.includes('#')) key = [...cardSpecs.keys()].find((k) => k.startsWith(`${key}#`)) ?? key;
+  // 박스는 건물(지번) 하나에 하나 — 목록이 '지번#동' 으로 골라도 그 건물 박스로(2026-12-05 건물 박스). 낙찰분석 탭처럼 동마다 나뉜 지도에서 지번만 오면 첫 동으로
+  if (key && key !== '__me' && !cardSpecs.has(key)) key = key.includes('#') ? key.split('#')[0] : [...cardSpecs.keys()].find((k) => k.startsWith(`${key}#`)) ?? key;
   const spec = key ? cardSpecs.get(key) : undefined;
   if (!key || !spec || cardsFar) { comboLayer.clear(); return; }
   let rows: PriceRow[]; let name: string; let title: string; let jibun: string; let umd: string;
@@ -1361,7 +1364,9 @@ watch(focusAuc, (i) => {
   void getBuildingFacts(lotAddr(umd, j)).then((f) => { bldFacts.value = { ...bldFacts.value, [j]: f ? { year: f.year, households: f.households, elevator: f.elevator, parking: f.parking } : null }; }).catch(() => { bldFacts.value = { ...bldFacts.value, [j]: null }; });
 });
 const syncOn = () => {
-  const key = focusAuc.value != null ? `a:${focusAuc.value}` : focus.value;
+  let key = focusAuc.value != null ? `a:${focusAuc.value}` : focus.value;
+  // 점은 건물(지번) 하나에 하나 — '지번#동' · 박스가 합쳐진 낙찰은 그 건물 점으로
+  if (key && !pinH.has(key)) { const a = focusAuc.value != null ? aucRaw.value.find((x) => x.i === focusAuc.value) : null; key = a ? (pinH.has(a.lot) ? a.lot : key) : key.split('#')[0]; }
   if (key === onKey) return;
   const was = pinH.get(onKey); if (was) { was.h.set({ ...dotStyle(was.color, DOT_SIZE), ...was.off }); was.h.setZ(was.z); }
   const now = pinH.get(key); if (now) { now.h.set({ ...dotStyle(now.color, DOT_ON, DOT_RING), ...now.off }); now.h.setZ(now.onZ); }
@@ -1467,7 +1472,8 @@ const drawMap = () => {
     if (mkV.value && props.aucTab && aucRes.value !== '실거래포함') return;
     if (mkV.value) {
       // 시세예측 빌라(시안 v7) — 평소엔 점만, 누르면 말풍선(꼬리 · X). 고른 점은 조금 커지고 고리가 깜빡인다
-      if (splitAt(g.jibun)) {
+      // 건물(필지) 하나에 점 · 박스 하나(2026-12-05 시안 '건물 박스') — 동마다 나눠 찍던 것은 낙찰분석 탭에만 남긴다
+      if (props.aucTab && splitAt(g.jibun)) {
         const subs = new Map<string, PriceRow[]>();
         g.list.forEach((r) => { const d = dotKeyOf(r).split('#')[1] ?? '?'; subs.set(d, [...(subs.get(d) ?? []), r]); });
         const ks = [...subs.keys()].sort((a, b) => (a === '?' ? 1 : b === '?' ? -1 : a.localeCompare(b, 'ko', { numeric: true })));
@@ -1511,20 +1517,22 @@ const drawMap = () => {
   });
   // 내 물건(빨간 점)도 눌렀을 때만 이름표
   if (mkV.value) {
-    (props.aucTab ? aucRows.value.filter((a) => spots.value[a.lot]) : aucUnsold.value).forEach((a) => {
+    // 낙찰 점 — 건물 박스 하나 규칙(2026-12-05): 실거래 박스나 선정물건 박스가 있는 건물의 낙찰은 따로 찍지 않는다(그 박스에 빨간 점, 누르면 거래 목록에 낙찰 줄).
+    // 실거래가 없는 건물만 지번마다 가장 최근 낙찰 한 건으로 회색 박스 하나. 낙찰분석 탭은 예전처럼 사건마다 점
+    const haveLot = new Set(mapGroups.value.map((g) => g.jibun)); if (!props.dongOnly) haveLot.add(lot.value);
+    const aucDots = props.aucTab ? aucRows.value.filter((a) => spots.value[a.lot])
+      : [...aucUnsold.value.filter((a) => !haveLot.has(a.lot)).reduce((mm, a) => { const w = mm.get(a.lot); if (!w || a.ymd > w.ymd) mm.set(a.lot, a); return mm; }, new Map<string, AucRec>()).values()];
+    aucDots.forEach((a) => {
       const sold = aucAfter.value.get(a.i)?.k === 'sell';
       // 전세를 준 집도 안 판 집 — 보유추정과 같은 빨간 점 · 같은 켜고 끄기(2026-11-30 사용자: 간소화)
       if ((!sold && unOff.value) || (sold && soldOff.value)) return;
       // 집 하나 = 점 하나 — 실거래포함이면 팔린 낙찰은 그 매도 거래 점으로 이미 나온다(낙찰 점을 또 찍어 다채움이 4개 → 5개였다, 2026-11-30 사용자)
       if (sold && props.aucTab && aucRes.value === '실거래포함') return;
       const aPick = () => { popFromMap = true; meOpen.value = false; focus.value = ''; focusAuc.value = focusAuc.value === a.i ? null : a.i; };
-      // 같은 자리에 이미 점(실거래 · 선정물건 · 다른 낙찰)이 있으면 옆으로 조금(약 9m씩) 비켜 찍는다 — 점 · 박스가 딱 겹쳐 하나처럼 보였다(2026-12-05 사용자 '살짝만 다른 위치에')
-      const a0 = aucSpot(a); const near = (q: LatLng) => Math.abs(q.lat - a0.lat) < 4e-5 && Math.abs(q.lng - a0.lng) < 5e-5;
-      const taken = [...pinH.values()].filter((h) => near(h.at)).length + (m && near(m) ? 1 : 0);
-      const aAt = taken ? { lat: a0.lat - 0.00002 * taken, lng: a0.lng + 0.00006 * taken } : a0;   // 약 5m씩 — 건물 테두리 안에서만(16m 는 옆 빌라로 넘어가 다른 건물처럼 보였다, 2026-12-05 사용자)
+      const aAt = aucSpot(a);
       addDot(`a:${a.i}`, aAt, sold ? DOT.sold : DOT.un, 2, 60, aPick);
-      // 낙찰 점에도 박스(2026-12-05 사용자 '낙찰점에도 박스를 띄워') — 실거래가 없으니 값은 낙찰가(평단가 단추면 낙찰가 ÷ 평), 초록 · '낙찰 25.11'
-      if (a.pr > 0) cardSpecs.set(`a:${a.i}`, { at: aAt, html: () => bldCardHtml({ name: a.name, nak: `${a.ymd.slice(2, 4)}.${a.ymd.slice(4, 6)}`, unitMan: a.area > 0 ? Math.round(a.pr / (a.area / 3.305785) / 1e4) : 0, priceWon: a.pr, areaM2: a.area || undefined }), onClick: aPick, pri: -1 });
+      // 낙찰만 있는 건물 박스 — 값은 낙찰가(평단가 단추면 낙찰가 ÷ 평), 회색 · '25.11 | 16평'
+      if (!props.aucTab && a.pr > 0) cardSpecs.set(`a:${a.i}`, { at: aAt, html: () => bldCardHtml({ name: a.name, nak: `${a.ymd.slice(2, 4)}.${a.ymd.slice(4, 6)}`, unitMan: a.area > 0 ? Math.round(a.pr / (a.area / 3.305785) / 1e4) : 0, priceWon: a.pr, areaM2: a.area || undefined }), onClick: aPick, pri: -1 });
     });
     if (!props.dongOnly) mv.pin(m, { className: 'cmp-bub mkd me', html: '<svg class="mk-me" data-j="__me" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>', onClick: () => { popFromMap = true; focus.value = ''; focusAuc.value = null; meOpen.value = !meOpen.value; }, z: 1000 });
     // 선정물건 빨간 박스(매매수요와 같게, 2026-12-01 사용자 '빠뜨린 것') — 핀 머리 위에 선다(tm-up), 늘 먼저 놓는다
@@ -1615,7 +1623,9 @@ const placePop = () => {
   if (!d || !box || !pe || !mapEl.value) return;
   const br = box.getBoundingClientRect();
   let dx: number; let dy: number;
-  const ph = pinH.get(d.key); const pt = ph && mv ? mv.toPoint(ph.at) : null;
+  // 낙찰이 건물 박스에 합쳐졌으면(점이 따로 없음) 그 건물 점 · 선정물건 자리에서 띄운다
+  const pa = d.key.startsWith('a:') ? aucRaw.value.find((x) => `a:${x.i}` === d.key) : null;
+  const ph = pinH.get(d.key) ?? (pa ? pinH.get(pa.lot) ?? (pa.lot === lot.value && mySpot.value ? { at: mySpot.value } : undefined) : undefined); const pt = ph && mv ? mv.toPoint(ph.at) : null;
   if (pt) {
     // 지도 표식 점 — 좌표로 자리를 잡는다(점이 화면 요소가 아니다)
     const mr = mapEl.value.getBoundingClientRect(); dx = pt.x + mr.left - br.left; dy = pt.y + mr.top - br.top;
@@ -1635,7 +1645,7 @@ const placePop = () => {
   let left: number; let top: number; let side: string;
   const topGap = d.key === '__me' ? 36 : G;   // 조회물건 핀(32px) 위
   // 낙찰 점에 박스가 붙은 뒤(2026-12-05) — 말풍선이 박스를 가리지 않게 박스 오른쪽 → 왼쪽 → 아래 차례로(실거래 박스 말풍선과 같은 생각). 왼쪽 판 · 오른쪽 도구 막대는 피한다
-  if (d.key.startsWith('a:') && cardSpecs.has(d.key) && !cardsFar) {
+  if (d.key.startsWith('a:') && pt && !cardsFar) {
     const cover = props.shell ? (sonCover?.value ?? 0) : 0; const BW = 86; const g = 8;
     const t0 = Math.max(8, Math.min(dy - 60, mh - h - 8));
     if (dx + BW + g + w <= mw - R0) { side = 'right'; left = dx + BW + g; top = t0; }
