@@ -192,6 +192,8 @@ const tClear = computed(() => { const v = D.value?.navStats; return v && v.listi
 const KIND_DOT: Record<string, string> = { 매매: '#2b6df3', 전세: '#e8590c', 월세: '#2f9e44' };
 /** 층 · 호 칸의 호 — 대장 동 이름이 빌라 이름이면('무지개마을동' · '해오름동') 빼고 호만. 'A동' · '101동' · 'A·B동'처럼 짧은 동 표시는 남긴다(2026-12-06 사용자 '층호만') */
 const hoTrim = (t: string) => String(t ?? '').split(/\s+/).filter((w) => !/동$/.test(w) || /^([0-9A-Za-z가-힣]{1,2}|[0-9]+|[A-Za-z0-9·,]+)동$/.test(w)).join(' ');
+/** 시세 목록 층 · 호 칸 — 호만(동 · '중 추정' 빼고), 넘치면 말줄임. 전체는 올리면 보인다(2026-12-06 사용자) */
+const hoList = (r: PriceRow) => hoOf(r).split(/\s+/).filter((w) => !/동$/.test(w)).join(' ').replace(/\s*중 추정$/, '') || '모름';
 const hoOf = (r: PriceRow) => (E.value?.hoCand ? hoTrim(String(E.value.hoCand(r) || '')) : '');
 /** 상세 판 호 — 이미 제목에 건물이 있으니 '상이파크빌동 303호' · '3동 503호'의 앞 동 이름은 뗀다. 모르면 '모름' */
 const hoShort = (r: PriceRow) => hoOf(r).replace(/^\S+동\s+(?=\S*호)/, '') || '모름';
@@ -1013,7 +1015,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
               <i class="smp-dot" :style="{ background: KIND_DOT[r.group] }" />
               <span class="smp-nm"><b>{{ bldNameOf(r.jibun, r.name) }}</b><em v-if="tagOf(r)" class="smp-tag">{{ tagOf(r) }}</em></span>
               <span>{{ ymd(r.contractDate) }}</span><span>{{ areaTx(r.areaM2) }}</span>
-              <span class="smp-fh"><span>{{ r.floorNo }}층</span><small>{{ hoOf(r) || '모름' }}</small></span>
+              <span class="smp-fh"><span>{{ r.floorNo }}층</span><small :title="hoOf(r)">{{ hoList(r) }}</small></span>
               <b class="smp-v">{{ valOf(r) }}</b>
               <input type="checkbox" aria-label="이 거래 제외" :checked="E ? E.isOff(r) : false" @click.stop @change="E && E.toggleDrop(r)">
             </div>
@@ -1283,7 +1285,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-lh, .smp-lr { display: grid; grid-template-columns: 22px minmax(0, 1fr) 56px 50px 66px 82px 22px; column-gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
 .smp-lh { flex: none; height: 22px; font-size: 12px; color: #6b7280; }
 .smp-lh span { text-align: center; } .smp-lh .smp-r { text-align: right; } .smp-lh .smp-c { text-align: center; padding-left: 14px; }   /* 금액 머리는 금액 칸 가운데('매매가 제외'로 붙어 읽히지 않게) */
-.smp-est { justify-self: center; font-size: 12px; color: #e03131; font-weight: 700; }
+.smp-est { justify-self: center; font-size: 12px; color: #e03131; font-weight: 400; }
+.smp-plt .smp-lr.smp-me > :not(svg) { line-height: 18px; display: flex; align-items: center; justify-content: center; height: 18px; } .smp-plt .smp-lr.smp-me > .smp-v { justify-content: flex-end; } .smp-plt .smp-lr.smp-me > .smp-nm { justify-content: flex-start; }   /* 선정물건 줄 — 이름부터 '예상'까지 한 가로줄 가운데(2026-12-06 사용자) */
 .smp-lr { flex: none; height: 38px; box-sizing: border-box; border: 1px solid #e3e8f0; border-radius: 8px; background: #f7f9fc; font-size: 12px; color: #6b7280; cursor: pointer; font-variant-numeric: tabular-nums; }
 .smp-lr > span { text-align: center; }
 .smp-lr.smp-on { box-shadow: inset 0 0 0 1.5px #2b6df3; }

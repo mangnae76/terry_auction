@@ -1196,7 +1196,7 @@ const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const UN = '#16a34a|un';   // 보유추정 — 초록 원 + 흰 테두리(2026-11-30 사용자: 빨간 원 + 흰 테두리는 범례 '낙찰' 표시로)
 const SOLD = '#e03131|sold';
 const DOT = { blue: '#2b6df3', off: '#b8bfcc', sold: SOLD, rent: '#16a34a', un: UN };
-const DOT_SIZE = 8; const DOT_ON = 9;   // 7 → 8(약 10% 키움, 2026-12-06 사용자 '점 · 핀')   // 9 → 6(3분의 1 줄임) → 7(20% 키움, 2026-11-30 사용자)
+const DOT_SIZE = 9.2; const DOT_ON = 10.4;   // 8 → 9.2(15% 키움, 2026-12-06 사용자 '지금에서 15%')   // 7 → 8(약 10%, 같은 날)   // 9 → 6(3분의 1 줄임) → 7(20% 키움, 2026-11-30 사용자)
 const DOT_RING = '#111827';   // 고른 점은 조금만 키우고 퍼지는 고리로 보이게(2026-11-29 사용자)
 // 매도 = 빨강 꽉(파란 실거래 점과 같은 꼴 · 크기), 보유추정 = 흰 속 + 빨간 테두리(반달 말고 테두리 원, 2026-12-02 사용자)
 const dotStyle = (color: string, size: number, ring?: string): DotStyle => (color === UN ? { color: '#e03131', hollow: true, size, ring } : color === SOLD ? { color: '#e03131', size, ring } : { color, size, ring });
@@ -1544,7 +1544,7 @@ const drawMap = () => {
       // 낙찰만 있는 건물 박스 — 값은 낙찰가(평단가 단추면 낙찰가 ÷ 평), 회색 · '25.11 | 16평'
       if (!props.aucTab && a.pr > 0) cardSpecs.set(`a:${a.i}`, { at: aAt, jb: a.lot, html: () => bldCardHtml({ rank: props.shell ? sonRanks?.value?.[a.lot] : undefined, name: a.name, nak: `${a.ymd.slice(2, 4)}.${a.ymd.slice(4, 6)}`, unitMan: a.area > 0 ? Math.round(a.pr / (a.area / 3.305785) / 1e4) : 0, priceWon: a.pr, areaM2: a.area || undefined }), onClick: aPick, pri: -1 });
     });
-    if (!props.dongOnly) mv.pin(m, { className: 'cmp-bub mkd me', html: '<svg class="mk-me" data-j="__me" viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>', onClick: () => { popFromMap = true; focus.value = ''; focusAuc.value = null; meOpen.value = !meOpen.value; }, z: 1000 });
+    if (!props.dongOnly) mv.pin(m, { className: 'cmp-bub mkd me', html: '<svg class="mk-me" data-j="__me" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>', onClick: () => { popFromMap = true; focus.value = ''; focusAuc.value = null; meOpen.value = !meOpen.value; }, z: 1000 });
     // 선정물건 빨간 박스(매매수요와 같게, 2026-12-01 사용자 '빠뜨린 것') — 핀 머리 위에 선다(tm-up), 늘 먼저 놓는다
     if (!props.dongOnly) {
       const meRows = (webEmbed ? kindRows.value : colFilter.rows.value).filter((r) => r.same);
