@@ -1159,6 +1159,12 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 /* 필터 아래 단추 줄 — 세로를 참고 화면처럼 36px 로(2026-12-05 사용자 '박스가 좀 작아'). 짝 단추 32 + 바깥 여백 2 · 2 = 36, 초기화 · 저장도 36 */
 .smp-flt-foot .smp-seg2 button, .smp-flt-view .smp-seg2 button { height: 32px; font-size: 13px; }
 .smp-flt-foot { padding-top: 8px !important; padding-bottom: 8px !important; }
+/* 단추 줄 끝선 = 아래 결론 칸 끝선(2026-12-05 사용자) — 좌우 10px(결론 칸 안쪽과 같게), 줄을 꽉 채운다. 짝 단추는 둘이 같은 폭, 초기화 · 저장도 같은 폭 */
+.smp-flt-foot, .smp-flt-view { padding-left: 10px !important; padding-right: 10px !important; gap: 4px !important; justify-content: stretch; }
+.smp-flt-foot > .smp-seg2, .smp-flt-view > .smp-seg2 { flex: 1 1 auto; display: grid; grid-template-columns: 1fr 1fr; }
+.smp-flt-foot .smp-seg2 button, .smp-flt-view .smp-seg2 button { min-width: 0; padding: 0 5px; }
+.smp-flt-foot > .smp-qsp { display: none; }
+.smp-flt-foot > .smp-fb, .smp-flt-foot > .smp-fb.smp-save { flex: 0 0 68px; min-width: 0; padding: 0 6px; }   /* 초기화 · 저장 같은 폭 */
 .smp-flt-foot .smp-save { min-width: 72px; border: 0; font-weight: 700; }   /* 저장 — 웹 저장 단추 규칙: 파랑 '저장하기' · 회색 '저장됨'(2026-12-05 사용자 '잘 보이게 컬러') */
 .smp-flt-foot .smp-save.is-dirty { background: #2b6df3; color: #fff; cursor: pointer; }
 .smp-flt-foot .smp-save.is-saved, .smp-flt-foot .smp-save.is-saving { background: #eef1f6; color: #6b7280; cursor: default; box-shadow: inset 0 0 0 1px #d5dbe6; }   /* 저장됨도 테두리(초기화와 같은 선) */   /* 초기화 · 닫기 — 옆 단추 묶음(26 + 위아래 2)과 같은 높이(2026-12-05 사용자) */   /* 아래 줄 단추 — 한 줄로(꺾이지 않게) */
