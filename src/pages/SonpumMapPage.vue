@@ -352,18 +352,35 @@ const meLoc = computed(() => locRows.value.find((x) => x.r.mine) ?? null);
 const locPick = ref('');
 const pickLoc = (x: LocRow) => { const j = x.r.mine ? String(E.value?.lot ?? '') : x.r.jibun; locPick.value = x.r.mine ? 'mine' : x.r.jibun; detailJ.value = j; pickedJ.value = j; dTab.value = 'loc'; if (j) E.value?.focusJibun(j); };
 /** 지도 시설 선(시안 — 선 끝 = 조건마다 고른 시설, 이름표 = 거리). ① 입지에서만, 고른 빌라(없으면 선정물건) 기준 */
+/** 가장 가까운 상권(소상공인 주요상권) — 인프라 칸이 더 가까운 다른 시설을 골라 상권 선이 빠지는 빌라에도 '상권 Nm' 선을 긋는다(2026-12-05 사용자 '상권도 학원가처럼 라인은') */
+const tzNear = shallowRef<{ key: string; m: number; at: { lat: number; lng: number }; name: string } | null>(null);
+watch(() => { if (step.value !== 'loc') return ''; const want = locPick.value || 'mine'; const p = locRows.value.find((y) => (y.r.mine ? 'mine' : y.r.jibun) === want)?.r.point as { lat: number; lng: number } | undefined; return p ? `${p.lat},${p.lng}` : ''; }, async (k) => {
+  if (!k) return;
+  if (tzNear.value?.key === k) return;
+  const [lat, lng] = k.split(',').map(Number);
+  const t = await import('../services/locZones').then((m) => m.nearestTradeZone({ lat, lng })).catch(() => null);
+  tzNear.value = t ? { key: k, m: Math.round(t.m), at: t.at, name: t.name } : { key: k, m: -1, at: { lat, lng }, name: '' };
+}, { immediate: true });
 const sonLocLines = computed(() => {
   if (step.value !== 'loc') return null;
   const want = locPick.value || 'mine';
   const x = locRows.value.find((y) => (y.r.mine ? 'mine' : y.r.jibun) === want); const a = x?.r.point;
   if (!a) return null;
   // 학원가 · 상권 도형 · 이름표는 지웠다 — 거리 상자에 종류만 붙인다('상권 212m' · '학원가 280m', 2026-12-05 사용자)
-  return ((x!.r.places ?? []) as Array<{ cond: string; name: string; m: number; lat: number; lng: number; color: string } | null>).filter((p): p is NonNullable<typeof p> => !!p && !!p.lat)
+  const lines = ((x!.r.places ?? []) as Array<{ cond: string; name: string; m: number; lat: number; lng: number; color: string } | null>).filter((p): p is NonNullable<typeof p> => !!p && !!p.lat)
     .map((p) => {
       const m = Math.round(p.m); const kind = /^상권 · /.test(String(p.name ?? '')) ? '상권' : p.cond === '학원가' ? '학원가' : '';
       const dist = kind === '상권' && m <= 1 ? '안' : `${m.toLocaleString('ko-KR')}m`;
       return { a, b: { lat: p.lat, lng: p.lng }, color: p.color || '#2b6df3', label: kind ? `${kind} ${dist}` : dist, name: `${p.cond} · ${p.name}` };
     });
+  const tz = tzNear.value;
+  // 1km 넘는 상권도 선 · 거리는 보여 준다(입지 점수는 그대로 1km 안만) — 멀면 거리 상자를 빌라에서 300m 지점에 둔다(선 끝은 화면 밖)
+  if (tz && tz.m >= 0 && tz.key === `${a.lat},${a.lng}` && !lines.some((l) => l.label.startsWith('상권'))) {
+    const far = tz.m > 600; const t = far ? 300 / tz.m : 1;
+    lines.push({ a, b: tz.at, color: '#f97316', label: tz.m <= 1 ? '상권 안' : tz.m >= 1000 ? `상권 ${(tz.m / 1000).toFixed(1)}km` : `상권 ${tz.m.toLocaleString('ko-KR')}m`, name: tz.name,
+      ...(far ? { labelAt: { lat: a.lat + (tz.at.lat - a.lat) * t, lng: a.lng + (tz.at.lng - a.lng) * t } } : {}) } as (typeof lines)[number]);
+  }
+  return lines;
 });
 provide('sonLocLines', sonLocLines);
 /** ① 입지 — 조건 거래가 없어 박스가 없는 순위 빌라도 지도에(입지 자료의 최근 매매로) */

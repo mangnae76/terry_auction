@@ -1416,7 +1416,7 @@ const drawSonLoc = () => {
   const near: Array<{ key: string; at: LatLng; cls: string; html: string; size?: [number, number]; z: number; passive: boolean }> = [];
   ls.forEach((l, i) => {
     near.push({ key: `pd${i}`, at: l.b, cls: 'cmp-dot', html: `<i class="kt-dot" style="--c:${l.color}"></i>`, size: [10, 10], z: 1, passive: true });
-    near.push({ key: `pn${i}`, at: l.b, cls: 'cmp-near', html: `<div class="kt-near" style="--c:${l.color}" title="${esc(l.name)}">${esc(l.label)}</div>`, z: 2, passive: true });
+    near.push({ key: `pn${i}`, at: (l as { labelAt?: LatLng }).labelAt ?? l.b, cls: 'cmp-near', html: `<div class="kt-near" style="--c:${l.color}" title="${esc(l.name)}">${esc(l.label)}</div>`, z: 2, passive: true });
   });
   if (!sonNearLayer) sonNearLayer = mv.cardLayer(20);
   sonNearLayer.set(near);
@@ -1510,7 +1510,10 @@ const drawMap = () => {
       if ((!sold && unOff.value) || (sold && soldOff.value)) return;
       // 집 하나 = 점 하나 — 실거래포함이면 팔린 낙찰은 그 매도 거래 점으로 이미 나온다(낙찰 점을 또 찍어 다채움이 4개 → 5개였다, 2026-11-30 사용자)
       if (sold && props.aucTab && aucRes.value === '실거래포함') return;
-      addDot(`a:${a.i}`, aucSpot(a), sold ? DOT.sold : DOT.un, 2, 60, () => { popFromMap = true; meOpen.value = false; focus.value = ''; focusAuc.value = focusAuc.value === a.i ? null : a.i; });
+      const aPick = () => { popFromMap = true; meOpen.value = false; focus.value = ''; focusAuc.value = focusAuc.value === a.i ? null : a.i; };
+      addDot(`a:${a.i}`, aucSpot(a), sold ? DOT.sold : DOT.un, 2, 60, aPick);
+      // 낙찰 점에도 박스(2026-12-05 사용자 '낙찰점에도 박스를 띄워') — 실거래가 없으니 값은 낙찰가(평단가 단추면 낙찰가 ÷ 평), 초록 · '낙찰 25.11'
+      if (a.pr > 0) cardSpecs.set(`a:${a.i}`, { at: aucSpot(a), html: () => bldCardHtml({ name: a.name, nak: `${a.ymd.slice(2, 4)}.${a.ymd.slice(4, 6)}`, unitMan: a.area > 0 ? Math.round(a.pr / (a.area / 3.305785) / 1e4) : 0, priceWon: a.pr, areaM2: a.area || undefined }), onClick: aPick, pri: -1 });
     });
     if (!props.dongOnly) mv.pin(m, { className: 'cmp-bub mkd me', html: '<svg class="mk-me" data-j="__me" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>', onClick: () => { popFromMap = true; focus.value = ''; focusAuc.value = null; meOpen.value = !meOpen.value; }, z: 1000 });
     // 선정물건 빨간 박스(매매수요와 같게, 2026-12-01 사용자 '빠뜨린 것') — 핀 머리 위에 선다(tm-up), 늘 먼저 놓는다
