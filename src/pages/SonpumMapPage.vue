@@ -1028,7 +1028,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 
       <!-- ===== 상세 판 — 왼쪽 판 오른쪽 ===== -->
       <aside v-if="detailJ" class="smp-detail">
-        <div class="smp-d-head"><div class="smp-d-t"><b class="smp-d-nm">{{ dName === detailJ ? dAddr : `${dAddr} ${dName}` }}</b><span v-if="dUnit" class="smp-d-unit">{{ dUnit }}</span><svg v-if="detailJ && detailJ === String(E?.lot ?? '')" class="smp-d-pin" width="16" height="20" viewBox="0 0 26 32" role="img" aria-label="선정물건"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg></div><button type="button" class="smp-d-x" aria-label="닫기" @click="closeDetail">×</button></div>
+        <div class="smp-d-head"><div class="smp-d-t"><svg v-if="detailJ && detailJ === String(E?.lot ?? '')" class="smp-d-pin" width="16" height="20" viewBox="0 0 26 32" role="img" aria-label="선정물건"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg><b class="smp-d-nm">{{ dName === detailJ ? dAddr : `${dAddr} ${dName}` }}</b><span v-if="dUnit" class="smp-d-unit">{{ dUnit }}</span></div><button type="button" class="smp-d-x" aria-label="닫기" @click="closeDetail">×</button></div>
         <!-- 한 판(2026-12-05 사용자 — 탭 구조 그대로 한 화면에 이어 붙이고 스크롤하면 탭이 따라 바뀜) — 사진은 올라가고 탭 줄은 위에 붙는다 -->
         <div ref="dScrollEl" class="smp-d-scroll" @scroll.passive="onDScroll">
         <nav ref="dTabsEl" class="smp-d-tabs">
@@ -1243,7 +1243,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-tile-on.smp-k-loc { background: #eaf1ff; } .smp-tile-on.smp-k-loc small { color: #4a6fb8; } .smp-tile-on.smp-k-loc b { color: #2b6df3; }
 .smp-tile-on.smp-k-turn { background: #fff1e0; } .smp-tile-on.smp-k-turn small { color: #a8662a; } .smp-tile-on.smp-k-turn b { color: #d9730d; }
 .smp-tile-on.smp-k-price { background: #57a86b; } .smp-tile-on.smp-k-price small { color: #eaf7ec; } .smp-tile-on.smp-k-price b { color: #fff; }
-.smp-d-pin { flex: none; margin-left: 4px; }
+.smp-d-pin { flex: none; margin-right: 2px; }   /* 주소 왼쪽(2026-12-06 사용자) */
 .smp-d-hint { margin-right: auto; margin-left: 6px; font-size: 12px; color: #6b7280; white-space: nowrap; }   /* 입지 제목 옆 안내(2026-12-06 사용자) */   /* 상세 머리 선정물건 — 목록 · 지도와 같은 빨간 핀(2026-12-06 사용자) */
 /* ① 입지 지도 시설 선 끝 — 손품조사 입지비교 지도(.cmp-map)와 같은 꼴 */
 .smp-map :deep(.cmp-near) { position: relative; }
@@ -1524,6 +1524,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-dmc { position: relative; border: 1px solid #e3e8f0; border-radius: 8px; background: #fff; padding: 7px 6px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; min-width: 0; }
 .smp-dmc.smp-lit { border-color: #f0b4b4; background: #fff5f5; }
 .smp-dmh { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 800; letter-spacing: -.6px; white-space: nowrap; }
+.smp-dmc > .smp-dmh { align-self: stretch; justify-content: center; margin: -7px -6px 4px; padding: 7px 6px 6px; border-bottom: 1px solid #e3e8f0; }   /* 칸 제목 아래 가이드선 — 칸 끝선까지 그어 칸을 위아래로 나눔(2026-12-06 사용자) */
 .smp-dmc em { font-style: normal; font-size: 12px; color: #6b7280; line-height: 1.3; letter-spacing: -.3px; }
 .smp-dmc b { margin-top: auto; height: 26px; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .smp-dmrow { margin-top: auto; height: 26px; display: inline-flex; align-items: center; gap: 4px; } .smp-dmrow .smp-dmin { margin-top: 0; } .smp-dmrow .smp-nv2 { margin-top: 0; height: 26px; }
@@ -1548,7 +1549,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-chev { margin-left: auto; margin-right: -4px; width: 28px; height: 16px; box-sizing: border-box; padding: 0 6px; object-fit: contain; transition: transform .15s; }   /* 접기 — 위 닫기(×, 오른쪽 8px · 폭 28px)와 같은 세로줄(12-04 사용자) */
 .smp-chev.smp-up { transform: rotate(180deg); }
 .smp-d-photo { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #eef1f6; }
-.smp-d-photo.smp-d-photo-in { padding: 4px 0 0; border-bottom: 0; }   /* 건물 칸 안 — 칸 여백 그대로 */
+.smp-d-photo.smp-d-photo-in { margin-top: 4px; padding: 14px 0 0; border-bottom: 0; border-top: 1px solid #e3e8f0; }   /* 건물 칸 안 — 위에 가이드선 하나(2026-12-06 사용자) */
 .smp-d-me { flex: none; height: 18px; padding: 0 5px; border-radius: 4px; background: #e03131; color: #fff; font-size: 12px; display: inline-flex; align-items: center; }   /* 시안 — 선정물건이면 '선정' */
 .smp-d-head small { font-size: 12px; color: #6b7280; }
 .smp-photo { position: absolute; left: 494px; top: 12px; width: 400px; max-height: calc(100% - 24px); overflow: auto; box-sizing: border-box; z-index: 795; background: #fff; border: 1px solid #cfd6e2; border-radius: 12px; box-shadow: 0 10px 28px rgba(17, 24, 39, .22); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
