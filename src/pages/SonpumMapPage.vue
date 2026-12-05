@@ -280,7 +280,6 @@ const dmBot = computed(() => {
     { id: 'clear' as DmId, k: '매물 소화기간', plain: '다 팔리는 기간', v: v.clearMonths > 0 ? `${dec1(v.clearMonths)}개월` : '-', line: demandPassText('clear', apt).replace(' 적합', ''), c: col(G.clear), tip: tipText(demandTip('clear', scope, apt) as Array<[string, string]>) },
   ];
 });
-const dmAuc = computed(() => { const d = D.value; if (!d || !isOps.value || !d.aucShareOn) return null; const c = d.aucCell; return { v: c.value, line: c.line ?? '', tip: (c.tip ?? []) as TipRow[] }; });
 const aucBox = computed(() => { const d = D.value; if (!d || !isOps.value || !d.aucShareOn) return null; const c = d.aucCell as { all?: number; sold?: number; hold?: number; deals?: number; months?: number; pct?: number }; if (!c || !c.all) return null;
   const n = (x?: number) => (x ?? 0).toLocaleString('ko-KR'); return { all: n(c.all), sold: n(c.sold), hold: n(c.hold), deals: n(c.deals), pct: (c.pct ?? -1) >= 0 ? `${(c.pct ?? 0).toFixed(1)}%` : '-', mo: c.months ? c.months.toFixed(1) : '' }; });
 /** 웹 수급 칸 말풍선(InfoTip 줄) — 칸 id 로 */
@@ -914,13 +913,13 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           <p v-if="!D" class="smp-msg">수급 자료를 불러오는 중입니다…</p>
           <template v-else>
             <!-- 네 칸씩 두 줄(2026-12-04 사용자 '다시 4개로 두 줄') — 위: 거래량 · 총 세대수 · 총 매물수 · 경매비중(운영), 아래: 회전율 · 매물율 · 소화율 · 소화기간 -->
-            <div class="smp-dm" :style="{ gridTemplateColumns: `repeat(${dmAuc ? 4 : 3}, minmax(0, 1fr))` }">
+            <div class="smp-dm" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
               <div v-for="c in dmTop" :key="c.id" :class="['smp-dmc', { 'smp-lit': lit(c.id) }]" @mouseenter="dmLit = c.id" @mouseleave="dmLit = ''">
                 <span class="smp-dmh"><InfoTip float :rows="dmTipOf(c.id)" under="box" align="start">{{ c.k }}</InfoTip></span>
                 <template v-if="c.input"><span class="smp-dmrow"><input type="text" inputmode="numeric" :value="dmListings" placeholder="입력" aria-label="총 매물수" class="smp-dmin" @change="setListings"><button type="button" class="smp-ab smp-n smp-nv2" title="네이버 부동산 매물" aria-label="네이버 부동산 매물" @click="goNaverDong">N</button></span><span class="smp-dml" aria-hidden="true">&nbsp;</span></template><!-- 입력칸 오른쪽에 N, 아래는 빈 줄 — 옆 칸 숫자와 같은 가로줄(2026-12-06 사용자) -->
                 <template v-else><b><small v-if="c.pre" class="smp-dmpre">{{ c.pre }}</small>{{ c.v }}<small>{{ c.u }}</small></b><span class="smp-dml">{{ c.line }}</span></template>
               </div>
-              <div v-if="dmAuc" class="smp-dmc smp-ops"><span class="smp-opsk">운영</span><span class="smp-dmh"><InfoTip float :rows="dmAuc.tip" under="box" align="start">경매비중</InfoTip></span><b>{{ dmAuc.v }}</b><span class="smp-dml">{{ dmAuc.line }}</span></div><!-- 경매비중(운영) — 되살림(2026-12-06 사용자 '삭제라고 한 적 없다') -->
+              <!-- 위 경매비중 칸은 빼고 아래 '경매 비중' 상자로 정리(2026-12-06 사용자) -->
             </div>
             <div class="smp-dm" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
               <div v-for="c in dmBot" :key="c.id" :class="['smp-dmc', { 'smp-lit': lit(c.id) }]" @mouseenter="dmLit = c.id" @mouseleave="dmLit = ''">
