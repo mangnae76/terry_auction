@@ -19,6 +19,8 @@ const props = withDefaults(defineProps<{
   minRows?: number;
   /** 협의 줄을 뺀다 — 웹 손품분석은 협의를 중개업체 관리(업소별)에 적는다 */
   hideNote?: boolean;
+  /** 손품조사1 호가 — 상호만(지역 글 빼고) · 업체정보 글 줄 숨김(고른 값이 칸에 이미 보임, 2026-12-06) */
+  compact?: boolean;
   /** 물건 주소 — 주면 상호선택에 '이 동네 중개사무소'(카카오) · '직접 적기'가 붙는다(웹 손품조사 · 임장조사, 2026-12-01) */
   nearAddr?: string;
 }>(), { editing: true, minRows: 1, hideNote: false, nearAddr: '' });
@@ -179,7 +181,7 @@ const rangeText = (row: AgencyRow, g: { from: MoneyKey; to: MoneyKey }) => {
               class="adp-mkt-input left adp-agency-trigger"
               @click="openName(i)"
             >
-              <span :class="['txt', { ph: !row.name }]"><em v-if="regionOf(row.name)" class="agency-rg">{{ regionOf(row.name) }}</em>{{ row.name ? shortAgencyName(row.name) : '상호선택' }}</span>
+              <span :class="['txt', { ph: !row.name }]"><em v-if="!props.compact && regionOf(row.name)" class="agency-rg">{{ regionOf(row.name) }}</em>{{ row.name ? shortAgencyName(row.name) : '상호선택' }}</span>
               <span class="caret">▾</span>
             </button>
             <template v-if="nameOpen === i">
@@ -266,7 +268,7 @@ const rangeText = (row: AgencyRow, g: { from: MoneyKey; to: MoneyKey }) => {
         >×</button>
       </div>
       <!-- 업체정보(경매도구 등록업체 · 업체정보 팝업에 적은 평가 · 협의 · 휴대폰)를 글로 — 고르기만 하면 여기서 바로 본다(웹, 2026-12-01) -->
-      <div v-if="webEmbed && bookInfo(row).length" class="adp-agency-bookinfo">
+      <div v-if="webEmbed && !props.compact && bookInfo(row).length" class="adp-agency-bookinfo">
         <span v-for="b in bookInfo(row)" :key="b.k"><em>{{ b.k }}</em>{{ b.v }}</span>
       </div>
       <!-- 둘째 줄 — 금액은 범위로 적는다. 이름과 단위는 칸 바깥에 둔다 -->
