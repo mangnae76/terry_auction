@@ -1034,7 +1034,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         </nav>
         <section v-if="locDetail" data-sec="loc" class="smp-d-body">
           <!-- 칸 제목 줄 오른쪽에 점수 · 순위(2026-12-05 사용자 '입지랑 같은 라인에') — 손품조사 입지창(cmp-pop) 표 꼴 -->
-          <div class="smp-d-shr"><h4 class="smp-d-sh">입지</h4><span class="smp-lpv smp-rkbox"><b>{{ locDetail.score }}점</b><template v-if="locDetail.rank"><i class="smp-rkbar" aria-hidden="true" /><b>{{ locDetail.rank }}위</b></template></span><!-- 점수 · 순위 한 상자, 사이 막대(2026-12-05 사용자) --></div>
+          <div class="smp-d-shr"><h4 class="smp-d-sh">입지</h4><small class="smp-d-hint">입지조건과 가까울수록 높은 점수</small><span class="smp-lpv smp-rkbox"><b>{{ locDetail.score }}점</b><template v-if="locDetail.rank"><i class="smp-rkbar" aria-hidden="true" /><b>{{ locDetail.rank }}위</b></template></span><!-- 점수 · 순위 한 상자, 사이 막대(2026-12-05 사용자) --></div>
           <div class="smp-lptw"><table class="smp-lpt">
             <thead><tr><th>조건</th><th class="smp-l">가장 가까운 곳</th><th class="smp-r">직선거리 · 도보</th><th class="smp-r">점수</th><th class="smp-r">비중</th></tr></thead>
             <tbody><tr v-for="q in locDetail.rows" :key="q.k"><td>{{ q.k }}</td><td class="smp-l">{{ q.place }}<small v-if="q.ratio">{{ q.ratio }}</small></td><td class="smp-r">{{ q.d }}</td><td class="smp-r">{{ q.pt }}</td><td class="smp-r">{{ q.w }}</td></tr></tbody>
@@ -1241,7 +1241,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-tile-on.smp-k-loc { background: #eaf1ff; } .smp-tile-on.smp-k-loc small { color: #4a6fb8; } .smp-tile-on.smp-k-loc b { color: #2b6df3; }
 .smp-tile-on.smp-k-turn { background: #fff1e0; } .smp-tile-on.smp-k-turn small { color: #a8662a; } .smp-tile-on.smp-k-turn b { color: #d9730d; }
 .smp-tile-on.smp-k-price { background: #57a86b; } .smp-tile-on.smp-k-price small { color: #eaf7ec; } .smp-tile-on.smp-k-price b { color: #fff; }
-.smp-d-pin { flex: none; margin-left: 4px; }   /* 상세 머리 선정물건 — 목록 · 지도와 같은 빨간 핀(2026-12-06 사용자) */
+.smp-d-pin { flex: none; margin-left: 4px; }
+.smp-d-hint { margin-right: auto; margin-left: 6px; font-size: 12px; color: #6b7280; white-space: nowrap; }   /* 입지 제목 옆 안내(2026-12-06 사용자) */   /* 상세 머리 선정물건 — 목록 · 지도와 같은 빨간 핀(2026-12-06 사용자) */
 /* ① 입지 지도 시설 선 끝 — 손품조사 입지비교 지도(.cmp-map)와 같은 꼴 */
 .smp-map :deep(.cmp-near) { position: relative; }
 .smp-map :deep(.cmp-dot .kt-dot) { display: block; width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; background: var(--c); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(15, 23, 42, .25); }
