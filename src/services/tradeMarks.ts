@@ -45,10 +45,10 @@ const valText = (unitMan: number, priceWon?: number) => (tmVal.value === 'price'
 
 /** 이름표 — 점 바로 위에 선다(좌표 = 꼬리 끝) */
 /** 이름표 — 크기 하나(폭 98)로 통일, 왼쪽 아래는 각진 모서리에서 꼬리가 곧게 내려간다. 위 파란 칸에 작은 이름(5자까지) · ③ 등수 + 평단가, 아래 연식, 평수 알약(2026-12-01 사용자) */
-export const bldCardHtml = (o: { rank?: number | null; name: string; kind?: string; mine?: boolean; /** 낙찰 점 박스(실거래 없는 낙찰 · 보유추정, 2026-12-05) — 값은 낙찰가, 아랫줄 '낙찰 25.11'(YYMM). 초록 */ nak?: string; /** 최근 낙찰 이력(운영진) — 평단가 왼쪽 빨간 점 */ auc?: boolean; unitMan: number; /** 실거래가(평균, 원) — '실거래가' 단추일 때 */ priceWon?: number; /** 필터 안 가장 최근 거래 해 — '거래' 연도일 때 */ dealYear?: number; /** 평균에서 다 뺀 건물 — 회색 */ off?: boolean; year?: number; areaM2?: number; on?: boolean }) => {
+export const bldCardHtml = (o: { rank?: number | null; name: string; kind?: string; mine?: boolean; /** 낙찰 점 박스(실거래 없는 낙찰 · 보유추정, 2026-12-05) — 값은 낙찰가, 아랫줄 '낙찰 25.11'(YYMM). 초록 */ nak?: string; /** 낙찰 뒤 매도됨 — 빨간 박스 */ sold?: boolean; /** 최근 낙찰 이력(운영진) — 평단가 왼쪽 빨간 점 */ auc?: boolean; unitMan: number; /** 실거래가(평균, 원) — '실거래가' 단추일 때 */ priceWon?: number; /** 필터 안 가장 최근 거래 해 — '거래' 연도일 때 */ dealYear?: number; /** 평균에서 다 뺀 건물 — 회색 */ off?: boolean; year?: number; areaM2?: number; on?: boolean }) => {
   const py = o.areaM2 && o.areaM2 > 0 ? `${Math.round(o.areaM2 / PY)}평` : '';
   // 빌라 이름 줄은 뺐다 — 지도 바탕에 이름이 이미 나온다(2026-12-03 사용자). 이름은 마우스를 올리면(title), 순위는 값 앞 동그라미
-  if (o.nak) return `<div class="tm-card nak" title="${esc(o.name)} · 낙찰가">`
+  if (o.nak) return `<div class="tm-card nak${o.sold ? ' sold' : ''}${o.mine ? ' mine' : ''}" title="${esc(o.name)} · 낙찰가">`   // 낙찰 박스 — 매도됐으면 빨강(sold), 아니면 회색 · 선정물건은 빨간 선정 박스(2026-12-06 사용자)
     + `<div class="v${o.rank ? ' rk1' : ''}">${o.rank ? `<i class="rk">${o.rank}</i>` : ''}${valText(o.unitMan, o.priceWon)}</div>`   // 낙찰 박스도 입지 순위 번호(손품조사1, 2026-12-05)
     + `<div class="n">${esc(o.nak)}${py ? `<i></i><em class="py">${py}</em>` : ''}</div></div>`;   // '25.11 | 15평' — '낙찰' 글자는 뺐다(판이 좁다, 회색이 낙찰)
   return `<div class="tm-card${o.mine ? ' mine' : ''}${o.off ? ' off' : ''}" title="${esc(o.name)}">`
@@ -200,7 +200,8 @@ const CSS = [
   '.tm-card.mine{border-color:#e03131}.tm-card.mine .nm,.tm-card.mine .v{background:#e03131}.tm-card.mine .nm{color:#ffe3e3}.tm-card.mine .nm i{color:#e03131}.tm-card.mine .py{color:#e03131}',   /* 선정물건만 빨강(2026-12-01 사용자) */
   '.tm-card.mine:hover,.tm-combo .tm-card.mine{border-color:#b91c1c}.tm-card.mine:hover .nm,.tm-card.mine:hover .v,.tm-combo .tm-card.mine .nm,.tm-combo .tm-card.mine .v{background:#b91c1c}.tm-card.mine:hover .py{color:#b91c1c}',   /* 선정물건도 마우스 올리면 진한 빨강 */
   '.tm-card .v .auc{flex:none;width:7px;height:7px;margin-right:4px;border-radius:50%;background:#e03131;box-shadow:0 0 0 1px #fff}',   /* 최근 낙찰 이력 — 평단가 왼쪽 빨간 점(2026-12-01 사용자) */
-  '.tm-card.nak{border-color:#7b8494}.tm-card.nak .v{background:#7b8494;color:#fff}.tm-card.nak .py{color:#5b6472}.tm-card.nak:hover{border-color:#5b6472}.tm-card.nak:hover .v{background:#5b6472}',   /* 낙찰만 있는 점 박스 — 회색 · 글자는 흰색(2026-12-05 사용자, 초록에서) */
+  '.tm-card.nak{border-color:#7b8494}.tm-card.nak .v{background:#7b8494;color:#fff}.tm-card.nak .py{color:#5b6472}.tm-card.nak:hover{border-color:#5b6472}.tm-card.nak:hover .v{background:#5b6472}',
+  '.tm-card.nak.sold,.tm-card.nak.mine{border-color:#e03131}.tm-card.nak.sold .v,.tm-card.nak.mine .v{background:#e03131}.tm-card.nak.sold .py,.tm-card.nak.mine .py{color:#e03131}.tm-card.nak.sold:hover,.tm-card.nak.mine:hover{border-color:#b91c1c}.tm-card.nak.sold:hover .v,.tm-card.nak.mine:hover .v{background:#b91c1c}',   /* 매도된 낙찰 · 선정물건 낙찰 — 빨강 */   /* 낙찰만 있는 점 박스 — 회색 · 글자는 흰색(2026-12-05 사용자, 초록에서) */
   '.tm-card.off{border-color:#b8bfcc}.tm-card.off .nm,.tm-card.off .v{background:#b8bfcc}.tm-card.off .py{color:#8a93a5}',   /* 표에서 다 제외한 건물 — 회색(점과 같게) */
   '.tm-val{display:inline-flex;flex:none;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(127,127,127,.5)}',
   '.tm-val button{width:52px;height:20px !important;min-height:0 !important;padding:0 !important;margin:0 !important;border:0 !important;border-radius:0 !important;background:transparent !important;color:inherit !important;font-size:12px !important;font-weight:400 !important;line-height:20px !important;cursor:pointer;opacity:.8}',

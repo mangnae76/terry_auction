@@ -1256,7 +1256,8 @@ const syncCards = () => {
   const lv = nat?.map ? nat.map.getLevel() : 0;
   syncRegionCards(lv); syncLocFar(lv);
   cardsFar = lv > TM_CARD_LEVEL;
-  if (!mkV.value || cardsFar || (props.shell && sonHideDeals?.value)) { if (cardSig) { cardLayer?.clear(); cardSig = ''; } if (cardsFar) comboLayer?.clear(); return; }   // 줌아웃이면 고른 건물 · 선정물건 말풍선 박스도 걷는다(2026-12-05 사용자 '선정물건이어도 줌아웃하면 안 나와야지')   // 손품조사1 경매결과 — '실거래 같이 보기'를 끄면 박스를 걷는다
+  const aucOnly = !!(props.shell && sonHideDeals?.value);   // 손품조사1 경매결과 탭(실거래 숨김) — 낙찰 박스(a:) · 선정물건만 남긴다(2026-12-06 사용자 '지도에도 박스')
+  if (!mkV.value || cardsFar) { if (cardSig) { cardLayer?.clear(); cardSig = ''; } if (cardsFar) comboLayer?.clear(); return; }   // 줌아웃이면 고른 건물 · 선정물건 말풍선 박스도 걷는다(2026-12-05 사용자 '선정물건이어도 줌아웃하면 안 나와야지')   // 손품조사1 경매결과 — '실거래 같이 보기'를 끄면 박스를 걷는다
   let inView = (_p: LatLng) => true;
   if (nat?.map) {
     const b = nat.map.getBounds(); const sw = b.getSouthWest(); const ne = b.getNorthEast();
@@ -1272,7 +1273,7 @@ const syncCards = () => {
     sonRankCards.value.filter((x) => !have.has(x.jb)).forEach((x) => extraSpecs.set(`rk:${x.jb}`, { at: x.at, jb: x.jb, pri: 0, onClick: x.pick,
       html: () => bldCardHtml({ rank: x.rank, name: x.name, unitMan: x.unitMan, priceWon: x.priceWon, year: x.year, areaM2: x.areaM2 }) }));
   }
-  const cand = [...cardSpecs.entries(), ...extraSpecs.entries()].filter(([, c]) => inView(c.at))   /* ①입지도 점마다 박스 — 순위 빌라만 박스를 붙이던 것을 걷었다(2026-12-05 사용자 '여전히 박스 다 안 뜨고'), 순위가 있으면 동그라미만 더 붙는다 */.sort(([ka, a], [kb, b]) => (kb === f ? 1 : 0) - (ka === f ? 1 : 0) || b.pri - a.pri);
+  const cand = [...cardSpecs.entries(), ...extraSpecs.entries()].filter(([k]) => !aucOnly || k.startsWith('a:') || k === '__me').filter(([, c]) => inView(c.at))   /* ①입지도 점마다 박스 — 순위 빌라만 박스를 붙이던 것을 걷었다(2026-12-05 사용자 '여전히 박스 다 안 뜨고'), 순위가 있으면 동그라미만 더 붙는다 */.sort(([ka, a], [kb, b]) => (kb === f ? 1 : 0) - (ka === f ? 1 : 0) || b.pri - a.pri);
   // 박스는 겹쳐도 빼거나 옮기지 않는다 — 다 자기 점 위에(2026-12-05 사용자 '그냥 다 보이게' · '점 위치에서 뜨면 되잖아')
   const keep = new Set(cand.map(([key]) => key));
   const specOf = (k: string) => (cardSpecs.get(k) ?? extraSpecs.get(k))!;
@@ -1292,7 +1293,7 @@ watch([tmVal, tmYear], () => { cardSig = ''; regZ.value?.dirty(); syncCards(); r
 watch(viewMonths, () => { regZ.value?.dirty(); syncCards(); });
 if (sonRanks) watch(sonRanks, () => { cardSig = ''; syncCards(); }, { deep: true });
 if (sonRankCards) watch(sonRankCards, () => { cardSig = ''; syncCards(); });
-if (sonHideDeals) watch(sonHideDeals, (hide) => { if (hide) { cardLayer?.clear(); cardSig = ''; cardKeysOn = []; return; } cardSig = ''; syncCards(); });
+if (sonHideDeals) watch(sonHideDeals, () => { cardSig = ''; syncCards(); });   // 숨김이어도 낙찰 박스는 남는다(syncCards 가 고른다)
 // ===== 누른 건물 — 매매수요와 같은 꼴(2026-12-01 사용자): 파란 박스 옆에 거래 상자(거래연월 · 가격 · 평단가 · 층 → 연식 · 세대 · 엘베 · 주차),
 // 거래는 다 적고, 아래 칸막이 뒤 낙찰 후 매도. 상자는 다른 박스를 덮지 않는 쪽(pickSide). 손품조사 · 시장분석 실거래분석이 같은 화면이라 둘 다 같다
 let comboLayer: CardLayer | null = null;
@@ -1532,6 +1533,8 @@ const drawMap = () => {
     const haveLot = new Set(mapGroups.value.map((g) => g.jibun)); if (!props.dongOnly) haveLot.add(lot.value);
     const aucDots = props.aucTab ? aucRows.value.filter((a) => spots.value[a.lot])
       : [...aucUnsold.value.filter((a) => !haveLot.has(a.lot)).reduce((mm, a) => { const w = mm.get(a.lot); if (!w || a.ymd > w.ymd) mm.set(a.lot, a); return mm; }, new Map<string, AucRec>()).values()];
+    // 손품조사1 경매결과 탭 — 낙찰 점마다가 아니라 건물마다 가장 최근 낙찰 한 건만 박스(2026-12-06 사용자 '지도에도 박스')
+    const latestLot = new Map<string, AucRec>(); if (props.aucTab && props.shell) aucDots.forEach((a) => { const w = latestLot.get(a.lot); if (!w || a.ymd > w.ymd) latestLot.set(a.lot, a); });
     aucDots.forEach((a) => {
       const sold = aucAfter.value.get(a.i)?.k === 'sell';
       // 전세를 준 집도 안 판 집 — 보유추정과 같은 빨간 점 · 같은 켜고 끄기(2026-11-30 사용자: 간소화)
@@ -1542,7 +1545,7 @@ const drawMap = () => {
       const aAt = aucSpot(a);
       addDot(`a:${a.i}`, aAt, sold ? DOT.sold : DOT.un, 2, 60, aPick);
       // 낙찰만 있는 건물 박스 — 값은 낙찰가(평단가 단추면 낙찰가 ÷ 평), 회색 · '25.11 | 16평'
-      if (!props.aucTab && a.pr > 0) cardSpecs.set(`a:${a.i}`, { at: aAt, jb: a.lot, html: () => bldCardHtml({ rank: props.shell ? sonRanks?.value?.[a.lot] : undefined, name: a.name, nak: `${a.ymd.slice(2, 4)}.${a.ymd.slice(4, 6)}`, unitMan: a.area > 0 ? Math.round(a.pr / (a.area / 3.305785) / 1e4) : 0, priceWon: a.pr, areaM2: a.area || undefined }), onClick: aPick, pri: -1 });
+      if ((!props.aucTab || (props.shell && latestLot.get(a.lot) === a)) && a.pr > 0 && a.lot !== lot.value) cardSpecs.set(`a:${a.i}`, { at: aAt, jb: a.lot, html: () => bldCardHtml({ sold, rank: props.shell ? sonRanks?.value?.[a.lot] : undefined, name: a.name, nak: `${a.ymd.slice(2, 4)}.${a.ymd.slice(4, 6)}`, unitMan: a.area > 0 ? Math.round(a.pr / (a.area / 3.305785) / 1e4) : 0, priceWon: a.pr, areaM2: a.area || undefined }), onClick: aPick, pri: -1 });
     });
     if (!props.dongOnly) mv.pin(m, { className: 'cmp-bub mkd me', html: '<svg class="mk-me" data-j="__me" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>', onClick: () => { popFromMap = true; focus.value = ''; focusAuc.value = null; meOpen.value = !meOpen.value; }, z: 1000 });
     // 선정물건 빨간 박스(매매수요와 같게, 2026-12-01 사용자 '빠뜨린 것') — 핀 머리 위에 선다(tm-up), 늘 먼저 놓는다
@@ -1550,7 +1553,9 @@ const drawMap = () => {
       const meRows = (webEmbed ? kindRows.value : colFilter.rows.value).filter((r) => r.same);
       const meNm = res.value?.price?.name || sameRaw.value[0]?.name || myLabel.value;
       const meClick = () => { popFromMap = true; focus.value = ''; focusAuc.value = null; meOpen.value = !meOpen.value; };
-      cardSpecs.set('__me', { at: m, cls: 'tm-wrap tm-up', html: () => cardHtmlOf(meNm, meRows, { year: me.value.year, areaM2: me.value.areaM2 }), onClick: meClick, pri: Number.MAX_SAFE_INTEGER });
+      // 손품조사1 경매결과 탭 — 선정물건 박스도 자기 사건 낙찰가 · 낙찰 달(빨간 선정 박스, 2026-12-06 사용자 '논리적으로')
+      const meAuc = () => (props.shell && sonHideDeals?.value ? aucRows.value.filter((x) => x.lot === lot.value && x.pr > 0).sort((x, y) => y.ymd.localeCompare(x.ymd))[0] : undefined);
+      cardSpecs.set('__me', { at: m, cls: 'tm-wrap tm-up', html: () => { const ma = meAuc(); return ma ? bldCardHtml({ mine: true, name: meNm, nak: `${ma.ymd.slice(2, 4)}.${ma.ymd.slice(4, 6)}`, unitMan: ma.area > 0 ? Math.round(ma.pr / (ma.area / 3.305785) / 1e4) : 0, priceWon: ma.pr, areaM2: ma.area }) : cardHtmlOf(meNm, meRows, { year: me.value.year, areaM2: me.value.areaM2 }); }, onClick: meClick, pri: Number.MAX_SAFE_INTEGER });
     }
     onKey = ''; syncOn(); drawFocusParcel(); syncCards(); renderCombo();
     return;

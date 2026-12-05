@@ -550,6 +550,8 @@ watch(() => {
   X.cmpExtra = list.map(([lot, name, area, year]) => ({ jibun: lot, name: name || lot, umdNm: dong, area, jeonseAvg: 0, saleAvg: 0, deals: [], mine: false, buildYear: year, auc: true }));
 }, { immediate: true });
 type Auc = { i: number; cs: string; date: string; ymd: string; ap: number; low: number; pr: number; rate: number; fails: number; bids: number; area: number; year: number; floor: number; ho: string; lot: string; name: string };
+/** 선정물건 자기 사건 낙찰(경매결과 목록에 있으면) — 위 고정 줄에 실제 값으로 */
+const myAuc = computed(() => aucList.value.find((x) => x.a.lot === String(E.value?.lot ?? '')) ?? null);
 const aucList = computed(() => {
   const e = E.value; if (!e || !aucOn.value) return [] as Array<{ a: Auc; after: { k: string; r: PriceRow } | null }>;
   const m = e.aucAfter as Map<number, { k: string; r: PriceRow }>;
@@ -973,8 +975,9 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           <template v-if="pTab === 'auc' && aucOn">
             <div class="smp-asum"><span>낙찰 <b>{{ aucSum.n }}</b></span><span class="smp-sub">→</span><span><i class="smp-ds" />매도 <b>{{ aucSum.sold }}</b></span><span><i class="smp-dh" />보유추정 <b>{{ aucSum.hold }}</b></span><span class="smp-asr">낙찰가율 <b>{{ aucSum.rate ? `${aucSum.rate.toFixed(1)}%` : '-' }}</b> · 응찰 <b>{{ aucSum.bids ? `${aucSum.bids}명` : '-' }}</b> · <b>{{ aucSum.fails }}</b></span></div>
             <label class="smp-with"><input v-model="aucWithDeals" type="checkbox">실거래 같이 보기<span>(지도에 실거래 박스도)</span></label>
-            <div class="smp-alh"><span /><span>빌라 · 호</span><span>매각일</span><span>낙찰가율</span><span>그 뒤</span><span class="smp-r">낙찰가</span></div>
-            <div class="smp-alr smp-me"><svg width="18" height="22" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg><b class="smp-nm">{{ [myName, myFlHo].filter(Boolean).join(' ') }}</b><span class="smp-red">입찰</span><span>-</span><span>-</span><b class="smp-r smp-red">{{ String(auction.eventDate || '').slice(5, 10).replace('-', '.') }}</b></div>
+            <div class="smp-llt smp-plt smp-alt"><!-- 경매결과도 실거래와 같은 표 꼴(2026-12-06 사용자) -->
+            <div class="smp-alh"><span /><span>빌라 · 호</span><span>매각일</span><span>낙찰가율</span><span>현황</span><span class="smp-r">낙찰가</span></div>
+            <div :class="['smp-alr', 'smp-me', { 'smp-on': myAuc && aucPick === myAuc.a.i }]" @click="myAuc ? pickAuc(myAuc) : pickMe()"><svg width="18" height="22" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg><b class="smp-nm">{{ [myName, myFlHo].filter(Boolean).join(' ') }}</b><template v-if="myAuc"><span>{{ myAuc.a.date.slice(2) }}</span><span>{{ myAuc.a.rate.toFixed(1) }}%</span><span :class="myAuc.after?.k === 'sell' ? 'smp-st-s' : 'smp-st-h'">{{ myAuc.after?.k === 'sell' ? '매도' : '보유' }}</span><b class="smp-r smp-red">{{ won(myAuc.a.pr) }}</b></template><template v-else><span class="smp-red">입찰</span><span>-</span><span>-</span><b class="smp-r smp-red">{{ String(auction.eventDate || '').slice(2, 10).replace(/-/g, '.') }}</b></template></div><!-- 선정물건 — 이미 낙찰됐으면 실제 매각일 · 낙찰가율 · 현황 · 낙찰가, 아직이면 입찰 날짜(2026-12-06 사용자) -->
             <button v-for="x in aucList" :key="x.a.i" type="button" :class="['smp-alr', { 'smp-on': aucPick === x.a.i }]" @click="pickAuc(x)">
               <i :class="x.after?.k === 'sell' ? 'smp-ds' : 'smp-dh'" />
               <b class="smp-nm">{{ [bldNameOf(x.a.lot, x.a.name), x.a.ho ? `${x.a.ho}호` : ''].filter(Boolean).join(' ') }}</b>
@@ -982,6 +985,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
               <span :class="x.after?.k === 'sell' ? 'smp-st-s' : 'smp-st-h'">{{ x.after?.k === 'sell' ? '매도' : '보유' }}</span>
               <b class="smp-r">{{ won(x.a.pr) }}</b>
             </button>
+            </div>
             <p v-if="!aucList.length" class="smp-msg">{{ E && E.aucReady === false ? '낙찰 자료를 불러오는 중입니다…' : '조건에 맞는 낙찰이 없습니다.' }}</p>
           </template>
           <template v-else>
@@ -1069,7 +1073,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           </table></div>
           </template>
         </section>
-        <section data-sec="bld" class="smp-d-body smp-d-end"><div class="smp-d-shr"><h4 class="smp-d-sh">건물</h4><span v-if="facts === 'loading'" class="smp-nsum2 smp-nemp">건축물대장을 불러오는 중입니다…</span><span v-else-if="!facts" class="smp-nsum2 smp-nemp">건축물대장을 찾지 못했습니다.</span></div><!-- 없음 · 불러오는 중은 제목 오른쪽(2026-12-05 사용자) -->
+        <section data-sec="bld" class="smp-d-body smp-d-end"><div class="smp-d-shr"><h4 class="smp-d-sh">건물</h4><span v-if="facts === 'loading'" class="smp-nsum2 smp-nemp">건축물대장을 불러오는 중입니다…</span><span v-else-if="!facts" class="smp-nsum2 smp-nemp">건축물 정보를 찾지 못했습니다.</span></div><!-- 없음 · 불러오는 중은 제목 오른쪽(2026-12-05 사용자) -->
           <div v-if="facts && facts !== 'loading'" class="smp-lptw"><table class="smp-lpt smp-bldt"><tbody><tr v-for="r in bldRows" :key="r[0]"><th scope="row">{{ r[0] }}</th><td>{{ r[1] }}</td></tr></tbody></table></div>   <!-- 입지 · 실거래 표와 같은 꼴(2026-12-05 사용자 '통일') -->
           <!-- 선정물건이면 건물 칸 아래에 본건사진(2026-12-06 사용자 '건물 쪽 밑에') — 예전엔 탭 위 + 기타사진(올리기 · 붙여넣기 · 지우기는 손품조사 본건사진 함수 그대로) -->
           <div v-if="detEngine && detailJ && detailJ === String(E?.lot ?? '')" class="smp-d-photo smp-d-photo-in">
@@ -1318,13 +1322,17 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-asum { flex: none; display: flex; align-items: center; gap: 8px; height: 36px; box-sizing: border-box; padding: 0 10px; border: 1px solid #e3e8f0; border-radius: 8px; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .smp-asum .smp-sub { color: #6b7280; } .smp-asum > span { display: inline-flex; align-items: center; gap: 4px; }
 .smp-asr { margin-left: auto; font-size: 12px; color: #374151; }
-.smp-ds { width: 8px; height: 8px; border-radius: 50%; background: #e03131; display: inline-block; }
-.smp-dh { width: 5px; height: 5px; border-radius: 50%; border: 1.5px solid #e03131; display: inline-block; }
+.smp-ds { width: 10px; height: 10px; border-radius: 50%; background: #e03131; display: inline-block; }   /* 매도 · 보유추정 같은 크기로 키움(2026-12-06 사용자) */
+.smp-dh { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid #e03131; background: #fff; display: inline-block; }
 .smp-alh, .smp-alr { display: grid; grid-template-columns: 22px minmax(0, 1fr) 56px 50px 40px 82px; column-gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
 .smp-alh { flex: none; height: 22px; font-size: 12px; color: #6b7280; } .smp-alh span { text-align: center; } .smp-alh .smp-r { text-align: right; }
 .smp-alr { flex: none; width: 100%; height: 38px; box-sizing: border-box; border: 1px solid #e3e8f0 !important; border-radius: 8px !important; background: #f7f9fc; font-family: inherit; font-size: 12px; color: #6b7280; cursor: pointer; text-align: center; font-variant-numeric: tabular-nums; }
 .smp-alr.smp-me { background: #fff3f3; border-color: #f3c9c9 !important; cursor: default; }
 .smp-alr.smp-on { box-shadow: inset 0 0 0 1.5px #e03131; }
+.smp-alt .smp-alh { position: sticky; top: 0; z-index: 1; height: 30px; font-weight: 700; color: #4b5563; background: #f3f5f9; border-bottom: 1px solid #dde3ee; }
+.smp-alt .smp-alr { height: 38px; border: 0 !important; border-bottom: 1px solid #e9edf4 !important; border-radius: 0 !important; background: #fff; color: #374151; }
+.smp-alt .smp-alr:last-child { border-bottom: 0 !important; border-radius: 0 0 7px 7px !important; }
+.smp-alt .smp-alr:hover { background: #f7f9fc; } .smp-alt .smp-alr.smp-me { background: #fff3f3; }
 .smp-alr i { justify-self: center; }
 .smp-alr .smp-nm { text-align: left; font-size: 13px; color: #18213a; overflow: hidden; text-overflow: ellipsis; }
 .smp-alr .smp-r { text-align: right; font-size: 13px; color: #18213a; }
