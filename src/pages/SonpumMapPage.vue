@@ -1262,7 +1262,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-steps button:disabled .smp-no { color: #c3c9d4; }
 .smp-body { flex: 1 1 auto; min-height: 0; padding: 10px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
 .smp-b-head { flex: none; display: flex; align-items: stretch; height: 30px; }
-.smp-tabs { display: flex; }
+.smp-tabs { display: flex; gap: 14px; }   /* 탭 사이 띄움(2026-12-06 사용자 "바싹 붙어") */
 .smp-tabs button { position: relative; height: 30px; padding: 0 12px; border: 0; background: transparent; font-family: inherit; font-size: 15px; color: #6b7280; cursor: pointer; }
 .smp-tabs button.smp-on { font-weight: 800; color: #18213a; }
 .smp-tabs button.smp-on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #18213a; }
