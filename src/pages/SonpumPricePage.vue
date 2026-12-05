@@ -1305,7 +1305,9 @@ const eokMan = (w: number) => { const m = Math.round(w / 1e4); const e = Math.fl
 const renderCombo = () => {
   if (!mv || !mkV.value) return;
   if (!comboLayer) { comboLayer = mv.cardLayer(5000); comboLayer.onClick(() => { /* 상자 안을 눌러도 닫히지 않게 */ }); }
-  const key = meOpen.value ? '__me' : focusAuc.value == null ? focus.value : '';
+  let key = meOpen.value ? '__me' : focusAuc.value == null ? focus.value : '';
+  // 동이 여럿인 건물은 점 · 박스가 '지번#동' 으로 나뉜다 — 목록 · 상세 판이 지번만으로 고르면 박스를 못 찾아 말풍선이 안 떴다(2026-12-05 파크빌A동 · E원캐슬B동 · 플로채106동). 그 지번의 첫 동으로
+  if (key && key !== '__me' && !cardSpecs.has(key) && !key.includes('#')) key = [...cardSpecs.keys()].find((k) => k.startsWith(`${key}#`)) ?? key;
   const spec = key ? cardSpecs.get(key) : undefined;
   if (!key || !spec || cardsFar) { comboLayer.clear(); return; }
   let rows: PriceRow[]; let name: string; let title: string; let jibun: string; let umd: string;
