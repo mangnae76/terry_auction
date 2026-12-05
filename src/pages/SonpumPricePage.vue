@@ -2000,6 +2000,7 @@ if (props.shell && engineSink) {
     trendOn, trendData, trendMsg, trendWin, dmListings, trendSvg, dongMonthly,
     aucOn, aucRaw, aucAfter, aucRows, aucStat, aucReady,
     focus, dropped, savedAt, saving, myHo, myDong, choicesDirty, meOpen, focusAuc,   // meOpen · focusAuc — 손품조사1 상세판이 선정물건 · 경매 박스 누름도 따른다(2026-12-05)
+    soldInWin,   // 낙찰 뒤 되판 거래인가 — 손품조사1 상세 실거래 표 파란 칠에서 뺀다
     run, sfSet, sfSimRange, reset, lotAddr, isOff, toggleDrop, pickRow, rowKey, hoCand, saveNow, closePop,
     focusJibun: (j: string) => { const p = spots.value[j]; meOpen.value = false; focus.value = j; if (p && mv) focusShown(p); },
   });

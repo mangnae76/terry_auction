@@ -700,7 +700,9 @@ watch(detailJ, async (j) => {
   const f = await getBuildingFacts(e.lotAddr(umd, j)).catch(() => null); if (detailJ.value !== j) return; facts.value = f;
 });
 const bldRows = computed(() => { const f = facts.value; if (!f || f === 'loading') return []; const hh = f.households ?? 0; return [['건물명', f.name || dName.value], ['사용승인', f.year ? `${f.year}년 · ${new Date().getFullYear() - f.year + 1}년차` : '-'], ['세대', hh ? `${hh}세대` : '-'], ['엘베', `${f.elevator}대`], ['주차', `${f.parking}대${hh ? ` · 세대당 ${(f.parking / hh).toFixed(1)}` : ''}`]] as Array<[string, string]>; });
-const closeDetail = () => { detailJ.value = ''; pickedJ.value = ''; const e = E.value as { meOpen?: boolean; focusAuc?: number | null } | null; if (e) { e.meOpen = false; e.focusAuc = null; } };   // 닫으면 지도 선정물건 · 경매 고름도 풀어 다음 누름에 다시 열리게
+/** 파란 점으로 고른 건물(상세 실거래 표 연파랑 칠) */
+const dealHiJ = ref('');
+const closeDetail = () => { dealHiJ.value = ''; detailJ.value = ''; pickedJ.value = ''; const e = E.value as { meOpen?: boolean; focusAuc?: number | null } | null; if (e) { e.meOpen = false; e.focusAuc = null; } };   // 닫으면 지도 선정물건 · 경매 고름도 풀어 다음 누름에 다시 열리게
 // ===== 사진(시안) — 고정카드 '사진 N' 칩을 누르면 상세판 자리에 본건사진 · 기타사진. 올리기 · 붙여넣기 · 지우기는 손품조사 본건사진 함수 그대로 =====
 const photoOpen = ref(false);
 /** 상세 사진 칸 접기 — 고른 것은 이 브라우저에 남긴다(다른 물건 · 새로 열어도 그대로) */
@@ -722,7 +724,7 @@ watch(detailJ, (j) => { if (j) photoOpen.value = false; });
 const photoInput = computed({ get: () => String(detEngine.value?.exteriorInput ?? ''), set: (v: string) => { if (detEngine.value) detEngine.value.exteriorInput = v; } });
 // 지도 박스를 눌러도 상세판(시안) — 엔진이 고른 건물(focus)을 따라 연다. 탭은 단계에 맞춰
 watch(() => E.value?.focus as string | undefined, (j) => {
-  if (j && !j.startsWith('__') && step.value === 'price' && pTab.value === 'auc') { aucPick.value = null; if (j === detailJ.value) dTab.value = 'deal'; }   // 경매결과 탭 — 같은 건물 낙찰 점을 눌렀다가 파란 점을 눌러도 목록 선택을 풀고 상세는 실거래로(2026-12-06 사용자)
+  if (j && !j.startsWith('__') && step.value === 'price' && pTab.value === 'auc') { aucPick.value = null; dealHiJ.value = j; if (j === detailJ.value) dTab.value = 'deal'; }   // 파란 점 — 상세 실거래 표에서 그 건물 일반 거래 줄을 연파랑으로   // 경매결과 탭 — 같은 건물 낙찰 점을 눌렀다가 파란 점을 눌러도 목록 선택을 풀고 상세는 실거래로(2026-12-06 사용자)
   if (!j || j === detailJ.value || j.startsWith('__')) return;
   detailJ.value = j; pickedJ.value = j; dTab.value = step.value === 'loc' ? 'loc' : 'deal';   // 지도 실거래 점 · 박스 — 경매결과 탭이어도 상세는 실거래 칸(낙찰 점은 focusAuc 로 와서 경매결과 칸, 2026-12-06)
   // 지도에서 고르면 목록도 그 줄을 고르고 보이게(목록 → 지도와 짝, 12-03 사용자)
@@ -740,7 +742,7 @@ watch(() => E.value?.meOpen as boolean | undefined, (o) => {
 watch(() => E.value?.focusAuc as number | null | undefined, (i) => {
   if (i == null) return;
   const a = ((E.value?.aucRaw ?? []) as Auc[]).find((x) => x.i === i); if (!a?.lot) return;
-  detailJ.value = a.lot; pickedJ.value = a.lot; dTab.value = 'nak'; aucPick.value = a.i;
+  detailJ.value = a.lot; pickedJ.value = a.lot; dTab.value = 'nak'; aucPick.value = a.i; dealHiJ.value = '';
 });
 
 // ===== 표 — 거래 한 줄(실거래가 · 공시가/매매가율 · 전세가/갭 · 전용 · 엘베 · 건축 · 거리 · 층/호 · 주소 · 바로가기) =====
@@ -1089,7 +1091,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           <div v-if="dShown.length" class="smp-lptw"><table class="smp-lpt smp-c5 smp-dlt">
             <colgroup><col><col><col><col><col></colgroup>
             <thead><tr><th>계약일</th><th>면적</th><th>거래금액</th><th>전용단가</th><th>층 · 호</th></tr></thead>
-            <tbody><tr v-for="r in dShown" :key="r.id"><td>{{ ymd(r.contractDate) }}</td><td>{{ areaTx(r.areaM2) }}</td><td :title="r.group"><b>{{ won(r.price) }}</b><small v-if="r.group === '월세'" class="smp-dl-mo">/{{ Math.round((r.monthly ?? 0) / 1e4) }}</small></td><td>{{ r.group === '월세' ? '-' : man(r.perPy) }}</td><td>{{ r.floorNo }}층 {{ hoShort(r).replace(/\s*중 추정$/, '') }}<small v-if="/중 추정$/.test(hoShort(r))">중 추정</small></td></tr></tbody>
+            <tbody><tr v-for="r in dShown" :key="r.id" :class="{ 'smp-dhi': dealHiJ && dealHiJ === detailJ && !(E?.soldInWin?.(r)) }"><td>{{ ymd(r.contractDate) }}</td><td>{{ areaTx(r.areaM2) }}</td><td :title="r.group"><b>{{ won(r.price) }}</b><small v-if="r.group === '월세'" class="smp-dl-mo">/{{ Math.round((r.monthly ?? 0) / 1e4) }}</small></td><td>{{ r.group === '월세' ? '-' : man(r.perPy) }}</td><td>{{ r.floorNo }}층 {{ hoShort(r).replace(/\s*중 추정$/, '') }}<small v-if="/중 추정$/.test(hoShort(r))">중 추정</small></td></tr></tbody>
           </table></div>
         </section>
         <section v-if="aucOn" data-sec="nak" class="smp-d-body"><div class="smp-d-shr"><h4 class="smp-d-sh">경매결과</h4><b v-if="nakCards.length" class="smp-dcnt">{{ nakCards.length }}<small class="smp-unit">건</small></b><span v-if="nakCards.length" class="smp-nsum2"><span class="smp-opsk3">운영</span>낙찰 <b>{{ nakCards.length }}</b> → 매도 <b>{{ nakCards.filter((c) => c.sold).length }}</b> · 보유추정 <b>{{ nakCards.filter((c) => !c.sold).length }}</b></span><span v-else class="smp-nsum2 smp-nemp smp-dempty">이 건물 경매 기록 없음</span></div><!-- 낙찰 → 매도 · 보유추정은 제목 줄 오른쪽(2026-12-05 사용자) -->
@@ -1337,6 +1339,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-plt .smp-lr:last-child { border-bottom: 0; border-radius: 0 0 7px 7px; }
 .smp-plt .smp-lr:hover { background: #f7f9fc; }
 .smp-plt .smp-lr.smp-me { background: #fff3f3; }
+.smp-plt .smp-lr.smp-on { background: #eef4ff; }   /* 실거래 목록 고른 줄 — 연파랑(경매결과 고른 줄 연빨강과 짝, 2026-12-06 사용자) */
+.smp-dlt tr.smp-dhi td { background: #eef4ff; }   /* 상세 실거래 표 — 파란 점으로 고른 건물의 일반 거래 줄 */
 .smp-lr.smp-off { opacity: .45; }
 .smp-lr.smp-me { background: #fff3f3; border-color: #f3c9c9; cursor: pointer; }
 .smp-lr .smp-nm { display: flex; align-items: center; gap: 5px; min-width: 0; text-align: left; }
