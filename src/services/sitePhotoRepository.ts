@@ -14,7 +14,7 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import { firestore } from './firebase';
+import { auth, firestore } from './firebase';
 import { getSupabase } from './supabase';
 
 // ===== Supabase 파일 저장소(2026-12-05 사용자 '사진 저장소는 슈퍼베이스로') =====
@@ -26,8 +26,8 @@ const BUCKET = 'photos';
 const isSb = (entry: string) => entry.startsWith(SB);
 const sbPath = (entry: string) => entry.slice(SB.length);
 const sbClient = async () => { const c = await getSupabase(); if (!c) throw new Error('Supabase 설정이 없습니다'); return c; };
-const sbUpload = async (path: string, blob: Blob, type: string) => {
-  const { error } = await (await sbClient()).storage.from(BUCKET).upload(path, blob, { contentType: type, upsert: false });
+const sbUpload = async (path: string, blob: Blob, type: string, upsert = false) => {
+  const { error } = await (await sbClient()).storage.from(BUCKET).upload(path, blob, { contentType: type, upsert });
   if (error) throw new Error(error.message);
 };
 const sbDownload = async (path: string): Promise<Blob | null> => {
@@ -35,6 +35,11 @@ const sbDownload = async (path: string): Promise<Blob | null> => {
   return error || !data ? null : data;
 };
 const sbRemove = async (path: string) => { await (await sbClient()).storage.from(BUCKET).remove([path]); };
+/** 예전(Firestore) 사진 · PDF 를 볼 때 Supabase 로 옮긴다(2026-12-05 사용자 '볼 때 옮기기').
+ *  옮긴 사본은 '{uid}/fs-{예전 id}.jpg|pdf' — 경매 문서의 항목(예전 id)은 그대로 두고, 읽을 때 이 자리를 먼저 본다(문서를 고치지 않아 덮어쓰기 위험이 없다).
+ *  사본이 생기면 Firestore 원본은 지운다. 사진은 주인만 볼 수 있어 보는 사람 = 주인 */
+const meUid = () => auth?.currentUser?.uid ?? '';
+const fsCopy = (id: string, ext: 'jpg' | 'pdf') => { const u = meUid(); return u ? `${u}/fs-${id}.${ext}` : ''; };
 const blobToDataUrl = (b: Blob): Promise<string> => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result ?? '')); r.onerror = () => no(new Error('파일을 읽지 못했습니다.')); r.readAsDataURL(b); });
 const dataUrlToBlob = (dataUrl: string): Blob => { const [meta, b64] = dataUrl.split(','); const bin = atob(b64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i += 1) u8[i] = bin.charCodeAt(i); return new Blob([u8], { type: meta.match(/data:([^;]+)/)?.[1] ?? 'image/jpeg' }); };
 
@@ -186,6 +191,8 @@ export const saveSitePdf = async (auctionId: string, uid: string, file: File): P
 export const loadSitePdf = async (entry: string): Promise<Blob | null> => {
   const id = pdfIdOf(entry);
   if (isSb(id)) { const b = await sbDownload(sbPath(id)); return b ? new Blob([b], { type: 'application/pdf' }) : null; }
+  const cp = fsCopy(id, 'pdf');
+  if (cp) { const b = await sbDownload(cp).catch(() => null); if (b) return new Blob([b], { type: 'application/pdf' }); }   // 이미 옮긴 것
   if (!firestore) return null;
   const first = await getDoc(doc(firestore, COLLECTION_NAME, id));
   if (!first.exists()) return null;
@@ -197,12 +204,24 @@ export const loadSitePdf = async (entry: string): Promise<Blob | null> => {
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
-  return new Blob([bytes], { type: 'application/pdf' });
+  const blob = new Blob([bytes], { type: 'application/pdf' });
+  const owner = String(first.data().uid ?? '');
+  if (cp && owner === meUid() && b64) {   // 옮기기 — 올라가면 조각 문서를 지운다
+    void (async () => {
+      try {
+        await sbUpload(cp, blob, 'application/pdf', true);
+        for (let i = 0; i < n; i += 1) await deleteDoc(doc(firestore!, COLLECTION_NAME, i === 0 ? id : `${id}-p${i}`));
+        await addUsageBytes(owner, -b64.length);
+      } catch (e) { console.warn('[PDF 옮기기] 다음에 다시', e); }
+    })();
+  }
+  return blob;
 };
 
 export const deleteSitePdf = async (entry: string, uid: string): Promise<void> => {
   const id = pdfIdOf(entry);
   if (isSb(id)) { await sbRemove(sbPath(id)); return; }
+  const cp = fsCopy(id, 'pdf'); if (cp) await sbRemove(cp).catch(() => undefined);   // 옮긴 사본도
   if (!firestore) return;
   const first = await getDoc(doc(firestore, COLLECTION_NAME, id));
   const n = first.exists() ? Number(first.data().parts) || 1 : 1;
@@ -305,18 +324,34 @@ export const saveSitePhoto = async (
 
 export const loadSitePhoto = async (photoId: string): Promise<string> => {
   if (isSb(photoId)) { const b = await sbDownload(sbPath(photoId)); return b ? blobToDataUrl(b) : ''; }
+  const cp = fsCopy(photoId, 'jpg');
+  if (cp) { const b = await sbDownload(cp).catch(() => null); if (b) return blobToDataUrl(b); }   // 이미 옮긴 것
   if (!firestore) return '';
-  const snap = await getDoc(doc(firestore, COLLECTION_NAME, photoId));
+  const ref = doc(firestore, COLLECTION_NAME, photoId);
+  const snap = await getDoc(ref);
   if (!snap.exists()) return '';
-  return (snap.data().dataUrl as string | undefined) ?? '';
+  const d = snap.data() as { dataUrl?: string; uid?: string; bytes?: number };
+  const dataUrl = d.dataUrl ?? '';
+  if (dataUrl && cp && d.uid === meUid()) {   // 옮기기 — 올라가면 원본을 지운다(실패하면 다음에 볼 때 다시)
+    void (async () => {
+      try {
+        await sbUpload(cp, dataUrlToBlob(dataUrl), 'image/jpeg', true);
+        await deleteDoc(ref);
+        await addUsageBytes(d.uid!, -(Number(d.bytes) || dataUrlBytes(dataUrl)));
+      } catch (e) { console.warn('[사진 옮기기] 다음에 다시', e); }
+    })();
+  }
+  return dataUrl;
 };
 
 export const deleteSitePhoto = async (photoId: string, uid: string): Promise<void> => {
   if (isSb(photoId)) { await sbRemove(sbPath(photoId)); return; }
+  const cp = fsCopy(photoId, 'jpg'); if (cp) await sbRemove(cp).catch(() => undefined);   // 옮긴 사본도
   if (!firestore) return;
   const ref = doc(firestore, COLLECTION_NAME, photoId);
   const snap = await getDoc(ref);
-  const bytes = snap.exists() ? Number(snap.data().bytes) || 0 : 0;
+  if (!snap.exists()) return;   // 이미 옮겨 원본이 없는 것
+  const bytes = Number(snap.data().bytes) || 0;
   await deleteDoc(ref);
   if (bytes > 0) await addUsageBytes(uid, -bytes);
 };
