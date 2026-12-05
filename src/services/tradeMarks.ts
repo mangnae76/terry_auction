@@ -88,7 +88,7 @@ export const bldPopHtml = (o: { name: string; kind: string; deals: PopDeal[]; ye
   const sec = o.sec ? `<div class="s"><div class="sh ${esc(o.sec.c ?? '')}">${esc(o.sec.t)}</div><div class="sg">${o.sec.rows.map(([k, v]) => { const d = lead(v); return d ? `<span class="sk">${esc(k)}</span><b class="sd">${esc(d[0])}</b><b class="sv">${esc(d[1])}</b>` : `<span class="sk">${esc(k)}</span><b class="sv sw">${esc(v)}</b>`; }).join('')}</div></div>` : '';
   return `<div class="tm-pop${o.all ? ' all' : ''}" title="${esc(o.name)} · ${esc(o.kind)}">`
     + (o.title ? `<div class="tt">${esc(o.title)}<em>${o.deals.length.toLocaleString('ko-KR')}건</em></div>` : '')
-    + `<div class="tw"><table${hasHo ? ' class="h5"' : ''}><thead><tr><th>거래연월</th><th>가격</th><th>평단가</th><th>층</th>${hasHo ? '<th>호</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>`
+    + `<div class="tw"><table${hasHo ? ' class="h5"' : ''}><thead><tr><th>거래연월</th><th>거래금액</th><th>전용단가</th><th>층</th>${hasHo ? '<th>호</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>`
     + `<div class="f">${facts}</div>${sec}</div>`;
 };
 
