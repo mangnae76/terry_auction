@@ -473,8 +473,8 @@ const adjTables = computed(() => {
     return { key, title, hint, head, rows: open ? all : all.filter((r) => ADJ_MAIN[key].includes(r.id)), sum: pctSum(String(X.pctText(sum))), reset, moreOn: hid > 0, moreT: open ? '접기' : `펼치기 ${hid}`, moreGo: () => { adjMore.value = { ...adjMore.value, [key]: !open }; } };
   };
   return [
-    mk('bld', '빌라 개별성', '경매빌라가 나으면 +', ['구분', '경매빌라', '비율', '유사빌라와 비교'], zoneItems, true, X.zoneAdjSum as [number, number], () => X.resetRates(X.zoneRateKeys)),
-    mk('unit', '호실 개별성', '경매호실이 나으면 +', ['구분', '경매호실', '비율', '비교 호실과'], unitItems, false, X.unitAdjSum as [number, number], () => X.resetRates(X.unitRateKeys)),
+    mk('bld', '빌라 개별성', '경매빌라가 나으면 +', ['구분', '경매빌라', '비율(%)', '유사빌라와 비교'], zoneItems, true, X.zoneAdjSum as [number, number], () => X.resetRates(X.zoneRateKeys)),
+    mk('unit', '호실 개별성', '경매호실이 나으면 +', ['구분', '경매호실', '비율(%)', '비교 호실과'], unitItems, false, X.unitAdjSum as [number, number], () => X.resetRates(X.unitRateKeys)),
   ];
 });
 const adjBase = computed(() => {
@@ -916,7 +916,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
                     <span v-if="r.auto" class="smp-adj-auto"><b>{{ r.autoTx }}</b><small v-if="!r.noAutoTag">자동</small></span>
                     <span v-for="(g, gi) in r.groups" :key="gi" class="smp-adj-opts"><button v-for="o in g.opts" :key="o.t" type="button" :style="chipStyle(o.on)" @click="o.pick">{{ o.t }}</button></span>
                   </span>
-                  <span class="smp-adj-r"><input type="text" :value="r.rateVal" :placeholder="r.rateDef" :aria-label="`${r.label} ${r.money ? '수리 금액' : '비율'}`" :class="{ 'smp-money': r.money }" @input="r.setRate"><small v-if="r.money">만</small><small v-else class="smp-pct">%</small><button v-if="!r.money" type="button" title="기본값으로" class="smp-rs" @click="r.resetRate">↺</button></span>
+                  <span class="smp-adj-r"><input type="text" :value="r.rateVal" :placeholder="r.rateDef" :aria-label="`${r.label} ${r.money ? '수리 금액' : '비율'}`" :class="{ 'smp-money': r.money }" @input="r.setRate"><small v-if="r.money">만</small><button v-if="!r.money" type="button" title="기본값으로" class="smp-rs" @click="r.resetRate">↺</button></span>
                   <span class="smp-adj-x">
                     <small v-if="r.locked" class="smp-lock">시세분석 조건으로 맞춤 · 0%</small>
                     <b v-else-if="r.money" class="smp-blue">{{ r.moneyTxt }}</b>
