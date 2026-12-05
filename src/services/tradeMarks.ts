@@ -66,6 +66,12 @@ export type PopFacts = { year?: number; households?: number; elevator?: number; 
 /** 말풍선 — 위 표(거래연월 · 가격 · 평단가 · 층) 3줄, 아래 연식 · 세대 · 엘베 · 주차 */
 export type PopSec = { t: string; c?: string; rows: Array<[string, string]> };
 /** title — 위 제목 줄(이름 · 동 · 호, 실거래분석). all — 거래를 다 적는다(많으면 상자 안에서 내려 본다). sec — 아래 칸막이 뒤 낙찰 후 매도 등 */
+/** 말풍선 아래 건물 줄 — ''10(17년) · 8세대 · 엘베 0대 · 주차 8'. 실거래 · 낙찰 말풍선이 같이 쓴다(2026-12-05 사용자 '경매에도 동일한 구조') */
+export const popFactParts = (f: PopFacts | undefined, year?: number): string[] => {
+  const g = f && f !== 'loading' ? f : null;
+  const y = g?.year || year || 0;
+  return [y ? `'${String(y).slice(2)}(${new Date().getFullYear() - y + 1}년)` : '연식 -', g?.households ? `${g.households.toLocaleString('ko-KR')}세대` : '', g?.elevator != null ? `엘베 ${g.elevator}대` : '', g?.parking != null ? `주차 ${g.parking}` : ''].filter(Boolean);
+};
 export const bldPopHtml = (o: { name: string; kind: string; deals: PopDeal[]; year?: number; facts: PopFacts; title?: string; all?: boolean; sec?: PopSec }) => {
   const hasHo = o.deals.some((d) => d.ho !== undefined);
   const rows = (o.all ? o.deals : o.deals.slice(0, 3)).map((d) => {
@@ -74,11 +80,9 @@ export const bldPopHtml = (o: { name: string; kind: string; deals: PopDeal[]; ye
     return `<tr><td>${yy}.${mm}</td><td class="p">${eokText(d.price)}</td><td>${u ? `${u.toLocaleString('ko-KR')}만` : '-'}</td><td>${esc(String(d.floor || '-').replace(/층$/, ''))}층</td>${hasHo ? `<td class="h">${esc(d.ho || '모름')}</td>` : ''}</tr>`;
   }).join('') || '<tr><td colspan="4" class="e">최근 거래없음</td></tr>';
   const f = o.facts;
-  const y = (f && f !== 'loading' && f.year) || o.year || 0;
-  const age = y ? `'${String(y).slice(2)}(${new Date().getFullYear() - y + 1}년)` : '연식 -';
   const facts = f === 'loading'
     ? '<span class="dim">건축물대장 불러오는 중…</span>'
-    : `<div>${[age, f?.households ? `${f.households.toLocaleString('ko-KR')}세대` : '', f?.elevator != null ? `엘베 ${f.elevator}대` : '', f?.parking != null ? `주차 ${f.parking}` : ''].filter(Boolean).join('<i></i>')}</div>`;
+    : `<div>${popFactParts(f, o.year).join('<i></i>')}</div>`;
   // 아래 칸(낙찰 후 매도 등) — 값이 날짜로 시작하면 [이름 | 날짜 | 나머지] 세 칸 표로: 낙찰 · 매도 날짜는 끝자리까지, 뒤 글('61.7% …' · '2개월 뒤')은 왼쪽 끝을 맞춘다(2026-12-03 사용자)
   const lead = (v: string) => { const m = /^(\d{4}[.-]\d{2}[.-]\d{2})\s*·?\s*(.*)$/.exec(String(v ?? '')); return m ? [m[1].replace(/-/g, '.'), m[2]] : null; };
   const sec = o.sec ? `<div class="s"><div class="sh ${esc(o.sec.c ?? '')}">${esc(o.sec.t)}</div><div class="sg">${o.sec.rows.map(([k, v]) => { const d = lead(v); return d ? `<span class="sk">${esc(k)}</span><b class="sd">${esc(d[0])}</b><b class="sv">${esc(d[1])}</b>` : `<span class="sk">${esc(k)}</span><b class="sv sw">${esc(v)}</b>`; }).join('')}</div></div>` : '';
@@ -205,6 +209,10 @@ const CSS = [
   '.tm-combo{position:absolute;left:0;bottom:13px}',
   '.tm-combo .tm-side{position:absolute}.tm-combo.d-right .tm-side{left:calc(100% + 6px);bottom:0}.tm-combo.d-left .tm-side{right:calc(100% + 6px);bottom:0}.tm-combo.d-up .tm-side{left:0;bottom:calc(100% + 6px)}.tm-combo.d-down .tm-side{left:0;top:calc(100% + 18px)}',
   '.tm-combo .tm-card{position:relative;left:auto;bottom:auto}',
+  /* 거래 상자 꼬리 — 박스 쪽을 가리키는 작은 세모(낙찰 말풍선처럼, 2026-12-05 사용자) */
+  '.tm-combo .tm-side::after{content:"";position:absolute;width:0;height:0;border:6px solid transparent;filter:drop-shadow(0 1px 1px rgba(15,23,42,.08))}',
+  '.tm-combo.d-right .tm-side::after{right:100%;bottom:16px;border-right-color:#fff}.tm-combo.d-left .tm-side::after{left:100%;bottom:16px;border-left-color:#fff}',
+  '.tm-combo.d-up .tm-side::after{top:100%;left:16px;border-top-color:#fff}.tm-combo.d-down .tm-side::after{bottom:100%;left:16px;border-bottom-color:#fff}',
   '.tm-side{background:#fff;border:1px solid #dfe5ef;border-radius:8px;padding:5px 9px;cursor:default;box-shadow:0 2px 8px rgba(15,23,42,.16)}',
   '.tm-pop{font-size:13px !important;color:#111827;white-space:nowrap}',
   '.tm-pop .t{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.tm-pop .t b{font-size:14px !important;font-weight:800}.tm-pop .t span{font-size:12px !important;color:#6b7280}',

@@ -2049,6 +2049,8 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 .pa.mk-v .map .mk-pop dt { color: var(--muted); }
 .pa.mk-v .map .mk-pop dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pa.mk-v .map .mk-pop dd.big { color: #2b6df3; font-weight: 800; }
+.pa.mk-v .map .mk-pop .pf { display: flex; align-items: center; gap: 6px; margin-top: 3px; padding-top: 3px; border-top: 1px solid #eef1f6; color: #374151; white-space: nowrap; }   /* 건물 줄 — 실거래 말풍선(.tm-pop .f)과 같은 꼴(2026-12-05) */
+.pa.mk-v .map .mk-pop .pf i { width: 1px; height: 9px; background: #d5dbe6; }
 .pa.mk-v .map .mk-pop::after { content: ""; position: absolute; width: 0; height: 0; border: 7px solid transparent; }
 .pa.mk-v .map .mk-pop.above::after { top: 100%; left: calc(var(--tx) - 7px); border-top-color: var(--surface); }
 .pa.mk-v .map .mk-pop.below::after { bottom: 100%; left: calc(var(--tx) - 7px); border-bottom-color: var(--surface); }
