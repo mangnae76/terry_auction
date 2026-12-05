@@ -440,7 +440,7 @@ const adjRow = (X: any, item: any, zone: boolean) => {
   }
   const locked = !money && ((zone && X.zoneMatched(id)) || (!zone && id === 'ind.floorNum' && X.cmpFloorZero));
   return {
-    id, label: item.label, tip: X.indivTip(item) as TipRow[], auto, autoTx: auto ? (id === 'ind.floorNum' ? floorTx(X) : String(X.indivAutoText(item))) : '', groups, money, locked,
+    id, label: item.label, tip: id === 'ind.floorNum' ? [...floorTip(X), ...(X.indivTip(item) as TipRow[])] : X.indivTip(item) as TipRow[], auto, noAutoTag: id === 'ind.floorNum', autoTx: auto ? (id === 'ind.floorNum' ? floorTx(X) : String(X.indivAutoText(item))) : '', groups, money, locked,
     rateVal: money ? (X.indivValue('ind.repair.amt') ? Number(X.indivValue('ind.repair.amt')).toLocaleString('ko-KR') : '') : String(X.rateTyped(rid) ?? ''),
     rateDef: money ? Number(X.repairDefaultMan()).toLocaleString('ko-KR') : String(X.indivRateNum({ ...item, id: rid }) ?? ''),
     setRate: (e: Event) => { const v = (e.target as HTMLInputElement).value; if (money) X.indivPickText('ind.repair.amt', v); else X.indivRateInput(rid, v); },
@@ -450,10 +450,17 @@ const adjRow = (X: any, item: any, zone: boolean) => {
   };
 };
 /** 층 — 시안 꼴 '2층 / 5층 · 비교 3 · 4층'(전체 층을 모르면 '2층' 만) */
-const floorTx = (X: any) => {
+/** 층 말풍선 — 경매호실 층 · 건물 층수 · 비교 거래 가운데 층 */
+const floorTip = (X: any): TipRow[] => {
   const cur = String(X.sumVal('sum.floorCurrent') ?? '').replace(/[^\d-]/g, ''); const tot = String(X.sumVal('sum.floorTotal') ?? '').replace(/[^\d]/g, '');
-  const f = String(X.cmpFloorsText ?? '');
-  return [cur ? `${cur}층${tot ? ` / ${tot}층` : ''}` : '-', f].filter(Boolean).join(' · ');
+  const mid = /가운데 (\d+)층/.exec(String(X.cmpFloorsText ?? ''))?.[1];
+  return [['경매호실', cur ? `${cur}층${tot ? `(${tot}층 건물)` : ''}` : '-'], ...(mid ? [['비교 가운데', `${mid}층`] as TipRow] : [])];
+};
+const floorTx = (X: any) => {
+  const cur = String(X.sumVal('sum.floorCurrent') ?? '').replace(/[^\d-]/g, '');
+  // 칸에는 '2층 · 비교 2~4층'만 — 건물 층수 · 가운데 층은 ⓘ 말풍선으로(2026-12-06 사용자 '뭔 말인지 모르겠어')
+  const f = String(X.cmpFloorsText ?? '').replace(/\s*·\s*가운데 \d+층$/, '');
+  return [cur ? `${cur}층` : '-', f].filter(Boolean).join(' · ');
 };
 /** 웹 공식 글의 '148,680,000원' → '1억 4,868만'(시안 꼴) */
 const wonTx = (t: string) => String(t ?? '').replace(/(\d{1,3}(?:,\d{3}){2,})원?/g, (_m: string, n: string) => won(Number(n.replace(/,/g, ''))));   // 백만 넘는 쉼표 숫자 = 돈('A ~ B원' 앞 숫자도)
@@ -906,7 +913,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
                 <template v-for="r in t.rows" :key="r.id">
                   <span class="smp-adj-l"><InfoTip float :rows="r.tip" align="start">{{ r.label }}</InfoTip></span>
                   <span class="smp-adj-c">
-                    <span v-if="r.auto" class="smp-adj-auto"><b>{{ r.autoTx }}</b><small>자동</small></span>
+                    <span v-if="r.auto" class="smp-adj-auto"><b>{{ r.autoTx }}</b><small v-if="!r.noAutoTag">자동</small></span>
                     <span v-for="(g, gi) in r.groups" :key="gi" class="smp-adj-opts"><button v-for="o in g.opts" :key="o.t" type="button" :style="chipStyle(o.on)" @click="o.pick">{{ o.t }}</button></span>
                   </span>
                   <span class="smp-adj-r"><input type="text" :value="r.rateVal" :placeholder="r.rateDef" :aria-label="`${r.label} ${r.money ? '수리 금액' : '비율'}`" :class="{ 'smp-money': r.money }" @input="r.setRate"><small v-if="r.money">만</small><small v-else class="smp-pct">%</small><button v-if="!r.money" type="button" title="기본값으로" class="smp-rs" @click="r.resetRate">↺</button></span>
