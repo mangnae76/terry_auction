@@ -397,7 +397,13 @@ const toggleAge = () => {
 /** 겹쳐 보기는 한 번에 하나만(2026-12-02 사용자) — 하나를 켜면 나머지(스카이뷰 · 지형도 · 교통 · 자전거 · 지적편집도 · 경사도 · 노후도)는 끈다. 도구 막대 '지적도'도 같은 지적편집도 */
 /** 칠하기 묶음(노후 · 경사 · 학원 · 상권)은 여러 개 같이 켠다(2026-12-03 사용자 '멀티로'). 하나를 새로 켜면 지도 위 빌라 박스(실거래)만 먼저 숨긴다 —
  *  [실거래]를 다시 누르면 칠한 것과 박스를 같이 본다. 이름은 예전(하나만 남기기) 그대로 두고 하는 일만 바꿨다 */
+/** 2026-12-05 사용자 '하나씩' — 실거래 · 노후 · 경사 · 학원 · 상권은 한 번에 하나만. 하나를 켜면 켜져 있던 것은 끄고 박스(실거래)도 숨긴다.
+ *  켜진 칠하기를 다시 눌러 끄면 박스가 돌아온다(아래 watch(pickOn)). 12-03 '멀티로'는 겹쳐 읽기 어려워 되돌림 */
 function offOthers(keep: string) {
+  if (keep !== 'age' && ageOn.value) toggleAge();
+  if (keep !== 'slope' && slopeOn.value) toggleSlope();
+  if (keep !== 'acad' && acadOn.value) toggleAcad();
+  if (keep !== 'trade' && tradeOn.value) toggleTrade();
   if (keep !== 'deal' && props.boxes) pickHide.value = true;   // 칠하기를 켜는 동안만 박스를 숨긴다 — 저장하지 않는다(2026-12-05)
 }
 // ===== 학원가 · 상권(2026-12-02 사용자) — 모인 곳 도형 · 수 단계 색 · 검은 이름표 'N개 / ○○ 1위'. 둘 다 같은 그림(makeZoneLayer)
@@ -506,9 +512,11 @@ const dealOff = ref(false);   // 사람이 [실거래]를 눌러 끈 것만 — 
 const pickHide = ref(false);
 const setDealOff = (v: boolean) => { dealOff.value = v; };
 const pickOn = computed(() => ageOn.value || slopeOn.value || acadOn.value || tradeOn.value);
+// 처음엔 늘 실거래(박스) — 저장돼 있던 칠하기는 끈다(하나씩 규칙 + 'F5 하면 늘 박스', 2026-12-05). 실거래 단추가 없는 지도는 저장된 것 중 하나만 남긴다
+if (props.boxes) offOthers('deal'); else offOthers(ageOn.value ? 'age' : slopeOn.value ? 'slope' : acadOn.value ? 'acad' : 'trade');
 const dealOn = computed(() => !boxesHidden.value);   // 실거래 단추 켜짐 = 박스가 보임
 /** [실거래] — 숨어 있으면 보이게(칠하기와 같이 봄), 보이면 끈다(이건 기억) */
-const showDeals = () => { if (boxesHidden.value) { setDealOff(false); pickHide.value = false; } else setDealOff(true); };
+const showDeals = () => { if (boxesHidden.value) { offOthers('deal'); setDealOff(false); pickHide.value = false; } else setDealOff(true); };   // 실거래를 켜면 칠하기는 끈다(하나씩)
 // 노후 · 경사 · 학원 · 상권을 켜거나 실거래를 끄면 지도 위 빌라 박스(거래 상자 · 동 카드 · 선정물건 상자, tm-wrap)는 숨긴다 — 칠한 색을 가린다(2026-12-02 사용자, 모든 지도). 점 · 핀은 그대로
 const boxesHidden = computed(() => (props.boxes ? dealOff.value || (pickOn.value && pickHide.value) : pickOn.value));
 watch(pickOn, (v) => { if (!v) pickHide.value = false; });   // 칠하기를 다 끄면 박스가 다시 보인다   // 실거래 단추가 있는 지도는 그 단추대로, 없는 지도는 칠하기를 켜면 숨김(예전 그대로)

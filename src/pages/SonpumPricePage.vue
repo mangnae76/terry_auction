@@ -1259,7 +1259,7 @@ const syncCards = () => {
     sonRankCards.value.filter((x) => !have.has(x.jb)).forEach((x) => extraSpecs.set(`rk:${x.jb}`, { at: x.at, jb: x.jb, pri: 0, onClick: x.pick,
       html: () => bldCardHtml({ rank: x.rank, name: x.name, unitMan: x.unitMan, priceWon: x.priceWon, year: x.year, areaM2: x.areaM2 }) }));
   }
-  const cand = [...cardSpecs.entries(), ...extraSpecs.entries()].filter(([k, c]) => inView(c.at) && (!rk || k === '__me' || (!!c.jb && rk[c.jb] != null))).sort(([ka, a], [kb, b]) => (kb === f ? 1 : 0) - (ka === f ? 1 : 0) || b.pri - a.pri);
+  const cand = [...cardSpecs.entries(), ...extraSpecs.entries()].filter(([, c]) => inView(c.at))   /* ①입지도 점마다 박스 — 순위 빌라만 박스를 붙이던 것을 걷었다(2026-12-05 사용자 '여전히 박스 다 안 뜨고'), 순위가 있으면 동그라미만 더 붙는다 */.sort(([ka, a], [kb, b]) => (kb === f ? 1 : 0) - (ka === f ? 1 : 0) || b.pri - a.pri);
   // 박스는 겹쳐도 빼거나 옮기지 않는다 — 다 자기 점 위에(2026-12-05 사용자 '그냥 다 보이게' · '점 위치에서 뜨면 되잖아')
   const keep = new Set(cand.map(([key]) => key));
   const specOf = (k: string) => (cardSpecs.get(k) ?? extraSpecs.get(k))!;

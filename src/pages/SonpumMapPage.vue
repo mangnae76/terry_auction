@@ -716,7 +716,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         <div class="smp-hide"><AuctionDetailPage :key="`adp-${auction.id}`" mode="view" :id="auction.id" /></div>
         <!-- 수급 엔진 — 화면에는 안 보이고 값만(세대수 받기 · 매물수 저장 · 경매비중) -->
         <div v-if="dmEmbed" class="smp-hide"><AdminRegionDemandPage :key="`${auction.id}|${dmMonths}|${dmDeal}`" :embed="dmEmbed" :dong-label="true" :auc-share="isOps" /></div>
-        <div class="smp-mode"><b>{{ mapMode.t }}</b><span>{{ mapMode.s }}</span></div>
+        <div v-if="step !== 'loc'" class="smp-mode"><b>{{ mapMode.t }}</b><span>{{ mapMode.s }}</span></div><!-- ①입지 '입지 순위' 알약은 뺐다(2026-12-05 사용자 — 가리기만 한다) -->
       </div>
 
       <!-- ===== 왼쪽 판 ===== -->
