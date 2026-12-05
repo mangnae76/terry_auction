@@ -392,6 +392,8 @@ const LOC_TIP: TipRow[] = [
   ['상가 수', '10곳 이하 40% · 11~50 60% · 51~300 80% · 301~1,000 90% · 1,000 넘음 100%'],
   ['입지점수', '조건마다 거리 점수 × 비율, 세대구성 비중으로 더함'],
 ];
+/** 비중 글 — 반으로 나눈 인프라 · 상권(7.5%)을 반올림하면 합이 101%가 돼, 소수 한 자리까지 그대로(2026-12-05 사용자 '합이 100%') */
+const wPct = (v: number) => `${Number.isInteger(Math.round(v * 10) / 10) ? Math.round(v) : (Math.round(v * 10) / 10).toFixed(1)}%`;
 /** 상세 '입지' 탭 — 조건마다 가장 가까운 곳 · 거리 · 도보 · 점수 · 비중 */
 const locDetail = computed(() => {
   const x = detEngine.value; if (!x) return null;
@@ -402,8 +404,8 @@ const locDetail = computed(() => {
       // 인프라는 상권과 반씩(상권 자료가 있는 지역만) — 줄을 둘로 나눠 보인다
       const tz = c === '인프라' ? (row.r as { tz?: { name: string; m: number; ratio: number; pt: number } | null }).tz : null;
       const wi = tz ? w[i] / 2 : w[i];
-      const one = { k: c, place: p ? p.name : '1km 안에 없음', ratio: ratio < 1 ? `${placeRatioLabel(p?.src)} ${Math.round(ratio * 100)}%` : '', d: p ? `${Math.round(p.m).toLocaleString('ko-KR')}m · ${Math.max(1, Math.round(walkMinOf(p.m)))}분` : '-', pt: p ? String(Math.round(Number(x.cmpDistScore(p.m)) * ratio)) : '0', w: `${Math.round(wi / wSum * 100)}%` };
-      return tz ? [one, { k: '상권', place: tz.name.replace(/^상권 · /, ''), ratio: tz.ratio < 1 ? `상가 수 ${Math.round(tz.ratio * 100)}%` : '', d: `${tz.m >= 1000 ? `${(tz.m / 1000).toFixed(1)}km` : `${tz.m.toLocaleString('ko-KR')}m`} · ${Math.max(1, Math.round(walkMinOf(tz.m)))}분`, pt: String(Math.round(tz.pt)), w: `${Math.round(wi / wSum * 100)}%` }] : [one]; }) };
+      const one = { k: c, place: p ? p.name : '1km 안에 없음', ratio: ratio < 1 ? `${placeRatioLabel(p?.src)} ${Math.round(ratio * 100)}%` : '', d: p ? `${Math.round(p.m).toLocaleString('ko-KR')}m · ${Math.max(1, Math.round(walkMinOf(p.m)))}분` : '-', pt: p ? String(Math.round(Number(x.cmpDistScore(p.m)) * ratio)) : '0', w: wPct(wi / wSum * 100) };
+      return tz ? [one, { k: '상권', place: tz.name.replace(/^상권 · /, ''), ratio: tz.ratio < 1 ? `상가 수 ${Math.round(tz.ratio * 100)}%` : '', d: `${tz.m >= 1000 ? `${(tz.m / 1000).toFixed(1)}km` : `${tz.m.toLocaleString('ko-KR')}m`} · ${Math.max(1, Math.round(walkMinOf(tz.m)))}분`, pt: String(Math.round(tz.pt)), w: wPct(wi / wSum * 100) }] : [one]; }) };
 });
 
 // ===== ④ 보정 — 시안(D안) 그대로: 기준가(중간값 | 평균) · 빌라 개별성 · 호실 개별성 표 · 결과 칸. 고르기 · 비율 · 비교 · 저장은 손품조사(AuctionDetailPage) 함수 =====
@@ -844,7 +846,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
               <span v-else :class="['smp-rk', { 'smp-rkg': x.r.auc }]">{{ x.rank ?? '-' }}</span>
               <b class="smp-lnm"><span class="smp-lnmt">{{ x.r.name }}</span><!-- 경매 칩은 뺐다 — 회색 순위 동그라미가 경매(2026-12-05 사용자) --></b>
               <b class="smp-lsc">{{ x.r.tot == null ? '-' : Math.round(x.r.tot) }}</b>
-              <span>{{ areaTx(x.r.area) }}</span><span>{{ yearOf(x.r) ? `${yearOf(x.r)} / ${YEAR_NOW - yearOf(x.r) + 1}년차` : '-' }}</span><span>{{ elevTx(x.r) }}</span><span>{{ locFloor(x.r) }}</span>
+              <span>{{ areaTx(x.r.area) }}</span><span>{{ yearOf(x.r) || '-' }}</span><span>{{ elevTx(x.r) }}</span><span>{{ locFloor(x.r) }}</span>
               <b class="smp-lv">{{ locLast(x.r) }}</b>
             </button>
             </div>
@@ -1420,7 +1422,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-whosep { flex: none; width: 1px; height: 22px; margin: 0 2px; background: #dde3ee; }
 .smp-evid { flex: none; height: 18px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #374151; white-space: nowrap; overflow: hidden; }
 .smp-evk { flex: none; height: 18px; padding: 0 5px; border-radius: 4px; background: #eaf1ff; color: #2b6df3; font-weight: 700; display: inline-flex; align-items: center; }
-.smp-llh, .smp-llr { display: grid; grid-template-columns: 24px minmax(0, 1fr) 46px 50px 80px 26px 30px 72px; column-gap: 4px; align-items: center; padding: 0 10px 0 8px; white-space: nowrap; }
+.smp-llh, .smp-llr { display: grid; grid-template-columns: 24px minmax(0, 1fr) 46px 50px 40px 26px 30px 72px; column-gap: 4px; align-items: center; padding: 0 10px 0 8px; white-space: nowrap; }
 .smp-llt { flex: none; display: flex; flex-direction: column; border: 1px solid #dde3ee; border-radius: 8px; overflow: hidden; background: #fff; }
 .smp-llt:has(.smp-llr) .smp-llh { border-bottom: 1px solid #dde3ee; }
 .smp-llh { flex: none; height: 30px; font-size: 12px; font-weight: 700; color: #4b5563; background: #f3f5f9; }
