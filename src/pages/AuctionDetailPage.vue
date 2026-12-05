@@ -3223,6 +3223,8 @@ const supRows = ref<CaseTradeRow[]>([]);
 const supDongRows = ref<CaseTradeRow[]>([]);
 /** 시군구 전체 거래(1년) — 단지 입지비교 반경 범위 */
 const supAllRows = ref<CaseTradeRow[]>([]);
+/** 입지비교 건물 연식 — 건축물대장 동 묶음(umd|지번 → 사용승인 연도). 연식 한 규칙(buildYearRule). 위쪽에 둔다 — 아래에 두니 먼저 도는 감시가 읽다 멈췄다(2026-12-05) */
+const cmpBldYears = ref<Record<string, number>>({});
 const supRegion = ref<{ sido: string; sigungu: string; dong: string; jibun: string; lat: number; lng: number } | null>(null);
 const supLoaded = ref(false);
 // 물건이 바뀔 때만 — 배열을 돌려주는 한 함수로 지켜보면 저장할 때마다(물건 객체가 바뀔 때마다) 다시 돌았다
@@ -6009,8 +6011,6 @@ const cmpCandidatesNow = (range: CmpRange = cmpRange.value): CompareComplex[] =>
   const myYear = Number(String(a?.buildingHeader?.approvalDate || a?.approvalDate || surveyForm.value?.buildYear || '').slice(0, 4)) || 0;
   return capped.map((c) => (c.mine ? { ...c, name: supName.value || c.name, buildYear: pickBuildYear(myYear, c.buildYear) } : c));   // 선정물건 — 사용승인일 먼저
 };
-/** 입지비교 건물 연식 — 건축물대장 동 묶음(umd|지번 → 사용승인 연도). 연식 한 규칙(buildYearRule) */
-const cmpBldYears = ref<Record<string, number>>({});
 // 실거래 조회 지역에 좌표가 없으면 주소 좌표로 — 비어 있으면 반경(300m 등) 안 빌라가 하나도 안 잡혀 선정물건만 남았다(2026타경501308, 2026-12-05 사용자)
 const cmpMePt = computed(() => (supRegion.value?.lat ? { lat: supRegion.value.lat, lng: supRegion.value.lng } : myGeoPt.value));
 /** 반경 범위면 좌표를 아는 단지 중 반경 안만 */
@@ -6057,21 +6057,6 @@ const cmpSnapRows = computed(() => { const m = new Map<string, DemandSnapRow>();
 /** 거래 단추로 리스트까지 거른다 — 매매면 기간 안 매매(직거래 포함)가 있는 빌라 · 단지만, 전세면 전세가 있는 곳만. 선정물건은 늘(2026-11-12 사용자) */
 const cmpHasKind = (c: CompareComplex, k: '매매' | '전세') => c.deals.some((d) => (k === '전세' ? d.kind === '전세' : d.kind !== '전세' && d.kind !== '월세') && d.price > 0);
 const cmpList = computed<CompareComplex[]>(() => cmpListAll.value.filter((c) => c.mine || cmpHasKind(c, cmpKind.value)));
-// 입지비교 건물마다 건축물대장 연식 채우기(cmpBldYears) — cmpList 뒤에 둔다(처음 부를 때 아직 없으면 멈춘다)
-const cmpUmdCode = new Map<string, Promise<string>>();
-watch(() => cmpList.value.filter((c) => !c.mine).map((c) => `${cmpSquash(c.umdNm)}|${c.jibun}`).join(','), async (sig) => {
-  const r = supRegion.value; if (!r || !sig) return;
-  const lots = cmpList.value.filter((x) => !x.mine && x.jibun && !(`${cmpSquash(x.umdNm)}|${x.jibun}` in cmpBldYears.value));
-  if (!lots.length) return;
-  const add: Record<string, number> = {};
-  await Promise.all(lots.slice(0, 400).map(async (x) => {
-    let p = cmpUmdCode.get(x.umdNm); if (!p) { p = bCode10Of([r.sido, r.sigungu, x.umdNm, x.jibun].filter(Boolean).join(' ')).catch(() => ''); cmpUmdCode.set(x.umdNm, p); }
-    const code = await p; if (!code) return;
-    const f = await bundleFacts(code, x.jibun).catch(() => undefined);
-    add[`${cmpSquash(x.umdNm)}|${x.jibun}`] = f && f.year ? f.year : 0;
-  }));
-  cmpBldYears.value = { ...cmpBldYears.value, ...add };
-}, { immediate: true });
 /** 거래 단추로 거르기 전 — 매매 · 전세 건수(거래 단추 옆 숫자)는 여기서 센다 */
 const cmpListAll = computed<CompareComplex[]>(() => {
   const r = cmpRange.value; const me = cmpMePt.value;
@@ -6087,6 +6072,21 @@ const cmpListAll = computed<CompareComplex[]>(() => {
   if (!ev) return base;
   return base.filter((c) => { if (c.mine) return true; const k = cmpKeyOf(c); if (!(k in cmpElevs.value)) return false; const e = cmpElevs.value[k]; return e == null || (ev === 'yes' ? e > 0 : e === 0); });
 });
+// 입지비교 건물마다 건축물대장 연식 채우기(cmpBldYears) — cmpListAll 뒤에 둔다(처음 부를 때 아직 없으면 멈춘다)
+const cmpUmdCode = new Map<string, Promise<string>>();
+watch(() => cmpList.value.filter((c) => !c.mine).map((c) => `${cmpSquash(c.umdNm)}|${c.jibun}`).join(','), async (sig) => {
+  const r = supRegion.value; if (!r || !sig) return;
+  const lots = cmpList.value.filter((x) => !x.mine && x.jibun && !(`${cmpSquash(x.umdNm)}|${x.jibun}` in cmpBldYears.value));
+  if (!lots.length) return;
+  const add: Record<string, number> = {};
+  await Promise.all(lots.slice(0, 400).map(async (x) => {
+    let p = cmpUmdCode.get(x.umdNm); if (!p) { p = bCode10Of([r.sido, r.sigungu, x.umdNm, x.jibun].filter(Boolean).join(' ')).catch(() => ''); cmpUmdCode.set(x.umdNm, p); }
+    const code = await p; if (!code) return;
+    const f = await bundleFacts(code, x.jibun).catch(() => undefined);
+    add[`${cmpSquash(x.umdNm)}|${x.jibun}`] = f && f.year ? f.year : 0;
+  }));
+  cmpBldYears.value = { ...cmpBldYears.value, ...add };
+}, { immediate: true });
 /** 반경까지만 거른 목록 — 엘베를 받을 건물 */
 const cmpListBase = computed<CompareComplex[]>(() => {
   if (cmpSnapOn.value || !cmpQueried.value) return [];
