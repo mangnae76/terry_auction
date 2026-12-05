@@ -806,7 +806,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 
         <!-- 단계 내용 — ① 입지 -->
         <section v-if="step === 'loc'" class="smp-card smp-body">
-          <div class="smp-stitle"><b>입지비교 {{ locRows.length }}곳</b><small>내 선정 빌라는 몇 등일까?</small><button type="button" class="smp-tbl-btn" aria-label="표로 보기" @click="openTable('loc')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 10v10" /></svg>표</button></div>
+          <div class="smp-stitle smp-noline"><b>입지비교 {{ locRows.length }}곳</b><small>내 선정 빌라는 몇 등일까?</small><button type="button" class="smp-tbl-btn" aria-label="표로 보기" @click="openTable('loc')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 10v10" /></svg>표</button></div>
           <div class="smp-who"><span v-if="room" ref="whoEl" :class="['smp-whog', { 'smp-tight': whoTight }]"><span class="smp-whok">세대구성</span><span class="smp-whov">{{ whoTight ? tightTx(locWho) : locWho }}</span><i class="smp-whosep" aria-hidden="true" /><span class="smp-whok">입지조건</span><span class="smp-whov">{{ whoTight ? tightTx(locConds) : locConds }}</span></span><span v-else class="smp-whok">위 필터 '방수'를 고르면 세대구성 · 입지조건이 나옵니다</span></div>
           <p v-if="!detEngine || locBusy" class="smp-msg">입지 자료를 불러오는 중입니다…</p>
           <template v-if="detEngine && !locBusy">
@@ -1155,7 +1155,10 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-fb { flex: none; height: 28px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 10px; border: 1px solid #d5dbe6; border-radius: 6px; background: #fff; color: #4b5563; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .smp-qsp { flex: 1 1 0; }
 .smp-flt-foot .smp-seg2 button { white-space: nowrap; padding: 0 7px; }
-.smp-flt-foot .smp-fb { height: 30px; }
+.smp-flt-foot .smp-fb { height: 36px; font-size: 13px; }
+/* 필터 아래 단추 줄 — 세로를 참고 화면처럼 36px 로(2026-12-05 사용자 '박스가 좀 작아'). 짝 단추 32 + 바깥 여백 2 · 2 = 36, 초기화 · 저장도 36 */
+.smp-flt-foot .smp-seg2 button, .smp-flt-view .smp-seg2 button { height: 32px; font-size: 13px; }
+.smp-flt-foot { padding-top: 8px !important; padding-bottom: 8px !important; }
 .smp-flt-foot .smp-save { min-width: 72px; border: 0; font-weight: 700; }   /* 저장 — 웹 저장 단추 규칙: 파랑 '저장하기' · 회색 '저장됨'(2026-12-05 사용자 '잘 보이게 컬러') */
 .smp-flt-foot .smp-save.is-dirty { background: #2b6df3; color: #fff; cursor: pointer; }
 .smp-flt-foot .smp-save.is-saved, .smp-flt-foot .smp-save.is-saving { background: #eef1f6; color: #6b7280; cursor: default; box-shadow: inset 0 0 0 1px #d5dbe6; }   /* 저장됨도 테두리(초기화와 같은 선) */   /* 초기화 · 닫기 — 옆 단추 묶음(26 + 위아래 2)과 같은 높이(2026-12-05 사용자) */   /* 아래 줄 단추 — 한 줄로(꺾이지 않게) */
@@ -1189,12 +1192,12 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-fsel.smp-on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; }
 .smp-seg button.smp-on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; }
 .smp-flt-view { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 10px; }   /* 단추 묶음 가로 가운데(2026-12-05 사용자) */
-.smp-seg2 { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 2px; border-radius: 7px; background: #eef1f6; }   /* 짝 단추는 같은 폭(좌우 대칭) */
+.smp-seg2 { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 2px; border-radius: 7px; background: #e7ebf1; }   /* 짝 단추는 같은 폭(좌우 대칭) · 회색은 결론 칸과 같게 조금 진하게(12-05 사용자) */
 .smp-seg2.smp-r { margin-left: auto; }
 .smp-seg2 button { height: 26px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; font-family: inherit; font-size: 12px; color: #374151; cursor: pointer; }
 .smp-seg2 button.smp-on { background: #18213a; color: #fff; font-weight: 700; box-shadow: none; }   /* 고른 쪽 검정 — 상세 매매/전월세와 같은 꼴(12-03 사용자) */
 .smp-tiles { padding: 8px 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.smp-tile { height: 46px; box-sizing: border-box; border-radius: 8px; background: #f6f8fb; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.smp-tile { height: 46px; box-sizing: border-box; border-radius: 8px; background: #e7ebf1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .smp-tile small { font-size: 12px; color: #6b7280; white-space: nowrap; }
 .smp-tile b { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .smp-tile.smp-main { background: #57a86b; color: #fff; }
@@ -1445,6 +1448,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-only-conc :deep(#sonAskSlot) > :not(.son-conc-block) { display: none !important; }
 .smp-only-conc :deep(.son-conc-block) { display: block !important; }
 .smp-stitle { flex: none; display: flex; align-items: baseline; gap: 8px; height: 38px; padding: 5px 2px 8px; box-sizing: border-box; white-space: nowrap; border-bottom: 1px solid #eef1f6; }   /* 제목 아래 구분선(12-03 사용자) */
+.smp-stitle.smp-noline { border-bottom: 0; }   /* 입지비교 제목 아래 선은 뺌(2026-12-05 사용자) */
 .smp-stitle b { font-size: 15px; font-weight: 800; }
 .smp-stitle .smp-area { position: relative; top: 1px; font-size: 13px; font-weight: 700; color: #2b4fd8; }
 .smp-stitle small { position: relative; top: 1px; font-size: 12px; color: #6b7280; }
