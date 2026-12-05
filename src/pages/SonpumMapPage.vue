@@ -3,6 +3,7 @@
 // 오른쪽은 지도 한 장, 왼쪽 판에 사건 카드 · 조건 · 결론 칸 · 단계(①입지 ②수급 ③시세 ④보정 ⑤호가 ⑥결론) · 단계 내용.
 // 지도 · 자료(실거래 · 위치 · 엘베 · 공시가 · 낙찰)는 실거래분석 화면(SonpumPricePage)을 엔진으로 그대로 쓴다(shell) — 숫자가 손품조사와 같다.
 // 단계별로 실제 자료를 잇는 중: 1단계 = ③시세. 아직 잇지 않은 단계는 잠가 둔다(빈 값 · 지어낸 값을 보이지 않으려고).
+import { pickBuildYear } from '../services/buildYearRule';
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useAuctionStore } from '../stores/auctionStore';
@@ -344,7 +345,8 @@ const locFloor = (r: any) => { const n = Number(String(lastSaleOf(r)?.floor ?? '
 const locHead = computed(() => '최근실거래');   // 말머리(2026-12-05 사용자 '최근 실거래로') — 값은 그 빌라 최근 실거래 한 건(실거래가 · 평단가 단추 따라)
 const elevTx = (r: any) => { const v = E.value?.elevs?.[r.mine ? E.value?.lot : r.jibun]; return v == null ? '-' : v > 0 ? '있음' : '없음'; };   // ○ · ✕ 대신 글로(2026-12-05 사용자)
 /** 연식 — 선정물건은 입지비교 줄에 없으면 실거래 엔진의 사용승인 연도 */
-const yearOf = (r: any): number => Number(r.buildYear) || (r.mine ? Number(E.value?.me?.year) || 0 : 0);
+// 연식 한 규칙(buildYearRule) — 건축물대장 먼저, 없으면 실거래 건축년도, 선정물건은 물건 연식
+const yearOf = (r: any): number => pickBuildYear((E.value?.bldYears as Record<string, number> | undefined)?.[String(r.jibun)], r.buildYear) || (r.mine ? Number(E.value?.me?.year) || 0 : 0);
 /** 선정물건 줄 이름 · 층호 — '선정물건' 글 대신 건물명(그랜드비스타) · '2층 201호'(2026-12-04 사용자) */
 const myName = computed(() => bldNameOf(String(E.value?.lot ?? ''), '') || '선정물건');
 const myFlHo = computed(() => { const f = Number(E.value?.me?.floor) || 0; const ho = String(E.value?.myHo ?? ''); return [f ? `${f}층` : '', ho && ho !== '-' ? ho : ''].filter(Boolean).join(' '); });

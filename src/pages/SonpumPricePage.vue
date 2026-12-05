@@ -23,6 +23,7 @@ import { areaUnit, aptAreaText } from '../services/areaUnit';
 import { browserCacheGet, browserCachePut } from '../services/browserCache';
 import { geocodeAddress } from '../services/routeOptimizer';
 import { bCode10Of, bundleFacts, getBuildingFacts } from '../services/buildingFacts';
+import { pickBuildYear } from '../services/buildYearRule';
 import { tradeWindowOf } from '../services/publicDataApi';
 import { DONG_LEVEL } from '../services/regionZoom';
 import { createRegionZoomLayer, regionCtxOf } from '../services/regionZoomLayer';
@@ -194,18 +195,22 @@ const lotAddr = (umd: string, jibun: string) => `${region.value?.sido ?? ''} ${r
 /** 엘베를 건축물대장 동 묶음(새벽 작업)에서 바로 채운다 — 동마다 한 번 읽고, 다 모아 한 번에 넣는다(2026-12-04 사용자 '엘베 항상 보이게').
  *  묶음이 아직 없는 동은 그대로 두고(엘베 필터를 켜면 그때 하나씩 받는다), 묶음에 없는 지번(세대 없는 건물)은 '-' */
 const umdCode = new Map<string, Promise<string>>();
+/** 지번 → 건축물대장 사용승인 연도(동 묶음) — 연식 한 규칙(buildYearRule): 대장 먼저, 없으면 실거래 건축년도 */
+const bldYears = ref<Record<string, number>>({});
 const fillElevsFromBundle = async (lots: Array<[string, string]>, alive: () => boolean) => {
-  const got: Record<string, number | null> = {};
+  const got: Record<string, number | null> = {}; const yrs: Record<string, number> = {};
   const myUmd = region.value?.dong ?? ''; const myCode = region.value?.bCode10 ?? '';
   await Promise.all(lots.map(async ([j, umd]) => {
     let code = umd === myUmd ? myCode : '';
     if (!code) { let p = umdCode.get(umd); if (!p) { p = bCode10Of(lotAddr(umd, j)); umdCode.set(umd, p); } code = await p; }
     if (!code) return;
     const f = await bundleFacts(code, j);
+    if (f && f.year && bldYears.value[j] !== f.year) yrs[j] = f.year;
     if (f === undefined || (f === null && j in elevs.value)) return;   // 묶음에 없는 지번은 이미 받은 값을 덮지 않는다
     if (elevs.value[j] !== (f ? f.elevator : null)) got[j] = f ? f.elevator : null;
   }));
   if (alive() && Object.keys(got).length) elevs.value = { ...elevs.value, ...got };
+  if (alive() && Object.keys(yrs).length) bldYears.value = { ...bldYears.value, ...yrs };
 };
 const limit = async <T>(items: T[], n: number, fn: (x: T) => Promise<void>, id: number, alive: () => boolean = () => id === runId) => {
   let i = 0;
@@ -314,6 +319,7 @@ const allRows = computed<PriceRow[]>(() => periodRows.value.map((r, i) => {
     ...r, id: `${i}|${r.contractDate}|${r.jibun}|${r.price}`, group, floorNo, ...u,
     dist: distOf(r.jibun), same: !!r.jibun && squash(r.jibun) === squash(lot.value),
     elev: r.jibun in elevs.value ? elevs.value[r.jibun] : undefined,
+    buildYear: pickBuildYear(bldYears.value[r.jibun], r.buildYear) || undefined,   // 연식 한 규칙 — 건축물대장 먼저
     perPy: py > 0 ? (group === '월세' ? (r.monthly ?? 0) : r.price) / py : 0,
   };
 }));
@@ -1926,7 +1932,7 @@ watch(fs, async (on) => {
 }, { immediate: true });
 onBeforeUnmount(() => { window.removeEventListener('keydown', onFsKey); if (fs.value) document.documentElement.style.overflow = ''; });
 onBeforeUnmount(() => { window.removeEventListener('resize', onResize); runId += 1; mv?.destroy(); mv = null; window.clearTimeout(saveTimer); window.clearTimeout(undoTimer); });
-watch(() => props.auction.id, () => { spots.value = {}; units.value = {}; elevs.value = {}; mySpot.value = null; void run(); });
+watch(() => props.auction.id, () => { spots.value = {}; units.value = {}; elevs.value = {}; bldYears.value = {}; mySpot.value = null; void run(); });
 
 // ===== 앱 — 지도는 접어 둔다(펼친 것은 다음에도 그대로). 펼칠 때 크기를 다시 잰다 =====
 const MAP_KEY = 'son.price.appMap';
@@ -1945,6 +1951,7 @@ const engineSink = inject<Ref<Record<string, unknown> | null> | null>('sonEngine
 if (props.shell && engineSink) {
   engineSink.value = reactive({
     res, loading, progress, errorMsg, region, regionText, lot, me, myPy, myPub, curPub, mySpot, spots, elevs, units, fetchedAt,
+    bldYears,
     months, loadedMonths, viewMonths, radius, kindF, simMode, sim, rangeCond, elevPick, floorLv, sfDraft, isDong, saveChoices,
     allRows, candLv, kindRows, shownRows, listRows, saleRows, jeonseRows, stats, view, dongStat, mkV,
     trendOn, trendData, trendMsg, trendWin, dmListings, trendSvg, dongMonthly,

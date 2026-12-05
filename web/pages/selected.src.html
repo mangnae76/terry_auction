@@ -9571,7 +9571,7 @@ span.cal-day.has { cursor: help; }
   const PD_GH = 'https://api.github.com/repos/mangnae76/terry_auction/actions/workflows/';
   /* k — 살아 있는 현황을 받는 일(GitHub 일 파일 · jobLog 앞머리), st — 살아 있는 자료가 없는 일의 칩 */
   const PD_SCHED = [
-    { grp: 'auto', k: 'trade', use: '실거래분석 · 시세분석 · 랭킹분석 · 손품조사 · 매각사례 지도 · 저가매수 예상 매도가', file: 'trade-nightly.yml', log: 'trade-', time: '매월 1일 새벽 1시 17분', tsub: 'GitHub · 늦을 수 있음 · 3년만 남김', nm: '실거래', dup: '건축년도 — 건축물대장 연식 · 노후도와 겹침', spec: 'tradeSpec', job: '실거래(국토부)', scope: '서울 · 인천 · 경기 시군구 × 모든 종류 · 최근 37달 + 선정물건 지역', store: 'DB(Supabase)', storeSub: '실거래 달 묶음' },
+    { grp: 'auto', k: 'trade', use: '실거래분석 · 시세분석 · 랭킹분석 · 손품조사 · 매각사례 지도 · 저가매수 예상 매도가', file: 'trade-nightly.yml', log: 'trade-', time: '매월 1일 새벽 1시 17분', tsub: 'GitHub · 늦을 수 있음 · 3년만 남김', nm: '실거래', keep: '받기  국토부가 거래마다 같이 줌 · 빼도 안 줄어듦\n연식  화면은 건축물대장 먼저 · 없으면 실거래', dup: '건축년도 — 건축물대장 연식 · 노후도와 겹침', spec: 'tradeSpec', job: '실거래(국토부)', scope: '서울 · 인천 · 경기 시군구 × 모든 종류 · 최근 37달 + 선정물건 지역', store: 'DB(Supabase)', storeSub: '실거래 달 묶음' },
     { grp: 'auto', k: 'bld', use: '낙찰가예측 · 저가매수 엘베 · 연식 · 실거래분석 · 손품조사', file: 'bld-dong.yml', log: 'bldDong-', time: '매일 새벽 3시', tsub: '매달 1일 바뀐 것만', nm: '건축물대장', dup: '세대수 · 주차 · 엘베 — 아파트 단지 정보(K-apt) · 연식 — 실거래 건축년도 · 노후도 · 동 목록 — 법정구역 목록', job: '건축물대장 동 묶음(세대수 · 가구수 · 엘베 · 주차 · 연식)', scope: '서울 → 인천 → 경기 2,731곳 · 하루 호출 한도로 나눠 받음', store: 'DB(Supabase)', storeSub: '건축물대장 동 묶음' },
     { grp: 'todo', k: 'zone', time: '분기', tsub: '손으로', job: '상권 · 상가 모인 곳(소상공인)', scope: '서울 · 인천 · 경기 파일', store: '사이트 파일', storeSub: '상가 모인 곳(시도별)' },
     { grp: 'todo', st: '준비중', time: '준비중', dup: '학원 — 입지 주변 시설 검색(카카오 학원)과 겹침', job: '학원가(소상공인 학원)', scope: '파일 만들기 전', store: '사이트 파일', storeSub: '만들기 전' },
