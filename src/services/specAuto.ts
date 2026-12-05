@@ -2,8 +2,8 @@
  * 물건을 등록했을 때 · 권리분석 서류의 '매물명세' 칸이 비어 있을 때 마이에게 spec 명령을 보내고,
  * 마이가 법원경매정보 '파일저장'으로 받은 PDF 를 그 물건의 매물명세 칸(extraPhotos['doc.saleSpec'])에 붙인다 — 손으로 올린 것과 같은 자리 · 같은 꼴.
  * 사용자가 올린 서류는 덮지 않는다(붙이기 직전에 칸이 비었는지 다시 본다).
- *   머리 Supabase mai_docs path 'saleData/dayList/spec/{key}' — state ok(PDF 있음) · none(공개 전) · notfound · nocourt · bad, file = PDF 이름(마이 save_spec)
- *   PDF  Supabase 파일 저장소 spec/{file} (2026-12-05 Firebase → Supabase, 사용자)
+ *   머리 Supabase mai_docs path 'saleData/dayList/spec/{key}' — state ok(PDF 있음) · none(공개 전) · notfound · nocourt · bad, file 'db' = PDF 있음(마이 save_spec)
+ *   PDF  Supabase mai_docs path 'saleData/dayList/specpdf/{key}' — data.b64 (2026-12-05 Firebase → Supabase, 사용자 '다 슈퍼베이스로')
  *   예전 것(Firebase saleData/dayList/spec/{key} · 조각 ~p0 … base64)은 Supabase 에 없을 때만 읽는다
  * 보낸 요청은 이 브라우저(localStorage)에 적는다 — 6시간 안에 같은 사건을 다시 보내지 않는다.
  * 마이가 바쁘거나(다른 수집) 꺼져 있으면 보내지 않고 기다렸다가, 쉬는 때 한 번에(30건까지) 보낸다(바쁠 때 온 명령은 마이가 버린다) */
@@ -41,7 +41,6 @@ const atMs = (v: unknown): number => {
 };
 /* ---------- Supabase(2026-12-05) ---------- */
 const SB_PRE = 'saleData/dayList/spec/';
-const BUCKET = 'spec';
 const POLL_MS = 10_000;        // 요청한 사건 답 기다릴 때
 const LIST_POLL_MS = 30_000;   // 목록
 const sb = async () => { const c = await getSupabase(); if (!c) throw new Error('Supabase 설정이 없습니다'); return c; };
@@ -111,18 +110,20 @@ export const watchSpecHeads = (cb: (rows: SpecHead[]) => void, err: (e: Error) =
 export const loadSpecFile = async (h: SpecHead): Promise<File | null> => {
   if (h.state !== 'ok') return null;
   const fname = h.name || `${h.no} 매각물건명세서.pdf`;
-  if (h.file) {
-    const { data, error } = await (await sb()).storage.from(BUCKET).download(h.file);
-    if (error || !data) return null;
-    return new File([data], fname, { type: 'application/pdf' });
+  const toFile = (b64: string) => {
+    const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+    return new File([bytes], fname, { type: 'application/pdf' });
+  };
+  if (h.file === 'db') {
+    const { data, error } = await (await sb()).from('mai_docs').select('data').eq('path', `saleData/dayList/specpdf/${h.key}`).maybeSingle();
+    const b64 = !error && data?.data ? String((data.data as { b64?: string }).b64 ?? '') : '';
+    return b64 ? toFile(b64) : null;
   }
   if (h.n < 1) return null;
   const parts = await Promise.all(Array.from({ length: h.n }, (_, i) => getDoc(doc(db(), 'saleData', 'dayList', 'spec', `${h.key}~p${i}`))));
   const b64 = parts.map((p) => String((p.data() as { data?: string } | undefined)?.data ?? '')).join('');
-  if (!b64) return null;
-  const bin = atob(b64); const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
-  return new File([bytes], fname, { type: 'application/pdf' });
+  return b64 ? toFile(b64) : null;
 };
 /** 목록의 '열기' — 받은 PDF 를 새 창 주소로 */
 export const specFileUrl = async (key: string): Promise<string> => {
