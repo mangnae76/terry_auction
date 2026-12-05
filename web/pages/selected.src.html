@@ -9284,6 +9284,29 @@ span.cal-day.has { cursor: help; }
   /* 도우미 판 — 'web-agent 2026.11.01-8' → 'ver.26.11.01-8' (굵기 없이) */
   const agVer = (v) => { const m = /(\d{4})\.(\d{2})\.(\d{2})(-\d+)?/.exec(String(v)); return m ? `ver.${m[1].slice(2)}.${m[2]}.${m[3]}${m[4] || ''}` : String(v).replace(/^web-agent\s*/, ''); };
   /* 자동 일정 및 보고(2026-12-04 사용자 '간단하게') — 시간 | 일(밑에 범위 작게) | 현황 칩(+ 진행 N/M) | 보고(그 일의 최근 한 줄). k 는 마이 보고 꼬리표, p 는 예전 보고 앞머리 */
+  /* 저장 칸 툴팁 — DB(Supabase)면 어느 표 · 묶음인지(2026-12-05 사용자). 표  cache_docs 는 collection 칸으로 가른다 */
+  const DC_SB = {
+    '인근매각사례 2년치': '표  auction_sales\n줄  사건 한 건 한 줄',
+    '인근매각사례 매일': '표  auction_sales\n줄  사건 한 건 한 줄',
+    '응찰자 수 채우기': '표  auction_sales\n칸  bidders(응찰자 수)',
+    '기일목록 · 조회수': '표  mai_docs\n경로  saleData/dayList/days/(기일목록) · hits/(조회수) · cal/(달력)',
+    '매각물건명세서': '표  mai_docs\n경로  saleData/dayList/spec/(머리) · specpdf/(PDF)',
+    '실거래(국토부)': '표  cache_docs\n묶음  cacheTradeMonth(시군구 × 종류 × 달)',
+    '건축물대장 동 묶음(세대수 · 가구수 · 엘베 · 주차 · 연식)': '표  cache_docs\n묶음  bldDong(법정동마다)',
+    '아파트 단지 정보(국토부 K-apt)': '표  cache_docs\n묶음  kaptSgg(시군구마다)',
+    '경사도': '표  cache_docs\n묶음  slopeZ14(z14 타일마다)',
+    '지번 위치(위치정보요약DB)': '표  만들기 전',
+    '공시가격 호실 목록(브이월드)': '표  cache_docs\n묶음  aptComplexes(호실 목록) · cacheAptPrice(공시가격)',
+    '공급면적 호실별 전유공용(건축HUB)': '표  cache_docs\n묶음  aptComplexes(단지 전체) · cacheBldFacts(호실 하나)',
+    '동 경계 · 필지 경계(브이월드)': '표  cache_docs\n묶음  vwDongShape(동 경계)',
+    '법정구역 목록 시군구 · 동(브이월드)': '표  cache_docs\n묶음  vwSggDongs(시군구마다)',
+    '입지 주변 시설 검색(카카오)': '표  cache_docs\n묶음  cacheNearby(주소마다)',
+    '용도지역 · 상업지 거리(브이월드)': '표  cache_docs\n묶음  cacheNearby(주변 시설과 한 문서)',
+    '단지형 빌라 동 자리(브이월드 도로명 건물)': '표  cache_docs\n묶음  vwBldDongSpots',
+    '개별공시지가(브이월드)': '표  cache_docs\n묶음  landPrice(필지마다)',
+    '부동산중개업 등록정보(브이월드)': '표  cache_docs\n묶음  brokerOffices(시군구마다)',
+  };
+  const dcStore = (j) => { const t = /Supabase/.test(j.store || '') && DC_SB[j.job]; return t ? `<b class="dc-job" tabindex="0" data-tip="${esc(t)}">${j.store}</b>` : `<b class="dc-job">${j.store || '-'}</b>`; };
   const AG_SCHED = [
     { k: '2년치', now: 'schednow', p: '2년치 채우기', use: '매각사례 · 낙찰가예측', time: '새벽 1~6시', job: '인근매각사례 2년치', scope: '서울 · 인천 · 경기 249곳 → 그 밖 지역 519곳 · 하룻밤 10곳', store: 'DB(Supabase)', storeSub: '매각사례' },
     { k: '기일', keep: '받기  탱크는 한 번만 · 값만 복사\n한 곳만 두면  화면마다 두 자료 맞춰 읽어 느려짐', now: 'daynow', p: '기일목록 · 조회수', use: '낙찰가예측 · 저가매수 목록 · 매각사례 허그 가려냄', time: '아침 7시', dup: '응찰자 수 — 매각사례 응찰 칸과 같은 값', job: '기일목록 · 조회수', scope: '서울 · 인천 · 경기 16개 법원 · 다음 기일(토 · 일 건너뜀) 목록 · 사건별 조회수 차트 · 달력 숫자는 이번 달 · 다음 달 통째로 다시 읽어 덮어씀', store: 'DB(Supabase)', storeSub: '기일목록 · 조회수 · 달력' },
@@ -9359,7 +9382,7 @@ span.cal-day.has { cursor: help; }
       const chip = (cur === j.k || batch === j.k ? '<span class="dc-chip run">진행중</span>' : stop ? '<span class="dc-chip bad">멈춤</span>' : last && last.d === today ? '<span class="dc-chip ok">완료</span>' : '<span class="dc-chip wait">진행예정</span>')
         + `<span class="dc-pg">${esc(g)}</span>`;
       const line = last ? `${agYmd(last.d)} · ${String(last.t || '')}` : '-';
-      return `<tr class="${cur === j.k || batch === j.k ? 'is-run' : ''}"><td>${j.time}${j.now ? `<div class="dc-nowrow">${dcNowBtn(j, canNow)}</div>` : ''}</td><td><b class="dc-job">${j.job}</b>${dcSpecBtn(j)}<small class="dc-scope">${j.scope}</small>${dcUse(j)}</td><td><b class="dc-job">${j.store || '-'}</b><small class="dc-scope">${j.storeSub || ''}</small></td><td><div class="dc-st">${chip}</div></td><td class="dc-rep" title="${esc(line)}">${esc(line)}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;   /* 저장 — 어디에 쌓이는지(2026-12-04 사용자) */
+      return `<tr class="${cur === j.k || batch === j.k ? 'is-run' : ''}"><td>${j.time}${j.now ? `<div class="dc-nowrow">${dcNowBtn(j, canNow)}</div>` : ''}</td><td><b class="dc-job">${j.job}</b>${dcSpecBtn(j)}<small class="dc-scope">${j.scope}</small>${dcUse(j)}</td><td>${dcStore(j)}<small class="dc-scope">${j.storeSub || ''}</small></td><td><div class="dc-st">${chip}</div></td><td class="dc-rep" title="${esc(line)}">${esc(line)}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;   /* 저장 — 어디에 쌓이는지(2026-12-04 사용자) */
     });
     rows = dcSortRows('ag', rows);
     return `<section class="dc-card" aria-label="수집데이터 자동화"><h2 class="dc-h">수집데이터 자동화<small>PC만 켜 두면 MyAgent가 알아서 받습니다</small></h2>`
@@ -9728,7 +9751,7 @@ span.cal-day.has { cursor: help; }
     const rep = j.note ? `<span class="dc-no">${esc(j.note)}</span>` : esc(line);   /* 정해 둔 것(DB 안 넣음 등)은 빨간 글로 · 까닭까지(2026-12-04 사용자) */
     if (j.note) tip = j.note;
     /* 즉시수집 — GitHub 실행 화면을 새 창으로(웹에서 바로 돌리려면 서버에 GitHub 열쇠가 필요해 보류, 2026-12-05). 그 화면에서 Run workflow */
-    return `<tr class="${cls}"><td>${time}</td><td><b class="dc-job">${j.job}</b>${dcSpecBtn(j)}<small class="dc-scope">${j.scope}</small>${dcUse(j)}</td><td><b class="dc-job">${j.store}</b><small class="dc-scope">${j.storeSub}</small></td><td><div class="dc-st">${chip}<span class="dc-pg">${esc(g)}</span></div></td><td class="dc-rep" title="${esc(tip || line)}">${rep}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;
+    return `<tr class="${cls}"><td>${time}</td><td><b class="dc-job">${j.job}</b>${dcSpecBtn(j)}<small class="dc-scope">${j.scope}</small>${dcUse(j)}</td><td>${dcStore(j)}<small class="dc-scope">${j.storeSub}</small></td><td><div class="dc-st">${chip}<span class="dc-pg">${esc(g)}</span></div></td><td class="dc-rep" title="${esc(tip || line)}">${rep}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;
   }
   /* 묶음은 상자 탭으로(2026-12-04 사용자 '탭으로 나눠') — 수집목록과 같은 폴더 꼴 탭, 고른 탭은 이 브라우저에 남긴다 */
   const PDG_KEY = 'ta.web.public.grp';
