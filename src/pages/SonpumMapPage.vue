@@ -1367,7 +1367,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-alt .smp-alr { height: 38px; border: 0 !important; border-bottom: 1px solid #e9edf4 !important; border-radius: 0 !important; background: #fff; color: #374151; }
 .smp-alt .smp-alr:last-child { border-bottom: 0 !important; border-radius: 0 0 7px 7px !important; }
 .smp-alt .smp-alr:hover { background: #f7f9fc; } .smp-alt .smp-alr.smp-me { background: #fff3f3; }
-.smp-alr i { justify-self: center; } .smp-alr.smp-me > svg, .smp-lr.smp-me > svg { justify-self: center; }   /* 핀 · 점 같은 가운데 세로줄 */
+.smp-alr i { justify-self: center; } .smp-alr i.smp-ds, .smp-alr i.smp-dh { width: 13px; height: 13px; } .smp-alr i.smp-dh { border-width: 2px; }   /* 경매결과 점도 실거래 목록 점과 같은 13px(2026-12-06 사용자) */ .smp-alr.smp-me > svg, .smp-lr.smp-me > svg { justify-self: center; }   /* 핀 · 점 같은 가운데 세로줄 */
 .smp-alr .smp-nm { text-align: left; font-size: 13px; color: #18213a; overflow: hidden; text-overflow: ellipsis; }
 .smp-alr .smp-r { text-align: right; font-size: 13px; color: #18213a; }
 .smp-alr .smp-red { color: #e03131; font-weight: 700; }
