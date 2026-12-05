@@ -598,7 +598,7 @@ const aucSum = computed(() => {
   const c: Record<number, number> = {}; L.forEach((x) => { const k = x.a.fails + 1; c[k] = (c[k] || 0) + 1; }); const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0];
   return { n: L.length, sold: sold.length, hold: L.length - sold.length, gain: gains.length ? med(gains.map((g) => g + 1000)) - 1000 : null,
     rate: L.length ? med(L.map((x) => x.a.rate)) : 0, bids: L.length ? Math.round(med(L.map((x) => x.a.bids).filter((b) => b > 0)) || 0) : 0,
-    fails: top ? `보통 ${top[0]}차` : '-', mo: mos.length ? Math.round(mos.reduce((a, b) => a + b, 0) / mos.length) : 0 };
+    fails: top ? `주로 ${top[0]}차 낙찰` : '-', /* 가장 많이 낙찰된 차수(2026-12-06 사용자 '보통 3차'가 안 읽힘) */ mo: mos.length ? Math.round(mos.reduce((a, b) => a + b, 0) / mos.length) : 0 };
 });
 const aucPick = ref<number | null>(null);
 const pickAuc = (x: { a: Auc }) => { aucPick.value = x.a.i; detailJ.value = x.a.lot; pickedJ.value = x.a.lot; dTab.value = 'nak'; E.value?.focusJibun(x.a.lot); };
@@ -1007,10 +1007,10 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <label class="smp-with"><input v-model="aucWithDeals" type="checkbox">실거래 같이 보기<span>(지도에 실거래 박스도)</span></label>
             <div class="smp-llt smp-plt smp-alt"><!-- 경매결과도 실거래와 같은 표 꼴(2026-12-06 사용자) -->
             <div class="smp-alh"><span /><span>빌라 · 호</span><span>매각일</span><span>낙찰가율</span><span>현황</span><span class="smp-r">낙찰가</span></div>
-            <div :class="['smp-alr', 'smp-me', { 'smp-on': myAuc && aucPick === myAuc.a.i }]" @click="myAuc ? pickAuc(myAuc) : pickMe()"><svg width="20" height="24" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg><b class="smp-nm">{{ [myName, myFlHo].filter(Boolean).join(' ') }}</b><template v-if="myAuc"><span>{{ myAuc.a.date.slice(2) }}</span><span>{{ myAuc.a.rate.toFixed(1) }}%</span><span :class="myAuc.after?.k === 'sell' ? 'smp-st-s' : 'smp-st-h'">{{ myAuc.after?.k === 'sell' ? '매도' : '보유' }}</span><b class="smp-r smp-red">{{ won(myAuc.a.pr) }}</b></template><template v-else><span class="smp-red">입찰</span><span>-</span><span>-</span><b class="smp-r smp-red">{{ String(auction.eventDate || '').slice(2, 10).replace(/-/g, '.') }}</b></template></div><!-- 선정물건 — 이미 낙찰됐으면 실제 매각일 · 낙찰가율 · 현황 · 낙찰가, 아직이면 입찰 날짜(2026-12-06 사용자) -->
+            <div :class="['smp-alr', 'smp-me', { 'smp-on': myAuc && aucPick === myAuc.a.i }]" @click="myAuc ? pickAuc(myAuc) : pickMe()"><svg width="20" height="24" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg><b class="smp-nm">{{ [myName, myAuc ? (myAuc.a.ho ? `${myAuc.a.ho}호` : '') : myFlHo].filter(Boolean).join(' ') }}</b><template v-if="myAuc"><span>{{ myAuc.a.date.slice(2) }}</span><span>{{ myAuc.a.rate.toFixed(1) }}%</span><span :class="myAuc.after?.k === 'sell' ? 'smp-st-s' : 'smp-st-h'">{{ myAuc.after?.k === 'sell' ? '매도' : '보유' }}</span><b class="smp-r smp-red">{{ won(myAuc.a.pr) }}</b></template><template v-else><span class="smp-red">입찰</span><span>-</span><span>-</span><b class="smp-r smp-red">{{ String(auction.eventDate || '').slice(2, 10).replace(/-/g, '.') }}</b></template></div><!-- 선정물건 — 이미 낙찰됐으면 실제 매각일 · 낙찰가율 · 현황 · 낙찰가, 아직이면 입찰 날짜(2026-12-06 사용자) -->
             <button v-for="x in aucList" :key="x.a.i" type="button" :class="['smp-alr', { 'smp-on': aucPick === x.a.i }]" @click="pickAuc(x)">
               <i :class="x.after?.k === 'sell' ? 'smp-ds' : 'smp-dh'" />
-              <b class="smp-nm">{{ [bldNameOf(x.a.lot, x.a.name), aucDong(x.a), x.a.ho ? `${x.a.ho}호` : ''].filter(Boolean).join(' ') }}</b>
+              <b class="smp-nm">{{ [x.a.lot === String(E?.lot ?? '') ? myName : bldNameOf(x.a.lot, x.a.name), aucDong(x.a), x.a.ho ? `${x.a.ho}호` : ''].filter(Boolean).join(' ') }}</b>
               <span>{{ x.a.date.slice(2) }}</span><span>{{ x.a.rate.toFixed(1) }}%</span>
               <span :class="x.after?.k === 'sell' ? 'smp-st-s' : 'smp-st-h'">{{ x.after?.k === 'sell' ? '매도' : '보유' }}</span>
               <b class="smp-r">{{ won(x.a.pr) }}</b>
@@ -1318,7 +1318,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-trend .smp-up { color: #e03131; } .smp-trend .smp-dn { color: #2b6df3; }
 .smp-trim { flex: none; display: flex; align-items: center; gap: 8px; height: 30px; font-size: 12px; color: #374151; font-variant-numeric: tabular-nums; }
 .smp-trim button { margin-left: auto; height: 26px; padding: 0 10px; border: 1px solid #2b6df3; border-radius: 6px; background: #eef4ff; color: #2b6df3; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
-.smp-lh, .smp-lr { display: grid; grid-template-columns: 22px minmax(0, 1fr) 56px 50px 66px 80px 32px; column-gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
+.smp-lh, .smp-lr { display: grid; grid-template-columns: 22px minmax(0, 1fr) 54px 50px 60px 78px 32px; column-gap: 3px; align-items: center; padding: 0 10px; white-space: nowrap; }
 .smp-lh { flex: none; height: 22px; font-size: 12px; color: #6b7280; }
 .smp-lh span { text-align: center; } .smp-lh .smp-r { text-align: right; } .smp-lh .smp-c { text-align: center; padding-left: 14px; }   /* 금액 머리는 금액 칸 가운데('매매가 제외'로 붙어 읽히지 않게) */
 .smp-unit { margin-left: 1px; font-size: 12px !important; font-weight: 400 !important; color: #6b7280 !important; }   /* 'N건'의 건 — 회색 · 작게(2026-12-06 사용자) */
@@ -1501,7 +1501,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-whosep { flex: none; width: 1px; height: 22px; margin: 0 2px; background: #dde3ee; }
 .smp-evid { flex: none; height: 18px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #374151; white-space: nowrap; overflow: hidden; }
 .smp-evk { flex: none; height: 18px; padding: 0 5px; border-radius: 4px; background: #eaf1ff; color: #2b6df3; font-weight: 700; display: inline-flex; align-items: center; }
-.smp-llh, .smp-llr { display: grid; grid-template-columns: 24px minmax(0, 1fr) 46px 50px 40px 26px 30px 72px; column-gap: 4px; align-items: center; padding: 0 10px 0 8px; white-space: nowrap; }
+.smp-llh, .smp-llr { display: grid; grid-template-columns: 24px minmax(0, 1fr) 34px 50px 38px 28px 30px 70px; column-gap: 3px; align-items: center; padding: 0 10px 0 8px; white-space: nowrap; }
 .smp-llt { flex: none; display: flex; flex-direction: column; border: 1px solid #dde3ee; border-radius: 8px; overflow: hidden; background: #fff; }
 .smp-llt:has(.smp-llr) .smp-llh { border-bottom: 1px solid #dde3ee; }
 .smp-llh { flex: none; height: 30px; font-size: 12px; font-weight: 700; color: #4b5563; background: #f3f5f9; }
