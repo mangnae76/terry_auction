@@ -280,8 +280,8 @@ const dmBot = computed(() => {
     { id: 'clear' as DmId, k: '매물 소화기간', plain: '다 팔리는 기간', v: v.clearMonths > 0 ? `${dec1(v.clearMonths)}개월` : '-', line: demandPassText('clear', apt).replace(' 적합', ''), c: col(G.clear), tip: tipText(demandTip('clear', scope, apt) as Array<[string, string]>) },
   ];
 });
-const aucBox = computed(() => { const d = D.value; if (!d || !isOps.value || !d.aucShareOn) return null; const c = d.aucCell as { all?: number; sold?: number; hold?: number; deals?: number; months?: number; pct?: number }; if (!c || !c.all) return null;
-  const n = (x?: number) => (x ?? 0).toLocaleString('ko-KR'); return { all: n(c.all), sold: n(c.sold), hold: n(c.hold), deals: n(c.deals), pct: (c.pct ?? -1) >= 0 ? `${(c.pct ?? 0).toFixed(1)}%` : '-', mo: c.months ? c.months.toFixed(1) : '' }; });
+const aucBox = computed(() => { const d = D.value; if (!d || !isOps.value || !d.aucShareOn) return null; const c = d.aucCell as { all?: number; inPeriod?: number; before?: number; sold?: number; hold?: number; deals?: number; months?: number; pct?: number }; if (!c || !c.all) return null;
+  const n = (x?: number) => (x ?? 0).toLocaleString('ko-KR'); return { all: n(c.all), inPeriod: n(c.inPeriod), before: n(c.before), per: per.value, sold: n(c.sold), hold: n(c.hold), deals: n(c.deals), pct: (c.pct ?? -1) >= 0 ? `${(c.pct ?? 0).toFixed(1)}%` : '-', mo: c.months ? c.months.toFixed(1) : '' }; });
 /** 웹 수급 칸 말풍선(InfoTip 줄) — 칸 id 로 */
 const dmTipOf = (id: string): TipRow[] => { const d = D.value; if (!d) return []; const all = [...((d.dmInputs ?? []) as Array<{ id: string; tip: TipRow[] }>), ...((d.dmResults ?? []) as Array<{ id: string; tip: TipRow[] }>)]; const t = all.find((x) => x.id === id)?.tip ?? []; return id === 'units' ? [['범위', '연립 · 다세대'] as TipRow, ...t] : t; };   // 총 세대수 — '연립·다세대'는 칸에서 빼고 말풍선에(2026-12-05 사용자)
 const dmListings = computed(() => { const n = Number(D.value?.itemListings) || 0; return n ? n.toLocaleString('ko-KR') : ''; });   // 입력칸도 쉼표
@@ -930,6 +930,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <p v-else class="smp-msg">총 매물수를 적으면 종합 의견이 나옵니다.</p>
             <div v-if="aucBox" class="smp-aucbox"><span class="smp-opsk3">운영</span><b class="smp-aucbox-t">경매 비중</b>
               <span>낙찰 <b>{{ aucBox.all }}</b> → 매도 <b>{{ aucBox.sold }}</b> · 보유추정 <b>{{ aucBox.hold }}</b></span>
+              <small>낙찰 {{ aucBox.all }} = {{ aucBox.per }} 안 낙찰 {{ aucBox.inPeriod }} + 그 전 낙찰(이 기간에 매도) {{ aucBox.before }}</small>
               <small>실거래 {{ aucBox.deals }}건 중 매도 {{ aucBox.sold }}건 {{ aucBox.pct }}<template v-if="aucBox.mo"> · 보유추정 소진 약 {{ aucBox.mo }}개월</template></small>
             </div><!-- 경매 비중 정리(운영) — 낙찰 = 매도 + 보유추정, 실거래분석 · 낙찰분석과 같은 셈(2026-12-06 사용자) -->
           </template>
