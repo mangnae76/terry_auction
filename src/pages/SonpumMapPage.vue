@@ -1470,7 +1470,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-nkt .smp-nk-m td { padding-top: 10px !important; }
 .smp-nkt .smp-nk-s td { padding: 0 10px 4px !important; } .smp-nkt .smp-nk-s td { display: table-cell; }
 .smp-nk-s td > .smp-nk-sl { display: inline-flex; align-items: baseline; gap: 6px; } .smp-nk-sl b { font-size: 12px; font-weight: 700; color: #374151; }
-.smp-nk-bid2 { float: right; color: #374151; font-variant-numeric: tabular-nums; }   /* 응찰 — 층 · 호 끝단 */
+.smp-nk-bid2 { float: right; font-size: 12px; color: #6b7280; font-variant-numeric: tabular-nums; }   /* 응찰 — 층 · 호 끝단 */
 .smp-nkt .smp-nk-s2 td { padding: 0 10px 10px; text-align: left; } .smp-nkt .smp-nk-s td, .smp-nkt .smp-nk-s2 td { border-bottom: 0 !important; }   /* 한 사건 세 줄 사이엔 선 없음 */ .smp-nk-s2 .smp-nk-st { margin-left: 0; }
 .smp-nkt tbody.smp-on td { background: #fff7f7; }
 .smp-nkt .smp-red { color: #e03131; }
