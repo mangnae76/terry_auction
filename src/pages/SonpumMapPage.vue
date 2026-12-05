@@ -526,13 +526,22 @@ const askGroups = computed(() => {
   });
 });
 // ===== ⑥ 결론(운영) — 시안 그대로: 줄마다 체크(평균에 넣기) · 구분 · 조사가격 · 평당가, 평균 · 급매가 · 비고, 경매결과 한 줄. 값 · 저장은 손품조사 시세결론 =====
+/** 경매지번 실거래가 툴팁 — 원래 거래 · 우리 전용으로 바꾼 계산(평형이 다르면 실거래 금액과 다른 숫자라서, 2026-12-06 사용자) */
+const caseTip = (X: any, l: { unit: number; price: number }): TipRow[] => {
+  const c = X.sonCaseSaleRow as { contractDate?: string; price?: number; areaM2?: number; floor?: string } | null;
+  const my = Number(auction.value?.buildingAreaM2) || 0; const myPyN = my / 3.305785;
+  const out: TipRow[] = [];
+  if (c && c.price) out.push(['원래 거래', [String(c.contractDate ?? '').slice(2, 10).replace(/-/g, '.'), won(c.price), c.areaM2 ? `${c.areaM2}㎡` : '', c.floor ? `${String(c.floor).replace(/층$/, '')}층` : ''].filter(Boolean).join(' · ')]);
+  if (l.unit > 0 && myPyN > 0) out.push(['계산', `전용단가 ${man(l.unit)} × 우리 ${myPyN.toFixed(2)}평 = ${won(l.price)}`]);
+  return out;
+};
 const concRows = computed(() => {
   const X = detEngine.value; if (!X) return [];
   const NONE: Record<string, string> = { caseSale: '경매지번 매매없음', simSale: '고른 거래없음', condSale: '고른 거래없음', askCase: '호가없음', askSim: '호가없음' };
   return ((X.sonConcLines ?? []) as Array<{ key: string; label: string; unit: number; price: number; how: string; tag?: string; guide?: string }>).map((l) => ({
     key: l.key, label: l.label, tag: l.tag ?? '', on: !X.sonConcOff(l.key), toggle: () => X.toggleSonConc(l.key),
     has: l.price > 0, v: l.price > 0 ? won(l.price) : '', p: l.unit > 0 ? man(l.unit) : '-', none: NONE[l.key] ?? '없음',
-    tip: [l.how ? ['근거', l.how] : null, l.guide ? ['고르는 곳', l.guide] : null].filter(Boolean) as TipRow[],
+    tip: (l.key === 'caseSale' ? caseTip(X, l) : [l.how ? ['근거', l.how] : null, l.guide ? ['고르는 곳', l.guide] : null].filter(Boolean)) as TipRow[],
   }));
 });
 const concMean = computed(() => { const m = detEngine.value?.sonConcMean as { price: number; unit: number } | undefined; return { v: m?.price ? won(m.price) : '-', p: m?.unit ? man(m.unit) : '-' }; });

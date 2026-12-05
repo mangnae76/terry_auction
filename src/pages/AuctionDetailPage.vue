@@ -7395,8 +7395,10 @@ const openSourcePdf = async () => {
 
 const goBack = () => router.back();
 // ===== 손품조사1 — 보정 · 호가 · 결론 값을 결론 칸에(값만 읽는다, 'sonDetailEngine' 을 받은 화면에서만, 2026-12-03) =====
+/** 손품조사1 결론 — 경매지번 실거래가 툴팁에 원래 거래(날짜 · 금액 · 면적 · 층)를 보이려고(2026-12-06 사용자) */
+const sonCaseSaleRow = computed(() => ({ ...(auction.value?.marketPicks ?? {}), ...(sonPriceOut?.value?.picks ?? {}) } as Partial<MarketPicks>).caseSale ?? null);
 const detailSink = inject<Ref<Record<string, unknown> | null> | null>('sonDetailEngine', null);
-if (detailSink) detailSink.value = reactive({ cmpUnitBase, totalAdj, cmpUnitClamp, sonConcMean, LOW_GROUPS, isOperator, repairMan, mktVal, lowKeyG, lowRowCountG, concVal,
+if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, totalAdj, cmpUnitClamp, sonConcMean, LOW_GROUPS, isOperator, repairMan, mktVal, lowKeyG, lowRowCountG, concVal,
   cmpQMonths, cmpScopeMonths, cmpMonths, cmpQueryRun, cmpQBusy, cmpRange, cmpKind, cmpModeR, cmpSimR, cmpAreaR, cmpYearR, cmpFloorR, cmpFloorLvR, cmpElevR, cmpRows, cmpRankOf, cmpKeyOf, cmpExtra, cmpConds, cmpLocW, cmpDistScore, selectedRoomType, ROOM_TYPES, whoTextOf, pickRoomType,
   ZONE_UNIT_ITEMS, unitGroupsView, INDIV_AUTO, autoMissing, indivAutoText, ZONE_GRADED, ZONE_GRADE, indivPicked, indivPick, indivPickOne, unitPickGroups, optText,
   rateTyped, indivRateNum, indivRateInput, resetIndivValue, zoneMatched, zoneCmpOf, pickZoneCmp, ZONE_CMP, rateIdOf, repairText, repairDefaultMan, indivValue, indivPickText,
