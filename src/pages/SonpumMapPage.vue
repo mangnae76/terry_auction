@@ -1048,8 +1048,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <div class="smp-lh"><span /><span>빌라</span><span>계약일</span><span>전용</span><span>층 · 호</span><span class="smp-c">{{ valHead }}</span><span>제외</span></div>
             <div :class="['smp-lr', 'smp-me', { 'smp-on': pickedJ && pickedJ === String(E?.lot ?? '') }]" @click="pickMe"><svg width="20" height="24" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg><b class="smp-nm">{{ myName }}</b><span>-</span><span>{{ areaTx(Number(auction.buildingAreaM2) || 0) }}</span><span>{{ myFlHo }}</span><b class="smp-v smp-red">{{ myRowVal }}</b><span class="smp-est">(예상)</span></div><!-- 선정물건 값은 계산한 예상가 — 제외 칸 자리에 '예상'(2026-12-06 사용자) -->
             <div v-for="r in rows" :key="r.id" :class="['smp-lr', { 'smp-off': E && E.isOff(r), 'smp-on': pickedJ === r.jibun }]" @click="pickRow(r)">
-              <i class="smp-dot" :style="{ background: KIND_DOT[r.group] }" />
-              <span class="smp-nm"><b>{{ bldNameOf(r.jibun, r.name) }}</b><em v-if="tagOf(r)" class="smp-tag">{{ tagOf(r) }}</em></span>
+              <i v-if="tagOf(r)" :class="['smp-hl', tagOf(r) === '최고' ? 'smp-hi' : 'smp-lo']" :style="{ borderColor: KIND_DOT[r.group] }" :title="tagOf(r)" :aria-label="tagOf(r)">{{ tagOf(r) === '최고' ? '↑' : '↓' }}</i><i v-else class="smp-dot" :style="{ background: KIND_DOT[r.group] }" />
+              <span class="smp-nm"><b>{{ bldNameOf(r.jibun, r.name) }}</b></span>
               <span>{{ ymd(r.contractDate) }}</span><span>{{ areaTx(r.areaM2) }}</span>
               <span class="smp-fh"><span>{{ r.floorNo }}층</span><small :title="hoOf(r)">{{ hoList(r) }}</small></span>
               <b class="smp-v">{{ valOf(r) }}</b>
@@ -1338,6 +1338,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-lr .smp-nm { display: flex; align-items: center; gap: 5px; min-width: 0; text-align: left; }
 .smp-lr .smp-nm b, .smp-lr b.smp-nm { font-size: 13px; color: #18213a; overflow: hidden; text-overflow: ellipsis; }
 .smp-lr .smp-tag { flex: none; height: 18px; padding: 0 5px; border-radius: 4px; background: #fff4d6; color: #b7791f; font-size: 12px; font-style: normal; font-weight: 700; display: inline-flex; align-items: center; }
+.smp-hl { justify-self: center; display: grid; place-items: center; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid; background: #fff; font-style: normal; font-size: 12px; font-weight: 800; line-height: 1; } .smp-hl.smp-hi { color: #e03131; } .smp-hl.smp-lo { color: #2b6df3; }   /* 최고 ↑ · 최저 ↓ — 점 자리에(칩 대신, 2026-12-06 사용자). 테두리는 거래 종류 색 */
 .smp-lr .smp-dot { justify-self: center; width: 9px; height: 9px; border-radius: 50%; }   /* 점 · 핀 10% 키움(2026-12-05 사용자) */
 .smp-lr .smp-v { font-size: 13px; color: #18213a; text-align: right; }
 .smp-lr .smp-red { color: #e03131; font-weight: 700; }
