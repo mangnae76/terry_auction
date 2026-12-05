@@ -91,10 +91,14 @@ const STEPS: Array<[Step, string, string, boolean]> = [
   ['loc', '입지', '실사용자 눈에 몇 등일까?', true], ['demand', '수급', '얼마나 빨리 팔릴까?', true], ['price', '시세', '비슷한 빌라는 얼마에 팔렸나?', true],
   ['adj', '보정', '내 호실은 그보다 나은가?', true], ['ask', '호가', '지금 내놓은 값 · 부동산 말은?', true], ['conc', '결론', '얼마에 팔 수 있나 — 급매가', true],
 ];
-const step = ref<Step>('loc');
+// 고른 단계 · 시세 탭은 이 브라우저에 남긴다 — 새로고침 · 새 창 · 다른 물건에서도 그 자리(2026-12-06 사용자 '리프레시하면 그 자리')
+const STEP_KEY = 'smp.step'; const PTAB_KEY = 'smp.pTab';
+const step = ref<Step>((() => { try { const v = localStorage.getItem(STEP_KEY) as Step | null; return v && ['loc', 'demand', 'price', 'adj', 'ask', 'conc'].includes(v) ? v : 'loc'; } catch { return 'loc'; } })());
+watch(step, (v) => { try { localStorage.setItem(STEP_KEY, v); } catch { /* 이 창에서만 */ } });
 /** 결론 칸에서 지금 켜진 칸 — ① 입지순위 · ② 거래 회전율 · ③~⑥ 예상 매도가(머문다) */
 const tileOn = computed(() => (step.value === 'loc' ? 'loc' : step.value === 'demand' ? 'turn' : 'price'));
 const stepsShown = computed(() => STEPS.filter((x) => x[0] !== 'conc' || isOps.value));
+watch(isOps, (ops) => { if (!ops && step.value === 'conc') step.value = 'loc'; }, { immediate: true });   // 결론은 운영진만 — 남겨 둔 단계가 결론이면 입지로
 
 // ===== 조건 — 거래 · 기간 · 반경 · 엘베 · 층 · 방수 · 기준. 고르면 바로 걸러진다(조회 · 저장 단추 없음, 엔진이 물건에 저장) =====
 type Sel = 'deal' | 'period' | 'radius' | 'elev' | 'floor' | 'room' | 'basis';
@@ -540,7 +544,8 @@ const concAuc = computed(() => { const st = E.value?.aucStat as { total: number;
 const agency = computed(() => { const X = detEngine.value; return X ? { rows: X.agencyRows, min: X.AGENCY_ROW_MIN, near: X.fullAddress } : null; });
 
 // ===== ③ 시세 › 경매결과(운영) — 시안 그대로: 낙찰 → 매도 · 보유추정, 낙찰가율 · 응찰 · 차수, 낙찰 목록. 자료는 엔진의 낙찰 짝 맞추기(aucRows · aucAfter) =====
-const pTab = ref<'deal' | 'auc'>('deal');
+const pTab = ref<'deal' | 'auc'>((() => { try { return localStorage.getItem(PTAB_KEY) === 'auc' ? 'auc' : 'deal'; } catch { return 'deal'; } })());
+watch(pTab, (v) => { try { localStorage.setItem(PTAB_KEY, v); } catch { /* 이 창에서만 */ } });
 /** 경매결과 — '실거래 같이 보기'(웹 낙찰분석의 실거래포함). 끄면 지도에 낙찰 점만 */
 const aucWithDeals = ref(false);
 const sonHideDeals = computed(() => step.value === 'price' && pTab.value === 'auc' && !aucWithDeals.value);

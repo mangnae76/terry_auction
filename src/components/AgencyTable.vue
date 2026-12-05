@@ -194,7 +194,7 @@ const rangeText = (row: AgencyRow, g: { from: MoneyKey; to: MoneyKey }) => {
                   :class="['adp-agency-option', { on: row.name === opt }]"
                   @click="pickName(row, opt)"
                 >
-                  <span><em v-if="regionOf(opt)" class="agency-rg">{{ regionOf(opt) }}</em>{{ shortAgencyName(opt) }}</span>
+                  <span><em v-if="!props.compact && regionOf(opt)" class="agency-rg">{{ regionOf(opt) }}</em>{{ shortAgencyName(opt) }}</span>
                   <span v-if="row.name === opt" class="ck">✓</span>
                 </li>
                 <template v-if="webEmbed && props.nearAddr">
