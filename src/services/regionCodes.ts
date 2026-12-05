@@ -14,6 +14,7 @@ export interface RegionGroup {
 }
 
 export const REGION_GROUPS: RegionGroup[] = [
+  // 수도권 밖은 브이월드 시군구(LT_C_ADSIGG_INFO) 그대로 — 국토부 실거래와 같은 구 단위 · 새 코드(전남광주 12 · 강원 51 · 전북 52). 옛 코드(29 · 46 · 42 · 45)로 부르면 0건(2026-12-05 확인). jobs/trade-nightly/lawd-nation.json 과 같은 목록
   {
     sido: '서울특별시',
     districts: [
@@ -52,6 +53,7 @@ export const REGION_GROUPS: RegionGroup[] = [
       { label: '서구', lawdCode: '27170' }, { label: '남구', lawdCode: '27200' },
       { label: '북구', lawdCode: '27230' }, { label: '수성구', lawdCode: '27260' },
       { label: '달서구', lawdCode: '27290' }, { label: '달성군', lawdCode: '27710' },
+      { label: '군위군', lawdCode: '27720' },
     ],
   },
   {
@@ -67,14 +69,6 @@ export const REGION_GROUPS: RegionGroup[] = [
       // 실거래가 한 건도 오지 않는다 — 새 코드로 바꾸고 검단구를 더했다.
       { label: '서해구', lawdCode: '28275' }, { label: '검단구', lawdCode: '28290' },
       { label: '강화군', lawdCode: '28710' }, { label: '옹진군', lawdCode: '28720' },
-    ],
-  },
-  {
-    sido: '광주광역시',
-    districts: [
-      { label: '동구', lawdCode: '29110' }, { label: '서구', lawdCode: '29140' },
-      { label: '남구', lawdCode: '29155' }, { label: '북구', lawdCode: '29170' },
-      { label: '광산구', lawdCode: '29200' },
     ],
   },
   {
@@ -95,7 +89,9 @@ export const REGION_GROUPS: RegionGroup[] = [
   },
   {
     sido: '세종특별자치시',
-    districts: [{ label: '세종시', lawdCode: '36110' }],
+    districts: [
+      { label: '세종시', lawdCode: '36110' },
+    ],
   },
   {
     sido: '경기도',
@@ -133,56 +129,105 @@ export const REGION_GROUPS: RegionGroup[] = [
   {
     sido: '강원특별자치도',
     districts: [
-      { label: '춘천시', lawdCode: '42110' }, { label: '원주시', lawdCode: '42130' },
-      { label: '강릉시', lawdCode: '42150' }, { label: '동해시', lawdCode: '42170' },
-      { label: '태백시', lawdCode: '42190' }, { label: '속초시', lawdCode: '42210' },
-      { label: '삼척시', lawdCode: '42230' },
+      { label: '춘천시', lawdCode: '51110' }, { label: '원주시', lawdCode: '51130' },
+      { label: '강릉시', lawdCode: '51150' }, { label: '동해시', lawdCode: '51170' },
+      { label: '태백시', lawdCode: '51190' }, { label: '속초시', lawdCode: '51210' },
+      { label: '삼척시', lawdCode: '51230' }, { label: '홍천군', lawdCode: '51720' },
+      { label: '횡성군', lawdCode: '51730' }, { label: '영월군', lawdCode: '51750' },
+      { label: '평창군', lawdCode: '51760' }, { label: '정선군', lawdCode: '51770' },
+      { label: '철원군', lawdCode: '51780' }, { label: '화천군', lawdCode: '51790' },
+      { label: '양구군', lawdCode: '51800' }, { label: '인제군', lawdCode: '51810' },
+      { label: '고성군', lawdCode: '51820' }, { label: '양양군', lawdCode: '51830' },
     ],
   },
   {
     sido: '충청북도',
     districts: [
-      { label: '청주시', lawdCode: '43110' }, { label: '충주시', lawdCode: '43130' },
-      { label: '제천시', lawdCode: '43150' },
+      { label: '청주시 상당구', lawdCode: '43111' }, { label: '청주시 서원구', lawdCode: '43112' },
+      { label: '청주시 흥덕구', lawdCode: '43113' }, { label: '청주시 청원구', lawdCode: '43114' },
+      { label: '충주시', lawdCode: '43130' }, { label: '제천시', lawdCode: '43150' },
+      { label: '보은군', lawdCode: '43720' }, { label: '옥천군', lawdCode: '43730' },
+      { label: '영동군', lawdCode: '43740' }, { label: '증평군', lawdCode: '43745' },
+      { label: '진천군', lawdCode: '43750' }, { label: '괴산군', lawdCode: '43760' },
+      { label: '음성군', lawdCode: '43770' }, { label: '단양군', lawdCode: '43800' },
     ],
   },
   {
     sido: '충청남도',
     districts: [
-      { label: '천안시', lawdCode: '44130' }, { label: '공주시', lawdCode: '44150' },
-      { label: '보령시', lawdCode: '44180' }, { label: '아산시', lawdCode: '44200' },
-      { label: '서산시', lawdCode: '44210' }, { label: '논산시', lawdCode: '44230' },
+      { label: '천안시 동남구', lawdCode: '44131' }, { label: '천안시 서북구', lawdCode: '44133' },
+      { label: '공주시', lawdCode: '44150' }, { label: '보령시', lawdCode: '44180' },
+      { label: '아산시', lawdCode: '44200' }, { label: '서산시', lawdCode: '44210' },
+      { label: '논산시', lawdCode: '44230' }, { label: '계룡시', lawdCode: '44250' },
+      { label: '당진시', lawdCode: '44270' }, { label: '금산군', lawdCode: '44710' },
+      { label: '부여군', lawdCode: '44760' }, { label: '서천군', lawdCode: '44770' },
+      { label: '청양군', lawdCode: '44790' }, { label: '홍성군', lawdCode: '44800' },
+      { label: '예산군', lawdCode: '44810' }, { label: '태안군', lawdCode: '44825' },
     ],
   },
   {
     sido: '전북특별자치도',
     districts: [
-      { label: '전주시', lawdCode: '45110' }, { label: '군산시', lawdCode: '45130' },
-      { label: '익산시', lawdCode: '45140' }, { label: '정읍시', lawdCode: '45180' },
+      { label: '전주시 완산구', lawdCode: '52111' }, { label: '전주시 덕진구', lawdCode: '52113' },
+      { label: '군산시', lawdCode: '52130' }, { label: '익산시', lawdCode: '52140' },
+      { label: '정읍시', lawdCode: '52180' }, { label: '남원시', lawdCode: '52190' },
+      { label: '김제시', lawdCode: '52210' }, { label: '완주군', lawdCode: '52710' },
+      { label: '진안군', lawdCode: '52720' }, { label: '무주군', lawdCode: '52730' },
+      { label: '장수군', lawdCode: '52740' }, { label: '임실군', lawdCode: '52750' },
+      { label: '순창군', lawdCode: '52770' }, { label: '고창군', lawdCode: '52790' },
+      { label: '부안군', lawdCode: '52800' },
     ],
   },
   {
-    sido: '전라남도',
+    sido: '전남광주통합특별시',
     districts: [
-      { label: '목포시', lawdCode: '46110' }, { label: '여수시', lawdCode: '46130' },
-      { label: '순천시', lawdCode: '46150' }, { label: '광양시', lawdCode: '46230' },
+      { label: '목포시', lawdCode: '12110' }, { label: '여수시', lawdCode: '12130' },
+      { label: '순천시', lawdCode: '12150' }, { label: '나주시', lawdCode: '12170' },
+      { label: '광양시', lawdCode: '12190' }, { label: '동구', lawdCode: '12210' },
+      { label: '서구', lawdCode: '12240' }, { label: '남구', lawdCode: '12270' },
+      { label: '북구', lawdCode: '12300' }, { label: '광산구', lawdCode: '12330' },
+      { label: '담양군', lawdCode: '12710' }, { label: '곡성군', lawdCode: '12720' },
+      { label: '구례군', lawdCode: '12730' }, { label: '고흥군', lawdCode: '12740' },
+      { label: '보성군', lawdCode: '12750' }, { label: '화순군', lawdCode: '12760' },
+      { label: '장흥군', lawdCode: '12770' }, { label: '강진군', lawdCode: '12780' },
+      { label: '해남군', lawdCode: '12790' }, { label: '영암군', lawdCode: '12800' },
+      { label: '무안군', lawdCode: '12810' }, { label: '함평군', lawdCode: '12820' },
+      { label: '영광군', lawdCode: '12830' }, { label: '장성군', lawdCode: '12840' },
+      { label: '완도군', lawdCode: '12850' }, { label: '진도군', lawdCode: '12860' },
+      { label: '신안군', lawdCode: '12870' },
     ],
   },
   {
     sido: '경상북도',
     districts: [
-      { label: '포항시', lawdCode: '47110' }, { label: '경주시', lawdCode: '47130' },
-      { label: '김천시', lawdCode: '47150' }, { label: '안동시', lawdCode: '47170' },
-      { label: '구미시', lawdCode: '47190' },
+      { label: '포항시 남구', lawdCode: '47111' }, { label: '포항시 북구', lawdCode: '47113' },
+      { label: '경주시', lawdCode: '47130' }, { label: '김천시', lawdCode: '47150' },
+      { label: '안동시', lawdCode: '47170' }, { label: '구미시', lawdCode: '47190' },
+      { label: '영주시', lawdCode: '47210' }, { label: '영천시', lawdCode: '47230' },
+      { label: '상주시', lawdCode: '47250' }, { label: '문경시', lawdCode: '47280' },
+      { label: '경산시', lawdCode: '47290' }, { label: '의성군', lawdCode: '47730' },
+      { label: '청송군', lawdCode: '47750' }, { label: '영양군', lawdCode: '47760' },
+      { label: '영덕군', lawdCode: '47770' }, { label: '청도군', lawdCode: '47820' },
+      { label: '고령군', lawdCode: '47830' }, { label: '성주군', lawdCode: '47840' },
+      { label: '칠곡군', lawdCode: '47850' }, { label: '예천군', lawdCode: '47900' },
+      { label: '봉화군', lawdCode: '47920' }, { label: '울진군', lawdCode: '47930' },
+      { label: '울릉군', lawdCode: '47940' },
     ],
   },
   {
     sido: '경상남도',
     districts: [
-      { label: '창원시', lawdCode: '48120' }, { label: '진주시', lawdCode: '48170' },
+      { label: '창원시 의창구', lawdCode: '48121' }, { label: '창원시 성산구', lawdCode: '48123' },
+      { label: '창원시 마산합포구', lawdCode: '48125' }, { label: '창원시 마산회원구', lawdCode: '48127' },
+      { label: '창원시 진해구', lawdCode: '48129' }, { label: '진주시', lawdCode: '48170' },
       { label: '통영시', lawdCode: '48220' }, { label: '사천시', lawdCode: '48240' },
       { label: '김해시', lawdCode: '48250' }, { label: '밀양시', lawdCode: '48270' },
       { label: '거제시', lawdCode: '48310' }, { label: '양산시', lawdCode: '48330' },
+      { label: '의령군', lawdCode: '48720' }, { label: '함안군', lawdCode: '48730' },
+      { label: '창녕군', lawdCode: '48740' }, { label: '고성군', lawdCode: '48820' },
+      { label: '남해군', lawdCode: '48840' }, { label: '하동군', lawdCode: '48850' },
+      { label: '산청군', lawdCode: '48860' }, { label: '함양군', lawdCode: '48870' },
+      { label: '거창군', lawdCode: '48880' }, { label: '합천군', lawdCode: '48890' },
     ],
   },
   {
