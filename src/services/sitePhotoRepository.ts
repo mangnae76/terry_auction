@@ -15,6 +15,28 @@ import {
   where,
 } from 'firebase/firestore';
 import { firestore } from './firebase';
+import { getSupabase } from './supabase';
+
+// ===== Supabase 파일 저장소(2026-12-05 사용자 '사진 저장소는 슈퍼베이스로') =====
+// 새 사진 · PDF 는 Supabase 버킷 'photos' 의 '{uid}/{id}.jpg|pdf' 에 파일 그대로 둔다. 경매 문서에는 'sb~{uid}/{id}.jpg'(사진) ·
+// 'pdf:sb~{uid}/{id}.pdf:{이름}'(PDF) 한 줄만. 예전 것(Firestore auctionPhotos base64)은 그대로 읽는다.
+// 버킷이 아직 없거나(사용자 SQL 전) 오류면 예전처럼 Firestore 에 저장한다.
+const SB = 'sb~';
+const BUCKET = 'photos';
+const isSb = (entry: string) => entry.startsWith(SB);
+const sbPath = (entry: string) => entry.slice(SB.length);
+const sbClient = async () => { const c = await getSupabase(); if (!c) throw new Error('Supabase 설정이 없습니다'); return c; };
+const sbUpload = async (path: string, blob: Blob, type: string) => {
+  const { error } = await (await sbClient()).storage.from(BUCKET).upload(path, blob, { contentType: type, upsert: false });
+  if (error) throw new Error(error.message);
+};
+const sbDownload = async (path: string): Promise<Blob | null> => {
+  const { data, error } = await (await sbClient()).storage.from(BUCKET).download(path);
+  return error || !data ? null : data;
+};
+const sbRemove = async (path: string) => { await (await sbClient()).storage.from(BUCKET).remove([path]); };
+const blobToDataUrl = (b: Blob): Promise<string> => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result ?? '')); r.onerror = () => no(new Error('파일을 읽지 못했습니다.')); r.readAsDataURL(b); });
+const dataUrlToBlob = (dataUrl: string): Blob => { const [meta, b64] = dataUrl.split(','); const bin = atob(b64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i += 1) u8[i] = bin.charCodeAt(i); return new Blob([u8], { type: meta.match(/data:([^;]+)/)?.[1] ?? 'image/jpeg' }); };
 
 // 현장사진은 Firestore에 장당 1문서로 저장한다.
 // 경매 문서(auctions/{id}) 안에 base64를 넣으면 1MiB 문서 한계를 넘기 때문에
@@ -138,6 +160,11 @@ export const saveSitePdf = async (auctionId: string, uid: string, file: File): P
   if (!firestore) throw new Error('Firestore에 연결되지 않았습니다.');
   if (!uid) throw new Error('로그인이 필요합니다.');
   if (file.size > PDF_MAX_BYTES) throw new Error('PDF는 10MB까지 올릴 수 있습니다.');
+  try {   // Supabase 파일 저장소 먼저 — 파일 그대로
+    const path = `${uid}/${createPhotoId()}.pdf`;
+    await sbUpload(path, file, 'application/pdf');
+    return `${PDF_PREFIX}${SB}${path}:${encodeURIComponent(file.name)}`;
+  } catch (e) { console.warn('[사진 저장소] Supabase 에 못 올려 Firestore 에 저장합니다', e); }
   const b64 = await fileToBase64(file);
   const CHUNK = MAX_DATA_URL_BYTES; // base64 글자 수 = 문서 안 바이트 수
   const parts: string[] = [];
@@ -157,8 +184,9 @@ export const saveSitePdf = async (auctionId: string, uid: string, file: File): P
 
 /** 조각을 모아 PDF Blob 으로 — 열어 보기·AI 분석에 쓴다 */
 export const loadSitePdf = async (entry: string): Promise<Blob | null> => {
-  if (!firestore) return null;
   const id = pdfIdOf(entry);
+  if (isSb(id)) { const b = await sbDownload(sbPath(id)); return b ? new Blob([b], { type: 'application/pdf' }) : null; }
+  if (!firestore) return null;
   const first = await getDoc(doc(firestore, COLLECTION_NAME, id));
   if (!first.exists()) return null;
   const n = Number(first.data().parts) || 1;
@@ -173,8 +201,9 @@ export const loadSitePdf = async (entry: string): Promise<Blob | null> => {
 };
 
 export const deleteSitePdf = async (entry: string, uid: string): Promise<void> => {
-  if (!firestore) return;
   const id = pdfIdOf(entry);
+  if (isSb(id)) { await sbRemove(sbPath(id)); return; }
+  if (!firestore) return;
   const first = await getDoc(doc(firestore, COLLECTION_NAME, id));
   const n = first.exists() ? Number(first.data().parts) || 1 : 1;
   for (let i = 0; i < n; i += 1) await deleteSitePhoto(i === 0 ? id : `${id}-p${i}`, uid);
@@ -251,6 +280,11 @@ export const saveSitePhoto = async (
   if (!uid) throw new Error('로그인이 필요합니다.');
   const dataUrl = await compressImage(file);
   const bytes = dataUrlBytes(dataUrl);
+  try {   // Supabase 파일 저장소 먼저 — 줄인 JPEG 그대로(용량 예산 · 오래된 것 비우기는 Firestore 몫이라 하지 않는다)
+    const path = `${uid}/${createPhotoId()}.jpg`;
+    await sbUpload(path, dataUrlToBlob(dataUrl), 'image/jpeg');
+    return { photoId: `${SB}${path}`, dataUrl, evicted: [] };
+  } catch (e) { console.warn('[사진 저장소] Supabase 에 못 올려 Firestore 에 저장합니다', e); }
 
   // 새 사진을 넣었을 때 예산을 넘으면 넘지 않을 만큼 오래된 것부터 비운다
   const total = await readUsageBytes(uid);
@@ -270,6 +304,7 @@ export const saveSitePhoto = async (
 };
 
 export const loadSitePhoto = async (photoId: string): Promise<string> => {
+  if (isSb(photoId)) { const b = await sbDownload(sbPath(photoId)); return b ? blobToDataUrl(b) : ''; }
   if (!firestore) return '';
   const snap = await getDoc(doc(firestore, COLLECTION_NAME, photoId));
   if (!snap.exists()) return '';
@@ -277,6 +312,7 @@ export const loadSitePhoto = async (photoId: string): Promise<string> => {
 };
 
 export const deleteSitePhoto = async (photoId: string, uid: string): Promise<void> => {
+  if (isSb(photoId)) { await sbRemove(sbPath(photoId)); return; }
   if (!firestore) return;
   const ref = doc(firestore, COLLECTION_NAME, photoId);
   const snap = await getDoc(ref);
