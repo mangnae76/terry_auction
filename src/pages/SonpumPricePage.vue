@@ -1521,7 +1521,7 @@ const drawMap = () => {
       // 같은 자리에 이미 점(실거래 · 선정물건 · 다른 낙찰)이 있으면 옆으로 조금(약 9m씩) 비켜 찍는다 — 점 · 박스가 딱 겹쳐 하나처럼 보였다(2026-12-05 사용자 '살짝만 다른 위치에')
       const a0 = aucSpot(a); const near = (q: LatLng) => Math.abs(q.lat - a0.lat) < 4e-5 && Math.abs(q.lng - a0.lng) < 5e-5;
       const taken = [...pinH.values()].filter((h) => near(h.at)).length + (m && near(m) ? 1 : 0);
-      const aAt = taken ? { lat: a0.lat - 0.00005 * taken, lng: a0.lng + 0.00018 * taken } : a0;   // 약 16m씩(9m 로는 박스가 거의 포개졌다)
+      const aAt = taken ? { lat: a0.lat - 0.00002 * taken, lng: a0.lng + 0.00006 * taken } : a0;   // 약 5m씩 — 건물 테두리 안에서만(16m 는 옆 빌라로 넘어가 다른 건물처럼 보였다, 2026-12-05 사용자)
       addDot(`a:${a.i}`, aAt, sold ? DOT.sold : DOT.un, 2, 60, aPick);
       // 낙찰 점에도 박스(2026-12-05 사용자 '낙찰점에도 박스를 띄워') — 실거래가 없으니 값은 낙찰가(평단가 단추면 낙찰가 ÷ 평), 초록 · '낙찰 25.11'
       if (a.pr > 0) cardSpecs.set(`a:${a.i}`, { at: aAt, html: () => bldCardHtml({ name: a.name, nak: `${a.ymd.slice(2, 4)}.${a.ymd.slice(4, 6)}`, unitMan: a.area > 0 ? Math.round(a.pr / (a.area / 3.305785) / 1e4) : 0, priceWon: a.pr, areaM2: a.area || undefined }), onClick: aPick, pri: -1 });
