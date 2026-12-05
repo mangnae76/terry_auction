@@ -1,0 +1,35 @@
+# 아파트 단지 정보(K-apt) — 시군구마다 K-apt 단지 목록 · 세대수 · 주차 · 승강기를 미리 받아 둔다. 매일 새벽 4시 20분에 깨어 30일 지난 시군구만, 하루 한도로 나눠 받는다(달 1번 꼴)
+# 내용은 jobs/trade-nightly/preload.mjs(PART=kapt). 실행 기록은 Supabase cache_docs 'jobLog'(pre-kapt-…), 공공데이터 탭이 읽는다.
+name: 아파트 단지 정보(K-apt)
+run-name: ${{ github.event_name == 'push' && '아파트 단지 정보(K-apt) — 처음 한 번(2026-12-05)' || '아파트 단지 정보(K-apt) — 새벽 4시 20분' }}
+
+on:
+  schedule:
+    - cron: '20 19 * * *'
+  push:
+    branches: [main]
+    paths: ['jobs/trade-nightly/once-preload.txt']   # 처음 한 번(이 컴퓨터엔 실행 단추 권한이 없어 푸시로 시작)
+  workflow_dispatch:
+
+concurrency:
+  group: pre-kapt
+  cancel-in-progress: false
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    defaults:
+      run:
+        working-directory: jobs/trade-nightly
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node run-preload.mjs
+        env:
+          PART: kapt
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

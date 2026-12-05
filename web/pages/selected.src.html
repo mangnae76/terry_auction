@@ -9573,6 +9573,9 @@ span.cal-day.has { cursor: help; }
   const PD_SCHED = [
     { grp: 'auto', k: 'trade', use: '실거래분석 · 시세분석 · 랭킹분석 · 손품조사 · 매각사례 지도 · 저가매수 예상 매도가', file: 'trade-nightly.yml', log: 'trade-', time: '매월 1일 새벽 1시 17분', tsub: 'GitHub · 늦을 수 있음 · 3년만 남김', nm: '실거래', keep: '받기  국토부가 거래마다 같이 줌 · 빼도 안 줄어듦\n연식  화면은 건축물대장 먼저 · 없으면 실거래', dup: '건축년도 — 건축물대장 연식 · 노후도와 겹침', spec: 'tradeSpec', job: '실거래(국토부)', scope: '서울 · 인천 · 경기 시군구 × 모든 종류 · 최근 37달 + 선정물건 지역', store: 'DB(Supabase)', storeSub: '실거래 달 묶음' },
     { grp: 'auto', k: 'bld', use: '낙찰가예측 · 저가매수 엘베 · 연식 · 실거래분석 · 손품조사', file: 'bld-dong.yml', log: 'bldDong-', time: '매일 새벽 3시', tsub: '매달 1일 바뀐 것만', nm: '건축물대장', keep: '받기  빌라 · 다세대까지 동마다 한 번 · 다른 자료엔 없음\n연식  화면은 이것 먼저 · 없으면 실거래', dup: '세대수 · 주차 · 엘베 — 아파트 단지 정보(K-apt) · 연식 — 실거래 건축년도 · 노후도 · 동 목록 — 법정구역 목록', job: '건축물대장 동 묶음(세대수 · 가구수 · 엘베 · 주차 · 연식)', scope: '서울 → 인천 → 경기 2,731곳 · 하루 호출 한도로 나눠 받음', store: 'DB(Supabase)', storeSub: '건축물대장 동 묶음' },
+    { grp: 'auto', k: 'presgg', use: '지역 고르기 · 중개사무소 동 고르기 · 지도 동 경계 · 학원가', file: 'preload-sgg.yml', log: 'pre-sgg-', time: '분기 1번', tsub: '새벽 4시 확인 · 90일 지난 곳만', nm: '법정구역', keep: '쓰임  화면 지역 고르기 · 동 경계 그리기\n동 목록 파일  적재용 고정 목록이라 따로', dup: '동 목록 — 건축물대장 동 목록 파일과 겹침', job: '법정구역 목록 · 동 경계(브이월드)', scope: '전국 256 시군구 · 읍면동 이름 · 코드 · 경계', store: 'DB(Supabase)', storeSub: '시군구마다 · 브라우저 30일' },
+    { grp: 'auto', k: 'prebroker', use: '경매도구 중개사무소 대표 · 영업 상태', file: 'preload-broker.yml', log: 'pre-broker-', time: '매주', tsub: '새벽 4시 10분 확인 · 6일 지난 곳만', nm: '중개업', job: '부동산중개업 등록정보(브이월드)', scope: '전국 256 시군구 · 사무소 목록', store: 'DB(Supabase)', storeSub: '시군구마다 14일 · 브라우저 7일' },
+    { grp: 'auto', k: 'prekapt', use: '입지비교 · 손품조사 단지 세대수 · 주차 · 승강기', file: 'preload-kapt.yml', log: 'pre-kapt-', time: '매달', tsub: '새벽 4시 20분 확인 · 하루 한도로 나눠', nm: 'K-apt', keep: '쓰임  아파트 단지 관리 정보\n대장 묶음  빌라 포함 · 단지 이름 기준이 달라 따로', dup: '세대수 · 주차 · 승강기 — 건축물대장 동 묶음과 겹침', job: '아파트 단지 정보(국토부 K-apt)', scope: '전국 256 시군구 · 단지 값은 180일마다', store: 'DB(Supabase)', storeSub: '시군구마다 · 브라우저 30일' },
     { grp: 'todo', k: 'zone', time: '분기', tsub: '손으로', job: '상권 · 상가 모인 곳(소상공인)', scope: '서울 · 인천 · 경기 파일', store: '사이트 파일', storeSub: '상가 모인 곳(시도별)' },
     { grp: 'todo', st: '준비중', time: '준비중', keep: '쓰임  학원가 도형 · 학원 수(파일)\n카카오  입지 거리 계산용이라 따로', dup: '학원 — 입지 주변 시설 검색(카카오 학원)과 겹침', job: '학원가(소상공인 학원)', scope: '파일 만들기 전', store: '사이트 파일', storeSub: '만들기 전' },
     { grp: 'todo', st: '준비중', time: '받음', tsub: 'DB 넣기 전', dup: '학교 · 공원 · 정류장 — 입지 주변 시설 검색(카카오)과 겹침', job: '입지 시설(학교 · 공원 · 버스정류장)', scope: '전국 파일', store: '이 PC 파일', storeSub: 'DB 넣기 전' },
@@ -9581,17 +9584,14 @@ span.cal-day.has { cursor: help; }
     { grp: 'once', st: '완료', time: '미리 계산', job: '경사도', scope: '인천 내륙 · 부천 · 시흥 · 안산만 · 칸 약 120m · 12-02 계산', store: 'DB(Supabase)', storeSub: '미리 계산한 칸 357장' },
     /* 볼 때만 받는 공공 · 외부 API 도 다 적는다(2026-12-04 사용자 '다 넣어') */
     { grp: 'view', st: '볼때만', time: '볼 때만', keep: '쓰임  호실별 공급면적\n브이월드  공시가격용 · 칸이 달라 둘 다 필요', dup: '호실 · 전용면적 — 공시가격 호실 목록(브이월드)과 겹침', job: '공급면적 호실별 전유공용(건축HUB)', scope: '건물 열 때 하나씩', store: 'DB(Supabase)', storeSub: '건물마다' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', keep: '쓰임  아파트 단지 관리 정보\n대장 묶음  빌라 포함 · 단지 이름 기준이 달라 따로', dup: '세대수 · 주차 · 승강기 — 건축물대장 동 묶음과 겹침', job: '아파트 단지 정보(국토부 K-apt)', scope: '단지 열 때 · 세대수 · 주차 · 승강기', store: '브라우저', storeSub: '30일 사본' },
     { grp: 'view', st: '볼때만', time: '볼 때만', note: 'DB 안 넣음 — 서울 · 인천 · 경기 다 받으면 수 GB · 브이월드 호출 10만 번 넘음. 본 곳만 브라우저 30일(12-02 결정)', keep: '쓰임  지도 노후도 칠하기(필지 도형)\n대장 · 실거래  도형이 없어 대신 못 씀', dup: '건물 연도 — 건축물대장 연식 · 실거래 건축년도와 겹침', job: '노후도 필지 · 건물 연도(브이월드)', scope: '지도 노후도 켤 때', store: '브라우저', storeSub: 'DB 없음' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', job: '동 경계 · 필지 · 지적도(브이월드)', scope: '지도 볼 때', store: 'DB(Supabase)', storeSub: '동 경계 180일 · 브라우저 30일' },
-    { grp: 'view', st: '볼때만', time: '필요할 때', keep: '쓰임  화면 지역 고르기 · 최신 행정구역\n동 목록 파일  적재용 고정 목록이라 따로', dup: '동 목록 — 건축물대장 동 목록 파일과 겹침', job: '법정구역 목록 시군구 · 동(브이월드)', scope: '지역 고를 때', store: 'DB(Supabase)', storeSub: '180일 · 브라우저 30일' },
+    { grp: 'view', st: '볼때만', time: '볼 때만', job: '필지 · 지적도(브이월드)', scope: '지도 볼 때 · 동 경계는 미리 받은 것 먼저', store: 'DB(Supabase)', storeSub: '동 경계 사본 180일 · 브라우저 30일' },
     { grp: 'view', st: '볼때만', time: '볼 때만', keep: '쓰임  입지 점수 거리 계산(볼 때만)\n공공 파일  DB 넣기 전 · 합칠지는 그때 결정', dup: '학교 · 공원 · 정류장 — 입지 시설(공공 파일) · 학원 — 학원가와 겹침', job: '입지 주변 시설 검색(카카오)', scope: '입지 열 때 · 역 · 학교 · 학원 등', store: 'DB(Supabase)', storeSub: '입지비교 단지 30일 · 브라우저 30일' },
     { grp: 'view', st: '볼때만', time: '볼 때만', dup: '좌표 — 지번 위치(위치정보요약DB)와 겹침', job: '주소 → 좌표(카카오)', scope: '주소마다', store: '브라우저', storeSub: '사본 · 일부 Supabase' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '용도지역 · 상업지 거리(브이월드)', scope: '입지 열 때 · 주변 시설과 같이', store: 'DB(Supabase)', storeSub: '30일 · 브라우저 30일' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '단지형 빌라 동 자리(브이월드 도로명 건물)', scope: '건물 열 때', store: 'DB(Supabase)', storeSub: '180일 · 브라우저 30일' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '개별공시지가(브이월드)', scope: '부가세 계산기 열 때', store: 'DB(Supabase)', storeSub: '400일 · 브라우저 400일' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '표준지공시지가(국토부)', scope: '지역 조회 · 토지', store: '저장 안 함', storeSub: '조회 때마다' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', job: '부동산중개업 등록정보(브이월드)', scope: '중개사무소 찾을 때 · 시군구 한 번에', store: 'DB(Supabase)', storeSub: '7일 · 브라우저 7일' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '지도 배경(카카오 지도 · 브이월드 타일)', scope: '지도 볼 때', store: '저장 안 함', storeSub: '볼 때마다' },
     { grp: 'todo', st: '분기', time: '분기', tsub: '손으로', job: '상가 원본(소상공인)', scope: '서울 · 인천 · 경기 전체 상가', store: '이 PC 파일', storeSub: '상권 · 학원가 파일 만들 때' },
   ];
@@ -9688,7 +9688,7 @@ span.cal-day.has { cursor: help; }
     const why = [crashWhy,
       calls >= 20000 ? '한 번에 2만 번까지만 부르게 정해 둔 상한에 닿아 끝냄(국토부 한도 아님)' : '',
       dayQuota ? '국토부 하루 호출 한도에 걸린 종류 있음' : '',
-      fail ? `${fail.toLocaleString('ko-KR')}달 저장 실패${temp ? '(Supabase 잠깐 응답 없음)' : ''}` : '',
+      fail ? (j.k === 'trade' ? `${fail.toLocaleString('ko-KR')}달 저장 실패${temp ? '(Supabase 잠깐 응답 없음)' : ''}` : `${fail.toLocaleString('ko-KR')}곳 실패`) : '',
       run && run.conclusion === 'failure' ? '실행 실패(GitHub)' : ''].filter(Boolean).join(' · ');
     return why ? { text: `멈춤 · ${why}`, short: why } : null;
   }
@@ -9700,7 +9700,7 @@ span.cal-day.has { cursor: help; }
       const stp0 = s === 'bad' ? pdStop(j) : null;
       const runAt = run ? `${agYmd(pdKst(run.start))} ${String(new Date(new Date(run.start).getTime() + 9 * 3600e3).toISOString()).slice(11, 16)}` : '';
       const stt = stp0 ? stp0.text.replace(/^멈춤 · /, '').replace(/ · 다음 새벽 3시 이어서$/, '') : '보고에 멈춤 · 실패';
-      const nextTx = j.k === 'bld' ? '새벽 3시 남은 곳부터 이어서' : /상한|한도|실패/.test(stt) ? '다음 실행 때 못 받은 달만 이어서(받은 달은 건너뜀)' : '다음 실행 때 다시 받음';
+      const nextTx = j.k === 'bld' ? '새벽 3시 남은 곳부터 이어서' : /^pre/.test(j.k) ? '다음 새벽 못 받은 곳만 이어서' : /상한|한도|실패/.test(stt) ? '다음 실행 때 못 받은 달만 이어서(받은 달은 건너뜀)' : '다음 실행 때 다시 받음';
       const stopTip = s === 'bad' ? [runAt ? `마지막 실행  ${runAt}` : '', `왜  ${stt}`, `다음  ${nextTx}`].filter(Boolean).join('\n') : '';
       chip = `<span class="dc-chip ${s}"${stopTip ? ` tabindex="0" data-tip="${esc(stopTip)}"` : ''}>${PD_CHIP[s]}</span>`;
       if (j.k === 'bld' && PD.bld && !(PD.bld.state && PD.bld.state.fullDone)) { const got = PD_SIDO.reduce((a, [sd]) => a + (PD.bld.got[sd] || 0), 0); g = `${Math.floor((got / 2731) * 100)}%`; }

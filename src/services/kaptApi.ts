@@ -2,7 +2,10 @@
 // 오래된 단지는 건축물대장 총괄표제부가 비어 주차 · 엘베를 몰랐다(2026-11-11). K-apt 는 관리 단지면 다 있다(2026-11-15 사용자 신청).
 // 국토교통부_공동주택 단지 목록제공 서비스(AptListService4) · 공동주택 기본 정보제공 서비스(AptBasisInfoServiceV5), 키는 실거래와 같은 공공데이터 키.
 // 단지는 잘 바뀌지 않아 이 브라우저에 30일 적어 둔다(한도를 아낀다).
+// 2026-12-05 — GitHub 가 새벽에 시군구마다 미리 받아 우리 DB(cache_docs 'kaptSgg')에 둔다(jobs/trade-nightly/preload.mjs). 그 문서가 있으면 그걸 쓰고,
+// 문서에 값이 빈 단지 · 문서가 없는 시군구만 예전처럼 바로 받는다.
 import { requestDataApi } from './publicDataApi';
+import { readCache } from './marketCache';
 
 export type KaptFacts = {
   kaptCode: string;
@@ -60,6 +63,15 @@ const detailOf = (code: string) => cached<Record<string, unknown> | null>(`d${co
   return (json?.response?.body?.item as Record<string, unknown> | undefined) ?? null;
 }, (v) => !!v);
 
+/** 미리 받아 둔 시군구 문서 — c 단지코드 · n 이름 · as3 읍면동 · addr 지번주소 · hh 세대수 · use 사용승인일 · pu/pd 지상/지하 주차 · ev 승강기 · t 받은 시각(없으면 값 없음) */
+type KaptDocItem = { c: string; n: string; as3: string; addr?: string; hh?: number; use?: string; pu?: number; pd?: number; ev?: number; t?: number };
+const docMemo = new Map<string, Promise<KaptDocItem[] | null>>();
+const docOf = (sigungu5: string) => {
+  if (!docMemo.has(sigungu5)) docMemo.set(sigungu5, readCache<{ items?: KaptDocItem[] }>('kaptSgg', sigungu5, 120 * 24 * 60 * 60 * 1000)
+    .then((d) => (d?.items?.length ? d.items : null)).catch(() => null));
+  return docMemo.get(sigungu5)!;
+};
+
 /** 이름 맞추기 — 실거래 단지명('주공11')과 K-apt 단지명('성포주공11단지')은 동 이름 · '아파트' · '단지'가 붙고 떨어진다 */
 const normName = (s: string, umd: string) => {
   const stem = umd.replace(/\s+/g, '').replace(/[동리가]$/, '').replace(/\d+$/, '');
@@ -83,7 +95,12 @@ const squash = (s: string) => s.replace(/\s+/g, '');
 export const kaptFactsOf = async (sigungu5: string, umd: string, name: string, jibun = ''): Promise<KaptFacts | null> => {
   if (!/^\d{5}$/.test(sigungu5)) return null;
   try {
-    const all = await listOf(sigungu5);
+    const doc = await docOf(sigungu5);
+    const byCode = new Map((doc ?? []).filter((x) => x.t).map((x) => [x.c, x]));
+    const all: KaptListItem[] = doc ? doc.map((x) => ({ kaptCode: x.c, kaptName: x.n, as3: x.as3 })) : await listOf(sigungu5);
+    // 미리 받은 값이 있으면 그걸 K-apt 답과 같은 칸 이름으로, 없으면 바로 받기
+    const bOf = (code: string): Promise<Record<string, unknown> | null> => { const x = byCode.get(code); return x ? Promise.resolve({ kaptdaCnt: x.hh ?? 0, kaptUsedate: x.use ?? '', kaptAddr: x.addr ?? '' }) : basisOf(code); };
+    const dOf = (code: string): Promise<Record<string, unknown> | null> => { const x = byCode.get(code); return x ? Promise.resolve({ kaptdPcnt: x.pu ?? 0, kaptdPcntu: x.pd ?? 0, kaptdEcnt: x.ev ?? 0 }) : detailOf(code); };
     const inDong = all.filter((r) => squash(r.as3) === squash(umd));
     const pool = inDong.length ? inDong : all;
     let hit = name ? pool.filter((r) => sameName(r.kaptName, name, umd)) : [];
@@ -91,13 +108,13 @@ export const kaptFactsOf = async (sigungu5: string, umd: string, name: string, j
       const j = jibun.replace(/^산\s*/, '');
       const re = new RegExp(`\\s${j.replace(/[-]/g, '\\-')}(\\s|$|,)`);
       const cands = (hit.length > 1 ? hit : inDong).slice(0, 30);
-      const bs = await Promise.all(cands.map(async (r) => ({ r, b: await basisOf(r.kaptCode).catch(() => null) })));
+      const bs = await Promise.all(cands.map(async (r) => ({ r, b: await bOf(r.kaptCode).catch(() => null) })));
       const byAddr = bs.filter(({ b }) => b && re.test(String(b.kaptAddr ?? ''))).map(({ r }) => r);
       if (byAddr.length === 1) hit = byAddr;
     }
     if (hit.length !== 1) return null;
     const code = hit[0].kaptCode;
-    const [b, d] = await Promise.all([basisOf(code), detailOf(code)]);
+    const [b, d] = await Promise.all([bOf(code), dOf(code)]);
     if (!d) return null;
     return {
       kaptCode: code, name: hit[0].kaptName,
