@@ -278,6 +278,7 @@ service cloud.firestore {
     // 법원 매각물건명세서 — 마이가 법원경매정보 '파일저장'으로 받은 PDF(base64 를 700KB 씩 {key}~p0 · ~p1 …, 머리 {key} 는 상태만). 관심물건이 등록 물건 매물명세 칸에 붙인다(2026-11-20)
     match /saleData/dayList/spec/{doc} {
       allow read: if isAdmin();
+      allow delete: if isAdmin();   // 2026-12-05 명세서를 Supabase 로 옮긴 뒤 마이가 Firebase 사본을 지운다(사용자 '이동')
       allow create, update: if isAdmin()
         && agentData().keys().hasOnly(['key', 'state', 'court', 'no', 'pn', 'name', 'n', 'data', 'by', 'at'])
         && agentData().data is string && agentData().data.size() <= 750000

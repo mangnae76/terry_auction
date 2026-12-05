@@ -7,7 +7,7 @@
  *   예전 것(Firebase saleData/dayList/spec/{key} · 조각 ~p0 … base64)은 Supabase 에 없을 때만 읽는다
  * 보낸 요청은 이 브라우저(localStorage)에 적는다 — 6시간 안에 같은 사건을 다시 보내지 않는다.
  * 마이가 바쁘거나(다른 수집) 꺼져 있으면 보내지 않고 기다렸다가, 쉬는 때 한 번에(30건까지) 보낸다(바쁠 때 온 명령은 마이가 버린다) */
-import { collection, doc, getDoc, getDocs, query, where, type Unsubscribe } from 'firebase/firestore';
+import { doc, getDoc, type Unsubscribe } from 'firebase/firestore';
 import { firestore } from './firebase';
 import { getSupabase } from './supabase';
 import { agentOnline, sendAgentCommand, watchAgentStatus, type AgentStatus } from './agentRemote';
@@ -86,11 +86,9 @@ export const specLineOf = (a: AuctionDetail): string => lineOf(specCourtOf(a.cou
 /* ---------- 받은 PDF ---------- */
 /** 머리 하나 — Supabase 먼저, 없으면 예전 Firebase */
 export const loadSpecHead = async (key: string): Promise<SpecHead | null> => (await sbHead(key)) ?? (await fbHead(key));
-/** 명세서 머리 전부 — 데이터수집 탭 목록. Supabase 30초마다 + 예전 Firebase 한 번(Supabase 에 같은 사건이 있으면 그쪽) */
+/** 명세서 머리 전부 — 데이터수집 탭 목록. Supabase 30초마다(예전 Firebase 것은 12-05 다 옮기고 지웠다 — Firebase 는 읽지 않는다) */
 export const watchSpecHeads = (cb: (rows: SpecHead[]) => void, err: (e: Error) => void = () => {}): Unsubscribe => {
-  let stop = false; let old: SpecHead[] = [];
-  void getDocs(query(collection(db(), 'saleData', 'dayList', 'spec'), where('n', '>=', 0)))
-    .then((snap) => { old = snap.docs.map((d) => headOf(d.id, d.data() as Record<string, unknown>)); }).catch(() => { /* 한도 · 규칙 — Supabase 만 */ });
+  let stop = false; const old: SpecHead[] = [];
   const tick = async () => {
     if (stop) return;
     try {
@@ -103,7 +101,7 @@ export const watchSpecHeads = (cb: (rows: SpecHead[]) => void, err: (e: Error) =
     } catch (e) { if (!stop) { stop = true; err(e instanceof Error ? e : new Error(String(e))); } return; }   // 화면이 다시 부르면 새로 시작 — 둘이 겹쳐 돌지 않게 여기서 멈춘다
     if (!stop) setTimeout(() => { void tick(); }, LIST_POLL_MS);
   };
-  setTimeout(() => { void tick(); }, 600);   // 예전 Firebase 목록이 먼저 오게 조금 기다린다
+  void tick();
   return () => { stop = true; };
 };
 /** PDF 를 File 로 — Supabase 파일 저장소, 예전 것은 Firebase 조각을 모은다 */
