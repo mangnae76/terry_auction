@@ -1063,9 +1063,9 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <colgroup><col><col><col><col><col></colgroup>
             <thead><tr><th>매각일</th><th>면적</th><th>낙찰가</th><th>낙찰가율</th><th>층 · 호</th></tr></thead>
             <tbody v-for="c in nakCards" :key="c.i" :class="{ 'smp-on': c.on }">
-              <tr class="smp-nk-h"><td colspan="5"><span class="smp-nk-hl"><b>{{ c.cs }}</b><span class="smp-nk-st"><span :class="c.sold ? 'smp-st-sb' : 'smp-st-hb'" :title="c.after">{{ c.st }}</span><span v-if="c.short" :class="['smp-nk-mo', { 'smp-nk-mo2': !c.sold }]">{{ c.short }}</span></span><!-- 칩은 보유추정 · 매도만, 개월수는 글로 · 두 자리 자리 잡아 칩 줄 맞춤(2026-12-05 사용자). 응찰 명수는 아래 줄로 --></span></td></tr>
               <tr class="smp-nk-m"><td>{{ c.day }}</td><td>{{ c.area }}</td><td><b class="smp-red">{{ c.pr }}</b></td><td>{{ c.rate }}</td><td>{{ c.fh }}</td></tr>
-              <tr class="smp-nk-s"><td colspan="5">감정 {{ c.ap }} · 최저 {{ c.low }} · 응찰 {{ c.bids }}</td></tr><!-- 매각결정일은 자료에 없어 빼고 그 자리에 응찰 명수(2026-12-05 사용자) -->
+              <tr class="smp-nk-s"><td colspan="5"><span class="smp-nk-sl"><b>{{ c.cs }}</b><span>감정 {{ c.ap }} · 최저 {{ c.low }}</span></span><span class="smp-nk-bid2">응찰 {{ c.bids }}</span></td></tr>
+              <tr class="smp-nk-s2"><td colspan="5"><span class="smp-nk-st"><span :class="c.sold ? 'smp-st-sb' : 'smp-st-hb'" :title="c.after">{{ c.st }}</span><span v-if="c.short" class="smp-nk-mo">{{ c.short }}</span></span></td></tr><!-- 배치(2026-12-05 사용자) — 매각일 · 면적 · 낙찰가 줄 먼저, 아래 사건번호 · 감정 · 최저 | 응찰(층 · 호 끝단), 그 아래 보유추정 · 개월 -->
             </tbody>
           </table></div>
           </template>
@@ -1466,7 +1466,12 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-nk-bar { width: 1px; height: 12px; background: #d5dbe6; } .smp-nk-bid { font-size: 13px; color: #374151; }   /* 사건번호 | 응찰 인원 */
 .smp-nkt .smp-nk-m td { padding-top: 6px; padding-bottom: 6px; border-bottom: 0; white-space: nowrap; }
 .smp-nkt .smp-nk-s td { padding: 0 10px 10px; text-align: left; font-size: 12px; color: #6b7280; white-space: normal; word-break: keep-all; }
-.smp-nkt tbody + tbody .smp-nk-h td { border-top: 1px solid #e3e8f0; }
+.smp-nkt tbody + tbody .smp-nk-m td { border-top: 1px solid #e3e8f0; }
+.smp-nkt .smp-nk-m td { padding-top: 10px !important; }
+.smp-nkt .smp-nk-s td { padding: 0 10px 4px !important; } .smp-nkt .smp-nk-s td { display: table-cell; }
+.smp-nk-s td > .smp-nk-sl { display: inline-flex; align-items: baseline; gap: 6px; } .smp-nk-sl b { font-size: 12px; font-weight: 700; color: #374151; }
+.smp-nk-bid2 { float: right; color: #374151; font-variant-numeric: tabular-nums; }   /* 응찰 — 층 · 호 끝단 */
+.smp-nkt .smp-nk-s2 td { padding: 0 10px 10px; text-align: left; } .smp-nkt .smp-nk-s td, .smp-nkt .smp-nk-s2 td { border-bottom: 0 !important; }   /* 한 사건 세 줄 사이엔 선 없음 */ .smp-nk-s2 .smp-nk-st { margin-left: 0; }
 .smp-nkt tbody.smp-on td { background: #fff7f7; }
 .smp-nkt .smp-red { color: #e03131; }
 .smp-bldt th { width: 84px; border-bottom: 1px solid #f1f3f7; text-align: left; padding: 10px 12px; }   /* 건물 — 이름표 칸은 머리 띠 색 */
