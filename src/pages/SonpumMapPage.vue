@@ -567,9 +567,9 @@ const tilesTop = computed(() => {
   const lab = kindNow.value === '매매' ? '예상 매도가' : `예상 ${kindNow.value}가`;
   const r = estRange.value;
   return [
+    // 칸 차례 — 입지순위 왼쪽 · 예상 매도가 가운데 · 거래 회전율 오른쪽(2026-12-05 사용자). 입지순위 옆에 점수('85점 이렇게')
+    { k: '입지순위', v: meLoc.value?.rank ? `${meLoc.value.rank}위 / ${locRows.value.filter((y) => y.rank).length}곳${meLoc.value.r.tot != null ? ` · ${Math.round(meLoc.value.r.tot)}점` : ''}` : '-', main: false },
     { k: lab, v: r ? `${eok2(r[0]).replace('억', '')} ~ ${eok2(r[1])}` : estMid.value ? won(estMid.value) : '-', main: true },
-    // 입지 순위 옆에 점수(2026-12-05 사용자 '85점 이렇게')
-    { k: '입지 순위', v: meLoc.value?.rank ? `${meLoc.value.rank}위 / ${locRows.value.filter((y) => y.rank).length}곳${meLoc.value.r.tot != null ? ` · ${Math.round(meLoc.value.r.tot)}점` : ''}` : '-', main: false },
     { k: '거래 회전율', v: D.value && D.value.unitsTally.ready && D.value.navStats.turnover > 0 ? `${dec1(D.value.navStats.turnover)}%` : '-', main: false },
   ];
 });
