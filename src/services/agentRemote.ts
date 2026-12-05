@@ -146,6 +146,39 @@ const sbPoll = <T,>(read: () => Promise<T>, cb: (v: T) => void, err: (e: Error) 
   return () => { stop = true; clearInterval(t); };
 };
 
+// ===== 명령 · 상태 · 대기열 — Supabase 표 mai_ctl(운영자만, 2026-12-05 Firebase 읽기 한도를 다 쓰던 것) =====
+// 줄: status(마이 → 웹) · cmd · stop · webseen(웹 → 마이, 서로 덮지 않게 따로) · queue. 표가 없으면(사용자 SQL 전) 예전처럼 Firebase.
+const CTL_POLL_MS = 3_000;
+let ctlOn: Promise<boolean> | null = null;
+const viaCtl = (): Promise<boolean> => (ctlOn ??= (async () => {
+  try { const { error } = await (await sbClient()).from('mai_ctl').select('id').limit(1); return !error; } catch { return false; }
+})());
+const ctlGet = async <T,>(id: string): Promise<T | null> => {
+  const { data, error } = await (await sbClient()).from('mai_ctl').select('data').eq('id', id).maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data?.data as T) ?? null;
+};
+const ctlPut = async (id: string, data: Record<string, unknown>) => {
+  const { error } = await (await sbClient()).from('mai_ctl').upsert({ id, data, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+  if (error) throw new Error(error.message);
+};
+/** mai_ctl 한 줄을 3초마다(화면이 보일 때만) — 바뀌었을 때만 cb */
+const ctlPoll = <T,>(id: string, cb: (v: T | null) => void, err: (e: Error) => void): Unsubscribe => {
+  let last = '\u0000'; let stop = false;
+  const run = async () => {
+    if (stop || (typeof document !== 'undefined' && document.visibilityState === 'hidden' && last !== '\u0000')) return;
+    try { const v = await ctlGet<T>(id); if (stop) return; const k = JSON.stringify(v); if (k !== last) { last = k; cb(v); } } catch (e) { if (!stop) err(e as Error); }
+  };
+  void run(); const t = setInterval(() => { void run(); }, CTL_POLL_MS);
+  return () => { stop = true; clearInterval(t); };
+};
+/** 마이 상태(Supabase) — at 은 ISO 글자라 Firebase 시각처럼 toMillis 를 붙인다 */
+const statusOf = (d: Record<string, unknown> | null): AgentStatus | null => {
+  if (!d) return null;
+  const ms = typeof d.at === 'string' ? Date.parse(d.at) : 0;
+  return { ...(d as AgentStatus), at: ms ? { toMillis: () => ms } : null };
+};
+
 /** 도우미가 마지막 소식을 보낸 지 90초 안이면 연결됨 (도우미는 40초마다 알린다) */
 export const AGENT_ONLINE_MS = 90_000;
 export const agentOnline = (s: AgentStatus | null, now = Date.now()) =>
@@ -155,15 +188,18 @@ export const agentOnline = (s: AgentStatus | null, now = Date.now()) =>
 /** 돌려주는 값 = 명령 id — 마이 상태의 lastCmd 가 이 값이 되면 마이가 받은 것 */
 export const sendAgentCommand = async (uid: string, name: AgentCmdName, args: AgentCmdArgs): Promise<string> => {
   const id = crypto.randomUUID();
+  if (await viaCtl()) { await ctlPut('cmd', { id, name, args, at: new Date().toISOString() }); return id; }
   await setDoc(controlRef(uid), { cmd: { id, name, args, at: serverTimestamp() }, webSeenAt: serverTimestamp() }, { merge: true });
   return id;
 };
 export const sendAgentStop = async (uid: string): Promise<void> => {
+  if (await viaCtl()) { await ctlPut('stop', { id: crypto.randomUUID(), at: new Date().toISOString() }); return; }
   await setDoc(controlRef(uid), { stop: { id: crypto.randomUUID(), at: serverTimestamp() }, webSeenAt: serverTimestamp() }, { merge: true });
 };
 /** 웹이 보고 있다고 알린다 — 도우미가 명령을 3초마다 확인한다(안 보면 30초마다).
  *  돌려주는 값 = 서버 시계 − 이 컴퓨터 시계(ms). 컴퓨터 시계가 틀려도 '연결됨'을 맞게 재려고(못 재면 0) */
 export const agentHeartbeat = async (uid: string): Promise<number> => {
+  if (await viaCtl()) { await ctlPut('webseen', { at: new Date().toISOString() }); return 0; }
   const t0 = Date.now();
   await setDoc(controlRef(uid), { webSeenAt: serverTimestamp() }, { merge: true });
   try {
@@ -176,8 +212,15 @@ export const agentHeartbeat = async (uid: string): Promise<number> => {
   }
 };
 
-export const watchAgentStatus = (uid: string, cb: (s: AgentStatus | null) => void, err: (e: Error) => void = () => {}): Unsubscribe =>
-  onSnapshot(statusRef(uid), (s) => cb(s.exists() ? (s.data() as AgentStatus) : null), err);
+export const watchAgentStatus = (uid: string, cb: (s: AgentStatus | null) => void, err: (e: Error) => void = () => {}): Unsubscribe => {
+  let un: Unsubscribe | null = null; let stop = false;
+  void viaCtl().then((on) => {
+    if (stop) return;
+    un = on ? ctlPoll<Record<string, unknown>>('status', (d) => cb(statusOf(d)), err)
+      : onSnapshot(statusRef(uid), (s) => cb(s.exists() ? (s.data() as AgentStatus) : null), err);
+  });
+  return () => { stop = true; un?.(); };
+};
 export const watchAgentDatasetMeta = (uid: string, cb: (m: AgentDatasetMeta | null) => void, err: (e: Error) => void = () => {}): Unsubscribe => {
   let un: Unsubscribe | null = null; let stop = false;
   void viaSb().then((sb) => {
@@ -188,16 +231,27 @@ export const watchAgentDatasetMeta = (uid: string, cb: (m: AgentDatasetMeta | nu
   return () => { stop = true; un?.(); };
 };
 
-export const watchAgentQueue = (uid: string, cb: (items: AgentQueueItem[]) => void, err: (e: Error) => void = () => {}): Unsubscribe =>
-  onSnapshot(queueRef(uid), (s) => {
-    const items = (s.exists() ? (s.data() as { items?: unknown }).items : null);
-    cb(Array.isArray(items) ? items.filter((x): x is AgentQueueItem => !!x && typeof x === 'object' && (typeof (x as AgentQueueItem).case === 'string' || typeof (x as AgentQueueItem).dong === 'string')) : []);
-  }, err);
+export const watchAgentQueue = (uid: string, cb: (items: AgentQueueItem[]) => void, err: (e: Error) => void = () => {}): Unsubscribe => {
+  const emit = (items: unknown) => cb(Array.isArray(items) ? items.filter((x): x is AgentQueueItem => !!x && typeof x === 'object' && (typeof (x as AgentQueueItem).case === 'string' || typeof (x as AgentQueueItem).dong === 'string')) : []);
+  let un: Unsubscribe | null = null; let stop = false;
+  void viaCtl().then((on) => {
+    if (stop) return;
+    un = on ? ctlPoll<{ items?: unknown }>('queue', (d) => {
+      // 처음 한 번 — Supabase 에 대기열이 없으면 Firebase 에 있던 것을 옮겨 온다(2026-12-05)
+      if (!d) { void getDoc(queueRef(uid)).then((s) => { const it = s.exists() ? (s.data() as { items?: unknown }).items : null; if (Array.isArray(it) && it.length) void ctlPut('queue', { items: it }); }).catch(() => {}); }
+      emit(d?.items);
+    }, err)
+      : onSnapshot(queueRef(uid), (s) => emit(s.exists() ? (s.data() as { items?: unknown }).items : null), err);
+  });
+  return () => { stop = true; un?.(); };
+};
 /** 대기열 통째로 다시 적기 (200건까지) */
 export const saveAgentQueue = async (uid: string, items: AgentQueueItem[]): Promise<void> => {
-  await setDoc(queueRef(uid), { items: items.slice(0, 200).map((x) => (x.dong
+  const body = { items: items.slice(0, 200).map((x) => (x.dong
     ? { case: '', dong: x.dong, lawd: x.lawd ?? '', sgg: x.sgg ?? '', dongName: x.dongName ?? '', kind: x.kind ?? '', level: x.level ?? 'dong', at: x.at }
-    : { case: x.case, addr: x.addr ?? '', kind: x.kind ?? '', at: x.at })) });   // 사건도 종류(고르면) — 도우미가 사건 종류와 다르면 건너뛴다
+    : { case: x.case, addr: x.addr ?? '', kind: x.kind ?? '', at: x.at })) };   // 사건도 종류(고르면) — 도우미가 사건 종류와 다르면 건너뛴다
+  if (await viaCtl()) { await ctlPut('queue', body); return; }
+  await setDoc(queueRef(uid), body);
 };
 
 /** 모은 동네(최근에 모은 순) + full2y(2년치 채우기를 끝낸 '시군구코드|종류' → 날짜, MyAgent 2026-12-04 부터) */
