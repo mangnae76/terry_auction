@@ -2,12 +2,14 @@
  * 물건을 등록했을 때 · 권리분석 서류의 '매물명세' 칸이 비어 있을 때 마이에게 spec 명령을 보내고,
  * 마이가 법원경매정보 '파일저장'으로 받은 PDF 를 그 물건의 매물명세 칸(extraPhotos['doc.saleSpec'])에 붙인다 — 손으로 올린 것과 같은 자리 · 같은 꼴.
  * 사용자가 올린 서류는 덮지 않는다(붙이기 직전에 칸이 비었는지 다시 본다).
- *   머리 saleData/dayList/spec/{key}  — state ok(PDF 있음) · none(공개 전) · notfound · nocourt · bad, n 조각 수(마이 save_spec)
- *   조각 saleData/dayList/spec/{key}~p0 … — base64
+ *   머리 Supabase mai_docs path 'saleData/dayList/spec/{key}' — state ok(PDF 있음) · none(공개 전) · notfound · nocourt · bad, file = PDF 이름(마이 save_spec)
+ *   PDF  Supabase 파일 저장소 spec/{file} (2026-12-05 Firebase → Supabase, 사용자)
+ *   예전 것(Firebase saleData/dayList/spec/{key} · 조각 ~p0 … base64)은 Supabase 에 없을 때만 읽는다
  * 보낸 요청은 이 브라우저(localStorage)에 적는다 — 6시간 안에 같은 사건을 다시 보내지 않는다.
  * 마이가 바쁘거나(다른 수집) 꺼져 있으면 보내지 않고 기다렸다가, 쉬는 때 한 번에(30건까지) 보낸다(바쁠 때 온 명령은 마이가 버린다) */
-import { collection, doc, getDoc, onSnapshot, query, where, type Unsubscribe } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, where, type Unsubscribe } from 'firebase/firestore';
 import { firestore } from './firebase';
+import { getSupabase } from './supabase';
 import { agentOnline, sendAgentCommand, watchAgentStatus, type AgentStatus } from './agentRemote';
 import { deleteSitePdf, pdfNameOf, saveSitePdf } from './sitePhotoRepository';
 import { caseKey } from './bidPredict';
@@ -17,7 +19,7 @@ import { useAuthStore } from '../stores/authStore';
 import type { AuctionDetail } from '../types/auction';
 
 export const SPEC_SLOT = 'doc.saleSpec';
-export type SpecHead = { key: string; state: string; court: string; no: string; pn: number; name: string; n: number; at: number };
+export type SpecHead = { key: string; state: string; court: string; no: string; pn: number; name: string; n: number; at: number; file?: string };
 /** 보낸 요청 하나 — at 요청 시각 · sent 보낸 시각(0 이면 아직) · cmd 명령 id · prevAt 그때 있던 머리 시각(이보다 새 머리가 오면 답) */
 type Req = { key: string; line: string; id: string; at: number; sent: number; cmd: string; prevAt: number; why: string; fail?: string; attached?: string };
 
@@ -31,10 +33,29 @@ const db = () => {
   return firestore;
 };
 const headRef = (key: string) => doc(db(), 'saleData', 'dayList', 'spec', key);
-const atMs = (v: unknown) => (v && typeof (v as { toMillis?: unknown }).toMillis === 'function' ? (v as { toMillis(): number }).toMillis() : 0);
+const atMs = (v: unknown): number => {
+  if (v && typeof (v as { toMillis?: unknown }).toMillis === 'function') return (v as { toMillis(): number }).toMillis();
+  if (typeof v === 'number') return v;
+  if (typeof v === 'string') { const t = Date.parse(v); return Number.isFinite(t) ? t : 0; }
+  return 0;
+};
+/* ---------- Supabase(2026-12-05) ---------- */
+const SB_PRE = 'saleData/dayList/spec/';
+const BUCKET = 'spec';
+const POLL_MS = 10_000;        // 요청한 사건 답 기다릴 때
+const LIST_POLL_MS = 30_000;   // 목록
+const sb = async () => { const c = await getSupabase(); if (!c) throw new Error('Supabase 설정이 없습니다'); return c; };
+const sbHead = async (key: string): Promise<SpecHead | null> => {
+  const { data, error } = await (await sb()).from('mai_docs').select('data').eq('path', SB_PRE + key).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.data ? headOf(key, data.data as Record<string, unknown>) : null;
+};
+const fbHead = async (key: string): Promise<SpecHead | null> => {
+  try { const s = await getDoc(headRef(key)); return s.exists() ? headOf(s.id, s.data() as Record<string, unknown>) : null; } catch { return null; }
+};
 const headOf = (id: string, x: Record<string, unknown>): SpecHead => ({
   key: String(x.key ?? id), state: String(x.state ?? ''), court: String(x.court ?? ''), no: String(x.no ?? ''),
-  pn: Number(x.pn) || 0, name: String(x.name ?? ''), n: Number(x.n) || 0, at: atMs(x.at),
+  pn: Number(x.pn) || 0, name: String(x.name ?? ''), n: Number(x.n) || 0, at: atMs(x.at), file: String(x.file ?? ''),
 });
 
 /* ---------- 사건 → 마이 명령 한 줄 ---------- */
@@ -64,23 +85,44 @@ const lineOf = (court: string, key: string): string => {
 export const specLineOf = (a: AuctionDetail): string => lineOf(specCourtOf(a.courtName), specKeyOf(a));
 
 /* ---------- 받은 PDF ---------- */
-export const loadSpecHead = async (key: string): Promise<SpecHead | null> => {
-  const s = await getDoc(headRef(key));
-  return s.exists() ? headOf(s.id, s.data() as Record<string, unknown>) : null;
+/** 머리 하나 — Supabase 먼저, 없으면 예전 Firebase */
+export const loadSpecHead = async (key: string): Promise<SpecHead | null> => (await sbHead(key)) ?? (await fbHead(key));
+/** 명세서 머리 전부 — 데이터수집 탭 목록. Supabase 30초마다 + 예전 Firebase 한 번(Supabase 에 같은 사건이 있으면 그쪽) */
+export const watchSpecHeads = (cb: (rows: SpecHead[]) => void, err: (e: Error) => void = () => {}): Unsubscribe => {
+  let stop = false; let old: SpecHead[] = [];
+  void getDocs(query(collection(db(), 'saleData', 'dayList', 'spec'), where('n', '>=', 0)))
+    .then((snap) => { old = snap.docs.map((d) => headOf(d.id, d.data() as Record<string, unknown>)); }).catch(() => { /* 한도 · 규칙 — Supabase 만 */ });
+  const tick = async () => {
+    if (stop) return;
+    try {
+      const { data, error } = await (await sb()).from('mai_docs').select('path,data').like('path', `${SB_PRE}%`).order('path').range(0, 999);
+      if (error) throw new Error(error.message);
+      const got = new Map<string, SpecHead>();
+      old.forEach((h) => got.set(h.key, h));
+      (data ?? []).forEach((r: { path: string; data: Record<string, unknown> }) => { const k = r.path.slice(SB_PRE.length); got.set(k, headOf(k, r.data ?? {})); });
+      if (!stop) cb([...got.values()].sort((a, b) => b.at - a.at));
+    } catch (e) { if (!stop) { stop = true; err(e instanceof Error ? e : new Error(String(e))); } return; }   // 화면이 다시 부르면 새로 시작 — 둘이 겹쳐 돌지 않게 여기서 멈춘다
+    if (!stop) setTimeout(() => { void tick(); }, LIST_POLL_MS);
+  };
+  setTimeout(() => { void tick(); }, 600);   // 예전 Firebase 목록이 먼저 오게 조금 기다린다
+  return () => { stop = true; };
 };
-/** 명세서 머리 전부(조각은 n 이 없어 빠진다) — 데이터수집 탭 목록 */
-export const watchSpecHeads = (cb: (rows: SpecHead[]) => void, err: (e: Error) => void = () => {}): Unsubscribe =>
-  onSnapshot(query(collection(db(), 'saleData', 'dayList', 'spec'), where('n', '>=', 0)),
-    (snap) => cb(snap.docs.map((d) => headOf(d.id, d.data() as Record<string, unknown>)).sort((a, b) => b.at - a.at)), err);
-/** 조각을 모아 File 로 */
+/** PDF 를 File 로 — Supabase 파일 저장소, 예전 것은 Firebase 조각을 모은다 */
 export const loadSpecFile = async (h: SpecHead): Promise<File | null> => {
-  if (h.state !== 'ok' || h.n < 1) return null;
+  if (h.state !== 'ok') return null;
+  const fname = h.name || `${h.no} 매각물건명세서.pdf`;
+  if (h.file) {
+    const { data, error } = await (await sb()).storage.from(BUCKET).download(h.file);
+    if (error || !data) return null;
+    return new File([data], fname, { type: 'application/pdf' });
+  }
+  if (h.n < 1) return null;
   const parts = await Promise.all(Array.from({ length: h.n }, (_, i) => getDoc(doc(db(), 'saleData', 'dayList', 'spec', `${h.key}~p${i}`))));
   const b64 = parts.map((p) => String((p.data() as { data?: string } | undefined)?.data ?? '')).join('');
   if (!b64) return null;
   const bin = atob(b64); const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
-  return new File([bytes], h.name || `${h.no} 매각물건명세서.pdf`, { type: 'application/pdf' });
+  return new File([bytes], fname, { type: 'application/pdf' });
 };
 /** 목록의 '열기' — 받은 PDF 를 새 창 주소로 */
 export const specFileUrl = async (key: string): Promise<string> => {
@@ -118,20 +160,28 @@ const hasSpec = (a: AuctionDetail | undefined) => !!a?.extraPhotos?.[SPEC_SLOT]?
 const answered = (r: Req) => { const h = heads.get(r.key); return !!h && h.at > r.prevAt; };
 const inFlight = (r: Req) => !r.fail && !answered(r) && (!r.sent || Date.now() - r.sent < WAIT_MS) && Date.now() - r.at < FAIL_AGAIN_MS;
 
+/** 요청한 사건 — 마이가 Supabase 에 머리를 적을 때까지 10초마다 본다(Supabase 는 실시간 감시를 켜지 않았다) */
 const watchHead = (key: string) => {
   if (headWatch.has(key)) return;
-  try {
-    headWatch.set(key, onSnapshot(headRef(key), (s) => {
-      const h = s.exists() ? headOf(s.id, s.data() as Record<string, unknown>) : null;
-      heads.set(key, h);
+  let stop = false; let t: ReturnType<typeof setTimeout> | null = null;
+  const done = () => { stop = true; if (t) clearTimeout(t); headWatch.delete(key); };
+  headWatch.set(key, done);
+  const tick = async () => {
+    if (stop) return;
+    try {
+      const h = await sbHead(key);
       const r = lastReq(key);
+      if (h) heads.set(key, h);
       if (h && r && h.at > r.prevAt) {
         if (h.state === 'ok' && r.id) void attach(r.id, h);
-        headWatch.get(key)?.(); headWatch.delete(key);   // 답이 왔다 — 그만 본다
+        done(); changed(); return;   // 답이 왔다 — 그만 본다
       }
+      if (!r || !inFlight(r)) { done(); changed(); return; }
       changed();
-    }, () => { headWatch.delete(key); }));
-  } catch { /* Firestore 없음 */ }
+    } catch { /* 망 — 다음에 */ }
+    if (!stop) t = setTimeout(() => { void tick(); }, POLL_MS);
+  };
+  void tick();
 };
 /** 마이 상태 — 보낼 것이 남았거나 기다리는 동안만 본다 */
 const syncStatusWatch = () => {
