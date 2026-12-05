@@ -842,7 +842,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <button v-for="x in locRows" :key="x.r.mine ? 'mine' : x.r.jibun" type="button" :class="['smp-llr', { 'smp-me': x.r.mine, 'smp-on': locPick === (x.r.mine ? 'mine' : x.r.jibun) }]" @click="pickLoc(x)">
               <span v-if="x.r.mine" class="smp-pin"><svg width="20" height="25" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /></svg><b>{{ x.rank ?? '' }}</b></span>
               <span v-else :class="['smp-rk', { 'smp-rkg': x.r.auc }]">{{ x.rank ?? '-' }}</span>
-              <b class="smp-lnm"><span class="smp-lnmt">{{ x.r.name }}</span><i v-if="x.r.auc" class="smp-lauc">경매</i></b>
+              <b class="smp-lnm"><span class="smp-lnmt">{{ x.r.name }}</span><!-- 경매 칩은 뺐다 — 회색 순위 동그라미가 경매(2026-12-05 사용자) --></b>
               <b class="smp-lsc">{{ x.r.tot == null ? '-' : Math.round(x.r.tot) }}</b>
               <span>{{ areaTx(x.r.area) }}</span><span>{{ yearOf(x.r) ? `${yearOf(x.r)} / ${YEAR_NOW - yearOf(x.r) + 1}년차` : '-' }}</span><span>{{ elevTx(x.r) }}</span><span>{{ locFloor(x.r) }}</span>
               <b class="smp-lv">{{ locLast(x.r) }}</b>
@@ -1000,7 +1000,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           <template v-else>
             <div class="smp-llt smp-plt"><!-- 시세 실거래도 입지비교와 같은 표 꼴(머리 띠 · 줄마다 가는 선 · 네 모서리 8px, 2026-12-05 사용자) -->
             <div class="smp-lh"><span /><span>빌라</span><span>계약일</span><span>전용</span><span>층 · 호</span><span class="smp-r">{{ valHead }}</span><span>제외</span></div>
-            <div class="smp-lr smp-me"><svg width="18" height="22" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg><b class="smp-nm">{{ myName }}</b><span>-</span><span>{{ areaTx(Number(auction.buildingAreaM2) || 0) }}</span><span>{{ myFlHo }}</span><b class="smp-v smp-red">{{ myRowVal }}</b><span /></div>
+            <div class="smp-lr smp-me"><svg width="20" height="24" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg><b class="smp-nm">{{ myName }}</b><span>-</span><span>{{ areaTx(Number(auction.buildingAreaM2) || 0) }}</span><span>{{ myFlHo }}</span><b class="smp-v smp-red">{{ myRowVal }}</b><span /></div>
             <div v-for="r in rows" :key="r.id" :class="['smp-lr', { 'smp-off': E && E.isOff(r), 'smp-on': pickedJ === r.jibun }]" @click="pickRow(r)">
               <i class="smp-dot" :style="{ background: KIND_DOT[r.group] }" />
               <span class="smp-nm"><b>{{ bldNameOf(r.jibun, r.name) }}</b><em v-if="tagOf(r)" class="smp-tag">{{ tagOf(r) }}</em></span>
@@ -1284,7 +1284,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-lr .smp-nm { display: flex; align-items: center; gap: 5px; min-width: 0; text-align: left; }
 .smp-lr .smp-nm b, .smp-lr b.smp-nm { font-size: 13px; color: #18213a; overflow: hidden; text-overflow: ellipsis; }
 .smp-lr .smp-tag { flex: none; height: 18px; padding: 0 5px; border-radius: 4px; background: #fff4d6; color: #b7791f; font-size: 12px; font-style: normal; font-weight: 700; display: inline-flex; align-items: center; }
-.smp-lr .smp-dot { justify-self: center; width: 8px; height: 8px; border-radius: 50%; }
+.smp-lr .smp-dot { justify-self: center; width: 9px; height: 9px; border-radius: 50%; }   /* 점 · 핀 10% 키움(2026-12-05 사용자) */
 .smp-lr .smp-v { font-size: 13px; color: #18213a; text-align: right; }
 .smp-lr .smp-red { color: #e03131; font-weight: 700; }
 .smp-fh { display: flex; flex-direction: column; align-items: center; line-height: 14px; min-width: 0; max-width: 100%; }
