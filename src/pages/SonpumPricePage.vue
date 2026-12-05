@@ -1217,10 +1217,11 @@ const rankOfCard = (list: PriceRow[], mine: boolean) => { const m = props.shell 
 const cardHtmlOf = (name: string, list: PriceRow[], mine?: { year: number; areaM2: number }) => {
   const off = webEmbed && list.every((r) => isOff(r));
   const live = off ? list : list.filter((r) => !isOff(r));
-  const avg = (f: (r: PriceRow) => number) => live.reduce((t, r) => t + f(r), 0) / (live.length || 1);
-  const dealYear = live.length ? lastDealYear(live.map((r) => r.contractDate)) : 0;
-  if (mine) return bldCardHtml({ rank: rankOfCard(list, true), name, unitMan: live.length ? Math.round(avg((r) => r.perPy) / 1e4) : 0, priceWon: live.length ? avg((r) => r.price) : 0, dealYear, year: mine.year || undefined, areaM2: mine.areaM2, mine: true });   // 선정물건 — 같은 건물 거래(없으면 '-'), 연식 · 평수는 물건 자료(매매수요 빨간 박스와 같게)
-  return bldCardHtml({ rank: rankOfCard(list, false), name, unitMan: Math.round(avg((r) => r.perPy) / 1e4), priceWon: avg((r) => r.price), dealYear: off ? 0 : dealYear, year: live.find((r) => r.buildYear)?.buildYear, areaM2: avg((r) => r.areaM2), off });
+  // 박스 값 = 그 건물의 최근 실거래 한 건(12-03 결정 '건물 줄은 평균이 아니라 최근 한 건', 2026-12-05 사용자 '최근 한 건으로') — 목록 · 박스가 같은 숫자
+  const last = live.reduce<PriceRow | null>((m, r) => (!m || r.contractDate > m.contractDate ? r : m), null);
+  const dealYear = last ? lastDealYear([last.contractDate]) : 0;
+  if (mine) return bldCardHtml({ rank: rankOfCard(list, true), name, unitMan: last ? Math.round(last.perPy / 1e4) : 0, priceWon: last ? last.price : 0, dealYear, year: mine.year || undefined, areaM2: mine.areaM2, mine: true });   // 선정물건 — 같은 건물 거래(없으면 '-'), 연식 · 면적은 물건 것
+  return bldCardHtml({ rank: rankOfCard(list, false), name, unitMan: last ? Math.round(last.perPy / 1e4) : 0, priceWon: last ? last.price : 0, dealYear: off ? 0 : dealYear, year: live.find((r) => r.buildYear)?.buildYear, areaM2: last?.areaM2, off });
 };
 const addCard = (key: string, at: LatLng, name: string, list: PriceRow[], onClick: () => void) => { cardSpecs.set(key, { at, jb: list[0]?.jibun, html: () => cardHtmlOf(name, list), onClick, pri: list.filter((r) => !isOff(r)).length * 1e5 - (list[0]?.dist ?? 0) }); };
 // ===== 더 줌아웃 — 랭킹지도처럼 동 · 시군구 · 시도 카드 + 동 경계 칠하기(공통 regionZoomLayer, 손품조사 입지비교 지도와 같은 부품, 2026-12-04 사용자) =====
