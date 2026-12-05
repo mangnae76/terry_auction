@@ -479,6 +479,8 @@ const pctTx = (v: number | null) => { if (v == null) return '-'; const t = v.toF
 // ===== 낙찰(운영 전용) — 시세예측 빌라에서 운영진만. 낙찰 자료(saleData)를 그 동만 골라 실거래와 호수로 잇는다 =====
 const authS = useAuthStore();
 const aucOn = computed(() => mkV.value && isAdminEmail(authS.email));
+/** 박스 평단가 왼쪽 빨간 점(낙찰 이력) — 손품조사1(shell)에선 안 찍는다(2026-12-05 사용자 '박스에 찍은 빨간 점은 지우자') */
+const aucDot = computed(() => aucOn.value && !props.shell);
 const aucRaw = shallowRef<AucRec[]>([]);
 /** 낙찰 지번의 호실 목록까지 다 받았나 — 그 전엔 범례 낙찰 숫자를 '계산 중'으로 둔다 */
 const aucReady = ref(false);
@@ -1230,7 +1232,7 @@ const cardHtmlOf = (name: string, list: PriceRow[], mine?: { year: number; areaM
   // 박스 값 = 그 건물의 최근 실거래 한 건(12-03 결정 '건물 줄은 평균이 아니라 최근 한 건', 2026-12-05 사용자 '최근 한 건으로') — 목록 · 박스가 같은 숫자
   const last = live.reduce<PriceRow | null>((m, r) => (!m || r.contractDate > m.contractDate ? r : m), null);
   const dealYear = last ? lastDealYear([last.contractDate]) : 0;
-  const auc = aucOn.value && !props.aucTab && aucLots.value.has(mine ? lot.value : list[0]?.jibun ?? '');   // 낙찰 이력 있는 건물 — 박스 빨간 점(운영진)
+  const auc = aucDot.value && !props.aucTab && aucLots.value.has(mine ? lot.value : list[0]?.jibun ?? '');   // 낙찰 이력 있는 건물 — 박스 빨간 점(운영진)
   if (mine) return bldCardHtml({ auc, rank: rankOfCard(list, true), name, unitMan: last ? Math.round(last.perPy / 1e4) : 0, priceWon: last ? last.price : 0, dealYear, year: mine.year || undefined, areaM2: mine.areaM2, mine: true });   // 선정물건 — 같은 건물 거래(없으면 '-'), 연식 · 면적은 물건 것
   return bldCardHtml({ auc, rank: rankOfCard(list, false), name, unitMan: last ? Math.round(last.perPy / 1e4) : 0, priceWon: last ? last.price : 0, dealYear: off ? 0 : dealYear, year: live.find((r) => r.buildYear)?.buildYear, areaM2: last?.areaM2, off });
 };
@@ -1276,7 +1278,7 @@ const syncCards = () => {
   const specOf = (k: string) => (cardSpecs.get(k) ?? extraSpecs.get(k))!;
   // 손품조사1 ① 입지 — 순위 박스 값은 목록과 같은 '최근 실거래 한 건'(12-03 결정 · 건물 줄은 평균이 아님). 예전엔 박스만 그 건물 거래 평균이라 목록 892만 · 박스 853만처럼 달랐다(2026-12-05)
   const rc = new Map((rk && sonRankCards ? sonRankCards.value : []).map((x) => [x.jb, x]));
-  const htmlOf = (k: string) => { const sp = specOf(k); const x = k !== '__me' && sp.jb ? rc.get(sp.jb) : undefined; return x && x.unitMan ? bldCardHtml({ auc: aucOn.value && aucLots.value.has(sp.jb ?? ''), rank: x.rank, name: x.name, unitMan: x.unitMan, priceWon: x.priceWon, dealYear: x.dealYear, year: x.year, areaM2: x.areaM2 }) : sp.html(); };
+  const htmlOf = (k: string) => { const sp = specOf(k); const x = k !== '__me' && sp.jb ? rc.get(sp.jb) : undefined; return x && x.unitMan ? bldCardHtml({ auc: aucDot.value && aucLots.value.has(sp.jb ?? ''), rank: x.rank, name: x.name, unitMan: x.unitMan, priceWon: x.priceWon, dealYear: x.dealYear, year: x.year, areaM2: x.areaM2 }) : sp.html(); };
   const list = [...keep].map((k) => ({ key: k, at: specOf(k).at, cls: specOf(k).cls, html: htmlOf(k), z: k === f ? 2 : k === '__me' ? 1 : 0 }));
   // 끌기만 했으면(같은 박스 · 같은 글) 그대로 — 판이 지도와 같이 움직인다
   const sig = list.map((x) => `${x.key}|${x.z}|${x.html}`).join('\n');
