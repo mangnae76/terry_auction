@@ -866,7 +866,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <div class="smp-dm" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
               <div v-for="c in dmTop" :key="c.id" :class="['smp-dmc', { 'smp-lit': lit(c.id) }]" @mouseenter="dmLit = c.id" @mouseleave="dmLit = ''">
                 <span class="smp-dmh"><InfoTip float :rows="dmTipOf(c.id)" under="box" align="start">{{ c.k }}</InfoTip></span>
-                <template v-if="c.input"><input type="text" inputmode="numeric" :value="dmListings" placeholder="입력" aria-label="총 매물수" class="smp-dmin" @change="setListings"><button type="button" class="smp-ab smp-n smp-nv2" title="네이버 부동산 매물" aria-label="네이버 부동산 매물" @click="goNaverDong">N</button></template>
+                <template v-if="c.input"><span class="smp-dmrow"><input type="text" inputmode="numeric" :value="dmListings" placeholder="입력" aria-label="총 매물수" class="smp-dmin" @change="setListings"><button type="button" class="smp-ab smp-n smp-nv2" title="네이버 부동산 매물" aria-label="네이버 부동산 매물" @click="goNaverDong">N</button></span><span class="smp-dml" aria-hidden="true">&nbsp;</span></template><!-- 입력칸 오른쪽에 N, 아래는 빈 줄 — 옆 칸 숫자와 같은 가로줄(2026-12-06 사용자) -->
                 <template v-else><b><small v-if="c.pre" class="smp-dmpre">{{ c.pre }}</small>{{ c.v }}<small>{{ c.u }}</small></b><span class="smp-dml">{{ c.line }}</span></template>
               </div>
               <!-- 경매비중 칸은 뺐다(2026-12-05 사용자) -->
@@ -1516,7 +1516,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-dmc.smp-lit { border-color: #f0b4b4; background: #fff5f5; }
 .smp-dmh { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 800; letter-spacing: -.6px; white-space: nowrap; }
 .smp-dmc em { font-style: normal; font-size: 12px; color: #6b7280; line-height: 1.3; letter-spacing: -.3px; }
-.smp-dmc b { margin-top: auto; font-size: 15px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.smp-dmc b { margin-top: auto; height: 26px; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.smp-dmrow { margin-top: auto; height: 26px; display: inline-flex; align-items: center; gap: 4px; } .smp-dmrow .smp-dmin { margin-top: 0; } .smp-dmrow .smp-nv2 { margin-top: 0; height: 26px; }
 .smp-dmc b small { font-size: 12px; font-weight: 700; color: #6b7280; margin-left: 2px; }
 .smp-dml { font-size: 12px; color: #6b7280; line-height: 1.3; white-space: nowrap; letter-spacing: -.5px; }
 .smp-dmin { margin-top: auto; width: 64px; height: 26px; box-sizing: border-box; border: 1px solid #2b6df3; border-radius: 6px; text-align: right; padding: 0 6px; font-family: inherit; font-size: 14px; font-weight: 800; color: #18213a; }
@@ -1633,7 +1634,7 @@ tr.smp-off { opacity: .45; }
 .smp-links { display: inline-flex; gap: 3px; }
 .smp-ab { width: 22px; height: 22px; padding: 0; border: 1px solid #dde3ee; border-radius: 6px; background: #fff; font-family: inherit; font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer; }
 .smp-ab.smp-n { color: #03a94d; } .smp-ab.smp-p { color: #2f5bea; }
-.smp-dmc .smp-nv2 { margin-top: 4px; }   /* 총 매물수 — 호가 칸과 같은 N 아이콘만(2026-12-06 사용자) */
+.smp-dmc .smp-nv2 { margin-top: 0; }   /* 총 매물수 — 호가 칸과 같은 N 아이콘만(2026-12-06 사용자) */
 .smp-stitle.smp-st2 + .smp-desc-b { margin-top: 4px; }   /* 제목 → 설명 상자 10px — 모든 단계 같은 자리(딸깍 없게) */
 /* '비교 임장경로에 추가' — 손품조사 시세분석과 같은 둥근 단추(.smp 단추 초기화가 모서리 · 여백 · 그림자를 지웠다, 2026-12-05 사용자) */
 .smp :deep(.add-btn) { border-radius: 8px; padding: 0 14px; box-shadow: 0 2px 8px rgba(17, 24, 39, .2); }
