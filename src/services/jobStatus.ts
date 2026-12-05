@@ -44,5 +44,9 @@ export const tradeMonthProgress = async (prefixes: string[]): Promise<Record<str
       if (!error) got[p] = Number(count) || 0;
     }
   }));
+  for (const p of prefixes.filter((x) => got[x] == null)) {   // 못 센 시도는 한 번 더(하나씩)
+    const { count, error } = await sb.from('cache_docs').select('id', { count: 'exact', head: true }).eq('collection', 'cacheTradeMonth').like('id', `${p}%`);
+    if (!error) got[p] = Number(count) || 0;
+  }
   return Object.keys(got).length ? got : null;
 };
