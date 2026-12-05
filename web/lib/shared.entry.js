@@ -486,3 +486,4 @@ export { toggleAreaUnit, getAreaUnit, aptAreaText } from '../../src/services/are
 export { clampAroundBase } from '../../src/services/rangeClamp';
 /* 매각사례 건축연도 — 조회한 지역 사례만 채운다(2026-12-04) */
 export { fillSaleYears } from '../../src/services/saleYears';
+export { tradeZoneInfo } from '../../src/services/tradeZoneMap';   // 공공데이터 탭 상권 목록(DB · 파일, 2026-12-05)

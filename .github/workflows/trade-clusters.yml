@@ -1,0 +1,34 @@
+# 지도 상권 '상가 모인 곳'(소상공인 상가) — 매달 2일 새벽 5시(한국)에 깨어 기준 달(분기)이 바뀐 시도만 다시 받아 묶는다.
+# 내용은 jobs/trade-zones/run-clusters.mjs. 결과는 Supabase cache_docs 'tradeClusters'/{시도}, 실행 기록은 'jobLog'(zone-clusters-…).
+name: 상권 · 상가 모인 곳
+run-name: ${{ github.event_name == 'push' && '상권 · 상가 모인 곳 — 처음 한 번(2026-12-05)' || '상권 · 상가 모인 곳 — 매달 2일 새벽 5시' }}
+
+on:
+  schedule:
+    - cron: '0 20 1 * *'
+  push:
+    branches: [main]
+    paths: ['jobs/trade-zones/once-clusters.txt']   # 처음 한 번(이 컴퓨터엔 실행 단추 권한이 없어 푸시로 시작)
+  workflow_dispatch:
+
+concurrency:
+  group: trade-clusters
+  cancel-in-progress: false
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: jobs/trade-zones
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node --max-old-space-size=4096 run-clusters.mjs
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

@@ -12,16 +12,21 @@ const CATS = new Set(['I2', 'G2', 'S2', 'Q1']);   // 인천과 같은 업종 묶
 const EPS = 50; const MINN = 20; const PAD = 18;   // 50m 안끼리 · 20곳 이상 · 테두리 18m 여유
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// 공공데이터 열쇠(DATA_GO_KR_KEY)가 있으면 공공데이터 서버에 바로, 실패하면 중계 서버로 번갈아(2026-12-05 GitHub 자동 받기 — run-clusters.mjs)
+const DIRECT = 'https://apis.data.go.kr/B553077/api/open/sdsc2';
+const urlOf = (path, t) => (process.env.DATA_GO_KR_KEY && t % 2 === 0 ? `${DIRECT}/${path}&serviceKey=${encodeURIComponent(process.env.DATA_GO_KR_KEY)}` : `${BASE}/${path}`);
 const get = async (path) => {
   for (let t = 0; t < 8; t += 1) {
     try {
-      const res = await fetch(`${BASE}/${path}`, { headers: { Origin: 'https://terryauction-6b374.web.app' } });
+      const res = await fetch(urlOf(path, t), { headers: { Origin: 'https://terryauction-6b374.web.app' }, signal: AbortSignal.timeout(60000) });
       if (res.ok) { const j = await res.json(); if (j.header?.resultCode === '00' || j.header?.resultCode === '03') return { body: j.body ?? {}, ym: j.header?.stdrYm ?? '' }; }
     } catch { /* 다시 */ }
     await sleep(1000 * (t + 1));
   }
   throw new Error(`실패 ${path}`);
 };
+/** 자료 기준 달(예 '202609') — 한 번만 불러 본다. 기준이 그대로면 다시 받지 않는다 */
+export const stdrYmOf = async (sido) => (await get(`storeListInDong?divId=ctprvnCd&key=${sido}&type=json&numOfRows=1&pageNo=1`)).ym;
 /** 시도 전체 상가 — [경도, 위도, 대분류, 중분류, 법정동 이름, 상호, 소분류, 시군구 코드, 법정동 코드] */
 export const storesOf = async (sido) => {
   const out = []; let ym = '';
@@ -96,7 +101,7 @@ export const buildClusters = (stores, majors = []) => {
   return zones.sort((a, b) => b.n - a.n);
 };
 
-if (process.argv[1] && process.argv[1].endsWith('clusters.mjs')) {
+if (process.argv[1] && process.argv[1].endsWith('/clusters.mjs')) {
   const args = process.argv.slice(2); const rawAt = args.indexOf('--raw'); const raw = rawAt >= 0 ? args[rawAt + 1] : '';
   const sidos = args.filter((a, i) => /^\d{2}$/.test(a) && (rawAt < 0 || i !== rawAt + 1));
   mkdirSync('public/data', { recursive: true });

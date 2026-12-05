@@ -9295,6 +9295,7 @@ span.cal-day.has { cursor: help; }
     '건축물대장 동 묶음(세대수 · 가구수 · 엘베 · 주차 · 연식)': '표  cache_docs\n묶음  bldDong(법정동마다)',
     '아파트 단지 정보(국토부 K-apt)': '표  cache_docs\n묶음  kaptSgg(시군구마다)',
     '경사도': '표  cache_docs\n묶음  slopeZ14(z14 타일마다)',
+    '상권 · 상가 모인 곳(소상공인)': '표  cache_docs\n묶음  tradeClusters(시도마다)',
     '지번 위치(위치정보요약DB)': '표  만들기 전',
     '공시가격 호실 목록(브이월드)': '표  cache_docs\n묶음  aptComplexes(호실 목록) · cacheAptPrice(공시가격)',
     '공급면적 호실별 전유공용(건축HUB)': '표  cache_docs\n묶음  aptComplexes(단지 전체) · cacheBldFacts(호실 하나)',
@@ -9599,7 +9600,7 @@ span.cal-day.has { cursor: help; }
     { grp: 'auto', k: 'trade', use: '실거래분석 · 시세분석 · 랭킹분석 · 손품조사 · 매각사례 지도 · 저가매수 예상 매도가', file: 'trade-nightly.yml', log: 'trade-', time: '매월 1일 새벽 1시 17분', tsub: 'GitHub · 늦을 수 있음 · 3년만 남김', nm: '실거래', keep: '받기  국토부가 거래마다 같이 줌 · 빼도 안 줄어듦\n연식  화면은 건축물대장 먼저 · 없으면 실거래', dup: '건축년도 — 건축물대장 연식 · 노후도와 겹침', spec: 'tradeSpec', job: '실거래(국토부)', scope: '서울 · 인천 · 경기 시군구 × 모든 종류 · 최근 37달 + 선정물건 지역', store: 'DB(Supabase)', storeSub: '실거래 달 묶음' },
     { grp: 'auto', k: 'bld', use: '낙찰가예측 · 저가매수 엘베 · 연식 · 실거래분석 · 손품조사', file: 'bld-dong.yml', log: 'bldDong-', time: '매일 새벽 3시', tsub: '매달 1일 바뀐 것만', nm: '건축물대장', keep: '받기  빌라 · 다세대까지 동마다 한 번 · 다른 자료엔 없음\n연식  화면은 이것 먼저 · 없으면 실거래', dup: '세대수 · 주차 · 엘베 — 아파트 단지 정보(K-apt) · 연식 — 실거래 건축년도 · 노후도 · 동 목록 — 법정구역 목록', job: '건축물대장 동 묶음(세대수 · 가구수 · 엘베 · 주차 · 연식)', scope: '서울 → 인천 → 경기 2,731곳 · 하루 호출 한도로 나눠 받음', store: 'DB(Supabase)', storeSub: '건축물대장 동 묶음' },
     { grp: 'auto', k: 'prekapt', use: '입지비교 · 손품조사 단지 세대수 · 주차 · 승강기', file: 'preload-kapt.yml', log: 'pre-kapt-', time: '매달', tsub: '새벽 4시 20분 확인 · 하루 한도로 나눠', nm: 'K-apt', keep: '쓰임  아파트 단지 관리 정보\n대장 묶음  빌라 포함 · 단지 이름 기준이 달라 따로', dup: '세대수 · 주차 · 승강기 — 건축물대장 동 묶음과 겹침', job: '아파트 단지 정보(국토부 K-apt)', scope: '전국 256 시군구 · 단지 값은 180일마다', store: 'DB(Supabase)', storeSub: '시군구마다 · 브라우저 30일' },
-    { grp: 'todo', k: 'zone', time: '분기', tsub: '손으로', job: '상권 · 상가 모인 곳(소상공인)', scope: '서울 · 인천 · 경기 파일', store: '사이트 파일', storeSub: '상가 모인 곳(시도별)' },
+    { grp: 'auto', k: 'zone', use: '지도 상권 · 손품조사 입지 상권', file: 'trade-clusters.yml', log: 'zone-clusters-', time: '매달', tsub: '2일 새벽 5시 확인 · 기준(분기) 바뀐 시도만', nm: '상권', job: '상권 · 상가 모인 곳(소상공인)', scope: '서울 · 인천 · 경기 상가 → 50m 안 20곳 이상 묶음', store: 'DB(Supabase)', storeSub: '시도마다 · 없으면 사이트 파일' },
     { grp: 'todo', st: '준비중', time: '준비중', keep: '쓰임  학원가 도형 · 학원 수(파일)\n카카오  입지 거리 계산용이라 따로', dup: '학원 — 입지 주변 시설 검색(카카오 학원)과 겹침', job: '학원가(소상공인 학원)', scope: '파일 만들기 전', store: '사이트 파일', storeSub: '만들기 전' },
     { grp: 'todo', st: '준비중', time: '받음', tsub: 'DB 넣기 전', dup: '학교 · 공원 · 정류장 — 입지 주변 시설 검색(카카오)과 겹침', job: '입지 시설(학교 · 공원 · 버스정류장)', scope: '전국 파일', store: '이 PC 파일', storeSub: 'DB 넣기 전' },
     { grp: 'todo', st: '신청필요', time: '신청필요', dup: '좌표 — 주소 → 좌표(카카오)와 겹침', job: '지번 위치(위치정보요약DB)', scope: '본인인증 신청 뒤', store: 'DB(Supabase)', storeSub: '신청 뒤' },
@@ -9619,7 +9620,6 @@ span.cal-day.has { cursor: help; }
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '부동산중개업 등록정보(브이월드)', scope: '중개사무소 찾을 때 · 시군구 한 번에', store: 'DB(Supabase)', storeSub: '7일 · 브라우저 7일' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '임장경로 길찾기(카카오 내비 · OSRM)', scope: '임장경로 짤 때 · 두 곳 사이마다', store: '브라우저', storeSub: '기한 없음 · DB 없음' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '지도 배경(카카오 지도 · 브이월드 타일)', scope: '지도 볼 때', store: '저장 안 함', storeSub: '볼 때마다' },
-    { grp: 'todo', st: '분기', time: '분기', tsub: '손으로', job: '상가 원본(소상공인)', scope: '서울 · 인천 · 경기 전체 상가', store: '이 PC 파일', storeSub: '상권 · 학원가 파일 만들 때' },
   ];
   /* 묶음 — 자동으로 받는 것 · 자동화할 것 · 볼 때만 받는 것 · 한 번 받고 끝난 것(2026-12-04 사용자 '나눠야'). 정렬은 묶음 안에서만 */
   const PD_GRPS = [['auto', '자동', 'GitHub가 정해진 시간에 받습니다 · 5분마다 새로 봅니다'], ['todo', '자동화할것', '지금은 손으로 · 준비중 · 신청필요'], ['view', '볼때만', '화면 열 때 그 자리만 받음 · 미리 받지 않음'], ['once', '한번받음', '미리 계산해 둠 · 다시 받지 않음']];
@@ -9638,7 +9638,7 @@ span.cal-day.has { cursor: help; }
   const PD_COLS = {
     trade: [['sido', '시도'], ['sgg', '시군구', 'n'], ['got', '받은 묶음', 'n'], ['all', '전체', 'n'], ['pct', '진행률', 'n'], ['st', '상태', 'c']],
     bld: [['sido', '시도'], ['got', '받은 동', 'n'], ['all', '전체', 'n'], ['pct', '진행률', 'n'], ['st', '상태', 'c']],
-    zone: [['sido', '시도'], ['file', '파일'], ['n', '상권', 'n'], ['at', '기준']],
+    zone: [['sido', '시도'], ['file', '저장'], ['n', '상권', 'n'], ['at', '기준']],
   };
   /* GitHub 마지막 실행 하나 — 5분 동안은 이 창에 남긴 것 */
   async function pdRun(file, force) {
@@ -9661,8 +9661,9 @@ span.cal-day.has { cursor: help; }
     });
     const bld = (async () => { try { if (T && T.bldDongProgress) PD.bld = await T.bldDongProgress(); } catch (e) { PD.bld = null; } })();
     const trade = (async () => { try { if (T && T.tradeMonthProgress) PD.trade = await T.tradeMonthProgress([...new Set(pdTradeSidos().map((x) => x.pre))]); } catch (e) { PD.trade = null; } })();
-    const zone = Promise.all(PD_SIDO.map(([sd, nm]) => fetch(`/data/trade-clusters-${sd}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
-      .then((j) => ({ sido: nm, sd, file: `trade-clusters-${sd}.json`, n: j && Array.isArray(j.zones) ? j.zones.length : null, at: (j && j.at) || '-' })))).then((rows) => { PD.zone = rows; });
+    /* 상권 — DB(tradeClusters, 매달 GitHub) 먼저 · 없으면 사이트 파일(2026-12-05) */
+    const zone = Promise.all(PD_SIDO.map(([sd, nm]) => (T && T.tradeZoneInfo ? T.tradeZoneInfo(sd) : Promise.resolve(null)).catch(() => null)
+      .then((x) => ({ sido: nm, sd, file: x && x.src === 'DB' ? 'DB(tradeClusters)' : `trade-clusters-${sd}.json`, n: x ? x.n : null, at: (x && x.at) || '-' })))).then((rows) => { PD.zone = rows; });
     Promise.all([...jobs, bld, trade, zone]).finally(() => { PD.busy = false; pdPaint(); });
   }
   const pdKst = (iso) => (iso ? agIso(new Date(iso).getTime() + 9 * 3600000 + new Date().getTimezoneOffset() * 60000) : '');   /* 한국 날짜 */
@@ -9814,7 +9815,7 @@ span.cal-day.has { cursor: help; }
     const tabs = `<nav class="rr-tabs cl-tabs" role="tablist">${PD_TABS.map(([t, name]) => `<button type="button" role="tab" class="${tab === t ? 'on' : ''}" aria-selected="${tab === t}" data-act="pd-tab" data-v="${t}">${name}</button>`).join('')}</nav>`;
     const st = PD.bld && PD.bld.state;
     const sum = tab === 'bld' ? (st && st.fullDone ? `전체 받기 끝 · 바뀐 것 ${st.lastDelta ? agYmd(`${st.lastDelta.slice(0, 4)}-${st.lastDelta.slice(4, 6)}-${st.lastDelta.slice(6, 8)}`) : '-'}` : '전체 받는 중 · 하루 호출 한도로 나눠 받음')
-      : tab === 'zone' ? '사이트 파일 · 시도별'
+      : tab === 'zone' ? 'DB 먼저 · 없으면 사이트 파일 · 시도별'
       : tab === 'trade' ? `시군구 × 최근 ${PD_TRADE_MONTHS}달 × ${PD_TRADE_KINDS}종 · 매월 1일 새벽 · 단독 전월세 · 상가는 신청 전` : '';
     if (!cols) {
       return `<section class="dc-tabbox" aria-label="수집목록">${tabs}<div class="dc-card dc-list"><div class="cl-top"><h2 class="dc-h">수집목록<small>세부 목록은 다음에</small></h2></div>`
