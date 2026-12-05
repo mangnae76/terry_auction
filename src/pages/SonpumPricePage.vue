@@ -1621,6 +1621,16 @@ const placePop = () => {
   if (!w || !h) return;
   let left: number; let top: number; let side: string;
   const topGap = d.key === '__me' ? 36 : G;   // 조회물건 핀(32px) 위
+  // 낙찰 점에 박스가 붙은 뒤(2026-12-05) — 말풍선이 박스를 가리지 않게 박스 오른쪽 → 왼쪽 → 아래 차례로(실거래 박스 말풍선과 같은 생각). 왼쪽 판 · 오른쪽 도구 막대는 피한다
+  if (d.key.startsWith('a:') && cardSpecs.has(d.key) && !cardsFar) {
+    const cover = props.shell ? (sonCover?.value ?? 0) : 0; const BW = 86; const g = 8;
+    const t0 = Math.max(8, Math.min(dy - 60, mh - h - 8));
+    if (dx + BW + g + w <= mw - R0) { side = 'right'; left = dx + BW + g; top = t0; }
+    else if (dx - g - w >= cover + 8) { side = 'left'; left = dx - g - w; top = t0; }
+    else { side = 'below'; top = Math.min(dy + G, mh - h - 8); left = Math.max(cover + 8, Math.min(dx - w / 2, mw - w - R0)); }
+    popPos.value = { left, top, side, tx: Math.max(14, Math.min(dx - left, w - 14)), ty: Math.max(14, Math.min(dy - top, h - 14)) };
+    return;
+  }
   if (dy - h - topGap >= 8) { side = 'above'; top = dy - h - topGap; } else if (dy + G + h <= mh - 8) { side = 'below'; top = dy + G; } else { side = dx + G + w <= mw - R0 ? 'right' : 'left'; top = Math.max(8, Math.min(dy - h / 2, mh - h - 8)); }
   if (side === 'above' || side === 'below') left = Math.max(8, Math.min(dx - w / 2, mw - w - R0)); else left = side === 'right' ? dx + G : dx - G - w;
   popPos.value = { left, top, side, tx: Math.max(14, Math.min(dx - left, w - 14)), ty: Math.max(14, Math.min(dy - top, h - 14)) };
