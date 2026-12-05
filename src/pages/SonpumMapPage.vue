@@ -190,7 +190,7 @@ const hoOf = (r: PriceRow) => (E.value?.hoCand ? String(E.value.hoCand(r) || '')
 /** 상세 판 호 — 이미 제목에 건물이 있으니 '상이파크빌동 303호' · '3동 503호'의 앞 동 이름은 뗀다. 모르면 '모름' */
 const hoShort = (r: PriceRow) => hoOf(r).replace(/^\S+동\s+(?=\S*호)/, '') || '모름';
 const valOf = (r: PriceRow) => (tmVal.value === 'price' ? (r.group === '월세' ? `${won(r.price)}/${Math.round((r.monthly ?? 0) / 1e4)}` : won(r.price)) : `${man(r.perPy)}`);
-const valHead = computed(() => (tmVal.value === 'price' ? `${kindNow.value === '월세' ? '보증금/월세' : `${kindNow.value}가`}` : `${kindNow.value} 전용단가`));
+const valHead = computed(() => (tmVal.value === 'price' ? `${kindNow.value === '월세' ? '보증금/월세' : `${kindNow.value}가`}` : '전용단가'));   // 칸이 좁아 거래 종류는 빼고(설명 줄에 있음)
 const pickedJ = ref('');
 const pickRow = (r: PriceRow) => { pickedJ.value = r.jibun; detailJ.value = r.jibun; dTab.value = 'deal'; E.value?.focusJibun(r.jibun); };
 const myRowVal = computed(() => (tmVal.value === 'price' ? (estMid.value ? won(estMid.value) : '-') : (medPy.value ? man(medPy.value) : '-')));
@@ -998,6 +998,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           <p v-if="E && E.loading" class="smp-msg">실거래를 불러오는 중입니다…</p>
           <p v-else-if="E && E.errorMsg" class="smp-msg smp-err">{{ E.errorMsg }}</p>
           <template v-else>
+            <div class="smp-llt smp-plt"><!-- 시세 실거래도 입지비교와 같은 표 꼴(머리 띠 · 줄마다 가는 선 · 네 모서리 8px, 2026-12-05 사용자) -->
             <div class="smp-lh"><span /><span>빌라</span><span>계약일</span><span>전용</span><span>층 · 호</span><span class="smp-r">{{ valHead }}</span><span>제외</span></div>
             <div class="smp-lr smp-me"><svg width="18" height="22" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg><b class="smp-nm">{{ myName }}</b><span>-</span><span>{{ areaTx(Number(auction.buildingAreaM2) || 0) }}</span><span>{{ myFlHo }}</span><b class="smp-v smp-red">{{ myRowVal }}</b><span /></div>
             <div v-for="r in rows" :key="r.id" :class="['smp-lr', { 'smp-off': E && E.isOff(r), 'smp-on': pickedJ === r.jibun }]" @click="pickRow(r)">
@@ -1007,6 +1008,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
               <span class="smp-fh"><span>{{ r.floorNo }}층</span><small>{{ hoOf(r) || '모름' }}</small></span>
               <b class="smp-v">{{ valOf(r) }}</b>
               <input type="checkbox" aria-label="이 거래 제외" :checked="E ? E.isOff(r) : false" @click.stop @change="E && E.toggleDrop(r)">
+            </div>
             </div>
             <p v-if="!rows.length" class="smp-msg">조건에 맞는 거래가 없습니다.</p>
           </template>
@@ -1271,6 +1273,12 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-lr { flex: none; height: 38px; box-sizing: border-box; border: 1px solid #e3e8f0; border-radius: 8px; background: #f7f9fc; font-size: 12px; color: #6b7280; cursor: pointer; font-variant-numeric: tabular-nums; }
 .smp-lr > span { text-align: center; }
 .smp-lr.smp-on { box-shadow: inset 0 0 0 1.5px #2b6df3; }
+.smp-plt { min-height: 0; overflow-y: auto; }
+.smp-plt .smp-lh { position: sticky; top: 0; z-index: 1; height: 30px; font-weight: 700; color: #4b5563; background: #f3f5f9; border-bottom: 1px solid #dde3ee; }
+.smp-plt .smp-lr { height: 38px; border: 0; border-bottom: 1px solid #e9edf4; border-radius: 0; background: #fff; color: #374151; }
+.smp-plt .smp-lr:last-child { border-bottom: 0; border-radius: 0 0 7px 7px; }
+.smp-plt .smp-lr:hover { background: #f7f9fc; }
+.smp-plt .smp-lr.smp-me { background: #fff3f3; }
 .smp-lr.smp-off { opacity: .45; }
 .smp-lr.smp-me { background: #fff3f3; border-color: #f3c9c9; cursor: default; }
 .smp-lr .smp-nm { display: flex; align-items: center; gap: 5px; min-width: 0; text-align: left; }
