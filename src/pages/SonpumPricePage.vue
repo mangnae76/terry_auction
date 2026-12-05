@@ -28,7 +28,7 @@ import { DONG_LEVEL } from '../services/regionZoom';
 import { createRegionZoomLayer, regionCtxOf } from '../services/regionZoomLayer';
 import type { PropertyType } from '../services/publicDataApi';
 import { createMapView, type CardLayer, type DotHandle, type DotStyle, type LatLng, type MapView } from '../services/mapView';
-import { bldCardHtml, bldComboHtml, bldPopHtml, declutterCards, lastDealYear, pickSide, PIN_UP, tmVal, tmYear, TM_CARD_LEVEL, type PopDeal, type PopFacts, type PopSec } from '../services/tradeMarks';
+import { bldCardHtml, bldComboHtml, bldPopHtml, CARD_BOX, cardRectAt, lastDealYear, pickSide, PIN_UP, tmVal, tmYear, TM_CARD_LEVEL, type PopDeal, type PopFacts, type PopSec } from '../services/tradeMarks';
 import TmBoxOpts from '../components/TmBoxOpts.vue';
 import KakaoMapTools from '../components/KakaoMapTools.vue';
 import { openNaverSpot, openPlanetSpot } from '../services/naverListing';
@@ -1257,10 +1257,26 @@ const syncCards = () => {
       html: () => bldCardHtml({ rank: x.rank, name: x.name, unitMan: x.unitMan, priceWon: x.priceWon, year: x.year, areaM2: x.areaM2 }) }));
   }
   const cand = [...cardSpecs.entries(), ...extraSpecs.entries()].filter(([k, c]) => inView(c.at) && (!rk || k === '__me' || (!!c.jb && rk[c.jb] != null))).sort(([ka, a], [kb, b]) => (kb === f ? 1 : 0) - (ka === f ? 1 : 0) || b.pri - a.pri);
-  // 손품조사1 ① 입지 순위 박스는 겹쳐도 다 — 목록에 있는 빌라가 지도에서 빠지면 안 된다(2026-12-05 세중힐타운 494-7 · 무지개마을 494-1 겹쳐 3위 박스가 빠졌다). 점 · 다른 박스는 예전처럼 겹치면 뺀다
-  const keep = rk ? new Set(cand.map(([key]) => key)) : declutterCards(cand.map(([key, c]) => { const pt = mv!.toPoint(c.at) ?? { x: -1e5, y: -1e5 }; return { key, p: c.cls?.includes('tm-up') ? { x: pt.x, y: pt.y - PIN_UP } : pt }; }));   // 선정물건 박스는 핀 위(29px)
+  // 박스는 겹쳐도 빼지 않는다 — 겹치면 아래에서 위로 쌓는다(2026-12-05 사용자 '그냥 다 보이게', 겹친 박스를 빼던 것은 사용자가 정한 적 없음)
+  const keep = new Set(cand.map(([key]) => key));
   const specOf = (k: string) => (cardSpecs.get(k) ?? extraSpecs.get(k))!;
-  const list = [...keep].map((k) => ({ key: k, at: specOf(k).at, cls: specOf(k).cls, html: specOf(k).html(), z: k === f ? 2 : k === '__me' ? 1 : 0 }));
+  // 겹치면 위로 쌓는다 — 앞 차례(입지 순위, 아니면 고른 건물 → 거래 많은 → 가까운)가 제자리, 겹치는 것은 박스 높이만큼 위로(점은 그대로)
+  const lift = new Map<string, number>();
+  {
+    const order = new Map(cand.map(([k], i) => [k, i]));
+    const rankOf = (k: string) => (rk ? ((k === '__me' ? (rk.mine ?? 0) : rk[specOf(k).jb ?? ''] ?? 99) || 0) : order.get(k) ?? 0);
+    const placed: Array<{ x: number; y: number; w: number; h: number }> = [];
+    const hitR = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => a.x < b.x + b.w + 2 && b.x < a.x + a.w + 2 && a.y < b.y + b.h + 2 && b.y < a.y + a.h + 2;
+    [...keep].sort((a, b) => rankOf(a) - rankOf(b)).forEach((k) => {
+      const c = specOf(k); const pt = mv!.toPoint(c.at); if (!pt) return;
+      const base = c.cls?.includes('tm-up') ? { x: pt.x, y: pt.y - PIN_UP } : pt;
+      let dy = 0; let r = cardRectAt(base);
+      for (let i = 0; i < 6 && placed.some((o) => hitR(r, o)); i += 1) { dy += CARD_BOX.h + 6; r = cardRectAt({ x: base.x, y: base.y - dy }); }
+      placed.push(r); if (dy) lift.set(k, dy);
+    });
+  }
+  const htmlOf = (k: string) => { const h = specOf(k).html(); const dy = lift.get(k); return dy ? `<div style="transform:translateY(-${dy}px)">${h}</div>` : h; };
+  const list = [...keep].map((k) => ({ key: k, at: specOf(k).at, cls: specOf(k).cls, html: htmlOf(k), z: k === f ? 2 : k === '__me' ? 1 : 0 }));
   // 끌기만 했으면(같은 박스 · 같은 글) 그대로 — 판이 지도와 같이 움직인다
   const sig = list.map((x) => `${x.key}|${x.z}|${x.html}`).join('\n');
   if (sig === cardSig) { if (props.shell) renderCombo(); return; }   // 손품조사1 — 지도가 옮겨진 뒤(고른 빌라로) 말풍선 자리도 다시(옮기기 전엔 왼쪽 판 밑이라 방향이 틀렸다)
