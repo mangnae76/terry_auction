@@ -92,6 +92,8 @@ const STEPS: Array<[Step, string, string, boolean]> = [
   ['adj', '보정', '내 호실은 그보다 나은가?', true], ['ask', '호가', '지금 내놓은 값 · 부동산 말은?', true], ['conc', '결론', '얼마에 팔 수 있나 — 급매가', true],
 ];
 const step = ref<Step>('loc');
+/** 결론 칸에서 지금 켜진 칸 — ① 입지순위 · ② 거래 회전율 · ③~⑥ 예상 매도가(머문다) */
+const tileOn = computed(() => (step.value === 'loc' ? 'loc' : step.value === 'demand' ? 'turn' : 'price'));
 const stepsShown = computed(() => STEPS.filter((x) => x[0] !== 'conc' || isOps.value));
 
 // ===== 조건 — 거래 · 기간 · 반경 · 엘베 · 층 · 방수 · 기준. 고르면 바로 걸러진다(조회 · 저장 단추 없음, 엔진이 물건에 저장) =====
@@ -583,10 +585,10 @@ const tilesTop = computed(() => {
   const lab = kindNow.value === '매매' ? '예상 매도가' : `예상 ${kindNow.value}가`;
   const r = estRange.value;
   return [
-    // 칸 차례 — 입지순위 왼쪽 · 예상 매도가 가운데 · 거래 회전율 오른쪽(2026-12-05 사용자). 입지순위 옆에 점수('85점 이렇게')
-    { k: '입지순위', v: meLoc.value?.rank ? `${meLoc.value.rank}위${meLoc.value.r.tot != null ? ` · ${Math.round(meLoc.value.r.tot)}점` : ''}` : '-', main: false },
-    { k: lab, v: r ? `${eok2(r[0]).replace('억', '')} ~ ${eok2(r[1])}` : estMid.value ? won(estMid.value) : '-', main: true },
-    { k: '거래 회전율', v: D.value && D.value.unitsTally.ready && D.value.navStats.turnover > 0 ? `${dec1(D.value.navStats.turnover)}%` : '-', main: false },
+    // 칸 차례 — 단계 순서대로 입지순위(①) · 거래 회전율(②) · 예상 매도가(③~⑥). 지금 단계 칸만 색이 켜진다(2026-12-06 사용자 시안)
+    { id: 'loc', k: '입지순위', v: meLoc.value?.rank ? `${meLoc.value.rank}위${meLoc.value.r.tot != null ? ` · ${Math.round(meLoc.value.r.tot)}점` : ''}` : '-', main: false },
+    { id: 'turn', k: '거래 회전율', v: D.value && D.value.unitsTally.ready && D.value.navStats.turnover > 0 ? `${dec1(D.value.navStats.turnover)}%` : '-', main: false },
+    { id: 'price', k: lab, v: r ? `${eok2(r[0]).replace('억', '')} ~ ${eok2(r[1])}` : estMid.value ? won(estMid.value) : '-', main: true },
   ];
 });
 // 아랫줄(단계 숫자) 세 칸은 모든 단계에서 지웠다 — 맞지도 않는 숫자로 헷갈린다, 정확한 값 몇 개만(2026-12-05 사용자)
@@ -824,7 +826,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 
         <!-- 결론 칸 -->
         <div class="smp-card smp-tiles">
-          <div v-for="(t, i) in tilesTop" :key="`t${i}`" :class="['smp-tile', { 'smp-main': t.main }]"><small>{{ t.k }}</small><b>{{ t.v }}</b></div>
+          <div v-for="t in tilesTop" :key="t.id" :class="['smp-tile', `smp-k-${t.id}`, { 'smp-tile-on': tileOn === t.id }]"><small>{{ t.k }}</small><b>{{ t.v }}</b></div>
         </div>
 
         <!-- 단계 -->
@@ -1020,7 +1022,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 
       <!-- ===== 상세 판 — 왼쪽 판 오른쪽 ===== -->
       <aside v-if="detailJ" class="smp-detail">
-        <div class="smp-d-head"><div class="smp-d-t"><b class="smp-d-nm">{{ dName === detailJ ? dAddr : `${dAddr} ${dName}` }}</b><span v-if="dUnit" class="smp-d-unit">{{ dUnit }}</span><span v-if="detailJ && detailJ === String(E?.lot ?? '')" class="smp-d-me">선정</span></div><button type="button" class="smp-d-x" aria-label="닫기" @click="closeDetail">×</button></div>
+        <div class="smp-d-head"><div class="smp-d-t"><b class="smp-d-nm">{{ dName === detailJ ? dAddr : `${dAddr} ${dName}` }}</b><span v-if="dUnit" class="smp-d-unit">{{ dUnit }}</span><svg v-if="detailJ && detailJ === String(E?.lot ?? '')" class="smp-d-pin" width="16" height="20" viewBox="0 0 26 32" role="img" aria-label="선정물건"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg></div><button type="button" class="smp-d-x" aria-label="닫기" @click="closeDetail">×</button></div>
         <!-- 한 판(2026-12-05 사용자 — 탭 구조 그대로 한 화면에 이어 붙이고 스크롤하면 탭이 따라 바뀜) — 사진은 올라가고 탭 줄은 위에 붙는다 -->
         <div ref="dScrollEl" class="smp-d-scroll" @scroll.passive="onDScroll">
         <nav ref="dTabsEl" class="smp-d-tabs">
@@ -1227,11 +1229,15 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-seg2 button { height: 26px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; font-family: inherit; font-size: 12px; color: #374151; cursor: pointer; }
 .smp-seg2 button.smp-on { background: #18213a; color: #fff; font-weight: 700; box-shadow: none; }   /* 고른 쪽 검정 — 상세 매매/전월세와 같은 꼴(12-03 사용자) */
 .smp-tiles { padding: 8px 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.smp-tile { height: 46px; box-sizing: border-box; border-radius: 8px; background: #e7ebf1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-.smp-tile small { font-size: 12px; color: #6b7280; white-space: nowrap; }
-.smp-tile b { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.smp-tile.smp-main { background: #57a86b; color: #fff; }
-.smp-tile.smp-main small { color: #eaf7ec; }
+.smp-tile { height: 46px; box-sizing: border-box; border-radius: 8px; background: #e7ebf1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transition: background .45s ease, transform .45s ease; }
+.smp-tile small { font-size: 12px; color: #6b7280; white-space: nowrap; transition: color .45s ease; }
+.smp-tile b { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; transition: color .45s ease; }
+/* 지금 단계 칸만 색(2026-12-06 시안) — ① 입지 연파랑 · ② 수급 연주황 · ③~⑥ 예상 매도가 초록이 머문다 */
+.smp-tile.smp-tile-on { transform: translateY(-1px); }
+.smp-tile-on.smp-k-loc { background: #eaf1ff; } .smp-tile-on.smp-k-loc small { color: #4a6fb8; } .smp-tile-on.smp-k-loc b { color: #2b6df3; }
+.smp-tile-on.smp-k-turn { background: #fff1e0; } .smp-tile-on.smp-k-turn small { color: #a8662a; } .smp-tile-on.smp-k-turn b { color: #d9730d; }
+.smp-tile-on.smp-k-price { background: #57a86b; } .smp-tile-on.smp-k-price small { color: #eaf7ec; } .smp-tile-on.smp-k-price b { color: #fff; }
+.smp-d-pin { flex: none; margin-left: 4px; }   /* 상세 머리 선정물건 — 목록 · 지도와 같은 빨간 핀(2026-12-06 사용자) */
 /* ① 입지 지도 시설 선 끝 — 손품조사 입지비교 지도(.cmp-map)와 같은 꼴 */
 .smp-map :deep(.cmp-near) { position: relative; }
 .smp-map :deep(.cmp-dot .kt-dot) { display: block; width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; background: var(--c); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(15, 23, 42, .25); }
