@@ -1257,7 +1257,8 @@ const syncCards = () => {
       html: () => bldCardHtml({ rank: x.rank, name: x.name, unitMan: x.unitMan, priceWon: x.priceWon, year: x.year, areaM2: x.areaM2 }) }));
   }
   const cand = [...cardSpecs.entries(), ...extraSpecs.entries()].filter(([k, c]) => inView(c.at) && (!rk || k === '__me' || (!!c.jb && rk[c.jb] != null))).sort(([ka, a], [kb, b]) => (kb === f ? 1 : 0) - (ka === f ? 1 : 0) || b.pri - a.pri);
-  const keep = declutterCards(cand.map(([key, c]) => { const pt = mv!.toPoint(c.at) ?? { x: -1e5, y: -1e5 }; return { key, p: c.cls?.includes('tm-up') ? { x: pt.x, y: pt.y - PIN_UP } : pt }; }));   // 선정물건 박스는 핀 위(29px)
+  // 손품조사1 ① 입지 순위 박스는 겹쳐도 다 — 목록에 있는 빌라가 지도에서 빠지면 안 된다(2026-12-05 세중힐타운 494-7 · 무지개마을 494-1 겹쳐 3위 박스가 빠졌다). 점 · 다른 박스는 예전처럼 겹치면 뺀다
+  const keep = rk ? new Set(cand.map(([key]) => key)) : declutterCards(cand.map(([key, c]) => { const pt = mv!.toPoint(c.at) ?? { x: -1e5, y: -1e5 }; return { key, p: c.cls?.includes('tm-up') ? { x: pt.x, y: pt.y - PIN_UP } : pt }; }));   // 선정물건 박스는 핀 위(29px)
   const specOf = (k: string) => (cardSpecs.get(k) ?? extraSpecs.get(k))!;
   const list = [...keep].map((k) => ({ key: k, at: specOf(k).at, cls: specOf(k).cls, html: specOf(k).html(), z: k === f ? 2 : k === '__me' ? 1 : 0 }));
   // 끌기만 했으면(같은 박스 · 같은 글) 그대로 — 판이 지도와 같이 움직인다
