@@ -894,6 +894,7 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
 .dc .dc-sched tr.dc-grp > th { padding: 8px 12px; background: var(--band); color: var(--text); font-size: 14px; font-weight: 700; text-align: left; cursor: default; }   /* 전체 탭 묶음 머리 줄 — 자동 · 자동화할것 · 볼때만 · 한번받음 */
 .dc .dc-sched tr.dc-grp > th small { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--muted); }
 .dc .dc-sched tr.dc-grp > th .n { margin-left: 8px; font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dc .dc-keep { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: #eef4ff; color: #2b6df3; font-size: 12px; font-weight: 400; line-height: 20px; white-space: nowrap; cursor: help; }   /* 중복유지 — 겹쳐 두는 게 나은 줄 */
 .dc .dc-dup { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #fff4e5; color: #c2410c; font-size: 12px; font-weight: 400; line-height: 20px; white-space: nowrap; }   /* 데이터겹침 칩 */
 .dc .dc-dupc .dc-scope { display: block; margin-top: 3px; }
 .dc .dc-spec { margin-left: 6px; padding: 0 7px; height: 20px; border: 1px solid #c9d6f5; border-radius: 6px; background: var(--surface); color: #2b6df3; font-size: 12px; font-weight: 400; vertical-align: 1px; cursor: pointer; }   /* 명세 — 창으로 */
@@ -4922,6 +4923,7 @@ table.list { width: 100%; border-collapse: collapse; min-width: 1150px; }
 .tip-float { position: fixed; z-index: 9999; left: 0; top: 0; background: #1f2937; color: #f9fafb; font-size: 14px; font-weight: 600; line-height: 1.3; padding: 5px 8px; border-radius: 6px; white-space: nowrap;
   pointer-events: none; opacity: 0; transition: opacity .12s; }
 .tip-float.on { opacity: 1; transition-delay: .2s; }
+.tip-float.multi { white-space: pre; text-align: left; font-size: 12px; font-weight: 400; line-height: 1.6; }   /* 여러 줄 말풍선(이름표 + 내용 줄, 굵기 없음) — 수집 표 중복유지 등(2026-12-05) */
 @media (hover: none), (max-width: 640px) { .tip-float { display: none; } }
 html, body { overflow-x: clip; }
 
@@ -9279,9 +9281,9 @@ span.cal-day.has { cursor: help; }
   /* 자동 일정 및 보고(2026-12-04 사용자 '간단하게') — 시간 | 일(밑에 범위 작게) | 현황 칩(+ 진행 N/M) | 보고(그 일의 최근 한 줄). k 는 마이 보고 꼬리표, p 는 예전 보고 앞머리 */
   const AG_SCHED = [
     { k: '2년치', now: 'schednow', p: '2년치 채우기', use: '매각사례 · 낙찰가예측', time: '새벽 1~6시', job: '인근매각사례 2년치', scope: '서울 · 인천 · 경기 249곳 → 그 밖 지역 519곳 · 하룻밤 10곳', store: 'DB(Supabase)', storeSub: '매각사례' },
-    { k: '기일', now: 'daynow', p: '기일목록 · 조회수', use: '낙찰가예측 · 저가매수 목록 · 매각사례 허그 가려냄', time: '아침 7시', dup: '응찰자 수 — 매각사례 응찰 칸과 같은 값', job: '기일목록 · 조회수', scope: '서울 · 인천 · 경기 16개 법원 · 다음 기일(토 · 일 건너뜀) 목록 · 사건별 조회수 차트 · 달력 숫자는 이번 달 · 다음 달 통째로 다시 읽어 덮어씀', store: 'DB(Supabase)', storeSub: '기일목록 · 조회수 · 달력' },
+    { k: '기일', keep: '받기  탱크는 한 번만 · 값만 복사\n한 곳만 두면  화면마다 두 자료 맞춰 읽어 느려짐', now: 'daynow', p: '기일목록 · 조회수', use: '낙찰가예측 · 저가매수 목록 · 매각사례 허그 가려냄', time: '아침 7시', dup: '응찰자 수 — 매각사례 응찰 칸과 같은 값', job: '기일목록 · 조회수', scope: '서울 · 인천 · 경기 16개 법원 · 다음 기일(토 · 일 건너뜀) 목록 · 사건별 조회수 차트 · 달력 숫자는 이번 달 · 다음 달 통째로 다시 읽어 덮어씀', store: 'DB(Supabase)', storeSub: '기일목록 · 조회수 · 달력' },
     { k: '매일', now: 'dailynow', p: '매일 받기', use: '매각사례 · 낙찰가예측', time: '아침 10시', job: '인근매각사례 매일', scope: '서울 · 인천 · 경기 249곳 + 2년치 끝낸 그 밖 지역 · 전날 매각분', store: 'DB(Supabase)', storeSub: '매각사례' },
-    { k: '응찰', now: 'enrich', p: '응찰', use: '매각사례 · 낙찰가예측', time: '매각사례 받은 뒤', dup: '응찰자 수 — 기일목록(낙찰가예측)에도 있음 · 그 값을 먼저 쓰고 없는 것만 상세 페이지에서', job: '응찰자 수 채우기', scope: '서울 · 인천 · 경기 249곳 → 그 밖 지역 519곳 · 응찰 빈칸', store: 'DB(Supabase)', storeSub: '매각사례 응찰 칸' },   /* 2년치 · 매일 끝에 저절로(2026-12-04) */
+    { k: '응찰', keep: '받기  탱크는 한 번만 · 값만 복사\n한 곳만 두면  화면마다 두 자료 맞춰 읽어 느려짐', now: 'enrich', p: '응찰', use: '매각사례 · 낙찰가예측', time: '매각사례 받은 뒤', dup: '응찰자 수 — 기일목록(낙찰가예측)에도 있음 · 그 값을 먼저 쓰고 없는 것만 상세 페이지에서', job: '응찰자 수 채우기', scope: '서울 · 인천 · 경기 249곳 → 그 밖 지역 519곳 · 응찰 빈칸', store: 'DB(Supabase)', storeSub: '매각사례 응찰 칸' },   /* 2년치 · 매일 끝에 저절로(2026-12-04) */
     { k: '명세서', p: '명세서', time: '등록 즉시', job: '매각물건명세서', scope: '운영진이 등록한 물건 · 등록 즉시', store: 'DB(Firebase)', storeSub: '명세서 → 물건 매물명세 칸' },
   ];
   /* 마이 자동 일 머리말(run_tag) — '2년치 3/10곳 · ' · '2026.12.03 기일목록 5/16법원 · ' · '2026.12.03 매각분 · '(예전 '2년치(2024.12.04 ~) · ' 도) */
@@ -9325,7 +9327,8 @@ span.cal-day.has { cursor: help; }
     return keyed.map((x) => x.h).join('');
   }
   /* 겹침 칸(2026-12-04 사용자) — 같은 자료가 다른 줄(MyAgent · 공공데이터)에도 있으면 '데이터겹침' 칩 + 어디와 겹치는지 */
-  const dcDupCell = (j) => (j.dup ? `<span class="dc-dup">데이터겹침</span><small class="dc-scope">${esc(j.dup)}</small>` : '-');
+  /* 중복유지 칩(2026-12-05 사용자) — 겹쳐 쌓는 게 나은 줄. 올리면 왜 그런지(이름표 + 내용 줄) */
+  const dcDupCell = (j) => (j.dup ? `<span class="dc-dup">데이터겹침</span>${j.keep ? `<span class="dc-keep" tabindex="0" data-tip="${esc(j.keep)}" data-tip-pos="right">중복유지</span>` : ''}<small class="dc-scope">${esc(j.dup)}</small>` : '-');
   /* 명세 — 받는 칸 · 범위를 창으로(실거래부터, 2026-12-04 사용자) */
   /* 쓰는 화면 — 이 자료를 어느 화면이 쓰는지 빨간 글로(2026-12-04 사용자) */
   const dcUse = (j) => (j.use ? `<small class="dc-use">쓰는 화면 ${esc(j.use)}</small>` : '');
@@ -12536,7 +12539,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
   document.addEventListener('mouseover', (e) => {
     const el = e.target.closest(':is(.table-wrap, table) [data-tip]');
     if (!el || (el.hasAttribute('data-tip-trunc') && el.scrollWidth <= el.clientWidth)) { hideTipFloat(); return; }
-    tipFloat.textContent = el.dataset.tip;
+    tipFloat.textContent = el.dataset.tip; tipFloat.classList.toggle('multi', el.dataset.tip.includes('\n'));
     const r = el.getBoundingClientRect(); const w = tipFloat.offsetWidth; const h = tipFloat.offsetHeight;
     let ceiling = 0;
     document.querySelectorAll('.gnb, .subtabs, .toolbar-shell').forEach((bar) => { if (bar.hidden || !bar.offsetParent) return; const b = bar.getBoundingClientRect(); if (b.bottom <= r.top + 1) ceiling = Math.max(ceiling, b.bottom); });
