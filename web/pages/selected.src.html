@@ -9348,7 +9348,9 @@ span.cal-day.has { cursor: help; }
     const cur = agJobNow(st, busy);
     let rows = AG_SCHED.map((j) => {
       const last = agJobReport(rep, j);
-      const stop = last && /멈춤|실패/.test(String(last.t || ''));
+      /* 멈춤 칩 — 멈췄거나 한 곳도 못 받았을 때만. 일부만 실패면 완료 칩 + 보고 글 '완료 244곳 · 실패 1곳'(2026-12-05 사용자) */
+      const lt = last ? String(last.t || '') : '';
+      const stop = !!last && (/멈춤/.test(lt) || /완료 0곳/.test(lt) || (/실패/.test(lt) && !/완료 [\d,]+곳|새로|채움/.test(lt)));
       /* 칩은 같은 폭, 숫자 자리는 늘 비워 둔다 — 칩 · 숫자가 줄마다 같은 x(2026-12-04 사용자) */
       const g = cur === j.k ? agJobProg(j, st, pr) : '';
       const chip = (cur === j.k ? '<span class="dc-chip run">진행중</span>' : stop ? '<span class="dc-chip bad">멈춤</span>' : last && last.d === today ? '<span class="dc-chip ok">완료</span>' : '<span class="dc-chip wait">진행예정</span>')
