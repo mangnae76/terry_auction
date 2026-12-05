@@ -1059,7 +1059,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <tbody><tr v-for="r in dShown" :key="r.id"><td>{{ ymd(r.contractDate) }}</td><td>{{ areaTx(r.areaM2) }}</td><td :title="r.group"><b>{{ won(r.price) }}</b><small v-if="r.group === '월세'" class="smp-dl-mo">/{{ Math.round((r.monthly ?? 0) / 1e4) }}</small></td><td>{{ r.group === '월세' ? '-' : man(r.perPy) }}</td><td>{{ r.floorNo }}층 {{ hoShort(r).replace(/\s*중 추정$/, '') }}<small v-if="/중 추정$/.test(hoShort(r))">중 추정</small></td></tr></tbody>
           </table></div>
         </section>
-        <section v-if="aucOn" data-sec="nak" class="smp-d-body"><div class="smp-d-shr"><h4 class="smp-d-sh">경매결과</h4><b v-if="nakCards.length" class="smp-dcnt">{{ nakCards.length }}<small class="smp-unit">건</small></b><span v-if="nakCards.length" class="smp-nsum2"><span class="smp-opsk3">운영</span>낙찰 <b>{{ nakCards.length }}</b> → 매도 <b>{{ nakCards.filter((c) => c.sold).length }}</b> · 보유추정 <b>{{ nakCards.filter((c) => !c.sold).length }}</b></span><span v-else class="smp-nsum2 smp-nemp">이 건물 경매 기록 없음</span></div><!-- 낙찰 → 매도 · 보유추정은 제목 줄 오른쪽(2026-12-05 사용자) -->
+        <section v-if="aucOn" data-sec="nak" class="smp-d-body"><div class="smp-d-shr"><h4 class="smp-d-sh">경매결과</h4><b v-if="nakCards.length" class="smp-dcnt">{{ nakCards.length }}<small class="smp-unit">건</small></b><span v-if="nakCards.length" class="smp-nsum2"><span class="smp-opsk3">운영</span>낙찰 <b>{{ nakCards.length }}</b> → 매도 <b>{{ nakCards.filter((c) => c.sold).length }}</b> · 보유추정 <b>{{ nakCards.filter((c) => !c.sold).length }}</b></span><span v-else class="smp-nsum2 smp-nemp smp-dempty">이 건물 경매 기록 없음</span></div><!-- 낙찰 → 매도 · 보유추정은 제목 줄 오른쪽(2026-12-05 사용자) -->
           <template v-if="nakCards.length">
           <!-- 경매결과 표 — 실거래 표와 같은 칸 폭(매각일 · 면적 · 낙찰가 · 응찰 · 층호 = 계약일 · 면적 · 거래금액 · 평단가 · 층호), 사건마다 위 사건번호 · 보유 줄, 아래 감정가 · 최저가 · 등기일 줄 -->
           <div class="smp-lptw"><table class="smp-lpt smp-c5 smp-nkt">
@@ -1073,7 +1073,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           </table></div>
           </template>
         </section>
-        <section data-sec="bld" class="smp-d-body smp-d-end"><div class="smp-d-shr"><h4 class="smp-d-sh">건물</h4><span v-if="facts === 'loading'" class="smp-nsum2 smp-nemp">건축물대장을 불러오는 중입니다…</span><span v-else-if="!facts" class="smp-nsum2 smp-nemp">건축물 정보를 찾지 못했습니다.</span></div><!-- 없음 · 불러오는 중은 제목 오른쪽(2026-12-05 사용자) -->
+        <section data-sec="bld" class="smp-d-body smp-d-end"><div class="smp-d-shr"><h4 class="smp-d-sh">건물</h4><span v-if="facts === 'loading'" class="smp-nsum2 smp-nemp smp-dempty">건축물대장을 불러오는 중입니다…</span><span v-else-if="!facts" class="smp-nsum2 smp-nemp smp-dempty">건축물 정보를 찾지 못했습니다.</span></div><!-- 없음 · 불러오는 중은 제목 오른쪽(2026-12-05 사용자) -->
           <div v-if="facts && facts !== 'loading'" class="smp-lptw"><table class="smp-lpt smp-bldt"><tbody><tr v-for="r in bldRows" :key="r[0]"><th scope="row">{{ r[0] }}</th><td>{{ r[1] }}</td></tr></tbody></table></div>   <!-- 입지 · 실거래 표와 같은 꼴(2026-12-05 사용자 '통일') -->
           <!-- 선정물건이면 건물 칸 아래에 본건사진(2026-12-06 사용자 '건물 쪽 밑에') — 예전엔 탭 위 + 기타사진(올리기 · 붙여넣기 · 지우기는 손품조사 본건사진 함수 그대로) -->
           <div v-if="detEngine && detailJ && detailJ === String(E?.lot ?? '')" class="smp-d-photo smp-d-photo-in">
