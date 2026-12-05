@@ -5,7 +5,6 @@ import { apiPath } from './apiBase';
 import type { NearbyPlace } from './kakaoNearby';
 import { browserCacheGet, browserCachePut } from './browserCache';
 import { DAY, sharedCached } from './sharedCache';
-import { readCache } from './marketCache';
 
 const VWORLD_BASE = apiPath('/api-vworld');
 type Ring = number[][];
@@ -47,8 +46,6 @@ export const dongShapeOf = (lat: number, lng: number) => {
     return sharedCached<Array<{ lat: number; lng: number }>>({
       collection: 'vwDongShape', id: key, browserKey: `dongShape1_${key}`, browserTtl: 30 * DAY, dbTtl: 180 * DAY, ok: (v) => !!v && v.length >= 3,
       fetch: async () => {
-        const pre = await shapeFromSgg(lat, lng).catch(() => null);   // 미리 받은 시군구 경계에서 먼저(2026-12-05)
-        if (pre) return pre;
         const q = new URLSearchParams({ service: 'data', request: 'GetFeature', data: 'LT_C_ADEMD_INFO', geomFilter: `POINT(${lng} ${lat})`, format: 'json', size: '5', crs: 'EPSG:4326', geometry: 'true', attribute: 'true' });
         try {
           const res = await fetch(`${VWORLD_BASE}/req/data?${q.toString()}`);
@@ -93,28 +90,6 @@ export const dongsOfSgg = (lawd5: string): Promise<SggDong[]> => {
     return out ?? [];
   })());
   return sggMemo.get(lawd5)!;
-};
-
-/** 미리 받은 시군구 경계에서 이 점이 든 동 — GitHub 가 새벽에 시군구마다 읍면동 경계(vwSggDongs)와 시군구 테두리 표(vwSggIndex/all)를 받아 둔다
- *  (jobs/trade-nightly/preload.mjs, 2026-12-05). 테두리 안인 시군구만 열어 보고, 못 찾으면 null(그땐 브이월드에 바로 묻는다) */
-let sggIndex: Promise<Record<string, number[]> | null> | null = null;
-const inRing = (ring: Array<{ lat: number; lng: number }>, lat: number, lng: number) => {
-  let c = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
-    const a = ring[i]; const b = ring[j];
-    if ((a.lat > lat) !== (b.lat > lat) && lng < ((b.lng - a.lng) * (lat - a.lat)) / (b.lat - a.lat) + a.lng) c = !c;
-  }
-  return c;
-};
-const shapeFromSgg = async (lat: number, lng: number) => {
-  if (!sggIndex) sggIndex = readCache<Record<string, number[]>>('vwSggIndex', 'all', 400 * DAY).catch(() => null);
-  const idx = await sggIndex; if (!idx) { sggIndex = null; return null; }
-  const cands = Object.entries(idx).filter(([, b]) => b.length === 4 && lat >= b[0] && lng >= b[1] && lat <= b[2] && lng <= b[3]).map(([c]) => c);
-  for (const c of cands) {
-    const hit = (await dongsOfSgg(c).catch(() => [] as SggDong[])).find((d) => inRing(d.ring, lat, lng));
-    if (hit) return hit.ring;
-  }
-  return null;
 };
 
 /** 이 점이 들어 있는 필지의 경계(바깥 고리, 위경도) — 브이월드 연속지적도(LP_PA_CBND_BUBUN). 아파트 단지 테두리를 그린다(2026-11-11).

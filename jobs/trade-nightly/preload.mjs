@@ -3,6 +3,7 @@
 //   sgg    법정구역 목록 · 동 경계 — 시군구마다 읍면동 이름 · 코드 · 경계(cache_docs 'vwSggDongs'/시군구) + 시군구 테두리 표('vwSggIndex'/all). 90일 지난 곳만
 //   broker 부동산중개업 등록정보 — 시군구마다 사무소 목록('brokerOffices'/시군구). 6일 지난 곳만(화면 DB 기한 14일)
 //   kapt   아파트 단지 정보(K-apt) — 시군구마다 단지 목록 + 세대수 · 주차 · 승강기 · 사용승인일('kaptSgg'/시군구). 30일 지난 곳만, 단지 값은 180일마다
+// 12-05 첫 실행 — 브이월드(sgg · broker)는 GitHub(해외)에서 부르면 중계 서버 520 로 256곳 모두 실패(한국에선 200). 그 둘의 일 파일은 지우고 화면 볼 때만으로 되돌림. 지금 예약은 kapt 하나
 // 시군구 목록은 화면과 같은 src/services/regionCodes.ts(전국 256곳, 서울 · 인천 · 경기 먼저).
 // 브이월드는 열쇠가 중계 서버에만 있어 중계 서버로, K-apt 는 공공데이터 열쇠(DATA_GO_KR_KEY)로 바로 부른다(안 되면 중계 서버로).
 import { readFileSync } from 'node:fs';
