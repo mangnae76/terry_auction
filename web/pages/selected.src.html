@@ -9675,14 +9675,22 @@ span.cal-day.has { cursor: help; }
     const end = lines.filter((l) => /^끝 — /.test(l)).pop() || '';
     const fail = Number((/실패 (\d+)/.exec(end) || [])[1]) || 0;
     const quota = lines.some((l) => / — 오늘은 그만: /.test(l));
-    const why = crashWhy || (fail ? `실패 ${fail.toLocaleString('ko-KR')}건` : '') || (quota ? '호출 한도' : '') || (run && run.conclusion === 'failure' ? '실행 실패(GitHub)' : '');
+    const calls = Number(((/국토부 호출 ([\d,]+)/.exec(end) || [])[1] || '0').replace(/,/g, ''));
+    const temp = lines.some((l) => /^실패 .* (5\d\d|timeout|fetch failed)/i.test(l));   /* Supabase 503 등 잠깐 오류 */
+    const why = [crashWhy, fail ? `실패 ${fail.toLocaleString('ko-KR')}건${temp ? '(일시 오류)' : ''}` : '', calls >= 20000 ? '한 번 호출 상한 2만 번' : quota ? '호출 한도' : '', run && run.conclusion === 'failure' ? '실행 실패(GitHub)' : ''].filter(Boolean).join(' · ');
     return why ? { text: `멈춤 · ${why}`, short: why } : null;
   }
   function pdRow(j) {
     let chip = ''; let g = ''; let line = '-'; let tip = ''; let cls = '';
     if (j.file) {
       const s = pdState(j); const run = PD.run[j.k]; cls = s === 'run' ? 'is-run' : '';
-      chip = `<span class="dc-chip ${s}">${PD_CHIP[s]}</span>`;
+      /* 멈춤 칩 툴팁 — 마지막 실행 때 · 왜 멈췄나 · 다음(2026-12-05 사용자 '멈춤 설명을 툴팁으로'). 칩은 마지막 실행 결과다 */
+      const stp0 = s === 'bad' ? pdStop(j) : null;
+      const runAt = run ? `${agYmd(pdKst(run.start))} ${String(new Date(new Date(run.start).getTime() + 9 * 3600e3).toISOString()).slice(11, 16)}` : '';
+      const stt = stp0 ? stp0.text.replace(/^멈춤 · /, '').replace(/ · 다음 새벽 3시 이어서$/, '') : '보고에 멈춤 · 실패';
+      const nextTx = j.k === 'bld' ? '새벽 3시 남은 곳부터 이어서' : /상한|한도/.test(stt) ? '다음 실행 때 못 받은 달만 이어서' : '다음 실행 때 다시 받음';
+      const stopTip = s === 'bad' ? [runAt ? `마지막 실행  ${runAt}` : '', `왜  ${stt}`, `다음  ${nextTx}`].filter(Boolean).join('\n') : '';
+      chip = `<span class="dc-chip ${s}"${stopTip ? ` tabindex="0" data-tip="${esc(stopTip)}"` : ''}>${PD_CHIP[s]}</span>`;
       if (j.k === 'bld' && PD.bld && !(PD.bld.state && PD.bld.state.fullDone)) { const got = PD_SIDO.reduce((a, [sd]) => a + (PD.bld.got[sd] || 0), 0); g = `${Math.floor((got / 2731) * 100)}%`; }
       const lg = pdLogLine(j);
       const mins = run && run.start && run.end ? Math.max(0, Math.round((new Date(run.end) - new Date(run.start)) / 60000)) : 0;
