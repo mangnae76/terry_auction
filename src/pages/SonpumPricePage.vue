@@ -1205,7 +1205,7 @@ type CardSpec = { at: LatLng; html: () => string; onClick: () => void; pri: numb
 const cardSpecs = new Map<string, CardSpec>();
 /** 손품조사1 ① 입지 — 조건 거래가 없는 순위 빌라 박스(시안). 'sonRankCards' 로 받는다 */
 const extraSpecs = new Map<string, CardSpec>();
-const sonRankCards = inject<Ref<Array<{ jb: string; at: LatLng; name: string; rank: number; unitMan: number; priceWon: number; year?: number; areaM2?: number; pick: () => void }>> | null>('sonRankCards', null);
+const sonRankCards = inject<Ref<Array<{ jb: string; at: LatLng; name: string; rank: number; unitMan: number; priceWon: number; dealYear?: number; year?: number; areaM2?: number; pick: () => void }>> | null>('sonRankCards', null);
 /** 박스 한 판(mapView.cardLayer) — 박스를 하나씩 붙이면 하나마다 화면 모양 계산이 돌아 확대 한 번에 0.8초 멈췄다 */
 let cardLayer: CardLayer | null = null; let cardSig = ''; let cardKeysOn: string[] = [];
 let cardsFar = false;   // 박스를 안 그리는 축척(TM_CARD_LEVEL 초과)
@@ -1262,7 +1262,10 @@ const syncCards = () => {
   // 박스는 겹쳐도 빼거나 옮기지 않는다 — 다 자기 점 위에(2026-12-05 사용자 '그냥 다 보이게' · '점 위치에서 뜨면 되잖아')
   const keep = new Set(cand.map(([key]) => key));
   const specOf = (k: string) => (cardSpecs.get(k) ?? extraSpecs.get(k))!;
-  const list = [...keep].map((k) => ({ key: k, at: specOf(k).at, cls: specOf(k).cls, html: specOf(k).html(), z: k === f ? 2 : k === '__me' ? 1 : 0 }));
+  // 손품조사1 ① 입지 — 순위 박스 값은 목록과 같은 '최근 실거래 한 건'(12-03 결정 · 건물 줄은 평균이 아님). 예전엔 박스만 그 건물 거래 평균이라 목록 892만 · 박스 853만처럼 달랐다(2026-12-05)
+  const rc = new Map((rk && sonRankCards ? sonRankCards.value : []).map((x) => [x.jb, x]));
+  const htmlOf = (k: string) => { const sp = specOf(k); const x = k !== '__me' && sp.jb ? rc.get(sp.jb) : undefined; return x && x.unitMan ? bldCardHtml({ rank: x.rank, name: x.name, unitMan: x.unitMan, priceWon: x.priceWon, dealYear: x.dealYear, year: x.year, areaM2: x.areaM2 }) : sp.html(); };
+  const list = [...keep].map((k) => ({ key: k, at: specOf(k).at, cls: specOf(k).cls, html: htmlOf(k), z: k === f ? 2 : k === '__me' ? 1 : 0 }));
   // 끌기만 했으면(같은 박스 · 같은 글) 그대로 — 판이 지도와 같이 움직인다
   const sig = list.map((x) => `${x.key}|${x.z}|${x.html}`).join('\n');
   if (sig === cardSig) { if (props.shell) renderCombo(); return; }   // 손품조사1 — 지도가 옮겨진 뒤(고른 빌라로) 말풍선 자리도 다시(옮기기 전엔 왼쪽 판 밑이라 방향이 틀렸다)

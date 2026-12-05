@@ -369,7 +369,7 @@ provide('sonLocLines', sonLocLines);
 /** ① 입지 — 조건 거래가 없어 박스가 없는 순위 빌라도 지도에(입지 자료의 최근 매매로) */
 provide('sonRankCards', computed(() => (step.value !== 'loc' ? [] : locRows.value.filter((x) => !x.r.mine && x.rank && x.r.point).map((x) => {
   const d = lastSaleOf(x.r);
-  return { jb: String(x.r.jibun), at: x.r.point as { lat: number; lng: number }, name: String(x.r.name), rank: x.rank as number, unitMan: d ? Math.round(d.price / (d.areaM2 / PY) / 1e4) : 0, priceWon: d?.price ?? 0, year: yearOf(x.r) || undefined, areaM2: Number(x.r.area) || undefined, pick: () => pickLoc(x) };
+  return { jb: String(x.r.jibun), at: x.r.point as { lat: number; lng: number }, name: String(x.r.name), rank: x.rank as number, unitMan: d ? Math.round(d.price / (d.areaM2 / PY) / 1e4) : 0, priceWon: d?.price ?? 0, dealYear: d ? Number(String(d.contractDate).slice(0, 4)) || undefined : undefined, year: yearOf(x.r) || undefined, areaM2: Number(x.r.area) || undefined, pick: () => pickLoc(x) };
 }))));
 provide('sonCover', computed(() => (detailJ.value ? 894 : 494)));   // 지도를 가린 폭 — 고른 곳을 보이는 칸 가운데로
 /** 상세 '입지' 탭 ⓘ — 거리 점수 · 비율(손품조사 입지점수 계산 그대로, complexCompare · cmpDistScore) */
