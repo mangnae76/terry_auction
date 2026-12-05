@@ -49,7 +49,7 @@ export const bldCardHtml = (o: { rank?: number | null; name: string; kind?: stri
   const py = o.areaM2 && o.areaM2 > 0 ? `${Math.round(o.areaM2 / PY)}평` : '';
   // 빌라 이름 줄은 뺐다 — 지도 바탕에 이름이 이미 나온다(2026-12-03 사용자). 이름은 마우스를 올리면(title), 순위는 값 앞 동그라미
   if (o.nak) return `<div class="tm-card nak" title="${esc(o.name)} · 낙찰가">`
-    + `<div class="v">${valText(o.unitMan, o.priceWon)}</div>`
+    + `<div class="v${o.rank ? ' rk1' : ''}">${o.rank ? `<i class="rk">${o.rank}</i>` : ''}${valText(o.unitMan, o.priceWon)}</div>`   // 낙찰 박스도 입지 순위 번호(손품조사1, 2026-12-05)
     + `<div class="n">${esc(o.nak)}${py ? `<i></i><em class="py">${py}</em>` : ''}</div></div>`;   // '25.11 | 15평' — '낙찰' 글자는 뺐다(판이 좁다, 회색이 낙찰)
   return `<div class="tm-card${o.mine ? ' mine' : ''}${o.off ? ' off' : ''}" title="${esc(o.name)}">`
     + `<div class="v${o.rank ? ' rk1' : ''}">${o.rank ? `<i class="rk">${o.rank}</i>` : ''}${o.auc ? '<i class="auc" title="1년 안 낙찰"></i>' : ''}${valText(o.unitMan, o.priceWon)}</div>`

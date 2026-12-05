@@ -523,6 +523,21 @@ const aucWithDeals = ref(false);
 const sonHideDeals = computed(() => step.value === 'price' && pTab.value === 'auc' && !aucWithDeals.value);
 provide('sonHideDeals', sonHideDeals);
 const aucOn = computed(() => isOps.value && !!E.value?.aucOn);
+// 경매 물건도 입지 순위에(2026-12-05 사용자 '골든밸리도 순위에') — 지도에 뜬 낙찰 건물(매도 안 된 것)을 입지비교 후보에 더한다. 운영진만(낙찰 자료는 마이 수집 · 운영진 전용).
+// 법원 경매 취득은 거래신고 대상이 아니라 실거래에 안 나와, 실거래만 후보로 잡던 입지비교에서 빠졌다. 같은 건물에 실거래가 있으면 엔진이 겹쳐 넣지 않는다
+watch(() => {
+  const e = E.value; const X = detEngine.value; if (!e || !X) return '';
+  if (!aucOn.value) return '-';
+  const after = e.aucAfter as Map<number, { k: string }> | undefined;
+  const rows = ((e.aucRows ?? []) as Auc[]).filter((a) => a.lot && after?.get(a.i)?.k !== 'sell');
+  const by = new Map<string, Auc>(); rows.forEach((a) => { const w = by.get(a.lot); if (!w || a.ymd > w.ymd) by.set(a.lot, a); });
+  return JSON.stringify([String(e.region?.dong ?? ''), [...by.values()].map((a) => [a.lot, a.name, a.area, a.year || 0])]);
+}, (sig) => {
+  const X = detEngine.value; if (!X || !sig) return;
+  if (sig === '-') { X.cmpExtra = []; return; }
+  const [dong, list] = JSON.parse(sig) as [string, Array<[string, string, number, number]>];
+  X.cmpExtra = list.map(([lot, name, area, year]) => ({ jibun: lot, name: name || lot, umdNm: dong, area, jeonseAvg: 0, saleAvg: 0, deals: [], mine: false, buildYear: year, auc: true }));
+}, { immediate: true });
 type Auc = { i: number; cs: string; date: string; ymd: string; ap: number; low: number; pr: number; rate: number; fails: number; bids: number; area: number; year: number; floor: number; ho: string; lot: string; name: string };
 const aucList = computed(() => {
   const e = E.value; if (!e || !aucOn.value) return [] as Array<{ a: Auc; after: { k: string; r: PriceRow } | null }>;
@@ -828,7 +843,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <button v-for="x in locRows" :key="x.r.mine ? 'mine' : x.r.jibun" type="button" :class="['smp-llr', { 'smp-me': x.r.mine, 'smp-on': locPick === (x.r.mine ? 'mine' : x.r.jibun) }]" @click="pickLoc(x)">
               <span v-if="x.r.mine" class="smp-pin"><svg width="20" height="25" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /></svg><b>{{ x.rank ?? '' }}</b></span>
               <span v-else class="smp-rk">{{ x.rank ?? '-' }}</span>
-              <b class="smp-lnm">{{ x.r.name }}</b>
+              <b class="smp-lnm">{{ x.r.name }}<i v-if="x.r.auc" class="smp-lauc">경매</i></b>
               <b class="smp-lsc">{{ x.r.tot == null ? '-' : Math.round(x.r.tot) }}</b>
               <span>{{ areaTx(x.r.area) }}</span><span>{{ yearOf(x.r) ? `${yearOf(x.r)} / ${YEAR_NOW - yearOf(x.r) + 1}년차` : '-' }}</span><span>{{ elevTx(x.r) }}</span><span>{{ locFloor(x.r) }}</span>
               <b class="smp-lv">{{ locLast(x.r) }}</b>
@@ -1466,6 +1481,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-only-conc :deep(.son-conc-block) { display: block !important; }
 .smp-stitle { flex: none; display: flex; align-items: baseline; gap: 8px; height: 38px; padding: 5px 2px 8px; box-sizing: border-box; white-space: nowrap; border-bottom: 1px solid #eef1f6; }   /* 제목 아래 구분선(12-03 사용자) */
 .smp-stitle.smp-noline { border-bottom: 0; }
+.smp-lauc { margin-left: 4px; padding: 0 4px; border: 1px solid #e03131; border-radius: 3px; color: #e03131; font-size: 12px; font-weight: 700; font-style: normal; line-height: 15px; vertical-align: 1px; }   /* 입지비교 경매 물건 칩(운영진) */
 .smp-stitle.smp-st2 { height: auto; padding-top: 4px; padding-bottom: 0; }   /* 입지 두 묶음 제목(실사용자 · 입지비교 N곳) — 제목 글 → 상자 10px 로 같게, 세대구성 아래 가이드선 하나(2026-12-05 사용자) */   /* 입지비교 제목 아래 선은 뺌(2026-12-05 사용자) */
 .smp-stitle b { font-size: 15px; font-weight: 800; }
 .smp-stitle .smp-area { position: relative; top: 1px; font-size: 13px; font-weight: 700; color: #2b4fd8; }

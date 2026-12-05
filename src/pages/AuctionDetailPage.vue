@@ -5911,6 +5911,14 @@ watch(() => `${auction.value?.id ?? ''}|${auction.value?.demandSnap?.at ?? ''}`,
 // 거르기는 '저장하기'를 눌러야 저장본과 같이 DB 에 들어간다(바꾸는 즉시 적던 것은 뺐다, 2026-11-12 사용자)
 /** 단지 열쇠 — 동 · 지번(반경 범위에선 다른 동의 같은 지번이 있다). 선정물건은 'mine' */
 const cmpKeyOf = (c: { mine: boolean; umdNm: string; jibun: string }) => (c.mine ? 'mine' : `${c.umdNm}|${c.jibun}`);
+/** 입지비교에 더할 경매 물건(운영진 손품조사1이 지도에 뜬 낙찰 건물을 넣는다, 2026-12-05 사용자 '경매 물건도 순위 안에') — 실거래 후보와 같은 건물이면 넣지 않는다 */
+const cmpExtra = ref<CompareComplex[]>([]);
+const cmpWithExtra = (list: CompareComplex[]): CompareComplex[] => {
+  if (!cmpExtra.value.length) return list;
+  const have = new Set(list.map((c) => (c.mine ? `mine|${c.jibun}` : cmpKeyOf(c))));
+  const myJ = list.find((c) => c.mine)?.jibun ?? '';
+  return [...list, ...cmpExtra.value.filter((x) => x.jibun !== myJ && !have.has(cmpKeyOf(x)))];
+};
 // 면적 글 — 아파트는 공급면적 먼저, 괄호 안 전용은 숫자만('83.17㎡ (59.98)' · '25.2평 (18.1)'). 단위는 손품조사 탭 줄 단추(sonAreaUnit)
 // 단위는 고정카드 '↻ 평 / ↻ ㎡' 단추 하나(services/areaUnit) — 모든 탭이 같이 바뀐다
 const sonAreaUnit = areaUnit;
@@ -6009,7 +6017,7 @@ const cmpCandidatesNow = (range: CmpRange = cmpRange.value): CompareComplex[] =>
   // 선정물건 — 기간 안에 거래가 없어도 연식은 사용승인일로 채운다(실거래에서만 연식을 받아 '-'로 비던 것, 2026-11-12 사용자)
   const a = auction.value;
   const myYear = Number(String(a?.buildingHeader?.approvalDate || a?.approvalDate || surveyForm.value?.buildYear || '').slice(0, 4)) || 0;
-  return capped.map((c) => (c.mine ? { ...c, name: supName.value || c.name, buildYear: pickBuildYear(myYear, c.buildYear) } : c));   // 선정물건 — 사용승인일 먼저
+  return cmpWithExtra(capped.map((c) => (c.mine ? { ...c, name: supName.value || c.name, buildYear: pickBuildYear(myYear, c.buildYear) } : c)));   // 선정물건 — 사용승인일 먼저 · 경매 물건 더함
 };
 // 실거래 조회 지역에 좌표가 없으면 주소 좌표로 — 비어 있으면 반경(300m 등) 안 빌라가 하나도 안 잡혀 선정물건만 남았다(2026타경501308, 2026-12-05 사용자)
 const cmpMePt = computed(() => (supRegion.value?.lat ? { lat: supRegion.value.lat, lng: supRegion.value.lng } : myGeoPt.value));
@@ -6056,11 +6064,11 @@ const cmpTzFill = async (keys: string[]) => {
 const cmpSnapRows = computed(() => { const m = new Map<string, DemandSnapRow>(); if (cmpSnapOn.value) cmpSnap.value!.rows.forEach((r) => m.set(cmpKeyOf(r), r)); return m; });
 /** 거래 단추로 리스트까지 거른다 — 매매면 기간 안 매매(직거래 포함)가 있는 빌라 · 단지만, 전세면 전세가 있는 곳만. 선정물건은 늘(2026-11-12 사용자) */
 const cmpHasKind = (c: CompareComplex, k: '매매' | '전세') => c.deals.some((d) => (k === '전세' ? d.kind === '전세' : d.kind !== '전세' && d.kind !== '월세') && d.price > 0);
-const cmpList = computed<CompareComplex[]>(() => cmpListAll.value.filter((c) => c.mine || cmpHasKind(c, cmpKind.value)));
+const cmpList = computed<CompareComplex[]>(() => cmpListAll.value.filter((c) => c.mine || c.auc || cmpHasKind(c, cmpKind.value)));
 /** 거래 단추로 거르기 전 — 매매 · 전세 건수(거래 단추 옆 숫자)는 여기서 센다 */
 const cmpListAll = computed<CompareComplex[]>(() => {
   const r = cmpRange.value; const me = cmpMePt.value;
-  if (cmpSnapOn.value) return cmpSnap.value!.rows.map((r) => ({ jibun: r.jibun, name: r.name, umdNm: r.umdNm, area: r.area, jeonseAvg: r.jeonseAvg, saleAvg: r.saleAvg, mine: r.mine, buildYear: r.buildYear, deals: r.deals as unknown as CompareComplex['deals'] }));
+  if (cmpSnapOn.value) return cmpWithExtra(cmpSnap.value!.rows.map((r) => ({ jibun: r.jibun, name: r.name, umdNm: r.umdNm, area: r.area, jeonseAvg: r.jeonseAvg, saleAvg: r.saleAvg, mine: r.mine, buildYear: r.buildYear, deals: r.deals as unknown as CompareComplex['deals'] })));   // 저장본에도 경매 물건을 더한다
   if (!cmpQueried.value) return [];   // 조회하기 전 — 저장본이 없으면 빈 표
   const base = r === 'dong' ? cmpCandidates.value : cmpCandidates.value.filter((c) => {
     if (c.mine) return true;
@@ -6328,8 +6336,13 @@ const cmpPool = async <T,>(items: T[], n: number, run: number, fn: (x: T) => Pro
   let i = 0;
   await Promise.all(Array.from({ length: n }, async () => { while (i < items.length && run === cmpRun) { const x = items[i]; i += 1; await fn(x).catch(() => undefined); } }));
 };
-watch(() => `${cmpSnapOn.value}|${cmpQueried.value}|${cmpElevR.value}|${cmpRange.value}|${cmpCandidates.value.filter((c) => !c.mine).map((c) => cmpKeyOf(c)).join(',')}`, async () => {
+watch(() => `${cmpSnapOn.value}|${cmpQueried.value}|${cmpElevR.value}|${cmpRange.value}|${cmpCandidates.value.filter((c) => !c.mine).map((c) => cmpKeyOf(c)).join(',')}|${cmpExtra.value.map((c) => cmpKeyOf(c)).join(',')}`, async () => {
   const run = ++cmpRun;
+  if (cmpSnapOn.value && cmpQueried.value && cmpExtra.value.length && supRegion.value) {   // 저장본이어도 경매 물건은 좌표 · 주변시설을 받는다(저장본에 없음)
+    const ex = cmpExtra.value.filter((c) => !(cmpKeyOf(c) in cmpNearby.value));
+    await cmpPool(ex, 4, run, async (c) => { const nb = await complexNearbyOf(cmpAddr(c)).catch(() => null); if (run === cmpRun) { cmpNearby.value = { ...cmpNearby.value, [cmpKeyOf(c)]: nb }; if (nb) cmpPoints.value = { ...cmpPoints.value, [cmpKeyOf(c)]: { lat: nb.lat, lng: nb.lng } }; } });
+    return;
+  }
   if (cmpSnapOn.value || !cmpQueried.value) return;   // 저장본으로 그린다 · 조회하기 전엔 받지 않는다
   if (!cmpCandidates.value.some((c) => !c.mine)) return;
   // 처음 열 때 3초 쉬던 것은 뺐다 — 실거래 1년치를 받은 뒤에야 후보가 생겨 다른 조회와 겹치지 않는다(2026-11-12, 최대한 빨리)
@@ -7384,7 +7397,7 @@ const goBack = () => router.back();
 // ===== 손품조사1 — 보정 · 호가 · 결론 값을 결론 칸에(값만 읽는다, 'sonDetailEngine' 을 받은 화면에서만, 2026-12-03) =====
 const detailSink = inject<Ref<Record<string, unknown> | null> | null>('sonDetailEngine', null);
 if (detailSink) detailSink.value = reactive({ cmpUnitBase, totalAdj, cmpUnitClamp, sonConcMean, LOW_GROUPS, isOperator, repairMan, mktVal, lowKeyG, lowRowCountG, concVal,
-  cmpQMonths, cmpScopeMonths, cmpMonths, cmpQueryRun, cmpQBusy, cmpRange, cmpKind, cmpModeR, cmpSimR, cmpAreaR, cmpYearR, cmpFloorR, cmpFloorLvR, cmpElevR, cmpRows, cmpRankOf, cmpKeyOf, cmpConds, cmpLocW, cmpDistScore, selectedRoomType, ROOM_TYPES, whoTextOf, pickRoomType,
+  cmpQMonths, cmpScopeMonths, cmpMonths, cmpQueryRun, cmpQBusy, cmpRange, cmpKind, cmpModeR, cmpSimR, cmpAreaR, cmpYearR, cmpFloorR, cmpFloorLvR, cmpElevR, cmpRows, cmpRankOf, cmpKeyOf, cmpExtra, cmpConds, cmpLocW, cmpDistScore, selectedRoomType, ROOM_TYPES, whoTextOf, pickRoomType,
   ZONE_UNIT_ITEMS, unitGroupsView, INDIV_AUTO, autoMissing, indivAutoText, ZONE_GRADED, ZONE_GRADE, indivPicked, indivPick, indivPickOne, unitPickGroups, optText,
   rateTyped, indivRateNum, indivRateInput, resetIndivValue, zoneMatched, zoneCmpOf, pickZoneCmp, ZONE_CMP, rateIdOf, repairText, repairDefaultMan, indivValue, indivPickText,
   resetRates, zoneRateKeys, unitRateKeys, cmpBase, unitBasePick, pickUnitBase, cmpEok, unitAdjText, cmpUnitEst, cmpUnitFormula, cmpFloorZero, cmpFloorsText, sumVal, zoneApplied, pctText, zoneAdjSum, unitAdjSum,

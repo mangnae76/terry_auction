@@ -149,6 +149,8 @@ export type CompareComplex = {
   /** 건축년도(국토부 실거래의 건축년도 — 사용승인 해). 모르면 0 */
   buildYear: number;
   mine: boolean;
+  /** 경매 물건(운영진 손품조사1) — 실거래가 없어도 입지 순위에 넣는다. 법원 경매 취득은 거래신고 대상이 아니라 실거래에 안 나온다(2026-12-05) */
+  auc?: boolean;
 };
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
