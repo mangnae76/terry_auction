@@ -843,7 +843,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <button v-for="x in locRows" :key="x.r.mine ? 'mine' : x.r.jibun" type="button" :class="['smp-llr', { 'smp-me': x.r.mine, 'smp-on': locPick === (x.r.mine ? 'mine' : x.r.jibun) }]" @click="pickLoc(x)">
               <span v-if="x.r.mine" class="smp-pin"><svg width="20" height="25" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /></svg><b>{{ x.rank ?? '' }}</b></span>
               <span v-else class="smp-rk">{{ x.rank ?? '-' }}</span>
-              <b class="smp-lnm">{{ x.r.name }}<i v-if="x.r.auc" class="smp-lauc">경매</i></b>
+              <b class="smp-lnm"><span class="smp-lnmt">{{ x.r.name }}</span><i v-if="x.r.auc" class="smp-lauc">경매</i></b>
               <b class="smp-lsc">{{ x.r.tot == null ? '-' : Math.round(x.r.tot) }}</b>
               <span>{{ areaTx(x.r.area) }}</span><span>{{ yearOf(x.r) ? `${yearOf(x.r)} / ${YEAR_NOW - yearOf(x.r) + 1}년차` : '-' }}</span><span>{{ elevTx(x.r) }}</span><span>{{ locFloor(x.r) }}</span>
               <b class="smp-lv">{{ locLast(x.r) }}</b>
@@ -1072,7 +1072,6 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           <p v-if="facts === 'loading'" class="smp-msg">건축물대장을 불러오는 중입니다…</p>
           <p v-else-if="!facts" class="smp-msg">건축물대장을 찾지 못했습니다.</p>
           <div v-else class="smp-lptw"><table class="smp-lpt smp-bldt"><tbody><tr v-for="r in bldRows" :key="r[0]"><th scope="row">{{ r[0] }}</th><td><b>{{ r[1] }}</b></td></tr></tbody></table></div>   <!-- 입지 · 실거래 표와 같은 꼴(2026-12-05 사용자 '통일') -->
-          <small class="smp-msg">출처 건축HUB(건축물대장 표제부)</small>
         </section>
         </div>
       </aside>
@@ -1430,7 +1429,10 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-rk { justify-self: center; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #2b4fd8; color: #fff; font-size: 12px; font-weight: 800; line-height: 1; }
 .smp-pin { position: relative; justify-self: center; width: 20px; height: 25px; }
 .smp-pin b { position: absolute; left: 0; top: 3px; width: 20px; text-align: center; font-size: 12px; font-weight: 800; line-height: 14px; color: #fff; }
-.smp-lnm { text-align: left; font-size: 13px; color: #18213a; overflow: hidden; text-overflow: ellipsis; }
+.smp-lnm { display: flex; align-items: center; min-width: 0; text-align: left; font-size: 13px; color: #18213a; }
+.smp-lnmt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* 이름만 말줄임 — '경매' 칩은 잘리지 않게 밖에(2026-12-05 사용자 'ㄴ자 빨간 선') */
+.smp-lnm .smp-lauc { flex: none; }
+.smp-llr:last-child { border-radius: 0 0 7px 7px !important; }   /* 마지막 줄 — 고른 파란 테두리가 표 둥근 모서리에 잘리지 않게 */
 .smp-lsc { font-size: 13px; color: #18213a; }
 .smp-llr .smp-r, .smp-llh .smp-r { text-align: right; }
 .smp-llr b.smp-r, .smp-llr b.smp-lv { font-size: 13px; color: #18213a; }
