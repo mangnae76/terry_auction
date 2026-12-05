@@ -35,13 +35,14 @@
 - 1440·400 폭과 ?embed=1 에서 가로 넘침·스크립트 오류 없음, 체크리스트에 입력칸·저장 코드 없음.
 
 ## 5. 운영 배포
-- 사이트에는 매뉴얼 기반이 이미 들어 있다: predeploy 가 web/manual/*.html 을 dist/web/manual 로 복사, 콘텐츠 화면의 보기 팝업·HTML 표지·공유 아이콘·무료보기/유료보기. 새 매뉴얼은 파일 하나 추가 + 배포.
-- **Mac 에서 직접 실행 중일 때(VS Code Claude Code 등, 터미널 사용 가능)**: 저장소에서 `npm run build && npx --yes firebase-tools deploy --only hosting` 을 직접 실행한다(firebase 단독 명령은 없음). 실행 전 `git status` 로 앱 쪽(web/manual 밖)에 커밋 안 된 변경이 있으면 멈추고 사용자에게 묻는다.
+- 사이트에는 매뉴얼 기반이 이미 들어 있다: 콘텐츠 화면의 보기 팝업·HTML 표지·공유 아이콘·무료보기/유료보기. 새 매뉴얼은 web/manual 에 파일 하나 추가 + 매뉴얼 배포.
+- 매뉴얼은 개발 주소를 거치지 않고 운영에 바로 올린다. 단 **매뉴얼만**: `node scripts/manual-live-deploy.mjs` 가 지금 운영 판을 그대로 복사하고 web/manual/*.html 만 바꿔 끼운다(웹 코드는 빌드·배포하지 않음, 2026-12-05 개발·운영 분리). `--dry` 는 바뀌는 매뉴얼만 보여 줌.
+- `npm run build` · `firebase deploy --only hosting` 으로 매뉴얼을 올리지 않는다(확인 안 한 웹 변경이 운영에 섞인다).
+- **Mac 에서 직접 실행 중일 때(VS Code Claude Code 등, 터미널 사용 가능)**: 저장소에서 `node scripts/manual-live-deploy.mjs` 를 실행한다.
 - **원격(클라우드 세션, Mac 에 연결)일 때**: 자동 배포 에이전트(launchd `com.myturn.manual-deploy`, scripts/manual-deploy.sh)를 쓴다.
   1. 매뉴얼 파일을 쓴 뒤 저장소 `.manual-deploy/request` 에 새 값(예: `evict 2026-11-09T11:40+09:00`)을 쓴다(device_commit_files, /mnt/user-data/outputs 의 stagedPath).
-  2. Mac 이 빌드·배포하고 `.manual-deploy/log.txt` 에 request · start · commit · manuals · exit · end 를 남긴다(보통 1~3분).
+  2. Mac 이 매뉴얼만 운영에 올리고 `.manual-deploy/log.txt` 에 request · start · commit · manuals · exit · end 를 남긴다(보통 1~3분).
   3. log.txt 를 읽어 request 값이 같고 `exit: 0` 인지 확인.
-  - `blocked:` = 앱 쪽에 커밋 안 된 변경이 있어 멈춤. 목록을 보여 주고 묻는다(임의로 커밋·되돌리지 않음).
   - log 가 안 바뀌면 Mac 이 잠들었거나 에이전트 미설치. 설치는 한 번만: `bash ~/gitsource/terry_auction/scripts/setup-auto-deploy.sh`.
   - .vscode 폴더는 원격 파일 도구로 쓸 수 없다.
   - device_commit_files 는 같은 stagedPath 를 다시 쓰면 예전 내용이 들어갈 수 있다 → 매번 새 폴더(/mnt/user-data/outputs/u<시각>/)에 만들어 보내고, 크기·내용을 다시 확인한다.
