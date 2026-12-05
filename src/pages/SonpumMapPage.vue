@@ -866,7 +866,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <div class="smp-dm" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
               <div v-for="c in dmTop" :key="c.id" :class="['smp-dmc', { 'smp-lit': lit(c.id) }]" @mouseenter="dmLit = c.id" @mouseleave="dmLit = ''">
                 <span class="smp-dmh"><InfoTip float :rows="dmTipOf(c.id)" under="box" align="start">{{ c.k }}</InfoTip></span>
-                <template v-if="c.input"><input type="text" inputmode="numeric" :value="dmListings" placeholder="입력" aria-label="총 매물수" class="smp-dmin" @change="setListings"><button type="button" class="smp-nv" aria-label="네이버 부동산 매물 바로가기" @click="goNaverDong"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect width="16" height="16" rx="3" fill="#03c75a" /><path d="M4.5 4h2.3l2.6 3.9V4h2.1v8H9.2L6.6 8.1V12H4.5z" fill="#fff" /></svg>네이버매물</button></template>
+                <template v-if="c.input"><input type="text" inputmode="numeric" :value="dmListings" placeholder="입력" aria-label="총 매물수" class="smp-dmin" @change="setListings"><button type="button" class="smp-ab smp-n smp-nv2" title="네이버 부동산 매물" aria-label="네이버 부동산 매물" @click="goNaverDong">N</button></template>
                 <template v-else><b><small v-if="c.pre" class="smp-dmpre">{{ c.pre }}</small>{{ c.v }}<small>{{ c.u }}</small></b><span class="smp-dml">{{ c.line }}</span></template>
               </div>
               <!-- 경매비중 칸은 뺐다(2026-12-05 사용자) -->
@@ -883,8 +883,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 
         <!-- 단계 내용 — ④ 보정(시안 그대로) -->
         <section v-if="step === 'adj'" class="smp-card smp-body">
-          <div class="smp-stitle"><b>선정물건 호실 예상가</b><small>내 호실은 그보다 나은가?</small></div>
-          <div class="smp-desc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg><span>{{ descText }}</span></div>
+          <div class="smp-stitle smp-noline smp-st2"><b>선정물건 호실 예상가</b><small>내 호실은 그보다 나은가?</small></div>
+          <div class="smp-desc smp-desc-b"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg><span>{{ descText }}</span></div>
           <p v-if="!adjBase" class="smp-msg">보정 자료를 불러오는 중입니다…</p>
           <template v-else>
             <div class="smp-adj-base"><span class="smp-k">기준가</span><span class="smp-segg"><button v-for="o in adjBase.opts" :key="o.t" type="button" :class="{ 'smp-on': o.on }" @click="o.pick">{{ o.t }}</button></span><b>{{ adjBase.est }}</b></div>
@@ -916,8 +916,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         <div class="smp-hide"><div id="sonUnitSlot" /></div>
         <!-- 단계 내용 — ⑤ 호가(시안 그대로) -->
         <section v-if="step === 'ask'" class="smp-card smp-body">
-          <div class="smp-stitle"><b>호가매물 · 유선상담</b><small>지금 내놓은 값 · 부동산 말은?</small></div>
-          <div class="smp-desc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg><span>{{ descText }}</span></div>
+          <div class="smp-stitle smp-noline smp-st2"><b>호가매물 · 유선상담</b><small>지금 내놓은 값 · 부동산 말은?</small></div>
+          <div class="smp-desc smp-desc-b"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg><span>{{ descText }}</span></div>
           <p v-if="!askGroups.length" class="smp-msg">호가 자료를 불러오는 중입니다…</p>
           <div v-for="g in askGroups" :key="g.label" class="smp-ask-g">
             <div class="smp-ask-h"><span class="smp-ref">참고</span><b>{{ g.label }}</b><span class="smp-rowctl">행<button type="button" :disabled="!g.canMinus" @click="g.minus">−</button><button type="button" :disabled="!g.canPlus" @click="g.plus">＋</button></span></div>
@@ -937,8 +937,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         </section>
         <!-- 단계 내용 — ⑥ 결론(운영, 시안 그대로) -->
         <section v-if="step === 'conc'" class="smp-card smp-body">
-          <div class="smp-stitle"><b>시세결론</b><small>얼마에 팔 수 있나 — 급매가</small></div>
-          <div class="smp-desc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg><span>{{ descText }}</span></div>
+          <div class="smp-stitle smp-noline smp-st2"><b>시세결론</b><small>얼마에 팔 수 있나 — 급매가</small></div>
+          <div class="smp-desc smp-desc-b"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg><span>{{ descText }}</span></div>
           <div class="smp-cc">
             <span class="smp-cch" /><span class="smp-cch">구분</span><span class="smp-cch">조사가격</span><span class="smp-cch">평당가</span>
             <template v-for="r in concRows" :key="r.key">
@@ -961,7 +961,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <span class="smp-tabs"><button type="button" :class="{ 'smp-on': pTab === 'deal' }" @click="pTab = 'deal'">실거래가 <em>{{ rows.length }}</em></button><button v-if="aucOn" type="button" :class="{ 'smp-on': pTab === 'auc' }" @click="pTab = 'auc'">경매결과 <em>{{ aucList.length }}</em><span class="smp-opsk3">운영</span></button></span>
             <button type="button" class="smp-tbl-btn" aria-label="표로 보기" @click="openTable('deal')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 10v10" /></svg>표</button>
           </div>
-          <div class="smp-desc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg><span>{{ descText }}</span></div>
+          <div class="smp-desc smp-desc-b"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg><span>{{ descText }}</span></div>
           <template v-if="pTab === 'auc' && aucOn">
             <div class="smp-asum"><span>낙찰 <b>{{ aucSum.n }}</b></span><span class="smp-sub">→</span><span><i class="smp-ds" />매도 <b>{{ aucSum.sold }}</b></span><span><i class="smp-dh" />보유추정 <b>{{ aucSum.hold }}</b></span><span class="smp-asr">낙찰가율 <b>{{ aucSum.rate ? `${aucSum.rate.toFixed(1)}%` : '-' }}</b> · 응찰 <b>{{ aucSum.bids ? `${aucSum.bids}명` : '-' }}</b> · <b>{{ aucSum.fails }}</b></span></div>
             <label class="smp-with"><input v-model="aucWithDeals" type="checkbox">실거래 같이 보기<span>(지도에 실거래 박스도)</span></label>
@@ -1633,6 +1633,8 @@ tr.smp-off { opacity: .45; }
 .smp-links { display: inline-flex; gap: 3px; }
 .smp-ab { width: 22px; height: 22px; padding: 0; border: 1px solid #dde3ee; border-radius: 6px; background: #fff; font-family: inherit; font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer; }
 .smp-ab.smp-n { color: #03a94d; } .smp-ab.smp-p { color: #2f5bea; }
+.smp-dmc .smp-nv2 { margin-top: 4px; }   /* 총 매물수 — 호가 칸과 같은 N 아이콘만(2026-12-06 사용자) */
+.smp-stitle.smp-st2 + .smp-desc-b { margin-top: 4px; }   /* 제목 → 설명 상자 10px — 모든 단계 같은 자리(딸깍 없게) */
 /* '비교 임장경로에 추가' — 손품조사 시세분석과 같은 둥근 단추(.smp 단추 초기화가 모서리 · 여백 · 그림자를 지웠다, 2026-12-05 사용자) */
 .smp :deep(.add-btn) { border-radius: 8px; padding: 0 14px; box-shadow: 0 2px 8px rgba(17, 24, 39, .2); }
 .smp :deep(.add-btn.done) { box-shadow: inset 0 0 0 1px #cfe9d8, 0 2px 8px rgba(17, 24, 39, .12); }
