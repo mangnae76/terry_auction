@@ -29,7 +29,8 @@ import { confirmedMarkOf } from '../services/confirmedPlan';
 import {
   FIELD_CHECKLIST, FIELD_EXTERIOR_CHECKS, FIELD_INTERIOR_CHECKS, FIELD_MANAGE_CHECKS, FIELD_SAFETY_CHECKS, FIELD_COMFORT_CHECKS,
 } from '../services/fieldChecklist';
-import { getBuildingFacts } from '../services/buildingFacts';
+import { bCode10Of, bundleFacts, getBuildingFacts } from '../services/buildingFacts';
+import { pickBuildYear } from '../services/buildYearRule';
 import { kaptFactsOf, kaptParkPerHome, type KaptFacts } from '../services/kaptApi';
 import { loadBuildingFacts } from '../services/buildingGroup';
 import { complexNameOf, totalParkingOf } from '../services/aptComplex';
@@ -5991,6 +5992,7 @@ const cmpCandidatesNow = (range: CmpRange = cmpRange.value): CompareComplex[] =>
   const fsrc = cmpFloorR.value === 'same' && cmpMyFloor.value ? src.filter((d) => flNo(d) === cmpMyFloor.value)
     : lv ? src.filter((d) => (lv >= 5 ? flNo(d) >= 5 : flNo(d) === lv)) : src;
   const list = complexesOf(fsrc, myArea, myJibun, cmpFrom.value, cmpTol.value, supRegion.value?.dong ?? '', { lo: cmpArea2.value[0], hi: cmpArea2.value[1] })
+    .map((c) => { const y = pickBuildYear(cmpBldYears.value[`${cmpSquash(c.umdNm)}|${c.jibun}`], c.buildYear); return y && y !== c.buildYear ? { ...c, buildYear: y } : c; })   // 연식 한 규칙 — 건축물대장 먼저(2026-12-05)
     .filter((c) => c.mine || !c.buildYear || (c.buildYear >= ylo && c.buildYear <= yhi));   // 건축 막대 — 연도를 모르는 건물은 남긴다(시세분석과 같게)
   if (!list.some((c) => c.mine)) list.push({ jibun: myJibun, name: supName.value, umdNm: supRegion.value?.dong ?? '', area: myArea, jeonseAvg: 0, saleAvg: 0, deals: [], mine: true, buildYear: 0 });
   // 빌라 — 건물이 많아 주변시설을 다 찾으면 무거워진다. 거래가 많은 건물부터 50곳까지(선정물건은 늘)
@@ -6005,8 +6007,10 @@ const cmpCandidatesNow = (range: CmpRange = cmpRange.value): CompareComplex[] =>
   // 선정물건 — 기간 안에 거래가 없어도 연식은 사용승인일로 채운다(실거래에서만 연식을 받아 '-'로 비던 것, 2026-11-12 사용자)
   const a = auction.value;
   const myYear = Number(String(a?.buildingHeader?.approvalDate || a?.approvalDate || surveyForm.value?.buildYear || '').slice(0, 4)) || 0;
-  return capped.map((c) => (c.mine ? { ...c, name: supName.value || c.name, buildYear: c.buildYear || myYear } : c));
+  return capped.map((c) => (c.mine ? { ...c, name: supName.value || c.name, buildYear: pickBuildYear(myYear, c.buildYear) } : c));   // 선정물건 — 사용승인일 먼저
 };
+/** 입지비교 건물 연식 — 건축물대장 동 묶음(umd|지번 → 사용승인 연도). 연식 한 규칙(buildYearRule) */
+const cmpBldYears = ref<Record<string, number>>({});
 // 실거래 조회 지역에 좌표가 없으면 주소 좌표로 — 비어 있으면 반경(300m 등) 안 빌라가 하나도 안 잡혀 선정물건만 남았다(2026타경501308, 2026-12-05 사용자)
 const cmpMePt = computed(() => (supRegion.value?.lat ? { lat: supRegion.value.lat, lng: supRegion.value.lng } : myGeoPt.value));
 /** 반경 범위면 좌표를 아는 단지 중 반경 안만 */
@@ -6053,6 +6057,21 @@ const cmpSnapRows = computed(() => { const m = new Map<string, DemandSnapRow>();
 /** 거래 단추로 리스트까지 거른다 — 매매면 기간 안 매매(직거래 포함)가 있는 빌라 · 단지만, 전세면 전세가 있는 곳만. 선정물건은 늘(2026-11-12 사용자) */
 const cmpHasKind = (c: CompareComplex, k: '매매' | '전세') => c.deals.some((d) => (k === '전세' ? d.kind === '전세' : d.kind !== '전세' && d.kind !== '월세') && d.price > 0);
 const cmpList = computed<CompareComplex[]>(() => cmpListAll.value.filter((c) => c.mine || cmpHasKind(c, cmpKind.value)));
+// 입지비교 건물마다 건축물대장 연식 채우기(cmpBldYears) — cmpList 뒤에 둔다(처음 부를 때 아직 없으면 멈춘다)
+const cmpUmdCode = new Map<string, Promise<string>>();
+watch(() => cmpList.value.filter((c) => !c.mine).map((c) => `${cmpSquash(c.umdNm)}|${c.jibun}`).join(','), async (sig) => {
+  const r = supRegion.value; if (!r || !sig) return;
+  const lots = cmpList.value.filter((x) => !x.mine && x.jibun && !(`${cmpSquash(x.umdNm)}|${x.jibun}` in cmpBldYears.value));
+  if (!lots.length) return;
+  const add: Record<string, number> = {};
+  await Promise.all(lots.slice(0, 400).map(async (x) => {
+    let p = cmpUmdCode.get(x.umdNm); if (!p) { p = bCode10Of([r.sido, r.sigungu, x.umdNm, x.jibun].filter(Boolean).join(' ')).catch(() => ''); cmpUmdCode.set(x.umdNm, p); }
+    const code = await p; if (!code) return;
+    const f = await bundleFacts(code, x.jibun).catch(() => undefined);
+    add[`${cmpSquash(x.umdNm)}|${x.jibun}`] = f && f.year ? f.year : 0;
+  }));
+  cmpBldYears.value = { ...cmpBldYears.value, ...add };
+}, { immediate: true });
 /** 거래 단추로 거르기 전 — 매매 · 전세 건수(거래 단추 옆 숫자)는 여기서 센다 */
 const cmpListAll = computed<CompareComplex[]>(() => {
   const r = cmpRange.value; const me = cmpMePt.value;
