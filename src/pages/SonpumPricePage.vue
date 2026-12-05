@@ -1481,6 +1481,7 @@ const drawMap = () => {
     const lp = live.map((r) => r.price); const lo = Math.min(...lp); const hi = Math.max(...lp);
     const range = lo === hi ? eok(lo) : `${n0(lo)}~${eok(hi)}`;
     if (mkV.value && props.aucTab && aucRes.value !== '실거래포함') return;
+    if (mkV.value && props.shell && sonHideDeals?.value) return;   // 손품조사1 경매결과 탭(실거래 같이 보기 끔) — 실거래 점도 찍지 않는다. 박스만 숨기고 점은 남아 경매결과에 없는 파란 점이 보였다(2026-12-06)
     if (mkV.value) {
       // 시세예측 빌라(시안 v7) — 평소엔 점만, 누르면 말풍선(꼬리 · X). 고른 점은 조금 커지고 고리가 깜빡인다
       // 건물(필지) 하나에 점 · 박스 하나(2026-12-05 시안 '건물 박스') — 동마다 나눠 찍던 것은 낙찰분석 탭에만 남긴다
