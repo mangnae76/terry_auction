@@ -341,7 +341,7 @@ const lastSaleOf = (r: any): LocDeal | null => {
 const locLast = (r: any) => { const d = lastSaleOf(r); if (!d) return '거래없음'; return tmVal.value === 'price' ? won(d.price) : man(d.price / (d.areaM2 / PY)); };
 /** 최근 매매가의 층(목록 '층' 칸) — 값과 같은 거래 */
 const locFloor = (r: any) => { const n = Number(String(lastSaleOf(r)?.floor ?? '').replace(/[^\d-]/g, '')); return n ? `${n}층` : '-'; };
-const locHead = computed(() => (tmVal.value === 'price' ? `최근 ${kindNow.value}가` : `${kindNow.value} 평단가`));
+const locHead = computed(() => '최근실거래');   // 말머리(2026-12-05 사용자 '최근 실거래로') — 값은 그 빌라 최근 실거래 한 건(실거래가 · 평단가 단추 따라)
 const elevTx = (r: any) => { const v = E.value?.elevs?.[r.mine ? E.value?.lot : r.jibun]; return v == null ? '-' : v > 0 ? '있음' : '없음'; };   // ○ · ✕ 대신 글로(2026-12-05 사용자)
 /** 연식 — 선정물건은 입지비교 줄에 없으면 실거래 엔진의 사용승인 연도 */
 const yearOf = (r: any): number => Number(r.buildYear) || (r.mine ? Number(E.value?.me?.year) || 0 : 0);
@@ -793,6 +793,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           <div class="smp-who"><span v-if="room" ref="whoEl" :class="['smp-whog', { 'smp-tight': whoTight }]"><span class="smp-whok">세대구성</span><span class="smp-whov">{{ whoTight ? tightTx(locWho) : locWho }}</span><i class="smp-whosep" aria-hidden="true" /><span class="smp-whok">입지조건</span><span class="smp-whov">{{ whoTight ? tightTx(locConds) : locConds }}</span></span><span v-else class="smp-whok">위 필터 '방수'를 고르면 세대구성 · 입지조건이 나옵니다</span></div>
           <p v-if="!detEngine || locBusy" class="smp-msg">입지 자료를 불러오는 중입니다…</p>
           <template v-if="detEngine && !locBusy">
+            <div class="smp-llt"><!-- 표 꼴(2026-12-05 사용자 '박스 말고 표 형식') — 머리 줄 + 줄마다 가는 선, 네 모서리 8px -->
             <div class="smp-llh"><span>순위</span><span class="smp-l">빌라</span><span>입지점수</span><span>면적</span><span>연식</span><span>엘베</span><span>층</span><span class="smp-r">{{ locHead }}</span></div>
             <button v-for="x in locRows" :key="x.r.mine ? 'mine' : x.r.jibun" type="button" :class="['smp-llr', { 'smp-me': x.r.mine, 'smp-on': locPick === (x.r.mine ? 'mine' : x.r.jibun) }]" @click="pickLoc(x)">
               <span v-if="x.r.mine" class="smp-pin"><svg width="20" height="25" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /></svg><b>{{ x.rank ?? '' }}</b></span>
@@ -802,6 +803,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
               <span>{{ areaTx(x.r.area) }}</span><span>{{ yearOf(x.r) ? `${yearOf(x.r)} / ${YEAR_NOW - yearOf(x.r) + 1}년차` : '-' }}</span><span>{{ elevTx(x.r) }}</span><span>{{ locFloor(x.r) }}</span>
               <b class="smp-lv">{{ locLast(x.r) }}</b>
             </button>
+            </div>
             <p v-if="!locRows.length" class="smp-msg">{{ room ? '비교할 빌라를 찾는 중입니다…' : '방수를 고르면 입지 순위가 나옵니다.' }}</p>
           </template>
         </section>
@@ -1345,8 +1347,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-adj-res { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .smp-adj-res > div { background: #f6f8fb; border-radius: 8px; padding: 8px; text-align: center; }
 .smp-adj-res small { font-size: 12px; color: #6b7280; } .smp-adj-res b { display: block; font-size: 15px; font-weight: 800; }
-.smp-who { flex: none; min-height: 32px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0; font-size: 13px; white-space: nowrap; overflow: hidden; }   /* 아래 목록 상자 왼쪽 · 오른쪽 끝과 같은 폭(12-03 사용자) */
-.smp-whok { flex: none; color: #6b7280; font-weight: 700; }   /* 예전 손품조사(.cmp-persona .k) 색 그대로 */
+.smp-who { flex: none; min-height: 40px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-top: 1px solid #dde3ee; border-bottom: 1px solid #dde3ee; font-size: 13px; white-space: nowrap; overflow: hidden; }   /* 아래 목록 상자 왼쪽 · 오른쪽 끝과 같은 폭(12-03 사용자) */
+.smp-whok { flex: none; color: #18213a; font-weight: 800; }   /* 예전 손품조사(.cmp-persona .k) 색 그대로 */
 .smp-whog { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .smp-whov { min-width: 0; height: 28px; display: inline-flex; align-items: center; padding: 0 8px; box-sizing: border-box; border-radius: 6px; background: #f3f5f9; color: #111827; font-weight: 700; letter-spacing: -.3px; overflow: hidden; text-overflow: ellipsis; }   /* 예전 손품조사(.cmp-persona .val) 그대로 */
 .smp-whog.smp-tight .smp-whov { font-size: 12px; padding: 0 5px; letter-spacing: -.4px; }
@@ -1356,11 +1358,15 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-evid { flex: none; height: 18px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #374151; white-space: nowrap; overflow: hidden; }
 .smp-evk { flex: none; height: 18px; padding: 0 5px; border-radius: 4px; background: #eaf1ff; color: #2b6df3; font-weight: 700; display: inline-flex; align-items: center; }
 .smp-llh, .smp-llr { display: grid; grid-template-columns: 24px minmax(0, 1fr) 46px 50px 80px 26px 30px 72px; column-gap: 4px; align-items: center; padding: 0 10px 0 8px; white-space: nowrap; }
-.smp-llh { flex: none; height: 22px; font-size: 12px; color: #6b7280; }
+.smp-llt { flex: none; display: flex; flex-direction: column; border: 1px solid #dde3ee; border-radius: 8px; overflow: hidden; background: #fff; }
+.smp-llt:has(.smp-llr) .smp-llh { border-bottom: 1px solid #dde3ee; }
+.smp-llh { flex: none; height: 30px; font-size: 12px; font-weight: 700; color: #4b5563; background: #f3f5f9; }
 .smp-llh span { text-align: center; }
-.smp-llr { flex: none; width: 100%; height: 38px; box-sizing: border-box; border: 1px solid #e3e8f0 !important; border-radius: 9px !important; background: #f7f9fc; font-family: inherit; font-size: 12px; color: #374151; text-align: center; cursor: pointer; font-variant-numeric: tabular-nums; }
-.smp-llr.smp-me { background: #fff3f3; border-color: #f5c2c2 !important; }
-.smp-llr.smp-on { border-color: #2b6df3 !important; }
+.smp-llr { flex: none; width: 100%; height: 38px; box-sizing: border-box; border: 0 !important; border-bottom: 1px solid #e9edf4 !important; border-radius: 0 !important; background: #fff; font-family: inherit; font-size: 12px; color: #374151; text-align: center; cursor: pointer; font-variant-numeric: tabular-nums; }
+.smp-llr:last-child { border-bottom: 0 !important; }
+.smp-llr:hover { background: #f7f9fc; }
+.smp-llr.smp-me { background: #fff3f3; }
+.smp-llr.smp-on { box-shadow: inset 0 0 0 1.5px #2b6df3; }   /* 고른 줄 — 줄 안쪽 파란 테두리(표 선은 그대로) */
 .smp-rk { justify-self: center; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #2b4fd8; color: #fff; font-size: 12px; font-weight: 800; line-height: 1; }
 .smp-pin { position: relative; justify-self: center; width: 20px; height: 25px; }
 .smp-pin b { position: absolute; left: 0; top: 3px; width: 20px; text-align: center; font-size: 12px; font-weight: 800; line-height: 14px; color: #fff; }
