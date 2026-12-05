@@ -197,10 +197,15 @@ const KIND_DOT: Record<string, string> = { 매매: '#2b6df3', 전세: '#e8590c',
 /** 층 · 호 칸의 호 — 대장 동 이름이 빌라 이름이면('무지개마을동' · '해오름동') 빼고 호만. 'A동' · '101동' · 'A·B동'처럼 짧은 동 표시는 남긴다(2026-12-06 사용자 '층호만') */
 const hoTrim = (t: string) => String(t ?? '').split(/\s+/).filter((w) => !/동$/.test(w) || /^([0-9A-Za-z가-힣]{1,2}|[0-9]+|[A-Za-z0-9·,]+)동$/.test(w)).join(' ');
 /** 시세 목록 층 · 호 칸 — 호만(동 · '중 추정' 빼고), 넘치면 말줄임. 전체는 올리면 보인다(2026-12-06 사용자) */
-const hoList = (r: PriceRow) => hoOf(r).split(/\s+/).filter((w) => !/동$/.test(w)).join(' ').replace(/\s*중 추정$/, '') || '모름';
+/** 동이 여럿인 건물인가 — 건축물대장 호실 목록의 동 수(한 동이면 동은 안 쓴다, 2026-12-06 사용자) */
+const dongMulti = (j: string) => new Set((((E.value?.units ?? {}) as Record<string, Array<{ dong?: string }>>)[j] ?? []).map((u) => String(u.dong ?? '').trim()).filter(Boolean)).size > 1;
+/** '디자인빌A동' → 'A동', '101동' · '가동' 그대로 */
+const shortDong = (w: string) => (w.length > 4 ? (/([A-Za-z0-9]+동)$/.exec(w)?.[1] ?? w) : w);
+const hoKeep = (j: string, t: string) => { const multi = dongMulti(j); return t.split(/\s+/).map((w) => (/동$/.test(w) ? (multi ? shortDong(w) : '') : w)).filter(Boolean).join(' '); };
+const hoList = (r: PriceRow) => hoKeep(String(r.jibun), hoOf(r)).replace(/\s*중 추정$/, '') || '모름';
 const hoOf = (r: PriceRow) => (E.value?.hoCand ? hoTrim(String(E.value.hoCand(r) || '')) : '');
 /** 상세 판 호 — 이미 제목에 건물이 있으니 '상이파크빌동 303호' · '3동 503호'의 앞 동 이름은 뗀다. 모르면 '모름' */
-const hoShort = (r: PriceRow) => hoOf(r).replace(/^\S+동\s+(?=\S*호)/, '') || '모름';
+const hoShort = (r: PriceRow) => hoKeep(String(r.jibun), hoOf(r)) || '모름';   // 동이 여럿이면 동도
 const valOf = (r: PriceRow) => (tmVal.value === 'price' ? (r.group === '월세' ? `${won(r.price)}/${Math.round((r.monthly ?? 0) / 1e4)}` : won(r.price)) : `${man(r.perPy)}`);
 const valHead = computed(() => (tmVal.value === 'price' ? (kindNow.value === '월세' ? '보증금/월세' : '거래금액') : '전용단가'));   // 매매가 대신 거래금액(2026-12-05 결정)   // 칸이 좁아 거래 종류는 빼고(설명 줄에 있음)
 const pickedJ = ref('');
@@ -578,6 +583,8 @@ watch(() => {
 type Auc = { i: number; cs: string; date: string; ymd: string; ap: number; low: number; pr: number; rate: number; fails: number; bids: number; area: number; year: number; floor: number; ho: string; lot: string; name: string };
 /** 선정물건 자기 사건 낙찰(경매결과 목록에 있으면) — 위 고정 줄에 실제 값으로 */
 const myAuc = computed(() => aucList.value.find((x) => x.a.lot === String(E.value?.lot ?? '')) ?? null);
+/** 낙찰 동 — 소재지에서 지번 뒤 '○○동'(동이 여럿인 건물만) */
+const aucDong = (a: { lot: string; addr?: string }) => { if (!dongMulti(a.lot)) return ''; const t = String(a.addr ?? ''); const i = t.indexOf(a.lot); const m = /(\S+동)(?=\s|$)/.exec(i >= 0 ? t.slice(i + a.lot.length) : ''); return m ? shortDong(m[1]) : ''; };
 const aucList = computed(() => {
   const e = E.value; if (!e || !aucOn.value) return [] as Array<{ a: Auc; after: { k: string; r: PriceRow } | null }>;
   const m = e.aucAfter as Map<number, { k: string; r: PriceRow }>;
@@ -613,7 +620,7 @@ const nakCards = computed(() => nakSrc.value.map((x) => {
     short: sold && r ? `${moBetween(x.a.ymd, r.contractDate)}개월 · ${r.price >= x.a.pr ? '+' : '−'}${Math.abs((r.price / x.a.pr - 1) * 100).toFixed(1)}%` : `${held}개월`, on: aucPick.value === x.a.i,
     // 경매결과 표(2026-12-05 사용자) — 매각일 · 면적 · 낙찰가 · 낙찰가율 · 층호 + 사건번호 | 응찰 · 감정가 · 최저가(차수) · 매각결정기일. 매각결정기일(매각허가결정 날)은 받는 자료에 없어 '-'(추정 안 함)
     cs: x.a.cs, day: `${x.a.ymd.slice(2, 4)}.${x.a.ymd.slice(4, 6)}.${x.a.ymd.slice(6, 8)}`, area: areaTx(x.a.area), pr: won(x.a.pr), rate: `${x.a.rate.toFixed(1)}%`, bids: `${x.a.bids}명`,
-    fh: [x.a.floor ? `${x.a.floor}층` : '', x.a.ho ? `${String(x.a.ho).replace(/호$/, '')}호` : ''].filter(Boolean).join(' ') || '-', ap: won(x.a.ap), low: `${won(x.a.low)} (${x.a.fails + 1}차)` };
+    fh: [aucDong(x.a), x.a.floor ? `${x.a.floor}층` : '', x.a.ho ? `${String(x.a.ho).replace(/호$/, '')}호` : ''].filter(Boolean).join(' ') || '-', ap: won(x.a.ap), low: `${won(x.a.low)} (${x.a.fails + 1}차)` };
 }));
 
 // ===== 결론 칸 — 윗줄 3칸 고정, 아랫줄은 단계 숫자 =====
@@ -1003,7 +1010,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <div :class="['smp-alr', 'smp-me', { 'smp-on': myAuc && aucPick === myAuc.a.i }]" @click="myAuc ? pickAuc(myAuc) : pickMe()"><svg width="20" height="24" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg><b class="smp-nm">{{ [myName, myFlHo].filter(Boolean).join(' ') }}</b><template v-if="myAuc"><span>{{ myAuc.a.date.slice(2) }}</span><span>{{ myAuc.a.rate.toFixed(1) }}%</span><span :class="myAuc.after?.k === 'sell' ? 'smp-st-s' : 'smp-st-h'">{{ myAuc.after?.k === 'sell' ? '매도' : '보유' }}</span><b class="smp-r smp-red">{{ won(myAuc.a.pr) }}</b></template><template v-else><span class="smp-red">입찰</span><span>-</span><span>-</span><b class="smp-r smp-red">{{ String(auction.eventDate || '').slice(2, 10).replace(/-/g, '.') }}</b></template></div><!-- 선정물건 — 이미 낙찰됐으면 실제 매각일 · 낙찰가율 · 현황 · 낙찰가, 아직이면 입찰 날짜(2026-12-06 사용자) -->
             <button v-for="x in aucList" :key="x.a.i" type="button" :class="['smp-alr', { 'smp-on': aucPick === x.a.i }]" @click="pickAuc(x)">
               <i :class="x.after?.k === 'sell' ? 'smp-ds' : 'smp-dh'" />
-              <b class="smp-nm">{{ [bldNameOf(x.a.lot, x.a.name), x.a.ho ? `${x.a.ho}호` : ''].filter(Boolean).join(' ') }}</b>
+              <b class="smp-nm">{{ [bldNameOf(x.a.lot, x.a.name), aucDong(x.a), x.a.ho ? `${x.a.ho}호` : ''].filter(Boolean).join(' ') }}</b>
               <span>{{ x.a.date.slice(2) }}</span><span>{{ x.a.rate.toFixed(1) }}%</span>
               <span :class="x.after?.k === 'sell' ? 'smp-st-s' : 'smp-st-h'">{{ x.after?.k === 'sell' ? '매도' : '보유' }}</span>
               <b class="smp-r">{{ won(x.a.pr) }}</b>
@@ -1347,7 +1354,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-asr { margin-left: auto; font-size: 12px; color: #374151; }
 .smp-ds { width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; background: #e03131; display: inline-block; }   /* 매도 · 보유추정 같은 크기로 키움(2026-12-06 사용자) */
 .smp-dh { width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #e03131; background: #fff; display: inline-block; }   /* 보유추정 — 매도 점과 같은 10px(테두리 포함) */
-.smp-alh, .smp-alr { display: grid; grid-template-columns: 22px minmax(0, 1fr) 56px 50px 40px 82px; column-gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
+.smp-alh, .smp-alr { display: grid; grid-template-columns: 22px minmax(0, 1fr) 52px 46px 34px 82px; column-gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
 .smp-alh { flex: none; height: 22px; font-size: 12px; color: #6b7280; } .smp-alh span { text-align: center; } .smp-alh .smp-r { text-align: right; }
 .smp-alr { flex: none; width: 100%; height: 38px; box-sizing: border-box; border: 1px solid #e3e8f0 !important; border-radius: 8px !important; background: #f7f9fc; font-family: inherit; font-size: 12px; color: #6b7280; cursor: pointer; text-align: center; font-variant-numeric: tabular-nums; }
 .smp-alr.smp-me { background: #fff3f3; border-color: #f3c9c9 !important; cursor: default; }
