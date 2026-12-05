@@ -15,7 +15,8 @@ import { buildingNameOf, buildingYearOf, groupByBuilding } from './buildingGroup
 export const LOCATION_SOURCES: Record<string, Array<keyof NearbyEnvironment>> = {
   교통: ['subway', 'busStop'],
   // 인프라 = 큰 병원 · 큰 공원 · 상업지역(도시계획 용도지역). 마트 · 음식점 · 학원 같은 작은 가게는 뺐다(2026-11-10 사용자 기준)
-  인프라: ['hospital', 'bigPark', 'commercialZone', 'market', 'tradeZone'],   // 전통시장 — 중장년 · 노년층(2026-11-11). 상권(상가 모인 곳) — 2026-12-05 사용자 '상권은 인프라에 속한다, 점수화'
+  // 상권은 인프라 칸 안에서 따로 잰다 — 인프라 점수 = (병원 · 공원 · 상업지 · 시장 중 최고 + 상권) ÷ 2. 후보로만 두면 더 가까운 공원에 밀려 점수에 안 쓰였다(2026-12-05 사용자 '상권도 점수화', AuctionDetailPage cmpRows)
+  인프라: ['hospital', 'bigPark', 'commercialZone', 'market'],   // 전통시장 — 중장년 · 노년층(2026-11-11). 상권(상가 모인 곳) — 2026-12-05 사용자 '상권은 인프라에 속한다, 점수화'
   공원: ['park'],
   유치원: ['daycare'],
   초등학교: ['school'],
@@ -46,11 +47,15 @@ export const stationLineRatio = (text: string): number => {
 export const BUS_RATIO = 0.4;
 /** 학원가 학원 수 — 10곳 미만 학원가 아님 · 10~20 40% · 21~50 60% · 51~100 80% · 101~200 90% · 200 넘음 100% */
 export const academyRatio = (n: number) => (n < 10 ? 0 : n <= 20 ? 0.4 : n <= 50 ? 0.6 : n <= 100 ? 0.8 : n <= 200 ? 0.9 : 1);
+/** 상권 상가 수 — 10곳 이하 40% · 11~50 60% · 51~300 80% · 301~1,000 90% · 1,000 넘음 100%(지도 상권 색 단계와 같은 구간, 2026-12-05) */
+export const tradeRatio = (n: number) => (n <= 10 ? 0.4 : n <= 50 ? 0.6 : n <= 300 ? 0.8 : n <= 1000 ? 0.9 : 1);
+/** '상권 · ○○ · 상가 123곳' → 123 */
+export const tradeCountOf = (name: string) => Number((String(name ?? '').match(/상가\s*([\d,]+)곳/)?.[1] ?? '0').replace(/,/g, ''));
 /** '학원가 · 학원 123곳' → 123 */
 export const academyCountOf = (name: string) => Number((String(name ?? '').match(/학원\s*([\d,]+)곳/)?.[1] ?? '0').replace(/,/g, ''));
 /** 시설 하나의 비율 — 역 · 버스 · 학원가만, 나머지는 1 */
 export const placeRatio = (p: { src?: string; name: string; category?: string }) => (p.src === 'subway' ? stationLineRatio(`${p.name} ${p.category ?? ''}`)
-  : p.src === 'busStop' ? BUS_RATIO : p.src === 'academyCluster' ? academyRatio(academyCountOf(p.name)) : 1);
+  : p.src === 'busStop' ? BUS_RATIO : p.src === 'academyCluster' ? academyRatio(academyCountOf(p.name)) : p.src === 'tradeZone' ? tradeRatio(tradeCountOf(p.name)) : 1);
 /** 그 조건에서 점수가 가장 높은 한 곳 — 거리 점수 × 비율(같으면 가까운 곳). 가까운 경전철역보다 조금 먼 공항철도역이 높을 수 있다 */
 export const bestPlaceOf = (env: NearbyEnvironment | null | undefined, cond: string, score: (m: number) => number): (NearbyPlace & { src: keyof NearbyEnvironment; ratio: number }) | null => {
   const keys = LOCATION_SOURCES[cond];
@@ -60,7 +65,7 @@ export const bestPlaceOf = (env: NearbyEnvironment | null | undefined, cond: str
   return all.reduce((a, b) => { const sa = score(a.distanceMeters) * a.ratio; const sb = score(b.distanceMeters) * b.ratio; return sb > sa || (sb === sa && b.distanceMeters < a.distanceMeters) ? b : a; });
 };
 /** 비율 이름 — 팝업 '× 90%' 옆 글 */
-export const placeRatioLabel = (src?: string) => (src === 'subway' ? '노선' : src === 'busStop' ? '버스' : src === 'academyCluster' ? '학원 수' : '');
+export const placeRatioLabel = (src?: string) => (src === 'subway' ? '노선' : src === 'busStop' ? '버스' : src === 'academyCluster' ? '학원 수' : src === 'tradeZone' ? '상가 수' : '');
 
 /** 그 조건에서 가장 가까운 한 곳 — 없으면 null(1km 안에 없음). src 는 어느 시설 묶음에서 왔는지(지도 그림 · 색) */
 export const nearestPlaceOf = (env: NearbyEnvironment | null | undefined, cond: string): (NearbyPlace & { src: keyof NearbyEnvironment }) | null => {

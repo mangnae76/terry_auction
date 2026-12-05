@@ -352,15 +352,6 @@ const meLoc = computed(() => locRows.value.find((x) => x.r.mine) ?? null);
 const locPick = ref('');
 const pickLoc = (x: LocRow) => { const j = x.r.mine ? String(E.value?.lot ?? '') : x.r.jibun; locPick.value = x.r.mine ? 'mine' : x.r.jibun; detailJ.value = j; pickedJ.value = j; dTab.value = 'loc'; if (j) E.value?.focusJibun(j); };
 /** 지도 시설 선(시안 — 선 끝 = 조건마다 고른 시설, 이름표 = 거리). ① 입지에서만, 고른 빌라(없으면 선정물건) 기준 */
-/** 가장 가까운 상권(소상공인 주요상권) — 인프라 칸이 더 가까운 다른 시설을 골라 상권 선이 빠지는 빌라에도 '상권 Nm' 선을 긋는다(2026-12-05 사용자 '상권도 학원가처럼 라인은') */
-const tzNear = shallowRef<{ key: string; m: number; at: { lat: number; lng: number }; name: string } | null>(null);
-watch(() => { if (step.value !== 'loc') return ''; const want = locPick.value || 'mine'; const p = locRows.value.find((y) => (y.r.mine ? 'mine' : y.r.jibun) === want)?.r.point as { lat: number; lng: number } | undefined; return p ? `${p.lat},${p.lng}` : ''; }, async (k) => {
-  if (!k) return;
-  if (tzNear.value?.key === k) return;
-  const [lat, lng] = k.split(',').map(Number);
-  const t = await import('../services/locZones').then((m) => m.nearestTradeZone({ lat, lng })).catch(() => null);
-  tzNear.value = t ? { key: k, m: Math.round(t.m), at: t.at, name: t.name } : { key: k, m: -1, at: { lat, lng }, name: '' };
-}, { immediate: true });
 const sonLocLines = computed(() => {
   if (step.value !== 'loc') return null;
   const want = locPick.value || 'mine';
@@ -373,12 +364,12 @@ const sonLocLines = computed(() => {
       const dist = kind === '상권' && m <= 1 ? '안' : `${m.toLocaleString('ko-KR')}m`;
       return { a, b: { lat: p.lat, lng: p.lng }, color: p.color || '#2b6df3', label: kind ? `${kind} ${dist}` : dist, name: `${p.cond} · ${p.name}` };
     });
-  const tz = tzNear.value;
-  // 1km 넘는 상권도 선 · 거리는 보여 준다(입지 점수는 그대로 1km 안만) — 멀면 거리 상자를 빌라에서 300m 지점에 둔다(선 끝은 화면 밖)
-  if (tz && tz.m >= 0 && tz.key === `${a.lat},${a.lng}` && !lines.some((l) => l.label.startsWith('상권'))) {
+  // 상권 선 — 입지 점수에 쓴 그 상권(손품조사 cmpRows tz, 2026-12-05). 인프라 선과 따로 한 줄. 1km 넘어도 거리는 보인다(점수는 0)
+  const tz = (x!.r as { tz?: { name: string; m: number; lat: number; lng: number } | null }).tz;
+  if (tz && !lines.some((l) => l.label.startsWith('상권'))) {
     const far = tz.m > 600; const t = far ? 300 / tz.m : 1;
-    lines.push({ a, b: tz.at, color: '#f97316', label: tz.m <= 1 ? '상권 안' : tz.m >= 1000 ? `상권 ${(tz.m / 1000).toFixed(1)}km` : `상권 ${tz.m.toLocaleString('ko-KR')}m`, name: tz.name,
-      ...(far ? { labelAt: { lat: a.lat + (tz.at.lat - a.lat) * t, lng: a.lng + (tz.at.lng - a.lng) * t } } : {}) } as (typeof lines)[number]);
+    lines.push({ a, b: { lat: tz.lat, lng: tz.lng }, color: '#f97316', label: tz.m <= 1 ? '상권 안' : tz.m >= 1000 ? `상권 ${(tz.m / 1000).toFixed(1)}km` : `상권 ${tz.m.toLocaleString('ko-KR')}m`, name: tz.name,
+      ...(far ? { labelAt: { lat: a.lat + (tz.lat - a.lat) * t, lng: a.lng + (tz.lng - a.lng) * t } } : {}) } as (typeof lines)[number]);
   }
   return lines;
 });
@@ -396,6 +387,8 @@ const LOC_TIP: TipRow[] = [
   ['역 노선', '급행 · 광역 100% · 서울 지하철 90% · 지역 지하철 60% · 경전철 50%'],
   ['버스', '40%'],
   ['학원 수', '10~20곳 40% · 21~50 60% · 51~100 80% · 101~200 90% · 200 넘음 100%'],
+  ['상권', '인프라 점수의 절반 · 1km 넘으면 0점'],
+  ['상가 수', '10곳 이하 40% · 11~50 60% · 51~300 80% · 301~1,000 90% · 1,000 넘음 100%'],
   ['입지점수', '조건마다 거리 점수 × 비율, 세대구성 비중으로 더함'],
 ];
 /** 상세 '입지' 탭 — 조건마다 가장 가까운 곳 · 거리 · 도보 · 점수 · 비중 */
@@ -404,8 +397,12 @@ const locDetail = computed(() => {
   const row = locRows.value.find((y) => (y.r.mine ? String(E.value?.lot ?? '') : y.r.jibun) === detailJ.value); if (!row) return null;
   const conds = (x.cmpConds ?? []) as string[]; const w = conds.map((c) => Number(x.cmpLocW(c)) || 0); const wSum = w.reduce((a, b) => a + b, 0) || 1;
   return { name: row.r.name, score: row.r.tot == null ? '-' : String(Math.round(row.r.tot)), rank: row.rank,
-    rows: conds.map((c, i) => { const p = row.r.places?.[i]; const ratio = Number(p?.ratio ?? 1);
-      return { k: c, place: p ? p.name : '1km 안에 없음', ratio: ratio < 1 ? `${placeRatioLabel(p?.src)} ${Math.round(ratio * 100)}%` : '', d: p ? `${Math.round(p.m).toLocaleString('ko-KR')}m · ${Math.max(1, Math.round(walkMinOf(p.m)))}분` : '-', pt: p ? String(Math.round(Number(x.cmpDistScore(p.m)) * ratio)) : '0', w: `${Math.round(w[i] / wSum * 100)}%` }; }) };
+    rows: conds.flatMap((c, i) => { const p = row.r.places?.[i]; const ratio = Number(p?.ratio ?? 1);
+      // 인프라는 상권과 반씩(상권 자료가 있는 지역만) — 줄을 둘로 나눠 보인다
+      const tz = c === '인프라' ? (row.r as { tz?: { name: string; m: number; ratio: number; pt: number } | null }).tz : null;
+      const wi = tz ? w[i] / 2 : w[i];
+      const one = { k: c, place: p ? p.name : '1km 안에 없음', ratio: ratio < 1 ? `${placeRatioLabel(p?.src)} ${Math.round(ratio * 100)}%` : '', d: p ? `${Math.round(p.m).toLocaleString('ko-KR')}m · ${Math.max(1, Math.round(walkMinOf(p.m)))}분` : '-', pt: p ? String(Math.round(Number(x.cmpDistScore(p.m)) * ratio)) : '0', w: `${Math.round(wi / wSum * 100)}%` };
+      return tz ? [one, { k: '상권', place: tz.name.replace(/^상권 · /, ''), ratio: tz.ratio < 1 ? `상가 수 ${Math.round(tz.ratio * 100)}%` : '', d: `${tz.m >= 1000 ? `${(tz.m / 1000).toFixed(1)}km` : `${tz.m.toLocaleString('ko-KR')}m`} · ${Math.max(1, Math.round(walkMinOf(tz.m)))}분`, pt: String(Math.round(tz.pt)), w: `${Math.round(wi / wSum * 100)}%` }] : [one]; }) };
 });
 
 // ===== ④ 보정 — 시안(D안) 그대로: 기준가(중간값 | 평균) · 빌라 개별성 · 호실 개별성 표 · 결과 칸. 고르기 · 비율 · 비교 · 저장은 손품조사(AuctionDetailPage) 함수 =====

@@ -94,7 +94,7 @@ import { fetchNearbyEnvironment, type NearbyEnvironment, type NearbyPlace } from
 import { dongShapeOf, dongsOfSgg, parcelShapeOf, type SggDong } from '../services/zoning';
 import SearchFilterBar, { type SearchFilter } from '../components/SearchFilterBar.vue';
 import { useFilterDraft } from '../composables/useFilterDraft';
-import { bestPlaceOf, complexesOf, complexNearbyOf, complexPointOf, metersBetween, LOCATION_SOURCES, nearestPlaceOf, PLACE_ICON, placeRatio, placeRatioLabel, rankFromMeters, walkMinOf, WALK_DETOUR, WALK_M_PER_MIN, type CompareComplex, type ComplexNearby } from '../services/complexCompare';
+import { bestPlaceOf, complexesOf, complexNearbyOf, complexPointOf, metersBetween, LOCATION_SOURCES, nearestPlaceOf, PLACE_ICON, placeRatio, placeRatioLabel, rankFromMeters, tradeCountOf, tradeRatio, walkMinOf, WALK_DETOUR, WALK_M_PER_MIN, type CompareComplex, type ComplexNearby } from '../services/complexCompare';
 import KakaoMapTools from '../components/KakaoMapTools.vue';
 import { areaUnit, aptAreaText, toggleAreaUnit } from '../services/areaUnit';
 import { createMapView, type CardItem, type CardLayer, type DotHandle, type MapView } from '../services/mapView';
@@ -6037,6 +6037,18 @@ watch(() => (cmpSnapOn.value ? cmpSnap.value!.rows.map((r) => (r.point ? `${r.po
     cmpSnapAcad.value = { ...cmpSnapAcad.value, [k]: list };
   }
 }, { immediate: true });
+/** 상권(소상공인 주요상권) — 줄마다 좌표에서 가장 가까운 상권(가장자리까지). 파일 자료라 저장본 줄 · 새로 받은 줄 모두 그때 셈한다.
+ *  값: 없음(undefined) 아직 · null 그 시도에 상권 자료 없음(수도권 밖) → 인프라 점수를 나누지 않는다 */
+type CmpTz = { name: string; m: number; lat: number; lng: number };
+const cmpTz = ref<Record<string, CmpTz | null>>({});
+const cmpTzKey = (p: { lat: number; lng: number } | null | undefined) => (p ? `${p.lat.toFixed(6)},${p.lng.toFixed(6)}` : '');
+const cmpTzFill = async (keys: string[]) => {
+  const todo = keys.filter((k) => k && !(k in cmpTz.value)); if (!todo.length) return;
+  const { nearestTradeZone } = await import('../services/locZones');
+  const add: Record<string, CmpTz | null> = {};
+  for (const k of todo) { const [lat, lng] = k.split(',').map(Number); const t = await nearestTradeZone({ lat, lng }).catch(() => null); add[k] = t ? { name: t.name, m: Math.max(1, Math.round(t.m)), lat: t.at.lat, lng: t.at.lng } : null; }
+  cmpTz.value = { ...cmpTz.value, ...add };
+};
 const cmpSnapRows = computed(() => { const m = new Map<string, DemandSnapRow>(); if (cmpSnapOn.value) cmpSnap.value!.rows.forEach((r) => m.set(cmpKeyOf(r), r)); return m; });
 /** 거래 단추로 리스트까지 거른다 — 매매면 기간 안 매매(직거래 포함)가 있는 빌라 · 단지만, 전세면 전세가 있는 곳만. 선정물건은 늘(2026-11-12 사용자) */
 const cmpHasKind = (c: CompareComplex, k: '매매' | '전세') => c.deals.some((d) => (k === '전세' ? d.kind === '전세' : d.kind !== '전세' && d.kind !== '월세') && d.price > 0);
@@ -6221,7 +6233,7 @@ const indivAutoText = (item: IndivItem) => {
 };
 /** ratio — 역 노선 · 버스 · 학원가 학원 수 비율(complexCompare placeRatio, 2026-11-12 사용자 절대 기준) */
 type CmpPlace = { cond: string; name: string; m: number; lat?: number; lng?: number; ic: string; color: string; src: string; ratio: number };
-type CmpRow = CompareComplex & { ranks: Array<number | null>; avg: number | null; sum: number; point: { lat: number; lng: number } | null; places: Array<CmpPlace | null>; supply: { lo: number; hi: number } | null; loc: number | null; zone: number | null; tot: number | null };
+type CmpRow = CompareComplex & { /** 가장 가까운 상권 — 인프라 점수의 절반(1km 넘으면 0점). 자료 없는 지역은 null */ tz: (CmpTz & { ratio: number; pt: number }) | null; ranks: Array<number | null>; avg: number | null; sum: number; point: { lat: number; lng: number } | null; places: Array<CmpPlace | null>; supply: { lo: number; hi: number } | null; loc: number | null; zone: number | null; tot: number | null };
 const cmpRows = computed<CmpRow[]>(() => {
   const conds = cmpConds.value;
   const rows = cmpList.value.map((c) => {
@@ -6243,10 +6255,15 @@ const cmpRows = computed<CmpRow[]>(() => {
     // 입지점수 — 조건마다 거리 점수(1km 안에 없으면 0점)를 세대구성 비중으로. 주변시설을 아직 못 받았으면 null
     const lw = conds.map((cond) => cmpLocW(cond));
     const cut = (cond: string) => (c.mine && cond === '초등학교' && schoolCross.value ? SCHOOL_ROAD_CUT : 1);   // 선정물건이 큰길을 건너 초등학교에 가면 절반
-    const loc = env && conds.length ? conds.reduce((a2, cond, i) => a2 + lw[i] * (places[i] ? cmpDistScore(places[i]!.m) * places[i]!.ratio * cut(cond) : 0), 0) / lw.reduce((x, y) => x + y, 0) : null;
+    // 상권 — 인프라 칸 점수 = (병원 · 공원 · 상업지 · 시장 중 최고 + 상권) ÷ 2. 상권 점수 = 거리 점수 × 상가 수 비율, 1km 넘으면 0(2026-12-05 사용자 '상권도 점수화')
+    const tz0 = point ? cmpTz.value[cmpTzKey(point)] : undefined;
+    const tzRatio = tz0 ? tradeRatio(tradeCountOf(tz0.name)) : 1;
+    const tz = tz0 ? { ...tz0, ratio: tzRatio, pt: tz0.m <= 1000 ? cmpDistScore(tz0.m) * tzRatio : 0 } : null;
+    const condPt = (cond: string, i: number) => { const base = places[i] ? cmpDistScore(places[i]!.m) * places[i]!.ratio * cut(cond) : 0; return cond === '인프라' && tz ? (base + tz.pt) / 2 : base; };
+    const loc = env && conds.length ? conds.reduce((a2, cond, i) => a2 + lw[i] * condPt(cond, i), 0) / lw.reduce((x, y) => x + y, 0) : null;
     const zone = cmpZoneScore(c);
     const tot = loc;   // 순위는 입지점수로만 — 개별성 · 종합점수는 뺐다(단지끼리 같은 잣대가 없어서, 2026-11-11 사용자)
-    return { ...c, ranks, avg, sum, point, places, supply, loc, zone, tot };
+    return { ...c, tz, ranks, avg, sum, point, places, supply, loc, zone, tot };
   });
   // 선정물건은 늘 첫 줄(2026-11-11). 나머지는 머리를 눌러 고른 칸으로(기본 등수평균 낮은 순 — 같으면 시설까지 거리 합이 짧은 순). 값이 없는 단지는 뒤로
   const val = (r: { avg: number | null; tot: number | null; saleAvg: number; jeonseAvg: number; buildYear: number }) => {
@@ -6262,6 +6279,8 @@ const cmpRows = computed<CmpRow[]>(() => {
     return (va - vb) * dir || a.sum - b.sum;
   });
 });
+// 줄마다 가장 가까운 상권 — 좌표가 생기면 채운다(채워지면 위 점수가 다시 계산된다)
+watch(() => cmpRows.value.map((r) => cmpTzKey(r.point)).join('|'), (sig) => { void cmpTzFill(sig.split('|')); }, { immediate: true });
 /** 줄 · 점 고르기 — 같은 것을 다시 누르면 풀린다(풀리면 칸 줄 · 상세는 선정물건으로, 고른 표시는 없다, 2026-11-11) */
 /** 선정물건 칩 — 그 줄이 우리 물건 평형(전용)일 때만. 같은 건물이라도 다른 평형 거래로 채운 줄은 선정물건이 아니다(2026-11-12 사용자) */
 const cmpIsMyUnit = (r: { mine: boolean; area: number }) => r.mine && Math.abs((r.area || 0) - supMyArea.value) < 0.05;
