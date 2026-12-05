@@ -9599,14 +9599,18 @@ span.cal-day.has { cursor: help; }
   const PD_GRPS = [['auto', '자동', 'GitHub가 정해진 시간에 받습니다 · 5분마다 새로 봅니다'], ['todo', '자동화할것', '지금은 손으로 · 준비중 · 신청필요'], ['view', '볼때만', '화면 열 때 그 자리만 받음 · 미리 받지 않음'], ['once', '한번받음', '미리 계산해 둠 · 다시 받지 않음']];
   const PD_SIDO = [['11', '서울'], ['28', '인천'], ['41', '경기']];
   const PD_BLD_ALL = { 11: 467, 28: 258, 41: 2006 };   /* jobs/trade-nightly/bld-dongs.json 시도별 동 수 */
-  const PD = { at: 0, busy: false, run: {}, log: {}, bld: null, zone: null, err: {} };
+  const PD = { at: 0, busy: false, run: {}, log: {}, bld: null, trade: null, zone: null, err: {} };
   const PD_KEY = 'ta.web.public.tab';
   const PD_TABS = [['trade', '실거래'], ['bld', '건축물대장'], ['zone', '상권']];
   const PL = {
     tab: (() => { try { const v = localStorage.getItem(PD_KEY); return PD_TABS.some(([k]) => k === v) ? v : 'bld'; } catch (e) { return 'bld'; } })(),
     q: { trade: '', bld: '', zone: '' }, sort: { trade: { k: 'sido', desc: false }, bld: { k: 'sido', desc: false }, zone: { k: 'sido', desc: false } },
   };
+  /* 실거래 시도 — 지역 표(REGION_GROUPS)의 시군구 수 × 최근 37달 × 받는 종류 7(단독 전월세 · 상가는 신청 전, 2026-12-05) */
+  const PD_TRADE_KINDS = 7; const PD_TRADE_MONTHS = 37;
+  const pdTradeSidos = () => { const G = (CLOUD.T && CLOUD.T.REGION_GROUPS) || []; return G.map((g, i) => ({ sido: g.sido, ord: i, pre: String((g.districts[0] || {}).lawdCode || '').slice(0, 2), sgg: g.districts.length })).filter((x) => x.pre); };
   const PD_COLS = {
+    trade: [['sido', '시도'], ['sgg', '시군구', 'n'], ['got', '받은 묶음', 'n'], ['all', '전체', 'n'], ['pct', '진행률', 'n'], ['st', '상태', 'c']],
     bld: [['sido', '시도'], ['got', '받은 동', 'n'], ['all', '전체', 'n'], ['pct', '진행률', 'n'], ['st', '상태', 'c']],
     zone: [['sido', '시도'], ['file', '파일'], ['n', '상권', 'n'], ['at', '기준']],
   };
@@ -9630,9 +9634,10 @@ span.cal-day.has { cursor: help; }
       try { if (T && T.listJobLogs) PD.log[j.k] = await T.listJobLogs(j.log, 3); } catch (e) { /* GitHub 정보로 */ }
     });
     const bld = (async () => { try { if (T && T.bldDongProgress) PD.bld = await T.bldDongProgress(); } catch (e) { PD.bld = null; } })();
+    const trade = (async () => { try { if (T && T.tradeMonthProgress) PD.trade = await T.tradeMonthProgress([...new Set(pdTradeSidos().map((x) => x.pre))]); } catch (e) { PD.trade = null; } })();
     const zone = Promise.all(PD_SIDO.map(([sd, nm]) => fetch(`/data/trade-clusters-${sd}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
       .then((j) => ({ sido: nm, sd, file: `trade-clusters-${sd}.json`, n: j && Array.isArray(j.zones) ? j.zones.length : null, at: (j && j.at) || '-' })))).then((rows) => { PD.zone = rows; });
-    Promise.all([...jobs, bld, zone]).finally(() => { PD.busy = false; pdPaint(); });
+    Promise.all([...jobs, bld, trade, zone]).finally(() => { PD.busy = false; pdPaint(); });
   }
   const pdKst = (iso) => (iso ? agIso(new Date(iso).getTime() + 9 * 3600000 + new Date().getTimezoneOffset() * 60000) : '');   /* 한국 날짜 */
   /* 실행 기록 마지막 줄 — 'HH:MM:SS ' 떼고, 끝 · 멈춤 줄을 먼저 */
@@ -9650,7 +9655,8 @@ span.cal-day.has { cursor: help; }
     if (!run) return 'wait';
     if (run.status !== 'completed') return 'run';
     if (run.conclusion === 'failure') return 'bad';
-    const lg = pdLogLine(j); if (lg && /멈춤|실패 [1-9]/.test(lg.t) && lg.d === agIso(Date.now())) return 'bad';   /* 보고에 멈춤(한도 등)이면 멈춤 — MyAgent 표와 같은 셈 */
+    /* 실거래는 GitHub 결과만 — 한 번 상한(2만 번)에 닿아 끝나거나 한두 달 저장 실패는 다음 실행이 이어 받으니 멈춤이 아니다(2026-12-05 사용자 '정상이면 완료') */
+    const lg = pdLogLine(j); if (j.k !== 'trade' && lg && /멈춤|실패 [1-9]/.test(lg.t) && lg.d === agIso(Date.now())) return 'bad';   /* 보고에 멈춤(한도 등)이면 멈춤 — MyAgent 표와 같은 셈 */
     return run.conclusion === 'success' && pdKst(run.start) === agIso(Date.now()) ? 'ok' : 'wait';
   }
   const PD_CHIP = { run: '진행중', ok: '완료', bad: '멈춤', wait: '진행예정' };
@@ -9701,7 +9707,11 @@ span.cal-day.has { cursor: help; }
       const lg = pdLogLine(j);
       const mins = run && run.start && run.end ? Math.max(0, Math.round((new Date(run.end) - new Date(run.start)) / 60000)) : 0;
       const gh = run ? `${agYmd(pdKst(run.start))} · ${run.status !== 'completed' ? '진행중' : run.conclusion === 'success' ? '성공' : '실패'} · ${mins.toLocaleString('ko-KR')}분` : (PD.err[j.k] || (PD.busy ? '불러오는 중입니다…' : '-'));
-      line = lg ? `${agYmd(lg.d)} · ${lg.t}` : gh; tip = run ? `${run.title || ''} · ${gh}${lg ? ` · ${lg.t}` : ''}` : line;
+      line = lg ? `${agYmd(lg.d)} · ${lg.t}` : gh;
+      if (j.k === 'trade' && lg && /^끝 — /.test(lg.t)) {   /* 실거래 보고 — 사람 말로(저장 · 남은 것) */
+        const sv = Number((/저장 ([\d,]+)/.exec(lg.t) || [])[1]?.replace(/,/g, '') || 0); const calls = Number((/국토부 호출 ([\d,]+)/.exec(lg.t) || [])[1]?.replace(/,/g, '') || 0);
+        line = `${agYmd(lg.d)} · 끝 · 달 묶음 ${sv.toLocaleString('ko-KR')}개 저장${calls >= 20000 ? ' · 남은 달은 다음 실행 때 이어서' : ''}`;
+      } tip = run ? `${run.title || ''} · ${gh}${lg ? ` · ${lg.t}` : ''}` : line;
       const stp = s === 'bad' ? pdStop(j) : null; if (stp) line = `${lg ? `${agYmd(lg.d)} · ` : ''}${stp.text}`;   /* 멈춤이면 어디서 · 왜를 앞에 */
     } else if (j.k === 'zone') {
       const z = PD.zone || []; const ok = z.length && z.every((r) => r.n != null);
@@ -9745,6 +9755,11 @@ span.cal-day.has { cursor: help; }
       + `<div class="dc-acts"><button type="button" class="ag-btn" data-act="pd-refresh" ${PD.busy ? 'disabled' : ''}>새로고침</button></div></section>`;
   }
   function pdRows(tab) {
+    if (tab === 'trade') {
+      if (!PD.trade) return [];
+      return pdTradeSidos().map((x) => { if (PD.trade[x.pre] == null) return { sido: x.sido, ord: x.ord, sgg: x.sgg, got: '-', all: x.sgg * PD_TRADE_MONTHS * PD_TRADE_KINDS, pct: 0, st: '못셈' }; const got = PD.trade[x.pre]; const all = x.sgg * PD_TRADE_MONTHS * PD_TRADE_KINDS; const pct = Math.min(100, Math.floor((got / all) * 100));
+        return { sido: x.sido, ord: x.ord, sgg: x.sgg, got, all, pct, st: pct >= 95 ? '완료' : got ? '받는중' : '아직' }; });
+    }
     if (tab === 'bld') {
       if (!PD.bld) return [];
       const done = !!(PD.bld.state && PD.bld.state.fullDone);
@@ -9773,7 +9788,8 @@ span.cal-day.has { cursor: help; }
     const tabs = `<nav class="rr-tabs cl-tabs" role="tablist">${PD_TABS.map(([t, name]) => `<button type="button" role="tab" class="${tab === t ? 'on' : ''}" aria-selected="${tab === t}" data-act="pd-tab" data-v="${t}">${name}</button>`).join('')}</nav>`;
     const st = PD.bld && PD.bld.state;
     const sum = tab === 'bld' ? (st && st.fullDone ? `전체 받기 끝 · 바뀐 것 ${st.lastDelta ? agYmd(`${st.lastDelta.slice(0, 4)}-${st.lastDelta.slice(4, 6)}-${st.lastDelta.slice(6, 8)}`) : '-'}` : '전체 받는 중 · 하루 호출 한도로 나눠 받음')
-      : tab === 'zone' ? '사이트 파일 · 시도별' : '';
+      : tab === 'zone' ? '사이트 파일 · 시도별'
+      : tab === 'trade' ? `시군구 × 최근 ${PD_TRADE_MONTHS}달 × ${PD_TRADE_KINDS}종 · 매월 1일 새벽 · 단독 전월세 · 상가는 신청 전` : '';
     if (!cols) {
       return `<section class="dc-tabbox" aria-label="수집목록">${tabs}<div class="dc-card dc-list"><div class="cl-top"><h2 class="dc-h">수집목록<small>세부 목록은 다음에</small></h2></div>`
         + '<p class="dc-hint">서울 · 인천 · 경기 시군구 × 모든 종류 · 최근 37달을 새벽마다 받습니다.</p></div></section>';

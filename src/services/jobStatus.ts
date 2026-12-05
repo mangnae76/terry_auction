@@ -30,3 +30,19 @@ export const bldDongProgress = async (sidos = ['11', '28', '41']): Promise<{ got
   const state = (data && data[0] ? (data[0] as { payload: unknown }).payload : null) as { fullDone?: boolean; fullStart?: string; lastDelta?: string } | null;
   return Object.keys(got).length ? { got, state } : null;
 };
+
+/** 실거래 달 묶음(cacheTradeMonth) — 시도 앞 두 자리마다 받은 묶음 수(셈만, 2026-12-05 공공데이터 › 수집목록 › 실거래) */
+export const tradeMonthProgress = async (prefixes: string[]): Promise<Record<string, number> | null> => {
+  const sb = await getSupabase(); if (!sb) return null;
+  const got: Record<string, number> = {};
+  // 넷씩 나눠 — 열여섯을 한꺼번에 세면 DB(Nano)가 버거워 대부분 시간 초과로 0이 나왔다(2026-12-05)
+  let i = 0;
+  await Promise.all(Array.from({ length: 4 }, async () => {   // 넷씩 — 하나씩은 20초 넘게 걸렸다
+    while (i < prefixes.length) {
+      const p = prefixes[i]; i += 1;
+      const { count, error } = await sb.from('cache_docs').select('id', { count: 'exact', head: true }).eq('collection', 'cacheTradeMonth').like('id', `${p}%`);
+      if (!error) got[p] = Number(count) || 0;
+    }
+  }));
+  return Object.keys(got).length ? got : null;
+};
