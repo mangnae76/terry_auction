@@ -1458,7 +1458,9 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-c5 col:nth-child(1) { width: 17%; } .smp-c5 col:nth-child(2) { width: 16%; } .smp-c5 col:nth-child(3) { width: 26%; } .smp-c5 col:nth-child(4) { width: 15%; } .smp-c5 col:nth-child(5) { width: 26%; }
 .smp-nkt th, .smp-nkt td { padding-left: 6px; padding-right: 6px; }
 .smp-nkt .smp-nk-h td { padding: 8px 10px 2px; border-bottom: 0; }
-.smp-nk-hl { display: flex; align-items: center; gap: 8px; } .smp-nk-hl b { font-size: 13px; } .smp-nk-st { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; } .smp-nk-mo { font-size: 12px; color: #374151; font-variant-numeric: tabular-nums; } .smp-nk-mo2 { display: inline-block; min-width: 4em; text-align: left; }   /* 보유추정 칩 + 개월(두 자리까지 자리 잡음) — 오른쪽 끝에 붙여 줄마다 칩 자리 같게 */
+.smp-nk-hl { display: flex; align-items: center; gap: 8px; } .smp-nk-hl b { font-size: 13px; } .smp-nk-st { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; } .smp-nk-mo { font-size: 12px; color: #374151; font-variant-numeric: tabular-nums; } .smp-nk-mo2 { display: inline-block; min-width: 4em; text-align: right; } .smp-nk-mo { font-weight: 800; color: #18213a; }
+.smp-nkt th:last-child, .smp-nkt .smp-nk-m td:last-child { text-align: right; padding-right: 10px; }
+.smp-nkt th:first-child, .smp-nkt .smp-nk-m td:first-child { text-align: left; padding-left: 10px; }   /* 매각일 시작 = 위 사건번호 · 아래 '감정' 시작(같은 왼쪽 선) */   /* 층 · 호 끝단 = 위 줄 'N개월' 끝단(경매결과, 2026-12-05 사용자) */   /* 보유추정 칩 + 개월(두 자리까지 자리 잡음) — 오른쪽 끝에 붙여 줄마다 칩 자리 같게 */
 .smp-nk-bar { width: 1px; height: 12px; background: #d5dbe6; } .smp-nk-bid { font-size: 13px; color: #374151; }   /* 사건번호 | 응찰 인원 */
 .smp-nkt .smp-nk-m td { padding-top: 6px; padding-bottom: 6px; border-bottom: 0; white-space: nowrap; }
 .smp-nkt .smp-nk-s td { padding: 0 10px 10px; text-align: left; font-size: 12px; color: #6b7280; white-space: normal; word-break: keep-all; }
