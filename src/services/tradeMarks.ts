@@ -165,7 +165,8 @@ const CSS = [
   '.tm-card .nm i{position:absolute;left:2px;top:4px;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:8px !important;line-height:11px;font-weight:800;letter-spacing:0}',
   '.tm-card .nm{position:relative;display:flex;align-items:center;justify-content:center;padding:3px 11px 0 13px;line-height:13px;background:#2b6df3;color:#dce7ff;font-size:9px !important;letter-spacing:-.3px;font-weight:700;border-radius:5px 5px 0 0}.tm-card .nm span{white-space:nowrap}',
   '.tm-card .v{border-radius:5px 5px 0 0;padding-top:3px !important}',   /* 이름 줄이 빠져 값 줄이 맨 위 */
-  '.tm-card .v{position:relative}.tm-card .v.rk1{padding-left:21px}',   /* 등수 동그라미는 박스 왼쪽 끝에 붙여 고정 — 값 길이와 상관없이 같은 자리(2026-12-04 사용자) */
+  '.tm-card .v{position:relative}.tm-card .v.rk1{padding-left:21px}',
+  '.tm-card.nak .v i.rk{color:#6b7280 !important}',   /* 낙찰만 있는 박스 순위 — 회색 숫자(2026-12-05 사용자) */   /* 등수 동그라미는 박스 왼쪽 끝에 붙여 고정 — 값 길이와 상관없이 같은 자리(2026-12-04 사용자) */
   '.tm-card .v i.rk{position:absolute;left:3px;top:50%;transform:translateY(-50%);margin-top:1px;flex:none;display:grid;place-items:center;width:16px;height:16px;margin-right:0;border-radius:50%;background:#fff;color:#2b6df3;font-style:normal;font-size:10px !important;line-height:16px;font-weight:800;letter-spacing:-.5px;padding-right:1px;box-sizing:border-box}.tm-card.mine .v i.rk{color:#e03131}.tm-card.off .v i.rk{color:#8a93a5}',
   '.tm-card .v{display:flex;align-items:center;justify-content:center;padding:0 4px 3px;background:#2b6df3;color:#fff;font-size:15px !important;font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums}',
   '.tm-card .n{display:flex;align-items:center;justify-content:center;padding:4px 4px;font-size:12px !important;line-height:15px;font-weight:800;color:#111827;border-radius:0 0 6px 0;font-variant-numeric:tabular-nums}',

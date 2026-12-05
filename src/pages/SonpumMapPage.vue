@@ -842,7 +842,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <div class="smp-llh"><span>순위</span><span class="smp-l">빌라</span><span>입지</span><span>면적</span><span>연식</span><span>엘베</span><span>층</span><span class="smp-r">{{ locHead }}</span></div>
             <button v-for="x in locRows" :key="x.r.mine ? 'mine' : x.r.jibun" type="button" :class="['smp-llr', { 'smp-me': x.r.mine, 'smp-on': locPick === (x.r.mine ? 'mine' : x.r.jibun) }]" @click="pickLoc(x)">
               <span v-if="x.r.mine" class="smp-pin"><svg width="20" height="25" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /></svg><b>{{ x.rank ?? '' }}</b></span>
-              <span v-else class="smp-rk">{{ x.rank ?? '-' }}</span>
+              <span v-else :class="['smp-rk', { 'smp-rkg': x.r.auc }]">{{ x.rank ?? '-' }}</span>
               <b class="smp-lnm"><span class="smp-lnmt">{{ x.r.name }}</span><i v-if="x.r.auc" class="smp-lauc">경매</i></b>
               <b class="smp-lsc">{{ x.r.tot == null ? '-' : Math.round(x.r.tot) }}</b>
               <span>{{ areaTx(x.r.area) }}</span><span>{{ yearOf(x.r) ? `${yearOf(x.r)} / ${YEAR_NOW - yearOf(x.r) + 1}년차` : '-' }}</span><span>{{ elevTx(x.r) }}</span><span>{{ locFloor(x.r) }}</span>
@@ -1043,9 +1043,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           </table></div>
         </section>
         <section data-sec="deal" class="smp-d-body">
-          <div class="smp-d-shr smp-mid"><h4 class="smp-d-sh">실거래</h4><span class="smp-dkind"><button type="button" :class="{ 'smp-on': dKind === 'sale' }" @click="dKind = 'sale'">매매</button><button type="button" :class="{ 'smp-on': dKind === 'rent' }" @click="dKind = 'rent'">전월세</button></span></div>   <!-- 매매 · 전월세는 제목 줄 오른쪽(2026-12-05 사용자) -->
+          <div class="smp-d-shr smp-mid"><h4 class="smp-d-sh">실거래</h4><span v-if="!dLast" class="smp-nsum2 smp-nemp smp-dempty">조회기간 거래 없음</span><span class="smp-dkind"><button type="button" :class="{ 'smp-on': dKind === 'sale' }" @click="dKind = 'sale'">매매</button><button type="button" :class="{ 'smp-on': dKind === 'rent' }" @click="dKind = 'rent'">전월세</button></span></div>   <!-- 매매 · 전월세는 제목 줄 오른쪽(2026-12-05 사용자) -->
           <div v-if="dLast" class="smp-d-last"><i class="smp-d-ico" aria-hidden="true">₩</i><span class="smp-d-lt"><b>최근 실거래</b><small>{{ ymd(dLast.contractDate) }}</small></span><span class="smp-d-lv"><span><b>{{ dLast.group === '월세' ? `${won(dLast.price)}/${Math.round((dLast.monthly ?? 0) / 1e4)}` : won(dLast.price) }}</b></span><small class="smp-d-ho">{{ dLast.floorNo }}층 · {{ hoShort(dLast) }}</small><small>전용 {{ areaTx(dLast.areaM2) }}<template v-if="dLast.group !== '월세' && dLast.perPy > 0"> · 평단가 {{ man(dLast.perPy) }}</template></small></span></div>
-          <p v-else class="smp-msg">조회 기간 안 거래없음</p>
           <!-- 평당가 흐름 그래프는 뺐다(2026-12-05 사용자) -->
           <!-- 실거래 표 — 입지 표와 같은 꼴(테두리 · 머리 띠 · 8px), 머리와 내용 가운데 맞춤, 층 · 호는 안 잘리게 한 줄(2026-12-05 사용자) -->
           <div v-if="dShown.length" class="smp-lptw"><table class="smp-lpt smp-c5 smp-dlt">
@@ -1061,17 +1060,15 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <colgroup><col><col><col><col><col></colgroup>
             <thead><tr><th>매각일</th><th>면적</th><th>낙찰가</th><th>낙찰가율</th><th>층 · 호</th></tr></thead>
             <tbody v-for="c in nakCards" :key="c.i" :class="{ 'smp-on': c.on }">
-              <tr class="smp-nk-h"><td colspan="5"><span class="smp-nk-hl"><b>{{ c.cs }}</b><i class="smp-nk-bar" aria-hidden="true" /><span class="smp-nk-bid">{{ c.bids }}</span><span :class="c.sold ? 'smp-st-sb' : 'smp-st-hb'" :title="c.after">{{ c.st }} {{ c.short }}</span></span></td></tr>
+              <tr class="smp-nk-h"><td colspan="5"><span class="smp-nk-hl"><b>{{ c.cs }}</b><span class="smp-nk-st"><span :class="c.sold ? 'smp-st-sb' : 'smp-st-hb'" :title="c.after">{{ c.st }}</span><span v-if="c.short" :class="['smp-nk-mo', { 'smp-nk-mo2': !c.sold }]">{{ c.short }}</span></span><!-- 칩은 보유추정 · 매도만, 개월수는 글로 · 두 자리 자리 잡아 칩 줄 맞춤(2026-12-05 사용자). 응찰 명수는 아래 줄로 --></span></td></tr>
               <tr class="smp-nk-m"><td>{{ c.day }}</td><td>{{ c.area }}</td><td><b class="smp-red">{{ c.pr }}</b></td><td>{{ c.rate }}</td><td>{{ c.fh }}</td></tr>
-              <tr class="smp-nk-s"><td colspan="5">감정 {{ c.ap }} · 최저 {{ c.low }} · 매각결정 -</td></tr>
+              <tr class="smp-nk-s"><td colspan="5">감정 {{ c.ap }} · 최저 {{ c.low }} · 응찰 {{ c.bids }}</td></tr><!-- 매각결정일은 자료에 없어 빼고 그 자리에 응찰 명수(2026-12-05 사용자) -->
             </tbody>
           </table></div>
           </template>
         </section>
-        <section data-sec="bld" class="smp-d-body smp-d-end"><h4 class="smp-d-sh">건물</h4>
-          <p v-if="facts === 'loading'" class="smp-msg">건축물대장을 불러오는 중입니다…</p>
-          <p v-else-if="!facts" class="smp-msg">건축물대장을 찾지 못했습니다.</p>
-          <div v-else class="smp-lptw"><table class="smp-lpt smp-bldt"><tbody><tr v-for="r in bldRows" :key="r[0]"><th scope="row">{{ r[0] }}</th><td><b>{{ r[1] }}</b></td></tr></tbody></table></div>   <!-- 입지 · 실거래 표와 같은 꼴(2026-12-05 사용자 '통일') -->
+        <section data-sec="bld" class="smp-d-body smp-d-end"><div class="smp-d-shr"><h4 class="smp-d-sh">건물</h4><span v-if="facts === 'loading'" class="smp-nsum2 smp-nemp">건축물대장을 불러오는 중입니다…</span><span v-else-if="!facts" class="smp-nsum2 smp-nemp">건축물대장을 찾지 못했습니다.</span></div><!-- 없음 · 불러오는 중은 제목 오른쪽(2026-12-05 사용자) -->
+          <div v-if="facts && facts !== 'loading'" class="smp-lptw"><table class="smp-lpt smp-bldt"><tbody><tr v-for="r in bldRows" :key="r[0]"><th scope="row">{{ r[0] }}</th><td><b>{{ r[1] }}</b></td></tr></tbody></table></div>   <!-- 입지 · 실거래 표와 같은 꼴(2026-12-05 사용자 '통일') -->
         </section>
         </div>
       </aside>
@@ -1094,7 +1091,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <thead><tr><th>순위</th><th class="smp-l">빌라</th><th class="smp-r">입지</th><th>건축 / 연차</th><th>엘베</th><th>전용 / 평</th><th>층 / 호</th><th class="smp-r">매매가</th><th class="smp-r">평단가</th><th class="smp-r">공시가</th><th class="smp-r">매매가율</th><th class="smp-r">전세가</th><th class="smp-r">갭</th><th class="smp-r">전세가율</th><th class="smp-r">매매</th><th class="smp-r">거리</th></tr></thead>
             <tbody>
               <tr v-for="x in locTRows" :key="x.key" :class="{ 'smp-me': x.mine }" @click="tableOpen = false; pickLoc(x.row)">
-                <td><span v-if="x.mine" class="smp-pin"><svg width="18" height="23" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /></svg><b>{{ x.rank ?? '' }}</b></span><span v-else class="smp-rk">{{ x.rank ?? '-' }}</span></td>
+                <td><span v-if="x.mine" class="smp-pin"><svg width="18" height="23" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /></svg><b>{{ x.rank ?? '' }}</b></span><span v-else :class="['smp-rk', { 'smp-rkg': x.row?.r?.auc }]">{{ x.rank ?? '-' }}</span></td>
                 <td class="smp-l"><b>{{ x.name }}</b></td>
                 <td class="smp-r"><b>{{ x.score }}</b></td>
                 <td>{{ x.year }}</td><td>{{ x.elev }}</td><td>{{ x.areaFull }}</td><td>{{ x.fl }}</td>
@@ -1308,7 +1305,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-st-s { color: #e03131; font-weight: 700; } .smp-st-h { color: #b7791f; font-weight: 700; }
 .smp-nsum { display: flex; align-items: center; gap: 6px; height: 36px; box-sizing: border-box; padding: 0 10px; border: 1px solid #e3e8f0; border-radius: 8px; font-size: 13px; }
 .smp-nsum .smp-opsk3 { margin-left: 0; }
-.smp-nsum2 { display: inline-flex; align-items: baseline; gap: 4px; font-size: 13px; color: #374151; white-space: nowrap; } .smp-nsum2 b { font-weight: 800; color: #111827; font-variant-numeric: tabular-nums; } .smp-nsum2 .smp-opsk3 { margin: 0 2px 0 0; align-self: center; } .smp-nsum2.smp-nemp { color: #6b7280; }   /* 경매 기록 없음도 제목 줄 오른쪽(내려 쓰지 않음) */
+.smp-nsum2 { display: inline-flex; align-items: baseline; gap: 4px; font-size: 13px; color: #374151; white-space: nowrap; } .smp-nsum2 b { font-weight: 800; color: #111827; font-variant-numeric: tabular-nums; } .smp-nsum2 .smp-opsk3 { margin: 0 2px 0 0; align-self: center; } .smp-nsum2.smp-nemp { color: #6b7280; } .smp-dempty { margin-right: auto; margin-left: 8px; }   /* 실거래 — 제목 바로 옆, 매매 · 전월세 단추는 오른쪽 끝 그대로 */   /* 경매 기록 없음도 제목 줄 오른쪽(내려 쓰지 않음) */
 .smp-ncard { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid #e3e8f0; border-radius: 10px; }
 .smp-ncard.smp-on { border-color: #e03131; }
 .smp-nh { display: flex; align-items: baseline; gap: 8px; } .smp-nh b { font-size: 14px; font-weight: 800; } .smp-nh small { position: relative; top: 1px; font-size: 12px; color: #6b7280; }
@@ -1432,7 +1429,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-lnm { display: flex; align-items: center; min-width: 0; text-align: left; font-size: 13px; color: #18213a; }
 .smp-lnmt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* 이름만 말줄임 — '경매' 칩은 잘리지 않게 밖에(2026-12-05 사용자 'ㄴ자 빨간 선') */
 .smp-lnm .smp-lauc { flex: none; }
-.smp-llr:last-child { border-radius: 0 0 7px 7px !important; }   /* 마지막 줄 — 고른 파란 테두리가 표 둥근 모서리에 잘리지 않게 */
+.smp-llr:last-child { border-radius: 0 0 7px 7px !important; }
+.smp-rk.smp-rkg { background: #9aa3b2; }   /* 실거래 없이 낙찰만 있는 경매 물건 — 회색 동그라미(2026-12-05 사용자) */   /* 마지막 줄 — 고른 파란 테두리가 표 둥근 모서리에 잘리지 않게 */
 .smp-lsc { font-size: 13px; color: #18213a; }
 .smp-llr .smp-r, .smp-llh .smp-r { text-align: right; }
 .smp-llr b.smp-r, .smp-llr b.smp-lv { font-size: 13px; color: #18213a; }
@@ -1453,7 +1451,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-c5 col:nth-child(1) { width: 17%; } .smp-c5 col:nth-child(2) { width: 16%; } .smp-c5 col:nth-child(3) { width: 26%; } .smp-c5 col:nth-child(4) { width: 15%; } .smp-c5 col:nth-child(5) { width: 26%; }
 .smp-nkt th, .smp-nkt td { padding-left: 6px; padding-right: 6px; }
 .smp-nkt .smp-nk-h td { padding: 8px 10px 2px; border-bottom: 0; }
-.smp-nk-hl { display: flex; align-items: center; gap: 8px; } .smp-nk-hl b { font-size: 13px; }
+.smp-nk-hl { display: flex; align-items: center; gap: 8px; } .smp-nk-hl b { font-size: 13px; } .smp-nk-st { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; } .smp-nk-mo { font-size: 12px; color: #374151; font-variant-numeric: tabular-nums; } .smp-nk-mo2 { display: inline-block; min-width: 4em; text-align: right; }   /* 보유추정 칩 + 개월(두 자리까지 자리 잡음) — 오른쪽 끝에 붙여 줄마다 칩 자리 같게 */
 .smp-nk-bar { width: 1px; height: 12px; background: #d5dbe6; } .smp-nk-bid { font-size: 13px; color: #374151; }   /* 사건번호 | 응찰 인원 */
 .smp-nkt .smp-nk-m td { padding-top: 6px; padding-bottom: 6px; border-bottom: 0; white-space: nowrap; }
 .smp-nkt .smp-nk-s td { padding: 0 10px 10px; text-align: left; font-size: 12px; color: #6b7280; white-space: normal; word-break: keep-all; }
