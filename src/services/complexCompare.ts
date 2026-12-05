@@ -3,6 +3,7 @@
 //  · 입지등수 — 조건마다 가장 가까운 시설까지 거리: 도보 5분(400m) 안 1등 · 10분(800m) 안 2등 · 그 밖 3등. 물건상세 '실사용자 + 입지등수'와 같은 규칙
 //  · 주변시설 — 카카오 장소검색(단지 좌표에서 1km). 단지마다 한 번 받아 이 브라우저(30일)와 DB(cacheNearby)에 둔다
 //  · 전세 · 매매 — DB 에 받아 둔 국토부 실거래. 단지마다 내 전용면적과 가장 가까운 평형 하나(±5㎡ 안)만, 짐작한 값은 넣지 않는다
+import { toRaw } from 'vue';
 import type { CaseTradeRow } from './caseTradeAnalysis';
 import { fetchNearbyEnvironment, type NearbyEnvironment, type NearbyPlace } from './kakaoNearby';
 import { geocodeAddress } from './routeOptimizer';
@@ -57,12 +58,31 @@ export const academyCountOf = (name: string) => Number((String(name ?? '').match
 export const placeRatio = (p: { src?: string; name: string; category?: string }) => (p.src === 'subway' ? stationLineRatio(`${p.name} ${p.category ?? ''}`)
   : p.src === 'busStop' ? BUS_RATIO : p.src === 'academyCluster' ? academyRatio(academyCountOf(p.name)) : p.src === 'tradeZone' ? tradeRatio(tradeCountOf(p.name)) : 1);
 /** 그 조건에서 점수가 가장 높은 한 곳 — 거리 점수 × 비율(같으면 가까운 곳). 가까운 경전철역보다 조금 먼 공항철도역이 높을 수 있다 */
-export const bestPlaceOf = (env: NearbyEnvironment | null | undefined, cond: string, score: (m: number) => number): (NearbyPlace & { src: keyof NearbyEnvironment; ratio: number }) | null => {
+type BestPlace = NearbyPlace & { src: keyof NearbyEnvironment; ratio: number };
+/** b 가 a 보다 나은가 — 점수(거리 점수 × 비율)가 높거나, 같으면 더 가까운 곳. 완전히 같으면 앞의 것 */
+const beatsPlace = (b: BestPlace, a: BestPlace, score: (m: number) => number) => { const sa = score(a.distanceMeters) * a.ratio; const sb = score(b.distanceMeters) * b.ratio; return sb > sa || (sb === sa && b.distanceMeters < a.distanceMeters); };
+/** 시설 묶음(배열) 하나의 가장 나은 곳 — 배열마다 기억해 둔다. 입지 후보가 수백 곳이라 다시 계산될 때마다 모두 새로 훑어 1초 가까이 걸렸다(2026-12-06 속도). 값 · 순서는 예전과 같다 */
+const bestMemo = new WeakMap<(m: number) => number, WeakMap<object, { k: string; n: number; v: BestPlace | null }>>();
+const bestOfSource = (arr: NearbyPlace[] | undefined, k: keyof NearbyEnvironment, score: (m: number) => number): BestPlace | null => {
+  if (!arr || !arr.length) return null;
+  const raw = toRaw(arr) as NearbyPlace[];
+  let memo = bestMemo.get(score); if (!memo) { memo = new WeakMap(); bestMemo.set(score, memo); }
+  const hit = memo.get(raw); if (hit && hit.k === k && hit.n === raw.length) return hit.v;
+  let best: BestPlace | null = null;
+  for (const p0 of raw) {
+    const p = toRaw(p0); if (!(Number(p.distanceMeters) > 0)) continue;
+    const c: BestPlace = { ...p, src: k, ratio: placeRatio({ ...p, src: k }) };
+    if (!best || beatsPlace(c, best, score)) best = c;
+  }
+  memo.set(raw, { k, n: raw.length, v: best });
+  return best;
+};
+export const bestPlaceOf = (env: NearbyEnvironment | null | undefined, cond: string, score: (m: number) => number): BestPlace | null => {
   const keys = LOCATION_SOURCES[cond];
   if (!env || !keys) return null;
-  const all = keys.flatMap((k) => (env[k] ?? []).map((p) => ({ ...p, src: k, ratio: placeRatio({ ...p, src: k }) }))).filter((p) => Number(p.distanceMeters) > 0);
-  if (!all.length) return null;
-  return all.reduce((a, b) => { const sa = score(a.distanceMeters) * a.ratio; const sb = score(b.distanceMeters) * b.ratio; return sb > sa || (sb === sa && b.distanceMeters < a.distanceMeters) ? b : a; });
+  let best: BestPlace | null = null;
+  for (const k of keys) { const b = bestOfSource(env[k], k, score); if (b && (!best || beatsPlace(b, best, score))) best = b; }
+  return best;
 };
 /** 비율 이름 — 팝업 '× 90%' 옆 글 */
 export const placeRatioLabel = (src?: string) => (src === 'subway' ? '노선' : src === 'busStop' ? '버스' : src === 'academyCluster' ? '학원 수' : src === 'tradeZone' ? '상가 수' : '');

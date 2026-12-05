@@ -63,7 +63,9 @@ export interface CaseTradeResult {
 }
 
 const squash = (v: string) => String(v ?? '').replace(/\s+/g, '').toLowerCase();
-const won = (n: number) => (n > 0 ? Math.round(n).toLocaleString('ko-KR') : '-');
+// 쉼표 꼴은 toLocaleString('ko-KR') 과 같다 — 부를 때마다 꼴을 새로 만들어 줄 수백 개에 0.4초 걸렸다(2026-12-06 속도)
+const KO_NUM = new Intl.NumberFormat('ko-KR');
+const won = (n: number) => (n > 0 ? KO_NUM.format(Math.round(n)) : '-');
 
 /** 시군구 한 곳의 매매·전월세를 통째로 받는다 (받아 둔 것이 있으면 그걸 쓴다) */
 /** 물건정보 '단지 이력'도 이것을 같이 쓴다 — 예전엔 물건정보가 따로 cachePlaceHistory 에 같은 시군구 이력을 또 저장했다(2026-12-02 하나로). force — 저장본을 건너뛰고 새로 */

@@ -1898,7 +1898,18 @@ const fitNb = () => {
 watch([listRows, colWidths, mkV], () => { void nextTick(() => window.setTimeout(fitNb, 80)); });
 const onResize = () => { evenCols(); window.setTimeout(fitNb, 80); };
 // 웹 — 저장 등으로 표를 새로 그리면 칸 폭(colgroup)이 사라져 표가 오른쪽으로 삐져나왔다 — 다시 그려질 때 칸 폭이 없으면 바로 다시 잰다(2026-11-11 사용자)
-onUpdated(() => { const t = tableEl.value; if (webEmbed && t && !colWidths.value.length) { colsKey = ''; evenCols(); } });
+// 표 상자 폭은 ResizeObserver 로 안다 — 숨은 표(폭 0)는 다시 그릴 때마다 재지 않는다. 예전엔 숨은 표가 칸 폭을 못 잡아
+// 화면이 바뀔 때마다 폭을 읽어(강제 배치) 손품조사1 이 1초 넘게 버벅였다(2026-12-06 속도). 보이게 되면 그때 한 번 잰다
+let wrapW = -1;
+let wrapRO: ResizeObserver | null = null;
+watch(tableEl, (t) => {
+  wrapRO?.disconnect(); wrapRO = null; wrapW = -1;
+  const w = t?.parentElement; if (!w || typeof ResizeObserver === 'undefined') return;
+  wrapRO = new ResizeObserver((es) => { const was = wrapW; wrapW = es[0]?.contentRect.width ?? 0; if (wrapW > 0 && was <= 0 && webEmbed && !colWidths.value.length) { colsKey = ''; evenCols(); } });
+  wrapRO.observe(w);
+}, { flush: 'post' });
+onBeforeUnmount(() => { wrapRO?.disconnect(); wrapRO = null; });
+onUpdated(() => { const t = tableEl.value; if (webEmbed && t && !colWidths.value.length && wrapW !== 0) { colsKey = ''; evenCols(); } });
 onMounted(() => { window.addEventListener('resize', onResize); void run(); });
 // ===== 웹 — 지도 전체화면(C안, 2026-11-05): 왼쪽 지도 · 오른쪽 고정 칸(결론 · 조건 · 유사물건 목록). 이 상자를 body 로 옮겨 화면을 채운다 =====
 /* 전체화면은 새로고침 · 다른 물건에서도 그대로(고른 보기는 남긴다) — 닫기를 눌러야 풀린다 */
@@ -2146,6 +2157,8 @@ if (props.shell && engineSink) {
         </button>
         <p v-if="!fsList.length" class="none">지도에 유사물건이 없습니다.</p>
       </div>
+      <!-- 손품조사1(shell) — 필터 · 목록 · 표는 왼쪽 판이 그리고 여기선 숨겨 있었다(display:none). 숨긴 표 수백 줄을 매번 다시 그려 지도 · 목록이 버벅여 아예 그리지 않는다(2026-12-06 속도) -->
+      <template v-if="!props.shell">
       <!-- 웹 — 매매수요와 같은 필터 부품(1줄 반경 · 거래 · 엘베 · 층, 2줄 기준 묶음 · 초기화 · 저장). 기간은 위 조회기간. 전체화면은 좁은 꼴 -->
       <SearchFilterBar v-if="webEmbed && !props.app" :draft="sfDraft" :compact="fs || sonApp" :hide="aucTab ? ['period', 'save', 'kind'] : loose ? ['period', 'save'] : ['period']" :extra="aucTab ? aucExtra : [perExtra]" @extra="onExtra" :range-options="sfRadii" :period-options="[]" :kinds="KINDS" :kind-count="(k) => kindCount(k).toLocaleString('ko-KR')"
         :base-area="dongOnly ? 0 : me.areaM2" :base-year="dongOnly ? 0 : me.year" :lock="dongOnly ? { range: [DONG], sim: true, floorPick: true } : mkV ? { floorPick: true, floorSame: true } : undefined" :area-max="AREA_MAX" :year-min="YEAR_MIN" :year-max="yearMax" :sim-range="sfSimRange"
@@ -2400,6 +2413,7 @@ if (props.shell && engineSink) {
       <!-- 앱 — 제외 · 공시가 칸이 없어 그 설명은 뺀다 -->
       <p v-if="props.app" class="list-foot">※ 맨 위 빨간 줄은 {{ meName }}입니다(비교 기준이라 계산에 넣지 않습니다).<br>※ 위치를 찾은 거래만 나옵니다. 주소 앞 번호는 비교 임장 순서입니다.</p>
       <p v-else-if="!aucTab" class="list-foot">※ 맨 위 빨간 줄은 {{ meName }}입니다(비교 기준이라 계산에 넣지 않습니다).<br>※ 공시가는 공동주택가격입니다. 매매가율 = 실거래가 ÷ 공시가, 전세 = 공시가 × 126%(보증보험 한도, 지역 · 평형 보정 없음), 갭 = 실거래가 − 전세.<br>※ 위치를 찾은 거래만 나옵니다. 주소 앞 번호는 비교 임장 순서입니다.<br>※ <template v-if="webEmbed">제외 칸에 체크한 거래는 실거래가 예상 · 평균 · 건수에서 빠집니다(체크는 물건에 남습니다).</template><template v-else>머리글 ▾로 값을 빼면 그 거래는 표 · 지도 · 실거래가 예상에서 빠집니다(물건에 남습니다).</template></p>
+      </template>
     </div>
 
     <ColumnFilterPanel :ctl="colFilter" />
