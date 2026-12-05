@@ -722,6 +722,7 @@ watch(detailJ, (j) => { if (j) photoOpen.value = false; });
 const photoInput = computed({ get: () => String(detEngine.value?.exteriorInput ?? ''), set: (v: string) => { if (detEngine.value) detEngine.value.exteriorInput = v; } });
 // 지도 박스를 눌러도 상세판(시안) — 엔진이 고른 건물(focus)을 따라 연다. 탭은 단계에 맞춰
 watch(() => E.value?.focus as string | undefined, (j) => {
+  if (j && !j.startsWith('__') && step.value === 'price' && pTab.value === 'auc') { aucPick.value = null; if (j === detailJ.value) dTab.value = 'deal'; }   // 경매결과 탭 — 같은 건물 낙찰 점을 눌렀다가 파란 점을 눌러도 목록 선택을 풀고 상세는 실거래로(2026-12-06 사용자)
   if (!j || j === detailJ.value || j.startsWith('__')) return;
   detailJ.value = j; pickedJ.value = j; dTab.value = step.value === 'loc' ? 'loc' : 'deal';   // 지도 실거래 점 · 박스 — 경매결과 탭이어도 상세는 실거래 칸(낙찰 점은 focusAuc 로 와서 경매결과 칸, 2026-12-06)
   // 지도에서 고르면 목록도 그 줄을 고르고 보이게(목록 → 지도와 짝, 12-03 사용자)

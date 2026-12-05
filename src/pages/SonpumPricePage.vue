@@ -1336,6 +1336,9 @@ const renderCombo = () => {
   let key = meOpen.value ? '__me' : focusAuc.value == null ? focus.value : '';
   // 박스는 건물(지번) 하나에 하나 — 목록이 '지번#동' 으로 골라도 그 건물 박스로(2026-12-05 건물 박스). 낙찰분석 탭처럼 동마다 나뉜 지도에서 지번만 오면 첫 동으로
   if (key && key !== '__me' && !cardSpecs.has(key)) key = key.includes('#') ? key.split('#')[0] : [...cardSpecs.keys()].find((k) => k.startsWith(`${key}#`)) ?? key;
+  // 나눠 찍기 — 파란 점(일반 실거래)을 누른 건물은 실거래 박스가 없고 낙찰 박스뿐이라, 그 박스 자리에 실거래 말풍선을 띄운다(2026-12-06 사용자)
+  const sd = key && key !== '__me' && !cardSpecs.has(key) && props.shell && sonAucSplit?.value ? splitDeal.get(key) : undefined;
+  if (sd) { const ak = [...cardSpecs.entries()].find(([k, c]) => k.startsWith('a:') && c.jb === key)?.[0]; if (ak) key = ak; }
   const spec = key ? cardSpecs.get(key) : undefined;
   if (!key || !spec || cardsFar) { comboLayer.clear(); return; }
   let rows: PriceRow[]; let name: string; let title: string; let jibun: string; let umd: string;
@@ -1345,7 +1348,7 @@ const renderCombo = () => {
   } else {
     const g0 = mapGroups.value.find((x) => x.jibun === focusJ.value); if (!g0) { comboLayer.clear(); return; }
     const fd = key.includes('#') ? key.split('#')[1] : '';
-    rows = fd ? g0.list.filter((r) => dotKeyOf(r) === key) : g0.list;
+    rows = sd ? sd.list : fd ? g0.list.filter((r) => dotKeyOf(r) === key) : g0.list;
     // 이름에 이미 '2동'이 있으면 호 글의 '2동'은 뺀다(같은 동은 한 번만, 2026-12-01 사용자)
     const ho = mergeHo(rows.filter((r) => !isOff(r)).map((r) => hoCand(r))).split(' · ').map((t) => { const m = t.match(/^(\S+?)동\s+(.+)$/); return m && g0.name.replace(/\s+/g, '').endsWith(`${m[1]}동`) ? m[2] : t; }).join(' · ');
     name = g0.name; jibun = g0.jibun; umd = rows[0]?.umdNm ?? '';
@@ -1378,7 +1381,7 @@ const renderCombo = () => {
   const cut = props.shell ? (sonCover?.value ?? 0) : 0; const tools = props.shell ? 84 : 0;
   const shift = (q: { x: number; y: number }) => ({ x: q.x - cut, y: q.y });
   const dir = meP ? pickSide(shift(meP), others.map(shift), props.shell ? { w: window.innerWidth - cut - tools, h: (el?.clientHeight || window.innerHeight) } : el ? { w: el.clientWidth, h: el.clientHeight } : undefined, { w: 236, h: sideH }, props.shell ? 100 : 5) : 'right';
-  comboLayer.set([{ key: 'combo', at: spec.at, cls: spec.cls ?? 'tm-wrap', html: bldComboHtml(spec.html(), pop, dir), z: 10 }]);
+  comboLayer.set([{ key: 'combo', at: spec.at, cls: spec.cls ?? 'tm-wrap', html: bldComboHtml(sd ? cardHtmlOf(name, sd.list) : spec.html(), pop, dir), z: 10 }]);
 };
 watch([focus, meOpen, focusAuc, bldFacts, kindF], () => { if (mkV.value) renderCombo(); });
 watch([focusAuc, focus], () => { if (aucTabShell()) { cardSig = ''; syncCards(); } });   // 나눠 찍기 — 누른 낙찰 점에 따라 건물 박스 글을 다시
