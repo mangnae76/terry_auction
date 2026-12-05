@@ -1223,6 +1223,10 @@ let cardsFar = false;   // 박스를 안 그리는 축척(TM_CARD_LEVEL 초과)
 /** 손품조사1 ①입지 — 박스에 입지 순위 동그라미(지번 → 순위, 선정물건은 'mine'). shell 에서만, 비면 안 붙인다 */
 const sonRanks = inject<Ref<Record<string, number> | null> | null>('sonRanks', null);
 const sonHideDeals = inject<Ref<boolean> | null>('sonHideDeals', null);
+const sonAucSplit = inject<Ref<boolean> | null>('sonAucSplit', null);
+/** 경매결과 탭 + 실거래 같이 보기 — 건물마다 점 여럿(실거래 하나 + 낙찰 하나씩), 화면에서 13px 간격으로 나란히(건물 자리 가운데) */
+const SPLIT_GAP = 13;
+const splitOff = (k: number, n: number) => ({ dx: Math.round((k - (n - 1) / 2) * SPLIT_GAP), dy: 0 });
 const rankOfCard = (list: PriceRow[], mine: boolean) => { const m = props.shell ? sonRanks?.value : null; if (!m) return undefined; return mine ? m.mine : m[list[0]?.jibun ?? '']; };
 /** 조회 범위 안 낙찰이 있는 지번 */
 const aucLots = computed(() => new Set(aucScope.value.map((a) => a.lot)));
@@ -1504,7 +1508,8 @@ const drawMap = () => {
       }
       const nk = aucOn.value && g.list.some(soldInWin);
       const pick = () => { popFromMap = true; meOpen.value = false; focusAuc.value = null; focus.value = focus.value === g.jibun ? '' : g.jibun; };
-      addDot(g.jibun, g.spot, off ? DOT.off : nk ? DOT.sold : DOT.blue, 1, 50, pick);
+      const nAuc = props.shell && sonAucSplit?.value ? aucRows.value.filter((a) => a.lot === g.jibun && spots.value[a.lot]).length : 0;   // 같은 건물 낙찰 수 — 있으면 실거래 점은 맨 왼쪽
+      addDot(g.jibun, g.spot, off ? DOT.off : nk && !nAuc ? DOT.sold : DOT.blue, 1, 50, pick, nAuc ? splitOff(0, nAuc + 1) : undefined);
       addCard(g.jibun, g.spot, g.name, g.list, pick);
       return;
     }
@@ -1534,10 +1539,11 @@ const drawMap = () => {
     const haveLot = new Set(mapGroups.value.map((g) => g.jibun)); if (!props.dongOnly) haveLot.add(lot.value);
     // 손품조사1 경매결과 탭(실거래 숨김) — 실거래 박스가 있는 건물의 낙찰도 다 찍는다(폴라리스처럼 실거래 · 낙찰 둘 다 있는 건물, 2026-12-06 사용자)
     const aucOnlyMap = !!(props.shell && sonHideDeals?.value);
-    const aucDots = props.aucTab || aucOnlyMap ? aucRows.value.filter((a) => spots.value[a.lot])
+    const aucSplit = !!(props.shell && sonAucSplit?.value);
+    const aucDots = props.aucTab || aucOnlyMap || aucSplit ? aucRows.value.filter((a) => spots.value[a.lot])
       : [...aucUnsold.value.filter((a) => !haveLot.has(a.lot)).reduce((mm, a) => { const w = mm.get(a.lot); if (!w || a.ymd > w.ymd) mm.set(a.lot, a); return mm; }, new Map<string, AucRec>()).values()];
     // 손품조사1 경매결과 탭 — 낙찰 점마다가 아니라 건물마다 가장 최근 낙찰 한 건만 박스(2026-12-06 사용자 '지도에도 박스')
-    const latestLot = new Map<string, AucRec>(); if ((props.aucTab && props.shell) || aucOnlyMap) aucDots.forEach((a) => { const w = latestLot.get(a.lot); if (!w || a.ymd > w.ymd) latestLot.set(a.lot, a); });
+    const latestLot = new Map<string, AucRec>(); if ((props.aucTab && props.shell) || aucOnlyMap || aucSplit) aucDots.forEach((a) => { const w = latestLot.get(a.lot); if (!w || a.ymd > w.ymd) latestLot.set(a.lot, a); });
     aucDots.forEach((a) => {
       const sold = aucAfter.value.get(a.i)?.k === 'sell';
       // 전세를 준 집도 안 판 집 — 보유추정과 같은 빨간 점 · 같은 켜고 끄기(2026-11-30 사용자: 간소화)
@@ -1546,11 +1552,14 @@ const drawMap = () => {
       if (sold && props.aucTab && aucRes.value === '실거래포함') return;
       const aPick = () => { popFromMap = true; meOpen.value = false; focus.value = ''; focusAuc.value = focusAuc.value === a.i ? null : a.i; };
       const aAt = aucSpot(a);
-      addDot(`a:${a.i}`, aAt, sold ? DOT.sold : DOT.un, 2, 60, aPick);
+      // 나눠 찍기 — 같은 건물의 실거래 점(있으면) 다음 차례로 나란히
+      let aOff: { dx: number; dy: number } | undefined;
+      if (aucSplit) { const same = aucDots.filter((x) => x.lot === a.lot); const hasDeal = haveLot.has(a.lot) && a.lot !== lot.value; const n = same.length + (hasDeal ? 1 : 0); if (n > 1) aOff = splitOff(same.indexOf(a) + (hasDeal ? 1 : 0), n); }
+      addDot(`a:${a.i}`, aAt, sold ? DOT.sold : DOT.un, 2, 60, aPick, aOff);
       // 낙찰만 있는 건물 박스 — 값은 낙찰가(평단가 단추면 낙찰가 ÷ 평), 회색 · '25.11 | 16평'
       // 건물 박스 하나 — 그 건물 낙찰 중 하나라도 안 팔렸으면 회색(보유), 다 팔렸으면 빨강(매도)
-      const lotSold = aucOnlyMap ? aucDots.filter((x) => x.lot === a.lot).every((x) => aucAfter.value.get(x.i)?.k === 'sell') : sold;
-      if ((aucOnlyMap ? latestLot.get(a.lot) === a : (!props.aucTab || (props.shell && latestLot.get(a.lot) === a))) && a.pr > 0 && a.lot !== lot.value) cardSpecs.set(`a:${a.i}`, { at: aAt, jb: a.lot, html: () => bldCardHtml({ sold: lotSold, rank: props.shell ? sonRanks?.value?.[a.lot] : undefined, name: a.name, nak: `${a.ymd.slice(2, 4)}.${a.ymd.slice(4, 6)}`, unitMan: a.area > 0 ? Math.round(a.pr / (a.area / 3.305785) / 1e4) : 0, priceWon: a.pr, areaM2: a.area || undefined }), onClick: aPick, pri: -1 });
+      const lotSold = aucOnlyMap || aucSplit ? aucDots.filter((x) => x.lot === a.lot).every((x) => aucAfter.value.get(x.i)?.k === 'sell') : sold;
+      if (!(aucSplit && haveLot.has(a.lot)) && (aucOnlyMap || aucSplit ? latestLot.get(a.lot) === a : (!props.aucTab || (props.shell && latestLot.get(a.lot) === a))) && a.pr > 0 && a.lot !== lot.value) cardSpecs.set(`a:${a.i}`, { at: aAt, jb: a.lot, html: () => bldCardHtml({ sold: lotSold, rank: props.shell ? sonRanks?.value?.[a.lot] : undefined, name: a.name, nak: `${a.ymd.slice(2, 4)}.${a.ymd.slice(4, 6)}`, unitMan: a.area > 0 ? Math.round(a.pr / (a.area / 3.305785) / 1e4) : 0, priceWon: a.pr, areaM2: a.area || undefined }), onClick: aPick, pri: -1 });
     });
     if (!props.dongOnly) mv.pin(m, { className: 'cmp-bub mkd me', html: '<svg class="mk-me" data-j="__me" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>', onClick: () => { popFromMap = true; focus.value = ''; focusAuc.value = null; meOpen.value = !meOpen.value; }, z: 1000 });
     // 선정물건 빨간 박스(매매수요와 같게, 2026-12-01 사용자 '빠뜨린 것') — 핀 머리 위에 선다(tm-up), 늘 먼저 놓는다
@@ -1716,7 +1725,7 @@ const ensureMap = async () => {
 watch(mySpot, () => { void ensureMap(); });
 watch(radius, fitMap);
 // 점 · 원이 실제로 바뀔 때만 다시 그린다 — 공시가 · 엘베가 들어올 때마다 지도를 통째로 다시 그리지 않게
-const mapKey = computed(() => `${props.shell && sonHideDeals?.value ? 'aucOnly|' : ''}${zoomFar.value ? 'far' : ''}|${dropped.value.join('~')}|${radius.value}|${mkV.value ? '' : `${focus.value}|${meOpen.value}`}|${sameCount.value}|${mySpot.value?.lat}|${mapGroups.value.map((g) => `${g.jibun}:${g.list.length}:${mkV.value ? '' : `${g.range}:${orderOf.value[g.jibun] ?? ''}:${hosOf(g)}`}:${splitAt(g.jibun) ? `${Object.keys(dongSpots.value[g.jibun] ?? {}).join('')}~${g.list.map(dotKeyOf).join('/')}` : ''}`).join(',')}|${aucUnsold.value.map((a) => a.i).join(',')}|${mkV.value ? '' : focusAuc.value}|${unOff.value}|${rentOff.value}|${resaleOf.value.size}|${props.aucTab ? `${aucRows.value.map((a) => a.i).join(',')}|${aucRes.value}|${soldOff.value}` : ''}`);   // 호(호실 목록이 나중에 들어온다)도 — 들어오면 말풍선을 다시 그린다. 빌라 시세분석(mkV) 지도는 호 · 번호 · 가격대를 안 그려 열쇠에서 뺀다(받는 동안 통째로 다시 그려 느렸다, 2026-12-01)
+const mapKey = computed(() => `${props.shell && sonHideDeals?.value ? 'aucOnly|' : ''}${props.shell && sonAucSplit?.value ? 'split|' : ''}${zoomFar.value ? 'far' : ''}|${dropped.value.join('~')}|${radius.value}|${mkV.value ? '' : `${focus.value}|${meOpen.value}`}|${sameCount.value}|${mySpot.value?.lat}|${mapGroups.value.map((g) => `${g.jibun}:${g.list.length}:${mkV.value ? '' : `${g.range}:${orderOf.value[g.jibun] ?? ''}:${hosOf(g)}`}:${splitAt(g.jibun) ? `${Object.keys(dongSpots.value[g.jibun] ?? {}).join('')}~${g.list.map(dotKeyOf).join('/')}` : ''}`).join(',')}|${aucUnsold.value.map((a) => a.i).join(',')}|${mkV.value ? '' : focusAuc.value}|${unOff.value}|${rentOff.value}|${resaleOf.value.size}|${props.aucTab ? `${aucRows.value.map((a) => a.i).join(',')}|${aucRes.value}|${soldOff.value}` : ''}`);   // 호(호실 목록이 나중에 들어온다)도 — 들어오면 말풍선을 다시 그린다. 빌라 시세분석(mkV) 지도는 호 · 번호 · 가격대를 안 그려 열쇠에서 뺀다(받는 동안 통째로 다시 그려 느렸다, 2026-12-01)
 // 짧은 사이에 여러 번 바뀌면 한 번만 그린다(위치 · 호실 · 동 자리가 따로따로 들어온다)
 let drawT = 0;
 watch(mapKey, () => { if (!drawT) drawT = window.setTimeout(() => { drawT = 0; drawMap(); }, 120); });

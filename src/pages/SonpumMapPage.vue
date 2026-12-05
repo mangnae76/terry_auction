@@ -564,6 +564,8 @@ watch(pTab, (v) => { try { localStorage.setItem(PTAB_KEY, v); } catch { /* 이 �
 const aucWithDeals = ref(false);
 const sonHideDeals = computed(() => step.value === 'price' && pTab.value === 'auc' && !aucWithDeals.value);
 provide('sonHideDeals', sonHideDeals);
+/** 경매결과 탭에서 실거래도 같이 볼 때 — 한 건물에 실거래 · 낙찰 점을 나눠 찍는다(2026-12-06 사용자) */
+provide('sonAucSplit', computed(() => step.value === 'price' && pTab.value === 'auc' && aucWithDeals.value));
 const aucOn = computed(() => isOps.value && !!E.value?.aucOn);
 // 경매 물건도 입지 순위에(2026-12-05 사용자 '골든밸리도 순위에') — 지도에 뜬 낙찰 건물(매도 안 된 것)을 입지비교 후보에 더한다. 운영진만(낙찰 자료는 마이 수집 · 운영진 전용).
 // 법원 경매 취득은 거래신고 대상이 아니라 실거래에 안 나와, 실거래만 후보로 잡던 입지비교에서 빠졌다. 같은 건물에 실거래가 있으면 엔진이 겹쳐 넣지 않는다
@@ -721,7 +723,7 @@ const photoInput = computed({ get: () => String(detEngine.value?.exteriorInput ?
 // 지도 박스를 눌러도 상세판(시안) — 엔진이 고른 건물(focus)을 따라 연다. 탭은 단계에 맞춰
 watch(() => E.value?.focus as string | undefined, (j) => {
   if (!j || j === detailJ.value || j.startsWith('__')) return;
-  detailJ.value = j; pickedJ.value = j; dTab.value = step.value === 'loc' ? 'loc' : step.value === 'price' && pTab.value === 'auc' ? 'nak' : 'deal';
+  detailJ.value = j; pickedJ.value = j; dTab.value = step.value === 'loc' ? 'loc' : 'deal';   // 지도 실거래 점 · 박스 — 경매결과 탭이어도 상세는 실거래 칸(낙찰 점은 focusAuc 로 와서 경매결과 칸, 2026-12-06)
   // 지도에서 고르면 목록도 그 줄을 고르고 보이게(목록 → 지도와 짝, 12-03 사용자)
   if (step.value === 'loc') locPick.value = j === String(E.value?.lot ?? '') ? 'mine' : j;
   if (step.value === 'price' && pTab.value === 'auc') { const x = aucList.value.find((y) => y.a.lot === j); aucPick.value = x ? x.a.i : null; }
@@ -737,7 +739,7 @@ watch(() => E.value?.meOpen as boolean | undefined, (o) => {
 watch(() => E.value?.focusAuc as number | null | undefined, (i) => {
   if (i == null) return;
   const a = ((E.value?.aucRaw ?? []) as Auc[]).find((x) => x.i === i); if (!a?.lot) return;
-  detailJ.value = a.lot; pickedJ.value = a.lot; dTab.value = 'nak';
+  detailJ.value = a.lot; pickedJ.value = a.lot; dTab.value = 'nak'; aucPick.value = a.i;
 });
 
 // ===== 표 — 거래 한 줄(실거래가 · 공시가/매매가율 · 전세가/갭 · 전용 · 엘베 · 건축 · 거리 · 층/호 · 주소 · 바로가기) =====
