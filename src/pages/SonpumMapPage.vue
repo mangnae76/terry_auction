@@ -166,7 +166,7 @@ const live = computed<PriceRow[]>(() => rows.value.filter((r) => !E.value?.isOff
 const myPy = computed(() => Number(E.value?.myPy) || 0);
 const kindNow = computed<string>(() => fv.value?.deal ?? '매매');
 /** 예상가 = 고른 거래 평단가의 중간값 × 내 전용평(평균 아님, 12-03 결정). 범위 = 평단가 아래 1/4 ~ 위 1/4 × 평(4건 이상) */
-const estMid = computed(() => { const p = med(live.value.map((r) => r.perPy)); return p && myPy.value ? Math.round(p * myPy.value / 1e5) * 1e5 : 0; });
+const estMid = computed(() => { const m0 = Number(detEngine.value?.cmpBase?.med) || 0; if (m0 > 0) return m0; const p = med(live.value.map((r) => r.perPy)); return p && myPy.value ? Math.round(p * myPy.value / 1e4) * 1e4 : 0; });   // ④ 보정 기준가(중간값)와 같은 숫자 — 한 화면 숫자는 맞게(2026-12-06)
 const estRange = computed(() => (live.value.length >= 4 && myPy.value ? [qt(live.value.map((r) => r.perPy), 0.25) * myPy.value, qt(live.value.map((r) => r.perPy), 0.75) * myPy.value] : null));
 const medPy = computed(() => med(live.value.map((r) => r.perPy)));
 /** 최저 · 최고 — 단추 따라(실거래가면 거래금액, 전용단가면 전용단가로 고른다, 2026-12-06 사용자) */
@@ -472,11 +472,14 @@ const adjTables = computed(() => {
 });
 const adjBase = computed(() => {
   const X = detEngine.value; if (!X) return null; const b = X.cmpBase as { value: number; med: number; formula: string; medFormula: string };
-  const pick = X.unitBasePick as 'avg' | 'med';
+  const pick = (b.med > 0 ? 'med' : 'avg') as 'avg' | 'med';   // 손품조사1은 중간값 하나(평균 단추 뺌, 2026-12-06)
   return { med: b.med > 0, pick, est: won(pick === 'med' ? b.med : b.value), formula: wonTx(pick === 'med' ? b.medFormula : b.formula),
     opts: ([['med', '중간값'], ['avg', '평균']] as const).filter(([k]) => k !== 'med' || b.med > 0).map(([k, t]) => ({ t, on: pick === k, pick: () => X.pickUnitBase(k) })),
     adj: pctSum(String(X.unitAdjText)), after: wonTx(String(X.cmpUnitEst)), formula2: wonTx(String(X.cmpUnitFormula ?? '')) };
 });
+
+// 예전에 '평균'으로 저장한 물건 — ④ 보정을 열면 중간값으로 맞춘다(아래 계산이 같은 기준가를 쓰게)
+watch([step, () => detEngine.value?.unitBasePick, () => Number(detEngine.value?.cmpBase?.med) || 0], ([st, pk, med]) => { const X = detEngine.value; if (X && st === 'adj' && pk === 'avg' && (med as number) > 0) X.pickUnitBase('med'); });
 
 // ===== ⑤ 호가 — 시안 그대로: 묶음(경매빌라 · 유사빌라) × 줄(호가 · 평단 · 면적 · 주소 P N · 실거래 · 비고). 저장 칸은 손품조사와 같다(mkt.c.*) =====
 /** '1억 6,500만' · '16500' · '165,000,000' → 원 */
@@ -897,8 +900,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           <div class="smp-desc smp-desc-b"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg><span>{{ descText }}</span></div>
           <p v-if="!adjBase" class="smp-msg">보정 자료를 불러오는 중입니다…</p>
           <template v-else>
-            <div class="smp-adj-base"><span class="smp-k">기준가</span><span class="smp-segg"><button v-for="o in adjBase.opts" :key="o.t" type="button" :class="{ 'smp-on': o.on }" @click="o.pick">{{ o.t }}</button></span><b>{{ adjBase.est }}</b></div>
-            <div class="smp-adj-f">{{ adjBase.formula }}</div>
+            <div class="smp-adj-base"><span class="smp-k">기준가 · 중간값</span><b>{{ adjBase.est }}</b></div><!-- 평균 단추 · 공식 설명은 뺐다 — 기준가는 중간값 하나(2026-12-06 사용자) -->
             <div v-for="t in adjTables" :key="t.key" class="smp-adj-t">
               <div class="smp-adj-th"><b>{{ t.title }}</b><small>{{ t.hint }}</small><button type="button" class="smp-mini" @click="t.reset">초기화</button><button v-if="t.moreOn" type="button" class="smp-mini" @click="t.moreGo">{{ t.moreT }}</button></div>
               <div class="smp-adj-g">
