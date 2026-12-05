@@ -1065,7 +1065,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <tbody v-for="c in nakCards" :key="c.i" :class="{ 'smp-on': c.on }">
               <tr class="smp-nk-m"><td>{{ c.day }}</td><td>{{ c.area }}</td><td><b class="smp-red">{{ c.pr }}</b></td><td>{{ c.rate }}</td><td>{{ c.fh }}</td></tr>
               <tr class="smp-nk-s"><td colspan="5"><span class="smp-nk-sl"><b>{{ c.cs }}</b><span>감정 {{ c.ap }} · 최저 {{ c.low }}</span></span><span class="smp-nk-bid2">응찰 {{ c.bids }}</span></td></tr>
-              <tr class="smp-nk-s2"><td colspan="5"><span class="smp-nk-st"><span :class="c.sold ? 'smp-st-sb' : 'smp-st-hb'" :title="c.after">{{ c.st }}</span><span v-if="c.short" class="smp-nk-mo">{{ c.short }}</span></span></td></tr><!-- 배치(2026-12-05 사용자) — 매각일 · 면적 · 낙찰가 줄 먼저, 아래 사건번호 · 감정 · 최저 | 응찰(층 · 호 끝단), 그 아래 보유추정 · 개월 -->
+              <tr class="smp-nk-s2"><td colspan="5"><span class="smp-nk-st"><span v-if="c.short" class="smp-nk-mo">{{ c.short }}</span><span :class="c.sold ? 'smp-st-sb' : 'smp-st-hb'" :title="c.after">{{ c.st }}</span></span></td></tr><!-- 배치(2026-12-05 사용자) — 매각일 · 면적 · 낙찰가 줄 먼저, 아래 사건번호 · 감정 · 최저 | 응찰(층 · 호 끝단), 그 아래 보유추정 · 개월 -->
             </tbody>
           </table></div>
           </template>
@@ -1471,7 +1471,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-nkt .smp-nk-s td { padding: 0 10px 4px !important; } .smp-nkt .smp-nk-s td { display: table-cell; }
 .smp-nk-s td > .smp-nk-sl { display: inline-flex; align-items: baseline; gap: 6px; } .smp-nk-sl b { font-size: 12px; font-weight: 700; color: #374151; }
 .smp-nk-bid2 { float: right; font-size: 12px; color: #6b7280; font-variant-numeric: tabular-nums; }   /* 응찰 — 층 · 호 끝단 */
-.smp-nkt .smp-nk-s2 td { padding: 0 10px 10px; text-align: left; } .smp-nkt .smp-nk-s td, .smp-nkt .smp-nk-s2 td { border-bottom: 0 !important; }   /* 한 사건 세 줄 사이엔 선 없음 */ .smp-nk-s2 .smp-nk-st { margin-left: 0; }
+.smp-nkt .smp-nk-s2 td { padding: 0 10px 10px; text-align: right; } .smp-nkt .smp-nk-s td, .smp-nkt .smp-nk-s2 td { border-bottom: 0 !important; }   /* 한 사건 세 줄 사이엔 선 없음 */ .smp-nk-s2 .smp-nk-st { margin-left: 0; gap: 6px; }   /* 개월 왼쪽 · 칩 오른쪽 끝(응찰 끝단, 2026-12-06 사용자) */
 .smp-nkt tbody.smp-on td { background: #fff7f7; }
 .smp-nkt .smp-red { color: #e03131; }
 .smp-bldt th { width: 84px; border-bottom: 1px solid #f1f3f7; text-align: left; padding: 10px 12px; }   /* 건물 — 이름표 칸은 머리 띠 색 */
