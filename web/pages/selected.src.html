@@ -871,7 +871,8 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
 .dc .dc-sched .it-table td { vertical-align: middle; }
 .dc .dc-sched .it-table td:first-child { white-space: nowrap; }
 .dc .dc-sched .it-table td:first-child .dc-scope { white-space: normal; }   /* 받는 시간 아래 설명은 칸 안에서 줄바꿈(옆 칸으로 넘치던 것, 12-05) */
-.dc .dc-job + .dc-spec { margin-left: 0; }   /* 제목 아래 줄 첫 단추(명세 · 즉시수집)는 글과 같은 왼쪽 선 */
+.dc .dc-job + .dc-spec { margin-left: 0; }
+.dc .dc-nowrow { margin-top: 4px; } .dc .dc-nowrow .dc-spec { margin-left: 0; }   /* 즉시수집 — 받는 시간 밑 */   /* 제목 아래 줄 첫 단추(명세 · 즉시수집)는 글과 같은 왼쪽 선 */
 .dc .dc-sched .it-table th[data-act] { cursor: pointer; user-select: none; white-space: nowrap; }   /* 머리글 정렬 — 수집목록 표와 같은 ▼▲(2026-12-04 사용자) */
 .dc .dc-sched .it-table th[data-act]:hover { color: var(--text); }
 .dc .dc-sched .it-table th .sdir { margin-left: 3px; font-style: normal; font-size: 10px; color: #c3c9d4; }
@@ -9351,7 +9352,7 @@ span.cal-day.has { cursor: help; }
       const chip = (cur === j.k ? '<span class="dc-chip run">진행중</span>' : stop ? '<span class="dc-chip bad">멈춤</span>' : last && last.d === today ? '<span class="dc-chip ok">완료</span>' : '<span class="dc-chip wait">진행예정</span>')
         + `<span class="dc-pg">${esc(g)}</span>`;
       const line = last ? `${agYmd(last.d)} · ${String(last.t || '')}` : '-';
-      return `<tr class="${cur === j.k ? 'is-run' : ''}"><td>${j.time}</td><td><b class="dc-job">${j.job}</b>${dcSpecBtn(j)}${dcNowBtn(j, canNow)}<small class="dc-scope">${j.scope}</small>${dcUse(j)}</td><td><b class="dc-job">${j.store || '-'}</b><small class="dc-scope">${j.storeSub || ''}</small></td><td><div class="dc-st">${chip}</div></td><td class="dc-rep" title="${esc(line)}">${esc(line)}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;   /* 저장 — 어디에 쌓이는지(2026-12-04 사용자) */
+      return `<tr class="${cur === j.k ? 'is-run' : ''}"><td>${j.time}${j.now ? `<div class="dc-nowrow">${dcNowBtn(j, canNow)}</div>` : ''}</td><td><b class="dc-job">${j.job}</b>${dcSpecBtn(j)}<small class="dc-scope">${j.scope}</small>${dcUse(j)}</td><td><b class="dc-job">${j.store || '-'}</b><small class="dc-scope">${j.storeSub || ''}</small></td><td><div class="dc-st">${chip}</div></td><td class="dc-rep" title="${esc(line)}">${esc(line)}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;   /* 저장 — 어디에 쌓이는지(2026-12-04 사용자) */
     });
     rows = dcSortRows('ag', rows);
     return `<section class="dc-card" aria-label="수집데이터 자동화"><h2 class="dc-h">수집데이터 자동화<small>PC만 켜 두면 MyAgent가 알아서 받습니다</small></h2>`
@@ -9691,12 +9692,11 @@ span.cal-day.has { cursor: help; }
     } else {
       chip = `<span class="dc-chip ${j.st === '완료' ? 'ok' : 'wait'}">${j.st}</span>`;   /* 완료는 초록(위 자동 일 완료와 같은 칩) */
     }
-    const time = `${j.time}${j.tsub ? `<small class="dc-scope">${j.tsub}</small>` : ''}`;
+    const time = `${j.time}${j.tsub ? `<small class="dc-scope">${j.tsub}</small>` : ''}${j.file ? `<div class="dc-nowrow"><a class="dc-spec dc-now" href="https://github.com/mangnae76/terry_auction/actions/workflows/${j.file}" target="_blank" rel="noopener" title="GitHub에서 Run workflow를 누르면 지금 받습니다">즉시수집</a></div>` : ''}`;   /* 즉시수집은 받는 시간 밑(2026-12-05 사용자) */
     const rep = j.note ? `<span class="dc-no">${esc(j.note)}</span>` : esc(line);   /* 정해 둔 것(DB 안 넣음 등)은 빨간 글로 · 까닭까지(2026-12-04 사용자) */
     if (j.note) tip = j.note;
     /* 즉시수집 — GitHub 실행 화면을 새 창으로(웹에서 바로 돌리려면 서버에 GitHub 열쇠가 필요해 보류, 2026-12-05). 그 화면에서 Run workflow */
-    const now = j.file ? `<a class="dc-spec dc-now" href="https://github.com/mangnae76/terry_auction/actions/workflows/${j.file}" target="_blank" rel="noopener" title="GitHub에서 Run workflow를 누르면 지금 받습니다">즉시수집</a>` : '';
-    return `<tr class="${cls}"><td>${time}</td><td><b class="dc-job">${j.job}</b>${dcSpecBtn(j)}${now}<small class="dc-scope">${j.scope}</small>${dcUse(j)}</td><td><b class="dc-job">${j.store}</b><small class="dc-scope">${j.storeSub}</small></td><td><div class="dc-st">${chip}<span class="dc-pg">${esc(g)}</span></div></td><td class="dc-rep" title="${esc(tip || line)}">${rep}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;
+    return `<tr class="${cls}"><td>${time}</td><td><b class="dc-job">${j.job}</b>${dcSpecBtn(j)}<small class="dc-scope">${j.scope}</small>${dcUse(j)}</td><td><b class="dc-job">${j.store}</b><small class="dc-scope">${j.storeSub}</small></td><td><div class="dc-st">${chip}<span class="dc-pg">${esc(g)}</span></div></td><td class="dc-rep" title="${esc(tip || line)}">${rep}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;
   }
   /* 묶음은 상자 탭으로(2026-12-04 사용자 '탭으로 나눠') — 수집목록과 같은 폴더 꼴 탭, 고른 탭은 이 브라우저에 남긴다 */
   const PDG_KEY = 'ta.web.public.grp';
