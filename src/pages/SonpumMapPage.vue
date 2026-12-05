@@ -1339,9 +1339,9 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-lr .smp-nm b, .smp-lr b.smp-nm { font-size: 13px; color: #18213a; overflow: hidden; text-overflow: ellipsis; }
 .smp-lr .smp-tag { flex: none; height: 18px; padding: 0 5px; border-radius: 4px; background: #fff4d6; color: #b7791f; font-size: 12px; font-style: normal; font-weight: 700; display: inline-flex; align-items: center; }
 .smp-lr .smp-dot.smp-dup, .smp-lr .smp-dot.smp-ddn { position: relative; width: 13px; height: 13px; }   /* 최고 · 최저 — 같은 색 점을 조금 키우고 흰 삼각형(▲ · ▼)만 넣는다(2026-12-06 사용자) */
-.smp-lr .smp-dot.smp-dup::after, .smp-lr .smp-dot.smp-ddn::after { content: ''; position: absolute; left: 50%; top: 50%; width: 0; height: 0; border-left: 3.5px solid transparent; border-right: 3.5px solid transparent; transform: translate(-50%, -55%); }
-.smp-lr .smp-dot.smp-dup::after { border-bottom: 5px solid #fff; } .smp-lr .smp-dot.smp-ddn::after { border-top: 5px solid #fff; transform: translate(-50%, -40%); }
-.smp-lr .smp-dot { justify-self: center; width: 9px; height: 9px; border-radius: 50%; }   /* 점 · 핀 10% 키움(2026-12-05 사용자) */
+.smp-lr .smp-dot.smp-dup::after, .smp-lr .smp-dot.smp-ddn::after { content: ''; position: absolute; left: 50%; top: 50%; width: 7px; height: 6.06px; transform: translate(-50%, -50%); background: no-repeat center / 100% 100%; }   /* 정삼각형(한 변 7 · 높이 6.06), 점 한가운데 */
+.smp-lr .smp-dot.smp-dup::after { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 7'><path d='M4 0 L8 6.93 L0 6.93 Z' fill='white'/></svg>"); margin-top: -0.5px; } .smp-lr .smp-dot.smp-ddn::after { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 7'><path d='M0 0 L8 0 L4 6.93 Z' fill='white'/></svg>"); margin-top: 0.5px; }
+.smp-lr .smp-dot { justify-self: center; width: 13px; height: 13px; border-radius: 50%; }   /* 점 · 핀 10% 키움(2026-12-05 사용자) */
 .smp-lr .smp-v { font-size: 13px; color: #18213a; text-align: right; }
 .smp-lr .smp-red { color: #e03131; font-weight: 700; }
 .smp-fh { display: flex; flex-direction: column; align-items: center; line-height: 14px; min-width: 0; max-width: 100%; }
