@@ -496,7 +496,7 @@ const aucCell = computed(() => {
   // 낙찰 = 이 기간 낙찰 + 이전 낙찰(그 전에 낙찰돼 이 기간에 팔린 것) = 낙찰 후 매도 + 보유추정 — 실거래분석 · 낙찰분석과 같은 수
   const aucAll2 = ready ? n! + Math.max(0, so!.rows - so!.n) : 0;
   const note = ready ? `보유추정 ${left.toLocaleString('ko-KR')}건(낙찰 ${aucAll2.toLocaleString('ko-KR')}건 중)${perMonth > 0 ? `\n소요 약 ${dec1(left / perMonth)}개월 예상` : ''}` : '';   // 두 줄 — 한 줄이면 가로 1440 에서 칸을 넘쳤다   // '약 N개월치' 대신(2026-11-30 사용자)
-  return { value, tip, line, note };
+  return { value, tip, line, note, all: aucAll2, sold: ready ? so!.rows : 0, hold: left, deals, months: perMonth > 0 ? left / perMonth : 0, pct: v };   // 손품조사1 수급 '경매 비중' 상자(2026-12-06)
 });
 watch(() => [aucN.value, aucSold.value] as const, ([n, so]) => {
   if (n === null || !so || so.wait || dealKind.value !== 'sale') return;

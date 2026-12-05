@@ -281,6 +281,8 @@ const dmBot = computed(() => {
   ];
 });
 const dmAuc = computed(() => { const d = D.value; if (!d || !isOps.value || !d.aucShareOn) return null; const c = d.aucCell; return { v: c.value, line: c.line ?? '', tip: (c.tip ?? []) as TipRow[] }; });
+const aucBox = computed(() => { const d = D.value; if (!d || !isOps.value || !d.aucShareOn) return null; const c = d.aucCell as { all?: number; sold?: number; hold?: number; deals?: number; months?: number; pct?: number }; if (!c || !c.all) return null;
+  const n = (x?: number) => (x ?? 0).toLocaleString('ko-KR'); return { all: n(c.all), sold: n(c.sold), hold: n(c.hold), deals: n(c.deals), pct: (c.pct ?? -1) >= 0 ? `${(c.pct ?? 0).toFixed(1)}%` : '-', mo: c.months ? c.months.toFixed(1) : '' }; });
 /** 웹 수급 칸 말풍선(InfoTip 줄) — 칸 id 로 */
 const dmTipOf = (id: string): TipRow[] => { const d = D.value; if (!d) return []; const all = [...((d.dmInputs ?? []) as Array<{ id: string; tip: TipRow[] }>), ...((d.dmResults ?? []) as Array<{ id: string; tip: TipRow[] }>)]; const t = all.find((x) => x.id === id)?.tip ?? []; return id === 'units' ? [['범위', '연립 · 다세대'] as TipRow, ...t] : t; };   // 총 세대수 — '연립·다세대'는 칸에서 빼고 말풍선에(2026-12-05 사용자)
 const dmListings = computed(() => { const n = Number(D.value?.itemListings) || 0; return n ? n.toLocaleString('ko-KR') : ''; });   // 입력칸도 쉼표
@@ -927,6 +929,10 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             </div>
             <div v-if="dmOp" class="smp-op"><b class="smp-opt">{{ dmOp.title }}</b><span>{{ dmOp.line }}</span></div>
             <p v-else class="smp-msg">총 매물수를 적으면 종합 의견이 나옵니다.</p>
+            <div v-if="aucBox" class="smp-aucbox"><span class="smp-opsk3">운영</span><b class="smp-aucbox-t">경매 비중</b>
+              <span>낙찰 <b>{{ aucBox.all }}</b> → 매도 <b>{{ aucBox.sold }}</b> · 보유추정 <b>{{ aucBox.hold }}</b></span>
+              <small>실거래 {{ aucBox.deals }}건 중 매도 {{ aucBox.sold }}건 {{ aucBox.pct }}<template v-if="aucBox.mo"> · 보유추정 소진 약 {{ aucBox.mo }}개월</template></small>
+            </div><!-- 경매 비중 정리(운영) — 낙찰 = 매도 + 보유추정, 실거래분석 · 낙찰분석과 같은 셈(2026-12-06 사용자) -->
           </template>
         </section>
 
@@ -1614,7 +1620,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-nv { display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 6px !important; border: 1px solid #dde3ee !important; border-radius: 999px !important; background: #fff; color: #6b7280; font-family: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
 .smp-ops { border-color: #f5c2c2; }
 .smp-opsk { position: absolute; right: 6px; top: -9px; height: 16px; padding: 0 4px; border-radius: 3px; background: #fdecec; color: #e03131; font-size: 12px; font-weight: 700; line-height: 16px; }
-.smp-opt { color: #2b6df3; font-size: 14px; }   /* 종합 의견 제목(매물 과잉 / 고거래) — 파랑으로 강조(2026-12-05 사용자) */
+.smp-opt { color: #2b6df3; font-size: 14px; }
+.smp-aucbox { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 12px; border: 1px solid #f3c9c9; border-radius: 8px; background: #fff7f7; font-size: 13px; text-align: center; position: relative; } .smp-aucbox b { font-weight: 800; } .smp-aucbox-t { color: #e03131; font-size: 14px; } .smp-aucbox small { font-size: 12px; color: #6b7280; } .smp-aucbox .smp-opsk3 { position: absolute; left: 10px; top: 10px; margin: 0; }   /* 종합 의견 제목(매물 과잉 / 고거래) — 파랑으로 강조(2026-12-05 사용자) */
 .smp-dmpre { margin-right: 3px; font-size: 12px !important; font-weight: 700; color: #6b7280; }
 .smp-desc.smp-desc-b { height: 38px; background: #eef4ff; }   /* 수급 필터 설명 — 입지 세대구성 상자와 같은 색 · 높이 */
 .smp-op { border: 1px solid #e3e8f0; border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.5; display: flex; flex-direction: column; gap: 2px; align-items: center; text-align: center; }
