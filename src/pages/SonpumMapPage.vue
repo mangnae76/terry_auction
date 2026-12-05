@@ -1023,17 +1023,6 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         <div class="smp-d-head"><div class="smp-d-t"><b class="smp-d-nm">{{ dName === detailJ ? dAddr : `${dAddr} ${dName}` }}</b><span v-if="dUnit" class="smp-d-unit">{{ dUnit }}</span><span v-if="detailJ && detailJ === String(E?.lot ?? '')" class="smp-d-me">선정</span></div><button type="button" class="smp-d-x" aria-label="닫기" @click="closeDetail">×</button></div>
         <!-- 한 판(2026-12-05 사용자 — 탭 구조 그대로 한 화면에 이어 붙이고 스크롤하면 탭이 따라 바뀜) — 사진은 올라가고 탭 줄은 위에 붙는다 -->
         <div ref="dScrollEl" class="smp-d-scroll" @scroll.passive="onDScroll">
-        <!-- 선정물건이면 탭 위에 본건사진 + 기타사진(올리기 · 붙여넣기 · 지우기는 손품조사 본건사진 함수 그대로) -->
-        <div v-if="detEngine && detailJ && detailJ === String(E?.lot ?? '')" class="smp-d-photo">
-          <button type="button" class="smp-ph-head smp-ph-fold" :aria-expanded="!photoFold" @click="togglePhotoFold"><b>본건사진</b><PhotoCountMark :n="photoList.length" /><img :src="chevronDownIcon" :class="['smp-chev', { 'smp-up': photoFold }]" alt="" /></button>
-          <template v-if="!photoFold">
-          <input v-model="photoInput" type="text" class="smp-ph-in" placeholder="링크 또는 이미지 붙여넣기" title="링크는 엔터, 이미지는 붙여넣기" @keydown.enter.prevent="detEngine.addExteriorUrl()" @paste="detEngine.pasteImageInto($event, 'exterior')">
-          <p v-if="detEngine.floorPlanUploading" class="smp-ph-note">업로드 중…</p>
-          <p v-if="detEngine.exteriorErrMsg || detEngine.floorPlanErrMsg" class="smp-ph-err">{{ detEngine.exteriorErrMsg || detEngine.floorPlanErrMsg }}</p>
-          <PhotoGrid class="smp-pg" :items="photoList" :src="detEngine.photoSrc" :broken="detEngine.brokenImages" alt="본건사진" @open="(u: string) => { photoBig = u; }" @error="detEngine.onImageError" @remove="(i: number) => detEngine && detEngine.removePropertyPhoto(detEngine.propertyPhotos[i])" @add="detEngine.pickPhotoFor('exterior')" />
-          <div v-if="photoBig" class="smp-ph-big" title="누르면 닫힘" @click="photoBig = ''"><img :src="detEngine.photoSrc(photoBig) || photoBig" alt="본건사진 크게"></div>
-          </template>
-        </div>
         <nav ref="dTabsEl" class="smp-d-tabs">
           <button v-for="t in ([['loc', '입지', !!locDetail], ['deal', '실거래', true], ['nak', '경매결과', aucOn], ['bld', '건물', true]] as const)" :key="t[0]" type="button" :class="{ 'smp-on': dTab === t[0] }" :disabled="!t[2]" :title="t[2] ? '' : t[0] === 'nak' ? '운영 전용' : '입지비교에 없는 빌라'" @click="goSec(t[0])">{{ t[1] }}<span v-if="t[0] === 'loc'" class="smp-tabtip" @click.stop><InfoTip float :rows="LOC_TIP" align="end" /></span></button>
         </nav>
@@ -1072,6 +1061,17 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         </section>
         <section data-sec="bld" class="smp-d-body smp-d-end"><div class="smp-d-shr"><h4 class="smp-d-sh">건물</h4><span v-if="facts === 'loading'" class="smp-nsum2 smp-nemp">건축물대장을 불러오는 중입니다…</span><span v-else-if="!facts" class="smp-nsum2 smp-nemp">건축물대장을 찾지 못했습니다.</span></div><!-- 없음 · 불러오는 중은 제목 오른쪽(2026-12-05 사용자) -->
           <div v-if="facts && facts !== 'loading'" class="smp-lptw"><table class="smp-lpt smp-bldt"><tbody><tr v-for="r in bldRows" :key="r[0]"><th scope="row">{{ r[0] }}</th><td>{{ r[1] }}</td></tr></tbody></table></div>   <!-- 입지 · 실거래 표와 같은 꼴(2026-12-05 사용자 '통일') -->
+          <!-- 선정물건이면 건물 칸 아래에 본건사진(2026-12-06 사용자 '건물 쪽 밑에') — 예전엔 탭 위 + 기타사진(올리기 · 붙여넣기 · 지우기는 손품조사 본건사진 함수 그대로) -->
+          <div v-if="detEngine && detailJ && detailJ === String(E?.lot ?? '')" class="smp-d-photo smp-d-photo-in">
+            <button type="button" class="smp-ph-head smp-ph-fold" :aria-expanded="!photoFold" @click="togglePhotoFold"><b>본건사진</b><PhotoCountMark :n="photoList.length" /><img :src="chevronDownIcon" :class="['smp-chev', { 'smp-up': photoFold }]" alt="" /></button>
+            <template v-if="!photoFold">
+            <input v-model="photoInput" type="text" class="smp-ph-in" placeholder="링크 또는 이미지 붙여넣기" title="링크는 엔터, 이미지는 붙여넣기" @keydown.enter.prevent="detEngine.addExteriorUrl()" @paste="detEngine.pasteImageInto($event, 'exterior')">
+            <p v-if="detEngine.floorPlanUploading" class="smp-ph-note">업로드 중…</p>
+            <p v-if="detEngine.exteriorErrMsg || detEngine.floorPlanErrMsg" class="smp-ph-err">{{ detEngine.exteriorErrMsg || detEngine.floorPlanErrMsg }}</p>
+            <PhotoGrid class="smp-pg" :items="photoList" :src="detEngine.photoSrc" :broken="detEngine.brokenImages" alt="본건사진" @open="(u: string) => { photoBig = u; }" @error="detEngine.onImageError" @remove="(i: number) => detEngine && detEngine.removePropertyPhoto(detEngine.propertyPhotos[i])" @add="detEngine.pickPhotoFor('exterior')" />
+            <div v-if="photoBig" class="smp-ph-big" title="누르면 닫힘" @click="photoBig = ''"><img :src="detEngine.photoSrc(photoBig) || photoBig" alt="본건사진 크게"></div>
+            </template>
+          </div>
         </section>
         </div>
       </aside>
@@ -1532,6 +1532,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-chev { margin-left: auto; margin-right: -4px; width: 28px; height: 16px; box-sizing: border-box; padding: 0 6px; object-fit: contain; transition: transform .15s; }   /* 접기 — 위 닫기(×, 오른쪽 8px · 폭 28px)와 같은 세로줄(12-04 사용자) */
 .smp-chev.smp-up { transform: rotate(180deg); }
 .smp-d-photo { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #eef1f6; }
+.smp-d-photo.smp-d-photo-in { padding: 4px 0 0; border-bottom: 0; }   /* 건물 칸 안 — 칸 여백 그대로 */
 .smp-d-me { flex: none; height: 18px; padding: 0 5px; border-radius: 4px; background: #e03131; color: #fff; font-size: 12px; display: inline-flex; align-items: center; }   /* 시안 — 선정물건이면 '선정' */
 .smp-d-head small { font-size: 12px; color: #6b7280; }
 .smp-photo { position: absolute; left: 494px; top: 12px; width: 400px; max-height: calc(100% - 24px); overflow: auto; box-sizing: border-box; z-index: 795; background: #fff; border: 1px solid #cfd6e2; border-radius: 12px; box-shadow: 0 10px 28px rgba(17, 24, 39, .22); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
