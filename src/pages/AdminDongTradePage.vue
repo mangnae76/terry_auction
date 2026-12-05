@@ -42,11 +42,28 @@ import { useAuctionStore } from '../stores/auctionStore';
 import { useColumnFilters, type ColumnDef } from '../composables/useColumnFilters';
 
 type Kind = 'villa' | 'apt' | 'officetel';
+/** 랭킹분석만 '전체'(세 종류 합) — 다른 화면엔 없다(2026-12-06 사용자) */
+type KindSel = Kind | 'all';
+const REAL_KINDS: Kind[] = ['villa', 'apt', 'officetel'];
+const realKind = (k: KindSel): Kind => (k === 'all' ? 'villa' : k);
+/** 종류가 '전체'면 세 종류를 따로 받아 합친다 — 자료 · 셈은 종류 하나일 때와 같다 */
+const fetchDetailsSel = async (p: Omit<Parameters<typeof fetchDongTradeDetails>[0], 'propertyType'> & { propertyType: KindSel }) => {
+  if (p.propertyType !== 'all') return fetchDongTradeDetails({ ...p, propertyType: p.propertyType });
+  const rs = await Promise.all(REAL_KINDS.map((t) => fetchDongTradeDetails({ ...p, propertyType: t })));
+  const errs = [...new Set(rs.map((r) => r.error).filter((v): v is string => !!v))];
+  return {
+    rows: rs.flatMap((r) => r.rows).sort((a, b) => b.dealTime - a.dealTime),
+    dongNames: [...new Set(rs.flatMap((r) => r.dongNames))].sort((a, b) => a.localeCompare(b, 'ko')),
+    periodFrom: rs[0].periodFrom, periodTo: rs[0].periodTo,
+    error: errs.length ? errs.join(' / ') : undefined,
+  };
+};
 const KINDS: Array<{ key: Kind; label: string }> = [
   { key: 'villa', label: '연립다세대' },
   { key: 'apt', label: '아파트' },
   { key: 'officetel', label: '오피스텔' },
 ];
+const KINDS_SEL: Array<{ key: KindSel; label: string }> = [{ key: 'all', label: '전체' }, ...KINDS];
 
 const router = useRouter();
 /** 웹 시장분석 › 지역분석에 띄웠는가 — 웹(shared.entry.js)이 넣어 준다. 분석 도구에서는 false */
@@ -57,7 +74,7 @@ const auth = useAuthStore();
 // 줄 단위로 다 들고 있어야 해서 시도 전체는 너무 무겁다.
 const sido = ref('');
 const districtCode = ref('');
-const kind = ref<Kind>('villa');
+const kind = ref<KindSel>('villa');
 const dong = ref('');
 
 const districts = computed<DistrictOption[]>(() => districtsOf(sido.value));
@@ -78,10 +95,9 @@ const peekDongs = async () => {
   if (!key || dongPeek.value[key]) return;
   dongPeeking.value = true;
   try {
-    const res = await fetchDongTradeStats({
-      lawdCd5: districtCode.value, propertyType: kind.value, months: 3,
-    });
-    dongPeek.value = { ...dongPeek.value, [key]: res.rows.map((r) => r.umdNm) };
+    const ks = kind.value === 'all' ? REAL_KINDS : [kind.value];
+    const rs = await Promise.all(ks.map((t) => fetchDongTradeStats({ lawdCd5: districtCode.value, propertyType: t, months: 3 })));
+    dongPeek.value = { ...dongPeek.value, [key]: [...new Set(rs.flatMap((res) => res.rows.map((r) => r.umdNm)))] };
   } catch {
     // 못 받아도 그만 — 표를 받고 나면 그때 목록이 찬다
   } finally {
@@ -122,6 +138,8 @@ const listQuery = ref('');
 /** 웹 시장분석 › 랭킹분석 — 같은 화면을 랭킹 탭(랭킹지도 · 거래랭킹)만으로 띄운다.
  *  시장분석 › 손품조사(sonMode) — 같은 화면을 수요분석 · 시세분석 탭만으로(검색창은 지역분석과 똑같다). 지역분석은 그 넷을 뺀 탭 */
 const props = defineProps<{ rankMode?: boolean; sonMode?: boolean }>();
+// '전체'는 랭킹분석만 — 같은 저장본(조건 · 화면 되살리기)을 쓰는 다른 화면에 들어오면 연립다세대로
+watch(kind, (k) => { if (k === 'all' && !props.rankMode) kind.value = 'villa'; }, { immediate: true, flush: 'sync' });
 // 시세예측 › 시세분석 — 위 고르는 줄 자리에 전체 주소 · 종류 · 조회, 아래는 손품조사 시세분석(지도 · 유사물건 · 예상 가격)을 그 주소로.
 // 마지막 조회는 이 브라우저에 남겨 새로고침해도 그대로
 const PRICE_Q_KEY = 'son.market.priceQ';
@@ -162,7 +180,7 @@ const regionAuction = computed(() => (regionQ.value ? ({ id: `market-dong:${regi
 /** 조회 줄 종류 · 기간 — 두 길이 같은 값을 쓴다(바꾸면 둘 다) */
 /** 수요분석은 늘 시 · 도 / 시 · 군 · 구 / 읍 · 면 · 동(동 단위라 물건으로 · 지역으로가 필요 없다, 2026-11-29 사용자) */
 const barRegion = computed(() => listView.value === 'supply' || sonPick.value === 'region');
-const uniKind = computed<Kind>({ get: () => (!barRegion.value ? priceKind.value : kind.value), set: (v) => { priceKind.value = v; kind.value = v; } });
+const uniKind = computed<Kind>({ get: () => (!barRegion.value ? priceKind.value : realKind(kind.value)), set: (v) => { priceKind.value = v; kind.value = v; } });
 const uniMonths = computed<number>({ get: () => (!barRegion.value ? priceMonths.value : periodMonths.value), set: (m) => { priceMonths.value = m; applyPeriod(m); } });
 const uniBusy = ref(false);
 const uniDisabled = computed(() => (!barRegion.value ? !priceAddr.value.trim() : (loading.value || !district.value)));
@@ -186,7 +204,7 @@ const runUni = async () => {
   }
   if (!district.value) return;
   // 동을 안 골라도 시군구 전체로(2026-12-05 사용자 '시군구만 선택해서도 데이터 보이게')
-  regionQ.value = { address: [sido.value, district.value.label, dong.value].filter(Boolean).join(' '), kind: kind.value, months: periodMonths.value, at: Date.now(), dong: dong.value || '' };
+  regionQ.value = { address: [sido.value, district.value.label, dong.value].filter(Boolean).join(' '), kind: realKind(kind.value), months: periodMonths.value, at: Date.now(), dong: dong.value || '' };
   try { localStorage.setItem(REGION_Q_KEY, JSON.stringify(regionQ.value)); } catch { /* 그만 */ }
   // 어느 탭에서 조회하든 수요분석 자료도 같은 조건으로 — 실거래분석에서 2년으로 조회해도 수요분석은 1년 314건 그대로였다(2026-11-30 사용자: 조회가 의도)
   await load();
@@ -202,7 +220,7 @@ const pickDeal = (k: 'sale' | 'jeonse') => {
 const goAuc = () => {
   sonPick.value = 'region';
   if (district.value && dong.value && regionQ.value?.dong !== dong.value) {
-    regionQ.value = { address: [sido.value, district.value.label, dong.value].filter(Boolean).join(' '), kind: kind.value, months: periodMonths.value, at: Date.now(), dong: dong.value };
+    regionQ.value = { address: [sido.value, district.value.label, dong.value].filter(Boolean).join(' '), kind: realKind(kind.value), months: periodMonths.value, at: Date.now(), dong: dong.value };
     try { localStorage.setItem(REGION_Q_KEY, JSON.stringify(regionQ.value)); } catch { /* 그만 */ }
   }
   listView.value = 'auc';
@@ -260,7 +278,7 @@ watch(listView, (v) => { if (v === 'supply') supplySeen.value = true; }, { immed
 const supplyMonths = ref(12);
 const supplyRows = computed(() => { const w = tradeWindowOf(asOf.value, supplyMonths.value); const f = w.start.getTime(); const t = w.end.getTime(); return all.value.filter((r) => !r.dealTime || (r.dealTime >= f && r.dealTime <= t)); });
 const supplyEmbed = computed(() => ({
-  sido: sido.value, districtCode: districtCode.value, dong: dong.value, kind: kind.value,
+  sido: sido.value, districtCode: districtCode.value, dong: dong.value, kind: realKind(kind.value),
   dealKind: loadedDeal.value, months: supplyMonths.value, token: supplyToken.value,
   // 수요분석은 따로 국토부에 묻지 않고 이 화면이 받아 둔 같은 거래 · 같은 기준일로 센다(숫자가 하나로)
   rows: supplyRows.value, asOf: asOf.value, label: loadedLabel.value,
@@ -486,7 +504,7 @@ const saveFilters = async () => {
 };
 // ===== 웹 — 마지막으로 받은 자료를 이 브라우저에 남겨 새로고침해도 요약 · 지역별 분석 · 유형분포가 그대로 (composables/useScreenSnapshot) =====
 type Snapshot = {
-  sido: string; districtCode: string; kind: Kind; dong: string; dealKind: 'sale' | 'jeonse';
+  sido: string; districtCode: string; kind: KindSel; dong: string; dealKind: 'sale' | 'jeonse';
   rows: DongTradeDetailRow[]; dongNames: string[]; period: { from: string; to: string }; months?: number;
   loadedLabel: string;
   /** 조회 기준 시각 — 예전 저장본에는 없어서 savedAt 으로 갈음한다 */
@@ -529,7 +547,7 @@ const snapChip = snap.chip;
  *  다만 랭킹분석에서 한 번 조회했으면 그 조건을 이 브라우저에 남겨 F5 · 다시 들어와도 목록이 그대로(같은 날, 사용자: '유저가 한번 해놨는데 사라지면 안 되지') */
 const freshStart = !!props.rankMode && webEmbed;
 const RANK_LAST_KEY = 'adm.rank.last';
-type RankLast = { sido: string; districtCode: string; dong: string; kind: Kind; deal: 'sale' | 'jeonse' };
+type RankLast = { sido: string; districtCode: string; dong: string; kind: KindSel; deal: 'sale' | 'jeonse' };
 const saveRankLast = () => {
   if (!freshStart) return;
   try { localStorage.setItem(RANK_LAST_KEY, JSON.stringify({ sido: sido.value, districtCode: districtCode.value, dong: dong.value, kind: kind.value, deal: dealKind.value } satisfies RankLast)); } catch { /* 그만 */ }
@@ -567,7 +585,7 @@ onMounted(async () => {
       districtCode.value = f.districtCode || '';
       dong.value = f.dong || '';
     }
-    kind.value = (f.kind as Kind) || kind.value;
+    kind.value = (f.kind as KindSel) || kind.value;
     applyPeriod(f.periodMonths || 12);
     // 웹은 면적 · 건축년도 칸이 없다 — 예전에 저장한 값이 보이지 않게 걸러 내지 않도록 웹에선 안 불러온다
     if (!webEmbed) {
@@ -591,7 +609,7 @@ onMounted(async () => {
 
 // ===== 랭킹분석 › 거래랭킹 — 1년 거래건수(정상 + 직거래)를 전년 같은 12개월과 견준다. 24개월을 받는다(겹치는 12개월은 저장본) =====
 /** lawd 가 비면 시도 전체(거래랭킹 TOP 20 — 시군구 '전체', 2026-12-01) */
-const lastQuery = ref<{ lawd: string; kind: Kind; deal: 'sale' | 'jeonse'; sido?: string } | null>(null);
+const lastQuery = ref<{ lawd: string; kind: KindSel; deal: 'sale' | 'jeonse'; sido?: string } | null>(null);
 /** 거래랭킹의 범위 — 이름(제목에 쓴다) + 받을 시군구들.
  *  지금은 조회한 시군구 하나만. 시도 전체 · 전국으로 넓힐 때는 parts 에 그 시군구들을 담고 label 을 '서울특별시' · '전국' 으로 —
  *  받기 · 세기 · 줄 세우기 · 표 제목 · 네이버 링크 · 매물 수 저장은 모두 이 범위를 따르므로 다른 곳은 고치지 않는다 */
@@ -621,14 +639,14 @@ const loadRank = async () => {
   if (key === rankKey) return;
   rankKey = key; rankErr.value = ''; rankNoData.value = '';
   // 받아 둔 시도만 — 다른 시도는 국토부에 새로 받지 않고 안내만(2026-12-01 사용자 '안 나오는 데는 받지 마')
-  if (listView.value === 'top' && !RANK_READY_SIDO.includes(scope.parts[0]?.sido ?? '')) { rankRows.value = []; rankNoData.value = `${scope.parts[0]?.sido ?? ''} 실거래 자료가 아직 없습니다 — 받아 둔 지역(인천광역시)만 나옵니다`; return; }
+  if (listView.value === 'top' && !RANK_READY_SIDO.includes(scope.parts[0]?.sido ?? '')) { rankRows.value = []; rankNoData.value = `${scope.parts[0]?.sido ?? ''} 실거래 자료가 아직 없습니다 — 받아 둔 지역(서울 · 인천 · 경기)만 나옵니다`; return; }
   rankLoading.value = true;
   try {
     // 시군구마다 차례로(한꺼번에 부르면 한도에 걸린다) — 줄마다 시도 · 시군구를 붙여 둔다(동 이름은 시군구마다 겹친다)
     const all: RankDeal[] = [];
     const errs = new Set<string>();
     for (const part of scope.parts) {
-      const res = await fetchDongTradeDetails({ lawdCd5: part.lawd, propertyType: q.kind, months: 24, dealKind: q.deal });
+      const res = await fetchDetailsSel({ lawdCd5: part.lawd, propertyType: q.kind, months: 24, dealKind: q.deal });
       if (key !== rankKey) return;
       res.rows.forEach((r) => all.push({ ...r, sido: part.sido, gu: part.gu }));
       if (res.error) errs.add(res.error);
@@ -643,7 +661,7 @@ watch([listView, lastQuery, asOf, periodMonths], () => { void loadRank(); });
 const rankAgg = ref<RankRow[] | null>(null);
 let rankTopKey = '';
 /** TOP 20 조회 조건 — 이 탭에서 [조회]를 눌렀을 때만(들어오자마자 예전에 본 시군구 하나로 7곳만 나오던 것, 2026-12-01 사용자) */
-const rankTopQ = ref<{ lawd: string; kind: Kind; deal: 'sale' | 'jeonse'; sido: string; at: number; months?: number } | null>(null);
+const rankTopQ = ref<{ lawd: string; kind: KindSel; deal: 'sale' | 'jeonse'; sido: string; at: number; months?: number } | null>(null);
 /** 거래랭킹 기간 — 조회할 때의 기간(3 · 6 · 12 · 24개월, 2026-12-02 사용자). 이전 같은 기간과 견준다 — 2년은 자료가 3년치라 견줄 이전 2년이 없다 */
 const rkN = computed(() => rankTopQ.value?.months ?? 12);
 const rkPrevOk = computed(() => rkN.value <= 12);
@@ -662,7 +680,7 @@ const loadRankTop = async () => {
   const key = cacheKey('rk1', scope.parts.length > 1 ? `${scope.parts[0].sido}-all` : scope.parts[0].lawd, q.kind, q.deal, day, `m${q.months ?? 12}`);
   if (key === rankTopKey && rankAgg.value) return;
   rankTopKey = key; rankErr.value = ''; rankNoData.value = ''; rankAgg.value = null;
-  if (!RANK_READY_SIDO.includes(scope.parts[0]?.sido ?? '')) { rankNoData.value = `${scope.parts[0]?.sido ?? ''} 실거래 자료가 아직 없습니다 — 받아 둔 지역(인천광역시)만 나옵니다`; return; }
+  if (!RANK_READY_SIDO.includes(scope.parts[0]?.sido ?? '')) { rankNoData.value = `${scope.parts[0]?.sido ?? ''} 실거래 자료가 아직 없습니다 — 받아 둔 지역(서울 · 인천 · 경기)만 나옵니다`; return; }
   rankLoading.value = true;
   try {
     const hit = await readCacheEntry<RankRow[]>('rankDongDay', key, 36 * 3600 * 1000).catch(() => null);
@@ -673,7 +691,7 @@ const loadRankTop = async () => {
     await Promise.all(Array.from({ length: Math.min(4, scope.parts.length) }, async () => {
       while (i < scope.parts.length) {
         const part = scope.parts[i]; i += 1;
-        const res = await fetchDongTradeDetails({ lawdCd5: part.lawd, propertyType: q.kind, months: 24, dealKind: q.deal }).catch((e) => ({ rows: [], error: userMessage(e, '못 받음') } as { rows: DongTradeDetailRow[]; error?: string }));
+        const res = await fetchDetailsSel({ lawdCd5: part.lawd, propertyType: q.kind, months: 24, dealKind: q.deal }).catch((e) => ({ rows: [], error: userMessage(e, '못 받음') } as { rows: DongTradeDetailRow[]; error?: string }));
         res.rows.forEach((r) => all.push({ ...r, sido: part.sido, gu: part.gu }));
         if (res.error) errs.add(res.error);
       }
@@ -692,12 +710,12 @@ const sidoAllOk = computed(() => !!props.rankMode && (listView.value === 'top' |
 /** 랭킹지도 시도 전체 — 받아 둔 시도만(나머지는 안내, 국토부에 새로 받지 않는다) */
 const runMapAll = () => {
   if (!sido.value) return;
-  if (!RANK_READY_SIDO.includes(sido.value)) { notice.value = `${sido.value} 실거래 자료가 아직 없습니다 — 받아 둔 지역(인천광역시)만 나옵니다`; return; }
+  if (!RANK_READY_SIDO.includes(sido.value)) { notice.value = `${sido.value} 실거래 자료가 아직 없습니다 — 받아 둔 지역(서울 · 인천 · 경기)만 나옵니다`; return; }
   notice.value = ''; dong.value = ''; mapRun.value += 1;
 };
 const RANK_MIN = 5;
 /** 실거래를 받아 둔 시도 — 거래랭킹 TOP 20 은 이 시도만 계산한다 */
-const RANK_READY_SIDO = ['인천광역시'];
+const RANK_READY_SIDO = ['서울특별시', '인천광역시', '경기도'];   // 서울 · 경기도 다 받았다(2026-12-06 사용자)
 const rankNoData = ref('');
 /** ps · pys — 최근 1년 정상 · 직거래 금액 합 · 평 합(평균가 · 평균 평형) */
 type RankRow = { id: string; name: string; sido: string; gu: string; cur: number; prev: number; pct: number | null; ps: number; pys: number };
@@ -818,7 +836,7 @@ watch([listView, lastQuery, asOf], async () => {
   if (key === bldJKey) return;
   bldJKey = key; const out: DongTradeDetailRow[] = [];
   for (const part of scope.parts) {
-    try { const res = await fetchDongTradeDetails({ lawdCd5: part.lawd, propertyType: q.kind, months: 24, dealKind: 'jeonse' }); if (key !== bldJKey) return; out.push(...res.rows); } catch { /* 이 구는 건너뛴다 */ }
+    try { const res = await fetchDetailsSel({ lawdCd5: part.lawd, propertyType: q.kind, months: 24, dealKind: 'jeonse' }); if (key !== bldJKey) return; out.push(...res.rows); } catch { /* 이 구는 건너뛴다 */ }
   }
   bldJeonse.value = out;
 }, { immediate: true });
@@ -1006,18 +1024,23 @@ watch(rankTopQ, () => { rankShare.value = {}; });
 watch(rankTop, async (rows) => {
   const k = rankTopQ.value?.kind ?? kind.value; const need = rows.filter((r) => !(r.id in rankUnits.value));
   if (!need.length) return;
-  const got = await Promise.all(need.map((r) => peekDongUnitCount(`${r.sido} ${r.gu} ${r.name}`, k).catch(() => undefined)));
+  const unitsOf = async (addr: string) => {
+    if (k !== 'all') return peekDongUnitCount(addr, k).catch(() => undefined);
+    const v = await Promise.all(REAL_KINDS.map((t) => peekDongUnitCount(addr, t).catch(() => undefined)));   // 전체 — 세 종류 세대수 합
+    return v.some((x) => x === undefined) ? undefined : v.reduce<number>((a, x) => a + (x ?? 0), 0);
+  };
+  const got = await Promise.all(need.map((r) => unitsOf(`${r.sido} ${r.gu} ${r.name}`)));
   const add: Record<string, number> = {}; need.forEach((r, i) => { add[r.id] = got[i] ?? -1; });
   rankUnits.value = { ...rankUnits.value, ...add };
 });
 /** 줄을 누르면 그 동 시세분석(지역으로)으로 — 시세분석은 되살린 마지막 자료보다 이 동을 먼저 조회한다(sonGoto) */
 const goRankSon = (r: RankRow) => {
   const lawd = districtsOf(r.sido).find((d) => d.label === r.gu)?.lawdCode ?? '';
-  try { sessionStorage.setItem(SON_GOTO_KEY, JSON.stringify({ sido: r.sido, lawd, dong: r.name, kind: rankTopQ.value?.kind ?? kind.value, deal: rankTopQ.value?.deal ?? 'sale' })); } catch { /* 그만 */ }
+  try { sessionStorage.setItem(SON_GOTO_KEY, JSON.stringify({ sido: r.sido, lawd, dong: r.name, kind: realKind(rankTopQ.value?.kind ?? kind.value), deal: rankTopQ.value?.deal ?? 'sale' })); } catch { /* 그만 */ }
   window.dispatchEvent(new Event('adm:son-goto'));
   try {
     localStorage.setItem('son.market.mode', 'region');
-    localStorage.setItem(REGION_Q_KEY, JSON.stringify({ address: `${r.sido} ${r.gu} ${r.name}`, kind: rankTopQ.value?.kind ?? kind.value, months: 12, at: Date.now(), dong: r.name }));
+    localStorage.setItem(REGION_Q_KEY, JSON.stringify({ address: `${r.sido} ${r.gu} ${r.name}`, kind: realKind(rankTopQ.value?.kind ?? kind.value), months: 12, at: Date.now(), dong: r.name }));
   } catch { /* 그만 */ }
   window.location.hash = '#/market/son';
 };
@@ -1108,7 +1131,7 @@ const load = async () => {
   loading.value = true;
   try {
     const askedAt = Date.now();
-    const res = await fetchDongTradeDetails({
+    const res = await fetchDetailsSel({
       lawdCd5: d.lawdCode,
       propertyType: kind.value,
       // 고른 기간만큼(2년이면 24개월) — 늘 12개월만 받아 2년을 고르면 1년치를 2년으로 나눠 '연 157건'이 됐다(2026-11-30 사용자)
@@ -1558,7 +1581,7 @@ const downloadCsv = () => {
         <label class="adm-f">
           <small>종류</small>
           <div class="adm-seg">
-            <button v-for="k in KINDS" :key="k.key" type="button" :class="['adm-seg-btn', { on: kind === k.key }]" @click="kind = k.key">{{ k.label }}</button>
+            <button v-for="k in (props.rankMode ? KINDS_SEL : KINDS)" :key="k.key" type="button" :class="['adm-seg-btn', { on: kind === k.key }]" @click="kind = k.key">{{ k.label }}</button>
           </div>
         </label>
         <label v-if="webEmbed" class="adm-f">
@@ -1802,7 +1825,7 @@ const downloadCsv = () => {
           <section v-if="!rankNoData && !rankLoading && rankTopQ" class="rk20-card">
             <header class="rk20-head">
               <strong><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" /></svg>거래량 TOP 20 동네</strong>
-              <small>{{ rankTopScope?.label }} · {{ KINDS.find((k) => k.key === rankTopQ!.kind)?.label }} {{ rankTopQ.deal === 'jeonse' ? '전세' : '매매' }} 최근 1년 · 동 {{ rankAll.length.toLocaleString('ko-KR') }}곳 중</small>
+              <small>{{ rankTopScope?.label }} · {{ KINDS_SEL.find((k) => k.key === rankTopQ!.kind)?.label }} {{ rankTopQ.deal === 'jeonse' ? '전세' : '매매' }} 최근 1년 · 동 {{ rankAll.length.toLocaleString('ko-KR') }}곳 중</small>
             </header>
             <div class="rk20-sort" role="tablist">
               <span class="lab">정렬</span>
