@@ -1349,7 +1349,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-who { flex: none; min-height: 40px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-top: 1px solid #dde3ee; border-bottom: 1px solid #dde3ee; font-size: 13px; white-space: nowrap; overflow: hidden; }   /* 아래 목록 상자 왼쪽 · 오른쪽 끝과 같은 폭(12-03 사용자) */
 .smp-whok { flex: none; color: #18213a; font-weight: 800; }   /* 예전 손품조사(.cmp-persona .k) 색 그대로 */
 .smp-whog { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-.smp-whov { min-width: 0; height: 28px; display: inline-flex; align-items: center; padding: 0 8px; box-sizing: border-box; border-radius: 6px; background: #f3f5f9; color: #111827; font-weight: 700; letter-spacing: -.3px; overflow: hidden; text-overflow: ellipsis; }   /* 예전 손품조사(.cmp-persona .val) 그대로 */
+.smp-whov { min-width: 0; height: 28px; display: inline-flex; align-items: center; padding: 0 8px; box-sizing: border-box; border-radius: 6px; background: #eef4ff; color: #111827; font-weight: 700; letter-spacing: -.3px; overflow: hidden; text-overflow: ellipsis; }   /* 값 상자 — 필터 고른 칸과 같은 연한 파랑(2026-12-05 사용자 '너무 진하지 않게'), 위아래 가이드선은 그대로 */
 .smp-whog.smp-tight .smp-whov { font-size: 12px; padding: 0 5px; letter-spacing: -.4px; }
 .smp-whog.smp-tight { gap: 4px; }
 .smp-whog > .smp-whov { flex: 1 1 auto; justify-content: center; padding: 0 12px; }   /* 두 값 상자가 남는 폭을 나눠 갖고 글은 가운데 — 양쪽 여유(12-03 사용자) */
