@@ -9346,6 +9346,7 @@ span.cal-day.has { cursor: help; }
     const rep = Array.isArray(st.report) ? st.report : [];
     const today = agIso(now);
     const cur = agJobNow(st, busy);
+    const batch = busy ? String(st.batch || '') : '';   /* 지금 도는 묶음(2년치 10곳 등) — 곳 사이 응찰 채우기 중에도 그 줄은 진행중(2026-12-05 사용자) */
     let rows = AG_SCHED.map((j) => {
       const last = agJobReport(rep, j);
       /* 멈춤 칩 — 멈췄거나 한 곳도 못 받았을 때만. 일부만 실패면 완료 칩 + 보고 글 '완료 244곳 · 실패 1곳'(2026-12-05 사용자) */
@@ -9353,10 +9354,10 @@ span.cal-day.has { cursor: help; }
       const stop = !!last && (/멈춤/.test(lt) || /완료 0곳/.test(lt) || (/실패/.test(lt) && !/완료 [\d,]+곳|새로|채움/.test(lt)));
       /* 칩은 같은 폭, 숫자 자리는 늘 비워 둔다 — 칩 · 숫자가 줄마다 같은 x(2026-12-04 사용자) */
       const g = cur === j.k ? agJobProg(j, st, pr) : '';
-      const chip = (cur === j.k ? '<span class="dc-chip run">진행중</span>' : stop ? '<span class="dc-chip bad">멈춤</span>' : last && last.d === today ? '<span class="dc-chip ok">완료</span>' : '<span class="dc-chip wait">진행예정</span>')
+      const chip = (cur === j.k || batch === j.k ? '<span class="dc-chip run">진행중</span>' : stop ? '<span class="dc-chip bad">멈춤</span>' : last && last.d === today ? '<span class="dc-chip ok">완료</span>' : '<span class="dc-chip wait">진행예정</span>')
         + `<span class="dc-pg">${esc(g)}</span>`;
       const line = last ? `${agYmd(last.d)} · ${String(last.t || '')}` : '-';
-      return `<tr class="${cur === j.k ? 'is-run' : ''}"><td>${j.time}${j.now ? `<div class="dc-nowrow">${dcNowBtn(j, canNow)}</div>` : ''}</td><td><b class="dc-job">${j.job}</b>${dcSpecBtn(j)}<small class="dc-scope">${j.scope}</small>${dcUse(j)}</td><td><b class="dc-job">${j.store || '-'}</b><small class="dc-scope">${j.storeSub || ''}</small></td><td><div class="dc-st">${chip}</div></td><td class="dc-rep" title="${esc(line)}">${esc(line)}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;   /* 저장 — 어디에 쌓이는지(2026-12-04 사용자) */
+      return `<tr class="${cur === j.k || batch === j.k ? 'is-run' : ''}"><td>${j.time}${j.now ? `<div class="dc-nowrow">${dcNowBtn(j, canNow)}</div>` : ''}</td><td><b class="dc-job">${j.job}</b>${dcSpecBtn(j)}<small class="dc-scope">${j.scope}</small>${dcUse(j)}</td><td><b class="dc-job">${j.store || '-'}</b><small class="dc-scope">${j.storeSub || ''}</small></td><td><div class="dc-st">${chip}</div></td><td class="dc-rep" title="${esc(line)}">${esc(line)}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;   /* 저장 — 어디에 쌓이는지(2026-12-04 사용자) */
     });
     rows = dcSortRows('ag', rows);
     return `<section class="dc-card" aria-label="수집데이터 자동화"><h2 class="dc-h">수집데이터 자동화<small>PC만 켜 두면 MyAgent가 알아서 받습니다</small></h2>`
