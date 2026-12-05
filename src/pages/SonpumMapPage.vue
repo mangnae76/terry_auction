@@ -440,7 +440,7 @@ const adjRow = (X: any, item: any, zone: boolean) => {
   }
   const locked = !money && ((zone && X.zoneMatched(id)) || (!zone && id === 'ind.floorNum' && X.cmpFloorZero));
   return {
-    id, label: item.label, tip: id === 'ind.floorNum' ? [...floorTip(X), ...(X.indivTip(item) as TipRow[])] : X.indivTip(item) as TipRow[], auto, noAutoTag: id === 'ind.floorNum', autoTx: auto ? (id === 'ind.floorNum' ? floorTx(X) : String(X.indivAutoText(item))) : '', groups, money, locked,
+    id, label: ADJ_LABEL[item.label] ?? item.label, tip: id === 'ind.floorNum' ? [...floorTip(X), ...(X.indivTip(item) as TipRow[])] : X.indivTip(item) as TipRow[], auto, noAutoTag: id === 'ind.floorNum', autoTx: auto ? (id === 'ind.floorNum' ? floorTx(X) : String(X.indivAutoText(item))) : '', groups, money, locked,
     rateVal: money ? (X.indivValue('ind.repair.amt') ? Number(X.indivValue('ind.repair.amt')).toLocaleString('ko-KR') : '') : String(X.rateTyped(rid) ?? ''),
     rateDef: money ? Number(X.repairDefaultMan()).toLocaleString('ko-KR') : String(X.indivRateNum({ ...item, id: rid }) ?? ''),
     setRate: (e: Event) => { const v = (e.target as HTMLInputElement).value; if (money) X.indivPickText('ind.repair.amt', v); else X.indivRateInput(rid, v); },
@@ -450,6 +450,8 @@ const adjRow = (X: any, item: any, zone: boolean) => {
   };
 };
 /** 층 — 시안 꼴 '2층 / 5층 · 비교 3 · 4층'(전체 층을 모르면 '2층' 만) */
+/** 보정 표 이름 줄이기 — 두 글자로 줄 맞춤(2026-12-06 사용자) */
+const ADJ_LABEL: Record<string, string> = { 현관구조: '현관', 건물외관: '외관' };
 /** 층 말풍선 — 경매호실 층 · 건물 층수 · 비교 거래 가운데 층 */
 const floorTip = (X: any): TipRow[] => {
   const cur = String(X.sumVal('sum.floorCurrent') ?? '').replace(/[^\d-]/g, ''); const tot = String(X.sumVal('sum.floorTotal') ?? '').replace(/[^\d]/g, '');
@@ -906,6 +908,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           <!-- 위 제목 · 필터 설명 · 기준가 줄은 뺐다 — 보정 단계는 빌라 · 호실 개별성 표만(2026-12-06 사용자) -->
           <p v-if="!adjBase" class="smp-msg">보정 자료를 불러오는 중입니다…</p>
           <template v-else>
+            <div class="smp-adj-res smp-adj-top"><div><small>① 매도가 예상</small><b>{{ adjBase.est }}</b></div><div><small>보정</small><b class="smp-blue">{{ adjBase.adj }}</b></div><div><small>② 개별성 보정</small><b>{{ adjBase.after }}</b></div></div>
+            <div class="smp-adj-f">{{ adjBase.formula2 }}</div>
             <div v-for="t in adjTables" :key="t.key" class="smp-adj-t">
               <div class="smp-adj-th"><b>{{ t.title }}</b><small>{{ t.hint }}</small><button type="button" class="smp-mini" @click="t.reset">초기화</button><button v-if="t.moreOn" type="button" class="smp-mini" @click="t.moreGo">{{ t.moreT }}</button></div>
               <div class="smp-adj-g">
@@ -926,8 +930,6 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
                 <span class="smp-adj-sum">합계</span><span class="smp-adj-sum" /><span class="smp-adj-sum" /><b class="smp-adj-sum smp-blue">{{ t.sum }}</b>
               </div>
             </div>
-            <div class="smp-adj-res"><div><small>① 매도가 예상</small><b>{{ adjBase.est }}</b></div><div><small>보정</small><b class="smp-blue">{{ adjBase.adj }}</b></div><div><small>② 개별성 보정</small><b>{{ adjBase.after }}</b></div></div>
-            <div class="smp-adj-f">{{ adjBase.formula2 }}</div>
           </template>
         </section>
         <div class="smp-hide"><div id="sonUnitSlot" /></div>
@@ -1452,6 +1454,10 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-blue { color: #2b6df3; font-size: 12px; }
 .smp-adj-sum { padding: 6px 4px; background: #f7f9fc; font-weight: 800; text-align: center; }
 .smp-adj-res { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.smp-adj-t + .smp-adj-t { margin-top: 6px; padding-top: 14px; border-top: 1px solid #e3e8f0; }   /* 호실 개별성 위 가이드선(2026-12-06 사용자) */
+.smp-adj-f + .smp-adj-t { margin-top: 6px; }
+.smp-adj-l, .smp-adj-c, .smp-adj-r, .smp-adj-x { padding-top: 9px !important; padding-bottom: 9px !important; }   /* 줄 세로 여유(빽빽하지 않게) */
+.smp-adj-sum { padding-top: 9px !important; padding-bottom: 9px !important; }
 .smp-adj-res > div { background: #f6f8fb; border-radius: 8px; padding: 8px; text-align: center; }
 .smp-adj-res small { font-size: 12px; color: #6b7280; } .smp-adj-res b { display: block; font-size: 15px; font-weight: 800; }
 .smp-who { flex: none; min-height: 40px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 4px 0 9px; border-bottom: 1px solid #e3e8f0; font-size: 13px; white-space: nowrap; overflow: hidden; }   /* 아래 목록 상자 왼쪽 · 오른쪽 끝과 같은 폭(12-03 사용자) */
