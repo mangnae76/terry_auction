@@ -425,7 +425,7 @@ const locDetail = computed(() => {
 // ===== ④ 보정 — 시안(D안) 그대로: 기준가(중간값 | 평균) · 빌라 개별성 · 호실 개별성 표 · 결과 칸. 고르기 · 비율 · 비교 · 저장은 손품조사(AuctionDetailPage) 함수 =====
 const ADJ_MAIN: Record<'bld' | 'unit', string[]> = { bld: ['ind.parking', 'ind.elevator'], unit: ['ind.floorNum', 'ind.direction', 'ind.sunlight', 'ind.repair'] };   // 값을 크게 움직이는 줄만 펼침
 const adjMore = ref<Record<string, boolean>>({});
-const chipStyle = (on: boolean) => `height: 24px; min-width: 40px; padding: 0 8px; border-radius: 12px; box-sizing: border-box; font-family: inherit; font-size: 12px; cursor: pointer; ${on ? 'border: 1px solid #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700;' : 'border: 1px solid #dfe4ec; background: #fff; color: #374151;'}`;
+const chipStyle = (on: boolean) => `height: 24px; min-width: 36px; padding: 0 6px; border-radius: 12px; box-sizing: border-box; font-family: inherit; font-size: 12px; cursor: pointer; ${on ? 'border: 1px solid #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700;' : 'border: 1px solid #dfe4ec; background: #fff; color: #374151;'}`;
 const segStyle = (on: boolean, col: string) => `height: 22px; padding: 0 5px; white-space: nowrap; border: 0; border-radius: 5px; font-family: inherit; font-size: 12px; cursor: pointer; ${on ? `background: #fff; color: ${col}; font-weight: 800; box-shadow: 0 1px 2px rgba(15, 23, 42, .15);` : 'background: transparent; color: #6b7280;'}`;
 const CMP_COL: Record<string, string> = { up: '#2b6df3', eq: '#18213a', down: '#e03131' };
 const adjRow = (X: any, item: any, zone: boolean) => {
@@ -455,7 +455,7 @@ const adjRow = (X: any, item: any, zone: boolean) => {
 };
 /** 층 — 시안 꼴 '2층 / 5층 · 비교 3 · 4층'(전체 층을 모르면 '2층' 만) */
 /** 보정 표 이름 줄이기 — 두 글자로 줄 맞춤(2026-12-06 사용자) */
-const ADJ_LABEL: Record<string, string> = { 현관구조: '현관', 건물외관: '외관' };
+const ADJ_LABEL: Record<string, string> = { 현관구조: '현관', 건물외관: '외관', 수리유무: '수리' };
 /** 층 말풍선 — 경매호실 층 · 건물 층수 · 비교 거래 가운데 층 */
 const floorTip = (X: any): TipRow[] => {
   const cur = String(X.sumVal('sum.floorCurrent') ?? '').replace(/[^\d-]/g, ''); const tot = String(X.sumVal('sum.floorTotal') ?? '').replace(/[^\d]/g, '');
@@ -1385,7 +1385,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-ccm { padding: 7px 6px; background: #f7f9fc; }
 .smp-ccq { padding: 4px 6px; border-top: 1px solid #eef1f6; display: flex; align-items: center; }
 .smp-red { color: #e03131; }
-.smp-ccq.smp-ccv input { width: 104px; height: 28px; box-sizing: border-box; border: 1px solid #e03131; border-radius: 6px; text-align: right; font-family: inherit; font-size: 13px; font-weight: 800; color: #e03131; padding: 0 6px; }
+.smp-ccq.smp-ccv input { width: 104px; height: 28px; box-sizing: border-box; border: 1px solid #e03131; border-radius: 6px; text-align: right; font-family: inherit; font-size: 13px; font-weight: 800; color: #e03131; padding: 0 12px 0 6px; }   /* 급매가 만 끝 = 위 조사가격 만 끝(2026-12-06 사용자) */
 .smp-ccnote { grid-column: span 4; padding: 4px 6px 4px 32px; border-top: 1px solid #eef1f6; display: flex; align-items: center; gap: 8px; }
 .smp-ccnote b { flex: none; color: #374151; }
 .smp-ccnote input { flex: 1 1 auto; min-width: 0; height: 26px; box-sizing: border-box; border: 1px solid #e3e8f0; border-radius: 6px; padding: 0 6px; font-family: inherit; font-size: 12px; }
@@ -1417,7 +1417,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-agency :deep(.adp-agency-line + .adp-agency-line) { margin-top: 8px !important; padding-top: 8px !important; }
 .smp-agency :deep(.adp-mkt-input), .smp-agency :deep(.adp-agency-trigger) { height: 32px !important; font-size: 13px !important; }   /* 글자 하한 12 넘게 */
 .smp-agency :deep(.adp-agency-trigger) { justify-content: center; position: relative; } .smp-agency :deep(.adp-agency-trigger .txt) { flex: 1 1 auto; text-align: center; } .smp-agency :deep(.adp-agency-trigger .caret) { position: absolute; right: 8px; }   /* 고른 값 가운데 */
-.smp-agency :deep(.adp-agency-call) ~ input, .smp-agency :deep(input[inputmode="tel"]) { padding-right: 28px !important; }
+.smp-agency :deep(input[inputmode="tel"]) { padding-left: 14px !important; padding-right: 26px !important; text-align: center !important; font-size: 12px !important; }   /* 전화번호도 가운데 — 오른쪽 아이콘 자리만큼 왼쪽도 비워 진짜 가운데(2026-12-06 사용자) */
 .smp-ask-hd { flex: none; font-style: normal; font-size: 12px; font-weight: 700; color: #374151; }
 .smp-ask-d input { flex: 1 1 auto; min-width: 0; height: 26px; box-sizing: border-box; border: 1px solid #d5dbe6; border-radius: 5px; padding: 0 6px; font-family: inherit; font-size: 12px; }
 .smp-ab { flex: none; width: 26px; height: 22px; border: 1px solid #dde3ee; border-radius: 6px; background: #fff; font-family: inherit; font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer; }
@@ -1443,13 +1443,13 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-adj-th small { position: relative; top: 1px; font-size: 12px; color: #6b7280; }
 .smp-mini { align-self: center; height: 24px; padding: 0 8px; border: 1px solid #d5dbe6; border-radius: 6px; background: #fff; font-family: inherit; font-size: 12px; font-weight: 700; color: #4b5563; cursor: pointer; }
 .smp-adj-th .smp-mini:first-of-type { margin-left: auto; }
-.smp-adj-g { display: grid; grid-template-columns: 66px minmax(0, 1fr) 62px 118px; border: 1px solid #e3e8f0; border-radius: 8px; overflow: hidden; font-size: 12px; }   /* 보정 표 정리(2026-12-06 사용자) — 머리 가운데 · 내용 왼쪽 들여쓰기 · ⓘ 한 줄 · 알약 같은 크기 */
+.smp-adj-g { display: grid; grid-template-columns: 66px minmax(0, 1fr) 76px 124px; border: 1px solid #e3e8f0; border-radius: 8px; overflow: hidden; font-size: 12px; }   /* 보정 표 정리(2026-12-06 사용자) — 머리 가운데 · 내용 왼쪽 들여쓰기 · ⓘ 한 줄 · 알약 같은 크기 */
 .smp-adj-l { justify-content: flex-start !important; padding-left: 10px !important; padding-right: 6px !important; }
 .smp-adj-l :deep(.itip) { display: inline-flex; align-items: center; width: 100%; } .smp-adj-l :deep(.itip-i) { margin-left: auto; flex: none; }   /* ⓘ는 이름 칸 오른쪽 끝에 세로로 한 줄 */
 .smp-adj-c { padding-left: 10px !important; align-items: flex-start; }
 .smp-adj-opts { gap: 4px !important; }
-.smp-adj-r { justify-content: flex-start !important; padding-left: 8px !important; } .smp-pct { margin-left: 1px; }
-.smp-adj-x { justify-content: flex-start !important; padding-left: 8px !important; }
+.smp-adj-r { justify-content: center !important; padding-left: 4px !important; padding-right: 4px !important; }   /* 비율 · 비교 칸은 머리와 같이 가운데 — 칸 사이 간격 고르게 */ .smp-pct { margin-left: 1px; }
+.smp-adj-x { justify-content: center !important; padding-left: 6px !important; padding-right: 6px !important; }
 .smp-cmp button { height: 24px; min-width: 32px; box-sizing: border-box; }
 .smp-adj-sum:first-child, .smp-adj-g > .smp-adj-sum:nth-last-child(4) { text-align: left; padding-left: 10px; }
 .smp-adj-h { padding: 5px 3px; background: #f7f9fc; color: #374151; font-weight: 700; border-bottom: 1px solid #e3e8f0; text-align: center; line-height: 1.25; display: flex; align-items: center; justify-content: center; letter-spacing: -.3px; }
@@ -1470,7 +1470,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-adj-sum { padding: 6px 4px; background: #f7f9fc; font-weight: 800; text-align: center; }
 .smp-adj-res { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .smp-adj-t + .smp-adj-t { margin-top: 6px; padding-top: 14px; border-top: 1px solid #e3e8f0; }   /* 호실 개별성 위 가이드선(2026-12-06 사용자) */
-.smp-adj-f + .smp-adj-t { margin-top: 6px; }
+.smp-adj-f + .smp-adj-t { margin-top: 6px; padding-top: 14px; border-top: 1px solid #e3e8f0; }   /* 빌라 개별성 위 가이드선(2026-12-06 사용자) */
 .smp-adj-l, .smp-adj-c, .smp-adj-r, .smp-adj-x { padding-top: 9px !important; padding-bottom: 9px !important; }   /* 줄 세로 여유(빽빽하지 않게) */
 .smp-adj-sum { padding-top: 9px !important; padding-bottom: 9px !important; }
 .smp-adj-res > div { background: #f6f8fb; border-radius: 8px; padding: 8px; text-align: center; }
