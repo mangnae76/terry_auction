@@ -3948,6 +3948,7 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 @container (max-width: 1000px) { .rt1.pf1 .bida-grid { grid-template-columns: minmax(0, 1fr) !important; } .rt1.pf1 .bida-kpi .sub { font-size: 12px; letter-spacing: -0.3px; white-space: nowrap; } }
 /* 기일입찰 새 꼴 — 바깥 틀이 .bd-wrap 을 겸한다(누르기 받기). 카드 묶음은 .bd-cards */
 .rt1.bd-wrap { display: block; } .bd-cards { display: grid; gap: 12px; }
+.rgx-menu.rt1-menu { border: 1px solid var(--line); box-shadow: none; padding: 14px 10px; } .rt1-menu .rgx-mt:not(:first-child) { margin-top: 14px; } #itemContent .rt1 .rt-wrap .rr-tabs { display: none !important; }   /* 권리분석 — 결과 탭은 왼쪽 메뉴로 옮겼다 */
 .rt1-box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; } .rt1-box h3 { margin: 0 0 10px; font-size: 16px; font-weight: 800; color: var(--text); }
 .rt1-box .bd-types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; } .rt1-box .bd-types button { min-width: 0; padding: 0 4px; white-space: nowrap; }
 @media (min-width: 1400px) and (max-width: 1599px) { .gnb .gnb-in > .g-menu:not(.tool) { font-size: 15px; } }
@@ -4027,6 +4028,11 @@ body.rights1-on #itemHead { box-shadow: none !important; }   /* 사건 카드 �
   body.post1-on #appPageContent .pw-crumbrow [data-crumb-slot] { top: -44px; right: 0; }
   body.post1-on #appPageContent .pw-shell .pw-body > :is(.pw-card, .pwt, section):first-of-type { margin-top: 0; }
   body.post1-on #appPageContent .pw-fixed-top { z-index: 40 !important; }
+  /* 왼쪽 메뉴 규격(2026-12-07 사용자 '규칙화') — 물건등록 메뉴 꼴 하나(.rgx-menu: 작은 회색 제목 14 · 항목 18/600 · 높이 42 · 올리면 흐린 회색). 사건 카드가 있는 화면은 카드 아래 같은 상자로 */
+  body.post1-on #appPageContent .pw-chaptabs { display: none !important; }
+  body.post1-on #appPageContent .pw-webhead .item-head { top: calc(var(--stick-top) + var(--gnb-h) + 12px) !important; }
+  body.post1-on .pw1-menu { position: fixed; left: 12px; top: calc(var(--stick-top) + var(--gnb-h) + 12px + var(--pw1-hh, 96px) + 8px); width: 470px; max-height: calc(100vh - var(--stick-top) - var(--gnb-h) - 32px - var(--pw1-hh, 96px)); overflow-y: auto; box-sizing: border-box; z-index: 2; }
+  body.post1-on .pw1-menu::-webkit-scrollbar { width: 0; }
   /* 내용 상자 — 흰 바탕이라 옅은 선으로 가른다(권리분석 · 물건등록과 같은 상자 선, 2026-12-07 사용자) */
   body.post1-on #appPageContent .pw-body > :is(section, .web-scope, div:not(.pw-flowslot)) { border: 1px solid var(--line) !important; border-radius: 12px; box-shadow: none !important; background: var(--surface); box-sizing: border-box; }
   body.post1-on #appPageContent .pw-body > .web-scope { padding: 16px 20px; }
@@ -4114,7 +4120,9 @@ ight: 45vh; }   /* 마지막 상자도 위 끝까지 올라오게 */ .l1x-mb .ca
 .l1x-map { position: absolute; left: 906px; right: 0; top: 0; bottom: 0; } .l1x.l1-closed .l1x-map { left: 494px; }
 .l1-map-host, .l1-map-in { position: absolute; inset: 0; }
 .l1-regw { position: absolute; left: 0; top: 0; } .l1-reg { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); min-width: 78px; border: 1.5px solid #2b6df3; border-radius: 7px; overflow: hidden; background: #fff; text-align: center; white-space: nowrap; box-shadow: 0 2px 6px rgba(15,23,42,.22); cursor: pointer; }   /* 내 물건 묶음 카드 — 지역 이름 · 물건 수 · 유찰률 */
-.l1-reg .nm { padding: 3px 8px 0; background: #2b6df3; color: #dce7ff; font-size: 11.5px; font-weight: 700; line-height: 15px; } .l1-reg .v { padding: 0 8px 4px; background: #2b6df3; color: #fff; font-size: 15px; font-weight: 800; line-height: 19px; } .l1-reg .n { padding: 3px 8px; font-size: 12px; font-weight: 800; color: #111827; line-height: 15px; }
+/* 이름 줄 · 건수 줄 사이에 실금이 보였다(반 픽셀 자리에서 두 칸 바탕이 따로 칠해져 흰 바탕이 샌다) — 파랑은 상자 하나에만 칠한다 */
+.l1-reg { background: #2b6df3 !important; } .l1-reg .nm, .l1-reg .v { background: transparent !important; }
+.l1-reg .nm { padding: 3px 8px 0; background: #2b6df3; color: #dce7ff; font-size: 12px; font-weight: 700; line-height: 15px; } .l1-reg .v { padding: 0 8px 4px; background: #2b6df3; color: #fff; font-size: 15px; font-weight: 800; line-height: 19px; } .l1-reg .n { padding: 3px 8px; font-size: 12px; font-weight: 800; color: #111827; line-height: 15px; }
 .l1x-open { position: absolute; left: 12px; top: 12px; z-index: 5; height: 32px; padding: 0 14px; border: 0; border-radius: 16px; background: #1f2a4d; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
 .l1-pin { display: inline-flex; flex-direction: column; padding: 4px 8px; border: 1.5px solid #2b4fd8; border-radius: 6px; background: #fff; color: #18213a; font-size: 12px; line-height: 1.35; white-space: nowrap; box-shadow: 0 1px 4px rgba(15,23,42,.18); cursor: pointer; transform: translate(-50%, -100%); }
 .l1-pin b { font-weight: 700; } .l1-pin span { color: #6b7280; } .l1-pin.on { background: #e03131; border-color: #e03131; color: #fff; } .l1-pin.on span { color: #ffe3e3; }
@@ -11062,10 +11070,15 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   /* 공지 · 게시판 — 본문 맨 위 박스형 탭(탭이 하나뿐인 공지는 탭 줄 없이) */
   const cmTabsHtml = (key) => (SUBTABS[key].length < 2 ? '' : `<nav class="cm-tabs" id="cmTabs" role="tablist" aria-label="${APP_PAGE_NAMES[key]}">${SUBTABS[key].map(([k, , t]) => `<button type="button" role="tab" class="${S.pageTab[key] === k ? 'on' : ''}" aria-selected="${S.pageTab[key] === k}" data-act="subtab" data-v="${k}">${t}</button>`).join('')}</nav>`);
   /* 낙찰이후 새 꼴 — 왼쪽 맨 위 전환(진행절차 ⇄ 절차별체크, 임장조사 전환과 같은 꼴) + 오른쪽 큰 제목 */
-  const pw1Cur = () => subParent('postwin', S.pageTab.postwin);
-  const pw1TopHtml = () => `<div class="trip-sw pw1-sw" role="tablist" aria-label="낙찰이후">${SUBTABS.postwin.map(([k, , t]) => `<button type="button" role="tab" class="${pw1Cur() === k ? 'on' : ''}" aria-selected="${pw1Cur() === k}" data-act="subtab" data-v="${k}">${t}</button>`).join('')}</div><h1 class="rgx-h1">낙찰이후</h1>`;
-  function pw1Sw() { document.querySelectorAll('.pw1-sw button').forEach((b) => { const on = b.dataset.v === pw1Cur(); b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }); }
+  const PW1_FLOW = ['진행절차', '명도분석', '세금분석', '필요경비', '사업경비', '매물등록'];
+  const PW1_CHAP = [['win', '낙찰당일'], ['dpre', '잔금전'], ['balance', '잔금·등기'], ['evict', '명도'], ['drepair', '인테리어'], ['dsell', '매도'], ['dtax', '세금']];
+  /* 지금 켜진 줄 — 진행절차 묶음은 앱 화면의 박스 탭(감춰 둔 .pw-chaptabs)에서 읽는다 */
+  const pw1On = () => { const t = S.pageTab.postwin; if (t !== 'flow') return PW1_CHAP.some(([k]) => k === t) ? `c:${t}` : `c:${subParent('postwin', t)}`; const b = document.querySelector('#appPageContent .pw-chaptabs button.on'); return `f:${b ? b.textContent.trim() : PW1_FLOW[0]}`; };
+  const pw1MenuHtml = () => { const on = pw1On(); return `<div class="rgx-mt">진행절차</div>${PW1_FLOW.map((t) => `<button type="button" class="${on === `f:${t}` ? 'on' : ''}" data-act="pw1-flow" data-v="${t}"><span>${t}</span></button>`).join('')}<div class="rgx-mt">절차별체크</div>${PW1_CHAP.map(([k, t]) => `<button type="button" class="${on === `c:${k}` ? 'on' : ''}" data-act="subtab" data-v="${k}"><span>${t}</span></button>`).join('')}`; };
+  const pw1TopHtml = () => `<nav class="rgx-menu rt1-menu pw1-menu" id="pw1Menu" aria-label="낙찰이후">${pw1MenuHtml()}</nav><h1 class="rgx-h1">낙찰이후</h1>`;
+  function pw1Sw() { const m = $('pw1Menu'); if (!m) return; const h = pw1MenuHtml(); if (m.dataset.h !== h) { m.dataset.h = h; m.innerHTML = h; } }
   function pw1Place() { const h = document.querySelector('#appPageContent .pw-webhead .item-head'); if (h && h.offsetHeight) document.documentElement.style.setProperty('--pw1-hh', `${h.offsetHeight}px`); pw1Sw(); }
+  const pw1FlowClick = (t) => { const b = [...document.querySelectorAll('#appPageContent .pw-chaptabs button')].find((x) => x.textContent.trim() === t); if (b) b.click(); requestAnimationFrame(pw1Sw); return !!b; };
   function renderAppPage() {
     const box = $('appPageContent');
     const key = S.route; const tab = S.pageTab[key];
@@ -11266,8 +11279,14 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       <section class="${!RTS.on && rtAiOf() ? 'rt-res' : 'rt-card rt-know'}" id="rtKnow">${rtKnowHtml()}</section>
       <aside class="rt-card rt-up" id="rtUp"><h3>서류 올리기</h3><p class="rt-wait">불러오는 중입니다…</p></aside>
     </div></section>`;
+  /* 권리분석 왼쪽 메뉴(2026-12-07 사용자) — 작은 회색 '권리분석 결과' 아래 결과 탭(분석 전엔 안내 · 필수서류만, 분석하면 넷 다), 그 아래 직접확인 카드로 가는 줄. 물건등록 왼쪽 메뉴와 같은 꼴 */
+  const rt1MenuHtml = () => { const has = !RTS.on && !!rtAiOf(); const cur = has ? (RT_TABS.some(([k]) => k === rtTab) ? rtTab : 'sum') : (rtTab === 'docs' ? 'docs' : 'sum');
+    const tabs = [['sum', has ? '요약' : '안내', false], ['rights', '권리·세입자', !has], ['todo', '확인할일', !has], ['docs', '필수서류', false]];
+    return `<nav class="rgx-menu rt1-menu" aria-label="권리분석"><div class="rgx-mt">권리분석 결과</div>${tabs.map(([k, t, hide]) => `<button type="button" class="${cur === k ? 'on' : ''}" data-act="rt-tab" data-v="${k}"${hide ? ' hidden' : ''}><span>${t}</span></button>`).join('')}<div class="rgx-mt">직접확인</div>${[['권리분석', '권리분석 직접확인'], ['건물등기', '건물등기 보기'], ['임차인현황', '임차인현황 보기']].map(([k, t]) => `<button type="button" data-act="rt1-go" data-v="${k}"><span>${t}</span></button>`).join('')}</nav>`; };
+  function rt1MenuPaint() { const m = $('rt1Menu'); if (!m) return; const h = rt1MenuHtml(); if (m.dataset.h !== h) { m.dataset.h = h; m.innerHTML = h; } }
   const rtDocsOf = (el) => [...el.querySelectorAll('.adp-docs .adp-doc')];
   function rtPaint(el) {
+    rt1MenuPaint();
     const up = $('rtUp'); if (!up || !el) return;
     const docs = rtDocsOf(el); if (docs.length < 4) return;
     const card = docs[0].closest('.adp-card');
@@ -11423,7 +11442,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       /* 현장조사 — 왼쪽 위에 [임장경로 | 현장조사] 전환, 그 아래 사건 카드(규격), 오른쪽에 현장 카드들(시안 구성) */
       const sw = tab === 'field' ? '<div class="trip-sw" role="tablist" aria-label="임장조사"><button type="button" role="tab" class="on" aria-selected="true" data-act="trip-sw" data-v="field">현장조사</button><button type="button" role="tab" aria-selected="false" data-act="trip-sw" data-v="route">임장경로</button></div>' : '';
       box.innerHTML = `<div class="rt1 ${tab === 'field' ? 'fd1' : tab === 'profit' ? 'pf1' : ''}">${sw}
-        <div class="rt1-r"><div class="rt1-rs"><div class="rt1-c"><h1 class="rgx-h1">${tab === 'field' ? '현장조사' : tab === 'profit' ? '수익분석' : '권리분석'}</h1>${tab === 'rights' ? rtTopHtml() : ''}<div class="app-detail tab-${tab}" id="appDetailMount"></div>${tab === 'field' ? '<div class="fld-next"><button type="button" data-act="subtab" data-v="profit">임장조사 후 수익분석 다시쓰기 →</button></div>' : ''}</div></div></div>
+        ${tab === 'rights' ? `<aside class="rt1-l" aria-label="권리분석 메뉴"><div class="rt1-ls" id="rt1Menu">${rt1MenuHtml()}</div></aside>` : ''}<div class="rt1-r"><div class="rt1-rs"><div class="rt1-c"><h1 class="rgx-h1">${tab === 'field' ? '현장조사' : tab === 'profit' ? '수익분석' : '권리분석'}</h1>${tab === 'rights' ? rtTopHtml() : ''}<div class="app-detail tab-${tab}" id="appDetailMount"></div>${tab === 'field' ? '<div class="fld-next"><button type="button" data-act="subtab" data-v="profit">임장조사 후 수익분석 다시쓰기 →</button></div>' : ''}</div></div></div>
       </div>`;
       rt1Place(); requestAnimationFrame(rt1Place); setTimeout(rt1Place, 400);
       box.querySelectorAll('.rt1-ls, .rt1-rs').forEach((el) => { let t = 0; el.addEventListener('scroll', () => { el.classList.add('is-scroll'); clearTimeout(t); t = setTimeout(() => el.classList.remove('is-scroll'), 800); }, { passive: true }); });
@@ -12673,7 +12692,12 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       /* 권리분석 › 서류 올리기 — 앱 카드의 같은 칸 단추를 대신 누른다 */
       case 'rt-open': { const b = $('appDetailMount') && rtDocsOf($('appDetailMount'))[Number(v)]; const h = b && b.querySelector('.adp-doc-box.has'); const img = h && h.querySelector('img'); if (img || h) (img || h).click(); break; }
       case 'rt-del': { const b = $('appDetailMount') && rtDocsOf($('appDetailMount'))[Number(v)]; const x = b && b.querySelector('.adp-doc-x'); RT.msg = ''; if (x) x.click(); break; }
-      case 'rt-tab': { rtTab = v; try { localStorage.setItem(RT_TAB_KEY, v); } catch (er) { /* 이 창에서만 */ } const el = $('appDetailMount'); if (el) rtPaint(el); break; }
+      case 'rt-tab': { rtTab = v; try { localStorage.setItem(RT_TAB_KEY, v); } catch (er) { /* 이 창에서만 */ } const el = $('appDetailMount'); if (el) rtPaint(el); rt1MenuPaint(); { const sc = document.querySelector('.rt1-rs'); if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' }); } break; }
+      case 'pw1-flow': {   /* 낙찰이후 왼쪽 메뉴 — 진행절차 묶음(앱 화면의 박스 탭을 대신 누른다). 절차별체크를 보고 있었으면 진행절차로 먼저 */
+        if (S.pageTab.postwin !== 'flow') { S.tabForce = true; S.pageTab.postwin = 'flow'; writeHash(true); renderSubTabs(); renderAppPage(); let n = 0; const tick = setInterval(() => { n += 1; if (pw1FlowClick(v) || n > 20) clearInterval(tick); }, 100); }
+        else pw1FlowClick(v);
+        { const sc = $('appPageContent'); if (sc) sc.scrollTop = 0; } break; }
+      case 'rt1-go': { const sc = document.querySelector('.rt1-rs'); const h = sc && [...sc.querySelectorAll('#appDetailMount .adp-card-head h2')].find((x) => x.textContent.trim().startsWith(v)); const card = h && h.closest('.adp-card'); if (card) sc.scrollTo({ top: card.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12, behavior: 'smooth' }); break; }   /* 왼쪽 메뉴 — 직접확인 카드로 굴러간다 */
       case 'rt-cancel': { const c = document.querySelector('#appDetailMount .adp-ai-wait-cancel'); if (c) c.click(); break; }
       case 'rt-start': { const el = $('appDetailMount'); const h = el && el.querySelector('.adp-ai-head'); if (h && !h.disabled) { RTS.stage = 'collect'; h.click(); } break; }
       case 'set-type': S.type = v; S.pop = ''; render(); break;
