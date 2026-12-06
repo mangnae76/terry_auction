@@ -548,7 +548,7 @@ const concRows = computed(() => {
   return ((X.sonConcLines ?? []) as Array<{ key: string; label: string; unit: number; price: number; how: string; tag?: string; guide?: string }>).map((l) => ({
     key: l.key, label: l.label, tag: l.tag ?? '', on: !X.sonConcOff(l.key), toggle: () => X.toggleSonConc(l.key),
     has: l.price > 0, v: l.price > 0 ? won(l.price) : '', p: l.unit > 0 ? man(l.unit) : '-', none: NONE[l.key] ?? '없음',
-    tip: (l.key === 'caseSale' ? caseTip(X, l) : [l.how ? ['근거', l.how] : null, l.guide ? ['고르는 곳', l.guide] : null].filter(Boolean)) as TipRow[],
+    tip: (l.key === 'caseSale' ? caseTip(X, l) : [l.label.includes('중간값') ? ['중간값', '고른 거래 평당가를 줄 세운 한가운데 값'] : null, l.label.includes('중간값') ? ['평균과 차이', '너무 싸거나 비싼 거래 한두 건에 덜 흔들림'] : null, l.how ? ['근거', l.how] : null, l.guide ? ['고르는 곳', l.guide] : null].filter(Boolean)) as TipRow[],   // 중간값 뜻 — 말풍선 첫 줄에(2026-12-06 사용자)
   }));
 });
 const concMean = computed(() => { const m = detEngine.value?.sonConcMean as { price: number; unit: number } | undefined; return { v: m?.price ? won(m.price) : '-', p: m?.unit ? man(m.unit) : '-' }; });
