@@ -103,7 +103,7 @@ watch(isOps, (ops) => { if (!ops && step.value === 'conc') step.value = 'loc'; }
 // ===== 조건 — 거래 · 기간 · 반경 · 엘베 · 층 · 방수 · 기준. 고르면 바로 걸러진다(조회 · 저장 단추 없음, 엔진이 물건에 저장) =====
 type Sel = 'deal' | 'period' | 'radius' | 'elev' | 'floor' | 'room' | 'basis';
 /* 필터 판 열림 · 고른 칩 — 이 브라우저에 남겨 F5 해도 그대로(2026-12-05 사용자 '필터 박스 닫지 마') */
-const FLT_KEY = 'smp.flt';
+const FLT_KEY = 'smp.flt2';   // 2026-12-07 열쇠를 바꿔 모두 '펼침'에서 다시 시작(사용자 '일단 펼쳐 놓는 게 맞다') — 그 뒤 접으면 기억한다
 const fltSaved = (() => { try { return JSON.parse(localStorage.getItem(FLT_KEY) || 'null') as { open?: boolean; sel?: string } | null; } catch { return null; } })();
 const sel = ref<Sel | ''>((fltSaved?.sel as Sel) || 'basis');
 const fltOpen = ref(fltSaved ? !!fltSaved.open : true);   // 처음엔 열어 둔다(2026-12-05 사용자)

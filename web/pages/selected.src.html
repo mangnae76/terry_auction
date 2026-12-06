@@ -6785,7 +6785,10 @@ span.cal-day.has { cursor: help; }
 
   /* ===== 물건목록1(2026-12-06) — 물건카드 + 물건정보를 한 화면에. 왼쪽 판 카드 목록, 가운데 고른 물건의 물건정보, 오른쪽 지도.
      위 거르기 띠 · 카드 · 물건정보 상자는 예전 것을 그대로 쓴다(값 · 단추 · 저장 로직 같음). 예전 물건카드 탭은 그대로 둔다 */
-  const L1 = { host: null, mv: null, mvP: null, layer: null, spots: {}, busy: false, fit: '', open: true };
+  /* 필터는 처음에 펼쳐 둔다(2026-12-07 사용자) — 접거나 다른 칩을 고르면 이 브라우저에 기억한다 */
+  const l1FltLoad = () => { try { const v = localStorage.getItem('ta.web.l1Flt'); return v == null ? 'stage' : (['stage', 'type', 'court'].includes(v) ? v : ''); } catch (e) { return 'stage'; } };
+  const l1FltSave = () => { try { localStorage.setItem('ta.web.l1Flt', L1.flt === 'q' ? 'stage' : (L1.flt || '')); } catch (e) { /* 이 창에서만 */ } };
+  const L1 = { host: null, mv: null, mvP: null, layer: null, spots: {}, busy: false, fit: '', open: true, flt: l1FltLoad() };
   const l1Spot = (it) => L1.spots[it.id] || null;
   const l1Short = (a) => String(a || '').trim().split(/\s+/).slice(-2).join(' ');   /* 건물명이 없으면 주소 끝 두 마디(동 · 지번) */
   async function l1Geo(list) {
@@ -13248,9 +13251,9 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'rg-sort': { const k = Number(v); R.tSort = R.tSort && R.tSort.k === k ? (R.tSort.desc ? { k, desc: false } : null) : { k, desc: true }; renderRegister(); break; }   /* 내림 → 오름 → 처음 순서 */
       case 'rg-flt': R.tFlt = v || 'all'; renderRegister(); break;
       case 'rg-menu': R.rMenu = v; renderRegister(); break;
-      case 'l1-chip': L1.flt = L1.flt === v ? '' : v; S.pop = ''; l1FilterPaint(); if (L1.flt === 'q') { const q = $('q'); if (q) q.focus(); } break;   /* 검색 칩 — 칸을 펴고 바로 적게 */
-      case 'l1-ftoggle': L1.flt = L1.flt ? '' : 'stage'; S.pop = ''; l1FilterPaint(); break;
-      case 'l1-fclose': L1.flt = ''; l1FilterPaint(); break;
+      case 'l1-chip': L1.flt = L1.flt === v ? '' : v; l1FltSave(); S.pop = ''; l1FilterPaint(); if (L1.flt === 'q') { const q = $('q'); if (q) q.focus(); } break;   /* 검색 칩 — 칸을 펴고 바로 적게 */
+      case 'l1-ftoggle': L1.flt = L1.flt ? '' : 'stage'; l1FltSave(); S.pop = ''; l1FilterPaint(); break;
+      case 'l1-fclose': L1.flt = ''; l1FltSave(); l1FilterPaint(); break;
       case 'l1-reset': { S.stage = 'all'; S.type = ''; S.court = ''; S.date = ''; S.q = ''; S.pop = ''; const q = $('q'); if (q) q.value = ''; render(); break; }
       case 'trip-sw': {   /* 임장조사 — 임장경로(지도 · 동선) ⇄ 현장조사(물건별 현장 기록) */
         if (v === 'route') { go('trip'); break; }
