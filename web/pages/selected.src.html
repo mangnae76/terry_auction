@@ -9315,6 +9315,23 @@ span.cal-day.has { cursor: help; }
     '부동산중개업 등록정보(브이월드)': '표  cache_docs\n묶음  brokerOffices(시군구마다)',
   };
   const dcStore = (j) => { const t = /Supabase/.test(j.store || '') && DC_SB[j.job]; return t ? `<b class="dc-job" tabindex="0" data-tip="${esc(t)}">${j.store}</b>` : `<b class="dc-job">${j.store || '-'}</b>`; };
+  /* 진행률 막대 — 공공데이터 · 마이 두 표 공통(2026-12-06 사용자 '마이에도 공공데이터처럼') */
+  function dcProgHtml(got, all, unit) {
+    if (got == null || !all) return '';
+    const pct = Math.min(100, Math.floor((got / all) * 100));
+    return `<div class="dc-prog" title="${got.toLocaleString('ko-KR')} / ${all.toLocaleString('ko-KR')}${unit}"><div class="dc-prog-bar"><i style="width:${pct}%"></i></div><small><b>${pct}%</b> · ${got.toLocaleString('ko-KR')}/${all.toLocaleString('ko-KR')}${unit}</small></div>`;
+  }
+  /* 마이 줄 막대 — 받는 중이면 지금 진행(N/M), 아니면 2년치는 끝낸 곳/전체(full2y · 보고의 '누적 a/b곳'), 매일은 최근 보고의 완료/(완료+실패). 기일 · 응찰 · 명세서는 전체 수를 몰라 받는 중에만 */
+  const AG_2Y_ALL = 768;   /* sched_plan.json 시군구 × 종류 */
+  const nOf = (t) => Number(String(t).replace(/,/g, ''));
+  function agProg(j, g, last) {
+    const m = /^([\d,]+)\/([\d,]+)(\S*)$/.exec(g || '');
+    if (m) return dcProgHtml(nOf(m[1]), nOf(m[2]), m[3] || '곳');
+    const lt = last ? String(last.t || '') : '';
+    if (j.k === '2년치') { const a = /누적 [\d,]+\/([\d,]+)곳/.exec(lt); return dcProgHtml(Object.keys(AG.full2y || {}).length, a ? nOf(a[1]) : AG_2Y_ALL, '곳'); }
+    if (j.k === '매일') { const d = /완료 ([\d,]+)곳(?: · 실패 ([\d,]+)곳)?/.exec(lt); if (d) { const ok = nOf(d[1]); return dcProgHtml(ok, ok + (d[2] ? nOf(d[2]) : 0), '곳'); } }
+    return '';
+  }
   const AG_SCHED = [
     { k: '2년치', now: 'schednow', p: '2년치 채우기', use: '매각사례|낙찰가예측', time: '새벽 1~6시', job: '인근매각사례 2년치', scope: '서울 · 인천 · 경기 249곳 → 그 밖 지역 519곳 · 하룻밤 10곳', store: 'DB(Supabase)', storeSub: '매각사례' },
     { k: '기일', keep: '받기  탱크는 한 번만 · 값만 복사\n한 곳만 두면  화면마다 두 자료 맞춰 읽어 느려짐', now: 'daynow', p: '기일목록 · 조회수', use: '낙찰가예측|저가매수 목록|매각사례 허그 가려냄', time: '아침 7시', dk: 'db', dup: '응찰자 수 — 매각사례 응찰 칸과 같은 값', job: '기일목록 · 조회수', scope: '서울 · 인천 · 경기 16개 법원 · 다음 기일(토 · 일 건너뜀) 목록 · 사건별 조회수 차트 · 달력 숫자는 이번 달 · 다음 달 통째로 다시 읽어 덮어씀', store: 'DB(Supabase)', storeSub: '기일목록 · 조회수 · 달력' },
@@ -9408,7 +9425,7 @@ span.cal-day.has { cursor: help; }
       const chip = (cur === j.k || batch === j.k ? '<span class="dc-chip run">진행중</span>' : stop ? '<span class="dc-chip bad">멈춤</span>' : last && last.d === today ? '<span class="dc-chip ok">완료</span>' : '<span class="dc-chip wait">진행예정</span>')
         + `<span class="dc-pg">${esc(g)}</span>`;
       const line = last ? `${agYmd(last.d)} · ${String(last.t || '')}` : '-';
-      return `<tr class="${cur === j.k || batch === j.k ? 'is-run' : ''}"><td>${j.time}${j.now ? `<div class="dc-nowrow">${dcNowBtn(j, canNow)}</div>` : ''}</td><td><b class="dc-job">${j.job}</b>${dcSpecBtn(j)}<small class="dc-scope">${j.scope}</small></td><td>${dcUse(j)}</td><td>${dcStore(j)}<small class="dc-scope">${j.storeSub || ''}</small></td><td><div class="dc-st">${chip}</div></td><td class="dc-rep" title="${esc(line)}">${esc(line)}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;   /* 저장 — 어디에 쌓이는지(2026-12-04 사용자) */
+      return `<tr class="${cur === j.k || batch === j.k ? 'is-run' : ''}"><td>${j.time}${j.now ? `<div class="dc-nowrow">${dcNowBtn(j, canNow)}</div>` : ''}</td><td><b class="dc-job">${j.job}</b>${dcSpecBtn(j)}<small class="dc-scope">${j.scope}</small></td><td>${dcUse(j)}</td><td>${dcStore(j)}<small class="dc-scope">${j.storeSub || ''}</small>${agProg(j, g, last)}</td><td><div class="dc-st">${chip}</div></td><td class="dc-rep" title="${esc(line)}">${esc(line)}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;   /* 저장 — 어디에 쌓이는지(2026-12-04 사용자) */
     });
     rows = dcSortRows('ag', rows);
     return `<section class="dc-card" aria-label="수집데이터 자동화"><h2 class="dc-h">수집데이터 자동화<small>PC만 켜 두면 MyAgent가 알아서 받습니다</small></h2>`
@@ -9813,9 +9830,7 @@ span.cal-day.has { cursor: help; }
     else if (j.k === 'bld' && PD.bld) { got = PD_SIDO.reduce((a, [sd]) => a + (PD.bld.got[sd] || 0), 0); all = Object.values(PD_BLD_ALL).reduce((a, b) => a + b, 0); unit = '곳'; }
     else if (j.k === 'prekapt' && PD.pre && PD.pre.kapt != null) { got = PD.pre.kapt; all = 256; unit = '시군구'; }
     else if (j.k === 'zone' && PD.pre && PD.pre.zone != null) { got = PD.pre.zone; all = 3; unit = '시도'; }
-    if (got == null || !all) return '';
-    const pct = Math.min(100, Math.floor((got / all) * 100));
-    return `<div class="dc-prog" title="${got.toLocaleString('ko-KR')} / ${all.toLocaleString('ko-KR')}${unit}"><div class="dc-prog-bar"><i style="width:${pct}%"></i></div><small><b>${pct}%</b> · ${got.toLocaleString('ko-KR')}/${all.toLocaleString('ko-KR')}${unit}</small></div>`;
+    return dcProgHtml(got, all, unit);
   }
   function pdRows(tab) {
     if (tab === 'trade') {
