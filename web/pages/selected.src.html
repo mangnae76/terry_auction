@@ -3943,8 +3943,9 @@ body.list1-on #toolbarShell > .wrap { max-width: none; width: auto; padding: 0; 
 .l1f-dot { position: absolute; top: -2px; right: -8px; width: 7px; height: 7px; border-radius: 50%; background: #2b6df3; }
 .l1f-fic { height: 48px; display: grid; place-items: center; border: 0; border-left: 1px solid var(--line); border-radius: 0 12px 0 0; background: transparent; color: var(--muted); cursor: pointer; } .l1f-fic.on { color: #2b6df3; background: #eaf1ff; }
 .l1f-view { display: flex; align-items: center; gap: 6px; padding: 8px 10px; } .l1f-view[hidden] { display: none; }
-.l1f-view .search { flex: 1 1 auto; width: auto; min-width: 0; } .l1f-view #tbDate { flex: 0 0 auto; } .l1f-view #tbDate .chip { padding: 0 9px; } .l1f-view .tools { margin-left: 0; padding-left: 0; gap: 6px; } .l1f-view .cnt-btn { padding: 0 7px; }
-.l1f-body { height: 102px; padding: 10px 12px; display: grid; gap: 6px; align-content: center; overflow-y: auto; scrollbar-width: thin; } .l1f-body[hidden] { display: none; }
+.l1f-view #tbDate { flex: 0 0 auto; } .l1f-view #tbDate .chip { padding: 0 9px; } .l1f-sort { flex: 0 0 auto; display: inline-flex; } .l1f-view .tools { margin-left: auto !important; }
+.l1f-q { padding: 10px 12px; } .l1f-q[hidden] { display: none; } .l1f-q .search { display: flex; width: 100%; height: 36px; } .l1f-qi { vertical-align: -3px; margin-right: 4px; } .l1f-view .tools { margin-left: 0; padding-left: 0; gap: 6px; } .l1f-view .cnt-btn { padding: 0 7px; }
+.l1f-body { height: 102px; padding: 10px 12px; display: grid; gap: 6px; align-content: center; overflow-y: auto; } .l1f-body[hidden] { display: none; }
 .l1f-body.g-stage { grid-template-columns: repeat(5, minmax(0, 1fr)); } .l1f-body.g-type { grid-template-columns: repeat(4, minmax(0, 1fr)); } .l1f-body.g-court { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .l1f-opt, .l1f-opt.step { display: flex; align-items: center; justify-content: center; gap: 3px; min-width: 0; height: 32px; padding: 0 4px; border: 1px solid var(--line-2); border-radius: 16px; background: var(--surface); box-shadow: none; font-size: 12px; font-weight: 400; letter-spacing: -0.4px; white-space: nowrap; cursor: pointer; }
 .l1f-opt { color: var(--text-2); } .l1f-opt.step { color: var(--c); } .l1f-opt i { font-style: normal; font-weight: 700; }
@@ -3955,7 +3956,7 @@ body.list1-on #toolbarShell > .wrap { max-width: none; width: auto; padding: 0; 
 html:has(body.list1-on) { overflow: hidden; }
 .l1x { position: fixed; left: 0; right: 0; top: var(--l1-top, 200px); bottom: 0; z-index: 1; background: #e9edf2; }
 .l1x-l { position: absolute; left: 12px; top: calc(var(--l1-fh, 96px) + 20px); bottom: 12px; width: 470px; overflow: hidden; background: var(--surface); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); z-index: 3; }
-.l1x-ls { height: 100%; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; padding: 10px; }   /* 굴리는 것은 안쪽 — 바깥 상자 네 모서리는 늘 둥글게(규칙) */
+.l1x-ls { height: 100%; overflow-x: hidden; overflow-y: auto; padding: 10px; }   /* 굴리는 것은 안쪽 — 바깥 상자 네 모서리는 늘 둥글게(규칙) */
 .l1x-l .card { margin: 0 0 8px; box-shadow: none; border: 1px solid var(--line); cursor: pointer; } .l1x-l .card.l1on { border-color: #1f2a4d; background: var(--surface); box-shadow: 0 0 0 1px #1f2a4d; }   /* 바탕을 바꾸면 감정가 · 최저가 상자가 묻힌다 — 테두리만 진하게 */
 /* 좁은 판(446)에 맞춘 카드 — 내용 · 단추는 그대로, 글자와 간격만 줄인다. 줄 순서: 사건 · 법원 · 기일 + 별 · 단추 / 종류 · 면적 / 주소 / 감정 · 최저 · 입찰 / 단계 9칸 */
 .l1x-l .card { padding: 12px 12px 11px; gap: 7px; } .l1x-l .card:hover { transform: none; }
@@ -3971,7 +3972,10 @@ html:has(body.list1-on) { overflow: hidden; }
 .l1x-tabs { flex: 0 0 auto; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: var(--surface); border-bottom: 1px solid #e3e8f0; }   /* 손품조사1 상세 탭(.smp-d-tabs)과 같은 값 — 높이 40 · 글자 15 · 고른 탭 800 + 밑줄 2(규칙) */
 #l1Tabs button { position: relative; height: 40px !important; min-height: 40px; padding: 0 !important; border: 0; border-radius: 0; background: transparent; font-family: inherit; font-size: 15px !important; font-weight: 400; line-height: 1; color: #6b7280; white-space: nowrap; cursor: pointer; }
 #l1Tabs button.on { font-weight: 800 !important; color: #18213a; } #l1Tabs button.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #18213a; }
-.l1x-mb { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; padding: 12px; position: relative; } .l1x-mb::after { content: ''; display: block; height: 45vh; }   /* 좌우로는 굴리지 않는다 · 마지막 상자도 위 끝까지 올라오게 */
+.l1x-mb { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; padding: 12px; position: relative; } .l1x-mb::after { content: ''; display: block; height: 45vh; }   /* 좌우로는 굴리지 않는다 · 마지막 상자도 위 끝까지 올라오게 */
+/* 스크롤 막대(규칙) — 화살표 없음 · 가늘고 흐리게(이 페이지 공통 꼴 그대로, scrollbar-width 를 주면 공통 꼴이 꺼지고 화살표 달린 기본 막대가 된다) · 굴릴 때만 보인다 */
+:is(.l1x-ls, .l1x-mb, .l1f-body)::-webkit-scrollbar { width: 8px; } :is(.l1x-ls, .l1x-mb, .l1f-body)::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+:is(.l1x-ls, .l1x-mb, .l1f-body)::-webkit-scrollbar-thumb { background: transparent; background-clip: padding-box; } :is(.l1x-ls, .l1x-mb, .l1f-body).is-scroll::-webkit-scrollbar-thumb { background: #cfd6e2; background-clip: padding-box; }
 .l1x-mb .card-side { flex-direction: column; box-shadow: none; }
 /* 좁은 칸(400) 물건정보 — 안쪽 여백을 줄여 글은 왼쪽 끝 · 값은 오른쪽 끝까지, 줄 선도 상자 끝까지. 이름표 · 값은 한 줄 */
 .l1x-mb { padding: 8px; } .l1x-mb .it-card { --card-pad-x: 6px; --card-inset: 0px; padding-left: 6px; padding-right: 6px; }   /* 상자 안 글은 한 글자 반쯤 왼쪽으로, 값은 그만큼 오른쪽으로(사용자) */
@@ -5828,7 +5832,8 @@ span.cal-day.has { cursor: help; }
   <!-- 물건목록1 필터 상자(2026-12-06 시안) — 손품조사1 왼쪽 판의 필터와 같은 구조: 칩 줄 + (닫힘) 검색 · 도구 / (열림) 고르는 칸 + 초기화 · 닫기 -->
   <div id="l1Flt" class="l1f" hidden>
     <div class="l1f-chips" id="l1fChips"></div>
-    <div class="l1f-view" id="l1fView"></div>
+    <div class="l1f-view" id="l1fView"><span id="l1fSort" class="l1f-sort"></span></div>
+    <div class="l1f-q" id="l1fQ" hidden></div>
     <div class="l1f-body" id="l1fBody" hidden></div>
     <div class="l1f-foot" id="l1fFoot" hidden></div>
   </div>
@@ -6672,7 +6677,7 @@ span.cal-day.has { cursor: help; }
   /* 필터 상자 — 칩 다섯(단계 · 종류 · 법원 · 기일 · 정렬) + 조절 아이콘. 칩을 누르면 아랫줄이 그 칩의 고르는 칸으로 바뀐다(높이 고정).
      고르는 동작은 예전 띠와 같은 것(set-stage · set-type · set-court · 달력 · toggle-sort)을 그대로 쓴다. 검색 칸 · 보관함 · 휴지통 · 고르기는 예전 것을 옮겨 담는다 */
   const l1Search = () => document.querySelector('label.search[for="q"]');
-  function l1Borrow() { const v = $('l1fView'); const sr = l1Search(); const d = $('tbDate'); const t = $('tbTools'); if (!v) return; if (sr && sr.parentNode !== v) v.appendChild(sr); if (d && d.parentNode !== v) v.appendChild(d); if (t && t.parentNode !== v) v.appendChild(t); }   /* 검색 · 기일(달력) · 보관함 · 휴지통 · 고르기 */
+  function l1Borrow() { const v = $('l1fView'); const qs = $('l1fQ'); const sr = l1Search(); const d = $('tbDate'); const t = $('tbTools'); if (!v) return; if (qs && sr && sr.parentNode !== qs) qs.appendChild(sr); if (d && d.parentNode !== v) v.appendChild(d); if (t && t.parentNode !== v) v.appendChild(t); }   /* 아랫줄: 정렬 · 기일(달력) · 보관함 · 휴지통 · 고르기 / 검색 칸은 검색 칩 아래 */
   function l1Return() { const row = document.querySelector('#toolbarShell .tb-row1'); const sr = l1Search(); const d = $('tbDate'); const t = $('tbTools'); if (!row) return; if (d && d.parentNode !== row) row.appendChild(d); if (sr && sr.parentNode !== row) row.appendChild(sr); if (t && t.parentNode !== row) row.appendChild(t); }   /* 제자리 순서 — 기일 · 검색 · 도구 */
   function l1Fit() { const sb = document.querySelector('.subtabs'); const el = $('l1Flt'); if (!sb || !el) return; const de = document.documentElement;
     de.style.setProperty('--l1-top', `${Math.round(sb.getBoundingClientRect().bottom)}px`);   /* 틀은 탭 줄 바로 아래부터 */
@@ -6689,10 +6694,13 @@ span.cal-day.has { cursor: help; }
     $('l1fChips').innerHTML = chip('stage', `${esc(st.label)}<small class="num">${(c[st.key] || 0).toLocaleString('ko-KR')}</small>`, S.stage !== 'all')
       + chip('type', type ? esc(type.label) : '종류', !!S.type)
       + chip('court', S.court ? esc(shortCourt(S.court)) : '법원', !!S.court)
-      + chip('sort', S.sort === 'route' ? '임장순' : '날짜순', false, 'data-act="toggle-sort"')
+      + chip('q', '<svg class="l1f-qi" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>검색', !!S.q)
       + `<button type="button" class="l1f-fic ${f ? 'on' : ''}" data-act="l1-ftoggle" aria-label="${f ? '필터 닫기' : '필터 열기'}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2.4" fill="var(--surface)"/><circle cx="16" cy="12" r="2.4" fill="var(--surface)"/><circle cx="10" cy="18" r="2.4" fill="var(--surface)"/></svg></button>`;
-    const body = $('l1fBody'); const foot = $('l1fFoot'); $('l1fView').hidden = !!f; body.hidden = !f; foot.hidden = !f;
-    if (f) {
+    /* 정렬(임장순 ⇄ 날짜순) — 아랫줄 맨 앞. 예전 띠의 정렬 단추와 같은 동작 */
+    $('l1fSort').innerHTML = `<button type="button" class="sort-btn ${S.sort === 'route' ? 'on' : ''}" data-act="toggle-sort" aria-label="${S.sort === 'route' ? '정렬: 임장순. 누르면 날짜순으로 바뀝니다' : '정렬: 날짜순. 누르면 임장순으로 바뀝니다'}">${S.sort === 'route' ? I.sortRoute : I.sortDate}${S.sort === 'route' ? '임장순' : '날짜순'}${SWAP}</button>`;
+    const body = $('l1fBody'); const foot = $('l1fFoot'); $('l1fView').hidden = !!f; $('l1fQ').hidden = f !== 'q'; body.hidden = !f || f === 'q'; foot.hidden = !f;
+    if (f === 'q') foot.innerHTML = `<span class="l1f-sum"><b class="num">${visible().length.toLocaleString('ko-KR')}</b>건</span><button type="button" class="l1f-fb" data-act="l1-reset">초기화</button><button type="button" class="l1f-fb" data-act="l1-fclose">닫기</button>`;
+    else if (f) {
       const opt = (act, v, label, n, on, cls) => `<button type="button" class="l1f-opt ${cls || ''} ${on ? 'on' : ''}" data-act="${act}" data-v="${esc(v)}">${label}${n == null ? '' : `<i class="num">${Number(n).toLocaleString('ko-KR')}</i>`}</button>`;
       body.className = `l1f-body g-${f}`;
       body.innerHTML = f === 'stage' ? all.map((x) => opt('set-stage', x.key, esc(x.label), c[x.key] || 0, S.stage === x.key, `step st-${x.key}`)).join('')
@@ -6736,6 +6744,7 @@ span.cal-day.has { cursor: help; }
       m.addEventListener('scroll', mark, { passive: true }); mark();
     }
     const fit = l1Fit;
+    root.querySelectorAll('.l1x-ls, .l1x-mb').forEach((el) => { let t = 0; el.addEventListener('scroll', () => { el.classList.add('is-scroll'); clearTimeout(t); t = setTimeout(() => el.classList.remove('is-scroll'), 800); }, { passive: true }); });   /* 스크롤 막대는 굴릴 때만 */
     fit(); requestAnimationFrame(() => { fit(); l1Map(); if (L1.mv && l1Spot(it) && !same) L1.mv.focus(l1Spot(it), 16); });
     void l1Geo(list);
   }
@@ -12943,7 +12952,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'rg-sort': { const k = Number(v); R.tSort = R.tSort && R.tSort.k === k ? (R.tSort.desc ? { k, desc: false } : null) : { k, desc: true }; renderRegister(); break; }   /* 내림 → 오름 → 처음 순서 */
       case 'rg-flt': R.tFlt = v || 'all'; renderRegister(); break;
       case 'rg-menu': R.rMenu = v; renderRegister(); break;
-      case 'l1-chip': L1.flt = L1.flt === v ? '' : v; S.pop = ''; l1FilterPaint(); break;
+      case 'l1-chip': L1.flt = L1.flt === v ? '' : v; S.pop = ''; l1FilterPaint(); if (L1.flt === 'q') { const q = $('q'); if (q) q.focus(); } break;   /* 검색 칩 — 칸을 펴고 바로 적게 */
       case 'l1-ftoggle': L1.flt = L1.flt ? '' : 'stage'; S.pop = ''; l1FilterPaint(); break;
       case 'l1-fclose': L1.flt = ''; l1FilterPaint(); break;
       case 'l1-reset': { S.stage = 'all'; S.type = ''; S.court = ''; S.date = ''; S.q = ''; S.pop = ''; const q = $('q'); if (q) q.value = ''; render(); break; }
