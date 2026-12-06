@@ -3951,6 +3951,13 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .rt1.bd-wrap { display: block; } .bd-cards { display: grid; gap: 12px; }
 .rgx-menu.rt1-menu { border: 1px solid var(--line); box-shadow: none; padding: 14px 10px; } .rt1-menu .rgx-mt:not(:first-child) { margin-top: 14px; } #itemContent .rt1 .rt-wrap .rr-tabs { display: none !important; }   /* 권리분석 — 결과 탭은 왼쪽 메뉴로 옮겼다 */
 .rt1-box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; } .rt1-box h3 { margin: 0 0 10px; font-size: 16px; font-weight: 800; color: var(--text); }
+/* 왼쪽 선택 상자 규격(2026-12-07 사용자 '규칙') — 필터 상자 꼴: 제목 줄 아래 가름선, 그 아래 고르는 칩. 칩은 손품조사1 · 물건목록 필터와 같은 꼴(고르면 파란 테두리 · 옅은 파란 바탕 · 파란 글, 채우지 않는다) */
+.rt1-box { padding: 0 !important; overflow: hidden; } .rt1-box > h3 { margin: 0 !important; padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 15px !important; font-weight: 800; }
+.rt1-box > :not(h3) { margin: 10px 9px !important; }
+.rt1-box .bd-types button, body.fin1-on #appPageContent .fin-period:not(.fin-tabseg) .fin-period-btn { height: 32px !important; padding: 0 4px !important; border: 1px solid var(--line-2) !important; border-radius: 16px !important; background: var(--surface) !important; box-shadow: none !important; color: var(--text-2) !important; font-size: 12px !important; font-weight: 400 !important; letter-spacing: -0.4px; white-space: nowrap; }
+.rt1-box .bd-types button.on, body.fin1-on #appPageContent .fin-period:not(.fin-tabseg) .fin-period-btn.active { border-color: #2b6df3 !important; background: #eef4ff !important; color: #2b6df3 !important; font-weight: 700 !important; }
+body.fin1-on #appPageContent .fin-period:not(.fin-tabseg) { background: none !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; gap: 6px; height: 32px !important; }
+body.fin1-on .fin1-slot { height: 32px !important; }
 .rt1-box .bd-types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; } .rt1-box .bd-types button { min-width: 0; padding: 0 4px; white-space: nowrap; }
 @media (min-width: 1400px) and (max-width: 1599px) { .gnb .gnb-in > .g-menu:not(.tool) { font-size: 15px; } }
 @media (min-width: 1280px) and (max-width: 1399px) { .gnb .gnb-in > .g-menu:not(.tool) { font-size: 13px; letter-spacing: -.3px; } .gnb, .g-mega { --gst: min(100px, calc((71.25vw - 494px) / 8)); }
@@ -4159,6 +4166,10 @@ ight: 45vh; }   /* 마지막 상자도 위 끝까지 올라오게 */ .l1x-mb .ca
 .rgx-c { max-width: 1280px; margin: 0 auto; display: grid; gap: 12px; min-width: 0; } .rgx-c > * { margin: 0 !important; min-width: 0; }
 .rgx-c > .rg-results { box-shadow: 0 1px 3px rgba(15,23,42,.08); } .rgx-c .mn-fold { cursor: default; pointer-events: none; } .rgx-c .mn-fold .mn-chev, .rgx-c .mn-fold .mn-more { display: none; }
 .rgx-menu { display: flex; flex-direction: column; gap: 4px; padding: 14px 10px; background: var(--surface); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); }
+/* 왼쪽 메뉴 글자 — 참고한 화면과 '보이는 크기'를 같게(2026-12-07 사용자, 두 화면을 나란히 재서). 참고 화면은 글자가 좁은 글꼴이라 같은 18px 이 우리 글꼴에선 29% 크게 그려진다
+   → 같은 글 폭이 되는 값: 항목 14px(79.6 ≒ 79.5), 작은 제목 12px(웹 하한). 색도 그 값 — 항목 rgb(24,24,27), 작은 제목 rgb(161,161,170). 줄 높이 42 · 간격은 그대로 */
+.rgx-menu button { font-size: 14px !important; color: rgb(24, 24, 27) !important; } .rgx-menu .rgx-mt { font-size: 12px !important; letter-spacing: -.02em; color: rgb(161, 161, 170) !important; }
+:root[data-theme="dark"] .rgx-menu button { color: var(--text) !important; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rgx-menu button { color: var(--text) !important; } }
 /* 세로 간격 — 참고한 화면과 같게: 작은 제목 → 첫 항목 40, 항목끼리 46, 묶음 사이(마지막 항목 → 다음 제목) 91(글자 윗선 기준) */
 .rgx-menu .rgx-mt { margin-bottom: 8px; } .rgx-menu .rgx-mt:not(:first-child) { margin-top: 53px !important; }
 .rgx-mt { margin: 0 8px 4px; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--muted); }
@@ -11632,7 +11643,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       /* 내가 쓸 것만 크게(2026-12-07 사용자 '너무 작아 안 보인다') — 보기(예시)는 '보기' 단추를 눌렀을 때만 옆에 */
       const html = bidFillTpl(tpl, bidValsOf(a), me)
         .replace('(window.innerWidth-2)/1732', "(window.innerWidth-2)/(document.documentElement.classList.contains('ex')?1732:868)")
-        .replace('</style>', 'html:not(.ex) .two{grid-template-columns:840px;justify-content:center} html:not(.ex) .two .r{display:none} .two .ch{font-size:15px} .two .ch em.kn{font-size:13px}</style>')
+        .replace('</style>', 'html:not(.ex) .two{grid-template-columns:840px;justify-content:center} html:not(.ex) .two .r{display:none} .two .ch{font-size:15px} .two .ch em.kn{font-size:13px}' + ' table.ft + p.fp:has(+ table.sample), table.sample + p.fp{font-size:8px!important;line-height:8px!important;min-height:0!important} table.sample + p.fp + p.fp{margin-top:2px!important}</style>')   /* 기재 사례 표 위 · 주의사항 위 빈 줄 — 원본보다 벌어져 보여 줄인다(2026-12-07 사용자) */
+        .replace('<i>보기</i>', '<i>예시</i>')   /* '보기' 대신 '예시'(2026-12-07 사용자) */
         .replace('<html lang="ko">', bidExOn() ? '<html lang="ko" class="ex">' : '<html lang="ko">');
       f.onload = () => {
         bidRestore(f); bidFit(f);
@@ -11679,7 +11691,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
           <button type="button" data-bda="docx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>채운파일내려받기<small>원본 docx에 값만 · 기일입찰표 · 위임장</small></button>
           <span class="bd-orig">원본양식 <a href="/web/forms/originals/bid-A3360.docx" download="기일입찰표및위임장_A3360.docx">기일입찰표 docx</a> · <a href="/web/forms/originals/bid-A3360.hwp" download="기일입찰표및위임장_A3360.hwp">hwp</a> · <a href="/web/forms/originals/joint-A3364.doc" download="공동입찰신고서및목록_A3364.doc">공동입찰 doc</a> · <a href="/web/forms/originals/joint-A3364.hwp" download="공동입찰신고서및목록_A3364.hwp">hwp</a></span>
           <span class="bd-note">적은 칸은 저장하지 않습니다 — 주민등록번호를 남기지 않으려고, 인쇄 · 내려받을 때만 씁니다</span>
-        </div>`, true, `<button type="button" class="bd-exbtn ${bidExOn() ? 'on' : ''}" data-bda="ex" aria-pressed="${bidExOn()}">${bidExOn() ? '보기닫기' : '보기'}</button>`)}
+        </div>`, true, `<button type="button" class="bd-exbtn ${bidExOn() ? 'on' : ''}" data-bda="ex" aria-pressed="${bidExOn()}">${bidExOn() ? '예시닫기' : '예시'}</button>`)}
       ${itCard('book', '튜토리얼 바로가기', `<p class="bd-sub">콘텐츠 › 매뉴얼 「한 방에 끝내는 입찰서류 작성법」 — 봉투 쓰는 법 · 당일 흐름 · 무효 실수 · 체크리스트</p>
         <div class="bd-tut">${BID_TUT.map(([h, b, s]) => `<a href="${BID_MANUAL}#${h}" target="_blank" rel="noopener"><b>${b}</b><span>${s}</span></a>`).join('')}</div>`, true)}
     </div></div></div></div></div>`;
@@ -11700,7 +11712,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       const f = $('bdFrame');
       if (act.dataset.bda === 'ex') {   /* 보기(예시) 펴고 접기 — 고른 것은 이 브라우저에 남긴다 */
         const on = !bidExOn(); try { localStorage.setItem('ta.web.bidEx', on ? '1' : '0'); } catch (er) { /* 이 창에서만 */ }
-        act.classList.toggle('on', on); act.setAttribute('aria-pressed', String(on)); act.textContent = on ? '보기닫기' : '보기';
+        act.classList.toggle('on', on); act.setAttribute('aria-pressed', String(on)); act.textContent = on ? '예시닫기' : '예시';
         try { const d = f.contentDocument; d.documentElement.classList.toggle('ex', on); f.contentWindow.dispatchEvent(new Event('resize')); bidFit(f); setTimeout(() => bidFit(f), 200); } catch (er) { /* 그만 */ }
         return; }
       if (act.dataset.bda === 'print') { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (er) { toast('인쇄 창을 열지 못했습니다.', 'info'); } return; }
