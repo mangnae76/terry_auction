@@ -9438,7 +9438,7 @@ span.cal-day.has { cursor: help; }
     '공시가격 호실 목록(브이월드)': '표  cache_docs\n묶음  aptComplexes(호실 목록) · cacheAptPrice(공시가격)',
     '공급면적 호실별 전유공용(건축HUB)': '표  cache_docs\n묶음  aptComplexes(단지 전체) · cacheBldFacts(호실 하나)',
     '동 경계 · 필지 경계(브이월드)': '표  cache_docs\n묶음  vwDongShape(동 경계)',
-    '법정구역 목록 시군구 · 동(브이월드)': '표  cache_docs\n묶음  vwSggDongs(시군구마다)',
+    '법정구역 동 목록(브이월드)': '표  cache_docs\n묶음  vwSggDongs(시군구마다)',
     '입지 주변 시설 검색(카카오)': '표  cache_docs\n묶음  cacheNearby(주소마다)',
     '용도지역 · 상업지 거리(브이월드)': '표  cache_docs\n묶음  cacheNearby(주변 시설과 한 문서)',
     '단지형 빌라 동 자리(브이월드 도로명 건물)': '표  cache_docs\n묶음  vwBldDongSpots',
@@ -9464,11 +9464,11 @@ span.cal-day.has { cursor: help; }
     return '';
   }
   const AG_SCHED = [
-    { k: '2년치', now: 'schednow', p: '2년치 채우기', use: '매각사례|낙찰가예측', time: '새벽 1~6시', job: '인근매각사례 2년치', scope: '서울 · 인천 · 경기 249곳 → 그 밖 지역 519곳 · 하룻밤 10곳', store: 'DB(Supabase)', storeSub: '매각사례' },
+    { k: '2년치', now: 'schednow', p: '2년치 채우기', use: '매각사례|낙찰가예측', time: '새벽 1~6시 시작', job: '인근매각사례 2년치', scope: '서울 · 인천 · 경기 249곳 → 그 밖 지역 519곳 · 하룻밤 10곳 · 시작한 곳은 6시 넘어도 끝까지', store: 'DB(Supabase)', storeSub: '매각사례' },
     { k: '기일', keep: '받기  탱크는 한 번만 · 값만 복사\n한 곳만 두면  화면마다 두 자료 맞춰 읽어 느려짐', now: 'daynow', p: '기일목록 · 조회수', use: '낙찰가예측|저가매수 목록|매각사례 허그 가려냄', time: '아침 7시', dk: 'db', dup: '응찰자 수 — 매각사례 응찰 칸과 같은 값', job: '기일목록 · 조회수', scope: '서울 · 인천 · 경기 16개 법원 · 다음 기일(토 · 일 건너뜀) 목록 · 사건별 조회수 차트 · 달력 숫자는 이번 달 · 다음 달 통째로 다시 읽어 덮어씀', store: 'DB(Supabase)', storeSub: '기일목록 · 조회수 · 달력' },
     { k: '매일', now: 'dailynow', p: '매일 받기', use: '매각사례|낙찰가예측', time: '아침 10시', job: '인근매각사례 매일', scope: '서울 · 인천 · 경기 249곳 + 2년치 끝낸 그 밖 지역 · 전날 매각분', store: 'DB(Supabase)', storeSub: '매각사례' },
-    { k: '응찰', keep: '받기  탱크는 한 번만 · 값만 복사\n한 곳만 두면  화면마다 두 자료 맞춰 읽어 느려짐', now: 'enrich', p: '응찰', use: '매각사례|낙찰가예측', time: '매각사례 받은 뒤', dk: 'db', dup: '응찰자 수 — 기일목록(낙찰가예측)에도 있음 · 그 값을 먼저 쓰고 없는 것만 상세 페이지에서', job: '응찰자 수 채우기', scope: '서울 · 인천 · 경기 249곳 → 그 밖 지역 519곳 · 응찰 빈칸', store: 'DB(Supabase)', storeSub: '매각사례 응찰 칸' },   /* 2년치 · 매일 끝에 저절로(2026-12-04) */
-    { k: '명세서', p: '명세서', time: '등록 즉시', job: '매각물건명세서', scope: '운영진이 등록한 물건 · 등록 즉시', store: 'DB(Supabase)', storeSub: '명세서 → 물건 매물명세 칸' },
+    { k: '응찰', keep: '받기  탱크는 한 번만 · 값만 복사\n한 곳만 두면  화면마다 두 자료 맞춰 읽어 느려짐', now: 'enrich', p: '응찰', use: '매각사례|낙찰가예측', time: '매각사례 받은 뒤', dk: 'db', dup: '응찰자 수 — 기일목록(낙찰가예측)에도 있음 · 그 값을 먼저 쓰고 없는 것만 상세 페이지에서', job: '응찰자 수 채우기', scope: '매각사례 전체의 응찰 빈칸 · 한 번 못 읽은 물건은 다시 안 받음', store: 'DB(Supabase)', storeSub: '매각사례 응찰 칸' },   /* 2년치 · 매일 끝에 저절로(2026-12-04) */
+    { k: '명세서', p: '명세서', time: '등록 뒤', job: '매각물건명세서', scope: '운영진이 등록한 물건 · 운영진 화면이 열려 있고 마이가 쉴 때 · 한 번에 30건', store: 'DB(Supabase)', storeSub: '명세서 → 물건 매물명세 칸' },
   ];
   /* 마이 자동 일 머리말(run_tag) — '2년치 3/10곳 · ' · '2026.12.03 기일목록 5/16법원 · ' · '2026.12.03 매각분 · '(예전 '2년치(2024.12.04 ~) · ' 도) */
   const AG_TAG_RE = /^(2년치(?:\([^)]*\))?(?: [\d,]+\/[\d,]+곳)?|\d{4}\.\d{2}\.\d{2} (?:매각분|기일목록(?: [\d,]+\/[\d,]+법원)?))\s*·\s*(.*)$/;
@@ -9771,7 +9771,7 @@ span.cal-day.has { cursor: help; }
   const PD_GH = 'https://api.github.com/repos/mangnae76/terry_auction/actions/workflows/';
   /* k — 살아 있는 현황을 받는 일(GitHub 일 파일 · jobLog 앞머리), st — 살아 있는 자료가 없는 일의 칩 */
   const PD_SCHED = [
-    { grp: 'auto', k: 'trade', use: '실거래분석|시세분석|랭킹분석|손품조사|매각사례 지도|저가매수 예상 매도가', file: 'trade-nightly.yml', log: 'trade-', time: '매월 1일 새벽 1시 17분', tsub: 'GitHub · 늦을 수 있음 · 3년만 남김', nm: '실거래', keep: '받기  국토부가 거래마다 같이 줌 · 빼도 안 줄어듦\n연식  화면은 건축물대장 먼저 · 없으면 실거래', dk: 'db src', dup: '건축년도 — 건축물대장 연식 · 노후도와 겹침', spec: 'tradeSpec', job: '실거래(국토부)', scope: '서울 · 인천 · 경기 시군구 × 모든 종류 · 최근 37달 + 선정물건 지역', store: 'DB(Supabase)', storeSub: '실거래 달 묶음' },
+    { grp: 'auto', k: 'trade', use: '실거래분석|시세분석|랭킹분석|손품조사|매각사례 지도|저가매수 예상 매도가', file: 'trade-nightly.yml', log: 'trade-', time: '매월 1일 새벽 1시 17분', tsub: 'GitHub · 늦을 수 있음 · 3년만 남김', nm: '실거래', keep: '받기  국토부가 거래마다 같이 줌 · 빼도 안 줄어듦\n연식  화면은 건축물대장 먼저 · 없으면 실거래', dk: 'db src', dup: '건축년도 — 건축물대장 연식 · 노후도와 겹침', spec: 'tradeSpec', job: '실거래(국토부)', scope: '전국 256 시군구 × 모든 종류 · 최근 37달 · 최근 석 달은 볼 때도 36시간마다 새로', store: 'DB(Supabase)', storeSub: '실거래 달 묶음' },
     { grp: 'auto', k: 'bld', use: '낙찰가예측|저가매수 엘베 · 연식|실거래분석|손품조사', file: 'bld-dong.yml', log: 'bldDong-', time: '매달 1일 새벽 3시', tsub: '바뀐 것만 · 처음 전체는 다 받을 때까지 매일 이어받기', nm: '건축물대장', keep: '받기  빌라 · 다세대까지 동마다 한 번 · 다른 자료엔 없음\n연식  화면은 이것 먼저 · 없으면 실거래', dk: 'db src', dup: '세대수 · 주차 · 엘베 — 아파트 단지 정보(K-apt) · 연식 — 실거래 건축년도 · 노후도 · 동 목록 — 법정구역 목록', job: '건축물대장 동 묶음(세대수 · 가구수 · 엘베 · 주차 · 연식)', scope: '서울 → 인천 → 경기 2,731곳 · 하루 호출 한도로 나눠 받음', store: 'DB(Supabase)', storeSub: '건축물대장 동 묶음' },
     { grp: 'auto', k: 'prekapt', use: '입지비교|손품조사 단지 세대수 · 주차 · 승강기', file: 'preload-kapt.yml', log: 'pre-kapt-', time: '매달 새벽 4시 20분', tsub: '30일 지난 곳만 · 처음 전체는 다 받을 때까지 매일 이어받기', nm: 'K-apt', keep: '쓰임  아파트 단지 관리 정보\n대장 묶음  빌라 포함 · 단지 이름 기준이 달라 따로', dk: 'db', dup: '세대수 · 주차 · 승강기 — 건축물대장 동 묶음과 겹침', job: '아파트 단지 정보(국토부 K-apt)', scope: '전국 256 시군구 · 단지 값은 180일마다', store: 'DB(Supabase)', storeSub: '시군구마다 · 브라우저 30일' },
     { grp: 'auto', k: 'zone', use: '지도 상권|손품조사 입지 상권', file: 'trade-clusters.yml', log: 'zone-clusters-', time: '매달', tsub: '2일 새벽 5시 확인 · 기준(분기) 바뀐 시도만', nm: '상권', job: '상권 · 상가 모인 곳(소상공인)', scope: '서울 · 인천 · 경기 상가 → 50m 안 20곳 이상 묶음', store: 'DB(Supabase)', storeSub: '시도마다 · 없으면 사이트 파일' },
@@ -9782,8 +9782,11 @@ span.cal-day.has { cursor: help; }
     { grp: 'view', st: '볼때만', time: '볼 때만', keep: '쓰임  호실별 공급면적\n브이월드  공시가격용 · 칸이 달라 둘 다 필요', dk: 'db', dup: '호실 · 전용면적 — 공시가격 호실 목록(브이월드)과 겹침', job: '공급면적 호실별 전유공용(건축HUB)', scope: '건물 열 때 하나씩', store: 'DB(Supabase)', storeSub: '1년 · 브라우저 저장 안 함' },
     { grp: 'view', st: '볼때만', time: '볼 때만', note: 'DB 안 넣음 — 서울 · 인천 · 경기 다 받으면 수 GB · 브이월드 호출 10만 번 넘음. 본 곳만 브라우저 30일(12-02 결정)', keep: '쓰임  지도 노후도 칠하기(필지 도형)\n대장 · 실거래  도형이 없어 대신 못 씀', dk: 'src', dup: '건물 연도 — 건축물대장 연식 · 실거래 건축년도와 겹침', job: '노후도 필지 · 건물 연도(브이월드)', scope: '지도 노후도 켤 때', store: '브라우저', storeSub: '30일 · DB 없음' },
     { grp: 'view', st: '볼때만', time: '볼 때만', keep: '쓰임  점 하나 → 그 동 경계만(가벼움)\n법정구역  시군구 동 전체라 무거움 · 시군구 코드 먼저 필요', dk: 'db', dup: '동 경계 — 법정구역 목록(시군구 통째 동 경계)과 겹침', job: '동 경계 · 필지 경계(브이월드)', scope: '지도 볼 때', store: 'DB(Supabase)', storeSub: '동 경계 180일 · 브라우저 30일 · 필지 저장 안 함' },
-    { grp: 'view', st: '볼때만', time: '필요할 때', keep: '쓰임  화면 지역 고르기 · 최신 행정구역\n동 목록 파일  적재용 고정 목록이라 따로\n동 경계  점 하나로 한 동만 받는 길이 따로 있어 가벼움', dk: 'db src', dup: '동 목록 — 건축물대장 동 목록 파일 · 동 경계 — 동 경계(점 하나)와 겹침', job: '법정구역 목록 시군구 · 동(브이월드)', scope: '지역 고를 때', store: 'DB(Supabase)', storeSub: '180일 · 브라우저 30일' },
+    { grp: 'view', st: '볼때만', time: '필요할 때', keep: '쓰임  화면 지역 고르기 · 최신 행정구역\n동 목록 파일  적재용 고정 목록이라 따로\n동 경계  점 하나로 한 동만 받는 길이 따로 있어 가벼움', dk: 'db src', dup: '동 목록 — 건축물대장 동 목록 파일 · 동 경계 — 동 경계(점 하나)와 겹침', job: '법정구역 동 목록(브이월드)', scope: '지역 고를 때 · 시군구 목록은 고정 파일', store: 'DB(Supabase)', storeSub: '180일 · 브라우저 30일' },
     /* 브이월드는 해외(GitHub)에서 부르면 520 — 동 경계 · 중개업 미리 받기는 걷고 볼 때만(2026-12-05) */
+    { grp: 'view', st: '볼때만', time: '볼 때만', dk: 'db src', dup: '세대수 — 건축물대장 동 묶음과 같은 원자료를 한 번 더 받음', job: '동 세대수 · 신축 공급(건축물대장)', scope: '수급 볼 때 · 동 통째로', store: 'DB(Supabase)', storeSub: '1년' },
+    { grp: 'view', st: '볼때만', time: '볼 때만', job: '학원가(카카오)', scope: '입지 학원가 볼 때 · 시군구 통째로', store: '브라우저', storeSub: '30일 · DB 없음' },
+    { grp: 'view', st: '볼때만', time: '볼 때만', job: '주소 → 법정동 코드(카카오)', scope: '주소마다', store: '브라우저', storeSub: '30일 · DB 없음' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '입지 주변 시설 검색(카카오)', scope: '입지 · 물건 주변환경 열 때 · 역 · 학교 · 학원 등', store: 'DB(Supabase)', storeSub: '주소마다 30일 · 브라우저 30일' },
     { grp: 'view', st: '볼때만', time: '볼 때만', keep: '쓰임  주소마다 좌표 · 지금은 이것뿐\n위치정보요약DB  신청 전 · 받으면 그쪽으로 합침', dk: 'plan', dup: '좌표 — 지번 위치(위치정보요약DB)와 겹침', job: '주소 → 좌표(카카오)', scope: '주소마다', store: '브라우저', storeSub: '기한 없음 · 입지비교 좌표만 DB 30일' },
     { grp: 'view', st: '볼때만', time: '볼 때만', job: '용도지역 · 상업지 거리(브이월드)', scope: '입지 열 때 · 주변 시설과 같이', store: 'DB(Supabase)', storeSub: '30일 · 브라우저 30일' },
@@ -10013,7 +10016,7 @@ span.cal-day.has { cursor: help; }
       : tab === 'trade' ? `시군구 × 최근 ${PD_TRADE_MONTHS}달 × ${PD_TRADE_KINDS}종 · 매월 1일 새벽 · 단독 전월세 · 상가는 신청 전` : '';
     if (!cols) {
       return `<section class="dc-tabbox" aria-label="수집목록">${tabs}<div class="dc-card dc-list"><div class="cl-top"><h2 class="dc-h">수집목록<small>세부 목록은 다음에</small></h2></div>`
-        + '<p class="dc-hint">서울 · 인천 · 경기 시군구 × 모든 종류 · 최근 37달을 새벽마다 받습니다.</p></div></section>';
+        + '<p class="dc-hint">전국 256 시군구 × 모든 종류 · 최근 37달을 새벽마다 받습니다.</p></div></section>';
     }
     const { k, desc } = PL.sort[tab];
     const find = `<span class="cl-find${PL.q[tab] ? ' on' : ''}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="pdQ" placeholder="찾기" aria-label="목록 찾기" value="${esc(PL.q[tab] || '')}"></span>`;
