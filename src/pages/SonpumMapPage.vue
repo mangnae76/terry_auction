@@ -815,7 +815,8 @@ const mapMode = computed(() => {
 // 웹 고정카드(#itemHead)가 왼쪽 판 맨 위에 붙는다(웹 CSS) — 판은 그 높이만큼 내려 시작한다
 const headH = ref(0);
 let headRo: ResizeObserver | null = null;
-const watchHead = () => { const el = document.getElementById('itemHead'); if (!el) { headH.value = 0; return; } headH.value = el.offsetHeight; headRo?.disconnect(); headRo = new ResizeObserver(() => { headH.value = el.offsetHeight; }); headRo.observe(el); };
+// 시장분석 › 시세분석1 은 사건 카드 자리에 조회 카드(#son1Head)가 온다(2026-12-07) — 그 높이만큼 내린다
+const watchHead = () => { const el = (document.body.classList.contains('son1-on') && document.getElementById('son1Head')) || document.getElementById('itemHead'); if (!el) { headH.value = 0; return; } headH.value = el.offsetHeight; headRo?.disconnect(); headRo = new ResizeObserver(() => { headH.value = el.offsetHeight; }); headRo.observe(el); };
 onMounted(() => { watchHead(); window.setTimeout(watchHead, 600); });
 onBeforeUnmount(() => headRo?.disconnect());
 // 조건 자동 저장(12-03 결정 — 조회 · 저장 단추 없이) — 조건 · 기간 · 제외가 바뀌면 1.2초 뒤 물건 문서(marketPicks)에. 처음 불러온 값은 적지 않는다
