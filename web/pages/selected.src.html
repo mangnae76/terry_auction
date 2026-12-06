@@ -6590,6 +6590,9 @@ span.cal-day.has { cursor: help; }
     const list = visible().filter((it) => l1Spot(it));
     if (!L1.layer) { L1.layer = L1.mv.cardLayer(5); L1.layer.onClick((id) => { S.l1Sel = id; L1.open = true; renderContent(); }); }
     L1.layer.set(list.map((it) => ({ key: it.id, at: l1Spot(it), z: it.id === S.l1Sel ? 9 : 1, html: `<div class="tm-card${it.id === S.l1Sel ? ' mine' : ''}" title="${esc(it.bld || l1Short(it.addr) || it.caseNo)}"><div class="v">${it.min ? (CLOUD.T && CLOUD.T.boxWon ? CLOUD.T.boxWon(it.min) : eok(it.min)) : '-'}</div><div class="n">${it.min && it.apr && it.min < it.apr ? `유찰 ${pct(it.min, it.apr)}%` : '신건'}</div></div>` })));   /* 손품조사 지도 박스와 같은 꼴 — 위 금액(최저가), 아래 '유찰 34%'(최저가 ÷ 감정가). 유찰 없으면 '신건' */
+    /* 물건 자리에 점 — 손품조사 지도의 실거래 점과 같은 크기 · 파랑(2026-12-06 사용자 '일단 뿌려줘'), 고른 물건은 빨강. 박스 꼬리가 이 점을 가리킨다 */
+    L1.mv.clearTag('l1dots');
+    L1.mv.tagged('l1dots', () => list.forEach((it) => { const on = it.id === S.l1Sel; L1.mv.dot(l1Spot(it), { color: on ? '#e03131' : '#2b6df3', size: on ? 9 : 7, z: on ? 9 : 1, onClick: () => { S.l1Sel = it.id; L1.open = true; renderContent(); } }); }));
     const key = list.map((it) => it.id).join(',');
     if (key && key !== L1.fit) { L1.fit = key; L1.mv.fitPoints(list.map(l1Spot), 60, 16, false); }
   }
