@@ -3930,6 +3930,36 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .rg-empty.slim .ic { font-size: 22px; margin: 0; }
 .rg-empty.slim br { display: none; }
 .rg-list { list-style: none; margin: 8px 0 0; padding: 0; }
+/* 물건목록1(2026-12-06) — 손품조사1 꼴: 회색 바탕 · 왼쪽 떠 있는 판(카드 목록 470) · 가운데 물건정보 · 오른쪽 지도 */
+body.list1-on .list-lead { display: none; } body.list1-on #content { padding: 0; min-height: 0; }
+html:has(body.list1-on) { overflow: hidden; }
+.l1x { position: fixed; left: 0; right: 0; top: var(--l1-top, 200px); bottom: 0; z-index: 1; background: #e9edf2; }
+.l1x-l { position: absolute; left: 12px; top: 12px; bottom: 12px; width: 470px; overflow-y: auto; scrollbar-width: thin; padding: 10px; background: var(--surface); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); z-index: 3; }
+.l1x-cnt { margin: 0 2px 8px; font-size: 12px; color: var(--muted); } .l1x-cnt b { color: var(--text); }
+.l1x-l .card { margin: 0 0 8px; box-shadow: none; border: 1px solid var(--line); cursor: pointer; } .l1x-l .card.l1on { border-color: #1f2a4d; background: #f6f8fb; }
+/* 좁은 판(446)에 맞춘 카드 — 내용 · 단추는 그대로, 글자와 간격만 줄인다. 줄 순서: 사건 · 법원 · 기일 + 별 · 단추 / 종류 · 면적 / 주소 / 감정 · 최저 · 입찰 / 단계 9칸 */
+.l1x-l .card { padding: 12px 12px 11px; gap: 7px; } .l1x-l .card:hover { transform: none; }
+.l1x-l .c-top { gap: 4px; min-height: 0; } .l1x-l .c-meta { gap: 6px; overflow: hidden; }
+.l1x-l .c-case, .l1x-l .c-court, .l1x-l .c-date { font-size: 12px; } .l1x-l .c-case { font-weight: 700; } .l1x-l .c-court { width: auto; max-width: 78px; }
+.l1x-l .c-case svg, .l1x-l .c-court svg, .l1x-l .c-date svg { display: none; }
+.l1x-l .c-acts { gap: 0; } .l1x-l .stars { margin-right: 2px; } .l1x-l .star { width: 16px; height: 22px; } .l1x-l .star svg { width: 14px; height: 14px; } .l1x-l .ibtn { width: 22px; height: 22px; } .l1x-l .ibtn svg { width: 15px; height: 15px; }
+.l1x-l .c-addr { flex-wrap: wrap; row-gap: 5px; font-size: 14px; letter-spacing: -0.4px; }
+.l1x-l .c-addr .type-mark { order: 1; height: 20px; font-size: 12px; } .l1x-l .c-addr .a-area { order: 2; margin-left: 8px; padding-left: 0; font-size: 12px; } .l1x-l .c-addr .a-text { order: 3; flex: 1 1 100%; }
+.l1x-l .prices { grid-template-columns: 0.88fr 1.2fr 0.92fr; gap: 6px; margin-top: 0; } .l1x-l .price { padding: 6px 5px 5px; gap: 3px; } .l1x-l .price small { font-size: 11px; white-space: nowrap; } .l1x-l .price strong { font-size: 12px; letter-spacing: -0.4px; overflow: visible; } .l1x-l .price strong em { display: none; }   /* '원'은 좁아서 뺀다 — 전체 금액은 가운데 기본정보에 */
+.l1x-l .phases { gap: 3px; margin-top: 0; } .l1x-l .phase { height: 22px; padding: 0 1px; border-width: 1px; font-size: 11px; letter-spacing: -0.5px; } .l1x-l .phase-arrow, .l1x-l .phase-dot { display: none; }
+.l1x-mb .card-side { flex-direction: column; box-shadow: none; }
+.l1x-m { position: absolute; left: 494px; top: 12px; bottom: 12px; width: 400px; display: flex; flex-direction: column; background: var(--surface); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); z-index: 3; overflow: hidden; }
+.l1x-mh { flex: 0 0 auto; display: flex; align-items: baseline; gap: 8px; padding: 14px 14px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.l1x-mh h2 { margin: 0; font-size: 16px; font-weight: 800; } .l1x-mh b { font-size: 13px; color: var(--blue); } .l1x-mh .ad { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--muted); }
+.l1x-go { flex: 0 0 auto; height: 28px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--surface); font-size: 12px; font-weight: 700; color: var(--text); cursor: pointer; }
+.l1x-x { flex: 0 0 auto; width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; align-self: center; } .l1x-x svg { width: 16px; height: 16px; }
+.l1x-mb { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 12px; } .l1x-mb .card-side { margin: 0 0 12px; } .l1x-mb .it-grid { display: block; } .l1x-mb .it-grid > * { margin: 0 0 12px; }
+.l1x-map { position: absolute; left: 906px; right: 0; top: 0; bottom: 0; } .l1x.l1-closed .l1x-map { left: 494px; }
+.l1-map-host, .l1-map-in { position: absolute; inset: 0; }
+.l1x-open { position: absolute; left: 12px; top: 12px; z-index: 5; height: 32px; padding: 0 14px; border: 0; border-radius: 16px; background: #1f2a4d; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+.l1-pin { display: inline-flex; flex-direction: column; padding: 4px 8px; border: 1.5px solid #2b4fd8; border-radius: 6px; background: #fff; color: #18213a; font-size: 12px; line-height: 1.35; white-space: nowrap; box-shadow: 0 1px 4px rgba(15,23,42,.18); cursor: pointer; transform: translate(-50%, -100%); }
+.l1-pin b { font-weight: 700; } .l1-pin span { color: #6b7280; } .l1-pin.on { background: #e03131; border-color: #e03131; color: #fff; } .l1-pin.on span { color: #ffe3e3; }
+@media (max-width: 1100px) { html:has(body.list1-on) { overflow: auto; } .l1x { position: static; } .l1x-l, .l1x-m { position: static; width: auto; margin: 12px; } .l1x-map { position: relative; left: 0 !important; height: 60vh; } }
 /* 물건등록 두 칸(2026-12-06 시안) — 왼쪽 등록 방법 470 · 오른쪽 파일 표. 좁으면 한 칸으로 */
 .rgx { display: grid; grid-template-columns: 470px minmax(0, 1fr); gap: 12px; align-items: start; }
 .rgv-sw { display: inline-flex; align-items: stretch; gap: 18px; margin-left: 28px; }
@@ -6046,6 +6076,7 @@ span.cal-day.has { cursor: help; }
     if (head === 'market' && m[2] === 'sale' && m[3] === 'collect') return { route: 'market', sub: 'collect' };   /* 예전 매각분석 › MyAgent — 시장분석 › MyAgent 탭으로 옮겼다(2026-12-04) */
     if (head === 'market' && m[2] === 'sale') return { route: 'market', sub: 'sale', saleTab: m[3] === 'predict' ? 'predict' : m[3] === 'lowbuy' ? 'lowbuy' : m[3] === 'same' ? 'same' : 'near' };   /* predict = 낙찰가예측 탭(2026-11-14) · lowbuy = 저가매수 탭(2026-11-20) */
     if (SUB_TAB_KEYS[head]) return { route: head, sub: SUB_TAB_KEYS[head].includes(m[2]) ? m[2] : SUB_TAB_KEYS[head][0] };
+    if (head === 'list1') return { route: 'list', list1: true };   /* 물건목록1 — 새로고침에도 남게 */
     if (head === 'register1') return { route: 'register', reg1: true };   /* 물건등록1 — 새 꼴. 새로고침에도 남게 주소에 적는다 */
     if (head === 'register') return { route: 'register' };   /* 관심물건 탭은 2026-11-21 사용자 요청으로 지움 — #/register/fav 도 물건등록으로 */
     if (PLAIN_ROUTES.includes(head)) return { route: head };
@@ -6071,7 +6102,8 @@ span.cal-day.has { cursor: help; }
        이미 로그인한 사람에게도 잠깐 깜빡인다. 알게 될 때까지는 기다리는 모양만 보인다 */
     authReady: false,
     route: H0.route,
-    reg1: !!H0.reg1,   /* 물건등록 화면 꼴 — false 예전 · true 물건등록1 */
+    reg1: !!H0.reg1,
+    list1: !!H0.list1,   /* 물건목록 화면 꼴 — false 물건카드 · true 물건목록1 */   /* 물건등록 화면 꼴 — false 예전 · true 물건등록1 */
     itemId: H0.itemId || '',
     /* 보고 있던 하위 탭도 주소에 적어 둔다 — 새로고침해도 그 자리에 그대로 선다 */
     itemTab: H0.itemTab || 'basic',
@@ -6091,7 +6123,7 @@ span.cal-day.has { cursor: help; }
   const hashOf = () => (S.route === 'item' ? itemHash(S.itemId, S.itemTab)
     : S.route === 'market' && S.marketTab === 'sale' ? `#/market/sale/${S.saleTab}`
     : SUB_TAB_KEYS[S.route] ? `#/${S.route}/${S.route === 'market' ? S.marketTab : S.pageTab[S.route]}`
-      : S.route === 'home' ? '#/' : S.route === 'register' && S.reg1 ? '#/register1' : `#/${S.route}`);
+      : S.route === 'home' ? '#/' : S.route === 'register' && S.reg1 ? '#/register1' : S.route === 'list' && S.list1 ? '#/list1' : `#/${S.route}`);
   /** 주소에 적는다 — 화면 · 하위 탭을 사람이 바꾸면 push(뒤로 가기로 바로 전 탭), 옛 주소 고치기 · 권한 때문에 돌리기 같은 자동 이동은 replace */
   const writeHash = (push) => { try { const h = hashOf(); if (location.hash !== h) history[push ? 'pushState' : 'replaceState'](null, '', h); } catch (e) { /* 주소 표시만 못 바꾼다 */ } };
 
@@ -6517,9 +6549,70 @@ span.cal-day.has { cursor: help; }
     </tr>`;
   }
 
+  /* ===== 물건목록1(2026-12-06) — 물건카드 + 물건정보를 한 화면에. 왼쪽 판 카드 목록, 가운데 고른 물건의 물건정보, 오른쪽 지도.
+     위 거르기 띠 · 카드 · 물건정보 상자는 예전 것을 그대로 쓴다(값 · 단추 · 저장 로직 같음). 예전 물건카드 탭은 그대로 둔다 */
+  const L1 = { host: null, mv: null, mvP: null, layer: null, spots: {}, busy: false, fit: '', open: true };
+  const l1Spot = (it) => L1.spots[it.id] || null;
+  const l1Short = (a) => String(a || '').trim().split(/\s+/).slice(-2).join(' ');   /* 건물명이 없으면 주소 끝 두 마디(동 · 지번) */
+  async function l1Geo(list) {
+    if (L1.busy) return; const T = CLOUD.T; if (!T || !T.geocodeAddress) return;
+    L1.busy = true;
+    try {
+      for (const it of list) {
+        if (it.id in L1.spots || !(S.route === 'list' && S.list1)) continue;
+        const p = await T.geocodeAddress(addrText(it), { quick: true }).catch(() => null);
+        L1.spots[it.id] = p ? { lat: p.lat, lng: p.lng } : null;
+        l1Draw();
+      }
+    } finally { L1.busy = false; }
+  }
+  function l1Draw() {
+    if (!L1.mv || !(S.route === 'list' && S.list1)) return;
+    const list = visible().filter((it) => l1Spot(it));
+    if (!L1.layer) { L1.layer = L1.mv.cardLayer(5); L1.layer.onClick((id) => { S.l1Sel = id; L1.open = true; renderContent(); }); }
+    L1.layer.set(list.map((it) => ({ key: it.id, at: l1Spot(it), z: it.id === S.l1Sel ? 9 : 1, cls: `l1-pin${it.id === S.l1Sel ? ' on' : ''}`, html: `<b>${esc(it.bld || l1Short(it.addr) || it.caseNo)}</b><span class="num">${it.min ? eok(it.min) : DASH}</span>` })));
+    const key = list.map((it) => it.id).join(',');
+    if (key && key !== L1.fit) { L1.fit = key; L1.mv.fitPoints(list.map(l1Spot), 60, 16, false); }
+  }
+  function l1Map() {
+    const slot = $('l1Map'); if (!slot) return;
+    if (!L1.host) { L1.host = document.createElement('div'); L1.host.className = 'l1-map-host'; L1.host.innerHTML = '<div class="l1-map-in"></div><div class="sx-map-tools l1-map-tools"></div>'; }
+    if (L1.host.parentNode !== slot) slot.appendChild(L1.host);
+    const T = CLOUD.T;
+    if (!L1.mv && !L1.mvP && T && T.createMapView) {
+      L1.mvP = T.createMapView(L1.host.querySelector('.l1-map-in'), { zoomControl: 'topright', kakaoTools: true, leaflet: { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.25 } })
+        .then((mv) => { L1.mv = mv; L1.mvP = null; L1.fit = '';
+          if (mv.native && T.mountKakaoTools) { try { T.mountKakaoTools(L1.host.querySelector('.l1-map-tools'), mv.native.k, mv.native.map, null, () => {}); } catch (e) { /* 도구 없이 지도만 */ } }
+          l1Draw(); })
+        .catch(() => { L1.mvP = null; });
+    }
+    if (L1.mv) { L1.mv.relayout(); l1Draw(); }
+  }
+  function renderList1(list, root) {
+    if (!list.some((it) => it.id === S.l1Sel)) S.l1Sel = (list.find((it) => it.id === S.lastItemId) || list[0]).id;
+    const it = byId(S.l1Sel);
+    S.itemId = it.id; setLastItem(it.id);   /* 위 탭(권리분석 · 손품조사 …)을 누르면 방금 고른 물건으로 이어진다 */
+    const keepL = (root.querySelector('.l1x-l') || {}).scrollTop || 0; const keepM = (root.querySelector('.l1x-mb') || {}).scrollTop || 0; const same = root.dataset.l1 === it.id;
+    const card = (x) => mainCardHtml(x).replace('<article class="card ', `<article class="card l1c${x.id === it.id ? ' l1on' : ''} `);
+    if (L1.host && L1.host.parentNode) L1.host.remove();   /* 지도는 다시 만들지 않고 옮겨 붙인다 */
+    root.innerHTML = `<div class="l1x${L1.open ? '' : ' l1-closed'}">
+      <aside class="l1x-l" aria-label="카드 목록"><p class="l1x-cnt"><b class="num">${list.length.toLocaleString('ko-KR')}</b>건</p>${list.map(card).join('')}</aside>
+      <section class="l1x-m" aria-label="물건정보"${L1.open ? '' : ' hidden'}>
+        <div class="l1x-mh"><h2>물건정보</h2><b class="num">${esc(it.caseNo)}</b><span class="ad">${esc([it.bld, it.unit].filter(Boolean).join(' ') || l1Short(it.addr))}</span><button type="button" class="l1x-go" data-act="l1-go">물건열기</button><button type="button" class="l1x-x" data-act="l1-close" aria-label="물건정보 닫기">${I.x}</button></div>
+        <div class="l1x-mb"><div class="card-side">${progressHtml(it)}${resultHtml(it, isPast(it) && !hasResult(it))}</div><div class="it-grid">${itemTabHtml(it, 'basic')}</div></div>
+      </section>
+      <div class="l1x-map" id="l1Map">${L1.open ? '' : '<button type="button" class="l1x-open" data-act="l1-open">물건정보</button>'}</div>
+    </div>`;
+    root.dataset.l1 = it.id;
+    const l = root.querySelector('.l1x-l'); if (l) l.scrollTop = keepL; const m = root.querySelector('.l1x-mb'); if (m && same) m.scrollTop = keepM;
+    const fit = () => { const sh = root.querySelector('.l1x'); const tb = $('toolbarShell'); if (sh && tb) sh.style.setProperty('--l1-top', `${Math.round(tb.getBoundingClientRect().bottom)}px`); };
+    fit(); requestAnimationFrame(() => { fit(); l1Map(); if (L1.mv && l1Spot(it) && !same) L1.mv.focus(l1Spot(it), 16); });
+    void l1Geo(list);
+  }
   function renderContent() {
     const list = visible();
     const root = $('content');
+    if (!(S.route === 'list' && S.list1)) delete root.dataset.l1;
     /* 로그인 확인 중이거나, 로그인했지만 내 물건이 아직 안 왔다 */
     if (CLOUD.slow && !CLOUD.on) { root.innerHTML = slowHtml(); return; }
     if (CLOUD.on ? !CLOUD.synced : (EXPECT_IN && !S.authReady)) { root.innerHTML = '<div class="empty"><b>불러오는 중입니다…</b></div>'; return; }   /* 남겨 둔 목록이 있으면 그것으로 그린다 */
@@ -6538,6 +6631,7 @@ span.cal-day.has { cursor: help; }
       root.innerHTML = `<div class="empty"><b>${filtered ? '조건에 맞는 물건이 없습니다' : '표시할 물건이 없습니다'}</b><span>${filtered ? (['won', 'fail', 'cancel', 'sold'].includes(S.stage) ? '카드의 낙찰·유찰·취소·매도 알약을 누르면 여기에 모입니다.' : '걸어 둔 조건을 바꾸거나 지워 보세요.') : '선정물건등록으로 첫 물건을 넣어 보세요.'}</span><button type="button" data-act="${filtered ? 'reset-all' : 'register'}">${filtered ? '조건모두지우기' : '선정물건등록'}</button></div>`;
       return;
     }
+    if (S.route === 'list' && S.list1) { renderList1(list, root); return; }
     if (S.layout === 'list') {
       root.innerHTML = `<div class="table-wrap"><table class="list"><thead><tr>${S.pick ? '<th style="width:40px"></th>' : ''}<th style="width:80px">중요도</th><th>입찰일</th><th>사건번호 · 법원</th><th>주소</th><th class="r">감정가</th><th class="r">최저가</th><th class="r">입찰가</th><th>단계</th><th style="width:110px"></th></tr></thead><tbody>${list.map(rowHtml).join('')}</tbody></table></div>`;
       return;
@@ -7521,7 +7615,7 @@ span.cal-day.has { cursor: help; }
     board: [['suggest', '', '오류및제안'], ['review', '', '사용후기']],
     tools: [['home', '', '전체'], ['agency', '', '중개업체'], ['loanpro', '', '대출상담사'], ['invest', '', '실투자금'], ['loan', '', '대출계산기'], ['rent', '', '월세계산기'], ['vat', '', '건물부가세']],   /* 경매도구(2026-12-01) */   /* FAQ 는 이용가이드(/guide/)에 — 같은 목록(supportFaq) */
     /* 가격정보는 뺐다 — 시세는 손품조사(시세분석 · 손품결론), 인근 매각사례는 손품결론 아래로 옮겼다(웹). 옛 주소(…/verify)는 손품조사로 */
-    item: [['cards', '', '물건카드'], ['basic', '', '물건정보'], ['rights', '', '권리분석'], ['survey', '', '손품조사'], ['survey1', '', '손품조사1'], ['profit', '', '수익분석'], ['field', '', '임장조사'], ['bid', '', '기일입찰']],   /* 기일입찰 — 입찰 당일 봉투에 넣을 서류(법원 공식 서식 그대로, 2026-11-19) */
+    item: [['cards', '', '물건카드'], ['cards1', '', '물건목록1'], ['basic', '', '물건정보'],   /* cards1 — 물건목록1(카드 목록 + 물건정보 + 지도 한 화면, 예전 물건카드 옆에 두고 견준다, 2026-12-06) */ ['rights', '', '권리분석'], ['survey', '', '손품조사'], ['survey1', '', '손품조사1'], ['profit', '', '수익분석'], ['field', '', '임장조사'], ['bid', '', '기일입찰']],   /* 기일입찰 — 입찰 당일 봉투에 넣을 서류(법원 공식 서식 그대로, 2026-11-19) */
   };
   /* 선정물건도 같은 줄 — 맨 앞 '물건카드'가 목록, 나머지는 마지막으로 본 물건(없으면 목록 맨 위 물건)의 상세 탭.
      하위 탭 줄이 있으면 늘 하나가 선택돼 있다(낙찰이후 → 진행절차처럼) — 선정물건을 누르면 물건카드에 불(2026-11-03) */
@@ -7583,7 +7677,7 @@ span.cal-day.has { cursor: help; }
     /* 커뮤니티(공지 · 오류및제안)는 위 메뉴가 머리 오른쪽 끝 '공지'라 하위 탭이 경로와 겹쳤다 — 위 띠 대신 본문 맨 위 박스형 탭으로(2026-11-05) */
     const tabs = BOXTAB_PAGES.includes(S.route) ? null : SUBTABS[S.route]; const bar = $('subTabs');
     bar.hidden = !tabs; document.body.classList.toggle('has-subtabs', !!tabs);
-    const cur = S.route === 'list' ? 'cards' : S.route === 'market' ? S.marketTab : APP_PAGE_NAMES[S.route] ? subParent(S.route, S.pageTab[S.route]) : S.itemTab;
+    const cur = S.route === 'list' ? (S.list1 ? 'cards1' : 'cards') : S.route === 'market' ? S.marketTab : APP_PAGE_NAMES[S.route] ? subParent(S.route, S.pageTab[S.route]) : S.itemTab;
     /* 'hide' 탭(마이페이지 › 알림)은 평소엔 줄에 세우지 않는다(종 아이콘 · 내 정보 카드로 들어간다).
        그 화면을 보는 동안만 제자리(내 정보 옆)에 세워 밑줄을 준다 — 경로(마이페이지 › 알림)와 탭 불이 어긋나지 않게(BUG-0030) */
     const curOn = cur;
@@ -7619,6 +7713,7 @@ span.cal-day.has { cursor: help; }
     if (!market) closeAppMarket();
     if (!page) closeAppPage();
     document.body.classList.toggle('trip-full', trip);
+    document.body.classList.toggle('list1-on', S.route === 'list' && !!S.list1);   /* 물건목록1 — 화면 통째로(왼쪽 판 · 가운데 물건정보 · 지도) */
     if (home) renderHome(); else if (page) renderAppPage(); else if (info) renderInfo(); else if (reg) renderRegister(); else if (trip) renderTrip(); else if (market) renderMarket(); else if (my) renderMy(); else if (item) renderItem(); else { renderToolbar(); renderContent(); }
     renderFloat();
   }
@@ -11826,6 +11921,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
     if (h.route === 'item') { S.itemId = h.itemId; setLastItem(h.itemId); S.itemTab = h.itemTab; }
     if (h.route === 'market') { S.marketTab = h.sub; if (h.saleTab) S.saleTab = h.saleTab; }
     if (h.route === 'register') { S.regTab = 'direct'; S.reg1 = !!h.reg1; }
+    if (h.route === 'list') S.list1 = !!h.list1;
     if (h.storeTab) { S.storeTab = h.storeTab; S.storeTabPinned = true; }
     if (h.fromManual) fromManual();
     if (h.ebook) { S.ebOpen = h.ebook; setTimeout(ebOpenShared, 0); }
@@ -12299,6 +12395,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'card':
         if (e.target.closest('button, input')) break;
         if (S.pick) { if (S.picked.has(id)) S.picked.delete(id); else S.picked.add(id); render(); break; }
+        if (S.route === 'list' && S.list1) { S.l1Sel = id; L1.open = true; renderContent(); break; }   /* 물건목록1 — 넘어가지 않고 가운데 물건정보만 바꾼다 */
         go('item', id); break;
       case 'star': { e.stopPropagation(); const n = Number(t.dataset.n); update(id, { priority: it.priority === n ? n - 1 : n }); render(); break; }
       case 'copy': e.stopPropagation(); copyText(addrText(it)); break;
@@ -12692,7 +12789,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'subtab': {
         if (S.route === 'market') { S.marketTab = v; writeHash(true); renderSubTabs(); renderMarket(); toTop(); break; }
         if (APP_PAGE_NAMES[S.route]) { S.tabForce = true; S.pageTab[S.route] = v; writeHash(true); renderSubTabs(); renderAppPage(); toTop(); break; }
-        if (v === 'cards') { go('list'); break; }   /* 물건카드 — 선정물건 목록으로 */
+        if (v === 'cards' || v === 'cards1') { const on = v === 'cards1'; if (S.route === 'list') { if (S.list1 !== on) { S.list1 = on; render(); writeHash(true); } } else { S.list1 = on; go('list'); } break; }   /* 물건카드 · 물건목록1 — 선정물건 목록으로 */
         if (S.route === 'list') {
           const id = (S.lastItemId && byId(S.lastItemId)) ? S.lastItemId : (visible()[0] || {}).id;
           if (!id) { toast('물건이 없습니다 — 먼저 물건을 등록해 주세요.', 'info'); break; }
@@ -12714,6 +12811,9 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'rg-sort': { const k = Number(v); R.tSort = R.tSort && R.tSort.k === k ? (R.tSort.desc ? { k, desc: false } : null) : { k, desc: true }; renderRegister(); break; }   /* 내림 → 오름 → 처음 순서 */
       case 'rg-flt': R.tFlt = v || 'all'; renderRegister(); break;
       case 'rg-menu': R.rMenu = v; renderRegister(); break;
+      case 'l1-close': L1.open = false; renderContent(); break;
+      case 'l1-open': L1.open = true; renderContent(); break;
+      case 'l1-go': go('item', S.l1Sel); break;
       case 'rg-view': S.reg1 = v === '1'; render(); writeHash(true); break;
       /* 목록 비우기 — 한 번 묻는다. 읽어 온 줄만 지우고 등록한 선정물건은 그대로다 */
       case 'rg-clear': askConfirm({ title: '목록을 비울까요?', desc: '읽어 온 목록만 지웁니다. 이미 등록한 물건은 물건목록에 그대로 남습니다.', okLabel: '비우기', skipKey: '', run: () => { R.rows = []; R.banner = ''; R.missing = []; renderRegister(); toast('목록을 비웠습니다.'); } }); break;
