@@ -930,7 +930,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <p v-else class="smp-msg">총 매물수를 적으면 종합 의견이 나옵니다.</p>
             <div v-if="aucBox" class="smp-aucbox"><span class="smp-opsk3">운영</span><b class="smp-aucbox-t">경매 비중</b>
               <span>낙찰 <b>{{ aucBox.all }}</b> → 매도 <b>{{ aucBox.sold }}</b> · 보유추정 <b>{{ aucBox.hold }}</b></span>
-              <small>낙찰 {{ aucBox.all }} = {{ aucBox.per }} 안 낙찰 {{ aucBox.inPeriod }} + 그 전 낙찰(이 기간에 매도) {{ aucBox.before }}</small>
+              <small>낙찰 {{ aucBox.all }} = {{ aucBox.inPeriod }} ({{ aucBox.per }}) + {{ aucBox.before }} ({{ aucBox.per }} 이전)</small>
               <small>실거래 {{ aucBox.deals }}건 중 매도 {{ aucBox.sold }}건 {{ aucBox.pct }}<template v-if="aucBox.mo"> · 보유추정 소진 약 {{ aucBox.mo }}개월</template></small>
             </div><!-- 경매 비중 정리(운영) — 낙찰 = 매도 + 보유추정, 실거래분석 · 낙찰분석과 같은 셈(2026-12-06 사용자) -->
           </template>
