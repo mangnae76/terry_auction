@@ -4166,6 +4166,11 @@ ight: 45vh; }   /* 마지막 상자도 위 끝까지 올라오게 */ .l1x-mb .ca
 .rgx-c { max-width: 1280px; margin: 0 auto; display: grid; gap: 12px; min-width: 0; } .rgx-c > * { margin: 0 !important; min-width: 0; }
 .rgx-c > .rg-results { box-shadow: 0 1px 3px rgba(15,23,42,.08); } .rgx-c .mn-fold { cursor: default; pointer-events: none; } .rgx-c .mn-fold .mn-chev, .rgx-c .mn-fold .mn-more { display: none; }
 .rgx-menu { display: flex; flex-direction: column; gap: 4px; padding: 14px 10px; background: var(--surface); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); }
+/* 큰 제목 줄 — 제목 옆에 경로, 오른쪽 끝에 저장됨. 그 둘만 있던 흰 줄(하위 탭 줄 · 물건등록 경로 띠)은 걷는다(2026-12-07 사용자) */
+h1.rgx-h1 { display: flex; align-items: baseline; gap: 16px; } .h1-dock { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 12px; font-size: 12px; font-weight: 400; line-height: 20px; letter-spacing: 0; position: relative; top: 1px; }
+.h1-dock .h1-crumbs { height: auto; padding: 0; align-items: baseline; } .h1-dock .h1-save { margin-left: auto; padding-right: 0; }
+body.h1dock-on { --subtab-h: 0px; } body.h1dock-on :is(#subTabs, .reg-tabbar, #crumbSlotReg, #crumbSlotItem, #crumbSlotAppPage) { display: none !important; }
+body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
 /* 왼쪽 메뉴 글자 — 참고한 화면과 '보이는 크기'를 같게(2026-12-07 사용자, 두 화면을 나란히 재서). 참고 화면은 글자가 좁은 글꼴이라 같은 18px 이 우리 글꼴에선 29% 크게 그려진다
    → 같은 글 폭이 되는 값: 항목 14px(79.6 ≒ 79.5), 작은 제목 12px(웹 하한). 색도 그 값 — 항목 rgb(24,24,27), 작은 제목 rgb(161,161,170). 줄 높이 42 · 간격은 그대로 */
 .rgx-menu button { font-size: 14px !important; color: rgb(24, 24, 27) !important; } .rgx-menu .rgx-mt { font-size: 12px !important; letter-spacing: -.02em; color: rgb(161, 161, 170) !important; }
@@ -7644,7 +7649,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       </div></div>
       </div>`;
     }
-    { const fit = () => { const sh = document.querySelector('#regContent .rgx'); const cs = $('crumbSlotReg'); if (sh && cs) sh.style.setProperty('--rgx-top', `${Math.round(cs.getBoundingClientRect().bottom + window.scrollY)}px`); }; fit(); requestAnimationFrame(fit); if (!renderRegister._fit) { renderRegister._fit = true; window.addEventListener('resize', () => { if (S.route === 'register') { const sh = document.querySelector('#regContent .rgx'); const cs = $('crumbSlotReg'); if (sh && cs) sh.style.setProperty('--rgx-top', `${Math.round(cs.getBoundingClientRect().bottom + window.scrollY)}px`); } }); } }   /* 왼쪽 판 · 오른쪽 칸이 경로줄 바로 아래부터 */
+    { const fit = regFit; fit(); requestAnimationFrame(fit); h1Dock(); if (!renderRegister._fit) { renderRegister._fit = true; window.addEventListener('resize', () => { if (S.route === 'register') regFit(); }); } }   /* 왼쪽 판 · 오른쪽 칸이 경로줄 바로 아래부터 */
     MN_IDS.forEach((id) => { const e = $(id); if (e && mnDraft[id] != null) e.value = mnDraft[id]; });
     if (depAuto != null && $('mnDep')) $('mnDep').dataset.auto = depAuto;
     if (mnFocus && mnOpen) { const e = $(mnFocus.id); if (e) { e.focus({ preventScroll: true }); try { if (mnFocus.s != null) e.setSelectionRange(mnFocus.s, mnFocus.e); } catch (er) { /* 날짜 칸 */ } } }
@@ -7990,6 +7995,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     alignSubTabs();
     syncMapLock();
     try { paintPageLead(); } catch (e) { /* 처음 그릴 때는 아직 표가 정의 전 — 다음 그림에서 */ }
+    try { h1Dock(); requestAnimationFrame(h1Dock); } catch (e) { /* 그만 */ }
   }
   /* 지도가 화면을 채우는 판(랭킹지도)이 떠 있는 동안만 페이지 스크롤을 잠근다 */
   function syncMapLock() {
@@ -8561,6 +8567,20 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     }
     return [['물건목록']];   /* 목록 — 아래 탭이 없어져 경로도 한 마디(2026-12-06) */   /* 목록 — 낙찰이후 › 진행절차처럼 고른 하위 탭까지 */
   }
+  /* 큰 제목 줄(2026-12-07 사용자) — 경로(홈 › …)와 저장됨을 큰 제목 옆으로 옮기고, 그 둘만 있던 흰 줄은 걷는다. 큰 제목(h1.rgx-h1)이 있는 화면만.
+     경로 · 저장 표시의 원본은 제자리에 두고(다시 그릴 때 사라지지 않게) 제목 줄에는 그 내용을 베껴 둔다 */
+  function regFit() { const sh = document.querySelector('#regContent .rgx'); const cs = $('crumbSlotReg'); const gb = document.querySelector('.gnb'); if (!sh) return; const t = cs && cs.getClientRects().length ? cs.getBoundingClientRect().bottom : gb ? gb.getBoundingClientRect().bottom : 57; sh.style.setProperty('--rgx-top', `${Math.round(t + window.scrollY)}px`); }
+  function h1Dock() {
+    const h = innerWidth >= 1101 ? [...document.querySelectorAll('h1.rgx-h1')].find((e) => e.getClientRects().length) : null;
+    const on = !!h; const was = document.body.classList.contains('h1dock-on');
+    if (on !== was) { document.body.classList.toggle('h1dock-on', on); try { if (S.route === 'item') rt1Place(); if (S.route === 'register') regFit(); } catch (e) { /* 아직 정의 전 */ } }
+    if (!on) return;
+    let d = h.querySelector('.h1-dock'); if (!d) { d = document.createElement('span'); d.className = 'h1-dock'; h.appendChild(d); }
+    const sm = $(S.route === 'register' ? 'saveMarkReg' : 'saveMark');
+    const html = `<nav class="crumbs h1-crumbs" aria-label="경로">${CRUMBS ? CRUMBS.innerHTML.replace(/ id="[^"]*"/g, '') : ''}</nav>${sm && !sm.hidden && sm.textContent ? `<span class="${sm.className} h1-save">${esc(sm.textContent)}</span>` : ''}`;
+    if (d.dataset.h !== html) { d.dataset.h = html; d.innerHTML = html; }
+  }
+  setInterval(() => { try { h1Dock(); } catch (e) { /* 그만 */ } }, 400);   /* 탭 전환처럼 다시 그리기를 거치지 않는 길도 따라가게 */
   function syncCrumb() {
     const el = $('crumbCur'); if (!el) return;
     const steps = crumbSteps().filter((x) => x[0]);
@@ -11466,7 +11486,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const fd1On = () => S.route === 'item' && S.itemTab === 'field';   /* 임장조사 › 현장조사 — 권리분석과 같은 새 꼴(사건 카드 규격 + 가운데 내용) */
   const caseOn = () => rt1On() || fd1On() || (S.route === 'item' && (S.itemTab === 'profit' || S.itemTab === 'bid'));   /* 수익분석 · 기일입찰도 같은 새 꼴(2026-12-06) */
   function ihRestore() { const h = $('itemHead'); const home = document.querySelector('#itemView .item-shell > .wrap'); if (h && home && h.parentNode !== home) home.appendChild(h); }   /* 사건 카드를 제자리(위 띠)로 */
-  function rt1Place() { const h = $('itemHead'); const sb = document.querySelector('.subtabs'); const de = document.documentElement; if (sb) de.style.setProperty('--rt1-top', `${Math.round(sb.getBoundingClientRect().bottom)}px`); if (h && h.offsetHeight) de.style.setProperty('--rt1-hh', `${h.offsetHeight}px`); }   /* 사건 카드 높이만큼 왼쪽 판을 내린다 */
+  function rt1Place() { const h = $('itemHead'); const sb = document.querySelector('.subtabs'); const gb = document.querySelector('.gnb'); const de = document.documentElement; { const t = sb && sb.getClientRects().length ? sb.getBoundingClientRect().bottom : gb ? gb.getBoundingClientRect().bottom : 57; de.style.setProperty('--rt1-top', `${Math.round(t)}px`); } if (h && h.offsetHeight) de.style.setProperty('--rt1-hh', `${h.offsetHeight}px`); }   /* 사건 카드 높이만큼 왼쪽 판을 내린다 */
   function renderAppDetailTab(it, tab) {
     const box = $('itemContent');
     const v1 = (tab === 'rights' && rt1On()) || tab === 'field' || tab === 'profit';
@@ -12433,6 +12453,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       if (at && ago(at)) txt = `저장됨 · ${ago(at)}`;
     }
     el.hidden = !txt; el.textContent = txt; el.className = `save-mark ${cls}`;
+    try { h1Dock(); } catch (e) { /* 그만 */ }
   }
   setInterval(paintSaveMark, 30000);   /* '방금 → 1분 전'처럼 시간이 흐르게 */
   /* ===== 앱 자료 연결 — 앱의 로그인·물건 저장소(authStore · auctionStore)를 그대로 쓴다 =====
