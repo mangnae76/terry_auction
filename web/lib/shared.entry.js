@@ -49,7 +49,7 @@ export {
   loadDayListsRange, loadHits, loadHitsIn, loadHitsByNext,   /* loadHits — 중간값 입찰가 낙찰자 · 2등 가격(2026-12-04) · 마이데이터수집 › 수집 목록 기일목록 탭(2026-12-04) */
 } from '../../src/services/agentRemote';
 export { boxWon, TM_CARD_LEVEL } from '../../src/services/tradeMarks';
-export { createRegionZoomLayer, regionCtxOf } from '../../src/services/regionZoomLayer';   /* 물건목록1 지도 — 줌아웃 지역 카드 · 경계(손품조사 지도와 같은 부품) */   /* 물건목록1 지도 박스 — 손품조사 지도와 같은 꼴(tm-card) · 같은 금액 표기(2026-12-06) */
+export { zoomUnitOf } from '../../src/services/regionZoom';   /* 물건목록1 지도 — 줌아웃 묶음 단계(동 · 구 · 시도)를 손품조사 지도와 같은 기준으로 */
 export { listJobLogs, bldDongProgress, tradeMonthProgress, preloadProgress, kaptSggList } from '../../src/services/jobStatus';   /* 시장분석 › 공공데이터(운영) — 새벽 적재 기록 · 건축물대장 받은 수(2026-12-04) */
 /* 매각물건명세서 자동 받기(운영진만, 2026-12-04) — 등록 · 권리분석 칸이 비면 마이에게 spec, 받은 PDF 를 매물명세 칸에 */
 export { ensureSpec, requestSpecCase, specSlotText, specRows, watchSpecHeads, specFileUrl, onSpecChange, resumeSpecAuto } from '../../src/services/specAuto';

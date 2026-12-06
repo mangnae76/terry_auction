@@ -3972,31 +3972,30 @@ html:has(body.list1-on) { overflow: hidden; }
 /* 좁은 칸(400) 물건정보 — 안쪽 여백을 줄여 글은 왼쪽 끝 · 값은 오른쪽 끝까지, 줄 선도 상자 끝까지. 이름표 · 값은 한 줄 */
 .l1x-mb { padding: 8px; } .l1x-mb .it-card { --card-pad-x: 6px; --card-inset: 0px; padding-left: 6px; padding-right: 6px; }   /* 상자 안 글은 한 글자 반쯤 왼쪽으로, 값은 그만큼 오른쪽으로(사용자) */
 .l1x-mb .it-rows > dt { font-size: 13px; white-space: nowrap; } .l1x-mb .it-rows > dd { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.2px; }
-.l1x-mb .it-kv:not(.it-floor), .l1x-mb .it-kv:not(.it-floor) tbody { display: block; width: 100%; } .l1x-mb .it-kv:not(.it-floor) tr { display: grid; grid-template-columns: 96px minmax(0, 1fr); }   /* 이름 · 값 표(네 칸)는 두 칸씩 두 줄로. 층별 표(.it-floor)는 표 그대로 */
-.l1x-mb .it-kv:not(.it-floor) tr:not(:has(> :nth-child(4))) > td { white-space: normal; text-align: left; word-break: keep-all; }   /* 글이 긴 줄(공시가격 등)은 줄바꿈 */
-.l1x-mb .it-rows dt:has(+ dd > .it-round), .l1x-mb .it-rows dd:has(> .it-round) { display: none; }   /* 차수 줄은 뺀다(사용자) — 아래 차수별 최저가 줄에 보인다 */
+.l1x-mb .it-kv:not(.it-floor):not(.cols2), .l1x-mb .it-kv:not(.it-floor):not(.cols2) tbody { display: block; width: 100%; } .l1x-mb .it-kv:not(.it-floor):not(.cols2) tr { display: grid; grid-template-columns: 96px minmax(0, 1fr); }   /* 이름 · 값 표(네 칸)는 두 칸씩 두 줄로. 층별 표(.it-floor)는 표 그대로 */
+.l1x-mb .it-kv:not(.it-floor) tr:not(:has(> :nth-child(4))) > td { white-space: normal; text-align: left; word-break: keep-all; }
+.l1x-mb .it-kv.cols2 { width: 100%; table-layout: fixed; } .l1x-mb .it-kv.cols2 th { width: 76px; } .l1x-mb .it-kv.cols2 td { white-space: normal !important; overflow: visible; text-overflow: clip; text-align: left; word-break: keep-all; line-height: 1.5; }   /* 물건현황 — 이름표 한 칸 + 글 두 줄, 표 그대로 */
+.l1x-mb .it-floor { display: none !important; }   /* 층별 표(층 · 면적 · 구조 · 주용도 · 기타용도)는 이 칸에서 뺀다(사용자) */   /* 글이 긴 줄(공시가격 등)은 줄바꿈 */
+.l1x-mb .it-rows dt:has(+ dd > .it-round), .l1x-mb .it-rows dd:has(> .it-round) { display: none; }
+.l1x-mb .it-rows dt:has(+ dd + dt + dd > .it-round), .l1x-mb .it-rows dd:has(+ dt + dd > .it-round) { border-bottom: 0; }   /* 감춘 차수 줄 바로 윗줄(채권자)의 아래 선 — 남으면 선이 하나 더 보인다 */   /* 차수 줄은 뺀다(사용자) — 아래 차수별 최저가 줄에 보인다 */
 /* 층별 표(층 · 면적 · 구조 · 주용도 · 기타용도) — 다섯 칸을 좁은 칸에 맞춰 폭을 나누고, 긴 글은 칸 안에서 줄바꿈 */
 .l1x-mb .it-floor { width: 100% !important; table-layout: fixed; } .l1x-mb .it-floor th, .l1x-mb .it-floor td { padding: 7px 4px !important; font-size: 12px; line-height: 1.4; white-space: normal !important; word-break: keep-all; overflow-wrap: anywhere; overflow: visible !important; text-overflow: clip !important; text-align: center !important; vertical-align: middle; border-right: 1px solid var(--line); }
 .l1x-mb .it-floor th:last-child, .l1x-mb .it-floor td:last-child { border-right: 0; }
 .l1x-mb .it-floor col { width: auto !important; } .l1x-mb .it-floor col:nth-child(1) { width: 38px !important; } .l1x-mb .it-floor col:nth-child(2) { width: 84px !important; } .l1x-mb .it-floor col:nth-child(3) { width: 74px !important; } .l1x-mb .it-floor col:nth-child(4) { width: 64px !important; }   /* 칸 폭은 col 이 정한다 — 층 38 · 면적 84 · 구조 74 · 주용도 64 · 기타용도 나머지 */
 .l1x-mb .it-floor :is(th, td):nth-child(1) { width: 36px !important; } .l1x-mb .it-floor :is(th, td):nth-child(2) { width: 88px !important; } .l1x-mb .it-floor :is(th, td):nth-child(3) { width: 72px !important; } .l1x-mb .it-floor :is(th, td):nth-child(4) { width: 62px !important; } .l1x-mb .it-floor :is(th, td):nth-child(5) { width: auto !important; }
 .l1x-mb .it-kv.cols4 tr:not(:has(> :nth-child(4))) > td { text-align: right; }   /* 이름 · 값 표의 긴 줄(위치) — 값은 오른쪽 끝 그대로, 길면 줄바꿈 */
-.l1x-mb .it-rows .it-tel { font-size: 12px; letter-spacing: -0.3px; } .l1x-mb .it-rows > dt.it-round-dt { flex-wrap: nowrap; } .l1x-mb .it-round-dt > span:first-child { min-width: 62px; }
+.l1x-mb .it-rows .it-tel { font-size: 12px; letter-spacing: -0.3px; } .l1x-mb .it-rows > dt.it-round-dt { flex-wrap: nowrap; } .l1x-mb .it-round-dt > span:first-child { min-width: 28px; }
 .l1x-mb .it-kv th, .l1x-mb .it-kv td { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 8px; padding-right: 8px; } .l1x-mb .it-kv td { text-align: right; border-right: 0; } .l1x-mb .it-rounds { grid-template-columns: minmax(0, 1fr) max-content; } .l1x-mb .it-rounds dd, .l1x-mb .it-rounds dt { font-size: 13px; } .l1x-mb .it-rounds .amt { letter-spacing: -0.3px; padding-left: 6px; }
-.l1x-mb .it-round-dt { gap: 4px; white-space: nowrap; overflow: hidden; } .l1x-mb .it-round-dt .it-chip { padding: 0 5px; font-size: 11.5px; } .l1x-mb .it-round-dt .it-date { font-size: 11px; letter-spacing: -0.4px; flex: 0 0 auto; width: auto; }   /* 좁은 칸 — 여백을 줄여 금액 끝자리까지 */
-.l1x-m { position: absolute; left: 494px; top: 12px; bottom: 12px; width: 400px; display: flex; flex-direction: column; background: var(--surface); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); z-index: 3; overflow: hidden; }
-.l1x-mh { flex: 0 0 auto; display: flex; align-items: baseline; gap: 8px; padding: 14px 14px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.l1x-mh h2 { margin: 0; font-size: 16px; font-weight: 800; } .l1x-mh b { font-size: 13px; color: var(--blue); } .l1x-mh .ad { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--muted); }
-.l1x-x { flex: 0 0 auto; width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; align-self: center; } .l1x-x svg { width: 16px; height: 16px; }
-.l1x-tabs { flex: 0 0 auto; display: flex; gap: 18px; padding: 0 14px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; }
-.l1x-tabs button { position: relative; flex: 0 0 auto; height: 40px; padding: 0; border: 0; border-radius: 0; background: none; font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; }
-.l1x-tabs button.on { color: var(--text); font-weight: 700; } .l1x-tabs button.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: #1f2a4d; }
-.l1x-mh { border-bottom: 0 !important; padding-bottom: 4px !important; }
-.l1x-mb { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; padding: 12px; position: relative; }   /* 좌우로는 굴리지 않는다 */ .l1x-mb::after { content: ''; display: block; height: 45vh; }   /* 마지막 상자도 위 끝까지 올라오게 */ .l1x-mb .card-side { margin: 0 0 12px; } .l1x-mb .it-grid { display: block; } .l1x-mb .it-grid > * { margin: 0 0 12px; }
+.l1x-mb .it-round-dt { gap: 4px; white-space: nowrap; overflow: hidden; } .l1x-mb .it-round-dt .it-chip { padding: 0 5px; font-size: 11.5px; } .l1x-mb .it-round-dt .it-date { font-size: 13px; letter-spacing: -0.2px; flex: 0 0 auto; width: auto; color: var(--text-2); } .l1x-mb .it-round-dt .it-date.now { color: #2563eb; }   /* 날짜는 이름표(1차)와 같은 크기 */   /* 좁은 칸 — 여백을 줄여 금액 끝자리까지 */
+.l1x-m { position: absolute; left: 494px; top: 12px; bottom: 12px; width: 400px; display: flex; flex-direction: column; background: var(--surface); border: 1px solid #e3e8f0; border-radius: 12px; box-shadow: 0 10px 28px rgba(17,24,39,.22); z-index: 3; overflow: hidden; }   /* 손품조사1 상세 판과 같은 테두리 · 그림자 */
+.l1x-mh { position: relative; flex: 0 0 auto; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 10px 40px 10px 12px; border-bottom: 1px solid #eef1f6; white-space: nowrap; }   /* 손품조사1 상세 머리와 같은 값(규칙) */
+.l1x-mh h2 { margin: 0; font-size: 16px; font-weight: 800; color: var(--text); } .l1x-mh b { font-size: 12px; font-weight: 400; color: #6b7280; } .l1x-mh .ad { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: #6b7280; }
+.l1x-x { position: absolute; right: 8px; top: 8px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 0; background: transparent; font-size: 22px; line-height: 1; color: #374151; cursor: pointer; }
+ight: 45vh; }   /* 마지막 상자도 위 끝까지 올라오게 */ .l1x-mb .card-side { margin: 0 0 12px; } .l1x-mb .it-grid { display: block; } .l1x-mb .it-grid > * { margin: 0 0 12px; }
 .l1x-map { position: absolute; left: 906px; right: 0; top: 0; bottom: 0; } .l1x.l1-closed .l1x-map { left: 494px; }
 .l1-map-host, .l1-map-in { position: absolute; inset: 0; }
-.l1-legend { position: absolute; left: 12px; bottom: 12px; z-index: 5; display: flex; flex-wrap: wrap; gap: 4px 10px; max-width: calc(100% - 90px); padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.94); box-shadow: 0 1px 4px rgba(15,23,42,.18); font-size: 12px; color: #374151; white-space: nowrap; } .l1-legend[hidden] { display: none; }
-.l1-legend span { display: inline-flex; align-items: center; gap: 4px; } .l1-legend i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,0,0,.08); }
+.l1-regw { position: absolute; left: 0; top: 0; } .l1-reg { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); min-width: 78px; border: 1.5px solid #2b6df3; border-radius: 7px; overflow: hidden; background: #fff; text-align: center; white-space: nowrap; box-shadow: 0 2px 6px rgba(15,23,42,.22); cursor: pointer; }   /* 내 물건 묶음 카드 — 지역 이름 · 물건 수 · 유찰률 */
+.l1-reg .nm { padding: 3px 8px 0; background: #2b6df3; color: #dce7ff; font-size: 11.5px; font-weight: 700; line-height: 15px; } .l1-reg .v { padding: 0 8px 4px; background: #2b6df3; color: #fff; font-size: 15px; font-weight: 800; line-height: 19px; } .l1-reg .n { padding: 3px 8px; font-size: 12px; font-weight: 800; color: #111827; line-height: 15px; }
 .l1x-open { position: absolute; left: 12px; top: 12px; z-index: 5; height: 32px; padding: 0 14px; border: 0; border-radius: 16px; background: #1f2a4d; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
 .l1-pin { display: inline-flex; flex-direction: column; padding: 4px 8px; border: 1.5px solid #2b4fd8; border-radius: 6px; background: #fff; color: #18213a; font-size: 12px; line-height: 1.35; white-space: nowrap; box-shadow: 0 1px 4px rgba(15,23,42,.18); cursor: pointer; transform: translate(-50%, -100%); }
 .l1-pin b { font-weight: 700; } .l1-pin span { color: #6b7280; } .l1-pin.on { background: #e03131; border-color: #e03131; color: #fff; } .l1-pin.on span { color: #ffe3e3; }
@@ -6069,12 +6068,13 @@ span.cal-day.has { cursor: help; }
     { v: '', label: '전체', icon: I.allTypes },
     { v: '아파트', label: '아파트', icon: I.apt, re: /아파트/ },
     { v: '다세대·연립', label: '다세대·연립', icon: I.villa, re: /다세대|연립|빌라|도시형/ },
+    { v: '오피스텔', label: '오피스텔', icon: I.apt, re: /오피스텔/ },   /* 종류 거르기에 빠져 있었다(2026-12-06 사용자) — 직접입력 · 표시에는 이미 있는 종류 */
     { v: '다가구', label: '다가구', icon: I.house, re: /다가구|단독|주택/ },
     { v: '상가', label: '상가', icon: I.shop, re: /상가|근린|점포/ },
   ];
   /* 물건 하나는 한 종류로만 — '다세대주택' · '연립주택'이 '주택'에 걸려 다가구로도 세이던 것을 막는다.
      앞에서부터 먼저 맞는 것(앱 utils/propertyType 처럼 다세대 · 연립 · 도시형을 주택보다 먼저 본다) */
-  const TYPE_ORDER = ['아파트', '다세대·연립', '상가', '다가구'];
+  const TYPE_ORDER = ['아파트', '오피스텔', '다세대·연립', '상가', '다가구'];   /* 오피스텔은 '주택' 글자에 걸리기 전에 먼저 가린다 */
   const typeOf = (raw) => { const t = String(raw || ''); const v = TYPE_ORDER.find((k) => PROPERTY_TYPES.find((x) => x.v === k).re.test(t)); return v || ''; };
   /* 앱 utils/propertyType 의 한 글자 표시 */
   /* 웹 카드는 한 글자 대신 이름을 적는다 (묶는 기준은 앱 utils/propertyType 과 같다) */
@@ -6624,29 +6624,35 @@ span.cal-day.has { cursor: help; }
     /* 물건 자리에 점 — 손품조사 지도의 실거래 점과 같은 크기 · 파랑(2026-12-06 사용자 '일단 뿌려줘'), 고른 물건은 빨강. 박스 꼬리가 이 점을 가리킨다 */
     L1.mv.clearTag('l1dots');
     L1.mv.tagged('l1dots', () => list.forEach((it) => { const on = it.id === S.l1Sel; L1.mv.dot(l1Spot(it), { color: on ? '#e03131' : '#2b6df3', size: on ? 9 : 7, z: on ? 9 : 1, onClick: () => { S.l1Sel = it.id; L1.open = true; renderContent(); } }); }));
-    void l1Region(lv);
+    l1Region(lv);
     const key = list.map((it) => it.id).join(',');
     if (key && key !== L1.fit) { L1.fit = key; L1.mv.fitPoints(list.map(l1Spot), 60, 16, false); }
   }
   const l1Level = () => { const n = L1.mv && L1.mv.native; return n && n.map && n.map.getLevel ? n.map.getLevel() : 0; };
-  /* 줌아웃 지역 카드 · 경계 칠하기 — 손품조사 지도와 같은 부품(regionZoomLayer). 지역 · 종류는 고른 물건 것, 기간은 12개월 */
-  async function l1Region(lv) {
-    const T = CLOUD.T; if (!L1.mv || !T || !T.createRegionZoomLayer) return;
-    if (!L1.regZ) L1.regZ = T.createRegionZoomLayer(L1.mv);
-    const it = byId(S.l1Sel); let ctx = null;
-    if (it) {
-      L1.reg = L1.reg || {};
-      if (!(it.id in L1.reg)) { L1.reg[it.id] = null; try { L1.reg[it.id] = await T.resolveRegionFromAddress(addrText(it)); } catch (e) { /* 지역 모름 — 카드 없이 */ } if (S.l1Sel !== it.id) return; }
-      const tx = String(it.type || ''); const kind = /오피스텔/.test(tx) ? 'officetel' : typeOf(tx) === '아파트' ? 'apt' : 'villa';
-      ctx = L1.reg[it.id] ? T.regionCtxOf(L1.reg[it.id], kind, 12) : null;
-    }
-    L1.regZ.sync(l1Level() || lv, S.route === 'list' && S.list1 ? ctx : null);
-    const paint = () => { const box = L1.host && L1.host.querySelector('.l1-legend'); if (!box) return; const lg = (L1.regZ.legend && L1.regZ.legend.value) || []; box.hidden = !lg.length; box.innerHTML = lg.map((x) => `<span><i style="background:${x.c}"></i>${esc(x.t)}</span>`).join(''); };
-    paint(); setTimeout(paint, 900); setTimeout(paint, 2500);
+  /* 줌아웃 지역 카드(2026-12-06 사용자 결정) — 실거래가 아니라 '내가 등록한 물건' 묶음: 동 → 구 → 시도마다 물건 수 · 유찰률 중간값(최저가 ÷ 감정가).
+     확대 단계는 손품조사 지도와 같은 기준(zoomUnitOf). 물건이 없는 지역은 카드가 없다. 경계 칠하기 · 범례는 쓰지 않는다 */
+  const l1Med = (xs) => { const a = xs.slice().sort((x, y) => x - y); const n = a.length; return n ? (n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2) : null; };
+  const l1Place = (it) => { const r = (L1.reg || {})[it.id]; const t = String(it.addr || '').trim().split(/\s+/); return { sido: (r && r.sido) || t[0] || '', gu: (r && r.sigungu) || t[1] || '', dong: (r && r.dong) || t[2] || '' }; };
+  async function l1RegFill(list) {   /* 주소 → 지금 행정구역 이름(서구 · 서해구가 섞여 들어와도 한 이름으로 묶이게) — 브라우저에 30일 남는다 */
+    const T = CLOUD.T; if (L1.regBusy || !T || !T.resolveRegionFromAddress) return; L1.reg = L1.reg || {}; L1.regBusy = true; let got = false;
+    try { for (const it of list) { if (it.id in L1.reg) continue; L1.reg[it.id] = null; try { L1.reg[it.id] = await T.resolveRegionFromAddress(addrText(it)); got = true; } catch (e) { /* 주소 글자로 묶는다 */ } } } finally { L1.regBusy = false; }
+    if (got) l1Region(l1Level());
+  }
+  function l1Region(lv) {
+    const T = CLOUD.T; if (!L1.mv) return;
+    if (!L1.regLayer) { L1.regLayer = L1.mv.cardLayer(45); L1.regLayer.onClick((k) => { const g = (L1.regGroups || {})[k]; if (g) L1.mv.fitPoints(g.pts, 60, 16, true); }); }   /* 카드를 누르면 그 지역 물건이 다 보이게 당긴다 */
+    const on = S.route === 'list' && S.list1; const far = on && T && T.TM_CARD_LEVEL && lv > T.TM_CARD_LEVEL;
+    if (!far) { L1.regLayer.clear(); L1.regGroups = {}; return; }
+    const unit = T.zoomUnitOf ? T.zoomUnitOf(lv) : 'dong'; const list = visible().filter((it) => l1Spot(it)); const G = {};
+    list.forEach((it) => { const p = l1Place(it); const name = unit === 'sido' ? p.sido : unit === 'gu' ? p.gu : p.dong; if (!name) return; const k = unit === 'sido' ? p.sido : unit === 'gu' ? `${p.sido} ${p.gu}` : `${p.sido} ${p.gu} ${p.dong}`; (G[k] = G[k] || { name, pts: [], rates: [] }).pts.push(l1Spot(it)); if (it.min > 0 && it.apr > 0) G[k].rates.push((it.min / it.apr) * 100); });
+    L1.regGroups = G;
+    L1.regLayer.set(Object.entries(G).map(([k, g]) => { const at = { lat: g.pts.reduce((a, p) => a + p.lat, 0) / g.pts.length, lng: g.pts.reduce((a, p) => a + p.lng, 0) / g.pts.length };
+      return { key: k, at, z: g.pts.length, cls: 'l1-regw', html: `<div class="l1-reg" title="내가 등록한 물건"><div class="nm">${esc(g.name)}</div><div class="v num">${g.pts.length.toLocaleString('ko-KR')}건</div></div>` }; }));   /* 물건 수만 — 유찰률 줄은 뺐다(사용자) */
+    void l1RegFill(visible());
   }
   function l1Map() {
     const slot = $('l1Map'); if (!slot) return;
-    if (!L1.host) { L1.host = document.createElement('div'); L1.host.className = 'l1-map-host'; L1.host.innerHTML = '<div class="l1-map-in"></div><div class="sx-map-tools l1-map-tools"></div><div class="l1-legend" hidden></div>'; }
+    if (!L1.host) { L1.host = document.createElement('div'); L1.host.className = 'l1-map-host'; L1.host.innerHTML = '<div class="l1-map-in"></div><div class="sx-map-tools l1-map-tools"></div>'; }
     if (L1.host.parentNode !== slot) slot.appendChild(L1.host);
     const T = CLOUD.T;
     if (!L1.mv && !L1.mvP && T && T.createMapView) {
@@ -6704,7 +6710,7 @@ span.cal-day.has { cursor: help; }
     root.innerHTML = `<div class="l1x${L1.open ? '' : ' l1-closed'}">
       <aside class="l1x-l" aria-label="카드 목록"><div class="l1x-ls">${list.map(card).join('')}</div></aside>
       <section class="l1x-m" aria-label="물건정보"${L1.open ? '' : ' hidden'}>
-        <div class="l1x-mh"><h2>물건정보</h2><b class="num">${esc(it.caseNo)}</b><span class="ad">${esc([it.bld, it.unit].filter(Boolean).join(' ') || l1Short(it.addr))}</span><button type="button" class="l1x-x" data-act="l1-close" aria-label="물건정보 닫기">${I.x}</button></div>
+        <div class="l1x-mh"><h2>물건정보</h2><b class="num">${esc(it.caseNo)}</b><span class="ad">${esc([it.bld, it.unit].filter(Boolean).join(' ') || l1Short(it.addr))}</span><button type="button" class="l1x-x" data-act="l1-close" aria-label="물건정보 닫기">×</button></div>
         <div class="l1x-tabs" id="l1Tabs" role="tablist" aria-label="물건정보 칸"></div>
         <div class="l1x-mb"><div class="it-grid">${itemTabHtml(it, 'basic')}</div></div>
       </section>
@@ -6716,6 +6722,7 @@ span.cal-day.has { cursor: help; }
       /* 입지정보(인근역세권 · 교육환경 · 주변환경 · 카카오목록검색)는 이 칸에서 뺀다(사용자) — 예전 물건정보 탭에는 그대로 */
       const title = (sec) => String(((sec.querySelector('.it-head h2, .it-head h3') || {}).textContent) || '').trim();
       m.querySelectorAll('.it-card').forEach((sec) => { if (/^입지정보/.test(title(sec))) sec.remove(); });
+      m.querySelectorAll('.it-round-dt > span:first-child').forEach((el) => { el.textContent = el.textContent.replace(/\s*최저가\s*$/, ''); });   /* '1차 최저가' → '1차' — 날짜가 더 중요하다(사용자) */
       /* 위 탭 — 정보요약 · 기본정보 · 물건현황 · 건축물정보. 누르면 그 상자로 굴러가고, 굴리면 지금 보는 상자에 불(손품조사1 상세와 같은 방식) */
       const secs = [...m.querySelectorAll('.it-card')]; const tabs = $('l1Tabs');
       const topOf = (sec) => sec.offsetTop - m.offsetTop;
@@ -8148,6 +8155,7 @@ span.cal-day.has { cursor: help; }
     } catch (e) { console.error('[PubPrice]', e); }
     CLOUD.pubPrice.set(id, got);
     if (S.route === 'item' && S.itemId === id) renderItem();
+    else if (S.route === 'list' && S.list1 && S.l1Sel === id) renderContent();   /* 물건목록1 가운데 칸 — 안 그리면 '조회 중…'에 멈춘다(2026-12-06) */
   }
   /* 아파트 평형별 세대수 · 공급면적 — 물건마다 한 번(창을 열어 둔 동안). 호실 공급면적은 앱과 같은 저장소에 한 해 */
   function areasFor(id) {
