@@ -3989,6 +3989,8 @@ html:has(body.list1-on) { overflow: hidden; }
 .l1x-mb { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 12px; position: relative; } .l1x-mb::after { content: ''; display: block; height: 45vh; }   /* 마지막 상자도 위 끝까지 올라오게 */ .l1x-mb .card-side { margin: 0 0 12px; } .l1x-mb .it-grid { display: block; } .l1x-mb .it-grid > * { margin: 0 0 12px; }
 .l1x-map { position: absolute; left: 906px; right: 0; top: 0; bottom: 0; } .l1x.l1-closed .l1x-map { left: 494px; }
 .l1-map-host, .l1-map-in { position: absolute; inset: 0; }
+.l1-legend { position: absolute; left: 12px; bottom: 12px; z-index: 5; display: flex; flex-wrap: wrap; gap: 4px 10px; max-width: calc(100% - 90px); padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.94); box-shadow: 0 1px 4px rgba(15,23,42,.18); font-size: 12px; color: #374151; white-space: nowrap; } .l1-legend[hidden] { display: none; }
+.l1-legend span { display: inline-flex; align-items: center; gap: 4px; } .l1-legend i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,0,0,.08); }
 .l1x-open { position: absolute; left: 12px; top: 12px; z-index: 5; height: 32px; padding: 0 14px; border: 0; border-radius: 16px; background: #1f2a4d; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
 .l1-pin { display: inline-flex; flex-direction: column; padding: 4px 8px; border: 1.5px solid #2b4fd8; border-radius: 6px; background: #fff; color: #18213a; font-size: 12px; line-height: 1.35; white-space: nowrap; box-shadow: 0 1px 4px rgba(15,23,42,.18); cursor: pointer; transform: translate(-50%, -100%); }
 .l1-pin b { font-weight: 700; } .l1-pin span { color: #6b7280; } .l1-pin.on { background: #e03131; border-color: #e03131; color: #fff; } .l1-pin.on span { color: #ffe3e3; }
@@ -6612,22 +6614,41 @@ span.cal-day.has { cursor: help; }
     if (!L1.mv || !(S.route === 'list' && S.list1)) return;
     const list = visible().filter((it) => l1Spot(it));
     if (!L1.layer) { L1.layer = L1.mv.cardLayer(5); L1.layer.onClick((id) => { S.l1Sel = id; L1.open = true; renderContent(); }); }
-    L1.layer.set(list.map((it) => ({ key: it.id, at: l1Spot(it), z: it.id === S.l1Sel ? 9 : 1, html: `<div class="tm-card${it.id === S.l1Sel ? ' mine' : ''}" title="${esc(it.bld || l1Short(it.addr) || it.caseNo)}"><div class="v">${it.min ? (CLOUD.T && CLOUD.T.boxWon ? CLOUD.T.boxWon(it.min) : eok(it.min)) : '-'}</div><div class="n">${it.min && it.apr && it.min < it.apr ? `유찰 ${pct(it.min, it.apr)}%` : '신건'}</div></div>` })));   /* 손품조사 지도 박스와 같은 꼴 — 위 금액(최저가), 아래 '유찰 34%'(최저가 ÷ 감정가). 유찰 없으면 '신건' */
+    const lv = l1Level(); const far = !!(CLOUD.T && CLOUD.T.TM_CARD_LEVEL && lv > CLOUD.T.TM_CARD_LEVEL);   /* 손품조사1과 같은 기준 — 줌아웃이면 박스를 걷는다 */
+    L1.layer.set(far ? [] : list.map((it) => ({ key: it.id, at: l1Spot(it), z: it.id === S.l1Sel ? 9 : 1, html: `<div class="tm-card${it.id === S.l1Sel ? ' mine' : ''}" title="${esc(it.bld || l1Short(it.addr) || it.caseNo)}"><div class="v">${it.min ? (CLOUD.T && CLOUD.T.boxWon ? CLOUD.T.boxWon(it.min) : eok(it.min)) : '-'}</div><div class="n">${it.min && it.apr && it.min < it.apr ? `유찰 ${pct(it.min, it.apr)}%` : '신건'}</div></div>` })));   /* 손품조사 지도 박스와 같은 꼴 — 위 금액(최저가), 아래 '유찰 34%'(최저가 ÷ 감정가). 유찰 없으면 '신건' */
     /* 물건 자리에 점 — 손품조사 지도의 실거래 점과 같은 크기 · 파랑(2026-12-06 사용자 '일단 뿌려줘'), 고른 물건은 빨강. 박스 꼬리가 이 점을 가리킨다 */
     L1.mv.clearTag('l1dots');
     L1.mv.tagged('l1dots', () => list.forEach((it) => { const on = it.id === S.l1Sel; L1.mv.dot(l1Spot(it), { color: on ? '#e03131' : '#2b6df3', size: on ? 9 : 7, z: on ? 9 : 1, onClick: () => { S.l1Sel = it.id; L1.open = true; renderContent(); } }); }));
+    void l1Region(lv);
     const key = list.map((it) => it.id).join(',');
     if (key && key !== L1.fit) { L1.fit = key; L1.mv.fitPoints(list.map(l1Spot), 60, 16, false); }
   }
+  const l1Level = () => { const n = L1.mv && L1.mv.native; return n && n.map && n.map.getLevel ? n.map.getLevel() : 0; };
+  /* 줌아웃 지역 카드 · 경계 칠하기 — 손품조사 지도와 같은 부품(regionZoomLayer). 지역 · 종류는 고른 물건 것, 기간은 12개월 */
+  async function l1Region(lv) {
+    const T = CLOUD.T; if (!L1.mv || !T || !T.createRegionZoomLayer) return;
+    if (!L1.regZ) L1.regZ = T.createRegionZoomLayer(L1.mv);
+    const it = byId(S.l1Sel); let ctx = null;
+    if (it) {
+      L1.reg = L1.reg || {};
+      if (!(it.id in L1.reg)) { L1.reg[it.id] = null; try { L1.reg[it.id] = await T.resolveRegionFromAddress(addrText(it)); } catch (e) { /* 지역 모름 — 카드 없이 */ } if (S.l1Sel !== it.id) return; }
+      const tx = String(it.type || ''); const kind = /오피스텔/.test(tx) ? 'officetel' : typeOf(tx) === '아파트' ? 'apt' : 'villa';
+      ctx = L1.reg[it.id] ? T.regionCtxOf(L1.reg[it.id], kind, 12) : null;
+    }
+    L1.regZ.sync(l1Level() || lv, S.route === 'list' && S.list1 ? ctx : null);
+    const paint = () => { const box = L1.host && L1.host.querySelector('.l1-legend'); if (!box) return; const lg = (L1.regZ.legend && L1.regZ.legend.value) || []; box.hidden = !lg.length; box.innerHTML = lg.map((x) => `<span><i style="background:${x.c}"></i>${esc(x.t)}</span>`).join(''); };
+    paint(); setTimeout(paint, 900); setTimeout(paint, 2500);
+  }
   function l1Map() {
     const slot = $('l1Map'); if (!slot) return;
-    if (!L1.host) { L1.host = document.createElement('div'); L1.host.className = 'l1-map-host'; L1.host.innerHTML = '<div class="l1-map-in"></div><div class="sx-map-tools l1-map-tools"></div>'; }
+    if (!L1.host) { L1.host = document.createElement('div'); L1.host.className = 'l1-map-host'; L1.host.innerHTML = '<div class="l1-map-in"></div><div class="sx-map-tools l1-map-tools"></div><div class="l1-legend" hidden></div>'; }
     if (L1.host.parentNode !== slot) slot.appendChild(L1.host);
     const T = CLOUD.T;
     if (!L1.mv && !L1.mvP && T && T.createMapView) {
       L1.mvP = T.createMapView(L1.host.querySelector('.l1-map-in'), { zoomControl: 'topright', kakaoTools: true, leaflet: { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.25 } })
         .then((mv) => { L1.mv = mv; L1.mvP = null; L1.fit = '';
           if (mv.native && T.mountKakaoTools) { try { T.mountKakaoTools(L1.host.querySelector('.l1-map-tools'), mv.native.k, mv.native.map, null, () => {}); } catch (e) { /* 도구 없이 지도만 */ } }
+          if (mv.native) { try { mv.native.k.event.addListener(mv.native.map, 'zoom_changed', () => l1Draw()); } catch (e) { /* 확대 신호 없이 */ } }   /* 줌이 바뀌면 박스 · 지역 카드를 다시 맞춘다 */
           l1Draw(); })
         .catch(() => { L1.mvP = null; });
     }
