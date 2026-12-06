@@ -3941,7 +3941,6 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .rg-empty.slim br { display: none; }
 .rg-list { list-style: none; margin: 8px 0 0; padding: 0; }
 /* 수익분석 새 꼴 — 숫자 칸이 많아 오른쪽 자리를 다 쓴다(화면 가운데 맞춤은 하지 않는다). 칸이 좁으면(1000 아래) 입찰정보 · 수익 두 열을 위아래로 쌓아 금액 · 설명이 잘리지 않게 */
-@media (min-width: 1916px) { .rt1.pf1 .rt1-c { width: auto; max-width: 1280px; margin: 0 auto; } }
 .rt1.pf1 .rt1-c { container-type: inline-size; } .rt1.pf1 .rt1-rs { padding-left: 16px; padding-right: 16px; }
 @container (max-width: 1000px) { .rt1.pf1 .bida-grid { grid-template-columns: minmax(0, 1fr) !important; } .rt1.pf1 .bida-kpi .sub { font-size: 12px; letter-spacing: -0.3px; white-space: nowrap; } }
 /* 기일입찰 새 꼴 — 바깥 틀이 .bd-wrap 을 겸한다(누르기 받기). 카드 묶음은 .bd-cards */
@@ -3982,7 +3981,11 @@ body.rights1-on #itemHead { box-shadow: none !important; }   /* 사건 카드 �
 .rt1-r { position: absolute; left: 494px; right: 0; top: 0; bottom: 0; border-left: 1px solid var(--line); } .rt1-rs { height: 100%; overflow-x: hidden; overflow-y: auto; padding: 12px 24px 60px; }   /* 왼쪽 칸과는 세로 선으로 가른다(물건등록1의 왼쪽 영역처럼) */
 .rt1-c { max-width: 1280px; margin: 0 auto; } .rt1-c > * { margin-left: 0 !important; margin-right: 0 !important; }
 /* 오른쪽 상자들은 '화면' 가로 가운데(2026-12-06 사용자) — 왼쪽 판(494)을 피해 화면 한가운데에 놓을 수 있는 폭이 880 이상일 때(화면 1916 이상). 그보다 좁으면 남는 자리를 다 쓴다 */
-@media (min-width: 1916px) { .rt1-c { --rt1-w: min(1280px, calc(100vw - 1036px)); width: var(--rt1-w); max-width: none; margin: 0 0 0 calc(50vw - 518px - var(--rt1-w) / 2); } }   /* 오른쪽 내용은 가운데 최대 1280(물건등록1과 같은 폭) */
+/* 가운데 상자는 '화면' 가로 정중앙(2026-12-07 사용자 — 왼쪽 판과 상관없이). 왼쪽 판(494)을 피해 화면 한가운데 놓으면 폭이 화면 − 1036 이라, 상자가 664 이상 되는 화면 1700 부터. 그보다 좁으면 남는 자리 가운데 */
+@media (min-width: 1700px) { .rt1-c { --rt1-w: min(1280px, calc(100vw - 1036px)); width: var(--rt1-w); max-width: none; margin: 0 0 0 calc(50vw - 519px - var(--rt1-w) / 2); } .rt1.pf1 .rt1-c { margin-left: calc(50vw - 511px - var(--rt1-w) / 2); }
+  html body.post1-on #appPageContent > :is(.rgx-h1, .app-page) { --rt1-w: min(1280px, calc(100vw - 1036px)); width: var(--rt1-w); max-width: none; margin-left: calc(50vw - 519px - var(--rt1-w) / 2) !important; margin-right: 0 !important; } }
+/* 물건등록 — 왼쪽 메뉴(252)가 좁아 1101 부터 화면 정중앙 */
+@media (min-width: 1101px) { .rgx-r > .rgx-c { --rgx-w: min(1280px, calc(100vw - 552px)); width: var(--rgx-w); max-width: none; margin: 0 0 0 calc(50vw - 276px - var(--rgx-w) / 2); } }   /* 오른쪽 내용은 가운데 최대 1280(물건등록1과 같은 폭) */
 :is(.rt1-ls, .rt1-rs)::-webkit-scrollbar { width: 8px; } :is(.rt1-ls, .rt1-rs)::-webkit-scrollbar-button { display: none; width: 0; height: 0; } :is(.rt1-ls, .rt1-rs)::-webkit-scrollbar-thumb { background: transparent; background-clip: padding-box; } :is(.rt1-ls, .rt1-rs).is-scroll::-webkit-scrollbar-thumb { background: #cfd6e2; background-clip: padding-box; }
 @media (max-width: 1100px) { html:has(body.rights1-on) { overflow: auto; } .rt1 { position: static; } .rt1-l, .rt1-r { position: static; width: auto; margin: 12px; } .rt1-ls, .rt1-rs { height: auto; overflow: visible; padding: 0; } }
 /* 낙찰이후 새 꼴(2026-12-06) — 권리분석 · 기일입찰과 같은 틀: 왼쪽(전환 · 사건 카드 규격 · 메뉴), 오른쪽(큰 제목 + 내용, 가운데 최대 1280). 내용 · 기능은 그대로이고 자리만 다르다 */
