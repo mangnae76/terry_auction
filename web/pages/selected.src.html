@@ -3978,6 +3978,8 @@ html body.fin1-fold #appPageView #appPageContent :is(.fin-period:not(.fin-tabseg
 .rt1.fd1 .adp-survey-head { display: none !important; } .rt1.fd1 .adp-dm-title { display: inline-flex; align-items: center; gap: 6px; } .rt1.fd1 .adp-dm-title .adp-h2-ico { flex: 0 0 auto; color: #2b6df3; }   /* '현장조사' 상자 제목은 뺀다(큰 제목과 겹친다) — 탐문 · 부동산 현장 상담이 제목이고 아이콘을 단다(2026-12-07 사용자) */
 .rt1.fd1 .adp-survey-body > .adp-dm-head:first-child { border-top: 0 !important; margin-top: 0 !important; padding-top: 4px !important; } .rt1.fd1 .adp-survey-body { border-top: 0 !important; }
 /* 임장조사 — 전환 대신 메뉴 목록(규격). 왼쪽 순서 규칙: 사건 카드(있으면 맨 위) → 메뉴 → 그 밖의 상자. 임장경로는 사건 카드가 없어 메뉴가 맨 위, 그 아래 경로설정 판 */
+/* 임장경로 왼쪽 판 — 굴릴 때 위 · 아래 모서리가 각지게 잘리던 것(규칙: 굴러가는 판은 네 모서리 늘 둥글게). 굴리는 칸 자체에 둥근 모서리를 줘 내용이 둥글게 잘리게 한다(2026-12-07 사용자) */
+#tripView .app-trip .ftp-scroll { border-radius: 14px !important; } #tripView .app-trip .ftp-scroll::-webkit-scrollbar { width: 0; height: 0; }
 .rgx-menu.trip-menu { position: fixed; left: 12px; top: calc(var(--stick-top) + var(--gnb-h) + 12px); width: 470px; z-index: 6; box-sizing: border-box; }   /* 전환 상자(44) + 틈 10 만큼 아래에서 */
 /* 사건 카드 규격(2026-12-06 사용자 '규격 규칙') — 손품조사1 카드가 기준이고 다른 화면도 같은 카드를 같은 자리에 단다(body.casecard-on).
    손품조사1은 선정물건 핀, 그 밖의 화면은 핀 자리에 뒤로 가기 화살표 */
@@ -4183,7 +4185,7 @@ body.h1dock-on { --subtab-h: 0px; } body.h1dock-on :is(#subTabs, .reg-tabbar, #c
 body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
 /* 왼쪽 메뉴 글자 — 참고한 화면과 '보이는 크기'를 같게(2026-12-07 사용자, 두 화면을 나란히 재서). 참고 화면은 글자가 좁은 글꼴이라 같은 18px 이 우리 글꼴에선 29% 크게 그려진다
    → 같은 글 폭이 되는 값: 항목 14px(79.6 ≒ 79.5), 작은 제목 12px(웹 하한). 색도 그 값 — 항목 rgb(24,24,27), 작은 제목 rgb(161,161,170). 줄 높이 42 · 간격은 그대로 */
-.rgx-menu button { font-size: 14px !important; color: rgb(24, 24, 27) !important; } .rgx-menu .rgx-mt { font-size: 12px !important; letter-spacing: -.02em; color: rgb(161, 161, 170) !important; }
+.rgx-menu button { font-size: 14px !important; color: rgb(24, 24, 27) !important; } .rgx-menu button.off { color: rgb(161, 161, 170) !important; cursor: default; } .rgx-menu button.off:hover { background: none !important; } .rgx-menu .rgx-mt { font-size: 12px !important; letter-spacing: -.02em; color: rgb(161, 161, 170) !important; }
 :root[data-theme="dark"] .rgx-menu button { color: var(--text) !important; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rgx-menu button { color: var(--text) !important; } }
 /* 세로 간격 — 참고한 화면과 같게: 작은 제목 → 첫 항목 40, 항목끼리 46, 묶음 사이(마지막 항목 → 다음 제목) 91(글자 윗선 기준) */
 .rgx-menu .rgx-mt { margin-bottom: 8px; } .rgx-menu .rgx-mt:not(:first-child) { margin-top: 53px !important; }
@@ -11347,8 +11349,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const RT_NOT = '<div class="rt-not"><b>이 도구가 하지 않는 것</b><p>입찰 여부를 대신 정하지 않습니다. 유치권 · 법정지상권 · 지분 매각 같은 특수한 조건이 보이면 해결 방법을 안내하지 않고, 전문가 검토가 필요하다고 알려 드립니다. 서류가 모자라 판단하지 못한 것은 더 떼어 볼 서류로 알려 드립니다.</p></div>';
   const rtAiOf = () => { const a = RT.id && CLOUD.raw.get(RT.id); return a && a.rightsAi && a.rightsAi.baseRight ? a.rightsAi : null; };
   const rtKnowHtml = () => {
-    if (!RTS.on && rtAiOf()) return rtResultHtml(rtAiOf());
-    if (!RTS.on) { const dk = rtTab === 'docs';   /* 분석 전에도 필수서류 탭은 볼 수 있게 — 안내 · 필수서류 */
+    if (!RTS.on && rtAiOf() && rtTab !== 'guide') return rtResultHtml(rtAiOf());   /* 안내는 분석 뒤에도 메뉴에서 다시 볼 수 있다(2026-12-07) */
+    if (!RTS.on) { const dk = rtTab === 'docs' && !rtAiOf();   /* 분석 전에도 필수서류 탭은 볼 수 있게 — 안내 · 필수서류 */
       const tabs = `<div class="rr-tabs rt-pretabs" role="tablist">${[['sum', '안내'], ['docs', '필수서류']].map(([k, t]) => `<button type="button" role="tab" aria-selected="${dk === (k === 'docs')}" class="${dk === (k === 'docs') ? 'on' : ''}" data-act="rt-tab" data-v="${k}">${t}</button>`).join('')}</div>`;
       return tabs + (dk ? rtDocsHtml() : `<h3>이 도구로 알 수 있는 것</h3><ol>${RT_ITEMS.map(([t, d]) => `<li><b>${t}</b><span>${d}</span></li>`).join('')}</ol>${RT_NOT}`); }
     const at = Math.max(0, RT_STEPS.findIndex(([, ks]) => ks.includes(RTS.stage)));
@@ -11359,13 +11361,14 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   /* 접기 — 아래 직접확인 카드들처럼 제목 오른쪽 화살표로 접고 편다(2026-12-06 사용자). 고른 것은 이 브라우저에 남긴다 */
   const rtFolded = () => { try { return localStorage.getItem('ta.web.rtFold') === '1'; } catch (e) { return false; } };
   const rtTopHtml = () => `<section class="rt-wrap ${rtFolded() ? 'folded' : ''}"><h2 class="rt-title">${I.spark}<span id="rtTitle">${RTS.on ? '올린 서류를 읽고 있습니다' : '권리분석 결과'}</span><button type="button" class="rg-chev rt-fold ${rtFolded() ? 'up' : ''}" data-act="rt-fold" aria-expanded="${!rtFolded()}" aria-label="권리분석 결과 접기">${I.chevDown}</button></h2><div class="rt-top">
-      <section class="${!RTS.on && rtAiOf() ? 'rt-res' : 'rt-card rt-know'}" id="rtKnow">${rtKnowHtml()}</section>
+      <section class="${!RTS.on && rtAiOf() && rtTab !== 'guide' ? 'rt-res' : 'rt-card rt-know'}" id="rtKnow">${rtKnowHtml()}</section>
       <aside class="rt-card rt-up" id="rtUp"><h3>서류 올리기</h3><p class="rt-wait">불러오는 중입니다…</p></aside>
     </div></section>`;
   /* 권리분석 왼쪽 메뉴(2026-12-07 사용자) — 작은 회색 '권리분석 결과' 아래 결과 탭(분석 전엔 안내 · 필수서류만, 분석하면 넷 다), 그 아래 직접확인 카드로 가는 줄. 물건등록 왼쪽 메뉴와 같은 꼴 */
-  const rt1MenuHtml = () => { const has = !RTS.on && !!rtAiOf(); const cur = has ? (RT_TABS.some(([k]) => k === rtTab) ? rtTab : 'sum') : (rtTab === 'docs' ? 'docs' : 'sum');
-    const tabs = [['sum', has ? '요약' : '안내', false], ['rights', '권리·세입자', !has], ['todo', '확인할일', !has], ['docs', '필수서류', false]];
-    return `<nav class="rgx-menu rt1-menu" aria-label="권리분석"><div class="rgx-mt">권리분석 결과</div>${tabs.map(([k, t, hide]) => `<button type="button" class="${cur === k ? 'on' : ''}" data-act="rt-tab" data-v="${k}"${hide ? ' hidden' : ''}><span>${t}</span></button>`).join('')}<div class="rgx-mt">직접확인</div>${[['권리분석', '권리분석 직접확인'], ['건물등기', '건물등기 보기'], ['임차인현황', '임차인현황 보기']].map(([k, t]) => `<button type="button" data-act="rt1-go" data-v="${k}"><span>${t}</span></button>`).join('')}</nav>`; };
+  const rt1MenuHtml = () => { const has = !RTS.on && !!rtAiOf(); const cur = has ? (['guide', 'sum', 'rights', 'todo', 'docs'].includes(rtTab) ? rtTab : 'sum') : (rtTab === 'docs' ? 'docs' : 'guide');
+    /* 늘 다섯 줄 — 분석 전엔 요약 · 권리·세입자 · 확인할일이 회색(없애지 않는다), 분석하면 켜진다. 안내는 늘 맨 위(2026-12-07 사용자) */
+    const tabs = [['guide', '안내', false], ['sum', '요약', !has], ['rights', '권리·세입자', !has], ['todo', '확인할일', !has], ['docs', '필수서류', false]];
+    return `<nav class="rgx-menu rt1-menu" aria-label="권리분석"><div class="rgx-mt">권리분석 결과</div>${tabs.map(([k, t, off]) => (off ? `<button type="button" class="off" aria-disabled="true" data-act="rt-off"><span>${t}</span></button>` : `<button type="button" class="${cur === k ? 'on' : ''}" data-act="rt-tab" data-v="${k}"><span>${t}</span></button>`)).join('')}<div class="rgx-mt">직접확인</div>${[['권리분석', '권리분석 직접확인'], ['건물등기', '건물등기 보기'], ['임차인현황', '임차인현황 보기']].map(([k, t]) => `<button type="button" data-act="rt1-go" data-v="${k}"><span>${t}</span></button>`).join('')}</nav>`; };
   function rt1MenuPaint() { const m = $('rt1Menu'); if (!m) return; const h = rt1MenuHtml(); if (m.dataset.h !== h) { m.dataset.h = h; m.innerHTML = h; } }
   const rtDocsOf = (el) => [...el.querySelectorAll('.adp-docs .adp-doc')];
   function rtPaint(el) {
@@ -11381,11 +11384,11 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const head = card.querySelector('.adp-ai-head'); const busy = !!(head && head.disabled); const done = !!(head && head.classList.contains('done'));
     /* 왼쪽 상자 — 분석하는 동안만 단계 목록 */
     if (busy && !RTS.on) { RTS.on = true; RTS.stage = RTS.stage || 'collect'; RT.fresh = false; }
-    if (!busy && RTS.on) { RTS.on = false; RTS.stage = ''; }
+    if (!busy && RTS.on) { RTS.on = false; RTS.stage = ''; rtTab = 'sum'; try { localStorage.setItem(RT_TAB_KEY, 'sum'); } catch (e) { /* 이 창에서만 */ } }   /* 분석이 끝나면 요약부터 */
     { const t = $('rtTitle'); const tx = RTS.on ? '올린 서류를 읽고 있습니다' : '권리분석 결과'; if (t && t.textContent !== tx) t.textContent = tx; }
     /* 걸린 초 — 앱 덮개 창(웹에선 감춤)의 'N초'를 읽어 오른쪽 안내에 */
     const sec = busy ? Number((/(\d+)초/.exec((el.querySelector('.adp-ai-wait-card') || {}).textContent || '') || [])[1] || 0) : 0;
-    { const k = $('rtKnow'); const h = rtKnowHtml(); if (k && k.dataset.h !== h) { k.innerHTML = h; k.dataset.h = h; } if (k) k.className = !RTS.on && rtAiOf() ? 'rt-res' : 'rt-card rt-know'; }
+    { const k = $('rtKnow'); const h = rtKnowHtml(); if (k && k.dataset.h !== h) { k.innerHTML = h; k.dataset.h = h; } if (k) k.className = !RTS.on && rtAiOf() && rtTab !== 'guide' ? 'rt-res' : 'rt-card rt-know'; }
     /* 앱의 예전 AI 결과 카드 넷 — 왼쪽 결과 탭이 대신한다(웹에서만 감춘다) */
     el.querySelectorAll('.adp-body > .adp-card').forEach((c) => { const t = ((c.querySelector('.adp-card-head h2') || {}).textContent || '').trim(); if (/^AI (권리분석 진단|리스크 분석 요약|권리분석 결론|명도 난이도 분석)/.test(t) && c.style.display !== 'none') c.style.display = 'none'; });
     const errs = [...card.querySelectorAll('.adp-plan-err')].filter((p) => !p.closest('.adp-doc')).map((p) => p.textContent.trim());
@@ -12793,6 +12796,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
         else pw1FlowClick(v);
         { const sc = $('appPageContent'); if (sc) sc.scrollTop = 0; } break; }
       case 'fin1-fold': { const on = !fin1Folded(); try { localStorage.setItem('ta.web.fin1Fold', on ? '1' : '0'); } catch (er) { /* 이 창에서만 */ } const bx = $('fin1Box'); if (bx) bx.classList.toggle('fold', on); t.classList.toggle('on', !on); t.setAttribute('aria-expanded', String(!on)); fin1Place(); requestAnimationFrame(fin1Place); break; }   /* 자금관리 필터 상자 접기 · 펴기(물건목록 필터 아이콘과 같은 꼴) */
+      case 'rt-off': toast('서류를 올려 분석하면 열립니다.', 'info'); break;
       case 'rt1-go': { const sc = document.querySelector('.rt1-rs'); const h = sc && [...sc.querySelectorAll('#appDetailMount .adp-card-head h2')].find((x) => x.textContent.trim().startsWith(v)); const card = h && h.closest('.adp-card'); if (card) sc.scrollTo({ top: card.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12, behavior: 'smooth' }); break; }   /* 왼쪽 메뉴 — 직접확인 카드로 굴러간다 */
       case 'rt-cancel': { const c = document.querySelector('#appDetailMount .adp-ai-wait-cancel'); if (c) c.click(); break; }
       case 'rt-start': { const el = $('appDetailMount'); const h = el && el.querySelector('.adp-ai-head'); if (h && !h.disabled) { RTS.stage = 'collect'; h.click(); } break; }
