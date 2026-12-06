@@ -1906,36 +1906,36 @@ html.mk-map-lock :is(.foot, .foot-note) { display: none; }
 :root { --gnb-h: 57px; --subtab-h: 43px; --stick-top: env(safe-area-inset-top, 0px); }
 /* 손품조사1(2026-12-03) — 진짜 고정카드(#itemHead)를 왼쪽 판 맨 위 작은 카드로(시안 D안). 단계 · 물건카드 · 보관 · 휴지통 · 별점 · 주소복사는 웹 동작 그대로.
    세 줄: ① 핀 사건번호 · 법원 · 기일 … 보관 · 휴지통  ② 종류 칩 · 매각구분 · 전용 … 단계 · 물건카드  ③ 주소복사 · 주소 … 별점 */
-body:is(.sonmap-on, .casecard-on) #itemHead { position: fixed !important; left: 12px; top: calc(var(--stick-top) + var(--gnb-h) + var(--subtab-h) + 12px); width: 470px; max-width: none !important; z-index: 860;
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) { position: fixed !important; left: 12px; top: calc(var(--stick-top) + var(--gnb-h) + var(--subtab-h) + 12px); width: 470px; max-width: none !important; z-index: 860;
   margin: 0 !important; box-sizing: border-box; padding: 10px 12px !important; background: #fff !important; border: 1px solid #e3e8f0 !important; border-radius: 12px !important; box-shadow: 0 6px 20px rgba(17, 24, 39, .14) !important;
   display: flex !important; flex-wrap: wrap; align-items: center; column-gap: 6px; row-gap: 3px; }
 /* 줄마다 따로 흐른다 — 감춘 뒤로가기 · 접기 단추를 줄바꿈 자리로 쓴다(order) */
-body:is(.sonmap-on, .casecard-on) #itemHead :is(.ih-top, .ih-prop, .ih-right, .ih-line) { display: contents !important; }
-body:is(.sonmap-on, .casecard-on) #itemHead :is(.ih-back, .ih-fold) { display: block !important; flex: 0 0 100%; height: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; overflow: hidden; visibility: hidden; }
-body:is(.sonmap-on, .casecard-on) #itemHead .ih-back { order: 2; }
-body:is(.sonmap-on, .casecard-on) #itemHead .ih-fold { order: 7; }
-body:is(.sonmap-on, .casecard-on) #itemHead :is(.ih-title, .ih-court, .ibtn) { order: 1; }
-body:is(.sonmap-on, .casecard-on) #itemHead .ih-kind { order: 3; } body:is(.sonmap-on, .casecard-on) #itemHead .ih-sale { order: 4; } body:is(.sonmap-on, .casecard-on) #itemHead .ih-stage { order: 5; } body:is(.sonmap-on, .casecard-on) #itemHead .sx-pickanchor { order: 6; }
-body:is(.sonmap-on, .casecard-on) #itemHead .ih-copy { order: 8; } body:is(.sonmap-on, .casecard-on) #itemHead .ih-addr { order: 9; } body:is(.sonmap-on, .casecard-on) #itemHead .ih-stars { order: 10; }
-body:is(.sonmap-on, .casecard-on) #itemHead .ih-title { margin: 0; display: inline-flex; align-items: center; gap: 3px; font-size: 15px; font-weight: 800; color: #111827; white-space: nowrap; }
-body:is(.sonmap-on, .casecard-on) #itemHead .ih-tag { width: 18px; height: 22px; font-size: 0 !important; padding: 0 !important; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 32'%3E%3Cpath d='M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z' fill='%23e03131'/%3E%3Ccircle cx='13' cy='12.5' r='4.5' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat !important; border: 0 !important; }
-body:is(.sonmap-on, .casecard-on) #itemHead :is(.ih-kind, .ih-copy) { height: 22px !important; min-height: 0 !important; min-width: 0 !important; width: 56px !important; box-sizing: border-box !important; justify-content: center !important; padding: 0 4px !important; flex: none; overflow: hidden; white-space: nowrap; font-size: 12px !important; line-height: 22px !important; border-radius: 11px !important; display: inline-flex !important; align-items: center; gap: 3px; }
-body:is(.sonmap-on, .casecard-on) #itemHead .ih-copy svg { width: 11px !important; height: 11px !important; }
-body:is(.sonmap-on, .casecard-on) #itemHead :is(.ih-court, .ih-sale, .ih-addr) { flex: 1 1 0; min-width: 0; margin: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-body:is(.sonmap-on, .casecard-on) #itemHead .ih-court { color: #6b7280; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) :is(.ih-top, .ih-prop, .ih-right, .ih-line) { display: contents !important; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) :is(.ih-back, .ih-fold) { display: block !important; flex: 0 0 100%; height: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; overflow: hidden; visibility: hidden; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-back { order: 2; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-fold { order: 7; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) :is(.ih-title, .ih-court, .ibtn) { order: 1; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-kind { order: 3; } :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-sale { order: 4; } :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stage { order: 5; } :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .sx-pickanchor { order: 6; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-copy { order: 8; } :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-addr { order: 9; } :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stars { order: 10; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-title { margin: 0; display: inline-flex; align-items: center; gap: 3px; font-size: 15px; font-weight: 800; color: #111827; white-space: nowrap; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-tag { width: 18px; height: 22px; font-size: 0 !important; padding: 0 !important; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 32'%3E%3Cpath d='M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z' fill='%23e03131'/%3E%3Ccircle cx='13' cy='12.5' r='4.5' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat !important; border: 0 !important; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) :is(.ih-kind, .ih-copy) { height: 22px !important; min-height: 0 !important; min-width: 0 !important; width: 56px !important; box-sizing: border-box !important; justify-content: center !important; padding: 0 4px !important; flex: none; overflow: hidden; white-space: nowrap; font-size: 12px !important; line-height: 22px !important; border-radius: 11px !important; display: inline-flex !important; align-items: center; gap: 3px; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-copy svg { width: 11px !important; height: 11px !important; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) :is(.ih-court, .ih-sale, .ih-addr) { flex: 1 1 0; min-width: 0; margin: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-court { color: #6b7280; }
 .ih-photo { display: none; }   /* 사진 칩 — 손품조사1 고정카드에서도 뺌(2026-12-04 사용자 '사진 아이콘 ×1 지워', 사진은 상세 판 위 사진 칸에) */
-body:is(.sonmap-on, .casecard-on) #itemHead :is(.ih-dlab, .ih-yr) { display: none; }   /* 좁은 카드 — '12.15(화) D-12' 만(시안) */
-body:is(.sonmap-on, .casecard-on) #itemHead .ih-court em { color: #2b6df3; font-weight: 800; }
-body:is(.sonmap-on, .casecard-on) #itemHead .ih-stage { height: 24px !important; width: auto !important; min-width: 0; padding: 0 20px 0 9px !important; font-size: 12px !important; border-width: 1px !important; border-radius: 12px !important; }
-body:is(.sonmap-on, .casecard-on) #itemHead .ih-stage .caret { right: 7px; font-size: 9px; }
-body:is(.sonmap-on, .casecard-on) #itemHead .sx-pickbtn { height: 24px !important; min-height: 0 !important; padding: 0 8px !important; font-size: 12px !important; border-radius: 12px !important; gap: 3px; }
-body:is(.sonmap-on, .casecard-on) #itemHead .sx-pickbtn img { width: 10px !important; height: 10px !important; }
-body:is(.sonmap-on, .casecard-on) #itemHead .sx-objlist { right: -102px; max-width: none; }   /* 물건카드 목록 — 카드 왼쪽 끝(화면 밖)으로 잘리지 않게 오른쪽으로(12-03 사용자) */
-body:is(.sonmap-on, .casecard-on) #itemHead .ibtn { width: 22px !important; height: 26px !important; min-width: 0 !important; padding: 0 !important; }
-body:is(.sonmap-on, .casecard-on) #itemHead .ih-court { font-size: 12px !important; letter-spacing: -.2px; }
-body:is(.sonmap-on, .casecard-on) #itemHead .ih-title { margin-right: -2px !important; }
-body:is(.sonmap-on, .casecard-on) #itemHead .ibtn svg { width: 16px !important; height: 16px !important; }
-body:is(.sonmap-on, .casecard-on) #itemHead .ih-stars { transform: scale(.85); transform-origin: right center; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) :is(.ih-dlab, .ih-yr) { display: none; }   /* 좁은 카드 — '12.15(화) D-12' 만(시안) */
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-court em { color: #2b6df3; font-weight: 800; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stage { height: 24px !important; width: auto !important; min-width: 0; padding: 0 20px 0 9px !important; font-size: 12px !important; border-width: 1px !important; border-radius: 12px !important; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stage .caret { right: 7px; font-size: 9px; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .sx-pickbtn { height: 24px !important; min-height: 0 !important; padding: 0 8px !important; font-size: 12px !important; border-radius: 12px !important; gap: 3px; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .sx-pickbtn img { width: 10px !important; height: 10px !important; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .sx-objlist { right: -102px; max-width: none; }   /* 물건카드 목록 — 카드 왼쪽 끝(화면 밖)으로 잘리지 않게 오른쪽으로(12-03 사용자) */
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ibtn { width: 22px !important; height: 26px !important; min-width: 0 !important; padding: 0 !important; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-court { font-size: 12px !important; letter-spacing: -.2px; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-title { margin-right: -2px !important; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ibtn svg { width: 16px !important; height: 16px !important; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stars { transform: scale(.85); transform-origin: right center; }
 /* 세로 스크롤바 자리는 늘 잡아 둔다 — 랭킹지도처럼 스크롤을 잠그는 화면으로 오갈 때 스크롤바가 생겼다 없어지며 화면 전체가 좌우로 움직였다(2026-11-03) */
 html { scrollbar-gutter: stable; overflow-anchor: none; }   /* 스크롤 고정점 끔 — 필터로 리스트 · 표가 줄면 브라우저가 화면을 끌어올려 보던 자리에서 밀렸다(2026-11-12 사용자). 화면이 직접 자리를 지킨다 */
 /* 공통 규칙(2026-12-01 사용자) — 스크롤 막대는 둥근 모서리 안쪽에서: 위아래(가로 막대는 좌우)를 10px 띄워 판 모서리를 네모로 깎지 않게, 막대는 얇게 · 둥글게. 창 전체(html) 막대는 그대로 */
@@ -3982,6 +3982,50 @@ body.rights1-on #itemHead { box-shadow: none !important; }   /* 사건 카드 �
 @media (min-width: 1916px) { .rt1-c { --rt1-w: min(1280px, calc(100vw - 1036px)); width: var(--rt1-w); max-width: none; margin: 0 0 0 calc(50vw - 518px - var(--rt1-w) / 2); } }   /* 오른쪽 내용은 가운데 최대 1280(물건등록1과 같은 폭) */
 :is(.rt1-ls, .rt1-rs)::-webkit-scrollbar { width: 8px; } :is(.rt1-ls, .rt1-rs)::-webkit-scrollbar-button { display: none; width: 0; height: 0; } :is(.rt1-ls, .rt1-rs)::-webkit-scrollbar-thumb { background: transparent; background-clip: padding-box; } :is(.rt1-ls, .rt1-rs).is-scroll::-webkit-scrollbar-thumb { background: #cfd6e2; background-clip: padding-box; }
 @media (max-width: 1100px) { html:has(body.rights1-on) { overflow: auto; } .rt1 { position: static; } .rt1-l, .rt1-r { position: static; width: auto; margin: 12px; } .rt1-ls, .rt1-rs { height: auto; overflow: visible; padding: 0; } }
+/* 낙찰이후 새 꼴(2026-12-06) — 권리분석 · 기일입찰과 같은 틀: 왼쪽(전환 · 사건 카드 규격 · 메뉴), 오른쪽(큰 제목 + 내용, 가운데 최대 1280). 내용 · 기능은 그대로이고 자리만 다르다 */
+@media (min-width: 1101px) {
+  html:has(body.post1-on) { overflow: hidden; }
+  body.post1-on #appPageView { position: fixed; left: 0; right: 0; top: calc(var(--stick-top) + var(--gnb-h)); bottom: 0; z-index: 1; background: var(--surface); }
+  body.post1-on #appPageContent { position: absolute; left: 494px; right: 0; top: 0; bottom: 0; width: auto; max-width: none; margin: 0; padding: 12px 24px 60px; overflow-x: hidden; overflow-y: auto; border-left: 1px solid var(--line); background: var(--surface); }
+  body.post1-on #appPageContent > :is(.rgx-h1, .app-page) { max-width: 1280px; margin-left: auto !important; margin-right: auto !important; }
+  body.post1-on #appPageContent > .rgx-h1 { margin-top: 12px !important; margin-bottom: 20px !important; }
+  body.post1-on #appPageContent::-webkit-scrollbar { width: 8px; } body.post1-on #appPageContent::-webkit-scrollbar-button { display: none; width: 0; height: 0; } body.post1-on #appPageContent::-webkit-scrollbar-thumb { background: transparent; background-clip: padding-box; } body.post1-on #appPageContent.is-scroll::-webkit-scrollbar-thumb { background: #cfd6e2; background-clip: padding-box; }
+  /* 전환 — 임장조사와 같은 꼴 · 같은 자리 */
+  body.post1-on .trip-sw.pw1-sw { position: fixed; left: 12px; top: calc(var(--stick-top) + var(--gnb-h) + 12px); width: 470px; box-shadow: none; border: 1px solid var(--line); z-index: 30; }
+  /* 사건 카드 — 규격 카드를 전환 아래에. 띠(.pw-webhead)는 자리만 비운다 */
+  body.post1-on #appPageContent .pw-webhead { position: static !important; padding: 0 !important; margin: 0 !important; background: none !important; height: 0; }
+  body.post1-on #appPageContent .pw-webhead::before { display: none !important; }
+  body.post1-on #appPageContent .pw-webhead .item-head { top: calc(var(--stick-top) + var(--gnb-h) + 66px) !important; box-shadow: none !important; z-index: 31; min-height: 0 !important; }
+  body.post1-on #appPageContent .pw-webhead .item-head::before, body.post1-on #appPageContent .pw-webhead .item-head::after { content: ''; flex: 0 0 100%; height: 0; }
+  body.post1-on #appPageContent .pw-webhead .item-head::before { order: 2; } body.post1-on #appPageContent .pw-webhead .item-head::after { order: 7; }
+  body.post1-on #appPageContent .pw-webhead :is(.ih-top, .ih-prop, .ih-line) { min-height: 0 !important; }
+  body.post1-on #appPageContent .pw-webhead .pw-pickbtn { order: 1; height: 24px !important; min-height: 0 !important; padding: 0 8px !important; font-size: 12px !important; border-radius: 12px !important; gap: 3px; white-space: nowrap; }
+  body.post1-on #appPageContent .pw-webhead .pw-pickbtn img { width: 10px !important; height: 10px !important; }
+  body.post1-on #appPageContent .pw-webhead .ih-fold { order: 10; flex: 0 0 24px !important; width: 24px; height: 24px !important; visibility: visible !important; overflow: visible; border: 1px solid var(--line) !important; border-radius: 6px; display: grid !important; place-items: center; background: var(--surface); }
+  body.post1-on #appPageContent .pw-webhead .pw-objlist { left: 0; right: 0; width: auto; max-width: none; }
+  /* 메뉴 — 박스 탭(진행절차 · 명도분석 · 세금분석 · 필요경비 · 사업경비 · 매물등록, 절차별체크는 장)을 왼쪽 세로 메뉴로 */
+  body.post1-on #appPageContent .pw-chaptabs { position: fixed !important; left: 12px; top: calc(var(--stick-top) + var(--gnb-h) + 66px + var(--pw1-hh, 96px) + 8px) !important; width: 470px; height: auto !important; max-height: calc(100vh - var(--stick-top) - var(--gnb-h) - 86px - var(--pw1-hh, 96px)); z-index: 2; box-sizing: border-box;
+    display: flex !important; flex-direction: column; align-items: stretch !important; gap: 2px !important; margin: 0 !important; padding: 8px !important; overflow-x: hidden !important; overflow-y: auto !important; clip-path: none !important;
+    background: var(--surface) !important; border: 1px solid var(--line) !important; border-radius: 12px; box-shadow: none !important; }
+  body.post1-on #appPageContent .pw-chaptabs::before { content: '낙찰이후'; padding: 6px 10px 8px; font-size: 16px; font-weight: 800; color: var(--text); }
+  body.post1-on #appPageContent .pw-chaptabs::after { display: none !important; }
+  body.post1-on #appPageContent .pw-chaptabs > button { align-self: stretch !important; flex: 0 0 44px !important; width: auto !important; min-width: 0 !important; height: 44px !important; justify-content: space-between; padding: 0 12px !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; color: var(--text) !important; font-size: 15px !important; font-weight: 600 !important; }
+  body.post1-on #appPageContent .pw-chaptabs > button::after { display: block !important; content: '›'; position: static; width: auto; height: auto; background: none; font-size: 16px; font-weight: 400; color: var(--muted); }
+  body.post1-on #appPageContent .pw-chaptabs > button:hover { background: var(--surface-3) !important; }
+  body.post1-on #appPageContent .pw-chaptabs > button:is(.on, .active) { height: 44px !important; background: #eaf1ff !important; color: #2b6df3 !important; font-weight: 800 !important; }
+  body.post1-on #appPageContent .pw-crumbrow [data-crumb-slot] { top: -44px; right: 0; }
+  body.post1-on #appPageContent .pw-shell .pw-body > :is(.pw-card, .pwt, section):first-of-type { margin-top: 0; }
+  body.post1-on #appPageContent .pw-fixed-top { z-index: 40 !important; }
+  /* 좁아진 폭 — 짧은 글 · 금액은 꺾이지 않게 */
+  body.post1-on #appPageContent .pwt-head { flex-wrap: wrap; row-gap: 6px; }
+  body.post1-on #appPageContent .pwt-head :is(h2, button) { white-space: nowrap; flex: 0 0 auto; }
+  body.post1-on #appPageContent .pwt-head .pwt-cap { order: 9; white-space: nowrap; }
+  body.post1-on #appPageContent .pwt-head::after { content: ''; order: 8; flex: 0 0 100%; height: 0; }
+  body.post1-on #appPageContent .pwt-head .pwt-cap { margin-left: 0; }
+  body.post1-on #appPageContent .pwt-meta { flex-wrap: wrap; row-gap: 2px; }
+  body.post1-on #appPageContent .pwt-meta :is(b, .pwt-dday, .pwt-base) { white-space: nowrap; }
+  body.post1-on #appPageContent :is(.pwm-grp > b, .pwm-case li > b, .pwm-final h4, .pwm-final dd, th button) { white-space: nowrap; }
+}
 /* 물건목록1(2026-12-06) — 손품조사1 꼴: 회색 바탕 · 왼쪽 떠 있는 판(카드 목록 470) · 가운데 물건정보 · 오른쪽 지도 */
 body.list1-on .list-lead { display: none; } body.list1-on #content { padding: 0; min-height: 0; }
 /* 필터 상자 — 카드 판 폭(470) 하나, 손품조사1 필터와 같은 꼴. 예전 띠는 감추고(고르기 줄만 물건정보 칸 위에 뜬다) */
@@ -7874,7 +7918,7 @@ span.cal-day.has { cursor: help; }
     syncCrumb();
     /* 자금관리는 마이페이지 아래 — 위 탭 줄은 마이페이지 그대로(자금관리에 불), 자금관리 다섯 탭은 화면 안 박스 탭(3단) */
     /* 커뮤니티(공지 · 오류및제안)는 위 메뉴가 머리 오른쪽 끝 '공지'라 하위 탭이 경로와 겹쳤다 — 위 띠 대신 본문 맨 위 박스형 탭으로(2026-11-05) */
-    const tabs = BOXTAB_PAGES.includes(S.route) ? null : SUBTABS[S.route]; const bar = $('subTabs');
+    const tabs = BOXTAB_PAGES.includes(S.route) || S.route === 'postwin' ? null : SUBTABS[S.route]; const bar = $('subTabs');   /* 낙찰이후는 새 꼴 — 진행절차 ⇄ 절차별체크는 왼쪽 전환으로(2026-12-06) */
     bar.hidden = !tabs; document.body.classList.toggle('has-subtabs', !!tabs);
     const cur = S.route === 'list' ? (S.list1 ? 'cards1' : 'cards') : S.route === 'market' ? S.marketTab : APP_PAGE_NAMES[S.route] ? subParent(S.route, S.pageTab[S.route]) : (S.itemTab === 'rights' && S.rights1 ? 'rights1' : S.itemTab);
     /* 'hide' 탭(마이페이지 › 알림)은 평소엔 줄에 세우지 않는다(종 아이콘 · 내 정보 카드로 들어간다).
@@ -7913,7 +7957,7 @@ span.cal-day.has { cursor: help; }
     if (!page) closeAppPage();
     document.body.classList.toggle('trip-full', trip);
     document.body.classList.toggle('list1-on', S.route === 'list' && !!S.list1);
-    { const on = S.route === 'item' && ((S.itemTab === 'rights' && !!S.rights1) || ['field', 'profit', 'bid'].includes(S.itemTab)); document.body.classList.toggle('rights1-on', on); document.body.classList.toggle('casecard-on', on); document.body.classList.toggle('field1-on', S.route === 'item' && S.itemTab === 'field'); }
+    { const on = S.route === 'item' && ((S.itemTab === 'rights' && !!S.rights1) || ['field', 'profit', 'bid'].includes(S.itemTab)); document.body.classList.toggle('rights1-on', on); document.body.classList.toggle('casecard-on', on); document.body.classList.toggle('field1-on', S.route === 'item' && S.itemTab === 'field'); document.body.classList.toggle('post1-on', S.route === 'postwin'); }
     if (!(S.route === 'list' && S.list1)) { const fb = $('l1Flt'); if (fb && !fb.hidden) l1FilterPaint(); }   /* 물건목록1 — 화면 통째로(왼쪽 판 · 가운데 물건정보 · 지도) */
     if (home) renderHome(); else if (page) renderAppPage(); else if (info) renderInfo(); else if (reg) renderRegister(); else if (trip) renderTrip(); else if (market) renderMarket(); else if (my) renderMy(); else if (item) renderItem(); else { renderToolbar(); renderContent(); }
     renderFloat();
@@ -11002,6 +11046,11 @@ span.cal-day.has { cursor: help; }
   /* 커뮤니티 — 본문 맨 위 박스형 탭(낙찰이후 장 탭과 같은 공통 모듈) */
   /* 공지 · 게시판 — 본문 맨 위 박스형 탭(탭이 하나뿐인 공지는 탭 줄 없이) */
   const cmTabsHtml = (key) => (SUBTABS[key].length < 2 ? '' : `<nav class="cm-tabs" id="cmTabs" role="tablist" aria-label="${APP_PAGE_NAMES[key]}">${SUBTABS[key].map(([k, , t]) => `<button type="button" role="tab" class="${S.pageTab[key] === k ? 'on' : ''}" aria-selected="${S.pageTab[key] === k}" data-act="subtab" data-v="${k}">${t}</button>`).join('')}</nav>`);
+  /* 낙찰이후 새 꼴 — 왼쪽 맨 위 전환(진행절차 ⇄ 절차별체크, 임장조사 전환과 같은 꼴) + 오른쪽 큰 제목 */
+  const pw1Cur = () => subParent('postwin', S.pageTab.postwin);
+  const pw1TopHtml = () => `<div class="trip-sw pw1-sw" role="tablist" aria-label="낙찰이후">${SUBTABS.postwin.map(([k, , t]) => `<button type="button" role="tab" class="${pw1Cur() === k ? 'on' : ''}" aria-selected="${pw1Cur() === k}" data-act="subtab" data-v="${k}">${t}</button>`).join('')}</div><h1 class="rgx-h1">낙찰이후</h1>`;
+  function pw1Sw() { document.querySelectorAll('.pw1-sw button').forEach((b) => { const on = b.dataset.v === pw1Cur(); b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }); }
+  function pw1Place() { const h = document.querySelector('#appPageContent .pw-webhead .item-head'); if (h && h.offsetHeight) document.documentElement.style.setProperty('--pw1-hh', `${h.offsetHeight}px`); pw1Sw(); }
   function renderAppPage() {
     const box = $('appPageContent');
     const key = S.route; const tab = S.pageTab[key];
@@ -11018,11 +11067,13 @@ span.cal-day.has { cursor: help; }
        마이페이지로 튕겨 돌아왔다. 사람이 메뉴 · 하위 탭 · 경로 · 뒤로가기로 옮긴 때(S.tabForce)나 탭이 바뀐 때만 보낸다 */
     if (pageUnmount && pageKey === key && box.querySelector(`.app-page[data-k="${key}"]`)) {
       if (S.tabForce || tab !== pageTabSent) { pageTabSent = tab; pageUnmount.setTab(tab); }
+      if (key === 'postwin') pw1Sw();
       S.tabForce = false;
       return;
     }
     closeAppPage();
-    box.innerHTML = `${BOXTAB_PAGES.includes(key) ? cmTabsHtml(key) : ''}<div class="app-page" data-k="${key}" id="appPageMount"></div>`;
+    box.innerHTML = `${BOXTAB_PAGES.includes(key) ? cmTabsHtml(key) : ''}${key === 'postwin' ? pw1TopHtml() : ''}<div class="app-page" data-k="${key}" id="appPageMount"></div>`;
+    if (key === 'postwin') { let t = 0; box.onscroll = () => { box.classList.add('is-scroll'); clearTimeout(t); t = setTimeout(() => box.classList.remove('is-scroll'), 800); }; } else box.onscroll = null;
     pageKey = key; pageTabSent = tab; S.tabForce = false;
     /* 붙이는 도중에 화면을 다시 그리면(hashchange 등) 이 함수가 한 번 더 돌아 새 칸에 또 붙는다.
        그때 바깥 호출이 끝나며 pageUnmount 를 '화면에서 떨어진 옛 앱'으로 덮어쓰면, 하위 탭 신호가
@@ -11311,6 +11362,7 @@ span.cal-day.has { cursor: help; }
     const inside = !!LEAD_IN[r];
     ['leadTrip', 'leadMarket', 'leadAppPage', 'leadInfo'].forEach((id) => { const el = $(id); if (!el) return; const h = id === slot && !inside ? leadLine(text) : ''; if (el.innerHTML !== h) el.innerHTML = h; });
     placeLeadIn(inside ? text : '');
+    if (r === 'postwin') pw1Place();
     /* 지도가 화면에 고정된 판(랭킹지도)은 위 안내 높이만큼 내려 놓는다 — 탭 아래로 옮긴 화면은 0 */
     const ls = slot && !inside && $(slot); document.documentElement.style.setProperty('--lead-h', `${ls && ls.innerHTML ? ls.offsetHeight : 0}px`);
   }
