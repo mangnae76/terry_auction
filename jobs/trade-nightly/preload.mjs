@@ -57,13 +57,15 @@ export const sggCodes = () => {
   return codes.sort((a, b) => first(a) - first(b) || a.localeCompare(b));
 };
 
-const getJson = async (url, headers = {}, tries = 3) => {
+const getJson = async (url, headers = {}, tries = 6) => {   // 초당 제한에 걸리면 쉬었다 다시 — 여섯 번까지
   let last = '';
   for (let i = 0; i < tries; i += 1) {
     try {
       const r = await fetch(url, { headers, signal: AbortSignal.timeout(30000) });
       const t = await r.text();
       if (r.ok) { try { return JSON.parse(t); } catch { last = `JSON 아님 ${t.slice(0, 80)}`; } } else last = `${r.status} ${t.slice(0, 80)}`;
+      // 초당 요청 제한(23)은 하루 한도가 아니다 — 쉬었다 다시(2026-12-06: 이것을 하루 한도로 읽어 52번에서 멈췄다)
+      if (/REQUESTS_PER_SECOND/i.test(t)) { last = '초당 요청 제한'; await sleep(2000 * (i + 1)); continue; }
       if (/LIMITED_NUMBER|SERVICE_KEY_IS_NOT_REGISTERED|SERVICE ACCESS DENIED/i.test(t)) { const e = new Error(t.slice(0, 120)); e.quota = /LIMITED/i.test(t); e.key = !e.quota; throw e; }
     } catch (e) { if (e.quota || e.key) throw e; last = e instanceof Error ? e.message : String(e); }
     await sleep(1500 * (i + 1));
@@ -180,7 +182,7 @@ export const runKapt = async ({ log, serviceKey, budget = 8000, limit = 0 }) => 
       const oldBy = new Map(old.filter((x) => x.t && Date.now() - x.t < 180 * DAY).map((x) => [x.c, x]));
       const items = list.map((r) => ({ ...(oldBy.get(r.c) ?? {}), ...r }));
       const need = items.filter((x) => !x.t);
-      await pool(need, 4, async (x) => {
+      await pool(need, 2, async (x) => {   // 넷씩 부르면 초당 제한에 걸린다 — 둘씩
         if (st.quota || used >= budget) return;
         used += 1;
         try {

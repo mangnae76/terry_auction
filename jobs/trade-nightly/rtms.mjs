@@ -100,6 +100,7 @@ const getPage = async (url, fetchImpl) => {
     try {
       const res = await fetchImpl(url, { headers: { Accept: 'application/json' } });
       const text = await res.text();
+      if (/REQUESTS_PER_SECOND/i.test(text)) throw new Error('초당 요청 제한');   // 23 — 잠깐 쉬고 다시(하루 한도가 아니다, 2026-12-06)
       if (/LIMITED_NUMBER_OF_SERVICE_REQUESTS/i.test(text)) throw new QuotaError('하루 호출 한도 초과');
       if (/SERVICE_KEY_IS_NOT_REGISTERED|SERVICE_ACCESS_DENIED/i.test(text)) throw new QuotaError('이 키로 신청 안 된 API');
       if (res.status === 429 || res.status >= 500) throw new Error(`HTTP ${res.status}`);
