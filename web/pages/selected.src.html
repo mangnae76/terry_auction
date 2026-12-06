@@ -3940,6 +3940,14 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .rg-empty.slim .ic { font-size: 22px; margin: 0; }
 .rg-empty.slim br { display: none; }
 .rg-list { list-style: none; margin: 8px 0 0; padding: 0; }
+/* 수익분석 새 꼴 — 숫자 칸이 많아 오른쪽 자리를 다 쓴다(화면 가운데 맞춤은 하지 않는다). 칸이 좁으면(1000 아래) 입찰정보 · 수익 두 열을 위아래로 쌓아 금액 · 설명이 잘리지 않게 */
+@media (min-width: 1916px) { .rt1.pf1 .rt1-c { width: auto; max-width: 1280px; margin: 0 auto; } }
+.rt1.pf1 .rt1-c { container-type: inline-size; } .rt1.pf1 .rt1-rs { padding-left: 16px; padding-right: 16px; }
+@container (max-width: 1000px) { .rt1.pf1 .bida-grid { grid-template-columns: minmax(0, 1fr) !important; } .rt1.pf1 .bida-kpi .sub { font-size: 12px; letter-spacing: -0.3px; white-space: nowrap; } }
+/* 기일입찰 새 꼴 — 바깥 틀이 .bd-wrap 을 겸한다(누르기 받기). 카드 묶음은 .bd-cards */
+.rt1.bd-wrap { display: block; } .bd-cards { display: grid; gap: 12px; }
+.rt1-box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; } .rt1-box h3 { margin: 0 0 10px; font-size: 16px; font-weight: 800; color: var(--text); }
+.rt1-box .bd-types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; } .rt1-box .bd-types button { min-width: 0; padding: 0 4px; white-space: nowrap; }
 /* 임장조사 전환 [임장경로 | 현장조사] — 시안 그대로: 왼쪽 판 맨 위 흰 상자에 두 칸, 고른 쪽은 남색(2026-12-06 사용자) */
 .trip-sw { position: fixed; left: 18px; top: calc(var(--stick-top) + var(--gnb-h) + 18px); width: 546px; max-width: calc(100vw - 36px); z-index: 6; box-sizing: border-box; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--surface); border-radius: 12px; box-shadow: 0 6px 20px rgba(17, 24, 39, .14); }
 .trip-sw button { height: 36px; border: 0; border-radius: 9px; background: transparent; font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; } .trip-sw button.on { background: #1f2a4d; color: #fff; font-weight: 700; }
@@ -7902,7 +7910,7 @@ span.cal-day.has { cursor: help; }
     if (!page) closeAppPage();
     document.body.classList.toggle('trip-full', trip);
     document.body.classList.toggle('list1-on', S.route === 'list' && !!S.list1);
-    { const on = S.route === 'item' && ((S.itemTab === 'rights' && !!S.rights1) || S.itemTab === 'field'); document.body.classList.toggle('rights1-on', on); document.body.classList.toggle('casecard-on', on); document.body.classList.toggle('field1-on', S.route === 'item' && S.itemTab === 'field'); }
+    { const on = S.route === 'item' && ((S.itemTab === 'rights' && !!S.rights1) || ['field', 'profit', 'bid'].includes(S.itemTab)); document.body.classList.toggle('rights1-on', on); document.body.classList.toggle('casecard-on', on); document.body.classList.toggle('field1-on', S.route === 'item' && S.itemTab === 'field'); }
     if (!(S.route === 'list' && S.list1)) { const fb = $('l1Flt'); if (fb && !fb.hidden) l1FilterPaint(); }   /* 물건목록1 — 화면 통째로(왼쪽 판 · 가운데 물건정보 · 지도) */
     if (home) renderHome(); else if (page) renderAppPage(); else if (info) renderInfo(); else if (reg) renderRegister(); else if (trip) renderTrip(); else if (market) renderMarket(); else if (my) renderMy(); else if (item) renderItem(); else { renderToolbar(); renderContent(); }
     renderFloat();
@@ -8301,7 +8309,8 @@ span.cal-day.has { cursor: help; }
     const kids = [...card.children];
     const heads = kids.filter((c) => c.classList.contains('adp-profit-head-row'));
     const tables = kids.filter((c) => c.classList.contains('adp-profit-table'));
-    if (window.innerWidth < 900 || tables.length < 2) { card.style.cssText = ''; kids.forEach((c) => { c.style.gridColumn = ''; c.style.gridRow = ''; }); return; }
+    const narrow = (() => { const c = el.closest('.rt1-c'); return !!c && c.clientWidth < 1100; })();   /* 새 꼴(사건 카드가 왼쪽) — 오른쪽 칸이 좁으면 표 둘을 위아래로 쌓는다(나란히 두면 금액 · 설명이 잘린다) */
+    if (window.innerWidth < 900 || tables.length < 2 || narrow) { card.style.cssText = ''; kids.forEach((c) => { c.style.gridColumn = ''; c.style.gridRow = ''; }); return; }
     Object.assign(card.style, { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', columnGap: '16px', alignItems: 'start' });
     let row = 1; let after = false;
     kids.forEach((c) => {
@@ -11320,12 +11329,12 @@ span.cal-day.has { cursor: help; }
   const RT1_DOCS = [['매각물건명세서', '법원경매정보', 'https://www.courtauction.go.kr'], ['현황조사서', '법원경매정보', 'https://www.courtauction.go.kr'], ['감정평가서', '법원경매정보', 'https://www.courtauction.go.kr'], ['문건 · 송달내역', '법원경매정보', 'https://www.courtauction.go.kr'], ['등기사항전부증명서', '인터넷등기소', 'https://www.iros.go.kr'], ['건축물대장', '정부24', 'https://www.gov.kr'], ['토지이용계획확인서', '토지이음', 'https://www.eum.go.kr'], ['전입세대열람', '주민센터 방문', '']];
   const rt1On = () => S.route === 'item' && S.itemTab === 'rights' && !!S.rights1;
   const fd1On = () => S.route === 'item' && S.itemTab === 'field';   /* 임장조사 › 현장조사 — 권리분석과 같은 새 꼴(사건 카드 규격 + 가운데 내용) */
-  const caseOn = () => rt1On() || fd1On();
+  const caseOn = () => rt1On() || fd1On() || (S.route === 'item' && (S.itemTab === 'profit' || S.itemTab === 'bid'));   /* 수익분석 · 기일입찰도 같은 새 꼴(2026-12-06) */
   function ihRestore() { const h = $('itemHead'); const home = document.querySelector('#itemView .item-shell > .wrap'); if (h && home && h.parentNode !== home) home.appendChild(h); }   /* 사건 카드를 제자리(위 띠)로 */
   function rt1Place() { const h = $('itemHead'); const sb = document.querySelector('.subtabs'); const de = document.documentElement; if (sb) de.style.setProperty('--rt1-top', `${Math.round(sb.getBoundingClientRect().bottom)}px`); if (h && h.offsetHeight) de.style.setProperty('--rt1-hh', `${h.offsetHeight}px`); }   /* 사건 카드 높이만큼 왼쪽 판을 내린다 */
   function renderAppDetailTab(it, tab) {
     const box = $('itemContent');
-    const v1 = (tab === 'rights' && rt1On()) || tab === 'field';
+    const v1 = (tab === 'rights' && rt1On()) || tab === 'field' || tab === 'profit';
     if (!v1) ihRestore();
     if (!CLOUD.on || !CLOUD.raw.has(it.id)) {
       closeAppDetail();
@@ -11343,8 +11352,8 @@ span.cal-day.has { cursor: help; }
     if (v1) {
       /* 현장조사 — 왼쪽 위에 [임장경로 | 현장조사] 전환, 그 아래 사건 카드(규격), 오른쪽에 현장 카드들(시안 구성) */
       const sw = tab === 'field' ? '<div class="trip-sw" role="tablist" aria-label="임장조사"><button type="button" role="tab" aria-selected="false" data-act="trip-sw" data-v="route">임장경로</button><button type="button" role="tab" class="on" aria-selected="true" data-act="trip-sw" data-v="field">현장조사</button></div>' : '';
-      box.innerHTML = `<div class="rt1 ${tab === 'field' ? 'fd1' : ''}">${sw}
-        <div class="rt1-r"><div class="rt1-rs"><div class="rt1-c"><h1 class="rgx-h1">${tab === 'field' ? '현장조사' : '권리분석'}</h1>${tab === 'rights' ? rtTopHtml() : ''}<div class="app-detail tab-${tab}" id="appDetailMount"></div>${tab === 'field' ? '<div class="fld-next"><button type="button" data-act="subtab" data-v="profit">임장조사 후 수익분석 다시쓰기 →</button></div>' : ''}</div></div></div>
+      box.innerHTML = `<div class="rt1 ${tab === 'field' ? 'fd1' : tab === 'profit' ? 'pf1' : ''}">${sw}
+        <div class="rt1-r"><div class="rt1-rs"><div class="rt1-c"><h1 class="rgx-h1">${tab === 'field' ? '현장조사' : tab === 'profit' ? '수익분석' : '권리분석'}</h1>${tab === 'rights' ? rtTopHtml() : ''}<div class="app-detail tab-${tab}" id="appDetailMount"></div>${tab === 'field' ? '<div class="fld-next"><button type="button" data-act="subtab" data-v="profit">임장조사 후 수익분석 다시쓰기 →</button></div>' : ''}</div></div></div>
       </div>`;
       rt1Place(); requestAnimationFrame(rt1Place); setTimeout(rt1Place, 400);
       box.querySelectorAll('.rt1-ls, .rt1-rs').forEach((el) => { let t = 0; el.addEventListener('scroll', () => { el.classList.add('is-scroll'); clearTimeout(t); t = setTimeout(() => el.classList.remove('is-scroll'), 800); }, { passive: true }); });
@@ -11522,9 +11531,10 @@ span.cal-day.has { cursor: help; }
     const dateTxt = v.dY ? `${v.dY}.${String(v.dM).padStart(2, '0')}.${String(v.dD).padStart(2, '0')}` : '매각기일 없음';
     const caseTxt = v.caseno ? `${v.yyyy}타경${v.caseno}` : (a.caseNumber || '사건번호 없음');
     const kpi = (cls, k, b, s) => `<div class="bd-kpi ${cls}"><span class="k">${k}</span><b>${b}</b><span class="s">${s}</span></div>`;
-    box.innerHTML = `<div class="bd-wrap">
+    /* 새 꼴(2026-12-06 시안) — 사건 카드(규격) 아래 왼쪽 판에 입찰유형, 오른쪽 가운데에 카드들. 누르기는 바깥 틀(.bd-wrap)이 한꺼번에 받는다 */
+    const types = `<div class="bd-types" role="radiogroup" aria-label="입찰 유형">${BID_TYPES.map(([k, n]) => `<button type="button" role="radio" aria-checked="${k === t}" class="${k === t ? 'on' : ''}" data-bdt="${k}">${n}</button>`).join('')}</div>`;
+    box.innerHTML = `<div class="rt1 bd1 bd-wrap"><aside class="rt1-l" aria-label="입찰유형"><div class="rt1-ls"><section class="rt1-box"><h3>입찰유형</h3>${types}</section></div></aside><div class="rt1-r"><div class="rt1-rs"><div class="rt1-c"><h1 class="rgx-h1">기일입찰</h1><div class="bd-cards">
       ${itCard('gavel', '이 물건 입찰', `
-        <div class="bd-types" role="radiogroup" aria-label="입찰 유형"><span class="tl">입찰유형</span>${BID_TYPES.map(([k, n]) => `<button type="button" role="radio" aria-checked="${k === t}" class="${k === t ? 'on' : ''}" data-bdt="${k}">${n}</button>`).join('')}</div>
         <div class="bd-hero">
           ${kpi('', '매각기일 · 법원', esc(dateTxt), esc([v.courtFull, a.courtDept].filter(Boolean).join(' · ') || '-'))}
           ${kpi('', '사건번호 · 물건번호', esc(caseTxt), v.item ? `물건번호 ${esc(v.item)}` : '물건번호 없음(물건 하나) — 칸 비움')}
@@ -11543,7 +11553,8 @@ span.cal-day.has { cursor: help; }
         </div>`, true)}
       ${itCard('book', '튜토리얼 바로가기', `<p class="bd-sub">콘텐츠 › 매뉴얼 「한 방에 끝내는 입찰서류 작성법」 — 봉투 쓰는 법 · 당일 흐름 · 무효 실수 · 체크리스트</p>
         <div class="bd-tut">${BID_TUT.map(([h, b, s]) => `<a href="${BID_MANUAL}#${h}" target="_blank" rel="noopener"><b>${b}</b><span>${s}</span></a>`).join('')}</div>`, true)}
-    </div>`;
+    </div></div></div></div></div>`;
+    rt1Place(); requestAnimationFrame(rt1Place); setTimeout(rt1Place, 400);
     detailKey = key;
     const wrap = box.querySelector('.bd-wrap');
     wrap.addEventListener('click', (e) => {
