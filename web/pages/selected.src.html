@@ -6849,7 +6849,7 @@ span.cal-day.has { cursor: help; }
   function l1Borrow() { const v = $('l1fView'); const qs = $('l1fQ'); const sr = l1Search(); const d = $('tbDate'); const t = $('tbTools'); if (!v) return; if (qs && sr && sr.parentNode !== qs) qs.appendChild(sr); if (d && d.parentNode !== v) v.appendChild(d); if (t && t.parentNode !== v) v.appendChild(t); const pb = $('pickbar'); const box = $('l1Flt'); if (pb && box && pb.parentNode !== box) box.appendChild(pb); }   /* 아랫줄: 정렬 · 기일(달력) · 보관함 · 휴지통 · 고르기 / 검색 칸은 검색 칩 아래 / 고르기 줄은 상자 맨 아래(카드 바로 위) */
   function l1Return() { const row = document.querySelector('#toolbarShell .tb-row1'); const sr = l1Search(); const d = $('tbDate'); const t = $('tbTools'); if (!row) return; if (d && d.parentNode !== row) row.appendChild(d); if (sr && sr.parentNode !== row) row.appendChild(sr); if (t && t.parentNode !== row) row.appendChild(t); const pb = $('pickbar'); const home = document.querySelector('#toolbarShell > .wrap'); if (pb && home && pb.parentNode !== home) home.appendChild(pb); }   /* 제자리 순서 — 기일 · 검색 · 도구, 고르기 줄은 띠 맨 아래 */
   function l1Fit() { const sb = document.querySelector('.subtabs'); const el = $('l1Flt'); if (!sb || !el) return; const de = document.documentElement;
-    de.style.setProperty('--l1-top', `${Math.round(sb.getBoundingClientRect().bottom)}px`);   /* 틀은 탭 줄 바로 아래부터 */
+    { const gb = document.querySelector('.gnb'); de.style.setProperty('--l1-top', `${Math.round(sb.getClientRects().length ? sb.getBoundingClientRect().bottom : gb ? gb.getBoundingClientRect().bottom : 57)}px`); }   /* 틀은 탭 줄 바로 아래부터(줄을 걷었으면 머리띠 아래부터) */
     de.style.setProperty('--l1-fh', `${Math.round(el.getBoundingClientRect().height)}px`); }   /* 필터 상자 높이 — 그 아래부터 카드 판 */
   function l1FilterPaint() {
     const el = $('l1Flt'); if (!el) return;
@@ -8572,9 +8572,11 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   function regFit() { const sh = document.querySelector('#regContent .rgx'); const cs = $('crumbSlotReg'); const gb = document.querySelector('.gnb'); if (!sh) return; const t = cs && cs.getClientRects().length ? cs.getBoundingClientRect().bottom : gb ? gb.getBoundingClientRect().bottom : 57; sh.style.setProperty('--rgx-top', `${Math.round(t + window.scrollY)}px`); }
   function h1Dock() {
     const h = innerWidth >= 1101 ? [...document.querySelectorAll('h1.rgx-h1')].find((e) => e.getClientRects().length) : null;
-    const on = !!h; const was = document.body.classList.contains('h1dock-on');
-    if (on !== was) { document.body.classList.toggle('h1dock-on', on); try { if (S.route === 'item') rt1Place(); if (S.route === 'register') regFit(); } catch (e) { /* 아직 정의 전 */ } }
-    if (!on) return;
+    /* 물건목록 · 손품조사는 큰 제목이 없지만 흰 줄은 같이 걷는다(2026-12-07 사용자 '없애줘') — 경로 · 저장됨은 이 두 화면에선 보이지 않는다 */
+    const bare = innerWidth >= 1101 && ((S.route === 'list' && !!S.list1) || (S.route === 'item' && S.itemTab === 'survey1'));
+    const on = !!h || bare; const was = document.body.classList.contains('h1dock-on');
+    if (on !== was) { document.body.classList.toggle('h1dock-on', on); try { if (S.route === 'item') rt1Place(); if (S.route === 'register') regFit(); if (S.route === 'list') { l1Fit(); requestAnimationFrame(l1Fit); } window.dispatchEvent(new Event('resize')); } catch (e) { /* 아직 정의 전 */ } }
+    if (!h) return;
     let d = h.querySelector('.h1-dock'); if (!d) { d = document.createElement('span'); d.className = 'h1-dock'; h.appendChild(d); }
     const sm = $(S.route === 'register' ? 'saveMarkReg' : 'saveMark');
     const html = `<nav class="crumbs h1-crumbs" aria-label="경로">${CRUMBS ? CRUMBS.innerHTML.replace(/ id="[^"]*"/g, '') : ''}</nav>${sm && !sm.hidden && sm.textContent ? `<span class="${sm.className} h1-save">${esc(sm.textContent)}</span>` : ''}`;
