@@ -3955,7 +3955,7 @@ body.rights1-on #itemHead { box-shadow: none !important; }   /* 사건 카드 �
 .rt1-ls { height: 100%; overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; } .rt1-ls > * { flex: 0 0 auto; }
 .rt1-ls > .rt-up, .rt1-docs { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); margin: 0; }
 .rt1-ls > .rt-up { padding: 14px 14px 16px; } .rt1-ls > .rt-up > h3 { margin: 0 0 10px; font-size: 16px; font-weight: 800; }
-.rt1-docs { padding: 14px 14px 8px; } .rt1-docs h3 { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 6px; font-size: 16px; font-weight: 800; } .rt1-docs h3 small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.rt1-docs { padding: 14px 14px 8px; } .rt-know .rt1-docs, .rt-res .rt1-docs { border: 0; box-shadow: none; padding: 4px 0 0; } .rt-pretabs { margin-bottom: 14px; } .rt1-docs h3 { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 6px; font-size: 16px; font-weight: 800; } .rt1-docs h3 small { font-size: 12px; font-weight: 400; color: var(--muted); }
 .rt1-docs ol { list-style: none; margin: 0; padding: 0; } .rt1-docs li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; white-space: nowrap; }
 .rt1-docs li i { flex: 0 0 auto; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; background: var(--surface-3); font-style: normal; font-size: 12px; font-weight: 700; color: var(--muted); } .rt1-docs li b { font-weight: 700; } .rt1-docs li a, .rt1-docs li span { margin-left: auto; font-size: 13px; color: #2b6df3; text-decoration: none; } .rt1-docs li span { color: var(--muted); }
 .rt1-r { position: absolute; left: 494px; right: 0; top: 0; bottom: 0; border-left: 1px solid var(--line); } .rt1-rs { height: 100%; overflow-x: hidden; overflow-y: auto; padding: 12px 24px 60px; }   /* 왼쪽 칸과는 세로 선으로 가른다(물건등록1의 왼쪽 영역처럼) */
@@ -11084,7 +11084,8 @@ span.cal-day.has { cursor: help; }
   const RTS = { on: false, stage: '' };
   /* ===== 분석 결과 — 왼쪽 상자 자리에 탭 셋(요약 · 권리·세입자 · 확인할일). 물건의 rightsAi 를 그대로 읽는다(2026-11-05) =====
      예전에 받은 분석(세입자 · 확인할 일 칸이 없던 때)은 그 칸 자리에 '다시 분석하면 채워집니다'를 둔다 */
-  const RT_TABS = [['sum', '요약'], ['rights', '권리·세입자'], ['todo', '확인할일']];
+  const RT_TABS = [['sum', '요약'], ['rights', '권리·세입자'], ['todo', '확인할일'], ['docs', '필수서류']];   /* 필수서류 — 필수 서류 8가지(받는 곳 링크), 2026-12-06 사용자 '확인할일 옆에 탭으로' */
+  const rtDocsHtml = () => `<section class="rt1-docs"><h3>필수 서류 8가지<small>유료 경매지에도 모두 있음</small></h3><ol>${RT1_DOCS.map(([n, w, u], i) => `<li><i class="num">${i + 1}</i><b>${n}</b>${u ? `<a href="${u}" target="_blank" rel="noopener">${w} ↗</a>` : `<span>${w}</span>`}</li>`).join('')}</ol></section>`;
   const RT_TAB_KEY = 'ta.web.rightsTab';
   let rtTab = (() => { try { return localStorage.getItem(RT_TAB_KEY) || 'sum'; } catch (e) { return 'sum'; } })();   /* 고른 탭은 다른 물건 · 새로고침에도 그대로 */
   const rtD = (d) => String(d || '').slice(0, 10).replace(/-/g, '.');
@@ -11112,6 +11113,7 @@ span.cal-day.has { cursor: help; }
     const noReg = !used.some((u) => /등기/.test(u));
     const tabs = `<div class="rr-tabs" role="tablist">${RT_TABS.map(([k, t]) => `<button type="button" role="tab" aria-selected="${rtTab === k}" class="${rtTab === k ? 'on' : ''}" data-act="rt-tab" data-v="${k}">${t}</button>`).join('')}</div>`;
     let body = '';
+    if (rtTab === 'docs') { body = rtDocsHtml(); } else
     if (rtTab === 'rights') {
       const take = rows.filter((r) => r.status === '인수');
       const sums = take.map((r) => rtWon(r.amount));
@@ -11162,7 +11164,9 @@ span.cal-day.has { cursor: help; }
   const rtAiOf = () => { const a = RT.id && CLOUD.raw.get(RT.id); return a && a.rightsAi && a.rightsAi.baseRight ? a.rightsAi : null; };
   const rtKnowHtml = () => {
     if (!RTS.on && rtAiOf()) return rtResultHtml(rtAiOf());
-    if (!RTS.on) return `<h3>이 도구로 알 수 있는 것</h3><ol>${RT_ITEMS.map(([t, d]) => `<li><b>${t}</b><span>${d}</span></li>`).join('')}</ol>${RT_NOT}`;
+    if (!RTS.on) { const dk = rtTab === 'docs';   /* 분석 전에도 필수서류 탭은 볼 수 있게 — 안내 · 필수서류 */
+      const tabs = `<div class="rr-tabs rt-pretabs" role="tablist">${[['sum', '안내'], ['docs', '필수서류']].map(([k, t]) => `<button type="button" role="tab" aria-selected="${dk === (k === 'docs')}" class="${dk === (k === 'docs') ? 'on' : ''}" data-act="rt-tab" data-v="${k}">${t}</button>`).join('')}</div>`;
+      return tabs + (dk ? rtDocsHtml() : `<h3>이 도구로 알 수 있는 것</h3><ol>${RT_ITEMS.map(([t, d]) => `<li><b>${t}</b><span>${d}</span></li>`).join('')}</ol>${RT_NOT}`); }
     const at = Math.max(0, RT_STEPS.findIndex(([, ks]) => ks.includes(RTS.stage)));
     return `<ul class="rt-steps">${RT_STEPS.map(([t], i) => { const c = i < at ? 'done' : i === at ? 'on' : 'wait'; return `<li class="${c}"><i aria-hidden="true">${c === 'done' ? I.check : i + 1}</i><span>${t}</span><em>${c === 'done' ? '완료' : c === 'on' ? '진행 중' : '대기'}</em></li>`; }).join('')}</ul>
         <div class="rt-tip"><b>잠깐, 알고 가세요</b><p>말소기준권리는 '낙찰되면 이 권리부터 아래는 지워지는 선'입니다. 이 권리보다 먼저 전입한 세입자가 있는지가 가장 중요합니다.</p></div>`;
@@ -11326,9 +11330,6 @@ span.cal-day.has { cursor: help; }
     const lead = ITEM_LEAD[tab] ? `<div class="rg-lead it-lead">${ITEM_LEAD[tab].map((t, i) => `<p class="l${i + 1}">${t}</p>`).join('')}</div>` : '';
     if (v1) {
       box.innerHTML = `<div class="rt1">
-        <aside class="rt1-l" aria-label="사건 · 서류 올리기"><div class="rt1-ls">
-          <section class="rt1-docs"><h3>필수 서류 8가지<small>유료 경매지에도 모두 있음</small></h3><ol>${RT1_DOCS.map(([n, w, u], i) => `<li><i class="num">${i + 1}</i><b>${n}</b>${u ? `<a href="${u}" target="_blank" rel="noopener">${w} ↗</a>` : `<span>${w}</span>`}</li>`).join('')}</ol></section>
-        </div></aside>
         <div class="rt1-r"><div class="rt1-rs"><div class="rt1-c"><h1 class="rgx-h1">권리분석</h1>${rtTopHtml()}<div class="app-detail tab-${tab}" id="appDetailMount"></div></div></div></div>
       </div>`;
       rt1Place(); requestAnimationFrame(rt1Place); setTimeout(rt1Place, 400);
