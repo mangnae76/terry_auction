@@ -3991,6 +3991,27 @@ body.rights1-on #itemHead { box-shadow: none !important; }   /* 사건 카드 �
 /* 가운데 상자는 '화면' 가로 정중앙(2026-12-07 사용자 — 왼쪽 판과 상관없이). 왼쪽 판(494)을 피해 화면 한가운데 놓으면 폭이 화면 − 1036 이라, 상자가 664 이상 되는 화면 1700 부터. 그보다 좁으면 남는 자리 가운데 */
 @media (min-width: 1700px) { .rt1-c { --rt1-w: min(1280px, calc(100vw - 1036px)); width: var(--rt1-w); max-width: none; margin: 0 0 0 calc(50vw - 519px - var(--rt1-w) / 2); } .rt1.pf1 .rt1-c { margin-left: calc(50vw - 511px - var(--rt1-w) / 2); }
   html body.post1-on #appPageContent > :is(.rgx-h1, .app-page) { --rt1-w: min(1280px, calc(100vw - 1036px)); width: var(--rt1-w); max-width: none; margin-left: calc(50vw - 519px - var(--rt1-w) / 2) !important; margin-right: 0 !important; } }
+/* 자금관리 새 꼴(2026-12-07) — 낙찰이후와 같은 틀(왼쪽 판 494 · 오른쪽 내용), 왼쪽 메뉴는 규격(.rgx-menu) */
+@media (min-width: 1101px) {
+  html:has(body.fin1-on) { overflow: hidden; }
+  body.fin1-on #appPageView { position: fixed; left: 0; right: 0; top: calc(var(--stick-top) + var(--gnb-h)); bottom: 0; z-index: 1; background: var(--surface); }
+  body.fin1-on #appPageContent { position: absolute; left: 494px; right: 0; top: 0; bottom: 0; width: auto; max-width: none; margin: 0; padding: 12px 24px 60px; overflow-x: hidden; overflow-y: auto; border-left: 1px solid var(--line); background: var(--surface); }
+  body.fin1-on #appPageContent > :is(.rgx-h1, .app-page) { max-width: 1280px; margin-left: auto !important; margin-right: auto !important; }
+  body.fin1-on #appPageContent > .rgx-h1 { margin-top: 12px !important; margin-bottom: 20px !important; }
+  body.fin1-on #appPageContent::-webkit-scrollbar { width: 8px; } body.fin1-on #appPageContent::-webkit-scrollbar-button { display: none; width: 0; height: 0; } body.fin1-on #appPageContent::-webkit-scrollbar-thumb { background: transparent; background-clip: padding-box; } body.fin1-on #appPageContent.is-scroll::-webkit-scrollbar-thumb { background: #cfd6e2; background-clip: padding-box; }
+  body.fin1-on .fin1-l { position: fixed; left: 12px; top: calc(var(--stick-top) + var(--gnb-h) + 12px); bottom: 12px; width: 470px; display: flex; flex-direction: column; gap: 8px; z-index: 2; overflow-y: auto; }
+  body.fin1-on .fin1-l > * { flex: 0 0 auto; } body.fin1-on .fin1-l::-webkit-scrollbar { width: 0; }
+  body.fin1-on .fin1-slot { height: 36px; }
+  /* 앱 화면의 기간 단추 · 낙찰목록/매도목록을 왼쪽 상자 빈칸 자리에 */
+  body.fin1-on #appPageContent th button { white-space: nowrap; }
+  body.fin1-on #appPageContent .fin-period:not(.fin-tabseg) { position: fixed !important; left: var(--f1p-x, 27px) !important; top: var(--f1p-y, 120px) !important; width: var(--f1p-w, 440px) !important; height: 36px; box-sizing: border-box; z-index: 5; display: grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 0 !important; }
+  body.fin1-on #appPageContent .fin-stage-count { position: fixed !important; left: var(--f1o-x, 27px) !important; top: var(--f1o-y, 210px) !important; width: var(--f1o-w, 440px) !important; height: 36px; z-index: 5; display: flex !important; align-items: center; justify-content: flex-start; gap: 8px; margin: 0 !important; }
+  /* 오른쪽 — 단추 줄은 붙박지 않고 내용 위 오른쪽 끝에, 내용 상자는 옅은 선 */
+  body.fin1-on #appPageContent .fin-shell .fin-toolbar { position: static !important; margin: 0 0 12px !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; clip-path: none !important; }
+  body.fin1-on #appPageContent .fin-shell .fin-toolbar::after { display: none !important; }
+  body.fin1-on #appPageContent .fin-shell .fin-body { margin-top: 0 !important; border: 1px solid var(--line) !important; border-radius: 12px; box-shadow: none !important; }
+}
+@media (min-width: 1700px) { html body.fin1-on #appPageContent > :is(.rgx-h1, .app-page) { --rt1-w: min(1280px, calc(100vw - 1036px)); width: var(--rt1-w); max-width: none; margin-left: calc(50vw - 519px - var(--rt1-w) / 2) !important; margin-right: 0 !important; } }
 /* 물건등록 — 왼쪽 메뉴(252)가 좁아 1101 부터 화면 정중앙 */
 @media (min-width: 1101px) { .rgx-r > .rgx-c { --rgx-w: min(1280px, calc(100vw - 552px)); width: var(--rgx-w); max-width: none; margin: 0 0 0 calc(50vw - 276px - var(--rgx-w) / 2); } }   /* 오른쪽 내용은 가운데 최대 1280(물건등록1과 같은 폭) */
 :is(.rt1-ls, .rt1-rs)::-webkit-scrollbar { width: 8px; } :is(.rt1-ls, .rt1-rs)::-webkit-scrollbar-button { display: none; width: 0; height: 0; } :is(.rt1-ls, .rt1-rs)::-webkit-scrollbar-thumb { background: transparent; background-clip: padding-box; } :is(.rt1-ls, .rt1-rs).is-scroll::-webkit-scrollbar-thumb { background: #cfd6e2; background-clip: padding-box; }
@@ -4138,6 +4159,8 @@ ight: 45vh; }   /* 마지막 상자도 위 끝까지 올라오게 */ .l1x-mb .ca
 .rgx-c { max-width: 1280px; margin: 0 auto; display: grid; gap: 12px; min-width: 0; } .rgx-c > * { margin: 0 !important; min-width: 0; }
 .rgx-c > .rg-results { box-shadow: 0 1px 3px rgba(15,23,42,.08); } .rgx-c .mn-fold { cursor: default; pointer-events: none; } .rgx-c .mn-fold .mn-chev, .rgx-c .mn-fold .mn-more { display: none; }
 .rgx-menu { display: flex; flex-direction: column; gap: 4px; padding: 14px 10px; background: var(--surface); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); }
+/* 세로 간격 — 참고한 화면과 같게: 작은 제목 → 첫 항목 40, 항목끼리 46, 묶음 사이(마지막 항목 → 다음 제목) 91(글자 윗선 기준) */
+.rgx-menu .rgx-mt { margin-bottom: 8px; } .rgx-menu .rgx-mt:not(:first-child) { margin-top: 53px !important; }
 .rgx-mt { margin: 0 8px 4px; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--muted); }
 .rgx-menu button { display: flex; align-items: center; gap: 16px; height: 42px; padding: 8px; border: 0; border-radius: 10px; background: none; color: var(--text); font-size: 18px; font-weight: 600; line-height: 26px; text-align: left; white-space: nowrap; cursor: pointer; }   /* 메뉴 글자 18 · 600, 작은 제목 14 · 600, 줄 높이 42 — 참고한 화면과 같은 값 */
 .rgx-menu button svg { width: 24px; height: 24px; flex: 0 0 auto; color: var(--muted); } .rgx-menu button .plan-tag { margin-left: auto; }
@@ -7474,7 +7497,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         <span class="badge s-${r.rowStatus}">${r.rowStatus}</span>
       </li>`;
     /* 결과 상자 — 읽어 온 목록. 이름은 하나다 */
-    const PC = { title: 'AI 자동 파싱', ic: I.spark, tip: '경매 문서(PDF · 이미지)를 올리면 AI가 물건목록에 분석 정리합니다', drop: '파일을 드래그하거나 박스를 클릭하여 업로드하면 <br>여기에 미리보기가 표시됩니다.' };
+    const PC = { title: 'AI 자동 파싱', ic: I.spark, tip: '',   /* 안내 글은 뺐다(2026-12-07 사용자) */ drop: '파일을 드래그하거나 박스를 클릭하여 업로드하면 <br>여기에 미리보기가 표시됩니다.' };
     // 다음에 다시 그릴 때 '목록이 이미 펼쳐져 있었는지' 를 알아야 애니메이션을 끌 수 있다
     R.popShown = S.pop === 'folders';
     /* 물건등록(예전 꼴 — 비교 · 백업용으로 그대로 둔다) / 물건등록1(새 꼴 — 손품조사1처럼 왼쪽 판 + 오른쪽 표). 로직은 하나, 틀만 둘(2026-12-06) */
@@ -7942,7 +7965,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     syncCrumb();
     /* 자금관리는 마이페이지 아래 — 위 탭 줄은 마이페이지 그대로(자금관리에 불), 자금관리 다섯 탭은 화면 안 박스 탭(3단) */
     /* 커뮤니티(공지 · 오류및제안)는 위 메뉴가 머리 오른쪽 끝 '공지'라 하위 탭이 경로와 겹쳤다 — 위 띠 대신 본문 맨 위 박스형 탭으로(2026-11-05) */
-    const tabs = BOXTAB_PAGES.includes(S.route) || S.route === 'postwin' ? null : SUBTABS[S.route]; const bar = $('subTabs');   /* 낙찰이후는 새 꼴 — 진행절차 ⇄ 절차별체크는 왼쪽 전환으로(2026-12-06) */
+    const tabs = BOXTAB_PAGES.includes(S.route) || S.route === 'postwin' || S.route === 'finance' ? null : SUBTABS[S.route]; const bar = $('subTabs');   /* 낙찰이후는 새 꼴 — 진행절차 ⇄ 절차별체크는 왼쪽 전환으로(2026-12-06) */
     bar.hidden = !tabs; document.body.classList.toggle('has-subtabs', !!tabs);
     const cur = S.route === 'list' ? (S.list1 ? 'cards1' : 'cards') : S.route === 'market' ? S.marketTab : APP_PAGE_NAMES[S.route] ? subParent(S.route, S.pageTab[S.route]) : (S.itemTab === 'rights' && S.rights1 ? 'rights1' : S.itemTab);
     /* 'hide' 탭(마이페이지 › 알림)은 평소엔 줄에 세우지 않는다(종 아이콘 · 내 정보 카드로 들어간다).
@@ -7981,7 +8004,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (!page) closeAppPage();
     document.body.classList.toggle('trip-full', trip);
     document.body.classList.toggle('list1-on', S.route === 'list' && !!S.list1);
-    { const on = S.route === 'item' && ((S.itemTab === 'rights' && !!S.rights1) || ['field', 'profit', 'bid'].includes(S.itemTab)); document.body.classList.toggle('rights1-on', on); document.body.classList.toggle('casecard-on', on); document.body.classList.toggle('field1-on', S.route === 'item' && S.itemTab === 'field'); document.body.classList.toggle('post1-on', S.route === 'postwin'); }
+    { const on = S.route === 'item' && ((S.itemTab === 'rights' && !!S.rights1) || ['field', 'profit', 'bid'].includes(S.itemTab)); document.body.classList.toggle('rights1-on', on); document.body.classList.toggle('casecard-on', on); document.body.classList.toggle('field1-on', S.route === 'item' && S.itemTab === 'field'); document.body.classList.toggle('post1-on', S.route === 'postwin'); document.body.classList.toggle('fin1-on', S.route === 'finance'); }
     if (!(S.route === 'list' && S.list1)) { const fb = $('l1Flt'); if (fb && !fb.hidden) l1FilterPaint(); }   /* 물건목록1 — 화면 통째로(왼쪽 판 · 가운데 물건정보 · 지도) */
     if (home) renderHome(); else if (page) renderAppPage(); else if (info) renderInfo(); else if (reg) renderRegister(); else if (trip) renderTrip(); else if (market) renderMarket(); else if (my) renderMy(); else if (item) renderItem(); else { renderToolbar(); renderContent(); }
     renderFloat();
@@ -11071,6 +11094,17 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   /* 공지 · 게시판 — 본문 맨 위 박스형 탭(탭이 하나뿐인 공지는 탭 줄 없이) */
   const cmTabsHtml = (key) => (SUBTABS[key].length < 2 ? '' : `<nav class="cm-tabs" id="cmTabs" role="tablist" aria-label="${APP_PAGE_NAMES[key]}">${SUBTABS[key].map(([k, , t]) => `<button type="button" role="tab" class="${S.pageTab[key] === k ? 'on' : ''}" aria-selected="${S.pageTab[key] === k}" data-act="subtab" data-v="${k}">${t}</button>`).join('')}</nav>`);
   /* 낙찰이후 새 꼴 — 왼쪽 맨 위 전환(진행절차 ⇄ 절차별체크, 임장조사 전환과 같은 꼴) + 오른쪽 큰 제목 */
+  /* 자금관리 새 꼴(2026-12-07) — 왼쪽: 기간 · 물건 상자 + 메뉴(자금입출금 · 필요경비 · 사업경비 · 세금신고), 오른쪽: 큰 제목 + 내용. 기간 단추 · 낙찰목록/매도목록은 앱 화면의 것을 제자리(왼쪽 상자의 빈칸)에 겹쳐 놓는다 */
+  const fin1TopHtml = () => `<aside class="fin1-l" id="fin1L"><section class="rt1-box fin1-box" id="fin1P"><h3>기간</h3><div class="fin1-slot" id="fin1Ps"></div></section><section class="rt1-box fin1-box" id="fin1O"><h3>물건</h3><div class="fin1-slot" id="fin1Os"></div></section><nav class="rgx-menu rt1-menu" id="fin1Menu" aria-label="자금관리"><div class="rgx-mt">자금관리</div>${SUBTABS.finance.map(([k, , t]) => `<button type="button" class="${S.pageTab.finance === k ? 'on' : ''}" data-act="subtab" data-v="${k}"><span>${t}</span></button>`).join('')}</nav></aside><h1 class="rgx-h1">자금관리</h1>`;
+  function fin1Place() {
+    const de = document.documentElement; const shown = (e) => !!e && e.getClientRects().length > 0;
+    document.querySelectorAll('#fin1Menu button').forEach((b) => b.classList.toggle('on', b.dataset.v === S.pageTab.finance));
+    [['fin1P', 'fin1Ps', '#appPageMount .fin-period:not(.fin-tabseg)', 'p'], ['fin1O', 'fin1Os', '#appPageMount .fin-stage-count', 'o']].forEach(([boxId, slotId, q, k]) => {
+      const bx = $(boxId), sl = $(slotId); if (!bx || !sl) return; const el = [...document.querySelectorAll(q)].find((e) => e.offsetWidth > 0);
+      if (bx.hidden !== !el) bx.hidden = !el; if (!el) return;
+      const r = sl.getBoundingClientRect(); de.style.setProperty(`--f1${k}-x`, `${Math.round(r.left)}px`); de.style.setProperty(`--f1${k}-y`, `${Math.round(r.top)}px`); de.style.setProperty(`--f1${k}-w`, `${Math.round(r.width)}px`);
+    });
+  }
   const PW1_FLOW = ['진행절차', '명도분석', '세금분석', '필요경비', '사업경비', '매물등록'];
   const PW1_CHAP = [['win', '낙찰당일'], ['dpre', '잔금전'], ['balance', '잔금·등기'], ['evict', '명도'], ['drepair', '인테리어'], ['dsell', '매도'], ['dtax', '세금']];
   /* 지금 켜진 줄 — 진행절차 묶음은 앱 화면의 박스 탭(감춰 둔 .pw-chaptabs)에서 읽는다 */
@@ -11096,13 +11130,13 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
        마이페이지로 튕겨 돌아왔다. 사람이 메뉴 · 하위 탭 · 경로 · 뒤로가기로 옮긴 때(S.tabForce)나 탭이 바뀐 때만 보낸다 */
     if (pageUnmount && pageKey === key && box.querySelector(`.app-page[data-k="${key}"]`)) {
       if (S.tabForce || tab !== pageTabSent) { pageTabSent = tab; pageUnmount.setTab(tab); }
-      if (key === 'postwin') pw1Sw();
+      if (key === 'postwin') pw1Sw(); if (key === 'finance') fin1Place();
       S.tabForce = false;
       return;
     }
     closeAppPage();
-    box.innerHTML = `${BOXTAB_PAGES.includes(key) ? cmTabsHtml(key) : ''}${key === 'postwin' ? pw1TopHtml() : ''}<div class="app-page" data-k="${key}" id="appPageMount"></div>`;
-    if (key === 'postwin') { let t = 0; box.onscroll = () => { box.classList.add('is-scroll'); clearTimeout(t); t = setTimeout(() => box.classList.remove('is-scroll'), 800); }; } else box.onscroll = null;
+    box.innerHTML = `${BOXTAB_PAGES.includes(key) ? cmTabsHtml(key) : ''}${key === 'postwin' ? pw1TopHtml() : key === 'finance' ? fin1TopHtml() : ''}<div class="app-page" data-k="${key}" id="appPageMount"></div>`;
+    if (key === 'postwin' || key === 'finance') { let t = 0; box.onscroll = () => { box.classList.add('is-scroll'); clearTimeout(t); t = setTimeout(() => box.classList.remove('is-scroll'), 800); }; } else box.onscroll = null;
     pageKey = key; pageTabSent = tab; S.tabForce = false;
     /* 붙이는 도중에 화면을 다시 그리면(hashchange 등) 이 함수가 한 번 더 돌아 새 칸에 또 붙는다.
        그때 바깥 호출이 끝나며 pageUnmount 를 '화면에서 떨어진 옛 앱'으로 덮어쓰면, 하위 탭 신호가
@@ -11397,7 +11431,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const inside = !!LEAD_IN[r];
     ['leadTrip', 'leadMarket', 'leadAppPage', 'leadInfo'].forEach((id) => { const el = $(id); if (!el) return; const h = id === slot && !inside ? leadLine(text) : ''; if (el.innerHTML !== h) el.innerHTML = h; });
     placeLeadIn(inside ? text : '');
-    if (r === 'postwin') pw1Place();
+    if (r === 'postwin') pw1Place(); if (r === 'finance') fin1Place();
     /* 지도가 화면에 고정된 판(랭킹지도)은 위 안내 높이만큼 내려 놓는다 — 탭 아래로 옮긴 화면은 0 */
     const ls = slot && !inside && $(slot); document.documentElement.style.setProperty('--lead-h', `${ls && ls.innerHTML ? ls.offsetHeight : 0}px`);
   }
@@ -11413,7 +11447,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (anchor.nextElementSibling !== el) anchor.after(el);
   }
   let leadRaf = 0;
-  const leadMo = new MutationObserver(() => { if (leadRaf || !LEAD_IN[S.route]) return; leadRaf = requestAnimationFrame(() => { leadRaf = 0; try { paintPageLead(); } catch (e) { /* 그만 */ } }); });
+  const leadMo = new MutationObserver(() => { if (leadRaf || !(LEAD_IN[S.route] || S.route === 'finance')) return; leadRaf = requestAnimationFrame(() => { leadRaf = 0; try { paintPageLead(); } catch (e) { /* 그만 */ } }); });
   if ($('appPageContent')) leadMo.observe($('appPageContent'), { childList: true, subtree: true });
   /* 권리분석1(2026-12-06) — 손품조사1 꼴: 왼쪽 판(사건 카드 · 서류 올리기 · 필수 서류 8가지), 오른쪽(결과 · 직접확인 카드들). 내용 · 기능은 권리분석 탭 그대로이고 자리만 다르다 */
   const RT1_DOCS = [['매각물건명세서', '법원경매정보', 'https://www.courtauction.go.kr'], ['현황조사서', '법원경매정보', 'https://www.courtauction.go.kr'], ['감정평가서', '법원경매정보', 'https://www.courtauction.go.kr'], ['문건 · 송달내역', '법원경매정보', 'https://www.courtauction.go.kr'], ['등기사항전부증명서', '인터넷등기소', 'https://www.iros.go.kr'], ['건축물대장', '정부24', 'https://www.gov.kr'], ['토지이용계획확인서', '토지이음', 'https://www.eum.go.kr'], ['전입세대열람', '주민센터 방문', '']];
