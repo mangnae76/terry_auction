@@ -3565,6 +3565,7 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 /* ===== 선정물건 › 기일입찰(2026-11-19) — 시안 artifact ENAi3XYwLu9GHKmdzuRWXu 그대로. 서식 틀(iframe)은 web/forms 본보기 ===== */
 .bd-wrap { display: grid; gap: 12px; }
 .bd-wrap .it-head { display: flex; align-items: center; gap: 12px; }
+.bd-exbtn { margin-left: auto; width: 84px; height: 32px; padding: 0; border: 1px solid #2b6df3; border-radius: 8px; background: #fff; color: #2b6df3; font-size: 14px; font-weight: 700; cursor: pointer; } .bd-exbtn.on { background: #2b6df3; color: #fff; }
 .bd-man { margin-left: auto; font-size: 13px; font-weight: 700; color: #2b6df3; text-decoration: none; white-space: nowrap; }
 .bd-types { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
 .bd-types .tl { font-size: 13px; font-weight: 700; color: var(--muted); margin-right: 4px; }
@@ -4062,12 +4063,12 @@ body.list1-on #toolbarShell > .wrap { max-width: none; width: auto; padding: 0; 
 .l1f-view { display: flex; align-items: center; gap: 6px; padding: 8px 10px; } .l1f-view[hidden] { display: none; }
 .l1f-view #tbDate { flex: 0 0 auto; } .l1f-view #tbDate .chip { padding: 0 9px; } .l1f-sort { flex: 0 0 auto; display: inline-flex; } .l1f-view .tools { margin-left: auto !important; }
 .l1f-q { padding: 10px 12px; } .l1f-q[hidden] { display: none; } .l1f-q .search { display: flex; width: 100%; height: 36px; } .l1f-qi { vertical-align: -3px; margin-right: 4px; } .l1f-view .tools { margin-left: 0; padding-left: 0; gap: 6px; } .l1f-view .cnt-btn { padding: 0 7px; }
-.l1f-body { height: 102px; padding: 10px 12px; display: grid; gap: 6px; align-content: center; overflow-y: auto; } .l1f-body[hidden] { display: none; }
+.l1f-body { height: 102px; padding: 10px 9px; display: grid; gap: 6px; align-content: center; overflow-y: auto; } .l1f-body[hidden] { display: none; }
 .l1f-body.g-stage { grid-template-columns: repeat(5, minmax(0, 1fr)); } .l1f-body.g-type { grid-template-columns: repeat(4, minmax(0, 1fr)); } .l1f-body.g-court { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .l1f-opt, .l1f-opt.step { display: flex; align-items: center; justify-content: center; gap: 3px; min-width: 0; height: 32px; padding: 0 4px; border: 1px solid var(--line-2); border-radius: 16px; background: var(--surface); box-shadow: none; font-size: 12px; font-weight: 400; letter-spacing: -0.4px; white-space: nowrap; cursor: pointer; }
 .l1f-opt { color: var(--text-2); } .l1f-opt.step { color: var(--c); } .l1f-opt i { font-style: normal; font-weight: 700; }
 .l1f-opt.on, .l1f-opt.step.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; }
-.l1f-foot { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--surface-2); border-top: 1px solid var(--line); border-radius: 0 0 12px 12px; } .l1f-foot[hidden] { display: none; }
+.l1f-foot { display: flex; align-items: center; gap: 6px; padding: 8px 9px; background: var(--surface-2); border-top: 1px solid var(--line); border-radius: 0 0 12px 12px; } .l1f-foot[hidden] { display: none; }
 .l1f-sum { flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--muted); } .l1f-sum b { color: var(--text); }
 .l1f-fb { flex: 0 0 68px; height: 32px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); font-size: 13px; color: var(--text); cursor: pointer; }
 html:has(body.list1-on) { overflow: hidden; }
@@ -11586,6 +11587,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       if (h > 40 && Math.abs(f.offsetHeight - h) > 2) f.style.height = `${h}px`;
     } catch (e) { /* 그만 */ }
   }
+  const bidExOn = () => { try { return localStorage.getItem('ta.web.bidEx') === '1'; } catch (e) { return false; } };
   async function bidLoadFrame(it, t) {
     const f = $('bdFrame'); if (!f) return;
     const a = CLOUD.raw.get(it.id); if (!a) return;
@@ -11593,7 +11595,11 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     try {
       const [tpl, me] = await Promise.all([bidTpl(t), bidAcct()]);
       if (!$('bdFrame') || S.itemTab !== 'bid' || S.itemId !== it.id || bidTypeNow() !== t) return;   /* 그새 다른 탭 · 다른 유형 */
-      const html = bidFillTpl(tpl, bidValsOf(a), me);
+      /* 내가 쓸 것만 크게(2026-12-07 사용자 '너무 작아 안 보인다') — 보기(예시)는 '보기' 단추를 눌렀을 때만 옆에 */
+      const html = bidFillTpl(tpl, bidValsOf(a), me)
+        .replace('(window.innerWidth-2)/1732', "(window.innerWidth-2)/(document.documentElement.classList.contains('ex')?1732:868)")
+        .replace('</style>', 'html:not(.ex) .two{grid-template-columns:840px;justify-content:center} html:not(.ex) .two .r{display:none} .two .ch{font-size:15px} .two .ch em.kn{font-size:13px}</style>')
+        .replace('<html lang="ko">', bidExOn() ? '<html lang="ko" class="ex">' : '<html lang="ko">');
       f.onload = () => {
         bidRestore(f); bidFit(f);
         try { const ro = new ResizeObserver(() => bidFit(f)); ro.observe(f.contentDocument.body); f._ro && f._ro.disconnect(); f._ro = ro; } catch (e) { /* 그만 */ }
@@ -11639,7 +11645,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
           <button type="button" data-bda="docx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>채운파일내려받기<small>원본 docx에 값만 · 기일입찰표 · 위임장</small></button>
           <span class="bd-orig">원본양식 <a href="/web/forms/originals/bid-A3360.docx" download="기일입찰표및위임장_A3360.docx">기일입찰표 docx</a> · <a href="/web/forms/originals/bid-A3360.hwp" download="기일입찰표및위임장_A3360.hwp">hwp</a> · <a href="/web/forms/originals/joint-A3364.doc" download="공동입찰신고서및목록_A3364.doc">공동입찰 doc</a> · <a href="/web/forms/originals/joint-A3364.hwp" download="공동입찰신고서및목록_A3364.hwp">hwp</a></span>
           <span class="bd-note">적은 칸은 저장하지 않습니다 — 주민등록번호를 남기지 않으려고, 인쇄 · 내려받을 때만 씁니다</span>
-        </div>`, true)}
+        </div>`, true, `<button type="button" class="bd-exbtn ${bidExOn() ? 'on' : ''}" data-bda="ex" aria-pressed="${bidExOn()}">${bidExOn() ? '보기닫기' : '보기'}</button>`)}
       ${itCard('book', '튜토리얼 바로가기', `<p class="bd-sub">콘텐츠 › 매뉴얼 「한 방에 끝내는 입찰서류 작성법」 — 봉투 쓰는 법 · 당일 흐름 · 무효 실수 · 체크리스트</p>
         <div class="bd-tut">${BID_TUT.map(([h, b, s]) => `<a href="${BID_MANUAL}#${h}" target="_blank" rel="noopener"><b>${b}</b><span>${s}</span></a>`).join('')}</div>`, true)}
     </div></div></div></div></div>`;
@@ -11658,6 +11664,11 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       const act = e.target.closest('[data-bda]');
       if (!act) return;
       const f = $('bdFrame');
+      if (act.dataset.bda === 'ex') {   /* 보기(예시) 펴고 접기 — 고른 것은 이 브라우저에 남긴다 */
+        const on = !bidExOn(); try { localStorage.setItem('ta.web.bidEx', on ? '1' : '0'); } catch (er) { /* 이 창에서만 */ }
+        act.classList.toggle('on', on); act.setAttribute('aria-pressed', String(on)); act.textContent = on ? '보기닫기' : '보기';
+        try { const d = f.contentDocument; d.documentElement.classList.toggle('ex', on); f.contentWindow.dispatchEvent(new Event('resize')); bidFit(f); setTimeout(() => bidFit(f), 200); } catch (er) { /* 그만 */ }
+        return; }
       if (act.dataset.bda === 'print') { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (er) { toast('인쇄 창을 열지 못했습니다.', 'info'); } return; }
       if (act.dataset.bda === 'docx') { bidCollect(f); bidDocx(it, bidTypeNow()).catch(() => toast('파일을 만들지 못했습니다 — 다시 눌러 주세요.', 'info')); }
     });
