@@ -9797,12 +9797,12 @@ span.cal-day.has { cursor: help; }
   const PD_GRPS = [['auto', '자동', 'GitHub가 정해진 시간에 받습니다 · 5분마다 새로 봅니다'], ['todo', '자동화할것', '지금은 손으로 · 준비중 · 신청필요'], ['view', '볼때만', '화면 열 때 그 자리만 받음 · 미리 받지 않음'], ['once', '한번받음', '미리 계산해 둠 · 다시 받지 않음']];
   const PD_SIDO = [['11', '서울'], ['28', '인천'], ['41', '경기']];
   const PD_BLD_ALL = { 11: 467, 28: 258, 41: 2006 };   /* jobs/trade-nightly/bld-dongs.json 시도별 동 수 */
-  const PD = { at: 0, busy: false, run: {}, log: {}, bld: null, trade: null, zone: null, pre: null, err: {} };
+  const PD = { at: 0, busy: false, run: {}, log: {}, bld: null, trade: null, zone: null, pre: null, kapt: null, err: {} };
   const PD_KEY = 'ta.web.public.tab';
-  const PD_TABS = [['trade', '실거래'], ['bld', '건축물대장'], ['zone', '상권']];
+  const PD_TABS = [['trade', '실거래'], ['bld', '건축물대장'], ['kapt', '아파트단지'], ['zone', '상권']];   /* 아파트단지 = K-apt 시군구별 받은 것(2026-12-06 사용자) */
   const PL = {
     tab: (() => { try { const v = localStorage.getItem(PD_KEY); return PD_TABS.some(([k]) => k === v) ? v : 'bld'; } catch (e) { return 'bld'; } })(),
-    q: { trade: '', bld: '', zone: '' }, sort: { trade: { k: 'sido', desc: false }, bld: { k: 'sido', desc: false }, zone: { k: 'sido', desc: false } },
+    q: { trade: '', bld: '', kapt: '', zone: '' }, sort: { trade: { k: 'sido', desc: false }, bld: { k: 'sido', desc: false }, kapt: { k: 'sido', desc: false }, zone: { k: 'sido', desc: false } },
   };
   /* 실거래 시도 — 지역 표(REGION_GROUPS)의 시군구 수 × 최근 37달 × 받는 종류 7(단독 전월세 · 상가는 신청 전, 2026-12-05) */
   const PD_TRADE_KINDS = 7; const PD_TRADE_MONTHS = 37;
@@ -9810,6 +9810,7 @@ span.cal-day.has { cursor: help; }
   const PD_COLS = {
     trade: [['sido', '시도'], ['sgg', '시군구', 'n'], ['got', '받은 묶음', 'n'], ['all', '전체', 'n'], ['pct', '진행률', 'n'], ['st', '상태', 'c']],
     bld: [['sido', '시도'], ['got', '받은 동', 'n'], ['all', '전체', 'n'], ['pct', '진행률', 'n'], ['st', '상태', 'c']],
+    kapt: [['sido', '시도'], ['sggNm', '시군구'], ['n', '단지', 'n'], ['got', '받은 단지', 'n'], ['left', '못 받은 단지', 'n'], ['at', '받은 날', 'n'], ['st', '상태', 'c']],
     zone: [['sido', '시도'], ['file', '저장'], ['n', '상권', 'n'], ['at', '기준']],
   };
   /* GitHub 마지막 실행 하나 — 5분 동안은 이 창에 남긴 것 */
@@ -9834,10 +9835,11 @@ span.cal-day.has { cursor: help; }
     const bld = (async () => { try { if (T && T.bldDongProgress) PD.bld = await T.bldDongProgress(); } catch (e) { PD.bld = null; } })();
     const trade = (async () => { try { if (T && T.tradeMonthProgress) PD.trade = await T.tradeMonthProgress([...new Set(pdTradeSidos().map((x) => x.pre))]); } catch (e) { PD.trade = null; } })();
     const pre = (async () => { try { if (T && T.preloadProgress) PD.pre = await T.preloadProgress(); } catch (e) { PD.pre = null; } })();
+    const kapt = (async () => { try { if (T && T.kaptSggList) PD.kapt = await T.kaptSggList(); } catch (e) { PD.kapt = null; } })();
     /* 상권 — DB(tradeClusters, 매달 GitHub) 먼저 · 없으면 사이트 파일(2026-12-05) */
     const zone = Promise.all(PD_SIDO.map(([sd, nm]) => (T && T.tradeZoneInfo ? T.tradeZoneInfo(sd) : Promise.resolve(null)).catch(() => null)
       .then((x) => ({ sido: nm, sd, file: x && x.src === 'DB' ? 'DB(tradeClusters)' : `trade-clusters-${sd}.json`, n: x ? x.n : null, at: (x && x.at) || '-' })))).then((rows) => { PD.zone = rows; });
-    Promise.all([...jobs, bld, trade, zone, pre]).finally(() => { PD.busy = false; pdPaint(); });
+    Promise.all([...jobs, bld, trade, zone, pre, kapt]).finally(() => { PD.busy = false; pdPaint(); });
   }
   const pdKst = (iso) => (iso ? agIso(new Date(iso).getTime() + 9 * 3600000 + new Date().getTimezoneOffset() * 60000) : '');   /* 한국 날짜 */
   /* 실행 기록 마지막 줄 — 'HH:MM:SS ' 떼고, 끝 · 멈춤 줄을 먼저 */
@@ -9974,11 +9976,20 @@ span.cal-day.has { cursor: help; }
       const done = !!(PD.bld.state && PD.bld.state.fullDone);
       return PD_SIDO.map(([sd, nm], i) => { const got = PD.bld.got[sd] || 0; const all = PD_BLD_ALL[sd]; return { sido: nm, ord: i, got, all, pct: Math.min(100, Math.floor((got / all) * 100)), st: got >= all || done ? '완료' : got ? '받는중' : '아직' }; });
     }
+    if (tab === 'kapt') {
+      if (!PD.kapt) return [];
+      /* 시군구 표 순서대로 — 받은 곳은 단지 수 · 값까지 받은 단지 · 못 받은 단지, 안 받은 곳은 '아직' */
+      const G = (CLOUD.T && CLOUD.T.REGION_GROUPS) || []; const seen = new Set(); const rows = [];
+      G.forEach((g) => g.districts.forEach((d) => { const c = String(d.lawdCode || ''); if (!c || seen.has(c)) return; seen.add(c); const x = PD.kapt[c];
+        rows.push(x ? { sido: g.sido, sggNm: d.label, ord: rows.length, n: x.n == null ? '-' : x.n, got: x.got == null ? '-' : x.got, left: x.n == null || x.got == null ? '-' : x.n - x.got, at: x.at ? agYmd(pdKst(x.at)) : '-', st: x.done ? '완료' : '덜받음' }
+          : { sido: g.sido, sggNm: d.label, ord: rows.length, n: '-', got: '-', left: '-', at: '-', st: '아직' }); }));
+      return rows;
+    }
     if (tab === 'zone') return (PD.zone || []).map((r, i) => ({ ...r, ord: i, n: r.n == null ? 0 : r.n }));
     return [];
   }
   function pdCell(tab, k, r) {
-    if (k === 'st') return `<span class="dc-tag ${r.st === '완료' ? 'ok' : r.st === '받는중' ? 'run' : 'wait'}">${r.st}</span>`;
+    if (k === 'st') return `<span class="dc-tag ${r.st === '완료' ? 'ok' : r.st === '받는중' || r.st === '덜받음' ? 'run' : 'wait'}">${r.st}</span>`;
     if (k === 'pct') return `${r.pct}%`;
     if (typeof r[k] === 'number') return r[k].toLocaleString('ko-KR');
     return esc(r[k] == null || r[k] === '' ? '-' : String(r[k]));
@@ -9998,6 +10009,7 @@ span.cal-day.has { cursor: help; }
     const st = PD.bld && PD.bld.state;
     const sum = tab === 'bld' ? (st && st.fullDone ? `전체 받기 끝 · 바뀐 것 ${st.lastDelta ? agYmd(`${st.lastDelta.slice(0, 4)}-${st.lastDelta.slice(4, 6)}-${st.lastDelta.slice(6, 8)}`) : '-'}` : '전체 받는 중 · 하루 호출 한도로 나눠 받음')
       : tab === 'zone' ? 'DB 먼저 · 없으면 사이트 파일 · 시도별'
+      : tab === 'kapt' ? (() => { const v = Object.values(PD.kapt || {}); const all = pdRows('kapt').length; return `시군구 ${all.toLocaleString('ko-KR')}곳 중 완료 ${v.filter((x) => x.done).length.toLocaleString('ko-KR')} · 덜받음 ${v.filter((x) => !x.done).length.toLocaleString('ko-KR')} · 하루 호출 한도로 나눠 받음`; })()
       : tab === 'trade' ? `시군구 × 최근 ${PD_TRADE_MONTHS}달 × ${PD_TRADE_KINDS}종 · 매월 1일 새벽 · 단독 전월세 · 상가는 신청 전` : '';
     if (!cols) {
       return `<section class="dc-tabbox" aria-label="수집목록">${tabs}<div class="dc-card dc-list"><div class="cl-top"><h2 class="dc-h">수집목록<small>세부 목록은 다음에</small></h2></div>`

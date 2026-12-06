@@ -60,3 +60,19 @@ export const preloadProgress = async (): Promise<{ kapt: number | null; zone: nu
   ]);
   return { kapt: k.error ? null : Number(k.count) || 0, zone: z.error ? null : Number(z.count) || 0 };
 };
+
+/** 공공데이터 수집목록 '아파트단지' 탭(2026-12-06 사용자 '뭘 받고 뭘 못 받았는지') — 시군구마다 단지 수 · 값까지 받은 단지 · 다 받았는지 · 받은 때.
+ *  단지 수를 적어 두기 전(12-06 이전)에 받은 묶음은 그 묶음만 한 번 읽어 센다 */
+export const kaptSggList = async (): Promise<Record<string, { done: boolean; n: number | null; got: number | null; at: string }> | null> => {
+  const sb = await getSupabase(); if (!sb) return null;
+  const { data, error } = await sb.from('cache_docs').select('id, updated_at, done:payload->done, n:payload->n, got:payload->got').eq('collection', 'kaptSgg').limit(1000);
+  if (error || !data) return null;
+  const out: Record<string, { done: boolean; n: number | null; got: number | null; at: string }> = {};
+  for (const r of data as unknown as { id: string; updated_at: string; done: unknown; n: unknown; got: unknown }[]) out[r.id] = { done: r.done === true, n: r.n == null ? null : Number(r.n), got: r.got == null ? null : Number(r.got), at: String(r.updated_at || '') };
+  const old = Object.keys(out).filter((id) => out[id].n == null).slice(0, 12);
+  if (old.length) {
+    const { data: d2 } = await sb.from('cache_docs').select('id, items:payload->items').eq('collection', 'kaptSgg').in('id', old);
+    for (const r of (d2 ?? []) as unknown as { id: string; items: { t?: number }[] | null }[]) { const xs = Array.isArray(r.items) ? r.items : []; out[r.id].n = xs.length; out[r.id].got = xs.filter((x) => x && x.t).length; }
+  }
+  return out;
+};

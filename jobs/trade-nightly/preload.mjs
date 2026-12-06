@@ -174,7 +174,7 @@ export const runKapt = async ({ log, serviceKey, budget = 8000, limit = 0 }) => 
       const lj = await call(KAPT_LIST, { sigunguCode: c, pageNo: '1', numOfRows: '2000' }); st.calls += 1;
       const list = asList(lj?.response?.body?.items?.item ?? lj?.response?.body?.items)
         .map((r) => ({ c: String(r.kaptCode ?? ''), n: String(r.kaptName ?? ''), as3: String(r.as3 ?? '') })).filter((r) => r.c);
-      if (!list.length) { await sbPut('kaptSgg', c, { done: true, items: [] }); st.saved += 1; continue; }
+      if (!list.length) { await sbPut('kaptSgg', c, { done: true, n: 0, got: 0, items: [] }); st.saved += 1; continue; }
       // 이미 받은 단지 값은 180일 동안 다시 받지 않는다(주차 · 승강기는 거의 안 바뀐다) — 목록만 새로
       const old = saved.has(c) ? (await sbGet(`cache_docs?select=payload&collection=eq.kaptSgg&id=eq.${c}`))[0]?.payload?.items ?? [] : [];
       const oldBy = new Map(old.filter((x) => x.t && Date.now() - x.t < 180 * DAY).map((x) => [x.c, x]));
@@ -192,7 +192,7 @@ export const runKapt = async ({ log, serviceKey, budget = 8000, limit = 0 }) => 
         } catch (e) { if (e.quota) { st.quota = true; log(`K-apt 하루 호출 한도 — ${c}에서 멈춤`); } else st.failed += 1; }
       });
       const done = items.every((x) => x.t);
-      await sbPut('kaptSgg', c, { done, items });
+      await sbPut('kaptSgg', c, { done, n: items.length, got: items.filter((x) => x.t).length, items });   // n 단지 수 · got 값까지 받은 단지 — 공공데이터 수집목록이 이것만 읽는다
       st.saved += 1; st.complexes += items.filter((x) => x.t).length; if (!done) st.partial += 1;
       if (st.saved % 10 === 0) log(`${st.saved}곳 저장 · 단지 ${st.complexes}곳 · 호출 ${st.calls}번`);
     } catch (e) {
