@@ -7331,7 +7331,7 @@ span.cal-day.has { cursor: help; }
       <!-- 자동 등록 — 가져와서 읽는 한 절차 (폴더·PDF 로 가져오고, AI 가 읽어 카드로 정리한다) -->
       <div class="rg-results auto-box ${PAID ? '' : 'locked'}">
       <!-- 제목은 상자 안 맨 위 — AI 자동 파싱 상자와 같은 짜임 -->
-      <div class="rg-head rg-boxhead"><h2>${I.spark}자동등록<span class="plan-tag plus">PRO</span></h2></div>
+      <div class="rg-head rg-boxhead"><h2>${I.spark}자동등록</h2></div>
       <!-- AI 자동 분석 · 구글 드라이브 연동을 선 상자 하나로 묶는다 -->
       <div class="rg-inbox">
       <!-- ① 어떻게 읽을까 — 규칙으로 못 읽은 칸을 AI 가 채운다 -->
@@ -7445,7 +7445,7 @@ span.cal-day.has { cursor: help; }
       </nav>
       <div class="rgx-r"><div class="rgx-c">
       <h1 class="rgx-h1">물건등록</h1>
-      <div class="rgx-tabs" role="tablist" aria-label="등록 방법">${[['auto', '자동등록', '<span class="plan-tag plus">PRO</span>'], ['manual', '직접입력', '']].map(([k, t, tag]) => `<button type="button" role="tab" class="${rMenu === k ? 'on' : ''}" aria-selected="${rMenu === k}" data-act="rg-menu" data-v="${k}">${t}${tag}</button>`).join('')}</div>
+      <div class="rgx-tabs" role="tablist" aria-label="등록 방법">${[['auto', '자동등록', '']   /* PRO 칩은 뺐다(2026-12-06 사용자) — 다시 넣을 땐 <span class="plan-tag plus">PRO</span> */, ['manual', '직접입력', '']].map(([k, t, tag]) => `<button type="button" role="tab" class="${rMenu === k ? 'on' : ''}" aria-selected="${rMenu === k}" data-act="rg-menu" data-v="${k}">${t}${tag}</button>`).join('')}</div>
       ${rMenu === 'auto' ? autoBox : `
       <!-- 직접입력 — 제목은 상자 안. 제목 줄을 누르면 칸이 펼쳐진다 -->
       <section class="rg-results manual ${true ? '' : 'folded'}" id="rgSecManual">
