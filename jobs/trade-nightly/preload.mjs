@@ -65,8 +65,8 @@ const getJson = async (url, headers = {}, tries = 6) => {   // 초당 제한에 
       const t = await r.text();
       // 오류 검사가 먼저다 — 오류도 JSON 꼴로 와서, 먼저 돌려주면 빈 목록으로 읽힌다(2026-12-06 252곳이 '단지 0곳'으로 저장된 사고)
       // 초당 요청 제한(23)은 하루 한도가 아니다 — 쉬었다 다시
-      if (/REQUESTS_PER_SECOND/i.test(t)) { last = '초당 요청 제한'; await sleep(2000 * (i + 1)); continue; }
-      if (/LIMITED_NUMBER|SERVICE_KEY_IS_NOT_REGISTERED|SERVICE ACCESS DENIED/i.test(t)) { const e = new Error(t.slice(0, 120)); e.quota = /LIMITED/i.test(t); e.key = !e.quota; throw e; }
+      if (/REQUESTS[_ ]PER[_ ]SECOND/i.test(t)) { last = '초당 요청 제한'; await sleep(2000 * (i + 1)); continue; }
+      if (/LIMITED[_ ]NUMBER|SERVICE[_ ]KEY[_ ]IS[_ ]NOT[_ ]REGISTERED|SERVICE[_ ]ACCESS[_ ]DENIED/i.test(t)) { const e = new Error(t.slice(0, 120)); e.quota = /LIMITED/i.test(t); e.key = !e.quota; throw e; }
       if (/OpenAPI_ServiceResponse|cmmMsgHeader/.test(t)) { last = `공공데이터 오류 ${t.replace(/\s+/g, ' ').slice(0, 100)}`; await sleep(1500 * (i + 1)); continue; }
       if (r.ok) { try { return JSON.parse(t); } catch { last = `JSON 아님 ${t.slice(0, 80)}`; } } else last = `${r.status} ${t.slice(0, 80)}`;
     } catch (e) { if (e.quota || e.key) throw e; last = e instanceof Error ? e.message : String(e); }
@@ -192,7 +192,10 @@ export const runKapt = async ({ log, serviceKey, budget = 8000, limit = 0 }) => 
           const [b, d] = await Promise.all([call(KAPT_BASIS, { kaptCode: x.c }), call(KAPT_DETAIL, { kaptCode: x.c })]);
           st.calls += 2;
           const bi = b?.response?.body?.item ?? {}; const di = d?.response?.body?.item ?? {};
-          if (!bi.kaptCode && !di.kaptCode) return;   // 빈 답 — 받지 못한 것으로(화면이 그때 직접 받는다)
+          // 하루 한도(22)가 표준 헤더 꼴로 오면 여기서 잡는다 — 못 잡으면 예산이 끝날 때까지 헛되이 부른다
+          if ([b, d].some((r) => String(r?.response?.header?.resultCode ?? '') === '22')) { const e = new Error('하루 호출 한도'); e.quota = true; throw e; }
+          // 기본 · 상세 둘 다 온 단지만 '받음'으로 적는다 — 한쪽만 오면 주차 · 승강기(또는 세대수)가 0 으로 180일 굳는다(2026-12-06 점검)
+          if (!bi.kaptCode || !di.kaptCode) return;   // 못 받은 것으로 — 다음 실행 때 다시(화면은 그때 직접 받는다)
           Object.assign(x, { addr: String(bi.kaptAddr ?? ''), hh: num(bi.kaptdaCnt) || num(bi.hoCnt), use: String(bi.kaptUsedate ?? ''), pu: num(di.kaptdPcnt), pd: num(di.kaptdPcntu), ev: num(di.kaptdEcnt), t: Date.now() });
         } catch (e) { if (e.quota) { st.quota = true; log(`K-apt 하루 호출 한도 — ${c}에서 멈춤`); } else st.failed += 1; }
       });
