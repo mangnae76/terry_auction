@@ -7643,7 +7643,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       </section>
 `}
       ${R.loading || R.banner ? `<div class="rg-banner" role="status">${R.loading ? '<span class="rg-dot"></span><span class="rg-dot"></span><span class="rg-dot"></span>' : ''}<span>${esc(R.loading ? `${R.loadingLabel}…` : R.banner)}</span>${!R.loading && R.permBtn ? '<button type="button" class="mini edit" data-act="drive-perms" style="margin-left:auto">권한열기</button>' : ''}</div>` : ''}
-      <section class="rg-results" id="rgDrop" aria-label="${PC.title}">
+      <section class="rg-results" id="rgDrop" aria-label="${PC.title}"${rMenu === 'manual' ? ' hidden' : ''}>   <!-- 직접입력에는 AI 자동 파싱 상자를 두지 않는다(2026-12-07 사용자 — 그 기능이 없다) -->
         <div class="rg-head rgx-head"><h2>${PC.ic}${PC.title}</h2><span class="rg-sub">${PC.tip}</span>
           ${R.rows.length ? `<button type="button" class="rg-clear-btn" data-act="rg-clear" aria-label="목록 비우기" data-tip="목록 비우기" data-tip-pos="below">${I.trash}</button>` : ''}
           <button type="button" class="rg-chev ${R.collapsed ? 'up' : ''}" data-act="rg-collapse" aria-expanded="${!R.collapsed}" aria-label="결과 접기">${I.chevDown}</button></div>
