@@ -3940,17 +3940,17 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .rgx-c { max-width: 1280px; margin: 0 auto; display: grid; gap: 12px; min-width: 0; } .rgx-c > * { margin: 0 !important; min-width: 0; }
 .rgx-c > .rg-results { box-shadow: 0 1px 3px rgba(15,23,42,.08); } .rgx-c .mn-fold { cursor: default; pointer-events: none; } .rgx-c .mn-fold .mn-chev, .rgx-c .mn-fold .mn-more { display: none; }
 .rgx-menu { display: flex; flex-direction: column; gap: 4px; padding: 14px 10px; background: var(--surface); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); }
-.rgx-mt { margin: 0 8px 8px; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--muted); }
-.rgx-menu button { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--text); font-size: 18px; font-weight: 600; line-height: 26px; text-align: left; white-space: nowrap; cursor: pointer; }   /* 메뉴 글자 18 · 600, 작은 제목 14 · 600, 줄 높이 42 — 참고한 화면과 같은 값 */
-.rgx-menu button svg { width: 18px; height: 18px; flex: 0 0 auto; color: var(--muted); } .rgx-menu button .plan-tag { margin-left: auto; }
+.rgx-mt { margin: 0 8px 4px; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--muted); }
+.rgx-menu button { display: flex; align-items: center; gap: 16px; height: 42px; padding: 8px; border: 0; border-radius: 10px; background: none; color: var(--text); font-size: 18px; font-weight: 600; line-height: 26px; text-align: left; white-space: nowrap; cursor: pointer; }   /* 메뉴 글자 18 · 600, 작은 제목 14 · 600, 줄 높이 42 — 참고한 화면과 같은 값 */
+.rgx-menu button svg { width: 24px; height: 24px; flex: 0 0 auto; color: var(--muted); } .rgx-menu button .plan-tag { margin-left: auto; }
 .rgx-menu button:hover { background: var(--surface-3); } .rgx-menu button.on { background: #eaf1ff; color: #2b6df3; } .rgx-menu button.on svg { color: #2b6df3; }
 @media (max-width: 1100px) { .rgx { grid-template-columns: minmax(0, 1fr); } .rgx-menu { flex-direction: row; } .rgx-mt { display: none; } .rgx-menu button { flex: 1; justify-content: center; } .rgx-menu button .plan-tag { margin-left: 0; } }
 /* 넓은 화면 — 손품조사1 과 같은 꼴: 경로줄 아래를 통째로 쓰고, 왼쪽 판은 화면 왼쪽 끝에 붙어 위아래로 꽉, 오른쪽이 나머지 전부(2026-12-06) */
 @media (min-width: 1101px) {
   .rgx { position: fixed; left: 0; right: 0; top: var(--rgx-top, 100px); bottom: 0; z-index: 1; display: block; background: var(--surface); }   /* 바탕은 통째로 흰색, 상자는 옅은 선으로 가른다 */
-  .rgx-l { position: absolute; left: 0; top: 0; bottom: 0; width: 244px; border-radius: 0; box-shadow: none; border-right: 1px solid var(--line); padding: 16px 12px; }   /* 왼쪽 메뉴는 떠 있는 상자가 아니라 위아래로 긴 영역 */
+  .rgx-l { position: absolute; left: 0; top: 0; bottom: 0; width: 252px; border-radius: 0; box-shadow: none; border-right: 1px solid var(--line); padding: 24px 32px 40px; }   /* 왼쪽 메뉴는 떠 있는 상자가 아니라 위아래로 긴 영역 */
   .rgx-c > .rg-results { box-shadow: none; border: 1px solid var(--line); }
-  .rgx-r { position: absolute; left: 245px; right: 0; top: 0; bottom: 0; overflow-y: auto; padding: 16px 24px 40px; }
+  .rgx-r { position: absolute; left: 252px; right: 0; top: 0; bottom: 0; overflow-y: auto; padding: 16px 24px 40px; }
   html:has(#regView:not([hidden]) .rgx) { overflow: hidden; }   /* 화면 통째로 쓰니 바깥 스크롤은 없다 — 오른쪽 칸만 굴린다 */
 }
 
