@@ -3944,7 +3944,10 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .trip-sw { position: fixed; left: 18px; top: calc(var(--stick-top) + var(--gnb-h) + 18px); width: 546px; max-width: calc(100vw - 36px); z-index: 6; box-sizing: border-box; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--surface); border-radius: 12px; box-shadow: 0 6px 20px rgba(17, 24, 39, .14); }
 .trip-sw button { height: 36px; border: 0; border-radius: 9px; background: transparent; font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; } .trip-sw button.on { background: #1f2a4d; color: #fff; font-weight: 700; }
 .trip-sw.inline { position: static; width: 546px; margin: 0 0 12px; box-shadow: none; border: 1px solid var(--line); }
-#tripView .app-trip .ftp-scroll { top: calc(var(--stick-top) + var(--gnb-h) + 18px + 54px) !important; }   /* 전환 상자(44) + 틈 10 만큼 아래에서 */
+#tripView .app-trip .ftp-scroll { top: calc(var(--stick-top) + var(--gnb-h) + 18px + 54px) !important; }
+/* 현장조사 — 전환 상자는 왼쪽 판 자리(12 · 470) 맨 위, 사건 카드는 그 아래 */
+.rt1.fd1 > .trip-sw { position: absolute; left: 12px; top: 12px; width: 470px; box-shadow: none; border: 1px solid var(--line); }
+body.field1-on #itemHead { top: calc(var(--stick-top) + var(--gnb-h) + var(--subtab-h) + 12px + 54px) !important; }   /* 전환 상자(44) + 틈 10 만큼 아래에서 */
 /* 사건 카드 규격(2026-12-06 사용자 '규격 규칙') — 손품조사1 카드가 기준이고 다른 화면도 같은 카드를 같은 자리에 단다(body.casecard-on).
    손품조사1은 선정물건 핀, 그 밖의 화면은 핀 자리에 뒤로 가기 화살표 */
 body.casecard-on:not(.sonmap-on) #itemHead .ih-tag { cursor: pointer; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23374151' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5 8 12l7 7'/%3E%3C/svg%3E") center / 18px 18px no-repeat !important; }
@@ -3961,6 +3964,7 @@ body.rights1-on #itemHead { box-shadow: none !important; }   /* 사건 카드 �
 .rt1-ls > .rt-up, .rt1-docs { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); margin: 0; }
 .rt1-ls > .rt-up { padding: 14px 14px 16px; } .rt1-ls > .rt-up > h3 { margin: 0 0 10px; font-size: 16px; font-weight: 800; }
 .rt1-docs { padding: 14px 14px 8px; } .rt-know .rt1-docs, .rt-res .rt1-docs { border: 0; box-shadow: none; padding: 4px 0 0; } .rt-pretabs { margin-bottom: 14px; } .rt1-docs h3 { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 6px; font-size: 16px; font-weight: 800; } .rt1-docs h3 small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.rt1-no { flex: 0 0 auto; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; background: var(--surface-3); font-style: normal; font-size: 12px; font-weight: 700; color: var(--muted); } .rr-tag.rt1-go { color: #2b6df3; text-decoration: none; } .rr-tag.rt1-go:hover { text-decoration: underline; }
 .rt1-dl { margin: 0; padding: 0; } .rt1-di { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; white-space: nowrap; }
 .rt1-di i { flex: 0 0 auto; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; background: var(--surface-3); font-style: normal; font-size: 12px; font-weight: 700; color: var(--muted); } .rt1-di b { font-weight: 700; color: var(--text); } .rt1-di a, .rt1-di span { margin-left: auto; font-size: 13px; color: #2b6df3; text-decoration: none; } .rt1-di span { color: var(--muted); }
 .rt1-r { position: absolute; left: 494px; right: 0; top: 0; bottom: 0; border-left: 1px solid var(--line); } .rt1-rs { height: 100%; overflow-x: hidden; overflow-y: auto; padding: 12px 24px 60px; }   /* 왼쪽 칸과는 세로 선으로 가른다(물건등록1의 왼쪽 영역처럼) */
@@ -7898,7 +7902,7 @@ span.cal-day.has { cursor: help; }
     if (!page) closeAppPage();
     document.body.classList.toggle('trip-full', trip);
     document.body.classList.toggle('list1-on', S.route === 'list' && !!S.list1);
-    document.body.classList.toggle('rights1-on', S.route === 'item' && S.itemTab === 'rights' && !!S.rights1); document.body.classList.toggle('casecard-on', S.route === 'item' && S.itemTab === 'rights' && !!S.rights1);
+    { const on = S.route === 'item' && ((S.itemTab === 'rights' && !!S.rights1) || S.itemTab === 'field'); document.body.classList.toggle('rights1-on', on); document.body.classList.toggle('casecard-on', on); document.body.classList.toggle('field1-on', S.route === 'item' && S.itemTab === 'field'); }
     if (!(S.route === 'list' && S.list1)) { const fb = $('l1Flt'); if (fb && !fb.hidden) l1FilterPaint(); }   /* 물건목록1 — 화면 통째로(왼쪽 판 · 가운데 물건정보 · 지도) */
     if (home) renderHome(); else if (page) renderAppPage(); else if (info) renderInfo(); else if (reg) renderRegister(); else if (trip) renderTrip(); else if (market) renderMarket(); else if (my) renderMy(); else if (item) renderItem(); else { renderToolbar(); renderContent(); }
     renderFloat();
@@ -11091,7 +11095,7 @@ span.cal-day.has { cursor: help; }
   /* ===== 분석 결과 — 왼쪽 상자 자리에 탭 셋(요약 · 권리·세입자 · 확인할일). 물건의 rightsAi 를 그대로 읽는다(2026-11-05) =====
      예전에 받은 분석(세입자 · 확인할 일 칸이 없던 때)은 그 칸 자리에 '다시 분석하면 채워집니다'를 둔다 */
   const RT_TABS = [['sum', '요약'], ['rights', '권리·세입자'], ['todo', '확인할일'], ['docs', '필수서류']];   /* 필수서류 — 필수 서류 8가지(받는 곳 링크), 2026-12-06 사용자 '확인할일 옆에 탭으로' */
-  const rtDocsHtml = () => `<section class="rt1-docs"><h3>필수 서류 8가지<small>유료 경매지에도 모두 있음</small></h3><div class="rt1-dl">${RT1_DOCS.map(([n, w, u], i) => `<div class="rt1-di"><i class="num">${i + 1}</i><b>${n}</b>${u ? `<a href="${u}" target="_blank" rel="noopener">${w} ↗</a>` : `<span>${w}</span>`}</div>`).join('')}</div></section>`;   /* 목록은 ol 이 아니라 div — 안내 칸의 번호 목록 꼴(.rt-know ol)과 섞이지 않게 */
+  const rtDocsHtml = () => `<section class="rr-card"><h4>필수 서류 8가지</h4><p class="rr-sub">유료 경매지에도 모두 있음</p><div class="rr-rows">${RT1_DOCS.map(([n, w, u], i) => `<div class="rr-row"><div class="t"><i class="rt1-no num">${i + 1}</i><b>${n}</b>${u ? `<a class="rr-tag rt1-go" href="${u}" target="_blank" rel="noopener">${w} ↗</a>` : `<span class="rr-tag">${w}</span>`}</div></div>`).join('')}</div></section>`;   /* 다른 탭(요약 · 권리·세입자)과 같은 상자 꼴 — rr-card · rr-sub · rr-row 그대로(2026-12-06 사용자 '통일되게') */
   const RT_TAB_KEY = 'ta.web.rightsTab';
   let rtTab = (() => { try { return localStorage.getItem(RT_TAB_KEY) || 'sum'; } catch (e) { return 'sum'; } })();   /* 고른 탭은 다른 물건 · 새로고침에도 그대로 */
   const rtD = (d) => String(d || '').slice(0, 10).replace(/-/g, '.');
@@ -11315,11 +11319,13 @@ span.cal-day.has { cursor: help; }
   /* 권리분석1(2026-12-06) — 손품조사1 꼴: 왼쪽 판(사건 카드 · 서류 올리기 · 필수 서류 8가지), 오른쪽(결과 · 직접확인 카드들). 내용 · 기능은 권리분석 탭 그대로이고 자리만 다르다 */
   const RT1_DOCS = [['매각물건명세서', '법원경매정보', 'https://www.courtauction.go.kr'], ['현황조사서', '법원경매정보', 'https://www.courtauction.go.kr'], ['감정평가서', '법원경매정보', 'https://www.courtauction.go.kr'], ['문건 · 송달내역', '법원경매정보', 'https://www.courtauction.go.kr'], ['등기사항전부증명서', '인터넷등기소', 'https://www.iros.go.kr'], ['건축물대장', '정부24', 'https://www.gov.kr'], ['토지이용계획확인서', '토지이음', 'https://www.eum.go.kr'], ['전입세대열람', '주민센터 방문', '']];
   const rt1On = () => S.route === 'item' && S.itemTab === 'rights' && !!S.rights1;
+  const fd1On = () => S.route === 'item' && S.itemTab === 'field';   /* 임장조사 › 현장조사 — 권리분석과 같은 새 꼴(사건 카드 규격 + 가운데 내용) */
+  const caseOn = () => rt1On() || fd1On();
   function ihRestore() { const h = $('itemHead'); const home = document.querySelector('#itemView .item-shell > .wrap'); if (h && home && h.parentNode !== home) home.appendChild(h); }   /* 사건 카드를 제자리(위 띠)로 */
   function rt1Place() { const h = $('itemHead'); const sb = document.querySelector('.subtabs'); const de = document.documentElement; if (sb) de.style.setProperty('--rt1-top', `${Math.round(sb.getBoundingClientRect().bottom)}px`); if (h && h.offsetHeight) de.style.setProperty('--rt1-hh', `${h.offsetHeight}px`); }   /* 사건 카드 높이만큼 왼쪽 판을 내린다 */
   function renderAppDetailTab(it, tab) {
     const box = $('itemContent');
-    const v1 = tab === 'rights' && rt1On();
+    const v1 = (tab === 'rights' && rt1On()) || tab === 'field';
     if (!v1) ihRestore();
     if (!CLOUD.on || !CLOUD.raw.has(it.id)) {
       closeAppDetail();
@@ -11335,8 +11341,10 @@ span.cal-day.has { cursor: help; }
     if (tab === 'rights') { if (RT.id !== it.id) { RT.fresh = false; RT.msg = ''; } RT.id = it.id; specEnsure(it.id, 'slot'); }   /* 매물명세가 비었으면 마이에게(운영진만, 2026-12-04) */
     const lead = ITEM_LEAD[tab] ? `<div class="rg-lead it-lead">${ITEM_LEAD[tab].map((t, i) => `<p class="l${i + 1}">${t}</p>`).join('')}</div>` : '';
     if (v1) {
-      box.innerHTML = `<div class="rt1">
-        <div class="rt1-r"><div class="rt1-rs"><div class="rt1-c"><h1 class="rgx-h1">권리분석</h1>${rtTopHtml()}<div class="app-detail tab-${tab}" id="appDetailMount"></div></div></div></div>
+      /* 현장조사 — 왼쪽 위에 [임장경로 | 현장조사] 전환, 그 아래 사건 카드(규격), 오른쪽에 현장 카드들(시안 구성) */
+      const sw = tab === 'field' ? '<div class="trip-sw" role="tablist" aria-label="임장조사"><button type="button" role="tab" aria-selected="false" data-act="trip-sw" data-v="route">임장경로</button><button type="button" role="tab" class="on" aria-selected="true" data-act="trip-sw" data-v="field">현장조사</button></div>' : '';
+      box.innerHTML = `<div class="rt1 ${tab === 'field' ? 'fd1' : ''}">${sw}
+        <div class="rt1-r"><div class="rt1-rs"><div class="rt1-c"><h1 class="rgx-h1">${tab === 'field' ? '현장조사' : '권리분석'}</h1>${tab === 'rights' ? rtTopHtml() : ''}<div class="app-detail tab-${tab}" id="appDetailMount"></div>${tab === 'field' ? '<div class="fld-next"><button type="button" data-act="subtab" data-v="profit">임장조사 후 수익분석 다시쓰기 →</button></div>' : ''}</div></div></div>
       </div>`;
       rt1Place(); requestAnimationFrame(rt1Place); setTimeout(rt1Place, 400);
       box.querySelectorAll('.rt1-ls, .rt1-rs').forEach((el) => { let t = 0; el.addEventListener('scroll', () => { el.classList.add('is-scroll'); clearTimeout(t); t = setTimeout(() => el.classList.remove('is-scroll'), 800); }, { passive: true }); });
@@ -11669,7 +11677,7 @@ span.cal-day.has { cursor: help; }
     if (!it && (CLOUD.on ? !CLOUD.synced : (EXPECT_IN && !S.authReady))) { $('itemHead').innerHTML = ''; $('itemContent').innerHTML = '<div class="empty"><b>불러오는 중입니다…</b></div>'; return; }
     if (!it) { $('itemHead').innerHTML = '<div class="ih-top"><button type="button" class="ih-back" data-act="go-list" aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg></button><h1 class="ih-title">물건을 찾을 수 없습니다</h1></div>'; $('itemContent').innerHTML = ''; return; }
     $('itemHead').innerHTML = itemHeadHtml(it);
-    document.body.classList.toggle('rights1-on', rt1On()); document.body.classList.toggle('casecard-on', rt1On());   /* 탭 전환은 render 를 거치지 않는다 — 여기서도 틀 상태를 맞춘다 */
+    document.body.classList.toggle('rights1-on', caseOn()); document.body.classList.toggle('casecard-on', caseOn()); document.body.classList.toggle('field1-on', fd1On());   /* 탭 전환은 render 를 거치지 않는다 — 여기서도 틀 상태를 맞춘다 */
     if (!rt1On()) ihRestore();   /* 권리분석1이 아니면 사건 카드는 위 띠에 */
     try { localStorage.setItem('son.pick', it.id); } catch (e) { /* 그만 */ } /* 물건분석은 마지막으로 연 물건을 본다 */
     /* 손품조사 탭 — 시장분석 › 손품조사와 같은 화면(같은 부품)을 이 물건으로 띄운다. 옛 손품조사 틀(물건상세 카드들)은 웹에서 쓰지 않는다 */
