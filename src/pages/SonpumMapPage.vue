@@ -1676,8 +1676,9 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-d-tabs button:disabled { color: #c3c9d4; cursor: not-allowed; }
 .smp-d-body { padding: 16px 12px; display: flex; flex-direction: column; gap: 12px; }
 /* 칸마다 옅은 상자 — 제목까지 같이 감싼다(물건목록1 물건정보 카드와 같은 꼴, 2026-12-06 사용자). 칸 사이 굵은 띠는 뺐다 */
-.smp-d-body { margin: 8px 8px 0; padding: 14px 12px 16px; border: 1px solid #e3e8f0; border-radius: 10px; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, .05); }
-.smp-d-body.smp-d-end { margin-bottom: 8px; }
+.smp-d-body { margin: 6px 4px 0; padding: 12px 6px 14px; border: 1px solid #e3e8f0; border-radius: 10px; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, .05); }   /* 상자는 판 끝 가까이(4) · 안쪽 6 — 표가 좁아져 글이 삐져나오지 않게(2026-12-06 사용자) */
+.smp-d-body.smp-d-end { margin-bottom: 6px; }
+.smp-d-body > .smp-d-shr { padding: 0 4px; }   /* 제목 줄은 표보다 조금 안쪽 */
 .smp-d-body.smp-d-end { min-height: calc(100% - 41px); box-sizing: border-box; }   /* 마지막 칸도 탭을 누르면 맨 위로 오게 */
 .smp-d-sh { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 800; color: #18213a; white-space: nowrap; }
 .smp-d-shi { flex: none; width: 18px; height: 18px; color: #2a5fbf; }   /* 칸 제목 아이콘 — 물건정보 카드 제목과 같은 꼴(18px · 파랑, 2026-12-06 사용자) */   /* 칸 제목 — 카드 제목 16px */
