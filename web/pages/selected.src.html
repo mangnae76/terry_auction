@@ -1898,36 +1898,36 @@ html.mk-map-lock :is(.foot, .foot-note) { display: none; }
 :root { --gnb-h: 57px; --subtab-h: 43px; --stick-top: env(safe-area-inset-top, 0px); }
 /* 손품조사1(2026-12-03) — 진짜 고정카드(#itemHead)를 왼쪽 판 맨 위 작은 카드로(시안 D안). 단계 · 물건카드 · 보관 · 휴지통 · 별점 · 주소복사는 웹 동작 그대로.
    세 줄: ① 핀 사건번호 · 법원 · 기일 … 보관 · 휴지통  ② 종류 칩 · 매각구분 · 전용 … 단계 · 물건카드  ③ 주소복사 · 주소 … 별점 */
-body.sonmap-on #itemHead { position: fixed !important; left: 12px; top: calc(var(--stick-top) + var(--gnb-h) + var(--subtab-h) + 12px); width: 470px; max-width: none !important; z-index: 860;
+body:is(.sonmap-on, .casecard-on) #itemHead { position: fixed !important; left: 12px; top: calc(var(--stick-top) + var(--gnb-h) + var(--subtab-h) + 12px); width: 470px; max-width: none !important; z-index: 860;
   margin: 0 !important; box-sizing: border-box; padding: 10px 12px !important; background: #fff !important; border: 1px solid #e3e8f0 !important; border-radius: 12px !important; box-shadow: 0 6px 20px rgba(17, 24, 39, .14) !important;
   display: flex !important; flex-wrap: wrap; align-items: center; column-gap: 6px; row-gap: 3px; }
 /* 줄마다 따로 흐른다 — 감춘 뒤로가기 · 접기 단추를 줄바꿈 자리로 쓴다(order) */
-body.sonmap-on #itemHead :is(.ih-top, .ih-prop, .ih-right, .ih-line) { display: contents !important; }
-body.sonmap-on #itemHead :is(.ih-back, .ih-fold) { display: block !important; flex: 0 0 100%; height: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; overflow: hidden; visibility: hidden; }
-body.sonmap-on #itemHead .ih-back { order: 2; }
-body.sonmap-on #itemHead .ih-fold { order: 7; }
-body.sonmap-on #itemHead :is(.ih-title, .ih-court, .ibtn) { order: 1; }
-body.sonmap-on #itemHead .ih-kind { order: 3; } body.sonmap-on #itemHead .ih-sale { order: 4; } body.sonmap-on #itemHead .ih-stage { order: 5; } body.sonmap-on #itemHead .sx-pickanchor { order: 6; }
-body.sonmap-on #itemHead .ih-copy { order: 8; } body.sonmap-on #itemHead .ih-addr { order: 9; } body.sonmap-on #itemHead .ih-stars { order: 10; }
-body.sonmap-on #itemHead .ih-title { margin: 0; display: inline-flex; align-items: center; gap: 3px; font-size: 15px; font-weight: 800; color: #111827; white-space: nowrap; }
-body.sonmap-on #itemHead .ih-tag { width: 18px; height: 22px; font-size: 0 !important; padding: 0 !important; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 32'%3E%3Cpath d='M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z' fill='%23e03131'/%3E%3Ccircle cx='13' cy='12.5' r='4.5' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat !important; border: 0 !important; }
-body.sonmap-on #itemHead :is(.ih-kind, .ih-copy) { height: 22px !important; min-height: 0 !important; min-width: 0 !important; width: 56px !important; box-sizing: border-box !important; justify-content: center !important; padding: 0 4px !important; flex: none; overflow: hidden; white-space: nowrap; font-size: 12px !important; line-height: 22px !important; border-radius: 11px !important; display: inline-flex !important; align-items: center; gap: 3px; }
-body.sonmap-on #itemHead .ih-copy svg { width: 11px !important; height: 11px !important; }
-body.sonmap-on #itemHead :is(.ih-court, .ih-sale, .ih-addr) { flex: 1 1 0; min-width: 0; margin: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-body.sonmap-on #itemHead .ih-court { color: #6b7280; }
+body:is(.sonmap-on, .casecard-on) #itemHead :is(.ih-top, .ih-prop, .ih-right, .ih-line) { display: contents !important; }
+body:is(.sonmap-on, .casecard-on) #itemHead :is(.ih-back, .ih-fold) { display: block !important; flex: 0 0 100%; height: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; overflow: hidden; visibility: hidden; }
+body:is(.sonmap-on, .casecard-on) #itemHead .ih-back { order: 2; }
+body:is(.sonmap-on, .casecard-on) #itemHead .ih-fold { order: 7; }
+body:is(.sonmap-on, .casecard-on) #itemHead :is(.ih-title, .ih-court, .ibtn) { order: 1; }
+body:is(.sonmap-on, .casecard-on) #itemHead .ih-kind { order: 3; } body:is(.sonmap-on, .casecard-on) #itemHead .ih-sale { order: 4; } body:is(.sonmap-on, .casecard-on) #itemHead .ih-stage { order: 5; } body:is(.sonmap-on, .casecard-on) #itemHead .sx-pickanchor { order: 6; }
+body:is(.sonmap-on, .casecard-on) #itemHead .ih-copy { order: 8; } body:is(.sonmap-on, .casecard-on) #itemHead .ih-addr { order: 9; } body:is(.sonmap-on, .casecard-on) #itemHead .ih-stars { order: 10; }
+body:is(.sonmap-on, .casecard-on) #itemHead .ih-title { margin: 0; display: inline-flex; align-items: center; gap: 3px; font-size: 15px; font-weight: 800; color: #111827; white-space: nowrap; }
+body:is(.sonmap-on, .casecard-on) #itemHead .ih-tag { width: 18px; height: 22px; font-size: 0 !important; padding: 0 !important; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 32'%3E%3Cpath d='M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z' fill='%23e03131'/%3E%3Ccircle cx='13' cy='12.5' r='4.5' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat !important; border: 0 !important; }
+body:is(.sonmap-on, .casecard-on) #itemHead :is(.ih-kind, .ih-copy) { height: 22px !important; min-height: 0 !important; min-width: 0 !important; width: 56px !important; box-sizing: border-box !important; justify-content: center !important; padding: 0 4px !important; flex: none; overflow: hidden; white-space: nowrap; font-size: 12px !important; line-height: 22px !important; border-radius: 11px !important; display: inline-flex !important; align-items: center; gap: 3px; }
+body:is(.sonmap-on, .casecard-on) #itemHead .ih-copy svg { width: 11px !important; height: 11px !important; }
+body:is(.sonmap-on, .casecard-on) #itemHead :is(.ih-court, .ih-sale, .ih-addr) { flex: 1 1 0; min-width: 0; margin: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body:is(.sonmap-on, .casecard-on) #itemHead .ih-court { color: #6b7280; }
 .ih-photo { display: none; }   /* 사진 칩 — 손품조사1 고정카드에서도 뺌(2026-12-04 사용자 '사진 아이콘 ×1 지워', 사진은 상세 판 위 사진 칸에) */
-body.sonmap-on #itemHead :is(.ih-dlab, .ih-yr) { display: none; }   /* 좁은 카드 — '12.15(화) D-12' 만(시안) */
-body.sonmap-on #itemHead .ih-court em { color: #2b6df3; font-weight: 800; }
-body.sonmap-on #itemHead .ih-stage { height: 24px !important; width: auto !important; min-width: 0; padding: 0 20px 0 9px !important; font-size: 12px !important; border-width: 1px !important; border-radius: 12px !important; }
-body.sonmap-on #itemHead .ih-stage .caret { right: 7px; font-size: 9px; }
-body.sonmap-on #itemHead .sx-pickbtn { height: 24px !important; min-height: 0 !important; padding: 0 8px !important; font-size: 12px !important; border-radius: 12px !important; gap: 3px; }
-body.sonmap-on #itemHead .sx-pickbtn img { width: 10px !important; height: 10px !important; }
-body.sonmap-on #itemHead .sx-objlist { right: -102px; max-width: none; }   /* 물건카드 목록 — 카드 왼쪽 끝(화면 밖)으로 잘리지 않게 오른쪽으로(12-03 사용자) */
-body.sonmap-on #itemHead .ibtn { width: 22px !important; height: 26px !important; min-width: 0 !important; padding: 0 !important; }
-body.sonmap-on #itemHead .ih-court { font-size: 12px !important; letter-spacing: -.2px; }
-body.sonmap-on #itemHead .ih-title { margin-right: -2px !important; }
-body.sonmap-on #itemHead .ibtn svg { width: 16px !important; height: 16px !important; }
-body.sonmap-on #itemHead .ih-stars { transform: scale(.85); transform-origin: right center; }
+body:is(.sonmap-on, .casecard-on) #itemHead :is(.ih-dlab, .ih-yr) { display: none; }   /* 좁은 카드 — '12.15(화) D-12' 만(시안) */
+body:is(.sonmap-on, .casecard-on) #itemHead .ih-court em { color: #2b6df3; font-weight: 800; }
+body:is(.sonmap-on, .casecard-on) #itemHead .ih-stage { height: 24px !important; width: auto !important; min-width: 0; padding: 0 20px 0 9px !important; font-size: 12px !important; border-width: 1px !important; border-radius: 12px !important; }
+body:is(.sonmap-on, .casecard-on) #itemHead .ih-stage .caret { right: 7px; font-size: 9px; }
+body:is(.sonmap-on, .casecard-on) #itemHead .sx-pickbtn { height: 24px !important; min-height: 0 !important; padding: 0 8px !important; font-size: 12px !important; border-radius: 12px !important; gap: 3px; }
+body:is(.sonmap-on, .casecard-on) #itemHead .sx-pickbtn img { width: 10px !important; height: 10px !important; }
+body:is(.sonmap-on, .casecard-on) #itemHead .sx-objlist { right: -102px; max-width: none; }   /* 물건카드 목록 — 카드 왼쪽 끝(화면 밖)으로 잘리지 않게 오른쪽으로(12-03 사용자) */
+body:is(.sonmap-on, .casecard-on) #itemHead .ibtn { width: 22px !important; height: 26px !important; min-width: 0 !important; padding: 0 !important; }
+body:is(.sonmap-on, .casecard-on) #itemHead .ih-court { font-size: 12px !important; letter-spacing: -.2px; }
+body:is(.sonmap-on, .casecard-on) #itemHead .ih-title { margin-right: -2px !important; }
+body:is(.sonmap-on, .casecard-on) #itemHead .ibtn svg { width: 16px !important; height: 16px !important; }
+body:is(.sonmap-on, .casecard-on) #itemHead .ih-stars { transform: scale(.85); transform-origin: right center; }
 /* 세로 스크롤바 자리는 늘 잡아 둔다 — 랭킹지도처럼 스크롤을 잠그는 화면으로 오갈 때 스크롤바가 생겼다 없어지며 화면 전체가 좌우로 움직였다(2026-11-03) */
 html { scrollbar-gutter: stable; overflow-anchor: none; }   /* 스크롤 고정점 끔 — 필터로 리스트 · 표가 줄면 브라우저가 화면을 끌어올려 보던 자리에서 밀렸다(2026-11-12 사용자). 화면이 직접 자리를 지킨다 */
 /* 공통 규칙(2026-12-01 사용자) — 스크롤 막대는 둥근 모서리 안쪽에서: 위아래(가로 막대는 좌우)를 10px 띄워 판 모서리를 네모로 깎지 않게, 막대는 얇게 · 둥글게. 창 전체(html) 막대는 그대로 */
@@ -3931,22 +3931,22 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .rg-empty.slim .ic { font-size: 22px; margin: 0; }
 .rg-empty.slim br { display: none; }
 .rg-list { list-style: none; margin: 8px 0 0; padding: 0; }
+/* 사건 카드 규격(2026-12-06 사용자 '규격 규칙') — 손품조사1 카드가 기준이고 다른 화면도 같은 카드를 같은 자리에 단다(body.casecard-on).
+   손품조사1은 선정물건 핀, 그 밖의 화면은 핀 자리에 뒤로 가기 화살표 */
+body.casecard-on:not(.sonmap-on) #itemHead .ih-tag { cursor: pointer; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23374151' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5 8 12l7 7'/%3E%3C/svg%3E") center / 18px 18px no-repeat !important; }
+body.casecard-on #itemView .item-shell { position: static; padding: 0; min-height: 0; height: 0; background: none; border: 0; box-shadow: none; }
 /* 권리분석1(2026-12-06) — 손품조사1 꼴: 회색 바탕 · 왼쪽 떠 있는 판(사건 카드 · 서류 올리기 · 필수 서류) · 오른쪽 굴러가는 결과 칸 */
-html:has(body.rights1-on) { overflow: hidden; } body.rights1-on #itemView .item-shell { display: none; } body.rights1-on #itemContent { padding: 0; min-height: 0; }
+html:has(body.rights1-on) { overflow: hidden; } body.rights1-on #itemContent { padding: 0; min-height: 0; }
 .rt1 { position: fixed; left: 0; right: 0; top: var(--rt1-top, 100px); bottom: 0; z-index: 1; background: #e9edf2; }
-.rt1-l { position: absolute; left: 12px; top: 12px; bottom: 12px; width: 470px; overflow: hidden; border-radius: 12px; }
+.rt1-l { position: absolute; left: 12px; top: calc(var(--rt1-hh, 110px) + 20px); bottom: 12px; width: 470px; overflow: hidden; border-radius: 12px; }   /* 사건 카드(위에 고정) 아래부터 — 손품조사1 왼쪽 판과 같은 자리 */
 .rt1-ls { height: 100%; overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; } .rt1-ls > * { flex: 0 0 auto; }
-.rt1-ls > .rt1-head > .item-head, .rt1-ls > .rt-up, .rt1-docs { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); margin: 0; }
-/* 사건 카드 — 좁은 판(470)에 맞춰 첫 줄 높이 고정을 풀고, 단계 · 물건카드 · 보관함 · 휴지통은 둘째 줄로 내린다(내용 · 단추는 그대로) */
-.rt1-head .item-head { padding: 10px 12px; min-width: 0; row-gap: 6px; } .rt1-head .item-head * { min-width: 0; }
-.rt1-head .item-head .ih-top { height: auto !important; flex-wrap: wrap; row-gap: 6px; } .rt1-head .item-head .ih-right { margin-left: 0; flex: 1 1 100%; height: 28px; justify-content: flex-start; gap: 6px; } .rt1-head .item-head .ih-right > .ibtn:first-of-type { margin-left: auto; }
-.rt1-head .item-head .ih-prop { height: auto !important; padding: 6px 10px; } .rt1-head .item-head .ih-line { height: auto !important; min-height: 26px; }
+.rt1-ls > .rt-up, .rt1-docs { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); margin: 0; }
 .rt1-ls > .rt-up { padding: 14px 14px 16px; } .rt1-ls > .rt-up > h3 { margin: 0 0 10px; font-size: 16px; font-weight: 800; }
 .rt1-docs { padding: 14px 14px 8px; } .rt1-docs h3 { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 6px; font-size: 16px; font-weight: 800; } .rt1-docs h3 small { font-size: 12px; font-weight: 400; color: var(--muted); }
 .rt1-docs ol { list-style: none; margin: 0; padding: 0; } .rt1-docs li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; white-space: nowrap; }
 .rt1-docs li i { flex: 0 0 auto; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; background: var(--surface-3); font-style: normal; font-size: 12px; font-weight: 700; color: var(--muted); } .rt1-docs li b { font-weight: 700; } .rt1-docs li a, .rt1-docs li span { margin-left: auto; font-size: 13px; color: #2b6df3; text-decoration: none; } .rt1-docs li span { color: var(--muted); }
 .rt1-r { position: absolute; left: 494px; right: 0; top: 0; bottom: 0; } .rt1-rs { height: 100%; overflow-x: hidden; overflow-y: auto; padding: 12px 16px 60px 0; }
-.rt1-rs > * { margin-left: 0 !important; margin-right: 0 !important; } .rt1-top { grid-template-columns: minmax(0, 1fr) !important; }
+.rt1-c { max-width: 1280px; margin: 0 auto; } .rt1-c > * { margin-left: 0 !important; margin-right: 0 !important; } .rt1-top { grid-template-columns: minmax(0, 1fr) !important; }   /* 오른쪽 내용은 가운데 최대 1280(물건등록1과 같은 폭) */
 :is(.rt1-ls, .rt1-rs)::-webkit-scrollbar { width: 8px; } :is(.rt1-ls, .rt1-rs)::-webkit-scrollbar-button { display: none; width: 0; height: 0; } :is(.rt1-ls, .rt1-rs)::-webkit-scrollbar-thumb { background: transparent; background-clip: padding-box; } :is(.rt1-ls, .rt1-rs).is-scroll::-webkit-scrollbar-thumb { background: #cfd6e2; background-clip: padding-box; }
 @media (max-width: 1100px) { html:has(body.rights1-on) { overflow: auto; } .rt1 { position: static; } .rt1-l, .rt1-r { position: static; width: auto; margin: 12px; } .rt1-ls, .rt1-rs { height: auto; overflow: visible; padding: 0; } }
 /* 물건목록1(2026-12-06) — 손품조사1 꼴: 회색 바탕 · 왼쪽 떠 있는 판(카드 목록 470) · 가운데 물건정보 · 오른쪽 지도 */
@@ -7874,7 +7874,7 @@ span.cal-day.has { cursor: help; }
     if (!page) closeAppPage();
     document.body.classList.toggle('trip-full', trip);
     document.body.classList.toggle('list1-on', S.route === 'list' && !!S.list1);
-    document.body.classList.toggle('rights1-on', S.route === 'item' && S.itemTab === 'rights' && !!S.rights1);
+    document.body.classList.toggle('rights1-on', S.route === 'item' && S.itemTab === 'rights' && !!S.rights1); document.body.classList.toggle('casecard-on', S.route === 'item' && S.itemTab === 'rights' && !!S.rights1);
     if (!(S.route === 'list' && S.list1)) { const fb = $('l1Flt'); if (fb && !fb.hidden) l1FilterPaint(); }   /* 물건목록1 — 화면 통째로(왼쪽 판 · 가운데 물건정보 · 지도) */
     if (home) renderHome(); else if (page) renderAppPage(); else if (info) renderInfo(); else if (reg) renderRegister(); else if (trip) renderTrip(); else if (market) renderMarket(); else if (my) renderMy(); else if (item) renderItem(); else { renderToolbar(); renderContent(); }
     renderFloat();
@@ -7960,7 +7960,7 @@ span.cal-day.has { cursor: help; }
     return `
       <div class="ih-top">
         <button type="button" class="ih-back" data-act="go-list" aria-label="뒤로"${tip('물건목록으로')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg></button>
-        <h1 class="ih-title"><span class="ih-tag">경매</span><span class="num">${esc(it.caseNo)}</span></h1>
+        <h1 class="ih-title"><span class="ih-tag" data-act="ih-tagback">경매</span><span class="num">${esc(it.caseNo)}</span></h1>
         <span class="ih-court">${esc(it.court || DASH)} · <span class="ih-dlab">매각기일 </span><span class="num">${it.date ? `<span class="ih-yr">${dotDate(it.date).slice(0, 5)}</span>${dotDate(it.date).slice(5)}${dowText(it.date)}` : DASH}</span> <em>${it.date ? ddayText(it.date) : ''}</em></span>
         <span class="ih-right">
           <button type="button" class="ih-stage ${hot ? 'hot' : ''} ${done ? 'done' : ''} ${off ? 'off' : ''}" data-act="stage-menu" data-id="${it.id}" aria-haspopup="menu"${tip('단계 바꾸기')}>${esc(stage)}<i class="caret">▾</i></button>${pick}
@@ -11286,7 +11286,7 @@ span.cal-day.has { cursor: help; }
   const RT1_DOCS = [['매각물건명세서', '법원경매정보', 'https://www.courtauction.go.kr'], ['현황조사서', '법원경매정보', 'https://www.courtauction.go.kr'], ['감정평가서', '법원경매정보', 'https://www.courtauction.go.kr'], ['문건 · 송달내역', '법원경매정보', 'https://www.courtauction.go.kr'], ['등기사항전부증명서', '인터넷등기소', 'https://www.iros.go.kr'], ['건축물대장', '정부24', 'https://www.gov.kr'], ['토지이용계획확인서', '토지이음', 'https://www.eum.go.kr'], ['전입세대열람', '주민센터 방문', '']];
   const rt1On = () => S.route === 'item' && S.itemTab === 'rights' && !!S.rights1;
   function ihRestore() { const h = $('itemHead'); const home = document.querySelector('#itemView .item-shell > .wrap'); if (h && home && h.parentNode !== home) home.appendChild(h); }   /* 사건 카드를 제자리(위 띠)로 */
-  function rt1Place() { const slot = $('rt1Head'); const h = $('itemHead'); if (slot && h && h.parentNode !== slot) slot.appendChild(h); const sb = document.querySelector('.subtabs'); if (sb) document.documentElement.style.setProperty('--rt1-top', `${Math.round(sb.getBoundingClientRect().bottom)}px`); }
+  function rt1Place() { const h = $('itemHead'); const sb = document.querySelector('.subtabs'); const de = document.documentElement; if (sb) de.style.setProperty('--rt1-top', `${Math.round(sb.getBoundingClientRect().bottom)}px`); if (h && h.offsetHeight) de.style.setProperty('--rt1-hh', `${h.offsetHeight}px`); }   /* 사건 카드 높이만큼 왼쪽 판을 내린다 */
   function renderAppDetailTab(it, tab) {
     const box = $('itemContent');
     const v1 = tab === 'rights' && rt1On();
@@ -11307,13 +11307,12 @@ span.cal-day.has { cursor: help; }
     if (v1) {
       box.innerHTML = `<div class="rt1">
         <aside class="rt1-l" aria-label="사건 · 서류 올리기"><div class="rt1-ls">
-          <div id="rt1Head" class="rt1-head"></div>
           <aside class="rt-card rt-up" id="rtUp"><h3>서류 올리기</h3><p class="rt-wait">불러오는 중입니다…</p></aside>
           <section class="rt1-docs"><h3>필수 서류 8가지<small>유료 경매지에도 모두 있음</small></h3><ol>${RT1_DOCS.map(([n, w, u], i) => `<li><i class="num">${i + 1}</i><b>${n}</b>${u ? `<a href="${u}" target="_blank" rel="noopener">${w} ↗</a>` : `<span>${w}</span>`}</li>`).join('')}</ol></section>
         </div></aside>
-        <div class="rt1-r"><div class="rt1-rs">${lead}<section class="rt-wrap"><h2 class="rt-title">${I.spark}<span id="rtTitle">${RTS.on ? '올린 서류를 읽고 있습니다' : '권리분석 결과'}</span></h2><div class="rt-top rt1-top"><section class="${!RTS.on && rtAiOf() ? 'rt-res' : 'rt-card rt-know'}" id="rtKnow">${rtKnowHtml()}</section></div></section><div class="app-detail tab-${tab}" id="appDetailMount"></div></div></div>
+        <div class="rt1-r"><div class="rt1-rs"><div class="rt1-c"><section class="rt-wrap"><h2 class="rt-title">${I.spark}<span id="rtTitle">${RTS.on ? '올린 서류를 읽고 있습니다' : '권리분석 결과'}</span></h2><div class="rt-top rt1-top"><section class="${!RTS.on && rtAiOf() ? 'rt-res' : 'rt-card rt-know'}" id="rtKnow">${rtKnowHtml()}</section></div></section><div class="app-detail tab-${tab}" id="appDetailMount"></div></div></div></div>
       </div>`;
-      rt1Place(); requestAnimationFrame(rt1Place);
+      rt1Place(); requestAnimationFrame(rt1Place); setTimeout(rt1Place, 400);
       box.querySelectorAll('.rt1-ls, .rt1-rs').forEach((el) => { let t = 0; el.addEventListener('scroll', () => { el.classList.add('is-scroll'); clearTimeout(t); t = setTimeout(() => el.classList.remove('is-scroll'), 800); }, { passive: true }); });
     } else
     box.innerHTML = `${lead}${tab === 'rights' ? rtTopHtml() : ''}<div class="app-detail tab-${tab}" id="appDetailMount"></div>${tab === 'field' ? '<div class="fld-next"><button type="button" data-act="subtab" data-v="profit">임장조사 후 수익분석 다시쓰기 →</button></div>' : ''}`;
@@ -11644,7 +11643,7 @@ span.cal-day.has { cursor: help; }
     if (!it && (CLOUD.on ? !CLOUD.synced : (EXPECT_IN && !S.authReady))) { $('itemHead').innerHTML = ''; $('itemContent').innerHTML = '<div class="empty"><b>불러오는 중입니다…</b></div>'; return; }
     if (!it) { $('itemHead').innerHTML = '<div class="ih-top"><button type="button" class="ih-back" data-act="go-list" aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg></button><h1 class="ih-title">물건을 찾을 수 없습니다</h1></div>'; $('itemContent').innerHTML = ''; return; }
     $('itemHead').innerHTML = itemHeadHtml(it);
-    document.body.classList.toggle('rights1-on', rt1On());   /* 탭 전환은 render 를 거치지 않는다 — 여기서도 틀 상태를 맞춘다 */
+    document.body.classList.toggle('rights1-on', rt1On()); document.body.classList.toggle('casecard-on', rt1On());   /* 탭 전환은 render 를 거치지 않는다 — 여기서도 틀 상태를 맞춘다 */
     if (!rt1On()) ihRestore();   /* 권리분석1이 아니면 사건 카드는 위 띠에 */
     try { localStorage.setItem('son.pick', it.id); } catch (e) { /* 그만 */ } /* 물건분석은 마지막으로 연 물건을 본다 */
     /* 손품조사 탭 — 시장분석 › 손품조사와 같은 화면(같은 부품)을 이 물건으로 띄운다. 옛 손품조사 틀(물건상세 카드들)은 웹에서 쓰지 않는다 */
@@ -13001,6 +13000,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'l1-ftoggle': L1.flt = L1.flt ? '' : 'stage'; S.pop = ''; l1FilterPaint(); break;
       case 'l1-fclose': L1.flt = ''; l1FilterPaint(); break;
       case 'l1-reset': { S.stage = 'all'; S.type = ''; S.court = ''; S.date = ''; S.q = ''; S.pop = ''; const q = $('q'); if (q) q.value = ''; render(); break; }
+      case 'ih-tagback': if (document.body.classList.contains('casecard-on') && !document.body.classList.contains('sonmap-on')) go('list'); break;   /* 사건 카드 핀 자리의 뒤로 가기 화살표(손품조사1의 핀은 누르지 않는다) */
       case 'l1-tab': { const m = document.querySelector('.l1x-mb'); const sec = m && m.querySelectorAll('.it-card')[Number(v)]; if (sec) m.scrollTo({ top: sec.offsetTop - m.offsetTop, behavior: 'smooth' }); break; }
       case 'l1-close': L1.open = false; renderContent(); break;
       case 'l1-open': L1.open = true; renderContent(); break;
