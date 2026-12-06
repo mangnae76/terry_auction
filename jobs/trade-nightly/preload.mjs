@@ -63,10 +63,12 @@ const getJson = async (url, headers = {}, tries = 6) => {   // 초당 제한에 
     try {
       const r = await fetch(url, { headers, signal: AbortSignal.timeout(30000) });
       const t = await r.text();
-      if (r.ok) { try { return JSON.parse(t); } catch { last = `JSON 아님 ${t.slice(0, 80)}`; } } else last = `${r.status} ${t.slice(0, 80)}`;
-      // 초당 요청 제한(23)은 하루 한도가 아니다 — 쉬었다 다시(2026-12-06: 이것을 하루 한도로 읽어 52번에서 멈췄다)
+      // 오류 검사가 먼저다 — 오류도 JSON 꼴로 와서, 먼저 돌려주면 빈 목록으로 읽힌다(2026-12-06 252곳이 '단지 0곳'으로 저장된 사고)
+      // 초당 요청 제한(23)은 하루 한도가 아니다 — 쉬었다 다시
       if (/REQUESTS_PER_SECOND/i.test(t)) { last = '초당 요청 제한'; await sleep(2000 * (i + 1)); continue; }
       if (/LIMITED_NUMBER|SERVICE_KEY_IS_NOT_REGISTERED|SERVICE ACCESS DENIED/i.test(t)) { const e = new Error(t.slice(0, 120)); e.quota = /LIMITED/i.test(t); e.key = !e.quota; throw e; }
+      if (/OpenAPI_ServiceResponse|cmmMsgHeader/.test(t)) { last = `공공데이터 오류 ${t.replace(/\s+/g, ' ').slice(0, 100)}`; await sleep(1500 * (i + 1)); continue; }
+      if (r.ok) { try { return JSON.parse(t); } catch { last = `JSON 아님 ${t.slice(0, 80)}`; } } else last = `${r.status} ${t.slice(0, 80)}`;
     } catch (e) { if (e.quota || e.key) throw e; last = e instanceof Error ? e.message : String(e); }
     await sleep(1500 * (i + 1));
   }
@@ -174,6 +176,7 @@ export const runKapt = async ({ log, serviceKey, budget = 8000, limit = 0 }) => 
     if (st.quota || used >= budget) break;
     try {
       const lj = await call(KAPT_LIST, { sigunguCode: c, pageNo: '1', numOfRows: '2000' }); st.calls += 1;
+      if (String(lj?.response?.header?.resultCode ?? '') !== '00') throw new Error(`단지 목록 응답 이상 ${JSON.stringify(lj ?? null).slice(0, 80)}`);   // 빈 목록으로 읽어 '단지 0곳 완료'로 저장하지 않게
       const list = asList(lj?.response?.body?.items?.item ?? lj?.response?.body?.items)
         .map((r) => ({ c: String(r.kaptCode ?? ''), n: String(r.kaptName ?? ''), as3: String(r.as3 ?? '') })).filter((r) => r.c);
       if (!list.length) { await sbPut('kaptSgg', c, { done: true, n: 0, got: 0, items: [] }); st.saved += 1; continue; }
