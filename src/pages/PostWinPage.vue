@@ -732,7 +732,7 @@ const exportInterior = (kind: 'bid' | 'cost', file: string) => {
 // === 매도·임대 · 부동산 상담 ===
 // 손품·현장의 '4. 부동산 현장 상담'과 같은 표를 쓴다 (components/AgencyTable).
 // 적어 둔 줄은 그 물건에 붙어 저장된다.
-const SELL_ROW_MIN = 1;
+const SELL_ROW_MIN = webEmbed ? 2 : 1;   // 웹 매물등록은 처음에 두 칸이 한 쌍으로(2026-12-07 사용자)
 const emptyAgencyRow = (): AgencyRow => ({
   name: '', phone: '', info: '', monthly: '', jeonse: '', real: '', urgent: '', note: '',
   // 매수문의 자리는 미리 비워 둔다 — 나중에 더할 때 바로 담긴다
