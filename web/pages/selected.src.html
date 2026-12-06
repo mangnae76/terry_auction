@@ -214,8 +214,8 @@ button { cursor: pointer; }
 /* 로고 · 단계 메뉴(물건등록 › 물건목록 › 권리분석 › 임장경로 › 낙찰이후 › 자금관리)는 화면 왼쪽 끝부터(2026-12-06 사용자 '왼쪽으로 다 이동').
    시장분석 ~ 로그아웃은 제자리. --gnb-x = 머리띠 안쪽 틀의 화면 왼쪽 거리(placeNavMarks 가 잰다), --gst = 메뉴 한 칸(좁은 화면에선 시장분석 앞에서 끝나게 줄어든다) */
 @media (min-width: 1101px) {
-  .gnb, .g-mega { --gst: min(100px, calc((51.25vw - 190px) / 6)); --g0: 152px; }
-  .gnb .g-logo { left: calc(16px - var(--gnb-x, 0px)); }
+  .gnb, .g-mega { --gst: min(100px, calc((51.25vw - 226px) / 6)); --g0: 188px; }   /* 로고는 화면 왼쪽 44, 메뉴는 188부터 — 끝에 바싹 붙이지 않는다(2026-12-06 사용자) */
+  .gnb .g-logo { left: calc(44px - var(--gnb-x, 0px)); }
   .gnb .gnb-in > .m0, #gMegaIn > .g-col.m0 { left: calc(var(--g0) - var(--gnb-x, 0px)); } .gnb .gnb-in > .m1, #gMegaIn > .g-col.m1 { left: calc(var(--g0) + var(--gst) - var(--gnb-x, 0px)); } .gnb .gnb-in > .m1r, #gMegaIn > .g-col.m1r { left: calc(var(--g0) + var(--gst) * 2 - var(--gnb-x, 0px)); }
   .gnb .gnb-in > .m2, #gMegaIn > .g-col.m2 { left: calc(var(--g0) + var(--gst) * 3 - var(--gnb-x, 0px)); } .gnb .gnb-in > .m3c, #gMegaIn > .g-col.m3c { left: calc(var(--g0) + var(--gst) * 4 - var(--gnb-x, 0px)); } .gnb .gnb-in > .m3f, #gMegaIn > .g-col.m3f { left: calc(var(--g0) + var(--gst) * 5 - var(--gnb-x, 0px)); }
 }
@@ -6195,7 +6195,7 @@ span.cal-day.has { cursor: help; }
        이미 로그인한 사람에게도 잠깐 깜빡인다. 알게 될 때까지는 기다리는 모양만 보인다 */
     authReady: false,
     route: H0.route,
-    reg1: !!H0.reg1,
+    reg1: true,   /* 물건등록 화면 꼴 — 늘 새 꼴(예전 물건등록은 2026-12-06 사용자 요청으로 뺐다. false 로 두면 예전 화면) */
     list1: true,   /* 물건목록 화면 꼴 — 늘 물건목록1(예전 물건카드 탭은 2026-12-06 사용자 요청으로 뺐다. false 로 두면 예전 화면) */
     rights1: true,   /* 권리분석 화면 꼴 — 늘 새 꼴(예전 권리분석 탭은 2026-12-06 사용자 요청으로 뺐다. false 로 두면 예전 화면) */   /* 물건목록 화면 꼴 — false 물건카드 · true 물건목록1 */   /* 물건등록 화면 꼴 — false 예전 · true 물건등록1 */
     itemId: H0.itemId || '',
@@ -6217,7 +6217,7 @@ span.cal-day.has { cursor: help; }
   const hashOf = () => (S.route === 'item' ? itemHash(S.itemId, S.itemTab)
     : S.route === 'market' && S.marketTab === 'sale' ? `#/market/sale/${S.saleTab}`
     : SUB_TAB_KEYS[S.route] ? `#/${S.route}/${S.route === 'market' ? S.marketTab : S.pageTab[S.route]}`
-      : S.route === 'home' ? '#/' : S.route === 'register' && S.reg1 ? '#/register1' : S.route === 'list' && S.list1 ? '#/list1' : `#/${S.route}`);
+      : S.route === 'home' ? '#/' : `#/${S.route}`);   /* 물건등록 · 물건목록은 새 꼴 하나뿐이라 주소도 #/register · #/list (예전 #/register1 · #/list1 도 그대로 읽는다) */
   /** 주소에 적는다 — 화면 · 하위 탭을 사람이 바꾸면 push(뒤로 가기로 바로 전 탭), 옛 주소 고치기 · 권한 때문에 돌리기 같은 자동 이동은 replace */
   const writeHash = (push) => { try { const h = hashOf(); if (location.hash !== h) history[push ? 'pushState' : 'replaceState'](null, '', h); } catch (e) { /* 주소 표시만 못 바꾼다 */ } };
 
@@ -7326,7 +7326,6 @@ span.cal-day.has { cursor: help; }
     const tabbar = `
       <div class="reg-tabbar">
         <div class="sub-crumb-left" id="regCrumbLeft"></div>
-        <span class="rgv-sw" role="tablist" aria-label="물건등록 화면 꼴">${[['0', '물건등록'], ['1', '물건등록1']].map(([k, t]) => `<button type="button" role="tab" class="${(S.reg1 ? '1' : '0') === k ? 'on' : ''}" aria-selected="${(S.reg1 ? '1' : '0') === k}" data-act="rg-view" data-v="${k}">${t}</button>`).join('')}</span>
         <span class="save-mark" id="saveMarkReg" role="status" aria-live="polite" hidden></span>
         <div class="sub-crumb" id="regCrumbSlot"></div>
       </div>`;
@@ -12123,7 +12122,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
     S.route = h.route;
     if (h.route === 'item') { S.itemId = h.itemId; setLastItem(h.itemId); S.itemTab = h.itemTab; S.rights1 = true; }
     if (h.route === 'market') { S.marketTab = h.sub; if (h.saleTab) S.saleTab = h.saleTab; }
-    if (h.route === 'register') { S.regTab = 'direct'; S.reg1 = !!h.reg1; }
+    if (h.route === 'register') { S.regTab = 'direct'; S.reg1 = true; }
     if (h.route === 'list') S.list1 = true;
     if (h.storeTab) { S.storeTab = h.storeTab; S.storeTabPinned = true; }
     if (h.fromManual) fromManual();
