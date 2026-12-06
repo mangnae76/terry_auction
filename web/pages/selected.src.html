@@ -3943,7 +3943,11 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .rgx-mt { margin: 0 8px 4px; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--muted); }
 .rgx-menu button { display: flex; align-items: center; gap: 16px; height: 42px; padding: 8px; border: 0; border-radius: 10px; background: none; color: var(--text); font-size: 18px; font-weight: 600; line-height: 26px; text-align: left; white-space: nowrap; cursor: pointer; }   /* 메뉴 글자 18 · 600, 작은 제목 14 · 600, 줄 높이 42 — 참고한 화면과 같은 값 */
 .rgx-menu button svg { width: 24px; height: 24px; flex: 0 0 auto; color: var(--muted); } .rgx-menu button .plan-tag { margin-left: auto; }
-.rgx-menu button:hover { background: var(--surface-3); } .rgx-menu button.on { background: #eaf1ff; color: #2b6df3; } .rgx-menu button.on svg { color: #2b6df3; }
+.rgx-menu button:hover { background: #f4f6f9; } .rgx-menu button.on { background: #f1f4f8; } .rgx-menu button.on svg { color: var(--text); }   /* 고른 메뉴는 옅은 회색 — 하늘색은 너무 세다(사용자) */
+.rgx-h1 { margin: 24px 0 28px !important; font-size: 32px; font-weight: 600; line-height: 34px; letter-spacing: -.01em; color: var(--text); }
+.rgx-tabs { display: flex; gap: 40px; border-bottom: 1px solid var(--line); margin-bottom: 12px !important; }
+.rgx-tabs button { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 52px; padding: 0; border: 0; border-radius: 0; background: none; font-size: 18px; font-weight: 400; color: var(--muted); white-space: nowrap; cursor: pointer; }
+.rgx-tabs button.on { color: var(--text); font-weight: 600; } .rgx-tabs button.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--text); }
 @media (max-width: 1100px) { .rgx { grid-template-columns: minmax(0, 1fr); } .rgx-menu { flex-direction: row; } .rgx-mt { display: none; } .rgx-menu button { flex: 1; justify-content: center; } .rgx-menu button .plan-tag { margin-left: 0; } }
 /* 넓은 화면 — 손품조사1 과 같은 꼴: 경로줄 아래를 통째로 쓰고, 왼쪽 판은 화면 왼쪽 끝에 붙어 위아래로 꽉, 오른쪽이 나머지 전부(2026-12-06) */
 @media (min-width: 1101px) {
@@ -7181,12 +7185,13 @@ span.cal-day.has { cursor: help; }
     $('regContent').innerHTML = `
       <!-- 물건등록 — 왼쪽 등록 방법(자동등록 · 직접입력), 오른쪽 올린 파일 표(2026-12-06 시안 · 안내 두 줄은 뺐다) -->
       <div class="rgx">
-      <!-- 왼쪽은 메뉴만(자동등록 · 직접입력) — 고른 것이 오른쪽 위에, 그 아래 AI 자동 파싱. 오른쪽은 여백을 두고 가운데 -->
-      <nav class="rgx-l rgx-menu" aria-label="등록 방법">
-        <p class="rgx-mt">물건등록</p>
-        ${[['auto', I.spark, '자동등록', '<span class="plan-tag plus">PRO</span>'], ['manual', I.pencil, '직접입력', '']].map(([k, ic, t, tag]) => `<button type="button" class="${rMenu === k ? 'on' : ''}" aria-current="${rMenu === k}" data-act="rg-menu" data-v="${k}">${ic}<span>${t}</span>${tag}</button>`).join('')}
+      <!-- 왼쪽은 큰 메뉴(물건등록 ~ 자금관리) — 참고한 화면처럼 길게. 가운데는 큰 제목 '물건등록' + 탭(자동등록 · 직접입력) + 고른 내용 + AI 자동 파싱 -->
+      <nav class="rgx-l rgx-menu" aria-label="메뉴">
+        ${[['go-register', I.files, '물건등록', true], ['go-list', I.list, '물건목록'], ['go-trip', I.sortRoute, '임장경로'], ['go-postwin', I.trophy, '낙찰이후'], ['go-finance', I.box, '자금관리']].map(([act, ic, t, on]) => `<button type="button" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''} data-act="${on ? 'rg-noop' : act}">${ic}<span>${t}</span></button>`).join('')}
       </nav>
       <div class="rgx-r"><div class="rgx-c">
+      <h1 class="rgx-h1">물건등록</h1>
+      <div class="rgx-tabs" role="tablist" aria-label="등록 방법">${[['auto', '자동등록', '<span class="plan-tag plus">PRO</span>'], ['manual', '직접입력', '']].map(([k, t, tag]) => `<button type="button" role="tab" class="${rMenu === k ? 'on' : ''}" aria-selected="${rMenu === k}" data-act="rg-menu" data-v="${k}">${t}${tag}</button>`).join('')}</div>
       ${rMenu === 'auto' ? autoBox : `
       <!-- 직접입력 — 제목은 상자 안. 제목 줄을 누르면 칸이 펼쳐진다 -->
       <section class="rg-results manual ${true ? '' : 'folded'}" id="rgSecManual">
