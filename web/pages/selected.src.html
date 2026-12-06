@@ -3934,8 +3934,22 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .rgx { display: grid; grid-template-columns: 470px minmax(0, 1fr); gap: 12px; align-items: start; }
 .rgx-l { display: grid; gap: 12px; min-width: 0; } .rgx-l > * { margin: 0 !important; } .rgx-r { min-width: 0; }
 @media (max-width: 1100px) { .rgx { grid-template-columns: minmax(0, 1fr); } }
-.rgx-l .auto-box .rg-row1 { flex-wrap: wrap; } .rgx-l .auto-box .rg-row1 > .rg-title { min-width: 0; }
-.rgx-l .auto-box .rg-acts { flex: 1 1 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); } .rgx-l .auto-box .rg-acts > .rg-folder { grid-column: 1 / -1; }
+/* 넓은 화면 — 손품조사1 과 같은 꼴: 경로줄 아래를 통째로 쓰고, 왼쪽 판은 화면 왼쪽 끝에 붙어 위아래로 꽉, 오른쪽이 나머지 전부(2026-12-06) */
+@media (min-width: 1101px) {
+  .rgx { position: fixed; left: 0; right: 0; top: var(--rgx-top, 100px); bottom: 0; z-index: 1; display: block; background: #e9edf2; }
+  .rgx-l { position: absolute; left: 12px; top: 12px; bottom: 12px; width: 470px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; scrollbar-width: thin; } .rgx-l > * { flex-shrink: 0; }
+  .rgx-r { position: absolute; left: 494px; right: 12px; top: 12px; bottom: 12px; display: flex; align-items: flex-start; }
+  .rgx-r > section { flex: 1 1 auto; min-width: 0; max-height: 100%; margin: 0; display: flex; flex-direction: column; } .rgx-r > section > * { flex-shrink: 0; }
+  .rgx-r .rgx-tw { flex: 0 1 auto; min-height: 0; overflow: auto; } .rgx-r .rgx-t th { position: sticky; top: 0; z-index: 1; }
+  html:has(#regView:not([hidden]) .rgx) { overflow: hidden; }   /* 화면 통째로 쓰니 바깥 스크롤은 없다 — 왼쪽 판 · 표가 각자 굴린다 */
+  .rgx-l > .rg-results, .rgx-r > section { box-shadow: 0 1px 3px rgba(15,23,42,.08); }
+}
+/* 왼쪽 판 줄은 한 줄 — AI 줄은 제목 · 상태 · 키바꾸기 · 스위치, 드라이브 줄은 제목 · 폴더 고르기 한 줄 + 단추 셋 한 줄 */
+.rgx-l .auto-box .rg-row1 { flex-wrap: nowrap; } .rgx-l .auto-box .rg-row1 > .rg-title { min-width: 0; }
+.rgx-l .rg-ai .ai-setup-text { font-size: 0; white-space: nowrap; } .rgx-l .rg-ai .ai-setup-text .key-state { font-size: 12px; padding: 2px 7px; border-radius: 5px; background: var(--surface-3); }
+.rgx-l .auto-box .rg-drive { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: center; }
+.rgx-l .auto-box .rg-drive > .rg-title { grid-column: span 3; } .rgx-l .auto-box .rg-drive > .lock-note { grid-column: 1 / -1; }
+.rgx-l .auto-box .rg-acts { display: contents; } .rgx-l .auto-box .rg-acts > .rg-folder { grid-column: span 3; } .rgx-l .auto-box .rg-acts > button { grid-column: span 2; min-width: 0; }
 .rgx-l .mn-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; } .rgx-l .mn-form input, .rgx-l .mn-form select { height: 40px; font-size: 14px; } .rgx-l .mn-form textarea { min-height: 72px; font-size: 14px; } .rgx-l .mn-form .rg-btn.add { min-width: 0; width: 100%; height: 44px; margin-top: 8px; }
 .rgx-head { flex-wrap: wrap; row-gap: 8px; } .rgx-head .rg-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rgx-head > .rg-clear-btn, .rgx-head > .rg-sub + .rg-chev { margin-left: auto; } .rgx-head > .rg-clear-btn + .rg-chev { margin-left: 0; }
@@ -3952,7 +3966,7 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .rgx-t .mm { white-space: normal; word-break: keep-all; min-width: 120px; font-size: 12px; } .rgx-t .mm p { margin: 0; line-height: 1.5; } .rgx-t .mm p + p { margin-top: 2px; }
 .rgx-t .fn { width: 130px; max-width: 130px; } .rgx-file { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; color: var(--muted); } .rgx-file .rg-ic { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 6px; } .rgx-file .rg-ic svg { width: 14px; height: 14px; } .rgx-file .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rgx-none { text-align: center; color: var(--faint); padding: 28px 10px !important; }
-.rgx-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); } .rgx-foot b { color: var(--text); }
+.rg-foot.rgx-foot { display: flex; justify-content: space-between; gap: 12px; padding: 10px 2px 0; align-items: center; font-size: 12px; color: var(--muted); } .rgx-foot b { color: var(--text); }
 .rg-item { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto 64px; align-items: center; gap: 12px; padding: 11px 10px; border-radius: 8px; border-bottom: 1px solid var(--surface-3); transition: background .12s; }
 .rg-item:last-child { border-bottom: 0; }
 /* 읽어 온 줄은 누르지 않는다 — 선정물건 목록으로 보내면 검색어가 바뀌고, 보관함 물건은 '조건에 맞는 물건이 없습니다'가 떴다(2026-11-07) */
@@ -7152,6 +7166,7 @@ span.cal-day.has { cursor: help; }
       </section>
       </div>
       </div>`;
+    { const fit = () => { const sh = document.querySelector('#regContent .rgx'); const cs = $('crumbSlotReg'); if (sh && cs) sh.style.setProperty('--rgx-top', `${Math.round(cs.getBoundingClientRect().bottom + window.scrollY)}px`); }; fit(); requestAnimationFrame(fit); if (!renderRegister._fit) { renderRegister._fit = true; window.addEventListener('resize', () => { if (S.route === 'register') { const sh = document.querySelector('#regContent .rgx'); const cs = $('crumbSlotReg'); if (sh && cs) sh.style.setProperty('--rgx-top', `${Math.round(cs.getBoundingClientRect().bottom + window.scrollY)}px`); } }); } }   /* 왼쪽 판 · 오른쪽 칸이 경로줄 바로 아래부터 */
     MN_IDS.forEach((id) => { const e = $(id); if (e && mnDraft[id] != null) e.value = mnDraft[id]; });
     if (depAuto != null && $('mnDep')) $('mnDep').dataset.auto = depAuto;
     if (mnFocus && mnOpen) { const e = $(mnFocus.id); if (e) { e.focus({ preventScroll: true }); try { if (mnFocus.s != null) e.setSelectionRange(mnFocus.s, mnFocus.e); } catch (er) { /* 날짜 칸 */ } } }
