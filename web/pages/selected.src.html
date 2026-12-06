@@ -3950,7 +3950,9 @@ body.rights1-on #itemHead { box-shadow: none !important; }   /* 사건 카드 �
 .rt1-docs ol { list-style: none; margin: 0; padding: 0; } .rt1-docs li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; white-space: nowrap; }
 .rt1-docs li i { flex: 0 0 auto; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; background: var(--surface-3); font-style: normal; font-size: 12px; font-weight: 700; color: var(--muted); } .rt1-docs li b { font-weight: 700; } .rt1-docs li a, .rt1-docs li span { margin-left: auto; font-size: 13px; color: #2b6df3; text-decoration: none; } .rt1-docs li span { color: var(--muted); }
 .rt1-r { position: absolute; left: 494px; right: 0; top: 0; bottom: 0; border-left: 1px solid var(--line); } .rt1-rs { height: 100%; overflow-x: hidden; overflow-y: auto; padding: 12px 24px 60px; }   /* 왼쪽 칸과는 세로 선으로 가른다(물건등록1의 왼쪽 영역처럼) */
-.rt1-c { max-width: 1280px; margin: 0 auto; } .rt1-c > * { margin-left: 0 !important; margin-right: 0 !important; } .rt1-top { grid-template-columns: minmax(0, 1fr) !important; }   /* 오른쪽 내용은 가운데 최대 1280(물건등록1과 같은 폭) */
+.rt1-c { max-width: 1280px; margin: 0 auto; } .rt1-c > * { margin-left: 0 !important; margin-right: 0 !important; }
+/* 오른쪽 상자들은 '화면' 가로 가운데(2026-12-06 사용자) — 왼쪽 판(494)을 피해 화면 한가운데에 놓을 수 있는 폭이 880 이상일 때(화면 1916 이상). 그보다 좁으면 남는 자리를 다 쓴다 */
+@media (min-width: 1916px) { .rt1-c { --rt1-w: min(1280px, calc(100vw - 1036px)); width: var(--rt1-w); max-width: none; margin: 0 0 0 calc(50vw - 518px - var(--rt1-w) / 2); } }   /* 오른쪽 내용은 가운데 최대 1280(물건등록1과 같은 폭) */
 :is(.rt1-ls, .rt1-rs)::-webkit-scrollbar { width: 8px; } :is(.rt1-ls, .rt1-rs)::-webkit-scrollbar-button { display: none; width: 0; height: 0; } :is(.rt1-ls, .rt1-rs)::-webkit-scrollbar-thumb { background: transparent; background-clip: padding-box; } :is(.rt1-ls, .rt1-rs).is-scroll::-webkit-scrollbar-thumb { background: #cfd6e2; background-clip: padding-box; }
 @media (max-width: 1100px) { html:has(body.rights1-on) { overflow: auto; } .rt1 { position: static; } .rt1-l, .rt1-r { position: static; width: auto; margin: 12px; } .rt1-ls, .rt1-rs { height: auto; overflow: visible; padding: 0; } }
 /* 물건목록1(2026-12-06) — 손품조사1 꼴: 회색 바탕 · 왼쪽 떠 있는 판(카드 목록 470) · 가운데 물건정보 · 오른쪽 지도 */
@@ -7779,7 +7781,7 @@ span.cal-day.has { cursor: help; }
     board: [['suggest', '', '오류및제안'], ['review', '', '사용후기']],
     tools: [['home', '', '전체'], ['agency', '', '중개업체'], ['loanpro', '', '대출상담사'], ['invest', '', '실투자금'], ['loan', '', '대출계산기'], ['rent', '', '월세계산기'], ['vat', '', '건물부가세']],   /* 경매도구(2026-12-01) */   /* FAQ 는 이용가이드(/guide/)에 — 같은 목록(supportFaq) */
     /* 가격정보는 뺐다 — 시세는 손품조사(시세분석 · 손품결론), 인근 매각사례는 손품결론 아래로 옮겼다(웹). 옛 주소(…/verify)는 손품조사로 */
-    item: [['cards1', '', '물건목록1'],    /* cards1 — 물건목록1(카드 목록 + 물건정보 + 지도 한 화면, 예전 물건카드 옆에 두고 견준다, 2026-12-06) */ ['rights', '', '권리분석'], ['rights1', '', '권리분석1'], ['survey', '', '손품조사'], ['survey1', '', '손품조사1'], ['profit', '', '수익분석'], ['field', '', '임장조사'], ['bid', '', '기일입찰']],   /* 기일입찰 — 입찰 당일 봉투에 넣을 서류(법원 공식 서식 그대로, 2026-11-19) */
+    item: [   /* 물건목록(예전 물건목록1)은 위 메뉴 '물건목록'이 바로 연다 — 아래 탭 줄에는 두지 않는다(2026-12-06 사용자) */    /* cards1 — 물건목록1(카드 목록 + 물건정보 + 지도 한 화면, 예전 물건카드 옆에 두고 견준다, 2026-12-06) */ ['rights', '', '권리분석'], ['rights1', '', '권리분석1'], ['survey', '', '손품조사'], ['survey1', '', '손품조사1'], ['profit', '', '수익분석'], ['field', '', '임장조사'], ['bid', '', '기일입찰']],   /* 기일입찰 — 입찰 당일 봉투에 넣을 서류(법원 공식 서식 그대로, 2026-11-19) */
   };
   /* 선정물건도 같은 줄 — 맨 앞 '물건카드'가 목록, 나머지는 마지막으로 본 물건(없으면 목록 맨 위 물건)의 상세 탭.
      하위 탭 줄이 있으면 늘 하나가 선택돼 있다(낙찰이후 → 진행절차처럼) — 선정물건을 누르면 물건카드에 불(2026-11-03) */
@@ -8421,7 +8423,7 @@ span.cal-day.has { cursor: help; }
          화면 안 탭 줄에 보이니 적지 않는다. 짧아야 흰 띠 왼쪽에 늘 들어간다(2026-11-03) */
       return [['물건목록', () => go('list')], [subLabel('item', S.itemTab)]];
     }
-    return [['물건목록', () => go('list')], ['물건카드']];   /* 목록 — 낙찰이후 › 진행절차처럼 고른 하위 탭까지 */
+    return [['물건목록']];   /* 목록 — 아래 탭이 없어져 경로도 한 마디(2026-12-06) */   /* 목록 — 낙찰이후 › 진행절차처럼 고른 하위 탭까지 */
   }
   function syncCrumb() {
     const el = $('crumbCur'); if (!el) return;
@@ -11311,10 +11313,9 @@ span.cal-day.has { cursor: help; }
     if (v1) {
       box.innerHTML = `<div class="rt1">
         <aside class="rt1-l" aria-label="사건 · 서류 올리기"><div class="rt1-ls">
-          <aside class="rt-card rt-up" id="rtUp"><h3>서류 올리기</h3><p class="rt-wait">불러오는 중입니다…</p></aside>
           <section class="rt1-docs"><h3>필수 서류 8가지<small>유료 경매지에도 모두 있음</small></h3><ol>${RT1_DOCS.map(([n, w, u], i) => `<li><i class="num">${i + 1}</i><b>${n}</b>${u ? `<a href="${u}" target="_blank" rel="noopener">${w} ↗</a>` : `<span>${w}</span>`}</li>`).join('')}</ol></section>
         </div></aside>
-        <div class="rt1-r"><div class="rt1-rs"><div class="rt1-c"><h1 class="rgx-h1">권리분석</h1><section class="rt-wrap"><h2 class="rt-title">${I.spark}<span id="rtTitle">${RTS.on ? '올린 서류를 읽고 있습니다' : '권리분석 결과'}</span></h2><div class="rt-top rt1-top"><section class="${!RTS.on && rtAiOf() ? 'rt-res' : 'rt-card rt-know'}" id="rtKnow">${rtKnowHtml()}</section></div></section><div class="app-detail tab-${tab}" id="appDetailMount"></div></div></div></div>
+        <div class="rt1-r"><div class="rt1-rs"><div class="rt1-c"><h1 class="rgx-h1">권리분석</h1>${rtTopHtml()}<div class="app-detail tab-${tab}" id="appDetailMount"></div></div></div></div>
       </div>`;
       rt1Place(); requestAnimationFrame(rt1Place); setTimeout(rt1Place, 400);
       box.querySelectorAll('.rt1-ls, .rt1-rs').forEach((el) => { let t = 0; el.addEventListener('scroll', () => { el.classList.add('is-scroll'); clearTimeout(t); t = setTimeout(() => el.classList.remove('is-scroll'), 800); }, { passive: true }); });
