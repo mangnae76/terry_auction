@@ -213,6 +213,7 @@ button { cursor: pointer; }
 .m0 { left: calc(13.75% - var(--menu-shift) + var(--menu-fs) * 2); } .m1 { left: calc(21.25% - var(--menu-shift) + var(--menu-fs) * 7 / 4); } .m2 { left: calc(28.75% - var(--menu-shift) + var(--menu-fs) * 3 / 2); } .m3c { left: calc(36.25% - var(--menu-shift) + var(--menu-fs) * 5 / 4); } .m3f { left: calc(43.75% - var(--menu-shift) + var(--menu-fs) * 1); }
 /* 로고 · 단계 메뉴(물건등록 › 물건목록 › 권리분석 › 임장경로 › 낙찰이후 › 자금관리)는 화면 왼쪽 끝부터(2026-12-06 사용자 '왼쪽으로 다 이동').
    시장분석 ~ 로그아웃은 제자리. --gnb-x = 머리띠 안쪽 틀의 화면 왼쪽 거리(placeNavMarks 가 잰다), --gst = 메뉴 한 칸(좁은 화면에선 시장분석 앞에서 끝나게 줄어든다) */
+@media (min-width: 1280px) { .gnb .gnb-in > :is(.g-right, .g-util, .g-box) { translate: var(--gnb-rs, 0px) 0; } }   /* transform 은 건드리지 않는다(도구 메뉴에 이미 쓰는 값이 있다) */
 @media (min-width: 1280px) {   /* 1279 이하는 머리띠가 흐름 배치(아래 max-width 1279 묶음)라 이 자리 규칙을 쓰지 않는다 */
   .gnb, .g-mega { --gst: min(100px, calc((71.25vw - 510px) / 8)); --g0: 188px; }   /* 단계 메뉴 여덟 — 마지막(자금관리)이 시장분석 앞 30쯤에서 끝난다 */   /* 로고는 화면 왼쪽 44, 메뉴는 188부터 — 끝에 바싹 붙이지 않는다(2026-12-06 사용자) */
   .gnb .g-logo { left: calc(44px - var(--gnb-x, 0px)); }
@@ -3949,7 +3950,7 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .rt1-box .bd-types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; } .rt1-box .bd-types button { min-width: 0; padding: 0 4px; white-space: nowrap; }
 @media (min-width: 1400px) and (max-width: 1599px) { .gnb .gnb-in > .g-menu:not(.tool) { font-size: 15px; } }
 @media (min-width: 1280px) and (max-width: 1399px) { .gnb .gnb-in > .g-menu:not(.tool) { font-size: 13px; letter-spacing: -.3px; } .gnb, .g-mega { --gst: min(100px, calc((71.25vw - 494px) / 8)); }
-  .gnb .gnb-in > .g-menu.tool svg { display: none; } .gnb .gnb-in > .g-menu.tool { --l5: calc(73.75% - var(--menu-shift)); } .gnb .gnb-in > .m5 { left: calc(var(--l5) + 39px); } .gnb .gnb-in > .m4s { left: calc(var(--l5) - 20px); } .gnb .gnb-in > .m4t { left: calc(var(--l5) - 94px); } .gnb .gnb-in > .m3 { left: calc(var(--l5) - 168px); } }
+  .gnb .gnb-in > .g-menu.tool svg { display: none; } }
 @media (min-width: 1101px) and (max-width: 1229px) { .gnb .gnb-in > .g-menu.tool svg { display: none; } }   /* 좁은 화면 — 단계 메뉴 아홉이 들어가게 도구 메뉴 아이콘을 빼고 그만큼 오른쪽으로 */   /* 좁은 화면 — 단계 메뉴 글자를 조금 줄여 여덟 개가 시장분석 앞에 들어가게 */
 /* 임장조사 전환 [임장경로 | 현장조사] — 시안 그대로: 왼쪽 판 맨 위 흰 상자에 두 칸, 고른 쪽은 남색(2026-12-06 사용자) */
 .trip-sw { position: fixed; left: 18px; top: calc(var(--stick-top) + var(--gnb-h) + 18px); width: 546px; max-width: calc(100vw - 36px); z-index: 6; box-sizing: border-box; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--surface); border-radius: 12px; box-shadow: 0 6px 20px rgba(17, 24, 39, .14); }
@@ -12162,6 +12163,13 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const ids = ['navReg', 'navWatch', 'navRights', 'navSon', 'navTrip', 'navProfit', 'navBid', 'navPostwin', 'navFinance', 'navMarket'];
     document.documentElement.style.setProperty('--gnb-x', `${Math.round(box.getBoundingClientRect().left)}px`);   /* 머리띠 안쪽 틀이 화면 왼쪽에서 떨어진 만큼 — 로고 · 단계 메뉴를 화면 왼쪽 끝 기준으로 놓는다 */
     const el = ids.map((id) => document.getElementById(id));
+    { const gr = box.querySelector('.g-right'), gnb0 = document.querySelector('.gnb'), mg = document.querySelector('.g-mega');   /* 오른쪽 묶음(시장분석 ~ 로그아웃 · 위 작은 줄)은 화면 오른쪽 끝 44 에 맞춘다 — 로고가 왼쪽 44 인 것과 짝(2026-12-07 사용자) */
+      if (gr && gnb0) { const cur = parseFloat(gnb0.style.getPropertyValue('--gnb-rs')) || 0; const d = innerWidth >= 1280 && gr.offsetParent ? Math.round(document.documentElement.clientWidth - 44 - (gr.getBoundingClientRect().right - cur)) : 0; [gnb0, mg].forEach((x) => x && x.style.setProperty('--gnb-rs', `${d}px`));
+        /* 도구 메뉴(시장분석 ~ 마이페이지)는 로그아웃 묶음 왼쪽에서부터 차례로 — 비율 자리(%)는 화면 폭마다 달라 겹친다 */
+        const tools = ['navMore', 'navStore', 'navTools', 'navMarket'].map((id) => document.getElementById(id)); const cols = ['m5', 'm4s', 'm4t', 'm3'];
+        if (innerWidth >= 1280 && gr.offsetParent && tools.every((t) => t && t.offsetParent)) { const bl = box.getBoundingClientRect().left; const gap = innerWidth >= 1400 ? 24 : 16; let x = document.documentElement.clientWidth - 44 - gr.offsetWidth - (innerWidth >= 1400 ? 36 : 14);
+          tools.forEach((t, i) => { const l = x - t.offsetWidth; t.style.left = `${Math.round(l - bl)}px`; const c = document.querySelector(`#gMegaIn > .g-col.${cols[i]}`); if (c) c.style.left = `${Math.round(l - bl)}px`; x = l - gap; }); }
+        else tools.forEach((t, i) => { if (t) t.style.left = ''; const c = document.querySelector(`#gMegaIn > .g-col.${cols[i]}`); if (c) c.style.left = ''; }); } }
     { const mk = document.getElementById('navMarket'), last = document.getElementById('navFinance'), gnb = document.querySelector('.gnb');   /* 한 칸 폭 — 마지막 단계 메뉴가 시장분석 앞 36쯤에서 끝나게(메뉴 아홉, 2026-12-06) */
       if (mk && last && gnb && innerWidth >= 1280 && mk.offsetParent) { const g = Math.max(40, Math.min(100, (mk.getBoundingClientRect().left - 36 - last.offsetWidth - 188) / 8)); [gnb, document.querySelector('.g-mega')].forEach((x) => x && x.style.setProperty('--gst', `${g.toFixed(1)}px`)); } else [gnb, document.querySelector('.g-mega')].forEach((x) => x && x.style.removeProperty('--gst')); }
     const marks = [...box.querySelectorAll('.g-arr'), box.querySelector('.g-div')];
