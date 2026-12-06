@@ -5,7 +5,7 @@ import { Clipboard } from '@capacitor/clipboard';
 import { Capacitor } from '@capacitor/core';
 import { currentRouteJob, trackRouteJob } from '../services/routeJob';
 import { createMapView, type LatLng, type MapView, type PinOpts } from '../services/mapView';
-import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, inject, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { saveFieldTripPlan } from '../services/auctionRepository';
 import { buildOptimizedRoute, parseAddressLines, reverseGeocode, straightDistanceKm, type GeoPoint } from '../services/routeOptimizer';
@@ -36,6 +36,8 @@ import { updateStamp } from '../services/updateStamp';
 const router = useRouter();
 const routeListCollapsed = ref(false);
 const settingsCollapsed = ref(false);
+/** 웹 임장경로 — 판 제목은 '임장경로', 접기 대신 오른쪽 끝에 현장조사 단추(2026-12-07 사용자) */
+const webTrip = inject<boolean>('webTrip', false);
 
 const DEFAULT_HUB_ADDRESS = '청라린스트라우스';
 const store = useAuctionStore();
@@ -1657,14 +1659,15 @@ watch(() => authStore.uid, (newUid) => {
     <div class="ftp-fixed-top">
     <div class="ftp-section-title">
       <span class="ftp-section-title-main">
-        <svg class="ftp-sec-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>경로설정
+        <svg class="ftp-sec-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>{{ webTrip ? '임장경로' : '경로설정' }}
       </span>
-      <button type="button" class="ftp-collapse" :aria-expanded="!settingsCollapsed" @click="settingsCollapsed = !settingsCollapsed">
+      <button v-if="webTrip" type="button" class="ftp-gofield" data-act="trip-sw" data-v="field">현장조사</button>
+      <button v-else type="button" class="ftp-collapse" :aria-expanded="!settingsCollapsed" @click="settingsCollapsed = !settingsCollapsed">
         <img :src="chevronDownIcon" alt="" :class="['ftp-chev-img', { up: settingsCollapsed }]" />
       </button>
     </div>
 
-    <div v-if="!settingsCollapsed" class="ftp-settings">
+    <div v-if="webTrip || !settingsCollapsed" class="ftp-settings">
       <!-- 내비 단추 — 회사 로고 대신 우리 선 아이콘(내비 화살표), 이름 글로 가른다(2026-11-13 사용자) -->
       <div class="ftp-nav-launch-row">
         <button

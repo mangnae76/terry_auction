@@ -3971,15 +3971,19 @@ html body.fin1-fold #appPageView #appPageContent :is(.fin-period:not(.fin-tabseg
 /* 임장경로 왼쪽 판 · 전환도 사건 카드 규격 자리(왼쪽 12 · 폭 470) — 현장조사와 오른쪽 끝이 같다(2026-12-07 사용자) */
 .trip-sw { left: 12px; width: 470px; top: calc(var(--stick-top) + var(--gnb-h) + 12px); } .app-trip .ftp-scroll { left: 12px !important; width: 470px !important; }
 .trip-sw.inline { position: static; width: 546px; margin: 0 0 12px; box-shadow: none; border: 1px solid var(--line); }
-#tripView .app-trip .ftp-scroll { top: calc(var(--stick-top) + var(--gnb-h) + 12px + 150px + 8px) !important; }
+#tripView .app-trip .ftp-scroll { top: calc(var(--stick-top) + var(--gnb-h) + 12px) !important; }   /* 위 메뉴 상자는 뺐다(2026-12-07 사용자) — 판 제목 오른쪽 끝 '현장조사' 단추로 넘어간다 */
+.h1-dock .ftp-gofield { margin-left: auto; align-self: center; } #tripView .ftp-gofield, .h1-dock .ftp-gofield { margin-left: auto; height: 32px; padding: 0 14px; border: 1px solid #2b6df3; border-radius: 8px; background: #fff; color: #2b6df3; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 /* 현장조사 — 전환 상자는 왼쪽 판 자리(12 · 470) 맨 위, 사건 카드는 그 아래 */
 .rt1.fd1 > .trip-sw { position: absolute; left: 12px; top: 12px; width: 470px; box-shadow: none; border: 1px solid var(--line); }
 /* 현장조사 — 1 · 2번 줄을 뺀 뒤 제목 아래 남던 흐린 가름선을 지운다(2026-12-07 사용자) */
+/* 세로 줄 맞춤 — 현장사진 제목(544) · 접기 단추 끝(1383)에 탐문 · 부동산 현장 상담 제목과 안쪽 상자 좌우 끝을 맞춘다(2026-12-07 사용자) */
+.rt1.fd1 .adp-survey-body { margin-left: 0 !important; margin-right: 0 !important; } .rt1.fd1 .adp-survey-body > .adp-dm-head { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; margin-right: 0 !important; }
 .rt1.fd1 .adp-survey-head { display: none !important; } .rt1.fd1 .adp-dm-title { display: inline-flex; align-items: center; gap: 6px; } .rt1.fd1 .adp-dm-title .adp-h2-ico { flex: 0 0 auto; color: #2b6df3; }   /* '현장조사' 상자 제목은 뺀다(큰 제목과 겹친다) — 탐문 · 부동산 현장 상담이 제목이고 아이콘을 단다(2026-12-07 사용자) */
 .rt1.fd1 .adp-survey-body > .adp-dm-head:first-child { border-top: 0 !important; margin-top: 0 !important; padding-top: 4px !important; } .rt1.fd1 .adp-survey-body { border-top: 0 !important; }
 /* 임장조사 — 전환 대신 메뉴 목록(규격). 왼쪽 순서 규칙: 사건 카드(있으면 맨 위) → 메뉴 → 그 밖의 상자. 임장경로는 사건 카드가 없어 메뉴가 맨 위, 그 아래 경로설정 판 */
 /* 임장경로 왼쪽 판 — 굴릴 때 위 · 아래 모서리가 각지게 잘리던 것(규칙: 굴러가는 판은 네 모서리 늘 둥글게). 굴리는 칸 자체에 둥근 모서리를 줘 내용이 둥글게 잘리게 한다(2026-12-07 사용자) */
-#tripView .app-trip .ftp-scroll { border-radius: 14px !important; } #tripView .app-trip .ftp-scroll::-webkit-scrollbar { width: 0; height: 0; }
+#tripView .app-trip .ftp-scroll { border-radius: 14px !important; box-shadow: 0 6px 20px rgba(17, 24, 39, .14) !important; }   /* 둥글게 자르면서 안쪽 상자 그림자가 같이 잘렸다 — 판 자체에 그림자(손품조사 왼쪽 판과 같은 값) */
+#tripView .app-trip .ftp-scroll { } #tripView .app-trip .ftp-scroll::-webkit-scrollbar { width: 0; height: 0; }
 .rgx-menu.trip-menu { position: fixed; left: 12px; top: calc(var(--stick-top) + var(--gnb-h) + 12px); width: 470px; z-index: 6; box-sizing: border-box; }   /* 전환 상자(44) + 틈 10 만큼 아래에서 */
 /* 사건 카드 규격(2026-12-06 사용자 '규격 규칙') — 손품조사1 카드가 기준이고 다른 화면도 같은 카드를 같은 자리에 단다(body.casecard-on).
    손품조사1은 선정물건 핀, 그 밖의 화면은 핀 자리에 뒤로 가기 화살표 */
@@ -6038,7 +6042,7 @@ span.cal-day.has { cursor: help; }
   </div>
   <!-- 임장경로 — 앱 FieldTripPlannerPage 를 그대로 띄운다 -->
   <div id="tripView" hidden>
-    <nav class="rgx-menu rt1-menu trip-menu" aria-label="임장조사"><div class="rgx-mt">임장조사</div><button type="button" class="" data-act="trip-sw" data-v="field"><span>현장조사</span></button><button type="button" class="on" data-act="trip-sw" data-v="route"><span>임장경로</span></button></nav>
+    
     <div class="wrap crumb-slot" id="crumbSlotTrip"></div>
     <div class="wrap page-lead-slot" id="leadTrip"></div>
     <div class="wrap content trip-content" id="tripContent"></div>
@@ -8594,7 +8598,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (!h) return;
     let d = h.querySelector('.h1-dock'); if (!d) { d = document.createElement('span'); d.className = 'h1-dock'; h.appendChild(d); }
     const sm = $(S.route === 'register' ? 'saveMarkReg' : 'saveMark');
-    const html = `<nav class="crumbs h1-crumbs" aria-label="경로">${CRUMBS ? CRUMBS.innerHTML.replace(/ id="[^"]*"/g, '') : ''}</nav>${sm && !sm.hidden && sm.textContent ? `<span class="${sm.className} h1-save">${esc(sm.textContent)}</span>` : ''}`;
+    const fld = S.route === 'item' && S.itemTab === 'field';   /* 현장조사 — 저장됨 대신 오른쪽 끝에 '임장경로' 단추(임장경로 판의 '현장조사' 단추와 짝, 2026-12-07 사용자) */
+    const html = `<nav class="crumbs h1-crumbs" aria-label="경로">${CRUMBS ? CRUMBS.innerHTML.replace(/ id="[^"]*"/g, '') : ''}</nav>${fld ? '<button type="button" class="ftp-gofield" data-act="trip-sw" data-v="route">임장경로</button>' : sm && !sm.hidden && sm.textContent ? `<span class="${sm.className} h1-save">${esc(sm.textContent)}</span>` : ''}`;
     if (d.dataset.h !== html) { d.dataset.h = html; d.innerHTML = html; }
   }
   setInterval(() => { try { h1Dock(); } catch (e) { /* 그만 */ } }, 400);   /* 탭 전환처럼 다시 그리기를 거치지 않는 길도 따라가게 */
@@ -11528,7 +11533,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       /* 현장조사 — 왼쪽 위에 [임장경로 | 현장조사] 전환, 그 아래 사건 카드(규격), 오른쪽에 현장 카드들(시안 구성) */
       const sw = '';   /* 전환 단추는 메뉴 목록으로(2026-12-07 사용자) — 사건 카드 아래 */
       box.innerHTML = `<div class="rt1 ${tab === 'field' ? 'fd1' : tab === 'profit' ? 'pf1' : ''}">${sw}
-        ${tab === 'rights' ? `<aside class="rt1-l" aria-label="권리분석 메뉴"><div class="rt1-ls" id="rt1Menu">${rt1MenuHtml()}</div></aside>` : tab === 'field' ? `<aside class="rt1-l" aria-label="임장조사 메뉴"><div class="rt1-ls"><nav class="rgx-menu rt1-menu" aria-label="임장조사"><div class="rgx-mt">임장조사</div><button type="button" class="on" data-act="trip-sw" data-v="field"><span>현장조사</span></button><button type="button" class="" data-act="trip-sw" data-v="route"><span>임장경로</span></button></nav></div></aside>` : ''}<div class="rt1-r"><div class="rt1-rs"><div class="rt1-c"><h1 class="rgx-h1">${tab === 'field' ? '현장조사' : tab === 'profit' ? '수익분석' : '권리분석'}</h1>${tab === 'rights' ? rtTopHtml() : ''}<div class="app-detail tab-${tab}" id="appDetailMount"></div>${tab === 'field' ? '<div class="fld-next"><button type="button" data-act="subtab" data-v="profit">임장조사 후 수익분석 다시쓰기 →</button></div>' : ''}</div></div></div>
+        ${tab === 'rights' ? `<aside class="rt1-l" aria-label="권리분석 메뉴"><div class="rt1-ls" id="rt1Menu">${rt1MenuHtml()}</div></aside>` : tab === 'field' ? `<aside class="rt1-l" aria-label="현장조사 메뉴"><div class="rt1-ls"><nav class="rgx-menu rt1-menu" aria-label="현장조사"><div class="rgx-mt">현장조사</div>${['현장사진', '탐문', '부동산 현장 상담'].map((t) => `<button type="button" data-act="fd1-go" data-v="${t}"><span>${t}</span></button>`).join('')}</nav></div></aside>` : ''}<div class="rt1-r"><div class="rt1-rs"><div class="rt1-c"><h1 class="rgx-h1">${tab === 'field' ? '현장조사' : tab === 'profit' ? '수익분석' : '권리분석'}</h1>${tab === 'rights' ? rtTopHtml() : ''}<div class="app-detail tab-${tab}" id="appDetailMount"></div>${tab === 'field' ? '<div class="fld-next"><button type="button" data-act="subtab" data-v="profit">임장조사 후 수익분석 다시쓰기 →</button></div>' : ''}</div></div></div>
       </div>`;
       rt1Place(); requestAnimationFrame(rt1Place); setTimeout(rt1Place, 400);
       box.querySelectorAll('.rt1-ls, .rt1-rs').forEach((el) => { let t = 0; el.addEventListener('scroll', () => { el.classList.add('is-scroll'); clearTimeout(t); t = setTimeout(() => el.classList.remove('is-scroll'), 800); }, { passive: true }); });
@@ -12796,6 +12801,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
         else pw1FlowClick(v);
         { const sc = $('appPageContent'); if (sc) sc.scrollTop = 0; } break; }
       case 'fin1-fold': { const on = !fin1Folded(); try { localStorage.setItem('ta.web.fin1Fold', on ? '1' : '0'); } catch (er) { /* 이 창에서만 */ } const bx = $('fin1Box'); if (bx) bx.classList.toggle('fold', on); t.classList.toggle('on', !on); t.setAttribute('aria-expanded', String(!on)); fin1Place(); requestAnimationFrame(fin1Place); break; }   /* 자금관리 필터 상자 접기 · 펴기(물건목록 필터 아이콘과 같은 꼴) */
+      case 'fd1-go': { const sc = document.querySelector('.rt1-rs'); const el = sc && [...sc.querySelectorAll('#appDetailMount .adp-card-head h2, #appDetailMount .adp-dm-title')].find((x) => x.getClientRects().length && x.textContent.trim().startsWith(v)); const box = el && (el.closest('.adp-dm-head') || el.closest('.adp-card')); if (box) sc.scrollTo({ top: box.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12, behavior: 'smooth' }); break; }   /* 현장조사 왼쪽 메뉴 — 그 자리로 굴러간다 */
       case 'rt-off': toast('서류를 올려 분석하면 열립니다.', 'info'); break;
       case 'rt1-go': { const sc = document.querySelector('.rt1-rs'); const h = sc && [...sc.querySelectorAll('#appDetailMount .adp-card-head h2')].find((x) => x.textContent.trim().startsWith(v)); const card = h && h.closest('.adp-card'); if (card) sc.scrollTo({ top: card.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12, behavior: 'smooth' }); break; }   /* 왼쪽 메뉴 — 직접확인 카드로 굴러간다 */
       case 'rt-cancel': { const c = document.querySelector('#appDetailMount .adp-ai-wait-cancel'); if (c) c.click(); break; }

@@ -349,6 +349,7 @@ export const mountAppFieldTrip = (el, onDetail) => {
   const app = createApp({ render: () => h(RouterView) });
   app.use(getActivePinia());
   app.use(router);
+  app.provide('webTrip', true);   /* 웹 임장경로 — 판 제목 · 단추만 다르게(2026-12-07) */
   void router.push('/field-trip');
   app.mount(el);
   /* 앱 화면은 손전화에서 쪽을 넘기다 지도가 끌려가지 않게, 한 번 눌러야 지도가 움직이도록 잠가 둔다.
