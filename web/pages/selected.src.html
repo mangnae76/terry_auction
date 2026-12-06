@@ -3936,25 +3936,23 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .rgv-sw button { position: relative; border: 0; background: none; padding: 0 2px; font-size: 14px; font-weight: 500; color: var(--muted); border-radius: 0; cursor: pointer; white-space: nowrap; }
 .rgv-sw button.on { color: var(--text); font-weight: 700; }
 .rgv-sw button.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #f07900; }
-.rgx-l { display: grid; gap: 12px; min-width: 0; } .rgx-l > * { margin: 0 !important; } .rgx-r { min-width: 0; }
-@media (max-width: 1100px) { .rgx { grid-template-columns: minmax(0, 1fr); } }
+.rgx-r { min-width: 0; }
+.rgx-c { max-width: 960px; margin: 0 auto; display: grid; gap: 12px; min-width: 0; } .rgx-c > * { margin: 0 !important; min-width: 0; }
+.rgx-c > .rg-results { box-shadow: 0 1px 3px rgba(15,23,42,.08); } .rgx-c .mn-fold { cursor: default; pointer-events: none; } .rgx-c .mn-fold .mn-chev, .rgx-c .mn-fold .mn-more { display: none; }
+.rgx-menu { display: flex; flex-direction: column; gap: 4px; padding: 14px 10px; background: var(--surface); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); align-self: start; }
+.rgx-mt { margin: 0 8px 8px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.rgx-menu button { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--text); font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; }
+.rgx-menu button svg { width: 16px; height: 16px; flex: 0 0 auto; color: var(--muted); } .rgx-menu button .plan-tag { margin-left: auto; }
+.rgx-menu button:hover { background: var(--surface-3); } .rgx-menu button.on { background: #eaf1ff; color: #2b6df3; font-weight: 700; } .rgx-menu button.on svg { color: #2b6df3; }
+@media (max-width: 1100px) { .rgx { grid-template-columns: minmax(0, 1fr); } .rgx-menu { flex-direction: row; } .rgx-mt { display: none; } .rgx-menu button { flex: 1; justify-content: center; } .rgx-menu button .plan-tag { margin-left: 0; } }
 /* 넓은 화면 — 손품조사1 과 같은 꼴: 경로줄 아래를 통째로 쓰고, 왼쪽 판은 화면 왼쪽 끝에 붙어 위아래로 꽉, 오른쪽이 나머지 전부(2026-12-06) */
 @media (min-width: 1101px) {
   .rgx { position: fixed; left: 0; right: 0; top: var(--rgx-top, 100px); bottom: 0; z-index: 1; display: block; background: #e9edf2; }
-  .rgx-l { position: absolute; left: 12px; top: 12px; bottom: 12px; width: 470px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; scrollbar-width: thin; } .rgx-l > * { flex-shrink: 0; }
-  .rgx-r { position: absolute; left: 494px; right: 12px; top: 12px; bottom: 12px; display: flex; align-items: flex-start; }
-  .rgx-r > section { flex: 1 1 auto; min-width: 0; max-width: 960px; max-height: 100%; margin: 0; display: flex; flex-direction: column; } .rgx-r > section > * { flex-shrink: 0; }
-  .rgx-r .rgx-tw { flex: 0 1 auto; min-height: 0; overflow: auto; } .rgx-r .rgx-t th { position: sticky; top: 0; z-index: 1; }
-  html:has(#regView:not([hidden]) .rgx) { overflow: hidden; }   /* 화면 통째로 쓰니 바깥 스크롤은 없다 — 왼쪽 판 · 표가 각자 굴린다 */
-  .rgx-l > .rg-results, .rgx-r > section { box-shadow: 0 1px 3px rgba(15,23,42,.08); }
+  .rgx-l { position: absolute; left: 12px; top: 12px; bottom: 12px; width: 220px; }
+  .rgx-r { position: absolute; left: 244px; right: 0; top: 0; bottom: 0; overflow-y: auto; padding: 12px 24px 40px; }
+  html:has(#regView:not([hidden]) .rgx) { overflow: hidden; }   /* 화면 통째로 쓰니 바깥 스크롤은 없다 — 오른쪽 칸만 굴린다 */
 }
-/* 왼쪽 판 줄은 한 줄 — AI 줄은 제목 · 상태 · 키바꾸기 · 스위치, 드라이브 줄은 제목 · 폴더 고르기 한 줄 + 단추 셋 한 줄 */
-.rgx-l .auto-box .rg-row1 { flex-wrap: nowrap; } .rgx-l .auto-box .rg-row1 > .rg-title { min-width: 0; }
-.rgx-l .rg-ai .ai-setup-text { font-size: 0; white-space: nowrap; } .rgx-l .rg-ai .ai-setup-text .key-state { font-size: 12px; padding: 2px 7px; border-radius: 5px; background: var(--surface-3); }
-.rgx-l .auto-box .rg-drive { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: center; }
-.rgx-l .auto-box .rg-drive > .rg-title { grid-column: span 3; } .rgx-l .auto-box .rg-drive > .lock-note { grid-column: 1 / -1; }
-.rgx-l .auto-box .rg-acts { display: contents; } .rgx-l .auto-box .rg-acts > .rg-folder { grid-column: span 3; } .rgx-l .auto-box .rg-acts > button { grid-column: span 2; min-width: 0; }
-.rgx-l .mn-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; } .rgx-l .mn-form input, .rgx-l .mn-form select { height: 40px; font-size: 14px; } .rgx-l .mn-form textarea { min-height: 72px; font-size: 14px; } .rgx-l .mn-form .rg-btn.add { min-width: 0; width: 100%; height: 44px; margin-top: 8px; }
+
 .rgx-head { flex-wrap: wrap; row-gap: 8px; } .rgx-head .rg-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rgx-head > .rg-clear-btn, .rgx-head > .rg-sub + .rg-chev { margin-left: auto; } .rgx-head > .rg-clear-btn + .rg-chev { margin-left: 0; }
 .rgx-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
@@ -7058,7 +7056,7 @@ span.cal-day.has { cursor: help; }
       </div>`;
     /* 다시 그리면 직접입력 칸이 비워지므로(폴더 고르기 · 스캔 진행 때마다 다시 그린다) 적던 글자 · 커서를 잡아 두었다 되살린다 */
     const MN_IDS = ['mnCase', 'mnCourt', 'mnType', 'mnRound', 'mnAddr', 'mnDate', 'mnAppr', 'mnMin', 'mnDep', 'mnOwner', 'mnDebtor', 'mnBld', 'mnLand', 'mnYear', 'mnNote'];
-    const mnDraft = {}; MN_IDS.forEach((id) => { const e = $(id); if (e) mnDraft[id] = e.value; });
+    const mnDraft = R._mn || (R._mn = {}); MN_IDS.forEach((id) => { const e = $(id); if (e) mnDraft[id] = e.value; });   /* 물건등록1 은 메뉴를 바꾸면 칸이 사라지므로 적던 글을 들고 있는다 */
     const depAuto = $('mnDep') ? $('mnDep').dataset.auto : undefined;
     const ae = document.activeElement; let mnFocus = null;
     if (ae && MN_IDS.includes(ae.id)) { mnFocus = { id: ae.id }; try { mnFocus.s = ae.selectionStart; mnFocus.e = ae.selectionEnd; } catch (er) { /* 날짜 칸 */ } }
@@ -7178,20 +7176,25 @@ span.cal-day.has { cursor: help; }
           <div class="rg-foot"><span class="num">UPDATE ${esc(R.last || '—')}</span></div>` : ''}`}
       </section>`;
     } else {
+    const rMenu = R.rMenu === 'manual' ? 'manual' : 'auto';
     $('regContent').innerHTML = `
       <!-- 물건등록 — 왼쪽 등록 방법(자동등록 · 직접입력), 오른쪽 올린 파일 표(2026-12-06 시안 · 안내 두 줄은 뺐다) -->
       <div class="rgx">
-      <div class="rgx-l">
-      ${autoBox}
-      ${R.loading || R.banner ? `<div class="rg-banner" role="status">${R.loading ? '<span class="rg-dot"></span><span class="rg-dot"></span><span class="rg-dot"></span>' : ''}<span>${esc(R.loading ? `${R.loadingLabel}…` : R.banner)}</span>${!R.loading && R.permBtn ? '<button type="button" class="mini edit" data-act="drive-perms" style="margin-left:auto">권한열기</button>' : ''}</div>` : ''}
+      <!-- 왼쪽은 메뉴만(자동등록 · 직접입력) — 고른 것이 오른쪽 위에, 그 아래 AI 자동 파싱. 오른쪽은 여백을 두고 가운데 -->
+      <nav class="rgx-l rgx-menu" aria-label="등록 방법">
+        <p class="rgx-mt">물건등록</p>
+        ${[['auto', I.spark, '자동등록', '<span class="plan-tag plus">PRO</span>'], ['manual', I.pencil, '직접입력', '']].map(([k, ic, t, tag]) => `<button type="button" class="${rMenu === k ? 'on' : ''}" aria-current="${rMenu === k}" data-act="rg-menu" data-v="${k}">${ic}<span>${t}</span>${tag}</button>`).join('')}
+      </nav>
+      <div class="rgx-r"><div class="rgx-c">
+      ${rMenu === 'auto' ? autoBox : `
       <!-- 직접입력 — 제목은 상자 안. 제목 줄을 누르면 칸이 펼쳐진다 -->
-      <section class="rg-results manual ${mnOpen ? '' : 'folded'}" id="rgSecManual">
-        <div class="rg-head mn-fold" role="button" tabindex="0" data-act="mn-toggle" aria-expanded="${mnOpen}">
+      <section class="rg-results manual ${true ? '' : 'folded'}" id="rgSecManual">
+        <div class="rg-head mn-fold" role="button" tabindex="0" data-act="mn-toggle" aria-expanded="${true}">
           <h2>${I.pencil}직접입력</h2>
-          <span class="mn-req"><i>*</i>필수입력${mnOpen ? '' : ' · 사건번호 · 소재지'}</span>
-          <span class="mn-chev">${mnOpen ? '접기' : '펼쳐서 적기'}<span class="rg-chev ${mnOpen ? 'up' : ''}" aria-hidden="true">${I.chevDown}</span></span>
+          <span class="mn-req"><i>*</i>필수입력${true ? '' : ' · 사건번호 · 소재지'}</span>
+          <span class="mn-chev">${true ? '접기' : '펼쳐서 적기'}<span class="rg-chev ${true ? 'up' : ''}" aria-hidden="true">${I.chevDown}</span></span>
         </div>
-        <div class="mn-form" ${mnOpen ? '' : 'hidden'}>
+        <div class="mn-form" ${true ? '' : 'hidden'}>
           <p class="mn-cap">사건번호<i class="rq">*</i></p>
           <input id="mnCase" placeholder="사건번호 입력" aria-label="사건번호">
           <input id="mnCourt" placeholder="관할법원 입력" aria-label="관할법원">
@@ -7225,8 +7228,8 @@ span.cal-day.has { cursor: help; }
           <button type="button" class="rg-btn add" data-act="manual-add">${I.plus}물건등록하기</button>
         </div>
       </section>
-      </div>
-      <div class="rgx-r">
+`}
+      ${R.loading || R.banner ? `<div class="rg-banner" role="status">${R.loading ? '<span class="rg-dot"></span><span class="rg-dot"></span><span class="rg-dot"></span>' : ''}<span>${esc(R.loading ? `${R.loadingLabel}…` : R.banner)}</span>${!R.loading && R.permBtn ? '<button type="button" class="mini edit" data-act="drive-perms" style="margin-left:auto">권한열기</button>' : ''}</div>` : ''}
       <section class="rg-results" id="rgDrop" aria-label="${PC.title}">
         <div class="rg-head rgx-head"><h2>${PC.ic}${PC.title}</h2><span class="rg-sub">${PC.tip}</span>
           ${R.rows.length ? `<button type="button" class="rg-clear-btn" data-act="rg-clear" aria-label="목록 비우기" data-tip="목록 비우기" data-tip-pos="below">${I.trash}</button>` : ''}
@@ -7237,7 +7240,7 @@ span.cal-day.has { cursor: help; }
           ${R.rows.length ? `<div class="rgx-tw"><table class="it-table rgx-t"><thead><tr>${RG_COLS.map((c, i) => `<th scope="col" class="${i === 0 ? 'c' : ''}" data-act="rg-sort" data-v="${i}"${R.tSort && R.tSort.k === i ? ` aria-sort="${R.tSort.desc ? 'descending' : 'ascending'}"` : ''}>${c}<i class="sdir${R.tSort && R.tSort.k === i ? ' on' : ''}" aria-hidden="true">${R.tSort && R.tSort.k === i && !R.tSort.desc ? '▲' : '▼'}</i></th>`).join('')}</tr></thead><tbody id="rgBody">${rgBody()}</tbody></table></div>` : ''}
           <div class="rg-foot rgx-foot"><span>총 등록물건 <b class="num">${n.all.toLocaleString('ko-KR')}</b>개</span>${R.rows.length ? `<span class="num">UPDATE ${esc(R.last || '—')}</span>` : ''}</div>`}
       </section>
-      </div>
+      </div></div>
       </div>`;
     }
     { const fit = () => { const sh = document.querySelector('#regContent .rgx'); const cs = $('crumbSlotReg'); if (sh && cs) sh.style.setProperty('--rgx-top', `${Math.round(cs.getBoundingClientRect().bottom + window.scrollY)}px`); }; fit(); requestAnimationFrame(fit); if (!renderRegister._fit) { renderRegister._fit = true; window.addEventListener('resize', () => { if (S.route === 'register') { const sh = document.querySelector('#regContent .rgx'); const cs = $('crumbSlotReg'); if (sh && cs) sh.style.setProperty('--rgx-top', `${Math.round(cs.getBoundingClientRect().bottom + window.scrollY)}px`); } }); } }   /* 왼쪽 판 · 오른쪽 칸이 경로줄 바로 아래부터 */
@@ -12689,6 +12692,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'rg-collapse': R.collapsed = !R.collapsed; renderRegister(); break;
       case 'rg-sort': { const k = Number(v); R.tSort = R.tSort && R.tSort.k === k ? (R.tSort.desc ? { k, desc: false } : null) : { k, desc: true }; renderRegister(); break; }   /* 내림 → 오름 → 처음 순서 */
       case 'rg-flt': R.tFlt = v || 'all'; renderRegister(); break;
+      case 'rg-menu': R.rMenu = v; renderRegister(); break;
       case 'rg-view': S.reg1 = v === '1'; render(); writeHash(true); break;
       /* 목록 비우기 — 한 번 묻는다. 읽어 온 줄만 지우고 등록한 선정물건은 그대로다 */
       case 'rg-clear': askConfirm({ title: '목록을 비울까요?', desc: '읽어 온 목록만 지웁니다. 이미 등록한 물건은 물건목록에 그대로 남습니다.', okLabel: '비우기', skipKey: '', run: () => { R.rows = []; R.banner = ''; R.missing = []; renderRegister(); toast('목록을 비웠습니다.'); } }); break;
