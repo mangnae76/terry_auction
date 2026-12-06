@@ -2121,7 +2121,7 @@ if (props.shell && engineSink) {
         <div ref="mapEl" class="map-in" />
         <KakaoMapTools v-if="kTools" :k="kTools.k" :map="kTools.map" :boxes="mkV" :near="webEmbed ? mySpot : null" :fs="webEmbed && !props.app ? (fs ? 'on' : 'off') : undefined" @fs="fs = !fs" />
         <TmBoxOpts v-if="mkV && (!aucTab || aucRes === '실거래포함')" class="tmo" />
-        <div v-if="regLegend.length" class="reg-lg" aria-label="동 색 범례"><b>{{ tmVal === 'price' ? '매매가 중간값' : '평단가 중간값' }}</b><span v-for="l in regLegend" :key="l.t"><i :style="{ background: l.c }" />{{ l.t }}</span></div>
+        <div v-if="regLegend.length" class="reg-lg" aria-label="동 색 범례"><b>{{ tmVal === 'price' ? '매매가 중간값' : '전용단가 중간값' }}</b><span v-for="l in regLegend" :key="l.t"><i :style="{ background: l.c }" />{{ l.t }}</span></div>
         <!-- 전체화면 단추는 오른쪽 도구 막대 ＋ 위로(2026-12-02 사용자) -->
         <!-- 근거 제목은 지도 왼쪽 위에 — 따로 줄을 두지 않아 지도를 위로 더 보인다 -->
         <div v-if="!props.app" class="map-title"><span class="pa-tag">근거</span><b>{{ mkV ? simWord : '유사물건' }}</b></div>
