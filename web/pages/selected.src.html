@@ -4104,6 +4104,9 @@ body.list1-on #toolbarShell > .wrap { max-width: none; width: auto; padding: 0; 
 .l1f-opt { color: var(--text-2); } .l1f-opt.step { color: var(--c); } .l1f-opt i { font-style: normal; font-weight: 700; }
 .l1f-opt.on, .l1f-opt.step.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; }
 .l1f-foot { display: flex; align-items: center; gap: 6px; padding: 8px 9px; background: var(--surface-2); border-top: 1px solid var(--line); border-radius: 0 0 12px 12px; } .l1f-foot[hidden] { display: none; }
+.l1f-foot { justify-content: flex-end; }   /* 건수 글은 뺐다(2026-12-07 사용자 — 위 칩에 이미 있다) */
+/* 카드 폭 고정 — 스크롤 막대가 자리를 차지하는 브라우저에서도 카드 오른쪽 끝이 필터의 닫기 단추 끝(472)과 세로로 맞게 */
+.l1x-ls > .l1c { width: 450px; max-width: none; box-sizing: border-box; flex: none; }
 .l1f-sum { flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--muted); } .l1f-sum b { color: var(--text); }
 .l1f-fb { flex: 0 0 68px; height: 32px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); font-size: 13px; color: var(--text); cursor: pointer; }
 html:has(body.list1-on) { overflow: hidden; }
@@ -6878,14 +6881,14 @@ span.cal-day.has { cursor: help; }
     /* 정렬(임장순 ⇄ 날짜순) — 아랫줄 맨 앞. 예전 띠의 정렬 단추와 같은 동작 */
     $('l1fSort').innerHTML = `<button type="button" class="sort-btn ${S.sort === 'route' ? 'on' : ''}" data-act="toggle-sort" aria-label="${S.sort === 'route' ? '정렬: 임장순. 누르면 날짜순으로 바뀝니다' : '정렬: 날짜순. 누르면 임장순으로 바뀝니다'}">${S.sort === 'route' ? I.sortRoute : I.sortDate}${S.sort === 'route' ? '임장순' : '날짜순'}${SWAP}</button>`;
     const body = $('l1fBody'); const foot = $('l1fFoot'); $('l1fView').hidden = !!f; $('l1fQ').hidden = f !== 'q'; body.hidden = !f || f === 'q'; foot.hidden = !f;
-    if (f === 'q') foot.innerHTML = `<span class="l1f-sum"><b class="num">${visible().length.toLocaleString('ko-KR')}</b>건</span><button type="button" class="l1f-fb" data-act="l1-reset">초기화</button><button type="button" class="l1f-fb" data-act="l1-fclose">닫기</button>`;
+    if (f === 'q') foot.innerHTML = `<button type="button" class="l1f-fb" data-act="l1-reset">초기화</button><button type="button" class="l1f-fb" data-act="l1-fclose">닫기</button>`;
     else if (f) {
       const opt = (act, v, label, n, on, cls) => `<button type="button" class="l1f-opt ${cls || ''} ${on ? 'on' : ''}" data-act="${act}" data-v="${esc(v)}">${label}${n == null ? '' : `<i class="num">${Number(n).toLocaleString('ko-KR')}</i>`}</button>`;
       body.className = `l1f-body g-${f}`;
       body.innerHTML = f === 'stage' ? all.map((x) => opt('set-stage', x.key, esc(x.label), c[x.key] || 0, S.stage === x.key, `step st-${x.key}`)).join('')
         : f === 'type' ? PROPERTY_TYPES.map((t) => opt('set-type', t.v, esc(t.label), live().filter((it) => !t.v || typeOf(it.type) === t.v).length, (S.type || '') === t.v)).join('')
           : opt('set-court', '', '법원전체', live().length, !S.court) + courts().map((ct) => opt('set-court', ct, esc(shortCourt(ct)), live().filter((it) => it.court === ct).length, S.court === ct)).join('');
-      foot.innerHTML = `<span class="l1f-sum"><b class="num">${visible().length.toLocaleString('ko-KR')}</b>건</span><button type="button" class="l1f-fb" data-act="l1-reset">초기화</button><button type="button" class="l1f-fb" data-act="l1-fclose">닫기</button>`;
+      foot.innerHTML = `<button type="button" class="l1f-fb" data-act="l1-reset">초기화</button><button type="button" class="l1f-fb" data-act="l1-fclose">닫기</button>`;
     }
     l1Fit(); requestAnimationFrame(l1Fit);
   }
@@ -11390,7 +11393,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const spec = rows[0];
     const docBox = (r) => `<div class="rt-doc ${r.has ? 'has' : ''}">
         <div class="rt-doc-h"><b>${r.name} <small>${r.has && !r.pdf ? '사진' : 'PDF'}</small></b>${r.has ? '<span class="rt-tag ok">올림</span>' : ''}${r.need ? '<span class="rt-tag need rt-must">필수</span>' : ''}</div>
-        ${r.need ? '<p class="rt-how">법원경매정보, 유료 경매지 → 내려받은 PDF를 그대로 올려 주세요.</p>' : ''}${r.k === 'saleSpec' ? specNoteHtml() : ''}
+        ${r.need ? '<p class="rt-how">법원경매정보, 유료 경매지 →<br>내려받은 PDF를 그대로 올려 주세요.</p>' : ''}${r.k === 'saleSpec' ? specNoteHtml() : ''}
         ${r.has ? `<div class="rt-file"><button type="button" class="rt-name" data-act="rt-open" data-v="${r.i}" title="열기">${esc(r.file)}</button><button type="button" class="rt-x" data-act="rt-del" data-v="${r.i}" aria-label="${r.name} 지우기">${I.x}</button></div>` : ''}
         ${r.err ? `<p class="rt-err">${esc(r.err)}</p>` : ''}
       </div>`;
