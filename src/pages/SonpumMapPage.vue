@@ -156,7 +156,17 @@ const resetFlt = () => { E.value?.reset(); };
 const simLive = ref<number | null>(null); let simT = 0;
 const simD = computed(() => simLive.value ?? fv.value?.d.sim ?? 80);
 const simSet = (v: number) => { simLive.value = v; window.clearTimeout(simT); simT = window.setTimeout(() => { const e = E.value; simLive.value = null; if (e) setDraft({ sim: v, ...(e.sfSimRange(v) as object) } as Partial<SearchFilter>); }, 250); };
-const simText = computed(() => { const e = E.value; if (!e) return ''; const r = e.sfSimRange(simD.value) as { area: [number, number]; year: [number, number] }; return `면적 ${r.area[0]}~${r.area[1]}㎡ · 건축 ${r.year[0]}~${r.year[1]}년`; });
+const simText = computed(() => { const e = E.value; if (!e) return ''; const r = e.sfSimRange(simD.value) as { area: [number, number]; year: [number, number] }; return `전용 ${areaUnit.value === 'py' ? `${(r.area[0] / PY).toFixed(1)}~${(r.area[1] / PY).toFixed(1)}평` : `${r.area[0]}~${r.area[1]}㎡`} · 건축 ${r.year[0]}~${r.year[1]}년`; });   // 면적 → 전용, 평 · ㎡ 단추 따라(2026-12-06 사용자)
+/** 직접범위 전용 상자 — 저장은 늘 ㎡(fv.d.area), 평 단추면 평으로 보이고 적은 평을 ㎡ 로 바꿔 저장(2026-12-06 사용자) */
+const areaBox = computed(() => {
+  const a = (fv.value?.d.area ?? [null, null]) as [number | null, number | null]; const m = meArea.value; const py = areaUnit.value === 'py';
+  const r1 = (x: number) => Math.round(x * 10) / 10; const f = (x: number | null) => (x == null ? null : py ? r1(x / PY) : x);
+  const lo = f(a[0]); const hi = f(a[1]);
+  return { label: py ? '전용평' : '전용㎡', min: py ? Math.floor(20 / PY) : 20, max: py ? Math.ceil(150 / PY) : 150, lo, hi, base: py ? m / PY : m,
+    loText: lo == null ? '' : String(lo), hiText: hi == null ? '' : String(hi), baseText: py ? (m / PY).toFixed(1) : String(Number((Math.floor(m * 100 + 1e-6) / 100).toFixed(2))),
+    sub: a[0] != null && a[1] != null ? (py ? `${a[0]}~${a[1]}㎡` : `${Math.round(a[0] / PY)}~${Math.round(a[1] / PY)}평`) : '',
+    set: (l: number | null, h: number | null) => { const back = (x: number | null, was: number | null) => (x == null ? null : !py ? x : x === f(was) ? was : Math.round(x * PY * 100) / 100); setDraft({ area: [back(l, a[0]), back(h, a[1])] }); } };   // 안 건드린 쪽은 원래 ㎡ 그대로(평 → ㎡ 왕복으로 몇 소수 어긋나지 않게)
+});
 const YEAR_NOW = new Date().getFullYear();
 const descText = computed(() => {
   const f = fv.value; if (!f) return '';
@@ -866,7 +876,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
                   <span class="smp-simt"><span v-for="v in [60, 65, 70, 75, 80, 85, 90, 95]" :key="v">{{ v }}%</span></span>
                 </div>
                 <div v-else class="smp-rng2">
-                  <RangeInputBox label="면적㎡" :min="20" :max="150" :lo="fv.d.area[0]" :hi="fv.d.area[1]" :base="meArea" :lo-text="fv.d.area[0] == null ? '' : String(fv.d.area[0])" :base-text="String(Number((Math.floor(meArea * 100 + 1e-6) / 100).toFixed(2)))" :hi-text="fv.d.area[1] == null ? '' : String(fv.d.area[1])" :sub="fv.d.area[0] != null && fv.d.area[1] != null ? `${Math.round(fv.d.area[0] / PY)}~${Math.round(fv.d.area[1] / PY)}평` : ''" allow-blank @update="(lo, hi) => setDraft({ area: [lo, hi] })" />
+                  <RangeInputBox :label="areaBox.label" :min="areaBox.min" :max="areaBox.max" :lo="areaBox.lo" :hi="areaBox.hi" :base="areaBox.base" :lo-text="areaBox.loText" :base-text="areaBox.baseText" :hi-text="areaBox.hiText" :sub="areaBox.sub" allow-blank @update="areaBox.set" />
                   <RangeInputBox label="건축" :min="1980" :max="YEAR_NOW" :lo="fv.d.year[0]" :hi="fv.d.year[1]" :base="meYear" :lo-text="fv.d.year[0] == null ? '' : String(fv.d.year[0])" :base-text="String(meYear || '')" :hi-text="fv.d.year[1] == null ? '' : String(fv.d.year[1])" :sub="fv.d.year[0] != null && fv.d.year[1] != null ? `${YEAR_NOW - fv.d.year[1] + 1}~${YEAR_NOW - fv.d.year[0] + 1}년차` : ''" allow-blank @update="(lo, hi) => setDraft({ year: [lo, hi] })" />
                 </div>
               </template>
