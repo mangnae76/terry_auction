@@ -3932,6 +3932,10 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .rg-list { list-style: none; margin: 8px 0 0; padding: 0; }
 /* 물건등록 두 칸(2026-12-06 시안) — 왼쪽 등록 방법 470 · 오른쪽 파일 표. 좁으면 한 칸으로 */
 .rgx { display: grid; grid-template-columns: 470px minmax(0, 1fr); gap: 12px; align-items: start; }
+.rgv-sw { display: inline-flex; align-items: stretch; gap: 18px; margin-left: 28px; }
+.rgv-sw button { position: relative; border: 0; background: none; padding: 0 2px; font-size: 14px; font-weight: 500; color: var(--muted); border-radius: 0; cursor: pointer; white-space: nowrap; }
+.rgv-sw button.on { color: var(--text); font-weight: 700; }
+.rgv-sw button.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #f07900; }
 .rgx-l { display: grid; gap: 12px; min-width: 0; } .rgx-l > * { margin: 0 !important; } .rgx-r { min-width: 0; }
 @media (max-width: 1100px) { .rgx { grid-template-columns: minmax(0, 1fr); } }
 /* 넓은 화면 — 손품조사1 과 같은 꼴: 경로줄 아래를 통째로 쓰고, 왼쪽 판은 화면 왼쪽 끝에 붙어 위아래로 꽉, 오른쪽이 나머지 전부(2026-12-06) */
@@ -3939,7 +3943,7 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
   .rgx { position: fixed; left: 0; right: 0; top: var(--rgx-top, 100px); bottom: 0; z-index: 1; display: block; background: #e9edf2; }
   .rgx-l { position: absolute; left: 12px; top: 12px; bottom: 12px; width: 470px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; scrollbar-width: thin; } .rgx-l > * { flex-shrink: 0; }
   .rgx-r { position: absolute; left: 494px; right: 12px; top: 12px; bottom: 12px; display: flex; align-items: flex-start; }
-  .rgx-r > section { flex: 1 1 auto; min-width: 0; max-height: 100%; margin: 0; display: flex; flex-direction: column; } .rgx-r > section > * { flex-shrink: 0; }
+  .rgx-r > section { flex: 1 1 auto; min-width: 0; max-width: 960px; max-height: 100%; margin: 0; display: flex; flex-direction: column; } .rgx-r > section > * { flex-shrink: 0; }
   .rgx-r .rgx-tw { flex: 0 1 auto; min-height: 0; overflow: auto; } .rgx-r .rgx-t th { position: sticky; top: 0; z-index: 1; }
   html:has(#regView:not([hidden]) .rgx) { overflow: hidden; }   /* 화면 통째로 쓰니 바깥 스크롤은 없다 — 왼쪽 판 · 표가 각자 굴린다 */
   .rgx-l > .rg-results, .rgx-r > section { box-shadow: 0 1px 3px rgba(15,23,42,.08); }
@@ -6039,6 +6043,7 @@ span.cal-day.has { cursor: help; }
     if (head === 'market' && m[2] === 'sale' && m[3] === 'collect') return { route: 'market', sub: 'collect' };   /* 예전 매각분석 › MyAgent — 시장분석 › MyAgent 탭으로 옮겼다(2026-12-04) */
     if (head === 'market' && m[2] === 'sale') return { route: 'market', sub: 'sale', saleTab: m[3] === 'predict' ? 'predict' : m[3] === 'lowbuy' ? 'lowbuy' : m[3] === 'same' ? 'same' : 'near' };   /* predict = 낙찰가예측 탭(2026-11-14) · lowbuy = 저가매수 탭(2026-11-20) */
     if (SUB_TAB_KEYS[head]) return { route: head, sub: SUB_TAB_KEYS[head].includes(m[2]) ? m[2] : SUB_TAB_KEYS[head][0] };
+    if (head === 'register1') return { route: 'register', reg1: true };   /* 물건등록1 — 새 꼴. 새로고침에도 남게 주소에 적는다 */
     if (head === 'register') return { route: 'register' };   /* 관심물건 탭은 2026-11-21 사용자 요청으로 지움 — #/register/fav 도 물건등록으로 */
     if (PLAIN_ROUTES.includes(head)) return { route: head };
     if (head === 'list') return { route: 'list' };
@@ -6063,6 +6068,7 @@ span.cal-day.has { cursor: help; }
        이미 로그인한 사람에게도 잠깐 깜빡인다. 알게 될 때까지는 기다리는 모양만 보인다 */
     authReady: false,
     route: H0.route,
+    reg1: !!H0.reg1,   /* 물건등록 화면 꼴 — false 예전 · true 물건등록1 */
     itemId: H0.itemId || '',
     /* 보고 있던 하위 탭도 주소에 적어 둔다 — 새로고침해도 그 자리에 그대로 선다 */
     itemTab: H0.itemTab || 'basic',
@@ -6082,7 +6088,7 @@ span.cal-day.has { cursor: help; }
   const hashOf = () => (S.route === 'item' ? itemHash(S.itemId, S.itemTab)
     : S.route === 'market' && S.marketTab === 'sale' ? `#/market/sale/${S.saleTab}`
     : SUB_TAB_KEYS[S.route] ? `#/${S.route}/${S.route === 'market' ? S.marketTab : S.pageTab[S.route]}`
-      : S.route === 'home' ? '#/' : `#/${S.route}`);
+      : S.route === 'home' ? '#/' : S.route === 'register' && S.reg1 ? '#/register1' : `#/${S.route}`);
   /** 주소에 적는다 — 화면 · 하위 탭을 사람이 바꾸면 push(뒤로 가기로 바로 전 탭), 옛 주소 고치기 · 권한 때문에 돌리기 같은 자동 이동은 replace */
   const writeHash = (push) => { try { const h = hashOf(); if (location.hash !== h) history[push ? 'pushState' : 'replaceState'](null, '', h); } catch (e) { /* 주소 표시만 못 바꾼다 */ } };
 
@@ -7046,6 +7052,7 @@ span.cal-day.has { cursor: help; }
     const tabbar = `
       <div class="reg-tabbar">
         <div class="sub-crumb-left" id="regCrumbLeft"></div>
+        <span class="rgv-sw" role="tablist" aria-label="물건등록 화면 꼴">${[['0', '물건등록'], ['1', '물건등록1']].map(([k, t]) => `<button type="button" role="tab" class="${(S.reg1 ? '1' : '0') === k ? 'on' : ''}" aria-selected="${(S.reg1 ? '1' : '0') === k}" data-act="rg-view" data-v="${k}">${t}</button>`).join('')}</span>
         <span class="save-mark" id="saveMarkReg" role="status" aria-live="polite" hidden></span>
         <div class="sub-crumb" id="regCrumbSlot"></div>
       </div>`;
@@ -7105,6 +7112,72 @@ span.cal-day.has { cursor: help; }
     const PC = { title: 'AI 자동 파싱', ic: I.spark, tip: '경매 문서(PDF · 이미지)를 올리면 AI가 물건목록에 분석 정리합니다', drop: '파일을 드래그하거나 박스를 클릭하여 업로드하면 <br>여기에 미리보기가 표시됩니다.' };
     // 다음에 다시 그릴 때 '목록이 이미 펼쳐져 있었는지' 를 알아야 애니메이션을 끌 수 있다
     R.popShown = S.pop === 'folders';
+    /* 물건등록(예전 꼴 — 비교 · 백업용으로 그대로 둔다) / 물건등록1(새 꼴 — 손품조사1처럼 왼쪽 판 + 오른쪽 표). 로직은 하나, 틀만 둘(2026-12-06) */
+    if (!S.reg1) {
+    $('regContent').innerHTML = `
+      <div class="rg-lead">
+        <p class="l1">경매지에서 PDF를 다운 받아 등록하세요. 경매지의 기본정보를 분석하여 파싱 후 정리해 드립니다.</p>
+        <p class="l2">구글드라이브를 연결하면 대량의 PDF를 읽어 AI가 사건 카드를 정리합니다.</p>
+      </div>
+      ${autoBox}
+      ${R.loading || R.banner ? `<div class="rg-banner" role="status">${R.loading ? '<span class="rg-dot"></span><span class="rg-dot"></span><span class="rg-dot"></span>' : ''}<span>${esc(R.loading ? `${R.loadingLabel}…` : R.banner)}</span>${!R.loading && R.permBtn ? '<button type="button" class="mini edit" data-act="drive-perms" style="margin-left:auto">권한열기</button>' : ''}</div>` : ''}
+      <div class="rg-lead">
+        <p class="l1">무료 회원은 직접 입력하세요.</p>
+        <p class="l2">입력 내용은 물건목록에 카드로 등록됩니다. 사건번호 · 소재지만 적어도 되고, 매각기일 · 금액까지 적으면 카드에 입찰일과 최저가가 함께 보입니다.</p>
+      </div>
+      <!-- 직접입력 — 제목은 상자 안. 제목 줄을 누르면 칸이 펼쳐진다 -->
+      <section class="rg-results manual ${mnOpen ? '' : 'folded'}" id="rgSecManual">
+        <div class="rg-head mn-fold" role="button" tabindex="0" data-act="mn-toggle" aria-expanded="${mnOpen}">
+          <h2>${I.pencil}직접입력</h2>
+          <span class="mn-req"><i>*</i>필수입력${mnOpen ? '' : ' · 사건번호 · 소재지'}</span>
+          <span class="mn-chev">${mnOpen ? '접기' : '펼쳐서 적기'}<span class="rg-chev ${mnOpen ? 'up' : ''}" aria-hidden="true">${I.chevDown}</span></span>
+        </div>
+        <div class="mn-form" ${mnOpen ? '' : 'hidden'}>
+          <p class="mn-cap">사건번호<i class="rq">*</i></p>
+          <input id="mnCase" placeholder="사건번호 입력" aria-label="사건번호">
+          <input id="mnCourt" placeholder="관할법원 입력" aria-label="관할법원">
+          <select id="mnType" aria-label="물건종류">
+            <option value="">물건종류 선택</option>
+            <option>아파트</option><option>다세대·연립</option><option>오피스텔</option>
+            <option>상가</option><option>토지</option><option>단독주택</option><option>기타</option>
+          </select>
+          <input id="mnRound" inputmode="numeric" placeholder="유찰횟수 입력" aria-label="유찰횟수">
+
+          <p class="mn-cap">소재지<i class="rq">*</i></p>
+          <input id="mnAddr" class="wide4" placeholder="소재지 입력" aria-label="소재지">
+
+          <p class="mn-cap">매각기일 · 금액</p>
+          <input id="mnDate" type="date" required aria-label="매각기일" title="매각기일">
+          <input id="mnAppr" inputmode="numeric" placeholder="감정가 입력" aria-label="감정가">
+          <input id="mnMin" inputmode="numeric" placeholder="최저가 입력" aria-label="최저가">
+          <input id="mnDep" inputmode="numeric" placeholder="보증금 입력" aria-label="보증금">
+
+          <p class="mn-cap">관계인</p>
+          <input id="mnOwner" placeholder="소유자 입력" aria-label="소유자">
+          <input id="mnDebtor" placeholder="채무자 입력" aria-label="채무자">
+
+          <p class="mn-cap">물건</p>
+          <input id="mnBld" inputmode="decimal" placeholder="건물면적 입력" aria-label="건물면적">
+          <input id="mnLand" inputmode="decimal" placeholder="토지면적 입력" aria-label="토지면적">
+          <input id="mnYear" inputmode="numeric" placeholder="건축년도 입력" aria-label="건축년도">
+
+          <p class="mn-cap">메모</p>
+          <textarea id="mnNote" class="wide4" rows="2" placeholder="특이사항 입력" aria-label="특이사항"></textarea>
+          <button type="button" class="rg-btn add" data-act="manual-add">${I.plus}물건등록하기</button>
+        </div>
+      </section>
+      <!-- 직접입력 상자와 아래 AI 자동 파싱(올린 결과) 사이를 가르는 선 -->
+      <hr class="rg-div" aria-hidden="true">
+      <section class="rg-results" id="rgDrop" aria-label="${PC.title}">
+        <div class="rg-head"><h2>${PC.ic}${PC.title}</h2><span class="rg-sub">${PC.tip}</span>
+          <span class="rg-stats"><span>총 등록물건<b class="num">${n.all}</b>개</span><span class="n-new">신규<b class="num">${n.nw}</b></span><span class="n-chg">변경<b class="num">${n.ch}</b></span><span class="n-err">오류<b class="num">${n.er}</b></span>${R.rows.length ? `<button type="button" class="rg-clear-btn" data-act="rg-clear" aria-label="목록 비우기" data-tip="목록 비우기" data-tip-pos="below">${I.trash}</button>` : ''}</span>
+          <button type="button" class="rg-chev ${R.collapsed ? 'up' : ''}" data-act="rg-collapse" aria-expanded="${!R.collapsed}" aria-label="결과 접기">${I.chevDown}</button></div>
+        ${R.missing.length ? `<div class="rg-missing"><div class="h">드라이브에 없는 물건 ${R.missing.length}건<button type="button" data-act="missing-trash">휴지통으로</button></div><p>스캔한 폴더에서 PDF가 사라졌습니다. 선정물건은 그대로 남아 있습니다 — 치우려면 누르세요.</p><ul>${R.missing.map((m) => `<li>${esc(m.label)}</li>`).join('')}</ul></div>` : ''}
+        ${R.collapsed ? '' : `<div class="rg-empty ${R.rows.length ? 'slim' : ''}" role="button" tabindex="0" data-act="pdf-pick" aria-label="PDF 파일 고르기"><span class="ic">📂</span><span>${PC.drop}</span></div>
+          ${R.rows.length ? `<ul class="rg-list">${R.rows.map(rowHtmlR).join('')}</ul>
+          <div class="rg-foot"><span class="num">UPDATE ${esc(R.last || '—')}</span></div>` : ''}`}
+      </section>`;
+    } else {
     $('regContent').innerHTML = `
       <!-- 물건등록 — 왼쪽 등록 방법(자동등록 · 직접입력), 오른쪽 올린 파일 표(2026-12-06 시안 · 안내 두 줄은 뺐다) -->
       <div class="rgx">
@@ -7166,6 +7239,7 @@ span.cal-day.has { cursor: help; }
       </section>
       </div>
       </div>`;
+    }
     { const fit = () => { const sh = document.querySelector('#regContent .rgx'); const cs = $('crumbSlotReg'); if (sh && cs) sh.style.setProperty('--rgx-top', `${Math.round(cs.getBoundingClientRect().bottom + window.scrollY)}px`); }; fit(); requestAnimationFrame(fit); if (!renderRegister._fit) { renderRegister._fit = true; window.addEventListener('resize', () => { if (S.route === 'register') { const sh = document.querySelector('#regContent .rgx'); const cs = $('crumbSlotReg'); if (sh && cs) sh.style.setProperty('--rgx-top', `${Math.round(cs.getBoundingClientRect().bottom + window.scrollY)}px`); } }); } }   /* 왼쪽 판 · 오른쪽 칸이 경로줄 바로 아래부터 */
     MN_IDS.forEach((id) => { const e = $(id); if (e && mnDraft[id] != null) e.value = mnDraft[id]; });
     if (depAuto != null && $('mnDep')) $('mnDep').dataset.auto = depAuto;
@@ -11727,7 +11801,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
     S.route = h.route;
     if (h.route === 'item') { S.itemId = h.itemId; setLastItem(h.itemId); S.itemTab = h.itemTab; }
     if (h.route === 'market') { S.marketTab = h.sub; if (h.saleTab) S.saleTab = h.saleTab; }
-    if (h.route === 'register') S.regTab = 'direct';
+    if (h.route === 'register') { S.regTab = 'direct'; S.reg1 = !!h.reg1; }
     if (h.storeTab) { S.storeTab = h.storeTab; S.storeTabPinned = true; }
     if (h.fromManual) fromManual();
     if (h.ebook) { S.ebOpen = h.ebook; setTimeout(ebOpenShared, 0); }
@@ -12615,6 +12689,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'rg-collapse': R.collapsed = !R.collapsed; renderRegister(); break;
       case 'rg-sort': { const k = Number(v); R.tSort = R.tSort && R.tSort.k === k ? (R.tSort.desc ? { k, desc: false } : null) : { k, desc: true }; renderRegister(); break; }   /* 내림 → 오름 → 처음 순서 */
       case 'rg-flt': R.tFlt = v || 'all'; renderRegister(); break;
+      case 'rg-view': S.reg1 = v === '1'; render(); writeHash(true); break;
       /* 목록 비우기 — 한 번 묻는다. 읽어 온 줄만 지우고 등록한 선정물건은 그대로다 */
       case 'rg-clear': askConfirm({ title: '목록을 비울까요?', desc: '읽어 온 목록만 지웁니다. 이미 등록한 물건은 물건목록에 그대로 남습니다.', okLabel: '비우기', skipKey: '', run: () => { R.rows = []; R.banner = ''; R.missing = []; renderRegister(); toast('목록을 비웠습니다.'); } }); break;
       case 'missing-trash': { const ids = R.missing.map((m) => m.id); ids.forEach((x) => update(x, { trashed: true })); R.missing = []; render(); toast(`${ids.length}건을 휴지통으로 보냈습니다.`); break; }
