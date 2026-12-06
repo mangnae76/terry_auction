@@ -3930,6 +3930,29 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .rg-empty.slim .ic { font-size: 22px; margin: 0; }
 .rg-empty.slim br { display: none; }
 .rg-list { list-style: none; margin: 8px 0 0; padding: 0; }
+/* 물건등록 두 칸(2026-12-06 시안) — 왼쪽 등록 방법 470 · 오른쪽 파일 표. 좁으면 한 칸으로 */
+.rgx { display: grid; grid-template-columns: 470px minmax(0, 1fr); gap: 12px; align-items: start; }
+.rgx-l { display: grid; gap: 12px; min-width: 0; } .rgx-l > * { margin: 0 !important; } .rgx-r { min-width: 0; }
+@media (max-width: 1100px) { .rgx { grid-template-columns: minmax(0, 1fr); } }
+.rgx-l .auto-box .rg-row1 { flex-wrap: wrap; } .rgx-l .auto-box .rg-row1 > .rg-title { min-width: 0; }
+.rgx-l .auto-box .rg-acts { flex: 1 1 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); } .rgx-l .auto-box .rg-acts > .rg-folder { grid-column: 1 / -1; }
+.rgx-l .mn-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; } .rgx-l .mn-form input, .rgx-l .mn-form select { height: 40px; font-size: 14px; } .rgx-l .mn-form textarea { min-height: 72px; font-size: 14px; } .rgx-l .mn-form .rg-btn.add { min-width: 0; width: 100%; height: 44px; margin-top: 8px; }
+.rgx-head { flex-wrap: wrap; row-gap: 8px; } .rgx-head .rg-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rgx-head > .rg-clear-btn, .rgx-head > .rg-sub + .rg-chev { margin-left: auto; } .rgx-head > .rg-clear-btn + .rg-chev { margin-left: 0; }
+.rgx-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.rgx-flt { display: inline-flex; gap: 4px; }
+.rgx-flt button { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--surface); color: var(--muted); font-size: 12px; white-space: nowrap; cursor: pointer; }
+.rgx-flt button b { font-weight: 800; color: var(--text); } .rgx-flt .f-신규 b { color: #2b6df3; } .rgx-flt .f-변경 b { color: #7c3aed; } .rgx-flt .f-오류 b { color: #ef4444; }
+.rgx-flt button.on { background: #1f2a4d; border-color: #1f2a4d; color: #fff; font-weight: 700; } .rgx-flt button.on b { color: #fff; }
+.rgx-q input { width: 220px; height: 30px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); font-size: 13px; color: var(--text); } .rgx-q input:focus { outline: 0; border-color: var(--blue); } .rgx-q.on input { border-color: var(--blue); }   /* 글이 있으면 포커스가 빠져도 파란 테두리 */
+.rgx-tw { margin-top: 10px; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+.rgx-t { width: 100%; border-collapse: separate; border-spacing: 0; } .rgx-t th { white-space: nowrap; cursor: pointer; user-select: none; border-bottom: 1px solid var(--line); } .rgx-t th .sdir { margin-left: 3px; font-style: normal; font-size: 12px; color: #c3c9d4; } .rgx-t th .sdir.on { color: #6b7280; }
+.rgx-t th { padding-left: 8px; padding-right: 8px; } .rgx-t td { padding: 9px 8px; border-bottom: 1px solid var(--surface-3); vertical-align: middle; white-space: nowrap; } .rgx-t tr:last-child td { border-bottom: 0; } .rgx-t tbody tr:hover td { background: var(--row-hover, #f8fafd); }
+.rgx-t .c { text-align: center; } .rgx-t .ad { white-space: normal; word-break: keep-all; min-width: 170px; } .rgx-t .dash { color: var(--faint); }
+.rgx-t .mm { white-space: normal; word-break: keep-all; min-width: 120px; font-size: 12px; } .rgx-t .mm p { margin: 0; line-height: 1.5; } .rgx-t .mm p + p { margin-top: 2px; }
+.rgx-t .fn { width: 130px; max-width: 130px; } .rgx-file { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; color: var(--muted); } .rgx-file .rg-ic { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 6px; } .rgx-file .rg-ic svg { width: 14px; height: 14px; } .rgx-file .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rgx-none { text-align: center; color: var(--faint); padding: 28px 10px !important; }
+.rgx-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); } .rgx-foot b { color: var(--text); }
 .rg-item { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto 64px; align-items: center; gap: 12px; padding: 11px 10px; border-radius: 8px; border-bottom: 1px solid var(--surface-3); transition: background .12s; }
 .rg-item:last-child { border-bottom: 0; }
 /* 읽어 온 줄은 누르지 않는다 — 선정물건 목록으로 보내면 검색어가 바뀌고, 보관함 물건은 '조건에 맞는 물건이 없습니다'가 떴다(2026-11-07) */
@@ -6984,6 +7007,18 @@ span.cal-day.has { cursor: help; }
     R.favs = R.favs.map((f, k) => (k === i ? { name: String(m.editName ?? f.name).trim() || '이름 없는 폴더', url } : f));
     R.sel = R.sel.map((u) => (u === old ? url : u)); saveFavs(); m.edit = -1; m.editName = undefined; m.editUrl = undefined; return true;
   };
+  /* 물건등록 파일 표(2026-12-06) — 올린 파일을 줄글 대신 표로. 머리를 누르면 정렬, 상태 칩 · 검색으로 거른다(고른 것은 이 화면에서만) */
+  const RG_COLS = ['상태', '사건번호', '법원', '매각기일', '소재지', '확인할것', '파일'];
+  const RG_KEYS = ['st', 'no', 'court', 'date', 'addr', 'memo', 'file'];
+  const rgCells = (r) => { const ok = r.status === 'ready'; return { st: r.rowStatus, no: ok ? r.p.caseNo : '', court: ok ? r.p.court : '', date: ok ? r.p.date : '', addr: ok ? (addrText(r.p) || '주소 미확인') : '', memo: ok ? `${r.note || ''}${AI_TEXT(r.ai)}` : `<p class="err">${esc(r.err)}</p>`, file: r.file }; };
+  function rgBody() {
+    let xs = R.rows.map((r) => ({ r, c: rgCells(r) }));
+    if (R.tFlt && R.tFlt !== 'all') xs = xs.filter((x) => x.c.st === R.tFlt);
+    const q = String(R.tQ || '').trim(); if (q) xs = xs.filter((x) => `${x.c.no} ${x.c.addr} ${x.c.file}`.includes(q));
+    if (R.tSort) { const K = RG_KEYS[R.tSort.k]; const txt = (v) => String(v || '').replace(/<[^>]+>/g, ''); xs.sort((a, b) => { const A = txt(a.c[K]); const B = txt(b.c[K]); if (!A !== !B) return A ? -1 : 1; return (R.tSort.desc ? -1 : 1) * A.localeCompare(B, 'ko', { numeric: true }); }); }
+    if (!xs.length) return '<tr><td colspan="7" class="rgx-none">조건에 맞는 파일이 없습니다.</td></tr>';
+    return xs.map(({ r, c }) => `<tr class="${r.status}"><td class="c"><span class="badge s-${c.st}">${c.st}</span></td><td class="num"><b>${esc(c.no) || '—'}</b></td><td>${esc(c.court) || '—'}</td><td class="num">${c.date ? dotDate(c.date) : '—'}</td><td class="ad">${esc(c.addr) || '—'}</td><td class="mm">${c.memo || '<span class="dash">-</span>'}</td><td class="fn"><span class="rgx-file"${tip(r.src === 'drive' ? '구글드라이브에서 읽음' : '직접 올린 PDF')}><span class="rg-ic ${r.src === 'drive' ? 'drive' : ''}" aria-hidden="true">${r.src === 'drive' ? I.cloud : I.pdf}</span><span class="nm" title="${esc(r.file)}">${esc(r.file)}</span></span></td></tr>`).join('');
+  }
   function renderRegister() {
     loadRegLists(); saveRegLists();
     const favName = (url) => (R.favs.find((f) => f.url === url) || {}).name || '이름 없는 폴더';
@@ -7057,16 +7092,11 @@ span.cal-day.has { cursor: help; }
     // 다음에 다시 그릴 때 '목록이 이미 펼쳐져 있었는지' 를 알아야 애니메이션을 끌 수 있다
     R.popShown = S.pop === 'folders';
     $('regContent').innerHTML = `
-      <div class="rg-lead">
-        <p class="l1">경매지에서 PDF를 다운 받아 등록하세요. 경매지의 기본정보를 분석하여 파싱 후 정리해 드립니다.</p>
-        <p class="l2">구글드라이브를 연결하면 대량의 PDF를 읽어 AI가 사건 카드를 정리합니다.</p>
-      </div>
+      <!-- 물건등록 — 왼쪽 등록 방법(자동등록 · 직접입력), 오른쪽 올린 파일 표(2026-12-06 시안 · 안내 두 줄은 뺐다) -->
+      <div class="rgx">
+      <div class="rgx-l">
       ${autoBox}
       ${R.loading || R.banner ? `<div class="rg-banner" role="status">${R.loading ? '<span class="rg-dot"></span><span class="rg-dot"></span><span class="rg-dot"></span>' : ''}<span>${esc(R.loading ? `${R.loadingLabel}…` : R.banner)}</span>${!R.loading && R.permBtn ? '<button type="button" class="mini edit" data-act="drive-perms" style="margin-left:auto">권한열기</button>' : ''}</div>` : ''}
-      <div class="rg-lead">
-        <p class="l1">무료 회원은 직접 입력하세요.</p>
-        <p class="l2">입력 내용은 물건목록에 카드로 등록됩니다. 사건번호 · 소재지만 적어도 되고, 매각기일 · 금액까지 적으면 카드에 입찰일과 최저가가 함께 보입니다.</p>
-      </div>
       <!-- 직접입력 — 제목은 상자 안. 제목 줄을 누르면 칸이 펼쳐진다 -->
       <section class="rg-results manual ${mnOpen ? '' : 'folded'}" id="rgSecManual">
         <div class="rg-head mn-fold" role="button" tabindex="0" data-act="mn-toggle" aria-expanded="${mnOpen}">
@@ -7076,49 +7106,52 @@ span.cal-day.has { cursor: help; }
         </div>
         <div class="mn-form" ${mnOpen ? '' : 'hidden'}>
           <p class="mn-cap">사건번호<i class="rq">*</i></p>
-          <input id="mnCase" placeholder="사건번호 (예: 2026타경501558)" aria-label="사건번호">
-          <input id="mnCourt" placeholder="관할법원 (예: 인천지방법원)" aria-label="관할법원">
+          <input id="mnCase" placeholder="사건번호 입력" aria-label="사건번호">
+          <input id="mnCourt" placeholder="관할법원 입력" aria-label="관할법원">
           <select id="mnType" aria-label="물건종류">
-            <option value="">물건종류</option>
+            <option value="">물건종류 선택</option>
             <option>아파트</option><option>다세대·연립</option><option>오피스텔</option>
             <option>상가</option><option>토지</option><option>단독주택</option><option>기타</option>
           </select>
-          <input id="mnRound" inputmode="numeric" placeholder="유찰횟수 (예: 1)" aria-label="유찰횟수">
+          <input id="mnRound" inputmode="numeric" placeholder="유찰횟수 입력" aria-label="유찰횟수">
 
           <p class="mn-cap">소재지<i class="rq">*</i></p>
-          <input id="mnAddr" class="wide4" placeholder="소재지 (예: 인천광역시 서구 검암동 683-9 403호)" aria-label="소재지">
+          <input id="mnAddr" class="wide4" placeholder="소재지 입력" aria-label="소재지">
 
           <p class="mn-cap">매각기일 · 금액</p>
           <input id="mnDate" type="date" required aria-label="매각기일" title="매각기일">
-          <input id="mnAppr" inputmode="numeric" placeholder="감정가 (원)" aria-label="감정가">
-          <input id="mnMin" inputmode="numeric" placeholder="최저가 (원)" aria-label="최저가">
-          <input id="mnDep" inputmode="numeric" placeholder="보증금 (최저가의 10%)" aria-label="보증금">
+          <input id="mnAppr" inputmode="numeric" placeholder="감정가 입력" aria-label="감정가">
+          <input id="mnMin" inputmode="numeric" placeholder="최저가 입력" aria-label="최저가">
+          <input id="mnDep" inputmode="numeric" placeholder="보증금 입력" aria-label="보증금">
 
           <p class="mn-cap">관계인</p>
-          <input id="mnOwner" placeholder="소유자" aria-label="소유자">
-          <input id="mnDebtor" placeholder="채무자" aria-label="채무자">
+          <input id="mnOwner" placeholder="소유자 입력" aria-label="소유자">
+          <input id="mnDebtor" placeholder="채무자 입력" aria-label="채무자">
 
           <p class="mn-cap">물건</p>
-          <input id="mnBld" inputmode="decimal" placeholder="건물면적 (㎡)" aria-label="건물면적">
-          <input id="mnLand" inputmode="decimal" placeholder="토지면적 (㎡)" aria-label="토지면적">
-          <input id="mnYear" inputmode="numeric" placeholder="건축년도 (예: 2010)" aria-label="건축년도">
+          <input id="mnBld" inputmode="decimal" placeholder="건물면적 입력" aria-label="건물면적">
+          <input id="mnLand" inputmode="decimal" placeholder="토지면적 입력" aria-label="토지면적">
+          <input id="mnYear" inputmode="numeric" placeholder="건축년도 입력" aria-label="건축년도">
 
           <p class="mn-cap">메모</p>
-          <textarea id="mnNote" class="wide4" rows="2" placeholder="특이사항 (유치권 신고, 대항력 임차인, 미납 관리비 등)" aria-label="특이사항"></textarea>
+          <textarea id="mnNote" class="wide4" rows="2" placeholder="특이사항 입력" aria-label="특이사항"></textarea>
           <button type="button" class="rg-btn add" data-act="manual-add">${I.plus}물건등록하기</button>
         </div>
       </section>
-      <!-- 직접입력 상자와 아래 AI 자동 파싱(올린 결과) 사이를 가르는 선 -->
-      <hr class="rg-div" aria-hidden="true">
+      </div>
+      <div class="rgx-r">
       <section class="rg-results" id="rgDrop" aria-label="${PC.title}">
-        <div class="rg-head"><h2>${PC.ic}${PC.title}</h2><span class="rg-sub">${PC.tip}</span>
-          <span class="rg-stats"><span>총 등록물건<b class="num">${n.all}</b>개</span><span class="n-new">신규<b class="num">${n.nw}</b></span><span class="n-chg">변경<b class="num">${n.ch}</b></span><span class="n-err">오류<b class="num">${n.er}</b></span>${R.rows.length ? `<button type="button" class="rg-clear-btn" data-act="rg-clear" aria-label="목록 비우기" data-tip="목록 비우기" data-tip-pos="below">${I.trash}</button>` : ''}</span>
+        <div class="rg-head rgx-head"><h2>${PC.ic}${PC.title}</h2><span class="rg-sub">${PC.tip}</span>
+          ${R.rows.length ? `<button type="button" class="rg-clear-btn" data-act="rg-clear" aria-label="목록 비우기" data-tip="목록 비우기" data-tip-pos="below">${I.trash}</button>` : ''}
           <button type="button" class="rg-chev ${R.collapsed ? 'up' : ''}" data-act="rg-collapse" aria-expanded="${!R.collapsed}" aria-label="결과 접기">${I.chevDown}</button></div>
+        <div class="rgx-bar"><span class="rgx-flt" role="group" aria-label="상태로 거르기">${[['all', '전체', R.rows.length], ['신규', '신규', n.nw], ['변경', '변경', n.ch], ['오류', '오류', n.er]].map(([k, t, c]) => `<button type="button" class="${(R.tFlt || 'all') === k ? 'on' : ''} f-${k}" data-act="rg-flt" data-v="${k}">${t}<b class="num">${c.toLocaleString('ko-KR')}</b></button>`).join('')}</span><label class="rgx-q ${R.tQ ? 'on' : ''}"><input id="rgQ" type="search" placeholder="주소 · 사건번호 입력" aria-label="주소 · 사건번호로 찾기" value="${esc(R.tQ || '')}"></label></div>
         ${R.missing.length ? `<div class="rg-missing"><div class="h">드라이브에 없는 물건 ${R.missing.length}건<button type="button" data-act="missing-trash">휴지통으로</button></div><p>스캔한 폴더에서 PDF가 사라졌습니다. 선정물건은 그대로 남아 있습니다 — 치우려면 누르세요.</p><ul>${R.missing.map((m) => `<li>${esc(m.label)}</li>`).join('')}</ul></div>` : ''}
         ${R.collapsed ? '' : `<div class="rg-empty ${R.rows.length ? 'slim' : ''}" role="button" tabindex="0" data-act="pdf-pick" aria-label="PDF 파일 고르기"><span class="ic">📂</span><span>${PC.drop}</span></div>
-          ${R.rows.length ? `<ul class="rg-list">${R.rows.map(rowHtmlR).join('')}</ul>
-          <div class="rg-foot"><span class="num">UPDATE ${esc(R.last || '—')}</span></div>` : ''}`}
-      </section>`;
+          ${R.rows.length ? `<div class="rgx-tw"><table class="it-table rgx-t"><thead><tr>${RG_COLS.map((c, i) => `<th scope="col" class="${i === 0 ? 'c' : ''}" data-act="rg-sort" data-v="${i}"${R.tSort && R.tSort.k === i ? ` aria-sort="${R.tSort.desc ? 'descending' : 'ascending'}"` : ''}>${c}<i class="sdir${R.tSort && R.tSort.k === i ? ' on' : ''}" aria-hidden="true">${R.tSort && R.tSort.k === i && !R.tSort.desc ? '▲' : '▼'}</i></th>`).join('')}</tr></thead><tbody id="rgBody">${rgBody()}</tbody></table></div>` : ''}
+          <div class="rg-foot rgx-foot"><span>총 등록물건 <b class="num">${n.all.toLocaleString('ko-KR')}</b>개</span>${R.rows.length ? `<span class="num">UPDATE ${esc(R.last || '—')}</span>` : ''}</div>`}
+      </section>
+      </div>
+      </div>`;
     MN_IDS.forEach((id) => { const e = $(id); if (e && mnDraft[id] != null) e.value = mnDraft[id]; });
     if (depAuto != null && $('mnDep')) $('mnDep').dataset.auto = depAuto;
     if (mnFocus && mnOpen) { const e = $(mnFocus.id); if (e) { e.focus({ preventScroll: true }); try { if (mnFocus.s != null) e.setSelectionRange(mnFocus.s, mnFocus.e); } catch (er) { /* 날짜 칸 */ } } }
@@ -12565,6 +12598,8 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
         break;
       }
       case 'rg-collapse': R.collapsed = !R.collapsed; renderRegister(); break;
+      case 'rg-sort': { const k = Number(v); R.tSort = R.tSort && R.tSort.k === k ? (R.tSort.desc ? { k, desc: false } : null) : { k, desc: true }; renderRegister(); break; }   /* 내림 → 오름 → 처음 순서 */
+      case 'rg-flt': R.tFlt = v || 'all'; renderRegister(); break;
       /* 목록 비우기 — 한 번 묻는다. 읽어 온 줄만 지우고 등록한 선정물건은 그대로다 */
       case 'rg-clear': askConfirm({ title: '목록을 비울까요?', desc: '읽어 온 목록만 지웁니다. 이미 등록한 물건은 물건목록에 그대로 남습니다.', okLabel: '비우기', skipKey: '', run: () => { R.rows = []; R.banner = ''; R.missing = []; renderRegister(); toast('목록을 비웠습니다.'); } }); break;
       case 'missing-trash': { const ids = R.missing.map((m) => m.id); ids.forEach((x) => update(x, { trashed: true })); R.missing = []; render(); toast(`${ids.length}건을 휴지통으로 보냈습니다.`); break; }
@@ -12587,6 +12622,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
     if (e.target.dataset && e.target.dataset.rk) { sxRangeInput(e.target); return; }
     if (e.target.id === 'sxSim') { SXM.sim = Number(e.target.value); const v = $('sxSimV'); if (v) v.textContent = `${SXM.sim}%`; const d = $('sxSimD'); if (d && CLOUD.T && CLOUD.T.simDefText) d.textContent = CLOUD.T.simDefText(SXM.sim); return; }
     if (e.target.id === 'pdQ') { PL.q[PL.tab] = e.target.value; e.target.parentElement.classList.toggle('on', !!e.target.value); const tb = $('pdBody'); if (tb) tb.innerHTML = pdBody(); return; }   /* 공공데이터 수집목록 찾기 */
+    if (e.target.id === 'rgQ') { R.tQ = e.target.value; e.target.parentElement.classList.toggle('on', !!e.target.value); const tb = $('rgBody'); if (tb) tb.innerHTML = rgBody(); return; }   /* 물건등록 파일 표 찾기 */
     if (e.target.id === 'clQ') { CL.q[CL.tab] = e.target.value; e.target.parentElement.classList.toggle('on', !!e.target.value); const tb = $('clBody'); if (tb) tb.innerHTML = clBody(); return; }   /* 수집 목록 찾기 */
   });
   document.addEventListener('change', (e) => {
