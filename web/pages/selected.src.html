@@ -3932,9 +3932,21 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .rg-list { list-style: none; margin: 8px 0 0; padding: 0; }
 /* 물건목록1(2026-12-06) — 손품조사1 꼴: 회색 바탕 · 왼쪽 떠 있는 판(카드 목록 470) · 가운데 물건정보 · 오른쪽 지도 */
 body.list1-on .list-lead { display: none; } body.list1-on #content { padding: 0; min-height: 0; }
+/* 거르기 띠 — 왼쪽 판부터 물건정보 칸 끝까지(882), 판 위에 떠 있는 상자. 지도는 그 오른쪽을 위아래로 다 쓴다 */
+body.list1-on #toolbarShell { position: fixed; left: 12px; top: calc(var(--l1-top, 100px) + 12px); width: 882px; max-width: calc(100vw - 24px); z-index: 6; padding: 0; background: none; box-shadow: none; }
+body.list1-on #toolbarShell > .wrap { max-width: none; width: auto; padding: 0; margin: 0; }
+body.list1-on #toolbarShell .toolbar { border: 0; border-radius: 12px; padding: 8px 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); }
+/* 띠 안이 상자(882) 안에 다 들어가게 — 윗줄은 한 줄(검색 칸이 남는 폭만큼 줄어든다), 아랫줄 단계는 사이를 좁힌다 */
+body.list1-on .tb-row1 { flex-wrap: nowrap; gap: 6px; } body.list1-on .tb-row1 > * { min-width: 0; flex: 0 0 auto; }
+body.list1-on .tb-row1 .chip { padding: 0 9px; } body.list1-on #tbType .chip, body.list1-on #tbCourt .chip { width: 108px; min-width: 0; }
+body.list1-on .tb-row1 .tb-pair { gap: 6px; } body.list1-on .tb-row1 .sort-btn { padding: 0 8px; }
+body.list1-on .tb-row1 .search { flex: 1 1 60px; width: auto; min-width: 60px; }
+body.list1-on .tb-row1 .tools { margin-left: 0; padding-left: 0; gap: 6px; } body.list1-on .tb-row1 .cnt-btn { padding: 0 7px; }
+body.list1-on .tb-row2 { padding-right: 0; } body.list1-on .tb-row2 .tabs { justify-content: flex-start; overflow: hidden; } body.list1-on .tb-row2 .step { padding: 0 4px; letter-spacing: -0.5px; } body.list1-on .tb-row2 .step em { margin-left: 1px; }
+body.list1-on .tb-row2 .step-arrow { margin: 0 4px 0 0; } body.list1-on .tb-row2 .step-sep { margin: 0 4px; } body.list1-on .tb-row2 .tab-sep { margin: 0 6px 0 4px; }
 html:has(body.list1-on) { overflow: hidden; }
 .l1x { position: fixed; left: 0; right: 0; top: var(--l1-top, 200px); bottom: 0; z-index: 1; background: #e9edf2; }
-.l1x-l { position: absolute; left: 12px; top: 12px; bottom: 12px; width: 470px; overflow-y: auto; scrollbar-width: thin; padding: 10px; background: var(--surface); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); z-index: 3; }
+.l1x-l { position: absolute; left: 12px; top: calc(var(--l1-tb, 90px) + 20px); bottom: 12px; width: 470px; overflow-y: auto; scrollbar-width: thin; padding: 10px; background: var(--surface); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); z-index: 3; }
 .l1x-cnt { margin: 0 2px 8px; font-size: 12px; color: var(--muted); } .l1x-cnt b { color: var(--text); }
 .l1x-l .card { margin: 0 0 8px; box-shadow: none; border: 1px solid var(--line); cursor: pointer; } .l1x-l .card.l1on { border-color: #1f2a4d; background: #f6f8fb; }
 /* 좁은 판(446)에 맞춘 카드 — 내용 · 단추는 그대로, 글자와 간격만 줄인다. 줄 순서: 사건 · 법원 · 기일 + 별 · 단추 / 종류 · 면적 / 주소 / 감정 · 최저 · 입찰 / 단계 9칸 */
@@ -3944,22 +3956,22 @@ html:has(body.list1-on) { overflow: hidden; }
 .l1x-l .c-case svg, .l1x-l .c-court svg, .l1x-l .c-date svg { display: none; }
 .l1x-l .c-acts { gap: 0; } .l1x-l .stars { margin-right: 2px; } .l1x-l .star { width: 16px; height: 22px; } .l1x-l .star svg { width: 14px; height: 14px; } .l1x-l .ibtn { width: 22px; height: 22px; } .l1x-l .ibtn svg { width: 15px; height: 15px; }
 .l1x-l .c-addr { flex-wrap: wrap; row-gap: 5px; font-size: 14px; letter-spacing: -0.4px; }
-.l1x-l .c-addr .type-mark { order: 1; height: 20px; font-size: 12px; } .l1x-l .c-addr .a-area { order: 2; margin-left: 8px; padding-left: 0; font-size: 12px; } .l1x-l .c-addr .a-text { order: 3; flex: 1 1 100%; }
-.l1x-l .prices { grid-template-columns: 0.88fr 1.2fr 0.92fr; gap: 6px; margin-top: 0; } .l1x-l .price { padding: 6px 5px 5px; gap: 3px; } .l1x-l .price small { font-size: 11px; white-space: nowrap; } .l1x-l .price strong { font-size: 12px; letter-spacing: -0.4px; overflow: visible; } .l1x-l .price strong em { display: none; }   /* '원'은 좁아서 뺀다 — 전체 금액은 가운데 기본정보에 */
+.l1x-l .c-addr .type-mark { order: 1; height: 20px; font-size: 12px; margin-right: 6px; } .l1x-l .c-addr .a-text { order: 2; flex: 1 1 0; } .l1x-l .c-addr .a-area { order: 3; flex: 1 1 100%; margin-left: 0; padding-left: 0; font-size: 12px; }   /* 종류 칩 옆에 주소, 그 아래 건물 면적 */
+.l1x-l .prices { grid-template-columns: 0.97fr 1.13fr 0.9fr; gap: 6px; margin-top: 0; } .l1x-l .price { padding: 6px 5px 5px; gap: 3px; } .l1x-l .price small { font-size: 11px; white-space: nowrap; } .l1x-l .price strong { font-size: 12px; letter-spacing: -0.4px; overflow: visible; } .l1x-l .price strong em { display: none; }   /* '원'은 좁아서 뺀다 — 전체 금액은 가운데 기본정보에 */
 .l1x-l .phases { gap: 3px; margin-top: 0; } .l1x-l .phase { height: 22px; padding: 0 1px; border-width: 1px; font-size: 11px; letter-spacing: -0.5px; } .l1x-l .phase-arrow, .l1x-l .phase-dot { display: none; }
+.l1-stage { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); } .l1-stage .phase { flex: 0 0 auto; width: 104px; height: 26px; padding: 0 22px 0 10px; font-size: 13px; text-align: left; } .l1-stage .phase .caret { right: 8px; font-size: 12px; }
 .l1x-mb .card-side { flex-direction: column; box-shadow: none; }
-.l1x-m { position: absolute; left: 494px; top: 12px; bottom: 12px; width: 400px; display: flex; flex-direction: column; background: var(--surface); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); z-index: 3; overflow: hidden; }
+.l1x-m { position: absolute; left: 494px; top: calc(var(--l1-tb, 90px) + 20px); bottom: 12px; width: 400px; display: flex; flex-direction: column; background: var(--surface); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); z-index: 3; overflow: hidden; }
 .l1x-mh { flex: 0 0 auto; display: flex; align-items: baseline; gap: 8px; padding: 14px 14px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .l1x-mh h2 { margin: 0; font-size: 16px; font-weight: 800; } .l1x-mh b { font-size: 13px; color: var(--blue); } .l1x-mh .ad { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--muted); }
-.l1x-go { flex: 0 0 auto; height: 28px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--surface); font-size: 12px; font-weight: 700; color: var(--text); cursor: pointer; }
 .l1x-x { flex: 0 0 auto; width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; align-self: center; } .l1x-x svg { width: 16px; height: 16px; }
 .l1x-mb { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 12px; } .l1x-mb .card-side { margin: 0 0 12px; } .l1x-mb .it-grid { display: block; } .l1x-mb .it-grid > * { margin: 0 0 12px; }
 .l1x-map { position: absolute; left: 906px; right: 0; top: 0; bottom: 0; } .l1x.l1-closed .l1x-map { left: 494px; }
 .l1-map-host, .l1-map-in { position: absolute; inset: 0; }
-.l1x-open { position: absolute; left: 12px; top: 12px; z-index: 5; height: 32px; padding: 0 14px; border: 0; border-radius: 16px; background: #1f2a4d; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+.l1x-open { position: absolute; left: 12px; top: calc(var(--l1-tb, 90px) + 20px); z-index: 5; height: 32px; padding: 0 14px; border: 0; border-radius: 16px; background: #1f2a4d; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
 .l1-pin { display: inline-flex; flex-direction: column; padding: 4px 8px; border: 1.5px solid #2b4fd8; border-radius: 6px; background: #fff; color: #18213a; font-size: 12px; line-height: 1.35; white-space: nowrap; box-shadow: 0 1px 4px rgba(15,23,42,.18); cursor: pointer; transform: translate(-50%, -100%); }
 .l1-pin b { font-weight: 700; } .l1-pin span { color: #6b7280; } .l1-pin.on { background: #e03131; border-color: #e03131; color: #fff; } .l1-pin.on span { color: #ffe3e3; }
-@media (max-width: 1100px) { html:has(body.list1-on) { overflow: auto; } .l1x { position: static; } .l1x-l, .l1x-m { position: static; width: auto; margin: 12px; } .l1x-map { position: relative; left: 0 !important; height: 60vh; } }
+@media (max-width: 1100px) { html:has(body.list1-on) { overflow: auto; } body.list1-on #toolbarShell { position: sticky; left: 0; width: auto; top: calc(var(--stick-top) + var(--gnb-h)); } .l1x { position: static; } .l1x-l, .l1x-m { position: static; width: auto; margin: 12px; } .l1x-map { position: relative; left: 0 !important; height: 60vh; } }
 /* 물건등록 두 칸(2026-12-06 시안) — 왼쪽 등록 방법 470 · 오른쪽 파일 표. 좁으면 한 칸으로 */
 .rgx { display: grid; grid-template-columns: 470px minmax(0, 1fr); gap: 12px; align-items: start; }
 .rgv-sw { display: inline-flex; align-items: stretch; gap: 18px; margin-left: 28px; }
@@ -6570,7 +6582,7 @@ span.cal-day.has { cursor: help; }
     if (!L1.mv || !(S.route === 'list' && S.list1)) return;
     const list = visible().filter((it) => l1Spot(it));
     if (!L1.layer) { L1.layer = L1.mv.cardLayer(5); L1.layer.onClick((id) => { S.l1Sel = id; L1.open = true; renderContent(); }); }
-    L1.layer.set(list.map((it) => ({ key: it.id, at: l1Spot(it), z: it.id === S.l1Sel ? 9 : 1, cls: `l1-pin${it.id === S.l1Sel ? ' on' : ''}`, html: `<b>${esc(it.bld || l1Short(it.addr) || it.caseNo)}</b><span class="num">${it.min ? eok(it.min) : DASH}</span>` })));
+    L1.layer.set(list.map((it) => ({ key: it.id, at: l1Spot(it), z: it.id === S.l1Sel ? 9 : 1, html: `<div class="tm-card${it.id === S.l1Sel ? ' mine' : ''}" title="${esc(it.bld || l1Short(it.addr) || it.caseNo)}"><div class="v">${it.min ? (CLOUD.T && CLOUD.T.boxWon ? CLOUD.T.boxWon(it.min) : eok(it.min)) : '-'}</div><div class="n">${it.round ? `${esc(it.round)} ` : ''}최저가</div></div>` })));   /* 손품조사 지도 박스와 같은 꼴 — 값은 최저가, 아래 '4차 최저가' */
     const key = list.map((it) => it.id).join(',');
     if (key && key !== L1.fit) { L1.fit = key; L1.mv.fitPoints(list.map(l1Spot), 60, 16, false); }
   }
@@ -6593,19 +6605,23 @@ span.cal-day.has { cursor: help; }
     const it = byId(S.l1Sel);
     S.itemId = it.id; setLastItem(it.id);   /* 위 탭(권리분석 · 손품조사 …)을 누르면 방금 고른 물건으로 이어진다 */
     const keepL = (root.querySelector('.l1x-l') || {}).scrollTop || 0; const keepM = (root.querySelector('.l1x-mb') || {}).scrollTop || 0; const same = root.dataset.l1 === it.id;
-    const card = (x) => mainCardHtml(x).replace('<article class="card ', `<article class="card l1c${x.id === it.id ? ' l1on' : ''} `);
+    const card = (x) => { const full = areaHtml(x); const h = mainCardHtml(x).replace('<article class="card ', `<article class="card l1c${x.id === it.id ? ' l1on' : ''} `); const h2 = full ? h.replace(full, x.bldg ? `<span class="a-area num">${areaPart('건물', x.bldg)}</span>` : '') : h;
+      /* 단계(손품조사 ~ 매도)는 아홉 칸 대신 펼침 하나 — 목록 보기의 단계 단추와 같은 것(누르면 같은 메뉴) */
+      return h2.replace(phasesHtml(x), `<div class="l1-stage"><span>단계</span><button type="button" class="phase ${bidTone(bidOf(x)) || 'on'}" data-act="stage-menu" data-id="${x.id}" aria-haspopup="menu">${esc(stageLabel(x))}<i class="caret">▾</i></button></div>`); };   /* 면적은 건물만 — 대지는 뺀다(사용자) */
     if (L1.host && L1.host.parentNode) L1.host.remove();   /* 지도는 다시 만들지 않고 옮겨 붙인다 */
     root.innerHTML = `<div class="l1x${L1.open ? '' : ' l1-closed'}">
       <aside class="l1x-l" aria-label="카드 목록"><p class="l1x-cnt"><b class="num">${list.length.toLocaleString('ko-KR')}</b>건</p>${list.map(card).join('')}</aside>
       <section class="l1x-m" aria-label="물건정보"${L1.open ? '' : ' hidden'}>
-        <div class="l1x-mh"><h2>물건정보</h2><b class="num">${esc(it.caseNo)}</b><span class="ad">${esc([it.bld, it.unit].filter(Boolean).join(' ') || l1Short(it.addr))}</span><button type="button" class="l1x-go" data-act="l1-go">물건열기</button><button type="button" class="l1x-x" data-act="l1-close" aria-label="물건정보 닫기">${I.x}</button></div>
-        <div class="l1x-mb"><div class="card-side">${progressHtml(it)}${resultHtml(it, isPast(it) && !hasResult(it))}</div><div class="it-grid">${itemTabHtml(it, 'basic')}</div></div>
+        <div class="l1x-mh"><h2>물건정보</h2><b class="num">${esc(it.caseNo)}</b><span class="ad">${esc([it.bld, it.unit].filter(Boolean).join(' ') || l1Short(it.addr))}</span><button type="button" class="l1x-x" data-act="l1-close" aria-label="물건정보 닫기">${I.x}</button></div>
+        <div class="l1x-mb"><div class="it-grid">${itemTabHtml(it, 'basic')}</div></div>
       </section>
       <div class="l1x-map" id="l1Map">${L1.open ? '' : '<button type="button" class="l1x-open" data-act="l1-open">물건정보</button>'}</div>
     </div>`;
     root.dataset.l1 = it.id;
     const l = root.querySelector('.l1x-l'); if (l) l.scrollTop = keepL; const m = root.querySelector('.l1x-mb'); if (m && same) m.scrollTop = keepM;
-    const fit = () => { const sh = root.querySelector('.l1x'); const tb = $('toolbarShell'); if (sh && tb) sh.style.setProperty('--l1-top', `${Math.round(tb.getBoundingClientRect().bottom)}px`); };
+    const fit = () => { const tb = $('toolbarShell'); const sb = document.querySelector('.subtabs'); if (!tb || !sb) return; const de = document.documentElement;
+      de.style.setProperty('--l1-top', `${Math.round(sb.getBoundingClientRect().bottom)}px`);   /* 틀은 탭 줄 바로 아래부터 */
+      de.style.setProperty('--l1-tb', `${Math.round(tb.getBoundingClientRect().height)}px`); };   /* 거르기 띠 높이 — 그 아래부터 판 */
     fit(); requestAnimationFrame(() => { fit(); l1Map(); if (L1.mv && l1Spot(it) && !same) L1.mv.focus(l1Spot(it), 16); });
     void l1Geo(list);
   }
@@ -12813,7 +12829,6 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'rg-menu': R.rMenu = v; renderRegister(); break;
       case 'l1-close': L1.open = false; renderContent(); break;
       case 'l1-open': L1.open = true; renderContent(); break;
-      case 'l1-go': go('item', S.l1Sel); break;
       case 'rg-view': S.reg1 = v === '1'; render(); writeHash(true); break;
       /* 목록 비우기 — 한 번 묻는다. 읽어 온 줄만 지우고 등록한 선정물건은 그대로다 */
       case 'rg-clear': askConfirm({ title: '목록을 비울까요?', desc: '읽어 온 목록만 지웁니다. 이미 등록한 물건은 물건목록에 그대로 남습니다.', okLabel: '비우기', skipKey: '', run: () => { R.rows = []; R.banner = ''; R.missing = []; renderRegister(); toast('목록을 비웠습니다.'); } }); break;
