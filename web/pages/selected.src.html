@@ -3940,10 +3940,10 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .rgx-c { max-width: 1280px; margin: 0 auto; display: grid; gap: 12px; min-width: 0; } .rgx-c > * { margin: 0 !important; min-width: 0; }
 .rgx-c > .rg-results { box-shadow: 0 1px 3px rgba(15,23,42,.08); } .rgx-c .mn-fold { cursor: default; pointer-events: none; } .rgx-c .mn-fold .mn-chev, .rgx-c .mn-fold .mn-more { display: none; }
 .rgx-menu { display: flex; flex-direction: column; gap: 4px; padding: 14px 10px; background: var(--surface); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); }
-.rgx-mt { margin: 0 8px 8px; font-size: 12px; font-weight: 700; color: var(--muted); }
-.rgx-menu button { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--text); font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; }
-.rgx-menu button svg { width: 16px; height: 16px; flex: 0 0 auto; color: var(--muted); } .rgx-menu button .plan-tag { margin-left: auto; }
-.rgx-menu button:hover { background: var(--surface-3); } .rgx-menu button.on { background: #eaf1ff; color: #2b6df3; font-weight: 700; } .rgx-menu button.on svg { color: #2b6df3; }
+.rgx-mt { margin: 0 8px 8px; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--muted); }
+.rgx-menu button { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--text); font-size: 18px; font-weight: 600; line-height: 26px; text-align: left; white-space: nowrap; cursor: pointer; }   /* 메뉴 글자 18 · 600, 작은 제목 14 · 600, 줄 높이 42 — 참고한 화면과 같은 값 */
+.rgx-menu button svg { width: 18px; height: 18px; flex: 0 0 auto; color: var(--muted); } .rgx-menu button .plan-tag { margin-left: auto; }
+.rgx-menu button:hover { background: var(--surface-3); } .rgx-menu button.on { background: #eaf1ff; color: #2b6df3; } .rgx-menu button.on svg { color: #2b6df3; }
 @media (max-width: 1100px) { .rgx { grid-template-columns: minmax(0, 1fr); } .rgx-menu { flex-direction: row; } .rgx-mt { display: none; } .rgx-menu button { flex: 1; justify-content: center; } .rgx-menu button .plan-tag { margin-left: 0; } }
 /* 넓은 화면 — 손품조사1 과 같은 꼴: 경로줄 아래를 통째로 쓰고, 왼쪽 판은 화면 왼쪽 끝에 붙어 위아래로 꽉, 오른쪽이 나머지 전부(2026-12-06) */
 @media (min-width: 1101px) {
