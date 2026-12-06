@@ -542,13 +542,15 @@ const caseTip = (X: any, l: { unit: number; price: number }): TipRow[] => {
   if (l.unit > 0 && myPyN > 0) out.push(['계산', `전용단가 ${man(l.unit)} × 우리 ${myPyN.toFixed(2)}평 = ${won(l.price)}`]);
   return out;
 };
+/** 중간값 뜻 — 손품조사1에서 '중간값' 글자가 나오는 네 곳(가격동향 두 곳 · 그래프 범례 · 결론)이 같이 쓴다(2026-12-06 사용자) */
+const MED_TIP: TipRow[] = [['중간값', '고른 거래 평당가를 줄 세운 한가운데 값'], ['평균과 차이', '너무 싸거나 비싼 거래 한두 건에 덜 흔들림']];
 const concRows = computed(() => {
   const X = detEngine.value; if (!X) return [];
   const NONE: Record<string, string> = { caseSale: '경매지번 매매없음', simSale: '고른 거래없음', condSale: '고른 거래없음', askCase: '호가없음', askSim: '호가없음' };
   return ((X.sonConcLines ?? []) as Array<{ key: string; label: string; unit: number; price: number; how: string; tag?: string; guide?: string }>).map((l) => ({
     key: l.key, label: l.label, tag: l.tag ?? '', on: !X.sonConcOff(l.key), toggle: () => X.toggleSonConc(l.key),
     has: l.price > 0, v: l.price > 0 ? won(l.price) : '', p: l.unit > 0 ? man(l.unit) : '-', none: NONE[l.key] ?? '없음',
-    tip: (l.key === 'caseSale' ? caseTip(X, l) : [l.label.includes('중간값') ? ['중간값', '고른 거래 평당가를 줄 세운 한가운데 값'] : null, l.label.includes('중간값') ? ['평균과 차이', '너무 싸거나 비싼 거래 한두 건에 덜 흔들림'] : null, l.how ? ['근거', l.how] : null, l.guide ? ['고르는 곳', l.guide] : null].filter(Boolean)) as TipRow[],   // 중간값 뜻 — 말풍선 첫 줄에(2026-12-06 사용자)
+    tip: (l.key === 'caseSale' ? caseTip(X, l) : [...(l.label.includes('중간값') ? MED_TIP : []), l.how ? ['근거', l.how] : null, l.guide ? ['고르는 곳', l.guide] : null].filter(Boolean)) as TipRow[],   // 중간값 뜻 — 말풍선 첫 줄에(2026-12-06 사용자)
   }));
 });
 const concMean = computed(() => { const m = detEngine.value?.sonConcMean as { price: number; unit: number } | undefined; return { v: m?.price ? won(m.price) : '-', p: m?.unit ? man(m.unit) : '-' }; });
@@ -1032,9 +1034,9 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           </template>
           <template v-else>
           <div v-if="trend" class="smp-trendbox">
-            <button type="button" class="smp-trend" @click="trendOpen = !trendOpen"><b>빌라 가격동향</b><span>평당 중간값 <b>{{ trend.med }}</b></span><span v-if="trend.pct != null" :class="trend.pct >= 0 ? 'smp-up' : 'smp-dn'">12개월 <b>{{ pctTx(trend.pct) }}</b> {{ trend.pct > 0 ? '오름' : trend.pct < 0 ? '내림' : '보합' }}</span><em>{{ trendOpen ? '접기' : '그래프' }}</em></button>
+            <button type="button" class="smp-trend" @click="trendOpen = !trendOpen"><b>빌라 가격동향</b><span>평당 <InfoTip float :rows="MED_TIP" align="start">중간값</InfoTip> <b>{{ trend.med }}</b></span><span v-if="trend.pct != null" :class="trend.pct >= 0 ? 'smp-up' : 'smp-dn'">12개월 <b>{{ pctTx(trend.pct) }}</b> {{ trend.pct > 0 ? '오름' : trend.pct < 0 ? '내림' : '보합' }}</span><em>{{ trendOpen ? '접기' : '그래프' }}</em></button>
             <template v-if="trendOpen && tdata">
-              <div class="smp-twin"><span class="smp-segg"><button v-for="w in TREND_WINS" :key="w[0]" type="button" :class="{ 'smp-on': trendWinNow === w[0] }" @click="setTrendWin(w[0])">{{ w[1] }}</button></span><span class="smp-tmed">평당가 중간값 <b>{{ tdata.now.med ? man(tdata.now.med) : '-' }}</b></span></div>
+              <div class="smp-twin"><span class="smp-segg"><button v-for="w in TREND_WINS" :key="w[0]" type="button" :class="{ 'smp-on': trendWinNow === w[0] }" @click="setTrendWin(w[0])">{{ w[1] }}</button></span><span class="smp-tmed">평당가 <InfoTip float :rows="MED_TIP" align="end">중간값</InfoTip> <b>{{ tdata.now.med ? man(tdata.now.med) : '-' }}</b></span></div>
               <div v-if="tCmp.length" class="smp-tcmp" :style="{ gridTemplateColumns: `repeat(${tCmp.length}, minmax(0, 1fr))` }">
                 <div v-for="c in tCmp" :key="c.k"><span><InfoTip float v-if="c.tip.length" :rows="c.tip" under="box" align="start">{{ c.k }}개월 전 대비</InfoTip><template v-else>{{ c.k }}개월 전 대비</template></span><b :style="{ color: c.col }">{{ c.pct }} {{ c.verdict === '상승' ? '오름' : c.verdict === '하락' ? '내림' : '판단어려움' }}</b></div>
               </div>
@@ -1049,7 +1051,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
                 <text v-if="tsvg.nowTx" :x="tsvg.x1 + 10" :y="tsvg.nowLabelY" font-size="12" font-weight="700" fill="#2b6df3">{{ tsvg.nowTx }}</text>
                 <g v-for="l in tsvg.labels" :key="l.x"><text :x="l.x" :y="tsvg.H - 22" font-size="12" fill="#6b7280" text-anchor="middle">{{ l.mo }}</text><text v-if="l.yr" :x="l.x" :y="tsvg.H - 8" font-size="12" fill="#9ca3af" text-anchor="middle">{{ l.yr }}</text></g>
               </svg>
-              <div class="smp-tleg"><span><b>●</b> 한 달 중간값(중개거래)</span><span>┄ 시작 달</span><span><b>○</b> 이번 달(아직 다 안 들어옴)</span></div>
+              <div class="smp-tleg"><span><b>●</b> 한 달 <InfoTip float :rows="MED_TIP" align="start">중간값</InfoTip>(중개거래)</span><span>┄ 시작 달</span><span><b>○</b> 이번 달(아직 다 안 들어옴)</span></div>
             </template>
           </div>
           <div v-if="trimOn && minMax" class="smp-trim"><span>{{ tmVal === 'price' ? '거래금액' : '전용단가' }} 최저 <b>{{ tmVal === 'price' ? won(minMax.lo.price) : man(minMax.lo.perPy) }}</b> · 최고 <b>{{ tmVal === 'price' ? won(minMax.hi.price) : man(minMax.hi.perPy) }}</b></span><button type="button" @click="trimBoth">최저 · 최고 빼기</button></div>
