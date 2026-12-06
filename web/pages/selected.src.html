@@ -4091,7 +4091,10 @@ body.rights1-on #itemHead { box-shadow: none !important; }   /* 사건 카드 �
   body.post1-on #appPageContent .pwt-head .pwt-cap { margin-left: 0; }
   body.post1-on #appPageContent .pwt-meta { flex-wrap: wrap; row-gap: 2px; }
   body.post1-on #appPageContent .pwt-meta :is(b, .pwt-dday, .pwt-base) { white-space: nowrap; }
-  body.post1-on #appPageContent :is(.pwm-grp > b, .pwm-case li > b, .pwm-final h4, .pwm-final dd, th button) { white-space: nowrap; }
+  body.post1-on #appPageContent :is(.pwm-grp > b, .pwm-case li > b, th button) { white-space: nowrap; }
+  /* 최종 예상 순수익 세 칸 — 글이 옆 칸으로 넘치던 것(줄바꿈을 막아서) 바로잡음: 설명은 칸 안에서 줄바꿈, 큰 금액은 칸 폭에 맞춰 줄인다(2026-12-07 사용자) */
+  body.post1-on #appPageContent .pwm-finals-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } body.post1-on #appPageContent .pwm-finals { container-type: inline-size; } @container (max-width: 780px) { body.post1-on #appPageContent .pwm-finals-grid { grid-template-columns: minmax(0, 1fr) !important; } }   /* 좁으면(칸 하나 260 아래) 세 칸을 위아래로 */ body.post1-on #appPageContent .pwm-finals-grid > .pwm-final { container-type: inline-size; min-width: 0; overflow: hidden; }
+  body.post1-on #appPageContent .pwm-final :is(dd, dt, small) { min-width: 0; word-break: keep-all; overflow-wrap: break-word; } body.post1-on #appPageContent .pwm-final h4 { word-break: keep-all; overflow-wrap: normal; } body.post1-on #appPageContent .pwm-final dt { white-space: nowrap; } body.post1-on #appPageContent .pwm-final .total dd { font-size: min(20px, 7.2cqw) !important; letter-spacing: -.3px; }
 }
 /* 물건목록1(2026-12-06) — 손품조사1 꼴: 회색 바탕 · 왼쪽 떠 있는 판(카드 목록 470) · 가운데 물건정보 · 오른쪽 지도 */
 body.list1-on .list-lead { display: none; } body.list1-on #content { padding: 0; min-height: 0; }
@@ -4192,6 +4195,10 @@ h1.rgx-h1 { display: flex; align-items: baseline; gap: 16px; } .h1-dock { flex: 
 .h1-dock .h1-crumbs { height: auto; padding: 0; align-items: baseline; } .h1-dock .h1-save { margin-left: auto; padding-right: 0; }
 body.h1dock-on { --subtab-h: 0px; } body.h1dock-on :is(#subTabs, .reg-tabbar, #crumbSlotReg, #crumbSlotItem, #crumbSlotAppPage) { display: none !important; }
 body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
+/* 필요경비 · 사업경비 표(낙찰이후 · 자금관리) — 두 표를 오갈 때 말머리 · 내용이 덜컥 움직이지 않게 칸 폭을 고정한다(2026-12-07 사용자).
+   왼쪽 칸(날짜 · 물건 · 사용구분 · 출처)과 맨 오른쪽 비고는 두 표에서 같은 자리, 명세가 남는 폭을 받는다. 사업경비에만 있는 '업체 · 연락처' 한 칸만큼 비용 칸만 왼쪽으로 온다 */
+#appPageContent .xl-tbl col.xw-date { width: 96px !important; } #appPageContent .xl-tbl col.xw-auction { width: 104px !important; } #appPageContent .xl-tbl col.xw-category { width: 104px !important; } #appPageContent .xl-tbl col.xw-from { width: 96px !important; }
+#appPageContent .xl-tbl col.xw-detail { width: auto !important; } #appPageContent .xl-tbl col.xw-amount { width: 124px !important; } #appPageContent .xl-tbl col.xw-vendor { width: 112px !important; } #appPageContent .xl-tbl col.xw-note { width: 96px !important; }
 /* 종류 칸(전체 · 연립다세대 · 아파트 · 오피스텔)은 모두 같은 폭 — 가장 긴 이름(연립다세대)에 맞춘다(2026-12-07 사용자) */
 .adm-seg.kinds { display: inline-grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; } .adm-seg.kinds > .adm-seg-btn { min-width: 0; text-align: center; justify-content: center; white-space: nowrap; }
 /* 왼쪽 메뉴 글자 — 참고한 화면과 '보이는 크기'를 같게(2026-12-07 사용자, 두 화면을 나란히 재서). 참고 화면은 글자가 좁은 글꼴이라 같은 18px 이 우리 글꼴에선 29% 크게 그려진다
