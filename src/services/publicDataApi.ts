@@ -50,6 +50,9 @@ export interface TradeVolumeStat {
   /** 거래된 집의 준공연도 · 전용 평(정수) 분포 {값: 건수} — 가운데 값(중앙값)을 낸다. 해제 뺀 거래 전부, 빈 칸은 뺀다 */
   yearHist?: Record<string, number>;
   pyHist?: Record<string, number>;
+  /** 정상거래 전용 평단가(만원) · 거래금액(만원) 분포 — 줌아웃 동 카드 중간값(2026-12-06 사용자 '중간값으로') */
+  unitHist?: Record<string, number>;
+  priceHist?: Record<string, number>;
 }
 
 /** 분포 {값: 건수} 의 가운데 값 — 없으면 0 */
@@ -380,6 +383,8 @@ const fetchTradeVolumeByPath = async (
   cancels: Map<string, number>;
   years: Map<string, Record<string, number>>;
   pys: Map<string, Record<string, number>>;
+  uhs: Map<string, Record<string, number>>;
+  phs: Map<string, Record<string, number>>;
   itemCount: number;
 }> => {
   const lawdCode = params.lawdCode ?? '28237';
@@ -399,6 +404,10 @@ const fetchTradeVolumeByPath = async (
   // 연식 · 평형 분포 — 동마다 가운데 값을 낸다(해제 뺀 거래 전부)
   const years = new Map<string, Record<string, number>>();
   const pys = new Map<string, Record<string, number>>();
+  // 평단가 · 금액 분포(만원) — 동 카드 중간값(정상거래만, 평균과 같은 거래)
+  const uhs = new Map<string, Record<string, number>>();
+  const phs = new Map<string, Record<string, number>>();
+  const bump = (m: Map<string, Record<string, number>>, region: string, v: number) => { const h = m.get(region) ?? {}; h[v] = (h[v] ?? 0) + 1; m.set(region, h); };
   const from = params.dateFrom ? new Date(`${params.dateFrom}T00:00:00`) : null;
   const to = params.dateTo ? new Date(`${params.dateTo}T23:59:59`) : null;
   rows.forEach((row) => {
@@ -424,12 +433,14 @@ const fetchTradeVolumeByPath = async (
       cur.sum += manWon * 10000;
       cur.n += 1;
       prices.set(region, cur);
+      bump(phs, region, manWon);
       const areaM2 = Number(String(row.excluUseAr ?? row['전용면적'] ?? '').replace(/[^\d.]/g, ''));
       if (areaM2 > 0) {
         const u = units.get(region) ?? { sum: 0, n: 0 };
         u.sum += (manWon * 10000) / (areaM2 / 3.305785);
         u.n += 1;
         units.set(region, u);
+        bump(uhs, region, Math.round(manWon / (areaM2 / 3.305785)));
       }
     }
   });
@@ -443,6 +454,8 @@ const fetchTradeVolumeByPath = async (
     cancels,
     years,
     pys,
+    uhs,
+    phs,
     itemCount: rows.length,
   };
 };
@@ -695,6 +708,8 @@ const fetchTradeVolumeStatsLive = async (params: TradeVolumeStatsParams): Promis
       cancels: Map<string, number>;
       years: Map<string, Record<string, number>>;
       pys: Map<string, Record<string, number>>;
+      uhs?: Map<string, Record<string, number>>;
+      phs?: Map<string, Record<string, number>>;
       itemCount: number;
     }>;
   };
@@ -766,6 +781,8 @@ const fetchTradeVolumeStatsLive = async (params: TradeVolumeStatsParams): Promis
         const cancel = result.value.cancels.get(region) ?? 0;
         const yh = result.value.years.get(region);
         const ph = result.value.pys.get(region);
+        const uh = result.value.uhs?.get(region);
+        const mh = result.value.phs?.get(region);
         const current = merged.get(region);
         if (current) {
           current.count += count;
@@ -777,6 +794,8 @@ const fetchTradeVolumeStatsLive = async (params: TradeVolumeStatsParams): Promis
           current.cancelCount = (current.cancelCount ?? 0) + cancel;
           current.yearHist = histAdd(current.yearHist, yh);
           current.pyHist = histAdd(current.pyHist, ph);
+          current.unitHist = histAdd(current.unitHist, uh);
+          current.priceHist = histAdd(current.priceHist, mh);
           if (!current.sources.includes(source)) {
             current.sources.push(source);
           }
@@ -794,6 +813,8 @@ const fetchTradeVolumeStatsLive = async (params: TradeVolumeStatsParams): Promis
           cancelCount: cancel,
           yearHist: histAdd(undefined, yh),
           pyHist: histAdd(undefined, ph),
+          unitHist: histAdd(undefined, uh),
+          priceHist: histAdd(undefined, mh),
         });
       });
       return;

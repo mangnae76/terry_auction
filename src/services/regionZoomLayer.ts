@@ -3,7 +3,7 @@
 // 숫자는 조회 기간 · 종류 · 매매만(아래 필터는 안 씀) — 랭킹지도와 같은 묶음 셈(regionZoom)
 import { ref } from 'vue';
 import type { AreaHandle, CardLayer, MapView } from './mapView';
-import { DONG_LEVEL, MAX_LEVEL, REGION_FILL, avgPrice, avgUnit, fillBins, fillIdx, guDongSums, regionSpot, sidoGuSums, sumAll, zoomUnitOf, type PropertyType, type RegionSum } from './regionZoom';
+import { DONG_LEVEL, MAX_LEVEL, REGION_FILL, medPrice, medUnit, fillBins, fillIdx, guDongSums, regionSpot, sidoGuSums, sumAll, zoomUnitOf, type PropertyType, type RegionSum } from './regionZoom';
 import { boxWon, rankCardHtml, tmVal } from './tradeMarks';
 import { dongsOfSgg } from './zoning';
 import { districtsOf, REGION_GROUPS } from './regionCodes';
@@ -34,7 +34,7 @@ export const createRegionZoomLayer = (mv: MapView) => {
   const NO_DEAL = '#eef2f7';
   const paint = async (unit: 'dong' | 'gu', groups: Array<{ lawd: string; gu: string; u: RegionSum | null; mine: boolean; dongVals?: Map<string, { u: RegionSum; mine: boolean }> }>, my: number) => {
     if (areaUnit !== unit) { clearAreas(); areaUnit = unit; }
-    const byPrice = tmVal.value === 'price'; const valOf = (u: RegionSum) => (byPrice ? avgPrice(u) : avgUnit(u));
+    const byPrice = tmVal.value === 'price'; const valOf = (u: RegionSum) => (byPrice ? medPrice(u) : medUnit(u));   // 중간값(2026-12-06 사용자)
     const vals = unit === 'gu' ? groups.flatMap((g) => (g.u ? [valOf(g.u)] : [])) : [...(groups[0]?.dongVals?.values() ?? [])].map((x) => valOf(x.u));
     const bins = fillBins(vals);
     const fmt = (v: number) => (byPrice ? boxWon(v) : `평 ${Math.round(v / 1e4).toLocaleString('ko-KR')}만`);
@@ -78,7 +78,7 @@ export const createRegionZoomLayer = (mv: MapView) => {
       const spots = await Promise.all(units.map((x) => regionSpot(x.addr)));
       if (my !== tok || !layer) return;
       const list = units.flatMap((x, i) => { const at = spots[i]; if (!at || !(x.u.count > 0)) return [];
-        return [{ key: `r:${x.addr}`, at, html: rankCardHtml({ rank: x.rank, name: x.name, n: x.u.count, unitMan: Math.round(avgUnit(x.u) / 1e4), priceWon: avgPrice(x.u), mine: x.mine }), passive: true, z: x.mine ? 1 : 0 }]; });
+        return [{ key: `r:${x.addr}`, at, html: rankCardHtml({ rank: x.rank, name: x.name, n: x.u.count, unitMan: Math.round(medUnit(x.u) / 1e4), priceWon: medPrice(x.u), mine: x.mine }), passive: true, z: x.mine ? 1 : 0 }]; });
       // 동 이름 — 실거래는 군의 리를 '○○면 ○○리'로 주기도 해 앞 낱말(읍면동)로 맞춘다
       if (unit === 'dong') void paint('dong', [{ lawd, gu: ctx.gu, u: null, mine: true, dongVals: new Map(units.map((x) => [x.name.split(' ')[0], { u: x.u, mine: x.mine }])) }], my);
       else if (unit === 'gu') { const byGu = new Map(units.map((x) => [x.name, x])); void paint('gu', districtsOf(ctx.sido).map((d) => { const x = byGu.get(d.label); return { lawd: d.lawdCode, gu: d.label, u: x?.u ?? null, mine: d.label === ctx.gu }; }), my); }

@@ -10575,7 +10575,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                   <div ref="cmpMapEl" class="cmp-map-in" />
                   <KakaoMapTools v-if="cmpTools" :k="cmpTools.k" :map="cmpTools.map" :boxes="!isApartment" :near="cmpMePoint" :fs="cmpFs ? 'on' : 'off'" @fs="cmpFs = !cmpFs" />
                   <TmBoxOpts v-if="!isApartment" class="tmo" />
-                  <div v-if="cmpRegLegend.length" class="reg-lg" aria-label="동 색 범례"><b>{{ tmVal === 'price' ? '평균 매매가' : '평단가' }}</b><span v-for="l in cmpRegLegend" :key="l.t"><i :style="{ background: l.c }" />{{ l.t }}</span></div>
+                  <div v-if="cmpRegLegend.length" class="reg-lg" aria-label="동 색 범례"><b>{{ tmVal === 'price' ? '매매가 중간값' : '평단가 중간값' }}</b><span v-for="l in cmpRegLegend" :key="l.t"><i :style="{ background: l.c }" />{{ l.t }}</span></div>
                   <!-- 전체화면 단추는 오른쪽 도구 막대 ＋ 위로(2026-12-02 사용자) -->
                   <!-- 범례 — 시세분석 지도처럼 왼쪽 아래(2026-11-11) -->
                   <div :class="['cmp-map-legend', { villa: !isApartment }]" data-dk-skip><span><svg v-if="!isApartment" class="leg-pin" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" stroke="#fff" stroke-width="1.5" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg><i v-else class="dot me" />선정물건</span><span><i class="dot" />{{ isApartment ? `비교 ${cmpN}` : '유사빌라' }}</span><span v-if="cmpRange !== 'dong'"><i class="ring dash blue" />반경 {{ (cmpRange as number) >= 1000 ? `${(cmpRange as number) / 1000}km` : `${cmpRange}m` }}</span></div>
