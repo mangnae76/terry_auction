@@ -6617,7 +6617,7 @@ span.cal-day.has { cursor: help; }
     const keepL = (root.querySelector('.l1x-l') || {}).scrollTop || 0; const keepM = (root.querySelector('.l1x-mb') || {}).scrollTop || 0; const same = root.dataset.l1 === it.id;
     const card = (x) => { const full = areaHtml(x); const h = mainCardHtml(x).replace('<article class="card ', `<article class="card l1c${x.id === it.id ? ' l1on' : ''} `); const h2 = full ? h.replace(full, '') : h;   /* 면적 줄은 뺀다(사용자) — 가운데 정보요약에 있다 */
       /* 단계(손품조사 ~ 매도)는 아홉 칸 대신 펼침 하나 — 목록 보기의 단계 단추와 같은 것(누르면 같은 메뉴) */
-      return h2.replace(phasesHtml(x), `<div class="l1-stage"><span>단계</span><button type="button" class="phase ${bidTone(bidOf(x)) || 'on'}" data-act="stage-menu" data-id="${x.id}" aria-haspopup="menu">${esc(stageLabel(x))}<i class="caret">▾</i></button></div>`); };   /* 면적은 건물만 — 대지는 뺀다(사용자) */
+      return h2.replace(phasesHtml(x), ''); };   /* 단계 줄도 뺀다(사용자) — 단계 바꾸기는 예전 물건카드 · 물건 화면에서 */
     if (L1.host && L1.host.parentNode) L1.host.remove();   /* 지도는 다시 만들지 않고 옮겨 붙인다 */
     root.innerHTML = `<div class="l1x${L1.open ? '' : ' l1-closed'}">
       <aside class="l1x-l" aria-label="카드 목록">${list.map(card).join('')}</aside>
