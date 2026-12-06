@@ -122,7 +122,7 @@ const allRankedRows = computed<RankedRow[]>(() => {
       ...row,
       rank: idx + 1,
       share: sum > 0 ? (row.count / sum) * 100 : 0,
-      avgPrice: row.priceCount > 0 ? row.priceSum / row.priceCount : 0,
+      avgPrice: medW(row.priceHist, row.priceCount > 0 ? row.priceSum / row.priceCount : 0),   // 중간값(2026-12-06 사용자 '랭킹지도도 중간값')
       lat: coord?.lat,
       lng: coord?.lng,
     };
@@ -150,12 +150,14 @@ const statTip = computed(() => {
 });
 const statPriceSum = computed(() => statRows.value.reduce((acc, r) => acc + r.priceSum, 0));
 const statPriceCount = computed(() => statRows.value.reduce((acc, r) => acc + r.priceCount, 0));
-const statAvgPrice = computed(() => (statPriceCount.value > 0 ? statPriceSum.value / statPriceCount.value : 0));
+/** 중간값(원) — 분포(만원)의 가운데, 분포가 없으면 평균(2026-12-06 사용자 '랭킹지도도 중간값') */
+const medW = (h: Record<string, number> | undefined, fallback: number) => { const m = histMedian(h); return m > 0 ? m * 1e4 : fallback; };
+const statAvgPrice = computed(() => medW(statRows.value.reduce<Record<string, number>>((a, r) => histAdd(a, r.priceHist), {}), statPriceCount.value > 0 ? statPriceSum.value / statPriceCount.value : 0));
 /** 평당 단가(원/평) — 금액과 전용면적이 다 있는 거래로. ㎡ 단가는 ÷ 3.305785 */
 const statUnitSum = computed(() => statRows.value.reduce((acc, r) => acc + (r.unitSum ?? 0), 0));
 const statUnitCount = computed(() => statRows.value.reduce((acc, r) => acc + (r.unitCount ?? 0), 0));
-const statUnitPrice = computed(() => (statUnitCount.value > 0 ? statUnitSum.value / statUnitCount.value : 0));
-const unitOf = (r: TradeVolumeStat) => ((r.unitCount ?? 0) > 0 ? (r.unitSum ?? 0) / (r.unitCount ?? 1) : 0);
+const statUnitPrice = computed(() => medW(statRows.value.reduce<Record<string, number>>((a, r) => histAdd(a, r.unitHist), {}), statUnitCount.value > 0 ? statUnitSum.value / statUnitCount.value : 0));
+const unitOf = (r: TradeVolumeStat) => medW(r.unitHist, (r.unitCount ?? 0) > 0 ? (r.unitSum ?? 0) / (r.unitCount ?? 1) : 0);
 /** '1,234만' — 단가는 만 원 단위로 */
 const manWon = (won: number) => (won > 0 ? `${Math.round(won / 10000).toLocaleString('ko-KR')}만` : '-');
 /** 지금 보고 있는 범위 — '인천광역시 서해구' */
@@ -171,7 +173,7 @@ const selectedDealKind = ref<'sale' | 'rent'>('sale');
 const DEAL_KINDS = [{ value: 'sale', label: '매매' }, { value: 'rent', label: '전월세' }] as const;
 const dealKindLabel = computed(() => (selectedDealKind.value === 'rent' ? '전월세' : '매매'));
 /** 평균 금액 이름 — 전월세는 보증금 평균 */
-const avgLabel = computed(() => (selectedDealKind.value === 'rent' ? '보증금 평균' : '매매 평균가'));
+const avgLabel = computed(() => (selectedDealKind.value === 'rent' ? '보증금 중간값' : '매매가 중간값'));   // 평균 → 중간값(2026-12-06 사용자)
 /** 웹 판 — 검색 아래 결과 줄: 고른 시도 · 시군구 · 읍면동, 그 아래 '최근 12개월 · 연립다세대' */
 const pickedPlaceText = computed(() => (
   [selectedSido.value, selectedDistrict.value, selectedDong.value].filter(Boolean).join(' ') || '지역을 고르세요'
@@ -271,16 +273,16 @@ type PinMetric = 'count' | 'avg' | 'unit';
 const pinMetric = ref<PinMetric>('unit');   // 지도는 평당가가 기본(색 진하기 · 큰 글씨) — 2026-12-01 사용자
 /** 지도 카드(2026-12-01 사용자) — 위 띠: 순위 · 이름, 큰 글씨: 고른 값(기본 평당가), (아래 줄 바꿈: 큰 글씨 거래건수 · 흰 줄 고른 값). 평 배지는 뺐다(2026-12-01 사용자).
     띠 색은 고른 값의 다섯 단계(진할수록 높다) */
-const cardHtml = (o: { rank?: number; name: string; u: { count: number; ps?: number; pc?: number; us?: number; uc?: number}; top?: boolean }) => {
+const cardHtml = (o: { rank?: number; name: string; u: ZU; top?: boolean }) => {
   // 모든 지도 같은 카드(tradeMarks.rankCardHtml, 2026-12-04 사용자 규칙) — 위 파랑 이름 · 거래 건수, 아래 흰 칸은 고른 값(평균가 · 평당가)
   const v = zoomVal(o.u);
-  const unitV = (o.u.uc ?? 0) > 0 ? (o.u.us ?? 0) / (o.u.uc ?? 1) : 0;
+  const unitV = medW(o.u.uh, (o.u.uc ?? 0) > 0 ? (o.u.us ?? 0) / (o.u.uc ?? 1) : 0);
   const sub = pinMetric.value === 'avg' ? shortWon(v) : `평 ${manWon(pinMetric.value === 'unit' ? v : unitV)}`;
   return rankCardHtml({ rank: o.rank, name: o.name, n: o.u.count, unitMan: 0, priceWon: 0, inline: true, sub, cls: unitFade ? 'tm-in' : '' });
 };
 /** 카드 이름 — 시군구 전체로 조회했을 때 앞의 구 이름은 뗀다(동 이름만) */
 const shortName = (region: string) => { const g = guOf(region); return g && region.startsWith(`${g} `) ? region.slice(g.length + 1) : region; };
-const makePin = (row: RankedRow) => { const rk = webEmbed ? unitRank.value.get(row.region) : row.rank; return cardHtml({ rank: rk, name: shortName(row.region), u: { count: row.count, ps: row.priceSum, pc: row.priceCount, us: row.unitSum, uc: row.unitCount}, top: !!rk && rk <= TOP_N }); };
+const makePin = (row: RankedRow) => { const rk = webEmbed ? unitRank.value.get(row.region) : row.rank; return cardHtml({ rank: rk, name: shortName(row.region), u: { count: row.count, ps: row.priceSum, pc: row.priceCount, us: row.unitSum, uc: row.unitCount, uh: row.unitHist, ph: row.priceHist }, top: !!rk && rk <= TOP_N }); };
 
 
 /* 지난번에 담은 범위 — 다시 열 때 처음부터 그 범위로 연다. 넓은 기본 화면(줌 11)으로 띄웠다가 동들에 맞춰 확대하면
@@ -456,14 +458,14 @@ const guOf = (region: string) => (isAllDistricts.value ? baseDistricts.value.fin
 /** 군의 리 → 그 면(마지막 낱말이 '…리'면 뗀다) */
 const emdOf = (region: string) => { const t = region.split(' '); return t.length >= 2 && /리$/.test(t[t.length - 1]) ? t.slice(0, -1).join(' ') : region; };
 const unitKeyOf = (region: string, kind: ZoomUnitKind) => (kind === 'sido' ? selectedSido.value : kind === 'gu' ? (guOf(region) || region) : emdOf(region));
-type V2Unit = { key: string; count: number; ps: number; pc: number; us: number; uc: number; pts: LatLng[]; rows: number; merged: boolean; yh: Record<string, number> };
+type V2Unit = { key: string; count: number; ps: number; pc: number; us: number; uc: number; pts: LatLng[]; rows: number; merged: boolean; yh: Record<string, number>; uh: Record<string, number>; ph: Record<string, number> };
 const zoomUnits = computed(() => {
   const kind = zoomUnit.value;
   const m = new Map<string, V2Unit>();
   allRankedRows.value.forEach((r) => {
     const k = unitKeyOf(r.region, kind);
-    const u = m.get(k) ?? { key: k, count: 0, ps: 0, pc: 0, us: 0, uc: 0, pts: [], rows: 0, merged: false, yh: {} };
-    u.yh = histAdd(u.yh, r.yearHist);
+    const u = m.get(k) ?? { key: k, count: 0, ps: 0, pc: 0, us: 0, uc: 0, pts: [], rows: 0, merged: false, yh: {}, uh: {}, ph: {} };
+    u.yh = histAdd(u.yh, r.yearHist); u.uh = histAdd(u.uh, r.unitHist); u.ph = histAdd(u.ph, r.priceHist);
     u.count += r.count; u.ps += r.priceSum; u.pc += r.priceCount; u.us += r.unitSum ?? 0; u.uc += r.unitCount ?? 0; u.rows += 1;
     if (k !== r.region) u.merged = true;
     if (r.lat != null && r.lng != null) u.pts.push({ lat: r.lat, lng: r.lng });
@@ -482,8 +484,8 @@ const listRows = computed<RankedRow[]>(() => {
   us.sort((a, b) => b.count - a.count || a.key.localeCompare(b.key, 'ko'));
   const sum = us.reduce((a, u) => a + u.count, 0);
   return us.map((u, i) => ({
-    region: u.key, count: u.count, sources: [], priceSum: u.ps, priceCount: u.pc, unitSum: u.us, unitCount: u.uc, yearHist: u.yh,
-    rank: i + 1, share: sum > 0 ? (u.count / sum) * 100 : 0, avgPrice: u.pc > 0 ? u.ps / u.pc : 0,
+    region: u.key, count: u.count, sources: [], priceSum: u.ps, priceCount: u.pc, unitSum: u.us, unitCount: u.uc, yearHist: u.yh, unitHist: u.uh, priceHist: u.ph,
+    rank: i + 1, share: sum > 0 ? (u.count / sum) * 100 : 0, avgPrice: medW(u.ph, u.pc > 0 ? u.ps / u.pc : 0),
   }));
 });
 /** 지도 카드 순위 = 왼쪽 목록 순위(시도 카드는 순위 없음 · 들어간 시군구 밖 동도 없음) */
@@ -526,7 +528,8 @@ watch(rankedRows, (rows) => {
   };
   countRaf = requestAnimationFrame(step);
 }, { immediate: true });
-const zoomVal = (u: { count: number; ps?: number; pc?: number; us?: number; uc?: number }) => (pinMetric.value === 'avg' ? ((u.pc ?? 0) > 0 ? (u.ps ?? 0) / (u.pc ?? 1) : 0) : pinMetric.value === 'unit' ? ((u.uc ?? 0) > 0 ? (u.us ?? 0) / (u.uc ?? 1) : 0) : u.count);
+type ZU = { count: number; ps?: number; pc?: number; us?: number; uc?: number; uh?: Record<string, number>; ph?: Record<string, number> };
+const zoomVal = (u: ZU) => (pinMetric.value === 'avg' ? medW(u.ph, (u.pc ?? 0) > 0 ? (u.ps ?? 0) / (u.pc ?? 1) : 0) : pinMetric.value === 'unit' ? medW(u.uh, (u.uc ?? 0) > 0 ? (u.us ?? 0) / (u.uc ?? 1) : 0) : u.count);   // 중간값(2026-12-06 사용자)
 /** 지금 보이는 단위의 값으로 다섯 단계 — 같은 수가 되도록 나눈다(묶음이 하나뿐이면 한 색) */
 const zoomBins = computed(() => {
   const vals = [...zoomUnits.value.values()].map(zoomVal).filter((v) => v > 0).sort((a, b) => a - b);
@@ -723,6 +726,8 @@ const loadStats = async () => {
           existing.cancelCount = (existing.cancelCount ?? 0) + (row.cancelCount ?? 0);
           existing.yearHist = histAdd(existing.yearHist, row.yearHist);
           existing.pyHist = histAdd(existing.pyHist, row.pyHist);
+          existing.unitHist = histAdd(existing.unitHist, row.unitHist);
+          existing.priceHist = histAdd(existing.priceHist, row.priceHist);
           row.sources.forEach((s) => {
             if (!existing.sources.includes(s)) existing.sources.push(s);
           });
@@ -739,6 +744,8 @@ const loadStats = async () => {
             cancelCount: row.cancelCount ?? 0,
             yearHist: histAdd(undefined, row.yearHist),
             pyHist: histAdd(undefined, row.pyHist),
+            unitHist: histAdd(undefined, row.unitHist),
+            priceHist: histAdd(undefined, row.priceHist),
           });
         }
       });
@@ -941,7 +948,7 @@ onMounted(async () => {
       <section class="tsp-stage">
         <!-- 감추기는 style 로 — class 를 묶으면 Vue 가 Leaflet 이 붙인 class(leaflet-container …)를 지운다 -->
         <div id="trade-map" class="tsp-map" :style="{ opacity: mapReady ? 1 : 0 }" />
-        <div v-if="zoomLegend.length" class="tsp-v2legend"><b>{{ ZOOM_UNIT_NAME[zoomUnit] }} · {{ pinMetric === 'avg' ? '매매평균가' : pinMetric === 'unit' ? '평당가' : '거래건수' }}</b><span v-for="l in zoomLegend" :key="l.c"><i :style="{ background: l.c }" />{{ l.t }}</span><small>줄이면 시군구 · 시도로 묶어요</small></div>
+        <div v-if="zoomLegend.length" class="tsp-v2legend"><b>{{ ZOOM_UNIT_NAME[zoomUnit] }} · {{ pinMetric === 'avg' ? avgLabel : pinMetric === 'unit' ? '전용단가 중간값' : '거래건수' }}</b><span v-for="l in zoomLegend" :key="l.c"><i :style="{ background: l.c }" />{{ l.t }}</span><small>줄이면 시군구 · 시도로 묶어요</small></div>
         <KakaoMapTools v-if="kTools && mapReady" :k="kTools.k" :map="kTools.map" />
 
         <aside class="tsp-panel">
@@ -965,8 +972,8 @@ onMounted(async () => {
           <!-- 웹 — 지도 알약에 무엇을 보일지 하나씩 고른다 -->
           <div v-if="webEmbed" class="tsp-metric" role="tablist">
             <button type="button" :class="{ on: pinMetric === 'count' }" @click="pinMetric = 'count'">거래건수</button>
-            <button type="button" :class="{ on: pinMetric === 'avg' }" @click="pinMetric = 'avg'">{{ avgLabel.replace(/\s/g, '') }}</button>
-            <button type="button" :class="{ on: pinMetric === 'unit' }" @click="pinMetric = 'unit'">평당가</button>
+            <button type="button" :class="{ on: pinMetric === 'avg' }" @click="pinMetric = 'avg'">{{ selectedDealKind === 'rent' ? '보증금' : '매매가' }}</button>
+            <button type="button" :class="{ on: pinMetric === 'unit' }" @click="pinMetric = 'unit'">전용단가</button>
           </div>
           <section class="tsp-stat">
             <h3>통계정보</h3>
@@ -975,7 +982,7 @@ onMounted(async () => {
               <div><dt><InfoTip :rows="statTip">총 거래건수</InfoTip></dt><dd><YmCount :year="(statTotalCount * 12) / statMonths" :month="statTotalCount / statMonths" :lead="webEmbed && statMonths === 24 ? '2년' : undefined" :lead-n="webEmbed && statMonths === 24 ? statTotalCount : undefined" /></dd></div>
               <div><dt>거래총액</dt><dd><UnitText :text="shortWon(statPriceSum)" /></dd></div>
               <div><dt>{{ avgLabel }}</dt><dd><UnitText :text="shortWon(statAvgPrice)" /></dd></div>
-              <div><dt>평 단가 / ㎡ 단가</dt><dd><em class="tsp-unit-pre">평</em><UnitText :text="manWon(statUnitPrice)" /><em class="tsp-unit-bar">/</em><em class="tsp-unit-pre">㎡</em><UnitText :text="manWon(statUnitPrice / 3.305785)" /></dd></div>
+              <div><dt>전용단가 중간값</dt><dd><em class="tsp-unit-pre">평</em><UnitText :text="manWon(statUnitPrice)" /><em class="tsp-unit-bar">/</em><em class="tsp-unit-pre">㎡</em><UnitText :text="manWon(statUnitPrice / 3.305785)" /></dd></div>
             </div>
             <div v-else class="tsp-stat-grid">
               <div><dt><InfoTip :rows="statTip">총 거래건수</InfoTip></dt><dd><YmCount :year="(statTotalCount * 12) / statMonths" :month="statTotalCount / statMonths" :lead="webEmbed && statMonths === 24 ? '2년' : undefined" :lead-n="webEmbed && statMonths === 24 ? statTotalCount : undefined" /></dd></div>
@@ -1017,7 +1024,7 @@ onMounted(async () => {
                     </div>
                     <small class="tsp-rank-pct">{{ row.share.toFixed(1) }}%</small>
                   </div>
-                  <small class="tsp-rank-avg">{{ avgLabel }} {{ shortWon(row.avgPrice) }}<template v-if="webEmbed"> / 평당 {{ manWon(unitOf(row)) }}<template v-if="histMedian(row.yearHist)"> / 연식 {{ histMedian(row.yearHist) }}년</template></template></small>
+                  <small class="tsp-rank-avg">{{ avgLabel }} {{ shortWon(row.avgPrice) }}<template v-if="webEmbed"> / 전용단가 {{ manWon(unitOf(row)) }}<template v-if="histMedian(row.yearHist)"> / 연식 {{ histMedian(row.yearHist) }}년</template></template></small>
                 </div>
               </li>
             </TransitionGroup>
