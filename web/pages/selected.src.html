@@ -6821,24 +6821,24 @@ span.cal-day.has { cursor: help; }
     l1Fit(); requestAnimationFrame(l1Fit);
   }
   function renderList1(list, root) {
-    if (!list.some((it) => it.id === S.l1Sel)) S.l1Sel = (list.find((it) => it.id === S.lastItemId) || list[0]).id;
-    const it = byId(S.l1Sel);
-    S.itemId = it.id; setLastItem(it.id);   /* 위 탭(권리분석 · 손품조사 …)을 누르면 방금 고른 물건으로 이어진다 */
-    const keepL = (root.querySelector('.l1x-ls') || {}).scrollTop || 0; const keepM = (root.querySelector('.l1x-mb') || {}).scrollTop || 0; const same = root.dataset.l1 === it.id;
-    const card = (x) => { const full = areaHtml(x); const h = mainCardHtml(x).replace('<article class="card ', `<article class="card l1c${x.id === it.id ? ' l1on' : ''} `); const h2 = full ? h.replace(full, '') : h;   /* 면적 줄은 뺀다(사용자) — 가운데 정보요약에 있다 */
+    if (!list.some((it) => it.id === S.l1Sel)) S.l1Sel = '';   /* 처음엔 아무것도 고르지 않는다(2026-12-07 사용자 '나오자마자 상세가 뜨면 답답') — 카드 · 지도 점을 눌러야 물건정보가 뜬다 */
+    const it = S.l1Sel ? byId(S.l1Sel) : null; const open = !!it && L1.open;
+    if (it) { S.itemId = it.id; setLastItem(it.id); }   /* 위 탭(권리분석 · 손품조사 …)을 누르면 방금 고른 물건으로 이어진다 */
+    const keepL = (root.querySelector('.l1x-ls') || {}).scrollTop || 0; const keepM = (root.querySelector('.l1x-mb') || {}).scrollTop || 0; const same = root.dataset.l1 === (it ? it.id : '');
+    const card = (x) => { const full = areaHtml(x); const h = mainCardHtml(x).replace('<article class="card ', `<article class="card l1c${it && x.id === it.id ? ' l1on' : ''} `); const h2 = full ? h.replace(full, '') : h;   /* 면적 줄은 뺀다(사용자) — 가운데 정보요약에 있다 */
       /* 단계(손품조사 ~ 매도)는 아홉 칸 대신 펼침 하나 — 목록 보기의 단계 단추와 같은 것(누르면 같은 메뉴) */
       return h2.replace(phasesHtml(x), ''); };   /* 단계 줄도 뺀다(사용자) — 단계 바꾸기는 예전 물건카드 · 물건 화면에서 */
     if (L1.host && L1.host.parentNode) L1.host.remove();   /* 지도는 다시 만들지 않고 옮겨 붙인다 */
-    root.innerHTML = `<div class="l1x${L1.open ? '' : ' l1-closed'}">
+    root.innerHTML = `<div class="l1x${open ? '' : ' l1-closed'}">
       <aside class="l1x-l" aria-label="카드 목록"><div class="l1x-ls">${list.map(card).join('')}</div></aside>
-      <section class="l1x-m" aria-label="물건정보"${L1.open ? '' : ' hidden'}>
+${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hidden'}>
         <div class="l1x-mh"><h2>물건정보</h2><b class="num">${esc(it.caseNo)}</b><span class="ad">${esc([it.bld, it.unit].filter(Boolean).join(' ') || l1Short(it.addr))}</span><button type="button" class="l1x-x" data-act="l1-close" aria-label="물건정보 닫기">×</button></div>
         <div class="l1x-tabs" id="l1Tabs" role="tablist" aria-label="물건정보 칸"></div>
         <div class="l1x-mb"><div class="it-grid">${itemTabHtml(it, 'basic')}</div></div>
-      </section>
-      <div class="l1x-map" id="l1Map">${L1.open ? '' : '<button type="button" class="l1x-open" data-act="l1-open">물건정보</button>'}</div>
+      </section>` : ''}
+      <div class="l1x-map" id="l1Map">${open || !it ? '' : '<button type="button" class="l1x-open" data-act="l1-open">물건정보</button>'}</div>
     </div>`;
-    root.dataset.l1 = it.id;
+    root.dataset.l1 = it ? it.id : '';
     const l = root.querySelector('.l1x-ls'); if (l) l.scrollTop = keepL; const m = root.querySelector('.l1x-mb');
     if (m) {
       /* 입지정보(인근역세권 · 교육환경 · 주변환경 · 카카오목록검색)는 이 칸에서 뺀다(사용자) — 예전 물건정보 탭에는 그대로 */
@@ -6855,7 +6855,7 @@ span.cal-day.has { cursor: help; }
     }
     const fit = l1Fit;
     root.querySelectorAll('.l1x-ls, .l1x-mb').forEach((el) => { let t = 0; el.addEventListener('scroll', () => { el.classList.add('is-scroll'); clearTimeout(t); t = setTimeout(() => el.classList.remove('is-scroll'), 800); }, { passive: true }); });   /* 스크롤 막대는 굴릴 때만 */
-    fit(); requestAnimationFrame(() => { fit(); l1Map(); if (L1.mv && l1Spot(it) && !same) L1.mv.focus(l1Spot(it), 16); });
+    fit(); requestAnimationFrame(() => { fit(); l1Map(); if (L1.mv && it && l1Spot(it) && !same) L1.mv.focus(l1Spot(it), 16); });
     void l1Geo(list);
   }
   function renderContent() {
