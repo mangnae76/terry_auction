@@ -139,7 +139,8 @@ const listQuery = ref('');
  *  시장분석 › 손품조사(sonMode) — 같은 화면을 수요분석 · 시세분석 탭만으로(검색창은 지역분석과 똑같다). 지역분석은 그 넷을 뺀 탭 */
 const props = defineProps<{ rankMode?: boolean; sonMode?: boolean }>();
 // '전체'는 랭킹분석만 — 같은 저장본(조건 · 화면 되살리기)을 쓰는 다른 화면에 들어오면 연립다세대로
-watch(kind, (k) => { if (k === 'all' && !props.rankMode) kind.value = 'villa'; }, { immediate: true, flush: 'sync' });
+// 실거래분석에도 '전체'(2026-12-07 사용자). 시세분석(sonMode)은 종류 하나로만 계산하므로 거기서는 연립다세대로
+watch(kind, (k) => { if (k === 'all' && props.sonMode) kind.value = 'villa'; }, { immediate: true, flush: 'sync' });
 // 시세예측 › 시세분석 — 위 고르는 줄 자리에 전체 주소 · 종류 · 조회, 아래는 손품조사 시세분석(지도 · 유사물건 · 예상 가격)을 그 주소로.
 // 마지막 조회는 이 브라우저에 남겨 새로고침해도 그대로
 const PRICE_Q_KEY = 'son.market.priceQ';
@@ -796,7 +797,8 @@ const bldTotal = computed(() => {
 /** 위 기간 단추 — 건물랭킹에서만 24개월까지. 다른 탭으로 가면 12개월로 돌린다(그 탭 자료는 12개월까지) */
 /* 랭킹분석 — 랭킹지도 · 건물랭킹은 24개월까지. 거래랭킹은 '최근 1년 대 전년'이라 기간이 뜻이 없어 24개월은 뺀다(2026-11-08) */
 // 거래랭킹도 2년까지(2026-12-02 사용자) — 2년은 이전 기간과 견주지 않는다
-const WEB_PERIODS = computed(() => (props.rankMode ? [...WEB_PERIODS_BASE, 24] : WEB_PERIODS_BASE));
+// 실거래분석도 2년까지(2026-12-07 사용자 '1년 옆에 2년') — 조회는 고른 기간만큼 받는다(load 의 months)
+const WEB_PERIODS = computed(() => [...WEB_PERIODS_BASE, 24]);
 /* 랭킹분석 기간은 이 브라우저에 남겨 새로고침해도 그대로(24개월은 건물랭킹에서만, 2026-11-08) */
 const RANK_PERIOD_KEY = 'adm.rank.period';
 watch(periodMonths, (m) => { if (props.rankMode && webEmbed) { try { localStorage.setItem(RANK_PERIOD_KEY, String(m)); } catch { /* 그만 */ } } });
@@ -1539,7 +1541,7 @@ const downloadCsv = () => {
           </label>
           <label class="adm-f son-kind">
             <small>종류</small>
-            <div class="adm-seg">
+            <div class="adm-seg kinds">
               <button v-for="k in KINDS" :key="k.key" type="button" :class="['adm-seg-btn', { on: uniKind === k.key }]" @click="uniKind = k.key">{{ k.label }}</button>
             </div>
           </label>
@@ -1578,16 +1580,17 @@ const downloadCsv = () => {
             <option v-for="d in dongOptions" :key="d" :value="d">{{ d }}</option>
           </select>
         </label>
-        <label class="adm-f">
-          <small>종류</small>
-          <div class="adm-seg">
-            <button v-for="k in (props.rankMode ? KINDS_SEL : KINDS)" :key="k.key" type="button" :class="['adm-seg-btn', { on: kind === k.key }]" @click="kind = k.key">{{ k.label }}</button>
-          </div>
-        </label>
+        <!-- 거래(매매 · 전세)가 종류 앞(2026-12-07 사용자) · 종류 칸은 모두 같은 폭(.kinds) -->
         <label v-if="webEmbed" class="adm-f">
           <small>거래</small>
           <div class="adm-seg">
             <button v-for="k in DEAL_KINDS" :key="k.key" type="button" :class="['adm-seg-btn', { on: dealKind === k.key }]" @click="dealKind = k.key">{{ k.label }}</button>
+          </div>
+        </label>
+        <label class="adm-f">
+          <small>종류</small>
+          <div class="adm-seg kinds">
+            <button v-for="k in (props.sonMode ? KINDS : KINDS_SEL)" :key="k.key" type="button" :class="['adm-seg-btn', { on: kind === k.key }]" @click="kind = k.key">{{ k.label }}</button>
           </div>
         </label>
         <!-- 웹 — 기간은 검색조건 대신 여기서 (3 · 6 · 12개월) -->

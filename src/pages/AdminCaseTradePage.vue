@@ -1163,7 +1163,7 @@ const downloadCsv = () => {
         </label>
         <label class="adm-f">
           <small>종류</small>
-          <div class="adm-seg">
+          <div class="adm-seg kinds">
             <button v-for="k in KINDS" :key="k.key" type="button" :class="['adm-seg-btn', { on: kind === k.key }]" @click="pickKind(k.key)">{{ k.label }}</button>
           </div>
         </label>

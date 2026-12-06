@@ -712,7 +712,7 @@ if (demandSink) demandSink.value = reactive({ navStats, unitsTally, dmOpinion, a
         </label>
         <label class="adm-f">
           <small>종류</small>
-          <div class="adm-seg">
+          <div class="adm-seg kinds">
             <button
               v-for="k in KINDS"
               :key="k.key"

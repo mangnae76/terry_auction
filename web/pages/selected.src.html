@@ -4190,6 +4190,8 @@ h1.rgx-h1 { display: flex; align-items: baseline; gap: 16px; } .h1-dock { flex: 
 .h1-dock .h1-crumbs { height: auto; padding: 0; align-items: baseline; } .h1-dock .h1-save { margin-left: auto; padding-right: 0; }
 body.h1dock-on { --subtab-h: 0px; } body.h1dock-on :is(#subTabs, .reg-tabbar, #crumbSlotReg, #crumbSlotItem, #crumbSlotAppPage) { display: none !important; }
 body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
+/* 종류 칸(전체 · 연립다세대 · 아파트 · 오피스텔)은 모두 같은 폭 — 가장 긴 이름(연립다세대)에 맞춘다(2026-12-07 사용자) */
+.adm-seg.kinds { display: inline-grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; } .adm-seg.kinds > .adm-seg-btn { min-width: 0; text-align: center; justify-content: center; white-space: nowrap; }
 /* 왼쪽 메뉴 글자 — 참고한 화면과 '보이는 크기'를 같게(2026-12-07 사용자, 두 화면을 나란히 재서). 참고 화면은 글자가 좁은 글꼴이라 같은 18px 이 우리 글꼴에선 29% 크게 그려진다
    → 같은 글 폭이 되는 값: 항목 14px(79.6 ≒ 79.5), 작은 제목 12px(웹 하한). 색도 그 값 — 항목 rgb(24,24,27), 작은 제목 rgb(161,161,170). 줄 높이 42 · 간격은 그대로 */
 .rgx-menu button { font-size: 14px !important; color: rgb(24, 24, 27) !important; } .rgx-menu button.off { color: rgb(161, 161, 170) !important; cursor: default; } .rgx-menu button.off:hover { background: none !important; } .rgx-menu .rgx-mt { font-size: 12px !important; letter-spacing: -.02em; color: rgb(161, 161, 170) !important; }
