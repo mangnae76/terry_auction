@@ -7532,11 +7532,10 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       <div class="rgx">
       <!-- 왼쪽은 큰 메뉴(물건등록 ~ 자금관리) — 참고한 화면처럼 길게. 가운데는 큰 제목 '물건등록' + 탭(자동등록 · 직접입력) + 고른 내용 + AI 자동 파싱 -->
       <nav class="rgx-l rgx-menu" aria-label="메뉴">
-        ${[['go-register', I.files, '물건등록', true], ['go-list', I.list, '물건목록'], ['go-trip', I.sortRoute, '임장경로'], ['go-postwin', I.trophy, '낙찰이후'], ['go-finance', I.box, '자금관리']].map(([act, ic, t, on]) => `<button type="button" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''} data-act="${on ? 'rg-noop' : act}"><span>${t}</span></button>`).join('')}
+        <div class="rgx-mt">물건등록</div>${[['auto', '자동등록'], ['manual', '직접입력']].map(([k, t]) => `<button type="button" class="${rMenu === k ? 'on' : ''}"${rMenu === k ? ' aria-current="page"' : ''} data-act="rg-menu" data-v="${k}"><span>${t}</span></button>`).join('')}   <!-- 왼쪽은 이 화면의 메뉴만(2026-12-07 사용자 — 물건목록 · 임장경로 · 낙찰이후 · 자금관리는 위 머리띠에 있다) -->
       </nav>
       <div class="rgx-r"><div class="rgx-c">
       <h1 class="rgx-h1">물건등록</h1>
-      <div class="rgx-tabs" role="tablist" aria-label="등록 방법">${[['auto', '자동등록', '']   /* PRO 칩은 뺐다(2026-12-06 사용자) — 다시 넣을 땐 <span class="plan-tag plus">PRO</span> */, ['manual', '직접입력', '']].map(([k, t, tag]) => `<button type="button" role="tab" class="${rMenu === k ? 'on' : ''}" aria-selected="${rMenu === k}" data-act="rg-menu" data-v="${k}">${t}${tag}</button>`).join('')}</div>
       ${rMenu === 'auto' ? autoBox : `
       <!-- 직접입력 — 제목은 상자 안. 제목 줄을 누르면 칸이 펼쳐진다 -->
       <section class="rg-results manual ${true ? '' : 'folded'}" id="rgSecManual">
