@@ -76,6 +76,11 @@ const onRegionPick = (e: Event) => { rgPick.value = parseRg(String((e as CustomE
 window.addEventListener('son:region', onRegionPick);
 onBeforeUnmount(() => window.removeEventListener('son:region', onRegionPick));
 const isRg = computed(() => !!rgPick.value);
+/** 지역으로 — 유형(연립다세대 · 아파트 · 오피스텔)은 필터 칩으로 고르고 [조회]를 눌러야 걸린다. 고르는 값 · 조회는 웹 조회 카드가 맡는다('son:kind' · 'son:go') */
+const rgKindPick = ref<CasePropertyType>(rgPick.value?.kind ?? 'villa');
+watch(rgPick, (v) => { if (v) rgKindPick.value = v.kind; });
+const pickRgKind = (k: CasePropertyType) => { rgKindPick.value = k; window.dispatchEvent(new CustomEvent('son:kind', { detail: k })); };
+const goRegion = () => { window.dispatchEvent(new CustomEvent('son:go')); };
 const KIND_WORD: Record<CasePropertyType, string> = { apt: '아파트', officetel: '오피스텔', villa: '다세대' } as Record<CasePropertyType, string>;
 const auction = computed<AuctionDetail | null>(() => (rgPick.value
   ? !rgPick.value.address ? null : ({ id: `region:${rgPick.value.kind}:${rgPick.value.address}`, address: rgPick.value.address, propertyType: KIND_WORD[rgPick.value.kind] ?? '다세대' } as AuctionDetail)
@@ -113,7 +118,7 @@ const stepsShown = computed(() => (isRg.value ? STEPS.filter((x) => x[0] === 'de
 watch(isOps, (ops) => { if (!ops && step.value === 'conc') step.value = 'loc'; }, { immediate: true });   // 결론은 운영진만 — 남겨 둔 단계가 결론이면 입지로
 
 // ===== 조건 — 거래 · 기간 · 반경 · 엘베 · 층 · 방수 · 기준. 고르면 바로 걸러진다(조회 · 저장 단추 없음, 엔진이 물건에 저장) =====
-type Sel = 'deal' | 'period' | 'radius' | 'elev' | 'floor' | 'room' | 'basis';
+type Sel = 'deal' | 'period' | 'radius' | 'elev' | 'floor' | 'room' | 'basis' | 'kind';
 /* 필터 판 열림 · 고른 칩 — 이 브라우저에 남겨 F5 해도 그대로(2026-12-05 사용자 '필터 박스 닫지 마') */
 const FLT_KEY = 'smp.flt2';   // 2026-12-07 열쇠를 바꿔 모두 '펼침'에서 다시 시작(사용자 '일단 펼쳐 놓는 게 맞다') — 그 뒤 접으면 기억한다
 const fltSaved = (() => { try { return JSON.parse(localStorage.getItem(FLT_KEY) || 'null') as { open?: boolean; sel?: string } | null; } catch { return null; } })();
@@ -155,12 +160,12 @@ const fltMod = computed<Record<string, boolean>>(() => {
   const e = E.value; if (!e) return {} as Record<string, boolean>;
   const d = e.sfDraft as SearchFilter;
   return { deal: !!d.kind, period: Number(e.viewMonths) > 0, radius: Number(d.range) > 0, elev: d.elev != null, floor: d.floor != null || !!d.floorLv,
-    room: !!detEngine.value?.selectedRoomType, basis: !!d.mode };
+    room: !!detEngine.value?.selectedRoomType, basis: !!d.mode, kind: true };
 });
-const chipKeys = computed<Sel[]>(() => (isRg.value ? ['deal', 'period', 'elev', 'floor'] : ['deal', 'period', 'radius', 'elev', 'floor', 'room', 'basis']));   // 지역으로 — 동 전체라 반경이 없고, 기준 물건이 없어 방수 · 기준도 없다
+const chipKeys = computed<Sel[]>(() => (isRg.value ? ['deal', 'period', 'kind', 'elev', 'floor'] : ['deal', 'period', 'radius', 'elev', 'floor', 'room', 'basis']));   // 지역으로 — 동 전체라 반경이 없고, 기준 물건이 없어 방수 · 기준도 없다
 watch([isRg, chipKeys], () => { if (sel.value && !chipKeys.value.includes(sel.value as Sel)) sel.value = 'deal'; }, { immediate: true });
 const chips = computed(() => chipKeys.value.map((k) => ({
-  k, t: ({ deal: '거래', period: '기간', radius: '반경', elev: '엘베', floor: '층', room: '방수', basis: '기준' } as Record<Sel, string>)[k],
+  k, t: ({ deal: '거래', period: '기간', radius: '반경', elev: '엘베', floor: '층', room: '방수', basis: '기준', kind: '유형' } as Record<Sel, string>)[k],
   lock: false, mod: !!fltMod.value[k],
 })));
 const meArea = computed(() => Number(E.value?.me?.areaM2) || 0);
@@ -878,12 +883,14 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <span class="smp-seg2"><button type="button" :class="{ 'smp-on': tmVal === 'price' }" @click="tmVal = 'price'">실거래가</button><button type="button" :class="{ 'smp-on': tmVal === 'unit' }" @click="tmVal = 'unit'">전용단가</button></span>
             <span class="smp-seg2"><button type="button" :class="{ 'smp-on': tmYear === 'built' }" @click="tmYear = 'built'">준공년</button><button type="button" :class="{ 'smp-on': tmYear === 'deal' }" @click="tmYear = 'deal'">거래년</button></span>
             <span class="smp-seg2"><button type="button" :class="{ 'smp-on': areaUnit === 'py' }" @click="areaUnit = 'py'">평</button><button type="button" :class="{ 'smp-on': areaUnit === 'm2' }" @click="areaUnit = 'm2'">㎡</button></span>
+            <button v-if="isRg" type="button" class="smp-fb smp-go" @click="goRegion">조회</button>
           </div>
           <template v-else-if="fv">
             <div class="smp-flt-body">
               <template v-if="sel === 'room'">
                 <div class="smp-seg"><button v-for="o in ROOMS" :key="o.id" type="button" :class="{ 'smp-on': room && room.id === o.id }" @click="pickRoom(o.id)">{{ o.label }}</button></div>
               </template>
+              <div v-else-if="sel === 'kind'" class="smp-seg"><button v-for="o in ([['villa', '연립다세대'], ['apt', '아파트'], ['officetel', '오피스텔']] as const)" :key="o[0]" type="button" :class="{ 'smp-on': rgKindPick === o[0] }" @click="pickRgKind(o[0])">{{ o[1] }}</button></div>
               <div v-else-if="sel === 'deal'" class="smp-seg"><button v-for="k in ['매매', '전세', '월세']" :key="k" type="button" :class="{ 'smp-on': fv.deal === k }" @click="setDraft({ kind: k as SearchFilter['kind'] })">{{ k }}</button></div>
               <div v-else-if="sel === 'period'" class="smp-seg"><button v-for="p in PERS" :key="p[0]" type="button" :class="{ 'smp-on': E && E.viewMonths === p[0] }" @click="setPeriod(p[0])">{{ p[1] }}</button></div>
               <div v-else-if="sel === 'radius'" class="smp-seg"><button v-for="r in RADII" :key="r[0]" type="button" :class="{ 'smp-on': Number(fv.d.range) === r[0] }" @click="setDraft({ range: r[0] })">{{ r[1] }}</button></div>
@@ -903,7 +910,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
               </template>
               <div v-if="fltHint" class="smp-hint">{{ fltHint }}</div>   <!-- 고른 값 안내 한 줄(기준은 뺌, 2026-12-05 사용자) -->
             </div>
-            <div class="smp-flt-foot"><!-- 조건 설명 글은 뺐다(2026-12-05 사용자 '필터 내용 지워도 돼') — 필터를 열어도 박스 단추(실거래가 · 평단가 / 준공년 · 거래년 / 평 · ㎡)는 초기화 · 닫기 옆에(2026-12-05 사용자) --><span class="smp-seg2"><button type="button" :class="{ 'smp-on': tmVal === 'price' }" @click="tmVal = 'price'">실거래가</button><button type="button" :class="{ 'smp-on': tmVal === 'unit' }" @click="tmVal = 'unit'">전용단가</button></span><span class="smp-seg2"><button type="button" :class="{ 'smp-on': tmYear === 'built' }" @click="tmYear = 'built'">준공년</button><button type="button" :class="{ 'smp-on': tmYear === 'deal' }" @click="tmYear = 'deal'">거래년</button></span><span class="smp-seg2"><button type="button" :class="{ 'smp-on': areaUnit === 'py' }" @click="areaUnit = 'py'">평</button><button type="button" :class="{ 'smp-on': areaUnit === 'm2' }" @click="areaUnit = 'm2'">㎡</button></span><span class="smp-qsp" /><button type="button" class="smp-fb" @click="resetFlt">초기화</button><button v-if="!isRg" type="button" :class="['smp-fb', 'smp-save', E?.saving ? 'is-saving' : E?.choicesDirty ? 'is-dirty' : 'is-saved']" :disabled="!!E?.saving || !E?.choicesDirty" @click="E?.saveNow?.(true)">{{ E?.saving ? '저장 중…' : E?.choicesDirty ? '저장하기' : '저장됨' }}</button></div>
+            <div class="smp-flt-foot"><!-- 조건 설명 글은 뺐다(2026-12-05 사용자 '필터 내용 지워도 돼') — 필터를 열어도 박스 단추(실거래가 · 평단가 / 준공년 · 거래년 / 평 · ㎡)는 초기화 · 닫기 옆에(2026-12-05 사용자) --><span class="smp-seg2"><button type="button" :class="{ 'smp-on': tmVal === 'price' }" @click="tmVal = 'price'">실거래가</button><button type="button" :class="{ 'smp-on': tmVal === 'unit' }" @click="tmVal = 'unit'">전용단가</button></span><span class="smp-seg2"><button type="button" :class="{ 'smp-on': tmYear === 'built' }" @click="tmYear = 'built'">준공년</button><button type="button" :class="{ 'smp-on': tmYear === 'deal' }" @click="tmYear = 'deal'">거래년</button></span><span class="smp-seg2"><button type="button" :class="{ 'smp-on': areaUnit === 'py' }" @click="areaUnit = 'py'">평</button><button type="button" :class="{ 'smp-on': areaUnit === 'm2' }" @click="areaUnit = 'm2'">㎡</button></span><span class="smp-qsp" /><button type="button" class="smp-fb" @click="resetFlt">초기화</button><button v-if="isRg" type="button" class="smp-fb smp-go" @click="goRegion">조회</button><button v-if="!isRg" type="button" :class="['smp-fb', 'smp-save', E?.saving ? 'is-saving' : E?.choicesDirty ? 'is-dirty' : 'is-saved']" :disabled="!!E?.saving || !E?.choicesDirty" @click="E?.saveNow?.(true)">{{ E?.saving ? '저장 중…' : E?.choicesDirty ? '저장하기' : '저장됨' }}</button></div>
           </template>
         </div>
 
@@ -1278,6 +1285,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-flt-foot .smp-seg2 button, .smp-flt-view .smp-seg2 button { min-width: 0; padding: 0 5px; }
 .smp-flt-foot > .smp-qsp { display: none; }
 .smp-flt-foot > .smp-fb, .smp-flt-foot > .smp-fb.smp-save { flex: 0 0 68px; min-width: 0; padding: 0 6px; }   /* 초기화 · 저장 같은 폭 */
+.smp-fb.smp-go { flex: 0 0 68px; min-width: 0; height: 36px; padding: 0 6px; border: 0; background: #2b6df3; color: #fff; font-size: 13px; }   /* 지역으로 조회 — 파랑 */
 .smp-flt-foot .smp-save { min-width: 72px; border: 0; font-weight: 700; }   /* 저장 — 웹 저장 단추 규칙: 파랑 '저장하기' · 회색 '저장됨'(2026-12-05 사용자 '잘 보이게 컬러') */
 .smp-flt-foot .smp-save.is-dirty { background: #2b6df3; color: #fff; cursor: pointer; }
 .smp-flt-foot .smp-save.is-saved, .smp-flt-foot .smp-save.is-saving { background: #eef1f6; color: #6b7280; cursor: default; box-shadow: inset 0 0 0 1px #d5dbe6; }   /* 저장됨도 테두리(초기화와 같은 선) */   /* 초기화 · 닫기 — 옆 단추 묶음(26 + 위아래 2)과 같은 높이(2026-12-05 사용자) */   /* 아래 줄 단추 — 한 줄로(꺾이지 않게) */
