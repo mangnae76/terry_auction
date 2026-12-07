@@ -1942,8 +1942,10 @@ html.embed-on { --gnb-h: 0px; } html.embed-on :is(.gnb, .g-mega, #gMega, .h1-doc
 .card.l1c .stg-band { display: flex; align-items: center; gap: 6px; margin-top: 7px; padding-top: 7px; border-top: 1px solid #e3e8f0; }
 .ih-photo { display: none; }   /* 사진 칩 — 손품조사1 고정카드에서도 뺌(2026-12-04 사용자 '사진 아이콘 ×1 지워', 사진은 상세 판 위 사진 칸에) */
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) :is(.ih-dlab, .ih-yr) { display: none; }
-:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) :is(.ih-title, .ih-court) { order: -2; } :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stars { order: -1; margin-left: -9px; }   /* 별은 맨 윗줄 보관함 앞으로 — 주소 줄을 가리지 않게(2026-12-08 사용자) */
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) :is(.ih-title, .ih-court) { order: -2; } :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stars { order: -1; margin-left: -9px; position: relative; top: -2px; }   /* 별은 맨 윗줄 보관함 앞으로 — 주소 줄을 가리지 않게(2026-12-08 사용자) */
 body.post1-on #appPageContent .pw-webhead .stg-band .pw-pickbtn { height: 26px !important; padding: 0 12px !important; font-size: 13px !important; border-radius: 13px !important; }
+/* 낙찰이후 카드 높이를 다른 화면 카드(144)와 같게 — 줄 사이가 1 · 3px 더 벌어져 화면을 오갈 때 덜컹거렸다 */
+body.post1-on #appPageContent .pw-webhead .item-head :is(.ih-kind, .ih-sale) { margin-top: 0 !important; } body.post1-on #appPageContent .pw-webhead .item-head .ih-copy { margin-top: -1px !important; } body.post1-on #appPageContent .pw-webhead .item-head .ih-addr { margin-top: -2px !important; }
 body.post1-on .pw-webhead .stg-band .pw-objlist { left: auto !important; right: -13px !important; width: 470px !important; max-width: none; box-sizing: border-box; }   /* 좁은 카드 — '12.15(화) D-12' 만(시안) */
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-court em { color: #2b6df3; font-weight: 800; }
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stage { height: 24px !important; width: auto !important; min-width: 0; padding: 0 20px 0 9px !important; font-size: 12px !important; border-width: 1px !important; border-radius: 12px !important; }
@@ -4165,11 +4167,12 @@ html:has(body.list1-on) { overflow: hidden; }
 .l1x-ls { height: 100%; overflow-x: hidden; overflow-y: auto; padding: 10px; }   /* 굴리는 것은 안쪽 — 바깥 상자 네 모서리는 늘 둥글게(규칙) */
 .l1x-l .card { margin: 0 0 8px; box-shadow: none; border: 1px solid var(--line); cursor: pointer; } .l1x-l .card.l1on { border-color: #1f2a4d; background: var(--surface); box-shadow: 0 0 0 1px #1f2a4d; }   /* 바탕을 바꾸면 감정가 · 최저가 상자가 묻힌다 — 테두리만 진하게 */
 /* 좁은 판(446)에 맞춘 카드 — 내용 · 단추는 그대로, 글자와 간격만 줄인다. 줄 순서: 사건 · 법원 · 기일 + 별 · 단추 / 종류 · 면적 / 주소 / 감정 · 최저 · 입찰 / 단계 9칸 */
-.l1x-l .card { padding: 12px 12px 11px; gap: 7px; } .l1x-l .card:hover { transform: none; }
+.l1x-l .card { padding: 12px 12px 11px; gap: 7px; transition: none; } .l1x-l .card:hover { transform: none; }   /* 전환 없음 — 알약을 누르면 카드를 다시 그리는데 그때마다 올림 그림자가 다시 번져 여러 번 깜빡였다 */
+.c-dshort { display: none; } .l1x-l .c-dfull { display: none; } .l1x-l .c-dshort { display: inline; }   /* 목록 카드 날짜는 26.12.09 꼴 */
 .l1x-l .c-top { gap: 4px; min-height: 0; } .l1x-l .c-meta { gap: 6px; overflow: hidden; }
 .l1x-l .c-case, .l1x-l .c-court, .l1x-l .c-date { font-size: 12px; } .l1x-l .c-case { font-weight: 700; } .l1x-l .c-court { width: auto; max-width: 78px; }
 .l1x-l .c-case svg, .l1x-l .c-court svg, .l1x-l .c-date svg { display: none; }
-.l1x-l .c-acts { gap: 0; } .l1x-l .stars { margin-right: 2px; } .l1x-l .star { width: 16px; height: 22px; } .l1x-l .star svg { width: 14px; height: 14px; } .l1x-l .ibtn { width: 22px; height: 22px; } .l1x-l .ibtn svg { width: 15px; height: 15px; }
+.l1x-l .c-acts { gap: 0; margin: -1px 0; } .l1x-l .stars { margin-right: 2px; } .l1x-l .star { width: 18px; height: 24px; } .l1x-l .star svg { width: 16px; height: 16px; } .l1x-l .ibtn { width: 24px; height: 24px; } .l1x-l .ibtn svg { width: 17px; height: 17px; }
 .l1x-l .c-addr { flex-wrap: wrap; row-gap: 5px; font-size: 14px; letter-spacing: -0.4px; }
 .l1x-l .c-addr .type-mark { order: 1; height: 20px; font-size: 12px; margin-right: 6px; } .l1x-l .c-addr .a-text { order: 2; flex: 1 1 0; } .l1x-l .c-addr .a-area { order: 3; flex: 1 1 100%; margin-left: 0; padding-left: 0; font-size: 12px; }   /* 종류 칩 옆에 주소, 그 아래 건물 면적 */
 .l1x-l .prices { grid-template-columns: 0.97fr 1.13fr 0.9fr; gap: 6px; margin-top: 0; } .l1x-l .price { padding: 6px 5px 5px; gap: 3px; } .l1x-l .price small { font-size: 11px; white-space: nowrap; } .l1x-l .price strong { font-size: 12px; letter-spacing: -0.4px; overflow: visible; } .l1x-l .price strong em { display: none; }   /* '원'은 좁아서 뺀다 — 전체 금액은 가운데 기본정보에 */
@@ -7123,7 +7126,7 @@ span.cal-day.has { cursor: help; }
       ${past ? `<span class="ribbon" aria-hidden="true">${I.refresh}</span><span class="ribbon-hit" data-tip="입찰일이 지났습니다 · 갱신필요" data-tip-pos="left"></span>` : ''}
       <div class="c-top">
         ${S.pick ? `<input type="checkbox" class="ck pick-ck" data-act="pick-one" data-id="${it.id}" ${picked ? 'checked' : ''} aria-label="${esc(it.caseNo)} 고르기">` : ''}
-        <div class="c-meta"><span class="c-case num">${I.hash}${hl(it.caseNo)}</span><span class="c-court">${I.court}<span class="full">${orDash(hl(it.court))}</span><span class="short">${orDash(hl(shortCourt(it.court)))}</span></span><span class="c-date num">${I.cal}${it.date ? `${it.date}${dowText(it.date)}<em class="c-dday">${ddayText(it.date)}</em>` : DASH}</span></div>
+        <div class="c-meta"><span class="c-case num">${I.hash}${hl(it.caseNo)}</span><span class="c-court">${I.court}<span class="full">${orDash(hl(it.court))}</span><span class="short">${orDash(hl(shortCourt(it.court)))}</span></span><span class="c-date num">${I.cal}${it.date ? `<span class="c-dfull">${it.date}</span><span class="c-dshort">${dotDate(it.date).slice(2)}</span>${dowText(it.date)}<em class="c-dday">${ddayText(it.date)}</em>` : DASH}</span></div>
         <div class="c-acts">
           ${starsHtml(it)}
           <button type="button" class="ibtn" data-act="copy" data-id="${it.id}" aria-label="주소복사"${tip('주소복사')}>${I.copy}</button>
@@ -7244,7 +7247,7 @@ span.cal-day.has { cursor: help; }
     const on = S.route === 'list' && !!S.list1; el.hidden = !on;
     if (!on) { l1Return(); return; }
     l1Borrow();
-    const c = counts(); const all = [{ key: 'all', label: '전체' }, ...PHASES, ...AFTER];
+    const c = counts(); const all = [{ key: 'all', label: '전체' }, { key: 'plan', label: '임장예정' }, { key: 'visited', label: '임장완료' }, { key: 'won', label: '낙찰' }];   /* 카드 띠와 같은 넷(2026-12-08 사용자) — 예전 손품조사 · 입찰산정 · 유찰 … 칸은 뺐다 */
     const st = all.find((x) => x.key === S.stage) || all[0]; const type = PROPERTY_TYPES.find((t) => t.v === S.type && t.v);
     const f = L1.flt || '';
     const chip = (k, txt, mod, attrs) => `<button type="button" class="l1f-chip ${f === k ? 'sel' : ''}" ${attrs || `data-act="l1-chip" data-v="${k}" aria-expanded="${f === k}"`}><span>${txt}${mod ? '<i class="l1f-dot" aria-label="조건 걸림"></i>' : ''}</span></button>`;
