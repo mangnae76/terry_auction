@@ -8945,6 +8945,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const son1Applied = () => { try { const o = JSON.parse(localStorage.getItem('son.region') || 'null'); return !!(o && o.address); } catch (e) { return false; } };   /* 지도 화면에 지역이 걸려 있나 — 걸려 있으면 유형 · 조회는 아래 필터 상자가 맡는다 */
   const son1Go = () => { if (son1Mode() !== 'region') { const ip = $('son1Combo'); const a = { ...(S.son1Ad || son1AdGet()), address: String(ip ? ip.value : (S.son1Ad || son1AdGet()).address || '').trim() }; if (!a.address) { toast('주소를 입력해 주세요.', 'info'); return; } S.son1Ad = a; try { localStorage.setItem('ta.web.son1Ad', JSON.stringify(a)); } catch (er) { /* 이 창에서만 */ } son1AdSend(a); son1Paint(); return; }
     const o = S.son1Rg || son1RgGet(); if (!son1RgAddr(o)) { toast('시도 · 시군구 · 읍면동을 골라 주세요.', 'info'); return; } try { localStorage.setItem('ta.web.son1Rg', JSON.stringify(o)); } catch (er) { /* 이 창에서만 */ } son1RgSend(o); son1Paint(); };
+  window.addEventListener('ta:toast', (e) => { const d = e.detail || {}; if (d.text) toast(d.text, d.tone || 'info'); });   /* 앱 화면이 웹 알림을 부른다 */
   window.addEventListener('son:kind', (e) => { if (son1Mode() !== 'region') { S.son1Ad = { ...(S.son1Ad || son1AdGet()), kind: e.detail || 'villa' }; return; } S.son1Rg = { ...(S.son1Rg || son1RgGet()), kind: e.detail || 'villa' }; });
   window.addEventListener('son:go', () => { if (son1Mode() === 'region' || son1Src() === 'addr') son1Go(); });
   /* 조회 카드 — 대상(물건으로 · 지역으로) + 물건 고르기 / 지역 고르기. 아래는 손품조사와 같은 필터 상자 · 요약 · 목록 · 지도 */

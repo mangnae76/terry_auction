@@ -75,6 +75,8 @@ const rgPick = ref<RgPick | null>(parseRg(readLS('son.region')));
 const onRegionPick = (e: Event) => { rgPick.value = parseRg(String((e as CustomEvent<string>).detail ?? '')); };
 window.addEventListener('son:region', onRegionPick);
 onBeforeUnmount(() => window.removeEventListener('son:region', onRegionPick));
+// 시세분석(시장분석 쪽)에서 조회가 끝나면 알림 — 웹이 'ta:toast' 를 받아 띄운다(2026-12-07 사용자 '다 되면 조회되었습니다'). 물건 화면의 손품조사는 알리지 않는다
+watch(() => !!engine.value?.loading, (v, old) => { if (old && !v && document.body.classList.contains('son1-on')) window.dispatchEvent(new CustomEvent('ta:toast', { detail: { text: engine.value?.errorMsg ? '조회하지 못했습니다.' : '조회되었습니다.', tone: engine.value?.errorMsg ? 'error' : 'success' } })); });
 const isRg = computed(() => !!rgPick.value && rgPick.value.mode !== 'addr');   // 지역으로(동 전체)
 const isAddr = computed(() => !!rgPick.value && rgPick.value.mode === 'addr');   // 주소 입력 — 선정물건이 아닌 주소(2026-12-07 사용자 '시세분석은 입력하는 거야')
 const noItem = computed(() => !!rgPick.value);   // 물건 문서가 없는 조회(지역 · 주소) — ①입지 · ④~⑥ · 저장이 없다

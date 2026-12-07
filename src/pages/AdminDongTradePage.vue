@@ -171,6 +171,20 @@ const resetWebFlt = () => {
   fltElevPick.value = ''; fltFloorPick.value = 0;
   void nextTick(() => { const b = barEl.value?.querySelector<HTMLButtonElement>('.adm-load'); if (b && !b.disabled) b.click(); else applyFlt(); });
 };
+/** 웹 조회(2026-12-07 사용자 '안 될 땐 메시지를, 다 되면 조회되었습니다') — 고르지 않은 칸이 있으면 이유를 알리고, 같은 조건을 또 누르면 '이미 조회', 끝나면 '조회되었습니다' */
+let lastWebKey = '';
+let wantDone = false;
+const webKeyNow = () => JSON.stringify([props.rankMode ? listView.value : 'dong', sido.value, districtCode.value, dong.value, kind.value, dealKind.value, periodMonths.value, fltElevPick.value, fltFloorPick.value]);
+const webQuery = () => {
+  if (!sido.value) { toast('시도를 선택하세요.', 'info'); return; }
+  const sidoOnly = noDongPick.value || (sidoAllOk.value && !districtCode.value);   // 거래랭킹 · 랭킹지도는 시도만으로 된다
+  if (!sidoOnly && !district.value) { toast('시군구를 선택하세요.', 'info'); return; }
+  const key = webKeyNow();
+  if (key === lastWebKey && !errorMsg.value) { toast('이미 조회되었습니다.', 'info'); return; }
+  lastWebKey = key; wantDone = true; applyFlt();
+  if (props.rankMode) runRankQuery(); else void load();
+  window.setTimeout(() => { if (wantDone && !loading.value && !rankLoading.value) { wantDone = false; toast(errorMsg.value ? '조회하지 못했습니다.' : '조회되었습니다.', errorMsg.value ? 'error' : 'success'); } }, 400);   // 저장된 자료라 바로 끝난 경우
+};
 const onBarClick = (e: MouseEvent) => { if ((e.target as HTMLElement).closest('.adm-load')) applyFlt(); };
 /** 지금 화면에 받아 둔 자료가 매매인지 전세인지 — 이름표(평균 거래가 / 평균 전세가)를 맞춘다 */
 const loadedDeal = ref<'sale' | 'jeonse'>('sale');
@@ -677,6 +691,8 @@ const rankScope = computed<RankScope | null>(() => {
 type RankDeal = DongTradeDetailRow & { sido: string; gu: string };
 const rankRows = ref<RankDeal[]>([]);
 const rankLoading = ref(false);
+// 조회가 끝나면 알림(웹) — rankLoading 이 정의된 뒤에 둔다(앞에 두면 화면이 뜨지 않는다)
+watch([loading, rankLoading], ([a, b], [pa, pb]) => { if (wantDone && (pa || pb) && !a && !b) { wantDone = false; toast(errorMsg.value ? '조회하지 못했습니다.' : '조회되었습니다.', errorMsg.value ? 'error' : 'success'); } });
 const rankErr = ref('');
 let rankKey = '';
 const loadRank = async () => {
@@ -1685,7 +1701,7 @@ const downloadCsv = () => {
         <!-- 웹 — 엑셀 내려받기는 뺐다 (매매 · 전세 · 기간이 들어오며 고르는 줄이 좁아서) -->
         <span v-if="webEmbed" class="adm-unit" role="group" aria-label="면적 단위"><button type="button" :class="{ on: areaUnit === 'py' }" @click="areaUnit = 'py'">평</button><button type="button" :class="{ on: areaUnit === 'm2' }" @click="areaUnit = 'm2'">㎡</button></span>
         <button v-if="webEmbed" type="button" class="adm-reset" @click="resetWebFlt">초기화</button>
-        <button type="button" class="adm-load" :disabled="noDongPick ? (!sido || rankLoading) : (sidoAllOk && !district) ? !sido : (loading || !district)" @click="props.rankMode && webEmbed ? runRankQuery() : noDongPick ? runRankTop() : (sidoAllOk && !district) ? runMapAll() : load()">
+        <button type="button" class="adm-load" :disabled="webEmbed ? (loading || rankLoading) : noDongPick ? (!sido || rankLoading) : (sidoAllOk && !district) ? !sido : (loading || !district)" @click="webEmbed ? webQuery() : noDongPick ? runRankTop() : (sidoAllOk && !district) ? runMapAll() : load()">
           <template v-if="loading && webEmbed">조회 중<span class="adm-dots" aria-hidden="true"><i /><i /><i /></span></template>
           <template v-else>{{ loading ? '불러오는 중…' : (webEmbed ? '조회' : '데이터 로드') }}</template>
         </button>
