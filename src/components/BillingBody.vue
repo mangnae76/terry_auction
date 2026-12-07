@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { inject as injectWeb } from 'vue';
+const webEmbed = injectWeb('webEmbed', false);   // 웹에서는 안내 둘째 문장을 뺀다(2026-12-07 사용자)
 // 결제하기 — 이용 기간을 고르고 (포인트를 붙이면 포인트를 쓴 뒤) 결제한다.
 // 포인트 두 줄(내 포인트 · 포인트 사용)은 서비스 오픈 때까지 숨긴다(POINTS_OPEN). 쓴 포인트가 0 이라 총 결제금액은 상품금액 그대로다.
 // 결제사 연동은 아직 붙이지 않았다. 고른 값과 셈은 여기서 다 끝내 두고,
@@ -59,7 +61,7 @@ const submit = () => {
   
         <p class="bil-note">
           1개월 기준가는 {{ money(MONTH_PRICE) }}원이고, 표에 적힌 {{ offLabels }} 금액은 <b>할인이 적용된 결제금액</b>입니다.
-          표시 금액에서 할인이 더 붙는 방식이 아닙니다. 아이디 공유는 보안상 막습니다.
+          <template v-if="!webEmbed">표시 금액에서 할인이 더 붙는 방식이 아닙니다. 아이디 공유는 보안상 막습니다.</template>
         </p>
   
         <!-- 기간 고르기 -->
