@@ -876,6 +876,8 @@ const toggleSection = (key: string) => {
             <!-- 사이 빈칸은 {{ ' ' }} 로 — <template> 첫머리 빈칸은 Vue 가 지워서 '집원미성빌4403호'처럼 붙는다 -->
             <p class="ih-addr">{{ webHead.addr }}<template v-if="webHead.bld">{{ ' ' }}<b>{{ webHead.bld }}</b></template><template v-if="webHead.unit">{{ ' ' }}<b>{{ webHead.unit }}</b></template></p>
             <button v-if="hasTable && !editing" type="button" :class="['ih-fold', { up: allCollapsed }]" :aria-label="allCollapsed ? '전체 펼치기' : '전체 접기'" @click="toggleAll"><img :src="chevronDownIcon" alt="" /></button>
+            <!-- 카드 아래 띠 — 다른 화면의 사건 카드와 같은 꼴(2026-12-08). 여기는 낙찰된 물건만 오므로 낙찰은 켜진 표시. 끄는 것은 기일입찰 카드에서 -->
+            <div class="stg-band"><span class="stg-pill won on mark">낙찰</span></div>
           </div>
         </div>
       </div>
