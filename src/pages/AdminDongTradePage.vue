@@ -11,7 +11,8 @@ import { useAuthStore } from '../stores/authStore';
 import { REGION_GROUPS, districtsOf, type DistrictOption } from '../services/regionCodes';
 import { fetchDongTradeDetails, fetchDongTradeStats, tradeWindowOf, type DongTradeDetailRow } from '../services/publicDataApi';
 import { openNaverSpot, openPlanetSpot } from '../services/naverListing';
-import { getBuildingFacts } from '../services/buildingFacts';
+import { bundleFacts, getBuildingFacts } from '../services/buildingFacts';
+import { dongsOfSgg } from '../services/zoning';
 import { loadUserPrefs, saveUserPrefs } from '../services/userPrefsRepository';
 import ColumnFilterPanel from '../components/ColumnFilterPanel.vue';
 import AppToast from '../components/AppToast.vue';
@@ -124,6 +125,40 @@ const WEB_PERIODS_BASE = [3, 6, 12]; // 웹은 위 고르는 줄에서 — 1개�
 /** 웹 — 매매 / 전세 (전세는 전월세 자료에서 월세 없는 것, 값은 보증금). 바꾸면 '조회' 로 다시 받는다 */
 const DEAL_KINDS = [{ key: 'sale', label: '매매' }, { key: 'jeonse', label: '전세' }] as const;
 const dealKind = ref<'sale' | 'jeonse'>('sale');
+// 웹 조회 필터 — 엘베 · 층(2026-12-07 사용자, 손품조사 필터와 같은 선택지). 고른 값(Pick)은 [조회]를 눌러야 결과에 걸린다(Applied)
+const fltElevPick = ref<'' | 'yes' | 'no'>('');
+const fltFloorPick = ref(0);   // 0 전체 · 1~4 그 층 · 5 = 5층 이상
+const fltElev = ref<'' | 'yes' | 'no'>('');
+const fltFloor = ref(0);
+/** 건물 엘베 수 — 건축물대장 동 묶음에서(동 하나에 한 번 읽기). 열쇠 '동이름|지번', 묶음에 없으면 null(모름) */
+const elevMap = ref<Record<string, number | null>>({});
+let elevRun = 0;
+const loadElev = async () => {
+  const run = ++elevRun;
+  const code = districtCode.value;
+  if (!code || !fltElev.value) return;
+  const dongs = await dongsOfSgg(code).catch(() => []);
+  const codeOf = new Map(dongs.map((d) => [d.name, d.code.length === 8 ? `${d.code}00` : d.code]));   // 읍면동 코드 8자리 → 법정동 10자리(동은 끝 00)
+  const next: Record<string, number | null> = { ...elevMap.value };
+  const seen = new Set<string>();
+  for (const r of all.value) {
+    const key = `${r.umdNm}|${r.jibun}`;
+    if (seen.has(key) || key in next) continue;
+    seen.add(key);
+    const b10 = codeOf.get(r.umdNm);
+    const f = b10 && r.jibun ? await bundleFacts(b10, r.jibun).catch(() => undefined) : undefined;
+    next[key] = f && typeof f.elevator === 'number' ? f.elevator : null;
+    if (run !== elevRun) return;
+  }
+  elevMap.value = next;
+};
+const passExtra = (r: { umdNm: string; jibun: string; floorNum: number }) => {
+  if (fltFloor.value && !(fltFloor.value === 5 ? r.floorNum >= 5 : r.floorNum === fltFloor.value)) return false;
+  if (fltElev.value) { const e = elevMap.value[`${r.umdNm}|${r.jibun}`]; if (e == null) return false; if (fltElev.value === 'yes' ? !(e > 0) : e !== 0) return false; }
+  return true;
+};
+const applyFlt = () => { fltElev.value = fltElevPick.value; fltFloor.value = fltFloorPick.value; };
+const onBarClick = (e: MouseEvent) => { if ((e.target as HTMLElement).closest('.adm-load')) applyFlt(); };
 /** 지금 화면에 받아 둔 자료가 매매인지 전세인지 — 이름표(평균 거래가 / 평균 전세가)를 맞춘다 */
 const loadedDeal = ref<'sale' | 'jeonse'>('sale');
 const periodMonths = ref(12);
@@ -826,6 +861,7 @@ watch([bldRank, listView], async ([list]) => {   // 건물랭킹 탭을 열 때�
     bldElev.value = next; bldHh.value = hh;
   }
 }, { immediate: true });
+const bldAreaText = (lo: number, hi: number) => { if (!lo) return '-'; const u = areaUnit.value === 'py'; const f = (v: number) => (u ? v / 3.3058 : v).toFixed(1); return `${lo === hi ? f(lo) : `${f(lo)}~${f(hi)}`}${u ? '평' : '㎡'}`; };
 const elevText = (id: string) => { const e = bldElev.value[id]; return e === undefined ? '' : e === null ? '모름' : e > 0 ? '있음' : '없음'; };   // 머리글 '엘베' 아래라 짧게
 const elevCls = (id: string) => { const e = bldElev.value[id]; return e === undefined ? '' : e === null ? 'u' : e > 0 ? 'y' : 'n'; };
 /** 전세가율 — 같은 건물 전세 보증금 평균 ÷ 매매 평균. 매매로 조회했을 때만, 전세 24개월을 따로 받는다 */
@@ -1186,6 +1222,7 @@ const passCond = (r: DongTradeDetailRow) => {
   if (aMax && r.pyeong > aMax) return false;
   if (yMin && (!r.buildYear || r.buildYear < yMin)) return false;
   if (yMax && (!r.buildYear || r.buildYear > yMax)) return false;
+  if (!passExtra(r)) return false;
   return true;
 };
 const quadRows = computed(() => all.value.filter((r) => r.kind !== '계약해제' && passCond(r)));
@@ -1202,9 +1239,11 @@ const filtered = computed(() => {
     if (aMax && r.pyeong > aMax) return false;
     if (yMin && (!r.buildYear || r.buildYear < yMin)) return false;
     if (yMax && (!r.buildYear || r.buildYear > yMax)) return false;
+    if (!passExtra(r)) return false;
     return true;
   });
 });
+watch([all, fltElev, districtCode], () => { if (webEmbed && fltElev.value) void loadElev(); });
 /** 지표와 분포는 정상거래만 센다 — 직거래·해제는 시세가 아니다 */
 const normals = computed(() => filtered.value.filter((r) => r.kind === '정상거래'));
 /** 웹 분포 — 총 거래건수와 같은 셈(정상거래 + 직거래, 계약해제 제외) */
@@ -1268,7 +1307,8 @@ const WEB_AREA_BUCKETS: Bucket[] = [
   { label: '30평~', alt: '99㎡~', test: (r) => r.pyeong >= 30 },
 ];
 /** 웹 전용면적별 분포 — 평(기본) · ㎡ 중 하나만 보인다(둘을 같이 적으니 어지러웠다) */
-const areaUnit = ref<'py' | 'm2'>('py');
+const areaUnit = ref<'py' | 'm2'>((() => { try { return localStorage.getItem('mk.areaUnit') === 'm2' ? 'm2' : 'py'; } catch { return 'py'; } })());   // 평 · ㎡ — 조회 카드 단추 · 유형분포 토글 · 건물랭킹 전용 칸이 같이 따른다(2026-12-07 사용자)
+watch(areaUnit, (v) => { try { localStorage.setItem('mk.areaUnit', v); } catch { /* 이 창에서만 */ } });
 const WEB_PRICE_BUCKETS: Bucket[] = [
   ...PRICE_BUCKETS.slice(0, 5),
   { label: '3~5억', test: (r) => r.priceWon >= 3 * EOK && r.priceWon < 5 * EOK },
@@ -1391,7 +1431,7 @@ const eokMan = (v: number) => {
 // ===== 총 거래건수 = 정상 + 직거래 (계약해제 제외) — 앱 · 웹 모든 '총 거래건수' 가 같은 셈 =====
 /** 고른 기간(조회일 기준 3 · 6 · 12개월)에 든 거래 — 동 · 면적 · 연식 거르기 전. 요약 상자 · 수요분석이 이것으로 센다 */
 /* 건물랭킹 24개월 — 위 요약 상자도 24개월 자료(rankRows)로 센다(조회 자료는 12개월까지라, 2026-11-08) */
-const windowRows = computed(() => (props.rankMode && periodMonths.value > 12 && rankRows.value.length ? rankRows.value : all.value).filter(inWindow));
+const windowRows = computed(() => (props.rankMode && periodMonths.value > 12 && rankRows.value.length ? rankRows.value : all.value).filter((r) => inWindow(r) && passExtra(r)));   // 엘베 · 층 필터도 총 거래건수에 같이 걸린다(한 화면 숫자는 같은 범위)
 /** 총 거래건수의 범위 — 읍면동을 고르면 그 동만(수요분석과 같게) */
 const windowScoped = computed(() => (dong.value ? windowRows.value.filter((r) => r.umdNm === dong.value) : windowRows.value));
 const kindCount = (k: DongTradeDetailRow['kind'], rows = windowScoped.value) => rows.filter((r) => r.kind === k).length;
@@ -1557,7 +1597,7 @@ const downloadCsv = () => {
           </button>
         </div>
       </div>
-      <div v-show="listView !== 'case' && !props.sonMode" ref="barEl" :class="['adm-bar', { 'no-dong': noDongPick }]">
+      <div v-show="listView !== 'case' && !props.sonMode" ref="barEl" :class="['adm-bar', { 'no-dong': noDongPick }]" @click.capture="onBarClick">
         <label class="adm-f">
           <small>시 · 도</small>
           <select v-model="sido" :class="['adm-input', 'narrow', { ph: !sido }]">
@@ -1601,7 +1641,20 @@ const downloadCsv = () => {
             <button v-for="m in WEB_PERIODS" :key="m" type="button" :class="['adm-seg-btn', { on: periodMonths === m }]" @click="applyPeriod(m)">{{ periodText(m) }}</button>
           </div>
         </label>
+        <label v-if="webEmbed && !props.rankMode" class="adm-f">
+          <small>엘베</small>
+          <div class="adm-seg">
+            <button v-for="o in ([['', '전체'], ['yes', '있음'], ['no', '없음']] as const)" :key="o[0]" type="button" :class="['adm-seg-btn', { on: fltElevPick === o[0] }]" @click="fltElevPick = o[0]">{{ o[1] }}</button>
+          </div>
+        </label>
+        <label v-if="webEmbed && !props.rankMode" class="adm-f">
+          <small>층</small>
+          <div class="adm-seg">
+            <button v-for="o in ([[0, '전체'], [1, '1층'], [2, '2층'], [3, '3층'], [4, '4층'], [5, '5층 이상']] as const)" :key="o[0]" type="button" :class="['adm-seg-btn', { on: fltFloorPick === o[0] }]" @click="fltFloorPick = o[0]">{{ o[1] }}</button>
+          </div>
+        </label>
         <!-- 웹 — 엑셀 내려받기는 뺐다 (매매 · 전세 · 기간이 들어오며 고르는 줄이 좁아서) -->
+        <span v-if="webEmbed" class="adm-unit" role="group" aria-label="면적 단위"><button type="button" :class="{ on: areaUnit === 'py' }" @click="areaUnit = 'py'">평</button><button type="button" :class="{ on: areaUnit === 'm2' }" @click="areaUnit = 'm2'">㎡</button></span>
         <button type="button" class="adm-load" :disabled="noDongPick ? (!sido || rankLoading) : (sidoAllOk && !district) ? !sido : (loading || !district)" @click="props.rankMode && webEmbed ? runRankQuery() : noDongPick ? runRankTop() : (sidoAllOk && !district) ? runMapAll() : load()">
           <template v-if="loading && webEmbed">조회 중<span class="adm-dots" aria-hidden="true"><i /><i /><i /></span></template>
           <template v-else>{{ loading ? '불러오는 중…' : (webEmbed ? '조회' : '데이터 로드') }}</template>
@@ -1757,11 +1810,11 @@ const downloadCsv = () => {
         <template v-if="webEmbed && listView === 'supply'" />
         <!-- 랭킹분석 › 건물랭킹 — 많이 팔린 건물 순위(막대 · 건수 · 평균가 · 평당가 · 최근 거래) -->
         <section v-else-if="webEmbed && listView === 'bld'" :class="['adm-bld', { sale: !!saleCaseIndex }]">
-          <header><strong>건물랭킹</strong><label class="nonew"><input v-model="bldNoNew" type="checkbox">신축빼기(준공 2년 안)</label><small>{{ loadedLabel }}<template v-if="dong">{{ ` ${dong}` }}</template> · 최근 {{ periodMonths }}개월 · 많이 팔린 순 · 건물 {{ bldTotal.toLocaleString('ko-KR') }}곳 중 {{ bldRank.length }}곳</small></header>
+          <header><strong>건물랭킹</strong><label class="nonew"><input v-model="bldNoNew" type="checkbox">신축빼기(준공 2년 안)</label><small class="cond"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z" /></svg>{{ loadedLabel }}<template v-if="dong">{{ ` ${dong}` }}</template> · 최근 {{ periodMonths }}개월 · 많이 팔린 순 · 건물 {{ bldTotal.toLocaleString('ko-KR') }}곳 중 {{ bldRank.length }}곳</small></header>
           <p v-if="rankLoading && periodMonths > 12" class="adm-msg">24개월 거래를 받는 중입니다…</p>
           <p v-else-if="!bldRank.length" class="adm-msg">이 조건으로 팔린 건물이 없습니다.</p>
           <div v-if="bldRank.length" class="adm-bld-row adm-bld-head">
-            <button v-for="h in ([['rank', '순위', ''], ['name', '건물명', ''], ['addr', '주소', ''], ['year', '연식', ''], ['area', '전용 ㎡ / 평', ''], ['elev', '엘베', ''], ['hh', '회전율', 'r'], ['n', '거래건수', 'r'], ['avg', '평균가', 'r'], ['perPy', '평당가', 'r'], ['jr', '전세가율', 'r'], ...(saleCaseIndex ? [['sale', '경매비중', 'r'], ['saleRate', '매각가율', 'r']] : []), ['last', '최근 거래', 'r']] as Array<[BldSortKey, string, string]>)" :key="h[1]" type="button" :class="['sh', h[2], { on: bldSort.k === h[0] }]" @click="bldSortBy(h[0])">{{ h[1] }}<i>{{ bldArrow(h[0]) }}</i></button>
+            <button v-for="h in ([['rank', '순위', ''], ['name', '건물명', ''], ['addr', '주소', ''], ['year', '연식', ''], ['area', '전용', ''], ['elev', '엘베', ''], ['hh', '회전율', 'r'], ['n', '거래건수', 'r'], ['avg', '평균가', 'r'], ['perPy', '평당가', 'r'], ['jr', '전세가율', 'r'], ...(saleCaseIndex ? [['sale', '경매비중', 'r'], ['saleRate', '매각가율', 'r']] : []), ['last', '최근 거래', 'r']] as Array<[BldSortKey, string, string]>)" :key="h[1]" type="button" :class="['sh', h[2], { on: bldSort.k === h[0] }]" @click="bldSortBy(h[0])">{{ h[1] }}<i>{{ bldArrow(h[0]) }}</i></button>
             <span class="c">바로가기</span>
           </div>
           <ol v-if="bldRank.length" class="adm-bld-list">
@@ -1773,7 +1826,7 @@ const downloadCsv = () => {
               <!-- 연식 — 두 줄로: 위 준공 해, 아래 작게 년차 -->
               <span class="num2 yr"><b>{{ b.year ? `${b.year}년` : '-' }}</b><small v-if="b.year">{{ thisYear - b.year + 1 }}년차</small></span>
               <!-- 전용 — 건수 · 평균가 칸처럼 두 줄로: 위 ㎡, 아래 작게 평 -->
-              <span class="num2 ar"><b>{{ b.aMin ? (b.aMin === b.aMax ? `${b.aMin.toFixed(1)}㎡` : `${b.aMin.toFixed(1)}~${b.aMax.toFixed(1)}㎡`) : '-' }}</b><small v-if="b.aMin">{{ b.aMin === b.aMax ? `${(b.aMin / 3.3058).toFixed(1)}평` : `${(b.aMin / 3.3058).toFixed(1)}~${(b.aMax / 3.3058).toFixed(1)}평` }}</small></span>
+              <span class="num2 ar"><b>{{ bldAreaText(b.aMin, b.aMax) }}</b></span>
               <span class="evc"><em v-if="elevText(b.id)" :class="['ev', elevCls(b.id)]">{{ elevText(b.id) }}</em></span>
               <!-- 회전율 = 거래 ÷ 세대수(건축물대장), 아래 작게 세대수 -->
               <span class="num2"><b>{{ bldHh[b.id] ? pct(b.n / bldHh[b.id]) : '-' }}</b><small>{{ bldHh[b.id] ? `${bldHh[b.id].toLocaleString('ko-KR')}세대` : '' }}</small></span>
@@ -2166,7 +2219,8 @@ const downloadCsv = () => {
 .adm-msg.warn { background: #fffbeb; color: #92400e; }
 
 .adm-bld { background: #fff; border: 1px solid #e3e8f0; border-radius: 8px; padding: 16px 18px; display: grid; gap: 10px; }
-.adm-bld > header { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.adm-bld > header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.adm-bld > header small.cond { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; } .adm-bld > header small.cond svg { flex: 0 0 auto; }
 .adm-bld > header strong { font-size: 16px; font-weight: 800; color: #111827; }
 .adm-bld > header small { font-size: 13px; color: #6b7280; }
 .adm-bld-list { list-style: none; margin: 0; padding: 0; display: grid; }
