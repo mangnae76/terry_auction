@@ -68,6 +68,7 @@ export { complexNameOf, totalParkingOf } from '../../src/services/aptComplex';
 export { getComplexAreas, myGroupOf, supplyRowsOf, areaUnitsOf } from '../../src/services/complexAreas';
 /* 시도 · 시군구 표(법정동 코드) · 시군구의 동 이름(최근 실거래) — 경매사례 지역 고르기 · 도우미 동 추가 */
 export { SIDO_NAMES, districtsOf, REGION_GROUPS } from '../../src/services/regionCodes';
+export { dongsOfSgg } from '../../src/services/zoning';   // 시세분석 지역으로 — 읍면동 목록(2026-12-07)
 export { resolveRegionFromAddress } from '../../src/services/regionResolver';   /* 주소 → 시군구 코드(손품조사 경매사례 탭이 물건 주소로 지역을 고른다) */
 /* 건물 연차(햇수식 N년차) — 앱과 같은 셈 */
 export { buildingAgeOf, buildingAgeText } from '../../src/utils/buildingAge';
