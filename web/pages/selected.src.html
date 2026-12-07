@@ -4309,6 +4309,14 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   body.f1-mk #marketContent .adm-bar .adm-f > small { display: block !important; font-size: 13px !important; font-weight: 700; color: var(--text) !important; padding-left: 4px; white-space: nowrap; }
   body.f1-mk #marketContent .adm-bar .adm-f:not(:has(> small)) { grid-template-columns: minmax(0, 1fr); }
   body.f1-mk #marketContent .adm-bar :is(select, input.adm-input) { width: 100% !important; min-width: 0 !important; height: 34px !important; }
+  /* 조회 카드 꼴(2026-12-07 사용자) — 첫 줄: 시도 · 시군구 · 읍면동 고르는 칸 셋을 이름표 없이 가로로. 그 아래: 거래 · 종류 · 기간은 필터(깔때기 표시 줄 + 이름표 · 칩). 맨 아래 조회 */
+  body.f1-mk #marketContent .adm-bar { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 6px !important; row-gap: 8px !important; }
+  body.f1-mk #marketContent .adm-bar > * { grid-column: 1 / -1; }
+  body.f1-mk #marketContent .adm-bar > .adm-f:has(> select) { grid-column: span 1; grid-template-columns: minmax(0, 1fr) !important; }
+  body.f1-mk #marketContent .adm-bar > .adm-f:has(> select) > small { display: none !important; }
+  body.f1-mk #marketContent .adm-bar > .adm-f:has(> select) > select { padding-left: 8px; padding-right: 4px; font-size: 13px !important; }
+  body.f1-mk #marketContent .adm-bar > .adm-f:has(> select) + .adm-f:not(:has(> select))::before { content: "필터"; grid-column: 1 / -1; height: 30px; margin: 2px -9px 2px; padding: 0 13px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; align-items: center; font-size: 12px; font-weight: 700; color: var(--muted);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18l-7 8v6l-4-2v-4z'/%3E%3C/svg%3E") no-repeat right 12px center; }
   body.f1-mk #marketContent .adm-bar .adm-seg { display: grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; padding: 0 !important; background: none !important; border: 0 !important; width: 100%; }
   body.f1-mk #marketContent .adm-bar .adm-seg-btn { height: 32px !important; min-width: 0 !important; padding: 0 4px !important; border: 1px solid var(--line-2) !important; border-radius: 16px !important; background: var(--surface) !important; box-shadow: none !important; color: var(--text-2) !important; font-size: 12px !important; font-weight: 400 !important; white-space: nowrap; display: grid !important; place-items: center; text-align: center; width: auto !important; flex: none !important; }
   body.f1-mk #marketContent .adm-bar .adm-seg-btn.on { border-color: #2b6df3 !important; background: #eef4ff !important; color: #2b6df3 !important; font-weight: 700 !important; }
@@ -6127,7 +6135,7 @@ span.cal-day.has { cursor: help; }
           <div id="tbDate" class="pop-root" data-pop="cal"></div>
           <label class="search" for="q">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-            <input id="q" type="search" placeholder="주소 또는 사건번호 검색..." autocomplete="off" aria-label="주소 또는 사건번호 검색">
+            <input id="q" type="search" name="item-search" placeholder="주소 또는 사건번호 검색..." autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" aria-label="주소 또는 사건번호 검색">
             <button class="clear" type="button" data-act="clear-q" id="qClear" hidden aria-label="검색어 지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
           </label>
           <div class="tools" id="tbTools"></div>
@@ -8802,6 +8810,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     }
   }
   function h1Dock() {
+    { const qe = $('q'); if (qe && qe.value && document.activeElement !== qe && /\S+@\S+\.\S+/.test(qe.value)) { qe.value = ''; if (S.q) { S.q = ''; try { renderToolbar(); renderContent(); } catch (e) { /* 그만 */ } } } }   /* 자동 채움이 소리 없이 넣은 이메일도 걷는다 */
     try { pf1MenuPaint(); } catch (e) { /* 그만 */ }
     try { f1Paint(); } catch (e) { /* 그만 */ }
     const h = innerWidth >= 1101 ? [...document.querySelectorAll('h1.rgx-h1')].find((e) => e.getClientRects().length) : null;
@@ -13565,7 +13574,8 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
   });
 
   document.addEventListener('input', (e) => {
-    if (e.target.id === 'q') { S.q = e.target.value; renderToolbar(); renderContent(); return; }
+    if (e.target.id === 'q') { if (e.inputType === undefined && /\S+@\S+\.\S+/.test(e.target.value)) { e.target.value = ''; }   /* 브라우저 자동 채움이 넣은 이메일은 검색어가 아니다 — 지운다(직접 치거나 붙여 넣은 것은 그대로, 2026-12-07 사용자) */
+      S.q = e.target.value; renderToolbar(); renderContent(); return; }
     if (e.target.id === 'agQIn') { AG.qDraft = e.target.value; e.target.classList.toggle('filled', !!e.target.value); return; }
     if (e.target.id === 'specIn') { SP.draft = e.target.value; e.target.classList.toggle('filled', !!e.target.value); return; }
     if (e.target.dataset && e.target.dataset.rk) { sxRangeInput(e.target); return; }

@@ -145,6 +145,8 @@ const submit = async () => {
         <div :class="{ 'prf-grid3': webEmbed }">
         <label class="prf-fld">
           <small>현재 비밀번호</small>
+          <!-- 브라우저 자동 채움이 아이디를 넣을 자리 — 없으면 화면의 다른 글 칸(물건목록 검색칸)에 이메일을 채운다(2026-12-07) -->
+          <input type="text" name="username" autocomplete="username" :value="auth.email ?? ''" readonly tabindex="-1" aria-hidden="true" style="position: absolute; width: 0; height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none;" />
           <input v-model="currentPw" type="password" class="prf-input" :disabled="!canChangePw" placeholder="현재 비밀번호 입력" autocomplete="current-password" />
         </label>
         <label class="prf-fld">
