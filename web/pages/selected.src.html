@@ -4222,6 +4222,9 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   /* 위 탭 꼴 — 참고 화면을 잰 값: 탭 줄 높이 40 · 탭 사이 40 · 아래 여백 10 · 밑줄 2 · 고른 탭 rgb(26,40,61) 700 / 나머지 rgb(161,161,170) 500. 글자는 우리 글꼴이 더 넓어 보이는 크기로 맞춰 16(참고 20) */
   body.f1-top { --f1w: min(1280px, calc(100vw - 160px)); --f1ml: calc(50vw - 24px - var(--f1w) / 2); }
   body.f1-top #f1Side { display: none !important; }
+  /* 콘텐츠(2026-12-07 사용자 '그렇게 해') — 상자 하나만: 큰 제목과 겹치는 상자 안 제목 · 설명 줄을 걷고, 카드마다 있던 선도 뺀다 */
+  body.f1-top #infoContent .info-head { display: none !important; }
+  body.f1-top #infoContent .st-card { border-color: transparent !important; }
   body.f1-top #f1Head { left: 0; }
   body.f1-top :is(#appPageView, #infoView) { left: 0; top: calc(var(--stick-top) + var(--gnb-h) + 127px); padding-top: 24px; }
   #f1Tabs { display: flex; flex-wrap: nowrap; gap: 40px; width: var(--f1w); margin: 0 0 0 var(--f1ml); height: 40px; box-sizing: content-box; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; } #f1Tabs[hidden] { display: none; } #f1Tabs::-webkit-scrollbar { display: none; }
@@ -4242,9 +4245,9 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   body.f1-doc .af:not(.map-on) .af-tbl { font-size: 14px; }
   body.f1-doc .af:not(.map-on) .af-tbl col.w-bs { width: 84px; } body.f1-doc .af:not(.map-on) .af-tbl col.w-ph { width: 132px; } body.f1-doc .af:not(.map-on) .af-tbl col.w-ad { width: 34%; } body.f1-doc .af:not(.map-on) .af-tbl col.w-go { width: 76px; } body.f1-doc .af:not(.map-on) .af-tbl col.w-nm { width: 34%; }
   body.f1-doc .af:not(.map-on) .af-bar > :is(select.af-in, .af-dong, .af-q) { flex: 0 1 190px; }
-  body.f1-doc .af.map-on .af-main { left: 252px; }
+  body.f1-doc .af.map-on .af-main { left: 252px; } body.f1-top .af.map-on .af-main { left: 0; }
   body.f1-doc.af-map-on #f1Head { display: none !important; }   /* 지도보기 — 큰 제목 띠 없이 머리 바로 아래부터 지도(2026-12-07 사용자) */
-  body.f1-doc.af-map-on #appPageView { top: calc(var(--stick-top) + var(--gnb-h)); }
+  body.f1-doc.af-map-on #appPageView { top: calc(var(--stick-top) + var(--gnb-h)); padding-top: 0; }
   body.f1-doc.af-map-on { --subtab-h: 0px; } body.f1-doc.af-map-on :is(#subTabs, #crumbSlotAppPage) { display: none !important; }   /* 제목 띠를 걷어도 예전 탭 줄이 되살아나지 않게 */
   /* 낙찰이후 사건 카드 — 기일입찰 카드(110)와 같은 높이 · 같은 줄 자리(넘어갈 때 딸깍거렸다, 2026-12-07 사용자) */
   body.post1-on .pw-webhead .item-head .ih-title { min-height: 26px; }
@@ -8717,7 +8720,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
      문서 꼴(경매도구 · 콘텐츠 · 마이페이지) — 물건등록처럼 왼쪽 긴 메뉴(252) + 오른쪽 큰 제목 · 내용(화면 가운데 최대 1280).
      시장분석 — 손품조사 틀: 왼쪽 판(12 · 470)에 조회 카드(앱 화면의 조회 띠를 세로로) → 그 화면의 상자 목록 메뉴 → 시장분석 메뉴, 오른쪽 큰 제목 · 내용 */
   const F1 = {
-    tools: { name: '경매도구', fixed: true, items: () => SUBTABS.tools.filter((x) => x[3] !== 'hide').map(([k, , t]) => [k, t, 'subtab']), cur: () => S.pageTab.tools },
+    tools: { name: '경매도구', fixed: true, top: true, items: () => SUBTABS.tools.filter((x) => x[3] !== 'hide').map(([k, , t]) => [k, t, 'subtab']), cur: () => S.pageTab.tools },
     more: { name: '마이페이지', fixed: true, top: true, items: () => SUBTABS.more.filter((x) => x[3] !== 'hide' || x[0] === S.pageTab.more).map(([k, , t]) => [k, t, 'subtab']), cur: () => S.pageTab.more },
     store: { name: '콘텐츠', fixed: true, top: true, items: () => STORE_TABS.filter(([, , f]) => f !== 'admin' || agIsAdmin()).map(([k, t, f]) => [k, t, 'store-tab', f === 'admin']), cur: () => (S.storeTab === 'manage' && !agIsAdmin() ? 'all' : S.storeTab) },
     market: { name: '시장분석', wide: true, items: () => SUBTABS.market.filter((x) => x[3] !== 'admin' || agIsAdmin()).map(([k, , t, f]) => [k, t, 'subtab', f === 'admin']), cur: () => S.marketTab },
