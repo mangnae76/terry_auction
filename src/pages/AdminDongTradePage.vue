@@ -335,7 +335,7 @@ const TAB_LABEL: Record<string, string> = { map: '랭킹지도', top: '거래랭
 const tellTab = () => {
   if (!webEmbed) return;
   const label = TAB_LABEL[listView.value];
-  window.dispatchEvent(new CustomEvent('adm:tab', { detail: { trail: [props.sonMode ? '시세분석' : '실거래분석', label] } }));
+  window.dispatchEvent(new CustomEvent('adm:tab', { detail: { trail: [props.sonMode ? '매도가분석' : '거래분석', label] } }));
 };
 watch([listView, dong], tellTab);
 onMounted(tellTab);
