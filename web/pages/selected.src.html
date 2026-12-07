@@ -4007,7 +4007,7 @@ html body.fin1-on:not(.fin1-sel-o) #appPageView #appPageContent .fin-stage-count
 .trip-sw { left: 12px; width: 470px; top: calc(var(--stick-top) + var(--gnb-h) + 12px); } .app-trip .ftp-scroll { left: 12px !important; width: 470px !important; }
 .trip-sw.inline { position: static; width: 546px; margin: 0 0 12px; box-shadow: none; border: 1px solid var(--line); }
 #tripView .app-trip .ftp-scroll { top: calc(var(--stick-top) + var(--gnb-h) + 12px) !important; }   /* 위 메뉴 상자는 뺐다(2026-12-07 사용자) — 판 제목 오른쪽 끝 '현장조사' 단추로 넘어간다 */
-.h1-dock .ftp-gofield { margin-left: auto; align-self: center; } #tripView .ftp-gofield, .h1-dock .ftp-gofield { margin-left: auto; height: 32px; padding: 0 14px; border: 1px solid #2b6df3; border-radius: 8px; background: #fff; color: #2b6df3; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.h1-dock .ftp-gofield { margin-left: auto; align-self: center; margin-top: -6px; margin-bottom: -6px; }   /* 단추가 있어도 제목 줄 높이는 그대로 — 임장조사 · 낙찰이후만 아래가 8px 밀려 화면을 오갈 때 튀었다 */ #tripView .ftp-gofield, .h1-dock .ftp-gofield { margin-left: auto; height: 32px; padding: 0 14px; border: 1px solid #2b6df3; border-radius: 8px; background: #fff; color: #2b6df3; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 /* 현장조사 — 전환 상자는 왼쪽 판 자리(12 · 470) 맨 위, 사건 카드는 그 아래 */
 .rt1.fd1 > .trip-sw { position: absolute; left: 12px; top: 12px; width: 470px; box-shadow: none; border: 1px solid var(--line); }
 /* 현장조사 — 1 · 2번 줄을 뺀 뒤 제목 아래 남던 흐린 가름선을 지운다(2026-12-07 사용자) */
@@ -9171,6 +9171,15 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (d.dataset.h !== html) { d.dataset.h = html; d.innerHTML = html; }
   }
   setInterval(() => { try { h1Dock(); } catch (e) { /* 그만 */ } }, 400);   /* 탭 전환처럼 다시 그리기를 거치지 않는 길도 따라가게 */
+  /* 큰 제목이 새로 그려지면 화면에 찍히기 전에 바로 경로 · 틀 자리를 맞춘다(2026-12-08 사용자 '메뉴 옮길 때 툭툭 튄다') —
+     0.4초 뒤에 맞추면 그 사이 경로가 사라졌다 나타나고, 틀이 43px 아래 그려졌다가 올라갔다 */
+  { let busy = false; const seen = new WeakSet();
+    new MutationObserver(() => {
+      if (busy || innerWidth < 1101) return;
+      const h = [...document.querySelectorAll('h1.rgx-h1')].find((e) => e.getClientRects().length);
+      if (!h || h.querySelector('.h1-dock') || seen.has(h)) return;
+      seen.add(h); busy = true; try { h1Dock(); if (S.route === 'item') rt1Place(); } catch (e) { /* 그만 */ } busy = false;
+    }).observe(document.body, { childList: true, subtree: true }); }
   function syncCrumb() {
     const el = $('crumbCur'); if (!el) return;
     const steps = crumbSteps().filter((x) => x[0]);
