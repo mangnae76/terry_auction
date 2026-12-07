@@ -1035,6 +1035,10 @@ const setRankListings = async (r: RankRow, raw: string) => {
   await saveUserPrefs(auth.uid, { adminRegionManual: apply({ ...(p?.adminRegionManual ?? {}) }) });
 };
 const rankListings = (r: RankRow) => rankManual.value[rankManualKey(r)]?.listings ?? null;
+/** 경매비중 등급(2026-12-07 사용자 '양호 · 주의 · 위험 써 놓자') — 인천 동별 1년 분포로 잡은 선: 15% 아래 양호(아래쪽 30%) · 40% 이상 위험(위쪽 20%). 기간을 바꿔도 같은 선에 댄다 */
+const AUC_OK = 15; const AUC_BAD = 40;
+const aucLv = (raw: number) => { const pct = Math.round(raw * 10) / 10; return aucLvOf(pct); };   // 화면에 보이는 값(소수 한 자리)으로 등급을 매긴다 — 14.96 이 '15.0% 양호'로 보이지 않게
+const aucLvOf = (pct: number) => (pct < AUC_OK ? { t: '양호', c: 'ok' } : pct >= AUC_BAD ? { t: '위험', c: 'bad' } : { t: '주의', c: 'warn' });
 /** 낙찰 — 운영 · 빌라만. 마이가 모은 매각물건 중 그 동 최근 1년 낙찰(경매비중 = 낙찰 건수 ÷ 총 거래건수, 낙찰가율 = 가운데 값) */
 const rankAuc = ref<Record<string, { n: number; rate: number | null }>>({});
 let rankAucJob = 0;
@@ -1958,7 +1962,7 @@ const downloadCsv = () => {
                     <td :class="['r', { on: rkOn('cur') }]"><b>{{ r.cur.toLocaleString('ko-KR') }}<span class="u">건</span></b><small v-if="rkPrevOk">{{ rkPrevLab }} {{ r.prev.toLocaleString('ko-KR') }}<span class="u">건</span></small></td>
                     <td :class="['r', { on: rkOn('pct') }]"><span v-if="r.prev >= RANK_MIN && r.pct !== null" :class="['rk20-pct', rankTone(r.pct)]">{{ rkPct(r.pct).replace('%', '') }}<span class="u">%</span></span><span v-else-if="!rkPrevOk" class="na" title="실거래는 3년치만 있어 이전 2년과 견줄 수 없습니다">—</span><span v-else-if="r.prev" class="rk20-pct flat">{{ rkPrevLab }} {{ r.prev }}<span class="u">건</span></span><span v-else class="rk20-pct flat">신규</span></td>
                     <td class="r"><template v-if="r.avg > 0"><b class="n">{{ Math.round(r.avg / 1e4).toLocaleString('ko-KR') }}<span class="u">만</span></b><small>{{ r.py.toFixed(1) }}<span class="u">평</span></small></template><span v-else class="na">—</span></td>
-                    <td v-if="isOps" :class="['r', { on: rkOn('auc') }]"><template v-if="r.aucPct !== null"><b :class="['n', { good: r.aucPct < 10 }]">{{ r.aucPct.toFixed(1) }}<span class="u">%</span></b><small v-if="rankShare[r.id]">낙찰 {{ r.aucN }} → 매도 {{ rankShare[r.id]!.sold }} · 보유추정 {{ Math.max(0, (r.aucN ?? 0) - rankShare[r.id]!.sold) }}<span class="u">건</span></small><small v-else>낙찰 {{ r.aucN }}<span class="u">건</span> · 계산 중</small></template><span v-else class="na">—</span></td>
+                    <td v-if="isOps" :class="['r', { on: rkOn('auc') }]"><template v-if="r.aucPct !== null"><b class="n">{{ r.aucPct.toFixed(1) }}<span class="u">%</span></b><i :class="['auc-lv', aucLv(r.aucPct).c]">{{ aucLv(r.aucPct).t }}</i><small v-if="rankShare[r.id]">낙찰 {{ r.aucN }} → 매도 {{ rankShare[r.id]!.sold }} · 보유추정 {{ Math.max(0, (r.aucN ?? 0) - rankShare[r.id]!.sold) }}<span class="u">건</span></small><small v-else>낙찰 {{ r.aucN }}<span class="u">건</span> · 계산 중</small></template><span v-else class="na">—</span></td>
                     <td v-if="isOps" :class="['r', { on: rkOn('rate') }]"><b v-if="r.rate !== null" class="n">{{ r.rate.toFixed(1) }}<span class="u">%</span></b><span v-else class="na">—</span></td>
                     <td class="r" @click.stop><input :class="['rk20-lis', { def: !r.listingsSet }]" inputmode="numeric" :value="r.listings.toLocaleString('ko-KR')" :aria-label="`${r.name} 매물수`" @change="(e) => setRankListings(r, (e.target as HTMLInputElement).value)" /></td>
                     <td :class="['r', { on: rkOn('clear') }]"><b v-if="r.clear !== null" :class="['n', { slow: r.clear > 12 }]">{{ r.clear.toFixed(1) }}개월</b><span v-else class="na">—</span></td>
@@ -1972,7 +1976,7 @@ const downloadCsv = () => {
             <div class="rk20-notes">
               <p>※ {{ rkCurLab }} = 조회일 기준 {{ rkN }}개월{{ rkPrevOk ? `, ${rkPrevLab} = 그 앞 ${rkN}개월` : ' — 실거래가 3년치라 이전 2년과는 견주지 않습니다' }}(총 거래건수 — 정상 + 직거래, 계약해제 제외). 급증 · 급감은 전년 {{ RANK_MIN }}건 이상인 동만 견줍니다.</p>
               <p>※ 매물소화 = 매물수 ÷ 월 거래({{ rkCurLab }} 거래 ÷ {{ rkN }}), 12개월 넘으면 빨강. 매물수는 칸에서 고칩니다(수요분석 총 매물수와 같은 값 · 아직 안 적은 동은 {{ RANK_LISTINGS_DEFAULT }}). 회전율 = 1년 거래(기간 거래를 1년으로 늘린 값) ÷ 총 세대수(세대수를 받아 둔 동만).</p>
-              <p v-if="isOps">※ 경매비중 = {{ rkCurLab }} 낙찰 건수 ÷ {{ rkCurLab }} 총 거래건수. 아래 줄 '낙찰 → 매도 · 보유추정'은 그 낙찰 가운데 같은 기간에 판 집(같은 호수 매매) · 아직 안 판 집(전세를 준 집 포함) — 수요분석 경매비중과 같은 셈(마이가 모은 빌라 낙찰 · 모은 동네만). 낙찰가율 = 그 낙찰들의 가운데 값.</p>
+              <p v-if="isOps">※ 경매비중 = {{ rkCurLab }} 낙찰 건수 ÷ {{ rkCurLab }} 총 거래건수 · {{ AUC_OK }}% 아래 양호 · {{ AUC_BAD }}% 이상 위험(인천 동별 1년 분포 기준). 아래 줄 '낙찰 → 매도 · 보유추정'은 그 낙찰 가운데 같은 기간에 판 집(같은 호수 매매) · 아직 안 판 집(전세를 준 집 포함) — 수요분석 경매비중과 같은 셈(마이가 모은 빌라 낙찰 · 모은 동네만). 낙찰가율 = 그 낙찰들의 가운데 값.</p>
             </div>
           </section>
         </div>
@@ -2361,6 +2365,8 @@ const downloadCsv = () => {
 .rk20-tbl td.l b { font-size: 15px; font-weight: 700; }
 .rk20-tbl b.n { font-weight: 700; }
 .rk20-tbl b.n.good { color: #16a34a; }
+.rk20-tbl .auc-lv { display: inline-block; width: 30px; margin-left: 5px; border-radius: 4px; font-style: normal; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; vertical-align: 1px; }
+.rk20-tbl .auc-lv.ok { background: #e8f7ee; color: #15803d; } .rk20-tbl .auc-lv.warn { background: #fff1e6; color: #c2410c; } .rk20-tbl .auc-lv.bad { background: #fdecec; color: #dc2626; }
 .rk20-tbl b.n.slow { color: #e03131; }
 .rk20-tbl .na { color: #c0c6d2; }
 .rk20-tbl td.go { color: #2b6df3; font-size: 13px; }
