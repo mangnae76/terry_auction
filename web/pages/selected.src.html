@@ -4391,6 +4391,12 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   body.sl-on #marketView > #sonShell .sx-topband > * { min-width: 0; }
   body.sl-on #marketView > #sonShell .sx-mode button { height: 34px; padding: 0 12px; font-size: 13px; }   /* 시세분석의 물건 · 지역 묶음과 같은 크기 */
   body.sl-on #marketView > #sonShell .sx-vsep { display: none; }
+  .sl-itsel, .sl-itinfo { display: none; }
+  body.sl-on.sl-near #marketView > #sonShell .sx-topband.one { display: grid !important; grid-template-columns: auto minmax(0, 1fr); gap: 6px !important; align-items: center; }
+  body.sl-on.sl-near #marketView > #sonShell .sx-topband.one > :is(.sx-itemline, .sx-pickanchor) { display: none !important; }
+  body.sl-on.sl-near #marketView > #sonShell .sl-itsel { display: block; height: 34px; min-width: 0; width: 100%; box-sizing: border-box; padding: 0 4px 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
+  body.sl-on.sl-near #marketView > #sonShell .sl-itinfo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; grid-column: 1 / -1; margin: 2px 2px 0; font-size: 13px; color: #4b5563; } .sl-itinfo b { color: var(--text); font-weight: 700; } .sl-itinfo em { font-style: normal; color: #2b6df3; font-weight: 700; } .sl-itinfo .bar { width: 1px; height: 11px; background: #d5dbe6; }
+  body.sl-on.sl-predict #marketView > #sonShell { display: none !important; }   /* 낙찰가예측 — 물건 · 지역 줄을 쓰지 않는다(빈 고르는 칸 · 조회가 남아 있었다). 필터는 아래 수집 상자 하나 */
   body.sl-on.sl-near #marketView > #sonShell .sx-topband > :is(.sx-kind, .sx-go) { display: none !important; }   /* 유형 · 조회는 아래 필터 상자로(시세분석과 같은 구조) */
   body.sl-on.sl-lowbuy #marketView > #sonShell #sonHead, body.sl-on.sl-predict #marketView > #sonShell #sonHead { border-radius: 12px !important; }
   body.sl-on #f1Side .sl-slot { flex: 0 0 auto; margin-bottom: -8px; pointer-events: none; }
@@ -4450,7 +4456,8 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   body.sl-predict #marketContent .bpt-colbox .bpt-regsel > label { display: block !important; font-size: 0 !important; margin: 0 !important; min-width: 0; }
   body.sl-predict #marketContent .bpt-colbox .bpt-regsel > label > select { width: 100% !important; min-width: 0; height: 34px; font-size: 13px; padding: 0 4px 0 8px; }
   body.sl-predict #marketContent .bpt-colbox .bpt-regsel > .bpt-regrow { grid-column: 1 / -1; }
-  body.f1-mk #marketContent > .sale-src { margin-top: 0 !important; }
+  body.f1-mk #marketContent > .sale-src { display: none !important; }   /* 받는 자료 빨간 줄 — 내비게이터에 가려 잘렸다. 매각분석에서는 뺀다(2026-12-07 사용자 '필요 없는 건 다 지워') */
+  body.f1-mk #marketContent .sx-results > .sx-hero { box-shadow: 0 6px 16px rgba(17, 24, 39, .08) !important; }   /* 위쪽 회색 가림 띠(예전 회색 바탕용) 없앰 */
   body.f1-mk #marketContent .dc-sched { max-width: 100%; overflow-x: auto; } body.f1-mk #marketContent :has(> table.mk-auc) { max-width: 100%; overflow-x: auto; }
   body.f1-mk #marketContent .adm-bar .adm-seg { display: grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; padding: 0 !important; background: none !important; border: 0 !important; width: 100%; }
   body.f1-mk #marketContent .adm-bar .adm-seg-btn { height: 32px !important; min-width: 0 !important; padding: 0 4px !important; border: 1px solid var(--line-2) !important; border-radius: 16px !important; background: var(--surface) !important; box-shadow: none !important; color: var(--text-2) !important; font-size: 12px !important; font-weight: 400 !important; white-space: nowrap; display: grid !important; place-items: center; text-align: center; width: auto !important; flex: none !important; }
@@ -8991,7 +8998,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const sxfSet = (o) => { try { localStorage.setItem('ta.web.sxFlt', JSON.stringify(o)); } catch (e) { /* 이 창에서만 */ } };
   function sxf1Html() {
     const me = sxMe(); const pr = sxFiltProps(); const d = pr.draft; const st = sxfGet();
-    const keys = me ? ['period', 'radius', 'elev', 'floor', 'basis'] : ['period', 'kind', 'basis'];   /* 지역 — 기간 · 유형 · 기준(직접범위만 — 기준 물건이 없어 유사도는 없다)(유형 · 조회는 시세분석처럼 필터 상자 안, 2026-12-07 사용자) */
+    const keys = me ? ['period', 'radius', 'elev', 'floor', 'basis'] : ['period', 'kind', 'elev', 'basis'];   /* 지역 — 기간 · 유형 · 기준(직접범위만 — 기준 물건이 없어 유사도는 없다)(유형 · 조회는 시세분석처럼 필터 상자 안, 2026-12-07 사용자) */
     if (!keys.includes(st.sel)) st.sel = 'period';
     const NM = { period: '기간', kind: '유형', radius: '반경', elev: '엘베', floor: '층', basis: '기준' };
     const mod = { kind: !!saleSeg.kind, period: true, radius: Number(d.range) > 0, elev: d.elev != null, floor: d.floor != null, basis: true };
@@ -9015,6 +9022,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       ${me ? `<div class="mkb-foot"><span class="mkb-sp"></span><button type="button" class="mkb-fb" data-act="sxf-reset">초기화</button><button type="button" class="mkb-fb save ${dirty ? 'dirty' : 'saved'}" data-act="sxf-save"${dirty ? '' : ' disabled'}>${dirty ? '저장하기' : '저장됨'}</button></div>` : `<div class="mkb-foot"><span class="mkb-sp"></span><button type="button" class="mkb-fb" data-act="sxf-reset">초기화</button><button type="button" class="mkb-fb save dirty" data-act="sale-go"${agIsAdmin() && AG.recs.length && saleSeg.sido && saleHave().sidos.includes(saleSeg.sido) ? '' : ' disabled'}>조회</button></div>`}</section>`;
   }
   const sxfApply = (patch) => { const d = { ...sxFiltProps().draft, ...patch }; sxFiltChange(d); const sd = $('f1Side'); if (sd) sd.dataset.h = ''; try { f1Paint(); } catch (e) { /* 그만 */ } };
+  document.addEventListener('change', (ev) => { const t = ev.target; if (t && t.id === 'saleItSel' && t.value) { salePickCard(t.value); const sd = $('f1Side'); if (sd) sd.dataset.h = ''; } });
   document.addEventListener('change', (ev) => { const t = ev.target; if (!t || !t.dataset || !t.dataset.sxf) return; const num = (v) => { const n = Number(String(v).replace(/[^0-9.]/g, '')); return String(v).trim() === '' || !Number.isFinite(n) ? null : n; }; const d = sxFiltProps().draft; const a = [...d.area]; const y = [...d.year]; const k = t.dataset.sxf; if (k === 'a0') a[0] = num(t.value); if (k === 'a1') a[1] = num(t.value); if (k === 'y0') y[0] = num(t.value); if (k === 'y1') y[1] = num(t.value); sxfApply({ area: a, year: y }); });
   function f1Paint() {
     const r = S.route; const cfg = F1[r]; const son1 = document.body.classList.contains('son1-on') && r === 'market'; const on = f1On(r) && !son1; const B = document.body;
@@ -11360,7 +11368,9 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         const day = it.date ? `<span class="dt num">${dotDate(it.date).slice(2)}${dowText(it.date)} <em>${ddayText(it.date)}</em></span>` : '';   /* 26.11.19 (목) D-11 — 한 줄에 들어가게 짧게 */
         line = `<span class="sx-itemline"><b class="cn">${esc(it.caseNo)}</b>${day}<i class="bar" aria-hidden="true"></i><span class="ad" title="${esc([it.addr, it.bld, it.unit].filter(Boolean).join(' '))}">${esc([String(it.addr || '').replace(/^\S+(특별시|광역시|특별자치시|특별자치도|도)\s+/, ''), it.bld, it.unit].filter(Boolean).join(' '))}</span>${parts ? `<i class="bar" aria-hidden="true"></i>${parts}` : ''}</span>`;
       }
-      return `<div class="sx-topband one">${mode}${line}${cardPickHtml('sale', saleItemId)}</div>`;
+      const info = it ? [it.date ? `<span class="num">${dotDate(it.date).slice(2)}${dowText(it.date)} <em>${ddayText(it.date)}</em></span>` : '', it.apr > 0 ? `<span>감정가 <b class="num">${sxWon(it.apr)}</b></span>` : '', it.min > 0 ? `<span>최저가 <b class="num">${sxWon(it.min)}</b></span>` : '', it.bldg > 0 ? `<span class="num">${Number(it.bldg).toFixed(2)}㎡ / ${(it.bldg / 3.3058).toFixed(1)}평</span>` : ''].filter(Boolean).join('<i class="bar" aria-hidden="true"></i>') : '';
+      const selIt = `<select id="saleItSel" class="son1-sel sl-itsel" aria-label="물건 선택"><option value="" ${it ? '' : 'selected'}>물건 선택</option>${picks.map((x) => `<option value="${esc(x.id)}" ${it && x.id === it.id ? 'selected' : ''}>${esc(son1Lab(x))}</option>`).join('')}</select>${info ? `<p class="sl-itinfo">${info}</p>` : ''}`;   /* 새 틀(왼쪽 판)에서만 보인다 — 시세분석과 같은 꼴 */
+      return `<div class="sx-topband one">${mode}${selIt}${line}${cardPickHtml('sale', saleItemId)}</div>`;
     }
     const T = saleTopRegionHtml();
     return `<div class="sx-topband">${mode}${T}</div>`;
