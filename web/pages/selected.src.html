@@ -4224,6 +4224,10 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   body.f1-top #f1Side { display: none !important; }
   /* 마이페이지 아이콘 걷기(2026-12-07 사용자 '아이콘 다 없애도 돼') — 계정관리 카드 그림, 안쪽 화면 제목 앞 그림 */
   body.f1-top #appPageContent .mpc-ico { display: none !important; }
+  /* 최근 작성 — 시간을 오른쪽 화살표와 같은 줄(세로 가운데)에, 화살표 바로 앞(2026-12-07 사용자) */
+  body.f1-top #appPageContent .mpc-rrow { position: relative; }
+  body.f1-top #appPageContent .mpc-rrow .mpc-rt { padding-right: 150px; }
+  body.f1-top #appPageContent .mpc-rrow .mpc-when { position: absolute; right: 38px; top: 50%; transform: translateY(-50%); margin: 0; line-height: 1; }
   body.f1-top .app-page[data-k="more"] :is(.trs-title, .agb-title, .cal-title, .ivp-title, .tr-title, .bil-title, .pay-title, .ph-title, .prf-title, .wd-title)::before { display: none !important; content: none !important; }
   body.f1-top.more-sub .app-page[data-k="more"] :is(.trs-header, .agb-header, .cal-header, .ivp-header, .tr-header, .bil-header, .pay-header, .ph-header, .prf-header, .wd-header, .alr-header) :is(.trs-back, .agb-back, .pg-back, .tr-back, .bil-back, .pay-back, .ph-back, .prf-back, .wd-back, .alr-back) { display: grid !important; place-items: center; flex: 0 0 auto; width: 28px; height: 28px; margin: 0 -2px 0 -6px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; }
   /* 안쪽 화면 규칙(2026-12-07 사용자) — 바깥 상자 하나, 그 맨 위에 '← 이름' 한 줄. 같은 이름 제목을 또 쓰지 않고 소개 문장도 두지 않는다 */
@@ -4315,8 +4319,14 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   body.f1-mk #marketContent .adm-bar > .adm-f:has(> select) { grid-column: span 1; grid-template-columns: minmax(0, 1fr) !important; }
   body.f1-mk #marketContent .adm-bar > .adm-f:has(> select) > small { display: none !important; }
   body.f1-mk #marketContent .adm-bar > .adm-f:has(> select) > select { padding-left: 8px; padding-right: 4px; font-size: 13px !important; }
-  body.f1-mk #marketContent .adm-bar > .adm-f:has(> select) + .adm-f:not(:has(> select))::before { content: "필터"; grid-column: 1 / -1; height: 30px; margin: 2px -9px 2px; padding: 0 13px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; align-items: center; font-size: 12px; font-weight: 700; color: var(--muted);
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18l-7 8v6l-4-2v-4z'/%3E%3C/svg%3E") no-repeat right 12px center; }
+/* 필터 상자 꼴(2026-12-07 사용자 — 손품조사 필터 상자와 같게): 고르는 칸 줄 아래에 탭 칩 줄(거래 · 종류 · 기간 + 맨 오른쪽 필터 아이콘), 칩을 누르면 그 항목의 선택지만 아래에 펼친다. 칩 줄(#f1FltHead)은 카드 위에 겹쳐 놓는 따로 만든 줄 — 자리는 ::before 가 비워 둔다 */
+  body.f1-mk #marketContent .adm-bar.adm-bar::before { content: "" !important; display: block !important; order: 1; grid-column: 1 / -1; height: 48px; margin: 0 !important; position: static !important; background: none !important; }
+  body.f1-mk #marketContent .adm-bar > * { order: 2; } body.f1-mk #marketContent .adm-bar > :is(.adm-f:has(> select), .sx-mode) { order: 0; } body.f1-mk #marketContent .adm-bar > .adm-load { order: 3; }
+  body.f1-mk #marketContent .adm-bar > .adm-f[data-mkf] { grid-template-columns: minmax(0, 1fr) !important; } body.f1-mk #marketContent .adm-bar > .adm-f[data-mkf] > small { display: none !important; }
+  body.f1-mk #marketContent .adm-bar > .adm-f[data-mkf]:not([data-mkf-on]) { display: none !important; }
+  body.f1-mk #marketContent .adm-bar:has(> .sx-mode) { visibility: hidden !important; pointer-events: none !important; }   /* 바깥 조회 띠는 안쪽 것에 가려 쓰지 않는다 — 삐져나오지 않게 숨김 */
+  #f1FltHead { position: fixed; z-index: 7; box-sizing: border-box; background: var(--surface); border-top: 1px solid var(--line); } #f1FltHead[hidden] { display: none; }
+  #f1FltHead .l1f-chips { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)) 53px; }
   body.f1-mk #marketContent .adm-bar .adm-seg { display: grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; padding: 0 !important; background: none !important; border: 0 !important; width: 100%; }
   body.f1-mk #marketContent .adm-bar .adm-seg-btn { height: 32px !important; min-width: 0 !important; padding: 0 4px !important; border: 1px solid var(--line-2) !important; border-radius: 16px !important; background: var(--surface) !important; box-shadow: none !important; color: var(--text-2) !important; font-size: 12px !important; font-weight: 400 !important; white-space: nowrap; display: grid !important; place-items: center; text-align: center; width: auto !important; flex: none !important; }
   body.f1-mk #marketContent .adm-bar .adm-seg-btn.on { border-color: #2b6df3 !important; background: #eef4ff !important; color: #2b6df3 !important; font-weight: 700 !important; }
@@ -8753,6 +8763,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   };
   /* 마이페이지 계정관리에서 들어가는 안쪽 화면 — 큰 제목이 '← 이름'이 되고 화살표를 누르면 내정보로(2026-12-07 사용자). 위 탭은 '내정보'가 켜진 채 */
   const MORE_SUB = { '/profile': '정보수정', '/payments': '결제관리', '/trial': '3일무료체험', '/notifications': '알림설정', '/archive': '보관함', '/trash': '휴지통', '/my-contents': '내콘텐츠', '/point-history': '포인트내역', '/withdraw': '회원탈퇴' };
+  const mkfGet = () => { try { const o = JSON.parse(localStorage.getItem('ta.web.mkFlt') || 'null'); return o && typeof o.sel === 'number' ? { open: !!o.open, sel: o.sel } : { open: true, sel: 0 }; } catch (e) { return { open: true, sel: 0 }; } };   /* 시장분석 조회 카드 필터 — 펼침 · 고른 칩(이 브라우저에 기억) */
+  const mkfSet = (o) => { try { localStorage.setItem('ta.web.mkFlt', JSON.stringify(o)); } catch (e) { /* 이 창에서만 */ } };
   const f1Get = () => { try { return JSON.parse(localStorage.getItem('ta.web.f1') || '{}') || {}; } catch (e) { return {}; } };
   const f1On = (r) => !!F1[r] && innerWidth >= 1101 && (!!F1[r].fixed || !!f1Get()[r]);   /* fixed — 예전 화면을 지운 곳(경매도구, 2026-12-07 사용자): 늘 새 꼴, '○○1' · '예전 화면' 단추 없음 */
   const f1Btn = ([k, t, act, adm], cur) => `<button type="button" class="${cur === k ? 'on' : ''}" data-act="${act}" data-v="${k}"><span>${t}</span>${adm ? '<span class="adm-chip">운영</span>' : ''}</button>`;
@@ -8788,6 +8800,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     { const plain = r === 'store' && !on && innerWidth >= 1101; B.classList.toggle('st-plain', plain);
       const h2 = plain ? document.querySelector('#infoContent .info-head h2') : null;
       if (h2) { let d = h2.querySelector('.h1-dock'); if (!d) { d = document.createElement('span'); d.className = 'h1-dock'; h2.appendChild(d); } const ch = `<nav class="crumbs h1-crumbs" aria-label="경로">${CRUMBS ? CRUMBS.innerHTML.replace(/ id="[^"]*"/g, '') : ''}</nav>`; if (d.dataset.h !== ch) { d.dataset.h = ch; d.innerHTML = ch; } } }
+    { const fh0 = $('f1FltHead'); if (fh0 && !(on && cfg.wide) && !fh0.hidden) fh0.hidden = true; }
     if (!on) return;
     const cur = cfg.cur(); const items = cfg.items(); if (r !== 'more' && S.moreSub) S.moreSub = ''; const sub = r === 'more' && S.moreSub ? MORE_SUB[S.moreSub] : ''; const lab0 = (items.find((x) => x[0] === cur) || [])[1] || cfg.name; const label = cfg.top || lab0 === '전체' ? cfg.name : lab0;   /* 위 탭 꼴 — 큰 제목은 탭을 바꿔도 그 메뉴 이름 그대로(경매도구 · 콘텐츠 · 마이페이지, 2026-12-07 사용자 규칙) */
     { const bk = $('f1Back'); if (bk && !bk.hidden) bk.hidden = true; } B.classList.toggle('more-sub', !!sub);   /* 뒤로 가기는 계정관리 안쪽 화면에서만 — 탭 화면(결제하기 · 입찰 캘린더)엔 없다 */
@@ -8803,7 +8816,16 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     { let tb = $('f1Tabs'); if (!tb) { tb = document.createElement('nav'); tb.id = 'f1Tabs'; tb.setAttribute('aria-label', '탭'); head.appendChild(tb); } tb.hidden = !cfg.top;
       if (cfg.top) { const th = items.map(([k, t, act, adm]) => `<button type="button" class="${cur === k ? 'on' : ''}" data-act="${act}" data-v="${k}"><span data-t="${esc(t)}">${esc(t)}</span>${adm ? '<span class="adm-chip">운영</span>' : ''}</button>`).join(''); if (tb.dataset.h !== th) { tb.dataset.h = th; tb.innerHTML = th; } } }
     if (cfg.wide) {   /* 조회 띠(앱 화면 .adm-bar)를 왼쪽 맨 위 칸에 겹쳐 놓는다 */
-      const bar = [...document.querySelectorAll('#marketContent .adm-bar')].find((e) => e.offsetHeight > 0); const sl = $('f1BarSlot');
+      const bar = [...document.querySelectorAll('#marketContent .adm-bar')].filter((e) => e.offsetHeight > 0).pop(); const sl = $('f1BarSlot');   /* 시세분석 지역으로는 조회 띠가 둘(바깥 · 안) — 위에 보이는 안쪽 것 */
+      /* 필터 칩 줄 — 고르는 칸이 아닌 줄(거래 · 종류 · 기간)에 번호를 달고, 칩 줄을 그 자리 위에 놓는다 */
+      { let fh = $('f1FltHead'); if (!fh) { fh = document.createElement('div'); fh.id = 'f1FltHead'; B.appendChild(fh); }
+        const st = mkfGet(); let names = [];
+        document.querySelectorAll('#marketContent .adm-bar').forEach((bb) => { const fs = [...bb.children].filter((c) => c.classList.contains('adm-f') && !c.querySelector(':scope > select')); fs.forEach((f, i) => { if (f.dataset.mkf !== String(i)) f.dataset.mkf = String(i); const on = st.open && st.sel === i; if (on !== (f.dataset.mkfOn === '1')) { if (on) f.dataset.mkfOn = '1'; else delete f.dataset.mkfOn; } }); if (bb === bar) names = fs.map((f) => String((f.querySelector(':scope > small') || {}).textContent || '').replace(/\s|·/g, '')); });
+        if (bar && names.length && st.sel >= names.length) { st.sel = 0; mkfSet(st); }
+        fh.hidden = !bar || !names.length;
+        if (!fh.hidden) { const hh = `<div class="l1f-chips" style="--n:${names.length}">${names.map((n, i) => `<button type="button" class="l1f-chip ${st.open && st.sel === i ? 'sel' : ''}" data-act="mkf-chip" data-v="${i}"><span>${esc(n)}</span></button>`).join('')}<button type="button" class="l1f-fic ${st.open ? 'on' : ''}" data-act="mkf-fold" aria-label="${st.open ? '필터 닫기' : '필터 열기'}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2.4" fill="var(--surface)"/><circle cx="16" cy="12" r="2.4" fill="var(--surface)"/><circle cx="10" cy="18" r="2.4" fill="var(--surface)"/></svg></button></div>`; if (fh.dataset.h !== hh) { fh.dataset.h = hh; fh.innerHTML = hh; }
+          const sels = [...bar.children].filter((c) => c.classList.contains('adm-f') && c.querySelector(':scope > select') && c.offsetHeight > 0); const br = bar.getBoundingClientRect(); const top = sels.length ? Math.max(...sels.map((c) => c.getBoundingClientRect().bottom)) + 8 : br.top + 10;
+          const css = `left:${Math.round(br.left + 1)}px;top:${Math.round(top)}px;width:${Math.round(br.width - 2)}px`; if (fh.dataset.p !== css) { fh.dataset.p = css; fh.style.cssText = css; } } }
       if (sl) { const h = bar ? bar.offsetHeight : 0; if (sl.style.height !== `${h}px`) sl.style.height = `${h}px`; sl.hidden = !bar; if (bar) document.documentElement.style.setProperty('--f1bar-y', `${Math.round(sl.getBoundingClientRect().top)}px`); }
       /* 시세분석1 · 지역으로 — 앱 화면 안의 전환도 '지역으로'에 맞춘다 */
       if (S.marketTab === 'son') { const rb = [...document.querySelectorAll('#marketContent button')].find((b) => b.textContent.trim() === '지역으로'); if (rb && !rb.classList.contains('on') && !rb.classList.contains('active') && !f1Paint._clicked) { f1Paint._clicked = true; rb.click(); setTimeout(() => { f1Paint._clicked = false; }, 1500); } }
@@ -13057,6 +13079,8 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'f1-set': { const m = f1Get(); if (v === '1') m[S.route] = 1; else delete m[S.route]; try { localStorage.setItem('ta.web.f1', JSON.stringify(m)); } catch (er) { /* 이 창에서만 */ } { const sd = $('f1Side'); if (sd) sd.dataset.h = ''; } render(); requestAnimationFrame(() => { try { h1Dock(); window.dispatchEvent(new Event('resize')); } catch (er) { /* 그만 */ } }); break; }   /* 새 꼴 '1' 켜기 · 끄기 */
       case 'son1-mode': { try { localStorage.setItem('ta.web.son1Mode', v === 'region' ? 'region' : 'item'); } catch (er) { /* 이 창에서만 */ } closeAppMarket(); $('marketContent').innerHTML = ''; { const sd = $('f1Side'); if (sd) sd.dataset.h = ''; } renderMarket(); requestAnimationFrame(() => { try { h1Dock(); } catch (er) { /* 그만 */ } }); break; }   /* 시세분석1 대상 — 물건으로(손품조사 지도 화면) · 지역으로(지역 조회 화면) */
       case 'f1-back': { S.moreSub = ''; S.pageTab.more = 'mypage'; writeHash(true); try { renderSubTabs(); syncCrumb(); } catch (er) { /* 그만 */ } try { if (pageUnmount && pageUnmount.home) pageUnmount.home(); } catch (er) { /* 그만 */ } requestAnimationFrame(() => { try { f1Paint(); } catch (er) { /* 그만 */ } }); break; }   /* 안쪽 화면 → 내정보 */
+      case 'mkf-chip': { const o = mkfGet(); const n = Number(v); if (o.open && o.sel === n) o.open = false; else { o.sel = n; o.open = true; } mkfSet(o); try { f1Paint(); f1Paint(); } catch (er) { /* 그만 */ } break; }   /* 필터 칩 — 같은 칩을 또 누르면 접힌다(손품조사와 같게) */
+      case 'mkf-fold': { const o = mkfGet(); o.open = !o.open; mkfSet(o); try { f1Paint(); f1Paint(); } catch (er) { /* 그만 */ } break; }
       case 'f1-sec': { const b = f1Secs()[Number(v)]; if (b) b.click(); requestAnimationFrame(() => { try { f1Paint(); } catch (er) { /* 그만 */ } }); { const sc = $('marketView'); if (sc) sc.scrollTop = 0; } break; }
       case 'rt-off': toast('매각물건명세서를 올려 분석하면 열립니다.', 'info'); break;
       case 'rt1-go': { const sc = document.querySelector('.rt1-rs'); const h = sc && [...sc.querySelectorAll('#appDetailMount .adp-card-head h2')].find((x) => x.textContent.trim().startsWith(v)); const card = h && h.closest('.adp-card'); if (card) sc.scrollTo({ top: card.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12, behavior: 'smooth' }); break; }   /* 왼쪽 메뉴 — 직접확인 카드로 굴러간다 */
