@@ -1691,13 +1691,6 @@ const downloadCsv = () => {
             <button v-for="m in WEB_PERIODS" :key="m" type="button" :class="['adm-seg-btn', { on: periodMonths === m }]" @click="applyPeriod(m)">{{ periodText(m) }}</button>
           </div>
         </label>
-        <div v-if="webEmbed" class="adm-f adm-f-rng">
-          <small>면적</small>
-          <div class="adm-rng">
-            <span>전용</span><input v-model="fltRngPick.a0" class="adm-rin" type="text" inputmode="decimal" placeholder="최소 입력" aria-label="전용 최소"><em>~</em><input v-model="fltRngPick.a1" class="adm-rin" type="text" inputmode="decimal" placeholder="최대 입력" aria-label="전용 최대"><i>{{ areaUnit === 'py' ? '평' : '㎡' }}</i>
-            <span>건축</span><input v-model="fltRngPick.y0" class="adm-rin" type="text" inputmode="numeric" placeholder="최소 입력" aria-label="건축 최소"><em>~</em><input v-model="fltRngPick.y1" class="adm-rin" type="text" inputmode="numeric" placeholder="최대 입력" aria-label="건축 최대"><i>년</i>
-          </div>
-        </div>
         <label v-if="webEmbed && !props.rankMode" class="adm-f">
           <small>엘베</small>
           <div class="adm-seg">
