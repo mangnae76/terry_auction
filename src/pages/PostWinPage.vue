@@ -861,9 +861,9 @@ const toggleSection = (key: string) => {
       <div v-if="webEmbed" class="pw-webhead">
         <div class="toolbar item-head">
           <div class="ih-top">
-            <h1 class="ih-title"><template v-if="webHead"><span class="ih-tag">경매</span><span class="num">{{ webHead.caseNo }}</span></template><template v-else>낙찰한 물건이 없습니다</template></h1>
-            <span v-if="webHead" class="ih-court">{{ webHead.court || '–' }} · 낙찰일 <span class="num">{{ webHead.won || '–' }}</span></span>
-            <span class="ih-right pw-pickanchor">
+            <h1 class="ih-title"><template v-if="webHead"><span class="ih-tag" data-act="ih-tagback">경매</span><span class="num">{{ webHead.caseNo }}</span></template><template v-else>낙찰한 물건이 없습니다</template></h1>
+            <span v-if="webHead" class="ih-court">{{ webHead.court || '–' }} · 낙찰일 <span class="num">{{ (webHead.won || '–').replace(/^20(\d\d\.)/, '$1') }}</span></span>
+            <span v-if="!webHead" class="ih-right pw-pickanchor">
               <button type="button" :class="['ih-pdf', 'pw-pickbtn', { off: !ownedAuctions.length }]" @click.stop="togglePickList">
                 낙찰목록 <i class="pw-x">×</i>{{ ownedAuctions.length }} <img :src="chevronDownIcon" :class="['pw-obj-chev', { up: pickOpen }]" alt="" />
               </button>
@@ -877,7 +877,10 @@ const toggleSection = (key: string) => {
             <p class="ih-addr">{{ webHead.addr }}<template v-if="webHead.bld">{{ ' ' }}<b>{{ webHead.bld }}</b></template><template v-if="webHead.unit">{{ ' ' }}<b>{{ webHead.unit }}</b></template></p>
             <button v-if="hasTable && !editing" type="button" :class="['ih-fold', { up: allCollapsed }]" :aria-label="allCollapsed ? '전체 펼치기' : '전체 접기'" @click="toggleAll"><img :src="chevronDownIcon" alt="" /></button>
             <!-- 카드 아래 띠 — 다른 화면의 사건 카드와 같은 꼴(2026-12-08). 여기는 낙찰된 물건만 오므로 낙찰은 켜진 표시. 끄는 것은 기일입찰 카드에서 -->
-            <div class="stg-band"><span class="stg-pill won on mark">낙찰</span></div>
+            <div class="stg-band"><span class="stg-pill won on mark">낙찰</span>
+              <!-- 낙찰목록 — 띠 오른쪽 끝, 낙찰 알약과 같은 높이(2026-12-08 사용자) -->
+              <span class="pw-pickanchor"><button type="button" :class="['ih-pdf', 'pw-pickbtn', { off: !ownedAuctions.length }]" @click.stop="togglePickList">낙찰목록 <i class="pw-x">×</i>{{ ownedAuctions.length }} <img :src="chevronDownIcon" :class="['pw-obj-chev', { up: pickOpen }]" alt="" /></button></span>
+            </div>
           </div>
         </div>
       </div>

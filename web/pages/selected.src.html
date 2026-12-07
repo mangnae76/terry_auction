@@ -1925,8 +1925,13 @@ html.embed-on { --gnb-h: 0px; } html.embed-on :is(.gnb, .g-mega, #gMega, .h1-doc
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) :is(.ih-kind, .ih-copy) { height: 22px !important; min-height: 0 !important; min-width: 0 !important; width: 56px !important; box-sizing: border-box !important; justify-content: center !important; padding: 0 4px !important; flex: none; overflow: hidden; white-space: nowrap; font-size: 12px !important; line-height: 22px !important; border-radius: 11px !important; display: inline-flex !important; align-items: center; gap: 3px; }
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-copy svg { width: 11px !important; height: 11px !important; }
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) :is(.ih-court, .ih-sale, .ih-addr) { flex: 1 1 0; min-width: 0; margin: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-court { color: #6b7280; }
-.stg-band { display: none; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-court { color: var(--text); }   /* 법원 · 날짜는 까만 글(2026-12-08 사용자) */
+.stg-band { display: contents; } .stg-band > .stg-pill { display: none; }   /* 띠가 없는 틀 — 알약은 감추고 물건카드 단추만 제자리에 */
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head, .card.l1c) .stg-band > .stg-pill { display: inline-block; }
+/* 띠 오른쪽 끝 — 물건카드 · 낙찰목록 알약. 높이는 옆 알약과 같은 26 */
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .stg-band > :is(.sx-pickanchor, .pw-pickanchor) { margin-left: auto; position: relative; display: inline-flex; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .stg-band :is(.sx-pickbtn, .pw-pickbtn) { box-sizing: border-box; height: 26px !important; min-height: 0 !important; padding: 0 12px !important; font-size: 13px !important; line-height: 24px; border-radius: 13px !important; background: #fff; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .stg-band :is(.sx-objlist, .pw-objlist) { right: -90px; }
 .stg-pill { box-sizing: border-box; height: 26px; padding: 0 12px; border: 1px solid #dfe4ec; border-radius: 13px; background: #fff; color: #374151; font: inherit; font-size: 13px; font-weight: 400; line-height: 24px; white-space: nowrap; cursor: pointer; }
 .stg-pill.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; } .stg-pill.done { border-color: #15803d; background: #e8f7ee; color: #15803d; font-weight: 700; }
 .stg-pill:disabled { color: #b3bbc9; cursor: default; } .stg-pill.mark { cursor: default; display: inline-block; }
@@ -1936,7 +1941,10 @@ html.embed-on { --gnb-h: 0px; } html.embed-on :is(.gnb, .g-mega, #gMega, .h1-doc
 /* 물건목록 카드 */
 .card.l1c .stg-band { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #e3e8f0; }
 .ih-photo { display: none; }   /* 사진 칩 — 손품조사1 고정카드에서도 뺌(2026-12-04 사용자 '사진 아이콘 ×1 지워', 사진은 상세 판 위 사진 칸에) */
-:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) :is(.ih-dlab, .ih-yr) { display: none; }   /* 좁은 카드 — '12.15(화) D-12' 만(시안) */
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) :is(.ih-dlab, .ih-yr) { display: none; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) :is(.ih-title, .ih-court) { order: -2; } :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stars { order: -1; margin-left: -9px; }   /* 별은 맨 윗줄 보관함 앞으로 — 주소 줄을 가리지 않게(2026-12-08 사용자) */
+body.post1-on #appPageContent .pw-webhead .stg-band .pw-pickbtn { height: 26px !important; padding: 0 12px !important; font-size: 13px !important; border-radius: 13px !important; }
+body.post1-on .pw-webhead .stg-band .pw-objlist { left: auto !important; right: -90px !important; width: 520px !important; max-width: calc(100vw - 32px); }   /* 좁은 카드 — '12.15(화) D-12' 만(시안) */
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-court em { color: #2b6df3; font-weight: 800; }
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stage { height: 24px !important; width: auto !important; min-width: 0; padding: 0 20px 0 9px !important; font-size: 12px !important; border-width: 1px !important; border-radius: 12px !important; }
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stage .caret { right: 7px; font-size: 9px; }
@@ -4012,7 +4020,7 @@ html body.fin1-on:not(.fin1-sel-o) #appPageView #appPageContent .fin-stage-count
 .rgx-menu.trip-menu { position: fixed; left: 12px; top: calc(var(--stick-top) + var(--gnb-h) + 12px); width: 470px; z-index: 6; box-sizing: border-box; }   /* 전환 상자(44) + 틈 10 만큼 아래에서 */
 /* 사건 카드 규격(2026-12-06 사용자 '규격 규칙') — 손품조사1 카드가 기준이고 다른 화면도 같은 카드를 같은 자리에 단다(body.casecard-on).
    손품조사1은 선정물건 핀, 그 밖의 화면은 핀 자리에 뒤로 가기 화살표 */
-body.casecard-on:not(.sonmap-on) #itemHead .ih-tag { cursor: pointer; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23374151' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5 8 12l7 7'/%3E%3C/svg%3E") center / 18px 18px no-repeat !important; }
+body.casecard-on:not(.sonmap-on) #itemHead .ih-tag, body.post1-on #appPageContent .pw-webhead .item-head .ih-tag { cursor: pointer; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23374151' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5 8 12l7 7'/%3E%3C/svg%3E") center / 18px 18px no-repeat !important; }
 body.casecard-on #itemView .item-shell { position: static; padding: 0; min-height: 0; height: 0; background: none; border: 0; box-shadow: none; }
 /* 권리분석1(2026-12-06) — 손품조사1 꼴: 회색 바탕 · 왼쪽 떠 있는 판(사건 카드 · 서류 올리기 · 필수 서류) · 오른쪽 굴러가는 결과 칸 */
 html:has(body.rights1-on) { overflow: hidden; } body.rights1-on #itemContent { padding: 0; min-height: 0; }
@@ -7016,13 +7024,13 @@ span.cal-day.has { cursor: help; }
   /* 카드 아래 띠(2026-12-08 사용자) — 진행 단계는 머리 메뉴가 보여 주고, 카드에는 물건마다 켜는 두 가지만: 임장예정(→ 임장경로에서 방문 완료하면 임장완료) · 낙찰(낙찰이후 카드에서 켠다).
      저장 값은 앱과 같은 칸(단계 · 입찰상태) 그대로 — 그래서 낙찰된 물건은 임장 알약을 누를 수 없다(누르면 낙찰 · 낙찰일이 지워진다) */
   const stgWon = (it) => ['낙찰', '매도'].includes(bidOf(it));
-  function stgBandHtml(it, where) {
+  function stgBandHtml(it, where, pick = '') {   /* pick — 물건카드 알약. 띠 오른쪽 끝(2026-12-08 사용자) */
     const won = stgWon(it); const done = it.status === '임장완료'; const plan = it.status === '임장예정';
-    const trip = `<button type="button" class="stg-pill trip ${done ? 'done' : plan ? 'on' : ''}" data-act="stg-trip" data-id="${it.id}" aria-pressed="${plan || done}"${won ? ' disabled' : ''}${tip(won ? '낙찰된 물건' : done ? '임장완료 — 누르면 임장예정으로' : plan ? '임장경로에 올라 있음 — 누르면 내림' : '누르면 임장경로에 올림')}>${done ? '임장완료' : '임장예정'}</button>`;
+    const trip = `<button type="button" class="stg-pill trip ${done ? 'done' : plan ? 'on' : ''}" data-act="stg-trip" data-id="${it.id}" aria-pressed="${plan || done}"${won ? ' disabled' : ''}${tip(won ? '낙찰된 물건' : done ? '임장완료 — 누르면 임장예정으로' : plan ? '임장경로에 올라 있음 — 누르면 내림' : '누르면 임장경로에 올림', 'left')}>${done ? '임장완료' : '임장예정'}</button>`;
     const wonPill = where === 'bid'   /* 낙찰 알약을 켜고 끄는 곳 — 기일입찰 카드(낙찰이후 화면은 낙찰된 물건만 보여 주니 켤 자리가 없다). 다른 카드는 낙찰이면 표시만 */
-      ? `<button type="button" class="stg-pill won ${won ? 'on' : ''}" data-act="stg-won" data-id="${it.id}" aria-pressed="${won}"${tip(won ? '낙찰 — 누르면 끔' : '낙찰받았으면 켜기')}>낙찰</button>`
+      ? `<button type="button" class="stg-pill won ${won ? 'on' : ''}" data-act="stg-won" data-id="${it.id}" aria-pressed="${won}"${tip(won ? '낙찰 — 누르면 끔' : '낙찰받았으면 켜기', 'left')}>낙찰</button>`
       : won ? '<span class="stg-pill won on mark">낙찰</span>' : '';
-    return `<div class="stg-band" data-stg>${trip}${wonPill}</div>`;
+    return `<div class="stg-band" data-stg>${trip}${wonPill}${pick}</div>`;
   }
   function phasesHtml(it) {
     const b = bidOf(it);
@@ -8482,9 +8490,9 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       <div class="ih-top">
         <button type="button" class="ih-back" data-act="go-list" aria-label="뒤로"${tip('물건목록으로')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg></button>
         <h1 class="ih-title"><span class="ih-tag" data-act="ih-tagback">경매</span><span class="num">${esc(it.caseNo)}</span></h1>
-        <span class="ih-court">${esc(it.court || DASH)} · <span class="ih-dlab">매각기일 </span><span class="num">${it.date ? `<span class="ih-yr">${dotDate(it.date).slice(0, 5)}</span>${dotDate(it.date).slice(5)}${dowText(it.date)}` : DASH}</span> <em>${it.date ? ddayText(it.date) : ''}</em></span>
+        <span class="ih-court">${esc(it.court || DASH)} · <span class="ih-dlab">매각기일 </span><span class="num">${it.date ? `<span class="ih-yr">${dotDate(it.date).slice(0, 2)}</span>${dotDate(it.date).slice(2)}${dowText(it.date)}` : DASH}</span> <em>${it.date ? ddayText(it.date) : ''}</em></span>
         <span class="ih-right">
-          <button type="button" class="ih-stage ${hot ? 'hot' : ''} ${done ? 'done' : ''} ${off ? 'off' : ''}" data-act="stage-menu" data-id="${it.id}" aria-haspopup="menu"${tip('단계 바꾸기')}>${esc(stage)}<i class="caret">▾</i></button>${pick}${stgBandHtml(it, S.route === 'item' && S.itemTab === 'bid' ? 'bid' : 'card')}
+          <button type="button" class="ih-stage ${hot ? 'hot' : ''} ${done ? 'done' : ''} ${off ? 'off' : ''}" data-act="stage-menu" data-id="${it.id}" aria-haspopup="menu"${tip('단계 바꾸기')}>${esc(stage)}<i class="caret">▾</i></button>${stgBandHtml(it, S.route === 'item' && S.itemTab === 'bid' ? 'bid' : 'card', pick)}
           <button type="button" class="ih-photo" data-act="son-photo" aria-label="본건사진 · 기타사진"${tip('본건사진 · 기타사진')}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="1.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m21.5 16-5-5-9 9"/></svg><em class="x">×</em><b>${window.__sonPhotoN || 0}</b></button>
           <button type="button" class="ibtn" data-act="archive" data-id="${it.id}" aria-label="보관함에 넣기"${tip('보관함에 넣기')}>${I.box}</button>
           <button type="button" class="ibtn del" data-act="delete" data-id="${it.id}" aria-label="휴지통으로 보내기"${tip('휴지통으로 보내기', 'right')}>${I.trash}</button>
@@ -13924,7 +13932,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
         if (!rid) { toast('물건이 없습니다 — 먼저 물건을 등록해 주세요.', 'info'); break; }
         S.itemTabNext = 'rights'; go('item', rid); break;
       }
-      case 'ih-tagback': if (document.body.classList.contains('casecard-on') && !document.body.classList.contains('sonmap-on')) go('list'); break;   /* 사건 카드 핀 자리의 뒤로 가기 화살표(손품조사1의 핀은 누르지 않는다) */
+      case 'ih-tagback': if ((document.body.classList.contains('casecard-on') || document.body.classList.contains('post1-on')) && !document.body.classList.contains('sonmap-on')) go('list'); break;   /* 사건 카드 핀 자리의 뒤로 가기 화살표(손품조사1의 핀은 누르지 않는다) */
       case 'rt-fold': { const w = t.closest('.rt-wrap'); if (!w) break; const f = !w.classList.contains('folded'); w.classList.toggle('folded', f); t.classList.toggle('up', f); t.setAttribute('aria-expanded', String(!f)); try { localStorage.setItem('ta.web.rtFold', f ? '1' : '0'); } catch (err) { /* 그만 */ } break; }
       case 'l1-tab': { const m = document.querySelector('.l1x-mb'); const sec = m && m.querySelectorAll('.it-card')[Number(v)]; if (sec) m.scrollTo({ top: sec.offsetTop - m.offsetTop, behavior: 'smooth' }); break; }
       case 'l1-close': L1.open = false; renderContent(); break;
