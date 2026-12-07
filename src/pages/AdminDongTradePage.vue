@@ -127,7 +127,7 @@ const DEAL_KINDS = [{ key: 'sale', label: '매매' }, { key: 'jeonse', label: '�
 const dealKind = ref<'sale' | 'jeonse'>('sale');
 // 웹 조회 필터 — 엘베 · 층(2026-12-07 사용자, 손품조사 필터와 같은 선택지). 고른 값(Pick)은 [조회]를 눌러야 결과에 걸린다(Applied)
 const fltElevPick = ref<'' | 'yes' | 'no'>('');
-const fltFloorPick = ref(0);   // 0 전체 · 1~4 그 층 · 5 = 5층 이상
+const fltFloorPick = ref(0);   // 0 전체 · 1~4 그 층 · 5 = 5층 이상 · -1 = 같은층(마지막으로 고른 선정물건의 층)
 const fltElev = ref<'' | 'yes' | 'no'>('');
 const fltFloor = ref(0);
 /** 건물 엘베 수 — 건축물대장 동 묶음에서(동 하나에 한 번 읽기). 열쇠 '동이름|지번', 묶음에 없으면 null(모름) */
@@ -152,8 +152,13 @@ const loadElev = async () => {
   }
   elevMap.value = next;
 };
+/** 같은층의 기준 — 지역 조회라 기준 물건이 없으니, 마지막으로 고른 선정물건('son.pick')의 층을 쓴다(2026-12-07 사용자 '같은층도 넣어줘'). 층을 모르면 같은층 단추를 내지 않는다 */
+const baseAuction = computed(() => { let id = ''; try { id = localStorage.getItem('son.pick') || ''; } catch { /* 그만 */ } return useAuctionStore().auctions.find((a) => a.id === id) ?? null; });
+const baseFloor = computed(() => { const a = baseAuction.value as (Record<string, unknown> | null); if (!a) return 0; const t = [a.floor, a.address, a.detailAddress, a.unit, a.buildingName].map((v) => String(v ?? '')).join(' ');   // 층 칸 → 주소의 'N층' → 호수 앞자리(201호 = 2층, 손품조사와 같은 셈)
+  const f = String(a.floor ?? '').match(/\d+/) || t.match(/(\d+)\s*층/); if (f) return Number(f[1] ?? f[0]); const h = t.match(/(\d{3,4})\s*호/); return h ? Math.floor(Number(h[1]) / 100) : 0; });
 const passExtra = (r: { umdNm: string; jibun: string; floorNum: number }) => {
-  if (fltFloor.value && !(fltFloor.value === 5 ? r.floorNum >= 5 : r.floorNum === fltFloor.value)) return false;
+  if (fltFloor.value === -1) { if (baseFloor.value && r.floorNum !== baseFloor.value) return false; }
+  else if (fltFloor.value && !(fltFloor.value === 5 ? r.floorNum >= 5 : r.floorNum === fltFloor.value)) return false;
   if (fltElev.value) { const e = elevMap.value[`${r.umdNm}|${r.jibun}`]; if (e == null) return false; if (fltElev.value === 'yes' ? !(e > 0) : e !== 0) return false; }
   return true;
 };
@@ -1658,7 +1663,8 @@ const downloadCsv = () => {
           <div class="adm-seg">
             <!-- 손품조사 층 필터와 같은 꼴 — 전체 + 층 고르기 내림 목록(1~4층 · 5층 이상). '같은층'은 기준 물건이 있어야 해 지역 조회에는 없다 -->
             <button type="button" :class="['adm-seg-btn', { on: fltFloorPick === 0 }]" @click="fltFloorPick = 0">전체</button>
-            <select :class="['adm-fsel', { on: fltFloorPick > 0 }]" :value="fltFloorPick || ''" aria-label="층 고르기" @change="fltFloorPick = Number(($event.target as HTMLSelectElement).value) || 0"><option value="">층 선택</option><option v-for="n in [1, 2, 3, 4]" :key="n" :value="n">{{ n }}층</option><option :value="5">5층 이상</option></select>
+            <button v-if="baseFloor" type="button" :class="['adm-seg-btn', { on: fltFloorPick === -1 }]" :title="`선정물건 ${baseFloor}층과 같은 층 거래만`" @click="fltFloorPick = -1">같은층</button>
+            <select :class="['adm-fsel', { on: fltFloorPick > 0 }]" :value="fltFloorPick > 0 ? fltFloorPick : ''" aria-label="층 고르기" @change="fltFloorPick = Number(($event.target as HTMLSelectElement).value) || 0"><option value="">층 선택</option><option v-for="n in [1, 2, 3, 4]" :key="n" :value="n">{{ n }}층</option><option :value="5">5층 이상</option></select>
           </div>
         </label>
         <!-- 웹 — 엑셀 내려받기는 뺐다 (매매 · 전세 · 기간이 들어오며 고르는 줄이 좁아서) -->
