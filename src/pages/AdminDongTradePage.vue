@@ -781,12 +781,14 @@ const aggByDong = (rows: RankDeal[], at: number = asOf.value, months = 12): Rank
   });
   return [...m.values()].map((v) => ({ ...v, pct: v.prev > 0 ? ((v.cur - v.prev) / v.prev) * 100 : null }));
 };
-const rankByDong = computed<RankRow[]>(() => aggByDong(rankRows.value));
+/** 랭킹에도 층 필터(전체 · 같은층 · 층 선택)가 걸린다 — 거래랭킹 · 건물랭킹 모두(2026-12-07 사용자) */
+const rankRowsF = computed(() => (fltFloor.value ? rankRows.value.filter((r) => passExtra(r)) : rankRows.value));
+const rankByDong = computed<RankRow[]>(() => aggByDong(rankRowsF.value));
 /** 웹 랭킹분석 › 건물랭킹 — 조회한 기간 · 종류의 실거래를 건물(동 + 지번)로 묶어 많이 팔린 순(2026-11-08).
  *  이름은 비거나 표기가 달라 지번으로 묶고 이름은 가장 많이 쓰인 것으로 보인다. 읍면동을 고르면 그 동만, 계약해제는 뺀다 */
 type BldRow = { rank?: number; id: string; name: string; umd: string; jibun: string; addr: string; deals: DongTradeDetailRow[]; n: number; direct: number; trend: number | null; avg: number; perPy: number; last: string; aMin: number; aMax: number; year: number };
 /** 건물랭킹 자료 — 24개월까지 고를 수 있어 거래랭킹이 받는 24개월 자료(rankRows)를 쓴다. 아직 못 받았으면 조회한 자료(12개월) */
-const bldSrc = computed<DongTradeDetailRow[]>(() => (rankRows.value.length ? rankRows.value : all.value));
+const bldSrc = computed<DongTradeDetailRow[]>(() => (rankRows.value.length ? rankRowsF.value : fltFloor.value ? all.value.filter((r) => passExtra(r)) : all.value));
 /** 신축 빼기 — 준공 2년 안 된 건물(분양 직후 첫 거래가 몰려 위로 올라온다)은 빼고 본다. 이 브라우저에 남긴다 */
 const BLD_NEW_KEY = 'adm.bld.noNew';
 const bldNoNew = ref((() => { try { return localStorage.getItem(BLD_NEW_KEY) === '1'; } catch { return false; } })());
@@ -1658,7 +1660,7 @@ const downloadCsv = () => {
             <button v-for="o in ([['', '전체'], ['yes', '있음'], ['no', '없음']] as const)" :key="o[0]" type="button" :class="['adm-seg-btn', { on: fltElevPick === o[0] }]" @click="fltElevPick = o[0]">{{ o[1] }}</button>
           </div>
         </label>
-        <label v-if="webEmbed && !props.rankMode" class="adm-f">
+        <label v-if="webEmbed" class="adm-f">
           <small>층</small>
           <div class="adm-seg">
             <!-- 손품조사 층 필터와 같은 꼴 — 전체 + 층 고르기 내림 목록(1~4층 · 5층 이상). '같은층'은 기준 물건이 있어야 해 지역 조회에는 없다 -->
