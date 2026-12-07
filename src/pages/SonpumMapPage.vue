@@ -124,7 +124,7 @@ const stepsShown = computed(() => (noItem.value ? STEPS.filter((x) => x[0] === '
 watch(isOps, (ops) => { if (!ops && step.value === 'conc') step.value = 'loc'; }, { immediate: true });   // 결론은 운영진만 — 남겨 둔 단계가 결론이면 입지로
 
 // ===== 조건 — 거래 · 기간 · 반경 · 엘베 · 층 · 방수 · 기준. 고르면 바로 걸러진다(조회 · 저장 단추 없음, 엔진이 물건에 저장) =====
-type Sel = 'deal' | 'period' | 'radius' | 'elev' | 'floor' | 'room' | 'basis' | 'kind';
+type Sel = 'deal' | 'period' | 'radius' | 'elev' | 'floor' | 'room' | 'basis' | 'kind' | 'area';
 /* 필터 판 열림 · 고른 칩 — 이 브라우저에 남겨 F5 해도 그대로(2026-12-05 사용자 '필터 박스 닫지 마') */
 const FLT_KEY = 'smp.flt2';   // 2026-12-07 열쇠를 바꿔 모두 '펼침'에서 다시 시작(사용자 '일단 펼쳐 놓는 게 맞다') — 그 뒤 접으면 기억한다
 const fltSaved = (() => { try { return JSON.parse(localStorage.getItem(FLT_KEY) || 'null') as { open?: boolean; sel?: string } | null; } catch { return null; } })();
@@ -141,6 +141,7 @@ const fltHint = computed(() => {
     case 'radius': return Number(d.range) === -1 ? '동 전체 실거래를 보여 줍니다.' : `${RADII.find((x) => x[0] === Number(d.range))?.[1] ?? ''} 반경 실거래를 보여 줍니다.`;
     case 'elev': return d.elev === 'yes' ? `승강기 있는 ${kindWord.value}만 보여 줍니다.` : d.elev === 'no' ? `승강기 없는 ${kindWord.value}만 보여 줍니다.` : '승강기 유무 상관없이 보여 줍니다.';
     case 'floor': return d.floorLv ? `${d.floorLv === 5 ? '5층 이상' : `${d.floorLv}층`} 실거래만 보여 줍니다.` : d.floor === 'same' ? '같은 층 실거래만 보여 줍니다.' : '층 상관없이 보여 줍니다.';
+    case 'area': return [...(d.area || []), ...(d.year || [])].some((x) => x != null) ? '적은 전용 · 건축 범위만 보여 줍니다.' : '면적 · 연식 상관없이 보여 줍니다.';
     case 'room': return room.value ? `${room.value.label} 세대구성 기준 입지조건 · 입지 순위를 보여 줍니다.` : '방수를 고르면 입지조건 · 입지 순위가 바뀝니다.';
     default: return '';
   }
@@ -166,12 +167,12 @@ const fltMod = computed<Record<string, boolean>>(() => {
   const e = E.value; if (!e) return {} as Record<string, boolean>;
   const d = e.sfDraft as SearchFilter;
   return { deal: !!d.kind, period: Number(e.viewMonths) > 0, radius: Number(d.range) > 0, elev: d.elev != null, floor: d.floor != null || !!d.floorLv,
-    room: !!detEngine.value?.selectedRoomType, basis: !!d.mode, kind: true };
+    room: !!detEngine.value?.selectedRoomType, basis: !!d.mode, kind: true, area: [...(d.area || []), ...(d.year || [])].some((x) => x != null) };   // 면적(지역) — 전용 · 건축 직접범위를 적었을 때만 점
 });
-const chipKeys = computed<Sel[]>(() => (isRg.value ? ['deal', 'period', 'kind', 'elev', 'floor'] : isAddr.value ? ['deal', 'period', 'kind', 'radius', 'elev', 'floor', 'basis'] : ['deal', 'period', 'radius', 'elev', 'floor', 'room', 'basis']));   // 지역으로 — 동 전체라 반경이 없고, 기준 물건이 없어 방수 · 기준도 없다
+const chipKeys = computed<Sel[]>(() => (isRg.value ? ['deal', 'period', 'kind', 'area', 'elev', 'floor'] : isAddr.value ? ['deal', 'period', 'kind', 'radius', 'elev', 'floor', 'basis'] : ['deal', 'period', 'radius', 'elev', 'floor', 'room', 'basis']));   // 지역으로 — 동 전체라 반경이 없고, 기준 물건이 없어 방수 · 기준도 없다
 watch([noItem, chipKeys], () => { if (sel.value && !chipKeys.value.includes(sel.value as Sel)) sel.value = 'deal'; }, { immediate: true });
 const chips = computed(() => chipKeys.value.map((k) => ({
-  k, t: ({ deal: '거래', period: '기간', radius: '반경', elev: '엘베', floor: '층', room: '방수', basis: '기준', kind: '유형' } as Record<Sel, string>)[k],
+  k, t: ({ deal: '거래', period: '기간', radius: '반경', elev: '엘베', floor: '층', room: '방수', basis: '기준', kind: '유형', area: '면적' } as Record<Sel, string>)[k],
   lock: false, mod: !!fltMod.value[k],
 })));
 const meArea = computed(() => Number(E.value?.me?.areaM2) || 0);
@@ -902,6 +903,10 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
               <div v-else-if="sel === 'radius'" class="smp-seg"><button v-for="r in RADII" :key="r[0]" type="button" :class="{ 'smp-on': Number(fv.d.range) === r[0] }" @click="setDraft({ range: r[0] })">{{ r[1] }}</button></div>
               <div v-else-if="sel === 'elev'" class="smp-seg"><button v-for="o in ([[null, '전체'], ['yes', '있음'], ['no', '없음']] as const)" :key="String(o[0])" type="button" :class="{ 'smp-on': fv.d.elev === o[0] }" @click="setDraft({ elev: o[0] })">{{ o[1] }}</button></div>
               <div v-else-if="sel === 'floor'" class="smp-seg"><button v-for="o in ([[null, '전체'], ['same', '같은층']] as const).filter((x) => !isRg || x[0] === null)" :key="String(o[0])" type="button" :class="{ 'smp-on': fv.d.floor === o[0] && !fv.d.floorLv }" @click="setDraft({ floor: o[0], floorLv: null })">{{ o[1] }}</button><select :class="['smp-fsel', { 'smp-on': !!fv.d.floorLv }]" :value="fv.d.floorLv ?? ''" aria-label="층 고르기" @change="(e) => { const v = Number((e.target as HTMLSelectElement).value) || null; setDraft({ floor: null, floorLv: v }); }"><option value="">층 선택</option><option v-for="n in [1, 2, 3, 4]" :key="n" :value="n">{{ n }}층</option><option :value="5">5층 이상</option></select></div>
+              <div v-else-if="sel === 'area'" class="smp-rng2">   <!-- 지역 — 유형 옆 면적: 전용 · 건축 직접범위(2026-12-07 사용자) -->
+                <RangeInputBox :label="areaBox.label" :min="areaBox.min" :max="areaBox.max" :lo="areaBox.lo" :hi="areaBox.hi" :base="areaBox.base" :lo-text="areaBox.loText" :base-text="areaBox.baseText" :hi-text="areaBox.hiText" :sub="areaBox.sub" allow-blank @update="areaBox.set" />
+                <RangeInputBox label="건축" :min="1980" :max="YEAR_NOW" :lo="fv.d.year[0]" :hi="fv.d.year[1]" :base="meYear" :lo-text="fv.d.year[0] == null ? '' : String(fv.d.year[0])" :base-text="String(meYear || '')" :hi-text="fv.d.year[1] == null ? '' : String(fv.d.year[1])" :sub="fv.d.year[0] != null && fv.d.year[1] != null ? `${YEAR_NOW - fv.d.year[1] + 1}~${YEAR_NOW - fv.d.year[0] + 1}년차` : ''" allow-blank @update="(lo, hi) => setDraft({ year: [lo, hi] })" />
+              </div>
               <template v-else-if="sel === 'basis'">
                 <!-- 시안 그대로 — 윗줄: 유사도 | 직접범위 + 오른쪽 남은 칸 가운데 고른 값 · 범위 글. 아랫줄: 유사도 막대(판 폭 끝까지) 또는 면적 · 건축 두 상자 한 줄 -->
                 <div class="smp-basis"><span class="smp-btab"><button type="button" :class="{ 'smp-on': fv.d.mode === 'sim' }" @click="setDraft({ mode: 'sim' })">유사도</button><button type="button" :class="{ 'smp-on': fv.d.mode === 'range' }" @click="setDraft({ mode: 'range' })">직접범위</button></span><span v-if="fv.d.mode === 'sim'" class="smp-simn"><b>{{ simD }}%</b> · {{ simText }}</span></div>

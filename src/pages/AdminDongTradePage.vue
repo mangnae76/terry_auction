@@ -132,6 +132,11 @@ const fltElevPick = ref<'' | 'yes' | 'no'>('');
 const fltFloorPick = ref(0);   // 0 전체 · 1~4 그 층 · 5 = 5층 이상 · -1 = 같은층(마지막으로 고른 선정물건의 층)
 const fltElev = ref<'' | 'yes' | 'no'>('');
 const fltFloor = ref(0);
+/** 면적 필터(2026-12-07 사용자 '유형 옆에 면적 — 직접범위로 전용 · 건축') — 적는 값은 고른 단위(평 · ㎡) 그대로, 걸 때 평으로 바꿔 둔다 */
+const fltRngPick = ref({ a0: '', a1: '', y0: '', y1: '' });
+const fltRng = ref({ a0: 0, a1: 0, y0: 0, y1: 0 });   // 걸린 값 — 면적은 평
+const rngNum = (v: string) => { const n = Number(String(v).replace(/[^0-9.]/g, '')); return Number.isFinite(n) && n > 0 ? n : 0; };
+const rngOn = computed(() => { const f = fltRng.value; return !!(f.a0 || f.a1 || f.y0 || f.y1); });
 /** 건물 엘베 수 — 건축물대장 동 묶음에서(동 하나에 한 번 읽기). 열쇠 '동이름|지번', 묶음에 없으면 null(모름) */
 const elevMap = ref<Record<string, number | null>>({});
 let elevRun = 0;
@@ -158,23 +163,26 @@ const loadElev = async () => {
 const baseAuction = computed(() => { let id = ''; try { id = localStorage.getItem('son.pick') || ''; } catch { /* 그만 */ } return useAuctionStore().auctions.find((a) => a.id === id) ?? null; });
 const baseFloor = computed(() => { const a = baseAuction.value as (Record<string, unknown> | null); if (!a) return 0; const t = [a.floor, a.address, a.detailAddress, a.unit, a.buildingName].map((v) => String(v ?? '')).join(' ');   // 층 칸 → 주소의 'N층' → 호수 앞자리(201호 = 2층, 손품조사와 같은 셈)
   const f = String(a.floor ?? '').match(/\d+/) || t.match(/(\d+)\s*층/); if (f) return Number(f[1] ?? f[0]); const h = t.match(/(\d{3,4})\s*호/); return h ? Math.floor(Number(h[1]) / 100) : 0; });
-const passExtra = (r: { umdNm: string; jibun: string; floorNum: number }) => {
+const passExtra = (r: { umdNm: string; jibun: string; floorNum: number; pyeong?: number; buildYear?: number }) => {
+  { const f = fltRng.value; const py = Number(r.pyeong) || 0; const yr = Number(r.buildYear) || 0;
+    if (f.a0 && py < f.a0) return false; if (f.a1 && py > f.a1) return false;
+    if (f.y0 && (!yr || yr < f.y0)) return false; if (f.y1 && (!yr || yr > f.y1)) return false; }
   if (fltFloor.value === -1) { if (baseFloor.value && r.floorNum !== baseFloor.value) return false; }
   else if (fltFloor.value && !(fltFloor.value === 5 ? r.floorNum >= 5 : r.floorNum === fltFloor.value)) return false;
   if (fltElev.value) { const e = elevMap.value[`${r.umdNm}|${r.jibun}`]; if (e == null) return false; if (fltElev.value === 'yes' ? !(e > 0) : e !== 0) return false; }
   return true;
 };
-const applyFlt = () => { fltElev.value = fltElevPick.value; fltFloor.value = fltFloorPick.value; };
+const applyFlt = () => { fltElev.value = fltElevPick.value; fltFloor.value = fltFloorPick.value; const p = fltRngPick.value; const k = areaUnit.value === 'py' ? 1 : 1 / 3.305785; fltRng.value = { a0: rngNum(p.a0) * k, a1: rngNum(p.a1) * k, y0: rngNum(p.y0), y1: rngNum(p.y1) }; };
 /** 초기화(웹) — 필터(거래 · 기간 · 유형 · 엘베 · 층)를 처음 값으로 돌리고 바로 다시 조회한다. 지역(시도 · 시군구 · 읍면동)은 그대로 */
 const resetWebFlt = () => {
   dealKind.value = 'sale'; kind.value = 'villa'; applyPeriod(12);
-  fltElevPick.value = ''; fltFloorPick.value = 0;
+  fltElevPick.value = ''; fltFloorPick.value = 0; fltRngPick.value = { a0: '', a1: '', y0: '', y1: '' };
   void nextTick(() => { const b = barEl.value?.querySelector<HTMLButtonElement>('.adm-load'); if (b && !b.disabled) b.click(); else applyFlt(); });
 };
 /** 웹 조회(2026-12-07 사용자 '안 될 땐 메시지를, 다 되면 조회되었습니다') — 고르지 않은 칸이 있으면 이유를 알리고, 같은 조건을 또 누르면 '이미 조회', 끝나면 '조회되었습니다' */
 let lastWebKey = '';
 let wantDone = false;
-const webKeyNow = () => JSON.stringify([props.rankMode ? listView.value : 'dong', sido.value, districtCode.value, dong.value, kind.value, dealKind.value, periodMonths.value, fltElevPick.value, fltFloorPick.value]);
+const webKeyNow = () => JSON.stringify([props.rankMode ? listView.value : 'dong', sido.value, districtCode.value, dong.value, kind.value, dealKind.value, periodMonths.value, fltElevPick.value, fltFloorPick.value, fltRngPick.value, areaUnit.value]);
 const webQuery = () => {
   if (!sido.value) { toast('시도를 선택하세요.', 'info'); return; }
   const sidoOnly = noDongPick.value || (sidoAllOk.value && !districtCode.value);   // 거래랭킹 · 랭킹지도는 시도만으로 된다
@@ -803,13 +811,13 @@ const aggByDong = (rows: RankDeal[], at: number = asOf.value, months = 12): Rank
   return [...m.values()].map((v) => ({ ...v, pct: v.prev > 0 ? ((v.cur - v.prev) / v.prev) * 100 : null }));
 };
 /** 랭킹에도 층 필터(전체 · 같은층 · 층 선택)가 걸린다 — 거래랭킹 · 건물랭킹 모두(2026-12-07 사용자) */
-const rankRowsF = computed(() => (fltFloor.value ? rankRows.value.filter((r) => passExtra(r)) : rankRows.value));
+const rankRowsF = computed(() => (fltFloor.value || rngOn.value ? rankRows.value.filter((r) => passExtra(r)) : rankRows.value));
 const rankByDong = computed<RankRow[]>(() => aggByDong(rankRowsF.value));
 /** 웹 랭킹분석 › 건물랭킹 — 조회한 기간 · 종류의 실거래를 건물(동 + 지번)로 묶어 많이 팔린 순(2026-11-08).
  *  이름은 비거나 표기가 달라 지번으로 묶고 이름은 가장 많이 쓰인 것으로 보인다. 읍면동을 고르면 그 동만, 계약해제는 뺀다 */
 type BldRow = { rank?: number; id: string; name: string; umd: string; jibun: string; addr: string; deals: DongTradeDetailRow[]; n: number; direct: number; trend: number | null; avg: number; perPy: number; last: string; aMin: number; aMax: number; year: number };
 /** 건물랭킹 자료 — 24개월까지 고를 수 있어 거래랭킹이 받는 24개월 자료(rankRows)를 쓴다. 아직 못 받았으면 조회한 자료(12개월) */
-const bldSrc = computed<DongTradeDetailRow[]>(() => (rankRows.value.length ? rankRowsF.value : fltFloor.value ? all.value.filter((r) => passExtra(r)) : all.value));
+const bldSrc = computed<DongTradeDetailRow[]>(() => (rankRows.value.length ? rankRowsF.value : fltFloor.value || rngOn.value ? all.value.filter((r) => passExtra(r)) : all.value));
 /** 신축 빼기 — 준공 2년 안 된 건물(분양 직후 첫 거래가 몰려 위로 올라온다)은 빼고 본다. 이 브라우저에 남긴다 */
 const BLD_NEW_KEY = 'adm.bld.noNew';
 const bldNoNew = ref((() => { try { return localStorage.getItem(BLD_NEW_KEY) === '1'; } catch { return false; } })());
@@ -1683,19 +1691,17 @@ const downloadCsv = () => {
             <button v-for="m in WEB_PERIODS" :key="m" type="button" :class="['adm-seg-btn', { on: periodMonths === m }]" @click="applyPeriod(m)">{{ periodText(m) }}</button>
           </div>
         </label>
+        <div v-if="webEmbed" class="adm-f adm-f-rng">
+          <small>면적</small>
+          <div class="adm-rng">
+            <span>전용</span><input v-model="fltRngPick.a0" class="adm-rin" type="text" inputmode="decimal" placeholder="최소 입력" aria-label="전용 최소"><em>~</em><input v-model="fltRngPick.a1" class="adm-rin" type="text" inputmode="decimal" placeholder="최대 입력" aria-label="전용 최대"><i>{{ areaUnit === 'py' ? '평' : '㎡' }}</i>
+            <span>건축</span><input v-model="fltRngPick.y0" class="adm-rin" type="text" inputmode="numeric" placeholder="최소 입력" aria-label="건축 최소"><em>~</em><input v-model="fltRngPick.y1" class="adm-rin" type="text" inputmode="numeric" placeholder="최대 입력" aria-label="건축 최대"><i>년</i>
+          </div>
+        </div>
         <label v-if="webEmbed && !props.rankMode" class="adm-f">
           <small>엘베</small>
           <div class="adm-seg">
             <button v-for="o in ([['', '전체'], ['yes', '있음'], ['no', '없음']] as const)" :key="o[0]" type="button" :class="['adm-seg-btn', { on: fltElevPick === o[0] }]" @click="fltElevPick = o[0]">{{ o[1] }}</button>
-          </div>
-        </label>
-        <label v-if="webEmbed" class="adm-f">
-          <small>층</small>
-          <div class="adm-seg">
-            <!-- 손품조사 층 필터와 같은 꼴 — 전체 + 층 고르기 내림 목록(1~4층 · 5층 이상). '같은층'은 기준 물건이 있어야 해 지역 조회에는 없다 -->
-            <button type="button" :class="['adm-seg-btn', { on: fltFloorPick === 0 }]" @click="fltFloorPick = 0">전체</button>
-            <button v-if="baseFloor" type="button" :class="['adm-seg-btn', { on: fltFloorPick === -1 }]" :title="`선정물건 ${baseFloor}층과 같은 층 거래만`" @click="fltFloorPick = -1">같은층</button>
-            <select :class="['adm-fsel', { on: fltFloorPick > 0 }]" :value="fltFloorPick > 0 ? fltFloorPick : ''" aria-label="층 고르기" @change="fltFloorPick = Number(($event.target as HTMLSelectElement).value) || 0"><option value="">층 선택</option><option v-for="n in [1, 2, 3, 4]" :key="n" :value="n">{{ n }}층</option><option :value="5">5층 이상</option></select>
           </div>
         </label>
         <!-- 웹 — 엑셀 내려받기는 뺐다 (매매 · 전세 · 기간이 들어오며 고르는 줄이 좁아서) -->
