@@ -6,6 +6,8 @@ const route = useRoute();
 const router = useRouter();
 const TABS: Array<{ key: string; label: string; to: string; ext?: boolean }> = [
   { key: 'board', label: '운영', to: '/admin/board' },
+  { key: 'agent', label: 'MyAgent', to: '/web#/market/collect', ext: true },   // 운영 머리글 옆으로(2026-12-07 사용자) — 화면은 웹 시장분석의 MyAgent · 공공데이터 그대로
+  { key: 'public', label: '공공데이터', to: '/web#/market/public', ext: true },
   { key: 'web', label: '플랫폼(웹)', to: '/web', ext: true },
 ];
 const on = (t: { key: string; to: string }) => (t.key === 'board' ? route.path.startsWith('/admin/board') : false);

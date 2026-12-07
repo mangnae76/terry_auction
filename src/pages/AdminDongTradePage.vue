@@ -12,6 +12,7 @@ import { REGION_GROUPS, districtsOf, type DistrictOption } from '../services/reg
 import { fetchDongTradeDetails, fetchDongTradeStats, tradeWindowOf, type DongTradeDetailRow } from '../services/publicDataApi';
 import { openNaverSpot, openPlanetSpot } from '../services/naverListing';
 import { readyTradeSidos } from '../services/jobStatus';
+import { areaUnit } from '../services/areaUnit';
 import { bundleFacts, getBuildingFacts } from '../services/buildingFacts';
 import { dongsOfSgg } from '../services/zoning';
 import { loadUserPrefs, saveUserPrefs } from '../services/userPrefsRepository';
@@ -1324,8 +1325,7 @@ const WEB_AREA_BUCKETS: Bucket[] = [
   { label: '30평~', alt: '99㎡~', test: (r) => r.pyeong >= 30 },
 ];
 /** 웹 전용면적별 분포 — 평(기본) · ㎡ 중 하나만 보인다(둘을 같이 적으니 어지러웠다) */
-const areaUnit = ref<'py' | 'm2'>((() => { try { return localStorage.getItem('mk.areaUnit') === 'm2' ? 'm2' : 'py'; } catch { return 'py'; } })());   // 평 · ㎡ — 조회 카드 단추 · 유형분포 토글 · 건물랭킹 전용 칸이 같이 따른다(2026-12-07 사용자)
-watch(areaUnit, (v) => { try { localStorage.setItem('mk.areaUnit', v); } catch { /* 이 창에서만 */ } });
+// 평 · ㎡ — 손품조사 · 시세분석과 같은 공통 설정(services/areaUnit, 2026-12-07 사용자 '필터 평 · ㎡ 에 맞춰 면적 들어가는 곳 다'). 조회 카드 단추 · 유형분포 토글 · 요약 · 표 · 건물랭킹이 같이 따른다
 const WEB_PRICE_BUCKETS: Bucket[] = [
   ...PRICE_BUCKETS.slice(0, 5),
   { label: '3~5억', test: (r) => r.priceWon >= 3 * EOK && r.priceWon < 5 * EOK },
@@ -1437,7 +1437,16 @@ const SUM_COLS: Array<{ key: keyof DongSum; label: string }> = [
   { key: 'area', label: '평균면적' }, { key: 'perM2', label: '평 단가 / ㎡ 단가' },
 ];
 /** '48.1㎡ / 14.6평' */
-const areaText = (m2: number) => `${m2.toFixed(1)}㎡ / ${(m2 / 3.305785).toFixed(1)}평`;
+const uPy = () => areaUnit.value === 'py';
+const areaText = (m2: number) => (webEmbed ? (uPy() ? `${(m2 / 3.305785).toFixed(1)}평` : `${m2.toFixed(1)}㎡`) : `${m2.toFixed(1)}㎡ / ${(m2 / 3.305785).toFixed(1)}평`);
+/** 전용면적 한 칸(소수 둘째) — 웹은 고른 단위 하나 */
+const areaCell = (m2: number, py: number) => (!(m2 > 0) ? '—' : webEmbed ? (uPy() ? `${py.toFixed(2)}평` : `${m2.toFixed(2)}㎡`) : `${m2.toFixed(1)}㎡ / ${py.toFixed(1)}평`);
+/** 단가 — perPy = 평당 원. 웹은 '평 783만' 또는 '㎡ 237만' 하나 */
+const unitPriceText = (perPy: number) => { const man = (w: number) => Math.round(w / 10000).toLocaleString('ko-KR'); return webEmbed ? (uPy() ? `${man(perPy)}만` : `${man(perPy / 3.305785)}만`) :   /* 단위는 머리글(평 단가 · ㎡ 단가)에 있어 값에는 다시 적지 않는다 */ `평 ${man(perPy)}만 / ㎡ ${man(perPy / 3.305785)}만`; };
+/** 머리글 — 단위가 들어간 이름은 고른 단위로 */
+const unitLabel = (label: string) => (!webEmbed ? label : label === '평 단가 / ㎡ 단가' ? (uPy() ? '평 단가' : '㎡ 단가') : label === '평당가' ? (uPy() ? '평당가' : '㎡당가') : label === '평당가 평균' ? (uPy() ? '평당가 평균' : '㎡당가 평균') : label === '면적 ㎡ / 평' || label === '전용 ㎡ / 평' ? `전용 ${uPy() ? '평' : '㎡'}` : label === '평균 평당가' ? (uPy() ? '평균 평당가' : '평균 ㎡당가') : label);
+/** 한 건의 단가(원) — 평당 또는 ㎡당 */
+const rowUnitWon = (r: { priceWon: number; pyeong: number; areaM2: number }) => { const d = webEmbed && !uPy() ? r.areaM2 : r.pyeong; return d > 0 ? Math.round(r.priceWon / d) : 0; };
 /** '1.61억' · '9,563만' · '—' */
 const eokMan = (v: number) => {
   if (!(v > 0)) return '—';
@@ -1473,7 +1482,7 @@ const guNav = computed(() => {
     { label: '최고가', value: eokMan(prices.length ? Math.max(...prices) : 0) },
     { label: '평균면적', value: areas.length ? areaText(avgOf(areas)) : '—' },
     // 랭킹지도 통계정보와 같은 꼴 — '평 783만 / ㎡ 237만'
-    { label: '평 단가 / ㎡ 단가', value: unit > 0 ? `평 ${Math.round(unit / 10000).toLocaleString('ko-KR')}만 / ㎡ ${Math.round(unit / PYEONG_M2 / 10000).toLocaleString('ko-KR')}만` : '—' },
+    { label: unitLabel('평 단가 / ㎡ 단가'), value: unit > 0 ? unitPriceText(unit) : '—' },
   ];
 });
 /** 읍면동을 고르면 위 요약 상자는 셋 — 거래상세 숫자(조건검색까지 거른 것)와 같은 값 */
@@ -1488,7 +1497,7 @@ const dongNav = computed(() => [
     { label: '증감', value: rankPctLabel(rankPick.value.pct), ym: null, tip: null, tone: rankTone(rankPick.value.pct) },
   ] : []),
   { label: '실거래가 평균', value: won(avgPrice.value), suffix: '원', ym: null, tip: null },
-  { label: '평당가 평균', value: won(avgUnitPrice.value), suffix: '원', ym: null, tip: null },
+  { label: unitLabel('평당가 평균'), value: won(webEmbed && !uPy() ? Math.round(avgUnitPrice.value / 3.305785) : avgUnitPrice.value), suffix: '원', ym: null, tip: null },
 ]);
 const navBoxes = computed(() => (dong.value ? dongNav.value : guNav.value));
 const clearColFilters = () => { colFilter.clearAll(); };
@@ -1835,7 +1844,7 @@ const downloadCsv = () => {
           <p v-if="rankLoading && periodMonths > 12" class="adm-msg">24개월 거래를 받는 중입니다…</p>
           <p v-else-if="!bldRank.length" class="adm-msg">이 조건으로 팔린 건물이 없습니다.</p>
           <div v-if="bldRank.length" class="adm-bld-row adm-bld-head">
-            <button v-for="h in ([['rank', '순위', ''], ['name', '건물명', ''], ['addr', '주소', ''], ['year', '연식', ''], ['area', '전용', ''], ['elev', '엘베', ''], ['hh', '회전율', 'r'], ['n', '거래건수', 'r'], ['avg', '평균가', 'r'], ['perPy', '평당가', 'r'], ['jr', '전세가율', 'r'], ...(saleCaseIndex ? [['sale', '경매비중', 'r'], ['saleRate', '매각가율', 'r']] : []), ['last', '최근 거래', 'r']] as Array<[BldSortKey, string, string]>)" :key="h[1]" type="button" :class="['sh', h[2], { on: bldSort.k === h[0] }]" @click="bldSortBy(h[0])">{{ h[1] }}<i>{{ bldArrow(h[0]) }}</i></button>
+            <button v-for="h in ([['rank', '순위', ''], ['name', '건물명', ''], ['addr', '주소', ''], ['year', '연식', ''], ['area', '전용', ''], ['elev', '엘베', ''], ['hh', '회전율', 'r'], ['n', '거래건수', 'r'], ['avg', '평균가', 'r'], ['perPy', unitLabel('평당가'), 'r'], ['jr', '전세가율', 'r'], ...(saleCaseIndex ? [['sale', '경매비중', 'r'], ['saleRate', '매각가율', 'r']] : []), ['last', '최근 거래', 'r']] as Array<[BldSortKey, string, string]>)" :key="h[1]" type="button" :class="['sh', h[2], { on: bldSort.k === h[0] }]" @click="bldSortBy(h[0])">{{ h[1] }}<i>{{ bldArrow(h[0]) }}</i></button>
             <span class="c">바로가기</span>
           </div>
           <ol v-if="bldRank.length" class="adm-bld-list">
@@ -1855,7 +1864,7 @@ const downloadCsv = () => {
               <span class="num2"><b>{{ b.n.toLocaleString('ko-KR') }}건</b><small v-if="b.direct" :class="{ warn: b.direct * 2 >= b.n }">직거래 {{ b.direct.toLocaleString('ko-KR') }}건 포함</small></span>
               <!-- 평균가, 아래 작게 가격 흐름(최근 3건 평당가 ÷ 전체) -->
               <span class="num2"><b>{{ bldWon(b.avg) }}</b><small v-if="b.trend !== null" :class="b.trend >= 0.03 ? 'up' : b.trend <= -0.03 ? 'down' : ''">{{ b.trend >= 0.03 ? '▲' : b.trend <= -0.03 ? '▼' : '' }} 최근 {{ b.trend >= 0 ? '+' : '' }}{{ (b.trend * 100).toFixed(1) }}%</small></span>
-              <span class="num2"><b>{{ bldWon(b.perPy) }}</b></span>
+              <span class="num2"><b>{{ bldWon(webEmbed && areaUnit === 'm2' ? b.perPy / 3.3058 : b.perPy) }}</b></span>
               <span class="num2"><b>{{ bldJRate[b.id] ? pct(bldJRate[b.id]) : '-' }}</b></span>
               <!-- 경매비중(운영) — 기간 안 낙찰 건수 ÷ 거래건수(거래랭킹과 같은 셈, 2026-12-01 사용자), 아래 작게 낙찰 건수 · 그중 기간 안 매도(시세분석과 같은 셈). 매각가율은 다음 칸 -->
               <span v-if="saleCaseIndex" class="num2"><b>{{ saleOf(b) ? `${((saleOf(b)!.n / b.n) * 100).toFixed(1)}%` : '-' }}</b><small v-if="saleOf(b)">낙찰 {{ saleOf(b)!.n }}건<template v-if="saleOf(b)!.wait"> · 계산 중</template><template v-else-if="saleOf(b)!.sold !== null"> · 매도 {{ saleOf(b)!.sold }}건</template></small></span>
@@ -1875,16 +1884,16 @@ const downloadCsv = () => {
                 <div class="t"><strong>{{ bldOpen.name || '이름 없음' }}</strong><small>{{ bldOpen.addr }}<template v-if="bldOpen.year"> · {{ bldOpen.year }}년</template><template v-if="elevText(bldOpen.id)"> · {{ elevText(bldOpen.id) }}</template> · 최근 {{ periodMonths }}개월 {{ bldOpen.n.toLocaleString('ko-KR') }}건</small></div>
                 <button type="button" class="x" aria-label="닫기" @click="bldOpen = null">×</button>
               </header>
-              <div class="sum"><span>평균 <b>{{ bldWon(bldOpen.avg) }}</b></span><span>평당 <b>{{ bldWon(bldOpen.perPy) }}</b></span><span>최근 <b>{{ bldOpen.last }}</b></span></div>
+              <div class="sum"><span>평균 <b>{{ bldWon(bldOpen.avg) }}</b></span><span>{{ webEmbed && areaUnit === 'm2' ? '㎡당' : '평당' }} <b>{{ bldWon(webEmbed && areaUnit === 'm2' ? bldOpen.perPy / 3.3058 : bldOpen.perPy) }}</b></span><span>최근 <b>{{ bldOpen.last }}</b></span></div>
               <div class="tbl"><table>
-                <thead><tr><th>계약일</th><th>층</th><th>전용</th><th>거래가</th><th>평당가</th><th>구분</th></tr></thead>
+                <thead><tr><th>계약일</th><th>층</th><th>전용</th><th>거래가</th><th>{{ unitLabel('평당가') }}</th><th>구분</th></tr></thead>
                 <tbody>
                   <tr v-for="(d, k) in bldOpen.deals" :key="k">
                     <td>{{ d.contractDate }}</td>
                     <td>{{ d.floor ? `${d.floor}층` : '-' }}</td>
-                    <td>{{ d.areaM2 ? `${d.areaM2.toFixed(2)}㎡ / ${(d.areaM2 / 3.3058).toFixed(1)}평` : '-' }}</td>
+                    <td>{{ d.areaM2 ? areaCell(d.areaM2, d.areaM2 / 3.3058) : '-' }}</td>
                     <td>{{ d.priceWon > 0 ? `${d.priceWon.toLocaleString('ko-KR')}원` : '-' }}</td>
-                    <td>{{ d.priceWon > 0 && d.pyeong > 0 ? bldWon(d.priceWon / d.pyeong) : '-' }}</td>
+                    <td>{{ d.priceWon > 0 && d.pyeong > 0 ? bldWon(rowUnitWon(d)) : '-' }}</td>
                     <td>{{ d.kind === '직거래' ? '직거래' : '중개' }}</td>
                   </tr>
                 </tbody>
@@ -1969,14 +1978,14 @@ const downloadCsv = () => {
             <table class="adm-table adm-dongsum adm-deals-table">
               <thead>
                 <tr>
-                  <th v-for="c in DEAL_COLS" :key="c.key" :class="c.align"><button type="button" class="adm-sort" @click="toggleDealSort(c.key)">{{ c.label }}<i :class="{ on: dealSort === c.key }">{{ dealSort === c.key ? (dealDesc ? '↓' : '↑') : '⇅' }}</i></button></th>
+                  <th v-for="c in DEAL_COLS" :key="c.key" :class="c.align"><button type="button" class="adm-sort" @click="toggleDealSort(c.key)">{{ unitLabel(c.label) }}<i :class="{ on: dealSort === c.key }">{{ dealSort === c.key ? (dealDesc ? '↓' : '↑') : '⇅' }}</i></button></th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="(r, i) in dealPageRows" :key="i">
                   <td class="c"><button type="button" class="adm-dong-link" @click="dong = r.umdNm">{{ r.umdNm }}</button></td>
                   <td class="l">{{ r.name || '—' }}</td>
-                  <td class="r">{{ r.areaM2 > 0 ? `${r.areaM2.toFixed(1)}㎡ / ${r.pyeong.toFixed(1)}평` : '—' }}</td>
+                  <td class="r">{{ areaCell(r.areaM2, r.pyeong) }}</td>
                   <td class="r">{{ r.floor || '—' }}</td>
                   <td class="r">{{ r.buildYear || '—' }}</td>
                   <td class="c">{{ r.contractDate || '—' }}</td>
@@ -2014,7 +2023,7 @@ const downloadCsv = () => {
                 </thead>
                 <tbody>
                   <tr><td class="c">거래건수</td><td v-for="c in floorSummary.cols" :key="c.label" class="c">{{ c.count.toLocaleString('ko-KR') }}</td><td class="c strong">{{ floorSummary.total.count.toLocaleString('ko-KR') }}</td></tr>
-                  <tr><td class="c">평균 평당가</td><td v-for="c in floorSummary.cols" :key="c.label" class="c">{{ manText(c.unit) }}</td><td class="c strong">{{ manText(floorSummary.total.unit) }}</td></tr>
+                  <tr><td class="c">{{ unitLabel('평균 평당가') }}</td><td v-for="c in floorSummary.cols" :key="c.label" class="c">{{ manText(webEmbed && areaUnit === 'm2' ? c.unit / 3.305785 : c.unit) }}</td><td class="c strong">{{ manText(webEmbed && areaUnit === 'm2' ? floorSummary.total.unit / 3.305785 : floorSummary.total.unit) }}</td></tr>
                   <tr><td class="c">평균 대비</td><td v-for="c in floorSummary.cols" :key="c.label" :class="['c', 'pct', { up: (c.diff ?? 0) > 0, down: (c.diff ?? 0) < 0 }]">{{ pctText(c.diff) }}</td><td class="c">—</td></tr>
                 </tbody>
               </table>
@@ -2107,7 +2116,7 @@ const downloadCsv = () => {
               <tr>
                 <th v-for="c in SUM_COLS" :key="c.key"  class="c">
                   <button type="button" class="adm-sort" @click="toggleSumSort(c.key)">
-                    {{ c.label }}<i :class="{ on: sumSortKey === c.key }">{{ sumSortKey === c.key ? (sumSortDesc ? '↓' : '↑') : '⇅' }}</i>
+                    {{ unitLabel(c.label) }}<i :class="{ on: sumSortKey === c.key }">{{ sumSortKey === c.key ? (sumSortDesc ? '↓' : '↑') : '⇅' }}</i>
                   </button>
                 </th>
               </tr>
@@ -2124,7 +2133,7 @@ const downloadCsv = () => {
                 <td class="r">{{ eokMan(d.max) }}</td>
                 <td class="r">{{ d.area > 0 ? areaText(d.area) : '—' }}</td>
                 <!-- 요약 상자 · 랭킹지도와 같은 꼴 — '평 783만 / ㎡ 237만' -->
-                <td class="r"><UnitText v-if="d.perM2 > 0" :text="`평 ${Math.round((d.perM2 * 3.305785) / 10000).toLocaleString('ko-KR')}만 / ㎡ ${Math.round(d.perM2 / 10000).toLocaleString('ko-KR')}만`" /><template v-else>—</template></td>
+                <td class="r"><UnitText v-if="d.perM2 > 0" :text="unitPriceText(d.perM2 * 3.305785)" /><template v-else>—</template></td>
               </tr>
             </tbody>
           </table>
@@ -2136,7 +2145,7 @@ const downloadCsv = () => {
               <tr>
                 <th v-for="c in COLS" :key="c.key">
                   <span class="th-in">
-                    {{ c.label }}
+                    {{ unitLabel(c.label) }}
                     <button
                       type="button"
                       class="adm-flt"
@@ -2154,12 +2163,12 @@ const downloadCsv = () => {
                 <td>{{ r.contractDate }}</td>
                 <td class="n strong amt"><span class="v">{{ won(r.priceWon) }}</span></td>
                 <td class="n area">
-                  <span class="v">{{ r.areaM2.toFixed(2) }} / {{ r.pyeong.toFixed(2) }}</span>
+                  <span class="v">{{ webEmbed ? areaCell(r.areaM2, r.pyeong) : `${r.areaM2.toFixed(2)} / ${r.pyeong.toFixed(2)}` }}</span>
                   <small v-if="r.houseType">{{ r.houseType }}</small>
                 </td>
                 <td class="n">{{ r.buildYear || '-' }}</td>
                 <td class="n age"><span class="v">{{ r.buildYear ? `${thisYear - r.buildYear + 1}년` : '-' }}</span></td>
-                <td class="n unit"><span class="v">{{ r.pyeong > 0 ? won(Math.round(r.priceWon / r.pyeong)) : '-' }}</span></td>
+                <td class="n unit"><span class="v">{{ r.pyeong > 0 ? won(rowUnitWon(r)) : '-' }}</span></td>
                 <td class="n">{{ r.floor || '-' }}</td>
                 <td><span :class="['kind', r.kind === '정상거래' ? 'ok' : 'no']">{{ r.kind }}</span></td>
                 <td class="addr">
