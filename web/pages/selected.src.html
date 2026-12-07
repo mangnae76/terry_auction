@@ -4367,10 +4367,43 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   /* 매각분석 — 매각사례 · 낙찰가예측 · 저가매수도 내용 위 탭(왼쪽 상자에서 뺌, 2026-12-07 사용자) */
   body.f1-mk.f1-dong #marketContent > .cm-tabs.sale-tabs { position: sticky !important; top: 0 !important; z-index: 21; height: 34px !important; margin: 0 0 12px !important; padding-top: 0 !important; background: var(--surface) !important; box-shadow: none !important; clip-path: none !important; }
   body.f1-mk.f1-dong #marketContent > .cm-tabs.sale-tabs::after { left: 0 !important; width: 100% !important; }
-  /* 매각분석 조회 띠(물건으로 · 지역으로 + 고른 물건) — 새 틀에서는 내용 칸 폭에 맞춰 제자리(탭 줄을 덮지 않게): 띠 → 탭 → 내용 */
-  body.f1-mk #marketView > #sonShell { position: static !important; top: auto !important; z-index: auto !important; width: var(--f1w) !important; max-width: none !important; margin: 0 0 12px var(--f1ml) !important; padding: 0 !important; background: none !important; box-shadow: none !important; clip-path: none !important; box-sizing: border-box; }
-  body.f1-mk #marketView > #sonShell > .wrap { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
-  body.f1-mk #marketView > #sonShell #sonHead { width: 100% !important; max-width: none !important; margin: 0 !important; box-sizing: border-box; }
+  /* ===== 매각분석 왼쪽 판(2026-12-07 사용자) — 물건 카드(조회 띠)는 왼쪽 판 맨 위, 그 아래 필터 상자가 틈 없이 붙는다. 낙찰가예측은 조회조건 상자를, 저가매수는 지역 고르는 띠를 같은 자리에 ===== */
+  body.sl-on #marketView > #sonShell { position: fixed !important; left: 12px !important; top: calc(var(--stick-top) + var(--gnb-h) + 12px) !important; width: 470px !important; margin: 0 !important; z-index: 6 !important; padding: 0 !important; background: none !important; }
+  body.sl-on #marketView > #sonShell #sonHead { border: 1px solid #e3e8f0 !important; border-radius: 12px 12px 0 0 !important; box-shadow: none !important; padding: 10px 9px !important; background: var(--surface) !important; }
+  body.sl-on #marketView > #sonShell > .wrap { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  body.sl-on #marketView > #sonShell #sonHead { width: 100% !important; max-width: none !important; margin: 0 !important; box-sizing: border-box; }
+  body.sl-on #marketView > #sonShell .sx-topband { flex-wrap: wrap !important; gap: 6px !important; }
+  body.sl-on #marketView > #sonShell .sx-topband > :is(.sx-pick, .sx-strip, .ih-strip, [class*="strip"]) { flex: 1 1 100% !important; min-width: 0; overflow: hidden; }
+  /* 저가매수 — 지역 고르는 칸 셋은 한 줄, 유형 · 조회는 다음 줄 */
+  body.sl-lowbuy #marketView > #sonShell .sx-topband.lb { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px !important; }
+  body.sl-lowbuy #marketView > #sonShell .sx-topband.lb .sx-f { min-width: 0 !important; } body.sl-lowbuy #marketView > #sonShell .sx-topband.lb .sx-f select { width: 100%; min-width: 0; height: 34px; font-size: 13px; padding: 0 4px 0 8px; }
+  body.sl-lowbuy #marketView > #sonShell .sx-topband.lb .sx-kind { grid-column: 1 / span 2; justify-self: start; } body.sl-lowbuy #marketView > #sonShell .sx-topband.lb .sx-go { grid-column: 3; width: 100%; height: 36px; flex: none; }
+  body.sl-lowbuy #marketView > #sonShell .sx-topband.lb > :not(.sx-f):not(.sx-kind):not(.sx-go) { display: none; }
+  /* 저가매수 표는 칸이 많아 — 가운데 칸보다 넓으면 상자 안에서 옆으로 굴린다(칸이 찌그러지지 않게) */
+  body.sl-lowbuy #marketContent .lbp-card .cjl { overflow-x: auto; } body.sl-lowbuy #marketContent .lbp-card .cjl > :is(.it, .cjl-info) { min-width: 1180px; box-sizing: border-box; }
+  body.sl-on #marketView > #sonShell .sx-topband > * { min-width: 0; }
+  body.sl-on.sl-lowbuy #marketView > #sonShell #sonHead, body.sl-on.sl-predict #marketView > #sonShell #sonHead { border-radius: 12px !important; }
+  body.sl-on #f1Side .sl-slot { flex: 0 0 auto; margin-bottom: -8px; pointer-events: none; }
+  .mkb { background: var(--surface); border: 1px solid #e3e8f0; border-top: 0; border-radius: 0 0 12px 12px; overflow: hidden; }
+  .mkb .mkb-chips { border-bottom-color: #e3e8f0; } .mkb .l1f-chip { padding: 0; letter-spacing: normal; } .mkb .l1f-fic { border-radius: 0 !important; } .mkb .mk-dot { position: absolute; top: -2px; right: -8px; width: 7px; height: 7px; border-radius: 50%; background: #2b6df3; }
+  .mkb-body { height: 102px; box-sizing: border-box; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .mkb-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; } .mkb-seg.two { grid-auto-columns: 110px; justify-content: start; } .mkb-seg.sm { gap: 4px; }
+  .mkb-seg button { height: 32px; min-width: 0; padding: 0; border: 1px solid #dfe4ec; border-radius: 16px; background: #fff; font: inherit; font-size: 13px; font-weight: 400; color: #374151; cursor: pointer; white-space: nowrap; }
+  .mkb-seg button.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; } .mkb-seg.sm button { height: 28px; font-size: 12px; }
+  .mkb-hint { margin: 0; font-size: 12px; line-height: 17.4px; color: #6b7280; }
+  .mkb-rng { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto auto minmax(0, 1fr) auto minmax(0, 1fr) auto; align-items: center; gap: 4px; font-size: 12px; color: #374151; } .mkb-rng input { height: 28px; min-width: 0; width: 100%; box-sizing: border-box; border: 1px solid #dfe4ec; border-radius: 6px; padding: 0 6px; font: inherit; font-size: 12px; text-align: right; } .mkb-rng em, .mkb-rng i { font-style: normal; color: #9aa3b2; } .mkb-rng span { font-weight: 700; padding-left: 2px; } .mkb-rng input::placeholder { color: #c0c6d0; }
+  .mkb-foot { display: flex; align-items: center; gap: 5px; height: 53px; box-sizing: border-box; padding: 8px 10px; background: #f6f8fb; border-top: 1px solid #e3e8f0; } .mkb-sp { flex: 1 1 auto; }
+  .mkb-fb { flex: 0 0 68px; height: 36px; padding: 0 6px; border: 1px solid #d5dbe6; border-radius: 6px; background: #fff; color: #4b5563; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .mkb-fb.save { border: 0; } .mkb-fb.save.dirty { background: #2b6df3; color: #fff; } .mkb-fb.save.saved { background: #eef1f6; color: #6b7280; cursor: default; box-shadow: inset 0 0 0 1px #d5dbe6; }
+  body.sl-on #marketContent .sx-filt { display: none !important; }   /* 지도 아래 예전 필터 묶음 — 왼쪽 상자로 옮겼다 */
+  /* 낙찰가예측 — 조회조건 상자를 왼쪽 판으로(물건 카드 바로 아래), 기일별물건은 가로 전체 */
+  body.sl-predict #marketContent .bpt-in { display: block !important; }
+  body.sl-predict #marketContent .bpt-colbox { position: fixed; left: 12px; top: calc(var(--sl-b, 69px) + 8px); width: 470px; z-index: 6; box-sizing: border-box; margin: 0 !important; padding: 10px 9px 12px !important; background: var(--surface); border: 1px solid #e3e8f0 !important; border-radius: 12px !important; box-shadow: none !important; }
+  body.sl-predict #marketContent .bpt-colbox .bpt-colh { margin: 0 0 8px; font-size: 15px; }
+  body.sl-predict #marketContent .bpt-colbox .bpt-regsel { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  body.sl-predict #marketContent .bpt-colbox .bpt-regsel > label { display: block !important; font-size: 0 !important; margin: 0 !important; min-width: 0; }
+  body.sl-predict #marketContent .bpt-colbox .bpt-regsel > label > select { width: 100% !important; min-width: 0; height: 34px; font-size: 13px; padding: 0 4px 0 8px; }
+  body.sl-predict #marketContent .bpt-colbox .bpt-regsel > .bpt-regrow { grid-column: 1 / -1; }
   body.f1-mk #marketContent > .sale-src { margin-top: 0 !important; }
   body.f1-mk #marketContent .dc-sched { max-width: 100%; overflow-x: auto; } body.f1-mk #marketContent :has(> table.mk-auc) { max-width: 100%; overflow-x: auto; }
   body.f1-mk #marketContent .adm-bar .adm-seg { display: grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; padding: 0 !important; background: none !important; border: 0 !important; width: 100%; }
@@ -8878,6 +8911,35 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       const gu = $('son1Gu'); if (gu) gu.onchange = () => { const o = gu.options[gu.selectedIndex]; S.son1Rg = { ...S.son1Rg, lawd: gu.value, gu: gu.value ? o.textContent : '', dong: '' }; son1Paint(); };
       const dg = $('son1Dong'); if (dg) dg.onchange = () => { S.son1Rg = { ...S.son1Rg, dong: dg.value }; son1Paint(); }; }
   }
+  /* ===== 매각사례 필터 상자(2026-12-07 사용자 '시세분석과 동일한 필터 박스') — 칩: 기간 · 반경 · 엘베 · 층 · 기준. 고르면 바로 걸린다(예전 필터와 같은 처리). 아래 줄: 초기화 · 저장하기 ===== */
+  const sxfGet = () => { try { const o = JSON.parse(localStorage.getItem('ta.web.sxFlt') || 'null'); return o && o.sel ? { open: !!o.open, sel: o.sel } : { open: true, sel: 'period' }; } catch (e) { return { open: true, sel: 'period' }; } };
+  const sxfSet = (o) => { try { localStorage.setItem('ta.web.sxFlt', JSON.stringify(o)); } catch (e) { /* 이 창에서만 */ } };
+  function sxf1Html() {
+    const me = sxMe(); const pr = sxFiltProps(); const d = pr.draft; const st = sxfGet();
+    const keys = me ? ['period', 'radius', 'elev', 'floor', 'basis'] : ['period'];   /* 지역으로 — 기준 물건이 없어 기간만 */
+    if (!keys.includes(st.sel)) st.sel = 'period';
+    const NM = { period: '기간', radius: '반경', elev: '엘베', floor: '층', basis: '기준' };
+    const mod = { period: true, radius: Number(d.range) > 0, elev: d.elev != null, floor: d.floor != null, basis: true };
+    const pill = (k, v, t, on) => `<button type="button" class="${on ? 'on' : ''}" data-act="sxf-set" data-k="${k}" data-v="${v}">${t}</button>`;
+    let body = ''; let hint = '';
+    if (st.sel === 'period') { body = `<div class="mkb-seg">${pr.periodOptions.map(([m, t]) => pill('months', m, t, Number(d.months) === m)).join('')}</div>`; hint = `최근 ${(pr.periodOptions.find((x) => x[0] === Number(d.months)) || [0, ''])[1]} 매각사례를 보여 줍니다.`; }
+    else if (st.sel === 'radius') { body = `<div class="mkb-seg">${pr.rangeOptions.map(([m, t]) => pill('range', m, t, Number(d.range) === m)).join('')}</div>`; hint = `${(pr.rangeOptions.find((x) => x[0] === Number(d.range)) || [0, ''])[1]} 반경 매각사례를 보여 줍니다.`; }
+    else if (st.sel === 'elev') { body = `<div class="mkb-seg">${[['', '전체'], ['yes', '있음'], ['no', '없음']].map(([v, t]) => pill('elev', v, t, (d.elev || '') === v)).join('')}</div>`; hint = d.elev === 'yes' ? '승강기 있는 건물만 보여 줍니다.' : d.elev === 'no' ? '승강기 없는 건물만 보여 줍니다.' : '승강기 유무 상관없이 보여 줍니다.'; }
+    else if (st.sel === 'floor') { body = `<div class="mkb-seg">${[['', '전체'], ['same', '같은층']].map(([v, t]) => pill('floor', v, t, (d.floor || '') === v)).join('')}</div>`; hint = d.floor === 'same' ? '같은 층 매각사례만 보여 줍니다.' : '층 상관없이 보여 줍니다.'; }
+    else {
+      const sim = d.mode === 'sim';
+      body = `<div class="mkb-seg two">${pill('mode', 'sim', '유사도', sim)}${pill('mode', 'range', '직접범위', !sim)}</div>`
+        + (sim ? `<div class="mkb-seg sm">${[60, 65, 70, 75, 80, 85, 90, 95].map((v) => pill('sim', v, `${v}%`, Number(d.sim) === v)).join('')}</div>`
+          : `<div class="mkb-rng"><span>전용</span><input type="text" inputmode="decimal" data-sxf="a0" value="${d.area[0] ?? ''}" placeholder="최소 입력" aria-label="전용 최소"><em>~</em><input type="text" inputmode="decimal" data-sxf="a1" value="${d.area[1] ?? ''}" placeholder="최대 입력" aria-label="전용 최대"><i>㎡</i><span>건축</span><input type="text" inputmode="numeric" data-sxf="y0" value="${d.year[0] ?? ''}" placeholder="최소 입력" aria-label="건축 최소"><em>~</em><input type="text" inputmode="numeric" data-sxf="y1" value="${d.year[1] ?? ''}" placeholder="최대 입력" aria-label="건축 최대"><i>년</i></div>`);
+    }
+    const dirty = !sxSaved || JSON.stringify(sxSaved.snap) !== JSON.stringify(sxSnapNow());
+    const IC = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2.4" fill="var(--surface)"/><circle cx="16" cy="12" r="2.4" fill="var(--surface)"/><circle cx="10" cy="18" r="2.4" fill="var(--surface)"/></svg>';
+    return `<section class="mkb" id="sxFlt1" aria-label="필터"><div class="l1f-chips mkb-chips" style="grid-template-columns: repeat(${keys.length}, minmax(0, 1fr)) 53px">${keys.map((k) => `<button type="button" class="l1f-chip ${st.open && st.sel === k ? 'sel' : ''}" data-act="sxf-chip" data-v="${k}"><span>${NM[k]}${mod[k] ? '<i class="mk-dot" aria-label="필터 걸림"></i>' : ''}</span></button>`).join('')}<button type="button" class="l1f-fic ${st.open ? 'on' : ''}" data-act="sxf-fold" aria-label="${st.open ? '필터 닫기' : '필터 열기'}">${IC}</button></div>
+      ${st.open ? `<div class="mkb-body">${body}<p class="mkb-hint">${esc(hint)}</p></div>` : ''}
+      ${me ? `<div class="mkb-foot"><span class="mkb-sp"></span><button type="button" class="mkb-fb" data-act="sxf-reset">초기화</button><button type="button" class="mkb-fb save ${dirty ? 'dirty' : 'saved'}" data-act="sxf-save"${dirty ? '' : ' disabled'}>${dirty ? '저장하기' : '저장됨'}</button></div>` : ''}</section>`;
+  }
+  const sxfApply = (patch) => { const d = { ...sxFiltProps().draft, ...patch }; sxFiltChange(d); const sd = $('f1Side'); if (sd) sd.dataset.h = ''; try { f1Paint(); } catch (e) { /* 그만 */ } };
+  document.addEventListener('change', (ev) => { const t = ev.target; if (!t || !t.dataset || !t.dataset.sxf) return; const num = (v) => { const n = Number(String(v).replace(/[^0-9.]/g, '')); return String(v).trim() === '' || !Number.isFinite(n) ? null : n; }; const d = sxFiltProps().draft; const a = [...d.area]; const y = [...d.year]; const k = t.dataset.sxf; if (k === 'a0') a[0] = num(t.value); if (k === 'a1') a[1] = num(t.value); if (k === 'y0') y[0] = num(t.value); if (k === 'y1') y[1] = num(t.value); sxfApply({ area: a, year: y }); });
   function f1Paint() {
     const r = S.route; const cfg = F1[r]; const son1 = document.body.classList.contains('son1-on') && r === 'market'; const on = f1On(r) && !son1; const B = document.body;
     { const hh = $('son1Head'); if (hh && !son1 && !hh.hidden) hh.hidden = true; if (!son1 && B.classList.contains('son1-on') && r !== 'market') B.classList.remove('son1-on'); }
@@ -8891,7 +8953,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     { const plain = r === 'store' && !on && innerWidth >= 1101; B.classList.toggle('st-plain', plain);
       const h2 = plain ? document.querySelector('#infoContent .info-head h2') : null;
       if (h2) { let d = h2.querySelector('.h1-dock'); if (!d) { d = document.createElement('span'); d.className = 'h1-dock'; h2.appendChild(d); } const ch = `<nav class="crumbs h1-crumbs" aria-label="경로">${CRUMBS ? CRUMBS.innerHTML.replace(/ id="[^"]*"/g, '') : ''}</nav>`; if (d.dataset.h !== ch) { d.dataset.h = ch; d.innerHTML = ch; } } }
-    { const fh0 = $('f1FltHead'); if (fh0 && !(on && cfg.wide) && !fh0.hidden) fh0.hidden = true; } if (!(on && cfg && cfg.wide)) B.classList.remove('f1-noside');
+    { const fh0 = $('f1FltHead'); if (fh0 && !(on && cfg.wide) && !fh0.hidden) fh0.hidden = true; } if (!(on && cfg && cfg.wide)) B.classList.remove('f1-noside', 'sl-on', 'sl-near', 'sl-predict', 'sl-lowbuy');
     if (!on) return;
     const cur = cfg.cur(); const items = cfg.items(); if (r !== 'more' && S.moreSub) S.moreSub = ''; const sub = r === 'more' && S.moreSub ? MORE_SUB[S.moreSub] : ''; const lab0 = (items.find((x) => x[0] === cur) || [])[1] || cfg.name; const label = cfg.top || lab0 === '전체' ? cfg.name : lab0;   /* 위 탭 꼴 — 큰 제목은 탭을 바꿔도 그 메뉴 이름 그대로(경매도구 · 콘텐츠 · 마이페이지, 2026-12-07 사용자 규칙) */
     { const bk = $('f1Back'); if (bk && !bk.hidden) bk.hidden = true; } B.classList.toggle('more-sub', !!sub);   /* 뒤로 가기는 계정관리 안쪽 화면에서만 — 탭 화면(결제하기 · 입찰 캘린더)엔 없다 */
@@ -8899,10 +8961,12 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (sub) { const box = document.querySelector('#appPageContent .app-page'); const has = box && [...box.querySelectorAll('[class$="-back"], .pg-back, .f1-subhead')].some((e) => e.getClientRects().length); if (box && !has && box.firstElementChild) { const sh = box.querySelector(SUB_SHELLS) || box.firstElementChild; sh.insertAdjacentHTML('afterbegin', `<div class="f1-subhead"><button type="button" class="f1-back" data-act="f1-back" aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg></button><b>${esc(sub)}</b></div>`); } }   /* '전체' 탭이면 화면 이름을 큰 제목으로 */
     let html = '';
     if (cfg.wide && S.marketTab === 'son') html += '<section class="fin1-box son1-modebox"><div class="fin1-body"><div class="fin1-row"><span class="lab">대상</span><div class="son1-pills"><button type="button" class="l1f-opt" data-act="son1-mode" data-v="item">물건으로</button><button type="button" class="l1f-opt on" data-act="son1-mode" data-v="region">지역으로</button></div></div></div></section>';
+    if (cfg.wide && S.marketTab === 'sale') { const sh = $('sonShell'); const hd = $('sonHead'); const hh = sh && !sh.hidden && hd ? hd.offsetHeight : 0; document.documentElement.style.setProperty('--sl-h', `${hh}px`); document.documentElement.style.setProperty('--sl-b', `${hd && hh ? Math.round(hd.getBoundingClientRect().bottom) : 69}px`);   /* 물건 카드 아래 끝(화면 기준) — 그 아래 상자를 붙일 자리 */ html += `<div class="sl-slot" style="height:${hh}px"></div>`; if (!['predict', 'lowbuy'].includes(S.saleTab)) { try { html += sxf1Html(); } catch (e) { /* 아직 자료 전 */ } } }
     if (cfg.wide) { const secs = ['dong', 'rank', 'sale'].includes(S.marketTab) ? [] : f1Secs();   /* 실거래분석 · 랭킹분석 — 상자 탭은 왼쪽 메뉴가 아니라 내용 위 탭(2026-12-07 사용자) */ html += '<div class="f1-barslot" id="f1BarSlot"></div>'; if (secs.length) html += `<nav class="rgx-menu rt1-menu"><div class="rgx-mt">${esc(label)}</div>${secs.map((b, i) => `<button type="button" class="${b.classList.contains('on') || b.classList.contains('active') ? 'on' : ''}" data-act="f1-sec" data-v="${i}"><span>${esc(f1SecName(b))}</span></button>`).join('')}</nav>`; }
     if (!cfg.wide) html += `<nav class="rgx-menu rt1-menu"><div class="rgx-mt">${cfg.name}${cfg.fixed ? '' : '1'}</div>${items.map((x) => f1Btn(x, cur)).join('')}${cfg.fixed ? '' : '<div class="rgx-mt">보기</div><button type="button" data-act="f1-set" data-v="0"><span>예전 화면</span></button>'}</nav>`;   /* 시장분석 — 화면 고르기는 머리 메뉴로 올라가 왼쪽 메뉴가 없다 */
     if (side.dataset.h !== html) { side.dataset.h = html; side.innerHTML = html; }
-    B.classList.toggle('f1-noside', !!cfg.wide && ![...document.querySelectorAll('#marketContent .adm-bar')].some((e) => e.offsetHeight > 0 && getComputedStyle(e).visibility !== 'hidden') && !side.querySelector('nav, section'));   /* 조회 카드도 메뉴도 없는 화면(매각분석 · MyAgent · 공공데이터) — 왼쪽 판 없이 화면 가운데 */
+    { const sl = on && !!cfg.wide && S.marketTab === 'sale'; B.classList.toggle('sl-on', sl); ['near', 'predict', 'lowbuy'].forEach((k) => B.classList.toggle(`sl-${k}`, sl && (S.saleTab === k || (k === 'near' && !['predict', 'lowbuy'].includes(S.saleTab))))); }
+    B.classList.toggle('f1-noside', !!cfg.wide && S.marketTab !== 'sale' && ![...document.querySelectorAll('#marketContent .adm-bar')].some((e) => e.offsetHeight > 0 && getComputedStyle(e).visibility !== 'hidden') && !side.querySelector('nav, section'));   /* 조회 카드도 메뉴도 없는 화면(매각분석 · MyAgent · 공공데이터) — 왼쪽 판 없이 화면 가운데 */
     const tt = $('f1Title'); if (tt && tt.textContent !== label) tt.textContent = label;
     /* 위 탭 꼴(2026-12-07 사용자 — 마이페이지 · 콘텐츠): 왼쪽 메뉴 없이 큰 제목 아래 글자 탭 한 줄(고른 탭만 굵게 + 밑줄), 내용은 화면 가운데 */
     { let tb = $('f1Tabs'); if (!tb) { tb = document.createElement('nav'); tb.id = 'f1Tabs'; tb.setAttribute('aria-label', '탭'); head.appendChild(tb); } tb.hidden = !cfg.top;
@@ -13182,6 +13246,11 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'mkf-fold': { const o = mkfGet(); o.open = !o.open; mkfSet(o); try { f1Paint(); f1Paint(); } catch (er) { /* 그만 */ } break; }
       case 'son1-kind': { S.son1Rg = { ...(S.son1Rg || son1RgGet()), kind: v }; son1Paint(); break; }   /* 지역으로 — 유형(조회를 눌러야 걸린다) */
       case 'son1-go': son1Go(); break;
+      case 'sxf-chip': { const o = sxfGet(); if (o.open && o.sel === v) o.open = false; else { o.sel = v; o.open = true; } sxfSet(o); { const sd = $('f1Side'); if (sd) sd.dataset.h = ''; } try { f1Paint(); } catch (er) { /* 그만 */ } break; }
+      case 'sxf-fold': { const o = sxfGet(); o.open = !o.open; sxfSet(o); { const sd = $('f1Side'); if (sd) sd.dataset.h = ''; } try { f1Paint(); } catch (er) { /* 그만 */ } break; }
+      case 'sxf-set': { const k = t.dataset.k; const pv = k === 'months' || k === 'range' || k === 'sim' ? Number(v) : k === 'elev' || k === 'floor' ? (v || null) : v; sxfApply({ [k]: pv }); break; }
+      case 'sxf-reset': { try { sxMapReset(); } catch (er) { /* 그만 */ } { const sd = $('f1Side'); if (sd) sd.dataset.h = ''; } try { f1Paint(); } catch (er) { /* 그만 */ } break; }
+      case 'sxf-save': { try { sxMapSave(); } catch (er) { /* 그만 */ } { const sd = $('f1Side'); if (sd) sd.dataset.h = ''; } try { f1Paint(); } catch (er) { /* 그만 */ } break; }
       case 'f1-sec': { const b = f1Secs()[Number(v)]; if (b) b.click(); requestAnimationFrame(() => { try { f1Paint(); } catch (er) { /* 그만 */ } }); { const sc = $('marketView'); if (sc) sc.scrollTop = 0; } break; }
       case 'rt-off': toast('매각물건명세서를 올려 분석하면 열립니다.', 'info'); break;
       case 'rt1-go': { const sc = document.querySelector('.rt1-rs'); const h = sc && [...sc.querySelectorAll('#appDetailMount .adp-card-head h2')].find((x) => x.textContent.trim().startsWith(v)); const card = h && h.closest('.adp-card'); if (card) sc.scrollTo({ top: card.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12, behavior: 'smooth' }); break; }   /* 왼쪽 메뉴 — 직접확인 카드로 굴러간다 */
