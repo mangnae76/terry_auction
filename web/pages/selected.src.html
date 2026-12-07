@@ -4258,6 +4258,7 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   body.f1-mk.f1-ctr #marketContent .adm-bar .adm-seg.adm-seg.kinds { height: auto !important; min-height: 0 !important; grid-auto-rows: 32px; }
   @media (max-width: 1699px) { body.f1-mk.f1-ctr #marketContent .adm-gunav-row { grid-auto-flow: row !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }   /* 가운데로 오며 좁아진 폭 — 요약 여섯 칸은 세 칸씩 두 줄 */
   body.f1-mk #f1Side { position: fixed; left: 12px; top: calc(var(--stick-top) + var(--gnb-h) + 12px); bottom: 12px; width: var(--f1sw); z-index: 5; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; border-radius: 12px; } body.f1-mk #f1Side::-webkit-scrollbar { width: 0; }
+  body.f1-mk #f1Side { pointer-events: none; } body.f1-mk #f1Side > * { pointer-events: auto; } body.f1-mk #f1Side > .f1-barslot { pointer-events: none; }   /* 조회 카드 자리 칸은 투명한 빈 칸 — 그 아래 깔린 조회 카드(단추 · 칩 · 고르는 칸)가 눌리게(안 눌리던 것, 2026-12-07) */
   body.f1-mk #f1Side > * { flex: 0 0 auto; } body.f1-mk #f1Side .f1-barslot[hidden] { display: none; }
   body.f1-mk #f1Head { left: calc(var(--f1sw) + 24px); border-left: 1px solid var(--line); }
   body.f1-mk #marketView { position: fixed; left: calc(var(--f1sw) + 24px); right: 0; top: calc(var(--stick-top) + var(--gnb-h) + 86px); bottom: 0; z-index: 1; overflow-x: auto; overflow-y: auto; background: var(--surface); border-left: 1px solid var(--line); padding: 0 24px 40px; }   /* 넓은 표(랭킹)는 옆으로 굴려 끝 칸까지 본다 */
