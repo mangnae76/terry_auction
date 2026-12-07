@@ -9146,7 +9146,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     let d = h.querySelector('.h1-dock'); if (!d) { d = document.createElement('span'); d.className = 'h1-dock'; h.appendChild(d); }
     const sm = $(S.route === 'register' ? 'saveMarkReg' : 'saveMark');
     const fld = S.route === 'item' && S.itemTab === 'field';   /* 현장조사 — 저장됨 대신 오른쪽 끝에 '임장경로' 단추(임장경로 판의 '현장조사' 단추와 짝, 2026-12-07 사용자) */
-    const html = `<nav class="crumbs h1-crumbs" aria-label="경로">${CRUMBS ? CRUMBS.innerHTML.replace(/ id="[^"]*"/g, '') : ''}</nav>${fld ? '<button type="button" class="ftp-gofield" data-act="trip-sw" data-v="route">임장경로</button>' : sm && !sm.hidden && sm.textContent ? `<span class="${sm.className} h1-save">${esc(sm.textContent)}</span>` : ''}`;
+    const pwc = S.route === 'postwin' ? pw1On().startsWith('c:') : null;   /* 낙찰이후 — 오른쪽 끝 단추로 절차별체크 ⇄ 진행절차를 오간다(2026-12-08 사용자 '임장경로 버튼처럼') */
+    const html = `<nav class="crumbs h1-crumbs" aria-label="경로">${CRUMBS ? CRUMBS.innerHTML.replace(/ id="[^"]*"/g, '') : ''}</nav>${pwc !== null ? (pwc ? '<button type="button" class="ftp-gofield" data-act="pw1-flow" data-v="진행절차">진행절차</button>' : `<button type="button" class="ftp-gofield" data-act="subtab" data-v="${PW1_CHAP[0][0]}">절차별체크</button>`) : fld ? '<button type="button" class="ftp-gofield" data-act="trip-sw" data-v="route">임장경로</button>' : sm && !sm.hidden && sm.textContent ? `<span class="${sm.className} h1-save">${esc(sm.textContent)}</span>` : ''}`;
     if (d.dataset.h !== html) { d.dataset.h = html; d.innerHTML = html; }
   }
   setInterval(() => { try { h1Dock(); } catch (e) { /* 그만 */ } }, 400);   /* 탭 전환처럼 다시 그리기를 거치지 않는 길도 따라가게 */
@@ -11748,7 +11749,9 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   /* 지금 켜진 줄 — 진행절차 묶음은 앱 화면의 박스 탭(감춰 둔 .pw-chaptabs)에서 읽는다 */
   const pw1On = () => { const t = S.pageTab.postwin; if (t !== 'flow') return PW1_CHAP.some(([k]) => k === t) ? `c:${t}` : `c:${subParent('postwin', t)}`; const b = document.querySelector('#appPageContent .pw-chaptabs button.on'); return `f:${b ? b.textContent.trim() : PW1_FLOW[0]}`; };
   /* 낙찰이후 — 진행절차 ~ 매물등록 · 절차별체크를 왼쪽 메뉴가 아니라 내용 위 상자 탭으로(2026-12-07 사용자). 절차별체크를 고르면 둘째 줄에 낙찰당일 ~ 세금 */
-  const pw1MenuHtml = () => { const on = pw1On(); const chap = on.startsWith('c:'); return `<nav class="cm-tabs" role="tablist" aria-label="낙찰이후">${PW1_FLOW.map((t) => `<button type="button" role="tab" class="${on === `f:${t}` ? 'on' : ''}" data-act="pw1-flow" data-v="${t}">${t}</button>`).join('')}<button type="button" role="tab" class="${chap ? 'on' : ''}" data-act="subtab" data-v="${PW1_CHAP[0][0]}">절차별체크</button></nav>${chap ? `<nav class="cm-tabs bt-2" role="tablist" aria-label="절차별체크">${PW1_CHAP.map(([k, t]) => `<button type="button" role="tab" class="${on === `c:${k}` ? 'on' : ''}" data-act="subtab" data-v="${k}">${t}</button>`).join('')}</nav>` : ''}`; };
+  const pw1MenuHtml = () => { const on = pw1On(); const chap = on.startsWith('c:');   /* 절차별체크는 탭이 아니라 제목 줄 단추 — 누르면 같은 자리의 탭 줄이 낙찰당일 ~ 세금으로 바뀐다(둘째 줄 없음, 2026-12-08 사용자 '씬이 바뀌는 느낌') */
+    return chap ? `<nav class="cm-tabs" role="tablist" aria-label="절차별체크">${PW1_CHAP.map(([k, t]) => `<button type="button" role="tab" class="${on === `c:${k}` ? 'on' : ''}" data-act="subtab" data-v="${k}">${t}</button>`).join('')}</nav>`
+      : `<nav class="cm-tabs" role="tablist" aria-label="낙찰이후">${PW1_FLOW.map((t) => `<button type="button" role="tab" class="${on === `f:${t}` ? 'on' : ''}" data-act="pw1-flow" data-v="${t}">${t}</button>`).join('')}</nav>`; };
   const pw1TopHtml = () => `<h1 class="rgx-h1">낙찰이후</h1><div class="rgx-h1 bt-row" id="pw1Menu">${pw1MenuHtml()}</div>`;
   function pw1Sw() { const m = $('pw1Menu'); if (!m) return; const h = pw1MenuHtml(); if (m.dataset.h !== h) { m.dataset.h = h; m.innerHTML = h; } }
   function pw1Place() { const h = document.querySelector('#appPageContent .pw-webhead .item-head'); if (h && h.offsetHeight) document.documentElement.style.setProperty('--pw1-hh', `${h.offsetHeight}px`); pw1Sw(); }
