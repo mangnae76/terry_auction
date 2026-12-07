@@ -464,6 +464,7 @@ export const mountAppPage = (el, key, tab, hooks = {}) => {
   });
   /* 앱 화면이 제 탭을 바꾸면(이름 눌러 마이페이지 등) 웹 하위 탭도 따라온다 */
   router.afterEach((to) => {
+    if (hooks.onPath) { try { hooks.onPath(to.path); } catch (e) { /* 그만 */ } }   /* 안쪽 화면(정보수정 · 휴지통 …)으로 들어갔는지 웹이 알게 — 큰 제목에 뒤로 가기 화살표(2026-12-07) */
     if (!hooks.onTab) return;
     if (to.path === home) hooks.onTab(String((to.query && to.query.tab) || ''));
     else if (tabOfPath[to.path]) hooks.onTab(tabOfPath[to.path]);
@@ -475,6 +476,7 @@ export const mountAppPage = (el, key, tab, hooks = {}) => {
   void router.push(go(tab));
   app.mount(el);
   const stop = () => app.unmount();
+  stop.home = () => { void router.push({ path: home }); };
   stop.setTab = (t) => {
     if (tabPaths[t]) { if (router.currentRoute.value.path !== tabPaths[t]) void router.push(go(t)); return; }
     if (router.currentRoute.value.path !== home) { void router.push({ path: home, query: { tab: t } }); return; }

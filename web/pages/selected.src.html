@@ -4222,6 +4222,14 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   /* 위 탭 꼴 — 참고 화면을 잰 값: 탭 줄 높이 40 · 탭 사이 40 · 아래 여백 10 · 밑줄 2 · 고른 탭 rgb(26,40,61) 700 / 나머지 rgb(161,161,170) 500. 글자는 우리 글꼴이 더 넓어 보이는 크기로 맞춰 16(참고 20) */
   body.f1-top { --f1w: min(1280px, calc(100vw - 160px)); --f1ml: calc(50vw - 24px - var(--f1w) / 2); }
   body.f1-top #f1Side { display: none !important; }
+  /* 마이페이지 아이콘 걷기(2026-12-07 사용자 '아이콘 다 없애도 돼') — 계정관리 카드 그림, 안쪽 화면 제목 앞 그림 */
+  body.f1-top #appPageContent .mpc-ico { display: none !important; }
+  body.f1-top .app-page[data-k="more"] :is(.trs-title, .agb-title, .cal-title, .ivp-title, .tr-title, .bil-title, .pay-title, .ph-title, .prf-title, .wd-title)::before { display: none !important; content: none !important; }
+  .f1-back { flex: 0 0 auto; align-self: center; width: 32px; height: 32px; margin: 0 -4px 0 -8px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--text); display: grid; place-items: center; cursor: pointer; } .f1-back[hidden] { display: none; } .f1-back:hover { background: var(--surface-2, #f4f4f5); } .f1-back svg { width: 22px; height: 22px; }
+  /* 휴지통 · 보관함 단추(2026-12-07 사용자) — 가로로 길게 늘이지 않고 알맞은 폭으로. 위 줄(전체선택 · 복원 · 완전삭제)은 왼쪽부터, 카드 안 단추는 오른쪽 끝에 */
+  #appPageContent .trs-shell:not(.app) .trs-bar-btn { flex: 0 0 auto !important; min-width: 96px !important; height: 34px !important; padding: 0 16px !important; font-size: 13px !important; }
+  #appPageContent .trs-shell:not(.app) .trs-card-actions { justify-content: flex-end; }
+  #appPageContent .trs-shell:not(.app) .trs-act { flex: 0 0 auto !important; min-width: 96px !important; height: 32px !important; padding: 0 16px !important; font-size: 13px !important; }
   /* 콘텐츠(2026-12-07 사용자 '그렇게 해') — 상자 하나만: 큰 제목과 겹치는 상자 안 제목 · 설명 줄을 걷고, 카드마다 있던 선도 뺀다 */
   body.f1-top #infoContent .info-head { display: none !important; }
   body.f1-top #infoContent .st-card { border-color: transparent !important; }
@@ -8721,10 +8729,12 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
      시장분석 — 손품조사 틀: 왼쪽 판(12 · 470)에 조회 카드(앱 화면의 조회 띠를 세로로) → 그 화면의 상자 목록 메뉴 → 시장분석 메뉴, 오른쪽 큰 제목 · 내용 */
   const F1 = {
     tools: { name: '경매도구', fixed: true, top: true, items: () => SUBTABS.tools.filter((x) => x[3] !== 'hide').map(([k, , t]) => [k, t, 'subtab']), cur: () => S.pageTab.tools },
-    more: { name: '마이페이지', fixed: true, top: true, items: () => SUBTABS.more.filter((x) => x[3] !== 'hide' || x[0] === S.pageTab.more).map(([k, , t]) => [k, t, 'subtab']), cur: () => S.pageTab.more },
+    more: { name: '마이페이지', fixed: true, top: true, items: () => SUBTABS.more.filter((x) => x[3] !== 'hide' || (!S.moreSub && x[0] === S.pageTab.more)).map(([k, , t]) => [k, t, S.moreSub && k === 'mypage' ? 'f1-back' : 'subtab']), cur: () => (S.moreSub ? 'mypage' : S.pageTab.more) },
     store: { name: '콘텐츠', fixed: true, top: true, items: () => STORE_TABS.filter(([, , f]) => f !== 'admin' || agIsAdmin()).map(([k, t, f]) => [k, t, 'store-tab', f === 'admin']), cur: () => (S.storeTab === 'manage' && !agIsAdmin() ? 'all' : S.storeTab) },
     market: { name: '시장분석', wide: true, items: () => SUBTABS.market.filter((x) => x[3] !== 'admin' || agIsAdmin()).map(([k, , t, f]) => [k, t, 'subtab', f === 'admin']), cur: () => S.marketTab },
   };
+  /* 마이페이지 계정관리에서 들어가는 안쪽 화면 — 큰 제목이 '← 이름'이 되고 화살표를 누르면 내정보로(2026-12-07 사용자). 위 탭은 '내정보'가 켜진 채 */
+  const MORE_SUB = { '/profile': '정보수정', '/payments': '결제관리', '/trial': '3일무료체험', '/notifications': '알림설정', '/archive': '보관함', '/trash': '휴지통', '/my-contents': '내콘텐츠', '/point-history': '포인트내역', '/withdraw': '회원탈퇴' };
   const f1Get = () => { try { return JSON.parse(localStorage.getItem('ta.web.f1') || '{}') || {}; } catch (e) { return {}; } };
   const f1On = (r) => !!F1[r] && innerWidth >= 1101 && (!!F1[r].fixed || !!f1Get()[r]);   /* fixed — 예전 화면을 지운 곳(경매도구, 2026-12-07 사용자): 늘 새 꼴, '○○1' · '예전 화면' 단추 없음 */
   const f1Btn = ([k, t, act, adm], cur) => `<button type="button" class="${cur === k ? 'on' : ''}" data-act="${act}" data-v="${k}"><span>${t}</span>${adm ? '<span class="adm-chip">운영</span>' : ''}</button>`;
@@ -8752,7 +8762,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     { const hh = $('son1Head'); if (hh && !son1 && !hh.hidden) hh.hidden = true; if (!son1 && B.classList.contains('son1-on') && r !== 'market') B.classList.remove('son1-on'); }
     B.classList.toggle('f1-on', on); B.classList.toggle('f1-doc', on && !cfg.wide); B.classList.toggle('f1-mk', on && !!cfg.wide); B.classList.toggle('f1-top', on && !!cfg.top); B.classList.toggle('f1-ctr', on && !!cfg.wide && S.marketTab === 'dong');
     let side = $('f1Side'); let head = $('f1Head');
-    if (!side) { side = document.createElement('aside'); side.id = 'f1Side'; side.setAttribute('aria-label', '메뉴'); B.appendChild(side); head = document.createElement('div'); head.id = 'f1Head'; head.innerHTML = '<h1 class="rgx-h1"><span id="f1Title"></span></h1>'; B.appendChild(head); }
+    if (!side) { side = document.createElement('aside'); side.id = 'f1Side'; side.setAttribute('aria-label', '메뉴'); B.appendChild(side); head = document.createElement('div'); head.id = 'f1Head'; head.innerHTML = '<h1 class="rgx-h1"><button type="button" class="f1-back" id="f1Back" data-act="f1-back" aria-label="뒤로" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg></button><span id="f1Title"></span></h1>'; B.appendChild(head); }
     side.hidden = !on || !!(cfg && cfg.top); head.hidden = !on;
     /* 예전 화면 — 탭 줄(콘텐츠는 화면 안 탭 줄) 끝에 '○○1' 들어가기 */
     if (cfg && !on && innerWidth >= 1101) { const host = r === 'store' ? document.querySelector('#infoContent .st-tabs') : (!$('subTabs').hidden ? $('subTabsIn') : null); if (host && !host.querySelector('.f1-go')) host.insertAdjacentHTML('beforeend', `<button type="button" class="${r === 'store' ? '' : 'subtab '}f1-go" data-act="f1-set" data-v="1">${cfg.name}1</button>`); }
@@ -8761,7 +8771,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       const h2 = plain ? document.querySelector('#infoContent .info-head h2') : null;
       if (h2) { let d = h2.querySelector('.h1-dock'); if (!d) { d = document.createElement('span'); d.className = 'h1-dock'; h2.appendChild(d); } const ch = `<nav class="crumbs h1-crumbs" aria-label="경로">${CRUMBS ? CRUMBS.innerHTML.replace(/ id="[^"]*"/g, '') : ''}</nav>`; if (d.dataset.h !== ch) { d.dataset.h = ch; d.innerHTML = ch; } } }
     if (!on) return;
-    const cur = cfg.cur(); const items = cfg.items(); const lab0 = (items.find((x) => x[0] === cur) || [])[1] || cfg.name; const label = lab0 === '전체' ? cfg.name : lab0;   /* '전체' 탭이면 화면 이름을 큰 제목으로 */
+    const cur = cfg.cur(); const items = cfg.items(); if (r !== 'more' && S.moreSub) S.moreSub = ''; const sub = r === 'more' && S.moreSub ? MORE_SUB[S.moreSub] : ''; const lab0 = sub || (items.find((x) => x[0] === cur) || [])[1] || cfg.name; const label = lab0 === '전체' ? cfg.name : lab0; { const bk = $('f1Back'); if (bk) bk.hidden = !sub; }   /* '전체' 탭이면 화면 이름을 큰 제목으로 */
     let html = '';
     if (cfg.wide && S.marketTab === 'son') html += '<section class="fin1-box son1-modebox"><div class="fin1-body"><div class="fin1-row"><span class="lab">대상</span><div class="son1-pills"><button type="button" class="l1f-opt" data-act="son1-mode" data-v="item">물건으로</button><button type="button" class="l1f-opt on" data-act="son1-mode" data-v="region">지역으로</button></div></div></div></section>';
     if (cfg.wide) { const secs = S.marketTab === 'dong' ? [] : f1Secs(); html += '<div class="f1-barslot" id="f1BarSlot"></div>'; if (secs.length) html += `<nav class="rgx-menu rt1-menu"><div class="rgx-mt">${esc(label)}</div>${secs.map((b, i) => `<button type="button" class="${b.classList.contains('on') || b.classList.contains('active') ? 'on' : ''}" data-act="f1-sec" data-v="${i}"><span>${esc(f1SecName(b))}</span></button>`).join('')}</nav>`; }
@@ -11412,6 +11422,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
        보이지 않는 앱으로 가서 탭을 눌러도 안 바뀐다 — 붙인 칸이 아직 화면에 있을 때만 잡는다 */
     const mountEl = $('appPageMount');
     const stop = T.mountAppPage(mountEl, key, tab, {
+      onPath: (p) => { const sub = key === 'more' && MORE_SUB[p] ? p : ''; if (S.moreSub !== sub) { S.moreSub = sub; try { f1Paint(); } catch (e) { /* 그만 */ } const sc = $('appPageView'); if (sc) sc.scrollTop = 0; } },
       /* 앱 화면이 제 탭을 바꾸면 웹 하위 탭도 따라간다 */
       onTab: (t) => { if (S.route !== key || !SUB_TAB_KEYS[key].includes(t) || S.pageTab[key] === t) return; S.pageTab[key] = t; writeHash(true); renderSubTabs(); },
       /* 앱 화면이 웹 메뉴 쪽 길을 부르면 웹이 받는다 */
@@ -13020,6 +13031,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'pf1-go': { const sc = document.querySelector('.rt1-rs'); const h = pf1Heads()[Number(v)]; const box = h && (h.closest('.bida-card, .bida-auto') || h); const st = sc && [...sc.querySelectorAll('.adp-profit-sticky, .bida-sum')].reduce((a, e) => a + e.offsetHeight, 0); if (box) sc.scrollTo({ top: box.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - (st || 0) - 8, behavior: 'smooth' }); break; }   /* 수익분석 왼쪽 메뉴 — 붙박이 띠 아래로 그 상자가 오게 */
       case 'f1-set': { const m = f1Get(); if (v === '1') m[S.route] = 1; else delete m[S.route]; try { localStorage.setItem('ta.web.f1', JSON.stringify(m)); } catch (er) { /* 이 창에서만 */ } { const sd = $('f1Side'); if (sd) sd.dataset.h = ''; } render(); requestAnimationFrame(() => { try { h1Dock(); window.dispatchEvent(new Event('resize')); } catch (er) { /* 그만 */ } }); break; }   /* 새 꼴 '1' 켜기 · 끄기 */
       case 'son1-mode': { try { localStorage.setItem('ta.web.son1Mode', v === 'region' ? 'region' : 'item'); } catch (er) { /* 이 창에서만 */ } closeAppMarket(); $('marketContent').innerHTML = ''; { const sd = $('f1Side'); if (sd) sd.dataset.h = ''; } renderMarket(); requestAnimationFrame(() => { try { h1Dock(); } catch (er) { /* 그만 */ } }); break; }   /* 시세분석1 대상 — 물건으로(손품조사 지도 화면) · 지역으로(지역 조회 화면) */
+      case 'f1-back': { S.moreSub = ''; S.pageTab.more = 'mypage'; writeHash(true); try { renderSubTabs(); syncCrumb(); } catch (er) { /* 그만 */ } try { if (pageUnmount && pageUnmount.home) pageUnmount.home(); } catch (er) { /* 그만 */ } requestAnimationFrame(() => { try { f1Paint(); } catch (er) { /* 그만 */ } }); break; }   /* 안쪽 화면 → 내정보 */
       case 'f1-sec': { const b = f1Secs()[Number(v)]; if (b) b.click(); requestAnimationFrame(() => { try { f1Paint(); } catch (er) { /* 그만 */ } }); { const sc = $('marketView'); if (sc) sc.scrollTop = 0; } break; }
       case 'rt-off': toast('매각물건명세서를 올려 분석하면 열립니다.', 'info'); break;
       case 'rt1-go': { const sc = document.querySelector('.rt1-rs'); const h = sc && [...sc.querySelectorAll('#appDetailMount .adp-card-head h2')].find((x) => x.textContent.trim().startsWith(v)); const card = h && h.closest('.adp-card'); if (card) sc.scrollTo({ top: card.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12, behavior: 'smooth' }); break; }   /* 왼쪽 메뉴 — 직접확인 카드로 굴러간다 */
