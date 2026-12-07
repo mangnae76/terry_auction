@@ -6218,13 +6218,13 @@ span.cal-day.has { cursor: help; }
       <a class="g-menu m2p" href="#/list" data-act="go-profit" id="navProfit">수익분석</a>
       <a class="g-menu m2b" href="#/list" data-act="go-bid" id="navBid">기일입찰</a>
       <a class="g-menu m3c" href="#/postwin" data-act="go-postwin" id="navPostwin">낙찰이후</a>
-      <a class="g-menu m3f" href="#/finance" data-act="go-finance" id="navFinance">자금관리</a>
       <!-- 메뉴 두 묶음(2026-11-03) — 경매 진행(물건등록 ~ 자금관리)은 '›'로 잇고, 세로선 뒤 도구 · 콘텐츠는 아이콘 + 옅은 글. 표시는 placeNavMarks 가 메뉴 사이 한가운데에 놓는다 -->
       <span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-div" aria-hidden="true"></span>
       <a class="g-menu tool mk-x" href="#/market/dong" data-act="go-market" data-name="거래분석" data-k="dong" id="navMkDong">거래분석</a>
       <a class="g-menu tool mk-x" href="#/market/son" data-act="go-market" data-name="매도가분석" data-k="son" id="navMkSon">매도가분석</a>
       <a class="g-menu tool mk-x" href="#/market/rank" data-act="go-market" data-name="랭킹분석" data-k="rank" id="navMkRank" hidden>랭킹분석</a>   <!-- 실거래분석과 합쳤다(2026-12-07) — 주소(#/market/rank)는 살려 둔다 -->
       <a class="g-menu tool mk-x adm" href="#/market/sale" data-act="go-market" data-name="매각분석" data-k="sale" id="navMkSale" hidden>매각분석</a>
+      <a class="g-menu tool mk-x" href="#/finance" data-act="go-finance" id="navFinance">자금관리</a>   <!-- 단계 줄에서 오른쪽 도구 묶음으로(2026-12-08 사용자) — 물건 하나가 아니라 전체를 보는 화면 -->
       <a class="g-menu m3 tool" href="#/market" data-act="go-market" id="navMarket" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>시장분석</a>
       <a class="g-menu m4t tool" href="#/tools" data-act="go-tools" id="navTools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20"/></svg>경매도구</a>
       <a class="g-menu m4s tool" href="#/store" data-act="go-store" id="navStore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg>콘텐츠</a>
@@ -12854,19 +12854,20 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     alignSubTabs();
     const box = document.querySelector('.gnb-in'); if (!box) return;
     const MK_IDS = ['navMkDong', 'navMkSon', 'navMkRank', 'navMkSale'];   /* MyAgent · 공공데이터는 위 작은 줄 '운영' 오른쪽으로(2026-12-07 사용자) */ const mkLeft = MK_IDS.find((id) => { const e = document.getElementById(id); return e && !e.hidden; }) || 'navTools';   /* 도구 메뉴 가운데 맨 왼쪽 것 — 세로선 · 단계 메뉴 간격의 기준 */
-    const ids = ['navReg', 'navWatch', 'navRights', 'navSon', 'navTrip', 'navProfit', 'navBid', 'navPostwin', 'navFinance', mkLeft];
+    const ids = ['navReg', 'navWatch', 'navRights', 'navSon', 'navTrip', 'navProfit', 'navBid', 'navPostwin', mkLeft];   /* 단계 메뉴 여덟 — 자금관리는 오른쪽 묶음으로 */
     document.documentElement.style.setProperty('--gnb-x', `${Math.round(box.getBoundingClientRect().left)}px`);   /* 머리띠 안쪽 틀이 화면 왼쪽에서 떨어진 만큼 — 로고 · 단계 메뉴를 화면 왼쪽 끝 기준으로 놓는다 */
     const el = ids.map((id) => document.getElementById(id));
     { const gr = box.querySelector('.g-right'), gnb0 = document.querySelector('.gnb'), mg = document.querySelector('.g-mega');   /* 오른쪽 묶음(시장분석 ~ 로그아웃 · 위 작은 줄)은 화면 오른쪽 끝 44 에 맞춘다 — 로고가 왼쪽 44 인 것과 짝(2026-12-07 사용자) */
       if (gr && gnb0) { const cur = parseFloat(gnb0.style.getPropertyValue('--gnb-rs')) || 0; const d = innerWidth >= 1280 && gr.offsetParent ? Math.round(document.documentElement.clientWidth - 44 - (gr.getBoundingClientRect().right - cur)) : 0; [gnb0, mg].forEach((x) => x && x.style.setProperty('--gnb-rs', `${d}px`));
         /* 도구 메뉴(시장분석 ~ 마이페이지)는 로그아웃 묶음 왼쪽에서부터 차례로 — 비율 자리(%)는 화면 폭마다 달라 겹친다 */
-        const tools = ['navMore', 'navStore', 'navTools', ...MK_IDS.slice().reverse()].map((id) => document.getElementById(id)).filter((t) => t && !t.hidden); const cols = ['m5', 'm4s', 'm4t'];
+        const COL_OF = { navMore: 'm5', navStore: 'm4s', navTools: 'm4t', navFinance: 'm3f' }; const tools = ['navMore', 'navStore', 'navTools', 'navFinance', ...MK_IDS.slice().reverse()].map((id) => document.getElementById(id)).filter((t) => t && !t.hidden); const cols = tools.map((t) => COL_OF[t.id] || '');   /* 펼침 칸은 메뉴 id 로 짝짓는다 — 숨긴 메뉴가 있으면 차례로 짝지은 칸이 밀렸다 */
         if (innerWidth >= 1280 && gr.offsetParent && tools.every((t) => t && t.offsetParent)) { const bl = box.getBoundingClientRect().left; const gap = innerWidth >= 1900 ? 24 : innerWidth >= 1680 ? 14 : innerWidth >= 1500 ? 9 : 6; let x = document.documentElement.clientWidth - 44 - gr.offsetWidth - (innerWidth >= 1600 ? 36 : innerWidth >= 1400 ? 20 : 14);
           tools.forEach((t, i) => { const l = x - t.offsetWidth; t.style.left = `${Math.round(l - bl)}px`; const c = cols[i] ? document.querySelector(`#gMegaIn > .g-col.${cols[i]}`) : null; if (c) c.style.left = `${Math.round(l - bl)}px`; x = l - gap; }); }
         else tools.forEach((t, i) => { if (t) t.style.left = ''; const c = cols[i] ? document.querySelector(`#gMegaIn > .g-col.${cols[i]}`) : null; if (c) c.style.left = ''; }); } }
-    { const mk = document.getElementById(mkLeft), last = document.getElementById('navFinance'), gnb = document.querySelector('.gnb');   /* 한 칸 폭 — 마지막 단계 메뉴가 시장분석 앞 36쯤에서 끝나게(메뉴 아홉, 2026-12-06) */
-      if (mk && last && gnb && innerWidth >= 1280 && mk.offsetParent) { const g = Math.max(40, Math.min(100, (mk.getBoundingClientRect().left - 26 - last.offsetWidth - 188) / 8)); [gnb, document.querySelector('.g-mega')].forEach((x) => x && x.style.setProperty('--gst', `${g.toFixed(1)}px`)); } else [gnb, document.querySelector('.g-mega')].forEach((x) => x && x.style.removeProperty('--gst')); }
-    const marks = [...box.querySelectorAll('.g-arr'), box.querySelector('.g-div')];
+    { const mk = document.getElementById(mkLeft), last = document.getElementById('navPostwin'), gnb = document.querySelector('.gnb');   /* 한 칸 폭 — 마지막 단계 메뉴가 시장분석 앞 36쯤에서 끝나게(메뉴 아홉, 2026-12-06) */
+      if (mk && last && gnb && innerWidth >= 1280 && mk.offsetParent) { const g = Math.max(40, Math.min(100, (mk.getBoundingClientRect().left - 26 - last.offsetWidth - 188) / 7));   /* 단계 메뉴 여덟 = 틈 일곱 */ [gnb, document.querySelector('.g-mega')].forEach((x) => x && x.style.setProperty('--gst', `${g.toFixed(1)}px`)); } else [gnb, document.querySelector('.g-mega')].forEach((x) => x && x.style.removeProperty('--gst')); }
+    const arrs = [...box.querySelectorAll('.g-arr')]; const nArr = ids.length - 2; arrs.slice(nArr).forEach((a) => a.classList.remove('on'));   /* 남는 꺾쇠는 숨긴다 */
+    const marks = [...arrs.slice(0, nArr), box.querySelector('.g-div')];
     /* 글꼴이 다 받아지기 전엔 숨긴다 — 기본 글꼴 자리에 그렸다가 글꼴이 바뀌면 옮겨져 깜빡였다 */
     const fontsOk = navFontLate || !document.fonts || document.fonts.check('600 16px "Noto Sans KR"', '물건등록');   /* 메뉴 글꼴이 실제로 받아졌을 때(못 받으면 3초 뒤엔 그냥 보인다) */
     const shown = fontsOk && el.every((e) => e && e.offsetParent);
