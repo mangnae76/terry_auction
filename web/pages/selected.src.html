@@ -1931,7 +1931,7 @@ html.embed-on { --gnb-h: 0px; } html.embed-on :is(.gnb, .g-mega, #gMega, .h1-doc
 /* 띠 오른쪽 끝 — 물건카드 · 낙찰목록 알약. 높이는 옆 알약과 같은 26 */
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .stg-band > :is(.sx-pickanchor, .pw-pickanchor) { margin-left: auto; position: relative; display: inline-flex; }
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .stg-band :is(.sx-pickbtn, .pw-pickbtn) { box-sizing: border-box; height: 26px !important; min-height: 0 !important; padding: 0 12px !important; font-size: 13px !important; line-height: 24px; border-radius: 13px !important; background: #fff; }
-:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .stg-band :is(.sx-objlist, .pw-objlist) { right: -90px; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .stg-band :is(.sx-objlist, .pw-objlist) { right: -13px; width: 470px; max-width: none; box-sizing: border-box; }   /* 펼친 목록은 사건 카드와 같은 폭 · 같은 자리(2026-12-08 사용자) */
 .stg-pill { box-sizing: border-box; height: 26px; padding: 0 12px; border: 1px solid #dfe4ec; border-radius: 13px; background: #fff; color: #374151; font: inherit; font-size: 13px; font-weight: 400; line-height: 24px; white-space: nowrap; cursor: pointer; }
 .stg-pill.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; } .stg-pill.done { border-color: #15803d; background: #e8f7ee; color: #15803d; font-weight: 700; }
 .stg-pill:disabled { color: #b3bbc9; cursor: default; } .stg-pill.mark { cursor: default; display: inline-block; }
@@ -1939,12 +1939,12 @@ html.embed-on { --gnb-h: 0px; } html.embed-on :is(.gnb, .g-mega, #gMega, .h1-doc
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .stg-band { display: flex; align-items: center; gap: 6px; order: 20; flex: 0 0 calc(100% + 24px); box-sizing: border-box; margin: 6px -12px -10px; padding: 7px 12px; background: #f6f8fb; border-top: 1px solid #e3e8f0; border-radius: 0 0 11px 11px; }
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stage { display: none !important; }   /* 단계 칩(낙찰 ▾)은 띠로 바꿨다 */
 /* 물건목록 카드 */
-.card.l1c .stg-band { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #e3e8f0; }
+.card.l1c .stg-band { display: flex; align-items: center; gap: 6px; margin-top: 7px; padding-top: 7px; border-top: 1px solid #e3e8f0; }
 .ih-photo { display: none; }   /* 사진 칩 — 손품조사1 고정카드에서도 뺌(2026-12-04 사용자 '사진 아이콘 ×1 지워', 사진은 상세 판 위 사진 칸에) */
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) :is(.ih-dlab, .ih-yr) { display: none; }
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) :is(.ih-title, .ih-court) { order: -2; } :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stars { order: -1; margin-left: -9px; }   /* 별은 맨 윗줄 보관함 앞으로 — 주소 줄을 가리지 않게(2026-12-08 사용자) */
 body.post1-on #appPageContent .pw-webhead .stg-band .pw-pickbtn { height: 26px !important; padding: 0 12px !important; font-size: 13px !important; border-radius: 13px !important; }
-body.post1-on .pw-webhead .stg-band .pw-objlist { left: auto !important; right: -90px !important; width: 520px !important; max-width: calc(100vw - 32px); }   /* 좁은 카드 — '12.15(화) D-12' 만(시안) */
+body.post1-on .pw-webhead .stg-band .pw-objlist { left: auto !important; right: -13px !important; width: 470px !important; max-width: none; box-sizing: border-box; }   /* 좁은 카드 — '12.15(화) D-12' 만(시안) */
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-court em { color: #2b6df3; font-weight: 800; }
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stage { height: 24px !important; width: auto !important; min-width: 0; padding: 0 20px 0 9px !important; font-size: 12px !important; border-width: 1px !important; border-radius: 12px !important; }
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stage .caret { right: 7px; font-size: 9px; }
@@ -4133,7 +4133,8 @@ body.list1-on .list-lead { display: none; } body.list1-on #content { padding: 0;
 /* 필터 상자 — 카드 판 폭(470) 하나, 손품조사1 필터와 같은 꼴. 예전 띠는 감추고(고르기 줄만 물건정보 칸 위에 뜬다) */
 body.list1-on #toolbarShell { display: none; }   /* 예전 띠는 통째로 감춘다 — 쓰는 것(검색 · 기일 · 도구 · 고르기 줄)은 필터 상자로 옮겨 담는다 */
 .l1f > .pickbar { margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0 0 12px 12px; }
-.l1f > .pickbar :is(.msg, button) { white-space: nowrap; } .l1f > .pickbar .msg { flex: 0 0 72px; }   /* 한 줄 — 건수가 늘어도 줄이 바뀌어 덜컹거리지 않게(2026-12-08 사용자) */
+.l1f > .pickbar :is(.msg, button) { white-space: nowrap; } .l1f > .pickbar .msg { flex: 0 0 72px; } .l1f > .pickbar [data-act="pick-archive"] { flex: 0 0 104px; }   /* '보관함 (100)'까지 들어갈 폭을 처음부터 — 고르면 넓어져 덜컹거리던 것 */
+.l1x-l .c-acts [data-tip]::after { bottom: auto; top: calc(100% + 7px); }   /* 카드 단추 툴팁은 아래로 — 맨 위 카드에서 판 위쪽(필터 상자 밑)에 잘리던 것 */   /* 한 줄 — 건수가 늘어도 줄이 바뀌어 덜컹거리지 않게(2026-12-08 사용자) */
 /* 보관함 · 휴지통 상자 — 단추 밑이 아니라 물건목록 상자 폭에 딱 맞춰(왼쪽 화면 밖으로 잘리던 것) */
 .l1f :is(.pop-root, #tbTools, #l1fView) { position: static; } .l1f .pop.bin { left: -1px; right: -1px; width: auto; max-width: none; }
 body.list1-on #toolbarShell > .wrap { max-width: none; width: auto; padding: 0; margin: 0; } body.list1-on #toolbarShell .toolbar, body.list1-on #toolbarShell #chips { display: none; }
@@ -7248,7 +7249,7 @@ span.cal-day.has { cursor: help; }
     const f = L1.flt || '';
     const chip = (k, txt, mod, attrs) => `<button type="button" class="l1f-chip ${f === k ? 'sel' : ''}" ${attrs || `data-act="l1-chip" data-v="${k}" aria-expanded="${f === k}"`}><span>${txt}${mod ? '<i class="l1f-dot" aria-label="조건 걸림"></i>' : ''}</span></button>`;
     $('l1fChips').innerHTML = chip('stage', `${esc(st.label)}<small class="num">${(c[st.key] || 0).toLocaleString('ko-KR')}</small>`, S.stage !== 'all')
-      + chip('type', type ? esc(type.label) : '종류', !!S.type)
+      + chip('type', type ? esc(type.label) : '유형', !!S.type)
       + chip('court', S.court ? esc(shortCourt(S.court)) : '법원', !!S.court)
       + chip('q', '<svg class="l1f-qi" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>검색', !!S.q)
       + `<button type="button" class="l1f-fic ${f ? 'on' : ''}" data-act="l1-ftoggle" aria-label="${f ? '필터 닫기' : '필터 열기'}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2.4" fill="var(--surface)"/><circle cx="16" cy="12" r="2.4" fill="var(--surface)"/><circle cx="10" cy="18" r="2.4" fill="var(--surface)"/></svg></button>`;
