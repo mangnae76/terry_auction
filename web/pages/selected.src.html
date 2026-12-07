@@ -4272,6 +4272,12 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   body.f1-top #f1Head { height: 127px; }
   #f1Tabs > button.on { font-weight: 700; color: rgb(26, 40, 61); border-bottom-color: rgb(26, 40, 61); }
   #f1Tabs > button:hover { color: rgb(26, 40, 61); }
+  .pg-tabs { display: flex; flex-wrap: nowrap; gap: 40px; height: 40px; box-sizing: content-box; border-bottom: 1px solid var(--line); margin: 0 0 12px !important; }
+  .pg-tabs > button { flex: 0 0 auto; height: 40px; padding: 0 0 10px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; font: inherit; font-size: 16px; line-height: 28px; font-weight: 500; color: rgb(161, 161, 170); white-space: nowrap; cursor: pointer; box-sizing: border-box; }
+  .pg-tabs > button > span { display: inline-flex; flex-direction: column; } .pg-tabs > button > span::after { content: attr(data-t); height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
+  .pg-tabs > button.on { font-weight: 700; color: rgb(26, 40, 61); border-bottom-color: rgb(26, 40, 61); } .pg-tabs > button:hover { color: rgb(26, 40, 61); } .pg-tabs > button.off { color: #cbd0d9; cursor: default; }
+  :root[data-theme="dark"] .pg-tabs > button.on, :root[data-theme="dark"] .pg-tabs > button:hover { color: var(--text); border-bottom-color: var(--text); }
+  .rgx.nomenu .rgx-r { left: 0; } .rgx.nomenu .rgx-r > .rgx-c { margin: 0 auto !important; width: min(1280px, calc(100vw - 48px)); }
   :root[data-theme="dark"] #f1Tabs > button.on, :root[data-theme="dark"] #f1Tabs > button:hover { color: var(--text); border-bottom-color: var(--text); }
   :root[data-theme="dark"] #f1Tabs > button:not(.on):not(:hover) { border-bottom-color: transparent; }
   /* 중개업체(2026-12-07 사용자) — 문서 꼴에서는 대출상담사처럼 목록 상자 하나, [지도보기]를 켜면 왼쪽 메뉴 옆부터 지도 + 목록 판(예전 화면은 그대로 늘 지도) */
@@ -7951,13 +7957,11 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const rMenu = R.rMenu === 'manual' ? 'manual' : 'auto';
     $('regContent').innerHTML = `
       <!-- 물건등록 — 왼쪽 등록 방법(자동등록 · 직접입력), 오른쪽 올린 파일 표(2026-12-06 시안 · 안내 두 줄은 뺐다) -->
-      <div class="rgx">
+      <div class="rgx nomenu">
       <!-- 왼쪽은 큰 메뉴(물건등록 ~ 자금관리) — 참고한 화면처럼 길게. 가운데는 큰 제목 '물건등록' + 탭(자동등록 · 직접입력) + 고른 내용 + AI 자동 파싱 -->
-      <nav class="rgx-l rgx-menu" aria-label="메뉴">
-        <div class="rgx-mt">물건등록</div>${[['auto', '자동등록'], ['manual', '직접입력']].map(([k, t]) => `<button type="button" class="${rMenu === k ? 'on' : ''}"${rMenu === k ? ' aria-current="page"' : ''} data-act="rg-menu" data-v="${k}"><span>${t}</span></button>`).join('')}   <!-- 왼쪽은 이 화면의 메뉴만(2026-12-07 사용자 — 물건목록 · 임장경로 · 낙찰이후 · 자금관리는 위 머리띠에 있다) -->
-      </nav>
       <div class="rgx-r"><div class="rgx-c">
       <h1 class="rgx-h1">물건등록</h1>
+      <nav class="pg-tabs" aria-label="등록 방법">${[['auto', '자동등록'], ['manual', '직접입력']].map(([k, t]) => `<button type="button" class="${rMenu === k ? 'on' : ''}"${rMenu === k ? ' aria-current="page"' : ''} data-act="rg-menu" data-v="${k}"><span data-t="${t}">${t}</span></button>`).join('')}</nav>   <!-- 왼쪽 메뉴는 뺐다(2026-12-08 사용자) — 등록 방법은 제목 아래 글자 탭 -->
       ${rMenu === 'auto' ? autoBox : `
       <!-- 직접입력 — 제목은 상자 안. 제목 줄을 누르면 칸이 펼쳐진다 -->
       <section class="rg-results manual ${true ? '' : 'folded'}" id="rgSecManual">
@@ -11954,7 +11958,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const rt1MenuHtml = () => { const has = !RTS.on && !!rtAiOf(); const cur = has ? (['guide', 'sum', 'rights', 'todo', 'docs'].includes(rtTab) ? rtTab : 'sum') : (rtTab === 'docs' ? 'docs' : 'guide');
     /* 늘 다섯 줄 — 분석 전엔 요약 · 권리·세입자 · 확인할일이 회색(없애지 않는다), 분석하면 켜진다. 안내는 늘 맨 위(2026-12-07 사용자) */
     const tabs = [['guide', '안내', false], ['sum', '요약', !has], ['rights', '권리·세입자', !has], ['todo', '확인할일', !has], ['docs', '필수서류', false]];
-    return `<nav class="rgx-menu rt1-menu" aria-label="권리분석"><div class="rgx-mt">권리분석 결과</div>${tabs.map(([k, t, off]) => (off ? `<button type="button" class="off" aria-disabled="true" data-act="rt-off"><span>${t}</span></button>` : `<button type="button" class="${cur === k ? 'on' : ''}" data-act="rt-tab" data-v="${k}"><span>${t}</span></button>`)).join('')}<div class="rgx-mt">직접확인</div>${[['권리분석', '권리분석 직접확인'], ['건물등기', '건물등기 보기'], ['임차인현황', '임차인현황 보기']].map(([k, t]) => `<button type="button" data-act="rt1-go" data-v="${k}"><span>${t}</span></button>`).join('')}</nav>`; };
+    return `<nav class="pg-tabs" aria-label="권리분석 결과">${tabs.map(([k, t, off]) => (off ? `<button type="button" class="off" aria-disabled="true" data-act="rt-off"><span data-t="${t}">${t}</span></button>` : `<button type="button" class="${cur === k ? 'on' : ''}" data-act="rt-tab" data-v="${k}"><span data-t="${t}">${t}</span></button>`)).join('')}</nav>`; };
   function rt1MenuPaint() { const m = $('rt1Menu'); if (!m) return; const h = rt1MenuHtml(); if (m.dataset.h !== h) { m.dataset.h = h; m.innerHTML = h; } }
   const rtDocsOf = (el) => [...el.querySelectorAll('.adp-docs .adp-doc')];
   function rtPaint(el) {
@@ -12114,7 +12118,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       /* 현장조사 — 왼쪽 위에 [임장경로 | 현장조사] 전환, 그 아래 사건 카드(규격), 오른쪽에 현장 카드들(시안 구성) */
       const sw = '';   /* 전환 단추는 메뉴 목록으로(2026-12-07 사용자) — 사건 카드 아래 */
       box.innerHTML = `<div class="rt1 ${tab === 'field' ? 'fd1' : tab === 'profit' ? 'pf1' : ''}">${sw}
-        ${tab === 'rights' ? `<aside class="rt1-l" aria-label="권리분석 메뉴"><div class="rt1-ls" id="rt1Menu">${rt1MenuHtml()}</div></aside>` : tab === 'profit' ? `<aside class="rt1-l" aria-label="수익분석 메뉴"><div class="rt1-ls"><nav class="rgx-menu rt1-menu" id="pf1Menu" aria-label="수익분석"><div class="rgx-mt">수익분석</div></nav></div></aside>` : tab === 'field' ? `<aside class="rt1-l" aria-label="현장조사 메뉴"><div class="rt1-ls"><nav class="rgx-menu rt1-menu" aria-label="현장조사"><div class="rgx-mt">현장조사</div>${['현장사진', '탐문', '부동산 현장 상담'].map((t) => `<button type="button" data-act="fd1-go" data-v="${t}"><span>${t}</span></button>`).join('')}</nav></div></aside>` : ''}<div class="rt1-r"><div class="rt1-rs"><div class="rt1-c"><h1 class="rgx-h1">${tab === 'field' ? '현장조사' : tab === 'profit' ? '수익분석' : '권리분석'}</h1>${tab === 'rights' ? rtTopHtml() : ''}<div class="app-detail tab-${tab}" id="appDetailMount"></div>${tab === 'field' ? '<div class="fld-next"><button type="button" data-act="subtab" data-v="profit">임장조사 후 수익분석 다시쓰기 →</button></div>' : ''}</div></div></div>
+        ${tab === 'rights' || tab === 'profit' ? `<aside class="rt1-l" aria-hidden="true"><div class="rt1-ls"></div></aside>` : tab === 'field' ? `<aside class="rt1-l" aria-hidden="true"><div class="rt1-ls"></div></aside>` : ''}<div class="rt1-r"><div class="rt1-rs"><div class="rt1-c"><h1 class="rgx-h1">${tab === 'field' ? '현장조사' : tab === 'profit' ? '수익분석' : '권리분석'}</h1>${tab === 'rights' ? `<div id="rt1Menu">${rt1MenuHtml()}</div>${rtTopHtml()}` : ''}<div class="app-detail tab-${tab}" id="appDetailMount"></div>${tab === 'field' ? '<div class="fld-next"><button type="button" data-act="subtab" data-v="profit">임장조사 후 수익분석 다시쓰기 →</button></div>' : ''}</div></div></div>
       </div>`;
       rt1Place(); requestAnimationFrame(rt1Place); setTimeout(rt1Place, 400);
       box.querySelectorAll('.rt1-ls, .rt1-rs').forEach((el) => { let t = 0; el.addEventListener('scroll', () => { el.classList.add('is-scroll'); clearTimeout(t); t = setTimeout(() => el.classList.remove('is-scroll'), 800); }, { passive: true }); });
@@ -12301,7 +12305,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const kpi = (cls, k, b, s) => `<div class="bd-kpi ${cls}"><span class="k">${k}</span><b>${b}</b><span class="s">${s}</span></div>`;
     /* 새 꼴(2026-12-06 시안) — 사건 카드(규격) 아래 왼쪽 판에 입찰유형, 오른쪽 가운데에 카드들. 누르기는 바깥 틀(.bd-wrap)이 한꺼번에 받는다 */
     const types = `<div class="bd-types" role="radiogroup" aria-label="입찰 유형">${BID_TYPES.map(([k, n]) => `<button type="button" role="radio" aria-checked="${k === t}" class="${k === t ? 'on' : ''}" data-bdt="${k}">${n}</button>`).join('')}</div>`;
-    box.innerHTML = `<div class="rt1 bd1 bd-wrap"><aside class="rt1-l" aria-label="기일입찰 메뉴"><div class="rt1-ls"><section class="rt1-box"><h3>입찰유형</h3>${types}</section><nav class="rgx-menu rt1-menu" aria-label="기일입찰"><div class="rgx-mt">기일입찰</div>${['이 물건 입찰', '서류 작성', '인쇄', '튜토리얼 바로가기'].map((t) => `<button type="button" data-act="bd1-go" data-v="${t}"><span>${t}</span></button>`).join('')}</nav></div></aside><div class="rt1-r"><div class="rt1-rs"><div class="rt1-c"><h1 class="rgx-h1">기일입찰</h1><div class="bd-cards">
+    box.innerHTML = `<div class="rt1 bd1 bd-wrap"><aside class="rt1-l" aria-label="기일입찰 메뉴"><div class="rt1-ls"><section class="rt1-box"><h3>입찰유형</h3>${types}</section></div></aside><div class="rt1-r"><div class="rt1-rs"><div class="rt1-c"><h1 class="rgx-h1">기일입찰</h1><div class="bd-cards">
       ${itCard('gavel', '이 물건 입찰', `
         <div class="bd-hero">
           ${kpi('', '매각기일 · 법원', esc(dateTxt), esc([v.courtFull, a.courtDept].filter(Boolean).join(' · ') || '-'))}
