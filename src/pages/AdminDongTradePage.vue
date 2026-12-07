@@ -1656,7 +1656,9 @@ const downloadCsv = () => {
         <label v-if="webEmbed && !props.rankMode" class="adm-f">
           <small>층</small>
           <div class="adm-seg">
-            <button v-for="o in ([[0, '전체'], [1, '1층'], [2, '2층'], [3, '3층'], [4, '4층'], [5, '5층 이상']] as const)" :key="o[0]" type="button" :class="['adm-seg-btn', { on: fltFloorPick === o[0] }]" @click="fltFloorPick = o[0]">{{ o[1] }}</button>
+            <!-- 손품조사 층 필터와 같은 꼴 — 전체 + 층 고르기 내림 목록(1~4층 · 5층 이상). '같은층'은 기준 물건이 있어야 해 지역 조회에는 없다 -->
+            <button type="button" :class="['adm-seg-btn', { on: fltFloorPick === 0 }]" @click="fltFloorPick = 0">전체</button>
+            <select :class="['adm-fsel', { on: fltFloorPick > 0 }]" :value="fltFloorPick || ''" aria-label="층 고르기" @change="fltFloorPick = Number(($event.target as HTMLSelectElement).value) || 0"><option value="">층 선택</option><option v-for="n in [1, 2, 3, 4]" :key="n" :value="n">{{ n }}층</option><option :value="5">5층 이상</option></select>
           </div>
         </label>
         <!-- 웹 — 엑셀 내려받기는 뺐다 (매매 · 전세 · 기간이 들어오며 고르는 줄이 좁아서) -->
