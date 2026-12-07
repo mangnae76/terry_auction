@@ -11,6 +11,7 @@ import { useAuthStore } from '../stores/authStore';
 import { REGION_GROUPS, districtsOf, type DistrictOption } from '../services/regionCodes';
 import { fetchDongTradeDetails, fetchDongTradeStats, tradeWindowOf, type DongTradeDetailRow } from '../services/publicDataApi';
 import { openNaverSpot, openPlanetSpot } from '../services/naverListing';
+import { readyTradeSidos } from '../services/jobStatus';
 import { bundleFacts, getBuildingFacts } from '../services/buildingFacts';
 import { dongsOfSgg } from '../services/zoning';
 import { loadUserPrefs, saveUserPrefs } from '../services/userPrefsRepository';
@@ -618,7 +619,7 @@ const restoreRankLast = async () => {
   if (q.deal) dealKind.value = q.deal;
   await nextTick();
   restoring = false;
-  if (RANK_READY_SIDO.includes(q.sido)) runRankTop();
+  if (readySido.value.includes(q.sido)) runRankTop();
   if (districtCode.value) await load(); else runMapAll();
 };
 onMounted(async () => {
@@ -686,7 +687,7 @@ const loadRank = async () => {
   if (key === rankKey) return;
   rankKey = key; rankErr.value = ''; rankNoData.value = '';
   // 받아 둔 시도만 — 다른 시도는 국토부에 새로 받지 않고 안내만(2026-12-01 사용자 '안 나오는 데는 받지 마')
-  if (listView.value === 'top' && !RANK_READY_SIDO.includes(scope.parts[0]?.sido ?? '')) { rankRows.value = []; rankNoData.value = `${scope.parts[0]?.sido ?? ''} 실거래 자료가 아직 없습니다 — 받아 둔 지역(서울 · 인천 · 경기)만 나옵니다`; return; }
+  if (listView.value === 'top' && !readySido.value.includes(scope.parts[0]?.sido ?? '')) { rankRows.value = []; rankNoData.value = `${scope.parts[0]?.sido ?? ''} 실거래 자료가 아직 없습니다 — 받아 둔 지역(서울 · 인천 · 경기)만 나옵니다`; return; }
   rankLoading.value = true;
   try {
     // 시군구마다 차례로(한꺼번에 부르면 한도에 걸린다) — 줄마다 시도 · 시군구를 붙여 둔다(동 이름은 시군구마다 겹친다)
@@ -727,7 +728,7 @@ const loadRankTop = async () => {
   const key = cacheKey('rk1', scope.parts.length > 1 ? `${scope.parts[0].sido}-all` : scope.parts[0].lawd, q.kind, q.deal, day, `m${q.months ?? 12}`);
   if (key === rankTopKey && rankAgg.value) return;
   rankTopKey = key; rankErr.value = ''; rankNoData.value = ''; rankAgg.value = null;
-  if (!RANK_READY_SIDO.includes(scope.parts[0]?.sido ?? '')) { rankNoData.value = `${scope.parts[0]?.sido ?? ''} 실거래 자료가 아직 없습니다 — 받아 둔 지역(서울 · 인천 · 경기)만 나옵니다`; return; }
+  if (!readySido.value.includes(scope.parts[0]?.sido ?? '')) { rankNoData.value = `${scope.parts[0]?.sido ?? ''} 실거래 자료가 아직 없습니다 — 받아 둔 지역(서울 · 인천 · 경기)만 나옵니다`; return; }
   rankLoading.value = true;
   try {
     const hit = await readCacheEntry<RankRow[]>('rankDongDay', key, 36 * 3600 * 1000).catch(() => null);
@@ -757,12 +758,15 @@ const sidoAllOk = computed(() => !!props.rankMode && (listView.value === 'top' |
 /** 랭킹지도 시도 전체 — 받아 둔 시도만(나머지는 안내, 국토부에 새로 받지 않는다) */
 const runMapAll = () => {
   if (!sido.value) return;
-  if (!RANK_READY_SIDO.includes(sido.value)) { notice.value = `${sido.value} 실거래 자료가 아직 없습니다 — 받아 둔 지역(서울 · 인천 · 경기)만 나옵니다`; return; }
+  if (!readySido.value.includes(sido.value)) { notice.value = `${sido.value} 실거래 자료가 아직 없습니다 — 받아 둔 지역(서울 · 인천 · 경기)만 나옵니다`; return; }
   notice.value = ''; dong.value = ''; mapRun.value += 1;
 };
 const RANK_MIN = 5;
 /** 실거래를 받아 둔 시도 — 거래랭킹 TOP 20 은 이 시도만 계산한다 */
 const RANK_READY_SIDO = ['서울특별시', '인천광역시', '경기도'];   // 서울 · 경기도 다 받았다(2026-12-06 사용자)
+/** 실거래를 받아 둔 시도 — 처음엔 위 셋, DB 에 쌓인 시도가 더 있으면 저절로 더해진다(웹 · 하루 한 번 확인). 못 받는 시도는 고르는 칸에서 회색 */
+const readySido = ref<string[]>([...RANK_READY_SIDO]);
+if (webEmbed) void readyTradeSidos(REGION_GROUPS).then((l) => { if (l.length) readySido.value = [...new Set([...RANK_READY_SIDO, ...l])]; }).catch(() => { /* 그대로 */ });
 const rankNoData = ref('');
 /** ps · pys — 최근 1년 정상 · 직거래 금액 합 · 평 합(평균가 · 평균 평형) */
 type RankRow = { id: string; name: string; sido: string; gu: string; cur: number; prev: number; pct: number | null; ps: number; pys: number };
@@ -1615,7 +1619,7 @@ const downloadCsv = () => {
           <small>시 · 도</small>
           <select v-model="sido" :class="['adm-input', 'narrow', { ph: !sido }]">
             <option value="">{{ webEmbed ? '시도선택' : '전국' }}</option>
-            <option v-for="g in REGION_GROUPS" :key="g.sido" :value="g.sido">{{ g.sido }}</option>
+            <option v-for="g in REGION_GROUPS" :key="g.sido" :value="g.sido" :disabled="webEmbed && !readySido.includes(g.sido)">{{ g.sido }}{{ webEmbed && !readySido.includes(g.sido) ? ' · 준비 중' : '' }}</option>
           </select>
         </label>
         <label class="adm-f">

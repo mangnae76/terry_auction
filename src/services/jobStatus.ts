@@ -40,7 +40,7 @@ export const tradeMonthProgress = async (prefixes: string[]): Promise<Record<str
   await Promise.all(Array.from({ length: 4 }, async () => {   // 넷씩 — 하나씩은 20초 넘게 걸렸다
     while (i < prefixes.length) {
       const p = prefixes[i]; i += 1;
-      const { count, error } = await sb.from('cache_docs').select('id', { count: 'exact', head: true }).eq('collection', 'cacheTradeMonth').like('id', `${p}%`);
+      const { count, error } = await sb.from('cache_docs').select('id', { count: 'exact', head: true }).eq('collection', 'cacheTradeMonth').gte('id', `${code}_`).lt('id', `${code}\``);
       if (!error) got[p] = Number(count) || 0;
     }
   }));
@@ -74,5 +74,30 @@ export const kaptSggList = async (): Promise<Record<string, { done: boolean; n: 
     const { data: d2 } = await sb.from('cache_docs').select('id, items:payload->items').eq('collection', 'kaptSgg').in('id', old);
     for (const r of (d2 ?? []) as unknown as { id: string; items: { t?: number }[] | null }[]) { const xs = Array.isArray(r.items) ? r.items : []; out[r.id].n = xs.length; out[r.id].got = xs.filter((x) => x && x.t).length; }
   }
+  return out;
+};
+
+/** 실거래를 받아 둔 시도(2026-12-07 사용자 '받을 수 있는 시도를 보여줘 · 쌓이면 자동으로 열어줘') — 그 시도의 첫 · 끝 시군구에 실거래 달 문서(cacheTradeMonth, id '법정동 5자리_…')가 있으면 받은 것으로 본다.
+ *  줄은 읽지 않고 있는지만 센다. 결과는 이 브라우저에 하루 기억(매달 1일 적재라 자주 볼 필요가 없다) */
+export const readyTradeSidos = async (groups: Array<{ sido: string; districts: Array<{ lawdCode: string }> }>): Promise<string[]> => {
+  const KEY = 'trade.readySido';
+  try { const c = JSON.parse(localStorage.getItem(KEY) || 'null') as { at: number; list: string[] } | null; if (c && Date.now() - c.at < 24 * 60 * 60 * 1000 && Array.isArray(c.list)) return c.list; } catch { /* 다시 센다 */ }
+  const sb = await getSupabase(); if (!sb) return [];
+  /* 있는지만 — 한 줄만 읽는다(건수 세기는 표가 커서 서버가 시간 초과로 실패했다). id 앞머리 범위: '코드_' 이상 '코드`' 미만 */
+  const has = async (code: string) => {
+    const { data, error } = await sb.from('cache_docs').select('id').eq('collection', 'cacheTradeMonth').gte('id', `${code}_`).lt('id', `${code}\``).limit(1);
+    if (error) throw new Error(error.message);
+    return !!(data && data.length);
+  };
+  const out: string[] = [];
+  try {
+    await Promise.all(groups.map(async (g) => {
+      const ds = g.districts; if (!ds.length) return;
+      const codes = [...new Set([ds[0].lawdCode, ds[ds.length - 1].lawdCode])];
+      const ok = await Promise.all(codes.map(has));
+      if (ok.every(Boolean)) out.push(g.sido);
+    }));
+  } catch { return []; }   // 하나라도 못 읽었으면 기억하지 않는다(다음에 다시)
+  try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), list: out })); } catch { /* 이 창에서만 */ }
   return out;
 };

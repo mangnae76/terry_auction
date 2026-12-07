@@ -6118,8 +6118,6 @@ span.cal-day.has { cursor: help; }
       <a class="g-menu tool mk-x" href="#/market/son" data-act="go-market" data-name="시세분석" data-k="son" id="navMkSon">시세분석</a>
       <a class="g-menu tool mk-x" href="#/market/rank" data-act="go-market" data-name="랭킹분석" data-k="rank" id="navMkRank">랭킹분석</a>
       <a class="g-menu tool mk-x adm" href="#/market/sale" data-act="go-market" data-name="매각분석" data-k="sale" id="navMkSale" hidden>매각분석</a>
-      <a class="g-menu tool mk-x adm" href="#/market/collect" data-act="go-market" data-name="MyAgent" data-k="collect" id="navMkAgent" hidden>MyAgent</a>
-      <a class="g-menu tool mk-x adm" href="#/market/public" data-act="go-market" data-name="공공데이터" data-k="public" id="navMkPublic" hidden>공공데이터</a>
       <a class="g-menu m3 tool" href="#/market" data-act="go-market" id="navMarket" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>시장분석</a>
       <a class="g-menu m4t tool" href="#/tools" data-act="go-tools" id="navTools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20"/></svg>경매도구</a>
       <a class="g-menu m4s tool" href="#/store" data-act="go-store" id="navStore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg>콘텐츠</a>
@@ -6152,6 +6150,8 @@ span.cal-day.has { cursor: help; }
       <button type="button" class="u-link" data-act="web-guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M9 8h7M9 12h5"/></svg>이용가이드</button>
       <!-- 운영 바로가기 — 어드민 계정에만 보인다(일반 회원에게는 숨김). 운영 화면에서는 '플랫폼(웹)' 탭으로 돌아온다(2026-11-08) -->
       <a class="u-link adm" id="gAdmin" href="/admin/board" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg>운영</a>
+      <a class="u-link adm mk-u" href="#/market/collect" data-act="go-market" data-name="MyAgent" data-k="collect" id="navMkAgent" hidden>MyAgent</a>
+      <a class="u-link adm mk-u" href="#/market/public" data-act="go-market" data-name="공공데이터" data-k="public" id="navMkPublic" hidden>공공데이터</a>
       <span class="u-sep" aria-hidden="true"></span>
       <button type="button" class="u-ico u-bell" data-act="go-more" data-name="알림" data-tip="알림" data-tip-pos="below" aria-label="알림">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8.5a6 6 0 1 0-12 0c0 5-2 6.5-2 6.5h16s-2-1.5-2-6.5Z"/><path d="M10.3 19a2 2 0 0 0 3.4 0"/></svg><span class="dot"></span>
@@ -6719,6 +6719,7 @@ span.cal-day.has { cursor: help; }
     { const t = $('navTrip'); const onT = S.route === 'trip' || (S.route === 'item' && S.itemTab === 'field'); if (t) { t.classList.toggle('on', onT); if (onT) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); } }
     { const adm = (() => { try { return agIsAdmin(); } catch (e) { return false; } })(); let moved = false;   /* 시장분석 화면 여섯 개는 머리 메뉴로 따로(2026-12-07 사용자 '헷갈리니까') — 운영 화면(매각분석 · MyAgent · 공공데이터)은 운영자에게만 */
       document.querySelectorAll('.gnb .gnb-in > .g-menu.mk-x').forEach((t) => { const on = S.route === 'market' && S.marketTab === t.dataset.k; t.classList.toggle('on', on); if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); if (t.classList.contains('adm') && t.hidden === adm) { t.hidden = !adm; moved = true; } });
+      document.querySelectorAll('.gnb .u-link.mk-u').forEach((t) => { const on = S.route === 'market' && S.marketTab === t.dataset.k; t.classList.toggle('on', on); if (t.hidden === adm) { t.hidden = !adm; moved = true; } });
       if (moved) { try { placeNavMarks(); } catch (e) { /* 아직 */ } } }
     /* 자금관리는 마이페이지 아래 — 자금관리 화면에서도 마이페이지에 불이 들어온다 */
     [['navPostwin', ['postwin']], ['navFinance', ['finance']], ['navMore', ['more']], ['navTools', ['tools']]].forEach(([id, rs]) => { const t = $(id); if (t) { const on = rs.includes(S.route); t.classList.toggle('on', on); if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); } });
@@ -12655,7 +12656,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const placeNavMarks = () => {
     alignSubTabs();
     const box = document.querySelector('.gnb-in'); if (!box) return;
-    const MK_IDS = ['navMkDong', 'navMkSon', 'navMkRank', 'navMkSale', 'navMkAgent', 'navMkPublic']; const mkLeft = MK_IDS.find((id) => { const e = document.getElementById(id); return e && !e.hidden; }) || 'navTools';   /* 도구 메뉴 가운데 맨 왼쪽 것 — 세로선 · 단계 메뉴 간격의 기준 */
+    const MK_IDS = ['navMkDong', 'navMkSon', 'navMkRank', 'navMkSale'];   /* MyAgent · 공공데이터는 위 작은 줄 '운영' 오른쪽으로(2026-12-07 사용자) */ const mkLeft = MK_IDS.find((id) => { const e = document.getElementById(id); return e && !e.hidden; }) || 'navTools';   /* 도구 메뉴 가운데 맨 왼쪽 것 — 세로선 · 단계 메뉴 간격의 기준 */
     const ids = ['navReg', 'navWatch', 'navRights', 'navSon', 'navTrip', 'navProfit', 'navBid', 'navPostwin', 'navFinance', mkLeft];
     document.documentElement.style.setProperty('--gnb-x', `${Math.round(box.getBoundingClientRect().left)}px`);   /* 머리띠 안쪽 틀이 화면 왼쪽에서 떨어진 만큼 — 로고 · 단계 메뉴를 화면 왼쪽 끝 기준으로 놓는다 */
     const el = ids.map((id) => document.getElementById(id));
