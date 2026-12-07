@@ -176,6 +176,10 @@ const drawMap = async (fit: boolean) => {
   }
 };
 watch([shown, tab, favs], () => { void drawMap(false); });
+// 새 꼴(경매도구1 · 문서 꼴) — 기본은 목록만(대출상담사처럼), [지도보기]를 켜면 지도 위에 목록 판. 고른 보기는 이 브라우저에 남긴다. 예전 화면에는 단추가 없고 늘 지도
+const MAPK = 'tools.agency.map';
+const mapOn = ref((() => { try { return localStorage.getItem(MAPK) === '1'; } catch { return false; } })());
+const toggleMap = () => { mapOn.value = !mapOn.value; try { localStorage.setItem(MAPK, mapOn.value ? '1' : '0'); } catch { /* 이 창에서만 */ } nextTick(() => { measureTop(); mv?.relayout(); void drawMap(true); }); };
 const focusId = ref('');
 const focusRow = (id: string) => { focusId.value = id; nextTick(() => document.querySelector(`[data-af="${id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })); };
 const focusPlace = (p: AgencyPlace) => { focusId.value = p.id; mv?.focus({ lat: p.lat, lng: p.lng }, 16); };
@@ -187,7 +191,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 </script>
 
 <template>
-  <section class="af">
+  <section :class="['af', { 'map-on': mapOn }]">
     <div ref="anchorEl" class="af-anchor" />
     <div class="af-main" :style="{ '--af-top': `${topPx}px` }">
       <div class="af-map-box">
@@ -211,6 +215,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
           </div>
           <input v-model="nameQ" class="af-in af-q" placeholder="상호 입력" />
           <button type="button" class="af-go" :disabled="!canSearch" @click="search">{{ loading ? '찾는 중' : '찾기' }}</button>
+          <button type="button" :class="['af-mapbtn', { on: mapOn }]" :aria-pressed="mapOn" @click="toggleMap">지도보기</button>
         </div>
 
         <div class="af-tabs">
@@ -310,6 +315,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
 .af-dong-pop label.on { background: #f3f7ff; }
 .af-go { height: 36px; padding: 0 22px; border: 0; border-radius: 8px; background: #1f3a72; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .af-go:disabled { opacity: .45; cursor: default; }
+.af-mapbtn { display: none; }   /* 새 꼴(문서 꼴)에서만 보인다 — 웹 쪽 꾸밈 */
 .af-src { margin-left: auto; font-size: 12.5px; color: #6b7280; }
 .af-main { position: fixed; left: 0; right: 0; top: var(--af-top, 180px); bottom: 0; z-index: 1; }   /* 지도는 화면 가로 끝까지 꽉 차게(2026-12-01 사용자 '풀스크린'), 목록은 그 위 왼쪽에 떠 있는 판(랭킹지도와 같은 자리) */
 .af-map-box { position: relative; height: 100%; overflow: hidden; background: #eef1f6; }
