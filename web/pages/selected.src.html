@@ -4259,6 +4259,12 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   body.f1-doc .af:not(.map-on) .af-tbl { font-size: 14px; }
   body.f1-doc .af:not(.map-on) .af-tbl col.w-bs { width: 84px; } body.f1-doc .af:not(.map-on) .af-tbl col.w-ph { width: 132px; } body.f1-doc .af:not(.map-on) .af-tbl col.w-ad { width: 34%; } body.f1-doc .af:not(.map-on) .af-tbl col.w-go { width: 76px; } body.f1-doc .af:not(.map-on) .af-tbl col.w-nm { width: 34%; }
   body.f1-doc .af:not(.map-on) .af-bar > :is(select.af-in, .af-dong, .af-q) { flex: 0 1 190px; }
+  body.f1-doc .af .af-ttl { display: block; margin: 12px 0 0; font-size: 16px; font-weight: 800; color: var(--text); line-height: 24px; }   /* 지도 위 판 제목(2026-12-07 사용자) */
+  body.f1-doc .af :is(.af-in, .af-dong-btn, .af-go, .af-mapbtn) { height: 36px !important; min-height: 0 !important; box-sizing: border-box; }   /* 찾기 · 지도보기 · 고르는 칸 높이 하나로 */
+  /* 등록업체 줄 — 협의 내용 칸을 휴대폰 칸과 같은 줄(아래 끝)에, 높이도 같게(2026-12-07 사용자) */
+  body.f1-doc .af .af-tbl td.fv { vertical-align: bottom !important; } body.f1-doc .af .af-tbl td.nm { vertical-align: bottom !important; }
+  body.f1-doc .af .af-fv { gap: 6px; } body.f1-doc .af .af-tbl td.nm .af-ln { margin-bottom: 6px; }
+  body.f1-doc .af :is(.af-starbtn, .af-smsbtn, .af-addbtn) { height: 36px !important; }
   body.f1-doc .af.map-on .af-main { left: 252px; } body.f1-top .af.map-on .af-main { left: 0; }
   body.f1-doc.af-map-on #f1Head { display: none !important; }   /* 지도보기 — 큰 제목 띠 없이 머리 바로 아래부터 지도(2026-12-07 사용자) */
   body.f1-doc.af-map-on #appPageView { top: calc(var(--stick-top) + var(--gnb-h)); padding-top: 0; }
@@ -4280,18 +4286,16 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   /* 시장분석 — 왼쪽 판 12 · 470 */
   body.f1-mk { --f1sw: 470px; --f1w: min(1280px, calc(100vw - 542px)); --f1ml: 0px; }
   /* 실거래분석(2026-12-07 사용자) — 내용은 화면 가로 정중앙. 왼쪽 판에 밀리는 만큼 내용 폭을 줄이고(왼쪽 판도 320 으로), 상자 탭(지역별분석 ~ 거래상세)은 왼쪽 메뉴가 아니라 내용 위 탭 그대로 */
-  body.f1-mk.f1-ctr { --f1sw: 320px; --f1w: min(1280px, calc(100vw - 2 * (var(--f1sw) + 48px))); --f1ml: calc(50vw - var(--f1sw) - 49px - var(--f1w) / 2); }   /* 49 = 판 왼쪽 12 + 틈 12 + 가름선 1 + 안쪽 여백 24 */
+  body.f1-mk.f1-ctr { --f1w: min(1280px, calc(100vw - var(--f1sw) - 132px)); --f1ml: calc((100vw - 8px - var(--f1sw) - 24px - var(--f1w)) / 2 - 24px); }   /* 왼쪽 판은 현장조사와 같은 470, 내용은 남은 칸의 가로 가운데(현장조사 544 ~ 1383 과 같은 자리, 2026-12-07 사용자) */
   body.f1-mk.f1-ctr #marketContent { margin-left: var(--f1ml) !important; }
-  body.f1-mk.f1-ctr #marketContent .adm-bar .adm-seg.adm-seg.kinds { grid-auto-flow: row !important; grid-auto-columns: auto !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }   /* 좁은 판 — 종류 네 칩은 두 줄 */
   body.f1-mk.f1-ctr #marketContent .app-market .adm-tabs-top.adm-tabs-top { position: sticky !important; top: 0 !important; z-index: 21; margin-top: 0 !important; padding-top: 0 !important; background: var(--surface) !important; box-shadow: none !important; clip-path: none !important; }
   body.f1-mk.f1-ctr #marketContent .app-market .adm-tabs-top.adm-tabs-top::after { left: 0 !important; width: 100% !important; }
   body.f1-mk.f1-ctr #marketContent .adm-gunav { margin-top: 12px !important; }
-  body.f1-mk.f1-ctr #marketContent .adm-bar .adm-f:has(.adm-seg.kinds) { align-items: start !important; height: auto !important; min-height: 0 !important; } body.f1-mk.f1-ctr #marketContent .adm-bar .adm-f:has(.adm-seg.kinds) > small { line-height: 32px; }
-  body.f1-mk.f1-ctr #marketContent .adm-bar .adm-seg.adm-seg.kinds { height: auto !important; min-height: 0 !important; grid-auto-rows: 32px; }
   @media (max-width: 1699px) { body.f1-mk.f1-ctr #marketContent .adm-gunav-row { grid-auto-flow: row !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }   /* 가운데로 오며 좁아진 폭 — 요약 여섯 칸은 세 칸씩 두 줄 */
   body.f1-mk #f1Side { position: fixed; left: 12px; top: calc(var(--stick-top) + var(--gnb-h) + 12px); bottom: 12px; width: var(--f1sw); z-index: 5; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; border-radius: 12px; } body.f1-mk #f1Side::-webkit-scrollbar { width: 0; }
   body.f1-mk #f1Side { pointer-events: none; } body.f1-mk #f1Side > * { pointer-events: auto; } body.f1-mk #f1Side > .f1-barslot { pointer-events: none; }   /* 조회 카드 자리 칸은 투명한 빈 칸 — 그 아래 깔린 조회 카드(단추 · 칩 · 고르는 칸)가 눌리게(안 눌리던 것, 2026-12-07) */
   body.f1-mk #f1Side > * { flex: 0 0 auto; } body.f1-mk #f1Side .f1-barslot[hidden] { display: none; }
+  body.f1-mk { background: var(--surface) !important; } body.f1-mk #f1Side > :is(nav, section) { border: 1px solid var(--line) !important; box-shadow: none !important; }   /* 바탕 흰색 + 왼쪽 상자는 옅은 선(현장조사 왼쪽 상자와 같은 꼴) */
   body.f1-mk #f1Head { left: calc(var(--f1sw) + 24px); border-left: 1px solid var(--line); }
   body.f1-mk #marketView { position: fixed; left: calc(var(--f1sw) + 24px); right: 0; top: calc(var(--stick-top) + var(--gnb-h) + 86px); bottom: 0; z-index: 1; overflow-x: auto; overflow-y: auto; background: var(--surface); border-left: 1px solid var(--line); padding: 0 24px 40px; }   /* 넓은 표(랭킹)는 옆으로 굴려 끝 칸까지 본다 */
   body.f1-mk #marketContent { --gnb-h: 0px; --stick-top: 0px; --subtab-h: 0px; width: var(--f1w); max-width: none; margin: 0 !important; padding: 0 !important; }

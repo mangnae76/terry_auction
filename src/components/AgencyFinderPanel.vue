@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 경매도구 › 중개사무소(2026-12-01 사용자 시안 agency_mock) — 시도 · 시군구(하나) · 읍면동(여러 개)을 고르면
 // 그 동 안의 부동산(카카오 '중개업소')을 지도와 목록으로. ☆를 누르면 중개업체 목록(userPrefs.agencies — 중개업체 관리와 같은 자료)에 담겨 ★ 등록업체 탭에서 관리.
-import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, inject, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { REGION_GROUPS, districtsOf } from '../services/regionCodes';
 import { dongsOfSgg, type SggDong } from '../services/zoning';
 import { findAgencies, isMobile, type AgencyPlace } from '../services/agencyFinder';
@@ -35,7 +35,18 @@ const dongLabel = computed(() => (!picked.value.length ? '읍면동 선택' : pi
 const togglePick = (n: string) => { picked.value = picked.value.includes(n) ? picked.value.filter((x) => x !== n) : [...picked.value, n]; };
 const pickAll = () => { picked.value = dongList.value.map((d) => d.name); };
 const pickNone = () => { picked.value = []; };
-const onDocClick = (e: MouseEvent) => { if (dongOpen.value && !(e.target as HTMLElement).closest('.af-dong')) dongOpen.value = false; };
+const onDocClick = (e: MouseEvent) => { if (dongOpen.value && !(e.target as HTMLElement).closest('.af-dong')) dongOpen.value = false; if (rateOpen.value && !(e.target as HTMLElement).closest('.af-ratedd, .af-rate-pop')) rateOpen.value = ''; };
+// 평가(친절 · 불친절 / 적극 · 소극) — 웹은 단추 넷 대신 여러 개 고르는 내림 목록 하나(2026-12-07 사용자). 표가 굴러가도 잘리지 않게 화면 기준 자리에 띄운다
+const webEmbed = inject<boolean>('webEmbed', false);
+const rateOpen = ref('');
+const ratePos = ref({ left: 0, top: 0, width: 0 });
+const openRate = (id: string, ev: MouseEvent) => {
+  if (rateOpen.value === id) { rateOpen.value = ''; return; }
+  const r = (ev.currentTarget as HTMLElement).getBoundingClientRect();
+  ratePos.value = { left: Math.round(r.left), top: Math.round(r.bottom + 4), width: Math.round(r.width) };
+  rateOpen.value = id;
+};
+const onRateScroll = () => { if (rateOpen.value) rateOpen.value = ''; };
 
 // ===== 찾기 =====
 const places = shallowRef<AgencyPlace[]>([]);
@@ -187,9 +198,9 @@ const focusRow = (id: string) => { focusId.value = id; nextTick(() => document.q
 const focusPlace = (p: AgencyPlace) => { focusId.value = p.id; mv?.focus({ lat: p.lat, lng: p.lng }, 16); };
 
 
-onMounted(() => { locate(); document.addEventListener('click', onDocClick); window.addEventListener('resize', measureTop); measureTop(); window.setTimeout(measureTop, 400); void book.load(auth.uid); void ensureMap(); });
+onMounted(() => { locate(); document.addEventListener('click', onDocClick); window.addEventListener('scroll', onRateScroll, true); window.addEventListener('resize', measureTop); measureTop(); window.setTimeout(measureTop, 400); void book.load(auth.uid); void ensureMap(); });
 watch(() => auth.uid, (u) => { if (u) void book.load(u); });
-onBeforeUnmount(() => { document.body.classList.remove('af-map-on'); document.removeEventListener('click', onDocClick); window.removeEventListener('resize', measureTop); job += 1; });
+onBeforeUnmount(() => { document.body.classList.remove('af-map-on'); document.removeEventListener('click', onDocClick); window.removeEventListener('scroll', onRateScroll, true); window.removeEventListener('resize', measureTop); job += 1; });
 </script>
 
 <template>
@@ -202,6 +213,7 @@ onBeforeUnmount(() => { document.body.classList.remove('af-map-on'); document.re
         <div class="af-leg">🏠 중개업체 · <b class="st">★</b> 등록업체 — 목록 줄을 누르면 지도에서 그곳으로</div>
       </div>
       <div class="af-card af-side">
+        <h3 class="af-ttl">중개업체 찾기</h3>
         <!-- 지역 — 시도 · 시군구는 하나, 읍면동만 여러 개(시군구 전체를 한꺼번에 받지 않게) -->
         <div class="af-bar">
           <select v-model="sido" class="af-in" :class="{ ph: !sido }"><option value="">시도선택</option><option v-for="g in REGION_GROUPS" :key="g.sido" :value="g.sido">{{ g.sido }}</option></select>
@@ -277,7 +289,8 @@ onBeforeUnmount(() => { document.body.classList.remove('af-map-on'); document.re
                   <td class="c"><input v-model="favChecked" type="checkbox" :value="a.id" /></td>
                   <td class="c"><button type="button" class="af-star on" aria-label="등록 빼기" @click="removeFav(a)">★</button></td>
                   <td class="nm" :title="a.name"><b>{{ bookName(a.name) }}</b><div class="af-ln"><span class="ph">{{ phoneText(a.phone) }}</span><span class="ad">{{ a.addr ? a.addr.replace(/^\S+\s\S+\s/, '') : (a.region || '') }}</span></div><input class="af-memo mobin" :class="{ mob: isMobile(a.mobile || '') }" :value="a.mobile || ''" inputmode="tel" placeholder="휴대폰 입력" @change="setField(a, 'mobile', ($event.target as HTMLInputElement).value)" /></td>
-                  <td class="fv"><div class="af-fv"><div class="af-rate"><template v-for="(pr, pi) in RATING_PAIRS" :key="pi"><span v-if="pi" class="sep" /><button v-for="t in pr" :key="t" type="button" :class="{ on: ratingTags(a.rating).includes(t), bad: t === '불친절' || t === '소극' }" @click="setField(a, 'rating', toggleRating(a.rating, t))">{{ t }}</button></template></div><input class="af-memo" :value="a.deal || ''" placeholder="협의 내용 입력" @change="setField(a, 'deal', ($event.target as HTMLInputElement).value)" /></div></td>
+                  <td class="fv"><div class="af-fv"><div v-if="webEmbed" class="af-ratedd"><button type="button" :class="['af-rate-trg', { ph: !ratingTags(a.rating).length, open: rateOpen === a.id }]" @click.stop="openRate(a.id, $event)"><span class="t">{{ ratingTags(a.rating).join(' · ') || '평가 선택' }}</span><i>▾</i></button>
+                    <div v-if="rateOpen === a.id" class="af-rate-pop" :style="{ left: `${ratePos.left}px`, top: `${ratePos.top}px`, width: `${ratePos.width}px` }"><label v-for="t in RATING_PAIRS.flat()" :key="t" :class="{ on: ratingTags(a.rating).includes(t) }"><input type="checkbox" :checked="ratingTags(a.rating).includes(t)" @change="setField(a, 'rating', toggleRating(a.rating, t))" />{{ t }}</label></div></div><div v-else class="af-rate"><template v-for="(pr, pi) in RATING_PAIRS" :key="pi"><span v-if="pi" class="sep" /><button v-for="t in pr" :key="t" type="button" :class="{ on: ratingTags(a.rating).includes(t), bad: t === '불친절' || t === '소극' }" @click="setField(a, 'rating', toggleRating(a.rating, t))">{{ t }}</button></template></div><input class="af-memo" :value="a.deal || ''" placeholder="협의 내용 입력" @change="setField(a, 'deal', ($event.target as HTMLInputElement).value)" /></div></td>
                 </tr>
                 <tr v-if="!favShown.length"><td colspan="4" class="af-empty">지역목록에서 ☆를 누르면 여기에 모입니다</td></tr>
               </tbody>
@@ -317,6 +330,7 @@ onBeforeUnmount(() => { document.body.classList.remove('af-map-on'); document.re
 .af-dong-pop label.on { background: #f3f7ff; }
 .af-go { height: 36px; padding: 0 22px; border: 0; border-radius: 8px; background: #1f3a72; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .af-go:disabled { opacity: .45; cursor: default; }
+.af-ttl { display: none; }   /* 지도보기(새 꼴)에서만 — 떠 있는 판의 제목 */
 .af-mapbtn { display: none; }   /* 새 꼴(문서 꼴)에서만 보인다 — 웹 쪽 꾸밈 */
 .af-src { margin-left: auto; font-size: 12.5px; color: #6b7280; }
 .af-main { position: fixed; left: 0; right: 0; top: var(--af-top, 180px); bottom: 0; z-index: 1; }   /* 지도는 화면 가로 끝까지 꽉 차게(2026-12-01 사용자 '풀스크린'), 목록은 그 위 왼쪽에 떠 있는 판(랭킹지도와 같은 자리) */
@@ -383,6 +397,11 @@ onBeforeUnmount(() => { document.body.classList.remove('af-map-on'); document.re
 .af-tbl td.fv { vertical-align: top; } .af-fv { display: grid; gap: 4px; }
 /* 평가 단추 — 친절 · 불친절 / 적극 · 소극 둘 중 하나씩 */
 .af-rate { display: flex; align-items: center; gap: 4px; }
+.af-ratedd { position: relative; }
+.af-rate-trg { display: flex; align-items: center; gap: 6px; width: 100%; height: 30px; padding: 0 8px; border: 1px solid #dfe4ec; border-radius: 6px; background: #fff; font: inherit; font-size: 13px; color: #111827; text-align: left; cursor: pointer; }
+.af-rate-trg .t { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .af-rate-trg.ph .t { color: #9aa3b2; } .af-rate-trg i { font-style: normal; color: #9aa3b2; } .af-rate-trg.open { border-color: #2b6df3; }
+.af-rate-pop { position: fixed; z-index: 60; min-width: 140px; background: #fff; border: 1px solid #e3e8f0; border-radius: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, .16); padding: 6px; }
+.af-rate-pop label { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 6px; font-size: 14px; cursor: pointer; } .af-rate-pop label.on { background: #f3f7ff; } .af-rate-pop label:hover { background: #f7f9fc; }
 .af-rate button { flex: 1 1 0; min-width: 0; height: 30px; padding: 0 4px; border: 1px solid #dfe4ec; border-radius: 6px; background: #fff; font: inherit; font-size: 12px; font-weight: 700; color: #6b7280; cursor: pointer; white-space: nowrap; }
 .af-rate button.on { border-color: #2b6df3; background: #eef3ff; color: #2b6df3; } .af-rate button.on.bad { border-color: #e03131; background: #fdecec; color: #c92a2a; }
 .af-rate .sep { width: 1px; height: 18px; background: #e3e8f0; margin: 0 2px; }
