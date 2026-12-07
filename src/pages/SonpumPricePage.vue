@@ -23,6 +23,7 @@ import { areaUnit, aptAreaText } from '../services/areaUnit';
 import { browserCacheGet, browserCachePut } from '../services/browserCache';
 import { geocodeAddress } from '../services/routeOptimizer';
 import { bCode10Of, bundleFacts, getBuildingFacts } from '../services/buildingFacts';
+import { lotGeoOf } from '../services/lotGeo';
 import { pickBuildYear } from '../services/buildYearRule';
 import { tradeWindowOf } from '../services/publicDataApi';
 import { DONG_LEVEL } from '../services/regionZoom';
@@ -272,6 +273,13 @@ const enrichNow = async (id: number) => {
     progress.value = { ...progress.value, done: Math.min(progress.value.total, progress.value.done + got.done) }; got.done = 0;
   };
   const soon = () => { if (!flushTimer) flushTimer = window.setTimeout(flush, 500); };
+  // 지번 좌표 동 묶음(lotGeo) 먼저 — 이 동 지번은 한 번에 읽어 채운다(지번마다 카카오에 묻지 않는다, 2026-12-07). 묶음이 없는 동 · 묶음에 없는 지번만 아래에서 카카오로
+  if (!sggOnly.value && myUmd && r.bCode10) {
+    const mine = lots.filter(([, umd]) => umd === myUmd).map(([j]) => j);
+    const geo = await lotGeoOf(r.bCode10, mine).catch(() => undefined);
+    if (id !== runId) return;
+    if (geo && Object.keys(geo).length) spots.value = { ...spots.value, ...geo };
+  }
   const missing = sggOnly.value ? [] : lots.filter(([j]) => !(j in spots.value));   // 시군구 전체 — 건물 위치는 찾지 않는다(동 카드로 본다)
   progress.value = { done: 0, total: missing.length };
   await limit(missing, 8, async ([j, umd]) => {
@@ -498,6 +506,8 @@ watch([aucOn, () => region.value?.dong, loadedMonths], async ([on, d]) => {
   // 낙찰 지번 — 위치(지도) · 호실 목록(호수 잇기) · 엘베(표)를 실거래와 같은 길로 받는다
   const r = region.value; const id = runId; const my = ++aucRun;
   const lots = [...new Set(list.map((a) => a.lot).filter(Boolean))];
+  // 낙찰 지번 위치도 동 묶음(lotGeo) 먼저
+  if (r?.bCode10) { const geo = await lotGeoOf(r.bCode10, lots.filter((j) => !(j in spots.value))).catch(() => undefined); if (geo && Object.keys(geo).length) spots.value = { ...spots.value, ...geo }; }
   // 받은 것은 모아 두었다가 0.4초마다 한꺼번에 — 한 지번씩 넣으면 그때마다 낙찰 짝짓기 · 지도 다시 그리기가 돌아 화면이 느렸다(2026-11-30)
   const pend = { spots: {} as Record<string, LatLng | null>, units: {} as Record<string, ApartUnit[]>, elevs: {} as Record<string, number | null> };
   let flushT = 0;
