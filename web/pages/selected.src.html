@@ -4306,7 +4306,7 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   /* 화면이 넓으면(1772 이상) 내용은 화면 가로 정중앙 — 왼쪽 판에 밀리는 만큼 폭을 줄인다(2026-12-07 사용자 규칙). 그보다 좁으면 정중앙으로는 720 도 안 남아 왼쪽 판 옆 칸의 가운데 */
   @media (min-width: 1772px) { body.f1-mk.f1-ctr { --f1w: min(1280px, calc(100vw - 2 * (var(--f1sw) + 56px))); --f1ml: calc(50vw - var(--f1sw) - 49px - var(--f1w) / 2); } }
   body.f1-mk.f1-ctr #marketContent { margin-left: var(--f1ml) !important; }
-  body.f1-mk.f1-dong #marketContent .app-market .adm-tabs-top.adm-tabs-top { position: sticky !important; top: 0 !important; z-index: 21; margin-top: 0 !important; padding-top: 0 !important; background: var(--surface) !important; box-shadow: none !important; clip-path: none !important; }
+  body.f1-mk.f1-dong #marketContent .app-market .adm-tabs-top.adm-tabs-top { position: sticky !important; top: 0 !important; z-index: 21; margin-top: 0 !important; padding-top: 0 !important; background: var(--surface) !important; box-shadow: -4px 0 0 var(--surface), 4px 0 0 var(--surface) !important; clip-path: none !important; }   /* 양옆 4px 덮개 — 아래 상자가 탭 줄보다 2px 넓어 스크롤하면 상자 옆선이 탭 줄 옆으로 비쳐 올라왔다(2026-12-08 사용자) */
   body.f1-mk.f1-dong #marketContent .app-market .adm-tabs-top.adm-tabs-top::after { left: 0 !important; width: 100% !important; }
   body.f1-mk.f1-ctr #marketContent .adm-gunav { margin-top: 12px !important; }
   @media (max-width: 1699px) { body.f1-mk.f1-ctr #marketContent .adm-gunav-row { grid-auto-flow: row !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }   /* 가운데로 오며 좁아진 폭 — 요약 여섯 칸은 세 칸씩 두 줄 */
