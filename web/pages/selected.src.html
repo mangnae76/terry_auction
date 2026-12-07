@@ -2821,6 +2821,9 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 .app-page[data-k="more"] .sup-body > .sup-app { order: -1; }   /* 앱 내려받기를 이용방법 및 안내 위로 */
 .app-page[data-k="more"] .sup-body + .sup-card { margin-top: 12px; }
 .app-page[data-k="more"] .sup-card { padding: 20px 24px !important; }
+/* 고객센터 — 구역마다 같은 상자(선 1px · 모서리 12, 2026-12-08 사용자 '박스 좀 쳐'). 1:1 문의는 선이 없었다 */
+.app-page[data-k="more"] .sup-wrap :is(.sup-card, .inq) { border: 1px solid #e3e8f0 !important; border-radius: 12px !important; background: var(--surface) !important; box-shadow: none !important; }
+.app-page[data-k="more"] .sup-wrap .inq { padding: 20px 24px !important; margin: 12px 0 0 !important; box-sizing: border-box; }
 .app-page[data-k="more"] .sup-h2 { margin: 0 0 12px !important; font-size: var(--title-fs) !important; }
 .app-page[data-k="more"] .sup-h3 { font-size: 14px !important; }
 .app-page[data-k="more"] .sup-contact { min-height: 56px; padding: 10px 16px !important; }
