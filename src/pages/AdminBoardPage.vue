@@ -5,6 +5,7 @@ import { userMessage } from '../services/userMessage';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import BrandLogo from '../components/BrandLogo.vue';
 import AdminTopTabs from '../components/AdminTopTabs.vue';
+import { useRoute as useRouteEmbed } from 'vue-router';
 import AdminInquiryBox from '../components/AdminInquiryBox.vue';
 import AdminSiteConfigBox from '../components/AdminSiteConfigBox.vue';
 import AdminAccessBox from '../components/AdminAccessBox.vue';
@@ -38,6 +39,9 @@ import {
   type BoardKind,
   type BoardPost,
 } from '../services/boardRepository';
+
+const routeEmbed = useRouteEmbed();
+const embedView = computed(() => { const v = String(routeEmbed.query.v ?? ''); return v === 'agent' || v === 'public' ? v : ''; });
 
 const auth = useAuthStore();
 const who = computed(() => auth.nickname || auth.email || '');
@@ -342,7 +346,9 @@ const move = async (p: BoardPost, dir: -1 | 1) => {
       </div>
     </header>
 
-    <div class="adm-body">
+    <!-- MyAgent · 공공데이터(운영 머리 탭) — 웹 시장분석의 같은 화면을 머리 없이 이 자리에 끼운다(밖으로 나가지 않는다) -->
+    <iframe v-if="embedView" :key="embedView" class="adm-embed" :src="`/web?embed=1#/market/${embedView === 'agent' ? 'collect' : 'public'}`" :title="embedView === 'agent' ? 'MyAgent' : '공공데이터'" />
+    <div v-else class="adm-body">
       <!-- 왼쪽 메뉴 — 아직 만들지 않은 칸도 자리를 잡아 둔다 -->
       <nav class="ops-menu">
         <div v-for="g in OPS_MENU" :key="g.title" class="ops-group">
@@ -914,4 +920,6 @@ const move = async (p: BoardPost, dir: -1 | 1) => {
   :root:not([data-theme="light"]) .adm-shell .adm-body .adb-state.게시중 { background: rgba(34, 160, 90, .16); }
   :root:not([data-theme="light"]) .adm-shell .adm-body .dtf-date { background: #141b28; border-color: #34405a; color: #e5e9f0; }
 }
+/* MyAgent · 공공데이터 — 머리 아래 본문 자리를 꽉 채운다 */
+.adm-embed { display: block; width: 100%; height: calc(100vh - 62px); border: 0; background: #fff; }
 </style>

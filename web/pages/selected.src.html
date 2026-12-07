@@ -1905,6 +1905,8 @@ html.mk-map-lock :is(.foot, .foot-note) { display: none; }
    필터 상자는 .toolbar-shell 로 감싸기만 하면 된다. 높이는 변수로 — 머리띠 --gnb-h, 하위 탭 줄 --subtab-h.
    화면 폭과 상관없이 늘 고정한다. 좁은 화면에선 머리띠가 두 줄이 되므로 --gnb-h 는 syncStickTop() 이 실제 높이로 맞춘다 */
 :root { --gnb-h: 57px; --subtab-h: 43px; --stick-top: env(safe-area-inset-top, 0px); }
+/* 끼워 넣기 모드(?embed=1 — 운영 페이지가 MyAgent · 공공데이터를 본문 자리에 끼운다, 2026-12-07) — 머리띠 · 큰 제목 줄의 경로 없이 내용만 */
+html.embed-on { --gnb-h: 0px; } html.embed-on :is(.gnb, .g-mega, #gMega, .h1-dock) { display: none !important; }
 /* 손품조사1(2026-12-03) — 진짜 고정카드(#itemHead)를 왼쪽 판 맨 위 작은 카드로(시안 D안). 단계 · 물건카드 · 보관 · 휴지통 · 별점 · 주소복사는 웹 동작 그대로.
    세 줄: ① 핀 사건번호 · 법원 · 기일 … 보관 · 휴지통  ② 종류 칩 · 매각구분 · 전용 … 단계 · 물건카드  ③ 주소복사 · 주소 … 별점 */
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) { position: fixed !important; left: 12px; top: calc(var(--stick-top) + var(--gnb-h) + var(--subtab-h) + 12px); width: 470px; max-width: none !important; z-index: 860;
@@ -6576,6 +6578,7 @@ span.cal-day.has { cursor: help; }
   /* 예전 매뉴얼 주소로 왔으면 콘텐츠 › 매뉴얼 탭을 고른 것으로 남기고 주소를 #/store 로 고친다 */
   const fromManual = () => { try { store.set('wlp.web.storeTab2', 'manual'); history.replaceState(null, '', '#/store'); } catch (e) { /* 그만 */ } };
   if (H0.fromManual) fromManual();
+  try { if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.classList.add('embed-on'); } catch (e) { /* 그만 */ }
   const S = {
     marketTab: H0.route === 'market' ? H0.sub : 'dong', /* 시장분석 하위 탭 */
     regTab: 'direct', /* 물건등록 — 직접등록 한 화면(관심물건 탭은 2026-11-21 지움) */

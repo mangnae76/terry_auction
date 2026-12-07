@@ -6,11 +6,11 @@ const route = useRoute();
 const router = useRouter();
 const TABS: Array<{ key: string; label: string; to: string; ext?: boolean }> = [
   { key: 'board', label: '운영', to: '/admin/board' },
-  { key: 'agent', label: 'MyAgent', to: '/web#/market/collect', ext: true },   // 운영 머리글 옆으로(2026-12-07 사용자) — 화면은 웹 시장분석의 MyAgent · 공공데이터 그대로
-  { key: 'public', label: '공공데이터', to: '/web#/market/public', ext: true },
+  { key: 'agent', label: 'MyAgent', to: '/admin/board?v=agent' },   // 운영 페이지 안에서 연다(2026-12-07 사용자 '왜 웹으로 나가? 거기다 놔두라고') — 화면은 같은 것을 운영 페이지 본문 자리에 끼운다
+  { key: 'public', label: '공공데이터', to: '/admin/board?v=public' },
   { key: 'web', label: '플랫폼(웹)', to: '/web', ext: true },
 ];
-const on = (t: { key: string; to: string }) => (t.key === 'board' ? route.path.startsWith('/admin/board') : false);
+const on = (t: { key: string; to: string }) => { const v = String(route.query.v ?? ''); return t.key === 'board' ? route.path.startsWith('/admin/board') && !v : t.key === v; };
 const go = (t: { to: string; ext?: boolean }) => { if (t.ext) window.location.href = t.to; else void router.push(t.to); };
 </script>
 
