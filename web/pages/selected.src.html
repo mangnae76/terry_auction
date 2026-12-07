@@ -4397,7 +4397,15 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   .mkb-foot { display: flex; align-items: center; gap: 5px; height: 53px; box-sizing: border-box; padding: 8px 10px; background: #f6f8fb; border-top: 1px solid #e3e8f0; } .mkb-sp { flex: 1 1 auto; }
   .mkb-fb { flex: 0 0 68px; height: 36px; padding: 0 6px; border: 1px solid #d5dbe6; border-radius: 6px; background: #fff; color: #4b5563; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
   .mkb-fb.save { border: 0; } .mkb-fb.save.dirty { background: #2b6df3; color: #fff; } .mkb-fb.save.saved { background: #eef1f6; color: #6b7280; cursor: default; box-shadow: inset 0 0 0 1px #d5dbe6; }
-  body.sl-on #marketContent .sx-filt { display: none !important; }   /* 지도 아래 예전 필터 묶음 — 왼쪽 상자로 옮겼다 */
+  body.sl-on #marketContent .sx-filt { display: none !important; }
+  /* 상세계산 — 가운데 칸이 좁아져(868) 안쪽 고정 폭(260)이 칸을 뚫고 나갔다 → 세 칸 모두 칸 폭에 맞춰 줄어들게(2026-12-07 사용자) */
+  body.sl-on #marketContent .sx-mb-g { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } body.sl-on #marketContent .sx-mb-g > .sx-mb-pf { grid-column: 1 / -1; }   /* 필요비용 줄(이름 · 기준 · 비율 · 금액 네 칸)은 좁은 칸에 안 들어간다 — 필요비용은 윗줄 전체, 입찰 기준가 · 실제 낙찰가는 아랫줄에 나란히 */
+  body.sl-on #marketContent .sx-mb-o { min-width: 0; grid-template-columns: minmax(0, 1fr) !important; }
+  body.sl-on #marketContent .sx-mb-o > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  body.sl-on #marketContent .sx-mb-a :is(.sx-mb-body, .sx-led) { grid-template-columns: minmax(0, 1fr) !important; width: auto !important; }
+  body.sl-on #marketContent .sx-mb-a .sx-led-r { grid-template-columns: 16px auto 0 minmax(0, 1fr) !important; width: auto !important; }
+  body.sl-on #marketContent .sx-mb-a .sx-led-r > .sx-pf-a { width: auto !important; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.sl-on #marketContent .sx-mb-o .sx-vrow { flex-wrap: wrap; row-gap: 4px; }   /* '사례적음' 칩이 칸 밖으로 밀리면 아래 줄로 */   /* 지도 아래 예전 필터 묶음 — 왼쪽 상자로 옮겼다 */
   #slFltHead { position: fixed; z-index: 7; box-sizing: border-box; background: var(--surface); border-top: 1px solid #e3e8f0; } #slFltHead[hidden] { display: none; }
   #slFltHead .l1f-chips { border-bottom-color: #e3e8f0; } #slFltHead .l1f-chip { padding: 0; letter-spacing: normal; justify-self: start; min-width: 96px; } #slFltHead .l1f-fic { border-radius: 0 !important; } #slFltHead .mk-dot { position: absolute; top: -2px; right: -8px; width: 7px; height: 7px; border-radius: 50%; background: #2b6df3; }
   /* 저가매수 필터 상자 — 고르는 칸 줄 → 칩 줄(유형) → 선택지 + 안내 → 아래 줄(조회) */
