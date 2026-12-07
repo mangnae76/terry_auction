@@ -1400,7 +1400,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-plt .smp-lr.smp-me { background: #fff3f3; }
 .smp-plt .smp-lr.smp-on { background: #eef4ff; }   /* 실거래 목록 고른 줄 — 연파랑(경매결과 고른 줄 연빨강과 짝, 2026-12-06 사용자) */
 .smp-dlt tr.smp-dhi td { background: #eef4ff; }   /* 상세 실거래 표 — 파란 점으로 고른 건물의 일반 거래 줄 */
-.smp-lr.smp-off { opacity: .45; }
+.smp-lr.smp-off > :not(input) { text-decoration: line-through; }   /* 제외한 거래 — 흐리게 말고 줄 긋기(2026-12-07 사용자) */
 .smp-lr.smp-me { background: #fff3f3; border-color: #f3c9c9; cursor: pointer; }
 .smp-lr .smp-nm { display: flex; align-items: center; gap: 5px; min-width: 0; text-align: left; }
 .smp-lr .smp-nm b, .smp-lr b.smp-nm { font-size: 13px; color: #18213a; overflow: hidden; text-overflow: ellipsis; }
@@ -1785,7 +1785,7 @@ th.smp-l, td.smp-l { text-align: left; }
 td.smp-addr { white-space: normal; min-width: 180px; word-break: keep-all; }   /* 주소는 줄바꿈 — 표가 판 폭 안에 들어 바로가기 칸이 잘리지 않게 */
 td.smp-est, td.smp-est small { color: #9ca3af; }
 td small.smp-up, td.smp-up { color: #e03131; } td small.smp-dn, td.smp-dn { color: #2b6df3; }
-tr.smp-off { opacity: .45; }
+tr.smp-off td:not(:first-child) { text-decoration: line-through; }
 .smp-chip-red { margin-left: 6px; height: 18px; padding: 0 5px; border-radius: 4px; background: #fdecec; color: #e03131; font-size: 12px; font-style: normal; font-weight: 700; }
 .smp-links { display: inline-flex; gap: 3px; }
 .smp-ab { width: 22px; height: 22px; padding: 0; border: 1px solid #dde3ee; border-radius: 6px; background: #fff; font-family: inherit; font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer; }

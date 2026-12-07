@@ -2840,7 +2840,7 @@ if (props.shell && engineSink) {
 }
 .ck-th, .ck-td { width: 44px; text-align: center !important; }
 .ck-td input { width: 15px; height: 15px; accent-color: var(--blue); cursor: pointer; }
-tr.off td:not(.ck-td) { opacity: .42; text-decoration: line-through; }
+tr.off td:not(.ck-td) { text-decoration: line-through; }   /* 제외한 거래 — 흐리게 말고 줄만(2026-12-07 사용자) */
 .sim-pick { display: inline-block; margin-left: 4px; padding: 1px 5px; border-radius: 4px; background: #2b6df3; color: #fff; font-size: 12px; font-weight: 700; vertical-align: middle; }   /* 손품결론 유사물건 실거래가로 고른 줄(2026-11-15) */
 .sdir { display: inline-block; margin-left: 3px; font-style: normal; font-size: 10px; color: #c3c9d4; cursor: pointer; }
 .sdir.on { color: var(--blue); }
