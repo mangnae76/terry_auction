@@ -110,6 +110,8 @@ export const matchAllAfter = <R extends { jibun: string; contractDate: string }>
         const nx = nextOf.get(a.i); if (nx && d > nx) break;
         if (d > plusMonths(a.ymd, AFTER_MONTHS)) break;   // 계약일 순이라 넘으면 그 뒤도 다 넘는다
         const k = keyOf(r); if (used.has(k)) continue;
+        // 면적이 1㎡ 넘게 다르면 다른 집 — 동이 여럿인 건물은 호수가 동마다 되풀이돼(1동 302호 58㎡ · 2동 302호 37㎡) 호수만 보면 남의 집 매매와 짝지어졌다(2026-12-07 원자료 대조: 검암동 매도 40건 중 4건)
+        { const ra = Number((r as { areaM2?: number }).areaM2) || 0; if (a.area > 0 && ra > 0 && Math.abs(a.area - ra) > 1) continue; }
         const u = unitOf(r);
         if (exactOnly && u.est) continue;
         if (u.text && hoHit(u.text, a.ho)) { out.set(a.i, { r, est: u.est, text: u.text }); used.add(k); break; }
