@@ -140,7 +140,7 @@ const mapEl = ref<HTMLElement | null>(null);
 const topPx = ref(180);
 // 지도 칸은 화면에 고정(임장경로 .ftp-map-wrap 과 같은 꼴) — 위치는 제자리 표시(anchorEl)로 잰다. 감싼 칸의 폭 · 여백 · 스크롤 막대와 상관없이 화면 왼쪽 끝 ~ 오른쪽 끝
 const anchorEl = ref<HTMLElement | null>(null);
-const measureTop = () => { const el = anchorEl.value; if (el) topPx.value = Math.max(60, Math.round(el.getBoundingClientRect().top + window.scrollY)); };
+const measureTop = () => { const el = anchorEl.value; if (el) topPx.value = Math.max(40, Math.round(el.getBoundingClientRect().top + window.scrollY)); };
 let mv: MapView | null = null;
 // 지도 도구 막대(확대 · 축소 ~ 인쇄) — 지도 넣을 때 기본으로 붙이는 세트(임장경로 · 랭킹지도와 같은 KakaoMapTools)
 const kTools = shallowRef<{ k: unknown; map: unknown } | null>(null);
@@ -180,6 +180,8 @@ watch([shown, tab, favs], () => { void drawMap(false); });
 const MAPK = 'tools.agency.map';
 const mapOn = ref((() => { try { return localStorage.getItem(MAPK) === '1'; } catch { return false; } })());
 const toggleMap = () => { mapOn.value = !mapOn.value; try { localStorage.setItem(MAPK, mapOn.value ? '1' : '0'); } catch { /* 이 창에서만 */ } nextTick(() => { measureTop(); mv?.relayout(); void drawMap(true); }); };
+// 지도보기일 때는 큰 제목 띠를 걷는다(웹 꾸밈이 body.af-map-on 을 본다) — 띠가 사라진 뒤 지도 윗선을 다시 잰다
+watch(mapOn, (on) => { document.body.classList.toggle('af-map-on', on); nextTick(() => { measureTop(); window.setTimeout(() => { measureTop(); mv?.relayout(); }, 60); }); }, { immediate: true });
 const focusId = ref('');
 const focusRow = (id: string) => { focusId.value = id; nextTick(() => document.querySelector(`[data-af="${id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })); };
 const focusPlace = (p: AgencyPlace) => { focusId.value = p.id; mv?.focus({ lat: p.lat, lng: p.lng }, 16); };
@@ -187,7 +189,7 @@ const focusPlace = (p: AgencyPlace) => { focusId.value = p.id; mv?.focus({ lat: 
 
 onMounted(() => { locate(); document.addEventListener('click', onDocClick); window.addEventListener('resize', measureTop); measureTop(); window.setTimeout(measureTop, 400); void book.load(auth.uid); void ensureMap(); });
 watch(() => auth.uid, (u) => { if (u) void book.load(u); });
-onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); window.removeEventListener('resize', measureTop); job += 1; });
+onBeforeUnmount(() => { document.body.classList.remove('af-map-on'); document.removeEventListener('click', onDocClick); window.removeEventListener('resize', measureTop); job += 1; });
 </script>
 
 <template>
@@ -215,7 +217,7 @@ onBeforeUnmount(() => { document.removeEventListener('click', onDocClick); windo
           </div>
           <input v-model="nameQ" class="af-in af-q" placeholder="상호 입력" />
           <button type="button" class="af-go" :disabled="!canSearch" @click="search">{{ loading ? '찾는 중' : '찾기' }}</button>
-          <button type="button" :class="['af-mapbtn', { on: mapOn }]" :aria-pressed="mapOn" @click="toggleMap">지도보기</button>
+          <button type="button" class="af-mapbtn" @click="toggleMap">{{ mapOn ? '표로보기' : '지도보기' }}</button>
         </div>
 
         <div class="af-tabs">

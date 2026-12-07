@@ -4220,8 +4220,7 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   @media (max-width: 1699px) { body.f1-doc #infoContent .st-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }   /* 왼쪽 메뉴만큼 좁아져 네 칸이면 칩 · 단추 글이 세로로 꺾인다 */
   body.f1-doc :is(#crumbSlotInfo, #crumbSlotAppPage, #crumbSlotMy) { display: none !important; }
   /* 중개업체(2026-12-07 사용자) — 문서 꼴에서는 대출상담사처럼 목록 상자 하나, [지도보기]를 켜면 왼쪽 메뉴 옆부터 지도 + 목록 판(예전 화면은 그대로 늘 지도) */
-  body.f1-doc .af-mapbtn { display: inline-flex; align-items: center; flex: 0 0 auto; height: 36px; padding: 0 12px; border: 1px solid #dfe4ec; border-radius: 8px; background: #fff; font: inherit; font-size: 13.5px; font-weight: 600; color: #4b5563; cursor: pointer; white-space: nowrap; }
-  body.f1-doc .af-mapbtn.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; }
+  body.f1-doc .af-mapbtn { display: inline-flex; align-items: center; flex: 0 0 auto; height: 36px; padding: 0 12px; border: 1px solid #dfe4ec; border-radius: 8px; background: #fff; font: inherit; font-size: 13.5px; font-weight: 600; color: #4b5563; cursor: pointer; white-space: nowrap; justify-content: center; min-width: 78px; }   /* 지도보기 ↔ 표로보기 — 글이 바뀌어도 폭 그대로 */
   body.f1-doc .af:not(.map-on) .af-main { position: static; }
   body.f1-doc .af:not(.map-on) .af-map-box { display: none; }
   body.f1-doc .af:not(.map-on) .af-side { position: static; width: auto; box-shadow: none; padding: 8px 24px 20px; }
@@ -4231,6 +4230,18 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   body.f1-doc .af:not(.map-on) .af-tbl col.w-bs { width: 84px; } body.f1-doc .af:not(.map-on) .af-tbl col.w-ph { width: 132px; } body.f1-doc .af:not(.map-on) .af-tbl col.w-ad { width: 34%; } body.f1-doc .af:not(.map-on) .af-tbl col.w-go { width: 76px; } body.f1-doc .af:not(.map-on) .af-tbl col.w-nm { width: 34%; }
   body.f1-doc .af:not(.map-on) .af-bar > :is(select.af-in, .af-dong, .af-q) { flex: 0 1 190px; }
   body.f1-doc .af.map-on .af-main { left: 252px; }
+  body.f1-doc.af-map-on #f1Head { display: none !important; }   /* 지도보기 — 큰 제목 띠 없이 머리 바로 아래부터 지도(2026-12-07 사용자) */
+  body.f1-doc.af-map-on #appPageView { top: calc(var(--stick-top) + var(--gnb-h)); }
+  body.f1-doc.af-map-on { --subtab-h: 0px; } body.f1-doc.af-map-on :is(#subTabs, #crumbSlotAppPage) { display: none !important; }   /* 제목 띠를 걷어도 예전 탭 줄이 되살아나지 않게 */
+  /* 낙찰이후 사건 카드 — 기일입찰 카드(110)와 같은 높이 · 같은 줄 자리(넘어갈 때 딸깍거렸다, 2026-12-07 사용자) */
+  body.post1-on .pw-webhead .item-head .ih-title { min-height: 26px; }
+  body.post1-on .pw-webhead .item-head .ih-kind { margin-top: 1px; margin-bottom: 1px; }
+  body.post1-on .pw-webhead .item-head .ih-copy { margin-top: 2px; } body.post1-on .pw-webhead .item-head .ih-addr { margin-top: 2px; position: relative; top: 1px; }
+  body.post1-on :is(#appPageContent, #appPageView, .pw-webhead) .item-head:is(.item-head, #x) { min-height: 110px !important; align-content: flex-start; box-sizing: border-box; }   /* :is(…, #x) — 위 카드 규칙(#itemHead 무게)을 이기려고 */
+  /* 새 꼴 공통(2026-12-07 사용자) — 바탕은 모두 흰색, 묶음은 옅은 선 상자만(회색 칠 금지). 콘텐츠 표지 칸 · 시장분석 요약 띠 */
+  body.f1-doc #infoContent .st-cover { background: var(--surface) !important; }
+  body.f1-mk #marketContent .adm-gunav { background: var(--surface) !important; border: 1px solid var(--line); border-radius: 12px; }
+  body.f1-mk #marketContent .adm-gunav-box { border: 1px solid var(--line); }
   body.f1-doc .af:not(.map-on) { gap: 0; }
   /* 문서 꼴 내용 상자 규칙(2026-12-07 사용자) — 입력 · 결과 · 목록 묶음은 흰 바탕에 옅은 선 상자로 친다(낙찰이후 · 권리분석 · 물건등록과 같은 선) */
   body.f1-doc #appPageContent :is(.tl-card, .la-card, .iv-card, .lc-card, .rc-card), body.f1-doc .af:not(.map-on) .af-card { border: 1px solid var(--line) !important; border-radius: 12px; box-shadow: none !important; background: var(--surface); box-sizing: border-box; }
@@ -8680,13 +8691,13 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
      문서 꼴(경매도구 · 콘텐츠 · 마이페이지) — 물건등록처럼 왼쪽 긴 메뉴(252) + 오른쪽 큰 제목 · 내용(화면 가운데 최대 1280).
      시장분석 — 손품조사 틀: 왼쪽 판(12 · 470)에 조회 카드(앱 화면의 조회 띠를 세로로) → 그 화면의 상자 목록 메뉴 → 시장분석 메뉴, 오른쪽 큰 제목 · 내용 */
   const F1 = {
-    tools: { name: '경매도구', items: () => SUBTABS.tools.filter((x) => x[3] !== 'hide').map(([k, , t]) => [k, t, 'subtab']), cur: () => S.pageTab.tools },
+    tools: { name: '경매도구', fixed: true, items: () => SUBTABS.tools.filter((x) => x[3] !== 'hide').map(([k, , t]) => [k, t, 'subtab']), cur: () => S.pageTab.tools },
     more: { name: '마이페이지', items: () => SUBTABS.more.filter((x) => x[3] !== 'hide' || x[0] === S.pageTab.more).map(([k, , t]) => [k, t, 'subtab']), cur: () => S.pageTab.more },
     store: { name: '콘텐츠', items: () => STORE_TABS.filter(([, , f]) => f !== 'admin' || agIsAdmin()).map(([k, t, f]) => [k, t, 'store-tab', f === 'admin']), cur: () => (S.storeTab === 'manage' && !agIsAdmin() ? 'all' : S.storeTab) },
     market: { name: '시장분석', wide: true, items: () => SUBTABS.market.filter((x) => x[3] !== 'admin' || agIsAdmin()).map(([k, , t, f]) => [k, t, 'subtab', f === 'admin']), cur: () => S.marketTab },
   };
   const f1Get = () => { try { return JSON.parse(localStorage.getItem('ta.web.f1') || '{}') || {}; } catch (e) { return {}; } };
-  const f1On = (r) => !!F1[r] && innerWidth >= 1101 && !!f1Get()[r];
+  const f1On = (r) => !!F1[r] && innerWidth >= 1101 && (!!F1[r].fixed || !!f1Get()[r]);   /* fixed — 예전 화면을 지운 곳(경매도구, 2026-12-07 사용자): 늘 새 꼴, '○○1' · '예전 화면' 단추 없음 */
   const f1Btn = ([k, t, act, adm], cur) => `<button type="button" class="${cur === k ? 'on' : ''}" data-act="${act}" data-v="${k}"><span>${t}</span>${adm ? '<span class="adm-chip">운영</span>' : ''}</button>`;
   /* 시장분석 — 그 화면의 상자 탭(앱 화면이 그린 박스 탭)을 읽어 메뉴로. 누르면 감춰 둔 그 탭을 대신 누른다 */
   const f1Secs = () => [...document.querySelectorAll('#marketContent :is(.adm-tabs-top, .adm-view-tabs, .cm-tabs.sale-tabs) > button')].filter((b) => b.textContent.trim());
@@ -8721,7 +8732,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     let html = '';
     if (cfg.wide && S.marketTab === 'son') html += '<section class="fin1-box son1-modebox"><div class="fin1-body"><div class="fin1-row"><span class="lab">대상</span><div class="son1-pills"><button type="button" class="l1f-opt" data-act="son1-mode" data-v="item">물건으로</button><button type="button" class="l1f-opt on" data-act="son1-mode" data-v="region">지역으로</button></div></div></div></section>';
     if (cfg.wide) { const secs = f1Secs(); html += '<div class="f1-barslot" id="f1BarSlot"></div>'; if (secs.length) html += `<nav class="rgx-menu rt1-menu"><div class="rgx-mt">${esc(label)}</div>${secs.map((b, i) => `<button type="button" class="${b.classList.contains('on') || b.classList.contains('active') ? 'on' : ''}" data-act="f1-sec" data-v="${i}"><span>${esc(f1SecName(b))}</span></button>`).join('')}</nav>`; }
-    html += `<nav class="rgx-menu rt1-menu"><div class="rgx-mt">${cfg.name}1</div>${items.map((x) => f1Btn(x, cur)).join('')}<div class="rgx-mt">보기</div><button type="button" data-act="f1-set" data-v="0"><span>예전 화면</span></button></nav>`;
+    html += `<nav class="rgx-menu rt1-menu"><div class="rgx-mt">${cfg.name}${cfg.fixed ? '' : '1'}</div>${items.map((x) => f1Btn(x, cur)).join('')}${cfg.fixed ? '' : '<div class="rgx-mt">보기</div><button type="button" data-act="f1-set" data-v="0"><span>예전 화면</span></button>'}</nav>`;
     if (side.dataset.h !== html) { side.dataset.h = html; side.innerHTML = html; }
     const tt = $('f1Title'); if (tt && tt.textContent !== label) tt.textContent = label;
     if (cfg.wide) {   /* 조회 띠(앱 화면 .adm-bar)를 왼쪽 맨 위 칸에 겹쳐 놓는다 */
