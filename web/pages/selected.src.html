@@ -3967,7 +3967,10 @@ html body.fin1-fold #appPageView #appPageContent :is(.fin-period:not(.fin-tabseg
 html body.fin1-on:not(.fin1-sel-o) #appPageView #appPageContent .fin-stage-count { display: none !important; } html body.fin1-sel-o #appPageView #appPageContent .fin-period:not(.fin-tabseg) { display: none !important; }
 .rt1-box .bd-types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; } .rt1-box .bd-types button { min-width: 0; padding: 0 4px; white-space: nowrap; }
 @media (min-width: 1400px) and (max-width: 1599px) { .gnb .gnb-in > .g-menu:not(.tool) { font-size: 15px; } }
-@media (min-width: 1280px) and (max-width: 1399px) { .gnb .gnb-in > .g-menu:not(.tool) { font-size: 13px; letter-spacing: -.3px; } .gnb, .g-mega { --gst: min(100px, calc((71.25vw - 494px) / 8)); }
+@media (min-width: 1280px) { .gnb .gnb-in > .g-menu.mk-x { position: absolute; } }
+@media (min-width: 1400px) and (max-width: 1679px) { .gnb .gnb-in > .g-menu:not(.tool) { font-size: 14px; letter-spacing: -.3px; } .gnb .gnb-in > .g-menu.tool { font-size: 14px; letter-spacing: -.3px; } .gnb .gnb-in > .g-menu.tool svg { display: none; } }   /* 시세분석 · 매각분석이 머리 메뉴에 들어와 자리가 모자란 폭 — 글자를 줄이고 도구 아이콘을 뺀다(2026-12-07) */
+@media (min-width: 1280px) and (max-width: 1399px) { .gnb .gnb-in > .g-menu.tool { font-size: 13px; letter-spacing: -.4px; }
+  .gnb .gnb-in > .g-menu:not(.tool) { font-size: 13px; letter-spacing: -.3px; } .gnb, .g-mega { --gst: min(100px, calc((71.25vw - 494px) / 8)); }
   .gnb .gnb-in > .g-menu.tool svg { display: none; } }
 @media (min-width: 1101px) and (max-width: 1229px) { .gnb .gnb-in > .g-menu.tool svg { display: none; } }   /* 좁은 화면 — 단계 메뉴 아홉이 들어가게 도구 메뉴 아이콘을 빼고 그만큼 오른쪽으로 */   /* 좁은 화면 — 단계 메뉴 글자를 조금 줄여 여덟 개가 시장분석 앞에 들어가게 */
 /* 임장조사 전환 [임장경로 | 현장조사] — 시안 그대로: 왼쪽 판 맨 위 흰 상자에 두 칸, 고른 쪽은 남색(2026-12-06 사용자) */
@@ -6086,6 +6089,8 @@ span.cal-day.has { cursor: help; }
       <a class="g-menu m3f" href="#/finance" data-act="go-finance" id="navFinance">자금관리</a>
       <!-- 메뉴 두 묶음(2026-11-03) — 경매 진행(물건등록 ~ 자금관리)은 '›'로 잇고, 세로선 뒤 도구 · 콘텐츠는 아이콘 + 옅은 글. 표시는 placeNavMarks 가 메뉴 사이 한가운데에 놓는다 -->
       <span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-div" aria-hidden="true"></span>
+      <a class="g-menu tool mk-x" href="#/market/son" data-act="go-market" data-name="시세분석" id="navMkSon">시세분석</a>
+      <a class="g-menu tool mk-x" href="#/market/sale" data-act="go-market" data-name="매각분석" id="navMkSale" hidden>매각분석</a>
       <a class="g-menu m3 tool" href="#/market" data-act="go-market" id="navMarket"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>시장분석</a>
       <a class="g-menu m4t tool" href="#/tools" data-act="go-tools" id="navTools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20"/></svg>경매도구</a>
       <a class="g-menu m4s tool" href="#/store" data-act="go-store" id="navStore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg>콘텐츠</a>
@@ -6683,7 +6688,9 @@ span.cal-day.has { cursor: help; }
   function renderHeader() {
     $('navReg').classList.toggle('on', S.route === 'register');
     { const t = $('navTrip'); const onT = S.route === 'trip' || (S.route === 'item' && S.itemTab === 'field'); if (t) { t.classList.toggle('on', onT); if (onT) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); } }
-    { const t = $('navMarket'); if (t) { t.classList.toggle('on', S.route === 'market'); if (S.route === 'market') t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); } }
+    { const mkOn = { navMkSon: S.route === 'market' && S.marketTab === 'son', navMkSale: S.route === 'market' && S.marketTab === 'sale' }; mkOn.navMarket = S.route === 'market' && !mkOn.navMkSon && !mkOn.navMkSale;   /* 시세분석 · 매각분석은 머리 메뉴로 따로(2026-12-07 사용자) */
+      Object.keys(mkOn).forEach((id) => { const t = $(id); if (!t) return; t.classList.toggle('on', mkOn[id]); if (mkOn[id]) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
+      { const sl = $('navMkSale'); const adm = (() => { try { return agIsAdmin(); } catch (e) { return false; } })(); if (sl && sl.hidden === adm) { sl.hidden = !adm; try { placeNavMarks(); } catch (e) { /* 아직 */ } } } }
     /* 자금관리는 마이페이지 아래 — 자금관리 화면에서도 마이페이지에 불이 들어온다 */
     [['navPostwin', ['postwin']], ['navFinance', ['finance']], ['navMore', ['more']], ['navTools', ['tools']]].forEach(([id, rs]) => { const t = $(id); if (t) { const on = rs.includes(S.route); t.classList.toggle('on', on); if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); } });
     [['navStore', 'store']].forEach(([id, r]) => { const t = $(id); if (t) { const on = S.route === r; t.classList.toggle('on', on); if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); } });
@@ -8837,7 +8844,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     let html = '';
     if (cfg.wide && S.marketTab === 'son') html += '<section class="fin1-box son1-modebox"><div class="fin1-body"><div class="fin1-row"><span class="lab">대상</span><div class="son1-pills"><button type="button" class="l1f-opt" data-act="son1-mode" data-v="item">물건으로</button><button type="button" class="l1f-opt on" data-act="son1-mode" data-v="region">지역으로</button></div></div></div></section>';
     if (cfg.wide) { const secs = ['dong', 'rank'].includes(S.marketTab) ? [] : f1Secs();   /* 실거래분석 · 랭킹분석 — 상자 탭은 왼쪽 메뉴가 아니라 내용 위 탭(2026-12-07 사용자) */ html += '<div class="f1-barslot" id="f1BarSlot"></div>'; if (secs.length) html += `<nav class="rgx-menu rt1-menu"><div class="rgx-mt">${esc(label)}</div>${secs.map((b, i) => `<button type="button" class="${b.classList.contains('on') || b.classList.contains('active') ? 'on' : ''}" data-act="f1-sec" data-v="${i}"><span>${esc(f1SecName(b))}</span></button>`).join('')}</nav>`; }
-    html += `<nav class="rgx-menu rt1-menu"><div class="rgx-mt">${cfg.name}${cfg.fixed ? '' : '1'}</div>${items.filter((x) => !(cfg.wide && x[0] === 'son')).map((x) => f1Btn(x, cur)).join('')}${cfg.wide && items.some((x) => x[0] === 'son') ? `<div class="rgx-mt">시세분석</div>${items.filter((x) => x[0] === 'son').map((x) => f1Btn(x, cur)).join('')}` : ''}${cfg.fixed ? '' : '<div class="rgx-mt">보기</div><button type="button" data-act="f1-set" data-v="0"><span>예전 화면</span></button>'}</nav>`;
+    html += `<nav class="rgx-menu rt1-menu"><div class="rgx-mt">${cfg.name}${cfg.fixed ? '' : '1'}</div>${items.filter((x) => !(cfg.wide && ['son', 'sale'].includes(x[0]))).map((x) => f1Btn(x, cur)).join('')}${cfg.fixed ? '' : '<div class="rgx-mt">보기</div><button type="button" data-act="f1-set" data-v="0"><span>예전 화면</span></button>'}</nav>`;
     if (side.dataset.h !== html) { side.dataset.h = html; side.innerHTML = html; }
     const tt = $('f1Title'); if (tt && tt.textContent !== label) tt.textContent = label;
     /* 위 탭 꼴(2026-12-07 사용자 — 마이페이지 · 콘텐츠): 왼쪽 메뉴 없이 큰 제목 아래 글자 탭 한 줄(고른 탭만 굵게 + 밑줄), 내용은 화면 가운데 */
@@ -12585,18 +12592,19 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const placeNavMarks = () => {
     alignSubTabs();
     const box = document.querySelector('.gnb-in'); if (!box) return;
-    const ids = ['navReg', 'navWatch', 'navRights', 'navSon', 'navTrip', 'navProfit', 'navBid', 'navPostwin', 'navFinance', 'navMarket'];
+    const mkLeft = ['navMkSon', 'navMkSale', 'navMarket'].find((id) => { const e = document.getElementById(id); return e && !e.hidden; }) || 'navMarket';   /* 도구 메뉴 가운데 맨 왼쪽 것 — 세로선 · 단계 메뉴 간격의 기준 */
+    const ids = ['navReg', 'navWatch', 'navRights', 'navSon', 'navTrip', 'navProfit', 'navBid', 'navPostwin', 'navFinance', mkLeft];
     document.documentElement.style.setProperty('--gnb-x', `${Math.round(box.getBoundingClientRect().left)}px`);   /* 머리띠 안쪽 틀이 화면 왼쪽에서 떨어진 만큼 — 로고 · 단계 메뉴를 화면 왼쪽 끝 기준으로 놓는다 */
     const el = ids.map((id) => document.getElementById(id));
     { const gr = box.querySelector('.g-right'), gnb0 = document.querySelector('.gnb'), mg = document.querySelector('.g-mega');   /* 오른쪽 묶음(시장분석 ~ 로그아웃 · 위 작은 줄)은 화면 오른쪽 끝 44 에 맞춘다 — 로고가 왼쪽 44 인 것과 짝(2026-12-07 사용자) */
       if (gr && gnb0) { const cur = parseFloat(gnb0.style.getPropertyValue('--gnb-rs')) || 0; const d = innerWidth >= 1280 && gr.offsetParent ? Math.round(document.documentElement.clientWidth - 44 - (gr.getBoundingClientRect().right - cur)) : 0; [gnb0, mg].forEach((x) => x && x.style.setProperty('--gnb-rs', `${d}px`));
         /* 도구 메뉴(시장분석 ~ 마이페이지)는 로그아웃 묶음 왼쪽에서부터 차례로 — 비율 자리(%)는 화면 폭마다 달라 겹친다 */
-        const tools = ['navMore', 'navStore', 'navTools', 'navMarket'].map((id) => document.getElementById(id)); const cols = ['m5', 'm4s', 'm4t', 'm3'];
+        const tools = ['navMore', 'navStore', 'navTools', 'navMarket', 'navMkSale', 'navMkSon'].map((id) => document.getElementById(id)).filter((t) => t && !t.hidden); const cols = ['m5', 'm4s', 'm4t', 'm3'];
         if (innerWidth >= 1280 && gr.offsetParent && tools.every((t) => t && t.offsetParent)) { const bl = box.getBoundingClientRect().left; const gap = innerWidth >= 1600 ? 24 : innerWidth >= 1400 ? 12 : 16; let x = document.documentElement.clientWidth - 44 - gr.offsetWidth - (innerWidth >= 1600 ? 36 : innerWidth >= 1400 ? 20 : 14);
           tools.forEach((t, i) => { const l = x - t.offsetWidth; t.style.left = `${Math.round(l - bl)}px`; const c = document.querySelector(`#gMegaIn > .g-col.${cols[i]}`); if (c) c.style.left = `${Math.round(l - bl)}px`; x = l - gap; }); }
         else tools.forEach((t, i) => { if (t) t.style.left = ''; const c = document.querySelector(`#gMegaIn > .g-col.${cols[i]}`); if (c) c.style.left = ''; }); } }
-    { const mk = document.getElementById('navMarket'), last = document.getElementById('navFinance'), gnb = document.querySelector('.gnb');   /* 한 칸 폭 — 마지막 단계 메뉴가 시장분석 앞 36쯤에서 끝나게(메뉴 아홉, 2026-12-06) */
-      if (mk && last && gnb && innerWidth >= 1280 && mk.offsetParent) { const g = Math.max(40, Math.min(100, (mk.getBoundingClientRect().left - 36 - last.offsetWidth - 188) / 8)); [gnb, document.querySelector('.g-mega')].forEach((x) => x && x.style.setProperty('--gst', `${g.toFixed(1)}px`)); } else [gnb, document.querySelector('.g-mega')].forEach((x) => x && x.style.removeProperty('--gst')); }
+    { const mk = document.getElementById(mkLeft), last = document.getElementById('navFinance'), gnb = document.querySelector('.gnb');   /* 한 칸 폭 — 마지막 단계 메뉴가 시장분석 앞 36쯤에서 끝나게(메뉴 아홉, 2026-12-06) */
+      if (mk && last && gnb && innerWidth >= 1280 && mk.offsetParent) { const g = Math.max(40, Math.min(100, (mk.getBoundingClientRect().left - 30 - last.offsetWidth - 188) / 8)); [gnb, document.querySelector('.g-mega')].forEach((x) => x && x.style.setProperty('--gst', `${g.toFixed(1)}px`)); } else [gnb, document.querySelector('.g-mega')].forEach((x) => x && x.style.removeProperty('--gst')); }
     const marks = [...box.querySelectorAll('.g-arr'), box.querySelector('.g-div')];
     /* 글꼴이 다 받아지기 전엔 숨긴다 — 기본 글꼴 자리에 그렸다가 글꼴이 바뀌면 옮겨져 깜빡였다 */
     const fontsOk = navFontLate || !document.fonts || document.fonts.check('600 16px "Noto Sans KR"', '물건등록');   /* 메뉴 글꼴이 실제로 받아졌을 때(못 받으면 3초 뒤엔 그냥 보인다) */
@@ -13374,8 +13382,8 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'go-market': {
         const route = 'market';
         const hit = (SUBTABS[route].find((x) => x[2] === t.dataset.name) || [])[0];
-        if (hit) S.marketTab = hit;
-        if (S.route === route) { S.menu = null; writeHash(true); renderSubTabs(); renderMarket(); toTop(); } else go(route);
+        if (hit) S.marketTab = hit; else if (['son', 'sale'].includes(S.marketTab)) S.marketTab = 'dong';   /* 시세 · 매각은 제 머리 메뉴로 — '시장분석'은 나머지 탭 */
+        if (S.route === route) { S.menu = null; writeHash(true); try { renderHeader(); } catch (er) { /* 그만 */ } renderSubTabs(); renderMarket(); toTop(); } else go(route);
         break;
       }
       /* 예전 마이페이지 — 없앴다. 더보기 › 마이페이지 탭으로 */
