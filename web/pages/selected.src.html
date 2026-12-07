@@ -4460,6 +4460,11 @@ body.son1-on #son1Head { border-radius: 14px 14px 0 0 !important; border-bottom:
 body.son1-on .smp-panel { top: calc(var(--son1-h, 60px) + 12px) !important; }
 body.son1-on .smp-panel > .smp-flt { border-radius: 0 0 14px 14px !important; border-top: 0 !important; }
 #son1Head .son1-rg3 { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: 6px; align-items: center; } #son1Head .son1-rg3.it { grid-template-columns: auto minmax(0, 1fr); } #son1Head .son1-seg button { height: 34px; padding: 0 12px; font-size: 13px; } #son1Head .son1-rg3 .son1-sel { min-width: 0; width: 100%; padding-left: 8px; padding-right: 4px; font-size: 13px; } #son1Head .son1-sel.ph { color: #9aa3b2; }
+#son1Head .son1-rg3.it.go { grid-template-columns: auto minmax(0, 1fr) 68px; } #son1Head .son1-rg3.it .son1-go { height: 34px; border-radius: 6px; font-size: 13px; }
+.son1-combo { position: relative; display: block; min-width: 0; } .son1-combo input { width: 100%; box-sizing: border-box; padding-right: 30px; } .son1-combo input::placeholder { color: #9aa3b2; } .son1-combo input:focus { outline: none; border-color: #2b6df3; }
+.son1-caret { position: absolute; right: 2px; top: 2px; bottom: 2px; width: 26px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #6b7280; font-size: 12px; cursor: pointer; }
+#son1Pop { position: fixed; z-index: 900; max-height: 360px; overflow-y: auto; box-sizing: border-box; background: #fff; border: 1px solid #e3e8f0; border-radius: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, .16); padding: 6px; } #son1Pop[hidden] { display: none; }
+#son1Pop > button { display: flex; align-items: baseline; gap: 8px; width: 100%; height: 34px; padding: 0 8px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 13px; color: #111827; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; } #son1Pop > button:hover { background: #f7f9fc; } #son1Pop > button.on { background: #eef4ff; color: #2b6df3; } #son1Pop > button b { font-weight: 700; } #son1Pop > button span { overflow: hidden; text-overflow: ellipsis; color: #4b5563; } #son1Pop > p { margin: 0; padding: 10px 8px; font-size: 12px; color: #6b7280; }
 #son1Head .son1-adrow { display: flex; gap: 6px; } #son1Head .son1-adrow .son1-addr { flex: 1 1 auto; min-width: 0; height: 34px; padding: 0 10px; font-size: 13px; } #son1Head .son1-adrow .son1-go { flex: 0 0 68px; height: 34px; border-radius: 6px; font-size: 13px; }
 #son1Head .son1-pills.k3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #son1Head .son1-go { height: 36px; border: 0; border-radius: 8px; background: #2b6df3; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; } #son1Head .son1-go:disabled { opacity: .45; cursor: default; }
@@ -8917,16 +8922,34 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const son1AdSend = (o) => { const v = JSON.stringify({ address: String((o && o.address) || '').trim(), kind: (o && o.kind) || 'villa', label: String((o && o.address) || '').trim(), mode: 'addr' }); try { localStorage.setItem('son.region', v); } catch (e) { /* 이 창에서만 */ } window.dispatchEvent(new CustomEvent('son:region', { detail: v })); };
   const son1RgSend = (o) => { const v = JSON.stringify({ address: son1RgAddr(o), kind: (o && o.kind) || 'villa', label: son1RgAddr(o) }); try { localStorage.setItem('son.region', v); } catch (e) { /* 이 창에서만 */ } window.dispatchEvent(new CustomEvent('son:region', { detail: v })); };
   const son1RgClear = () => { try { localStorage.setItem('son.region', ''); } catch (e) { /* 이 창에서만 */ } window.dispatchEvent(new CustomEvent('son:region', { detail: '' })); };
+  /* 물건 고르는 칸의 목록(물건목록에서 고른다) — 적은 글로 거른다(사건번호 · 건물명 · 주소) */
+  const son1PopList = (q) => { const t = String(q || '').replace(/\s+/g, '').toLowerCase(); const list = visible(); return !t ? list : list.filter((x) => `${x.caseNo}${x.bld || ''}${x.addr || ''}`.replace(/\s+/g, '').toLowerCase().includes(t)); };
+  function son1PopPaint(open) {
+    let el = $('son1Pop'); const cb = $('son1Combo');
+    if (!open || !cb) { if (el) el.hidden = true; if (cb) cb.setAttribute('aria-expanded', 'false'); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'son1Pop'; el.setAttribute('role', 'listbox'); document.body.appendChild(el); }
+    const r = cb.getBoundingClientRect(); const cur = son1Src() === 'item' ? son1Item() : ''; const rows = son1PopList(S.son1Q);
+    el.style.cssText = `left:${Math.round(r.left)}px;top:${Math.round(r.bottom + 4)}px;width:${Math.round(r.width)}px`;
+    el.innerHTML = rows.length ? rows.map((x) => `<button type="button" role="option" class="${x.id === cur ? 'on' : ''}" data-act="son1-pick" data-v="${esc(x.id)}"><b class="num">${esc(x.caseNo)}</b><span>${esc(x.bld || l1Short(x.addr))}</span></button>`).join('') : `<p>물건목록에 없음 — Enter 를 누르면 주소로 조회</p>`;
+    el.hidden = false; cb.setAttribute('aria-expanded', 'true');
+  }
+  const son1PickItem = (id) => { son1PopPaint(false); const was = son1Src(); S.son1Id = id; try { localStorage.setItem('ta.web.son1Src', 'item'); } catch (e) { /* 이 창에서만 */ } const h = $('son1Head'); if (h) h.dataset.h = '';
+    if (was === 'addr') { closeAppMarket(); $('marketContent').innerHTML = ''; renderMarket(); return; }
+    try { localStorage.setItem('son.pick', id); } catch (e) { /* 이 창에서만 */ } window.dispatchEvent(new CustomEvent('son:pick', { detail: id })); son1Paint(); };
+  const son1AddrGo = (q) => { son1PopPaint(false); const was = son1Src(); const a = { ...(S.son1Ad || son1AdGet()), address: String(q || '').trim() }; if (!a.address) return; S.son1Ad = a; try { localStorage.setItem('ta.web.son1Ad', JSON.stringify(a)); localStorage.setItem('ta.web.son1Src', 'addr'); } catch (e) { /* 이 창에서만 */ } const h = $('son1Head'); if (h) h.dataset.h = '';
+    if (was !== 'addr') { closeAppMarket(); $('marketContent').innerHTML = ''; renderMarket(); return; }
+    son1AdSend(a); son1Paint(); };
+  document.addEventListener('mousedown', (ev) => { const el = $('son1Pop'); if (el && !el.hidden && !(ev.target.closest && ev.target.closest('#son1Pop, .son1-combo'))) son1PopPaint(false); });
   let son1Dongs = { lawd: '', list: [] };
   const son1Applied = () => { try { const o = JSON.parse(localStorage.getItem('son.region') || 'null'); return !!(o && o.address); } catch (e) { return false; } };   /* 지도 화면에 지역이 걸려 있나 — 걸려 있으면 유형 · 조회는 아래 필터 상자가 맡는다 */
-  const son1Go = () => { if (son1Mode() !== 'region') { const ip = $('son1Addr'); const a = { ...(S.son1Ad || son1AdGet()), address: String(ip ? ip.value : (S.son1Ad || son1AdGet()).address || '').trim() }; if (!a.address) { toast('주소를 입력해 주세요.', 'info'); return; } S.son1Ad = a; try { localStorage.setItem('ta.web.son1Ad', JSON.stringify(a)); } catch (er) { /* 이 창에서만 */ } son1AdSend(a); son1Paint(); return; }
+  const son1Go = () => { if (son1Mode() !== 'region') { const ip = $('son1Combo'); const a = { ...(S.son1Ad || son1AdGet()), address: String(ip ? ip.value : (S.son1Ad || son1AdGet()).address || '').trim() }; if (!a.address) { toast('주소를 입력해 주세요.', 'info'); return; } S.son1Ad = a; try { localStorage.setItem('ta.web.son1Ad', JSON.stringify(a)); } catch (er) { /* 이 창에서만 */ } son1AdSend(a); son1Paint(); return; }
     const o = S.son1Rg || son1RgGet(); if (!son1RgAddr(o)) { toast('시도 · 시군구 · 읍면동을 골라 주세요.', 'info'); return; } try { localStorage.setItem('ta.web.son1Rg', JSON.stringify(o)); } catch (er) { /* 이 창에서만 */ } son1RgSend(o); son1Paint(); };
   window.addEventListener('son:kind', (e) => { if (son1Mode() !== 'region') { S.son1Ad = { ...(S.son1Ad || son1AdGet()), kind: e.detail || 'villa' }; return; } S.son1Rg = { ...(S.son1Rg || son1RgGet()), kind: e.detail || 'villa' }; });
   window.addEventListener('son:go', () => { if (son1Mode() === 'region' || son1Src() === 'addr') son1Go(); });
   /* 조회 카드 — 대상(물건으로 · 지역으로) + 물건 고르기 / 지역 고르기. 아래는 손품조사와 같은 필터 상자 · 요약 · 목록 · 지도 */
   function son1Paint() {
     let h = $('son1Head'); if (!h) { h = document.createElement('section'); h.id = 'son1Head'; h.setAttribute('aria-label', '조회'); document.body.appendChild(h); }
-    h.hidden = false; const rg = son1Mode() === 'region'; const ad = !rg && son1Src() === 'addr'; const it = byId(son1Item()); const list = visible(); const T = CLOUD.T || {};
+    h.hidden = false; const rg = son1Mode() === 'region'; const ad = !rg && son1Src() === 'addr'; if (rg) son1PopPaint(false); const it = byId(son1Item()); const list = visible(); const T = CLOUD.T || {};
     if (rg && !S.son1Rg) S.son1Rg = son1RgGet();
     const d = S.son1Rg || {}; const groups = T.REGION_GROUPS || []; const dists = ((groups.find((g) => g.sido === d.sido) || {}).districts) || [];
     if (rg && d.lawd && son1Dongs.lawd !== d.lawd && T.dongsOfSgg) { son1Dongs = { lawd: d.lawd, list: [] }; T.dongsOfSgg(d.lawd).then((ds) => { if (son1Dongs.lawd === d.lawd) { son1Dongs.list = (ds || []).map((x) => x.name); son1Paint(); } }).catch(() => { /* 그만 */ }); }
@@ -8938,13 +8961,15 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         <div class="son1-rg3">${seg}<select id="son1Sido" class="son1-sel ${d.sido ? '' : 'ph'}" aria-label="시도"><option value="">시도선택</option>${groups.map((g) => `<option value="${esc(g.sido)}"${g.sido === d.sido ? ' selected' : ''}>${esc(g.sido)}</option>`).join('')}</select><select id="son1Gu" class="son1-sel ${d.lawd ? '' : 'ph'}" aria-label="시군구"${d.sido ? '' : ' disabled'}><option value="">시군구선택</option>${dists.map((x) => `<option value="${esc(x.lawdCode)}"${x.lawdCode === d.lawd ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select><select id="son1Dong" class="son1-sel ${d.dong ? '' : 'ph'}" aria-label="읍면동"${d.lawd && dongs.length ? '' : ' disabled'}><option value="">${d.lawd && !dongs.length ? '불러오는 중' : '읍면동선택'}</option>${dongs.map((n) => `<option value="${esc(n)}"${n === d.dong ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
         ${son1Applied() ? '' : `<button type="button" class="son1-go" data-act="son1-go"${son1RgAddr(d) ? '' : ' disabled'}>조회</button>`}</div>`
       : `<div class="son1-b">
-      <div class="son1-rg3 it">${seg}<select id="son1Sel" class="son1-sel" aria-label="물건 선택"><option value="__addr"${ad ? ' selected' : ''}>주소 입력 · 물건목록 선택</option>${list.map((x) => `<option value="${esc(x.id)}"${!ad && it && x.id === it.id ? ' selected' : ''}>${esc(x.caseNo)} · ${esc(x.bld || l1Short(x.addr))}</option>`).join('')}</select></div>
-      ${ad ? `<div class="son1-adrow"><input id="son1Addr" class="son1-sel son1-addr" type="text" name="son1-address" autocomplete="off" placeholder="주소 입력" value="${esc((S.son1Ad || son1AdGet()).address || '')}" aria-label="주소">${son1Applied() ? '' : '<button type="button" class="son1-go" data-act="son1-go">조회</button>'}</div>` : ''}</div>
-`;   /* 고른 물건 요약(사건번호 · 법원 · 유형 · 주소)은 뺐다 — 고르는 칸에 이미 있고, 아래 필터 상자가 바로 붙는다(2026-12-07 사용자) */
+      <div class="son1-rg3 it${ad && !son1Applied() ? ' go' : ''}">${seg}<span class="son1-combo"><input id="son1Combo" class="son1-sel" type="text" name="son1-combo" autocomplete="off" placeholder="주소 입력 · 물건목록 선택" value="${esc(ad ? ((S.son1Ad || son1AdGet()).address || '') : it ? `${it.caseNo} · ${it.bld || l1Short(it.addr)}` : '')}" aria-label="주소 입력 · 물건목록 선택" role="combobox" aria-expanded="false"><button type="button" class="son1-caret" data-act="son1-pop" aria-label="물건목록 펴기" tabindex="-1">▾</button></span>${ad && !son1Applied() ? '<button type="button" class="son1-go" data-act="son1-go">조회</button>' : ''}</div></div>`;   /* 고른 물건 요약(사건번호 · 법원 · 유형 · 주소)은 뺐다 — 고르는 칸에 이미 있고, 아래 필터 상자가 바로 붙는다(2026-12-07 사용자) */
     requestAnimationFrame(() => { try { document.documentElement.style.setProperty('--son1-h', `${h.offsetHeight}px`); } catch (e) { /* 그만 */ } });
     if (h.dataset.h !== html) { h.dataset.h = html; h.innerHTML = html;
-      const adi = $('son1Addr'); if (adi) { adi.oninput = () => { S.son1Ad = { ...(S.son1Ad || son1AdGet()), address: adi.value }; }; adi.onkeydown = (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); son1Go(); } }; }
-      const sel = $('son1Sel'); if (sel) sel.onchange = () => { if (sel.value === '__addr') { try { localStorage.setItem('ta.web.son1Src', 'addr'); } catch (e) { /* 이 창에서만 */ } closeAppMarket(); $('marketContent').innerHTML = ''; renderMarket(); return; } if (son1Src() === 'addr') { S.son1Id = sel.value; try { localStorage.setItem('ta.web.son1Src', 'item'); } catch (e) { /* 이 창에서만 */ } closeAppMarket(); $('marketContent').innerHTML = ''; renderMarket(); return; } S.son1Id = sel.value; try { localStorage.setItem('son.pick', sel.value); } catch (e) { /* 이 창에서만 */ } window.dispatchEvent(new CustomEvent('son:pick', { detail: sel.value })); son1Paint(); };
+      const cb = $('son1Combo'); if (cb) {   /* 한 칸에서 — 누르면 물건목록이 펴지고, 글을 적으면 목록이 걸러진다. Enter: 걸러진 물건이 하나면 그 물건, 아니면 적은 글을 주소로 조회 */
+        cb.onfocus = () => { cb.select(); S.son1Q = ''; son1PopPaint(true); };
+        cb.oninput = () => { S.son1Q = cb.value; son1PopPaint(true); };
+        cb.onkeydown = (ev) => { if (ev.key === 'Escape') { son1PopPaint(false); cb.blur(); return; } if (ev.key !== 'Enter') return; ev.preventDefault(); const q = cb.value.trim(); if (!q) return; const hit = son1PopList(q); if (hit.length === 1) son1PickItem(hit[0].id); else son1AddrGo(q); };
+      }
+      const sel = $('son1Sel'); if (sel) sel.onchange = () => { S.son1Id = sel.value; try { localStorage.setItem('son.pick', sel.value); } catch (e) { /* 이 창에서만 */ } window.dispatchEvent(new CustomEvent('son:pick', { detail: sel.value })); son1Paint(); };
       const sd = $('son1Sido'); if (sd) sd.onchange = () => { S.son1Rg = { ...S.son1Rg, sido: sd.value, lawd: '', gu: '', dong: '' }; son1Paint(); };
       const gu = $('son1Gu'); if (gu) gu.onchange = () => { const o = gu.options[gu.selectedIndex]; S.son1Rg = { ...S.son1Rg, lawd: gu.value, gu: gu.value ? o.textContent : '', dong: '' }; son1Paint(); };
       const dg = $('son1Dong'); if (dg) dg.onchange = () => { S.son1Rg = { ...S.son1Rg, dong: dg.value }; son1Paint(); }; }
@@ -13296,6 +13321,8 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'f1-back': { S.moreSub = ''; S.pageTab.more = 'mypage'; writeHash(true); try { renderSubTabs(); syncCrumb(); } catch (er) { /* 그만 */ } try { if (pageUnmount && pageUnmount.home) pageUnmount.home(); } catch (er) { /* 그만 */ } requestAnimationFrame(() => { try { f1Paint(); } catch (er) { /* 그만 */ } }); break; }   /* 안쪽 화면 → 내정보 */
       case 'mkf-chip': { const o = mkfGet(); const n = Number(v); if (o.open && o.sel === n) o.open = false; else { o.sel = n; o.open = true; } mkfSet(o); try { f1Paint(); f1Paint(); } catch (er) { /* 그만 */ } break; }   /* 필터 칩 — 같은 칩을 또 누르면 접힌다(손품조사와 같게) */
       case 'mkf-fold': { const o = mkfGet(); o.open = !o.open; mkfSet(o); try { f1Paint(); f1Paint(); } catch (er) { /* 그만 */ } break; }
+      case 'son1-pop': { const el = $('son1Pop'); const cb = $('son1Combo'); if (el && !el.hidden) son1PopPaint(false); else { S.son1Q = ''; son1PopPaint(true); if (cb) cb.focus(); } break; }
+      case 'son1-pick': son1PickItem(v); break;
       case 'son1-kind': { S.son1Rg = { ...(S.son1Rg || son1RgGet()), kind: v }; son1Paint(); break; }   /* 지역으로 — 유형(조회를 눌러야 걸린다) */
       case 'son1-go': son1Go(); break;
       case 'slf-fold': { try { localStorage.setItem('ta.web.slFlt', slfOpen() ? '0' : '1'); } catch (er) { /* 이 창에서만 */ } try { f1Paint(); requestAnimationFrame(f1Paint); } catch (er) { /* 그만 */ } break; }
