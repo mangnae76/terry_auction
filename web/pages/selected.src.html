@@ -12571,10 +12571,13 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
   /* 화면이 바뀌면 맨 위로 — 앱 화면(Vue)이 늦게 붙어 높이가 바뀌어도 위에 있게 한 번 더 (BUG-0007) */
   const toTop = () => { window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0)); setTimeout(() => window.scrollTo(0, 0), 250); };
   /* 화면 바꾸기 — #/ 선정물건, #/register 선정물건등록 (뒤로가기로 돌아온다) */
+  /* 예전 물건 화면은 열지 않는다(2026-12-07 사용자 '지우라니까') — 물건정보(basic)는 물건목록에서 그 물건을 고른 화면으로, 예전 손품조사(survey · verify)는 손품조사 지도 화면(survey1)으로 보낸다. 좁은 화면(1100 이하)은 그대로 */
+  const itemTabNew = (tb) => (innerWidth < 1101 ? tb : tb === 'survey' || tb === 'verify' ? 'survey1' : tb);
   function go(route, id) {
+    if (route === 'item' && innerWidth >= 1101 && (S.itemTabNext || 'basic') === 'basic') { S.itemTabNext = ''; setLastItem(id); S.l1Sel = id; try { L1.open = true; } catch (e) { /* 아직 */ } S.list1 = true; if (S.route === 'list') { render(); toTop(); return; } route = 'list'; id = undefined; }
     if (S.route === route && (route !== 'item' || S.itemId === id)) { toTop(); return; }
     S.route = route; S.pop = ''; S.menu = null;
-    if (route === 'item') { S.itemId = id; setLastItem(id); S.itemTab = S.itemTabNext || 'basic'; S.itemTabNext = ''; }
+    if (route === 'item') { S.itemId = id; setLastItem(id); S.itemTab = itemTabNew(S.itemTabNext || 'basic'); S.itemTabNext = ''; }
     render(); toTop();
     writeHash(true);
   }
@@ -12585,7 +12588,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
     const h = readHash();
     const moved = S.route !== h.route || (h.route === 'item' && S.itemId !== h.itemId);
     S.route = h.route;
-    if (h.route === 'item') { S.itemId = h.itemId; setLastItem(h.itemId); S.itemTab = h.itemTab; S.rights1 = true; }
+    if (h.route === 'item') { S.itemId = h.itemId; setLastItem(h.itemId); S.itemTab = itemTabNew(h.itemTab); S.rights1 = true; if (innerWidth >= 1101 && S.itemTab === 'basic') { S.route = 'list'; S.l1Sel = h.itemId; try { L1.open = true; } catch (e) { /* 아직 */ } S.list1 = true; } }
     if (h.route === 'market') { S.marketTab = h.sub; if (h.saleTab) S.saleTab = h.saleTab; }
     if (h.route === 'register') { S.regTab = 'direct'; S.reg1 = true; }
     if (h.route === 'list') S.list1 = true;
