@@ -4337,16 +4337,23 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   body.f1-mk #marketContent .adm-bar.adm-bar::after { content: "" !important; display: block !important; order: 3; grid-column: 1 / -1; height: 1px; margin: 2px -9px 0 !important; position: static !important; background: var(--line) !important; width: auto !important; min-width: calc(100% + 18px); max-width: none !important; justify-self: stretch; inset: auto !important; transform: none !important; }
   body.f1-mk #marketContent .adm-bar > .adm-load { order: 4 !important; }
   /* 조회 왼쪽 평 · ㎡ 단추(손품조사와 같은 자리 · 꼴) — 한 줄에 단위 한 칸 + 조회 두 칸 */
-  body.f1-mk #marketContent .adm-bar > .adm-unit { order: 4; grid-column: span 1 !important; display: grid !important; grid-template-columns: 1fr 1fr; gap: 0; height: 36px; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; }
-  body.f1-mk #marketContent .adm-bar > .adm-unit > button { height: 100%; min-width: 0; padding: 0; border: 0; border-radius: 0; background: var(--surface); font: inherit; font-size: 13px; font-weight: 600; color: var(--text-2); cursor: pointer; } body.f1-mk #marketContent .adm-bar > .adm-unit > button + button { border-left: 1px solid var(--line-2); }
-  body.f1-mk #marketContent .adm-bar > .adm-unit > button.on { background: #eef4ff; color: #2b6df3; box-shadow: inset 0 0 0 1px #2b6df3; }
-  body.f1-mk #marketContent .adm-bar > .adm-unit ~ .adm-load { grid-column: span 2 !important; }
+  body.f1-mk #marketContent .adm-bar > .adm-unit { order: 4; grid-column: span 1 !important; align-self: center; display: grid !important; grid-template-columns: 1fr 1fr; gap: 2px; padding: 2px; height: 36px; box-sizing: border-box; border: 0; border-radius: 7px; background: #e7ebf1; }   /* 손품조사 필터 상자의 평 · ㎡ 묶음과 같은 꼴 — 회색 바탕, 고른 쪽 검정(#18213a) · 흰 글(2026-12-07 사용자) */
+  body.f1-mk #marketContent .adm-bar > .adm-unit > button { height: 100%; min-width: 0; padding: 0 5px; border: 0; border-radius: 6px; background: transparent; box-shadow: none; font: inherit; font-size: 13px; font-weight: 400; color: #374151; cursor: pointer; }
+  body.f1-mk #marketContent .adm-bar > .adm-unit > button.on { background: #18213a; color: #fff; font-weight: 700; box-shadow: none; }
+  /* 맨 아래 줄 — 평 · ㎡ | 초기화 | 조회(손품조사 필터 상자 아래 줄과 같은 차례 · 꼴). 초기화는 흰 바탕 + 옅은 선 */
+  body.f1-mk #marketContent .adm-bar > .adm-reset { order: 4; grid-column: span 1 !important; height: 36px; padding: 0 10px; border: 1px solid #d5dbe6; border-radius: 6px; background: #fff; color: #4b5563; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  body.f1-mk #marketContent .adm-bar > .adm-unit ~ .adm-load { grid-column: span 1 !important; }
   /* 유형 칩 안 색 점(2026-12-07 사용자) — 아파트 파랑 · 연립다세대 주황 · 오피스텔 초록 */
   body.f1-mk #marketContent .adm-bar .adm-seg-btn[data-kd]::before { content: ""; flex: 0 0 auto; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--kd, #9aa3b2); display: inline-block; }
   body.f1-mk #marketContent .adm-bar .adm-seg-btn[data-kd] { display: inline-flex !important; align-items: center; justify-content: center; }
   body.f1-mk #marketContent .adm-bar .adm-seg-btn[data-kd="아파트"] { --kd: #2b6df3; } body.f1-mk #marketContent .adm-bar .adm-seg-btn[data-kd="연립다세대"] { --kd: #f08c00; } body.f1-mk #marketContent .adm-bar .adm-seg-btn[data-kd="오피스텔"] { --kd: #12b886; }
   /* 가운데 칸보다 넓은 표는 상자 안에서 옆으로 굴린다(상자 밖으로 뚫고 나가지 않게, 2026-12-07 사용자) */
   body.f1-mk #marketContent .rk20 { grid-template-columns: minmax(0, 1fr) !important; } body.f1-mk #marketContent .rk20-card { min-width: 0; max-width: 100%; overflow-x: auto; }
+  /* 건물랭킹 표(2026-12-07 사용자) — 건물명 칸을 줄여 주소부터 왼쪽으로 당기고 칸 사이도 좁혀, 오른쪽 끝 바로가기가 상자 안에 들어오게. 그래도 상자보다 넓으면 상자 안에서 옆으로 굴린다(머리 줄은 제자리) */
+  body.f1-mk #marketContent .adm-bld { overflow-x: auto; max-width: 100%; box-sizing: border-box; }
+  body.f1-mk #marketContent .adm-bld > header { position: sticky; left: 0; width: calc(var(--f1w) - 40px); max-width: 100%; box-sizing: border-box; }
+  body.f1-mk #marketContent .adm-bld .adm-bld-row { --bld-cols: 30px 150px 84px 46px 84px 34px 48px 80px 84px 54px 56px 60px 68px; column-gap: 10px; }
+  body.f1-mk #marketContent .adm-bld.sale .adm-bld-row { --bld-cols: 30px 150px 84px 46px 84px 34px 48px 80px 84px 54px 56px 96px 60px 60px 68px; }
   body.f1-mk #marketContent .dc-sched { max-width: 100%; overflow-x: auto; } body.f1-mk #marketContent :has(> table.mk-auc) { max-width: 100%; overflow-x: auto; }
   body.f1-mk #marketContent .adm-bar .adm-seg { display: grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; padding: 0 !important; background: none !important; border: 0 !important; width: 100%; }
   body.f1-mk #marketContent .adm-bar .adm-seg-btn { height: 32px !important; min-width: 0 !important; padding: 0 4px !important; border: 1px solid var(--line-2) !important; border-radius: 16px !important; background: var(--surface) !important; box-shadow: none !important; color: var(--text-2) !important; font-size: 12px !important; font-weight: 400 !important; white-space: nowrap; display: grid !important; place-items: center; text-align: center; width: auto !important; flex: none !important; }

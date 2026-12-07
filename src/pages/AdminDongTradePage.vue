@@ -158,6 +158,12 @@ const passExtra = (r: { umdNm: string; jibun: string; floorNum: number }) => {
   return true;
 };
 const applyFlt = () => { fltElev.value = fltElevPick.value; fltFloor.value = fltFloorPick.value; };
+/** 초기화(웹) — 필터(거래 · 기간 · 유형 · 엘베 · 층)를 처음 값으로 돌리고 바로 다시 조회한다. 지역(시도 · 시군구 · 읍면동)은 그대로 */
+const resetWebFlt = () => {
+  dealKind.value = 'sale'; kind.value = 'villa'; applyPeriod(12);
+  fltElevPick.value = ''; fltFloorPick.value = 0;
+  void nextTick(() => { const b = barEl.value?.querySelector<HTMLButtonElement>('.adm-load'); if (b && !b.disabled) b.click(); else applyFlt(); });
+};
 const onBarClick = (e: MouseEvent) => { if ((e.target as HTMLElement).closest('.adm-load')) applyFlt(); };
 /** 지금 화면에 받아 둔 자료가 매매인지 전세인지 — 이름표(평균 거래가 / 평균 전세가)를 맞춘다 */
 const loadedDeal = ref<'sale' | 'jeonse'>('sale');
@@ -1655,6 +1661,7 @@ const downloadCsv = () => {
         </label>
         <!-- 웹 — 엑셀 내려받기는 뺐다 (매매 · 전세 · 기간이 들어오며 고르는 줄이 좁아서) -->
         <span v-if="webEmbed" class="adm-unit" role="group" aria-label="면적 단위"><button type="button" :class="{ on: areaUnit === 'py' }" @click="areaUnit = 'py'">평</button><button type="button" :class="{ on: areaUnit === 'm2' }" @click="areaUnit = 'm2'">㎡</button></span>
+        <button v-if="webEmbed" type="button" class="adm-reset" @click="resetWebFlt">초기화</button>
         <button type="button" class="adm-load" :disabled="noDongPick ? (!sido || rankLoading) : (sidoAllOk && !district) ? !sido : (loading || !district)" @click="props.rankMode && webEmbed ? runRankQuery() : noDongPick ? runRankTop() : (sidoAllOk && !district) ? runMapAll() : load()">
           <template v-if="loading && webEmbed">조회 중<span class="adm-dots" aria-hidden="true"><i /><i /><i /></span></template>
           <template v-else>{{ loading ? '불러오는 중…' : (webEmbed ? '조회' : '데이터 로드') }}</template>
