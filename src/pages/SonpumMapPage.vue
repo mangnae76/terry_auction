@@ -92,6 +92,8 @@ window.addEventListener('son:pick', onPick);
 onBeforeUnmount(() => window.removeEventListener('son:pick', onPick));
 const kindOf = (t: string): CasePropertyType => (/아파트/.test(t) ? 'apt' : /오피스텔/.test(t) ? 'officetel' : 'villa');
 const kind = computed<CasePropertyType>(() => (rgPick.value ? rgPick.value.kind : kindOf(auction.value?.propertyType ?? '')));
+/** 화면 글에 쓰는 유형 이름 — 아파트 · 오피스텔도 같은 화면을 쓴다(2026-12-07) */
+const kindWord = computed(() => (kind.value === 'apt' ? '아파트' : kind.value === 'officetel' ? '오피스텔' : '빌라'));
 
 // ===== 글 · 숫자 =====
 const PY = 3.3058;
@@ -135,7 +137,7 @@ const fltHint = computed(() => {
     case 'deal': return `${f.deal} 실거래만 보여 줍니다.`;
     case 'period': { const p = PERS.find((x) => x[0] === e.viewMonths); return p ? `실거래 데이터 ${p[1]}을 보여 줍니다.` : ''; }
     case 'radius': return Number(d.range) === -1 ? '동 전체 실거래를 보여 줍니다.' : `${RADII.find((x) => x[0] === Number(d.range))?.[1] ?? ''} 반경 실거래를 보여 줍니다.`;
-    case 'elev': return d.elev === 'yes' ? '승강기 있는 빌라만 보여 줍니다.' : d.elev === 'no' ? '승강기 없는 빌라만 보여 줍니다.' : '승강기 유무 상관없이 보여 줍니다.';
+    case 'elev': return d.elev === 'yes' ? `승강기 있는 ${kindWord.value}만 보여 줍니다.` : d.elev === 'no' ? `승강기 없는 ${kindWord.value}만 보여 줍니다.` : '승강기 유무 상관없이 보여 줍니다.';
     case 'floor': return d.floorLv ? `${d.floorLv === 5 ? '5층 이상' : `${d.floorLv}층`} 실거래만 보여 줍니다.` : d.floor === 'same' ? '같은 층 실거래만 보여 줍니다.' : '층 상관없이 보여 줍니다.';
     case 'room': return room.value ? `${room.value.label} 세대구성 기준 입지조건 · 입지 순위를 보여 줍니다.` : '방수를 고르면 입지조건 · 입지 순위가 바뀝니다.';
     default: return '';
@@ -930,11 +932,11 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         <section v-if="step === 'loc'" class="smp-card smp-body">
           <div class="smp-stitle smp-noline smp-st2"><b>실사용자</b><small>내가 고른 경매 물건은 누구한테 팔릴까?</small></div><!-- 맨 위 제목은 실사용자, 입지비교 제목 · 표 단추는 세대구성 아래 표 위로(2026-12-05 사용자) -->
           <div class="smp-who"><span v-if="room" ref="whoEl" :class="['smp-whog', { 'smp-tight': whoTight }]"><span class="smp-whok">세대구성</span><span class="smp-whov">{{ whoTight ? tightTx(locWho) : locWho }}</span><i class="smp-whosep" aria-hidden="true" /><span class="smp-whok">입지조건</span><span class="smp-whov">{{ whoTight ? tightTx(locConds) : locConds }}</span></span><span v-else class="smp-whok">위 필터 '방수'를 고르면 세대구성 · 입지조건이 나옵니다</span></div>
-          <div class="smp-stitle smp-noline smp-st2"><b>입지비교 {{ locRows.length.toLocaleString('ko-KR') }}<small class="smp-unit">건</small></b><small>내 선정 빌라는 몇 등일까?</small><button type="button" class="smp-tbl-btn" aria-label="표로 보기" @click="openTable('loc')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 10v10" /></svg>표</button></div>
+          <div class="smp-stitle smp-noline smp-st2"><b>입지비교 {{ locRows.length.toLocaleString('ko-KR') }}<small class="smp-unit">건</small></b><small>내 선정 {{ kindWord }}는 몇 등일까?</small><button type="button" class="smp-tbl-btn" aria-label="표로 보기" @click="openTable('loc')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 10v10" /></svg>표</button></div>
           <p v-if="!detEngine || locBusy" class="smp-msg">입지 자료를 불러오는 중입니다…</p>
           <template v-if="detEngine && !locBusy">
             <div class="smp-llt"><!-- 표 꼴(2026-12-05 사용자 '박스 말고 표 형식') — 머리 줄 + 줄마다 가는 선, 네 모서리 8px -->
-            <div class="smp-llh"><span>순위</span><span class="smp-l">빌라</span><span>입지</span><span>면적</span><span>연식</span><span>엘베</span><span>층</span><span class="smp-r">{{ locHead }}</span></div>
+            <div class="smp-llh"><span>순위</span><span class="smp-l">{{ kindWord }}</span><span>입지</span><span>면적</span><span>연식</span><span>엘베</span><span>층</span><span class="smp-r">{{ locHead }}</span></div>
             <button v-for="x in locRows" :key="x.r.mine ? 'mine' : x.r.jibun" type="button" :class="['smp-llr', { 'smp-me': x.r.mine, 'smp-on': locPick === (x.r.mine ? 'mine' : x.r.jibun) }]" @click="pickLoc(x)">
               <span v-if="x.r.mine" class="smp-pin"><svg width="20" height="25" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /></svg><b>{{ x.rank ?? '' }}</b></span>
               <span v-else :class="['smp-rk', { 'smp-rkg': x.r.auc }]">{{ x.rank ?? '-' }}</span>
@@ -944,7 +946,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
               <b class="smp-lv">{{ locLast(x.r) }}</b>
             </button>
             </div>
-            <p v-if="!locRows.length" class="smp-msg">{{ room ? '비교할 빌라를 찾는 중입니다…' : '방수를 고르면 입지 순위가 나옵니다.' }}</p>
+            <p v-if="!locRows.length" class="smp-msg">{{ room ? `비교할 ${kindWord}를 찾는 중입니다…` : '방수를 고르면 입지 순위가 나옵니다.' }}</p>
           </template>
         </section>
 
@@ -1060,7 +1062,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <div class="smp-asum"><!-- 낙찰 · 매도 · 보유추정 수는 지도 위 · 목록에 이미 있어 뺐다(2026-12-06 사용자) --><span class="smp-asr2">낙찰가율 <b>{{ aucSum.rate ? `${aucSum.rate.toFixed(1)}%` : '-' }}</b> · 응찰 <b>{{ aucSum.bids ? `${aucSum.bids}명` : '-' }}</b> · <b>{{ aucSum.fails }}</b></span></div><!-- 낙찰가율 · 응찰 · 차수는 아랫줄로(2026-12-06 사용자) -->
             <label class="smp-with"><input v-model="aucWithDeals" type="checkbox">실거래 같이 보기</label>
             <div class="smp-llt smp-plt smp-alt"><!-- 경매결과도 실거래와 같은 표 꼴(2026-12-06 사용자) -->
-            <div class="smp-alh"><span /><span>빌라 · 호</span><span>매각일</span><span>낙찰가율</span><span>현황</span><span class="smp-r">낙찰가</span></div>
+            <div class="smp-alh"><span /><span>{{ kindWord }} · 호</span><span>매각일</span><span>낙찰가율</span><span>현황</span><span class="smp-r">낙찰가</span></div>
             <div v-if="!isRg" :class="['smp-alr', 'smp-me', { 'smp-on': myAuc && aucPick === myAuc.a.i }]" @click="myAuc ? pickAuc(myAuc) : pickMe()"><svg width="20" height="24" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg><b class="smp-nm">{{ [myName, myAuc ? (myAuc.a.ho ? `${myAuc.a.ho}호` : '') : myFlHo].filter(Boolean).join(' ') }}</b><template v-if="myAuc"><span>{{ myAuc.a.date.slice(2) }}</span><span>{{ myAuc.a.rate.toFixed(1) }}%</span><span :class="myAuc.after?.k === 'sell' ? 'smp-st-s' : 'smp-st-h'">{{ myAuc.after?.k === 'sell' ? '매도' : '보유' }}</span><b class="smp-r smp-red">{{ won(myAuc.a.pr) }}</b></template><template v-else><span class="smp-red">입찰</span><span>-</span><span>-</span><b class="smp-r smp-red">{{ String(auction.eventDate || '').slice(2, 10).replace(/-/g, '.') }}</b></template></div><!-- 선정물건 — 이미 낙찰됐으면 실제 매각일 · 낙찰가율 · 현황 · 낙찰가, 아직이면 입찰 날짜(2026-12-06 사용자) -->
             <button v-for="x in aucList" :key="x.a.i" type="button" :class="['smp-alr', { 'smp-on': aucPick === x.a.i }]" @click="pickAuc(x)">
               <i :class="x.after?.k === 'sell' ? 'smp-ds' : 'smp-dh'" />
@@ -1074,7 +1076,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           </template>
           <template v-else>
           <div v-if="trend" class="smp-trendbox">
-            <button type="button" class="smp-trend" @click="trendOpen = !trendOpen"><b>빌라 가격동향</b><span>평당 <InfoTip float :rows="MED_TIP" align="start">중간값</InfoTip> <b>{{ trend.med }}</b></span><span v-if="trend.pct != null" :class="trend.pct >= 0 ? 'smp-up' : 'smp-dn'">12개월 <b>{{ pctTx(trend.pct) }}</b> {{ trend.pct > 0 ? '오름' : trend.pct < 0 ? '내림' : '보합' }}</span><em>{{ trendOpen ? '접기' : '그래프' }}</em></button>
+            <button type="button" class="smp-trend" @click="trendOpen = !trendOpen"><b>{{ kindWord }} 가격동향</b><span>평당 <InfoTip float :rows="MED_TIP" align="start">중간값</InfoTip> <b>{{ trend.med }}</b></span><span v-if="trend.pct != null" :class="trend.pct >= 0 ? 'smp-up' : 'smp-dn'">12개월 <b>{{ pctTx(trend.pct) }}</b> {{ trend.pct > 0 ? '오름' : trend.pct < 0 ? '내림' : '보합' }}</span><em>{{ trendOpen ? '접기' : '그래프' }}</em></button>
             <template v-if="trendOpen && tdata">
               <div class="smp-twin"><span class="smp-segg"><button v-for="w in TREND_WINS" :key="w[0]" type="button" :class="{ 'smp-on': trendWinNow === w[0] }" @click="setTrendWin(w[0])">{{ w[1] }}</button></span><span class="smp-tmed">평당가 <InfoTip float :rows="MED_TIP" align="end">중간값</InfoTip> <b>{{ tdata.now.med ? man(tdata.now.med) : '-' }}</b></span></div>
               <div v-if="tCmp.length" class="smp-tcmp" :style="{ gridTemplateColumns: `repeat(${tCmp.length}, minmax(0, 1fr))` }">
@@ -1099,7 +1101,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           <p v-else-if="E && E.errorMsg" class="smp-msg smp-err">{{ E.errorMsg }}</p>
           <template v-else>
             <div class="smp-llt smp-plt"><!-- 시세 실거래도 입지비교와 같은 표 꼴(머리 띠 · 줄마다 가는 선 · 네 모서리 8px, 2026-12-05 사용자) -->
-            <div class="smp-lh"><span /><span>빌라</span><span>계약일</span><span>전용</span><span>층 · 호</span><span class="smp-c">{{ valHead }}</span><span>제외</span></div>
+            <div class="smp-lh"><span /><span>{{ kindWord }}</span><span>계약일</span><span>전용</span><span>층 · 호</span><span class="smp-c">{{ valHead }}</span><span>제외</span></div>
             <div v-if="!isRg" :class="['smp-lr', 'smp-me', { 'smp-on': pickedJ && pickedJ === String(E?.lot ?? '') }]" @click="pickMe"><svg width="20" height="24" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg><b class="smp-nm">{{ myName }}</b><span>-</span><span>{{ areaTx(Number(auction.buildingAreaM2) || 0) }}</span><span>{{ myFlHo }}</span><b class="smp-v smp-red">{{ myRowVal }}</b><span class="smp-est">(예상)</span></div><!-- 선정물건 값은 계산한 예상가 — 제외 칸 자리에 '예상'(2026-12-06 사용자) -->
             <div v-for="r in rows" :key="r.id" :class="['smp-lr', { 'smp-off': E && E.isOff(r), 'smp-on': pickedJ === r.jibun }]" @click="pickRow(r)">
               <i :class="['smp-dot', { 'smp-dup': tagOf(r) === '최고', 'smp-ddn': tagOf(r) === '최저' }]" :style="{ background: KIND_DOT[r.group] }" :title="tagOf(r) || undefined" :aria-label="tagOf(r) || undefined" />
@@ -1189,7 +1191,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         <div class="smp-t-top"><span class="smp-ttabs"><button type="button" :class="{ 'smp-on': tTab === 'loc' }" @click="tTab = 'loc'">입지비교 <em>{{ locRows.length.toLocaleString('ko-KR') }}<small class="smp-unit">건</small></em></button><button type="button" :class="{ 'smp-on': tTab === 'deal' }" @click="tTab = 'deal'">실거래 <em>{{ rows.length.toLocaleString('ko-KR') }}<small class="smp-unit">건</small></em></button></span><button v-if="tTab === 'deal'" type="button" :class="['smp-ho', { 'smp-on': hoOnly }]" @click="hoOnly = !hoOnly">호수만보기</button><span class="smp-note">{{ tTab === 'loc' ? '매매가 · 전세가 = 최근 실거래 한 건 · 회색 전세 = 거래 없어 공시가 × 126%' : '회색 전세가 = 같은 면적 전세 없어 공시가 × 126%' }}</span><button type="button" class="smp-t-x" @click="tableOpen = false">닫기 ×</button></div>
         <div v-if="tTab === 'loc'" class="smp-t-scroll">
           <table class="smp-ltbl">
-            <thead><tr><th>순위</th><th class="smp-l">빌라</th><th class="smp-r">입지</th><th>건축 / 연차</th><th>엘베</th><th>전용 / 평</th><th>층 / 호</th><th class="smp-r">매매가</th><th class="smp-r">전용단가</th><th class="smp-r">공시가</th><th class="smp-r">매매가율</th><th class="smp-r">전세가</th><th class="smp-r">갭</th><th class="smp-r">전세가율</th><th class="smp-r">매매</th><th class="smp-r">거리</th></tr></thead>
+            <thead><tr><th>순위</th><th class="smp-l">{{ kindWord }}</th><th class="smp-r">입지</th><th>건축 / 연차</th><th>엘베</th><th>전용 / 평</th><th>층 / 호</th><th class="smp-r">매매가</th><th class="smp-r">전용단가</th><th class="smp-r">공시가</th><th class="smp-r">매매가율</th><th class="smp-r">전세가</th><th class="smp-r">갭</th><th class="smp-r">전세가율</th><th class="smp-r">매매</th><th class="smp-r">거리</th></tr></thead>
             <tbody>
               <tr v-for="x in locTRows" :key="x.key" :class="{ 'smp-me': x.mine }" @click="tableOpen = false; pickLoc(x.row)">
                 <td><span v-if="x.mine" class="smp-pin"><svg width="18" height="23" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /></svg><b>{{ x.rank ?? '' }}</b></span><span v-else :class="['smp-rk', { 'smp-rkg': x.row?.r?.auc }]">{{ x.rank ?? '-' }}</span></td>
@@ -1202,7 +1204,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
               </tr>
             </tbody>
           </table>
-          <p v-if="!locTRows.length" class="smp-msg">{{ room ? '비교할 빌라를 찾는 중입니다…' : '방수를 고르면 입지비교가 나옵니다.' }}</p>
+          <p v-if="!locTRows.length" class="smp-msg">{{ room ? `비교할 ${kindWord}를 찾는 중입니다…` : '방수를 고르면 입지비교가 나옵니다.' }}</p>
         </div>
         <div v-else class="smp-t-scroll">
           <table>

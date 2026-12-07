@@ -392,7 +392,8 @@ if (sv?.keep) colFilter.picked.value = { ...colFilter.picked.value, ...sv.keep }
 const webEmbed = inject<boolean>('webEmbed', false) || !!props.app;
 /** 시장분석 › 시세예측 빌라(웹) — 시안 v7(2026-11-29 사용자, docs/시세예측-v7-대조표.md). 손품조사 · 아파트 · 오피스텔 · 앱은 그대로 */
 // 손품조사 시세분석(선정물건)도 같은 꼴 — 표 · 지도 · 범례 · 동전체 · 낙찰 칸(운영)까지 시장분석 시세분석과 같게(2026-12-01 사용자). 위 조회 칸은 시장분석에만
-const mkV = computed(() => webEmbed && !props.app && props.kind === 'villa');
+// 지도 박스 · 목록 꼴(동 묶음 박스 → 건물 박스 · 층 고르기 · 동전체) — 처음엔 빌라만이었고, 손품 지도 화면(shell: 손품조사1 · 시세분석1)에서는 아파트 · 오피스텔도 같은 꼴로(2026-12-07 사용자 '박스는 통일'). 예전 화면(shell 아님)은 빌라만 그대로
+const mkV = computed(() => webEmbed && !props.app && (props.kind === 'villa' || !!props.shell));
 // ===== 빌라 가격동향(시안 v7, 2026-11-29) — 시세분석 표 아래 카드. 12개월 전 대비를 보려면 15개월치가 있어야 해서 2년치를 따로 받는다(같은 시군구 달 자료는 캐시) =====
 const trendOn = computed(() => mkV.value && !props.aucTab);
 const trend2y = shallowRef<CaseTradeRow[]>([]);
@@ -478,7 +479,7 @@ const manWon = (v: number) => `${Math.round(v / 1e4).toLocaleString('ko-KR')}`;
 const pctTx = (v: number | null) => { if (v == null) return '-'; const t = v.toFixed(1); return t === '-0.0' || t === '0.0' ? '0.0%' : `${v > 0 ? '+' : ''}${t}%`; };   // -0.0% 로 나오지 않게
 // ===== 낙찰(운영 전용) — 시세예측 빌라에서 운영진만. 낙찰 자료(saleData)를 그 동만 골라 실거래와 호수로 잇는다 =====
 const authS = useAuthStore();
-const aucOn = computed(() => mkV.value && isAdminEmail(authS.email));
+const aucOn = computed(() => mkV.value && props.kind === 'villa' && isAdminEmail(authS.email));   // 경매결과는 빌라만(받아 둔 인근매각사례가 빌라)
 /** 박스 평단가 왼쪽 빨간 점(낙찰 이력) — 손품조사1(shell)에선 안 찍는다(2026-12-05 사용자 '박스에 찍은 빨간 점은 지우자') */
 const aucDot = computed(() => aucOn.value && !props.shell);
 const aucRaw = shallowRef<AucRec[]>([]);
