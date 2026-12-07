@@ -601,8 +601,15 @@ const aucRes = ref<'낙찰결과' | '실거래포함'>('낙찰결과');
 /** 동 전체 낙찰사례 기간 — 연도 대신 오늘부터 거꾸로 범위(6개월 · 1년 · 2년, 2026-11-29 사용자). 처음엔 위 조회 기간(없으면 1년) */
 
 const fromOf = (mo: number) => { const w = tradeWindowOf(Date.now(), mo); return `${w.start.getFullYear()}${String(w.start.getMonth() + 1).padStart(2, '0')}${String(w.start.getDate()).padStart(2, '0')}`; };
+/** 매각분석 지도(aucMap) — 지도에 찍을 낙찰은 웹의 매각사례 표가 정한다(왼쪽 필터를 거친 줄: 사건번호|낙찰가) · 반경 원도 그 필터 값(-1 = 동전체) */
+type SaleMapIn = { keys: string[]; radius: number };
+const saleMapOf = (d: SaleMapIn | null | undefined) => (d && Array.isArray(d.keys) ? { keys: new Set(d.keys), radius: Number(d.radius) || -1, sig: `${d.radius}|${d.keys.length}|${d.keys.slice(0, 3).join(',')}|${d.keys[d.keys.length - 1] ?? ''}` } : null);
+const saleMap = ref(props.aucMap && typeof window !== 'undefined' ? saleMapOf((window as unknown as { __saleMap?: SaleMapIn }).__saleMap) : null);
+const onSaleRows = (e: Event) => { saleMap.value = saleMapOf((e as CustomEvent).detail as SaleMapIn); };
+if (props.aucMap && typeof window !== 'undefined') { window.addEventListener('sale:rows', onSaleRows); onBeforeUnmount(() => window.removeEventListener('sale:rows', onSaleRows)); }
 const aucRows = computed(() => {
   if (!(props.aucTab || props.shell || props.aucMap) || !aucOn.value) return [] as AucRec[];   // 손품조사1(shell) 경매결과 탭도 같은 낙찰 목록
+  if (props.aucMap && saleMap.value) { const ks = saleMap.value.keys; return aucRaw.value.filter((a) => ks.has(`${a.cs}|${a.pr}`)); }   // 매각분석 지도 — 표에 나온 사례만
   const m = mySpot.value; const c = cond.value; const dongAll = radius.value === -1; const from = fromOf(viewMonths.value);
   return aucRaw.value.filter((a) => {
     // 이 기간 낙찰 + 이전 낙찰(그 전에 낙찰돼 이 기간에 팔린 것) — 이 기간의 경매 물건 하나로, 매도 + 보유추정 = 이 수(2026-11-30 사용자 확정)
@@ -1482,7 +1489,7 @@ const drawMap = () => {
   mv.clear(); pinH.clear(); cardSpecs.clear(); splitDeal.clear(); drawSonLoc();
   const m = mySpot.value;
   if (!m) return;
-  if (radius.value !== DONG) mv.circle(m, radius.value, { color: '#2b4fd8', weight: 1.6, dash: true, fillOpacity: 0.06 });
+  { const rr = props.aucMap && saleMap.value ? saleMap.value.radius : radius.value; if (rr !== DONG && rr > 0) mv.circle(m, rr, { color: '#2b4fd8', weight: 1.6, dash: true, fillOpacity: 0.06 }); }   // 매각분석 지도는 매각분석 필터의 반경
   // 웹 — 읍면동 점선 경계 + 고른 건물(필지) 테두리. 처음엔 선정물건, 점을 누르면 그 건물(매매수요 지도와 같게, 2026-11-11 사용자)
   if (webEmbed) {
     const dk = `${m.lat.toFixed(5)},${m.lng.toFixed(5)}`;
@@ -1749,7 +1756,7 @@ watch(kTools, (t) => {
 });
 const fitMap = () => {
   const m = mySpot.value;
-  if (mv && m) mv.fitRadius(m, props.aucMap && !props.dongOnly ? 300 : sggOnly.value ? 4000 : radius.value === DONG ? 1000 : radius.value);   // 시군구 전체 — 구 축척(동 카드가 보이게)
+  if (mv && m) mv.fitRadius(m, props.aucMap && !props.dongOnly ? (saleMap.value && saleMap.value.radius > 0 ? Math.min(saleMap.value.radius, 500) : 500) : sggOnly.value ? 4000 : radius.value === DONG ? 1000 : radius.value);   // 시군구 전체 — 구 축척(동 카드가 보이게)
 };
 const ensureMap = async () => {
   await nextTick();
@@ -1768,7 +1775,7 @@ const ensureMap = async () => {
 watch(mySpot, () => { void ensureMap(); });
 watch(radius, fitMap);
 // 점 · 원이 실제로 바뀔 때만 다시 그린다 — 공시가 · 엘베가 들어올 때마다 지도를 통째로 다시 그리지 않게
-const mapKey = computed(() => `${hideDealsOn.value ? 'aucOnly|' : ''}${aucSplitOn.value ? 'split|' : ''}${zoomFar.value ? 'far' : ''}|${dropped.value.join('~')}|${radius.value}|${mkV.value ? '' : `${focus.value}|${meOpen.value}`}|${sameCount.value}|${mySpot.value?.lat}|${mapGroups.value.map((g) => `${g.jibun}:${g.list.length}:${mkV.value ? '' : `${g.range}:${orderOf.value[g.jibun] ?? ''}:${hosOf(g)}`}:${splitAt(g.jibun) ? `${Object.keys(dongSpots.value[g.jibun] ?? {}).join('')}~${g.list.map(dotKeyOf).join('/')}` : ''}`).join(',')}|${aucUnsold.value.map((a) => a.i).join(',')}|${mkV.value ? '' : focusAuc.value}|${unOff.value}|${rentOff.value}|${resaleOf.value.size}|${props.aucTab ? `${aucRows.value.map((a) => a.i).join(',')}|${aucRes.value}|${soldOff.value}` : ''}`);   // 호(호실 목록이 나중에 들어온다)도 — 들어오면 말풍선을 다시 그린다. 빌라 시세분석(mkV) 지도는 호 · 번호 · 가격대를 안 그려 열쇠에서 뺀다(받는 동안 통째로 다시 그려 느렸다, 2026-12-01)
+const mapKey = computed(() => `${props.aucMap ? `sale:${saleMap.value?.sig ?? ''}|` : ''}${hideDealsOn.value ? 'aucOnly|' : ''}${aucSplitOn.value ? 'split|' : ''}${zoomFar.value ? 'far' : ''}|${dropped.value.join('~')}|${radius.value}|${mkV.value ? '' : `${focus.value}|${meOpen.value}`}|${sameCount.value}|${mySpot.value?.lat}|${mapGroups.value.map((g) => `${g.jibun}:${g.list.length}:${mkV.value ? '' : `${g.range}:${orderOf.value[g.jibun] ?? ''}:${hosOf(g)}`}:${splitAt(g.jibun) ? `${Object.keys(dongSpots.value[g.jibun] ?? {}).join('')}~${g.list.map(dotKeyOf).join('/')}` : ''}`).join(',')}|${aucUnsold.value.map((a) => a.i).join(',')}|${mkV.value ? '' : focusAuc.value}|${unOff.value}|${rentOff.value}|${resaleOf.value.size}|${props.aucTab ? `${aucRows.value.map((a) => a.i).join(',')}|${aucRes.value}|${soldOff.value}` : ''}`);   // 호(호실 목록이 나중에 들어온다)도 — 들어오면 말풍선을 다시 그린다. 빌라 시세분석(mkV) 지도는 호 · 번호 · 가격대를 안 그려 열쇠에서 뺀다(받는 동안 통째로 다시 그려 느렸다, 2026-12-01)
 // 짧은 사이에 여러 번 바뀌면 한 번만 그린다(위치 · 호실 · 동 자리가 따로따로 들어온다)
 let drawT = 0;
 watch(mapKey, () => { if (!drawT) drawT = window.setTimeout(() => { drawT = 0; drawMap(); }, 120); });
@@ -2003,7 +2010,7 @@ watch(fs, async (on) => {
   if (on) window.addEventListener('keydown', onFsKey); else window.removeEventListener('keydown', onFsKey);
   await nextTick();
   // 칸 크기가 바뀌었으니 지도를 다시 재고, 반경이 다 보이게
-  [0, 120, 400].forEach((ms) => window.setTimeout(() => { mv?.relayout(); const m = mySpot.value; if (mv && m && !focus.value) mv.fitRadius(m, props.aucMap && !props.dongOnly ? 300 : sggOnly.value ? 4000 : radius.value === DONG ? 1000 : radius.value); }, ms));
+  [0, 120, 400].forEach((ms) => window.setTimeout(() => { mv?.relayout(); const m = mySpot.value; if (mv && m && !focus.value) mv.fitRadius(m, props.aucMap && !props.dongOnly ? (saleMap.value && saleMap.value.radius > 0 ? Math.min(saleMap.value.radius, 500) : 500) : sggOnly.value ? 4000 : radius.value === DONG ? 1000 : radius.value); }, ms));
 }, { immediate: true });
 onBeforeUnmount(() => { window.removeEventListener('keydown', onFsKey); if (fs.value) document.documentElement.style.overflow = ''; });
 onBeforeUnmount(() => { window.removeEventListener('resize', onResize); runId += 1; mv?.destroy(); mv = null; window.clearTimeout(saveTimer); window.clearTimeout(undoTimer); });
