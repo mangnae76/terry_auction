@@ -1593,7 +1593,8 @@ const drawMap = () => {
       // 집 하나 = 점 하나 — 실거래포함이면 팔린 낙찰은 그 매도 거래 점으로 이미 나온다(낙찰 점을 또 찍어 다채움이 4개 → 5개였다, 2026-11-30 사용자)
       if (sold && props.aucTab && aucRes.value === '실거래포함') return;
       const aPick = () => { popFromMap = true; meOpen.value = false; focus.value = ''; focusAuc.value = focusAuc.value === a.i ? null : a.i; };
-      const aAt = aucSpot(a);
+      // 나눠 찍기(경매결과 탭) — 실거래 점과 같은 기준점(지번 자리)에서 한 묶음으로 벌린다. 낙찰 점만 동 자리에서 따로 벌리면 실거래 점 묶음과 겹쳐 개수를 셀 수 없었다(2026-12-07 사용자: 프리스틴 105·106동)
+      const aAt = (aucOnlyMap || aucSplit) ? (spots.value[a.lot] ?? aucSpot(a)) : aucSpot(a);
       // 나눠 찍기 — 같은 건물의 실거래 점(있으면) 다음 차례로 나란히
       let aOff: { dx: number; dy: number } | undefined;
       if (aucOnlyMap || aucSplit) { const same = aucDots.filter((x) => x.lot === a.lot).sort((x, y) => y.ymd.localeCompare(x.ymd)); const nd = aucSplit ? (splitDeal.get(a.lot)?.list.length ?? 0) : 0; const n = same.length + nd; if (n > 1) aOff = splitOff(nd + same.indexOf(a), n); }
