@@ -4023,6 +4023,7 @@ html body.fin1-on:not(.fin1-sel-o) #appPageView #appPageContent .fin-stage-count
 /* 사건 카드 규격(2026-12-06 사용자 '규격 규칙') — 손품조사1 카드가 기준이고 다른 화면도 같은 카드를 같은 자리에 단다(body.casecard-on).
    손품조사1은 선정물건 핀, 그 밖의 화면은 핀 자리에 뒤로 가기 화살표 */
 body.casecard-on:not(.sonmap-on) #itemHead .ih-tag, body.post1-on #appPageContent .pw-webhead .item-head .ih-tag { cursor: pointer; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23374151' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5 8 12l7 7'/%3E%3C/svg%3E") center / 18px 18px no-repeat !important; }
+body.sonmap-on #itemView .item-shell { background: none; box-shadow: none; pointer-events: none; } body.sonmap-on #itemView .item-shell > * { pointer-events: auto; }   /* 손품조사 — 남색 머리 아래 회색 띠(12px)를 지운다(2026-12-08 사용자) */
 body.casecard-on #itemView .item-shell { position: static; padding: 0; min-height: 0; height: 0; background: none; border: 0; box-shadow: none; }
 /* 권리분석1(2026-12-06) — 손품조사1 꼴: 회색 바탕 · 왼쪽 떠 있는 판(사건 카드 · 서류 올리기 · 필수 서류) · 오른쪽 굴러가는 결과 칸 */
 html:has(body.rights1-on) { overflow: hidden; } body.rights1-on #itemContent { padding: 0; min-height: 0; }
@@ -4167,7 +4168,7 @@ html:has(body.list1-on) { overflow: hidden; }
 .l1x-ls { height: 100%; overflow-x: hidden; overflow-y: auto; padding: 10px; }   /* 굴리는 것은 안쪽 — 바깥 상자 네 모서리는 늘 둥글게(규칙) */
 .l1x-l .card { margin: 0 0 8px; box-shadow: none; border: 1px solid var(--line); cursor: pointer; } .l1x-l .card.l1on { border-color: #1f2a4d; background: var(--surface); box-shadow: 0 0 0 1px #1f2a4d; }   /* 바탕을 바꾸면 감정가 · 최저가 상자가 묻힌다 — 테두리만 진하게 */
 /* 좁은 판(446)에 맞춘 카드 — 내용 · 단추는 그대로, 글자와 간격만 줄인다. 줄 순서: 사건 · 법원 · 기일 + 별 · 단추 / 종류 · 면적 / 주소 / 감정 · 최저 · 입찰 / 단계 9칸 */
-.l1x-l .card { padding: 12px 12px 11px; gap: 7px; transition: none; } .l1x-l .card:hover { transform: none; }   /* 전환 없음 — 알약을 누르면 카드를 다시 그리는데 그때마다 올림 그림자가 다시 번져 여러 번 깜빡였다 */
+.l1x-l .card { padding: 12px 12px 11px; gap: 7px; transition: none; } .l1x-l .card.l1c { padding-bottom: 7px; }   /* 띠 알약이 가름선과 카드 아래 끝 사이 가운데(위 7 · 아래 7) */ .l1x-l .card:hover { transform: none; }   /* 전환 없음 — 알약을 누르면 카드를 다시 그리는데 그때마다 올림 그림자가 다시 번져 여러 번 깜빡였다 */
 .c-dshort { display: none; } .l1x-l .c-dfull { display: none; } .l1x-l .c-dshort { display: inline; }   /* 목록 카드 날짜는 26.12.09 꼴 */
 .l1x-l .c-top { gap: 4px; min-height: 0; } .l1x-l .c-meta { gap: 6px; overflow: hidden; }
 .l1x-l .c-case, .l1x-l .c-court, .l1x-l .c-date { font-size: 12px; } .l1x-l .c-case { font-weight: 700; } .l1x-l .c-court { width: auto; max-width: 78px; }
@@ -4285,13 +4286,13 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   body.f1-top #f1Head { left: 0; }
   body.f1-top :is(#appPageView, #infoView) { left: 0; top: calc(var(--stick-top) + var(--gnb-h) + 127px); padding-top: 24px; }
   #f1Tabs { display: flex; flex-wrap: nowrap; gap: 40px; width: var(--f1w); margin: 0 0 0 var(--f1ml); height: 40px; box-sizing: content-box; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; } #f1Tabs[hidden] { display: none; } #f1Tabs::-webkit-scrollbar { display: none; }
-  #f1Tabs > button { flex: 0 0 auto; display: inline-flex; align-items: flex-start; gap: 6px; height: 40px; padding: 0 0 10px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; font: inherit; font-size: 16px; line-height: 28px; font-weight: 500; color: rgb(161, 161, 170); white-space: nowrap; cursor: pointer; box-sizing: border-box; }
+  #f1Tabs > button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 5px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; font: inherit; font-size: 16px; line-height: 28px; font-weight: 500; color: rgb(161, 161, 170); white-space: nowrap; cursor: pointer; box-sizing: border-box; }
   #f1Tabs > button > span:first-child { display: inline-flex; flex-direction: column; } #f1Tabs > button > span:first-child::after { content: attr(data-t); height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }   /* 굵어져도 폭 그대로 */
   body.f1-top #f1Head { height: 127px; }
   #f1Tabs > button.on { font-weight: 700; color: rgb(26, 40, 61); border-bottom-color: rgb(26, 40, 61); }
   #f1Tabs > button:hover { color: rgb(26, 40, 61); }
   .pg-tabs { display: flex; flex-wrap: nowrap; gap: 40px; height: 40px; box-sizing: content-box; border-bottom: 1px solid var(--line); margin: 0 0 12px !important; }
-  .pg-tabs > button { flex: 0 0 auto; height: 40px; padding: 0 0 10px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; font: inherit; font-size: 16px; line-height: 28px; font-weight: 500; color: rgb(161, 161, 170); white-space: nowrap; cursor: pointer; box-sizing: border-box; }
+  .pg-tabs > button { flex: 0 0 auto; height: 40px; padding: 5px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; font: inherit; font-size: 16px; line-height: 28px; font-weight: 500; color: rgb(161, 161, 170); white-space: nowrap; cursor: pointer; box-sizing: border-box; }
   .pg-tabs > button > span { display: inline-flex; flex-direction: column; } .pg-tabs > button > span::after { content: attr(data-t); height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
   .pg-tabs > button.on { font-weight: 700; color: rgb(26, 40, 61); border-bottom-color: rgb(26, 40, 61); } .pg-tabs > button:hover { color: rgb(26, 40, 61); } .pg-tabs > button.off { color: #cbd0d9; cursor: default; }
   :root[data-theme="dark"] .pg-tabs > button.on, :root[data-theme="dark"] .pg-tabs > button:hover { color: var(--text); border-bottom-color: var(--text); }
@@ -4553,7 +4554,7 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .rgx-menu button { display: flex; align-items: center; gap: 16px; height: 42px; padding: 8px; border: 0; border-radius: 10px; background: none; color: var(--text); font-size: 18px; font-weight: 600; line-height: 26px; text-align: left; white-space: nowrap; cursor: pointer; }   /* 메뉴 글자 18 · 600, 작은 제목 14 · 600, 줄 높이 42 — 참고한 화면과 같은 값 */
 .rgx-menu button svg { width: 24px; height: 24px; flex: 0 0 auto; color: var(--muted); } .rgx-menu button .plan-tag { margin-left: auto; }
 .rgx-menu button:hover { background: #f4f6f9; } .rgx-menu button.on { background: #f1f4f8; } .rgx-menu button.on svg { color: var(--text); }   /* 고른 메뉴는 옅은 회색 — 하늘색은 너무 세다(사용자) */
-.rgx-h1 { margin: 24px 0 28px !important; font-size: 32px; font-weight: 600; line-height: 33.6px; letter-spacing: -.02em; color: var(--text); }
+.rgx-h1 { margin: 24px 0 28px !important; font-size: 24px; font-weight: 600; line-height: 33.6px; letter-spacing: -.02em; color: var(--text); }   /* 24 — 참고한 화면은 32지만 폭 좁은 글꼴이라 세 글자가 71px, 우리 글꼴로 같은 크기로 보이는 값(2026-12-08 사용자 '제목이 너무 커'). 줄높이는 그대로라 아래 자리는 안 움직인다 */
 .rgx-tabs { display: flex; gap: 40px; border-bottom: 1px solid var(--line); margin-bottom: 12px !important; }
 .rgx-tabs button { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 52px; padding: 0; border: 0; border-radius: 0; background: none; font-size: 18px; font-weight: 400; color: var(--muted); white-space: nowrap; cursor: pointer; }
 .rgx-tabs button.on { color: var(--text); font-weight: 600; } .rgx-tabs button.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--text); }
@@ -8954,7 +8955,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (r === 'item') {
       /* 홈 › 선정물건 › 하위 탭 — 사건번호는 바로 아래 사건 카드에 있고, 손품조사 안 탭(수요분석 · 시세분석 · 손품결론)은
          화면 안 탭 줄에 보이니 적지 않는다. 짧아야 흰 띠 왼쪽에 늘 들어간다(2026-11-03) */
-      return [['물건목록', () => go('list')], [subLabel('item', S.itemTab)]];
+      return [[{ rights: '권리분석', survey: '손품조사', survey1: '손품조사', field: '임장조사', profit: '수익분석', bid: '기일입찰', basic: '물건정보' }[S.itemTab] || subLabel('item', S.itemTab)]];   /* 홈 › 권리분석 — 머리 메뉴가 따로 있으니 물건목록을 거치지 않는다(2026-12-08 사용자) */
     }
     return [['물건목록']];   /* 목록 — 아래 탭이 없어져 경로도 한 마디(2026-12-06) */   /* 목록 — 낙찰이후 › 진행절차처럼 고른 하위 탭까지 */
   }
