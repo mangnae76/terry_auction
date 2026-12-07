@@ -792,6 +792,23 @@ const takeoverOf = (key: string): { amt: number; note: string } | null => {
   return { amt: 0, note: asked ? '대항력O · 배당요구함 — 배당이 모자라면 남는 보증금 인수(입찰가마다 달라 계산 안 함)' : '대항력O · 보증금을 읽지 못함 — 권리분석 확인' };
 };
 const fMine = ref(false);
+/** 웹 새 틀(왼쪽 판) 필터 상자 — 조회조건 · 법원 · 매각기일 · 계 · 현황 · 종류 · 선정물건을 한 상자로(2026-12-07 사용자 시안). 값은 예전 칸과 같은 것을 쓴다 */
+const f1 = ref(typeof window !== 'undefined' && /\/web/.test(window.location.pathname) && window.matchMedia('(min-width: 1101px)').matches);
+type FbSel = 'court' | 'win' | 'dept' | 'stat' | 'kind';
+const fbSaved = (() => { try { return JSON.parse(localStorage.getItem('ta.bp.fb') || 'null') as { sel?: FbSel; open?: boolean } | null; } catch { return null; } })();
+const fbSel = ref<FbSel>(fbSaved?.sel && ['court', 'win', 'dept', 'stat', 'kind'].includes(fbSaved.sel) ? fbSaved.sel : 'win');
+const fbOpen = ref(fbSaved?.open !== false);
+watch([fbSel, fbOpen], () => { try { localStorage.setItem('ta.bp.fb', JSON.stringify({ sel: fbSel.value, open: fbOpen.value })); } catch { /* 이 창에서만 */ } });
+const fbPick = (k: FbSel) => { if (fbOpen.value && fbSel.value === k) { fbOpen.value = false; return; } fbSel.value = k; fbOpen.value = true; };   // 같은 칩을 또 누르면 접힌다
+const fbChips = computed(() => ([['court', '법원', !regAllOn.value && calRegions.value.length > 0], ['win', '기간', true], ['dept', '계', !!fDept.value], ['stat', '현황', !!fStat.value], ['kind', '종류', !!fKind.value]] as [FbSel, string, boolean][]).map(([k, t, mod]) => ({ k, t, mod })));
+const fbRegion = (r: string) => { calRegions.value = calRegions.value.includes(r) ? calRegions.value.filter((x) => x !== r) : [...calRegions.value, r]; };
+const fbDays = computed(() => calWeeks.value.flat().filter((c) => !!c && (c.lines.length > 0 || !!c.dongN || !!c.top)).map((c) => (c as { d: string }).d));   // 보이는 달에서 기일이 있는 날
+const fbDayStep = (n: number) => { const l = fbDays.value; if (!l.length) return ''; if (!dayDate.value) return l[0]; const next = n > 0 ? l.find((d) => d > dayDate.value) : [...l].reverse().find((d) => d < dayDate.value); return next || ''; };
+const fbDayGo = (n: number) => { const d = fbDayStep(n); if (d) dayDate.value = d; };
+const fbDayText = computed(() => (dayDate.value ? `${dayDate.value.replace(/-/g, '.')} (${WD[new Date(`${dayDate.value}T00:00:00`).getDay()]})` : ''));
+const fbReset = () => { fDept.value = ''; fStat.value = ''; fKind.value = ''; fMine.value = false; winM.value = 12; };
+const fbSum = computed(() => [fbDayText.value.slice(5), dongFilter.value.trim() || '모든동', fDept.value ? (daySum.value.depts.find((d) => d.k === fDept.value)?.label ?? fDept.value) : '모든 계', `현황 ${fStat.value || '전체'}`, `종류 ${fKind.value || '전체'}`, fMine.value ? '선정물건' : '', `최근 ${winM.value === 6 ? '6개월' : winM.value === 24 ? '2년' : '1년'}`].filter(Boolean).join(' · '));
+
 watch(dayDate, () => { fMine.value = false; fDong.value = dongFilter.value.trim(); });
 
 /* ===== 추천 · 어디로 갈까 — 추천 = 조회수로 본 응찰확률 30% 아래 · 예상응찰 1명 아래(채권자는 가리지 않음 — 허그가 올지 실수요자가 올지는 아무도 모른다, 2026-11-16 사용자).
@@ -867,7 +884,54 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
         <span class="bpt-note">{{ recsInfo }}</span>
       </header>
       <div class="bpt-in">
-        <div class="bpt-box bpt-colbox">
+        <div v-if="f1" class="bpt-box bpt-colbox fb">
+          <!-- 웹 새 틀(왼쪽 판) — 조회조건 · 달력 머리의 법원/매각기일 · 사건별 예측 필터를 한 상자로(2026-12-07 사용자 시안 '다같이 통합') -->
+          <section class="bpt-fb" aria-label="필터">
+            <div class="bpt-fb-reg">
+              <select v-model="selSido" aria-label="시도"><option value="" disabled>시도 선택</option><option v-for="x in sidoOpts" :key="x" :value="x">{{ x }}</option></select>
+              <select v-model="selSgg" aria-label="시군구" :disabled="!selSido"><option value="">시군구 전체</option><option v-for="x in sggOpts" :key="x" :value="x">{{ x }}</option></select>
+              <select v-model="dongFilter" aria-label="읍면동" :disabled="!selSgg"><option value="">모든동</option><option v-for="x in dongOptsSel" :key="x" :value="x">{{ x }}</option></select>
+            </div>
+            <div class="bpt-fb-day">
+              <button type="button" aria-label="이전 기일" :disabled="!fbDayStep(-1)" @click="fbDayGo(-1)">‹</button>
+              <div class="d"><b>{{ fbDayText || '매각기일 선택' }}</b><small v-if="dbInfo">{{ dbInfo }}</small></div>
+              <button type="button" aria-label="다음 기일" :disabled="!fbDayStep(1)" @click="fbDayGo(1)">›</button>
+            </div>
+            <div class="bpt-fb-chips">
+              <button v-for="c in fbChips" :key="c.k" type="button" :class="{ sel: fbOpen && fbSel === c.k }" @click="fbPick(c.k)"><span>{{ c.t }}<i v-if="c.mod" aria-label="필터 걸림"></i></span></button>
+              <button type="button" :class="['ic', { on: fbOpen }]" :aria-label="fbOpen ? '필터 닫기' : '필터 열기'" @click="fbOpen = !fbOpen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /><circle cx="8" cy="6" r="2.4" fill="#fff" /><circle cx="16" cy="12" r="2.4" fill="#fff" /><circle cx="10" cy="18" r="2.4" fill="#fff" /></svg></button>
+            </div>
+            <div v-if="fbOpen" class="bpt-fb-body">
+              <template v-if="fbSel === 'court'">
+                <div class="bpt-fb-pills n5"><button type="button" :class="{ on: regAllOn }" @click="regToggleAll">전체</button><button v-for="r in allRegions" :key="r" type="button" :class="{ on: calRegions.includes(r) }" @click="fbRegion(r)">{{ r }}</button></div>
+                <p class="bpt-fb-hint">달력에 {{ regLabel }} 법원 기일 표시</p>
+              </template>
+              <template v-else-if="fbSel === 'win'">
+                <div class="bpt-fb-pills n3"><button v-for="[v, t] in ([[6, '6개월'], [12, '1년'], [24, '2년']] as const)" :key="v" type="button" :class="{ on: winM === v }" @click="winM = v">{{ t }}</button></div>
+                <p class="bpt-fb-hint">{{ winInfo }}{{ winFrom ? ` · ${winFrom.replace(/-/g, '.')}부터` : '' }}</p>
+                <p v-if="hitInfo" class="bpt-fb-hint">조회수 <InfoTip v-if="hitDocs.length" :rows="HIT_TIP" align="start">{{ hitInfo }}</InfoTip><template v-else>{{ hitInfo }}</template>{{ hitRange ? ` · ${hitRange}` : '' }}</p>
+              </template>
+              <template v-else-if="fbSel === 'dept'">
+                <div class="bpt-fb-pills n4"><button type="button" :class="{ on: !fDept }" @click="fDept = ''">전체<b>{{ (daySum.total || daySum.mineN).toLocaleString('ko-KR') }}</b></button><button v-for="d in daySum.depts" :key="d.k" type="button" :class="{ on: fDept === d.k }" @click="fDept = d.k">{{ d.label }}<b>{{ d.all.toLocaleString('ko-KR') }}</b></button></div>
+                <p class="bpt-fb-hint">{{ fDept ? `${(daySum.depts.find((d) => d.k === fDept) || { label: fDept }).label} 물건만 표시` : '계 상관없이 표시' }}</p>
+              </template>
+              <template v-else-if="fbSel === 'stat'">
+                <div class="bpt-fb-pills n4"><button type="button" :class="{ on: !fStat }" @click="fStat = ''">전체<b>{{ daySum.statAll }}</b></button><button v-for="s in daySum.stats" :key="s.k" type="button" :class="{ on: fStat === s.k }" :disabled="!s.mine" @click="pickF('stat', s.k)">{{ s.k }}<b>{{ s.mine }}</b></button></div>
+                <p class="bpt-fb-hint">{{ fStat ? `${fStat} 물건만 표시` : '현황 상관없이 표시' }}</p>
+              </template>
+              <template v-else>
+                <div class="bpt-fb-pills n4"><button type="button" :class="{ on: !fKind }" @click="fKind = ''">전체<b>{{ daySum.kindAll }}</b></button><button v-for="k in daySum.kinds" :key="k.k" type="button" :class="{ on: fKind === k.k }" :disabled="!k.mine" @click="pickF('kind', k.k)">{{ k.k }}<b>{{ k.mine }}</b></button></div>
+                <p class="bpt-fb-hint">{{ fKind ? `${fKind} 물건만 표시` : '종류 상관없이 표시' }}</p>
+              </template>
+            </div>
+            <div class="bpt-fb-foot">
+              <span class="bpt-fb-seg2" role="group" aria-label="물건 범위"><button type="button" :class="{ on: !fMine }" @click="fMine = false">전체물건</button><button type="button" :class="{ on: fMine }" :disabled="!nMine" @click="fMine = true">선정물건</button></span>
+              <span class="sp"></span><button type="button" class="fbtn" @click="fbReset">초기화</button>
+            </div>
+          </section>
+          <p class="bpt-fb-sum"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z" /></svg><span>{{ fbSum }}</span></p>
+        </div>
+        <div v-else class="bpt-box bpt-colbox">
           <h3 class="bpt-colh">조회조건<InfoTip :rows="LIST_TIP" align="start" /></h3>
           <!-- 지역 고르기 — 시도 · 시군구 · 읍면동(모은 매각사례에 있는 곳). 법원은 달력에서 고른다. 수집은 MyAgent 탭(2026-12-04 사용자) -->
           <div class="bpt-regsel">
@@ -882,8 +946,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
         </div>
         <div class="bpt-box bpt-cal">
           <h3 class="bpt-colh">기일별물건<InfoTip :rows="CAL_TIP" align="start" />
-            <span v-if="dayDate" class="bpt-cal-day">매각기일 <b>{{ Number(dayDate.slice(5, 7)) }}월 {{ Number(dayDate.slice(8)) }}일 ({{ WD[new Date(`${dayDate}T00:00:00`).getDay()] }})</b><small v-if="dbInfo">{{ dbInfo }}</small></span>
-            <span class="bpt-cal-reg"><button type="button" class="bpt-cal-regbtn" :aria-expanded="regOpen" @click="regOpen = !regOpen">법원 {{ regLabel }} ▾</button>
+            <span v-if="dayDate && !f1" class="bpt-cal-day">매각기일 <b>{{ Number(dayDate.slice(5, 7)) }}월 {{ Number(dayDate.slice(8)) }}일 ({{ WD[new Date(`${dayDate}T00:00:00`).getDay()] }})</b><small v-if="dbInfo">{{ dbInfo }}</small></span>
+            <span v-if="!f1" class="bpt-cal-reg"><button type="button" class="bpt-cal-regbtn" :aria-expanded="regOpen" @click="regOpen = !regOpen">법원 {{ regLabel }} ▾</button>
               <div v-if="regOpen" class="bpt-cal-regmenu">
                 <label><input type="checkbox" :checked="regAllOn" @change="regToggleAll" /> 전체</label>
                 <label v-for="r in allRegions" :key="r"><input v-model="calRegions" type="checkbox" :value="r" /> {{ r }}</label>
@@ -939,7 +1003,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       <div class="bpt-dayhead">
       <h3 class="bpt-h3">사건별 예측 <small v-if="useHits">{{ roundModel ? `그날 이전 ${roundModel.n.toLocaleString('ko-KR')}회차(매각 ${roundModel.nSold.toLocaleString('ko-KR')})로 배움` : '배울 회차 모자람' }}{{ leadDays ? ` · 조회수 매각 ${leadDays + 1}일 전 기준` : '' }}</small></h3>
       <button type="button" class="bpt-go-x" :aria-expanded="!dayFold" :aria-label="dayFold ? '펼치기' : '접기'" @click="dayFold = !dayFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="dayFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></div>
-      <table class="bpt-dayinfo">
+      <table v-if="!f1" class="bpt-dayinfo">
         <tbody>
           <tr><th>매각기일</th><td class="chips date-row"><b class="date">{{ dayDate ? `${dayDate.slice(0, 4)}년 ${Number(dayDate.slice(5, 7))}월 ${Number(dayDate.slice(8))}일 (${WD[new Date(`${dayDate}T00:00:00`).getDay()]})` : '' }}</b>
             <button type="button" :class="['bpt-fchip', 'big', { on: !fDept && !fDong }]" :disabled="!daySum.total" @click="fDept = ''; fDong = ''">전체보기<b class="all">{{ daySum.total ? daySum.total.toLocaleString('ko-KR') : daySum.mineN }}</b></button>
@@ -1138,6 +1202,42 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 </template>
 
 <style scoped>
+/* 웹 새 틀 왼쪽 필터 상자 — 손품조사 필터 상자 규격(칩 줄 48 · 칩 15/600 · 알약 32 · 안내 12 · 아래 단 53) */
+.bpt-fb { border: 1px solid #e3e8f0; border-radius: 12px; background: #fff; overflow: hidden; }
+.bpt-fb-reg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 10px 9px; }
+.bpt-fb-reg select { height: 34px; min-width: 0; width: 100%; padding: 0 4px 0 8px; border: 1px solid #dfe4ec; border-radius: 8px; background: #fff; font: inherit; font-size: 13px; color: #111827; }
+.bpt-fb-day { display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; gap: 6px; padding: 0 9px 10px; align-items: center; }
+.bpt-fb-day > button { height: 34px; padding: 0; border: 1px solid #dfe4ec; border-radius: 8px; background: #fff; font: inherit; font-size: 15px; color: #374151; cursor: pointer; }
+.bpt-fb-day > button:disabled { color: #c0c6d0; cursor: default; }
+.bpt-fb-day .d { display: flex; align-items: center; justify-content: center; gap: 8px; height: 34px; min-width: 0; padding: 0 8px; border: 1px solid #2b6df3; border-radius: 8px; background: #eef4ff; white-space: nowrap; overflow: hidden; }
+.bpt-fb-day .d b { font-size: 14px; font-weight: 700; color: #2b6df3; font-variant-numeric: tabular-nums; }
+.bpt-fb-day .d small { font-size: 12px; color: #6b7280; overflow: hidden; text-overflow: ellipsis; }
+.bpt-fb-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) 53px; height: 48px; border-top: 1px solid #e3e8f0; border-bottom: 1px solid #e3e8f0; box-sizing: content-box; }
+.bpt-fb-chips > button { position: relative; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; color: #111827; cursor: pointer; }
+.bpt-fb-chips > button > span { position: relative; }
+.bpt-fb-chips > button i { position: absolute; top: -3px; right: -9px; width: 7px; height: 7px; border-radius: 50%; background: #2b6df3; }
+.bpt-fb-chips > button.sel { color: #2b6df3; }
+.bpt-fb-chips > button.sel::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 3px; background: #2b6df3; }
+.bpt-fb-chips > button.ic { display: grid; place-items: center; color: #4b5563; border-left: 1px solid #e3e8f0; }
+.bpt-fb-chips > button.ic.on { background: #eef4ff; color: #2b6df3; }
+.bpt-fb-body { min-height: 102px; padding: 10px 12px; display: grid; align-content: start; gap: 8px; box-sizing: border-box; }
+.bpt-fb-pills { display: grid; gap: 6px; }
+.bpt-fb-pills.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .bpt-fb-pills.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .bpt-fb-pills.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.bpt-fb-pills > button { height: 32px; min-width: 0; padding: 0 4px; border: 1px solid #dfe4ec; border-radius: 16px; background: #fff; font: inherit; font-size: 13px; color: #374151; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bpt-fb-pills > button.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; }
+.bpt-fb-pills > button:disabled { color: #c0c6d0; cursor: default; }
+.bpt-fb-pills > button b { margin-left: 3px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bpt-fb-hint { margin: 0; font-size: 12px; line-height: 17.4px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bpt-fb-foot { display: flex; align-items: center; gap: 5px; height: 53px; box-sizing: border-box; padding: 8px 10px; background: #f6f8fb; border-top: 1px solid #e3e8f0; }
+.bpt-fb-foot .sp { flex: 1 1 auto; }
+.bpt-fb-seg2 { display: inline-grid; grid-auto-flow: column; height: 36px; padding: 3px; border-radius: 8px; background: #e7ebf1; box-sizing: border-box; }
+.bpt-fb-seg2 > button { padding: 0 10px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 13px; font-weight: 700; color: #6b7280; cursor: pointer; white-space: nowrap; }
+.bpt-fb-seg2 > button.on { background: #18213a; color: #fff; }
+.bpt-fb-seg2 > button:disabled { color: #b3bbc9; cursor: default; }
+.bpt-fb-foot .fbtn { flex: 0 0 68px; height: 36px; padding: 0; border: 1px solid #d5dbe6; border-radius: 6px; background: #fff; font: inherit; font-size: 13px; font-weight: 700; color: #4b5563; cursor: pointer; }
+.bpt-fb-sum { display: flex; align-items: flex-start; gap: 6px; margin: 10px 2px 0; font-size: 13px; line-height: 1.5; color: #6b7280; }
+.bpt-fb-sum svg { flex: none; margin-top: 3px; }
+
 .bpt { display: flex; flex-direction: column; gap: 12px; }
 .bpt-card { background: #fff; border: 1px solid #e3e7ee; border-radius: 14px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
 .bpt-head { display: flex; align-items: center; gap: 8px; }

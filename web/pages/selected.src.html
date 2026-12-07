@@ -4408,6 +4408,7 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   .mkb-seg button.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; } .mkb-seg.sm button { height: 28px; font-size: 12px; }
   .mkb-hint { margin: 0; font-size: 12px; line-height: 17.4px; color: #6b7280; }
   .mkb-rng { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto auto minmax(0, 1fr) auto minmax(0, 1fr) auto; align-items: center; gap: 4px; font-size: 12px; color: #374151; } .mkb-rng input { height: 28px; min-width: 0; width: 100%; box-sizing: border-box; border: 1px solid #dfe4ec; border-radius: 6px; padding: 0 6px; font: inherit; font-size: 12px; text-align: right; } .mkb-rng em, .mkb-rng i { font-style: normal; color: #9aa3b2; } .mkb-rng span { font-weight: 700; padding-left: 2px; } .mkb-rng input::placeholder { color: #c0c6d0; }
+  .mkb-seg2 { display: inline-grid; grid-auto-flow: column; height: 36px; padding: 3px; box-sizing: border-box; border-radius: 8px; background: #e7ebf1; } .mkb-seg2 > button { padding: 0 10px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 13px; font-weight: 700; color: #6b7280; cursor: pointer; white-space: nowrap; } .mkb-seg2 > button.on { background: #18213a; color: #fff; }
   .mkb-foot { display: flex; align-items: center; gap: 5px; height: 53px; box-sizing: border-box; padding: 8px 10px; background: #f6f8fb; border-top: 1px solid #e3e8f0; } .mkb-sp { flex: 1 1 auto; }
   .mkb-fb { flex: 0 0 68px; height: 36px; padding: 0 6px; border: 1px solid #d5dbe6; border-radius: 6px; background: #fff; color: #4b5563; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
   .mkb-fb.save { border: 0; } .mkb-fb.save.dirty { background: #2b6df3; color: #fff; } .mkb-fb.save.saved { background: #eef1f6; color: #6b7280; cursor: default; box-shadow: inset 0 0 0 1px #d5dbe6; }
@@ -4450,6 +4451,8 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   body.sl-predict.sl-fold #marketContent .bpt-colbox :is(.bpt-regrow, .bpt-kv) { display: none !important; }
   /* 낙찰가예측 — 조회조건 상자를 왼쪽 판으로(물건 카드 바로 아래), 기일별물건은 가로 전체 */
   body.sl-predict #marketContent .bpt-in { display: block !important; }
+  body.sl-on #marketContent .sx-mapcard .sx-conds { display: none !important; }   /* 지역 — 지도 아래 예전 거르기 줄(반경 · 매각기간 · 기준 · 엘베 · 층). 왼쪽 필터 상자가 맡는다 */
+  body.sl-predict #marketContent .bpt-colbox.fb { top: var(--sl-b, 69px) !important; padding: 0 !important; border: 0 !important; background: none !important; border-radius: 0 !important; }   /* 통합 필터 상자 — 테두리는 안쪽 상자가 맡는다 */
   body.sl-predict #marketContent .bpt-colbox { position: fixed; left: 12px; top: calc(var(--sl-b, 69px) + 8px); width: 470px; z-index: 6; box-sizing: border-box; margin: 0 !important; padding: 10px 9px 12px !important; background: var(--surface); border: 1px solid #e3e8f0 !important; border-radius: 12px !important; box-shadow: none !important; }
   body.sl-predict #marketContent .bpt-colbox .bpt-colh { margin: 0 0 8px; font-size: 15px; }
   body.sl-predict #marketContent .bpt-colbox .bpt-regsel { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -9016,10 +9019,12 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
           : `<div class="mkb-rng"><span>전용</span><input type="text" inputmode="decimal" data-sxf="a0" value="${d.area[0] ?? ''}" placeholder="최소 입력" aria-label="전용 최소"><em>~</em><input type="text" inputmode="decimal" data-sxf="a1" value="${d.area[1] ?? ''}" placeholder="최대 입력" aria-label="전용 최대"><i>㎡</i><span>건축</span><input type="text" inputmode="numeric" data-sxf="y0" value="${d.year[0] ?? ''}" placeholder="최소 입력" aria-label="건축 최소"><em>~</em><input type="text" inputmode="numeric" data-sxf="y1" value="${d.year[1] ?? ''}" placeholder="최대 입력" aria-label="건축 최대"><i>년</i></div>`);
     }
     const dirty = !sxSaved || JSON.stringify(sxSaved.snap) !== JSON.stringify(sxSnapNow());
+    const dl = (() => { try { return localStorage.getItem('ta.web.sale.deals') === '1'; } catch (e) { return false; } })();   /* 지도 — 매각사례만 / 실거래 같이(손품조사 경매결과 탭의 '실거래 같이 보기') */
+    const dealSeg = `<span class="mkb-seg2" role="group" aria-label="지도 표시"><button type="button" class="${dl ? '' : 'on'}" data-act="sale-deals" data-v="0">매각사례</button><button type="button" class="${dl ? 'on' : ''}" data-act="sale-deals" data-v="1">실거래포함</button></span>`;
     const IC = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2.4" fill="var(--surface)"/><circle cx="16" cy="12" r="2.4" fill="var(--surface)"/><circle cx="10" cy="18" r="2.4" fill="var(--surface)"/></svg>';
     return `<section class="mkb" id="sxFlt1" aria-label="필터"><div class="l1f-chips mkb-chips" style="grid-template-columns: repeat(${keys.length}, minmax(0, 1fr)) 53px">${keys.map((k) => `<button type="button" class="l1f-chip ${st.open && st.sel === k ? 'sel' : ''}" data-act="sxf-chip" data-v="${k}"><span>${NM[k]}${mod[k] ? '<i class="mk-dot" aria-label="필터 걸림"></i>' : ''}</span></button>`).join('')}<button type="button" class="l1f-fic ${st.open ? 'on' : ''}" data-act="sxf-fold" aria-label="${st.open ? '필터 닫기' : '필터 열기'}">${IC}</button></div>
       ${st.open ? `<div class="mkb-body">${body}<p class="mkb-hint">${esc(hint)}</p></div>` : ''}
-      ${me ? `<div class="mkb-foot"><span class="mkb-sp"></span><button type="button" class="mkb-fb" data-act="sxf-reset">초기화</button><button type="button" class="mkb-fb save ${dirty ? 'dirty' : 'saved'}" data-act="sxf-save"${dirty ? '' : ' disabled'}>${dirty ? '저장하기' : '저장됨'}</button></div>` : `<div class="mkb-foot"><span class="mkb-sp"></span><button type="button" class="mkb-fb" data-act="sxf-reset">초기화</button><button type="button" class="mkb-fb save dirty" data-act="sale-go"${agIsAdmin() && AG.recs.length && saleSeg.sido && saleHave().sidos.includes(saleSeg.sido) ? '' : ' disabled'}>조회</button></div>`}</section>`;
+      ${me ? `<div class="mkb-foot">${dealSeg}<span class="mkb-sp"></span><button type="button" class="mkb-fb" data-act="sxf-reset">초기화</button><button type="button" class="mkb-fb save ${dirty ? 'dirty' : 'saved'}" data-act="sxf-save"${dirty ? '' : ' disabled'}>${dirty ? '저장하기' : '저장됨'}</button></div>` : `<div class="mkb-foot">${dealSeg}<span class="mkb-sp"></span><button type="button" class="mkb-fb" data-act="sxf-reset">초기화</button><button type="button" class="mkb-fb save dirty" data-act="sale-go"${agIsAdmin() && AG.recs.length && saleSeg.sido && saleHave().sidos.includes(saleSeg.sido) ? '' : ' disabled'}>조회</button></div>`}</section>`;
   }
   const sxfApply = (patch) => { const d = { ...sxFiltProps().draft, ...patch }; sxFiltChange(d); const sd = $('f1Side'); if (sd) sd.dataset.h = ''; try { f1Paint(); } catch (e) { /* 그만 */ } };
   document.addEventListener('change', (ev) => { const t = ev.target; if (t && t.id === 'saleItSel' && t.value) { salePickCard(t.value); const sd = $('f1Side'); if (sd) sd.dataset.h = ''; } });
@@ -9052,7 +9057,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     { const sl = on && !!cfg.wide && S.marketTab === 'sale'; B.classList.toggle('sl-on', sl); ['near', 'predict', 'lowbuy'].forEach((k) => B.classList.toggle(`sl-${k}`, sl && (S.saleTab === k || (k === 'near' && !['predict', 'lowbuy'].includes(S.saleTab))))); }
     { /* 낙찰가예측 · 저가매수 필터 상자의 칩 줄(2026-12-07 사용자 '칩 꼴로 바꿔') — 고르는 칸 줄 아래 칩 한 개 + 필터 아이콘, 누르면 선택지를 접고 편다 */
       let sh2 = $('slFltHead'); if (!sh2) { sh2 = document.createElement('div'); sh2.id = 'slFltHead'; sh2.hidden = true; B.appendChild(sh2); }
-      const pre = on && !!cfg.wide && S.marketTab === 'sale' && S.saleTab === 'predict'; const low = on && !!cfg.wide && S.marketTab === 'sale' && S.saleTab === 'lowbuy';
+      const pre = on && !!cfg.wide && S.marketTab === 'sale' && S.saleTab === 'predict' && !document.querySelector('#marketContent .bpt-colbox.fb');   /* 낙찰가예측은 화면이 스스로 필터 상자를 그린다(.fb) — 웹 칩 줄은 덮지 않는다 */ const low = on && !!cfg.wide && S.marketTab === 'sale' && S.saleTab === 'lowbuy';
       const host = pre ? document.querySelector('#marketContent .bpt-colbox') : low ? $('sonHead') : null;
       const sels = host ? [...host.querySelectorAll('select')].filter((e) => e.getClientRects().length) : [];
       const open = slfOpen(); B.classList.toggle('sl-fold', (pre || low) && !open);
@@ -9450,11 +9455,11 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const sxSpProps = () => {
     const me = sxMe(); const q = saleApplied || {};
     const kindOf = (t) => (/아파트/.test(t) ? 'apt' : /오피스텔/.test(t) ? 'officetel' : 'villa');
-    if (me && !me.__ref) { const a = CLOUD.raw && CLOUD.raw.get(me.id); return a ? { key: `item:${me.id}`, props: { auction: a, kind: kindOf(String(a.propertyType || me.type || '')) } } : null; }
+    if (me && !me.__ref) { const a = CLOUD.raw && CLOUD.raw.get(me.id); const kd = a ? kindOf(String(a.propertyType || me.type || '')) : ''; return a ? { key: `item:${me.id}`, props: { auction: a, kind: kd, aucMap: kd === 'villa' } } : null; }   /* 빌라 — 낙찰 박스 지도(받아 둔 매각사례가 빌라). 아파트 · 오피스텔은 실거래 지도 그대로 */
     const addr = [q.sido, q.sgg, q.dong].filter(Boolean).join(' ');
     if (!q.sgg || (q.kind && !/연립|다세대|빌라/.test(q.kind))) return null;   /* 동 전체 실거래 지도는 연립다세대만(손품조사와 같다) */
     const months = parseInt(q.period, 10) || 12;
-    return { key: `dong:${addr}:${months}`, props: { auction: { id: `sale-dong:${addr}:${months}`, address: addr }, kind: 'villa', months, loose: true, dongOnly: true } };
+    return { key: `dong:${addr}:${months}`, props: { auction: { id: `sale-dong:${addr}:${months}`, address: addr }, kind: 'villa', months, loose: true, dongOnly: true, aucMap: true } };
   };
   function sxMountSp(slot) {
     const T = CLOUD.T; if (!T || !T.mountSonPrice) return false;
@@ -13353,6 +13358,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'sxf-set': { const k = t.dataset.k; const pv = k === 'months' || k === 'range' || k === 'sim' ? Number(v) : k === 'elev' || k === 'floor' ? (v || null) : v; sxfApply({ [k]: pv }); break; }
       case 'sxf-reset': { if (!sxMe()) { saleSeg.kind = ''; saleSave(); try { const po = sxFiltProps().periodOptions; sxFiltChange({ ...sxFiltProps().draft, months: po[0][0] }); } catch (er) { /* 그만 */ } renderMarket(); { const sd = $('f1Side'); if (sd) sd.dataset.h = ''; } try { f1Paint(); } catch (er) { /* 그만 */ } break; }   /* 지역 — 유형 전체 · 기간 처음 값 */
         try { sxMapReset(); } catch (er) { /* 그만 */ } { const sd = $('f1Side'); if (sd) sd.dataset.h = ''; } try { f1Paint(); } catch (er) { /* 그만 */ } break; }
+      case 'sale-deals': { try { if (v === '1') localStorage.setItem('ta.web.sale.deals', '1'); else localStorage.removeItem('ta.web.sale.deals'); } catch (er) { /* 이 창에서만 */ } window.dispatchEvent(new CustomEvent('sale:deals', { detail: v === '1' })); { const sd = $('f1Side'); if (sd) sd.dataset.h = ''; } try { f1Paint(); } catch (er) { /* 그만 */ } break; }
       case 'sxf-save': { try { sxMapSave(); } catch (er) { /* 그만 */ } { const sd = $('f1Side'); if (sd) sd.dataset.h = ''; } try { f1Paint(); } catch (er) { /* 그만 */ } break; }
       case 'f1-sec': { const b = f1Secs()[Number(v)]; if (b) b.click(); requestAnimationFrame(() => { try { f1Paint(); } catch (er) { /* 그만 */ } }); { const sc = $('marketView'); if (sc) sc.scrollTop = 0; } break; }
       case 'rt-off': toast('매각물건명세서를 올려 분석하면 열립니다.', 'info'); break;
