@@ -4133,6 +4133,9 @@ body.list1-on .list-lead { display: none; } body.list1-on #content { padding: 0;
 /* 필터 상자 — 카드 판 폭(470) 하나, 손품조사1 필터와 같은 꼴. 예전 띠는 감추고(고르기 줄만 물건정보 칸 위에 뜬다) */
 body.list1-on #toolbarShell { display: none; }   /* 예전 띠는 통째로 감춘다 — 쓰는 것(검색 · 기일 · 도구 · 고르기 줄)은 필터 상자로 옮겨 담는다 */
 .l1f > .pickbar { margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0 0 12px 12px; }
+.l1f > .pickbar :is(.msg, button) { white-space: nowrap; } .l1f > .pickbar .msg { flex: 0 0 72px; }   /* 한 줄 — 건수가 늘어도 줄이 바뀌어 덜컹거리지 않게(2026-12-08 사용자) */
+/* 보관함 · 휴지통 상자 — 단추 밑이 아니라 물건목록 상자 폭에 딱 맞춰(왼쪽 화면 밖으로 잘리던 것) */
+.l1f :is(.pop-root, #tbTools, #l1fView) { position: static; } .l1f .pop.bin { left: -1px; right: -1px; width: auto; max-width: none; }
 body.list1-on #toolbarShell > .wrap { max-width: none; width: auto; padding: 0; margin: 0; } body.list1-on #toolbarShell .toolbar, body.list1-on #toolbarShell #chips { display: none; }
 .l1f { position: fixed; left: 12px; top: calc(var(--l1-top, 100px) + 12px); width: 470px; z-index: 6; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); }
 .l1f-chips { position: relative; display: grid; grid-template-columns: 1.35fr repeat(3, minmax(0, 1fr)) 53px; height: 48px; border-bottom: 1px solid var(--line); }
@@ -6968,7 +6971,7 @@ span.cal-day.has { cursor: help; }
       const shown = visible();
       const n = shown.filter((it) => S.picked.has(it.id)).length;
       const all = shown.length > 0 && n === shown.length;
-      pb.innerHTML = `<span class="msg"><b class="num">${n}</b>건 골랐습니다</span><button type="button" data-act="pick-all">${all ? '전체해제' : '전체선택'}</button><button type="button" data-act="pick-archive" ${n ? '' : 'disabled'}>보관함${n ? ` (${n})` : ''}</button><button type="button" class="purge" data-act="pick-delete" ${n ? '' : 'disabled'}>삭제${n ? ` (${n})` : ''}</button><button type="button" data-act="toggle-pick">닫기</button>`;
+      pb.innerHTML = `<span class="msg"><b class="num">${n}</b>건 선택</span><button type="button" data-act="pick-all">${all ? '전체해제' : '전체선택'}</button><button type="button" data-act="pick-archive" ${n ? '' : 'disabled'}>보관함${n ? ` (${n})` : ''}</button><button type="button" class="purge" data-act="pick-delete" ${n ? '' : 'disabled'}>삭제${n ? ` (${n})` : ''}</button><button type="button" data-act="toggle-pick">닫기</button>`;
     }
     l1FilterPaint();   /* 물건목록1 필터 상자 — 같은 값으로 같이 그린다(물건목록1이 아니면 감추고 검색 · 도구를 제자리로) */
   }
