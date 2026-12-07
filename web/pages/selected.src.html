@@ -4217,8 +4217,21 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   body.f1-doc :is(#appPageView, #infoView) { position: fixed; left: 252px; right: 0; top: calc(var(--stick-top) + var(--gnb-h) + 86px); bottom: 0; z-index: 1; overflow-x: hidden; overflow-y: auto; background: var(--surface); padding: 0 24px 40px; }
   body.f1-doc :is(#appPageContent, #infoContent) { --gnb-h: 0px; --stick-top: 0px; --subtab-h: 0px; width: var(--f1w); max-width: none; margin: 0 0 0 var(--f1ml) !important; padding-left: 0 !important; padding-right: 0 !important; padding-top: 0 !important; }
   body.f1-doc #infoContent .st-tabs { display: none !important; }
-  @media (max-width: 1699px) { body.f1-doc #infoContent .st-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }   /* 왼쪽 메뉴만큼 좁아져 네 칸이면 칩 · 단추 글이 세로로 꺾인다 */
+  @media (max-width: 1699px) { body.f1-doc:not(.f1-top) #infoContent .st-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }   /* 왼쪽 메뉴만큼 좁아져 네 칸이면 칩 · 단추 글이 세로로 꺾인다 */
   body.f1-doc :is(#crumbSlotInfo, #crumbSlotAppPage, #crumbSlotMy) { display: none !important; }
+  /* 위 탭 꼴 — 참고 화면을 잰 값: 탭 줄 높이 40 · 탭 사이 40 · 아래 여백 10 · 밑줄 2 · 고른 탭 rgb(26,40,61) 700 / 나머지 rgb(161,161,170) 500. 글자는 우리 글꼴이 더 넓어 보이는 크기로 맞춰 16(참고 20) */
+  body.f1-top { --f1w: min(1280px, calc(100vw - 160px)); --f1ml: calc(50vw - 24px - var(--f1w) / 2); }
+  body.f1-top #f1Side { display: none !important; }
+  body.f1-top #f1Head { left: 0; }
+  body.f1-top :is(#appPageView, #infoView) { left: 0; top: calc(var(--stick-top) + var(--gnb-h) + 127px); padding-top: 24px; }
+  #f1Tabs { display: flex; flex-wrap: nowrap; gap: 40px; width: var(--f1w); margin: 0 0 0 var(--f1ml); height: 40px; box-sizing: content-box; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; } #f1Tabs[hidden] { display: none; } #f1Tabs::-webkit-scrollbar { display: none; }
+  #f1Tabs > button { flex: 0 0 auto; display: inline-flex; align-items: flex-start; gap: 6px; height: 40px; padding: 0 0 10px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; font: inherit; font-size: 16px; line-height: 28px; font-weight: 500; color: rgb(161, 161, 170); white-space: nowrap; cursor: pointer; box-sizing: border-box; }
+  #f1Tabs > button > span:first-child { display: inline-flex; flex-direction: column; } #f1Tabs > button > span:first-child::after { content: attr(data-t); height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }   /* 굵어져도 폭 그대로 */
+  body.f1-top #f1Head { height: 127px; }
+  #f1Tabs > button.on { font-weight: 700; color: rgb(26, 40, 61); border-bottom-color: rgb(26, 40, 61); }
+  #f1Tabs > button:hover { color: rgb(26, 40, 61); }
+  :root[data-theme="dark"] #f1Tabs > button.on, :root[data-theme="dark"] #f1Tabs > button:hover { color: var(--text); border-bottom-color: var(--text); }
+  :root[data-theme="dark"] #f1Tabs > button:not(.on):not(:hover) { border-bottom-color: transparent; }
   /* 중개업체(2026-12-07 사용자) — 문서 꼴에서는 대출상담사처럼 목록 상자 하나, [지도보기]를 켜면 왼쪽 메뉴 옆부터 지도 + 목록 판(예전 화면은 그대로 늘 지도) */
   body.f1-doc .af-mapbtn { display: inline-flex; align-items: center; flex: 0 0 auto; height: 36px; padding: 0 12px; border: 1px solid #dfe4ec; border-radius: 8px; background: #fff; font: inherit; font-size: 13.5px; font-weight: 600; color: #4b5563; cursor: pointer; white-space: nowrap; justify-content: center; min-width: 78px; }   /* 지도보기 ↔ 표로보기 — 글이 바뀌어도 폭 그대로 */
   body.f1-doc .af:not(.map-on) .af-main { position: static; }
@@ -4240,6 +4253,8 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   body.post1-on :is(#appPageContent, #appPageView, .pw-webhead) .item-head:is(.item-head, #x) { min-height: 110px !important; align-content: flex-start; box-sizing: border-box; }   /* :is(…, #x) — 위 카드 규칙(#itemHead 무게)을 이기려고 */
   /* 새 꼴 공통(2026-12-07 사용자) — 바탕은 모두 흰색, 묶음은 옅은 선 상자만(회색 칠 금지). 콘텐츠 표지 칸 · 시장분석 요약 띠 */
   body.f1-doc #infoContent .st-cover { background: var(--surface) !important; }
+  body.st-plain, body.st-plain #infoView { background: var(--surface) !important; } body.st-plain #infoContent .st-cover { background: var(--surface) !important; }
+  body.st-plain #crumbSlotInfo { display: none !important; } body.st-plain .info-head h2 .h1-dock { margin-left: 8px; align-self: center; }
   body.f1-mk #marketContent .adm-gunav { background: var(--surface) !important; border: 1px solid var(--line); border-radius: 12px; }
   body.f1-mk #marketContent .adm-gunav-box { border: 1px solid var(--line); }
   body.f1-doc .af:not(.map-on) { gap: 0; }
@@ -8703,8 +8718,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
      시장분석 — 손품조사 틀: 왼쪽 판(12 · 470)에 조회 카드(앱 화면의 조회 띠를 세로로) → 그 화면의 상자 목록 메뉴 → 시장분석 메뉴, 오른쪽 큰 제목 · 내용 */
   const F1 = {
     tools: { name: '경매도구', fixed: true, items: () => SUBTABS.tools.filter((x) => x[3] !== 'hide').map(([k, , t]) => [k, t, 'subtab']), cur: () => S.pageTab.tools },
-    more: { name: '마이페이지', items: () => SUBTABS.more.filter((x) => x[3] !== 'hide' || x[0] === S.pageTab.more).map(([k, , t]) => [k, t, 'subtab']), cur: () => S.pageTab.more },
-    store: { name: '콘텐츠', items: () => STORE_TABS.filter(([, , f]) => f !== 'admin' || agIsAdmin()).map(([k, t, f]) => [k, t, 'store-tab', f === 'admin']), cur: () => (S.storeTab === 'manage' && !agIsAdmin() ? 'all' : S.storeTab) },
+    more: { name: '마이페이지', fixed: true, top: true, items: () => SUBTABS.more.filter((x) => x[3] !== 'hide' || x[0] === S.pageTab.more).map(([k, , t]) => [k, t, 'subtab']), cur: () => S.pageTab.more },
+    store: { name: '콘텐츠', fixed: true, top: true, items: () => STORE_TABS.filter(([, , f]) => f !== 'admin' || agIsAdmin()).map(([k, t, f]) => [k, t, 'store-tab', f === 'admin']), cur: () => (S.storeTab === 'manage' && !agIsAdmin() ? 'all' : S.storeTab) },
     market: { name: '시장분석', wide: true, items: () => SUBTABS.market.filter((x) => x[3] !== 'admin' || agIsAdmin()).map(([k, , t, f]) => [k, t, 'subtab', f === 'admin']), cur: () => S.marketTab },
   };
   const f1Get = () => { try { return JSON.parse(localStorage.getItem('ta.web.f1') || '{}') || {}; } catch (e) { return {}; } };
@@ -8732,12 +8747,16 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   function f1Paint() {
     const r = S.route; const cfg = F1[r]; const son1 = document.body.classList.contains('son1-on') && r === 'market'; const on = f1On(r) && !son1; const B = document.body;
     { const hh = $('son1Head'); if (hh && !son1 && !hh.hidden) hh.hidden = true; if (!son1 && B.classList.contains('son1-on') && r !== 'market') B.classList.remove('son1-on'); }
-    B.classList.toggle('f1-on', on); B.classList.toggle('f1-doc', on && !cfg.wide); B.classList.toggle('f1-mk', on && !!cfg.wide); B.classList.toggle('f1-ctr', on && !!cfg.wide && S.marketTab === 'dong');
+    B.classList.toggle('f1-on', on); B.classList.toggle('f1-doc', on && !cfg.wide); B.classList.toggle('f1-mk', on && !!cfg.wide); B.classList.toggle('f1-top', on && !!cfg.top); B.classList.toggle('f1-ctr', on && !!cfg.wide && S.marketTab === 'dong');
     let side = $('f1Side'); let head = $('f1Head');
     if (!side) { side = document.createElement('aside'); side.id = 'f1Side'; side.setAttribute('aria-label', '메뉴'); B.appendChild(side); head = document.createElement('div'); head.id = 'f1Head'; head.innerHTML = '<h1 class="rgx-h1"><span id="f1Title"></span></h1>'; B.appendChild(head); }
-    side.hidden = !on; head.hidden = !on;
+    side.hidden = !on || !!(cfg && cfg.top); head.hidden = !on;
     /* 예전 화면 — 탭 줄(콘텐츠는 화면 안 탭 줄) 끝에 '○○1' 들어가기 */
     if (cfg && !on && innerWidth >= 1101) { const host = r === 'store' ? document.querySelector('#infoContent .st-tabs') : (!$('subTabs').hidden ? $('subTabsIn') : null); if (host && !host.querySelector('.f1-go')) host.insertAdjacentHTML('beforeend', `<button type="button" class="${r === 'store' ? '' : 'subtab '}f1-go" data-act="f1-set" data-v="1">${cfg.name}1</button>`); }
+    /* 콘텐츠 예전 화면(2026-12-07 사용자) — 바탕 흰색 단색 + 상자 하나, 경로(홈 › 콘텐츠)는 상자 제목 옆에 */
+    { const plain = r === 'store' && !on && innerWidth >= 1101; B.classList.toggle('st-plain', plain);
+      const h2 = plain ? document.querySelector('#infoContent .info-head h2') : null;
+      if (h2) { let d = h2.querySelector('.h1-dock'); if (!d) { d = document.createElement('span'); d.className = 'h1-dock'; h2.appendChild(d); } const ch = `<nav class="crumbs h1-crumbs" aria-label="경로">${CRUMBS ? CRUMBS.innerHTML.replace(/ id="[^"]*"/g, '') : ''}</nav>`; if (d.dataset.h !== ch) { d.dataset.h = ch; d.innerHTML = ch; } } }
     if (!on) return;
     const cur = cfg.cur(); const items = cfg.items(); const lab0 = (items.find((x) => x[0] === cur) || [])[1] || cfg.name; const label = lab0 === '전체' ? cfg.name : lab0;   /* '전체' 탭이면 화면 이름을 큰 제목으로 */
     let html = '';
@@ -8746,6 +8765,9 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     html += `<nav class="rgx-menu rt1-menu"><div class="rgx-mt">${cfg.name}${cfg.fixed ? '' : '1'}</div>${items.map((x) => f1Btn(x, cur)).join('')}${cfg.fixed ? '' : '<div class="rgx-mt">보기</div><button type="button" data-act="f1-set" data-v="0"><span>예전 화면</span></button>'}</nav>`;
     if (side.dataset.h !== html) { side.dataset.h = html; side.innerHTML = html; }
     const tt = $('f1Title'); if (tt && tt.textContent !== label) tt.textContent = label;
+    /* 위 탭 꼴(2026-12-07 사용자 — 마이페이지 · 콘텐츠): 왼쪽 메뉴 없이 큰 제목 아래 글자 탭 한 줄(고른 탭만 굵게 + 밑줄), 내용은 화면 가운데 */
+    { let tb = $('f1Tabs'); if (!tb) { tb = document.createElement('nav'); tb.id = 'f1Tabs'; tb.setAttribute('aria-label', '탭'); head.appendChild(tb); } tb.hidden = !cfg.top;
+      if (cfg.top) { const th = items.map(([k, t, act, adm]) => `<button type="button" class="${cur === k ? 'on' : ''}" data-act="${act}" data-v="${k}"><span data-t="${esc(t)}">${esc(t)}</span>${adm ? '<span class="adm-chip">운영</span>' : ''}</button>`).join(''); if (tb.dataset.h !== th) { tb.dataset.h = th; tb.innerHTML = th; } } }
     if (cfg.wide) {   /* 조회 띠(앱 화면 .adm-bar)를 왼쪽 맨 위 칸에 겹쳐 놓는다 */
       const bar = [...document.querySelectorAll('#marketContent .adm-bar')].find((e) => e.offsetHeight > 0); const sl = $('f1BarSlot');
       if (sl) { const h = bar ? bar.offsetHeight : 0; if (sl.style.height !== `${h}px`) sl.style.height = `${h}px`; sl.hidden = !bar; if (bar) document.documentElement.style.setProperty('--f1bar-y', `${Math.round(sl.getBoundingClientRect().top)}px`); }
