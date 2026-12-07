@@ -335,7 +335,7 @@ const TAB_LABEL: Record<string, string> = { map: '랭킹지도', top: '거래랭
 const tellTab = () => {
   if (!webEmbed) return;
   const label = TAB_LABEL[listView.value];
-  window.dispatchEvent(new CustomEvent('adm:tab', { detail: { trail: [props.rankMode ? '랭킹분석' : props.sonMode ? '시세분석' : '실거래분석', label] } }));
+  window.dispatchEvent(new CustomEvent('adm:tab', { detail: { trail: [props.sonMode ? '시세분석' : '실거래분석', label] } }));
 };
 watch([listView, dong], tellTab);
 onMounted(tellTab);
@@ -616,6 +616,20 @@ const snapChip = snap.chip;
 
 /** 랭킹분석은 처음 들어오면 빈 조건(시도선택 · 시군구 전체 · 읍면동 선택)에서 시작한다 — 다른 화면(시세분석 등)에서 고른 지역은 끌어오지 않는다(2026-12-01 사용자).
  *  다만 랭킹분석에서 한 번 조회했으면 그 조건을 이 브라우저에 남겨 F5 · 다시 들어와도 목록이 그대로(같은 날, 사용자: '유저가 한번 해놨는데 사라지면 안 되지') */
+
+/** 웹 — 실거래분석 · 랭킹분석 합침(2026-12-07): 다른 틀의 탭을 누르면 고른 지역 · 종류 · 거래 · 기간을 들고 넘어간다('adm.carry'). 웹이 'adm:mode' 를 받아 그 틀로 다시 띄운다 */
+const CARRY_KEY = 'adm.carry';
+type Carry = { sido: string; districtCode: string; dong: string; kind: KindSel; deal: 'sale' | 'jeonse'; months: number };
+const goView = (v: 'top' | 'bld' | 'table' | 'dist' | 'detail' | 'deals') => {
+  if (VIEWS_OF_MODE.includes(v)) { listView.value = v; return; }
+  const toRank = v === 'top' || v === 'bld';
+  try {
+    localStorage.setItem(`adm.view.${toRank ? 'rank' : 'dong'}`, v);
+    sessionStorage.setItem(CARRY_KEY, JSON.stringify({ sido: sido.value, districtCode: districtCode.value, dong: dong.value, kind: kind.value, deal: dealKind.value, months: periodMonths.value } satisfies Carry));
+  } catch { /* 이 창에서만 */ }
+  window.dispatchEvent(new CustomEvent('adm:mode', { detail: { k: toRank ? 'rank' : 'dong' } }));
+};
+const takeCarry = (): Carry | null => { try { const raw = sessionStorage.getItem(CARRY_KEY); if (!raw) return null; sessionStorage.removeItem(CARRY_KEY); const c = JSON.parse(raw) as Carry; return c && typeof c.sido === 'string' ? c : null; } catch { return null; } };
 const freshStart = !!props.rankMode && webEmbed;
 const RANK_LAST_KEY = 'adm.rank.last';
 type RankLast = { sido: string; districtCode: string; dong: string; kind: KindSel; deal: 'sale' | 'jeonse' };
@@ -637,7 +651,8 @@ const restoreRankLast = async () => {
   if (!q || !q.sido) return;
   restoring = true;
   // 시도만 되살린다 — 시군구는 '시군구 전체', 읍면동은 비워서(2026-12-01 사용자: 들어갈 때마다 지난 서해구가 잡혀 있었다)
-  sido.value = q.sido; districtCode.value = ''; dong.value = '';
+  // 건물랭킹은 시군구가 있어야 보인다 — 그 탭에서 새로고침하면 시군구도 되살린다(실거래분석과 합친 뒤, 2026-12-07). 거래랭킹은 예전대로 시군구 전체
+  sido.value = q.sido; districtCode.value = webEmbed && listView.value === 'bld' ? (q.districtCode || '') : ''; dong.value = '';
   if (q.kind) kind.value = q.kind;
   if (q.deal) dealKind.value = q.deal;
   await nextTick();
@@ -645,7 +660,20 @@ const restoreRankLast = async () => {
   if (readySido.value.includes(q.sido)) runRankTop();
   if (districtCode.value) await load(); else runMapAll();
 };
+/** 다른 틀에서 들고 온 지역으로 바로 조회 — 저장해 둔 조건 · 마지막 자료보다 우선 */
+const applyCarry = async (c: Carry) => {
+  restoring = true;
+  sido.value = c.sido || ''; districtCode.value = c.districtCode || ''; dong.value = props.rankMode ? '' : (c.dong || '');
+  if (c.kind) kind.value = c.kind; if (c.deal) dealKind.value = c.deal; if ([3, 6, 12, 24].includes(Number(c.months))) applyPeriod(Number(c.months));
+  await nextTick();
+  restoring = false; prefsLoaded.value = true;
+  if (!sido.value) return;
+  if (props.rankMode) { saveRankLast(); if (readySido.value.includes(sido.value)) runRankTop(); if (districtCode.value) await load(); else runMapAll(); }
+  else if (districtCode.value) await load();
+  else toast('시군구를 선택하세요.', 'info');   // 거래랭킹(시도 전체)에서 넘어오면 시군구가 비어 있다 — 빈 화면으로 두지 않고 알린다
+};
 onMounted(async () => {
+  { const c = webEmbed && !props.sonMode ? takeCarry() : null; if (c) { await applyCarry(c); return; } }
   if (!auth.uid) { prefsLoaded.value = true; if (!freshStart) await restoreSnapshot(); else await restoreRankLast(); return; }
   const prefs = await loadUserPrefs(auth.uid);
   const f = prefs?.adminDongFilter;
@@ -1716,11 +1744,20 @@ const downloadCsv = () => {
 
       <!-- 웹 — 탭 줄(요약 상자 위, 탭을 바꿔도 제자리) + 오른쪽에 경로(홈 › 시장분석 › 지역분석 › 탭). 경로는 웹의 경로 표시를 이 자리(#admCrumbSlot)로 옮겨 쓴다 -->
       <div v-if="webEmbed" class="adm-list-head adm-tabs-top">
-        <nav v-if="props.rankMode" class="adm-view-tabs" role="tablist">
+        <!-- 웹 — 실거래분석 · 랭킹분석을 한 화면으로(2026-12-07 사용자 '합쳐줘'): 탭 여섯 개를 한 줄에. 랭킹 두 탭과 나머지 네 탭은 조회 방식이 달라(시도만 / 시군구까지) 화면 틀은 둘 그대로 두고, 다른 쪽 탭을 누르면 고른 지역을 들고 그 틀로 넘어간다 -->
+        <nav v-if="webEmbed && !props.sonMode" class="adm-view-tabs" role="tablist">
+              <button type="button" role="tab" :aria-selected="listView === 'top'" :class="{ on: listView === 'top' }" @click="goView('top')">거래랭킹</button>
+              <button type="button" role="tab" :aria-selected="listView === 'bld'" :class="{ on: listView === 'bld' }" @click="goView('bld')">건물랭킹</button>
+              <button type="button" role="tab" :aria-selected="listView === 'table'" :class="{ on: listView === 'table' }" @click="goView('table')">지역별분석</button>
+              <button type="button" role="tab" :aria-selected="listView === 'dist'" :class="{ on: listView === 'dist' }" @click="props.rankMode ? goView('dist') : onDistTab()">유형분포</button>
+              <button type="button" role="tab" :aria-selected="listView === 'detail'" :class="{ on: listView === 'detail' }" @click="goView('detail')">상세분포</button>
+              <button type="button" role="tab" :aria-selected="listView === 'deals'" :class="{ on: listView === 'deals' }" @click="goView('deals')">거래상세</button>
+            </nav>
+        <nav v-else-if="props.rankMode" class="adm-view-tabs" role="tablist">
               <button type="button" role="tab" :aria-selected="listView === 'top'" :class="{ on: listView === 'top' }" @click="listView = 'top'">거래랭킹</button>
               <button type="button" role="tab" :aria-selected="listView === 'bld'" :class="{ on: listView === 'bld' }" @click="listView = 'bld'">건물랭킹</button>
             </nav>
-        <nav v-else-if="all.length > 0 || listView === 'case' || listView === 'auc'" class="adm-view-tabs" role="tablist">
+        <nav v-else-if="props.sonMode && (all.length > 0 || listView === 'case' || listView === 'auc')" class="adm-view-tabs" role="tablist">
               <button v-if="props.sonMode" type="button" role="tab" :aria-selected="listView === 'supply'" :class="{ on: listView === 'supply' }" @click="listView = 'supply'">수요분석</button>
               <!-- 경매지번 — 시장분석 › 경매지번 분석 화면을 그대로(주소 줄 · 종류 · 기간 · 내비 · 표 · 저장). 주소 줄은 위 고르는 줄 자리에 -->
               <button v-if="props.sonMode" type="button" role="tab" :aria-selected="listView === 'case'" :class="{ on: listView === 'case' }" @click="listView = 'case'">실거래분석</button>

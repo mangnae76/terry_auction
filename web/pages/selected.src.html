@@ -6223,7 +6223,7 @@ span.cal-day.has { cursor: help; }
       <span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-div" aria-hidden="true"></span>
       <a class="g-menu tool mk-x" href="#/market/dong" data-act="go-market" data-name="실거래분석" data-k="dong" id="navMkDong">실거래분석</a>
       <a class="g-menu tool mk-x" href="#/market/son" data-act="go-market" data-name="시세분석" data-k="son" id="navMkSon">시세분석</a>
-      <a class="g-menu tool mk-x" href="#/market/rank" data-act="go-market" data-name="랭킹분석" data-k="rank" id="navMkRank">랭킹분석</a>
+      <a class="g-menu tool mk-x" href="#/market/rank" data-act="go-market" data-name="랭킹분석" data-k="rank" id="navMkRank" hidden>랭킹분석</a>   <!-- 실거래분석과 합쳤다(2026-12-07) — 주소(#/market/rank)는 살려 둔다 -->
       <a class="g-menu tool mk-x adm" href="#/market/sale" data-act="go-market" data-name="매각분석" data-k="sale" id="navMkSale" hidden>매각분석</a>
       <a class="g-menu m3 tool" href="#/market" data-act="go-market" id="navMarket" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>시장분석</a>
       <a class="g-menu m4t tool" href="#/tools" data-act="go-tools" id="navTools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20"/></svg>경매도구</a>
@@ -6824,8 +6824,8 @@ span.cal-day.has { cursor: help; }
     $('navReg').classList.toggle('on', S.route === 'register');
     { const t = $('navTrip'); const onT = S.route === 'trip' || (S.route === 'item' && S.itemTab === 'field'); if (t) { t.classList.toggle('on', onT); if (onT) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); } }
     { const adm = (() => { try { return agIsAdmin(); } catch (e) { return false; } })(); let moved = false;   /* 시장분석 화면 여섯 개는 머리 메뉴로 따로(2026-12-07 사용자 '헷갈리니까') — 운영 화면(매각분석 · MyAgent · 공공데이터)은 운영자에게만 */
-      document.querySelectorAll('.gnb .gnb-in > .g-menu.mk-x').forEach((t) => { const on = S.route === 'market' && S.marketTab === t.dataset.k; t.classList.toggle('on', on); if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); if (t.classList.contains('adm') && t.hidden === adm) { t.hidden = !adm; moved = true; } });
-      document.querySelectorAll('.gnb .u-link.mk-u').forEach((t) => { const on = S.route === 'market' && S.marketTab === t.dataset.k; t.classList.toggle('on', on); if (t.hidden === adm) { t.hidden = !adm; moved = true; } });
+      document.querySelectorAll('.gnb .gnb-in > .g-menu.mk-x').forEach((t) => { const on = S.route === 'market' && (S.marketTab === t.dataset.k || (t.dataset.k === 'dong' && S.marketTab === 'rank')); t.classList.toggle('on', on); if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); if (t.classList.contains('adm') && t.hidden === adm) { t.hidden = !adm; moved = true; } });
+      document.querySelectorAll('.gnb .u-link.mk-u').forEach((t) => { const on = S.route === 'market' && (S.marketTab === t.dataset.k || (t.dataset.k === 'dong' && S.marketTab === 'rank')); t.classList.toggle('on', on); if (t.hidden === adm) { t.hidden = !adm; moved = true; } });
       if (moved) { try { placeNavMarks(); } catch (e) { /* 아직 */ } } }
     /* 자금관리는 마이페이지 아래 — 자금관리 화면에서도 마이페이지에 불이 들어온다 */
     [['navPostwin', ['postwin']], ['navFinance', ['finance']], ['navMore', ['more']], ['navTools', ['tools']]].forEach(([id, rs]) => { const t = $(id); if (t) { const on = rs.includes(S.route); t.classList.toggle('on', on); if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); } });
@@ -8864,6 +8864,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   let itemInner = '';
   /* 지역분석 안 탭 — '홈 › 시장분석 › 실거래분석 › 수요공급' */
   let marketInner = null;
+  /* 실거래분석 안 탭이 다른 틀(랭킹 ↔ 나머지)을 부른다 */
+  window.addEventListener('adm:mode', (e) => { const k = e.detail && e.detail.k; if (k !== 'dong' && k !== 'rank') return; S.marketTab = k; try { localStorage.setItem('ta.web.mkDongMode', k); } catch (er) { /* 그만 */ } writeHash(true); try { renderHeader(); } catch (er) { /* 그만 */ } renderSubTabs(); renderMarket(); });
   window.addEventListener('adm:tab', (e) => {
     marketInner = (e.detail && e.detail.trail) || null; syncMapLock(); setTimeout(syncMapLock, 300);
     if (S.route === 'market') syncCrumb();
@@ -9088,7 +9090,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         if (low) { const kb = host.querySelector('.sx-kind'); const ob = kb && kb.querySelector('button.on, button.active'); const ht = ob ? `${ob.textContent.trim()} 1회 유찰 물건을 보여 줍니다.` : ''; if (kb && kb.dataset.hint !== ht) kb.dataset.hint = ht; }
       } else if (!sh2.hidden) sh2.hidden = true; }
     B.classList.toggle('f1-noside', !!cfg.wide && S.marketTab !== 'sale' && ![...document.querySelectorAll('#marketContent .adm-bar')].some((e) => e.offsetHeight > 0 && getComputedStyle(e).visibility !== 'hidden') && !side.querySelector('nav, section'));   /* 조회 카드도 메뉴도 없는 화면(매각분석 · MyAgent · 공공데이터) — 왼쪽 판 없이 화면 가운데 */
-    const tt = $('f1Title'); if (tt && tt.textContent !== label) tt.textContent = label;
+    const tt = $('f1Title'); { const lab = r === 'market' && S.marketTab === 'rank' ? '실거래분석' : label; if (tt && tt.textContent !== lab) tt.textContent = lab; }   /* 랭킹 탭도 큰 제목은 실거래분석(합침, 2026-12-07) */
     /* 위 탭 꼴(2026-12-07 사용자 — 마이페이지 · 콘텐츠): 왼쪽 메뉴 없이 큰 제목 아래 글자 탭 한 줄(고른 탭만 굵게 + 밑줄), 내용은 화면 가운데 */
     { let tb = $('f1Tabs'); if (!tb) { tb = document.createElement('nav'); tb.id = 'f1Tabs'; tb.setAttribute('aria-label', '탭'); head.appendChild(tb); } tb.hidden = !cfg.top;
       if (cfg.top) { const th = items.map(([k, t, act, adm]) => `<button type="button" class="${cur === k ? 'on' : ''}" data-act="${act}" data-v="${k}"><span data-t="${esc(t)}">${esc(t)}</span>${adm ? '<span class="adm-chip">운영</span>' : ''}</button>`).join(''); if (tb.dataset.h !== th) { tb.dataset.h = th; tb.innerHTML = th; } } }
@@ -9139,7 +9141,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   function regTrail() { return '물건등록'; }
   function marketTrail() {
     /* 화면 안 탭(지역분석 › 수요공급 · 경매사례 › …)은 적지 않는다 — 그 탭 줄에 보이고, 경로 길이가 바뀌면 흔들렸다(2026-11-03) */
-    const label = (SUBTABS.market.find((t) => t[0] === S.marketTab) || [])[2];
+    const label = S.marketTab === 'rank' ? '실거래분석' : (SUBTABS.market.find((t) => t[0] === S.marketTab) || [])[2];   /* 랭킹 탭도 큰 제목은 실거래분석 */
     return label ? `시장분석 › ${label}` : '시장분석';
   }
   /* 매각사례 — 고르는 줄은 지역분석과 똑같이(같은 칸 · 같은 모양), 그 밑 박스 탭 둘: 인근 · 동일지번 매각물건 분석. 분석 화면은 아직 준비 중 */
@@ -13653,6 +13655,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
         const route = 'market';
         const hit = (SUBTABS[route].find((x) => x[2] === t.dataset.name) || [])[0];
         if (hit) S.marketTab = hit;
+        if (hit === 'dong') { try { if (localStorage.getItem('ta.web.mkDongMode') === 'rank') S.marketTab = 'rank'; } catch (er) { /* 그만 */ } }   /* 실거래분석 — 마지막에 보던 탭 묶음(랭킹 / 나머지)으로 */
         if (S.route === route) { S.menu = null; writeHash(true); try { renderHeader(); } catch (er) { /* 그만 */ } renderSubTabs(); renderMarket(); toTop(); } else go(route);
         break;
       }
