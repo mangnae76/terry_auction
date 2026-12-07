@@ -41,6 +41,21 @@ let all: Promise<SaleRecord[]> | null = null;
 /** 모은 낙찰 전부 — 한 번만 받는다(같은 창 안) */
 const loadAll = () => (all ??= loadAgentDatasetCached().catch(() => { all = null; return [] as SaleRecord[]; }));
 
+/** 여러 동의 낙찰 건수 · 낙찰가율을 한 번에(거래랭킹 경매비중) — 동마다 auctionsOfDong 을 부르면 전체 낙찰을 동 수만큼 다시 훑고 건축연도까지 채워
+ *  경기도(동 800여 곳)에서 칩이 한참 안 떴다(2026-12-07 사용자 '너무 느려'). 고르는 규칙은 auctionsOfDong 과 같다(시도 앞 두 글자 · 동 이름 · 빌라 · 매각가 있음) */
+export const auctionStatsOfDongs = async (sido: string, dongs: string[], fromYmd: string): Promise<Map<string, { n: number; rates: number[] }>> => {
+  const every = await loadAll(); const sd = String(sido ?? '').slice(0, 2);
+  const recs: Array<{ c: string; rate: number }> = [];
+  every.forEach((r) => {
+    const addr = String(r['소재지'] ?? ''); if (sd && !(addr.startsWith(sd) || addr.includes(sd))) return;
+    const kind = String(r['종류'] ?? ''); if (kind && !VILLA.test(kind)) return;
+    const pr = num(r['매각가']); const ymd = ymdOf(r['매각일']); if (!(pr > 0) || !ymd || ymd < fromYmd) return;
+    recs.push({ c: addr.replace(/\s+/g, ''), rate: rateOf(num(r['매각가율']), pr, num(r['감정가'])) });
+  });
+  const out = new Map<string, { n: number; rates: number[] }>();
+  dongs.forEach((d) => { const dc = d.replace(/\s+/g, ''); if (!dc) return; const hit = recs.filter((x) => x.c.includes(dc)); if (hit.length) out.set(d, { n: hit.length, rates: hit.map((x) => x.rate).filter((v) => v > 0) }); });
+  return out;
+};
 /** 그 동(읍면동) 빌라 낙찰 — 매각된 것만(매각가 있는 것). 시도 앞 두 글자 · 동 이름으로 고른다 */
 export const auctionsOfDong = async (sido: string, dong: string): Promise<AucRec[]> => {
   if (!dong) return [];

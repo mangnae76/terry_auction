@@ -37,7 +37,7 @@ import { CHART_ICONS } from '../services/chartIcons';
 import DongQuadrant from '../components/DongQuadrant.vue';
 import { avgUnitPriceOf, medianOf, PYEONG_M2 } from '../services/dongQuadrant';
 import { useScreenSnapshot } from '../composables/useScreenSnapshot';
-import { aucsForMatch, auctionsOfDong, matchAllAfter, type AucRec } from '../services/auctionNear';
+import { aucsForMatch, auctionsOfDong, auctionStatsOfDongs, matchAllAfter, type AucRec } from '../services/auctionNear';
 import { aucShareOf, type AucShare } from '../services/aucShare';
 import { cacheKey, readCacheEntry, writeCache } from '../services/marketCache';
 import { peekDongUnitCount } from '../services/dongUnits';
@@ -1047,11 +1047,12 @@ watch([() => rankAgg.value, () => auth.email], async () => {
   if (!isAdminEmail(auth.email) || listView.value !== 'top' || (rankTopQ.value?.kind ?? 'villa') !== 'villa') return;
   const s = tradeWindowOf(rankTopQ.value?.at ?? asOf.value, rkN.value).start; const from = `${s.getFullYear()}${String(s.getMonth() + 1).padStart(2, '0')}${String(s.getDate()).padStart(2, '0')}`;
   const out: Record<string, { n: number; rate: number | null }> = {};
-  for (const r of rankAgg.value ?? []) {
-    if (r.cur <= 0) continue;
-    const list = (await auctionsOfDong(r.sido, r.name).catch(() => [])).filter((a) => a.ymd >= from);
+  // 시도마다 한 번에 센다(동마다 따로 세면 경기도 800여 동에서 한참 걸렸다)
+  const bySido = new Map<string, RankRow[]>(); (rankAgg.value ?? []).forEach((r) => { if (r.cur <= 0) return; const l = bySido.get(r.sido); if (l) l.push(r); else bySido.set(r.sido, [r]); });
+  for (const [sd, rows] of bySido) {
+    const st = await auctionStatsOfDongs(sd, rows.map((r) => r.name), from).catch(() => new Map<string, { n: number; rates: number[] }>());
     if (job !== rankAucJob) return;
-    if (list.length) out[r.id] = { n: list.length, rate: medianOf(list.map((a) => a.rate).filter((v) => v > 0)) || null };
+    rows.forEach((r) => { const v = st.get(r.name); if (v) out[r.id] = { n: v.n, rate: medianOf(v.rates) || null }; });
   }
   rankAuc.value = out;
 });
@@ -1962,7 +1963,7 @@ const downloadCsv = () => {
                     <td :class="['r', { on: rkOn('cur') }]"><b>{{ r.cur.toLocaleString('ko-KR') }}<span class="u">건</span></b><small v-if="rkPrevOk">{{ rkPrevLab }} {{ r.prev.toLocaleString('ko-KR') }}<span class="u">건</span></small></td>
                     <td :class="['r', { on: rkOn('pct') }]"><span v-if="r.prev >= RANK_MIN && r.pct !== null" :class="['rk20-pct', rankTone(r.pct)]">{{ rkPct(r.pct).replace('%', '') }}<span class="u">%</span></span><span v-else-if="!rkPrevOk" class="na" title="실거래는 3년치만 있어 이전 2년과 견줄 수 없습니다">—</span><span v-else-if="r.prev" class="rk20-pct flat">{{ rkPrevLab }} {{ r.prev }}<span class="u">건</span></span><span v-else class="rk20-pct flat">신규</span></td>
                     <td class="r"><template v-if="r.avg > 0"><b class="n">{{ Math.round(r.avg / 1e4).toLocaleString('ko-KR') }}<span class="u">만</span></b><small>{{ r.py.toFixed(1) }}<span class="u">평</span></small></template><span v-else class="na">—</span></td>
-                    <td v-if="isOps" :class="['r', { on: rkOn('auc') }]"><template v-if="r.aucPct !== null"><b class="n">{{ r.aucPct.toFixed(1) }}<span class="u">%</span></b><i :class="['auc-lv', aucLv(r.aucPct).c]">{{ aucLv(r.aucPct).t }}</i><small v-if="rankShare[r.id]">낙찰 {{ r.aucN }} → 매도 {{ rankShare[r.id]!.sold }} · 보유추정 {{ Math.max(0, (r.aucN ?? 0) - rankShare[r.id]!.sold) }}<span class="u">건</span></small><small v-else>낙찰 {{ r.aucN }}<span class="u">건</span> · 계산 중</small></template><span v-else class="na">—</span></td>
+                    <td v-if="isOps" :class="['r', { on: rkOn('auc') }]"><template v-if="r.aucPct !== null"><span class="auc-row"><em class="auc-f">({{ (r.aucN ?? 0).toLocaleString('ko-KR') }} ÷ {{ r.cur.toLocaleString('ko-KR') }})</em><b class="n">{{ r.aucPct.toFixed(1) }}<span class="u">%</span></b><i :class="['auc-lv', aucLv(r.aucPct).c]">{{ aucLv(r.aucPct).t }}</i></span><small v-if="rankShare[r.id]">낙찰 {{ r.aucN }} → 매도 {{ rankShare[r.id]!.sold }} · 보유추정 {{ Math.max(0, (r.aucN ?? 0) - rankShare[r.id]!.sold) }}<span class="u">건</span></small><small v-else>낙찰 {{ r.aucN }}<span class="u">건</span> · 계산 중</small></template><span v-else class="na">—</span></td>
                     <td v-if="isOps" :class="['r', { on: rkOn('rate') }]"><b v-if="r.rate !== null" class="n">{{ r.rate.toFixed(1) }}<span class="u">%</span></b><span v-else class="na">—</span></td>
                     <td class="r" @click.stop><input :class="['rk20-lis', { def: !r.listingsSet }]" inputmode="numeric" :value="r.listings.toLocaleString('ko-KR')" :aria-label="`${r.name} 매물수`" @change="(e) => setRankListings(r, (e.target as HTMLInputElement).value)" /></td>
                     <td :class="['r', { on: rkOn('clear') }]"><b v-if="r.clear !== null" :class="['n', { slow: r.clear > 12 }]">{{ r.clear.toFixed(1) }}개월</b><span v-else class="na">—</span></td>
@@ -2365,7 +2366,10 @@ const downloadCsv = () => {
 .rk20-tbl td.l b { font-size: 15px; font-weight: 700; }
 .rk20-tbl b.n { font-weight: 700; }
 .rk20-tbl b.n.good { color: #16a34a; }
-.rk20-tbl .auc-lv { display: inline-block; width: 30px; margin-left: 5px; border-radius: 4px; font-style: normal; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; vertical-align: 1px; }
+.rk20-tbl .auc-row { display: flex; align-items: center; justify-content: flex-end; }   /* 칩은 % 오른쪽 같은 줄(2026-12-07 사용자) */
+.rk20-tbl .auc-row > b.n { display: inline; }
+.rk20-tbl .auc-f { margin-right: 6px; font-style: normal; font-size: 12px; font-weight: 400; color: #6b7280; font-variant-numeric: tabular-nums; white-space: nowrap; }   /* 계산식 (낙찰 ÷ 거래) — % 왼쪽(2026-12-07 사용자) */
+.rk20-tbl .auc-lv { display: inline-block; flex: none; width: 30px; margin-left: 5px; border-radius: 4px; font-style: normal; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; vertical-align: 1px; }
 .rk20-tbl .auc-lv.ok { background: #e8f7ee; color: #15803d; } .rk20-tbl .auc-lv.warn { background: #fff1e6; color: #c2410c; } .rk20-tbl .auc-lv.bad { background: #fdecec; color: #dc2626; }
 .rk20-tbl b.n.slow { color: #e03131; }
 .rk20-tbl .na { color: #c0c6d2; }
