@@ -4280,6 +4280,7 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   .pg-tabs > button > span { display: inline-flex; flex-direction: column; } .pg-tabs > button > span::after { content: attr(data-t); height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
   .pg-tabs > button.on { font-weight: 700; color: rgb(26, 40, 61); border-bottom-color: rgb(26, 40, 61); } .pg-tabs > button:hover { color: rgb(26, 40, 61); } .pg-tabs > button.off { color: #cbd0d9; cursor: default; }
   :root[data-theme="dark"] .pg-tabs > button.on, :root[data-theme="dark"] .pg-tabs > button:hover { color: var(--text); border-bottom-color: var(--text); }
+  .rgx.nomenu .rgx-r { left: 0; padding-top: 12px; } .rgx.nomenu .rgx-c > .rgx-h1 { margin: 12px 0 8px !important; } .rgx.nomenu .rgx-c > .pg-tabs { margin-bottom: 0 !important; }   /* 큰 제목 · 탭 줄 세로 자리를 수익분석 · 기일입찰 · 낙찰이후와 같게(2026-12-08 사용자) — 아래 8 + 칸 틈 12 = 20 */
   .rgx.nomenu .rgx-r { left: 0; } .rgx.nomenu .rgx-r > .rgx-c { margin: 0 auto !important; width: min(1280px, calc(100vw - 48px)); }
   :root[data-theme="dark"] #f1Tabs > button.on, :root[data-theme="dark"] #f1Tabs > button:hover { color: var(--text); border-bottom-color: var(--text); }
   :root[data-theme="dark"] #f1Tabs > button:not(.on):not(:hover) { border-bottom-color: transparent; }
@@ -4537,7 +4538,7 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .rgx-menu button { display: flex; align-items: center; gap: 16px; height: 42px; padding: 8px; border: 0; border-radius: 10px; background: none; color: var(--text); font-size: 18px; font-weight: 600; line-height: 26px; text-align: left; white-space: nowrap; cursor: pointer; }   /* 메뉴 글자 18 · 600, 작은 제목 14 · 600, 줄 높이 42 — 참고한 화면과 같은 값 */
 .rgx-menu button svg { width: 24px; height: 24px; flex: 0 0 auto; color: var(--muted); } .rgx-menu button .plan-tag { margin-left: auto; }
 .rgx-menu button:hover { background: #f4f6f9; } .rgx-menu button.on { background: #f1f4f8; } .rgx-menu button.on svg { color: var(--text); }   /* 고른 메뉴는 옅은 회색 — 하늘색은 너무 세다(사용자) */
-.rgx-h1 { margin: 24px 0 28px !important; font-size: 32px; font-weight: 600; line-height: 34px; letter-spacing: -.01em; color: var(--text); }
+.rgx-h1 { margin: 24px 0 28px !important; font-size: 32px; font-weight: 600; line-height: 33.6px; letter-spacing: -.02em; color: var(--text); }
 .rgx-tabs { display: flex; gap: 40px; border-bottom: 1px solid var(--line); margin-bottom: 12px !important; }
 .rgx-tabs button { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 52px; padding: 0; border: 0; border-radius: 0; background: none; font-size: 18px; font-weight: 400; color: var(--muted); white-space: nowrap; cursor: pointer; }
 .rgx-tabs button.on { color: var(--text); font-weight: 600; } .rgx-tabs button.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--text); }
