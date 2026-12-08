@@ -4171,7 +4171,10 @@ html:has(body.list1-on) { overflow: hidden; }
 /* 물건등록을 목록 판 옆(지도 자리)에(2026-12-08) — 단계 메뉴는 물건등록 칸만큼 왼쪽으로 */
 @media (min-width: 1280px) { .gnb .gnb-in > :is(.m1, .m1r, .m1s, .m2, .m2p, .m2b, .m3c), #gMegaIn > .g-col:is(.m1, .m1r, .m1s, .m2, .m2p, .m2b, .m3c) { translate: calc(-1 * var(--gst)) 0; } }
 body.reg-in-list .rgx { left: 494px !important; z-index: 3; border-left: 1px solid var(--line); }
-body.reg-in-list .rgx.nomenu .rgx-r > .rgx-c { width: min(1280px, calc(100vw - 494px - 48px)) !important; }
+/* 가로 · 세로 자리는 권리분석 · 수익분석 가운데 칸(.rt1-c)과 같은 규칙(2026-12-08 사용자 '같은 위치에') */
+body.reg-in-list .rgx.nomenu .rgx-r { padding: 12px 24px 60px !important; }
+body.reg-in-list .rgx.nomenu .rgx-r > .rgx-c { width: auto !important; max-width: 1280px; margin: 0 auto !important; }
+@media (min-width: 1700px) { body.reg-in-list .rgx.nomenu .rgx-r > .rgx-c { --rt1-w: min(1280px, calc(100vw - 1036px)); width: var(--rt1-w) !important; max-width: none; margin: 0 0 0 calc(50vw - 519px - var(--rt1-w) / 2) !important; } }
 body.reg-in-list #fab { display: none !important; }
 .l1-regbtn { flex: 0 0 auto; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: #2b6df3; color: #fff; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .l1-regbtn:hover { background: #1f5ad6; } .l1-regbtn.on { box-shadow: 0 0 0 2px #fff, 0 0 0 3px #2b6df3; }
