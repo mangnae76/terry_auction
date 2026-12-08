@@ -4168,6 +4168,14 @@ body.list1-on #toolbarShell > .wrap { max-width: none; width: auto; padding: 0; 
 .l1f-sum { flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--muted); } .l1f-sum b { color: var(--text); }
 .l1f-fb { flex: 0 0 68px; height: 32px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); font-size: 13px; color: var(--text); cursor: pointer; }
 html:has(body.list1-on) { overflow: hidden; }
+/* 물건등록을 목록 판 옆(지도 자리)에(2026-12-08) — 단계 메뉴는 물건등록 칸만큼 왼쪽으로 */
+@media (min-width: 1280px) { .gnb .gnb-in > :is(.m1, .m1r, .m1s, .m2, .m2p, .m2b, .m3c), #gMegaIn > .g-col:is(.m1, .m1r, .m1s, .m2, .m2p, .m2b, .m3c) { translate: calc(-1 * var(--gst)) 0; } }
+body.reg-in-list .rgx { left: 494px !important; z-index: 3; border-left: 1px solid var(--line); }
+body.reg-in-list .rgx.nomenu .rgx-r > .rgx-c { width: min(1280px, calc(100vw - 494px - 48px)) !important; }
+body.reg-in-list #fab { display: none !important; }
+.l1-regbtn { flex: 0 0 auto; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: #2b6df3; color: #fff; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.l1-regbtn:hover { background: #1f5ad6; } .l1-regbtn.on { box-shadow: 0 0 0 2px #fff, 0 0 0 3px #2b6df3; }
+#l1fFoot > .l1-regbtn { margin-right: auto; }
 .l1x { position: fixed; left: 0; right: 0; top: var(--l1-top, 200px); bottom: 0; z-index: 1; background: #e9edf2; }
 .l1x-l { position: absolute; left: 12px; top: calc(var(--l1-fh, 96px) + 20px); bottom: 12px; width: 470px; overflow: hidden; background: var(--surface); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); z-index: 3; }
 .l1x-ls { height: 100%; overflow-x: hidden; overflow-y: auto; padding: 10px; }   /* 굴리는 것은 안쪽 — 바깥 상자 네 모서리는 늘 둥글게(규칙) */
@@ -6251,7 +6259,7 @@ span.cal-day.has { cursor: help; }
   <div class="wrap">
     <div class="gnb-in">
       <a class="g-logo" href="#/" data-act="go-home" aria-label="마이턴 홈"><img src="{{LOGO_WHITE}}" alt="MYTURN AUCTION"></a>
-      <a class="g-menu m0" href="#/register" data-act="go-register" id="navReg">물건등록</a>
+      <a class="g-menu m0" href="#/register" data-act="go-register" id="navReg" hidden>물건등록</a>   <!-- 물건목록 안 '＋ 물건등록' 단추로 옮겼다(2026-12-08 사용자) — 주소 #/register 는 그대로 -->
       <a class="g-menu m1" href="#/list" data-act="go-list" id="navWatch">물건목록</a>
       <a class="g-menu m1r" href="#/list" data-act="go-rights" id="navRights">권리분석</a>
       <a class="g-menu m1s" href="#/list" data-act="go-son1" id="navSon">손품조사</a>
@@ -6878,7 +6886,7 @@ span.cal-day.has { cursor: help; }
     { const inBid = S.route === 'item' && S.itemTab === 'bid'; const nb = $('navBid'); if (nb) { nb.classList.toggle('on', inBid); if (inBid) nb.setAttribute('aria-current', 'page'); else nb.removeAttribute('aria-current'); } }
     const inSon = S.route === 'item' && S.itemTab === 'survey1'; { const ns = $('navSon'); if (ns) { ns.classList.toggle('on', inSon); if (inSon) ns.setAttribute('aria-current', 'page'); else ns.removeAttribute('aria-current'); } }
     const inRights = S.route === 'item' && S.itemTab === 'rights'; { const nr = $('navRights'); if (nr) { nr.classList.toggle('on', inRights); if (inRights) nr.setAttribute('aria-current', 'page'); else nr.removeAttribute('aria-current'); } }
-    const nav = $('navWatch'); const inList = (S.route === 'list' || S.route === 'item') && !inRights && !inSon && !inProfit && !(S.route === 'item' && S.itemTab === 'field'); nav.classList.toggle('on', inList); if (inList) nav.setAttribute('aria-current', 'page'); else nav.removeAttribute('aria-current');
+    const nav = $('navWatch'); const inList = (S.route === 'list' || S.route === 'register' || S.route === 'item') && !inRights && !inSon && !inProfit && !(S.route === 'item' && S.itemTab === 'field'); nav.classList.toggle('on', inList); if (inList) nav.setAttribute('aria-current', 'page'); else nav.removeAttribute('aria-current');
     /* 새로고침 직후(로그인 확인 전)에도 지난번 모양 그대로 — 그동안 로그아웃 자리를 비워 두었다가 확인 뒤 '마이턴 님 · 로그아웃'이
        들어오며 오른쪽 폭이 바뀌어 메뉴가 옆으로 밀렸다(2026-11-03). 지난번 로그인 여부 · 이름(이 브라우저)으로 먼저 그리고, 확인되면 맞춘다 */
     const lsGet = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
@@ -6947,7 +6955,7 @@ span.cal-day.has { cursor: help; }
     $('tbSort').innerHTML = `<button type="button" class="sort-btn ${S.sort === 'route' ? 'on' : ''}" data-act="toggle-sort" aria-label="${S.sort === 'route' ? '정렬: 임장순. 누르면 날짜순으로 바뀝니다' : '정렬: 날짜순. 누르면 임장순으로 바뀝니다'}"${tip(S.sort === 'route' ? '임장순 (누르면 날짜순)' : '날짜순 (누르면 임장순)')}>${S.sort === 'route' ? I.sortRoute : I.sortDate}${S.sort === 'route' ? '임장순' : '날짜순'}${SWAP}</button>
       <button type="button" class="sort-btn layout ${S.layout === 'list' ? 'on' : ''}" data-act="toggle-layout" aria-pressed="${S.layout === 'list'}" aria-label="${S.layout === 'list' ? '보기: 목록. 누르면 카드로 바뀝니다' : '보기: 카드. 누르면 목록으로 바뀝니다'}"${tip(S.layout === 'list' ? '목록 (누르면 카드)' : '카드 (누르면 목록)')}>${S.layout === 'list' ? I.list : I.grid}${S.layout === 'list' ? '목록' : '카드'}${SWAP}</button>`;
     /* 달력이 열린 채 날짜를 고르거나 달을 넘길 때는 열림 애니메이션 없이 다시 그린다(no-anim) — 상자가 튀지 않게 */
-    $('tbDate').innerHTML = `<button type="button" class="chip ${S.date ? 'on' : ''}" data-act="pop" data-id="cal" aria-expanded="${S.pop === 'cal'}"${tip('입찰일 요약 보기')}>${I.cal}<span class="num">${dotDate(S.date || TODAY_YMD)}</span></button>${S.pop === 'cal' ? calendarHtml() : ''}`;
+    $('tbDate').innerHTML = `<button type="button" class="chip ${S.date ? 'on' : ''}" data-act="pop" data-id="cal" aria-expanded="${S.pop === 'cal'}"${tip('입찰일 요약 보기')}>${I.cal}<span class="num">${S.list1 && innerWidth >= 1101 ? dotDate(S.date || TODAY_YMD).slice(5) : dotDate(S.date || TODAY_YMD)}</span></button>${S.pop === 'cal' ? calendarHtml() : ''}`;
     $('qClear').hidden = !S.q;
 
     /* 단계 띠 — 전체 | 손품조사 ▶ 임장예정 ▶ 임장완료 ▶ 입찰산정 ▶ 입찰진행 ▶ 낙찰 ▶ 유찰 ▶ 취소 ▶ 매도 */
@@ -7263,7 +7271,7 @@ span.cal-day.has { cursor: help; }
     de.style.setProperty('--l1-fh', `${Math.round(el.getBoundingClientRect().height)}px`); }   /* 필터 상자 높이 — 그 아래부터 카드 판 */
   function l1FilterPaint() {
     const el = $('l1Flt'); if (!el) return;
-    const on = S.route === 'list' && !!S.list1; el.hidden = !on;
+    const on = (S.route === 'list' || (S.route === 'register' && innerWidth >= 1101)) && !!S.list1; el.hidden = !on;
     if (!on) { l1Return(); return; }
     l1Borrow();
     const c = counts(); const all = [{ key: 'all', label: '전체' }, { key: 'plan', label: '임장예정' }, { key: 'visited', label: '임장완료' }, { key: 'won', label: '낙찰' }];   /* 카드 띠와 같은 넷(2026-12-08 사용자) — 예전 손품조사 · 입찰산정 · 유찰 … 칸은 뺐다 */
@@ -7277,16 +7285,17 @@ span.cal-day.has { cursor: help; }
       + chip('q', '<svg class="l1f-qi" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>검색', !!S.q)
       + `<button type="button" class="l1f-fic ${f ? 'on' : ''}" data-act="l1-ftoggle" aria-label="${f ? '필터 닫기' : '필터 열기'}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2.4" fill="var(--surface)"/><circle cx="16" cy="12" r="2.4" fill="var(--surface)"/><circle cx="10" cy="18" r="2.4" fill="var(--surface)"/></svg></button>`;
     /* 정렬(임장순 ⇄ 날짜순) — 아랫줄 맨 앞. 예전 띠의 정렬 단추와 같은 동작 */
-    $('l1fSort').innerHTML = `<button type="button" class="sort-btn ${S.sort === 'route' ? 'on' : ''}" data-act="toggle-sort" aria-label="${S.sort === 'route' ? '정렬: 임장순. 누르면 날짜순으로 바뀝니다' : '정렬: 날짜순. 누르면 임장순으로 바뀝니다'}">${S.sort === 'route' ? I.sortRoute : I.sortDate}${S.sort === 'route' ? '임장순' : '날짜순'}${SWAP}</button>`;
+    const REG_BTN = `<button type="button" class="l1-regbtn ${S.route === 'register' ? 'on' : ''}" data-act="go-register">＋ 물건등록</button>`;   /* 머리 메뉴에서 옮겨 온 물건등록(2026-12-08) */
+    $('l1fSort').innerHTML = REG_BTN + `<button type="button" class="sort-btn ${S.sort === 'route' ? 'on' : ''}" data-act="toggle-sort" aria-label="${S.sort === 'route' ? '정렬: 임장순. 누르면 날짜순으로 바뀝니다' : '정렬: 날짜순. 누르면 임장순으로 바뀝니다'}">${S.sort === 'route' ? I.sortRoute : I.sortDate}${S.sort === 'route' ? '임장순' : '날짜순'}${SWAP}</button>`;
     const body = $('l1fBody'); const foot = $('l1fFoot'); $('l1fView').hidden = !!f; $('l1fQ').hidden = f !== 'q'; body.hidden = !f || f === 'q'; foot.hidden = !f;
-    if (f === 'q') foot.innerHTML = `<button type="button" class="l1f-fb" data-act="l1-reset">초기화</button><button type="button" class="l1f-fb" data-act="l1-fclose">닫기</button>`;
+    if (f === 'q') foot.innerHTML = REG_BTN + `<button type="button" class="l1f-fb" data-act="l1-reset">초기화</button><button type="button" class="l1f-fb" data-act="l1-fclose">닫기</button>`;
     else if (f) {
       const opt = (act, v, label, n, on, cls) => `<button type="button" class="l1f-opt ${cls || ''} ${on ? 'on' : ''}" data-act="${act}" data-v="${esc(v)}">${label}${n == null ? '' : `<i class="num">${Number(n).toLocaleString('ko-KR')}</i>`}</button>`;
       body.className = `l1f-body g-${f}`;
       body.innerHTML = f === 'stage' ? all.map((x) => opt('set-stage', x.key, esc(x.label), c[x.key] || 0, S.stage === x.key, `step st-${x.key}`)).join('')
         : f === 'type' ? TYPE_PICKS.map((t) => opt('set-type', t.v, esc(t.label), live().filter((it) => !t.v || typeOf(it.type) === t.v).length, (S.type || '') === t.v)).join('')
           : opt('set-court', '', '법원전체', live().length, !S.court) + courts().map((ct) => opt('set-court', ct, esc(shortCourt(ct)), live().filter((it) => it.court === ct).length, S.court === ct)).join('');
-      foot.innerHTML = `<button type="button" class="l1f-fb" data-act="l1-reset">초기화</button><button type="button" class="l1f-fb" data-act="l1-fclose">닫기</button>`;
+      foot.innerHTML = REG_BTN + `<button type="button" class="l1f-fb" data-act="l1-reset">초기화</button><button type="button" class="l1f-fb" data-act="l1-fclose">닫기</button>`;
     }
     l1Fit(); requestAnimationFrame(l1Fit);
   }
@@ -7331,7 +7340,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   function renderContent() {
     const list = visible();
     const root = $('content');
-    if (!(S.route === 'list' && S.list1)) delete root.dataset.l1;
+    const l1Here = (S.route === 'list' || (S.route === 'register' && innerWidth >= 1101)) && S.list1;   /* 물건등록을 목록 판 옆에 열 때도 카드 판은 그대로 */
+    if (!l1Here) delete root.dataset.l1;
     /* 로그인 확인 중이거나, 로그인했지만 내 물건이 아직 안 왔다 */
     if (CLOUD.slow && !CLOUD.on) { root.innerHTML = slowHtml(); return; }
     if (CLOUD.on ? !CLOUD.synced : (EXPECT_IN && !S.authReady)) { root.innerHTML = '<div class="empty"><b>불러오는 중입니다…</b></div>'; return; }   /* 남겨 둔 목록이 있으면 그것으로 그린다 */
@@ -7350,7 +7360,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       root.innerHTML = `<div class="empty"><b>${filtered ? '조건에 맞는 물건이 없습니다' : '표시할 물건이 없습니다'}</b><span>${filtered ? (['won', 'fail', 'cancel', 'sold'].includes(S.stage) ? '카드의 낙찰·유찰·취소·매도 알약을 누르면 여기에 모입니다.' : '걸어 둔 조건을 바꾸거나 지워 보세요.') : '선정물건등록으로 첫 물건을 넣어 보세요.'}</span><button type="button" data-act="${filtered ? 'reset-all' : 'register'}">${filtered ? '조건모두지우기' : '선정물건등록'}</button></div>`;
       return;
     }
-    if (S.route === 'list' && S.list1) { renderList1(list, root); return; }
+    if (l1Here) { renderList1(list, root); return; }
     if (S.layout === 'list') {
       root.innerHTML = `<div class="table-wrap"><table class="list"><thead><tr>${S.pick ? '<th style="width:40px"></th>' : ''}<th style="width:80px">중요도</th><th>입찰일</th><th>사건번호 · 법원</th><th>주소</th><th class="r">감정가</th><th class="r">최저가</th><th class="r">입찰가</th><th>단계</th><th style="width:110px"></th></tr></thead><tbody>${list.map(rowHtml).join('')}</tbody></table></div>`;
       return;
@@ -8414,9 +8424,9 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   function render() {
     renderHeader();
     try { placeNavMarks(); } catch (e) { /* 처음 그릴 때는 아직 정의 전 — 아래에서 따로 부른다 */ }
-    const reg = S.route === 'register'; const item = S.route === 'item'; const trip = S.route === 'trip'; const my = S.route === 'mypage'; const market = S.route === 'market'; const page = !!APP_PAGE_NAMES[S.route]; const info = S.route === 'store' || S.route === 'mobile'; const home = S.route === 'home';
+    const reg = S.route === 'register'; const regIn = reg && !!S.list1 && innerWidth >= 1101; const item = S.route === 'item';   /* regIn — 물건등록을 물건목록 왼쪽 판 옆(지도 자리)에 연다(2026-12-08 사용자) */ const trip = S.route === 'trip'; const my = S.route === 'mypage'; const market = S.route === 'market'; const page = !!APP_PAGE_NAMES[S.route]; const info = S.route === 'store' || S.route === 'mobile'; const home = S.route === 'home';
     $('infoView').hidden = !info; $('homeView').hidden = !home;
-    $('listView').hidden = reg || item || trip || my || market || page || info || home; $('regView').hidden = !reg; $('itemView').hidden = !item; $('tripView').hidden = !trip; $('myView').hidden = !my; $('marketView').hidden = !market; $('appPageView').hidden = !page; $('fab').hidden = reg || item || trip || my || market || page || info || home;
+    $('listView').hidden = (reg && !regIn) || item || trip || my || market || page || info || home; $('regView').hidden = !reg; $('itemView').hidden = !item; $('tripView').hidden = !trip; $('myView').hidden = !my; $('marketView').hidden = !market; $('appPageView').hidden = !page; $('fab').hidden = reg || item || trip || my || market || page || info || home;
     const cur = item ? byId(S.itemId) : null;
     syncCrumb();
     /* 경로(홈 › …)는 하위 탭 줄이 아니라 늘 본문 위 오른쪽(2026-11-03) — 하위 탭 줄을 탭만으로 넓게 써서 도구 메뉴도 위 메뉴 아래에 놓인다 */
@@ -8429,10 +8439,10 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (!market) closeAppMarket();
     if (!page) closeAppPage();
     document.body.classList.toggle('trip-full', trip);
-    document.body.classList.toggle('list1-on', S.route === 'list' && !!S.list1);
+    document.body.classList.toggle('list1-on', (S.route === 'list' || regIn) && !!S.list1); document.body.classList.toggle('reg-in-list', regIn);
     { const on = S.route === 'item' && ((S.itemTab === 'rights' && !!S.rights1) || ['field', 'profit', 'bid'].includes(S.itemTab)); document.body.classList.toggle('rights1-on', on); document.body.classList.toggle('casecard-on', on); document.body.classList.toggle('field1-on', S.route === 'item' && S.itemTab === 'field'); document.body.classList.toggle('post1-on', S.route === 'postwin'); document.body.classList.toggle('fin1-on', S.route === 'finance'); }
-    if (!(S.route === 'list' && S.list1)) { const fb = $('l1Flt'); if (fb && !fb.hidden) l1FilterPaint(); }   /* 물건목록1 — 화면 통째로(왼쪽 판 · 가운데 물건정보 · 지도) */
-    if (home) renderHome(); else if (page) renderAppPage(); else if (info) renderInfo(); else if (reg) renderRegister(); else if (trip) renderTrip(); else if (market) renderMarket(); else if (my) renderMy(); else if (item) renderItem(); else { renderToolbar(); renderContent(); }
+    if (!((S.route === 'list' || regIn) && S.list1)) { const fb = $('l1Flt'); if (fb && !fb.hidden) l1FilterPaint(); }   /* 물건목록1 — 화면 통째로(왼쪽 판 · 가운데 물건정보 · 지도) */
+    if (home) renderHome(); else if (page) renderAppPage(); else if (info) renderInfo(); else if (reg) { if (regIn) { renderToolbar(); renderContent(); } renderRegister(); } else if (trip) renderTrip(); else if (market) renderMarket(); else if (my) renderMy(); else if (item) renderItem(); else { renderToolbar(); renderContent(); }
     renderFloat();
   }
   /* ===== 물건상세 — 앱 AuctionDetailPage 를 따른다 =====
@@ -9186,7 +9196,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const sm = $(S.route === 'register' ? 'saveMarkReg' : 'saveMark');
     const fld = S.route === 'item' && S.itemTab === 'field';   /* 현장조사 — 저장됨 대신 오른쪽 끝에 '임장경로' 단추(임장경로 판의 '현장조사' 단추와 짝, 2026-12-07 사용자) */
     const pwc = S.route === 'postwin' ? pw1On().startsWith('c:') : null;   /* 낙찰이후 — 오른쪽 끝 단추로 절차별체크 ⇄ 진행절차를 오간다(2026-12-08 사용자 '임장경로 버튼처럼') */
-    const html = `<nav class="crumbs h1-crumbs" aria-label="경로">${CRUMBS ? CRUMBS.innerHTML.replace(/ id="[^"]*"/g, '') : ''}</nav>${pwc !== null ? (pwc ? '<button type="button" class="ftp-gofield" data-act="pw1-flow" data-v="진행절차">진행절차</button>' : `<button type="button" class="ftp-gofield" data-act="subtab" data-v="${PW1_CHAP[0][0]}">절차별체크</button>`) : fld ? '<button type="button" class="ftp-gofield" data-act="trip-sw" data-v="route">임장경로</button>' : sm && !sm.hidden && sm.textContent ? `<span class="${sm.className} h1-save">${esc(sm.textContent)}</span>` : ''}`;
+    const html = `<nav class="crumbs h1-crumbs" aria-label="경로">${CRUMBS ? CRUMBS.innerHTML.replace(/ id="[^"]*"/g, '') : ''}</nav>${pwc !== null ? (pwc ? '<button type="button" class="ftp-gofield" data-act="pw1-flow" data-v="진행절차">진행절차</button>' : `<button type="button" class="ftp-gofield" data-act="subtab" data-v="${PW1_CHAP[0][0]}">절차별체크</button>`) : fld ? '<button type="button" class="ftp-gofield" data-act="trip-sw" data-v="route">임장경로</button>' : document.body.classList.contains('reg-in-list') ? '<button type="button" class="ftp-gofield" data-act="go-list">목록으로</button>' : sm && !sm.hidden && sm.textContent ? `<span class="${sm.className} h1-save">${esc(sm.textContent)}</span>` : ''}`;
     if (d.dataset.h !== html) { d.dataset.h = html; d.innerHTML = html; }
   }
   setInterval(() => { try { h1Dock(); } catch (e) { /* 그만 */ } }, 400);   /* 탭 전환처럼 다시 그리기를 거치지 않는 길도 따라가게 */
@@ -12925,7 +12935,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     alignSubTabs();
     const box = document.querySelector('.gnb-in'); if (!box) return;
     const MK_IDS = ['navMkDong', 'navMkSon', 'navMkRank', 'navMkSale'];   /* MyAgent · 공공데이터는 위 작은 줄 '운영' 오른쪽으로(2026-12-07 사용자) */ const mkLeft = MK_IDS.find((id) => { const e = document.getElementById(id); return e && !e.hidden; }) || 'navTools';   /* 도구 메뉴 가운데 맨 왼쪽 것 — 세로선 · 단계 메뉴 간격의 기준 */
-    const ids = ['navReg', 'navWatch', 'navRights', 'navSon', 'navTrip', 'navProfit', 'navBid', 'navPostwin', mkLeft];   /* 단계 메뉴 여덟 — 자금관리는 오른쪽 묶음으로 */
+    const ids = ['navWatch', 'navRights', 'navSon', 'navTrip', 'navProfit', 'navBid', 'navPostwin', mkLeft];   /* 단계 메뉴 일곱 — 물건등록은 물건목록 안으로(2026-12-08), 자금관리는 오른쪽 묶음으로 */
     document.documentElement.style.setProperty('--gnb-x', `${Math.round(box.getBoundingClientRect().left)}px`);   /* 머리띠 안쪽 틀이 화면 왼쪽에서 떨어진 만큼 — 로고 · 단계 메뉴를 화면 왼쪽 끝 기준으로 놓는다 */
     const el = ids.map((id) => document.getElementById(id));
     { const gr = box.querySelector('.g-right'), gnb0 = document.querySelector('.gnb'), mg = document.querySelector('.g-mega');   /* 오른쪽 묶음(시장분석 ~ 로그아웃 · 위 작은 줄)은 화면 오른쪽 끝 44 에 맞춘다 — 로고가 왼쪽 44 인 것과 짝(2026-12-07 사용자) */
@@ -12936,7 +12946,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
           tools.forEach((t, i) => { const l = x - t.offsetWidth; t.style.left = `${Math.round(l - bl)}px`; const c = cols[i] ? document.querySelector(`#gMegaIn > .g-col.${cols[i]}`) : null; if (c) c.style.left = `${Math.round(l - bl)}px`; x = l - gap; }); }
         else tools.forEach((t, i) => { if (t) t.style.left = ''; const c = cols[i] ? document.querySelector(`#gMegaIn > .g-col.${cols[i]}`) : null; if (c) c.style.left = ''; }); } }
     { const mk = document.getElementById(mkLeft), last = document.getElementById('navPostwin'), gnb = document.querySelector('.gnb');   /* 한 칸 폭 — 마지막 단계 메뉴가 시장분석 앞 36쯤에서 끝나게(메뉴 아홉, 2026-12-06) */
-      if (mk && last && gnb && innerWidth >= 1280 && mk.offsetParent) { const g = Math.max(40, Math.min(100, (mk.getBoundingClientRect().left - 26 - last.offsetWidth - 188) / 7));   /* 단계 메뉴 여덟 = 틈 일곱 */ [gnb, document.querySelector('.g-mega')].forEach((x) => x && x.style.setProperty('--gst', `${g.toFixed(1)}px`)); } else [gnb, document.querySelector('.g-mega')].forEach((x) => x && x.style.removeProperty('--gst')); }
+      if (mk && last && gnb && innerWidth >= 1280 && mk.offsetParent) { const g = Math.max(40, Math.min(100, (mk.getBoundingClientRect().left - 26 - last.offsetWidth - 188) / 6));   /* 단계 메뉴 일곱 = 틈 여섯 */ [gnb, document.querySelector('.g-mega')].forEach((x) => x && x.style.setProperty('--gst', `${g.toFixed(1)}px`)); } else [gnb, document.querySelector('.g-mega')].forEach((x) => x && x.style.removeProperty('--gst')); }
     const arrs = [...box.querySelectorAll('.g-arr')]; const nArr = ids.length - 2; arrs.slice(nArr).forEach((a) => a.classList.remove('on'));   /* 남는 꺾쇠는 숨긴다 */
     const marks = [...arrs.slice(0, nArr), box.querySelector('.g-div')];
     /* 글꼴이 다 받아지기 전엔 숨긴다 — 기본 글꼴 자리에 그렸다가 글꼴이 바뀌면 옮겨져 깜빡였다 */
