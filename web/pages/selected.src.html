@@ -4178,9 +4178,9 @@ body.reg-in-list .rgx.nomenu .rgx-r > .rgx-c { width: min(100%, max(1096px, 70%)
 body.reg-in-list #fab { display: none !important; }
 .l1-regbtn { flex: 0 0 auto; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: #2b6df3; color: #fff; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .l1-regbtn:hover { background: #1f5ad6; } .l1-regbtn.on { box-shadow: 0 0 0 2px #fff, 0 0 0 3px #2b6df3; }
-.l1-regbtn:not(.on) { animation: l1RegGlow 2.4s ease-in-out infinite; }   /* 눈에 띄게 — 예전 연결 불처럼 은은하게 숨 쉬는 빛(2026-12-08 사용자) */
+.l1-regbtn.pulse:not(.on) { animation: l1RegGlow 2.4s ease-in-out infinite; }   /* 등록한 물건이 없을 때만 — 예전 연결 불처럼 은은하게 숨 쉬는 빛. 물건이 있으면 가만히(2026-12-08 사용자) */
 @keyframes l1RegGlow { 0%, 100% { box-shadow: 0 0 2px 0 rgba(43, 109, 243, .45); } 50% { box-shadow: 0 0 6px 1px rgba(43, 109, 243, .75), 0 0 14px 3px rgba(43, 109, 243, .3); } }
-@media (prefers-reduced-motion: reduce) { .l1-regbtn:not(.on) { animation: none; box-shadow: 0 0 6px 1px rgba(43, 109, 243, .5); } }
+@media (prefers-reduced-motion: reduce) { .l1-regbtn.pulse:not(.on) { animation: none; box-shadow: 0 0 6px 1px rgba(43, 109, 243, .5); } }
 /* 오른쪽 칸 스크롤 막대 자리를 늘 비워 둔다 — 짧은 탭(필요경비 · 사업경비)에서 막대가 사라지며 가운데 박스가 옆으로 몇 px 움직였다(2026-12-08 사용자 '딸깍') */
 body:is(.post1-on, .fin1-on) #appPageContent, .rt1-rs, body.reg-in-list .rgx-r { scrollbar-gutter: stable; }
 #l1fFoot > .l1-regbtn { margin-right: auto; }
@@ -7296,7 +7296,7 @@ span.cal-day.has { cursor: help; }
       + chip('q', '<svg class="l1f-qi" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>검색', !!S.q)
       + `<button type="button" class="l1f-fic ${f ? 'on' : ''}" data-act="l1-ftoggle" aria-label="${f ? '필터 닫기' : '필터 열기'}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2.4" fill="var(--surface)"/><circle cx="16" cy="12" r="2.4" fill="var(--surface)"/><circle cx="10" cy="18" r="2.4" fill="var(--surface)"/></svg></button>`;
     /* 정렬(임장순 ⇄ 날짜순) — 아랫줄 맨 앞. 예전 띠의 정렬 단추와 같은 동작 */
-    const REG_BTN = `<button type="button" class="l1-regbtn ${S.route === 'register' ? 'on' : ''}" data-act="go-register">＋ 물건등록</button>`;   /* 머리 메뉴에서 옮겨 온 물건등록(2026-12-08) */
+    const REG_BTN = `<button type="button" class="l1-regbtn ${S.route === 'register' ? 'on' : ''} ${items.some((x) => !x.trashed && !x.archived) ? '' : 'pulse'}" data-act="go-register">＋ 물건등록</button>`;   /* 머리 메뉴에서 옮겨 온 물건등록(2026-12-08) */
     $('l1fSort').innerHTML = REG_BTN + `<button type="button" class="sort-btn ${S.sort === 'route' ? 'on' : ''}" data-act="toggle-sort" aria-label="${S.sort === 'route' ? '정렬: 임장순. 누르면 날짜순으로 바뀝니다' : '정렬: 날짜순. 누르면 임장순으로 바뀝니다'}">${S.sort === 'route' ? I.sortRoute : I.sortDate}${S.sort === 'route' ? '임장순' : '날짜순'}${SWAP}</button>`;
     const body = $('l1fBody'); const foot = $('l1fFoot'); $('l1fView').hidden = !!f; $('l1fQ').hidden = f !== 'q'; body.hidden = !f || f === 'q'; foot.hidden = !f;
     if (f === 'q') foot.innerHTML = REG_BTN + `<button type="button" class="l1f-fb" data-act="l1-reset">초기화</button><button type="button" class="l1f-fb" data-act="l1-fclose">닫기</button>`;
