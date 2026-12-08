@@ -7051,9 +7051,9 @@ span.cal-day.has { cursor: help; }
   window.addEventListener('scroll', stgAskClose, true); window.addEventListener('hashchange', stgAskClose);
   function stgBandHtml(it, where, pick = '') {   /* pick — 물건카드 알약. 띠 오른쪽 끝(2026-12-08 사용자) */
     const won = stgWon(it); const done = it.status === '임장완료'; const plan = it.status === '임장예정';
-    const trip = `<button type="button" class="stg-pill trip ${done ? 'done' : plan ? 'on' : ''}" data-act="stg-trip" data-id="${it.id}" aria-pressed="${plan || done}"${won ? ' disabled' : ''}${tip(won ? '낙찰된 물건' : done ? '임장완료 — 누르면 임장예정으로' : plan ? '임장경로에 올라 있음 — 누르면 내림' : '누르면 임장경로에 추가', 'left')}>${done ? '임장완료' : '임장예정'}</button>`;
+    const trip = `<button type="button" class="stg-pill trip ${done ? 'done' : plan ? 'on' : ''}" data-act="stg-trip" data-id="${it.id}" aria-pressed="${plan || done}"${won ? ' disabled' : ''}${tip(won ? '낙찰된 물건' : done ? '누르면 임장예정으로' : plan ? '누르면 임장경로에서 빼기' : '누르면 임장경로에 추가', 'left')}>${done ? '임장완료' : '임장예정'}</button>`;
     /* 낙찰 알약 — 어느 카드에서나 켜고 끈다(2026-12-08 사용자 '헷갈린다'). 켤 때는 바로, 끌 때만 카드 안 한 줄 확인 */
-    const wonPill = `<button type="button" class="stg-pill won ${won ? 'on' : ''}" data-act="stg-won" data-id="${it.id}" aria-pressed="${won}"${tip(won ? '낙찰 — 누르면 끔' : '낙찰받고 켜기', 'left')}>낙찰</button>`;
+    const wonPill = `<button type="button" class="stg-pill won ${won ? 'on' : ''}" data-act="stg-won" data-id="${it.id}" aria-pressed="${won}"${tip(won ? '누르면 낙찰 끄기' : '낙찰받고 켜기', 'left')}>낙찰</button>`;
     return `<div class="stg-band" data-stg>${trip}${wonPill}${pick}</div>`;
   }
   function phasesHtml(it) {
