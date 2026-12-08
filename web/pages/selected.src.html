@@ -4178,6 +4178,11 @@ body.reg-in-list .rgx.nomenu .rgx-r > .rgx-c { width: min(100%, max(1096px, 70%)
 body.reg-in-list #fab { display: none !important; }
 .l1-regbtn { flex: 0 0 auto; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: #2b6df3; color: #fff; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .l1-regbtn:hover { background: #1f5ad6; } .l1-regbtn.on { box-shadow: 0 0 0 2px #fff, 0 0 0 3px #2b6df3; }
+.l1-regbtn:not(.on) { animation: l1RegGlow 2.4s ease-in-out infinite; }   /* 눈에 띄게 — 예전 연결 불처럼 은은하게 숨 쉬는 빛(2026-12-08 사용자) */
+@keyframes l1RegGlow { 0%, 100% { box-shadow: 0 0 2px 0 rgba(43, 109, 243, .45); } 50% { box-shadow: 0 0 6px 1px rgba(43, 109, 243, .75), 0 0 14px 3px rgba(43, 109, 243, .3); } }
+@media (prefers-reduced-motion: reduce) { .l1-regbtn:not(.on) { animation: none; box-shadow: 0 0 6px 1px rgba(43, 109, 243, .5); } }
+/* 오른쪽 칸 스크롤 막대 자리를 늘 비워 둔다 — 짧은 탭(필요경비 · 사업경비)에서 막대가 사라지며 가운데 박스가 옆으로 몇 px 움직였다(2026-12-08 사용자 '딸깍') */
+body:is(.post1-on, .fin1-on) #appPageContent, .rt1-rs, body.reg-in-list .rgx-r { scrollbar-gutter: stable; }
 #l1fFoot > .l1-regbtn { margin-right: auto; }
 .l1x { position: fixed; left: 0; right: 0; top: var(--l1-top, 200px); bottom: 0; z-index: 1; background: #e9edf2; }
 .l1x-l { position: absolute; left: 12px; top: calc(var(--l1-fh, 96px) + 20px); bottom: 12px; width: 470px; overflow: hidden; background: var(--surface); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); z-index: 3; }
