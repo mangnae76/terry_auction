@@ -5492,6 +5492,7 @@ img.eb-cv { aspect-ratio: auto; height: auto; max-height: 260px; object-fit: con
 .price.mine.low strong, .t-price.mine.low { color: #dc2626 !important; }
 .low-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; background: #fdecec; color: #dc2626; font-size: 12px; font-style: normal; font-weight: 700; line-height: 18px; vertical-align: middle; }
 .t-price.mine .low-tag { display: block; width: max-content; margin: 2px 0 0 auto; }
+.l1x-l .price.mine .low-tag { display: none; } .l1x-l .price.mine.low small { color: #dc2626; }   /* 목록 카드 칸이 좁아 꼬리표가 금액을 밀어냈다 — 금액 · 이름표를 빨갛게, 뜻은 툴팁으로(2026-12-08 사용자) */
 .phases { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 10px; }
 .phase {
   position: relative; flex: 1 1 0; min-width: 0; height: 26px; border: 1.5px solid var(--pill-line); background: var(--surface); color: var(--pill-text);
@@ -7139,7 +7140,7 @@ span.cal-day.has { cursor: help; }
       <div class="prices">
         <div class="price"><small>감정가</small><strong class="num">${won(it.apr) || DASH}${it.apr ? '<em>원</em>' : ''}</strong></div>
         <div class="price"><small>최저가${it.round ? ` (${esc(it.round)})` : ''}</small><strong class="num">${won(it.min) || DASH}${it.min ? '<em>원</em>' : ''}</strong></div>
-        <div class="price mine${bidLow(it) ? ' low' : ''}"><small>입찰가${bidLow(it) ? '<em class="low-tag">최저가미만</em>' : ''}</small>${it.mine ? `<strong class="num">${won(it.mine)}<em>원</em></strong>` : '<strong class="none">산정 전</strong>'}</div>
+        <div class="price mine${bidLow(it) ? ' low' : ''}"${bidLow(it) ? tip('최저가 미만 — 무효 입찰입니다') : ''}><small>입찰가${bidLow(it) ? '<em class="low-tag">최저가미만</em>' : ''}</small>${it.mine ? `<strong class="num">${won(it.mine)}<em>원</em></strong>` : '<strong class="none">산정 전</strong>'}</div>
       </div>
       ${phasesHtml(it)}
     </article>`;
