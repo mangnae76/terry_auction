@@ -5701,6 +5701,20 @@ html, body { overflow-x: clip; }
 .f-social a:hover { color: #fff; border-color: rgba(255, 255, 255, .5); background: rgba(255, 255, 255, .06); }
 .f-social svg { width: 18px; height: 18px; }
 
+/* ================= 머리 띠 두 단(2026-12-08 사용자 ①-가) — 위 얇은 단(24): 공지 ~ 밤낮 · 아래 메인 단(52): 로고 · 단계 · 도구 · 이름을 세로 가운데.
+   도구 메뉴는 단계 메뉴와 같은 글자 크기, 옅은 하늘색 · 보통 굵기로만 구분 ================= */
+@media (min-width: 1101px) {
+  .gnb-in { height: 76px; }
+  .gnb { background: linear-gradient(to bottom, color-mix(in srgb, var(--nav) 72%, #000) 0 24px, var(--nav) 24px 100%); }
+  .gnb .g-util { top: 2px; }
+  .gnb .g-menu, .gnb .g-arr, .gnb .g-div, .gnb .g-right { top: 37px; }
+  .gnb .g-box { top: 41px; }
+  .gnb .g-logo { top: 32px; }
+  .gnb .g-menu::after { bottom: -13px; }   /* 주황 밑줄은 띠 바닥에 */
+  .gnb .g-menu.tool:not(.off) { color: #a9c8ff; }
+  .gnb .g-menu.tool:hover, .gnb .g-menu.tool.on { color: #fff; }
+}
+@media (min-width: 1101px) and (max-width: 1279px) { .gnb-in { padding-bottom: 13px; } .gnb .g-menu, .gnb .g-right, .gnb .g-box, .gnb .g-logo { top: auto; } }
 /* ================= 좁은 화면 — 시안 좌표를 지킬 수 없으면 줄을 세운다 ================= */
 @media (max-width: 1279px) {   /* 단계 메뉴 아홉(2026-12-06) — 흐름 배치를 1279 까지, 틈은 8 */
   .gnb-in { display: flex; align-items: flex-end; gap: 8px; padding-bottom: 7px; box-sizing: border-box; }
