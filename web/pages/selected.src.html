@@ -4046,7 +4046,8 @@ body.rights1-on #itemHead { box-shadow: none !important; }   /* 사건 카드 �
 .rt1-dl { margin: 0; padding: 0; } .rt1-di { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; white-space: nowrap; }
 .rt1-di i { flex: 0 0 auto; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; background: var(--surface-3); font-style: normal; font-size: 12px; font-weight: 700; color: var(--muted); } .rt1-di b { font-weight: 700; color: var(--text); } .rt1-di a, .rt1-di span { margin-left: auto; font-size: 13px; color: #2b6df3; text-decoration: none; } .rt1-di span { color: var(--muted); }
 .rt1-r { position: absolute; left: 494px; right: 0; top: 0; bottom: 0; border-left: 1px solid var(--line); } .rt1-rs { height: 100%; overflow-x: hidden; overflow-y: auto; padding: 12px 24px 60px; }   /* 왼쪽 칸과는 세로 선으로 가른다(물건등록1의 왼쪽 영역처럼) */
-.rt1-c { max-width: 1280px; margin: 0 auto; } .rt1-c > * { margin-left: 0 !important; margin-right: 0 !important; }
+.rt1-c { max-width: 1280px; margin: 0 auto; }
+@media (min-width: 1101px) { body.rt-wide .rt1-c { width: auto !important; max-width: 1440px !important; margin: 0 !important; } }   /* 시험(권리분석만) — 시작은 왼쪽 판 옆 고정, 오른쪽 여백 24, 최대 1440 */ .rt1-c > * { margin-left: 0 !important; margin-right: 0 !important; }
 /* 오른쪽 상자들은 '화면' 가로 가운데(2026-12-06 사용자) — 왼쪽 판(494)을 피해 화면 한가운데에 놓을 수 있는 폭이 880 이상일 때(화면 1916 이상). 그보다 좁으면 남는 자리를 다 쓴다 */
 /* 가운데 상자는 '화면' 가로 정중앙(2026-12-07 사용자 — 왼쪽 판과 상관없이). 왼쪽 판(494)을 피해 화면 한가운데 놓으면 폭이 화면 − 1036 이라, 상자가 664 이상 되는 화면 1700 부터. 그보다 좁으면 남는 자리 가운데 */
 @media (min-width: 1700px) { .rt1-c { --rt1-w: min(1280px, calc(100vw - 1036px)); width: var(--rt1-w); max-width: none; margin: 0 0 0 calc(50vw - 519px - var(--rt1-w) / 2); } .rt1.pf1 .rt1-c { margin-left: calc(50vw - 511px - var(--rt1-w) / 2); }
@@ -8443,6 +8444,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (!page) closeAppPage();
     document.body.classList.toggle('trip-full', trip);
     document.body.classList.toggle('list1-on', (S.route === 'list' || regIn) && !!S.list1); document.body.classList.toggle('reg-in-list', regIn);
+    document.body.classList.toggle('rt-wide', S.route === 'item' && S.itemTab === 'rights' && !!S.rights1);   /* 시험 — 권리분석만 가운데 칸을 왼쪽 판 옆에서 오른쪽 끝까지(2026-12-08 사용자 '하나만 보여줘') */
     { const on = S.route === 'item' && ((S.itemTab === 'rights' && !!S.rights1) || ['field', 'profit', 'bid'].includes(S.itemTab)); document.body.classList.toggle('rights1-on', on); document.body.classList.toggle('casecard-on', on); document.body.classList.toggle('field1-on', S.route === 'item' && S.itemTab === 'field'); document.body.classList.toggle('post1-on', S.route === 'postwin'); document.body.classList.toggle('fin1-on', S.route === 'finance'); }
     if (!((S.route === 'list' || regIn) && S.list1)) { const fb = $('l1Flt'); if (fb && !fb.hidden) l1FilterPaint(); }   /* 물건목록1 — 화면 통째로(왼쪽 판 · 가운데 물건정보 · 지도) */
     if (home) renderHome(); else if (page) renderAppPage(); else if (info) renderInfo(); else if (reg) { if (regIn) { renderToolbar(); renderContent(); } renderRegister(); } else if (trip) renderTrip(); else if (market) renderMarket(); else if (my) renderMy(); else if (item) renderItem(); else { renderToolbar(); renderContent(); }
