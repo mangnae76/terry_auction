@@ -4310,7 +4310,7 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   #f1Tabs { display: flex; flex-wrap: nowrap; gap: 40px; width: var(--f1w); margin: 0 0 0 var(--f1ml); height: 40px; box-sizing: content-box; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; } #f1Tabs[hidden] { display: none; } #f1Tabs::-webkit-scrollbar { display: none; }
   #f1Tabs > button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 5px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; font: inherit; font-size: 16px; line-height: 28px; font-weight: 500; color: rgb(161, 161, 170); white-space: nowrap; cursor: pointer; box-sizing: border-box; }
   #f1Tabs > button > span:first-child { display: inline-flex; flex-direction: column; } #f1Tabs > button > span:first-child::after { content: attr(data-t); height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }   /* 굵어져도 폭 그대로 */
-  body.f1-top #f1Head { height: 127px; }
+  body.f1-top #f1Head { height: 127px; } body.f1-top .app-page[data-k="board"] .sgb-btn.green { background: #2b6df3 !important; border-color: #2b6df3 !important; color: #fff !important; }   /* 게시판 글쓰기 — 웹 단추 색(파랑)으로 통일 */ body.f1-top.f1-notabs #f1Head { height: 86px; } body.f1-top.f1-notabs :is(#appPageView, #infoView) { top: calc(var(--stick-top) + var(--gnb-h) + 86px); }
   #f1Tabs > button.on { font-weight: 700; color: rgb(26, 40, 61); border-bottom-color: rgb(26, 40, 61); }
   #f1Tabs > button:hover { color: rgb(26, 40, 61); }
   .pg-tabs { display: flex; flex-wrap: nowrap; gap: 40px; height: 40px; box-sizing: content-box; border-bottom: 1px solid var(--line); margin: 0 0 12px !important; }
@@ -8978,7 +8978,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const first = (route) => () => { S.tabForce = true; if (APP_PAGE_NAMES[route]) S.pageTab[route] = SUB_TAB_KEYS[route][0]; if (route === 'market') S.marketTab = SUB_TAB_KEYS.market[0]; if (S.route === route) { writeHash(true); render(); } else go(route); };
     if (APP_PAGE_NAMES[r]) {
       const k = S.pageTab[r]; const ch = subChap(r, k);
-      if (!ch) return [[APP_PAGE_NAMES[r], first(r)], [subLabel(r, k)]];
+      if (!ch) return subLabel(r, k) === APP_PAGE_NAMES[r] ? [[APP_PAGE_NAMES[r]]] : [[APP_PAGE_NAMES[r], first(r)], [subLabel(r, k)]];
       const top = subParent(r, k);
       return [[APP_PAGE_NAMES[r], first(r)], [subLabel(r, k), () => { S.tabForce = true; S.pageTab[r] = top; writeHash(true); renderSubTabs(); renderAppPage(); }], [ch]];
     }
@@ -9016,6 +9016,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     tools: { name: '경매도구', fixed: true, top: true, items: () => SUBTABS.tools.filter((x) => x[3] !== 'hide').map(([k, , t]) => [k, t, 'subtab']), cur: () => S.pageTab.tools },
     more: { name: '마이페이지', fixed: true, top: true, items: () => SUBTABS.more.filter((x) => x[3] !== 'hide' || (!S.moreSub && x[0] === S.pageTab.more)).map(([k, , t]) => [k, t, S.moreSub && k === 'mypage' ? 'f1-back' : 'subtab']), cur: () => (S.moreSub ? 'mypage' : S.pageTab.more) },
     store: { name: '콘텐츠', fixed: true, top: true, items: () => STORE_TABS.filter(([, , f]) => f !== 'admin' || agIsAdmin()).map(([k, t, f]) => [k, t, 'store-tab', f === 'admin']), cur: () => (S.storeTab === 'manage' && !agIsAdmin() ? 'all' : S.storeTab) },
+    community: { name: '공지', fixed: true, top: true, items: () => [], cur: () => S.pageTab.community },   /* 공지 · 게시판도 위 탭 꼴(경매도구 · 콘텐츠와 같은 틀, 2026-12-08 사용자 '통일감'). 공지는 탭이 하나라 탭 줄 없이 */
+    board: { name: '게시판', fixed: true, top: true, items: () => SUBTABS.board.filter((x) => x[3] !== 'hide').map(([k, , t]) => [k, t, 'subtab']), cur: () => S.pageTab.board },
     market: { name: '시장분석', wide: true, fixed: true, items: () => SUBTABS.market.filter((x) => x[3] !== 'admin' || agIsAdmin()).map(([k, , t, f]) => [k, t, 'subtab', f === 'admin']), cur: () => S.marketTab },
   };
   /* 마이페이지 계정관리에서 들어가는 안쪽 화면 — 큰 제목이 '← 이름'이 되고 화살표를 누르면 내정보로(2026-12-07 사용자). 위 탭은 '내정보'가 켜진 채 */
@@ -9176,7 +9178,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     B.classList.toggle('f1-noside', !!cfg.wide && S.marketTab !== 'sale' && ![...document.querySelectorAll('#marketContent .adm-bar')].some((e) => e.offsetHeight > 0 && getComputedStyle(e).visibility !== 'hidden') && !side.querySelector('nav, section'));   /* 조회 카드도 메뉴도 없는 화면(매각분석 · MyAgent · 공공데이터) — 왼쪽 판 없이 화면 가운데 */
     const tt = $('f1Title'); { const lab = r === 'market' && S.marketTab === 'rank' ? '거래분석' : label; if (tt && tt.textContent !== lab) tt.textContent = lab; }   /* 랭킹 탭도 큰 제목은 실거래분석(합침, 2026-12-07) */
     /* 위 탭 꼴(2026-12-07 사용자 — 마이페이지 · 콘텐츠): 왼쪽 메뉴 없이 큰 제목 아래 글자 탭 한 줄(고른 탭만 굵게 + 밑줄), 내용은 화면 가운데 */
-    { let tb = $('f1Tabs'); if (!tb) { tb = document.createElement('nav'); tb.id = 'f1Tabs'; tb.setAttribute('aria-label', '탭'); head.appendChild(tb); } tb.hidden = !cfg.top;
+    { let tb = $('f1Tabs'); if (!tb) { tb = document.createElement('nav'); tb.id = 'f1Tabs'; tb.setAttribute('aria-label', '탭'); head.appendChild(tb); } tb.hidden = !cfg.top || !items.length; B.classList.toggle('f1-notabs', !!cfg.top && !items.length);   /* 탭이 하나뿐인 화면(공지) — 탭 줄 없이 */
       if (cfg.top) { const th = items.map(([k, t, act, adm]) => `<button type="button" class="${cur === k ? 'on' : ''}" data-act="${act}" data-v="${k}"><span data-t="${esc(t)}">${esc(t)}</span>${adm ? '<span class="adm-chip">운영</span>' : ''}</button>`).join(''); if (tb.dataset.h !== th) { tb.dataset.h = th; tb.innerHTML = th; } } }
     if (cfg.wide) {   /* 조회 띠(앱 화면 .adm-bar)를 왼쪽 맨 위 칸에 겹쳐 놓는다 */
       const bar = [...document.querySelectorAll('#marketContent .adm-bar')].filter((e) => e.offsetHeight > 0).pop(); const sl = $('f1BarSlot');   /* 시세분석 지역으로는 조회 띠가 둘(바깥 · 안) — 위에 보이는 안쪽 것 */
@@ -11831,7 +11833,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   function renderAppPage() {
     const box = $('appPageContent');
     const key = S.route; const tab = S.pageTab[key];
-    { const old = $('cmTabs'); if (BOXTAB_PAGES.includes(key)) { if (old) old.outerHTML = cmTabsHtml(key); } else if (old) old.remove(); }
+    { const old = $('cmTabs'); if (BOXTAB_PAGES.includes(key) && !f1On(key)) { if (old) old.outerHTML = cmTabsHtml(key); } else if (old) old.remove(); }
     const T = CLOUD.T;
     if (!CLOUD.on || !T || !T.mountAppPage) {
       closeAppPage();
@@ -11849,7 +11851,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       return;
     }
     closeAppPage();
-    box.innerHTML = `${BOXTAB_PAGES.includes(key) ? cmTabsHtml(key) : ''}${key === 'postwin' ? pw1TopHtml() : key === 'finance' ? fin1TopHtml() : ''}<div class="app-page" data-k="${key}" id="appPageMount"></div>`;
+    box.innerHTML = `${BOXTAB_PAGES.includes(key) && !f1On(key) ? cmTabsHtml(key) : ''}${key === 'postwin' ? pw1TopHtml() : key === 'finance' ? fin1TopHtml() : ''}<div class="app-page" data-k="${key}" id="appPageMount"></div>`;
     if (key === 'postwin' || key === 'finance') { let t = 0; box.onscroll = () => { box.classList.add('is-scroll'); clearTimeout(t); t = setTimeout(() => box.classList.remove('is-scroll'), 800); }; } else box.onscroll = null;
     pageKey = key; pageTabSent = tab; S.tabForce = false;
     /* 붙이는 도중에 화면을 다시 그리면(hashchange 등) 이 함수가 한 번 더 돌아 새 칸에 또 붙는다.
