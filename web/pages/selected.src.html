@@ -6625,9 +6625,10 @@ span.cal-day.has { cursor: help; }
     { v: '아파트', label: '아파트', icon: I.apt, re: /아파트/ },
     { v: '다세대·연립', label: '다세대·연립', icon: I.villa, re: /다세대|연립|빌라|도시형/ },
     { v: '오피스텔', label: '오피스텔', icon: I.apt, re: /오피스텔/ },   /* 종류 거르기에 빠져 있었다(2026-12-06 사용자) — 직접입력 · 표시에는 이미 있는 종류 */
-    { v: '다가구', label: '다가구', icon: I.house, re: /다가구|단독|주택/ },
-    { v: '상가', label: '상가', icon: I.shop, re: /상가|근린|점포/ },
+    { v: '다가구', label: '다가구', icon: I.house, re: /다가구|단독|주택/, hide: true },   /* 유형 거르기에서 뺐다(2026-12-08 사용자) — 종류 가리기(typeOf)에는 남긴다 */
+    { v: '상가', label: '상가', icon: I.shop, re: /상가|근린|점포/, hide: true },
   ];
+  const TYPE_PICKS = PROPERTY_TYPES.filter((t) => !t.hide);
   /* 물건 하나는 한 종류로만 — '다세대주택' · '연립주택'이 '주택'에 걸려 다가구로도 세이던 것을 막는다.
      앞에서부터 먼저 맞는 것(앱 utils/propertyType 처럼 다세대 · 연립 · 도시형을 주택보다 먼저 본다) */
   const TYPE_ORDER = ['아파트', '오피스텔', '다세대·연립', '상가', '다가구'];   /* 오피스텔은 '주택' 글자에 걸리기 전에 먼저 가린다 */
@@ -6940,7 +6941,7 @@ span.cal-day.has { cursor: help; }
     const c = counts();
     const type = PROPERTY_TYPES.find((t) => t.v === S.type) || PROPERTY_TYPES[0];
     $('tbType').innerHTML = `<button type="button" class="chip dd ${S.type ? 'on' : ''}" data-act="pop" data-id="type" aria-expanded="${S.pop === 'type'}" aria-label="유형 고르기">${type.icon}<span class="txt">${esc(type.label)}</span><i class="tri"></i></button>
-      ${S.pop === 'type' ? `<div class="pop" role="menu" aria-label="유형">${PROPERTY_TYPES.map((t) => `<button type="button" class="opt ${S.type === t.v ? 'on' : ''}" data-act="set-type" data-v="${esc(t.v)}">${t.icon}${esc(t.label)}<span class="r">${live().filter((it) => !t.v || typeOf(it.type) === t.v).length}</span></button>`).join('')}</div>` : ''}`;
+      ${S.pop === 'type' ? `<div class="pop" role="menu" aria-label="유형">${TYPE_PICKS.map((t) => `<button type="button" class="opt ${S.type === t.v ? 'on' : ''}" data-act="set-type" data-v="${esc(t.v)}">${t.icon}${esc(t.label)}<span class="r">${live().filter((it) => !t.v || typeOf(it.type) === t.v).length}</span></button>`).join('')}</div>` : ''}`;
     $('tbCourt').innerHTML = `<button type="button" class="chip dd ${S.court ? 'on' : ''}" data-act="pop" data-id="court" aria-expanded="${S.pop === 'court'}" aria-label="법원 고르기">${I.court}<span class="txt">${S.court ? esc(S.court.length <= 6 ? S.court : shortCourt(S.court)) : '법원'}</span><i class="tri"></i></button>
       ${S.pop === 'court' ? `<div class="pop" role="menu" aria-label="법원" style="min-width:230px"><button type="button" class="opt ${!S.court ? 'on' : ''}" data-act="set-court" data-v="">${I.court}법원전체<span class="r">${live().length}</span></button>${courts().map((ct) => `<button type="button" class="opt ${S.court === ct ? 'on' : ''}" data-act="set-court" data-v="${esc(ct)}">${esc(ct)}<span class="r">${live().filter((it) => it.court === ct).length}</span></button>`).join('')}</div>` : ''}`;
     $('tbSort').innerHTML = `<button type="button" class="sort-btn ${S.sort === 'route' ? 'on' : ''}" data-act="toggle-sort" aria-label="${S.sort === 'route' ? '정렬: 임장순. 누르면 날짜순으로 바뀝니다' : '정렬: 날짜순. 누르면 임장순으로 바뀝니다'}"${tip(S.sort === 'route' ? '임장순 (누르면 날짜순)' : '날짜순 (누르면 임장순)')}>${S.sort === 'route' ? I.sortRoute : I.sortDate}${S.sort === 'route' ? '임장순' : '날짜순'}${SWAP}</button>
@@ -7266,6 +7267,7 @@ span.cal-day.has { cursor: help; }
     if (!on) { l1Return(); return; }
     l1Borrow();
     const c = counts(); const all = [{ key: 'all', label: '전체' }, { key: 'plan', label: '임장예정' }, { key: 'visited', label: '임장완료' }, { key: 'won', label: '낙찰' }];   /* 카드 띠와 같은 넷(2026-12-08 사용자) — 예전 손품조사 · 입찰산정 · 유찰 … 칸은 뺐다 */
+    if (S.type && !TYPE_PICKS.some((t) => t.v === S.type)) S.type = '';   /* 뺀 유형(다가구 · 상가)에 서 있었으면 전체로 */
     const st = all.find((x) => x.key === S.stage) || all[0]; const type = PROPERTY_TYPES.find((t) => t.v === S.type && t.v);
     const f = L1.flt || '';
     const chip = (k, txt, mod, attrs) => `<button type="button" class="l1f-chip ${f === k ? 'sel' : ''}" ${attrs || `data-act="l1-chip" data-v="${k}" aria-expanded="${f === k}"`}><span>${txt}${mod ? '<i class="l1f-dot" aria-label="조건 걸림"></i>' : ''}</span></button>`;
@@ -7282,7 +7284,7 @@ span.cal-day.has { cursor: help; }
       const opt = (act, v, label, n, on, cls) => `<button type="button" class="l1f-opt ${cls || ''} ${on ? 'on' : ''}" data-act="${act}" data-v="${esc(v)}">${label}${n == null ? '' : `<i class="num">${Number(n).toLocaleString('ko-KR')}</i>`}</button>`;
       body.className = `l1f-body g-${f}`;
       body.innerHTML = f === 'stage' ? all.map((x) => opt('set-stage', x.key, esc(x.label), c[x.key] || 0, S.stage === x.key, `step st-${x.key}`)).join('')
-        : f === 'type' ? PROPERTY_TYPES.map((t) => opt('set-type', t.v, esc(t.label), live().filter((it) => !t.v || typeOf(it.type) === t.v).length, (S.type || '') === t.v)).join('')
+        : f === 'type' ? TYPE_PICKS.map((t) => opt('set-type', t.v, esc(t.label), live().filter((it) => !t.v || typeOf(it.type) === t.v).length, (S.type || '') === t.v)).join('')
           : opt('set-court', '', '법원전체', live().length, !S.court) + courts().map((ct) => opt('set-court', ct, esc(shortCourt(ct)), live().filter((it) => it.court === ct).length, S.court === ct)).join('');
       foot.innerHTML = `<button type="button" class="l1f-fb" data-act="l1-reset">초기화</button><button type="button" class="l1f-fb" data-act="l1-fclose">닫기</button>`;
     }
