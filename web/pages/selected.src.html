@@ -6832,9 +6832,10 @@ span.cal-day.has { cursor: help; }
   /* 위 메뉴마다의 아래 메뉴 — 자리 잡기용 이름. 실제 메뉴가 정해지면 여기만 바꾼다 */
   /* 전체 메뉴 — 머리띠 메뉴 아래로 한 줄씩 떨어진다. [글, 손잡이, 하위 탭 이름(글과 다를 때)] 로 적고 손잡이가 없으면 '준비 중' */
   const MEGA = [
-    ['m0', [['자동등록', 'mega-auto'], ['직접입력', 'mega-manual']]],   /* 입찰달력은 선정물건 칸에만(2026-11-02 물건등록 칸에서 삭제) */
+    /* 물건등록 칸은 뺐다 — 물건등록은 물건목록 안 단추로(2026-12-08), 펼침에서는 물건목록 칸에 */   /* 입찰달력은 선정물건 칸에만(2026-11-02 물건등록 칸에서 삭제) */
     /* 입찰달력 · 보관함 · 휴지통은 선정물건 도구 줄의 그 펼침을, 수익분석은 물건상세 수익분석 탭을 연다(mega-list · mega-item) */
-    ['m1', [['물건목록', 'go-list'], ['입찰 캘린더', 'mega-cal'], ['수익분석', 'mega-item']]],   /* 보관함 · 휴지통은 선정물건 도구 줄에서(2026-11-02 펼침에서 삭제) */
+    ['m1', [['물건목록', 'go-list'], ['물건등록', 'go-register'], ['입찰 캘린더', 'mega-cal']]],
+    ['m2p', [['수익분석', 'go-profit'], ['기일입찰', 'go-bid']]],   /* 입찰(2026-12-08 — 수익분석 · 기일입찰 한 메뉴) */   /* 보관함 · 휴지통은 선정물건 도구 줄에서(2026-11-02 펼침에서 삭제) */
     /* 임장경로 아래 칸은 비운다(2026-11-02 — 임장동선 · 방문기록 · 체크리스트 삭제). 임장경로는 위 메뉴로 바로 연다 */
     ['m2', []],
     ['m3c', [['진행절차', 'go-postwin'], ['절차별체크', 'go-postwin']]],   /* 가이드는 콘텐츠 › 매뉴얼로 옮겼다 */
@@ -6842,7 +6843,7 @@ span.cal-day.has { cursor: help; }
     ['m3', [['거래분석', 'go-market'], ['매도가분석', 'go-market'], ['매각분석', 'go-market'], ['MyAgent', 'go-market'], ['공공데이터', 'go-market']]],   /* 경매사례 → 매각분석(2026-11-08) */
     ['m4t', [['전체', 'go-tools'], ['중개업체', 'go-tools'], ['대출상담사', 'go-tools'], ['실투자금', 'go-tools'], ['대출계산기', 'go-tools'], ['월세계산기', 'go-tools'], ['건물부가세', 'go-tools']]],   /* 경매도구(2026-12-01) */
     ['m4s', [['전체', 'go-store'], ['전자책', 'go-store'], ['리포트', 'go-store'], ['매뉴얼', 'go-store'], ['모바일앱', 'go-store'], ['내콘텐츠', 'go-store']]],
-    ['m5', [['내정보', 'go-more'], ['알림', 'go-more'], ['결제하기', 'go-more'], ...(SHOW_POINTS ? [['포인트', 'go-more']] : []), ['고객센터', 'go-more']]],   /* 자금관리는 마이페이지 아래 */
+    /* 마이페이지 칸은 뺐다 — 머리 메뉴에서 빠져 ID 메뉴(내정보 · 결제하기 · 입찰캘린더 · 고객센터)로(2026-12-08) */
   ];
   /* 지금 보고 있는 자리 — 펼칠 때마다 다시 그려 표시가 어긋나지 않게 한다 */
   const megaHere = () => {
@@ -12973,9 +12974,15 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     { const gr = box.querySelector('.g-right'), gnb0 = document.querySelector('.gnb'), mg = document.querySelector('.g-mega');   /* 오른쪽 묶음(시장분석 ~ 로그아웃 · 위 작은 줄)은 화면 오른쪽 끝 44 에 맞춘다 — 로고가 왼쪽 44 인 것과 짝(2026-12-07 사용자) */
       if (gr && gnb0) { const cur = parseFloat(gnb0.style.getPropertyValue('--gnb-rs')) || 0; const d = innerWidth >= 1280 && gr.offsetParent ? Math.round(document.documentElement.clientWidth - 44 - (gr.getBoundingClientRect().right - cur)) : 0; [gnb0, mg].forEach((x) => x && x.style.setProperty('--gnb-rs', `${d}px`));
         /* 도구 메뉴(시장분석 ~ 마이페이지)는 로그아웃 묶음 왼쪽에서부터 차례로 — 비율 자리(%)는 화면 폭마다 달라 겹친다 */
-        const COL_OF = { navMore: 'm5', navStore: 'm4s', navTools: 'm4t', navFinance: 'm3f' }; const tools = ['navMore', 'navStore', 'navTools', 'navFinance', ...MK_IDS.slice().reverse()].map((id) => document.getElementById(id)).filter((t) => t && !t.hidden); const cols = tools.map((t) => COL_OF[t.id] || '');   /* 펼침 칸은 메뉴 id 로 짝짓는다 — 숨긴 메뉴가 있으면 차례로 짝지은 칸이 밀렸다 */
+        const COL_OF = { navMore: 'm5', navStore: 'm4s', navTools: 'm4t', navFinance: 'm3f', navMkDong: 'm3' };   /* 시장분석 칸은 거래분석 아래 */ const tools = ['navMore', 'navStore', 'navTools', 'navFinance', ...MK_IDS.slice().reverse()].map((id) => document.getElementById(id)).filter((t) => t && !t.hidden); const cols = tools.map((t) => COL_OF[t.id] || '');   /* 펼침 칸은 메뉴 id 로 짝짓는다 — 숨긴 메뉴가 있으면 차례로 짝지은 칸이 밀렸다 */
         if (innerWidth >= 1280 && gr.offsetParent && tools.every((t) => t && t.offsetParent)) { const bl = box.getBoundingClientRect().left; const gap = innerWidth >= 1900 ? 24 : innerWidth >= 1680 ? 14 : innerWidth >= 1500 ? 9 : 6; let x = document.documentElement.clientWidth - 44 - gr.offsetWidth - (innerWidth >= 1600 ? 36 : innerWidth >= 1400 ? 20 : 14);
-          tools.forEach((t, i) => { const l = x - t.offsetWidth; t.style.left = `${Math.round(l - bl)}px`; const c = cols[i] ? document.querySelector(`#gMegaIn > .g-col.${cols[i]}`) : null; if (c) c.style.left = `${Math.round(l - bl)}px`; x = l - gap; }); }
+          const megaColW = (c) => { const cv = megaColW.cv || (megaColW.cv = document.createElement('canvas').getContext('2d')); return Math.max(0, ...[...c.querySelectorAll('a')].map((a) => { cv.font = getComputedStyle(a).font; return cv.measureText(a.textContent.trim()).width + (a.querySelector('.adm-chip') ? 16 : 0); })); };   /* 펼침이 닫혀 있어도 재도록 글자 폭으로 */
+          let cx = Infinity;   /* 펼침 칸 — 메뉴 아래에 두되, 오른쪽 칸과 18 이상 떨어지게(도구 글자가 작아지는 좁은 화면에서 겹치던 것, 2026-12-08) */
+          tools.forEach((t, i) => { const l = x - t.offsetWidth; t.style.left = `${Math.round(l - bl)}px`; const c = cols[i] ? document.querySelector(`#gMegaIn > .g-col.${cols[i]}`) : null; if (c) { const cw = megaColW(c); const cl = Math.min(l, cx - 18 - cw); c.style.left = `${Math.round(cl - bl)}px`; c.dataset.cl = cl; cx = cl; } x = l - gap; });
+            { /* 왼쪽에서 한 번 더 — 낙찰이후 칸 끝에서부터 18 씩 띄워 밀어낸다(1280 처럼 아주 좁을 때) */
+              const pw = document.getElementById('navPostwin'); const pc = document.querySelector('#gMegaIn > .g-col.m3c');
+              let px2 = pw && pc ? pw.getBoundingClientRect().left + megaColW(pc) : -Infinity;
+              cols.map((k) => (k ? document.querySelector(`#gMegaIn > .g-col.${k}`) : null)).filter(Boolean).sort((a2, b2) => Number(a2.dataset.cl) - Number(b2.dataset.cl)).forEach((c) => { const w2 = megaColW(c); const l2 = Math.max(Number(c.dataset.cl), px2 + 18); c.style.left = `${Math.round(l2 - bl)}px`; px2 = l2 + w2; }); } }
         else tools.forEach((t, i) => { if (t) t.style.left = ''; const c = cols[i] ? document.querySelector(`#gMegaIn > .g-col.${cols[i]}`) : null; if (c) c.style.left = ''; }); } }
     { const mk = document.getElementById(mkLeft), last = document.getElementById('navPostwin'), gnb = document.querySelector('.gnb');   /* 한 칸 폭 — 마지막 단계 메뉴가 시장분석 앞 36쯤에서 끝나게(메뉴 아홉, 2026-12-06) */
       if (mk && last && gnb && innerWidth >= 1280 && mk.offsetParent) { const g = Math.max(40, Math.min(100, (mk.getBoundingClientRect().left - 26 - last.offsetWidth - 188) / 5));   /* 단계 메뉴 여섯 = 틈 다섯 */ [gnb, document.querySelector('.g-mega')].forEach((x) => x && x.style.setProperty('--gst', `${g.toFixed(1)}px`)); } else [gnb, document.querySelector('.g-mega')].forEach((x) => x && x.style.removeProperty('--gst')); }
