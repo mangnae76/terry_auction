@@ -1950,7 +1950,7 @@ html.embed-on { --gnb-h: 0px; } html.embed-on :is(.gnb, .g-mega, #gMega, .h1-doc
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) :is(.ih-title, .ih-court) { order: -2; } :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stars { order: -1; margin-left: -9px; position: relative; top: -2px; }   /* 별은 맨 윗줄 보관함 앞으로 — 주소 줄을 가리지 않게(2026-12-08 사용자) */
 body.post1-on #appPageContent .pw-webhead .stg-band .pw-pickbtn { height: 26px !important; padding: 0 12px !important; font-size: 13px !important; border-radius: 13px !important; }
 /* 낙찰이후 카드 높이를 다른 화면 카드(144)와 같게 — 줄 사이가 1 · 3px 더 벌어져 화면을 오갈 때 덜컹거렸다 */
-body.post1-on #appPageContent .pw-webhead .item-head :is(.ih-kind, .ih-sale) { margin-top: 0 !important; } body.post1-on #appPageContent .pw-webhead .item-head .ih-copy { margin-top: -1px !important; } body.post1-on #appPageContent .pw-webhead .item-head .ih-addr { margin-top: -2px !important; }
+body.post1-on #appPageContent .pw-webhead .item-head :is(.ih-kind, .ih-sale) { margin-top: 0 !important; } body.post1-on #appPageContent .pw-webhead .item-head .ih-copy { margin-top: -1px !important; } body.post1-on #appPageContent .pw-webhead .item-head .ih-fold { height: 22px !important; flex-basis: 22px !important; width: 22px; margin-top: -1px !important; }   /* 전체 접기 단추(절차별체크 때만 보임)가 줄을 3px 키워 진행절차 ⇄ 절차별체크 때 카드가 흔들렸다 */ body.post1-on #appPageContent .pw-webhead .item-head .ih-addr { margin-top: -2px !important; }
 body.post1-on .pw-webhead .stg-band .pw-objlist { left: auto !important; right: -13px !important; width: 470px !important; max-width: none; box-sizing: border-box; }   /* 좁은 카드 — '12.15(화) D-12' 만(시안) */
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-court em { color: #2b6df3; font-weight: 800; }
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stage { height: 24px !important; width: auto !important; min-width: 0; padding: 0 20px 0 9px !important; font-size: 12px !important; border-width: 1px !important; border-radius: 12px !important; }
@@ -4047,7 +4047,7 @@ body.rights1-on #itemHead { box-shadow: none !important; }   /* 사건 카드 �
 .rt1-di i { flex: 0 0 auto; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; background: var(--surface-3); font-style: normal; font-size: 12px; font-weight: 700; color: var(--muted); } .rt1-di b { font-weight: 700; color: var(--text); } .rt1-di a, .rt1-di span { margin-left: auto; font-size: 13px; color: #2b6df3; text-decoration: none; } .rt1-di span { color: var(--muted); }
 .rt1-r { position: absolute; left: 494px; right: 0; top: 0; bottom: 0; border-left: 1px solid var(--line); } .rt1-rs { height: 100%; overflow-x: hidden; overflow-y: auto; padding: 12px 24px 60px; }   /* 왼쪽 칸과는 세로 선으로 가른다(물건등록1의 왼쪽 영역처럼) */
 .rt1-c { max-width: 1280px; margin: 0 auto; }
-@media (min-width: 1101px) { body.rt-wide .rt1-c { width: auto !important; max-width: 1440px !important; margin: 0 auto !important; } }   /* 가운데 칸 규칙 ②(2026-12-08 사용자) — 왼쪽 판 옆 칸을 채우다 1440 넘으면 그 칸 안 가운데. 지금은 권리분석만 */ .rt1-c > * { margin-left: 0 !important; margin-right: 0 !important; }
+@media (min-width: 1101px) { body.rights1-on .rt1-c { width: auto !important; max-width: 1440px !important; margin: 0 auto !important; } body.rights1-on .rt1.pf1 .rt1-rs { padding-left: 24px; padding-right: 24px; } }   /* 가운데 칸 규칙 ②(2026-12-08 사용자) — 왼쪽 판 옆 칸을 채우다 1440 넘으면 그 칸 안 가운데. 권리분석 · 임장조사 · 수익분석 · 기일입찰 */ .rt1-c > * { margin-left: 0 !important; margin-right: 0 !important; }
 /* 오른쪽 상자들은 '화면' 가로 가운데(2026-12-06 사용자) — 왼쪽 판(494)을 피해 화면 한가운데에 놓을 수 있는 폭이 880 이상일 때(화면 1916 이상). 그보다 좁으면 남는 자리를 다 쓴다 */
 /* 가운데 상자는 '화면' 가로 정중앙(2026-12-07 사용자 — 왼쪽 판과 상관없이). 왼쪽 판(494)을 피해 화면 한가운데 놓으면 폭이 화면 − 1036 이라, 상자가 664 이상 되는 화면 1700 부터. 그보다 좁으면 남는 자리 가운데 */
 @media (min-width: 1700px) { .rt1-c { --rt1-w: min(1280px, calc(100vw - 1036px)); width: var(--rt1-w); max-width: none; margin: 0 0 0 calc(50vw - 519px - var(--rt1-w) / 2); } .rt1.pf1 .rt1-c { margin-left: calc(50vw - 511px - var(--rt1-w) / 2); }
@@ -4174,8 +4174,7 @@ html:has(body.list1-on) { overflow: hidden; }
 body.reg-in-list .rgx { left: 494px !important; z-index: 3; border-left: 1px solid var(--line); }
 /* 가로 · 세로 자리는 권리분석 · 수익분석 가운데 칸(.rt1-c)과 같은 규칙(2026-12-08 사용자 '같은 위치에') */
 body.reg-in-list .rgx.nomenu .rgx-r { padding: 12px 24px 60px !important; }
-body.reg-in-list .rgx.nomenu .rgx-r > .rgx-c { width: auto !important; max-width: 1280px; margin: 0 auto !important; }
-@media (min-width: 1700px) { body.reg-in-list .rgx.nomenu .rgx-r > .rgx-c { --rt1-w: min(1280px, calc(100vw - 1036px)); width: var(--rt1-w) !important; max-width: none; margin: 0 0 0 calc(50vw - 519px - var(--rt1-w) / 2) !important; } }
+body.reg-in-list .rgx.nomenu .rgx-r > .rgx-c { width: auto !important; max-width: 1440px; margin: 0 auto !important; }   /* 규칙 ② */
 body.reg-in-list #fab { display: none !important; }
 .l1-regbtn { flex: 0 0 auto; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: #2b6df3; color: #fff; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .l1-regbtn:hover { background: #1f5ad6; } .l1-regbtn.on { box-shadow: 0 0 0 2px #fff, 0 0 0 3px #2b6df3; }
@@ -4368,6 +4367,9 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   body.f1-mk { background: var(--surface) !important; } body.f1-mk #f1Side > :is(nav, section) { border: 1px solid var(--line) !important; box-shadow: none !important; }   /* 바탕 흰색 + 왼쪽 상자는 옅은 선(현장조사 왼쪽 상자와 같은 꼴) */
   body.f1-mk #f1Head { left: calc(var(--f1sw) + 24px); border-left: 1px solid var(--line); }
   body.f1-mk.f1-noside #f1Side { display: none !important; } body.f1-mk.f1-noside :is(#f1Head, #marketView) { left: 0 !important; border-left: 0 !important; }
+  /* 가운데 칸 규칙 ②(2026-12-08 사용자) — 왼쪽 판 옆 칸을 채우다 1440 넘으면 그 칸 안 가운데. 화면 폭에 상관없이 한 규칙 */
+  html body:is(.post1-on, .fin1-on) #appPageContent > :is(.rgx-h1, .app-page) { width: auto !important; max-width: 1440px !important; margin-left: auto !important; margin-right: auto !important; }
+  body.f1-mk.f1-ctr { --f1w: min(1440px, calc(100vw - 550px)); --f1ml: calc((100vw - 550px - var(--f1w)) / 2); }
   body.f1-mk.f1-ctr.f1-noside { --f1w: min(1280px, calc(100vw - 112px)); --f1ml: calc(50vw - 24px - var(--f1w) / 2); }
   body.f1-mk #marketView { position: fixed; left: calc(var(--f1sw) + 24px); right: 0; top: calc(var(--stick-top) + var(--gnb-h) + 86px); bottom: 0; z-index: 1; overflow-x: auto; overflow-y: auto; background: var(--surface); border-left: 1px solid var(--line); padding: 0 24px 40px; }   /* 넓은 표(랭킹)는 옆으로 굴려 끝 칸까지 본다 */
   body.f1-mk #marketContent { --gnb-h: 0px; --stick-top: 0px; --subtab-h: 0px; width: var(--f1w); max-width: none; margin: 0 !important; padding: 0 !important; }
