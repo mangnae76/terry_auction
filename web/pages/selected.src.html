@@ -1935,6 +1935,10 @@ html.embed-on { --gnb-h: 0px; } html.embed-on :is(.gnb, .g-mega, #gMega, .h1-doc
 .stg-pill { box-sizing: border-box; height: 26px; padding: 0 12px; border: 1px solid #dfe4ec; border-radius: 13px; background: #fff; color: #374151; font: inherit; font-size: 13px; font-weight: 400; line-height: 24px; white-space: nowrap; cursor: pointer; }
 .stg-pill.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; } .stg-pill.done { border-color: #15803d; background: #e8f7ee; color: #15803d; font-weight: 700; }
 .stg-pill:disabled { color: #b3bbc9; cursor: default; } .stg-pill.mark { cursor: default; display: inline-block; }
+.stg-band { position: relative; }
+.stg-ask { position: fixed; z-index: 90; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 0 8px 20px rgba(15, 23, 42, .14); font-size: 13px; color: var(--text); }
+.stg-ask span { flex: 1 1 auto; min-width: 0; line-height: 1.4; } .stg-ask button { flex: 0 0 auto; }
+.stg-ask button { height: 28px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font: inherit; font-size: 13px; cursor: pointer; } .stg-ask button.off { border-color: #dc2626; color: #dc2626; font-weight: 700; }
 /* 사건 카드 — 맨 아래 한 줄: 가름선 + 옅은 바탕 띠 */
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .stg-band { display: flex; align-items: center; gap: 6px; order: 20; flex: 0 0 calc(100% + 24px); box-sizing: border-box; margin: 6px -12px -10px; padding: 7px 12px; background: #f6f8fb; border-top: 1px solid #e3e8f0; border-radius: 0 0 11px 11px; }
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stage { display: none !important; }   /* 단계 칩(낙찰 ▾)은 띠로 바꿨다 */
@@ -7033,12 +7037,23 @@ span.cal-day.has { cursor: help; }
   /* 카드 아래 띠(2026-12-08 사용자) — 진행 단계는 머리 메뉴가 보여 주고, 카드에는 물건마다 켜는 두 가지만: 임장예정(→ 임장경로에서 방문 완료하면 임장완료) · 낙찰(낙찰이후 카드에서 켠다).
      저장 값은 앱과 같은 칸(단계 · 입찰상태) 그대로 — 그래서 낙찰된 물건은 임장 알약을 누를 수 없다(누르면 낙찰 · 낙찰일이 지워진다) */
   const stgWon = (it) => ['낙찰', '매도'].includes(bidOf(it));
+  /* 낙찰 끄기 확인 — 알약 바로 아래 카드 안 작은 상자(브라우저 확인창 아님). 다시 그리지 않고 붙였다 떼어 낙찰이후(앱 화면) 카드에서도 같다 */
+  function stgAskClose() { document.querySelectorAll('.stg-ask').forEach((x) => x.remove()); }
+  function stgAsk(btn, id) {
+    stgAskClose(); const band = btn.closest('.stg-band'); if (!band) return;
+    const r = band.getBoundingClientRect();
+    const d = document.createElement('div'); d.className = 'stg-ask'; d.setAttribute('role', 'dialog');
+    d.style.left = `${Math.round(r.left)}px`; d.style.top = `${Math.round(r.bottom + 4)}px`; d.style.width = `${Math.round(r.width)}px`;   /* 카드가 다시 그려져도 남게 body 에 — 자리 · 폭은 띠에 맞춘다 */
+    d.innerHTML = `<span>끄면 낙찰이후에서 빠지고 낙찰일 지워짐</span><button type="button" class="off" data-act="stg-won-off" data-id="${esc(id)}">끄기</button><button type="button" data-act="stg-ask-x">취소</button>`;
+    document.body.appendChild(d);
+  }
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.stg-ask, .stg-pill.won')) stgAskClose(); }, true);
+  window.addEventListener('scroll', stgAskClose, true); window.addEventListener('hashchange', stgAskClose);
   function stgBandHtml(it, where, pick = '') {   /* pick — 물건카드 알약. 띠 오른쪽 끝(2026-12-08 사용자) */
     const won = stgWon(it); const done = it.status === '임장완료'; const plan = it.status === '임장예정';
     const trip = `<button type="button" class="stg-pill trip ${done ? 'done' : plan ? 'on' : ''}" data-act="stg-trip" data-id="${it.id}" aria-pressed="${plan || done}"${won ? ' disabled' : ''}${tip(won ? '낙찰된 물건' : done ? '임장완료 — 누르면 임장예정으로' : plan ? '임장경로에 올라 있음 — 누르면 내림' : '누르면 임장경로에 올림', 'left')}>${done ? '임장완료' : '임장예정'}</button>`;
-    const wonPill = where === 'bid'   /* 낙찰 알약을 켜고 끄는 곳 — 기일입찰 카드(낙찰이후 화면은 낙찰된 물건만 보여 주니 켤 자리가 없다). 다른 카드는 낙찰이면 표시만 */
-      ? `<button type="button" class="stg-pill won ${won ? 'on' : ''}" data-act="stg-won" data-id="${it.id}" aria-pressed="${won}"${tip(won ? '낙찰 — 누르면 끔' : '낙찰받았으면 켜기', 'left')}>낙찰</button>`
-      : won ? '<span class="stg-pill won on mark">낙찰</span>' : '';
+    /* 낙찰 알약 — 어느 카드에서나 켜고 끈다(2026-12-08 사용자 '헷갈린다'). 켤 때는 바로, 끌 때만 카드 안 한 줄 확인 */
+    const wonPill = `<button type="button" class="stg-pill won ${won ? 'on' : ''}" data-act="stg-won" data-id="${it.id}" aria-pressed="${won}"${tip(won ? '낙찰 — 누르면 끔' : '낙찰받았으면 켜기', 'left')}>낙찰</button>`;
     return `<div class="stg-band" data-stg>${trip}${wonPill}${pick}</div>`;
   }
   function phasesHtml(it) {
@@ -13496,9 +13511,12 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       }
       case 'stg-won': {   /* 낙찰 알약(기일입찰 카드) — 켜야 낙찰이후 진행절차가 시작된다 */
         e.stopPropagation(); if (!it) break;
-        if (stgWon(it)) update(id, { status: '입찰', bid: '' }); else { if (stageBlocked(it, '낙찰')) break; update(id, { status: '입찰', bid: '낙찰' }); }
+        if (stgWon(it)) { stgAsk(t, id); break; }   /* 끌 때는 한 번 더 묻는다 */
+        if (stageBlocked(it, '낙찰')) break; update(id, { status: '입찰', bid: '낙찰' });
         render(); break;
       }
+      case 'stg-won-off': { e.stopPropagation(); stgAskClose(); if (!it) break; update(id, { status: '입찰', bid: '' }); render(); break; }
+      case 'stg-ask-x': { e.stopPropagation(); stgAskClose(); break; }
       case 'phase': {
         e.stopPropagation();
         const p = PHASES.find((x) => x.key === v);

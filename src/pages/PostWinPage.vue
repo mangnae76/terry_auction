@@ -877,7 +877,7 @@ const toggleSection = (key: string) => {
             <p class="ih-addr">{{ webHead.addr }}<template v-if="webHead.bld">{{ ' ' }}<b>{{ webHead.bld }}</b></template><template v-if="webHead.unit">{{ ' ' }}<b>{{ webHead.unit }}</b></template></p>
             <button v-if="hasTable && !editing" type="button" :class="['ih-fold', { up: allCollapsed }]" :aria-label="allCollapsed ? '전체 펼치기' : '전체 접기'" @click="toggleAll"><img :src="chevronDownIcon" alt="" /></button>
             <!-- 카드 아래 띠 — 다른 화면의 사건 카드와 같은 꼴(2026-12-08). 여기는 낙찰된 물건만 오므로 낙찰은 켜진 표시. 끄는 것은 기일입찰 카드에서 -->
-            <div class="stg-band"><span class="stg-pill won on mark">낙찰</span>
+            <div class="stg-band"><button v-if="picked" type="button" class="stg-pill won on" data-act="stg-won" :data-id="picked.id" aria-pressed="true">낙찰</button>
               <!-- 낙찰목록 — 띠 오른쪽 끝, 낙찰 알약과 같은 높이(2026-12-08 사용자) -->
               <span class="pw-pickanchor"><button type="button" :class="['ih-pdf', 'pw-pickbtn', { off: !ownedAuctions.length }]" @click.stop="togglePickList">낙찰목록 <i class="pw-x">×</i>{{ ownedAuctions.length }} <img :src="chevronDownIcon" :class="['pw-obj-chev', { up: pickOpen }]" alt="" /></button></span>
             </div>
