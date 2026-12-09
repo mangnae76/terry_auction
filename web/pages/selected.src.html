@@ -6781,8 +6781,9 @@ span.cal-day.has { cursor: help; }
   const visible = () => {
     let list = live().filter(passesCommon);
     if (S.stage !== 'all') list = list.filter((it) => stageKey(it) === S.stage);
-    const rank = new Map(ROUTE_ORDER.map((id, i) => [id, i]));
-    const r = (it) => (rank.has(it.id) ? rank.get(it.id) : 999);
+    /* 임장순 — 임장예정 물건을 맨 위에, 다음 임장완료, 나머지는 날짜순(2026-12-10). 예전엔 시안용 가짜 순서표(ROUTE_ORDER)를 봐서 실제 물건엔 효과가 없었다.
+       임장경로 화면의 들를 순서는 주소로만 저장돼 여기서는 쓰지 않는다 — 같은 무리 안은 매각기일 순 */
+    const r = (it) => (it.status === '임장예정' ? 0 : it.status === '임장완료' ? 1 : 2);
     return list.sort((a, b) => {
       const p = (isPast(a) ? 1 : 0) - (isPast(b) ? 1 : 0);
       if (p) return p;
