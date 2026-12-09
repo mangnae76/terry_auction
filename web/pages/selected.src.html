@@ -4155,7 +4155,9 @@ body.list1-on #toolbarShell > .wrap { max-width: none; width: auto; padding: 0; 
 .l1f-dot { position: absolute; top: -2px; right: -8px; width: 7px; height: 7px; border-radius: 50%; background: #2b6df3; }
 .l1f-fic { height: 48px; display: grid; place-items: center; border: 0; border-left: 1px solid var(--line); border-radius: 0 12px 0 0; background: transparent; color: var(--muted); cursor: pointer; } .l1f-fic.on { color: #2b6df3; background: #eaf1ff; }
 .l1f-view { display: flex; align-items: center; gap: 6px; padding: 8px 10px; } .l1f-view[hidden] { display: none; }
-.l1f-view #tbDate { flex: 0 0 auto; } .l1f-view #tbDate .chip { padding: 0 9px; } .l1f-sort { flex: 0 0 auto; display: inline-flex; gap: 6px; }   /* 물건등록 · 정렬 단추 사이(붙어 보이던 것, 2026-12-10) */ .l1f-view .tools { margin-left: auto !important; }
+.l1f-view #tbDate { flex: 0 0 auto; } .l1f-view #tbDate .chip { padding: 0 9px; } .l1f-sort { flex: 0 0 auto; display: inline-flex; gap: 6px; }
+.l1f-view { justify-content: space-between; } .l1f-view :is(.l1f-sort, .tools) { display: contents; } .l1f-view .tools { margin-left: 0 !important; }   /* 단추 여섯을 한 줄에 고르게 — 사이 틈이 모두 같게(2026-12-10 사용자) */
+.l1f-view .cnt-btn .num { display: inline-block; min-width: 2ch; text-align: left; font-variant-numeric: tabular-nums; }   /* 보관함 · 휴지통 — 99 까지 들어갈 자리를 처음부터(건수가 바뀌어도 단추 폭 그대로, 2026-12-10) */   /* 물건등록 · 정렬 단추 사이(붙어 보이던 것, 2026-12-10) */ .l1f-view .tools { margin-left: auto !important; }
 .l1f-q { padding: 10px 12px; } .l1f-q[hidden] { display: none; } .l1f-q .search { display: flex; width: 100%; height: 36px; } .l1f-qi { vertical-align: -3px; margin-right: 4px; } .l1f-view .tools { margin-left: 0; padding-left: 0; gap: 6px; } .l1f-view .cnt-btn { padding: 0 7px; }
 .l1f-body { height: 102px; padding: 10px 9px; display: grid; gap: 6px; align-content: center; overflow-y: auto; } .l1f-body[hidden] { display: none; }
 .l1f-body.g-stage { grid-template-columns: repeat(5, minmax(0, 1fr)); } .l1f-body.g-type { grid-template-columns: repeat(4, minmax(0, 1fr)); } .l1f-body.g-court { grid-template-columns: repeat(3, minmax(0, 1fr)); }
