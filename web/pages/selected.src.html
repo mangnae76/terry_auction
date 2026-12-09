@@ -4155,7 +4155,7 @@ body.list1-on #toolbarShell > .wrap { max-width: none; width: auto; padding: 0; 
 .l1f-dot { position: absolute; top: -2px; right: -8px; width: 7px; height: 7px; border-radius: 50%; background: #2b6df3; }
 .l1f-fic { height: 48px; display: grid; place-items: center; border: 0; border-left: 1px solid var(--line); border-radius: 0 12px 0 0; background: transparent; color: var(--muted); cursor: pointer; } .l1f-fic.on { color: #2b6df3; background: #eaf1ff; }
 .l1f-view { display: flex; align-items: center; gap: 6px; padding: 8px 10px; } .l1f-view[hidden] { display: none; }
-.l1f-view #tbDate { flex: 0 0 auto; } .l1f-view #tbDate .chip { padding: 0 9px; } .l1f-sort { flex: 0 0 auto; display: inline-flex; } .l1f-view .tools { margin-left: auto !important; }
+.l1f-view #tbDate { flex: 0 0 auto; } .l1f-view #tbDate .chip { padding: 0 9px; } .l1f-sort { flex: 0 0 auto; display: inline-flex; gap: 6px; }   /* 물건등록 · 정렬 단추 사이(붙어 보이던 것, 2026-12-10) */ .l1f-view .tools { margin-left: auto !important; }
 .l1f-q { padding: 10px 12px; } .l1f-q[hidden] { display: none; } .l1f-q .search { display: flex; width: 100%; height: 36px; } .l1f-qi { vertical-align: -3px; margin-right: 4px; } .l1f-view .tools { margin-left: 0; padding-left: 0; gap: 6px; } .l1f-view .cnt-btn { padding: 0 7px; }
 .l1f-body { height: 102px; padding: 10px 9px; display: grid; gap: 6px; align-content: center; overflow-y: auto; } .l1f-body[hidden] { display: none; }
 .l1f-body.g-stage { grid-template-columns: repeat(5, minmax(0, 1fr)); } .l1f-body.g-type { grid-template-columns: repeat(4, minmax(0, 1fr)); } .l1f-body.g-court { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -7313,7 +7313,7 @@ span.cal-day.has { cursor: help; }
       + `<button type="button" class="l1f-fic ${f ? 'on' : ''}" data-act="l1-ftoggle" aria-label="${f ? '필터 닫기' : '필터 열기'}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2.4" fill="var(--surface)"/><circle cx="16" cy="12" r="2.4" fill="var(--surface)"/><circle cx="10" cy="18" r="2.4" fill="var(--surface)"/></svg></button>`;
     /* 정렬(임장순 ⇄ 날짜순) — 아랫줄 맨 앞. 예전 띠의 정렬 단추와 같은 동작 */
     const REG_BTN = `<button type="button" class="l1-regbtn ${S.route === 'register' ? 'on' : ''} ${items.some((x) => !x.trashed && !x.archived) ? '' : 'pulse'}" data-act="go-register">＋ 물건등록</button>`;   /* 머리 메뉴에서 옮겨 온 물건등록(2026-12-08) */
-    $('l1fSort').innerHTML = REG_BTN + `<button type="button" class="sort-btn ${S.sort === 'route' ? 'on' : ''}" data-act="toggle-sort" aria-label="${S.sort === 'route' ? '정렬: 임장순. 누르면 날짜순으로 바뀝니다' : '정렬: 날짜순. 누르면 임장순으로 바뀝니다'}">${S.sort === 'route' ? I.sortRoute : I.sortDate}${S.sort === 'route' ? '임장순' : '날짜순'}${SWAP}</button>`;
+    $('l1fSort').innerHTML = REG_BTN + `<button type="button" class="sort-btn ${S.sort === 'route' ? 'on' : ''}" data-act="toggle-sort" aria-label="${S.sort === 'route' ? '정렬: 임장순. 누르면 날짜순으로 바뀝니다' : '정렬: 날짜순. 누르면 임장순으로 바뀝니다'}">${S.sort === 'route' ? I.sortRoute : I.sortDate}${S.sort === 'route' ? '임장순' : '날짜순'}</button>`;
     const body = $('l1fBody'); const foot = $('l1fFoot'); $('l1fView').hidden = !!f; $('l1fQ').hidden = f !== 'q'; body.hidden = !f || f === 'q'; foot.hidden = !f;
     if (f === 'q') foot.innerHTML = REG_BTN + `<button type="button" class="l1f-fb" data-act="l1-reset">초기화</button><button type="button" class="l1f-fb" data-act="l1-fclose">닫기</button>`;
     else if (f) {
