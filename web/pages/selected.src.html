@@ -3672,6 +3672,7 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .it-kv td.grid, .it-kv td.grid2 { line-height: 1.9; }
 .it-kv td.grid .it-place, .it-kv td.grid2 .it-place { display: inline-block; margin-right: 12px; }
 .it-floor th { width: auto; }
+.it-subrow { display: flex; align-items: center; gap: 8px; } .it-subrow > .it-subtab { margin-bottom: 0 !important; } .it-subrow { margin-bottom: 8px; } .it-subnote { font-size: 12px; color: var(--muted); }   /* 표제부 칩 오른쪽 한 줄 안내(2026-12-10) */
 /* 건축물정보 — 표가 둘(표제부 + 층별)이면 사이를 띄우고, 칸 글씨는 한 줄로 */
 .it-floor { margin-top: 14px; }
 .it-floor col.it-floor-k { width: 104px; }
@@ -8761,7 +8762,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const ex = a.buildingAreaM2 ? exAll : '';
     let out = '';
     if (h.landAreaTotal || h.buildingAreaTotal || h.totalFloorArea) {
-      out += `<div class="it-subtab">표제부${fromReg ? '<small class="it-th-sub"> · 빈 칸은 건축물대장</small>' : ''}</div>` + kvTable([
+      out += (fromReg ? `<div class="it-subrow"><div class="it-subtab">표제부</div><span class="it-subnote">빈 칸은 건축물대장</span></div>` : `<div class="it-subtab">표제부</div>`) + kvTable([
         `<tr><th>위치</th><td colspan="3">${v(h.locationDetail || full)}</td></tr>`,
         `<tr><th>가구</th><td>${v(h.households)}</td>${isAptItem(a) ? `<th>면적<small class="it-th-sub">공급(전용)</small></th><td>${esc(aptAreaOf(it, a))}</td>` : `<th>전용</th><td>${esc(exAll)}</td>`}</tr>`,
         `<tr><th>대지</th><td>${v(h.landAreaTotal)}</td><th>건폐율</th><td>${v(h.buildingCoverage)}</td></tr>`,
