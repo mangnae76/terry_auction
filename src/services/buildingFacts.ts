@@ -3,7 +3,7 @@
 //  1) 동 묶음(id = 법정동 10자리) — 새벽 작업(jobs/trade-nightly/blddong.mjs)이 서울 · 경기 · 인천 세대 있는 건물을 동 단위로 받아 둔 것. 동 하나 한 번 읽으면 그 동 건물 전부
 //  2) 묶음에 없는 건물(상가 등 · 다른 시도 · 아직 안 받은 동)만 건축물대장을 하나씩 받아 같은 곳(id = 동코드_지번)에 남긴다. 대장에 없음은 { none: true }
 import { cachedEntryOrStale, cacheKey, CACHE_TTL, readCacheEntry } from './marketCache';
-import { fetchBuildingFacts, type BuildingFacts } from './publicDataApi';
+import { fetchBuildingFacts, fetchBuildingTitle, type BuildingFacts, type BuildingTitle } from './publicDataApi';
 import { resolveRegionFromAddress } from './regionResolver';
 
 /** 묶음 한 칸 — [사용승인 해, 세대수, 주차, 엘베, 건물명, 가구수(판 2부터)] */
@@ -59,3 +59,22 @@ export const bundleFacts = async (bCode10: string, jibun: string): Promise<Build
 };
 /** 주소의 동 코드(10자리) — 카카오(이 브라우저에 저장) */
 export const bCode10Of = async (address: string) => (await resolveRegionFromAddress(address).catch(() => null))?.bCode10 ?? '';
+
+/** 주소 → 건축물대장 표제부(그 동). 보여 주기만 — 저장하지 않고 이 창에서만 기억(2026-12-10 사용자). 못 찾으면 null */
+const titles = new Map<string, Promise<BuildingTitle | null>>();
+export const getBuildingTitle = (address: string): Promise<BuildingTitle | null> => {
+  const k = String(address ?? '').trim();
+  let p = titles.get(k);
+  if (!p) {
+    p = (async () => {
+      try {
+        const region = await resolveRegionFromAddress(k);
+        if (!region?.bCode10 || !region.jibun) return null;
+        const key = jibunKeyOf(region.jibun);
+        return key ? await fetchBuildingTitle(region.bCode10, key, k) : null;
+      } catch { return null; }
+    })();
+    titles.set(k, p);
+  }
+  return p;
+};

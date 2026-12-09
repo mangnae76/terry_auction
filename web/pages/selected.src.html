@@ -8730,14 +8730,38 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const body = pdfBox + `<div class="it-kakao">${block('카카오목록검색', kakaoBody)}</div>`;
     return itCard('pin', '입지정보', body, false, tabs);   /* 알약은 머리 오른쪽 끝 — 아래 표 상자 오른쪽 끝선에 맞는다 */
   }
+  /* 건축물대장 표제부(그 동) — PDF 에 없는 칸만 채워 보여 준다. 저장하지 않고 창을 열어 둔 동안만 기억(2026-12-10 사용자) */
+  function titleFor(id) {
+    CLOUD.titles = CLOUD.titles || new Map(); const got = CLOUD.titles.get(id);
+    if (got) return got.busy ? null : got.value;
+    const it = byId(id); const T = CLOUD.T; if (!it || !T || !T.getBuildingTitle) return null;
+    const a = detailOf(it); const addr = (a.buildingHeader && a.buildingHeader.unitLocation) || a.address; if (!addr) return null;
+    CLOUD.titles.set(id, { busy: true });
+    T.getBuildingTitle(addr).catch(() => null).then((value) => {
+      CLOUD.titles.set(id, { value });
+      if (!value) return;
+      if (S.route === 'item' && S.itemId === id) renderItem();
+      else if (S.route === 'list' && S.list1 && S.l1Sel === id) renderContent();
+    });
+    return null;
+  }
   function buildingCardHtml(it, a) {
-    const h = a.buildingHeader || {}; const v = (x) => esc(x || '-'); const full = a.address || a.roadAddress || '';
+    const h0 = a.buildingHeader || {}; const v = (x) => esc(x || '-'); const full = a.address || a.roadAddress || '';
+    /* 빈 칸 채우기 — PDF 값이 먼저, 없으면 건축물대장(표제부 · 호실 면적) */
+    const bt = titleFor(it.id) || {}; const ar = areasFor(it.id); const mine = ar && ar.mine;
+    const m2 = (n) => `${Number(n).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡`;
+    const TK = ['households', 'landAreaTotal', 'buildingCoverage', 'buildingAreaTotal', 'floorAreaRatio', 'totalFloorArea', 'mainUse', 'permitDate', 'startDate', 'floors', 'elevator', 'approvalDate', 'parking'];
+    const h = { ...h0 }; let fromReg = false;
+    TK.forEach((k) => { if (!h[k] && bt[k]) { h[k] = bt[k]; fromReg = true; } });
+    if (!h.unitExclusiveArea && mine && mine.exclusive > 0 && !a.buildingAreaM2) { h.unitExclusiveArea = m2(mine.exclusive); fromReg = true; }
+    if (!h.unitCommonArea && mine && mine.supply > mine.exclusive) { h.unitCommonArea = m2(mine.supply - mine.exclusive); fromReg = true; }
+    const structure = a.structureType || bt.structure || ''; if (!a.structureType && bt.structure) fromReg = true;
     /* 전용 '45.2㎡ (13.67평)' — 평을 적어 두지 않은 물건은 ㎡ 로 계산한다(앱과 같은 exclusiveAreaText, BUG-0018) */
     const exAll = CLOUD.T && CLOUD.T.exclusiveAreaText ? CLOUD.T.exclusiveAreaText(a.buildingAreaM2, a.buildingAreaPyeong) : `${a.buildingAreaM2 || 0}㎡ (${a.buildingAreaPyeong || 0}평)`;
     const ex = a.buildingAreaM2 ? exAll : '';
     let out = '';
     if (h.landAreaTotal || h.buildingAreaTotal || h.totalFloorArea) {
-      out += `<div class="it-subtab">표제부</div>` + kvTable([
+      out += `<div class="it-subtab">표제부${fromReg ? '<small class="it-th-sub"> · 빈 칸은 건축물대장</small>' : ''}</div>` + kvTable([
         `<tr><th>위치</th><td colspan="3">${v(h.locationDetail || full)}</td></tr>`,
         `<tr><th>가구</th><td>${v(h.households)}</td>${isAptItem(a) ? `<th>면적<small class="it-th-sub">공급(전용)</small></th><td>${esc(aptAreaOf(it, a))}</td>` : `<th>전용</th><td>${esc(exAll)}</td>`}</tr>`,
         `<tr><th>대지</th><td>${v(h.landAreaTotal)}</td><th>건폐율</th><td>${v(h.buildingCoverage)}</td></tr>`,
@@ -8746,7 +8770,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         `<tr><th>허가일</th><td>${v(h.permitDate)}</td><th>착공일</th><td>${v(h.startDate)}</td></tr>`,
         `<tr><th>층수</th><td>${v(h.floors)}</td><th>승강기</th><td>${v(h.elevator)}</td></tr>`,
         `<tr><th>사용승인</th><td>${v(h.approvalDate || a.approvalDate)}</td><th>주차</th><td>${v(h.parking)}</td></tr>`,
-        `<tr><th>구조</th><td colspan="3">${v(a.structureType)}</td></tr>`,
+        `<tr><th>구조</th><td colspan="3">${v(structure)}</td></tr>`,
       ], 4, 'it-nowrap');
     }
     if (h.unitExclusiveArea || h.unitLocation) {
@@ -8759,14 +8783,14 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
           : [`<tr><th>전용면적</th><td>${v(h.unitExclusiveArea || ex)}</td><th>공용면적</th><td>${v(h.unitCommonArea)}</td></tr>`]),
         `<tr><th>층</th><td>${v(h.unitFloor)}</td><th>층수(지하/지상)</th><td>${v(h.floors)}</td></tr>`,
         `<tr><th>사용승인일자</th><td>${v(h.approvalDate || a.approvalDate)}</td><th>승강기(비상/승용)</th><td>${v(h.elevator)}</td></tr>`,
-        `<tr><th>구조</th><td>${v(h.unitStructure || a.structureType)}</td><th>총 주차수</th><td>${v(CLOUD.T && CLOUD.T.totalParkingOf ? CLOUD.T.totalParkingOf(a) : (h.unitTotalParking || h.parking))}</td></tr>`,
+        `<tr><th>구조</th><td>${v(h.unitStructure || structure)}</td><th>총 주차수</th><td>${v(CLOUD.T && CLOUD.T.totalParkingOf ? CLOUD.T.totalParkingOf(a) : (h.unitTotalParking || h.parking))}</td></tr>`,
       ], 4, 'it-unit');
     }
     if (!out) {
       out = kvTable([
         `<tr><th>위치</th><td colspan="3">${v(full)}</td></tr>`,
         `<tr>${isAptItem(a) ? `<th>면적<small class="it-th-sub">공급(전용)</small></th><td>${esc(aptAreaOf(it, a))}</td>` : `<th>전용면적</th><td>${esc(exAll)}</td>`}<th>사용승인</th><td>${v(a.approvalDate)}</td></tr>`,
-        `<tr><th>구조</th><td colspan="3">${v(a.structureType)}</td></tr>`,
+        `<tr><th>구조</th><td colspan="3">${v(structure)}</td></tr>`,
       ], 4);
     }
     const fr = h.exclusiveFloorRows || [];
