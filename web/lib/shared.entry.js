@@ -99,7 +99,7 @@ export {
 } from '../../src/services/locationInfo';
 export { fetchNearbyEnvironment } from '../../src/services/kakaoNearby';
 export { complexNearbyOf } from '../../src/services/complexCompare';   // 물건 상세 주변환경도 입지비교와 같은 저장(브라우저 30일 · DB 30일, 2026-12-05)
-export { geocodeAddress } from '../../src/services/routeOptimizer';
+export { geocodeAddress, parseAddressLines } from '../../src/services/routeOptimizer';   // parseAddressLines — 물건목록 임장순을 임장경로 들르는 순서와 맞출 때(주소 짝짓기, 2026-12-10)
 /* 경매사례 지도 — 손품조사 시세분석과 같은 지도 · 거리 · 엘베(건축물대장) */
 export { createMapView } from '../../src/services/mapView';
 /* 카카오 지도 스크립트를 사이트가 뜨자마자 미리 받는다(2026-11-30 사용자: 다른 사이트는 지도가 바로 뜬다) */
