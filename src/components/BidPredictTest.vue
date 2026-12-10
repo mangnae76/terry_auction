@@ -134,7 +134,6 @@ const LIST_TIP: TipRow[] = [
   ['기일 없는 법원', '건너뜀 · 다음 기일은 그 전날 아침에'],
   ['결과', '낙찰가 · 응찰 · 2등은 아침 10시 매각사례에서'],
   ['범위', '시도 · 시군구 · 읍면동 · 고른 범위 안 사건만'],
-  ['조회기간', '예측에 쓰는 과거 사례 기간 · 6개월 · 1년 · 2년 · 기본 1년'],
 ];
 const CAL_TIP: TipRow[] = [
   ['숫자', '탱크 달력 숫자 · 날짜 · 법원 · 계별 물건 수'],
@@ -184,8 +183,7 @@ const dayRounds = computed(() => (parseViewLines(viewsText.value).length ? [] : 
 const useHits = computed(() => dayRounds.value.length > 0);   /* 그날 사건의 조회수 차트가 있으면(동 · 범위 모두) 차트로 */
 /** 그날 이전 회차로만 배운 규칙(누적 조회수 + 마지막 7일 + 회차) */
 /** 조회 기간 — 예측에 쓰는 과거 사례를 고른 날 기준 최근 N개월로(0 = 있는 만큼 전부). 기본 1년(2026-12-04 사용자) */
-const winM = ref<number>((() => { try { const v = Number(localStorage.getItem('ta.bp.win')); return [6, 12, 24].includes(v) ? v : 12; } catch { return 12; } })());   /* 6개월 · 1년 · 2년(매각사례는 2년치만 쓴다, 2026-12-04 사용자) */
-watch(winM, (v) => { try { localStorage.setItem('ta.bp.win', String(v)); } catch { /* 이 창에서만 */ } });
+const winM = ref(24);   /* 기간 고르기는 뺐다 — 받아 둔 2년치 전부, 최근일수록 무겁게(가격 180일 · 인원 60일 반감)라 따로 자를 까닭이 없다(2026-12-10 사용자) */
 const winFrom = computed(() => { if (!winM.value || !dayDate.value) return ''; const d = new Date(`${dayDate.value}T00:00:00`); d.setMonth(d.getMonth() - winM.value); const z = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; });
 const inWin = (date: string) => !winFrom.value || String(date).replace(/\./g, '-').slice(0, 10) >= winFrom.value;
 const roundsWin = computed(() => roundsAt.value.filter((r) => inWin(r.date)));
@@ -804,18 +802,18 @@ const takeoverOf = (key: string): { amt: number; note: string } | null => {
 const fMine = ref(false);
 /** 웹 새 틀(왼쪽 판) 필터 상자 — 조회조건 · 법원 · 매각기일 · 계 · 현황 · 종류 · 선정물건을 한 상자로(2026-12-07 사용자 시안). 값은 예전 칸과 같은 것을 쓴다 */
 const f1 = ref(typeof window !== 'undefined' && /\/web/.test(window.location.pathname) && window.matchMedia('(min-width: 1101px)').matches);
-type FbSel = 'court' | 'win' | 'dept' | 'stat' | 'kind';
+type FbSel = 'court' | 'dept' | 'stat' | 'kind';
 const fbSaved = (() => { try { return JSON.parse(localStorage.getItem('ta.bp.fb') || 'null') as { sel?: FbSel; open?: boolean } | null; } catch { return null; } })();
-const fbSel = ref<FbSel>(fbSaved?.sel && ['court', 'win', 'dept', 'stat', 'kind'].includes(fbSaved.sel) ? fbSaved.sel : 'win');
+const fbSel = ref<FbSel>(fbSaved?.sel && ['court', 'dept', 'stat', 'kind'].includes(fbSaved.sel) ? fbSaved.sel : 'court');
 const fbOpen = ref(fbSaved?.open !== false);
 watch([fbSel, fbOpen], () => { try { localStorage.setItem('ta.bp.fb', JSON.stringify({ sel: fbSel.value, open: fbOpen.value })); } catch { /* 이 창에서만 */ } });
 const fbPick = (k: FbSel) => { if (fbOpen.value && fbSel.value === k) { fbOpen.value = false; return; } fbSel.value = k; fbOpen.value = true; };   // 같은 칩을 또 누르면 접힌다
-const fbChips = computed(() => ([['court', '법원', !regAllOn.value && calRegions.value.length > 0], ['win', '기간', true], ['dept', '계', !!fDept.value], ['stat', '현황', !!fStat.value], ['kind', '종류', !!fKind.value]] as [FbSel, string, boolean][]).map(([k, t, mod]) => ({ k, t, mod })));
+const fbChips = computed(() => ([['court', '법원', !regAllOn.value && calRegions.value.length > 0], ['dept', '계', !!fDept.value], ['stat', '현황', !!fStat.value], ['kind', '종류', !!fKind.value]] as [FbSel, string, boolean][]).map(([k, t, mod]) => ({ k, t, mod })));
 const fbRegion = (r: string) => { calRegions.value = calRegions.value.includes(r) ? calRegions.value.filter((x) => x !== r) : [...calRegions.value, r]; };
 /* 매각기일 ‹ › 넘기기 줄은 뺐다 — 날짜는 달력에서 바로 고른다(2026-12-10 사용자) */
 const fbDayText = computed(() => (dayDate.value ? `${dayDate.value.replace(/-/g, '.')} (${WD[new Date(`${dayDate.value}T00:00:00`).getDay()]})` : ''));
-const fbReset = () => { fDept.value = ''; fStat.value = ''; fKind.value = ''; fMine.value = false; winM.value = 12; };
-const fbSum = computed(() => [fbDayText.value.slice(5), dongFilter.value.trim() || '모든동', fDept.value ? (daySum.value.depts.find((d) => d.k === fDept.value)?.label ?? fDept.value) : '모든 계', `현황 ${fStat.value || '전체'}`, `종류 ${fKind.value || '전체'}`, fMine.value ? '선정물건' : '', `최근 ${winM.value === 6 ? '6개월' : winM.value === 24 ? '2년' : '1년'}`].filter(Boolean).join(' · '));
+const fbReset = () => { fDept.value = ''; fStat.value = ''; fKind.value = ''; fMine.value = false; };
+const fbSum = computed(() => [fbDayText.value.slice(5), dongFilter.value.trim() || '모든동', fDept.value ? (daySum.value.depts.find((d) => d.k === fDept.value)?.label ?? fDept.value) : '모든 계', `현황 ${fStat.value || '전체'}`, `종류 ${fKind.value || '전체'}`, fMine.value ? '선정물건' : ''].filter(Boolean).join(' · '));
 
 watch(dayDate, () => { fMine.value = false; fDong.value = dongFilter.value.trim(); });
 
@@ -909,11 +907,6 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
                 <div class="bpt-fb-pills n5"><button type="button" :class="{ on: regAllOn }" @click="regToggleAll">전체</button><button v-for="r in allRegions" :key="r" type="button" :class="{ on: calRegions.includes(r) }" @click="fbRegion(r)">{{ r }}</button></div>
                 <p class="bpt-fb-hint">달력에 {{ regLabel }} 법원 기일 표시</p>
               </template>
-              <template v-else-if="fbSel === 'win'">
-                <div class="bpt-fb-pills n3"><button v-for="[v, t] in ([[6, '6개월'], [12, '1년'], [24, '2년']] as const)" :key="v" type="button" :class="{ on: winM === v }" @click="winM = v">{{ t }}</button></div>
-                <p class="bpt-fb-hint">{{ winInfo }}{{ winFrom ? ` · ${winFrom.replace(/-/g, '.')}부터` : '' }}</p>
-                <p v-if="hitInfo" class="bpt-fb-hint">조회수 <InfoTip v-if="hitDocs.length" :rows="HIT_TIP" align="start">{{ hitInfo }}</InfoTip><template v-else>{{ hitInfo }}</template>{{ hitRange ? ` · ${hitRange}` : '' }}</p>
-              </template>
               <template v-else-if="fbSel === 'dept'">
                 <div class="bpt-fb-pills n4"><button type="button" :class="{ on: !fDept }" @click="fDept = ''">전체<b>{{ (daySum.total || daySum.mineN).toLocaleString('ko-KR') }}</b></button><button v-for="d in daySum.depts" :key="d.k" type="button" :class="{ on: fDept === d.k }" @click="fDept = d.k">{{ d.label }}<b>{{ d.all.toLocaleString('ko-KR') }}</b></button></div>
                 <p class="bpt-fb-hint">{{ fDept ? `${(daySum.depts.find((d) => d.k === fDept) || { label: fDept }).label} 물건만 표시` : '계 상관없이 표시' }}</p>
@@ -941,7 +934,6 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
             <label>시도<select v-model="selSido" aria-label="시도"><option value="" disabled>시도 선택</option><option v-for="x in sidoOpts" :key="x" :value="x">{{ x }}</option></select></label>
             <label>시군구<select v-model="selSgg" aria-label="시군구" :disabled="!selSido"><option value="">전체</option><option v-for="x in sggOpts" :key="x" :value="x">{{ x }}</option></select></label>
             <label>읍면동<select v-model="dongFilter" aria-label="읍면동" :disabled="!selSgg"><option value="">전체</option><option v-for="x in dongOptsSel" :key="x" :value="x">{{ x }}</option></select></label>
-            <div class="bpt-regrow"><span class="k">조회기간</span><span class="bpt-winseg" role="radiogroup" aria-label="조회 기간"><button v-for="[v, t] in ([[6, '6개월'], [12, '1년'], [24, '2년']] as const)" :key="v" type="button" role="radio" :aria-checked="winM === v" :class="{ on: winM === v }" @click="winM = v">{{ t }}</button></span></div>
             <div class="bpt-regrow"><span class="k"></span><small class="bpt-wininfo">{{ winInfo }}{{ winFrom ? ` · ${winFrom.replace(/-/g, '.')}부터` : '' }}</small></div>
           </div>
           <p v-if="hitInfo" class="bpt-sub bpt-kv"><span class="k">조회수</span><InfoTip v-if="hitDocs.length" :rows="HIT_TIP" align="start">{{ hitInfo }}</InfoTip><template v-else>{{ hitInfo }}</template></p>
@@ -1209,7 +1201,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-fb { border: 1px solid #e3e8f0; border-radius: 12px; background: #fff; overflow: hidden; }
 .bpt-fb-reg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 10px 9px; }
 .bpt-fb-reg select { height: 34px; min-width: 0; width: 100%; padding: 0 4px 0 8px; border: 1px solid #dfe4ec; border-radius: 8px; background: #fff; font: inherit; font-size: 13px; color: #111827; }
-.bpt-fb-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) 53px; height: 48px; border-top: 1px solid #e3e8f0; border-bottom: 1px solid #e3e8f0; box-sizing: content-box; }
+.bpt-fb-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) 53px; height: 48px; border-top: 1px solid #e3e8f0; border-bottom: 1px solid #e3e8f0; box-sizing: content-box; }
 .bpt-fb-chips > button { position: relative; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; color: #111827; cursor: pointer; }
 .bpt-fb-chips > button > span { position: relative; }
 .bpt-fb-chips > button i { position: absolute; top: -3px; right: -9px; width: 7px; height: 7px; border-radius: 50%; background: #2b6df3; }
