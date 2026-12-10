@@ -4346,6 +4346,19 @@ const removeLowRowG = (sim: boolean) => {
   if (!written) { void drop(); return; }
   askConfirm({ title: '마지막 줄을 지울까요?', desc: '적어 둔 내용이 같이 사라집니다.', okLabel: '지우기', skipKey: 'skip-low-row-delete', run: drop });
 };
+/** 호가 줄 하나 지우기 — 아래 줄을 한 칸씩 올리고 마지막 줄을 비운다. 한 줄뿐이면 그 줄 값만 비운다(2026-12-10 사용자 '밑에 거부터 지워져 불편') */
+const removeLowRowAtG = (sim: boolean, index: number) => {
+  const n = lowRowCountG(sim); if (index < 0 || index >= n) return;
+  const drop = async () => {
+    for (let i = index; i < n - 1; i++) LOW_ROW_FIELDS.forEach((f) => { setMktVal(lowKeyG(sim, i, f), mktVal(lowKeyG(sim, i + 1, f))); });
+    LOW_ROW_FIELDS.forEach((f) => { setMktVal(lowKeyG(sim, n - 1, f), ''); });
+    if (n > 1) setMktVal(lowCountKey(sim), String(n - 1));
+    await persistSurvey();
+  };
+  const written = LOW_ROW_FIELDS.some((f) => String(mktVal(lowKeyG(sim, index, f)) ?? '').trim());
+  if (!written) { void drop(); return; }
+  askConfirm({ title: '이 줄을 지울까요?', desc: '적어 둔 내용이 같이 사라집니다.', okLabel: '지우기', skipKey: 'skip-low-row-delete', run: drop });
+};
 const lowUnitAutoG = (sim: boolean, index: number) => {
   const price = parseDigits(mktVal(lowKeyG(sim, index, 'saleAsk')));
   const py = (Number(mktAreaNum(lowKeyG(sim, index, 'area'))) || 0) / PYEONG_TO_M2;
@@ -7423,7 +7436,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
   ZONE_UNIT_ITEMS, unitGroupsView, INDIV_AUTO, autoMissing, indivAutoText, ZONE_GRADED, ZONE_GRADE, indivPicked, indivPick, indivPickOne, unitPickGroups, optText,
   rateTyped, indivRateNum, indivRateInput, resetIndivValue, zoneMatched, zoneCmpOf, pickZoneCmp, ZONE_CMP, rateIdOf, repairText, repairDefaultMan, indivValue, indivPickText,
   resetRates, zoneRateKeys, unitRateKeys, cmpBase, unitBasePick, pickUnitBase, cmpEok, unitAdjText, cmpUnitEst, cmpUnitFormula, cmpFloorZero, cmpFloorsText, sumVal, zoneApplied, pctText, zoneAdjSum, unitAdjSum,
-  setMktVal, persistSoon, addLowRowG, removeLowRowG, lowUnitTextG, lowAreaShow, lowAreaSet, openAskMap, subjectBuildingName, LOW_ROW_MAX,
+  setMktVal, persistSoon, addLowRowG, removeLowRowG, removeLowRowAtG, lowUnitTextG, lowAreaShow, lowAreaSet, openAskMap, subjectBuildingName, LOW_ROW_MAX,
   sonConcLines, sonConcOff, toggleSonConc, setConcOwn, fieldVal, setExtraNote,
   propertyPhotos, photoSrc, brokenImages, onImageError, removePropertyPhoto, pickPhotoFor, addExteriorUrl, pasteImageInto, exteriorInput, exteriorErrMsg, floorPlanErrMsg, floorPlanUploading,
   indivTip, agencyRows, AGENCY_ROW_MIN, addAgencyRow, removeAgencyRow, removeLastAgencyRow, fullAddress, openAgencyBook: () => { agencyBookOpen.value = true; } });

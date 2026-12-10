@@ -561,6 +561,7 @@ const askGroups = computed(() => {
         addr, head: g.sim ? '' : String(X.subjectBuildingName ?? ''), setAddr: (e: Event) => set('addr', (e.target as HTMLInputElement).value),
         note: String(X.mktVal(key('note')) ?? ''), setNote: (e: Event) => set('note', (e.target as HTMLInputElement).value),
         goP: () => X.openAskMap(g.sim, 'planet', i), goN: () => X.openAskMap(g.sim, 'naver', i),
+        del: () => X.removeLowRowAtG(g.sim, i),
         trade: !g.sim || addr ? (td.length ? td.map((d) => `${ymd(d.contractDate).slice(0, 5)} ${won(d.price)} (${d.floorNo}층)`).join(' · ') : (g.sim && !hit.length ? '이 주소 거래 못 찾음' : '매매없음')) : '주소를 적으면 그 건물 거래가 나옵니다',
         tradeGo: tradeKey ? () => { detailJ.value = tradeKey; pickedJ.value = tradeKey; dTab.value = 'deal'; E.value?.focusJibun(tradeKey); } : null,
       };
@@ -1031,7 +1032,9 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
               <label class="smp-ask-a"><span>호가</span><input type="text" :value="r.ask" placeholder="입력" aria-label="매매호가(저가)" @change="r.setAsk"></label>
               <span class="smp-ask-p"><small>전용단가</small> {{ r.unit }}</span>
               <label class="smp-ask-m"><input type="text" :value="r.area" placeholder="입력" aria-label="전용면적" @change="r.setArea"><span>{{ areaUnit === 'py' ? '평' : '㎡' }}</span></label>
-              <span class="smp-ask-d"><!-- 경매빌라 이름 글은 뺐다(2026-12-06 사용자) --><input type="text" :value="r.addr" :placeholder="g.sim ? '주소 입력' : '동 · 층 · 호 입력'" aria-label="주소" @change="r.setAddr"><button type="button" class="smp-ab smp-p" title="부동산플래닛" @click="r.goP">P</button><button type="button" class="smp-ab smp-n" title="네이버 부동산" @click="r.goN">N</button></span>
+              <!-- 첫 줄 끝 — 지도 단추 둘 · 이 줄 지우기(2026-12-10 사용자) -->
+              <span class="smp-ask-b"><button type="button" class="smp-ab smp-p" title="부동산플래닛" @click="r.goP">P</button><button type="button" class="smp-ab smp-n" title="네이버 부동산" @click="r.goN">N</button><button type="button" class="smp-ask-x" aria-label="이 줄 지우기" title="이 줄 지우기" @click="r.del">−</button></span>
+              <span class="smp-ask-d"><!-- 경매빌라 이름 글은 뺐다(2026-12-06 사용자) --><input type="text" :value="r.addr" :placeholder="g.sim ? '주소 입력' : '동 · 층 · 호 입력'" aria-label="주소" @change="r.setAddr"></span>
               <!-- 실거래 칩 · 내용은 뺐다 — 지도 박스를 누르면 상세에서 본다(2026-12-06 사용자) -->
               <input type="text" class="smp-ask-e" :value="r.note" placeholder="비고 입력" aria-label="비고" @change="r.setNote">
             </div>
@@ -1492,7 +1495,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-rowctl { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #6b7280; }
 .smp-rowctl > button:not(.smp-mini) { width: 24px; height: 24px; border: 1px solid #d5dbe6; border-radius: 6px; background: #fff; cursor: pointer; font-family: inherit; }
 .smp-rowctl > button:disabled { color: #c3c9d4; cursor: default; }
-.smp-ask-r { display: grid; grid-template-columns: 150px minmax(0, 1fr) 96px; grid-template-areas: 'a p m' 'd d d' 'e e e'; gap: 4px 6px; align-items: center; padding: 6px 8px; border: 1px solid #e3e8f0; border-radius: 8px; background: #fff; font-size: 12px; }
+.smp-ask-r { display: grid; grid-template-columns: 116px minmax(0, 1fr) 80px auto; grid-template-areas: 'a p m b' 'd d d d' 'e e e e'; gap: 4px 6px; align-items: center; padding: 6px 8px; border: 1px solid #e3e8f0; border-radius: 8px; background: #fff; font-size: 12px; }
 .smp-ask-a, .smp-ask-m { display: flex; align-items: center; gap: 4px; height: 26px; box-sizing: border-box; border: 1px solid #d5dbe6; border-radius: 5px; padding: 0 6px; background: #fff; min-width: 0; cursor: text; }
 .smp-ask-a { grid-area: a; } .smp-ask-m { grid-area: m; }
 .smp-ask-a > span, .smp-ask-m > span { flex: none; font-size: 12px; color: #6b7280; }
@@ -1506,7 +1509,9 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-ask-g { gap: 8px !important; }
 .smp-ask-r { gap: 8px !important; padding: 10px !important; }
 .smp-ask-a, .smp-ask-m, .smp-ask-d input, .smp-ask-e { height: 32px !important; border-radius: 6px !important; }
-.smp-ask-d { gap: 6px !important; } .smp-ask-d .smp-ab { width: 32px !important; height: 32px !important; }
+.smp-ask-d { gap: 6px !important; } .smp-ask-b .smp-ab { width: 32px !important; height: 32px !important; }
+.smp-ask-b { grid-area: b; display: flex; align-items: center; gap: 4px; }   /* 첫 줄 끝 — P · N · 이 줄 지우기 */
+.smp-ask-x { flex: none; width: 32px; height: 32px; padding: 0; border: 1px solid #dde3ee; border-radius: 6px; background: #fff; color: #6b7280; font-family: inherit; font-size: 16px; line-height: 1; cursor: pointer; } .smp-ask-x:hover { border-color: #f3c9c9; color: #e03131; background: #fff5f5; }
 .smp-agency :deep(.adp-agency-line) { gap: 8px; } .smp-agency :deep(.adp-agency-line) { align-items: center !important; } .smp-agency :deep(.adp-agency-tel), .smp-agency :deep(.adp-agency-tel .adp-mkt-input) { height: 32px !important; }
 .smp-agency :deep(.adp-agency-line + .adp-agency-line) { margin-top: 8px !important; padding-top: 8px !important; }
 .smp-agency :deep(.adp-mkt-input), .smp-agency :deep(.adp-agency-trigger) { height: 32px !important; font-size: 13px !important; }   /* 글자 하한 12 넘게 */
