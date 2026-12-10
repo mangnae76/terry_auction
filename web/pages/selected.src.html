@@ -11520,7 +11520,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const ymd = (d) => (d ? dotDate(d).slice(2) : '–');
     const list = saleCardOpen ? `<div class="sx-objlist" role="listbox" aria-label="선정물건">${picks.map((x) => `<article role="option" aria-selected="${x.id === curId}" class="sx-obj ${x.id === curId ? 'on' : ''}" data-act="${mode === 'item' ? 'item-card-pick' : 'sale-card-pick'}" data-id="${esc(x.id)}">`
       + `<p class="top"><span class="case lead">${esc(x.caseNo)}</span><i class="bar"></i><span class="court">${esc(x.court || '–')}</span><span class="apr">감정가 <b class="num">${x.apr > 0 ? sxWon(x.apr) : '–'}</b></span></p>`
-      + `<p class="addrline"><span class="pd lead"><em>매각기일</em><b>${ymd(x.date)}</b></span><i class="bar"></i><span class="addr">${esc(x.addr)}${x.bld ? ` <b>${esc(x.bld)}</b>` : ''}</span></p></article>`).join('')}</div>` : '';
+      + `<p class="addrline"><span class="pd lead"><em>매각기일</em><b>${ymd(x.date)}</b></span><i class="bar"></i><span class="addr">${esc(shortSido(x.addr))}${x.bld ? ` <b>${esc(x.bld)}</b>` : ''}</span></p></article>`).join('')}</div>` : '';
     return `<span class="sx-pickanchor${wide ? ' wide' : ''}">${btn}${list}</span>`;
   }
   /* 면적 단위가 바뀌면 — 고정카드와 물건정보(웹이 그린 탭)를 다시 그린다. 앱 화면 탭은 같은 단위(services/areaUnit)를 바로 따른다 */
