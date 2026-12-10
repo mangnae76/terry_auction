@@ -10328,7 +10328,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const T = CLOUD.T; if (!T || !T.lookupAddress) return;
     while (sxPubRun < 6 && sxPubQ.length) {   /* 동시 6개(예전 3개) */
       const r = sxPubQ.shift(); const k = sxRowKey(r); sxPubRun += 1; const addr = String(r['소재지'] || ''); const yr = sxSaleYear(r);
-      Promise.resolve(T.lookupAddress(addr, { withPrice: true, areaM2: Number(r['전용면적']) || undefined, year: yr || undefined }))
+      Promise.race([Promise.resolve(T.lookupAddress(addr, { withPrice: true, areaM2: Number(r['전용면적']) || undefined, year: yr || undefined })), new Promise((ok) => setTimeout(() => ok(null), 15000))])   /* 15초 넘으면 '없음'으로 넘어간다 — 한 사례가 '조회 중'에 멈춰 결론이 안 맞던 것(2026-12-10) */
         .then((h) => { const v = h && h.price && h.price.price ? { price: Number(h.price.price), year: h.price.year || '' } : null; SXP.set(k, v); if (v) sxPubKeep(`${addr}|${yr}`, v); })   /* 받은 값만 기억 — 실패를 30일 '없음'으로 남겨 계속 빈칸이던 버그(2026-12-10) */
         .catch(() => { SXP.set(k, null); })
         .finally(() => { sxPubRun -= 1; sxPubSoon(); sxPubPump(); });
