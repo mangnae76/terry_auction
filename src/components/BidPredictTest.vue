@@ -51,9 +51,9 @@ const dbRows = shallowRef<DbRow[]>([]);
 /** 그 매각기일 계마다 건수 · 종류별 건수(마이가 모은 기일 목록 — 그날 그 법원 전체) */
 const dayDepts = ref<Array<{ court: string; dept: string; n: number; kinds: Record<string, number>; stats: Record<string, number>; keys: string[] }>>([]);
 const dbInfo = ref('');
-/* 유형 — 아파트 · 연립다세대(연립 + 다세대) · 오피스텔 · 도생, 앱 · 웹 같은 이름(2026-12-10 사용자 '규칙대로') */
-const KIND_GRP = ['아파트', '연립다세대', '오피스텔', '도생'];
-const kindGrp = (k: string) => (/아파트/.test(k) ? '아파트' : /연립|다세대/.test(k) ? '연립다세대' : /오피스텔/.test(k) ? '오피스텔' : /도시형/.test(k) ? '도생' : k || '기타');
+/* 유형 — 연립다세대(연립 + 다세대 + 도생) · 아파트 · 오피스텔, 앱 · 웹 같은 이름(2026-12-10 사용자 '규칙대로') */
+const KIND_GRP = ['연립다세대', '아파트', '오피스텔'];   /* 매각사례와 같은 순서 */
+const kindGrp = (k: string) => (/연립|다세대|도시형|빌라/.test(k) ? '연립다세대' : /아파트/.test(k) ? '아파트' : /오피스텔/.test(k) ? '오피스텔' : k || '기타');   /* 도생은 연립다세대(정한 규칙 — 매각사례 agKindGroup 과 같다) */
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const plusDays = (iso: string, n: number) => { const d = new Date(`${iso}T00:00:00`); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 /* 마이 명령(법원 · 기간 · 기일목록받기 · 조회수받기 · 다시시작 · 대기 · 중지)은 시장분석 › MyAgent으로 옮겼다(2026-12-04 시안 v2). 여기는 분석만.
