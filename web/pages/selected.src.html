@@ -1787,7 +1787,7 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-addr { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }   /* 주소 아래 칩 — 손품조사 시세분석 표와 같은 꼴 */
 .sx-addr .addr { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .sx-addr .chips { display: inline-flex; gap: 4px; }
-.sx-addr .same { font-size: 8.5px; font-weight: 500; line-height: 1.35; color: var(--red, #dc2626); border: 1px solid var(--red, #dc2626); border-radius: 3px; padding: 0 3px; }
+:is(.sx-addr, .sx-tbl td.sx-case) .same { display: inline-block; font-size: 8.5px; font-weight: 500; line-height: 1.35; color: var(--red, #dc2626); border: 1px solid var(--red, #dc2626); border-radius: 3px; padding: 0 3px; }
 .sx-addr .same.eq { color: #fff; background: var(--red, #dc2626); }
 .sx-tbl table { width: 100%; min-width: 0; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
 .sx-tbl th { padding: 9px 6px; background: var(--band); color: var(--muted); font-size: 12.5px; font-weight: 700; text-align: center; white-space: nowrap; border-bottom: 1px solid var(--line); cursor: pointer; user-select: none; }
