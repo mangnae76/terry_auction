@@ -1953,7 +1953,10 @@ html.embed-on { --gnb-h: 0px; } html.embed-on :is(.gnb, .g-mega, #gMega, .h1-doc
 /* 띠 오른쪽 끝 — 물건카드 · 낙찰목록 알약. 높이는 옆 알약과 같은 26 */
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .stg-band > :is(.sx-pickanchor, .pw-pickanchor) { margin-left: auto; position: relative; display: inline-flex; }
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .stg-band :is(.sx-pickbtn, .pw-pickbtn) { box-sizing: border-box; height: 26px !important; min-height: 0 !important; padding: 0 12px !important; font-size: 13px !important; line-height: 24px; border-radius: 13px !important; background: #fff; }
-:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .stg-band :is(.sx-objlist, .pw-objlist) { right: -13px; width: 470px; max-width: none; box-sizing: border-box; }   /* 펼친 목록은 사건 카드와 같은 폭 · 같은 자리(2026-12-08 사용자) */
+/* 물건 펼침 목록 — 카드 아래 8 띄워 카드와 같은 폭(손품조사 필터 상자와 같은 자리), 10줄 넘게 보이게(2026-12-10 사용자 '겹쳐 · 틈을') */
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) { position: relative; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) :is(.stg-band, .stg-band > .sx-pickanchor, .stg-band > .pw-pickanchor) { position: static !important; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .stg-band :is(.sx-objlist, .pw-objlist) { position: absolute; left: -1px !important; right: auto !important; top: calc(100% + 9px) !important; width: calc(100% + 2px) !important; max-width: none !important; box-sizing: border-box; max-height: calc(100vh - 272px) !important; }   /* 펼친 목록은 사건 카드와 같은 폭 · 같은 자리(2026-12-08 사용자) */
 .stg-pill { box-sizing: border-box; height: 26px; padding: 0 12px; border: 1px solid #dfe4ec; border-radius: 13px; background: #fff; color: #374151; font: inherit; font-size: 13px; font-weight: 400; line-height: 24px; white-space: nowrap; cursor: pointer; }
 .stg-pill.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; } .stg-pill.done { border-color: #15803d; background: #e8f7ee; color: #15803d; font-weight: 700; }
 .stg-pill:disabled { color: #b3bbc9; cursor: default; } .stg-pill.mark { cursor: default; display: inline-block; }
@@ -1973,7 +1976,7 @@ html.embed-on { --gnb-h: 0px; } html.embed-on :is(.gnb, .g-mega, #gMega, .h1-doc
 body.post1-on #appPageContent .pw-webhead .stg-band .pw-pickbtn { height: 26px !important; padding: 0 12px !important; font-size: 13px !important; border-radius: 13px !important; }
 /* 낙찰이후 카드 높이를 다른 화면 카드(144)와 같게 — 줄 사이가 1 · 3px 더 벌어져 화면을 오갈 때 덜컹거렸다 */
 body.post1-on #appPageContent .pw-webhead .item-head :is(.ih-kind, .ih-sale) { margin-top: 0 !important; } body.post1-on #appPageContent .pw-webhead .item-head .ih-copy { margin-top: -1px !important; } body.post1-on #appPageContent .pw-webhead .item-head .ih-fold { height: 22px !important; flex-basis: 22px !important; width: 22px; margin-top: -1px !important; }   /* 전체 접기 단추(절차별체크 때만 보임)가 줄을 3px 키워 진행절차 ⇄ 절차별체크 때 카드가 흔들렸다 */ body.post1-on #appPageContent .pw-webhead .item-head .ih-addr { margin-top: -2px !important; }
-body.post1-on .pw-webhead .stg-band .pw-objlist { left: auto !important; right: -13px !important; width: 470px !important; max-width: none; box-sizing: border-box; }   /* 좁은 카드 — '12.15(화) D-12' 만(시안) */
+   /* 좁은 카드 — '12.15(화) D-12' 만(시안) */
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-court em { color: #2b6df3; font-weight: 800; }
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stage { height: 24px !important; width: auto !important; min-width: 0; padding: 0 20px 0 9px !important; font-size: 12px !important; border-width: 1px !important; border-radius: 12px !important; }
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stage .caret { right: 7px; font-size: 9px; }
