@@ -664,7 +664,8 @@ const nakCards = computed(() => nakSrc.value.map((x) => {
     short: sold && r ? `${moBetween(x.a.ymd, r.contractDate)}개월 · ${r.price >= x.a.pr ? '+' : '−'}${Math.abs((r.price / x.a.pr - 1) * 100).toFixed(1)}%` : `${held}개월`, on: aucPick.value === x.a.i,
     // 경매결과 표(2026-12-05 사용자) — 매각일 · 면적 · 낙찰가 · 낙찰가율 · 층호 + 사건번호 | 응찰 · 감정가 · 최저가(차수) · 매각결정기일. 매각결정기일(매각허가결정 날)은 받는 자료에 없어 '-'(추정 안 함)
     cs: x.a.cs, day: `${x.a.ymd.slice(2, 4)}.${x.a.ymd.slice(4, 6)}.${x.a.ymd.slice(6, 8)}`, area: areaTx(x.a.area), pr: won(x.a.pr), rate: `${x.a.rate.toFixed(1)}%`, bids: `${x.a.bids}명`,
-    fh: [aucDong(x.a), x.a.floor ? `${x.a.floor}층` : '', x.a.ho ? `${String(x.a.ho).replace(/호$/, '')}호` : ''].filter(Boolean).join(' ') || '-', ap: won(x.a.ap), low: `${won(x.a.low)} (${x.a.fails + 1}차)` };
+    // 층은 뺐다 — 호에 층이 들어 있다. 호를 모를 때만 층(2026-12-10 사용자 '호가 잘린다')
+    fh: [aucDong(x.a), x.a.ho ? `${String(x.a.ho).replace(/호$/, '')}호` : x.a.floor ? `${x.a.floor}층` : ''].filter(Boolean).join(' ') || '-', ap: won(x.a.ap), low: `${won(x.a.low)} (${x.a.fails + 1}차)` };
 }));
 
 // ===== 결론 칸 — 윗줄 3칸 고정, 아랫줄은 단계 숫자 =====
@@ -1147,11 +1148,11 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           <div class="smp-d-shr smp-mid"><h4 class="smp-d-sh"><svg class="smp-d-shi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></svg>실거래</h4><b v-if="dShown.length" class="smp-dcnt">{{ dShown.length.toLocaleString('ko-KR') }}<small class="smp-unit">건</small></b><span v-if="!dLast" class="smp-nsum2 smp-nemp smp-dempty">조회기간 거래 없음</span><span class="smp-dkind"><button type="button" :class="{ 'smp-on': dKind === 'sale' }" @click="dKind = 'sale'">매매</button><button type="button" :class="{ 'smp-on': dKind === 'rent' }" @click="dKind = 'rent'">전월세</button></span></div>   <!-- 매매 · 전월세는 제목 줄 오른쪽(2026-12-05 사용자) -->
           <div v-if="dLast" class="smp-d-last"><i class="smp-d-ico" aria-hidden="true">₩</i><span class="smp-d-lt"><b>최근 실거래</b><small>{{ ymd(dLast.contractDate) }}</small></span><span class="smp-d-lv"><span><b>{{ dLast.group === '월세' ? `${won(dLast.price)}/${Math.round((dLast.monthly ?? 0) / 1e4)}` : won(dLast.price) }}</b></span><small class="smp-d-ho">{{ dLast.floorNo }}층 · {{ hoShort(dLast) }}</small><small>전용 {{ areaTx(dLast.areaM2) }}<template v-if="dLast.group !== '월세' && dLast.perPy > 0"> · 전용단가 {{ man(dLast.perPy) }}</template></small></span></div>
           <!-- 평당가 흐름 그래프는 뺐다(2026-12-05 사용자) -->
-          <!-- 실거래 표 — 입지 표와 같은 꼴(테두리 · 머리 띠 · 8px), 머리와 내용 가운데 맞춤, 층 · 호는 안 잘리게 한 줄(2026-12-05 사용자) -->
+          <!-- 실거래 표 — 입지 표와 같은 꼴(테두리 · 머리 띠 · 8px), 머리와 내용 가운데 맞춤. 마지막 칸은 호만(층은 호에 들어 있다 · 호를 모를 때만 층, 2026-12-10 사용자 '호가 잘린다') — 경매결과 표와 같게 -->
           <div v-if="dShown.length" class="smp-lptw"><table class="smp-lpt smp-c5 smp-dlt">
             <colgroup><col><col><col><col><col></colgroup>
-            <thead><tr><th>계약일</th><th>면적</th><th>거래금액</th><th>전용단가</th><th>층 · 호</th></tr></thead>
-            <tbody><tr v-for="r in dShown" :key="r.id" :class="{ 'smp-dhi': dealHiJ && dealHiJ === detailJ && (E?.splitPick ? E?.rowKey?.(r) === E?.splitPick : !(E?.soldInWin?.(r))) }"><td>{{ ymd(r.contractDate) }}</td><td>{{ areaTx(r.areaM2) }}</td><td :title="r.group"><b>{{ won(r.price) }}</b><small v-if="r.group === '월세'" class="smp-dl-mo">/{{ Math.round((r.monthly ?? 0) / 1e4) }}</small></td><td>{{ r.group === '월세' ? '-' : man(r.perPy) }}</td><td>{{ r.floorNo }}층 {{ hoShort(r).replace(/\s*중 추정$/, '') }}<small v-if="/중 추정$/.test(hoShort(r))">중 추정</small></td></tr></tbody>
+            <thead><tr><th>계약일</th><th>면적</th><th>거래금액</th><th>전용단가</th><th>호</th></tr></thead>
+            <tbody><tr v-for="r in dShown" :key="r.id" :class="{ 'smp-dhi': dealHiJ && dealHiJ === detailJ && (E?.splitPick ? E?.rowKey?.(r) === E?.splitPick : !(E?.soldInWin?.(r))) }"><td>{{ ymd(r.contractDate) }}</td><td>{{ areaTx(r.areaM2) }}</td><td :title="r.group"><b>{{ won(r.price) }}</b><small v-if="r.group === '월세'" class="smp-dl-mo">/{{ Math.round((r.monthly ?? 0) / 1e4) }}</small></td><td>{{ r.group === '월세' ? '-' : man(r.perPy) }}</td><td><template v-if="hoShort(r) !== '모름'">{{ hoShort(r).replace(/\s*중 추정$/, '') }}<small v-if="/중 추정$/.test(hoShort(r))">중 추정</small></template><template v-else>{{ r.floorNo }}층</template></td></tr></tbody>
           </table></div>
         </section>
         <section v-if="aucOn" data-sec="nak" class="smp-d-body"><div class="smp-d-shr"><h4 class="smp-d-sh"><svg class="smp-d-shi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0L7 7zM17 7l-3 7a3 3 0 0 0 6 0l-3-7z" /></svg>경매결과</h4><b v-if="nakCards.length" class="smp-dcnt">{{ nakCards.length }}<small class="smp-unit">건</small></b><span v-if="nakCards.length" class="smp-nsum2"><span class="smp-opsk3">운영</span>낙찰 <b>{{ nakCards.length }}</b> → 매도 <b>{{ nakCards.filter((c) => c.sold).length }}</b> · 보유추정 <b>{{ nakCards.filter((c) => !c.sold).length }}</b></span><span v-else class="smp-nsum2 smp-nemp smp-dempty">이 건물 경매 기록 없음</span></div><!-- 낙찰 → 매도 · 보유추정은 제목 줄 오른쪽(2026-12-05 사용자) -->
@@ -1159,7 +1160,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           <!-- 경매결과 표 — 실거래 표와 같은 칸 폭(매각일 · 면적 · 낙찰가 · 응찰 · 층호 = 계약일 · 면적 · 거래금액 · 평단가 · 층호), 사건마다 위 사건번호 · 보유 줄, 아래 감정가 · 최저가 · 등기일 줄 -->
           <div class="smp-lptw"><table class="smp-lpt smp-c5 smp-nkt">
             <colgroup><col><col><col><col><col></colgroup>
-            <thead><tr><th>매각일</th><th>면적</th><th>낙찰가</th><th>낙찰가율</th><th>층 · 호</th></tr></thead>
+            <thead><tr><th>매각일</th><th>면적</th><th>낙찰가</th><th>낙찰가율</th><th>호</th></tr></thead>
             <tbody v-for="c in nakCards" :key="c.i" :class="{ 'smp-on': c.on }">
               <tr class="smp-nk-m"><td>{{ c.day }}</td><td>{{ c.area }}</td><td><b class="smp-red">{{ c.pr }}</b></td><td>{{ c.rate }}</td><td>{{ c.fh }}</td></tr>
               <tr class="smp-nk-s"><td colspan="5"><span class="smp-nk-sl"><b>{{ c.cs }}</b><span>감정 {{ c.ap }} · 최저 {{ c.low }}</span></span><span class="smp-nk-bid2">응찰 {{ c.bids }}</span></td></tr>
@@ -1631,7 +1632,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-nkt .smp-nk-s td { padding: 0 10px 4px !important; } .smp-nkt .smp-nk-s td { display: table-cell; }
 .smp-nk-s td > .smp-nk-sl { display: inline-flex; align-items: baseline; gap: 6px; } .smp-nk-sl b { font-size: 12px; font-weight: 700; color: #374151; }
 .smp-nk-bid2 { float: right; font-size: 12px; color: #6b7280; font-variant-numeric: tabular-nums; }   /* 응찰 — 층 · 호 끝단 */
-.smp-nkt .smp-nk-s td, .smp-nkt .smp-nk-s2 td { padding-right: 0 !important; }   /* '응찰 2명' · 보유추정 칩의 오른쪽 끝을 위 '302호' · 머리 '층 · 호' 끝과 한 줄로(10px 안쪽에 있었다, 2026-12-06 사용자) */
+.smp-nkt .smp-nk-s td, .smp-nkt .smp-nk-s2 td { padding-right: 10px !important; }   /* 응찰 '명' · 매도 · 보유 칩 · 중개 칩 끝을 위 '302호'의 '호' 끝(안쪽 10px)과 한 줄로(2026-12-10 다시 잼) */   /* '응찰 2명' · 보유추정 칩의 오른쪽 끝을 위 '302호' · 머리 '층 · 호' 끝과 한 줄로(10px 안쪽에 있었다, 2026-12-06 사용자) */
 .smp-nkt .smp-nk-s2 td { padding: 0 10px 10px; text-align: right; } .smp-nkt .smp-nk-s td, .smp-nkt .smp-nk-s2 td { border-bottom: 0 !important; }   /* 한 사건 세 줄 사이엔 선 없음 */ .smp-nk-s2 .smp-nk-st { margin-left: 0; gap: 6px; }   /* 개월 왼쪽 · 칩 오른쪽 끝(응찰 끝단, 2026-12-06 사용자) */
 .smp-nkt tbody.smp-on td { background: #fff7f7; }
 .smp-nkt .smp-red { color: #e03131; }
