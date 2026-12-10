@@ -2628,6 +2628,7 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 .ih-kind, .ih-copy { justify-self: start; box-sizing: border-box; display: inline-flex !important; align-items: center; justify-content: center; min-width: 64px; height: 24px !important; padding: 0 10px !important; font-size: 14px !important; border: 1px solid transparent; }
 .ih-copy { border-color: #c7d7f7 !important; }
 .ih-kind { padding: 2px 10px; border-radius: 999px; background: #e0eaff; color: #2b6df3; font-size: 14px; font-weight: 800; white-space: nowrap; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-kind { background: #6b7280 !important; color: #fff !important; font-weight: 600; }   /* 사건 카드 종류 칩도 같은 회색(목록 카드와 같게) */
 .ih-sale { min-width: 0; font-size: 14px; /* 아래 주소 줄과 같은 크기 */ color: #2b6df3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ih-copy { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border: 1px solid #c7d7f7; border-radius: 999px; background: var(--surface); font-size: 14px; font-weight: 700; color: #2a5fbf; }
 .ih-copy svg { width: 13px; height: 13px; }
@@ -4232,7 +4233,7 @@ body:is(.post1-on, .fin1-on) #appPageContent, .rt1-rs, body.reg-in-list .rgx-r {
 .l1x-l .c-case svg, .l1x-l .c-court svg, .l1x-l .c-date svg { display: none; }
 .l1x-l .c-acts { gap: 0; margin: -1px 0; } .l1x-l .stars { margin-right: 2px; } .l1x-l .star { width: 18px; height: 24px; } .l1x-l .star svg { width: 16px; height: 16px; } .l1x-l .ibtn { width: 24px; height: 24px; } .l1x-l .ibtn svg { width: 17px; height: 17px; }
 .l1x-l .c-addr { flex-wrap: wrap; row-gap: 5px; font-size: 14px; letter-spacing: -0.4px; }
-.l1x-l .c-addr .type-mark { order: 1; height: 20px; font-size: 12px; margin-right: 6px; } .l1x-l .c-addr .a-text { order: 2; flex: 1 1 0; } .l1x-l .c-addr .a-area { order: 3; flex: 1 1 100%; margin-left: 0; padding-left: 0; font-size: 12px; }   /* 종류 칩 옆에 주소, 그 아래 건물 면적 */
+.l1x-l .c-addr .type-mark { order: 1; height: 20px; font-size: 12px; margin-right: 6px; background: #6b7280; color: #fff; font-weight: 600; }   /* 종류 칩 — 파랑이 튀어 회색 바탕 · 흰 글씨로 누름(2026-12-10 사용자). 상태 칩(옅은 회색 · 까만 글씨)과 갈린다 */ .l1x-l .c-addr .a-text { order: 2; flex: 1 1 0; } .l1x-l .c-addr .a-area { order: 3; flex: 1 1 100%; margin-left: 0; padding-left: 0; font-size: 12px; }   /* 종류 칩 옆에 주소, 그 아래 건물 면적 */
 .l1x-l .prices { grid-template-columns: 0.97fr 1.13fr 0.9fr; gap: 6px; margin-top: 0; } .l1x-l .price { padding: 6px 5px 5px; gap: 3px; } .l1x-l .price small { font-size: 11px; white-space: nowrap; } .l1x-l .price strong { font-size: 12px; letter-spacing: -0.4px; overflow: visible; } .l1x-l .price strong em { display: none; }   /* '원'은 좁아서 뺀다 — 전체 금액은 가운데 기본정보에 */
 .l1x-l .phases { gap: 3px; margin-top: 0; } .l1x-l .phase { height: 22px; padding: 0 1px; border-width: 1px; font-size: 11px; letter-spacing: -0.5px; } .l1x-l .phase-arrow, .l1x-l .phase-dot { display: none; }
 .l1-stage { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); } .l1-stage .phase { flex: 0 0 auto; width: 104px; height: 26px; padding: 0 22px 0 10px; font-size: 13px; text-align: left; } .l1-stage .phase .caret { right: 8px; font-size: 12px; }
