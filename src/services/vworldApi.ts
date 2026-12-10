@@ -51,15 +51,15 @@ const LEGACY_LD_CODES: Record<string, string> = {
 const OLD_SEOGU_DONGS = Array.from({ length: 30 }, (_, i) => `28260${10100 + i * 100}`);
 const LEGACY_FOUND_KEY = 'vw.legacy';
 const legacyFound = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(LEGACY_FOUND_KEY) ?? '{}') as Record<string, string>; } catch { return {}; } };
-const legacyRows = async (bCode10: string, lotText: string): Promise<PriceRow[]> => {
+const legacyRows = async (bCode10: string, lotText: string, year: string = PRICE_YEAR): Promise<PriceRow[]> => {
   const known = LEGACY_LD_CODES[bCode10] ?? legacyFound()[bCode10];
-  if (known) return callOnce(buildPnu(known, lotText));
+  if (known) return callOnce(buildPnu(known, lotText), year);
   if (!/^(28275|28290)/.test(bCode10)) return [];
   for (const old of OLD_SEOGU_DONGS) {
-    const first = await callPage(buildPnu(old, lotText), 1, PRICE_YEAR);
+    const first = await callPage(buildPnu(old, lotText), 1, year);
     if (first.length) {
       try { localStorage.setItem(LEGACY_FOUND_KEY, JSON.stringify({ ...legacyFound(), [bCode10]: old })); } catch { /* 이 창에서만 */ }
-      return callOnce(buildPnu(old, lotText));
+      return callOnce(buildPnu(old, lotText), year);
     }
   }
   return [];
@@ -91,14 +91,14 @@ const callPage = async (pnu: string, pageNo: number, stdrYear?: string): Promise
  *  연도 없이 부르면 오래된 해부터 1,000줄씩 와서, 큰 단지(1,129세대 × 10년 = 11,290줄)는 첫 쪽에 2020년만 담겼다
  *  (2026타경50132 — 2026년 3억 4,500만 원 대신 2020년 2억 9,300만 원). 올해 연도를 붙이고 쪽을 넘겨 다 받는다 */
 export const PRICE_YEAR = String(new Date().getFullYear());
-const callOnce = async (pnu: string): Promise<PriceRow[]> => {
+const callOnce = async (pnu: string, year: string = PRICE_YEAR): Promise<PriceRow[]> => {   /* year — 매각사례는 매각 당시 연도(2026-12-10), 나머지는 올해 */
   const rows: PriceRow[] = [];
   for (let page = 1; page <= 5; page += 1) {
-    const got = await callPage(pnu, page, PRICE_YEAR);
+    const got = await callPage(pnu, page, year);
     rows.push(...got);
     if (got.length < 1000) break;
   }
-  return rows.filter((r) => String(r.stdrYear ?? '') === PRICE_YEAR);
+  return rows.filter((r) => String(r.stdrYear ?? '') === year);
 };
 
 /** 한 지번의 호실 한 줄 — 가장 늦은 기준연도 값 */
@@ -161,17 +161,20 @@ export const fetchApartHousingPrice = async (params: {
   dong?: string;
   /** 전용면적 ㎡ */
   areaM2?: number;
+  /** 기준연도 — 없으면 올해. 매각사례는 매각 당시 연도(2026-12-10 사용자) */
+  year?: string;
 }): Promise<ApartPrice | null> => {
   const pnu = buildPnu(params.bCode10, params.lotText);
   if (!pnu) return null;
+  const year = /^\d{4}$/.test(String(params.year ?? '')) ? String(params.year) : PRICE_YEAR;
 
   // 열쇠에 올해를 넣는다 — 해가 바뀌면 새로 받는다(예전 판은 큰 단지에서 2020년 값을 담았다, 2026-11-10)
-  const id = cacheKey(pnu, params.dong ?? '-', params.ho ?? '-', Math.round((params.areaM2 ?? 0) * 100), `y${PRICE_YEAR}`);
+  const id = cacheKey(pnu, params.dong ?? '-', params.ho ?? '-', Math.round((params.areaM2 ?? 0) * 100), `y${year}`);
   const hit = await readCache<ApartPrice | null>('cacheAptPrice', id, PRICE_TTL);
   if (hit) return hit;
 
-  let rows = await callOnce(pnu);
-  if (rows.length === 0) rows = await legacyRows(params.bCode10, params.lotText);
+  let rows = await callOnce(pnu, year);
+  if (rows.length === 0) rows = await legacyRows(params.bCode10, params.lotText, year);
   if (rows.length === 0) return null;
 
   const wantHo = String(params.ho ?? '').replace(/\D/g, '');

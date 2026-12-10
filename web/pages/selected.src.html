@@ -10313,6 +10313,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   };
   /* 사례 공시가(이미 쓰는 공동주택가격 조회 — 물건현황과 같은 lookupAddress, 올해 값) · 공시가 대비 · 최저가 대비 */
   const SXP = new Map(); let sxPubQ = []; let sxPubRun = 0; let sxPubT = 0;
+  const sxSaleYear = (r) => { const m = /^(\d{4})/.exec(String(r['매각일'] || '')); return m ? m[1] : ''; };   /* 사례 공시가는 매각 당시 연도 값(2026-12-10 사용자 '입찰가가 너무 안 맞아') */
   /* 받은 공시가는 이 브라우저에 30일 기억(소재지별) — 새로고침마다 사례 수십 건을 다시 받아 10초 넘게 걸렸다(2026-12-10 사용자 '왜 느려') */
   const SXP_KEY = 'ta.web.sx.pub'; const SXP_TTL = 30 * 864e5;
   const sxPubStore = (() => { try { return JSON.parse(localStorage.getItem(SXP_KEY) || '{}') || {}; } catch (e) { return {}; } })();
@@ -10326,15 +10327,15 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   function sxPubPump() {
     const T = CLOUD.T; if (!T || !T.lookupAddress) return;
     while (sxPubRun < 6 && sxPubQ.length) {   /* 동시 6개(예전 3개) */
-      const r = sxPubQ.shift(); const k = sxRowKey(r); sxPubRun += 1; const addr = String(r['소재지'] || '');
-      Promise.resolve(T.lookupAddress(addr, { withPrice: true, areaM2: Number(r['전용면적']) || undefined }))
-        .then((h) => { const v = h && h.price && h.price.price ? { price: Number(h.price.price), year: h.price.year || '' } : null; SXP.set(k, v); sxPubKeep(addr, v); })
+      const r = sxPubQ.shift(); const k = sxRowKey(r); sxPubRun += 1; const addr = String(r['소재지'] || ''); const yr = sxSaleYear(r);
+      Promise.resolve(T.lookupAddress(addr, { withPrice: true, areaM2: Number(r['전용면적']) || undefined, year: yr || undefined }))
+        .then((h) => { const v = h && h.price && h.price.price ? { price: Number(h.price.price), year: h.price.year || '' } : null; SXP.set(k, v); sxPubKeep(`${addr}|${yr}`, v); })
         .catch(() => { SXP.set(k, null); })
         .finally(() => { sxPubRun -= 1; sxPubSoon(); sxPubPump(); });
     }
   }
   const sxPubNeed = (rows) => { (rows || []).forEach((r) => { const k = sxRowKey(r); if (SXP.has(k) || !(Number(r['매각가']) > 0)) return;
-    const st = sxPubStore[String(r['소재지'] || '')]; if (st && Date.now() - st.at < SXP_TTL) { SXP.set(k, st.p > 0 ? { price: st.p, year: st.y } : null); return; }   /* 기억해 둔 값 — 바로 */
+    const st = sxPubStore[`${String(r['소재지'] || '')}|${sxSaleYear(r)}`]; if (st && Date.now() - st.at < SXP_TTL) { SXP.set(k, st.p > 0 ? { price: st.p, year: st.y } : null); return; }   /* 기억해 둔 값 — 바로 */
     SXP.set(k, 'busy'); sxPubQ.push(r); }); sxPubPump(); };
   const sxPct1 = (v) => (v > 0 ? `${(v * 100).toFixed(1)}%` : '-');
   function sxRowHtml(r, lot = '') {
@@ -10355,7 +10356,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     return `<tr class="${[same ? 'lot' : '', off ? 'off' : '', (same ? SXG.meOpen : lk && SXG.focus === lk) ? 'focus' : ''].filter(Boolean).join(' ')}" data-act="sx-row" data-v="${esc(lk)}" data-r="${esc(rk)}"><td class="ck-td"><input type="checkbox" data-act="sx-drop" data-v="${esc(rk)}" ${off ? 'checked' : ''} aria-label="${esc(String(r['사건번호'] || ''))} 제외"></td>`
       + `<td class="num">${agDate(r['매각일'])}</td>`
       + `<td class="l sx-case" data-tip="${esc(full)}" data-tip-pos="right"><span class="cno num">${esc(String(r['사건번호'] || '-'))}</span>${same ? '<span class="same">동일지번</span>' : ''}${med}<small class="s">${addr || '-'}</small></td>`
-      + `<td class="num">${k === 'busy' ? '<span class="dim">조회 중</span>' : pub ? agWon(pub) : '-'}</td><td class="num">${pub ? agWon(Math.round(pub * 1.26)) : '-'}</td>`
+      + `<td class="num">${k === 'busy' ? '<span class="dim">조회 중</span>' : pub ? two(agWon(pub), k && k.year ? `${k.year}년` : '') : '-'}</td><td class="num">${pub ? agWon(Math.round(pub * 1.26)) : '-'}</td>`   /* 공시가 아래 기준연도(매각 당시) */
       + `<td class="num">${two(Number(r['매각가']) > 0 ? agWon(r['매각가']) : '-', pp ? `전용단가 ${Math.round(pp / 1e4).toLocaleString('ko-KR')}만` : '')}</td>`
       + `<td class="num sx-key">${sxPct1(pr)}</td><td class="num">${Number(r['응찰자수']) > 0 ? `${Math.round(Number(r['응찰자수']))}명` : '-'}</td>`
       + `<td class="num">${two(area, fl)}</td><td class="num">${two(age, built)}</td>${sxElevCell(full)}${sxDistCell(full)}</tr>`;

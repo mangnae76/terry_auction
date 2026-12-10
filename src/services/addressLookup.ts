@@ -76,7 +76,7 @@ export interface PlaceLookup {
  */
 export const lookupAddress = async (
   address: string | undefined | null,
-  opts: { areaM2?: number; withPrice?: boolean } = {},
+  opts: { areaM2?: number; withPrice?: boolean; year?: string } = {},
 ): Promise<PlaceLookup> => {
   const typed = parseAddressParts(address);
   const region = await resolveRegionFromAddress(address);
@@ -94,6 +94,7 @@ export const lookupAddress = async (
         ho: parts.ho,
         dong: parts.buildingDong,
         areaM2: opts.areaM2,
+        year: opts.year,
       });
     } catch {
       price = null;
