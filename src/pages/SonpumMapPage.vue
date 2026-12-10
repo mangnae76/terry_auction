@@ -651,9 +651,11 @@ const nakSrc = computed(() => {
   const m = e.aucAfter as Map<number, { k: string; r: PriceRow }>;
   return ((e.aucRaw ?? []) as Auc[]).filter((a) => a.lot === detailJ.value).map((a) => ({ a, after: m?.get(a.i) ?? null })).sort((x, y) => y.a.ymd.localeCompare(x.a.ymd));
 });
+/* 매도 거래 유형 — 국토부 거래유형 그대로(직거래 · 중개). 모르면 칩 없음(2026-12-10 사용자) */
+const dealOf = (x: { after: { k: string; r: PriceRow } | null }) => (x.after?.k !== 'sell' ? '' : x.after.r.kind === '직거래' || x.after.r.deal === '직거래' ? '직거래' : x.after.r.deal === '중개' ? '중개' : '');
 const nakCards = computed(() => nakSrc.value.map((x) => {
   const sold = x.after?.k === 'sell'; const r = x.after?.r; const held = Math.max(0, Math.floor((Date.now() - new Date(`${x.a.ymd.slice(0, 4)}-${x.a.ymd.slice(4, 6)}-${x.a.ymd.slice(6, 8)}`).getTime()) / 2.63e9));
-  return { i: x.a.i, ho: x.a.ho ? `${x.a.ho}호` : '호 모름', no: `${x.a.cs} · ${x.a.date} 매각`, sold, st: sold ? '매도' : x.after?.k === 'rent' ? '보유(전세)' : '보유추정',
+  return { i: x.a.i, ho: x.a.ho ? `${x.a.ho}호` : '호 모름', no: `${x.a.cs} · ${x.a.date} 매각`, sold, st: sold ? '매도' : x.after?.k === 'rent' ? '보유(전세)' : '보유추정', deal: dealOf(x),
     // 두 단 — 왼쪽 금액(낙찰가 옆에 낙찰가율 %), 오른쪽 차수 · 응찰 · 전용. 이름표와 값은 한 줄(2026-12-05 사용자)
     left: [['감정가', won(x.a.ap), ''], ['최저가', won(x.a.low), ''], ['낙찰가', won(x.a.pr), `${x.a.rate.toFixed(1)}%`]] as Array<[string, string, string]>,
     right: [['차수', `${x.a.fails + 1}차`], ['응찰', `${x.a.bids}명`], ['전용', areaTx(x.a.area)]] as Array<[string, string]>,
@@ -1070,12 +1072,12 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <label class="smp-with"><input v-model="aucWithDeals" type="checkbox">실거래 같이 보기</label>
             <div class="smp-llt smp-plt smp-alt"><!-- 경매결과도 실거래와 같은 표 꼴(2026-12-06 사용자) -->
             <div class="smp-alh"><span /><span>{{ kindWord }} · 호</span><span>매각일</span><span>낙찰가율</span><span>현황</span><span class="smp-r">낙찰가</span></div>
-            <div v-if="!isRg" :class="['smp-alr', 'smp-me', { 'smp-on': myAuc && aucPick === myAuc.a.i }]" @click="myAuc ? pickAuc(myAuc) : pickMe()"><svg width="20" height="24" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg><b class="smp-nm">{{ [myName, myAuc ? (myAuc.a.ho ? `${myAuc.a.ho}호` : '') : myFlHo].filter(Boolean).join(' ') }}</b><template v-if="myAuc"><span>{{ myAuc.a.date.slice(2) }}</span><span>{{ myAuc.a.rate.toFixed(1) }}%</span><span :class="myAuc.after?.k === 'sell' ? 'smp-st-s' : 'smp-st-h'">{{ myAuc.after?.k === 'sell' ? '매도' : '보유' }}</span><b class="smp-r smp-red">{{ won(myAuc.a.pr) }}</b></template><template v-else><span class="smp-red">입찰</span><span>-</span><span>-</span><b class="smp-r smp-red">{{ String(auction.eventDate || '').slice(2, 10).replace(/-/g, '.') }}</b></template></div><!-- 선정물건 — 이미 낙찰됐으면 실제 매각일 · 낙찰가율 · 현황 · 낙찰가, 아직이면 입찰 날짜(2026-12-06 사용자) -->
+            <div v-if="!isRg" :class="['smp-alr', 'smp-me', { 'smp-on': myAuc && aucPick === myAuc.a.i }]" @click="myAuc ? pickAuc(myAuc) : pickMe()"><svg width="20" height="24" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg><b class="smp-nm">{{ [myName, myAuc ? (myAuc.a.ho ? `${myAuc.a.ho}호` : '') : myFlHo].filter(Boolean).join(' ') }}</b><template v-if="myAuc"><span>{{ myAuc.a.date.slice(2) }}</span><span>{{ myAuc.a.rate.toFixed(1) }}%</span><span class="smp-stc"><span :class="myAuc.after?.k === 'sell' ? 'smp-st-s' : 'smp-st-h'">{{ myAuc.after?.k === 'sell' ? '매도' : '보유' }}</span><span v-if="dealOf(myAuc)" :class="['smp-dk', { d: dealOf(myAuc) === '직거래' }]">{{ dealOf(myAuc) }}</span></span><b class="smp-r smp-red">{{ won(myAuc.a.pr) }}</b></template><template v-else><span class="smp-red">입찰</span><span>-</span><span>-</span><b class="smp-r smp-red">{{ String(auction.eventDate || '').slice(2, 10).replace(/-/g, '.') }}</b></template></div><!-- 선정물건 — 이미 낙찰됐으면 실제 매각일 · 낙찰가율 · 현황 · 낙찰가, 아직이면 입찰 날짜(2026-12-06 사용자) -->
             <button v-for="x in aucList" :key="x.a.i" type="button" :class="['smp-alr', { 'smp-on': aucPick === x.a.i }]" @click="pickAuc(x)">
               <i :class="x.after?.k === 'sell' ? 'smp-ds' : 'smp-dh'" />
               <b class="smp-nm">{{ [x.a.lot === String(E?.lot ?? '') ? myName : bldNameOf(x.a.lot, x.a.name), aucDong(x.a), x.a.ho ? `${x.a.ho}호` : ''].filter(Boolean).join(' ') }}</b>
               <span>{{ x.a.date.slice(2) }}</span><span>{{ x.a.rate.toFixed(1) }}%</span>
-              <span :class="x.after?.k === 'sell' ? 'smp-st-s' : 'smp-st-h'">{{ x.after?.k === 'sell' ? '매도' : '보유' }}</span>
+              <span class="smp-stc"><span :class="x.after?.k === 'sell' ? 'smp-st-s' : 'smp-st-h'">{{ x.after?.k === 'sell' ? '매도' : '보유' }}</span><span v-if="dealOf(x)" :class="['smp-dk', { d: dealOf(x) === '직거래' }]">{{ dealOf(x) }}</span></span>
               <b class="smp-r">{{ won(x.a.pr) }}</b>
             </button>
             </div>
@@ -1161,7 +1163,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <tbody v-for="c in nakCards" :key="c.i" :class="{ 'smp-on': c.on }">
               <tr class="smp-nk-m"><td>{{ c.day }}</td><td>{{ c.area }}</td><td><b class="smp-red">{{ c.pr }}</b></td><td>{{ c.rate }}</td><td>{{ c.fh }}</td></tr>
               <tr class="smp-nk-s"><td colspan="5"><span class="smp-nk-sl"><b>{{ c.cs }}</b><span>감정 {{ c.ap }} · 최저 {{ c.low }}</span></span><span class="smp-nk-bid2">응찰 {{ c.bids }}</span></td></tr>
-              <tr class="smp-nk-s2"><td colspan="5"><span class="smp-nk-st"><span v-if="c.short" class="smp-nk-mo">{{ c.short }}</span><span :class="c.sold ? 'smp-st-sb' : 'smp-st-hb'" :title="c.after">{{ c.st }}</span></span></td></tr><!-- 배치(2026-12-05 사용자) — 매각일 · 면적 · 낙찰가 줄 먼저, 아래 사건번호 · 감정 · 최저 | 응찰(층 · 호 끝단), 그 아래 보유추정 · 개월 -->
+              <tr class="smp-nk-s2"><td colspan="5"><span class="smp-nk-st"><span v-if="c.short" class="smp-nk-mo">{{ c.short }}</span><span :class="c.sold ? 'smp-st-sb' : 'smp-st-hb'" :title="c.after">{{ c.st }}</span><span v-if="c.deal" :class="['smp-dk', { d: c.deal === '직거래' }]">{{ c.deal }}</span></span></td></tr><!-- 배치(2026-12-05 사용자) — 매각일 · 면적 · 낙찰가 줄 먼저, 아래 사건번호 · 감정 · 최저 | 응찰(층 · 호 끝단), 그 아래 보유추정 · 개월 -->
             </tbody>
           </table></div>
           </template>
@@ -1425,7 +1427,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-asr { margin-left: auto; font-size: 12px; color: #374151; }
 .smp-ds { width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; background: #e03131; display: inline-block; }   /* 매도 · 보유추정 같은 크기로 키움(2026-12-06 사용자) */
 .smp-dh { width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #e03131; background: #fff; display: inline-block; }   /* 보유추정 — 매도 점과 같은 10px(테두리 포함) */
-.smp-alh, .smp-alr { display: grid; grid-template-columns: 22px minmax(0, 1fr) 52px 44px 34px 72px; column-gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
+.smp-alh, .smp-alr { display: grid; grid-template-columns: 22px minmax(0, 1fr) 52px 44px 56px 72px; column-gap: 3px; align-items: center; padding: 0 8px; white-space: nowrap; }
 .smp-alh { flex: none; height: 22px; font-size: 12px; color: #6b7280; } .smp-alh span { text-align: center; } .smp-alh .smp-r { text-align: right; }
 .smp-alr { flex: none; width: 100%; height: 38px; box-sizing: border-box; border: 1px solid #e3e8f0 !important; border-radius: 8px !important; background: #f7f9fc; font-family: inherit; font-size: 12px; color: #6b7280; cursor: pointer; text-align: center; font-variant-numeric: tabular-nums; }
 .smp-alr.smp-me { background: #fff3f3; border-color: #f3c9c9 !important; cursor: default; }
@@ -1438,6 +1440,9 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-alr .smp-nm { text-align: left; font-size: 13px; color: #18213a; overflow: hidden; text-overflow: ellipsis; }
 .smp-alr .smp-r { text-align: right; font-size: 13px; color: #18213a; }
 .smp-alr .smp-red { color: #e03131; font-weight: 700; }
+.smp-stc { display: inline-flex; align-items: center; justify-content: center; gap: 3px; }   /* 현황 — 매도 옆 거래유형 칩(가운데) */
+.smp-dk { height: 18px; padding: 0 3px; border-radius: 4px; background: #eef1f5; color: #4b5563; font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; } .smp-dk.d { background: #fff4d6; color: #92400e; }   /* 직거래는 옅은 노랑 — 시세보다 싸거나 비쌀 수 있어 눈에 띄게 */
+.smp-nk-st .smp-dk { align-self: center; height: 20px; }   /* 낙찰 카드 — 옆 매도 · 보유 칩과 같은 높이 */
 .smp-st-s { color: #e03131; font-weight: 700; } .smp-st-h { color: #b7791f; font-weight: 700; }
 .smp-nsum { display: flex; align-items: center; gap: 6px; height: 36px; box-sizing: border-box; padding: 0 10px; border: 1px solid #e3e8f0; border-radius: 8px; font-size: 13px; }
 .smp-nsum .smp-opsk3 { margin-left: 0; }

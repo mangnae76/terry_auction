@@ -36,6 +36,8 @@ export interface CaseTradeRow {
   dong?: string;
   /** 월세 (원) — 월세 줄만 */
   monthly?: number;
+  /** 거래유형(국토부 dealingGbn) — '중개거래'면 '중개'. 비어 있으면 모름(짐작하지 않는다, 2026-12-10) */
+  deal?: '중개' | '직거래';
   /** 등기일자(국토부 'YY.MM.DD', 매매만) — 선정물건 등기부 소유권이전 접수일과 같으면 그 호(2026-11-14) */
   rgstDate?: string;
 }
@@ -146,6 +148,7 @@ const toRows = (data: Awaited<ReturnType<typeof fetchPlaceHistory>>): CaseTradeR
   ...data.trades.filter((r) => !r.cancelled).map((r) => ({
     // 해제가 직거래보다 세다 — 해제된 계약은 거래유형과 상관없이 없던 거래다
     kind: (r.cancelled ? '계약해제' : (r.dealType === '직거래' ? '직거래' : '매매')) as CaseTradeRow['kind'],
+    deal: (r.dealType === '직거래' ? '직거래' : r.dealType === '중개거래' ? '중개' : undefined) as CaseTradeRow['deal'],
     contractDate: r.contractDate,
     amount: won(r.price),
     price: r.price,

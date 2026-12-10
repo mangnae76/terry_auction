@@ -1948,8 +1948,10 @@ html.embed-on { --gnb-h: 0px; } html.embed-on :is(.gnb, .g-mega, #gMega, .h1-doc
 .stg-dot { display: inline-block; width: 6px; height: 6px; margin-left: 3px; border-radius: 50%; background: #2b6df3; vertical-align: 2px; } .stg-dot.done { background: #15803d; }
 .stg-pill.won.on { border-color: #15803d; background: #e8f7ee; color: #15803d; }
 /* 목록 카드 상태 칩 — 옅은 회색 바탕 · 까만 글씨 · 앞에 작은 색 점(파랑 예정 · 초록 완료 · 주황 낙찰). 테두리 없이 눌리지 않게 보이게(2026-12-10 사용자) */
-.l1x-l .card.l1c .c-addr > .stg-mark { order: 4; margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 6px 0 8px; border: 0; border-radius: 6px; background: #eef1f5; color: #111827; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
-.l1x-l .card.l1c .c-addr > .stg-mark:hover { background: #e3e8f0; } .stg-mark .stg-caret { font-style: normal; font-size: 9px; color: #6b7280; margin-left: 1px; }
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .stg-mark { order: 9; margin-left: 6px; }   /* 사건 카드 — 주소 줄 끝(2026-12-10 사용자) */
+.l1x-l .card.l1c .c-addr > .stg-mark, #itemHead .stg-mark, .pw-webhead .item-head .stg-mark { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 6px 0 8px; border: 0; border-radius: 6px; background: #eef1f5; color: #111827; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.l1x-l .card.l1c .c-addr > .stg-mark { order: 4; margin-left: auto; }
+:is(.l1x-l .card.l1c .c-addr, #itemHead, .pw-webhead .item-head) .stg-mark:hover { background: #e3e8f0; } .stg-mark .stg-caret { font-style: normal; font-size: 9px; color: #6b7280; margin-left: 1px; }
 .stg-mark.desk, .stg-mark.bid { color: #6b7280; }
 .stg-menu { position: fixed; z-index: 90; min-width: 150px; padding: 6px; border: 1px solid #e3e8f0; border-radius: 10px; background: #fff; box-shadow: 0 10px 24px rgba(15, 23, 42, .16); display: grid; gap: 2px; font-size: 13px; }
 .stg-menu .opt { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: none; font: inherit; color: #111827; text-align: left; cursor: pointer; } .stg-menu .opt:hover { background: #f3f6fb; } .stg-menu .opt.on { font-weight: 700; }
@@ -1957,7 +1959,7 @@ html.embed-on { --gnb-h: 0px; } html.embed-on :is(.gnb, .g-mega, #gMega, .h1-doc
 .stg-menu .t { margin: 2px 4px 4px; font-size: 12px; color: #6b7280; } .stg-menu .t.warn { color: #dc2626; } .stg-menu .stg-wd { height: 32px; padding: 0 8px; border: 1px solid #d5dbe6; border-radius: 6px; font: inherit; cursor: pointer; }
 .stg-menu .row { display: flex; gap: 6px; margin-top: 6px; } .stg-menu .row button { flex: 1; height: 30px; border: 1px solid #d5dbe6; border-radius: 6px; background: #fff; font: inherit; font-size: 13px; cursor: pointer; } .stg-menu .row .go { border-color: #2b6df3; background: #2b6df3; color: #fff; font-weight: 700; } .stg-menu .row .go.red { border-color: #dc2626; background: #dc2626; }
 .stg-mark::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #9ca3af; } .stg-mark.plan::before { background: #2b6df3; } .stg-mark.done::before { background: #15803d; } .stg-mark.won::before { background: #f07900; }
-:root[data-theme="dark"] .l1x-l .card.l1c .c-addr > .stg-mark { background: #263043; color: #e8ecf4; }
+:root[data-theme="dark"] :is(.l1x-l .card.l1c .c-addr > .stg-mark, #itemHead .stg-mark, .pw-webhead .item-head .stg-mark) { background: #263043; color: #e8ecf4; }
 .pw-wonset .pw-datebox { cursor: pointer; } .pw-wonset .pw-datebox input { cursor: pointer; min-width: 150px; } .pw-wonset .pw-datebox input::-webkit-calendar-picker-indicator { cursor: pointer; }
 .pw-wonset { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; padding: 12px 14px; border: 1px solid #f2c46d; border-radius: 12px; background: #fff8e6; font-size: 13px; color: #6b4e00; }
 .pw-wonset > b { font-size: 14px; color: #111827; } .pw-wonset button.ghost { margin-left: 0; background: #fff; color: #374151; border: 1px solid #d5dbe6; font-weight: 600; } .pw-wonset button.ghost.red { color: #dc2626; border-color: #f3c4c4; } .pw-wonset .ask { color: #dc2626; }
@@ -1992,7 +1994,7 @@ html.embed-on { --gnb-h: 0px; } html.embed-on :is(.gnb, .g-mega, #gMega, .h1-doc
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) :is(.ih-title, .ih-court) { order: -2; } :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stars { order: -1; margin-left: -9px; position: relative; top: -2px; }   /* 별은 맨 윗줄 보관함 앞으로 — 주소 줄을 가리지 않게(2026-12-08 사용자) */
 body.post1-on #appPageContent .pw-webhead .stg-band .pw-pickbtn { height: 26px !important; padding: 0 12px !important; font-size: 13px !important; border-radius: 13px !important; }
 /* 낙찰이후 카드 높이를 다른 화면 카드(144)와 같게 — 줄 사이가 1 · 3px 더 벌어져 화면을 오갈 때 덜컹거렸다 */
-body.post1-on #appPageContent .pw-webhead .item-head :is(.ih-kind, .ih-sale) { margin-top: 0 !important; } body.post1-on #appPageContent .pw-webhead .item-head .ih-copy { margin-top: -1px !important; } body.post1-on #appPageContent .pw-webhead .item-head .ih-fold { height: 22px !important; flex-basis: 22px !important; width: 22px; margin-top: -1px !important; }   /* 전체 접기 단추(절차별체크 때만 보임)가 줄을 3px 키워 진행절차 ⇄ 절차별체크 때 카드가 흔들렸다 */ body.post1-on #appPageContent .pw-webhead .item-head .ih-addr { margin-top: -2px !important; }
+body.post1-on #appPageContent .pw-webhead .item-head :is(.ih-kind, .ih-sale) { margin-top: 0 !important; } body.post1-on #appPageContent .pw-webhead .item-head :is(.ih-copy, .stg-mark) { margin-top: -1px !important; } body.post1-on #appPageContent .pw-webhead .item-head .ih-fold { height: 22px !important; flex-basis: 22px !important; width: 22px; margin-top: -1px !important; }   /* 전체 접기 단추(절차별체크 때만 보임)가 줄을 3px 키워 진행절차 ⇄ 절차별체크 때 카드가 흔들렸다 */ body.post1-on #appPageContent .pw-webhead .item-head .ih-addr { margin-top: -2px !important; }
    /* 좁은 카드 — '12.15(화) D-12' 만(시안) */
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-court em { color: #2b6df3; font-weight: 800; }
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stage { height: 24px !important; width: auto !important; min-width: 0; padding: 0 20px 0 9px !important; font-size: 12px !important; border-width: 1px !important; border-radius: 12px !important; }
@@ -6681,7 +6683,7 @@ span.cal-day.has { cursor: help; }
   const BID_LABEL = { 진행: '입찰진행', 낙찰: '낙찰', 매도: '매도', 유찰: '유찰', 취소: '취소' };
   const RESULTS = ['낙찰', '유찰', '취소', '매도'];
   const PHASES = [
-    { key: 'desk', label: '손품조사', status: '손품' },
+    { key: 'desk', label: '검토중', status: '손품' },
     { key: 'plan', label: '임장예정', status: '임장예정' },
     { key: 'visited', label: '임장완료', status: '임장완료' },
     { key: 'bid', label: '입찰산정', status: '입찰' },
@@ -7158,20 +7160,22 @@ span.cal-day.has { cursor: help; }
   const shortSido = (addr) => { const t = String(addr || ''); const hit = SIDO_SHORT.find(([a]) => t.startsWith(a)); return hit ? hit[1] + t.slice(hit[0].length) : t; };
   /* 목록 카드 상태 글씨 — 누르지 않는 표시(임장예정 파랑 · 임장완료 초록 · 낙찰 초록 굵게). 바꾸는 곳은 임장경로 ＋ · 낙찰이후 낙찰일(2026-12-10 사용자 B안) */
   function stgMarkHtml(it) {   /* 목록 카드 상태 칩 — 누르면 펼쳐서 고른다(손품 · 임장예정 · 임장완료 · 낙찰, 2026-12-10 사용자) */
-    const t = stgWon(it) ? ['won', '낙찰'] : it.status === '임장완료' ? ['done', '임장완료'] : it.status === '임장예정' ? ['plan', '임장예정'] : it.status === '입찰' ? ['bid', '입찰'] : ['desk', '손품'];
+    const t = stgWon(it) ? ['won', '낙찰'] : it.status === '임장완료' ? ['done', '임장완료'] : it.status === '임장예정' ? ['plan', '임장예정'] : it.status === '입찰' ? ['bid', '입찰'] : ['desk', '검토중'];   /* 저장 값은 '손품' 그대로 — 화면 글만 '검토중'(2026-12-10 사용자) */
     return `<button type="button" class="stg-mark ${t[0]}" data-act="stg-menu" data-id="${it.id}" aria-haspopup="menu"${tip('상태 바꾸기', 'left')}>${t[1]}<i class="stg-caret">▾</i></button>`;
   }
   /* 상태 펼침 — 칩 아래 작은 상자(화면 위에 띄워 카드가 다시 그려져도 남게). 낙찰은 낙찰일을 같이 받고, 낙찰을 풀 땐 한 번 묻는다 */
   function stgMenuClose() { document.querySelectorAll('.stg-menu').forEach((x) => x.remove()); }
+  let stgMenuBtn = null;
+  const stgBtnOf = (id) => (stgMenuBtn && stgMenuBtn.isConnected && stgMenuBtn.dataset.id === id ? stgMenuBtn : [...document.querySelectorAll(`.stg-mark[data-id="${CSS.escape(id)}"]`)].find((b) => b.offsetParent));
   function stgMenuOpen(btn, id, mode) {
-    stgMenuClose(); const it = byId(id); if (!it) return; const r = btn.getBoundingClientRect(); const won = stgWon(it);
+    stgMenuClose(); stgMenuBtn = btn; const it = byId(id); if (!it) return; const r = btn.getBoundingClientRect(); const won = stgWon(it);
     const cur = won ? 'won' : it.status === '임장완료' ? 'done' : it.status === '임장예정' ? 'plan' : 'desk';
     const d = document.createElement('div'); d.className = 'stg-menu'; d.setAttribute('role', 'menu');
     d.style.right = `${Math.round(document.documentElement.clientWidth - r.right)}px`; d.style.top = `${Math.round(r.bottom + 4)}px`;
     const a = CLOUD.raw && CLOUD.raw.get(id); const def = String((a && (a.wonDate || a.eventDate)) || it.date || '').slice(0, 10);
     if (mode === 'won') d.innerHTML = `<p class="t">낙찰일</p><input type="date" class="stg-wd" value="${esc(def)}"><div class="row"><button type="button" class="go" data-act="stg-set-won" data-id="${esc(id)}">저장</button><button type="button" data-act="stg-menu-x">취소</button></div>`;
     else if (mode && mode.startsWith('unwon:')) d.innerHTML = `<p class="t warn">낙찰을 풀면 낙찰일이 지워집니다</p><div class="row"><button type="button" class="go red" data-act="stg-set" data-id="${esc(id)}" data-v="${esc(mode.slice(6))}" data-ok="1">바꾸기</button><button type="button" data-act="stg-menu-x">취소</button></div>`;
-    else d.innerHTML = [['desk', '손품'], ['plan', '임장예정'], ['done', '임장완료'], ['won', '낙찰']].map(([k, t]) => `<button type="button" class="opt ${k} ${cur === k ? 'on' : ''}" data-act="${k === 'won' ? 'stg-pick-won' : 'stg-set'}" data-id="${esc(id)}" data-v="${k}"><i></i>${t}${cur === k ? '<b>✓</b>' : ''}</button>`).join('');
+    else d.innerHTML = [['desk', '검토중'], ['plan', '임장예정'], ['done', '임장완료'], ['won', '낙찰']].map(([k, t]) => `<button type="button" class="opt ${k} ${cur === k ? 'on' : ''}" data-act="${k === 'won' ? 'stg-pick-won' : 'stg-set'}" data-id="${esc(id)}" data-v="${k}"><i></i>${t}${cur === k ? '<b>✓</b>' : ''}</button>`).join('');
     document.body.appendChild(d); d.dataset.anchor = id;
   }
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.stg-menu, .stg-mark')) stgMenuClose(); }, true);
@@ -8675,7 +8679,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         <span class="ih-kind">${esc(kind)}</span>
         <span class="ih-line"><span class="ih-sale">${/지분|토지별도|건물만|토지만/.test(sale) ? `<span class="ih-warn">${esc(sale.replace('토지건물 ', ''))}</span>` : ''}${esc(metaText)}</span>${stgPillsHtml(it)}${apt ? unitBtnHtml() : ''}<span class="ih-stars">${starsHtml(it)}</span></span>
         <button type="button" class="ih-copy" data-act="item-copy" data-id="${it.id}" aria-label="주소 복사"${tip('지번주소 복사')}>${I.copy}주소</button>
-        <p class="ih-addr">${esc(shortSido(it.addr))}${it.bld ? ` <b>${esc(it.bld)}</b>` : ''}${it.unit ? ` <b>${esc(it.unit)}</b>` : ''}</p>
+        <p class="ih-addr">${esc(shortSido(it.addr))}${it.bld ? ` <b>${esc(it.bld)}</b>` : ''}${it.unit ? ` <b>${esc(it.unit)}</b>` : ''}</p>${stgMarkHtml(it)}
         <button type="button" class="ih-fold" id="ihFold" data-act="fold-all" aria-label="전체 접기"${tip('전체 접기 · 펼치기', 'left')}><img src="${CHEV_PNG}" alt=""></button>
       </div>`;
   }
@@ -13710,7 +13714,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       }
       case 'stg-menu': { e.stopPropagation(); if (document.querySelector('.stg-menu')) { stgMenuClose(); break; } stgMenuOpen(t, id, ''); break; }
       case 'stg-menu-x': { e.stopPropagation(); stgMenuClose(); break; }
-      case 'stg-pick-won': { e.stopPropagation(); if (!it) break; if (stgWon(it)) { stgMenuClose(); break; } const btn = document.querySelector(`.stg-mark[data-id="${CSS.escape(id)}"]`); if (btn) stgMenuOpen(btn, id, 'won'); break; }
+      case 'stg-pick-won': { e.stopPropagation(); if (!it) break; if (stgWon(it)) { stgMenuClose(); break; } const btn = stgBtnOf(id); if (btn) stgMenuOpen(btn, id, 'won'); break; }
       case 'stg-set-won': {   /* 낙찰 — 고른 낙찰일로 저장 */
         e.stopPropagation(); if (!it) break; const inp = document.querySelector('.stg-menu .stg-wd'); const wd = inp && inp.value; if (!wd) { toast('낙찰일을 입력하세요.', 'info'); break; }
         stgMenuClose(); setLocal(id, { status: '입찰', bid: '낙찰' });
@@ -13720,7 +13724,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       }
       case 'stg-set': {   /* 손품 · 임장예정 · 임장완료 — 낙찰에서 바꿀 땐 한 번 묻는다 */
         e.stopPropagation(); if (!it) break;
-        if (stgWon(it) && !t.dataset.ok) { const btn = document.querySelector(`.stg-mark[data-id="${CSS.escape(id)}"]`); if (btn) stgMenuOpen(btn, id, `unwon:${v}`); break; }
+        if (stgWon(it) && !t.dataset.ok) { const btn = stgBtnOf(id); if (btn) stgMenuOpen(btn, id, `unwon:${v}`); break; }
         stgMenuClose(); const status = v === 'plan' ? '임장예정' : v === 'done' ? '임장완료' : '손품';
         if (it.status === status && !stgWon(it)) break;
         update(id, { status, bid: '' }); render(); break;

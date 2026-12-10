@@ -184,6 +184,12 @@ if (typeof window !== 'undefined') {
   const onPick = (e: Event) => take(String((e as CustomEvent).detail || ''));
   window.addEventListener('pw:pick', onPick); onBeforeUnmount(() => window.removeEventListener('pw:pick', onPick));
 }
+/* 상태 칩 글 — 웹 목록 카드와 같은 셈(저장 값 '손품'은 화면에 '검토중') */
+const stgKind = computed<[string, string]>(() => {
+  const a = picked.value; if (!a) return ['desk', '검토중'];
+  if (['낙찰', '매도'].includes(String(a.bidStatus || ''))) return ['won', '낙찰'];
+  return a.status === '임장완료' ? ['done', '임장완료'] : a.status === '임장예정' ? ['plan', '임장예정'] : a.status === '입찰' ? ['bid', '입찰'] : ['desk', '검토중'];
+});
 const webHead = computed(() => {
   const a = picked.value;
   if (!a) return null;
@@ -917,6 +923,8 @@ const toggleSection = (key: string) => {
             <button type="button" class="ih-copy" aria-label="주소 복사" :disabled="!webHead" @click="copyAddr">주소</button>
             <!-- 사이 빈칸은 {{ ' ' }} 로 — <template> 첫머리 빈칸은 Vue 가 지워서 '집원미성빌4403호'처럼 붙는다 -->
             <p class="ih-addr"><template v-if="webHead">{{ shortSido(webHead.addr) }}<template v-if="webHead.bld">{{ ' ' }}<b>{{ webHead.bld }}</b></template><template v-if="webHead.unit">{{ ' ' }}<b>{{ webHead.unit }}</b></template></template></p>
+            <!-- 상태 칩 — 다른 화면 사건 카드와 같은 칩. 누르면 웹이 펼쳐 고르게 한다(data-act stg-menu, 2026-12-10) -->
+            <button v-if="webHead && picked" type="button" :class="['stg-mark', stgKind[0]]" data-act="stg-menu" :data-id="picked.id" aria-haspopup="menu" data-tip="상태 바꾸기" data-tip-pos="left">{{ stgKind[1] }}<i class="stg-caret">▾</i></button>
             <button v-if="hasTable && !editing" type="button" :class="['ih-fold', { up: allCollapsed }]" :aria-label="allCollapsed ? '전체 펼치기' : '전체 접기'" @click="toggleAll"><img :src="chevronDownIcon" alt="" /></button>
             <!-- 카드 아래 띠 — 다른 화면의 사건 카드와 같은 꼴. 낙찰 물건이 없으면 알약은 꺼진 채 그 자리에 -->
             <!-- 맨 아래 띠 — 단계 탭 다섯(시험, 2026-12-10) + 오른쪽 끝 낙찰목록. 탭은 웹이 누름을 받는다(data-act card-step) -->
