@@ -1757,6 +1757,8 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-tbl td .dim, .sx-tbl td.dim { color: #9aa3b2; }
 /* 입찰가 결론 상자 */
 .sx-conc { padding: 16px; display: grid; gap: 10px; }
+.sx-trim { display: flex; align-items: center; gap: 8px; min-height: 30px; margin: 0 0 6px; font-size: 12px; color: #374151; font-variant-numeric: tabular-nums; } .sx-trim:empty { display: none; }
+.sx-trim button { margin-left: auto; height: 26px; padding: 0 10px; border: 1px solid #2b6df3; border-radius: 6px; background: #eef4ff; color: #2b6df3; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }   /* 시세 화면 '최저 · 최고 빼기'와 같은 꼴 */
 .sx-conc-h { display: flex; align-items: baseline; gap: 8px; } .sx-conc-h b { font-size: 16px; font-weight: 800; } .sx-conc-h small { font-size: 13px; color: #6b7280; }
 .sx-conc-pick { margin-left: auto; font-size: 16px; font-weight: 800; color: #2b6df3; } .sx-conc-pick.bad { color: #e03131; }
 .sx-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .sx-three.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -10357,6 +10359,9 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       + `<td class="num">${c && c.myPub ? agWon(c.myPub) : '-'}</td><td class="num sx-key">${c && c.e1 ? agWon(c.e1) : '-'}</td><td class="num sx-key">${c && c.hugAvg ? sxPct1(c.hugAvg) : '-'}</td>`
       + `<td class="num dim">${two(c && c.myRound ? `${c.myRound}차` : '-', it.min > 0 ? `최저 ${sxShortWon(it.min)}` : '')}</td><td class="num dim">${it.apr > 0 ? `감정 ${sxShortWon(it.apr)}` : '-'}</td><td class="num">-</td></tr>`;
   }
+  /* 최저 · 최고 빼기(2026-12-10 사용자 '버튼만, 시세처럼') — 126% 대비가 가장 낮은 줄 · 높은 줄을 제외 체크로. 다시 누르면 그다음 최저 · 최고 */
+  const sxMinMax = (rows) => { const a = (rows || []).filter((r) => !sxIsOff(r) && sxHugRate(r) > 0); if (a.length < 3) return null; const v = [...a].sort((x, y) => sxHugRate(x) - sxHugRate(y)); return { lo: v[0], hi: v[v.length - 1] }; };
+  const sxTrimHtml = (rows) => { const m = sxMinMax(rows); return `<div class="sx-trim">${m ? `<span>126% 대비 최저 <b class="num">${sxPct1(sxHugRate(m.lo))}</b> · 최고 <b class="num">${sxPct1(sxHugRate(m.hi))}</b></span><button type="button" data-act="sx-trim">최저 · 최고 빼기</button>` : ''}</div>`; };
   function sxListHtml(rows) {
     const q = String(SX.q || '').replace(/\s+/g, '');
     const view = (q ? rows.filter((r) => `${r['소재지'] || ''}${r['사건번호'] || ''}`.replace(/\s+/g, '').includes(q)) : rows.slice())
@@ -10382,7 +10387,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       /* 지역으로 · 기준 고르기 전 — 건수 옆에 세로 막대와 안내(2026-11-08) */
       + (S.route === 'market' && saleMode === 'region' && !sxRef ? '<i class="sx-lsep" aria-hidden="true"></i><span class="sx-pickhint">기준을 선택하세요 — 표의 줄이나 지도 핀을 누르면 그 물건을 기준으로 비슷한 사례를 찾습니다</span>' : '')
       + `<span class="sx-grow"></span><label class="sx-qbox"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" class="sx-q" id="sxQ" placeholder="주소 · 사건번호 검색" autocomplete="off" aria-label="인근 유사 매각사례에서 찾기" value="${esc(SX.q || '')}"></label></div>`
-      + `<div class="sx-tbl"><table><colgroup>${SX_COL_W.map((w, i) => (w ? `<col style="width:${i === 3 && sxAptKind() ? 104 : w}px">` : '<col>')).join('')}</colgroup><thead>${grp}<tr>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`
+      + sxTrimHtml(rows) + `<div class="sx-tbl"><table><colgroup>${SX_COL_W.map((w, i) => (w ? `<col style="width:${i === 3 && sxAptKind() ? 104 : w}px">` : '<col>')).join('')}</colgroup><thead>${grp}<tr>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`
       + (me && !me.__ref ? sxPdfNearHtml(me) : '');
   }
   /* PDF 인근 매각사례 — 물건 등록 때 읽은 PDF 의 인근 매각 통계(1 · 3 · 6 · 12개월). 앱 물건정보에서 뺀 상자를 매각분석 인근 유사 매각사례 아래로(2026-11-12 사용자) */
@@ -10401,7 +10406,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   function sxPaintList() {
     const rows = sxRows(); const el = $('sxList'); if (!rows || !el) return;
     const tmp = document.createElement('div'); tmp.innerHTML = sxListHtml(rows);
-    ['.sx-count', '.sx-tbl'].forEach((c) => { const a = el.querySelector(c); const b = tmp.querySelector(c); if (a && b) a.innerHTML = b.innerHTML; });
+    ['.sx-count', '.sx-tbl', '.sx-trim'].forEach((c) => { const a = el.querySelector(c); const b = tmp.querySelector(c); if (a && b) a.innerHTML = b.innerHTML; });
   }
   /* ----- 제목 줄 단추 — PC 프로그램 웹(auction-web MainView)과 같은 동작 · 같은 엑셀 양식 ----- */
   const sxYmd = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; };
@@ -14129,6 +14134,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       }
       case 'sx-import': { const f = $('sxFile'); if (f) f.click(); break; }
       case 'sx-drop': sxToggleDrop(v); agPaintTable(); break;
+      case 'sx-trim': { const m = sxMinMax(sxRows()); if (!m) break; sxToggleDrop(sxRowKey(m.lo)); sxToggleDrop(sxRowKey(m.hi)); agPaintTable(); break; }   /* 시세 '최저 · 최고 빼기'와 같다 — 제외 체크로 빼므로 체크를 풀면 돌아온다 */
       /* 중앙값 입찰가 — 기간 · 면적 · 가산 단위. 이 상자만 다시 그린다 */
       case 'sx-pf-fold': {   /* 필요비용 접기 · 펼치기 — 다시 그리지 않고 상자 꼴만 */
         const box = $('sxMb'); if (!box) break; const fold = !box.classList.contains('fold');
