@@ -270,7 +270,7 @@ const resetDefault = () => {
       <button v-if="auction" type="button" class="pwt-btn" @click="resetDefault">초기화</button>
     </header>
 
-    <p v-if="!auction" class="pwt-empty">위에서 낙찰 물건을 고르면 그 물건의 낙찰일부터 절차 일정이 잡힙니다.</p>
+    <p v-if="!auction" class="pwt-empty">사건 카드의 [물건]에서 물건을 고르고 낙찰일을 입력하면 그날부터 절차 일정이 잡힙니다.</p>
     <template v-else>
       <!-- 기준일 줄은 두지 않는다 — 낙찰일이 비었을 때만 알린다 -->
       <p v-if="!startDate" class="pwt-guide">낙찰일이 비어 있습니다 — 물건상세에서 낙찰일을 적어 주세요.</p>

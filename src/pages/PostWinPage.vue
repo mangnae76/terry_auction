@@ -174,7 +174,7 @@ if (webEmbed) watch(activeTab, (t) => { if (t === 'gwin') activeTab.value = 'gde
 /** 사건 카드 — 주소 시 · 도 줄임(웹 shortSido 와 같은 표) · 단계 탭 다섯 */
 const SIDO_SHORT: [string, string][] = [['서울특별시', '서울'], ['부산광역시', '부산'], ['대구광역시', '대구'], ['인천광역시', '인천'], ['광주광역시', '광주'], ['대전광역시', '대전'], ['울산광역시', '울산'], ['세종특별자치시', '세종'], ['경기도', '경기'], ['강원특별자치도', '강원'], ['강원도', '강원'], ['충청북도', '충북'], ['충청남도', '충남'], ['전북특별자치도', '전북'], ['전라북도', '전북'], ['전라남도', '전남'], ['경상북도', '경북'], ['경상남도', '경남'], ['제주특별자치도', '제주']];
 const shortSido = (addr: string) => { const t = String(addr || ''); const hit = SIDO_SHORT.find(([a]) => t.startsWith(a)); return hit ? hit[1] + t.slice(hit[0].length) : t; };
-const STG_STEPS: [string, string, string][] = [['rights', '권리', '권리분석'], ['survey1', '손품', '손품조사'], ['field', '임장', '임장조사'], ['profit', '입찰', '입찰'], ['postwin', '낙찰이후', '낙찰이후']];   // 카드 안 탭은 짧게 — 마우스를 올리면 전체 이름
+const STG_STEPS: [string, string, string][] = [['list', '목록', '물건목록'], ['rights', '권리', '권리분석'], ['survey1', '손품', '손품조사'], ['field', '임장', '임장조사'], ['profit', '입찰', '입찰'], ['postwin', '낙찰이후', '낙찰이후']];   // 카드 안 탭은 짧게 — 마우스를 올리면 전체 이름
 /* 낙찰일 입력 줄 꾸밈은 웹(selected.src.html .pw-wonset) */
 /* 웹 카드 단계 탭에서 '이 물건으로 낙찰이후' — 처음 띄울 때 · 띄운 뒤 모두 */
 if (typeof window !== 'undefined') {
@@ -908,7 +908,7 @@ const toggleSection = (key: string) => {
         <div :class="['toolbar', 'item-head', { 'pw-empty': !webHead }]">
           <div class="ih-top">
             <h1 class="ih-title"><template v-if="webHead"><span class="ih-tag" data-act="ih-tagback">경매</span><span class="num">{{ webHead.caseNo }}</span></template><template v-else><span class="ih-tag" data-act="ih-tagback">경매</span>낙찰 물건이 없습니다</template></h1>
-            <span class="ih-court"><template v-if="webHead">{{ webHead.court || '–' }} · 낙찰일 <span class="num">{{ (webHead.won || '–').replace(/^20(\d\d\.)/, '$1') }}</span></template></span>
+            <span class="ih-court"><template v-if="!webHead">물건 목록에서 선택하세요</template><template v-if="webHead">{{ webHead.court || '–' }} · 낙찰일 <span class="num">{{ (webHead.won || '–').replace(/^20(\d\d\.)/, '$1') }}</span></template></span>
           </div>
           <div class="ih-prop">
             <span class="ih-kind">{{ webHead ? webHead.kind : '–' }}</span>
@@ -920,8 +920,8 @@ const toggleSection = (key: string) => {
             <button v-if="hasTable && !editing" type="button" :class="['ih-fold', { up: allCollapsed }]" :aria-label="allCollapsed ? '전체 펼치기' : '전체 접기'" @click="toggleAll"><img :src="chevronDownIcon" alt="" /></button>
             <!-- 카드 아래 띠 — 다른 화면의 사건 카드와 같은 꼴. 낙찰 물건이 없으면 알약은 꺼진 채 그 자리에 -->
             <!-- 맨 아래 띠 — 단계 탭 다섯(시험, 2026-12-10) + 오른쪽 끝 낙찰목록. 탭은 웹이 누름을 받는다(data-act card-step) -->
-            <div class="stg-band"><nav class="stg-tabs" aria-label="단계"><button v-for="st in STG_STEPS" :key="st[0]" type="button" :class="{ on: st[0] === 'postwin' }" data-act="card-step" :data-id="picked ? picked.id : ''" :data-v="st[0]" :title="st[2] !== st[1] ? st[2] : undefined">{{ st[1] }}<i v-if="st[0] === 'field' && picked && (picked.status === '임장예정' || picked.status === '임장완료')" :class="['stg-dot', { done: picked.status === '임장완료' }]" /></button></nav>
-              <span class="pw-pickanchor"><button type="button" :class="['ih-pdf', 'pw-pickbtn', { off: !pickList.length }]" @click.stop="togglePickList">물건 <i class="pw-x">×</i><span class="cnt">{{ pickList.length }}</span> <img :src="chevronDownIcon" :class="['pw-obj-chev', { up: pickOpen }]" alt="" /></button></span>
+            <div class="stg-band"><nav class="stg-tabs t6" aria-label="단계"><button v-for="st in STG_STEPS" :key="st[0]" type="button" :class="{ on: st[0] === 'postwin' }" data-act="card-step" :data-id="picked ? picked.id : ''" :data-v="st[0]" :title="st[2] !== st[1] ? st[2] : undefined">{{ st[1] }}<i v-if="st[0] === 'field' && picked && (picked.status === '임장예정' || picked.status === '임장완료')" :class="['stg-dot', { done: picked.status === '임장완료' }]" /></button></nav>
+              <span class="pw-pickanchor"><button type="button" :class="['ih-pdf', 'pw-pickbtn', { off: !pickList.length, pulse: !picked && pickList.length }]" @click.stop="togglePickList">물건 <i class="pw-x">×</i><span class="cnt">{{ pickList.length }}</span> <img :src="chevronDownIcon" :class="['pw-obj-chev', { up: pickOpen }]" alt="" /></button></span>
             </div>
           </div>
         </div>
