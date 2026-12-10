@@ -1759,7 +1759,7 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-conc { padding: 16px; display: grid; gap: 10px; }
 .sx-conc-h { display: flex; align-items: baseline; gap: 8px; } .sx-conc-h b { font-size: 16px; font-weight: 800; } .sx-conc-h small { font-size: 13px; color: #6b7280; }
 .sx-conc-pick { margin-left: auto; font-size: 16px; font-weight: 800; color: #2b6df3; } .sx-conc-pick.bad { color: #e03131; }
-.sx-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sx-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .sx-three.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .sx-est { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
 .sx-est.main { border-color: #2b6df3; background: #eef4ff; }
 .sx-est .k { font-size: 12px; color: #6b7280; } .sx-est.main .k { color: #2b6df3; font-weight: 700; }
@@ -10235,7 +10235,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   /* 검색리스트 — 칸 이름을 누르면 그 칸으로 정렬(다시 누르면 반대로) */
   /* 2026-12-10 시안 '매각사례 표 다시 짜기' — 비교 조건 / 가격 / 낙찰가율(무엇 대비) / 경쟁. 예전 칸 값(감정가 · 최저가 · 평당가 · 건축연월 · 유찰 · 주소)은 칸 안 작은 둘째 줄로 남긴다 */
   const SX_COLS = [['사건 · 건물', '사건번호'], ['매각일', '매각일'], ['전용 · 층', '전용면적'], ['연식', '년차'], ['엘베', '엘베'], ['거리', '거리'],
-    ['공시가', '공시가'], ['낙찰가', '매각가'], ['공시가 대비', '공시가율'], ['최저가 대비', '최저가율'], ['감정가 대비', '매각가율'], ['응찰', '응찰자수']];
+    ['공시가', '공시가'], ['낙찰가', '매각가'], ['기준점 대비', '공시가율'], ['최저가 대비', '최저가율'], ['감정가 대비', '매각가율'], ['응찰', '응찰자수']];
   const SX_GRP = [['', 1], ['', 1], ['비교 조건', 5], ['가격', 2], ['낙찰가율 — 무엇 대비', 3, 'key'], ['경쟁', 1]];   /* 제외 · 사건 칸 위는 빈칸 */
   /* 칸 폭 — 고정(제외 · 사건번호 … 층), 주소만 남는 폭을 다 쓴다. 표가 상자보다 넓어져 가로로 밀리지 않게(주소는 넘치면 …) */
   const SX_COL_W = [36, 0, 74, 82, 70, 56, 58, 98, 104, 88, 88, 88, 50];
@@ -10255,7 +10255,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   /* 사례 공시가(이미 쓰는 공동주택가격 조회 — 물건현황과 같은 lookupAddress, 올해 값) · 공시가 대비 · 최저가 대비 */
   const SXP = new Map(); let sxPubQ = []; let sxPubRun = 0; let sxPubT = 0;
   const sxPubOf = (r) => { const v = SXP.get(sxRowKey(r)); return v && v !== 'busy' ? v : null; };
-  const sxPubRate = (r) => { const p = sxPubOf(r); const w = Number(r['매각가']); return p && p.price > 0 && w > 0 ? w / p.price : 0; };
+  const sxPubRate = (r) => { const p = sxPubOf(r); const w = Number(r['매각가']); return p && p.price > 0 && w > 0 ? w / p.price : 0; };   /* 낙찰가 ÷ 공시가 */
+  const sxHugRate = (r) => sxPubRate(r) / 1.26;   /* 낙찰가 ÷ 기준점(공시가 × 126%) — 표 '기준점 대비' 칸 */
   const sxMinRate = (r) => { const m = Number(r['최저가']); const w = Number(r['매각가']); return m > 0 && w > 0 ? w / m : 0; };
   const sxRound = (r) => (Number(r['유찰회수']) || 0) + 1;   /* 차수 = 유찰 + 1 */
   const sxPubSoon = () => { clearTimeout(sxPubT); sxPubT = setTimeout(() => { try { sxPaintList(); sxConcPaint(); } catch (e) { /* 그만 */ } }, 300); };
@@ -10291,7 +10292,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       + `<td class="num">${agDate(r['매각일'])}</td><td class="num">${two(area, fl)}</td><td class="num">${two(age, built)}</td>${sxElevCell(full)}${sxDistCell(full)}`
       + `<td class="num">${k === 'busy' ? '<span class="dim">조회 중</span>' : pub ? agWon(pub) : '-'}</td>`
       + `<td class="num">${two(Number(r['매각가']) > 0 ? agWon(r['매각가']) : '-', pp ? `평당 ${Math.round(pp / 1e4).toLocaleString('ko-KR')}만` : '')}</td>`
-      + `<td class="num sx-key">${sxPct1(pr)}</td><td class="num">${two(sxPct1(mr), `${sxRound(r)}차${Number(r['최저가']) > 0 ? ` · ${sxShortWon(Number(r['최저가']))}` : ''}`)}</td><td class="num">${two(sxPct1(ar), Number(r['감정가']) > 0 ? `감정 ${sxShortWon(Number(r['감정가']))}` : '')}</td>`
+      + `<td class="num sx-key">${sxPct1(pr / 1.26)}</td><td class="num">${two(sxPct1(mr), `${sxRound(r)}차${Number(r['최저가']) > 0 ? ` · ${sxShortWon(Number(r['최저가']))}` : ''}`)}</td><td class="num">${two(sxPct1(ar), Number(r['감정가']) > 0 ? `감정 ${sxShortWon(Number(r['감정가']))}` : '')}</td>`
       + `<td class="num">${Number(r['응찰자수']) > 0 ? `${Math.round(Number(r['응찰자수']))}명` : '-'}</td></tr>`;
   }
   /* 표 주소 — 시도 · 시군구는 빼고 동(읍면)부터. 동을 못 찾으면 앞의 시도 · 시군구 낱말만 덜어 낸다 */
@@ -10353,7 +10354,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     return `<tr class="me"><td class="ck-td"><span class="sx-pin" title="선정물건"><svg class="me-pin" viewBox="0 0 24 24" width="22" height="22" aria-label="선정물건"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" fill="#e03131" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg></span></td>`
       + `<td class="l sx-case" data-tip="${esc(full)}" data-tip-pos="right"><span class="cno num">${esc(it.caseNo)}</span><small class="s">${addr || '-'}</small></td>`
       + `<td class="num">${it.date ? agDate(it.date) : '-'}</td><td class="num">${two(m2 > 0 ? `${(m2 / 3.305785).toFixed(1)}평` : '-', fl)}</td><td class="num">${two(age, built)}</td>${sxElevCell(it.addr)}<td class="num">-</td>`
-      + `<td class="num">${c && c.myPub ? agWon(c.myPub) : '-'}</td><td class="num sx-key">${c && c.e1 ? agWon(c.e1) : '-'}</td><td class="num sx-key">${c && c.e1 ? '126.0%' : '-'}</td>`
+      + `<td class="num">${c && c.myPub ? agWon(c.myPub) : '-'}</td><td class="num sx-key">${c && c.e1 ? agWon(c.e1) : '-'}</td><td class="num sx-key">${c && c.hugAvg ? sxPct1(c.hugAvg) : '-'}</td>`
       + `<td class="num dim">${two(c && c.myRound ? `${c.myRound}차` : '-', it.min > 0 ? `최저 ${sxShortWon(it.min)}` : '')}</td><td class="num dim">${it.apr > 0 ? `감정 ${sxShortWon(it.apr)}` : '-'}</td><td class="num">-</td></tr>`;
   }
   function sxListHtml(rows) {
@@ -10720,14 +10721,17 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const p3 = live.map((r) => Number(r['매각가율'])).filter((v) => v > 0);
     const myPub = sxMyPub(me); const myMin = Number(me.min) || 0; const myApr = sxParseWon(SX.my) || Number(me.apr) || 0;
     const m1 = med(p1); const m2 = med(p2); const m3 = med(p3);
-    const SX_HUG = 1.26;   /* ① 공시가 × 126%(허그 기준, 2026-12-10 사용자 '일단 1번에') — 사례 공시가 대비 중앙값은 옆에 비교로 */
-    const e1 = myPub > 0 ? Math.round(myPub * SX_HUG) : null; const e2 = myMin > 0 && m2 ? Math.round(myMin * m2) : null; const e3 = myApr > 0 && m3 ? Math.round(myApr * m3) : null;
+    /* 영상 방법(2026-12-10 사용자) — ① 기준점 = 공시가 × 126%, ② 입찰가 = 내 기준점 × 사례마다 '낙찰가 ÷ 그 집 기준점'의 평균. 최저가 · 감정가 기준은 뺐다(나중에 다시 의논) */
+    const SX_HUG = 1.26;
+    const hugR = p1.map((v) => v / SX_HUG); const hugAvg = avg(hugR);
+    const pt = myPub > 0 ? Math.round(myPub * SX_HUG) : null;   /* ① 기준점 */
+    const e1 = pt && hugAvg ? Math.round(pt * hugAvg) : null;   /* ② 입찰가 */ const e2 = myMin > 0 && m2 ? Math.round(myMin * m2) : null; const e3 = myApr > 0 && m3 ? Math.round(myApr * m3) : null;
     const es = [e1, e2, e3].filter((v) => v > 0); const spread = es.length >= 2 ? (Math.max(...es) - Math.min(...es)) / Math.min(...es) : null;
     const mb = sxMbCalc(); const cap = mb ? sxRoiCap({ s: mb.s, mg: mb.mg, rp: mb.rp }) : null;
-    const base = e1 || e2 || e3 || null;
+    const base = e1 || null;
     const bids = live.map((r) => Number(r['응찰자수'])).filter((v) => v > 0); const bidsR = live.filter((r) => myRound && sxRound(r) === myRound).map((r) => Number(r['응찰자수'])).filter((v) => v > 0);
     const busy = live.some((r) => SXP.get(sxRowKey(r)) === 'busy');
-    return { myPub, myMin, myApr, myRound, m1, a1: avg(p1), n1: p1.length, m2, n2: p2.length, m3, n3: p3.length, e1, e2, e3, spread, cap, base, sale: mb ? sxParseWon(mb.s.sale) : 0, bidMed: med(bids), bidMedR: med(bidsR), busy, n: live.length };
+    return { pt, hugAvg, myPub, myMin, myApr, myRound, m1, a1: avg(p1), n1: p1.length, m2, n2: p2.length, m3, n3: p3.length, e1, e2, e3, spread, cap, base, sale: mb ? sxParseWon(mb.s.sale) : 0, bidMed: med(bids), bidMedR: med(bidsR), busy, n: live.length };
   }
   function sxConcHtml() {
     const c = sxConcCalc(); const me = sxMe();
@@ -10735,7 +10739,6 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (!c) return '';
     const pct = (v) => (v ? `${(v * 100).toFixed(1)}%` : '-'); const w = (v) => (v > 0 ? `${sxShortWon(v)}` : '-');
     const est = (cls, k, f, v, n) => `<div class="sx-est ${cls}"><span class="k">${k}</span><span class="f num">${f}</span><span class="v num">${v ? `${Math.round(v).toLocaleString('ko-KR')}원` : '-'}</span><span class="n num">${n}</span></div>`;
-    const ag = c.spread == null ? '' : c.spread <= 0.05 ? `<span class="sx-agree ok">세 값 차이 ${(c.spread * 100).toFixed(1)}%</span><span>서로 맞아떨어짐</span>` : `<span class="sx-agree warn">세 값 차이 ${(c.spread * 100).toFixed(1)}%</span><span>기준마다 다름 · 사례 확인</span>`;
     const over = !!(c.base && c.sale > 0 && (c.cap == null || c.base > c.cap));   /* 시장값이 40% 상한을 넘으면 — 그 값에 사면 수익이 안 남는다(시안 '넘기기') */
     const pick = over ? null : c.base;
     const capRow = !(c.sale > 0) ? '<span class="k">예상 매도가(급매가)를 아래 상세계산에 적으면 수익률 40% 최고 입찰가를 계산합니다</span>'
@@ -10743,10 +10746,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       : `<span class="k">예상 매도가 <b>${w(c.sale)}</b> − 필요경비 · 세금 → 투자금 대비 수익률 40%</span><span class="r"><span class="k">수익률 40% 최고 입찰가 </span><b class="num">${Math.round(c.cap).toLocaleString('ko-KR')}원</b></span>`
         + (c.base ? `<span class="r ${c.base > c.cap ? 'bad' : ''}"><span class="k">${c.base > c.cap ? '넘음 ' : '여유 '}</span><b class="num">${sxShortWon(Math.abs(c.cap - c.base))}</b></span>` : '');
     return `<div class="sx-conc-h"><b>입찰가 결론</b><small>사례 ${c.n.toLocaleString('ko-KR')}건${c.busy ? ' · 공시가 받는 중' : ''}</small>${over ? '<span class="sx-conc-pick bad">수익 안 남음 — 넘기기</span>' : pick ? `<span class="sx-conc-pick num">입찰가 ${Math.round(pick).toLocaleString('ko-KR')}원</span>` : ''}</div>`
-      + `<div class="sx-three">${est('main', '① 공시가 기준 · 주 기준', `내 공시가 <b>${w(c.myPub)}</b> × <b>126%</b>`, c.e1, c.n1 ? `사례 중앙값 ${pct(c.m1)} · 평균 ${pct(c.a1)} · ${c.n1}건` : (c.myPub ? '공시가 있는 사례 없음' : '내 물건 공시가 없음'))}`
-      + `${est('', `② 최저가 기준 · ${c.myRound ? `같은 ${c.myRound}차만` : '전체'}`, `내 최저가 <b>${w(c.myMin)}</b> × 중앙값 <b>${pct(c.m2)}</b>`, c.e2, `${c.n2}건`)}`
-      + `${est('', '③ 감정가 기준 · 참고', `내 감정가 <b>${w(c.myApr)}</b> × 중앙값 <b>${pct(c.m3)}</b>`, c.e3, `${c.n3}건`)}</div>`
-      + (ag ? `<div class="sx-agree-r">${ag}</div>` : '')
+      + `<div class="sx-three two">${est('', '① 기준점', `내 공시가 <b>${w(c.myPub)}</b> × <b>126%</b>`, c.pt, c.myPub ? '' : '내 물건 공시가 없음')}`
+      + `${est('main', '② 입찰가', `기준점 × 사례 기준점 대비 평균 <b>${pct(c.hugAvg)}</b>`, c.e1, c.n1 ? `사례 ${c.n1}건 · 사례마다 낙찰가 ÷ (그 집 공시가 × 126%)` : '공시가 있는 사례 없음')}</div>`
       + `<div class="sx-cap">${capRow}</div>`
       + `<div class="sx-conc-f num">${c.bidMed ? `<span>응찰 중앙값 ${c.bidMed.toFixed(1).replace(/\.0$/, '')}명${c.bidMedR && c.myRound ? `(${c.myRound}차 ${c.bidMedR.toFixed(1).replace(/\.0$/, '')}명)` : ''}</span>` : ''}</div>`;
   }
