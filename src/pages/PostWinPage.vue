@@ -109,7 +109,10 @@ watch(() => auth.uid, (uid) => {
   void loanBook.load(uid); void evictBook.load(uid);
 });
 /** 낙찰목록 — 낙찰 단계 물건만. 매도한 물건은 자금관리 '매도목록'(세금 · 정산)에서 본다 */
+const webEmbed = inject<boolean>('webEmbed', false);
 const ownedAuctions = computed(() => store.auctions.filter((a) => bidStageOf(a) === '낙찰'));
+/** 웹 사건 카드에서 고르는 목록 — 내 물건 전체(낙찰 전 물건도 골라 낙찰일을 적는다). 낙찰목록은 자금관리에만(2026-12-10 사용자) */
+const pickList = computed(() => (webEmbed ? store.auctions.filter((a) => !a.hidden && !a.archived && !a.id.startsWith('onbid-')) : ownedAuctions.value));
 const pickedId = ref(String(route.query.item ?? ''));
 /** 고른 물건이 사라지거나 아직 안 골랐으면 첫 물건을 든다 */
 watch(ownedAuctions, (list) => {
@@ -127,11 +130,17 @@ watch(picked, (a) => { wonInput.value = a ? String(a.wonDate || (a as { eventDat
 const wonChanged = computed(() => !!picked.value && wonInput.value !== String(picked.value.wonDate || '').slice(0, 10));
 const wonSaving = ref(false);
 const unwonAsk = ref(false);
+/** 날짜 칸 — 달력 아이콘만이 아니라 칸 어디를 눌러도 달력이 열린다(2026-12-10 사용자) */
+const openPicker = (e: MouseEvent) => {
+  const inp = (e.currentTarget as HTMLElement).querySelector('input') as (HTMLInputElement & { showPicker?: () => void }) | null;
+  if (!inp) return;
+  try { inp.showPicker?.(); } catch { inp.focus(); }
+};
 watch(picked, () => { unwonAsk.value = false; });
 const unWon = async () => {
   const a = picked.value; if (!a) return;
   wonSaving.value = true;
-  try { await store.saveAuction({ ...a, status: '손품', bidStatus: '', wonDate: '', sellDate: '' }, { where: '낙찰이후', note: '낙찰 풀기' }); unwonAsk.value = false; pendId.value = ''; }
+  try { await store.saveAuction({ ...a, status: '손품', bidStatus: '', wonDate: '', sellDate: '' }, { where: '낙찰이후', note: '낙찰 풀기' }); unwonAsk.value = false; pendId.value = a.id; }   // 풀어도 그 물건 카드는 그대로(낙찰일만 다시 적을 수 있게, 2026-12-10 사용자)
   finally { wonSaving.value = false; }
 };
 const saveWon = async () => {
@@ -143,7 +152,8 @@ const saveWon = async () => {
 /** 고른 물건은 카드로 보이고, 누르면 목록이 펼쳐진다 */
 const pickOpen = ref(false);
 const pickAuction = (id: string) => {
-  pickedId.value = id; pendId.value = '';
+  if (ownedAuctions.value.some((a) => a.id === id)) { pickedId.value = id; pendId.value = ''; } else { pendId.value = id; }
+  pickOpen.value = false; return;
   pickOpen.value = false;
 };
 /** 고른 물건도 주소에 적어 둔다 */
@@ -159,7 +169,6 @@ const telHref = (phone: string) => {
 };
 /** '2025-10-17' → '25. 10. 17' (자금관리 카드와 같은 꼴) */
 /** 웹 — 선정목록 물건상세의 고정 카드(경매 사건번호 · 법원 · 날짜 / 종류 · 매각구분 · 면적 / 주소)와 같은 꼴로 낙찰 물건을 보인다 */
-const webEmbed = inject<boolean>('webEmbed', false);
 // 웹 — 예전 가이드 › 낙찰당일 주소는 가이드 첫 장(매각불허가)으로
 if (webEmbed) watch(activeTab, (t) => { if (t === 'gwin') activeTab.value = 'gdeny'; }, { immediate: true });
 /** 사건 카드 — 주소 시 · 도 줄임(웹 shortSido 와 같은 표) · 단계 탭 다섯 */
@@ -573,9 +582,9 @@ const toast = (text: string, tone: 'info' | 'success' | 'error' = 'success') => 
 };
 /** 낙찰목록 — 펼칠 물건이 없으면 빈 상자를 열지 않고 까닭을 알린다 */
 const togglePickList = () => {
-  if (ownedAuctions.value.length === 0) {
+  if (pickList.value.length === 0) {
     pickOpen.value = false;
-    toast('낙찰 물건이 없습니다', 'info');
+    toast(webEmbed ? '물건이 없습니다' : '낙찰 물건이 없습니다', 'info');
     return;
   }
   pickOpen.value = !pickOpen.value;
@@ -912,7 +921,7 @@ const toggleSection = (key: string) => {
             <!-- 카드 아래 띠 — 다른 화면의 사건 카드와 같은 꼴. 낙찰 물건이 없으면 알약은 꺼진 채 그 자리에 -->
             <!-- 맨 아래 띠 — 단계 탭 다섯(시험, 2026-12-10) + 오른쪽 끝 낙찰목록. 탭은 웹이 누름을 받는다(data-act card-step) -->
             <div class="stg-band"><nav class="stg-tabs" aria-label="단계"><button v-for="st in STG_STEPS" :key="st[0]" type="button" :class="{ on: st[0] === 'postwin' }" data-act="card-step" :data-id="picked ? picked.id : ''" :data-v="st[0]">{{ st[1] }}<i v-if="st[0] === 'field' && picked && (picked.status === '임장예정' || picked.status === '임장완료')" :class="['stg-dot', { done: picked.status === '임장완료' }]" /></button></nav>
-              <span class="pw-pickanchor"><button type="button" :class="['ih-pdf', 'pw-pickbtn', { off: !ownedAuctions.length }]" @click.stop="togglePickList">낙찰 <i class="pw-x">×</i><span class="cnt">{{ ownedAuctions.length }}</span> <img :src="chevronDownIcon" :class="['pw-obj-chev', { up: pickOpen }]" alt="" /></button></span>
+              <span class="pw-pickanchor"><button type="button" :class="['ih-pdf', 'pw-pickbtn', { off: !pickList.length }]" @click.stop="togglePickList">물건 <i class="pw-x">×</i><span class="cnt">{{ pickList.length }}</span> <img :src="chevronDownIcon" :class="['pw-obj-chev', { up: pickOpen }]" alt="" /></button></span>
             </div>
           </div>
         </div>
@@ -923,12 +932,12 @@ const toggleSection = (key: string) => {
       <!-- 낙찰 전 물건 — 낙찰일을 적으면 낙찰로(낙찰 버튼 대신, 2026-12-10). 기본값은 매각기일 -->
       <div v-if="webEmbed && notWon && picked" class="pw-wonset">
         <b>아직 낙찰 전 물건</b><span>낙찰일을 적으면 낙찰로 바뀌고 진행절차가 시작됩니다</span>
-        <label>낙찰일 <input v-model="wonInput" type="date" /></label>
-        <button type="button" :disabled="wonSaving || !wonInput" @click="saveWon">{{ wonSaving ? '저장 중' : '낙찰로 저장' }}</button>
+        <label class="pw-datebox" @click="openPicker">낙찰일 <input v-model="wonInput" type="date" /></label>
+        <button type="button" :disabled="wonSaving || !wonInput" @click="saveWon">{{ wonSaving ? '저장 중' : '낙찰일 저장' }}</button>
       </div>
       <!-- 낙찰된 물건 — 낙찰일은 언제든 고친다(2026-12-10 사용자 '입력 후에 변경할 수 있게') -->
       <div v-else-if="webEmbed && picked" class="pw-wonset done">
-        <b>낙찰일</b><label><input v-model="wonInput" type="date" /></label><span>바꾸면 진행절차 날짜가 다시 잡힙니다</span>
+        <b>낙찰일</b><label class="pw-datebox" @click="openPicker"><input v-model="wonInput" type="date" /></label><span>바꾸면 진행절차 날짜가 다시 잡힙니다</span>
         <button type="button" :disabled="wonSaving || !wonInput || !wonChanged" @click="saveWon">{{ wonSaving ? '저장 중' : wonChanged ? '저장하기' : '저장됨' }}</button>
         <!-- 낙찰 풀기 — 카드 알약 대신 여기(2026-12-10 사용자). 한 번 더 묻는다 -->
         <template v-if="!unwonAsk"><button type="button" class="ghost" :disabled="wonSaving" @click="unwonAsk = true">낙찰 풀기</button></template>
@@ -977,13 +986,13 @@ const toggleSection = (key: string) => {
         </div>
 
         <!-- 웹은 고정 카드의 낙찰목록 단추 바로 아래에 펼친다 -->
-        <Teleport v-if="pickOpen && ownedAuctions.length" defer to=".pw-pickanchor" :disabled="!webEmbed">
+        <Teleport v-if="pickOpen && pickList.length" defer to=".pw-pickanchor" :disabled="!webEmbed">
           <div class="pw-objveil" @click="pickOpen = false" />
           <div class="pw-objlist">
             <article
-              v-for="a in ownedAuctions"
+              v-for="a in pickList"
               :key="a.id"
-              :class="['pw-obj', 'row', { on: a.id === pickedId }]"
+              :class="['pw-obj', 'row', { on: a.id === (picked ? picked.id : pickedId) }]"
               @click="pickAuction(a.id)"
             >
               <p class="top">

@@ -1941,6 +1941,8 @@ html.embed-on { --gnb-h: 0px; } html.embed-on :is(.gnb, .g-mega, #gMega, .h1-doc
 .stg-tabs > button + button::before { content: "›"; position: absolute; left: -2px; top: 50%; transform: translateY(-55%); font-size: 12px; font-weight: 400; color: #c4c9d2; pointer-events: none; }   /* 단계 사이 작은 화살표 — 머리 메뉴처럼 흐름 */
 .stg-dot { display: inline-block; width: 6px; height: 6px; margin-left: 3px; border-radius: 50%; background: #2b6df3; vertical-align: 2px; } .stg-dot.done { background: #15803d; }
 .stg-pill.won.on { border-color: #15803d; background: #e8f7ee; color: #15803d; }
+.l1x-l .card.l1c .c-addr > .stg-mark { order: 4; margin-left: auto; padding-left: 8px; flex: none; font-size: 12px; font-weight: 700; } .stg-mark.plan { color: #2b6df3; } .stg-mark.done { color: #15803d; } .stg-mark.won { color: #15803d; font-weight: 800; }
+.pw-wonset .pw-datebox { cursor: pointer; } .pw-wonset .pw-datebox input { cursor: pointer; min-width: 150px; } .pw-wonset .pw-datebox input::-webkit-calendar-picker-indicator { cursor: pointer; }
 .pw-wonset { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; padding: 12px 14px; border: 1px solid #f2c46d; border-radius: 12px; background: #fff8e6; font-size: 13px; color: #6b4e00; }
 .pw-wonset > b { font-size: 14px; color: #111827; } .pw-wonset button.ghost { margin-left: 0; background: #fff; color: #374151; border: 1px solid #d5dbe6; font-weight: 600; } .pw-wonset button.ghost.red { color: #dc2626; border-color: #f3c4c4; } .pw-wonset .ask { color: #dc2626; }
 .pw-wonset.done > button:not(.ghost) { margin-left: auto; } .pw-wonset.done { border-color: #e3e8f0; background: #f6f8fb; color: #6b7280; } .pw-wonset.done button:disabled { background: #e5e7eb; color: #6b7280; opacity: 1; }   /* 낙찰일 고치기 — 저장 단추는 파랑 '저장하기' / 회색 '저장됨' */ .pw-wonset label { display: inline-flex; align-items: center; gap: 6px; color: #374151; } .pw-wonset input { height: 32px; padding: 0 8px; border: 1px solid #d5dbe6; border-radius: 6px; font: inherit; }
@@ -7131,6 +7133,11 @@ span.cal-day.has { cursor: help; }
   /* 주소 시 · 도 줄임 — 사건 카드 한 줄에(법원 이름과 겹쳐 길기만 했다, 2026-12-10). 주소 복사는 전체 그대로 */
   const SIDO_SHORT = [['서울특별시', '서울'], ['부산광역시', '부산'], ['대구광역시', '대구'], ['인천광역시', '인천'], ['광주광역시', '광주'], ['대전광역시', '대전'], ['울산광역시', '울산'], ['세종특별자치시', '세종'], ['경기도', '경기'], ['강원특별자치도', '강원'], ['강원도', '강원'], ['충청북도', '충북'], ['충청남도', '충남'], ['전북특별자치도', '전북'], ['전라북도', '전북'], ['전라남도', '전남'], ['경상북도', '경북'], ['경상남도', '경남'], ['제주특별자치도', '제주']];
   const shortSido = (addr) => { const t = String(addr || ''); const hit = SIDO_SHORT.find(([a]) => t.startsWith(a)); return hit ? hit[1] + t.slice(hit[0].length) : t; };
+  /* 목록 카드 상태 글씨 — 누르지 않는 표시(임장예정 파랑 · 임장완료 초록 · 낙찰 초록 굵게). 바꾸는 곳은 임장경로 ＋ · 낙찰이후 낙찰일(2026-12-10 사용자 B안) */
+  function stgMarkHtml(it) {
+    const t = stgWon(it) ? ['won', '낙찰'] : it.status === '임장완료' ? ['done', '임장완료'] : it.status === '임장예정' ? ['plan', '임장예정'] : null;
+    return t ? `<span class="stg-mark ${t[0]}">${t[1]}</span>` : '';
+  }
   function stgPillsHtml(it, tripOnly = false) {   /* tripOnly — 목록 카드는 임장예정만(낙찰 켜고 끄기는 사건 카드에서, 2026-12-10 사용자) */
     const won = stgWon(it); const done = it.status === '임장완료'; const plan = it.status === '임장예정';
     const trip = `<button type="button" class="stg-pill trip ${done ? 'done' : plan ? 'on' : ''}" data-act="stg-trip" data-id="${it.id}" aria-pressed="${plan || done}"${won ? ' disabled' : ''}${tip(won ? '낙찰된 물건' : done ? '누르면 임장예정으로' : plan ? '누르면 임장경로에서 빼기' : '누르면 임장경로에 추가', 'left')}>${done ? '임장완료' : '임장예정'}</button>`;
@@ -7393,7 +7400,7 @@ span.cal-day.has { cursor: help; }
     const keepL = (root.querySelector('.l1x-ls') || {}).scrollTop || 0; const keepM = (root.querySelector('.l1x-mb') || {}).scrollTop || 0; const same = root.dataset.l1 === (it ? it.id : '');
     const card = (x) => { const full = areaHtml(x); const h = mainCardHtml(x).replace('<article class="card ', `<article class="card l1c${it && x.id === it.id ? ' l1on' : ''} `); const h2 = full ? h.replace(full, '') : h;   /* 면적 줄은 뺀다(사용자) — 가운데 정보요약에 있다 */
       /* 단계(손품조사 ~ 매도)는 아홉 칸 대신 펼침 하나 — 목록 보기의 단계 단추와 같은 것(누르면 같은 메뉴) */
-      return h2.replace(phasesHtml(x), stgBandHtml(x, 'list')).replace(addrHtml(x), addrHtml({ ...x, addr: shortSido(x.addr) })).replace('</h3></div>', `${stgPillsHtml(x, true)}</h3></div>`); };   /* 목록 카드 — 주소 시 · 도 줄이고 알약은 주소 줄 오른쪽(띠 줄은 뺐다, 2026-12-10 사용자) */   /* 아홉 칸 단계 줄 대신 띠(임장예정 · 낙찰 표시) */   /* 단계 줄도 뺀다(사용자) — 단계 바꾸기는 예전 물건카드 · 물건 화면에서 */
+      return h2.replace(phasesHtml(x), stgBandHtml(x, 'list')).replace(addrHtml(x), addrHtml({ ...x, addr: shortSido(x.addr) })).replace('</h3></div>', `${stgMarkHtml(x)}</h3></div>`); };   /* 목록 카드 — 주소 시 · 도 줄이고 알약은 주소 줄 오른쪽(띠 줄은 뺐다, 2026-12-10 사용자) */   /* 아홉 칸 단계 줄 대신 띠(임장예정 · 낙찰 표시) */   /* 단계 줄도 뺀다(사용자) — 단계 바꾸기는 예전 물건카드 · 물건 화면에서 */
     if (L1.host && L1.host.parentNode) L1.host.remove();   /* 지도는 다시 만들지 않고 옮겨 붙인다 */
     root.innerHTML = `<div class="l1x${open ? '' : ' l1-closed'}">
       <aside class="l1x-l" aria-label="카드 목록"><div class="l1x-ls">${list.map(card).join('')}</div></aside>
