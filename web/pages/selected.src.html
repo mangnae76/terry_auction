@@ -10776,12 +10776,12 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const cap = c.sale > 0 ? c.cap : undefined;
     const vsCap = (v) => (cap === undefined || !v ? '' : cap == null || v > cap ? '<em class="bad">수익률 40% 넘음 — 넘기기</em>' : `<em class="ok">수익률 40%까지 ${sxShortWon(cap - v)} 여유</em>`);
     const w2 = (v) => w(v).replace(/원$/, '');
-    const arm = (t, win, pub, r, e) => `<div class="sx-nc-arm"><span class="t">${t}</span><span class="f num">낙찰가 <b>${w2(win)}</b> ÷ 공시가 <b>${w2(pub)}</b></span><span class="f num"><b class="r">= ${pct(r)}</b> × 내 공시가 <b>${w2(c.myPub)}</b> =</span><span class="v num">${won(e)}</span>${vsCap(e)}</div>`;   /* 식을 두 줄로 — 상자 폭에서 잘리지 않게 */
+    const arm = (t, win, pub, r, e) => `<div class="sx-nc-arm"><span class="t">${t}</span><span class="f num">낙찰가 <b>${w2(win)}</b> ÷ 공시가 <b>${w2(pub)}</b></span><span class="f num"><b class="r">= ${pct(r)}</b> × 내 공시가 <b>${w2(c.myPub)}</b> =</span><span class="v num">${won(e)}</span></div>`;   /* 식을 두 줄로 — 상자 폭에서 잘리지 않게 */
     return `<div class="sx-nc">`
       + `<div class="sx-nc-pt"><span class="t">① 기준점</span><span class="f num">내 공시가 <b>${w(c.myPub)}</b> × 126%</span><span class="v num">${won(c.pt)}</span></div>`
       + arm('② · ③ 평균', c.winAvg, c.pubAvg, c.a1r, c.e1r)
       + arm('② · ③ 중앙값', c.winMed, c.pubMed, c.m1r, c.e1m)
-      + `</div><div class="sx-nc-foot num">${c.n1 ? `매각사례 총 ${c.n1}건 · 동일지번 ${c.nSame}건 포함` : '공시가 있는 사례 없음'}${c.busy ? ' · 공시가 받는 중' : ''}${cap === undefined ? ' · 아래 상세계산에 예상 매도가를 적으면 수익률 40% 최고 입찰가와 견줍니다' : cap == null ? ' · 이 매도가로는 수익률 40% 불가' : ` · 수익률 40% 최고 입찰가 ${won(cap)}`}</div>`;
+      + `</div><div class="sx-nc-foot num">${c.n1 ? `매각사례 총 ${c.n1}건 · 동일지번 ${c.nSame}건 포함` : '공시가 있는 사례 없음'}${c.busy ? ' · 공시가 받는 중' : ''}</div>`;   /* 수익률 40% 넘음 · 넘기기 글은 뺐다(2026-12-10 사용자) */
   }
   function sxConcPaint() { const el = $('sxConc'); if (el) { const h = sxConcHtml(); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } } const me = document.querySelector('#sxList tr.me'); if (me && sxMe() && !sxMe().__ref) { const t = document.createElement('tbody'); t.innerHTML = sxMeRowHtml(sxMe(), null); if (t.firstElementChild && me.outerHTML !== t.firstElementChild.outerHTML) me.replaceWith(t.firstElementChild); } }
   /* 동일지번 — 따로 긁지 않는다. 인근 목록에 같은 지번 물건이 이미 들어 있어(거리 0) 소재지의 '동 + 지번'으로 묶어 고른다.
