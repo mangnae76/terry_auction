@@ -14668,6 +14668,12 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
     clearInterval(AIJ.tick); AIJ.tick = AIJ.list.some((x) => x.state === 'running') ? setInterval(aiJobPaint, 1000) : null;
     aiJobPaint();
   });
+  /* 임시 — 윈도우 PC에서만 화면이 안 나오는 원인을 찾으려고, 운영자 계정에 화면 오류를 빨간 알림으로(2026-12-10). 찾으면 뺀다 */
+  { let last = ''; const show = (m) => { try { if (!agIsAdmin()) return; const t = `화면 오류: ${String(m || '').slice(0, 160)}`; if (t === last) return; last = t; console.error('[TA-ERR]', m);
+      let el = document.getElementById('taErrBox'); if (!el) { el = document.createElement('div'); el.id = 'taErrBox'; el.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:99999;max-width:640px;padding:10px 12px;border-radius:8px;background:#b91c1c;color:#fff;font:12px/1.5 sans-serif;white-space:pre-wrap;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer'; el.title = '누르면 닫힘'; el.onclick = () => el.remove(); document.body.appendChild(el); }
+      el.textContent = `${el.textContent ? `${el.textContent}\n` : ''}${t}`;   /* 사라지지 않는 빨간 상자 — 캡처해 보내 주시면 원인을 바로 안다 */ } catch (e) { /* 그만 */ } };
+    window.addEventListener('error', (e) => show(e && e.error && e.error.stack ? e.error.stack.split('\n').slice(0, 2).join(' ') : e && e.message));
+    window.addEventListener('unhandledrejection', (e) => show(e && e.reason && (e.reason.stack ? e.reason.stack.split('\n').slice(0, 2).join(' ') : e.reason.message || e.reason))); }
   window.addEventListener('ta:rights-stage', (e) => { RTS.stage = (e.detail && e.detail.stage) || RTS.stage; const el = $('appDetailMount'); if (el) rtPaint(el); });
   /* 권리분석 › 서류 올리기 칸 — 고르기 · 끌어다 놓기 */
   document.addEventListener('change', (e) => { if (e.target && e.target.id === 'rtFile') { const fs = [...(e.target.files || [])]; e.target.value = ''; if (fs.length) rtUpload(fs); } });
