@@ -10329,13 +10329,13 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     while (sxPubRun < 6 && sxPubQ.length) {   /* 동시 6개(예전 3개) */
       const r = sxPubQ.shift(); const k = sxRowKey(r); sxPubRun += 1; const addr = String(r['소재지'] || ''); const yr = sxSaleYear(r);
       Promise.resolve(T.lookupAddress(addr, { withPrice: true, areaM2: Number(r['전용면적']) || undefined, year: yr || undefined }))
-        .then((h) => { const v = h && h.price && h.price.price ? { price: Number(h.price.price), year: h.price.year || '' } : null; SXP.set(k, v); sxPubKeep(`${addr}|${yr}`, v); })
+        .then((h) => { const v = h && h.price && h.price.price ? { price: Number(h.price.price), year: h.price.year || '' } : null; SXP.set(k, v); if (v) sxPubKeep(`${addr}|${yr}`, v); })   /* 받은 값만 기억 — 실패를 30일 '없음'으로 남겨 계속 빈칸이던 버그(2026-12-10) */
         .catch(() => { SXP.set(k, null); })
         .finally(() => { sxPubRun -= 1; sxPubSoon(); sxPubPump(); });
     }
   }
   const sxPubNeed = (rows) => { (rows || []).forEach((r) => { const k = sxRowKey(r); if (SXP.has(k) || !(Number(r['매각가']) > 0)) return;
-    const st = sxPubStore[`${String(r['소재지'] || '')}|${sxSaleYear(r)}`]; if (st && Date.now() - st.at < SXP_TTL) { SXP.set(k, st.p > 0 ? { price: st.p, year: st.y } : null); return; }   /* 기억해 둔 값 — 바로 */
+    const st = sxPubStore[`${String(r['소재지'] || '')}|${sxSaleYear(r)}`]; if (st && st.p > 0 && Date.now() - st.at < SXP_TTL) { SXP.set(k, { price: st.p, year: st.y }); return; }   /* 기억해 둔 값 — 바로(예전에 남은 '없음'은 무시하고 다시 받는다) */
     SXP.set(k, 'busy'); sxPubQ.push(r); }); sxPubPump(); };
   const sxPct1 = (v) => (v > 0 ? `${(v * 100).toFixed(1)}%` : '-');
   function sxRowHtml(r, lot = '') {
