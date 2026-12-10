@@ -1469,7 +1469,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-stack .h b { font-size: 22px; font-weight: 800; line-height: 1.2; }
 .bpt-stack .h small { color: #6b7280; line-height: 1.5; }
 /* 입찰가별 낙찰확률 — 온도계꼴(2026-11-18 사용자 시안 A). 칸 폭 164(반 82), 칸 가운데 = 눈금 자리 */
-.bpt-qs { --half: 82px; position: relative; height: 48px; margin: 10px 44px 0 var(--half); container-type: inline-size; }   /* 오른쪽은 반 칸만 비우면 돼 44 — 막대가 넓어진다 */
+.bpt-qs { --half: 82px; position: relative; height: 48px; margin: 10px calc((100% - 82px) / 11) 0 var(--half); container-type: inline-size; }   /* 오른쪽 여백 = 눈금 반 칸(막대 폭의 1/10) — 고정 44px 이면 넓은 화면(맥북)에서 끝 칸이 상자 밖으로 튀어나왔다(2026-12-11). (W − 82) / 11 이면 막대 S 의 1/10 과 같다 */
 /* 한 줄 띠(2026-12-10 사용자 '박스가 왜 여러 개로 나눠져') — 칸 폭 = 눈금 한 칸(막대 폭의 1/5)이라 겹치지 않고 이어 붙는다. 금액 위 · % 아래 두 줄, 글자는 띠 폭 따라 12~15px */
 .bpt-q { position: absolute; top: 0; bottom: 0; width: 20%; transform: translateX(-50%); box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #e3e7ee; border-left-width: 0; border-radius: 0; background: #fff; cursor: pointer; }
 .bpt-q:first-child { border-left-width: 1px; border-radius: 8px 0 0 8px; }
@@ -1481,7 +1481,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-tile.key .bpt-q .w { display: grid; justify-items: center; gap: 1px; font-size: clamp(12px, 2.9cqw, 15px); font-weight: 700; line-height: 1.2; color: #1f2937; font-variant-numeric: tabular-nums; white-space: nowrap; }   /* 고른 칸도 크기 · 굵기 그대로 — 색만(딸깍이지 않게) */
 .bpt-tile.key .bpt-q .w small { font-size: 12px; font-weight: 600; color: #6b7280; }
 .bpt-tile.key .bpt-q.on .w, .bpt-tile.key .bpt-q.on .w small { color: #1f5fe0; }
-.bpt-qsl { position: relative; margin: 6px 44px 0 82px; padding-bottom: 22px; }   /* 위 띠와 같은 양옆 */
+.bpt-qsl { position: relative; margin: 6px calc((100% - 82px) / 11) 0 82px; padding-bottom: 22px; }   /* 위 띠와 같은 양옆 */
 .bpt-qsl .bar { position: relative; display: flex; align-items: center; }
 .bpt-qsl .bar .k { position: absolute; right: calc(100% + 10px); top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 4px; line-height: 1; font-size: 12px; font-weight: 700; color: #dc2626; white-space: nowrap; }   /* 낙찰확률 이름 · 과녁 — 빨강(2026-11-19 사용자) */
 .bpt-qsl .bar .k svg { color: #dc2626; }   /* 과녁 아이콘 */   /* 막대와 가로 일직선 */
