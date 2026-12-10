@@ -10737,9 +10737,9 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const ag = c.spread == null ? '' : c.spread <= 0.05 ? `<span class="sx-agree ok">세 값 차이 ${(c.spread * 100).toFixed(1)}%</span><span>서로 맞아떨어짐</span>` : `<span class="sx-agree warn">세 값 차이 ${(c.spread * 100).toFixed(1)}%</span><span>기준마다 다름 · 사례 확인</span>`;
     const over = !!(c.base && c.sale > 0 && (c.cap == null || c.base > c.cap));   /* 시장값이 40% 상한을 넘으면 — 그 값에 사면 수익이 안 남는다(시안 '넘기기') */
     const pick = over ? null : c.base;
-    const capRow = !(c.sale > 0) ? '<span class="k">예상 매도가(급매가)를 아래 상세계산에 적으면 투자금 대비 40% 상한을 계산합니다</span>'
+    const capRow = !(c.sale > 0) ? '<span class="k">예상 매도가(급매가)를 아래 상세계산에 적으면 수익률 40% 최고 입찰가를 계산합니다</span>'
       : c.cap == null ? '<span class="k">이 매도가로는 투자금 대비 40%를 낼 수 없습니다</span><span class="r bad">수익 안 남음 — 넘기기</span>'
-      : `<span class="k">예상 매도가 <b>${w(c.sale)}</b> − 필요경비 · 세금 → 투자금 대비 순이익 40% 남는 상한</span><span class="r"><span class="k">상한 </span><b class="num">${Math.round(c.cap).toLocaleString('ko-KR')}원</b></span>`
+      : `<span class="k">예상 매도가 <b>${w(c.sale)}</b> − 필요경비 · 세금 → 투자금 대비 수익률 40%</span><span class="r"><span class="k">수익률 40% 최고 입찰가 </span><b class="num">${Math.round(c.cap).toLocaleString('ko-KR')}원</b></span>`
         + (c.base ? `<span class="r ${c.base > c.cap ? 'bad' : ''}"><span class="k">${c.base > c.cap ? '넘음 ' : '여유 '}</span><b class="num">${sxShortWon(Math.abs(c.cap - c.base))}</b></span>` : '');
     return `<div class="sx-conc-h"><b>입찰가 결론</b><small>사례 ${c.n.toLocaleString('ko-KR')}건${c.busy ? ' · 공시가 받는 중' : ''}</small>${over ? '<span class="sx-conc-pick bad">수익 안 남음 — 넘기기</span>' : pick ? `<span class="sx-conc-pick num">입찰가 ${Math.round(pick).toLocaleString('ko-KR')}원</span>` : ''}</div>`
       + `<div class="sx-three">${est('main', '① 공시가 기준 · 주 기준', `내 공시가 <b>${w(c.myPub)}</b> × 중앙값 <b>${pct(c.m1)}</b>`, c.e1, c.n1 ? `평균 ${pct(c.a1)} · ${c.n1}건` : (c.myPub ? '공시가 있는 사례 없음' : '내 물건 공시가 없음'))}`
