@@ -10047,14 +10047,23 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     /* 입찰 기준가 = 예상 매도가 − 필요경비(01~09) − 세금 − 목표 순이익(2026-12-04 사용자 '내 매도가에서 빼야'). 가산은 없앰.
        취득세 · 법무비 · 대출 몫 · 세금이 입찰가를 따라 바뀌어, 세후 순이익 = 목표 순이익이 되는 입찰가를 찾는다. 중앙값 기준선(남들이 쓰는 값)은 비교로만 */
     const cc = { s, mg, rp };
-    const mx = sxPfMaxBid(cc);
+    /* 입찰가는 하나 — 내비게이터에서 고른 길(목표 수익 % · 매각사례 평균/중앙값 · 직접)로 정한 값을 상세계산도 쓴다(2026-12-10 사용자 '하나로') */
+    let navBid = null;
+    if (me) {
+      const nv = sxNavGet(me); const sale0 = sxParseWon(s.sale);
+      if (nv.src === 'goal') { if (sale0 > 0) { const m0 = sxPfMaxBid({ ...cc, s: { ...s, goal: String(Math.round(sale0 * nv.pct / 100)) } }); navBid = m0 ? m0.bid : null; } }
+      else if (nv.src === 'manual') navBid = nv.manual || null;
+      else { const k = sxConcCalc(); navBid = k ? (nv.src === 'avg' ? k.e1r : k.e1m) : null; }
+    }
+    const mx = navBid ? { bid: navBid } : sxPfMaxBid(cc);
+    const navSrc = me && navBid ? (() => { const nv = sxNavGet(me); return nv.src === 'goal' ? `목표 수익 ${nv.pct}%` : nv.src === 'avg' ? '매각사례 평균으로' : nv.src === 'med' ? '매각사례 중앙값으로' : '직접 입력'; })() : '';
     const bid = mx ? mx.bid : null;
     const f0 = bid != null ? sxPfCalc(cc, bid) : null;
     const cost = f0 ? f0.sum : 0; const tax = f0 && f0.pl ? Math.max(0, Math.floor(f0.pl.incomeTax)) + Math.max(0, Math.floor(f0.pl.localTax)) : 0;   /* 세금은 원 아래 버림 */
     const sale = sxParseWon(s.sale); const goal = sxParseWon(s.goal);
     /* 장부 마지막 줄은 실제 세후 순이익(= 매도가 − 필요경비 − 세금 − 입찰가) — 목표와 1원 안팎 차이가 날 수 있어 실제 값을 적는다 */
     const afterAct = bid != null ? sale - cost - tax - bid : 0;
-    return { s, area, n: rates.length, med, q1: sxQuant(rates, 0.25), q3: sxQuant(rates, 0.75), appr, base, mg, rp, add: 0, bid, cost, tax, afterAct, sale, goal, act, refDay, sold };
+    return { navSrc, s, area, n: rates.length, med, q1: sxQuant(rates, 0.25), q3: sxQuant(rates, 0.75), appr, base, mg, rp, add: 0, bid, cost, tax, afterAct, sale, goal, act, refDay, sold };
   }
   /* 결과 칸 — 값이 바뀔 때 이 칸만 다시 쓴다(적는 칸 포커스를 잃지 않게) */
   function sxMaxHtml(c) {
@@ -10074,8 +10083,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         + led('', '예상 매도가', '', sxWonEm(c.sale))
         + led('−', '필요경비', '01 ~ 09', sxWonEm(c.bid != null ? c.cost : null))
         + led('−', '세금', '소득세 · 지방세', sxWonEm(c.bid != null ? c.tax : null))
-        + led('−', '세후 순이익', c.goal > 0 ? `목표 ${won(c.goal)}` : '목표 0원 = 본전', sxWonEm(c.bid != null ? c.afterAct : null))
-        + led('=', '입찰 기준가', c.bid == null ? '목표 순이익 불가' : '', sxWonEm(c.bid), 'eq')
+        + led('−', '세후 순이익', c.navSrc || (c.goal > 0 ? `목표 ${won(c.goal)}` : '목표 0원 = 본전'), sxWonEm(c.bid != null ? c.afterAct : null))
+        + led('=', '입찰가', c.bid == null ? '목표 수익 불가' : '', sxWonEm(c.bid), 'eq')
         + `</div>`;
     const cmp = c.base != null && c.bid != null ? `중앙값보다 ${sxShortWon(c.bid - c.base)} ${c.bid >= c.base ? '높음' : '낮음'}` : '';
     const plain = c.bid != null ? `${sxShortWon(c.sale)} 매도, ${sxShortWon(c.goal)} 수익 시 최대 입찰가` : '';
@@ -10783,7 +10792,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const pt = myPub > 0 ? Math.round(myPub * SX_HUG) : null;   /* ① 기준점 */
     const e1 = myPub > 0 && avg(p1) ? Math.round(myPub * avg(p1)) : null;   /* ③ 입찰가 = 내 공시가 × 사례 공시가 대비 평균(영상 그대로) */ const e2 = myMin > 0 && m2 ? Math.round(myMin * m2) : null; const e3 = myApr > 0 && m3 ? Math.round(myApr * m3) : null;
     const es = [e1, e2, e3].filter((v) => v > 0); const spread = es.length >= 2 ? (Math.max(...es) - Math.min(...es)) / Math.min(...es) : null;
-    const mb = sxMbCalc(); const cap = mb ? sxRoiCap({ s: mb.s, mg: mb.mg, rp: mb.rp }) : null;
+    const cap = null;   /* 수익률 40% 상한은 화면에서 뺐다(2026-12-10) */
     const bids = live.map((r) => Number(r['응찰자수'])).filter((v) => v > 0); const bidsR = live.filter((r) => myRound && sxRound(r) === myRound).map((r) => Number(r['응찰자수'])).filter((v) => v > 0);
     const busy = live.some((r) => SXP.get(sxRowKey(r)) === 'busy');
     const meLot = me.__ref ? agLotOf(me.__ref['소재지']) : agLotOf(me.addr);
@@ -10794,7 +10803,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const e1r = myPub > 0 && a1r ? Math.round(myPub * a1r) : null;
     const pubMed = med(withPub.map((r) => sxPubOf(r).price)); const winMed = med(withPub.map((r) => Number(r['매각가'])));   /* ②-2 중앙값 — 낙찰가 중앙값 ÷ 공시가 중앙값(평균 칸과 같은 꼴) */
     const m1r = pubMed > 0 && winMed > 0 ? winMed / pubMed : null; const e1m = myPub > 0 && m1r ? Math.round(myPub * m1r) : null;
-    return { pt, hugAvg, nSame, pubAvg, winAvg, a1r, e1r, pubMed, winMed, m1r, e1m, myPub, myMin, myApr, myRound, m1, a1: avg(p1), n1: p1.length, m2, n2: p2.length, m3, n3: p3.length, e1, e2, e3, spread, cap, base: e1r, sale: mb ? sxParseWon(mb.s.sale) : 0, bidMed: med(bids), bidMedR: med(bidsR), busy, n: live.length };
+    return { pt, hugAvg, nSame, pubAvg, winAvg, a1r, e1r, pubMed, winMed, m1r, e1m, myPub, myMin, myApr, myRound, m1, a1: avg(p1), n1: p1.length, m2, n2: p2.length, m3, n3: p3.length, e1, e2, e3, spread, cap, base: e1r, sale: sxParseWon(sxMbState(me).sale), bidMed: med(bids), bidMedR: med(bidsR), busy, n: live.length };
   }
   /* ===== 목표 수익 내비게이터(2026-12-10 시안 v3) — 입찰가 = A 예상 매도가 − B 총비용(상세계산 필요경비 + 세금) − C 목표 수익(매도가 대비 %).
      입찰가는 목표 수익 % · 매각사례 평균/중앙값 · 직접 입력 중 마지막에 고른 것. 고른 길은 물건마다 이 브라우저에 ===== */
@@ -10802,19 +10811,17 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const sxNavIsApt = (me) => /아파트/.test(String(me && me.__ref ? me.__ref['종류'] : (me && me.type) || ''));
   const sxNavPcts = (me) => (sxNavIsApt(me) ? [5, 7, 10] : [10, 15, 20]);   /* 아파트 5 · 7 · 10(영상) · 빌라 10 · 15 · 20(임시) */
   const sxNavGet = (me) => { let st = {}; try { st = JSON.parse(localStorage.getItem(SXNAV_KEY(me)) || '{}') || {}; } catch (e) { st = {}; } const ps = sxNavPcts(me); return { src: ['goal', 'avg', 'med', 'manual'].includes(st.src) ? st.src : 'goal', pct: Number(st.pct) > 0 ? Number(st.pct) : ps[1], manual: Number(st.manual) || 0, custom: !!st.custom }; };
-  const sxNavSet = (patch) => { const me = sxMe(); if (!me) return; const nv = { ...sxNavGet(me), ...patch }; try { localStorage.setItem(SXNAV_KEY(me), JSON.stringify(nv)); } catch (e) { /* 이 창에서만 */ } sxConcPaint(); };
+  const sxNavSet = (patch) => { const me = sxMe(); if (!me) return; const nv = { ...sxNavGet(me), ...patch }; try { localStorage.setItem(SXNAV_KEY(me), JSON.stringify(nv)); } catch (e) { /* 이 창에서만 */ } sxMbPaint(); };   /* 상세계산도 같은 입찰가로 다시(sxMbPaint 가 내비게이터도 그린다) */
   function sxNavCalc(c, me) {
-    const mb = sxMbCalc(); if (!mb) return null;
-    const cc = { s: mb.s, mg: mb.mg, rp: mb.rp }; const sale = sxParseWon(mb.s.sale); const nv = sxNavGet(me);
-    let bid = null;
-    if (nv.src === 'avg') bid = c.e1r; else if (nv.src === 'med') bid = c.e1m; else if (nv.src === 'manual') bid = nv.manual || null;
-    else if (sale > 0) { const m = sxPfMaxBid({ ...cc, s: { ...cc.s, goal: String(Math.round(sale * nv.pct / 100)) } }); bid = m ? m.bid : null; }
-    let cost = null; let profit = null; let roi = null;
-    if (bid && sale > 0 && CLOUD.T && CLOUD.T.planSummaryOf) {
-      const f = sxPfCalc(cc, bid);
-      if (f.pl) { const tax = Math.max(0, Math.floor(f.pl.incomeTax)) + Math.max(0, Math.floor(f.pl.localTax)); cost = f.sum + tax; profit = sale - cost - bid; const inv = bid - f.loan + (f.sum - f.rows[4][5]); roi = inv > 0 ? profit / inv : null; }
+    const mb = sxMbCalc(); if (!mb) return null;   /* 입찰가 · 필요경비 · 세금 모두 상세계산(sxMbCalc)과 같은 값 — 위아래 숫자가 정확히 맞게 */
+    const cc = { s: mb.s, mg: mb.mg, rp: mb.rp }; const sale = mb.sale; const nv = sxNavGet(me);
+    const bid = nv.src === 'avg' ? c.e1r : nv.src === 'med' ? c.e1m : mb.bid;
+    let cost = null; let profit = null; let roi = null; let need = null; let tax = null;
+    if (bid && sale > 0 && mb.bid === bid) {
+      need = mb.cost; tax = mb.tax; cost = need + tax; profit = sale - cost - bid;
+      const f = sxPfCalc(cc, bid); const inv = bid - f.loan + (f.sum - f.rows[4][5]); roi = inv > 0 ? profit / inv : null;
     }
-    return { nv, sale, bid, cost, profit, roi, pcts: sxNavPcts(me) };
+    return { nv, sale, bid, cost, need, tax, profit, roi, pcts: sxNavPcts(me) };
   }
   function sxConcHtml() {
     const c = sxConcCalc(); const me = sxMe();
@@ -10830,7 +10837,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const pick = (k, t, r, e) => `<div class="b pick ${n.nv.src === k ? 'on' : ''}" data-act="sxnav-pick" data-v="${k}" role="button" tabindex="0"><span class="t"><i class="rd ${n.nv.src === k ? 'on' : ''}"></i>${t}</span><span class="vv num">${num(e)}</span><span class="s num">공시가 ${w(c.myPub)} × ${pct(r)}${diff(e)}</span></div>`;
     return `<div class="sx-nv-row">`
       + `<div class="b"><span class="t">A 예상 매도가(급매가)</span><label class="vv in"><input id="sxNavSale" class="num" inputmode="numeric" autocomplete="off" placeholder="매도가 입력" value="${n.sale > 0 ? n.sale.toLocaleString('ko-KR') : ''}"></label><span class="s">아래 상세계산 예상 매도가와 같은 값</span></div>`
-      + `<div class="b op" data-op="−"><span class="t">B 총비용</span><span class="vv num">${num(n.cost)}</span><span class="s">상세계산 필요경비 + 세금</span></div>`
+      + `<div class="b op" data-op="−"><span class="t">B 총비용</span><span class="vv num">${num(n.cost)}</span><span class="s num">${n.need != null ? `필요경비 ${num(n.need)} + 세금 ${num(n.tax)}` : '상세계산 필요경비 + 세금'}</span></div>`
       + `<div class="b op" data-op="−"><span class="t">${goal ? 'C 목표 수익 · 매도가 대비' : `C 남는 수익 · 매도가 대비 ${n.profit != null && n.sale > 0 ? pct(n.profit / n.sale) : '-'}`}</span><span class="vv num">${num(n.profit)}</span><div class="chips">${chips}</div></div>`
       + `<div class="b main op" data-op="="><span class="t">입찰가<span class="src">${srcName}</span></span><label class="vv in"><input id="sxNavBid" class="num" inputmode="numeric" autocomplete="off" placeholder="입찰가 입력" value="${n.bid ? Math.round(n.bid).toLocaleString('ko-KR') : ''}"></label><span class="roi"><span>투자금 대비 수익률</span><b class="num">${n.roi != null ? pct(n.roi) : '-'}</b></span></div>`
       + `</div><div class="sx-nv-cmp">`
