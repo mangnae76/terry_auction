@@ -140,6 +140,16 @@ const telHref = (phone: string) => {
 const webEmbed = inject<boolean>('webEmbed', false);
 // 웹 — 예전 가이드 › 낙찰당일 주소는 가이드 첫 장(매각불허가)으로
 if (webEmbed) watch(activeTab, (t) => { if (t === 'gwin') activeTab.value = 'gdeny'; }, { immediate: true });
+/** 사건 카드 — 주소 시 · 도 줄임(웹 shortSido 와 같은 표) · 단계 탭 다섯 */
+const SIDO_SHORT: [string, string][] = [['서울특별시', '서울'], ['부산광역시', '부산'], ['대구광역시', '대구'], ['인천광역시', '인천'], ['광주광역시', '광주'], ['대전광역시', '대전'], ['울산광역시', '울산'], ['세종특별자치시', '세종'], ['경기도', '경기'], ['강원특별자치도', '강원'], ['강원도', '강원'], ['충청북도', '충북'], ['충청남도', '충남'], ['전북특별자치도', '전북'], ['전라북도', '전북'], ['전라남도', '전남'], ['경상북도', '경북'], ['경상남도', '경남'], ['제주특별자치도', '제주']];
+const shortSido = (addr: string) => { const t = String(addr || ''); const hit = SIDO_SHORT.find(([a]) => t.startsWith(a)); return hit ? hit[1] + t.slice(hit[0].length) : t; };
+const STG_STEPS: [string, string][] = [['rights', '권리분석'], ['survey1', '손품조사'], ['field', '임장조사'], ['profit', '입찰'], ['postwin', '낙찰이후']];
+/* 웹 카드 단계 탭에서 '이 물건으로 낙찰이후' — 처음 띄울 때 · 띄운 뒤 모두 */
+if (typeof window !== 'undefined') {
+  const w = window as unknown as { __pwPick?: string };
+  if (w.__pwPick) { const pid = w.__pwPick; w.__pwPick = ''; setTimeout(() => { if (ownedAuctions.value.some((a) => a.id === pid)) pickedId.value = pid; }, 0); }
+  window.addEventListener('pw:pick', (e) => { const pid = String((e as CustomEvent).detail || ''); if (ownedAuctions.value.some((a) => a.id === pid)) pickedId.value = pid; });
+}
 const webHead = computed(() => {
   const a = picked.value;
   if (!a) return null;
@@ -156,7 +166,8 @@ const webHead = computed(() => {
     court: courtInfoOf(a).name || '',
     won: wonText,
     kind: propTypeName(a.propertyType),
-    sale: [saleKindOf(a).replace('토건일괄매각', '토지건물 일괄매각'), meta ? (/㎡/.test(meta) ? `전용 ${meta}` : meta) : ''].filter(Boolean).join(' · '),
+    sale: saleKindOf(a).replace('토건일괄매각', '토지건물 일괄매각'),
+    meta: meta ? (/㎡/.test(meta) ? `전용 ${meta}` : meta) : '',   // 연차 · 면적 — 매각구분은 기본정보로(2026-12-10)
     addr: parts.before.trim(),
     bld: parts.name,
     unit: `${parts.mid}${parts.unit}`.trim(),
@@ -867,14 +878,15 @@ const toggleSection = (key: string) => {
           </div>
           <div class="ih-prop">
             <span class="ih-kind">{{ webHead ? webHead.kind : '–' }}</span>
-            <span class="ih-line"><span class="ih-sale">{{ webHead ? webHead.sale : '' }}</span></span>
+            <!-- 매각구분은 기본정보로(2026-12-10) — 위험한 매각만 빨간 칩. 낙찰 알약은 이 줄 오른쪽 -->
+            <span class="ih-line"><span class="ih-sale"><template v-if="webHead && /지분|토지별도|건물만|토지만/.test(webHead.sale)"><span class="ih-warn">{{ webHead.sale.replace('토지건물 ', '') }}</span></template>{{ webHead ? webHead.meta : '' }}</span><span class="stg-pills"><button type="button" :class="['stg-pill', 'won', { on: !!picked }]" data-act="stg-won" :data-id="picked ? picked.id : ''" :aria-pressed="!!picked" :disabled="!picked">낙찰</button></span></span>
             <button type="button" class="ih-copy" aria-label="주소 복사" :disabled="!webHead" @click="copyAddr">주소</button>
             <!-- 사이 빈칸은 {{ ' ' }} 로 — <template> 첫머리 빈칸은 Vue 가 지워서 '집원미성빌4403호'처럼 붙는다 -->
-            <p class="ih-addr"><template v-if="webHead">{{ webHead.addr }}<template v-if="webHead.bld">{{ ' ' }}<b>{{ webHead.bld }}</b></template><template v-if="webHead.unit">{{ ' ' }}<b>{{ webHead.unit }}</b></template></template></p>
+            <p class="ih-addr"><template v-if="webHead">{{ shortSido(webHead.addr) }}<template v-if="webHead.bld">{{ ' ' }}<b>{{ webHead.bld }}</b></template><template v-if="webHead.unit">{{ ' ' }}<b>{{ webHead.unit }}</b></template></template></p>
             <button v-if="hasTable && !editing" type="button" :class="['ih-fold', { up: allCollapsed }]" :aria-label="allCollapsed ? '전체 펼치기' : '전체 접기'" @click="toggleAll"><img :src="chevronDownIcon" alt="" /></button>
             <!-- 카드 아래 띠 — 다른 화면의 사건 카드와 같은 꼴. 낙찰 물건이 없으면 알약은 꺼진 채 그 자리에 -->
-            <div class="stg-band"><button type="button" :class="['stg-pill', 'won', { on: !!picked }]" data-act="stg-won" :data-id="picked ? picked.id : ''" :aria-pressed="!!picked" :disabled="!picked">낙찰</button>
-              <!-- 낙찰목록 — 띠 오른쪽 끝, 낙찰 알약과 같은 높이(2026-12-08 사용자) -->
+            <!-- 맨 아래 띠 — 단계 탭 다섯(시험, 2026-12-10) + 오른쪽 끝 낙찰목록. 탭은 웹이 누름을 받는다(data-act card-step) -->
+            <div class="stg-band"><nav class="stg-tabs" aria-label="단계"><button v-for="st in STG_STEPS" :key="st[0]" type="button" :class="{ on: st[0] === 'postwin' }" data-act="card-step" :data-id="picked ? picked.id : ''" :data-v="st[0]">{{ st[1] }}<i v-if="st[0] === 'field' && picked && (picked.status === '임장예정' || picked.status === '임장완료')" :class="['stg-dot', { done: picked.status === '임장완료' }]" /></button></nav>
               <span class="pw-pickanchor"><button type="button" :class="['ih-pdf', 'pw-pickbtn', { off: !ownedAuctions.length }]" @click.stop="togglePickList">낙찰목록 <i class="pw-x">×</i>{{ ownedAuctions.length }} <img :src="chevronDownIcon" :class="['pw-obj-chev', { up: pickOpen }]" alt="" /></button></span>
             </div>
           </div>
