@@ -1796,7 +1796,8 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-nv-row .vv.in input { width: 100%; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; font-size: inherit; font-weight: inherit; color: inherit; text-align: right; }
 .sx-nv-row .vv.in input::placeholder { color: #b3bbc9; font-size: 14px; font-weight: 400; }
 :is(.sx-nv-row, .sx-nv-cmp) .s { font-size: 12px; color: #6b7280; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:is(.sx-nv-row, .sx-nv-cmp) .s.w { white-space: normal; overflow: visible; }   /* 입찰가 식 · 인원 가중 — 잘리지 않게 줄바꿈 */
+:is(.sx-nv-row, .sx-nv-cmp) .s.w { white-space: normal; overflow: visible; }
+.sx-nv-cmp .s { white-space: normal; overflow: visible; text-overflow: clip; }   /* ② · ③ 칸 식 줄 — 칸이 좁으면 줄바꿈(…로 잘리던 것, 2026-12-11) */   /* 입찰가 식 · 인원 가중 — 잘리지 않게 줄바꿈 */
 .sx-nv-row .b.main { border-color: #2b6df3; background: #eef4ff; } .sx-nv-row .b.main .vv { color: #2b6df3; font-size: 22px; } :root[data-theme="dark"] .sx-nv-row .b.main { background: #1a2742; }
 .sx-nv-row .op::before { content: attr(data-op); position: absolute; left: -12px; top: 50%; transform: translate(-50%, -50%); font-size: 17px; font-weight: 800; color: #6b7280; }
 .sx-nv-row .chips { display: flex; gap: 4px; } .sx-nv-row .chips > button { flex: 1; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: #6b7280; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; } .sx-nv-row .chips > button.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; }
@@ -7484,12 +7485,12 @@ span.cal-day.has { cursor: help; }
   function l1Draw() {
     if (!L1.mv || !(S.route === 'list' && S.list1)) return;
     const list = visible().filter((it) => l1Spot(it));
-    if (!L1.layer) { L1.layer = L1.mv.cardLayer(5); L1.layer.onClick((id) => { S.l1Sel = id; L1.open = true; renderContent(); }); }
+    if (!L1.layer) { L1.layer = L1.mv.cardLayer(5); L1.layer.onClick((id) => { S.l1Sel = id; L1.open = true; L1.fromMap = true; renderContent(); }); }
     const lv = l1Level(); const far = !!(CLOUD.T && CLOUD.T.TM_CARD_LEVEL && lv > CLOUD.T.TM_CARD_LEVEL);   /* 손품조사1과 같은 기준 — 줌아웃이면 박스를 걷는다 */
     L1.layer.set(far ? [] : list.map((it) => ({ key: it.id, at: l1Spot(it), z: it.id === S.l1Sel ? 9 : 1, html: `<div class="tm-card${it.id === S.l1Sel ? ' mine' : ''}" title="${esc(it.bld || l1Short(it.addr) || it.caseNo)}"><div class="v">${it.min ? (CLOUD.T && CLOUD.T.boxWon ? CLOUD.T.boxWon(it.min) : eok(it.min)) : '-'}</div><div class="n">${it.min && it.apr && it.min < it.apr ? `유찰 ${pct(it.min, it.apr)}%` : '신건'}</div></div>` })));   /* 손품조사 지도 박스와 같은 꼴 — 위 금액(최저가), 아래 '유찰 34%'(최저가 ÷ 감정가). 유찰 없으면 '신건' */
     /* 물건 자리에 점 — 손품조사 지도의 실거래 점과 같은 크기 · 파랑(2026-12-06 사용자 '일단 뿌려줘'), 고른 물건은 빨강. 박스 꼬리가 이 점을 가리킨다 */
     L1.mv.clearTag('l1dots');
-    L1.mv.tagged('l1dots', () => list.forEach((it) => { const on = it.id === S.l1Sel; L1.mv.dot(l1Spot(it), { color: on ? '#e03131' : '#2b6df3', size: on ? 9 : 7, z: on ? 9 : 1, onClick: () => { S.l1Sel = it.id; L1.open = true; renderContent(); } }); }));
+    L1.mv.tagged('l1dots', () => list.forEach((it) => { const on = it.id === S.l1Sel; L1.mv.dot(l1Spot(it), { color: on ? '#e03131' : '#2b6df3', size: on ? 9 : 7, z: on ? 9 : 1, onClick: () => { S.l1Sel = it.id; L1.open = true; L1.fromMap = true; renderContent(); } }); }));
     l1Region(lv);
     const key = list.map((it) => it.id).join(',');
     if (key && key !== L1.fit) { L1.fit = key; L1.mv.fitPoints(list.map(l1Spot), 60, 16, false); }
@@ -7589,6 +7590,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     </div>`;
     root.dataset.l1 = it ? it.id : '';
     const l = root.querySelector('.l1x-ls'); if (l) l.scrollTop = keepL; const m = root.querySelector('.l1x-mb');
+    if (L1.fromMap) { L1.fromMap = false; const on = l && l.querySelector('.l1on'); if (on) { const a = on.getBoundingClientRect(); const b = l.getBoundingClientRect(); if (a.top < b.top || a.bottom > b.bottom) l.scrollTop += a.top - b.top - Math.max(0, (b.height - a.height) / 2); } }   /* 지도 박스 · 점으로 고르면 왼쪽 목록을 그 카드로 굴린다(2026-12-11 사용자) */
     if (m) {
       /* 입지정보(인근역세권 · 교육환경 · 주변환경 · 카카오목록검색)는 이 칸에서 뺀다(사용자) — 예전 물건정보 탭에는 그대로 */
       const title = (sec) => String(((sec.querySelector('.it-head h2, .it-head h3') || {}).textContent) || '').trim();

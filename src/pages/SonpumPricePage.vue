@@ -619,7 +619,10 @@ const onSaleRows = (e: Event) => { saleMap.value = saleMapOf((e as CustomEvent).
 if (props.aucMap && typeof window !== 'undefined') { window.addEventListener('sale:rows', onSaleRows); onBeforeUnmount(() => window.removeEventListener('sale:rows', onSaleRows)); }
 const aucRows = computed(() => {
   if (!(props.aucTab || props.shell || props.aucMap) || !aucOn.value) return [] as AucRec[];   // 손품조사1(shell) 경매결과 탭도 같은 낙찰 목록
-  if (props.aucMap && saleMap.value) { const ks = saleMap.value.keys; return aucRaw.value.filter((a) => ks.has(`${a.cs}|${a.pr}`)); }   // 매각분석 지도 — 표에 나온 사례만
+  if (props.aucMap && saleMap.value) {   // 매각분석 지도 — 표에 나온 사례만, 그중 이 지도 위치로 반경 밖이면 박스를 안 띄운다(같은 건물은 늘). 표와 위치 찾는 곳이 달라 원 밖 박스가 떴다(2026-12-11 사용자)
+    const ks = saleMap.value.keys; const rr = saleMap.value.radius; const m = mySpot.value;
+    return aucRaw.value.filter((a) => { if (!ks.has(`${a.cs}|${a.pr}`)) return false; if (rr <= 0 || !m || a.lot === lot.value) return true; const p = spots.value[a.lot]; return !p || distM(m, p) <= rr; });
+  }
   const m = mySpot.value; const c = cond.value; const dongAll = radius.value === -1; const from = fromOf(viewMonths.value);
   return aucRaw.value.filter((a) => {
     // 이 기간 낙찰 + 이전 낙찰(그 전에 낙찰돼 이 기간에 팔린 것) — 이 기간의 경매 물건 하나로, 매도 + 보유추정 = 이 수(2026-11-30 사용자 확정)
