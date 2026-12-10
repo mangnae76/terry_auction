@@ -1767,7 +1767,7 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-est .k { font-size: 12px; color: #6b7280; } .sx-est.main .k { color: #2b6df3; font-weight: 700; }
 .sx-est .f { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sx-est .f b { font-weight: 700; }
 .sx-est .v { font-size: 20px; font-weight: 800; text-align: right; } .sx-est.main .v { color: #2b6df3; }
-.sx-est .n { font-size: 12px; color: #6b7280; text-align: right; }
+.sx-est .n { font-size: 12px; color: #6b7280; text-align: right; } .sx-est .n.sx-medv { font-size: 13px; color: var(--text); }   /* 중앙값 — 평균과 비교(2026-12-10 사용자) */
 .sx-agree-r { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .sx-agree { height: 22px; padding: 0 8px; border-radius: 6px; font-weight: 700; display: inline-flex; align-items: center; } .sx-agree.ok { background: #e8f6ee; color: #15803d; } .sx-agree.warn { background: #fff4d6; color: #b7791f; }
 .sx-cap { display: flex; align-items: center; gap: 18px; padding: 10px 12px; border-radius: 10px; background: #f3f5f9; font-size: 13px; }
@@ -10757,8 +10757,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         + (c.base ? `<span class="r ${c.base > c.cap ? 'bad' : ''}"><span class="k">${c.base > c.cap ? '넘음 ' : '여유 '}</span><b class="num">${sxShortWon(Math.abs(c.cap - c.base))}</b></span>` : '');
     return `<div class="sx-conc-h"><b>입찰가 결론</b><small>사례 ${c.n.toLocaleString('ko-KR')}건${c.busy ? ' · 공시가 받는 중' : ''}</small>${over ? '<span class="sx-conc-pick bad">수익 안 남음 — 넘기기</span>' : pick ? `<span class="sx-conc-pick num">입찰가 ${Math.round(pick).toLocaleString('ko-KR')}원</span>` : ''}</div>`
       + `<div class="sx-three">${est('', '① 기준점', `내 공시가 <b>${w(c.myPub)}</b> × <b>126%</b>`, c.pt, c.myPub ? '' : '내 물건 공시가 없음')}`
-      + `<div class="sx-est"><span class="k">② 매각사례 낙찰가율 평균</span><span class="f num">(낙찰가 ÷ 공시가) 평균</span><span class="v num">${pct(c.a1)}</span><span class="n num">${c.n1 ? `평균 공시가 ${w(c.pubAvg)} · 평균 낙찰가 ${w(c.winAvg)}` : ''}</span><span class="n num">${c.n1 ? `${c.n1}건 · 동일지번 ${c.nSame}건 포함` : '공시가 있는 사례 없음'}</span></div>`
-      + `${est('main', '③ 입찰가', `내 공시가 <b>${w(c.myPub)}</b> × 낙찰가율 평균 <b>${pct(c.a1)}</b>`, c.e1, '')}</div>`
+      + `<div class="sx-est"><span class="k">② 매각사례 낙찰가율 평균</span><span class="f num">(낙찰가 ÷ 공시가) 평균</span><span class="v num">${pct(c.a1)}</span>${c.m1 ? `<span class="n num sx-medv">중앙값 ${pct(c.m1)}</span>` : ''}<span class="n num">${c.n1 ? `평균 공시가 ${w(c.pubAvg)} · 평균 낙찰가 ${w(c.winAvg)}` : ''}</span><span class="n num">${c.n1 ? `${c.n1}건 · 동일지번 ${c.nSame}건 포함` : '공시가 있는 사례 없음'}</span></div>`
+      + `${est('main', '③ 입찰가', `내 공시가 <b>${w(c.myPub)}</b> × 낙찰가율 평균 <b>${pct(c.a1)}</b>`, c.e1, c.myPub && c.m1 ? `중앙값으로 하면 ${Math.round(c.myPub * c.m1).toLocaleString('ko-KR')}원` : '')}</div>`
       + `<div class="sx-cap">${capRow}</div>`
       + `<div class="sx-conc-f num">${c.bidMed ? `<span>응찰 중앙값 ${c.bidMed.toFixed(1).replace(/\.0$/, '')}명${c.bidMedR && c.myRound ? `(${c.myRound}차 ${c.bidMedR.toFixed(1).replace(/\.0$/, '')}명)` : ''}</span>` : ''}</div>`;
   }
