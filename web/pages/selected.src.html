@@ -10813,7 +10813,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
      입찰가는 목표 수익 % · 매각사례 평균/중앙값 · 직접 입력 중 마지막에 고른 것. 고른 길은 물건마다 이 브라우저에 ===== */
   const SXNAV_KEY = (me) => `ta.web.sale.nav.${sxMbId(me)}`;
   const sxNavIsApt = (me) => /아파트/.test(String(me && me.__ref ? me.__ref['종류'] : (me && me.type) || ''));
-  const sxNavPcts = (me) => (sxNavIsApt(me) ? [5, 7, 10] : [10, 15, 20]);   /* 아파트 5 · 7 · 10(영상) · 빌라 10 · 15 · 20(임시) */
+  const sxNavPcts = (me) => [5, 7, 10];   /* 목표 수익 % — 아파트 · 빌라 모두 일단 5 · 7 · 10(2026-12-10 사용자). 빌라 값은 되판 사례 분석 뒤 다시 정한다 */
   const sxNavGet = (me) => { let st = {}; try { st = JSON.parse(localStorage.getItem(SXNAV_KEY(me)) || '{}') || {}; } catch (e) { st = {}; } const ps = sxNavPcts(me); return { src: ['goal', 'avg', 'med', 'manual'].includes(st.src) ? st.src : 'goal', pct: Number(st.pct) > 0 ? Number(st.pct) : ps[1], manual: Number(st.manual) || 0, custom: !!st.custom }; };
   const sxNavSet = (patch) => { const me = sxMe(); if (!me) return; const nv = { ...sxNavGet(me), ...patch }; try { localStorage.setItem(SXNAV_KEY(me), JSON.stringify(nv)); } catch (e) { /* 이 창에서만 */ } sxMbPaint(); };   /* 상세계산도 같은 입찰가로 다시(sxMbPaint 가 내비게이터도 그린다) */
   function sxNavCalc(c, me) {
