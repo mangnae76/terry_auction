@@ -4627,7 +4627,7 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   body.sl-on #marketContent .sx-filt { display: none !important; }
   /* 상세계산 — 가운데 칸이 좁아져(868) 안쪽 고정 폭(260)이 칸을 뚫고 나갔다 → 세 칸 모두 칸 폭에 맞춰 줄어들게(2026-12-07 사용자) */
   body.sl-on #marketContent .sx-mb-g { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr) !important; gap: 10px; }   /* 필요비용 · 입찰 기준가 · 실제 낙찰가 가로 한 줄 그대로(2026-12-04 · 12-07 사용자 '일렬로') — 좁아진 칸에는 줄 안 칸 폭만 줄인다 */
-  body.sl-on #marketContent .sx-mb-pf .sx-pf-row { grid-template-columns: 100px minmax(0, 1fr) 52px 100px; gap: 4px; } body.sl-on #marketContent .sx-mb-pf .sx-pf-d { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } body.sl-on #marketContent .sx-mb .sx-mbx { padding: 12px 10px; } body.sl-on #marketContent .sx-mb-pf .sx-pf-w { width: 100%; }
+  body.sl-on #marketContent .sx-mb-pf .sx-pf-row { grid-template-columns: 104px minmax(0, 1fr) 66px 138px; gap: 6px; }   /* % 칸 66 · 금액 칸 138 — '입력' · '관리비 입력' · '150,000,000'이 잘리던 것(2026-12-10) */ body.sl-on #marketContent .sx-mb-pf .sx-pf-d { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } body.sl-on #marketContent .sx-mb .sx-mbx { padding: 12px 10px; } body.sl-on #marketContent .sx-mb-pf .sx-pf-w { width: 100%; }
   body.sl-on #marketContent .sx-mb-o { min-width: 0; grid-template-columns: minmax(0, 1fr) !important; }
   body.sl-on #marketContent .sx-mb-o > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
   body.sl-on #marketContent .sx-mb-a :is(.sx-mb-body, .sx-led) { grid-template-columns: minmax(0, 1fr) !important; width: auto !important; }
@@ -10113,7 +10113,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       + `</section>`
       + `<section class="sx-pf-c"><h4 class="sx-pf-h">세금 · 수익</h4>`
       + `<div class="sx-pf-row"><span class="sx-pf-k">예상 매도가</span><span class="sx-pf-d">입찰 기준가 계산의 시작</span><span class="sx-pf-p"></span>${win('sale', s.sale, '예상 매도가 입력')}</div>`
-      + `<div class="sx-pf-row"><span class="sx-pf-k">목표 순이익</span><span class="sx-pf-d">세후 · 기본 10,000,000원</span><span class="sx-pf-p"></span>${win('goal', s.goal, '목표 순이익 입력')}</div>`
+      + `<div class="sx-pf-row"><span class="sx-pf-k">목표 순이익</span><span class="sx-pf-d">세후 · 기본 1,000만</span><span class="sx-pf-p"></span>${win('goal', s.goal, '목표 순이익 입력')}</div>`
       + `<div class="sx-pf-out" id="sxPfO">${sxPfOutHtml(f)}</div>`
       + `</section></div></div></div>`;
   }
