@@ -6,7 +6,7 @@ import { getBuildingFacts } from './buildingFacts';
 import type { BuildingFacts } from './publicDataApi';
 import { caseKey, fitRoundModel, lotOf, predictRound, roundsOf, type Round } from './bidPredict';
 
-export type BidderEstimate = { exp: number; pSold: number; date: string; views: number; upTo: string; round: number; n: number } | { why: string };
+export type BidderEstimate = { exp: number; pSold: number; date: string; views: number; upTo: string; round: number; n: number; past: boolean } | { why: string };
 
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const dongMemo = new Map<string, Promise<{ hits: HitDoc[]; facts: Map<string, BuildingFacts | null> }>>();
@@ -34,8 +34,10 @@ export const estimateBidders = async (caseNo: string, dong: string): Promise<Bid
   const { hits, facts } = await dongData(dong);
   const me = hits.find((h) => h.key === key); if (!me) return { why: '조회수 자료 없음(기일 전날 받음)' };
   const today = todayIso();
-  const mine = roundsOf(me).filter((r) => r.result === 'none' && r.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
-  if (!mine) return { why: '다가오는 기일 없음' };
+  const all = roundsOf(me);
+  // 다가오는 기일 — 없으면(이미 팔림 · 유찰 끝) 마지막 기일을 그날 기준으로 다시 맞혀 본다(그날 전 자료만, 2026-12-10 사용자 — 지난 물건으로 맞는지 보기)
+  const mine = all.filter((r) => r.result === 'none' && r.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0] ?? all.filter((r) => r.date < today).pop();
+  if (!mine) return { why: '기일 없음' };
   // 기일을 며칠 앞서 모았으면(전날까지 안 닿음) 배울 때도 그 날수 앞 값으로 — 낙찰가예측 leadOf 와 같은 셈
   const lead = mine.upTo ? Math.max(0, Math.round((Date.parse(`${mine.date}T00:00:00Z`) - Date.parse(`${mine.upTo}T00:00:00Z`)) / 864e5) - 1) : 0;
   const rounds = hits.flatMap((h) => roundsOf(h, undefined, lead));
@@ -45,5 +47,5 @@ export const estimateBidders = async (caseNo: string, dong: string): Promise<Bid
   const m = fitRoundModel(rounds.filter((r) => r.date >= from), mine.date, xf); if (!m) return { why: '배울 회차 모자람' };
   const r = rounds.find((x) => x.key === key && x.date === mine.date) ?? mine;
   const p = predictRound(m, r);
-  return { exp: p.expBids, pSold: p.pSold, date: mine.date, views: r.views, upTo: r.upTo, round: r.round, n: m.n };
+  return { exp: p.expBids, pSold: p.pSold, date: mine.date, views: r.views, upTo: r.upTo, round: r.round, n: m.n, past: mine.date < today };
 };

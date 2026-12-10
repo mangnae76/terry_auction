@@ -10074,22 +10074,22 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
        취득세 · 법무비 · 대출 몫 · 세금이 입찰가를 따라 바뀌어, 세후 순이익 = 목표 순이익이 되는 입찰가를 찾는다. 중앙값 기준선(남들이 쓰는 값)은 비교로만 */
     const cc = { s, mg, rp };
     /* 입찰가는 하나 — 내비게이터에서 고른 길(목표 수익 % · 매각사례 평균/중앙값 · 직접)로 정한 값을 상세계산도 쓴다(2026-12-10 사용자 '하나로') */
-    let navBid = null;
+    let navBid = null; let autoBid = false;
     if (me) {
       const nv = sxNavGet(me); const sale0 = sxParseWon(s.sale);
-      if (nv.src === 'goal') { if (sale0 > 0) { const m0 = sxPfMaxBid({ ...cc, s: { ...s, goal: String(Math.round(sale0 * nv.pct / 100)) } }); navBid = m0 ? m0.bid : null; } }
+      if (nv.src === 'goal') { if (sale0 > 0) { const m0 = sxPfMaxBid({ ...cc, s: { ...s, goal: String(Math.round(sale0 * nv.pct / 100)) } }); navBid = m0 ? m0.bid : null; } else { const k = sxConcCalc(); navBid = k ? k.e1r : null; autoBid = !!navBid; } }   /* 매도가가 없으면 자동 — 매각사례 평균(예상 인원 구간)으로(2026-12-10 사용자 '자동 계산이 목적') */
       else if (nv.src === 'manual') navBid = nv.manual || null;
       else { const k = sxConcCalc(); navBid = k ? (nv.src === 'avg' ? k.e1r : k.e1m) : null; }
     }
     const mx = navBid ? { bid: navBid } : sxPfMaxBid(cc);
-    const navSrc = me && navBid ? (() => { const nv = sxNavGet(me); return nv.src === 'goal' ? `목표 수익 ${nv.pct}%` : nv.src === 'avg' ? '매각사례 평균으로' : nv.src === 'med' ? '매각사례 중앙값으로' : '직접 입력'; })() : '';
+    const navSrc = me && navBid ? (() => { const nv = sxNavGet(me); return autoBid ? '자동 · 매각사례 평균' : nv.src === 'goal' ? `목표 수익 ${nv.pct}%` : nv.src === 'avg' ? '매각사례 평균으로' : nv.src === 'med' ? '매각사례 중앙값으로' : '직접 입력'; })() : '';
     const bid = mx ? mx.bid : null;
     const f0 = bid != null ? sxPfCalc(cc, bid) : null;
     const cost = f0 ? f0.sum : 0; const tax = f0 && f0.pl ? Math.max(0, Math.floor(f0.pl.incomeTax)) + Math.max(0, Math.floor(f0.pl.localTax)) : 0;   /* 세금은 원 아래 버림 */
     const sale = sxParseWon(s.sale); const goal = sxParseWon(s.goal);
     /* 장부 마지막 줄은 실제 세후 순이익(= 매도가 − 필요경비 − 세금 − 입찰가) — 목표와 1원 안팎 차이가 날 수 있어 실제 값을 적는다 */
     const afterAct = bid != null ? sale - cost - tax - bid : 0;
-    return { navSrc, s, area, n: rates.length, med, q1: sxQuant(rates, 0.25), q3: sxQuant(rates, 0.75), appr, base, mg, rp, add: 0, bid, cost, tax, afterAct, sale, goal, act, refDay, sold };
+    return { navSrc, autoBid, s, area, n: rates.length, med, q1: sxQuant(rates, 0.25), q3: sxQuant(rates, 0.75), appr, base, mg, rp, add: 0, bid, cost, tax, afterAct, sale, goal, act, refDay, sold };
   }
   /* 결과 칸 — 값이 바뀔 때 이 칸만 다시 쓴다(적는 칸 포커스를 잃지 않게) */
   function sxMaxHtml(c) {
@@ -10905,13 +10905,13 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       need = mb.cost; tax = mb.tax; cost = need + tax; profit = sale - cost - bid;
       const f = sxPfCalc(cc, bid); const inv = bid - f.loan + (f.sum - f.rows[4][5]); roi = inv > 0 ? profit / inv : null;
     }
-    return { nv, sale, bid, cost, need, tax, profit, roi, pcts: sxNavPcts(me) };
+    return { nv, auto: !!mb.autoBid, sale, bid, cost, need, tax, profit, roi, pcts: sxNavPcts(me) };
   }
   /* 내비게이터 아래 줄 — 예상 인원과 쓴 구간(2026-12-10) */
   function sxBkFoot(c) {
     const b = c && c.bk; if (!b) return '';
     const e = b.est || {};
-    const est = e.busy ? '예상 응찰 계산 중' : e.exp != null ? `예상 응찰 약 ${Math.max(0, Math.round(e.exp))}명(조회수 ${Number(e.views || 0).toLocaleString('ko-KR')}회${e.upTo ? ` · ${e.upTo.slice(5).replace('-', '.')}까지` : ''})` : `예상 응찰 없음(${e.why || '-'})`;
+    const est = e.busy ? '예상 응찰 계산 중' : e.exp != null ? `${e.past ? `${e.date.slice(5).replace('-', '.')} 그날 기준 ` : ''}예상 응찰 약 ${Math.max(0, Math.round(e.exp))}명(조회수 ${Number(e.views || 0).toLocaleString('ko-KR')}회${e.upTo ? ` · ${e.upTo.slice(5).replace('-', '.')}까지` : ''})` : `예상 응찰 없음(${e.why || '-'})`;
     const use = b.i < 0 ? '전체 사례로 계산' : b.on ? `${b.auto ? '' : '고른 '}응찰 ${b.t} 사례 ${b.n}건으로 계산` : `응찰 ${b.t} 사례 ${b.n}건이라 전체로 계산`;
     return `${est} · ${use} · ${c.nCut ? `${c.cutDay} 매각이라 그날 · 그 뒤 사례 ${c.nCut}건 뺌 · ` : ''}`;
   }
@@ -10921,12 +10921,12 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (!c) return '';
     const n = sxNavCalc(c, me); if (!n) return '';
     const pct = (v) => (v ? `${(v * 100).toFixed(1)}%` : '-'); const w = (v) => (v > 0 ? Math.round(v).toLocaleString('ko-KR') : '-'); const num = (v) => (v != null && Number.isFinite(v) ? Math.round(v).toLocaleString('ko-KR') : '-');   /* 식 금액은 원 단위 전체(줄이면 '1.85억'처럼 맞는지 볼 수 없다, 2026-12-10 사용자) */
-    const srcName = { goal: n.nv.custom ? `목표 수익 ${n.nv.pct}%로` : `목표 수익 ${n.nv.pct}%로`, avg: '매각사례 평균으로', med: '매각사례 중앙값으로', manual: '직접 입력' }[n.nv.src];
+    const srcName = n.auto ? (c.bk.on ? `자동 · 응찰 ${c.bk.t} 사례` : '자동 · 사례 전체 평균') : { goal: n.nv.custom ? `목표 수익 ${n.nv.pct}%로` : `목표 수익 ${n.nv.pct}%로`, avg: '매각사례 평균으로', med: '매각사례 중앙값으로', manual: '직접 입력' }[n.nv.src];   /* 매도가 없으면 자동(예상 인원 구간 평균) */
     const goal = n.nv.src === 'goal';
     const chips = n.pcts.map((p) => `<button type="button" class="${goal && !n.nv.custom && n.nv.pct === p ? 'on' : ''}" data-act="sxnav-pct" data-v="${p}">${p}%</button>`).join('')
       + (goal && n.nv.custom ? `<label class="cin"><input id="sxNavPct" class="num" inputmode="decimal" value="${esc(String(n.nv.pct))}" aria-label="목표 수익 %"><em>%</em></label>` : '<button type="button" data-act="sxnav-pct" data-v="custom">직접</button>');
-    const diff = (v) => (n.bid && v && n.nv.src !== 'avg' && n.nv.src !== 'med' ? `<span class="${n.bid >= v ? 'dn' : 'up'}"> · 내 입찰가가 ${sxShortWon(Math.abs(n.bid - v))} ${n.bid >= v ? '높음' : '낮음'}</span>` : '');
-    const pick = (k, t, win, pub, r, e) => `<div class="b pick ${n.nv.src === k ? 'on' : ''}" data-act="sxnav-pick" data-v="${k}" role="button" tabindex="0"><span class="t"><i class="rd ${n.nv.src === k ? 'on' : ''}"></i>${t}</span><span class="vv num">${num(e)}</span><span class="s num">${c.bk.on ? (k === 'avg' ? `응찰 ${c.bk.t} 사례 ${c.rList.length}건 % 평균 = ${pct(r)}` : `응찰 ${c.bk.t} 사례 ${c.rList.length}건 중앙값 = ${pct(r)}`) : k === 'avg' ? (c.rList.length <= 3 ? `(${c.rList.map((x) => pct(x)).join(' + ')}) ÷ ${c.rList.length} = ${pct(r)}` : `사례 ${c.rList.length}건 % 평균 = ${pct(r)}`) : !(win > 0) ? `중앙값 두 사례 비율 평균 = ${pct(r)}` : `중앙값 사례 낙찰가 ${w(win)} ÷ 공시가 ${w(pub)} = ${pct(r)}`}</span><span class="s num">내 공시가 ${w(c.myPub)} × ${pct(r)}</span>${diff(e) ? `<span class="s num">${diff(e).replace(' · ', '')}</span>` : ''}</div>`;   /* 값은 사례 낙찰가가 아니라 내 공시가 × 비율 — 이름 · 식을 그대로(2026-12-10) */
+    const diff = (v) => (n.bid && v && !n.auto && Math.round(n.bid) !== Math.round(v) && n.nv.src !== 'avg' && n.nv.src !== 'med' ? `<span class="${n.bid >= v ? 'dn' : 'up'}"> · 내 입찰가가 ${sxShortWon(Math.abs(n.bid - v))} ${n.bid >= v ? '높음' : '낮음'}</span>` : '');
+    const pick = (k, t, win, pub, r, e) => `<div class="b pick ${n.nv.src === k || (n.auto && k === 'avg') ? 'on' : ''}" data-act="sxnav-pick" data-v="${k}" role="button" tabindex="0"><span class="t"><i class="rd ${n.nv.src === k || (n.auto && k === 'avg') ? 'on' : ''}"></i>${t}</span><span class="vv num">${num(e)}</span><span class="s num">${c.bk.on ? (k === 'avg' ? `응찰 ${c.bk.t} 사례 ${c.rList.length}건 % 평균 = ${pct(r)}` : `응찰 ${c.bk.t} 사례 ${c.rList.length}건 중앙값 = ${pct(r)}`) : k === 'avg' ? (c.rList.length <= 3 ? `(${c.rList.map((x) => pct(x)).join(' + ')}) ÷ ${c.rList.length} = ${pct(r)}` : `사례 ${c.rList.length}건 % 평균 = ${pct(r)}`) : !(win > 0) ? `중앙값 두 사례 비율 평균 = ${pct(r)}` : `중앙값 사례 낙찰가 ${w(win)} ÷ 공시가 ${w(pub)} = ${pct(r)}`}</span><span class="s num">내 공시가 ${w(c.myPub)} × ${pct(r)}</span>${diff(e) ? `<span class="s num">${diff(e).replace(' · ', '')}</span>` : ''}</div>`;   /* 값은 사례 낙찰가가 아니라 내 공시가 × 비율 — 이름 · 식을 그대로(2026-12-10) */
     return `<div class="sx-nv-row">`
       + `<div class="b"><span class="t">A 예상 매도가(급매가)</span><label class="vv in"><input id="sxNavSale" class="num" inputmode="numeric" autocomplete="off" placeholder="매도가 입력" value="${n.sale > 0 ? n.sale.toLocaleString('ko-KR') : ''}"></label><span class="s">아래 상세계산 예상 매도가와 같은 값</span></div>`
       + `<div class="b op" data-op="−"><span class="t">B 총비용</span><span class="vv num">${num(n.cost)}</span><span class="s num">${n.need != null ? `필요경비 ${num(n.need)} + 세금 ${num(n.tax)}` : '상세계산 필요경비 + 세금'}</span></div>`
