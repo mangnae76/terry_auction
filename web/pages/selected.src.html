@@ -10832,7 +10832,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (!me) return '<div class="sx-nc-none">기준물건(물건 또는 표 · 지도의 사례)을 고르면 입찰가를 계산합니다</div>';
     if (!c) return '';
     const n = sxNavCalc(c, me); if (!n) return '';
-    const pct = (v) => (v ? `${(v * 100).toFixed(1)}%` : '-'); const w = (v) => (v > 0 ? sxShortWon(v).replace(/원$/, '') : '-'); const num = (v) => (v != null && Number.isFinite(v) ? Math.round(v).toLocaleString('ko-KR') : '-');
+    const pct = (v) => (v ? `${(v * 100).toFixed(1)}%` : '-'); const w = (v) => (v > 0 ? Math.round(v).toLocaleString('ko-KR') : '-'); const num = (v) => (v != null && Number.isFinite(v) ? Math.round(v).toLocaleString('ko-KR') : '-');   /* 식 금액은 원 단위 전체(줄이면 '1.85억'처럼 맞는지 볼 수 없다, 2026-12-10 사용자) */
     const srcName = { goal: n.nv.custom ? `목표 수익 ${n.nv.pct}%로` : `목표 수익 ${n.nv.pct}%로`, avg: '매각사례 평균으로', med: '매각사례 중앙값으로', manual: '직접 입력' }[n.nv.src];
     const goal = n.nv.src === 'goal';
     const chips = n.pcts.map((p) => `<button type="button" class="${goal && !n.nv.custom && n.nv.pct === p ? 'on' : ''}" data-act="sxnav-pct" data-v="${p}">${p}%</button>`).join('')
