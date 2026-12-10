@@ -10335,7 +10335,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     }
   }
   const sxPubNeed = (rows) => { (rows || []).forEach((r) => { const k = sxRowKey(r); if (SXP.has(k) || !(Number(r['매각가']) > 0)) return;
-    const st = sxPubStore[`${String(r['소재지'] || '')}|${sxSaleYear(r)}`]; if (st && st.p > 0 && Date.now() - st.at < SXP_TTL) { SXP.set(k, { price: st.p, year: st.y }); return; }   /* 기억해 둔 값 — 바로(예전에 남은 '없음'은 무시하고 다시 받는다) */
+    const ad0 = String(r['소재지'] || ''); const st = [sxPubStore[`${ad0}|`], sxPubStore[ad0]].find((x) => x && x.p > 0 && Date.now() - x.at < SXP_TTL);   /* 예전 열쇠('주소')로 받아 둔 값도 읽는다 — 열쇠를 바꿔 전부 다시 받던 것(2026-12-10) */
+    if (st) { SXP.set(k, { price: st.p, year: st.y }); return; }   /* 기억해 둔 값 — 바로(예전에 남은 '없음'은 무시하고 다시 받는다) */
     SXP.set(k, 'busy'); sxPubQ.push(r); }); sxPubPump(); };
   const sxPct1 = (v) => (v > 0 ? `${(v * 100).toFixed(1)}%` : '-');
   function sxRowHtml(r, lot = '') {
