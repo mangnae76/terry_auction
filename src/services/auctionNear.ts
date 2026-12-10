@@ -87,6 +87,25 @@ export const auctionsOfDong = async (sido: string, dong: string): Promise<AucRec
   return out.sort((a, b) => b.ymd.localeCompare(a.ymd));
 };
 
+/** 매각분석 지도 — 표에 나온 사례(열쇠 '사건번호|낙찰가') 가운데 지도가 아직 안 가진 것(반경이 옆 동에 걸친 사례, 2026-12-11 사용자 '지도 박스 = 표').
+ *  지번 열쇠는 '동 지번'(이 동 지번과 겹치지 않게). 위치는 부르는 쪽이 addr 로 찾는다 */
+export const auctionsByKeys = async (keys: Set<string>, have: Set<string>, startI: number): Promise<AucRec[]> => {
+  const every = await loadAll(); const out: AucRec[] = []; const seen = new Set(have);
+  every.forEach((r) => {
+    const pr = num(r['매각가']); const k = `${String(r['사건번호'] ?? '')}|${pr}`; if (!keys.has(k) || seen.has(k)) return;
+    const addr = String(r['소재지'] ?? ''); const m = addr.match(/([가-힣][가-힣0-9]*(?:동|가|읍|면|리))\s+(산?\s?\d+(?:-\d+)?)/); const ymd = ymdOf(r['매각일']);
+    if (!m || !(pr > 0) || !ymd) return;
+    seen.add(k); const ap = num(r['감정가']);
+    out.push({
+      i: startI + out.length, cs: String(r['사건번호'] ?? ''), date: `${ymd.slice(0, 4)}.${ymd.slice(4, 6)}.${ymd.slice(6, 8)}`, ymd,
+      ap, low: num(r['최저가']), pr, rate: rateOf(num(r['매각가율']), pr, ap),
+      fails: num(r['유찰회수']), bids: num(r['응찰자수']), area: num(r['전용면적']), year: num(r['건축연도']), floor: num(r['층']),
+      ho: addr.match(/(\d{2,5})\s*호/)?.[1] ?? '', lot: `${m[1]} ${m[2].replace(/\s+/g, '')}`, name: buildingName(addr), addr,
+    });
+  });
+  return out;
+};
+
 /** 실거래 호 글('101동 201호' · '201호 중 추정' 등)에 낙찰 호가 드나 — 동 이름 숫자와 헷갈리지 않게 'N동 '은 빼고 본다 */
 export const hoHit = (text: string, ho: string) => !!ho && new RegExp(`(^|[^\\d])${ho}(?!\\d)`).test(text.replace(/[0-9A-Za-z가-힣·]+동\s/g, ' '));   // '102·103동 ' 처럼 묶인 동도 뺀다
 

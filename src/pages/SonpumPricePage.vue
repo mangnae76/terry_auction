@@ -43,7 +43,7 @@ import type { TipRow } from '../services/tipRows';
 import { useAuctionStore } from '../stores/auctionStore';
 import { useAuthStore } from '../stores/authStore';
 import { isAdminEmail } from '../services/accessControl';
-import { aucSoldShared, aucsForMatch, auctionsOfDong, matchAllAfter, soldKey, type AucRec } from '../services/auctionNear';
+import { aucSoldShared, aucsForMatch, auctionsByKeys, auctionsOfDong, matchAllAfter, soldKey, type AucRec } from '../services/auctionNear';
 import { priceTrend } from '../services/priceTrend';
 import { loadUserPrefs } from '../services/userPrefsRepository';
 
@@ -612,17 +612,43 @@ const aucRes = ref<'낙찰결과' | '실거래포함'>('낙찰결과');
 
 const fromOf = (mo: number) => { const w = tradeWindowOf(Date.now(), mo); return `${w.start.getFullYear()}${String(w.start.getMonth() + 1).padStart(2, '0')}${String(w.start.getDate()).padStart(2, '0')}`; };
 /** 매각분석 지도(aucMap) — 지도에 찍을 낙찰은 웹의 매각사례 표가 정한다(왼쪽 필터를 거친 줄: 사건번호|낙찰가) · 반경 원도 그 필터 값(-1 = 동전체) */
-type SaleMapIn = { keys: string[]; radius: number };
-const saleMapOf = (d: SaleMapIn | null | undefined) => (d && Array.isArray(d.keys) ? { keys: new Set(d.keys), radius: Number(d.radius) || -1, sig: `${d.radius}|${d.keys.length}|${d.keys.slice(0, 3).join(',')}|${d.keys[d.keys.length - 1] ?? ''}` } : null);
+type SaleMapIn = { keys: string[]; radius: number; sig?: string };
+const saleMapOf = (d: SaleMapIn | null | undefined) => (d && Array.isArray(d.keys) ? { keys: new Set(d.keys), radius: Number(d.radius) || -1, req: String(d.sig ?? ''), sig: `${d.radius}|${d.keys.length}|${d.keys.slice(0, 3).join(',')}|${d.keys[d.keys.length - 1] ?? ''}` } : null);
 const saleMap = ref(props.aucMap && typeof window !== 'undefined' ? saleMapOf((window as unknown as { __saleMap?: SaleMapIn }).__saleMap) : null);
 const onSaleRows = (e: Event) => { saleMap.value = saleMapOf((e as CustomEvent).detail as SaleMapIn); };
 if (props.aucMap && typeof window !== 'undefined') { window.addEventListener('sale:rows', onSaleRows); onBeforeUnmount(() => window.removeEventListener('sale:rows', onSaleRows)); }
+/* 매각분석 지도 = 표(2026-12-11 사용자 '반경 안 지도 박스에 걸린 물건이 표와 같게') — 반경 판단은 이 지도 한 곳에서만.
+ * 표 후보(반경 거르기 전)를 받아, 이 동 밖 사례도 불러 위치를 찾고, 원 안(같은 건물은 늘) · 위치를 찾은 것만 박스로 띄우고 그 목록을 표로 돌려준다('sale:inmap') */
+const saleExtra = shallowRef<AucRec[]>([]); const saleExtraReady = ref(false); let saleExtraRun = 0;
+watch([saleMap, aucRaw], async ([sm, raw]) => {
+  if (!props.aucMap || !sm) { saleExtra.value = []; saleExtraReady.value = true; return; }
+  const my = ++saleExtraRun; saleExtraReady.value = false;
+  const have = new Set(raw.map((a) => `${a.cs}|${a.pr}`)); const miss = [...sm.keys].filter((k) => !have.has(k));
+  if (!miss.length) { saleExtra.value = []; saleExtraReady.value = true; return; }
+  const got = await auctionsByKeys(new Set(miss), have, 1_000_000).catch(() => [] as AucRec[]); if (my !== saleExtraRun) return;
+  const need = [...new Set(got.map((a) => a.lot))].filter((j) => !(j in spots.value));
+  await limit(need, 6, async (j) => { const a = got.find((x) => x.lot === j)!; const p = await geocodeAddress(a.addr, { quick: true }).catch(() => null); if (my === saleExtraRun) spots.value = { ...spots.value, [j]: p ? { lat: p.lat, lng: p.lng } : null }; }, runId, () => my === saleExtraRun);
+  if (my !== saleExtraRun) return;
+  saleExtra.value = got; saleExtraReady.value = true;
+}, { immediate: true });
+const saleIn = computed(() => {
+  const sm = saleMap.value; if (!props.aucMap || !sm || !aucReady.value || !saleExtraReady.value) return null;
+  const rr = sm.radius; const m = mySpot.value; if (rr > 0 && !m) return null;
+  const rows: AucRec[] = []; let nOut = 0; let nUnk = 0; const seen = new Set<string>();
+  [...aucRaw.value, ...saleExtra.value].forEach((a) => {
+    const k = `${a.cs}|${a.pr}`; if (!sm.keys.has(k) || seen.has(k)) return; seen.add(k);
+    if (!props.dongOnly && a.lot === lot.value) { rows.push(a); return; }   // 같은 건물 — 반경과 상관없이(박스는 선정물건 박스에 함께)
+    const p = spots.value[a.lot]; if (!p) { nUnk += 1; return; }
+    if (rr > 0 && m && distM(m, p) > rr) { nOut += 1; return; }
+    rows.push(a);
+  });
+  nUnk += [...sm.keys].filter((k) => !seen.has(k)).length;   // 지도 자료에서 아예 못 찾은 사례
+  return { rows, nOut, nUnk, req: sm.req };
+});
+watch(saleIn, (v) => { if (v && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('sale:inmap', { detail: { sig: v.req, keys: v.rows.map((a) => `${a.cs}|${a.pr}`), nOut: v.nOut, nUnk: v.nUnk } })); });
 const aucRows = computed(() => {
   if (!(props.aucTab || props.shell || props.aucMap) || !aucOn.value) return [] as AucRec[];   // 손품조사1(shell) 경매결과 탭도 같은 낙찰 목록
-  if (props.aucMap && saleMap.value) {   // 매각분석 지도 — 표에 나온 사례만, 그중 이 지도 위치로 반경 밖이면 박스를 안 띄운다(같은 건물은 늘). 표와 위치 찾는 곳이 달라 원 밖 박스가 떴다(2026-12-11 사용자)
-    const ks = saleMap.value.keys; const rr = saleMap.value.radius; const m = mySpot.value;
-    return aucRaw.value.filter((a) => { if (!ks.has(`${a.cs}|${a.pr}`)) return false; if (rr <= 0 || !m || a.lot === lot.value) return true; const p = spots.value[a.lot]; return !p || distM(m, p) <= rr; });
-  }
+  if (props.aucMap && saleMap.value) { const r = saleIn.value; return r ? r.rows : []; }   // 매각분석 지도 — 반경 원 안에 박스가 뜬 사례 = 표(saleIn, 2026-12-11 사용자)
   const m = mySpot.value; const c = cond.value; const dongAll = radius.value === -1; const from = fromOf(viewMonths.value);
   return aucRaw.value.filter((a) => {
     // 이 기간 낙찰 + 이전 낙찰(그 전에 낙찰돼 이 기간에 팔린 것) — 이 기간의 경매 물건 하나로, 매도 + 보유추정 = 이 수(2026-11-30 사용자 확정)
