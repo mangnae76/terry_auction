@@ -4365,6 +4365,13 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   #f1Tabs > button:hover { color: rgb(26, 40, 61); }
   .pg-tabs { display: flex; flex-wrap: nowrap; gap: 40px; height: 40px; box-sizing: content-box; border-bottom: 1px solid var(--line); margin: 0 0 12px !important; }
   .pg-tabs > button { flex: 0 0 auto; height: 40px; padding: 5px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; font: inherit; font-size: 16px; line-height: 28px; font-weight: 500; color: rgb(161, 161, 170); white-space: nowrap; cursor: pointer; box-sizing: border-box; }
+  /* 권리분석 큰 탭 둘 + AI 탭 안 작은 알약(2026-12-10 시안) */
+  .rt1-c.rtb-self > :is(#rt1Menu, .rt-wrap) { display: none !important; }
+  .rt1-c.rtb-ai > #appDetailMount .adp-body.adp-tab-rights > .adp-card { display: none !important; }
+  .rt-big .rtb-n { margin-left: 6px; height: 18px; padding: 0 6px; display: inline-flex; align-items: center; border-radius: 9px; background: #eef4ff; color: #2b6df3; font-size: 12px; font-style: normal; font-weight: 700; vertical-align: 3px; }
+  #rt1Menu .pg-tabs { gap: 6px; height: 30px; border-bottom: 0; margin: 0 0 12px !important; }
+  #rt1Menu .pg-tabs > button { height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); font-size: 13px; line-height: 28px; color: #6b7280; }
+  #rt1Menu .pg-tabs > button.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; } #rt1Menu .pg-tabs > button:hover:not(.off) { border-color: #2b6df3; color: #2b6df3; } #rt1Menu .pg-tabs > button.off { color: #cbd0d9; }
   .pg-tabs > button > span { display: inline-flex; flex-direction: column; } .pg-tabs > button > span::after { content: attr(data-t); height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
   .pg-tabs > button.on { font-weight: 700; color: rgb(26, 40, 61); border-bottom-color: rgb(26, 40, 61); } .pg-tabs > button:hover { color: rgb(26, 40, 61); } .pg-tabs > button.off { color: #cbd0d9; cursor: default; }
   :root[data-theme="dark"] .pg-tabs > button.on, :root[data-theme="dark"] .pg-tabs > button:hover { color: var(--text); border-bottom-color: var(--text); }
@@ -4531,12 +4538,15 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   .slc-q:focus-within { border-color: #2b6df3; color: #2b6df3; }
   .slc-q input { flex: 1 1 auto; min-width: 0; height: 30px; border: 0; outline: none; padding: 0; background: transparent; font: inherit; font-size: 13px; color: var(--text); }
   .slc-q input::placeholder { color: #9aa3b2; }
-  .slc-r1 .sx-pickanchor { flex: none; } .slc-r1 .sx-pickbtn { height: 34px !important; }
+  .slc-r1 .sx-pickanchor { flex: none; position: static; } .slc-r1 .sx-pickbtn { height: 34px !important; }
+  body.sl-on.sl-near #marketView > #sonShell #sonHead { position: relative; }
+  body.sl-on.sl-near:has(#sonShell .slc .sx-objlist) #marketView { z-index: 6 !important; }   /* 물건 목록을 펼치면 아래 필터 상자(왼쪽 판 z 5) 위로 — 카드가 든 #marketView 가 z 1 쌓임이라 그것을 올린다 */   /* 물건 목록을 펼치면 아래 필터 상자 위로(2026-12-10 사용자 '필터보다 밑으로 내려간다') */
+  .slc .sx-objlist { left: -1px; right: -1px; width: auto; max-width: none; top: calc(100% + 9px); max-height: calc(100vh - 220px); }   /* 카드 바로 아래, 카드와 같은 폭(사건 카드 목록과 같게) */
   .slc-rg { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .slc-rg > :is(.sx-kind, .sx-go, .sx-band-why) { display: none !important; }
   .slc-rg .sx-f { min-width: 0; } .slc-rg .sx-f select { width: 100%; height: 34px; }
   .slc-r2 { display: flex; align-items: center; gap: 6px; height: 22px; min-width: 0; font-size: 13px; white-space: nowrap; }
-  .slc-kind { flex: none; height: 22px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: 6px; background: #6b7280; color: #fff; font-size: 12px; font-weight: 600; }
+  .slc-kind { flex: none; width: 56px; height: 22px; padding: 0 4px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 11px; background: #6b7280; color: #fff; font-size: 12px; line-height: 22px; font-weight: 600; white-space: nowrap; }   /* 사건 카드 종류 칩과 같은 꼴(폭 56 · 둥근 11 · 회색) */
   .slc-meta { color: #2b6df3; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .slc-vb { flex: none; width: 1px; height: 12px; background: #d5dbe6; }
   .slc-money { flex: none; color: #6b7280; } .slc-money b { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -8685,15 +8695,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     /* 매각구분 · 전용 면적 · 사용승인 — 앱 saleKindOf · headMetaLineOf. 웹은 '토건일괄매각'을 풀어 쓴다. 면적 앞 글은 '전용'(예전 '건물', 2026-11-10) */
     const sale = (T ? T.saleKindOf(a) : '토건일괄매각').replace('토건일괄매각', '토지건물 일괄매각');
     /* 연차를 앞에, 면적을 뒤에(2026-11-11). 아파트는 '공급㎡ (전용)' + 오른쪽 ㎡ · 평 단추, 빌라는 '전용 ㎡/평' 그대로 */
-    const yearOnly = T ? T.headMetaLineOf({ ...a, buildingAreaM2: 0 }, new Date().getFullYear()) : '';
     const apt = isAptItem(a);
-    /* 아파트는 무엇의 면적인지 앞에 '공급(전용)'을 적는다(2026-11-11 사용자). 공급을 몰라 '전용 …'으로 나오면 그대로 */
-    const aptArea = apt ? aptAreaOf(it, a) : '';
-    /* 빌라도 평 · ㎡ 단추(손품조사1 · 고정카드)를 따른다 — ㎡ 면 '전용 47.86㎡', 평이면 '전용 14.5평'(2026-12-04 사용자 '사건 카드도 누르면 변하게') */
-    const exM2 = Number(a.buildingAreaM2) || 0; const unitPy = T && T.getAreaUnit && T.getAreaUnit() === 'py';
-    const villaArea = exM2 > 0 ? (unitPy ? `${(exM2 / 3.305785).toFixed(1)}평` : `${(Math.floor(exM2 * 100 + 1e-6) / 100).toFixed(2)}㎡`) : '';
-    const areaText = apt ? (aptArea && !/^전용/.test(aptArea) ? `공급(전용) ${aptArea}` : aptArea) : (villaArea ? `전용 ${villaArea}` : '');
-    const metaText = [yearOnly, areaText].filter(Boolean).join(' · ');
+    const metaText = itemMetaText(it);   /* '2012-04(15년차) · 전용 15.2평' — 매각분석 카드도 같은 함수(2026-12-10) */
     const stage = T && CLOUD.raw.has(it.id) ? T.stageLabelOf(a) : stageLabel(it);
     const hot = stage === '입찰진행'; const done = stage === '낙찰' || stage === '매도'; const off = stage === '유찰' || /취소/.test(stage);
     /* 고정카드의 PDF 단추는 뺐다(2026-11-07) */
@@ -9311,8 +9314,10 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       const T = CLOUD.T; const py = !!(T && T.getAreaUnit && T.getAreaUnit() === 'py'); const PYV = 3.305785;
       const ar = (x) => (py ? (x / PYV).toFixed(1) : String(Math.round(x * 10) / 10)); const au = py ? '평' : '㎡';
       const sv = Number(d.sim) || 80; const sc = sim && T && T.simCond ? T.simCond(sv, sxMeSubject(me)) : null;
-      const pm = (lo, hi, base, f, u) => { if (lo == null || hi == null || !base) return ''; const dn = f(base - lo); const up = f(hi - base); return dn === up ? `±${up}${u}` : `−${dn} +${up}${u}`; };
-      const rtxt = me ? [pm(a0, a1, pr.baseArea, (x) => ar(Math.max(0, x)), au) && `전용 ${pm(a0, a1, pr.baseArea, (x) => ar(Math.max(0, x)), au)}`, pm(y0, y1, pr.baseYear, (x) => String(Math.max(0, Math.round(x))), '년') && `건축 ${pm(y0, y1, pr.baseYear, (x) => String(Math.max(0, Math.round(x))), '년')}`].filter(Boolean).join(' · ')
+      const pm = (lo, hi, base, f, u, rng) => { if (lo == null || hi == null) return ''; if (!base || base < lo || base > hi) return rng; const dn = f(base - lo); const up = f(hi - base); return dn === up ? `±${up}${u}` : `−${dn} +${up}${u}`; };   /* 기준물건이 범위 밖이면 ± 대신 범위 */
+      const ra = a0 != null && a1 != null ? `${ar(a0)}~${ar(a1)}${au}` : ''; const ry = y0 != null && y1 != null ? `${YN - y1 + 1}~${YN - y0 + 1}년차` : '';
+      const pa = pm(a0, a1, pr.baseArea, (x) => ar(x), au, ra); const pyr = pm(y0, y1, pr.baseYear, (x) => String(Math.round(x)), '년', ry);
+      const rtxt = me ? [pa && `전용 ${pa}`, pyr && `건축 ${pyr}`].filter(Boolean).join(' · ')
         : [a0 != null && a1 != null ? `전용 ${ar(a0)}~${ar(a1)}${au}` : '', y0 != null && y1 != null ? `건축 ${YN - y1 + 1}~${YN - y0 + 1}년차` : ''].filter(Boolean).join(' · ');
       const btxt = sim ? `<b>${sv}%</b>${sc ? ` · 전용 ${ar(sc.mMin)}~${ar(sc.mMax)}${au} · 건축 ${sc.yMin}~${sc.yMax}년` : ''}` : esc(rtxt);
       body = `<div class="mkb-brow"><div class="mkb-btab" role="group" aria-label="기준"><button type="button" class="${sim ? 'on' : ''}" ${me ? 'data-act="sxf-set" data-k="mode" data-v="sim"' : 'disabled title="기준물건이 있어야 고를 수 있습니다"'}>유사도</button><button type="button" class="${sim ? '' : 'on'}" data-act="sxf-set" data-k="mode" data-v="range">직접범위</button></div><span class="mkb-simn">${btxt}</span></div>`
@@ -9328,7 +9333,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const IC = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2.4" fill="var(--surface)"/><circle cx="16" cy="12" r="2.4" fill="var(--surface)"/><circle cx="10" cy="18" r="2.4" fill="var(--surface)"/></svg>';
     return `<section class="mkb" id="sxFlt1" aria-label="필터"><div class="l1f-chips mkb-chips" style="grid-template-columns: repeat(${keys.length}, minmax(0, 1fr)) 53px">${keys.map((k) => `<button type="button" class="l1f-chip ${st.open && st.sel === k ? 'sel' : ''}" data-act="sxf-chip" data-v="${k}"><span>${NM[k]}${mod[k] ? '<i class="mk-dot" aria-label="필터 걸림"></i>' : ''}</span></button>`).join('')}<button type="button" class="l1f-fic ${st.open ? 'on' : ''}" data-act="sxf-fold" aria-label="${st.open ? '필터 닫기' : '필터 열기'}">${IC}</button></div>
       ${st.open ? `<div class="mkb-body">${body}<p class="mkb-hint">${esc(hint)}</p></div>` : ''}
-      ${me ? `<div class="mkb-foot">${viewSeg}<span class="mkb-sp"></span><button type="button" class="mkb-fb" data-act="sxf-reset">초기화</button><button type="button" class="mkb-fb save ${dirty ? 'dirty' : 'saved'}" data-act="sxf-save"${dirty ? '' : ' disabled'}>${dirty ? '저장하기' : '저장됨'}</button></div>` : `<div class="mkb-foot">${viewSeg}<span class="mkb-sp"></span><button type="button" class="mkb-fb" data-act="sxf-reset">초기화</button><button type="button" class="mkb-fb save dirty" data-act="sale-go"${agIsAdmin() && AG.recs.length && saleSeg.sido && saleHave().sidos.includes(saleSeg.sido) ? '' : ' disabled'}>조회</button></div>`}</section><div class="mkb-deal">지도${dealSeg}</div>`;   /* 매각사례 | 실거래포함 — 필터 상자 밖 아래 줄(2026-12-10 시안) */
+      ${me ? `<div class="mkb-foot">${viewSeg}<span class="mkb-sp"></span><button type="button" class="mkb-fb" data-act="sxf-reset">초기화</button><button type="button" class="mkb-fb save dirty" data-act="${S.route === 'item' ? 'sxf-save' : 'sale-go-item'}">${S.route === 'item' ? (dirty ? '저장하기' : '저장됨') : '조회'}</button></div>` : `<div class="mkb-foot">${viewSeg}<span class="mkb-sp"></span><button type="button" class="mkb-fb" data-act="sxf-reset">초기화</button><button type="button" class="mkb-fb save dirty" data-act="sale-go"${agIsAdmin() && AG.recs.length && saleSeg.sido && saleHave().sidos.includes(saleSeg.sido) ? '' : ' disabled'}>조회</button></div>`}</section><div class="mkb-deal">지도${dealSeg}</div>`;   /* 매각사례 | 실거래포함 — 필터 상자 밖 아래 줄(2026-12-10 시안) */
   }
   const sxfApply = (patch) => { const d = { ...sxFiltProps().draft, ...patch }; sxFiltChange(d); const sd = $('f1Side'); if (sd) sd.dataset.h = ''; try { f1Paint(); } catch (e) { /* 그만 */ } };
   document.addEventListener('change', (ev) => { const t = ev.target; if (t && t.dataset && 'sxsim' in t.dataset) sxfApply({ sim: Number(t.value) || 80 }); });
@@ -11710,20 +11715,30 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
      물건: [물건|지역] · 돋보기(물건목록에서 사건번호로 찾기) · [물건 × N] / 종류 · 연차 · 전용 │ 감정가 · 최저가
      지역: [물건|지역] · 시도 · 시군구 · 읍면동 / 종류 · 고른 지역 │ 매각 N건 */
   const slEok = (v) => { const n = Number(v) || 0; if (!(n > 0)) return '-'; return n >= 1e8 ? `${(Math.round(n / 1e6) / 100).toFixed(2).replace(/\.?0+$/, '')}억` : `${Math.round(n / 1e4).toLocaleString('ko-KR')}만`; };
+  /* 사건 카드 둘째 줄 글 — 사용승인 '2012-04(15년차)' · 면적(아파트 '공급(전용) …', 빌라 '전용 …' 평 · ㎡ 단추 따라). 사건 카드 · 매각분석 카드가 같이 쓴다 */
+  function itemMetaText(it) {
+    const a = detailOf(it); const T = CLOUD.T;
+    const yearOnly = T ? T.headMetaLineOf({ ...a, buildingAreaM2: 0 }, new Date().getFullYear()) : '';
+    const apt = isAptItem(a);
+    /* 아파트는 무엇의 면적인지 앞에 '공급(전용)'을 적는다(2026-11-11 사용자). 공급을 몰라 '전용 …'으로 나오면 그대로 */
+    const aptArea = apt ? aptAreaOf(it, a) : '';
+    /* 빌라도 평 · ㎡ 단추(손품조사1 · 고정카드)를 따른다 — ㎡ 면 '전용 47.86㎡', 평이면 '전용 14.5평'(2026-12-04 사용자 '사건 카드도 누르면 변하게') */
+    const exM2 = Number(a.buildingAreaM2) || 0; const unitPy = T && T.getAreaUnit && T.getAreaUnit() === 'py';
+    const villaArea = exM2 > 0 ? (unitPy ? `${(exM2 / 3.305785).toFixed(1)}평` : `${(Math.floor(exM2 * 100 + 1e-6) / 100).toFixed(2)}㎡`) : '';
+    const areaText = apt ? (aptArea && !/^전용/.test(aptArea) ? `공급(전용) ${aptArea}` : aptArea) : (villaArea ? `전용 ${villaArea}` : '');
+    return [yearOnly, areaText].filter(Boolean).join(' · ');
+  }
   function slCardHtml(mode, it) {
     const ico = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
     if (saleMode === 'item') {
-      const T = CLOUD.T; const py = !!(T && T.getAreaUnit && T.getAreaUnit() === 'py');
-      const y = it ? Number(String(detailOf(it).approvalDate || '').replace(/[^\d]/g, '').slice(0, 4)) || 0 : 0;
-      const area = it && it.bldg > 0 ? (py ? `${(it.bldg / 3.305785).toFixed(1)}평` : `${Number(it.bldg).toFixed(2)}㎡`) : '';
-      const meta = [y ? `${new Date().getFullYear() - y + 1}년차` : '', area ? `전용 ${area}` : ''].filter(Boolean).join(' · ');
+      const meta = it ? itemMetaText(it) : '';   /* 사건 카드와 같은 글 — '2012-04(15년차) · 전용 15.2평' */
       const qv = it ? [it.caseNo, it.bld, it.unit].filter(Boolean).join(' ') : '';
       const r2 = it ? `<span class="slc-kind">${esc(TYPE_NAME(it.type))}</span><span class="slc-meta">${esc(meta)}</span><i class="slc-vb" aria-hidden="true"></i><span class="slc-money">감정가 <b>${slEok(it.apr)}</b> · 최저가 <b>${slEok(it.min)}</b></span>` : '<span class="slc-none">사건번호를 적거나 물건을 고르세요</span>';
       return `<div class="slc"><div class="slc-r1">${mode}<label class="slc-q">${ico}<input type="text" id="slQ" value="${esc(qv)}" placeholder="사건번호 입력" autocomplete="off" aria-label="물건목록에서 사건번호로 찾기"></label>${cardPickHtml('sale', saleItemId)}</div><div class="slc-r2">${r2}</div></div>`;
     }
     let n = 0; try { n = (sxRows() || []).length; } catch (e) { /* 아직 자료 전 */ }
     const rg = [shortSido(saleSeg.sido || ''), saleSeg.sgg, saleSeg.dong || (saleSeg.sgg ? '전체' : '')].filter(Boolean).join(' ');
-    return `<div class="slc"><div class="slc-r1">${mode}<span class="slc-rg">${saleTopRegionHtml()}</span></div><div class="slc-r2"><span class="slc-kind">${esc(saleSeg.kind || '전체')}</span><span class="slc-meta">${esc(rg || '지역을 고르세요')}</span>${saleApplied ? `<i class="slc-vb" aria-hidden="true"></i><span class="slc-money">매각 <b>${n.toLocaleString('ko-KR')}</b>건</span>` : ''}</div></div>`;
+    return `<div class="slc"><div class="slc-r1">${mode}<span class="slc-rg">${saleTopRegionHtml()}</span></div><div class="slc-r2"><span class="slc-kind">${esc(saleSeg.kind ? TYPE_NAME(saleSeg.kind) : '전체')}</span><span class="slc-meta">${esc(rg || '지역을 고르세요')}</span>${saleApplied ? `<i class="slc-vb" aria-hidden="true"></i><span class="slc-money">매각 <b>${n.toLocaleString('ko-KR')}</b>건</span>` : ''}</div></div>`;
   }
   /* 돋보기 칸 — 적으면 물건목록이 걸러지고(사건번호), 하나만 맞으면 Enter 로 그 물건 */
   const slQList = (q) => { const t = String(q || '').replace(/\s+/g, '').toLowerCase(); const list = salePicks(); return !t ? list : list.filter((x) => `${x.caseNo}${x.bld || ''}${x.unit || ''}`.replace(/\s+/g, '').toLowerCase().includes(t)); };
@@ -12272,6 +12287,10 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     return `<nav class="pg-tabs" aria-label="권리분석 결과">${tabs.map(([k, t, off]) => (off ? `<button type="button" class="off" aria-disabled="true" data-act="rt-off"><span data-t="${t}">${t}</span></button>` : `<button type="button" class="${cur === k ? 'on' : ''}" data-act="rt-tab" data-v="${k}"><span data-t="${t}">${t}</span></button>`)).join('')}</nav>`; };
   /* 입찰 — 수익분석 · 기일입찰 두 화면을 오가는 글자 탭(권리분석 탭과 같은 꼴) */
   const bidTabsHtml = (cur) => `<nav class="pg-tabs" aria-label="입찰">${[['profit', '수익분석', 'go-profit'], ['bid', '기일입찰', 'go-bid']].map(([k, t, a]) => `<button type="button" class="${cur === k ? 'on' : ''}"${cur === k ? ' aria-current="page"' : ''} data-act="${a}"><span data-t="${t}">${t}</span></button>`).join('')}</nav>`;
+  /* 권리분석 큰 탭 둘(2026-12-10 시안) — AI 권리분석(올린 서류로 AI) / 직접 권리분석(직접확인 상자 셋). 고른 탭은 화면에 기억 */
+  const RTB_KEY = 'ta.web.rtBig';
+  let rtBig = (() => { try { return localStorage.getItem(RTB_KEY) === 'self' ? 'self' : 'ai'; } catch (e) { return 'ai'; } })();
+  const rtBigHtml = () => `<nav class="pg-tabs rt-big" aria-label="권리분석">${[['ai', 'AI 권리분석', ''], ['self', '직접 권리분석', '3']].map(([k, t, n]) => `<button type="button" class="${rtBig === k ? 'on' : ''}" data-act="rt-big" data-v="${k}"><span data-t="${t}">${t}</span>${n ? `<em class="rtb-n">${n}</em>` : ''}</button>`).join('')}</nav>`;
   function rt1MenuPaint() { const m = $('rt1Menu'); if (!m) return; const h = rt1MenuHtml(); if (m.dataset.h !== h) { m.dataset.h = h; m.innerHTML = h; } }
   const rtDocsOf = (el) => [...el.querySelectorAll('.adp-docs .adp-doc')];
   function rtPaint(el) {
@@ -12431,7 +12450,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       /* 현장조사 — 왼쪽 위에 [임장경로 | 현장조사] 전환, 그 아래 사건 카드(규격), 오른쪽에 현장 카드들(시안 구성) */
       const sw = '';   /* 전환 단추는 메뉴 목록으로(2026-12-07 사용자) — 사건 카드 아래 */
       box.innerHTML = `<div class="rt1 ${tab === 'field' ? 'fd1' : tab === 'profit' ? 'pf1' : ''}">${sw}
-        ${tab === 'rights' || tab === 'profit' ? `<aside class="rt1-l" aria-hidden="true"><div class="rt1-ls"></div></aside>` : tab === 'field' ? `<aside class="rt1-l" aria-hidden="true"><div class="rt1-ls"></div></aside>` : ''}<div class="rt1-r"><div class="rt1-rs"><div class="rt1-c"><h1 class="rgx-h1">${tab === 'field' ? '현장조사' : tab === 'profit' ? '입찰' : '권리분석'}</h1>${tab === 'profit' ? bidTabsHtml('profit') : ''}${tab === 'rights' ? `<div id="rt1Menu">${rt1MenuHtml()}</div>${rtTopHtml()}` : ''}<div class="app-detail tab-${tab}" id="appDetailMount"></div>${tab === 'profit' ? '<div class="fld-next"><button type="button" data-act="go-bid">이 입찰가로 서류 쓰기 → 기일입찰</button></div>' : ''}${tab === 'field' ? '<div class="fld-next"><button type="button" data-act="subtab" data-v="profit">임장조사 후 수익분석 쓰기 →</button></div>' : ''}</div></div></div>
+        ${tab === 'rights' || tab === 'profit' ? `<aside class="rt1-l" aria-hidden="true"><div class="rt1-ls"></div></aside>` : tab === 'field' ? `<aside class="rt1-l" aria-hidden="true"><div class="rt1-ls"></div></aside>` : ''}<div class="rt1-r"><div class="rt1-rs"><div class="rt1-c${tab === 'rights' ? ` rtb-${rtBig}` : ''}"><h1 class="rgx-h1">${tab === 'field' ? '현장조사' : tab === 'profit' ? '입찰' : '권리분석'}</h1>${tab === 'profit' ? bidTabsHtml('profit') : ''}${tab === 'rights' ? `${rtBigHtml()}<div id="rt1Menu">${rt1MenuHtml()}</div>${rtTopHtml()}` : ''}<div class="app-detail tab-${tab}" id="appDetailMount"></div>${tab === 'profit' ? '<div class="fld-next"><button type="button" data-act="go-bid">이 입찰가로 서류 쓰기 → 기일입찰</button></div>' : ''}${tab === 'field' ? '<div class="fld-next"><button type="button" data-act="subtab" data-v="profit">임장조사 후 수익분석 쓰기 →</button></div>' : ''}</div></div></div>
       </div>`;
       rt1Place(); requestAnimationFrame(rt1Place); setTimeout(rt1Place, 400);
       box.querySelectorAll('.rt1-ls, .rt1-rs').forEach((el) => { let t = 0; el.addEventListener('scroll', () => { el.classList.add('is-scroll'); clearTimeout(t); t = setTimeout(() => el.classList.remove('is-scroll'), 800); }, { passive: true }); });
@@ -13704,6 +13723,12 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       /* 권리분석 › 서류 올리기 — 앱 카드의 같은 칸 단추를 대신 누른다 */
       case 'rt-open': { const b = $('appDetailMount') && rtDocsOf($('appDetailMount'))[Number(v)]; const h = b && b.querySelector('.adp-doc-box.has'); const img = h && h.querySelector('img'); if (img || h) (img || h).click(); break; }
       case 'rt-del': { const b = $('appDetailMount') && rtDocsOf($('appDetailMount'))[Number(v)]; const x = b && b.querySelector('.adp-doc-x'); RT.msg = ''; if (x) x.click(); break; }
+      case 'rt-big': {   /* 권리분석 큰 탭 — 다시 그리지 않고 칸만 바꾼다(앱 화면을 다시 띄우지 않게) */
+        rtBig = v === 'self' ? 'self' : 'ai'; try { localStorage.setItem(RTB_KEY, rtBig); } catch (er) { /* 이 창에서만 */ }
+        const c = document.querySelector('.rt1-c'); if (c) { c.classList.toggle('rtb-ai', rtBig === 'ai'); c.classList.toggle('rtb-self', rtBig === 'self'); }
+        document.querySelectorAll('.rt-big > button').forEach((b) => b.classList.toggle('on', b.dataset.v === rtBig));
+        { const sc = document.querySelector('.rt1-rs'); if (sc) sc.scrollTo({ top: 0 }); } break;
+      }
       case 'rt-tab': { rtTab = v; try { localStorage.setItem(RT_TAB_KEY, v); } catch (er) { /* 이 창에서만 */ } const el = $('appDetailMount'); if (el) rtPaint(el); rt1MenuPaint(); { const sc = document.querySelector('.rt1-rs'); if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' }); } break; }
       case 'pw1-flow': {   /* 낙찰이후 왼쪽 메뉴 — 진행절차 묶음(앱 화면의 박스 탭을 대신 누른다). 절차별체크를 보고 있었으면 진행절차로 먼저 */
         if (S.pageTab.postwin !== 'flow') { S.tabForce = true; S.pageTab.postwin = 'flow'; writeHash(true); renderSubTabs(); renderAppPage(); let n = 0; const tick = setInterval(() => { n += 1; if (pw1FlowClick(v) || n > 20) clearInterval(tick); }, 100); }
@@ -13957,6 +13982,13 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'sx-ref-clear': sxSetRef(null); break;   /* 기준 매각물건 풀기 — 다시 지역 전체 */
       case 'sx-period': saleSeg.period = v; saleSave(); if (saleApplied) saleApply({ ...saleApplied, period: v }); renderMarket(); break;   /* 지도 아래 줄 매각기간 — 바로 다시 계산 */
       /* 검색 — 지역 · 종류 · 기간에 면적 · 건축년도까지 이때 적용 */
+      case 'sale-go-item': {   /* 매각분석 물건 — 고른 물건 동네로 지금 필터 그대로 다시 조회(조건은 이 브라우저에 남긴다) */
+        const it = sxMe(); if (!it || t.classList.contains('busy')) break;
+        t.classList.add('busy'); t.disabled = true; t.innerHTML = '조회 중<span class="sx-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+        const t0 = Date.now(); try { sxMapSave(); } catch (er) { /* 그만 */ }
+        saleRegionOf(it, (r) => { if (r) saleGoRegion(r); setTimeout(() => { renderMarket(); const sd = $('f1Side'); if (sd) sd.dataset.h = ''; try { f1Paint(); } catch (er) { /* 그만 */ } }, Math.max(0, 400 - (Date.now() - t0))); });
+        break;
+      }
       case 'sale-go': {   /* 지역으로 조회 — 위에서 고른 지역 · 필터 그대로(조회가 의도) */
         if (t.classList.contains('busy')) break;
         /* 누르면 바로 '조회 중…'(점이 차례로 깜빡임) — 결과를 그리는 동안 눌렸는지 알 수 없었다(2026-11-08). 단추를 먼저 그려 보이고 그다음 계산 */
