@@ -7137,7 +7137,7 @@ span.cal-day.has { cursor: help; }
     const wonPill = `<button type="button" class="stg-pill won ${won ? 'on' : ''}" data-act="stg-won" data-id="${it.id}" aria-pressed="${won}"${tip(won ? '누르면 낙찰 끄기' : '낙찰받고 켜기', 'left')}>낙찰</button>`;
     /* 낙찰된 물건은 임장예정 대신 '낙찰'(초록) — 잠긴 임장예정만 보여 '왜 안 눌리지?'가 되던 것(2026-12-10 사용자). 누르면 낙찰 풀기 확인 */
     if (won) return `<span class="stg-pills"><button type="button" class="stg-pill won on" data-act="stg-won" data-id="${it.id}"${tip('낙찰된 물건 — 누르면 낙찰 풀기', 'left')}>낙찰</button></span>`;
-    return `<span class="stg-pills">${trip}</span>`;   /* 낙찰 버튼은 뺐다 — 낙찰은 낙찰이후에서 낙찰일을 적으면(2026-12-10 사용자) */
+    return '';   /* 임장예정 알약도 뺐다 — 임장경로 화면 '경로 제외 물건'의 ＋ 로 올린다(2026-12-10 사용자). 상태는 임장조사 탭 옆 점으로 */
   }
   /* 단계 탭 다섯(시험, 2026-12-10 사용자) — 카드에서 그 물건의 화면으로 바로. 머리 메뉴를 누른 것과 같은 화면이 열린다.
      임장조사 옆 점(파랑 예정 · 초록 완료), 낙찰이 꺼지면 낙찰이후 흐림(누르면 안내) */
