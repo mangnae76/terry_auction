@@ -10313,7 +10313,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   };
   /* 사례 공시가(이미 쓰는 공동주택가격 조회 — 물건현황과 같은 lookupAddress, 올해 값) · 공시가 대비 · 최저가 대비 */
   const SXP = new Map(); let sxPubQ = []; let sxPubRun = 0; let sxPubT = 0;
-  const sxSaleYear = (r) => { const m = /^(\d{4})/.exec(String(r['매각일'] || '')); return m ? m[1] : ''; };   /* 사례 공시가는 매각 당시 연도 값(2026-12-10 사용자 '입찰가가 너무 안 맞아') */
+  const sxSaleYear = () => '';   /* 사례 공시가는 올해 값(2026-12-10 되돌림 — 매각 연도 값은 옛 서구 주소 조회가 느려 빈칸 · 계산 흔들림). '' = 올해 */
   /* 받은 공시가는 이 브라우저에 30일 기억(소재지별) — 새로고침마다 사례 수십 건을 다시 받아 10초 넘게 걸렸다(2026-12-10 사용자 '왜 느려') */
   const SXP_KEY = 'ta.web.sx.pub'; const SXP_TTL = 30 * 864e5;
   const sxPubStore = (() => { try { return JSON.parse(localStorage.getItem(SXP_KEY) || '{}') || {}; } catch (e) { return {}; } })();
