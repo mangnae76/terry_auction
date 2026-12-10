@@ -7149,12 +7149,12 @@ span.cal-day.has { cursor: help; }
   }
   /* 단계 탭 다섯(시험, 2026-12-10 사용자) — 카드에서 그 물건의 화면으로 바로. 머리 메뉴를 누른 것과 같은 화면이 열린다.
      임장조사 옆 점(파랑 예정 · 초록 완료), 낙찰이 꺼지면 낙찰이후 흐림(누르면 안내) */
-  const STG_STEPS = [['rights', '권리분석'], ['survey1', '손품조사'], ['field', '임장조사'], ['profit', '입찰'], ['postwin', '낙찰이후']];
+  const STG_STEPS = [['rights', '권리', '권리분석'], ['survey1', '손품', '손품조사'], ['field', '임장', '임장조사'], ['profit', '입찰', '입찰'], ['postwin', '낙찰이후', '낙찰이후']];   /* 카드 안 탭은 짧게(2026-12-10 사용자) — 마우스를 올리면 전체 이름 */
   const stgCur = () => (S.route === 'postwin' ? 'postwin' : S.route !== 'item' ? '' : S.itemTab === 'rights' ? 'rights' : (S.itemTab === 'survey1' || S.itemTab === 'survey') ? 'survey1' : S.itemTab === 'field' ? 'field' : (S.itemTab === 'profit' || S.itemTab === 'bid') ? 'profit' : '');
   function stgTabsHtml(it, cur) {
     const won = stgWon(it); const done = it.status === '임장완료'; const plan = it.status === '임장예정';
-    return `<nav class="stg-tabs" aria-label="단계">${STG_STEPS.map(([k, t]) => { const dot = k === 'field' && (plan || done) ? `<i class="stg-dot ${done ? 'done' : ''}" title="${done ? '임장완료' : '임장예정'}"></i>` : ''; const dim = false;   /* 낙찰이후는 늘 열린다 — 낙찰 전이면 그 화면에서 낙찰일을 적는다 */
-      return `<button type="button" class="${cur === k ? 'on' : ''} ${dim ? 'dim' : ''}" data-act="card-step" data-id="${it.id}" data-v="${k}"${cur === k ? ' aria-current="page"' : ''}>${t}${dot}</button>`; }).join('')}</nav>`;
+    return `<nav class="stg-tabs" aria-label="단계">${STG_STEPS.map(([k, t, full]) => { const dot = k === 'field' && (plan || done) ? `<i class="stg-dot ${done ? 'done' : ''}" title="${done ? '임장완료' : '임장예정'}"></i>` : ''; const dim = false;   /* 낙찰이후는 늘 열린다 — 낙찰 전이면 그 화면에서 낙찰일을 적는다 */
+      return `<button type="button" class="${cur === k ? 'on' : ''} ${dim ? 'dim' : ''}" data-act="card-step" data-id="${it.id}" data-v="${k}"${cur === k ? ' aria-current="page"' : ''}${full !== t ? ` title="${full}"` : ''}>${t}${dot}</button>`; }).join('')}</nav>`;
   }
   function stgBandHtml(it, where, pick = '') {   /* 사건 카드 맨 아래 띠 — 단계 탭 다섯 + 오른쪽 끝 물건 단추. 목록 카드는 알약 띠 + (고른 카드면) 단계 탭 */
     if (where === 'list') return S.l1Sel === it.id ? stgTabsHtml(it, '') : '';   /* 목록 카드 — 알약은 주소 줄로 옮겼고, 고른 카드에만 단계 탭 */
