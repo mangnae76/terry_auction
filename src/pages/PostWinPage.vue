@@ -928,8 +928,8 @@ const toggleSection = (key: string) => {
             <button v-if="hasTable && !editing" type="button" :class="['ih-fold', { up: allCollapsed }]" :aria-label="allCollapsed ? '전체 펼치기' : '전체 접기'" @click="toggleAll"><img :src="chevronDownIcon" alt="" /></button>
             <!-- 카드 아래 띠 — 다른 화면의 사건 카드와 같은 꼴. 낙찰 물건이 없으면 알약은 꺼진 채 그 자리에 -->
             <!-- 맨 아래 띠 — 단계 탭 다섯(시험, 2026-12-10) + 오른쪽 끝 낙찰목록. 탭은 웹이 누름을 받는다(data-act card-step) -->
-            <div class="stg-band"><nav class="stg-tabs t6" aria-label="단계"><button v-for="st in STG_STEPS" :key="st[0]" type="button" :class="{ on: st[0] === 'postwin' }" data-act="card-step" :data-id="picked ? picked.id : ''" :data-v="st[0]" :title="st[2] !== st[1] ? st[2] : undefined">{{ st[1] }}<i v-if="st[0] === 'field' && picked && (picked.status === '임장예정' || picked.status === '임장완료')" :class="['stg-dot', { done: picked.status === '임장완료' }]" /></button></nav>
-              <span class="pw-pickanchor"><button type="button" :class="['ih-pdf', 'pw-pickbtn', { off: !pickList.length, pulse: !picked && pickList.length }]" @click.stop="togglePickList">물건 <i class="pw-x">×</i><span class="cnt">{{ pickList.length }}</span> <img :src="chevronDownIcon" :class="['pw-obj-chev', { up: pickOpen }]" alt="" /></button></span>
+            <div class="stg-band"><nav class="stg-tabs t6" aria-label="단계"><button v-for="st in STG_STEPS" :key="st[0]" type="button" :class="{ on: st[0] === 'postwin' }" data-act="card-step" :data-id="picked ? picked.id : ''" :data-v="st[0]" :title="st[2] !== st[1] ? st[2] : undefined">{{ st[1] }}<i v-if="st[0] === 'field'" :class="['stg-dot', { done: picked?.status === '임장완료', off: !(picked && (picked.status === '임장예정' || picked.status === '임장완료')) }]" /></button></nav>
+              <span class="pw-pickanchor"><button type="button" :class="['ih-pdf', 'pw-pickbtn', { off: !pickList.length, pulse: !picked && pickList.length }]" @click.stop="togglePickList">물건 <i class="pw-x">×</i><span class="cnt">{{ pickList.length }}</span><img :src="chevronDownIcon" :class="['pw-obj-chev', { up: pickOpen }]" alt="" /></button></span>
             </div>
           </div>
         </div>
