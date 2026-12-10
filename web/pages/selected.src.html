@@ -13870,16 +13870,14 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'sx-ref-clear': sxSetRef(null); break;   /* 기준 매각물건 풀기 — 다시 지역 전체 */
       case 'sx-period': saleSeg.period = v; saleSave(); if (saleApplied) saleApply({ ...saleApplied, period: v }); renderMarket(); break;   /* 지도 아래 줄 매각기간 — 바로 다시 계산 */
       /* 검색 — 지역 · 종류 · 기간에 면적 · 건축년도까지 이때 적용 */
-      case 'sale-go': {   /* 지역으로 조회 — 면적 · 건축은 지도 아래 막대가 맡는다. 다른 지역으로 새로 조회하면 매각기간은 3개월부터 */
+      case 'sale-go': {   /* 지역으로 조회 — 위에서 고른 지역 · 필터 그대로(조회가 의도) */
         if (t.classList.contains('busy')) break;
         /* 누르면 바로 '조회 중…'(점이 차례로 깜빡임) — 결과를 그리는 동안 눌렸는지 알 수 없었다(2026-11-08). 단추를 먼저 그려 보이고 그다음 계산 */
         t.classList.add('busy'); t.disabled = true; t.innerHTML = '조회 중<span class="sx-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
         const t0 = Date.now();
         requestAnimationFrame(() => setTimeout(() => {
-          /* 조회하면 아래 거르기 줄은 늘 기본값으로 — 반경 100m · 매각기간 3개월 · 직접범위 · 엘베 있음 · 같은층(2026-11-08) */
-          saleSeg.period = '3개월'; saleSave();
-          Object.assign(SXM, { radius: 100, elev: 'yes', basis: 'range', floor: '0' }); sxSaveM();
-          saleApply({ ...saleSeg, amin: '', amax: '', ymin: '', ymax: '' }); sxRef = null; sxRefMemo = null; SX.my = '';   /* 새로 조회하면 기준물건 · 그 감정가는 풀린다 */
+          /* 조회는 고른 필터(기간 · 유형 · 엘베 · 층 · 직접범위) 그대로 — 예전엔 3개월 · 엘베 있음 · 같은층으로 덮어써 '전체 · 1년을 골랐는데 바뀐다'(2026-12-10 사용자) */
+          saleApply({ ...saleSeg }); sxRef = null; sxRefMemo = null; SX.my = '';   /* 새로 조회하면 기준물건 · 그 감정가만 풀린다 */
           setTimeout(() => { renderMarket(); const sd = $('f1Side'); if (sd) sd.dataset.h = ''; try { f1Paint(); } catch (er) { /* 그만 */ } }, Math.max(0, 400 - (Date.now() - t0)));   /* 너무 빨라도 '조회 중'이 한 번은 보이게(0.4초). 왼쪽 필터 상자의 조회 단추도 다시 그린다 */
         }, 30));
         break;

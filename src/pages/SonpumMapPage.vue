@@ -191,6 +191,20 @@ const simLive = ref<number | null>(null); let simT = 0;
 const simD = computed(() => simLive.value ?? fv.value?.d.sim ?? 80);
 const simSet = (v: number) => { simLive.value = v; window.clearTimeout(simT); simT = window.setTimeout(() => { const e = E.value; simLive.value = null; if (e) setDraft({ sim: v, ...(e.sfSimRange(v) as object) } as Partial<SearchFilter>); }, 250); };
 const simText = computed(() => { const e = E.value; if (!e) return ''; const r = e.sfSimRange(simD.value) as { area: [number, number]; year: [number, number] }; return `전용 ${areaUnit.value === 'py' ? `${(r.area[0] / PY).toFixed(1)}~${(r.area[1] / PY).toFixed(1)}평` : `${r.area[0]}~${r.area[1]}㎡`} · 건축 ${r.year[0]}~${r.year[1]}년`; });   // 면적 → 전용, 평 · ㎡ 단추 따라(2026-12-06 사용자)
+/** 직접범위 ± 글 — '전용 ±1.4평 · 건축 ±5년'. 양쪽이 다르면 '−1.6 +1.4평'(내 물건 값 기준, 평 · ㎡ 단추 따라) */
+const pmText = (lo: number | null, hi: number | null, base: number, unit: string, f: (x: number) => string) => {
+  if (lo == null || hi == null || !base) return '';
+  const dn = base - lo; const up = hi - base;
+  return f(dn) === f(up) ? `±${f(up)}${unit}` : `−${f(dn)} +${f(up)}${unit}`;
+};
+const rangePm = computed(() => {
+  const d = fv.value?.d; if (!d) return '';
+  const py = areaUnit.value === 'py'; const a = (d.area ?? [null, null]) as [number | null, number | null]; const y = (d.year ?? [null, null]) as [number | null, number | null];
+  const r1 = (x: number) => String(Math.round(Math.max(0, x) * 10) / 10);
+  const area = pmText(a[0] == null ? null : py ? a[0] / PY : a[0], a[1] == null ? null : py ? a[1] / PY : a[1], py ? meArea.value / PY : meArea.value, py ? '평' : '㎡', r1);
+  const year = pmText(y[0], y[1], meYear.value, '년', (x) => String(Math.round(Math.max(0, x))));
+  return [area && `전용 ${area}`, year && `건축 ${year}`].filter(Boolean).join(' · ');
+});
 /** 직접범위 전용 상자 — 저장은 늘 ㎡(fv.d.area), 평 단추면 평으로 보이고 적은 평을 ㎡ 로 바꿔 저장(2026-12-06 사용자) */
 const areaBox = computed(() => {
   const a = (fv.value?.d.area ?? [null, null]) as [number | null, number | null]; const m = meArea.value; const py = areaUnit.value === 'py';
@@ -921,7 +935,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
               </div>
               <template v-else-if="sel === 'basis'">
                 <!-- 시안 그대로 — 윗줄: 유사도 | 직접범위 + 오른쪽 남은 칸 가운데 고른 값 · 범위 글. 아랫줄: 유사도 막대(판 폭 끝까지) 또는 면적 · 건축 두 상자 한 줄 -->
-                <div class="smp-basis"><span class="smp-btab"><button type="button" :class="{ 'smp-on': fv.d.mode === 'sim' }" @click="setDraft({ mode: 'sim' })">유사도</button><button type="button" :class="{ 'smp-on': fv.d.mode === 'range' }" @click="setDraft({ mode: 'range' })">직접범위</button></span><span v-if="fv.d.mode === 'sim'" class="smp-simn"><b>{{ simD }}%</b> · {{ simText }}</span></div>
+                <div class="smp-basis"><span class="smp-btab"><button type="button" :class="{ 'smp-on': fv.d.mode === 'sim' }" @click="setDraft({ mode: 'sim' })">유사도</button><button type="button" :class="{ 'smp-on': fv.d.mode === 'range' }" @click="setDraft({ mode: 'range' })">직접범위</button></span><span v-if="fv.d.mode === 'sim'" class="smp-simn"><b>{{ simD }}%</b> · {{ simText }}</span><span v-else-if="rangePm" class="smp-simn">{{ rangePm }}</span></div><!-- 직접범위 — 내 물건 기준 ± (2026-12-10 사용자) -->
                 <div v-if="fv.d.mode === 'sim'" class="smp-simbar">
                   <span class="smp-simtrack" :style="{ '--p': `${((simD - 60) / 35) * 100}%` }"><input type="range" min="60" max="95" step="5" :value="simD" aria-label="유사도 기준" @input="simSet(Number(($event.target as HTMLInputElement).value))"></span>
                   <span class="smp-simt"><span v-for="v in [60, 65, 70, 75, 80, 85, 90, 95]" :key="v">{{ v }}%</span></span>
