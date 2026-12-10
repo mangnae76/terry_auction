@@ -48,7 +48,7 @@ export {
   sendAgentCommand, sendAgentStop, agentHeartbeat, watchAgentStatus, watchAgentDatasetMeta, watchAgentCoverage, watchAgentQueue, saveAgentQueue, loadAgentDataset, agentOnline, migrateLegacyAgentData, saveSaleDataset,
   loadDayListsRange, loadHits, loadHitsIn, loadHitsByNext,   /* loadHits — 중간값 입찰가 낙찰자 · 2등 가격(2026-12-04) · 마이데이터수집 › 수집 목록 기일목록 탭(2026-12-04) */
 } from '../../src/services/agentRemote';
-export { boxWon, TM_CARD_LEVEL } from '../../src/services/tradeMarks';
+export { boxWon, TM_CARD_LEVEL, tmVal, tmYear, setTmVal, setTmYear } from '../../src/services/tradeMarks';   // 보기 단추(실거래가 · 준공년) — 매각분석 아래 줄도 같은 값(2026-12-10)
 export { zoomUnitOf } from '../../src/services/regionZoom';   /* 물건목록1 지도 — 줌아웃 묶음 단계(동 · 구 · 시도)를 손품조사 지도와 같은 기준으로 */
 export { listJobLogs, bldDongProgress, tradeMonthProgress, preloadProgress, kaptSggList } from '../../src/services/jobStatus';   /* 시장분석 › 공공데이터(운영) — 새벽 적재 기록 · 건축물대장 받은 수(2026-12-04) */
 /* 매각물건명세서 자동 받기(운영진만, 2026-12-04) — 등록 · 권리분석 칸이 비면 마이에게 spec, 받은 PDF 를 매물명세 칸에 */
