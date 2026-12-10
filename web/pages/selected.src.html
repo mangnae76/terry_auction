@@ -1755,6 +1755,7 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-fs .fs-list .none { margin: 0; padding: 12px; font-size: 13px; color: var(--muted); text-align: center; }
 .sx-tbl td.area { line-height: 1.3; }
 .sx-tbl tfoot tr.sx-avg td { background: var(--band, #f3f5f9); font-weight: 700; border-top: 2px solid var(--line); border-bottom: 0; }   /* 맨 아래 평균 줄 */
+.sx-tbl tbody tr.sx-cut td { opacity: .45; }   /* 팔린 물건의 그날 · 그 뒤 매각 — 계산에서 뺌(2026-12-10) */
 .sx-tbl tfoot tr.sx-bk td { background: var(--band, #f3f5f9); font-weight: 400; border-top: 1px solid var(--line); border-bottom: 0; color: var(--muted); }   /* 응찰 인원 구간 줄(2026-12-10) */
 .sx-tbl tfoot tr.sx-bk[role="button"] { cursor: pointer; }
 .sx-tbl tfoot tr.sx-bk.on td { background: #eef4ff; color: var(--fg, #111827); font-weight: 700; }
@@ -10044,6 +10045,14 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const day = (r) => String(r['매각일'] || '').replace(/\./g, '-');
     return (AG.recs || []).filter((r) => Number(r['매각가']) > 0 && sxCaseNo(r['사건번호']) === k).sort((a, b) => day(b).localeCompare(day(a)))[0] || null;
   };
+  /* 계산에 쓸 사례 — 기준물건 자신은 빼고, 이미 팔린 물건이면 자기 매각 기록 · 같은 날 · 그 뒤 매각도 뺀다(그날 알 수 없던 결과, 2026-12-10 사용자 '고쳐').
+     표에는 그대로 두고 흐리게만(sx-cut) */
+  function sxUseOf(me) {
+    const ref = me && me.__ref; const sd = sxSoldOf(me);
+    const day = (r) => String(r['매각일'] || '').replace(/\./g, '-').slice(0, 10);
+    const cut = sd ? day(sd) : ''; const own = sd ? sxCaseNo(sd['사건번호']) : '';
+    return (r) => r !== ref && !(cut && (r === sd || (own && sxCaseNo(r['사건번호']) === own) || day(r) >= cut));
+  }
   function sxMbCalc() {
     const rows = sxRows(); if (!rows) return null;
     /* 면적은 거르지 않는다 — 아래 필터(유사 기준)에서 이미 면적으로 걸렀다(2026-12-04 사용자) */
@@ -10320,9 +10329,10 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const sxVal = (r, k) => (k === '공시가' ? (sxPubOf(r) || {}).price || 0 : k === '기준점' ? ((sxPubOf(r) || {}).price || 0) * 1.26 : k === '공시가율' ? sxPubRate(r) || 0 : k === '최저가율' ? sxMinRate(r) || 0 : k === '평당가' ? sxPerPy(r) : k === '거리' ? -(sxDistM(r['소재지']) ?? 1e9) : k === '엘베' ? (() => { const e = SXG.elevs[sxLotKey(r['소재지'])]; return e == null ? -1 : e; })() : k === '건축연도' ? agBuiltYear(r) : k === '년차' ? -agBuiltYear(r) : SX_NUMK.has(k) ? Number(r[k]) || 0 : String(r[k] || ''));
   /* 중앙값 줄 — 표 사례(제외 뺌)를 매각가율로 줄 세워 가운데 줄(짝수면 두 줄)에 '중앙값' 칩(2026-12-04 사용자) */
   let SX_MEDSET = new Set();
+  let SX_USE = null;   /* 이 화면 계산에 쓰는 사례인지(sxUseOf) — 표에서 뺀 줄은 흐리게 */
   const sxMedSet = (rows) => {
-    const meRef = (sxMe() || {}).__ref;   /* 기준물건 자신은 빼고 센다 — 위 결론과 같은 사례 수(2026-12-10, 11건 · 10건으로 갈렸다) */
-    const pv = rows.filter((r) => r !== meRef && !sxIsOff(r) && sxPubRate(r) > 0 && Number(r['매각가']) > 0);   /* 공시가 대비가 있으면 그것으로(주 기준), 없으면 감정가 대비 */
+    const use = sxUseOf(sxMe());   /* 기준물건 자신 · (팔린 물건이면) 그날 · 그 뒤 매각은 빼고 센다 — 위 결론과 같은 사례 수 */
+    const pv = rows.filter((r) => use(r) && !sxIsOff(r) && sxPubRate(r) > 0 && Number(r['매각가']) > 0);   /* 공시가 대비가 있으면 그것으로(주 기준), 없으면 감정가 대비 */
     const v = pv.length >= 3 ? pv.sort((a, b) => sxPubRate(a) - sxPubRate(b)) : rows.filter((r) => !sxIsOff(r) && Number(r['매각가율']) > 0).sort((a, b) => Number(a['매각가율']) - Number(b['매각가율']));
     if (!v.length) return new Set();
     const i = (v.length - 1) / 2;
@@ -10376,7 +10386,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const area = m2 > 0 ? (/아파트/.test(String(r['종류'] || '')) ? sxAreaCell(m2, full, true).replace(/^<td[^>]*>|<\/td>$/g, '') : `${(m2 / 3.305785).toFixed(1)}평`) : '-';
     const med = SX_MEDSET.has(r) ? '<span class="kind-med">중앙값</span>' : '';
     /* 줄을 누르면 지도의 그 지번 점을 고른다(다시 누르면 풀림) — 지도에서 점을 눌러도 이 줄들이 같이 골라진다 */
-    return `<tr class="${[same ? 'lot' : '', off ? 'off' : '', (same ? SXG.meOpen : lk && SXG.focus === lk) ? 'focus' : ''].filter(Boolean).join(' ')}" data-act="sx-row" data-v="${esc(lk)}" data-r="${esc(rk)}"><td class="ck-td"><input type="checkbox" data-act="sx-drop" data-v="${esc(rk)}" ${off ? 'checked' : ''} aria-label="${esc(String(r['사건번호'] || ''))} 제외"></td>`
+    return `<tr class="${[same ? 'lot' : '', off ? 'off' : '', SX_USE && !SX_USE(r) ? 'sx-cut' : '', (same ? SXG.meOpen : lk && SXG.focus === lk) ? 'focus' : ''].filter(Boolean).join(' ')}" data-act="sx-row" data-v="${esc(lk)}" data-r="${esc(rk)}"><td class="ck-td"><input type="checkbox" data-act="sx-drop" data-v="${esc(rk)}" ${off ? 'checked' : ''} aria-label="${esc(String(r['사건번호'] || ''))} 제외"></td>`
       + `<td class="num">${agDate(r['매각일'])}</td>`
       + `<td class="l sx-case" data-tip="${esc(full)}" data-tip-pos="right"><span class="cno num">${esc(String(r['사건번호'] || '-'))}</span>${same ? '<span class="same">동일지번</span>' : ''}${med}${sxFlagsOf(r).map((t) => `<span class="sx-flag">${t}</span>`).join('')}<small class="s">${addr || '-'}</small></td>`
       + `<td class="num">${k === 'busy' ? '<span class="dim">조회 중</span>' : pub ? two(agWon(pub), k && k.year ? `${k.year}년` : '') : '-'}</td><td class="num">${pub ? agWon(Math.round(pub * 1.26)) : '-'}</td>`   /* 공시가 아래 기준연도(매각 당시) */
@@ -10474,8 +10484,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     sxConcPaint();
   }
   function sxAvgFootHtml(rows) {
-    const meRef = (sxMe() || {}).__ref;
-    const live = (rows || []).filter((r) => r !== meRef && !sxIsOff(r) && Number(r['매각가']) > 0 && sxPubRate(r) > 0);
+    const use = sxUseOf(sxMe());
+    const live = (rows || []).filter((r) => use(r) && !sxIsOff(r) && Number(r['매각가']) > 0 && sxPubRate(r) > 0);
     if (!live.length) return '';
     const avg = (xs) => (xs.length ? xs.reduce((a, x) => a + x, 0) / xs.length : 0); const won = (v) => (v > 0 ? Math.round(v).toLocaleString('ko-KR') : '-');
     const line = (cls, name, rs, extra = '') => {
@@ -10497,7 +10507,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const head = '<th scope="col" class="ck-th" title="체크하면 예상 입찰가 · 평균 · 건수에서 빠집니다">제외</th>' + SX_COLS.map(([h, k]) => `<th scope="col" data-act="sx-sort" data-v="${k}"${k === SX.sort ? ` aria-sort="${SX.desc ? 'descending' : 'ascending'}"` : ''}>${k === '전용면적' && sxAptKind() ? '면적<small class="it-th-sub">공급(전용)</small>' : h}<i class="sdir${k === SX.sort ? ' on' : ''}" aria-hidden="true">${k === SX.sort && !SX.desc ? '▲' : '▼'}</i></th>`).join('');
     const me = sxMe();
     const lot = me ? agLotOf(me.addr) : '';
-    SX_MEDSET = sxMedSet(rows);
+    SX_MEDSET = sxMedSet(rows); SX_USE = sxUseOf(me);
     /* 지역으로에서 고른 기준물건은 맨 윗줄 빨간 줄로만 — 아래 목록에서는 뺀다(2026-11-08) */
     const body = (me ? sxMeRowHtml(me, sxStats(rows)) : '') + (view.length ? view.filter((r) => !(me && me.__ref === r)).map((r) => sxRowHtml(r, lot)).join('')
       : `<tr><td colspan="${SX_COLS.length + 1}" class="sx-empty">${q ? '찾는 주소 · 사건번호가 없습니다.' : '조건에 맞는 매각물건이 없습니다. 기간을 늘리거나 면적 · 건축년도 조건을 비워 보세요.'}</td></tr>`);
@@ -10842,7 +10852,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   }
   function sxConcCalc() {
     const rows = sxRows(); const me = sxMe(); if (!rows || !me) return null;
-    const live = rows.filter((r) => !sxIsOff(r) && Number(r['매각가']) > 0 && !(me.__ref && me.__ref === r));
+    const use = sxUseOf(me); const live = rows.filter((r) => !sxIsOff(r) && Number(r['매각가']) > 0 && use(r));
+    const nCut = rows.filter((r) => !use(r) && r !== me.__ref).length; const sdCut = sxSoldOf(me);   /* 팔린 물건 — 그날 · 그 뒤라 뺀 사례 수 */
     const med = (xs) => sxQuant(xs, 0.5); const avg = (xs) => (xs.length ? xs.reduce((a, x) => a + x, 0) / xs.length : null);
     const p1 = live.map(sxPubRate).filter((v) => v > 0);
     const myRound = me.__ref ? sxRound(me.__ref) : (Number(String(me.round || '').replace(/[^\d]/g, '')) || 0);
@@ -10876,7 +10887,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const medCase = byR.length ? (byR.length % 2 ? [byR[mi]] : [byR[Math.floor(mi)], byR[Math.ceil(mi)]]) : [];
     const m1r = medCase.length ? medCase.reduce((a, r) => a + sxPubRate(r), 0) / medCase.length : null; const e1m = myPub > 0 && m1r ? Math.round(myPub * m1r) : null;
     const winMed = medCase.length === 1 ? Number(medCase[0]['매각가']) : null; const pubMed = medCase.length === 1 ? sxPubOf(medCase[0]).price : null;
-    return { bk, pt, hugAvg, nSame, pubAvg, winAvg, a1r, e1r, pubMed, winMed, m1r, e1m, medCase, rList, myPub, myMin, myApr, myRound, m1, a1: avg(p1), n1: p1.length, m2, n2: p2.length, m3, n3: p3.length, e1, e2, e3, spread, cap, base: e1r, sale: sxParseWon(sxMbState(me).sale), bidMed: med(bids), bidMedR: med(bidsR), busy, n: live.length };
+    return { nCut, cutDay: sdCut && nCut ? agDate(sdCut['매각일']) : '', bk, pt, hugAvg, nSame, pubAvg, winAvg, a1r, e1r, pubMed, winMed, m1r, e1m, medCase, rList, myPub, myMin, myApr, myRound, m1, a1: avg(p1), n1: p1.length, m2, n2: p2.length, m3, n3: p3.length, e1, e2, e3, spread, cap, base: e1r, sale: sxParseWon(sxMbState(me).sale), bidMed: med(bids), bidMedR: med(bidsR), busy, n: live.length };
   }
   /* ===== 목표 수익 내비게이터(2026-12-10 시안 v3) — 입찰가 = A 예상 매도가 − B 총비용(상세계산 필요경비 + 세금) − C 목표 수익(매도가 대비 %).
      입찰가는 목표 수익 % · 매각사례 평균/중앙값 · 직접 입력 중 마지막에 고른 것. 고른 길은 물건마다 이 브라우저에 ===== */
@@ -10902,7 +10913,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const e = b.est || {};
     const est = e.busy ? '예상 응찰 계산 중' : e.exp != null ? `예상 응찰 약 ${Math.max(0, Math.round(e.exp))}명(조회수 ${Number(e.views || 0).toLocaleString('ko-KR')}회${e.upTo ? ` · ${e.upTo.slice(5).replace('-', '.')}까지` : ''})` : `예상 응찰 없음(${e.why || '-'})`;
     const use = b.i < 0 ? '전체 사례로 계산' : b.on ? `${b.auto ? '' : '고른 '}응찰 ${b.t} 사례 ${b.n}건으로 계산` : `응찰 ${b.t} 사례 ${b.n}건이라 전체로 계산`;
-    return `${est} · ${use} · `;
+    return `${est} · ${use} · ${c.nCut ? `${c.cutDay} 매각이라 그날 · 그 뒤 사례 ${c.nCut}건 뺌 · ` : ''}`;
   }
   function sxConcHtml() {
     const c = sxConcCalc(); const me = sxMe();
