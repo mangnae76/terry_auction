@@ -10739,7 +10739,9 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const busy = live.some((r) => SXP.get(sxRowKey(r)) === 'busy');
     const meLot = me.__ref ? agLotOf(me.__ref['소재지']) : agLotOf(me.addr);
     const nSame = live.filter((r) => sxPubRate(r) > 0 && meLot && agLotOf(r['소재지']) === meLot).length;   /* 평균에 든 동일지번 건수 */
-    return { pt, hugAvg, nSame, myPub, myMin, myApr, myRound, m1, a1: avg(p1), n1: p1.length, m2, n2: p2.length, m3, n3: p3.length, e1, e2, e3, spread, cap, base, sale: mb ? sxParseWon(mb.s.sale) : 0, bidMed: med(bids), bidMedR: med(bidsR), busy, n: live.length };
+    const withPub = live.filter((r) => sxPubRate(r) > 0);
+    const pubAvg = avg(withPub.map((r) => sxPubOf(r).price)); const winAvg = avg(withPub.map((r) => Number(r['매각가'])));   /* ② 사례 평균 공시가 · 평균 낙찰가(금액) */
+    return { pt, hugAvg, nSame, pubAvg, winAvg, myPub, myMin, myApr, myRound, m1, a1: avg(p1), n1: p1.length, m2, n2: p2.length, m3, n3: p3.length, e1, e2, e3, spread, cap, base, sale: mb ? sxParseWon(mb.s.sale) : 0, bidMed: med(bids), bidMedR: med(bidsR), busy, n: live.length };
   }
   function sxConcHtml() {
     const c = sxConcCalc(); const me = sxMe();
@@ -10755,7 +10757,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         + (c.base ? `<span class="r ${c.base > c.cap ? 'bad' : ''}"><span class="k">${c.base > c.cap ? '넘음 ' : '여유 '}</span><b class="num">${sxShortWon(Math.abs(c.cap - c.base))}</b></span>` : '');
     return `<div class="sx-conc-h"><b>입찰가 결론</b><small>사례 ${c.n.toLocaleString('ko-KR')}건${c.busy ? ' · 공시가 받는 중' : ''}</small>${over ? '<span class="sx-conc-pick bad">수익 안 남음 — 넘기기</span>' : pick ? `<span class="sx-conc-pick num">입찰가 ${Math.round(pick).toLocaleString('ko-KR')}원</span>` : ''}</div>`
       + `<div class="sx-three">${est('', '① 기준점', `내 공시가 <b>${w(c.myPub)}</b> × <b>126%</b>`, c.pt, c.myPub ? '' : '내 물건 공시가 없음')}`
-      + `<div class="sx-est"><span class="k">② 유사 사례 공시가 대비 평균</span><span class="f num">사례마다 낙찰가 ÷ 그 집 공시가</span><span class="v num">${pct(c.a1)}</span><span class="n num">${c.n1 ? `${c.n1}건 · 동일지번 ${c.nSame}건 포함` : '공시가 있는 사례 없음'}</span></div>`
+      + `<div class="sx-est"><span class="k">② 유사 사례 공시가 대비 평균</span><span class="f num">사례마다 낙찰가 ÷ 그 집 공시가</span><span class="v num">${pct(c.a1)}</span><span class="n num">${c.n1 ? `평균 공시가 ${w(c.pubAvg)} · 평균 낙찰가 ${w(c.winAvg)}` : ''}</span><span class="n num">${c.n1 ? `${c.n1}건 · 동일지번 ${c.nSame}건 포함` : '공시가 있는 사례 없음'}</span></div>`
       + `${est('main', '③ 입찰가', `내 공시가 <b>${w(c.myPub)}</b> × ② <b>${pct(c.a1)}</b>`, c.e1, c.e1 && c.pt ? `기준점의 ${pct(c.e1 / c.pt)}` : '')}</div>`
       + `<div class="sx-cap">${capRow}</div>`
       + `<div class="sx-conc-f num">${c.bidMed ? `<span>응찰 중앙값 ${c.bidMed.toFixed(1).replace(/\.0$/, '')}명${c.bidMedR && c.myRound ? `(${c.myRound}차 ${c.bidMedR.toFixed(1).replace(/\.0$/, '')}명)` : ''}</span>` : ''}</div>`;
