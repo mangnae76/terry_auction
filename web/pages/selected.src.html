@@ -1940,6 +1940,7 @@ html.embed-on { --gnb-h: 0px; } html.embed-on :is(.gnb, .g-mega, #gMega, .h1-doc
 :is(.sx-pickbtn, .pw-pickbtn) .cnt { display: inline-block; min-width: 2ch; text-align: left; font-variant-numeric: tabular-nums; }   /* 물건 · 낙찰 건수 — 두 자리 자리를 처음부터(바뀌어도 단추 폭 그대로, 2026-12-10) */
 .stg-tabs > button + button::before { content: "›"; position: absolute; left: -2px; top: 50%; transform: translateY(-55%); font-size: 12px; font-weight: 400; color: #c4c9d2; pointer-events: none; }   /* 단계 사이 작은 화살표 — 머리 메뉴처럼 흐름 */
 .stg-dot { display: inline-block; width: 6px; height: 6px; margin-left: 3px; border-radius: 50%; background: #2b6df3; vertical-align: 2px; } .stg-dot.done { background: #15803d; }
+.stg-pill.won.on { border-color: #15803d; background: #e8f7ee; color: #15803d; }
 .pw-wonset { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; padding: 12px 14px; border: 1px solid #f2c46d; border-radius: 12px; background: #fff8e6; font-size: 13px; color: #6b4e00; }
 .pw-wonset > b { font-size: 14px; color: #111827; } .pw-wonset label { display: inline-flex; align-items: center; gap: 6px; color: #374151; } .pw-wonset input { height: 32px; padding: 0 8px; border: 1px solid #d5dbe6; border-radius: 6px; font: inherit; }
 .pw-wonset .pw-wonbid { color: #374151; } .pw-wonset button { margin-left: auto; height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: #2b6df3; color: #fff; font: inherit; font-weight: 700; cursor: pointer; } .pw-wonset button:disabled { opacity: .55; cursor: default; }
@@ -7120,7 +7121,7 @@ span.cal-day.has { cursor: help; }
     const r = band.getBoundingClientRect();
     const d = document.createElement('div'); d.className = 'stg-ask'; d.setAttribute('role', 'dialog');
     d.style.left = `${Math.round(r.left)}px`; d.style.top = `${Math.round(r.bottom + 4)}px`; d.style.width = `${Math.round(r.width)}px`;   /* 카드가 다시 그려져도 남게 body 에 — 자리 · 폭은 띠에 맞춘다 */
-    d.innerHTML = `<span>끄면 낙찰이후에서 빠지고 낙찰일 지워짐</span><button type="button" class="off" data-act="stg-won-off" data-id="${esc(id)}">끄기</button><button type="button" data-act="stg-ask-x">취소</button>`;
+    d.innerHTML = `<span>풀면 낙찰이후에서 빠지고 낙찰일 지워짐</span><button type="button" class="off" data-act="stg-won-off" data-id="${esc(id)}">낙찰 풀기</button><button type="button" data-act="stg-ask-x">취소</button>`;
     document.body.appendChild(d);
   }
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.stg-ask, .stg-pill.won')) stgAskClose(); }, true);
@@ -7134,6 +7135,8 @@ span.cal-day.has { cursor: help; }
     const trip = `<button type="button" class="stg-pill trip ${done ? 'done' : plan ? 'on' : ''}" data-act="stg-trip" data-id="${it.id}" aria-pressed="${plan || done}"${won ? ' disabled' : ''}${tip(won ? '낙찰된 물건' : done ? '누르면 임장예정으로' : plan ? '누르면 임장경로에서 빼기' : '누르면 임장경로에 추가', 'left')}>${done ? '임장완료' : '임장예정'}</button>`;
     /* 낙찰 알약 — 어느 카드에서나 켜고 끈다(2026-12-08 사용자 '헷갈린다'). 켤 때는 바로, 끌 때만 카드 안 한 줄 확인 */
     const wonPill = `<button type="button" class="stg-pill won ${won ? 'on' : ''}" data-act="stg-won" data-id="${it.id}" aria-pressed="${won}"${tip(won ? '누르면 낙찰 끄기' : '낙찰받고 켜기', 'left')}>낙찰</button>`;
+    /* 낙찰된 물건은 임장예정 대신 '낙찰'(초록) — 잠긴 임장예정만 보여 '왜 안 눌리지?'가 되던 것(2026-12-10 사용자). 누르면 낙찰 풀기 확인 */
+    if (won) return `<span class="stg-pills"><button type="button" class="stg-pill won on" data-act="stg-won" data-id="${it.id}"${tip('낙찰된 물건 — 누르면 낙찰 풀기', 'left')}>낙찰</button></span>`;
     return `<span class="stg-pills">${trip}</span>`;   /* 낙찰 버튼은 뺐다 — 낙찰은 낙찰이후에서 낙찰일을 적으면(2026-12-10 사용자) */
   }
   /* 단계 탭 다섯(시험, 2026-12-10 사용자) — 카드에서 그 물건의 화면으로 바로. 머리 메뉴를 누른 것과 같은 화면이 열린다.
@@ -13657,7 +13660,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
         if (stageBlocked(it, '낙찰')) break; update(id, { status: '입찰', bid: '낙찰' });
         render(); break;
       }
-      case 'stg-won-off': { e.stopPropagation(); stgAskClose(); if (!it) break; update(id, { status: '입찰', bid: '' }); render(); break; }
+      case 'stg-won-off': { e.stopPropagation(); stgAskClose(); if (!it) break; update(id, { status: '손품', bid: '' }); render(); break; }   /* 낙찰을 풀면 처음 단계로 — 바로 임장예정을 켤 수 있게 */
       case 'stg-ask-x': { e.stopPropagation(); stgAskClose(); break; }
       case 'phase': {
         e.stopPropagation();
