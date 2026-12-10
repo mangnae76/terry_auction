@@ -10814,7 +10814,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const SXNAV_KEY = (me) => `ta.web.sale.nav.${sxMbId(me)}`;
   const sxNavIsApt = (me) => /아파트/.test(String(me && me.__ref ? me.__ref['종류'] : (me && me.type) || ''));
   const sxNavPcts = (me) => [5, 7, 10];   /* 목표 수익 % — 아파트 · 빌라 모두 일단 5 · 7 · 10(2026-12-10 사용자). 빌라 값은 되판 사례 분석 뒤 다시 정한다 */
-  const sxNavGet = (me) => { let st = {}; try { st = JSON.parse(localStorage.getItem(SXNAV_KEY(me)) || '{}') || {}; } catch (e) { st = {}; } const ps = sxNavPcts(me); return { src: ['goal', 'avg', 'med', 'manual'].includes(st.src) ? st.src : 'goal', pct: Number(st.pct) > 0 ? Number(st.pct) : ps[1], manual: Number(st.manual) || 0, custom: !!st.custom }; };
+  const sxNavGet = (me) => { let st = {}; try { st = JSON.parse(localStorage.getItem(SXNAV_KEY(me)) || '{}') || {}; } catch (e) { st = {}; } const ps = sxNavPcts(me); const pct = Number(st.pct) > 0 ? Number(st.pct) : ps[1]; return { src: ['goal', 'avg', 'med', 'manual'].includes(st.src) ? st.src : 'goal', pct, manual: Number(st.manual) || 0, custom: !!st.custom || !ps.includes(pct) }; };   /* 예전에 고른 %가 지금 단추에 없으면(15% 등) '직접' 칸에 그 값 */
   const sxNavSet = (patch) => { const me = sxMe(); if (!me) return; const nv = { ...sxNavGet(me), ...patch }; try { localStorage.setItem(SXNAV_KEY(me), JSON.stringify(nv)); } catch (e) { /* 이 창에서만 */ } sxMbPaint(); };   /* 상세계산도 같은 입찰가로 다시(sxMbPaint 가 내비게이터도 그린다) */
   function sxNavCalc(c, me) {
     const mb = sxMbCalc(); if (!mb) return null;   /* 입찰가 · 필요경비 · 세금 모두 상세계산(sxMbCalc)과 같은 값 — 위아래 숫자가 정확히 맞게 */
