@@ -125,8 +125,21 @@ const sbSaleMeta = async (): Promise<AgentDatasetMeta | null> => {
   const at = Date.parse(String((data?.[0] as { updated_at?: string } | undefined)?.updated_at ?? '')) || 0;
   return { count, chunks: 0, version: at, by: 'supabase', updatedAt: { toMillis: () => at } };
 };
-const sbSaleAll = async (): Promise<SaleRow[]> => {
+const sbSaleAll = async (count?: number): Promise<SaleRow[]> => {
   const sb = await sbClient(); const out: SaleRow[] = [];
+  if (count && count > 0) {   /* 건수를 알면 쪽을 4개씩 동시에 — 1만 건을 한 쪽씩 차례로 받아 처음 열 때 10~20초 걸렸다(2026-12-10) */
+    const pages = Math.ceil(count / 1000) + 1; const got: SaleRow[][] = new Array(pages);
+    for (let i = 0; i < pages; i += 4) {
+      await Promise.all(Array.from({ length: Math.min(4, pages - i) }, async (_, j) => {
+        const off = (i + j) * 1000;
+        const { data, error } = await sb.from('auction_sales').select('*').order('case_no').order('addr').range(off, off + 999);
+        if (error) throw new Error(error.message);
+        got[i + j] = (data ?? []) as SaleRow[];
+      }));
+      if (got.slice(i, i + 4).some((x) => !x || x.length < 1000)) break;
+    }
+    return got.filter(Boolean).flat();
+  }
   for (let off = 0; ; off += 1000) {
     const { data, error } = await sb.from('auction_sales').select('*').order('case_no').order('addr').range(off, off + 999);
     if (error) throw new Error(error.message);
@@ -281,26 +294,33 @@ export const parseSaleChunk = (text: unknown): SaleRecord[] => {
 
 /** 요약 + 조각을 읽어 모은 물건 전부 */
 /** 공용 매각물건 — 머리 문서(판 번호)만 읽고, 이 브라우저에 같은 판이 있으면 그것을 쓴다. 새로고침마다 조각 전부를 다시 받아 4초 걸리던 것(2026-11-30) */
-export const loadAgentDatasetCached = async (): Promise<SaleRecord[]> => {
-  const { browserCacheGet, browserCachePut } = await import('./browserCache');
+export const loadAgentDatasetCachedMeta = async (): Promise<{ recs: SaleRecord[]; meta: AgentDatasetMeta | null }> => {
+  const { browserCacheGet, browserCachePut, browserCacheDropPrefix } = await import('./browserCache');
   const sb = await viaSb();
   let meta: AgentDatasetMeta | null;
   if (sb) meta = await sbSaleMeta();
   else { const m = await getDoc(metaRef('')); meta = m.exists() ? (m.data() as AgentDatasetMeta) : null; }
-  if (!meta) return [];
-  const key = `${sb ? 'sbSale_' : ''}saleDataset_${meta.version ?? 0}_${meta.count ?? 0}_${meta.chunks ?? 0}_${meta.updatedAt?.toMillis?.() ?? 0}`;   // 마이 · 웹이 새로 적으면 판 · 시각이 바뀐다
+  if (!meta) return { recs: [], meta: null };
+  const pre = `${sb ? 'sbSale_' : ''}saleDataset_`;
+  const key = `${pre}${meta.version ?? 0}_${meta.count ?? 0}_${meta.chunks ?? 0}_${meta.updatedAt?.toMillis?.() ?? 0}`;   // 마이 · 웹이 새로 적으면 판 · 시각이 바뀐다
   const hit = await browserCacheGet<SaleRecord[]>(key, 7 * 24 * 3600 * 1000);
-  if (hit?.length) return hit;
-  const { recs } = await loadAgentDataset('');
-  if (recs.length) void browserCachePut(key, recs);
-  return recs;
+  if (hit?.length) return { recs: hit, meta };
+  const got = await loadAgentDataset('');
+  if (got.recs.length) void browserCachePut(key, got.recs).then(() => browserCacheDropPrefix(pre, key));   // 옛 판은 지운다
+  return { recs: got.recs, meta: got.meta ?? meta };
 };
+export const loadAgentDatasetCached = async (): Promise<SaleRecord[]> => (await loadAgentDatasetCachedMeta()).recs;
 /* 건축연도 빈 매각사례는 화면이 조회한 지역만 saleYears.fillSaleYears 로 채운다 — 불러올 때 전국을 한꺼번에 묻지 않는다(2026-12-04 사용자) */
+/* 받는 중인 것은 같이 쓴다 — 매각분석 화면과 낙찰가예측이 1만 건을 동시에 두 번 받아 처음 몇 초 버벅였다(2026-12-10). 끝나면 비워 다음엔 새로 */
+let sbLoading: Promise<{ recs: SaleRecord[]; meta: AgentDatasetMeta | null }> | null = null;
 export const loadAgentDataset = async (uid: string): Promise<{ recs: SaleRecord[]; meta: AgentDatasetMeta | null }> => {
   if (await viaSb()) {
-    const [meta, rows] = await Promise.all([sbSaleMeta(), sbSaleAll()]);
-    const recs = rows.map(recOfRow);
-    return { recs, meta };
+    sbLoading ??= (async () => {
+      const meta = await sbSaleMeta(); const rows = await sbSaleAll(meta?.count);
+      return { recs: rows.map(recOfRow), meta };
+    })().finally(() => { sbLoading = null; });
+    const { recs, meta } = await sbLoading;
+    return { recs: recs.slice(), meta };
   }
   const m = await getDoc(metaRef(uid));
   if (!m.exists()) return { recs: [], meta: null };

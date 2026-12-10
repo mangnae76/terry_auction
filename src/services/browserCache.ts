@@ -48,3 +48,19 @@ export const browserCachePut = async (key: string, value: unknown) => {
     /* 적지 못해도 그만 */
   }
 };
+
+/** 같은 머리글(prefix)로 적은 옛 판을 지운다 — 판 번호가 바뀔 때마다 1만 건짜리가 쌓이지 않게(2026-12-10) */
+export const browserCacheDropPrefix = async (prefix: string, keep: string) => {
+  try {
+    const db = await openDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite'); const st = tx.objectStore(STORE);
+      const req = st.openKeyCursor();
+      req.onsuccess = () => { const c = req.result; if (!c) return; const k = String(c.key); if (k.startsWith(prefix) && k !== keep) st.delete(c.key); c.continue(); };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    /* 못 지워도 그만 */
+  }
+};

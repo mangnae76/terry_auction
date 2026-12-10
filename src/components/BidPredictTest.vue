@@ -15,7 +15,7 @@ import { lookupAddress } from '../services/addressLookup';
 import type { BuildingFacts } from '../services/publicDataApi';
 import { buildingAgeOf } from '../utils/buildingAge';
 import { addressWithName, buildingNameOf } from '../utils/addressName';
-import { loadAgentDataset, loadCal as loadCalNums, loadDayLists, loadDayListsRange, loadHits, loadHitsIn, loadHitsByNext, watchAgentStatus, type AgentStatus, type CalRow, type DayListRow, type HitDoc } from '../services/agentRemote';
+import { loadAgentDatasetCachedMeta, loadCal as loadCalNums, loadDayLists, loadDayListsRange, loadHits, loadHitsIn, loadHitsByNext, watchAgentStatus, type AgentStatus, type CalRow, type DayListRow, type HitDoc } from '../services/agentRemote';
 import { withConfirmedPlan } from '../services/confirmedPlan';
 import { breakEvenBidOf } from '../services/profitMath';
 import { resolveRegionFromAddress } from '../services/regionResolver';
@@ -197,13 +197,23 @@ try {
   const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null') as { dayRows?: DayRow[]; dayName?: string; dayDate?: string; viewsText?: string; pick?: string } | null;
   if (s) { dayRows.value = s.dayRows ?? []; dayName.value = s.dayName ?? ''; dayDate.value = s.dayDate ?? '';  pick.value = s.pick ?? ''; }
 } catch { /* 그만 */ }
+/* 기억해 둔 매각기일이 지난 날이면 — 오늘 이후 기일목록이 있는 가장 가까운 날로 연다. 지난 날(목록이 지워진 날)로 열려 필터가 다 비어 '안 된다'처럼 보였다(2026-12-10 사용자) */
+void (async () => {
+  const t = todayIso(); if (dayDate.value && dayDate.value >= t) return;
+  try {
+    const end = new Date(Date.now() + 35 * 864e5).toISOString().slice(0, 10);
+    let ds = [...new Set((await loadDayListsRange(t, end)).map((d) => d.date))].filter(Boolean).sort();
+    if (!ds.length) { const from = new Date(Date.now() - 35 * 864e5).toISOString().slice(0, 10); ds = [...new Set((await loadDayListsRange(from, t)).map((d) => d.date))].filter(Boolean).sort().reverse(); }   // 앞으로 것이 없으면(마이가 아직 못 받음) 가장 최근 날
+    if (ds.length && !(dayDate.value && dayDate.value >= t)) dayDate.value = ds[0];
+  } catch { /* 그대로 */ }
+})();
 watch([dayRows, dayName, dayDate, viewsText, pick, dongFilter], () => {
   try { localStorage.setItem(STORE_KEY, JSON.stringify({ dayRows: dayRows.value, dayName: dayName.value, dayDate: dayDate.value, viewsText: viewsText.value, pick: pick.value, dong: dongFilter.value })); } catch { /* 그만 */ }
 });
 
 onMounted(async () => {
   try {
-    const { recs: raw, meta } = await loadAgentDataset('');
+    const { recs: raw, meta } = await loadAgentDatasetCachedMeta();   /* 이 브라우저에 같은 판이 있으면 바로(지역 칸이 몇 초 비어 '안 눌린다'였다, 2026-12-10) */
     recs.value = raw.map(soldOf).filter((r): r is Sold => !!r);
     const at = meta?.updatedAt?.toMillis?.();
     recsInfo.value = `공용 매각 자료 ${recs.value.length.toLocaleString('ko-KR')}건${at ? ` · ${new Date(at).toLocaleDateString('ko-KR')} 기준` : ''}`;
@@ -387,7 +397,7 @@ watch(goFold, (v) => { try { localStorage.setItem('ta.bp.gofold', v ? '1' : '0')
 const regTree = computed(() => {
   const t = new Map<string, Map<string, Set<string>>>();
   recs.value.forEach((x) => {
-    const w = String(x.addr || '').trim().split(/\s+/); const d = x.dong || dongOf(x.addr); if (w.length < 3 || !d) return;
+    const w = String(x.addr || '').trim().split(/\s+/); const d = x.dong || dongOf(x.addr); if (w.length < 3 || !d || !/^[가-힣]/.test(d)) return;   /* '102동' 같은 아파트 동 번호는 읍면동이 아니다 */
     const sido = SIDO_FULL[w[0]] ?? w[0]; const sgg = /시$/.test(w[1]) && /구$/.test(w[2]) ? `${w[1]} ${w[2]}` : w[1];
     if (!t.has(sido)) t.set(sido, new Map()); const g = t.get(sido)!; if (!g.has(sgg)) g.set(sgg, new Set()); g.get(sgg)!.add(d);
   });
@@ -802,9 +812,7 @@ watch([fbSel, fbOpen], () => { try { localStorage.setItem('ta.bp.fb', JSON.strin
 const fbPick = (k: FbSel) => { if (fbOpen.value && fbSel.value === k) { fbOpen.value = false; return; } fbSel.value = k; fbOpen.value = true; };   // 같은 칩을 또 누르면 접힌다
 const fbChips = computed(() => ([['court', '법원', !regAllOn.value && calRegions.value.length > 0], ['win', '기간', true], ['dept', '계', !!fDept.value], ['stat', '현황', !!fStat.value], ['kind', '종류', !!fKind.value]] as [FbSel, string, boolean][]).map(([k, t, mod]) => ({ k, t, mod })));
 const fbRegion = (r: string) => { calRegions.value = calRegions.value.includes(r) ? calRegions.value.filter((x) => x !== r) : [...calRegions.value, r]; };
-const fbDays = computed(() => calWeeks.value.flat().filter((c) => !!c && (c.lines.length > 0 || !!c.dongN || !!c.top)).map((c) => (c as { d: string }).d));   // 보이는 달에서 기일이 있는 날
-const fbDayStep = (n: number) => { const l = fbDays.value; if (!l.length) return ''; if (!dayDate.value) return l[0]; const next = n > 0 ? l.find((d) => d > dayDate.value) : [...l].reverse().find((d) => d < dayDate.value); return next || ''; };
-const fbDayGo = (n: number) => { const d = fbDayStep(n); if (d) dayDate.value = d; };
+/* 매각기일 ‹ › 넘기기 줄은 뺐다 — 날짜는 달력에서 바로 고른다(2026-12-10 사용자) */
 const fbDayText = computed(() => (dayDate.value ? `${dayDate.value.replace(/-/g, '.')} (${WD[new Date(`${dayDate.value}T00:00:00`).getDay()]})` : ''));
 const fbReset = () => { fDept.value = ''; fStat.value = ''; fKind.value = ''; fMine.value = false; winM.value = 12; };
 const fbSum = computed(() => [fbDayText.value.slice(5), dongFilter.value.trim() || '모든동', fDept.value ? (daySum.value.depts.find((d) => d.k === fDept.value)?.label ?? fDept.value) : '모든 계', `현황 ${fStat.value || '전체'}`, `종류 ${fKind.value || '전체'}`, fMine.value ? '선정물건' : '', `최근 ${winM.value === 6 ? '6개월' : winM.value === 24 ? '2년' : '1년'}`].filter(Boolean).join(' · '));
@@ -891,11 +899,6 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
               <select v-model="selSido" aria-label="시도"><option value="" disabled>시도 선택</option><option v-for="x in sidoOpts" :key="x" :value="x">{{ x }}</option></select>
               <select v-model="selSgg" aria-label="시군구" :disabled="!selSido"><option value="">시군구 전체</option><option v-for="x in sggOpts" :key="x" :value="x">{{ x }}</option></select>
               <select v-model="dongFilter" aria-label="읍면동" :disabled="!selSgg"><option value="">모든동</option><option v-for="x in dongOptsSel" :key="x" :value="x">{{ x }}</option></select>
-            </div>
-            <div class="bpt-fb-day">
-              <button type="button" aria-label="이전 기일" :disabled="!fbDayStep(-1)" @click="fbDayGo(-1)">‹</button>
-              <div class="d"><b>{{ fbDayText || '매각기일 선택' }}</b><small v-if="dbInfo">{{ dbInfo }}</small></div>
-              <button type="button" aria-label="다음 기일" :disabled="!fbDayStep(1)" @click="fbDayGo(1)">›</button>
             </div>
             <div class="bpt-fb-chips">
               <button v-for="c in fbChips" :key="c.k" type="button" :class="{ sel: fbOpen && fbSel === c.k }" @click="fbPick(c.k)"><span>{{ c.t }}<i v-if="c.mod" aria-label="필터 걸림"></i></span></button>
@@ -1206,12 +1209,6 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-fb { border: 1px solid #e3e8f0; border-radius: 12px; background: #fff; overflow: hidden; }
 .bpt-fb-reg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 10px 9px; }
 .bpt-fb-reg select { height: 34px; min-width: 0; width: 100%; padding: 0 4px 0 8px; border: 1px solid #dfe4ec; border-radius: 8px; background: #fff; font: inherit; font-size: 13px; color: #111827; }
-.bpt-fb-day { display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; gap: 6px; padding: 0 9px 10px; align-items: center; }
-.bpt-fb-day > button { height: 34px; padding: 0; border: 1px solid #dfe4ec; border-radius: 8px; background: #fff; font: inherit; font-size: 15px; color: #374151; cursor: pointer; }
-.bpt-fb-day > button:disabled { color: #c0c6d0; cursor: default; }
-.bpt-fb-day .d { display: flex; align-items: center; justify-content: center; gap: 8px; height: 34px; min-width: 0; padding: 0 8px; border: 1px solid #2b6df3; border-radius: 8px; background: #eef4ff; white-space: nowrap; overflow: hidden; }
-.bpt-fb-day .d b { font-size: 14px; font-weight: 700; color: #2b6df3; font-variant-numeric: tabular-nums; }
-.bpt-fb-day .d small { font-size: 12px; color: #6b7280; overflow: hidden; text-overflow: ellipsis; }
 .bpt-fb-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) 53px; height: 48px; border-top: 1px solid #e3e8f0; border-bottom: 1px solid #e3e8f0; box-sizing: content-box; }
 .bpt-fb-chips > button { position: relative; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; color: #111827; cursor: pointer; }
 .bpt-fb-chips > button > span { position: relative; }
