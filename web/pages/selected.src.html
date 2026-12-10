@@ -4684,7 +4684,7 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   body.sl-lowbuy.sl-fold #marketView > #sonShell .sx-topband.lb .sx-kind { display: none !important; } body.sl-lowbuy.sl-fold #marketView > #sonShell .sx-topband.lb { grid-template-rows: auto 48px 0 53px; }
   /* 낙찰가예측 필터 상자 — 고르는 칸 줄 → 칩 줄(기간) → 선택지 + 안내. 조회 단추는 없다(고르면 바로 바뀐다) */
   body.sl-predict #marketContent .bpt-colbox .bpt-colh { display: none !important; }
-  body.sl-predict #marketContent .bpt-colbox .bpt-regsel::before { content: ""; order: 1; grid-column: 1 / -1; height: 48px; margin-top: 3px; }
+  /* 기간 칩 줄 자리(48px)는 기간을 빼며 없앴다(2026-12-10) */
   body.sl-predict #marketContent .bpt-colbox .bpt-regsel > label { order: 0; }
   body.sl-predict #marketContent .bpt-colbox .bpt-regsel > .bpt-regrow { order: 2; display: block !important; margin: 0 !important; padding: 0 3px; }
   body.sl-predict #marketContent .bpt-colbox .bpt-regsel > .bpt-regrow > .k { display: none !important; }
@@ -9454,7 +9454,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     { const sl = on && !!cfg.wide && S.marketTab === 'sale'; B.classList.toggle('sl-on', sl); ['near', 'predict', 'lowbuy'].forEach((k) => B.classList.toggle(`sl-${k}`, sl && (S.saleTab === k || (k === 'near' && !['predict', 'lowbuy'].includes(S.saleTab))))); }
     { /* 낙찰가예측 · 저가매수 필터 상자의 칩 줄(2026-12-07 사용자 '칩 꼴로 바꿔') — 고르는 칸 줄 아래 칩 한 개 + 필터 아이콘, 누르면 선택지를 접고 편다 */
       let sh2 = $('slFltHead'); if (!sh2) { sh2 = document.createElement('div'); sh2.id = 'slFltHead'; sh2.hidden = true; B.appendChild(sh2); }
-      const pre = on && !!cfg.wide && S.marketTab === 'sale' && S.saleTab === 'predict' && !document.querySelector('#marketContent .bpt-colbox.fb');   /* 낙찰가예측은 화면이 스스로 필터 상자를 그린다(.fb) — 웹 칩 줄은 덮지 않는다 */ const low = on && !!cfg.wide && S.marketTab === 'sale' && S.saleTab === 'lowbuy';
+      const pre = false;   /* 낙찰가예측 '기간' 칩 줄은 뺐다 — 기간 고르기를 없앴다(2026-12-10 사용자). 예전 조건: on && cfg.wide && 매각분석 · predict && .fb 없음 */   /* 낙찰가예측은 화면이 스스로 필터 상자를 그린다(.fb) — 웹 칩 줄은 덮지 않는다 */ const low = on && !!cfg.wide && S.marketTab === 'sale' && S.saleTab === 'lowbuy';
       const host = pre ? document.querySelector('#marketContent .bpt-colbox') : low ? $('sonHead') : null;
       const sels = host ? [...host.querySelectorAll('select')].filter((e) => e.getClientRects().length) : [];
       const open = slfOpen(); B.classList.toggle('sl-fold', (pre || low) && !open);

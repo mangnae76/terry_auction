@@ -806,7 +806,7 @@ const takeoverOf = (key: string): { amt: number; note: string } | null => {
 };
 const fMine = ref(false);
 /** 웹 새 틀(왼쪽 판) 필터 상자 — 조회조건 · 법원 · 매각기일 · 계 · 현황 · 종류 · 선정물건을 한 상자로(2026-12-07 사용자 시안). 값은 예전 칸과 같은 것을 쓴다 */
-const f1 = ref(typeof window !== 'undefined' && /\/web/.test(window.location.pathname) && window.matchMedia('(min-width: 1101px)').matches);
+const f1 = ref(false);   /* 12-07 왼쪽 필터 상자는 껐다 — 예전처럼 사건별 예측 표 위 필터 표 · 왼쪽 조회조건 · 달력 머리 법원 ▾ 로(2026-12-10 사용자 '전이랑 똑같이'). 되살릴 땐 아래 조건으로: typeof window !== 'undefined' && /\/web/.test(window.location.pathname) && window.matchMedia('(min-width: 1101px)').matches */
 type FbSel = 'court' | 'dept' | 'stat' | 'kind';
 const fbSaved = (() => { try { return JSON.parse(localStorage.getItem('ta.bp.fb') || 'null') as { sel?: FbSel; open?: boolean } | null; } catch { return null; } })();
 const fbSel = ref<FbSel>(fbSaved?.sel && ['court', 'dept', 'stat', 'kind'].includes(fbSaved.sel) ? fbSaved.sel : 'court');
@@ -1007,7 +1007,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
         <tbody>
           <tr><th>매각기일</th><td class="chips date-row"><b class="date">{{ dayDate ? `${dayDate.slice(0, 4)}년 ${Number(dayDate.slice(5, 7))}월 ${Number(dayDate.slice(8))}일 (${WD[new Date(`${dayDate}T00:00:00`).getDay()]})` : '' }}</b>
             <button type="button" :class="['bpt-fchip', 'big', { on: !fDept && !fDong }]" :disabled="!daySum.total" @click="fDept = ''; fDong = ''">전체보기<b class="all">{{ daySum.total ? daySum.total.toLocaleString('ko-KR') : daySum.mineN }}</b></button>
-            <button v-for="d in daySum.depts" :key="d.k" type="button" :class="['bpt-fchip', 'big', { on: fDept === d.k && !fDong }]" @click="fDept = d.k; fDong = ''">{{ d.label }}<b class="all">{{ d.all.toLocaleString('ko-KR') }}</b><small>/ {{ daySum.total.toLocaleString('ko-KR') }}</small></button>
+            <button v-for="d in daySum.depts.filter((x) => x.mine || x.k === fDept)" :key="d.k" type="button" :class="['bpt-fchip', 'big', { on: fDept === d.k && !fDong }]" @click="fDept = d.k; fDong = ''">{{ d.label }}<b class="all">{{ d.all.toLocaleString('ko-KR') }}</b><small>/ {{ daySum.total.toLocaleString('ko-KR') }}</small></button>
             <select v-model="fDong" :class="['bpt-dongsel', { on: !!fDong }]" aria-label="동 고르기">
               <option value="">모든동 {{ allDayItems.filter((it) => !fDept || deptOf(it.key) === fDept).length.toLocaleString('ko-KR') }}</option>
               <option v-for="[d, n] in dongOpts" :key="d" :value="d">{{ d }} {{ n.toLocaleString('ko-KR') }}{{ d === daySum.dong ? ' · 예측' : '' }}</option>
