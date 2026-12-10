@@ -38,6 +38,7 @@ import { getComplexAreas, supplyRowsOf, areaUnitsOf, sameExclusiveCountOf, type 
 import { COMPLEX_BURDEN_LINE, DEMAND_PLAIN, dec1, demandFitText, demandGradeOf, demandOpinionOf, demandPassText, demandTip, type DemandMetric } from '../services/demandGrade';
 import { openNaverComplexListing, openNaverDongListing, openNaverListing, openNaverSpot, openPlanetSpot } from '../services/naverListing';
 import { computed, inject, markRaw, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch, type Ref } from 'vue';
+import { cancelRightsAiJob, endRightsAiJob, rightsAiJobs, runningRightsAi, startRightsAiJob } from '../services/rightsAiJobs';
 import { useRoute, useRouter } from 'vue-router';
 import AppMobileBottomNav from '../components/AppMobileBottomNav.vue';
 import AppToast from '../components/AppToast.vue';
@@ -5303,7 +5304,21 @@ const collectDocParts = (): Promise<RightsDocPart[]> => collectRightsParts(aucti
 const rightsAiSec = ref(0);
 let rightsAiTick: ReturnType<typeof setInterval> | null = null;
 let rightsAiAbort: AbortController | null = null;
-const cancelRightsAi = () => { rightsAiAbort?.abort(); };
+const cancelRightsAi = () => { rightsAiAbort?.abort(); cancelRightsAiJob(auction.value?.id ?? ''); };
+/* 다른 화면에 갔다 와도 분석 중이면 그대로 이어 보인다 — 진행 상태는 화면 밖(services/rightsAiJobs)에 있다 */
+const syncRightsAiJob = () => {
+  const j = runningRightsAi(auction.value?.id);
+  if (j && !rightsAiBusy.value) {
+    rightsAiBusy.value = true; rightsAiSec.value = Math.floor((Date.now() - j.startedAt) / 1000);
+    if (rightsAiTick) clearInterval(rightsAiTick);
+    rightsAiTick = setInterval(() => { rightsAiSec.value = Math.floor((Date.now() - j.startedAt) / 1000); }, 1000);
+  } else if (!j && rightsAiBusy.value && !rightsAiAbort) {   // 이 화면이 띄운 분석이 아니고 끝났다 — 대기 화면을 걷는다
+    rightsAiBusy.value = false; if (rightsAiTick) clearInterval(rightsAiTick); rightsAiTick = null;
+    const ended = auction.value?.id ? rightsAiJobs.get(auction.value.id) : undefined; if (ended?.state === 'error') rightsAiErr.value = ended.err || '';
+  }
+};
+watch(() => [auction.value?.id, runningRightsAi(auction.value?.id)?.state, auction.value?.id ? rightsAiJobs.get(auction.value.id)?.state : ''], syncRightsAiJob, { immediate: true });
+onBeforeUnmount(() => { if (rightsAiTick) clearInterval(rightsAiTick); });
 /** 서류 하나 꺼내 오는 데 오래 걸리면 그 서류는 건너뛴다 — 끊긴 링크 하나에 전체가 멎지 않게 */
 const withTimeout = <T,>(job: Promise<T>, ms: number, fallback: T) =>
   Promise.race([job, new Promise<T>((done) => { setTimeout(() => done(fallback), ms); })]);
@@ -5329,7 +5344,9 @@ const requestRightsAi = async () => {
   rightsAiBusy.value = true;
   rightsAiSec.value = 0;
   rightsAiTick = setInterval(() => { rightsAiSec.value += 1; }, 1000);
-  rightsAiAbort = new AbortController();
+  const job = startRightsAiJob(target.id, target.caseNumber || '');   // 화면을 떠나도 머리 띠에 진행이 보이게
+  rightsAiAbort = job.abort;
+  let jobErr = '';
   try {
     // 키는 로그인 계정마다 서버(userPrefs)에 있다. 이 화면은 그것을 불러온 적이 없을 수 있어
     // 먼저 한 번 불러와 본다 — 안 그러면 등록해 둔 키가 있어도 '없다'고 나온다.
@@ -5359,7 +5376,10 @@ const requestRightsAi = async () => {
     });
   } catch (err) {
     rightsAiErr.value = userMessage(err, aiErrorText(err instanceof Error ? err.message : ''));   // 오류 원문(영어)은 화면에 내보내지 않는다
+    jobErr = rightsAiErr.value;
   } finally {
+    if (!jobErr && rightsAiErr.value) jobErr = rightsAiErr.value;   // 키 없음 · 서류 없음 · 취소
+    endRightsAiJob(target.id, jobErr ? 'error' : 'done', jobErr);
     if (rightsAiTick) clearInterval(rightsAiTick);
     rightsAiTick = null;
     rightsAiAbort = null;
