@@ -123,12 +123,13 @@ const picked = computed<AuctionDetail | null>(() => {
 });
 const notWon = computed(() => !!picked.value && bidStageOf(picked.value) !== '낙찰');
 const wonInput = ref('');
-watch(picked, (a) => { wonInput.value = a ? String((a as { eventDate?: string }).eventDate ?? '').slice(0, 10) : ''; }, { immediate: true });
+watch(picked, (a) => { wonInput.value = a ? String(a.wonDate || (a as { eventDate?: string }).eventDate || '').slice(0, 10) : ''; }, { immediate: true });   // 낙찰된 물건은 적어 둔 낙찰일, 아니면 매각기일
+const wonChanged = computed(() => !!picked.value && wonInput.value !== String(picked.value.wonDate || '').slice(0, 10));
 const wonSaving = ref(false);
 const saveWon = async () => {
   const a = picked.value; if (!a || !/^\d{4}-\d{2}-\d{2}$/.test(wonInput.value)) return;
   wonSaving.value = true;
-  try { await store.saveAuction({ ...a, status: '입찰', bidStatus: '낙찰', wonDate: wonInput.value }, { where: '낙찰이후', note: `낙찰 ${wonInput.value}` }); pickedId.value = a.id; pendId.value = ''; }
+  try { await store.saveAuction({ ...a, status: '입찰', bidStatus: '낙찰', wonDate: wonInput.value }, { where: '낙찰이후', note: notWon.value ? `낙찰 ${wonInput.value}` : `낙찰일 ${wonInput.value}` }); pickedId.value = a.id; pendId.value = ''; }
   finally { wonSaving.value = false; }
 };
 /** 고른 물건은 카드로 보이고, 누르면 목록이 펼쳐진다 */
@@ -916,6 +917,11 @@ const toggleSection = (key: string) => {
         <b>아직 낙찰 전 물건</b><span>낙찰일을 적으면 낙찰로 바뀌고 진행절차가 시작됩니다</span>
         <label>낙찰일 <input v-model="wonInput" type="date" /></label>
         <button type="button" :disabled="wonSaving || !wonInput" @click="saveWon">{{ wonSaving ? '저장 중' : '낙찰로 저장' }}</button>
+      </div>
+      <!-- 낙찰된 물건 — 낙찰일은 언제든 고친다(2026-12-10 사용자 '입력 후에 변경할 수 있게') -->
+      <div v-else-if="webEmbed && picked" class="pw-wonset done">
+        <b>낙찰일</b><label><input v-model="wonInput" type="date" /></label><span>바꾸면 진행절차 날짜가 다시 잡힙니다</span>
+        <button type="button" :disabled="wonSaving || !wonInput || !wonChanged" @click="saveWon">{{ wonSaving ? '저장 중' : wonChanged ? '저장하기' : '저장됨' }}</button>
       </div>
       <div v-if="webEmbed" class="pw-flowslot" />
       <div v-if="webEmbed" class="pw-crumbrow">
