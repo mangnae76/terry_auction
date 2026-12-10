@@ -1927,7 +1927,9 @@ html.embed-on { --gnb-h: 0px; } html.embed-on :is(.gnb, .g-mega, #gMega, .h1-doc
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) :is(.ih-court, .ih-sale, .ih-addr) { flex: 1 1 0; min-width: 0; margin: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-court { color: var(--text); }   /* 법원 · 날짜는 까만 글(2026-12-08 사용자) */
 .stg-band { display: contents; } .stg-band > .stg-pill, .stg-band > .stg-tabs { display: none; } .ih-line > .stg-pills { display: none; }
-.stg-band .stg-pills { display: none; } .card.l1c .stg-band .stg-pills { display: inline-flex; gap: 6px; } .card.l1c .stg-band .stg-pill { display: inline-block; }   /* 목록 카드는 띠에 알약 */
+.stg-band .stg-pills { display: none; }
+.c-addr > .stg-pills { display: none; } .l1x-l .card.l1c .c-addr > .stg-pills { display: inline-flex; gap: 4px; order: 4; margin-left: auto; flex: none; align-self: center; } .l1x-l .card.l1c .c-addr .stg-pill { height: 24px; padding: 0 9px; font-size: 12px; line-height: 22px; }   /* 목록 카드 — 알약은 주소 줄 오른쪽 */
+.l1x-l .card.l1c .c-addr .a-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 사건 카드(2026-12-10) — 알약은 둘째 줄 오른쪽, 맨 아래 띠는 단계 탭 다섯 + 물건 단추 */
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .stg-pills { display: inline-flex !important; gap: 6px; order: 6; margin: -2px 0 -2px auto; flex: none; }   /* 알약(26)이 줄(22)보다 커도 카드 높이는 그대로 */
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .stg-band { padding: 0 8px 0 0 !important; }
@@ -7122,12 +7124,12 @@ span.cal-day.has { cursor: help; }
   /* 주소 시 · 도 줄임 — 사건 카드 한 줄에(법원 이름과 겹쳐 길기만 했다, 2026-12-10). 주소 복사는 전체 그대로 */
   const SIDO_SHORT = [['서울특별시', '서울'], ['부산광역시', '부산'], ['대구광역시', '대구'], ['인천광역시', '인천'], ['광주광역시', '광주'], ['대전광역시', '대전'], ['울산광역시', '울산'], ['세종특별자치시', '세종'], ['경기도', '경기'], ['강원특별자치도', '강원'], ['강원도', '강원'], ['충청북도', '충북'], ['충청남도', '충남'], ['전북특별자치도', '전북'], ['전라북도', '전북'], ['전라남도', '전남'], ['경상북도', '경북'], ['경상남도', '경남'], ['제주특별자치도', '제주']];
   const shortSido = (addr) => { const t = String(addr || ''); const hit = SIDO_SHORT.find(([a]) => t.startsWith(a)); return hit ? hit[1] + t.slice(hit[0].length) : t; };
-  function stgPillsHtml(it) {
+  function stgPillsHtml(it, tripOnly = false) {   /* tripOnly — 목록 카드는 임장예정만(낙찰 켜고 끄기는 사건 카드에서, 2026-12-10 사용자) */
     const won = stgWon(it); const done = it.status === '임장완료'; const plan = it.status === '임장예정';
     const trip = `<button type="button" class="stg-pill trip ${done ? 'done' : plan ? 'on' : ''}" data-act="stg-trip" data-id="${it.id}" aria-pressed="${plan || done}"${won ? ' disabled' : ''}${tip(won ? '낙찰된 물건' : done ? '누르면 임장예정으로' : plan ? '누르면 임장경로에서 빼기' : '누르면 임장경로에 추가', 'left')}>${done ? '임장완료' : '임장예정'}</button>`;
     /* 낙찰 알약 — 어느 카드에서나 켜고 끈다(2026-12-08 사용자 '헷갈린다'). 켤 때는 바로, 끌 때만 카드 안 한 줄 확인 */
     const wonPill = `<button type="button" class="stg-pill won ${won ? 'on' : ''}" data-act="stg-won" data-id="${it.id}" aria-pressed="${won}"${tip(won ? '누르면 낙찰 끄기' : '낙찰받고 켜기', 'left')}>낙찰</button>`;
-    return `<span class="stg-pills">${trip}${wonPill}</span>`;
+    return `<span class="stg-pills">${trip}${tripOnly ? '' : wonPill}</span>`;
   }
   /* 단계 탭 다섯(시험, 2026-12-10 사용자) — 카드에서 그 물건의 화면으로 바로. 머리 메뉴를 누른 것과 같은 화면이 열린다.
      임장조사 옆 점(파랑 예정 · 초록 완료), 낙찰이 꺼지면 낙찰이후 흐림(누르면 안내) */
@@ -7139,7 +7141,7 @@ span.cal-day.has { cursor: help; }
       return `<button type="button" class="${cur === k ? 'on' : ''} ${dim ? 'dim' : ''}" data-act="card-step" data-id="${it.id}" data-v="${k}"${cur === k ? ' aria-current="page"' : ''}>${t}${dot}</button>`; }).join('')}</nav>`;
   }
   function stgBandHtml(it, where, pick = '') {   /* 사건 카드 맨 아래 띠 — 단계 탭 다섯 + 오른쪽 끝 물건 단추. 목록 카드는 알약 띠 + (고른 카드면) 단계 탭 */
-    if (where === 'list') return `<div class="stg-band" data-stg>${stgPillsHtml(it)}</div>${S.l1Sel === it.id ? stgTabsHtml(it, '') : ''}`;
+    if (where === 'list') return S.l1Sel === it.id ? stgTabsHtml(it, '') : '';   /* 목록 카드 — 알약은 주소 줄로 옮겼고, 고른 카드에만 단계 탭 */
     return `<div class="stg-band" data-stg>${stgTabsHtml(it, stgCur())}${pick}</div>`;
   }
   function phasesHtml(it) {
@@ -7382,7 +7384,7 @@ span.cal-day.has { cursor: help; }
     const keepL = (root.querySelector('.l1x-ls') || {}).scrollTop || 0; const keepM = (root.querySelector('.l1x-mb') || {}).scrollTop || 0; const same = root.dataset.l1 === (it ? it.id : '');
     const card = (x) => { const full = areaHtml(x); const h = mainCardHtml(x).replace('<article class="card ', `<article class="card l1c${it && x.id === it.id ? ' l1on' : ''} `); const h2 = full ? h.replace(full, '') : h;   /* 면적 줄은 뺀다(사용자) — 가운데 정보요약에 있다 */
       /* 단계(손품조사 ~ 매도)는 아홉 칸 대신 펼침 하나 — 목록 보기의 단계 단추와 같은 것(누르면 같은 메뉴) */
-      return h2.replace(phasesHtml(x), stgBandHtml(x, 'list')); };   /* 아홉 칸 단계 줄 대신 띠(임장예정 · 낙찰 표시) */   /* 단계 줄도 뺀다(사용자) — 단계 바꾸기는 예전 물건카드 · 물건 화면에서 */
+      return h2.replace(phasesHtml(x), stgBandHtml(x, 'list')).replace(addrHtml(x), addrHtml({ ...x, addr: shortSido(x.addr) })).replace('</h3></div>', `${stgPillsHtml(x, true)}</h3></div>`); };   /* 목록 카드 — 주소 시 · 도 줄이고 알약은 주소 줄 오른쪽(띠 줄은 뺐다, 2026-12-10 사용자) */   /* 아홉 칸 단계 줄 대신 띠(임장예정 · 낙찰 표시) */   /* 단계 줄도 뺀다(사용자) — 단계 바꾸기는 예전 물건카드 · 물건 화면에서 */
     if (L1.host && L1.host.parentNode) L1.host.remove();   /* 지도는 다시 만들지 않고 옮겨 붙인다 */
     root.innerHTML = `<div class="l1x${open ? '' : ' l1-closed'}">
       <aside class="l1x-l" aria-label="카드 목록"><div class="l1x-ls">${list.map(card).join('')}</div></aside>
