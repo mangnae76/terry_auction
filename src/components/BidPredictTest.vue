@@ -691,7 +691,7 @@ const calWeeks = computed(() => {
   const cellOf = (day: number) => {
     const d = `${calMonth.value}-${String(day).padStart(2, '0')}`; const docs = byDay.get(d) ?? []; const depts = docs.filter((x) => x.dept);
     const use = depts.length ? depts : docs;   // 계별 문서가 있으면 그것만(CSV 는 같은 사건을 또 담는다)
-    const lines = use.map((x) => ({ label: x.dept ? `${x.court.replace(/^[^-]+-/, '')} ${x.dept.replace(/^경매/, '')}` : 'CSV', n: x.rows.length, dong: regionLabel.value ? x.rows.filter((r) => inRegion(String(r.addr ?? ''))).length : 0 }));
+    const lines = use.map((x) => ({ label: x.dept ? `${x.court.replace('-', ' ')} ${x.dept.replace(/^경매/, '')}` : 'CSV'   /* 법원 이름까지 — '본원 14계'만으론 인천 · 수원 · 서울 어디인지 몰랐다(2026-12-10 사용자) */, n: x.rows.length, dong: regionLabel.value ? x.rows.filter((r) => inRegion(String(r.addr ?? ''))).length : 0 }));
     const courts = [...new Set(use.map((x) => x.court).filter(Boolean))];   // 날짜 옆 이름 — 한 법원이면 '인천-본원 375', 여럿이면 '총 375'
     return { d, day, court: courts.length === 1 ? courts[0] : '총', total: use.reduce((s, x) => s + x.rows.length, 0), lines, dongN: dongN.get(d) ?? 0, today: d === today, top: topOf(d), all: allOf(d), busy: busyDays.has(d), rec: recCountByDay.value.get(d) ?? 0 };
   };
@@ -759,6 +759,7 @@ const daySum = computed(() => {
     kinds: KIND5.map((k) => ({ k, mine: mKind[k] ?? 0, all: kinds[k] ?? 0 })),   // 탱크옥션 기일별물건과 같은 다섯 종류만
     rounds: ROUND_ORDER.filter((k) => mRound[k]).map((k) => ({ k, mine: mRound[k] })), creds: CRED_ORDER.filter((k) => mCred[k]).map((k) => ({ k, mine: mCred[k] })),
     dong: dongFilter.value.trim() || '전체', mineN: items.value.length,
+    listN: listItems.value.filter((it) => !fMine.value || mineKeys.value.has(it.key)).length,   // 계 칩 '전체' — 계 칩 숫자 합과 같은 줄 수(표 줄 수)
   };
 });
 const nMine = computed(() => items.value.filter((it) => mineKeys.value.has(it.key)).length);
@@ -910,8 +911,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
                 <div class="bpt-fb-pills n5"><button type="button" :class="{ on: regAllOn }" @click="regToggleAll">전체</button><button v-for="r in allRegions" :key="r" type="button" :class="{ on: calRegions.includes(r) }" @click="fbRegion(r)">{{ r }}</button></div>
                 <p class="bpt-fb-hint">달력에 {{ regLabel }} 법원 기일 표시</p>
               </template>
-              <template v-else-if="fbSel === 'dept'">
-                <div class="bpt-fb-pills n4"><button type="button" :class="{ on: !fDept }" @click="fDept = ''">전체<b>{{ (daySum.total || daySum.mineN).toLocaleString('ko-KR') }}</b></button><button v-for="d in daySum.depts" :key="d.k" type="button" :class="{ on: fDept === d.k }" @click="fDept = d.k">{{ d.label }}<b>{{ d.all.toLocaleString('ko-KR') }}</b></button></div>
+              <template v-else-if="fbSel === 'dept'"><!-- 고른 지역 물건이 있는 계만 · 숫자도 그 지역 물건 수(그날 모든 법원 계가 10개 넘게 나오던 것, 2026-12-10 사용자) -->
+                <div class="bpt-fb-pills n4"><button type="button" :class="{ on: !fDept }" @click="fDept = ''">전체<b>{{ daySum.listN.toLocaleString('ko-KR') }}</b></button><button v-for="d in daySum.depts.filter((x) => x.mine || x.k === fDept)" :key="d.k" type="button" :class="{ on: fDept === d.k }" @click="fDept = d.k">{{ d.label }}<b>{{ d.mine.toLocaleString('ko-KR') }}</b></button></div>
                 <p class="bpt-fb-hint">{{ fDept ? `${(daySum.depts.find((d) => d.k === fDept) || { label: fDept }).label} 물건만 표시` : '계 상관없이 표시' }}</p>
               </template>
               <template v-else-if="fbSel === 'stat'">
