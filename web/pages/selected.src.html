@@ -1833,6 +1833,7 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-addr { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }   /* 주소 아래 칩 — 손품조사 시세분석 표와 같은 꼴 */
 .sx-addr .addr { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .sx-addr .chips { display: inline-flex; gap: 4px; }
+.sx-tbl td.sx-case .sx-flag { display: inline-block; margin-left: 4px; font-size: 8.5px; font-weight: 500; line-height: 1.35; color: #b45309; border: 1px solid #b45309; border-radius: 3px; padding: 0 3px; }   /* 특수 조건 — 동일지번 칩과 같은 꼴 · 주황 */
 :is(.sx-addr, .sx-tbl td.sx-case) .same { display: inline-block; font-size: 8.5px; font-weight: 500; line-height: 1.35; color: var(--red, #dc2626); border: 1px solid var(--red, #dc2626); border-radius: 3px; padding: 0 3px; }
 .sx-addr .same.eq { color: #fff; background: var(--red, #dc2626); }
 .sx-tbl table { width: 100%; min-width: 0; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
@@ -10343,6 +10344,11 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (st) { SXP.set(k, { price: st.p, year: st.y }); return; }   /* 기억해 둔 값 — 바로(예전에 남은 '없음'은 무시하고 다시 받는다) */
     SXP.set(k, 'busy'); sxPubQ.push(r); }); sxPubPump(); };
   const sxPct1 = (v) => (v > 0 ? `${(v * 100).toFixed(1)}%` : '-');
+  /* 특수 조건 칩(2026-12-10 사용자 '표시만, 직접 뺀다') — 모은 기록 원본 글 · 주소에 있는 것만: 토지별도 · 대지권미등기 · 대지권없음 · 지하.
+     지분 · 대항력 · 선순위 · 유치권은 기록에 없어 표시 못 한다 */
+  const sxFlagsOf = (r) => { const o = String(r['원본'] || ''); const a = String(r['소재지'] || ''); const f = [];
+    if (/토지별도/.test(o)) f.push('토지별도'); if (/대지권미등기/.test(o)) f.push('대지권미등기'); if (/대지권없음|토지\s*매각제외/.test(o)) f.push('대지권없음');
+    if (/지하|지층|반지하|\bB\d+/.test(a.replace(/지하철|지하주차/g, ''))) f.push('지하'); return f; };
   function sxRowHtml(r, lot = '') {
     const m2 = Number(r['전용면적']);
     const same = lot && agLotOf(r['소재지']) === lot;   /* 고정카드 물건과 같은 지번(같은 건물) 매각 */
@@ -10360,7 +10366,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     /* 줄을 누르면 지도의 그 지번 점을 고른다(다시 누르면 풀림) — 지도에서 점을 눌러도 이 줄들이 같이 골라진다 */
     return `<tr class="${[same ? 'lot' : '', off ? 'off' : '', (same ? SXG.meOpen : lk && SXG.focus === lk) ? 'focus' : ''].filter(Boolean).join(' ')}" data-act="sx-row" data-v="${esc(lk)}" data-r="${esc(rk)}"><td class="ck-td"><input type="checkbox" data-act="sx-drop" data-v="${esc(rk)}" ${off ? 'checked' : ''} aria-label="${esc(String(r['사건번호'] || ''))} 제외"></td>`
       + `<td class="num">${agDate(r['매각일'])}</td>`
-      + `<td class="l sx-case" data-tip="${esc(full)}" data-tip-pos="right"><span class="cno num">${esc(String(r['사건번호'] || '-'))}</span>${same ? '<span class="same">동일지번</span>' : ''}${med}<small class="s">${addr || '-'}</small></td>`
+      + `<td class="l sx-case" data-tip="${esc(full)}" data-tip-pos="right"><span class="cno num">${esc(String(r['사건번호'] || '-'))}</span>${same ? '<span class="same">동일지번</span>' : ''}${med}${sxFlagsOf(r).map((t) => `<span class="sx-flag">${t}</span>`).join('')}<small class="s">${addr || '-'}</small></td>`
       + `<td class="num">${k === 'busy' ? '<span class="dim">조회 중</span>' : pub ? two(agWon(pub), k && k.year ? `${k.year}년` : '') : '-'}</td><td class="num">${pub ? agWon(Math.round(pub * 1.26)) : '-'}</td>`   /* 공시가 아래 기준연도(매각 당시) */
       + `<td class="num">${two(Number(r['매각가']) > 0 ? agWon(r['매각가']) : '-', pp ? `전용단가 ${Math.round(pp / 1e4).toLocaleString('ko-KR')}만` : '')}</td>`
       + `<td class="num sx-key">${sxPct1(pr)}</td><td class="num">${Number(r['응찰자수']) > 0 ? `${Math.round(Number(r['응찰자수']))}명` : '-'}</td>`
