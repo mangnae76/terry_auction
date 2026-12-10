@@ -1380,6 +1380,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-recs .act .fail, .bpt-recs .act .none { grid-column: 1 / -1; justify-self: center; color: #6b7280; }
 .bpt-kinds { display: inline-grid; grid-template-columns: auto auto; gap: 1px 10px; text-align: left; font-variant-numeric: tabular-nums; }   /* 종류 한 줄에 하나 — 이름 왼쪽 · 숫자 오른쪽 */
 .bpt-kinds b { font-weight: 400; text-align: right; }
+.bpt-kinds > span { white-space: nowrap; }   /* 유형 이름은 한 줄 — '연립다세대'로 길어지자 칸이 좁아 한 글자씩 세로로 쌓였다(2026-12-10) */
 .bpt-cnt1 { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }   /* 건수 · 계 한 줄(2026-12-04 사용자) */
 .bpt-cnt1 small { display: inline; margin: 0; }
 .bpt-recs > .row.on { background: #e8effd; box-shadow: inset 3px 0 0 #2b6df3; }   /* 고른 사건 — 사건별 예측 표의 고른 줄과 같은 왼쪽 파란 막대 */
