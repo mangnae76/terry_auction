@@ -1314,11 +1314,13 @@ export const fetchBuildingFacts = async (bCode10: string, jibun: string): Promis
   });
   return { parking, elevator, households, families, name: buildingNameFromRows(rows), ...(year ? { year } : {}) };
 };
-/** 건축물대장 표제부 한 동 — 물건정보 '표제부' 칸에서 PDF 에 없는 값만 채워 보여 준다(2026-12-10 사용자 '건축물대장에서 보여주게').
- *  저장하지 않는다. 한 필지에 동이 여럿이면 주소에 적힌 동 이름(예: '비동' · '101동')과 맞는 동, 없으면 세대가 가장 많은 주거 동 */
+/** 건축물대장 표제부 — 물건정보 '표제부' 빈 칸에 쓴다(2026-12-10 사용자). 필지의 동마다 숫자만 줄여 받아(TitleRow)
+ *  건축물대장 동 묶음과 같은 저장소(bldDong)에 한 번 남기고, 보여 줄 때 주소의 동을 골라 꼴을 만든다(pickBuildingTitle) */
+export type TitleRow = { dong: string; use: string; plat: number; arch: number; tot: number; bc: number; vl: number; pms: string; stcns: string; apr: string;
+  ug: number; gr: number; elev: number; park: number; hh: number; strct: string };
 export type BuildingTitle = { landAreaTotal: string; buildingAreaTotal: string; totalFloorArea: string; buildingCoverage: string; floorAreaRatio: string; mainUse: string;
   permitDate: string; startDate: string; approvalDate: string; floors: string; elevator: string; parking: string; structure: string; households: string; dongName: string };
-export const fetchBuildingTitle = async (bCode10: string, jibun: string, addressHint = ''): Promise<BuildingTitle | null> => {
+export const fetchBuildingTitleRows = async (bCode10: string, jibun: string): Promise<TitleRow[] | null> => {
   const m = jibun.replace(/\s+/g, ' ').match(/^(산\s*)?(\d+)(?:-(\d+))?$/);
   if (!m || bCode10.length < 10) return null;
   const url = buildApiUrl(BLD_TITLE_API_PATH);
@@ -1337,24 +1339,28 @@ export const fetchBuildingTitle = async (bCode10: string, jibun: string, address
   if (!/^0+$/.test(code)) throw new Error(`건축물대장 조회 실패(${code})`);
   const rows = asArray(json?.response?.body?.items?.item) as Record<string, unknown>[];
   if (rows.length === 0) return null;
+  const n = (v: unknown) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : 0; };
+  return rows.map((r) => ({
+    dong: String(r.dongNm ?? ''), use: String(r.mainPurpsCdNm ?? ''), plat: n(r.platArea), arch: n(r.archArea), tot: n(r.totArea), bc: n(r.bcRat), vl: n(r.vlRat),
+    pms: String(r.pmsDay ?? ''), stcns: String(r.stcnsDay ?? ''), apr: String(r.useAprDay ?? ''), ug: cnt(r.ugrndFlrCnt), gr: cnt(r.grndFlrCnt),
+    elev: cnt(r.rideUseElvtCnt) + cnt(r.emgenUseElvtCnt), park: cnt(r.indrMechUtcnt) + cnt(r.oudrMechUtcnt) + cnt(r.indrAutoUtcnt) + cnt(r.oudrAutoUtcnt),
+    hh: cnt(r.hhldCnt) || cnt(r.hoCnt) || cnt(r.fmlyCnt), strct: String(r.strctCdNm ?? ''),
+  }));
+};
+/** 필지의 동들 중 주소에 적힌 동(예: '비동' · '101동'), 없으면 세대가 가장 많은 주거 동 → 화면 꼴 */
+export const pickBuildingTitle = (rows: TitleRow[], addressHint = ''): BuildingTitle | null => {
+  if (!rows.length) return null;
   const hint = addressHint.replace(/\s+/g, '');
-  const named = rows.filter((r) => { const d = String(r.dongNm ?? '').replace(/\s+/g, ''); return d && hint.includes(d.endsWith('동') ? d : `${d}동`); });
-  const live = rows.filter((r) => /주택|오피스텔|공동/.test(String(r.mainPurpsCdNm ?? '')));
-  const r = named[0] ?? (live.length ? live : rows).slice().sort((a, b) => cnt(b.hhldCnt) - cnt(a.hhldCnt))[0];
-  const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; };
-  const area = (v: unknown) => (num(v) ? `${num(v).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡ (${(num(v) / 3.305785).toLocaleString('ko-KR', { maximumFractionDigits: 3 })}평)` : '');   // PDF 표제부와 같은 꼴 '336.2㎡ (101.701평)'
-  const pct = (v: unknown) => (num(v) ? `${num(v).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}%` : '');
-  const day = (v: unknown) => { const d = String(v ?? '').replace(/\D/g, ''); return d.length === 8 ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}` : ''; };
-  const ug = cnt(r.ugrndFlrCnt); const gr = cnt(r.grndFlrCnt);
-  const park = cnt(r.indrMechUtcnt) + cnt(r.oudrMechUtcnt) + cnt(r.indrAutoUtcnt) + cnt(r.oudrAutoUtcnt);
-  const elev = cnt(r.rideUseElvtCnt) + cnt(r.emgenUseElvtCnt);
-  const hh = cnt(r.hhldCnt) || cnt(r.hoCnt) || cnt(r.fmlyCnt);
+  const named = rows.filter((r) => { const d = r.dong.replace(/\s+/g, ''); return d && hint.includes(d.endsWith('동') ? d : `${d}동`); });
+  const live = rows.filter((r) => /주택|오피스텔|공동/.test(r.use));
+  const r = named[0] ?? (live.length ? live : rows).slice().sort((a, b) => b.hh - a.hh)[0];
+  const area = (v: number) => (v ? `${v.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡ (${(v / 3.305785).toLocaleString('ko-KR', { maximumFractionDigits: 3 })}평)` : '');   // PDF 표제부와 같은 꼴
+  const pct = (v: number) => (v ? `${v.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}%` : '');
+  const day = (v: string) => { const d = v.replace(/\D/g, ''); return d.length === 8 ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}` : ''; };
   return {
-    landAreaTotal: area(r.platArea), buildingAreaTotal: area(r.archArea), totalFloorArea: area(r.totArea),
-    buildingCoverage: pct(r.bcRat), floorAreaRatio: pct(r.vlRat), mainUse: String(r.mainPurpsCdNm ?? ''),
-    permitDate: day(r.pmsDay), startDate: day(r.stcnsDay), approvalDate: day(r.useAprDay),
-    floors: gr || ug ? `지하 ${ug} / 지상 ${gr}` : '', elevator: `${elev}대`, parking: `${park}대`,
-    structure: String(r.strctCdNm ?? ''), households: hh ? `${hh}세대` : '', dongName: String(r.dongNm ?? ''),
+    landAreaTotal: area(r.plat), buildingAreaTotal: area(r.arch), totalFloorArea: area(r.tot), buildingCoverage: pct(r.bc), floorAreaRatio: pct(r.vl), mainUse: r.use,
+    permitDate: day(r.pms), startDate: day(r.stcns), approvalDate: day(r.apr), floors: r.gr || r.ug ? `지하 ${r.ug} / 지상 ${r.gr}` : '',
+    elevator: `${r.elev}대`, parking: `${r.park}대`, structure: r.strct, households: r.hh ? `${r.hh}세대` : '', dongName: r.dong,
   };
 };
 /** 건축물대장 전유공용면적 — 한 호실의 전용 · 공급(전용 + 주건축물 공용)면적.

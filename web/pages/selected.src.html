@@ -8731,7 +8731,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const body = pdfBox + `<div class="it-kakao">${block('카카오목록검색', kakaoBody)}</div>`;
     return itCard('pin', '입지정보', body, false, tabs);   /* 알약은 머리 오른쪽 끝 — 아래 표 상자 오른쪽 끝선에 맞는다 */
   }
-  /* 건축물대장 표제부(그 동) — PDF 에 없는 칸만 채워 보여 준다. 저장하지 않고 창을 열어 둔 동안만 기억(2026-12-10 사용자) */
+  /* 건축물대장 표제부(그 동) — PDF 에 없는 칸만 채워 보여 준다. 값은 건축물대장 동 묶음과 같은 저장소(bldDong)에 한 번 남는다(2026-12-10 사용자) */
   function titleFor(id) {
     CLOUD.titles = CLOUD.titles || new Map(); const got = CLOUD.titles.get(id);
     if (got) return got.busy ? null : got.value;
@@ -8746,15 +8746,6 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     });
     return null;
   }
-  /* 건축물대장으로 채운 빈 칸을 물건 문서(표제부 칸)에 저장 — PDF 값은 건드리지 않고 빈 칸만. 어느 칸을 채웠는지 regFilled 에 남긴다.
-     물건마다 한 번(같은 값이면 저장소가 다시 쓰지 않는다) */
-  function regFillSave(id, a, add, structure) {
-    const keys = Object.keys(add); if ((!keys.length && !structure) || !CLOUD.on || !CLOUD.store) return;
-    CLOUD.regSaved = CLOUD.regSaved || new Set(); if (CLOUD.regSaved.has(id)) return; CLOUD.regSaved.add(id);
-    const h0 = a.buildingHeader || {}; const filled = [...new Set([...(Array.isArray(h0.regFilled) ? h0.regFilled : []), ...keys, ...(structure ? ['structureType'] : [])])];
-    const next = { ...a, buildingHeader: { ...h0, ...add, regFilled: filled }, ...(structure ? { structureType: structure } : {}) };
-    Promise.resolve(CLOUD.store.saveAuction(next, { where: '건축물대장', note: '빈 칸 채움', silent: true })).catch(() => { CLOUD.regSaved.delete(id); });
-  }
   function buildingCardHtml(it, a) {
     const h0 = a.buildingHeader || {}; const v = (x) => esc(x || '-'); const full = a.address || a.roadAddress || '';
     /* 빈 칸 채우기 — PDF 값이 먼저, 없으면 건축물대장(표제부 · 호실 면적) */
@@ -8766,8 +8757,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (!h.unitExclusiveArea && mine && mine.exclusive > 0 && !a.buildingAreaM2) { h.unitExclusiveArea = m2(mine.exclusive); add.unitExclusiveArea = h.unitExclusiveArea; }
     if (!h.unitCommonArea && mine && mine.supply > mine.exclusive) { h.unitCommonArea = m2(mine.supply - mine.exclusive); add.unitCommonArea = h.unitCommonArea; }
     const structure = a.structureType || bt.structure || '';
-    const fromReg = Object.keys(add).length > 0 || (!a.structureType && !!bt.structure) || (Array.isArray(h0.regFilled) && h0.regFilled.length > 0);
-    regFillSave(it.id, a, add, !a.structureType && bt.structure ? bt.structure : '');   /* 빈 칸을 채운 값은 그 물건 문서에 저장(2026-12-10 사용자 '비어 있으면 채워') */
+    const fromReg = Object.keys(add).length > 0 || (!a.structureType && !!bt.structure);
+    /* 물건 문서에는 쓰지 않는다 — 건축물대장 값은 동 묶음과 같은 저장소 한 곳(bldDong)에만(2026-12-10 사용자 '한 곳에') */
     /* 전용 '45.2㎡ (13.67평)' — 평을 적어 두지 않은 물건은 ㎡ 로 계산한다(앱과 같은 exclusiveAreaText, BUG-0018) */
     const exAll = CLOUD.T && CLOUD.T.exclusiveAreaText ? CLOUD.T.exclusiveAreaText(a.buildingAreaM2, a.buildingAreaPyeong) : `${a.buildingAreaM2 || 0}㎡ (${a.buildingAreaPyeong || 0}평)`;
     const ex = a.buildingAreaM2 ? exAll : '';
