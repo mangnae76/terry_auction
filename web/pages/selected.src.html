@@ -1769,6 +1769,28 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 /* 내비게이터 안 입찰가 결론 — ① 기준점 | 평균 갈래 | 중앙값 갈래(2026-12-10) */
 .sx-navc { grid-column: auto; display: grid; gap: 6px; min-width: 0; }
 .sx-nc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+/* 목표 수익 내비게이터(시안 v3) — 금액 한 줄, 단추 · 설명은 아래 */
+.sx-hero { grid-template-columns: minmax(0, 1fr) !important; } .sx-hero > .sx-my { display: none !important; }   /* 감정가 칸 대신 아래 줄 글로 */
+.sx-nv-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
+.sx-nv-cmp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+:is(.sx-nv-row, .sx-nv-cmp) .b { position: relative; display: grid; grid-template-rows: 18px 40px auto; gap: 6px; align-content: start; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.sx-nv-cmp .b { grid-template-rows: 18px 32px auto; background: var(--bg); }
+:is(.sx-nv-row, .sx-nv-cmp) .t { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #6b7280; white-space: nowrap; overflow: hidden; }
+:is(.sx-nv-row, .sx-nv-cmp) .t .src { margin-left: auto; height: 18px; padding: 0 6px; border-radius: 4px; background: #2b6df3; color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; }
+:is(.sx-nv-row, .sx-nv-cmp) .vv { display: flex; align-items: center; justify-content: flex-end; height: 40px; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sx-nv-cmp .vv { height: 32px; font-size: 18px; }
+:is(.sx-nv-row) .vv.in { box-sizing: border-box; border: 1px solid #2b6df3; border-radius: 8px; padding: 0 10px; background: var(--surface); }
+.sx-nv-row .vv.in input { width: 100%; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; font-size: inherit; font-weight: inherit; color: inherit; text-align: right; }
+.sx-nv-row .vv.in input::placeholder { color: #b3bbc9; font-size: 14px; font-weight: 400; }
+:is(.sx-nv-row, .sx-nv-cmp) .s { font-size: 12px; color: #6b7280; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sx-nv-row .b.main { border-color: #2b6df3; background: #eef4ff; } .sx-nv-row .b.main .vv { color: #2b6df3; font-size: 22px; } :root[data-theme="dark"] .sx-nv-row .b.main { background: #1a2742; }
+.sx-nv-row .op::before { content: attr(data-op); position: absolute; left: -12px; top: 50%; transform: translate(-50%, -50%); font-size: 17px; font-weight: 800; color: #6b7280; }
+.sx-nv-row .chips { display: flex; gap: 4px; } .sx-nv-row .chips > button { flex: 1; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: #6b7280; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; } .sx-nv-row .chips > button.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; }
+.sx-nv-row .chips .cin { flex: 1; display: flex; align-items: center; height: 28px; padding: 0 8px; border: 1px solid #2b6df3; border-radius: 14px; } .sx-nv-row .chips .cin input { width: 100%; border: 0; outline: none; background: transparent; font: inherit; font-size: 12px; font-weight: 700; text-align: right; } .sx-nv-row .chips .cin em { font-style: normal; font-size: 12px; color: #6b7280; }
+.sx-nv-row .roi { display: flex; justify-content: space-between; font-size: 12px; color: #6b7280; } .sx-nv-row .roi b { color: var(--text); }
+.sx-nv-cmp .pick { cursor: pointer; } .sx-nv-cmp .pick.on { border-color: #2b6df3; background: var(--surface); }
+.sx-nv-cmp .rd { display: inline-block; width: 12px; height: 12px; box-sizing: border-box; border: 2px solid #9aa3b2; border-radius: 50%; } .sx-nv-cmp .rd.on { border-color: #2b6df3; background: #2b6df3; box-shadow: inset 0 0 0 2px var(--surface); }
+.sx-nv-cmp .dn { color: #15803d; font-weight: 700; } .sx-nv-cmp .up { color: #e03131; font-weight: 700; }
 .sx-nc > div { display: grid; gap: 3px; align-content: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
 .sx-nc .t { font-size: 12px; font-weight: 700; color: #6b7280; } .sx-nc .f { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sx-nc .f b { font-weight: 700; } .sx-nc .f .r { color: #2b6df3; }
 .sx-nc .v { font-size: 20px; font-weight: 800; text-align: right; } .sx-nc-arm .v { color: #2b6df3; }
@@ -9381,6 +9403,12 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       ${me ? `<div class="mkb-foot">${viewSeg}<span class="mkb-sp"></span><button type="button" class="mkb-fb" data-act="sxf-reset">초기화</button><button type="button" class="mkb-fb save dirty" data-act="${S.route === 'item' ? 'sxf-save' : 'sale-go-item'}">${S.route === 'item' ? (dirty ? '저장하기' : '저장됨') : '조회'}</button></div>` : `<div class="mkb-foot">${viewSeg}<span class="mkb-sp"></span><button type="button" class="mkb-fb" data-act="sxf-reset">초기화</button><button type="button" class="mkb-fb save dirty" data-act="sale-go"${agIsAdmin() && AG.recs.length && saleSeg.sido && saleHave().sidos.includes(saleSeg.sido) ? '' : ' disabled'}>조회</button></div>`}</section><div class="mkb-deal">지도${dealSeg}</div>`;   /* 매각사례 | 실거래포함 — 필터 상자 밖 아래 줄(2026-12-10 시안) */
   }
   const sxfApply = (patch) => { const d = { ...sxFiltProps().draft, ...patch }; sxFiltChange(d); const sd = $('f1Side'); if (sd) sd.dataset.h = ''; try { f1Paint(); } catch (e) { /* 그만 */ } };
+  document.addEventListener('change', (ev) => {
+    const t = ev.target; if (!t || !t.id || !/^sxNav/.test(t.id)) return; const num = Number(String(t.value).replace(/[^\d.]/g, '')) || 0;
+    if (t.id === 'sxNavSale') { const me = sxMe(); const st = sxMbState(me); st.sale = num ? Math.round(num).toLocaleString('ko-KR') : ''; sxMbSave(); const i = $('sxPf_sale'); if (i) i.value = st.sale; sxMbPaint(); return; }   /* 상세계산 예상 매도가와 같은 값 */
+    if (t.id === 'sxNavBid') { if (num > 0) sxNavSet({ src: 'manual', manual: Math.round(num) }); return; }
+    if (t.id === 'sxNavPct') { if (num > 0) sxNavSet({ src: 'goal', custom: true, pct: num }); }
+  });
   document.addEventListener('change', (ev) => { const t = ev.target; if (t && t.dataset && 'sxsim' in t.dataset) sxfApply({ sim: Number(t.value) || 80 }); });
   document.addEventListener('input', (ev) => { const t = ev.target; if (!t || !t.dataset || !('sxsim' in t.dataset)) return; t.style.setProperty('--p', `${((Number(t.value) - 60) / 35) * 100}%`); const b = t.closest('.mkb-body'); const n = b && b.querySelector('.mkb-simn b'); if (n) n.textContent = `${t.value}%`; });   /* 끄는 동안 % 글만 따라간다 */
   document.addEventListener('change', (ev) => { const t = ev.target; if (!t || !t.dataset || !('sxlv' in t.dataset)) return; SXM.floorLv = Number(t.value) || 0; if (SXM.floorLv) SXM.floor = ''; sxSaveM(); renderMarket(); const sd = $('f1Side'); if (sd) sd.dataset.h = ''; try { f1Paint(); } catch (e) { /* 그만 */ } });
@@ -10768,20 +10796,47 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const m1r = pubMed > 0 && winMed > 0 ? winMed / pubMed : null; const e1m = myPub > 0 && m1r ? Math.round(myPub * m1r) : null;
     return { pt, hugAvg, nSame, pubAvg, winAvg, a1r, e1r, pubMed, winMed, m1r, e1m, myPub, myMin, myApr, myRound, m1, a1: avg(p1), n1: p1.length, m2, n2: p2.length, m3, n3: p3.length, e1, e2, e3, spread, cap, base: e1r, sale: mb ? sxParseWon(mb.s.sale) : 0, bidMed: med(bids), bidMedR: med(bidsR), busy, n: live.length };
   }
+  /* ===== 목표 수익 내비게이터(2026-12-10 시안 v3) — 입찰가 = A 예상 매도가 − B 총비용(상세계산 필요경비 + 세금) − C 목표 수익(매도가 대비 %).
+     입찰가는 목표 수익 % · 매각사례 평균/중앙값 · 직접 입력 중 마지막에 고른 것. 고른 길은 물건마다 이 브라우저에 ===== */
+  const SXNAV_KEY = (me) => `ta.web.sale.nav.${sxMbId(me)}`;
+  const sxNavIsApt = (me) => /아파트/.test(String(me && me.__ref ? me.__ref['종류'] : (me && me.type) || ''));
+  const sxNavPcts = (me) => (sxNavIsApt(me) ? [5, 7, 10] : [10, 15, 20]);   /* 아파트 5 · 7 · 10(영상) · 빌라 10 · 15 · 20(임시) */
+  const sxNavGet = (me) => { let st = {}; try { st = JSON.parse(localStorage.getItem(SXNAV_KEY(me)) || '{}') || {}; } catch (e) { st = {}; } const ps = sxNavPcts(me); return { src: ['goal', 'avg', 'med', 'manual'].includes(st.src) ? st.src : 'goal', pct: Number(st.pct) > 0 ? Number(st.pct) : ps[1], manual: Number(st.manual) || 0, custom: !!st.custom }; };
+  const sxNavSet = (patch) => { const me = sxMe(); if (!me) return; const nv = { ...sxNavGet(me), ...patch }; try { localStorage.setItem(SXNAV_KEY(me), JSON.stringify(nv)); } catch (e) { /* 이 창에서만 */ } sxConcPaint(); };
+  function sxNavCalc(c, me) {
+    const mb = sxMbCalc(); if (!mb) return null;
+    const cc = { s: mb.s, mg: mb.mg, rp: mb.rp }; const sale = sxParseWon(mb.s.sale); const nv = sxNavGet(me);
+    let bid = null;
+    if (nv.src === 'avg') bid = c.e1r; else if (nv.src === 'med') bid = c.e1m; else if (nv.src === 'manual') bid = nv.manual || null;
+    else if (sale > 0) { const m = sxPfMaxBid({ ...cc, s: { ...cc.s, goal: String(Math.round(sale * nv.pct / 100)) } }); bid = m ? m.bid : null; }
+    let cost = null; let profit = null; let roi = null;
+    if (bid && sale > 0 && CLOUD.T && CLOUD.T.planSummaryOf) {
+      const f = sxPfCalc(cc, bid);
+      if (f.pl) { const tax = Math.max(0, Math.floor(f.pl.incomeTax)) + Math.max(0, Math.floor(f.pl.localTax)); cost = f.sum + tax; profit = sale - cost - bid; const inv = bid - f.loan + (f.sum - f.rows[4][5]); roi = inv > 0 ? profit / inv : null; }
+    }
+    return { nv, sale, bid, cost, profit, roi, pcts: sxNavPcts(me) };
+  }
   function sxConcHtml() {
     const c = sxConcCalc(); const me = sxMe();
     if (!me) return '<div class="sx-nc-none">기준물건(물건 또는 표 · 지도의 사례)을 고르면 입찰가를 계산합니다</div>';
     if (!c) return '';
-    const pct = (v) => (v ? `${(v * 100).toFixed(1)}%` : '-'); const w = (v) => (v > 0 ? `${sxShortWon(v)}` : '-'); const won = (v) => (v ? `${Math.round(v).toLocaleString('ko-KR')}원` : '-');
-    const cap = c.sale > 0 ? c.cap : undefined;
-    const vsCap = (v) => (cap === undefined || !v ? '' : cap == null || v > cap ? '<em class="bad">수익률 40% 넘음 — 넘기기</em>' : `<em class="ok">수익률 40%까지 ${sxShortWon(cap - v)} 여유</em>`);
-    const w2 = (v) => w(v).replace(/원$/, '');
-    const arm = (t, win, pub, r, e) => `<div class="sx-nc-arm"><span class="t">${t}</span><span class="f num">낙찰가 <b>${w2(win)}</b> ÷ 공시가 <b>${w2(pub)}</b></span><span class="f num"><b class="r">= ${pct(r)}</b> × 내 공시가 <b>${w2(c.myPub)}</b> =</span><span class="v num">${won(e)}</span></div>`;   /* 식을 두 줄로 — 상자 폭에서 잘리지 않게 */
-    return `<div class="sx-nc">`
-      + `<div class="sx-nc-pt"><span class="t">① 기준점</span><span class="f num">내 공시가 <b>${w(c.myPub)}</b> × 126%</span><span class="v num">${won(c.pt)}</span></div>`
-      + arm('② · ③ 평균', c.winAvg, c.pubAvg, c.a1r, c.e1r)
-      + arm('② · ③ 중앙값', c.winMed, c.pubMed, c.m1r, c.e1m)
-      + `</div><div class="sx-nc-foot num">${c.n1 ? `매각사례 총 ${c.n1}건 · 동일지번 ${c.nSame}건 포함` : '공시가 있는 사례 없음'}${c.busy ? ' · 공시가 받는 중' : ''}</div>`;   /* 수익률 40% 넘음 · 넘기기 글은 뺐다(2026-12-10 사용자) */
+    const n = sxNavCalc(c, me); if (!n) return '';
+    const pct = (v) => (v ? `${(v * 100).toFixed(1)}%` : '-'); const w = (v) => (v > 0 ? sxShortWon(v).replace(/원$/, '') : '-'); const num = (v) => (v != null && Number.isFinite(v) ? Math.round(v).toLocaleString('ko-KR') : '-');
+    const srcName = { goal: n.nv.custom ? `목표 수익 ${n.nv.pct}%로` : `목표 수익 ${n.nv.pct}%로`, avg: '매각사례 평균으로', med: '매각사례 중앙값으로', manual: '직접 입력' }[n.nv.src];
+    const goal = n.nv.src === 'goal';
+    const chips = n.pcts.map((p) => `<button type="button" class="${goal && !n.nv.custom && n.nv.pct === p ? 'on' : ''}" data-act="sxnav-pct" data-v="${p}">${p}%</button>`).join('')
+      + (goal && n.nv.custom ? `<label class="cin"><input id="sxNavPct" class="num" inputmode="decimal" value="${esc(String(n.nv.pct))}" aria-label="목표 수익 %"><em>%</em></label>` : '<button type="button" data-act="sxnav-pct" data-v="custom">직접</button>');
+    const diff = (v) => (n.bid && v && n.nv.src !== 'avg' && n.nv.src !== 'med' ? `<span class="${n.bid >= v ? 'dn' : 'up'}"> · 내 입찰가가 ${sxShortWon(Math.abs(n.bid - v))} ${n.bid >= v ? '높음' : '낮음'}</span>` : '');
+    const pick = (k, t, r, e) => `<div class="b pick ${n.nv.src === k ? 'on' : ''}" data-act="sxnav-pick" data-v="${k}" role="button" tabindex="0"><span class="t"><i class="rd ${n.nv.src === k ? 'on' : ''}"></i>${t}</span><span class="vv num">${num(e)}</span><span class="s num">공시가 ${w(c.myPub)} × ${pct(r)}${diff(e)}</span></div>`;
+    return `<div class="sx-nv-row">`
+      + `<div class="b"><span class="t">A 예상 매도가(급매가)</span><label class="vv in"><input id="sxNavSale" class="num" inputmode="numeric" autocomplete="off" placeholder="매도가 입력" value="${n.sale > 0 ? n.sale.toLocaleString('ko-KR') : ''}"></label><span class="s">아래 상세계산 예상 매도가와 같은 값</span></div>`
+      + `<div class="b op" data-op="−"><span class="t">B 총비용</span><span class="vv num">${num(n.cost)}</span><span class="s">상세계산 필요경비 + 세금</span></div>`
+      + `<div class="b op" data-op="−"><span class="t">${goal ? 'C 목표 수익 · 매도가 대비' : `C 남는 수익 · 매도가 대비 ${n.profit != null && n.sale > 0 ? pct(n.profit / n.sale) : '-'}`}</span><span class="vv num">${num(n.profit)}</span><div class="chips">${chips}</div></div>`
+      + `<div class="b main op" data-op="="><span class="t">입찰가<span class="src">${srcName}</span></span><label class="vv in"><input id="sxNavBid" class="num" inputmode="numeric" autocomplete="off" placeholder="입찰가 입력" value="${n.bid ? Math.round(n.bid).toLocaleString('ko-KR') : ''}"></label><span class="roi"><span>투자금 대비 수익률</span><b class="num">${n.roi != null ? pct(n.roi) : '-'}</b></span></div>`
+      + `</div><div class="sx-nv-cmp">`
+      + `<div class="b"><span class="t">① 기준점 · 공시가 × 126%</span><span class="vv num">${num(c.pt)}</span><span class="s num">내 공시가 ${w(c.myPub)} × 126%</span></div>`
+      + pick('avg', '② 매각사례 평균으로', c.a1r, c.e1r) + pick('med', '② 매각사례 중앙값으로', c.m1r, c.e1m)
+      + `</div><div class="sx-nc-foot num">${c.myApr > 0 ? `감정가 ${sxShortWon(c.myApr)} · ` : ''}${c.n1 ? `매각사례 총 ${c.n1}건 · 동일지번 ${c.nSame}건 포함 · 평균 낙찰가 ${w(c.winAvg)} ÷ 평균 공시가 ${w(c.pubAvg)}` : '공시가 있는 사례 없음'}${c.busy ? ' · 공시가 받는 중' : ''}</div>`;
   }
   function sxConcPaint() { const el = $('sxConc'); if (el) { const h = sxConcHtml(); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } } const me = document.querySelector('#sxList tr.me'); if (me && sxMe() && !sxMe().__ref) { const t = document.createElement('tbody'); t.innerHTML = sxMeRowHtml(sxMe(), null); if (t.firstElementChild && me.outerHTML !== t.firstElementChild.outerHTML) me.replaceWith(t.firstElementChild); } }
   /* 동일지번 — 따로 긁지 않는다. 인근 목록에 같은 지번 물건이 이미 들어 있어(거리 0) 소재지의 '동 + 지번'으로 묶어 고른다.
@@ -14161,6 +14216,8 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       }
       case 'sx-import': { const f = $('sxFile'); if (f) f.click(); break; }
       case 'sx-drop': sxToggleDrop(v); agPaintTable(); break;
+      case 'sxnav-pct': { if (v === 'custom') sxNavSet({ src: 'goal', custom: true }); else sxNavSet({ src: 'goal', custom: false, pct: Number(v) }); break; }
+      case 'sxnav-pick': { sxNavSet({ src: v }); break; }
       case 'sx-trim': { const m = sxMinMax(sxRows()); if (!m) break; sxToggleDrop(sxRowKey(m.lo)); sxToggleDrop(sxRowKey(m.hi)); agPaintTable(); break; }   /* 시세 '최저 · 최고 빼기'와 같다 — 제외 체크로 빼므로 체크를 풀면 돌아온다 */
       /* 중앙값 입찰가 — 기간 · 면적 · 가산 단위. 이 상자만 다시 그린다 */
       case 'sx-pf-fold': {   /* 필요비용 접기 · 펼치기 — 다시 그리지 않고 상자 꼴만 */
