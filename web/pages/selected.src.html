@@ -8349,11 +8349,11 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     <li>최근 달은 화면 열 때 국토부에서 새로 받음</li>
     <li>서울 · 인천 · 경기 모든 시군구 × 9종 + 선정물건 지역</li>
     <li>이번 달 포함 37달(3년). 달이 끝나고 60일 지나면 확정 — 그 달은 다시 받지 않는다</li>
-    <li>저장: DB(Supabase) 실거래 달 묶음 — 시군구 × 종류 × 달 한 묶음, API 칸을 그대로</li></ul>
+    <li>저장: DB(Supabase) 실거래 달 묶음 — 시군구 × 유형 × 달 한 묶음, API 칸을 그대로</li></ul>
     <h3>API 9종</h3>
-    <table class="it-table dc-spec-t"><thead><tr><th>종류</th><th>매매</th><th>전월세</th></tr></thead><tbody>
+    <table class="it-table dc-spec-t"><thead><tr><th>유형</th><th>매매</th><th>전월세</th></tr></thead><tbody>
       <tr><td>아파트</td><td>받음</td><td>받음</td></tr>
-      <tr><td>연립 · 다세대</td><td>받음</td><td>받음</td></tr>
+      <tr><td>연립다세대</td><td>받음</td><td>받음</td></tr>
       <tr><td>오피스텔</td><td>받음</td><td>받음</td></tr>
       <tr><td>단독 · 다가구</td><td>받음</td><td>받음</td></tr>
       <tr><td>상업업무용</td><td>받음</td><td>없음</td></tr></tbody></table>
@@ -11126,7 +11126,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   };
   /* 칸 — [열쇠, 이름, 꼴(글은 왼쪽 · n 숫자 오른쪽 · c 칩 가운데)] — 머리글도 같은 쪽(2026-12-04 사용자) */
   const CL_COLS = {
-    near: [['region', '동네', 'l'], ['kind', '종류'], ['what', '수집내용'], ['n', '물건', 'n'], ['at', '수집일'], ['y2', '2년', 'c'], ['site', '사이트']],
+    near: [['region', '동네', 'l'], ['kind', '유형'], ['what', '수집내용'], ['n', '물건', 'n'], ['at', '수집일'], ['y2', '2년', 'c'], ['site', '사이트']],
     day: [['court', '법원'], ['dept', '계'], ['date', '기일'], ['n', '물건', 'n'], ['at', '수집일']],
     spec: [['key', '사건번호'], ['name', '물건', 'l'], ['state', '상태', 'c'], ['at', '요청'], ['pdf', '열기', 'c'], ['go', '이동', 'c']],
   };
@@ -11266,7 +11266,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const nearCtl = q.ctl
       + `<span class="dc-g"><span class="dc-lab">사이트</span>${seg('site', [['옥션원', '옥션원'], ['탱크옥션', '탱크옥션']])}</span>`
       + `<span class="dc-g"><span class="dc-lab">기간</span>${seg('months', AG_MONTHS)}</span>`
-      + `<span class="dc-g"><span class="dc-lab">종류</span><div class="adm-seg dc-kind">${['전체', ...SALE_SEG.kind].map((v) => `<button type="button" class="adm-seg-btn ${AG.reg.kind === v ? 'on' : ''}" data-act="ag-reg-kind" data-v="${v}">${v}</button>`).join('')}</div></span>`
+      + `<span class="dc-g"><span class="dc-lab">유형</span><div class="adm-seg dc-kind">${['전체', ...SALE_SEG.kind].map((v) => `<button type="button" class="adm-seg-btn ${AG.reg.kind === v ? 'on' : ''}" data-act="ag-reg-kind" data-v="${v}">${v}</button>`).join('')}</div></span>`
       + `<span class="dc-g"><button type="button" class="ag-btn pri dc-act${qRun ? ' now' : ''}" data-act="ag-cmd" data-v="queue" ${ready && free && qVerOk && (AG.queue.length > 0 || !!agDongItem()) ? '' : 'disabled'}>읍면동수집</button>`
       + `<button type="button" class="ag-btn dc-act${eRun ? ' now' : ''}" data-act="ag-cmd" data-v="enrich" ${ready && free ? '' : 'disabled'} data-tip="응찰자수 빈 칸 채우기(건축연도는 건축물대장에서). 수집 끝에 저절로 돌아 끊겼을 때만 누릅니다" data-tip-pos="top">응찰채우기</button></span>`
       + (q.chips ? `<div class="dc-chips">${q.chips}</div>` : '');

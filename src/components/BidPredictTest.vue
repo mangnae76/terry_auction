@@ -51,6 +51,9 @@ const dbRows = shallowRef<DbRow[]>([]);
 /** 그 매각기일 계마다 건수 · 종류별 건수(마이가 모은 기일 목록 — 그날 그 법원 전체) */
 const dayDepts = ref<Array<{ court: string; dept: string; n: number; kinds: Record<string, number>; stats: Record<string, number>; keys: string[] }>>([]);
 const dbInfo = ref('');
+/* 유형 — 아파트 · 연립다세대(연립 + 다세대) · 오피스텔 · 도생, 앱 · 웹 같은 이름(2026-12-10 사용자 '규칙대로') */
+const KIND_GRP = ['아파트', '연립다세대', '오피스텔', '도생'];
+const kindGrp = (k: string) => (/아파트/.test(k) ? '아파트' : /연립|다세대/.test(k) ? '연립다세대' : /오피스텔/.test(k) ? '오피스텔' : /도시형/.test(k) ? '도생' : k || '기타');
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const plusDays = (iso: string, n: number) => { const d = new Date(`${iso}T00:00:00`); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 /* 마이 명령(법원 · 기간 · 기일목록받기 · 조회수받기 · 다시시작 · 대기 · 중지)은 시장분석 › MyAgent으로 옮겼다(2026-12-04 시안 v2). 여기는 분석만.
@@ -104,7 +107,7 @@ const loadDb = async () => {
     dbRows.value = await withJibun([...m.values()]);
     dayDepts.value = docs.filter((d) => d.by === 'agent').map((d) => {
       const kinds: Record<string, number> = {}; const stats: Record<string, number> = {};
-      d.rows.forEach((r) => { const k = r.kind || '기타'; kinds[k] = (kinds[k] ?? 0) + 1; const s = statOfRow(r); stats[s] = (stats[s] ?? 0) + 1; });
+      d.rows.forEach((r) => { const k = kindGrp(r.kind || ''); kinds[k] = (kinds[k] ?? 0) + 1; const s = statOfRow(r); stats[s] = (stats[s] ?? 0) + 1; });
       return { court: d.court, dept: d.dept, n: d.rows.length, kinds, stats, keys: d.rows.map((r) => r.key) };
     }).sort((a, b) => (parseInt(a.dept, 10) || 0) - (parseInt(b.dept, 10) || 0));
     // 매각기일 옆 한 줄 — '인천-본원 5계 · 8계 370건'(계마다 문서 하나, 건수는 겹친 사건 뺀 합)
@@ -142,7 +145,7 @@ const CAL_TIP: TipRow[] = [
   ['경쟁↓', '응찰확률 30%↓ · 예상응찰 1명↓ · 조회수 차트 있는 사건만'],
   ['빨간 날', '그달 물건 많은 날 3일'],
 ];
-const HIT_TIP: TipRow[] = [['사건', '사건번호 · 주소 · 종류 · 면적 · 감정가'], ['결과', '낙찰가 · 응찰자수 · 2등 가격 · 유찰 횟수'], ['기일', '회차마다 날짜 · 결과, 다음 매각기일'], ['조회수', '날마다 조회수 · 유효조회수(그날 하루치)']];
+const HIT_TIP: TipRow[] = [['사건', '사건번호 · 주소 · 유형 · 면적 · 감정가'], ['결과', '낙찰가 · 응찰자수 · 2등 가격 · 유찰 횟수'], ['기일', '회차마다 날짜 · 결과, 다음 매각기일'], ['조회수', '날마다 조회수 · 유효조회수(그날 하루치)']];
 const loadHitDocs = async () => {
   const dong = dongFilter.value.trim();
   const region = !dong && (selSgg.value || selSido.value);
@@ -725,8 +728,8 @@ const deptOf = (key: string) => dayDepts.value.find((d) => d.keys.includes(key))
 const dbByKey = computed(() => new Map(dbRows.value.map((d) => [d.key, d])));
 /** 그날 현황 — 기일 목록에서 온 줄은 법원 쪽 셈(statOfRow)과 같은 기준(변경 · 취하도) */
 const statOf = (it: Item) => { if (it.src === '기일 목록') { const d = dbByKey.value.get(it.key); if (d) return statOfRow(d); } return it.result ? (it.result.sold > 0 ? '매각' : '유찰') : '입찰 전'; };
-const kindOf = (it: Item) => dayRounds.value.find((x) => x.key === it.key)?.kind || dayMap.value.get(it.key)?.kind || '기타';
-const KIND5 = ['아파트', '연립주택', '다세대주택', '오피스텔(주거)', '도시형생활주택'];
+const kindOf = (it: Item) => kindGrp(dayRounds.value.find((x) => x.key === it.key)?.kind || dayMap.value.get(it.key)?.kind || '');
+const KIND5 = KIND_GRP;
 const daySum = computed(() => {
   const courts = new Map<string, Array<{ dept: string; n: number }>>(); const kinds: Record<string, number> = {}; const stats: Record<string, number> = {};
   dayDepts.value.forEach((d) => {
@@ -808,12 +811,12 @@ const fbSel = ref<FbSel>(fbSaved?.sel && ['court', 'dept', 'stat', 'kind'].inclu
 const fbOpen = ref(fbSaved?.open !== false);
 watch([fbSel, fbOpen], () => { try { localStorage.setItem('ta.bp.fb', JSON.stringify({ sel: fbSel.value, open: fbOpen.value })); } catch { /* 이 창에서만 */ } });
 const fbPick = (k: FbSel) => { if (fbOpen.value && fbSel.value === k) { fbOpen.value = false; return; } fbSel.value = k; fbOpen.value = true; };   // 같은 칩을 또 누르면 접힌다
-const fbChips = computed(() => ([['court', '법원', !regAllOn.value && calRegions.value.length > 0], ['dept', '계', !!fDept.value], ['stat', '현황', !!fStat.value], ['kind', '종류', !!fKind.value]] as [FbSel, string, boolean][]).map(([k, t, mod]) => ({ k, t, mod })));
+const fbChips = computed(() => ([['court', '법원', !regAllOn.value && calRegions.value.length > 0], ['dept', '계', !!fDept.value], ['stat', '현황', !!fStat.value], ['kind', '유형', !!fKind.value]] as [FbSel, string, boolean][]).map(([k, t, mod]) => ({ k, t, mod })));
 const fbRegion = (r: string) => { calRegions.value = calRegions.value.includes(r) ? calRegions.value.filter((x) => x !== r) : [...calRegions.value, r]; };
 /* 매각기일 ‹ › 넘기기 줄은 뺐다 — 날짜는 달력에서 바로 고른다(2026-12-10 사용자) */
 const fbDayText = computed(() => (dayDate.value ? `${dayDate.value.replace(/-/g, '.')} (${WD[new Date(`${dayDate.value}T00:00:00`).getDay()]})` : ''));
 const fbReset = () => { fDept.value = ''; fStat.value = ''; fKind.value = ''; fMine.value = false; };
-const fbSum = computed(() => [fbDayText.value.slice(5), dongFilter.value.trim() || '모든동', fDept.value ? (daySum.value.depts.find((d) => d.k === fDept.value)?.label ?? fDept.value) : '모든 계', `현황 ${fStat.value || '전체'}`, `종류 ${fKind.value || '전체'}`, fMine.value ? '선정물건' : ''].filter(Boolean).join(' · '));
+const fbSum = computed(() => [fbDayText.value.slice(5), dongFilter.value.trim() || '모든동', fDept.value ? (daySum.value.depts.find((d) => d.k === fDept.value)?.label ?? fDept.value) : '모든 계', `현황 ${fStat.value || '전체'}`, `유형 ${fKind.value || '전체'}`, fMine.value ? '선정물건' : ''].filter(Boolean).join(' · '));
 
 watch(dayDate, () => { fMine.value = false; fDong.value = dongFilter.value.trim(); });
 
@@ -868,7 +871,7 @@ const goRows = computed(() => {
     const mine = dayDepts.value.filter((d) => d.court === court);
     const kinds: Record<string, number> = {}; mine.forEach((d) => Object.entries(d.kinds).forEach(([k, n]) => { kinds[k] = (kinds[k] ?? 0) + n; }));
     /* 종류 — 한 줄에 하나씩 '다세대 133', 이름은 왼쪽 · 숫자는 오른쪽 열 맞춤(2026-12-04 사용자) */
-    const kindArr = mine.length ? KIND5.filter((k) => kinds[k]).sort((a, b) => kinds[b] - kinds[a]).map((k) => [k.replace('(주거)', '').replace('다세대주택', '다세대').replace('도시형생활주택', '도시형').replace('연립주택', '연립'), kinds[k]] as [string, number]) : [];
+    const kindArr = mine.length ? KIND5.filter((k) => kinds[k]).sort((a, b) => kinds[b] - kinds[a]).map((k) => [k, kinds[k]] as [string, number]) : [];
     /* 지난 날이면 실제 결과 — 응찰자 수 · 낙찰가 · 낙찰률(감정가 대비), 유찰이면 유찰(2026-12-04 사용자) */
     const actOf = (it: Item) => (!it.result ? null : it.result.sold > 0 ? { bids: it.result.bids, sold: it.result.sold, rate: it.target && it.target.appr ? it.result.sold / it.target.appr : null } : 'fail' as const);
     const recs = mine.length ? recItems.value.map((it) => ({ key: it.key, place: placeOf(it.addr), round: it.target!.round + 1, pSold: sellOf(it.key)!.pSold, bids: sellOf(it.key)!.expBids, bid50: bidQ(it, 0.5), act: actOf(it) })) : [];
@@ -917,7 +920,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
               </template>
               <template v-else>
                 <div class="bpt-fb-pills n4"><button type="button" :class="{ on: !fKind }" @click="fKind = ''">전체<b>{{ daySum.kindAll }}</b></button><button v-for="k in daySum.kinds" :key="k.k" type="button" :class="{ on: fKind === k.k }" :disabled="!k.mine" @click="pickF('kind', k.k)">{{ k.k }}<b>{{ k.mine }}</b></button></div>
-                <p class="bpt-fb-hint">{{ fKind ? `${fKind} 물건만 표시` : '종류 상관없이 표시' }}</p>
+                <p class="bpt-fb-hint">{{ fKind ? `${fKind} 물건만 표시` : '유형 상관없이 표시' }}</p>
               </template>
             </div>
             <div class="bpt-fb-foot">
@@ -972,7 +975,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       <div class="bpt-tbl-wrap">
         <table class="bpt-tbl bpt-gotbl">
           <colgroup><col style="width: 64px" /><col style="width: 110px" /><col style="width: 210px" /><col style="width: 130px" /><col /></colgroup>
-          <thead><tr><th>순위</th><th>법원</th><th>건수</th><th>종류</th><th class="rechd"><div class="bpt-recs hd"><span>경쟁↓</span><span>사건번호</span><span>건물</span><span>차수</span><span>응찰확률 · 예상응찰</span><span>낙찰확률 50%</span><span>실제 응찰 · 낙찰가 · 낙찰률</span><span>채권자</span></div></th></tr></thead>
+          <thead><tr><th>순위</th><th>법원</th><th>건수</th><th>유형</th><th class="rechd"><div class="bpt-recs hd"><span>경쟁↓</span><span>사건번호</span><span>건물</span><span>차수</span><span>응찰확률 · 예상응찰</span><span>낙찰확률 50%</span><span>실제 응찰 · 낙찰가 · 낙찰률</span><span>채권자</span></div></th></tr></thead>
           <tbody>
             <tr v-for="(g, i) in goRows" :key="g.court" :class="{ first: i === 0 }">
               <td><span :class="['bpt-rank', { one: i === 0 }]">{{ i + 1 }}순위</span></td>
@@ -1012,7 +1015,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
           <tr><th>현황별 물건수</th><td class="chips">
             <button type="button" :class="['bpt-fchip', { on: !fStat }]" @click="fStat = ''">전체<b>{{ daySum.statAll }}</b><small v-if="daySum.total">/ {{ daySum.scopeN.toLocaleString('ko-KR') }}</small></button>
             <button v-for="s in daySum.stats" :key="s.k" type="button" :class="['bpt-fchip', { on: fStat === s.k }]" :disabled="!s.mine" @click="pickF('stat', s.k)">{{ s.k }}<b>{{ s.mine }}</b><small v-if="daySum.total">/ {{ s.all.toLocaleString('ko-KR') }}</small></button></td></tr>
-          <tr><th>종류별 물건수</th><td class="chips">
+          <tr><th>유형별 물건수</th><td class="chips">
             <button type="button" :class="['bpt-fchip', { on: !fKind }]" @click="fKind = ''">전체<b>{{ daySum.kindAll }}</b><small v-if="daySum.total">/ {{ daySum.scopeN.toLocaleString('ko-KR') }}</small></button>
             <button v-for="k in daySum.kinds" :key="k.k" type="button" :class="['bpt-fchip', { on: fKind === k.k }]" :disabled="!k.mine" @click="pickF('kind', k.k)">{{ k.k }}<b>{{ k.mine }}</b><small v-if="daySum.total">/ {{ k.all.toLocaleString('ko-KR') }}</small></button></td></tr>
           <!-- 채권자별 물건수 줄은 뺐다(2026-11-17 사용자 — 허그는 경쟁 대상이 아니라 거를 까닭이 없다). fCred 는 코드만 남김 -->
@@ -1116,13 +1119,13 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       <template v-if="dbOpen">
       <div v-if="dbList.length" class="table-wrap bpt-tbl-wrap bpt-scroll">
         <table class="bpt-tbl">
-          <thead><tr><th>사건번호</th><th class="l">주소</th><th class="r">조회수</th><th>종류</th><th>진행상태</th><th>넣은 곳</th></tr></thead>
+          <thead><tr><th>사건번호</th><th class="l">주소</th><th class="r">조회수</th><th>유형</th><th>진행상태</th><th>넣은 곳</th></tr></thead>
           <tbody>
             <tr v-for="d in dbList" :key="d.key" class="ro">
               <td>{{ caseLabel(d.key) }}</td>
               <td class="l addr" :data-tip="d.addr ? fullAddr(d.addr) : undefined" data-tip-trunc>{{ d.addr ? fullAddr(d.addr) : '—' }}</td>
               <td class="r">{{ d.v ? d.v.n.toLocaleString('ko-KR') : '—' }}<small v-if="d.v" :class="['bpt-at', { after: d.v.after }]">{{ d.v.at === dayDate ? '당일' : d.v.at.slice(5).replace('-', '.') }}{{ d.v.after ? ' 매각 뒤' : '' }}</small></td>
-              <td>{{ d.kind || '—' }}</td>
+              <td>{{ d.kind ? kindGrp(d.kind) : '—' }}</td>
               <td>{{ d.status || '—' }}</td>
               <td>{{ d.from }}</td>
             </tr>
