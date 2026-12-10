@@ -1415,7 +1415,7 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-wait { padding: 40px 24px; display: grid; gap: 8px; justify-items: center; text-align: center; color: var(--muted); font-size: 14px; }
 .sx-wait > b { color: var(--text); font-size: 16px; }
 /* 분석결과 — 감정가를 적으면 예상 입찰가 두 칸이 바로 바뀐다 */
-.sx-hero { padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3.6fr); gap: 12px 12px; align-items: start; }   /* 감정가 | 입찰가 결론(① 기준점 · 평균 · 중앙값) 한 줄 */   /* 감정가 · 입찰 기준가 · 낙찰가 수익(중앙값 입찰가 칸은 2026-12-10 지움 — 결론 상자로) */
+.sx-hero { padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 12px 10px; align-items: start; }   /* 감정가 상자 | 결론 세 상자 — 네 상자 같은 폭(2026-12-10 사용자 '옆 박스랑 크기 맞춰') */   /* 감정가 | 입찰가 결론(① 기준점 · 평균 · 중앙값) 한 줄 */   /* 감정가 · 입찰 기준가 · 낙찰가 수익(중앙값 입찰가 칸은 2026-12-10 지움 — 결론 상자로) */
 .sx-hero .sx-bid-act .v { color: var(--text); }
 .sx-hero .sx-bid-mb .r { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 내비게이터 아래 줄은 한 줄 */
 .sx-hero .sx-bid-med .v { color: var(--text); }   /* 중앙값은 검정, 내 입찰 기준가만 빨강 */   /* 감정가 · 중앙값 입찰가 두 칸 + 아래 매각지표 한 줄 — 예상 입찰가(평균 · 중앙값) 두 칸은 뺌(2026-12-04 사용자) */
@@ -1435,6 +1435,9 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-where h2 { margin: 0; font-size: 18px; font-weight: 800; text-wrap: balance; }
 .sx-where span { font-size: 13px; color: var(--muted); }
 .sx-my { display: grid; gap: 6px; align-content: start; }
+.sx-hero > .sx-my { gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; align-self: stretch; } .sx-hero > .sx-my label { font-size: 12px; font-weight: 700; color: #6b7280; } .sx-hero > .sx-my input { height: 40px; font-size: 18px; font-weight: 800; } .sx-hero > .sx-my small { font-size: 12px; }   /* 감정가도 결론 상자와 같은 꼴 · 크기(이름 · 안내 글 상자 안) */
+.sx-nc > div, .sx-hero > .sx-my { align-self: start; box-sizing: border-box; height: 132px; }   /* 네 상자 같은 높이 — 감정가 상자가 아래 줄까지 늘어나던 것 */
+
 .sx-my label { font-size: 13px; font-weight: 700; color: var(--muted); }
 .sx-my input { width: 100%; min-width: 0; height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }   /* 글 크기 · 굵기 · 높이 = 옆 중앙값 입찰가 큰 숫자(20 · 800 · 48), 빨강만 뺌 */   /* 감정가 — 빨강 빼고 보통 입력칸(2026-12-04 사용자 '하나도 안 중요'). 지역으로에선 직접 적는다 */
 .sx-my input:focus { outline: none; border-color: var(--blue); }
@@ -1765,14 +1768,14 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-conc { padding: 16px; display: grid; gap: 10px; }
 /* 내비게이터 안 입찰가 결론 — ① 기준점 | 평균 갈래 | 중앙값 갈래(2026-12-10) */
 .sx-navc { grid-column: auto; display: grid; gap: 6px; min-width: 0; }
-.sx-nc { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.1fr) minmax(0, 1.1fr); gap: 10px; }
+.sx-nc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .sx-nc > div { display: grid; gap: 3px; align-content: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
 .sx-nc .t { font-size: 12px; font-weight: 700; color: #6b7280; } .sx-nc .f { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sx-nc .f b { font-weight: 700; } .sx-nc .f .r { color: #2b6df3; }
 .sx-nc .v { font-size: 20px; font-weight: 800; text-align: right; } .sx-nc-arm .v { color: #2b6df3; }
 .sx-nc-arm { border-color: #2b6df3 !important; background: #f5f8ff; } :root[data-theme="dark"] .sx-nc-arm { background: #1a2742; }
 .sx-nc em { font-style: normal; font-size: 12px; text-align: right; } .sx-nc em.bad { color: #e03131; font-weight: 700; } .sx-nc em.ok { color: #15803d; }
 .sx-nc-foot { font-size: 12px; color: #6b7280; } .sx-nc-none { font-size: 13px; color: #6b7280; }
-.sx-trim { display: flex; align-items: center; gap: 8px; min-height: 30px; margin: 0 0 6px; font-size: 12px; color: #374151; font-variant-numeric: tabular-nums; } .sx-trim:empty { display: none; }
+.sx-trim { display: flex; align-items: center; gap: 8px; min-height: 30px; margin: 0 16px 6px; font-size: 12px; color: #374151; font-variant-numeric: tabular-nums; } .sx-trim:empty { display: none; }
 .sx-trim button { margin-left: auto; height: 26px; padding: 0 10px; border: 1px solid #2b6df3; border-radius: 6px; background: #eef4ff; color: #2b6df3; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }   /* 시세 화면 '최저 · 최고 빼기'와 같은 꼴 */
 .sx-conc-h { display: flex; align-items: baseline; gap: 8px; } .sx-conc-h b { font-size: 16px; font-weight: 800; } .sx-conc-h small { font-size: 13px; color: #6b7280; }
 .sx-conc-pick { margin-left: auto; font-size: 16px; font-weight: 800; color: #2b6df3; } .sx-conc-pick.bad { color: #e03131; }
@@ -10773,7 +10776,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const cap = c.sale > 0 ? c.cap : undefined;
     const vsCap = (v) => (cap === undefined || !v ? '' : cap == null || v > cap ? '<em class="bad">수익률 40% 넘음 — 넘기기</em>' : `<em class="ok">수익률 40%까지 ${sxShortWon(cap - v)} 여유</em>`);
     const w2 = (v) => w(v).replace(/원$/, '');
-    const arm = (t, win, pub, r, e) => `<div class="sx-nc-arm"><span class="t">${t}</span><span class="f num">낙찰가 <b>${w2(win)}</b> ÷ 공시가 <b>${w2(pub)}</b> = <b class="r">${pct(r)}</b></span><span class="f num">내 공시가 <b>${w(c.myPub)}</b> × ${pct(r)} =</span><span class="v num">${won(e)}</span>${vsCap(e)}</div>`;
+    const arm = (t, win, pub, r, e) => `<div class="sx-nc-arm"><span class="t">${t}</span><span class="f num">낙찰가 <b>${w2(win)}</b> ÷ 공시가 <b>${w2(pub)}</b></span><span class="f num"><b class="r">= ${pct(r)}</b> × 내 공시가 <b>${w2(c.myPub)}</b> =</span><span class="v num">${won(e)}</span>${vsCap(e)}</div>`;   /* 식을 두 줄로 — 상자 폭에서 잘리지 않게 */
     return `<div class="sx-nc">`
       + `<div class="sx-nc-pt"><span class="t">① 기준점</span><span class="f num">내 공시가 <b>${w(c.myPub)}</b> × 126%</span><span class="v num">${won(c.pt)}</span></div>`
       + arm('② · ③ 평균', c.winAvg, c.pubAvg, c.a1r, c.e1r)
