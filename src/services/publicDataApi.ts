@@ -1342,7 +1342,7 @@ export const fetchBuildingTitle = async (bCode10: string, jibun: string, address
   const live = rows.filter((r) => /주택|오피스텔|공동/.test(String(r.mainPurpsCdNm ?? '')));
   const r = named[0] ?? (live.length ? live : rows).slice().sort((a, b) => cnt(b.hhldCnt) - cnt(a.hhldCnt))[0];
   const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; };
-  const area = (v: unknown) => (num(v) ? `${num(v).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡` : '');
+  const area = (v: unknown) => (num(v) ? `${num(v).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡ (${(num(v) / 3.305785).toLocaleString('ko-KR', { maximumFractionDigits: 3 })}평)` : '');   // PDF 표제부와 같은 꼴 '336.2㎡ (101.701평)'
   const pct = (v: unknown) => (num(v) ? `${num(v).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}%` : '');
   const day = (v: unknown) => { const d = String(v ?? '').replace(/\D/g, ''); return d.length === 8 ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}` : ''; };
   const ug = cnt(r.ugrndFlrCnt); const gr = cnt(r.grndFlrCnt);

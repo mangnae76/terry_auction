@@ -8750,7 +8750,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const h0 = a.buildingHeader || {}; const v = (x) => esc(x || '-'); const full = a.address || a.roadAddress || '';
     /* 빈 칸 채우기 — PDF 값이 먼저, 없으면 건축물대장(표제부 · 호실 면적) */
     const bt = titleFor(it.id) || {}; const ar = areasFor(it.id); const mine = ar && ar.mine;
-    const m2 = (n) => `${Number(n).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡`;
+    const m2 = (n) => `${Number(n).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡ (${(Number(n) / 3.305785).toFixed(2)}평)`;   /* PDF 전유부와 같은 꼴 '5.04㎡ (1.52평)' */
     const TK = ['households', 'landAreaTotal', 'buildingCoverage', 'buildingAreaTotal', 'floorAreaRatio', 'totalFloorArea', 'mainUse', 'permitDate', 'startDate', 'floors', 'elevator', 'approvalDate', 'parking'];
     const h = { ...h0 }; let fromReg = false;
     TK.forEach((k) => { if (!h[k] && bt[k]) { h[k] = bt[k]; fromReg = true; } });
