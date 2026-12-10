@@ -128,7 +128,7 @@ type Sel = 'deal' | 'period' | 'radius' | 'elev' | 'floor' | 'room' | 'basis' | 
 /* 필터 판 열림 · 고른 칩 — 이 브라우저에 남겨 F5 해도 그대로(2026-12-05 사용자 '필터 박스 닫지 마') */
 const FLT_KEY = 'smp.flt2';   // 2026-12-07 열쇠를 바꿔 모두 '펼침'에서 다시 시작(사용자 '일단 펼쳐 놓는 게 맞다') — 그 뒤 접으면 기억한다
 const fltSaved = (() => { try { return JSON.parse(localStorage.getItem(FLT_KEY) || 'null') as { open?: boolean; sel?: string } | null; } catch { return null; } })();
-const sel = ref<Sel | ''>((fltSaved?.sel as Sel) || 'basis');
+const sel = ref<Sel | ''>('deal');   // 늘 '거래' 칩으로 시작(2026-12-10 사용자) — 열림 · 닫힘만 기억한다
 const fltOpen = ref(fltSaved ? !!fltSaved.open : true);   // 처음엔 열어 둔다(2026-12-05 사용자)
 watch([fltOpen, sel], ([o, k]) => { try { localStorage.setItem(FLT_KEY, JSON.stringify({ open: o, sel: k })); } catch { /* 이 창에서만 */ } });
 /** 필터 판 아래 안내 — 고른 값을 한 줄로(2026-12-05 사용자 '전부 필터에 짧게'). 기준은 따로 글이 있어 뺀다 */
@@ -177,7 +177,15 @@ const chips = computed(() => chipKeys.value.map((k) => ({
 })));
 const meArea = computed(() => Number(E.value?.me?.areaM2) || 0);
 const meYear = computed(() => Number(E.value?.me?.year) || 0);
-const resetFlt = () => { E.value?.reset(); };
+/* 기본값(2026-12-10 사용자) — 실거래가 · 준공년 · 평. 이 세 단추는 브라우저에 남는 값이라 한 번도 고른 적 없을 때만 기본값을 넣고, 초기화하면 기본값으로 */
+const VIEW_DEF = () => { tmVal.value = 'price'; tmYear.value = 'built'; areaUnit.value = 'py'; };
+try { if (localStorage.getItem('tm.val') == null) tmVal.value = 'price'; if (localStorage.getItem('son.areaUnit') == null) areaUnit.value = 'py'; } catch { /* 이 창에서만 */ }
+let viewPrev: [typeof tmVal.value, typeof tmYear.value, typeof areaUnit.value] | null = null;   // 초기화 5초 안에 다시 누르면 필터처럼 단추도 되돌린다
+const resetFlt = () => {
+  const undoing = !!E.value?.undoSnap; E.value?.reset();
+  if (undoing) { if (viewPrev) [tmVal.value, tmYear.value, areaUnit.value] = viewPrev; viewPrev = null; return; }
+  viewPrev = [tmVal.value, tmYear.value, areaUnit.value]; VIEW_DEF();
+};
 // 유사도 막대 — 웹 필터 부품(SimRangeBox)과 같은 움직임: 끄는 동안 글만 따라가고, 놓은 뒤 0.25초에 적용
 const simLive = ref<number | null>(null); let simT = 0;
 const simD = computed(() => simLive.value ?? fv.value?.d.sim ?? 80);

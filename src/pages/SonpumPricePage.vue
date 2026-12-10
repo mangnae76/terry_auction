@@ -74,14 +74,14 @@ type Kind = typeof KINDS[number];
 // ===== 남겨 둔 조건(물건 문서) — 다시 열면 그대로 =====
 const saved = (): PriceView | undefined => store.auctions.find((x) => x.id === props.auction.id)?.marketPicks?.price;
 const sv = saved();
-const months = ref<number>(props.months ?? (sv?.months && (PERIODS as readonly number[]).includes(sv.months) ? sv.months : props.shell ? 24 : 12));   // 손품조사1 기본 2년(12-03 사용자)
+const months = ref<number>(props.months ?? (sv?.months && (PERIODS as readonly number[]).includes(sv.months) ? sv.months : 12));   // 손품조사1 기본 1년(2026-12-10 사용자 — 예전 2년)
 const loadedMonths = ref(months.value);
 /** 아래 필터의 기간 — 위에서 조회한 기간(loadedMonths) 안에서만 고른다. 다시 조회하면 위 기간으로 맞춘다.
  *  결론 · 지도 · 범례 · 표 · 낙찰분석이 모두 이 기간을 따른다(2026-11-30 사용자: 위는 조회, 아래는 받아 온 것 안에서 거르기) */
 const viewMonths = ref(loadedMonths.value);
 watch(loadedMonths, (m) => { viewMonths.value = m; });
 const VIEW_PERS = [3, 6, 12, 24] as const;
-const radius = ref<number>(props.dongOnly ? -1 : sv?.radius ?? (props.shell ? -1 : 500));   // -1 = 동전체(아래 DONG). 손품조사1 기본 동전체(12-03 사용자)
+const radius = ref<number>(props.dongOnly ? -1 : sv?.radius ?? (props.shell ? 300 : 500));   // -1 = 동전체(아래 DONG). 손품조사1 기본 300m(2026-12-10 사용자 — 예전 동전체)
 const kindF = ref<Kind>(sv?.kind ?? '매매');
 const simMode = ref<'sim' | 'range'>(props.dongOnly ? 'range' : sv?.simMode ?? 'sim');
 const sim = ref<number>(sv?.sim ?? 80);
@@ -940,8 +940,8 @@ const reset = () => {
   window.clearTimeout(undoTimer);
   if (undoSnap.value) { restore(undoSnap.value); undoSnap.value = null; return; }
   undoSnap.value = snapNow();
-  radius.value = props.shell ? DONG : 500; kindF.value = '매매'; simMode.value = 'sim'; sim.value = 80; colFilter.clearAll(); dropped.value = []; elevPick.value = null; sortK.value = '';
-  if (props.shell) { if (loadedMonths.value < 24) { months.value = 24; void run(); } viewMonths.value = 24; }   // 손품조사1 초기화 = 매매 · 2년 · 동전체 · 엘베 · 층 전체
+  radius.value = props.shell ? 300 : 500; kindF.value = '매매'; simMode.value = 'sim'; sim.value = 80; colFilter.clearAll(); dropped.value = []; elevPick.value = null; sortK.value = '';
+  if (props.shell) { if (loadedMonths.value < 12) { months.value = 12; void run(); } viewMonths.value = 12; }   // 손품조사1 초기화 = 매매 · 1년 · 300m · 엘베 · 층 전체 · 유사도 80(2026-12-10 사용자)
   floorLv.value = null; rangeCond.value = { ...rangeCond.value, floor: null };   // 층(같은 층 · 층별)도 전체로
   // 동 전체(기준 물건 없음)는 반경 · 유사도가 없다 — 동전체 · 직접범위 빈 칸으로
   if (props.dongOnly) { radius.value = DONG; simMode.value = 'range'; rangeCond.value = { mMin: 0, mMax: 0, yMin: 0, yMax: 0, floor: null }; }
@@ -2048,7 +2048,7 @@ if (props.shell && engineSink) {
     allRows, candLv, kindRows, shownRows, listRows, saleRows, jeonseRows, stats, view, dongStat, mkV,
     trendOn, trendData, trendMsg, trendWin, dmListings, trendSvg, dongMonthly,
     aucOn, aucRaw, aucAfter, aucRows, aucStat, aucReady,
-    focus, dropped, savedAt, saving, myHo, myDong, choicesDirty, meOpen, focusAuc,   // meOpen · focusAuc — 손품조사1 상세판이 선정물건 · 경매 박스 누름도 따른다(2026-12-05)
+    focus, dropped, savedAt, saving, myHo, myDong, choicesDirty, meOpen, focusAuc, undoSnap,   // undoSnap — 초기화 되돌리기 중인가(되돌릴 땐 보기 단추를 기본값으로 덮지 않는다) · meOpen · focusAuc — 손품조사1 상세판이 선정물건 · 경매 박스 누름도 따른다(2026-12-05)
     soldInWin, splitPick,   // 낙찰 뒤 되판 거래인가 · 나눠 찍기에서 누른 실거래 한 건 — 손품조사1 상세 실거래 표 파란 칠에서 뺀다
     run, sfSet, sfSimRange, reset, lotAddr, isOff, toggleDrop, pickRow, rowKey, hoCand, saveNow, closePop,
     focusJibun: (j: string) => { const p = spots.value[j]; meOpen.value = false; focus.value = j; if (p && mv) focusShown(p); },

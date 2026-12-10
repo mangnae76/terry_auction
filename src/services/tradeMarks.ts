@@ -220,7 +220,7 @@ const CSS = [
   '.tm-pop .t{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.tm-pop .t b{font-size:14px !important;font-weight:800}.tm-pop .t span{font-size:12px !important;color:#6b7280}',
   // 표는 네 칸 격자 — 칸 폭은 내용만큼, 칸 사이 틈은 모두 같게(space-between). 글머리와 값은 같은 칸이라 세로로 맞는다: 거래연월은 왼쪽, 나머지는 오른쪽 끝(일의 자리) 맞춤(2026-12-02 사용자)
   '.tm-pop table{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;column-gap:12px;width:100%;min-width:200px;margin-bottom:1px;font-variant-numeric:tabular-nums}.tm-pop thead,.tm-pop tbody,.tm-pop tr{display:contents}.tm-pop th,.tm-pop td{display:block}',
-  '.tm-pop table.h5{grid-template-columns:repeat(5,auto)}.tm-pop.tm-pop td.h{max-width:110px;overflow:hidden;text-overflow:ellipsis}',   /* 호 칸 — 층 옆(손품조사1) */
+  '.tm-pop table.h5{grid-template-columns:repeat(5,auto);column-gap:8px}.tm-pop.tm-pop td.h{white-space:nowrap}',   /* 호 칸 — 층 옆(손품조사1). 호는 '…'로 자르지 않고 다 쓴다, 대신 칸 틈 12 → 8(2026-12-10 사용자) */
   '.tm-pop thead tr::after{content:"";grid-column:1/-1;height:1px;margin-bottom:1px;background:#e3e8f0}.tm-pop.tm-pop td.e{grid-column:1/-1;text-align:left;padding-left:0 !important}',
   '.tm-pop.tm-pop th{padding:0 0 2px !important;font-size:10px !important;font-weight:700;line-height:13px;color:#6b7280;text-align:right}.tm-pop.tm-pop th:first-child,.tm-pop.tm-pop td:first-child{padding-left:0;text-align:left}',
   '.tm-pop.tm-pop td{padding:1px 0 0 !important;font-size:12px !important;line-height:16px;font-weight:400;color:#374151;text-align:right}.tm-pop.tm-pop td.p{font-size:12px !important;font-weight:400;color:#111827}.tm-pop.tm-pop td.e{color:#9ca3af}',
