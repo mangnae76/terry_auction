@@ -126,6 +126,14 @@ const wonInput = ref('');
 watch(picked, (a) => { wonInput.value = a ? String(a.wonDate || (a as { eventDate?: string }).eventDate || '').slice(0, 10) : ''; }, { immediate: true });   // 낙찰된 물건은 적어 둔 낙찰일, 아니면 매각기일
 const wonChanged = computed(() => !!picked.value && wonInput.value !== String(picked.value.wonDate || '').slice(0, 10));
 const wonSaving = ref(false);
+const unwonAsk = ref(false);
+watch(picked, () => { unwonAsk.value = false; });
+const unWon = async () => {
+  const a = picked.value; if (!a) return;
+  wonSaving.value = true;
+  try { await store.saveAuction({ ...a, status: '손품', bidStatus: '', wonDate: '', sellDate: '' }, { where: '낙찰이후', note: '낙찰 풀기' }); unwonAsk.value = false; pendId.value = ''; }
+  finally { wonSaving.value = false; }
+};
 const saveWon = async () => {
   const a = picked.value; if (!a || !/^\d{4}-\d{2}-\d{2}$/.test(wonInput.value)) return;
   wonSaving.value = true;
@@ -922,6 +930,9 @@ const toggleSection = (key: string) => {
       <div v-else-if="webEmbed && picked" class="pw-wonset done">
         <b>낙찰일</b><label><input v-model="wonInput" type="date" /></label><span>바꾸면 진행절차 날짜가 다시 잡힙니다</span>
         <button type="button" :disabled="wonSaving || !wonInput || !wonChanged" @click="saveWon">{{ wonSaving ? '저장 중' : wonChanged ? '저장하기' : '저장됨' }}</button>
+        <!-- 낙찰 풀기 — 카드 알약 대신 여기(2026-12-10 사용자). 한 번 더 묻는다 -->
+        <template v-if="!unwonAsk"><button type="button" class="ghost" :disabled="wonSaving" @click="unwonAsk = true">낙찰 풀기</button></template>
+        <template v-else><span class="ask">풀면 낙찰이후에서 빠지고 낙찰일 지워짐</span><button type="button" class="ghost red" :disabled="wonSaving" @click="unWon">풀기</button><button type="button" class="ghost" @click="unwonAsk = false">취소</button></template>
       </div>
       <div v-if="webEmbed" class="pw-flowslot" />
       <div v-if="webEmbed" class="pw-crumbrow">
