@@ -1937,7 +1937,12 @@ html.embed-on { --gnb-h: 0px; } html.embed-on :is(.gnb, .g-mega, #gMega, .h1-doc
 .stg-tabs > button { position: relative; height: 40px; padding: 0 2px; border: 0; border-radius: 0; background: none; box-shadow: inset 0 -2px 0 transparent; font: inherit; font-size: 13px; font-weight: 500; color: #6b7280; white-space: nowrap; cursor: pointer; }
 .stg-tabs > button:hover { color: var(--text); } .stg-tabs > button.on { color: rgb(26, 40, 61); font-weight: 700; box-shadow: inset 0 -2px 0 rgb(26, 40, 61); }
 .stg-tabs > button.dim { color: #c4c9d2; }
+:is(.sx-pickbtn, .pw-pickbtn) .cnt { display: inline-block; min-width: 2ch; text-align: left; font-variant-numeric: tabular-nums; }   /* 물건 · 낙찰 건수 — 두 자리 자리를 처음부터(바뀌어도 단추 폭 그대로, 2026-12-10) */
+.stg-tabs > button + button::before { content: "›"; position: absolute; left: -2px; top: 50%; transform: translateY(-55%); font-size: 12px; font-weight: 400; color: #c4c9d2; pointer-events: none; }   /* 단계 사이 작은 화살표 — 머리 메뉴처럼 흐름 */
 .stg-dot { display: inline-block; width: 6px; height: 6px; margin-left: 3px; border-radius: 50%; background: #2b6df3; vertical-align: 2px; } .stg-dot.done { background: #15803d; }
+.pw-wonset { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; padding: 12px 14px; border: 1px solid #f2c46d; border-radius: 12px; background: #fff8e6; font-size: 13px; color: #6b4e00; }
+.pw-wonset > b { font-size: 14px; color: #111827; } .pw-wonset label { display: inline-flex; align-items: center; gap: 6px; color: #374151; } .pw-wonset input { height: 32px; padding: 0 8px; border: 1px solid #d5dbe6; border-radius: 6px; font: inherit; }
+.pw-wonset .pw-wonbid { color: #374151; } .pw-wonset button { margin-left: auto; height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: #2b6df3; color: #fff; font: inherit; font-weight: 700; cursor: pointer; } .pw-wonset button:disabled { opacity: .55; cursor: default; }
 .ih-warn { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 4px; background: #fdecec; color: #dc2626; font-size: 11px; font-weight: 700; line-height: 18px; vertical-align: 1px; }
 .card.l1c > .stg-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 6px -12px -7px; border-top: 1px solid #e3e8f0; background: #f6f8fb; border-radius: 0 0 11px 11px; overflow: hidden; } .card.l1c > .stg-tabs > button { height: 36px; }   /* 띠가 없는 틀 — 알약은 감추고 물건카드 단추만 제자리에 */
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head, .card.l1c) .stg-band > .stg-pill { display: inline-block; }
@@ -7129,7 +7134,7 @@ span.cal-day.has { cursor: help; }
     const trip = `<button type="button" class="stg-pill trip ${done ? 'done' : plan ? 'on' : ''}" data-act="stg-trip" data-id="${it.id}" aria-pressed="${plan || done}"${won ? ' disabled' : ''}${tip(won ? '낙찰된 물건' : done ? '누르면 임장예정으로' : plan ? '누르면 임장경로에서 빼기' : '누르면 임장경로에 추가', 'left')}>${done ? '임장완료' : '임장예정'}</button>`;
     /* 낙찰 알약 — 어느 카드에서나 켜고 끈다(2026-12-08 사용자 '헷갈린다'). 켤 때는 바로, 끌 때만 카드 안 한 줄 확인 */
     const wonPill = `<button type="button" class="stg-pill won ${won ? 'on' : ''}" data-act="stg-won" data-id="${it.id}" aria-pressed="${won}"${tip(won ? '누르면 낙찰 끄기' : '낙찰받고 켜기', 'left')}>낙찰</button>`;
-    return `<span class="stg-pills">${trip}${tripOnly ? '' : wonPill}</span>`;
+    return `<span class="stg-pills">${trip}</span>`;   /* 낙찰 버튼은 뺐다 — 낙찰은 낙찰이후에서 낙찰일을 적으면(2026-12-10 사용자) */
   }
   /* 단계 탭 다섯(시험, 2026-12-10 사용자) — 카드에서 그 물건의 화면으로 바로. 머리 메뉴를 누른 것과 같은 화면이 열린다.
      임장조사 옆 점(파랑 예정 · 초록 완료), 낙찰이 꺼지면 낙찰이후 흐림(누르면 안내) */
@@ -7137,7 +7142,7 @@ span.cal-day.has { cursor: help; }
   const stgCur = () => (S.route === 'postwin' ? 'postwin' : S.route !== 'item' ? '' : S.itemTab === 'rights' ? 'rights' : (S.itemTab === 'survey1' || S.itemTab === 'survey') ? 'survey1' : S.itemTab === 'field' ? 'field' : (S.itemTab === 'profit' || S.itemTab === 'bid') ? 'profit' : '');
   function stgTabsHtml(it, cur) {
     const won = stgWon(it); const done = it.status === '임장완료'; const plan = it.status === '임장예정';
-    return `<nav class="stg-tabs" aria-label="단계">${STG_STEPS.map(([k, t]) => { const dot = k === 'field' && (plan || done) ? `<i class="stg-dot ${done ? 'done' : ''}" title="${done ? '임장완료' : '임장예정'}"></i>` : ''; const dim = k === 'postwin' && !won;
+    return `<nav class="stg-tabs" aria-label="단계">${STG_STEPS.map(([k, t]) => { const dot = k === 'field' && (plan || done) ? `<i class="stg-dot ${done ? 'done' : ''}" title="${done ? '임장완료' : '임장예정'}"></i>` : ''; const dim = false;   /* 낙찰이후는 늘 열린다 — 낙찰 전이면 그 화면에서 낙찰일을 적는다 */
       return `<button type="button" class="${cur === k ? 'on' : ''} ${dim ? 'dim' : ''}" data-act="card-step" data-id="${it.id}" data-v="${k}"${cur === k ? ' aria-current="page"' : ''}>${t}${dot}</button>`; }).join('')}</nav>`;
   }
   function stgBandHtml(it, where, pick = '') {   /* 사건 카드 맨 아래 띠 — 단계 탭 다섯 + 오른쪽 끝 물건 단추. 목록 카드는 알약 띠 + (고른 카드면) 단계 탭 */
@@ -11497,7 +11502,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const cur = wide ? picks.find((x) => x.id === curId) : null;
     const btn = wide
       ? `<button type="button" class="sx-pickwide" data-act="sale-card-menu" aria-haspopup="listbox" aria-expanded="${saleCardOpen}">${cur ? `<b>${esc(cur.caseNo)}</b><span>${esc([cur.addr, cur.bld].filter(Boolean).join(' '))} · ${esc(TYPE_NAME(cur.type))}${cur.apr > 0 ? ` · 감정가 ${sxWon(cur.apr)}` : ''}</span>` : '<span>물건카드에서 물건을 고르세요</span>'}<i>물건 ${picks.length}</i><img src="${CHEV_PNG}" class="${saleCardOpen ? 'up' : ''}" alt=""></button>`
-      : `<button type="button" class="ih-pdf sx-pickbtn" data-act="sale-card-menu" aria-haspopup="listbox" aria-expanded="${saleCardOpen}">물건 <i class="sx-x">×</i>${picks.length}<img src="${CHEV_PNG}" class="${saleCardOpen ? 'up' : ''}" alt=""></button>`;
+      : `<button type="button" class="ih-pdf sx-pickbtn" data-act="sale-card-menu" aria-haspopup="listbox" aria-expanded="${saleCardOpen}">물건 <i class="sx-x">×</i><span class="cnt">${picks.length}</span><img src="${CHEV_PNG}" class="${saleCardOpen ? 'up' : ''}" alt=""></button>`;
     const ymd = (d) => (d ? dotDate(d).slice(2) : '–');
     const list = saleCardOpen ? `<div class="sx-objlist" role="listbox" aria-label="선정물건">${picks.map((x) => `<article role="option" aria-selected="${x.id === curId}" class="sx-obj ${x.id === curId ? 'on' : ''}" data-act="${mode === 'item' ? 'item-card-pick' : 'sale-card-pick'}" data-id="${esc(x.id)}">`
       + `<p class="top"><span class="case lead">${esc(x.caseNo)}</span><i class="bar"></i><span class="court">${esc(x.court || '–')}</span><span class="apr">감정가 <b class="num">${x.apr > 0 ? sxWon(x.apr) : '–'}</b></span></p>`
@@ -13636,7 +13641,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
         break;
       case 'card-step': {   /* 카드 단계 탭 — 그 물건으로 그 화면(머리 메뉴와 같은 화면) */
         e.stopPropagation(); if (!it) break;
-        if (v === 'postwin') { if (!stgWon(it)) { toast('낙찰을 켜면 열립니다.', 'info'); break; } window.__pwPick = id; window.dispatchEvent(new CustomEvent('pw:pick', { detail: id })); S.lastItemId = id; go('postwin'); break; }
+        if (v === 'postwin') { window.__pwPick = id; window.dispatchEvent(new CustomEvent('pw:pick', { detail: id })); S.lastItemId = id; go('postwin'); break; }
         if (v === 'rights') S.rights1 = true;
         S.lastItemId = id;
         if (S.route === 'item' && S.itemId === id) { S.itemTab = v; writeHash(true); render(); toTop(); break; }

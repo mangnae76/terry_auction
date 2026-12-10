@@ -115,13 +115,26 @@ const pickedId = ref(String(route.query.item ?? ''));
 watch(ownedAuctions, (list) => {
   if (!list.some((a) => a.id === pickedId.value)) pickedId.value = list[0]?.id ?? '';
 }, { immediate: true });
-const picked = computed<AuctionDetail | null>(
-  () => ownedAuctions.value.find((a) => a.id === pickedId.value) ?? null,
-);
+/** 낙찰 전 물건 — 웹 카드의 '낙찰이후' 탭에서 넘어온 물건. 낙찰일을 적으면 낙찰로 바뀐다(낙찰 버튼 대신, 2026-12-10 사용자) */
+const pendId = ref('');
+const picked = computed<AuctionDetail | null>(() => {
+  const pend = pendId.value ? store.auctions.find((a) => a.id === pendId.value) : undefined;   // 카드에서 넘어온 낙찰 전 물건이 먼저
+  return pend ?? ownedAuctions.value.find((a) => a.id === pickedId.value) ?? null;
+});
+const notWon = computed(() => !!picked.value && bidStageOf(picked.value) !== '낙찰');
+const wonInput = ref('');
+watch(picked, (a) => { wonInput.value = a ? String((a as { eventDate?: string }).eventDate ?? '').slice(0, 10) : ''; }, { immediate: true });
+const wonSaving = ref(false);
+const saveWon = async () => {
+  const a = picked.value; if (!a || !/^\d{4}-\d{2}-\d{2}$/.test(wonInput.value)) return;
+  wonSaving.value = true;
+  try { await store.saveAuction({ ...a, status: '입찰', bidStatus: '낙찰', wonDate: wonInput.value }, { where: '낙찰이후', note: `낙찰 ${wonInput.value}` }); pickedId.value = a.id; pendId.value = ''; }
+  finally { wonSaving.value = false; }
+};
 /** 고른 물건은 카드로 보이고, 누르면 목록이 펼쳐진다 */
 const pickOpen = ref(false);
 const pickAuction = (id: string) => {
-  pickedId.value = id;
+  pickedId.value = id; pendId.value = '';
   pickOpen.value = false;
 };
 /** 고른 물건도 주소에 적어 둔다 */
@@ -144,11 +157,14 @@ if (webEmbed) watch(activeTab, (t) => { if (t === 'gwin') activeTab.value = 'gde
 const SIDO_SHORT: [string, string][] = [['서울특별시', '서울'], ['부산광역시', '부산'], ['대구광역시', '대구'], ['인천광역시', '인천'], ['광주광역시', '광주'], ['대전광역시', '대전'], ['울산광역시', '울산'], ['세종특별자치시', '세종'], ['경기도', '경기'], ['강원특별자치도', '강원'], ['강원도', '강원'], ['충청북도', '충북'], ['충청남도', '충남'], ['전북특별자치도', '전북'], ['전라북도', '전북'], ['전라남도', '전남'], ['경상북도', '경북'], ['경상남도', '경남'], ['제주특별자치도', '제주']];
 const shortSido = (addr: string) => { const t = String(addr || ''); const hit = SIDO_SHORT.find(([a]) => t.startsWith(a)); return hit ? hit[1] + t.slice(hit[0].length) : t; };
 const STG_STEPS: [string, string][] = [['rights', '권리분석'], ['survey1', '손품조사'], ['field', '임장조사'], ['profit', '입찰'], ['postwin', '낙찰이후']];
+/* 낙찰일 입력 줄 꾸밈은 웹(selected.src.html .pw-wonset) */
 /* 웹 카드 단계 탭에서 '이 물건으로 낙찰이후' — 처음 띄울 때 · 띄운 뒤 모두 */
 if (typeof window !== 'undefined') {
   const w = window as unknown as { __pwPick?: string };
-  if (w.__pwPick) { const pid = w.__pwPick; w.__pwPick = ''; setTimeout(() => { if (ownedAuctions.value.some((a) => a.id === pid)) pickedId.value = pid; }, 0); }
-  window.addEventListener('pw:pick', (e) => { const pid = String((e as CustomEvent).detail || ''); if (ownedAuctions.value.some((a) => a.id === pid)) pickedId.value = pid; });
+  const take = (pid: string) => { if (!pid) return; if (ownedAuctions.value.some((a) => a.id === pid)) { pickedId.value = pid; pendId.value = ''; } else { pendId.value = pid; } };
+  if (w.__pwPick) { const pid = w.__pwPick; w.__pwPick = ''; setTimeout(() => take(pid), 0); }
+  const onPick = (e: Event) => take(String((e as CustomEvent).detail || ''));
+  window.addEventListener('pw:pick', onPick); onBeforeUnmount(() => window.removeEventListener('pw:pick', onPick));
 }
 const webHead = computed(() => {
   const a = picked.value;
@@ -879,7 +895,7 @@ const toggleSection = (key: string) => {
           <div class="ih-prop">
             <span class="ih-kind">{{ webHead ? webHead.kind : '–' }}</span>
             <!-- 매각구분은 기본정보로(2026-12-10) — 위험한 매각만 빨간 칩. 낙찰 알약은 이 줄 오른쪽 -->
-            <span class="ih-line"><span class="ih-sale"><template v-if="webHead && /지분|토지별도|건물만|토지만/.test(webHead.sale)"><span class="ih-warn">{{ webHead.sale.replace('토지건물 ', '') }}</span></template>{{ webHead ? webHead.meta : '' }}</span><span class="stg-pills"><button type="button" :class="['stg-pill', 'won', { on: !!picked }]" data-act="stg-won" :data-id="picked ? picked.id : ''" :aria-pressed="!!picked" :disabled="!picked">낙찰</button></span></span>
+            <span class="ih-line"><span class="ih-sale"><template v-if="webHead && /지분|토지별도|건물만|토지만/.test(webHead.sale)"><span class="ih-warn">{{ webHead.sale.replace('토지건물 ', '') }}</span></template>{{ webHead ? webHead.meta : '' }}</span></span>
             <button type="button" class="ih-copy" aria-label="주소 복사" :disabled="!webHead" @click="copyAddr">주소</button>
             <!-- 사이 빈칸은 {{ ' ' }} 로 — <template> 첫머리 빈칸은 Vue 가 지워서 '집원미성빌4403호'처럼 붙는다 -->
             <p class="ih-addr"><template v-if="webHead">{{ shortSido(webHead.addr) }}<template v-if="webHead.bld">{{ ' ' }}<b>{{ webHead.bld }}</b></template><template v-if="webHead.unit">{{ ' ' }}<b>{{ webHead.unit }}</b></template></template></p>
@@ -887,7 +903,7 @@ const toggleSection = (key: string) => {
             <!-- 카드 아래 띠 — 다른 화면의 사건 카드와 같은 꼴. 낙찰 물건이 없으면 알약은 꺼진 채 그 자리에 -->
             <!-- 맨 아래 띠 — 단계 탭 다섯(시험, 2026-12-10) + 오른쪽 끝 낙찰목록. 탭은 웹이 누름을 받는다(data-act card-step) -->
             <div class="stg-band"><nav class="stg-tabs" aria-label="단계"><button v-for="st in STG_STEPS" :key="st[0]" type="button" :class="{ on: st[0] === 'postwin' }" data-act="card-step" :data-id="picked ? picked.id : ''" :data-v="st[0]">{{ st[1] }}<i v-if="st[0] === 'field' && picked && (picked.status === '임장예정' || picked.status === '임장완료')" :class="['stg-dot', { done: picked.status === '임장완료' }]" /></button></nav>
-              <span class="pw-pickanchor"><button type="button" :class="['ih-pdf', 'pw-pickbtn', { off: !ownedAuctions.length }]" @click.stop="togglePickList">낙찰목록 <i class="pw-x">×</i>{{ ownedAuctions.length }} <img :src="chevronDownIcon" :class="['pw-obj-chev', { up: pickOpen }]" alt="" /></button></span>
+              <span class="pw-pickanchor"><button type="button" :class="['ih-pdf', 'pw-pickbtn', { off: !ownedAuctions.length }]" @click.stop="togglePickList">낙찰 <i class="pw-x">×</i><span class="cnt">{{ ownedAuctions.length }}</span> <img :src="chevronDownIcon" :class="['pw-obj-chev', { up: pickOpen }]" alt="" /></button></span>
             </div>
           </div>
         </div>
@@ -895,6 +911,12 @@ const toggleSection = (key: string) => {
       <!-- 웹 — 경로(홈 › 낙찰이후 › 탭)는 카드 아래 이 자리로 옮겨 온다 -->
       <!-- 명도 탭은 경로 오른쪽에 '명도 가이드' 단추 하나 — 누르면 명도절차 · 명도 협상 방법을 한 팝업에 -->
       <!-- 웹 가이드 — '낙찰 후 진행 순서'가 여기로 옮겨 온다(사건 카드 아래 · 장 탭 위). 경로는 그 아래 장 탭 줄에 그대로 -->
+      <!-- 낙찰 전 물건 — 낙찰일을 적으면 낙찰로(낙찰 버튼 대신, 2026-12-10). 기본값은 매각기일 -->
+      <div v-if="webEmbed && notWon && picked" class="pw-wonset">
+        <b>아직 낙찰 전 물건</b><span>낙찰일을 적으면 낙찰로 바뀌고 진행절차가 시작됩니다</span>
+        <label>낙찰일 <input v-model="wonInput" type="date" /></label>
+        <button type="button" :disabled="wonSaving || !wonInput" @click="saveWon">{{ wonSaving ? '저장 중' : '낙찰로 저장' }}</button>
+      </div>
       <div v-if="webEmbed" class="pw-flowslot" />
       <div v-if="webEmbed" class="pw-crumbrow">
         <div class="pw-crumb" data-crumb-slot />
