@@ -10800,14 +10800,15 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const nSame = live.filter((r) => sxPubRate(r) > 0 && meLot && agLotOf(r['소재지']) === meLot).length;   /* 평균에 든 동일지번 건수 */
     const withPub = live.filter((r) => sxPubRate(r) > 0);
     const pubAvg = avg(withPub.map((r) => sxPubOf(r).price)); const winAvg = avg(withPub.map((r) => Number(r['매각가'])));   /* ② 사례 평균 공시가 · 평균 낙찰가(금액) */
-    const a1r = pubAvg > 0 && winAvg > 0 ? winAvg / pubAvg : null;   /* ② 낙찰가율 = 평균 낙찰가 ÷ 평균 공시가(2026-12-10 사용자 '숫자를 1번처럼') — 적은 식과 결과가 맞게 */
+    const rList = withPub.map(sxPubRate);   /* 사례별 (낙찰가 ÷ 그 집 공시가) */
+    const a1r = rList.length ? rList.reduce((a, x) => a + x, 0) / rList.length : null;   /* ② 평균 = 사례별 % 의 평균(영상 그대로, 2026-12-10 — 평균 낙찰가 ÷ 평균 공시가는 영상과 달랐다) */
     const e1r = myPub > 0 && a1r ? Math.round(myPub * a1r) : null;
     /* ②-2 중앙값 — 사례마다 (낙찰가 ÷ 그 집 공시가)를 줄 세운 가운데 사례(표 '중앙값' 칩과 같은 사례, 2026-12-10 사용자). 짝수면 가운데 두 사례 비율의 평균 */
     const byR = [...withPub].sort((a, b) => sxPubRate(a) - sxPubRate(b)); const mi = (byR.length - 1) / 2;
     const medCase = byR.length ? (byR.length % 2 ? [byR[mi]] : [byR[Math.floor(mi)], byR[Math.ceil(mi)]]) : [];
     const m1r = medCase.length ? medCase.reduce((a, r) => a + sxPubRate(r), 0) / medCase.length : null; const e1m = myPub > 0 && m1r ? Math.round(myPub * m1r) : null;
     const winMed = medCase.length === 1 ? Number(medCase[0]['매각가']) : null; const pubMed = medCase.length === 1 ? sxPubOf(medCase[0]).price : null;
-    return { pt, hugAvg, nSame, pubAvg, winAvg, a1r, e1r, pubMed, winMed, m1r, e1m, medCase, myPub, myMin, myApr, myRound, m1, a1: avg(p1), n1: p1.length, m2, n2: p2.length, m3, n3: p3.length, e1, e2, e3, spread, cap, base: e1r, sale: sxParseWon(sxMbState(me).sale), bidMed: med(bids), bidMedR: med(bidsR), busy, n: live.length };
+    return { pt, hugAvg, nSame, pubAvg, winAvg, a1r, e1r, pubMed, winMed, m1r, e1m, medCase, rList, myPub, myMin, myApr, myRound, m1, a1: avg(p1), n1: p1.length, m2, n2: p2.length, m3, n3: p3.length, e1, e2, e3, spread, cap, base: e1r, sale: sxParseWon(sxMbState(me).sale), bidMed: med(bids), bidMedR: med(bidsR), busy, n: live.length };
   }
   /* ===== 목표 수익 내비게이터(2026-12-10 시안 v3) — 입찰가 = A 예상 매도가 − B 총비용(상세계산 필요경비 + 세금) − C 목표 수익(매도가 대비 %).
      입찰가는 목표 수익 % · 매각사례 평균/중앙값 · 직접 입력 중 마지막에 고른 것. 고른 길은 물건마다 이 브라우저에 ===== */
@@ -10838,7 +10839,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const chips = n.pcts.map((p) => `<button type="button" class="${goal && !n.nv.custom && n.nv.pct === p ? 'on' : ''}" data-act="sxnav-pct" data-v="${p}">${p}%</button>`).join('')
       + (goal && n.nv.custom ? `<label class="cin"><input id="sxNavPct" class="num" inputmode="decimal" value="${esc(String(n.nv.pct))}" aria-label="목표 수익 %"><em>%</em></label>` : '<button type="button" data-act="sxnav-pct" data-v="custom">직접</button>');
     const diff = (v) => (n.bid && v && n.nv.src !== 'avg' && n.nv.src !== 'med' ? `<span class="${n.bid >= v ? 'dn' : 'up'}"> · 내 입찰가가 ${sxShortWon(Math.abs(n.bid - v))} ${n.bid >= v ? '높음' : '낮음'}</span>` : '');
-    const pick = (k, t, win, pub, r, e) => `<div class="b pick ${n.nv.src === k ? 'on' : ''}" data-act="sxnav-pick" data-v="${k}" role="button" tabindex="0"><span class="t"><i class="rd ${n.nv.src === k ? 'on' : ''}"></i>${t}</span><span class="vv num">${num(e)}</span><span class="s num">${k === 'med' && !(win > 0) ? `중앙값 두 사례 비율 평균 = ${pct(r)}` : `${k === 'med' ? '중앙값 사례 ' : ''}낙찰가 ${w(win)} ÷ 공시가 ${w(pub)} = ${pct(r)}`}</span><span class="s num">내 공시가 ${w(c.myPub)} × ${pct(r)}</span>${diff(e) ? `<span class="s num">${diff(e).replace(' · ', '')}</span>` : ''}</div>`;   /* 값은 사례 낙찰가가 아니라 내 공시가 × 비율 — 이름 · 식을 그대로(2026-12-10) */
+    const pick = (k, t, win, pub, r, e) => `<div class="b pick ${n.nv.src === k ? 'on' : ''}" data-act="sxnav-pick" data-v="${k}" role="button" tabindex="0"><span class="t"><i class="rd ${n.nv.src === k ? 'on' : ''}"></i>${t}</span><span class="vv num">${num(e)}</span><span class="s num">${k === 'avg' ? (c.rList.length <= 5 ? `(${c.rList.map((x) => pct(x)).join(' + ')}) ÷ ${c.rList.length} = ${pct(r)}` : `사례 ${c.rList.length}건 (낙찰가 ÷ 공시가) 평균 = ${pct(r)}`) : !(win > 0) ? `중앙값 두 사례 비율 평균 = ${pct(r)}` : `중앙값 사례 낙찰가 ${w(win)} ÷ 공시가 ${w(pub)} = ${pct(r)}`}</span><span class="s num">내 공시가 ${w(c.myPub)} × ${pct(r)}</span>${diff(e) ? `<span class="s num">${diff(e).replace(' · ', '')}</span>` : ''}</div>`;   /* 값은 사례 낙찰가가 아니라 내 공시가 × 비율 — 이름 · 식을 그대로(2026-12-10) */
     return `<div class="sx-nv-row">`
       + `<div class="b"><span class="t">A 예상 매도가(급매가)</span><label class="vv in"><input id="sxNavSale" class="num" inputmode="numeric" autocomplete="off" placeholder="매도가 입력" value="${n.sale > 0 ? n.sale.toLocaleString('ko-KR') : ''}"></label><span class="s">아래 상세계산 예상 매도가와 같은 값</span></div>`
       + `<div class="b op" data-op="−"><span class="t">B 총비용</span><span class="vv num">${num(n.cost)}</span><span class="s num">${n.need != null ? `필요경비 ${num(n.need)} + 세금 ${num(n.tax)}` : '상세계산 필요경비 + 세금'}</span></div>`
@@ -10847,7 +10848,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       + `</div><div class="sx-nv-cmp">`
       + `<div class="b"><span class="t">① 기준점 · 공시가 × 126%</span><span class="vv num">${num(c.pt)}</span><span class="s num">내 공시가 ${w(c.myPub)} × 126%</span></div>`
       + pick('avg', '② 평균 낙찰률로 낸 입찰가', c.winAvg, c.pubAvg, c.a1r, c.e1r) + pick('med', '② 중앙값 낙찰률로 낸 입찰가', c.winMed, c.pubMed, c.m1r, c.e1m)
-      + `</div><div class="sx-nc-foot num">${c.myApr > 0 ? `감정가 ${sxShortWon(c.myApr)} · ` : ''}${c.n1 ? `매각사례 총 ${c.n1}건 · 동일지번 ${c.nSame}건 포함 · 평균 낙찰가 ${w(c.winAvg)} ÷ 평균 공시가 ${w(c.pubAvg)}` : '공시가 있는 사례 없음'}${c.busy ? ' · 공시가 받는 중' : ''}</div>`;
+      + `</div><div class="sx-nc-foot num">${c.myApr > 0 ? `감정가 ${sxShortWon(c.myApr)} · ` : ''}${c.n1 ? `매각사례 총 ${c.n1}건 · 동일지번 ${c.nSame}건 포함 · 사례마다 낙찰가 ÷ 그 집 공시가` : '공시가 있는 사례 없음'}${c.busy ? ' · 공시가 받는 중' : ''}</div>`;
   }
   function sxConcPaint() { const el = $('sxConc'); if (el) { const h = sxConcHtml(); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } } const me = document.querySelector('#sxList tr.me'); if (me && sxMe() && !sxMe().__ref) { const t = document.createElement('tbody'); t.innerHTML = sxMeRowHtml(sxMe(), null); if (t.firstElementChild && me.outerHTML !== t.firstElementChild.outerHTML) me.replaceWith(t.firstElementChild); } }
   /* 동일지번 — 따로 긁지 않는다. 인근 목록에 같은 지번 물건이 이미 들어 있어(거리 0) 소재지의 '동 + 지번'으로 묶어 고른다.
