@@ -10757,8 +10757,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         + (c.base ? `<span class="r ${c.base > c.cap ? 'bad' : ''}"><span class="k">${c.base > c.cap ? '넘음 ' : '여유 '}</span><b class="num">${sxShortWon(Math.abs(c.cap - c.base))}</b></span>` : '');
     return `<div class="sx-conc-h"><b>입찰가 결론</b><small>사례 ${c.n.toLocaleString('ko-KR')}건${c.busy ? ' · 공시가 받는 중' : ''}</small>${over ? '<span class="sx-conc-pick bad">수익 안 남음 — 넘기기</span>' : pick ? `<span class="sx-conc-pick num">입찰가 ${Math.round(pick).toLocaleString('ko-KR')}원</span>` : ''}</div>`
       + `<div class="sx-three">${est('', '① 기준점', `내 공시가 <b>${w(c.myPub)}</b> × <b>126%</b>`, c.pt, c.myPub ? '' : '내 물건 공시가 없음')}`
-      + `<div class="sx-est"><span class="k">② 매각사례 평균 낙찰가율</span><span class="f num">낙찰가 ÷ 공시가</span><span class="v num">${pct(c.a1)}</span><span class="n num">${c.n1 ? `평균 공시가 ${w(c.pubAvg)} · 평균 낙찰가 ${w(c.winAvg)}` : ''}</span><span class="n num">${c.n1 ? `${c.n1}건 · 동일지번 ${c.nSame}건 포함` : '공시가 있는 사례 없음'}</span></div>`
-      + `${est('main', '③ 입찰가', `내 공시가 <b>${w(c.myPub)}</b> × 평균 낙찰가율 <b>${pct(c.a1)}</b>`, c.e1, '')}</div>`
+      + `<div class="sx-est"><span class="k">② 매각사례 낙찰가율 평균</span><span class="f num">(낙찰가 ÷ 공시가) 평균</span><span class="v num">${pct(c.a1)}</span><span class="n num">${c.n1 ? `평균 공시가 ${w(c.pubAvg)} · 평균 낙찰가 ${w(c.winAvg)}` : ''}</span><span class="n num">${c.n1 ? `${c.n1}건 · 동일지번 ${c.nSame}건 포함` : '공시가 있는 사례 없음'}</span></div>`
+      + `${est('main', '③ 입찰가', `내 공시가 <b>${w(c.myPub)}</b> × 낙찰가율 평균 <b>${pct(c.a1)}</b>`, c.e1, '')}</div>`
       + `<div class="sx-cap">${capRow}</div>`
       + `<div class="sx-conc-f num">${c.bidMed ? `<span>응찰 중앙값 ${c.bidMed.toFixed(1).replace(/\.0$/, '')}명${c.bidMedR && c.myRound ? `(${c.myRound}차 ${c.bidMedR.toFixed(1).replace(/\.0$/, '')}명)` : ''}</span>` : ''}</div>`;
   }
