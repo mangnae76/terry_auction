@@ -10235,7 +10235,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   /* 검색리스트 — 칸 이름을 누르면 그 칸으로 정렬(다시 누르면 반대로) */
   /* 2026-12-10 시안 '매각사례 표 다시 짜기' — 비교 조건 / 가격 / 낙찰가율(무엇 대비) / 경쟁. 예전 칸 값(감정가 · 최저가 · 평당가 · 건축연월 · 유찰 · 주소)은 칸 안 작은 둘째 줄로 남긴다 */
   const SX_COLS = [['사건 · 건물', '사건번호'], ['매각일', '매각일'], ['전용 · 층', '전용면적'], ['연식', '년차'], ['엘베', '엘베'], ['거리', '거리'],
-    ['공시가', '공시가'], ['낙찰가', '매각가'], ['기준점 대비', '공시가율'], ['최저가 대비', '최저가율'], ['감정가 대비', '매각가율'], ['응찰', '응찰자수']];
+    ['공시가', '공시가'], ['낙찰가', '매각가'], ['126% 대비', '공시가율'], ['최저가 대비', '최저가율'], ['감정가 대비', '매각가율'], ['응찰', '응찰자수']];
   const SX_GRP = [['', 1], ['', 1], ['비교 조건', 5], ['가격', 2], ['낙찰가율 — 무엇 대비', 3, 'key'], ['경쟁', 1]];   /* 제외 · 사건 칸 위는 빈칸 */
   /* 칸 폭 — 고정(제외 · 사건번호 … 층), 주소만 남는 폭을 다 쓴다. 표가 상자보다 넓어져 가로로 밀리지 않게(주소는 넘치면 …) */
   const SX_COL_W = [36, 0, 74, 82, 70, 56, 58, 98, 104, 88, 88, 88, 50];
@@ -10747,7 +10747,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         + (c.base ? `<span class="r ${c.base > c.cap ? 'bad' : ''}"><span class="k">${c.base > c.cap ? '넘음 ' : '여유 '}</span><b class="num">${sxShortWon(Math.abs(c.cap - c.base))}</b></span>` : '');
     return `<div class="sx-conc-h"><b>입찰가 결론</b><small>사례 ${c.n.toLocaleString('ko-KR')}건${c.busy ? ' · 공시가 받는 중' : ''}</small>${over ? '<span class="sx-conc-pick bad">수익 안 남음 — 넘기기</span>' : pick ? `<span class="sx-conc-pick num">입찰가 ${Math.round(pick).toLocaleString('ko-KR')}원</span>` : ''}</div>`
       + `<div class="sx-three two">${est('', '① 기준점', `내 공시가 <b>${w(c.myPub)}</b> × <b>126%</b>`, c.pt, c.myPub ? '' : '내 물건 공시가 없음')}`
-      + `${est('main', '② 입찰가', `기준점 × 사례 기준점 대비 평균 <b>${pct(c.hugAvg)}</b>`, c.e1, c.n1 ? `사례 ${c.n1}건 · 사례마다 낙찰가 ÷ (그 집 공시가 × 126%)` : '공시가 있는 사례 없음')}</div>`
+      + `${est('main', '② 입찰가', `기준점 × 사례 평균 <b>${pct(c.hugAvg)}</b>`, c.e1, c.n1 ? `사례 ${c.n1}건 · 낙찰가 ÷ (그 집 공시가 × 126%)의 평균` : '공시가 있는 사례 없음')}</div>`
       + `<div class="sx-cap">${capRow}</div>`
       + `<div class="sx-conc-f num">${c.bidMed ? `<span>응찰 중앙값 ${c.bidMed.toFixed(1).replace(/\.0$/, '')}명${c.bidMedR && c.myRound ? `(${c.myRound}차 ${c.bidMedR.toFixed(1).replace(/\.0$/, '')}명)` : ''}</span>` : ''}</div>`;
   }
