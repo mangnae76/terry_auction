@@ -18,6 +18,7 @@ export { loadUserPrefs, saveUserPrefs } from '../../src/services/userPrefsReposi
 export { backendOf, setBackendTest } from '../../src/services/dataBackend';   /* 저장소 스위치(Supabase 순차 이전, 2026-11-29) — 기본 firebase, 운영진만 시험 보기 */
 // 기일내역에서 이번 회차 고르기
 export { pickCurrentRound } from '../../src/utils/auctionSchedule';
+export { estimateBidders } from '../../src/services/bidderEstimate';   /* 매각사례 — 내 물건 예상 응찰 인원(낙찰가예측과 같은 조회수 모델, 2026-12-10) */
 // 수익분석에서 확정한 입찰안 — 목록 카드의 입찰가 · 매도가가 이 안의 값을 쓴다
 export { withConfirmedPlan, confirmedPlanOf, confirmedMarkOf } from '../../src/services/confirmedPlan';
 // 주소 → 지번 · 건물명 · 동층호 토막
