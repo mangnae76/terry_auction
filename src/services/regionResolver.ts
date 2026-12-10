@@ -30,11 +30,23 @@ type CacheShape = Record<string, CacheEntry>;
 // 한 번만 읽어 메모리에 두고, 쓰기는 모았다가 한 번에 — 건마다 목록 전체를 읽고 쓰면 많이 찾을 때 화면이 멈칫거린다
 let memCache: CacheShape | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
+/* 크기 제한(2026-12-10) — 매각사례 공시가 조회로 주소가 수천 개 쌓여 2.4MB가 되면서 브라우저 저장 공간(5MB)을 넘겨
+   Firestore 까지 멈췄다(QuotaExceededError). 오래된 것부터 지워 최근 MAX 개만 둔다 */
+const CACHE_MAX = 800;
+const prune = (c: CacheShape, max = CACHE_MAX): CacheShape => {
+  const now = Date.now();
+  const live = Object.entries(c).filter(([, v]) => now - Number(v?.savedAt ?? 0) < CACHE_TTL_MS);
+  if (live.length <= max) return live.length === Object.keys(c).length ? c : Object.fromEntries(live);
+  live.sort((a, b) => Number(b[1]?.savedAt ?? 0) - Number(a[1]?.savedAt ?? 0));
+  return Object.fromEntries(live.slice(0, max));
+};
 const readCache = (): CacheShape => {
   if (memCache) return memCache;
   try {
     const raw = localStorage.getItem(CACHE_KEY);
-    memCache = raw ? (JSON.parse(raw) as CacheShape) : {};
+    const all = raw ? (JSON.parse(raw) as CacheShape) : {};
+    memCache = prune(all);
+    if (memCache !== all) { try { localStorage.setItem(CACHE_KEY, JSON.stringify(memCache)); } catch { localStorage.removeItem(CACHE_KEY); } }   /* 불러올 때 바로 줄여 공간을 비운다 */
   } catch {
     memCache = {};
   }
@@ -49,9 +61,11 @@ const writeCache = (next: CacheShape) => {
     try {
       localStorage.removeItem('region-resolver-cache-v1');
       localStorage.removeItem('region-resolver-cache-v2');
-      localStorage.setItem(CACHE_KEY, JSON.stringify(memCache ?? {}));
+      memCache = prune(memCache ?? {});
+      localStorage.setItem(CACHE_KEY, JSON.stringify(memCache));
     } catch {
-      /* ignore quota */
+      /* 공간이 모자라면 반으로 줄여 한 번 더, 그래도 안 되면 지운다 — 다른 저장(Firestore)을 막지 않게 */
+      try { memCache = prune(memCache ?? {}, CACHE_MAX / 2); localStorage.setItem(CACHE_KEY, JSON.stringify(memCache)); } catch { try { localStorage.removeItem(CACHE_KEY); } catch { /* 그만 */ } }
     }
   }, 1000);
 };

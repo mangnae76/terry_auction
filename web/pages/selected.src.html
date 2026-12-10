@@ -6,6 +6,10 @@
 -->
 <title>마이턴 물건목록</title>
 <script>
+/* 저장 공간 먼저 비우기(2026-12-10) — '주소 → 지역' 기억이 2MB 넘게 쌓여 브라우저 저장 공간(5MB)이 차면서 Firestore 가 멈췄다(QuotaExceededError).
+   Firestore 가 저장하기 전에, 페이지를 열자마자 최근 800개만 남긴다(앱 regionResolver 의 크기 제한과 같은 값) */
+try { const K = 'region-resolver-cache-v3'; const raw = localStorage.getItem(K); if (raw && raw.length > 200000) { const o = JSON.parse(raw) || {}; const keep = Object.entries(o).sort((a, b) => Number((b[1] || {}).savedAt || 0) - Number((a[1] || {}).savedAt || 0)).slice(0, 800); localStorage.setItem(K, JSON.stringify(Object.fromEntries(keep))); } } catch (e) { try { localStorage.removeItem('region-resolver-cache-v3'); } catch (er) { /* 그만 */ } }
+
   /* 로그인해 있던 탭 — 앱 화면 모양(pdfparse.css)을 맨 앞에서 미리 받기만 한다(붙이는 자리는 그대로). 새로고침 덮개가 기다리는 틈을 줄인다(2026-11-06) */
   /* 새로고침 — 덮개(보던 화면)가 준비될 때까지 새 페이지를 숨긴다. 그 사이 브라우저는 이전 화면을 그대로 둔다(그림 붙잡기).
      덮개가 보이면 바로 풀고, 늦어도 1.2초면 푼다(2026-11-06) */
@@ -14669,7 +14673,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
     aiJobPaint();
   });
   /* 임시 — 윈도우 PC에서만 화면이 안 나오는 원인을 찾으려고, 운영자 계정에 화면 오류를 빨간 알림으로(2026-12-10). 찾으면 뺀다 */
-  { let last = ''; const show = (m) => { try { if (!agIsAdmin()) return; const t = `화면 오류: ${String(m || '').slice(0, 160)}`; if (t === last) return; last = t; console.error('[TA-ERR]', m);
+  { let last = ''; const show = (m) => { try { if (!agIsAdmin() || /chrome-extension:|MetaMask/i.test(String(m || ''))) return;   /* 확장 프로그램 오류는 우리 것 아님 */ const t = `화면 오류: ${String(m || '').slice(0, 160)}`; if (t === last) return; last = t; console.error('[TA-ERR]', m);
       let el = document.getElementById('taErrBox'); if (!el) { el = document.createElement('div'); el.id = 'taErrBox'; el.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:99999;max-width:640px;padding:10px 12px;border-radius:8px;background:#b91c1c;color:#fff;font:12px/1.5 sans-serif;white-space:pre-wrap;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer'; el.title = '누르면 닫힘'; el.onclick = () => el.remove(); document.body.appendChild(el); }
       el.textContent = `${el.textContent ? `${el.textContent}\n` : ''}${t}`;   /* 사라지지 않는 빨간 상자 — 캡처해 보내 주시면 원인을 바로 안다 */ } catch (e) { /* 그만 */ } };
     window.addEventListener('error', (e) => show(e && e.error && e.error.stack ? e.error.stack.split('\n').slice(0, 2).join(' ') : e && e.message));
