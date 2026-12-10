@@ -49,7 +49,7 @@ const LEGACY_LD_CODES: Record<string, string> = {
 /** 표에 없는 인천 서해구(28275) · 검단구(28290) 동 — 공시가격이 아직 옛 서구(28260) 코드로만 있다. 옛 서구 법정동을 차례로 물어
  *  같은 지번에 자료가 있는 코드를 찾아 이 브라우저에 적어 둔다(동 하나에 한 번, 2026-11-11) */
 const OLD_SEOGU_DONGS = Array.from({ length: 30 }, (_, i) => `28260${10100 + i * 100}`);
-const LEGACY_FOUND_KEY = 'vw.legacy';
+const LEGACY_FOUND_KEY = 'vw.legacy2';   /* 2026-12-10 새 열쇠 — 매각 연도 공시가 시도 때 다른 해 자료로 잘못 기억됐을 수 있어 다시 찾게 한다 */
 const legacyFound = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(LEGACY_FOUND_KEY) ?? '{}') as Record<string, string>; } catch { return {}; } };
 const legacyRows = async (bCode10: string, lotText: string, year: string = PRICE_YEAR): Promise<PriceRow[]> => {
   const known = LEGACY_LD_CODES[bCode10] ?? legacyFound()[bCode10];
