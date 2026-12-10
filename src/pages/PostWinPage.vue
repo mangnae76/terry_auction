@@ -931,7 +931,7 @@ const toggleSection = (key: string) => {
       <!-- 웹 가이드 — '낙찰 후 진행 순서'가 여기로 옮겨 온다(사건 카드 아래 · 장 탭 위). 경로는 그 아래 장 탭 줄에 그대로 -->
       <!-- 낙찰 전 물건 — 낙찰일을 적으면 낙찰로(낙찰 버튼 대신, 2026-12-10). 기본값은 매각기일 -->
       <div v-if="webEmbed && notWon && picked" class="pw-wonset">
-        <b>아직 낙찰 전 물건</b><span>낙찰일을 적으면 낙찰로 바뀌고 진행절차가 시작됩니다</span>
+        <b>낙찰 물건 등록</b><span>낙찰일을 입력하면 낙찰이후 진행절차가 시작됩니다</span>
         <label class="pw-datebox" @click="openPicker">낙찰일 <input v-model="wonInput" type="date" /></label>
         <button type="button" :disabled="wonSaving || !wonInput" @click="saveWon">{{ wonSaving ? '저장 중' : '낙찰일 저장' }}</button>
       </div>
