@@ -40,6 +40,7 @@ const qPct = ref(70);
 const dbOpen = ref(false);
 watch(pick, () => { qPct.value = 70; });
 const Q_CELLS = [0.5, 0.6, 0.7, 0.8, 0.9, 1];
+/* 띠 칸 금액은 manN(만원 단위, 쉼표 유지) — 칸이 눈금 한 칸 폭이라 원 단위 열한 자리가 안 들어갔다(2026-12-10 사용자 '스트링 사이즈 줄여'). 정확한 원은 아래 입찰가 칸 */
 const Q_SPAN = 50;   // 슬라이더 50 ~ 100
 const Q_VALS = Array.from({ length: Q_SPAN + 1 }, (_, i) => (50 + i) / 100);   // 값 상자 폭 — 51개 값을 겹쳐 가장 넓은 폭
 /* 줄을 눌러도 화면을 굴리지 않는다 — 상세가 표 위에 있어 굴리면 위로 튀었다(2026-11-17 사용자) */
@@ -1036,7 +1037,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
             <!-- 온도계꼴(2026-11-18 사용자 시안 A): 네 칸(50 · 60 · 70 추천 · 80)의 가운데가 밑 슬라이더 눈금 바로 위, 슬라이더는 1%씩 · 말풍선은 막대 아래 눈금 줄. 표기는 탱크옥션처럼 '금액 (감정가 대비 %)' -->
             <div class="bpt-qs">
               <div v-for="q in Q_CELLS" :key="q" :class="['bpt-q', { on: Math.round(q * 100) === qPct }]" :style="{ left: `${(q - 0.5) / 0.5 * 100}%` }" role="button" tabindex="0" @click="qPct = Math.round(q * 100)" @keydown.enter="qPct = Math.round(q * 100)">
-                <span v-if="q === 0.7" class="p">추천</span><b class="w">{{ won(qOf(sel, q)) }} <small>({{ apprPct(qOf(sel, q), sel.target.appr) }})</small></b>
+                <span v-if="q === 0.7" class="p">추천</span><b class="w">{{ qOf(sel, q) == null ? '—' : manN(qOf(sel, q)!) }} <small>({{ apprPct(qOf(sel, q), sel.target.appr) }})</small></b>
               </div>
             </div>
             <div class="bpt-qsl">
@@ -1468,16 +1469,19 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-stack .h b { font-size: 22px; font-weight: 800; line-height: 1.2; }
 .bpt-stack .h small { color: #6b7280; line-height: 1.5; }
 /* 입찰가별 낙찰확률 — 온도계꼴(2026-11-18 사용자 시안 A). 칸 폭 164(반 82), 칸 가운데 = 눈금 자리 */
-.bpt-qs { --half: 82px; position: relative; height: 44px; margin: 10px var(--half) 0; }
-.bpt-q { position: absolute; top: 0; bottom: 0; width: calc(var(--half) * 2); transform: translateX(-50%); box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #e3e7ee; border-radius: 8px; background: #fff; cursor: pointer; }
-.bpt-q::after { content: ""; position: absolute; left: 50%; bottom: -16px; width: 2px; height: 16px; background: #d5dbe5; transform: translateX(-50%); }
-.bpt-q.on { border-color: #9fb8f5; box-shadow: 0 0 0 2px #dbe5fa; }
+.bpt-qs { --half: 82px; position: relative; height: 48px; margin: 10px 44px 0 var(--half); container-type: inline-size; }   /* 오른쪽은 반 칸만 비우면 돼 44 — 막대가 넓어진다 */
+/* 한 줄 띠(2026-12-10 사용자 '박스가 왜 여러 개로 나눠져') — 칸 폭 = 눈금 한 칸(막대 폭의 1/5)이라 겹치지 않고 이어 붙는다. 금액 위 · % 아래 두 줄, 글자는 띠 폭 따라 12~15px */
+.bpt-q { position: absolute; top: 0; bottom: 0; width: 20%; transform: translateX(-50%); box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #e3e7ee; border-left-width: 0; border-radius: 0; background: #fff; cursor: pointer; }
+.bpt-q:first-child { border-left-width: 1px; border-radius: 8px 0 0 8px; }
+.bpt-q:last-child { border-radius: 0 8px 8px 0; }
+.bpt-q::after { content: ""; position: absolute; left: 50%; bottom: -14px; width: 2px; height: 14px; background: #d5dbe5; transform: translateX(-50%); }
+.bpt-q.on { background: #eef4ff; box-shadow: inset 0 0 0 2px #9fb8f5; z-index: 1; }
 .bpt-q.on::after { background: #2b6df3; }
-.bpt-q .p { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); font-size: 11px; line-height: 16px; padding: 0 7px; border-radius: 999px; background: #1f5fe0; color: #fff; font-weight: 700; }   /* 추천 — 칸 위 알약 */
-.bpt-tile.key .bpt-q .w { font-size: 17px; font-weight: 700; color: #1f2937; font-variant-numeric: tabular-nums; white-space: nowrap; }   /* 고른 칸도 크기 · 굵기 그대로 — 색만(딸깍이지 않게) */
+.bpt-q .p { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); font-size: 12px; line-height: 17px; padding: 0 7px; border-radius: 999px; background: #1f5fe0; color: #fff; font-weight: 700; z-index: 2; }   /* 추천 — 칸 위 알약 */
+.bpt-tile.key .bpt-q .w { display: grid; justify-items: center; gap: 1px; font-size: clamp(12px, 2.9cqw, 15px); font-weight: 700; line-height: 1.2; color: #1f2937; font-variant-numeric: tabular-nums; white-space: nowrap; }   /* 고른 칸도 크기 · 굵기 그대로 — 색만(딸깍이지 않게) */
 .bpt-tile.key .bpt-q .w small { font-size: 12px; font-weight: 600; color: #6b7280; }
 .bpt-tile.key .bpt-q.on .w, .bpt-tile.key .bpt-q.on .w small { color: #1f5fe0; }
-.bpt-qsl { position: relative; margin: 6px 82px 0; padding-bottom: 22px; }
+.bpt-qsl { position: relative; margin: 6px 44px 0 82px; padding-bottom: 22px; }   /* 위 띠와 같은 양옆 */
 .bpt-qsl .bar { position: relative; display: flex; align-items: center; }
 .bpt-qsl .bar .k { position: absolute; right: calc(100% + 10px); top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 4px; line-height: 1; font-size: 12px; font-weight: 700; color: #dc2626; white-space: nowrap; }   /* 낙찰확률 이름 · 과녁 — 빨강(2026-11-19 사용자) */
 .bpt-qsl .bar .k svg { color: #dc2626; }   /* 과녁 아이콘 */   /* 막대와 가로 일직선 */
