@@ -1161,7 +1161,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
               </div>
             </div>
             <div class="bpt-qsl">
-              <div class="bar"><span class="k"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" fill="currentColor" /></svg>낙찰확률</span><input v-model.number="qPct" type="range" min="50" max="100" step="1" aria-label="낙찰확률" :style="{ '--f': (qPct - 50) / Q_SPAN }" /><template v-if="selBE && selBE.q != null"><i class="loss" :style="{ left: `${(selBE.q * 100 - 50) / Q_SPAN * 100}%` }" /><i class="be" :style="{ left: `${(selBE.q * 100 - 50) / Q_SPAN * 100}%` }" /></template><span class="bub" :style="{ left: `${(qPct - 50) / Q_SPAN * 100}%` }">{{ qPct }}%</span></div>
+              <div class="bar"><span class="k"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" fill="currentColor" /></svg><span class="kt"><span>낙찰</span><span>확률</span></span></span><input v-model.number="qPct" type="range" min="50" max="100" step="1" aria-label="낙찰확률" :style="{ '--f': (qPct - 50) / Q_SPAN }" /><template v-if="selBE && selBE.q != null"><i class="loss" :style="{ left: `${(selBE.q * 100 - 50) / Q_SPAN * 100}%` }" /><i class="be" :style="{ left: `${(selBE.q * 100 - 50) / Q_SPAN * 100}%` }" /></template><span class="bub" :style="{ left: `${(qPct - 50) / Q_SPAN * 100}%` }">{{ qPct }}%</span></div>
               <div class="tk"><span v-for="t in [50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100]" :key="t" :class="{ b: t % 10 === 0 }" :style="{ left: `${(t - 50) / Q_SPAN * 100}%` }"><i />{{ t }}%</span></div>
             </div>
             <!-- 세 칸 카드(2026-11-19 사용자 시안 A) — 숫자 같은 크기, 퍼센트는 숫자 왼쪽, 입찰가 칸만 파랑. 바뀌는 값은 31개 값을 겹쳐 가장 넓은 폭(흔들림 없게) -->
@@ -1192,7 +1192,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
               </div>
             </div>
             <div class="bpt-qsl">
-              <div class="bar"><span class="k"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" fill="currentColor" /></svg>낙찰확률</span><input v-model.number="qPct" type="range" min="50" max="100" step="1" aria-label="낙찰확률" :style="{ '--f': (qPct - 50) / Q_SPAN }" /><span class="bub" :style="{ left: `${(qPct - 50) / Q_SPAN * 100}%` }">{{ qPct }}%</span></div>
+              <div class="bar"><span class="k"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" fill="currentColor" /></svg><span class="kt"><span>낙찰</span><span>확률</span></span></span><input v-model.number="qPct" type="range" min="50" max="100" step="1" aria-label="낙찰확률" :style="{ '--f': (qPct - 50) / Q_SPAN }" /><span class="bub" :style="{ left: `${(qPct - 50) / Q_SPAN * 100}%` }">{{ qPct }}%</span></div>
               <div class="tk"><span v-for="t in [50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100]" :key="t" :class="{ b: t % 10 === 0 }" :style="{ left: `${(t - 50) / Q_SPAN * 100}%` }"><i />{{ t }}%</span></div>
             </div>
             <div class="bpt-qout3">
@@ -1679,7 +1679,9 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-stack .h b { font-size: 22px; font-weight: 800; line-height: 1.2; }
 .bpt-stack .h small { color: #6b7280; line-height: 1.5; }
 /* 입찰가별 낙찰확률 — 온도계꼴(2026-11-18 사용자 시안 A). 칸 폭 164(반 82), 칸 가운데 = 눈금 자리 */
-.bpt-detail .bpt-qout3 { margin-left: calc(82px - (100% - 82px) / 11); }   /* 아래 세 칸 왼쪽 끝 = 위 첫 금액 칸 왼쪽 끝(오른쪽 끝은 원래 같음, 2026-12-11 사용자) */
+.bpt-detail .bpt-qs, .bpt-detail .bpt-qsl { margin-left: calc(8px + (100% - 16px) / 12) !important; margin-right: calc(8px + (100% - 16px) / 12) !important; }   /* 여섯 금액 칸이 양옆 24px 안쪽에 꽉 — 넓은 화면에서 칸이 파란 상자 왼쪽 선에 붙던 것(2026-12-11 사용자) */
+.bpt-detail .bpt-qout3 { margin-left: 8px; margin-right: 8px; }   /* 아래 세 칸도 같은 양옆 24px — 위 칸 끝선과 맞춤 */
+.bpt-detail .bpt-qsl .bar .k { right: calc(100% + 6px); gap: 3px; } .bpt-detail .bpt-qsl .bar .k .kt { display: grid; line-height: 1.1; }   /* 이름 두 줄(낙찰 / 확률) — 첫 칸 가운데 왼쪽 좁은 자리에 들게 */   /* 아래 세 칸 왼쪽 끝 = 위 첫 금액 칸 왼쪽 끝(오른쪽 끝은 원래 같음, 2026-12-11 사용자) */
 .bpt-qs { --half: 82px; position: relative; height: 48px; margin: 10px calc((100% - 82px) / 11) 0 var(--half); container-type: inline-size; }   /* 오른쪽 여백 = 눈금 반 칸(막대 폭의 1/10) — 고정 44px 이면 넓은 화면(맥북)에서 끝 칸이 상자 밖으로 튀어나왔다(2026-12-11). (W − 82) / 11 이면 막대 S 의 1/10 과 같다 */
 /* 한 줄 띠(2026-12-10 사용자 '박스가 왜 여러 개로 나눠져') — 칸 폭 = 눈금 한 칸(막대 폭의 1/5)이라 겹치지 않고 이어 붙는다. 금액 위 · % 아래 두 줄, 글자는 띠 폭 따라 12~15px */
 .bpt-q { position: absolute; top: 0; bottom: 0; width: 20%; transform: translateX(-50%); box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid #e3e7ee; border-left-width: 0; border-radius: 0; background: #fff; cursor: pointer; }
