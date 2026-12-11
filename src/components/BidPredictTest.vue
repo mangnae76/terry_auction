@@ -934,8 +934,8 @@ const fbDayText = computed(() => (dayDate.value ? `${dayDate.value.replace(/-/g,
 /** 어디로 갈까 사건 → 사건별 예측(그 사건 계로 걸러 상세까지) */
 /** 낙찰자 짧게 — 한국토지주택공사 → LH(허그 아님, 2026-12-11 사용자 '짧게') · 그 밖 공사 · 주식회사 줄임 */
 /** 유형 칩 글자 — 연립다세대 → 다세대(칩이 좁아서), 그 밖 그대로 */
-/** 유형 칩 줄임말 — 칩 규칙(2026-12-11 사용자): 연립다세대 → 다세대 · 오피스텔 → OP · 지식산업센터 → 지산 · 단독주택 → 단독 · 다가구(주택) → 다가구 · 근린상가 → 상가 */
-const kindShort = (k: string) => { const v = String(k || ''); if (!v) return '—'; if (/연립|다세대/.test(v)) return '다세대'; if (/오피스텔/.test(v)) return 'OP'; if (/지식산업/.test(v)) return '지산'; if (/다가구/.test(v)) return '다가구'; if (/단독/.test(v)) return '단독'; if (/근린상가|^상가/.test(v)) return '상가'; return v; };
+/** 유형 칩 줄임말 — 칩 규칙(2026-12-11 사용자): 연립다세대 → 다세대 · 오피스텔 → 오피 · 지식산업센터 → 지산 · 단독주택 → 단독 · 다가구(주택) → 다가구 · 근린상가 → 상가 */
+const kindShort = (k: string) => { const v = String(k || ''); if (!v) return '—'; if (/연립|다세대/.test(v)) return '다세대'; if (/오피스텔/.test(v)) return '오피'; if (/지식산업/.test(v)) return '지산'; if (/다가구/.test(v)) return '다가구'; if (/단독/.test(v)) return '단독'; if (/근린상가|^상가/.test(v)) return '상가'; return v; };
 const winShort = (w: string) => w.replace(/한국토지주택공사/, 'LH').replace(/주식회사|\(주\)/g, '㈜').replace(/\s+/g, ' ').trim();
 /** 어디로 갈까 행 — 경쟁↓ 추천 사건, 고른 계가 있으면 그 계만. 법원 순위(그날 건수) → 응찰확률 낮은 순 */
 const courtRankOf = computed(() => { const by = new Map<string, number>(); calRowsSel.value.filter((r) => r.d === dayDate.value).forEach((r) => by.set(r.court, (by.get(r.court) ?? 0) + r.n)); if (!by.size) dayDepts.value.forEach((d) => by.set(d.court, (by.get(d.court) ?? 0) + d.n)); return new Map([...by.entries()].sort((a, b) => b[1] - a[1]).map(([c], i) => [c, i + 1])); });
@@ -1508,7 +1508,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-cal-grid .cell .recchip { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 4px; background: #e8f7ee; color: #15803d; font-size: 12px; font-weight: 700; line-height: 17px; vertical-align: 1px; }
 /* 어디로 갈까 */
 .bpt-hit { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 4px; font-size: 12px; font-weight: 700; white-space: nowrap; margin-left: 6px; }
-.bpt-hit.hit, .bpt-hit.fok { background: #e8f7ee; color: #15803d; } .bpt-hit.hi { background: #fdecec; color: #c4392f; } .bpt-hit.lo { background: #eaf1ff; color: #1f5fe0; } .bpt-hit.fmiss { background: #f1f3f6; color: #6b7280; }
+.bpt-hit.hit, .bpt-hit.fok { background: #e8f7ee; color: #15803d; } .bpt-hit.hit { background: #16a34a; color: #fff; }   /* 적중 — 꽉 찬 초록에 흰 글(눈에 잘 띄게, 2026-12-11 사용자) */ .bpt-hit.hi { background: #fdecec; color: #c4392f; } .bpt-hit.lo { background: #eaf1ff; color: #1f5fe0; } .bpt-hit.fmiss { background: #f1f3f6; color: #6b7280; }
 .hitc .bpt-hit { margin-left: 0; }
 .hitc .ha .bpt-hit { margin: 0 4px 0 0; padding: 0 5px; vertical-align: 1px; }   /* 적중 칩은 차이 금액 왼쪽, % 는 금액 아래(2026-12-11 사용자 '3줄 말고') */
 .bpt-tbl td.addr .bpt-kd { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; margin-right: 4px; border-radius: 10px; background: #6b7280; color: #fff; font-size: 12px; font-weight: 600; vertical-align: 1px; }   /* 유형 칩 — 물건목록 주소 칸과 같은 회색 칩(2026-12-11 사용자) */
