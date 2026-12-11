@@ -206,6 +206,19 @@ button { cursor: pointer; }
 .g-menu:hover { color: #cfe0ff; }
 .g-menu:hover::after { transform: scaleX(1); opacity: .55; }
 .g-menu.on::after { transform: scaleX(1); opacity: 1; }
+
+/* 오른쪽 도구 메뉴 상자(2026-12-12 사용자 시안 1) — 덩그러니 있던 세로선 대신. 상자 안 지금 화면은 주황 밑줄 대신 밝은 칸 */
+.g-toolbox { position: absolute; height: 38px; border-radius: 10px; background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); pointer-events: none; z-index: 0; }
+@media (max-width: 1279px) { .g-toolbox { display: none !important; } }
+@media (min-width: 1280px) {
+  .gnb .gnb-in > .g-div { display: none !important; }
+  .gnb .gnb-in > .g-menu.tool { z-index: 1; }
+  .gnb .gnb-in > .g-menu.tool::after { display: none; }
+  .gnb .gnb-in > .g-menu.tool.on::before { content: ""; position: absolute; inset: -2px -7px; z-index: -1; border-radius: 7px; background: rgba(255, 255, 255, .17); }
+  .gnb .gnb-in > .g-menu.tool.on { font-weight: 800; }
+  .gnb .gnb-in > .g-menu.tool:hover::before { content: ""; position: absolute; inset: -2px -7px; z-index: -1; border-radius: 7px; background: rgba(255, 255, 255, .08); }
+  .gnb .gnb-in > .g-menu.tool.on:hover::before { background: rgba(255, 255, 255, .17); }
+}
 /* 아직 만들지 않은 메뉴 — 회색으로 눌러도 반응 없는 듯 보이게, 아래 펼침 칸도 회색 */
 .g-menu.off, .g-menu.off:hover { color: #6b7488; cursor: default; }
 .g-menu.off::after { display: none; }
@@ -6494,6 +6507,7 @@ span.cal-day.has { cursor: help; }
   <div class="wrap">
     <div class="gnb-in">
       <a class="g-logo" href="#/" data-act="go-home" aria-label="마이턴 홈"><img src="{{LOGO_WHITE}}" alt="MYTURN AUCTION"></a>
+      <span class="g-toolbox" id="gToolbox" aria-hidden="true" hidden></span>   <!-- 오른쪽 도구 메뉴 여섯을 감싸는 옅은 상자(2026-12-12 사용자 시안 1) — 자리는 placeNavMarks 가 메뉴를 놓은 뒤 잰다. 세로선(.g-div)은 뺐다 -->
       <a class="g-menu m0" href="#/register" data-act="go-register" id="navReg" hidden>물건등록</a>   <!-- 물건목록 안 '＋ 물건등록' 단추로 옮겼다(2026-12-08 사용자) — 주소 #/register 는 그대로 -->
       <a class="g-menu m1" href="#/list" data-act="go-list" id="navWatch">물건목록</a>
       <a class="g-menu m1r" href="#/list" data-act="go-rights" id="navRights">권리분석</a>
@@ -13583,6 +13597,15 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       const l = el[i].getBoundingClientRect(); const r = el[i + 1].getBoundingClientRect();
       m.style.left = `${(l.right + r.left) / 2 - b.left}px`; m.classList.add('on');
     });
+    { /* 오른쪽 도구 메뉴 상자 — 보이는 도구 메뉴 처음 ~ 끝을 좌우 12 씩 감싼다(1280 이상) */
+      const tb = $('gToolbox'); if (tb) {
+        const ts = ['navMkDong', 'navMkSon', 'navMkRank', 'navMkSale', 'navFinance', 'navMarket', 'navTools', 'navStore', 'navMore'].map((id) => document.getElementById(id)).filter((e) => e && !e.hidden && e.offsetParent);
+        if (innerWidth >= 1280 && ts.length) {
+          const rs = ts.map((e) => e.getBoundingClientRect()); const l = Math.min(...rs.map((r) => r.left)); const r2 = Math.max(...rs.map((r) => r.right)); const cy = (rs[0].top + rs[0].bottom) / 2;
+          const pd = innerWidth >= 1500 ? 12 : 8;   /* 좁은 화면은 오른쪽 이름 묶음과 붙지 않게 여백을 줄인다 */ tb.style.left = `${Math.round(l - pd - b.left)}px`; tb.style.width = `${Math.round(r2 - l + pd * 2)}px`; tb.style.top = `${Math.round(cy - 19 - b.top)}px`; tb.hidden = false;
+        } else tb.hidden = true;
+      }
+    }
   };
   addEventListener('resize', () => { placeNavMarks(); requestAnimationFrame(placeNavMarks); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeNavMarks);
