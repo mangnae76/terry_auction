@@ -1639,7 +1639,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-acp { display: inline-flex; align-items: center; gap: 1px; box-sizing: border-box; border: 1px solid #c7d7f7; background: #fff; color: #2a5fbf; font-weight: 700; cursor: pointer; font-family: inherit; }
 .bpt-acp svg { width: 9px; height: 9px; flex: none; } .bpt-acp:hover { border-color: #2b6df3; } .bpt-acp.done { border-color: #15803d; color: #15803d; }
 .bpt-tbl td.addr .a2 { line-height: 17px; }
-.hitc .hgr { grid-template-columns: 30px minmax(0, 1fr); column-gap: 3px; } .hitc .hgr > .bpt-hit { padding: 0 3px; font-size: 11px; height: 18px; }
+.hitc .hgr { grid-template-columns: auto minmax(9.6ch, max-content); justify-content: end; column-gap: 3px; } .hitc .hgr > .bpt-hit { justify-self: end; }   /* 칩은 차이 금액 바로 왼쪽 — 금액 칸은 천만 단위(+24,115,000) 폭 고정, 칸 오른쪽에 붙임(2026-12-11 사용자) */ .hitc .hgr > .bpt-hit { padding: 0 3px; font-size: 11px; height: 18px; }
 .bpt-tbl td.act-sold .bpt-hug.sm { font-size: 11px; padding: 0 3px; margin-right: 2px; }
 .bpt-day .bpt-tbl td.act-sold > .bpt-nb { width: 104px; }
 .bpt-tbl .ev.two { padding: 1px 4px; font-size: 11px; } .bpt-day .bpt-tbl td:has(> .ev) { text-overflow: clip; overflow: visible; }   /* 칩 옆 '…' 점이 찍히던 것(엘베) */ .bpt-tbl td .ev.x { padding: 1px 4px; font-size: 11px; }
