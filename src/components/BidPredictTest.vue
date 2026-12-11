@@ -588,7 +588,7 @@ const daySum2 = computed(() => {
   if (!sold.length && !fail.length) return null;
   const hit = sold.filter((x) => x.h!.cls === 'hit').length;
   const ab = sold.map((x) => Math.abs(x.h!.pct ?? 0)).sort((a, b) => a - b); const med = ab.length ? ab[Math.floor((ab.length - 1) / 2)] : null;
-  const recs = recItems.value; const recLow = recs.filter((it) => it.result && (it.result.sold === 0 || it.result.bids <= 1)).length;
+  const recs = recItems.value.filter((it) => it.result); const recLow = recs.filter((it) => it.result!.sold === 0).length;   /* 경쟁↓ 적중 = 유찰된 것(최저가로 받을 수 있었던 것, 2026-12-11 사용자) — 1명 낙찰은 빗나감 */
   const byC: Record<string, number> = {}; const cc = new Map<string, [number, number]>(); sold.forEach((x) => { const c = deptOf(x.it.key).split('|')[0]; const a = cc.get(c) ?? [0, 0]; a[1] += 1; if (x.h!.cls === 'hit') a[0] += 1; cc.set(c, a); }); cc.forEach(([h, t], c) => { byC[c] = Math.round(h / t * 100); });
   return { byC, n: sold.length, hit, rate: sold.length ? hit / sold.length : null, med, fN: fail.length, fOk: fail.filter((x) => x.h!.cls === 'fok').length, recN: recs.length, recLow };
 });
