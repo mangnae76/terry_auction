@@ -206,26 +206,6 @@ button { cursor: pointer; }
 .g-menu:hover { color: #cfe0ff; }
 .g-menu:hover::after { transform: scaleX(1); opacity: .55; }
 .g-menu.on::after { transform: scaleX(1); opacity: 1; }
-
-/* ===== 위 띠 세 묶음(2026-12-12 사용자 시안 C) — 1280 이상만. 상자는 띠보다 조금 밝은 네이비, 지금 화면은 밝은 칸(주황 밑줄 없이) ===== */
-.g-groups { display: none; }
-@media (min-width: 1280px) {
-  .gnb .gnb-in > :is(.g-menu, .g-arr, .g-div) { display: none !important; }
-  .gnb .gnb-in > .g-groups { position: absolute; left: calc(178px - var(--gnb-x, 0px)); top: 31px; display: flex; align-items: center; gap: 10px; }
-  /* 메뉴펼치기 판 — 예전 메뉴 자리에 맞춰 놓던 칸을 왼쪽부터 나란히(겹치던 것) · 숨긴 칸은 그대로 숨김 */
-  .g-mega .g-mega-in { min-height: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 48px; padding-block: 16px 20px; }   /* 왼쪽 들임은 열 때 위 묶음 첫 글자에 맞춘다(JS) */
-  .g-mega .g-mega-in > .g-col { position: static; left: auto !important; translate: none !important; transform: none !important; margin: 0 !important; align-content: start; }
-  .g-mega .g-mega-in > .g-col:not(:has(> a:not([hidden]))) { display: none; }   /* 보일 메뉴가 없는 칸은 자리도 안 차지 */
-}
-.g-grp { display: inline-flex; align-items: center; gap: 2px; height: 38px; padding: 0 5px 0 12px; border-radius: 10px; background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
-.g-gl { font-style: normal; font-size: 13px; font-weight: 500; color: var(--nav-text); opacity: .62; white-space: nowrap; }
-.g-gd { width: 1px; height: 18px; margin: 0 8px 0 10px; background: rgba(255, 255, 255, .2); }
-.g-gm { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 7px; color: var(--nav-text); font-size: 15px; font-weight: 600; letter-spacing: -0.3px; white-space: nowrap; text-decoration: none; transition: background .15s; }
-.g-gm svg { width: 15px; height: 15px; flex: none; }
-.g-gm:hover { background: rgba(255, 255, 255, .08); }
-.g-gm.on { background: rgba(255, 255, 255, .17); font-weight: 800; }
-.g-gm[hidden] { display: none !important; }
-@media (min-width: 1280px) and (max-width: 1499px) { .g-gm { font-size: 13px; padding: 0 7px; gap: 4px; letter-spacing: -0.5px; } .g-gm svg { width: 13px; height: 13px; } .g-gl { font-size: 12px; } .g-grp { padding-left: 9px; } .g-gd { margin: 0 5px 0 7px; } .gnb .gnb-in > .g-groups { gap: 7px; } }
 /* 아직 만들지 않은 메뉴 — 회색으로 눌러도 반응 없는 듯 보이게, 아래 펼침 칸도 회색 */
 .g-menu.off, .g-menu.off:hover { color: #6b7488; cursor: default; }
 .g-menu.off::after { display: none; }
@@ -6514,13 +6494,6 @@ span.cal-day.has { cursor: help; }
   <div class="wrap">
     <div class="gnb-in">
       <a class="g-logo" href="#/" data-act="go-home" aria-label="마이턴 홈"><img src="{{LOGO_WHITE}}" alt="MYTURN AUCTION"></a>
-      <!-- 위 띠 세 묶음(2026-12-12 사용자 시안 C) — 실전경매 · 시장분석 · 도구. 단계 메뉴(권리분석 ~ 낙찰이후)는 물건 화면 사건 카드 탭으로만.
-           예전 메뉴 줄은 1280 이상에서 숨긴다(지금 화면 표시 · 펼침 메뉴 계산이 그 줄을 쓰니 지우지 않음). 기점 restore-261212-before-gnb -->
-      <nav class="g-groups" aria-label="주 메뉴">
-        <span class="g-grp"><em class="g-gl">실전경매</em><i class="g-gd" aria-hidden="true"></i><a class="g-gm" href="#/list" data-act="go-list" id="gGoList"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="2.8"/></svg>물건목록</a><a class="g-gm" href="#/finance" data-src="navFinance">자금관리</a></span>
-        <span class="g-grp"><em class="g-gl">시장분석</em><i class="g-gd" aria-hidden="true"></i><a class="g-gm" href="#/market/dong" data-src="navMkDong">거래분석</a><a class="g-gm" href="#/market/son" data-src="navMkSon">매도가분석</a><a class="g-gm" href="#/market/sale" data-src="navMkSale">매각분석</a></span>
-        <span class="g-grp"><em class="g-gl">도구</em><i class="g-gd" aria-hidden="true"></i><a class="g-gm" href="#/tools" data-src="navTools">경매도구</a><a class="g-gm" href="#/store" data-src="navStore">콘텐츠</a></span>
-      </nav>
       <a class="g-menu m0" href="#/register" data-act="go-register" id="navReg" hidden>물건등록</a>   <!-- 물건목록 안 '＋ 물건등록' 단추로 옮겼다(2026-12-08 사용자) — 주소 #/register 는 그대로 -->
       <a class="g-menu m1" href="#/list" data-act="go-list" id="navWatch">물건목록</a>
       <a class="g-menu m1r" href="#/list" data-act="go-rights" id="navRights">권리분석</a>
@@ -7171,13 +7144,6 @@ span.cal-day.has { cursor: help; }
     const inSon = S.route === 'item' && S.itemTab === 'survey1'; { const ns = $('navSon'); if (ns) { ns.classList.toggle('on', inSon); if (inSon) ns.setAttribute('aria-current', 'page'); else ns.removeAttribute('aria-current'); } }
     const inRights = S.route === 'item' && S.itemTab === 'rights'; { const nr = $('navRights'); if (nr) { nr.classList.toggle('on', inRights); if (inRights) nr.setAttribute('aria-current', 'page'); else nr.removeAttribute('aria-current'); } }
     const nav = $('navWatch'); const inList = (S.route === 'list' || S.route === 'register' || S.route === 'item') && !inRights && !inSon && !inProfit && !(S.route === 'item' && S.itemTab === 'field'); nav.classList.toggle('on', inList); if (inList) nav.setAttribute('aria-current', 'page'); else nav.removeAttribute('aria-current');
-    /* 위 띠 세 묶음 — 예전 메뉴(data-src)의 지금 화면 표시 · 숨김 · 아이콘 · 누름 정보를 그대로 옮긴다. 물건목록은 물건 화면 · 임장 · 낙찰이후까지 켠다 */
-    document.querySelectorAll('.g-groups .g-gm[data-src]').forEach((a) => {
-      const src = $(a.dataset.src); if (!src) { a.hidden = true; return; }
-      if (!a.dataset.act) { [...src.attributes].forEach((at) => { if (at.name.startsWith('data-') && at.name !== 'data-src') a.setAttribute(at.name, at.value); }); const ic = src.querySelector('svg'); if (ic && !a.querySelector('svg')) a.prepend(ic.cloneNode(true)); }
-      a.hidden = src.hidden; const on = src.classList.contains('on'); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-    });
-    { const gl = $('gGoList'); if (gl) { const on = ['list', 'register', 'item', 'trip', 'postwin'].includes(S.route); gl.classList.toggle('on', on); if (on) gl.setAttribute('aria-current', 'page'); else gl.removeAttribute('aria-current'); } }
     /* 새로고침 직후(로그인 확인 전)에도 지난번 모양 그대로 — 그동안 로그아웃 자리를 비워 두었다가 확인 뒤 '마이턴 님 · 로그아웃'이
        들어오며 오른쪽 폭이 바뀌어 메뉴가 옆으로 밀렸다(2026-11-03). 지난번 로그인 여부 · 이름(이 브라우저)으로 먼저 그리고, 확인되면 맞춘다 */
     const lsGet = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
@@ -7223,7 +7189,6 @@ span.cal-day.has { cursor: help; }
     box.dataset.tip = open ? '메뉴접기' : '메뉴펼치기';
     box.setAttribute('aria-label', box.dataset.tip);
     $('gMega').hidden = !open;
-    if (open) { const gg = document.querySelector('.g-groups'); const mi = $('gMegaIn'); if (gg && mi && gg.offsetParent) { mi.style.paddingLeft = '0px'; const d = Math.round(gg.getBoundingClientRect().left + 12 - mi.getBoundingClientRect().left); mi.style.paddingLeft = `${Math.max(0, d)}px`; } else if (mi) mi.style.paddingLeft = ''; }   /* 위 띠 묶음 첫 글자 줄에 맞춘다(2026-12-12) */
     if (open) {
       const here = megaHere();
       /* 칸 머리(위 메뉴 이름) — 휴대폰 폭에선 위 메뉴 줄을 접으므로 칸마다 이름을 단다(넓은 화면에선 감춘다) */
