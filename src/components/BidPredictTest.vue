@@ -968,6 +968,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       <header class="bpt-head">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#213366" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2" /><path d="M3 9.5h18M8 3v3M16 3v3" /></svg>
         <h2>기일별물건</h2><InfoTip :rows="CAL_TIP" align="start" />
+        <span v-if="dayDate && goRows.length" class="bpt-head-go">{{ Number(dayDate.slice(5, 7)) }}월 {{ Number(dayDate.slice(8)) }}일 낙찰확률 높은 법원 <b>{{ goRows[0].court.replace('-', ' ') }}</b> {{ goRows[0].n.toLocaleString('ko-KR') }}건</span>
         <span class="bpt-cal-reg"><button type="button" class="bpt-cal-regbtn" :aria-expanded="regOpen" @click="regOpen = !regOpen">법원 {{ regLabel }} ▾</button>
           <div v-if="regOpen" class="bpt-cal-regmenu">
             <label><input type="checkbox" :checked="regAllOn" @change="regToggleAll" /> 전체</label>
@@ -1033,11 +1034,11 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 
     <section v-if="pview === 'cal' && !(dayDate && goRows.length)" class="bpt-card bpt-empty bpt-goempty">달력에서 날짜나 법원 · 계를 누르세요</section>
     <section v-if="pview === 'cal' && dayDate && goRows.length" :class="['bpt-card', 'bpt-go', 'bpt-tight', { fold: goFold }]">
-      <div class="bpt-go-h"><h3 class="bpt-ttl">{{ Number(dayDate.slice(5, 7)) }}월 {{ Number(dayDate.slice(8)) }}일 ({{ WD[new Date(`${dayDate}T00:00:00`).getDay()] }}) 어디로 갈까<small v-if="recItems.length" class="bpt-gocnt" :data-tip="REC_TIP">경쟁↓ {{ recItems.length }}건</small></h3><button type="button" class="bpt-go-x" :aria-expanded="!goFold" :aria-label="goFold ? '펼치기' : '접기'" @click="goFold = !goFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="goFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></div>
+      <div class="bpt-go-h"><h3 class="bpt-ttl"><svg class="bpt-ttl-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#213366" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5z" /></svg>{{ Number(dayDate.slice(5, 7)) }}월 {{ Number(dayDate.slice(8)) }}일 ({{ WD[new Date(`${dayDate}T00:00:00`).getDay()] }}) 어디로 갈까<small v-if="recItems.length" class="bpt-gocnt" :data-tip="REC_TIP">경쟁↓ {{ recItems.length }}건</small></h3><button type="button" class="bpt-go-x" :aria-expanded="!goFold" :aria-label="goFold ? '펼치기' : '접기'" @click="goFold = !goFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="goFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></div>
       <!-- 보통 표(2026-12-11 사용자 '표처럼 제대로') — 사건마다 한 줄, 법원 · 건수 · 유형은 세로로 합친 칸, 계는 한 줄에 하나씩 -->
       <div class="bpt-tbl-wrap bpt-gowrap">
         <table class="bpt-tbl bpt-gotbl2">
-          <thead><tr><th>법원</th><th>건수 · 유형</th><th>사건번호</th><th>유형</th><th class="l">건물</th><th>차수</th><th>응찰확률 · 예상응찰</th><th class="r">낙찰확률 50%</th><th>실제 응찰 · 낙찰가 · 낙찰률</th><th>채권자</th></tr></thead>
+          <thead><tr><th>법원</th><th>건수 · 유형</th><th>사건번호</th><th>유형</th><th class="l">건물</th><th>차수</th><th>응찰확률 · 예상응찰</th><th class="r">낙찰확률 50%</th><th>실제 응찰 · 낙찰가 · 낙찰률</th><th>낙찰자</th></tr></thead>
           <tbody v-for="(g, i) in goRows" :key="g.court" :class="{ first: i === 0 }">
             <tr v-for="(r, j) in (g.recs.length ? g.recs : [null])" :key="r ? r.key : 'none'" :class="{ on: !!r && pick === r.key }">
               <template v-if="j === 0">
@@ -1052,7 +1053,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
                 <td class="num pb2"><b>{{ pct(r.pSold) }}</b><i>·</i><em>{{ r.bids.toFixed(1) }}명</em></td>
                 <td class="r num">{{ r.bid50 != null ? won(r.bid50) : '—' }}</td>
                 <td class="num act2"><template v-if="r.act === 'fail'"><span class="none">유찰</span></template><template v-else-if="r.act"><em>{{ r.act.bids ? `${r.act.bids}명` : '-' }}</em><b>{{ won(r.act.sold) }}</b><i>{{ r.act.rate != null ? `${(r.act.rate * 100).toFixed(1)}%` : '-' }}</i></template><span v-else class="none">입찰 전</span></td>
-                <td><span v-if="isHug(r.key)" class="bpt-hug sm" data-tip="채권자 허그(주택도시보증공사)">허그</span></td>
+                <td class="winr" :title="winOf.get(r.key) || undefined"><template v-if="winOf.get(r.key)"><span v-if="/주택도시보증|주○/.test(String(winOf.get(r.key)))" class="bpt-hug sm" data-tip="낙찰자 허그(주택도시보증공사)">허그</span><template v-else>{{ winOf.get(r.key) }}</template></template><template v-else>—</template></td>   <!-- 채권자 → 낙찰자(2026-12-11 사용자) -->
               </template>
               <td v-else colspan="8" class="msg">{{ g.noChart ? '조회수 차트 없음 · 마이가 기일 전날 아침 7시에 받음' : g.calc ? '경쟁↓ 계산 중 · 건축물대장 받는 중' : g.listed ? '경쟁↓ 없음 · 응찰확률 30% 아래 · 예상응찰 1명 아래인 사건이 없음' : '조회수 받기 전' }}</td>
             </tr>
@@ -1337,6 +1338,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-kv > .k { flex: none; width: 3.2em; color: #9ca3af; }   /* 조회수 · 기간 이름표 */
 .bpt-cal { flex: 1 1 370px; min-width: 370px; display: flex; flex-direction: column; gap: 8px; }   /* 바깥 테두리 상자는 뺐다 — 카드가 테두리(2026-12-11 사용자) */   /* 기일 달력 — 기일 목록 · 조회수 수집 오른쪽 */
 .bpt-cal-reg { margin-left: auto; position: relative; }
+.bpt-head h2 { align-self: baseline; }
+.bpt-head-go { margin-left: 6px; font-size: 13px; color: #4b5563; align-self: baseline; position: relative; top: 1px; } .bpt-head-go b { color: #1f5fe0; font-weight: 700; }   /* 그날 물건이 가장 많은 법원 — 어디로 갈까 1순위와 같은 값(2026-12-11 사용자) */
 .bpt-cal-kind { height: 26px; padding: 0 6px; border: 1px solid #d5dbe5; border-radius: 6px; background: #fff; color: #213366; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .bpt-head .bpt-cal-nav { margin-left: 6px; }
 .bpt-empty { padding: 40px 20px; text-align: center; color: #6b7280; font-size: 14px; }
@@ -1413,6 +1416,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-cal-grid .cell .ln.pk.on { background: #dbe7ff; color: #1f4fc4; font-weight: 700; }
 .bpt-cal-grid .cell .recchip { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 4px; background: #e8f7ee; color: #15803d; font-size: 12px; font-weight: 700; line-height: 17px; vertical-align: 1px; }
 /* 어디로 갈까 */
+.bpt-ttl-ic { vertical-align: -2px; margin-right: 8px; }
+.bpt-gotbl2 td.winr { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
 .bpt-go .bpt-ttl { margin: 0; font-size: 15px; font-weight: 800; color: #111827; }
 .bpt-go-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; width: 100%; justify-self: stretch; align-self: stretch; }   /* 제목은 왼쪽, 접기는 오른쪽 끝(2026-12-04 사용자) */
 .bpt-go .bpt-ttl { text-align: left; }
