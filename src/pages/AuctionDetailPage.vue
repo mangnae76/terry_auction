@@ -8516,8 +8516,8 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
               <i class="bq-op" aria-hidden="true">−</i>
               <div class="bq-bx">
                 <span class="bq-k">B 필요 비용</span>
-                <div class="bq-vrow"><b class="bq-v">{{ formatMoney(scNeedCost(sc)) }}</b><i class="bq-bar" aria-hidden="true"></i><span class="bq-pct">매도가의 <b>{{ scSale(sc) > 0 ? formatPct((scNeedCost(sc) / scSale(sc)) * 100) : '-' }}</b></span></div>
-                <span class="bq-r" :data-tip="`필요경비 ${formatMoney(scTotalCosts(sc))} + 세금 ${formatMoney(scTransferTax(sc) + scLocalTax(sc))}`">필요경비 + 세금 합계</span>
+                <b class="bq-v">{{ formatMoney(scNeedCost(sc)) }}</b>
+                <div class="bq-foot"><span class="bq-pct">매도가의 <b>{{ scSale(sc) > 0 ? formatPct((scNeedCost(sc) / scSale(sc)) * 100) : '-' }}</b></span><span class="bq-r" :data-tip="`필요경비 ${formatMoney(scTotalCosts(sc))} + 세금 ${formatMoney(scTransferTax(sc) + scLocalTax(sc))}`">경비 + 세금 합계</span></div>
               </div>
               <i class="bq-op" aria-hidden="true">−</i>
               <div class="bq-bx">
@@ -8532,8 +8532,8 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
               <i class="bq-op" aria-hidden="true">=</i>
               <div class="bq-bx bid">
                 <span class="bq-k">{{ sc.label }} 입찰가<span v-if="si === confirmedIdx" class="bida-ok">확정</span><span :class="['adp-field-mark', { on: fieldDone }]" :data-tip="fieldDone ? '임장을 다녀온 뒤의 수익분석입니다' : '임장 전 대략 계산입니다 — 임장을 다녀와 다시 고쳐 입찰가를 확정하세요'">{{ fieldDone ? '임장 반영' : '임장 전 · 대략' }}</span></span>
-                <div class="bq-vrow"><b class="bq-v">{{ formatMoney(scBid(sc)) }}</b><i class="bq-bar" aria-hidden="true"></i><span class="bq-pct">감정가의 <b>{{ formatPct(scBidPct(sc)) }}</b></span></div>
-                <span class="bq-r">{{ auction.metrics.minimumBidValue > 0 && scBid(sc) > 0 ? (scBid(sc) === auction.metrics.minimumBidValue ? '최저가와 같음' : scBid(sc) > auction.metrics.minimumBidValue ? `최저가보다 ${formatMoney(scBid(sc) - auction.metrics.minimumBidValue)} 높음` : `최저가보다 ${formatMoney(auction.metrics.minimumBidValue - scBid(sc))} 낮음 — 입찰 불가`) : '' }}</span>
+                <b class="bq-v">{{ formatMoney(scBid(sc)) }}</b>
+                <div class="bq-foot"><span class="bq-pct">감정가의 <b>{{ formatPct(scBidPct(sc)) }}</b></span><span class="bq-r">{{ auction.metrics.minimumBidValue > 0 && scBid(sc) > 0 ? (scBid(sc) === auction.metrics.minimumBidValue ? '최저가와 같음' : scBid(sc) > auction.metrics.minimumBidValue ? `최저가보다 ${formatMoney(scBid(sc) - auction.metrics.minimumBidValue)} 높음` : `최저가보다 ${formatMoney(auction.metrics.minimumBidValue - scBid(sc))} 낮음 — 입찰 불가`) : '' }}</span></div>
               </div>
             </div>
             <div class="bida-grid">
@@ -15595,6 +15595,8 @@ select.adp-pub-input option { text-align: center; }
 .bida-eq .bq-bx.bid .bq-k { color: #2b6df3; }
 .bida-eq .bq-vrow { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
 .bida-eq .bq-bx.bid .bq-v { font-size: 21px; color: #2b6df3; }
+.bida-eq .bq-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }   /* 금액 아래 한 줄 — 왼쪽 % · 오른쪽 설명(2026-12-12 사용자) */
+.bida-eq .bq-foot .bq-r { min-width: 0; }
 .bida-eq .bq-bar { align-self: stretch; width: 1px; background: #d6dbe4; }
 .bida-eq .bq-bx.bid .bq-bar { background: #9db8f5; }
 .bida-eq .bq-bx:not(.bid) .bq-pct b { color: #374151; }
