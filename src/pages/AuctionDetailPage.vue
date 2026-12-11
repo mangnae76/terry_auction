@@ -8517,9 +8517,9 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
               </div>
               <i class="bq-op" aria-hidden="true">−</i>
               <div class="bq-bx">
-                <span class="bq-k">B 필요 비용</span>
+                <span class="bq-k">B 필요비용</span>
                 <b class="bq-v">{{ formatMoney(scNeedCost(sc)) }}</b>
-                <div class="bq-foot"><span class="bq-pct">매도가의 <b>{{ scSale(sc) > 0 ? formatPct((scNeedCost(sc) / scSale(sc)) * 100) : '-' }}</b></span><span class="bq-r" :data-tip="`필요경비 ${formatMoney(scTotalCosts(sc))} + 세금 ${formatMoney(scTransferTax(sc) + scLocalTax(sc))}`">경비 + 세금 합계</span></div>
+                <div class="bq-foot"><span class="bq-pct">매도가의 <b>{{ scSale(sc) > 0 ? formatPct((scNeedCost(sc) / scSale(sc)) * 100) : '-' }}</b></span><span class="bq-r" :data-tip="`필요비용 ${formatMoney(scTotalCosts(sc))} + 세금 ${formatMoney(scTransferTax(sc) + scLocalTax(sc))}`">필요비용 + 세금 합계</span></div>
               </div>
               <i class="bq-op" aria-hidden="true">−</i>
               <div class="bq-bx">
@@ -8559,7 +8559,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                   <div class="bx-row last"><span class="bx-k">대출(사업자)</span><span class="bx-d">입찰가 대비</span><span class="bx-p"><input class="bx-f pct" :value="pctShow(`cLoan-${si}`, scPctOfBid(sc, sc.cost.loanAmount))" inputmode="decimal" aria-label="대출 비중" @blur="pctDone()" @input="pctType(`cLoan-${si}`, $event); scSetAmountByPct(sc, 'loanAmount', ($event.target as HTMLInputElement).value)" /><i>%</i></span><span class="bx-a"><FormattedNumberInput v-model="sc.cost.loanAmount" class="bx-f amt" live-group /></span></div>
                 </section>
                 <section class="bida-card">
-                  <div class="bida-hrow"><h3 class="bida-h">비용</h3></div>
+                  <div class="bida-hrow"><h3 class="bida-h">필요비용</h3></div>
                   <div class="bx-row"><span class="bx-k"><i class="bx-no">01</i>취득세</span><span class="bx-d">입찰가 대비</span><span class="bx-p"><input class="bx-f pct" :value="pctShow(`cAcq-${si}`, scAcqPct(sc))" inputmode="decimal" aria-label="취득세 비중" @blur="pctDone()" @input="pctType(`cAcq-${si}`, $event); scSetAcqPct(sc, ($event.target as HTMLInputElement).value)" /><i>%</i></span><span class="bx-a"><FormattedNumberInput v-model="sc.cost.acquisitionTaxAmount" class="bx-f amt" live-group @update:model-value="scSyncAcqRate(sc)" /></span></div>
                   <div class="bx-row"><span class="bx-k"><i class="bx-no">02</i>법무비 · 채권</span><span class="bx-d">입찰가 대비</span><span class="bx-p"><input class="bx-f pct" :value="pctShow(`cLegal-${si}`, scLegalPct(sc))" inputmode="decimal" aria-label="법무비 비중" @blur="pctDone()" @input="pctType(`cLegal-${si}`, $event); scSetLegalPct(sc, ($event.target as HTMLInputElement).value)" /><i>%</i></span><span class="bx-a"><b class="bx-f ro">{{ formatMoney(sc.cost.legalCostAmount) }}</b></span></div>
                   <div class="bx-row"><span class="bx-k"><i class="bx-no">03</i>중도상환</span><span class="bx-d">대출금 대비</span><span class="bx-p"><input class="bx-f pct" :value="pctShow(`cMid-${si}`, scRowPct(sc, RATE_ROWS[0]))" inputmode="decimal" aria-label="중도상환 비율" @blur="pctDone()" @input="pctType(`cMid-${si}`, $event); scSetRowPct(sc, RATE_ROWS[0], ($event.target as HTMLInputElement).value)" /><i>%</i></span><span class="bx-a"><FormattedNumberInput v-model="sc.cost.midRepaymentAmount" class="bx-f amt" live-group @update:model-value="scSyncRowRate(sc, RATE_ROWS[0])" /></span></div>
@@ -15679,6 +15679,7 @@ select.adp-pub-input option { text-align: center; }
 .bx-row.net .rate { padding: 2px 8px; border-radius: 6px; background: #e7f6ee; font-size: 12px; font-weight: 700; color: #1f7a4a; }
 .bx-row.net .rate.neg { background: #fdecec; color: #c0392b; }
 .bx-row.net .bx-f.ro { font-weight: 800; }
+.bx-row.net { border-bottom: 0; }   /* 세후 순이익 밑 선은 뺀다 — 수익 상자 끝이 바로 붙게(2026-12-12 사용자) */
 .bx-row.net .bx-d { grid-column: 2 / 4; } .bx-row.net .bx-p { display: none; }   /* '실투자금 대비 수익률' 칩이 잘리지 않게 % 칸 자리까지 쓴다(2026-12-12) */
 .bx-row.goal { border-bottom: 0; }
 .bx-row.sum { min-height: 48px; margin: 8px 0 0; padding: 0 0 0 11px; border: 1px solid #f3e1a6; border-radius: 8px; background: #fffaeb; }

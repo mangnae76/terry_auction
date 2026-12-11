@@ -4113,7 +4113,18 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .rg-empty.slim br { display: none; }
 .rg-list { list-style: none; margin: 8px 0 0; padding: 0; }
 /* 수익분석 새 꼴 — 숫자 칸이 많아 오른쪽 자리를 다 쓴다(화면 가운데 맞춤은 하지 않는다). 칸이 좁으면(1000 아래) 입찰정보 · 수익 두 열을 위아래로 쌓아 금액 · 설명이 잘리지 않게 */
-.rt1.pf1 .rt1-c { container-type: inline-size; } .rt1.pf1 .rt1-rs { padding-left: 16px; padding-right: 16px; }
+.rt1.pf1 .rt1-c { container-type: inline-size; }
+/* 수익분석 상자 끝 맞춤(2026-12-12 사용자 '짧은 데는 조금 늘리면 되고') — 왼쪽 · 오른쪽 상자를 같은 줄로 묶어 짧은 쪽을 늘린다.
+   입찰정보 ↔ 수익, 필요비용 ↔ 개인소득세율, 돈이 나가는 순서 ↔ 계산 공식이 위 · 아래 끝이 같게. 좁아서 한 줄로 쌓일 땐(1000 아래) 예전처럼 */
+@container (min-width: 1001px) {
+  .rt1.pf1 .bida-grid { align-items: stretch !important; row-gap: 12px; }
+  .rt1.pf1 .bida-grid > :is(.bida-col, .bida-right) { display: contents !important; }
+  .rt1.pf1 .bida-grid > .bida-col > .bida-card { grid-column: 1; }
+  .rt1.pf1 .bida-grid > .bida-right > .bida-card { grid-column: 2; }
+  .rt1.pf1 .bida-grid > :is(.bida-col, .bida-right) > .bida-card:nth-child(1) { grid-row: 1; }
+  .rt1.pf1 .bida-grid > :is(.bida-col, .bida-right) > .bida-card:nth-child(2) { grid-row: 2; }
+  .rt1.pf1 .bida-grid > :is(.bida-col, .bida-right) > .bida-card:nth-child(3) { grid-row: 3; }
+} .rt1.pf1 .rt1-rs { padding-left: 16px; padding-right: 16px; }
 /* 붙박이 띠(수익분석 줄 · 요약 네 칸) — 이 꼴에선 오른쪽 칸이 굴러가니 그 칸 맨 위에 붙는다(창 기준 값이면 가운데에 떠서 안 움직였다, 2026-12-07) */
 .rt1.pf1 .adp-profit-sticky { top: -12px !important; } .rt1.pf1 :is(.bida-sum, .bida-eq) { top: 41px !important; }
 @container (max-width: 1000px) { .rt1.pf1 .bida-grid { grid-template-columns: minmax(0, 1fr) !important; } .rt1.pf1 .bida-kpi .sub { font-size: 12px; letter-spacing: -0.3px; white-space: nowrap; } }
