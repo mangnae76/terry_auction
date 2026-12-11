@@ -807,7 +807,7 @@ const sortBy = (k: string) => { if (sortKey.value === k) sortDir.value = -sortDi
 const sortVal = (it: Item, k: string): number | null => {
   const s = sellOf(it.key); const p = preds.value.get(it.key);
   switch (k) {
-    case 'pSold': return s ? s.pSold : null; case 'bids': return s ? s.expBids : null; case 'min': return it.target?.min ?? null; case 'appr': return it.target?.appr ?? null; case 'round': return it.target?.round ?? null;
+    case 'pSold': return s ? s.pSold : null; case 'minwin': { const w = minWinOf(it.key); return w ? w.p : null; } case 'bids': return s ? s.expBids : null; case 'min': return it.target?.min ?? null; case 'appr': return it.target?.appr ?? null; case 'round': return it.target?.round ?? null;
     case 'views': return it.viewAt ? it.views : null; case 'pred': return p ? (p.after ?? p.before).median : null; case 'sold': return it.result && it.result.sold > 0 ? it.result.sold : null;
     case 'actBids': return it.result && it.result.sold > 0 ? it.result.bids : null; case 'year': return yearShow(it) ?? null; case 'area': return it.target?.area ?? null;
     case 'cred': return isHug(it.key) ? 0 : credShort(it.key) ? 1 : null; default: return null;
@@ -948,13 +948,16 @@ const roundsByLead = (ld: number) => {
   if (!v) { v = { h: ld ? hitDocs.value.flatMap((h) => roundsOf(h, undefined, ld)) : hitRounds.value, e: hitDocs.value.flatMap((h) => roundsOf(effOf(h), undefined, ld || 0)) }; leadCache.set(ld, v); }
   return v;
 };
-const recCountByDay = computed(() => {
-  const out = new Map<string, number>();
-  if (!extSettled.value) return out;
-  if (!useHits.value) return out;
+/** 달력 날마다 한 번 — 경쟁↓ 수 + 응찰확률 보정표(그날 전 자료로 맞힌 응찰확률 띠마다 실제로 팔린 비율, 고른 날보다 앞선 날만, 2026-12-11) */
+const CAL_EDGES = [0.01, 0.1, 0.3, 0.6, 1.01];
+const calBin = (p: number) => CAL_EDGES.findIndex((e) => p < e);
+const monthPass = computed(() => {
+  const out = new Map<string, number>(); const bins = CAL_EDGES.map(() => [0, 0]);   // [팔림, 전체]
+  if (!extSettled.value || !useHits.value) return { out, bins };
   const m = calMonth.value; const days = [...new Set(roundsAtE.value.filter((r) => r.date.startsWith(m) && r.round >= 1).map((r) => r.date))];
   for (const d of days) {
     if (d === dayDate.value) { out.set(d, recItems.value.length); continue; }
+    const past = d < dayDate.value;
     /* 고른 날 표와 같은 셈 — 조회기간으로 자르고, 건축물대장 덧붙임도 같이(달력 숫자가 날을 고르면 5 ↔ 7 로 바뀌던 것, 2026-12-04 사용자) */
     const from = (() => { if (!winM.value) return ''; const t = new Date(`${d}T00:00:00`); t.setMonth(t.getMonth() - winM.value); const z = (k: number) => String(k).padStart(2, '0'); return `${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())}`; })();
     const inW = (x: Round) => !from || x.date >= from;
@@ -963,10 +966,18 @@ const recCountByDay = computed(() => {
     const hs = new Map(RS.h.filter((r) => r.date === d).map((r) => [r.key, r]));
     let n = 0;
     RS.e.filter((r) => r.date === d && r.round >= 1).forEach((r) => { const h = hs.get(r.key); if (h && predictRound(mE, r).pSold < REC_P && predictRound(mH, h).expBids < REC_BIDS) n += 1; });
+    if (past) RS.e.filter((r) => r.date === d && (r.result === 'sold' || r.result === 'fail')).forEach((r) => { const b = bins[calBin(predictRound(mE, r).pSold)]; b[1] += 1; if (r.result === 'sold') b[0] += 1; });
     out.set(d, n);
   }
-  return out;
+  return { out, bins };
 });
+const recCountByDay = computed(() => monthPass.value.out);
+/** 최저가로 내면 낙찰확률 = 나 말고 아무도 안 들어올 확률. 응찰확률 띠의 실제 팔린 비율(10건 이상)로 바로잡고, 모자라면 1 − 응찰확률 */
+const minWinOf = (key: string): { p: number; n: number } | null => {
+  const s = sellOf(key); if (!s) return null;
+  const b = monthPass.value.bins[calBin(s.pSold)];
+  return b && b[1] >= 10 ? { p: 1 - b[0] / b[1], n: b[1] } : { p: 1 - s.pSold, n: 0 };
+};
 const goRows = computed(() => {
   const by = new Map<string, { n: number; depts: string[] }>();
   calRowsSel.value.filter((r) => r.d === dayDate.value).forEach((r) => { const g = by.get(r.court) ?? { n: 0, depts: [] }; g.n += r.n; g.depts.push(`${r.dept.replace(/^경매/, '')}(${r.n.toLocaleString('ko-KR')})`); by.set(r.court, g); });
@@ -1182,8 +1193,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       <div class="table-wrap bpt-tbl-wrap">
         <table class="bpt-tbl fixed">
           <!-- 칸 너비 고정 — 동 · 기일을 바꿔도 표가 흔들리지 않게. 칸마다 가장 넓은 내용(검암동 · 11-13 · 17 · 20 에서 잼) + 같은 여백 15px(정렬 머리는 화살표 자리 14px 더), 주소는 남는 폭(2026-11-17 사용자: 간격 균일) -->
-          <colgroup><col style="width: 78px" /><col style="width: 170px" /><col style="width: 53px" /><col style="width: 69px" /><col style="width: 48px" /><col style="width: 65px" /><col style="width: 88px" /><col style="width: 45px" /><col style="width: 92px" /><col style="width: 52px" /><col style="width: 50px" /><col style="width: 94px" /><col style="width: 49px" /><col style="width: 132px" /><col style="width: 104px" /></colgroup>   <!-- 70 · 80% 칸 뺀 뒤 주소 폭을 줄여 다른 칸에 고르게(2026-11-17 사용자) -->
-          <thead><tr><th class="sort" @click="sortBy('key')">사건번호<i :class="['ar', { on: sortKey === 'key' }]">{{ sortKey === 'key' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="hd-addr">주소</th><th class="sort" @click="sortBy('year')">연식<i :class="['ar', { on: sortKey === 'year' }]">{{ sortKey === 'year' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="sort" @click="sortBy('area')">전용<i :class="['ar', { on: sortKey === 'area' }]">{{ sortKey === 'area' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th>엘베</th><th class="r sort" @click="sortBy('views')">조회수<br>조회일<i :class="['ar', { on: sortKey === 'views' }]">{{ sortKey === 'views' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('appr')">감정가<i :class="['ar', { on: sortKey === 'appr' }]">{{ sortKey === 'appr' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="sort" @click="sortBy('round')">차수<i :class="['ar', { on: sortKey === 'round' }]">{{ sortKey === 'round' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('min')">최저가<i :class="['ar', { on: sortKey === 'min' }]">{{ sortKey === 'min' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="sort" @click="sortBy('pSold')">응찰<br>확률<i :class="['ar', { on: sortKey === 'pSold' }]">{{ sortKey === 'pSold' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('bids')">예상<br>응찰<i :class="['ar', { on: sortKey === 'bids' }]">{{ sortKey === 'bids' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" :data-tip="Q_TIP" @click="sortBy('pred')">낙찰확률<br>50%<i :class="['ar', { on: sortKey === 'pred' }]">{{ sortKey === 'pred' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('actBids')">실제<br>응찰<i :class="['ar', { on: sortKey === 'actBids' }]">{{ sortKey === 'actBids' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('sold')">실제<br>낙찰가<i :class="['ar', { on: sortKey === 'sold' }]">{{ sortKey === 'sold' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th>적중</th></tr></thead>
+          <colgroup><col style="width: 78px" /><col style="width: 170px" /><col style="width: 53px" /><col style="width: 69px" /><col style="width: 48px" /><col style="width: 65px" /><col style="width: 88px" /><col style="width: 45px" /><col style="width: 92px" /><col style="width: 52px" /><col style="width: 50px" /><col style="width: 54px" /><col style="width: 94px" /><col style="width: 49px" /><col style="width: 132px" /><col style="width: 104px" /></colgroup>   <!-- 70 · 80% 칸 뺀 뒤 주소 폭을 줄여 다른 칸에 고르게(2026-11-17 사용자) -->
+          <thead><tr><th class="sort" @click="sortBy('key')">사건번호<i :class="['ar', { on: sortKey === 'key' }]">{{ sortKey === 'key' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="hd-addr">주소</th><th class="sort" @click="sortBy('year')">연식<i :class="['ar', { on: sortKey === 'year' }]">{{ sortKey === 'year' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="sort" @click="sortBy('area')">전용<i :class="['ar', { on: sortKey === 'area' }]">{{ sortKey === 'area' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th>엘베</th><th class="r sort" @click="sortBy('views')">조회수<br>조회일<i :class="['ar', { on: sortKey === 'views' }]">{{ sortKey === 'views' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('appr')">감정가<i :class="['ar', { on: sortKey === 'appr' }]">{{ sortKey === 'appr' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="sort" @click="sortBy('round')">차수<i :class="['ar', { on: sortKey === 'round' }]">{{ sortKey === 'round' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('min')">최저가<i :class="['ar', { on: sortKey === 'min' }]">{{ sortKey === 'min' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="sort" @click="sortBy('pSold')">응찰<br>확률<i :class="['ar', { on: sortKey === 'pSold' }]">{{ sortKey === 'pSold' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('bids')">예상<br>응찰<i :class="['ar', { on: sortKey === 'bids' }]">{{ sortKey === 'bids' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" data-tip="최저가로 냈을 때 낙찰확률 — 나 말고 아무도 안 들어올 확률(실제 결과로 바로잡음)" @click="sortBy('minwin')">최저가<br>낙찰<i :class="['ar', { on: sortKey === 'minwin' }]">{{ sortKey === 'minwin' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" :data-tip="Q_TIP" @click="sortBy('pred')">낙찰확률<br>50%<i :class="['ar', { on: sortKey === 'pred' }]">{{ sortKey === 'pred' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('actBids')">실제<br>응찰<i :class="['ar', { on: sortKey === 'actBids' }]">{{ sortKey === 'actBids' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('sold')">실제<br>낙찰가<i :class="['ar', { on: sortKey === 'sold' }]">{{ sortKey === 'sold' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th>적중</th></tr></thead>
           <tbody>
             <tr v-if="!tablePicked" class="bpt-needpick"><td colspan="20">달력에서 법원 · 계를 누르세요</td></tr>
             <tr v-for="it in shownItems" :key="it.key" :class="{ on: pick === it.key, off: !preds.has(it.key) && !sellOf(it.key), rec: isRec(it.key) }" @click="pick = pick === it.key ? '' : it.key">
@@ -1199,6 +1210,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
               <td class="r minb"><span v-if="it.target" class="bpt-nb">{{ won(it.target.min) }}<small v-if="it.target.appr" class="bpt-at bpt-nb">{{ apprPct(it.target.min, it.target.appr) }}</small></span><template v-else>자료 없음</template></td>
               <td>{{ sellOf(it.key) ? pct(sellOf(it.key)!.pSold) : '—' }}</td>
               <td class="r">{{ sellOf(it.key) ? `${sellOf(it.key)!.expBids.toFixed(1)}명` : '—' }}</td>
+              <td class="r minw" :data-tip="minWinOf(it.key) ? (minWinOf(it.key)!.n ? `응찰확률이 비슷했던 지난 ${minWinOf(it.key)!.n.toLocaleString('ko-KR')}건의 실제 유찰 비율` : '바로잡을 지난 결과가 모자라 1 − 응찰확률') : undefined">{{ minWinOf(it.key) ? pct(minWinOf(it.key)!.p) : '—' }}<small v-if="minWinOf(it.key) && !minWinOf(it.key)!.n" class="bpt-at">보정 전</small></td>
               <td v-if="preds.get(it.key)" class="r strong"><span class="bpt-nb">{{ won((preds.get(it.key)!.after ?? preds.get(it.key)!.before).median) }}<small v-if="it.target?.appr" class="bpt-at bpt-nb">{{ apprPct((preds.get(it.key)!.after ?? preds.get(it.key)!.before).median, it.target.appr) }}</small></span></td>
               <td v-else>—</td>
               <td class="r">{{ it.result ? (it.result.sold > 0 ? (it.result.bids ? `${it.result.bids}명` : '모름') : '유찰') : '입찰 전' }}</td>
