@@ -462,6 +462,26 @@ const sellMap = computed(() => {
   if (rm) dayRounds.value.forEach((r) => { const p = predictRound(rm, r); const re = eOf.get(r.key); m.set(r.key, rmE && re ? { ...p, pSold: predictRound(rmE, re).pSold } : p); });
   return m;
 });
+/* 그날 다른 동 사건 — 동을 골라도 마이가 기일 전날 받은 그날 사건 조회수로 응찰확률 · 예상응찰을 낸다(2026-12-11 사용자 '오늘 건 왜 안 나와' — 검암동을 고르면 256건 중 2건만 나왔다).
+   고른 동 사건은 위(sellMap · 건축물대장 덧붙임) 그대로, 나머지는 범위 보기와 같은 셈(덧붙임 없이). 예상 낙찰가 · 경쟁↓ 는 고른 동만 */
+const dayHitDocs = shallowRef<HitDoc[]>([]);
+watch([dayDate, dongFilter], async ([d, dg]) => {
+  if (!d || !String(dg).trim()) { dayHitDocs.value = []; return; }
+  try { const xs = await loadHitsByNext(d); const more = await loadHitsIn([...new Set(xs.map((h) => h.dong).filter((x) => x && x !== String(dg).trim()))]); if (dayDate.value === d) dayHitDocs.value = [...xs, ...more]; } catch { dayHitDocs.value = []; }   /* 그날 사건 + 그 동들의 지난 차트 전부로 배운다(그날 사건만이면 0% 로 쏠렸다) */
+}, { immediate: true });
+const daySellMap = computed(() => {
+  const m = new Map<string, { pSold: number; expBids: number }>(); const day = dayDate.value;
+  if (!day || !dayHitDocs.value.length) return m;
+  const docs = new Map<string, HitDoc>(); [...hitDocs.value, ...dayHitDocs.value].forEach((h) => docs.set(h.tid, h)); const all = [...docs.values()];
+  const up = all.flatMap((h) => roundsOf(h)).filter((r) => r.date === day).map((r) => r.upTo).filter(Boolean).sort().pop();
+  const lead = up ? Math.max(0, Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${up}T00:00:00Z`)) / 864e5) - 1) : 0;
+  const rs = all.flatMap((h) => roundsOf(h, undefined, lead)).filter((r) => inWin(r.date));
+  const rsE = all.flatMap((h) => roundsOf(effOf(h), undefined, lead)).filter((r) => inWin(r.date));
+  const mm = fitRoundModel(rs, day); if (!mm) return m; const mE = fitRoundModel(rsE, day);
+  const eOf = new Map(rsE.filter((r) => r.date === day).map((r) => [r.key, r]));
+  rs.filter((r) => r.date === day).forEach((r) => { const p = predictRound(mm, r); const re = eOf.get(r.key); m.set(r.key, { pSold: mE && re ? predictRound(mE, re).pSold : p.pSold, expBids: p.expBids }); });
+  return m;
+});
 /* ===== 범위 예측용 — 지난 법원 기일목록(그날 전 누적 조회수 → 실제 응찰 · 유찰)으로 응찰을 배운다. 조회기간 안, 고른 날 전만 ===== */
 const histDocs = shallowRef<Awaited<ReturnType<typeof loadDayListsRange>>>([]);
 watch([dayDate, winM], async () => {
@@ -561,7 +581,7 @@ const extFail = ref(false);
 const extSettled = computed(() => !extBusy.value && (extDone.value || extFail.value || !dongFilter.value.trim()));   /* 범위(동 안 고름)는 건축물대장 덧붙임을 안 쓴다 */
 const extMemo = new Map<string, number[]>();
 const loadExt = async () => {
-  if (extBusy.value) return; extBusy.value = true; extMemo.clear(); extDone.value = false; extFail.value = false;
+  if (extBusy.value) return; extBusy.value = true; extMemo.clear(); extDone.value = false; extFail.value = false; let again = false;
   try {
     const dong = dongFilter.value.trim();
     const lots = new Map<string, string>();
@@ -571,10 +591,11 @@ const loadExt = async () => {
       if (!(k in extFacts.value)) { const f = await getBuildingFacts(a); extFacts.value = { ...extFacts.value, [k]: f }; }
       i += 1; if (i % 10 === 0) extMsg.value = `건축물대장 ${i.toLocaleString('ko-KR')} / ${lots.size.toLocaleString('ko-KR')}`;
     }
+    if (dongFilter.value.trim() !== dong) { again = true; return; }   /* 받는 사이 동이 바뀌었으면 새 동으로 다시(아래 finally 뒤) */
     extMemo.clear(); extDone.value = true;
     extMsg.value = `건축물대장 ${lots.size.toLocaleString('ko-KR')}곳`;
   } catch { extMsg.value = '건축물대장을 받지 못함'; extFail.value = true; }
-  finally { extBusy.value = false; }
+  finally { extBusy.value = false; if (again) void loadExt(); }
 };
 /** 아파트 사건 주소 — 세대수는 아파트만(빌라는 한 동 몇 세대라 뜻이 없다, 2026-11-15 사용자). 종별을 모르는 매각 자료 줄은 빌라로 본다 */
 const aptAddrs = computed(() => new Set(hitDocs.value.filter((h) => /아파트/.test(h.kind)).map((h) => h.addr)));
@@ -585,7 +606,9 @@ const extVec = (addr: string, area: number | null, min: number, d: string): numb
   const v = [f ? (f.elevator > 0 ? 1 : 0) : 0, f?.households && aptAddrs.value.has(addr) ? Math.log(1 + f.households) : 0, f ? 0 : 1];
   extMemo.set(key, v); return v;
 };
-watch(() => [hitDocs.value.length, recs.value.length] as const, ([h, r]) => { if (h && r && !extReady.value && !extBusy.value) void loadExt(); });
+/* 동을 바꾸면 건축물대장 덧붙임도 새 동으로 다시 — 범위(인천 전체)에서 검암동으로 오면 대장 없이 맞혀 같은 사건이 1.1명 ↔ 2.0명으로 달랐다(2026-12-11) */
+watch(dongFilter, () => { extDone.value = false; extFail.value = false; extMemo.clear(); });
+watch(() => [hitDocs.value, recs.value.length] as const, ([h, r]) => { if (h.length && r && !extReady.value && !extBusy.value) void loadExt(); });
 const xfRound = (r: Round) => [...extVec(r.addr, r.area, r.min, r.date), Math.log1p(Math.max(0, r.views)) * (r.round >= 2 ? 1 : 0)];   // + 조회수 × 3차 이상(2026-11-19 시험 — 3차부터 조회수가 인원을 더 끈다)
 const pxPrice = (x: { addr: string; area: number | null; min: number; d: string; appr: number }) => [...extVec(x.addr, x.area, x.min, x.d), x.appr > 0 ? Math.log(x.appr / Math.max(15, x.area || 50) / 3.3e6) : 0];   // + 평단 감정가 — 감정평가가 입지 · 상태 · 뷰를 일부 담는다(2026-11-19 시험)
 
@@ -881,7 +904,7 @@ const goRows = computed(() => {
   });
 });
 /** 표의 응찰확률 · 예상응찰 */
-const sellOf = (key: string) => { const s = sellMap.value.get(key); if (s) return s; const p = preds.value.get(key); return p && p.p0 != null ? { pSold: 1 - p.p0, expBids: p.expBids ?? 0 } : null; };
+const sellOf = (key: string) => { const s = sellMap.value.get(key); if (s) return s; const p = preds.value.get(key); return p && p.p0 != null ? { pSold: 1 - p.p0, expBids: p.expBids ?? 0 } : daySellMap.value.get(key) ?? null; };   /* 마지막 — 그날 다른 동 사건(daySellMap) */
 /** 누적이 매각 전날까지 안 닿았으면 — 빨간 '~11.14' */
 const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.value, -1);
 </script>
@@ -1089,7 +1112,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
           <colgroup><col style="width: 78px" /><col style="width: 170px" /><col style="width: 53px" /><col style="width: 69px" /><col style="width: 48px" /><col style="width: 65px" /><col style="width: 88px" /><col style="width: 45px" /><col style="width: 92px" /><col style="width: 52px" /><col style="width: 50px" /><col style="width: 94px" /><col style="width: 49px" /><col style="width: 190px" /><col style="width: 84px" /></colgroup>   <!-- 70 · 80% 칸 뺀 뒤 주소 폭을 줄여 다른 칸에 고르게(2026-11-17 사용자) -->
           <thead><tr><th class="sort" @click="sortBy('key')">사건번호<i :class="['ar', { on: sortKey === 'key' }]">{{ sortKey === 'key' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="hd-addr">주소</th><th class="sort" @click="sortBy('year')">연식<i :class="['ar', { on: sortKey === 'year' }]">{{ sortKey === 'year' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="sort" @click="sortBy('area')">전용<i :class="['ar', { on: sortKey === 'area' }]">{{ sortKey === 'area' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th>엘베</th><th class="r sort" @click="sortBy('views')">조회수<br>조회일<i :class="['ar', { on: sortKey === 'views' }]">{{ sortKey === 'views' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('appr')">감정가<i :class="['ar', { on: sortKey === 'appr' }]">{{ sortKey === 'appr' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="sort" @click="sortBy('round')">차수<i :class="['ar', { on: sortKey === 'round' }]">{{ sortKey === 'round' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('min')">최저가<i :class="['ar', { on: sortKey === 'min' }]">{{ sortKey === 'min' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="sort" @click="sortBy('pSold')">응찰<br>확률<i :class="['ar', { on: sortKey === 'pSold' }]">{{ sortKey === 'pSold' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('bids')">예상<br>응찰<i :class="['ar', { on: sortKey === 'bids' }]">{{ sortKey === 'bids' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" :data-tip="Q_TIP" @click="sortBy('pred')">낙찰확률<br>50%<i :class="['ar', { on: sortKey === 'pred' }]">{{ sortKey === 'pred' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('actBids')">실제<br>응찰<i :class="['ar', { on: sortKey === 'actBids' }]">{{ sortKey === 'actBids' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('sold')">실제<br>낙찰가<i :class="['ar', { on: sortKey === 'sold' }]">{{ sortKey === 'sold' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r">차이</th></tr></thead>
           <tbody>
-            <tr v-for="it in shownItems" :key="it.key" :class="{ on: pick === it.key, off: !preds.has(it.key), rec: isRec(it.key) }" @click="pick = pick === it.key ? '' : it.key">
+            <tr v-for="it in shownItems" :key="it.key" :class="{ on: pick === it.key, off: !preds.has(it.key) && !sellOf(it.key), rec: isRec(it.key) }" @click="pick = pick === it.key ? '' : it.key">
               <td><button type="button" class="bpt-link two" @click.stop="pick = it.key">{{ it.key.slice(0, 4) }}타경<br>{{ it.key.slice(5) }}</button><span v-if="isRec(it.key)" class="bpt-rec under" :data-tip="REC_TIP">경쟁↓</span></td>   <!-- 두 줄 — 타경 밑에 번호(칸을 좁혀 감정가 칸 자리, 2026-11-17 사용자) -->
               <td class="l addr" :data-tip="it.addr ? fullAddr(it.addr) : undefined" data-tip-trunc><button v-if="it.addr" type="button" :class="['bpt-copy', { done: copiedKey === it.key }]" :data-tip="copiedKey === it.key ? '복사됨' : '주소복사'" :aria-label="`${caseLabel(it.key)} 주소 복사`" @click.stop="copyAddr(it)"><svg v-if="copiedKey !== it.key" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg><svg v-else viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg></button><span v-if="it.addr" class="a2"><span class="ln">{{ addrLines(it.addr)[0] }}</span><span v-if="addrLines(it.addr)[1]" class="ln">{{ addrLines(it.addr)[1] }}</span></span><template v-else>—</template></td>
               <td>{{ yearShow(it) ? `${yearShow(it)}` : '—' }}<small v-if="yearShow(it)" class="bpt-at">{{ buildingAgeOf(yearShow(it)!) }}년차</small></td>
