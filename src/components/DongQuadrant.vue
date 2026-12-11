@@ -2,6 +2,7 @@
 // 동 사분면 — 동 하나 = 원 하나. 가로 = 거래건수(활발함), 세로 = 평균 평당가(비쌈, 로그 눈금), 원 크기 = 평균가 또는 거래건수.
 // 구 평균 십자선으로 네 칸(활발 · 비쌈 / 활발 · 저렴 / 한산 · 비쌈 / 한산 · 저렴). 원을 누르면 그 동을 고른다(pick-dong).
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { watchTheme } from '../utils/themeWatch';
 import type { DongTradeDetailRow } from '../services/publicDataApi';
 import { clampCircle, dongQuadrantModel, type QuadDong } from '../services/dongQuadrant';
 
@@ -155,7 +156,9 @@ watch(() => props.rows, () => { resize(); play(); });
 watch(() => props.selected, redraw);
 let ro: ResizeObserver | null = null;
 onMounted(() => { resize(); play(); ro = new ResizeObserver(() => { resize(); place(); redraw(); }); if (cv.value) ro.observe(cv.value); });
-onBeforeUnmount(() => { cancelAnimationFrame(raf); ro?.disconnect(); });
+let stopTheme: (() => void) | null = null;
+onMounted(() => { stopTheme = watchTheme(redraw); });   /* 테마를 바꾸면 차트 색도 다시 */
+onBeforeUnmount(() => { cancelAnimationFrame(raf); ro?.disconnect(); stopTheme?.(); });
 </script>
 
 <template>

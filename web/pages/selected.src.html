@@ -2373,7 +2373,7 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 .rt-card h3 small { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--muted); }
 .rt-know ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; counter-reset: rt; }
 .rt-know ol > li { position: relative; padding-left: 30px; display: grid; gap: 4px; counter-increment: rt; }
-.rt-know ol > li::before { content: counter(rt); position: absolute; left: 0; top: 1px; width: 20px; height: 20px; border-radius: 5px; background: var(--text); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+.rt-know ol > li::before { content: counter(rt); position: absolute; left: 0; top: 1px; width: 20px; height: 20px; border-radius: 5px; background: var(--text); color: var(--surface, #fff); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
 .rt-know ol > li b { font-size: 14px; font-weight: 700; color: var(--text); }
 .rt-know ol > li span { font-size: 13px; line-height: 1.6; color: var(--muted); word-break: keep-all; }
 .rt-not { margin-top: 18px; padding: 14px 16px; border-radius: 8px; background: var(--surface-3); }
@@ -3444,6 +3444,24 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .app-detail .bida-cash .bidc-cashsum:not(#_) { min-height: 38px !important; height: 38px; }
 /* 위 상자 매도가 칸 — 웹 입력칸 공통 16 보다 세게, 옆 상자 금액(19)과 같은 크기(2026-12-12 사용자) */
 .app-detail .bida-eq input.bq-in:not(#_) { font-size: 19px !important; }
+/* 지도 오른쪽 도구 막대 바탕 묶음(로드뷰 · 위성 · 지적도 · 겹침) — 어두운 화면에서 반투명이라 밝은 지도 위에 하늘색으로 떠 글이 안 보였다(2026-12-12 UI 점검). 다른 묶음처럼 불투명 */
+:root[data-theme="dark"] .kt-g.base:not(#_) { background: #1c2740 !important; }
+:root[data-theme="dark"] .kt-g.base:not(#_) button { background: #1c2740 !important; border-top-color: #2a3650 !important; color: #cfd6e2 !important; }
+:root[data-theme="dark"] .kt-g.base:not(#_) button.on { background: #263a66 !important; color: #8fb0ff !important; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .kt-g.base:not(#_) { background: #1c2740 !important; }
+  :root:not([data-theme="light"]) .kt-g.base:not(#_) button { background: #1c2740 !important; border-top-color: #2a3650 !important; color: #cfd6e2 !important; }
+  :root:not([data-theme="light"]) .kt-g.base:not(#_) button.on { background: #263a66 !important; color: #8fb0ff !important; }
+}
+/* 거래분석 왼쪽 판 아래 띠(평 · ㎡ · 초기화 · 조회) — 어두운 화면에서 흰 띠로 남았다(2026-12-12 UI 점검) */
+:root[data-theme="dark"] { --bg-soft2: #1c2538; }
+:root[data-theme="dark"] body.f1-mk #marketContent .adm-bar > .adm-unit:not(#_) { background: #232f47 !important; }
+:root[data-theme="dark"] body.f1-mk #marketContent .adm-bar > .adm-unit > button:not(.on):not(#_) { color: #cfd6e2 !important; }
+:root[data-theme="dark"] body.f1-mk #marketContent .adm-bar > .adm-unit > button.on:not(#_) { background: #3a4a6b !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg-soft2: #1c2538; }
+  :root:not([data-theme="light"]) body.f1-mk #marketContent .adm-bar > .adm-unit:not(#_) { background: #232f47 !important; }
+  :root:not([data-theme="light"]) body.f1-mk #marketContent .adm-bar > .adm-unit > button:not(.on):not(#_) { color: #cfd6e2 !important; }
+  :root:not([data-theme="light"]) body.f1-mk #marketContent .adm-bar > .adm-unit > button.on:not(#_) { background: #3a4a6b !important; } }
 /* 위 상자 A − B − C = 입찰가 — 어두운 화면(2026-12-12) */
 :root[data-theme="dark"] .app-detail .bida-eq .bq-bx { background: var(--bg-card) !important; border-color: var(--app-line) !important; }
 :root[data-theme="dark"] .app-detail .bida-eq .bq-bx.bid { background: rgba(91, 140, 255, .1) !important; border-color: rgba(91, 140, 255, .3) !important; }
@@ -4589,7 +4607,7 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   body.f1-mk #marketContent .adm-bar .adm-rng input.adm-rin::placeholder { color: #c0c6d0; } body.f1-mk #marketContent .adm-bar .adm-rng input.adm-rin:focus { outline: none; border-color: #2b6df3; }
   body.f1-mk #marketContent .adm-bar .adm-rng :is(em, i) { font-style: normal; color: #9aa3b2; } body.f1-mk #marketContent .adm-bar .adm-rng span { font-weight: 700; padding-left: 2px; }
   /* 아래 줄 — 회색 띠(::after)가 같은 줄에 깔리고 그 위에 평 · ㎡(왼쪽) · 초기화 · 조회(오른쪽 끝) */
-  body.f1-mk #marketContent .adm-bar.adm-bar::after { content: "" !important; display: block !important; grid-row: 4; grid-column: 1 / -1; height: 53px; margin: 0 -9px !important; position: static !important; box-sizing: border-box; background: #f6f8fb !important; border-top: 1px solid #e3e8f0; border-radius: 0 0 11px 11px; width: auto !important; min-width: 0; max-width: none !important; inset: auto !important; transform: none !important; }
+  body.f1-mk #marketContent .adm-bar.adm-bar::after { content: "" !important; display: block !important; grid-row: 4; grid-column: 1 / -1; height: 53px; margin: 0 -9px !important; position: static !important; box-sizing: border-box; background: var(--bg-soft2, #f6f8fb) !important; border-top: 1px solid var(--line, #e3e8f0); border-radius: 0 0 11px 11px; width: auto !important; min-width: 0; max-width: none !important; inset: auto !important; transform: none !important; }
   body.f1-mk #marketContent .adm-bar > :is(.adm-unit, .adm-reset, .adm-load) { grid-row: 4; align-self: center; position: relative; z-index: 1; margin: 0 !important; }
   body.f1-mk #marketContent .adm-bar > .adm-unit { grid-column: 1 / span 3 !important; justify-self: start; width: 129px !important; margin-left: 1px !important; display: grid !important; grid-template-columns: 1fr 1fr; gap: 2px; padding: 2px; height: 36px; box-sizing: border-box; border: 0; border-radius: 7px; background: #e7ebf1; }
   body.f1-mk #marketContent .adm-bar > .adm-unit > button { height: 100%; min-width: 0; padding: 0 5px; border: 0; border-radius: 6px; background: transparent; box-shadow: none; font: inherit; font-size: 13px; font-weight: 400; color: #374151; cursor: pointer; }

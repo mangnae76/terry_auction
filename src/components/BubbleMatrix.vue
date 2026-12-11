@@ -2,6 +2,7 @@
 // 동 × 구간 버블 판 — 상세분포의 표를 원으로. 원 크기 = 그 칸 거래건수, 원 색 = 그 칸의 평균 평당가.
 // 구간(가격대 · 면적 · 연식 · 층)을 바꾸면 앞 원은 제자리에서 오그라들고 새 원이 칸마다 물결처럼 튀어나온다.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { watchTheme } from '../utils/themeWatch';
 import type { DongTradeDetailRow } from '../services/publicDataApi';
 
 type Bucket = { label: string; test: (r: DongTradeDetailRow) => boolean };
@@ -135,7 +136,9 @@ onMounted(() => {
   ro = new ResizeObserver(() => { resize(); redraw(); });
   if (cv.value) ro.observe(cv.value);
 });
-onBeforeUnmount(() => { cancelAnimationFrame(raf); ro?.disconnect(); });
+let stopTheme: (() => void) | null = null;
+onMounted(() => { stopTheme = watchTheme(redraw); });   /* 테마를 바꾸면 차트 색도 다시 */
+onBeforeUnmount(() => { cancelAnimationFrame(raf); ro?.disconnect(); stopTheme?.(); });
 </script>
 
 <template>

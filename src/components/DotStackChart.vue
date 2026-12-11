@@ -3,6 +3,7 @@
 // 기준(면적 · 금액 · 연식 · 층)을 바꾸면 같은 점들이 날아가 새 구간으로 다시 쌓인다.
 // 칸 위에는 건수와 그 칸의 중간값. 점 색은 계약연도 · 연식 · 층 · 금액 중에서 고른다.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { watchTheme } from '../utils/themeWatch';
 import type { DongTradeDetailRow } from '../services/publicDataApi';
 import { CHART_ICONS } from '../services/chartIcons';
 
@@ -190,7 +191,9 @@ onMounted(() => {
   ro = new ResizeObserver(() => { resize(); layout(false); });
   if (cv.value) ro.observe(cv.value);
 });
-onBeforeUnmount(() => { cancelAnimationFrame(raf); ro?.disconnect(); });
+let stopTheme: (() => void) | null = null;
+onMounted(() => { stopTheme = watchTheme(redraw); });   /* 테마를 바꾸면 차트 색도 다시 */
+onBeforeUnmount(() => { cancelAnimationFrame(raf); ro?.disconnect(); stopTheme?.(); });
 </script>
 
 <template>

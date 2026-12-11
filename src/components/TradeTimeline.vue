@@ -2,6 +2,7 @@
 // 거래 타임라인 — 점 하나 = 거래 한 건(가로 계약일 · 세로 금액), 검은 선 = 월별 중간값, 바닥 막대 = 월별 거래량.
 // 열면 왼쪽 달부터 재생되고, 끝나면 가운데에 '다시 재생'. 달을 누르면 그 달을 고른다(v-model, 'YYYY.MM') — 아래 목록이 그 달로 좁혀진다.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { watchTheme } from '../utils/themeWatch';
 import type { DongTradeDetailRow } from '../services/publicDataApi';
 import { CHART_ICONS } from '../services/chartIcons';
 
@@ -173,7 +174,9 @@ watch(() => props.rows, () => { resize(); replay(); });
 watch(() => props.modelValue, redraw);
 let ro: ResizeObserver | null = null;
 onMounted(() => { resize(); replay(); ro = new ResizeObserver(() => { resize(); redraw(); }); if (cv.value) ro.observe(cv.value); });
-onBeforeUnmount(() => { cancelAnimationFrame(raf); ro?.disconnect(); });
+let stopTheme: (() => void) | null = null;
+onMounted(() => { stopTheme = watchTheme(redraw); });   /* 테마를 바꾸면 차트 색도 다시 */
+onBeforeUnmount(() => { cancelAnimationFrame(raf); ro?.disconnect(); stopTheme?.(); });
 </script>
 
 <template>
