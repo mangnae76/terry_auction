@@ -120,9 +120,12 @@ watch(dayDate, () => { void loadDb(); }, { immediate: true });
 /** 기일 목록 한 줄의 그날 현황 — 매각 · 유찰(다음 기일로 넘어감) · 입찰 전 · 그 밖(취하 · 변경 …) */
 function statOfRow(r: DayListRow & { date?: string }): string {
   const s = String(r.status || '');
+  /* 탱크 현황 이름 그대로 — 신건 · 유찰 · 변경 · 취하 · 기각 · 미진행 · 매각('입찰 전' 대신, 2026-12-11 사용자) */
   if (s.includes('매각')) return '매각';
-  if (s.includes('유찰')) return r.date && dayDate.value && r.date > dayDate.value ? '유찰' : dayDate.value >= todayIso() ? '입찰 전' : '유찰';
-  if (s.includes('신건')) return dayDate.value >= todayIso() ? '입찰 전' : '유찰';
+  if (/변경/.test(s)) return '변경'; if (/취하/.test(s)) return '취하'; if (/기각/.test(s)) return '기각'; if (/정지|미진행|연기|불허/.test(s)) return '미진행';
+  const upcoming = dayDate.value >= todayIso();
+  if (s.includes('유찰')) return upcoming || (r.date && dayDate.value && r.date > dayDate.value) ? '유찰' : '미진행';   /* 지난 날 — 다음 기일로 넘어갔으면 유찰, 아니면 미진행 */
+  if (s.includes('신건')) return upcoming ? '신건' : r.date && dayDate.value && r.date > dayDate.value ? '유찰' : '미진행';
   return s.replace(/\s.*$/, '') || '기타';
 }
 
@@ -703,6 +706,9 @@ const regAllOn = computed(() => regOkList.value.length > 0 && regOkList.value.ev
 const regToggleAll = () => { calRegions.value = regAllOn.value ? [] : [...regOkList.value]; };
 const regLabel = computed(() => (regAllOn.value || !regSel.value.length ? '전체' : regSel.value.length <= 3 ? regSel.value.join(' · ') : `${regSel.value.length}개 지역`));
 const regOpen = ref(false);
+/** 달력 유형 — 고르고 [검색]을 눌러야 달력 숫자 · 표가 바뀐다(조회가 의도, 2026-12-11 사용자 '탱크처럼') */
+const calKindDraft = ref(''); const calKind = ref('');
+const calSearch = () => { calKind.value = calKindDraft.value; fKind.value = calKindDraft.value; };
 const regLimited = computed(() => regSel.value.length > 0 && !regAllOn.value);
 const regOkCourt = (court: string) => !court || (regLimited.value ? regSel.value.includes(regionOf(court)) : regHas.value.has(regionOf(court)));
 watch(calRegions, () => { void loadDb(); }, { deep: true });
@@ -734,9 +740,14 @@ const calWeeks = computed(() => {
     const calLines = (calRowsSel.value.filter((r) => r.d === d)).map((r) => ({ k: dkOf(r), court: r.court, label: `${r.court.replace('-', ' ')} ${r.dept.replace(/^경매/, '')}`, n: r.n, dong: docOf.has(dkOf(r)) ? dongIn(docOf.get(dkOf(r))!) : null }));
     const cn = new Map<string, number>(); calLines.forEach((x) => cn.set(x.court, (cn.get(x.court) ?? 0) + x.n));
     calLines.sort((a, b) => (cn.get(b.court)! - cn.get(a.court)!) || a.court.localeCompare(b.court) || (parseInt(a.label.split(' ').pop()!, 10) || 0) - (parseInt(b.label.split(' ').pop()!, 10) || 0));
-    const lines = calLines.length ? calLines : use.map((x) => ({ k: x.dept ? dkOf(x) : '', court: x.court, label: x.dept ? `${x.court.replace('-', ' ')} ${x.dept.replace(/^경매/, '')}` : 'CSV', n: x.rows.length, dong: dongIn(x) }));
+    const lines0 = calLines.length ? calLines : use.map((x) => ({ k: x.dept ? dkOf(x) : '', court: x.court, label: x.dept ? `${x.court.replace('-', ' ')} ${x.dept.replace(/^경매/, '')}` : 'CSV', n: x.rows.length, dong: dongIn(x) }));
+    /* 유형 검색(달력 위 유형 + 검색) — 그 유형 물건 수만(탱크 달력처럼). 마이 달력 숫자엔 유형이 없어 그날 기일목록(사건)을 받은 계만 셀 수 있다 */
+    const kq = calKind.value;
+    const lines = !kq ? lines0 : use.filter((x) => x.dept && regOkCourt(x.court || '')).map((x) => ({ k: dkOf(x), court: x.court, label: `${x.court.replace('-', ' ')} ${x.dept.replace(/^경매/, '')}`, n: x.rows.filter((r) => kindGrp(String(r.kind ?? '')) === kq).length, dong: null as number | null })).filter((x) => x.n > 0)
+      .sort((a, b) => a.court.localeCompare(b.court) || (parseInt(a.label.split(' ').pop()!, 10) || 0) - (parseInt(b.label.split(' ').pop()!, 10) || 0));
+    const noList = !!kq && !use.some((x) => x.dept);   /* 유형으로 셀 사건 목록이 아직 없는 날 */
     const courts = [...new Set(use.map((x) => x.court).filter(Boolean))];   // 날짜 옆 이름 — 한 법원이면 '인천-본원 375', 여럿이면 '총 375'
-    return { d, day, court: courts.length === 1 ? courts[0] : '총', total: use.reduce((s, x) => s + x.rows.length, 0), lines, dongN: dongN.get(d) ?? 0, today: d === today, top: topOf(d), all: allOf(d), busy: busyDays.has(d), rec: recCountByDay.value.get(d) ?? 0 };
+    return { d, day, court: courts.length === 1 ? courts[0] : '총', total: use.reduce((s, x) => s + x.rows.length, 0), lines, dongN: dongN.get(d) ?? 0, today: d === today, top: topOf(d), all: kq ? lines.reduce((t, x) => t + x.n, 0) : allOf(d), noList, busy: busyDays.has(d), rec: recCountByDay.value.get(d) ?? 0 };
   };
   const weeks: Array<Array<ReturnType<typeof cellOf> | null>> = []; let wk: Array<ReturnType<typeof cellOf> | null> = [];
   for (let day = 1; day <= last; day += 1) {
@@ -772,7 +783,7 @@ const dkOf = (d: { court?: string; dept?: string }) => `${d.court || ''}|${Strin
 const deptOf = (key: string) => { const d = dayDepts.value.find((x) => x.keys.includes(key)); return d ? dkOf(d) : ''; };
 const dbByKey = computed(() => new Map(dbRows.value.map((d) => [d.key, d])));
 /** 그날 현황 — 기일 목록에서 온 줄은 법원 쪽 셈(statOfRow)과 같은 기준(변경 · 취하도) */
-const statOf = (it: Item) => { if (it.src === '기일 목록') { const d = dbByKey.value.get(it.key); if (d) return statOfRow(d); } return it.result ? (it.result.sold > 0 ? '매각' : '유찰') : '입찰 전'; };
+const statOf = (it: Item) => { const d = dbByKey.value.get(it.key); if (d) return statOfRow(d); if (it.result) return it.result.sold > 0 ? '매각' : '유찰'; return dayDate.value >= todayIso() ? (it.target && it.target.round > 0 ? '유찰' : '신건') : '미진행'; };   /* 기일목록 줄이 있으면 늘 그 현황(조회수 차트 줄도) — 계 쪽 수와 맞게 */
 const kindOf = (it: Item) => kindGrp(dayRounds.value.find((x) => x.key === it.key)?.kind || dayMap.value.get(it.key)?.kind || '');
 const KIND5 = KIND_GRP;
 const daySum = computed(() => {
@@ -792,7 +803,7 @@ const daySum = computed(() => {
   const mRound = cnt(roundOf, base.filter((it) => (!fStat.value || statOf(it) === fStat.value) && (!fKind.value || kindOf(it) === fKind.value) && okC(it)));
   const mCred = cnt(credOfIt, base.filter((it) => (!fStat.value || statOf(it) === fStat.value) && (!fKind.value || kindOf(it) === fKind.value) && okR(it)));
   const ROUND_ORDER = ['신건', '2차', '3차', '4차', '5차', '6차', '7차', '모름']; const CRED_ORDER = ['허그', '그 밖', '모름'];
-  const STAT_ORDER = ['유찰', '매각', '입찰 전'];
+  const STAT_ORDER = ['신건', '유찰', '변경', '취하', '기각', '미진행', '매각'];
   const inDept = base.length;
   const statAll = base.filter((it) => !fKind.value || kindOf(it) === fKind.value).length; const kindAll = base.filter((it) => !fStat.value || statOf(it) === fStat.value).length;
   const dongN = items.value.filter((it) => !fDept.value || deptOf(it.key) === fDept.value).length;
@@ -800,7 +811,7 @@ const daySum = computed(() => {
     total: dayDepts.value.reduce((s, d) => s + d.n, 0), dongN, statAll, kindAll, scopeN: fDept.value ? dayDepts.value.find((d) => dkOf(d) === fDept.value)?.n ?? 0 : dayDepts.value.reduce((s, d) => s + d.n, 0), inDept,
     courts: [...courts.entries()].map(([c, ds]) => ({ c, n: ds.reduce((s, d) => s + d.n, 0) })),
     depts: dayDepts.value.map((d) => ({ k: dkOf(d), label: `${(d.court || '').replace('-', ' ')} ${d.dept}`.trim(), mine: mDept[dkOf(d)] ?? 0, all: d.n })),
-    stats: [...new Set([...STAT_ORDER.filter((s) => mStat[s] || stats[s]), ...Object.keys(stats)])].map((k) => ({ k, mine: mStat[k] ?? 0, all: stats[k] ?? 0 })),
+    stats: [...new Set([...STAT_ORDER, ...Object.keys(stats)])]   /* 일곱 현황은 0건이어도 늘 보인다(2026-12-11 사용자) */.map((k) => ({ k, mine: mStat[k] ?? 0, all: stats[k] ?? 0 })),
     kinds: KIND5.map((k) => ({ k, mine: mKind[k] ?? 0, all: kinds[k] ?? 0 })),   // 탱크옥션 기일별물건과 같은 다섯 종류만
     rounds: ROUND_ORDER.filter((k) => mRound[k]).map((k) => ({ k, mine: mRound[k] })), creds: CRED_ORDER.filter((k) => mCred[k]).map((k) => ({ k, mine: mCred[k] })),
     dong: dongFilter.value.trim() || '전체', mineN: items.value.length,
@@ -948,7 +959,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
             <label><input type="checkbox" :checked="regAllOn" @change="regToggleAll" /> 전체</label>
             <label v-for="r in allRegions" :key="r" :class="{ off: !regHas.has(r) }"><input v-model="calRegions" type="checkbox" :value="r" :disabled="!regHas.has(r)" /> {{ r }}</label>
           </div></span>
-        <select v-model="fKind" class="bpt-cal-kind" aria-label="유형"><option value="">유형 전체</option><option v-for="k in KIND_GRP" :key="k" :value="k">{{ k }}</option></select>
+        <select v-model="calKindDraft" class="bpt-cal-kind" aria-label="유형"><option value="">유형 전체</option><option v-for="k in KIND_GRP" :key="k" :value="k">{{ k }}</option></select><button type="button" class="bpt-cal-go" @click="calSearch">검색</button>
         <span class="bpt-cal-nav"><button type="button" aria-label="이전 달" @click="calStep(-1)">‹</button><b>{{ Number(calMonth.slice(0, 4)) }}년 {{ Number(calMonth.slice(5)) }}월</b><button type="button" aria-label="다음 달" @click="calStep(1)">›</button></span>
       </header>
       <div class="bpt-in">
@@ -996,7 +1007,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
               <span v-for="(c, ci) in wk" :key="`${wi}-${ci}`" class="cell-wrap">
                 <button v-if="c" type="button" :class="['cell', { on: c.d === dayDate, today: c.today, has: c.lines.length || c.dongN || c.top, busy: c.busy }]" @click="dayDate = c.d; fDept = ''">
                   <span class="dn"><b class="dd">{{ c.day }}</b><small v-if="c.all" :class="['all', { busy: c.busy }]">합계 {{ c.all.toLocaleString('ko-KR') }}</small><b v-if="c.rec" class="recchip">경쟁↓ {{ c.rec }}</b></span>
-<template v-if="c.lines.length"><span v-for="x in c.lines" :key="x.k || x.label" :class="['ln', 'pk', { on: c.d === dayDate && !!x.k && fDept === x.k }]" @click.stop="pickDept(c.d, x.k)">{{ x.label }} {{ x.n.toLocaleString('ko-KR') }}<i v-if="calDong && x.dong != null">({{ x.dong }})</i></span></template>
+<span v-if="c.noList" class="ln nolist">목록 전</span><template v-if="c.lines.length"><span v-for="x in c.lines" :key="x.k || x.label" :class="['ln', 'pk', { on: c.d === dayDate && !!x.k && fDept === x.k }]" @click.stop="pickDept(c.d, x.k)">{{ x.label }} {{ x.n.toLocaleString('ko-KR') }}<i v-if="calDong && x.dong != null">({{ x.dong }})</i></span></template>
                   <span v-if="!c.lines.length && c.dongN" class="ln dg">{{ calDong || '동' }} {{ c.dongN }}</span>
                 </button>
               </span>
@@ -1309,6 +1320,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-cal-reg { margin-left: auto; position: relative; }
 .bpt-cal-kind { height: 26px; padding: 0 6px; border: 1px solid #d5dbe5; border-radius: 6px; background: #fff; color: #213366; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .bpt-head .bpt-cal-nav { margin-left: 6px; }
+.bpt-cal-go { height: 26px; padding: 0 12px; border: 0; border-radius: 6px; background: #2b6df3; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.bpt-cal-grid .cell .ln.nolist { color: #9ca3af; }
 .bpt-cal-regbtn { height: 26px; padding: 0 10px; border: 1px solid #d5dbe5; border-radius: 6px; background: #fff; color: #213366; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .bpt-cal-regmenu { position: absolute; right: 0; top: 30px; z-index: 20; min-width: 150px; padding: 6px 4px; background: #fff; border: 1px solid #d5dbe5; border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); display: flex; flex-direction: column; }
 .bpt-cal-regmenu label { display: flex; align-items: center; gap: 6px; padding: 5px 8px; font-size: 13px; color: #374151; cursor: pointer; border-radius: 6px; }
