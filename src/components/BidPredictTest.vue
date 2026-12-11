@@ -1036,7 +1036,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       <!-- 보통 표(2026-12-11 사용자 '표처럼 제대로') — 사건마다 한 줄, 법원 · 건수 · 유형은 세로로 합친 칸, 계는 한 줄에 하나씩 -->
       <div class="bpt-tbl-wrap bpt-gowrap">
         <table class="bpt-tbl bpt-gotbl2">
-          <thead><tr><th>법원</th><th>건수 · 유형</th><th>사건번호</th><th>유형</th><th class="l">건물</th><th>차수</th><th>응찰확률 · 예상응찰</th><th class="r">낙찰 50%</th><th>실제 응찰 · 낙찰가 · 낙찰률</th><th>채권자</th></tr></thead>
+          <thead><tr><th>법원</th><th>건수 · 유형</th><th>사건번호</th><th>유형</th><th class="l">건물</th><th>차수</th><th>응찰확률 · 예상응찰</th><th class="r">낙찰확률 50%</th><th>실제 응찰 · 낙찰가 · 낙찰률</th><th>채권자</th></tr></thead>
           <tbody v-for="(g, i) in goRows" :key="g.court" :class="{ first: i === 0 }">
             <tr v-for="(r, j) in (g.recs.length ? g.recs : [null])" :key="r ? r.key : 'none'" :class="{ on: !!r && pick === r.key }">
               <template v-if="j === 0">
