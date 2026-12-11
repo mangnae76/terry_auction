@@ -15,7 +15,7 @@ import { lookupAddress } from '../services/addressLookup';
 import type { BuildingFacts } from '../services/publicDataApi';
 import { buildingAgeOf } from '../utils/buildingAge';
 import { addressWithName, buildingNameOf } from '../utils/addressName';
-import { loadAgentDatasetCachedMeta, loadCal as loadCalNums, loadDayLists, loadDayListsRange, loadHits, loadHitsIn, loadHitsByNext, watchAgentStatus, type AgentStatus, type CalRow, type DayListRow, type HitDoc } from '../services/agentRemote';
+import { loadAgentDatasetCachedMeta, loadCal as loadCalNums, loadDayLists, loadDayListsRange, loadHits, loadHitsIn, loadHitsByNext, loadHitsByKeys, watchAgentStatus, type AgentStatus, type CalRow, type DayListRow, type HitDoc } from '../services/agentRemote';
 import { withConfirmedPlan } from '../services/confirmedPlan';
 import { breakEvenBidOf } from '../services/profitMath';
 import { resolveRegionFromAddress } from '../services/regionResolver';
@@ -156,7 +156,7 @@ const loadHitDocs = async () => {
   if (!/(동|가|읍|면|리)$/.test(dong) && !region) {
     /* 지역 없음 — 그날 조회수를 받은 사건 + 그 동들의 지난 차트 전부(마이가 기일 전날 법원 단위로 받은 것, 2026-12-11) */
     if (!dayDate.value) { hitDocs.value = []; hitInfo.value = ''; hitRange.value = ''; return; }
-    try { const d0 = dayDate.value; const day = await loadHitsByNext(d0); const more = await loadHitsIn([...new Set(day.map((h) => h.dong).filter(Boolean))]);
+    try { const d0 = dayDate.value; const byNext = await loadHitsByNext(d0); const have = new Set(byNext.map((h) => h.key)); const miss = dayDepts.value.flatMap((d) => d.keys).filter((k) => !have.has(k)); const day = miss.length ? [...byNext, ...await loadHitsByKeys(miss)] : byNext;   /* 결과가 들어와 next 가 바뀐 그날 사건도(2026-12-11) */ const more = await loadHitsIn([...new Set(day.map((h) => h.dong).filter(Boolean))]);
       const m = new Map<string, HitDoc>(); [...more, ...day].forEach((h) => m.set(h.tid, h)); if (d0 === dayDate.value) hitDocs.value = await withJibun([...m.values()]);
     } catch { hitDocs.value = []; }
     hitInfo.value = ''; hitRange.value = ''; return;
@@ -447,6 +447,7 @@ const inRegion = (addr: string) => {
 /* 조회수 차트 불러오기 — 동이면 그 동, 범위면 범위 동들 + 그날 사건(selSgg · inRegion 뒤에 둬야 한다) */
 watch([dongFilter, selSgg, selSido], () => { void loadHitDocs(); }, { immediate: true });
 watch(dayDate, () => { if (!dongFilter.value.trim()) void loadHitDocs(); });
+watch(() => dayDepts.value.map((d) => d.keys.length).join(','), () => { if (!dongFilter.value.trim() && dayDate.value) void loadHitDocs(); });   /* 기일목록이 늦게 오면 그 사건 차트도 다시 */
 /** 표에 올릴 줄 — 처음은 보고 있는 동(예측 있음), '모든동'이면 그날 기일 목록 전부(그 동 밖은 예측 칸 —) */
 const fDong = ref(dongFilter.value.trim());   // '' = 모든동
 watch(dongFilter, (v) => { fDong.value = v.trim(); });
@@ -1105,7 +1106,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
               <span v-for="(c, ci) in wk" :key="`${wi}-${ci}`" class="cell-wrap">
                 <button v-if="c" type="button" :class="['cell', { on: c.d === dayDate, today: c.today, has: c.lines.length || c.dongN || c.top, busy: c.busy }]" @click="dayDate = c.d; fDept = ''; toGo()">
                   <span class="dn"><b class="dd">{{ c.day }}</b><small v-if="c.all" :class="['all', { busy: c.busy }]">합계 {{ c.all.toLocaleString('ko-KR') }}</small></span>
-<span v-if="c.noList" class="ln nolist">목록 전</span><template v-if="c.lines.length"><template v-for="x in c.lines" :key="x.k || x.label"><span :class="['ln', 'pk', { on: c.d === dayDate && !!x.k && fDept === x.k }]" @click.stop="pickDept(c.d, x.k)">{{ x.label }} ({{ x.n.toLocaleString('ko-KR') }})<i v-if="calDong && x.dong != null">({{ x.dong }})</i><b v-if="x.lrec" class="recchip lrc" :data-tip="REC_TIP">경쟁↓ {{ x.lrec }}</b></span><span v-if="x.rank" class="ln rkl"><b :class="['rk', { one: x.rank === 1 }]">{{ x.rank }}순위</b><b v-if="x.chit != null" class="recchip hitchip">적중 {{ x.chit }}%</b></span></template></template>
+<span v-if="c.noList" class="ln nolist">목록 전</span><template v-if="c.lines.length"><template v-for="x in c.lines" :key="x.k || x.label"><span :class="['ln', 'pk', { on: c.d === dayDate && !!x.k && fDept === x.k }]" @click.stop="pickDept(c.d, x.k)">{{ x.label }} ({{ x.n.toLocaleString('ko-KR') }})<i v-if="calDong && x.dong != null">({{ x.dong }})</i><b v-if="x.rank" :class="['rk', 'lrk', { one: x.rank === 1 }]">{{ x.rank }}순위</b><b v-if="x.lrec" class="recchip lrc" :data-tip="REC_TIP">경쟁↓ {{ x.lrec }}</b><b v-if="x.chit != null" class="recchip hitchip lrc">적중 {{ x.chit }}%</b></span>   <!-- 계 줄 오른쪽에 순위 → 경쟁↓ → 적중(2026-12-11 사용자), 좁으면 다음 줄로 이어짐 --></template></template>
                   <span v-if="!c.lines.length && c.dongN" class="ln dg">{{ calDong || '동' }} {{ c.dongN }}</span>
                 </button>
               </span>
@@ -1496,7 +1497,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .hitc .hp { display: inline-block; width: 52px; text-align: right; font-size: 12px; color: #111827; font-variant-numeric: tabular-nums; }
 .bpt-hitsum { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 12px; border-radius: 8px; background: #f6f8fb; font-size: 13px; color: #111827; } .bpt-hitsum .k { color: #6b7280; } .bpt-hitsum b { font-weight: 700; }
 .bpt-cal-grid .cell .recchip.hitchip { background: #e8f7ee; color: #15803d; margin-left: 4px; }
-.bpt-cal-grid .cell .ln.pk .recchip.lrc { margin-left: 4px; font-size: 11px; padding: 0 4px; vertical-align: 1px; } .bpt-cal-grid .cell .ln.pk:has(.lrc) { white-space: normal; overflow: visible; text-overflow: clip; } .bpt-cal-grid .cell .ln.pk .recchip.lrc { display: inline-block; white-space: nowrap; }   /* 칸이 좁으면 칩만 다음 줄로(잘리지 않게) */   /* 계 줄 옆 경쟁↓ 수(2026-12-11 사용자) */
+.bpt-cal-grid .cell .ln.pk .rk.lrk { display: inline-block; margin-left: 4px; font-size: 11px; padding: 0 4px; vertical-align: 1px; white-space: nowrap; }
+.bpt-cal-grid .cell .ln.pk .recchip.lrc { margin-left: 4px; font-size: 11px; padding: 0 4px; vertical-align: 1px; } .bpt-cal-grid .cell .ln.pk:has(.lrc, .lrk) { white-space: normal; overflow: visible; text-overflow: clip; } .bpt-cal-grid .cell .ln.pk .recchip.lrc { display: inline-block; white-space: nowrap; }   /* 칸이 좁으면 칩만 다음 줄로(잘리지 않게) */   /* 계 줄 옆 경쟁↓ 수(2026-12-11 사용자) */
 .bpt-cal-grid .cell .ln.rkl { display: flex; gap: 4px; align-items: center; margin: -1px 0 2px; } .bpt-cal-grid .cell .ln.rkl .recchip { margin-left: 0; }
 .bpt-cal-grid .cell .rk { display: inline-block; padding: 0 5px; border-radius: 4px; background: #eef2f7; color: #374151; font-size: 12px; font-weight: 700; line-height: 17px; } .bpt-cal-grid .cell .rk.one { background: #e8f0ff; color: #1f5fe0; }   /* 1 · 2순위 칩 — 그 법원 첫 계 줄 아래(2026-12-11 사용자) */
 .bpt-ttl-ic { vertical-align: -2px; margin-right: 8px; }

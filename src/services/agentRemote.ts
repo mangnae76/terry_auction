@@ -481,6 +481,18 @@ export const loadHitsByNext = async (day: string): Promise<HitDoc[]> => {
   if (await viaSb()) return hitDocsOf((await sbMaiList('saleData/dayList/hits/', (q) => q.eq('data->>next', day))).map(asDoc));
   return hitDocsOf((await getDocs(query(collection(db(), 'saleData', 'dayList', 'hits'), where('next', '==', day)))).docs);
 };
+/** 사건번호(key)로 — 기일 결과가 들어오면 next 가 다음 기일로 바뀌어 loadHitsByNext 로는 그날 사건이 빠진다(2026-12-11) */
+export const loadHitsByKeys = async (keys: string[]): Promise<HitDoc[]> => {
+  const ks = [...new Set(keys.filter(Boolean))]; if (!ks.length) return [];
+  if (await viaSb()) {
+    const out: Array<{ path: string; data: Record<string, unknown> }> = [];
+    for (let i = 0; i < ks.length; i += 80) out.push(...await sbMaiList('saleData/dayList/hits/', (q) => q.in('data->>key', ks.slice(i, i + 80))));
+    return hitDocsOf(out.map(asDoc));
+  }
+  const snaps = [];
+  for (let i = 0; i < ks.length; i += 30) snaps.push(...(await getDocs(query(collection(db(), 'saleData', 'dayList', 'hits'), where('key', 'in', ks.slice(i, i + 30))))).docs);
+  return hitDocsOf(snaps);
+};
 export const loadHits = async (dong: string): Promise<HitDoc[]> => {
   const docs = (await viaSb()) ? (await sbMaiList('saleData/dayList/hits/', (q) => q.eq('data->>dong', dong))).map(asDoc)
     : (await getDocs(query(collection(db(), 'saleData', 'dayList', 'hits'), where('dong', '==', dong)))).docs;
