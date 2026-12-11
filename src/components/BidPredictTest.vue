@@ -566,6 +566,34 @@ const qOf = (it: Item, q: number) => {
   const tk = takeoverOf(it.key)?.amt ?? 0;   // 인수 보증금만큼 낮춘다
   return Math.max(t.min, Math.min(d.q(q), cap) - tk);
 };
+/** 예측 적중(2026-12-11 사용자 시안) — 낙찰: 실질 낙찰가가 낙찰확률 30~70% 금액 사이면 적중, 위면 높음 · 아래면 낮음(옆 % = 50% 금액과 차이). 유찰: 응찰확률 50% 아래로 봤으면 유찰 맞음 */
+type Hit = { cls: 'hit' | 'hi' | 'lo' | 'fok' | 'fmiss'; label: string; pct: number | null };
+const hitOf = (it: Item): Hit | null => {
+  if (it.result && it.result.sold > 0 && it.target && preds.value.get(it.key)) {
+    const v = realOf(it); const lo = qOf(it, 0.3); const hi = qOf(it, 0.7); const mid = qOf(it, 0.5);
+    return { cls: v > hi ? 'hi' : v < lo ? 'lo' : 'hit', label: v > hi ? '높음' : v < lo ? '낮음' : '적중', pct: mid > 0 ? v / mid - 1 : null };
+  }
+  if (it.result && it.result.sold === 0) { const s = sellOf(it.key); if (s) return s.pSold < 0.5 ? { cls: 'fok', label: '유찰 맞음', pct: null } : { cls: 'fmiss', label: '빗나감', pct: null }; }
+  return null;
+};
+/** 그날 성적 한 줄 — 지난 기일 · 결과가 들어온 사건만 */
+const daySum2 = computed(() => {
+  if (!dayDate.value || dayDate.value > todayIso()) return null;
+  const its = listItems.value; const hs = its.map((it) => ({ it, h: hitOf(it) })).filter((x) => x.h);
+  const sold = hs.filter((x) => ['hit', 'hi', 'lo'].includes(x.h!.cls)); const fail = hs.filter((x) => ['fok', 'fmiss'].includes(x.h!.cls));
+  if (!sold.length && !fail.length) return null;
+  const hit = sold.filter((x) => x.h!.cls === 'hit').length;
+  const ab = sold.map((x) => Math.abs(x.h!.pct ?? 0)).sort((a, b) => a - b); const med = ab.length ? ab[Math.floor((ab.length - 1) / 2)] : null;
+  const recs = recItems.value; const recLow = recs.filter((it) => it.result && (it.result.sold === 0 || it.result.bids <= 1)).length;
+  return { n: sold.length, hit, rate: sold.length ? hit / sold.length : null, med, fN: fail.length, fOk: fail.filter((x) => x.h!.cls === 'fok').length, recN: recs.length, recLow };
+});
+/** 달력 칩 — 열어 본 지난 날의 적중률을 이 브라우저에 남긴다(날마다 낙찰가 예측을 다시 돌리면 무거워서). 결과 없는 지난 날은 '결과 없음' */
+const HIT_KEY = 'ta.web.bpt.hitByDay';
+const todayIso0 = todayIso();
+const hitByDay = ref<Record<string, number | null>>((() => { try { return JSON.parse(localStorage.getItem(HIT_KEY) || '{}') || {}; } catch { return {}; } })());
+watch(daySum2, (v) => { const d = dayDate.value; if (!d || d > todayIso() || (!v && (d === todayIso() || !useHits.value || !extSettled.value || !preds.value.size))) return; if (v && v.rate == null) return; const val = v ? Math.round(v.rate! * 100) : null;   /* 결과 없음(null)은 그날 예측이 다 돈 뒤에만 · 낙찰이 없고 유찰만 있으면 칩 없음 */
+  if (hitByDay.value[d] === val) return; const o = { ...hitByDay.value, [d]: val }; const ks = Object.keys(o).sort(); while (ks.length > 120) delete o[ks.shift()!];
+  hitByDay.value = o; try { localStorage.setItem(HIT_KEY, JSON.stringify(o)); } catch { /* 그만 */ } });
 /** 매각된 사건 — 실제 낙찰가로 썼으면 이겼을 확률(조건부). 이 값보다 높게 써야 받는다 */
 const winAt = (it: Item) => { const p = preds.value.get(it.key); return p && it.result && it.result.sold > 0 ? (p.after ?? p.before).win(realOf(it) + 1 + (takeoverOf(it.key)?.amt ?? 0)) : null; };   // 실질가 기준 · 인수 보증금만큼 올려 본다
 /** 입찰가별 낙찰확률 표 — 그날 보고 있는 동의 예측 있는 사건 */
@@ -829,6 +857,7 @@ const nMine = computed(() => items.value.filter((it) => mineKeys.value.has(it.ke
 /** 단추로 거른 줄 */
 /** 표는 계(달력 줄 · 계 칩) · 동 · 선정물건 · 전체보기 중 하나를 골라야 나온다 — 날짜만 누르면 모든 법원이 섞여 나왔다(2026-12-11 사용자) */
 const fMine = ref(false);
+const detFold = ref(false);   /* 낙찰확률별 입찰가 상자 접기(2026-12-11 사용자) */
 const fGo = ref(false);   /* 오늘어디로 — 어디로 갈까 경쟁↓ 추천 사건만(2026-12-11 사용자) */
 const showAll = ref(true);   /* 처음 · 날을 바꾸면 전체보기(2026-12-11 사용자) — 계 줄 · 계 칩 · 동을 고르면 풀린다 */
 watch(dayDate, () => { showAll.value = true; });
@@ -949,7 +978,7 @@ const goRows = computed(() => {
     const kindArr = mine.length ? KIND5.filter((k) => kinds[k]).sort((a, b) => kinds[b] - kinds[a]).map((k) => [k, kinds[k]] as [string, number]) : [];
     /* 지난 날이면 실제 결과 — 응찰자 수 · 낙찰가 · 낙찰률(감정가 대비), 유찰이면 유찰(2026-12-04 사용자) */
     const actOf = (it: Item) => (!it.result ? null : it.result.sold > 0 ? { bids: it.result.bids, sold: it.result.sold, rate: it.target && it.target.appr ? it.result.sold / it.target.appr : null } : 'fail' as const);
-    const recs = mine.length ? recItems.value.filter((it) => deptOf(it.key).startsWith(`${court}|`)).map((it) =>   /* 그 법원 사건만 — 예측을 그날 전체로 내면서 두 법원 줄에 같은 추천이 겹쳐 나왔다(2026-12-11) */ ({ key: it.key, addr: it.addr, lot: tblAddr(it.addr).split(/\s+/).slice(0, 2).join(' '), kind: kindOf(it), stat: statOf(it), place: placeOf(it.addr), round: it.target!.round + 1, pSold: sellOf(it.key)!.pSold, bids: sellOf(it.key)!.expBids, bid50: bidQ(it, 0.5), act: actOf(it) })) : [];
+    const recs = mine.length ? recItems.value.filter((it) => deptOf(it.key).startsWith(`${court}|`)).map((it) =>   /* 그 법원 사건만 — 예측을 그날 전체로 내면서 두 법원 줄에 같은 추천이 겹쳐 나왔다(2026-12-11) */ ({ key: it.key, hit: hitOf(it), addr: it.addr, lot: tblAddr(it.addr).split(/\s+/).slice(0, 2).join(' '), kind: kindOf(it), stat: statOf(it), place: placeOf(it.addr), round: it.target!.round + 1, pSold: sellOf(it.key)!.pSold, bids: sellOf(it.key)!.expBids, bid50: bidQ(it, 0.5), act: actOf(it) })) : [];
     return { court, n: g.n, depts: g.depts.join(' · '), deptList: g.depts, kinds: kindArr, listed: mine.length > 0, recs, calc: !extSettled.value, wide: false, noChart: !useHits.value };
   });
 });
@@ -1023,7 +1052,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
             <template v-for="(wk, wi) in calWeeks" :key="wi">
               <span v-for="(c, ci) in wk" :key="`${wi}-${ci}`" class="cell-wrap">
                 <button v-if="c" type="button" :class="['cell', { on: c.d === dayDate, today: c.today, has: c.lines.length || c.dongN || c.top, busy: c.busy }]" @click="dayDate = c.d; fDept = ''; toGo()">
-                  <span class="dn"><b class="dd">{{ c.day }}</b><small v-if="c.all" :class="['all', { busy: c.busy }]">합계 {{ c.all.toLocaleString('ko-KR') }}</small><b v-if="c.rec" class="recchip">경쟁↓ {{ c.rec }}</b></span>
+                  <span class="dn"><b class="dd">{{ c.day }}</b><small v-if="c.all" :class="['all', { busy: c.busy }]">합계 {{ c.all.toLocaleString('ko-KR') }}</small><b v-if="c.rec" class="recchip">경쟁↓ {{ c.rec }}</b><b v-if="c.d <= todayIso0 && hitByDay[c.d] != null" class="recchip hitchip">적중 {{ hitByDay[c.d] }}%</b></span><span v-if="c.d < todayIso0 && c.d in hitByDay && hitByDay[c.d] == null" class="ln nolist">결과 없음</span>
 <span v-if="c.noList" class="ln nolist">목록 전</span><template v-if="c.lines.length"><span v-for="x in c.lines" :key="x.k || x.label" :class="['ln', 'pk', { on: c.d === dayDate && !!x.k && fDept === x.k }]" @click.stop="pickDept(c.d, x.k)">{{ x.label }} {{ x.n.toLocaleString('ko-KR') }}<i v-if="calDong && x.dong != null">({{ x.dong }})</i></span></template>
                   <span v-if="!c.lines.length && c.dongN" class="ln dg">{{ calDong || '동' }} {{ c.dongN }}</span>
                 </button>
@@ -1037,6 +1066,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
     <section v-if="pview === 'cal' && !(dayDate && goRows.length)" class="bpt-card bpt-empty bpt-goempty">달력에서 날짜나 법원 · 계를 누르세요</section>
     <section v-if="pview === 'cal' && dayDate && goRows.length" :class="['bpt-card', 'bpt-go', 'bpt-tight', { fold: goFold }]">
       <div class="bpt-go-h"><h3 class="bpt-ttl"><svg class="bpt-ttl-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#213366" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5z" /></svg>{{ Number(dayDate.slice(5, 7)) }}월 {{ Number(dayDate.slice(8)) }}일 ({{ WD[new Date(`${dayDate}T00:00:00`).getDay()] }}) 어디로 갈까<small v-if="recItems.length" class="bpt-gocnt" :data-tip="REC_TIP">경쟁↓ {{ recItems.length }}건</small></h3><button type="button" class="bpt-go-x" :aria-expanded="!goFold" :aria-label="goFold ? '펼치기' : '접기'" @click="goFold = !goFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="goFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></div>
+      <div v-if="daySum2" class="bpt-hitsum"><span class="k">{{ Number(dayDate.slice(5, 7)) }}.{{ dayDate.slice(8) }} 성적</span><span>낙찰 <b>{{ daySum2.n }}</b>건</span><span v-if="daySum2.rate != null">낙찰가 적중 <b>{{ daySum2.hit }}</b>건({{ Math.round(daySum2.rate * 100) }}%)</span><span v-if="daySum2.med != null">차이 중간 <b>{{ (daySum2.med * 100).toFixed(1) }}%</b></span><span v-if="daySum2.fN">유찰 맞음 <b>{{ Math.round(daySum2.fOk / daySum2.fN * 100) }}%</b></span><span v-if="daySum2.recN">경쟁↓ 추천 {{ daySum2.recN }}건 중 응찰 1명 이하 <b>{{ daySum2.recLow }}</b>건</span></div>
       <!-- 보통 표(2026-12-11 사용자 '표처럼 제대로') — 사건마다 한 줄, 법원 · 건수 · 유형은 세로로 합친 칸, 계는 한 줄에 하나씩 -->
       <div class="bpt-tbl-wrap bpt-gowrap">
         <table class="bpt-tbl bpt-gotbl2">
@@ -1053,7 +1083,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
                 <td>{{ r.round }}차</td>
                 <td class="num pb2"><b>{{ pct(r.pSold) }}</b><i>·</i><em>{{ r.bids.toFixed(1) }}명</em></td>
                 <td class="r num">{{ r.bid50 != null ? won(r.bid50) : '—' }}</td>
-                <td class="num act2"><template v-if="r.act === 'fail'"><span class="none">유찰</span></template><template v-else-if="r.act"><em>{{ r.act.bids ? `${r.act.bids}명` : '-' }}</em><b>{{ won(r.act.sold) }}</b><i>{{ r.act.rate != null ? `${(r.act.rate * 100).toFixed(1)}%` : '-' }}</i></template><span v-else class="none">{{ ['변경', '취하', '기각', '미진행'].includes(r.stat) ? r.stat : '입찰 전' }}</span></td>
+                <td class="num act2"><template v-if="r.act === 'fail'"><span class="none">유찰</span></template><template v-else-if="r.act"><em>{{ r.act.bids ? `${r.act.bids}명` : '-' }}</em><b>{{ won(r.act.sold) }}</b><i>{{ r.act.rate != null ? `${(r.act.rate * 100).toFixed(1)}%` : '-' }}</i></template><span v-else class="none">{{ ['변경', '취하', '기각', '미진행'].includes(r.stat) ? r.stat : '입찰 전' }}</span><span v-if="r.hit" :class="['bpt-hit', r.hit.cls]">{{ r.hit.label }}</span></td>
                 <td class="winr" :data-tip="winOf.get(r.key) || undefined" data-tip-trunc><template v-if="winOf.get(r.key)"><span v-if="/주택도시보증|주○/.test(String(winOf.get(r.key)))" class="bpt-hug sm" data-tip="낙찰자 허그(주택도시보증공사)">허그</span><template v-else>{{ winOf.get(r.key) }}</template></template><template v-else>—</template></td>   <!-- 채권자 → 낙찰자(2026-12-11 사용자) -->
               </template>
               <td v-else colspan="8" class="msg">{{ g.noChart ? '조회수 차트 없음 · 마이가 기일 전날 아침 7시에 받음' : g.calc ? '경쟁↓ 계산 중 · 건축물대장 받는 중' : g.listed ? '경쟁↓ 없음 · 응찰확률 30% 아래 · 예상응찰 1명 아래인 사건이 없음' : '조회수 받기 전' }}</td>
@@ -1065,6 +1095,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 
     <section v-if="pview === 'case' && !items.length" class="bpt-card bpt-empty">기일별물건 달력에서 날짜나 법원 · 계를 누르세요</section>
     <section v-if="pview === 'case' && items.length" :class="['bpt-card', 'bpt-day', { fold: dayFold }]">
+      <div v-if="daySum2" class="bpt-hitsum"><span class="k">{{ Number(dayDate.slice(5, 7)) }}.{{ dayDate.slice(8) }} 성적</span><span>낙찰 <b>{{ daySum2.n }}</b>건</span><span v-if="daySum2.rate != null">낙찰가 적중 <b>{{ daySum2.hit }}</b>건({{ Math.round(daySum2.rate * 100) }}%)</span><span v-if="daySum2.med != null">차이 중간 <b>{{ (daySum2.med * 100).toFixed(1) }}%</b></span><span v-if="daySum2.fN">유찰 맞음 <b>{{ Math.round(daySum2.fOk / daySum2.fN * 100) }}%</b></span><span v-if="daySum2.recN">경쟁↓ 추천 {{ daySum2.recN }}건 중 응찰 1명 이하 <b>{{ daySum2.recLow }}</b>건</span></div>
       <div class="bpt-dayhead">
       <h3 class="bpt-h3">사건별 예측 <small v-if="useHits">{{ roundModel ? `그날 이전 ${roundModel.n.toLocaleString('ko-KR')}회차(매각 ${roundModel.nSold.toLocaleString('ko-KR')})로 배움` : '배울 회차 모자람' }}{{ leadDays ? ` · 조회수 매각 ${leadDays + 1}일 전 기준` : '' }}</small></h3>
       <button type="button" class="bpt-go-x" :aria-expanded="!dayFold" :aria-label="dayFold ? '펼치기' : '접기'" @click="dayFold = !dayFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="dayFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></div>
@@ -1090,8 +1121,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       </table>
       <p class="bpt-sub">예측 · {{ daySum.dong }}만(다른 동은 목록만, 구현 예정) · / 뒤 숫자 · 그날 법원 전체(고른 계)</p>
       <!-- 사건 상세 — 필터 아래 · 표 위(2026-11-17 사용자: 줄을 누르면 내비게이터처럼 위에서 바로 보이게). 응찰 인원 확률 막대 · 입찰가별 낙찰확률 그래프는 뺌(위 칸 · 아래 표와 겹침) -->
-      <div v-if="sel && selP && sel.target" class="bpt-detail">
-        <h3 class="bpt-h3">{{ caseLabel(sel.key) }} <small>{{ fullAddr(sel.addr) }}</small> <button type="button" class="bpt-x" aria-label="상세 닫기" @click="pick = ''">✕</button></h3>
+      <div v-if="sel && selP && sel.target" :class="['bpt-detail', { fold: detFold }]">
+        <h3 class="bpt-h3"><span class="bpt-dtt">낙찰확률별 입찰가</span>{{ caseLabel(sel.key) }} <small>{{ fullAddr(sel.addr) }}</small> <button type="button" class="bpt-go-x bpt-dfold" :aria-expanded="!detFold" :aria-label="detFold ? '펼치기' : '접기'" @click="detFold = !detFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="detFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button><button type="button" class="bpt-x" aria-label="상세 닫기" @click="pick = ''">✕</button></h3>
       <div class="bpt-flow">
           <!-- 왼쪽 두 칸을 한 상자로 — 위 누적 조회수 · 아래 예상 응찰 인원, 가운데 가로 가름선(2026-11-19 사용자 시안 A) -->
           <div class="bpt-tile bpt-stack">
@@ -1123,8 +1154,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
         </div>
       </div>
       <!-- 고른 사건이 없을 때 — 내비게이터는 그대로 두고 값만 비운다, 제목 자리에 파란 안내(2026-11-19 사용자) -->
-      <div v-else-if="items.length" class="bpt-detail blank">
-        <h3 class="bpt-h3"><span class="bpt-pickhint">표에서 사건을 선택하세요</span></h3>
+      <div v-else-if="items.length" :class="['bpt-detail', 'blank', { fold: detFold }]">
+        <h3 class="bpt-h3"><span class="bpt-dtt">낙찰확률별 입찰가</span><span class="bpt-pickhint">표에서 사건을 선택하세요</span><button type="button" class="bpt-go-x bpt-dfold" :aria-expanded="!detFold" :aria-label="detFold ? '펼치기' : '접기'" @click="detFold = !detFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="detFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></h3>
         <div class="bpt-flow">
           <div class="bpt-tile bpt-stack">
             <div class="h"><span>전일까지 누적 조회수</span><b>&nbsp;</b><small>&nbsp;</small></div>
@@ -1152,7 +1183,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
         <table class="bpt-tbl fixed">
           <!-- 칸 너비 고정 — 동 · 기일을 바꿔도 표가 흔들리지 않게. 칸마다 가장 넓은 내용(검암동 · 11-13 · 17 · 20 에서 잼) + 같은 여백 15px(정렬 머리는 화살표 자리 14px 더), 주소는 남는 폭(2026-11-17 사용자: 간격 균일) -->
           <colgroup><col style="width: 78px" /><col style="width: 170px" /><col style="width: 53px" /><col style="width: 69px" /><col style="width: 48px" /><col style="width: 65px" /><col style="width: 88px" /><col style="width: 45px" /><col style="width: 92px" /><col style="width: 52px" /><col style="width: 50px" /><col style="width: 94px" /><col style="width: 49px" /><col style="width: 190px" /><col style="width: 84px" /></colgroup>   <!-- 70 · 80% 칸 뺀 뒤 주소 폭을 줄여 다른 칸에 고르게(2026-11-17 사용자) -->
-          <thead><tr><th class="sort" @click="sortBy('key')">사건번호<i :class="['ar', { on: sortKey === 'key' }]">{{ sortKey === 'key' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="hd-addr">주소</th><th class="sort" @click="sortBy('year')">연식<i :class="['ar', { on: sortKey === 'year' }]">{{ sortKey === 'year' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="sort" @click="sortBy('area')">전용<i :class="['ar', { on: sortKey === 'area' }]">{{ sortKey === 'area' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th>엘베</th><th class="r sort" @click="sortBy('views')">조회수<br>조회일<i :class="['ar', { on: sortKey === 'views' }]">{{ sortKey === 'views' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('appr')">감정가<i :class="['ar', { on: sortKey === 'appr' }]">{{ sortKey === 'appr' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="sort" @click="sortBy('round')">차수<i :class="['ar', { on: sortKey === 'round' }]">{{ sortKey === 'round' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('min')">최저가<i :class="['ar', { on: sortKey === 'min' }]">{{ sortKey === 'min' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="sort" @click="sortBy('pSold')">응찰<br>확률<i :class="['ar', { on: sortKey === 'pSold' }]">{{ sortKey === 'pSold' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('bids')">예상<br>응찰<i :class="['ar', { on: sortKey === 'bids' }]">{{ sortKey === 'bids' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" :data-tip="Q_TIP" @click="sortBy('pred')">낙찰확률<br>50%<i :class="['ar', { on: sortKey === 'pred' }]">{{ sortKey === 'pred' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('actBids')">실제<br>응찰<i :class="['ar', { on: sortKey === 'actBids' }]">{{ sortKey === 'actBids' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('sold')">실제<br>낙찰가<i :class="['ar', { on: sortKey === 'sold' }]">{{ sortKey === 'sold' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r">차이</th></tr></thead>
+          <thead><tr><th class="sort" @click="sortBy('key')">사건번호<i :class="['ar', { on: sortKey === 'key' }]">{{ sortKey === 'key' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="hd-addr">주소</th><th class="sort" @click="sortBy('year')">연식<i :class="['ar', { on: sortKey === 'year' }]">{{ sortKey === 'year' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="sort" @click="sortBy('area')">전용<i :class="['ar', { on: sortKey === 'area' }]">{{ sortKey === 'area' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th>엘베</th><th class="r sort" @click="sortBy('views')">조회수<br>조회일<i :class="['ar', { on: sortKey === 'views' }]">{{ sortKey === 'views' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('appr')">감정가<i :class="['ar', { on: sortKey === 'appr' }]">{{ sortKey === 'appr' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="sort" @click="sortBy('round')">차수<i :class="['ar', { on: sortKey === 'round' }]">{{ sortKey === 'round' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('min')">최저가<i :class="['ar', { on: sortKey === 'min' }]">{{ sortKey === 'min' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="sort" @click="sortBy('pSold')">응찰<br>확률<i :class="['ar', { on: sortKey === 'pSold' }]">{{ sortKey === 'pSold' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('bids')">예상<br>응찰<i :class="['ar', { on: sortKey === 'bids' }]">{{ sortKey === 'bids' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" :data-tip="Q_TIP" @click="sortBy('pred')">낙찰확률<br>50%<i :class="['ar', { on: sortKey === 'pred' }]">{{ sortKey === 'pred' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('actBids')">실제<br>응찰<i :class="['ar', { on: sortKey === 'actBids' }]">{{ sortKey === 'actBids' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('sold')">실제<br>낙찰가<i :class="['ar', { on: sortKey === 'sold' }]">{{ sortKey === 'sold' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th>적중</th></tr></thead>
           <tbody>
             <tr v-if="!tablePicked" class="bpt-needpick"><td colspan="20">달력에서 법원 · 계를 누르세요</td></tr>
             <tr v-for="it in shownItems" :key="it.key" :class="{ on: pick === it.key, off: !preds.has(it.key) && !sellOf(it.key), rec: isRec(it.key) }" @click="pick = pick === it.key ? '' : it.key">
@@ -1172,8 +1203,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
               <td v-else>—</td>
               <td class="r">{{ it.result ? (it.result.sold > 0 ? (it.result.bids ? `${it.result.bids}명` : '모름') : '유찰') : '입찰 전' }}</td>
               <td class="r act-sold"><template v-if="it.result && it.result.sold > 0"><span class="bpt-sold"><span class="ch"><span v-if="hugWon(it.key)" class="bpt-hug sm" :data-tip="HUG_WON_TIP">허그</span><span v-else class="bpt-hug sm two">1등</span></span><span class="bpt-nb">{{ won(it.result.sold) }}</span><i>/</i><em>{{ it.target?.appr ? apprPct(it.result.sold, it.target.appr) : '' }}</em><template v-if="hugWon(it.key)"><span class="ch"><span class="bpt-hug sm two">{{ it.result.bids >= 2 ? '2등' : '최저가' }}</span></span><span class="bpt-nb real">{{ won(realOf(it)) }}</span><i>/</i><em>{{ it.target?.appr ? apprPct(realOf(it), it.target.appr) : '' }}</em></template></span></template><template v-else>—</template></td>
-              <td v-if="it.result && it.result.sold > 0 && preds.get(it.key)" class="r"><span class="bpt-nb">{{ signWon(realOf(it) - qOf(it, 0.5)) }}<small class="bpt-at bpt-nb">{{ sgn(realOf(it) / qOf(it, 0.5) - 1) }}</small></span></td>
-              <td v-else class="r">—</td>
+              <td v-if="hitOf(it)" class="hitc"><span :class="['bpt-hit', hitOf(it)!.cls]">{{ hitOf(it)!.label }}</span><span v-if="hitOf(it)!.pct != null" :class="['hp', { neg: hitOf(it)!.pct! < 0 }]">{{ sgn(hitOf(it)!.pct!) }}</span></td>
+              <td v-else>—</td>
             </tr>
           </tbody>
         </table>
@@ -1416,6 +1447,12 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-cal-grid .cell .ln.pk.on { background: #dbe7ff; color: #1f4fc4; font-weight: 700; }
 .bpt-cal-grid .cell .recchip { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 4px; background: #e8f7ee; color: #15803d; font-size: 12px; font-weight: 700; line-height: 17px; vertical-align: 1px; }
 /* 어디로 갈까 */
+.bpt-hit { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 4px; font-size: 12px; font-weight: 700; white-space: nowrap; margin-left: 6px; }
+.bpt-hit.hit, .bpt-hit.fok { background: #e8f7ee; color: #15803d; } .bpt-hit.hi { background: #fdecec; color: #c4392f; } .bpt-hit.lo { background: #eaf1ff; color: #1f5fe0; } .bpt-hit.fmiss { background: #f1f3f6; color: #6b7280; }
+.hitc .bpt-hit { margin-left: 0; } .hitc .hp.neg { color: #1f5fe0; }   /* 차이 — 마이너스 파랑 · 플러스 검정(2026-12-11 사용자) */
+.hitc .hp { display: inline-block; width: 52px; text-align: right; font-size: 12px; color: #111827; font-variant-numeric: tabular-nums; }
+.bpt-hitsum { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 12px; border-radius: 8px; background: #f6f8fb; font-size: 13px; color: #111827; } .bpt-hitsum .k { color: #6b7280; } .bpt-hitsum b { font-weight: 700; }
+.bpt-cal-grid .cell .recchip.hitchip { background: #e8f7ee; color: #15803d; margin-left: 4px; }
 .bpt-ttl-ic { vertical-align: -2px; margin-right: 8px; }
 .bpt-gotbl2 td.winr { max-width: 72px; overflow: hidden; text-overflow: ellipsis; }
 .bpt-go .bpt-ttl { margin: 0; font-size: 15px; font-weight: 800; color: #111827; }
@@ -1555,6 +1592,9 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-tile b { font-size: 19px; font-variant-numeric: tabular-nums; }
 .bpt-tile.key b { color: #1f5fe0; }
 .bpt-tile small { font-size: 12px; color: #4b5563; }
+.bpt-detail.fold { min-height: 0 !important; grid-template-rows: auto !important; } .bpt-detail.fold > :not(h3) { display: none !important; }
+.bpt-dtt { font-size: 15px; font-weight: 800; color: #111827; margin-right: 10px; }
+.bpt-dfold { margin-left: auto; }
 .bpt-detail { border: 1px solid #e3e7ee; border-radius: 10px; padding: 12px 14px; display: grid; gap: 10px; background: #fbfcfe; }
 .bpt-detail { grid-template-rows: auto minmax(0, 1fr); min-height: 349px; box-sizing: border-box; }   /* 높이 고정 — 고르지 않음 · 손익 줄이 있고 없고에 상자가 움직이지 않게. 349 = 손익 줄이 있을 때(2026-11-19 사용자) */   /* 카드 안 상자 — 제목 15 · 800, 아이콘 없음 */
 .bpt-detail .bpt-h3 { display: flex; align-items: center; gap: 8px; }
