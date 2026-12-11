@@ -7,7 +7,7 @@
  */
 import InfoTip from './InfoTip.vue';
 import type { TipRow } from '../services/tipRows';
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useAuctionStore } from '../stores/auctionStore';
 import { getBuildingFacts } from '../services/buildingFacts';
 import { kakaoBuildingName } from '../services/addressSearch';
@@ -714,7 +714,13 @@ const calWeeks = computed(() => {
   const cellOf = (day: number) => {
     const d = `${calMonth.value}-${String(day).padStart(2, '0')}`; const docs = byDay.get(d) ?? []; const depts = docs.filter((x) => x.dept);
     const use = depts.length ? depts : docs;   // 계별 문서가 있으면 그것만(CSV 는 같은 사건을 또 담는다)
-    const lines = use.map((x) => ({ label: x.dept ? `${x.court.replace('-', ' ')} ${x.dept.replace(/^경매/, '')}` : 'CSV'   /* 법원 이름까지 — '본원 14계'만으론 인천 · 수원 · 서울 어디인지 몰랐다(2026-12-10 사용자) */, n: x.rows.length, dong: regionLabel.value ? x.rows.filter((r) => inRegion(String(r.addr ?? ''))).length : 0 }));
+    /* 계마다 한 줄 — 탱크 달력처럼 '인천 본원 14계 105'(2026-12-11 사용자 '개로', 법원 합계 줄은 뺌). 괄호 = 고른 지역 물건 수(그날 기일목록을 받은 계만). 줄을 누르면 그 날 · 그 계만 표에 */
+    const docOf = new Map(use.filter((x) => x.dept).map((x) => [dkOf(x), x]));
+    const dongIn = (x: (typeof use)[number]) => (regionLabel.value ? x.rows.filter((r) => inRegion(String(r.addr ?? ''))).length : null);
+    const calLines = (calRowsSel.value.filter((r) => r.d === d)).map((r) => ({ k: dkOf(r), court: r.court, label: `${r.court.replace('-', ' ')} ${r.dept.replace(/^경매/, '')}`, n: r.n, dong: docOf.has(dkOf(r)) ? dongIn(docOf.get(dkOf(r))!) : null }));
+    const cn = new Map<string, number>(); calLines.forEach((x) => cn.set(x.court, (cn.get(x.court) ?? 0) + x.n));
+    calLines.sort((a, b) => (cn.get(b.court)! - cn.get(a.court)!) || a.court.localeCompare(b.court) || (parseInt(a.label.split(' ').pop()!, 10) || 0) - (parseInt(b.label.split(' ').pop()!, 10) || 0));
+    const lines = calLines.length ? calLines : use.map((x) => ({ k: x.dept ? dkOf(x) : '', court: x.court, label: x.dept ? `${x.court.replace('-', ' ')} ${x.dept.replace(/^경매/, '')}` : 'CSV', n: x.rows.length, dong: dongIn(x) }));
     const courts = [...new Set(use.map((x) => x.court).filter(Boolean))];   // 날짜 옆 이름 — 한 법원이면 '인천-본원 375', 여럿이면 '총 375'
     return { d, day, court: courts.length === 1 ? courts[0] : '총', total: use.reduce((s, x) => s + x.rows.length, 0), lines, dongN: dongN.get(d) ?? 0, today: d === today, top: topOf(d), all: allOf(d), busy: busyDays.has(d), rec: recCountByDay.value.get(d) ?? 0 };
   };
@@ -747,7 +753,9 @@ const sortVal = (it: Item, k: string): number | null => {
     case 'cred': return isHug(it.key) ? 0 : credShort(it.key) ? 1 : null; default: return null;
   }
 };
-const deptOf = (key: string) => dayDepts.value.find((d) => d.keys.includes(key))?.dept ?? '';
+/** 계 열쇠 — 법원까지 붙인다('인천-본원|9계'). 인천 9계 · 수원 9계가 한 칩으로 섞였다(2026-12-11) */
+const dkOf = (d: { court?: string; dept?: string }) => `${d.court || ''}|${String(d.dept || '').replace(/^경매/, '')}`;
+const deptOf = (key: string) => { const d = dayDepts.value.find((x) => x.keys.includes(key)); return d ? dkOf(d) : ''; };
 const dbByKey = computed(() => new Map(dbRows.value.map((d) => [d.key, d])));
 /** 그날 현황 — 기일 목록에서 온 줄은 법원 쪽 셈(statOfRow)과 같은 기준(변경 · 취하도) */
 const statOf = (it: Item) => { if (it.src === '기일 목록') { const d = dbByKey.value.get(it.key); if (d) return statOfRow(d); } return it.result ? (it.result.sold > 0 ? '매각' : '유찰') : '입찰 전'; };
@@ -757,7 +765,7 @@ const daySum = computed(() => {
   const courts = new Map<string, Array<{ dept: string; n: number }>>(); const kinds: Record<string, number> = {}; const stats: Record<string, number> = {};
   dayDepts.value.forEach((d) => {
     const c = (d.court || '').replace('-', ' '); courts.set(c, [...(courts.get(c) ?? []), { dept: d.dept, n: d.n }]);
-    if (fDept.value && d.dept !== fDept.value) return;   // 현황 · 종류의 법원 쪽 수는 고른 계만
+    if (fDept.value && dkOf(d) !== fDept.value) return;   // 현황 · 종류의 법원 쪽 수는 고른 계만
     Object.entries(d.kinds).forEach(([k, n]) => { kinds[k] = (kinds[k] ?? 0) + n; }); Object.entries(d.stats).forEach(([k, n]) => { stats[k] = (stats[k] ?? 0) + n; });
   });
   // 단추 숫자 — 다른 줄에서 고른 거르기(계 · 선정물건 · 현황 ↔ 종류)를 반영해 센다. 표 줄 수와 맞게(2026-11-14 사용자)
@@ -775,9 +783,9 @@ const daySum = computed(() => {
   const statAll = base.filter((it) => !fKind.value || kindOf(it) === fKind.value).length; const kindAll = base.filter((it) => !fStat.value || statOf(it) === fStat.value).length;
   const dongN = items.value.filter((it) => !fDept.value || deptOf(it.key) === fDept.value).length;
   return {
-    total: dayDepts.value.reduce((s, d) => s + d.n, 0), dongN, statAll, kindAll, scopeN: fDept.value ? dayDepts.value.find((d) => d.dept === fDept.value)?.n ?? 0 : dayDepts.value.reduce((s, d) => s + d.n, 0), inDept,
+    total: dayDepts.value.reduce((s, d) => s + d.n, 0), dongN, statAll, kindAll, scopeN: fDept.value ? dayDepts.value.find((d) => dkOf(d) === fDept.value)?.n ?? 0 : dayDepts.value.reduce((s, d) => s + d.n, 0), inDept,
     courts: [...courts.entries()].map(([c, ds]) => ({ c, n: ds.reduce((s, d) => s + d.n, 0) })),
-    depts: dayDepts.value.map((d) => ({ k: d.dept, label: `${(d.court || '').replace('-', ' ')} ${d.dept}`.trim(), mine: mDept[d.dept] ?? 0, all: d.n })),
+    depts: dayDepts.value.map((d) => ({ k: dkOf(d), label: `${(d.court || '').replace('-', ' ')} ${d.dept}`.trim(), mine: mDept[dkOf(d)] ?? 0, all: d.n })),
     stats: [...new Set([...STAT_ORDER.filter((s) => mStat[s] || stats[s]), ...Object.keys(stats)])].map((k) => ({ k, mine: mStat[k] ?? 0, all: stats[k] ?? 0 })),
     kinds: KIND5.map((k) => ({ k, mine: mKind[k] ?? 0, all: kinds[k] ?? 0 })),   // 탱크옥션 기일별물건과 같은 다섯 종류만
     rounds: ROUND_ORDER.filter((k) => mRound[k]).map((k) => ({ k, mine: mRound[k] })), creds: CRED_ORDER.filter((k) => mCred[k]).map((k) => ({ k, mine: mCred[k] })),
@@ -839,6 +847,8 @@ const fbChips = computed(() => ([['court', '법원', !regAllOn.value && calRegio
 const fbRegion = (r: string) => { calRegions.value = calRegions.value.includes(r) ? calRegions.value.filter((x) => x !== r) : [...calRegions.value, r]; };
 /* 매각기일 ‹ › 넘기기 줄은 뺐다 — 날짜는 달력에서 바로 고른다(2026-12-10 사용자) */
 const fbDayText = computed(() => (dayDate.value ? `${dayDate.value.replace(/-/g, '.')} (${WD[new Date(`${dayDate.value}T00:00:00`).getDay()]})` : ''));
+/** 달력 계 줄 — 그 날로 가고 그 계만(날을 바꾸면 거르기가 비워지므로 바뀐 뒤에 건다) */
+const pickDept = async (d: string, k: string) => { if (dayDate.value !== d) { dayDate.value = d; await nextTick(); } fDong.value = ''; fMine.value = false; fDept.value = k; };
 const fbReset = () => { fDept.value = ''; fStat.value = ''; fKind.value = ''; fMine.value = false; };
 const fbSum = computed(() => [fbDayText.value.slice(5), dongFilter.value.trim() || '모든동', fDept.value ? (daySum.value.depts.find((d) => d.k === fDept.value)?.label ?? fDept.value) : '모든 계', `현황 ${fStat.value || '전체'}`, `유형 ${fKind.value || '전체'}`, fMine.value ? '선정물건' : ''].filter(Boolean).join(' · '));
 
@@ -980,11 +990,9 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
             <span v-for="w in ['월', '화', '수', '목', '금']" :key="w" class="hd">{{ w }}</span>
             <template v-for="(wk, wi) in calWeeks" :key="wi">
               <span v-for="(c, ci) in wk" :key="`${wi}-${ci}`" class="cell-wrap">
-                <button v-if="c" type="button" :class="['cell', { on: c.d === dayDate, today: c.today, has: c.lines.length || c.dongN || c.top, busy: c.busy }]" @click="dayDate = c.d">
-                  <span class="dn">{{ c.day }}<small v-if="c.all" :class="['all', { busy: c.busy }]">{{ regAllOn || !calRegions.length ? '전국' : '합계' }} {{ c.all.toLocaleString('ko-KR') }}</small></span>
-                  <span v-if="c.top || c.total" class="ln top">{{ c.top ? c.top.court : c.court }} {{ (c.top ? c.top.n : c.total).toLocaleString('ko-KR') }}<b v-if="c.rec" class="recchip">경쟁↓ {{ c.rec }}</b></span>
-                  <template v-if="c.lines.length"><span v-for="x in c.lines" :key="x.label" class="ln">{{ x.label }}<i v-if="calDong">({{ x.dong }})</i></span></template>
-                  <template v-else-if="c.top"><span v-for="x in c.top.depts" :key="x" class="ln">{{ x }}</span></template>
+                <button v-if="c" type="button" :class="['cell', { on: c.d === dayDate, today: c.today, has: c.lines.length || c.dongN || c.top, busy: c.busy }]" @click="dayDate = c.d; fDept = ''">
+                  <span class="dn">{{ c.day }}<small v-if="c.all" :class="['all', { busy: c.busy }]">{{ regAllOn || !calRegions.length ? '전국' : '합계' }} {{ c.all.toLocaleString('ko-KR') }}</small><b v-if="c.rec" class="recchip">경쟁↓ {{ c.rec }}</b></span>
+<template v-if="c.lines.length"><span v-for="x in c.lines" :key="x.k || x.label" :class="['ln', 'pk', { on: c.d === dayDate && !!x.k && fDept === x.k }]" @click.stop="pickDept(c.d, x.k)">{{ x.label }} {{ x.n.toLocaleString('ko-KR') }}<i v-if="calDong && x.dong != null">({{ x.dong }})</i></span></template>
                   <span v-if="!c.lines.length && c.dongN" class="ln dg">{{ calDong || '동' }} {{ c.dongN }}</span>
                 </button>
               </span>
@@ -1356,8 +1364,10 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 /* 달력 — 전국 합계 · 많은 날 */
 .bpt-cal-grid .cell .dn small.all { color: #6b7280; }
 .bpt-cal-grid .cell .dn small.all.busy { color: #c2410c; font-weight: 700; }
-.bpt-cal-grid .cell .ln.top { font-weight: 700; color: #213366; }
-.bpt-cal-grid .cell .ln .recchip { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 4px; background: #e8f7ee; color: #15803d; font-size: 12px; font-weight: 700; line-height: 17px; vertical-align: 1px; }
+.bpt-cal-grid .cell .ln.pk { cursor: pointer; border-radius: 4px; padding: 0 3px; margin: 0 -3px; }
+.bpt-cal-grid .cell .ln.pk:hover { background: #e6eeff; }
+.bpt-cal-grid .cell .ln.pk.on { background: #dbe7ff; color: #1f4fc4; font-weight: 700; }
+.bpt-cal-grid .cell .recchip { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 4px; background: #e8f7ee; color: #15803d; font-size: 12px; font-weight: 700; line-height: 17px; vertical-align: 1px; }
 /* 어디로 갈까 */
 .bpt-go .bpt-ttl { margin: 0; font-size: 15px; font-weight: 800; color: #111827; }
 .bpt-go-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; width: 100%; justify-self: stretch; align-self: stretch; }   /* 제목은 왼쪽, 접기는 오른쪽 끝(2026-12-04 사용자) */
