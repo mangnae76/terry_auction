@@ -15624,7 +15624,7 @@ select.adp-pub-input option { text-align: center; }
 .bida-fold { position: absolute; top: 14px; right: 12px; z-index: 2; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid #e3e7ee; border-radius: 7px; background: #fff; color: #6b7280; cursor: pointer; }
 .bida-fold:hover { background: #f3f5f9; color: #111827; }
 .bida-card.folded > :not(.bida-h, .bida-hrow, .bida-fold, .fk) { display: none !important; }
-.bida-card.folded > .bx-row.fk { border-bottom: 0; }
+.bida-card.folded > .bx-row.fk:not(.sum) { border-bottom: 0; }   /* 접힌 상자 끝 줄 밑선만 뺀다 — 노란 합계 상자는 테두리라 그대로(2026-12-12 아래 테두리가 빠졌다) */
 .bida-formula.folded dl.fk > :not(:nth-last-child(-n + 2)) { display: none !important; }   /* 계산 공식은 맨 아래 수익률만 */
 .bida-h { margin: 0 0 8px; font-size: var(--title-fs, 16px); font-weight: 800; color: #111827; }
 .bida-h small { margin-left: 10px; font-size: 14px; font-weight: 400; color: #6b7280; }
