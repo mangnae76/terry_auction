@@ -8516,8 +8516,8 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
             <div class="bida-eq">
               <div class="bq-bx">
                 <span class="bq-k">A 예상 매도가</span>
-                <FormattedNumberInput :id="`bq-sale-${si}`" v-model="sc.sale.expectedSaleValue" class="bq-in" live-group />
-                <span class="bq-r">아래 수익 칸 매도가와 같음</span>
+                <b class="bq-v">{{ formatMoney(scSale(sc)) }}</b>   <!-- 적는 칸은 아래 수익 상자 하나만(2026-12-12 사용자) -->
+                <span class="bq-r">아래 수익 칸에서 입력</span>
               </div>
               <i class="bq-op" aria-hidden="true">−</i>
               <div class="bq-bx">
@@ -8526,7 +8526,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                 <div class="bq-foot"><span class="bq-pct">매도가의 <b>{{ scSale(sc) > 0 ? formatPct((scNeedCost(sc) / scSale(sc)) * 100) : '-' }}</b></span><span class="bq-r" :data-tip="`필요비용 ${formatMoney(scTotalCosts(sc))} + 세금 ${formatMoney(scTransferTax(sc) + scLocalTax(sc))}`">필요비용 + 세금 합계</span></div>
               </div>
               <i class="bq-op" aria-hidden="true">−</i>
-              <div class="bq-bx">
+              <div class="bq-bx goal">
                 <span class="bq-k">C 목표 순이익</span>
                 <input v-if="goalPick[si] === 'x'" :id="`bq-goal-${si}`" class="bq-in" :value="formatMoney(scAfterTaxProfit(sc))" inputmode="numeric" aria-label="목표 순이익 금액" @change="typeGoal(sc, $event)" />
                 <b v-else :class="['bq-v', { neg: scAfterTaxProfit(sc) < 0 }]">{{ formatMoney(scAfterTaxProfit(sc)) }}</b>
@@ -15592,6 +15592,13 @@ select.adp-pub-input option { text-align: center; }
 .bida-eq .bq-chips button.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; }
 .bida-eq .bq-chips button:disabled { opacity: .45; cursor: default; }
 .bida-eq .bq-bx.bid { background: #eef4ff; border-color: #9db8f5; }
+/* C 목표 순이익 — 중요해서 연한 장밋빛(수익 상자 예상 매도가 줄과 같은 #fff6f4 바탕), 글은 차분한 붉은 갈색(2026-12-12 사용자 '너무 빨간색 말고') */
+.bida-eq .bq-bx.goal { background: #fff6f4; border-color: #f3c9bf; }
+.bida-eq .bq-bx.goal .bq-k { color: #b4472f; }
+.bida-eq .bq-bx.goal .bq-v:not(.neg) { color: #a63d28; }
+.bida-eq .bq-bx.goal .bq-chips button { border-color: #f1d3cb; }
+.bida-eq .bq-bx.goal .bq-chips button.on { border-color: #d9654c; background: #fff; color: #b4472f; }
+.bida-eq .bq-bx.goal input.bq-in { border-color: #e9a594; }
 .bida-eq .bq-bx.bid .bq-k { color: #2b6df3; }
 .bida-eq .bq-vrow { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
 .bida-eq .bq-bx.bid .bq-v { font-size: 21px; color: #2b6df3; }
