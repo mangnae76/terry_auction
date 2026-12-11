@@ -1971,7 +1971,7 @@ html.mk-map-lock :is(.foot, .foot-note) { display: none; }
 .app-detail .bida-grid > :is(.bida-col, .bida-right) > * { flex: 0 0 auto; }
 /* 수익분석 내비게이터(입찰가 · 예상 매도가 · 실투자금 · 세후 순이익) — 위 고정 머리(수익분석 · 입찰일 · A안 B안) 바로 아래에 같이 붙는다(2026-11-13 사용자).
    머리 높이는 --profit-head-h(물건상세가 잰 값), 칸 사이 틈으로 아래가 비치지 않게 상자 바탕을 깔고 위아래 8 을 넓힌다 */
-.app-detail .bida > .bida-sum {
+.app-detail .bida > :is(.bida-sum, .bida-eq) {
   position: sticky; top: calc(var(--stick-top) + var(--gnb-h) + var(--subtab-h) + var(--item-shell-h, 0px) + var(--profit-head-h, 53px)); z-index: 19;
   margin-top: -8px; padding: 8px 0; background: var(--surface, #fff); box-shadow: 0 10px 12px -10px rgba(17, 24, 39, .14);
 }
@@ -3427,6 +3427,19 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 /* 수익분석 내비게이터 — 세로 폭 약 20% 줄임(위아래 20 → 10, 줄 사이 6 → 3, 132 → 106px, 2026-11-13 사용자). 네 칸 모두 */
 .app-detail .bida-kpi { padding-top: 10px !important; padding-bottom: 10px !important; gap: 3px !important; }
 /* 밤 — 세 칸 살짝 다른 색(낮은 AuctionDetailPage 의 k-bid · k-sale · k-cash) */
+/* 위 상자 A − B − C = 입찰가 — 어두운 화면(2026-12-12) */
+:root[data-theme="dark"] .app-detail .bida-eq .bq-bx { background: var(--bg-card) !important; border-color: var(--app-line) !important; }
+:root[data-theme="dark"] .app-detail .bida-eq .bq-bx.bid { background: rgba(91, 140, 255, .1) !important; border-color: rgba(91, 140, 255, .3) !important; }
+:root[data-theme="dark"] .app-detail .bida-eq :is(.bq-v:not(.neg), .bq-k) { color: var(--text-primary) !important; }
+:root[data-theme="dark"] .app-detail .bida-eq :is(input.bq-in, .bq-in input, .bq-chips button) { background: var(--bg-soft) !important; color: var(--text-primary) !important; border-color: var(--app-line) !important; }
+:root[data-theme="dark"] .app-detail .bida-eq .bq-bx.bid :is(.bq-v, .bq-k) { color: #8fb0ff !important; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .app-detail .bida-eq .bq-bx { background: var(--bg-card) !important; border-color: var(--app-line) !important; }
+  :root:not([data-theme="light"]) .app-detail .bida-eq .bq-bx.bid { background: rgba(91, 140, 255, .1) !important; border-color: rgba(91, 140, 255, .3) !important; }
+  :root:not([data-theme="light"]) .app-detail .bida-eq :is(.bq-v:not(.neg), .bq-k) { color: var(--text-primary) !important; }
+  :root:not([data-theme="light"]) .app-detail .bida-eq :is(input.bq-in, .bq-in input, .bq-chips button) { background: var(--bg-soft) !important; color: var(--text-primary) !important; border-color: var(--app-line) !important; }
+  :root:not([data-theme="light"]) .app-detail .bida-eq .bq-bx.bid :is(.bq-v, .bq-k) { color: #8fb0ff !important; }
+}
 :root[data-theme="dark"] .app-detail .bida-kpi.k-bid { background: rgba(91, 140, 255, .1) !important; border-color: rgba(91, 140, 255, .3) !important; }
 :root[data-theme="dark"] .app-detail .bida-kpi.k-sale { background: rgba(52, 180, 110, .1) !important; border-color: rgba(52, 180, 110, .3) !important; }
 :root[data-theme="dark"] .app-detail .bida-kpi.k-cash { background: rgba(245, 158, 11, .1) !important; border-color: rgba(245, 158, 11, .3) !important; }
@@ -3535,7 +3548,7 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .app-detail .adp-head-dates .adp-pd-warn svg { width: 15px; height: 15px; }
 .app-detail .adp-head-dates .adp-pd-cal { width: 15px; height: 15px; }
 /* 수익분석 — '임장 전 · 대략' · '임장 반영' 칩은 머리 줄에서 '○안 세후 순이익' 이름 옆으로. '확정'과 같은 상자 · 같은 크기(웹 글자 하한 12라 둘 다 12) */
-.app-detail .bida-kpi .lab :is(.bida-ok, .adp-field-mark) { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 5px; font-size: 12px; font-weight: 800; line-height: 1.5; vertical-align: 1px; }   /* '확정'과 같은 모서리 둥근 상자 · 같은 크기(알약 아님) */
+:is(.app-detail .bida-kpi .lab, .app-detail .bida-eq .bq-k) :is(.bida-ok, .adp-field-mark) { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 5px; font-size: 12px; font-weight: 800; line-height: 1.5; vertical-align: 1px; }   /* '확정'과 같은 모서리 둥근 상자 · 같은 크기(알약 아님) */
 /* 수익분석 머리 줄 — 제목 · 자동계산 · 날짜 셋 · 안 고르기(A~D안) · 초기화가 늘 한 줄. 폭이 모자라면 날짜 칸 · 간격 · 안 이름 여백을 줄인다 */
 .app-detail .adp-profit-head:has(.adp-head-plans) { flex-wrap: nowrap !important; }
 .app-detail .adp-profit-head .adp-head-plans .bida-plans { gap: 8px; align-items: stretch; }
@@ -4100,7 +4113,7 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 /* 수익분석 새 꼴 — 숫자 칸이 많아 오른쪽 자리를 다 쓴다(화면 가운데 맞춤은 하지 않는다). 칸이 좁으면(1000 아래) 입찰정보 · 수익 두 열을 위아래로 쌓아 금액 · 설명이 잘리지 않게 */
 .rt1.pf1 .rt1-c { container-type: inline-size; } .rt1.pf1 .rt1-rs { padding-left: 16px; padding-right: 16px; }
 /* 붙박이 띠(수익분석 줄 · 요약 네 칸) — 이 꼴에선 오른쪽 칸이 굴러가니 그 칸 맨 위에 붙는다(창 기준 값이면 가운데에 떠서 안 움직였다, 2026-12-07) */
-.rt1.pf1 .adp-profit-sticky { top: -12px !important; } .rt1.pf1 .bida-sum { top: 41px !important; }
+.rt1.pf1 .adp-profit-sticky { top: -12px !important; } .rt1.pf1 :is(.bida-sum, .bida-eq) { top: 41px !important; }
 @container (max-width: 1000px) { .rt1.pf1 .bida-grid { grid-template-columns: minmax(0, 1fr) !important; } .rt1.pf1 .bida-kpi .sub { font-size: 12px; letter-spacing: -0.3px; white-space: nowrap; } }
 /* 기일입찰 새 꼴 — 바깥 틀이 .bd-wrap 을 겸한다(누르기 받기). 카드 묶음은 .bd-cards */
 .rt1.bd-wrap { display: block; } .bd-cards { display: grid; gap: 12px; }

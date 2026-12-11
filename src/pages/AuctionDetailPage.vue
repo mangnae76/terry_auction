@@ -2339,6 +2339,28 @@ const scSetAfterTaxRate = (sc: ProfitScenario, raw: number | string) => {
   for (let i = 0; i < 40; i += 1) { const mid = (lo + hi) / 2; if (rateAt(mid) >= want) lo = mid; else hi = mid; }
   sc.bid.myBidValue = Math.round(lo / 10_000) * 10_000;
 };
+/** 위 상자(2026-12-12 사용자 시안) — B 필요 비용 = 필요경비 + 세금(사업소득세 · 지방세). 그러면 입찰가 = 예상 매도가 − 필요 비용 − 세후 순이익 */
+const scNeedCost = (sc: ProfitScenario) => scTotalCosts(sc) + scTransferTax(sc) + scLocalTax(sc);
+/** 목표 세후 순이익(금액)으로 입찰가를 거꾸로 푼다 — 입찰가가 오를수록 순이익이 준다 */
+const scSetAfterTaxAmount = (sc: ProfitScenario, want: number) => {
+  if (!Number.isFinite(want) || !sc.cost) return;
+  let lo = 0; let hi = Math.max(scSale(sc), apprValue.value) * 2;
+  if (hi <= 0) return;
+  if (scProfitAtBid(sc, lo) < want) { sc.bid.myBidValue = 0; return; }
+  for (let i = 0; i < 40; i += 1) { const mid = (lo + hi) / 2; if (scProfitAtBid(sc, mid) >= want) lo = mid; else hi = mid; }
+  sc.bid.myBidValue = Math.round(lo / 10_000) * 10_000;
+  /* 위 셈은 취득세를 적힌 금액으로 두어 실제 세후 순이익과 조금 다르다(7% 840만 → 822만) — 화면 값으로 몇 번 더 맞춘다(입찰가는 만원 단위) */
+  for (let i = 0; i < 8; i += 1) { const d = scAfterTaxProfit(sc) - want; if (Math.abs(d) < 10_000) break; sc.bid.myBidValue = Math.max(0, Math.round((scBid(sc) + d * 0.85) / 10_000) * 10_000); }
+};
+/** C 목표 수익 칩 — 안마다 고른 것(5 · 7 · 10 = 매도가의 % · 'x' = 직접 적기) */
+const goalPick = ref<Record<number, number | 'x'>>({});
+const pickGoal = (sc: ProfitScenario, si: number, p: number | 'x') => {
+  goalPick.value = { ...goalPick.value, [si]: p };
+  if (typeof p === 'number' && scSale(sc) > 0) scSetAfterTaxAmount(sc, Math.round((scSale(sc) * p) / 100));
+};
+const typeGoal = (sc: ProfitScenario, e: Event) => { const v = Number(String((e.target as HTMLInputElement).value).replace(/[^\d-]/g, '')); if (Number.isFinite(v)) scSetAfterTaxAmount(sc, v); };
+/* 매도가를 바꾸면 고른 % 그대로 입찰가를 다시 푼다(매각사례와 같게) */
+watch(() => profitScenarios.value.map((sc) => scSale(sc)).join(','), () => { profitScenarios.value.forEach((sc, si) => { const p = goalPick.value[si]; if (typeof p === 'number' && scSale(sc) > 0) scSetAfterTaxAmount(sc, Math.round((scSale(sc) * p) / 100)); }); });
 const scPctOfBid = (sc: ProfitScenario, n: number | undefined | null) => (
   scBid(sc) > 0 && n ? (n / scBid(sc)) * 100 : 0
 );
@@ -8474,26 +8496,34 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
 
             <!-- 왼쪽 입찰정보 · 비용 · 수익과 줄을 맞춰 돈이 나가는 순서를 나눈다 — 오른쪽은 세로 선으로 이어진 타임라인
                  (입찰정보 ↔ 1 입찰 당일, 비용 ↔ 2 잔금 납부일, 수익 ↔ 3 명도·수리 · 합계 · 그 다음). 빈 자리는 선이 이어 준다 -->
-            <div class="bida-sum">
-              <div class="bida-kpi k-bid">
-                <span class="lab">입찰가</span>
-                <strong>{{ formatMoney(scBid(sc)) }}<small>원</small></strong>
-                <span class="sub">감정가의 {{ formatPct(scBidPct(sc)) }}</span>
+            <!-- 위 상자 — 매각사례처럼 A 예상 매도가 − B 필요 비용 − C 목표 수익 = 입찰가, 얇게(2026-12-12 사용자 시안) -->
+            <div class="bida-eq">
+              <div class="bq-bx">
+                <span class="bq-k">A 예상 매도가</span>
+                <FormattedNumberInput :id="`bq-sale-${si}`" v-model="sc.sale.expectedSaleValue" class="bq-in" live-group />
+                <span class="bq-r">아래 수익 칸 매도가와 같음</span>
               </div>
-              <div class="bida-kpi k-sale">
-                <span class="lab">예상 매도가</span>
-                <strong>{{ formatMoney(scSale(sc)) }}<small>원</small></strong>
-                <span class="sub">필요한 내 돈 {{ cashMoney(scCashOut(sc).total) }}</span>
+              <i class="bq-op" aria-hidden="true">−</i>
+              <div class="bq-bx">
+                <span class="bq-k">B 필요 비용</span>
+                <b class="bq-v">{{ formatMoney(scNeedCost(sc)) }}</b>
+                <span class="bq-r">필요경비 {{ formatMoney(scTotalCosts(sc)) }} + 세금 {{ formatMoney(scTransferTax(sc) + scLocalTax(sc)) }}</span>
               </div>
-              <div class="bida-kpi k-cash">
-                <span class="lab">실투자금</span>
-                <strong>{{ formatMoney(scNetInvestment(sc)) }}<small>원</small></strong>
-                <span class="sub">대출 {{ cashMoney(sc.cost.loanAmount ?? 0) }}({{ formatPct(scPctOfBid(sc, sc.cost.loanAmount)) }}) 제외</span>
+              <i class="bq-op" aria-hidden="true">−</i>
+              <div class="bq-bx">
+                <span class="bq-k">C 목표 수익 · 매도가 대비</span>
+                <input v-if="goalPick[si] === 'x'" :id="`bq-goal-${si}`" class="bq-in" :value="formatMoney(scAfterTaxProfit(sc))" inputmode="numeric" aria-label="목표 수익 금액" @change="typeGoal(sc, $event)" />
+                <b v-else :class="['bq-v', { neg: scAfterTaxProfit(sc) < 0 }]">{{ formatMoney(scAfterTaxProfit(sc)) }}</b>
+                <div class="bq-chips" role="group" aria-label="목표 수익률">
+                  <button v-for="p in [5, 7, 10]" :key="p" type="button" :class="{ on: goalPick[si] === p }" :disabled="scSale(sc) <= 0" @click="pickGoal(sc, si, p)">{{ p }}%</button>
+                  <button type="button" :class="{ on: goalPick[si] === 'x' }" @click="pickGoal(sc, si, 'x')">직접</button>
+                </div>
               </div>
-              <div class="bida-kpi navy">
-                <span class="lab">{{ sc.label }} 세후 순이익<span v-if="si === confirmedIdx" class="bida-ok">확정</span><span :class="['adp-field-mark', { on: fieldDone }]" :title="fieldDone ? '임장을 다녀온 뒤의 수익분석입니다' : '임장 전 대략 계산입니다 — 임장을 다녀와 다시 고쳐 입찰가를 확정하세요'">{{ fieldDone ? '임장 반영' : '임장 전 · 대략' }}</span></span>
-                <strong :class="{ neg: scAfterTaxProfit(sc) < 0 }">{{ formatMoney(scAfterTaxProfit(sc)) }}<small>원</small></strong>
-                <span :class="['sub', 'rate', { neg: scAfterTaxRate(sc) < 0 }]">수익률 {{ formatPct(scAfterTaxRate(sc)) }}</span>
+              <i class="bq-op" aria-hidden="true">=</i>
+              <div class="bq-bx bid">
+                <span class="bq-k">{{ sc.label }} 입찰가<span v-if="si === confirmedIdx" class="bida-ok">확정</span><span :class="['adp-field-mark', { on: fieldDone }]" :data-tip="fieldDone ? '임장을 다녀온 뒤의 수익분석입니다' : '임장 전 대략 계산입니다 — 임장을 다녀와 다시 고쳐 입찰가를 확정하세요'">{{ fieldDone ? '임장 반영' : '임장 전 · 대략' }}</span></span>
+                <div class="bq-vrow"><b class="bq-v">{{ formatMoney(scBid(sc)) }}</b><i class="bq-bar" aria-hidden="true"></i><span class="bq-pct">감정가의 <b>{{ formatPct(scBidPct(sc)) }}</b></span></div>
+                <span class="bq-r">{{ auction.metrics.minimumBidValue > 0 && scBid(sc) > 0 ? (scBid(sc) === auction.metrics.minimumBidValue ? '최저가와 같음' : scBid(sc) > auction.metrics.minimumBidValue ? `최저가보다 ${formatMoney(scBid(sc) - auction.metrics.minimumBidValue)} 높음` : `최저가보다 ${formatMoney(auction.metrics.minimumBidValue - scBid(sc))} 낮음 — 입찰 불가`) : '' }}</span>
               </div>
             </div>
             <div class="bida-grid">
@@ -15538,6 +15568,26 @@ select.adp-pub-input option { text-align: center; }
 .bida { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; font-variant-numeric: tabular-nums; }   /* 숫자 폭을 고르게 — 끌어서 값이 바뀌어도 칸이 들썩이지 않게 */
 .bida-kpi .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 설명은 한 줄 — 두 줄로 꺾이면 카드 높이가 오르내렸다 */
 .bida-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+/* 웹 위 상자 — A − B − C = 입찰가(2026-12-12 사용자 시안). 얇게 · 글자 조금 작게, 입찰가만 파랑 */
+.bida-eq { display: grid; grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr) 18px minmax(0, 1.15fr) 18px minmax(0, 1.2fr); align-items: stretch; }
+.bida-eq .bq-op { display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 18px; font-weight: 700; color: #9aa3b2; }
+.bida-eq .bq-bx { display: grid; gap: 4px; align-content: start; min-width: 0; padding: 10px 14px; background: #fff; border: 1px solid #e5e9f2; border-radius: 12px; }
+.bida-eq .bq-k { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #4b5563; white-space: nowrap; }
+.bida-eq .bq-v { font-size: 19px; font-weight: 800; text-align: right; color: #111827; font-variant-numeric: tabular-nums; line-height: 30px; white-space: nowrap; }
+.bida-eq .bq-v.neg { color: #d64545; }
+.bida-eq .bq-r { font-size: 12px; color: #9aa3b2; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bida-eq :is(input.bq-in, .bq-in input) { width: 100%; height: 30px; box-sizing: border-box; padding: 0 10px; border: 1px solid #9db8f5; border-radius: 7px; text-align: right; font: inherit; font-size: 17px; font-weight: 800; color: #111827; background: #fff; font-variant-numeric: tabular-nums; }
+.bida-eq .bq-chips { display: flex; gap: 4px; }
+.bida-eq .bq-chips button { flex: 1 1 0; min-width: 0; height: 24px; padding: 0; border: 1px solid #e3e7ee; border-radius: 999px; background: #fff; color: #374151; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.bida-eq .bq-chips button.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; }
+.bida-eq .bq-chips button:disabled { opacity: .45; cursor: default; }
+.bida-eq .bq-bx.bid { background: #eef4ff; border-color: #9db8f5; }
+.bida-eq .bq-bx.bid .bq-k { color: #2b6df3; }
+.bida-eq .bq-vrow { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
+.bida-eq .bq-bx.bid .bq-v { font-size: 21px; color: #2b6df3; }
+.bida-eq .bq-bar { align-self: stretch; width: 1px; background: #9db8f5; }
+.bida-eq .bq-pct { font-size: 12px; color: #6b7280; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bida-eq .bq-pct b { font-weight: 700; color: #2b6df3; }
 .bida-kpi { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 20px 22px; background: #fff; border: 1px solid #e5e9f2; border-radius: 14px; }
 .bida-kpi .lab, .bida-kpi .sub { font-size: 14px; color: #4b5563; }
 .bida-kpi strong { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; color: #111827; white-space: nowrap; }
