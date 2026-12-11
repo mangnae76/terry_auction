@@ -1628,7 +1628,7 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-filt { margin-top: 12px; display: grid; gap: 6px; }
 .sx-filt .sx-mapmsg { justify-self: end; }
 .sx-filt .sx-mapmsg:empty { display: none; }
-/* PDF 인근 매각사례 통계 상자 — 인근 유사 매각사례 표 바로 아래(2026-11-12) */
+/* PDF 인근 매각사례 통계 상자 — 인근 매각사례 표 바로 아래(2026-11-12) */
 .sx-pdfnear-box { margin-top: 16px; }
 .sx-pdfcard { padding: 16px; } .sx-pdfcard .sx-pdfnear-box { margin-top: 0; }   /* 0건일 때 따로 선 상자 */
 .sx-pdfnear table { width: 100%; }
@@ -1755,7 +1755,6 @@ body.sale-predict #sonShell :is(.sx-mode, .sx-vsep) { display: none; }   /* 낙�
 .sx-fs .fs-list .none { margin: 0; padding: 12px; font-size: 13px; color: var(--muted); text-align: center; }
 .sx-tbl td.area { line-height: 1.3; }
 .sx-tbl tfoot tr.sx-avg td { background: var(--band, #f3f5f9); font-weight: 700; border-top: 2px solid var(--line); border-bottom: 0; }   /* 맨 아래 평균 줄 */
-.sx-tbl tbody tr.sx-cut td { opacity: .45; }
 .sx-tbl .sx-hug { display: inline-block; margin-right: 4px; padding: 0 5px; height: 18px; line-height: 18px; border-radius: 4px; background: #fff1e6; color: #c2410c; font-size: 12px; font-weight: 700; vertical-align: 1px; }   /* 허그 낙찰 — 2등이 실질 낙찰가 */   /* 팔린 물건의 그날 · 그 뒤 매각 — 계산에서 뺌(2026-12-10) */
 /* 매각사례 표 칸 맞춤(2026-12-10) — 머리와 내용 같은 쪽: 날짜 · 칩 칸 가운데, 사건 왼쪽, 금액 · % · 숫자 오른쪽(일의 자리 세로 맞춤), 칸 안 여백 같게 */
 #sxList .sx-tbl tr:not(.sx-grp) > :is(th, td) { padding-left: 10px; padding-right: 10px; }
@@ -9827,7 +9826,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const seg = (k, opts) => `<span class="sx-mseg" role="radiogroup">${opts.map(([v, t]) => `<button type="button" role="radio" class="${String(SXM[k]) === String(v) ? 'on' : ''}" aria-checked="${String(SXM[k]) === String(v)}" data-act="sxm-set" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</span>`;
     const list = SXG.groups.map((g) => `<button type="button" class="fs-it ${SXG.focus === g.k ? 'on' : ''}" data-act="sxm-go" data-v="${esc(g.k)}"><i class="n">${g.no}</i><span class="nm">${esc(g.name)}<small>${g.list.length}건${g.dist != null ? ` · ${g.dist.toLocaleString('ko-KR')}m` : ''}</small></span><span class="pr num">${g.range}</span></button>`).join('');
     return `<div class="fs-top">`   /* 위 남색 띠(닫기)는 걷고 왼쪽 판 맨 위 상자로 — 닫기는 오른쪽 도구 막대(2026-12-03 사용자) */
-      + `<b class="fs-t">인근 유사 매각사례<small>${esc([me && me.caseNo, [q.sido, q.sgg, q.dong].filter(Boolean).join(' ')].filter(Boolean).join(' · '))}</small></b><span class="sx-mapmsg fs-msg" id="sxFsMsg">${esc(sxMapMsgText())}</span></div>`
+      + `<b class="fs-t">인근 매각사례<small>${esc([me && me.caseNo, [q.sido, q.sgg, q.dong].filter(Boolean).join(' ')].filter(Boolean).join(' · '))}</small></b><span class="sx-mapmsg fs-msg" id="sxFsMsg">${esc(sxMapMsgText())}</span></div>`
       + (me && CLOUD.T && CLOUD.T.mountSearchFilter ? '<div class="fs-conds fs-filt"><div id="sxFsFiltSlot"></div></div>' : '')   /* 전체화면 — 같은 필터 부품 좁은 꼴(2026-11-12) */
       + (me && CLOUD.T && CLOUD.T.mountSearchFilter ? '' : `<div class="fs-conds"><span class="sx-mlab">반경${seg('radius', [[100, '100m'], [300, '300m'], [500, '500m'], [1000, '1km'], [-1, '동전체']])}</span><span class="sx-mlab">엘베${seg('elev', [['', '전체'], ['yes', '있음'], ['no', '없음']])}</span><span class="sx-mlab">층${seg('floor', [['', '전체'], ['0', '같은층']])}</span></div>`)
       + `<div class="fs-list"><b class="fs-lh">매각물건 ${SXG.groups.length.toLocaleString('ko-KR')}곳</b>${list || '<p class="none">지도에 매각물건이 없습니다.</p>'}</div>`;
@@ -10064,7 +10063,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     return (AG.recs || []).filter((r) => Number(r['매각가']) > 0 && sxCaseNo(r['사건번호']) === k).sort((a, b) => day(b).localeCompare(day(a)))[0] || null;
   };
   /* 계산에 쓸 사례 — 기준물건 자신은 빼고, 이미 팔린 물건이면 자기 매각 기록 · 같은 날 · 그 뒤 매각도 뺀다(그날 알 수 없던 결과, 2026-12-10 사용자 '고쳐').
-     표에는 그대로 두고 흐리게만(sx-cut) */
+     표에는 그대로 두고 진하게(2026-12-11 사용자 '흐리게 말고 진하게') — sx-cut 은 표시 없음 */
   function sxUseOf(me) {
     const ref = me && me.__ref; const sd = sxSoldOf(me);
     const day = (r) => String(r['매각일'] || '').replace(/\./g, '-').slice(0, 10);
@@ -10517,22 +10516,22 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     /* 지역으로에서 고른 기준물건은 맨 윗줄 빨간 줄로만 — 아래 목록에서는 뺀다(2026-11-08) */
     const body = (me ? sxMeRowHtml(me, sxStats(rows)) : '') + (view.length ? view.filter((r) => !(me && me.__ref === r)).map((r) => sxRowHtml(r, lot)).join('')
       : `<tr><td colspan="${SX_COLS.length + 1}" class="sx-empty">${q ? '찾는 주소 · 사건번호가 없습니다.' : '조건에 맞는 매각물건이 없습니다. 기간을 늘리거나 면적 · 건축년도 조건을 비워 보세요.'}</td></tr>`);
-    /* 물건카드를 고른 때만 '근거 · 인근 유사 매각사례'(맨 윗줄 경매물건). 지역으로 직접 조회하면 '경기도 수원시 권선구 세류동 매각사례'(2026-11-08) */
+    /* 물건카드를 고른 때만 '근거 · 인근 매각사례'(맨 윗줄 경매물건). 지역으로 직접 조회하면 '경기도 수원시 권선구 세류동 매각사례'(2026-11-08) */
     const qa = saleApplied || {};
-    /* 물건으로 — '근거 · 인근 유사 매각사례'. 지역으로 — '인천광역시 서해구 매각사례'(기준물건을 고르면 앞에 근거 칩), 2026-11-08 */
+    /* 물건으로 — '근거 · 인근 매각사례'. 지역으로 — '인천광역시 서해구 매각사례'(기준물건을 고르면 앞에 근거 칩), 2026-11-08 */
     /* 동까지 — 읍면동을 골랐으면 그 동, 기준물건을 골랐으면 그 물건 동(2026-11-08) */
     const meDong = me ? (String(me.addr || '').split(/\s+/).find((t) => /^[가-힣0-9]+(동|읍|면|가)$/.test(t)) || '') : '';
     const regionName = `${esc([qa.sido, qa.sgg, qa.dong || meDong].filter(Boolean).join(' ') || '지역')} 매각사례`;
-    const listHead = me && !me.__ref ? '<span class="sx-ptag">근거</span><h3 class="sx-sec">인근 유사 매각사례</h3>'
+    const listHead = me && !me.__ref ? '<span class="sx-ptag">근거</span><h3 class="sx-sec">인근 매각사례</h3>'
       : `${me ? '<span class="sx-ptag">근거</span>' : ''}<h3 class="sx-sec">${regionName}</h3>`;
     return `<div id="sxList"><div class="sx-list-h">${listHead}<span class="sx-count"><b class="num">${view.length.toLocaleString('ko-KR')}</b>건${q ? ` · 전체 ${rows.length.toLocaleString('ko-KR')}건 중` : ''}</span>`
       /* 지역으로 · 기준 고르기 전 — 건수 옆에 세로 막대와 안내(2026-11-08) */
       + (S.route === 'market' && saleMode === 'region' && !sxRef ? '<i class="sx-lsep" aria-hidden="true"></i><span class="sx-pickhint">기준을 선택하세요 — 표의 줄이나 지도 핀을 누르면 그 물건을 기준으로 비슷한 사례를 찾습니다</span>' : '')
-      + `<span class="sx-grow"></span><label class="sx-qbox"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" class="sx-q" id="sxQ" placeholder="주소 · 사건번호 검색" autocomplete="off" aria-label="인근 유사 매각사례에서 찾기" value="${esc(SX.q || '')}"></label></div>`
+      + `<span class="sx-grow"></span><label class="sx-qbox"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" class="sx-q" id="sxQ" placeholder="주소 · 사건번호 검색" autocomplete="off" aria-label="인근 매각사례에서 찾기" value="${esc(SX.q || '')}"></label></div>`
       + sxTrimHtml(rows) + `<div class="sx-tbl"><table><colgroup>${SX_COL_W.map((w, i) => (w ? `<col style="width:${i === 8 && sxAptKind() ? 104 : w}px">` : '<col>')).join('')}</colgroup><thead>${grp}<tr>${head}</tr></thead><tbody>${body}</tbody>${sxAvgFootHtml(rows)}</table></div></div>`
       + (me && !me.__ref ? sxPdfNearHtml(me) : '');
   }
-  /* PDF 인근 매각사례 — 물건 등록 때 읽은 PDF 의 인근 매각 통계(1 · 3 · 6 · 12개월). 앱 물건정보에서 뺀 상자를 매각분석 인근 유사 매각사례 아래로(2026-11-12 사용자) */
+  /* PDF 인근 매각사례 — 물건 등록 때 읽은 PDF 의 인근 매각 통계(1 · 3 · 6 · 12개월). 앱 물건정보에서 뺀 상자를 매각분석 인근 매각사례 아래로(2026-11-12 사용자) */
   function sxPdfNearHtml(me) {
     const d = detailOf(me) || {}; const raw = ((d.excelAnalysis || {}).nearBidRows) || [];
     /* PDF 통계는 그 동 전체(같은 종류) 매각 평균 — 제목을 '검암동 전체 매각사례 평균'으로(2026-11-12 사용자) */
@@ -10561,7 +10560,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   /* 엑셀다운로드 — 지금 검색리스트(찾기 · 정렬 그대로) + 조건 · 지표 · 예상 입찰가 */
   async function sxExcel() {
     const T = CLOUD.T; const rows = sxRows();
-    if (!rows) { toast('먼저 왼쪽에서 검색해 주세요 — 인근 유사 매각사례 표를 엑셀로 내려받습니다.', 'info'); return; }
+    if (!rows) { toast('먼저 왼쪽에서 검색해 주세요 — 인근 매각사례 표를 엑셀로 내려받습니다.', 'info'); return; }
     const q = String(SX.q || '').replace(/\s+/g, '');
     const view = (q ? rows.filter((r) => `${r['소재지'] || ''}${r['사건번호'] || ''}`.replace(/\s+/g, '').includes(q)) : rows.slice())
       .sort((a, b) => { const x = sxVal(a, SX.sort); const y = sxVal(b, SX.sort); const c = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'ko'); return SX.desc ? -c : c; });
@@ -10826,9 +10825,9 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         : !inPeriod ? `${place}에 모은 ${all.toLocaleString('ko-KR')}건이 모두 최근 ${q.period} 밖이거나 매각일이 비어 있습니다.${q.period === SALE_SEG.period[SALE_SEG.period.length - 1] ? '' : ' 매각기간을 늘려 보세요.'}`
         : me ? `최근 ${q.period} ${inPeriod.toLocaleString('ko-KR')}건이 있지만, 물건카드 물건(${me.caseNo}) ${SXM.radius > 0 ? `둘레 반경 ${SXM.radius >= 1000 ? `${SXM.radius / 1000}km` : `${SXM.radius}m`}` : '동전체'} · 직접범위 · 엘베 · 층 조건에 맞는 물건이 없습니다.`
         : `최근 ${q.period} ${inPeriod.toLocaleString('ko-KR')}건이 있지만, 아래 직접범위 · 엘베 · 층 조건에 맞는 물건이 없습니다.`;
-      /* 0건이어도 '근거 · 인근 유사 매각사례' 상자는 그대로 — 제목 · 0건 · 표 머리와 '조건에 맞는 매각물건이 없습니다' 한 줄, 그 아래 PDF '○○동 전체 매각사례 평균'(2026-11-12 사용자) */
+      /* 0건이어도 '근거 · 인근 매각사례' 상자는 그대로 — 제목 · 0건 · 표 머리와 '조건에 맞는 매각물건이 없습니다' 한 줄, 그 아래 PDF '○○동 전체 매각사례 평균'(2026-11-12 사용자) */
       sxSnapSave(me, q, st, rows, [where, q.kind || '전체', radTx, conds].filter(Boolean).join(' · '));
-      return `<div class="sx-results" id="sxResults">${hero}<section class="sx-card sx-wait"><b>${esc(place)} · ${esc(q.kind || '전체')} — 0건</b><span>${esc(msg)}</span>${!all ? '<button type="button" class="ag-link" data-act="go-collect">MyAgent</button>' : ''}</section>${sxMapCardHtml()}<section class="sx-card sx-list" aria-label="인근 유사 매각사례">${sxListHtml(rows)}</section></div>`;
+      return `<div class="sx-results" id="sxResults">${hero}<section class="sx-card sx-wait"><b>${esc(place)} · ${esc(q.kind || '전체')} — 0건</b><span>${esc(msg)}</span>${!all ? '<button type="button" class="ag-link" data-act="go-collect">MyAgent</button>' : ''}</section>${sxMapCardHtml()}<section class="sx-card sx-list" aria-label="인근 매각사례">${sxListHtml(rows)}</section></div>`;
     }
     /* 지표 한 줄 8칸(2026-11-17 사용자) — 평균 매각가 · 중앙값 매각가(사례 금액)는 위 예상 입찰가(내 감정가 × 비율)와 달라 헷갈려 뺌. 건수 · 평균 감정가 · 응찰 + 매각가율 다섯 */
     /* 매각가율 분포 그래프는 화면에서 뺐다(2026-12-04 사용자 '그래프 지워버려') — 만드는 코드는 두되 그리지 않는다 */
@@ -10836,7 +10835,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       ? `<section class="sx-card sx-dist" aria-label="유사물건 매각가율 분포"><div class="sx-dist-h"><h3 class="sx-sec">유사물건 매각가율 분포 · ${st.rates.length.toLocaleString('ko-KR')}건</h3><div class="sx-legend"><span>평균</span><span class="med">중앙값</span><span class="over">100% 이상</span></div></div>${sxChart(st)}</section>`
       : '';
     sxSnapSave(me, q, st, rows, [where, q.kind || '전체', radTx, conds].filter(Boolean).join(' · '));
-    return `<div class="sx-results" id="sxResults">${hero}${sxMbHtml()}${sxMapCardHtml()}<section class="sx-card sx-list" aria-label="인근 유사 매각사례">${sxListHtml(rows)}</section></div>`;
+    return `<div class="sx-results" id="sxResults">${hero}${sxMbHtml()}${sxMapCardHtml()}<section class="sx-card sx-list" aria-label="인근 매각사례">${sxListHtml(rows)}</section></div>`;
   }
   /* ===== 입찰가 결론(2026-12-10 시안) — ① 공시가 × 공시가 대비 중앙값(주) ② 최저가 × 같은 차수 중앙값 ③ 감정가 × 중앙값(참고), 셋이 맞는지 · 투자금 대비 40% 상한 =====
      공시가는 사례 · 내 물건 모두 올해 공동주택가격(같은 잣대). 상한은 위 예상 매도가 · 필요경비 칸 그대로(대출 · 취득세 …) */
