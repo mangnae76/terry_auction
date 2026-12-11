@@ -1146,8 +1146,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       <table v-if="!f1" class="bpt-dayinfo">
         <tbody>
           <tr><th>매각기일</th><td class="chips date-row"><b class="date">{{ dayDate ? `${dayDate.slice(0, 4)}년 ${Number(dayDate.slice(5, 7))}월 ${Number(dayDate.slice(8))}일 (${WD[new Date(`${dayDate}T00:00:00`).getDay()]})` : '' }}</b>
-            <button type="button" :class="['bpt-fchip', 'big', { on: showAll && !fDept && !fDong && !fGo && !fMine }]" :disabled="!daySum.total" @click="fDept = ''; fDong = ''; fGo = false; fMine = false; showAll = true">전체보기<b class="all">{{ daySum.total ? daySum.total.toLocaleString('ko-KR') : daySum.mineN }}</b></button>
-            <select :value="fDept" :class="['bpt-dongsel', { on: !!fDept }]" aria-label="법원 고르기" @change="pickCourt(($event.target as HTMLSelectElement).value)">
+            <button type="button" :class="['bpt-fchip', 'big', { on: showAll && !fDept && !fDong && !fGo && !fMine }]" :disabled="!daySum.total" @click="fDept = ''; fDong = ''; fGo = false; fMine = false; showAll = true">전체<b class="all">{{ daySum.total ? daySum.total.toLocaleString('ko-KR') : daySum.mineN }}</b></button>
+            <select :value="fDept" :class="['bpt-dongsel', 'court', { on: !!fDept }]" aria-label="법원 고르기" @change="pickCourt(($event.target as HTMLSelectElement).value)">
               <option value="">모든법원 {{ daySum.total.toLocaleString('ko-KR') }}</option>
               <option v-for="d in courtOpts" :key="d.k" :value="d.k">{{ d.rk ? `${d.rk}순위 · ` : '' }}{{ d.label }} {{ d.all.toLocaleString('ko-KR') }}</option>
             </select>
@@ -1157,12 +1157,12 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
             </select>
             <button type="button" :class="['bpt-fchip', 'big', { on: fMine }]" :disabled="!nMine" @click="fMine = !fMine; fGo = false">선정물건<b>{{ nMine }}</b></button><button type="button" :class="['bpt-fchip', 'big', { on: fGo }]" :disabled="!recItems.length" @click="fGo = !fGo; fMine = false">오늘어디로<b>{{ recItems.length }}</b></button>
             </td></tr>
-          <tr><th>현황별 물건수</th><td class="chips">
-            <button type="button" :class="['bpt-fchip', { on: !fStat }]" @click="fStat = ''">전체<b>{{ daySum.statAll }}</b><small v-if="daySum.total">/ {{ daySum.scopeN.toLocaleString('ko-KR') }}</small></button>
-            <button v-for="s in daySum.stats" :key="s.k" type="button" :class="['bpt-fchip', { on: fStat === s.k }]" :disabled="!s.mine" @click="pickF('stat', s.k)">{{ s.k }}<b>{{ s.mine }}</b><small v-if="daySum.total">/ {{ s.all.toLocaleString('ko-KR') }}</small></button></td></tr>
-          <tr><th>유형별 물건수</th><td class="chips">
-            <button type="button" :class="['bpt-fchip', { on: !fKind }]" @click="fKind = ''">전체<b>{{ daySum.kindAll }}</b><small v-if="daySum.total">/ {{ daySum.scopeN.toLocaleString('ko-KR') }}</small></button>
-            <button v-for="k in daySum.kinds" :key="k.k" type="button" :class="['bpt-fchip', { on: fKind === k.k }]" :disabled="!k.mine" @click="pickF('kind', k.k)">{{ k.k }}<b>{{ k.mine }}</b><small v-if="daySum.total">/ {{ k.all.toLocaleString('ko-KR') }}</small></button></td></tr>
+          <tr><th>현황</th><td class="chips">
+            <button type="button" :class="['bpt-fchip', { on: !fStat }]" @click="fStat = ''">전체<b>{{ daySum.statAll }}</b><small v-if="daySum.total">/{{ daySum.scopeN.toLocaleString('ko-KR') }}</small></button>
+            <button v-for="s in daySum.stats" :key="s.k" type="button" :class="['bpt-fchip', { on: fStat === s.k }]" :disabled="!s.mine" @click="pickF('stat', s.k)">{{ s.k }}<b>{{ s.mine }}</b><small v-if="daySum.total">/{{ s.all.toLocaleString('ko-KR') }}</small></button></td></tr>
+          <tr><th>유형</th><td class="chips">
+            <button type="button" :class="['bpt-fchip', { on: !fKind }]" @click="fKind = ''">전체<b>{{ daySum.kindAll }}</b><small v-if="daySum.total">/{{ daySum.scopeN.toLocaleString('ko-KR') }}</small></button>
+            <button v-for="k in daySum.kinds" :key="k.k" type="button" :class="['bpt-fchip', { on: fKind === k.k }]" :disabled="!k.mine" @click="pickF('kind', k.k)">{{ k.k }}<b>{{ k.mine }}</b><small v-if="daySum.total">/{{ k.all.toLocaleString('ko-KR') }}</small></button></td></tr>
           <!-- 채권자별 물건수 줄은 뺐다(2026-11-17 사용자 — 허그는 경쟁 대상이 아니라 거를 까닭이 없다). fCred 는 코드만 남김 -->
         </tbody>
       </table>
@@ -1808,5 +1808,11 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-fchip b.all { color: #111827; min-width: 3ch; }
 .bpt-fchip.big { height: 32px; font-size: 14px; }
 .bpt-fchip:disabled { opacity: .5; cursor: default; }
+.bpt-dayinfo th { width: 64px; padding: 10px 6px 10px 10px; font-size: 13px; text-align: left; }   /* 이름표 작게 · 왼쪽(현황 · 유형 — '물건수' 뺌, 2026-12-11 사용자) */
+.bpt-dayinfo td.chips { flex-wrap: nowrap; gap: 4px; white-space: nowrap; } .bpt-dayinfo td { padding: 8px 10px; }   /* 줄마다 한 줄 */
+.bpt-dayinfo .bpt-fchip { padding: 0 5px; gap: 3px; flex: none; } .bpt-dayinfo .bpt-fchip small { min-width: 4ch; text-align: left; margin-left: -3px; }   /* 세 자리 수까지 폭 고정, '/105' 붙여 씀 */
+.bpt-dayinfo .date { font-size: 16px; } .bpt-dayinfo td.date-row .date { margin-right: 4px; }
+.bpt-dayinfo .bpt-dongsel { flex: none; padding: 0 4px; font-size: 13px; } .bpt-dayinfo .bpt-dongsel.court { max-width: 196px; }
+
 @media (max-width: 900px) { .bpt-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bpt-two { grid-template-columns: minmax(0, 1fr); } }
 </style>
