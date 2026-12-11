@@ -8527,7 +8527,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                   <div class="bx-row"><span class="bx-k"><i class="bx-no">07</i>수리비</span><span class="bx-d"></span><span class="bx-p"></span><span class="bx-a"><FormattedNumberInput v-model="sc.cost.repairCost" class="bx-f amt" live-group /></span></div>
                   <div class="bx-row"><span class="bx-k"><i class="bx-no">08</i>명도비</span><span class="bx-d"></span><span class="bx-p"></span><span class="bx-a"><FormattedNumberInput v-model="sc.cost.evictionCost" class="bx-f amt" live-group /></span></div>
                   <div class="bx-row last"><span class="bx-k"><i class="bx-no">09</i>광고비</span><span class="bx-d">원천징수 3.3% 포함</span><span class="bx-p"></span><span class="bx-a"><FormattedNumberInput v-model="sc.cost.advertisingCost" class="bx-f amt" live-group /></span></div>
-                  <div class="bx-row sum"><span class="bx-k">필요경비합계</span><span class="bx-d">01 ~ 09</span><span class="bx-p"></span><span class="bx-a"><b class="bx-f ro">{{ formatMoney(scTotalCosts(sc)) }}</b></span></div>
+                  <div class="bx-row sum"><span class="bx-k">필요경비합계</span><span class="bx-d">매도가 대비</span><span class="bx-p"><b class="bx-sp">{{ scSale(sc) > 0 ? ((scTotalCosts(sc) / scSale(sc)) * 100).toFixed(2) : '-' }}</b><i>%</i></span><span class="bx-a"><b class="bx-f ro">{{ formatMoney(scTotalCosts(sc)) }}</b></span></div>
                 </section>
                 <!-- 돈이 나가는 순서는 왼쪽 단 맨 아래(비용 아래, 2026-11-17 사용자) -->
                 <section class="bida-card bida-cash">
@@ -15620,10 +15620,12 @@ select.adp-pub-input option { text-align: center; }
 .bx-row.net .rate.neg { background: #fdecec; color: #c0392b; }
 .bx-row.net .bx-f.ro { font-weight: 800; }
 .bx-row.goal { border-bottom: 0; }
-.bx-row.sum { min-height: 48px; margin: 8px -12px 0; padding: 0 11px; border: 1px solid #f3e1a6; border-radius: 8px; background: #fffaeb; }
+.bx-row.sum { min-height: 48px; margin: 8px 0 0; padding: 0 0 0 11px; border: 1px solid #f3e1a6; border-radius: 8px; background: #fffaeb; }
 .bx-row.sum .bx-k { font-weight: 800; color: #854d0e; }
 .bx-row.sum .bx-d { color: #a16207; }
 .bx-row.sum .bx-f.ro { font-size: 17px; font-weight: 800; color: #854d0e; }
+/* 필요경비합계 · 필요한 내 돈 합계 상자 — 좌우 끝을 위 줄(광고비 칸 끝)과 같은 선에(2026-12-12 사용자). 매도가 대비 % 는 위 % 칸과 같은 세로줄에 작게 */
+.bx-row.sum .bx-sp { font-size: 12px; font-weight: 600; color: #a16207; font-variant-numeric: tabular-nums; }
 .bida-taxr .bx-row { min-height: 34px; }
 .bida-right .bida-taxr { display: flex; flex-direction: column; }
 .bida-right .bida-taxr .bx-row { flex: 1 1 auto; }   /* 참고표는 촘촘히 — 옆 입찰정보 상자 높이에 가깝게 */
@@ -15649,7 +15651,7 @@ select.adp-pub-input option { text-align: center; }
 .bida-cash .bidc-step { grid-template-columns: 110px 1fr auto; row-gap: 3px; padding: 10px 16px; }   /* 반 폭 — 때 칸을 줄이고 위아래도 촘촘히 */
 .bida-cash .bidc-later.boxed { margin-top: 12px; }
 /* 필요한 내 돈 합계 — 왼쪽 필요경비합계 줄과 같은 크기(높이 48 · 글 14 / 금액 17 · 모서리 8 · 양옆 -12) */
-.bida-cash .bidc-cashsum { min-height: 48px; box-sizing: border-box; margin: 12px -12px 0; padding: 0 20px 0 11px; border: 1px solid #fed7aa; border-radius: 8px; }
+.bida-cash .bidc-cashsum { min-height: 48px; box-sizing: border-box; margin: 12px 0 0; padding: 0 11px; border: 1px solid #fed7aa; border-radius: 8px; }
 .bida-cash .bidc-cashsum span { font-size: 14px; }
 .bida-cash .bidc-cashsum b { font-size: 17px; }
 /* 단계 사이는 촘촘히 — 남는 높이는 아래 계산 공식이 채운다 */
