@@ -1699,7 +1699,7 @@ onMounted(() => {
 .bpt-day .bpt-tbl col.bpt-col-case { width: 104px; }
 .bpt-day .bpt-tbl thead th.sort { padding-left: 11px !important; padding-right: 11px !important; }   /* 화살표(9 + 1)가 늘 오른쪽 여백 안에 — 옆 칸과 겹치지 않게(2026-12-12 맥에서 겹침) */
 /* 1920 보다 좁은 화면(맥 1728 · 1440)은 사건번호를 두 줄(타경 / 번호)로 — 표 폭을 줄인다(2026-12-12 사용자) */
-@media (max-width: 1899px) {
+@media all {   /* 12-12 사용자 '1920 에도' — 모든 폭에서 같은 꼴(예전엔 1920 보다 좁을 때만) */
   .bpt-day .bpt-tbl.fixed { width: max(100%, 1048px) !important; }
   .bpt-day .bpt-tbl .bpt-link.cn > span { display: block; }
   /* 맥에서는 감정가 칸을 빼고 칸 간격을 줄여 스크롤 없이(1728 기준 표 칸 1,052, 2026-12-12 사용자) — 칸 폭 = 내용 + 4, 정렬 머리는 글 + 화살표 자리 10씩 */
