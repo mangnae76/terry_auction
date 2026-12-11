@@ -1036,7 +1036,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       <!-- 보통 표(2026-12-11 사용자 '표처럼 제대로') — 사건마다 한 줄, 법원 · 건수 · 유형은 세로로 합친 칸, 계는 한 줄에 하나씩 -->
       <div class="bpt-tbl-wrap bpt-gowrap">
         <table class="bpt-tbl bpt-gotbl2">
-          <thead><tr><th>법원</th><th>건수 · 유형</th><th>사건번호</th><th>유형</th><th class="l">건물</th><th>차수</th><th>응찰확률<br>· 예상응찰</th><th class="r">낙찰 50%</th><th>실제 응찰 ·<br>낙찰가 · 낙찰률</th><th>채권자</th></tr></thead>
+          <thead><tr><th>법원</th><th>건수 · 유형</th><th>사건번호</th><th>유형</th><th class="l">건물</th><th>차수</th><th>응찰확률 · 예상응찰</th><th class="r">낙찰 50%</th><th>실제 응찰 · 낙찰가 · 낙찰률</th><th>채권자</th></tr></thead>
           <tbody v-for="(g, i) in goRows" :key="g.court" :class="{ first: i === 0 }">
             <tr v-for="(r, j) in (g.recs.length ? g.recs : [null])" :key="r ? r.key : 'none'" :class="{ on: !!r && pick === r.key }">
               <template v-if="j === 0">
@@ -1432,11 +1432,11 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-gotbl th, .bpt-gotbl td { text-align: center; vertical-align: middle; }
 .bpt-gowrap { overflow-x: auto; overflow-y: hidden; }   /* 세로 굴림 없음 — 표 높이만큼 상자가 늘어난다 */
 .bpt-gotbl2 { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
-.bpt-gotbl2 th { height: 44px; line-height: 17px; padding: 0 6px; background: #f6f8fb; font-size: 13px; font-weight: 700; color: #374151; text-align: center; white-space: nowrap; border-bottom: 1px solid #e3e7ee; }
-.bpt-gotbl2 td { height: 42px; padding: 0 6px; text-align: center; vertical-align: middle; white-space: nowrap; border-bottom: 1px solid #eef1f6; color: #111827; }
+.bpt-gotbl2 th { height: 40px; line-height: 17px; padding: 0 4px; background: #f6f8fb; font-size: 12px; letter-spacing: -0.3px; font-weight: 700; color: #374151; text-align: center; white-space: nowrap; border-bottom: 1px solid #e3e7ee; }
+.bpt-gotbl2 td { height: 42px; padding: 0 4px; text-align: center; vertical-align: middle; white-space: nowrap; border-bottom: 1px solid #eef1f6; color: #111827; }
 .bpt-gotbl2 :is(th, td).l { text-align: left; } .bpt-gotbl2 :is(th, td).r { text-align: right; } .bpt-gotbl2 td.num { font-variant-numeric: tabular-nums; }
 .bpt-gotbl2 tbody + tbody td.grp, .bpt-gotbl2 tbody + tbody tr:first-child td { border-top: 1px solid #d5dbe5; }
-.bpt-gotbl2 td.grp { padding: 10px; background: #fafbfd; border-right: 1px solid #eef1f6; }
+.bpt-gotbl2 td.grp { padding: 8px 4px; background: #fafbfd; border-right: 1px solid #eef1f6; }
 .bpt-gotbl2 tbody.first td.grp { background: #f3fbf6; }
 .bpt-gotbl2 td.cnt b { display: block; font-size: 14px; font-weight: 700; }
 .bpt-gotbl2 td .dl { display: block; font-size: 12px; color: #6b7280; line-height: 18px; }   /* 계 — 한 줄에 하나씩(2026-12-11 사용자) */
@@ -1445,7 +1445,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-gotbl2 td.cnt .gap { display: block; height: 6px; }
 .bpt-gotbl2 td.pb2 { display: table-cell; } .bpt-gotbl2 td.pb2 b, .bpt-gotbl2 td.pb2 em { display: inline-block; width: 34px; text-align: right; font-weight: 400; font-style: normal; } .bpt-gotbl2 td.pb2 em { width: 42px; } .bpt-gotbl2 td.pb2 i { font-style: normal; color: #9ca3af; margin: 0 4px; }
 .bpt-gotbl2 td.act2 em, .bpt-gotbl2 td.act2 b, .bpt-gotbl2 td.act2 i { font-style: normal; font-weight: 400; margin-left: 6px; } .bpt-gotbl2 td.act2 .none { color: #6b7280; }
-.bpt-gotbl2 td.bld { max-width: 120px; overflow: hidden; text-overflow: ellipsis; } .bpt-gotbl2 td.bld .ho { color: #6b7280; }
+.bpt-gotbl2 td.bld { max-width: 96px; overflow: hidden; text-overflow: ellipsis; } .bpt-gotbl2 td.bld .ho { color: #6b7280; }
 .bpt-gotbl2 td.msg { color: #6b7280; }
 .bpt-gotbl2 tr.on td:not(.grp) { background: #eef4ff; }   /* 말머리와 내용 중앙 맞춤(2026-11-16 사용자) */
 .bpt-gotbl td.kinds, .bpt-gotbl td.recs { white-space: normal; }   /* 종류 · 추천 칸은 칸 안에서 줄을 바꾼다(표가 옆으로 넘치지 않게) */
