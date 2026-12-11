@@ -717,7 +717,7 @@ const goDay = (d: string) => { dayDate.value = d; requestAnimationFrame(() => do
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 /** 사건별 예측 매각기일 고르기 — 그달 기일이 있는 날(달력 숫자) + 고른 날, 건수 붙여(2026-12-11 사용자 '날짜를 고를 길이 없다') */
 const dayLabel = (d: string) => `${d.slice(0, 4)}년 ${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일 (${WD[new Date(`${d}T00:00:00`).getDay()]})`;
-const dayOpts = computed(() => { const by = new Map<string, number>(); calRowsSel.value.forEach((r) => { if (r.d.startsWith(calMonth.value)) by.set(r.d, (by.get(r.d) ?? 0) + r.n); }); if (dayDate.value && !by.has(dayDate.value)) by.set(dayDate.value, 0); return [...by.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([d, n]) => ({ d, label: `${dayLabel(d)}${n ? ` ${n.toLocaleString('ko-KR')}건` : ''}` })); });
+const dayOpts = computed(() => { const by = new Map<string, number>(); calRowsSel.value.forEach((r) => { if (r.d.startsWith(calMonth.value)) by.set(r.d, (by.get(r.d) ?? 0) + r.n); }); if (dayDate.value && !by.has(dayDate.value)) by.set(dayDate.value, 0); return [...by.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([d, n]) => ({ d, label: `${dayLabel(d).slice(6)}${n ? ` ${n.toLocaleString('ko-KR')}건` : ''}` })); });
 /** 표 맨 왼쪽 입찰일 — '26.11.19(목)' */
 const bidDay = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(2, 4)}.${d.slice(5, 7)}.${d.slice(8)}(${WD[new Date(`${d}T00:00:00`).getDay()]})` : '—');
 
@@ -1128,7 +1128,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
               <option value="">모든동 {{ allDayItems.filter((it) => !fDept || deptOf(it.key) === fDept).length.toLocaleString('ko-KR') }}</option>
               <option v-for="[d, n] in dongOpts" :key="d" :value="d">{{ d }} {{ n.toLocaleString('ko-KR') }}{{ d === daySum.dong ? ' · 예측' : '' }}</option>
             </select>
-            <button type="button" :class="['bpt-fchip', 'big', { on: fMine }]" :disabled="!nMine" @click="fMine = !fMine; fGo = false">선정물건<b>{{ nMine }}</b></button><button type="button" :class="['bpt-fchip', 'big', { on: fGo }]" :disabled="!recItems.length" @click="fGo = !fGo; fMine = false">오늘어디로<b>{{ recItems.length }}</b></button>
+            <button type="button" :class="['bpt-fchip', 'big', { on: fMine }]" :disabled="!nMine" @click="fMine = !fMine; fGo = false">선정물건<b>{{ nMine }}</b></button><button type="button" :class="['bpt-fchip', 'big', { on: fGo }]" :disabled="!recItems.length" @click="fGo = !fGo; fMine = false">오늘어디로<span class="bpt-rec fc" :data-tip="REC_TIP">경쟁↓</span><b>{{ recItems.length }}</b></button>
             </td></tr>
           <tr><th>현황</th><td class="chips">
             <button type="button" :class="['bpt-fchip', { on: !fStat }]" @click="fStat = ''">전체<b>{{ daySum.statAll }}</b><small v-if="daySum.total">/{{ daySum.scopeN.toLocaleString('ko-KR') }}</small></button>
@@ -1451,6 +1451,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-day .bpt-tbl td.minb { font-weight: 700; }   /* 최저가 · 실제 낙찰가 굵게(2026-12-11 사용자 — 12-04 '굵기 없음'을 바꿈) */   /* 실제 낙찰가 굵기 없음(2026-12-04 사용자) */
 /* 추천 줄 · 칩 — 조회수로 본 경쟁 적은 사건(2026-11-16) */
 .bpt-tbl td .bpt-rec, .bpt-recs .bpt-rec { display: inline-flex; align-items: center; justify-content: center; height: 20px; padding: 0 6px; border-radius: 4px; background: #e8f7ee; color: #15803d; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.bpt-fchip .bpt-rec.fc { display: inline-flex; align-items: center; height: 18px; padding: 0 4px; border-radius: 4px; background: #e8f7ee; color: #15803d; font-size: 11px; font-weight: 700; }   /* 오늘어디로 = 경쟁↓ 사건(2026-12-11 사용자) */
 .bpt-tbl td .bpt-rec.under { display: block; width: max-content; margin: 2px auto 0; height: 18px; line-height: 18px; }   /* 사건번호 아래 한 줄 — 칸을 따로 두지 않는다(표가 옆으로 넘치지 않게) */
 .bpt-day .bpt-tbl tbody tr.rec td { background: #f3fbf6; }
 .bpt-day .bpt-tbl tbody tr.rec.on td { background: #fff1f3; }
