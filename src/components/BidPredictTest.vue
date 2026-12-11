@@ -438,13 +438,12 @@ watch(dayDate, () => { if (!dongFilter.value.trim()) void loadHitDocs(); });
 const fDong = ref(dongFilter.value.trim());   // '' = 모든동
 watch(dongFilter, (v) => { fDong.value = v.trim(); });
 const allDayItems = computed<Item[]>(() => {
-  if (!useHits.value) return items.value;
   const have = new Set(items.value.map((it) => it.key));
   return [...items.value, ...dbRows.value.filter((d) => !have.has(d.key)).map((d) => fillBids(dayItem(d)))];
 });
 /* 범위(동 안 고름)면 차트 있는 사건 + 그날 기일목록의 범위 안 사건 전부(차트 없는 줄은 예측 칸 —) */
 const listItems = computed<Item[]>(() => (!dongFilter.value.trim() && useHits.value ? allDayItems.value.filter((it) => inRegion(it.addr) && (!fDong.value || dongOf(it.addr) === fDong.value))
-  : fDong.value === dongFilter.value.trim() || !useHits.value ? items.value : allDayItems.value.filter((it) => !fDong.value || dongOf(it.addr) === fDong.value)));
+  : fDong.value === dongFilter.value.trim() ? items.value : allDayItems.value.filter((it) => !fDong.value || dongOf(it.addr) === fDong.value)));   /* 고른 동 사건 조회수가 없는 날에도 표 위 동 상자대로(2026-12-11 사용자 '청라동을 골랐는데 표가 그대로') */
 /** 동 드롭다운 — 그날 목록(고른 계)에 있는 동과 건수, 많은 순 */
 const dongOpts = computed(() => {
   const o = new Map<string, number>(); allDayItems.value.filter((it) => !fDept.value || deptOf(it.key) === fDept.value).forEach((it) => { const d = dongOf(it.addr) || '동 모름'; o.set(d, (o.get(d) ?? 0) + 1); });
