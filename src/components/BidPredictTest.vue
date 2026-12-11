@@ -573,7 +573,7 @@ const hitOf = (it: Item): Hit | null => {
     const v = realOf(it); const lo = qOf(it, 0.3); const hi = qOf(it, 0.7); const mid = qOf(it, 0.5);
     return { cls: v > hi ? 'hi' : v < lo ? 'lo' : 'hit', label: v > hi ? '높음' : v < lo ? '낮음' : '적중', pct: mid > 0 ? v / mid - 1 : null };
   }
-  if (it.result && it.result.sold === 0) { const s = sellOf(it.key); if (s) return s.pSold < 0.5 ? { cls: 'fok', label: '유찰 맞음', pct: null } : { cls: 'fmiss', label: '빗나감', pct: null }; }
+  if (it.result && it.result.sold === 0) { const s = sellOf(it.key); if (s) return s.pSold < 0.5 ? { cls: 'fok', label: '유찰', pct: null } : { cls: 'fmiss', label: '빗나감', pct: null }; }
   return null;
 };
 /** 그날 성적 한 줄 — 지난 기일 · 결과가 들어온 사건만 */
