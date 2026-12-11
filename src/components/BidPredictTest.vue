@@ -1122,7 +1122,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       <p class="bpt-sub">예측 · {{ daySum.dong }}만(다른 동은 목록만, 구현 예정) · / 뒤 숫자 · 그날 법원 전체(고른 계)</p>
       <!-- 사건 상세 — 필터 아래 · 표 위(2026-11-17 사용자: 줄을 누르면 내비게이터처럼 위에서 바로 보이게). 응찰 인원 확률 막대 · 입찰가별 낙찰확률 그래프는 뺌(위 칸 · 아래 표와 겹침) -->
       <div v-if="sel && selP && sel.target" :class="['bpt-detail', { fold: detFold }]">
-        <h3 class="bpt-h3"><span class="bpt-dtt">낙찰확률별 입찰가</span>{{ caseLabel(sel.key) }} <small>{{ fullAddr(sel.addr) }}</small> <button type="button" class="bpt-go-x bpt-dfold" :aria-expanded="!detFold" :aria-label="detFold ? '펼치기' : '접기'" @click="detFold = !detFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="detFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button><button type="button" class="bpt-x" aria-label="상세 닫기" @click="pick = ''">✕</button></h3>
+        <h3 class="bpt-h3"><span class="bpt-dtt">낙찰확률별 입찰가</span>{{ caseLabel(sel.key) }} <small>{{ fullAddr(sel.addr) }}</small> <button type="button" class="bpt-go-x bpt-dfold" :aria-expanded="!detFold" :aria-label="detFold ? '펼치기' : '접기'" @click="detFold = !detFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="detFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></h3>
       <div class="bpt-flow">
           <!-- 왼쪽 두 칸을 한 상자로 — 위 누적 조회수 · 아래 예상 응찰 인원, 가운데 가로 가름선(2026-11-19 사용자 시안 A) -->
           <div class="bpt-tile bpt-stack">
