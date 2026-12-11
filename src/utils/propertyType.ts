@@ -26,3 +26,12 @@ export const propTypeName = (raw?: string): string => {
   if (!t) return '기타';
   return PROP_TYPES.find(([re]) => re.test(t))?.[2] ?? '기타';
 };
+
+/** 유형 칩 줄임말 — 칩 규칙(2026-12-11 · 12-12): 다세대 · 아파트 · 오피 · 지산 · 단독 · 다가구 · 상가 · 근생. 연립 · 도생 · 빌라는 다세대.
+ *  웹 공통 TYPE_NAME · 낙찰가예측 kindShort 와 같은 셈. 셀 때 쓰는 이름(propTypeName)은 그대로 둔다 */
+export const propTypeChip = (raw?: string): string => {
+  const t = (raw ?? '').trim();
+  if (!t) return '';
+  const rows: Array<[RegExp, string]> = [[/아파트/, '아파트'], [/오피스텔/, '오피'], [/지식산업/, '지산'], [/도시형|도생|다세대|빌라|연립/, '다세대'], [/근린생활/, '근생'], [/근린|상가|점포/, '상가'], [/다가구/, '다가구'], [/단독|주택/, '단독']];
+  return rows.find(([re]) => re.test(t))?.[1] ?? t;
+};

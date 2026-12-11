@@ -6,7 +6,7 @@ import { ref, watch } from 'vue';
 import { useOfficialPrice } from '../composables/useOfficialPrice';
 import { useSale2 } from '../composables/useSale2';
 import { buildingAgeText } from '../utils/buildingAge';
-import { propTypeName } from '../utils/propertyType';
+import { propTypeName, propTypeChip } from '../utils/propertyType';
 import { lbJudge, type LowBuyRow } from '../services/lowBuy';
 import { favRound } from '../services/caseRegister';
 
@@ -120,7 +120,7 @@ const onRow = (r: JudgeRow) => { if (props.expandable) emit('toggle', r); };
         <div class="addr">
           <div v-if="r.cat || r.pri" class="meta top"><span v-if="r.cat" class="ctg">{{ r.cat }}</span><span v-if="r.pri" class="star">{{ stars(r.pri) }}</span></div>
           <!-- 줄마다 왼쪽 칩 | 오른쪽 글 — 종류 칩은 사건번호 줄, 주소 칩은 주소 줄과 같은 높이(2026-11-20 사용자) -->
-            <span :class="['type-mark sm lc1', { blank: !r.kind }]">{{ r.kind ? propTypeName(r.kind) : '' }}</span>
+            <span :class="['type-mark sm lc1', { blank: !r.kind }]">{{ r.kind ? propTypeChip(r.kind) : '' }}</span>
             
           <span class="cno">{{ r.caseNo }}<small v-if="r.pn"> (물번 {{ r.pn }})</small><small v-if="r.court" class="ct">{{ r.court }}</small><span v-if="judged(r) && judgeOf(r).hot" class="tchip hot cnohot">가격매력</span></span>
           <span class="lc2" @click.stop><button v-if="r.addr" type="button" :class="['cpy', { done: copiedId === r.id }]" :data-tip="copiedId === r.id ? '복사됨' : '지번주소 복사'" :aria-label="`${r.caseNo} 주소 복사`" @click="copyAddr(r)"><svg v-if="copiedId !== r.id" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.5h8.5A2.5 2.5 0 0 1 19 7v11" /><rect x="5" y="7.5" width="11" height="13" rx="2" /></svg><svg v-else viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>주소</button></span>
