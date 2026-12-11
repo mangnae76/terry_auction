@@ -8509,10 +8509,10 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                     <div v-else-if="bidFloorHit === si" class="lab warn"><span>최저가 미만으로는 내릴 수 없습니다</span></div>
                     <div v-else class="lab"><span>{{ bidSlideMin }}%</span><span v-if="auction.metrics.minimumBidValue > 0">최저가 {{ formatPct((auction.metrics.minimumBidValue / apprValue) * 100) }}</span><span>110%</span></div>
                   </div>
-                  <div class="bx-row"><span class="bx-k"><span class="bx-kl">감정가</span><small v-if="firstRoundDate" class="bx-kd">신건 {{ firstRoundDate }}</small></span><span class="bx-d"></span><span class="bx-p"></span><span class="bx-a"><b class="bx-f ro">{{ formatMoney(apprValue) }}</b></span></div>
+                  <div class="bx-row was"><span class="bx-k"><span class="bx-kl">감정가</span><small v-if="firstRoundDate" class="bx-kd">신건 {{ firstRoundDate }}</small></span><span class="bx-d"></span><span class="bx-p"></span><span class="bx-a"><b class="bx-f ro">{{ formatMoney(apprValue) }}</b></span></div>
                   <!-- 지난 회차도 한 줄씩 — 이름 글자 크기는 감정가와 같게, 금액은 금액 칸 끝선에(2026-12-12 사용자) -->
-                  <div v-for="(r, ri) in pastRounds" :key="`past-${ri}`" class="bx-row"><span class="bx-k"><span class="bx-kl">최저가({{ r.round }})</span><small class="bx-kd">{{ [r.status, r.date].filter(Boolean).join(' ') }}</small></span><span class="bx-d">감정가 대비</span><span class="bx-p"><b class="bx-f pct ro">{{ apprValue > 0 && r.price ? ((r.price / apprValue) * 100).toFixed(2) : '-' }}</b><i>%</i></span><span class="bx-a"><b class="bx-f ro">{{ formatMoney(r.price) }}</b></span></div>
-                  <div class="bx-row"><span class="bx-k"><span class="bx-kl">{{ auction.auctionRound ? `최저가(${roundLabel(auction.auctionRound)})` : '최저가' }}</span><small v-if="curRoundDate" class="bx-kd">{{ curRoundStatus }} {{ curRoundDate }}</small></span><span class="bx-d">감정가 대비</span><span class="bx-p"><b class="bx-f pct ro">{{ apprValue > 0 ? ((auction.metrics.minimumBidValue / apprValue) * 100).toFixed(2) : '-' }}</b><i>%</i></span><span class="bx-a"><b class="bx-f ro">{{ formatMoney(auction.metrics.minimumBidValue) }}</b></span></div>
+                  <div v-for="(r, ri) in pastRounds" :key="`past-${ri}`" class="bx-row was"><span class="bx-k"><span class="bx-kl">최저가({{ r.round }})</span><small class="bx-kd">{{ [r.status, r.date].filter(Boolean).join(' ') }}</small></span><span class="bx-d">감정가 대비</span><span class="bx-p"><b class="bx-f pct ro">{{ apprValue > 0 && r.price ? ((r.price / apprValue) * 100).toFixed(2) : '-' }}</b><i>%</i></span><span class="bx-a"><b class="bx-f ro">{{ formatMoney(r.price) }}</b></span></div>
+                  <div class="bx-row cur"><span class="bx-k"><span class="bx-kl">{{ auction.auctionRound ? `최저가(${roundLabel(auction.auctionRound)})` : '최저가' }}</span><small v-if="curRoundDate" class="bx-kd">{{ curRoundStatus }} {{ curRoundDate }}</small></span><span class="bx-d">감정가 대비</span><span class="bx-p"><b class="bx-f pct ro">{{ apprValue > 0 ? ((auction.metrics.minimumBidValue / apprValue) * 100).toFixed(2) : '-' }}</b><i>%</i></span><span class="bx-a"><b class="bx-f ro">{{ formatMoney(auction.metrics.minimumBidValue) }}</b></span></div>
                   <div class="bx-row"><span class="bx-k">보증금</span><span class="bx-d">최저가의</span><span class="bx-p"><b class="bx-f pct ro">10.00</b><i>%</i></span><span class="bx-a"><b class="bx-f ro">{{ formatMoney(bidDeposit) }}</b></span></div>
                   <div class="bx-row last"><span class="bx-k">대출(사업자)</span><span class="bx-d">입찰가 대비</span><span class="bx-p"><input class="bx-f pct" :value="pctShow(`cLoan-${si}`, scPctOfBid(sc, sc.cost.loanAmount))" inputmode="decimal" aria-label="대출 비중" @blur="pctDone()" @input="pctType(`cLoan-${si}`, $event); scSetAmountByPct(sc, 'loanAmount', ($event.target as HTMLInputElement).value)" /><i>%</i></span><span class="bx-a"><FormattedNumberInput v-model="sc.cost.loanAmount" class="bx-f amt" live-group /></span></div>
                 </section>
@@ -15568,6 +15568,11 @@ select.adp-pub-input option { text-align: center; }
    비중 칸은 금액 칸에 붙여(오른쪽 맞춤 · 84) 설명이 넓게 쓴다 — 감정가 · 최저가 줄 이름 옆에 기일이 들어간다. 세율 − 공제 줄만 넓게(.wide) */
 .bx-row { display: grid; grid-template-columns: auto minmax(0, 1fr) 84px 132px; align-items: center; column-gap: 10px; min-height: 44px; border-bottom: 1px solid #f0f2f7; font-size: 14px; color: #111827; }
 .bx-row.last { border-bottom: 0; }
+/* 감정가 · 지난 회차는 흐리게(굵기 없이 회색), 이번 회차 최저가만 파랑 — 어느 값으로 입찰하는지 헷갈리지 않게(2026-12-12 사용자) */
+.bx-row.was .bx-f.ro { font-weight: 400 !important; color: #9aa3b2 !important; }
+.bx-row.cur .bx-f.ro { color: #2b6df3 !important; }
+.bx-row.was .bx-k, .bx-row.was .bx-kd { color: #9aa3b2 !important; }
+.bx-row.cur .bx-kl { font-weight: 700; color: #111827; }   /* 마지막(이번) 차수 이름도 선명하게 */
 .bx-k { white-space: nowrap; color: #374151; }
 .bx-k label { cursor: pointer; }
 .bx-no { display: inline-block; width: 24px; font-style: normal; font-size: 12px; font-weight: 700; color: #9aa3b2; }
