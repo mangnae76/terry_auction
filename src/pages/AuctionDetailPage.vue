@@ -8517,7 +8517,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
               <div class="bq-bx">
                 <span class="bq-k">B 필요 비용</span>
                 <div class="bq-vrow"><b class="bq-v">{{ formatMoney(scNeedCost(sc)) }}</b><i class="bq-bar" aria-hidden="true"></i><span class="bq-pct">매도가의 <b>{{ scSale(sc) > 0 ? formatPct((scNeedCost(sc) / scSale(sc)) * 100) : '-' }}</b></span></div>
-                <span class="bq-r">필요경비 {{ formatMoney(scTotalCosts(sc)) }} + 세금 {{ formatMoney(scTransferTax(sc) + scLocalTax(sc)) }}</span>
+                <span class="bq-r" :data-tip="`필요경비 ${formatMoney(scTotalCosts(sc))} + 세금 ${formatMoney(scTransferTax(sc) + scLocalTax(sc))}`">필요경비 + 세금 합계</span>
               </div>
               <i class="bq-op" aria-hidden="true">−</i>
               <div class="bq-bx">
