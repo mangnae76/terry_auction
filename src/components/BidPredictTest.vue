@@ -1060,7 +1060,6 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
           </tbody>
         </table>
       </div>
-      <p class="bpt-sub">건수 = 탱크 달력 숫자 · 물건 많은 법원일수록 건당 경쟁↓</p>
     </section>
 
     <section v-if="pview === 'case' && !items.length" class="bpt-card bpt-empty">기일별물건 달력에서 날짜나 법원 · 계를 누르세요</section>
