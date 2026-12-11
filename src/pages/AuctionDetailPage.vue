@@ -2328,6 +2328,14 @@ const scSetAfterTaxProfit = (sc: ProfitScenario, value: number | string) => {
   sc.bid.myBidValue = Math.round(lo);
 };
 /** 목표 수익률(세후 순이익 ÷ 실투자금)을 적으면 입찰가를 거꾸로 푼다 — 입찰가가 오르면 수익률은 줄기만 한다(01~05 비용 · 대출은 그대로) */
+/** 입찰가 찾기 — 화면의 셈(세후 순이익 · 수익률) 그대로 반씩 좁혀, 목표를 지키는 가장 높은 만원 단위 입찰가 */
+const scSolveBidBy = (sc: ProfitScenario, ok: () => boolean) => {
+  let lo = 0; let hi = Math.max(scSale(sc), apprValue.value) * 2;
+  if (hi <= 0) return;
+  sc.bid.myBidValue = 0; if (!ok()) return;
+  for (let i = 0; i < 36; i += 1) { const mid = (lo + hi) / 2; sc.bid.myBidValue = mid; if (ok()) lo = mid; else hi = mid; }
+  sc.bid.myBidValue = Math.floor(lo / 10_000) * 10_000;
+};
 const scSetAfterTaxRate = (sc: ProfitScenario, raw: number | string) => {
   const want = parseFloat(String(raw));
   if (!Number.isFinite(want) || !sc.cost) return;
@@ -2338,6 +2346,8 @@ const scSetAfterTaxRate = (sc: ProfitScenario, raw: number | string) => {
   if (rateAt(lo) < want) { sc.bid.myBidValue = 0; return; }
   for (let i = 0; i < 40; i += 1) { const mid = (lo + hi) / 2; if (rateAt(mid) >= want) lo = mid; else hi = mid; }
   sc.bid.myBidValue = Math.round(lo / 10_000) * 10_000;
+  /* 위 셈은 취득세를 적힌 금액으로 두어 실제 수익률과 조금 다르다(20% → 20.22%) — 화면이 쓰는 셈으로 다시 찾는다(2026-12-12 사용자) */
+  scSolveBidBy(sc, () => scAfterTaxRate(sc) >= want);
 };
 /** 위 상자(2026-12-12 사용자 시안) — B 필요 비용 = 필요경비 + 세금(사업소득세 · 지방세). 그러면 입찰가 = 예상 매도가 − 필요 비용 − 세후 순이익 */
 const scNeedCost = (sc: ProfitScenario) => scTotalCosts(sc) + scTransferTax(sc) + scLocalTax(sc);
@@ -2349,8 +2359,8 @@ const scSetAfterTaxAmount = (sc: ProfitScenario, want: number) => {
   if (scProfitAtBid(sc, lo) < want) { sc.bid.myBidValue = 0; return; }
   for (let i = 0; i < 40; i += 1) { const mid = (lo + hi) / 2; if (scProfitAtBid(sc, mid) >= want) lo = mid; else hi = mid; }
   sc.bid.myBidValue = Math.round(lo / 10_000) * 10_000;
-  /* 위 셈은 취득세를 적힌 금액으로 두어 실제 세후 순이익과 조금 다르다(7% 840만 → 822만) — 화면 값으로 몇 번 더 맞춘다(입찰가는 만원 단위) */
-  for (let i = 0; i < 8; i += 1) { const d = scAfterTaxProfit(sc) - want; if (Math.abs(d) < 10_000) break; sc.bid.myBidValue = Math.max(0, Math.round((scBid(sc) + d * 0.85) / 10_000) * 10_000); }
+  /* 위 셈은 취득세를 적힌 금액으로 두어 실제 세후 순이익과 조금 다르다(7% 840만 → 822만) — 화면이 쓰는 셈으로 다시 찾는다 */
+  scSolveBidBy(sc, () => scAfterTaxProfit(sc) >= want);
 };
 /** C 목표 수익 칩 — 안마다 고른 것(5 · 7 · 10 = 매도가의 % · 'x' = 직접 적기) */
 const goalPick = ref<Record<number, number | 'x'>>({});
@@ -8506,7 +8516,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
               <i class="bq-op" aria-hidden="true">−</i>
               <div class="bq-bx">
                 <span class="bq-k">B 필요 비용</span>
-                <b class="bq-v">{{ formatMoney(scNeedCost(sc)) }}</b>
+                <div class="bq-vrow"><b class="bq-v">{{ formatMoney(scNeedCost(sc)) }}</b><i class="bq-bar" aria-hidden="true"></i><span class="bq-pct">매도가의 <b>{{ scSale(sc) > 0 ? formatPct((scNeedCost(sc) / scSale(sc)) * 100) : '-' }}</b></span></div>
                 <span class="bq-r">필요경비 {{ formatMoney(scTotalCosts(sc)) }} + 세금 {{ formatMoney(scTransferTax(sc) + scLocalTax(sc)) }}</span>
               </div>
               <i class="bq-op" aria-hidden="true">−</i>
@@ -15576,7 +15586,7 @@ select.adp-pub-input option { text-align: center; }
 .bida-eq .bq-v { font-size: 19px; font-weight: 800; text-align: right; color: #111827; font-variant-numeric: tabular-nums; line-height: 30px; white-space: nowrap; }
 .bida-eq .bq-v.neg { color: #d64545; }
 .bida-eq .bq-r { font-size: 12px; color: #9aa3b2; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bida-eq :is(input.bq-in, .bq-in input) { width: 100%; height: 30px; box-sizing: border-box; padding: 0 10px; border: 1px solid #9db8f5; border-radius: 7px; text-align: right; font: inherit; font-size: 17px; font-weight: 800; color: #111827; background: #fff; font-variant-numeric: tabular-nums; }
+.bida-eq :is(input.bq-in, .bq-in input) { width: 100%; height: 30px; box-sizing: border-box; padding: 0 10px; border: 1px solid #9db8f5; border-radius: 7px; text-align: right; font: inherit; font-size: 19px !important; font-weight: 800; color: #111827; background: #fff; font-variant-numeric: tabular-nums; }   /* 매도가 칸 글도 옆 상자 금액(19)과 같게(2026-12-12 사용자) */
 .bida-eq .bq-chips { display: flex; gap: 4px; }
 .bida-eq .bq-chips button { flex: 1 1 0; min-width: 0; height: 24px; padding: 0; border: 1px solid #e3e7ee; border-radius: 999px; background: #fff; color: #374151; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .bida-eq .bq-chips button.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; }
@@ -15585,7 +15595,9 @@ select.adp-pub-input option { text-align: center; }
 .bida-eq .bq-bx.bid .bq-k { color: #2b6df3; }
 .bida-eq .bq-vrow { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
 .bida-eq .bq-bx.bid .bq-v { font-size: 21px; color: #2b6df3; }
-.bida-eq .bq-bar { align-self: stretch; width: 1px; background: #9db8f5; }
+.bida-eq .bq-bar { align-self: stretch; width: 1px; background: #d6dbe4; }
+.bida-eq .bq-bx.bid .bq-bar { background: #9db8f5; }
+.bida-eq .bq-bx:not(.bid) .bq-pct b { color: #374151; }
 .bida-eq .bq-pct { font-size: 12px; color: #6b7280; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bida-eq .bq-pct b { font-weight: 700; color: #2b6df3; }
 .bida-kpi { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 20px 22px; background: #fff; border: 1px solid #e5e9f2; border-radius: 14px; }

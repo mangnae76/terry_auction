@@ -3427,6 +3427,8 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 /* 수익분석 내비게이터 — 세로 폭 약 20% 줄임(위아래 20 → 10, 줄 사이 6 → 3, 132 → 106px, 2026-11-13 사용자). 네 칸 모두 */
 .app-detail .bida-kpi { padding-top: 10px !important; padding-bottom: 10px !important; gap: 3px !important; }
 /* 밤 — 세 칸 살짝 다른 색(낮은 AuctionDetailPage 의 k-bid · k-sale · k-cash) */
+/* 위 상자 매도가 칸 — 웹 입력칸 공통 16 보다 세게, 옆 상자 금액(19)과 같은 크기(2026-12-12 사용자) */
+.app-detail .bida-eq input.bq-in:not(#_) { font-size: 19px !important; }
 /* 위 상자 A − B − C = 입찰가 — 어두운 화면(2026-12-12) */
 :root[data-theme="dark"] .app-detail .bida-eq .bq-bx { background: var(--bg-card) !important; border-color: var(--app-line) !important; }
 :root[data-theme="dark"] .app-detail .bida-eq .bq-bx.bid { background: rgba(91, 140, 255, .1) !important; border-color: rgba(91, 140, 255, .3) !important; }
