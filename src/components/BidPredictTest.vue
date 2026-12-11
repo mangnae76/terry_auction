@@ -45,7 +45,7 @@ const Q_SPAN = 50;   // 슬라이더 50 ~ 100
 const Q_VALS = Array.from({ length: Q_SPAN + 1 }, (_, i) => (50 + i) / 100);   // 값 상자 폭 — 51개 값을 겹쳐 가장 넓은 폭
 /* 줄을 눌러도 화면을 굴리지 않는다 — 상세가 표 위에 있어 굴리면 위로 튀었다(2026-11-17 사용자) */
 /** 표에 올릴 동(주소에 이 글이 있는 줄만, 비우면 전부) */
-const dongFilter = ref((() => { try { return (JSON.parse(localStorage.getItem(STORE_KEY) || 'null') as { dong?: string } | null)?.dong ?? '검암동'; } catch { return '검암동'; } })());
+const dongFilter = ref('');   /* 왼쪽 지역 상자(시도 · 시군구 · 읍면동)는 뺐다(2026-12-11 사용자) — 그날 조회수를 받은 사건 전체로 예측, 동은 표 위 동 상자로 거른다 */
 /** DB 기일 목록(계마다 + CSV)을 사건번호로 합친 것 — 조회수는 수집한 날짜별 */
 type DbRow = DayRow & { views: Record<string, number>; from: string };
 const dbRows = shallowRef<DbRow[]>([]);
@@ -93,7 +93,7 @@ const withJibun = async <T extends { addr: string }>(xs: T[]): Promise<T[]> => {
 const loadDb = async () => {
   if (!dayDate.value) { dbRows.value = []; dbInfo.value = ''; dayDepts.value = []; return; }
   try {
-    const docs = await loadDayLists(dayDate.value);
+    const docs = (await loadDayLists(dayDate.value)).filter((d) => regOkCourt(d.court || ''));   /* 법원 상자에서 고른 지역의 계만(인천만 켜면 수원 9계는 빠진다, 2026-12-11 사용자) */
     const m = new Map<string, DbRow>();
     const put = (r: DayListRow, csv: boolean) => {
       const o = m.get(r.key);
@@ -150,7 +150,14 @@ const HIT_TIP: TipRow[] = [['사건', '사건번호 · 주소 · 유형 · 면�
 const loadHitDocs = async () => {
   const dong = dongFilter.value.trim();
   const region = !dong && (selSgg.value || selSido.value);
-  if (!/(동|가|읍|면|리)$/.test(dong) && !region) { hitDocs.value = []; hitInfo.value = ''; hitRange.value = ''; return; }
+  if (!/(동|가|읍|면|리)$/.test(dong) && !region) {
+    /* 지역 없음 — 그날 조회수를 받은 사건 + 그 동들의 지난 차트 전부(마이가 기일 전날 법원 단위로 받은 것, 2026-12-11) */
+    if (!dayDate.value) { hitDocs.value = []; hitInfo.value = ''; hitRange.value = ''; return; }
+    try { const d0 = dayDate.value; const day = await loadHitsByNext(d0); const more = await loadHitsIn([...new Set(day.map((h) => h.dong).filter(Boolean))]);
+      const m = new Map<string, HitDoc>(); [...more, ...day].forEach((h) => m.set(h.tid, h)); if (d0 === dayDate.value) hitDocs.value = await withJibun([...m.values()]);
+    } catch { hitDocs.value = []; }
+    hitInfo.value = ''; hitRange.value = ''; return;
+  }
   // 기간 = 조회수가 있는 날만(차트 끝의 다음 기일 날짜는 뺀다)
   try {
     let docs: HitDoc[];
@@ -442,7 +449,7 @@ const allDayItems = computed<Item[]>(() => {
   return [...items.value, ...dbRows.value.filter((d) => !have.has(d.key)).map((d) => fillBids(dayItem(d)))];
 });
 /* 범위(동 안 고름)면 차트 있는 사건 + 그날 기일목록의 범위 안 사건 전부(차트 없는 줄은 예측 칸 —) */
-const listItems = computed<Item[]>(() => (!dongFilter.value.trim() && useHits.value ? allDayItems.value.filter((it) => inRegion(it.addr) && (!fDong.value || dongOf(it.addr) === fDong.value))
+const listItems = computed<Item[]>(() => (!dongFilter.value.trim() && useHits.value ? allDayItems.value.filter((it) => inRegion(it.addr) && (!fDong.value || dongOf(it.addr) === fDong.value) && (!regLimited.value || !!deptOf(it.key)))   /* 고른 법원 밖 사건은 빼기 */
   : fDong.value === dongFilter.value.trim() ? items.value : allDayItems.value.filter((it) => !fDong.value || dongOf(it.addr) === fDong.value)));   /* 고른 동 사건 조회수가 없는 날에도 표 위 동 상자대로(2026-12-11 사용자 '청라동을 골랐는데 표가 그대로') */
 /** 동 드롭다운 — 그날 목록(고른 계)에 있는 동과 건수, 많은 순 */
 const dongOpts = computed(() => {
@@ -688,12 +695,19 @@ const loadRegions = (): string[] => { try { const v = JSON.parse(localStorage.ge
 const calRegions = ref<string[]>(loadRegions());
 watch(calRegions, (v) => { try { localStorage.setItem(REGION_KEY, JSON.stringify(v)); } catch { /* 그만 */ } }, { deep: true });
 const allRegions = computed(() => { const got = new Set(calRows.value.map((r) => regionOf(r.court))); return [...REGION_ORDER.filter((r) => got.has(r)), ...[...got].filter((r) => !REGION_ORDER.includes(r)).sort()]; });
-const regAllOn = computed(() => allRegions.value.length > 0 && allRegions.value.every((r) => calRegions.value.includes(r)));
-const regToggleAll = () => { calRegions.value = regAllOn.value ? [] : [...allRegions.value]; };
-const regLabel = computed(() => (regAllOn.value || !calRegions.value.length ? '전체' : calRegions.value.length <= 3 ? calRegions.value.join(' · ') : `${calRegions.value.length}개 지역`));
+/** 고를 수 있는 지역 — 마이가 기일목록(사건 · 조회수)을 받는 곳만. 나머지(부산 ~ 제주)는 회색, 받기 시작하면 저절로 고를 수 있게(2026-12-11 사용자) */
+const regHas = computed(() => { const s = new Set(calDocs.value.map((d) => regionOf(d.court || '')).filter(Boolean)); return s.size ? s : new Set(['서울', '경기', '인천']); });
+const regOkList = computed(() => allRegions.value.filter((r) => regHas.value.has(r)));
+const regSel = computed(() => calRegions.value.filter((r) => regHas.value.has(r)));   /* 실제로 쓰는 고른 지역(회색 지역은 빼고) */
+const regAllOn = computed(() => regOkList.value.length > 0 && regOkList.value.every((r) => regSel.value.includes(r)));
+const regToggleAll = () => { calRegions.value = regAllOn.value ? [] : [...regOkList.value]; };
+const regLabel = computed(() => (regAllOn.value || !regSel.value.length ? '전체' : regSel.value.length <= 3 ? regSel.value.join(' · ') : `${regSel.value.length}개 지역`));
 const regOpen = ref(false);
+const regLimited = computed(() => regSel.value.length > 0 && !regAllOn.value);
+const regOkCourt = (court: string) => !court || (regLimited.value ? regSel.value.includes(regionOf(court)) : regHas.value.has(regionOf(court)));
+watch(calRegions, () => { void loadDb(); }, { deep: true });
 /** 고른 지역의 달력 숫자만 — 아무것도 안 고르면 전체 */
-const calRowsSel = computed(() => (!calRegions.value.length || regAllOn.value ? calRows.value : calRows.value.filter((r) => calRegions.value.includes(regionOf(r.court)))));
+const calRowsSel = computed(() => calRows.value.filter((r) => regOkCourt(r.court)));   /* 고른 지역 — 안 고르거나 전체면 고를 수 있는 지역 전부(회색 지역 숫자는 달력에 안 나온다) */
 const loadCalRows = async () => { const m = calMonth.value; try { const got = await loadCalNums(m); if (m === calMonth.value) calRows.value = got; } catch { if (m === calMonth.value) calRows.value = []; } };
 const loadCal = async () => { const m = calMonth.value; try { const got = await loadDayListsRange(`${m}-01`, `${m}-31`); if (m === calMonth.value) calDocs.value = got; } catch { if (m === calMonth.value) calDocs.value = []; } };
 watch(calMonth, () => { void loadCal(); void loadCalRows(); }, { immediate: true });
@@ -737,7 +751,7 @@ const calWeeks = computed(() => {
 
 /** 사건별 예측 머리 표 — 그날 법원 전체(작은 회색) · 보고 있는 동(단추 숫자). 단추를 누르면 아래 표를 거른다 */
 const fDept = ref(''); const fStat = ref(''); const fKind = ref(''); const fRound = ref(''); const fCred = ref('');
-watch(dayDate, () => { fDept.value = ''; fStat.value = ''; fKind.value = ''; fRound.value = ''; fCred.value = ''; });
+watch(dayDate, () => { fDept.value = ''; fStat.value = ''; fRound.value = ''; fCred.value = ''; });   /* 유형은 달력 위 상자 — 날을 바꿔도 남긴다 */
 /** 채권자별 거르기(2026-11-16 사용자) — 허그 · 그 밖. 차수별 줄은 뺐다(차수 정렬로 충분, 2026-11-16 사용자) — fRound 는 코드만 남김 */
 const roundOf = (it: Item) => (it.target ? (it.target.round === 0 ? '신건' : `${it.target.round + 1}차`) : '모름');
 const credOfIt = (it: Item) => (isHug(it.key) ? '허그' : credShort(it.key) ? '그 밖' : '모름');
@@ -922,9 +936,15 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
   <div class="bpt">
     <section class="bpt-card">
       <header class="bpt-head">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#213366" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18" /><path d="m7 15 4-4 3 3 5-6" /></svg>
-        <h2>낙찰가 예측</h2>
-        <span class="bpt-note">{{ recsInfo }}</span>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#213366" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2" /><path d="M3 9.5h18M8 3v3M16 3v3" /></svg>
+        <h2>기일별물건</h2><InfoTip :rows="CAL_TIP" align="start" />
+        <span class="bpt-cal-reg"><button type="button" class="bpt-cal-regbtn" :aria-expanded="regOpen" @click="regOpen = !regOpen">법원 {{ regLabel }} ▾</button>
+          <div v-if="regOpen" class="bpt-cal-regmenu">
+            <label><input type="checkbox" :checked="regAllOn" @change="regToggleAll" /> 전체</label>
+            <label v-for="r in allRegions" :key="r" :class="{ off: !regHas.has(r) }"><input v-model="calRegions" type="checkbox" :value="r" :disabled="!regHas.has(r)" /> {{ r }}</label>
+          </div></span>
+        <select v-model="fKind" class="bpt-cal-kind" aria-label="유형"><option value="">유형 전체</option><option v-for="k in KIND_GRP" :key="k" :value="k">{{ k }}</option></select>
+        <span class="bpt-cal-nav"><button type="button" aria-label="이전 달" @click="calStep(-1)">‹</button><b>{{ Number(calMonth.slice(0, 4)) }}년 {{ Number(calMonth.slice(5)) }}월</b><button type="button" aria-label="다음 달" @click="calStep(1)">›</button></span>
       </header>
       <div class="bpt-in">
         <div v-if="f1" class="bpt-box bpt-colbox fb">
@@ -964,34 +984,13 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
           </section>
           <p class="bpt-fb-sum"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z" /></svg><span>{{ fbSum }}</span></p>
         </div>
-        <div v-else class="bpt-box bpt-colbox">
-          <h3 class="bpt-colh">조회조건<InfoTip :rows="LIST_TIP" align="start" /></h3>
-          <!-- 지역 고르기 — 시도 · 시군구 · 읍면동(모은 매각사례에 있는 곳). 법원은 달력에서 고른다. 수집은 MyAgent 탭(2026-12-04 사용자) -->
-          <div class="bpt-regsel">
-            <label>시도<select v-model="selSido" aria-label="시도"><option value="" disabled>시도 선택</option><option v-for="x in sidoOpts" :key="x" :value="x">{{ x }}</option></select></label>
-            <label>시군구<select v-model="selSgg" aria-label="시군구" :disabled="!selSido"><option value="">전체</option><option v-for="x in sggOpts" :key="x" :value="x">{{ x }}</option></select></label>
-            <label>읍면동<select v-model="dongFilter" aria-label="읍면동" :disabled="!selSgg"><option value="">전체</option><option v-for="x in dongOptsSel" :key="x" :value="x">{{ x }}</option></select></label>
-            <div class="bpt-regrow"><span class="k"></span><small class="bpt-wininfo">{{ winInfo }}{{ winFrom ? ` · ${winFrom.replace(/-/g, '.')}부터` : '' }}</small></div>
-          </div>
-          <p v-if="hitInfo" class="bpt-sub bpt-kv"><span class="k">조회수</span><InfoTip v-if="hitDocs.length" :rows="HIT_TIP" align="start">{{ hitInfo }}</InfoTip><template v-else>{{ hitInfo }}</template></p>
-          <p v-if="hitRange" class="bpt-sub bpt-kv"><span class="k">기간</span>{{ hitRange }}</p>
-        </div>
-        <div class="bpt-box bpt-cal">
-          <h3 class="bpt-colh">기일별물건<InfoTip :rows="CAL_TIP" align="start" />
-            <span v-if="dayDate && !f1" class="bpt-cal-day">매각기일 <b>{{ Number(dayDate.slice(5, 7)) }}월 {{ Number(dayDate.slice(8)) }}일 ({{ WD[new Date(`${dayDate}T00:00:00`).getDay()] }})</b><small v-if="dbInfo">{{ dbInfo }}</small></span>
-            <span v-if="!f1" class="bpt-cal-reg"><button type="button" class="bpt-cal-regbtn" :aria-expanded="regOpen" @click="regOpen = !regOpen">법원 {{ regLabel }} ▾</button>
-              <div v-if="regOpen" class="bpt-cal-regmenu">
-                <label><input type="checkbox" :checked="regAllOn" @change="regToggleAll" /> 전체</label>
-                <label v-for="r in allRegions" :key="r"><input v-model="calRegions" type="checkbox" :value="r" /> {{ r }}</label>
-              </div></span>
-            <span class="bpt-cal-nav"><button type="button" aria-label="이전 달" @click="calStep(-1)">‹</button><b>{{ Number(calMonth.slice(0, 4)) }}년 {{ Number(calMonth.slice(5)) }}월</b><button type="button" aria-label="다음 달" @click="calStep(1)">›</button></span>
-          </h3>
+        <div class="bpt-cal">
           <div class="bpt-cal-grid" role="grid" :aria-label="`${calMonth} 기일별물건`">
             <span v-for="w in ['월', '화', '수', '목', '금']" :key="w" class="hd">{{ w }}</span>
             <template v-for="(wk, wi) in calWeeks" :key="wi">
               <span v-for="(c, ci) in wk" :key="`${wi}-${ci}`" class="cell-wrap">
                 <button v-if="c" type="button" :class="['cell', { on: c.d === dayDate, today: c.today, has: c.lines.length || c.dongN || c.top, busy: c.busy }]" @click="dayDate = c.d; fDept = ''">
-                  <span class="dn">{{ c.day }}<small v-if="c.all" :class="['all', { busy: c.busy }]">{{ regAllOn || !calRegions.length ? '전국' : '합계' }} {{ c.all.toLocaleString('ko-KR') }}</small><b v-if="c.rec" class="recchip">경쟁↓ {{ c.rec }}</b></span>
+                  <span class="dn">{{ c.day }}<small v-if="c.all" :class="['all', { busy: c.busy }]">합계 {{ c.all.toLocaleString('ko-KR') }}</small><b v-if="c.rec" class="recchip">경쟁↓ {{ c.rec }}</b></span>
 <template v-if="c.lines.length"><span v-for="x in c.lines" :key="x.k || x.label" :class="['ln', 'pk', { on: c.d === dayDate && !!x.k && fDept === x.k }]" @click.stop="pickDept(c.d, x.k)">{{ x.label }} {{ x.n.toLocaleString('ko-KR') }}<i v-if="calDong && x.dong != null">({{ x.dong }})</i></span></template>
                   <span v-if="!c.lines.length && c.dongN" class="ln dg">{{ calDong || '동' }} {{ c.dongN }}</span>
                 </button>
@@ -1300,12 +1299,15 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-golink { height: 26px; padding: 0 10px; border: 1px solid #9fb8f5; border-radius: 6px; background: #eef3ff; color: #2b6df3; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .bpt-golink:hover { border-color: #2b6df3; }
 .bpt-kv > .k { flex: none; width: 3.2em; color: #9ca3af; }   /* 조회수 · 기간 이름표 */
-.bpt-cal { flex: 1 1 370px; min-width: 370px; }   /* 기일 달력 — 기일 목록 · 조회수 수집 오른쪽 */
+.bpt-cal { flex: 1 1 370px; min-width: 370px; display: flex; flex-direction: column; gap: 8px; }   /* 바깥 테두리 상자는 뺐다 — 카드가 테두리(2026-12-11 사용자) */   /* 기일 달력 — 기일 목록 · 조회수 수집 오른쪽 */
 .bpt-cal-reg { margin-left: auto; position: relative; }
+.bpt-cal-kind { height: 26px; padding: 0 6px; border: 1px solid #d5dbe5; border-radius: 6px; background: #fff; color: #213366; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.bpt-head .bpt-cal-nav { margin-left: 6px; }
 .bpt-cal-regbtn { height: 26px; padding: 0 10px; border: 1px solid #d5dbe5; border-radius: 6px; background: #fff; color: #213366; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .bpt-cal-regmenu { position: absolute; right: 0; top: 30px; z-index: 20; min-width: 150px; padding: 6px 4px; background: #fff; border: 1px solid #d5dbe5; border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); display: flex; flex-direction: column; }
 .bpt-cal-regmenu label { display: flex; align-items: center; gap: 6px; padding: 5px 8px; font-size: 13px; color: #374151; cursor: pointer; border-radius: 6px; }
 .bpt-cal-regmenu label:hover { background: #f4f6fa; }
+.bpt-cal-regmenu label.off { color: #b8bfcc; cursor: default; } .bpt-cal-regmenu label.off:hover { background: none; }
 .bpt-cal-regmenu label:first-child { font-weight: 700; border-bottom: 1px solid #eef1f6; border-radius: 6px 6px 0 0; margin-bottom: 2px; }
 .bpt-cal-nav { margin-left: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: #111827; }
 .bpt-cal-day { font-size: 13px; font-weight: 400; color: #374151; margin-left: 4px; }   /* 고른 매각기일 — 기일별물건 제목 오른쪽(날짜 칸 걷음, 달력에서 고른다) */
