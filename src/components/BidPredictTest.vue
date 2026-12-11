@@ -899,7 +899,7 @@ watch(dayDate, () => { fMine.value = false; fDong.value = dongFilter.value.trim(
 const REC_TIP = '응찰확률 30% 아래 · 예상응찰 1명 아래 · 입찰자가 적어 최저가 근처로 받을 가능성이 높습니다';
 const REC_P = 0.3; const REC_BIDS = 1;   // 신건은 예상 낙찰가가 없어(확률만) 추천에서 뺀다
 /* 경쟁↓ 는 동을 골랐을 때만 — 범위(시군구 · 시도)는 법원 기일목록 조회수(매각 다음 날 값 하나)뿐이라 셈이 거의 다 '경쟁↓'로 쏠렸다(인천 전체 378 중 378, 2026-12-04 시험) */
-const recItems = computed(() => (!extSettled.value || !useHits.value ? [] : listItems.value).filter((it) => {   /* 동 조회수 차트가 있을 때만(달력과 같은 기준) */ const s = sellOf(it.key); return !!it.target && preds.value.has(it.key) && !!s && s.pSold < REC_P && s.expBids < REC_BIDS; }).sort((a, b) => sellOf(a.key)!.pSold - sellOf(b.key)!.pSold));
+const recItems = computed(() => (!extSettled.value || !useHits.value ? [] : listItems.value).filter((it) => {   /* 동 조회수 차트가 있을 때만(달력과 같은 기준) */ const s = sellOf(it.key); return !!it.target && !['변경', '취하', '기각'].includes(statOf(it)) && preds.value.has(it.key) && !!s && s.pSold < REC_P && s.expBids < REC_BIDS; }).sort((a, b) => sellOf(a.key)!.pSold - sellOf(b.key)!.pSold));
 const recKeys = computed(() => new Set(recItems.value.map((it) => it.key)));
 const isRec = (key: string) => recKeys.value.has(key);
 /** 낙찰확률 q 로 이기는 예상 낙찰가(입찰자가 있을 때) — 입찰가별 낙찰확률 표와 같은 셈 */
@@ -947,7 +947,7 @@ const goRows = computed(() => {
     const kindArr = mine.length ? KIND5.filter((k) => kinds[k]).sort((a, b) => kinds[b] - kinds[a]).map((k) => [k, kinds[k]] as [string, number]) : [];
     /* 지난 날이면 실제 결과 — 응찰자 수 · 낙찰가 · 낙찰률(감정가 대비), 유찰이면 유찰(2026-12-04 사용자) */
     const actOf = (it: Item) => (!it.result ? null : it.result.sold > 0 ? { bids: it.result.bids, sold: it.result.sold, rate: it.target && it.target.appr ? it.result.sold / it.target.appr : null } : 'fail' as const);
-    const recs = mine.length ? recItems.value.filter((it) => deptOf(it.key).startsWith(`${court}|`)).map((it) =>   /* 그 법원 사건만 — 예측을 그날 전체로 내면서 두 법원 줄에 같은 추천이 겹쳐 나왔다(2026-12-11) */ ({ key: it.key, kind: kindOf(it), place: placeOf(it.addr), round: it.target!.round + 1, pSold: sellOf(it.key)!.pSold, bids: sellOf(it.key)!.expBids, bid50: bidQ(it, 0.5), act: actOf(it) })) : [];
+    const recs = mine.length ? recItems.value.filter((it) => deptOf(it.key).startsWith(`${court}|`)).map((it) =>   /* 그 법원 사건만 — 예측을 그날 전체로 내면서 두 법원 줄에 같은 추천이 겹쳐 나왔다(2026-12-11) */ ({ key: it.key, kind: kindOf(it), stat: statOf(it), place: placeOf(it.addr), round: it.target!.round + 1, pSold: sellOf(it.key)!.pSold, bids: sellOf(it.key)!.expBids, bid50: bidQ(it, 0.5), act: actOf(it) })) : [];
     return { court, n: g.n, depts: g.depts.join(' · '), deptList: g.depts, kinds: kindArr, listed: mine.length > 0, recs, calc: !extSettled.value, wide: false, noChart: !useHits.value };
   });
 });
@@ -1052,7 +1052,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
                 <td>{{ r.round }}차</td>
                 <td class="num pb2"><b>{{ pct(r.pSold) }}</b><i>·</i><em>{{ r.bids.toFixed(1) }}명</em></td>
                 <td class="r num">{{ r.bid50 != null ? won(r.bid50) : '—' }}</td>
-                <td class="num act2"><template v-if="r.act === 'fail'"><span class="none">유찰</span></template><template v-else-if="r.act"><em>{{ r.act.bids ? `${r.act.bids}명` : '-' }}</em><b>{{ won(r.act.sold) }}</b><i>{{ r.act.rate != null ? `${(r.act.rate * 100).toFixed(1)}%` : '-' }}</i></template><span v-else class="none">입찰 전</span></td>
+                <td class="num act2"><template v-if="r.act === 'fail'"><span class="none">유찰</span></template><template v-else-if="r.act"><em>{{ r.act.bids ? `${r.act.bids}명` : '-' }}</em><b>{{ won(r.act.sold) }}</b><i>{{ r.act.rate != null ? `${(r.act.rate * 100).toFixed(1)}%` : '-' }}</i></template><span v-else class="none">{{ ['변경', '취하', '기각', '미진행'].includes(r.stat) ? r.stat : '입찰 전' }}</span></td>
                 <td class="winr" :title="winOf.get(r.key) || undefined"><template v-if="winOf.get(r.key)"><span v-if="/주택도시보증|주○/.test(String(winOf.get(r.key)))" class="bpt-hug sm" data-tip="낙찰자 허그(주택도시보증공사)">허그</span><template v-else>{{ winOf.get(r.key) }}</template></template><template v-else>—</template></td>   <!-- 채권자 → 낙찰자(2026-12-11 사용자) -->
               </template>
               <td v-else colspan="8" class="msg">{{ g.noChart ? '조회수 차트 없음 · 마이가 기일 전날 아침 7시에 받음' : g.calc ? '경쟁↓ 계산 중 · 건축물대장 받는 중' : g.listed ? '경쟁↓ 없음 · 응찰확률 30% 아래 · 예상응찰 1명 아래인 사건이 없음' : '조회수 받기 전' }}</td>
