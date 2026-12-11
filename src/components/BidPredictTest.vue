@@ -884,6 +884,7 @@ const fbRegion = (r: string) => { calRegions.value = calRegions.value.includes(r
 const fbDayText = computed(() => (dayDate.value ? `${dayDate.value.replace(/-/g, '.')} (${WD[new Date(`${dayDate.value}T00:00:00`).getDay()]})` : ''));
 /** 달력 계 줄 — 그 날로 가고 그 계만(날을 바꾸면 거르기가 비워지므로 바뀐 뒤에 건다) */
 /** 어디로 갈까 사건 → 사건별 예측(그 사건 계로 걸러 상세까지) */
+const goPast = computed(() => !!dayDate.value && dayDate.value < todayIso());   /* 실제 결과 칸은 지난 기일만(오늘 결과는 다음 날 아침 10시에 들어온다) */
 const goCase = (key: string) => { const dk = deptOf(key); fDong.value = ''; fMine.value = false; if (dk) fDept.value = dk; else showAll.value = true; pick.value = key; pview.value = 'case'; };
 const pickDept = async (d: string, k: string) => { if (dayDate.value !== d) { dayDate.value = d; await nextTick(); } fDong.value = ''; fMine.value = false; showAll.value = false; fDept.value = k; pview.value = 'go'; };
 const fbReset = () => { fDept.value = ''; fStat.value = ''; fKind.value = ''; fMine.value = false; };
@@ -946,7 +947,7 @@ const goRows = computed(() => {
     /* 지난 날이면 실제 결과 — 응찰자 수 · 낙찰가 · 낙찰률(감정가 대비), 유찰이면 유찰(2026-12-04 사용자) */
     const actOf = (it: Item) => (!it.result ? null : it.result.sold > 0 ? { bids: it.result.bids, sold: it.result.sold, rate: it.target && it.target.appr ? it.result.sold / it.target.appr : null } : 'fail' as const);
     const recs = mine.length ? recItems.value.filter((it) => deptOf(it.key).startsWith(`${court}|`)).map((it) =>   /* 그 법원 사건만 — 예측을 그날 전체로 내면서 두 법원 줄에 같은 추천이 겹쳐 나왔다(2026-12-11) */ ({ key: it.key, kind: kindOf(it), place: placeOf(it.addr), round: it.target!.round + 1, pSold: sellOf(it.key)!.pSold, bids: sellOf(it.key)!.expBids, bid50: bidQ(it, 0.5), act: actOf(it) })) : [];
-    return { court, n: g.n, depts: g.depts.join(' · '), kinds: kindArr, listed: mine.length > 0, recs, calc: !extSettled.value, wide: false, noChart: !useHits.value };
+    return { court, n: g.n, depts: g.depts.join(' · '), deptList: g.depts, kinds: kindArr, listed: mine.length > 0, recs, calc: !extSettled.value, wide: false, noChart: !useHits.value };
   });
 });
 /** 표의 응찰확률 · 예상응찰 */
@@ -1033,24 +1034,28 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
     <section v-if="pview === 'go' && !(dayDate && goRows.length)" class="bpt-card bpt-empty">기일별물건 달력에서 날짜나 법원 · 계를 누르세요</section>
     <section v-if="pview === 'go' && dayDate && goRows.length" :class="['bpt-card', 'bpt-go', 'bpt-tight', { fold: goFold }]">
       <div class="bpt-go-h"><h3 class="bpt-ttl">{{ Number(dayDate.slice(5, 7)) }}월 {{ Number(dayDate.slice(8)) }}일 ({{ WD[new Date(`${dayDate}T00:00:00`).getDay()] }}) 어디로 갈까<small v-if="recItems.length" class="bpt-gocnt">경쟁↓ {{ recItems.length }}건</small></h3><button type="button" class="bpt-go-x" :aria-expanded="!goFold" :aria-label="goFold ? '펼치기' : '접기'" @click="goFold = !goFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="goFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></div>
-      <div class="bpt-tbl-wrap">
-        <table class="bpt-tbl bpt-gotbl">
-          <colgroup><col style="width: 64px" /><col style="width: 110px" /><col style="width: 210px" /><col style="width: 130px" /><col /></colgroup>
-          <thead><tr><th>순위</th><th>법원</th><th>건수</th><th>유형</th><th class="rechd"><div class="bpt-recs hd"><span>경쟁↓</span><span>사건번호</span><span>유형</span><span>건물</span><span>차수</span><span>응찰확률 · 예상응찰</span><span>낙찰확률 50%</span><span>실제 응찰 · 낙찰가 · 낙찰률</span><span>채권자</span></div></th></tr></thead>
-          <tbody>
-            <tr v-for="(g, i) in goRows" :key="g.court" :class="{ first: i === 0 }">
-              <td><span :class="['bpt-rank', { one: i === 0 }]">{{ i + 1 }}순위</span></td>
-              <td class="strong">{{ g.court }}</td>
-              <td><span class="bpt-nb bpt-cnt1">{{ g.n.toLocaleString('ko-KR') }}<small class="bpt-at">{{ g.depts }}</small></span></td>
-              <td class="kinds"><span v-if="g.kinds.length" class="bpt-kinds"><template v-for="[k, n] in g.kinds" :key="k"><span>{{ k }}</span><b>{{ n.toLocaleString('ko-KR') }}</b></template></span><small v-else class="bpt-at">기일목록받기 뒤</small></td>
-              <td class="recs">
-                <div v-if="g.recs.length" class="bpt-recs">
-                  <div v-for="r in g.recs" :key="r.key" :class="['row', { on: pick === r.key }]">   <!-- 한 사건 한 줄(subgrid) — 고른 사건은 사건별 예측 표처럼 파란 바탕 · 왼쪽 파란 막대(2026-11-19 사용자) -->
-                    <span class="bpt-rec" :data-tip="REC_TIP">경쟁↓</span><button type="button" class="bpt-link" @click="goCase(r.key)">{{ caseLabel(r.key) }}</button><span class="kd">{{ r.kind || '—' }}</span><span class="pl"><span class="nm">{{ unitSplit(r.place).nm }}</span><span class="ho">{{ unitSplit(r.place).ho }}</span></span><span>{{ r.round }}차</span><span class="pb"><b>{{ pct(r.pSold) }}</b><i>·</i><em>{{ r.bids.toFixed(1) }}명</em></span><span class="nb">{{ r.bid50 != null ? won(r.bid50) : '—' }}</span><span class="act"><template v-if="r.act === 'fail'"><em class="fail">유찰</em></template><template v-else-if="r.act"><em>{{ r.act.bids ? `${r.act.bids}명` : '-' }}</em><b>{{ won(r.act.sold) }}</b><i>{{ r.act.rate != null ? `${(r.act.rate * 100).toFixed(1)}%` : '-' }}</i></template><template v-else><em class="none">입찰 전</em></template></span><span><span v-if="isHug(r.key)" class="bpt-hug sm" data-tip="채권자 허그(주택도시보증공사)">허그</span></span>
-                  </div>
-                </div>
-                <small v-else-if="g.wide" class="bpt-at">경쟁↓ 는 읍면동을 골라야 계산</small><small v-else-if="g.noChart" class="bpt-at">{{ regionLabel }} 조회수 차트 없음 · MyAgent가 기일 전날 아침 7시에 받음</small><small v-else-if="g.calc" class="bpt-at">경쟁↓ 계산 중 · 건축물대장 받는 중</small><small v-else class="bpt-at">{{ g.listed ? '경쟁↓ 없음 · 조회수 받은 사건 중 응찰확률 30% 아래 · 예상응찰 1명 아래가 없음' : '조회수받기 뒤' }}</small>
-              </td>
+      <!-- 보통 표(2026-12-11 사용자 '표처럼 제대로') — 사건마다 한 줄, 법원 · 건수 · 유형은 세로로 합친 칸, 계는 한 줄에 하나씩 -->
+      <div class="bpt-tbl-wrap bpt-gowrap">
+        <table class="bpt-tbl bpt-gotbl2">
+          <thead><tr><th>법원</th><th>건수 · 유형</th><th>사건번호</th><th>유형</th><th class="l">건물</th><th>차수</th><th class="r">응찰확률</th><th class="r">예상응찰</th><th class="r">낙찰 50%</th><th v-if="goPast">실제 응찰 · 낙찰가</th><th>채권자</th></tr></thead>
+          <tbody v-for="(g, i) in goRows" :key="g.court" :class="{ first: i === 0 }">
+            <tr v-for="(r, j) in (g.recs.length ? g.recs : [null])" :key="r ? r.key : 'none'" :class="{ on: !!r && pick === r.key }">
+              <template v-if="j === 0">
+                <td :rowspan="Math.max(1, g.recs.length)" class="grp court"><span :class="['bpt-rank', { one: i === 0 }]">{{ i + 1 }}순위</span><b>{{ g.court }}</b></td>
+                <td :rowspan="Math.max(1, g.recs.length)" class="grp cnt kinds"><b>{{ g.n.toLocaleString('ko-KR') }}</b><span v-for="d in g.deptList" :key="d" class="dl">{{ d }}</span><span class="gap"></span><template v-if="g.kinds.length"><span v-for="[k, n] in g.kinds" :key="k" class="kl"><span>{{ k }}</span><b>{{ n.toLocaleString('ko-KR') }}</b></span></template><span v-else class="dl">목록 받기 전</span></td>
+              </template>
+              <template v-if="r">
+                <td><button type="button" class="bpt-link" @click="goCase(r.key)">{{ caseLabel(r.key) }}</button></td>
+                <td>{{ r.kind || '—' }}</td>
+                <td class="l bld"><span class="nm">{{ unitSplit(r.place).nm }}</span> <span class="ho">{{ unitSplit(r.place).ho }}</span></td>
+                <td>{{ r.round }}차</td>
+                <td class="r num">{{ pct(r.pSold) }}</td>
+                <td class="r num">{{ r.bids.toFixed(1) }}명</td>
+                <td class="r num">{{ r.bid50 != null ? won(r.bid50) : '—' }}</td>
+                <td v-if="goPast" class="num"><template v-if="r.act === 'fail'">유찰</template><template v-else-if="r.act">{{ r.act.bids ? `${r.act.bids}명` : '-' }} · {{ won(r.act.sold) }}</template><template v-else>—</template></td>
+                <td><span v-if="isHug(r.key)" class="bpt-hug sm" data-tip="채권자 허그(주택도시보증공사)">허그</span></td>
+              </template>
+              <td v-else :colspan="goPast ? 9 : 8" class="msg">{{ g.calc ? '경쟁↓ 계산 중' : g.listed ? '경쟁↓ 없음' : '조회수 받기 전' }}</td>
             </tr>
           </tbody>
         </table>
@@ -1426,7 +1431,23 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-recs .pb b { text-align: right; }
 .bpt-recs .pb i { text-align: center; font-style: normal; color: #9ca3af; }
 .bpt-recs .pb em { text-align: right; font-style: normal; }
-.bpt-gotbl th, .bpt-gotbl td { text-align: center; vertical-align: middle; }   /* 말머리와 내용 중앙 맞춤(2026-11-16 사용자) */
+.bpt-gotbl th, .bpt-gotbl td { text-align: center; vertical-align: middle; }
+.bpt-gowrap { overflow-x: auto; overflow-y: hidden; }   /* 세로 굴림 없음 — 표 높이만큼 상자가 늘어난다 */
+.bpt-gotbl2 { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+.bpt-gotbl2 th { height: 40px; padding: 0 8px; background: #f6f8fb; font-size: 13px; font-weight: 700; color: #374151; text-align: center; white-space: nowrap; border-bottom: 1px solid #e3e7ee; }
+.bpt-gotbl2 td { height: 42px; padding: 0 8px; text-align: center; vertical-align: middle; white-space: nowrap; border-bottom: 1px solid #eef1f6; color: #111827; }
+.bpt-gotbl2 :is(th, td).l { text-align: left; } .bpt-gotbl2 :is(th, td).r { text-align: right; } .bpt-gotbl2 td.num { font-variant-numeric: tabular-nums; }
+.bpt-gotbl2 tbody + tbody td.grp, .bpt-gotbl2 tbody + tbody tr:first-child td { border-top: 1px solid #d5dbe5; }
+.bpt-gotbl2 td.grp { padding: 10px; background: #fafbfd; border-right: 1px solid #eef1f6; }
+.bpt-gotbl2 tbody.first td.grp { background: #f3fbf6; }
+.bpt-gotbl2 td.cnt b { display: block; font-size: 14px; font-weight: 700; }
+.bpt-gotbl2 td .dl { display: block; font-size: 12px; color: #6b7280; line-height: 18px; }   /* 계 — 한 줄에 하나씩(2026-12-11 사용자) */
+.bpt-gotbl2 td.kinds .kl { display: grid; grid-template-columns: auto 28px; gap: 8px; justify-content: center; font-size: 12px; line-height: 18px; } .bpt-gotbl2 td.kinds .kl b { text-align: right; font-weight: 700; }
+.bpt-gotbl2 td.court b { display: block; margin-top: 6px; color: #1f5fe0; font-weight: 700; }
+.bpt-gotbl2 td.cnt .gap { display: block; height: 6px; }
+.bpt-gotbl2 td.bld { max-width: 140px; overflow: hidden; text-overflow: ellipsis; } .bpt-gotbl2 td.bld .ho { color: #6b7280; }
+.bpt-gotbl2 td.msg { color: #6b7280; }
+.bpt-gotbl2 tr.on td:not(.grp) { background: #eef4ff; }   /* 말머리와 내용 중앙 맞춤(2026-11-16 사용자) */
 .bpt-gotbl td.kinds, .bpt-gotbl td.recs { white-space: normal; }   /* 종류 · 추천 칸은 칸 안에서 줄을 바꾼다(표가 옆으로 넘치지 않게) */
 .bpt-gotbl th.rechd { padding-left: 10px; padding-right: 10px; }
 .bpt-recs.hd span { text-align: center; white-space: nowrap; font-weight: 700; color: #374151; }
