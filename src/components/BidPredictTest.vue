@@ -145,6 +145,7 @@ const loadDb = async () => {
       d.rows.forEach((r) => { const k = kindGrp(r.kind || ''); kinds[k] = (kinds[k] ?? 0) + 1; const s = statOfRow(r); stats[s] = (stats[s] ?? 0) + 1; });
       return { court: d.court, dept: d.dept, n: d.rows.length, kinds, stats, keys: d.rows.map((r) => r.key) };
     }).sort((a, b) => (parseInt(a.dept, 10) || 0) - (parseInt(b.dept, 10) || 0));
+    deptDay.value = dayDate.value;
     // 매각기일 옆 한 줄 — '인천-본원 5계 · 8계 370건'(계마다 문서 하나, 건수는 겹친 사건 뺀 합)
     const courts = [...new Set(docs.map((d) => d.court).filter(Boolean))]; const depts = docs.filter((d) => d.dept).map((d) => d.dept.replace(/^경매/, ''));
     dbInfo.value = docs.length ? `${courts.join(' · ')} ${depts.length ? depts.join(' · ') : 'CSV'} ${m.size.toLocaleString('ko-KR')}건` : '기일목록 없음';
@@ -165,7 +166,8 @@ function statOfRow(r: DayListRow & { date?: string }): string {
 
 /** 그 동 사건별 날짜별 조회수(마이가 차트에서 모은 것) → 회차표 */
 const hitDocs = shallowRef<HitDoc[]>([]);
-const hitDay = ref('');   /* 차트를 다 받은 날(집 PC 계산기가 기다리는 신호) */
+const hitDay = ref('');
+const deptDay = ref('');   /* 기일목록(dayDepts)을 다 읽은 날 — 차트 빈칸(사건번호로 더 받기)은 그날 목록으로 센다 */   /* 차트를 다 받은 날(집 PC 계산기가 기다리는 신호) */
 const hitInfo = ref('');
 const hitRange = ref('');   // 조회수가 있는 첫날 ~ 끝날
 /** '검암동 주택 사건 500건' 말풍선 — 조회수수집이 사건마다 같이 받아 오는 것 */
@@ -192,7 +194,8 @@ const loadHitDocs = async () => {
     /* 지역 없음 — 그날 조회수를 받은 사건 + 그 동들의 지난 차트 전부(마이가 기일 전날 법원 단위로 받은 것, 2026-12-11) */
     if (!dayDate.value) { hitDocs.value = []; hitInfo.value = ''; hitRange.value = ''; return; }
     { const x = await snapFor(dayDate.value); if (x && !fullWanted.value && !parseViewLines(viewsText.value).length) { hitDocs.value = []; hitDay.value = ''; hitInfo.value = ''; hitRange.value = ''; return; } }   /* 한 장이 있으면 차트를 받지 않는다 */
-    try { const d0 = dayDate.value; const byNext = await loadHitsByNext(d0); const have = new Set(byNext.map((h) => h.key)); const miss = dayDepts.value.flatMap((d) => d.keys).filter((k) => !have.has(k)); const day = miss.length ? [...byNext, ...await loadHitsByKeys(miss)] : byNext;   /* 결과가 들어와 next 가 바뀐 그날 사건도(2026-12-11) */ const more = await loadHitsIn([...new Set(day.map((h) => h.dong).filter(Boolean))]);
+    try { const d0 = dayDate.value; for (let i = 0; i < 60 && deptDay.value !== d0; i++) await new Promise((r) => setTimeout(r, 250));   /* 날을 바꾼 직후엔 기일목록이 앞 날 것이라 빠진 사건 수가 틀렸다(12-11 이 145 ↔ 77, 2026-12-12) */
+      const byNext = await loadHitsByNext(d0); const have = new Set(byNext.map((h) => h.key)); const miss = dayDepts.value.flatMap((d) => d.keys).filter((k) => !have.has(k)); const day = miss.length ? [...byNext, ...await loadHitsByKeys(miss)] : byNext;   /* 결과가 들어와 next 가 바뀐 그날 사건도(2026-12-11) */ const more = await loadHitsIn([...new Set(day.map((h) => h.dong).filter(Boolean))]);
       const m = new Map<string, HitDoc>(); [...more, ...day].forEach((h) => m.set(h.tid, h)); if (d0 === dayDate.value) { hitDocs.value = await withJibun([...m.values()]); hitDay.value = d0; }
     } catch { hitDocs.value = []; }
     hitInfo.value = ''; hitRange.value = ''; return;
