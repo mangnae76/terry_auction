@@ -2477,7 +2477,7 @@ const scSlideBid = (sc: ProfitScenario, si: number, el: HTMLInputElement) => {
   const want = Math.round((apprValue.value * pct) / 100);
   if (min > 0 && want <= min) {
     sc.bid.myBidValue = min;
-    el.value = String(Math.min(110, Math.max(bidSlideMin.value, (min / apprValue.value) * 100)));   // 손잡이를 최저가 자리로 되돌린다
+    el.value = String(Math.min(100, Math.max(bidSlideMin.value, (min / apprValue.value) * 100)));   // 손잡이를 최저가 자리로 되돌린다
     bidFloorHit.value = si;
     return;
   }
@@ -8504,10 +8504,10 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                   <div class="bx-row hi bid"><span class="bx-k"><label :for="`bida-bid-${si}`">입찰가</label></span><span class="bx-d">감정가 대비</span><span class="bx-p"><input class="bx-f pct" :value="pctShow(`bidPct-${si}`, scBidPct(sc))" inputmode="decimal" aria-label="입찰가 비중" @blur="pctDone()" @input="pctType(`bidPct-${si}`, $event); scSetBidByApprPct(sc, ($event.target as HTMLInputElement).value)" /><i>%</i></span><span class="bx-a"><FormattedNumberInput :id="`bida-bid-${si}`" v-model="sc.bid.myBidValue" class="bx-f amt big" live-group /><small v-if="scBelowMin(sc)" class="adp-bid-low" title="최저가 미만은 무효 입찰입니다">최저가미만</small></span></div>
                   <!-- 최저가 아래로는 못 내린다 — 바닥에 닿거나(슬라이더) 칸에 최저가 미만을 적으면 빨갛게, 아래 글로 알린다 -->
                   <div v-if="apprValue > 0" :class="['bx-slide', 'bid', { low: bidFloorHit === si || scBelowMin(sc) }]">
-                    <input type="range" :min="bidSlideMin" max="110" step="0.1" :value="Math.min(110, Math.max(bidSlideMin, scBidPct(sc)))" :aria-label="`${sc.label} 감정가 대비 입찰가`" @input="scSlideBid(sc, si, $event.target as HTMLInputElement)" />
+                    <input type="range" :min="bidSlideMin" max="100" step="0.1" :value="Math.min(100, Math.max(bidSlideMin, scBidPct(sc)))" :aria-label="`${sc.label} 감정가 대비 입찰가`" @input="scSlideBid(sc, si, $event.target as HTMLInputElement)" />
                     <div v-if="scBelowMin(sc)" class="lab warn"><span>최저가미만 — 무효 입찰입니다</span></div>
                     <div v-else-if="bidFloorHit === si" class="lab warn"><span>최저가 미만으로는 내릴 수 없습니다</span></div>
-                    <div v-else class="lab"><span>{{ bidSlideMin }}%</span><span v-if="auction.metrics.minimumBidValue > 0">최저가 {{ formatPct((auction.metrics.minimumBidValue / apprValue) * 100) }}</span><span>110%</span></div>
+                    <div v-else class="lab"><span>{{ bidSlideMin }}%</span><span v-if="auction.metrics.minimumBidValue > 0">최저가 {{ formatPct((auction.metrics.minimumBidValue / apprValue) * 100) }}</span><span>100%</span></div>   <!-- 감정가 100% 넘는 입찰은 거의 없어 막대 끝은 100%(2026-12-12 사용자) — 더 높게는 칸에 적는다 -->
                   </div>
                   <div class="bx-row was"><span class="bx-k"><span class="bx-kl">감정가</span><small v-if="firstRoundDate" class="bx-kd">신건 {{ firstRoundDate }}</small></span><span class="bx-d"></span><span class="bx-p"></span><span class="bx-a"><b class="bx-f ro">{{ formatMoney(apprValue) }}</b></span></div>
                   <!-- 지난 회차도 한 줄씩 — 이름 글자 크기는 감정가와 같게, 금액은 금액 칸 끝선에(2026-12-12 사용자) -->
@@ -13619,7 +13619,8 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 .cmp-map { position: relative; z-index: 0; isolation: isolate; border: 1px solid #e3e8f0; border-radius: 10px; overflow: hidden; background: #eef2f6; }   /* 지도 안 z-index 를 이 상자에 가둔다(시세분석 .map 과 같게) */
 .cmp-map-in { height: 620px; }   /* 시세분석 지도(SonpumPricePage .map-in)와 같은 높이 · 둥글기(2026-11-10) */
 .cmp-map-slot { margin: 0 0 6px; }   /* 좌우를 위 실사용자 안쪽 상자 · 칸 줄 · 아래 표와 같은 선에 맞춘다(2026-11-11, 예전엔 -8px 로 시세분석 지도 폭에 맞췄다) */
-.cmp-map-legend { position: absolute; left: 10px; bottom: 10px; z-index: 500; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; background: rgba(0, 0, 0, .62); font-size: 12px; color: #fff; }   /* 시세분석 지도 범례(.pa.mk-v .map .legend)와 같은 꼴 — 검정 가까운 투명 바탕 · 흰 글(2026-12-01 사용자 '시세분석 디자인으로') */
+/* 지도 범례 공통(2026-12-12 사용자) — 아래 끝은 왼쪽 판 아래 끝(바닥 12)과 같은 선, 가로는 판이 가리지 않은 지도 칸 한가운데 */
+.cmp-map-legend { position: absolute; left: 50%; transform: translateX(-50%); bottom: 12px; z-index: 500; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; background: rgba(0, 0, 0, .62); font-size: 12px; color: #fff; }   /* 시세분석 지도 범례(.pa.mk-v .map .legend)와 같은 꼴 — 검정 가까운 투명 바탕 · 흰 글(2026-12-01 사용자 '시세분석 디자인으로') */
 .cmp-map-legend, .cmp-map-legend span { color: #fff !important; }   /* 어두운 화면 공통 글색 규칙보다 세게 */   /* 시세분석 지도 .legend 와 같은 자리 · 꼴 */
 .cmp-map-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .cmp-map-legend .dot { box-sizing: content-box; width: 7px; height: 7px; border: 1px solid #fff; border-radius: 50%; background: #2b4fd8; }   /* 색 7 + 흰 테두리 바깥 — 시세분석 범례 점과 같다 */
@@ -13628,7 +13629,7 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 .cmp-map-legend .ring { width: 14px; height: 0; border-top: 2px solid #cbd5e1 !important; }   /* 어두운 바탕 — 읍면동 경계(지도 회색)를 밝은 회색으로 */
 .cmp-map-legend .ring.dash { border-top-style: dashed !important; }
 .cmp-map-legend .ring.blue { border-top-color: #8fb0ff !important; }   /* 어두운 화면 공통 테두리색 규칙보다 세게 */   /* 반경 원 — 파랑, 읍면동 경계 — 회색 */
-.cmp-map.fs .cmp-map-legend { left: 12px; bottom: 12px; font-size: 13px; }   /* 전체화면 — 왼쪽 끝 아래(목록 밑, 2026-11-11 사용자) */   /* 전체화면 — 떠 있는 왼쪽 목록 옆으로 */
+.cmp-map.fs .cmp-map-legend { left: 50%; bottom: 12px; font-size: 13px; }   /* 12-12 지도 범례 공통 — 가로 한가운데 · 바닥 12 */   /* 전체화면 — 왼쪽 끝 아래(목록 밑, 2026-11-11 사용자) */   /* 전체화면 — 떠 있는 왼쪽 목록 옆으로 */
 .cmp-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: 13px; color: #6b7280; pointer-events: none; }
 .cmp-map :deep(.cmp-bub) { position: relative; cursor: pointer; }
 .cmp-map :deep(.cmp-bub .cb) { position: absolute; left: -10px; bottom: 9px; display: grid; min-width: 78px; border: 1.5px solid #2b4fd8; border-radius: 4px; background: #fff; box-shadow: 0 2px 6px rgba(17, 24, 39, .22); text-align: center; white-space: nowrap; overflow: visible; }

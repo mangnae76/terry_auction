@@ -496,6 +496,7 @@ watch(listView, async () => {
 /** 유형분포 그림 — 점 쌓기(기본) / 막대 / 도넛. '유형분포' 탭을 한 번 더 누르면 차례로 바뀐다 */
 const distChart = ref<'dots' | 'bar' | 'pie'>('dots');
 const onDistTab = () => {
+  if (webEmbed && !districtCode.value && listView.value !== 'dist') toast('시군구를 선택하세요.', 'info');
   if (listView.value === 'dist') distChart.value = distChart.value === 'dots' ? 'bar' : distChart.value === 'bar' ? 'pie' : 'dots';
   else listView.value = 'dist';
 };
@@ -621,6 +622,8 @@ const snapChip = snap.chip;
 const CARRY_KEY = 'adm.carry';
 type Carry = { sido: string; districtCode: string; dong: string; kind: KindSel; deal: 'sale' | 'jeonse'; months: number };
 const goView = (v: 'top' | 'bld' | 'table' | 'dist' | 'detail' | 'deals') => {
+  /* 거래랭킹 말고는 시군구가 있어야 보인다 — 비었으면 탭을 누를 때 알린다(2026-12-12 사용자). 다른 틀로 넘어가는 실거래 탭은 넘어간 쪽(applyCarry)이 알린다 */
+  if (webEmbed && v !== 'top' && !districtCode.value && (VIEWS_OF_MODE.includes(v) || v === 'bld')) toast('시군구를 선택하세요.', 'info');
   if (VIEWS_OF_MODE.includes(v)) { listView.value = v; return; }
   const toRank = v === 'top' || v === 'bld';
   try {
@@ -1794,6 +1797,8 @@ const downloadCsv = () => {
       <div v-if="webEmbed && supplySeen && all.length > 0" v-show="listView === 'supply'" class="dm-card">
         <AdminRegionDemandPage :embed="supplyEmbed" :chip="snapChip" :auc-share="!!props.sonMode && isOps" class="adm-supply" @go-auc="goAuc" />
       </div>
+      <!-- 거래랭킹 말고는 시군구를 골라야 보인다 — 빈 화면 대신 한 줄(2026-12-12 사용자) -->
+      <p v-if="webEmbed && !props.sonMode && !loading && all.length === 0 && !districtCode && !['top', 'supply', 'map', 'case'].includes(listView)" class="adm-msg adm-pick-hint">시군구를 선택하세요</p>
       <!-- 거래랭킹 TOP 20 은 시도 전체로도 조회해 아래 자료(all)가 없어도 보인다 -->
       <template v-if="(all.length > 0 || (props.rankMode && listView === 'top')) && listView !== 'map' && listView !== 'case'">
         <!-- 웹 — 위 요약 상자 틀은 하나. 읍면동을 고르면 안의 상자만 셋(총 거래건수 · 실거래가 평균 · 평당가 평균)으로 -->
@@ -2546,6 +2551,7 @@ const downloadCsv = () => {
 .adm-trend-svg .hover-line { stroke: #c7d7f8; stroke-width: 1; opacity: 0; }
 .adm-trend-svg .pt:hover .hover-line { opacity: 1; }
 .adm-trend-svg .pt:hover .dot { fill: #2b6df3; }
+.adm-pick-hint { padding: 48px 0; text-align: center; font-size: 15px; color: #6b7280; }
 .adm-trend-empty { margin: 8px 0; font-size: 14px; color: #6b7280; }
 .adm-deals-head { display: flex; align-items: center; gap: 10px; margin: 4px 2px 0; }
 .adm-deals-head strong { font-size: var(--title-fs, 16px); font-weight: 800; color: #111827; }
