@@ -15,8 +15,9 @@ import { lookupAddress } from '../services/addressLookup';
 import type { BuildingFacts } from '../services/publicDataApi';
 import { buildingAgeOf } from '../utils/buildingAge';
 import { addressWithName, buildingNameOf } from '../utils/addressName';
-import { loadAgentDatasetCachedMeta, loadCal as loadCalNums, loadDayLists, loadDayListsRange, loadHits, loadHitsIn, loadHitsByNext, loadHitsByKeys, watchAgentStatus, type AgentStatus, type CalRow, type DayListRow, type HitDoc } from '../services/agentRemote';
+import { loadAgentDatasetCachedMeta, loadCal as loadCalNums, loadDayLists, loadDayListsRange, loadHits, loadHitsIn, loadHitsByNext, loadHitsByKeys, loadBidSnap, saveBidSnap, watchAgentStatus, type AgentStatus, type CalRow, type DayListRow, type HitDoc } from '../services/agentRemote';
 import { withConfirmedPlan } from '../services/confirmedPlan';
+import { distToTable, tableToDist, snapPath, SNAP_VER, type DistTable } from '../services/bidSnap';
 import { breakEvenBidOf } from '../services/profitMath';
 import { resolveRegionFromAddress } from '../services/regionResolver';
 import {
@@ -89,10 +90,43 @@ const withJibun = async <T extends { addr: string }>(xs: T[]): Promise<T[]> => {
   for (let i = 0; i < out.length; i += 6) await Promise.all(out.slice(i, i + 6).map(async (x, j) => { const a = await toJibun(x.addr); if (a !== x.addr) out[i + j] = { ...x, addr: a }; }));
   return out;
 };
+/* ===== 미리 계산 한 장(2026-12-12 사용자 '탱크옥션처럼 계산 끝낸 결과만') — 집 PC 가 이 화면과 같은 코드로 날마다 계산해 bidPredict/snap/{날짜} 에 둔다.
+ * 있으면 사건 차트(25MB) · 매각 자료(9MB) · 건축물대장 · 주소 변환을 받지 않고 그 한 장으로 그린다. 동을 고르거나 채점하기 · 엘베자료를 누르면 예전처럼 직접 계산 ===== */
+type SnapPred = { b: DistTable; a: DistTable | null; pb: number[]; pa: number[] | null; p0: number | null; simN: number; loose: boolean; vmN: number; expBids: number | null };
+type Snap = { v: number; day: string; at: string; items: Item[]; preds: Array<[string, SnapPred]>; sell: Array<[string, { pSold: number; pi: number[]; expBids: number }]>;
+  month: { m: string; out: Array<[string, number]>; bins: number[][]; outC: Array<[string, Array<[string, number]>]> }; cap: Array<[number, number]>;
+  meta: Record<string, [string, string, string, string]>; lots: Record<string, [number | null, number | null, string]>; jibun: Record<string, string> };
+const snap = shallowRef<Snap | null>(null);
+const snapState = ref<'wait' | 'on' | 'off'>('wait');
+const fullWanted = ref(false);   /* 채점하기 · 엘베자료 · 집 PC 계산기 — 원자료를 받아 직접 계산 */
+const snapMemo = new Map<string, Promise<Snap | null>>();
+const snapFor = (day: string): Promise<Snap | null> => {
+  if (!day) return Promise.resolve(null);
+  let p = snapMemo.get(day);
+  if (!p) { p = loadBidSnap<Snap>(snapPath(day)).then((x) => (x && x.v === SNAP_VER && x.day === day ? x : null)); snapMemo.set(day, p); }
+  return p;
+};
+const snapOn = computed(() => !!snap.value && snap.value.day === dayDate.value && !dongFilter.value.trim() && !fullWanted.value && !parseViewLines(viewsText.value).length);
+/** 원자료가 필요한가 — 한 장을 찾아본 뒤 없거나 못 쓰는 경우만 */
+const needFull = computed(() => snapState.value !== 'wait' && !snapOn.value);
+const snapAt = computed(() => (snapOn.value && snap.value ? new Date(snap.value.at) : null));
+watch(dayDate, async (d) => {
+  snapState.value = 'wait';
+  const x = await snapFor(d); if (d !== dayDate.value) return;
+  snap.value = x;
+  if (x) {
+    Object.entries(x.jibun ?? {}).forEach(([a, j]) => { jibunMemo.set(a, j); if (j !== a) rawAddr.set(j, a); });
+    const pe: Record<string, number | null> = {}; const py: Record<string, number | null> = {}; const pn: Record<string, string> = {};
+    Object.entries(x.lots ?? {}).forEach(([k, [e, y, n]]) => { pe[k] = e; py[k] = y; if (n) pn[k] = n; });
+    elevs.value = { ...elevs.value, ...pe }; bldYears.value = { ...bldYears.value, ...py }; bldNames.value = { ...bldNames.value, ...pn };
+  }
+  snapState.value = x ? 'on' : 'off';
+}, { immediate: true });
 /** 그 매각기일의 DB 목록 읽기 */
 const loadDb = async () => {
   if (!dayDate.value) { dbRows.value = []; dbInfo.value = ''; dayDepts.value = []; return; }
   try {
+    { const x = await snapFor(dayDate.value); if (x) Object.entries(x.jibun ?? {}).forEach(([a, j]) => jibunMemo.set(a, j)); }   /* 한 장의 주소 변환을 먼저 — 카카오를 수백 번 부르지 않게 */
     const docs = (await loadDayLists(dayDate.value)).filter((d) => regOkCourt(d.court || ''));   /* 법원 상자에서 고른 지역의 계만(인천만 켜면 수원 9계는 빠진다, 2026-12-11 사용자) */
     const m = new Map<string, DbRow>();
     const put = (r: DayListRow, csv: boolean) => {
@@ -131,6 +165,7 @@ function statOfRow(r: DayListRow & { date?: string }): string {
 
 /** 그 동 사건별 날짜별 조회수(마이가 차트에서 모은 것) → 회차표 */
 const hitDocs = shallowRef<HitDoc[]>([]);
+const hitDay = ref('');   /* 차트를 다 받은 날(집 PC 계산기가 기다리는 신호) */
 const hitInfo = ref('');
 const hitRange = ref('');   // 조회수가 있는 첫날 ~ 끝날
 /** '검암동 주택 사건 500건' 말풍선 — 조회수수집이 사건마다 같이 받아 오는 것 */
@@ -156,8 +191,9 @@ const loadHitDocs = async () => {
   if (!/(동|가|읍|면|리)$/.test(dong) && !region) {
     /* 지역 없음 — 그날 조회수를 받은 사건 + 그 동들의 지난 차트 전부(마이가 기일 전날 법원 단위로 받은 것, 2026-12-11) */
     if (!dayDate.value) { hitDocs.value = []; hitInfo.value = ''; hitRange.value = ''; return; }
+    { const x = await snapFor(dayDate.value); if (x && !fullWanted.value && !parseViewLines(viewsText.value).length) { hitDocs.value = []; hitDay.value = ''; hitInfo.value = ''; hitRange.value = ''; return; } }   /* 한 장이 있으면 차트를 받지 않는다 */
     try { const d0 = dayDate.value; const byNext = await loadHitsByNext(d0); const have = new Set(byNext.map((h) => h.key)); const miss = dayDepts.value.flatMap((d) => d.keys).filter((k) => !have.has(k)); const day = miss.length ? [...byNext, ...await loadHitsByKeys(miss)] : byNext;   /* 결과가 들어와 next 가 바뀐 그날 사건도(2026-12-11) */ const more = await loadHitsIn([...new Set(day.map((h) => h.dong).filter(Boolean))]);
-      const m = new Map<string, HitDoc>(); [...more, ...day].forEach((h) => m.set(h.tid, h)); if (d0 === dayDate.value) hitDocs.value = await withJibun([...m.values()]);
+      const m = new Map<string, HitDoc>(); [...more, ...day].forEach((h) => m.set(h.tid, h)); if (d0 === dayDate.value) { hitDocs.value = await withJibun([...m.values()]); hitDay.value = d0; }
     } catch { hitDocs.value = []; }
     hitInfo.value = ''; hitRange.value = ''; return;
   }
@@ -179,6 +215,7 @@ const loadHitDocs = async () => {
   } catch { hitInfo.value = '사건 차트를 읽지 못했습니다'; hitRange.value = ''; }
 };
 watch(() => agent.value?.message, (m, o) => { if (m && m !== o && m.startsWith('조회수 수집 끝')) void loadHitDocs(); });
+watch(fullWanted, (v) => { if (v) void loadHitDocs(); });
 const hitRounds = computed<Round[]>(() => hitDocs.value.flatMap((h) => roundsOf(h)));
 /** 다가오는 기일을 며칠 앞서 모았으면(전날까지 안 닿음) 그 날수 — 배울 때도 매각 그 날수 앞 값으로 맞춘다 */
 /** 그날 조회수를 며칠 전까지 셀지 — 날마다 다르다. 달력 칸도 그 날의 값으로 센다(고른 날이 바뀌어도 다른 날 숫자가 안 흔들리게, 2026-12-04) */
@@ -194,7 +231,7 @@ const effOf = (h: HitDoc) => ({ ...h, hc: h.he });
 const roundsAtE = computed<Round[]>(() => hitDocs.value.flatMap((h) => roundsOf(effOf(h), undefined, leadDays.value || 0)));
 /** 이 매각기일 회차 — 붙여넣은 글이 없고 차트 자료가 있으면 이것으로 맞힌다 */
 const dayRounds = computed(() => (parseViewLines(viewsText.value).length ? [] : roundsAt.value.filter((r) => r.date === dayDate.value)));
-const useHits = computed(() => dayRounds.value.length > 0);   /* 그날 사건의 조회수 차트가 있으면(동 · 범위 모두) 차트로 */
+const useHits = computed(() => snapOn.value || dayRounds.value.length > 0);   /* 그날 사건의 조회수 차트가 있으면(동 · 범위 모두) 차트로 */
 /** 그날 이전 회차로만 배운 규칙(누적 조회수 + 마지막 7일 + 회차) */
 /** 조회 기간 — 예측에 쓰는 과거 사례를 고른 날 기준 최근 N개월로(0 = 있는 만큼 전부). 기본 1년(2026-12-04 사용자) */
 const winM = ref(24);   /* 기간 고르기는 뺐다 — 받아 둔 2년치 전부, 최근일수록 무겁게(가격 180일 · 인원 60일 반감)라 따로 자를 까닭이 없다(2026-12-10 사용자) */
@@ -210,7 +247,7 @@ try {
   if (s) { dayRows.value = s.dayRows ?? []; dayName.value = s.dayName ?? ''; dayDate.value = s.dayDate ?? '';  pick.value = s.pick ?? ''; }
 } catch { /* 그만 */ }
 /* 기억해 둔 매각기일이 지난 날이면 — 오늘 이후 기일목록이 있는 가장 가까운 날로 연다. 지난 날(목록이 지워진 날)로 열려 필터가 다 비어 '안 된다'처럼 보였다(2026-12-10 사용자) */
-void (async () => {
+const initDayP = (async () => {
   const t = todayIso();   /* 처음은 늘 오늘(없으면 다음 기일) — 예전에 고른 날을 남기지 않는다(2026-12-11 사용자 '오늘 날짜를 알려주게') */
   try {
     const end = new Date(Date.now() + 35 * 864e5).toISOString().slice(0, 10);
@@ -223,14 +260,18 @@ watch([dayRows, dayName, dayDate, viewsText, pick, dongFilter], () => {
   try { localStorage.setItem(STORE_KEY, JSON.stringify({ dayRows: dayRows.value, dayName: dayName.value, dayDate: dayDate.value, viewsText: viewsText.value, pick: pick.value, dong: dongFilter.value })); } catch { /* 그만 */ }
 });
 
-onMounted(async () => {
+let recsBusy = false; let recsTry = 0; let recsErr = '';
+const loadRecs = async () => {
+  if (recsBusy || recs.value.length) return; recsBusy = true;
   try {
     const { recs: raw, meta } = await loadAgentDatasetCachedMeta();   /* 이 브라우저에 같은 판이 있으면 바로(지역 칸이 몇 초 비어 '안 눌린다'였다, 2026-12-10) */
     recs.value = raw.map(soldOf).filter((r): r is Sold => !!r);
     const at = meta?.updatedAt?.toMillis?.();
     recsInfo.value = `공용 매각 자료 ${recs.value.length.toLocaleString('ko-KR')}건${at ? ` · ${new Date(at).toLocaleDateString('ko-KR')} 기준` : ''}`;
-  } catch { recsInfo.value = '매각 자료를 읽지 못했습니다. 운영자 계정인지 확인해 주세요.'; }
-});
+  } catch (e) { recsInfo.value = '매각 자료를 읽지 못했습니다. 운영자 계정인지 확인해 주세요.'; recsErr = String((e as Error)?.message ?? e).slice(0, 160); if (recsTry < 5) { recsTry += 1; setTimeout(() => { void loadRecs(); }, 4000); } }   /* 로그인 확인 전에 불러 막힐 수 있어 몇 번 더 */
+  finally { recsBusy = false; }
+};
+watch(needFull, (v) => { if (v) void loadRecs(); }, { immediate: true });   /* 한 장이 있으면 매각 자료 13,000건을 받지 않는다 */
 
 /* 기일목록 파일 칸은 뺐다(2026-12-04 사용자 '필요 없잖아') — 기일목록은 MyAgent가 DB 에 넣는다 */
 
@@ -240,12 +281,12 @@ const man = (n: number) => { const m = Math.round(n / 1e4); const e = Math.floor
 const manN = (n: number) => `${Math.round(n / 1e4).toLocaleString('ko-KR')}만`;
 /* ===== 채권자 · 허그(주택도시보증공사) — 검암동 500건 중 374건이 허그 채권(2026-11-16). 허그는 보증금 채권으로 입찰해 낙찰가가 사람 수와 상관없이 정해지는 편.
  * 예상 낙찰가를 허그 기준(같은 차수 허그 매각 낙찰가÷감정가 중앙값)으로 옮기던 것은 뺐다(2026-11-17 사용자) — 모든 사건 일반 방식. 허그는 칩으로만 ===== */
-const credOf = computed(() => new Map(hitDocs.value.map((h) => [h.key, h.creditor])));
+const credOf = computed(() => (snapOn.value ? new Map(Object.entries(snap.value!.meta).map(([k, v]) => [k, v[0]])) : new Map(hitDocs.value.map((h) => [h.key, h.creditor]))));
 const isHug = (key: string) => /주택도시보증/.test(credOf.value.get(key) ?? '');
 /** 허그가 직접 낙찰 — 탱크는 낙찰자를 가림 글자로 준다. '주○○○○○○○'(여덟 자)이고 채권자가 허그면 주택도시보증공사로 본다(2026-11-17 사용자 — 칩은 실제 낙찰가에만) */
-const winOf = computed(() => new Map(hitDocs.value.map((h) => [h.key, h.winner])));
+const winOf = computed(() => (snapOn.value ? new Map(Object.entries(snap.value!.meta).filter(([, v]) => v[1]).map(([k, v]) => [k, v[1]])) : new Map(hitDocs.value.map((h) => [h.key, h.winner]))));
 /** 신건 날짜(1차 매각기일, 없으면 최초진행일) — 감정가 밑 '신건 26.09.07'. 감정 시점이 오래돼 감정가가 높게 잡힌 물건을 가려 보려고(2026-11-19 사용자) */
-const firstSaleOf = computed(() => new Map(hitDocs.value.map((h) => [h.key, (h.ev.find((e) => e.l === '1차 매각기일') ?? h.ev.find((e) => e.l === '최초진행일'))?.d ?? ''])));
+const firstSaleOf = computed(() => snapOn.value ? new Map(Object.entries(snap.value!.meta).filter(([, v]) => v[2]).map(([k, v]) => [k, v[2]])) : new Map(hitDocs.value.map((h) => [h.key, (h.ev.find((e) => e.l === '1차 매각기일') ?? h.ev.find((e) => e.l === '최초진행일'))?.d ?? ''])));
 const ymdDot = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(2, 4)}.${d.slice(5, 7)}.${d.slice(8)}` : '');
 /** LH(한국토지주택공사)도 허그와 같다 — 공공 매입이라 경쟁 상대가 아니고 실질 낙찰가는 2등(2026-12-11 사용자) */
 const isLhName = (w: string) => /한국토지주택공사|^LH$|^한○{7}$/.test(w);
@@ -390,7 +431,7 @@ const itemsRaw = computed<Item[]>(() => useHits.value ? dayRounds.value.map((r) 
 }));
 /** 매각됐는데 기일목록 · 차트에 응찰자 수가 비면 모은 매각사례(같은 사건)의 실제 응찰자 수로(2026-12-04 사용자 — 503385 '모름') */
 const fillBids = (it: Item): Item => (it.result && it.result.sold > 0 && !it.result.bids ? { ...it, result: { ...it.result, bids: Number(soldMap.value.get(it.key)?.bids) || 0 } } : it);
-const items = computed<Item[]>(() => itemsRaw.value.map(fillBids));
+const items = computed<Item[]>(() => (snapOn.value ? snap.value!.items : itemsRaw.value.map(fillBids)));
 
 /** 기일 목록 한 줄 → 표 줄(조회수 · 예측 없이 사건 · 차수 · 최저가 · 결과만). 다른 동은 날짜별 조회수를 아직 안 모았다 */
 const dayItem = (d: DayRow): Item => {
@@ -470,6 +511,7 @@ const pairs = computed<ViewPair[]>(() => items.value.filter((it) => it.result &&
 type Pred = { before: ReturnType<typeof priceDist>; after: ReturnType<typeof priceDist> | null; piBefore: number[]; piAfter: number[] | null; p0: number | null; simN: number; loose: boolean; vmN: number; expBids: number | null };
 /** 차트 모드 — 응찰확률 · 예상응찰(신건도) */
 const sellMap = computed(() => {
+  if (snapOn.value) return new Map(snap.value!.sell);
   const m = new Map<string, { pSold: number; pi: number[]; expBids: number }>(); const rm = roundModel.value;
   const rmE = roundModelE.value; const eOf = new Map(roundsAtE.value.filter((r) => r.date === dayDate.value).map((r) => [r.key, r]));
   if (rm) dayRounds.value.forEach((r) => { const p = predictRound(rm, r); const re = eOf.get(r.key); m.set(r.key, rmE && re ? { ...p, pSold: predictRound(rmE, re).pSold } : p); });
@@ -497,8 +539,8 @@ const daySellMap = computed(() => {
 });
 /* ===== 범위 예측용 — 지난 법원 기일목록(그날 전 누적 조회수 → 실제 응찰 · 유찰)으로 응찰을 배운다. 조회기간 안, 고른 날 전만 ===== */
 const histDocs = shallowRef<Awaited<ReturnType<typeof loadDayListsRange>>>([]);
-watch([dayDate, winM], async () => {
-  if (!dayDate.value) { histDocs.value = []; return; }
+watch([dayDate, winM, needFull], async () => {
+  if (!dayDate.value || !needFull.value) { histDocs.value = []; return; }   /* 한 장이 있으면 지난 기일목록 2년치를 받지 않는다 */
   try { histDocs.value = (await loadDayListsRange(winFrom.value || '2000-01-01', plusDays(dayDate.value, -1))).filter((d) => d.by === 'agent'); } catch { histDocs.value = []; }
 }, { immediate: true });
 type HistPair = ViewPair & { d: string };
@@ -524,7 +566,10 @@ const priceModelOf = (pool: Sold[], t: BidTarget, px?: typeof pxPrice) => {
   if (!m.has(k)) m.set(k, fitPriceModel(pool, t, px));
   return m.get(k) ?? null;
 };
+/** 한 장의 낙찰가 분포 — 확률별 금액 표를 같은 꼴(q · win · median · lo · hi)로 되살린다 */
+const snapPreds = computed(() => { const m = new Map<string, Pred>(); (snap.value?.preds ?? []).forEach(([k, p]) => m.set(k, { before: tableToDist(p.b) as Pred['before'], after: p.a ? tableToDist(p.a) as Pred['before'] : null, piBefore: p.pb, piAfter: p.pa, p0: p.p0, simN: p.simN, loose: p.loose, vmN: p.vmN, expBids: p.expBids })); return m; });
 const preds = computed(() => {
+  if (snapOn.value) return snapPreds.value;
   const out = new Map<string, Pred>();
   if (!recs.value.length) return out;
   if (useHits.value) {
@@ -560,6 +605,7 @@ const Q_TIP = '입찰자가 있을 때 그 확률로 이기는 값 · 50%가 분
 /** 입찰가 위한선 — 지난 1년 같은 차수 실질 낙찰가 중 감정가 대비 최고(검암동 사건 차트). 분포 끝(100% 근처)은 아무도 쓴 적 없는 값(감정가 107~137%)이라
  *  이 값에서 자른다 — 100% = '지난 1년 같은 차수 매각을 모두 이기는 값'(2026-11-19) */
 const capRatio = computed(() => {
+  if (snapOn.value) return new Map(snap.value!.cap);
   const day = dayDate.value || todayIso(); const from = plusDays(day, -365); const m = new Map<number, number>();
   hitRounds.value.forEach((r) => { if (r.result !== 'sold' || r.bids <= 0 || r.date >= day || r.date < from || !r.appr) return; const k = Math.min(r.round, 3); const v = (realByDay.value.get(`${r.key}|${r.date}`) ?? r.sold) / r.appr; if (v > (m.get(k) ?? 0)) m.set(k, v); });
   return m;
@@ -622,7 +668,7 @@ const extDone = ref(false);
 const extReady = computed(() => extDone.value);
 /** 건축물대장 덧붙임을 다 받았거나(또는 못 받았거나) — 그 전엔 경쟁↓ 수를 띄우지 않는다(받는 중엔 셈이 한 번 바뀌어 5 ↔ 7 로 흔들렸다, 2026-12-04 사용자) */
 const extFail = ref(false);
-const extSettled = computed(() => !extBusy.value && (extDone.value || extFail.value || !dongFilter.value.trim()));   /* 범위(동 안 고름)는 건축물대장 덧붙임을 안 쓴다 */
+const extSettled = computed(() => snapOn.value || (!extBusy.value && (extDone.value || extFail.value || !dongFilter.value.trim())));   /* 범위(동 안 고름)는 건축물대장 덧붙임을 안 쓴다 */
 const extMemo = new Map<string, number[]>();
 const loadExt = async () => {
   if (extBusy.value) return; extBusy.value = true; extMemo.clear(); extDone.value = false; extFail.value = false; let again = false;
@@ -667,6 +713,7 @@ const grading = ref(false);
 const gradeMsg = ref('');
 const runGrade = async () => {
   if (grading.value) return;
+  if (snapOn.value) { fullWanted.value = true; gradeMsg.value = '사건 차트 · 매각 자료를 받는 중입니다. 다 받은 뒤 다시 눌러 주세요'; return; }
   if (!hitRounds.value.length || !recs.value.length) { gradeMsg.value = '사건 차트 · 매각 자료를 다 읽은 뒤에 눌러 주세요'; return; }
   grading.value = true; gradeMsg.value = ''; grade.value = null;
   await new Promise((r) => setTimeout(r, 20));
@@ -833,7 +880,7 @@ const deptOf = (key: string) => { const d = dayDepts.value.find((x) => x.keys.in
 const dbByKey = computed(() => new Map(dbRows.value.map((d) => [d.key, d])));
 /** 그날 현황 — 기일 목록에서 온 줄은 법원 쪽 셈(statOfRow)과 같은 기준(변경 · 취하도) */
 const statOf = (it: Item) => { if (it.result) return it.result.sold > 0 ? '매각' : '유찰';   /* 기일 결과가 들어왔으면 그것이 먼저 — 기일목록은 기일 전에 받아 '신건 · 유찰'로 남아 매각이 0 으로 나왔다(2026-12-11 사용자) */ const d = dbByKey.value.get(it.key); if (d) return statOfRow(d); return dayDate.value >= todayIso() ? (it.target && it.target.round > 0 ? '유찰' : '신건') : '미진행'; };   /* 기일목록 줄이 있으면 늘 그 현황(조회수 차트 줄도) — 계 쪽 수와 맞게 */
-const kindOf = (it: Item) => kindGrp(dayRounds.value.find((x) => x.key === it.key)?.kind || dayMap.value.get(it.key)?.kind || '');
+const kindOf = (it: Item) => kindGrp((snapOn.value ? snap.value!.meta[it.key]?.[3] : '') || dayRounds.value.find((x) => x.key === it.key)?.kind || dayMap.value.get(it.key)?.kind || '');
 const KIND5 = KIND_GRP;
 const daySum = computed(() => {
   const courts = new Map<string, Array<{ dept: string; n: number }>>(); const kinds: Record<string, number> = {}; const stats: Record<string, number> = {};
@@ -980,6 +1027,7 @@ const calBin = (p: number) => CAL_EDGES.findIndex((e) => p < e);
 const monthPass = computed(() => {
   const out = new Map<string, number>(); const bins = CAL_EDGES.map(() => [0, 0]);   // [팔림, 전체]
   const outC = new Map<string, Map<string, number>>();   /* 날 → 법원 → 경쟁↓ 수(달력 1 · 2순위 줄, 2026-12-11) */
+  if (snapOn.value) { const sm = snap.value!.month; if (sm.m !== calMonth.value) return { out, bins: sm.bins, outC }; return { out: new Map(sm.out), bins: sm.bins, outC: new Map(sm.outC.map(([d, xs]) => [d, new Map(xs)])) }; }   /* 한 장 — 그달 달력 칩 · 응찰확률 보정표 */
   if (!extSettled.value || !useHits.value) return { out, bins, outC };
   const kc = new Map<string, string>(); calDocs.value.forEach((doc) => doc.rows.forEach((r) => kc.set(`${doc.date}|${r.key}`, doc.dept ? dkOf(doc) : doc.court || '')));   /* 계 단위(법원|계) — 달력 계 줄마다 경쟁↓ 칩(2026-12-11 사용자) */
   const m = calMonth.value; const days = [...new Set(roundsAtE.value.filter((r) => r.date.startsWith(m) && r.round >= 1).map((r) => r.date))];
@@ -1039,6 +1087,30 @@ const goRows = computed(() => {
 const sellOf = (key: string) => { const s = sellMap.value.get(key); if (s) return s; const p = preds.value.get(key); return p && p.p0 != null ? { pSold: 1 - p.p0, expBids: p.expBids ?? 0 } : daySellMap.value.get(key) ?? null; };   /* 마지막 — 그날 다른 동 사건(daySellMap) */
 /** 누적이 매각 전날까지 안 닿았으면 — 빨간 '~11.14' */
 const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.value, -1);
+
+/* ===== 집 PC 계산기(scripts/bid_snap.py)가 부르는 것 — 날을 골라 원자료로 직접 계산하고, 다 되면 한 장으로 저장(2026-12-12) ===== */
+const buildSnap = (): Snap => {
+  const its = items.value; const all = allDayItems.value; const addrs = new Set(all.map((it) => it.addr));
+  const lots: Snap['lots'] = {}; all.forEach((it) => { const k = lotOf(it.addr); if (k && k in elevs.value) lots[k] = [elevs.value[k] ?? null, bldYears.value[k] ?? null, nameOfAddr(it.addr) || bldNames.value[k] || '']; });
+  const meta: Snap['meta'] = {}; its.forEach((it) => { meta[it.key] = [credOf.value.get(it.key) ?? '', winOf.value.get(it.key) ?? '', firstSaleOf.value.get(it.key) ?? '', dayRounds.value.find((x) => x.key === it.key)?.kind || dayMap.value.get(it.key)?.kind || '']; });
+  const jibun: Record<string, string> = {}; jibunMemo.forEach((j, a) => { if (addrs.has(j)) jibun[a] = j; });
+  const mp = monthPass.value;
+  return {
+    v: SNAP_VER, day: dayDate.value, at: new Date().toISOString(), items: JSON.parse(JSON.stringify(its)) as Item[],
+    preds: [...preds.value.entries()].map(([k, p]) => [k, { b: distToTable(p.before), a: p.after ? distToTable(p.after) : null, pb: p.piBefore, pa: p.piAfter, p0: p.p0, simN: p.simN, loose: p.loose, vmN: p.vmN, expBids: p.expBids }]),
+    sell: [...sellMap.value.entries()].map(([k, v]) => [k, { pSold: v.pSold, pi: v.pi, expBids: v.expBids }]),
+    month: { m: calMonth.value, out: [...mp.out.entries()], bins: mp.bins, outC: [...mp.outC.entries()].map(([d, m]) => [d, [...m.entries()]]) },
+    cap: [...capRatio.value.entries()], meta, lots, jibun,
+  };
+};
+onMounted(() => {
+  const w = window as unknown as Record<string, unknown>;
+  w.__bptProduce = async (day: string) => { await initDayP; fullWanted.value = true; dongFilter.value = ''; fDept.value = ''; fStat.value = ''; fKind.value = ''; showAll.value = true; calMonth.value = day.slice(0, 7); dayDate.value = day; };
+  w.__bptState = () => ({ day: dayDate.value, hitDay: hitDay.value, hits: hitDocs.value.length, recs: recs.value.length, ext: extDone.value || extFail.value, extBusy: extBusy.value, elevBusy, items: items.value.length, all: allDayItems.value.length, preds: preds.value.size, sell: sellMap.value.size, lotsLeft: allDayItems.value.filter((it) => { const k = lotOf(it.addr); return !!k && !(k in elevs.value); }).length, cal: calDocs.value.length, month: monthPass.value.out.size, snapOn: snapOn.value, snapState: snapState.value, needFull: needFull.value, recsInfo: recsInfo.value, recsErr });
+  w.__bptFillLots = () => fillElevs();
+  w.__bptDays = async (from: string, to: string) => [...new Set((await loadDayListsRange(from, to)).filter((d) => d.by === 'agent').map((d) => d.date))].filter(Boolean).sort();
+  w.__bptSave = async () => { const x = buildSnap(); const txt = JSON.stringify(x); await saveBidSnap(snapPath(x.day), JSON.parse(txt) as Record<string, unknown>); return { size: txt.length, items: x.items.length, preds: x.preds.length }; };
+});
 </script>
 
 <template>
@@ -1271,11 +1343,12 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       <div class="bpt-grade-head">
         <h3 class="bpt-h3">채점 <small>기간 안 모든 회차 · 그날 이전 자료로만</small></h3>
         <div class="bpt-range"><input v-model="gradeFrom" type="date" aria-label="채점 시작일" /><span>~</span><input v-model="gradeTo" type="date" aria-label="채점 끝일" /></div>
-        <button type="button" class="bpt-btn line" :disabled="extBusy || !hitRounds.length || !recs.length" @click="loadExt">{{ extBusy ? '받는중' : '엘베자료' }}</button>
-        <button type="button" class="bpt-btn" :disabled="grading || !hitRounds.length" @click="runGrade">{{ grading ? '채점하는중' : '채점하기' }}</button>
+        <button type="button" class="bpt-btn line" :disabled="extBusy || (!snapOn && (!hitRounds.length || !recs.length))" @click="snapOn ? (fullWanted = true) : loadExt()">{{ extBusy ? '받는중' : '엘베자료' }}</button>
+        <button type="button" class="bpt-btn" :disabled="grading || (!snapOn && !hitRounds.length)" @click="runGrade">{{ grading ? '채점하는중' : '채점하기' }}</button>
       </div>
       <p v-if="extMsg" class="bpt-sub">엘베 · 세대수 · {{ extMsg }}{{ extReady ? ' · 채점하기를 누르면 + 엘베 칸이 같이 나옵니다' : '' }}</p>
       <p v-if="gradeMsg" class="bpt-sub">{{ gradeMsg }}</p>
+      <p v-else-if="snapOn" class="bpt-sub">미리 계산한 결과로 보는 중 · 채점하기를 누르면 사건 차트를 받아 직접 계산</p>
       <p v-else-if="!hitRounds.length" class="bpt-sub">사건 차트 없음 · MyAgent 탭에서 조회수받기 먼저</p>
       <template v-if="grade">
         <div class="bpt-grade">

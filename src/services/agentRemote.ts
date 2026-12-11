@@ -91,6 +91,10 @@ const sbMaiPut = async (path: string, data: Record<string, unknown>) => {
   const { error } = await (await sbClient()).from('mai_docs').upsert({ path, data, updated_at: new Date().toISOString() }, { onConflict: 'path' });
   if (error) throw new Error(error.message);
 };
+/** 낙찰가예측 미리 계산 한 장(bidPredict/snap/{날짜}) — 집 PC 가 화면과 같은 코드로 계산해 둔 결과. 없거나 못 읽으면 null(화면이 직접 계산) */
+export const loadBidSnap = async <T,>(path: string): Promise<T | null> => { try { return await sbMaiGet<T>(path); } catch { return null; } };
+/** 미리 계산 저장 — 집 PC 계산기(운영자 로그인 화면)만 부른다 */
+export const saveBidSnap = async (path: string, data: Record<string, unknown>) => sbMaiPut(path, data);
 /** 시각 — Firebase 시각 · ISO 글자(마이 복사본) · 숫자 모두 ms 로 */
 const atMs = (v: unknown): number => {
   if (v && typeof (v as { toMillis?: unknown }).toMillis === 'function') return (v as { toMillis(): number }).toMillis();
