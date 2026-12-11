@@ -1624,9 +1624,27 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-day .bpt-tbl thead th.sort { padding-left: 11px !important; padding-right: 11px !important; }   /* 화살표(9 + 1)가 늘 오른쪽 여백 안에 — 옆 칸과 겹치지 않게(2026-12-12 맥에서 겹침) */
 /* 1920 보다 좁은 화면(맥 1728 · 1440)은 사건번호를 두 줄(타경 / 번호)로 — 표 폭을 줄인다(2026-12-12 사용자) */
 @media (max-width: 1899px) {
-  .bpt-day .bpt-tbl col.bpt-col-case { width: 76px; }
-  .bpt-day .bpt-tbl.fixed { width: max(100%, 1250px) !important; }
+  .bpt-day .bpt-tbl.fixed { width: max(100%, 1048px) !important; }
   .bpt-day .bpt-tbl .bpt-link.cn > span { display: block; }
+  /* 맥에서는 감정가 칸을 빼고 칸 간격을 줄여 스크롤 없이(1728 기준 표 칸 1,052, 2026-12-12 사용자) — 칸 폭 = 내용 + 4, 정렬 머리는 글 + 화살표 자리 10씩 */
+  .bpt-day .bpt-tbl.fixed :is(col, th, td):nth-child(7) { display: none; }
+  .bpt-day .bpt-tbl.fixed tbody td { padding-left: 2px !important; padding-right: 2px !important; }
+  .bpt-day .bpt-tbl.fixed thead th.sort { padding-left: 10px !important; padding-right: 10px !important; }
+  .bpt-day .bpt-tbl.fixed col:nth-child(1) { width: 68px !important; }
+  .bpt-day .bpt-tbl.fixed col:nth-child(2) { width: 122px !important; }
+  .bpt-day .bpt-tbl.fixed col:nth-child(3) { width: 44px !important; }
+  .bpt-day .bpt-tbl.fixed col:nth-child(4) { width: 60px !important; }
+  .bpt-day .bpt-tbl.fixed col:nth-child(5) { width: 42px !important; }
+  .bpt-day .bpt-tbl.fixed col:nth-child(6) { width: 56px !important; }
+  .bpt-day .bpt-tbl.fixed col:nth-child(8) { width: 94px !important; }
+  .bpt-day .bpt-tbl.fixed col:nth-child(9) { width: 68px !important; }
+  .bpt-day .bpt-tbl.fixed col:nth-child(10) { width: 46px !important; }
+  .bpt-day .bpt-tbl.fixed col:nth-child(11) { width: 44px !important; }
+  .bpt-day .bpt-tbl.fixed col:nth-child(12) { width: 78px !important; }
+  .bpt-day .bpt-tbl.fixed col:nth-child(13) { width: 52px !important; }
+  .bpt-day .bpt-tbl.fixed col:nth-child(14) { width: 96px !important; }
+  .bpt-day .bpt-tbl.fixed col:nth-child(15) { width: 106px !important; }
+  .bpt-day .bpt-tbl.fixed col:nth-child(16) { width: 72px !important; }
 }
 .bpt-tbl td.addr .adrc { width: 44px; gap: 2px; }
 .bpt-tbl td.addr .adrc .bpt-kd, .bpt-tbl td.addr .adrc .bpt-acp { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 17px; padding: 0; margin: 0; border: 1px solid; border-radius: 9px; font-size: 10px; font-weight: 600; line-height: 1; letter-spacing: -0.5px; vertical-align: 0; }   /* 유형 칩 · 주소 알약 — 글자 · 굵기 · 가로 · 세로 같게(2026-12-11 사용자) */ .bpt-tbl td.addr .adrc .bpt-kd { border-color: #6b7280; }   /* 유형 칩 · 주소 알약 같은 크기(고정카드 알약을 작게) */
