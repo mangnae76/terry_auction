@@ -930,6 +930,9 @@ const kindShort = (k: string) => (k === '연립다세대' ? '다세대' : k || '
 const winShort = (w: string) => w.replace(/한국토지주택공사/, 'LH').replace(/주식회사|\(주\)/g, '㈜').replace(/\s+/g, ' ').trim();
 /** 어디로 갈까 행 — 경쟁↓ 추천 사건, 고른 계가 있으면 그 계만. 법원 순위(그날 건수) → 응찰확률 낮은 순 */
 const courtRankOf = computed(() => { const by = new Map<string, number>(); calRowsSel.value.filter((r) => r.d === dayDate.value).forEach((r) => by.set(r.court, (by.get(r.court) ?? 0) + r.n)); if (!by.size) dayDepts.value.forEach((d) => by.set(d.court, (by.get(d.court) ?? 0) + d.n)); return new Map([...by.entries()].sort((a, b) => b[1] - a[1]).map(([c], i) => [c, i + 1])); });
+/** 매각기일 줄 법원 고르기 — 계 칩을 목록 하나로(법원이 많아도 한 줄, 2026-12-11 사용자). 1 · 2순위 법원이 위, 같은 법원 안은 건수 많은 계부터 */
+const courtOpts = computed(() => daySum.value.depts.map((d) => { const r = courtRankOf.value.get(d.k.split('|')[0]) ?? 99; return { ...d, r, rk: r <= 2 ? r : 0 }; }).sort((a, b) => a.r - b.r || b.all - a.all));
+const pickCourt = (v: string) => { fDept.value = v; fDong.value = ''; if (!v) showAll.value = true; };
 const goList = computed(() => recItems.value.filter((it) => !fDept.value || deptOf(it.key) === fDept.value).map((it) => ({ it, r: courtRankOf.value.get(deptOf(it.key).split('|')[0]) ?? 99 })).filter((x) => fDept.value || x.r <= 2).sort((a, b) => a.r - b.r || (sellOf(a.it.key)?.pSold ?? 1) - (sellOf(b.it.key)?.pSold ?? 1)).map((x) => x.it));
 const goCase = (key: string) => { const dk = deptOf(key); fDong.value = ''; fMine.value = false; if (dk) fDept.value = dk; else showAll.value = true; pick.value = key; pview.value = 'case'; };
 const pickDept = async (d: string, k: string) => { if (dayDate.value !== d) { dayDate.value = d; await nextTick(); } fDong.value = ''; fMine.value = false; showAll.value = false; fDept.value = k; toGo(); };
@@ -1144,7 +1147,10 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
         <tbody>
           <tr><th>매각기일</th><td class="chips date-row"><b class="date">{{ dayDate ? `${dayDate.slice(0, 4)}년 ${Number(dayDate.slice(5, 7))}월 ${Number(dayDate.slice(8))}일 (${WD[new Date(`${dayDate}T00:00:00`).getDay()]})` : '' }}</b>
             <button type="button" :class="['bpt-fchip', 'big', { on: showAll && !fDept && !fDong && !fGo && !fMine }]" :disabled="!daySum.total" @click="fDept = ''; fDong = ''; fGo = false; fMine = false; showAll = true">전체보기<b class="all">{{ daySum.total ? daySum.total.toLocaleString('ko-KR') : daySum.mineN }}</b></button>
-            <button v-for="d in daySum.depts.filter((x) => x.mine || x.k === fDept)" :key="d.k" type="button" :class="['bpt-fchip', 'big', { on: fDept === d.k && !fDong }]" @click="fDept = d.k; fDong = ''">{{ d.label }}<b class="all">{{ d.all.toLocaleString('ko-KR') }}</b><small>/ {{ daySum.total.toLocaleString('ko-KR') }}</small></button>
+            <select :value="fDept" :class="['bpt-dongsel', { on: !!fDept }]" aria-label="법원 고르기" @change="pickCourt(($event.target as HTMLSelectElement).value)">
+              <option value="">모든법원 {{ daySum.total.toLocaleString('ko-KR') }}</option>
+              <option v-for="d in courtOpts" :key="d.k" :value="d.k">{{ d.rk ? `${d.rk}순위 · ` : '' }}{{ d.label }} {{ d.all.toLocaleString('ko-KR') }}</option>
+            </select>
             <select v-model="fDong" :class="['bpt-dongsel', { on: !!fDong }]" aria-label="동 고르기">
               <option value="">모든동 {{ allDayItems.filter((it) => !fDept || deptOf(it.key) === fDept).length.toLocaleString('ko-KR') }}</option>
               <option v-for="[d, n] in dongOpts" :key="d" :value="d">{{ d }} {{ n.toLocaleString('ko-KR') }}{{ d === daySum.dong ? ' · 예측' : '' }}</option>
