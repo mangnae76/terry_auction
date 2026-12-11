@@ -1041,7 +1041,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
             <tr v-for="(r, j) in (g.recs.length ? g.recs : [null])" :key="r ? r.key : 'none'" :class="{ on: !!r && pick === r.key }">
               <template v-if="j === 0">
                 <td :rowspan="Math.max(1, g.recs.length)" class="grp court"><span :class="['bpt-rank', { one: i === 0 }]">{{ i + 1 }}순위</span><b>{{ g.court }}</b></td>
-                <td :rowspan="Math.max(1, g.recs.length)" class="grp cnt kinds"><b>{{ g.n.toLocaleString('ko-KR') }}</b><span v-for="d in g.deptList" :key="d" class="dl">{{ d }}</span><span class="gap"></span><template v-if="g.kinds.length"><span v-for="[k, n] in g.kinds" :key="k" class="kl"><span>{{ k }}</span><b>{{ n.toLocaleString('ko-KR') }}</b></span></template><span v-else class="dl">목록 받기 전</span></td>
+                <td :rowspan="Math.max(1, g.recs.length)" class="grp cnt kinds"><b>{{ g.n.toLocaleString('ko-KR') }}</b><span v-for="d in g.deptList" :key="d" class="dl">{{ d }}</span><span class="gap"></span><span v-if="g.kinds.length" class="kgrid"><template v-for="[k, n] in g.kinds" :key="k"><span>{{ k }}</span><b>{{ n.toLocaleString('ko-KR') }}</b></template></span><span v-else class="dl">목록 받기 전</span></td>
               </template>
               <template v-if="r">
                 <td><button type="button" class="bpt-link" @click="goCase(r.key)">{{ caseLabel(r.key) }}</button></td>
@@ -1440,7 +1440,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-gotbl2 tbody.first td.grp { background: #f3fbf6; }
 .bpt-gotbl2 td.cnt b { display: block; font-size: 14px; font-weight: 700; }
 .bpt-gotbl2 td .dl { display: block; font-size: 12px; color: #6b7280; line-height: 18px; }   /* 계 — 한 줄에 하나씩(2026-12-11 사용자) */
-.bpt-gotbl2 td.kinds .kl { display: grid; grid-template-columns: auto 28px; gap: 8px; justify-content: center; font-size: 12px; line-height: 18px; } .bpt-gotbl2 td.kinds .kl b { text-align: right; font-weight: 700; }
+.bpt-gotbl2 td.kinds .kgrid { display: inline-grid; grid-template-columns: auto auto; column-gap: 10px; font-size: 12px; line-height: 18px; text-align: left; } .bpt-gotbl2 td.kinds .kgrid b { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }   /* 유형 이름 한 칸 · 건수 한 칸 — 건수는 일의 자리 세로 맞춤(2026-12-11 사용자) */
 .bpt-gotbl2 td.court b { display: block; margin-top: 6px; color: #1f5fe0; font-weight: 700; }
 .bpt-gotbl2 td.cnt .gap { display: block; height: 6px; }
 .bpt-gotbl2 td.pb2 { display: table-cell; } .bpt-gotbl2 td.pb2 b, .bpt-gotbl2 td.pb2 em { display: inline-block; width: 34px; text-align: right; font-weight: 400; font-style: normal; } .bpt-gotbl2 td.pb2 em { width: 42px; } .bpt-gotbl2 td.pb2 i { font-style: normal; color: #9ca3af; margin: 0 4px; }
