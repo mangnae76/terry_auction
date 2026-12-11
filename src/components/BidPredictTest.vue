@@ -716,6 +716,9 @@ const errPct = (x: number, n: number) => (n ? `${((x / n) * 100).toFixed(1)}%` :
 const goDay = (d: string) => { dayDate.value = d; requestAnimationFrame(() => document.querySelector('.bpt-day')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
 
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
+/** 사건별 예측 매각기일 고르기 — 그달 기일이 있는 날(달력 숫자) + 고른 날, 건수 붙여(2026-12-11 사용자 '날짜를 고를 길이 없다') */
+const dayLabel = (d: string) => `${d.slice(0, 4)}년 ${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일 (${WD[new Date(`${d}T00:00:00`).getDay()]})`;
+const dayOpts = computed(() => { const by = new Map<string, number>(); calRowsSel.value.forEach((r) => { if (r.d.startsWith(calMonth.value)) by.set(r.d, (by.get(r.d) ?? 0) + r.n); }); if (dayDate.value && !by.has(dayDate.value)) by.set(dayDate.value, 0); return [...by.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([d, n]) => ({ d, label: `${dayLabel(d)}${n ? ` ${n.toLocaleString('ko-KR')}건` : ''}` })); });
 /** 표 맨 왼쪽 입찰일 — '26.11.19(목)' */
 const bidDay = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(2, 4)}.${d.slice(5, 7)}.${d.slice(8)}(${WD[new Date(`${d}T00:00:00`).getDay()]})` : '—');
 
@@ -1151,7 +1154,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       <button type="button" class="bpt-go-x" :aria-expanded="!dayFold" :aria-label="dayFold ? '펼치기' : '접기'" @click="dayFold = !dayFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="dayFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></div>
       <table v-if="!f1" class="bpt-dayinfo">
         <tbody>
-          <tr><th>매각기일</th><td class="chips date-row"><b class="date">{{ dayDate ? `${dayDate.slice(0, 4)}년 ${Number(dayDate.slice(5, 7))}월 ${Number(dayDate.slice(8))}일 (${WD[new Date(`${dayDate}T00:00:00`).getDay()]})` : '' }}</b>
+          <tr><th>매각기일</th><td class="chips date-row"><select v-model="dayDate" class="bpt-datesel" aria-label="매각기일 고르기"><option v-for="o in dayOpts" :key="o.d" :value="o.d">{{ o.label }}</option></select>
             <button type="button" :class="['bpt-fchip', 'big', { on: showAll && !fDept && !fDong && !fGo && !fMine }]" :disabled="!daySum.total" @click="fDept = ''; fDong = ''; fGo = false; fMine = false; showAll = true">전체<b class="all">{{ daySum.total ? daySum.total.toLocaleString('ko-KR') : daySum.mineN }}</b></button>
             <select :value="fDept" :class="['bpt-dongsel', 'court', { on: !!fDept }]" aria-label="법원 고르기" @change="pickCourt(($event.target as HTMLSelectElement).value)">
               <option value="">모든법원 {{ daySum.total.toLocaleString('ko-KR') }}</option>
@@ -1637,7 +1640,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .hitc .hgr.neg > .hm, .hitc .hgr.neg > .hq { color: #1f5fe0; }
 /* 두 표 한 화면에 — 간격 · 칩 줄이기(2026-12-11 사용자 '가로 스크롤 안 되게 최대한') */
 .bpt-day .bpt-tbl th, .bpt-day .bpt-tbl td { padding-left: 3px !important; padding-right: 3px !important; }
-.bpt-day .bpt-tbl td { font-size: 12px; } .bpt-day .bpt-tbl .bpt-link { font-size: 12px; }
+.bpt-day .bpt-tbl td { font-size: 12px; padding-top: 12px; padding-bottom: 12px; }   /* 줄 높이 약 20% 늘림(50 → 60, 2026-12-11 사용자) */ .bpt-day .bpt-tbl .bpt-link { font-size: 12px; }
 .bpt-day .bpt-tbl th.sort { padding-right: 10px !important; } .bpt-day .bpt-tbl th.sort .ar { right: 0; font-size: 9px; }
 .bpt-day .bpt-tbl.fixed { width: max(100%, 1122px) !important; }
 .bpt-tbl td.addr .adrc { width: 44px; gap: 2px; }
@@ -1833,7 +1836,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-dayinfo th { width: 64px; padding: 10px 6px 10px 10px; font-size: 13px; text-align: left; }   /* 이름표 작게 · 왼쪽(현황 · 유형 — '물건수' 뺌, 2026-12-11 사용자) */
 .bpt-dayinfo td.chips { flex-wrap: nowrap; gap: 4px; white-space: nowrap; } .bpt-dayinfo td { padding: 8px 10px; }   /* 줄마다 한 줄 */
 .bpt-dayinfo .bpt-fchip { padding: 0 5px; gap: 3px; flex: none; } .bpt-dayinfo .bpt-fchip small { min-width: 4ch; text-align: left; margin-left: -3px; }   /* 세 자리 수까지 폭 고정, '/105' 붙여 씀 */
-.bpt-dayinfo .date { font-size: 16px; } .bpt-dayinfo td.date-row .date { margin-right: 4px; }
+.bpt-dayinfo .date { font-size: 16px; } .bpt-datesel { flex: none; height: 32px; margin-right: 4px; padding: 0 4px; border: 1px solid #d5dbe5; border-radius: 8px; background: #fff; color: #1f5fe0; font: inherit; font-size: 14px; font-weight: 700; } .bpt-datesel:focus { border-color: #2b6df3; outline: none; } .bpt-dayinfo td.date-row .date { margin-right: 4px; }
 .bpt-dayinfo .bpt-dongsel { flex: none; padding: 0 4px; font-size: 13px; } .bpt-dayinfo .bpt-dongsel.court { max-width: 196px; }
 
 @media (max-width: 900px) { .bpt-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bpt-two { grid-template-columns: minmax(0, 1fr); } }
