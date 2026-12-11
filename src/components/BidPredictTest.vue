@@ -793,7 +793,7 @@ const calWeeks = computed(() => {
     /* 1 · 2순위 법원 — 그날 건수 순. 그 법원의 첫 계 줄 아래에 '1순위 · 경쟁↓ N · 적중 N%'(법원 전체 값, 2026-12-11 사용자) */
     const rk = [...cn.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([c]) => c);
     const seen = new Set<string>();
-    const lines2 = lines.map((x) => { const first = !seen.has(x.court); seen.add(x.court); const r = rk.indexOf(x.court); return { ...x, rank: first && r >= 0 ? r + 1 : 0, crec: first && r >= 0 ? (monthPass.value.outC.get(d)?.get(x.court) ?? recByDay.value[d]?.[x.court] ?? 0) : 0, chit: first && r >= 0 ? hitCourt(d, x.court) : null }; });
+    const lines2 = lines.map((x) => { const first = !seen.has(x.court); seen.add(x.court); const r = rk.indexOf(x.court); return { ...x, rank: first && r >= 0 ? r + 1 : 0, crec: first && r >= 0 ? recCourt(d, x.court) : 0, lrec: recDept(d, x.k), chit: first && r >= 0 ? hitCourt(d, x.court) : null }; });
     const courts = [...new Set(use.map((x) => x.court).filter(Boolean))];   // 날짜 옆 이름 — 한 법원이면 '인천-본원 375', 여럿이면 '총 375'
     return { d, day, court: courts.length === 1 ? courts[0] : '총', total: use.reduce((s, x) => s + x.rows.length, 0), lines: lines2, dongN: dongN.get(d) ?? 0, today: d === today, top: topOf(d), all: kq ? lines.reduce((t, x) => t + x.n, 0) : allOf(d), noList, busy: busyDays.has(d), rec: recCountByDay.value.get(d) ?? 0 };
   };
@@ -980,10 +980,10 @@ const monthPass = computed(() => {
   const out = new Map<string, number>(); const bins = CAL_EDGES.map(() => [0, 0]);   // [팔림, 전체]
   const outC = new Map<string, Map<string, number>>();   /* 날 → 법원 → 경쟁↓ 수(달력 1 · 2순위 줄, 2026-12-11) */
   if (!extSettled.value || !useHits.value) return { out, bins, outC };
-  const kc = new Map<string, string>(); calDocs.value.forEach((doc) => doc.rows.forEach((r) => kc.set(`${doc.date}|${r.key}`, doc.court || '')));
+  const kc = new Map<string, string>(); calDocs.value.forEach((doc) => doc.rows.forEach((r) => kc.set(`${doc.date}|${r.key}`, doc.dept ? dkOf(doc) : doc.court || '')));   /* 계 단위(법원|계) — 달력 계 줄마다 경쟁↓ 칩(2026-12-11 사용자) */
   const m = calMonth.value; const days = [...new Set(roundsAtE.value.filter((r) => r.date.startsWith(m) && r.round >= 1).map((r) => r.date))];
   for (const d of days) {
-    if (d === dayDate.value) { out.set(d, recItems.value.length); const m0 = new Map<string, number>(); recItems.value.forEach((it) => { const c = deptOf(it.key).split('|')[0]; m0.set(c, (m0.get(c) ?? 0) + 1); }); outC.set(d, m0); continue; }
+    if (d === dayDate.value) { out.set(d, recItems.value.length); const m0 = new Map<string, number>(); recItems.value.forEach((it) => { const c = deptOf(it.key); m0.set(c, (m0.get(c) ?? 0) + 1); }); outC.set(d, m0); continue; }
     const past = d < dayDate.value;
     /* 고른 날 표와 같은 셈 — 조회기간으로 자르고, 건축물대장 덧붙임도 같이(달력 숫자가 날을 고르면 5 ↔ 7 로 바뀌던 것, 2026-12-04 사용자) */
     const from = (() => { if (!winM.value) return ''; const t = new Date(`${d}T00:00:00`); t.setMonth(t.getMonth() - winM.value); const z = (k: number) => String(k).padStart(2, '0'); return `${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())}`; })();
@@ -1001,6 +1001,10 @@ const monthPass = computed(() => {
   return { out, bins, outC };
 });
 const recCountByDay = computed(() => monthPass.value.out);
+/** 경쟁↓ 수 — 계(법원|계) 단위로 세어 두고, 법원은 그 법원 계를 더한다. 그날 조회수를 못 셌으면 이 브라우저에 남긴 값 */
+const recMapOf = (d: string): Map<string, number> => monthPass.value.outC.get(d) ?? new Map(Object.entries(recByDay.value[d] ?? {}).filter(([k]) => k.includes('|')));
+const recDept = (d: string, k: string) => (k ? recMapOf(d).get(k) ?? 0 : 0);
+const recCourt = (d: string, court: string) => { let n = 0; recMapOf(d).forEach((v, k) => { if (k.split('|')[0] === court) n += v; }); return n; };
 /** 법원별 경쟁↓ 수 — 그날 조회수를 받은 사건으로만 셀 수 있어 열어 본 날만 이 브라우저에 남긴다(적중과 같은 방식) */
 const REC_KEY = 'ta.web.bpt.recByDay';
 const recByDay = ref<Record<string, Record<string, number>>>((() => { try { return JSON.parse(localStorage.getItem(REC_KEY) || '{}') || {}; } catch { return {}; } })());
@@ -1101,7 +1105,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
               <span v-for="(c, ci) in wk" :key="`${wi}-${ci}`" class="cell-wrap">
                 <button v-if="c" type="button" :class="['cell', { on: c.d === dayDate, today: c.today, has: c.lines.length || c.dongN || c.top, busy: c.busy }]" @click="dayDate = c.d; fDept = ''; toGo()">
                   <span class="dn"><b class="dd">{{ c.day }}</b><small v-if="c.all" :class="['all', { busy: c.busy }]">합계 {{ c.all.toLocaleString('ko-KR') }}</small></span>
-<span v-if="c.noList" class="ln nolist">목록 전</span><template v-if="c.lines.length"><template v-for="x in c.lines" :key="x.k || x.label"><span :class="['ln', 'pk', { on: c.d === dayDate && !!x.k && fDept === x.k }]" @click.stop="pickDept(c.d, x.k)">{{ x.label }} ({{ x.n.toLocaleString('ko-KR') }})<i v-if="calDong && x.dong != null">({{ x.dong }})</i></span><span v-if="x.rank" class="ln rkl"><b :class="['rk', { one: x.rank === 1 }]">{{ x.rank }}순위</b><b v-if="x.crec" class="recchip">경쟁↓ {{ x.crec }}</b><b v-if="x.chit != null" class="recchip hitchip">적중 {{ x.chit }}%</b></span></template></template>
+<span v-if="c.noList" class="ln nolist">목록 전</span><template v-if="c.lines.length"><template v-for="x in c.lines" :key="x.k || x.label"><span :class="['ln', 'pk', { on: c.d === dayDate && !!x.k && fDept === x.k }]" @click.stop="pickDept(c.d, x.k)">{{ x.label }} ({{ x.n.toLocaleString('ko-KR') }})<i v-if="calDong && x.dong != null">({{ x.dong }})</i><b v-if="x.lrec" class="recchip lrc" :data-tip="REC_TIP">경쟁↓ {{ x.lrec }}</b></span><span v-if="x.rank" class="ln rkl"><b :class="['rk', { one: x.rank === 1 }]">{{ x.rank }}순위</b><b v-if="x.chit != null" class="recchip hitchip">적중 {{ x.chit }}%</b></span></template></template>
                   <span v-if="!c.lines.length && c.dongN" class="ln dg">{{ calDong || '동' }} {{ c.dongN }}</span>
                 </button>
               </span>
@@ -1492,6 +1496,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .hitc .hp { display: inline-block; width: 52px; text-align: right; font-size: 12px; color: #111827; font-variant-numeric: tabular-nums; }
 .bpt-hitsum { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 12px; border-radius: 8px; background: #f6f8fb; font-size: 13px; color: #111827; } .bpt-hitsum .k { color: #6b7280; } .bpt-hitsum b { font-weight: 700; }
 .bpt-cal-grid .cell .recchip.hitchip { background: #e8f7ee; color: #15803d; margin-left: 4px; }
+.bpt-cal-grid .cell .ln.pk .recchip.lrc { margin-left: 4px; font-size: 11px; padding: 0 4px; vertical-align: 1px; } .bpt-cal-grid .cell .ln.pk:has(.lrc) { white-space: normal; overflow: visible; text-overflow: clip; } .bpt-cal-grid .cell .ln.pk .recchip.lrc { display: inline-block; white-space: nowrap; }   /* 칸이 좁으면 칩만 다음 줄로(잘리지 않게) */   /* 계 줄 옆 경쟁↓ 수(2026-12-11 사용자) */
 .bpt-cal-grid .cell .ln.rkl { display: flex; gap: 4px; align-items: center; margin: -1px 0 2px; } .bpt-cal-grid .cell .ln.rkl .recchip { margin-left: 0; }
 .bpt-cal-grid .cell .rk { display: inline-block; padding: 0 5px; border-radius: 4px; background: #eef2f7; color: #374151; font-size: 12px; font-weight: 700; line-height: 17px; } .bpt-cal-grid .cell .rk.one { background: #e8f0ff; color: #1f5fe0; }   /* 1 · 2순위 칩 — 그 법원 첫 계 줄 아래(2026-12-11 사용자) */
 .bpt-ttl-ic { vertical-align: -2px; margin-right: 8px; }
