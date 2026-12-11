@@ -4703,6 +4703,8 @@ body.h1dock-on #appPageContent .pw-crumbrow { display: none !important; }
   body.sl-on #marketContent .sx-mapcard .sx-conds { display: none !important; }   /* 지역 — 지도 아래 예전 거르기 줄(반경 · 매각기간 · 기준 · 엘베 · 층). 왼쪽 필터 상자가 맡는다 */
   body.sl-predict #marketContent .bpt-colbox.fb { top: var(--sl-b, 69px) !important; padding: 0 !important; border: 0 !important; background: none !important; border-radius: 0 !important; }   /* 통합 필터 상자 — 테두리는 안쪽 상자가 맡는다 */
   body.sl-predict #marketContent .bpt-colbox { position: fixed; left: 12px; top: calc(var(--sl-b, 69px) + 8px); width: 470px; z-index: 6; box-sizing: border-box; margin: 0 !important; padding: 10px 9px 12px !important; background: var(--surface); border: 1px solid #e3e8f0 !important; border-radius: 12px !important; box-shadow: none !important; }
+  body.sl-on { --sl-top: calc(var(--stick-top) + var(--gnb-h) + 12px); }   /* 왼쪽 판 시작 높이 — #marketContent 안에선 --gnb-h 가 0 이라 body 에서 셈해 물려준다 */
+  body.sl-predict #marketContent .bpt-lmenu { top: var(--sl-top) !important; padding: 14px 10px !important; }   /* 왼쪽 메뉴 — 매각사례 · 저가매수 왼쪽 상자와 같은 높이에서 시작(탭을 오가도 안 흔들리게, 2026-12-11 사용자) */
   body.sl-predict #marketContent .bpt-colbox .bpt-colh { margin: 0 0 8px; font-size: 15px; }
   body.sl-predict #marketContent .bpt-colbox .bpt-regsel { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   body.sl-predict #marketContent .bpt-colbox .bpt-regsel > label { display: block !important; font-size: 0 !important; margin: 0 !important; min-width: 0; }
