@@ -247,7 +247,10 @@ const winOf = computed(() => new Map(hitDocs.value.map((h) => [h.key, h.winner])
 /** 신건 날짜(1차 매각기일, 없으면 최초진행일) — 감정가 밑 '신건 26.09.07'. 감정 시점이 오래돼 감정가가 높게 잡힌 물건을 가려 보려고(2026-11-19 사용자) */
 const firstSaleOf = computed(() => new Map(hitDocs.value.map((h) => [h.key, (h.ev.find((e) => e.l === '1차 매각기일') ?? h.ev.find((e) => e.l === '최초진행일'))?.d ?? ''])));
 const ymdDot = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(2, 4)}.${d.slice(5, 7)}.${d.slice(8)}` : '');
-const hugWon = (key: string) => { const w = winOf.value.get(key) ?? ''; return /주택도시보증/.test(w) || (/^주○{7}$/.test(w) && isHug(key)); };
+/** LH(한국토지주택공사)도 허그와 같다 — 공공 매입이라 경쟁 상대가 아니고 실질 낙찰가는 2등(2026-12-11 사용자) */
+const isLhName = (w: string) => /한국토지주택공사|^LH$|^한○{7}$/.test(w);
+const lhWon = (key: string) => isLhName(winOf.value.get(key) ?? '');
+const hugWon = (key: string) => { const w = winOf.value.get(key) ?? ''; return /주택도시보증/.test(w) || (/^주○{7}$/.test(w) && isHug(key)) || isLhName(w); };
 /* ===== 실질 낙찰가(2026-11-19 사용자) — 허그 · 실거주자는 우리 경쟁 상대가 아니다. 허그가 1등이면 2등(일반 입찰자) 가격, 허그 혼자면 최저가, 아니면 1등가.
  * 예상 낙찰가 · 입찰가별 낙찰확률은 이 값으로 배우고, 이김 판정 · 채점 · 차이도 이 값으로(6/1~11/19 매각 143건 시험: 낙찰확률 어긋남 6.2 → 1.1%p) ===== */
 const realOfHit = (key: string, sold: number, bids: number, second: number, min: number) => (!hugWon(key) ? sold : bids >= 2 && second > 0 ? second : min);
@@ -265,6 +268,7 @@ const hugNote = (it: Item) => {
   if (!near.length && !last) return '';
   return `최근 30일 ${rd + 1}차 매각 ${near.length}건 중 ${won}건 허그 낙찰${near.length ? `(${pct(won / near.length)})` : ''}${last ? ` · 마지막 허그 낙찰 감정가 ${apprPct(last.sold, last.appr)}(${last.date.slice(5).replace('-', '.')})` : ''}`;
 };
+const LH_WON_TIP = 'LH 낙찰 · 한국토지주택공사 — 허그처럼 공공 매입이라 경쟁 상대가 아닙니다, 실질 낙찰가는 2등(없으면 최저가)';
 const HUG_WON_TIP = '허그 낙찰 · 낙찰자 주○○○○○○○(주택도시보증공사) — 채권자인 허그가 보증금 채권으로 직접 받았습니다';
 /** 채권자 짧게 — '주택도시보증공사' → 허그, '서울보증보험(주)' → 서울보증보험 */
 const credShort = (key: string) => { const c = credOf.value.get(key) ?? ''; return !c ? '' : /주택도시보증/.test(c) ? '허그' : c.replace(/\(주\)|주식회사|㈜/g, '').trim().slice(0, 7); };
@@ -1129,10 +1133,10 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
               <td v-if="preds.get(it.key)" class="r strong"><span class="bpt-nb">{{ won((preds.get(it.key)!.after ?? preds.get(it.key)!.before).median) }}<small v-if="it.target?.appr" class="bpt-at bpt-nb">{{ apprPct((preds.get(it.key)!.after ?? preds.get(it.key)!.before).median, it.target.appr) }}</small></span></td>
               <td v-else>—</td>
               <td class="r">{{ it.result ? (it.result.sold > 0 ? (it.result.bids ? `${it.result.bids}명` : '모름') : '유찰') : '입찰 전' }}</td>
-              <td class="r act-sold"><template v-if="it.result && it.result.sold > 0"><span class="bpt-nb"><span v-if="hugWon(it.key)" class="bpt-hug sm" :data-tip="HUG_WON_TIP">허그</span><span v-else class="bpt-hug sm two">1등</span>{{ won(it.result.sold) }}<small class="bpt-at bpt-nb">{{ it.target?.appr ? apprPct(it.result.sold, it.target.appr) : '' }}</small></span><span v-if="hugWon(it.key)" class="bpt-nb real hug2"><span class="bpt-hug sm two">{{ it.result.bids >= 2 ? '2등' : '최저가' }}</span>{{ won(realOf(it)) }}<small class="bpt-at bpt-nb">{{ it.target?.appr ? apprPct(realOf(it), it.target.appr) : '' }}</small></span></template><template v-else>—</template></td>
+              <td class="r act-sold"><template v-if="it.result && it.result.sold > 0"><span class="bpt-nb"><span v-if="hugWon(it.key)" class="bpt-hug sm" :data-tip="lhWon(it.key) ? LH_WON_TIP : HUG_WON_TIP">{{ lhWon(it.key) ? 'LH' : '허그' }}</span><span v-else class="bpt-hug sm two">1등</span>{{ won(it.result.sold) }}<small class="bpt-at bpt-nb">{{ it.target?.appr ? apprPct(it.result.sold, it.target.appr) : '' }}</small></span><span v-if="hugWon(it.key)" class="bpt-nb real hug2"><span class="bpt-hug sm two">{{ it.result.bids >= 2 ? '2등' : '최저가' }}</span>{{ won(realOf(it)) }}<small class="bpt-at bpt-nb">{{ it.target?.appr ? apprPct(realOf(it), it.target.appr) : '' }}</small></span></template><template v-else>—</template></td>
               <td v-if="hitOf(it)" class="r hitc"><span :class="['hgr', { neg: hitOf(it)!.pct != null && hitOf(it)!.pct! < 0 }]"><span :class="['bpt-hit', hitOf(it)!.cls]">{{ hitOf(it)!.label }}</span><b class="hm">{{ hitOf(it)!.pct != null ? signWon(hitOf(it)!.amt!) : '' }}</b><small class="hq">{{ hitOf(it)!.pct != null ? sgn(hitOf(it)!.pct!) : '' }}</small></span></td>
               <td v-else>—</td>
-              <td class="winr" :data-tip="winOf.get(it.key) || undefined" data-tip-trunc><template v-if="winOf.get(it.key)"><span v-if="/주택도시보증|주○/.test(String(winOf.get(it.key)))" class="bpt-hug sm" data-tip="낙찰자 허그(주택도시보증공사)">허그</span><template v-else>{{ winShort(String(winOf.get(it.key))) }}</template></template><template v-else>—</template></td>   <!-- 낙찰자(2026-12-11 사용자) -->
+              <td class="winr" :data-tip="winOf.get(it.key) || undefined" data-tip-trunc><template v-if="winOf.get(it.key)"><span v-if="/주택도시보증|주○/.test(String(winOf.get(it.key)))" class="bpt-hug sm" data-tip="낙찰자 허그(주택도시보증공사)">허그</span><span v-else-if="isLhName(String(winOf.get(it.key)))" class="bpt-hug sm" data-tip="낙찰자 LH(한국토지주택공사) — 허그처럼 공공 매입, 실질 낙찰가는 2등">LH</span><template v-else>{{ winShort(String(winOf.get(it.key))) }}</template></template><template v-else>—</template></td>   <!-- 낙찰자(2026-12-11 사용자) -->
             </tr>
           </tbody>
         </table>
@@ -1251,10 +1255,10 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
               <td v-if="preds.get(it.key)" class="r strong"><span class="bpt-nb">{{ won((preds.get(it.key)!.after ?? preds.get(it.key)!.before).median) }}<small v-if="it.target?.appr" class="bpt-at bpt-nb">{{ apprPct((preds.get(it.key)!.after ?? preds.get(it.key)!.before).median, it.target.appr) }}</small></span></td>
               <td v-else>—</td>
               <td class="r">{{ it.result ? (it.result.sold > 0 ? (it.result.bids ? `${it.result.bids}명` : '모름') : '유찰') : '입찰 전' }}</td>
-              <td class="r act-sold"><template v-if="it.result && it.result.sold > 0"><span class="bpt-nb"><span v-if="hugWon(it.key)" class="bpt-hug sm" :data-tip="HUG_WON_TIP">허그</span><span v-else class="bpt-hug sm two">1등</span>{{ won(it.result.sold) }}<small class="bpt-at bpt-nb">{{ it.target?.appr ? apprPct(it.result.sold, it.target.appr) : '' }}</small></span><span v-if="hugWon(it.key)" class="bpt-nb real hug2"><span class="bpt-hug sm two">{{ it.result.bids >= 2 ? '2등' : '최저가' }}</span>{{ won(realOf(it)) }}<small class="bpt-at bpt-nb">{{ it.target?.appr ? apprPct(realOf(it), it.target.appr) : '' }}</small></span></template><template v-else>—</template></td>
+              <td class="r act-sold"><template v-if="it.result && it.result.sold > 0"><span class="bpt-nb"><span v-if="hugWon(it.key)" class="bpt-hug sm" :data-tip="lhWon(it.key) ? LH_WON_TIP : HUG_WON_TIP">{{ lhWon(it.key) ? 'LH' : '허그' }}</span><span v-else class="bpt-hug sm two">1등</span>{{ won(it.result.sold) }}<small class="bpt-at bpt-nb">{{ it.target?.appr ? apprPct(it.result.sold, it.target.appr) : '' }}</small></span><span v-if="hugWon(it.key)" class="bpt-nb real hug2"><span class="bpt-hug sm two">{{ it.result.bids >= 2 ? '2등' : '최저가' }}</span>{{ won(realOf(it)) }}<small class="bpt-at bpt-nb">{{ it.target?.appr ? apprPct(realOf(it), it.target.appr) : '' }}</small></span></template><template v-else>—</template></td>
               <td v-if="hitOf(it)" class="r hitc"><span :class="['hgr', { neg: hitOf(it)!.pct != null && hitOf(it)!.pct! < 0 }]"><span :class="['bpt-hit', hitOf(it)!.cls]">{{ hitOf(it)!.label }}</span><b class="hm">{{ hitOf(it)!.pct != null ? signWon(hitOf(it)!.amt!) : '' }}</b><small class="hq">{{ hitOf(it)!.pct != null ? sgn(hitOf(it)!.pct!) : '' }}</small></span></td>
               <td v-else>—</td>
-              <td class="winr" :data-tip="winOf.get(it.key) || undefined" data-tip-trunc><template v-if="winOf.get(it.key)"><span v-if="/주택도시보증|주○/.test(String(winOf.get(it.key)))" class="bpt-hug sm" data-tip="낙찰자 허그(주택도시보증공사)">허그</span><template v-else>{{ winShort(String(winOf.get(it.key))) }}</template></template><template v-else>—</template></td>   <!-- 낙찰자(2026-12-11 사용자) -->
+              <td class="winr" :data-tip="winOf.get(it.key) || undefined" data-tip-trunc><template v-if="winOf.get(it.key)"><span v-if="/주택도시보증|주○/.test(String(winOf.get(it.key)))" class="bpt-hug sm" data-tip="낙찰자 허그(주택도시보증공사)">허그</span><span v-else-if="isLhName(String(winOf.get(it.key)))" class="bpt-hug sm" data-tip="낙찰자 LH(한국토지주택공사) — 허그처럼 공공 매입, 실질 낙찰가는 2등">LH</span><template v-else>{{ winShort(String(winOf.get(it.key))) }}</template></template><template v-else>—</template></td>   <!-- 낙찰자(2026-12-11 사용자) -->
             </tr>
           </tbody>
         </table>
