@@ -706,6 +706,11 @@ const regAllOn = computed(() => regOkList.value.length > 0 && regOkList.value.ev
 const regToggleAll = () => { calRegions.value = regAllOn.value ? [] : [...regOkList.value]; };
 const regLabel = computed(() => (regAllOn.value || !regSel.value.length ? '전체' : regSel.value.length <= 3 ? regSel.value.join(' · ') : `${regSel.value.length}개 지역`));
 const regOpen = ref(false);
+/** 왼쪽 메뉴 — 기일별물건 · 어디로 갈까 · 사건별 예측 중 하나만 오른쪽에(2026-12-11 사용자). 새로고침에도 남게 이 브라우저 + 주소 끝(#…/predict/go) */
+type PView = 'cal' | 'go' | 'case';
+const PVIEW_KEY = 'ta.web.bpt.view';
+const pview = ref<PView>((() => { const h = location.hash.match(/\/predict\/(cal|go|case)\b/)?.[1] as PView | undefined; if (h) return h; try { const v = localStorage.getItem(PVIEW_KEY); return v === 'go' || v === 'case' ? v : 'cal'; } catch { return 'cal'; } })());
+watch(pview, (v) => { try { localStorage.setItem(PVIEW_KEY, v); } catch { /* 그만 */ } const h = location.hash.replace(/(\/predict)(\/(cal|go|case))?\b/, `$1/${v}`); if (h !== location.hash) history.replaceState(null, '', h); window.scrollTo(0, 0); }, { immediate: true });
 /** 달력 유형 — 고르고 [검색]을 눌러야 달력 숫자 · 표가 바뀐다(조회가 의도, 2026-12-11 사용자 '탱크처럼') */
 const calKindDraft = ref(''); const calKind = ref('');
 const calSearch = () => { calKind.value = calKindDraft.value; fKind.value = calKindDraft.value; };
@@ -878,7 +883,9 @@ const fbRegion = (r: string) => { calRegions.value = calRegions.value.includes(r
 /* 매각기일 ‹ › 넘기기 줄은 뺐다 — 날짜는 달력에서 바로 고른다(2026-12-10 사용자) */
 const fbDayText = computed(() => (dayDate.value ? `${dayDate.value.replace(/-/g, '.')} (${WD[new Date(`${dayDate.value}T00:00:00`).getDay()]})` : ''));
 /** 달력 계 줄 — 그 날로 가고 그 계만(날을 바꾸면 거르기가 비워지므로 바뀐 뒤에 건다) */
-const pickDept = async (d: string, k: string) => { if (dayDate.value !== d) { dayDate.value = d; await nextTick(); } fDong.value = ''; fMine.value = false; showAll.value = false; fDept.value = k; };
+/** 어디로 갈까 사건 → 사건별 예측(그 사건 계로 걸러 상세까지) */
+const goCase = (key: string) => { const dk = deptOf(key); fDong.value = ''; fMine.value = false; if (dk) fDept.value = dk; else showAll.value = true; pick.value = key; pview.value = 'case'; };
+const pickDept = async (d: string, k: string) => { if (dayDate.value !== d) { dayDate.value = d; await nextTick(); } fDong.value = ''; fMine.value = false; showAll.value = false; fDept.value = k; pview.value = 'go'; };
 const fbReset = () => { fDept.value = ''; fStat.value = ''; fKind.value = ''; fMine.value = false; };
 const fbSum = computed(() => [fbDayText.value.slice(5), dongFilter.value.trim() || '모든동', fDept.value ? (daySum.value.depts.find((d) => d.k === fDept.value)?.label ?? fDept.value) : '모든 계', `현황 ${fStat.value || '전체'}`, `유형 ${fKind.value || '전체'}`, fMine.value ? '선정물건' : ''].filter(Boolean).join(' · '));
 
@@ -938,7 +945,7 @@ const goRows = computed(() => {
     const kindArr = mine.length ? KIND5.filter((k) => kinds[k]).sort((a, b) => kinds[b] - kinds[a]).map((k) => [k, kinds[k]] as [string, number]) : [];
     /* 지난 날이면 실제 결과 — 응찰자 수 · 낙찰가 · 낙찰률(감정가 대비), 유찰이면 유찰(2026-12-04 사용자) */
     const actOf = (it: Item) => (!it.result ? null : it.result.sold > 0 ? { bids: it.result.bids, sold: it.result.sold, rate: it.target && it.target.appr ? it.result.sold / it.target.appr : null } : 'fail' as const);
-    const recs = mine.length ? recItems.value.map((it) => ({ key: it.key, kind: kindOf(it), place: placeOf(it.addr), round: it.target!.round + 1, pSold: sellOf(it.key)!.pSold, bids: sellOf(it.key)!.expBids, bid50: bidQ(it, 0.5), act: actOf(it) })) : [];
+    const recs = mine.length ? recItems.value.filter((it) => deptOf(it.key).startsWith(`${court}|`)).map((it) =>   /* 그 법원 사건만 — 예측을 그날 전체로 내면서 두 법원 줄에 같은 추천이 겹쳐 나왔다(2026-12-11) */ ({ key: it.key, kind: kindOf(it), place: placeOf(it.addr), round: it.target!.round + 1, pSold: sellOf(it.key)!.pSold, bids: sellOf(it.key)!.expBids, bid50: bidQ(it, 0.5), act: actOf(it) })) : [];
     return { court, n: g.n, depts: g.depts.join(' · '), kinds: kindArr, listed: mine.length > 0, recs, calc: !extSettled.value, wide: false, noChart: !useHits.value };
   });
 });
@@ -950,7 +957,13 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 
 <template>
   <div class="bpt">
-    <section class="bpt-card">
+    <nav class="rgx-menu bpt-colbox bpt-lmenu" aria-label="낙찰가예측 메뉴">
+      <div class="rgx-mt">낙찰가예측</div>
+      <button type="button" :class="{ on: pview === 'cal' }" @click="pview = 'cal'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2" /><path d="M3 9.5h18M8 3v3M16 3v3" /></svg><span>기일별물건</span></button>
+      <button type="button" :class="{ on: pview === 'go' }" @click="pview = 'go'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5z" /></svg><span>어디로 갈까</span></button>
+      <button type="button" :class="{ on: pview === 'case' }" @click="pview = 'case'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" /></svg><span>사건별 예측</span></button>
+    </nav>
+    <section v-show="pview === 'cal'" class="bpt-card">
       <header class="bpt-head">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#213366" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2" /><path d="M3 9.5h18M8 3v3M16 3v3" /></svg>
         <h2>기일별물건</h2><InfoTip :rows="CAL_TIP" align="start" />
@@ -1005,7 +1018,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
             <span v-for="w in ['월', '화', '수', '목', '금']" :key="w" class="hd">{{ w }}</span>
             <template v-for="(wk, wi) in calWeeks" :key="wi">
               <span v-for="(c, ci) in wk" :key="`${wi}-${ci}`" class="cell-wrap">
-                <button v-if="c" type="button" :class="['cell', { on: c.d === dayDate, today: c.today, has: c.lines.length || c.dongN || c.top, busy: c.busy }]" @click="dayDate = c.d; fDept = ''">
+                <button v-if="c" type="button" :class="['cell', { on: c.d === dayDate, today: c.today, has: c.lines.length || c.dongN || c.top, busy: c.busy }]" @click="dayDate = c.d; fDept = ''; pview = 'go'">
                   <span class="dn"><b class="dd">{{ c.day }}</b><small v-if="c.all" :class="['all', { busy: c.busy }]">합계 {{ c.all.toLocaleString('ko-KR') }}</small><b v-if="c.rec" class="recchip">경쟁↓ {{ c.rec }}</b></span>
 <span v-if="c.noList" class="ln nolist">목록 전</span><template v-if="c.lines.length"><span v-for="x in c.lines" :key="x.k || x.label" :class="['ln', 'pk', { on: c.d === dayDate && !!x.k && fDept === x.k }]" @click.stop="pickDept(c.d, x.k)">{{ x.label }} {{ x.n.toLocaleString('ko-KR') }}<i v-if="calDong && x.dong != null">({{ x.dong }})</i></span></template>
                   <span v-if="!c.lines.length && c.dongN" class="ln dg">{{ calDong || '동' }} {{ c.dongN }}</span>
@@ -1017,7 +1030,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       </div>
     </section>
 
-    <section v-if="dayDate && goRows.length" :class="['bpt-card', 'bpt-go', 'bpt-tight', { fold: goFold }]">
+    <section v-if="pview === 'go' && !(dayDate && goRows.length)" class="bpt-card bpt-empty">기일별물건 달력에서 날짜나 법원 · 계를 누르세요</section>
+    <section v-if="pview === 'go' && dayDate && goRows.length" :class="['bpt-card', 'bpt-go', 'bpt-tight', { fold: goFold }]">
       <div class="bpt-go-h"><h3 class="bpt-ttl">{{ Number(dayDate.slice(5, 7)) }}월 {{ Number(dayDate.slice(8)) }}일 ({{ WD[new Date(`${dayDate}T00:00:00`).getDay()] }}) 어디로 갈까<small v-if="recItems.length" class="bpt-gocnt">경쟁↓ {{ recItems.length }}건</small></h3><button type="button" class="bpt-go-x" :aria-expanded="!goFold" :aria-label="goFold ? '펼치기' : '접기'" @click="goFold = !goFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="goFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></div>
       <div class="bpt-tbl-wrap">
         <table class="bpt-tbl bpt-gotbl">
@@ -1032,7 +1046,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
               <td class="recs">
                 <div v-if="g.recs.length" class="bpt-recs">
                   <div v-for="r in g.recs" :key="r.key" :class="['row', { on: pick === r.key }]">   <!-- 한 사건 한 줄(subgrid) — 고른 사건은 사건별 예측 표처럼 파란 바탕 · 왼쪽 파란 막대(2026-11-19 사용자) -->
-                    <span class="bpt-rec" :data-tip="REC_TIP">경쟁↓</span><button type="button" class="bpt-link" @click="pick = r.key">{{ caseLabel(r.key) }}</button><span class="kd">{{ r.kind || '—' }}</span><span class="pl"><span class="nm">{{ unitSplit(r.place).nm }}</span><span class="ho">{{ unitSplit(r.place).ho }}</span></span><span>{{ r.round }}차</span><span class="pb"><b>{{ pct(r.pSold) }}</b><i>·</i><em>{{ r.bids.toFixed(1) }}명</em></span><span class="nb">{{ r.bid50 != null ? won(r.bid50) : '—' }}</span><span class="act"><template v-if="r.act === 'fail'"><em class="fail">유찰</em></template><template v-else-if="r.act"><em>{{ r.act.bids ? `${r.act.bids}명` : '-' }}</em><b>{{ won(r.act.sold) }}</b><i>{{ r.act.rate != null ? `${(r.act.rate * 100).toFixed(1)}%` : '-' }}</i></template><template v-else><em class="none">입찰 전</em></template></span><span><span v-if="isHug(r.key)" class="bpt-hug sm" data-tip="채권자 허그(주택도시보증공사)">허그</span></span>
+                    <span class="bpt-rec" :data-tip="REC_TIP">경쟁↓</span><button type="button" class="bpt-link" @click="goCase(r.key)">{{ caseLabel(r.key) }}</button><span class="kd">{{ r.kind || '—' }}</span><span class="pl"><span class="nm">{{ unitSplit(r.place).nm }}</span><span class="ho">{{ unitSplit(r.place).ho }}</span></span><span>{{ r.round }}차</span><span class="pb"><b>{{ pct(r.pSold) }}</b><i>·</i><em>{{ r.bids.toFixed(1) }}명</em></span><span class="nb">{{ r.bid50 != null ? won(r.bid50) : '—' }}</span><span class="act"><template v-if="r.act === 'fail'"><em class="fail">유찰</em></template><template v-else-if="r.act"><em>{{ r.act.bids ? `${r.act.bids}명` : '-' }}</em><b>{{ won(r.act.sold) }}</b><i>{{ r.act.rate != null ? `${(r.act.rate * 100).toFixed(1)}%` : '-' }}</i></template><template v-else><em class="none">입찰 전</em></template></span><span><span v-if="isHug(r.key)" class="bpt-hug sm" data-tip="채권자 허그(주택도시보증공사)">허그</span></span>
                   </div>
                 </div>
                 <small v-else-if="g.wide" class="bpt-at">경쟁↓ 는 읍면동을 골라야 계산</small><small v-else-if="g.noChart" class="bpt-at">{{ regionLabel }} 조회수 차트 없음 · MyAgent가 기일 전날 아침 7시에 받음</small><small v-else-if="g.calc" class="bpt-at">경쟁↓ 계산 중 · 건축물대장 받는 중</small><small v-else class="bpt-at">{{ g.listed ? '경쟁↓ 없음 · 조회수 받은 사건 중 응찰확률 30% 아래 · 예상응찰 1명 아래가 없음' : '조회수받기 뒤' }}</small>
@@ -1044,7 +1058,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       <p class="bpt-sub">건수 = 탱크 달력 숫자 · 물건 많은 법원일수록 건당 경쟁↓</p>
     </section>
 
-    <section v-if="items.length" :class="['bpt-card', 'bpt-day', { fold: dayFold }]">
+    <section v-if="pview === 'case' && !items.length" class="bpt-card bpt-empty">기일별물건 달력에서 날짜나 법원 · 계를 누르세요</section>
+    <section v-if="pview === 'case' && items.length" :class="['bpt-card', 'bpt-day', { fold: dayFold }]">
       <div class="bpt-dayhead">
       <h3 class="bpt-h3">사건별 예측 <small v-if="useHits">{{ roundModel ? `그날 이전 ${roundModel.n.toLocaleString('ko-KR')}회차(매각 ${roundModel.nSold.toLocaleString('ko-KR')})로 배움` : '배울 회차 모자람' }}{{ leadDays ? ` · 조회수 매각 ${leadDays + 1}일 전 기준` : '' }}</small></h3>
       <button type="button" class="bpt-go-x" :aria-expanded="!dayFold" :aria-label="dayFold ? '펼치기' : '접기'" @click="dayFold = !dayFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="dayFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></div>
@@ -1162,7 +1177,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       <p v-else class="bpt-sub">낙찰확률 50% · 조회수 규칙 반영(없으면 비슷한 물건 인원 비율) · 줄 누르면 자세히</p>
     </section>
 
-    <section v-if="dayDate" class="bpt-card">
+    <section v-if="pview === 'case' && dayDate" class="bpt-card">
       <h3 class="bpt-h3">DB에 들어 있는 목록 <small>{{ dayDate }} · {{ dongFilter.trim() || '전체' }} {{ dbList.length.toLocaleString('ko-KR') }}건 / 이 날 전체 {{ dbRows.length.toLocaleString('ko-KR') }}건</small> <button type="button" class="bpt-fold" :aria-expanded="dbOpen" @click="dbOpen = !dbOpen">{{ dbOpen ? '접기' : '펼치기' }}</button></h3>
       <template v-if="dbOpen">
       <div v-if="dbList.length" class="table-wrap bpt-tbl-wrap bpt-scroll">
@@ -1186,7 +1201,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
     </section>
 
     <!-- 채점은 맨 아래 — 평소 볼 건 아니고 모델이 계속 맞는지 볼 때만(2026-11-17 사용자) -->
-    <section class="bpt-card bpt-tight">
+    <section v-show="pview === 'case'" class="bpt-card bpt-tight">
       <div class="bpt-grade-head">
         <h3 class="bpt-h3">채점 <small>기간 안 모든 회차 · 그날 이전 자료로만</small></h3>
         <div class="bpt-range"><input v-model="gradeFrom" type="date" aria-label="채점 시작일" /><span>~</span><input v-model="gradeTo" type="date" aria-label="채점 끝일" /></div>
@@ -1225,7 +1240,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
     </section>
 
     <!-- 예측에 쓰는 자료 — 운영진용 정리(2026-12-04 사용자). 접어 두고 필요할 때 펼친다 -->
-    <section :class="['bpt-card', 'bpt-src', { fold: srcFold }]">
+    <section v-show="pview === 'case'" :class="['bpt-card', 'bpt-src', { fold: srcFold }]">
       <div class="bpt-go-h"><h3 class="bpt-h3">예측에 쓰는 자료 <small>어디서 받아 무엇에 쓰나</small></h3><button type="button" class="bpt-go-x" :aria-expanded="!srcFold" :aria-label="srcFold ? '펼치기' : '접기'" @click="srcFold = !srcFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="srcFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></div>
       <div v-if="!srcFold" class="bpt-tbl-wrap">
         <table class="bpt-tbl bpt-srctbl">
@@ -1320,6 +1335,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-cal-reg { margin-left: auto; position: relative; }
 .bpt-cal-kind { height: 26px; padding: 0 6px; border: 1px solid #d5dbe5; border-radius: 6px; background: #fff; color: #213366; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .bpt-head .bpt-cal-nav { margin-left: 6px; }
+.bpt-empty { padding: 40px 20px; text-align: center; color: #6b7280; font-size: 14px; }
+.bpt-lmenu { gap: 4px; }
 .bpt-cal-go { height: 26px; padding: 0 12px; border: 0; border-radius: 6px; background: #2b6df3; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .bpt-cal-grid .cell .ln.nolist { color: #9ca3af; }
 .bpt-cal-regbtn { height: 26px; padding: 0 10px; border: 1px solid #d5dbe5; border-radius: 6px; background: #fff; color: #213366; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
@@ -1422,7 +1439,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-tight .bpt-recs { gap: 1px 8px; }
 .bpt-rank { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 4px; background: #eef3ff; color: #1d4ed8; font-size: 12px; font-weight: 700; }
 .bpt-rank.one { background: #e8f7ee; color: #15803d; }
-.bpt-recs { display: grid; grid-template-columns: 52px 112px 72px minmax(170px, 1fr) 36px 130px 96px 184px 44px; gap: 3px 8px; align-items: center; justify-items: center; font-size: 12.5px; }   /* 말머리(hd)와 줄이 같은 칸 폭 — 세로로 맞는다 */
+.bpt-recs { display: grid; grid-template-columns: 52px 112px 64px minmax(140px, 1fr) 36px 130px 96px 184px 44px; gap: 3px 8px; align-items: center; justify-items: center; font-size: 12.5px; }   /* 말머리(hd)와 줄이 같은 칸 폭 — 세로로 맞는다 */
 .bpt-recs .kd { white-space: nowrap; }   /* 유형 — 연립다세대 · 아파트 · 오피스텔(2026-12-11 사용자) */
 .bpt-recs .pl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; width: 100%; justify-self: stretch; white-space: nowrap; }   /* 건물 — 이름 왼쪽 줄 · 동호 '호' 끝 맞춤 */
 .bpt-recs .pl .nm { overflow: hidden; text-overflow: ellipsis; text-align: left; }

@@ -9469,7 +9469,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         sh2.hidden = false;
         if (low) { const kb = host.querySelector('.sx-kind'); const ob = kb && kb.querySelector('button.on, button.active'); const ht = ob ? `${ob.textContent.trim()} 1회 유찰 물건을 보여 줍니다.` : ''; if (kb && kb.dataset.hint !== ht) kb.dataset.hint = ht; }
       } else if (!sh2.hidden) sh2.hidden = true; }
-    B.classList.toggle('f1-noside', !!cfg.wide && (S.marketTab !== 'sale' || S.saleTab === 'predict') && ![...document.querySelectorAll('#marketContent .adm-bar')].some((e) => e.offsetHeight > 0 && getComputedStyle(e).visibility !== 'hidden') && !side.querySelector('nav, section'));   /* 조회 카드도 메뉴도 없는 화면(매각분석 · MyAgent · 공공데이터) — 왼쪽 판 없이 화면 가운데 */
+    B.classList.toggle('f1-noside', !!cfg.wide && S.marketTab !== 'sale' && ![...document.querySelectorAll('#marketContent .adm-bar')].some((e) => e.offsetHeight > 0 && getComputedStyle(e).visibility !== 'hidden') && !side.querySelector('nav, section'));   /* 조회 카드도 메뉴도 없는 화면(매각분석 · MyAgent · 공공데이터) — 왼쪽 판 없이 화면 가운데 */
     const tt = $('f1Title'); { const lab = r === 'market' && S.marketTab === 'rank' ? '거래분석' : label; if (tt && tt.textContent !== lab) tt.textContent = lab; }   /* 랭킹 탭도 큰 제목은 실거래분석(합침, 2026-12-07) */
     /* 위 탭 꼴(2026-12-07 사용자 — 마이페이지 · 콘텐츠): 왼쪽 메뉴 없이 큰 제목 아래 글자 탭 한 줄(고른 탭만 굵게 + 밑줄), 내용은 화면 가운데 */
     { let tb = $('f1Tabs'); if (!tb) { tb = document.createElement('nav'); tb.id = 'f1Tabs'; tb.setAttribute('aria-label', '탭'); head.appendChild(tb); } tb.hidden = !cfg.top || !items.length; B.classList.toggle('f1-notabs', !!cfg.top && !items.length);   /* 탭이 하나뿐인 화면(공지) — 탭 줄 없이 */
