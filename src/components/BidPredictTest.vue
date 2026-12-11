@@ -936,7 +936,7 @@ const fbDayText = computed(() => (dayDate.value ? `${dayDate.value.replace(/-/g,
 /** 낙찰자 짧게 — 한국토지주택공사 → LH(허그 아님, 2026-12-11 사용자 '짧게') · 그 밖 공사 · 주식회사 줄임 */
 /** 유형 칩 글자 — 연립다세대 → 다세대(칩이 좁아서), 그 밖 그대로 */
 /** 유형 칩 줄임말 — 칩 규칙(2026-12-11 사용자): 연립다세대 → 다세대 · 오피스텔 → 오피 · 지식산업센터 → 지산 · 단독주택 → 단독 · 다가구(주택) → 다가구 · 근린상가 → 상가 */
-const kindShort = (k: string) => { const v = String(k || ''); if (!v) return '—'; if (/연립|다세대/.test(v)) return '다세대'; if (/오피스텔/.test(v)) return '오피'; if (/지식산업/.test(v)) return '지산'; if (/다가구/.test(v)) return '다가구'; if (/단독/.test(v)) return '단독'; if (/근린상가|^상가/.test(v)) return '상가'; return v; };
+const kindShort = (k: string) => { const v = String(k || ''); if (!v) return '—'; if (/연립|다세대/.test(v)) return '다세대'; if (/오피스텔/.test(v)) return '오피'; if (/지식산업/.test(v)) return '지산'; if (/다가구/.test(v)) return '다가구'; if (/단독/.test(v)) return '단독'; if (/근린생활/.test(v)) return '근생'; if (/근린상가|^상가/.test(v)) return '상가'; return v; };
 const winShort = (w: string) => w.replace(/한국토지주택공사/, 'LH').replace(/주식회사|\(주\)/g, '㈜').replace(/\s+/g, ' ').trim();
 /** 어디로 갈까 행 — 경쟁↓ 추천 사건, 고른 계가 있으면 그 계만. 법원 순위(그날 건수) → 응찰확률 낮은 순 */
 const courtRankOf = computed(() => { const by = new Map<string, number>(); calRowsSel.value.filter((r) => r.d === dayDate.value).forEach((r) => by.set(r.court, (by.get(r.court) ?? 0) + r.n)); if (!by.size) dayDepts.value.forEach((d) => by.set(d.court, (by.get(d.court) ?? 0) + d.n)); return new Map([...by.entries()].sort((a, b) => b[1] - a[1]).map(([c], i) => [c, i + 1])); });
