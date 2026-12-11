@@ -8537,7 +8537,10 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
               </div>
               <i class="bq-op" aria-hidden="true">=</i>
               <div class="bq-bx bid">
-                <span class="bq-k">{{ sc.label }} 입찰가<span v-if="si === confirmedIdx" class="bida-ok">확정</span><span :class="['adp-field-mark', { on: fieldDone }]" :data-tip="fieldDone ? '임장을 다녀온 뒤의 수익분석입니다' : '임장 전 대략 계산입니다 — 임장을 다녀와 다시 고쳐 입찰가를 확정하세요'">{{ fieldDone ? '임장 반영' : '임장 전 · 대략' }}</span></span>
+                <span class="bq-k">{{ sc.label }} 입찰가<!-- 칩 하나로(2026-12-12 사용자) — 확정 + 임장 다녀옴 = 확정 · 확정 + 임장 전 = 임장 전 확정(주황) · 확정 전은 임장 반영 / 임장 전 · 대략 -->
+                  <span v-if="si === confirmedIdx && fieldDone" class="bida-ok" data-tip="임장을 다녀와 확정한 입찰가입니다">확정</span>
+                  <span v-else-if="si === confirmedIdx" class="adp-field-mark" data-tip="임장 전에 확정했습니다 — 임장을 다녀와 다시 보세요">임장 전 확정</span>
+                  <span v-else :class="['adp-field-mark', { on: fieldDone }]" :data-tip="fieldDone ? '임장을 다녀온 뒤의 수익분석입니다' : '임장 전 대략 계산입니다 — 임장을 다녀와 다시 고쳐 입찰가를 확정하세요'">{{ fieldDone ? '임장 반영' : '임장 전 · 대략' }}</span></span>
                 <b class="bq-v">{{ formatMoney(scBid(sc)) }}</b>
                 <div class="bq-foot"><span class="bq-pct">감정가의 <b>{{ formatPct(scBidPct(sc)) }}</b></span><span class="bq-r">{{ auction.metrics.minimumBidValue > 0 && scBid(sc) > 0 ? (scBid(sc) === auction.metrics.minimumBidValue ? '최저가와 같음' : scBid(sc) > auction.metrics.minimumBidValue ? `최저가 +${formatMoney(scBid(sc) - auction.metrics.minimumBidValue)}` : `최저가 −${formatMoney(auction.metrics.minimumBidValue - scBid(sc))} 입찰 불가`) : '' }}</span></div>
               </div>
