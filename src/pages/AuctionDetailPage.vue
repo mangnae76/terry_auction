@@ -8521,8 +8521,8 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
               </div>
               <i class="bq-op" aria-hidden="true">−</i>
               <div class="bq-bx">
-                <span class="bq-k">C 목표 수익 · 매도가 대비</span>
-                <input v-if="goalPick[si] === 'x'" :id="`bq-goal-${si}`" class="bq-in" :value="formatMoney(scAfterTaxProfit(sc))" inputmode="numeric" aria-label="목표 수익 금액" @change="typeGoal(sc, $event)" />
+                <span class="bq-k">C 목표 순이익 · 매도가 대비</span>
+                <input v-if="goalPick[si] === 'x'" :id="`bq-goal-${si}`" class="bq-in" :value="formatMoney(scAfterTaxProfit(sc))" inputmode="numeric" aria-label="목표 순이익 금액" @change="typeGoal(sc, $event)" />
                 <b v-else :class="['bq-v', { neg: scAfterTaxProfit(sc) < 0 }]">{{ formatMoney(scAfterTaxProfit(sc)) }}</b>
                 <div class="bq-chips" role="group" aria-label="목표 수익률">
                   <button v-for="p in [5, 7, 10]" :key="p" type="button" :class="{ on: goalPick[si] === p }" :disabled="scSale(sc) <= 0" @click="pickGoal(sc, si, p)">{{ p }}%</button>
