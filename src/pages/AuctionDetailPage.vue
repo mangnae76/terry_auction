@@ -2330,9 +2330,11 @@ const scSetAfterTaxProfit = (sc: ProfitScenario, value: number | string) => {
 /** 목표 수익률(세후 순이익 ÷ 실투자금)을 적으면 입찰가를 거꾸로 푼다 — 입찰가가 오르면 수익률은 줄기만 한다(01~05 비용 · 대출은 그대로) */
 /** 입찰가 찾기 — 화면의 셈(세후 순이익 · 수익률) 그대로 반씩 좁혀, 목표를 지키는 가장 높은 만원 단위 입찰가 */
 const scSolveBidBy = (sc: ProfitScenario, ok: () => boolean) => {
-  let lo = 0; let hi = Math.max(scSale(sc), apprValue.value) * 2;
+  /* 최저가 밑으로는 찾지 않는다 — 최저가로도 목표가 안 되면 최저가에 둔다(0 을 넣으면 화면은 최저가로 보이나 저장값이 0 이 됐다, 2026-12-12) */
+  const floor = Math.max(0, currentMinBidOf(auction.value) || auction.value?.metrics.minimumBidValue || 0);
+  let lo = floor; let hi = Math.max(scSale(sc), apprValue.value, floor) * 2;
   if (hi <= 0) return;
-  sc.bid.myBidValue = 0; if (!ok()) return;
+  sc.bid.myBidValue = floor || 1; if (!ok()) { sc.bid.myBidValue = floor; return; }
   for (let i = 0; i < 36; i += 1) { const mid = (lo + hi) / 2; sc.bid.myBidValue = mid; if (ok()) lo = mid; else hi = mid; }
   sc.bid.myBidValue = Math.floor(lo / 10_000) * 10_000;
 };
@@ -8521,7 +8523,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
               </div>
               <i class="bq-op" aria-hidden="true">−</i>
               <div class="bq-bx">
-                <span class="bq-k">C 목표 순이익 · 매도가 대비</span>
+                <span class="bq-k">C 목표 순이익</span>
                 <input v-if="goalPick[si] === 'x'" :id="`bq-goal-${si}`" class="bq-in" :value="formatMoney(scAfterTaxProfit(sc))" inputmode="numeric" aria-label="목표 순이익 금액" @change="typeGoal(sc, $event)" />
                 <b v-else :class="['bq-v', { neg: scAfterTaxProfit(sc) < 0 }]">{{ formatMoney(scAfterTaxProfit(sc)) }}</b>
                 <div class="bq-chips" role="group" aria-label="목표 수익률">
@@ -8603,14 +8605,8 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                     <div class="bx-row"><span class="bx-k">사업소득금액</span><span class="bx-d">매도가 − 입찰가 − 비용</span><span class="bx-p"></span><span class="bx-a"><b class="bx-f ro" :class="{ neg: scGain(sc) < 0 }">{{ formatMoney(scGain(sc)) }}</b></span></div>
                     <div class="bx-row wide"><span class="bx-k">사업소득세</span><span class="bx-d">세율 − 누진공제</span><span class="bx-p"><input class="bx-f pct rate" :value="scTaxRate(sc)" inputmode="decimal" aria-label="사업소득세율" @input="limitPct($event); scSetTaxRate(sc, ($event.target as HTMLInputElement).value)" /><i>%</i><em class="bx-minus">−</em><input class="bx-f ded" :value="Math.round(scTaxDeduct(sc) / 10000)" inputmode="decimal" aria-label="누진공제(만원)" @input="scSetTaxDeduct(sc, ($event.target as HTMLInputElement).value)" /><i>만</i></span><span class="bx-a"><b class="bx-f ro">{{ formatMoney(scTransferTax(sc)) }}</b></span></div>
                     <div class="bx-row last"><span class="bx-k">지방세</span><span class="bx-d">소득세 대비</span><span class="bx-p"><input class="bx-f pct" :value="String(scLocalTaxRate(sc))" inputmode="decimal" aria-label="지방세율" @input="limitPct($event); scSetLocalTaxRate(sc, ($event.target as HTMLInputElement).value)" /><i>%</i></span><span class="bx-a"><b class="bx-f ro">{{ formatMoney(scLocalTax(sc)) }}</b></span></div>
-                    <div class="bx-row net"><span class="bx-k">세후 순이익</span><span class="bx-d"><span :class="['rate', { neg: scAfterTaxRate(sc) < 0 }]">수익률 {{ formatPct(scAfterTaxRate(sc)) }}</span></span><span class="bx-p"></span><span class="bx-a"><b class="bx-f ro" :class="{ neg: scAfterTaxProfit(sc) < 0 }">{{ formatMoney(scAfterTaxProfit(sc)) }}</b></span></div>
-                    <!-- 목표 순이익을 적으면 입찰가를 거꾸로 푼다 -->
-                    <div class="bx-row hi goal"><span class="bx-k"><label :for="`bida-goal-${si}`">목표 순이익</label></span><span class="bx-d">실투자금 대비</span><span class="bx-p"><input class="bx-f pct" :value="pctShow(`goal-${si}`, scAfterTaxRate(sc))" inputmode="decimal" aria-label="목표 수익률" @blur="pctDone()" @input="pctType(`goal-${si}`, $event); scSetAfterTaxRate(sc, ($event.target as HTMLInputElement).value)" /><i>%</i></span><span class="bx-a"><FormattedNumberInput :id="`bida-goal-${si}`" :model-value="Math.round(scAfterTaxProfit(sc))" class="bx-f amt big" live-group @update:model-value="scSetAfterTaxProfit(sc, $event)" /></span></div>
-                    <!-- 목표 수익률 슬라이드 — 밀면 입찰가를 거꾸로 푼다(2026-12-01 사용자) -->
-                    <div class="bx-slide goal">
-                      <input type="range" min="0" max="100" step="0.5" :value="Math.min(100, Math.max(0, scAfterTaxRate(sc)))" :aria-label="`${sc.label} 목표 수익률`" @input="scSetAfterTaxRate(sc, ($event.target as HTMLInputElement).value)" />
-                      <div class="lab"><span>0%</span><span>적거나 밀면 입찰가 역계산</span><span>100%</span></div>
-                    </div>
+                    <div class="bx-row net"><span class="bx-k">세후 순이익</span><span class="bx-d"><span :class="['rate', { neg: scAfterTaxRate(sc) < 0 }]">실투자금 대비 수익률 {{ formatPct(scAfterTaxRate(sc)) }}</span></span><span class="bx-p"></span><span class="bx-a"><b class="bx-f ro" :class="{ neg: scAfterTaxProfit(sc) < 0 }">{{ formatMoney(scAfterTaxProfit(sc)) }}</b></span></div>
+                    <!-- 목표 순이익 줄 · 막대(실투자금 대비)는 뺐다 — 위 C 목표 순이익(매도가 대비)과 같은 일이라 헷갈렸다(2026-12-12 사용자). 투자금 대비 수익률은 위 세후 순이익 줄에 남는다 -->
                   </section>
                 <!-- 개인소득세율 — 따로 있던 칸을 상자로 감싸 예상수익분석 안으로. 고른 안의 사업소득금액이 걸리는 구간을 짚어 준다 -->
                 <section class="bida-card bida-taxr">
@@ -15683,6 +15679,7 @@ select.adp-pub-input option { text-align: center; }
 .bx-row.net .rate { padding: 2px 8px; border-radius: 6px; background: #e7f6ee; font-size: 12px; font-weight: 700; color: #1f7a4a; }
 .bx-row.net .rate.neg { background: #fdecec; color: #c0392b; }
 .bx-row.net .bx-f.ro { font-weight: 800; }
+.bx-row.net .bx-d { grid-column: 2 / 4; } .bx-row.net .bx-p { display: none; }   /* '실투자금 대비 수익률' 칩이 잘리지 않게 % 칸 자리까지 쓴다(2026-12-12) */
 .bx-row.goal { border-bottom: 0; }
 .bx-row.sum { min-height: 48px; margin: 8px 0 0; padding: 0 0 0 11px; border: 1px solid #f3e1a6; border-radius: 8px; background: #fffaeb; }
 .bx-row.sum .bx-k { font-weight: 800; color: #854d0e; }
@@ -15720,6 +15717,8 @@ select.adp-pub-input option { text-align: center; }
 .bida-cash .bidc-cashsum b { font-size: 17px; }
 /* 단계 사이는 촘촘히 — 남는 높이는 아래 계산 공식이 채운다 */
 .bida-cash .bidc-steps { gap: 8px; }
+.bida-cash .bidc-step > b:not(#_) { font-size: 15px; font-weight: 700; }
+.bida-cash .bidc-step .row { white-space: nowrap; gap: 8px; } .bida-cash .bidc-step .row em { white-space: normal; min-width: 0; }   /* 금액이 '원' 앞에서 꺾이지 않게 — 긴 이름만 줄바꿈 */   /* 단계 금액은 작게 — 이름(15)과 같은 크기, 합계만 크게(2026-12-12 사용자) */
 .bida-right .bida-formula { display: flex; flex-direction: column; }
 .bida-right .bida-formula dl { flex: 1 1 auto; align-content: space-between; }
 .bida-right { display: flex; flex-direction: column; gap: 12px; }
