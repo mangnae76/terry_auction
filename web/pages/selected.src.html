@@ -14720,7 +14720,9 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
   const hideTipFloat = () => tipFloat.classList.remove('on');
   document.addEventListener('mouseover', (e) => {
     const el = e.target.closest(':is(.table-wrap, table) [data-tip]');
-    if (!el || (el.hasAttribute('data-tip-trunc') && el.scrollWidth <= el.clientWidth)) { hideTipFloat(); return; }
+    /* 잘렸는지는 칸 자신뿐 아니라 안쪽 줄(주소 두 줄 · 이름처럼 안에서 … 으로 줄이는 것)까지 본다(2026-12-12 낙찰가예측 주소에 말풍선이 안 떴다) */
+    const cut = (x) => [x, ...x.querySelectorAll('*')].some((c) => c.clientWidth > 0 && c.scrollWidth > c.clientWidth + 1);
+    if (!el || (el.hasAttribute('data-tip-trunc') && !cut(el))) { hideTipFloat(); return; }
     tipFloat.textContent = el.dataset.tip; tipFloat.classList.toggle('multi', el.dataset.tip.includes('\n'));
     const r = el.getBoundingClientRect(); const w = tipFloat.offsetWidth; const h = tipFloat.offsetHeight;
     let ceiling = 0;
