@@ -1816,8 +1816,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-dayinfo th { width: 64px; padding: 10px 6px 10px 10px; font-size: 13px; text-align: left; }   /* 이름표 작게 · 왼쪽(현황 · 유형 — '물건수' 뺌, 2026-12-11 사용자) */
 .bpt-dayinfo td.chips { flex-wrap: nowrap; gap: 4px; white-space: nowrap; } .bpt-dayinfo td { padding: 8px 10px; }   /* 줄마다 한 줄 */
 .bpt-dayinfo .bpt-fchip { padding: 0 5px; gap: 3px; flex: none; } .bpt-dayinfo .bpt-fchip small { min-width: 4ch; text-align: left; margin-left: -3px; }   /* 세 자리 수까지 폭 고정, '/105' 붙여 씀 */
-.bpt-dayinfo .date { font-size: 16px; } .bpt-datesel { flex: none; min-width: 200px; height: 32px; margin-right: 4px; padding: 0 22px 0 6px; border: 1px solid #d5dbe5; border-radius: 8px; background: #fff; color: #1f5fe0; font: inherit; font-size: 14px; font-weight: 700; } .bpt-datesel:focus { border-color: #2b6df3; outline: none; } .bpt-dayinfo td.date-row .date { margin-right: 4px; }
-.bpt-dayinfo .bpt-dongsel { flex: none; padding: 0 4px; font-size: 13px; } .bpt-dayinfo .bpt-dongsel.court { max-width: 196px; }
+.bpt-dayinfo .date { font-size: 16px; } .bpt-datesel { flex: none; width: auto; height: 32px; margin-right: 4px; padding: 0 2px 0 6px; border: 1px solid #d5dbe5; border-radius: 8px; background: #fff; color: #1f5fe0; font: inherit; font-size: 14px; font-weight: 700; } .bpt-datesel:focus { border-color: #2b6df3; outline: none; } .bpt-dayinfo td.date-row .date { margin-right: 4px; }
+.bpt-dayinfo .bpt-dongsel { flex: none; padding: 0 4px; font-size: 13px; } .bpt-dayinfo .bpt-dongsel.court { max-width: none; }   /* 법원 이름이 잘리지 않게 — 날짜 칸은 글 폭만큼(2026-12-11 사용자) */
 
 @media (max-width: 900px) { .bpt-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bpt-two { grid-template-columns: minmax(0, 1fr); } }
 </style>
