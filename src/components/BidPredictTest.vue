@@ -709,7 +709,9 @@ const regOpen = ref(false);
 /** 왼쪽 메뉴 — 기일별물건 · 어디로 갈까 · 사건별 예측 중 하나만 오른쪽에(2026-12-11 사용자). 새로고침에도 남게 이 브라우저 + 주소 끝(#…/predict/go) */
 type PView = 'cal' | 'go' | 'case';
 const PVIEW_KEY = 'ta.web.bpt.view';
-const pview = ref<PView>((() => { const h = location.hash.match(/\/predict\/(cal|go|case)\b/)?.[1] as PView | undefined; if (h) return h; try { const v = localStorage.getItem(PVIEW_KEY); return v === 'go' || v === 'case' ? v : 'cal'; } catch { return 'cal'; } })());
+const pview = ref<PView>((() => { const h = location.hash.match(/\/predict\/(cal|go|case)\b/)?.[1] as PView | undefined; if (h) return h === 'case' ? 'case' : 'cal'; try { return localStorage.getItem(PVIEW_KEY) === 'case' ? 'case' : 'cal'; } catch { return 'cal'; } })());   /* 어디로 갈까는 기일별물건 아래로 합쳤다(2026-12-11) — 예전 go 는 cal 로 */
+/** 달력에서 고르면 같은 화면 아래 어디로 갈까로 내려간다 */
+const toGo = () => { pview.value = 'cal'; void nextTick(() => document.querySelector('.bpt-go, .bpt-goempty')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
 watch(pview, (v) => { try { localStorage.setItem(PVIEW_KEY, v); } catch { /* 그만 */ } const h = location.hash.replace(/(\/predict)(\/(cal|go|case))?\b/, `$1/${v}`); if (h !== location.hash) history.replaceState(null, '', h); window.scrollTo(0, 0); }, { immediate: true });
 /** 달력 유형 — 고르고 [검색]을 눌러야 달력 숫자 · 표가 바뀐다(조회가 의도, 2026-12-11 사용자 '탱크처럼') */
 const calKindDraft = ref(''); const calKind = ref('');
@@ -885,7 +887,7 @@ const fbDayText = computed(() => (dayDate.value ? `${dayDate.value.replace(/-/g,
 /** 달력 계 줄 — 그 날로 가고 그 계만(날을 바꾸면 거르기가 비워지므로 바뀐 뒤에 건다) */
 /** 어디로 갈까 사건 → 사건별 예측(그 사건 계로 걸러 상세까지) */
 const goCase = (key: string) => { const dk = deptOf(key); fDong.value = ''; fMine.value = false; if (dk) fDept.value = dk; else showAll.value = true; pick.value = key; pview.value = 'case'; };
-const pickDept = async (d: string, k: string) => { if (dayDate.value !== d) { dayDate.value = d; await nextTick(); } fDong.value = ''; fMine.value = false; showAll.value = false; fDept.value = k; pview.value = 'go'; };
+const pickDept = async (d: string, k: string) => { if (dayDate.value !== d) { dayDate.value = d; await nextTick(); } fDong.value = ''; fMine.value = false; showAll.value = false; fDept.value = k; toGo(); };
 const fbReset = () => { fDept.value = ''; fStat.value = ''; fKind.value = ''; fMine.value = false; };
 const fbSum = computed(() => [fbDayText.value.slice(5), dongFilter.value.trim() || '모든동', fDept.value ? (daySum.value.depts.find((d) => d.k === fDept.value)?.label ?? fDept.value) : '모든 계', `현황 ${fStat.value || '전체'}`, `유형 ${fKind.value || '전체'}`, fMine.value ? '선정물건' : ''].filter(Boolean).join(' · '));
 
@@ -960,7 +962,6 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
     <nav class="rgx-menu bpt-colbox bpt-lmenu" aria-label="낙찰가예측 메뉴">
       <div class="rgx-mt">낙찰가예측</div>
       <button type="button" :class="{ on: pview === 'cal' }" @click="pview = 'cal'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2" /><path d="M3 9.5h18M8 3v3M16 3v3" /></svg><span>기일별물건</span></button>
-      <button type="button" :class="{ on: pview === 'go' }" @click="pview = 'go'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5z" /></svg><span>어디로 갈까</span></button>
       <button type="button" :class="{ on: pview === 'case' }" @click="pview = 'case'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" /></svg><span>사건별 예측</span></button>
     </nav>
     <section v-show="pview === 'cal'" class="bpt-card">
@@ -1018,7 +1019,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
             <span v-for="w in ['월', '화', '수', '목', '금']" :key="w" class="hd">{{ w }}</span>
             <template v-for="(wk, wi) in calWeeks" :key="wi">
               <span v-for="(c, ci) in wk" :key="`${wi}-${ci}`" class="cell-wrap">
-                <button v-if="c" type="button" :class="['cell', { on: c.d === dayDate, today: c.today, has: c.lines.length || c.dongN || c.top, busy: c.busy }]" @click="dayDate = c.d; fDept = ''; pview = 'go'">
+                <button v-if="c" type="button" :class="['cell', { on: c.d === dayDate, today: c.today, has: c.lines.length || c.dongN || c.top, busy: c.busy }]" @click="dayDate = c.d; fDept = ''; toGo()">
                   <span class="dn"><b class="dd">{{ c.day }}</b><small v-if="c.all" :class="['all', { busy: c.busy }]">합계 {{ c.all.toLocaleString('ko-KR') }}</small><b v-if="c.rec" class="recchip">경쟁↓ {{ c.rec }}</b></span>
 <span v-if="c.noList" class="ln nolist">목록 전</span><template v-if="c.lines.length"><span v-for="x in c.lines" :key="x.k || x.label" :class="['ln', 'pk', { on: c.d === dayDate && !!x.k && fDept === x.k }]" @click.stop="pickDept(c.d, x.k)">{{ x.label }} {{ x.n.toLocaleString('ko-KR') }}<i v-if="calDong && x.dong != null">({{ x.dong }})</i></span></template>
                   <span v-if="!c.lines.length && c.dongN" class="ln dg">{{ calDong || '동' }} {{ c.dongN }}</span>
@@ -1030,8 +1031,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       </div>
     </section>
 
-    <section v-if="pview === 'go' && !(dayDate && goRows.length)" class="bpt-card bpt-empty">기일별물건 달력에서 날짜나 법원 · 계를 누르세요</section>
-    <section v-if="pview === 'go' && dayDate && goRows.length" :class="['bpt-card', 'bpt-go', 'bpt-tight', { fold: goFold }]">
+    <section v-if="pview === 'cal' && !(dayDate && goRows.length)" class="bpt-card bpt-empty bpt-goempty">달력에서 날짜나 법원 · 계를 누르세요</section>
+    <section v-if="pview === 'cal' && dayDate && goRows.length" :class="['bpt-card', 'bpt-go', 'bpt-tight', { fold: goFold }]">
       <div class="bpt-go-h"><h3 class="bpt-ttl">{{ Number(dayDate.slice(5, 7)) }}월 {{ Number(dayDate.slice(8)) }}일 ({{ WD[new Date(`${dayDate}T00:00:00`).getDay()] }}) 어디로 갈까<small v-if="recItems.length" class="bpt-gocnt" :data-tip="REC_TIP">경쟁↓ {{ recItems.length }}건</small></h3><button type="button" class="bpt-go-x" :aria-expanded="!goFold" :aria-label="goFold ? '펼치기' : '접기'" @click="goFold = !goFold"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="goFold ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" /></svg></button></div>
       <!-- 보통 표(2026-12-11 사용자 '표처럼 제대로') — 사건마다 한 줄, 법원 · 건수 · 유형은 세로로 합친 칸, 계는 한 줄에 하나씩 -->
       <div class="bpt-tbl-wrap bpt-gowrap">
