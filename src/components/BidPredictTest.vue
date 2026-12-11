@@ -567,11 +567,11 @@ const qOf = (it: Item, q: number) => {
   return Math.max(t.min, Math.min(d.q(q), cap) - tk);
 };
 /** 예측 적중(2026-12-11 사용자 시안) — 낙찰: 실질 낙찰가가 낙찰확률 30~70% 금액 사이면 적중, 위면 높음 · 아래면 낮음(옆 % = 50% 금액과 차이). 유찰: 응찰확률 50% 아래로 봤으면 유찰 맞음 */
-type Hit = { cls: 'hit' | 'hi' | 'lo' | 'fok' | 'fmiss'; label: string; pct: number | null };
+type Hit = { cls: 'hit' | 'hi' | 'lo' | 'fok' | 'fmiss'; label: string; pct: number | null; amt?: number };
 const hitOf = (it: Item): Hit | null => {
   if (it.result && it.result.sold > 0 && it.target && preds.value.get(it.key)) {
     const v = realOf(it); const lo = qOf(it, 0.3); const hi = qOf(it, 0.7); const mid = qOf(it, 0.5);
-    return { cls: v > hi ? 'hi' : v < lo ? 'lo' : 'hit', label: v > hi ? '높음' : v < lo ? '낮음' : '적중', pct: mid > 0 ? v / mid - 1 : null };
+    return { cls: v > hi ? 'hi' : v < lo ? 'lo' : 'hit', label: v > hi ? '높음' : v < lo ? '낮음' : '적중', pct: mid > 0 ? v / mid - 1 : null, amt: v - mid };
   }
   if (it.result && it.result.sold === 0) { const s = sellOf(it.key); if (s) return s.pSold < 0.5 ? { cls: 'fok', label: '유찰', pct: null } : { cls: 'fmiss', label: '빗나감', pct: null }; }
   return null;
@@ -1182,7 +1182,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       <div class="table-wrap bpt-tbl-wrap">
         <table class="bpt-tbl fixed">
           <!-- 칸 너비 고정 — 동 · 기일을 바꿔도 표가 흔들리지 않게. 칸마다 가장 넓은 내용(검암동 · 11-13 · 17 · 20 에서 잼) + 같은 여백 15px(정렬 머리는 화살표 자리 14px 더), 주소는 남는 폭(2026-11-17 사용자: 간격 균일) -->
-          <colgroup><col style="width: 78px" /><col style="width: 170px" /><col style="width: 53px" /><col style="width: 69px" /><col style="width: 48px" /><col style="width: 65px" /><col style="width: 88px" /><col style="width: 45px" /><col style="width: 92px" /><col style="width: 52px" /><col style="width: 50px" /><col style="width: 94px" /><col style="width: 49px" /><col style="width: 132px" /><col style="width: 98px" /></colgroup>   <!-- 70 · 80% 칸 뺀 뒤 주소 폭을 줄여 다른 칸에 고르게(2026-11-17 사용자) -->
+          <colgroup><col style="width: 78px" /><col style="width: 170px" /><col style="width: 53px" /><col style="width: 69px" /><col style="width: 48px" /><col style="width: 65px" /><col style="width: 88px" /><col style="width: 45px" /><col style="width: 92px" /><col style="width: 52px" /><col style="width: 50px" /><col style="width: 94px" /><col style="width: 49px" /><col style="width: 132px" /><col style="width: 184px" /></colgroup>   <!-- 70 · 80% 칸 뺀 뒤 주소 폭을 줄여 다른 칸에 고르게(2026-11-17 사용자) -->
           <thead><tr><th class="sort" @click="sortBy('key')">사건번호<i :class="['ar', { on: sortKey === 'key' }]">{{ sortKey === 'key' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="hd-addr">주소</th><th class="sort" @click="sortBy('year')">연식<i :class="['ar', { on: sortKey === 'year' }]">{{ sortKey === 'year' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="sort" @click="sortBy('area')">전용<i :class="['ar', { on: sortKey === 'area' }]">{{ sortKey === 'area' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th>엘베</th><th class="r sort" @click="sortBy('views')">조회수<br>조회일<i :class="['ar', { on: sortKey === 'views' }]">{{ sortKey === 'views' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('appr')">감정가<i :class="['ar', { on: sortKey === 'appr' }]">{{ sortKey === 'appr' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="sort" @click="sortBy('round')">차수<i :class="['ar', { on: sortKey === 'round' }]">{{ sortKey === 'round' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('min')">최저가<i :class="['ar', { on: sortKey === 'min' }]">{{ sortKey === 'min' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="sort" @click="sortBy('pSold')">응찰<br>확률<i :class="['ar', { on: sortKey === 'pSold' }]">{{ sortKey === 'pSold' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('bids')">예상<br>응찰<i :class="['ar', { on: sortKey === 'bids' }]">{{ sortKey === 'bids' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" :data-tip="Q_TIP" @click="sortBy('pred')">낙찰확률<br>50%<i :class="['ar', { on: sortKey === 'pred' }]">{{ sortKey === 'pred' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('actBids')">실제<br>응찰<i :class="['ar', { on: sortKey === 'actBids' }]">{{ sortKey === 'actBids' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('sold')">실제<br>낙찰가<i :class="['ar', { on: sortKey === 'sold' }]">{{ sortKey === 'sold' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th>적중</th></tr></thead>
           <tbody>
             <tr v-if="!tablePicked" class="bpt-needpick"><td colspan="20">달력에서 법원 · 계를 누르세요</td></tr>
@@ -1196,14 +1196,14 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
               <td v-else class="r">{{ it.views.toLocaleString('ko-KR') }}<small :class="['bpt-at', { after: stale(it.viewAt) }]">{{ it.viewAt === dayDate ? '당일' : `${stale(it.viewAt) ? '~' : ''}${it.viewAt.slice(5).replace('-', '.')}` }}</small></td>
               <td class="r"><span v-if="it.target?.appr" class="bpt-nb">{{ won(it.target.appr) }}<small v-if="firstSaleOf.get(it.key)" class="bpt-at bpt-nb">신건 {{ ymdDot(firstSaleOf.get(it.key)!) }}</small></span><template v-else>—</template></td>
               <td>{{ it.target ? `${it.target.round + 1}차` : '—' }}</td>
-              <td class="r"><span v-if="it.target" class="bpt-nb">{{ won(it.target.min) }}<small v-if="it.target.appr" class="bpt-at bpt-nb">{{ apprPct(it.target.min, it.target.appr) }}</small></span><template v-else>자료 없음</template></td>
+              <td class="r minb"><span v-if="it.target" class="bpt-nb">{{ won(it.target.min) }}<small v-if="it.target.appr" class="bpt-at bpt-nb">{{ apprPct(it.target.min, it.target.appr) }}</small></span><template v-else>자료 없음</template></td>
               <td>{{ sellOf(it.key) ? pct(sellOf(it.key)!.pSold) : '—' }}</td>
               <td class="r">{{ sellOf(it.key) ? `${sellOf(it.key)!.expBids.toFixed(1)}명` : '—' }}</td>
               <td v-if="preds.get(it.key)" class="r strong"><span class="bpt-nb">{{ won((preds.get(it.key)!.after ?? preds.get(it.key)!.before).median) }}<small v-if="it.target?.appr" class="bpt-at bpt-nb">{{ apprPct((preds.get(it.key)!.after ?? preds.get(it.key)!.before).median, it.target.appr) }}</small></span></td>
               <td v-else>—</td>
               <td class="r">{{ it.result ? (it.result.sold > 0 ? (it.result.bids ? `${it.result.bids}명` : '모름') : '유찰') : '입찰 전' }}</td>
               <td class="r act-sold"><template v-if="it.result && it.result.sold > 0"><span class="bpt-nb"><span v-if="hugWon(it.key)" class="bpt-hug sm" :data-tip="HUG_WON_TIP">허그</span><span v-else class="bpt-hug sm two">1등</span>{{ won(it.result.sold) }}<small class="bpt-at bpt-nb">{{ it.target?.appr ? apprPct(it.result.sold, it.target.appr) : '' }}</small></span><span v-if="hugWon(it.key)" class="bpt-nb real hug2"><span class="bpt-hug sm two">{{ it.result.bids >= 2 ? '2등' : '최저가' }}</span>{{ won(realOf(it)) }}<small class="bpt-at bpt-nb">{{ it.target?.appr ? apprPct(realOf(it), it.target.appr) : '' }}</small></span></template><template v-else>—</template></td>
-              <td v-if="hitOf(it)" class="hitc"><div class="hg"><span :class="['bpt-hit', hitOf(it)!.cls]">{{ hitOf(it)!.label }}</span><span v-if="hitOf(it)!.pct != null" :class="['hp', { neg: hitOf(it)!.pct! < 0 }]">{{ sgn(hitOf(it)!.pct!) }}</span></div></td>
+              <td v-if="hitOf(it)" class="hitc"><div class="hg"><span :class="['bpt-hit', hitOf(it)!.cls]">{{ hitOf(it)!.label }}</span><template v-if="hitOf(it)!.pct != null"><span :class="['ha', { neg: hitOf(it)!.pct! < 0 }]">{{ signWon(hitOf(it)!.amt!) }}</span><span :class="['hp', { neg: hitOf(it)!.pct! < 0 }]">{{ sgn(hitOf(it)!.pct!) }}</span></template></div></td>
               <td v-else>—</td>
             </tr>
           </tbody>
@@ -1425,7 +1425,8 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-tbl td { padding: 7px 10px; border-bottom: 1px solid #eef1f6; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bpt-tbl tr:last-child td { border-bottom: 0; }
 .bpt-day .bpt-tbl th, .bpt-day .bpt-tbl td { padding-left: 5px; padding-right: 5px; text-align: center; }   /* 1440 화면 안에 들게 — 칸 폭 합 1,236 px, 화면 1280 */   /* 사건별 예측은 머리 · 내용 모두 가운데(2026-11-14 사용자) */
-.bpt-day .bpt-tbl td.act-sold { font-weight: 400; }   /* 실제 낙찰가 굵기 없음(2026-12-04 사용자) */
+.bpt-day .bpt-tbl td.act-sold { font-weight: 700; } .bpt-day .bpt-tbl td.act-sold small, .bpt-day .bpt-tbl td.minb small { font-weight: 400; }
+.bpt-day .bpt-tbl td.minb { font-weight: 700; }   /* 최저가 · 실제 낙찰가 굵게(2026-12-11 사용자 — 12-04 '굵기 없음'을 바꿈) */   /* 실제 낙찰가 굵기 없음(2026-12-04 사용자) */
 /* 추천 줄 · 칩 — 조회수로 본 경쟁 적은 사건(2026-11-16) */
 .bpt-tbl td .bpt-rec, .bpt-recs .bpt-rec { display: inline-flex; align-items: center; justify-content: center; height: 20px; padding: 0 6px; border-radius: 4px; background: #e8f7ee; color: #15803d; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .bpt-tbl td .bpt-rec.under { display: block; width: max-content; margin: 2px auto 0; height: 18px; line-height: 18px; }   /* 사건번호 아래 한 줄 — 칸을 따로 두지 않는다(표가 옆으로 넘치지 않게) */
@@ -1450,14 +1451,14 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-hit { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 4px; font-size: 12px; font-weight: 700; white-space: nowrap; margin-left: 6px; }
 .bpt-hit.hit, .bpt-hit.fok { background: #e8f7ee; color: #15803d; } .bpt-hit.hi { background: #fdecec; color: #c4392f; } .bpt-hit.lo { background: #eaf1ff; color: #1f5fe0; } .bpt-hit.fmiss { background: #f1f3f6; color: #6b7280; }
 .hitc .bpt-hit { margin-left: 0; }
-.hitc .hg { display: grid; grid-template-columns: 40px 46px; gap: 2px; align-items: center; justify-content: center; }   /* 칩 칸 · % 칸 폭 고정 — 칩 · 숫자가 세로 한 줄(2026-12-11 사용자 '지저분하다') */
+.hitc .hg { display: grid; grid-template-columns: 40px 84px 46px; gap: 2px; align-items: center; justify-content: center; }   /* 칩 칸 · % 칸 폭 고정 — 칩 · 숫자가 세로 한 줄(2026-12-11 사용자 '지저분하다') */
 .hitc .hg .bpt-hit { justify-self: center; padding: 0 5px; }   /* 칩은 글자 폭만큼(좌우 여백 5) — 칸 안 가운데 */ .bpt-tbl td.hitc { overflow: visible; text-overflow: clip; }
 .bpt-tbl td.act-sold .bpt-hug { margin-right: 4px; vertical-align: 1px; }   /* 1등 · 허그 칩은 금액 왼쪽(2026-12-11 사용자) */ .bpt-tbl td.act-sold .hug2 { display: block; margin-top: 4px; }   /* 낙찰확률 50% 칸과 같은 꼴 — 위 금액, 아래 작은 줄에 칩 + 감정가 대비 %(2026-12-11 사용자 '슬래시 말고 밑으로') */
 .bpt-tbl td.act-sold .sd { display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; white-space: nowrap; } .bpt-tbl td.act-sold .sd em { font-style: normal; font-size: 12px; color: #6b7280; min-width: 40px; text-align: right; }
 .bpt-tbl td.act-sold .sd.ch2 { margin-top: 2px; } .bpt-tbl td.act-sold { overflow: visible; text-overflow: clip; }   /* 1등 · 허그 칩은 금액 아래 줄(2026-12-11 사용자) */
 .bpt-gotbl2 td.act2 .a2 { display: grid; grid-template-columns: 30px 82px 44px 40px; gap: 4px; align-items: center; justify-items: end; }
 .bpt-gotbl2 td.act2 .a2 > .none { grid-column: 1 / span 3; justify-self: center; } .bpt-gotbl2 td.act2 .a2 > .bpt-hit { grid-column: 4; justify-self: center; padding: 0 5px; margin-left: 0; }
-.bpt-gotbl2 td.act2 .a2 em, .bpt-gotbl2 td.act2 .a2 b, .bpt-gotbl2 td.act2 .a2 i { margin-left: 0; } .hitc .hp.neg { color: #1f5fe0; }   /* 차이 — 마이너스 파랑 · 플러스 검정(2026-12-11 사용자) */
+.bpt-gotbl2 td.act2 .a2 em, .bpt-gotbl2 td.act2 .a2 b, .bpt-gotbl2 td.act2 .a2 i { margin-left: 0; } .hitc .hp.neg, .hitc .ha.neg { color: #1f5fe0; } .hitc .ha { text-align: right; font-size: 12px; color: #111827; font-variant-numeric: tabular-nums; white-space: nowrap; }   /* 차이 금액(실제 − 50% 금액) — % 왼쪽(2026-12-11 사용자) */   /* 차이 — 마이너스 파랑 · 플러스 검정(2026-12-11 사용자) */
 .hitc .hp { display: inline-block; width: 52px; text-align: right; font-size: 12px; color: #111827; font-variant-numeric: tabular-nums; }
 .bpt-hitsum { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 12px; border-radius: 8px; background: #f6f8fb; font-size: 13px; color: #111827; } .bpt-hitsum .k { color: #6b7280; } .bpt-hitsum b { font-weight: 700; }
 .bpt-cal-grid .cell .recchip.hitchip { background: #e8f7ee; color: #15803d; margin-left: 4px; }
