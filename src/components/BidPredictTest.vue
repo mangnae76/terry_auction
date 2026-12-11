@@ -1616,7 +1616,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-day .bpt-tbl th, .bpt-day .bpt-tbl td { padding-left: 3px !important; padding-right: 3px !important; }
 .bpt-day .bpt-tbl td { font-size: 12px; padding-top: 12px; padding-bottom: 12px; }   /* 줄 높이 약 20% 늘림(50 → 60, 2026-12-11 사용자) */ .bpt-day .bpt-tbl .bpt-link { font-size: 12px; }
 .bpt-day .bpt-tbl thead th { text-align: center !important; } .bpt-day .bpt-tbl th.sort { padding-right: 3px !important; } .bpt-day .bpt-tbl th.sort .ar { position: static; transform: none; display: inline; margin: 0 0 0 1px; font-size: 9px; vertical-align: 1px; }   /* 머리는 가운데, 정렬 화살표는 글자 바로 옆(겹침 · 떨어짐 없음, 2026-12-11 규칙) */
-.bpt-day .bpt-tbl td.minw { text-align: center; }
+.bpt-day .bpt-tbl td.minw { text-align: center; } .bpt-day .bpt-tbl tbody td.r:not(.addr) { text-align: center !important; }   /* 숫자 칸도 머리처럼 가운데 — 금액은 칸 안 고정 폭 상자(bpt-nb)로 끝자리 세로 맞춤 그대로(2026-12-11 사용자) */
 .bpt-day .bpt-tbl.fixed { width: max(100%, 1138px) !important; }
 .bpt-tbl td.addr .adrc { width: 44px; gap: 2px; }
 .bpt-tbl td.addr .adrc .bpt-kd, .bpt-tbl td.addr .adrc .bpt-acp { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 17px; padding: 0; margin: 0; border: 1px solid; border-radius: 9px; font-size: 10px; font-weight: 600; line-height: 1; letter-spacing: -0.5px; vertical-align: 0; }   /* 유형 칩 · 주소 알약 — 글자 · 굵기 · 가로 · 세로 같게(2026-12-11 사용자) */ .bpt-tbl td.addr .adrc .bpt-kd { border-color: #6b7280; }   /* 유형 칩 · 주소 알약 같은 크기(고정카드 알약을 작게) */
