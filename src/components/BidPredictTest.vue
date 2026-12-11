@@ -827,8 +827,8 @@ const nMine = computed(() => items.value.filter((it) => mineKeys.value.has(it.ke
 /** 단추로 거른 줄 */
 /** 표는 계(달력 줄 · 계 칩) · 동 · 선정물건 · 전체보기 중 하나를 골라야 나온다 — 날짜만 누르면 모든 법원이 섞여 나왔다(2026-12-11 사용자) */
 const fMine = ref(false);
-const showAll = ref(false);
-watch(dayDate, () => { showAll.value = false; });
+const showAll = ref(true);   /* 처음 · 날을 바꾸면 전체보기(2026-12-11 사용자) — 계 줄 · 계 칩 · 동을 고르면 풀린다 */
+watch(dayDate, () => { showAll.value = true; });
 const tablePicked = computed(() => !!fDept.value || !!fDong.value || fMine.value || showAll.value);
 const shownItems = computed(() => {
   // 선정물건만보기는 다른 거르기(계 · 현황 · 종류 · 차수)를 덮는다 — 리베라(도시형)가 '다세대' 칩에 걸려 안 보이는데 숫자만 2로 찍혔다(2026-11-17 사용자)
