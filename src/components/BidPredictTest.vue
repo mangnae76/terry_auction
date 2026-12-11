@@ -571,9 +571,8 @@ const qOf = (it: Item, q: number) => {
 /** 예측 적중(2026-12-11 사용자 시안) — 낙찰: 실질 낙찰가가 낙찰확률 30~70% 금액 사이면 적중, 위면 높음 · 아래면 낮음(옆 % = 50% 금액과 차이). 유찰: 응찰확률 50% 아래로 봤으면 유찰 맞음 */
 type Hit = { cls: 'hit' | 'hi' | 'lo' | 'fok' | 'fmiss'; label: string; pct: number | null; amt?: number };
 const hitOf = (it: Item): Hit | null => {
-  if (it.result && it.result.sold > 0 && hugWon(it.key) && !(it.result.bids >= 2 && it.result.second > 0)) return null;   /* 허그 · LH 1명 낙찰 — 견줄 2등이 없어 적중을 비운다(2026-12-11 사용자 '2등만') */
   if (it.result && it.result.sold > 0 && it.target && preds.value.get(it.key)) {
-    const v = realOf(it); const lo = qOf(it, 0.3); const hi = qOf(it, 0.7); const mid = qOf(it, 0.5);
+    const v = it.result.sold;   /* 채점은 무조건 1등가 — 허그 · LH 의 2등은 참고로만 보인다(2026-12-11 사용자) */ const lo = qOf(it, 0.3); const hi = qOf(it, 0.7); const mid = qOf(it, 0.5);
     return { cls: v > hi ? 'hi' : v < lo ? 'lo' : 'hit', label: v > hi ? '높음' : v < lo ? '낮음' : '적중', pct: mid > 0 ? v / mid - 1 : null, amt: v - mid };
   }
   if (it.result && it.result.sold === 0) { const s = pSoldOf(it.key); if (s) return s.p < 0.5 ? { cls: 'fok', label: '유찰', pct: null } : { cls: 'fmiss', label: '빗나감', pct: null }; }
@@ -1206,7 +1205,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
       <div class="table-wrap bpt-tbl-wrap">
         <table class="bpt-tbl fixed">
           <!-- 칸 너비 고정 — 동 · 기일을 바꿔도 표가 흔들리지 않게. 칸마다 가장 넓은 내용(검암동 · 11-13 · 17 · 20 에서 잼) + 같은 여백 15px(정렬 머리는 화살표 자리 14px 더), 주소는 남는 폭(2026-11-17 사용자: 간격 균일) -->
-          <colgroup><col style="width: 106px" /><col style="width: 162px" /><col style="width: 40px" /><col style="width: 60px" /><col style="width: 46px" /><col style="width: 42px" /><col style="width: 80px" /><col style="width: 80px" /><col style="width: 40px" /><col style="width: 48px" /><col style="width: 38px" /><col style="width: 78px" /><col style="width: 40px" /><col style="width: 110px" /><col style="width: 108px" /><col style="width: 44px" /></colgroup>   <!-- 70 · 80% 칸 뺀 뒤 주소 폭을 줄여 다른 칸에 고르게(2026-11-17 사용자) -->
+          <colgroup><col style="width: 96px" /><col style="width: 150px" /><col style="width: 40px" /><col style="width: 60px" /><col style="width: 46px" /><col style="width: 42px" /><col style="width: 80px" /><col style="width: 80px" /><col style="width: 48px" /><col style="width: 48px" /><col style="width: 38px" /><col style="width: 78px" /><col style="width: 40px" /><col style="width: 114px" /><col style="width: 108px" /><col style="width: 70px" /></colgroup>   <!-- 70 · 80% 칸 뺀 뒤 주소 폭을 줄여 다른 칸에 고르게(2026-11-17 사용자) -->
           <thead><tr><th class="sort" @click="sortBy('key')">사건번호<i :class="['ar', { on: sortKey === 'key' }]">{{ sortKey === 'key' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="hd-addr">주소</th><th class="sort" @click="sortBy('year')">연식<i :class="['ar', { on: sortKey === 'year' }]">{{ sortKey === 'year' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="sort" @click="sortBy('area')">전용<i :class="['ar', { on: sortKey === 'area' }]">{{ sortKey === 'area' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th>엘베</th><th class="r sort" @click="sortBy('views')">조회수<br>조회일<i :class="['ar', { on: sortKey === 'views' }]">{{ sortKey === 'views' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('appr')">감정가<i :class="['ar', { on: sortKey === 'appr' }]">{{ sortKey === 'appr' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('min')">최저가<i :class="['ar', { on: sortKey === 'min' }]">{{ sortKey === 'min' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" data-tip="최저가로 냈을 때 낙찰확률 — 나 말고 아무도 안 들어올 확률(실제 결과로 바로잡음)" @click="sortBy('minwin')">최저가<br>낙찰확률<i :class="['ar', { on: sortKey === 'minwin' }]">{{ sortKey === 'minwin' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="sort" @click="sortBy('pSold')">응찰<br>확률<i :class="['ar', { on: sortKey === 'pSold' }]">{{ sortKey === 'pSold' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('bids')">예상<br>응찰<i :class="['ar', { on: sortKey === 'bids' }]">{{ sortKey === 'bids' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" :data-tip="Q_TIP" @click="sortBy('pred')">낙찰확률<br>50%<i :class="['ar', { on: sortKey === 'pred' }]">{{ sortKey === 'pred' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('actBids')">실제<br>응찰<i :class="['ar', { on: sortKey === 'actBids' }]">{{ sortKey === 'actBids' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th class="r sort" @click="sortBy('sold')">실제<br>낙찰가<i :class="['ar', { on: sortKey === 'sold' }]">{{ sortKey === 'sold' ? (sortDir > 0 ? '▲' : '▼') : '↕' }}</i></th><th>적중</th><th>낙찰자</th></tr></thead>
           <tbody>
             <tr v-if="!tablePicked" class="bpt-needpick"><td colspan="20">달력에서 법원 · 계를 누르세요</td></tr>
@@ -1610,8 +1609,9 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 /* 두 표 한 화면에 — 간격 · 칩 줄이기(2026-12-11 사용자 '가로 스크롤 안 되게 최대한') */
 .bpt-day .bpt-tbl th, .bpt-day .bpt-tbl td { padding-left: 3px !important; padding-right: 3px !important; }
 .bpt-day .bpt-tbl td { font-size: 12px; padding-top: 12px; padding-bottom: 12px; }   /* 줄 높이 약 20% 늘림(50 → 60, 2026-12-11 사용자) */ .bpt-day .bpt-tbl .bpt-link { font-size: 12px; }
-.bpt-day .bpt-tbl th.sort { padding-right: 10px !important; } .bpt-day .bpt-tbl th.sort .ar { right: 0; font-size: 9px; }
-.bpt-day .bpt-tbl.fixed { width: max(100%, 1122px) !important; }
+.bpt-day .bpt-tbl thead th { text-align: center !important; } .bpt-day .bpt-tbl th.sort { padding-right: 3px !important; } .bpt-day .bpt-tbl th.sort .ar { position: static; transform: none; display: inline; margin: 0 0 0 1px; font-size: 9px; vertical-align: 1px; }   /* 머리는 가운데, 정렬 화살표는 글자 바로 옆(겹침 · 떨어짐 없음, 2026-12-11 규칙) */
+.bpt-day .bpt-tbl td.minw { text-align: center; }
+.bpt-day .bpt-tbl.fixed { width: max(100%, 1138px) !important; }
 .bpt-tbl td.addr .adrc { width: 44px; gap: 2px; }
 .bpt-tbl td.addr .adrc .bpt-kd, .bpt-tbl td.addr .adrc .bpt-acp { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 17px; padding: 0; margin: 0; border: 1px solid; border-radius: 9px; font-size: 10px; font-weight: 600; line-height: 1; letter-spacing: -0.5px; vertical-align: 0; }   /* 유형 칩 · 주소 알약 — 글자 · 굵기 · 가로 · 세로 같게(2026-12-11 사용자) */ .bpt-tbl td.addr .adrc .bpt-kd { border-color: #6b7280; }   /* 유형 칩 · 주소 알약 같은 크기(고정카드 알약을 작게) */
 .bpt-acp { display: inline-flex; align-items: center; gap: 1px; box-sizing: border-box; border: 1px solid #c7d7f7; background: #fff; color: #2a5fbf; font-weight: 700; cursor: pointer; font-family: inherit; }
@@ -1619,7 +1619,7 @@ const stale = (at: string) => useHits.value && !!at && at < plusDays(dayDate.val
 .bpt-tbl td.addr .a2 { line-height: 17px; }
 .hitc .hgr { grid-template-columns: auto minmax(9.6ch, max-content); justify-content: end; column-gap: 3px; } .hitc .hgr > .bpt-hit { justify-self: end; }   /* 칩은 차이 금액 바로 왼쪽 — 금액 칸은 천만 단위(+24,115,000) 폭 고정, 칸 오른쪽에 붙임(2026-12-11 사용자) */ .hitc .hgr > .bpt-hit { padding: 0 3px; font-size: 11px; height: 18px; }
 .bpt-tbl td.act-sold .bpt-hug.sm { font-size: 11px; padding: 0 3px; margin-right: 2px; }
-.bpt-day .bpt-tbl td.act-sold > .bpt-nb { width: 104px; }
+.bpt-day .bpt-tbl td.act-sold > .bpt-nb { width: 106px; }
 .bpt-day .bpt-tbl td.act-sold > .bpt-nb { position: relative; } .bpt-day .bpt-tbl td.act-sold > .bpt-nb > .bpt-hug { position: absolute; left: 0; top: 1px; margin: 0; }   /* 1등 · 허그 · 2등 칩 — 상자 왼쪽 끝 한 줄(세로 맞춤, 2026-12-11 사용자) */
 .bpt-day .bpt-tbl td.psd small.pex { font-size: 11px; color: #6b7280; } .bpt-day .bpt-tbl td.psd small.pex.sold { color: #c4392f; }   /* 유찰예상 회색 · 매각예상 빨강(2026-12-11 사용자 '1번') */
 .bpt-tbl .ev.two { padding: 1px 4px; font-size: 11px; } .bpt-day .bpt-tbl td:has(> .ev) { text-overflow: clip; overflow: visible; }   /* 칩 옆 '…' 점이 찍히던 것(엘베) */ .bpt-tbl td .ev.x { padding: 1px 4px; font-size: 11px; }

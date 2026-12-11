@@ -10234,9 +10234,9 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
     if (!c.act) return `<div class="sx-mb-f">실제 낙찰가</div><div class="sx-vrow"><span class="v num">-</span></div><div class="sx-mb-r">매각된 물건 선택 시 표시</div>`;
     const a = c.act; const h = sxHitOf(c.sold); const hit = h && h !== 'busy' ? h : null;
-    /* 허그(주택도시보증공사) · LH(한국토지주택공사)가 받은 사건은 실질 낙찰가 = 2등 — 공공 매입 · 실거주는 경쟁 상대가 아니다(규칙 hug-not-competitor, LH 2026-12-11) */
+    /* 허그 · LH 낙찰 표시 — 견주기는 1등가, 2등은 참고(2026-12-11 사용자 '무조건 1등으로 견줘') */
     const hug = !!(hit && /주택도시보증공사|주○|한국토지주택공사|^LH$|^한○{7}$/.test(String(hit.winner || '')));
-    const vs = hug && hit.second > 0 ? { p: hit.second, k: '2등' } : { p: a.price, k: '낙찰가' };
+    const vs = { p: a.price, k: '낙찰가' };   /* 견주기는 무조건 1등가 — 허그 · LH 의 2등은 아래 줄에 참고로만(2026-12-11 사용자) */
     const d = c.bid != null ? c.bid - vs.p : null;
     /* 줄마다 이름 | 보조 | 값 — 위 계산 장부와 같은 열(2026-12-04 사용자 '열 맞춰') */
     const row = (k, sub, v, cls = '') => `<div class="sx-led-r ${cls}"><span class="sg"></span><span class="k">${k}</span><small class="s">${sub || ''}</small><b class="num sx-pf-a">${v}</b></div>`;
@@ -10270,7 +10270,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (!c || !c.act) return '<span class="sx-vrow"><span class="v num">-</span></span><span class="r">매각 전 · 매각된 물건 선택 시 표시</span>';
     const h = sxHitOf(c.sold); const hit = h && h !== 'busy' ? h : null;
     const hug = !!(hit && /주택도시보증공사|주○|한국토지주택공사|^LH$|^한○{7}$/.test(String(hit.winner || '')));
-    const price = hug && hit.second > 0 ? hit.second : c.act.price;
+    const price = c.act.price;   /* 무조건 1등가(2026-12-11 사용자) — hug 는 표시용 */
     const f = sxParseWon(c.s.sale) > 0 ? sxPfCalc(c, price) : null;
     const pl = f && f.pl ? (() => { const it = Math.max(0, Math.floor(f.pl.incomeTax)); const lt = Math.max(0, Math.floor(f.pl.localTax)); const after = f.pl.gain - it - lt; return { after, rate: f.pl.net > 0 ? (after / f.pl.net) * 100 : 0 }; })() : null;
     /* 큰 숫자 = 실제 낙찰가, 아래 작게 2등(허그 낙찰이면 수익은 2등 기준, 2026-12-04 사용자) */
