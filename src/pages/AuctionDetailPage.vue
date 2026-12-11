@@ -2364,9 +2364,9 @@ const scSetAfterTaxAmount = (sc: ProfitScenario, want: number) => {
   /* 위 셈은 취득세를 적힌 금액으로 두어 실제 세후 순이익과 조금 다르다(7% 840만 → 822만) — 화면이 쓰는 셈으로 다시 찾는다 */
   scSolveBidBy(sc, () => scAfterTaxProfit(sc) >= want);
 };
-/** 수익분석 상자 접기(2026-12-12 사용자) — 나란한 두 상자를 같이 접는다(0 입찰정보 · 수익, 1 필요비용 · 개인소득세율, 2 돈이 나가는 순서 · 계산 공식). 이 브라우저에 남긴다 */
-const PROF_FOLD_KEY = 'ta.web.profitFold';
-const profFold = ref<boolean[]>((() => { try { const v = JSON.parse(localStorage.getItem(PROF_FOLD_KEY) || 'null'); return Array.isArray(v) && v.length === 3 ? v.map(Boolean) : [false, false, false]; } catch { return [false, false, false]; } })());
+/** 수익분석 상자 접기(2026-12-12 사용자) — 나란한 두 상자를 같이 접는다 — 단추는 오른쪽 상자에만 하나(0 입찰정보 · 수익, 1 필요비용 · 개인소득세율, 2 돈이 나가는 순서 · 계산 공식). 이 브라우저에 남긴다 */
+const PROF_FOLD_KEY = 'ta.web.profitFold2';   /* 처음엔 필요비용 · 개인소득세율 · 돈이 나가는 순서 · 계산 공식을 접어 둔다(2026-12-12 사용자) */
+const profFold = ref<boolean[]>((() => { try { const v = JSON.parse(localStorage.getItem(PROF_FOLD_KEY) || 'null'); return Array.isArray(v) && v.length === 3 ? v.map(Boolean) : [false, true, true]; } catch { return [false, true, true]; } })());
 const toggleProfFold = (k: number) => { const v = [...profFold.value]; v[k] = !v[k]; profFold.value = v; try { localStorage.setItem(PROF_FOLD_KEY, JSON.stringify(v)); } catch { /* 이 창에서만 */ } };
 /** C 목표 수익 칩 — 안마다 고른 것(5 · 7 · 10 = 매도가의 % · 'x' = 직접 적기) */
 const goalPick = ref<Record<number, number | 'x'>>({});
@@ -8539,12 +8539,12 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
               <div class="bq-bx bid">
                 <span class="bq-k">{{ sc.label }} 입찰가<span v-if="si === confirmedIdx" class="bida-ok">확정</span><span :class="['adp-field-mark', { on: fieldDone }]" :data-tip="fieldDone ? '임장을 다녀온 뒤의 수익분석입니다' : '임장 전 대략 계산입니다 — 임장을 다녀와 다시 고쳐 입찰가를 확정하세요'">{{ fieldDone ? '임장 반영' : '임장 전 · 대략' }}</span></span>
                 <b class="bq-v">{{ formatMoney(scBid(sc)) }}</b>
-                <div class="bq-foot"><span class="bq-pct">감정가의 <b>{{ formatPct(scBidPct(sc)) }}</b></span><span class="bq-r">{{ auction.metrics.minimumBidValue > 0 && scBid(sc) > 0 ? (scBid(sc) === auction.metrics.minimumBidValue ? '최저가와 같음' : scBid(sc) > auction.metrics.minimumBidValue ? `최저가보다 ${formatMoney(scBid(sc) - auction.metrics.minimumBidValue)} 높음` : `최저가보다 ${formatMoney(auction.metrics.minimumBidValue - scBid(sc))} 낮음 — 입찰 불가`) : '' }}</span></div>
+                <div class="bq-foot"><span class="bq-pct">감정가의 <b>{{ formatPct(scBidPct(sc)) }}</b></span><span class="bq-r">{{ auction.metrics.minimumBidValue > 0 && scBid(sc) > 0 ? (scBid(sc) === auction.metrics.minimumBidValue ? '최저가와 같음' : scBid(sc) > auction.metrics.minimumBidValue ? `최저가 +${formatMoney(scBid(sc) - auction.metrics.minimumBidValue)}` : `최저가 −${formatMoney(auction.metrics.minimumBidValue - scBid(sc))} 입찰 불가`) : '' }}</span></div>
               </div>
             </div>
             <div class="bida-grid">
               <div class="bida-col">
-                <section :class="['bida-card', { folded: profFold[0] }]"><button type="button" class="bida-fold" :aria-expanded="!profFold[0]" :aria-label="profFold[0] ? '펼치기' : '접기'" :data-tip="profFold[0] ? '펼치기 — 옆 상자도 같이' : '접기 — 옆 상자도 같이'" @click="toggleProfFold(0)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="profFold[0] ? 'm6 9 6 6 6-6' : 'm6 15 6-6 6 6'" /></svg></button>
+                <section :class="['bida-card', { folded: profFold[0] }]">
                   <h3 class="bida-h">입찰정보 <span class="bida-plan">{{ si === confirmedIdx ? '확정안' : sc.label }}</span></h3>   <!-- 보고 있는 안 이름(A안 … · 확정이면 확정안) 파랑(2026-11-17 사용자) -->
                   <!-- 입찰가 + 슬라이더가 맨 위 — 수익 상자의 예상 매도가처럼 만지는 값이 먼저(2026-11-17 사용자) -->
                   <div class="bx-row hi bid fk"><span class="bx-k"><label :for="`bida-bid-${si}`">입찰가</label></span><span class="bx-d">감정가 대비</span><span class="bx-p"><input class="bx-f pct" :value="pctShow(`bidPct-${si}`, scBidPct(sc))" inputmode="decimal" aria-label="입찰가 비중" @blur="pctDone()" @input="pctType(`bidPct-${si}`, $event); scSetBidByApprPct(sc, ($event.target as HTMLInputElement).value)" /><i>%</i></span><span class="bx-a"><FormattedNumberInput :id="`bida-bid-${si}`" v-model="sc.bid.myBidValue" class="bx-f amt big" live-group /><small v-if="scBelowMin(sc)" class="adp-bid-low" title="최저가 미만은 무효 입찰입니다">최저가미만</small></span></div>
@@ -8562,7 +8562,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                   <div class="bx-row"><span class="bx-k">보증금</span><span class="bx-d">최저가의</span><span class="bx-p"><b class="bx-f pct ro">10.00</b><i>%</i></span><span class="bx-a"><b class="bx-f ro">{{ formatMoney(bidDeposit) }}</b></span></div>
                   <div class="bx-row last"><span class="bx-k">대출(사업자)</span><span class="bx-d">입찰가 대비</span><span class="bx-p"><input class="bx-f pct" :value="pctShow(`cLoan-${si}`, scPctOfBid(sc, sc.cost.loanAmount))" inputmode="decimal" aria-label="대출 비중" @blur="pctDone()" @input="pctType(`cLoan-${si}`, $event); scSetAmountByPct(sc, 'loanAmount', ($event.target as HTMLInputElement).value)" /><i>%</i></span><span class="bx-a"><FormattedNumberInput v-model="sc.cost.loanAmount" class="bx-f amt" live-group /></span></div>
                 </section>
-                <section :class="['bida-card', { folded: profFold[1] }]"><button type="button" class="bida-fold" :aria-expanded="!profFold[1]" :aria-label="profFold[1] ? '펼치기' : '접기'" :data-tip="profFold[1] ? '펼치기 — 옆 상자도 같이' : '접기 — 옆 상자도 같이'" @click="toggleProfFold(1)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="profFold[1] ? 'm6 9 6 6 6-6' : 'm6 15 6-6 6 6'" /></svg></button>
+                <section :class="['bida-card', { folded: profFold[1] }]">
                   <div class="bida-hrow"><h3 class="bida-h">필요비용</h3></div>
                   <div class="bx-row"><span class="bx-k"><i class="bx-no">01</i>취득세</span><span class="bx-d">입찰가 대비</span><span class="bx-p"><input class="bx-f pct" :value="pctShow(`cAcq-${si}`, scAcqPct(sc))" inputmode="decimal" aria-label="취득세 비중" @blur="pctDone()" @input="pctType(`cAcq-${si}`, $event); scSetAcqPct(sc, ($event.target as HTMLInputElement).value)" /><i>%</i></span><span class="bx-a"><FormattedNumberInput v-model="sc.cost.acquisitionTaxAmount" class="bx-f amt" live-group @update:model-value="scSyncAcqRate(sc)" /></span></div>
                   <div class="bx-row"><span class="bx-k"><i class="bx-no">02</i>법무비 · 채권</span><span class="bx-d">입찰가 대비</span><span class="bx-p"><input class="bx-f pct" :value="pctShow(`cLegal-${si}`, scLegalPct(sc))" inputmode="decimal" aria-label="법무비 비중" @blur="pctDone()" @input="pctType(`cLegal-${si}`, $event); scSetLegalPct(sc, ($event.target as HTMLInputElement).value)" /><i>%</i></span><span class="bx-a"><b class="bx-f ro">{{ formatMoney(sc.cost.legalCostAmount) }}</b></span></div>
@@ -8576,7 +8576,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                   <div class="bx-row sum fk"><span class="bx-k">필요경비합계</span><span class="bx-d">매도가 대비</span><span class="bx-p"><b class="bx-sp">{{ scSale(sc) > 0 ? ((scTotalCosts(sc) / scSale(sc)) * 100).toFixed(2) : '-' }}</b><i>%</i></span><span class="bx-a"><b class="bx-f ro">{{ formatMoney(scTotalCosts(sc)) }}</b></span></div>
                 </section>
                 <!-- 돈이 나가는 순서는 왼쪽 단 맨 아래(비용 아래, 2026-11-17 사용자) -->
-                <section :class="['bida-card', 'bida-cash', { folded: profFold[2] }]"><button type="button" class="bida-fold" :aria-expanded="!profFold[2]" :aria-label="profFold[2] ? '펼치기' : '접기'" :data-tip="profFold[2] ? '펼치기 — 옆 상자도 같이' : '접기 — 옆 상자도 같이'" @click="toggleProfFold(2)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="profFold[2] ? 'm6 9 6 6 6-6' : 'm6 15 6-6 6 6'" /></svg></button>
+                <section :class="['bida-card', 'bida-cash', { folded: profFold[2] }]">
                   <h3 class="bida-h">돈이 나가는 순서<small>언제 얼마가 필요한지 미리 준비해 두세요.</small></h3>
                   <div class="bidc-steps">
                     <div v-for="step in scCashOut(sc).steps" :key="step.no" class="bidc-step">
@@ -15693,10 +15693,10 @@ select.adp-pub-input option { text-align: center; }
 .bx-row.net { border-bottom: 0; }   /* 세후 순이익 밑 선은 뺀다 — 수익 상자 끝이 바로 붙게(2026-12-12 사용자) */
 .bx-row.net .bx-d { grid-column: 2 / 4; } .bx-row.net .bx-p { display: none; }   /* '실투자금 대비 수익률' 칩이 잘리지 않게 % 칸 자리까지 쓴다(2026-12-12) */
 .bx-row.goal { border-bottom: 0; }
-.bx-row.sum { min-height: 48px; margin: 8px 0 0; padding: 0 0 0 11px; border: 1px solid #f3e1a6; border-radius: 8px; background: #fffaeb; }
+.bx-row.sum { box-sizing: border-box; max-width: 100%; min-height: 48px; margin: 8px 0 0; padding: 0 0 0 11px; border: 1px solid #f3e1a6; border-radius: 8px; background: #fffaeb; }
 .bx-row.sum .bx-k { font-weight: 800; color: #854d0e; }
 .bx-row.sum .bx-d { color: #a16207; }
-.bx-row.sum .bx-f.ro { font-size: 17px; font-weight: 800; color: #854d0e; }
+.bx-row.sum .bx-f.ro { font-size: 16px; font-weight: 800; color: #854d0e; }   /* 개인소득세율 숫자(16)와 같은 크기 — 17 이면 좁은 칸에서 노란 상자 테두리가 잘렸다(2026-12-12 사용자) */
 /* 필요경비합계 · 필요한 내 돈 합계 상자 — 좌우 끝을 위 줄(광고비 칸 끝)과 같은 선에(2026-12-12 사용자). 매도가 대비 % 는 위 % 칸과 같은 세로줄에 작게 */
 .bx-row.sum .bx-sp { font-size: 12px; font-weight: 600; color: #a16207; font-variant-numeric: tabular-nums; }
 .bida-taxr .bx-row { min-height: 34px; }
@@ -15726,7 +15726,7 @@ select.adp-pub-input option { text-align: center; }
 /* 필요한 내 돈 합계 — 왼쪽 필요경비합계 줄과 같은 크기(높이 48 · 글 14 / 금액 17 · 모서리 8 · 양옆 -12) */
 .bida-cash .bidc-cashsum { min-height: 48px; box-sizing: border-box; margin: 12px 0 0; padding: 0 11px; border: 1px solid #fed7aa; border-radius: 8px; }
 .bida-cash .bidc-cashsum span { font-size: 14px; }
-.bida-cash .bidc-cashsum b { font-size: 17px; }
+.bida-cash .bidc-cashsum b { font-size: 16px; }   /* 필요경비합계 금액(16)과 같게 */
 /* 단계 사이는 촘촘히 — 남는 높이는 아래 계산 공식이 채운다 */
 .bida-cash .bidc-steps { gap: 8px; }
 .bida-cash .bidc-step > b:not(#_) { font-size: 15px; font-weight: 700; }
