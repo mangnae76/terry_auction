@@ -2,6 +2,7 @@
 import { userMessage } from '../services/userMessage';
 import { Browser } from '@capacitor/browser';
 import { Clipboard } from '@capacitor/clipboard';
+import { Share } from '@capacitor/share';
 import { Capacitor } from '@capacitor/core';
 import { currentRouteJob, trackRouteJob } from '../services/routeJob';
 import { createMapView, type LatLng, type MapView, type PinOpts } from '../services/mapView';
@@ -191,9 +192,12 @@ const itemByKey = computed(() => {
   everyAuction.value.forEach((item) => { map[addrKey(item.address ?? '')] = item; });
   return map;
 });
+/** 앱 — 목록 주소는 시도 · 시군구를 떼고 동부터(좁은 폭에 번지 · 건물명이 보이게, 2026-12-12 사용자). 웹은 그대로 */
+const dropSidoSigungu = (a: string) => a.replace(/^\S+(?:특별시|광역시|특별자치시|특별자치도|도)\s+(?:\S+시\s+)?(?:\S+[군구]\s+)?/, '');
 const shownAddr = (address: string) => {
   const item = itemByKey.value[addrKey(address)];
-  return item ? shownAddressOf({ address, basicSummary: item.basicSummary }) : address;
+  const full = item ? shownAddressOf({ address, basicSummary: item.basicSummary }) : address;
+  return Capacitor.isNativePlatform() ? dropSidoSigungu(full) : full;
 };
 
 /** 치운 물건 중 경로에 올라 있던 것 — 휴지통·보관함으로 보낸 임장예정·임장완료.
@@ -694,6 +698,28 @@ const copyAddress = async (address: string) => {
     await navigator.clipboard.writeText(address);
   }
   message.value = '주소를 복사했습니다.';
+};
+/** 앱 — 동선최적화 순서대로 공유(카톡 · 문자 등, 2026-12-12 사용자). 웹은 예전처럼 주소 일괄복사 */
+const isApp = Capacitor.isNativePlatform();
+const shareRoute = async () => {
+  if (!isApp) { await copyAddress(rawAddresses.value); return; }
+  const stops = fullPath.value;
+  if (!stops.some((p) => p.kind === 'stop')) { message.value = '동선최적화를 먼저 해 주세요.'; return; }
+  let n = 0;
+  const lines = stops.map((p) => {
+    const item = itemByKey.value[addrKey(p.address)];
+    const addr = item ? shownAddressOf({ address: p.address, basicSummary: item.basicSummary }) : p.address;
+    if (p.kind === 'start') return `출발 ${addr}`;
+    if (p.kind === 'end') return `도착 ${addr}`;
+    n += 1;
+    return `${n}. ${addr}`;
+  });
+  const text = ['임장경로 · 동선최적화 순서', ...lines].join('\n');
+  try {
+    await Share.share({ title: '임장경로', text, dialogTitle: '임장경로 공유' });
+  } catch {
+    // 공유 창을 그냥 닫은 경우 — 따로 알리지 않는다
+  }
 };
 
 // 목록 주소는 공백이 지워진 형태로 들어와서, 띄어쓰기를 무시하고 물건을 찾는다
@@ -1796,8 +1822,12 @@ watch(() => authStore.uid, (newUid) => {
           <path d="M9 19h5a4 4 0 0 0 4-4V8M6 16V9a4 4 0 0 1 4-4h5" />
         </svg>동선최적화
       </strong>
-      <button class="ftp-update-copy" type="button" aria-label="주소 일괄복사" @click="copyAddress(rawAddresses)">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <button class="ftp-update-copy" type="button" :aria-label="isApp ? '동선최적화 순서 공유' : '주소 일괄복사'" @click="shareRoute">
+        <svg v-if="isApp" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+          <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>
+        </svg>
+        <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="8" y="8" width="13" height="13" rx="2"/>
           <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>
         </svg>

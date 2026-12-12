@@ -701,13 +701,19 @@ const addImageFile = async (file: File, target: PhotoTarget) => {
 
 const cameraInputRef = ref<HTMLInputElement | null>(null);
 const galleryInputRef = ref<HTMLInputElement | null>(null);
+/** 앱 현장조사 제목 줄 카메라 · 사진 추가(2026-12-12) */
+const fieldCameraRef = ref<HTMLInputElement | null>(null);
+const fieldGalleryRef = ref<HTMLInputElement | null>(null);
 /** 사진 칸의 '+' — 고를 자리를 적어 두고 숨은 입력칸 하나를 돌려 쓴다 */
 const photoPickRef = ref<HTMLInputElement | null>(null);
 const photoPickTarget = ref<PhotoTarget | null>(null);
 /** 고르기 창에 보일 파일 — AI 분석 요청 칸만 PDF 까지 */
 const photoPickAccept = ref('image/*');
-const pickPhotoFor = (target: PhotoTarget) => {
+/** 카메라로 바로 찍기 — 앱 본건사진 머리줄 카메라 아이콘(2026-12-12) */
+const photoPickCamera = ref(false);
+const pickPhotoFor = (target: PhotoTarget, camera = false) => {
   photoPickTarget.value = target;
+  photoPickCamera.value = camera;
   photoPickAccept.value = target.startsWith('x:doc.') ? 'image/*,application/pdf,.pdf' : 'image/*';
   // accept 를 바꾼 뒤 열어야 고르기 창에 반영된다
   void nextTick(() => photoPickRef.value?.click());
@@ -4935,12 +4941,6 @@ const removeSiteAgencyRow = async (idx: number) => {
   surveyForm.value.siteAgencyRows?.splice(idx, 1);
   await persistSurvey();
 };
-// 1. 입지확인 — 매매수요에서 낸 평균등수를 가져오고, 직접 고칠 수도 있다
-const fieldRankAvg = computed(() => {
-  const manual = fieldVal('fs.rankAvg').trim();
-  if (manual) return manual;
-  return realUserRankSummary.value.filled > 0 ? String(realUserRankSummary.value.avg) : '';
-});
 const addAgencyRow = () => {
   surveyForm.value.agencyRows?.push(emptyAgencyRow());
 };
@@ -7398,7 +7398,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
   <section class="adp-shell">
     <!-- 사진 칸의 '+'·AI 분석 요청 칸이 함께 쓰는 파일 고르기 — 어느 탭에서든 열리게 화면 맨 위에 둔다.
          (손품+현장 탭 안에만 있어서 권리분석 탭에서는 눌러도 열리지 않았다) 어느 자리에 넣을지는 photoPickTarget 이 들고 있다 -->
-    <input ref="photoPickRef" type="file" :accept="photoPickAccept" class="adp-sr" @change="onPhotoPicked" />
+    <input ref="photoPickRef" type="file" :accept="photoPickAccept" :capture="photoPickCamera ? 'environment' : undefined" class="adp-sr" @change="onPhotoPicked" />
     <!-- 상단바 + 탭 + 물건요약은 탭과 무관하게 스크롤해도 붙어 있는다 -->
     <div ref="stickyHead" class="adp-sticky-head">
       <header class="adp-topbar">
@@ -9567,6 +9567,15 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
         <section class="adp-card">
           <header class="adp-card-head" @click="toggleSection('photos')">
             <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-3h4l2 3h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>본건사진 + 기타사진<PhotoCountMark :n="photoAreaCount('photos')" /></h2>
+            <!-- 앱 — 제목 줄 오른쪽에 카메라 · 사진 추가 아이콘(웹 현장사진과 같은 꼴, 2026-12-12 사용자) -->
+            <span v-if="!webEmbed" class="adp-head-icons">
+              <button type="button" class="adp-head-icon-btn" aria-label="카메라로 찍기" @click.stop="pickPhotoFor('exterior', true)">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-3h4l2 3h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>
+              </button>
+              <button type="button" class="adp-head-icon-btn" aria-label="사진 추가" @click.stop="pickPhotoFor('exterior')">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+              </button>
+            </span>
             <img :src="chevronDownIcon" :class="['adp-chev', { up: isCollapsed('photos') }]" alt="" />
           </header>
           <div v-if="!isCollapsed('photos')">
@@ -10967,29 +10976,38 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
         <section class="adp-card">
           <header class="adp-card-head adp-survey-head" @click="toggleSection('survField')">
             <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V20a1 1 0 0 0 1 1h5"/><circle cx="16.5" cy="16.5" r="3.5"/><path d="m21 21-2-2"/></svg><span class="adp-head-red">현장조사</span></h2>
+            <!-- 앱 — 제목 줄 오른쪽에 카메라 · 사진 추가 아이콘(본건사진과 같은 꼴). 사진은 현장사진(sitePhotos)으로 -->
+            <span v-if="!webEmbed" class="adp-head-icons">
+              <button type="button" class="adp-head-icon-btn" aria-label="카메라로 찍기" @click.stop="fieldCameraRef?.click()">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-3h4l2 3h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>
+              </button>
+              <button type="button" class="adp-head-icon-btn" aria-label="사진 추가" @click.stop="fieldGalleryRef?.click()">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+              </button>
+            </span>
             <img :src="chevronDownIcon" :class="['adp-chev', { up: isCollapsed('survField') }]" alt="" />
           </header>
+          <template v-if="!webEmbed">
+            <input ref="fieldCameraRef" type="file" accept="image/*" capture="environment" class="adp-sr" @change="onCameraChange" />
+            <input ref="fieldGalleryRef" type="file" accept="image/*" multiple class="adp-sr" @change="onGalleryChange" />
+          </template>
           <div v-if="!isCollapsed('survField')" class="adp-survey-body">
-            <!-- 1. 입지확인 — 웹 현장조사에서는 뺀다(2026-12-07 사용자). 앱은 그대로 -->
-            <div v-if="!webEmbed" class="adp-dm-head tight">
-              <strong class="adp-dm-title">1. 입지확인</strong>
-              <span class="adp-note-wrap"><button type="button" class="adp-note-btn" aria-label="설명" @mouseenter="noteEnter('fld1', $event)" @mouseleave="noteLeave()" @click.stop="toggleNote('fld1', $event)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.6v.6" /></svg></button><span v-if="noteTip === 'fld1'" class="adp-note-bubble" :style="noteStyle" @click.stop="noteTip = ''">현장 조사 시 손품조사 업데이트 진행</span></span>
-              <!-- 매매수요 '실사용자 + 입지등수'의 평균등수를 그대로 가져와 보여 준다 -->
-              <strong class="adp-fs-rank">{{ fieldRankAvg || '-' }}</strong>
-            </div>
-
-            <!-- 2. 건물/호실 개별성 확인 -->
-            <div v-if="!webEmbed" class="adp-dm-head tight sec2">
-              <strong class="adp-dm-title">2. 건물/호실 개별성 확인</strong>
-              <span class="adp-note-wrap"><button type="button" class="adp-note-btn" aria-label="설명" @mouseenter="noteEnter('fld2', $event)" @mouseleave="noteLeave()" @click.stop="toggleNote('fld2', $event)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.6v.6" /></svg></button><span v-if="noteTip === 'fld2'" class="adp-note-bubble" :style="noteStyle" @click.stop="noteTip = ''">현장 조사 시 손품조사 업데이트 진행</span></span>
-              <!-- 권리분석과 같은 빨간 체크 — 확인했는지 표시 -->
-              <input
-                type="checkbox"
-                class="adp-rcheck-box adp-dm-check"
-                :checked="fieldVal('fs.indivChecked') === 'Y'"
-                @input="setFieldValNow('fs.indivChecked', ($event.target as HTMLInputElement).checked ? 'Y' : ''); persistSurvey()"
+            <!-- 1. 입지확인 · 2. 건물/호실 개별성 확인 — 앱에서도 뺐다(2026-12-12 사용자, 웹은 12-07에 뺐다) -->
+            <!-- 앱 — 현장사진(카메라 · 사진 추가는 제목 줄 아이콘, 2026-12-12 사용자) -->
+            <template v-if="!webEmbed && ((auction?.sitePhotos ?? []).length || photoUploading || photoError)">
+              <p v-if="photoUploading" class="adp-sub-note">사진 업로드 중…</p>
+              <p v-if="photoError" class="adp-plan-err">{{ photoError }}</p>
+              <PhotoGrid
+                class="adp-pg"
+                :items="auction?.sitePhotos ?? []"
+                :src="photoSrc"
+                alt="현장사진"
+                @open="openLightbox"
+                @error="onImageError"
+                @remove="removePhoto"
+                @add="fieldGalleryRef?.click()"
               />
-            </div>
+            </template>
 
             <!-- 3. 탐문 -->
             <div class="adp-dm-head sec2">
@@ -11053,7 +11071,8 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
               />
             </div>
               </template>
-              <template v-for="item in sec.items" :key="item.id">
+              <!-- 자전거보관 — 앱에서 뺐다(2026-12-12 사용자). 웹은 그대로 -->
+              <template v-for="item in (webEmbed ? sec.items : sec.items.filter((i) => i.id !== 'fs.bikeKeep'))" :key="item.id">
               <div class="adp-fs-row">
                 <span :class="['lbl', { long: item.label.length > 7 }]">{{ item.label }}</span>
                 <!-- 글로 적는 칸만 폭을 다 쓴다. 선택 버튼은 아래 CSS로 오른쪽 끝에 모은다 -->
