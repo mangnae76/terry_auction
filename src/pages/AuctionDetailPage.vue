@@ -9548,48 +9548,49 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
 
       </template>
 
-      <template v-if="activeTab === 'survey' && auction">
-        <!-- 본건사진 — 전경 + 평면도. 앱은 탭 위에 늘(권리분석의 서류 올리기처럼, 2026-11-13 사용자) -->
-        <section class="adp-card">
-          <header class="adp-card-head" @click="toggleSection('photos')">
-            <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-3h4l2 3h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>본건사진 + 기타사진<PhotoCountMark :n="photoAreaCount('photos')" /></h2>
-            <!-- 앱 — 제목 줄 오른쪽에 카메라 · 사진 추가 아이콘(웹 현장사진과 같은 꼴, 2026-12-12 사용자) -->
-            <span v-if="!webEmbed" class="adp-head-icons">
-              <button type="button" class="adp-head-icon-btn" aria-label="카메라로 찍기" @click.stop="pickPhotoFor('exterior', true)">
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-3h4l2 3h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>
-              </button>
-              <button type="button" class="adp-head-icon-btn" aria-label="사진 추가" @click.stop="pickPhotoFor('exterior')">
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
-              </button>
-            </span>
-            <img :src="chevronDownIcon" :class="['adp-chev', { up: isCollapsed('photos') }]" alt="" />
-          </header>
-          <div v-if="!isCollapsed('photos')">
-            <div class="adp-plan-row">
-              <input
-                v-model="exteriorInput"
-                placeholder="링크 또는 이미지 붙여넣기"
-                title="링크는 엔터, 이미지는 붙여넣기"
-                class="adp-input"
-                @keydown.enter.prevent="addExteriorUrl"
-                @paste="pasteImageInto($event, 'exterior')"
-              />
-            </div>
-            <p v-if="floorPlanUploading" class="adp-sub-note">업로드 중…</p>
-            <p v-if="exteriorErrMsg || floorPlanErrMsg" class="adp-plan-err">{{ exteriorErrMsg || floorPlanErrMsg }}</p>
-            <PhotoGrid
-              class="adp-pg"
-              :items="propertyPhotos.map((p) => p.url)"
-              :src="photoSrc"
-              :broken="brokenImages"
-              alt="본건사진"
-              @open="openLightbox"
-              @error="onImageError"
-              @remove="(i: number) => removePropertyPhoto(propertyPhotos[i])"
-              @add="pickPhotoFor('exterior')"
+      <!-- 본건사진 — 전경 + 평면도. 앱은 탭 위에 늘(권리분석의 서류 올리기처럼, 2026-11-13 사용자) -->
+      <!-- 앱 — 임장조사에도 같은 카드를 현장조사(현장사진) 위에 둔다. 같은 사진 목록이라 손품조사와 저절로 맞는다(2026-12-12 사용자). 웹은 손품조사에만 -->
+      <section v-if="auction && (activeTab === 'survey' || (!webEmbed && activeTab === 'field'))" class="adp-card">
+        <header class="adp-card-head" @click="toggleSection('photos')">
+          <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-3h4l2 3h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>본건사진 + 기타사진<PhotoCountMark :n="photoAreaCount('photos')" /></h2>
+          <!-- 앱 — 제목 줄 오른쪽에 카메라 · 사진 추가 아이콘(웹 현장사진과 같은 꼴, 2026-12-12 사용자) -->
+          <span v-if="!webEmbed" class="adp-head-icons">
+            <button type="button" class="adp-head-icon-btn" aria-label="카메라로 찍기" @click.stop="pickPhotoFor('exterior', true)">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-3h4l2 3h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            </button>
+            <button type="button" class="adp-head-icon-btn" aria-label="사진 추가" @click.stop="pickPhotoFor('exterior')">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+            </button>
+          </span>
+          <img :src="chevronDownIcon" :class="['adp-chev', { up: isCollapsed('photos') }]" alt="" />
+        </header>
+        <div v-if="!isCollapsed('photos')">
+          <div class="adp-plan-row">
+            <input
+              v-model="exteriorInput"
+              placeholder="링크 또는 이미지 붙여넣기"
+              title="링크는 엔터, 이미지는 붙여넣기"
+              class="adp-input"
+              @keydown.enter.prevent="addExteriorUrl"
+              @paste="pasteImageInto($event, 'exterior')"
             />
           </div>
-        </section>
+          <p v-if="floorPlanUploading" class="adp-sub-note">업로드 중…</p>
+          <p v-if="exteriorErrMsg || floorPlanErrMsg" class="adp-plan-err">{{ exteriorErrMsg || floorPlanErrMsg }}</p>
+          <PhotoGrid
+            class="adp-pg"
+            :items="propertyPhotos.map((p) => p.url)"
+            :src="photoSrc"
+            :broken="brokenImages"
+            alt="본건사진"
+            @open="openLightbox"
+            @error="onImageError"
+            @remove="(i: number) => removePropertyPhoto(propertyPhotos[i])"
+            @add="pickPhotoFor('exterior')"
+          />
+        </div>
+      </section>
+      <template v-if="activeTab === 'survey' && auction">
 
 
 
