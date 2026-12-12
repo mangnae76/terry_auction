@@ -108,10 +108,6 @@ import { DONG_LEVEL } from '../services/regionZoom';
 import { bldCardHtml, bldComboHtml, bldPopHtml, dongCardHtml, ME_PIN_HTML, pickSide, PIN_UP, TRADE_DOT, type SideDir, unitPerPy, type PopFacts, tmVal, tmYear, lastDealYear } from '../services/tradeMarks';
 import TmBoxOpts from '../components/TmBoxOpts.vue';
 import { geocodeAddress } from '../services/routeOptimizer';
-import {
-  eduInfoFiltered500mOf, eduInfoOf, nearbyDisplayOf, naverMapUrl as naverMapUrlOf, pdfNearbyDisplayOf,
-  pdfNearbyFiltered500mOf, stationItems500mOf, stripDistanceFromName as stripDistanceFromNameOf,
-} from '../services/locationInfo';
 import { buildCashOutPlan } from '../services/cashOutPlan';
 import { buildingAgeOf, buildingAgeText } from '../utils/buildingAge';
 
@@ -222,8 +218,6 @@ watch(activeTab, (tab) => {
   if (sonpumMode || String(route.query.tab ?? '') === tab) return;
   void router.replace({ query: { ...route.query, tab } });
 });
-// 입지정보 카드 — 전체 / 500m 이내
-const areaView = ref<'all' | 'near'>('all');
 const ALL_TABS: Array<{ key: TabKey; label: string }> = [
   { key: 'basic', label: '물건정보' },
   { key: 'rights', label: '권리분석' },
@@ -913,9 +907,6 @@ const removePhoto = async (idx: number) => {
 
 
 
-const nearStation = computed(() => auction.value?.nearbyStation || '');
-
-const eduInfo = computed(() => eduInfoOf(auction.value));
 
 // 매각사례 / 실거래가 — from PDF
 // 매각사례는 최근1개월 → 12개월 순으로 표시 (PDF 원본은 12개월부터 시작)
@@ -1991,119 +1982,6 @@ const nearbyEnv = ref<NearbyEnvironment | null>(null);
 /** 선정물건 주소 좌표(주변시설 받을 때 찾은 것) — 실거래 조회 지역에 좌표가 없을 때 입지비교 반경 · 지도 기준점으로 쓴다(2026-12-05) */
 const myGeoPt = ref<{ lat: number; lng: number } | null>(null);
 const fetchingNearby = ref(false);
-
-const nearbyDisplay = computed(() => nearbyDisplayOf(nearbyEnv.value));
-
-const nearbyView = ref<'pdf' | 'kakao'>('pdf');
-
-
-const pdfNearbyDisplay = computed(() => pdfNearbyDisplayOf(auction.value));
-
-// 탭을 누르면 바로 카카오 지도에서 조회한다 (이미 받아둔 결과가 있으면 재조회하지 않음)
-const openKakaoNearby = (force = false) => {
-  nearbyView.value = 'kakao';
-  if (force || !nearbyEnv.value) void fetchNearbyForAuction();
-};
-const onKakaoSearchClick = () => openKakaoNearby(true);
-
-// PDF '주변환경' 섹션 = 등기소·세무서·행정복지센터 목록
-const agencyItems = computed(() => auction.value?.adminAgencyItems ?? []);
-
-const naverMapUrl = naverMapUrlOf;
-// "이름(거리)" / "이름 (336m)" 같은 텍스트에서 거리 부분과 prefix를 제거해 검색용 이름만 추출
-const stripDistanceFromName = stripDistanceFromNameOf;
-
-// Kakao 키워드 검색으로 장소명 → 좌표 변환 (Naver Map 길찾기 dlat/dlng 채우기 위함)
-const KAKAO_REST_API_KEY = import.meta.env.VITE_KAKAO_REST_API_KEY ?? '';
-const KAKAO_BASE = (import.meta.env.VITE_KAKAO_GEOCODE_BASE_URL as string | undefined)
-  ?? (import.meta.env.DEV ? '/api-kakao' : 'https://dapi.kakao.com');
-const findPlaceCoords = async (
-  keyword: string,
-  anchor?: { lat: number; lng: number },
-): Promise<{ lat: number; lng: number; placeName: string } | null> => {
-  if (!keyword) return null;
-  const params = new URLSearchParams({ query: keyword.trim(), size: '1' });
-  if (anchor) {
-    params.set('x', String(anchor.lng));
-    params.set('y', String(anchor.lat));
-    params.set('radius', '20000');
-    params.set('sort', 'distance');
-  }
-  try {
-    const res = await fetch(`${KAKAO_BASE}/v2/local/search/keyword.json?${params.toString()}`, {
-      headers: !import.meta.env.DEV && KAKAO_REST_API_KEY
-        ? { Authorization: `KakaoAK ${KAKAO_REST_API_KEY}` }
-        : undefined,
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as { documents?: Array<{ x: string; y: string; place_name: string }> };
-    const first = json.documents?.[0];
-    if (!first) return null;
-    return { lng: Number(first.x), lat: Number(first.y), placeName: first.place_name };
-  } catch {
-    return null;
-  }
-};
-
-// nmap:// scheme을 시도하고 실패 시 웹 fallback (FieldTripPlannerPage 패턴 동일)
-const launchNativeScheme = (scheme: string, webFallback: string) => {
-  if (!Capacitor.isNativePlatform()) {
-    window.open(webFallback, '_blank');
-    return;
-  }
-  let leftApp = false;
-  const onVisibility = () => { if (document.hidden) leftApp = true; };
-  document.addEventListener('visibilitychange', onVisibility);
-  const iframe = document.createElement('iframe');
-  iframe.style.display = 'none';
-  iframe.src = scheme;
-  document.body.appendChild(iframe);
-  setTimeout(() => {
-    iframe.remove();
-    document.removeEventListener('visibilitychange', onVisibility);
-    if (!leftApp && !document.hidden) {
-      void Browser.open({ url: webFallback });
-    }
-  }, 1500);
-};
-
-const openNaverDirections = async (raw: string, e?: Event) => {
-  if (e) e.preventDefault();
-  const name = stripDistanceFromName(raw || '');
-  if (!name) return;
-  // Disambiguate common school/agency names by anchoring around the auction address (geocoded on demand).
-  let anchor: { lat: number; lng: number } | undefined;
-  const addr = auction.value?.roadAddress || auction.value?.address || '';
-  if (addr) {
-    try {
-      const p = await geocodeAddress(addr);
-      if (p) anchor = { lat: p.lat, lng: p.lng };
-    } catch {
-      /* ignore — search without anchor */
-    }
-  }
-  const place = await findPlaceCoords(name, anchor);
-  const encoded = encodeURIComponent(name);
-  if (place) {
-    const dname = encodeURIComponent(place.placeName || name);
-    // Naver Map app: dlat/dlng required for destination field to populate; current GPS becomes origin.
-    // 자동차(car) 모드: 도보(walk)는 50km 제한이 있어 멀리 있는 목적지에서 막힘.
-    const appUrl =
-      `nmap://route/car?dlat=${place.lat}&dlng=${place.lng}&dname=${dname}&appname=com.terry.auction`;
-    // Web fallback: directions URL with end coords (PLACE_POI marker).
-    const webUrl =
-      `https://map.naver.com/p/directions/-/-/-/-/${place.lng},${place.lat},${dname},,PLACE_POI/-/car?c=15.00,0,0,0,dh`;
-    launchNativeScheme(appUrl, webUrl);
-    return;
-  }
-  // Could not resolve coords — fall back to a place search page (one tap to 길찾기 inside Naver).
-  const fallback = `https://map.naver.com/p/search/${encoded}`;
-  if (Capacitor.isNativePlatform()) {
-    void Browser.open({ url: fallback });
-  } else {
-    window.open(fallback, '_blank');
-  }
-};
 
 const fetchNearbyForAuction = async () => {
   console.log('[Nearby] called');
@@ -4134,14 +4012,6 @@ const parseDigits = (v: string) => {
 
 
 
-// === 입지조사 4개 항목 — 물건정보 탭의 입지 데이터에서 500m 이내 자동 집계 ===
-const eduInfoFiltered500m = computed(() => eduInfoFiltered500mOf(auction.value));
-
-
-const stationItems500m = computed(() => stationItems500mOf(auction.value));
-
-// 주변환경 500m — PDF 카테고리 표가 있으면 그것, 없으면 카카오 지도 검색 결과로 채운다
-const pdfNearbyFiltered500m = computed(() => pdfNearbyFiltered500mOf(auction.value, nearbyEnv.value));
 
 // === 시세조사 및 급매가 조사 표 ===
 const AGENCY_ROW_MIN = 1;
@@ -9467,7 +9337,8 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
           </div>
           </div>
         </section>
-        <section class="adp-card">
+        <!-- 앱 — 권리분석(직접확인)을 AI 분석(RightsPanel)보다 위에(order: -1, 2026-12-12 사용자). 웹 차례는 그대로 -->
+        <section :class="['adp-card', { 'adp-app-first': !webEmbed }]">
           <header class="adp-card-head" @click="toggleSection('rightsCheck')">
             <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 11 2 2 4-4"/></svg>권리분석 (직접확인)</h2>
             <img :src="chevronDownIcon" :class="['adp-chev', { up: isCollapsed('rightsCheck') }]" alt="" />
@@ -11527,11 +11398,6 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
 <style scoped>
 .adp-dt-sub { margin-left: 4px; font-size: 11.5px; font-weight: 400; color: #6b7280; }   /* 정보요약 '면적 공급(전용)' */
 .adp-th-sub { display: block; font-size: 11.5px; font-weight: 400; color: #6b7280; }   /* 표 머리 아래 작은 글 — '면적종류' 밑 '공급(전용)' */
-.adp-loc2-fetch {
-  display: inline-block; margin-left: 8px;
-  border: 1px solid #d1d5db; background: #fff; border-radius: 6px;
-  padding: 3px 9px; font-size: 11px; font-weight: 700; color: #374151; cursor: pointer;
-}
 
 .adp-shell {
   display: flex; flex-direction: column;
@@ -11612,7 +11478,6 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
 .adp-hide-btn:active { background: #f3f4f6; }
 .adp-hide-ico { width: 17px; height: 17px; display: block; object-fit: contain; } /* 보관함·휴지통 — 15에서 15% 키움 */
 
-
 .adp-tabs {
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
   background: #fff;
@@ -11636,10 +11501,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
   position: absolute; left: 8%; right: 8%; bottom: 0;
   height: 3px; background: #2a5fbf; border-radius: 2px;
 }
-/* 입지정보 카드 안의 소분류 (인근역세권·교육환경·주변환경) */
-.adp-area-block + .adp-area-block { margin-top: 10px; padding-top: 8px; border-top: 1px solid #eef1f6; }
-.adp-area-head { padding: 10px 0 6px; }
-.adp-area-block h3 { margin: 0; font-size: 15px; font-weight: 800; color: #111827; }
+
 /* '손품+현장조사'가 가장 길다 — 좁은 화면에서 잘리지 않게 글자를 줄인다 */
 @media (max-width: 360px) {
   .adp-tab { font-size: 14px; }
@@ -11820,6 +11682,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
   font-size: 11.5px; font-weight: 600; color: #8a5a00; line-height: 1.45;
 }
 .adp-body { flex: 1 1 auto; padding: 0 5px 12px; display: flex; flex-direction: column; gap: 8px; }
+.adp-body.is-app > .adp-app-first { order: -1; }   /* 앱 — 탭 맨 위로 올리는 카드 */
 
 /* 내용이 카드 좌우 끝에 붙지 않게 여백을 준다 */
 /* 모서리를 둥글게 — overflow:hidden 은 쓰지 않는다(카드 밖으로 펼쳐지는
@@ -12340,14 +12203,7 @@ tr.tone-take { background: #fff5f5; }
 .adp-kv-table td.wrap { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.45; }
 /* 물건현황 · 건축물정보 — 웹처럼 줄을 바꿔 다 보이게(… 자르지 않음, 2026-12-12) */
 .adp-kv-full td { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.45; }
-.adp-list-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
-.adp-list-grid span { font-size: 12px; color: #111827; }
-.adp-list-grid.wrap2 span { white-space: normal; word-break: break-all; line-height: 1.4; }
-.adp-place-link {
-  font-size: 12px; color: #2b6df3; text-decoration: none;
-  white-space: normal; word-break: break-all; line-height: 1.4;
-}
-.adp-place-link:active { color: #1e40af; }
+
 .adp-refresh-btn {
   border: none; background: transparent; color: #9ca3af;
   width: 24px; height: 24px; padding: 0;
@@ -12357,17 +12213,6 @@ tr.tone-take { background: #fff5f5; }
 }
 .adp-refresh-btn:active { color: #4b5563; }
 .adp-refresh-btn:disabled { opacity: 0.5; }
-
-.nearby-kakao-tab { justify-content: center; }
-.adp-kakao-mini {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 18px; height: 18px; border-radius: 4px;
-  background: #FEE500; color: #181600;
-  font-size: 11px; font-weight: 900; cursor: pointer;
-  margin-left: 2px;
-}
-.adp-kakao-mini.active { background: #181600; color: #FEE500; }
-.adp-kakao-mini:hover { transform: scale(1.05); }
 
 .adp-profit-head { gap: 6px; cursor: pointer; }
 .adp-profit-head h2 { display: inline-flex; align-items: center; gap: 5px; }
@@ -14330,25 +14175,9 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
   flex: 0 0 auto; border: 1px solid #d5dbe6; background: #fff; color: #4b5563;
   border-radius: 6px; padding: 3px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
 }
-/* 부동산 정보 — 업체 1곳 = 두 줄 */
-.adp-agency-list { display: flex; flex-direction: column; gap: 8px; }
-.adp-agency-item { background: #f3f6fc; border: 1px solid #e0eaff; border-radius: 8px; padding: 8px 12px 10px; }
-/* 상담표 — 파란 기운을 빼고 회색으로 */
-.adp-agency-list.consult .adp-agency-item { background: #fafbfc; border-color: #e5e7eb; }
-.adp-agency-list.consult .adp-agency-line + .adp-agency-line { border-top-color: #eef1f6; }
-.adp-agency-line { display: flex; align-items: flex-end; gap: 6px; }
-.adp-agency-line + .adp-agency-line { margin-top: 6px; padding-top: 6px; border-top: 1px solid #e3ecff; }
-.adp-agency-fld { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px; text-align: center; }
-.adp-agency-fld small { font-size: 11.5px; color: #9ca3af; font-weight: 600; text-align: center; }
-/* 상담표는 글자를 왼쪽에 건다 — 상호·연락처·금액이 같은 선에서 시작한다 */
-.adp-agency-item .adp-agency-fld,
-.adp-agency-item .adp-agency-fld > span { text-align: left; }
-.adp-agency-fld > span {
-  font-size: 13.5px; font-weight: 700; color: #111827; line-height: 26px; height: 26px;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
+
 .adp-mkt-input.left { text-align: left; }
-.adp-agency-item .adp-mkt-input { height: 26px; }
+
 /* 본건사진 비고 */
 .adp-photo-note { padding: 0 0 4px; }
 /* 사진 칸과 비고 사이는 한 뼘 띄운다 — 붙여 두면 비고가 사진에 딸린 글처럼 읽힌다.
@@ -14375,8 +14204,7 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 /* 현장조사 항목 줄 */
 .adp-fs-section { padding-top: 5px; margin-top: 5px; border-top: 1px solid #eef1f6; }
 .adp-fs-title { font-size: 14px; font-weight: 800; color: #111827; margin-bottom: 6px; }
-/* 매매수요 '1. 수요공급'과 같은 배치 — 단락 제목도, ①②③④ 항목도 왼쪽 2px에서 시작한다 */
-.adp-survey-body .adp-agency-list { padding-left: 2px; padding-right: 2px; }
+
 /* 항목 제목은 매매수요의 '① 동단위 거래회전율'과 같은 크기·간격 */
 .adp-survey-body .adp-fs-title { font-size: 14px; font-weight: 800; color: #111827; margin-bottom: 2px; }
 /* 급매가의 ①②③④ 블록처럼 네모로 묶는다 */
@@ -14535,7 +14363,7 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
    세서 실제로 쓰이는 값이다. 칸 높이 28 + 위아래 4 = 한 줄 36px */
 .adp-survey-body .adp-fs-row { padding: 4px 0; }
 .adp-survey-body .adp-survey-block { padding: 8px 10px; }
-.adp-survey-body .adp-agency-item { padding: 6px 10px 8px; }
+
 .adp-survey-block { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 6px 9px; }
 .adp-survey-block-head { display: flex; align-items: center; gap: 4px; font-size: 12.5px; color: #2b6df3; margin-bottom: 4px; }
 .adp-survey-block-head .i { width: 16px; height: 16px; border-radius: 50%; background: #e0eaff; color: #2b6df3; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; }
@@ -14859,14 +14687,6 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 .adp-na { color: #9ca3af; font-size: 12px; }
 .adp-admin-text { margin: 8px 4px; padding: 12px; font-size: 12px; color: #374151; line-height: 1.6; background: #f9fafb; border-radius: 8px; white-space: pre-line; }
 
-.adp-agency-list { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
-.adp-agency-item { padding: 10px 4px; border-bottom: 1px solid #f1f5f9; }
-.adp-agency-item:last-child { border-bottom: none; }
-.adp-agency-name { margin: 0 0 4px; font-size: 13.5px; color: #111827; }
-.adp-agency-name strong { font-weight: 800; }
-.adp-agency-type { font-size: 12px; color: #6b7280; margin-left: 2px; font-weight: 600; }
-.adp-agency-line { margin: 2px 0; font-size: 11.5px; color: #374151; line-height: 1.5; }
-.adp-agency-zip { color: #6b7280; }
 .adp-agency-phone { color: #2b6df3; text-decoration: none; font-weight: 700; }
 /* 정보요약 값은 모두 까만색 한 가지 — 파란 강조 · 회색 기준일 · 전화 링크까지(2026-11-10, 사용자 결정) */
 .adp-sum-rows dd, .adp-sum-rows dd * { color: #111827 !important; }
@@ -14884,7 +14704,7 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 .adp-apt-mine { color: #2b6df3; font-weight: 700; }
 .adp-apt-mine small { margin-left: 3px; padding: 0 4px; border-radius: 4px; background: #eef3ff; font-size: 10px; font-weight: 700; }
 .adp-agency-phone:active { color: #1e40af; }
-.adp-agency-area { margin: 4px 0 0; font-size: 11px; color: #6b7280; line-height: 1.5; word-break: keep-all; }
+
 .adp-table .b-blue { color: #2b6df3; font-weight: 700; }
 
 .adp-table .c { text-align: center; }
@@ -15191,32 +15011,6 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 .adp-trade-type.tt-buy { color: #2b6df3; }
 .adp-trade-type.tt-jeon { color: #16a34a; }
 .adp-trade-type.tt-wol { color: #ea580c; }
-
-.adp-trade-view-tabs {
-  display: flex; gap: 4px; margin: 6px 0 4px;
-  border-bottom: 1px solid #e5e7eb;
-}
-.adp-trade-view-tab {
-  position: relative;
-  flex: 1 1 auto; min-width: 0;
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  border: none; border-radius: 0; background: transparent; cursor: pointer;
-  padding: 8px 6px; font-size: 12px; font-weight: 700; color: #9ca3af;
-  white-space: nowrap; overflow: hidden;
-}
-/* 고른 탭의 밑줄 — border-bottom 을 쓰면 전역 button 둥근모서리를 타고 U 자가 된다.
-   막대를 따로 깔아 양 끝이 반듯하게 선다 */
-.adp-trade-view-tab::after {
-  content: ''; position: absolute; left: 0; right: 0; bottom: -1px;
-  height: 2.5px; background: transparent;
-}
-.adp-trade-view-tab.active { color: #111827; }
-.adp-trade-view-tab.active::after { background: #111827; }
-.adp-trade-view-tabs.equal .adp-trade-view-tab { flex: 1 1 0; } /* 입지정보 탭 — 칸 폭을 똑같이 */
-.adp-trade-view-tab .adp-tab-dot {
-  display: inline-block; width: 6px; height: 6px; border-radius: 50%;
-  background: #22c55e; margin-right: 4px; vertical-align: middle;
-}
 
 .adp-pub-filter {
   background: #fafafa; border: 1px solid #e5e7eb; border-radius: 8px;
