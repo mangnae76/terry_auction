@@ -11143,7 +11143,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
               <!-- 입찰자 현황조사 — 고르는 칸 하나뿐이라 줄 틀을 쓰지 않는다 -->
               <template v-if="sec.special === 'report'">
             <div class="adp-survey-row">
-              <span class="lbl">{{ '입찰자\n현황조사' }}</span>
+              <span class="lbl">현황조사</span>
               <div class="adp-multi-wrap">
                 <button
                   type="button"
