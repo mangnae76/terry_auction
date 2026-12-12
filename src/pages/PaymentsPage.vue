@@ -3,6 +3,8 @@
 // 결제한 내역과 영수증을 본다. 내역은 Supabase payments(서버가 적고 본인만 읽는다, 2026-12-12 토스 연동).
 import { computed, onMounted, ref } from 'vue';
 import { loadMyPayments, type PayRecord } from '../services/tossPay';
+import { createInquiry } from '../services/inquiryRepository';
+import { useAuthStore } from '../stores/authStore';
 import { useRouter } from 'vue-router';
 import AppMobileBottomNav from '../components/AppMobileBottomNav.vue';
 import AppToast from '../components/AppToast.vue';
@@ -45,6 +47,30 @@ const load = async () => {
   });
 };
 onMounted(load);
+/* 세금계산서 요청 — 1:1 문의(결제문의)로 접수한다. 운영 › 문의함에서 답한다(2026-12-12) */
+const auth = useAuthStore();
+const taxOpen = ref(false);
+const taxForm = ref({ no: 0, company: '', bizNo: '', mail: '' });
+const taxBusy = ref(false);
+const openTax = () => {
+  if (!rows.value.length) { say('결제 내역이 있어야 요청할 수 있습니다.'); return; }
+  taxForm.value = { no: rows.value[0].no, company: '', bizNo: '', mail: auth.email || '' };
+  taxOpen.value = !taxOpen.value;
+};
+const sendTax = async () => {
+  const f = taxForm.value; const r = rows.value.find((x) => x.no === f.no);
+  if (!r || !f.company.trim() || f.bizNo.replace(/\D/g, '').length !== 10 || !/@/.test(f.mail)) { say('상호명 · 사업자번호 10자리 · 메일을 확인해 주세요.'); return; }
+  taxBusy.value = true;
+  try {
+    await createInquiry({
+      uid: auth.uid, email: auth.email || '', nickname: auth.nickname || '', kind: '결제문의', caseNumber: '',
+      title: `세금계산서 요청 — ${r.product}`,
+      body: `결제 ${r.paidAt} · ${r.product} · ${money(r.paid)}원\n상호명 ${f.company.trim()}\n사업자등록번호 ${f.bizNo.trim()}\n받을 메일 ${f.mail.trim()}`,
+    });
+    taxOpen.value = false;
+    say('세금계산서 요청을 접수했습니다. 고객센터 › 1:1 문의에서 답을 볼 수 있습니다.');
+  } catch { say('접수하지 못했습니다. 잠시 뒤 다시 해 주세요.'); } finally { taxBusy.value = false; }
+};
 const openReceipt = (no: number) => {
   const u = receipts.value[no];
   if (u) window.open(u, '_blank', 'noopener'); else notReady('영수증');
@@ -59,6 +85,7 @@ const notReady = (what: string) => {
   toastText.value = `${what} — 준비 중입니다.`;
   window.setTimeout(() => { toastText.value = ''; }, 1800);
 };
+const say = (t: string) => { toastText.value = t; window.setTimeout(() => { if (toastText.value === t) toastText.value = ''; }, 3000); };
 </script>
 
 <template>
@@ -133,8 +160,17 @@ const notReady = (what: string) => {
         </ol>
       </section>
 
+      <section v-if="taxOpen" class="pay-card pay-tax">
+        <h3>세금계산서 요청</h3>
+        <label><span>결제</span><select v-model.number="taxForm.no"><option v-for="r in rows" :key="r.no" :value="r.no">{{ r.paidAt }} · {{ r.product }} · {{ money(r.paid) }}원</option></select></label>
+        <label><span>상호명</span><input v-model="taxForm.company" placeholder="상호명 입력" maxlength="60" /></label>
+        <label><span>사업자번호</span><input v-model="taxForm.bizNo" inputmode="numeric" placeholder="사업자번호 입력" maxlength="12" /></label>
+        <label><span>메일</span><input v-model="taxForm.mail" inputmode="email" placeholder="메일 입력" maxlength="80" /></label>
+        <button type="button" class="pay-btn go" :disabled="taxBusy" @click="sendTax">요청하기</button>
+      </section>
+
       <div class="pay-btns">
-        <button type="button" class="pay-btn tax" @click="notReady('세금계산서 요청')">세금계산서 요청</button>
+        <button type="button" class="pay-btn tax" @click="openTax">세금계산서 요청</button>
         <button type="button" class="pay-btn plain" @click="load">새로고침</button>
         <button type="button" class="pay-btn go" @click="router.push('/billing')">결제하기</button>
       </div>
@@ -207,4 +243,11 @@ const notReady = (what: string) => {
 .pay-btn.tax { background: #f2c94c; color: #4b3b00; }
 .pay-btn.plain { background: #2a3f8f; color: #fff; }
 .pay-btn.go { background: #1f2a63; color: #fff; }
+/* 세금계산서 요청 칸 */
+.pay-tax { display: grid; gap: 8px; }
+.pay-tax h3 { margin: 0 0 2px; font-size: 14px; font-weight: 800; color: #111827; }
+.pay-tax label { display: flex; align-items: center; gap: 8px; }
+.pay-tax label > span { flex: 0 0 76px; font-size: 12.5px; font-weight: 700; color: #6b7280; }
+.pay-tax :is(input, select) { flex: 1 1 auto; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid #e3e8f0; border-radius: 6px; background: #fff; font: inherit; font-size: 12.5px; color: #111827; }
+.pay-tax .pay-btn { justify-self: end; min-width: 120px; }
 </style>
