@@ -29,7 +29,8 @@ import { confirmedMarkOf } from '../services/confirmedPlan';
 import {
   FIELD_CHECKLIST, FIELD_EXTERIOR_CHECKS, FIELD_INTERIOR_CHECKS, FIELD_MANAGE_CHECKS, FIELD_SAFETY_CHECKS, FIELD_COMFORT_CHECKS,
 } from '../services/fieldChecklist';
-import { bCode10Of, bundleFacts, getBuildingFacts } from '../services/buildingFacts';
+import { bCode10Of, bundleFacts, getBuildingFacts, getBuildingTitle } from '../services/buildingFacts';
+import type { BuildingTitle } from '../services/publicDataApi';
 import { pickBuildYear } from '../services/buildYearRule';
 import { kaptFactsOf, kaptParkPerHome, type KaptFacts } from '../services/kaptApi';
 import { loadBuildingFacts } from '../services/buildingGroup';
@@ -3247,6 +3248,49 @@ const mySupplyM2 = computed(() => {
   const common = Number(String(a?.buildingHeader?.unitCommonArea ?? '').replace(/[^\d.]/g, '')) || 0;
   const saved = Number(String(a?.basicSummary?.['sum.supplyArea'] ?? '').replace(/[^\d.]/g, '')) || 0;
   return saved > 0 && !(ex > 0 && common > 0 && saved.toFixed(2) === (ex + common).toFixed(2)) ? saved : 0;
+});
+// 건축물정보 — 웹과 같다(2026-12-12 사용자 '앱도 웹과 동일하게'). 빈 칸은 PDF 값이 먼저, 없으면 건축물대장 표제부 · 이 호실 면적.
+// 물건 문서에는 쓰지 않는다(웹과 같이 bldDong 한 곳에만). 웹 안에 띄운 화면(webEmbed)은 이 카드를 쓰지 않아 부르지 않는다
+const bldTitle = ref<BuildingTitle | null>(null);
+watch(() => auction.value?.id, async (id) => {
+  bldTitle.value = null;
+  const addr = auction.value?.buildingHeader?.unitLocation || auction.value?.address;
+  if (webEmbed || !id || !addr) return;
+  const t = await getBuildingTitle(addr).catch(() => null);
+  if (auction.value?.id === id) bldTitle.value = t;
+}, { immediate: true });
+/** 빌라 · 오피스텔 호실 면적(아파트는 위 complexAreas) — 전유부 전용 · 공용이 비었을 때만 받는다 */
+const bldMineOther = ref<{ exclusive: number; supply: number } | null>(null);
+watch([() => auction.value?.id, isApartment] as const, async ([id, apt]) => {
+  bldMineOther.value = null;
+  const h = auction.value?.buildingHeader;
+  const addr = h?.unitLocation || auction.value?.address;
+  if (webEmbed || !id || apt || !addr || (h?.unitExclusiveArea && h?.unitCommonArea)) return;
+  const got = await getComplexAreas(addr, { deferMs: 3000 }).catch(() => null);
+  if (auction.value?.id === id) bldMineOther.value = got?.mine ?? null;
+}, { immediate: true });
+const BLD_FILL_KEYS = ['households', 'landAreaTotal', 'buildingCoverage', 'buildingAreaTotal', 'floorAreaRatio', 'totalFloorArea', 'mainUse', 'permitDate', 'startDate', 'floors', 'elevator', 'approvalDate', 'parking'] as const;
+const bldView = computed(() => {
+  const a = auction.value;
+  const h: Record<string, string> = {};
+  Object.entries(a?.buildingHeader ?? {}).forEach(([k, v]) => { if (typeof v === 'string') h[k] = v; });
+  const bt = bldTitle.value; let fromReg = false;
+  if (bt) BLD_FILL_KEYS.forEach((k) => { if (!h[k] && bt[k]) { h[k] = bt[k]; fromReg = true; } });
+  const mine = (isApartment.value ? complexAreas.value?.mine : bldMineOther.value) ?? null;
+  const m2 = (n: number) => `${n.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡ (${(n / 3.305785).toFixed(2)}평)`;
+  if (!h.unitExclusiveArea && mine && mine.exclusive > 0 && !a?.buildingAreaM2) { h.unitExclusiveArea = m2(mine.exclusive); fromReg = true; }
+  if (!h.unitCommonArea && mine && mine.supply > mine.exclusive) { h.unitCommonArea = m2(mine.supply - mine.exclusive); fromReg = true; }
+  const structure = a?.structureType || bt?.structure || '';
+  if (!a?.structureType && bt?.structure) fromReg = true;
+  const hasTitle = !!(h.landAreaTotal || h.buildingAreaTotal || h.totalFloorArea);
+  const hasUnit = !!(h.unitExclusiveArea || h.unitLocation);
+  return { h, fromReg, structure, hasTitle, hasUnit };
+});
+/** 아파트 면적 한 줄 '공급㎡ (전용)' — 웹 aptAreaOf 와 같다(단위는 고정카드 ㎡ · 평 단추) */
+const bldAptArea = computed(() => {
+  const a = auction.value;
+  const ex = Number(a?.buildingAreaM2) || complexAreas.value?.mine?.exclusive || 0;
+  return aptAreaText(mySupplyM2.value || null, ex, areaUnit.value);
 });
 /** 단지정보 면적종류 — 건축물대장 공급면적마다 세대수 · 내 호실(타입 · 평형으로 묶지 않는다). 받기 전이면 PDF 평형 이름만 */
 const aptAreaRows = computed(() => {
@@ -8020,105 +8064,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
           </div>
         </section>
 
-        <section class="adp-card">
-          <header class="adp-card-head" @click="toggleSection('bld')">
-            <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16"/><path d="M9 7h2M9 11h2M9 15h2M3 21h18M16 10h3a2 2 0 0 1 2 2v9"/></svg>건축물정보</h2>
-            <img :src="chevronDownIcon" :class="['adp-chev', { up: isCollapsed('bld') }]" alt="" />
-          </header>
-          <div v-if="!isCollapsed('bld')">
-            <!-- 표제부 — landAreaTotal/buildingAreaTotal/totalFloorArea 중 하나라도 있으면 표시 -->
-            <template v-if="auction?.buildingHeader?.landAreaTotal || auction?.buildingHeader?.buildingAreaTotal || auction?.buildingHeader?.totalFloorArea">
-              <div class="adp-subtab-row">
-                <button class="adp-subtab dark active" type="button">표제부</button>
-              </div>
-              <table class="adp-table adp-kv-table">
-                <colgroup>
-                  <col style="width: 70px" />
-                  <col />
-                  <col style="width: 70px" />
-                  <col />
-                </colgroup>
-                <tbody>
-                  <tr><th>위치</th><td colspan="3">{{ auction?.buildingHeader?.locationDetail || fullAddress }}</td></tr>
-                  <tr><th>가구</th><td>{{ auction?.buildingHeader?.households || '-' }}</td><th>전용</th><td>{{ exclusiveAreaText(auction?.buildingAreaM2, auction?.buildingAreaPyeong) }}</td></tr>
-                  <tr><th>대지</th><td>{{ auction?.buildingHeader?.landAreaTotal || '-' }}</td><th>건폐율</th><td>{{ auction?.buildingHeader?.buildingCoverage || '-' }}</td></tr>
-                  <tr><th>건축</th><td>{{ auction?.buildingHeader?.buildingAreaTotal || '-' }}</td><th>용적률</th><td>{{ auction?.buildingHeader?.floorAreaRatio || '-' }}</td></tr>
-                  <tr><th>연면적</th><td>{{ auction?.buildingHeader?.totalFloorArea || '-' }}</td><th>주용도</th><td>{{ auction?.buildingHeader?.mainUse || auction?.propertyType || '-' }}</td></tr>
-                  <tr><th>허가일</th><td>{{ auction?.buildingHeader?.permitDate || '-' }}</td><th>착공일</th><td>{{ auction?.buildingHeader?.startDate || '-' }}</td></tr>
-                  <tr><th>층수</th><td>{{ auction?.buildingHeader?.floors || '-' }}</td><th>승강기</th><td>{{ auction?.buildingHeader?.elevator || '-' }}</td></tr>
-                  <tr><th>사용승인</th><td>{{ auction?.buildingHeader?.approvalDate || auction?.approvalDate || '-' }}</td><th>주차</th><td>{{ auction?.buildingHeader?.parking || '-' }}</td></tr>
-                  <tr><th>구조</th><td colspan="3">{{ auction?.structureType || '-' }}</td></tr>
-                </tbody>
-              </table>
-            </template>
-
-            <!-- 전유부 — 호별 정보 (unitExclusiveArea 또는 unitLocation이 있을 때 표시) -->
-            <template v-if="auction?.buildingHeader?.unitExclusiveArea || auction?.buildingHeader?.unitLocation">
-              <div class="adp-subtab-row">
-                <button class="adp-subtab dark active" type="button">전유부</button>
-              </div>
-              <!-- 머릿말 칸 86 → 110 — 두 줄로 꺾이던 머릿말(층수(지하/지상) 등)에 글자 두 개쯤 자리를 더 준다(2026-11-09) -->
-              <table class="adp-table adp-kv-table">
-                <colgroup>
-                  <col style="width: 110px" />
-                  <col />
-                  <col style="width: 110px" />
-                  <col />
-                </colgroup>
-                <tbody>
-                  <tr><th>소재지</th><td colspan="3">{{ auction?.buildingHeader?.unitLocation || fullAddress }}</td></tr>
-                  <tr v-if="auction?.buildingHeader?.unitHouseholds || auction?.buildingHeader?.households">
-                    <th>총 가구/세대/호</th><td>{{ auction?.buildingHeader?.unitHouseholds || auction?.buildingHeader?.households || '-' }}</td>
-                    <th>주용도</th><td>{{ auction?.buildingHeader?.mainUse || auction?.propertyType || '-' }}</td>
-                  </tr>
-                  <tr>
-                    <th>전용면적</th><td>{{ auction?.buildingHeader?.unitExclusiveArea || (auction?.buildingAreaM2 ? exclusiveAreaText(auction.buildingAreaM2, auction.buildingAreaPyeong) : '-') }}</td>
-                    <th>공용면적</th><td>{{ auction?.buildingHeader?.unitCommonArea || '-' }}</td>
-                  </tr>
-                  <!-- 공급면적 — 아파트만, 건축물대장 전용 + 주건축물 공용(PDF 공용면적엔 지하주차장까지 들어 있다) -->
-                  <tr v-if="isApartment && mySupplyM2"><th>공급면적</th><td colspan="3">{{ exclusiveAreaText(mySupplyM2, Math.round((mySupplyM2 / 3.305785) * 100) / 100) }}</td></tr>
-                  <tr>
-                    <th>층</th><td>{{ auction?.buildingHeader?.unitFloor || '-' }}</td>
-                    <th>층수(지하/지상)</th><td>{{ auction?.buildingHeader?.floors || '-' }}</td>
-                  </tr>
-                  <tr>
-                    <th>사용승인일자</th><td>{{ auction?.buildingHeader?.approvalDate || auction?.approvalDate || '-' }}</td>
-                    <th>승강기(비상/승용)</th><td>{{ auction?.buildingHeader?.elevator || '-' }}</td>
-                  </tr>
-                  <tr>
-                    <th>구조</th><td>{{ auction?.buildingHeader?.unitStructure || auction?.structureType || '-' }}</td>
-                    <th>총 주차수</th><td>{{ (auction && totalParkingOf(auction)) || '-' }}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </template>
-
-            <!-- 표제부도 전유부도 못 가져온 경우 — 가지고 있는 정보만이라도 표시 -->
-            <table v-if="!(auction?.buildingHeader?.landAreaTotal || auction?.buildingHeader?.buildingAreaTotal || auction?.buildingHeader?.totalFloorArea) && !(auction?.buildingHeader?.unitExclusiveArea || auction?.buildingHeader?.unitLocation)" class="adp-table adp-kv-table">
-              <colgroup>
-                <col style="width: 70px" />
-                <col />
-                <col style="width: 70px" />
-                <col />
-              </colgroup>
-              <tbody>
-                <tr><th>위치</th><td colspan="3">{{ fullAddress }}</td></tr>
-                <tr><th>전용면적</th><td>{{ exclusiveAreaText(auction?.buildingAreaM2, auction?.buildingAreaPyeong) }}</td><th>사용승인</th><td>{{ auction?.approvalDate || '-' }}</td></tr>
-                <tr><th>구조</th><td colspan="3">{{ auction?.structureType || '-' }}</td></tr>
-              </tbody>
-            </table>
-
-            <table v-if="(auction?.buildingHeader?.exclusiveFloorRows ?? []).length > 0" class="adp-table adp-floor-table">
-              <thead><tr><th>층</th><th>면적</th><th>구조</th><th>주용도</th><th>기타용도</th></tr></thead>
-              <tbody>
-                <tr v-for="(r, i) in auction?.buildingHeader?.exclusiveFloorRows ?? []" :key="i">
-                  <td>{{ r.floor }}</td><td>{{ r.area }}</td><td>{{ r.structure }}</td><td>{{ r.mainUse }}</td><td>{{ r.otherUse }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
+        <!-- 웹과 같은 차례 — 물건현황 다음 건축물정보(2026-12-12) -->
         <section class="adp-card">
           <header class="adp-card-head" @click="toggleSection('status')">
             <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="18" rx="2"/><path d="M9 2h6v4H9zM9 12h6M9 16h4"/></svg>물건현황</h2>
@@ -8146,6 +8092,107 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
             </tbody>
           </table>
         </section>
+
+        <section class="adp-card">
+          <header class="adp-card-head" @click="toggleSection('bld')">
+            <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16"/><path d="M9 7h2M9 11h2M9 15h2M3 21h18M16 10h3a2 2 0 0 1 2 2v9"/></svg>건축물정보</h2>
+            <img :src="chevronDownIcon" :class="['adp-chev', { up: isCollapsed('bld') }]" alt="" />
+          </header>
+          <div v-if="!isCollapsed('bld')">
+            <!-- 웹과 같다(2026-12-12) — 빈 칸은 PDF 값이 먼저, 없으면 건축물대장(bldView). 아파트 면적은 '공급(전용)' 한 줄 -->
+            <template v-if="bldView.hasTitle">
+              <div class="adp-subtab-row">
+                <button class="adp-subtab dark active" type="button">표제부</button>
+                <span v-if="bldView.fromReg" class="adp-subtab-note">빈 칸은 건축물대장</span>
+              </div>
+              <table class="adp-table adp-kv-table">
+                <colgroup>
+                  <col style="width: 70px" />
+                  <col />
+                  <col style="width: 70px" />
+                  <col />
+                </colgroup>
+                <tbody>
+                  <tr><th>위치</th><td colspan="3">{{ bldView.h.locationDetail || fullAddress }}</td></tr>
+                  <tr><th>가구</th><td>{{ bldView.h.households || '-' }}</td><template v-if="isApartment"><th>면적<small class="adp-th-sub">공급(전용)</small></th><td>{{ bldAptArea }}</td></template><template v-else><th>전용</th><td>{{ exclusiveAreaText(auction?.buildingAreaM2, auction?.buildingAreaPyeong) }}</td></template></tr>
+                  <tr><th>대지</th><td>{{ bldView.h.landAreaTotal || '-' }}</td><th>건폐율</th><td>{{ bldView.h.buildingCoverage || '-' }}</td></tr>
+                  <tr><th>건축</th><td>{{ bldView.h.buildingAreaTotal || '-' }}</td><th>용적률</th><td>{{ bldView.h.floorAreaRatio || '-' }}</td></tr>
+                  <tr><th>연면적</th><td>{{ bldView.h.totalFloorArea || '-' }}</td><th>주용도</th><td>{{ bldView.h.mainUse || auction?.propertyType || '-' }}</td></tr>
+                  <tr><th>허가일</th><td>{{ bldView.h.permitDate || '-' }}</td><th>착공일</th><td>{{ bldView.h.startDate || '-' }}</td></tr>
+                  <tr><th>층수</th><td>{{ bldView.h.floors || '-' }}</td><th>승강기</th><td>{{ bldView.h.elevator || '-' }}</td></tr>
+                  <tr><th>사용승인</th><td>{{ bldView.h.approvalDate || auction?.approvalDate || '-' }}</td><th>주차</th><td>{{ bldView.h.parking || '-' }}</td></tr>
+                  <tr><th>구조</th><td colspan="3">{{ bldView.structure || '-' }}</td></tr>
+                </tbody>
+              </table>
+            </template>
+
+            <!-- 전유부 — 호별 정보 -->
+            <template v-if="bldView.hasUnit">
+              <div class="adp-subtab-row">
+                <button class="adp-subtab dark active" type="button">전유부</button>
+              </div>
+              <!-- 머릿말 칸 86 → 110 — 두 줄로 꺾이던 머릿말(층수(지하/지상) 등)에 글자 두 개쯤 자리를 더 준다(2026-11-09) -->
+              <table class="adp-table adp-kv-table">
+                <colgroup>
+                  <col style="width: 110px" />
+                  <col />
+                  <col style="width: 110px" />
+                  <col />
+                </colgroup>
+                <tbody>
+                  <tr><th>소재지</th><td colspan="3">{{ bldView.h.unitLocation || fullAddress }}</td></tr>
+                  <tr v-if="bldView.h.unitHouseholds || bldView.h.households">
+                    <th>총 가구/세대/호</th><td>{{ bldView.h.unitHouseholds || bldView.h.households || '-' }}</td>
+                    <th>주용도</th><td>{{ bldView.h.mainUse || auction?.propertyType || '-' }}</td>
+                  </tr>
+                  <!-- 아파트는 '면적 공급(전용)' 한 줄 + 공용면적, 빌라는 전용 · 공용 그대로(웹과 같다) -->
+                  <tr v-if="isApartment"><th>면적<small class="adp-th-sub">공급(전용)</small></th><td>{{ bldAptArea }}</td><th>공용면적</th><td>{{ bldView.h.unitCommonArea || '-' }}</td></tr>
+                  <tr v-else>
+                    <th>전용면적</th><td>{{ bldView.h.unitExclusiveArea || (auction?.buildingAreaM2 ? exclusiveAreaText(auction.buildingAreaM2, auction.buildingAreaPyeong) : '-') }}</td>
+                    <th>공용면적</th><td>{{ bldView.h.unitCommonArea || '-' }}</td>
+                  </tr>
+                  <tr>
+                    <th>층</th><td>{{ bldView.h.unitFloor || '-' }}</td>
+                    <th>층수(지하/지상)</th><td>{{ bldView.h.floors || '-' }}</td>
+                  </tr>
+                  <tr>
+                    <th>사용승인일자</th><td>{{ bldView.h.approvalDate || auction?.approvalDate || '-' }}</td>
+                    <th>승강기(비상/승용)</th><td>{{ bldView.h.elevator || '-' }}</td>
+                  </tr>
+                  <tr>
+                    <th>구조</th><td>{{ bldView.h.unitStructure || bldView.structure || '-' }}</td>
+                    <th>총 주차수</th><td>{{ (auction && totalParkingOf(auction)) || '-' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </template>
+
+            <!-- 표제부도 전유부도 없을 때 — 가지고 있는 정보만 -->
+            <table v-if="!bldView.hasTitle && !bldView.hasUnit" class="adp-table adp-kv-table">
+              <colgroup>
+                <col style="width: 70px" />
+                <col />
+                <col style="width: 70px" />
+                <col />
+              </colgroup>
+              <tbody>
+                <tr><th>위치</th><td colspan="3">{{ fullAddress }}</td></tr>
+                <tr><template v-if="isApartment"><th>면적<small class="adp-th-sub">공급(전용)</small></th><td>{{ bldAptArea }}</td></template><template v-else><th>전용면적</th><td>{{ exclusiveAreaText(auction?.buildingAreaM2, auction?.buildingAreaPyeong) }}</td></template><th>사용승인</th><td>{{ auction?.approvalDate || '-' }}</td></tr>
+                <tr><th>구조</th><td colspan="3">{{ bldView.structure || '-' }}</td></tr>
+              </tbody>
+            </table>
+
+            <table v-if="(auction?.buildingHeader?.exclusiveFloorRows ?? []).length > 0" class="adp-table adp-floor-table">
+              <thead><tr><th>층</th><th>면적</th><th>구조</th><th>주용도</th><th>기타용도</th></tr></thead>
+              <tbody>
+                <tr v-for="(r, i) in auction?.buildingHeader?.exclusiveFloorRows ?? []" :key="i">
+                  <td>{{ r.floor }}</td><td>{{ r.area }}</td><td>{{ r.structure }}</td><td>{{ r.mainUse }}</td><td>{{ r.otherUse }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
 
         <!-- 체납내역 — 조사일 · 금액은 정보요약 맨 아래로 옮겼다(2026-11-10). 비고가 있을 때만 따로 -->
         <section v-if="isApartment && auction?.arrearsInfo?.note" class="adp-card">
@@ -12494,6 +12541,8 @@ tr.tone-take { background: #fff5f5; }
 .adp-photo-btn.green { background: #14b8a6; }
 
 .adp-subtab-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+/* 표제부 옆 '빈 칸은 건축물대장' — 웹 it-subnote 와 같은 자리(오른쪽 끝, 회색 작은 글) */
+.adp-subtab-note { grid-column: 2 / -1; justify-self: end; align-self: center; font-size: 12px; color: #9ca3af; white-space: nowrap; }
 .adp-subtab { border: 1px solid #e5e7eb; background: #fff; color: #6b7280; padding: 10px 4px; font-size: 12.5px; font-weight: 700; cursor: pointer; border-radius: 8px 8px 0 0; border-bottom: none; }
 .adp-subtab.active { color: #111827; }
 .adp-subtab.dark.active { background: #111827; color: #fff; border-color: #111827; }
