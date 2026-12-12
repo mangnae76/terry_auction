@@ -3971,7 +3971,7 @@ const dmArrowStyle = (key: string) => (webEmbed && dmArrowPx.value
   : { '--arrow': dmTipData.value[key]?.arrow ?? '12%' });
 const dmIsFlip = (key: string) => (webEmbed && dmArrowPx.value ? dmFlip.value : parseFloat(dmTipData.value[key]?.arrow ?? '0') > 50);
 const tipLeave = () => { if (hasHover) dmTip.value = ''; };
-const DM_ROW1: DmTipKey[] = ['deal', 'units', 'listings', 'monthly'];
+const DM_ROW1: DmTipKey[] = ['deal', 'units', 'turn', 'monthly'];   // 거래 회전율이 윗줄, 총 매물수가 아랫줄(2026-12-13 사용자)
 // ③ 블록을 ②로 합치면서 'total' 말풍선도 ② 줄에서 띄운다
 const DM_ROW3: DmTipKey[] = ['gTurn', 'gBurden', 'gClear', 'gAbsorb'];
 /** 칸마다 띄울 설명 — 꼬리 위치(arrow)는 그 칸이 선 자리에 맞춘다 */
@@ -3995,7 +3995,7 @@ const dmTipData = computed<Record<string, { arrow: string; rows: Array<[string, 
     ['범위', `${surveyAreaLabel.value} 연립·다세대 · 도시형생활주택(빌라형)`],
     ['합산', '건물마다의 세대수를 모두 더한 값'],
   ] },
-  listings: { arrow: '62%', rows: [
+  listings: { arrow: '12%', rows: [
     ['입력', '직접 입력'],
     ...(fieldVal(LISTINGS_AT_ID) ? [['갱신', `입력함 (${fieldVal(LISTINGS_AT_ID)})`] as [string, string]] : []),
     ['이동!', '네이버 부동산'],
@@ -4005,7 +4005,7 @@ const dmTipData = computed<Record<string, { arrow: string; rows: Array<[string, 
     ['공식', '12개월 거래량 ÷ 12'],
     ['의미', '1년 거래량을 나눈 한 달 평균 거래 건수'],
   ] },
-  turn: { arrow: '12%', rows: demandTip('turnover', dmTipWhat.value, isApartment.value) },
+  turn: { arrow: '62%', rows: demandTip('turnover', dmTipWhat.value, isApartment.value) },
   burden: { arrow: '37%', rows: demandTip('burden', dmTipWhat.value, isApartment.value) },
   clear: { arrow: '87%', rows: demandTip('clear', dmTipWhat.value, isApartment.value) },
   total: { arrow: '72%', rows: [
@@ -10020,6 +10020,42 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                     <strong class="hi-blue"><span class="num">{{ dmIntText(dmUnits) }}</span></strong>
                   </div>
                 </div>
+                <!-- 거래 회전율 — 총 매물수와 자리 바꿈(2026-12-13 사용자) -->
+                <div :class="['cell split calc', { lit: dmLit('turn') }]" @mouseenter="dmLitEnter('turn')" @mouseleave="dmLitLeave()" @click="dmLitTap('turn')">
+                  <div class="cell-head">
+                    <small>거래 회전율</small>
+                    <button
+                      type="button"
+                      class="adp-dm-info"
+                      aria-label="설명"
+                      @mouseenter="tipEnter('turn')"
+                      @mouseleave="tipLeave()"
+                      @click.stop="dmTip = dmTip === 'turn' ? '' : 'turn'"
+                    >
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.6v.6" />
+                      </svg>
+                    </button>
+                    <em v-if="webEmbed" class="adp-dm-plain">{{ DEMAND_PLAIN.turnover }}</em>
+                  </div>
+                  <div class="cell-body">
+                    <strong class="hi-blue"><em class="adp-dm-pre">연</em><span class="num">{{ dmRateText(dmTurnover) }}</span><em>%</em></strong>
+                  </div>
+                </div>
+              </div>
+              <p v-if="dmTip && DM_ROW1.includes(dmTip)" :class="['adp-dm-bubble', { 'is-web': webEmbed, flip: dmIsFlip(dmTip) }]" :style="dmArrowStyle(dmTip)" @click="dmTip = ''">
+                <span v-for="(row, ri) in dmTipData[dmTip].rows" :key="ri" :class="{ good: row[0] === '적정' }"><b :class="{ act: tipAct(row[0]) }">{{ tipLabel(row[0]) }}</b>{{ row[1] }}</span>
+              </p>
+              </div>
+            </div>
+
+            <!-- ② 지표 — 이름 칸에 대면 계산식이 뜬다 -->
+            <div class="adp-dm-block">
+              <div class="adp-dm-rowwrap">
+              <!-- 종합 칸은 뺐다 — 웹(2026-11-02) · 앱 머리 줄 종합(2026-11-09). 지표 4칸만 -->
+              <div :class="['adp-mkt-cells', 'c4', 'adp-dm-table', 'dm-result']">
+                <!-- 웹 읍면동 수급분석과 같은 순서 — 거래 회전율 · 매물율 · 매물 소화율 · 매물 소화기간(2026-11-13 사용자) -->
+                <!-- 총 매물수 — 거래 회전율과 자리 바꿈(2026-12-13 사용자, 앱 · 웹) -->
                 <div :class="['cell split', { lit: dmLit('listings') }]" @mouseenter="dmLitEnter('listings')" @mouseleave="dmLitLeave()" @click="dmLitTap('listings')">
                   <div class="cell-head">
                     <!-- 옆 칸 이름(총 세대수)과 같은 글자 요소(small) — 단추로 두면 웹의 단추 글자 규칙을 받아 모양이 달라졌다. 누르면 네이버 매물 -->
@@ -10040,40 +10076,6 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                     <span class="adp-dm-pair">
                       <input class="adp-mkt-input dm-val" inputmode="numeric" :value="dmListings > 0 ? dmListings.toLocaleString('ko-KR') : ''" placeholder="입력" @input="setListingsVal(($event.target as HTMLInputElement).value)" />
                     </span>
-                  </div>
-                </div>
-              </div>
-              <p v-if="dmTip && DM_ROW1.includes(dmTip)" :class="['adp-dm-bubble', { 'is-web': webEmbed, flip: dmIsFlip(dmTip) }]" :style="dmArrowStyle(dmTip)" @click="dmTip = ''">
-                <span v-for="(row, ri) in dmTipData[dmTip].rows" :key="ri" :class="{ good: row[0] === '적정' }"><b :class="{ act: tipAct(row[0]) }">{{ tipLabel(row[0]) }}</b>{{ row[1] }}</span>
-              </p>
-              </div>
-            </div>
-
-            <!-- ② 지표 — 이름 칸에 대면 계산식이 뜬다 -->
-            <div class="adp-dm-block">
-              <div class="adp-dm-rowwrap">
-              <!-- 종합 칸은 뺐다 — 웹(2026-11-02) · 앱 머리 줄 종합(2026-11-09). 지표 4칸만 -->
-              <div :class="['adp-mkt-cells', 'c4', 'adp-dm-table', 'dm-result']">
-                <!-- 웹 읍면동 수급분석과 같은 순서 — 거래 회전율 · 매물율 · 매물 소화율 · 매물 소화기간(2026-11-13 사용자) -->
-                <div :class="['cell split calc', { lit: dmLit('turn') }]" @mouseenter="dmLitEnter('turn')" @mouseleave="dmLitLeave()" @click="dmLitTap('turn')">
-                  <div class="cell-head">
-                    <small>거래 회전율</small>
-                    <button
-                      type="button"
-                      class="adp-dm-info"
-                      aria-label="설명"
-                      @mouseenter="tipEnter('turn')"
-                      @mouseleave="tipLeave()"
-                      @click.stop="dmTip = dmTip === 'turn' ? '' : 'turn'"
-                    >
-                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.6v.6" />
-                      </svg>
-                    </button>
-                    <em v-if="webEmbed" class="adp-dm-plain">{{ DEMAND_PLAIN.turnover }}</em>
-                  </div>
-                  <div class="cell-body">
-                    <strong class="hi-blue"><em class="adp-dm-pre">연</em><span class="num">{{ dmRateText(dmTurnover) }}</span><em>%</em></strong>
                   </div>
                 </div>
                 <div :class="['cell split calc', { lit: dmLit('burden') }]" @mouseenter="dmLitEnter('burden')" @mouseleave="dmLitLeave()" @click="dmLitTap('burden')">

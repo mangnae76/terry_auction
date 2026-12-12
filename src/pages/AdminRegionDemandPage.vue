@@ -754,8 +754,9 @@ if (demandSink) demandSink.value = reactive({ navStats, unitsTally, dmOpinion, a
       <section v-if="webEmbed && rows.length > 0" class="adm-nav dm">
         <p class="adm-nav-scope"><span><span v-if="props.boxNo" class="box-no">{{ props.boxNo }} </span><template v-if="props.boxNo || props.dongLabel">읍면동 </template>수급분석<span class="area scope-name">{{ dmAreaShort }}</span><small class="scope-q">이 동네는 내놓으면 얼마나 빨리 팔릴까?</small></span><SnapChip :chip="embedded ? (props.chip ?? null) : snap.chip.value" /></p>
         <p v-if="!props.embed" class="dm-block-head">① 기초수치</p>
+        <!-- 거래 회전율 ↔ 총 매물수 자리 바꿈(2026-12-13 사용자, 앱 매매수요와 같게) — 윗줄 거래량 · 총 세대수 · 거래 회전율, 아랫줄 총 매물수 · 매물율 · 소화율 · 소화기간 -->
         <div class="dm-row c3">
-          <div v-for="c in dmInputs" :key="c.id" :class="['dm-cell', { lit: dmLit(c.id) }]" @mouseenter="dmLitKey = c.id" @mouseleave="dmLitKey = ''">
+          <div v-for="c in dmInputs.filter((x) => x.id !== 'listings')" :key="c.id" :class="['dm-cell', { lit: dmLit(c.id) }]" @mouseenter="dmLitKey = c.id" @mouseleave="dmLitKey = ''">
             <div class="dm-head"><InfoTip :rows="c.tip" under="box">{{ c.label }}</InfoTip></div>
             <!-- 총 세대수 — 동을 다 받기 전에는 '받는 중' + 받은 곳 수(일부 합을 확정값처럼 보이지 않게) -->
             <!-- 총 매물수 — 보는 동이 하나면 여기서도 적는다(아래 표와 같은 값) · 옆에 표와 같은 네이버매물 ↗ -->
@@ -772,10 +773,31 @@ if (demandSink) demandSink.value = reactive({ navStats, unitsTally, dmOpinion, a
             </div>
             <div v-else :class="['dm-body', { 'has-note': c.note }]"><b :class="{ wait: c.wait }"><YmCount v-if="c.ym" :year="c.ym.year" :month="c.ym.month" :lead="c.ym.lead" :lead-n="c.ym.leadN" unit="건" /><UnitText v-else :text="c.value" /></b><small v-if="c.note" class="dm-note">{{ c.note }}</small></div>
           </div>
+          <div v-for="c in dmResults.filter((x) => x.id === 'turn')" :key="c.id" :class="['dm-cell', { lit: dmLit(c.id) }]" @mouseenter="dmLitKey = c.id" @mouseleave="dmLitKey = ''">
+            <div class="dm-head"><InfoTip :rows="c.tip" under="box">{{ c.label }}</InfoTip><em class="dm-plain">{{ c.plain }}</em></div>
+            <div class="dm-body"><b :class="{ wait: c.value === '받는 중' }"><UnitText :text="c.value" /><em class="nbar">|</em><span class="pass-col"><span class="pass">{{ demandPassText(c.metric, kind === 'apt') }}</span><small v-if="'note' in c && c.note" class="dm-note">{{ c.note }}</small></span></b></div>
+          </div>
         </div>
         <p v-if="!props.embed" class="dm-block-head">② 수요지표</p>
         <div :class="['dm-row', aucShareOn ? 'c5' : 'c4']">
-          <div v-for="c in dmResults" :key="c.id" :class="['dm-cell', { lit: dmLit(c.id) }]" @mouseenter="dmLitKey = c.id" @mouseleave="dmLitKey = ''">
+          <div v-for="c in dmInputs.filter((x) => x.id === 'listings')" :key="c.id" :class="['dm-cell', { lit: dmLit(c.id) }]" @mouseenter="dmLitKey = c.id" @mouseleave="dmLitKey = ''">
+            <div class="dm-head"><InfoTip :rows="c.tip" under="box">{{ c.label }}</InfoTip></div>
+            <!-- 총 세대수 — 동을 다 받기 전에는 '받는 중' + 받은 곳 수(일부 합을 확정값처럼 보이지 않게) -->
+            <!-- 총 매물수 — 보는 동이 하나면 여기서도 적는다(아래 표와 같은 값) · 옆에 표와 같은 네이버매물 ↗ -->
+            <div v-if="c.id === 'listings' && listingRow" class="dm-body">
+              <input
+                class="dm-input"
+                inputmode="numeric"
+                placeholder="입력"
+                :aria-label="`${listingRow.umdNm} 총 매물수`"
+                :value="listingRow.listings ? listingRow.listings.toLocaleString('ko-KR') : ''"
+                @input="setManual(listingRow.sigungu, listingRow.umdNm, 'listings', ($event.target as HTMLInputElement).value)"
+              />
+              <button type="button" class="nv-btn" :title="`${listingRow.umdNm}만 보기 — 네이버 부동산 매매 매물`" @click="openDongListing(listingRow)">네이버매물<svg viewBox="0 0 12 12" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5h5.5V8" /><path d="M9.5 2.5 2.5 9.5" /></svg></button>
+            </div>
+            <div v-else :class="['dm-body', { 'has-note': c.note }]"><b :class="{ wait: c.wait }"><YmCount v-if="c.ym" :year="c.ym.year" :month="c.ym.month" :lead="c.ym.lead" :lead-n="c.ym.leadN" unit="건" /><UnitText v-else :text="c.value" /></b><small v-if="c.note" class="dm-note">{{ c.note }}</small></div>
+          </div>
+          <div v-for="c in dmResults.filter((x) => x.id !== 'turn')" :key="c.id" :class="['dm-cell', { lit: dmLit(c.id) }]" @mouseenter="dmLitKey = c.id" @mouseleave="dmLitKey = ''">
             <div class="dm-head"><InfoTip :rows="c.tip" under="box">{{ c.label }}</InfoTip><em class="dm-plain">{{ c.plain }}</em></div>
             <div class="dm-body"><b :class="{ wait: c.value === '받는 중' }"><UnitText :text="c.value" /><em class="nbar">|</em><span class="pass-col"><span class="pass">{{ demandPassText(c.metric, kind === 'apt') }}</span><small v-if="'note' in c && c.note" class="dm-note">{{ c.note }}</small></span></b></div>
           </div>
@@ -988,6 +1010,8 @@ if (demandSink) demandSink.value = reactive({ navStats, unitsTally, dmOpinion, a
 .dm-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; padding: 8px 6px; border-bottom: 1px solid #e3e8f0; border-radius: 8px 8px 0 0; background: #f3f6fb; font-size: 14px; color: #6b7280; white-space: nowrap; }
 /* 이름 밑 쉬운 말 — 작고 흐리게 한 줄 */
 .dm-plain { flex: 0 0 100%; margin-top: 2px; font-style: normal; font-size: 12px; color: #9ca3af; text-align: center; }
+/* 한 줄 안 머리 높이를 맞춘다 — 회전율 ↔ 매물수 자리를 바꾼 뒤 설명 줄이 있는 칸 · 없는 칸이 섞였다(2026-12-13). 값 줄이 같은 높이에 선다 */
+.dm-row:has(.dm-plain) .dm-head { min-height: 56px; box-sizing: border-box; align-content: center; }
 .dm-body { display: flex; justify-content: center; align-items: center; padding: 14px 6px; }
 .dm-body b { font-size: 18px; font-weight: 800; color: #2b6df3; white-space: nowrap; display: inline-flex; align-items: center; }
 /* 세대수를 다 받기 전 — 확정값과 헷갈리지 않게 작고 흐린 '받는 중'(굵기 없음) */
