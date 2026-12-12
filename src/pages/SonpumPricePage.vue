@@ -770,6 +770,7 @@ if (typeof window !== 'undefined') {
   onBeforeUnmount(() => { window.removeEventListener('scroll', closeAddrTip, { capture: true }); window.removeEventListener('click', closeAddrTip); });
 }
 const toggleDrop = (r: PriceRow) => { const k = rowKey(r); dropped.value = dropped.value.includes(k) ? dropped.value.filter((x) => x !== k) : [...dropped.value, k]; };
+const clearDrop = () => { if (dropped.value.length) dropped.value = []; };   // 시세 표 — 뺀 거래 한 번에 모두 되살리기(2026-12-13 사용자 '리셋 버튼')
 const passKeep = (r: PriceRow) => (webEmbed ? !isOff(r) : COLS.every((c) => { const k = colFilter.picked.value[c.key] ?? []; return !k.length || k.includes(c.text(r)); }));
 const keptNames = computed(() => COLS.filter((c) => colFilter.isActive(c.key)).map((c) => c.label));
 const sortK = ref('');
@@ -2086,7 +2087,7 @@ if (props.shell && engineSink) {
     aucOn, aucRaw, aucAfter, aucRows, aucStat, aucReady,
     focus, dropped, savedAt, saving, myHo, myDong, choicesDirty, meOpen, focusAuc, undoSnap,   // undoSnap — 초기화 되돌리기 중인가(되돌릴 땐 보기 단추를 기본값으로 덮지 않는다) · meOpen · focusAuc — 손품조사1 상세판이 선정물건 · 경매 박스 누름도 따른다(2026-12-05)
     soldInWin, splitPick,   // 낙찰 뒤 되판 거래인가 · 나눠 찍기에서 누른 실거래 한 건 — 손품조사1 상세 실거래 표 파란 칠에서 뺀다
-    run, sfSet, sfSimRange, reset, lotAddr, isOff, toggleDrop, pickRow, rowKey, hoCand, saveNow, closePop,
+    run, sfSet, sfSimRange, reset, lotAddr, isOff, toggleDrop, clearDrop, pickRow, rowKey, hoCand, saveNow, closePop,
     focusJibun: (j: string) => { const p = spots.value[j]; meOpen.value = false; focus.value = j; if (p && mv) focusShown(p); },
   });
 }

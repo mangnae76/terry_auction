@@ -235,6 +235,8 @@ const medPy = computed(() => med(live.value.map((r) => r.perPy)));
 const mmOf = (r: PriceRow) => (tmVal.value === 'price' ? r.price : r.perPy);
 const minMax = computed(() => { const a = live.value.filter((r) => mmOf(r) > 0); if (a.length < 3) return null; const s = [...a].sort((x, y) => mmOf(x) - mmOf(y)); return { lo: s[0], hi: s[s.length - 1] }; });
 const tagOf = (r: PriceRow) => (minMax.value ? (r === minMax.value.lo ? '최저' : r === minMax.value.hi ? '최고' : '') : '');
+const nOff = computed(() => { const e = E.value; return e ? rows.value.filter((r) => e.isOff(r)).length : 0; });   // 표에서 뺀 거래 수 — 초기화 단추
+const clearOff = () => { E.value?.clearDrop?.(); };
 const trimBoth = () => { const m = minMax.value; const e = E.value; if (!m || !e) return; e.toggleDrop(m.lo); e.toggleDrop(m.hi); };
 const trimOn = computed(() => !!minMax.value);
 const trend = computed(() => { const t = E.value?.trendData; if (!t || !t.now?.med) return null; const c = t.cmp?.[0]; return { med: man(t.now.med), pct: c?.pct ?? null }; });
@@ -977,7 +979,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 
         <!-- 단계 -->
         <nav class="smp-card smp-steps" :style="{ gridTemplateColumns: `repeat(${stepsShown.length}, minmax(0, 1fr))` }">
-          <button v-for="(s, i) in stepsShown" :key="s[0]" type="button" :class="{ 'smp-on': step === s[0] }" :disabled="!s[3]" :title="s[3] ? '' : '다음 단계에서 엽니다'" @click="step = s[0]"><span class="smp-no">{{ '①②③④⑤⑥'[noItem ? i + 1 : i] }}</span>{{ s[1] }}<span v-if="s[0] === 'conc'" class="smp-opsk4">운영</span></button>
+          <button v-for="(s, i) in stepsShown" :key="s[0]" type="button" :class="{ 'smp-on': step === s[0] }" :disabled="!s[3]" :title="s[3] ? '' : '다음 단계에서 엽니다'" @click="step = s[0]"><span class="smp-no">{{ '①②③④⑤⑥'[noItem ? i + 1 : i] }}</span>{{ s[1] }}<span v-if="s[0] === 'conc'" class="smp-opsk4">운영</span><span v-if="s[0] === 'adj'" class="smp-opsk4 smp-beta">베타</span></button>
         </nav>
 
         <!-- 단계 내용 — ① 입지 -->
@@ -1145,7 +1147,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
               <div class="smp-tleg"><span><b>●</b> 한 달 <InfoTip float :rows="MED_TIP" align="start">중간값</InfoTip>(중개거래)</span><span>┄ 시작 달</span><span><b>○</b> 이번 달(아직 다 안 들어옴)</span></div>
             </template>
           </div>
-          <div v-if="trimOn && minMax" class="smp-trim"><span>{{ tmVal === 'price' ? '거래금액' : '전용단가' }} 최저 <b>{{ tmVal === 'price' ? won(minMax.lo.price) : man(minMax.lo.perPy) }}</b> · 최고 <b>{{ tmVal === 'price' ? won(minMax.hi.price) : man(minMax.hi.perPy) }}</b></span><button type="button" @click="trimBoth">최저 · 최고 빼기</button></div>
+          <div v-if="(trimOn && minMax) || nOff" class="smp-trim"><span v-if="trimOn && minMax">{{ tmVal === 'price' ? '거래금액' : '전용단가' }} 최저 <b>{{ tmVal === 'price' ? won(minMax.lo.price) : man(minMax.lo.perPy) }}</b> · 최고 <b>{{ tmVal === 'price' ? won(minMax.hi.price) : man(minMax.hi.perPy) }}</b></span><button v-if="nOff" type="button" class="smp-trim-rs" :data-tip="`뺀 거래 ${nOff}건 모두 되살리기`" @click="clearOff">↺ 초기화</button><button v-if="trimOn && minMax" type="button" class="smp-trim-mm" @click="trimBoth">최저 · 최고 빼기</button></div>
           <p v-if="E && E.loading" class="smp-msg">실거래를 불러오는 중입니다…</p>
           <p v-else-if="E && E.errorMsg" class="smp-msg smp-err">{{ E.errorMsg }}</p>
           <template v-else>
@@ -1423,8 +1425,10 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-tleg { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: #6b7280; padding-bottom: 8px; } .smp-tleg b { color: #2b6df3; }
 .smp-trend { flex: none; display: flex; align-items: center; gap: 8px; height: 34px; box-sizing: border-box; padding: 0 10px; border: 1px solid #e3e8f0; border-radius: 8px; background: #f7f9fc; font-size: 13px; white-space: nowrap; }
 .smp-trend .smp-up { color: #e03131; } .smp-trend .smp-dn { color: #2b6df3; }
+.smp-trim .smp-trim-rs { margin-left: auto; border-color: #d1d5db; background: #fff; color: #374151; }   /* 초기화 — 뺀 거래가 있을 때만, 최저 · 최고 빼기 왼쪽(오른쪽 단추 자리는 그대로) */
+.smp-trim > span + .smp-trim-mm, .smp-trim > .smp-trim-mm:first-child { margin-left: auto; }
 .smp-trim { flex: none; display: flex; align-items: center; gap: 8px; height: 30px; font-size: 12px; color: #374151; font-variant-numeric: tabular-nums; }
-.smp-trim button { margin-left: auto; height: 26px; padding: 0 10px; border: 1px solid #2b6df3; border-radius: 6px; background: #eef4ff; color: #2b6df3; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.smp-trim button { margin-left: 0; height: 26px; padding: 0 10px; border: 1px solid #2b6df3; border-radius: 6px; background: #eef4ff; color: #2b6df3; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .smp-lh, .smp-lr { display: grid; grid-template-columns: 22px minmax(0, 1fr) 54px 50px 60px 78px 32px; column-gap: 3px; align-items: center; padding: 0 10px; white-space: nowrap; }
 .smp-lh { flex: none; height: 22px; font-size: 12px; color: #6b7280; }
 .smp-lh span { text-align: center; } .smp-lh .smp-r { text-align: right; } .smp-lh .smp-c { text-align: center; padding-left: 14px; }   /* 금액 머리는 금액 칸 가운데('매매가 제외'로 붙어 읽히지 않게) */
@@ -1502,6 +1506,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 
 .smp-nafter { display: flex; align-items: center; gap: 8px; white-space: nowrap; padding: 7px 10px; border-radius: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .smp-nafter b { flex: none; font-size: 12px; } .smp-sold { background: #f0faf3; } .smp-sold b { color: #16a34a; } .smp-held { background: #fffaf0; } .smp-held b { color: #b7791f; }
+.smp-opsk4.smp-beta { background: #eef4ff; color: #2b6df3; }   /* ④ 보정 — 베타 칩(2026-12-13 사용자, 손볼 곳) */
 .smp-opsk4 { position: absolute; right: 2px; top: -9px; z-index: 3; height: 16px; padding: 0 3px; box-shadow: 0 0 0 1px #fff; border-radius: 3px; background: #fdecec; color: #e03131; font-size: 12px; font-weight: 700; line-height: 16px; }   /* ⑥ 결론 탭 — 운영 칩은 탭에(12-03 사용자) */
 .smp-opsk2 { align-self: flex-start; height: 20px; padding: 0 6px; border-radius: 4px; background: #fdecec; color: #e03131; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; margin-bottom: -4px; }
 .smp-cch, .smp-ccb, .smp-ccl, .smp-ccv, .smp-ccp, .smp-ccn { padding-top: 11px !important; padding-bottom: 11px !important; } .smp-ccq { padding-top: 8px !important; padding-bottom: 8px !important; }   /* 결론 표 세로 여유(2026-12-06 사용자) */
