@@ -673,7 +673,7 @@ const router = useRouter();
 // 예전 값('drive'·'ai')은 모두 자동등록으로 본다 — 상자 둘을 탭처럼 쓰던 때의 값이다
 type ImportTab = 'auto' | 'manual';
 const IMPORT_TABS: Array<{ key: ImportTab; label: string; plus: boolean }> = [
-  { key: 'auto', label: '자동등록', plus: true },
+  { key: 'auto', label: '자동등록', plus: false },   // PRO 칩 뺌(2026-12-12 사용자, 앱 — 웹은 12-06에 뺐다)
   { key: 'manual', label: '직접입력', plus: false },
 ];
 const TAB_STORE = 'myturn.import.tab';
@@ -980,7 +980,7 @@ const onDropFiles = async (e: DragEvent) => {
           </h2>
           <!-- 웹(/web)과 같은 줄 — 총 등록물건 · 신규 · 변경 · 오류 -->
           <span class="pip-head-stats">
-            <span>총 등록물건<b>{{ totalRegistered }}</b>개</span>
+            <span>총 등록<b>{{ totalRegistered }}</b>개</span>
             <span class="n-new">신규<b>{{ newCount }}</b></span>
             <span class="n-chg">변경<b>{{ changedCount }}</b></span>
             <span class="n-err">오류<b>{{ errorCount }}</b></span>

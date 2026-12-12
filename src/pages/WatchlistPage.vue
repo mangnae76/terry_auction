@@ -1533,13 +1533,13 @@ watch(
 .wlp-meta-sep { color: #cbd5e1; flex: 0 0 auto; }
 .wlp-card-actions {
   display: inline-flex;
-  gap: 1px;   /* 3 → 1 · 아이콘 칸 24 → 21 · 그림 16 → 14 — 첫 줄 사건번호가 잘리지 않게(2026-11-15 사용자) */
+  gap: 3px;   /* 1 → 3 · 아이콘 칸 21 → 24 · 그림 14 → 16 — 아이콘이 작고 서로 붙어 잘못 눌림, D-day 옆 빈자리로 넓힘(2026-12-12 사용자, 앱) */
   align-items: center;
   flex-shrink: 0;
   margin-left: auto;
 }
 .wlp-card-icon {
-  width: 21px;
+  width: 24px;
   height: 30px;
   border: none;
   background: transparent;
@@ -1552,20 +1552,20 @@ watch(
   padding: 0;
   flex-shrink: 0;
 }
-.wlp-card-icon img { width: 14px; height: 14px; object-fit: contain; display: block; }
-.wlp-card-icon svg { width: 14px; height: 14px; display: block; }
+.wlp-card-icon img { width: 16px; height: 16px; object-fit: contain; display: block; }
+.wlp-card-icon svg { width: 16px; height: 16px; display: block; }
 .wlp-card-icon:active { background: #f1f5f9; }
 .wlp-card-close { color: #6b7280; }
 /* 중요도 별 — 채워지면 노란 별 안에 숫자를 얹는다 */
 /* 중요도 — 작은 별 3개를 순서대로 채운다 */
 .wlp-card-star {
   width: auto; height: 34px;
-  display: inline-flex; align-items: center; gap: 1px;
+  display: inline-flex; align-items: center; gap: 2px;
   /* 별 묶음과 옆 아이콘 사이가 별 사이 간격보다 넓어야 묶여 보인다 */
-  margin-right: 2px;
+  margin-right: 3px;
 }
 /* 별도 복사·휴지통과 같은 16px — 셋이 같은 크기로 보여야 한다 */
-.wlp-card-star svg { width: 14px; height: 14px; }
+.wlp-card-star svg { width: 16px; height: 16px; }
 
 .wlp-type-mark {
   display: inline-flex; align-items: center; justify-content: center;
