@@ -3561,7 +3561,7 @@ const FIELD_SECTIONS_WEB = computed<Array<{ title: string; special?: 'report'; i
         oxB('fs.pilotiOx', '필로티천장누수', 'fs.exterior', '필로티천장누수 O', '필로티천장누수 X'),
         oxB('fs.oldOx', '노후도', 'fs.exterior', '노후 O', '노후 X'),
         oxB('fs.moldOx', '곰팡이결로', 'fs.exterior', '곰팡이결로 O', '곰팡이결로 X'),
-        ind('ind.slope', '경사', [['O', 'X']], false, undefined, ['O'], ['X']),
+        // 경사는 탐문에서 뺐다(2026-12-13 사용자) — 값은 손품조사 개별성에 그대로
         oxG('fs.trashOx', '분리수거', 'fs.trash', '분리수거 O', '분리수거 X'),
         oxG('fs.cleanOx', '계단청소', 'fs.cleanCo', '관리 O', '관리 X'),
         oxG('fs.cctvOx', 'CCTV', 'fs.cctv', 'CCTV 있음', 'CCTV 없음'),
