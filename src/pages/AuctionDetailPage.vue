@@ -7848,229 +7848,13 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
           </table>
         </section>
 
-        <!-- 입지정보 — 인근역세권·교육환경·주변환경을 한 카드로 묶는다 -->
-        <section class="adp-card">
-          <header class="adp-card-head" @click="toggleSection('areaInfo')">
-            <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>입지정보</h2>
-            <img :src="chevronDownIcon" :class="['adp-chev', { up: isCollapsed('areaInfo') }]" alt="" />
-          </header>
-          <div v-if="!isCollapsed('areaInfo')">
-            <!-- 전체 / 500m 이내 전환 -->
-            <div class="adp-trade-view-tabs equal">
-              <button type="button" :class="['adp-trade-view-tab', { active: areaView === 'all' }]" @click="areaView = 'all'">
-                전체
-              </button>
-              <button type="button" :class="['adp-trade-view-tab', { active: areaView === 'near' }]" @click="areaView = 'near'">
-                500M미만
-              </button>
-            </div>
-            <div v-if="areaView === 'near'">
-              <div class="adp-area-block">
-                <div class="adp-area-head">
-                  <h3>인근역세권</h3>
-                </div>
-                <table class="adp-table adp-kv-table">
-                  <colgroup><col style="width: 96px" /><col /></colgroup>
-                  <tbody>
-                    <tr>
-                      <th>지하철({{ stationItems500m.length }})</th>
-                      <td class="adp-list-grid wrap2">
-                        <a v-for="(p, i) in stationItems500m" :key="i" href="#" class="adp-place-link" @click="openNaverDirections(p.name, $event)">{{ p.name }}({{ p.distance }})</a>
-                        <span v-if="stationItems500m.length === 0" class="adp-na">-</span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-
-              <div class="adp-area-block">
-                <div class="adp-area-head">
-                  <h3>교육환경</h3>
-                </div>
-                <table class="adp-table adp-kv-table">
-                  <colgroup><col style="width: 96px" /><col /></colgroup>
-                  <tbody>
-                    <tr>
-                      <th>초등학교({{ eduInfoFiltered500m.elementary.length }})</th>
-                      <td class="adp-list-grid">
-                        <a v-for="(s2, i) in eduInfoFiltered500m.elementary" :key="i" href="#" class="adp-place-link" @click="openNaverDirections(s2, $event)">{{ s2 }}</a>
-                        <span v-if="eduInfoFiltered500m.elementary.length === 0" class="adp-na">-</span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <th>중학교({{ eduInfoFiltered500m.middle.length }})</th>
-                      <td class="adp-list-grid">
-                        <a v-for="(s2, i) in eduInfoFiltered500m.middle" :key="i" href="#" class="adp-place-link" @click="openNaverDirections(s2, $event)">{{ s2 }}</a>
-                        <span v-if="eduInfoFiltered500m.middle.length === 0" class="adp-na">-</span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <th>고등학교({{ eduInfoFiltered500m.high.length }})</th>
-                      <td class="adp-list-grid">
-                        <a v-for="(s2, i) in eduInfoFiltered500m.high" :key="i" href="#" class="adp-place-link" @click="openNaverDirections(s2, $event)">{{ s2 }}</a>
-                        <span v-if="eduInfoFiltered500m.high.length === 0" class="adp-na">-</span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-
-              <div class="adp-area-block">
-                <div class="adp-area-head">
-                  <h3>주변환경</h3>
-                </div>
-                <table v-if="pdfNearbyFiltered500m.length > 0" class="adp-table adp-kv-table">
-                  <colgroup><col style="width: 96px" /><col /></colgroup>
-                  <tbody>
-                    <tr v-for="g in pdfNearbyFiltered500m" :key="g.label">
-                      <th>{{ g.label }}({{ g.total }})</th>
-                      <td class="adp-list-grid wrap2">
-                        <a v-for="(p, i) in g.items" :key="i" href="#" class="adp-place-link" @click="openNaverDirections(p.name, $event)">{{ p.name }}({{ p.distance }})</a>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-                <p v-else-if="fetchingNearby" class="adp-empty">카카오 지도에서 조회 중…</p>
-                <p v-else class="adp-empty">
-                  500m 이내 주변환경 정보 없음
-                  <button type="button" class="adp-loc2-fetch" @click="openKakaoNearby(true)">카카오 지도에서 불러오기</button>
-                </p>
-              </div>
-            </div>
-            <template v-else>
-        <div class="adp-area-block">
-          <div class="adp-area-head">
-            <h3>인근역세권</h3>
-          </div>
-          <table class="adp-table adp-kv-table">
-            <colgroup>
-              <col style="width: 96px" />
-              <col />
-            </colgroup>
-            <tbody><tr><th>인근역</th><td class="wrap"><a v-if="nearStation" href="#" class="adp-place-link" @click="openNaverDirections(nearStation, $event)">{{ nearStation }}</a><span v-else class="adp-na">-</span></td></tr></tbody>
-          </table>
-        </div>
-
-        <div class="adp-area-block">
-          <div class="adp-area-head">
-            <h3>교육환경</h3>
-          </div>
-          <table class="adp-table adp-kv-table">
-            <colgroup>
-              <col style="width: 96px" />
-              <col />
-            </colgroup>
-            <tbody>
-              <tr><th>초등학교({{ eduInfo.elementary.length }})</th><td class="adp-list-grid"><a v-for="(s, i) in eduInfo.elementary" :key="i" href="#" class="adp-place-link" @click="openNaverDirections(s, $event)">{{ s }}</a><span v-if="eduInfo.elementary.length === 0" class="adp-na">-</span></td></tr>
-              <tr><th>중학교({{ eduInfo.middle.length }})</th><td class="adp-list-grid"><a v-for="(s, i) in eduInfo.middle" :key="i" href="#" class="adp-place-link" @click="openNaverDirections(s, $event)">{{ s }}</a><span v-if="eduInfo.middle.length === 0" class="adp-na">-</span></td></tr>
-              <tr><th>고등학교({{ eduInfo.high.length }})</th><td class="adp-list-grid"><a v-for="(s, i) in eduInfo.high" :key="i" href="#" class="adp-place-link" @click="openNaverDirections(s, $event)">{{ s }}</a><span v-if="eduInfo.high.length === 0" class="adp-na">-</span></td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="adp-area-block">
-          <div class="adp-area-head">
-            <h3>주변환경</h3>
-          </div>
-          <div>
-            <div class="adp-trade-view-tabs equal">
-              <button :class="['adp-trade-view-tab', { active: nearbyView === 'pdf' }]" @click.stop="nearbyView = 'pdf'">
-                주변환경
-              </button>
-              <button :class="['adp-trade-view-tab nearby-kakao-tab', { active: nearbyView === 'kakao' }]" @click.stop="openKakaoNearby()">
-                <span class="adp-tab-dot" /> 목록검색
-                <span
-                  class="adp-kakao-mini"
-                  :class="{ active: nearbyView === 'kakao' && nearbyEnv }"
-                  :title="'카카오 지도에서 검색'"
-                  @click.stop="onKakaoSearchClick"
-                >K</span>
-              </button>
-            </div>
-
-            <table v-if="nearbyView === 'pdf' && pdfNearbyDisplay.length > 0" class="adp-table adp-kv-table">
-              <colgroup>
-                <col style="width: 96px" />
-                <col />
-              </colgroup>
-              <tbody>
-                <tr v-for="g in pdfNearbyDisplay" :key="g.label">
-                  <th>{{ g.label }}({{ g.total }})</th>
-                  <td class="adp-list-grid wrap2">
-                    <a
-                      v-for="(p, i) in g.items"
-                      :key="i"
-                      href="#"
-                      class="adp-place-link"
-                      @click="openNaverDirections(p.name, $event)"
-                    >{{ p.name }}({{ p.distance }})</a>
-                    <span v-if="g.items.length === 0" class="adp-na">-</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            <ul v-if="nearbyView === 'pdf' && agencyItems.length > 0" class="adp-agency-list">
-              <li v-for="(ag, i) in agencyItems" :key="i" class="adp-agency-item">
-                <p class="adp-agency-name">
-                  <a href="#" class="adp-place-link" @click="openNaverDirections(ag.name, $event)"><strong>{{ ag.name }}</strong></a>
-                  <span v-if="ag.type" class="adp-agency-type">({{ ag.type }})</span>
-                </p>
-                <p v-if="ag.address" class="adp-agency-line">
-                  <span v-if="ag.zip" class="adp-agency-zip">[{{ ag.zip }}]</span> {{ ag.address }}
-                </p>
-                <p v-if="ag.phone || ag.fax" class="adp-agency-line">
-                  <a v-if="ag.phone" :href="`tel:${ag.phone.replace(/[^\d+]/g, '')}`" class="adp-agency-phone">전화 {{ ag.phone }}</a>
-                  <span v-if="ag.phone && ag.fax"> / </span>
-                  <span v-if="ag.fax">팩스 {{ ag.fax }}</span>
-                </p>
-                <p v-if="ag.area" class="adp-agency-area">관할구역 {{ ag.area }}</p>
-              </li>
-            </ul>
-            <p
-              v-if="nearbyView === 'pdf' && pdfNearbyDisplay.length === 0 && agencyItems.length === 0"
-              class="adp-empty"
-            >PDF 주변환경 정보 없음</p>
-
-            <template v-if="nearbyView === 'kakao'">
-              <p v-if="fetchingNearby" class="adp-sub-note">카카오 지도에서 조회 중…</p>
-              <p v-else-if="!nearbyEnv" class="adp-empty">카카오 지도 검색 결과를 불러오지 못했습니다. K 아이콘으로 다시 시도해 주세요.</p>
-              <table v-if="nearbyDisplay.length > 0" class="adp-table adp-kv-table">
-                <colgroup>
-                  <col style="width: 96px" />
-                  <col />
-                </colgroup>
-                <tbody>
-                  <tr v-for="g in nearbyDisplay" :key="g.label">
-                    <th>{{ g.label }}({{ g.total }})</th>
-                    <td class="adp-list-grid wrap2">
-                      <a
-                        v-for="(p, i) in g.items"
-                        :key="i"
-                        :href="naverMapUrl(p.name)"
-                        target="_blank"
-                        rel="noopener"
-                        class="adp-place-link"
-                      >{{ p.name }}({{ p.distance }})</a>
-                      <span v-if="g.items.length === 0" class="adp-na">-</span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-              <p v-else-if="!fetchingNearby" class="adp-empty">카카오 검색 결과 없음</p>
-            </template>
-          </div>
-        </div>
-            </template>
-          </div>
-        </section>
-
         <!-- 웹과 같은 차례 — 물건현황 다음 건축물정보(2026-12-12) -->
         <section class="adp-card">
           <header class="adp-card-head" @click="toggleSection('status')">
             <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="18" rx="2"/><path d="M9 2h6v4H9zM9 12h6M9 16h4"/></svg>물건현황</h2>
             <img :src="chevronDownIcon" :class="['adp-chev', { up: isCollapsed('status') }]" alt="" />
           </header>
-          <table v-if="!isCollapsed('status')" class="adp-table adp-kv-table">
+          <table v-if="!isCollapsed('status')" class="adp-table adp-kv-table adp-kv-full">
             <colgroup>
               <col style="width: 70px" />
               <col />
@@ -8105,7 +7889,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                 <button class="adp-subtab dark active" type="button">표제부</button>
                 <span v-if="bldView.fromReg" class="adp-subtab-note">빈 칸은 건축물대장</span>
               </div>
-              <table class="adp-table adp-kv-table">
+              <table class="adp-table adp-kv-table adp-kv-full">
                 <colgroup>
                   <col style="width: 70px" />
                   <col />
@@ -8132,7 +7916,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                 <button class="adp-subtab dark active" type="button">전유부</button>
               </div>
               <!-- 머릿말 칸 86 → 110 — 두 줄로 꺾이던 머릿말(층수(지하/지상) 등)에 글자 두 개쯤 자리를 더 준다(2026-11-09) -->
-              <table class="adp-table adp-kv-table">
+              <table class="adp-table adp-kv-table adp-kv-full">
                 <colgroup>
                   <col style="width: 110px" />
                   <col />
@@ -8168,7 +7952,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
             </template>
 
             <!-- 표제부도 전유부도 없을 때 — 가지고 있는 정보만 -->
-            <table v-if="!bldView.hasTitle && !bldView.hasUnit" class="adp-table adp-kv-table">
+            <table v-if="!bldView.hasTitle && !bldView.hasUnit" class="adp-table adp-kv-table adp-kv-full">
               <colgroup>
                 <col style="width: 70px" />
                 <col />
@@ -12554,6 +12338,8 @@ tr.tone-take { background: #fff5f5; }
 .adp-kv-table th, .adp-kv-table td { font-size: 11px; padding: 7px 6px; line-height: 1.3; }
 .adp-kv-table td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .adp-kv-table td.wrap { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.45; }
+/* 물건현황 · 건축물정보 — 웹처럼 줄을 바꿔 다 보이게(… 자르지 않음, 2026-12-12) */
+.adp-kv-full td { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.45; }
 .adp-list-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
 .adp-list-grid span { font-size: 12px; color: #111827; }
 .adp-list-grid.wrap2 span { white-space: normal; word-break: break-all; line-height: 1.4; }
