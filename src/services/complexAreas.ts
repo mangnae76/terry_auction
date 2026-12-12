@@ -3,6 +3,7 @@
 //  · 타입 글자(115A · 115B)나 평형 숫자로 묶지 않는다 — 건축물대장 · 공시가격엔 타입이 없어 붙이면 추정이 된다(2026-11-10 사용자 결정)
 //  · 받은 값은 우리 DB 단지 문서(aptComplexes — 단지 · 올해 하나)에 두고 모두가 같이 쓴다
 //  2026타경50132 안산파크푸르지오 — 1,129세대, 공급 83.18㎡ 122세대 · 83.21㎡ 1세대 …, 101동 2301호 83.18㎡
+import { dongCanon } from './dongName';
 import { cachedEntryOrStale, cacheKey } from './marketCache';
 import { fetchComplexSupplies, fetchUnitSupply, type ComplexUnitArea, type UnitArea } from './publicDataApi';
 import { aptComplexIdOf, fetchApartUnits, PRICE_YEAR, readAptComplex, writeAptComplex } from './vworldApi';
@@ -21,7 +22,7 @@ const unitSupply = async (bCode10: string, jibun: string, dong: string, ho: stri
   return got.value ?? null;
 };
 
-const dongKey = (v: string) => v.trim().replace(/동$/, '');
+const dongKey = (v: string) => dongCanon(v);   // 동 이름 한 규칙 — services/dongName
 const hoKey = (v: string) => v.replace(/\D/g, '');
 
 /** 공급면적이 같은 호실끼리 센다(소수 둘째 자리까지 같은 값만 한 무리) */

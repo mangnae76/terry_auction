@@ -3,6 +3,7 @@
 // 실거래가 예상 = 유사 매매 평당가 평균 × 선정물건 전용평. 중간값 · 최저 · 최고도 거래마다 선정물건 크기로 바꾼 값.
 // 같은 건물(경매지번) 거래는 반경 · 유사 조건과 상관없이 늘 넣는다.
 // 화면이 아니라 여기에 둔 까닭: 셈은 시험으로 지키고, 화면(SonpumPricePage)은 그리기만 한다.
+import { dongCanon } from './dongName';
 import type { CaseTradeRow } from './caseTradeAnalysis';
 import type { ApartUnit } from './vworldApi';
 import type { MarketPicks } from '../types/auction';
@@ -95,8 +96,8 @@ export const median = (a: number[]) => {
 };
 
 /** 공시가 · 호수 — 그 지번 호실 중 같은 층 · 같은 면적(±0.05㎡). 호수는 하나뿐일 때만, 공시가는 여럿이면 가운데 값 */
-/** 동 이름 맞추기 — '101동' · '101' 을 같게 */
-export const dongKey = (d?: string) => String(d ?? '').replace(/\s+/g, '').replace(/동$/, '');
+/** 동 이름 맞추기 — 한 규칙(services/dongName): '101동' · '101', '비동' · 'B동' · 'T.S센트리아 B동' 을 같게 */
+export const dongKey = (d?: string) => dongCanon(d);
 /** 같은 층 · 같은 전용(±0.05㎡) 호실 — 국토부가 동을 준 거래면 그 동 안에서만(2026-11-15 사용자 '동부터') */
 export const unitsAt = (units: ApartUnit[], areaM2: number, floor: number, dong?: string) => {
   const dk = dongKey(dong);

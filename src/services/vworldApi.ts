@@ -2,6 +2,7 @@
 //
 // 왜 프록시를 거치나 — api.vworld.kr 은 CORS 헤더를 주지 않아 브라우저에서 바로 못 부른다.
 // 인증키도 query 로 받기 때문에 그대로 쓰면 키가 화면에 노출된다. 둘 다 워커가 처리한다.
+import { dongCanon } from './dongName';
 import { apiPath } from './apiBase';
 import { cacheKey, readCache, writeCache } from './marketCache';
 import { browserCacheGet, browserCachePut } from './browserCache';
@@ -180,7 +181,7 @@ export const fetchApartHousingPrice = async (params: {
   const wantHo = String(params.ho ?? '').replace(/\D/g, '');
   const wantArea = params.areaM2 ?? 0;
   // '106동' · '가동' 둘 다 받는다 — 끝의 '동' 만 떼고 견준다
-  const dongKey = (v: unknown) => String(v ?? '').trim().replace(/동$/, '').trim();
+  const dongKey = (v: unknown) => dongCanon(v);   // '에이동'(법원 주소) · 'T.S센트리아 A동'(공시가) 같게 — services/dongName
   const wantDong = dongKey(params.dong);
   const sameArea = (r: PriceRow) => wantArea <= 0 || Math.abs(num(r.prvuseAr) - wantArea) < 0.05;
   const sameHo = (r: PriceRow) => !!wantHo && String(r.hoNm ?? '').replace(/\D/g, '') === wantHo;

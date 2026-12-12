@@ -436,7 +436,8 @@ const elevTx = (r: any) => { const v = E.value?.elevs?.[r.mine ? E.value?.lot : 
 const yearOf = (r: any): number => pickBuildYear((E.value?.bldYears as Record<string, number> | undefined)?.[String(r.jibun)], r.buildYear) || (r.mine ? Number(E.value?.me?.year) || 0 : 0);
 /** 선정물건 줄 이름 · 층호 — '선정물건' 글 대신 건물명(그랜드비스타) · '2층 201호'(2026-12-04 사용자) */
 const myName = computed(() => bldNameOf(String(E.value?.lot ?? ''), '') || '선정물건');
-const myFlHo = computed(() => { const f = Number(E.value?.me?.floor) || 0; const ho = String(E.value?.myHo ?? ''); return [f ? `${f}층` : '', ho && ho !== '-' ? ho : ''].filter(Boolean).join(' '); });
+const myFlHo = computed(() => { const f = Number(E.value?.me?.floor) || 0; const ho = String(E.value?.myHo ?? ''); const d = String(E.value?.myDong ?? ''); const dd = d && dongMulti(String(E.value?.lot ?? '')) ? `${d}동` : '';   // 동이 여럿인 건물이면 동도(TS센트리아 에이동 → 'A동 302호', 2026-12-13 동 이름 한 규칙)
+  return [f ? `${f}층` : '', [dd, ho && ho !== '-' ? ho : ''].filter(Boolean).join(' ')].filter(Boolean).join(' '); });
 const meLoc = computed(() => locRows.value.find((x) => x.r.mine) ?? null);
 const locPick = ref('');
 const pickLoc = (x: LocRow) => { const j = x.r.mine ? String(E.value?.lot ?? '') : x.r.jibun; locPick.value = x.r.mine ? 'mine' : x.r.jibun; detailJ.value = j; pickedJ.value = j; dTab.value = 'loc'; if (j) E.value?.focusJibun(j); };

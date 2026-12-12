@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { dongCanon } from '../services/dongName';
 import { clampAroundBase } from '../services/rangeClamp';
 import RangeInputBox from '../components/RangeInputBox.vue';
 import SimRangeBox from '../components/SimRangeBox.vue';
@@ -722,7 +723,7 @@ const shownCols = computed<Array<ColumnDef<PriceRow>>>(() => {
 });
 /** 선정물건 호 — 주소의 '402호' */
 /** 선정물건 동 — 주소의 '101동 23층2301호'에서 101(동 이름에 한글 읍면동은 뺀다) */
-const myDong = computed(() => { const m = String(props.auction?.address ?? '').match(/([0-9A-Za-z]+)동\s*(?:제?\d+층\s*)?\d{2,5}\s*호/); return m ? m[1] : ''; });
+const myDong = computed(() => { const m = String(props.auction?.address ?? '').match(/([0-9A-Za-z]+|에이치|에이|에프|비|씨|디|지)동\s*(?:제?\d+층\s*)?\d{2,5}\s*호/); return m ? dongCanon(m[1]) : ''; });   // '에이동' 도(동 이름 한 규칙)
 const myHo = computed(() => { const m = String(props.auction?.address ?? '').match(/(?:^|\s|층|동)(\d{2,5})\s*호/); return m ? `${m[1]}호` : '-'; });
 /** 앱 손품조사 탭이 띄운 웹 시세분석 — 지도만 뺀다(2026-11-12 사용자 '앱에서는 지도 기능만 없이') */
 const sonApp = inject<boolean>('sonApp', false);
@@ -1098,7 +1099,7 @@ const kTools = shallowRef<{ k: unknown; map: unknown } | null>(null);
 // ===== 단지형 빌라 — 한 지번에 동이 여럿이면 지도 점을 동마다(2026-11-30 사용자 확정) =====
 // 국토부 연립다세대 거래엔 동이 없어 호실 목록(같은 층 · 같은 전용)으로 정한다. 못 정하면 '동 모름' 점 하나로.
 // 동 자리는 브이월드 건물(동 이름)의 실제 건물 중심 — 찾은 동이 둘 이상일 때만 나눈다. 못 찾으면 지번 점 하나(둘레에 대충 찍지 않는다, 2026-11-30 사용자)
-const normDong = (d: unknown) => String(d ?? '').replace(/동$/, '').trim();
+const normDong = (d: unknown) => dongCanon(d);   // 동 이름 한 규칙 — '비동'(낙찰 주소) · 'T.S센트리아 B동'(호실 목록) 같게(services/dongName, 2026-12-13)
 const dongsMap = computed(() => { const m = new Map<string, string[]>(); for (const [j, us] of Object.entries(units.value)) m.set(j, [...new Set((us ?? []).map((u) => normDong(u.dong)).filter(Boolean))]); return m; });
 const dongsAt = (j: string) => dongsMap.value.get(j) ?? [];   // 지번마다 한 번만 센다 — 거래 줄마다 호실 목록을 훑어 느렸다(2026-11-30)
 /** 지번 → 동 → 건물 중심(받는 중이면 없음) */
@@ -1108,7 +1109,8 @@ const splitAt = (j: string) => mkV.value && dongsAt(j).length >= 2 && Object.key
 const dongOfRow = (r: PriceRow) => {
   const a = aucOn.value ? resaleOf.value.get(rowKey(r)) : undefined;
   const ad = a ? /(?:,|\s)([0-9A-Za-z가-힣]{1,3})동\s*\d*층?\s*\d+호/.exec(a.addr)?.[1] : '';
-  if (ad && dongSpots.value[r.jibun]?.[normDong(ad)]) return normDong(ad);
+  // 낙찰 주소의 동이 그 지번 동 목록(호실 목록)에 있으면 그 동 — 지도 동 자리를 못 찾아도 글에는 적는다(2026-12-13 TS센트리아 '비동 202호')
+  if (ad && (dongSpots.value[r.jibun]?.[normDong(ad)] || dongsAt(r.jibun).includes(normDong(ad)))) return normDong(ad);
   return normDong(unitOfRow(r).dong);
 };
 /** 동을 못 정한 거래의 후보 동(같은 층 · 같은 전용 호실이 있는 동들) */
