@@ -3055,6 +3055,14 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 .app-page[data-k="more"] :is(.bil-plans, .bil-card.sum, .bil-fine) { border-radius: 10px !important; }
 .app-page[data-k="more"] .bil-plans { padding: 16px 20px !important; }
 .app-page[data-k="more"] .bil-card.sum { padding: 4px 20px !important; }
+/* 결제하고 돌아왔을 때 결과 상자(2026-12-12 토스) — 흰 카드 규칙 위에 옅은 색만 얹는다(어두운 화면도 바탕 섞어서) */
+.app-page[data-k="more"] .bil-card.result { padding: 14px 48px 14px 20px !important; gap: 4px; }
+.app-page[data-k="more"] .bil-card.result strong { font-size: 16px !important; }
+.app-page[data-k="more"] .bil-card.result span { font-size: 14px !important; color: var(--text-2); }
+.app-page[data-k="more"] .bil-card.result.done { border-color: color-mix(in srgb, #1f9254 45%, var(--card-line)) !important; background: color-mix(in srgb, #1f9254 7%, var(--surface)) !important; }
+.app-page[data-k="more"] .bil-card.result.waiting { border-color: color-mix(in srgb, #2b6df3 45%, var(--card-line)) !important; background: color-mix(in srgb, #2b6df3 7%, var(--surface)) !important; }
+.app-page[data-k="more"] .bil-card.result.failed { border-color: color-mix(in srgb, #e0574a 45%, var(--card-line)) !important; background: color-mix(in srgb, #e0574a 7%, var(--surface)) !important; }
+.app-page[data-k="more"] .bil-result-x { top: 10px !important; right: 14px !important; }
 .app-page[data-k="more"] .bil-fine { padding: 14px 20px !important; }
 
 #appPageView .content { padding-top: 0; }
