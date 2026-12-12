@@ -338,6 +338,13 @@ const dmBot = computed(() => {
     { id: 'clear' as DmId, k: '매물 소화기간', plain: '다 팔리는 기간', v: v.clearMonths > 0 ? `${dec1(v.clearMonths)}개월` : '-', line: demandPassText('clear', apt).replace(' 적합', ''), c: col(G.clear), tip: tipText(demandTip('clear', scope, apt) as Array<[string, string]>) },
   ];
 });
+/** 거래 회전율 ↔ 총 매물수 자리 바꿈(2026-12-13 사용자, 앱 매매수요와 같게) — 윗줄 거래량 · 총 세대수 · 거래 회전율, 아랫줄 총 매물수 · 매물율 · 소화율 · 소화기간 */
+type DmCell = { id: DmId; k: string; v?: string; u?: string; pre?: string; line?: string; c?: string; input?: boolean };
+const dmCellRows = computed<DmCell[][]>(() => {
+  const all = [...dmTop.value, ...dmBot.value] as DmCell[];
+  const by = (ids: DmId[]) => ids.map((id) => all.find((c) => c.id === id)).filter((c): c is DmCell => !!c);
+  return [by(['deal', 'units', 'turn']), by(['listings', 'burden', 'absorb', 'clear'])];
+});
 const aucBox = computed(() => { const d = D.value; if (!d || !isOps.value || !d.aucShareOn) return null; const c = d.aucCell as { all?: number; inPeriod?: number; before?: number; sold?: number; hold?: number; deals?: number; months?: number; pct?: number }; if (!c || !c.all) return null;
   const n = (x?: number) => (x ?? 0).toLocaleString('ko-KR'); return { all: n(c.all), inPeriod: n(c.inPeriod), before: n(c.before), per: per.value, sold: n(c.sold), hold: n(c.hold), deals: n(c.deals), pct: (c.pct ?? -1) >= 0 ? `${(c.pct ?? 0).toFixed(1)}%` : '-', mo: c.months ? c.months.toFixed(1) : '' }; });
 /** 웹 수급 칸 말풍선(InfoTip 줄) — 칸 id 로 */
@@ -561,6 +568,18 @@ watch([step, () => detEngine.value?.unitBasePick, () => Number(detEngine.value?.
 
 // ===== ⑤ 호가 — 시안 그대로: 묶음(경매빌라 · 유사빌라) × 줄(호가 · 평단 · 면적 · 주소 P N · 실거래 · 비고). 저장 칸은 손품조사와 같다(mkt.c.*) =====
 /** '1억 6,500만' · '16500' · '165,000,000' → 원 */
+/** 적는 칸 값 — 커서가 있는 칸은 화면을 다시 그려도 덮지 않는다(2026-12-13 사용자 '호가 · 비고 입력이 다 사라진다').
+ *  :value 로 묶으면 Vue 가 다시 그릴 때마다 칸 값을 묶인 값으로 되돌려, 칸을 떠나기 전(@change 전)에 친 글자가
+ *  다른 칸 저장 → 서버에서 물건이 다시 내려와 다시 그릴 때 사라졌다. 칸을 떠나면 저장된 값으로 맞춘다 */
+type KeepEl = HTMLInputElement & { __kv?: string };
+const vKeep = {
+  mounted: (el: KeepEl, b: { value: unknown }) => {
+    el.__kv = String(b.value ?? ''); el.value = el.__kv;
+    // 칸을 떠나면 저장된(다듬어진) 값으로 — '15000' → '1억 5,000만'
+    el.addEventListener('blur', () => { window.setTimeout(() => { if (document.activeElement !== el && el.__kv != null && el.value !== el.__kv) el.value = el.__kv; }, 0); });
+  },
+  updated: (el: KeepEl, b: { value: unknown }) => { el.__kv = String(b.value ?? ''); if (document.activeElement !== el && el.value !== el.__kv) el.value = el.__kv; },
+};
 const wonOf = (t: string) => { const x = String(t || '').replace(/[,\s원]/g, ''); if (!x) return 0; const e = x.match(/^([\d.]+)억(.*)$/); if (e) return Math.round((parseFloat(e[1]) * 1e4 + (parseFloat(e[2].replace('만', '')) || 0)) * 1e4); const n = parseFloat(x.replace('만', '')); if (!n) return 0; return /만$/.test(x) || n < 1e5 ? Math.round(n * 1e4) : Math.round(n); };
 const askGroups = computed(() => {
   const X = detEngine.value; if (!X) return [];
@@ -990,17 +1009,12 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           <p v-if="!D" class="smp-msg">수급 자료를 불러오는 중입니다…</p>
           <template v-else>
             <!-- 네 칸씩 두 줄(2026-12-04 사용자 '다시 4개로 두 줄') — 위: 거래량 · 총 세대수 · 총 매물수 · 경매비중(운영), 아래: 회전율 · 매물율 · 소화율 · 소화기간 -->
-            <div class="smp-dm" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
-              <div v-for="c in dmTop" :key="c.id" :class="['smp-dmc', { 'smp-lit': lit(c.id) }]" @mouseenter="dmLit = c.id" @mouseleave="dmLit = ''">
+            <!-- 윗줄 거래량 · 총 세대수 · 거래 회전율, 아랫줄 총 매물수 · 매물율 · 소화율 · 소화기간(2026-12-13 사용자 — 회전율 ↔ 매물수 자리 바꿈, 앱과 같게) -->
+            <div v-for="(row, ri) in dmCellRows" :key="ri" class="smp-dm" :style="{ gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))` }">
+              <div v-for="c in row" :key="c.id" :class="['smp-dmc', { 'smp-lit': lit(c.id) }]" @mouseenter="dmLit = c.id" @mouseleave="dmLit = ''">
                 <span class="smp-dmh"><InfoTip float :rows="dmTipOf(c.id)" under="box" align="start">{{ c.k }}</InfoTip></span>
-                <template v-if="c.input"><span class="smp-dmrow"><input type="text" inputmode="numeric" :value="dmListings" placeholder="입력" aria-label="총 매물수" class="smp-dmin" @change="setListings"><button type="button" class="smp-ab smp-n smp-nv2" title="네이버 부동산 매물" aria-label="네이버 부동산 매물" @click="goNaverDong">N</button></span><span class="smp-dml" aria-hidden="true">&nbsp;</span></template><!-- 입력칸 오른쪽에 N, 아래는 빈 줄 — 옆 칸 숫자와 같은 가로줄(2026-12-06 사용자) -->
-                <template v-else><b><small v-if="c.pre" class="smp-dmpre">{{ c.pre }}</small>{{ c.v }}<small>{{ c.u }}</small></b><span class="smp-dml">{{ c.line }}</span></template>
-              </div>
-              <!-- 위 경매비중 칸은 빼고 아래 '경매 비중' 상자로 정리(2026-12-06 사용자) -->
-            </div>
-            <div class="smp-dm" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
-              <div v-for="c in dmBot" :key="c.id" :class="['smp-dmc', { 'smp-lit': lit(c.id) }]" @mouseenter="dmLit = c.id" @mouseleave="dmLit = ''">
-                <span class="smp-dmh"><InfoTip float :rows="dmTipOf(c.id)" under="box" align="start">{{ c.k }}</InfoTip></span><b :style="{ color: c.c }">{{ c.v }}</b><span class="smp-dml">{{ c.line }}</span>
+                <template v-if="c.input"><span class="smp-dmrow"><input type="text" inputmode="numeric" v-keep="dmListings" placeholder="입력" aria-label="총 매물수" class="smp-dmin" @change="setListings"><button type="button" class="smp-ab smp-n smp-nv2" title="네이버 부동산 매물" aria-label="네이버 부동산 매물" @click="goNaverDong">N</button></span><span class="smp-dml" aria-hidden="true">&nbsp;</span></template>
+                <template v-else><b :style="c.c ? { color: c.c } : undefined"><small v-if="c.pre" class="smp-dmpre">{{ c.pre }}</small>{{ c.v }}<small v-if="c.u">{{ c.u }}</small></b><span class="smp-dml">{{ c.line }}</span></template>
               </div>
             </div>
             <div v-if="dmOp" class="smp-op"><b class="smp-opt">{{ dmOp.title }}</b><span>{{ dmOp.line }}</span></div>
@@ -1030,7 +1044,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
                     <span v-if="r.auto" class="smp-adj-auto"><b>{{ r.autoTx }}</b><small v-if="!r.noAutoTag">자동</small></span>
                     <span v-for="(g, gi) in r.groups" :key="gi" class="smp-adj-opts"><button v-for="o in g.opts" :key="o.t" type="button" :style="chipStyle(o.on)" @click="o.pick">{{ o.t }}</button></span>
                   </span>
-                  <span class="smp-adj-r"><input type="text" :value="r.rateVal" :placeholder="r.rateDef" :aria-label="`${r.label} ${r.money ? '수리 금액' : '비율'}`" :class="{ 'smp-money': r.money }" @input="r.setRate"><small v-if="r.money">만</small><button v-if="!r.money" type="button" title="기본값으로" class="smp-rs" @click="r.resetRate">↺</button></span>
+                  <span class="smp-adj-r"><input type="text" v-keep="r.rateVal" :placeholder="r.rateDef" :aria-label="`${r.label} ${r.money ? '수리 금액' : '비율'}`" :class="{ 'smp-money': r.money }" @input="r.setRate"><small v-if="r.money">만</small><button v-if="!r.money" type="button" title="기본값으로" class="smp-rs" @click="r.resetRate">↺</button></span>
                   <span class="smp-adj-x">
                     <small v-if="r.locked" class="smp-lock">시세분석 조건으로 맞춤 · 0%</small>
                     <b v-else-if="r.money" class="smp-blue">{{ r.moneyTxt }}</b>
@@ -1051,14 +1065,14 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           <div v-for="g in askGroups" :key="g.label" class="smp-ask-g">
             <div class="smp-ask-h"><span class="smp-ref">참고</span><b>{{ g.label }}</b><span class="smp-rowctl"><button type="button" :disabled="!g.canMinus" @click="g.minus">−</button><button type="button" :disabled="!g.canPlus" @click="g.plus">＋</button></span></div>
             <div v-for="r in g.rows" :key="r.i" class="smp-ask-r">
-              <label class="smp-ask-a"><span>호가</span><input type="text" :value="r.ask" placeholder="입력" aria-label="매매호가(저가)" @change="r.setAsk"></label>
+              <label class="smp-ask-a"><span>호가</span><input type="text" v-keep="r.ask" placeholder="입력" aria-label="매매호가(저가)" @change="r.setAsk"></label>
               <span class="smp-ask-p"><small>전용단가</small> {{ r.unit }}</span>
-              <label class="smp-ask-m"><input type="text" :value="r.area" placeholder="입력" aria-label="전용면적" @change="r.setArea"><span>{{ areaUnit === 'py' ? '평' : '㎡' }}</span></label>
+              <label class="smp-ask-m"><input type="text" v-keep="r.area" placeholder="입력" aria-label="전용면적" @change="r.setArea"><span>{{ areaUnit === 'py' ? '평' : '㎡' }}</span></label>
               <!-- 첫 줄 끝 — 지도 단추 둘 · 이 줄 지우기(2026-12-10 사용자) -->
               <span class="smp-ask-b"><button type="button" class="smp-ab smp-p" title="부동산플래닛" @click="r.goP">P</button><button type="button" class="smp-ab smp-n" title="네이버 부동산" @click="r.goN">N</button><button type="button" class="smp-ask-x" aria-label="이 줄 지우기" title="이 줄 지우기" @click="r.del">−</button></span>
-              <span class="smp-ask-d"><!-- 경매빌라 이름 글은 뺐다(2026-12-06 사용자) --><input type="text" :value="r.addr" :placeholder="g.sim ? '주소 입력' : '동 · 층 · 호 입력'" aria-label="주소" @change="r.setAddr"></span>
+              <span class="smp-ask-d"><!-- 경매빌라 이름 글은 뺐다(2026-12-06 사용자) --><input type="text" v-keep="r.addr" :placeholder="g.sim ? '주소 입력' : '동 · 층 · 호 입력'" aria-label="주소" @change="r.setAddr"></span>
               <!-- 실거래 칩 · 내용은 뺐다 — 지도 박스를 누르면 상세에서 본다(2026-12-06 사용자) -->
-              <input type="text" class="smp-ask-e" :value="r.note" placeholder="비고 입력" aria-label="비고" @change="r.setNote">
+              <input type="text" class="smp-ask-e" v-keep="r.note" placeholder="비고 입력" aria-label="비고" @change="r.setNote">
             </div>
           </div>
           <div v-if="agency" class="smp-call">
@@ -1079,8 +1093,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
               <span v-else class="smp-ccn">{{ r.none }}</span>
             </template>
             <span class="smp-ccm" /><b class="smp-ccm">평균</b><b class="smp-ccm smp-ccv"><span>{{ concMean.v }}</span></b><span class="smp-ccm smp-ccp"><span>{{ concMean.p }}</span></span>
-            <span class="smp-ccq" /><b class="smp-ccq smp-red">급매가</b><span class="smp-ccq smp-ccv"><input type="text" :value="quickWon ? won(quickWon) : ''" placeholder="급매가 입력" aria-label="급매가" @change="setQuick"></span><span class="smp-ccq smp-ccp"><span>{{ quickWon && myPy ? man(quickWon / myPy) : '-' }}</span></span>
-            <span class="smp-ccnote"><b>비고</b><input type="text" :value="concNote" placeholder="비고 입력" aria-label="비고" @change="setConcNote"></span>
+            <span class="smp-ccq" /><b class="smp-ccq smp-red">급매가</b><span class="smp-ccq smp-ccv"><input type="text" v-keep="quickWon ? won(quickWon) : ''" placeholder="급매가 입력" aria-label="급매가" @change="setQuick"></span><span class="smp-ccq smp-ccp"><span>{{ quickWon && myPy ? man(quickWon / myPy) : '-' }}</span></span>
+            <span class="smp-ccnote"><b>비고</b><input type="text" v-keep="concNote" placeholder="비고 입력" aria-label="비고" @change="setConcNote"></span>
           </div>
           <div v-if="concAuc" class="smp-ccauc"><span class="smp-evk smp-redk">경매결과</span><span>{{ concAuc }}</span></div>
         </section>
