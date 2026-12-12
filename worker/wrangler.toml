@@ -20,3 +20,7 @@ SUPABASE_URL = "https://weaqixyhfwmcqkrvmlbj.supabase.co"
 [[kv_namespaces]]
 binding = "TRADE_CACHE"
 id = "78c5a06dfae74e1491a4871479706ea4"
+
+# 매일 아침 9시(KST) = 00:00 UTC — 이용권 만료 푸시(src/push.ts runDailyPush, 2026-12-12)
+[triggers]
+crons = ["0 0 * * *"]

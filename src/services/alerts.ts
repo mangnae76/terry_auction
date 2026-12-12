@@ -23,7 +23,8 @@ export type AlertKey =
   | 'bidding'
   | 'fieldTrip'
   | 'postWinCheck'
-  | 'taxCalendar';
+  | 'taxCalendar'
+  | 'planExpiry';
 
 export type AlertTone = 'red' | 'orange' | 'blue' | 'gray';
 
@@ -79,6 +80,11 @@ const ALL_ALERT_DEFS: AlertDef[] = [
     key: 'acqTax', group: '놓치면 손해', on: true,
     name: '취득세 신고·납부',
     desc: '잔금 납부일부터 60일 안에 신고해야 한다. 기한 30일·7일 전에 알린다.',
+  },
+  {
+    key: 'planExpiry', group: '놓치면 손해', on: true,
+    name: '이용권 만료',
+    desc: '이용기간이 끝나기 7일 · 1일 전에 알린다. 이어서 결제하면 남은 기간 뒤로 붙는다.',
   },
   {
     key: 'photoQuota', group: '놓치면 손해', on: true, later: true,
@@ -180,6 +186,8 @@ export interface AlertInput {
   photoBytes: number;
   photoBudget: number;
   prefs?: Record<string, boolean>;
+  /** 이용권 끝나는 때(결제 entitlements.paid_until) — 없으면 이용권 알림을 만들지 않는다 */
+  paidUntil?: string | null;
   /** 시험할 때 날짜를 바꿔 넣는다 */
   today?: Date;
 }
@@ -419,6 +427,20 @@ export const buildAlerts = (input: AlertInput): AlertItem[] => {
         id: c.id, key: 'taxCalendar', title: c.title, body: c.body,
         dday: d, when: c.when, tone: d <= 7 ? 'orange' : 'blue',
         to: { path: '/tax' },
+      });
+    }
+  }
+
+  // 이용권 만료 — 7일 안으로 들어오면(서버 푸시는 7일 · 1일 전 두 번)
+  if (input.paidUntil) {
+    const end = new Date(input.paidUntil);
+    const d = daysTo(today, startOfDay(end));
+    if (d >= 0 && d <= 7) {
+      push('planExpiry', {
+        id: 'plan.expiry', title: d === 0 ? '이용권 오늘 끝남' : `이용권 만료 ${d}일 전`,
+        body: '결제하기에서 이어서 결제하면 남은 기간 뒤로 붙는다.',
+        dday: d, when: `${end.getFullYear()}.${p2(end.getMonth() + 1)}.${p2(end.getDate())}`,
+        tone: d <= 1 ? 'red' : 'orange', to: { path: '/billing' },
       });
     }
   }

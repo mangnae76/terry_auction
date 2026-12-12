@@ -1,6 +1,6 @@
 import { handleSocialLogin } from './socialLogin';
 import { handleBilling } from './billing';
-import { handlePush } from './push';
+import { handlePush, runDailyPush } from './push';
 
 export interface Env {
   KAKAO_REST_API_KEY?: string;
@@ -302,6 +302,11 @@ const handleProxy = async (request: Request, env: Env, route: Route, ctx?: Execu
 };
 
 export default {
+  /** 매일 아침 9시(KST, wrangler.toml crons) — 이용권 만료 알림(2026-12-12) */
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    if (!env.FIREBASE_SERVICE_ACCOUNT_JSON || !env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return;
+    ctx.waitUntil(runDailyPush(env).then((r) => console.log('daily push', JSON.stringify(r))).catch((e) => console.log('daily push 실패', String(e))));
+  },
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const origin = request.headers.get('origin') ?? '*';
     const cors = corsHeaders(origin, env);

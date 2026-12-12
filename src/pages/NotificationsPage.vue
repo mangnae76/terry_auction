@@ -11,6 +11,7 @@ import { useInteriorStore } from '../stores/interiorStore';
 import { PHOTO_BUDGET_BYTES, readUsageBytes } from '../services/sitePhotoRepository';
 import { loadUserPrefs, saveUserPrefs } from '../services/userPrefsRepository';
 import { refreshAlertBadge } from '../services/alertBadge';
+import { loadPaidUntil } from '../services/tossPay';
 import { disablePush, enablePush, pushState, refreshPushToken, sendTestPush, type PushState } from '../services/pushNotify';
 import {
   ALERT_DEFS,
@@ -36,6 +37,7 @@ const OPT_GO: Partial<Record<AlertKey, { path: string; query?: Record<string, st
   fieldTrip: { path: '/field-trip' },
   postWinCheck: { path: '/post-win', query: { tab: 'win' } },
   taxCalendar: { path: '/finance', query: { tab: 'tax' } },
+  planExpiry: { path: '/billing' },
 };
 const goOpt = (k: AlertKey) => { const to = OPT_GO[k]; if (webEmbed && to) void router.push(to); };
 /** 웹 설명 — 잔금은 놓쳐도 바로 보증금을 잃지 않는다(지연이자 연 12% · 재매각기일 3일 전까지). 앱 글은 그대로 */
@@ -79,12 +81,14 @@ const readPhotos = async (uid: string) => {
   photoBytes.value = uid ? await readUsageBytes(uid) : 0;
 };
 
+const paidUntil = ref<string | null>(null);
 const alerts = computed<AlertItem[]>(() => buildAlerts({
   auctions: store.auctions,
   interior: interior.rows,
   photoBytes: photoBytes.value,
   photoBudget: PHOTO_BUDGET_BYTES,
   prefs: prefs.value,
+  paidUntil: paidUntil.value,
 }));
 
 /** 끈 알림 때문에 안 보이는 줄이 몇 개인지 — 껐다는 사실을 알려 준다 */
@@ -95,6 +99,7 @@ const hiddenCount = computed(() => {
     photoBytes: photoBytes.value,
     photoBudget: PHOTO_BUDGET_BYTES,
     prefs: defaultAlertPrefs(),
+    paidUntil: paidUntil.value,
   });
   return Math.max(0, all.length - alerts.value.length);
 });
@@ -142,6 +147,7 @@ onMounted(() => {
   void loadPrefs(auth.uid);
   void readPhotos(auth.uid);
   void refreshPushToken();
+  loadPaidUntil().then((v) => { paidUntil.value = v; }).catch(() => { /* 그만 */ });
 });
 watch(() => auth.uid, (uid) => {
   void loadPrefs(uid);
@@ -242,7 +248,7 @@ watch(() => auth.uid, (uid) => {
       </section>
 
       <p class="alr-foot">
-        푸시알림은 지금 시험알림만 온다. 아래 알림을 매일 아침 보내는 것은 준비 중이다.
+        푸시알림은 지금 이용권 만료만 매일 아침 9시에 온다. 나머지 알림은 준비 중이다.
         잔금 납부 기한은 낙찰일로부터 45일로 계산한다 — 법원 통지서의 기한이 다르면 그쪽을 따르자.
       </p>
     </div>

@@ -113,8 +113,52 @@ export const handlePush = async (request: Request, env: PushEnv, cors: Record<st
       const n = await sendToUid(env, uid, { title: '마이턴옥션 시험 알림', body: '이 기기로 알림이 잘 옵니다.', link: `${SITE}/web#/more/mypage`, tag: 'test' });
       return json(cors, { ok: true, sent: n });
     }
+    if (path === '/api-push-daily-test') {   // 내 이용권으로 아침 알림을 지금 한 번(날짜 상관없이) — 시험용, 나에게만
+      if (!env.FIREBASE_SERVICE_ACCOUNT_JSON) return json(cors, { error: '서버에 서비스 계정 키가 아직 없습니다' }, 500);
+      return json(cors, { ok: true, ...(await runDailyPush(env, uid, true)) });
+    }
     return json(cors, { error: 'not found' }, 404);
   } catch (e) {
     return json(cors, { error: String((e as Error).message ?? e).slice(0, 200) }, 500);
   }
+};
+
+// ---------------------------------------------------------------- 매일 아침 9시(KST) — 이용권 만료 7일 · 1일 전(2026-12-12, 2단계)
+const KST = 9 * 3600_000;
+const kstDay = (t: number) => Math.floor((t + KST) / 86_400_000);
+/** 알림설정에서 끈 사람은 보내지 않는다 — Firestore userPrefs/{uid}.alertPrefs.planExpiry(없으면 켬) */
+const planExpiryOn = async (env: PushEnv, uid: string): Promise<boolean> => {
+  try {
+    const tok = await googleToken(env);
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${FB_PROJECT}/databases/(default)/documents/userPrefs/${encodeURIComponent(uid)}?mask.fieldPaths=alertPrefs`, { headers: { Authorization: `Bearer ${tok}` } });
+    if (!r.ok) return true;
+    const j = (await r.json()) as { fields?: { alertPrefs?: { mapValue?: { fields?: Record<string, { booleanValue?: boolean }> } } } };
+    return j.fields?.alertPrefs?.mapValue?.fields?.planExpiry?.booleanValue !== false;
+  } catch { return true; }
+};
+/** 보낼 사람 고르기 · 보내기. onlyUid 를 주면 그 사람만(시험), force 면 날짜와 상관없이 보낸다 */
+export const runDailyPush = async (env: PushEnv, onlyUid?: string, force = false): Promise<{ checked: number; sent: number; who: string[] }> => {
+  const now = Date.now();
+  const until = new Date(now + 8 * 86_400_000).toISOString();
+  const q = onlyUid
+    ? `entitlements?uid=eq.${encodeURIComponent(onlyUid)}&select=uid,paid_until`
+    : `entitlements?paid_until=gte.${encodeURIComponent(new Date(now).toISOString())}&paid_until=lt.${encodeURIComponent(until)}&select=uid,paid_until`;
+  const rows = (await sb(env, q)) as { uid: string; paid_until: string | null }[];
+  let sent = 0; const who: string[] = [];
+  for (const r of rows) {
+    if (!r.paid_until) continue;
+    const end = new Date(r.paid_until).getTime();
+    const d = kstDay(end) - kstDay(now);
+    if (!force && d !== 7 && d !== 1) continue;
+    if (!(await planExpiryOn(env, r.uid))) continue;
+    const e = new Date(end + KST);
+    const ymd = `${e.getUTCFullYear()}.${String(e.getUTCMonth() + 1).padStart(2, '0')}.${String(e.getUTCDate()).padStart(2, '0')}`;
+    const n = await sendToUid(env, r.uid, {
+      title: d <= 1 ? '이용권이 내일 끝납니다' : `이용권 만료 ${d}일 전`,
+      body: `${ymd}까지 · 이어서 결제하면 남은 기간 뒤로 붙습니다.`,
+      link: `${SITE}/web#/more/billing`, tag: 'plan-expiry',
+    });
+    sent += n; if (n) who.push(r.uid.slice(0, 6));
+  }
+  return { checked: rows.length, sent, who };
 };
