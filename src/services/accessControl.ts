@@ -11,12 +11,9 @@ export const ALLOWED_EMAILS = [
   'hansun440@gmail.com',
 ];
 
-/** 운영자 — 기본 2계정은 코드 · 규칙에 박아 둔다(모두 빼서 아무도 못 들어가는 일을 막으려고, 운영 화면에서 못 뺀다).
- *  나머지는 DB adminConfig/main.admins(운영 › 접근 권한 관리에서 더하고 뺀다, services/adminConfigRepository).
- *  firestore.rules 의 isAdmin() 도 같은 셈이다 */
-export const BASE_ADMIN_EMAILS = ['mangnae760723@gmail.com', 'dark_0417@nate.com'];
-/** DB 문서가 생기기 전 운영자(2026-11-02 추가) — 처음 저장할 때 DB 목록으로 옮긴다. 규칙도 문서가 없을 때만 인정한다 */
-export const LEGACY_ADMIN_EMAILS = ['hansun440@gmail.com'];
+/** 운영자 목록은 adminEmails.ts 한 곳(중계 서버도 읽는다). 나머지는 DB adminConfig/main.admins(services/adminConfigRepository) */
+import { BASE_ADMIN_EMAILS, LEGACY_ADMIN_EMAILS } from './adminEmails';
+export { BASE_ADMIN_EMAILS, LEGACY_ADMIN_EMAILS };
 /** DB 에서 받은 운영자 — null 이면 아직 문서가 없다(예전 목록으로 본다) */
 const extraAdmins = ref<string[] | null>(null);
 export const setExtraAdmins = (list: string[] | null) => {

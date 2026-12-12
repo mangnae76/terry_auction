@@ -6,7 +6,8 @@ const webEmbed = injectWeb('webEmbed', false);   // 웹에서는 안내 둘째 �
 // 결제는 토스페이먼츠 결제위젯(2026-12-12, docs/결제-토스.md) — 결제수단 · 약관은 위젯이 그 자리에 그리고,
 // 금액 · 승인은 서버가 한다(src/services/tossPay.ts). 예전 '카드 · 가상계좌' 단추는 위젯의 결제수단으로 바뀌었다.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { clearPayReturn, confirmPayment, loadPaidUntil, mountPayWidget, readPayReturn, type ConfirmResult, type PayWidget } from '../services/tossPay';
+import { Capacitor } from '@capacitor/core';
+import { bankName, clearPayReturn, confirmPayment, loadPaidUntil, mountPayWidget, readPayReturn, type ConfirmResult, type PayWidget } from '../services/tossPay';
 import AppToast from './AppToast.vue';
 import {
   MAX_OFF as maxOff,
@@ -52,10 +53,6 @@ const paying = ref(false);
 const paidUntil = ref<string | null>(null);
 const result = ref<(ConfirmResult & { fail?: string }) | null>(null);
 const ymd = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\s/g, '').replace(/\.$/, '') : '');
-/** 토스 은행 코드 → 이름(가상계좌 안내용, 흔한 곳만) */
-const BANK: Record<string, string> = { '39': '경남', '34': '광주', '12': '단위농협', '32': '부산', '45': '새마을', '88': '신한', '48': '신협', '20': '우리', '71': '우체국', '50': '저축은행', '37': '전북', '35': '제주', '90': '카카오뱅크', '89': '케이뱅크', '92': '토스뱅크', '81': '하나', '03': '기업', '06': '국민', '31': '대구', '02': '산업', '11': '농협', '23': 'SC제일', '07': '수협' };
-const bankName = (c?: string) => (c ? BANK[c] ?? c : '');
-
 const handleReturn = async () => {
   const r = readPayReturn();
   if (!r) return;
@@ -72,7 +69,16 @@ const handleReturn = async () => {
   }
 };
 
+/** 휴대폰 앱 — 앱 안에서는 결제를 받지 않고(스토어 규정) 웹 결제하기를 브라우저로 연다(2026-12-12) */
+const inApp = Capacitor.isNativePlatform();
+const WEB_BILLING = 'https://terryauction-6b374.web.app/web#/more/billing';
+const openWebBilling = async () => {
+  const { Browser } = await import('@capacitor/browser');
+  await Browser.open({ url: WEB_BILLING });
+};
+
 onMounted(async () => {
+  if (inApp) { widgetState.value = 'ready'; loadPaidUntil().then((v) => { if (v) paidUntil.value = v; }).catch(() => { /* 그만 */ }); return; }
   await handleReturn();
   loadPaidUntil().then((v) => { if (v) paidUntil.value = v; }).catch(() => { /* 그만 */ });
   try {
@@ -87,6 +93,7 @@ onBeforeUnmount(() => { widget?.destroy(); widget = null; });
 watch(total, (v) => { widget?.setAmount(v).catch(() => { /* 그만 */ }); });
 
 const submit = async () => {
+  if (inApp) { await openWebBilling(); return; }
   if (!widget || widgetState.value !== 'ready') { toast(widgetErr.value || '결제창을 준비하고 있습니다.'); return; }
   if (paying.value) return;
   paying.value = true;
@@ -179,7 +186,8 @@ const submit = async () => {
         </section>
 
         <!-- 결제수단 · 약관 — 토스 결제위젯이 그린다 -->
-        <section class="bil-card toss">
+        <section v-if="inApp" class="bil-card toss"><p class="bil-toss-msg">결제는 웹에서 합니다. 아래 단추를 누르면 브라우저로 열립니다.</p></section>
+        <section v-else class="bil-card toss">
           <div :id="methodsId" />
           <div :id="agreeId" />
           <p v-if="widgetState === 'loading'" class="bil-toss-msg">결제수단 불러오는 중</p>
@@ -191,7 +199,7 @@ const submit = async () => {
           카드매출전표로 증빙하시면 됩니다. (결제 후 마이페이지 → 결제관리 → 결제내역 → 해당 전표 확인)
         </p>
   
-        <button type="button" class="bil-submit" :disabled="paying" @click="submit">{{ paying ? '결제창 여는 중' : '신청및결제하기' }}</button>
+        <button type="button" class="bil-submit" :disabled="paying" @click="submit">{{ inApp ? '웹에서결제하기' : paying ? '결제창 여는 중' : '신청및결제하기' }}</button>
       </div>
     <AppToast :visible="!!toastText" :text="toastText" tone="info" />
   </div>

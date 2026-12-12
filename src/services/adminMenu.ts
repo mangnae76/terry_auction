@@ -68,8 +68,8 @@ export const OPS_MENU: OpsGroup[] = [
   {
     title: '결제 · 알림',
     items: [
-      { key: 'payments', label: '결제 내역 조회', desc: '누가 언제 얼마 냈는지', need: 'PG 연동' },
-      { key: 'refunds', label: '환불 처리', desc: '취소와 부분 환불', need: 'PG 연동' },
+      { key: 'payments', label: '결제 내역 조회', desc: '누가 언제 얼마 냈는지', ready: true },
+      { key: 'refunds', label: '환불 처리', desc: '취소와 부분 환불 — 약관 제13조대로 금액을 채워 준다', ready: true },
       { key: 'push', label: '푸시 발송', desc: '알림 보내기·예약 발송·이력', need: 'FCM' },
     ],
   },

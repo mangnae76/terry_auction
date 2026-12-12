@@ -23,7 +23,7 @@ interface PayRow {
 const rows = ref<PayRow[]>([]);
 const receipts = ref<Record<number, string | null>>({});
 const ymd = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\s/g, '').replace(/\.$/, '') : '–');
-const WAY: Record<string, string> = { done: '', waiting: '입금대기', canceled: '취소' };
+const WAY: Record<string, string> = { done: '', waiting: '입금대기', partial: '부분환불', canceled: '환불' };
 const load = async () => {
   const list: PayRecord[] = await loadMyPayments().catch(() => []);
   const now = Date.now();
@@ -40,7 +40,7 @@ const load = async () => {
       restDays: rest,
       way: p.status === 'done' ? (p.method ?? '–') : WAY[p.status] ?? p.status,
       listPrice: p.amount,
-      paid: p.status === 'canceled' ? 0 : p.amount,
+      paid: p.status === 'canceled' || p.status === 'waiting' ? 0 : p.amount - (p.refunded ?? 0),
     };
   });
 };

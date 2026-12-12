@@ -11,6 +11,7 @@ import AdminSiteConfigBox from '../components/AdminSiteConfigBox.vue';
 import AdminAccessBox from '../components/AdminAccessBox.vue';
 import AdminMembersBox from '../components/AdminMembersBox.vue';
 import AdminLeaveBox from '../components/AdminLeaveBox.vue';
+import AdminPaymentsBox from '../components/AdminPaymentsBox.vue';
 import AdminFaqBox from '../components/AdminFaqBox.vue';
 import AdminLegalBox from '../components/AdminLegalBox.vue';
 import AdminGuideBox from '../components/AdminGuideBox.vue';
@@ -393,6 +394,8 @@ const move = async (p: BoardPost, dir: -1 | 1) => {
       <AdminGuideBox v-else-if="menu === 'guide'" />
       <!-- 대출상담사 목록 — DB loanAdvisors/list(경매도구 › 대출상담사 찾기) -->
       <AdminLoanAdvisorsBox v-else-if="menu === 'loanAdvisors'" />
+      <!-- 결제 내역 · 환불 — Supabase payments(서버 worker /api-pay-admin-*, 2026-12-12 토스) -->
+      <AdminPaymentsBox v-else-if="menu === 'payments' || menu === 'refunds'" :key="menu" :mode="menu" />
 
       <!-- 아직 만들지 않은 칸 -->
       <section v-else-if="!menuKind" class="adb-card ops-soon">

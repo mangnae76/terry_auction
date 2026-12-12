@@ -5,6 +5,10 @@ import { apiPath } from './apiBase';
 import { auth } from './firebase';
 import { getSupabase } from './supabase';
 
+/** 토스 은행 코드 → 이름(가상계좌 안내 · 환불 계좌 고르기, 흔한 곳만) */
+export const BANKS: Record<string, string> = { '06': '국민', '88': '신한', '20': '우리', '81': '하나', '11': '농협', '12': '단위농협', '03': '기업', '90': '카카오뱅크', '92': '토스뱅크', '89': '케이뱅크', '71': '우체국', '45': '새마을', '48': '신협', '07': '수협', '23': 'SC제일', '02': '산업', '31': '대구', '32': '부산', '34': '광주', '35': '제주', '37': '전북', '39': '경남', '50': '저축은행' };
+export const bankName = (c?: string) => (c ? BANKS[c] ?? c : '');
+
 export const TOSS_CLIENT_KEY = 'test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm';
 const SDK_URL = 'https://js.tosspayments.com/v2/standard';
 
@@ -103,11 +107,30 @@ export const loadPaidUntil = async (): Promise<string | null> => {
   return (data?.paid_until as string | undefined) ?? null;
 };
 
-export interface PayRecord { order_id: string; order_name: string; months: number; amount: number; status: string; method: string | null; receipt_url: string | null; paid_from: string | null; paid_to: string | null; approved_at: string | null; created_at: string; vbank: { bank: string; account: string; due: string } | null }
+export interface PayRecord { refunded?: number; order_id: string; order_name: string; months: number; amount: number; status: string; method: string | null; receipt_url: string | null; paid_from: string | null; paid_to: string | null; approved_at: string | null; created_at: string; vbank: { bank: string; account: string; due: string } | null }
 /** 내 결제 내역(결제 전 주문 · 실패는 뺀다) */
 export const loadMyPayments = async (): Promise<PayRecord[]> => {
   const sb = await getSupabase(); const uid = auth?.currentUser?.uid;
   if (!sb || !uid) return [];
-  const { data } = await sb.from('payments').select('*').eq('uid', uid).in('status', ['done', 'waiting', 'canceled']).order('created_at', { ascending: false });
+  const { data } = await sb.from('payments').select('*').eq('uid', uid).in('status', ['done', 'waiting', 'partial', 'canceled']).order('created_at', { ascending: false });
   return (data as PayRecord[] | null) ?? [];
+};
+
+// ---------------------------------------------------------------- 운영 › 결제 내역 · 환불(운영자만 — 서버가 메일로 다시 확인한다)
+export interface AdminPayRow extends Omit<PayRecord, 'receipt_url' | 'vbank'> { uid: string; email: string | null; refunded: number; canceled_at: string | null; cancel_reason: string | null; cancel_by: string | null }
+export const adminListPayments = async (): Promise<AdminPayRow[]> => (await post<{ rows: AdminPayRow[] }>('/api-pay-admin-list', {})).rows ?? [];
+export interface RefundAccount { bank: string; accountNumber: string; holderName: string }
+export const adminCancelPayment = (orderId: string, amount: number, reason: string, refundAccount?: RefundAccount) =>
+  post<{ ok: boolean; status: string; refunded: number; paidUntil: string | null }>('/api-pay-admin-cancel', { orderId, amount, reason, refundAccount });
+
+/** 약관 제13조 환불 금액 — 결제금액 − 사용일수 금액(결제금액 ÷ 전체 날수 × 쓴 날수) − 위약금(쓴 날 1~31일 10%, 넘으면 20%). 10원 아래 버림 */
+export const refundByRule = (r: { amount: number; refunded?: number; paid_from: string | null; paid_to: string | null }, now = Date.now()) => {
+  const left = r.amount - (r.refunded ?? 0);
+  if (!r.paid_from || !r.paid_to) return { used: 0, total: 0, usedAmt: 0, penalty: 0, refund: left };
+  const from = new Date(r.paid_from).getTime(); const to = new Date(r.paid_to).getTime();
+  const total = Math.max(1, Math.round((to - from) / 86_400_000));
+  const used = Math.min(total, Math.max(0, Math.ceil((now - from) / 86_400_000)));
+  const usedAmt = Math.round((r.amount * used) / total);
+  const penalty = used === 0 ? 0 : Math.round(r.amount * (used <= 31 ? 0.1 : 0.2));
+  return { used, total, usedAmt, penalty, refund: Math.max(0, Math.min(left, Math.floor((r.amount - usedAmt - penalty) / 10) * 10)) };
 };

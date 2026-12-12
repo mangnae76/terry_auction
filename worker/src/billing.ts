@@ -28,20 +28,23 @@ const jwks = async (): Promise<Record<string, CryptoKey>> => {
   return out;
 };
 /** 로그인한 사람의 uid — 토큰이 없거나 틀리면 '' */
-export const uidOf = async (request: Request): Promise<string> => {
+export const uidOf = async (request: Request): Promise<string> => (await claimsOf(request)).uid;
+/** 로그인한 사람 uid · 메일(서명 확인한 토큰에서) */
+export const claimsOf = async (request: Request): Promise<{ uid: string; email: string }> => {
+  const none = { uid: '', email: '' };
   const tok = (request.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
   const [h, p, s] = tok.split('.');
-  if (!h || !p || !s) return '';
+  if (!h || !p || !s) return none;
   try {
     const head = JSON.parse(new TextDecoder().decode(b64url(h))) as { kid?: string; alg?: string };
-    const body = JSON.parse(new TextDecoder().decode(b64url(p))) as { iss?: string; aud?: string; exp?: number; sub?: string };
-    if (head.alg !== 'RS256' || body.iss !== FB_ISS || body.aud !== FB_PROJECT || !body.sub) return '';
-    if (!body.exp || body.exp * 1000 < Date.now()) return '';
+    const body = JSON.parse(new TextDecoder().decode(b64url(p))) as { iss?: string; aud?: string; exp?: number; sub?: string; email?: string; email_verified?: boolean };
+    if (head.alg !== 'RS256' || body.iss !== FB_ISS || body.aud !== FB_PROJECT || !body.sub) return none;
+    if (!body.exp || body.exp * 1000 < Date.now()) return none;
     const key = (await jwks())[head.kid ?? ''];
-    if (!key) return '';
+    if (!key) return none;
     const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64url(s), new TextEncoder().encode(`${h}.${p}`));
-    return ok ? body.sub : '';
-  } catch { return ''; }
+    return ok ? { uid: body.sub, email: String(body.email ?? '').trim().toLowerCase() } : none;
+  } catch { return none; }
 };
 
 // ---------------------------------------------------------------- Supabase 표(service_role)
@@ -120,7 +123,7 @@ export const handleBilling = async (request: Request, env: BillingEnv, cors: Rec
       return json(cors, { ok: true });
     }
 
-    const uid = await uidOf(request);
+    const { uid, email } = await claimsOf(request);
     if (!uid) return json(cors, { error: '로그인이 필요합니다' }, 401);
     const b = (await request.json().catch(() => ({}))) as Record<string, any>;
 
@@ -132,7 +135,7 @@ export const handleBilling = async (request: Request, env: BillingEnv, cors: Rec
       const orderName = `${PRODUCT} ${plan.label}`;
       await sb(env, 'payments', {
         method: 'POST', headers: { Prefer: 'return=minimal' },
-        body: JSON.stringify({ order_id: orderId, uid, plan_key: plan.key, months: plan.months, order_name: orderName, amount: plan.price }),
+        body: JSON.stringify({ order_id: orderId, uid, email: email || null, plan_key: plan.key, months: plan.months, order_name: orderName, amount: plan.price }),
       });
       return json(cors, { orderId, orderName, amount: plan.price, customerKey: uid });
     }
