@@ -14773,7 +14773,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       }
       case 'ih-tagback': if (document.body.classList.contains('casecard-on') || document.body.classList.contains('post1-on') || document.body.classList.contains('sonmap-on')) go('list'); break;   /* 사건 카드 핀 자리의 뒤로 가기 화살표(손품조사1의 핀은 누르지 않는다) */
       case 'rt-fold': { const w = t.closest('.rt-wrap'); if (!w) break; const f = !w.classList.contains('folded'); w.classList.toggle('folded', f); t.classList.toggle('up', f); t.setAttribute('aria-expanded', String(!f)); try { localStorage.setItem('ta.web.rtFold', f ? '1' : '0'); } catch (err) { /* 그만 */ } break; }
-      case 'l1-tab': { const m = document.querySelector('.l1x-mb'); const sec = m && m.querySelectorAll('.it-card')[Number(v)]; if (sec) m.scrollTo({ top: Math.max(0, m.scrollTop + sec.getBoundingClientRect().top - m.getBoundingClientRect().top - 8), behavior: 'smooth' }); break; }   /* 고른 상자가 칸 맨 위에 딱(예전엔 칸 자리만큼 덜 내려가 윗상자가 보였다, 2026-12-10) */
+      case 'l1-tab': { const m = document.querySelector('.l1x-mb'); const sec = m && m.querySelectorAll('.it-card:not(.l1-ph)')[Number(v)]; if (sec) m.scrollTo({ top: Math.max(0, m.scrollTop + sec.getBoundingClientRect().top - m.getBoundingClientRect().top - 8), behavior: 'smooth' }); break; }   /* 고른 상자가 칸 맨 위에 딱(예전엔 칸 자리만큼 덜 내려가 윗상자가 보였다, 2026-12-10) */
       case 'l1-close': L1.open = false; renderContent(); break;
       case 'l1-open': L1.open = true; renderContent(); break;
       case 'rg-view': S.reg1 = v === '1'; render(); writeHash(true); break;
