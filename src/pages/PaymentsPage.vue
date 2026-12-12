@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // 결제관리 — 마이페이지의 '결제관리'에서 들어온다.
-// 결제한 내역과 영수증을 본다. 결제사 연동 전이라 아직 담긴 내역이 없다.
-import { computed, ref } from 'vue';
+// 결제한 내역과 영수증을 본다. 내역은 Supabase payments(서버가 적고 본인만 읽는다, 2026-12-12 토스 연동).
+import { computed, onMounted, ref } from 'vue';
+import { loadMyPayments, type PayRecord } from '../services/tossPay';
 import { useRouter } from 'vue-router';
 import AppMobileBottomNav from '../components/AppMobileBottomNav.vue';
 import AppToast from '../components/AppToast.vue';
@@ -20,6 +21,34 @@ interface PayRow {
   paid: number;
 }
 const rows = ref<PayRow[]>([]);
+const receipts = ref<Record<number, string | null>>({});
+const ymd = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\s/g, '').replace(/\.$/, '') : '–');
+const WAY: Record<string, string> = { done: '', waiting: '입금대기', canceled: '취소' };
+const load = async () => {
+  const list: PayRecord[] = await loadMyPayments().catch(() => []);
+  const now = Date.now();
+  receipts.value = {};
+  rows.value = list.map((p, i) => {
+    const no = list.length - i;
+    receipts.value[no] = p.receipt_url;
+    const rest = p.status === 'done' && p.paid_to ? Math.max(0, Math.ceil((new Date(p.paid_to).getTime() - now) / 86_400_000)) : null;
+    return {
+      no,
+      product: p.order_name,
+      paidAt: ymd(p.approved_at ?? p.created_at),
+      endsAt: p.status === 'done' ? ymd(p.paid_to) : WAY[p.status] ?? p.status,
+      restDays: rest,
+      way: p.status === 'done' ? (p.method ?? '–') : WAY[p.status] ?? p.status,
+      listPrice: p.amount,
+      paid: p.status === 'canceled' ? 0 : p.amount,
+    };
+  });
+};
+onMounted(load);
+const openReceipt = (no: number) => {
+  const u = receipts.value[no];
+  if (u) window.open(u, '_blank', 'noopener'); else notReady('영수증');
+};
 
 const money = (n: number) => n.toLocaleString('ko-KR');
 const inUse = computed(() => rows.value.filter((r) => (r.restDays ?? 0) > 0).length);
@@ -80,7 +109,7 @@ const notReady = (what: string) => {
               <td class="num">{{ r.restDays ?? '–' }}</td>
               <td>{{ r.way }}</td>
               <td class="num"><b>{{ money(r.paid) }}</b></td>
-              <td><button type="button" class="pay-receipt" @click="notReady('영수증')">영수증</button></td>
+              <td><button type="button" class="pay-receipt" @click="openReceipt(r.no)">영수증</button></td>
             </tr>
           </tbody>
         </table>
@@ -106,7 +135,7 @@ const notReady = (what: string) => {
 
       <div class="pay-btns">
         <button type="button" class="pay-btn tax" @click="notReady('세금계산서 요청')">세금계산서 요청</button>
-        <button type="button" class="pay-btn plain" @click="notReady('내역 새로고침')">새로고침</button>
+        <button type="button" class="pay-btn plain" @click="load">새로고침</button>
         <button type="button" class="pay-btn go" @click="router.push('/billing')">결제하기</button>
       </div>
     </div>

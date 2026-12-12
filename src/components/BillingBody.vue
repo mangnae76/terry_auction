@@ -3,9 +3,10 @@ import { inject as injectWeb } from 'vue';
 const webEmbed = injectWeb('webEmbed', false);   // 웹에서는 안내 둘째 문장을 뺀다(2026-12-07 사용자)
 // 결제하기 — 이용 기간을 고르고 (포인트를 붙이면 포인트를 쓴 뒤) 결제한다.
 // 포인트 두 줄(내 포인트 · 포인트 사용)은 서비스 오픈 때까지 숨긴다(POINTS_OPEN). 쓴 포인트가 0 이라 총 결제금액은 상품금액 그대로다.
-// 결제사 연동은 아직 붙이지 않았다. 고른 값과 셈은 여기서 다 끝내 두고,
-// '신청및결제하기'만 연동 때 바꿔 끼우면 된다.
-import { computed, ref } from 'vue';
+// 결제는 토스페이먼츠 결제위젯(2026-12-12, docs/결제-토스.md) — 결제수단 · 약관은 위젯이 그 자리에 그리고,
+// 금액 · 승인은 서버가 한다(src/services/tossPay.ts). 예전 '카드 · 가상계좌' 단추는 위젯의 결제수단으로 바뀌었다.
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { clearPayReturn, confirmPayment, loadPaidUntil, mountPayWidget, readPayReturn, type ConfirmResult, type PayWidget } from '../services/tossPay';
 import AppToast from './AppToast.vue';
 import {
   MAX_OFF as maxOff,
@@ -34,22 +35,94 @@ const restPoint = computed(() => Math.max(0, myPoint.value - usePoint.value));
 const total = computed(() => Math.max(0, picked.value.price - usePoint.value));
 const money = (n: number) => n.toLocaleString('ko-KR');
 
-const payWay = ref<'card' | 'vbank'>('card');
-
 const toastText = ref('');
-const toast = (text: string) => {
+const toast = (text: string, ms = 2400) => {
   toastText.value = text;
-  window.setTimeout(() => { toastText.value = ''; }, 1800);
+  window.setTimeout(() => { toastText.value = ''; }, ms);
 };
-const submit = () => {
-  // 결제사 연동 전 — 고른 내용만 알려 준다
-  toast(`${picked.value.label} · ${money(total.value)}원 — 결제 연동은 준비 중입니다.`);
+
+// ---- 토스 결제위젯
+const uidTag = Math.random().toString(36).slice(2, 8);   // 한 화면에 둘이 떠도 자리가 겹치지 않게
+const methodsId = `bil-toss-m-${uidTag}`;
+const agreeId = `bil-toss-a-${uidTag}`;
+let widget: PayWidget | null = null;
+const widgetState = ref<'loading' | 'ready' | 'error'>('loading');
+const widgetErr = ref('');
+const paying = ref(false);
+const paidUntil = ref<string | null>(null);
+const result = ref<(ConfirmResult & { fail?: string }) | null>(null);
+const ymd = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\s/g, '').replace(/\.$/, '') : '');
+/** 토스 은행 코드 → 이름(가상계좌 안내용, 흔한 곳만) */
+const BANK: Record<string, string> = { '39': '경남', '34': '광주', '12': '단위농협', '32': '부산', '45': '새마을', '88': '신한', '48': '신협', '20': '우리', '71': '우체국', '50': '저축은행', '37': '전북', '35': '제주', '90': '카카오뱅크', '89': '케이뱅크', '92': '토스뱅크', '81': '하나', '03': '기업', '06': '국민', '31': '대구', '02': '산업', '11': '농협', '23': 'SC제일', '07': '수협' };
+const bankName = (c?: string) => (c ? BANK[c] ?? c : '');
+
+const handleReturn = async () => {
+  const r = readPayReturn();
+  if (!r) return;
+  clearPayReturn();
+  if (!r.ok) {
+    result.value = { ok: false, status: 'failed', fail: r.code === 'PAY_PROCESS_CANCELED' ? '결제를 취소했습니다.' : r.message || '결제하지 못했습니다.' };
+    return;
+  }
+  try {
+    result.value = await confirmPayment(r);
+    if (result.value.paidUntil) paidUntil.value = result.value.paidUntil;
+  } catch (e) {
+    result.value = { ok: false, status: 'failed', fail: (e as Error).message };
+  }
+};
+
+onMounted(async () => {
+  await handleReturn();
+  loadPaidUntil().then((v) => { if (v) paidUntil.value = v; }).catch(() => { /* 그만 */ });
+  try {
+    widget = await mountPayWidget(`#${methodsId}`, `#${agreeId}`, total.value);
+    widgetState.value = 'ready';
+  } catch (e) {
+    widgetState.value = 'error';
+    widgetErr.value = (e as Error).message;
+  }
+});
+onBeforeUnmount(() => { widget?.destroy(); widget = null; });
+watch(total, (v) => { widget?.setAmount(v).catch(() => { /* 그만 */ }); });
+
+const submit = async () => {
+  if (!widget || widgetState.value !== 'ready') { toast(widgetErr.value || '결제창을 준비하고 있습니다.'); return; }
+  if (paying.value) return;
+  paying.value = true;
+  try {
+    await widget.pay(picked.value.key, total.value);   // 결제창으로 넘어갔다가 이 화면으로 돌아온다
+  } catch (e) {
+    const msg = (e as Error).message || '';
+    if (!/취소|cancel/i.test(msg)) toast(msg || '결제하지 못했습니다.');
+  } finally {
+    paying.value = false;
+  }
 };
 </script>
 
 <template>
   <div class="bil-wrap">
     <div class="bil-body">
+        <!-- 결제하고 돌아왔을 때 -->
+        <section v-if="result" :class="['bil-card', 'result', result.status]">
+          <template v-if="result.status === 'done'">
+            <strong>결제 완료</strong>
+            <span>{{ result.orderName }} · {{ money(result.amount ?? 0) }}원</span>
+            <span v-if="result.paidUntil">이용기간 {{ ymd(result.paidUntil) }}까지</span>
+          </template>
+          <template v-else-if="result.status === 'waiting'">
+            <strong>입금 대기</strong>
+            <span>{{ result.orderName }} · {{ money(result.amount ?? 0) }}원</span>
+            <span v-if="result.vbank">{{ bankName(result.vbank.bank) }} {{ result.vbank.account }} · {{ ymd(result.vbank.due) }}까지 입금</span>
+            <span>입금이 확인되면 이용기간이 늘어납니다.</span>
+          </template>
+          <template v-else>
+            <strong>결제 안 됨</strong>
+            <span>{{ result.fail || '결제하지 못했습니다.' }}</span>
+          </template>
+          <button type="button" class="bil-result-x" aria-label="닫기" @click="result = null">×</button>
+        </section>
         <!-- 기간별 할인 -->
         <section class="bil-card off">
           <div class="bil-off-txt">
@@ -102,13 +175,15 @@ const submit = () => {
           </div>
           <div class="bil-row"><span class="lab">상품금액</span><span class="val">{{ money(picked.price) }}원</span></div>
           <div class="bil-row total"><span class="lab">총 결제금액</span><span class="val">{{ money(total) }}원</span></div>
-          <div class="bil-row">
-            <span class="lab">결제방법</span>
-            <span class="val ways">
-              <button type="button" :class="['bil-way', { on: payWay === 'card' }]" @click="payWay = 'card'">카드</button>
-              <button type="button" :class="['bil-way', { on: payWay === 'vbank' }]" @click="payWay = 'vbank'">가상계좌(저축은행)</button>
-            </span>
-          </div>
+          <div v-if="paidUntil" class="bil-row"><span class="lab">이용기간</span><span class="val">{{ ymd(paidUntil) }}까지 <small>(결제하면 그 뒤로 이어집니다)</small></span></div>
+        </section>
+
+        <!-- 결제수단 · 약관 — 토스 결제위젯이 그린다 -->
+        <section class="bil-card toss">
+          <div :id="methodsId" />
+          <div :id="agreeId" />
+          <p v-if="widgetState === 'loading'" class="bil-toss-msg">결제수단 불러오는 중</p>
+          <p v-else-if="widgetState === 'error'" class="bil-toss-msg err">{{ widgetErr }}</p>
         </section>
   
         <p class="bil-fine">
@@ -116,7 +191,7 @@ const submit = () => {
           카드매출전표로 증빙하시면 됩니다. (결제 후 마이페이지 → 결제관리 → 결제내역 → 해당 전표 확인)
         </p>
   
-        <button type="button" class="bil-submit" @click="submit">신청및결제하기</button>
+        <button type="button" class="bil-submit" :disabled="paying" @click="submit">{{ paying ? '결제창 여는 중' : '신청및결제하기' }}</button>
       </div>
     <AppToast :visible="!!toastText" :text="toastText" tone="info" />
   </div>
@@ -196,12 +271,21 @@ const submit = () => {
   border: 1px solid #c7d7f8; border-radius: 6px; background: #fff;
   font-family: inherit; font-size: 11.5px; font-weight: 700; color: #2b6df3; cursor: pointer;
 }
-.bil-row .val.ways { display: flex; gap: 6px; }
-.bil-way {
-  flex: 1 1 0; height: 30px; border: 1px solid #e3e8f0; border-radius: 8px; background: #fff;
-  font-family: inherit; font-size: 12px; font-weight: 700; color: #6b7280; cursor: pointer;
-}
-.bil-way.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; }
+/* 토스 결제위젯 자리 — 위젯이 제 여백을 갖고 있어 카드 안쪽 여백은 줄인다 */
+.bil-card.toss { padding: 4px 0; overflow: hidden; }
+.bil-toss-msg { margin: 0; padding: 14px 12px; font-size: 12.5px; color: #6b7280; }
+.bil-toss-msg.err { color: #e0574a; }
+/* 결제하고 돌아왔을 때 */
+.bil-card.result { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px 36px 12px 12px; font-size: 12.5px; color: #374151; border: 1px solid #e3e8f0; }
+.bil-card.result strong { font-size: 14px; font-weight: 800; }
+.bil-card.result.done { border-color: #b7e4c7; background: #f1fbf4; }
+.bil-card.result.done strong { color: #1f9254; }
+.bil-card.result.waiting { border-color: #c7d7f8; background: #f3f7ff; }
+.bil-card.result.waiting strong { color: #2b6df3; }
+.bil-card.result.failed { border-color: #f5c6c0; background: #fff5f4; }
+.bil-card.result.failed strong { color: #e0574a; }
+.bil-result-x { position: absolute; top: 6px; right: 8px; border: 0; background: none; font-size: 18px; line-height: 1; color: #9ca3af; cursor: pointer; }
+.bil-submit:disabled { opacity: .6; cursor: default; }
 
 .bil-fine {
   margin: 0 2px; padding: 9px 10px; background: #eef2f7; border-radius: 8px;

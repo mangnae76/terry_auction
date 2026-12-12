@@ -1,4 +1,5 @@
 import { handleSocialLogin } from './socialLogin';
+import { handleBilling } from './billing';
 
 export interface Env {
   KAKAO_REST_API_KEY?: string;
@@ -17,6 +18,8 @@ export interface Env {
    *  주소는 vars, 비밀 키는 `npx wrangler secret put SUPABASE_SECRET_KEY` 로만. 둘 중 하나라도 없으면 적지 않는다 */
   SUPABASE_URL?: string;
   SUPABASE_SECRET_KEY?: string;
+  /** 토스페이먼츠 시크릿 키(2026-12-12) — `npx wrangler secret put TOSS_SECRET_KEY` 로만. docs/결제-토스.md */
+  TOSS_SECRET_KEY?: string;
 }
 
 interface Route {
@@ -312,6 +315,7 @@ export default {
     if (url.pathname === '/api-drive-download') return handleDriveDownload(request, env);
     if (url.pathname === '/api-kakao-login') return handleSocialLogin(request, env, cors, 'kakao');
     if (url.pathname === '/api-naver-login') return handleSocialLogin(request, env, cors, 'naver');
+    if (url.pathname.startsWith('/api-pay-')) return handleBilling(request, env, cors, url.pathname);   // 결제 — 주문 · 승인 · 입금 알림
     if (url.pathname === '/api-sb-selftest') return handleSbSelftest(url, env, cors);   // Supabase 저장 시험(KV 보관본으로)
 
     const route = ROUTES.find((r) => url.pathname === r.prefix || url.pathname.startsWith(`${r.prefix}/`));

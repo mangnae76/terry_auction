@@ -43,7 +43,7 @@ export const PLAN_REST_DAYS = 999;
 /** 무료 회원인가 — 결제를 붙이기 전까지 쓰는 임시 기준(웹 PAID 와 같다): 이 브라우저의 myturn.plan 이 'free' 이면 무료.
  *  결제 연동 뒤에는 계정의 이용권 끝나는 날로 셈해 이 함수만 바꾼다(docs/서비스오픈목록.md 4) */
 export const isFreeMember = (): boolean => {
-  try { return localStorage.getItem('myturn.plan') === 'free'; } catch { return false; }
+  try { return (globalThis as { localStorage?: { getItem(k: string): string | null } }).localStorage?.getItem('myturn.plan') === 'free'; } catch { return false; }   // globalThis — 중계 서버(worker)도 이 파일의 요금표를 읽는다
 };
 
 /** 가입하면 바로 받는 것 — 회원가입 화면의 혜택 카드와 같은 내용 */
