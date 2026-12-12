@@ -3635,13 +3635,14 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 /* 웹 임장조사 3. 탐문 — ① 탐문 · ② 수리상태 · ③ 입찰자 현황조사를 가로로 나란히(① 은 줄이 많고 고르는 칸이 넓어 더 넓게) */
 /* ③ 입찰자 현황조사는 ② 수리상태 밑으로 — ① 왼쪽, ②③ 오른쪽에 위아래. 좌우 폭은 반반 */
 .app-detail.tab-field .adp-fs-sections { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: auto; gap: 12px; align-items: start; }
-/* 2026-12-12 카테고리로 나눔 — 왼쪽 ① 건물현황 · ③ 출입 · ④ 수리상태, 오른쪽 ② 호실현황 · ⑤ 입찰자 현황조사. 고르는 칸은 모두 단추(chips) */
-.app-detail.tab-field .adp-fs-sections { grid-template-rows: auto auto min-content auto; }   /* ⑤ 가 길어 남는 높이는 ④ 줄로만 */
+/* 2026-12-12 카테고리로 나눔 — 번호는 세로로: 왼쪽 ① 건물현황 · ② 호실현황, 오른쪽 ③ 출입 · ④ 수리상태 · ⑤ 입찰자 현황조사.
+   ①의 아래 끝 = ④의 아래 끝, ②의 아래 끝 = ⑤의 아래 끝(박스 하단 맞춤). ① 이 길어 남는 높이는 ④ 가 채운다 */
+.app-detail.tab-field .adp-fs-sections { grid-template-rows: auto 1fr auto; }
 .app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(1) { grid-column: 1; grid-row: 1 / span 2; align-self: stretch; }
-.app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(2) { grid-column: 2; grid-row: 1; align-self: stretch; }
-.app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(3) { grid-column: 1; grid-row: 3; }
-.app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(4) { grid-column: 1; grid-row: 4; align-self: stretch; }
-.app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(5) { grid-column: 2; grid-row: 2 / span 3; align-self: stretch; }
+.app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(2) { grid-column: 1; grid-row: 3; align-self: stretch; }
+.app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(3) { grid-column: 2; grid-row: 1; }
+.app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(4) { grid-column: 2; grid-row: 2; align-self: stretch; }
+.app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(5) { grid-column: 2; grid-row: 3; align-self: stretch; }
 .app-detail.tab-field .adp-fs-row:has(.adp-fs-toggles.chips) > .ctl { grid-column: 2 / -1; justify-self: stretch; display: flex; justify-content: flex-start !important; text-align: left; }   /* 단추는 이름 칸 바로 옆부터(왼쪽 맞춤) */
 .app-detail.tab-field .adp-fs-toggles.chips { display: flex; flex-wrap: wrap; justify-content: flex-start !important; gap: 6px !important; }
 .app-detail.tab-field .adp-fs-toggles.chips .adp-toggle-btn:not(.one) { padding: 0 12px; min-width: 0; width: auto; }

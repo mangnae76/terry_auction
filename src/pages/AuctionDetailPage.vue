@@ -11035,7 +11035,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
 
         <section class="adp-card">
           <header class="adp-card-head adp-survey-head" @click="toggleSection('survField')">
-            <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V20a1 1 0 0 0 1 1h5"/><circle cx="16.5" cy="16.5" r="3.5"/><path d="m21 21-2-2"/></svg><span class="adp-head-red">현장조사</span></h2>
+            <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V20a1 1 0 0 0 1 1h5"/><circle cx="16.5" cy="16.5" r="3.5"/><path d="m21 21-2-2"/></svg><span class="adp-head-red">현장조사</span><PhotoCountMark v-if="!webEmbed" :n="photoAreaCount('site')" /></h2>
             <!-- 앱 — 제목 줄 오른쪽에 카메라 · 사진 추가 아이콘(본건사진과 같은 꼴). 사진은 현장사진(sitePhotos)으로 -->
             <span v-if="!webEmbed" class="adp-head-icons">
               <button type="button" class="adp-head-icon-btn" aria-label="카메라로 찍기" @click.stop="fieldCameraRef?.click()">
