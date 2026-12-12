@@ -3638,6 +3638,42 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 /* 웹 임장조사 3. 탐문 — ① 탐문 · ② 수리상태 · ③ 입찰자 현황조사를 가로로 나란히(① 은 줄이 많고 고르는 칸이 넓어 더 넓게) */
 /* ③ 입찰자 현황조사는 ② 수리상태 밑으로 — ① 왼쪽, ②③ 오른쪽에 위아래. 좌우 폭은 반반 */
 .app-detail.tab-field .adp-fs-sections { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: auto; gap: 12px; align-items: start; }
+/* ===== 웹 탐문 시안(2026-12-13) — O·X 한 쌍 뜻 색 · 묶음 채운 수 · 맨 위 주의 한 줄 ===== */
+.app-detail.tab-field { --fs-good: #15803d; --fs-good-line: #86c79a; --fs-good-soft: #effaf2; --fs-bad: #dc2626; --fs-bad-line: #f0a3a3; --fs-bad-soft: #fff3f3; --fs-track: #e8edf5; }
+:root[data-theme="dark"] .app-detail.tab-field { --fs-good: #4ade80; --fs-good-line: #2f6b45; --fs-good-soft: #142a1d; --fs-bad: #f87171; --fs-bad-line: #7a3434; --fs-bad-soft: #2c1818; --fs-track: #263041; }
+.app-detail.tab-field .adp-dm-head .fs-tot { margin-left: auto; font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.app-detail.tab-field .adp-dm-head .fs-tot b { color: var(--text-primary); font-weight: 700; }
+.app-detail.tab-field .fs-warn { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 40px; margin: 4px 0 12px; padding: 7px 12px; border: 1px solid var(--fs-bad-line); border-radius: 8px; background: var(--fs-bad-soft); }
+.app-detail.tab-field .fs-warn.ok { border-color: var(--fs-good-line); background: var(--fs-good-soft); }
+.app-detail.tab-field .fs-warn .fs-wk { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; color: var(--fs-bad); white-space: nowrap; }
+.app-detail.tab-field .fs-warn.ok .fs-wk { color: var(--fs-good); }
+.app-detail.tab-field .fs-warn .fs-wk b { font-variant-numeric: tabular-nums; }
+.app-detail.tab-field .fs-warn button.fs-wc:not(#_) { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border: 1px solid var(--fs-bad-line); border-radius: 999px; background: var(--bg-card); color: var(--fs-bad); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.app-detail.tab-field .fs-warn .fs-wc small { font-size: 12px; font-weight: 400; color: var(--text-secondary); }
+/* 묶음 제목 — 이름 · 얇은 막대 · 채운 수 */
+.app-detail.tab-field .adp-fs-title.fs-bh { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--app-line); }
+.app-detail.tab-field .fs-bh .fs-bar { height: 4px; border-radius: 999px; background: var(--fs-track); overflow: hidden; }
+.app-detail.tab-field .fs-bh .fs-bar i { display: block; height: 100%; background: var(--blue); border-radius: inherit; transition: width .25s ease; }
+.app-detail.tab-field .fs-bh.full .fs-bar i { background: var(--fs-good); }
+.app-detail.tab-field .fs-bh .fs-cnt { min-width: 34px; text-align: right; font-size: 12px; font-weight: 400; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.app-detail.tab-field .fs-bh .fs-cnt b { color: var(--text-primary); font-weight: 700; }
+.app-detail.tab-field .fs-bh.full .fs-cnt b { color: var(--fs-good); }
+@media (prefers-reduced-motion: reduce) { .app-detail.tab-field .fs-bh .fs-bar i { transition: none; } }
+/* 줄 이름 앞 점 — 좋음 초록 · 나쁨 빨강(이름도 빨강) */
+.app-detail.tab-field .adp-fs-row .lbl .fs-dot { display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: transparent; vertical-align: middle; }
+.app-detail.tab-field .adp-fs-row.fs-b .lbl { color: var(--fs-bad) !important; }
+.app-detail.tab-field .adp-fs-row.fs-b .lbl .fs-dot { background: var(--fs-bad); }
+.app-detail.tab-field .adp-fs-row.fs-g .lbl .fs-dot { background: var(--fs-good); }
+/* O · X 한 쌍 */
+.app-detail.tab-field .fs-ox { display: inline-grid; grid-template-columns: 44px 44px; height: 28px; border: 1px solid var(--app-line); border-radius: 999px; overflow: hidden; background: var(--bg-card); }
+.app-detail.tab-field .fs-ox button:not(#_) { height: 100%; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; font-size: 13px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
+.app-detail.tab-field .fs-ox button + button:not(#_) { border-left: 1px solid var(--app-line); }
+.app-detail.tab-field .fs-ox button.on.t-g:not(#_) { background: var(--fs-good-soft); color: var(--fs-good); box-shadow: inset 0 0 0 1px var(--fs-good-line); }
+.app-detail.tab-field .fs-ox button.on.t-b:not(#_) { background: var(--fs-bad-soft); color: var(--fs-bad); box-shadow: inset 0 0 0 1px var(--fs-bad-line); }
+.app-detail.tab-field .fs-ox button.on.t-n:not(#_) { background: var(--blue-soft); color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+/* 칩 묶음 사이 세로 선(모양 | 베이 · 방 | 화장실), 나쁜 칩(일조량 나쁨 · 벽뷰)은 빨강 */
+.app-detail.tab-field .adp-fs-toggles .fs-sep { display: inline-block; width: 1px; height: 18px; background: var(--app-line); margin: 0 2px; align-self: center; }
+.app-detail.tab-field .adp-fs-toggles .adp-toggle-btn.active.bad:not(#_) { border-color: var(--fs-bad-line); background: var(--fs-bad-soft); color: var(--fs-bad); }
 /* 2026-12-12 카테고리로 나눔 — 번호는 세로로: 왼쪽 ① 건물현황 · ② 호실현황, 오른쪽 ③ 출입 · ④ 수리상태 · ⑤ 입찰자 현황조사.
    ①의 아래 끝 = ④의 아래 끝, ②의 아래 끝 = ⑤의 아래 끝(박스 하단 맞춤). ① 이 길어 남는 높이는 ④ 가 채운다 */
 .app-detail.tab-field .adp-fs-sections { grid-template-rows: auto 1fr auto; }
@@ -3661,11 +3697,12 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .app-detail.tab-field .adp-fs-sections .adp-survey-row > .lbl { white-space: nowrap; }
 .app-detail.tab-field .adp-fs-sections .adp-survey-row { border-bottom: 0 !important; } /* 박스 안 줄 밑줄 빼기 — 다른 줄(①②)처럼 */
 /* ③ 에 들어온 임차인탐문(임차인·입주민·동대표 + 체크) 때문에 ③ 의 오른쪽 칸은 ① 과 같은 196 — ③ 안 입력칸 끝이 맞는다 */
-.app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(5) .adp-fs-row { grid-template-columns: 112px minmax(0, 1fr) 196px !important; }
+.app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(5) .adp-fs-row { grid-template-columns: 100px minmax(0, 1fr) auto !important; }   /* 오른쪽은 누구에게 단추 + 체크 폭만큼 — 입력칸이 잘리지 않게(시안 2026-12-13) */
+.app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(5) .adp-toggle-btn.who:not(#_) { padding: 0 7px !important; font-size: 12px !important; min-width: 0 !important; }
 /* ③ 에서도 누구에게(임차인·입주민·동대표) 고르는 단추가 없는 줄(우편함 · 전기가스수도 · 임차인차량)은 ② 처럼 체크 바로 앞까지 길게 */
-.app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(5) .adp-fs-row:not(:has(.adp-toggle-btn.who)) { grid-template-columns: 112px minmax(0, 1fr) 30px !important; }
+.app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(5) .adp-fs-row:not(:has(.adp-toggle-btn.who)) { grid-template-columns: 100px minmax(0, 1fr) 30px !important; }
 /* 입찰자 현황조사 줄은 ② 수리상태처럼 길게 — 고르는 칸이 체크 바로 앞까지, 체크는 다른 줄 체크와 같은 끝 */
-.app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(5) .adp-survey-row { grid-template-columns: 112px minmax(0, 1fr) 30px; }
+.app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(5) .adp-survey-row { grid-template-columns: 100px minmax(0, 1fr) 30px; }
 .app-detail.tab-field .adp-fs-sections .adp-survey-row > .adp-fs-check { grid-column: 3; justify-self: end; margin: 2px 3px 2px 0; } /* 다른 줄 체크와 같은 끝 */ /* 끝을 ② 입력칸 끝에 맞춘다 */
 .app-detail.tab-field .adp-fs-sections .adp-fs-section .adp-survey-row > .lbl { padding-left: 4px; }
 .app-detail.tab-field .adp-fs-row .ctl:not(.wide) { justify-self: end; }

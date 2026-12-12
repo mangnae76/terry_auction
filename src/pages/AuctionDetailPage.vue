@@ -3444,9 +3444,9 @@ type FieldRow = {
   noteOptions?: string[];
   /** 웹 현장조사 — 고르는 단추(하나만, 다시 누르면 해제). 값은 다른 항목(id)의 고르는 비고에 opts 글로 담는다(2026-12-12).
    *  앱의 예전 줄(건물관리 · CCTV · 도어 …)과 같은 자리를 읽고 써서 두 화면이 맞는다. labels 는 단추 글(O · X 등) */
-  choice?: { id: string; opts: string[]; labels?: string[] };
+  choice?: { id: string; opts: string[]; labels?: string[]; tones?: Array<'g' | 'b' | 'n'> };
   /** 웹 현장조사 — 개별성 값(indivValues)을 바로 고르는 단추. 묶음마다 하나(groups), multi 면 여럿. 손품조사 개별성과 같은 값 */
-  indiv?: { id: string; groups: string[][]; multi?: boolean; labels?: Record<string, string> };
+  indiv?: { id: string; groups: string[][]; multi?: boolean; labels?: Record<string, string>; badv?: string[]; goodv?: string[] };
 };
 /** 비고 값이 앉을 자리 — 항목 id 뒤에 붙인다 */
 const fieldNoteId = (id: string) => `${id}.note`;
@@ -3550,25 +3550,27 @@ const FIELD_SECTIONS: Array<{ title: string; special?: 'report'; items: FieldRow
 const FIELD_SECTIONS_WEB = computed<Array<{ title: string; special?: 'report'; items: FieldRow[] }>>(() => {
   const all = FIELD_SECTIONS.flatMap((sec) => sec.items);
   const row = (id: string) => all.find((r) => r.id === id)!;
-  const ox = (id: string, label: string, of: string, o: string, x: string): FieldRow => ({ id, label, choice: { id: of, opts: [o, x], labels: ['O', 'X'] } });
+  // O · X 한 쌍 — 뜻에 맞는 색(시안 2026-12-13): oxB = O 가 나쁨(크랙 · 누수 …), oxG = O 가 좋음(CCTV · 엘베 …), oxN = 좋고 나쁨 없음
+  const oxT = (tones: Array<'g' | 'b' | 'n'>) => (id: string, label: string, of: string, o: string, x: string, labels = ['O', 'X']): FieldRow => ({ id, label, choice: { id: of, opts: [o, x], labels, tones } });
+  const oxB = oxT(['b', 'g']); const oxG = oxT(['g', 'b']); const oxN = oxT(['n', 'n']);
   const pick = (id: string, label: string, of: string, opts: string[], labels?: string[]): FieldRow => ({ id, label, choice: { id: of, opts, labels } });
-  const ind = (id: string, label: string, groups: string[][], multi = false, labels?: Record<string, string>): FieldRow => ({ id: `${id}.f`, label, indiv: { id, groups, multi, labels } });
+  const ind = (id: string, label: string, groups: string[][], multi = false, labels?: Record<string, string>, badv?: string[], goodv?: string[]): FieldRow => ({ id: `${id}.f`, label, indiv: { id, groups, multi, labels, badv, goodv } });
   const ug = unitPickGroups.value;
   return [
     {
       title: '① 건물현황',
       items: [
-        ox('fs.crackOx', '외벽크랙', 'fs.exterior', '외벽크랙 O', '외벽크랙 X'),
-        ox('fs.pilotiOx', '필로티천장누수', 'fs.exterior', '필로티천장누수 O', '필로티천장누수 X'),
-        ox('fs.oldOx', '노후도', 'fs.exterior', '노후 O', '노후 X'),
-        ox('fs.moldOx', '곰팡이결로', 'fs.exterior', '곰팡이결로 O', '곰팡이결로 X'),
-        ind('ind.slope', '경사', [['O', 'X']]),
-        ox('fs.trashOx', '분리수거', 'fs.trash', '분리수거 O', '분리수거 X'),
-        ox('fs.cleanOx', '계단청소', 'fs.cleanCo', '관리 O', '관리 X'),
-        ox('fs.cctvOx', 'CCTV', 'fs.cctv', 'CCTV 있음', 'CCTV 없음'),
-        ox('fs.parkOx', '주차장관리', 'fs.parkList', '리스트 있음', '리스트 없음'),
-        ox('fs.bikeOx', '자전거보관', 'fs.bikeKeep', '사용', '방치'),
-        ox('fs.elevOx', '엘리베이터', 'fs.elevator', '엘리베이터 있음', '엘리베이터 없음'),
+        oxB('fs.crackOx', '외벽크랙', 'fs.exterior', '외벽크랙 O', '외벽크랙 X'),
+        oxB('fs.pilotiOx', '필로티천장누수', 'fs.exterior', '필로티천장누수 O', '필로티천장누수 X'),
+        oxB('fs.oldOx', '노후도', 'fs.exterior', '노후 O', '노후 X'),
+        oxB('fs.moldOx', '곰팡이결로', 'fs.exterior', '곰팡이결로 O', '곰팡이결로 X'),
+        ind('ind.slope', '경사', [['O', 'X']], false, undefined, ['O'], ['X']),
+        oxG('fs.trashOx', '분리수거', 'fs.trash', '분리수거 O', '분리수거 X'),
+        oxG('fs.cleanOx', '계단청소', 'fs.cleanCo', '관리 O', '관리 X'),
+        oxG('fs.cctvOx', 'CCTV', 'fs.cctv', 'CCTV 있음', 'CCTV 없음'),
+        oxG('fs.parkOx', '주차장관리', 'fs.parkList', '리스트 있음', '리스트 없음'),
+        oxG('fs.bikeOx', '자전거보관', 'fs.bikeKeep', '사용', '방치', ['사용', '방치']),
+        oxG('fs.elevOx', '엘리베이터', 'fs.elevator', '엘리베이터 있음', '엘리베이터 없음'),
       ],
     },
     {
@@ -3580,9 +3582,9 @@ const FIELD_SECTIONS_WEB = computed<Array<{ title: string; special?: 'report'; i
         // 현관구조 — 호실현황으로(2026-12-12 사용자). 값은 개별성 그대로 '계단식 · 복도식', 단추 글만 짧게
         ind('ind.corridor', '현관구조', [['계단식', '복도식']], false, { 계단식: '계단', 복도식: '복도' }),
         ind('ind.direction', '향', [['동', '서', '남', '북']]),
-        ind('ind.sunlight', '일조량', [['좋음', '보통', '나쁨']]),
-        ind('ind.view', '뷰', [VIEW_OPTS]),
-        ox('fs.outdoorOx', '실외기', 'fs.outdoorUnit', '실외기 있음', '실외기 없음'),
+        ind('ind.sunlight', '일조량', [['좋음', '보통', '나쁨']], false, undefined, ['나쁨']),
+        ind('ind.view', '뷰', [VIEW_OPTS], false, undefined, ['벽뷰']),
+        oxN('fs.outdoorOx', '실외기', 'fs.outdoorUnit', '실외기 있음', '실외기 없음'),
       ],
     },
     { title: '③ 출입', items: [row('fs.doorCode'), row('fs.entryCode')] },
@@ -3590,7 +3592,7 @@ const FIELD_SECTIONS_WEB = computed<Array<{ title: string; special?: 'report'; i
       // 수리상태 — 수리유무(개별성과 같은 값) · 도어 · 도어락 · 샷시(2026-12-12 사용자). 단추 글은 '분양'으로 짧게, 값은 앱과 같은 '분양상태'
       title: '④ 수리상태',
       items: [
-        ind('ind.repair', '수리유무', [['부분수리'], ['올수리'], ['샤시']], true),
+        ind('ind.repair', '수리유무', [['부분수리', '올수리', '샤시']], true),
         pick('fs.doorPick', '도어', 'fs.door', ['분양상태', '교체'], ['분양', '교체']),
         pick('fs.doorLockPick', '도어락', 'fs.doorLock', ['분양상태', '교체'], ['분양', '교체']),
         pick('fs.windowPick', '샷시', 'fs.window', ['분양상태', '교체'], ['분양', '교체']),
@@ -3613,6 +3615,38 @@ const fsIndivPick = (f: { id: string; groups: string[][]; multi?: boolean }, opt
   if (f.multi) { toggleIndivMulti(f.id, opt); persistSoon(); return; }
   indivPickOne(f.id, opt, f.groups.find((g) => g.includes(opt)) ?? [opt]);
 };
+/* ===== 웹 탐문 — 묶음별 채운 수 · 줄 색(좋음 · 나쁨) · 맨 위 '주의' 한 줄(시안 2026-12-13) ===== */
+/** ⑤ 입찰자 현황조사 줄 중 나쁜 쪽 — 누수 있음 · 단전 · 단수 · 가스차단, 미납관리비를 적었으면 */
+const FS_BAD_PICKS: Record<string, string[]> = { 'fs.roofLeak': ['누수 있음'], 'fs.utility': ['단전 O', '단수 O', '가스차단 O'] };
+const fsFilled = (it: FieldRow): boolean => {
+  if (it.choice) return !!choicePicked(it.choice);
+  if (it.indiv) return indivList(it.indiv.id).length > 0;
+  if (it.text) return !!fieldVal(it.id).trim();
+  return !!(fieldVal(it.id) || fieldPickList(it.id, it.noteOptions).length || (it.extra && fieldVal(it.extra.id).trim()) || (it.who && fieldVal(it.who.id)));
+};
+const fsTone = (it: FieldRow): '' | 'g' | 'b' | 'n' => {
+  if (it.choice) { const v = choicePicked(it.choice); if (!v) return ''; return it.choice.tones?.[it.choice.opts.indexOf(v)] ?? 'n'; }
+  if (it.indiv) { const vs = indivList(it.indiv.id); if (!vs.length) return ''; if (vs.some((v) => it.indiv!.badv?.includes(v))) return 'b'; if (vs.some((v) => it.indiv!.goodv?.includes(v))) return 'g'; return 'n'; }
+  if (it.id === 'fs.mailMaint') return it.extra && fieldVal(it.extra.id).trim() ? 'b' : '';
+  const bad = FS_BAD_PICKS[it.id];
+  return bad && fieldPickList(it.id, it.noteOptions).some((v) => bad.includes(v)) ? 'b' : '';
+};
+/** 주의 칩 글 — '엘리베이터 X', '누수 있음'(고른 글에 이름이 들어 있으면 고른 글만) */
+const fsBadText = (it: FieldRow): string => {
+  let v = '';
+  if (it.choice) { const p = choicePicked(it.choice); v = it.choice.labels?.[it.choice.opts.indexOf(p)] ?? p; }
+  else if (it.indiv) v = indivList(it.indiv.id).filter((x) => it.indiv!.badv?.includes(x)).map((x) => it.indiv!.labels?.[x] ?? x).join(' · ');
+  else if (it.id === 'fs.mailMaint' && it.extra) v = fieldVal(it.extra.id).trim();
+  else v = fieldPickList(it.id, it.noteOptions).filter((x) => FS_BAD_PICKS[it.id]?.includes(x)).join(' · ');
+  return v.includes(it.label) ? v : `${it.label} ${v}`.trim();
+};
+const fsSecCount = (sec: { special?: 'report'; items: FieldRow[] }) => {
+  const extra = sec.special === 'report' ? 1 : 0;
+  return { n: sec.items.length + extra, f: sec.items.filter(fsFilled).length + (extra && surveyForm.value.surveyReport.length ? 1 : 0) };
+};
+const fsAllCount = computed(() => FIELD_SECTIONS_WEB.value.reduce((t, sec) => { const c = fsSecCount(sec); return { n: t.n + c.n, f: t.f + c.f }; }, { n: 0, f: 0 }));
+const fsBadList = computed(() => FIELD_SECTIONS_WEB.value.flatMap((sec) => sec.items.filter((it) => fsTone(it) === 'b').map((it) => ({ id: it.id, sec: sec.title.slice(2), text: fsBadText(it) }))));
+const fsGoRow = (id: string) => { const r = document.querySelector(`[data-fs-row="${CSS.escape(id)}"]`); if (r) { r.scrollIntoView({ block: 'center', behavior: 'smooth' }); (r.querySelector('button, input, select') as HTMLElement | null)?.focus({ preventScroll: true }); } };
 const setExtraNote = (key: string, value: string) => {
   setFieldVal(`fs.${key}.note`, value);
   persistSoon();
@@ -11103,11 +11137,19 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
             <!-- 3. 탐문 -->
             <div class="adp-dm-head sec2">
               <strong class="adp-dm-title"><svg v-if="webEmbed" class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>{{ webEmbed ? '' : '3. ' }}탐문 <span class="adp-note-wrap"><button type="button" class="adp-note-btn" aria-label="설명" @mouseenter="noteEnter('probe', $event)" @mouseleave="noteLeave()" @click.stop="toggleNote('probe', $event)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.6v.6" /></svg></button><span v-if="noteTip === 'probe'" class="adp-note-bubble rows" :style="noteStyle" @click.stop="noteTip = ''"><span v-for="(r, ri) in noteRows('probe')" :key="ri"><b :class="{ act: tipAct(r[0]) }">{{ tipLabel(r[0]) }}</b>{{ r[1] }}</span></span></span></strong>
+              <span v-if="webEmbed" class="fs-tot">채움 <b>{{ fsAllCount.f }}</b>/{{ fsAllCount.n }}</span>
+            </div>
+            <!-- 웹 — 나쁜 쪽으로 고른 것만 한 줄로(누르면 그 줄로). 없으면 초록 '주의할 항목 없음'(시안 2026-12-13) -->
+            <div v-if="webEmbed" :class="['fs-warn', { ok: !fsBadList.length }]" role="status" aria-live="polite">
+              <span class="fs-wk">{{ fsBadList.length ? '주의' : '주의할 항목 없음' }}<b v-if="fsBadList.length">{{ fsBadList.length }}</b></span>
+              <button v-for="b in fsBadList" :key="b.id" type="button" class="fs-wc" @click="fsGoRow(b.id)"><small>{{ b.sec }}</small>{{ b.text }}</button>
             </div>
             <!-- ①②③ 묶음 — 앱은 틀 없이(display: contents) 그대로, 웹은 가로로 나란히 -->
             <div class="adp-fs-sections">
             <div v-for="sec in (webEmbed ? FIELD_SECTIONS_WEB : FIELD_SECTIONS)" :key="sec.title" class="adp-fs-section">
-              <div class="adp-fs-title">{{ sec.title }}</div>
+              <div v-if="!webEmbed" class="adp-fs-title">{{ sec.title }}</div>
+              <!-- 웹 — 제목 옆 채운 수 + 얇은 막대(다 채우면 초록) -->
+              <div v-else :class="['adp-fs-title', 'fs-bh', { full: fsSecCount(sec).f === fsSecCount(sec).n }]"><span class="t">{{ sec.title }}</span><span class="fs-bar" aria-hidden="true"><i :style="{ width: `${(fsSecCount(sec).f / Math.max(1, fsSecCount(sec).n)) * 100}%` }" /></span><span class="fs-cnt"><b>{{ fsSecCount(sec).f }}</b>/{{ fsSecCount(sec).n }}</span></div>
               <!-- 입찰자 현황조사 — 고르는 칸 하나뿐이라 줄 틀을 쓰지 않는다 -->
               <template v-if="sec.special === 'report'">
             <div class="adp-survey-row">
@@ -11164,12 +11206,23 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
               </template>
               <!-- 자전거보관 — 앱에서 뺐다(2026-12-12 사용자). 웹은 그대로 -->
               <template v-for="item in (webEmbed ? sec.items : sec.items.filter((i) => i.id !== 'fs.bikeKeep'))" :key="item.id">
-              <div class="adp-fs-row">
-                <span :class="['lbl', { long: item.label.length > 7 }]">{{ item.label }}</span>
+              <div :class="['adp-fs-row', webEmbed && fsTone(item) ? `fs-${fsTone(item)}` : '']" :data-fs-row="item.id">
+                <span :class="['lbl', { long: item.label.length > 7 }]"><i v-if="webEmbed" class="fs-dot" aria-hidden="true" />{{ item.label }}</span>
                 <!-- 글로 적는 칸만 폭을 다 쓴다. 선택 버튼은 아래 CSS로 오른쪽 끝에 모은다 -->
                 <span :class="['ctl', { wide: item.text }]">
                   <!-- 웹 현장조사 — 고르는 단추(펼치는 목록 없이). 다시 누르면 해제 -->
-                  <span v-if="item.choice" class="adp-fs-toggles chips">
+                  <!-- O · X(사용 · 방치) 한 쌍 — 고른 쪽이 뜻에 맞는 색(좋음 초록 · 나쁨 빨강 · 그 밖 파랑, 시안 2026-12-13) -->
+                  <span v-if="item.choice && item.choice.tones" class="adp-fs-toggles chips"><span class="fs-ox" role="group" :aria-label="item.label">
+                    <button
+                      v-for="(v, vi) in item.choice.opts"
+                      :key="v"
+                      type="button"
+                      :class="{ on: choicePicked(item.choice) === v, [`t-${item.choice.tones[vi]}`]: true }"
+                      :aria-pressed="choicePicked(item.choice) === v"
+                      @click="setChoice(item.choice, v)"
+                    >{{ item.choice.labels?.[vi] ?? v }}</button>
+                  </span></span>
+                  <span v-else-if="item.choice" class="adp-fs-toggles chips">
                     <button
                       v-for="(v, vi) in item.choice.opts"
                       :key="v"
@@ -11178,14 +11231,27 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                       @click="setChoice(item.choice, v)"
                     >{{ item.choice.labels?.[vi] ?? v }}</button>
                   </span>
-                  <span v-else-if="item.indiv" class="adp-fs-toggles chips">
+                  <span v-else-if="item.indiv && item.indiv.badv && item.indiv.goodv" class="adp-fs-toggles chips"><span class="fs-ox" role="group" :aria-label="item.label">
                     <button
                       v-for="v in item.indiv.groups.flat()"
                       :key="v"
                       type="button"
-                      :class="['adp-toggle-btn', { one: v.length === 1, active: fsIndivOn(item.indiv, v) }]"
+                      :class="{ on: fsIndivOn(item.indiv, v), 't-b': item.indiv.badv.includes(v), 't-g': item.indiv.goodv.includes(v) }"
+                      :aria-pressed="fsIndivOn(item.indiv, v)"
                       @click="fsIndivPick(item.indiv, v)"
                     >{{ item.indiv.labels?.[v] ?? v }}</button>
+                  </span></span>
+                  <span v-else-if="item.indiv" class="adp-fs-toggles chips">
+                    <template v-for="(g, gi) in item.indiv.groups" :key="gi">
+                      <i v-if="gi" class="fs-sep" aria-hidden="true" />
+                      <button
+                        v-for="v in g"
+                        :key="v"
+                        type="button"
+                        :class="['adp-toggle-btn', { one: v.length === 1, active: fsIndivOn(item.indiv, v), bad: fsIndivOn(item.indiv, v) && !!item.indiv.badv?.includes(v) }]"
+                        @click="fsIndivPick(item.indiv, v)"
+                      >{{ item.indiv.labels?.[v] ?? v }}</button>
+                    </template>
                   </span>
                   <template v-else-if="item.text">
                     <span class="adp-fs-unit">
