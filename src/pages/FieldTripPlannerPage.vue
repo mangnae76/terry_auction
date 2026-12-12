@@ -742,10 +742,10 @@ const copyAddress = async (address: string) => {
   }
   message.value = '주소를 복사했습니다.';
 };
-/** 앱 — 동선최적화 순서대로 공유(카톡 · 문자 등, 2026-12-12 사용자). 웹은 예전처럼 주소 일괄복사 */
+/** 동선최적화 순서대로 공유(카톡 · 문자 등) — 복사 단추 옆에 따로, 앱 · 웹 같이(2026-12-13 사용자).
+ *  앱은 공유 창, 웹은 브라우저 공유 창(되는 곳만), 안 되면 순서 글을 복사해 둔다 */
 const isApp = Capacitor.isNativePlatform();
 const shareRoute = async () => {
-  if (!isApp) { await copyAddress(rawAddresses.value); return; }
   const stops = fullPath.value;
   if (!stops.some((p) => p.kind === 'stop')) { message.value = '동선최적화를 먼저 해 주세요.'; return; }
   let n = 0;
@@ -758,11 +758,16 @@ const shareRoute = async () => {
     return `${n}. ${addr}`;
   });
   const text = ['임장경로 · 동선최적화 순서', ...lines].join('\n');
-  try {
-    await Share.share({ title: '임장경로', text, dialogTitle: '임장경로 공유' });
-  } catch {
-    // 공유 창을 그냥 닫은 경우 — 따로 알리지 않는다
+  if (isApp) {
+    try { await Share.share({ title: '임장경로', text, dialogTitle: '임장경로 공유' }); } catch { /* 공유 창을 그냥 닫았다 */ }
+    return;
   }
+  const nav = navigator as Navigator & { share?: (d: { title?: string; text?: string }) => Promise<void> };
+  if (typeof nav.share === 'function') {
+    try { await nav.share({ title: '임장경로', text }); return; } catch (e) { if ((e as Error)?.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(text); message.value = '공유 창을 열 수 없어 동선최적화 순서를 복사했습니다. 카톡에 붙여넣으세요.'; }
+  catch { message.value = '공유하지 못했습니다. 다시 눌러 주세요.'; }
 };
 
 // 목록 주소는 공백이 지워진 형태로 들어와서, 띄어쓰기를 무시하고 물건을 찾는다
@@ -1865,14 +1870,17 @@ watch(() => authStore.uid, (newUid) => {
           <path d="M9 19h5a4 4 0 0 0 4-4V8M6 16V9a4 4 0 0 1 4-4h5" />
         </svg>동선최적화
       </strong>
-      <button class="ftp-update-copy" type="button" :aria-label="isApp ? '동선최적화 순서 공유' : '주소 일괄복사'" @click="shareRoute">
-        <svg v-if="isApp" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
-          <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>
-        </svg>
-        <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- 복사(예전 그대로) · 공유(동선최적화 순서대로) 나란히 — 앱 · 웹 같이(2026-12-13 사용자) -->
+      <button class="ftp-update-copy" type="button" aria-label="주소 일괄복사" data-tip="주소 일괄복사" @click="copyAddress(rawAddresses)">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="8" y="8" width="13" height="13" rx="2"/>
           <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>
+        </svg>
+      </button>
+      <button class="ftp-update-copy ftp-update-share" type="button" aria-label="동선최적화 순서 공유" data-tip="동선최적화 순서 공유" @click="shareRoute">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+          <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>
         </svg>
       </button>
       <button
@@ -2655,6 +2663,7 @@ watch(() => authStore.uid, (newUid) => {
 }
 .ftp-update-copy svg { width: 26px; height: 26px; }
 .ftp-update-copy:active { opacity: 0.55; }
+.ftp-update-copy.ftp-update-share { margin-left: 0; }   /* 공유 — 복사 바로 옆(2026-12-13) */
 
 .ftp-fav-modal {
   position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);

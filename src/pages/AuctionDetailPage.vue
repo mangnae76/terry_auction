@@ -3601,6 +3601,8 @@ const FIELD_SECTIONS_WEB = computed<Array<{ title: string; special?: 'report'; i
     { ...FIELD_SECTIONS[2], title: '⑤ 입찰자 현황조사' },
   ];
 });
+/** 앱 탐문 — 웹과 같은 묶음, 자전거보관만 뺀다(2026-12-12 사용자) */
+const FIELD_SECTIONS_APP = computed(() => FIELD_SECTIONS_WEB.value.map((sec) => ({ ...sec, items: sec.items.filter((i) => i.id !== 'fs.bikeOx') })));
 /** 고르는 단추 — 고른 글(없으면 ''), 같은 묶음의 다른 것은 지운다, 다시 누르면 해제 */
 const choicePicked = (c: { id: string; opts: string[] }) => fieldPickList(c.id).find((t) => c.opts.includes(t)) ?? '';
 const setChoice = (c: { id: string; opts: string[] }, v: string) => {
@@ -3635,7 +3637,7 @@ const fsSecCount = (sec: { special?: 'report'; items: FieldRow[] }) => {
   const extra = sec.special === 'report' ? 1 : 0;
   return { n: sec.items.length + extra, f: sec.items.filter(fsFilled).length + (extra && surveyForm.value.surveyReport.length ? 1 : 0) };
 };
-const fsAllCount = computed(() => FIELD_SECTIONS_WEB.value.reduce((t, sec) => { const c = fsSecCount(sec); return { n: t.n + c.n, f: t.f + c.f }; }, { n: 0, f: 0 }));
+const fsAllCount = computed(() => (webEmbed ? FIELD_SECTIONS_WEB.value : FIELD_SECTIONS_APP.value).reduce((t, sec) => { const c = fsSecCount(sec); return { n: t.n + c.n, f: t.f + c.f }; }, { n: 0, f: 0 }));
 const setExtraNote = (key: string, value: string) => {
   setFieldVal(`fs.${key}.note`, value);
   persistSoon();
@@ -11125,16 +11127,16 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
 
             <!-- 3. 탐문 -->
             <div class="adp-dm-head sec2">
-              <strong class="adp-dm-title"><svg v-if="webEmbed" class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>{{ webEmbed ? '' : '3. ' }}탐문 <span class="adp-note-wrap"><button type="button" class="adp-note-btn" aria-label="설명" @mouseenter="noteEnter('probe', $event)" @mouseleave="noteLeave()" @click.stop="toggleNote('probe', $event)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.6v.6" /></svg></button><span v-if="noteTip === 'probe'" class="adp-note-bubble rows" :style="noteStyle" @click.stop="noteTip = ''"><span v-for="(r, ri) in noteRows('probe')" :key="ri"><b :class="{ act: tipAct(r[0]) }">{{ tipLabel(r[0]) }}</b>{{ r[1] }}</span></span></span></strong>
-              <span v-if="webEmbed" class="fs-tot">채움 <b>{{ fsAllCount.f }}</b>/{{ fsAllCount.n }}</span>
+              <strong class="adp-dm-title"><svg v-if="webEmbed" class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>탐문 <span class="adp-note-wrap"><button type="button" class="adp-note-btn" aria-label="설명" @mouseenter="noteEnter('probe', $event)" @mouseleave="noteLeave()" @click.stop="toggleNote('probe', $event)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.6v.6" /></svg></button><span v-if="noteTip === 'probe'" class="adp-note-bubble rows" :style="noteStyle" @click.stop="noteTip = ''"><span v-for="(r, ri) in noteRows('probe')" :key="ri"><b :class="{ act: tipAct(r[0]) }">{{ tipLabel(r[0]) }}</b>{{ r[1] }}</span></span></span></strong>
+              <span class="fs-tot">채움 <b>{{ fsAllCount.f }}</b>/{{ fsAllCount.n }}</span>
             </div>
             <!-- 맨 위 '주의' 한 줄은 뺐다(2026-12-13 사용자) — 나쁜 쪽은 줄 이름 빨강 · 점으로만 -->
             <!-- ①②③ 묶음 — 앱은 틀 없이(display: contents) 그대로, 웹은 가로로 나란히 -->
             <div class="adp-fs-sections">
-            <div v-for="sec in (webEmbed ? FIELD_SECTIONS_WEB : FIELD_SECTIONS)" :key="sec.title" class="adp-fs-section">
-              <div v-if="!webEmbed" class="adp-fs-title">{{ sec.title }}</div>
+            <!-- 앱도 웹과 같은 탐문(2026-12-13 사용자) — 다섯 묶음 · O·X 한 쌍 · 채운 수. 자전거보관은 앱에서 뺀 그대로 -->
+            <div v-for="sec in (webEmbed ? FIELD_SECTIONS_WEB : FIELD_SECTIONS_APP)" :key="sec.title" class="adp-fs-section">
               <!-- 웹 — 제목 오른쪽 채운 수(다 채우면 초록). 막대는 뺐다(2026-12-13 사용자) -->
-              <div v-else :class="['adp-fs-title', 'fs-bh', { full: fsSecCount(sec).f === fsSecCount(sec).n }]"><span class="t">{{ sec.title }}</span><span class="fs-cnt"><b>{{ fsSecCount(sec).f }}</b>/{{ fsSecCount(sec).n }}</span></div>
+              <div :class="['adp-fs-title', 'fs-bh', { full: fsSecCount(sec).f === fsSecCount(sec).n }]"><span class="t">{{ sec.title }}</span><span class="fs-cnt"><b>{{ fsSecCount(sec).f }}</b>/{{ fsSecCount(sec).n }}</span></div>
               <!-- 입찰자 현황조사 — 고르는 칸 하나뿐이라 줄 틀을 쓰지 않는다 -->
               <template v-if="sec.special === 'report'">
             <div class="adp-survey-row">
@@ -11189,10 +11191,9 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
               />
             </div>
               </template>
-              <!-- 자전거보관 — 앱에서 뺐다(2026-12-12 사용자). 웹은 그대로 -->
-              <template v-for="item in (webEmbed ? sec.items : sec.items.filter((i) => i.id !== 'fs.bikeKeep'))" :key="item.id">
-              <div :class="['adp-fs-row', webEmbed && fsTone(item) ? `fs-${fsTone(item)}` : '']" :data-fs-row="item.id">
-                <span :class="['lbl', { long: item.label.length > 7 }]"><i v-if="webEmbed" class="fs-dot" aria-hidden="true" />{{ item.label }}</span>
+                            <template v-for="item in sec.items" :key="item.id">
+              <div :class="['adp-fs-row', fsTone(item) ? `fs-${fsTone(item)}` : '']" :data-fs-row="item.id">
+                <span :class="['lbl', { long: item.label.length > 7 }]"><i class="fs-dot" aria-hidden="true" />{{ item.label }}</span>
                 <!-- 글로 적는 칸만 폭을 다 쓴다. 선택 버튼은 아래 CSS로 오른쪽 끝에 모은다 -->
                 <span :class="['ctl', { wide: item.text }]">
                   <!-- 웹 현장조사 — 고르는 단추(펼치는 목록 없이). 다시 누르면 해제 -->
@@ -14424,6 +14425,33 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 .adp-fs-toggles .adp-toggle-btn { font-weight: 400; }
 /* 옆칸이 없는 항목(기타·수리상태 등)은 남은 폭을 모두 쓴다 */
 .adp-fs-row .ctl.wide { grid-column: 2 / -1; }
+/* ===== 앱 탐문 — 웹과 같은 꼴(2026-12-13 사용자): O·X 한 쌍 뜻 색 · 묶음 채운 수 · 이름 앞 점 ===== */
+.adp-body.is-app { --fs-good: #15803d; --fs-good-line: #86c79a; --fs-good-soft: #effaf2; --fs-bad: #dc2626; --fs-bad-line: #f0a3a3; --fs-bad-soft: #fff3f3; }
+.adp-body.is-app .adp-dm-head .fs-tot { margin-left: auto; font-size: 12px; color: #6b7280; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adp-body.is-app .adp-dm-head .fs-tot b { color: #111827; font-weight: 700; }
+.adp-body.is-app .adp-fs-row { grid-template-columns: 96px minmax(0, 1fr) auto; }   /* 이름 칸 88 → 96 — '필로티천장누수'가 단추에 붙었다 */
+.adp-body.is-app .adp-fs-title.fs-bh { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.adp-body.is-app .fs-bh .fs-cnt { font-size: 12px; font-weight: 400; color: #6b7280; font-variant-numeric: tabular-nums; }
+.adp-body.is-app .fs-bh .fs-cnt b { color: #111827; font-weight: 700; }
+.adp-body.is-app .fs-bh.full .fs-cnt b { color: var(--fs-good); }
+.adp-body.is-app .adp-fs-row .lbl .fs-dot { display: inline-block; width: 5px; height: 5px; margin-right: 4px; border-radius: 50%; background: transparent; vertical-align: middle; }
+.adp-body.is-app .adp-fs-row.fs-b .lbl { color: var(--fs-bad); }
+.adp-body.is-app .adp-fs-row.fs-b .lbl .fs-dot { background: var(--fs-bad); }
+.adp-body.is-app .adp-fs-row.fs-g .lbl .fs-dot { background: var(--fs-good); }
+/* 단추 줄(O·X · 칩)은 이름 옆부터 왼쪽 맞춤으로 끝까지 — 넘치면 다음 줄로 */
+.adp-body.is-app .adp-fs-row:has(.adp-fs-toggles.chips) > .ctl { grid-column: 2 / -1; display: flex; justify-content: flex-start; text-align: left; }
+.adp-body.is-app .adp-fs-toggles.chips { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 5px; }
+.adp-body.is-app .adp-fs-toggles.chips .adp-toggle-btn:not(.one) { padding: 0 10px; width: auto; min-width: 0; }
+.adp-body.is-app .fs-ox { display: inline-grid; grid-template-columns: 44px 44px; height: 28px; border: 1px solid #e3e8f0; border-radius: 999px; overflow: hidden; background: #fff; }
+.adp-body.is-app .fs-ox button { height: 100%; margin: 0; padding: 0; border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #6b7280; cursor: pointer; }
+.adp-body.is-app .fs-ox button + button { border-left: 1px solid #e3e8f0; }
+.adp-body.is-app .fs-ox button:first-child { border-radius: 999px 0 0 999px; }
+.adp-body.is-app .fs-ox button:last-child { border-radius: 0 999px 999px 0; }
+.adp-body.is-app .fs-ox button.on.t-g { background: var(--fs-good-soft); color: var(--fs-good); box-shadow: inset 0 0 0 1px var(--fs-good-line); }
+.adp-body.is-app .fs-ox button.on.t-b { background: var(--fs-bad-soft); color: var(--fs-bad); box-shadow: inset 0 0 0 1px var(--fs-bad-line); }
+.adp-body.is-app .fs-ox button.on.t-n { background: #eef4ff; color: #2b6df3; box-shadow: inset 0 0 0 1px #2b6df3; }
+.adp-body.is-app .adp-fs-toggles .fs-sep { display: inline-block; width: 1px; height: 16px; background: #e3e8f0; margin: 0 1px; align-self: center; }
+.adp-body.is-app .adp-fs-toggles .adp-toggle-btn.active.bad { border-color: var(--fs-bad-line); background: var(--fs-bad-soft); color: var(--fs-bad); }
 /* 옆칸에 붙는 비고 — 손품+현장의 다른 비고와 같은 규칙:
    적은 글씨만 빨갛고 안내문구는 회색 */
 /* 글자 크기는 다른 칸(금액·연락처)과 같게 둔다 — 줄마다 들쭉날쭉해 보였다 */
