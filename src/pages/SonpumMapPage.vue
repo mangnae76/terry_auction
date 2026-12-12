@@ -262,7 +262,9 @@ const dongMulti = (j: string) => new Set((((E.value?.units ?? {}) as Record<stri
 /** '디자인빌A동' → 'A동', '101동' · '가동' 그대로 */
 const shortDong = (w: string) => (w.length > 4 ? (/([A-Za-z0-9]+동)$/.exec(w)?.[1] ?? w) : w);
 const hoKeep = (j: string, t: string) => { const multi = dongMulti(j); return t.split(/\s+/).map((w) => (/동$/.test(w) ? (multi ? shortDong(w) : '') : w)).filter(Boolean).join(' '); };
-const hoList = (r: PriceRow) => hoKeep(String(r.jibun), hoOf(r)).replace(/\s*중 추정$/, '') || '모름';
+const hoList = (r: PriceRow) => hoOf(r).split(/\s+/).filter((w) => w && !/동$/.test(w)).join(' ').replace(/\s*중 추정$/, '') || '모름';   // 층 · 호 칸은 층 · 호만 — 동은 빌라 칸 이름 뒤에(2026-12-13 사용자)
+/** 빌라 칸 이름 뒤 동 — 동이 여럿인 건물만('TS센트리아 B동' · '몽베르타운하우스2차 101동', 2026-12-13 사용자) */
+const rowDong = (r: PriceRow) => (dongMulti(String(r.jibun)) ? hoKeep(String(r.jibun), hoOf(r)).split(/\s+/).filter((w) => /동$/.test(w)).join(' ') : '');
 const hoOf = (r: PriceRow) => (E.value?.hoCand ? hoTrim(String(E.value.hoCand(r) || '')) : '');
 /** 상세 판 호 — 이미 제목에 건물이 있으니 '상이파크빌동 303호' · '3동 503호'의 앞 동 이름은 뗀다. 모르면 '모름' */
 const hoShort = (r: PriceRow) => hoKeep(String(r.jibun), hoOf(r)) || '모름';   // 동이 여럿이면 동도
@@ -436,8 +438,9 @@ const elevTx = (r: any) => { const v = E.value?.elevs?.[r.mine ? E.value?.lot : 
 const yearOf = (r: any): number => pickBuildYear((E.value?.bldYears as Record<string, number> | undefined)?.[String(r.jibun)], r.buildYear) || (r.mine ? Number(E.value?.me?.year) || 0 : 0);
 /** 선정물건 줄 이름 · 층호 — '선정물건' 글 대신 건물명(그랜드비스타) · '2층 201호'(2026-12-04 사용자) */
 const myName = computed(() => bldNameOf(String(E.value?.lot ?? ''), '') || '선정물건');
-const myFlHo = computed(() => { const f = Number(E.value?.me?.floor) || 0; const ho = String(E.value?.myHo ?? ''); const d = String(E.value?.myDong ?? ''); const dd = d && dongMulti(String(E.value?.lot ?? '')) ? `${d}동` : '';   // 동이 여럿인 건물이면 동도(TS센트리아 에이동 → 'A동 302호', 2026-12-13 동 이름 한 규칙)
-  return [f ? `${f}층` : '', [dd, ho && ho !== '-' ? ho : ''].filter(Boolean).join(' ')].filter(Boolean).join(' '); });
+const myFlHo = computed(() => { const f = Number(E.value?.me?.floor) || 0; const ho = String(E.value?.myHo ?? ''); return [f ? `${f}층` : '', ho && ho !== '-' ? ho : ''].filter(Boolean).join(' '); });
+/** 선정물건 동 — 동이 여럿인 건물이면 빌라 칸 이름 뒤에('TS센트리아 A동', 2026-12-13 사용자) */
+const myDongTx = computed(() => { const d = String(E.value?.myDong ?? ''); return d && dongMulti(String(E.value?.lot ?? '')) ? `${d}동` : ''; });
 const meLoc = computed(() => locRows.value.find((x) => x.r.mine) ?? null);
 const locPick = ref('');
 const pickLoc = (x: LocRow) => { const j = x.r.mine ? String(E.value?.lot ?? '') : x.r.jibun; locPick.value = x.r.mine ? 'mine' : x.r.jibun; detailJ.value = j; pickedJ.value = j; dTab.value = 'loc'; if (j) E.value?.focusJibun(j); };
@@ -1114,7 +1117,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <div v-if="!isRg" :class="['smp-alr', 'smp-me', { 'smp-on': myAuc && aucPick === myAuc.a.i }]" @click="myAuc ? pickAuc(myAuc) : pickMe()"><svg width="20" height="24" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg><b class="smp-nm">{{ [myName, myAuc ? (myAuc.a.ho ? `${myAuc.a.ho}호` : '') : myFlHo].filter(Boolean).join(' ') }}</b><template v-if="myAuc"><span>{{ myAuc.a.date.slice(2) }}</span><span>{{ myAuc.a.rate.toFixed(1) }}%</span><span class="smp-stc"><span :class="myAuc.after?.k === 'sell' ? 'smp-st-s' : 'smp-st-h'">{{ myAuc.after?.k === 'sell' ? '매도' : '보유' }}</span><span v-if="dealOf(myAuc)" :class="['smp-dk', { d: dealOf(myAuc) === '직거래' }]">{{ dealOf(myAuc) }}</span></span><b class="smp-r smp-red">{{ won(myAuc.a.pr) }}</b></template><template v-else><span class="smp-red">입찰</span><span>-</span><span>-</span><b class="smp-r smp-red">{{ String(auction.eventDate || '').slice(2, 10).replace(/-/g, '.') }}</b></template></div><!-- 선정물건 — 이미 낙찰됐으면 실제 매각일 · 낙찰가율 · 현황 · 낙찰가, 아직이면 입찰 날짜(2026-12-06 사용자) -->
             <button v-for="x in aucList" :key="x.a.i" type="button" :class="['smp-alr', { 'smp-on': aucPick === x.a.i }]" @click="pickAuc(x)">
               <i :class="x.after?.k === 'sell' ? 'smp-ds' : 'smp-dh'" />
-              <b class="smp-nm">{{ [x.a.lot === String(E?.lot ?? '') ? myName : bldNameOf(x.a.lot, x.a.name), aucDong(x.a), x.a.ho ? `${x.a.ho}호` : ''].filter(Boolean).join(' ') }}</b>
+              <b class="smp-nm" :data-tip="[x.a.lot === String(E?.lot ?? '') ? myName : bldNameOf(x.a.lot, x.a.name), aucDong(x.a), x.a.ho ? `${x.a.ho}호` : ''].filter(Boolean).join(' ')" data-tip-trunc>{{ [x.a.lot === String(E?.lot ?? '') ? myName : bldNameOf(x.a.lot, x.a.name), aucDong(x.a), x.a.ho ? `${x.a.ho}호` : ''].filter(Boolean).join(' ') }}</b>
               <span>{{ x.a.date.slice(2) }}</span><span>{{ x.a.rate.toFixed(1) }}%</span>
               <span class="smp-stc"><span :class="x.after?.k === 'sell' ? 'smp-st-s' : 'smp-st-h'">{{ x.after?.k === 'sell' ? '매도' : '보유' }}</span><span v-if="dealOf(x)" :class="['smp-dk', { d: dealOf(x) === '직거래' }]">{{ dealOf(x) }}</span></span>
               <b class="smp-r">{{ won(x.a.pr) }}</b>
@@ -1150,12 +1153,12 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           <template v-else>
             <div class="smp-llt smp-plt"><!-- 시세 실거래도 입지비교와 같은 표 꼴(머리 띠 · 줄마다 가는 선 · 네 모서리 8px, 2026-12-05 사용자) -->
             <div class="smp-lh"><span /><span>{{ kindWord }}</span><span>계약일</span><span>전용</span><span>층 · 호</span><span class="smp-c">{{ valHead }}</span><span>제외</span></div>
-            <div v-if="!isRg" :class="['smp-lr', 'smp-me', { 'smp-on': pickedJ && pickedJ === String(E?.lot ?? '') }]" @click="pickMe"><svg width="20" height="24" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg><b class="smp-nm">{{ myName }}</b><span>-</span><span>{{ areaTx(Number(auction.buildingAreaM2) || 0) }}</span><span>{{ myFlHo }}</span><b class="smp-v smp-red">{{ myRowVal }}</b><span class="smp-est">(예상)</span></div><!-- 선정물건 값은 계산한 예상가 — 제외 칸 자리에 '예상'(2026-12-06 사용자) -->
+            <div v-if="!isRg" :class="['smp-lr', 'smp-me', { 'smp-on': pickedJ && pickedJ === String(E?.lot ?? '') }]" @click="pickMe"><svg width="20" height="24" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg><span :class="['smp-nm', { 'smp-nm2': myDongTx }]"><b :data-tip="myName" data-tip-trunc>{{ myName }}</b><small v-if="myDongTx">{{ myDongTx }}</small></span><span>-</span><span>{{ areaTx(Number(auction.buildingAreaM2) || 0) }}</span><span>{{ myFlHo }}</span><b class="smp-v smp-red">{{ myRowVal }}</b><span class="smp-est">(예상)</span></div><!-- 선정물건 값은 계산한 예상가 — 제외 칸 자리에 '예상'(2026-12-06 사용자) -->
             <div v-for="r in rows" :key="r.id" :class="['smp-lr', { 'smp-off': E && E.isOff(r), 'smp-on': pickedJ === r.jibun }]" @click="pickRow(r)">
               <i :class="['smp-dot', { 'smp-dup': tagOf(r) === '최고', 'smp-ddn': tagOf(r) === '최저' }]" :style="{ background: KIND_DOT[r.group] }" :title="tagOf(r) || undefined" :aria-label="tagOf(r) || undefined" />
-              <span class="smp-nm"><b>{{ bldNameOf(r.jibun, r.name) }}</b></span>
+              <span :class="['smp-nm', { 'smp-nm2': rowDong(r) }]"><b :data-tip="bldNameOf(r.jibun, r.name)" data-tip-trunc>{{ bldNameOf(r.jibun, r.name) }}</b><small v-if="rowDong(r)" :data-tip="rowDong(r)" data-tip-trunc>{{ rowDong(r) }}</small></span>
               <span>{{ ymd(r.contractDate) }}</span><span>{{ areaTx(r.areaM2) }}</span>
-              <span class="smp-fh"><span>{{ r.floorNo }}층</span><small :title="hoOf(r)">{{ hoList(r) }}</small></span>
+              <span class="smp-fh"><span>{{ r.floorNo }}층</span><small :data-tip="hoList(r)" data-tip-trunc>{{ hoList(r) }}</small></span>
               <b class="smp-v">{{ valOf(r) }}</b>
               <input type="checkbox" aria-label="이 거래 제외" :checked="E ? E.isOff(r) : false" @click.stop @change="E && E.toggleDrop(r)">
             </div>
@@ -1421,7 +1424,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-lh span { text-align: center; } .smp-lh .smp-r { text-align: right; } .smp-lh .smp-c { text-align: center; padding-left: 14px; }   /* 금액 머리는 금액 칸 가운데('매매가 제외'로 붙어 읽히지 않게) */
 .smp-unit { margin-left: 1px; font-size: 12px !important; font-weight: 400 !important; color: #6b7280 !important; }   /* 'N건'의 건 — 회색 · 작게(2026-12-06 사용자) */
 .smp-est { justify-self: center; white-space: nowrap; font-size: 12px; color: #e03131; font-weight: 400; }
-.smp-plt .smp-lr.smp-me > :not(svg) { line-height: 18px; display: flex; align-items: center; justify-content: center; height: 18px; } .smp-plt .smp-lr.smp-me > .smp-v { justify-content: flex-end; } .smp-plt .smp-lr.smp-me > .smp-nm { justify-content: flex-start; }   /* 선정물건 줄 — 이름부터 '예상'까지 한 가로줄 가운데(2026-12-06 사용자) */
+.smp-plt .smp-lr.smp-me > :not(svg) { line-height: 18px; display: flex; align-items: center; justify-content: center; height: 18px; } .smp-plt .smp-lr.smp-me > .smp-v { justify-content: flex-end; } .smp-plt .smp-lr.smp-me > .smp-nm { justify-content: flex-start; } .smp-plt .smp-lr.smp-me > .smp-nm.smp-nm2 { height: auto; line-height: 14px; flex-direction: column; align-items: flex-start; justify-content: center; }   /* 동 줄이 있으면 두 줄(2026-12-13) */   /* 선정물건 줄 — 이름부터 '예상'까지 한 가로줄 가운데(2026-12-06 사용자) */
 .smp-lr { flex: none; height: 38px; box-sizing: border-box; border: 1px solid #e3e8f0; border-radius: 8px; background: #f7f9fc; font-size: 12px; color: #6b7280; cursor: pointer; font-variant-numeric: tabular-nums; }
 .smp-lr > span { text-align: center; }
 .smp-lr.smp-on { box-shadow: inset 0 0 0 1.5px #2b6df3; }
@@ -1436,6 +1439,10 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-lr.smp-off > :not(input) { text-decoration: line-through; }   /* 제외한 거래 — 흐리게 말고 줄 긋기(2026-12-07 사용자) */
 .smp-lr.smp-me { background: #fff3f3; border-color: #f3c9c9; cursor: pointer; }
 .smp-lr .smp-nm { display: flex; align-items: center; gap: 5px; min-width: 0; text-align: left; }
+/* 빌라 칸 — 동이 여럿인 건물은 이름 아래 줄에 작게 동(층 · 호 칸과 같은 두 줄 꼴, 2026-12-13 사용자) */
+.smp-lr .smp-nm.smp-nm2 { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; line-height: 14px; }
+.smp-lr .smp-nm.smp-nm2 > b { max-width: 100%; white-space: nowrap; }
+.smp-lr .smp-nm > small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: #6b7280; }
 .smp-lr .smp-nm b, .smp-lr b.smp-nm { font-size: 13px; color: #18213a; overflow: hidden; text-overflow: ellipsis; }
 .smp-lr .smp-tag { flex: none; height: 18px; padding: 0 5px; border-radius: 4px; background: #fff4d6; color: #b7791f; font-size: 12px; font-style: normal; font-weight: 700; display: inline-flex; align-items: center; }
 .smp-lr .smp-dot.smp-dup, .smp-lr .smp-dot.smp-ddn { position: relative; width: 13px; height: 13px; }   /* 최고 · 최저 — 같은 색 점을 조금 키우고 흰 삼각형(▲ · ▼)만 넣는다(2026-12-06 사용자) */
