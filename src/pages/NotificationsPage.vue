@@ -11,6 +11,7 @@ import { useInteriorStore } from '../stores/interiorStore';
 import { PHOTO_BUDGET_BYTES, readUsageBytes } from '../services/sitePhotoRepository';
 import { loadUserPrefs, saveUserPrefs } from '../services/userPrefsRepository';
 import { refreshAlertBadge } from '../services/alertBadge';
+import { disablePush, enablePush, pushState, refreshPushToken, sendTestPush, type PushState } from '../services/pushNotify';
 import {
   ALERT_DEFS,
   ALERT_GROUPS,
@@ -105,10 +106,42 @@ const go = (item: AlertItem) => {
 
 const groupDefs = (title: string) => ALERT_DEFS.filter((d) => d.group === title);
 
+/* ───────── 이 기기로 받기(푸시, 2026-12-12) ───────── */
+const push = ref<PushState>(pushState());
+const pushBusy = ref(false);
+const PUSH_NOTE: Record<PushState, string> = {
+  on: '이 기기로 알림을 받습니다.',
+  off: '켜면 앱을 열지 않아도 이 기기로 알림이 옵니다.',
+  denied: '브라우저에서 알림을 막아 두었습니다. 주소창 왼쪽 자물쇠 › 알림 › 허용으로 바꿔 주세요.',
+  unsupported: '이 브라우저는 알림을 받을 수 없습니다. 아이폰은 사파리 공유 › 홈 화면에 추가한 뒤 그 아이콘으로 열어 주세요.',
+  app: '휴대폰 앱 알림은 앱 새 버전에서 붙습니다.',
+  notready: '알림 받기를 준비하고 있습니다.',
+};
+const togglePush = async () => {
+  if (pushBusy.value) return;
+  pushBusy.value = true;
+  try {
+    push.value = push.value === 'on' ? await disablePush() : await enablePush();
+    toast(push.value === 'on' ? '이 기기 알림 켬' : push.value === 'denied' ? '브라우저가 알림을 막았습니다' : '이 기기 알림 끔');
+  } catch (e) {
+    toast((e as Error).message || '알림을 켜지 못했습니다');
+    push.value = pushState();
+  } finally { pushBusy.value = false; }
+};
+const testPush = async () => {
+  if (pushBusy.value) return;
+  pushBusy.value = true;
+  try {
+    const n = await sendTestPush();
+    toast(n ? `시험 알림 ${n}건 보냄` : '알림 받는 기기가 없습니다');
+  } catch (e) { toast((e as Error).message || '보내지 못했습니다'); } finally { pushBusy.value = false; }
+};
+
 onMounted(() => {
   interior.initialize();
   void loadPrefs(auth.uid);
   void readPhotos(auth.uid);
+  void refreshPushToken();
 });
 watch(() => auth.uid, (uid) => {
   void loadPrefs(uid);
@@ -125,6 +158,30 @@ watch(() => auth.uid, (uid) => {
     </header>
 
     <div class="alr-body">
+      <!-- 이 기기로 받기(푸시) -->
+      <section class="alr-card">
+        <h2 class="alr-card-title">이 기기로 받기</h2>
+        <ul class="alr-opts">
+          <li class="alr-opt">
+            <span class="alr-opt-txt">
+              <strong>푸시알림</strong>
+              <small>{{ PUSH_NOTE[push] }}</small>
+            </span>
+            <button v-if="push === 'on'" type="button" class="alr-test" :disabled="pushBusy" @click="testPush">시험알림</button>
+            <button
+              type="button"
+              :class="['alr-sw', { on: push === 'on' }]"
+              :aria-pressed="push === 'on'"
+              aria-label="푸시알림"
+              :disabled="pushBusy || !(push === 'on' || push === 'off')"
+              @click="togglePush"
+            >
+              <i />
+            </button>
+          </li>
+        </ul>
+      </section>
+
       <!-- 지금 걸린 알림 -->
       <section class="alr-card">
         <h2 class="alr-card-title">
@@ -185,7 +242,7 @@ watch(() => auth.uid, (uid) => {
       </section>
 
       <p class="alr-foot">
-        지금은 앱을 열었을 때 이 자리에 쌓이는 알림이다. 휴대폰 푸시는 결제 연동과 함께 붙인다.
+        푸시알림은 지금 시험알림만 온다. 아래 알림을 매일 아침 보내는 것은 준비 중이다.
         잔금 납부 기한은 낙찰일로부터 45일로 계산한다 — 법원 통지서의 기한이 다르면 그쪽을 따르자.
       </p>
     </div>
@@ -266,4 +323,11 @@ watch(() => auth.uid, (uid) => {
 .alr-opt-txt.go { border: 0; background: none; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .alr-opt-txt.go:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .alr-go { margin-left: 4px; font-style: normal; color: #9ca3af; }
+/* 시험알림 단추 — 스위치 왼쪽 */
+.alr-test {
+  flex: 0 0 auto; height: 28px; padding: 0 10px; margin-right: 8px;
+  border: 1px solid #c7d7f8; border-radius: 6px; background: #fff;
+  font-family: inherit; font-size: 12px; font-weight: 700; color: #2b6df3; cursor: pointer;
+}
+.alr-test:disabled { opacity: .5; cursor: default; }
 </style>

@@ -1,5 +1,6 @@
 import { handleSocialLogin } from './socialLogin';
 import { handleBilling } from './billing';
+import { handlePush } from './push';
 
 export interface Env {
   KAKAO_REST_API_KEY?: string;
@@ -315,6 +316,7 @@ export default {
     if (url.pathname === '/api-drive-download') return handleDriveDownload(request, env);
     if (url.pathname === '/api-kakao-login') return handleSocialLogin(request, env, cors, 'kakao');
     if (url.pathname === '/api-naver-login') return handleSocialLogin(request, env, cors, 'naver');
+    if (url.pathname.startsWith('/api-push-')) return handlePush(request, env, cors, url.pathname);   // 푸시 — 기기 등록 · 시험 알림
     if (url.pathname.startsWith('/api-pay-')) return handleBilling(request, env, cors, url.pathname);   // 결제 — 주문 · 승인 · 입금 알림
     if (url.pathname === '/api-sb-selftest') return handleSbSelftest(url, env, cors);   // Supabase 저장 시험(KV 보관본으로)
 

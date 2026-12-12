@@ -50,3 +50,5 @@ if (import.meta.env.VITE_USE_EMULATOR === 'true' && auth && firestore) {
 
 export const firestoreReady = Boolean(firestore);
 export const firestoreDisabledReason = disabledReason;
+/** 푸시(FCM)가 같은 앱을 쓰게 — tossPay 와 같은 날(2026-12-12) */
+export const firebaseAppRef = firebaseApp;
