@@ -701,9 +701,6 @@ const addImageFile = async (file: File, target: PhotoTarget) => {
 
 const cameraInputRef = ref<HTMLInputElement | null>(null);
 const galleryInputRef = ref<HTMLInputElement | null>(null);
-/** 앱 현장조사 제목 줄 카메라 · 사진 추가(2026-12-12) */
-const fieldCameraRef = ref<HTMLInputElement | null>(null);
-const fieldGalleryRef = ref<HTMLInputElement | null>(null);
 /** 사진 칸의 '+' — 고를 자리를 적어 두고 숨은 입력칸 하나를 돌려 쓴다 */
 const photoPickRef = ref<HTMLInputElement | null>(null);
 const photoPickTarget = ref<PhotoTarget | null>(null);
@@ -11089,45 +11086,51 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
       <!-- 임장조사 — 앱은 수익분석 오른쪽 다섯째 탭(2026-11-09). 웹은 손품+현장 탭 아래 그대로 -->
       <template v-if="auction && !sonpumMode && (webEmbed ? activeTab === 'survey' : activeTab === 'field')">
 
+        <!-- 현장사진 — 본건사진 아래 · 현장조사 위에 따로 카드(앱 · 웹, 2026-12-13 사용자 '본건사진처럼 하나'). 사진이 들어오면 접힌 상태가 기본 -->
         <section class="adp-card">
-          <header class="adp-card-head adp-survey-head" @click="toggleSection('survField')">
-            <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V20a1 1 0 0 0 1 1h5"/><circle cx="16.5" cy="16.5" r="3.5"/><path d="m21 21-2-2"/></svg><span class="adp-head-red">현장조사</span><PhotoCountMark v-if="!webEmbed" :n="photoAreaCount('site')" /></h2>
-            <!-- 앱 — 제목 줄 오른쪽에 카메라 · 사진 추가 아이콘(본건사진과 같은 꼴). 사진은 현장사진(sitePhotos)으로 -->
-            <span v-if="!webEmbed" class="adp-head-icons">
-              <button type="button" class="adp-head-icon-btn" aria-label="카메라로 찍기" @click.stop="fieldCameraRef?.click()">
+          <header class="adp-card-head" @click="togglePhotoFold('site')">
+            <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-3h4l2 3h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>현장사진<PhotoCountMark :n="photoAreaCount('site')" /></h2>
+            <!-- 큰 단추 대신 제목 줄 오른쪽에 작은 아이콘 단추 둘 (카메라 · 사진 추가) — 본건사진과 같은 꼴 -->
+            <span class="adp-head-icons">
+              <button type="button" class="adp-head-icon-btn" title="카메라로 찍기" aria-label="카메라로 찍기" @click.stop="cameraInputRef?.click()">
                 <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-3h4l2 3h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>
               </button>
-              <button type="button" class="adp-head-icon-btn" aria-label="사진 추가" @click.stop="fieldGalleryRef?.click()">
+              <button type="button" class="adp-head-icon-btn" title="사진 추가" aria-label="사진 추가" @click.stop="galleryInputRef?.click()">
                 <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
               </button>
             </span>
+            <img :src="chevronDownIcon" :class="['adp-chev', { up: photoFolded('site') }]" alt="" />
+          </header>
+          <!-- 파일 고르는 칸은 접혀 있어도 둔다 — 머리줄 단추가 접힌 채로도 쓸 수 있게 -->
+          <input ref="cameraInputRef" type="file" accept="image/*" capture="environment" class="adp-sr" @change="onCameraChange" />
+          <input ref="galleryInputRef" type="file" accept="image/*" multiple class="adp-sr" @change="onGalleryChange" />
+          <div v-if="!photoFolded('site')">
+            <p v-if="photoUploading" class="adp-sub-note">사진 업로드 중…</p>
+            <p v-if="photoError" class="adp-plan-err">{{ photoError }}</p>
+            <PhotoGrid
+              class="adp-pg"
+              :items="auction?.sitePhotos ?? []"
+              :src="photoSrc"
+              alt="현장사진"
+              @open="openLightbox"
+              @error="onImageError"
+              @remove="removePhoto"
+              @add="galleryInputRef?.click()"
+            />
+          </div>
+        </section>
+
+        <section class="adp-card">
+          <header class="adp-card-head adp-survey-head" @click="toggleSection('survField')">
+            <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V20a1 1 0 0 0 1 1h5"/><circle cx="16.5" cy="16.5" r="3.5"/><path d="m21 21-2-2"/></svg><span class="adp-head-red">현장조사</span></h2>
             <img :src="chevronDownIcon" :class="['adp-chev', { up: isCollapsed('survField') }]" alt="" />
           </header>
-          <template v-if="!webEmbed">
-            <input ref="fieldCameraRef" type="file" accept="image/*" capture="environment" class="adp-sr" @change="onCameraChange" />
-            <input ref="fieldGalleryRef" type="file" accept="image/*" multiple class="adp-sr" @change="onGalleryChange" />
-          </template>
           <div v-if="!isCollapsed('survField')" class="adp-survey-body">
             <!-- 1. 입지확인 · 2. 건물/호실 개별성 확인 — 앱에서도 뺐다(2026-12-12 사용자, 웹은 12-07에 뺐다) -->
-            <!-- 앱 — 현장사진(카메라 · 사진 추가는 제목 줄 아이콘, 2026-12-12 사용자) -->
-            <template v-if="!webEmbed && ((auction?.sitePhotos ?? []).length || photoUploading || photoError)">
-              <p v-if="photoUploading" class="adp-sub-note">사진 업로드 중…</p>
-              <p v-if="photoError" class="adp-plan-err">{{ photoError }}</p>
-              <PhotoGrid
-                class="adp-pg"
-                :items="auction?.sitePhotos ?? []"
-                :src="photoSrc"
-                alt="현장사진"
-                @open="openLightbox"
-                @error="onImageError"
-                @remove="removePhoto"
-                @add="fieldGalleryRef?.click()"
-              />
-            </template>
 
             <!-- 3. 탐문 -->
-            <div class="adp-dm-head sec2">
-              <strong class="adp-dm-title"><svg v-if="webEmbed" class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>탐문 <span class="adp-note-wrap"><button type="button" class="adp-note-btn" aria-label="설명" @mouseenter="noteEnter('probe', $event)" @mouseleave="noteLeave()" @click.stop="toggleNote('probe', $event)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.6v.6" /></svg></button><span v-if="noteTip === 'probe'" class="adp-note-bubble rows" :style="noteStyle" @click.stop="noteTip = ''"><span v-for="(r, ri) in noteRows('probe')" :key="ri"><b :class="{ act: tipAct(r[0]) }">{{ tipLabel(r[0]) }}</b>{{ r[1] }}</span></span></span></strong>
+            <div class="adp-dm-head sec2 fs-head">
+              <strong class="adp-dm-title"><svg v-if="webEmbed" class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>탐문 <span v-if="webEmbed" class="adp-note-wrap"><button type="button" class="adp-note-btn" aria-label="설명" @mouseenter="noteEnter('probe', $event)" @mouseleave="noteLeave()" @click.stop="toggleNote('probe', $event)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.6v.6" /></svg></button><span v-if="noteTip === 'probe'" class="adp-note-bubble rows" :style="noteStyle" @click.stop="noteTip = ''"><span v-for="(r, ri) in noteRows('probe')" :key="ri"><b :class="{ act: tipAct(r[0]) }">{{ tipLabel(r[0]) }}</b>{{ r[1] }}</span></span></span></strong>
               <span class="fs-tot">채움 <b>{{ fsAllCount.f }}</b>/{{ fsAllCount.n }}</span>
             </div>
             <!-- 맨 위 '주의' 한 줄은 뺐다(2026-12-13 사용자) — 나쁜 쪽은 줄 이름 빨강 · 점으로만 -->
@@ -11355,43 +11358,6 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
           </div>
         </section>
 
-        <!-- 현장사진 — 현장조사 바로 아래. 사진이 들어오면 접힌 상태가 기본. 앱은 뺐다(2026-11-09) -->
-        <section v-if="webEmbed" class="adp-card">
-          <header class="adp-card-head" @click="togglePhotoFold('site')">
-            <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-3h4l2 3h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>현장사진<PhotoCountMark :n="photoAreaCount('site')" /></h2>
-            <!-- 웹 — 큰 단추 대신 제목 줄 오른쪽에 작은 아이콘 단추 둘 (카메라 · 사진 추가) -->
-            <span v-if="webEmbed" class="adp-head-icons">
-              <button type="button" class="adp-head-icon-btn" title="카메라로 찍기" aria-label="카메라로 찍기" @click.stop="cameraInputRef?.click()">
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-3h4l2 3h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>
-              </button>
-              <button type="button" class="adp-head-icon-btn" title="사진 추가" aria-label="사진 추가" @click.stop="galleryInputRef?.click()">
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
-              </button>
-            </span>
-            <img :src="chevronDownIcon" :class="['adp-chev', { up: photoFolded('site') }]" alt="" />
-          </header>
-          <!-- 파일 고르는 칸은 접혀 있어도 둔다 — 머리줄 단추가 접힌 채로도 쓸 수 있게 -->
-          <input ref="cameraInputRef" type="file" accept="image/*" capture="environment" class="adp-sr" @change="onCameraChange" />
-          <input ref="galleryInputRef" type="file" accept="image/*" multiple class="adp-sr" @change="onGalleryChange" />
-          <div v-if="!photoFolded('site')">
-            <div v-if="!webEmbed" class="adp-photo-actions two">
-              <button type="button" class="adp-photo-btn red" @click="cameraInputRef?.click()">📷 카메라</button>
-              <button type="button" class="adp-photo-btn blue" @click="galleryInputRef?.click()">🖼 사진추가</button>
-            </div>
-            <p v-if="photoUploading" class="adp-sub-note">사진 업로드 중…</p>
-            <p v-if="photoError" class="adp-plan-err">{{ photoError }}</p>
-            <PhotoGrid
-              class="adp-pg"
-              :items="auction?.sitePhotos ?? []"
-              :src="photoSrc"
-              alt="현장사진"
-              @open="openLightbox"
-              @error="onImageError"
-              @remove="removePhoto"
-              @add="galleryInputRef?.click()"
-            />
-          </div>
-        </section>
 
 
 
@@ -14427,9 +14393,10 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 .adp-fs-row .ctl.wide { grid-column: 2 / -1; }
 /* ===== 앱 탐문 — 웹과 같은 꼴(2026-12-13 사용자): O·X 한 쌍 뜻 색 · 묶음 채운 수 · 이름 앞 점 ===== */
 .adp-body.is-app { --fs-good: #15803d; --fs-good-line: #86c79a; --fs-good-soft: #effaf2; --fs-bad: #dc2626; --fs-bad-line: #f0a3a3; --fs-bad-soft: #fff3f3; }
+.adp-body.is-app .adp-dm-head.sec2.fs-head { border-top: 0; margin-top: 2px; }   /* 앱 — 현장조사 머리 밑 선과 겹쳐 흐린 선이 두 줄이었다(2026-12-13 사용자) */
 .adp-body.is-app .adp-dm-head .fs-tot { margin-left: auto; font-size: 12px; color: #6b7280; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .adp-body.is-app .adp-dm-head .fs-tot b { color: #111827; font-weight: 700; }
-.adp-body.is-app .adp-fs-row { grid-template-columns: 96px minmax(0, 1fr) auto; }   /* 이름 칸 88 → 96 — '필로티천장누수'가 단추에 붙었다 */
+.adp-body.is-app .adp-fs-row { grid-template-columns: 104px minmax(0, 1fr) auto; }   /* 이름 칸 88 → 104 — '필로티천장누수'가 단추에 붙었다 */
 .adp-body.is-app .adp-fs-title.fs-bh { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .adp-body.is-app .fs-bh .fs-cnt { font-size: 12px; font-weight: 400; color: #6b7280; font-variant-numeric: tabular-nums; }
 .adp-body.is-app .fs-bh .fs-cnt b { color: #111827; font-weight: 700; }
