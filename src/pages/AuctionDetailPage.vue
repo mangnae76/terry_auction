@@ -3564,16 +3564,21 @@ const FIELD_SECTIONS_WEB = computed<Array<{ title: string; special?: 'report'; i
         ind('ind.direction', '향', [['동', '서', '남', '북']]),
         ind('ind.sunlight', '일조량', [['좋음', '보통', '나쁨']]),
         ind('ind.view', '뷰', [VIEW_OPTS]),
-        ind('ind.repair', '수리유무', [['부분수리'], ['올수리'], ['샤시']], true),
         ox('fs.outdoorOx', '실외기', 'fs.outdoorUnit', '실외기 있음', '실외기 없음'),
-        // 단추 글은 '분양'으로 짧게(2026-12-12 사용자) — 값은 앱과 같은 '분양상태'
+      ],
+    },
+    { title: '③ 출입', items: [row('fs.doorCode'), row('fs.entryCode')] },
+    {
+      // 수리상태 — 수리유무(개별성과 같은 값) · 도어 · 도어락 · 샷시(2026-12-12 사용자). 단추 글은 '분양'으로 짧게, 값은 앱과 같은 '분양상태'
+      title: '④ 수리상태',
+      items: [
+        ind('ind.repair', '수리유무', [['부분수리'], ['올수리'], ['샤시']], true),
         pick('fs.doorPick', '도어', 'fs.door', ['분양상태', '교체'], ['분양', '교체']),
         pick('fs.doorLockPick', '도어락', 'fs.doorLock', ['분양상태', '교체'], ['분양', '교체']),
         pick('fs.windowPick', '샷시', 'fs.window', ['분양상태', '교체'], ['분양', '교체']),
       ],
     },
-    { title: '③ 출입', items: [row('fs.doorCode'), row('fs.entryCode')] },
-    { ...FIELD_SECTIONS[2], title: '④ 입찰자 현황조사' },
+    { ...FIELD_SECTIONS[2], title: '⑤ 입찰자 현황조사' },
   ];
 });
 /** 고르는 단추 — 고른 글(없으면 ''), 같은 묶음의 다른 것은 지운다, 다시 누르면 해제 */
