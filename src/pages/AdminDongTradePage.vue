@@ -853,7 +853,7 @@ const bldSrc = computed<DongTradeDetailRow[]>(() => (rankRows.value.length ? ran
 const BLD_NEW_KEY = 'adm.bld.noNew';
 const bldNoNew = ref((() => { try { return localStorage.getItem(BLD_NEW_KEY) === '1'; } catch { return false; } })());
 watch(bldNoNew, (v) => { try { localStorage.setItem(BLD_NEW_KEY, v ? '1' : '0'); } catch { /* 그만 */ } });
-const bldRank = computed<BldRow[]>(() => {
+const bldRankAll = computed<BldRow[]>(() => {
   const m = new Map<string, DongTradeDetailRow[]>();
   const newFrom = new Date().getFullYear() - 1;   // 올해 · 지난해 준공 = 신축(thisYear 는 아래에서 선언돼 여기서 쓰면 처음 그릴 때 멈췄다)
   bldSrc.value.forEach((r) => {
@@ -884,7 +884,14 @@ const bldRank = computed<BldRow[]>(() => {
     return { id, name, umd: l[0].umdNm, jibun: l[0].jibun, addr, deals, n: l.length, direct, trend, avg, perPy, last: l.map((r) => r.contractDate).sort().slice(-1)[0] ?? '',
       aMin: areas.length ? Math.min(...areas) : 0, aMax: areas.length ? Math.max(...areas) : 0, year: l.find((r) => r.buildYear > 0)?.buildYear ?? 0 };
   });
-  return out.sort((a, b) => (b.n - a.n) || b.last.localeCompare(a.last)).slice(0, 30).map((b, i) => ({ ...b, rank: i + 1 }));
+  return out.sort((a, b) => (b.n - a.n) || b.last.localeCompare(a.last)).map((b, i) => ({ ...b, rank: i + 1 }));
+});
+/** 건물랭킹 검색(2026-12-13 사용자) — 건물명 · 동 · 지번. 글이 있으면 30위 밖 건물까지 찾고, 순위 숫자는 그대로 */
+const bldQ = ref('');
+const bldRank = computed<BldRow[]>(() => {
+  const q = bldQ.value.replace(/\s+/g, '');
+  if (!q) return bldRankAll.value.slice(0, 30);
+  return bldRankAll.value.filter((b) => `${b.name}${b.umd}${b.jibun}`.replace(/\s+/g, '').includes(q)).slice(0, 30);   // 30곳까지 — 건물마다 대장 · 경매 자료를 받으니 늘리지 않는다
 });
 /** 머리글 정렬 — 누르면 내림차순 ▼ → 오름차순 ▲(2026-11-08). 순위 숫자는 많이 팔린 순 그대로 */
 type BldSortKey = 'rank' | 'name' | 'addr' | 'year' | 'area' | 'elev' | 'hh' | 'n' | 'avg' | 'perPy' | 'jr' | 'sale' | 'saleRate' | 'last';
@@ -1902,9 +1909,9 @@ const downloadCsv = () => {
         <template v-if="webEmbed && listView === 'supply'" />
         <!-- 랭킹분석 › 건물랭킹 — 많이 팔린 건물 순위(막대 · 건수 · 평균가 · 평당가 · 최근 거래) -->
         <section v-else-if="webEmbed && listView === 'bld'" :class="['adm-bld', { sale: !!saleCaseIndex }]">
-          <header><strong>건물랭킹</strong><label class="nonew"><input v-model="bldNoNew" type="checkbox">신축빼기(준공 2년 안)</label><small class="cond"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z" /></svg>{{ loadedLabel }}<template v-if="dong">{{ ` ${dong}` }}</template> · 최근 {{ periodMonths }}개월 · 많이 팔린 순 · 건물 {{ bldTotal.toLocaleString('ko-KR') }}곳 중 {{ bldRank.length }}곳</small></header>
+          <header><strong>건물랭킹</strong><span class="adm-search in-cond bld-q"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.2-3.2" /></svg><input v-model="bldQ" :class="['adm-input', 'search', { filled: !!bldQ }]" placeholder="건물명 · 동 · 지번 입력" /></span><label class="nonew"><input v-model="bldNoNew" type="checkbox">신축빼기(준공 2년 안)</label><small class="cond"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z" /></svg>{{ loadedLabel }}<template v-if="dong">{{ ` ${dong}` }}</template> · 최근 {{ periodMonths }}개월 · 많이 팔린 순 · 건물 {{ bldTotal.toLocaleString('ko-KR') }}곳 중 {{ bldRank.length }}곳</small></header>
           <p v-if="rankLoading && periodMonths > 12" class="adm-msg">24개월 거래를 받는 중입니다…</p>
-          <p v-else-if="!bldRank.length" class="adm-msg">이 조건으로 팔린 건물이 없습니다.</p>
+          <p v-else-if="!bldRank.length" class="adm-msg">{{ bldQ ? `'${bldQ}' 건물이 없습니다.` : '이 조건으로 팔린 건물이 없습니다.' }}</p>
           <div v-if="bldRank.length" class="adm-bld-row adm-bld-head">
             <button v-for="h in ([['rank', '순위', ''], ['name', '건물명', ''], ['addr', '주소', ''], ['year', '연식', ''], ['area', '전용', ''], ['elev', '엘베', ''], ['hh', '회전율', 'r'], ['n', '거래건수', 'r'], ['avg', '평균가', 'r'], ['perPy', unitLabel('평당가'), 'r'], ['jr', '전세가율', 'r'], ...(saleCaseIndex ? [['sale', '경매비중', 'r'], ['saleRate', '매각가율', 'r']] : []), ['last', '최근 거래', 'r']] as Array<[BldSortKey, string, string]>)" :key="h[1]" type="button" :class="['sh', h[2], { on: bldSort.k === h[0] }]" @click="bldSortBy(h[0])">{{ h[1] }}<i>{{ bldArrow(h[0]) }}</i></button>
             <span class="c">바로가기</span>
@@ -2290,6 +2297,8 @@ const downloadCsv = () => {
 .adm-search > svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #9ca3af; pointer-events: none; }
 .adm-input.search { width: 280px; padding-left: 30px; }
 .adm-search.in-cond { margin-left: 0; }
+.adm-bld > header .bld-q .adm-input.search { width: 220px; height: 32px; }   /* 건물랭킹 검색 — 제목 옆(2026-12-13) */
+.adm-input.search.filled { border-color: #2b6df3; }   /* 글이 있으면 파란 테두리(포커스가 빠져도) */
 .adm-input:focus { outline: none; border-color: #2b6df3; }
 .adm-pair { display: inline-flex; align-items: center; gap: 6px; }
 .adm-pair em { font-style: normal; color: #9ca3af; }
