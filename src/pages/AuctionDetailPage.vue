@@ -3424,6 +3424,11 @@ type FieldRow = {
   /** 비고 자리를 글칸이 아니라 '고르는 칸'으로 — 여러 개 고를 수 있다.
    *  현장에서 자판을 두드리는 것보다 눌러 고르는 편이 빠른 항목들이다. */
   noteOptions?: string[];
+  /** 웹 현장조사 — 고르는 단추(하나만, 다시 누르면 해제). 값은 다른 항목(id)의 고르는 비고에 opts 글로 담는다(2026-12-12).
+   *  앱의 예전 줄(건물관리 · CCTV · 도어 …)과 같은 자리를 읽고 써서 두 화면이 맞는다. labels 는 단추 글(O · X 등) */
+  choice?: { id: string; opts: string[]; labels?: string[] };
+  /** 웹 현장조사 — 개별성 값(indivValues)을 바로 고르는 단추. 묶음마다 하나(groups), multi 면 여럿. 손품조사 개별성과 같은 값 */
+  indiv?: { id: string; groups: string[][]; multi?: boolean; labels?: Record<string, string> };
 };
 /** 비고 값이 앉을 자리 — 항목 id 뒤에 붙인다 */
 const fieldNoteId = (id: string) => `${id}.note`;
@@ -3523,6 +3528,68 @@ const FIELD_SECTIONS: Array<{ title: string; special?: 'report'; items: FieldRow
     ],
   },
 ];
+/** 웹 현장조사 — 카테고리로 나눈 꼴(2026-12-12 사용자). 고르는 칸은 모두 단추(펼치는 목록 없이). 앱은 아직 위 꼴 */
+const FIELD_SECTIONS_WEB = computed<Array<{ title: string; special?: 'report'; items: FieldRow[] }>>(() => {
+  const all = FIELD_SECTIONS.flatMap((sec) => sec.items);
+  const row = (id: string) => all.find((r) => r.id === id)!;
+  const ox = (id: string, label: string, of: string, o: string, x: string): FieldRow => ({ id, label, choice: { id: of, opts: [o, x], labels: ['O', 'X'] } });
+  const pick = (id: string, label: string, of: string, opts: string[], labels?: string[]): FieldRow => ({ id, label, choice: { id: of, opts, labels } });
+  const ind = (id: string, label: string, groups: string[][], multi = false, labels?: Record<string, string>): FieldRow => ({ id: `${id}.f`, label, indiv: { id, groups, multi, labels } });
+  const ug = unitPickGroups.value;
+  return [
+    {
+      title: '① 건물현황',
+      items: [
+        ox('fs.crackOx', '외벽크랙', 'fs.exterior', '외벽크랙 O', '외벽크랙 X'),
+        ox('fs.pilotiOx', '필로티천장누수', 'fs.exterior', '필로티천장누수 O', '필로티천장누수 X'),
+        ox('fs.oldOx', '노후도', 'fs.exterior', '노후 O', '노후 X'),
+        ox('fs.moldOx', '곰팡이결로', 'fs.exterior', '곰팡이결로 O', '곰팡이결로 X'),
+        ind('ind.slope', '경사', [['O', 'X']]),
+        ox('fs.trashOx', '분리수거', 'fs.trash', '분리수거 O', '분리수거 X'),
+        ox('fs.cleanOx', '계단청소', 'fs.cleanCo', '관리 O', '관리 X'),
+        ox('fs.cctvOx', 'CCTV', 'fs.cctv', 'CCTV 있음', 'CCTV 없음'),
+        ox('fs.parkOx', '주차장관리', 'fs.parkList', '리스트 있음', '리스트 없음'),
+        ox('fs.bikeOx', '자전거보관', 'fs.bikeKeep', '사용', '방치'),
+        ox('fs.elevOx', '엘리베이터', 'fs.elevator', '엘리베이터 있음', '엘리베이터 없음'),
+      ],
+    },
+    {
+      // 타입 · 구조 · 향 · 일조량 · 뷰 · 수리유무는 손품조사 '호실 개별성'과 같은 값(indivValues)
+      title: '② 호실현황',
+      items: [
+        ind('ind.type', '타입', (ug['ind.type'] ?? []).map((g) => g.opts)),
+        ind('ind.rooms', '구조', (ug['ind.rooms'] ?? []).map((g) => g.opts)),
+        // 현관구조 — 호실현황으로(2026-12-12 사용자). 값은 개별성 그대로 '계단식 · 복도식', 단추 글만 짧게
+        ind('ind.corridor', '현관구조', [['계단식', '복도식']], false, { 계단식: '계단', 복도식: '복도' }),
+        ind('ind.direction', '향', [['동', '서', '남', '북']]),
+        ind('ind.sunlight', '일조량', [['좋음', '보통', '나쁨']]),
+        ind('ind.view', '뷰', [VIEW_OPTS]),
+        ind('ind.repair', '수리유무', [['부분수리'], ['올수리'], ['샤시']], true),
+        ox('fs.outdoorOx', '실외기', 'fs.outdoorUnit', '실외기 있음', '실외기 없음'),
+        // 단추 글은 '분양'으로 짧게(2026-12-12 사용자) — 값은 앱과 같은 '분양상태'
+        pick('fs.doorPick', '도어', 'fs.door', ['분양상태', '교체'], ['분양', '교체']),
+        pick('fs.doorLockPick', '도어락', 'fs.doorLock', ['분양상태', '교체'], ['분양', '교체']),
+        pick('fs.windowPick', '샷시', 'fs.window', ['분양상태', '교체'], ['분양', '교체']),
+      ],
+    },
+    { title: '③ 출입', items: [row('fs.doorCode'), row('fs.entryCode')] },
+    { ...FIELD_SECTIONS[2], title: '④ 입찰자 현황조사' },
+  ];
+});
+/** 고르는 단추 — 고른 글(없으면 ''), 같은 묶음의 다른 것은 지운다, 다시 누르면 해제 */
+const choicePicked = (c: { id: string; opts: string[] }) => fieldPickList(c.id).find((t) => c.opts.includes(t)) ?? '';
+const setChoice = (c: { id: string; opts: string[] }, v: string) => {
+  const now = choicePicked(c);
+  const rest = fieldPickList(c.id).filter((t) => !c.opts.includes(t));
+  if (now !== v) rest.push(v);
+  setFieldValNow(fieldNoteId(c.id), rest.join(', '));
+};
+/** 개별성 단추 — 묶음마다 하나(multi 면 하나씩 켜고 끈다). 손품조사 개별성과 같은 칸 */
+const fsIndivOn = (f: { id: string }, opt: string) => indivList(f.id).includes(opt);
+const fsIndivPick = (f: { id: string; groups: string[][]; multi?: boolean }, opt: string) => {
+  if (f.multi) { toggleIndivMulti(f.id, opt); persistSoon(); return; }
+  indivPickOne(f.id, opt, f.groups.find((g) => g.includes(opt)) ?? [opt]);
+};
 const setExtraNote = (key: string, value: string) => {
   setFieldVal(`fs.${key}.note`, value);
   persistSoon();
@@ -9527,10 +9594,11 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
           </div>
         </section>
 
-        <!-- 권리분석 정리 — 위의 표들을 보고 내린 판단을 한곳에 적어 둔다.
+        <!-- 권리분석 정리 — 앱은 권리분석 (직접확인) 바로 아래(adp-app-first, 2026-12-12 사용자).
+             위의 표들을 보고 내린 판단을 한곳에 적어 둔다.
              표에 칸을 늘리는 대신 따로 둔 까닭은, 어느 한 항목이 아니라
              전부를 보고 쓰는 글이기 때문이다. -->
-        <section v-if="!webEmbed" class="adp-card">
+        <section v-if="!webEmbed" class="adp-card adp-app-first">
           <header class="adp-card-head" @click="toggleSection('rightsConc')">
             <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 7-7" /><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" /></svg>권리분석 정리</h2>
             <img :src="chevronDownIcon" :class="['adp-chev', { up: isCollapsed('rightsConc') }]" alt="" />
@@ -11002,7 +11070,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
             </div>
             <!-- ①②③ 묶음 — 앱은 틀 없이(display: contents) 그대로, 웹은 가로로 나란히 -->
             <div class="adp-fs-sections">
-            <div v-for="sec in FIELD_SECTIONS" :key="sec.title" class="adp-fs-section">
+            <div v-for="sec in (webEmbed ? FIELD_SECTIONS_WEB : FIELD_SECTIONS)" :key="sec.title" class="adp-fs-section">
               <div class="adp-fs-title">{{ sec.title }}</div>
               <!-- 입찰자 현황조사 — 고르는 칸 하나뿐이라 줄 틀을 쓰지 않는다 -->
               <template v-if="sec.special === 'report'">
@@ -11064,7 +11132,26 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                 <span :class="['lbl', { long: item.label.length > 7 }]">{{ item.label }}</span>
                 <!-- 글로 적는 칸만 폭을 다 쓴다. 선택 버튼은 아래 CSS로 오른쪽 끝에 모은다 -->
                 <span :class="['ctl', { wide: item.text }]">
-                  <template v-if="item.text">
+                  <!-- 웹 현장조사 — 고르는 단추(펼치는 목록 없이). 다시 누르면 해제 -->
+                  <span v-if="item.choice" class="adp-fs-toggles chips">
+                    <button
+                      v-for="(v, vi) in item.choice.opts"
+                      :key="v"
+                      type="button"
+                      :class="['adp-toggle-btn', { one: (item.choice.labels?.[vi] ?? v).length === 1, active: choicePicked(item.choice) === v }]"
+                      @click="setChoice(item.choice, v)"
+                    >{{ item.choice.labels?.[vi] ?? v }}</button>
+                  </span>
+                  <span v-else-if="item.indiv" class="adp-fs-toggles chips">
+                    <button
+                      v-for="v in item.indiv.groups.flat()"
+                      :key="v"
+                      type="button"
+                      :class="['adp-toggle-btn', { one: v.length === 1, active: fsIndivOn(item.indiv, v) }]"
+                      @click="fsIndivPick(item.indiv, v)"
+                    >{{ item.indiv.labels?.[v] ?? v }}</button>
+                  </span>
+                  <template v-else-if="item.text">
                     <span class="adp-fs-unit">
                       <input class="adp-fs-input" :placeholder="item.placeholder" :value="fieldVal(item.id)" @input="setFieldValNow(item.id, ($event.target as HTMLInputElement).value)" />{{ item.suffix }}
                     </span>
