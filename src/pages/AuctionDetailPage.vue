@@ -11152,7 +11152,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
               <!-- 입찰자 현황조사 — 고르는 칸 하나뿐이라 줄 틀을 쓰지 않는다 -->
               <template v-if="sec.special === 'report'">
             <div class="adp-survey-row">
-              <span class="lbl">현황조사</span>
+              <span class="lbl"><i class="fs-dot" aria-hidden="true" />현황조사</span>
               <div class="adp-multi-wrap">
                 <button
                   type="button"
@@ -14399,6 +14399,10 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 /* 긴 이름은 두 줄로 내려 쓴다 — 한 줄로 두면 잘린다.
    pre-line 이라 이름에 넣어 둔 '\n' 자리에서 끊긴다 */
 .adp-fs-row .lbl.long { white-space: pre-line; font-size: 12px; line-height: 1.25; word-break: keep-all; }
+/* ⑤ 입찰자 현황조사 — 현황조사부터 임차인차량까지 이름은 모두 왼쪽 같은 선(2026-12-13 사용자). 두 줄 이름(전기가스수도 사용현황)도 가운데가 아니라 왼쪽 */
+.adp-fs-section :is(.adp-fs-row, .adp-survey-row) > .lbl { text-align: left; justify-self: start; }
+.adp-body.is-app .adp-fs-section :is(.adp-fs-row, .adp-survey-row) > .lbl { position: relative; padding-left: 9px; }   /* 앱 — 점은 이름 왼쪽 바깥, 두 줄 이름도 같은 선 */
+.adp-body.is-app .adp-fs-section :is(.adp-fs-row, .adp-survey-row) > .lbl .fs-dot { position: absolute; left: 0; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0; border-radius: 50%; }
 
 /* 현장조사 칸 안의 값은 굵게 쓰지 않는다 (앱·웹) */
 .adp-fs-row .ctl, .adp-fs-row .ext { min-width: 0; font-size: 13px; font-weight: 400; color: #111827; text-align: right; }

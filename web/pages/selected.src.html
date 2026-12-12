@@ -3696,6 +3696,11 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(5) .adp-survey-row { grid-template-columns: 100px minmax(0, 1fr) 30px; }
 .app-detail.tab-field .adp-fs-sections .adp-survey-row > .adp-fs-check { grid-column: 3; justify-self: end; margin: 2px 3px 2px 0; } /* 다른 줄 체크와 같은 끝 */ /* 끝을 ② 입력칸 끝에 맞춘다 */
 .app-detail.tab-field .adp-fs-sections .adp-fs-section .adp-survey-row > .lbl { padding-left: 4px; }
+/* ⑤ 이름 칸 — 현황조사부터 임차인차량까지 모두 왼쪽 같은 선(2026-12-13 사용자). 앞 점 자리(12px)도 같게, 두 줄 이름도 왼쪽 */
+.app-detail.tab-field .adp-fs-sections .adp-fs-section :is(.adp-fs-row, .adp-survey-row) > .lbl:not(#_) { padding-left: 4px !important; text-align: left !important; justify-self: start !important; }
+/* 점은 이름 왼쪽 바깥에 따로 — 두 줄 이름(전기가스수도 사용현황)의 둘째 줄도 첫 줄과 같은 선에서 시작 */
+.app-detail.tab-field .adp-fs-sections .adp-fs-section :is(.adp-fs-row, .adp-survey-row) > .lbl:not(#_) { position: relative; padding-left: 16px !important; }
+.app-detail.tab-field .adp-fs-sections .adp-fs-section :is(.adp-fs-row, .adp-survey-row) > .lbl .fs-dot:not(#_) { position: absolute; left: 4px; top: 50%; width: 6px; height: 6px; margin: -3px 0 0; }
 .app-detail.tab-field .adp-fs-row .ctl:not(.wide) { justify-self: end; }
 .app-detail.tab-field .adp-fs-row .ctl.wide { grid-column: 2 !important; }
 .app-detail.tab-field .adp-fs-toggles { gap: 6px !important; }
