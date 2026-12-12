@@ -38,9 +38,9 @@ const load = async () => {
       no,
       product: p.order_name,
       paidAt: ymd(p.approved_at ?? p.created_at),
-      endsAt: p.status === 'done' ? ymd(p.paid_to) : WAY[p.status] ?? p.status,
+      endsAt: p.status === 'done' ? ymd(p.paid_to) : (p.status === 'canceled' && !(p.refunded ?? 0) ? '발급취소' : WAY[p.status] ?? p.status),
       restDays: rest,
-      way: p.status === 'done' ? (p.method ?? '–') : WAY[p.status] ?? p.status,
+      way: p.status === 'done' ? (p.method ?? '–') : (p.status === 'canceled' && !(p.refunded ?? 0) ? '발급취소' : WAY[p.status] ?? p.status),
       listPrice: p.amount,
       paid: p.status === 'canceled' || p.status === 'waiting' ? 0 : p.amount - (p.refunded ?? 0),
     };

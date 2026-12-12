@@ -96,6 +96,13 @@ export const handleBillingAdmin = async (request: Request, env: AdminEnv, cors: 
           paidUntil = new Date(Math.max(now.getTime(), new Date(ent.paid_until).getTime() - remove)).toISOString();
           await sb(env, `entitlements?uid=eq.${encodeURIComponent(row.uid)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ paid_until: paidUntil, updated_at: now.toISOString() }) });
           await sb(env, `payments?order_id=eq.${encodeURIComponent(orderId)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ paid_to: new Date(Math.max(new Date(row.paid_from).getTime(), now.getTime())).toISOString() }) });
+          // 뒤에 이어 붙은 결제(이 결제가 끝난 뒤 시작)는 뺀 만큼 앞으로 당겨 적는다 — 표의 이용기간이 실제 이용권과 맞게
+          const later = (await sb(env, `payments?uid=eq.${encodeURIComponent(row.uid)}&status=in.(done,partial)&order_id=neq.${encodeURIComponent(orderId)}&paid_from=gte.${encodeURIComponent(new Date(new Date(row.paid_to).getTime() - 60_000).toISOString())}&select=order_id,paid_from,paid_to`)) as { order_id: string; paid_from: string; paid_to: string }[];
+          for (const l of later) {
+            const f = new Date(Math.max(now.getTime(), new Date(l.paid_from).getTime() - remove)).toISOString();
+            const t = new Date(Math.max(now.getTime(), new Date(l.paid_to).getTime() - remove)).toISOString();
+            await sb(env, `payments?order_id=eq.${encodeURIComponent(l.order_id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ paid_from: f, paid_to: t }) });
+          }
         }
       }
       return json(cors, { ok: true, status, refunded, paidUntil });

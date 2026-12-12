@@ -23,7 +23,9 @@ const canRefund = (r: AdminPayRow) => ['done', 'partial', 'waiting'].includes(r.
 const rows = computed(() => all.value.filter((r) => filter.value === 'all' || (filter.value === 'can' ? canRefund(r) : r.status === 'canceled' || r.status === 'partial')));
 const sumPaid = computed(() => rows.value.reduce((s, r) => s + (r.status === 'waiting' ? 0 : r.amount - (r.refunded ?? 0)), 0));
 
-const STATUS: Record<string, string> = { done: '결제완료', waiting: '입금대기', partial: '부분환불', canceled: '취소' };
+const STATUS: Record<string, string> = { done: '결제완료', waiting: '입금대기', partial: '부분환불', canceled: '환불' };
+/** 전액 환불은 '환불', 입금 전 가상계좌 발급취소(돌려준 돈 0)는 '발급취소' — 고객 결제관리와 같은 이름 */
+const statusOf = (r: { status: string; refunded?: number }) => (r.status === 'canceled' && !(r.refunded ?? 0) ? '발급취소' : STATUS[r.status] ?? r.status);
 const won = (n: number) => n.toLocaleString('ko-KR');
 const day = (iso?: string | null) => { if (!iso) return '-'; const d = new Date(iso); return `${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; };
 
@@ -105,7 +107,7 @@ const ask = () => {
               <td class="r">{{ won(r.amount) }}</td>
               <td class="r">{{ r.refunded ? won(r.refunded) : '-' }}</td>
               <td>{{ r.method || '-' }}</td>
-              <td><span :class="['apy-chip', r.status]">{{ STATUS[r.status] || r.status }}</span></td>
+              <td><span :class="['apy-chip', r.status]">{{ statusOf(r) }}</span></td>
               <td>{{ r.paid_from ? `${day(r.paid_from)} ~ ${day(r.paid_to)}` : '-' }}</td>
               <td><button v-if="canRefund(r)" type="button" class="apy-act" @click="toggle(r)">{{ openId === r.order_id ? '닫기' : r.status === 'waiting' ? '발급취소' : '환불' }}</button></td>
             </tr>
