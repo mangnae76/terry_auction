@@ -3631,22 +3631,11 @@ const fsTone = (it: FieldRow): '' | 'g' | 'b' | 'n' => {
   const bad = FS_BAD_PICKS[it.id];
   return bad && fieldPickList(it.id, it.noteOptions).some((v) => bad.includes(v)) ? 'b' : '';
 };
-/** 주의 칩 글 — '엘리베이터 X', '누수 있음'(고른 글에 이름이 들어 있으면 고른 글만) */
-const fsBadText = (it: FieldRow): string => {
-  let v = '';
-  if (it.choice) { const p = choicePicked(it.choice); v = it.choice.labels?.[it.choice.opts.indexOf(p)] ?? p; }
-  else if (it.indiv) v = indivList(it.indiv.id).filter((x) => it.indiv!.badv?.includes(x)).map((x) => it.indiv!.labels?.[x] ?? x).join(' · ');
-  else if (it.id === 'fs.mailMaint' && it.extra) v = fieldVal(it.extra.id).trim();
-  else v = fieldPickList(it.id, it.noteOptions).filter((x) => FS_BAD_PICKS[it.id]?.includes(x)).join(' · ');
-  return v.includes(it.label) ? v : `${it.label} ${v}`.trim();
-};
 const fsSecCount = (sec: { special?: 'report'; items: FieldRow[] }) => {
   const extra = sec.special === 'report' ? 1 : 0;
   return { n: sec.items.length + extra, f: sec.items.filter(fsFilled).length + (extra && surveyForm.value.surveyReport.length ? 1 : 0) };
 };
 const fsAllCount = computed(() => FIELD_SECTIONS_WEB.value.reduce((t, sec) => { const c = fsSecCount(sec); return { n: t.n + c.n, f: t.f + c.f }; }, { n: 0, f: 0 }));
-const fsBadList = computed(() => FIELD_SECTIONS_WEB.value.flatMap((sec) => sec.items.filter((it) => fsTone(it) === 'b').map((it) => ({ id: it.id, sec: sec.title.slice(2), text: fsBadText(it) }))));
-const fsGoRow = (id: string) => { const r = document.querySelector(`[data-fs-row="${CSS.escape(id)}"]`); if (r) { r.scrollIntoView({ block: 'center', behavior: 'smooth' }); (r.querySelector('button, input, select') as HTMLElement | null)?.focus({ preventScroll: true }); } };
 const setExtraNote = (key: string, value: string) => {
   setFieldVal(`fs.${key}.note`, value);
   persistSoon();
@@ -11139,17 +11128,13 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
               <strong class="adp-dm-title"><svg v-if="webEmbed" class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>{{ webEmbed ? '' : '3. ' }}탐문 <span class="adp-note-wrap"><button type="button" class="adp-note-btn" aria-label="설명" @mouseenter="noteEnter('probe', $event)" @mouseleave="noteLeave()" @click.stop="toggleNote('probe', $event)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.6v.6" /></svg></button><span v-if="noteTip === 'probe'" class="adp-note-bubble rows" :style="noteStyle" @click.stop="noteTip = ''"><span v-for="(r, ri) in noteRows('probe')" :key="ri"><b :class="{ act: tipAct(r[0]) }">{{ tipLabel(r[0]) }}</b>{{ r[1] }}</span></span></span></strong>
               <span v-if="webEmbed" class="fs-tot">채움 <b>{{ fsAllCount.f }}</b>/{{ fsAllCount.n }}</span>
             </div>
-            <!-- 웹 — 나쁜 쪽으로 고른 것만 한 줄로(누르면 그 줄로). 없으면 초록 '주의할 항목 없음'(시안 2026-12-13) -->
-            <div v-if="webEmbed" :class="['fs-warn', { ok: !fsBadList.length }]" role="status" aria-live="polite">
-              <span class="fs-wk">{{ fsBadList.length ? '주의' : '주의할 항목 없음' }}<b v-if="fsBadList.length">{{ fsBadList.length }}</b></span>
-              <button v-for="b in fsBadList" :key="b.id" type="button" class="fs-wc" @click="fsGoRow(b.id)"><small>{{ b.sec }}</small>{{ b.text }}</button>
-            </div>
+            <!-- 맨 위 '주의' 한 줄은 뺐다(2026-12-13 사용자) — 나쁜 쪽은 줄 이름 빨강 · 점으로만 -->
             <!-- ①②③ 묶음 — 앱은 틀 없이(display: contents) 그대로, 웹은 가로로 나란히 -->
             <div class="adp-fs-sections">
             <div v-for="sec in (webEmbed ? FIELD_SECTIONS_WEB : FIELD_SECTIONS)" :key="sec.title" class="adp-fs-section">
               <div v-if="!webEmbed" class="adp-fs-title">{{ sec.title }}</div>
-              <!-- 웹 — 제목 옆 채운 수 + 얇은 막대(다 채우면 초록) -->
-              <div v-else :class="['adp-fs-title', 'fs-bh', { full: fsSecCount(sec).f === fsSecCount(sec).n }]"><span class="t">{{ sec.title }}</span><span class="fs-bar" aria-hidden="true"><i :style="{ width: `${(fsSecCount(sec).f / Math.max(1, fsSecCount(sec).n)) * 100}%` }" /></span><span class="fs-cnt"><b>{{ fsSecCount(sec).f }}</b>/{{ fsSecCount(sec).n }}</span></div>
+              <!-- 웹 — 제목 오른쪽 채운 수(다 채우면 초록). 막대는 뺐다(2026-12-13 사용자) -->
+              <div v-else :class="['adp-fs-title', 'fs-bh', { full: fsSecCount(sec).f === fsSecCount(sec).n }]"><span class="t">{{ sec.title }}</span><span class="fs-cnt"><b>{{ fsSecCount(sec).f }}</b>/{{ fsSecCount(sec).n }}</span></div>
               <!-- 입찰자 현황조사 — 고르는 칸 하나뿐이라 줄 틀을 쓰지 않는다 -->
               <template v-if="sec.special === 'report'">
             <div class="adp-survey-row">
