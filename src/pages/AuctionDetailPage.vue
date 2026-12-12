@@ -2259,9 +2259,22 @@ const pickGoal = (sc: ProfitScenario, si: number, p: number | 'x') => {
   goalPick.value = { ...goalPick.value, [si]: p };
   if (typeof p === 'number' && scSale(sc) > 0) scSetAfterTaxAmount(sc, Math.round((scSale(sc) * p) / 100));
 };
-const typeGoal = (sc: ProfitScenario, e: Event) => { const v = Number(String((e.target as HTMLInputElement).value).replace(/[^\d-]/g, '')); if (Number.isFinite(v)) scSetAfterTaxAmount(sc, v); };
+const typeGoal = (sc: ProfitScenario, e: Event, si?: number) => { const v = Number(String((e.target as HTMLInputElement).value).replace(/[^\d-]/g, '')); if (Number.isFinite(v)) scSetAfterTaxAmount(sc, v); if (si != null) goalPctX.value = { ...goalPctX.value, [si]: null }; };
+/** 직접 — % 를 적어 넣는다(2026-12-13 사용자). 적은 % 는 매도가가 바뀌어도 그대로 다시 푼다. 금액을 적으면 % 는 그 금액에서 거꾸로 보인다 */
+const goalPctX = ref<Record<number, number | null>>({});
+const goalPctShown = (sc: ProfitScenario, si: number) => {
+  const p = goalPctX.value[si];
+  if (p != null) return String(p);
+  return scSale(sc) > 0 ? String(Math.round((scAfterTaxProfit(sc) / scSale(sc)) * 1000) / 10) : '';
+};
+const typeGoalPct = (sc: ProfitScenario, si: number, e: Event) => {
+  const p = Number(String((e.target as HTMLInputElement).value).replace(/[^\d.]/g, ''));
+  if (!Number.isFinite(p) || scSale(sc) <= 0) return;
+  goalPctX.value = { ...goalPctX.value, [si]: p };
+  scSetAfterTaxAmount(sc, Math.round((scSale(sc) * p) / 100));
+};
 /* 매도가를 바꾸면 고른 % 그대로 입찰가를 다시 푼다(매각사례와 같게) */
-watch(() => profitScenarios.value.map((sc) => scSale(sc)).join(','), () => { profitScenarios.value.forEach((sc, si) => { const p = goalPick.value[si]; if (typeof p === 'number' && scSale(sc) > 0) scSetAfterTaxAmount(sc, Math.round((scSale(sc) * p) / 100)); }); });
+watch(() => profitScenarios.value.map((sc) => scSale(sc)).join(','), () => { profitScenarios.value.forEach((sc, si) => { const g = goalPick.value[si]; const p = typeof g === 'number' ? g : g === 'x' ? goalPctX.value[si] : null; if (p != null && scSale(sc) > 0) scSetAfterTaxAmount(sc, Math.round((scSale(sc) * p) / 100)); }); });
 const scPctOfBid = (sc: ProfitScenario, n: number | undefined | null) => (
   scBid(sc) > 0 && n ? (n / scBid(sc)) * 100 : 0
 );
@@ -8287,11 +8300,13 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
               <i class="bq-op" aria-hidden="true">−</i>
               <div class="bq-bx goal">
                 <span class="bq-k">C 목표 순이익</span>
-                <input v-if="goalPick[si] === 'x'" :id="`bq-goal-${si}`" class="bq-in" :value="formatMoney(scAfterTaxProfit(sc))" inputmode="numeric" aria-label="목표 순이익 금액" @change="typeGoal(sc, $event)" />
+                <input v-if="goalPick[si] === 'x'" :id="`bq-goal-${si}`" class="bq-in" :value="formatMoney(scAfterTaxProfit(sc))" inputmode="numeric" aria-label="목표 순이익 금액" @change="typeGoal(sc, $event, si)" />
                 <b v-else :class="['bq-v', { neg: scAfterTaxProfit(sc) < 0 }]">{{ formatMoney(scAfterTaxProfit(sc)) }}</b>
                 <div class="bq-chips" role="group" aria-label="목표 수익률">
                   <button v-for="p in [5, 7, 10]" :key="p" type="button" :class="{ on: goalPick[si] === p }" :disabled="scSale(sc) <= 0" @click="pickGoal(sc, si, p)">{{ p }}%</button>
-                  <button type="button" :class="{ on: goalPick[si] === 'x' }" @click="pickGoal(sc, si, 'x')">직접</button>
+                  <button v-if="goalPick[si] !== 'x'" type="button" @click="pickGoal(sc, si, 'x')">직접</button>
+                  <!-- 직접 — 칩 자리가 % 적는 칸이 된다(2026-12-13 사용자). 금액은 위 칸에도 적을 수 있다 -->
+                  <span v-else class="bq-pin"><input :value="goalPctShown(sc, si)" inputmode="decimal" aria-label="목표 수익률 %" :disabled="scSale(sc) <= 0" @change="typeGoalPct(sc, si, $event)" @keydown.enter="($event.target as HTMLInputElement).blur()" /><i>%</i></span>
                 </div>
               </div>
               <i class="bq-op" aria-hidden="true">=</i>
@@ -15321,6 +15336,9 @@ select.adp-pub-input option { text-align: center; }
 .bida-eq .bq-chips button { flex: 1 1 0; min-width: 0; height: 24px; padding: 0; border: 1px solid #e3e7ee; border-radius: 999px; background: #fff; color: #374151; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .bida-eq .bq-chips button.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; }
 .bida-eq .bq-chips button:disabled { opacity: .45; cursor: default; }
+.bida-eq .bq-chips .bq-pin { flex: 1.4 1 0; min-width: 0; display: flex; align-items: center; gap: 1px; height: 24px; box-sizing: border-box; padding: 0 8px 0 4px; border: 1px solid #2b6df3; border-radius: 999px; background: #eef4ff; }   /* 직접 — % 적는 칸 */
+.bida-eq .bq-chips .bq-pin input { flex: 1 1 auto; min-width: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; outline: none; text-align: right; font: inherit; font-size: 12px; font-weight: 600; color: #2b6df3; }
+.bida-eq .bq-chips .bq-pin i { font-style: normal; font-size: 12px; font-weight: 600; color: #2b6df3; }
 .bida-eq .bq-bx.bid { background: #eef4ff; border-color: #9db8f5; }
 /* C 목표 순이익 — 중요해서 연한 장밋빛(수익 상자 예상 매도가 줄과 같은 #fff6f4 바탕), 글은 차분한 붉은 갈색(2026-12-12 사용자 '너무 빨간색 말고') */
 .bida-eq .bq-bx.goal { background: #fff6f4; border-color: #f3c9bf; }
