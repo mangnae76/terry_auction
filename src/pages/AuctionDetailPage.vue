@@ -838,7 +838,7 @@ const lbZoom = (dir: 1 | -1) => {
   snapBackIfUnzoomed();
 };
 
-const MAX_SITE_PHOTOS = 6;
+const MAX_SITE_PHOTOS = 4;   // 6 → 4(2026-12-13 사용자 — 사진 칸도 네 장)
 
 const addPhotos = async (files: File[]) => {
   if (!auction.value || files.length === 0) return;
