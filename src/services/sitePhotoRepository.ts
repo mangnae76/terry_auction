@@ -64,9 +64,9 @@ export const PHOTO_BUDGET_BYTES = 900 * 1024 * 1024;
 const MAX_EVICTIONS_PER_UPLOAD = 50;
 
 // 압축 단계 — 순서대로 시도하며 MAX_DATA_URL_BYTES 아래로 떨어지면 채택
+// 첫 단계 긴 변 1024 · 70% → 800 · 60%(2026-12-13 사용자 — 사용자 DB 에 쌓이니 더 낮게)
 const COMPRESSION_STEPS: Array<{ maxEdge: number; quality: number }> = [
-  { maxEdge: 1024, quality: 0.7 },
-  { maxEdge: 1024, quality: 0.55 },
+  { maxEdge: 800, quality: 0.6 },
   { maxEdge: 800, quality: 0.5 },
   { maxEdge: 640, quality: 0.45 },
   { maxEdge: 512, quality: 0.4 },
