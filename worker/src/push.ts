@@ -29,9 +29,20 @@ const b64u = (b: ArrayBuffer | Uint8Array | string) => {
   let s = ''; bytes.forEach((c) => { s += String.fromCharCode(c); });
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
+/** 비밀값에 json 이 둘 붙어 들어가도(키를 두 번 받아 한꺼번에 넣은 경우) 첫 번째만 읽는다 */
+const firstJson = (raw: string): unknown => {
+  try { return JSON.parse(raw); } catch { /* 아래 */ }
+  let depth = 0; let inStr = false; let esc = false;
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw[i];
+    if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+    if (c === '"') inStr = true; else if (c === '{') depth++; else if (c === '}' && --depth === 0) return JSON.parse(raw.slice(0, i + 1));
+  }
+  return {};
+};
 export const googleToken = async (env: PushEnv, scope = 'https://www.googleapis.com/auth/firebase.messaging https://www.googleapis.com/auth/datastore'): Promise<string> => {
   if (access && Date.now() - access.at < 50 * 60_000) return access.token;
-  const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON ?? '{}') as { client_email?: string; private_key?: string };
+  const sa = firstJson(env.FIREBASE_SERVICE_ACCOUNT_JSON ?? '{}') as { client_email?: string; private_key?: string };
   if (!sa.client_email || !sa.private_key) throw new Error('서비스 계정 키가 없습니다');
   const now = Math.floor(Date.now() / 1000);
   const head = b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));

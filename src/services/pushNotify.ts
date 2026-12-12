@@ -6,7 +6,7 @@ import { apiPath } from './apiBase';
 import { auth, firebaseAppRef } from './firebase';
 
 /** 웹 푸시 공개 키(VAPID) — Firebase 콘솔 › 클라우드 메시징 › 웹 푸시 인증서. 공개 키라 화면에 드러나도 된다 */
-export const VAPID_KEY = '';
+export const VAPID_KEY = 'BKNpkgxCzJfxUNx4-YXKWurkepr6P00h47biLN4awPtWg0foFJsrU9j-slEmRB9XZizsgRYWvCA9Z2ByRRrTTWE';
 const SW_URL = '/firebase-messaging-sw.js';
 const LS = 'myturn.push.token';
 
