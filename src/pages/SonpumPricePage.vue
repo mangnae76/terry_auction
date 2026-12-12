@@ -1322,7 +1322,7 @@ const syncCards = () => {
   syncRegionCards(lv); syncLocFar(lv);
   cardsFar = lv > TM_CARD_LEVEL;
   const aucOnly = hideDealsOn.value;   // 손품조사1 경매결과 탭(실거래 숨김) — 낙찰 박스(a:) · 선정물건만 남긴다(2026-12-06 사용자 '지도에도 박스')
-  if (!mkV.value || cardsFar) { if (cardSig) { cardLayer?.clear(); cardSig = ''; } if (cardsFar) comboLayer?.clear(); return; }   // 줌아웃이면 고른 건물 · 선정물건 말풍선 박스도 걷는다(2026-12-05 사용자 '선정물건이어도 줌아웃하면 안 나와야지')   // 손품조사1 경매결과 — '실거래 같이 보기'를 끄면 박스를 걷는다
+  if (!mkV.value || cardsFar) { if (cardSig) { cardLayer?.clear(); cardSig = ''; } if (cardsFar) { comboLayer?.clear(); comboSig = ''; } return; }   // 줌아웃이면 고른 건물 · 선정물건 말풍선 박스도 걷는다(2026-12-05 사용자 '선정물건이어도 줌아웃하면 안 나와야지')   // 손품조사1 경매결과 — '실거래 같이 보기'를 끄면 박스를 걷는다
   let inView = (_p: LatLng) => true;
   if (nat?.map) {
     const b = nat.map.getBounds(); const sw = b.getSouthWest(); const ne = b.getNorthEast();
@@ -1388,9 +1388,12 @@ const mergeHo = (texts: string[]) => {
 };
 /** 1억 2,109만 · 9,200만 · 2억 — 말풍선 낙찰가 */
 const eokMan = (w: number) => { const m = Math.round(w / 1e4); const e = Math.floor(m / 1e4); const r = m % 1e4; return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}만` : ''}` : `${m.toLocaleString('ko-KR')}만`; };
+/** 지난번에 그린 말풍선 — 같은 내용이면 다시 그리지 않는다. 건축물대장(bldFacts)이 다른 건물 것까지 하나씩 도착할 때마다
+ *  말풍선을 통째로 다시 깔아 흰 상자가 깜빡였다(2026-12-13 사용자 '라움-2 빨간 점 누르니 흰 말풍선이 깜빡') */
+let comboSig = '';
 const renderCombo = () => {
   if (!mv || !mkV.value) return;
-  if (!comboLayer) { comboLayer = mv.cardLayer(5000); comboLayer.onClick(() => { /* 상자 안을 눌러도 닫히지 않게 */ }); }
+  if (!comboLayer) { comboSig = ''; comboLayer = mv.cardLayer(5000); comboLayer.onClick(() => { /* 상자 안을 눌러도 닫히지 않게 */ }); }
   let key = meOpen.value ? '__me' : focusAuc.value == null ? focus.value : '';
   // 박스는 건물(지번) 하나에 하나 — 목록이 '지번#동' 으로 골라도 그 건물 박스로(2026-12-05 건물 박스). 낙찰분석 탭처럼 동마다 나뉜 지도에서 지번만 오면 첫 동으로
   if (key && key !== '__me' && !cardSpecs.has(key)) key = key.includes('#') ? key.split('#')[0] : [...cardSpecs.keys()].find((k) => k.startsWith(`${key}#`)) ?? key;
@@ -1398,13 +1401,13 @@ const renderCombo = () => {
   const sd = key && key !== '__me' && !cardSpecs.has(key) && aucSplitOn.value ? splitDeal.get(key) : undefined;
   if (sd) { const ak = [...cardSpecs.entries()].find(([k, c]) => k.startsWith('a:') && c.jb === key)?.[0]; if (ak) key = ak; }
   const spec = key ? cardSpecs.get(key) : undefined;
-  if (!key || !spec || cardsFar) { comboLayer.clear(); return; }
+  if (!key || !spec || cardsFar) { comboSig = ''; comboLayer.clear(); return; }
   let rows: PriceRow[]; let name: string; let title: string; let jibun: string; let umd: string;
   if (key === '__me') {
     rows = (webEmbed ? kindRows.value : colFilter.rows.value).filter((r) => r.same);
     name = res.value?.price?.name || sameRaw.value[0]?.name || myLabel.value; title = myLabel.value; jibun = lot.value; umd = region.value?.dong ?? '';
   } else {
-    const g0 = mapGroups.value.find((x) => x.jibun === focusJ.value); if (!g0) { comboLayer.clear(); return; }
+    const g0 = mapGroups.value.find((x) => x.jibun === focusJ.value); if (!g0) { comboSig = ''; comboLayer.clear(); return; }
     const fd = key.includes('#') ? key.split('#')[1] : '';
     rows = sd ? sd.list : fd ? g0.list.filter((r) => dotKeyOf(r) === key) : g0.list;
     if (aucSplitOn.value && splitPick.value) { const one = rows.filter((r) => rowKey(r) === splitPick.value); if (one.length) rows = one; }   // 나눠 찍기 — 누른 실거래 한 건만
@@ -1440,7 +1443,11 @@ const renderCombo = () => {
   const cut = props.shell ? (sonCover?.value ?? 0) : 0; const tools = props.shell ? 84 : 0;
   const shift = (q: { x: number; y: number }) => ({ x: q.x - cut, y: q.y });
   const dir = meP ? pickSide(shift(meP), others.map(shift), props.shell ? { w: window.innerWidth - cut - tools, h: (el?.clientHeight || window.innerHeight) } : el ? { w: el.clientWidth, h: el.clientHeight } : undefined, { w: 236, h: sideH }, props.shell ? 100 : 5) : 'right';
-  comboLayer.set([{ key: 'combo', at: spec.at, cls: spec.cls ?? 'tm-wrap', html: bldComboHtml(sd ? cardHtmlOf(name, sd.list) : spec.html(), pop, dir), z: 10 }]);
+  const html = bldComboHtml(sd ? cardHtmlOf(name, sd.list) : spec.html(), pop, dir);
+  const sig = `${key}|${spec.cls ?? ''}|${JSON.stringify(spec.at)}|${html}`;
+  if (sig === comboSig) return;
+  comboSig = sig;
+  comboLayer.set([{ key: 'combo', at: spec.at, cls: spec.cls ?? 'tm-wrap', html, z: 10 }]);
 };
 watch([focus, meOpen, focusAuc, bldFacts, kindF], () => { if (mkV.value) renderCombo(); });
 watch([focusAuc, focus, splitPick], () => { if (aucTabShell()) { cardSig = ''; syncCards(); renderCombo(); } });
@@ -1802,7 +1809,7 @@ const ensureMap = async () => {
   if (!mvP && mapEl.value) {
     const el = mapEl.value;
     mvP = createMapView(el, { zoomControl: 'topright', kakaoTools: true, leaflet: { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.25 } }).then((v) => {
-      mv = v; cardLayer = null; cardSig = ''; comboLayer = null; sonNearLayer = null; regZ.value = null; if (v.native) kTools.value = markRaw(v.native);
+      mv = v; cardLayer = null; cardSig = ''; comboLayer = null; comboSig = ''; sonNearLayer = null; regZ.value = null; if (v.native) kTools.value = markRaw(v.native);
       // 확대 · 옮김이 끝나면 박스를 보이는 데 맞춰 붙이고 뗀다(지도 전체는 다시 그리지 않는다)
       const nat = v.native as { k?: { event: { addListener: (t: unknown, e: string, f: () => void) => void } }; map?: unknown } | undefined;
       if (nat?.k && nat.map) nat.k.event.addListener(nat.map, 'idle', syncCards);
