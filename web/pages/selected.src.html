@@ -3452,6 +3452,9 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .app-detail .bida-cash .bidc-cashsum:not(#_) { min-height: 38px !important; height: 38px; }
 /* 위 상자 매도가 칸 — 웹 입력칸 공통 16 보다 세게, 옆 상자 금액(19)과 같은 크기(2026-12-12 사용자) */
 .app-detail .bida-eq input.bq-in:not(#_) { font-size: 19px !important; }
+.app-detail .bida-eq .bq-chips .bq-pin input:not(#_) { font-size: inherit !important; height: 100% !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; color: #2b6df3 !important; font-weight: inherit !important; }   /* 직접 % 칸 — 옆 칩과 같은 글자 · 크기(2026-12-13 사용자) */
+.app-detail .bida-eq .bq-chips .bq-pin:not(#_) { font-size: 12px !important; font-weight: 600; }   /* 옆 칩(12 · 600)과 같게 */
+.app-detail .bida-eq .bq-chips .bq-pin input:not(#_) { flex: 1 1 0 !important; width: 0 !important; min-width: 0 !important; letter-spacing: -0.3px; }   /* 칩과 같은 폭 — 입력칸 최소 폭 규칙이 칸을 넓혔다 */
 /* 지도 오른쪽 도구 막대 바탕 묶음(로드뷰 · 위성 · 지적도 · 겹침) — 어두운 화면에서 반투명이라 밝은 지도 위에 하늘색으로 떠 글이 안 보였다(2026-12-12 UI 점검). 다른 묶음처럼 불투명 */
 :root[data-theme="dark"] .kt-g.base:not(#_) { background: #1c2740 !important; }
 :root[data-theme="dark"] .kt-g.base:not(#_) button { background: #1c2740 !important; border-top-color: #2a3650 !important; color: #cfd6e2 !important; }

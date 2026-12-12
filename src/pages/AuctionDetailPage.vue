@@ -2255,11 +2255,15 @@ const profFold = ref<boolean[]>((() => { try { const v = JSON.parse(localStorage
 const toggleProfFold = (k: number) => { const v = [...profFold.value]; v[k] = !v[k]; profFold.value = v; try { localStorage.setItem(PROF_FOLD_KEY, JSON.stringify(v)); } catch { /* 이 창에서만 */ } };
 /** C 목표 수익 칩 — 안마다 고른 것(5 · 7 · 10 = 매도가의 % · 'x' = 직접 적기) */
 const goalPick = ref<Record<number, number | 'x'>>({});
+/** 고른 칩 · 적은 % 는 물건에 남긴다(2026-12-13 사용자) — fieldValues['pg.goal.{안}'] = '5' · '7' · '10' · 'x' · 'x:8.5' */
+const GOAL_KEY = (si: number) => `pg.goal.${si}`;
 const pickGoal = (sc: ProfitScenario, si: number, p: number | 'x') => {
   goalPick.value = { ...goalPick.value, [si]: p };
+  if (p !== 'x') goalPctX.value = { ...goalPctX.value, [si]: null };
+  setFieldValNow(GOAL_KEY(si), p === 'x' && goalPctX.value[si] != null ? `x:${goalPctX.value[si]}` : String(p));
   if (typeof p === 'number' && scSale(sc) > 0) scSetAfterTaxAmount(sc, Math.round((scSale(sc) * p) / 100));
 };
-const typeGoal = (sc: ProfitScenario, e: Event, si?: number) => { const v = Number(String((e.target as HTMLInputElement).value).replace(/[^\d-]/g, '')); if (Number.isFinite(v)) scSetAfterTaxAmount(sc, v); if (si != null) goalPctX.value = { ...goalPctX.value, [si]: null }; };
+const typeGoal = (sc: ProfitScenario, e: Event, si?: number) => { const v = Number(String((e.target as HTMLInputElement).value).replace(/[^\d-]/g, '')); if (Number.isFinite(v)) scSetAfterTaxAmount(sc, v); if (si != null) { goalPctX.value = { ...goalPctX.value, [si]: null }; setFieldValNow(GOAL_KEY(si), 'x'); } };
 /** 직접 — % 를 적어 넣는다(2026-12-13 사용자). 적은 % 는 매도가가 바뀌어도 그대로 다시 푼다. 금액을 적으면 % 는 그 금액에서 거꾸로 보인다 */
 const goalPctX = ref<Record<number, number | null>>({});
 const goalPctShown = (sc: ProfitScenario, si: number) => {
@@ -2271,6 +2275,7 @@ const typeGoalPct = (sc: ProfitScenario, si: number, e: Event) => {
   const p = Number(String((e.target as HTMLInputElement).value).replace(/[^\d.]/g, ''));
   if (!Number.isFinite(p) || scSale(sc) <= 0) return;
   goalPctX.value = { ...goalPctX.value, [si]: p };
+  setFieldValNow(GOAL_KEY(si), `x:${p}`);
   scSetAfterTaxAmount(sc, Math.round((scSale(sc) * p) / 100));
 };
 /* 매도가를 바꾸면 고른 % 그대로 입찰가를 다시 푼다(매각사례와 같게) */
@@ -4064,6 +4069,17 @@ const setFieldValNow = (id: string, value: string) => {
   setFieldVal(id, value);
   persistSoon();
 };
+/* 수익분석 C 목표 순이익 — 물건을 열면 남겨 둔 칩 · % 를 되살린다(값만 되살리고 입찰가는 다시 풀지 않는다 — 저장된 입찰가 그대로) */
+watch(() => auction.value?.id, () => {
+  const pick: Record<number, number | 'x'> = {}; const pct: Record<number, number | null> = {};
+  for (let si = 0; si < 4; si += 1) {
+    const v = fieldVal(`pg.goal.${si}`);
+    if (!v) continue;
+    if (v.startsWith('x')) { pick[si] = 'x'; const n = Number(v.slice(2)); pct[si] = v.length > 2 && Number.isFinite(n) ? n : null; }
+    else if (Number.isFinite(Number(v))) pick[si] = Number(v);
+  }
+  goalPick.value = pick; goalPctX.value = pct;
+}, { immediate: true });
 
 // === 현황조사서 멀티셀렉트 ===
 /** 입찰자 현황조사 — 예전 '점유관계' 목록을 여기 합쳤다.
@@ -15332,12 +15348,12 @@ select.adp-pub-input option { text-align: center; }
 .bida-eq .bq-v.neg { color: #d64545; }
 .bida-eq .bq-r { font-size: 12px; color: #9aa3b2; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bida-eq :is(input.bq-in, .bq-in input) { width: 100%; height: 30px; box-sizing: border-box; padding: 0 10px; border: 1px solid #9db8f5; border-radius: 7px; text-align: right; font: inherit; font-size: 19px !important; font-weight: 800; color: #111827; background: #fff; font-variant-numeric: tabular-nums; }   /* 매도가 칸 글도 옆 상자 금액(19)과 같게(2026-12-12 사용자) */
-.bida-eq .bq-chips { display: flex; gap: 4px; }
+.bida-eq .bq-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }   /* 네 칸 같은 폭 — % 적는 칸(안쪽 여백)이 넓어지지 않게(2026-12-13) */
 .bida-eq .bq-chips button { flex: 1 1 0; min-width: 0; height: 24px; padding: 0; border: 1px solid #e3e7ee; border-radius: 999px; background: #fff; color: #374151; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .bida-eq .bq-chips button.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; }
 .bida-eq .bq-chips button:disabled { opacity: .45; cursor: default; }
-.bida-eq .bq-chips .bq-pin { flex: 1.4 1 0; min-width: 0; display: flex; align-items: center; gap: 1px; height: 24px; box-sizing: border-box; padding: 0 8px 0 4px; border: 1px solid #2b6df3; border-radius: 999px; background: #eef4ff; }   /* 직접 — % 적는 칸 */
-.bida-eq .bq-chips .bq-pin input { flex: 1 1 auto; min-width: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; outline: none; text-align: right; font: inherit; font-size: 12px; font-weight: 600; color: #2b6df3; }
+.bida-eq .bq-chips .bq-pin { flex: 1 1 0; min-width: 0; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 1px; height: 24px; box-sizing: border-box; padding: 0 6px 0 2px; border: 1px solid #2b6df3; border-radius: 999px; background: #eef4ff; }   /* 직접 — % 적는 칸. 폭 · 글자는 옆 칩과 같게 */
+.bida-eq .bq-chips .bq-pin input { flex: 1 1 0; min-width: 0; width: 0; height: 100%; padding: 0; border: 0; background: transparent; outline: none; text-align: right; font: inherit; font-size: 12px; font-weight: 600; color: #2b6df3; }
 .bida-eq .bq-chips .bq-pin i { font-style: normal; font-size: 12px; font-weight: 600; color: #2b6df3; }
 .bida-eq .bq-bx.bid { background: #eef4ff; border-color: #9db8f5; }
 /* C 목표 순이익 — 중요해서 연한 장밋빛(수익 상자 예상 매도가 줄과 같은 #fff6f4 바탕), 글은 차분한 붉은 갈색(2026-12-12 사용자 '너무 빨간색 말고') */
