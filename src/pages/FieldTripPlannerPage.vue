@@ -383,18 +383,12 @@ const stopOrdinal = (idx: number): number => {
 
 // 목록에서 번호 배지를 끌어 순서를 바꾼다 — 지도도 같이 다시 그린다
 const dragFromIdx = ref<number | null>(null);
+/** 실제로 자리를 옮겼는가 — 잡았다 그냥 놓으면 다시 계산 · 저장하지 않는다 */
+let dragMoved = false;
 const stopRowIndexFromPoint = (x: number, y: number): number | null => {
   const el = (document.elementFromPoint(x, y) as HTMLElement | null)?.closest('.ftp-stop') as HTMLElement | null;
   const idx = Number(el?.dataset.idx);
   return Number.isInteger(idx) ? idx : null;
-};
-const onStopDragStart = (idx: number, e: PointerEvent) => {
-  if (loading.value) return;
-  const point = fullPath.value[idx];
-  if (point?.kind !== 'stop') return;
-  if (isVisited(point.address)) return; // 다녀온 줄은 순서를 바꿀 이유가 없다
-  dragFromIdx.value = idx;
-  (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
 };
 const onStopDragMove = (e: PointerEvent) => {
   if (dragFromIdx.value === null) return;
@@ -409,12 +403,62 @@ const onStopDragMove = (e: PointerEvent) => {
   next.splice(over, 0, moved);
   fullPath.value = next;
   dragFromIdx.value = over;
+  dragMoved = true;
 };
 const onStopDragEnd = async () => {
   if (dragFromIdx.value === null) return;
   dragFromIdx.value = null;
-  await refreshRouteAfterReorder();
+  window.setTimeout(() => { swallowClick = false; }, 0);
+  const moved = dragMoved;
+  dragMoved = false;
+  if (moved) await refreshRouteAfterReorder();
 };
+// 줄 아무 데나 잡아 끈다(2026-12-12 사용자, 낙찰이후 진행절차와 같게) — 손가락은 꾹 눌러(0.4초) 잡고, 그 전에 움직이면 스크롤.
+// 마우스는 6px 넘게 움직이면 잡는다(그냥 누르면 주소 말풍선 · 단추가 그대로 눌린다). 번호는 예전처럼 바로 잡힌다. 단추 자리는 잡히지 않는다
+const LONG_MS = 400;
+let press: { idx: number; x: number; y: number; pid: number; el: HTMLElement; mouse: boolean; timer: number } | null = null;
+/** 끌고 난 뒤 손을 뗀 자리의 누르기(주소 말풍선 등)는 먹는다 */
+let swallowClick = false;
+const clearPress = () => { if (press) window.clearTimeout(press.timer); press = null; };
+const beginRowDrag = (idx: number, el: HTMLElement, pid: number) => {
+  dragFromIdx.value = idx;
+  dragMoved = false;
+  swallowClick = true;
+  try { el.setPointerCapture?.(pid); } catch { /* 이미 뗐다 */ }
+};
+const onRowPointerDown = (idx: number, e: PointerEvent) => {
+  const point = fullPath.value[idx];
+  if (loading.value || point?.kind !== 'stop' || isVisited(point.address)) return;
+  const t = e.target as HTMLElement;
+  const el = e.currentTarget as HTMLElement;
+  if (t.closest('.ftp-stop-badge')) { clearPress(); beginRowDrag(idx, el, e.pointerId); return; }
+  if (t.closest('button, a, input, select, textarea')) return;
+  clearPress();
+  const mouse = e.pointerType !== 'touch';
+  const next = { idx, x: e.clientX, y: e.clientY, pid: e.pointerId, el, mouse, timer: 0 };
+  if (!mouse) {
+    next.timer = window.setTimeout(() => {
+      const p = press; press = null;
+      if (p) { beginRowDrag(p.idx, p.el, p.pid); navigator.vibrate?.(10); }
+    }, LONG_MS);
+  }
+  press = next;
+};
+const onRowPointerMove = (e: PointerEvent) => {
+  if (press) {
+    const d = Math.hypot(e.clientX - press.x, e.clientY - press.y);
+    if (press.mouse && d > 6) { const p = press; press = null; beginRowDrag(p.idx, p.el, p.pid); }
+    else if (!press.mouse && d > 8) clearPress();
+    if (press || dragFromIdx.value === null) return;
+  }
+  onStopDragMove(e);
+};
+const onRowPointerUp = () => { if (press) { clearPress(); return; } void onStopDragEnd(); };
+const onRowClickCapture = (e: Event) => { if (swallowClick) { e.stopPropagation(); e.preventDefault(); swallowClick = false; } };
+// 끄는 동안은 화면이 따라 스크롤되지 않게
+const blockScrollWhileDrag = (e: TouchEvent) => { if (dragFromIdx.value !== null) e.preventDefault(); };
+onMounted(() => document.addEventListener('touchmove', blockScrollWhileDrag, { passive: false }));
+onBeforeUnmount(() => { document.removeEventListener('touchmove', blockScrollWhileDrag); clearPress(); });
 
 // 지도 — 카카오맵(못 열면 브이월드). services/mapView 한 벌로 그린다
 let mv: MapView | null = null;
@@ -1890,7 +1934,14 @@ watch(() => authStore.uid, (newUid) => {
             :class="['ftp-stop', `kind-${stop.kind ?? 'stop'}`, {
               visited: stop.kind === 'stop' && isVisited(stop.address),
               dragging: dragFromIdx === idx,
+              grab: stop.kind === 'stop' && !isVisited(stop.address),
             }]"
+            @pointerdown="onRowPointerDown(idx, $event)"
+            @pointermove="onRowPointerMove"
+            @pointerup="onRowPointerUp"
+            @pointercancel="onRowPointerUp"
+            @click.capture="onRowClickCapture"
+            @contextmenu="(e: Event) => { if (dragFromIdx !== null || press) e.preventDefault(); }"
           >
             <span
               :class="['ftp-stop-badge', `tone-${stop.kind ?? 'stop'}`, {
@@ -1898,10 +1949,6 @@ watch(() => authStore.uid, (newUid) => {
                 done: stop.kind === 'stop' && isVisited(stop.address),
               }]"
               :title="stop.kind === 'stop' && !isVisited(stop.address) ? '끌어서 순서 변경' : ''"
-              @pointerdown="onStopDragStart(idx, $event)"
-              @pointermove="onStopDragMove"
-              @pointerup="onStopDragEnd"
-              @pointercancel="onStopDragEnd"
             >
               <template v-if="stop.kind === 'start'">S</template>
               <template v-else-if="stop.kind === 'end'">E</template>
@@ -2808,6 +2855,8 @@ watch(() => authStore.uid, (newUid) => {
 }
 .ftp-stop-icon:disabled { opacity: 0.35; cursor: default; }
 .ftp-stop-badge.drag { cursor: grab; touch-action: none; user-select: none; }
+.ftp-stop.grab { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }   /* 줄을 꾹 눌러 끈다 — 그 전엔 세로 스크롤 */
+.ftp-stop.grab.dragging { cursor: grabbing; }
 .ftp-stop-badge.drag:active { cursor: grabbing; }
 .ftp-stop.dragging { border-color: #2b6df3; background: #e8f0ff; }
 /* 끌고 있는 동안에는 번호를 빨갛게 — 어느 줄을 옮기는 중인지 바로 구분된다 */

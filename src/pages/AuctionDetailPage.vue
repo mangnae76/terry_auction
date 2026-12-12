@@ -7076,20 +7076,6 @@ const setRank = (cond: string, value: string) => {
   auction.value.realUserRanks[rankKey(cond)] = value;
   persistSoon();
 };
-// 입지조건 등수 평균 — 낮을수록 좋은 등수. 입력한 항목만으로 평균을 낸다
-const realUserRankSummary = computed(() => {
-  const conditions = rankConditions.value;
-  const values = conditions
-    .map((c) => Number(rankValue(c)))
-    .filter((n) => Number.isFinite(n) && n > 0);
-  const sum = values.reduce((acc, n) => acc + n, 0);
-  return {
-    filled: values.length,
-    total: conditions.length,
-    sum,
-    avg: values.length > 0 ? Math.round((sum / values.length) * 10) / 10 : 0,
-  };
-});
 
 const pickRealUserBand = async (id: string) => {
   bandOpen.value = false;
