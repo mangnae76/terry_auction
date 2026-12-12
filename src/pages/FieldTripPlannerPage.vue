@@ -397,7 +397,6 @@ const onStopDragMove = (e: PointerEvent) => {
   // 출발(S)·도착(E) 줄은 자리를 내주지 않는다
   const target = fullPath.value[over ?? -1];
   if (over === null || over === dragFromIdx.value || target?.kind !== 'stop') return;
-  if (isVisited(target.address)) return; // 다녀온 줄 자리는 내주지 않는다
   const next = [...fullPath.value];
   const [moved] = next.splice(dragFromIdx.value, 1);
   next.splice(over, 0, moved);
@@ -428,7 +427,7 @@ const beginRowDrag = (idx: number, el: HTMLElement, pid: number) => {
 };
 const onRowPointerDown = (idx: number, e: PointerEvent) => {
   const point = fullPath.value[idx];
-  if (loading.value || point?.kind !== 'stop' || isVisited(point.address)) return;
+  if (loading.value || point?.kind !== 'stop') return;   // 방문완료 줄도 옮긴다(2026-12-12 사용자)
   const t = e.target as HTMLElement;
   const el = e.currentTarget as HTMLElement;
   if (t.closest('.ftp-stop-badge')) { clearPress(); beginRowDrag(idx, el, e.pointerId); return; }
@@ -1934,7 +1933,7 @@ watch(() => authStore.uid, (newUid) => {
             :class="['ftp-stop', `kind-${stop.kind ?? 'stop'}`, {
               visited: stop.kind === 'stop' && isVisited(stop.address),
               dragging: dragFromIdx === idx,
-              grab: stop.kind === 'stop' && !isVisited(stop.address),
+              grab: stop.kind === 'stop',
             }]"
             @pointerdown="onRowPointerDown(idx, $event)"
             @pointermove="onRowPointerMove"
@@ -1945,10 +1944,10 @@ watch(() => authStore.uid, (newUid) => {
           >
             <span
               :class="['ftp-stop-badge', `tone-${stop.kind ?? 'stop'}`, {
-                drag: stop.kind === 'stop' && !isVisited(stop.address),
+                drag: stop.kind === 'stop',
                 done: stop.kind === 'stop' && isVisited(stop.address),
               }]"
-              :title="stop.kind === 'stop' && !isVisited(stop.address) ? '끌어서 순서 변경' : ''"
+              :title="stop.kind === 'stop' ? '끌어서 순서 변경' : ''"
             >
               <template v-if="stop.kind === 'start'">S</template>
               <template v-else-if="stop.kind === 'end'">E</template>
