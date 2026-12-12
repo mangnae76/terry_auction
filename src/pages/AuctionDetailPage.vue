@@ -13207,13 +13207,7 @@ tr.tone-take { background: #fff5f5; }
 .adp-dm-bubble.is-web::before { left: 18px; }
 .adp-dm-bubble.is-web.flip { left: auto; right: max(2px, calc(100% - var(--arrow, 88%) - 24px)); }
 .adp-dm-bubble.is-web.flip::before { left: auto; right: 18px; }
-/* 사진 카드 제목 옆 표시 — 접혀 있어도 사진이 몇 장 들어 있는지 보인다 */
-.adp-photo-mark {
-  display: inline-flex; align-items: center;
-  margin-left: 5px; padding: 1px 7px; border-radius: 999px;
-  background: #e4f6ea; color: #1f7a45;
-  font-size: 10.5px; font-weight: 800; vertical-align: 1px;
-}
+/* 사진 카드 제목 옆 장수 표시(.adp-photo-mark) 꼴은 PhotoCountMark 부품 안에 — 웹 정보요약 사진 상자도 같은 칩(2026-12-13) */
 /* 조사 대상 동 이름 — 제목 안에서 눈에 띄게 */
 .adp-dm-area { color: #2b6df3; }
 .adp-prop-line:has(.adp-unit-btn) .adp-prop-sale { font-size: min(12px, 2.95vw); letter-spacing: -0.3px; }   /* 앱 아파트 — 단위 단추가 들어가 좁다, 면적이 잘리지 않게 */

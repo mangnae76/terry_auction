@@ -197,6 +197,16 @@ export const mountAppDetail = (el, id, tab) => {
   return () => app.unmount();
 };
 
+// === 물건목록1 가운데 칸 — 본건사진 + 기타사진 상자(정보요약 위, 2026-12-13 사용자). 임장조사 본건사진과 같은 물건 칸을 쓴다 ===
+import PropertyPhotoCard from '../../src/components/PropertyPhotoCard.vue';
+export const mountPropertyPhotos = (el, id) => {
+  const app = createApp(PropertyPhotoCard, { id });
+  app.use(getActivePinia());
+  app.provide('webEmbed', true);
+  app.mount(el);
+  return () => app.unmount();
+};
+
 // === 앱 임장경로 그대로 — 웹 '임장경로' 탭에서 앱 화면(FieldTripPlannerPage.vue)을 띄운다 ===
 // 앱 화면이 제 머리(제목·뒤로가기)와 아래 메뉴를 함께 그리므로, 웹에서는 그 둘을 CSS 로 감춘다.
 // 저장·계산은 앱이 하던 그대로다(같은 Firestore · 같은 경로 저장소).

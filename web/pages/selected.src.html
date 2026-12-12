@@ -7687,6 +7687,15 @@ span.cal-day.has { cursor: help; }
     }
     l1Fit(); requestAnimationFrame(l1Fit);
   }
+  /* 본건사진 + 기타사진 — 물건정보(정보요약) 맨 위(2026-12-13 사용자). 임장조사 본건사진과 같은 물건 칸이라 서로 맞는다.
+     앱 부품 하나를 물건마다 한 번 띄우고, 화면을 다시 그려도 같은 상자를 옮겨 붙인다(다시 띄우지 않는다) */
+  const PH = { cur: null };
+  function phAttach(box, it) {
+    if (!box || !it || !CLOUD.T || !CLOUD.T.mountPropertyPhotos) return;
+    if (PH.cur && PH.cur.id !== it.id) { try { PH.cur.stop(); } catch (e) { /* 그만 */ } PH.cur = null; }
+    if (!PH.cur) { const el = document.createElement('section'); el.className = 'it-card l1-ph'; PH.cur = { id: it.id, el, stop: CLOUD.T.mountPropertyPhotos(el, it.id) }; }
+    const col = box.querySelector('.it-col') || box.querySelector('.it-grid'); if (col) col.prepend(PH.cur.el);
+  }
   function renderList1(list, root) {
     if (!list.some((it) => it.id === S.l1Sel)) S.l1Sel = '';   /* 처음엔 아무것도 고르지 않는다(2026-12-07 사용자 '나오자마자 상세가 뜨면 답답') — 카드 · 지도 점을 눌러야 물건정보가 뜬다 */
     const it = S.l1Sel ? byId(S.l1Sel) : null; const open = !!it && L1.open;
@@ -7714,7 +7723,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       m.querySelectorAll('.it-card').forEach((sec) => { if (/^입지정보/.test(title(sec))) sec.remove(); });
       m.querySelectorAll('.it-round-dt > span:first-child').forEach((el) => { el.textContent = el.textContent.replace(/\s*최저가\s*$/, ''); });   /* '1차 최저가' → '1차' — 날짜가 더 중요하다(사용자) */
       /* 위 탭 — 정보요약 · 기본정보 · 물건현황 · 건축물정보. 누르면 그 상자로 굴러가고, 굴리면 지금 보는 상자에 불(손품조사1 상세와 같은 방식) */
-      const secs = [...m.querySelectorAll('.it-card')]; const tabs = $('l1Tabs');
+      phAttach(m, it);
+      const secs = [...m.querySelectorAll('.it-card:not(.l1-ph)')]; const tabs = $('l1Tabs');
       const topOf = (sec) => sec.offsetTop - m.offsetTop;
       const mark = () => { let k = 0; secs.forEach((sec, i) => { if (topOf(sec) <= m.scrollTop + 12) k = i; }); if (m.scrollTop + m.clientHeight >= m.scrollHeight - 2) k = Math.max(k, secs.length - 1); [...tabs.children].forEach((b, i) => { b.classList.toggle('on', i === k); b.setAttribute('aria-selected', String(i === k)); }); };
       tabs.innerHTML = secs.map((sec, i) => `<button type="button" role="tab" data-act="l1-tab" data-v="${i}">${esc(title(sec))}</button>`).join('');
@@ -13249,6 +13259,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     /* 탭 맨 위 안내 — 권리분석과 같은 꼴(왼쪽 주황 막대, 상자 없이) */
     const lead = ITEM_LEAD[S.itemTab] ? `<div class="rg-lead it-lead">${ITEM_LEAD[S.itemTab].map((t, i) => `<p class="l${i + 1}">${t}</p>`).join('')}</div>` : '';
     $('itemContent').innerHTML = `${lead}<div class="it-grid ${S.itFold ? 'folded' : ''}">${itemTabHtml(it, S.itemTab)}</div>`;
+    if (S.itemTab === 'basic') phAttach($('itemContent'), it);
     syncFoldBtn();
   }
   /* 마이페이지 — 지금은 AI 자동 분석 설정 한 칸. 조작부는 자동등록 상자의 것과 같다 */

@@ -798,10 +798,6 @@ const dealHiJ = ref('');
 const closeDetail = () => { dealHiJ.value = ''; detailJ.value = ''; pickedJ.value = ''; const e = E.value as { meOpen?: boolean; focusAuc?: number | null } | null; if (e) { e.meOpen = false; e.focusAuc = null; } };   // 닫으면 지도 선정물건 · 경매 고름도 풀어 다음 누름에 다시 열리게
 // ===== 사진(시안) — 고정카드 '사진 N' 칩을 누르면 상세판 자리에 본건사진 · 기타사진. 올리기 · 붙여넣기 · 지우기는 손품조사 본건사진 함수 그대로 =====
 const photoOpen = ref(false);
-/** 상세 사진 칸 접기 — 고른 것은 이 브라우저에 남긴다(다른 물건 · 새로 열어도 그대로) */
-const PHOTO_FOLD_KEY = 'smp.photoFold';
-const photoFold = ref((() => { try { return localStorage.getItem(PHOTO_FOLD_KEY) === '1'; } catch { return false; } })());
-const togglePhotoFold = () => { photoFold.value = !photoFold.value; try { localStorage.setItem(PHOTO_FOLD_KEY, photoFold.value ? '1' : '0'); } catch { /* 이 창에서만 */ } };
 const photoBig = ref('');
 const photoList = computed<string[]>(() => ((detEngine.value?.propertyPhotos ?? []) as Array<{ url: string }>).map((p) => p.url));
 const onPhotoEv = () => { photoOpen.value = !photoOpen.value; photoBig.value = ''; if (photoOpen.value) closeDetail(); };
@@ -1212,17 +1208,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         </section>
         <section data-sec="bld" class="smp-d-body smp-d-end"><div class="smp-d-shr"><h4 class="smp-d-sh"><svg class="smp-d-shi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16" /><path d="M9 7h2M9 11h2M9 15h2M3 21h18M16 10h3a2 2 0 0 1 2 2v9" /></svg>건물</h4><span v-if="facts === 'loading'" class="smp-nsum2 smp-nemp smp-dempty">건축물대장을 불러오는 중입니다…</span><span v-else-if="!facts" class="smp-nsum2 smp-nemp smp-dempty">건축물 정보를 찾지 못했습니다.</span></div><!-- 없음 · 불러오는 중은 제목 오른쪽(2026-12-05 사용자) -->
           <div v-if="facts && facts !== 'loading'" class="smp-lptw"><table class="smp-lpt smp-bldt"><tbody><tr v-for="r in bldRows" :key="r[0]"><th scope="row">{{ r[0] }}</th><td>{{ r[1] }}</td></tr></tbody></table></div>   <!-- 입지 · 실거래 표와 같은 꼴(2026-12-05 사용자 '통일') -->
-          <!-- 선정물건이면 건물 칸 아래에 본건사진(2026-12-06 사용자 '건물 쪽 밑에') — 예전엔 탭 위 + 기타사진(올리기 · 붙여넣기 · 지우기는 손품조사 본건사진 함수 그대로) -->
-          <div v-if="detEngine && detailJ && detailJ === String(E?.lot ?? '')" class="smp-d-photo smp-d-photo-in">
-            <button type="button" class="smp-ph-head smp-ph-fold" :aria-expanded="!photoFold" @click="togglePhotoFold"><b>본건사진</b><PhotoCountMark :n="photoList.length" /><img :src="chevronDownIcon" :class="['smp-chev', { 'smp-up': photoFold }]" alt="" /></button>
-            <template v-if="!photoFold">
-            <input v-model="photoInput" type="text" class="smp-ph-in" placeholder="링크 또는 이미지 붙여넣기" title="링크는 엔터, 이미지는 붙여넣기" @keydown.enter.prevent="detEngine.addExteriorUrl()" @paste="detEngine.pasteImageInto($event, 'exterior')">
-            <p v-if="detEngine.floorPlanUploading" class="smp-ph-note">업로드 중…</p>
-            <p v-if="detEngine.exteriorErrMsg || detEngine.floorPlanErrMsg" class="smp-ph-err">{{ detEngine.exteriorErrMsg || detEngine.floorPlanErrMsg }}</p>
-            <PhotoGrid class="smp-pg" :items="photoList" :src="detEngine.photoSrc" :broken="detEngine.brokenImages" alt="본건사진" @open="(u: string) => { photoBig = u; }" @error="detEngine.onImageError" @remove="(i: number) => detEngine && detEngine.removePropertyPhoto(detEngine.propertyPhotos[i])" @add="detEngine.pickPhotoFor('exterior')" />
-            <div v-if="photoBig" class="smp-ph-big" title="누르면 닫힘" @click="photoBig = ''"><img :src="detEngine.photoSrc(photoBig) || photoBig" alt="본건사진 크게"></div>
-            </template>
-          </div>
+          <!-- 본건사진은 물건목록1 정보요약 위로 옮겼다(2026-12-13 사용자) — 임장조사 본건사진과 같은 칸 -->
         </section>
         </div>
       </aside>

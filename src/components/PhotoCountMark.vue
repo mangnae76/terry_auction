@@ -13,3 +13,13 @@ defineProps<{
 <template>
   <span v-if="n > 0" class="adp-photo-mark" :title="`사진 ${n}장`">{{ n }}</span>
 </template>
+
+<style scoped>
+/* 사진 카드 제목 옆 표시 — 접혀 있어도 사진이 몇 장 들어 있는지 보인다(어느 화면이든 이 한 벌) */
+.adp-photo-mark {
+  display: inline-flex; align-items: center;
+  margin-left: 5px; padding: 1px 7px; border-radius: 999px;
+  background: #e4f6ea; color: #1f7a45;
+  font-size: 10.5px; font-weight: 800; vertical-align: 1px;
+}
+</style>
