@@ -5,6 +5,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { RIGHTS_STAGE_EVENT, type RightsAi } from '../services/geminiRights';
 import { rightsCheckText } from '../services/rightsCheckText';
+import chevronDownIcon from '../assets/icones/chevron-down (1).png';
 
 const props = defineProps<{
   ai: RightsAi | null;
@@ -28,6 +29,10 @@ const emit = defineEmits<{
 }>();
 
 const over = ref(false);
+/** 한 상자로 묶은 'AI 권리분석' 접기(2026-12-13 사용자) — 이 기기에 남긴다 */
+const FOLD_KEY = 'ta.app.rightsAiFold';
+const folded = ref((() => { try { return localStorage.getItem(FOLD_KEY) === '1'; } catch { return false; } })());
+const toggleFold = () => { folded.value = !folded.value; try { localStorage.setItem(FOLD_KEY, folded.value ? '1' : '0'); } catch { /* 이 화면에서만 */ } };
 const onDrop = (ev: DragEvent) => { over.value = false; emit('drop', ev); };
 
 /* 분석하는 동안 — 공통 코드(geminiRights)가 알려 주는 '지금 쓰는 칸'으로 단계 번호를 켠다(웹과 같다) */
@@ -89,13 +94,20 @@ const evLevelTone = computed(() => { const l = res.value?.evict.level; return l 
 </script>
 
 <template>
-  <div class="rp">
+  <!-- 서류 올리기 · 권리분석 결과를 한 상자로 묶고 접기(2026-12-13 사용자). 안쪽 상자 제목은 아이콘 없이 -->
+  <section class="rp-wrap">
+    <header class="rp-wrap-h" role="button" tabindex="0" :aria-expanded="!folded" @click="toggleFold" @keydown.enter="toggleFold">
+      <h2><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z" /><path d="M19 15l.8 1.9 1.9.8-1.9.8L19 20.4l-.8-1.9-1.9-.8 1.9-.8z" /></svg>AI 권리분석</h2>
+      <small v-if="folded && usedText && !busy" class="rp-wrap-sub">{{ usedText }}</small>
+      <img :src="chevronDownIcon" :class="['rp-chev', { up: folded }]" alt="" />
+    </header>
+  <div v-show="!folded" class="rp">
     <p class="rp-lead">매각물건명세서 PDF 하나로 권리분석을 보여 드립니다.</p>
 
     <!-- 서류 올리기 — 매각물건명세서 하나 -->
     <section class="rp-card">
       <div class="rp-h">
-        <h2><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z" /><path d="M12 11v6M9 14l3-3 3 3" /></svg>서류 올리기</h2>
+        <h2>서류 올리기</h2>
         <small v-if="usedText && !busy">{{ usedText }}</small>
       </div>
       <div class="rp-doc">
@@ -137,7 +149,7 @@ const evLevelTone = computed(() => { const l = res.value?.evict.level; return l 
     <!-- 권리분석 결과 — 분석 전엔 알 수 있는 것, 분석 중엔 단계, 끝나면 탭 셋 -->
     <section class="rp-card">
       <div class="rp-h">
-        <h2><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z" /></svg>{{ busy ? '올린 서류를 읽고 있습니다' : '권리분석 결과' }}</h2>
+        <h2>{{ busy ? '올린 서류를 읽고 있습니다' : '권리분석 결과' }}</h2>
       </div>
 
       <template v-if="busy">
@@ -255,15 +267,23 @@ const evLevelTone = computed(() => { const l = res.value?.evict.level; return l 
       </template>
     </section>
   </div>
+  </section>
 </template>
 
 <style scoped>
-.rp { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.rp-wrap { background: #fff; padding: 0 8px 8px; border-radius: 8px; }   /* 물건상세 다른 카드(.adp-card)와 같은 틀 */
+.rp-wrap-h { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 9px 0 8px; box-sizing: border-box; cursor: pointer; }
+.rp-wrap-h h2 { margin: 0; font-size: 16px; font-weight: 800; color: #111827; display: inline-flex; align-items: center; gap: 5px; }
+.rp-wrap-h h2 svg { color: #2a5fbf; flex: 0 0 auto; }
+.rp-wrap-sub { margin-left: auto; font-size: 11px; color: #9ca3af; white-space: nowrap; }
+.rp-chev { width: 22px; height: 22px; object-fit: contain; margin-left: auto; transition: transform .2s; }
+.rp-wrap-sub + .rp-chev { margin-left: 6px; }
+.rp-chev.up { transform: rotate(180deg); }
+.rp { display: flex; flex-direction: column; gap: 8px; }
 .rp-lead { margin: 0; background: #eef3ff; border-radius: 10px; padding: 9px 11px; font-size: 12.5px; font-weight: 700; color: #1f3a72; line-height: 1.5; }
 .rp-card { background: #fff; border: 1px solid #e8ebf1; border-radius: 12px; padding: 12px; }
 .rp-h { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; }
 .rp-h h2 { margin: 0; font-size: 15px; font-weight: 800; color: #111827; display: inline-flex; align-items: center; gap: 5px; }
-.rp-h h2 svg { color: #2a3f8f; flex: 0 0 auto; }
 .rp-h small { margin-left: auto; font-size: 11px; color: #9ca3af; white-space: nowrap; }
 .rp-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 5px; font-size: 11px; font-weight: 700; white-space: nowrap; background: #eef1f8; color: #374151; }
 .rp-tag.ok { background: #e6f4ea; color: #1b7f3b; }

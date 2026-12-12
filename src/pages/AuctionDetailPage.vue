@@ -9333,7 +9333,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
         </section>
 
         <!-- 임차인현황 -->
-        <section class="adp-card">
+        <section :class="['adp-card', { 'adp-app-o3': !webEmbed }]">
           <header class="adp-card-head" @click="toggleSection('registry')">
             <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M4 17h16"/></svg>건물등기<template v-if="webEmbed"> (직접확인)</template></h2>
             <img :src="chevronDownIcon" :class="['adp-chev', { up: isCollapsed('registry') }]" alt="" />
@@ -9387,7 +9387,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
           </div>
         </section>
 
-        <section class="adp-card">
+        <section :class="['adp-card', { 'adp-app-o4': !webEmbed }]">
           <header class="adp-card-head" @click="toggleSection('tenant')">
             <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>임차인현황<template v-if="webEmbed"> (직접확인)</template></h2>
             <img :src="chevronDownIcon" :class="['adp-chev', { up: isCollapsed('tenant') }]" alt="" />
@@ -9449,7 +9449,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
           </div>
         </section>
         <!-- 앱 — 권리분석(직접확인)을 AI 분석(RightsPanel)보다 위에(order: -1, 2026-12-12 사용자). 웹 차례는 그대로 -->
-        <section :class="['adp-card', { 'adp-app-first': !webEmbed }]">
+        <section :class="['adp-card', { 'adp-app-o1': !webEmbed }]">
           <header class="adp-card-head" @click="toggleSection('rightsCheck')">
             <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 11 2 2 4-4"/></svg>권리분석 (직접확인)</h2>
             <img :src="chevronDownIcon" :class="['adp-chev', { up: isCollapsed('rightsCheck') }]" alt="" />
@@ -9656,7 +9656,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
              위의 표들을 보고 내린 판단을 한곳에 적어 둔다.
              표에 칸을 늘리는 대신 따로 둔 까닭은, 어느 한 항목이 아니라
              전부를 보고 쓰는 글이기 때문이다. -->
-        <section v-if="!webEmbed" class="adp-card adp-app-first">
+        <section v-if="!webEmbed" class="adp-card adp-app-o2">
           <header class="adp-card-head" @click="toggleSection('rightsConc')">
             <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 7-7" /><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" /></svg>권리분석 정리</h2>
             <img :src="chevronDownIcon" :class="['adp-chev', { up: isCollapsed('rightsConc') }]" alt="" />
@@ -11830,6 +11830,11 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
 }
 .adp-body { flex: 1 1 auto; padding: 0 5px 12px; display: flex; flex-direction: column; gap: 8px; }
 .adp-body.is-app > .adp-app-first { order: -1; }   /* 앱 — 탭 맨 위로 올리는 카드 */
+/* 앱 권리분석 차례(2026-12-13 사용자) — 직접확인 → 정리 → 건물등기 → 임차인현황 → AI 권리분석 */
+.adp-body.is-app > .adp-app-o1 { order: -4; }
+.adp-body.is-app > .adp-app-o2 { order: -3; }
+.adp-body.is-app > .adp-app-o3 { order: -2; }
+.adp-body.is-app > .adp-app-o4 { order: -1; }
 
 /* 내용이 카드 좌우 끝에 붙지 않게 여백을 준다 */
 /* 모서리를 둥글게 — overflow:hidden 은 쓰지 않는다(카드 밖으로 펼쳐지는
