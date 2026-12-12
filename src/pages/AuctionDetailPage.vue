@@ -5578,7 +5578,7 @@ type RightsDocCell = {
 type RightsDocLine = { cells: RightsDocCell[] };
 // 현황조사일 줄 — 집행관이 문 앞에서 본 것만 고른다
 const DOC_SURVEY_OPTIONS = ['폐문부재', '점유미상', '세대열람 O', '세대열람 X', '임차인점유'];   // 순서 — 폐문부재 먼저, 임차인점유 맨 밑(2026-11-21 사용자)
-// 전입일자 줄 — 전입 기록에 올라 있는지만 고른다. 하나만 고르는 칸이다
+// 전입일자 줄 — 전입 기록에 올라 있는지만 고른다. 앱은 하나만, 웹은 여럿 고르기(전입 등재 O + 동거인O, 2026-12-13)
 const DOC_MOVEIN_OPTIONS = ['전입 등재 O', '전입 등재 X', '임차인점유', '동거인O', '소유자 점유'];
 const RIGHTS_DOC_ITEMS: RightsDocItem[] = [
   {
@@ -5664,18 +5664,20 @@ const shownDocLines = (item: RightsDocItem): RightsDocLine[] => {
   if (!webEmbed || lines.length < 2) return lines;
   /* 첫 줄이 이름·날짜 둘뿐이면(세대열람 발급일) 빈 칸 하나를 끼워 — 다음 '전입일' 이 현황조사의 '전입일' 과 같은 자리에 선다 */
   return [{ cells: lines.flatMap((ln, li) => [
-    ...ln.cells.map((c) => ({ ...c, wide: false })),
+    ...ln.cells.map((c) => ({ ...c, wide: false, kind: c.kind === 'pick' ? 'multi' as const : c.kind })),   // 웹 — 전입 등재도 여럿 고르기(전입 등재 O + 동거인O 함께, 2026-12-13 사용자)
     ...(li === 0 && ln.cells.length === 2 ? [{ kind: 'label' as const, id: `${item.id}.gap`, placeholder: '' }] : []),
   ]) }];
 };
 /** 한 줄의 칸 폭 — 웹은 칸 종류로 정한다(이름 50 · 날짜 140 · 점유관계 넓게 · 나머지 좁게) */
 const docLineColumns = (ln: RightsDocLine) => {
   /* 점유관계(여럿 고르기 · 셋 이상 들어간다)와 그 빈 자리는 넓게, 뒤의 전입 등재·세대주 칸은 좁게. 날짜 칸은 모두 같은 폭 */
+  /* 2026-12-13 사용자 — 점유관계(폐문부재 …)는 조금 줄이고 전입 등재(여럿 고르기)를 넓힌다. 두 줄(현황조사 · 세대열람)이 같은 세로 칸에 서게 자리로 정한다 */
   if (webEmbed) {
-    return ln.cells.map((c) => {
-      if (c.kind === 'label') return c.placeholder ? '50px' : 'minmax(0, 2.4fr)';
-      if (c.kind === 'date') return '140px';
-      return c.kind === 'multi' ? 'minmax(0, 2.4fr)' : 'minmax(0, 1fr)';
+    return ln.cells.map((c, i) => {
+      if (i === 2) return '80px';   // 점유관계(폐문부재 …) — 세대열람은 같은 자리 빈 칸
+      if (c.kind === 'label') return '42px';
+      if (c.kind === 'date') return '110px';
+      return c.kind === 'multi' ? 'minmax(0, 1fr)' : '64px';   // 전입 등재는 남는 폭 모두 · 세대주는 이름 석 자
     }).join(' ');
   }
   return ln.cells[0]?.kind === 'label' ? '30px 84px 1fr 1fr' : `repeat(${ln.cells.length}, minmax(0, 1fr))`;
