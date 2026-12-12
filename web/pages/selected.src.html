@@ -23,7 +23,7 @@ try { const K = 'region-resolver-cache-v3'; const raw = localStorage.getItem(K);
       setTimeout(function () { document.documentElement.classList.remove('snap-hold'); }, 1200);
     }
   } catch (e) {}
-  try { if (localStorage.getItem('ta.web.in') === '1') { var pl = document.createElement('link'); pl.rel = 'preload'; pl.as = 'style'; pl.href = (/\/web$/.test(location.pathname) ? '/web/' : '') + 'pdfparse.css'; document.head.appendChild(pl); } } catch (e) {}
+  try { if (localStorage.getItem('ta.web.in') === '1') { var pl = document.createElement('link'); pl.rel = 'preload'; pl.as = 'style'; pl.href = (/\/web$/.test(location.pathname) ? '/web/' : '') + 'pdfparse.css?v={{BUILD_ID}}'; document.head.appendChild(pl); } } catch (e) {}
   /* 대문 보내기 스위치 — 꺼 둔다(2026-11-02). 로그인 안 한 채 /web 에 와도, 로그아웃해도 메인 페이지(선정물건)에 머물고
      머리에 '로그인 · 회원가입'이 뜬다. 켜면(true) 예전처럼 로그인 안 한 사람을 대문(/intro.html)으로 보낸다.
      로그아웃 상태의 메인 페이지를 따로 만들게 되면 여기서 고른다 */
@@ -7961,8 +7961,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (!parserP) parserP = new Promise((ok, no) => {
       const base = /\/web$/.test(location.pathname) ? '/web/' : '';
       /* 앱 화면(로그인 창 등)의 모양 — 묶음과 같이 만든 pdfparse.css */
-      if (!document.querySelector('link[data-tapdf]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `${base}pdfparse.css`; l.dataset.tapdf = '1'; document.head.appendChild(l); }
-      const s = document.createElement('script'); s.src = `${base}pdfparse.js`; s.async = true; /* 우리 주소 '/web'(끝 / 없음)에서는 상대 경로가 맨 위를 가리킨다 */
+      if (!document.querySelector('link[data-tapdf]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `${base}pdfparse.css?v={{BUILD_ID}}`; l.dataset.tapdf = '1'; document.head.appendChild(l); }
+      const s = document.createElement('script'); s.src = `${base}pdfparse.js?v={{BUILD_ID}}`;   /* 빌드마다 새 주소 — 브라우저가 예전 묶음을 붙잡고 있지 않게(2026-12-13 윈도우에서 바뀐 화면이 안 보였다) */ s.async = true; /* 우리 주소 '/web'(끝 / 없음)에서는 상대 경로가 맨 위를 가리킨다 */
       s.onload = () => (window.TAPdf ? ok(window.TAPdf) : no(new Error('parser')));
       s.onerror = () => { parserP = null; no(new Error('parser')); };
       document.head.appendChild(s);
