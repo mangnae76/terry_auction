@@ -2812,6 +2812,9 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 .app-page[data-k="postwin"] .pw-int-tbl :is(th, td) { padding-left: 10px !important; padding-right: 10px !important; }
 /* 매도·임대 — 중개 의뢰 현황 · 직거래 등록 상자: 글자는 규칙대로 14(제목 16), 칸 높이 · 위아래 여유를 넓힌다 */
 .app-page[data-k="postwin"] .agency-table { gap: 12px; }
+/* 웹 임장조사 › 부동산 현장 상담 — 업체 카드를 가로 두 칸으로(2026-12-13 사용자). 좁은 화면은 한 칸 */
+.app-detail.tab-field .agency-table:not(#_) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px !important; align-items: start; }
+@media (max-width: 900px) { .app-detail.tab-field .agency-table:not(#_) { grid-template-columns: minmax(0, 1fr); } }
 /* 업체 · 직거래 상자를 한 줄에 둘씩 */
 .app-page[data-k="postwin"] .agency-table { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .app-page[data-k="postwin"] .adp-agency-item { padding: 12px 16px 14px !important; }
@@ -12158,7 +12161,9 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const aptArea = apt ? aptAreaOf(it, a) : '';
     /* 빌라도 평 · ㎡ 단추(손품조사1 · 고정카드)를 따른다 — ㎡ 면 '전용 47.86㎡', 평이면 '전용 14.5평'(2026-12-04 사용자 '사건 카드도 누르면 변하게') */
     const exM2 = Number(a.buildingAreaM2) || 0; const unitPy = T && T.getAreaUnit && T.getAreaUnit() === 'py';
-    const villaArea = exM2 > 0 ? (unitPy ? `${(exM2 / 3.305785).toFixed(1)}평` : `${(Math.floor(exM2 * 100 + 1e-6) / 100).toFixed(2)}㎡`) : '';
+    /* 빌라 고정카드 — 예전처럼 ㎡ · 평 둘 다(2026-12-13 사용자 '다른 데서 못 보니 불편'). 단추와 상관없이 '48.07㎡ / 14.54평' */
+    const villaArea = exM2 > 0 ? `${(Math.floor(exM2 * 100 + 1e-6) / 100).toFixed(2)}㎡ / ${(exM2 / 3.305785).toFixed(2)}평` : '';   // eslint-disable-line no-unused-vars
+    void unitPy;
     const areaText = apt ? (aptArea && !/^전용/.test(aptArea) ? `공급(전용) ${aptArea}` : aptArea) : (villaArea ? `전용 ${villaArea}` : '');
     return [yearOnly, areaText].filter(Boolean).join(' · ');
   }

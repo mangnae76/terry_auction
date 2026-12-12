@@ -14415,7 +14415,10 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 .adp-body.is-app .adp-dm-head .fs-tot { margin-left: auto; font-size: 12px; color: #6b7280; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .adp-body.is-app .adp-dm-head .fs-tot b { color: #111827; font-weight: 700; }
 .adp-body.is-app .adp-fs-row { grid-template-columns: 104px minmax(0, 1fr) auto; }   /* 이름 칸 88 → 104 — '필로티천장누수'가 단추에 붙었다 */
-.adp-body.is-app .adp-fs-title.fs-bh { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+/* 앱 ⑤ 현황조사 줄 — 이름 칸 · 고르는 칸 시작을 아래 줄(우편함 …)과 같게(2026-12-13 사용자 '폐문부재 공실만 왼쪽으로 튀어나와') */
+.adp-body.is-app .adp-fs-section .adp-survey-row { grid-template-columns: 104px minmax(0, 1fr) 82px; gap: 5px; }   /* 오른쪽 82 = 아래 줄 체크 칸(.adp-fs-toggles 82) — 고르는 칸 끝도 우편함 칸과 같은 선 */
+.adp-body.is-app .adp-fs-section .adp-survey-row > .adp-fs-check { justify-self: end; }
+.adp-body.is-app .adp-fs-title.fs-bh { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid #e5e7eb; }   /* 묶음 제목 밑 가름선 — 웹과 같게(2026-12-13 사용자) */
 .adp-body.is-app .fs-bh .fs-cnt { font-size: 12px; font-weight: 400; color: #6b7280; font-variant-numeric: tabular-nums; }
 .adp-body.is-app .fs-bh .fs-cnt b { color: #111827; font-weight: 700; }
 .adp-body.is-app .fs-bh.full .fs-cnt b { color: var(--fs-good); }
