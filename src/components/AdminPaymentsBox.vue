@@ -108,7 +108,7 @@ const ask = () => {
               <td class="r">{{ r.refunded ? won(r.refunded) : '-' }}</td>
               <td>{{ r.method || '-' }}</td>
               <td><span :class="['apy-chip', r.status]">{{ statusOf(r) }}</span></td>
-              <td>{{ r.paid_from ? `${day(r.paid_from)} ~ ${day(r.paid_to)}` : '-' }}</td>
+              <td>{{ r.paid_from && r.status !== 'canceled' ? `${day(r.paid_from)} ~ ${day(r.paid_to)}` : '-' }}</td>
               <td><button v-if="canRefund(r)" type="button" class="apy-act" @click="toggle(r)">{{ openId === r.order_id ? '닫기' : r.status === 'waiting' ? '발급취소' : '환불' }}</button></td>
             </tr>
             <tr v-if="openId === r.order_id" class="apy-panel-row">
