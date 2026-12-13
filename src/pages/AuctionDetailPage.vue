@@ -5680,10 +5680,10 @@ const docLineColumns = (ln: RightsDocLine) => {
   /* 2026-12-13 사용자 — 점유관계(폐문부재 …)는 조금 줄이고 전입 등재(여럿 고르기)를 넓힌다. 두 줄(현황조사 · 세대열람)이 같은 세로 칸에 서게 자리로 정한다 */
   if (webEmbed) {
     return ln.cells.map((c, i) => {
-      if (i === 2) return '80px';   // 점유관계(폐문부재 …) — 세대열람은 같은 자리 빈 칸
-      if (c.kind === 'label') return '42px';
-      if (c.kind === 'date') return '110px';
-      return c.kind === 'multi' ? 'minmax(0, 1fr)' : '64px';   // 전입 등재는 남는 폭 모두 · 세대주는 이름 석 자
+      if (i === 2) return 'minmax(0, 1fr)';   // 점유관계(폐문부재 …) — 남는 폭 모두(한 줄에 두 개), 넘치면 칸 안에서 줄을 바꾼다(2026-12-13 사용자 '최소 2~3개'). 세대열람은 같은 자리 빈 칸
+      if (c.kind === 'label') return '38px';
+      if (c.kind === 'date') return '86px';
+      return c.kind === 'multi' ? '112px' : '64px';   // 전입 등재 — '전입 등재 O' 한 줄, 둘이면 두 줄 · 세대주는 이름 석 자
     }).join(' ');
   }
   return ln.cells[0]?.kind === 'label' ? '30px 84px 1fr 1fr' : `repeat(${ln.cells.length}, minmax(0, 1fr))`;
@@ -9548,7 +9548,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                               class="adp-rdoc-input adp-agency-trigger"
                               @click="docMultiOpen = docMultiOpen === c.id ? '' : c.id"
                             >
-                              <span :class="['txt', { ph: !rightsDocNote(c.id) }]">{{ docNoteList(c.id).join(', ') || c.placeholder }}</span>
+                              <span :class="['txt', { ph: !rightsDocNote(c.id) }]">{{ docNoteList(c.id).map((x) => x.replace(/ /g, '\u00a0')).join(', ') || c.placeholder }}</span>
                               <span class="caret">▾</span>
                             </button>
                             <template v-if="docMultiOpen === c.id">
@@ -9573,7 +9573,8 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                             :title="docDateWarn(c.id) ? (c.id === 'doc.residents.date' ? '전입일이 발급일보다 늦습니다 — 날짜를 확인해 주세요' : '전입일이 조사일보다 늦습니다 — 날짜를 확인해 주세요') : undefined"
                             @click="docDatePickerId = c.id"
                           >
-                            <span :class="{ ph: !rightsDocNote(c.id) }">{{ rightsDocNote(c.id) || c.placeholder }}</span>
+                            <!-- 웹은 연도 두 자리(26-05-11) — 한 줄 규칙, 남는 폭은 점유관계 칸에(2026-12-13) -->
+                            <span :class="{ ph: !rightsDocNote(c.id) }">{{ rightsDocNote(c.id) ? (webEmbed ? String(rightsDocNote(c.id)).replace(/^20(\d\d)-/, '$1-') : rightsDocNote(c.id)) : c.placeholder }}</span>
                             <span class="adp-date-caret">▾</span>
                           </button>
                           <div v-else-if="c.kind === 'multi' || c.kind === 'pick'" class="adp-agency-multi adp-rdoc-multi">
@@ -9582,7 +9583,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                               class="adp-rdoc-input adp-agency-trigger"
                               @click="docMultiOpen = docMultiOpen === c.id ? '' : c.id"
                             >
-                              <span :class="['txt', { ph: !rightsDocNote(c.id) }]">{{ docNoteList(c.id).join(', ') || c.placeholder }}</span>
+                              <span :class="['txt', { ph: !rightsDocNote(c.id) }]">{{ docNoteList(c.id).map((x) => x.replace(/ /g, '\u00a0')).join(', ') || c.placeholder }}</span>
                               <span class="caret">▾</span>
                             </button>
                             <template v-if="docMultiOpen === c.id">
