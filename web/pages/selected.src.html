@@ -4251,7 +4251,7 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
   .rt1.pf1 .bida-grid > :is(.bida-col, .bida-right) > .bida-card:nth-child(1) { grid-row: 1; }
   .rt1.pf1 .bida-grid > :is(.bida-col, .bida-right) > .bida-card:nth-child(2) { grid-row: 2; }
   .rt1.pf1 .bida-grid > :is(.bida-col, .bida-right) > .bida-card:nth-child(3) { grid-row: 3; }
-  .rt1.pf1 .bida-grid > :is(.bida-col, .bida-right) > .bida-card.folded { align-self: start; }   /* 상자마다 따로 접는다(2026-12-13) — 접은 상자는 옆 상자 높이로 늘리지 않는다 */
+  /* 접은 상자도 옆 상자 높이로 늘린다 — 짝(필요비용 ↔ 개인소득세율, 돈이 나가는 순서 ↔ 계산 공식)은 단추 하나로 같이 접혀 아래 끝이 같아야 한다(2026-12-13 사용자 '박스 끝처리 맞춰') */
 } .rt1.pf1 .rt1-rs { padding-left: 16px; padding-right: 16px; }
 /* 붙박이 띠(수익분석 줄 · 요약 네 칸) — 이 꼴에선 오른쪽 칸이 굴러가니 그 칸 맨 위에 붙는다(창 기준 값이면 가운데에 떠서 안 움직였다, 2026-12-07) */
 .rt1.pf1 .adp-profit-sticky { top: -12px !important; } .rt1.pf1 :is(.bida-sum, .bida-eq) { top: 41px !important; }
