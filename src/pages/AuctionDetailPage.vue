@@ -5678,9 +5678,6 @@ const shownDocLines = (item: RightsDocItem): RightsDocLine[] => {
 const docLineColumns = (ln: RightsDocLine) => {
   /* 점유관계(여럿 고르기 · 셋 이상 들어간다)와 그 빈 자리는 넓게, 뒤의 전입 등재·세대주 칸은 좁게. 날짜 칸은 모두 같은 폭 */
   /* 2026-12-13 사용자 — 점유관계(폐문부재 …)는 조금 줄이고 전입 등재(여럿 고르기)를 넓힌다. 두 줄(현황조사 · 세대열람)이 같은 세로 칸에 서게 자리로 정한다 */
-  /* 2026-12-13 사용자 — 점유관계는 셋(폐문부재 · 세대열람 O · 임차인점유), 전입 등재는 둘(전입 등재 O · 동거인O)이 한 줄에 들어가야 한다.
-     한 줄(609)엔 다 못 들어가 두 줄로: 윗줄 조사일 · 날짜 · 점유관계(끝까지), 아랫줄 전입일 · 날짜 · 전입 등재 · 세대주. 세대열람도 같은 칸 */
-  if (webEmbed && ln.cells.length === 7) return '38px 86px minmax(0, 1fr) 64px';
   if (webEmbed) {
     return ln.cells.map((c, i) => {
       if (i === 2) return 'minmax(0, 1fr)';   // 점유관계(폐문부재 …) — 남는 폭 모두(한 줄에 두 개), 넘치면 칸 안에서 줄을 바꾼다(2026-12-13 사용자 '최소 2~3개'). 세대열람은 같은 자리 빈 칸
@@ -9540,7 +9537,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                       <div
                         v-for="(ln, li) in shownDocLines(item)"
                         :key="li"
-                        :class="['adp-rdoc-survey', { two: webEmbed && ln.cells.length === 7 }]"
+                        class="adp-rdoc-survey"
                         :style="{ gridTemplateColumns: docLineColumns(ln) }"
                       >
                         <template v-for="c in ln.cells" :key="c.id">
@@ -12778,8 +12775,6 @@ tr.tone-take { background: #fff5f5; }
   align-items: center; gap: 3px;
 }
 .adp-rdoc-survey > * { min-width: 0; }
-.adp-rdoc-survey.two > :nth-child(3) { grid-column: span 2; }
-.adp-tab-rights .adp-rdoc-survey.two > .adp-rdoc-label { padding-left: 0; }   /* 아랫줄 '전입일'도 윗줄 '조사일'과 같은 선에서 */   /* 웹 두 줄 — 점유관계(세대열람은 빈 칸)는 윗줄 끝까지 */
 .adp-rdoc-survey .adp-rdoc-input {
   width: 100%; height: 30px; padding: 0 4px; font-size: 10.5px;
   display: flex; align-items: center; line-height: 1;
