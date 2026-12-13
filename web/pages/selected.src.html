@@ -4429,7 +4429,7 @@ body.list1-on #toolbarShell > .wrap { max-width: none; width: auto; padding: 0; 
 .l1f-view .cnt-btn .num { display: inline-block; min-width: 2ch; text-align: left; font-variant-numeric: tabular-nums; }   /* 보관함 · 휴지통 — 99 까지 들어갈 자리를 처음부터(건수가 바뀌어도 단추 폭 그대로, 2026-12-10) */   /* 물건등록 · 정렬 단추 사이(붙어 보이던 것, 2026-12-10) */ .l1f-view .tools { margin-left: auto !important; }
 .l1f-q { padding: 10px 12px; } .l1f-q[hidden] { display: none; } .l1f-q .search { display: flex; width: 100%; height: 36px; } .l1f-qi { vertical-align: -3px; margin-right: 4px; } .l1f-view .tools { margin-left: 0; padding-left: 0; gap: 6px; } .l1f-view .cnt-btn { padding: 0 7px; }
 .l1f-body { height: 102px; padding: 10px 9px; display: grid; gap: 6px; align-content: center; overflow-y: auto; } .l1f-body[hidden] { display: none; }
-.l1f-body.g-stage { grid-template-columns: repeat(5, minmax(0, 1fr)); } .l1f-body.g-type { grid-template-columns: repeat(4, minmax(0, 1fr)); } .l1f-body.g-court { grid-template-columns: repeat(3, minmax(0, 1fr)); } .l1f-body.g-bday { grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; } #l1fChips { grid-template-columns: 1.3fr repeat(4, minmax(0, 1fr)) 53px; }   /* 날짜 칸이 늘어 칩 다섯 + 필터 단추. 날짜가 많으면 위부터 굴린다 */ .l1f-opt.past { color: var(--text-3, #9aa3b2); }   /* 날짜 칸(2026-12-13) — 법원 칸과 같은 셋 칸, 지난 매각기일은 흐리게 */
+.l1f-body.g-stage { grid-template-columns: repeat(5, minmax(0, 1fr)); } .l1f-body.g-type { grid-template-columns: repeat(4, minmax(0, 1fr)); } .l1f-body.g-court { grid-template-columns: repeat(3, minmax(0, 1fr)); } #l1Flt > #l1fBdayPop { position: absolute !important; top: 52px; left: 50%; transform: translateX(-50%); width: max-content; z-index: 30; } .l1-bpop:empty { display: none; } .l1-bpop .pop { position: static; margin: 0; box-shadow: 0 8px 24px rgba(15, 23, 42, .16); }   /* 날짜 칸 달력 — 칩 줄 바로 아래 가운데에 뜬다 */ #l1fChips { grid-template-columns: 1.3fr repeat(4, minmax(0, 1fr)) 53px; }   /* 날짜 칸이 늘어 칩 다섯 + 필터 단추. 날짜가 많으면 위부터 굴린다 */ .l1f-opt.past { color: var(--text-3, #9aa3b2); }   /* 날짜 칸(2026-12-13) — 법원 칸과 같은 셋 칸, 지난 매각기일은 흐리게 */
 .l1f-opt, .l1f-opt.step { display: flex; align-items: center; justify-content: center; gap: 3px; min-width: 0; height: 32px; padding: 0 4px; border: 1px solid var(--line-2); border-radius: 16px; background: var(--surface); box-shadow: none; font-size: 12px; font-weight: 400; letter-spacing: -0.4px; white-space: nowrap; cursor: pointer; }
 .l1f-opt { color: var(--text-2); } .l1f-opt.step { color: var(--c); } .l1f-opt i { font-style: normal; font-weight: 700; }
 .l1f-opt.on, .l1f-opt.step.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; }
@@ -6741,6 +6741,7 @@ span.cal-day.has { cursor: help; }
     <div class="l1f-q" id="l1fQ" hidden></div>
     <div class="l1f-body" id="l1fBody" hidden></div>
     <div class="l1f-foot" id="l1fFoot" hidden></div>
+    <div id="l1fBdayPop" class="pop-root l1-bpop" data-pop="bday"></div>
   </div>
   <div class="wrap list-lead"><div class="rg-lead"><p class="l1">카드를 선택해 물건마다 단계별 진행과 분석 내용을 확인하세요.</p></div></div>
   <div class="wrap content" id="content"></div>
@@ -7099,6 +7100,8 @@ span.cal-day.has { cursor: help; }
   const TODAY_ISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const bdays = () => { const t = TODAY_ISO(); const ds = [...new Set(live().map((it) => it.date).filter(Boolean))]; return [...ds.filter((d) => d >= t).sort(), ...ds.filter((d) => d < t).sort().reverse()]; };
   const bdayLabel = (d) => `${String(d).slice(2).replace(/-/g, '.')}${dowText(d)}`;
+  /* 날짜 칸 — 작은 달력(오른쪽 달력 단추와 같은 부품). 매각기일 있는 날에 점, 누르면 그날 물건만(2026-12-13 사용자 '미니 달력') */
+  const bdayCalHtml = () => { const mark = {}; live().forEach((it) => { if (!it.date) return; mark[it.date] = mark[it.date] || {}; mark[it.date].bid = (mark[it.date].bid || 0) + 1; }); const base = S.bdayMonth || (S.bday ? parseYmd(S.bday) : new Date(TODAY)); return calBoxHtml({ base, mark, kinds: { bid: HM_KIND.bid }, sel: S.bday, dayAct: 'set-bday', moveAct: 'bday-move', allAct: 'set-bday' }); };
   const passesCommon = (it) => {
     if (S.type && typeOf(it.type) !== S.type) return false;
     if (S.court && it.court !== S.court) return false;
@@ -7702,7 +7705,7 @@ span.cal-day.has { cursor: help; }
     $('l1fChips').innerHTML = chip('stage', `${esc(st.label)}<small class="num">${(c[st.key] || 0).toLocaleString('ko-KR')}</small>`, S.stage !== 'all')
       + chip('type', type ? esc(type.label) : '유형', !!S.type)
       + chip('court', S.court ? esc(shortCourt(S.court)) : '법원', !!S.court)
-      + chip('bday', S.bday ? esc(`${S.bday.slice(5).replace('-', '.')}${dowText(S.bday).trim()}`) : '날짜', !!S.bday)
+      + chip('bday', S.bday ? esc(`${S.bday.slice(5).replace('-', '.')}${dowText(S.bday).trim()}`) : '날짜', !!S.bday, `data-act="pop" data-id="bday" data-pop="bday" aria-expanded="${S.pop === 'bday'}"`)
       + chip('q', '<svg class="l1f-qi" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>검색', !!S.q)
       + `<button type="button" class="l1f-fic ${f ? 'on' : ''}" data-act="l1-ftoggle" aria-label="${f ? '필터 닫기' : '필터 열기'}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2.4" fill="var(--surface)"/><circle cx="16" cy="12" r="2.4" fill="var(--surface)"/><circle cx="10" cy="18" r="2.4" fill="var(--surface)"/></svg></button>`;
     /* 정렬(임장순 ⇄ 날짜순) — 아랫줄 맨 앞. 예전 띠의 정렬 단추와 같은 동작 */
@@ -7715,10 +7718,10 @@ span.cal-day.has { cursor: help; }
       body.className = `l1f-body g-${f}`;
       body.innerHTML = f === 'stage' ? all.map((x) => opt('set-stage', x.key, esc(x.label), c[x.key] || 0, S.stage === x.key, `step st-${x.key}`)).join('')
         : f === 'type' ? TYPE_PICKS.map((t) => opt('set-type', t.v, esc(t.label), live().filter((it) => !t.v || typeOf(it.type) === t.v).length, (S.type || '') === t.v)).join('')
-          : f === 'bday' ? opt('set-bday', '', '날짜전체', live().length, !S.bday) + bdays().map((d) => opt('set-bday', d, esc(bdayLabel(d)), live().filter((it) => it.date === d).length, S.bday === d, d < TODAY_ISO() ? 'past' : '')).join('')
           : opt('set-court', '', '법원전체', live().length, !S.court) + courts().map((ct) => opt('set-court', ct, esc(shortCourt(ct)), live().filter((it) => it.court === ct).length, S.court === ct)).join('');
       foot.innerHTML = REG_BTN + `<button type="button" class="l1f-fb" data-act="l1-reset">초기화</button><button type="button" class="l1f-fb" data-act="l1-fclose">닫기</button>`;
     }
+    { const bp = $('l1fBdayPop'); if (bp) bp.innerHTML = S.pop === 'bday' ? `<div class="pop cal-hm" role="dialog" aria-label="매각기일 달력">${bdayCalHtml()}</div>` : ''; }   /* 날짜 칸 — 따로 뜨는 작은 달력(2026-12-13 사용자 '팝업처럼') */
     l1Fit(); requestAnimationFrame(l1Fit);
   }
   /* 본건사진 + 기타사진 — 물건정보(정보요약) 맨 위(2026-12-13 사용자). 임장조사 본건사진과 같은 물건 칸이라 서로 맞는다.
@@ -14268,7 +14271,8 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'rt-start': { const el = $('appDetailMount'); const h = el && el.querySelector('.adp-ai-head'); if (h && !h.disabled) { RTS.stage = 'collect'; h.click(); } break; }
       case 'set-type': S.type = v; S.pop = ''; render(); break;
       case 'set-court': S.court = v; S.pop = ''; render(); break;
-      case 'set-bday': S.bday = v; S.pop = ''; render(); break;
+      case 'set-bday': S.bday = v && S.bday !== v ? v : ''; S.pop = ''; S.bdayMonth = null; render(); break;   /* 같은 날을 다시 누르거나 전체보기면 풀린다 */
+      case 'bday-move': { const b = S.bdayMonth || (S.bday ? parseYmd(S.bday) : new Date(TODAY)); S.bdayMonth = new Date(b.getFullYear(), b.getMonth() + Number(v), 1); render(); break; }
       case 'toggle-layout': S.layout = S.layout === 'list' ? 'card' : 'list'; store.set('wlp.web.layout', S.layout); S.menu = null; render(); break;
       case 'set-stage': S.stage = v; render(); break;
       case 'cal-move': { const base = S.calMonth || (S.date ? parseYmd(S.date) : new Date(TODAY)); S.calMonth = new Date(base.getFullYear(), base.getMonth() + Number(v), 1); S.calPatch = true; renderToolbar(); S.calPatch = false; break; }
