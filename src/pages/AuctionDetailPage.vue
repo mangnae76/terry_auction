@@ -7135,6 +7135,20 @@ watch(() => { const e = appEng?.value; return e && auction.value ? `${auction.va
   const want = (vm >= 24 ? 24 : vm >= 12 ? 12 : vm >= 6 ? 6 : 3) as 3 | 6 | 12 | 24;
   if (cmpScopeMonths.value !== want || cmpMonths.value !== want) { cmpQMonths.value = want; cmpQueryRun(); }
 }, { immediate: true });
+// 경매 물건도 입지 순위에(운영자, 웹 손품조사와 같은 규칙) — 시세 엔진의 낙찰 건물 중 아직 안 판 것을 입지비교 후보에 더한다(2026-12-13 검증: 웹 7위 · 앱 4위로 갈렸다)
+watch(() => {
+  const e = appEng?.value; if (!e) return '';
+  if (!isOperator.value || !e.aucOn) return '-';
+  const after = e.aucAfter as Map<number, { k: string }> | undefined;
+  const rows = ((e.aucRows ?? []) as Array<{ i: number; lot: string; name: string; area: number; year: number; ymd: string }>).filter((x) => x.lot && after?.get(x.i)?.k !== 'sell');
+  const by = new Map<string, (typeof rows)[number]>(); rows.forEach((x) => { const w = by.get(x.lot); if (!w || x.ymd > w.ymd) by.set(x.lot, x); });
+  return JSON.stringify([String(e.region?.dong ?? ''), [...by.values()].map((x) => [x.lot, x.name, x.area, x.year || 0])]);
+}, (sig) => {
+  if (!sig) return;
+  if (sig === '-') { cmpExtra.value = []; return; }
+  const [dong, list] = JSON.parse(sig) as [string, Array<[string, string, number, number]>];
+  cmpExtra.value = list.map(([lot, name, area, year]) => ({ jibun: lot, name: name || lot, umdNm: dong, area, jeonseAvg: 0, saleAvg: 0, deals: [], mine: false, buildYear: year, auc: true }));
+}, { immediate: true });
 /** 내 빌라 입지순위 — 입지비교 종합 순위(웹 손품조사 ① 입지와 같은 셈). 계산 중이면 busy */
 // ③ 거래량 — 웹 손품조사 수급과 같은 기간 · 같은 거래 줄(시군구 거래를 받아 이 동만, 계약해제 뺌)
 let dmPerRun = 0;
