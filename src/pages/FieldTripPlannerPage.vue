@@ -16,6 +16,7 @@ import { apiPath } from '../services/apiBase';
 import { useAuctionStore } from '../stores/auctionStore';
 import { type AuctionDetail } from '../types/auction';
 import { stageLabelOf, stageToneOf } from '../utils/stageLabel';
+import { weekdayLabel } from '../stores/scheduleStore';
 import { useAuthStore } from '../stores/authStore';
 import { loadUserPrefs, saveUserPrefs } from '../services/userPrefsRepository';
 import AppMobileBottomNav from '../components/AppMobileBottomNav.vue';
@@ -221,6 +222,8 @@ const missingPlanned = computed(() => {
     failed: boolean;
     place: string;
     hint: string;
+    date: string;
+    status: string;
   }> = [];
   for (const item of listedAuctions.value) {
     const key = addrKey(item.address);
@@ -236,6 +239,8 @@ const missingPlanned = computed(() => {
       failed: item.status === '임장예정' && failedKeys.value.has(key),
       place: '',
       hint: '',
+      date: String(item.eventDate ?? '').slice(0, 10),
+      status: String(item.status ?? ''),
     });
   }
   // 치운 물건은 맨 뒤에 — 단계 대신 어디에 있는지를 태그로 적는다
@@ -248,6 +253,8 @@ const missingPlanned = computed(() => {
       failed: false,
       place,
       hint: `${stageLabel(item)} 물건을 ${place}으로 보냈습니다. 꺼내면 경로로 돌아옵니다.`,
+      date: String(item.eventDate ?? '').slice(0, 10),
+      status: String(item.status ?? ''),
     });
   }
   return rows;
@@ -257,6 +264,95 @@ const missingPlanned = computed(() => {
 const queuedRows = computed(() => missingPlanned.value.filter((row) => row.tone === 'plan' && !row.place));
 /** 경로에 있을 수 없는 줄 — 아래 '경로제외물건'으로 내려간다 (치운 물건도 여기) */
 const missingRows = computed(() => missingPlanned.value.filter((row) => row.tone !== 'plan' || row.place));
+/* ===== 경로제외물건 — 지역(구 → 동)으로 묶고, 입찰일 달력 · 임장완료 숨김으로 거른다(2026-12-13 사용자 시안). 웹 · 앱 같은 부품 ===== */
+type MissRow = (typeof missingPlanned.value)[number];
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+/** 인천 검단구로 나뉜 동 — 그 밖의 '인천 서구'는 서해구로 본다(검암동이 서구 · 서해구 두 이름으로 적혀 있다) */
+const GEOMDAN = ['검단동', '당하동', '마전동', '불로동', '오류동', '왕길동', '원당동', '대곡동', '금곡동', '아라동', '백석동'];
+/** 주소 → [구 묶음 이름, 동, 동 뒤 나머지] — '부천 소사구' · '괴안동' · '95-1 대준블루인 5층501호' */
+const regionOf = (address: string): [string, string, string] => {
+  const t = String(address ?? '').replace(/,/g, ' ').replace(/\s+/g, ' ').trim().split(' ');
+  const SIDO: Record<string, string> = { 서울특별시: '서울', 인천광역시: '인천', 경기도: '', 경기: '', 부산광역시: '부산', 대구광역시: '대구', 대전광역시: '대전', 광주광역시: '광주', 울산광역시: '울산' };
+  let i = 0; let sido = '';
+  if (t[0] in SIDO) { sido = SIDO[t[0]]; i = 1; }
+  const parts: string[] = [];
+  while (i < t.length && /(시|군|구)$/.test(t[i]) && parts.length < 2) { parts.push(t[i].replace(/시$/, '')); i += 1; }
+  const di = t.findIndex((w, k) => k >= i && /(동|읍|면|가)$/.test(w) && !/^\d/.test(w));
+  const dong = di >= 0 ? t[di] : '';
+  if (sido === '인천' && parts[0] === '서구') parts[0] = GEOMDAN.includes(dong) ? '검단구' : '서해구';
+  const gu = [sido, ...parts].filter(Boolean).join(' ') || '기타';
+  return [gu, dong, (di >= 0 ? t.slice(di + 1) : t.slice(i)).join(' ')];
+};
+const missBday = ref('');
+const missHideDone = ref(true);
+const missOpen = ref<Record<string, boolean>>({});
+const toggleMiss = (key: string) => { missOpen.value = { ...missOpen.value, [key]: !missOpen.value[key] }; };
+/** 거른 줄 — 지난 입찰일 · (켜 두면) 임장완료는 빼고, 달력에서 고른 날이면 그날만. 치운 물건(휴지통 · 보관함)은 따로 맨 뒤 */
+const missShown = computed(() => {
+  const t = todayIso();
+  return missingRows.value.filter((r) => !r.place
+    && !(r.date && r.date < t)
+    && !(missHideDone.value && r.status === '임장완료')
+    && (!missBday.value || r.date === missBday.value));
+});
+const missGone = computed(() => missingRows.value.filter((r) => r.place));
+const dateBrief = (rows: MissRow[]) => {
+  const c = new Map<string, number>();
+  rows.forEach((r) => { const k = r.date || '9'; c.set(k, (c.get(k) ?? 0) + 1); });   // 해를 넘겨도 날짜 차례대로(12월 → 1월)
+  return [...c.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([k, n]) => `${k === '9' ? '날짜없음' : `${k.slice(5, 7)}.${k.slice(8, 10)}`} ${n}`).join(' · ');
+};
+const byDate = (a: MissRow, b: MissRow) => (a.date || '9').localeCompare(b.date || '9');
+const missGroups = computed(() => {
+  const gm = new Map<string, Map<string, MissRow[]>>();
+  missShown.value.forEach((r) => {
+    const [gu, dong] = regionOf(r.address);
+    if (!gm.has(gu)) gm.set(gu, new Map());
+    const dm = gm.get(gu)!;
+    if (!dm.has(dong)) dm.set(dong, []);
+    dm.get(dong)!.push(r);
+  });
+  return [...gm.entries()].map(([gu, dm]) => {
+    const dongs = [...dm.entries()].map(([dong, rows]) => ({ dong, rows: [...rows].sort(byDate) })).sort((a, b) => b.rows.length - a.rows.length);
+    const rows = dongs.flatMap((d) => d.rows);
+    const one = dongs.length === 1;
+    return { key: gu, name: one && dongs[0].dong ? `${gu} ${dongs[0].dong}` : gu, one, dongs, rows, brief: missBday.value ? dongs.map((d) => `${d.dong || '기타'} ${d.rows.length}`).join(' · ') : dateBrief(rows) };
+  }).sort((a, b) => b.rows.length - a.rows.length);
+});
+const restOfAddr = (address: string) => regionOf(address)[2] || shownAddr(address);
+const shortDay = (d: string) => (d ? `${d.slice(5, 7)}.${d.slice(8, 10)}(${weekdayLabel(d)})` : '-');
+/** 묶음째 넣기 — 구(＋ 모두) · 동(＋ 동). 하나씩 넣는 ＋ 와 같은 일(임장예정으로 올려 동선최적화 목록으로) */
+const restoreMany = async (rows: MissRow[]) => {
+  if (loading.value || !rows.length) return;
+  for (const r of rows) await store.setStatus(r.id, '임장예정');
+  showToast(`${rows.length}건을 동선최적화 목록으로 올렸습니다. 동선최적화를 눌러 주세요.`, 'success');
+};
+/** 입찰일 달력 — 물건목록 날짜 단추와 같은 꼴. 입찰일 있는 날에 점, 누르면 그날만 · 다시 누르면 풀림 */
+const missCalOpen = ref(false);
+const missCalMonth = ref<Date | null>(null);
+const missCalPos = ref({ left: 0, top: 0 });
+const missCalBase = computed(() => missCalMonth.value ?? (missBday.value ? new Date(`${missBday.value}T00:00:00`) : new Date()));
+const missCalMarks = computed(() => new Set(missingRows.value.filter((r) => !r.place && r.date && r.date >= todayIso()).map((r) => r.date)));
+const missCalCells = computed(() => {
+  const y = missCalBase.value.getFullYear(); const m = missCalBase.value.getMonth();
+  const start = new Date(y, m, 1).getDay(); const days = new Date(y, m + 1, 0).getDate();
+  const out: Array<{ d: number; key: string; wd: number } | null> = [];
+  for (let i = 0; i < start; i += 1) out.push(null);
+  for (let d = 1; d <= days; d += 1) out.push({ d, key: `${y}-${pad2(m + 1)}-${pad2(d)}`, wd: (start + d - 1) % 7 });
+  while (out.length < 42) out.push(null);
+  return out;
+});
+const toggleMissCal = (evt: MouseEvent) => {
+  if (missCalOpen.value) { missCalOpen.value = false; return; }
+  const box = (evt.currentTarget as HTMLElement).getBoundingClientRect();
+  missCalPos.value = { left: Math.max(8, Math.min(box.left, window.innerWidth - 308)), top: box.bottom + 6 };
+  missCalMonth.value = null;
+  missCalOpen.value = true;
+};
+const moveMissCal = (n: number) => { const b = missCalBase.value; missCalMonth.value = new Date(b.getFullYear(), b.getMonth() + n, 1); };
+const pickMissDay = (key: string) => { missBday.value = key && missBday.value !== key ? key : ''; missCalOpen.value = false; };
+const missCalText = computed(() => (missBday.value ? shortDay(missBday.value) : '입찰일'));
+
 /** 경로에 있어야 할 주소 = 임장예정·임장완료 물건 + 손으로 적어 넣은 주소 */
 const shouldRouteKeys = computed(() => {
   const keys = new Set(listedAuctions.value.filter(canRoute).map((item) => addrKey(item.address)));
@@ -2073,42 +2169,61 @@ watch(() => authStore.uid, (newUid) => {
                 <path d="M9.9 4.2A7 7 0 0 1 19 8c0 1-.3 2.1-.8 3.2" />
                 <circle cx="12" cy="8" r="2.4" />
                 <line x1="3" y1="3" x2="21" y2="21" />
-              </svg>경로제외물건 <em>{{ missingRows.length }}건</em>
+              </svg>경로제외물건 <em>{{ missShown.length }}건</em>
             </strong>
           </div>
-          <!-- 표 머리 — 어느 칸이 무슨 뜻인지 한 번 적어 둔다 -->
-          <div class="ftp-stop ftp-col-head ftp-pending-row" aria-hidden="true">
-            <span class="ftp-stop-badge is-head" />
-            <span class="ftp-stop-addr">주소</span>
-            <span class="ftp-col-state">상태</span>
+          <!-- 거르기 — 입찰일 달력 · 임장완료 숨김(기간 칩은 뺐다, 2026-12-13 사용자) -->
+          <div class="ftp-miss-flt">
+            <button type="button" :class="['ftp-miss-cal', { on: !!missBday }]" :aria-expanded="missCalOpen" aria-label="입찰일 달력" @click.stop="toggleMissCal">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18" /></svg>{{ missCalText }}
+            </button>
+            <label class="ftp-miss-hide"><input v-model="missHideDone" type="checkbox" />임장완료 숨김</label>
           </div>
-          <article
-            v-for="row in missingRows"
-            :key="`p-${row.id}`"
-            :class="['ftp-stop', 'ftp-stop-pending', 'ftp-pending-row', `stage-${row.tone}`]"
-          >
-            <span class="ftp-stop-badge tone-pending">·</span>
-            <span
-              class="ftp-stop-addr"
-              @click="toggleAddrBubble(`p${row.id}`, row.address, $event)"
-              @mouseenter="hoverAddrBubble(`p${row.id}`, row.address, $event)"
-              @mouseleave="leaveAddrBubble()"
-            >{{ shownAddr(row.address) }}</span>
-            <span v-if="row.failed" class="ftp-stage-tag is-failed" title="주소에서 좌표를 찾지 못했습니다">주소실패</span>
-            <span v-else :class="['ftp-stage-tag', `tone-${row.tone}`]" :title="row.hint">{{ row.label }}</span>
-            <!-- 경로에 담기 — 단계가 무엇이든 다시 올릴 수 있다.
-                 (휴지통·보관함으로 치운 줄은 그쪽에서 되살린다) -->
-            <button
-              v-if="!row.place"
-              type="button"
-              class="ftp-stop-icon ftp-stop-plus"
-              :disabled="loading"
-              aria-label="목록에 추가"
-              title="목록에 추가"
-              @click="restoreStop(row.id)"
-            ><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ftp-stop-glyph-svg"><rect x="2.3" y="2.3" width="19.4" height="19.4" rx="2.6" /><path d="M12 8v8M8 12h8" /></svg></button>
-          </article>
-        </template>
+          <!-- 지역 묶음 — 구 → 동(구 안에 동이 하나면 한 단계). 구는 건수 많은 순, 동 안은 입찰일 순 -->
+          <section v-for="g in missGroups" :key="g.key" class="ftp-grp">
+            <div class="ftp-grp-h" role="button" tabindex="0" :aria-expanded="!!missOpen[g.key]" @click="toggleMiss(g.key)">
+              <span class="car">{{ missOpen[g.key] ? '▾' : '▸' }}</span><b class="nm">{{ g.name }}</b><em class="n">{{ g.rows.length }}</em><span class="ds">{{ g.brief }}</span>
+              <button type="button" class="all" :disabled="loading" @click.stop="restoreMany(g.rows)">＋ 모두</button>
+            </div>
+            <template v-if="missOpen[g.key]">
+              <template v-for="d in g.dongs" :key="`${g.key}|${d.dong}`">
+                <div v-if="!g.one" class="ftp-dong-h" role="button" tabindex="0" :aria-expanded="!!missOpen[`${g.key}|${d.dong}`]" @click="toggleMiss(`${g.key}|${d.dong}`)">
+                  <span class="car">{{ missOpen[`${g.key}|${d.dong}`] ? '▾' : '▸' }}</span><b class="nm">{{ d.dong || '기타' }}</b><em class="n">{{ d.rows.length }}</em><span class="ds">{{ dateBrief(d.rows) }}</span>
+                  <button type="button" class="all" :disabled="loading" @click.stop="restoreMany(d.rows)">＋ 동</button>
+                </div>
+                <template v-if="g.one || missOpen[`${g.key}|${d.dong}`]">
+                  <article v-for="row in d.rows" :key="`p-${row.id}`" :class="['ftp-miss-row', { sub: !g.one }]">
+                    <span
+                      class="ad"
+                      @click="toggleAddrBubble(`p${row.id}`, row.address, $event)"
+                      @mouseenter="hoverAddrBubble(`p${row.id}`, row.address, $event)"
+                      @mouseleave="leaveAddrBubble()"
+                    >{{ restOfAddr(row.address) }}</span>
+                    <span class="dt">{{ shortDay(row.date) }}</span>
+                    <span v-if="row.failed" class="ftp-stage-tag is-failed" title="주소에서 좌표를 찾지 못했습니다">주소실패</span>
+                    <span v-else :class="['ftp-stage-tag', `tone-${row.tone}`]" :title="row.hint">{{ row.label }}</span>
+                    <button type="button" class="ftp-stop-icon ftp-stop-plus" :disabled="loading" aria-label="목록에 추가" title="목록에 추가" @click="restoreStop(row.id)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ftp-stop-glyph-svg"><rect x="2.3" y="2.3" width="19.4" height="19.4" rx="2.6" /><path d="M12 8v8M8 12h8" /></svg></button>
+                  </article>
+                </template>
+              </template>
+            </template>
+          </section>
+          <p v-if="missGroups.length === 0" class="ftp-empty guide">{{ missBday ? '고른 입찰일에 남은 물건이 없습니다.' : '남은 물건이 없습니다.' }}</p>
+          <!-- 치운 물건(휴지통 · 보관함) — 그쪽에서 되살린다 -->
+          <section v-if="missGone.length" class="ftp-grp">
+            <div class="ftp-grp-h" role="button" tabindex="0" :aria-expanded="!!missOpen.__gone" @click="toggleMiss('__gone')">
+              <span class="car">{{ missOpen.__gone ? '▾' : '▸' }}</span><b class="nm">치운 물건</b><em class="n">{{ missGone.length }}</em><span class="ds">휴지통 · 보관함</span>
+            </div>
+            <template v-if="missOpen.__gone">
+              <article v-for="row in missGone" :key="`g-${row.id}`" class="ftp-miss-row sub">
+                <span class="ad">{{ shownAddr(row.address) }}</span>
+                <span class="dt">{{ shortDay(row.date) }}</span>
+                <span :class="['ftp-stage-tag', `tone-${row.tone}`]" :title="row.hint">{{ row.label }}</span>
+                <span />
+              </article>
+            </template>
+          </section>
+                </template>
       </div>
 
       <div class="ftp-map-wrap">
@@ -2120,6 +2235,27 @@ watch(() => authStore.uid, (newUid) => {
     </div>
 
     <AppConfirm :box="confirmBox" @close="confirmBox = null" />
+    <Teleport to="body">
+      <template v-if="missCalOpen">
+        <div class="ftp-cal-backdrop" @click="missCalOpen = false" />
+        <div class="ftp-cal-pop" role="dialog" aria-label="입찰일 달력" :style="{ left: `${missCalPos.left}px`, top: `${missCalPos.top}px` }" @click.stop>
+          <div class="h">
+            <button type="button" aria-label="이전 달" @click="moveMissCal(-1)">‹</button>
+            <b>{{ missCalBase.getFullYear() }}년 {{ missCalBase.getMonth() + 1 }}월</b>
+            <button type="button" aria-label="다음 달" @click="moveMissCal(1)">›</button>
+            <button type="button" class="all" @click="pickMissDay('')">전체보기</button>
+          </div>
+          <div class="g">
+            <span v-for="(w, i) in ['일', '월', '화', '수', '목', '금', '토']" :key="w" :class="['w', { sun: i === 0, sat: i === 6 }]">{{ w }}</span>
+            <template v-for="(c, i) in missCalCells" :key="i">
+              <span v-if="!c" class="d" />
+              <button v-else type="button" :class="['d', { sun: c.wd === 0, sat: c.wd === 6, m: missCalMarks.has(c.key), sel: missBday === c.key, today: c.key === todayIso() }]" :disabled="!missCalMarks.has(c.key)" @click="pickMissDay(c.key)">{{ c.d }}</button>
+            </template>
+          </div>
+          <div class="k"><span><b />입찰일</span><span><i />오늘</span></div>
+        </div>
+      </template>
+    </Teleport>
 
     <AppMobileBottomNav active="field-trip" />
 
@@ -2392,6 +2528,46 @@ watch(() => authStore.uid, (newUid) => {
   padding: 4px 6px; color: #4b5563; font-size: 12px; font-weight: 700;
 }
 .ftp-via-chev { font-size: 9px; color: #9ca3af; }
+/* 경로제외물건 — 거르기 줄 · 지역 묶음(2026-12-13) */
+.ftp-miss-flt { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
+.ftp-miss-cal { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px; border: 1px solid #e3e8f0; border-radius: 8px; background: #fff; color: #6b7280; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.ftp-miss-cal.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 800; }
+.ftp-miss-hide { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: #6b7280; cursor: pointer; }
+.ftp-miss-hide input { width: 15px; height: 15px; margin: 0; accent-color: #2b6df3; }
+.ftp-grp { margin-bottom: 6px; border: 1px solid #e3e8f0; border-radius: 10px; overflow: hidden; background: #fff; }
+.ftp-grp-h, .ftp-dong-h { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 9px 10px; cursor: pointer; }
+.ftp-grp-h { background: #f5f7fb; }
+.ftp-dong-h { padding-left: 24px; border-top: 1px solid #eef1f6; font-size: 13px; }
+.ftp-grp-h .car, .ftp-dong-h .car { flex: 0 0 10px; color: #9aa3b2; font-size: 11px; }
+.ftp-grp-h .nm { font-size: 14px; font-weight: 800; color: #111827; white-space: nowrap; }
+.ftp-dong-h .nm { font-weight: 700; color: #111827; white-space: nowrap; }
+.ftp-grp-h .n, .ftp-dong-h .n { font-style: normal; font-size: 12.5px; font-weight: 800; color: #2b6df3; }
+.ftp-grp-h .ds, .ftp-dong-h .ds { flex: 1 1 auto; min-width: 0; font-size: 12px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ftp-grp-h .all, .ftp-dong-h .all { flex: 0 0 auto; height: 26px; padding: 0 8px; border: 1px solid #2b6df3; border-radius: 7px; background: #fff; color: #2b6df3; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.ftp-dong-h .all { border-color: #e3e8f0; }
+.ftp-miss-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto 28px; align-items: center; gap: 6px; padding: 6px 10px 6px 24px; border-top: 1px solid #eef1f6; font-size: 13px; }
+.ftp-miss-row.sub { padding-left: 38px; }
+.ftp-miss-row .ad { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #111827; cursor: pointer; }
+.ftp-miss-row .dt { font-size: 12px; color: #6b7280; white-space: nowrap; }
+.ftp-cal-backdrop { position: fixed; inset: 0; z-index: 1200; }
+.ftp-cal-pop { position: fixed; z-index: 1201; width: 300px; box-sizing: border-box; padding: 10px 12px; background: #fff; border: 1px solid #e3e8f0; border-radius: 12px; box-shadow: 0 10px 28px rgba(15, 23, 42, .2); }
+.ftp-cal-pop .h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.ftp-cal-pop .h b { font-size: 14px; font-weight: 800; color: #111827; }
+.ftp-cal-pop .h button { width: 28px; height: 28px; border: 1px solid #e3e8f0; border-radius: 7px; background: #fff; color: #6b7280; font: inherit; font-size: 15px; cursor: pointer; }
+.ftp-cal-pop .h button.all { width: auto; margin-left: auto; padding: 0 9px; font-size: 12px; font-weight: 600; }
+.ftp-cal-pop .g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
+.ftp-cal-pop .g .w { height: 22px; line-height: 22px; font-size: 11px; font-weight: 700; color: #6b7280; }
+.ftp-cal-pop .g .d { position: relative; height: 34px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #111827; font: inherit; font-size: 13px; }
+.ftp-cal-pop .g .sun { color: #e03131; } .ftp-cal-pop .g .sat { color: #2b6df3; }
+.ftp-cal-pop .g .d:disabled { cursor: default; }
+.ftp-cal-pop .g .d.m { background: #f3f6fb; font-weight: 700; cursor: pointer; }
+.ftp-cal-pop .g .d.m::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #2b6df3; }
+.ftp-cal-pop .g .d.sel { background: #2b6df3; color: #fff; }
+.ftp-cal-pop .g .d.sel::after { background: #fff; }
+.ftp-cal-pop .g .d.today { box-shadow: inset 0 0 0 1.5px #f07900; }
+.ftp-cal-pop .k { display: flex; gap: 12px; margin-top: 6px; font-size: 11px; color: #6b7280; }
+.ftp-cal-pop .k b { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: #2b6df3; vertical-align: 1px; }
+.ftp-cal-pop .k i { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border: 1.5px solid #f07900; border-radius: 50%; vertical-align: 0; }
 .ftp-via-excluded {
   margin-left: 6px; font-style: normal; font-size: 11px;
   color: #b45309; background: #fef3c7; border-radius: 6px; padding: 1px 6px;
