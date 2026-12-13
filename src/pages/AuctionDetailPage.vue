@@ -3236,13 +3236,18 @@ const cmpQueryRun = () => {
   cmpScopeMonths.value = cmpQMonths.value; cmpMonths.value = cmpQMonths.value; cmpDraft.value = { ...cmpDraft.value, months: cmpQMonths.value };
   try { localStorage.setItem(CMP_QM_KEY, String(cmpQMonths.value)); } catch { /* 그만 */ }
 };
-watch([() => auction.value?.id, () => webEmbed, () => cmpScopeYears.value, () => cmpQueryN.value] as const, async ([id, web, yrs]) => {
+// 앱 손품조사 — 탭을 한 번 열면 웹 손품조사와 같은 입지비교(시군구 실거래 · 건물마다 주변시설)를 돌려 내 빌라 입지순위를 낸다(2026-12-13 사용자 '웹 결과 그대로').
+// 다른 탭에선 받지 않는다(무거움). 한 번 켜면 그 물건에선 켜 둔다 — 탭을 오갈 때 다시 받지 않게
+const appLocOn = ref(false);
+watch([() => activeTab.value, () => auction.value?.id], ([t]) => { if (appPrice && t === 'survey') appLocOn.value = true; }, { immediate: true });
+watch([() => auction.value?.id, () => webEmbed, () => cmpScopeYears.value, () => cmpQueryN.value, () => appLocOn.value] as const, async ([id, web0, yrs, , appLoc]) => {
+  const web = web0 || appLoc;   // 앱도 웹처럼 시군구 줄 · 지역까지 받는다
   supRows.value = []; supLoaded.value = false; supDongRows.value = []; supAllRows.value = []; supRegion.value = null;
   const a = auction.value;
   // 아파트 · 빌라 모두 — 빌라도 입지비교(건물마다)에 이 실거래를 쓴다(2026-11-12). 단지 수급 상자는 아파트만 보인다
   // 앱 — ④ 단지 수급분석(아파트)에 쓸 이 단지 거래만 받는다. 입지비교는 웹 저장본으로 그려 시군구 거래는 받지 않는다(2026-11-15 사용자)
   const appSup = !web && appPrice && isApartment.value;
-  if (!id || !(web || appSup) || !a?.address || (!isApartment.value && !sonpumMode)) return;
+  if (!id || !(web || appSup) || !a?.address || (!isApartment.value && !sonpumMode && !appLoc)) return;
   const out = await analyzeAddress({ address: a.address, propertyType: priceKind.value, years: web ? yrs : 1 }).catch(() => null);
   if (auction.value?.id !== id || (web && yrs !== cmpScopeYears.value)) return;
   supRows.value = out?.rows ?? []; supLoaded.value = true;
@@ -5885,7 +5890,7 @@ const CMP_COND_ALL = [...new Set([...ROOM_TYPES.map((r) => r.conditions.join(' �
 /** 1.5룸 · 4룸은 뺐다(2026-11-11 사용자) — 예전에 고른 물건은 2룸 · 3룸으로 본다 */
 const ROOM_ALIAS: Record<string, string> = { '1.5': '2', '4': '3' };
 /** 손품조사1 — 방수를 고른 적 없으면 3룸으로 본다(저장은 하지 않음, 12-03 사용자 '방수는 기본 3룸') */
-const sonRoomDefault = inject<string>('sonRoomDefault', '');
+const sonRoomDefault = inject<string>('sonRoomDefault', appPrice ? '3' : '');   // 앱도 웹 손품조사처럼 고른 적 없으면 3룸(2026-12-13)
 const selectedRoomType = computed(() => {
   const id = auction.value?.realUserRoomId || sonRoomDefault;
   return ROOM_TYPES.find((r) => r.id === (ROOM_ALIAS[id] ?? id)) ?? null;
@@ -6078,7 +6083,7 @@ const cmpRows2y = ref<CaseTradeRow[] | null>(null);
 // 2년치는 그 물건에서 한 번만 받아 둔다 — 1년 ↔ 2년을 오가도 다시 받지 않는다(받는 동안 표가 비었다 차며 아래 상자가 출렁였다, 2026-11-11)
 let cmpRows2yFor = '';
 watch(() => auction.value?.id, () => { cmpRows2y.value = null; cmpRows2yFor = ''; });
-watch([() => auction.value?.id, cmpMonths, () => webEmbed, () => cmpQueried.value] as const, async ([id, mo, web]) => {
+watch([() => auction.value?.id, cmpMonths, () => webEmbed || appLocOn.value, () => cmpQueried.value] as const, async ([id, mo, web]) => {
   const a = auction.value;
   // 저장본 검사(cmpSnapOn)는 여기서 하지 않는다 — 아래에서 선언돼 처음 부를 때 'before initialization' 오류로 2년치를 못 받았다(2026-11-12)
   if (mo !== 24 || !id || !web || !a?.address || !cmpQueried.value) return;
@@ -7102,6 +7107,101 @@ const cmpBase = computed(() => {
   const medWho = o.medName ? `${o.medName} ${per}` : appPrice ? `${(o.medPair || '').split(' · ')[0]} 외 1건 평균 ${per}` : `가운데 2건(${o.medPair || ''}) 평균 ${per}`;
   const medFormula = med && o.medPy && o.myPy ? `${medWho} ${Math.round(o.medPy / 1e4).toLocaleString('ko-KR')}만 × 전용 ${o.myPy.toFixed(2)}평${eq(med)}` : '';
   return { label: `시세분석 예상 ${o.kind}가`, value: o.est, note: '', formula, med, medFormula };
+});
+
+// ===== 앱 손품조사 — 위 세 칸(입지순위 · 거래 회전율 · 예상 매도가) · 실거래분석 시세 · 경매결과(2026-12-13 사용자 시안 그대로) =====
+// 값은 웹 손품조사와 같은 엔진 · 같은 저장 필터(물건 문서 marketPicks.price)로 계산한다. 앱엔 필터가 없다
+/** 시세 엔진(아래 SonpumPricePage app) 값 묶음 — 엔진이 채운다 */
+const appEng = appPrice ? ref<Record<string, any> | null>(null) : null;
+if (appEng) provide('sonEngine', appEng);
+// 입지비교 거르기 = 시세 저장 필터(웹 손품조사와 같은 짝 맞추기) — 반경 · 거래 · 유사도/직접범위 · 면적 · 건축 · 같은층 · 층 · 엘베, 기간은 3 · 6 · 12 · 24개월로
+watch(() => { const e = appEng?.value; return e && auction.value ? `${auction.value.id}|${auction.value.demandSnap?.at ?? ''}|${JSON.stringify(e.sfDraft)}|${Number(e.viewMonths) || 0}` : ''; }, (k) => {
+  const e = appEng?.value; if (!k || !e) return;
+  const d = e.sfDraft as SearchFilter; const r = Number(d.range);
+  cmpRange.value = (r < 0 ? 'dong' : ([100, 300, 500, 1000, 2000].includes(r) ? r : 500)) as CmpRange;
+  cmpKind.value = d.kind === '전세' ? '전세' : '매매';
+  cmpModeR.value = d.mode === 'range' ? 'range' : 'sim';
+  cmpSimR.value = Number(d.sim) || 80;
+  cmpAreaR.value = [d.area?.[0] ?? null, d.area?.[1] ?? null];
+  cmpYearR.value = [d.year?.[0] ?? null, d.year?.[1] ?? null];
+  cmpFloorR.value = d.floor === 'same' ? 'same' : null;
+  cmpFloorLvR.value = d.floor === 'same' ? null : (Number(d.floorLv) || null);
+  cmpElevR.value = d.elev === 'yes' || d.elev === 'no' ? d.elev : null;
+  const vm = Number(e.viewMonths) || 12;
+  const want = (vm >= 24 ? 24 : vm >= 12 ? 12 : vm >= 6 ? 6 : 3) as 3 | 6 | 12 | 24;
+  if (cmpScopeMonths.value !== want || cmpMonths.value !== want) { cmpQMonths.value = want; cmpQueryRun(); }
+}, { immediate: true });
+/** 내 빌라 입지순위 — 입지비교 종합 순위(웹 손품조사 ① 입지와 같은 셈). 계산 중이면 busy */
+const appLocRank = computed(() => {
+  const m = cmpRankOf.value; const r = m.get('mine') ?? 0;
+  const busy = !supLoaded.value || cmpHold.value || cmpQBusy.value;
+  return { rank: r, total: m.size, busy: busy && !r };
+});
+const appLocSub = computed(() => { const n = appLocRank.value.total; if (!n) return '입지비교'; const r = cmpRange.value; return `${r === 'dong' ? surveyAreaLabel.value : `반경 ${Number(r) >= 1000 ? `${Number(r) / 1000}km` : `${r}m`}`} ${n.toLocaleString('ko-KR')}곳`; });
+const appLocText = computed(() => (appLocRank.value.rank ? `${appLocRank.value.rank} / ${appLocRank.value.total}등` : appLocRank.value.busy ? '계산 중' : '-'));
+const appQt = (xs: number[], q: number) => { const a = xs.filter((v) => v > 0).sort((x, y) => x - y); if (!a.length) return 0; const i = (a.length - 1) * q; const lo = Math.floor(i); const hi = Math.ceil(i); return a[lo] + (a[hi] - a[lo]) * (i - lo); };
+/** 시세 — 웹 손품조사 ③ 시세와 같은 셈: 고른 거래(제외 뺌) 평단가 중간값 × 내 전용평, 범위는 아래 1/4 ~ 위 1/4(4건 이상) */
+const appPrice3 = computed(() => {
+  const e = appEng?.value; if (!e) return null;
+  const all = (e.shownRows ?? []) as Array<{ perPy: number }>; const rows = all.filter((r) => !e.isOff(r));
+  const py = Number(e.myPy) || 0; const ps = rows.map((r) => r.perPy);
+  const medPy = appQt(ps, 0.5);
+  const mid = cmpBase.value.med > 0 ? cmpBase.value.med : medPy && py ? Math.round((medPy * py) / 1e4) * 1e4 : 0;
+  const range = rows.length >= 4 && py ? [appQt(ps, 0.25) * py, appQt(ps, 0.75) * py] as [number, number] : null;
+  const kind = String(e.kindF || '매매');
+  return { n: rows.length, off: all.length - rows.length, py, medPy, mid, range, kind, loading: !!e.loading, label: kind === '매매' ? '예상 매도가' : `예상 ${kind}가` };
+});
+const appEok2 = (w: number) => `${(w / 1e8).toFixed(2)}억`;
+/** 웹 손품조사 칸과 같은 꼴 — '1억 5,328만' */
+const appWon = (w: number) => { const m = Math.round(w / 1e4); if (!m) return '-'; const e = Math.floor(m / 1e4); const r = m % 1e4; return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}만` : ''}` : `${r.toLocaleString('ko-KR')}만`; };
+const appPriceText = computed(() => { const p = appPrice3.value; if (!p) return '-'; if (p.range) return `${appEok2(p.range[0]).replace('억', '')} ~ ${appEok2(p.range[1])}`; return p.mid ? appWon(p.mid) : p.loading ? '계산 중' : '-'; });
+/** 조건 한 줄 — 웹 손품조사 시세 설명 줄과 같은 낱말(매매 · 최근 1년 · 반경 300m · 유사도 80%) */
+const appCondText = computed(() => {
+  const e = appEng?.value; if (!e) return '';
+  const r = Number(e.radius); const vm = Number(e.viewMonths) || 12;
+  const per = vm >= 24 ? `${vm / 12}년` : vm === 12 ? '1년' : `${vm}개월`;
+  const rad = r < 0 ? '동전체' : r >= 1000 ? `반경 ${r / 1000}km` : `반경 ${r}m`;
+  const basis = e.simMode === 'range' ? '직접범위' : `유사도 ${Number(e.sim) || 80}%`;
+  const elev = e.elevPick === 'yes' ? '엘베 있음' : e.elevPick === 'no' ? '엘베 없음' : '';
+  return [String(e.kindF || '매매'), `최근 ${per}`, rad, elev, basis].filter(Boolean).join(' · ');
+});
+/** 위 세 칸 누르기 — 그 내용이 있는 탭 · 자리로 */
+const appSumGo = async (k: 'loc' | 'turn' | 'price') => {
+  sonSub.value = k === 'price' ? 'price' : 'demand';
+  await nextTick();
+  const sel = k === 'loc' ? '.o-rank-app' : k === 'turn' ? '.adp-dm-head' : '.son-price-top';
+  document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+// ===== 실거래분석 › 경매결과(운영) — 웹 손품조사 시세 경매결과와 같은 목록(고른 범위 · 기간 · 조건의 낙찰, 최근 순) + 낙찰자 · 매도/보유 =====
+type AppAuc = { i: number; cs: string; date: string; ymd: string; ap: number; low: number; pr: number; rate: number; fails: number; bids: number; area: number; floor: number; ho: string; lot: string; name: string };
+const appWinners = ref<Record<string, string>>({});
+const appAucList = computed(() => {
+  const e = appEng?.value; if (!e || !isOperator.value || !e.aucOn) return [];
+  const m = e.aucAfter as Map<number, { k: string; r: { price: number; contractDate: string; kind?: string; deal?: string } }>;
+  const myLot = String(e.lot ?? '');
+  return ((e.aucRows ?? []) as AppAuc[]).map((a) => ({ a, after: m?.get(a.i) ?? null })).sort((x, y) => y.a.ymd.localeCompare(x.a.ymd)).map(({ a, after }) => {
+    const sold = after?.k === 'sell';
+    // 개월 셈은 웹 손품조사 경매결과와 같다 — 매도는 낙찰 → 계약 반올림 · 수익률, 보유는 낙찰부터 지금까지 내림
+    const t0 = new Date(`${a.ymd.slice(0, 4)}-${a.ymd.slice(4, 6)}-${a.ymd.slice(6, 8)}`).getTime();
+    const cd = after ? after.r.contractDate.replace(/\D/g, '') : '';
+    const months = sold && after ? `${Math.max(0, Math.round((new Date(`${cd.slice(0, 4)}-${cd.slice(4, 6)}-${cd.slice(6, 8)}`).getTime() - t0) / 2.63e9))}개월 · ${after.r.price >= a.pr ? '+' : '−'}${Math.abs((after.r.price / a.pr - 1) * 100).toFixed(1)}%`
+      : `${Math.max(0, Math.floor((Date.now() - t0) / 2.63e9))}개월`;
+    const deal = sold && after ? (after.r.kind === '직거래' || after.r.deal === '직거래' ? '직거래' : after.r.deal === '중개' ? '중개' : '') : '';
+    const nm = [a.lot === myLot ? supName.value || a.name : a.name || a.lot, a.ho ? `${String(a.ho).replace(/호$/, '')}호` : a.floor ? `${a.floor}층` : ''].filter(Boolean).join(' ');
+    return { i: a.i, cs: a.cs, nm, day: `${a.ymd.slice(2, 4)}.${a.ymd.slice(4, 6)}.${a.ymd.slice(6, 8)}`, pr: appWon(a.pr), rate: `${a.rate.toFixed(1)}%`,
+      bids: `${a.bids}명`, cha: `${a.fails + 1}차`, sold, st: sold ? '매도' : after?.k === 'rent' ? '보유(전세)' : '보유', deal, months };
+  });
+});
+// 낙찰자(1등) — 마이가 모은 사건 문서 그대로(웹 손품조사 경매결과와 같다). 운영 전용
+watch(() => appAucList.value.map((x) => x.cs).filter(Boolean).join(','), async (j) => {
+  const need = (j ? j.split(',') : []).filter((k) => !(k in appWinners.value)); if (!need.length) return;
+  try {
+    const { loadHitsByKeys } = await import('../services/agentRemote');
+    const hs = await loadHitsByKeys(need);
+    const m = { ...appWinners.value }; need.forEach((k) => { m[k] = m[k] ?? ''; });
+    hs.forEach((h) => { if (h.winner) m[h.key] = h.winner; });
+    appWinners.value = m;
+  } catch { /* 못 받으면 비워 둔다 */ }
 });
 /** 예상가를 평균으로 낼지 중간값으로 낼지 — 두 칸 중 누른 것(물건 문서 개별성 값 'unit.base', 비우면 평균, 2026-11-12 사용자) */
 const sonBaseDefault = inject<'avg' | 'med'>('sonBaseDefault', 'avg');   // 손품조사1 — 고른 적 없으면 중간값(12-03 사용자)
@@ -9755,6 +9855,12 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
         <!-- 앱 — 손품조사 하위 탭(권리분석 '요약 · 권리·세입자 · 확인할일'과 같은 꼴, 2026-11-13 사용자). 매각분석은 운영자만. 고른 탭은 다른 물건 · 다시 열어도 그대로.
              카드는 v-show 로 숨긴다 — 탭을 오가도 받아 둔 시세 · 리스트를 다시 받지 않게 -->
         <!-- 탭 줄은 흰 상자 윗부분 — 아래 고른 카드와 한 상자로 붙는다(탭 아래 선, 권리분석 결과 상자처럼) -->
+        <!-- 앱 — 위 세 칸 요약(입지순위 · 거래 회전율 · 예상 매도가). 탭 둘 어디서나 같은 자리, 누르면 그 내용으로(2026-12-13 사용자 시안) -->
+        <div v-if="appPrice" class="adp-son-sum" role="group" aria-label="손품조사 요약">
+          <button type="button" :class="['tile', 'blue', { on: sonSub === 'demand' }]" @click="appSumGo('loc')"><span class="k">입지순위</span><span class="v">{{ appLocText }}</span><span class="s">{{ appLocSub }}</span></button>
+          <button type="button" :class="['tile', { ok: dmTurnover >= 3, no: dmTurnover > 0 && dmTurnover < 3 }]" @click="appSumGo('turn')"><span class="k">거래 회전율</span><span class="v">{{ dmTurnover > 0 ? `연 ${dmRateText(dmTurnover)}%` : '-' }}</span><span class="s">{{ dmTurnover > 0 ? (dmTurnover >= 3 ? '합격선 3% ✓' : '합격선 3% 미달') : '합격선 3%' }}</span></button>
+          <button type="button" :class="['tile', { on: sonSub === 'price' }]" @click="appSumGo('price')"><span class="k">{{ appPrice3?.label ?? '예상 매도가' }}</span><span class="v">{{ appPriceText }}</span><span class="s">{{ appPrice3?.n ? `거래 ${appPrice3.n.toLocaleString('ko-KR')}건 계산` : '웹 시세와 같은 셈' }}</span></button>
+        </div>
         <div v-if="appPrice" class="adp-son-head">
           <div class="rp-tabs adp-son-tabs" role="tablist">
             <button v-for="[k, t] in sonSubTabs" :key="k" type="button" role="tab" :aria-selected="sonSub === k" :class="{ on: sonSub === k }" @click="sonSub = k">{{ t }}<span v-if="k === 'sale'" class="adp-op-chip">운영</span></button>
@@ -9800,7 +9906,21 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
             <!-- 앱 — 실사용자 + 입지등수를 매매수요 조사 맨 위 ① 로(웹 '① 실사용자 누구한테 팔까?'와 같은 이름, 2026-11-12 사용자) -->
             <!-- ① 실사용자 + 입지등수 — 웹 · 아파트 손품조사에선 아래 단지 입지비교에 합쳤다(룸수 · 세대구성 · 등수 고치기, 2026-11-11 시안) -->
             <!-- 빌라 손품조사(personaOn)는 입지등수 표를 뺐다 — 빌라 입지비교의 입지점수 · 순위가 대신한다(2026-11-12 사용자) -->
-            <div v-if="!cmpOn && !personaOn" class="adp-dm-block boxed o-rank">
+            <!-- 앱 ① — 고르는 칸 없이 웹 손품조사에서 정한 그대로(룸수 · 세대구성 · 입지조건) + 내 빌라 입지등수(2026-12-13 사용자 시안) -->
+            <div v-if="appPrice" class="adp-dm-block boxed o-rank o-rank-app">
+              <div class="adp-dm-sub"><span class="cmp-no">①</span>실사용자<small class="adp-ru-q">누구한테 팔까?</small></div>
+              <table class="adp-table adp-ruser-table tight app-ru">
+                <colgroup><col style="width: 27%" /><col style="width: 24%" /><col style="width: 27%" /><col style="width: 22%" /></colgroup>
+                <thead><tr><th>{{ isApartment ? '면적' : '전용면적' }}</th><th>세대구성</th><th>입지조건</th><th>입지등수</th></tr></thead>
+                <tbody><tr>
+                  <td class="adp-ruser-cell vmid"><template v-if="isApartment"><span class="ru-l">{{ areaPair(mySupplyM2 ? { lo: mySupplyM2, hi: mySupplyM2 } : null, aptExclusiveM2 || supMyArea, 'm2') }}</span></template><template v-else><span class="ru-l">{{ villaExText().split(' / ')[0] }}</span><span class="ru-l sub">{{ villaExText().split(' / ')[1] ?? '' }}</span></template></td>
+                  <td class="adp-ruser-cell vmid"><span class="ru-l">{{ selectedRoomType?.label ?? '-' }}</span><span class="ru-l sub">{{ selectedRoomType ? whoTextOf(selectedRoomType.details) : '' }}</span></td>
+                  <td class="adp-ruser-cell vmid"><span v-for="c in rankConditions" :key="c" class="ru-l">{{ c }}</span></td>
+                  <td class="adp-ruser-cell vmid center"><b :class="['ru-rank', { busy: !appLocRank.rank }]">{{ appLocText }}</b></td>
+                </tr></tbody>
+              </table>
+            </div>
+            <div v-if="!cmpOn && !personaOn && !appPrice" class="adp-dm-block boxed o-rank">
             <div class="adp-dm-sub"><template v-if="personaOn">입지등수</template><template v-else><span class="cmp-no">①</span>실사용자<small class="adp-ru-q">누구한테 팔까?</small></template> <span class="adp-note-wrap"><button type="button" class="adp-note-btn" aria-label="설명" @mouseenter="noteEnter('rank', $event)" @mouseleave="noteLeave()" @click.stop="toggleNote('rank', $event)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.6v.6" /></svg></button><span v-if="noteTip === 'rank'" class="adp-note-bubble rows" :style="noteStyle" @click.stop="noteTip = ''"><span v-for="(r, ri) in noteRows('rank')" :key="ri"><b :class="{ act: tipAct(r[0]) }">{{ tipLabel(r[0]) }}</b>{{ r[1] }}</span></span></span><span v-if="webEmbed" class="adp-rank-hint">기본 입지등수는 입지조건의 거리값에 따라 자동으로 산출됩니다.</span></div>
             <table :class="['adp-table adp-ruser-table', { tight: !webEmbed }]">
               <!-- 웹 손품조사 — 면적 · 룸수 · 세대구성은 맨 위 '① 실사용자' 줄에 있어 여기선 입지조건 · 등수만(2026-11-12) -->
@@ -9957,32 +10077,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
 
             </div>
 
-            <!-- 앱 ② 빌라 · 단지 입지비교 — 웹 매매수요 빌라 · 단지 리스트(웹에서 저장한 값)에서 이름 · 입지점수 · 순위 · 평균 매매가 네 칸만.
-                 필터는 앱에 두지 않고 웹에서 정한 값 그대로 — 룸수(입지조건)는 위 ① 과 같이 움직인다(2026-11-13 사용자) -->
-            <div v-if="!webEmbed && !sonpumMode" class="adp-dm-block boxed o-loc">
-              <div class="adp-dm-sub o-loc-h"><span class="cmp-no">②</span><span class="o-loc-t">{{ isApartment ? '단지 입지비교' : '입지비교' }}</span><span class="adp-dm-area">{{ surveyAreaLabel }}</span><small class="adp-ru-q o-loc-q">{{ isApartment ? '내가 선정한 아파트 단지는 몇 등일까?' : '내가 선정한 빌라는 주변 유사 빌라 중 몇 등일까?' }}</small></div>
-              <div v-if="cmpSnapOn && cmpRows.length" class="son-demand sup-tbl">
-                <div class="adm-table-wrap">
-                  <table class="adm-table cmp-tbl app-loc">
-                    <colgroup><col style="width: 40%" /><col style="width: 18%" /><col style="width: 14%" /><col style="width: 28%" /></colgroup>
-                    <thead><tr>
-                      <th>{{ cmpN }}<small>{{ isApartment ? '(공급(전용))' : '(전용 ㎡/평)' }}</small></th>
-                      <th>입지점수<small>100점</small></th><th>순위</th><th>평균 매매가</th>
-                    </tr></thead>
-                    <tbody>
-                      <tr v-for="r in cmpRows" :key="cmpKeyOf(r)" :class="['cmp-row', { mine: r.mine }]">
-                        <td class="nm"><span class="cmp-nm-line"><span class="cmp-nm">{{ r.name || r.jibun }}</span><span v-if="cmpIsMyUnit(r)" class="cmp-tag">선정물건</span><span v-else-if="r.mine" class="cmp-tag same">{{ isApartment ? '동일단지' : '동일빌라' }}</span></span><small class="sup-tbl-sub">{{ cmpArea(r.supply, r.area) }}</small></td>
-                        <td class="n"><button v-if="r.loc !== null" type="button" class="cmp-sc" :aria-label="`${r.name || r.jibun} 입지 점수 근거 보기`" @click.stop="cmpPopOpen('loc', r, $event)">{{ cmpScore(r.loc) }}<i class="cmp-sc-arr" aria-hidden="true">›</i></button><template v-else>-</template></td>
-                        <td class="n"><span v-if="cmpRankOf.get(cmpKeyOf(r))" :class="['cmp-rk', { r1: cmpRankOf.get(cmpKeyOf(r)) === 1 }]">{{ cmpRankOf.get(cmpKeyOf(r)) }}</span><template v-else>-</template></td>
-                        <td class="n amt"><b>{{ cmpMoney(r.saleAvg) }}</b><small v-if="cmpDealN(r, '매매')" class="sup-tbl-sub">{{ cmpDealN(r, '매매') }}건</small></td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-              <p v-if="cmpSnapOn && cmpNoOther" class="adp-sub-note">{{ cmpNoOther }}</p>
-              <p v-if="!(cmpSnapOn && cmpRows.length)" class="adp-sub-note">웹 손품조사 › 매매수요에서 리스트를 저장하면 여기에 같이 나옵니다.</p>
-            </div>
+            <!-- 앱 ② 입지비교 리스트는 뺐다 — 순위는 위 ① 입지등수 · 맨 위 칸(2026-12-13 사용자) -->
             <div v-if="sonpumMode" class="o-demand"><slot name="son-demand" /></div>
             <template v-if="!sonpumMode">
             <div class="adp-dm-head">
@@ -10633,7 +10728,27 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
           </header>
           <div v-if="sonpumMode || !isCollapsed('survPrice')" :class="['adp-mkt-body', { 'app-price': appPrice || sonApp }]">
             <!-- 앱 — 웹 시세분석 그대로(기간 조회 · 매도가 예상 · 지도(접힘) · 거르기 · 근거 유사물건) -->
+            <!-- 앱 실거래분석 — 웹 손품조사 시세 결과 그대로(필터 없이 저장 필터로): 시세 → 실거래(아래 엔진 목록) → 경매결과(운영), 2026-12-13 사용자 시안 -->
+            <div v-if="appPrice" class="son-price-top">
+              <div class="spt-h"><b>시세</b><small>{{ appCondText }}</small></div>
+              <div class="spt-g">
+                <div class="main"><span>{{ appPrice3?.label ?? '예상 매도가' }}</span><b>{{ appPriceText }}</b></div>
+                <div><span>중간값</span><b>{{ appPrice3?.mid ? `${Math.round(appPrice3.mid).toLocaleString('ko-KR')}원` : '-' }}</b></div>
+                <div><span>평당 중간값</span><b>{{ appPrice3?.medPy ? `${Math.round(appPrice3.medPy / 1e4).toLocaleString('ko-KR')}만` : '-' }}</b></div>
+                <div><span>계산에 넣은 거래</span><b>{{ (appPrice3?.n ?? 0).toLocaleString('ko-KR') }}건<small v-if="appPrice3?.off" class="spt-off"> · 제외 {{ appPrice3.off.toLocaleString('ko-KR') }}</small></b></div>
+              </div>
+            </div>
             <SonpumPricePage v-if="appPrice && auction" :key="auction.id" :auction="auction" :kind="priceKind" app />
+            <div v-if="appPrice && isOperator && appEng?.aucOn" class="son-auc">
+              <div class="spt-h"><b>경매결과</b><span class="adp-op-chip">운영</span><small>낙찰 {{ appAucList.length.toLocaleString('ko-KR') }}건 · 위 시세 조건</small></div>
+              <p v-if="appEng.aucReady === false" class="adp-sub-note">낙찰 자료를 불러오는 중입니다…</p>
+              <p v-else-if="!appAucList.length" class="adp-sub-note">조건에 맞는 낙찰이 없습니다.</p>
+              <div v-for="x in appAucList" :key="x.i" class="sa-row">
+                <div class="sa-1"><b class="sa-nm">{{ x.nm }}</b><b class="sa-pr">{{ x.pr }}</b></div>
+                <div class="sa-2"><span class="sa-l">{{ x.day }} · {{ x.rate }} · {{ x.cha }} · 응찰 {{ x.bids }}</span><span class="sa-r"><span v-if="appWinners[x.cs]" class="sa-win">{{ appWinners[x.cs] }}</span><span class="sa-mo">{{ x.months }}</span><span :class="['sa-st', x.sold ? 's' : 'h']">{{ x.st }}</span><span v-if="x.deal" :class="['sa-dk', { d: x.deal === '직거래' }]">{{ x.deal }}</span></span></div>
+                <div class="sa-3">{{ x.cs }}</div>
+              </div>
+            </div>
             <div :id="appPrice ? 'appUnitSlot' : undefined" :class="{ 'app-unit': appPrice }">
             <!-- 선정물건 호실 예상가 — 시세분석 탭(#sonUnitSlot)으로 옮겨 그린다(2026-11-11 사용자 시안). 기준가 = 시세분석 예상가, × (1 + 개별성 보정) + 수리 금액 -->
             <!-- 앱 — 이 자리(시세분석 카드 안 #appUnitSlot)에 그대로 그린다, 웹과 같은 내용 · 같은 계산(2026-11-13 사용자). 웹은 시세분석 탭(#sonUnitSlot)으로 옮긴다 -->
@@ -13286,6 +13401,42 @@ tr.tone-take { background: #fff5f5; }
 .sale-tbl td.hi { color: #e03e3e; font-weight: 700; }
 .sale-tbl td.lo { color: #2b6df3; }
 .sale-tbl td.empty { padding: 16px; color: #9ca3af; white-space: normal; }
+.adp-son-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 8px; }   /* 앱 손품조사 위 세 칸(2026-12-13 시안) */
+.adp-son-sum .tile { display: grid; gap: 3px; min-width: 0; padding: 8px 9px; border: 1px solid #e3e8f0; border-radius: 12px; background: #fff; font-family: inherit; text-align: left; cursor: pointer; }
+.adp-son-sum .tile .k { font-size: 12px; font-weight: 700; color: #6b7280; }
+.adp-son-sum .tile .v { font-size: 16px; font-weight: 800; color: #111827; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.adp-son-sum .tile .s { font-size: 11px; color: #9aa3b2; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adp-son-sum .tile.blue { border-color: #b9cdfb; background: #eef4ff; } .adp-son-sum .tile.blue .v { color: #2b6df3; }
+.adp-son-sum .tile.ok { border-color: #a6e3bd; background: #e8f7ee; } .adp-son-sum .tile.ok .v { color: #16a34a; }
+.adp-son-sum .tile.no .v { color: #e03131; }
+.adp-son-sum .tile.on { box-shadow: 0 0 0 2px #2b6df3 inset; }
+/* 앱 ① 실사용자 — 고르는 칸 없이 글로만, 입지등수는 파랑 굵게 */
+.app-ru .ru-l { display: block; font-size: 13px; line-height: 1.45; color: #111827; }
+.app-ru .ru-l.sub { font-size: 12px; color: #6b7280; }
+.app-ru .ru-rank { display: block; font-size: 15px; font-weight: 800; color: #2b6df3; white-space: nowrap; } .app-ru .ru-rank.busy { color: #9aa3b2; font-size: 13px; font-weight: 700; }
+/* 앱 실거래분석 — 시세 · 경매결과 상자(웹 손품조사 시세 결과와 같은 값) */
+.son-price-top, .son-auc { margin: 0 0 12px; padding: 12px; border: 1px solid #e3e8f0; border-radius: 12px; background: #fff; }
+.son-auc { margin: 12px 0; }
+.spt-h { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
+.spt-h b { font-size: 15px; font-weight: 800; color: #111827; } .spt-h small { font-size: 12px; color: #6b7280; } .spt-h .adp-op-chip { margin-left: 0; align-self: center; }
+.spt-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.spt-g > div { display: grid; gap: 2px; padding: 8px 10px; border-radius: 8px; background: #f6f8fb; min-width: 0; }
+.spt-g > div.main { grid-column: 1 / -1; background: #eef4ff; }
+.spt-g span { font-size: 12px; color: #6b7280; } .spt-g b { font-size: 15px; font-weight: 800; color: #111827; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.spt-g > div.main b { font-size: 20px; color: #2b6df3; }
+.spt-off { font-size: 12px; font-weight: 500; color: #6b7280; }
+.app-price :deep(.zone-est) { display: none; }
+.app-price :deep(.map-title .pa-tag) { flex: none; white-space: nowrap; }   /* '근거' 두 줄로 꺾이지 않게 */   /* 앱 — 엔진 결론 칸 대신 위 '시세' 상자(웹 손품조사와 같은 셈) */
+.sa-row { padding: 8px 0; border-top: 1px solid #eef1f5; } .spt-h + .sa-row { border-top: 0; }
+.sa-1, .sa-2 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sa-nm { flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 700; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sa-pr { flex: none; font-size: 14px; font-weight: 800; color: #e03131; font-variant-numeric: tabular-nums; }
+.sa-2 { margin-top: 3px; font-size: 12px; color: #6b7280; } .sa-l { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sa-r { flex: none; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.sa-win { font-weight: 700; color: #374151; } .sa-mo { color: #374151; }
+.sa-st { height: 18px; padding: 0 5px; border-radius: 4px; font-weight: 700; display: inline-flex; align-items: center; } .sa-st.s { background: #fdecec; color: #e03131; } .sa-st.h { background: #fff4d6; color: #b7791f; }
+.sa-dk { height: 18px; padding: 0 3px; border-radius: 4px; background: #eef1f5; color: #4b5563; display: inline-flex; align-items: center; } .sa-dk.d { background: #fff4d6; color: #92400e; }
+.sa-3 { margin-top: 2px; font-size: 12px; color: #9aa3b2; }
 .adp-son-head { margin: 0 0 -8px; padding: 10px 8px 0; border-radius: 8px 8px 0 0; background: #fff; }   /* 탭 줄 — 아래 카드와 한 흰 상자(위 둥근 모서리, 몸통과 사이 틈 8 을 메운다) */
 .adp-card.son-under { border-radius: 0 0 8px 8px; }
 .adp-son-tabs { display: flex; gap: 4px; margin: 0; border-bottom: 1px solid #d6dbe6; }   /* 앱 손품조사 하위 탭 — 권리분석 결과 탭(.rp-tabs)과 같은 꼴 */

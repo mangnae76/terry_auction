@@ -82,7 +82,7 @@ const loadedMonths = ref(months.value);
 const viewMonths = ref(loadedMonths.value);
 watch(loadedMonths, (m) => { viewMonths.value = m; });
 const VIEW_PERS = [3, 6, 12, 24] as const;
-const radius = ref<number>(props.dongOnly ? -1 : sv?.radius ?? (props.shell ? 300 : 500));   // -1 = 동전체(아래 DONG). 손품조사1 기본 300m(2026-12-10 사용자 — 예전 동전체)
+const radius = ref<number>(props.dongOnly ? -1 : sv?.radius ?? (props.shell || props.app ? 300 : 500));   // 앱도 웹 손품조사와 같은 기본(2026-12-13 — 앱 손품조사는 웹 결과 그대로)   // -1 = 동전체(아래 DONG). 손품조사1 기본 300m(2026-12-10 사용자 — 예전 동전체)
 const kindF = ref<Kind>(sv?.kind ?? '매매');
 const simMode = ref<'sim' | 'range'>(props.dongOnly ? 'range' : sv?.simMode ?? 'sim');
 const sim = ref<number>(sv?.sim ?? 80);
@@ -361,7 +361,7 @@ const candidates = computed(() => {
 /** 층별(동만) — 1~4층 · 5 = 5층이상, 비우면 전체 */
 const floorLv = ref<number | null>(sv?.floorLv ?? null);
 // 층별 — 동 전체와 물건으로(시세예측 빌라) 모두(물건으로에서 층을 못 고르던 것, 2026-11-29 사용자)
-const candLv = computed(() => ((props.dongOnly || mkV.value) && floorLv.value ? candidates.value.filter((r) => (floorLv.value === 5 ? r.floorNo >= 5 : r.floorNo === floorLv.value)) : candidates.value));
+const candLv = computed(() => ((props.dongOnly || mkV.value || props.app) && floorLv.value ? candidates.value.filter((r) => (floorLv.value === 5 ? r.floorNo >= 5 : r.floorNo === floorLv.value)) : candidates.value));
 const kindRows = computed(() => candLv.value.filter((r) => r.group === kindF.value));
 const kindCount = (k: Kind) => candLv.value.filter((r) => r.group === k).length;
 /** 동만 — 매매 평균 평당가(제외한 줄은 빼고) */
@@ -488,7 +488,7 @@ const manWon = (v: number) => `${Math.round(v / 1e4).toLocaleString('ko-KR')}`;
 const pctTx = (v: number | null) => { if (v == null) return '-'; const t = v.toFixed(1); return t === '-0.0' || t === '0.0' ? '0.0%' : `${v > 0 ? '+' : ''}${t}%`; };   // -0.0% 로 나오지 않게
 // ===== 낙찰(운영 전용) — 시세예측 빌라에서 운영진만. 낙찰 자료(saleData)를 그 동만 골라 실거래와 호수로 잇는다 =====
 const authS = useAuthStore();
-const aucOn = computed(() => mkV.value && props.kind === 'villa' && isAdminEmail(authS.email));   // 경매결과는 빌라만(받아 둔 인근매각사례가 빌라)
+const aucOn = computed(() => (mkV.value || !!props.app) && props.kind === 'villa' && isAdminEmail(authS.email));   // 앱 실거래분석 경매결과(운영)도 같은 낙찰 목록(2026-12-13)   // 경매결과는 빌라만(받아 둔 인근매각사례가 빌라)
 /** 박스 평단가 왼쪽 빨간 점(낙찰 이력) — 손품조사1(shell)에선 안 찍는다(2026-12-05 사용자 '박스에 찍은 빨간 점은 지우자') */
 const aucDot = computed(() => aucOn.value && !props.shell && !props.aucMap);
 const aucRaw = shallowRef<AucRec[]>([]);
@@ -648,7 +648,7 @@ const saleIn = computed(() => {
 });
 watch(saleIn, (v) => { if (v && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('sale:inmap', { detail: { sig: v.req, keys: v.rows.map((a) => `${a.cs}|${a.pr}`), nOut: v.nOut, nUnk: v.nUnk } })); });
 const aucRows = computed(() => {
-  if (!(props.aucTab || props.shell || props.aucMap) || !aucOn.value) return [] as AucRec[];   // 손품조사1(shell) 경매결과 탭도 같은 낙찰 목록
+  if (!(props.aucTab || props.shell || props.aucMap || props.app) || !aucOn.value) return [] as AucRec[];   // 손품조사1(shell) 경매결과 탭도 같은 낙찰 목록
   if (props.aucMap && saleMap.value) { const r = saleIn.value; return r ? r.rows : []; }   // 매각분석 지도 — 반경 원 안에 박스가 뜬 사례 = 표(saleIn, 2026-12-11 사용자)
   const m = mySpot.value; const c = cond.value; const dongAll = radius.value === -1; const from = fromOf(viewMonths.value);
   return aucRaw.value.filter((a) => {
@@ -2079,7 +2079,7 @@ const onPubInput = (e: Event) => { typedPub.value = Number((e.target as HTMLInpu
 const stamp = computed(() => (savedAt.value ? updateStamp(savedAt.value) : ''));
 // ===== 손품조사1 — 지도 엔진(shell). 값 · 동작을 한 묶음으로 내준다(읽기는 그대로, 바꾸기는 아래 함수만) =====
 const engineSink = inject<Ref<Record<string, unknown> | null> | null>('sonEngine', null);
-if (props.shell && engineSink) {
+if ((props.shell || props.app) && engineSink) {   // 앱 — 손품조사 위 세 칸 · 시세 · 경매결과가 같은 엔진 값을 쓴다(2026-12-13)
   engineSink.value = reactive({
     res, loading, progress, errorMsg, region, regionText, lot, me, myPy, myPub, curPub, mySpot, spots, elevs, units, fetchedAt,
     bldYears,
