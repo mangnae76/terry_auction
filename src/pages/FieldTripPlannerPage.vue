@@ -1781,11 +1781,17 @@ const removableStops = computed(() => {
   queuedRows.value.forEach((r) => out.set(addrKey(r.address), r.address));
   return [...out.values()];
 });
-const removeAllStops = () => {
-  const list = removableStops.value;
+const removeAllStops = () => removeStopsBulk(removableStops.value, '');
+/** 동별 빼기 — 경로에 든 물건을 동으로 묶어 칩으로(검암동 5). 누르면 그 동만 한 번 묻고 뺀다(2026-12-13 사용자) */
+const routeDongs = computed(() => {
+  const m = new Map<string, string[]>();
+  removableStops.value.forEach((a) => { const [gu, dong] = regionOf(a); const k = dong ? `${gu.split(' ').pop()} ${dong}` : gu; if (!m.has(k)) m.set(k, []); m.get(k)!.push(a); });
+  return [...m.entries()].map(([name, list]) => ({ name, short: name.split(' ').pop() ?? name, list })).sort((a, b) => b.list.length - a.list.length);
+});
+const removeStopsBulk = (list: string[], label: string) => {
   if (loading.value || !list.length) return;
   askConfirm({
-    title: `${list.length}건을 모두 빼겠습니까?`,
+    title: label ? `${label} ${list.length}건을 빼겠습니까?` : `${list.length}건을 모두 빼겠습니까?`,
     desc: '손품조사로 돌아가 아래 경로제외물건으로 내려갑니다. 적어 둔 값은 그대로이고, 임장완료는 남깁니다.',
     okLabel: '모두 빼기',
     skipKey: '',
@@ -2032,6 +2038,11 @@ watch(() => authStore.uid, (newUid) => {
         <button v-if="removableStops.length > 0" type="button" class="ftp-clear-all" :disabled="loading" @click="removeAllStops">모두 빼기</button>
         <!-- 언제 계산한 경로인지 — 같은 줄 오른쪽 끝에 붙인다 -->
         <em class="ftp-update-when">UPDATE {{ formatLastUpdate }}</em>
+      </span>
+      <!-- 동별 빼기 — 경로에 든 동이 둘 이상일 때만(2026-12-13 사용자) -->
+      <span v-if="routeDongs.length > 1" class="ftp-dong-out">
+        <span class="lab">동별 빼기</span>
+        <button v-for="d in routeDongs" :key="d.name" type="button" :disabled="loading" :data-tip="`${d.name} ${d.list.length}건 빼기`" @click="removeStopsBulk(d.list, d.name)">{{ d.short }} <b>{{ d.list.length }}</b> −</button>
       </span>
     </div>
 
@@ -2570,6 +2581,11 @@ watch(() => authStore.uid, (newUid) => {
 /* 경로제외물건 — 거르기 줄 · 지역 묶음(2026-12-13) */
 .ftp-clear-all { margin-left: 6px; height: 24px; padding: 0 8px; border: 1px solid #e3e8f0; border-radius: 7px; background: #fff; color: #e03131; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }   /* 동선최적화 목록 모두 빼기(2026-12-13) */
 .ftp-clear-all:disabled { opacity: .5; cursor: default; }
+.ftp-dong-out { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; width: 100%; margin-top: 6px; }
+.ftp-dong-out .lab { font-size: 12px; color: #6b7280; margin-right: 2px; }
+.ftp-dong-out button { height: 24px; padding: 0 8px; border: 1px solid #e3e8f0; border-radius: 999px; background: #fff; color: #374151; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.ftp-dong-out button b { color: #2b6df3; font-weight: 800; }
+.ftp-dong-out button:hover { border-color: #e03131; color: #e03131; }
 .ftp-miss-flt { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
 .ftp-miss-cal { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px; border: 1px solid #e3e8f0; border-radius: 8px; background: #fff; color: #6b7280; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
 .ftp-miss-cal.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 800; }
