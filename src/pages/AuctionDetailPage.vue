@@ -8125,7 +8125,31 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
             <!-- 왼쪽 입찰정보 · 비용 · 수익과 줄을 맞춰 돈이 나가는 순서를 나눈다 — 오른쪽은 세로 선으로 이어진 타임라인
                  (입찰정보 ↔ 1 입찰 당일, 비용 ↔ 2 잔금 납부일, 수익 ↔ 3 명도·수리 · 합계 · 그 다음). 빈 자리는 선이 이어 준다 -->
             <!-- 위 상자 — 매각사례처럼 A 예상 매도가 − B 필요 비용 − C 목표 수익 = 입찰가, 얇게(2026-12-12 사용자 시안) -->
-            <div class="bida-eq">
+            <!-- 앱 — 위 상자 1안(2026-12-13 사용자 시안 '1안으로'): 작은 상자 넷 한 줄, 목표 % 칩 · 감정가 대비 % 는 바로 아래 한 줄 -->
+            <template v-if="!webEmbed">
+            <div class="bq1">
+              <div class="bq1-bx"><span class="k">A 매도가</span><b class="v">{{ formatMoney(scSale(sc)) }}</b></div>
+              <i class="op" aria-hidden="true">−</i>
+              <div class="bq1-bx"><span class="k">B 비용</span><b class="v">{{ formatMoney(scNeedCost(sc)) }}</b></div>
+              <i class="op" aria-hidden="true">−</i>
+              <div class="bq1-bx goal"><span class="k">C 순이익</span><input v-if="goalPick[si] === 'x'" :id="`bq-goal-${si}`" class="v in" :value="formatMoney(scAfterTaxProfit(sc))" inputmode="numeric" aria-label="목표 순이익 금액" @change="typeGoal(sc, $event, si)" /><b v-else :class="['v', { neg: scAfterTaxProfit(sc) < 0 }]">{{ formatMoney(scAfterTaxProfit(sc)) }}</b></div>
+              <i class="op" aria-hidden="true">=</i>
+              <div class="bq1-bx bid"><span class="k">입찰가</span><b class="v">{{ formatMoney(scBid(sc)) }}</b></div>
+            </div>
+            <div class="bq1-sub">
+              <span class="lab">C 목표</span>
+              <div class="bq-chips" role="group" aria-label="목표 수익률">
+                  <button v-for="p in [5, 7, 10]" :key="p" type="button" :class="{ on: goalPick[si] === p }" :disabled="scSale(sc) <= 0" @click="pickGoal(sc, si, p)">{{ p }}%</button>
+                  <button v-if="goalPick[si] !== 'x'" type="button" @click="pickGoal(sc, si, 'x')">직접</button>
+                  <span v-else class="bq-pin"><input :value="goalPctShown(sc, si)" inputmode="decimal" aria-label="목표 수익률 %" :disabled="scSale(sc) <= 0" @change="typeGoalPct(sc, si, $event)" @keydown.enter="($event.target as HTMLInputElement).blur()" /><i>%</i></span>
+                </div>
+              <span class="pct">감정가의 {{ formatPct(scBidPct(sc)) }}</span>
+              <span v-if="si === confirmedIdx && fieldDone" class="bida-ok">확정</span>
+              <span v-else-if="si === confirmedIdx" class="adp-field-mark">임장 전 확정</span>
+              <span v-else :class="['adp-field-mark', { on: fieldDone }]">{{ fieldDone ? '임장 반영' : '임장 전 · 대략' }}</span>
+            </div>
+            </template>
+            <div v-else class="bida-eq">
               <div class="bq-bx">
                 <span class="bq-k">A 예상 매도가</span>
                 <b class="bq-v">{{ formatMoney(scSale(sc)) }}</b>   <!-- 적는 칸은 아래 수익 상자 하나만(2026-12-12 사용자) -->
@@ -15393,20 +15417,20 @@ select.adp-pub-input option { text-align: center; }
 .bida-eq .bq-v.neg { color: #d64545; }
 .bida-eq .bq-r { font-size: 12px; color: #9aa3b2; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bida-eq :is(input.bq-in, .bq-in input) { width: 100%; height: 30px; box-sizing: border-box; padding: 0 10px; border: 1px solid #9db8f5; border-radius: 7px; text-align: right; font: inherit; font-size: 19px !important; font-weight: 800; color: #111827; background: #fff; font-variant-numeric: tabular-nums; }   /* 매도가 칸 글도 옆 상자 금액(19)과 같게(2026-12-12 사용자) */
-.bida-eq .bq-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }   /* 네 칸 같은 폭 — % 적는 칸(안쪽 여백)이 넓어지지 않게(2026-12-13) */
-.bida-eq .bq-chips button { flex: 1 1 0; min-width: 0; height: 24px; padding: 0; border: 1px solid #e3e7ee; border-radius: 999px; background: #fff; color: #374151; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
-.bida-eq .bq-chips button.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; }
-.bida-eq .bq-chips button:disabled { opacity: .45; cursor: default; }
-.bida-eq .bq-chips .bq-pin { flex: 1 1 0; min-width: 0; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 1px; height: 24px; box-sizing: border-box; padding: 0 6px 0 2px; border: 1px solid #2b6df3; border-radius: 999px; background: #eef4ff; }   /* 직접 — % 적는 칸. 폭 · 글자는 옆 칩과 같게 */
-.bida-eq .bq-chips .bq-pin input { flex: 1 1 0; min-width: 0; width: 0; height: 100%; padding: 0; border: 0; background: transparent; outline: none; text-align: right; font: inherit; font-size: 12px; font-weight: 600; color: #2b6df3; }
-.bida-eq .bq-chips .bq-pin i { font-style: normal; font-size: 12px; font-weight: 600; color: #2b6df3; }
+:is(.bida-eq, .bq1-sub) .bq-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }   /* 네 칸 같은 폭 — % 적는 칸(안쪽 여백)이 넓어지지 않게(2026-12-13) */
+:is(.bida-eq, .bq1-sub) .bq-chips button { flex: 1 1 0; min-width: 0; height: 24px; padding: 0; border: 1px solid #e3e7ee; border-radius: 999px; background: #fff; color: #374151; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+:is(.bida-eq, .bq1-sub) .bq-chips button.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; }
+:is(.bida-eq, .bq1-sub) .bq-chips button:disabled { opacity: .45; cursor: default; }
+:is(.bida-eq, .bq1-sub) .bq-chips .bq-pin { flex: 1 1 0; min-width: 0; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 1px; height: 24px; box-sizing: border-box; padding: 0 6px 0 2px; border: 1px solid #2b6df3; border-radius: 999px; background: #eef4ff; }   /* 직접 — % 적는 칸. 폭 · 글자는 옆 칩과 같게 */
+:is(.bida-eq, .bq1-sub) .bq-chips .bq-pin input { flex: 1 1 0; min-width: 0; width: 0; height: 100%; padding: 0; border: 0; background: transparent; outline: none; text-align: right; font: inherit; font-size: 12px; font-weight: 600; color: #2b6df3; }
+:is(.bida-eq, .bq1-sub) .bq-chips .bq-pin i { font-style: normal; font-size: 12px; font-weight: 600; color: #2b6df3; }
 .bida-eq .bq-bx.bid { background: #eef4ff; border-color: #9db8f5; }
 /* C 목표 순이익 — 중요해서 연한 장밋빛(수익 상자 예상 매도가 줄과 같은 #fff6f4 바탕), 글은 차분한 붉은 갈색(2026-12-12 사용자 '너무 빨간색 말고') */
 .bida-eq .bq-bx.goal { background: #fff6f4; border-color: #f3c9bf; }
 .bida-eq .bq-bx.goal .bq-k { color: #b4472f; }
 .bida-eq .bq-bx.goal .bq-v:not(.neg) { color: #a63d28; }
-.bida-eq .bq-bx.goal .bq-chips button { border-color: #f1d3cb; }
-.bida-eq .bq-bx.goal .bq-chips button.on { border-color: #d9654c; background: #fff; color: #b4472f; }
+:is(.bida-eq .bq-bx.goal, .bq1-sub) .bq-chips button { border-color: #f1d3cb; }
+:is(.bida-eq .bq-bx.goal, .bq1-sub) .bq-chips button.on { border-color: #d9654c; background: #fff; color: #b4472f; }
 .bida-eq .bq-bx.goal input.bq-in { border-color: #e9a594; }
 .bida-eq .bq-bx.bid .bq-k { color: #2b6df3; }
 .bida-eq .bq-vrow { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
@@ -15448,20 +15472,27 @@ select.adp-pub-input option { text-align: center; }
 .bida-h { padding-right: 34px; }   /* 오른쪽 위 접기 단추 자리 */
 /* 앱(폰) — 웹과 같은 꼴을 한 줄로(2026-12-13 사용자 '웹을 기본으로 앱에') */
 .bida.app-new .bida-grid { grid-template-columns: minmax(0, 1fr); }
-.bida.app-new { margin-bottom: 12px; }   /* 위 네 칸 상자와 아래 클래식 표 사이 틈(2026-12-13 사용자 '너무 바싹') */
+.bida.app-new { margin-bottom: 12px; }
+/* 앱 위 상자 1안 — 넷 한 줄(시안 그대로: 상자 꼴 · 색은 웹과 같게, 금액 12 · 입찰가 13) */
+.bq1 { display: grid; grid-template-columns: minmax(0, 1fr) 10px minmax(0, 1fr) 10px minmax(0, 1fr) 10px minmax(0, 1.15fr); align-items: stretch; }
+.bq1 .op { display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; font-weight: 700; color: #9aa3b2; }
+.bq1-bx { display: grid; gap: 2px; align-content: start; min-width: 0; padding: 6px 5px; background: #fff; border: 1px solid #e5e9f2; border-radius: 8px; }
+.bq1-bx .k { font-size: 11px; font-weight: 700; color: #4b5563; white-space: nowrap; }
+.bq1-bx .v { font-size: 12px; font-weight: 800; letter-spacing: -0.3px; text-align: right; color: #111827; white-space: nowrap; }
+.bq1-bx .v.neg { color: #d64545; }
+.bq1-bx input.v { width: 100%; min-width: 0; box-sizing: border-box; height: 20px; padding: 0 3px; border: 1px solid #e9a594; border-radius: 5px; background: #fff; font-family: inherit; }
+.bq1-bx.goal { background: #fff6f4; border-color: #f3c9bf; } .bq1-bx.goal .k { color: #b4472f; } .bq1-bx.goal .v:not(.neg) { color: #a63d28; }
+.bq1-bx.bid { background: #eef4ff; border-color: #9db8f5; } .bq1-bx.bid .k, .bq1-bx.bid .v { color: #2b6df3; } .bq1-bx.bid .v { font-size: 13px; }
+.bq1-sub { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.bq1-sub .lab { font-size: 11px; font-weight: 700; color: #b4472f; white-space: nowrap; }
+.bq1-sub .bq-chips { flex: 1 1 auto; min-width: 0; }
+.bq1-sub .pct { font-size: 11px; color: #6b7280; white-space: nowrap; }
+.bq1-sub :is(.adp-field-mark, .bida-ok) { flex: 0 0 auto; white-space: nowrap; }   /* 위 네 칸 상자와 아래 클래식 표 사이 틈(2026-12-13 사용자 '너무 바싹') */
 .adp-cash { position: relative; }
 .adp-cash > h3 { padding-right: 34px; }
 .adp-cash > .bida-fold { top: 10px; right: 8px; }
 .adp-cash.folded > :not(h3, .bida-fold, .adp-cash-total) { display: none !important; }   /* 접으면 제목 · 필요한 내 돈 합계만 */
 .app-bida-low .bida-fold { top: 10px; right: 8px; }
-.bida.app-new .bida-eq { grid-template-columns: 14px minmax(0, 1fr) 14px minmax(0, 1fr); row-gap: 6px; }
-.bida.app-new .bida-eq > .bq-bx:first-child { grid-column: 2; }
-.bida.app-new .bida-eq .bq-op { font-size: 15px; }
-.bida.app-new .bida-eq .bq-bx { padding: 8px 10px; border-radius: 10px; }
-.bida.app-new .bida-eq .bq-k { font-size: 12px; }
-.bida.app-new .bida-eq .bq-v { font-size: 16px; line-height: 24px; }
-.bida.app-new .bida-eq .bq-bx.bid .bq-v { font-size: 17px; }
-.bida.app-new .bida-eq .bq-foot { flex-wrap: wrap; row-gap: 0; }
 .bida.app-new .bida-card { padding: 14px 12px; border-radius: 12px; }
 .bida.app-new .bida-auto { padding: 14px 12px; }
 .bida.app-new .bida-fold { top: 10px; right: 8px; }
