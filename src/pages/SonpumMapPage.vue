@@ -33,6 +33,7 @@ import { browserCacheGet, browserCachePut } from '../services/browserCache';
 import { demandPassText, demandTip, dec1 } from '../services/demandGrade';
 import { useAuthStore } from '../stores/authStore';
 import { getBuildingFacts } from '../services/buildingFacts';
+import { loadHitsByKeys } from '../services/agentRemote';
 import { isAdminEmail } from '../services/accessControl';
 
 provide('sonApp', false);
@@ -699,6 +700,18 @@ const nakSrc = computed(() => {
   const m = e.aucAfter as Map<number, { k: string; r: PriceRow }>;
   return ((e.aucRaw ?? []) as Auc[]).filter((a) => a.lot === detailJ.value).map((a) => ({ a, after: m?.get(a.i) ?? null })).sort((x, y) => y.a.ymd.localeCompare(x.a.ymd));
 });
+/** 낙찰자(1등) — 마이가 기일마다 모은 사건 문서(조회수)에 탱크 표기 그대로(김○○ · 주○○○○○○○ = 주택도시보증공사). 사건번호로 찾는다, 없으면 비움(2026-12-13 사용자). 운영 전용 화면 */
+const winners = ref<Record<string, string>>({});
+watch(() => nakSrc.value.map((x) => x.a.cs).filter(Boolean).join(','), async (j) => {
+  const need = (j ? j.split(',') : []).filter((k) => !(k in winners.value));
+  if (!need.length) return;
+  try {
+    const hs = await loadHitsByKeys(need);
+    const m = { ...winners.value }; need.forEach((k) => { m[k] = m[k] ?? ''; });
+    hs.forEach((h) => { if (h.winner) m[h.key] = h.winner; });
+    winners.value = m;
+  } catch { /* 못 받으면 비워 둔다 */ }
+}, { immediate: true });
 /* 매도 거래 유형 — 국토부 거래유형 그대로(직거래 · 중개). 모르면 칩 없음(2026-12-10 사용자) */
 const dealOf = (x: { after: { k: string; r: PriceRow } | null }) => (x.after?.k !== 'sell' ? '' : x.after.r.kind === '직거래' || x.after.r.deal === '직거래' ? '직거래' : x.after.r.deal === '중개' ? '중개' : '');
 const nakCards = computed(() => nakSrc.value.map((x) => {
@@ -1205,7 +1218,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <tbody v-for="c in nakCards" :key="c.i" :class="{ 'smp-on': c.on }">
               <tr class="smp-nk-m"><td>{{ c.day }}</td><td>{{ c.area }}</td><td><b class="smp-red">{{ c.pr }}</b></td><td>{{ c.rate }}</td><td>{{ c.fh }}</td></tr>
               <tr class="smp-nk-s"><td colspan="5"><span class="smp-nk-sl"><b>{{ c.cs }}</b><span>감정 {{ c.ap }} · 최저 {{ c.low }}</span></span><span class="smp-nk-bid2">응찰 {{ c.bids }}</span></td></tr>
-              <tr class="smp-nk-s2"><td colspan="5"><span class="smp-nk-st"><span v-if="c.short" class="smp-nk-mo">{{ c.short }}</span><span :class="c.sold ? 'smp-st-sb' : 'smp-st-hb'" :title="c.after">{{ c.st }}</span><span v-if="c.deal" :class="['smp-dk', { d: c.deal === '직거래' }]">{{ c.deal }}</span></span></td></tr><!-- 배치(2026-12-05 사용자) — 매각일 · 면적 · 낙찰가 줄 먼저, 아래 사건번호 · 감정 · 최저 | 응찰(층 · 호 끝단), 그 아래 보유추정 · 개월 -->
+              <tr class="smp-nk-s2"><td colspan="5"><span class="smp-nk-st"><span v-if="winners[c.cs]" class="smp-nk-win" :data-tip="`낙찰자 ${winners[c.cs]}`">{{ winners[c.cs] }}</span><span v-if="c.short" class="smp-nk-mo">{{ c.short }}</span><span :class="c.sold ? 'smp-st-sb' : 'smp-st-hb'" :title="c.after">{{ c.st }}</span><span v-if="c.deal" :class="['smp-dk', { d: c.deal === '직거래' }]">{{ c.deal }}</span></span></td></tr><!-- 배치(2026-12-05 사용자) — 매각일 · 면적 · 낙찰가 줄 먼저, 아래 사건번호 · 감정 · 최저 | 응찰(층 · 호 끝단), 그 아래 보유추정 · 개월 -->
             </tbody>
           </table></div>
           </template>
@@ -1660,6 +1673,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-nkt.smp-c5 col:nth-child(1) { width: 16%; } .smp-nkt.smp-c5 col:nth-child(2) { width: 15%; } .smp-nkt.smp-c5 col:nth-child(3) { width: 22%; } .smp-nkt.smp-c5 col:nth-child(4) { width: 15%; } .smp-nkt.smp-c5 col:nth-child(5) { width: 32%; }
 .smp-nkt th, .smp-nkt td { padding-left: 6px; padding-right: 6px; }
 .smp-nkt .smp-nk-h td { padding: 8px 10px 2px; border-bottom: 0; }
+.smp-nk-win { font-size: 12px; font-weight: 700; color: #374151; white-space: nowrap; margin-right: 2px; }   /* 낙찰자 — 개월 왼쪽(2026-12-13) */
 .smp-nk-hl { display: flex; align-items: center; gap: 8px; } .smp-nk-hl b { font-size: 13px; } .smp-nk-st { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; } .smp-nk-mo { font-size: 12px; color: #374151; font-variant-numeric: tabular-nums; } .smp-nk-mo2 { display: inline-block; min-width: 4em; text-align: right; } .smp-nk-mo { font-weight: 800; color: #18213a; }
 .smp-nkt th:last-child, .smp-nkt .smp-nk-m td:last-child { text-align: right; padding-right: 10px; }
 .smp-nkt th:first-child, .smp-nkt .smp-nk-m td:first-child { text-align: left; padding-left: 10px; }
