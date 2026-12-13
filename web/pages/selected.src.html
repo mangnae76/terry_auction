@@ -2360,6 +2360,7 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 /* 직접확인 줄 — 여럿 고르는 칸(점유관계 · 전입 등재)은 고른 것이 많으면 칸 안에서 줄을 바꿔 다 보이게(2026-12-13 사용자 '최소 2~3개'). 줄 맞춤은 위 칸 기준(첫 줄 글이 옆 칸 글과 한 높이) */
 .app-detail.tab-rights .adp-rdoc-survey { align-items: start !important; gap: 6px !important; }
 .app-detail.tab-rights .adp-rdoc-survey > .adp-rdoc-label { height: 34px !important; }
+.app-detail.tab-rights .adp-rdoc-survey.two > .adp-rdoc-label { padding-left: 0 !important; }   /* 두 줄 — 아랫줄 '전입일'도 윗줄 '조사일'과 같은 선 */
 .app-detail.tab-rights .adp-rdoc-survey .adp-date-btn { padding: 0 6px 0 8px !important; gap: 2px !important; }   /* 날짜 칸 86 — 26-05-11 이 잘리지 않게 안쪽 여백만 줄인다 */
 .app-detail.tab-rights .adp-rdoc-survey .adp-date-btn > span:first-child { overflow: visible !important; text-overflow: clip !important; }
 .app-detail.tab-rights .adp-rdoc-survey .adp-rdoc-multi .adp-agency-trigger { height: auto !important; min-height: 34px; padding-top: 5px !important; padding-bottom: 5px !important; align-items: flex-start !important; overflow: visible !important; white-space: normal !important; }
