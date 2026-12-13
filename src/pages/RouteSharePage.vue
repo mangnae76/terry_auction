@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // 공유받은 임장경로 — 링크(/r/문서번호)로 연다. 로그인 없이 같은 순번(출발 · 1~N · 도착)을 목록 · 지도로 본다(2026-12-13 사용자).
+import { letterDongText } from '../utils/addressName';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { loadRouteShare, type RouteShare } from '../services/routeShare';
@@ -67,7 +68,7 @@ const drawMap = async () => {
 
 const copyAll = async () => {
   const d = data.value; if (!d) return;
-  const text = [d.title, ...d.stops.map((s, i) => `${s.kind === 'start' ? '출발' : s.kind === 'end' ? '도착' : `${badge(s, i, d.stops)}.`} ${s.label || s.address}`)].join('\n');
+  const text = [d.title, ...d.stops.map((s, i) => `${s.kind === 'start' ? '출발' : s.kind === 'end' ? '도착' : `${badge(s, i, d.stops)}.`} ${letterDongText(s.label || s.address)}`)].join('\n');
   try { await navigator.clipboard.writeText(text); copied.value = '순서를 복사했습니다.'; } catch { copied.value = '복사하지 못했습니다.'; }
   setTimeout(() => { copied.value = ''; }, 2000);
 };
@@ -110,7 +111,7 @@ onBeforeUnmount(() => { mv = null; });
       <ol class="rs-list">
         <li v-for="(s, i) in data.stops" :key="i" :class="s.kind">
           <span class="b">{{ badge(s, i, data.stops) }}</span>
-          <span class="a">{{ s.label || s.address }}</span>
+          <span class="a">{{ letterDongText(s.label || s.address) }}</span>
         </li>
       </ol>
     </template>

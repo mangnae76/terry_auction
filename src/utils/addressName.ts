@@ -44,7 +44,7 @@ export const addressWithName = (address: string, name?: string | null): string =
  *  그 칸은 사용자가 적었거나, 적지 않았으면 건축물대장 건물명으로 저절로 채워진다(services/buildingNameFill).
  *  임장경로 · 입찰달력 · 휴지통 등 주소를 글로 보여 주는 화면은 모두 이것 하나로 */
 export const shownAddressOf = (a?: { address?: string | null; basicSummary?: Record<string, string> | null } | null): string =>
-  addressWithName(a?.address ?? '', a?.basicSummary?.['sum.buildingName']);
+  letterDongText(addressWithName(a?.address ?? '', a?.basicSummary?.['sum.buildingName']));   // 보이는 주소 — 동은 알파벳(A동)
 
 /** 짧은 주소 — 건물명을 끼운 주소(shownAddressOf)에서 읍 · 면 · 동부터 끝까지('검암동 597-4 DS리치빌 2층 203호').
  *  홈 일정 · 최근 분석 · 마이페이지 최근 작성처럼 한 줄에 물건을 적는 곳이 같이 쓴다 */
@@ -87,7 +87,7 @@ export const addressNameParts = (
 /** 동 표시 규칙(2026-12-13 사용자 '알파벳으로 A동, B동. 규칙이야') — 법원 주소의 '에이동' · '비동'을 'A동' · 'B동'으로.
  *  지번(숫자) 뒤에 따로 선 낱말만 바꾼다 — 지명 '이동' · '지동' · '시동'과 헷갈리는 이 · 지 · 시는 바꾸지 않는다 */
 const LETTER_DONG: Record<string, string> = { 에이치: 'H', 에이: 'A', 에프: 'F', 비: 'B', 씨: 'C', 디: 'D' };
-export const letterDongText = (address: string): string => {
+export const letterDongText = (address?: string | null): string => {
   const s = String(address ?? '');
   const firstNum = s.search(/\d/);
   if (firstNum < 0) return s;

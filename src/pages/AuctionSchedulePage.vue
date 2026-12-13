@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { letterDongText } from '../utils/addressName';
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useScheduleStore } from '../stores/scheduleStore';
@@ -174,7 +175,7 @@ onMounted(async () => {
                 </td>
                 <td>{{ entry.itemNo || '-' }}</td>
                 <td>{{ entry.usage || entry.propertyType || '-' }}</td>
-                <td class="addr-cell">{{ entry.address || '-' }}</td>
+                <td class="addr-cell">{{ letterDongText(entry.address) || '-' }}</td>
                 <td class="num-cell">{{ entry.minPrice ? formatNumber(entry.minPrice) : '-' }}</td>
                 <td>{{ entry.round ? `${entry.round}회` : '-' }}</td>
               </tr>

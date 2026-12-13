@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { letterDongText } from '../utils/addressName';
 import { userMessage } from '../services/userMessage';
 import { computed, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
@@ -577,7 +578,7 @@ const confirmDelete = async () => {
       <button class="dv2-back" type="button" @click="router.back()">←</button>
       <div class="dv2-title">
         <small>{{ form.caseNumber }}</small>
-        <h1>{{ form.address }}</h1>
+        <h1>{{ letterDongText(form.address) }}</h1>
       </div>
       <div class="dv2-actions">
         <template v-if="isCreateMode">
@@ -626,7 +627,7 @@ const confirmDelete = async () => {
         <div class="dv2-row">
           <span class="label">주소</span>
           <input v-if="editing.basic" v-model="form.address" class="dv2-input" />
-          <span v-else class="value"><span class="mi">📍</span>{{ dash(form.address) }}</span>
+          <span v-else class="value"><span class="mi">📍</span>{{ dash(letterDongText(form.address)) }}</span>
         </div>
         <div class="dv2-row">
           <span class="label">사용승인</span>
@@ -1438,7 +1439,7 @@ const confirmDelete = async () => {
       <div class="dv2-modal-box">
         <h3>물건 삭제</h3>
         <p>이 물건을 삭제하면 복구할 수 없습니다. 계속하시겠습니까?</p>
-        <p class="addr">{{ form.address }}</p>
+        <p class="addr">{{ letterDongText(form.address) }}</p>
         <div class="dv2-modal-actions">
           <button class="dv2-btn" type="button" @click="showDeleteConfirm = false">취소</button>
           <button class="dv2-btn dv2-btn-danger" type="button" @click="confirmDelete">삭제</button>

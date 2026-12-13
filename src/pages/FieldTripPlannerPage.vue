@@ -10,7 +10,7 @@ import { computed, inject, markRaw, nextTick, onBeforeUnmount, onMounted, ref, s
 import { useRouter } from 'vue-router';
 import { saveFieldTripPlan } from '../services/auctionRepository';
 import { buildOptimizedRoute, parseAddressLines, reverseGeocode, straightDistanceKm, type GeoPoint } from '../services/routeOptimizer';
-import { shownAddressOf } from '../utils/addressName';
+import { letterDongText, shownAddressOf } from '../utils/addressName';
 import { fetchRouteForPath, type RouteLeg, type RouteMode } from '../services/roadRouting';
 import { apiPath } from '../services/apiBase';
 import { useAuctionStore } from '../stores/auctionStore';
@@ -199,7 +199,7 @@ const itemByKey = computed(() => {
 const dropSidoSigungu = (a: string) => a.replace(/^\S+(?:특별시|광역시|특별자치시|특별자치도|도)\s+(?:\S+시\s+)?(?:\S+[군구]\s+)?/, '');
 const shownAddr = (address: string) => {
   const item = itemByKey.value[addrKey(address)];
-  const full = item ? shownAddressOf({ address, basicSummary: item.basicSummary }) : address;
+  const full = item ? shownAddressOf({ address, basicSummary: item.basicSummary }) : letterDongText(address);   // 동은 알파벳(A동)
   return Capacitor.isNativePlatform() ? dropSidoSigungu(full) : full;
 };
 
@@ -316,7 +316,7 @@ const missGroups = computed(() => {
     return { key: gu, name: one && dongs[0].dong ? `${gu} ${dongs[0].dong}` : gu, one, dongs, rows, brief: missBday.value && !one ? dongs.map((d) => `${d.dong || '기타'} ${d.rows.length}`).join(' · ') : '' };   // 날짜 요약은 쓰지 않는다 — 늘면 넘쳤다(2026-12-13 사용자). 날짜는 펼친 줄 · 입찰일 달력에서
   }).sort((a, b) => b.rows.length - a.rows.length);
 });
-const restOfAddr = (address: string) => regionOf(address)[2] || shownAddr(address);
+const restOfAddr = (address: string) => letterDongText(regionOf(address)[2] || '') || shownAddr(address);
 const shortDay = (d: string) => (d ? `${d.slice(5, 7)}.${d.slice(8, 10)}(${weekdayLabel(d)})` : '-');
 /** 묶음째 넣기 — 구(＋ 모두) · 동(＋ 동). 하나씩 넣는 ＋ 와 같은 일(임장예정으로 올려 동선최적화 목록으로) */
 const restoreMany = async (rows: MissRow[]) => {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 임장 비교 물건 — 임장경로 정류장의 「현장 기록」으로 연다. 목록 → 현장 카드(그 유사물건 주소로 길찾기 · 10초 체크).
 // 목록 · 체크는 경로가 아니라 그 경매물건 문서(fieldCompare)에 둔다 — 임장경로 저장 · 순서 계산은 손대지 않는다.
+import { letterDongText } from '../utils/addressName';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import type { CompareItem } from '../types/auction';
 import { useAuctionStore } from '../stores/auctionStore';
@@ -137,7 +138,7 @@ const stName = (c: CompareItem) => (c.check?.vs ? `✓ ${c.check.vs}` : c.check?
         <header class="fcs-top">
           <span class="fcs-line"><button type="button" class="fcs-back" @click="cur = -1">‹ 비교 물건 목록</button><span class="fcs-k">{{ cur + 1 }} / {{ items.length }}</span></span>
           <span class="fcs-h"><span class="fcs-sn">{{ card.no }}</span>{{ card.name || card.jibun }}</span>
-          <span class="fcs-a">{{ card.address }} · {{ card.dist }}m</span>
+          <span class="fcs-a">{{ letterDongText(card.address) }} · {{ card.dist }}m</span>
         </header>
         <div class="fcs-body">
           <div class="fcs-facts">

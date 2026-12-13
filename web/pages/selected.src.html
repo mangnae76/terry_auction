@@ -7450,7 +7450,9 @@ span.cal-day.has { cursor: help; }
   /* 알약 — 임장예정 · 낙찰(켜고 끄기만). 사건 카드에선 둘째 줄 오른쪽, 목록 카드에선 아래 띠(2026-12-10 사용자 '카드 크기 그대로') */
   /* 주소 시 · 도 줄임 — 사건 카드 한 줄에(법원 이름과 겹쳐 길기만 했다, 2026-12-10). 주소 복사는 전체 그대로 */
   const SIDO_SHORT = [['서울특별시', '서울'], ['부산광역시', '부산'], ['대구광역시', '대구'], ['인천광역시', '인천'], ['광주광역시', '광주'], ['대전광역시', '대전'], ['울산광역시', '울산'], ['세종특별자치시', '세종'], ['경기도', '경기'], ['강원특별자치도', '강원'], ['강원도', '강원'], ['충청북도', '충북'], ['충청남도', '충남'], ['전북특별자치도', '전북'], ['전라북도', '전북'], ['전라남도', '전남'], ['경상북도', '경북'], ['경상남도', '경남'], ['제주특별자치도', '제주']];
-  const shortSido = (addr) => { const t = String(addr || ''); const hit = SIDO_SHORT.find(([a]) => t.startsWith(a)); return hit ? hit[1] + t.slice(hit[0].length) : t; };
+  /* 동 표시 규칙(2026-12-13 사용자) — '에이동' · '비동' → 'A동' · 'B동'. 앱 공통 함수 그대로 */
+  const LDT = (t) => { try { return CLOUD.T && CLOUD.T.letterDongText ? CLOUD.T.letterDongText(String(t || '')) : String(t || ''); } catch { return String(t || ''); } };
+  const shortSido = (addr) => { const t = LDT(addr); const hit = SIDO_SHORT.find(([a]) => t.startsWith(a)); return hit ? hit[1] + t.slice(hit[0].length) : t; };
   /* 목록 카드 상태 글씨 — 누르지 않는 표시(임장예정 파랑 · 임장완료 초록 · 낙찰 초록 굵게). 바꾸는 곳은 임장경로 ＋ · 낙찰이후 낙찰일(2026-12-10 사용자 B안) */
   function stgMarkHtml(it) {   /* 목록 카드 상태 칩 — 누르면 펼쳐서 고른다(손품 · 임장예정 · 임장완료 · 낙찰, 2026-12-10 사용자) */
     const t = stgWon(it) ? ['won', '낙찰'] : it.status === '임장완료' ? ['done', '임장완료'] : it.status === '임장예정' ? ['plan', '임장예정'] : it.status === '입찰' ? ['bid', '입찰'] : ['desk', '검토중'];   /* 저장 값은 '손품' 그대로 — 화면 글만 '검토중'(2026-12-10 사용자) */
@@ -9142,7 +9144,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     return null;
   }
   function buildingCardHtml(it, a) {
-    const h0 = a.buildingHeader || {}; const v = (x) => esc(x || '-'); const full = a.address || a.roadAddress || '';
+    const h0 = a.buildingHeader || {}; const v = (x) => esc(x || '-'); const full = LDT(a.address || a.roadAddress || '');
     /* 빈 칸 채우기 — PDF 값이 먼저, 없으면 건축물대장(표제부 · 호실 면적) */
     const bt = titleFor(it.id) || {}; const ar = areasFor(it.id); const mine = ar && ar.mine;
     const m2 = (n) => `${Number(n).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡ (${(Number(n) / 3.305785).toFixed(2)}평)`;   /* PDF 전유부와 같은 꼴 '5.04㎡ (1.52평)' */
@@ -10600,7 +10602,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   }
   /* 표 주소 — 시도 · 시군구는 빼고 동(읍면)부터. 동을 못 찾으면 앞의 시도 · 시군구 낱말만 덜어 낸다 */
   const sxShortAddr = (addr) => {
-    const t = String(addr || '').trim().split(/\s+/).filter(Boolean);
+    const t = LDT(addr).trim().split(/\s+/).filter(Boolean);
     const i = t.findIndex((x) => AG_DONG_RE.test(x.replace(/,$/, '')));
     if (i >= 0) return t.slice(i).join(' ');
     let k = 0; while (k < t.length - 1 && k < 3 && /(특별시|광역시|특별자치시|특별자치도|도|시|구|군)$/.test(t[k])) k += 1;

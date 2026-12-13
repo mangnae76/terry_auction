@@ -2,6 +2,7 @@
 // 경매도구 › 건물 부가세 계산기(2026-12-01 사용자 시안 vat_mock) — 기준시가 비율로 매도가를 토지 · 건물로 나누고 건물분 부가세 10%.
 // 공식 자료: 공동주택가격(브이월드 · 호별) = 기준시가 합계, 개별공시지가 × 대지권 = 토지 기준시가, 건물 기준시가 = 합계 − 토지.
 // 공동주택만 자동 — 상가 · 오피스텔은 건물 기준시가를 적는다. 저장하지 않는다(계산만)
+import { letterDongText } from '../utils/addressName';
 import { computed, ref, watch } from 'vue';
 import { useAuctionStore } from '../stores/auctionStore';
 import { resolveRegionFromAddress } from '../services/regionResolver';
@@ -131,7 +132,7 @@ const copy = async () => { try { await navigator.clipboard.writeText(contract.va
       <!-- 1 · 물건 (왼쪽) · 2 · 공식 자료 (오른쪽) — 두 카드 아래 끝 맞춤(규칙) -->
       <div class="lc-card">
         <h3 class="lc-ttl"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18" /><path d="M5 21V8l7-4 7 4v13" /><path d="M10 21v-5h4v5" /></svg>물건<em class="tg in">적는 칸</em></h3>
-        <div class="lc-row"><span class="lc-k">선정물건</span><select v-model="pickId" class="lc-in wide l"><option value="">선정물건 선택</option><option v-for="a in items" :key="a.id" :value="a.id">{{ a.caseNumber }} · {{ a.address }}</option></select></div>
+        <div class="lc-row"><span class="lc-k">선정물건</span><select v-model="pickId" class="lc-in wide l"><option value="">선정물건 선택</option><option v-for="a in items" :key="a.id" :value="a.id">{{ a.caseNumber }} · {{ letterDongText(a.address) }}</option></select></div>
         <p class="lc-sub">고르면 물건정보의 주소 · 동호 · 전용 · 공급면적 · 대지권 면적이 채워집니다.</p>
         <p v-if="landMissing" class="lc-sub warn">{{ landMissing }}</p>
         <hr class="vt-div" />
