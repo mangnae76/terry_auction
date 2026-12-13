@@ -2159,7 +2159,7 @@ if ((props.shell || props.app) && engineSink) {   // 앱 — 손품조사 위 �
     <div class="zone zmap">
       <!-- 앱 — 지도는 한 줄로 접어 두고 누르면 편다 -->
       <!-- 앱 — 근거 유사물건 아래 지도 · 필터는 뺐다. 이름 줄 · 지번 · 거래 수 · 리스트만(2026-11-13 사용자) -->
-      <div v-if="props.app || sonApp" class="map-title static"><span class="pa-tag">근거</span><b>유사물건</b><span v-if="props.app" class="mt-count pa-num">지번 {{ listPlaces }}곳 · 거래 {{ shownRows.length }}건</span>
+      <div v-if="props.app || sonApp" class="map-title static"><span class="pa-tag">근거</span><b>{{ props.app ? '실거래가' : '유사물건' }}</b><span v-if="props.app" class="mt-count pa-num">지번 {{ listPlaces }}곳 · 거래 {{ shownRows.length }}건</span>
         <!-- 앱 — 지도 대신 이 줄 오른쪽 단추로 임장경로에 넣는다. 고르기 창 · 저장 자리는 웹 지도의 '임장경로에 추가'와 같다(2026-11-13 사용자) -->
         <button v-if="props.app && !loose && (addList.length || savedCompare?.items.length)" type="button" :class="['add-btn app', { done: savedCompare?.items.length }]" :aria-expanded="addOpen" @click="toggleAdd">
           <template v-if="savedCompare?.items.length">✓ 비교 임장경로 {{ savedCompare.items.length }}곳</template><template v-else>＋ 비교 임장경로에 추가</template>

@@ -69,7 +69,7 @@ import chevronDownIcon from '../assets/icones/chevron-down (1).png';
 import alertIcon from '../assets/icones/triangle-alert.png';
 import fileTextIcon from '../assets/icones/file-text.png';
 import { resolveRegionFromAddress } from '../services/regionResolver';
-import { fetchRealTradeAverage, PLACE_HISTORY_YEARS, tradeWindowOf, type RealTradeMatchRow } from '../services/publicDataApi';
+import { fetchDongTradeDetails, fetchRealTradeAverage, PLACE_HISTORY_YEARS, tradeWindowOf, type RealTradeMatchRow } from '../services/publicDataApi';
 import { analyzeAddress, loadDistrictHistory, type CaseTradeRow } from '../services/caseTradeAnalysis';
 import { dongUnitEntry } from '../services/dongUnits';
 import { cached, cachedEntryOrStale, loadOrFail, cacheKey, CACHE_TTL, type FetchState } from '../services/marketCache';
@@ -163,41 +163,15 @@ watch(profitStickyEl, (el) => {
 onBeforeUnmount(() => profitHeadRO?.disconnect());
 /** 운영자 — 앱 손품조사 매각분석 카드는 운영자만(웹 agIsAdmin 과 같은 명단) */
 const isOperator = computed(() => isAdminEmail(authStore.email));
-/** 앱 매각분석 — 웹이 남긴 결과(saleSnap)를 보여 주기만(웹 sxResultsHtml 의 결과 머리 · 지표 · 표와 같은 값) */
-const saleSnap = computed(() => (auction.value?.saleSnap?.v === 1 ? auction.value.saleSnap : null));
-/** 조건 줄 — 앱은 동 이름부터(시군구 '서해구'는 뺀다, 매매수요 ② · ③ 제목과 같게, 2026-11-13 사용자) */
-const saleHead = computed(() => String(saleSnap.value?.head ?? '').replace(/^\S+(?:시|군|구)\s+(?=\S+(?:동|읍|면|가|리)(?:\s|$))/, '').replace(/\b20(\d{2})[.-](\d{2})[.-](\d{2})\b/g, '$1$2$3'));   // 날짜는 260813 꼴(2026-11-13 사용자)
-/** 앱 매각분석 — 앞의 지역 · 종류(숫자 없는 마디)는 제목 줄 운영 칩 오른쪽으로, 나머지(사건번호 · 둘레 · 기간 · 건수)는 한 줄로(2026-11-14 사용자) */
-const saleHeadParts = computed(() => {
-  const seg = saleHead.value.split(' · ');
-  const k = Math.max(0, seg.findIndex((x) => /\d/.test(x)));
-  return { region: seg.slice(0, k).join(' · '), rest: seg.slice(k).join(' · ').replace(/\s*~\s*/g, '~') };
-});
-const saleWon = (n: number | null | undefined) => { if (n == null || !(n > 0)) return '-'; const man = Math.round(n / 1e4); const eok = Math.floor(man / 1e4); const rest = man % 1e4; return eok ? `${eok}억${rest ? ` ${rest.toLocaleString('ko-KR')}만` : ''}` : `${rest.toLocaleString('ko-KR')}만`; };
-const salePct = (x: number | null | undefined) => (x == null ? '-' : `${(x * 100).toFixed(1)}%`);
-const saleSnapAt = computed(() => { const t = saleSnap.value?.at; if (!t) return '-'; const d = new Date(t); const p2 = (n: number) => String(n).padStart(2, '0'); return `${String(d.getFullYear()).slice(2)}${p2(d.getMonth() + 1)}${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`; });
-const saleBids = computed(() => {
-  const s0 = saleSnap.value; if (!s0) return [];
-  const amt = (rate: number | null) => (s0.my > 0 && rate != null ? `${Math.round(s0.my * rate).toLocaleString('ko-KR')}원` : '-');
-  return [
-    { k: '예상 입찰가 · 평균 매각가율', v: amt(s0.avg), note: s0.avg != null ? `감정가 × ${salePct(s0.avg)}` : '' },
-    { k: '예상 입찰가 · 중앙값 매각가율', v: amt(s0.med), note: s0.med != null ? `감정가 × ${salePct(s0.med)}` : '' },   /* 평균 매각평당가 줄은 뺌 — 웹 매각분석과 같이(2026-11-17 사용자) */
-  ];
-});
-const saleMetrics = computed<Array<[string, string, boolean?]>>(() => {
-  const s0 = saleSnap.value; if (!s0) return [];
-  return [['매각건수', `${s0.n.toLocaleString('ko-KR')}건`], ['평균 응찰자수', s0.bids != null ? `${s0.bids.toFixed(1)}명` : '-'], ['평균 감정가', saleWon(s0.appr)],   /* 평균 · 중앙값 매각가 금액 칸은 뺌 — 웹 매각분석과 같이(2026-11-17) */
-    ['전체 매각가율', salePct(s0.all)], ['평균 매각가율', salePct(s0.avg), true], ['중앙값 매각가율', salePct(s0.med), true], ['최저 매각가율', salePct(s0.lo)], ['최고 매각가율', salePct(s0.hi)]];
-});
 /** 앱 손품조사 하위 탭 — 매매수요 · 시세분석 · 매각분석(운영자만). 고른 탭은 이 기기에 남긴다(권리분석 탭과 같은 방식) */
 type SonSub = 'demand' | 'price' | 'sale';
 const SON_SUB_KEY = 'ta.app.sonTab';
 const sonSubSaved = ref<SonSub>((() => { try { const v = localStorage.getItem(SON_SUB_KEY); return v === 'price' || v === 'sale' ? v : 'demand'; } catch { return 'demand'; } })());
 const sonSub = computed<SonSub>({
-  get: () => (sonSubSaved.value === 'sale' && !isOperator.value ? 'demand' : sonSubSaved.value),
+  get: () => (sonSubSaved.value === 'sale' ? 'demand' : sonSubSaved.value),   // 매각분석은 앱에서 뺐다(2026-12-13 사용자) — 예전에 고른 기기도 매매수요로
   set: (v) => { sonSubSaved.value = v; try { localStorage.setItem(SON_SUB_KEY, v); } catch { /* 그만 */ } },
 });
-const sonSubTabs = computed(() => ([['demand', '매매수요'], ['price', '실거래분석'], ...(isOperator.value ? [['sale', '매각분석']] : [])] as Array<[SonSub, string]>));
+const sonSubTabs = computed(() => ([['demand', '매매수요'], ['price', '실거래분석']] as Array<[SonSub, string]>));   // 매각분석 탭은 앱에서 뺐다(2026-12-13 사용자 '매각 분석 삭제. 앱에')
 
 type TabKey = 'basic' | 'rights' | 'profit' | 'verify' | 'survey' | 'field';
 const TAB_KEYS: TabKey[] = ['basic', 'rights', 'profit', 'verify', 'survey', 'field'];
@@ -4014,10 +3988,17 @@ const dmTipData = computed<Record<string, { arrow: string; rows: Array<[string, 
   deal: { arrow: '12%', rows: [
     ['출처', '국토부 실거래가 API · 자동 입력'],
     ['갱신', `24시간 후 업데이트${deal12mUpdatedAt.value ? ` (${deal12mUpdatedAt.value})` : ''}`],
-    ['범위', `${surveyAreaLabel.value} · ${publicTradeTypeLabel.value} · 최근 12개월`],
-    ['계산', `정상 ${(deal12mAuto.value - deal12mDirect.value).toLocaleString('ko-KR')}건 + 직거래 ${deal12mDirect.value.toLocaleString('ko-KR')}건 = ${deal12mAuto.value.toLocaleString('ko-KR')}건`],
-    ['제외', `계약해제 ${deal12mCancelled.value.toLocaleString('ko-KR')}건 (없던 거래)`],
-    ['표시', '1년 거래량 | 월평균 거래량'],
+    ...(dmPer.value ? [
+      ['범위', `${surveyAreaLabel.value} · ${publicTradeTypeLabel.value} · 최근 ${dmPerLabel.value === '연' ? '1년' : dmPerLabel.value}(웹 손품조사 기간)`],
+      ['계산', `정상 ${(dmPer.value.total - dmPer.value.direct).toLocaleString('ko-KR')}건 + 직거래 ${dmPer.value.direct.toLocaleString('ko-KR')}건 = ${dmPer.value.total.toLocaleString('ko-KR')}건`],
+      ['제외', `계약해제 ${dmPer.value.cancelled.toLocaleString('ko-KR')}건 (없던 거래)`],
+      ['표시', `${dmPerLabel.value === '연' ? '1년' : dmPerLabel.value} 거래량 | 월평균 거래량`],
+    ] as Array<[string, string]> : [
+      ['범위', `${surveyAreaLabel.value} · ${publicTradeTypeLabel.value} · 최근 12개월`],
+      ['계산', `정상 ${(deal12mAuto.value - deal12mDirect.value).toLocaleString('ko-KR')}건 + 직거래 ${deal12mDirect.value.toLocaleString('ko-KR')}건 = ${deal12mAuto.value.toLocaleString('ko-KR')}건`],
+      ['제외', `계약해제 ${deal12mCancelled.value.toLocaleString('ko-KR')}건 (없던 거래)`],
+      ['표시', '1년 거래량 | 월평균 거래량'],
+    ] as Array<[string, string]>),
   ] },
   units: { arrow: '37%', rows: [
     ['출처', '건축HUB(건축물대장) · 자동 입력'],
@@ -4032,7 +4013,7 @@ const dmTipData = computed<Record<string, { arrow: string; rows: Array<[string, 
     ['찾기!', `${surveyAreaLabel.value} 매물 수`],
   ] },
   monthly: { arrow: '87%', rows: [
-    ['공식', '12개월 거래량 ÷ 12'],
+    ['공식', dmPer.value && dmPer.value.months !== 12 ? `${dmPerLabel.value} 거래량 ÷ ${dmPer.value.months}` : '12개월 거래량 ÷ 12'],
     ['의미', '1년 거래량을 나눈 한 달 평균 거래 건수'],
   ] },
   turn: { arrow: '62%', rows: demandTip('turnover', dmTipWhat.value, isApartment.value) },
@@ -4064,12 +4045,20 @@ const dmTipData = computed<Record<string, { arrow: string; rows: Array<[string, 
   absorb: { arrow: '62%', rows: demandTip('absorb', dmTipWhat.value, isApartment.value) },
 }));
 /** 12개월 거래량 · 총 세대수 — 국토부 실거래 · 건축물대장 자동값만 쓴다(손 입력 없음) */
+/** 앱 손품조사 — 웹 손품조사 수급과 같은 기간(저장 필터 기간) · 같은 자료(시군구 거래 줄 → 이 동, 정상 + 직거래)로 센 거래량(2026-12-13 사용자 '회전율 웹이랑 맞춰').
+ *  받기 전 · 웹이 아니면 null → 예전 12개월 값 */
+const dmPer = ref<{ months: number; total: number; direct: number; cancelled: number } | null>(null);
 const deal12mValue = computed(() => deal12mAuto.value); // 국토부 실거래 자동값만(손 입력은 받지 않는다)
 const dmUnits = computed(() => unitsAuto.value); // 건축물대장 자동값만(손 입력은 받지 않는다)
 const dmListings = computed(() => dmNum('fs.dm.listings'));  // 총 매물수 (네이버, 직접 입력)
-const dmMonthly = computed(() => deal12mValue.value / 12);   // 월평균 거래량
-// 연간 회전율 = 12개월 거래량 ÷ 총세대수 × 100
-const dmTurnover = computed(() => (dmUnits.value > 0 ? (deal12mValue.value / dmUnits.value) * 100 : 0));
+/** 1년치로 바꾼 거래량 — 기간이 2년이면 ÷ 2(웹 수급분석과 같은 셈) */
+const dmYearly = computed(() => (dmPer.value ? dmPer.value.total / (dmPer.value.months / 12) : deal12mValue.value));
+const dmMonthly = computed(() => (dmPer.value ? dmPer.value.total / dmPer.value.months : deal12mValue.value / 12));   // 월평균 거래량
+/** ③ 거래량 칸 앞 글 — 1년이면 '연', 아니면 '2년' · '6개월' */
+const dmPerLabel = computed(() => { const m = dmPer.value?.months ?? 12; return m === 12 ? '연' : m % 12 === 0 ? `${m / 12}년` : `${m}개월`; });
+const dmPerTotal = computed(() => dmPer.value?.total ?? deal12mValue.value);
+// 연간 회전율 = 1년치 거래량 ÷ 총세대수 × 100
+const dmTurnover = computed(() => (dmUnits.value > 0 ? (dmYearly.value / dmUnits.value) * 100 : 0));
 /** 결론 — 웹 수급분석과 같은 함수(매물율 × 회전율). dmBurden · dmAbsorb 는 아래에서 정의되어 계산할 때 읽는다 */
 const dmOpinion = computed(() => demandOpinionOf(dmAbsorb.value, dmTurnover.value, dmListings.value > 0 && dmUnits.value > 0, isApartment.value, dmBurden.value));
 // 매물율 = 총매물수 ÷ 총세대수 × 100 (내놓은 물건이 동네에서 차지하는 비중)
@@ -4080,7 +4069,7 @@ const dmBurden = computed(() => (dmUnits.value > 0 ? (dmListings.value / dmUnits
 const dmClearMonths = computed(() => (dmMonthly.value > 0 ? dmListings.value / dmMonthly.value : 0));
 // 연간 매물 소화율 = 12개월 거래량 ÷ 총 매물수 × 100
 // (엑셀은 월 기준이었다. 한 해에 매물이 몇 번 소화되는지가 더 읽기 쉬워 연간으로 바꿨다)
-const dmAbsorb = computed(() => (dmListings.value > 0 ? (deal12mValue.value / dmListings.value) * 100 : 0));
+const dmAbsorb = computed(() => (dmListings.value > 0 ? (dmYearly.value / dmListings.value) * 100 : 0));
 
 /* 수요지표 등급(A~C · 적합/부적합)은 앱에서도 뺐다(2026-11-12 사용자) — 웹처럼 값만 */
 /* 종합등급(네 등급 평균)은 화면에서 뺐다 — 웹(2026-11-02) · 앱(2026-11-09) */
@@ -7132,6 +7121,20 @@ watch(() => { const e = appEng?.value; return e && auction.value ? `${auction.va
   if (cmpScopeMonths.value !== want || cmpMonths.value !== want) { cmpQMonths.value = want; cmpQueryRun(); }
 }, { immediate: true });
 /** 내 빌라 입지순위 — 입지비교 종합 순위(웹 손품조사 ① 입지와 같은 셈). 계산 중이면 busy */
+// ③ 거래량 — 웹 손품조사 수급과 같은 기간 · 같은 거래 줄(시군구 거래를 받아 이 동만, 계약해제 뺌)
+let dmPerRun = 0;
+watch(() => (appEng?.value && auction.value?.address ? `${auction.value.id}|${Math.min(24, Number(appEng.value.viewMonths) || 12)}|${appEng.value.kindF === '전세' ? 'jeonse' : 'sale'}|${priceKind.value}` : ''), async (k) => {
+  const run = ++dmPerRun; if (!k) { dmPer.value = null; return; }
+  const [, mo, dk] = k.split('|'); const months = Number(mo);
+  const region = await resolveRegionFromAddress(auction.value!.address).catch(() => null);
+  if (run !== dmPerRun || !region?.dong) return;
+  const res = await fetchDongTradeDetails({ lawdCd5: region.lawdCd5, propertyType: priceKind.value, months, dealKind: dk as 'sale' | 'jeonse' }).catch(() => null);
+  if (run !== dmPerRun || !res || res.error) return;
+  const w = tradeWindowOf(Date.now(), months); const sq = (v: string) => String(v ?? '').replace(/\s+/g, '');
+  const mine = res.rows.filter((x) => sq(x.umdNm) === sq(region.dong) && (!x.dealTime || (x.dealTime >= w.start.getTime() && x.dealTime <= w.end.getTime())));
+  const ok = mine.filter((x) => x.kind !== '계약해제');
+  dmPer.value = { months, total: ok.length, direct: ok.filter((x) => x.kind === '직거래').length, cancelled: mine.length - ok.length };
+}, { immediate: true });
 const appLocRank = computed(() => {
   const m = cmpRankOf.value; const r = m.get('mine') ?? 0;
   const busy = !supLoaded.value || cmpHold.value || cmpQBusy.value;
@@ -10116,7 +10119,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                   </div>
                   <div class="cell-body">
                     <!-- 12개월 거래량은 국토부 실거래 자동값만 — 손으로 적지 않는다(고치기 중에도 글로만) -->
-                    <strong class="hi-blue adp-dm-two"><em class="adp-dm-pre">연</em><span class="num">{{ dmIntText(deal12mValue) }}</span><em class="adp-dm-bar">|</em><em class="adp-dm-pre">월</em><span class="num">{{ dmOneText(dmMonthly) }}</span></strong>
+                    <strong class="hi-blue adp-dm-two"><em class="adp-dm-pre">{{ dmPerLabel }}</em><span class="num">{{ dmIntText(dmPerTotal) }}</span><em class="adp-dm-bar">|</em><em class="adp-dm-pre">월</em><span class="num">{{ dmOneText(dmMonthly) }}</span></strong>
                   </div>
                 </div>
                 <div :class="['cell split', { lit: dmLit('units') }]" @mouseenter="dmLitEnter('units')" @mouseleave="dmLitLeave()" @click="dmLitTap('units')">
@@ -10752,7 +10755,8 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
             <div :id="appPrice ? 'appUnitSlot' : undefined" :class="{ 'app-unit': appPrice }">
             <!-- 선정물건 호실 예상가 — 시세분석 탭(#sonUnitSlot)으로 옮겨 그린다(2026-11-11 사용자 시안). 기준가 = 시세분석 예상가, × (1 + 개별성 보정) + 수리 금액 -->
             <!-- 앱 — 이 자리(시세분석 카드 안 #appUnitSlot)에 그대로 그린다, 웹과 같은 내용 · 같은 계산(2026-11-13 사용자). 웹은 시세분석 탭(#sonUnitSlot)으로 옮긴다 -->
-            <Teleport v-if="(webEmbed && sonpumMode) || appPrice" defer to="#sonUnitSlot" :disabled="appPrice">
+            <!-- 앱은 뺐다 — 보정 · 빌라/호실 개별성 · 선정물건 예상 매매가(2026-12-13 사용자 '실거래분석에서 보정 빼') -->
+            <Teleport v-if="webEmbed && sonpumMode" defer to="#sonUnitSlot">
             <section class="adp-dm-block boxed cmp-box o-unit">
               <div class="cmp-est-h unit-h"><span class="unit-tag">보정</span><h3>선정물건 호실 예상가<span v-if="cmpMineRow" class="cmp-scope-chip">{{ cmpArea(cmpMineRow.supply, cmpMineRow.area) }}</span></h3><small class="cmp-q">{{ isApartment ? '같은 단지 안에서 내 호실의 가치는?' : '비슷한 빌라들 사이에서 내 호실의 가치는?' }}</small></div>
               <div :class="['cmp-bases', { one: !cmpBase.med }]" role="radiogroup" aria-label="예상가 기준"><button type="button" role="radio" :aria-checked="unitBasePick === 'avg'" :class="['cmp-base', { on: unitBasePick === 'avg' }]" @click="pickUnitBase('avg')"><span class="k">{{ cmpBase.label }}</span><span class="v">{{ cmpEok(cmpBase.value) }}</span><small v-if="cmpBase.note">{{ cmpBase.note }}</small><small v-if="cmpBase.formula" class="cmp-base-f">{{ cmpBase.formula }}</small></button>
@@ -11192,40 +11196,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
         </section>
         </Teleport>
         <!-- 앱 매각분석 — 운영자만(웹 손품조사 › 매각분석 탭처럼 '운영' 칩, 2026-11-13 사용자). 시세분석 카드 아래 같은 꼴 · 같은 접기 -->
-        <section v-if="appPrice && isOperator" v-show="sonSub === 'sale'" class="adp-card son-under">
-          <!-- 탭으로 여는 카드라 접기는 뺐다 — 접힌 채로 남아 탭을 눌러도 안이 비어 보였다(2026-11-13 사용자) -->
-          <header :class="['adp-card-head', 'adp-survey-head', 'sale-title', { one: appPrice }]">
-            <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 13-7.5 7.5a2.1 2.1 0 0 1-3-3L11 10" /><path d="m16 16 6-6" /><path d="m8 8 6-6" /><path d="m9 7 8 8" /><path d="m21 11-8-8" /></svg>매각분석<span v-if="!appPrice" class="adp-op-chip">운영</span><span v-if="saleSnap && saleHeadParts.region" class="sale-region">{{ saleHeadParts.region }}</span></h2><span v-if="saleSnap" class="sale-at">웹 기준 {{ saleSnapAt }}</span>
-          </header>
-          <div class="adp-mkt-body">
-            <!-- 웹 손품조사 › 매각분석을 열면 웹이 물건에 남긴 결과(saleSnap)를 그대로 보여 준다 — 앱엔 계산이 없다(2026-11-13 사용자) -->
-            <template v-if="saleSnap">
-              <p class="sale-head"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z" /></svg><span class="sale-head-t" :title="saleHeadParts.rest">{{ saleHeadParts.rest }}</span></p>
-              <div class="sale-bids">
-                <div class="sale-my"><span>경매물건 감정가</span><b>{{ saleSnap.my > 0 ? `${saleSnap.my.toLocaleString('ko-KR')}원` : '-' }}</b></div>
-                <div v-for="b in saleBids" :key="b.k" class="sale-bid"><span class="k">{{ b.k }}</span><b class="v">{{ b.v }}</b><small>{{ b.note }}</small></div>
-              </div>
-              <div class="sale-metrics">
-                <div v-for="m in saleMetrics" :key="m[0]" :class="['m', { key: m[2] }]"><span>{{ m[0] }}</span><b>{{ m[1] }}</b></div>
-              </div>
-              <p class="sale-list-h"><span class="pa-tag-like">근거</span><b>인근 유사 매각사례</b><small>{{ saleSnap.rows.length.toLocaleString('ko-KR') }}건<template v-if="saleSnap.n > saleSnap.rows.length"> · 전체 {{ saleSnap.n.toLocaleString('ko-KR') }}건 중</template></small></p>
-              <div class="sale-tbl"><table>
-                <colgroup><col style="width: 34%"><col style="width: 25%"><col style="width: 15%"><col style="width: 26%"></colgroup>
-                <thead><tr><th>주소</th><th>매각가</th><th>매각가율</th><th>매각일</th></tr></thead>
-                <tbody>
-                  <tr v-for="(r, i) in saleSnap.rows" :key="`${r.caseNo}-${i}`">
-                    <td class="l"><span class="a">{{ r.addr || r.full }}</span><small>{{ r.caseNo }}</small></td>
-                    <td class="n">{{ saleWon(r.sold) }}</td>
-                    <td :class="['n', r.rate >= 1 ? 'hi' : r.rate > 0 && r.rate < 0.75 ? 'lo' : '']">{{ r.rate > 0 ? `${(r.rate * 100).toFixed(1)}%` : '-' }}</td>
-                    <td class="n">{{ r.date ? r.date.replace(/\D/g, '').slice(2, 8) : '-' }}</td>
-                  </tr>
-                  <tr v-if="!saleSnap.rows.length"><td colspan="4" class="empty">조건에 맞는 매각물건이 없습니다.</td></tr>
-                </tbody>
-              </table></div>
-            </template>
-            <p v-else class="adp-sub-note">웹 손품조사 › 매각분석에서 이 물건을 한 번 열면 그 결과가 여기에 나옵니다.</p>
-          </div>
-        </section>
+        <!-- 앱 매각분석 탭은 뺐다(2026-12-13 사용자 '매각 분석 삭제. 앱에') — 웹 매각분석은 그대로 -->
         <!-- 손품결론 카드는 뺐다(2026-11-02) — 실거래가 예상은 손품조사 › 가격분석, 인근 매각사례는 물건정보 탭 -->
         <!-- 손품분석(웹) — 임장 결과로 수익분석 다시 보기는 시세 아래에 그대로 -->
         <!-- 임장을 다녀온 뒤 할 일 — 임장 결과로 수익분석을 다시 본다(손품 → 대략 수익 → 임장 → 수익 확정, 2026-11-03). 웹은 임장조사 탭 아래 제 단추를 쓴다 -->
