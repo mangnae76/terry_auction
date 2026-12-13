@@ -2358,7 +2358,15 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 .app-detail.tab-rights .adp-rdoc-survey :is(input.adp-rdoc-input, .adp-date-btn, .adp-date-btn span, .adp-agency-trigger .txt, .adp-rdoc-label, .adp-rdoc-task) { font-size: 14px !important; }
 .app-detail.tab-rights .adp-rdoc-multi .adp-agency-options { min-width: 100%; width: max-content; }   /* 고르는 목록 — 칸이 좁아도 '전입 등재 O' 가 두 줄로 꺾이지 않게(2026-12-13) */
 /* 직접확인 줄 — 여럿 고르는 칸(점유관계 · 전입 등재)은 고른 것이 많으면 칸 안에서 줄을 바꿔 다 보이게(2026-12-13 사용자 '최소 2~3개'). 줄 맞춤은 위 칸 기준(첫 줄 글이 옆 칸 글과 한 높이) */
-.app-detail.tab-rights .adp-rdoc-survey { align-items: start !important; gap: 6px !important; }
+.app-detail.tab-rights .adp-rdoc-survey { align-items: start !important; gap: 4px !important; }
+/* 현황조사 · 세대열람 두 줄(이름표 있는 줄) — 글자 12, 안쪽 여백 줄여 점유관계 셋 · 전입 등재 둘이 한 줄에(2026-12-13 사용자 고름) */
+.app-detail.tab-rights .adp-rdoc-survey:has(> .adp-rdoc-label) :is(input.adp-rdoc-input, .adp-date-btn, .adp-date-btn span, .adp-agency-trigger .txt, .adp-rdoc-label) { font-size: 12px !important; }
+.app-detail.tab-rights .adp-rdoc-survey:has(> .adp-rdoc-label) .adp-rdoc-multi .adp-agency-trigger { padding-left: 6px !important; padding-right: 5px !important; gap: 2px !important; }
+.app-detail.tab-rights .adp-rdoc-survey:has(> .adp-rdoc-label) input.adp-rdoc-input { padding: 0 5px !important; }
+.app-detail.tab-rights .adp-rdoc-survey:has(> .adp-rdoc-label) .adp-date-btn { padding: 0 4px 0 6px !important; }
+html body .app-detail.tab-rights td.adp-rdoc-note-cell:has(.adp-rdoc-label) { padding-right: 0 !important; }   /* 왼쪽 시작은 아래 줄 글과 같게 두고 오른쪽 안쪽만 쓴다 */
+.app-detail.tab-rights .adp-rdoc-survey:has(> .adp-rdoc-label) > .adp-rdoc-label { padding-left: 0 !important; padding-right: 0 !important; }
+.app-detail.tab-rights .adp-rdoc-survey:has(> .adp-rdoc-label) input.adp-rdoc-input { width: 100% !important; }
 .app-detail.tab-rights .adp-rdoc-survey > .adp-rdoc-label { height: 34px !important; }
 .app-detail.tab-rights .adp-rdoc-survey .adp-date-btn { padding: 0 6px 0 8px !important; gap: 2px !important; }   /* 날짜 칸 86 — 26-05-11 이 잘리지 않게 안쪽 여백만 줄인다 */
 .app-detail.tab-rights .adp-rdoc-survey .adp-date-btn > span:first-child { overflow: visible !important; text-overflow: clip !important; }

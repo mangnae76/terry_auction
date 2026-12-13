@@ -5680,10 +5680,11 @@ const docLineColumns = (ln: RightsDocLine) => {
   /* 2026-12-13 사용자 — 점유관계(폐문부재 …)는 조금 줄이고 전입 등재(여럿 고르기)를 넓힌다. 두 줄(현황조사 · 세대열람)이 같은 세로 칸에 서게 자리로 정한다 */
   if (webEmbed) {
     return ln.cells.map((c, i) => {
-      if (i === 2) return 'minmax(0, 1fr)';   // 점유관계(폐문부재 …) — 남는 폭 모두(한 줄에 두 개), 넘치면 칸 안에서 줄을 바꾼다(2026-12-13 사용자 '최소 2~3개'). 세대열람은 같은 자리 빈 칸
-      if (c.kind === 'label') return '38px';
-      if (c.kind === 'date') return '86px';
-      return c.kind === 'multi' ? '112px' : '64px';   // 전입 등재 — '전입 등재 O' 한 줄, 둘이면 두 줄 · 세대주는 이름 석 자
+      // 2026-12-13 사용자 — 점유관계는 셋(폐문부재, 세대열람 O, 임차인점유) · 전입 등재는 둘(전입 등재 O, 동거인O)이 한 줄에 잘리지 않게. 이 줄 글자 12(사용자 고름)
+      if (i === 2) return 'minmax(0, 1.48fr)';   // 점유관계 — 세대열람은 같은 자리 빈 칸
+      if (c.kind === 'label') return '37px';
+      if (c.kind === 'date') return '70px';
+      return c.kind === 'multi' ? 'minmax(0, 1fr)' : '50px';   // 전입 등재 · 세대주(이름 석 자)
     }).join(' ');
   }
   return ln.cells[0]?.kind === 'label' ? '30px 84px 1fr 1fr' : `repeat(${ln.cells.length}, minmax(0, 1fr))`;
