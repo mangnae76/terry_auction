@@ -4,6 +4,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { loadRouteShare, type RouteShare } from '../services/routeShare';
 import { createMapView, type MapView } from '../services/mapView';
+import BrandLogo from '../components/BrandLogo.vue';
 
 const route = useRoute();
 const data = ref<RouteShare | null>(null);
@@ -20,7 +21,7 @@ const drawMap = async () => {
   const d = data.value; if (!d || !mapEl.value) return;
   const pts = d.stops.filter((s) => s.lat && s.lng);
   if (!pts.length) return;
-  mv = await createMapView(mapEl.value, { center: { lat: pts[0].lat, lng: pts[0].lng }, zoom: 12 });
+  mv = await createMapView(mapEl.value, { center: { lat: pts[0].lat, lng: pts[0].lng }, zoom: 12, zoomControl: false });   // 지도 단추는 모두 뺐다(2026-12-13 사용자) — 손가락 · 휠로만 옮기고 확대
   mv.line(pts.map((s) => ({ lat: s.lat, lng: s.lng })), { color: '#2b6df3', weight: 4, opacity: 0.8 });
   d.stops.forEach((s, i) => {
     if (!s.lat || !s.lng) return;
@@ -49,7 +50,7 @@ onBeforeUnmount(() => { mv = null; });
 <template>
   <main class="rs">
     <header class="rs-h">
-      <b class="logo">MYTURN</b>
+      <BrandLogo :size="30" tone="white" />
       <span class="t">임장경로 공유</span>
     </header>
     <p v-if="loading" class="rs-msg">불러오는 중…</p>
@@ -74,8 +75,7 @@ onBeforeUnmount(() => { mv = null; });
 
 <style scoped>
 .rs { min-height: 100vh; background: #f4f6fb; font-family: 'Noto Sans KR', system-ui, sans-serif; color: #111827; padding-bottom: 32px; }
-.rs-h { display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: #1f2a44; color: #fff; }
-.rs-h .logo { font-weight: 900; letter-spacing: .5px; color: #50c3fc; }
+.rs-h { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: linear-gradient(180deg, #1f3a72 0%, #15295b 100%); color: #fff; }   /* 앱 머리와 같은 남색 · 브랜드 로고(흰 판) */
 .rs-h .t { font-weight: 700; }
 .rs-msg { padding: 40px 16px; text-align: center; color: #6b7280; }
 .rs-sum { position: relative; max-width: 720px; margin: 14px auto 10px; padding: 0 16px; }
