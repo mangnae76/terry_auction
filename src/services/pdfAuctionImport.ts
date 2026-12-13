@@ -6,6 +6,7 @@ import { pickCurrentRound } from '../utils/auctionSchedule';
 import { apiPath } from './apiBase';
 import { applyAuction1, isAuction1Pdf } from './pdfAuction1';
 import { applyCourtSite, isCourtSitePdf } from './pdfCourtSite';
+import { COURT_DEPT, COURT_HEAD, courtFullName, courtInText, courtZone } from './courtName';
 
 GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -1504,9 +1505,9 @@ const parseAuctionPdfTextBase = (
 
   // 관할법원 — 이름 / 담당 경매계 / 전화번호
   const court = (() => {
-    const m = /([가-힣]+지방법원(?:\s*[가-힣]+지원)?)\s*(?:경매\s*)?(\d+)\s*계/.exec(text);
-    const name = m?.[1]?.replace(/\s+/g, ' ').trim()
-      ?? firstMatch(text, [/([가-힣]+지방법원(?:\s*[가-힣]+지원)?)/]);
+    // 머리 줄 '인천지방법원 2계 (032-…)' · '부천지원 3계 (032-…)' — 지원만 적힌 머리도 읽는다(2026-12-13 부천 물건이 관련사건 표의 서울남부 · 대전으로 들어갔다)
+    const m = COURT_HEAD.exec(text) ?? COURT_DEPT.exec(courtZone(text));
+    const name = m ? courtFullName(m[1]) : courtInText(courtZone(text));
     const dept = m ? `경매${m[2]}계` : '';
     const normalize = (raw: string) =>
       raw.replace(/\(/g, '').replace(/\)/g, '-').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/-$/, '');

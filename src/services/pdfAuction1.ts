@@ -8,6 +8,7 @@
 // 기본 규칙 결과(base)에서 옥션원에서 읽은 값으로 바꾸거나 빈칸을 채운다.
 import type { AuctionHistoryRow, NearBidRow } from '../types/auction';
 import type { ParsedPdfAuction } from './pdfAuctionImport';
+import { COURT_NAME, courtFullName } from './courtName';
 
 /** 옥션원 인쇄본인가 */
 export const isAuction1Pdf = (text: string): boolean => /옥션원|auction1\.co\.kr/.test(text);
@@ -156,7 +157,7 @@ export const applyAuction1 = (text: string, base: ParsedPdfAuction): ParsedPdfAu
 
   // 머리 줄 — '인천지방법원 본원 19계(032-860-1619) / 매각기일 : 2026.11.19(木) (10:00)'
   const head = lines.find((l) => /계\s*\(\d{2,4}-\d{3,4}-\d{4}\)/.test(l)) ?? '';
-  set('courtName', pick(head, /^(\S+법원)/));
+  set('courtName', courtFullName(new RegExp(`^(${COURT_NAME})`).exec(head)?.[1]));   // '인천지방법원 본원 19계' → 인천지방법원, '인천지방법원 부천지원 3계' · '부천지원 3계' → 인천지방법원 부천지원
   const dept = pick(head, /(\d+)계\s*\(/);
   set('courtDept', dept ? `경매${dept}계` : '');
   set('courtPhone', pick(head, /계\s*\((\d{2,4}-\d{3,4}-\d{4})\)/));
