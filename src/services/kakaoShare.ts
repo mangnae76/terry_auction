@@ -44,3 +44,22 @@ export const shareKakaoText = async (lines: string[], url = location.origin, but
     return false;
   }
 };
+
+/** 카드 꼴 카카오톡 공유 — 마이턴옥션 로고 그림 + 제목 · 설명 + 단추(2026-12-13 사용자 '마이턴옥션 로고'). 됐으면 true.
+ *  메시지 맨 아래 앱 이름 줄은 카카오 개발자 사이트의 '앱 이름'이 붙는다(코드로 못 바꾼다) */
+export const shareKakaoCard = async (o: { title: string; desc: string; url: string; button: string }): Promise<boolean> => {
+  try {
+    const K = await loadKakao();
+    if (!K) return false;
+    if (!K.isInitialized()) K.init(KEY);
+    const link = { webUrl: o.url, mobileWebUrl: o.url };
+    K.Share.sendDefault({
+      objectType: 'feed',
+      content: { title: o.title.slice(0, 100), description: o.desc.slice(0, 180), imageUrl: 'https://terryauction-6b374.web.app/share/myturn-card.png', imageWidth: 800, imageHeight: 400, link },
+      buttons: [{ title: o.button, link }],
+    });
+    return true;
+  } catch {
+    return false;
+  }
+};

@@ -17,7 +17,7 @@ import { useAuctionStore } from '../stores/auctionStore';
 import { type AuctionDetail } from '../types/auction';
 import { stageLabelOf, stageToneOf } from '../utils/stageLabel';
 import { weekdayLabel } from '../stores/scheduleStore';
-import { shareKakaoText } from '../services/kakaoShare';
+import { shareKakaoCard, shareKakaoText } from '../services/kakaoShare';
 import { createRouteShare, routeShareUrl } from '../services/routeShare';
 import { useAuthStore } from '../stores/authStore';
 import { loadUserPrefs, saveUserPrefs } from '../services/userPrefsRepository';
@@ -876,6 +876,8 @@ const shareRoute = async () => {
   try { await navigator.clipboard.writeText(full); } catch { /* 복사는 덤 */ }
   // 링크가 있으면 맨 위 두 줄이 '임장경로 N곳 · 순번 그대로 보기' + 주소 — 카톡에서 글이 아니라 링크로 보이게(2026-12-13 사용자)
   const kLines = link ? [`임장경로 ${n}곳 · 순번 그대로 보기`, link, '', ...lines] : text.split('\n');
+  // 링크가 있으면 카드 꼴(마이턴옥션 로고 · 제목 · 첫 곳들 · '순번 그대로 보기' 단추), 없으면 글
+  if (link && await shareKakaoCard({ title: `마이턴옥션 · 임장경로 ${n}곳`, desc: lines.slice(0, 4).join('\n') + (lines.length > 4 ? ` … 외 ${lines.length - 4}곳` : ''), url: link, button: '순번 그대로 보기' })) return;
   if (await shareKakaoText(kLines, link || undefined, link ? '순번 그대로 보기' : undefined)) return;
   const nav = navigator as Navigator & { share?: (d: { title?: string; text?: string; url?: string }) => Promise<void> };
   if (typeof nav.share === 'function') {
