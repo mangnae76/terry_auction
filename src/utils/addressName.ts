@@ -84,6 +84,16 @@ export const addressNameParts = (
   return { before: full.slice(0, at), name: nm, after: full.slice(at + nm.length) };
 };
 
+/** 동 표시 규칙(2026-12-13 사용자 '알파벳으로 A동, B동. 규칙이야') — 법원 주소의 '에이동' · '비동'을 'A동' · 'B동'으로.
+ *  지번(숫자) 뒤에 따로 선 낱말만 바꾼다 — 지명 '이동' · '지동' · '시동'과 헷갈리는 이 · 지 · 시는 바꾸지 않는다 */
+const LETTER_DONG: Record<string, string> = { 에이치: 'H', 에이: 'A', 에프: 'F', 비: 'B', 씨: 'C', 디: 'D' };
+export const letterDongText = (address: string): string => {
+  const s = String(address ?? '');
+  const firstNum = s.search(/\d/);
+  if (firstNum < 0) return s;
+  return s.replace(/(^|\s)(에이치|에이|에프|비|씨|디)동(?=\s|$|,|\d)/g, (m, sp: string, k: string, at: number) => (at > firstNum ? `${sp}${LETTER_DONG[k]}동` : m));
+};
+
 /** 보여 줄 주소를 네 토막으로 — 건물명과 호수만 파랗게 칠하려고.
  *  '어느 집인지'를 가리키는 두 토막이라 지번과 섞이면 눈이 한 번 더 간다.
  *  tweak 은 토막을 내기 전에 주소를 손보는 자리다 (물건상세는 '4층403호'의 층을 뗀다).
@@ -93,7 +103,7 @@ export const addressParts = (
   name?: string | null,
   tweak: (part: string) => string = (part) => part,
 ): { before: string; name: string; mid: string; unit: string } => {
-  const split = addressNameParts(address, name);
+  const split = addressNameParts(letterDongText(address), name);   // '에이동' → 'A동'(동 표시 규칙)
   const tail = tweak(split.after);
   // 끝에 붙은 호수만 떼어 낸다 — '403호' · '제비0101호' · 'B01호'.
   // '4층403호' 처럼 층이 붙어 와도 층은 두고 호수만 가른다.

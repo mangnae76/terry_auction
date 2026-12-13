@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { addressParts, buildingNameOf } from './addressName';
+import { addressParts, buildingNameOf, letterDongText } from './addressName';
 
 describe('주소 안 건물명 (BUG-0011)', () => {
   it('지번 뒤 건물명을 찾는다', () => {
@@ -14,5 +14,16 @@ describe('주소 안 건물명 (BUG-0011)', () => {
     const p = addressParts('인천광역시 서구 검암동 678-8 프리스틴 106동 4층402호');
     expect(p.name).toBe('프리스틴');
     expect(`${p.mid}${p.unit}`).toContain('402호');
+  });
+});
+
+describe('letterDongText', () => {
+  it('지번 뒤 한글로 읽은 영문 동을 알파벳으로', () => {
+    expect(letterDongText('인천광역시 서해구 검암동 528-1 아이원파크 에이동 2층202호')).toBe('인천광역시 서해구 검암동 528-1 아이원파크 A동 2층202호');
+    expect(letterDongText('인천 서구 가정동 1-2 무지개 비동 301호')).toBe('인천 서구 가정동 1-2 무지개 B동 301호');
+  });
+  it('지명 동 · 지번 앞은 그대로', () => {
+    expect(letterDongText('경기 안산시 상록구 이동 123-4 행복빌 2층201호')).toBe('경기 안산시 상록구 이동 123-4 행복빌 2층201호');
+    expect(letterDongText('인천 서구 검암동 665-7 라움-2 201호')).toBe('인천 서구 검암동 665-7 라움-2 201호');
   });
 });
