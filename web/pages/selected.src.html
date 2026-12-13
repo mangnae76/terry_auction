@@ -9036,12 +9036,11 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         ...(isApt ? [['공동주택가격', pubText], ['체납조사(본건)', esc(arr.surveyDate || '-')], ['체납금액', esc(arr.amount || '-')],
           ['관리소번호', mgr ? `<a class="it-tel" href="tel:${esc(mgr.replace(/[^\d+]/g, ''))}">${TEL_ICO}${esc(mgr)}</a>` : '-']] : []),
       ];
-      /* 기본정보 — 소유자·채무자·채권자·차수 / 감정가 · 회차별 최저가(비율·결과·날짜) · 보증금 */
+      /* 기본정보 — 소유자·채무자·채권자·매각구분(차수는 뺐다 — 아래 회차별 최저가에 있다, 2026-12-13 사용자) / 감정가 · 회차별 최저가(비율·결과·날짜) · 보증금 */
       const fm = (n) => (n > 0 ? Number(n).toLocaleString('ko-KR') : '0');
       const rounds = T.bidRoundsOf(a);
       const baseRows = `<dl class="it-rows">
           ${[['소유자', a.ownerName], ['채무자', a.debtorName], ['채권자', a.creditorName], ['매각구분', (T.saleKindOf ? T.saleKindOf(a) : '').replace('토건일괄매각', '토지건물 일괄매각')]].map(([k, v]) => `<dt>${k}</dt><dd>${esc(v || '-')}</dd>`).join('')}   <!-- 매각구분은 사건 카드에서 여기로(2026-12-10) -->
-          <dt>차수</dt><dd><span class="it-round">${esc(T.currentRoundLabelOf(a))}</span></dd>
         </dl>
         <dl class="it-rows it-rounds">
           <dt>감정가</dt><dd class="amt">${fm(T.bidBaseValueOf(a))}원</dd>
