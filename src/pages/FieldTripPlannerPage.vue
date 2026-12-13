@@ -867,14 +867,16 @@ const shareRoute = async () => {
   }
   // 링크를 못 만들면 왜인지 보이게(2026-12-13 — 윈도우 웹에서 링크 대신 글만 갔다)
   if (!link) showToast(`링크를 만들지 못해 글로 보냅니다 (${why || '이유 모름'})`, 'error');
-  const full = link ? `${text}\n\n순번 그대로 보기 ${link}` : text;
+  const full = link ? `임장경로 ${n}곳 · 순번 그대로 보기\n${link}\n\n${lines.join('\n')}` : text;
   if (isApp) {
     try { await Share.share({ title: '임장경로', text: full, url: link || undefined, dialogTitle: '임장경로 공유' }); } catch { /* 공유 창을 그냥 닫았다 */ }
     return;
   }
   // 웹 — 카카오톡 공유로 바로(윈도우는 기본 공유 창이 MS 쪽이라). 카카오 글은 200자까지라 단추로 링크를 연다. 전체 글은 복사도 해 둔다
   try { await navigator.clipboard.writeText(full); } catch { /* 복사는 덤 */ }
-  if (await shareKakaoText(text.split('\n'), link || undefined, link ? '순번 그대로 보기' : undefined)) return;
+  // 링크가 있으면 맨 위 두 줄이 '임장경로 N곳 · 순번 그대로 보기' + 주소 — 카톡에서 글이 아니라 링크로 보이게(2026-12-13 사용자)
+  const kLines = link ? [`임장경로 ${n}곳 · 순번 그대로 보기`, link, '', ...lines] : text.split('\n');
+  if (await shareKakaoText(kLines, link || undefined, link ? '순번 그대로 보기' : undefined)) return;
   const nav = navigator as Navigator & { share?: (d: { title?: string; text?: string; url?: string }) => Promise<void> };
   if (typeof nav.share === 'function') {
     try { await nav.share({ title: '임장경로', text: full }); return; } catch (e) { if ((e as Error)?.name === 'AbortError') return; }

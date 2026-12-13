@@ -1,6 +1,6 @@
 // 임장경로 링크 공유(2026-12-13 사용자 '순번까지 똑같이 공유') — 공유한 순간의 경로(출발 · 1~N · 도착)를 문서 하나로 남기고 링크(/r/문서번호)를 보낸다.
 // 받는 사람은 로그인 없이 같은 순번으로 본다(읽기만). 30일 뒤에는 열리지 않는다(firestore.rules routeShares).
-import { addDoc, collection, doc, getDoc, Timestamp } from 'firebase/firestore';
+import { collection, doc, getDoc, setDoc, Timestamp } from 'firebase/firestore';
 import { firestore } from './firebase';
 
 export type SharedStop = { kind: 'start' | 'stop' | 'end'; label: string; address: string; lat: number; lng: number };
@@ -16,13 +16,15 @@ export const createRouteShare = async (uid: string, title: string, stops: Shared
     kind: s.kind, label: String(s.label ?? '').slice(0, 120), address: String(s.address ?? '').slice(0, 200),
     lat: Number(s.lat) || 0, lng: Number(s.lng) || 0,
   }));
-  // 저장이 늦으면(8초) 기다리지 않는다 — 공유 단추가 멈춘 것처럼 보이지 않게, 부르는 쪽이 글 공유로 넘어간다
-  const save = addDoc(collection(firestore, 'routeShares'), {
+  // 번호를 먼저 정하고 저장은 뒤에서 — 저장이 늦어도 링크는 바로 보낸다. 3초 안에 '거절'이 오면(권한 등) 그때만 실패로(2026-12-13)
+  const ref = doc(collection(firestore, 'routeShares'));
+  const save = setDoc(ref, {
     uid, title: title.slice(0, 60), stops: clean,
     createdAt: Timestamp.fromMillis(now),
     expiresAt: Timestamp.fromMillis(now + ROUTE_SHARE_DAYS * 86400000),
   });
-  const ref = await Promise.race([save, new Promise<never>((_, no) => { setTimeout(() => no(new Error('timeout')), 8000); })]);
+  save.catch((e) => console.warn('[임장경로 링크] 저장 실패', e));
+  await Promise.race([save, new Promise((ok) => { setTimeout(ok, 3000); })]);
   return ref.id;
 };
 
