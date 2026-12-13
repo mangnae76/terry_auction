@@ -2223,8 +2223,9 @@ const scSetAfterTaxAmount = (sc: ProfitScenario, want: number) => {
 /** 수익분석 상자 접기 — 상자마다 제 단추로 따로 접는다(2026-12-13 사용자 '돈이 나가는 순서 · 개인소득세율 · 계산 공식 등 접기 단추'). 웹 · 앱 같음, 이 기기에 남긴다.
  *  접으면 제목 · 대표 줄(.fk)만 남는다. 처음엔 필요비용 · 돈이 나가는 순서 · 개인소득세율 · 계산 공식을 접어 둔다(12-12 기본 그대로) */
 type ProfBox = 'bid' | 'cost' | 'cash' | 'profit' | 'taxr' | 'formula' | 'auto';
-const PROF_FOLD_KEY = 'ta.web.profitFold3';
-const PROF_FOLD_DEF: Record<ProfBox, boolean> = { bid: false, cost: true, cash: true, profit: false, taxr: true, formula: true, auto: false };
+// 처음엔 돈이 나가는 순서 · 개인소득세율 · 계산 공식 · 자동 적용 항목 모두 접힘(2026-12-13 사용자 '기본을 다 접어놔') — 열쇠를 바꿔 예전에 펼쳐 둔 것도 접힌 채로 시작
+const PROF_FOLD_KEY = 'ta.web.profitFold4';
+const PROF_FOLD_DEF: Record<ProfBox, boolean> = { bid: false, cost: true, cash: true, profit: false, taxr: true, formula: true, auto: true };
 const profFold = ref<Record<ProfBox, boolean>>((() => { try { const v = JSON.parse(localStorage.getItem(PROF_FOLD_KEY) || 'null'); return { ...PROF_FOLD_DEF, ...(v && typeof v === 'object' && !Array.isArray(v) ? v : {}) }; } catch { return { ...PROF_FOLD_DEF }; } })());
 const toggleProfFold = (k: ProfBox) => { const v = { ...profFold.value, [k]: !profFold.value[k] }; profFold.value = v; try { localStorage.setItem(PROF_FOLD_KEY, JSON.stringify(v)); } catch { /* 이 창에서만 */ } };
 /** C 목표 수익 칩 — 안마다 고른 것(5 · 7 · 10 = 매도가의 % · 'x' = 직접 적기) */
@@ -9861,7 +9862,8 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
         </div>
         <!-- 매매수요 — 동단위 수요·공급 (빌라) -->
         <section v-show="!appPrice || sonSub === 'demand'" :class="['adp-card', { 'son-under': appPrice }]">
-          <header class="adp-card-head adp-survey-head" @click="!(webEmbed && sonpumMode) && toggleSection('demand')">
+          <!-- 앱 — '매매수요 조사' 제목 줄 · 접기는 뺐다(위 탭이 '매매수요', 2026-12-13 사용자) -->
+          <header v-if="!appPrice" class="adp-card-head adp-survey-head" @click="!(webEmbed && sonpumMode) && toggleSection('demand')">
             <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V10M9 21V4M15 21v-7M21 21v-11"/></svg>매매수요 조사</h2>
             <!-- 단계 — 제목 옆(세로 길이를 아낀다, 2026-11-11 사용자). 눌러도 카드가 접히지 않게 -->
             <nav v-if="cmpOn" class="cmp-steps" aria-label="매매수요 조사 단계" @click.stop><button v-for="st in CMP_STEPS" :key="st.no" type="button" @click="cmpGo($event, st.sel)"><b>{{ st.no }}</b>{{ st.t }}</button></nav>
@@ -9874,7 +9876,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
           </header>
           <!-- 웹 · 아파트 손품조사(cmpOn) — 보이는 순서: 실사용자 → 전세 칸 줄 → 단지 입지비교 → 입지/개별성 → 지역 수요분석 → 단지 수요분석(2026-11-11).
                테두리 규칙이 앞뒤 형제(+)를 보므로 마크업 순서는 그대로 두고 flex order 로만 바꾼다 -->
-          <div v-if="(webEmbed && sonpumMode) || !isCollapsed('demand')" :class="['adp-dm-body', { 'cmp-order': personaOn }]">
+          <div v-if="(webEmbed && sonpumMode) || appPrice || !isCollapsed('demand')" :class="['adp-dm-body', { 'cmp-order': personaOn }]">
             <!-- 1. 수요분석 — 손품분석에서는 지역분석 수요분석(수요분석 상자 · 동 표)이 대신한다(slot 'son-demand') -->
             <!-- 매매수요 조사 맨 위 — 선정물건 면적 · 룸수 · 세대구성 · 입지조건(웹 · 아파트, 2026-11-11). 룸수를 고르면 아래 단지 입지비교 조건 · 등수가 같이 바뀐다 -->
               <div v-if="personaOn" class="cmp-persona top o-persona">
@@ -11223,14 +11225,16 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
 
         <section class="adp-card">
           <header class="adp-card-head adp-survey-head" @click="toggleSection('survField')">
-            <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V20a1 1 0 0 0 1 1h5"/><circle cx="16.5" cy="16.5" r="3.5"/><path d="m21 21-2-2"/></svg><span class="adp-head-red">현장조사</span></h2>
+            <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V20a1 1 0 0 0 1 1h5"/><circle cx="16.5" cy="16.5" r="3.5"/><path d="m21 21-2-2"/></svg><span class="adp-head-red">{{ webEmbed ? '현장조사' : '탐문' }}</span></h2>
+            <!-- 앱 — 제목은 '탐문', 채움은 접기 왼쪽(안쪽 '탐문' 줄은 뺐다, 2026-12-13 사용자) -->
+            <span v-if="!webEmbed" class="fs-tot fs-tot-head">채움 <b>{{ fsAllCount.f }}</b>/{{ fsAllCount.n }}</span>
             <img :src="chevronDownIcon" :class="['adp-chev', { up: isCollapsed('survField') }]" alt="" />
           </header>
           <div v-if="!isCollapsed('survField')" class="adp-survey-body">
             <!-- 1. 입지확인 · 2. 건물/호실 개별성 확인 — 앱에서도 뺐다(2026-12-12 사용자, 웹은 12-07에 뺐다) -->
 
-            <!-- 3. 탐문 -->
-            <div class="adp-dm-head sec2 fs-head">
+            <!-- 3. 탐문 — 앱은 위 카드 제목이 '탐문'이라 이 줄을 뺐다 -->
+            <div v-if="webEmbed" class="adp-dm-head sec2 fs-head">
               <strong class="adp-dm-title"><svg v-if="webEmbed" class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>탐문 <span v-if="webEmbed" class="adp-note-wrap"><button type="button" class="adp-note-btn" aria-label="설명" @mouseenter="noteEnter('probe', $event)" @mouseleave="noteLeave()" @click.stop="toggleNote('probe', $event)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.6v.6" /></svg></button><span v-if="noteTip === 'probe'" class="adp-note-bubble rows" :style="noteStyle" @click.stop="noteTip = ''"><span v-for="(r, ri) in noteRows('probe')" :key="ri"><b :class="{ act: tipAct(r[0]) }">{{ tipLabel(r[0]) }}</b>{{ r[1] }}</span></span></span></strong>
               <span class="fs-tot">채움 <b>{{ fsAllCount.f }}</b>/{{ fsAllCount.n }}</span>
             </div>
@@ -14525,6 +14529,7 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 .adp-body.is-app .adp-dm-head.sec2.fs-head { border-top: 0; margin-top: 2px; }   /* 앱 — 현장조사 머리 밑 선과 겹쳐 흐린 선이 두 줄이었다(2026-12-13 사용자) */
 .adp-body.is-app .adp-dm-head .fs-tot { margin-left: auto; font-size: 12px; color: #6b7280; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .adp-body.is-app .adp-dm-head .fs-tot b { color: #111827; font-weight: 700; }
+.fs-tot-head { margin: 0 8px 0 auto; font-size: 12px; color: #6b7280; font-variant-numeric: tabular-nums; white-space: nowrap; } .fs-tot-head b { color: #111827; font-weight: 700; }   /* 앱 탐문 카드 머리 — 채움은 접기 단추 왼쪽 */
 .adp-body.is-app .adp-fs-row { grid-template-columns: 104px minmax(0, 1fr) auto; }   /* 이름 칸 88 → 104 — '필로티천장누수'가 단추에 붙었다 */
 /* 앱 ⑤ 현황조사 줄 — 이름 칸 · 고르는 칸 시작을 아래 줄(우편함 …)과 같게(2026-12-13 사용자 '폐문부재 공실만 왼쪽으로 튀어나와') */
 .adp-body.is-app .adp-fs-section .adp-survey-row { grid-template-columns: 104px minmax(0, 1fr) 82px; gap: 5px; }   /* 오른쪽 82 = 아래 줄 체크 칸(.adp-fs-toggles 82) — 고르는 칸 끝도 우편함 칸과 같은 선 */
