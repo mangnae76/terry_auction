@@ -8086,7 +8086,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
           <!-- 산정표 — A안·B안… 생김새가 같아 한 벌만 그리고 값만 갈아 끼운다 -->
           <template v-for="(sc, si) in profitScenarios" :key="sc.label">
           <!-- ===== 웹 입찰가산정(A안) — 위 요약 카드 넷, 아래 입찰정보 · 수익 | 비용 목록, 맨 아래 돈이 나가는 순서. 칸은 늘 열려 있고 손을 멈추면 저장 ===== -->
-          <div v-if="!isCollapsed('profit') && si === selectedPlan" :id="`profit-tbl-${si}`" :class="['bida', { 'app-new': !webEmbed }]">
+          <div v-if="!isCollapsed('profit') && si === selectedPlan" :id="webEmbed ? `profit-tbl-${si}` : undefined" :class="['bida', { 'app-new': !webEmbed }]">
             <!-- 안 고르기 — 있는 안은 고르고, 바로 다음 빈 칸은 눌러서 안을 하나 더 만든다. 초기화 · 삭제는 같은 줄 오른쪽 -->
             <Teleport v-if="webNew" defer to="#adpPlansSlot">
             <div class="bida-plans">
@@ -8159,7 +8159,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                 <div class="bq-foot"><span class="bq-pct">감정가의 <b>{{ formatPct(scBidPct(sc)) }}</b></span><span class="bq-r">{{ auction.metrics.minimumBidValue > 0 && scBid(sc) > 0 ? (scBid(sc) === auction.metrics.minimumBidValue ? '최저가와 같음' : scBid(sc) > auction.metrics.minimumBidValue ? `최저가 +${formatMoney(scBid(sc) - auction.metrics.minimumBidValue)}` : `최저가 −${formatMoney(auction.metrics.minimumBidValue - scBid(sc))} 입찰 불가`) : '' }}</span></div>
               </div>
             </div>
-            <div class="bida-grid">
+            <div v-if="webEmbed" class="bida-grid">
               <div class="bida-col">
                 <section :class="['bida-card', { folded: profFold.bid }]"><button type="button" class="bida-fold" :aria-expanded="!profFold.bid" :aria-label="profFold.bid ? '펼치기' : '접기'" :data-tip="profFold.bid ? '펼치기' : '접기'" @click="toggleProfFold('bid')"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="profFold.bid ? 'm6 9 6 6 6-6' : 'm6 15 6-6 6 6'" /></svg></button>
                   <h3 class="bida-h">입찰정보 <span class="bida-plan">{{ si === confirmedIdx ? '확정안' : sc.label }}</span></h3>   <!-- 보고 있는 안 이름(A안 … · 확정이면 확정안) 파랑(2026-11-17 사용자) -->
@@ -8260,7 +8260,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                 </div>
             </div>
             <!-- 아래 줄 — 자동 적용 항목(두 칸 너비) -->
-            <div class="bida-grid bida-low">
+            <div v-if="webEmbed" class="bida-grid bida-low">
               <!-- 자동 적용 항목 — 지금 계산에 실제로 들어가는 기준만 적는다(보유주택 수 · 규제지역 취득세는 아직 계산에 없다) -->
               <section :class="['bida-auto', 'wide', { folded: profFold.auto }]"><button type="button" class="bida-fold" :aria-expanded="!profFold.auto" :aria-label="profFold.auto ? '펼치기' : '접기'" :data-tip="profFold.auto ? '펼치기' : '접기'" @click="toggleProfFold('auto')"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="profFold.auto ? 'm6 9 6 6 6-6' : 'm6 15 6-6 6 6'" /></svg></button>
                 <h3 class="bida-h">자동 적용 항목</h3>
@@ -8273,6 +8273,261 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                 <p class="todo">보유주택 수 · 규제지역에 따른 취득세, 낙찰가 구간별 인지 · 채권은 준비 중입니다</p>
               </section>
             </div>
+          </div>
+          <!-- 앱 — 위 상자(A − B − C = 입찰가)만 웹 꼴, 입찰정보부터 아래는 클래식 그대로(2026-12-13 사용자 '내비게이션만 바꾸고 밑에는 클래식') -->
+          <table v-if="!isCollapsed('profit') && !webNew && si === selectedPlan" :id="`profit-tbl-${si}`" :class="['adp-table', 'adp-profit-table', 'v2', { alt: si > 0, 'is-dim': si !== selectedPlan }]" @pointerdown="webEmbed && (selectedPlan = si)" @focusin="webEmbed && (selectedPlan = si)">
+            <thead>
+              <tr><th>구분</th><th>상세</th><th class="r">비중 (%)</th><th class="r">금액</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td rowspan="3" class="adp-cat">입찰정보</td>
+                <td>감정가</td>
+                <td class="r"></td>
+                <td class="r">{{ formatMoney(apprValue) }}</td>
+              </tr>
+              <tr>
+                <td>{{ auction.auctionRound ? `${roundLabel(auction.auctionRound)}(최저가)` : '최저가' }}</td>
+                <td class="r">{{ apprValue > 0 ? formatPct((auction.metrics.minimumBidValue / apprValue) * 100) : '' }}</td>
+                <td class="r">{{ formatMoney(auction.metrics.minimumBidValue) }}</td>
+              </tr>
+              <tr>
+                <td>보증금</td>
+                <td class="r blue">10%</td>
+                <td class="r blue">{{ formatMoney(bidDeposit) }}</td>
+              </tr>
+              <tr class="hi">
+                <td rowspan="2" class="adp-cat"></td>
+                <td><strong>입찰가</strong></td>
+                <td class="r">
+                  <span v-if="editingProfit" class="adp-pct-wrap"><input :value="pctShow(`scBidPctsc-${si}`, scBidPct(sc))" inputmode="decimal" class="adp-cell-input sm" @blur="pctDone()" @input="pctType(`scBidPctsc-${si}`, $event); scSetBidByApprPct(sc, ($event.target as HTMLInputElement).value)" /><span class="adp-pct-suf">%</span></span><template v-else>{{ formatPct(scBidPct(sc)) }}</template>
+                </td>
+                <td class="r emph">
+                  <FormattedNumberInput v-if="editingProfit" v-model="sc.bid.myBidValue" class="adp-cell-input" live-group /><template v-else><strong>{{ formatMoney(scBid(sc)) }}</strong></template><small v-if="scBelowMin(sc)" class="adp-bid-low" title="최저가 미만은 무효 입찰입니다">최저가미만</small>
+                </td>
+              </tr>
+              <tr>
+                <td>대출(사업자)</td>
+                <td class="r">
+                  <span v-if="editingProfit" class="adp-pct-wrap"><input :value="pctShow(`scPctOfBidscsccostloanAm-${si}`, scPctOfBid(sc, sc.cost.loanAmount))" inputmode="decimal" class="adp-cell-input sm" @blur="pctDone()" @input="pctType(`scPctOfBidscsccostloanAm-${si}`, $event); scSetAmountByPct(sc, 'loanAmount', ($event.target as HTMLInputElement).value)" /><span class="adp-pct-suf">%</span></span><template v-else>{{ formatPct(scPctOfBid(sc, sc.cost.loanAmount)) }}</template>
+                </td>
+                <td class="r">
+                  <FormattedNumberInput v-if="editingProfit" v-model="sc.cost.loanAmount" class="adp-cell-input" live-group /><template v-else>{{ formatMoney(sc.cost.loanAmount) }}</template>
+                </td>
+              </tr>
+
+              <tr>
+                <td rowspan="10" class="adp-cat">비용</td>
+                <td><span class="adp-cost-no">①</span>취득세</td>
+                <td class="r">
+                  <span v-if="editingProfit" class="adp-pct-wrap"><input :value="pctShow(`scPctOfBidscsccostacquis-${si}`, scAcqPct(sc))" inputmode="decimal" class="adp-cell-input sm" @blur="pctDone()" @input="pctType(`scPctOfBidscsccostacquis-${si}`, $event); scSetAcqPct(sc, ($event.target as HTMLInputElement).value)" /><span class="adp-pct-suf">%</span></span><template v-else>{{ formatPct(scAcqPct(sc)) }}</template>
+                </td>
+                <td class="r">
+                  <FormattedNumberInput v-if="editingProfit" v-model="sc.cost.acquisitionTaxAmount" class="adp-cell-input" live-group @update:model-value="scSyncAcqRate(sc)" /><template v-else>{{ formatMoney(sc.cost.acquisitionTaxAmount) }}</template>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="adp-cost-no">②</span>법무비/채권</td>
+                <td class="r">
+                  <span v-if="editingProfit" class="adp-pct-wrap"><input :value="pctShow(`scPctOfBidscsccostlegalC-${si}`, scLegalPct(sc))" inputmode="decimal" class="adp-cell-input sm" @blur="pctDone()" @input="pctType(`scPctOfBidscsccostlegalC-${si}`, $event); scSetLegalPct(sc, ($event.target as HTMLInputElement).value)" /><span class="adp-pct-suf">%</span></span><template v-else>{{ formatPct(scLegalPct(sc)) }}</template>
+                </td>
+                <td class="r">
+                  <!-- 금액은 입찰가 × % 로 따라온다 — 고치는 것은 왼쪽 % 뿐이다 -->
+                  {{ formatMoney(sc.cost.legalCostAmount) }}
+                </td>
+              </tr>
+              <tr>
+                <td><span class="adp-cost-no">③</span>중도상환</td>
+                <td class="r">
+                  <span v-if="editingProfit" class="adp-pct-wrap"><input :value="pctShow(`scRowPctscRATEROWS0-${si}`, scRowPct(sc, RATE_ROWS[0]))" inputmode="decimal" class="adp-cell-input sm" @blur="pctDone()" @input="pctType(`scRowPctscRATEROWS0-${si}`, $event); scSetRowPct(sc, RATE_ROWS[0], ($event.target as HTMLInputElement).value)" /><span class="adp-pct-suf">%</span></span><template v-else>{{ formatPct(scRowPct(sc, RATE_ROWS[0])) }}</template>
+                </td>
+                <td class="r">
+                  <FormattedNumberInput v-if="editingProfit" v-model="sc.cost.midRepaymentAmount" class="adp-cell-input" live-group @update:model-value="scSyncRowRate(sc, RATE_ROWS[0])" /><template v-else>{{ formatMoney(sc.cost.midRepaymentAmount) }}</template>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="adp-cost-no">④</span>이자(3M)</td>
+                <td class="r">
+                  <span v-if="editingProfit" class="adp-pct-wrap"><input :value="pctShow(`scRowPctscRATEROWS1-${si}`, scRowPct(sc, RATE_ROWS[1]))" inputmode="decimal" class="adp-cell-input sm" @blur="pctDone()" @input="pctType(`scRowPctscRATEROWS1-${si}`, $event); scSetRowPct(sc, RATE_ROWS[1], ($event.target as HTMLInputElement).value)" /><span class="adp-pct-suf">%</span></span><template v-else>{{ formatPct(scRowPct(sc, RATE_ROWS[1])) }}</template>
+                </td>
+                <td class="r">
+                  <FormattedNumberInput v-if="editingProfit" v-model="sc.cost.interestAmount" class="adp-cell-input" live-group @update:model-value="scSyncRowRate(sc, RATE_ROWS[1])" /><template v-else>{{ formatMoney(sc.cost.interestAmount) }}</template>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="adp-cost-no">⑤</span>매도중개료</td>
+                <td class="r">
+                  <span v-if="editingProfit" class="adp-pct-wrap"><input :value="pctShow(`scRowPctscRATEROWS2-${si}`, scRowPct(sc, RATE_ROWS[2]))" inputmode="decimal" class="adp-cell-input sm" @blur="pctDone()" @input="pctType(`scRowPctscRATEROWS2-${si}`, $event); scSetRowPct(sc, RATE_ROWS[2], ($event.target as HTMLInputElement).value)" /><span class="adp-pct-suf">%</span></span><template v-else>{{ formatPct(scRowPct(sc, RATE_ROWS[2])) }}</template>
+                </td>
+                <td class="r">
+                  <!-- 금액은 매도가 × % 로 따라온다 — 고치는 것은 왼쪽 % 뿐이다 -->
+                  {{ formatMoney(sc.cost.brokerageAmount) }}
+                </td>
+              </tr>
+              <tr>
+                <td><span class="adp-cost-no">⑥</span>미납관리비</td>
+                <td class="r">-</td>
+                <td class="r">
+                  <FormattedNumberInput v-if="editingProfit" v-model="sc.cost.arrearsFee" class="adp-cell-input" live-group /><template v-else>{{ sc.cost.arrearsFee > 0 ? formatMoney(sc.cost.arrearsFee) : '-' }}</template>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="adp-cost-no">⑦</span>수리비</td>
+                <td class="r">-</td>
+                <td class="r">
+                  <FormattedNumberInput v-if="editingProfit" v-model="sc.cost.repairCost" class="adp-cell-input" live-group /><template v-else>{{ sc.cost.repairCost > 0 ? formatMoney(sc.cost.repairCost) : '-' }}</template>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="adp-cost-no">⑧</span>명도비</td>
+                <td class="r">-</td>
+                <td class="r">
+                  <FormattedNumberInput v-if="editingProfit" v-model="sc.cost.evictionCost" class="adp-cell-input" live-group /><template v-else>{{ sc.cost.evictionCost > 0 ? formatMoney(sc.cost.evictionCost) : '-' }}</template>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="adp-cost-no">⑨</span>광고비</td>
+                <td class="r">3.3%</td>
+                <td class="r">
+                  <FormattedNumberInput v-if="editingProfit" v-model="sc.cost.advertisingCost" class="adp-cell-input" live-group /><template v-else>{{ scAdvertising(sc) > 0 ? formatMoney(scAdvertising(sc)) : '-' }}</template>
+                </td>
+              </tr>
+              <tr class="hi">
+                <td><strong>필요경비합계</strong></td>
+                <td class="r adp-formula">①+②+③+④+⑤+⑥+⑦+⑧+⑨</td>
+                <td class="r"><strong>{{ formatMoney(scTotalCosts(sc)) }}</strong></td>
+              </tr>
+
+              <tr class="pink">
+                <td rowspan="8" class="adp-cat">수익</td>
+                <td><strong>예상 매도가</strong></td>
+                <!-- 예비 칸 — 'B안이면 얼마'를 옆에 적어 두는 자리. 계산에는 들어가지 않는다 -->
+                <td class="r adp-sale-alt">
+                  <input v-if="editingProfit" :value="scSaleAlt(sc)" class="adp-cell-input note" placeholder="입금가" @input="scSetSaleAlt(sc, ($event.target as HTMLInputElement).value)" /><template v-else>{{ scSaleAlt(sc) }}</template>
+                </td>
+                <td class="r emph">
+                  <FormattedNumberInput v-if="editingProfit" v-model="sc.sale.expectedSaleValue" class="adp-cell-input" live-group /><template v-else><strong>{{ formatMoney(scSale(sc)) }}</strong></template>
+                </td>
+              </tr>
+              <tr>
+                <td>총투자금</td>
+                <td class="r adp-formula">입찰가+비용</td>
+                <td class="r">{{ formatMoney(scTotalInvest(sc)) }}</td>
+              </tr>
+              <tr>
+                <td>실투자금</td>
+                <td class="r adp-formula">입찰가-대출+비용</td>
+                <td class="r">{{ formatMoney(scNetInvestment(sc)) }}</td>
+              </tr>
+              <tr>
+                <td><strong>사업소득금액</strong></td>
+                <td class="r adp-formula">매도가-입찰가-비용</td>
+                <td class="r" :class="scGain(sc) < 0 ? 'neg' : ''"><strong>{{ formatMoney(scGain(sc)) }}</strong></td>
+              </tr>
+              <tr>
+                <td><strong>사업소득세</strong></td>
+                <td class="r adp-formula">
+                  <template v-if="editingProfit">
+                    <span class="adp-pct-wrap"><input :value="scTaxRate(sc)" inputmode="decimal" class="adp-cell-input xs" @input="limitPct($event); scSetTaxRate(sc, ($event.target as HTMLInputElement).value)" /><span class="adp-pct-suf">%</span></span>
+                    −
+                    <span class="adp-pct-wrap"><input :value="Math.round(scTaxDeduct(sc) / 10000)" inputmode="decimal" class="adp-cell-input xs" @input="scSetTaxDeduct(sc, ($event.target as HTMLInputElement).value)" /><span class="adp-pct-suf">만</span></span>
+                  </template>
+                  <template v-else>과세표준 <span class="adp-bracket">{{ scBracket(sc) }}</span><span v-if="scDeductionText(sc)" class="adp-bracket"> − {{ scDeductionText(sc) }}</span></template>
+                </td>
+                <td class="r">
+                  <strong>{{ formatMoney(scTransferTax(sc)) }}</strong>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>지방세</strong></td>
+                <td class="r">
+                  <span v-if="editingProfit" class="adp-pct-wrap"><input :value="String(scLocalTaxRate(sc))" inputmode="decimal" class="adp-cell-input sm" @input="limitPct($event); scSetLocalTaxRate(sc, ($event.target as HTMLInputElement).value)" /><span class="adp-pct-suf">%</span></span><template v-else>{{ scLocalTaxRate(sc) }}%</template>
+                </td>
+                <td class="r">
+                  <strong>{{ formatMoney(scLocalTax(sc)) }}</strong>
+                </td>
+              </tr>
+              <tr class="hi">
+                <td><strong>세후 순이익</strong></td>
+                <!-- 여기에 목표 이익을 적으면 입찰가를 거꾸로 푼다 -->
+                <td class="r adp-formula">매도가-총투자금-소득세</td>
+                <td class="r emph">
+                  <FormattedNumberInput v-if="editingProfit" :model-value="Math.round(scAfterTaxProfit(sc))" class="adp-cell-input" live-group @update:model-value="scSetAfterTaxProfit(sc, $event)" /><template v-else><strong :class="scAfterTaxProfit(sc) < 0 ? 'neg' : ''">{{ formatMoney(scAfterTaxProfit(sc)) }}</strong></template>
+                </td>
+              </tr>
+              <tr class="hi">
+                <td><strong>세후 수익률</strong></td>
+                <td class="r adp-formula">세후이익/순투자금</td>
+                <td class="r"><strong :class="scAfterTaxRate(sc) < 0 ? 'neg' : ''">{{ formatPct(scAfterTaxRate(sc)) }}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- 돈이 나가는 순서 — 위 표의 값을 '언제 얼마가 필요한가' 로 다시 묶은 것 -->
+          <!-- 돈이 나가는 순서는 고른 안(위 칩) 하나만 -->
+          <section v-if="!isCollapsed('profit') && si === selectedPlan && !webNew" :class="['adp-cash', { folded: profFold.cash }]"><button type="button" class="bida-fold" :aria-expanded="!profFold.cash" :aria-label="profFold.cash ? '펼치기' : '접기'" :data-tip="profFold.cash ? '펼치기' : '접기'" @click="toggleProfFold('cash')"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="profFold.cash ? 'm6 9 6 6 6-6' : 'm6 15 6-6 6 6'" /></svg></button>
+            <h3>돈이 나가는 순서<small>언제 얼마가 필요한지 미리 준비해 두세요.</small></h3>
+            <div v-for="step in scCashOut(sc).steps" :key="step.no" class="adp-cash-step">
+              <div class="adp-cash-head">
+                <i>{{ step.no }}</i>
+                <span class="adp-cash-when">{{ step.when }} · {{ step.what }}</span>
+                <b>{{ cashMoney(step.amount) }}</b>
+              </div>
+              <p v-if="step.note" class="adp-cash-note">{{ step.note }}</p>
+              <div v-for="row in step.rows" :key="row.label" class="adp-cash-row">
+                <span>{{ row.label }}</span><b>{{ cashMoney(row.amount) }}</b>
+              </div>
+            </div>
+
+            <div class="adp-cash-total">
+              <span>필요한 내 돈 합계</span><b>{{ cashMoney(scCashOut(sc).total) }}</b>
+            </div>
+
+            <template v-if="scCashOut(sc).later.length">
+              <p class="adp-cash-later">그 다음에 나가는 돈</p>
+              <div v-for="row in scCashOut(sc).later" :key="row.label" class="adp-cash-row big">
+                <span>{{ row.label }}</span><b>{{ cashMoney(row.amount) }}</b>
+              </div>
+            </template>
+          </section>
+          <!-- 앱 — 돈이 나가는 순서 아래 개인소득세율 · 계산 공식 · 자동 적용 항목(웹 수익분석과 같은 내용, 2026-11-09) -->
+          <div v-if="!isCollapsed('profit') && si === selectedPlan && !webNew" class="bida app-bida app-bida-low">
+            <section :class="['bida-card', 'bida-taxr', { folded: profFold.taxr }]"><button type="button" class="bida-fold" :aria-expanded="!profFold.taxr" :aria-label="profFold.taxr ? '펼치기' : '접기'" :data-tip="profFold.taxr ? '펼치기' : '접기'" @click="toggleProfFold('taxr')"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="profFold.taxr ? 'm6 9 6 6 6-6' : 'm6 15 6-6 6 6'" /></svg></button>
+              <h3 class="bida-h">개인소득세율<small>종합소득세</small></h3>
+              <div v-for="(t, ti) in TAX_REF" :key="t[1]" :class="['bx-row', { last: ti === TAX_REF.length - 1, cur: ti === taxRefIdx, fk: ti === taxRefIdx }]">
+                <span class="bx-k">{{ t[1] }}</span>
+                <span class="bx-d"><span v-if="ti === taxRefIdx" class="cur-chip">{{ sc.label }} 구간</span></span>
+                <span class="bx-p"><b class="bx-f pct ro">{{ t[2] }}</b><i>%</i></span>
+                <span class="bx-a"><b class="bx-f ro">{{ t[3] ? `공제 ${t[3].toLocaleString('ko-KR')}만` : '-' }}</b></span>
+              </div>
+            </section>
+            <section :class="['bida-card', 'bida-formula', { folded: profFold.formula }]"><button type="button" class="bida-fold" :aria-expanded="!profFold.formula" :aria-label="profFold.formula ? '펼치기' : '접기'" :data-tip="profFold.formula ? '펼치기' : '접기'" @click="toggleProfFold('formula')"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="profFold.formula ? 'm6 9 6 6 6-6' : 'm6 15 6-6 6 6'" /></svg></button>
+              <h3 class="bida-h">계산 공식</h3>
+              <dl class="fk">
+                <dt>양도차익<small>사업소득금액</small></dt>
+                <dd><em>예상 매도가 − 입찰가 − 필요경비합계</em><span>{{ fmtN(scSale(sc)) }} − {{ fmtN(scBid(sc)) }} − {{ fmtN(scTotalCosts(sc)) }} = <b>{{ fmtN(scGain(sc)) }}</b></span></dd>
+                <dt>사업소득세</dt>
+                <dd><em>사업소득금액 × 세율 − 누진공제</em><span>{{ fmtN(Math.max(0, scGain(sc))) }} × {{ scTaxRate(sc) }}% − {{ fmtN(scTaxDeduct(sc)) }} = <b>{{ fmtN(scTransferTax(sc)) }}</b></span></dd>
+                <dt>지방세</dt>
+                <dd><em>사업소득세 × {{ scLocalTaxRate(sc) }}%</em><span>{{ fmtN(scTransferTax(sc)) }} × {{ scLocalTaxRate(sc) }}% = <b>{{ fmtN(scLocalTax(sc)) }}</b></span></dd>
+                <dt>세후 순이익<small>매도 수익</small></dt>
+                <dd><em>사업소득금액 − 사업소득세 − 지방세</em><span>{{ fmtN(scGain(sc)) }} − {{ fmtN(scTransferTax(sc)) }} − {{ fmtN(scLocalTax(sc)) }} = <b>{{ fmtN(scAfterTaxProfit(sc)) }}</b></span></dd>
+                <dt>실투자금</dt>
+                <dd><em>입찰가 − 대출 + 필요경비합계</em><span>{{ fmtN(scBid(sc)) }} − {{ fmtN(sc.cost.loanAmount ?? 0) }} + {{ fmtN(scTotalCosts(sc)) }} = <b>{{ fmtN(scNetInvestment(sc)) }}</b></span></dd>
+                <dt>수익률</dt>
+                <dd><em>세후 순이익 ÷ 실투자금 × 100</em><span>{{ fmtN(scAfterTaxProfit(sc)) }} ÷ {{ fmtN(scNetInvestment(sc)) }} × 100 = <b>{{ formatPct(scAfterTaxRate(sc)) }}</b></span></dd>
+              </dl>
+            </section>
+            <section :class="['bida-auto', { folded: profFold.auto }]"><button type="button" class="bida-fold" :aria-expanded="!profFold.auto" :aria-label="profFold.auto ? '펼치기' : '접기'" :data-tip="profFold.auto ? '펼치기' : '접기'" @click="toggleProfFold('auto')"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="profFold.auto ? 'm6 9 6 6 6-6' : 'm6 15 6-6 6 6'" /></svg></button>
+              <h3 class="bida-h">자동 적용 항목</h3>
+              <ul>
+                <li>취득세 · 법무비(채권) — 입찰가의 {{ fmtPctPlain(scAcqPct(sc)) }}% · {{ fmtPctPlain(scLegalPct(sc)) }}%, 입찰가가 바뀌면 따라 계산</li>
+                <li>중도상환 · 이자 — 대출금 기준, 이자는 연이율의 3개월분</li>
+                <li>사업소득세 — 매매사업자(종합소득세) 기준, 사업소득금액 구간별 세율 · 누진공제 자동</li>
+                <li>지방세 — 사업소득세의 {{ scLocalTaxRate(sc) }}%</li>
+              </ul>
+              <p class="todo">보유주택 수 · 규제지역에 따른 취득세, 낙찰가 구간별 인지 · 채권은 준비 중입니다</p>
+            </section>
           </div>
           </template>
         </section>
@@ -15193,6 +15448,11 @@ select.adp-pub-input option { text-align: center; }
 .bida-h { padding-right: 34px; }   /* 오른쪽 위 접기 단추 자리 */
 /* 앱(폰) — 웹과 같은 꼴을 한 줄로(2026-12-13 사용자 '웹을 기본으로 앱에') */
 .bida.app-new .bida-grid { grid-template-columns: minmax(0, 1fr); }
+.adp-cash { position: relative; }
+.adp-cash > h3 { padding-right: 34px; }
+.adp-cash > .bida-fold { top: 10px; right: 8px; }
+.adp-cash.folded > :not(h3, .bida-fold, .adp-cash-total) { display: none !important; }   /* 접으면 제목 · 필요한 내 돈 합계만 */
+.app-bida-low .bida-fold { top: 10px; right: 8px; }
 .bida.app-new .bida-eq { grid-template-columns: 14px minmax(0, 1fr) 14px minmax(0, 1fr); row-gap: 6px; }
 .bida.app-new .bida-eq > .bq-bx:first-child { grid-column: 2; }
 .bida.app-new .bida-eq .bq-op { font-size: 15px; }
