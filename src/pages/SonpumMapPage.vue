@@ -1161,7 +1161,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <span class="smp-cch" /><span class="smp-cch">구분</span><span class="smp-cch">조사가격</span><span class="smp-cch">평당가</span>
             <template v-for="r in concRows" :key="r.key">
               <span class="smp-ccb"><input type="checkbox" :checked="r.on" aria-label="평균에 넣기" @change="r.toggle"></span>
-              <span class="smp-ccl"><InfoTip float v-if="r.tip.length" :rows="r.tip" align="start">{{ r.label }}</InfoTip><template v-else>{{ r.label }}</template><em v-if="r.tag" class="smp-cctag">{{ r.tag }}</em></span>
+              <span class="smp-ccl"><InfoTip float v-if="r.tip.length" :rows="r.tip" align="start">{{ r.label }}</InfoTip><template v-else>{{ r.label }}</template><em v-if="r.tag" :class="['smp-cctag', { 'smp-ref': r.tag === '참고' }]">{{ r.tag }}</em></span>
               <template v-if="r.has"><b class="smp-ccv"><span>{{ r.v }}</span></b><span class="smp-ccp"><span>{{ r.p }}</span></span></template>
               <span v-else class="smp-ccn">{{ r.none }}</span>
             </template>
@@ -1593,6 +1593,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-ccb { padding: 7px 4px; text-align: center; border-bottom: 1px solid #eef1f6; display: flex; align-items: center; justify-content: center; }
 .smp-ccl { padding: 6px 6px; border-bottom: 1px solid #eef1f6; display: flex; align-items: center; gap: 4px; white-space: nowrap; min-width: 0; }
 .smp-cctag { flex: none; height: 17px; padding: 0 4px; border-radius: 3px; background: #eaf1ff; color: #2b6df3; font-size: 12px; font-style: normal; display: inline-flex; align-items: center; }
+.smp-cctag.smp-ref { background: #eef1f5; color: #6b7280; }   /* 참고 줄 — 기준(파랑)과 구분 */
 .smp-ccv { padding: 7px 6px; border-bottom: 1px solid #eef1f6; display: flex; align-items: center; justify-content: center; }
 .smp-ccv > span { width: 78px; text-align: right; white-space: nowrap; }
 .smp-ccp { padding: 7px 6px; color: #6b7280; border-bottom: 1px solid #eef1f6; display: flex; align-items: center; justify-content: center; }

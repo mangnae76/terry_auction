@@ -184,7 +184,12 @@ const myLabel = computed(() => {
   return [nm || [region.value?.dong, lot.value].filter(Boolean).join(' '), dong, ho].filter(Boolean).join(' ');
 });
 // 선정물건 동도 — 주소의 '101동'(유사물건 줄처럼 동 · 호, 2026-11-15 사용자)
-const myAddr = computed(() => [region.value?.dong, lot.value, res.value?.price?.name || sameRaw.value[0]?.name, myDong.value ? `${myDong.value}동` : '', res.value?.parts.ho ? `${res.value.parts.ho}호` : ''].filter(Boolean).join(' '));
+const myAddr = computed(() => {
+  // 건물 이름이 이미 그 동으로 끝나면('아이원파크A동') 동을 또 붙이지 않는다 — '아이원파크A동 A동 202호'로 두 번 나왔다(2026-12-13)
+  const nm = String(res.value?.price?.name || sameRaw.value[0]?.name || ''); const dg = myDong.value ? `${myDong.value}동` : '';
+  const dup = !!dg && nm.replace(/\s+/g, '').toUpperCase().endsWith(dg.toUpperCase());
+  return [region.value?.dong, lot.value, nm, dup ? '' : dg, res.value?.parts.ho ? `${res.value.parts.ho}호` : ''].filter(Boolean).join(' ');
+});
 
 // ===== 좌표 · 공시가 호실 · 엘베 — 지번마다 한 번(값은 각 서비스가 저장해 둔다) =====
 type Spot = { lat: number; lng: number } | null;
