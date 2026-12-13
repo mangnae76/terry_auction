@@ -855,9 +855,18 @@ const shareRoute = async () => {
   const text = ['임장경로 · 동선최적화 순서', ...lines].join('\n');
   // 링크 — 공유한 순간의 경로를 남겨 받는 사람이 순번까지 그대로 본다(30일, 2026-12-13 사용자). 못 만들면 예전처럼 글만
   let link = '';
+  let why = '';
   try {
-    if (authStore.uid) link = routeShareUrl(await createRouteShare(authStore.uid, `임장경로 ${n}곳`, stops.map((p, i) => ({ kind: (p.kind ?? 'stop') as 'start' | 'stop' | 'end', label: labels[i], address: p.address, lat: p.lat, lng: p.lng }))));
-  } catch { link = ''; }
+    if (!authStore.uid) why = '로그인 정보 없음';
+    else link = routeShareUrl(await createRouteShare(authStore.uid, `임장경로 ${n}곳`, stops.map((p, i) => ({ kind: (p.kind ?? 'stop') as 'start' | 'stop' | 'end', label: labels[i], address: p.address, lat: p.lat, lng: p.lng }))));
+  } catch (e) {
+    link = '';
+    const er = e as { code?: string; message?: string };
+    why = er?.code || er?.message || String(e);
+    console.warn('[임장경로 링크] 만들지 못함', e);
+  }
+  // 링크를 못 만들면 왜인지 보이게(2026-12-13 — 윈도우 웹에서 링크 대신 글만 갔다)
+  if (!link) showToast(`링크를 만들지 못해 글로 보냅니다 (${why || '이유 모름'})`, 'error');
   const full = link ? `${text}\n\n순번 그대로 보기 ${link}` : text;
   if (isApp) {
     try { await Share.share({ title: '임장경로', text: full, url: link || undefined, dialogTitle: '임장경로 공유' }); } catch { /* 공유 창을 그냥 닫았다 */ }
