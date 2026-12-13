@@ -2361,7 +2361,8 @@ body.has-subtabs .toolbar-shell { top: calc(var(--stick-top) + var(--gnb-h) + va
 .app-detail.tab-rights .adp-rdoc-survey { align-items: start !important; gap: 4px !important; }
 /* 현황조사 · 세대열람 두 줄(이름표 있는 줄) — 글자 12, 안쪽 여백 줄여 점유관계 셋 · 전입 등재 둘이 한 줄에(2026-12-13 사용자 고름) */
 .app-detail.tab-rights .adp-rdoc-survey:has(> .adp-rdoc-label) :is(input.adp-rdoc-input, .adp-date-btn, .adp-date-btn span, .adp-agency-trigger .txt, .adp-rdoc-label) { font-size: 12px !important; }
-.app-detail.tab-rights .adp-rdoc-survey:has(> .adp-rdoc-label) .adp-rdoc-multi .adp-agency-trigger { padding-left: 6px !important; padding-right: 5px !important; gap: 2px !important; }
+.app-detail.tab-rights .adp-rdoc-survey:has(> .adp-rdoc-label) .adp-rdoc-multi .adp-agency-trigger { padding-left: 6px !important; padding-right: 5px !important; gap: 2px !important; height: 34px !important; align-items: center !important; }
+.app-detail.tab-rights .adp-rdoc-survey:has(> .adp-rdoc-label) .adp-rdoc-multi .adp-agency-trigger .txt { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }   /* 이 줄은 늘 한 줄(2026-12-13 사용자) */
 .app-detail.tab-rights .adp-rdoc-survey:has(> .adp-rdoc-label) input.adp-rdoc-input { padding: 0 5px !important; }
 .app-detail.tab-rights .adp-rdoc-survey:has(> .adp-rdoc-label) .adp-date-btn { padding: 0 4px 0 6px !important; }
 html body .app-detail.tab-rights td.adp-rdoc-note-cell:has(.adp-rdoc-label) { padding-right: 0 !important; }   /* 왼쪽 시작은 아래 줄 글과 같게 두고 오른쪽 안쪽만 쓴다 */
