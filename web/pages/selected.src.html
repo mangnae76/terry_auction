@@ -3718,9 +3718,18 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(5) .adp-fs-row { grid-template-columns: 100px minmax(0, 1fr) auto !important; }   /* 오른쪽은 누구에게 단추 + 체크 폭만큼 — 입력칸이 잘리지 않게(시안 2026-12-13) */
 .app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(5) .adp-toggle-btn.who:not(#_) { padding: 0 7px !important; font-size: 12px !important; min-width: 0 !important; }
 /* ③ 에서도 누구에게(임차인·입주민·동대표) 고르는 단추가 없는 줄(우편함 · 전기가스수도 · 임차인차량)은 ② 처럼 체크 바로 앞까지 길게 */
-.app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(5) .adp-fs-row:not(:has(.adp-toggle-btn.who)) { grid-template-columns: 100px minmax(0, 1fr) 30px !important; }
+.app-detail.tab-field .adp-fs-sections .adp-fs-section:has(.adp-survey-row) .adp-fs-row:not(:has(.adp-toggle-btn.who)):not(#_) { grid-template-columns: 100px minmax(0, 1fr) !important; }   /* 체크 칸을 뺐다(2026-12-13) — 고르는 칸 · 적는 칸이 끝까지 */
+.app-detail.tab-field .adp-fs-sections .adp-fs-section:has(.adp-survey-row) .adp-fs-row:not(:has(.adp-toggle-btn.who)):not(#_) > .ctl:not(:has(button, input, select)):not(#_) { display: none !important; }   /* 단추 없는 빈 칸은 자리를 잡지 않게 */
+.app-detail.tab-field .adp-fs-sections .adp-fs-section:has(.adp-survey-row) .adp-fs-row:not(:has(.adp-toggle-btn.who)):not(#_) > .ext:not(#_) { grid-column: 2 !important; justify-self: stretch !important; width: auto !important; }
+.app-detail.tab-field .adp-fs-sections .adp-fs-section:has(.adp-survey-row) .adp-fs-row:not(:has(.adp-toggle-btn.who)):not(#_) > .ext > :is(.adp-fs-input, .adp-fs-multi):not(#_) { width: 100% !important; max-width: none !important; }   /* 끝선 — 현황조사 칸 끝까지 */
+/* 미납관리비 — O · X | 금액 | 동대표 한 줄 */
+.app-detail.tab-field .adp-fs-sections .adp-fs-row[data-fs-row="fs.mailMaintOx"]:not(#_) { grid-template-columns: 100px auto minmax(0, 1fr) auto !important; }
+.app-detail.tab-field .adp-fs-sections .adp-fs-row[data-fs-row="fs.mailMaintOx"] > .ctl:not(#_), .app-detail.tab-field .adp-fs-sections .adp-fs-row[data-fs-row="fs.mailMaintOx"] > .ctl > .adp-fs-toggles:not(#_) { display: contents !important; }
+.app-detail.tab-field .adp-fs-sections .adp-fs-row[data-fs-row="fs.mailMaintOx"] .fs-ox:not(#_) { grid-column: 2; grid-row: 1; }
+.app-detail.tab-field .adp-fs-sections .adp-fs-row[data-fs-row="fs.mailMaintOx"] > .ext:not(#_) { grid-column: 3 !important; grid-row: 1 !important; }
+.app-detail.tab-field .adp-fs-sections .adp-fs-row[data-fs-row="fs.mailMaintOx"] .adp-toggle-btn.who:not(#_) { grid-column: 4; grid-row: 1; }
 /* 입찰자 현황조사 줄은 ② 수리상태처럼 길게 — 고르는 칸이 체크 바로 앞까지, 체크는 다른 줄 체크와 같은 끝 */
-.app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(5) .adp-survey-row { grid-template-columns: 100px minmax(0, 1fr) 30px; }
+.app-detail.tab-field .adp-fs-sections > .adp-fs-section:nth-child(5) .adp-survey-row { grid-template-columns: 100px minmax(0, 1fr); }
 .app-detail.tab-field .adp-fs-sections .adp-survey-row > .adp-fs-check { grid-column: 3; justify-self: end; margin: 2px 3px 2px 0; } /* 다른 줄 체크와 같은 끝 */ /* 끝을 ② 입력칸 끝에 맞춘다 */
 .app-detail.tab-field .adp-fs-sections .adp-fs-section .adp-survey-row > .lbl { padding-left: 4px; }
 /* ⑤ 이름 칸 — 현황조사부터 임차인차량까지 모두 왼쪽 같은 선(2026-12-13 사용자). 앞 점 자리(12px)도 같게, 두 줄 이름도 왼쪽 */

@@ -3608,7 +3608,19 @@ const FIELD_SECTIONS_WEB = computed<Array<{ title: string; special?: 'report'; i
         pick('fs.windowPick', '샷시', 'fs.window', ['분양상태', '교체'], ['분양', '교체']),
       ],
     },
-    { ...FIELD_SECTIONS[2], title: '⑤ 입찰자 현황조사' },
+    {
+      // 체크 칸은 모두 뺐다(2026-12-13 사용자 '체크리스트 다 없애'). 우편함 · 전기가스수도는 세 가지만, 미납관리비 · 누수는 다른 줄과 같은 O · X 한 쌍
+      title: '⑤ 입찰자 현황조사',
+      special: 'report',
+      items: [
+        { id: 'fs.mailbox', label: '우편함', noteOptions: ['전기요금', '가스요금', '수도요금'] },
+        { id: 'fs.utility', label: '전기가스수도\n사용현황', noteOptions: ['단전', '단수', '가스차단'] },
+        { ...oxB('fs.mailMaintOx', '미납관리비', 'fs.mailMaint', '미납관리비 O', '미납관리비 X'), who: { id: 'fs.mailMaintWho', options: ['동대표'] }, extra: { id: 'fs.mailMaintAmt', placeholder: '금액 및 기타 입력', money: true } },
+        { ...oxB('fs.roofLeakOx', '누수', 'fs.roofLeak', '누수 있음', '누수 없음'), who: { id: 'fs.roofLeakWho', options: ['임차인', '입주민', '동대표'] } },
+        { id: 'fs.tenantContact', label: '임차인탐문', who: { id: 'fs.tenantWho', options: ['임차인', '입주민', '동대표'] }, extra: { id: 'fs.tenantPhone', placeholder: '연락처입력' } },
+        { id: 'fs.tenantCar', label: '임차인차량', extra: { id: 'fs.tenantCarInfo', placeholder: '임차인 연락처 및 차량번호' } },
+      ],
+    },
   ];
 });
 /** 앱 탐문 — 웹과 같은 묶음, 자전거보관만 뺀다(2026-12-12 사용자) */
@@ -3629,7 +3641,7 @@ const fsIndivPick = (f: { id: string; groups: string[][]; multi?: boolean }, opt
 };
 /* ===== 웹 탐문 — 묶음별 채운 수 · 줄 색(좋음 · 나쁨) · 맨 위 '주의' 한 줄(시안 2026-12-13) ===== */
 /** ⑤ 입찰자 현황조사 줄 중 나쁜 쪽 — 누수 있음 · 단전 · 단수 · 가스차단, 미납관리비를 적었으면 */
-const FS_BAD_PICKS: Record<string, string[]> = { 'fs.roofLeak': ['누수 있음'], 'fs.utility': ['단전 O', '단수 O', '가스차단 O'] };
+const FS_BAD_PICKS: Record<string, string[]> = { 'fs.roofLeak': ['누수 있음'], 'fs.utility': ['단전', '단수', '가스차단', '단전 O', '단수 O', '가스차단 O'] };   // 예전 값('단전 O')도 나쁨으로
 const fsFilled = (it: FieldRow): boolean => {
   if (it.choice) return !!choicePicked(it.choice);
   if (it.indiv) return indivList(it.indiv.id).length > 0;
@@ -3639,7 +3651,7 @@ const fsFilled = (it: FieldRow): boolean => {
 const fsTone = (it: FieldRow): '' | 'g' | 'b' | 'n' => {
   if (it.choice) { const v = choicePicked(it.choice); if (!v) return ''; return it.choice.tones?.[it.choice.opts.indexOf(v)] ?? 'n'; }
   if (it.indiv) { const vs = indivList(it.indiv.id); if (!vs.length) return ''; if (vs.some((v) => it.indiv!.badv?.includes(v))) return 'b'; if (vs.some((v) => it.indiv!.goodv?.includes(v))) return 'g'; return 'n'; }
-  if (it.id === 'fs.mailMaint') return it.extra && fieldVal(it.extra.id).trim() ? 'b' : '';
+  if (it.id === 'fs.mailMaint') return it.extra && fieldVal(it.extra.id).trim() ? 'b' : '';   // 예전 줄(앱 옛 꼴)
   const bad = FS_BAD_PICKS[it.id];
   return bad && fieldPickList(it.id, it.noteOptions).some((v) => bad.includes(v)) ? 'b' : '';
 };
@@ -11205,14 +11217,6 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                   </div>
                 </div>
               </div>
-              <!-- 다른 줄처럼 확인 체크 하나 -->
-              <input
-                type="checkbox"
-                class="adp-rcheck-box adp-fs-check"
-                aria-label="입찰자 현황조사 확인"
-                :checked="fieldVal('fs.surveyReportOk') === 'O'"
-                @change="setFieldValNow('fs.surveyReportOk', ($event.target as HTMLInputElement).checked ? 'O' : '')"
-              />
             </div>
               </template>
                             <template v-for="item in sec.items" :key="item.id">
@@ -11231,7 +11235,13 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                       :aria-pressed="choicePicked(item.choice) === v"
                       @click="setChoice(item.choice, v)"
                     >{{ item.choice.labels?.[vi] ?? v }}</button>
-                  </span></span>
+                  </span><button
+                    v-for="w in (item.who?.options ?? [])"
+                    :key="w"
+                    type="button"
+                    :class="['adp-toggle-btn', 'who', { active: fieldVal(item.who!.id) === w }]"
+                    @click="setFieldValNow(item.who!.id, fieldVal(item.who!.id) === w ? '' : w)"
+                  >{{ w }}</button></span>
                   <span v-else-if="item.choice" class="adp-fs-toggles chips">
                     <button
                       v-for="(v, vi) in item.choice.opts"
@@ -11279,15 +11289,6 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                         :class="['adp-toggle-btn', 'who', { active: fieldVal(item.who!.id) === w }]"
                         @click="setFieldValNow(item.who!.id, fieldVal(item.who!.id) === w ? '' : w)"
                       >{{ w }}</button>
-                      <!-- 확인했으면 체크 하나. 'X' 를 따로 누를 까닭이 없다 -->
-                      <input
-                        v-if="isOxRow(item)"
-                        type="checkbox"
-                        class="adp-rcheck-box adp-fs-check"
-                        :aria-label="`${item.label} 확인`"
-                        :checked="fieldVal(item.id) === 'O'"
-                        @change="setFieldValNow(item.id, ($event.target as HTMLInputElement).checked ? 'O' : '')"
-                      />
                       <button
                         v-for="opt in (isOxRow(item) ? [] : (item.options ?? []))"
                         :key="opt"
@@ -14445,6 +14446,18 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 .adp-body.is-app .fs-ox { display: inline-grid; grid-template-columns: 44px 44px; height: 28px; border: 1px solid #e3e8f0; border-radius: 999px; overflow: hidden; background: #fff; }
 .adp-body.is-app .fs-ox button { height: 100%; margin: 0; padding: 0; border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #6b7280; cursor: pointer; }
 .adp-body.is-app .fs-ox button + button { border-left: 1px solid #e3e8f0; }
+/* 앱 ⑤ — 체크 칸을 뺐다(2026-12-13). 누구에게 단추는 작게(누수 O·X + 셋이 한 줄), 미납관리비는 O · X | 금액 | 동대표 한 줄 */
+.adp-body.is-app .adp-fs-section .adp-toggle-btn.who { padding: 0 7px !important; font-size: 12px !important; min-width: 0 !important; }
+.adp-body.is-app .adp-fs-section:has(.adp-survey-row) .fs-ox { grid-template-columns: 40px 40px; }   /* 누수 O·X + 임차인 · 입주민 · 동대표가 한 줄 */
+.adp-body.is-app .adp-fs-section:has(.adp-survey-row) .adp-fs-row:not(:has(.adp-toggle-btn.who)) { grid-template-columns: 104px minmax(0, 1fr) !important; }   /* 우편함 · 전기가스수도 · 임차인차량 — 끝까지 */
+.adp-body.is-app .adp-fs-section:has(.adp-survey-row) .adp-fs-row:not(:has(.adp-toggle-btn.who)) > .ctl:not(:has(button, input, select)) { display: none !important; }
+.adp-body.is-app .adp-fs-section:has(.adp-survey-row) .adp-fs-row:not(:has(.adp-toggle-btn.who)) > .ext { grid-column: 2 !important; width: auto !important; }
+.adp-body.is-app .adp-fs-section:has(.adp-survey-row) .adp-fs-row:not(:has(.adp-toggle-btn.who)) > .ext > :is(.adp-fs-input, .adp-fs-multi) { width: 100% !important; max-width: none !important; }
+.adp-body.is-app .adp-fs-row[data-fs-row="fs.mailMaintOx"] { grid-template-columns: 104px auto minmax(0, 1fr) auto !important; }
+.adp-body.is-app .adp-fs-row[data-fs-row="fs.mailMaintOx"] > .ctl, .adp-body.is-app .adp-fs-row[data-fs-row="fs.mailMaintOx"] > .ctl > .adp-fs-toggles { display: contents !important; }
+.adp-body.is-app .adp-fs-row[data-fs-row="fs.mailMaintOx"] .fs-ox { grid-column: 2; grid-row: 1; }
+.adp-body.is-app .adp-fs-row[data-fs-row="fs.mailMaintOx"] > .ext { grid-column: 3 !important; grid-row: 1 !important; min-width: 0; }
+.adp-body.is-app .adp-fs-row[data-fs-row="fs.mailMaintOx"] .adp-toggle-btn.who { grid-column: 4; grid-row: 1; }
 .adp-body.is-app .fs-ox button:first-child { border-radius: 999px 0 0 999px; }
 .adp-body.is-app .fs-ox button:last-child { border-radius: 0 999px 999px 0; }
 .adp-body.is-app .fs-ox button.on.t-g { background: var(--fs-good-soft); color: var(--fs-good); box-shadow: inset 0 0 0 1px var(--fs-good-line); }
@@ -14476,6 +14489,7 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 }
 .adp-fs-section .adp-survey-row .adp-multi-placeholder { font-size: 12.5px; }
 .adp-fs-section .adp-survey-row .adp-fs-check { grid-column: 3; justify-self: end; margin: 2px 3px 2px 0; }
+.adp-fs-section .adp-survey-row > .adp-multi-wrap { grid-column: 2 / -1; }   /* 체크 칸을 뺐으니 고르는 칸이 끝까지(2026-12-13) */
 /* 현장조사 칸 글자 — 비고 고르기 · 입력칸 · 금액칸 모두 12.5 로 (줄마다 11.5 · 12.5 가 섞여 있었다) */
 .adp-fs-row .adp-fs-input, .adp-fs-row .adp-fs-input.note.adp-agency-trigger .txt { font-size: 12.5px; }
 /* 탐문·우편물 줄의 입력칸 글자는 모두 왼쪽 정렬로 통일 */
