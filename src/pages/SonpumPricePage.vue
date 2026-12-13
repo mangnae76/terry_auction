@@ -868,6 +868,8 @@ const medOf = (rs: Array<{ perPy: number; name?: string; jibun: string }>) => {
   const medPy = odd ? mid.perPy : (srt[srt.length / 2 - 1].perPy + srt[srt.length / 2].perPy) / 2;
   return { med: Math.round(medPy * myPy.value / 1e4) * 1e4, medPy, medName: odd ? (mid.name || mid.jibun) : '', medPair: odd ? '' : [srt[srt.length / 2 - 1], srt[srt.length / 2]].map((r) => r.name || r.jibun).join(' · ') };
 };
+/** 앱 — 선정물건 줄 예상가는 중간값(위 '예상 매도가' 칸과 같은 숫자, 2026-12-13 사용자) */
+const appMedEst = computed(() => Number(medOf(kindF.value === '전세' ? jeonseRows.value : kindF.value === '월세' ? monthRows.value : saleRows.value).med) || 0);
 if (sonPriceOut) {
   watch([view, kindF, () => rangeCond.value.floor, cond], () => {
     const v = view.value;
@@ -2362,7 +2364,7 @@ if ((props.shell || props.app) && engineSink) {   // 앱 — 손품조사 위 �
           <tbody>
             <tr class="mine">
               <td class="l"><button type="button" class="at-addr" @click.stop="openAddrTip($event, myAddr)"><span class="kind me q">{{ meName }}</span><span class="at-line"><i class="no ph" aria-hidden="true" /><span class="at-tx">{{ myAddr }}</span></span></button></td>
-              <td class="r pa-num at-two"><span class="est-lab">{{ kindF }} 예상</span>{{ view ? n0(view.est) : '-' }}</td>
+              <td class="r pa-num at-two"><span class="est-lab">{{ kindF }} 예상</span>{{ appMedEst ? n0(appMedEst) : '-' }}</td>
               <td class="pa-num">{{ me.year || '-' }}</td>
               <td v-if="isAptKind" class="pa-num at-two">{{ areaLines(aptMyArea)[0] }}<small v-if="areaLines(aptMyArea)[1]">{{ areaLines(aptMyArea)[1] }}</small></td>
               <td v-else class="pa-num at-two">{{ me.areaM2.toFixed(2) }}㎡<small>{{ myPy.toFixed(2) }}평</small></td>

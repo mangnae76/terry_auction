@@ -7158,21 +7158,11 @@ const appEok2 = (w: number) => `${(w / 1e8).toFixed(2)}억`;
 /** 웹 손품조사 칸과 같은 꼴 — '1억 5,328만' */
 const appWon = (w: number) => { const m = Math.round(w / 1e4); if (!m) return '-'; const e = Math.floor(m / 1e4); const r = m % 1e4; return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}만` : ''}` : `${r.toLocaleString('ko-KR')}만`; };
 const appPriceText = computed(() => { const p = appPrice3.value; if (!p) return '-'; if (p.range) return `${appEok2(p.range[0]).replace('억', '')} ~ ${appEok2(p.range[1])}`; return p.mid ? appWon(p.mid) : p.loading ? '계산 중' : '-'; });
-/** 조건 한 줄 — 웹 손품조사 시세 설명 줄과 같은 낱말(매매 · 최근 1년 · 반경 300m · 유사도 80%) */
-const appCondText = computed(() => {
-  const e = appEng?.value; if (!e) return '';
-  const r = Number(e.radius); const vm = Number(e.viewMonths) || 12;
-  const per = vm >= 24 ? `${vm / 12}년` : vm === 12 ? '1년' : `${vm}개월`;
-  const rad = r < 0 ? '동전체' : r >= 1000 ? `반경 ${r / 1000}km` : `반경 ${r}m`;
-  const basis = e.simMode === 'range' ? '직접범위' : `유사도 ${Number(e.sim) || 80}%`;
-  const elev = e.elevPick === 'yes' ? '엘베 있음' : e.elevPick === 'no' ? '엘베 없음' : '';
-  return [String(e.kindF || '매매'), `최근 ${per}`, rad, elev, basis].filter(Boolean).join(' · ');
-});
 /** 위 세 칸 누르기 — 그 내용이 있는 탭 · 자리로 */
 const appSumGo = async (k: 'loc' | 'turn' | 'price') => {
   sonSub.value = k === 'price' ? 'price' : 'demand';
   await nextTick();
-  const sel = k === 'loc' ? '.o-rank-app' : k === 'turn' ? '.adp-dm-head' : '.son-price-top';
+  const sel = k === 'loc' ? '.o-rank-app' : k === 'turn' ? '.adp-dm-head' : '.app-price';
   document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 // ===== 실거래분석 › 경매결과(운영) — 웹 손품조사 시세 경매결과와 같은 목록(고른 범위 · 기간 · 조건의 낙찰, 최근 순) + 낙찰자 · 매도/보유 =====
@@ -10732,15 +10722,6 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
           <div v-if="sonpumMode || !isCollapsed('survPrice')" :class="['adp-mkt-body', { 'app-price': appPrice || sonApp }]">
             <!-- 앱 — 웹 시세분석 그대로(기간 조회 · 매도가 예상 · 지도(접힘) · 거르기 · 근거 유사물건) -->
             <!-- 앱 실거래분석 — 웹 손품조사 시세 결과 그대로(필터 없이 저장 필터로): 시세 → 실거래(아래 엔진 목록) → 경매결과(운영), 2026-12-13 사용자 시안 -->
-            <div v-if="appPrice" class="son-price-top">
-              <div class="spt-h"><b>시세</b><small>{{ appCondText }}</small></div>
-              <div class="spt-g">
-                <div class="main"><span>{{ appPrice3?.label ?? '예상 매도가' }}</span><b>{{ appPriceText }}</b></div>
-                <div><span>중간값</span><b>{{ appPrice3?.mid ? `${Math.round(appPrice3.mid).toLocaleString('ko-KR')}원` : '-' }}</b></div>
-                <div><span>평당 중간값</span><b>{{ appPrice3?.medPy ? `${Math.round(appPrice3.medPy / 1e4).toLocaleString('ko-KR')}만` : '-' }}</b></div>
-                <div><span>계산에 넣은 거래</span><b>{{ (appPrice3?.n ?? 0).toLocaleString('ko-KR') }}건<small v-if="appPrice3?.off" class="spt-off"> · 제외 {{ appPrice3.off.toLocaleString('ko-KR') }}</small></b></div>
-              </div>
-            </div>
             <SonpumPricePage v-if="appPrice && auction" :key="auction.id" :auction="auction" :kind="priceKind" app />
             <div v-if="appPrice && isOperator && appEng?.aucOn" class="son-auc">
               <div class="spt-h"><b>경매결과</b><span class="adp-op-chip">운영</span><small>낙찰 {{ appAucList.length.toLocaleString('ko-KR') }}건 · 위 시세 조건</small></div>
@@ -13386,17 +13367,11 @@ tr.tone-take { background: #fff5f5; }
 .app-ru .ru-l.sub { font-size: 12px; color: #6b7280; }
 .app-ru .ru-rank { display: block; font-size: 15px; font-weight: 800; color: #2b6df3; white-space: nowrap; } .app-ru .ru-rank.busy { color: #9aa3b2; font-size: 13px; font-weight: 700; }
 /* 앱 실거래분석 — 시세 · 경매결과 상자(웹 손품조사 시세 결과와 같은 값) */
-.son-price-top, .son-auc { margin: 0 0 12px; padding: 12px; border: 1px solid #e3e8f0; border-radius: 12px; background: #fff; }
-.son-auc { margin: 12px 0; }
+.son-auc { margin: 12px 0; padding: 12px; border: 1px solid #e3e8f0; border-radius: 12px; background: #fff; }
 .spt-h { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
 .spt-h b { font-size: 15px; font-weight: 800; color: #111827; } .spt-h small { font-size: 12px; color: #6b7280; } .spt-h .adp-op-chip { margin-left: 0; align-self: center; }
-.spt-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.spt-g > div { display: grid; gap: 2px; padding: 8px 10px; border-radius: 8px; background: #f6f8fb; min-width: 0; }
-.spt-g > div.main { grid-column: 1 / -1; background: #eef4ff; }
-.spt-g span { font-size: 12px; color: #6b7280; } .spt-g b { font-size: 15px; font-weight: 800; color: #111827; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.spt-g > div.main b { font-size: 20px; color: #2b6df3; }
-.spt-off { font-size: 12px; font-weight: 500; color: #6b7280; }
 .app-price :deep(.zone-est) { display: none; }
+.app-price :deep(.pa > .zone-est + .zone) { margin-top: 0 !important; padding-top: 0 !important; border-top: 0 !important; }   /* 숨긴 결론 칸 자리 선 · 틈 없게 */
 .app-price :deep(.map-title .pa-tag) { flex: none; white-space: nowrap; }   /* '근거' 두 줄로 꺾이지 않게 */   /* 앱 — 엔진 결론 칸 대신 위 '시세' 상자(웹 손품조사와 같은 셈) */
 .sa-row { padding: 8px 0; border-top: 1px solid #eef1f5; } .spt-h + .sa-row { border-top: 0; }
 .sa-1, .sa-2 { display: flex; align-items: center; gap: 8px; min-width: 0; }
