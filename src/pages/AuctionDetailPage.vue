@@ -8312,12 +8312,12 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
               </tr>
               <tr>
                 <td>{{ auction.auctionRound ? `${roundLabel(auction.auctionRound)}(최저가)` : '최저가' }}</td>
-                <td class="r">{{ apprValue > 0 ? formatPct((auction.metrics.minimumBidValue / apprValue) * 100) : '' }}</td>
+                <td class="r"><span class="adp-pct-wrap"><span class="adp-pct-ro">{{ apprValue > 0 ? formatPct((auction.metrics.minimumBidValue / apprValue) * 100).replace('%', '') : '' }}</span><span class="adp-pct-suf">%</span></span></td>
                 <td class="r">{{ formatMoney(auction.metrics.minimumBidValue) }}</td>
               </tr>
               <tr>
                 <td>보증금</td>
-                <td class="r blue">10%</td>
+                <td class="r blue"><span class="adp-pct-wrap"><span class="adp-pct-ro">10</span><span class="adp-pct-suf">%</span></span></td>
                 <td class="r blue">{{ formatMoney(bidDeposit) }}</td>
               </tr>
               <tr class="hi">
@@ -8390,35 +8390,35 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
               </tr>
               <tr>
                 <td><span class="adp-cost-no">⑥</span>미납관리비</td>
-                <td class="r">-</td>
+                <td class="r"><span class="adp-pct-wrap"><span class="adp-pct-ro">-</span><span class="adp-pct-suf off">%</span></span></td>
                 <td class="r">
                   <FormattedNumberInput v-if="editingProfit" v-model="sc.cost.arrearsFee" class="adp-cell-input" live-group /><template v-else>{{ sc.cost.arrearsFee > 0 ? formatMoney(sc.cost.arrearsFee) : '-' }}</template>
                 </td>
               </tr>
               <tr>
                 <td><span class="adp-cost-no">⑦</span>수리비</td>
-                <td class="r">-</td>
+                <td class="r"><span class="adp-pct-wrap"><span class="adp-pct-ro">-</span><span class="adp-pct-suf off">%</span></span></td>
                 <td class="r">
                   <FormattedNumberInput v-if="editingProfit" v-model="sc.cost.repairCost" class="adp-cell-input" live-group /><template v-else>{{ sc.cost.repairCost > 0 ? formatMoney(sc.cost.repairCost) : '-' }}</template>
                 </td>
               </tr>
               <tr>
                 <td><span class="adp-cost-no">⑧</span>명도비</td>
-                <td class="r">-</td>
+                <td class="r"><span class="adp-pct-wrap"><span class="adp-pct-ro">-</span><span class="adp-pct-suf off">%</span></span></td>
                 <td class="r">
                   <FormattedNumberInput v-if="editingProfit" v-model="sc.cost.evictionCost" class="adp-cell-input" live-group /><template v-else>{{ sc.cost.evictionCost > 0 ? formatMoney(sc.cost.evictionCost) : '-' }}</template>
                 </td>
               </tr>
               <tr>
                 <td><span class="adp-cost-no">⑨</span>광고비</td>
-                <td class="r">3.3%</td>
+                <td class="r"><span class="adp-pct-wrap"><span class="adp-pct-ro">3.3</span><span class="adp-pct-suf">%</span></span></td>
                 <td class="r">
                   <FormattedNumberInput v-if="editingProfit" v-model="sc.cost.advertisingCost" class="adp-cell-input" live-group /><template v-else>{{ scAdvertising(sc) > 0 ? formatMoney(scAdvertising(sc)) : '-' }}</template>
                 </td>
               </tr>
               <tr class="hi">
-                <td><strong>필요경비합계</strong></td>
-                <td class="r adp-formula">①+②+③+④+⑤+⑥+⑦+⑧+⑨</td>
+                <!-- 이름 칸 · 비중 칸을 합쳐 공식 ①~⑨ 를 한 줄로(2026-12-13 사용자) -->
+                <td colspan="2" class="adp-sum-name"><strong>필요경비합계</strong><span class="adp-formula">①+②+③+④+⑤+⑥+⑦+⑧+⑨</span></td>
                 <td class="r"><strong>{{ formatMoney(scTotalCosts(sc)) }}</strong></td>
               </tr>
 
@@ -12543,7 +12543,13 @@ tr.tone-take { background: #fff5f5; }
 .adp-profit-table td.blue, .adp-profit-table td.blue strong { color: #2b6df3; font-weight: 800; }
 .adp-cost-no { color: #6b7280; font-weight: 700; margin-right: 4px; }
 .adp-profit-table .adp-formula { font-size: 11px; color: #64748b; font-weight: 500; }
-.adp-profit-table.v2 td.emph { background: #fff9e6; border: 2px solid #ef4444; }
+.adp-profit-table.v2 td.emph { background: #fff9e6; border: 0; outline: 2px solid #ef4444; outline-offset: -2px; }   /* 빨간 테두리는 칸 안쪽 선으로 — 테두리가 칸을 좁혀 입력칸 금액이 잘리고 일의 자리가 2px 어긋났다(2026-12-13) */
+/* 일의 자리 맞춤(2026-12-13 사용자) — 상자 없는 금액 · % 도 상자 안 숫자와 같은 세로줄. 입력칸 글 끝 = 칸 끝 − 테두리 1 − 안쪽 6 */
+.adp-profit-table.v2 tbody td.r:last-child:not(:has(input)) { padding-right: 12px; }
+.is-app .adp-profit-table.v2 tbody tr > td.r:last-child:not(:has(input)) { padding-right: 23px; }   /* 앱은 끝 칸 안쪽이 16 — 16 + 입력칸 테두리 1 + 안쪽 6 */
+.adp-profit-table .adp-pct-ro { padding-right: 7px; }
+.adp-profit-table .adp-pct-suf.off { visibility: hidden; }
+.adp-profit-table td.adp-sum-name .adp-formula { display: block; margin-top: 2px; font-size: 11px; letter-spacing: -0.3px; white-space: nowrap; }   /* 이름 아래 한 줄 — 이름과 한 줄에 두면 표가 화면보다 넓어졌다 */
 .adp-profit-table.v2 td { font-size: 12.5px; }
 /* 칸마다 위아래 빈 자리가 넓어 표가 쓸데없이 길었다. 글자 크기는 그대로 두고
    여백만 줄인다. 좌우도 같이 줄여 '명도비' 같은 말이 두 줄로 꺾이지 않게 한다. */
