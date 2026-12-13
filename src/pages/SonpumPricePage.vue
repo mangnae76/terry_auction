@@ -610,7 +610,7 @@ const aucSoldRowsN = computed(() => (aucOn.value ? tileRows.value.filter(soldInW
 /** 범례 말풍선 — 지도에 점으로 안 찍힌 거래 */
 const legendTip = computed(() => {
   const rs = tileRows.value; const same = rs.filter((r) => r.same).length; const noLoc = rs.filter((r) => !r.same && !spots.value[r.jibun]).length;
-  return [`${simWord.value} ${rs.length}건(위 칸 건수와 같다)`, same ? `같은 건물 ${same}건은 조회물건 핀 자리` : '', noLoc ? `위치를 못 찾은 ${noLoc}건은 지도에 점이 없다` : ''].filter(Boolean).join(' · ');
+  return [`${simWord.value} ${rs.length}건(위 칸 건수와 같다)`, same ? `동일지번 ${same}건은 조회물건 핀 자리` : '', noLoc ? `위치를 못 찾은 ${noLoc}건은 지도에 점이 없다` : ''].filter(Boolean).join(' · ');
 });
 // ===== 낙찰사례 탭 — 고른 범위 · 기간 · 필터의 낙찰 =====
 const aucRes = ref<'낙찰결과' | '실거래포함'>('낙찰결과');
@@ -1694,7 +1694,7 @@ const drawMap = () => {
   }
   mv.pin(m, {
     className: `pa-pin me${meOpen.value ? ' on' : ''}`,
-    html: meOpen.value ? html(`<b>${esc(myLabel.value)}</b><br>${meName.value}${sameCount.value ? `<br>${webEmbed ? `<b>같은건물 ${sameCount.value}건</b>` : `같은 건물 ${sameCount.value}건`}` : ''}`) : dotOnly(),   /* 웹 — '같은건물' 붙여 쓰고 굵게 */
+    html: meOpen.value ? html(`<b>${esc(myLabel.value)}</b><br>${meName.value}${sameCount.value ? `<br>${webEmbed ? `<b>동일지번 ${sameCount.value}건</b>` : `동일지번 ${sameCount.value}건`}` : ''}`) : dotOnly(),   /* 웹 — '같은건물' 붙여 쓰고 굵게 */
     onClick: () => { focus.value = ''; meOpen.value = !meOpen.value; },
     z: 1000,
   });
