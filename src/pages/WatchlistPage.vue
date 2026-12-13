@@ -47,7 +47,7 @@ const DASH = '-';
 const shortYmd = (raw?: string) => {
   const t = (raw ?? '').trim();
   if (!t) return DASH;
-  return /^\d{4}[-./]/.test(t) ? t.slice(2) : t;
+  return /^\d{4}[-./]/.test(t) ? t.slice(2).replace(/[-/]/g, '.') : t;   // 날짜는 점(26.12.15) — 하이픈 아님(2026-12-13 사용자)
 };
 
 const shortCourt = (raw?: string) => {
@@ -661,7 +661,7 @@ const bdayCells = computed(() => {
   while (out.length < 42) out.push(null);   // 늘 6줄 — 달마다 높이가 바뀌지 않게
   return out;
 });
-const bdayChipText = computed(() => (bday.value ? `${bday.value.slice(5).replace('-', '.')}(${weekdayLabel(bday.value)})` : '날짜'));
+const bdayChipText = computed(() => (bday.value ? `${bday.value.slice(5).replace('-', '.')}(${weekdayLabel(bday.value)})` : '입찰일'));   // 이름은 입찰일(2026-12-13 사용자)
 const toggleBday = (evt: MouseEvent) => {
   if (bdayOpen.value) { bdayOpen.value = false; return; }
   const box = (evt.currentTarget as HTMLElement).getBoundingClientRect();
@@ -929,7 +929,7 @@ watch(
         <button type="button" :class="['wlp-step', 'st-desk', { on: stgFilter === 'plan' }]" @click="pickStgFilter('plan')">임장예정 <em>({{ stgCount('plan') }})</em></button>
         <button type="button" :class="['wlp-step', 'st-plan', { on: stgFilter === 'done' }]" @click="pickStgFilter('done')">임장완료 <em>({{ stgCount('done') }})</em></button>
         <button type="button" :class="['wlp-step', 'st-running', { on: stgFilter === 'won' }]" @click="pickStgFilter('won')">낙찰 <em>({{ stgCount('won') }})</em></button>
-        <button type="button" :class="['wlp-bday-btn', { on: !!bday }]" :aria-expanded="bdayOpen" aria-label="매각기일 달력" @click.stop="toggleBday">
+        <button type="button" :class="['wlp-bday-btn', { on: !!bday }]" :aria-expanded="bdayOpen" aria-label="입찰일 달력" @click.stop="toggleBday">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18" /></svg>{{ bdayChipText }}
         </button>
       </div>
@@ -984,7 +984,7 @@ watch(
           <div class="wlp-card-meta">
             <span class="wlp-meta-date">
               <img :src="calendarDaysIcon" alt="" class="wlp-meta-date-icon" />
-              {{ shortYmd(item.eventDate) }}<span v-if="item.eventDate && weekdayLabel(item.eventDate)" class="wlp-meta-dow">&nbsp;({{ weekdayLabel(item.eventDate) }})</span>
+              {{ shortYmd(item.eventDate) }}<span v-if="item.eventDate && weekdayLabel(item.eventDate)" class="wlp-meta-dow">({{ weekdayLabel(item.eventDate) }})</span>
             </span>
             <span class="wlp-meta-court">{{ shortCourt(item.courtName) }}</span>
             <span class="wlp-meta-case">{{ item.caseNumber || DASH }}</span>
@@ -1054,7 +1054,7 @@ watch(
 
         <!-- 여섯 칸 — 누르면 그 물건의 그 화면. 임장 옆 점은 임장예정 파랑 · 임장완료 초록(웹과 같다) -->
         <nav v-if="!listCollapsed && !pickMode" class="wlp-nav6" aria-label="이 물건 화면" @click.stop>
-          <button v-for="[k, t] in CARD_STEPS" :key="k" type="button" @click.stop="goStep(item, k)">{{ t }}<i v-if="k === 'field'" :class="['wlp-dot', fieldDot(item)]" /></button>
+          <template v-for="([k, t], i) in CARD_STEPS" :key="k"><span v-if="i > 0" class="wlp-nav-sep" aria-hidden="true">›</span><button type="button" @click.stop="goStep(item, k)">{{ t }}<i v-if="k === 'field'" :class="['wlp-dot', fieldDot(item)]" /></button></template>
         </nav>
       </article>
 
@@ -1073,7 +1073,7 @@ watch(
       </template>
       <template v-if="bdayOpen">
         <div class="wlp-bid-backdrop" @click.stop="bdayOpen = false" />
-        <div class="wlp-bday-pop" role="dialog" aria-label="매각기일 달력" :style="{ left: `${bdayPos.left}px`, top: `${bdayPos.top}px` }" @click.stop>
+        <div class="wlp-bday-pop" role="dialog" aria-label="입찰일 달력" :style="{ left: `${bdayPos.left}px`, top: `${bdayPos.top}px` }" @click.stop>
           <div class="wlp-bday-h">
             <button type="button" aria-label="이전 달" @click="moveBday(-1)">‹</button>
             <b>{{ bdayBase.getFullYear() }}년 {{ bdayBase.getMonth() + 1 }}월</b>
@@ -1093,7 +1093,7 @@ watch(
               >{{ c.d }}</button>
             </template>
           </div>
-          <div class="wlp-bday-k"><span><b />매각기일</span><span><i />오늘</span></div>
+          <div class="wlp-bday-k"><span><b />입찰일</span><span><i />오늘</span></div>
         </div>
       </template>
     </Teleport>
@@ -1318,9 +1318,9 @@ watch(
 .wlp-stg-opt.on { background: #eef4ff; }
 .wlp-stg-opt b { margin-left: auto; color: #2b6df3; }
 /* 여섯 칸 — 웹 사건 카드 단계 탭과 같은 차례 */
-.wlp-nav6 { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 6px; border-top: 1px solid #eef1f6; }
+.wlp-nav6 { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 6px; border-top: 1px solid #eef1f6; }
 .wlp-nav6 button { position: relative; display: inline-flex; align-items: center; gap: 2px; height: 26px; padding: 0 3px; border: 0; border-radius: 6px; background: transparent; color: #374151; font: inherit; font-size: 12.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.wlp-nav6 button + button::before { content: '›'; position: absolute; left: -6px; color: #c2c8d2; font-weight: 400; }
+.wlp-nav-sep { color: #c2c8d2; font-size: 13px; }   /* 칸 사이 가운데(사용자 '각 사이의 중앙') */
 .wlp-nav6 button:active { background: #eef4ff; color: #2b6df3; }
 .wlp-dot { width: 5px; height: 5px; border-radius: 50%; }
 .wlp-dot.plan { background: #2b6df3; } .wlp-dot.done { background: #16a34a; } .wlp-dot.off { background: transparent; }
@@ -1662,6 +1662,7 @@ watch(
 .wlp-meta-court { flex: 0 3 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wlp-meta-case { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wlp-meta-date-icon { width: 12px; height: 12px; object-fit: contain; flex-shrink: 0; }
+.wlp-meta-dow { margin-left: -4px; }   /* 요일은 날짜에 붙여 쓴다(26.12.15(화), 2026-12-13 사용자) */
 .wlp-meta-dday { flex: 0 0 auto; font-style: normal; font-weight: 700; color: #2b6df3; white-space: nowrap; }
 .wlp-card-past .wlp-meta-dday { color: #9ca3af; font-weight: 600; }
 .wlp-meta-sep { color: #cbd5e1; flex: 0 0 auto; }

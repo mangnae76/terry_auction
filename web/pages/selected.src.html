@@ -7101,7 +7101,7 @@ span.cal-day.has { cursor: help; }
   const bdays = () => { const t = TODAY_ISO(); const ds = [...new Set(live().map((it) => it.date).filter(Boolean))]; return [...ds.filter((d) => d >= t).sort(), ...ds.filter((d) => d < t).sort().reverse()]; };
   const bdayLabel = (d) => `${String(d).slice(2).replace(/-/g, '.')}${dowText(d)}`;
   /* 날짜 칸 — 작은 달력(오른쪽 달력 단추와 같은 부품). 매각기일 있는 날에 점, 누르면 그날 물건만(2026-12-13 사용자 '미니 달력') */
-  const bdayCalHtml = () => { const mark = {}; live().forEach((it) => { if (!it.date) return; mark[it.date] = mark[it.date] || {}; mark[it.date].bid = (mark[it.date].bid || 0) + 1; }); const base = S.bdayMonth || (S.bday ? parseYmd(S.bday) : new Date(TODAY)); return calBoxHtml({ base, mark, kinds: { bid: HM_KIND.bid }, sel: S.bday, dayAct: 'set-bday', moveAct: 'bday-move', allAct: 'set-bday' }); };
+  const bdayCalHtml = () => { const mark = {}; live().forEach((it) => { if (!it.date) return; mark[it.date] = mark[it.date] || {}; mark[it.date].bid = (mark[it.date].bid || 0) + 1; }); const base = S.bdayMonth || (S.bday ? parseYmd(S.bday) : new Date(TODAY)); return calBoxHtml({ base, mark, kinds: { bid: ['입찰일', HM_KIND.bid[1]] }, sel: S.bday, dayAct: 'set-bday', moveAct: 'bday-move', allAct: 'set-bday' }); };
   const passesCommon = (it) => {
     if (S.type && typeOf(it.type) !== S.type) return false;
     if (S.court && it.court !== S.court) return false;
@@ -7705,7 +7705,7 @@ span.cal-day.has { cursor: help; }
     $('l1fChips').innerHTML = chip('stage', `${esc(st.label)}<small class="num">${(c[st.key] || 0).toLocaleString('ko-KR')}</small>`, S.stage !== 'all')
       + chip('type', type ? esc(type.label) : '유형', !!S.type)
       + chip('court', S.court ? esc(shortCourt(S.court)) : '법원', !!S.court)
-      + chip('bday', S.bday ? esc(`${S.bday.slice(5).replace('-', '.')}${dowText(S.bday).trim()}`) : '날짜', !!S.bday, `data-act="pop" data-id="bday" data-pop="bday" aria-expanded="${S.pop === 'bday'}"`)
+      + chip('bday', S.bday ? esc(`${S.bday.slice(5).replace('-', '.')}${dowText(S.bday).trim()}`) : '입찰일', !!S.bday, `data-act="pop" data-id="bday" data-pop="bday" aria-expanded="${S.pop === 'bday'}"`)
       + chip('q', '<svg class="l1f-qi" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>검색', !!S.q)
       + `<button type="button" class="l1f-fic ${f ? 'on' : ''}" data-act="l1-ftoggle" aria-label="${f ? '필터 닫기' : '필터 열기'}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2.4" fill="var(--surface)"/><circle cx="16" cy="12" r="2.4" fill="var(--surface)"/><circle cx="10" cy="18" r="2.4" fill="var(--surface)"/></svg></button>`;
     /* 정렬(임장순 ⇄ 날짜순) — 아랫줄 맨 앞. 예전 띠의 정렬 단추와 같은 동작 */
@@ -7721,7 +7721,7 @@ span.cal-day.has { cursor: help; }
           : opt('set-court', '', '법원전체', live().length, !S.court) + courts().map((ct) => opt('set-court', ct, esc(shortCourt(ct)), live().filter((it) => it.court === ct).length, S.court === ct)).join('');
       foot.innerHTML = REG_BTN + `<button type="button" class="l1f-fb" data-act="l1-reset">초기화</button><button type="button" class="l1f-fb" data-act="l1-fclose">닫기</button>`;
     }
-    { const bp = $('l1fBdayPop'); if (bp) bp.innerHTML = S.pop === 'bday' ? `<div class="pop cal-hm" role="dialog" aria-label="매각기일 달력">${bdayCalHtml()}</div>` : ''; }   /* 날짜 칸 — 따로 뜨는 작은 달력(2026-12-13 사용자 '팝업처럼') */
+    { const bp = $('l1fBdayPop'); if (bp) bp.innerHTML = S.pop === 'bday' ? `<div class="pop cal-hm" role="dialog" aria-label="입찰일 달력">${bdayCalHtml()}</div>` : ''; }   /* 날짜 칸 — 따로 뜨는 작은 달력(2026-12-13 사용자 '팝업처럼') */
     l1Fit(); requestAnimationFrame(l1Fit);
   }
   /* 본건사진 + 기타사진 — 물건정보(정보요약) 맨 위(2026-12-13 사용자). 임장조사 본건사진과 같은 물건 칸이라 서로 맞는다.
