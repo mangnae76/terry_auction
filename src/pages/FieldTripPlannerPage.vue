@@ -17,6 +17,7 @@ import { useAuctionStore } from '../stores/auctionStore';
 import { type AuctionDetail } from '../types/auction';
 import { stageLabelOf, stageToneOf } from '../utils/stageLabel';
 import { weekdayLabel } from '../stores/scheduleStore';
+import { shareKakaoText } from '../services/kakaoShare';
 import { useAuthStore } from '../stores/authStore';
 import { loadUserPrefs, saveUserPrefs } from '../services/userPrefsRepository';
 import AppMobileBottomNav from '../components/AppMobileBottomNav.vue';
@@ -858,6 +859,9 @@ const shareRoute = async () => {
     try { await Share.share({ title: '임장경로', text, dialogTitle: '임장경로 공유' }); } catch { /* 공유 창을 그냥 닫았다 */ }
     return;
   }
+  // 웹 — 카카오톡 공유로 바로(윈도우는 기본 공유 창이 MS 쪽이라, 2026-12-13 사용자). 전체 순서는 복사도 해 둔다(카카오 글은 200자까지)
+  try { await navigator.clipboard.writeText(text); } catch { /* 복사는 덤 */ }
+  if (await shareKakaoText(text.split('\n'))) return;
   const nav = navigator as Navigator & { share?: (d: { title?: string; text?: string }) => Promise<void> };
   if (typeof nav.share === 'function') {
     try { await nav.share({ title: '임장경로', text }); return; } catch (e) { if ((e as Error)?.name === 'AbortError') return; }
