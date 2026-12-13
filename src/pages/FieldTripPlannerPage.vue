@@ -298,11 +298,6 @@ const missShown = computed(() => {
     && (!missBday.value || r.date === missBday.value));
 });
 const missGone = computed(() => missingRows.value.filter((r) => r.place));
-const dateBrief = (rows: MissRow[]) => {
-  const c = new Map<string, number>();
-  rows.forEach((r) => { const k = r.date || '9'; c.set(k, (c.get(k) ?? 0) + 1); });   // 해를 넘겨도 날짜 차례대로(12월 → 1월)
-  return [...c.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([k, n]) => `${k === '9' ? '날짜없음' : `${k.slice(5, 7)}.${k.slice(8, 10)}`} ${n}`).join(' · ');
-};
 const byDate = (a: MissRow, b: MissRow) => (a.date || '9').localeCompare(b.date || '9');
 const missGroups = computed(() => {
   const gm = new Map<string, Map<string, MissRow[]>>();
@@ -317,7 +312,7 @@ const missGroups = computed(() => {
     const dongs = [...dm.entries()].map(([dong, rows]) => ({ dong, rows: [...rows].sort(byDate) })).sort((a, b) => b.rows.length - a.rows.length);
     const rows = dongs.flatMap((d) => d.rows);
     const one = dongs.length === 1;
-    return { key: gu, name: one && dongs[0].dong ? `${gu} ${dongs[0].dong}` : gu, one, dongs, rows, brief: missBday.value ? dongs.map((d) => `${d.dong || '기타'} ${d.rows.length}`).join(' · ') : dateBrief(rows) };
+    return { key: gu, name: one && dongs[0].dong ? `${gu} ${dongs[0].dong}` : gu, one, dongs, rows, brief: missBday.value && !one ? dongs.map((d) => `${d.dong || '기타'} ${d.rows.length}`).join(' · ') : '' };   // 날짜 요약은 쓰지 않는다 — 늘면 넘쳤다(2026-12-13 사용자). 날짜는 펼친 줄 · 입찰일 달력에서
   }).sort((a, b) => b.rows.length - a.rows.length);
 });
 const restOfAddr = (address: string) => regionOf(address)[2] || shownAddr(address);
@@ -2258,7 +2253,7 @@ watch(() => authStore.uid, (newUid) => {
             <template v-if="missOpen[g.key]">
               <template v-for="d in g.dongs" :key="`${g.key}|${d.dong}`">
                 <div v-if="!g.one" class="ftp-dong-h" role="button" tabindex="0" :aria-expanded="!!missOpen[`${g.key}|${d.dong}`]" @click="toggleMiss(`${g.key}|${d.dong}`)">
-                  <span class="car">{{ missOpen[`${g.key}|${d.dong}`] ? '▾' : '▸' }}</span><b class="nm">{{ d.dong || '기타' }}</b><em class="n">{{ d.rows.length }}</em><span class="ds">{{ dateBrief(d.rows) }}</span>
+                  <span class="car">{{ missOpen[`${g.key}|${d.dong}`] ? '▾' : '▸' }}</span><b class="nm">{{ d.dong || '기타' }}</b><em class="n">{{ d.rows.length }}</em><span class="ds" />
                   <button type="button" class="all" :disabled="loading" @click.stop="restoreMany(d.rows)">＋ 동</button>
                 </div>
                 <template v-if="g.one || missOpen[`${g.key}|${d.dong}`]">
