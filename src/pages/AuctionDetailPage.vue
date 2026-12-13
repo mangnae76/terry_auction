@@ -5019,7 +5019,7 @@ const sonConcLines = computed(() => {
   // 빌라 손품조사 — 기준 줄 하나(같은 지번 또는 유사빌라, 보정 뒤) + 다른 묶음은 참고 줄(평균엔 기본으로 안 넣음) + 호가 둘(2026-12-13 사용자 시안)
   const fin = !apt ? sonFinal.value : null;
   if (fin) {
-    const sameW = '같은 지번'; const simW = '유사빌라';
+    const sameW = '동일지번'; const simW = '유사빌라';
     const nm = (b: 'same' | 'sim') => (b === 'same' ? sameW : simW);
     const other: 'same' | 'sim' = fin.basis === 'same' ? 'sim' : 'same';
     return [
@@ -9928,7 +9928,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
           <div class="adp-son-sum" role="group" aria-label="손품조사 요약">
             <button type="button" :class="['tile', 'blue', { on: sonSub === 'demand' }]" @click="appSumGo('loc')"><span class="k">입지순위</span><span class="v">{{ appLocText }}</span><span class="s">{{ appLocSub }}</span></button>
             <button type="button" :class="['tile', { ok: dmTurnover >= 3, no: dmTurnover > 0 && dmTurnover < 3 }]" @click="appSumGo('turn')"><span class="k">거래 회전율</span><span class="v">{{ dmTurnover > 0 ? `연 ${dmRateText(dmTurnover)}%` : '-' }}</span><span class="s">{{ dmTurnover > 0 ? (dmTurnover >= 3 ? '합격선 3% ✓' : '합격선 3% 미달') : '합격선 3%' }}</span></button>
-            <button type="button" :class="['tile', { on: sonSub === 'price' }]" @click="appSumGo('price')"><span class="k">{{ appPrice3?.label ?? '예상 매도가' }}</span><span class="v">{{ appPriceText }}</span><span class="s">{{ sonFinal?.value ? `${sonFinal.basis === 'same' ? '같은 지번' : '유사빌라'} ${sonFinal.n.toLocaleString('ko-KR')}건` : appPrice3?.n ? `거래 ${appPrice3.n.toLocaleString('ko-KR')}건 계산` : '웹 시세와 같은 셈' }}</span></button>
+            <button type="button" :class="['tile', { on: sonSub === 'price' }]" @click="appSumGo('price')"><span class="k">{{ appPrice3?.label ?? '예상 매도가' }}</span><span class="v">{{ appPriceText }}</span><span class="s">{{ sonFinal?.value ? `${sonFinal.basis === 'same' ? '동일지번' : '유사빌라'} ${sonFinal.n.toLocaleString('ko-KR')}건` : appPrice3?.n ? `거래 ${appPrice3.n.toLocaleString('ko-KR')}건 계산` : '웹 시세와 같은 셈' }}</span></button>
           </div>
         </div>
         <!-- 매매수요 — 동단위 수요·공급 (빌라) -->

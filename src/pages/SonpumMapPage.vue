@@ -239,8 +239,8 @@ const dealGroups = computed(() => {
   // 건수는 위 칸과 같게 계산에 넣은 것만, 제외한 줄은 따로(한 화면 숫자 맞춤)
   const cnt = (xs: PriceRow[]) => { const off = xs.filter((r) => E.value?.isOff(r)).length; return `${(xs.length - off).toLocaleString('ko-KR')}건${off ? ` · 제외 ${off.toLocaleString('ko-KR')}` : ''}`; };
   return [
-    { k: 'same', t: `같은 지번 ${cnt(same)}`, sub: [String(E.value?.lot ?? ''), lotName].filter(Boolean).join(' '), base: f.basis === 'same', rows: same },
-    { k: 'sim', t: `유사빌라 ${cnt(sim)}`, sub: '같은 필터', base: f.basis === 'sim', rows: sim },
+    { k: 'same', t: `동일지번 ${cnt(same)}`, sub: [String(E.value?.lot ?? ''), lotName].filter(Boolean).join(' '), base: f.basis === 'same', rows: same },
+    { k: 'sim', t: `유사빌라 ${cnt(sim)}`, sub: '', base: f.basis === 'sim', rows: sim },
   ];
 });
 const basisCards = computed(() => {
@@ -248,7 +248,7 @@ const basisCards = computed(() => {
   const sameN = f.basis === 'same' ? f.n : f.otherN; const simN = f.basis === 'sim' ? f.n : f.otherN;
   const samePy = f.basis === 'same' ? f.rawPy : f.otherPy; const simPy = f.basis === 'sim' ? f.rawPy : f.otherPy;
   return [
-    { k: 'same' as const, t: '같은 지번', n: sameN, v: sameN ? `${sameN.toLocaleString('ko-KR')}건 · ${man(samePy)}/평` : '거래 없음', on: f.basis === 'same' },
+    { k: 'same' as const, t: '동일지번', n: sameN, v: sameN ? `${sameN.toLocaleString('ko-KR')}건 · ${man(samePy)}/평` : '거래 없음', on: f.basis === 'same' },
     { k: 'sim' as const, t: '유사빌라', n: simN, v: simN ? `${simN.toLocaleString('ko-KR')}건 · ${man(simPy)}/평` : '거래 없음', on: f.basis === 'sim' },
   ];
 });
@@ -1089,7 +1089,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           <p v-if="!adjBase" class="smp-msg">보정 자료를 불러오는 중입니다…</p>
           <!-- 같은 지번이 기준 — 거래마다 그 호실 ↔ 내 호실(다른 점 칩 + %), 빌라 개별성은 안 본다(같은 건물, 2026-12-13 사용자 시안) -->
           <template v-else-if="fin && fin.basis === 'same'">
-            <div class="smp-adj-res smp-adj-top"><div><small>① 같은 지번 · 보정 전</small><b>{{ won(fin.raw) }}</b></div><div><small>보정</small><b class="smp-blue">{{ sameAdjTx }}</b></div><div><small>② 보정 뒤</small><b>{{ won(fin.value) }}</b></div></div>
+            <div class="smp-adj-res smp-adj-top"><div><small>① 동일지번 · 보정 전</small><b>{{ won(fin.raw) }}</b></div><div><small>보정</small><b class="smp-blue">{{ sameAdjTx }}</b></div><div><small>② 보정 뒤</small><b>{{ won(fin.value) }}</b></div></div>
             <div class="smp-sadj">
               <span class="smp-sah">거래</span><span class="smp-sah">다른 점</span><span class="smp-sah smp-r">보정</span><span class="smp-sah smp-r">평단가</span>
               <template v-for="x in sameAdjRows" :key="x.key">
@@ -1205,7 +1205,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <div v-if="fin" class="smp-basis2">
               <button v-for="g in basisCards" :key="g.k" type="button" :class="['smp-bc', { 'smp-on': g.on }]" :disabled="!g.n" :aria-pressed="g.on" @click="setBasis(g.k)"><span class="smp-bck"><em :class="['smp-grp-tag', { ref: !g.on }]">{{ g.on ? '기준' : '참고' }}</em>{{ g.t }}</span><b class="smp-bcv">{{ g.v }}</b></button>
             </div>
-            <div v-if="fin && fin.raw" class="smp-bres"><span>{{ fin.basis === 'same' ? '같은 지번' : '유사빌라' }} 평단가 중간값 {{ man(fin.rawPy) }} × 내 전용 {{ myPy.toFixed(2) }}평</span><b>보정 전 {{ won(fin.raw) }}</b></div>
+            <div v-if="fin && fin.raw" class="smp-bres"><span>{{ fin.basis === 'same' ? '동일지번' : '유사빌라' }} 평단가 중간값 {{ man(fin.rawPy) }} × 내 전용 {{ myPy.toFixed(2) }}평</span><b>보정 전 {{ won(fin.raw) }}</b></div>
             <div class="smp-llt smp-plt"><!-- 시세 실거래도 입지비교와 같은 표 꼴(머리 띠 · 줄마다 가는 선 · 네 모서리 8px, 2026-12-05 사용자) -->
             <div class="smp-lh"><span /><span>{{ kindWord }}</span><span>계약일</span><span>전용</span><span>층 · 호</span><span class="smp-c">{{ valHead }}</span><span>제외</span></div>
             <div v-if="!isRg" :class="['smp-lr', 'smp-me', { 'smp-on': pickedJ && pickedJ === String(E?.lot ?? '') }]" @click="pickMe"><svg width="20" height="24" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /><circle cx="13" cy="12.5" r="4.5" fill="#fff" /></svg><span :class="['smp-nm', { 'smp-nm2': myDongTx }]"><b :data-tip="myName" data-tip-trunc>{{ myName }}</b><small v-if="myDongTx">{{ myDongTx }}</small></span><span>-</span><span>{{ areaTx(Number(auction.buildingAreaM2) || 0) }}</span><span>{{ myFlHo }}</span><b class="smp-v smp-red">{{ myRowVal }}</b><span class="smp-est">(예상)</span></div><!-- 선정물건 값은 계산한 예상가 — 제외 칸 자리에 '예상'(2026-12-06 사용자) -->
