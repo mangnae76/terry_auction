@@ -635,7 +635,7 @@ const pickStgFilter = (f: StgFilter) => {
 };
 
 /** 카드 아래 여섯 칸 — 누르면 그 물건의 그 화면(웹 사건 카드 '목록 › 권리 › 손품 › 임장 › 입찰 › 낙찰이후', 목록 카드라 첫 칸은 물건) */
-const CARD_STEPS: Array<[string, string]> = [['basic', '물건'], ['rights', '권리'], ['survey', '손품'], ['field', '임장'], ['profit', '수익분석']];   // 앱 탭 이름대로 '수익분석', 낙찰이후는 아래 메인 메뉴에 있어 뺐다(2026-12-13 사용자)
+const CARD_STEPS: Array<[string, string]> = [['basic', '물건정보'], ['rights', '권리분석'], ['survey', '손품조사'], ['profit', '수익분석'], ['field', '임장조사']];   // 물건 화면 탭 이름 · 차례 그대로(2026-12-13 사용자)   // 앱 탭 이름대로 '수익분석', 낙찰이후는 아래 메인 메뉴에 있어 뺐다(2026-12-13 사용자)
 const goStep = (item: AuctionDetail, key: string) => {
   if (key === 'postwin') { void router.push({ path: '/post-win', query: { item: item.id } }); return; }
   void router.push({ path: `/auctions/${item.id}`, query: { tab: key } });
@@ -1319,7 +1319,7 @@ watch(
 .wlp-stg-opt b { margin-left: auto; color: #2b6df3; }
 /* 여섯 칸 — 웹 사건 카드 단계 탭과 같은 차례 */
 .wlp-nav6 { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 6px; border-top: 1px solid #eef1f6; }
-.wlp-nav6 button { position: relative; display: inline-flex; align-items: center; gap: 2px; height: 26px; padding: 0 5px; border: 0; border-radius: 6px; background: transparent; color: #374151; font: inherit; font-size: 12.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.wlp-nav6 button { position: relative; display: inline-flex; align-items: center; gap: 2px; height: 26px; padding: 0 3px; border: 0; border-radius: 6px; background: transparent; color: #374151; font: inherit; font-size: 12.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .wlp-nav6 button + button::before { content: '›'; position: absolute; left: -6px; color: #c2c8d2; font-weight: 400; }
 .wlp-nav6 button:active { background: #eef4ff; color: #2b6df3; }
 .wlp-dot { width: 5px; height: 5px; border-radius: 50%; }
