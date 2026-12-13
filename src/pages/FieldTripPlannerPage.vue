@@ -1788,6 +1788,12 @@ const routeDongs = computed(() => {
   removableStops.value.forEach((a) => { const [gu, dong] = regionOf(a); const k = dong ? `${gu.split(' ').pop()} ${dong}` : gu; if (!m.has(k)) m.set(k, []); m.get(k)!.push(a); });
   return [...m.entries()].map(([name, list]) => ({ name, short: name.split(' ').pop() ?? name, list })).sort((a, b) => b.list.length - a.list.length);
 });
+const routeGus = computed(() => {
+  const m = new Map<string, string[]>();
+  removableStops.value.forEach((a) => { const gu = regionOf(a)[0]; if (!m.has(gu)) m.set(gu, []); m.get(gu)!.push(a); });
+  return [...m.entries()].map(([name, list]) => ({ name, list })).sort((a, b) => b.list.length - a.list.length);
+});
+const outMenu = ref<'' | 'gu' | 'dong'>('');
 const removeStopsBulk = (list: string[], label: string) => {
   if (loading.value || !list.length) return;
   askConfirm({
@@ -2010,6 +2016,11 @@ watch(() => authStore.uid, (newUid) => {
           <path d="M9 19h5a4 4 0 0 0 4-4V8M6 16V9a4 4 0 0 1 4-4h5" />
         </svg>동선최적화
       </strong>
+      <!-- 방문 · 완료 — 제목 바로 옆(2026-12-13 사용자) -->
+      <span class="ftp-title-stats inl">
+        <img :src="mapPinIcon" alt="" />방문 <b>{{ stopCount || 0 }}</b>건
+        <img :src="mapPinPlusIcon" alt="" />완료 <b>{{ visitedCount }}</b>건
+      </span>
       <!-- 복사(예전 그대로) · 공유(동선최적화 순서대로) 나란히 — 앱 · 웹 같이(2026-12-13 사용자) -->
       <button class="ftp-update-copy" type="button" aria-label="주소 일괄복사" data-tip="주소 일괄복사" @click="copyAddress(rawAddresses)">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -2032,18 +2043,23 @@ watch(() => authStore.uid, (newUid) => {
       >
         <img :src="chevronDownIcon" alt="" :class="['ftp-chev-img', { up: routeListCollapsed }]" />
       </button>
-      <span class="ftp-title-stats">
-        <img :src="mapPinIcon" alt="" />방문 <b>{{ stopCount || 0 }}</b>건
-        <img :src="mapPinPlusIcon" alt="" />완료 <b>{{ visitedCount }}</b>건
-        <button v-if="removableStops.length > 0" type="button" class="ftp-clear-all" :disabled="loading" @click="removeAllStops">모두 빼기</button>
-        <!-- 언제 계산한 경로인지 — 같은 줄 오른쪽 끝에 붙인다 -->
-        <em class="ftp-update-when">UPDATE {{ formatLastUpdate }}</em>
-      </span>
-      <!-- 동별 빼기 — 경로에 든 동이 둘 이상일 때만(2026-12-13 사용자) -->
-      <span v-if="routeDongs.length > 1" class="ftp-dong-out">
-        <span class="lab">동별 빼기</span>
-        <button v-for="d in routeDongs" :key="d.name" type="button" :disabled="loading" :data-tip="`${d.name} ${d.list.length}건 빼기`" @click="removeStopsBulk(d.list, d.name)">{{ d.short }} <b>{{ d.list.length }}</b> −</button>
-      </span>
+      <!-- 둘째 줄 — 빼기는 왼쪽에, 큰 범위부터: 모두 · 구 · 동(구 · 동은 펼쳐서 고른다, 2026-12-13 사용자) -->
+      <div v-if="removableStops.length > 0" class="ftp-out-row">
+        <button type="button" class="ftp-clear-all" :disabled="loading" @click="removeAllStops">모두 빼기</button>
+        <span class="ftp-out-pick">
+          <button type="button" class="ftp-out-btn" :disabled="loading" :aria-expanded="outMenu === 'gu'" @click.stop="outMenu = outMenu === 'gu' ? '' : 'gu'">구 빼기 ▾</button>
+          <ul v-if="outMenu === 'gu'" class="ftp-out-menu" role="menu">
+            <li v-for="g in routeGus" :key="g.name" role="menuitem" @click="outMenu = ''; removeStopsBulk(g.list, g.name)">{{ g.name }} <b>{{ g.list.length }}</b></li>
+          </ul>
+        </span>
+        <span class="ftp-out-pick">
+          <button type="button" class="ftp-out-btn" :disabled="loading" :aria-expanded="outMenu === 'dong'" @click.stop="outMenu = outMenu === 'dong' ? '' : 'dong'">동 빼기 ▾</button>
+          <ul v-if="outMenu === 'dong'" class="ftp-out-menu" role="menu">
+            <li v-for="d in routeDongs" :key="d.name" role="menuitem" @click="outMenu = ''; removeStopsBulk(d.list, d.name)">{{ d.name }} <b>{{ d.list.length }}</b></li>
+          </ul>
+        </span>
+        <div v-if="outMenu" class="ftp-out-backdrop" @click="outMenu = ''" />
+      </div>
     </div>
 
     </div>
@@ -2273,6 +2289,8 @@ watch(() => authStore.uid, (newUid) => {
               </article>
             </template>
           </section>
+          <!-- 언제 계산한 경로인지 — 경로제외물건 아래로 내렸다(2026-12-13 사용자) -->
+          <p class="ftp-update-foot">UPDATE {{ formatLastUpdate }}</p>
                 </template>
       </div>
 
@@ -2581,11 +2599,28 @@ watch(() => authStore.uid, (newUid) => {
 /* 경로제외물건 — 거르기 줄 · 지역 묶음(2026-12-13) */
 .ftp-clear-all { margin-left: 6px; height: 24px; padding: 0 8px; border: 1px solid #e3e8f0; border-radius: 7px; background: #fff; color: #e03131; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }   /* 동선최적화 목록 모두 빼기(2026-12-13) */
 .ftp-clear-all:disabled { opacity: .5; cursor: default; }
-.ftp-dong-out { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; width: 100%; margin-top: 6px; }
-.ftp-dong-out .lab { font-size: 12px; color: #6b7280; margin-right: 2px; }
-.ftp-dong-out button { height: 24px; padding: 0 8px; border: 1px solid #e3e8f0; border-radius: 999px; background: #fff; color: #374151; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-.ftp-dong-out button b { color: #2b6df3; font-weight: 800; }
-.ftp-dong-out button:hover { border-color: #e03131; color: #e03131; }
+.ftp-title-stats.inl { flex: 0 1 auto; margin-top: 0; font-size: 13.5px; }
+.ftp-out-row { flex: 1 0 100%; display: flex; align-items: center; gap: 6px; margin: 2px 0 2px; }
+.ftp-out-row .ftp-clear-all { margin-left: 0; }
+.ftp-out-pick { position: relative; }
+.ftp-out-btn { height: 24px; padding: 0 9px; border: 1px solid #e3e8f0; border-radius: 7px; background: #fff; color: #374151; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.ftp-out-btn[aria-expanded="true"] { border-color: #2b6df3; color: #2b6df3; }
+.ftp-out-menu { position: absolute; left: 0; top: calc(100% + 4px); z-index: 30; min-width: 150px; margin: 0; padding: 4px; list-style: none; background: #fff; border: 1px solid #e3e8f0; border-radius: 10px; box-shadow: 0 8px 20px rgba(15, 23, 42, .16); }
+.ftp-out-menu li { display: flex; align-items: center; gap: 6px; padding: 7px 9px; border-radius: 6px; font-size: 13px; color: #111827; white-space: nowrap; cursor: pointer; }
+.ftp-out-menu li b { margin-left: auto; color: #2b6df3; font-weight: 800; }
+.ftp-out-menu li:hover { background: #fdecec; color: #e03131; }
+.ftp-out-backdrop { position: fixed; inset: 0; z-index: 25; }
+.ftp-update-foot { margin: 6px 2px 0; font-size: 11px; color: #9aa3b2; text-align: right; }
+/* 폰 폭 — 제목 · 건수 · 복사 · 공유 · 접기가 한 줄에(접기가 아랫줄로 밀렸다) */
+@media (max-width: 480px) {
+  .ftp-update-bar { gap: 6px; }
+  .ftp-update-title { font-size: 14.5px; }
+  .ftp-title-stats.inl { font-size: 12.5px; gap: 3px; }
+  .ftp-title-stats.inl img { width: 13px; height: 13px; }
+  .ftp-title-stats.inl img + img { margin-left: 6px; }
+  .ftp-update-copy { padding: 3px; }
+  .ftp-update-copy svg { width: 22px; height: 22px; }
+}
 .ftp-miss-flt { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
 .ftp-miss-cal { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px; border: 1px solid #e3e8f0; border-radius: 8px; background: #fff; color: #6b7280; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
 .ftp-miss-cal.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 800; }
