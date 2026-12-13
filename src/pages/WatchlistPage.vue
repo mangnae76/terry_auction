@@ -1281,7 +1281,8 @@ watch(
 /* 단계가 이어진다는 표시 — 카드의 단계 화살표(▶ 10px)와 같은 모양에 절반 크기 */
 .wlp-step-arrow { flex: 0 0 auto; color: #9ca3af; font-size: 4px; margin: 0 -1px; }
 /* 웹과 통일(2026-12-13) — 단계 필터 넷 + 줄 끝 날짜 단추 */
-.wlp-steps4 { justify-content: flex-start; gap: 4px; }
+.wlp-steps4 { justify-content: flex-start; gap: 6px; }
+.wlp-steps4 .wlp-step { padding: 5px 9px; }   /* 넷뿐이라 알약 안쪽을 넓힌다 — 전체 · 낙찰이 빡빡했다(2026-12-13 사용자) */
 .wlp-bday-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; height: 26px; padding: 0 8px; border: 1px solid #e3e8f0; border-radius: 7px; background: #fff; color: #6b7280; font: inherit; font-size: 11.5px; font-weight: 600; letter-spacing: -0.3px; white-space: nowrap; cursor: pointer; }
 .wlp-bday-btn.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; }
 .wlp-bday-pop { position: fixed; z-index: 1201; width: 300px; box-sizing: border-box; padding: 10px 12px; background: #fff; border: 1px solid #e3e8f0; border-radius: 12px; box-shadow: 0 10px 28px rgba(15, 23, 42, .2); }
