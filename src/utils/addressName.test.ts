@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { addressParts, buildingNameOf, letterDongText } from './addressName';
+import { addressParts, buildingNameOf, letterDongName, letterDongText } from './addressName';
 
 describe('주소 안 건물명 (BUG-0011)', () => {
   it('지번 뒤 건물명을 찾는다', () => {
@@ -25,5 +25,13 @@ describe('letterDongText', () => {
   it('지명 동 · 지번 앞은 그대로', () => {
     expect(letterDongText('경기 안산시 상록구 이동 123-4 행복빌 2층201호')).toBe('경기 안산시 상록구 이동 123-4 행복빌 2층201호');
     expect(letterDongText('인천 서구 검암동 665-7 라움-2 201호')).toBe('인천 서구 검암동 665-7 라움-2 201호');
+  });
+});
+
+describe('letterDongName', () => {
+  it('이름 뒤 한글 동을 알파벳으로', () => {
+    expect(letterDongName('아이원파크 에이동')).toBe('아이원파크 A동');
+    expect(letterDongName('아이원파크 에이동 203호')).toBe('아이원파크 A동 203호');
+    expect(letterDongName('라움-2')).toBe('라움-2');
   });
 });

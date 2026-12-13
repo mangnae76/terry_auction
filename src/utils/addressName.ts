@@ -94,6 +94,9 @@ export const letterDongText = (address?: string | null): string => {
   return s.replace(/(^|\s)(에이치|에이|에프|비|씨|디)동(?=\s|$|,|\d)/g, (m, sp: string, k: string, at: number) => (at > firstNum ? `${sp}${LETTER_DONG[k]}동` : m));
 };
 
+/** 건물 · 단지 이름만 있을 때(지번 없음) — '아이원파크 에이동' → '아이원파크 A동'. 이름 뒤에 따로 선 낱말만(동 표시 규칙) */
+export const letterDongName = (name?: string | null): string => String(name ?? '').replace(/(\s)(에이치|에이|에프|비|씨|디)동(?=\s|$|\d)/g, (_m, sp: string, k: string) => `${sp}${LETTER_DONG[k]}동`);
+
 /** 보여 줄 주소를 네 토막으로 — 건물명과 호수만 파랗게 칠하려고.
  *  '어느 집인지'를 가리키는 두 토막이라 지번과 섞이면 눈이 한 번 더 간다.
  *  tweak 은 토막을 내기 전에 주소를 손보는 자리다 (물건상세는 '4층403호'의 층을 뗀다).

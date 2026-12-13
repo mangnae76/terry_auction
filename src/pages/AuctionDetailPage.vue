@@ -80,7 +80,7 @@ import { VWORLD_KEY_EXPIRES, PRICE_YEAR } from '../services/vworldApi';
 import { simCond, type SonPriceOut } from '../services/priceAnalysis';
 import { lookupAddress, priceUnitText } from '../services/addressLookup';
 import { updateStamp } from '../services/updateStamp';
-import { addressParts, buildingNameOf, hasBuildingName, isUnitToken } from '../utils/addressName';
+import { addressParts, buildingNameOf, hasBuildingName, isUnitToken, letterDongName } from '../utils/addressName';
 import { caseLabelOf } from '../utils/caseLabel';
 import { stageDates, bidStageOf, stageLabelOf } from '../utils/stageLabel';
 import { useAuthStore } from '../stores/authStore';
@@ -5016,6 +5016,19 @@ const sonConcLines = computed(() => {
   // ② 개별성 보정 줄 — 시세분석 ② 칸(개별성 보정 뒤 가운데 값) 그대로
   const indivLine = (key: string, label: string) => { const v = cmpUnitClamp.value; const mid = v ? Math.round((v.lo + v.hi) / 2) : 0;
     return { key, label, unit: mid > 0 && myPy > 0 ? Math.round(mid / myPy) : 0, price: mid, how: '', tag: '', guide: '시세분석 ② 매도가 예상(개별성 보정)' }; };
+  // 빌라 손품조사 — 기준 줄 하나(같은 지번 또는 유사빌라, 보정 뒤) + 다른 묶음은 참고 줄(평균엔 기본으로 안 넣음) + 호가 둘(2026-12-13 사용자 시안)
+  const fin = !apt ? sonFinal.value : null;
+  if (fin) {
+    const sameW = '같은 지번'; const simW = '유사빌라';
+    const nm = (b: 'same' | 'sim') => (b === 'same' ? sameW : simW);
+    const other: 'same' | 'sim' = fin.basis === 'same' ? 'sim' : 'same';
+    return [
+      { key: 'base', label: `${nm(fin.basis)} · 보정 뒤`, unit: Math.round(fin.unit), price: fin.value, how: `${nm(fin.basis)} ${fin.n}건 평단가 중간값 × ${myPy.toFixed(2)}평${fin.value !== fin.raw ? ` · 보정 전 ${fin.raw.toLocaleString('ko-KR')}원` : ''}`, tag: '기준', guide: '시세에서 고른 기준 묶음' },
+      { key: 'ref', label: `${nm(other)} 중간값`, unit: Math.round(fin.otherPy), price: fin.other, how: fin.otherN ? `${nm(other)} ${fin.otherN}건 평단가 중간값 × ${myPy.toFixed(2)}평` : '', tag: '참고', guide: '체크하면 평균에 들어간다' },
+      { key: 'askCase', label: lc.label, unit: ca?.unit ?? 0, price: ca?.price ?? 0, how: '', tag: '', guide: '' },
+      { key: 'askSim', label: ls.label, unit: sa?.unit ?? 0, price: sa?.price ?? 0, how: '', tag: '', guide: '' },
+    ];
+  }
   return [
     caseLine,
     // 아파트 — '경매지번 평균 실거래가'를 경매지번 실거래가 바로 아래(2026-11-15 사용자). 빌라는 예전 순서 · 이름
@@ -5037,8 +5050,9 @@ const sonConcLines = computed(() => {
     { key: 'askSim', label: ls.label, unit: sa?.unit ?? 0, price: sa?.price ?? 0, how: '', tag: '', guide: apt ? '호가분석에 적은 가장 낮은 호가' : '' },   // 호가는 공식 없이 부른 값 그대로(2026-11-15 사용자)
   ];
 });
-const sonConcOff = (key: string) => mktVal(`son.conc.off.${key}`) === '1';
-const toggleSonConc = (key: string) => { setMktVal(`son.conc.off.${key}`, sonConcOff(key) ? '' : '1'); persistSoon(); };
+// 참고 줄(ref)은 처음엔 평균에서 빠진다 — 켤 때만 '1'(2026-12-13 시안)
+const sonConcOff = (key: string) => (key === 'ref' ? mktVal('son.conc.on.ref') !== '1' : mktVal(`son.conc.off.${key}`) === '1');
+const toggleSonConc = (key: string) => { if (key === 'ref') setMktVal('son.conc.on.ref', sonConcOff('ref') ? '1' : ''); else setMktVal(`son.conc.off.${key}`, sonConcOff(key) ? '' : '1'); persistSoon(); };
 const sonConcMean = computed(() => {
   const on = sonConcLines.value.filter((l) => !sonConcOff(l.key));
   const avg = (xs: number[]) => { const v = xs.filter((x) => x > 0); return v.length ? Math.round(v.reduce((t, x) => t + x, 0) / v.length) : 0; };
@@ -7158,7 +7172,8 @@ const appPrice3 = computed(() => {
 const appEok2 = (w: number) => `${(w / 1e8).toFixed(2)}억`;
 /** 웹 손품조사 칸과 같은 꼴 — '1억 5,328만' */
 const appWon = (w: number) => { const m = Math.round(w / 1e4); if (!m) return '-'; const e = Math.floor(m / 1e4); const r = m % 1e4; return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}만` : ''}` : `${r.toLocaleString('ko-KR')}만`; };
-const appPriceText = computed(() => { const p = appPrice3.value; if (!p) return '-'; if (p.range) return `${appEok2(p.range[0]).replace('억', '')} ~ ${appEok2(p.range[1])}`; return p.mid ? appWon(p.mid) : p.loading ? '계산 중' : '-'; });
+const appPriceText = computed(() => { const f = sonFinal.value; if (f?.value) return appWon(f.value);   // 빌라 — 웹과 같은 기준 묶음 · 보정 뒤 값(2026-12-13)
+  const p = appPrice3.value; if (!p) return '-'; if (p.range) return `${appEok2(p.range[0]).replace('억', '')} ~ ${appEok2(p.range[1])}`; return p.mid ? appWon(p.mid) : p.loading ? '계산 중' : '-'; });
 /** 위 세 칸 누르기 — 그 내용이 있는 탭 · 자리로 */
 const appSumGo = async (k: 'loc' | 'turn' | 'price') => {
   sonSub.value = k === 'price' ? 'price' : 'demand';
@@ -7181,7 +7196,7 @@ const appAucList = computed(() => {
     const months = sold && after ? `${Math.max(0, Math.round((new Date(`${cd.slice(0, 4)}-${cd.slice(4, 6)}-${cd.slice(6, 8)}`).getTime() - t0) / 2.63e9))}개월 · ${after.r.price >= a.pr ? '+' : '−'}${Math.abs((after.r.price / a.pr - 1) * 100).toFixed(1)}%`
       : `${Math.max(0, Math.floor((Date.now() - t0) / 2.63e9))}개월`;
     const deal = sold && after ? (after.r.kind === '직거래' || after.r.deal === '직거래' ? '직거래' : after.r.deal === '중개' ? '중개' : '') : '';
-    const nm = [a.lot === myLot ? supName.value || a.name : a.name || a.lot, a.ho ? `${String(a.ho).replace(/호$/, '')}호` : a.floor ? `${a.floor}층` : ''].filter(Boolean).join(' ');
+    const nm = [letterDongName(a.lot === myLot ? supName.value || a.name : a.name || a.lot), a.ho ? `${String(a.ho).replace(/호$/, '')}호` : a.floor ? `${a.floor}층` : ''].filter(Boolean).join(' ');
     return { i: a.i, cs: a.cs, nm, day: `${a.ymd.slice(2, 4)}.${a.ymd.slice(4, 6)}.${a.ymd.slice(6, 8)}`, pr: appWon(a.pr), rate: `${a.rate.toFixed(1)}%`,
       bids: `${a.bids}명`, cha: `${a.fails + 1}차`, sold, st: sold ? '매도' : after?.k === 'rent' ? '보유(전세)' : '보유', deal, months };
   });
@@ -7294,12 +7309,6 @@ const cmpUnitRaw = computed<[number, number] | null>(() => {
 // 11-11에 보정이 쌓여 12억이 넘던 것을 자르기로 막았는데, 보정이 '같음'에서 시작하는 지금은 고른 만큼만 붙는다
 const cmpUnitClamp = computed(() => { const raw = cmpUnitRaw.value; return raw ? { lo: raw[0], hi: raw[1], cut: '' } : null; });
 /** 보정 뒤 선정물건 예상 매매가를 물건에 남긴다(가운데 값, 원) — 낙찰가예측이 이 값을 매매가로 쓴다(2026-11-15 사용자 '보정이 안 들어간 건 시스템 문제'). 바뀔 때만 적는다 */
-watch(() => cmpUnitClamp.value, (v) => {
-  if (!v || !auction.value) return;
-  const mid = String(Math.round((v.lo + v.hi) / 2));
-  if (indivValue('unit.est') === mid) return;
-  setIndivValue('unit.est', mid); persistSoon();
-});
 const cmpUnitEst = computed(() => {
   const v = cmpUnitClamp.value; if (!v) return '-';
   // 원 단위 그대로 — 아파트는 2026-11-15, 빌라도 2026-11-17 사용자
@@ -7611,6 +7620,53 @@ const openSourcePdf = async () => {
   window.open(url, '_blank', 'noopener');
 };
 
+// ===== 시세 기준 묶음(빌라, 2026-12-13 사용자 시안 '시세 · 보정 · 결론 흐름') =====
+// 같은 지번(같은 건물) 실거래가 있으면 그 거래들의 평단가로, 없으면 유사빌라 묶음의 평단가로 — 둘 중 하나가 기준(평단가 중간값 × 내 전용평).
+// 필터는 두 묶음에 같이 먹는다(시세 엔진의 목록 그대로). 기준은 자동(같은 지번 1건이라도 있으면 같은 지번), 사람이 바꾸면 물건에 남긴다(son.basis).
+// 같은 지번이 기준이면 보정은 거래마다 '그 호실 ↔ 내 호실'(%, son.sameAdj.<거래>), 유사빌라가 기준이면 지금 보정(빌라 · 호실 개별성) 그대로
+const sonEngRef = appEng ?? inject<Ref<Record<string, any> | null> | null>('sonEngine', null);
+type SonGRow = { perPy: number; price: number; areaM2: number; floorNo: number; contractDate: string; jibun: string; name: string; same?: boolean; group?: string };
+const sonMed = (xs: number[]) => { const a = xs.filter((v) => v > 0).sort((x, y) => x - y); if (!a.length) return 0; const h = (a.length - 1) / 2; return (a[Math.floor(h)] + a[Math.ceil(h)]) / 2; };
+const sonGroups = computed(() => {
+  const e = sonEngRef?.value; if (!e || isApartment.value) return null;
+  const lot = String(e.lot ?? '');
+  const all = ((e.shownRows ?? []) as SonGRow[]).filter((r) => r.perPy > 0);
+  const isSame = (r: SonGRow) => !!r.same || (!!lot && r.jibun === lot);
+  const live = all.filter((r) => !e.isOff(r));
+  return { lot, myPy: Number(e.myPy) || 0, sameAll: all.filter(isSame), simAll: all.filter((r) => !isSame(r)), same: live.filter(isSame), sim: live.filter((r) => !isSame(r)), keyOf: (r: SonGRow) => String(e.rowKey(r)) };
+});
+const sonBasisPick = computed(() => String(mktVal('son.basis') || ''));
+const sonBasis = computed<'same' | 'sim'>(() => { const g = sonGroups.value; const has = !!g?.same.length; const p = sonBasisPick.value; if (p === 'sim') return 'sim'; return has ? 'same' : 'sim'; });
+/** 기준 바꾸기 — 자동과 같은 쪽을 고르면 저장값을 지워 다시 자동으로 */
+const setSonBasis = (v: 'same' | 'sim') => { const auto = sonGroups.value?.same.length ? 'same' : 'sim'; setMktVal('son.basis', v === auto ? '' : v); persistSoon(); };
+/** 같은 지번 거래 보정 % · 다른 점(층 · 복층 · 욕실 · 향) */
+const sameAdjPct = (key: string) => { const n = Number(String(mktVal(`son.sameAdj.${key}`) ?? '').replace(/[^\d.-]/g, '')); return Number.isFinite(n) ? n : 0; };
+const setSameAdj = (key: string, v: string) => { const t = String(v ?? '').replace(/[−–]/g, '-').replace(/[^\d.-]/g, ''); setMktVal(`son.sameAdj.${key}`, t && t !== '-' ? String(Number(t)) : ''); persistSoon(); };
+const sameWhy = (key: string) => String(mktVal(`son.sameWhy.${key}`) ?? '').split(',').filter(Boolean);
+const toggleSameWhy = (key: string, w: string) => { const s = new Set(sameWhy(key)); if (s.has(w)) s.delete(w); else s.add(w); setMktVal(`son.sameWhy.${key}`, [...s].join(',')); persistSoon(); };
+/** 결과 — raw(보정 전) · value(보정 뒤) · unit(보정 뒤 평단가). 같은 지번: 거래마다 % 를 곱한 평단가 중간값, 유사빌라: 중간값에 지금 보정(개별성 % · 수리) */
+const sonFinal = computed(() => {
+  const g = sonGroups.value; if (!g || !(g.myPy > 0)) return null;
+  const won10k = (w: number) => Math.round(w / 1e4) * 1e4;
+  const sameRawPy = sonMed(g.same.map((r) => r.perPy)); const simRawPy = sonMed(g.sim.map((r) => r.perPy));
+  if (sonBasis.value === 'same') {
+    const adjPy = sonMed(g.same.map((r) => r.perPy * (1 + sameAdjPct(g.keyOf(r)) / 100)));
+    return { basis: 'same' as const, n: g.same.length, rawPy: sameRawPy, raw: won10k(sameRawPy * g.myPy), unit: adjPy, value: won10k(adjPy * g.myPy), otherPy: simRawPy, other: won10k(simRawPy * g.myPy), otherN: g.sim.length };
+  }
+  const raw = won10k(simRawPy * g.myPy); const add = repairMan() * 1e4; const [lo, hi] = totalAdj.value;
+  const value = raw > 0 ? won10k((raw * (1 + lo / 100) + add + raw * (1 + hi / 100) + add) / 2) : 0;
+  return { basis: 'sim' as const, n: g.sim.length, rawPy: simRawPy, raw, unit: value > 0 ? value / g.myPy : 0, value, otherPy: sameRawPy, other: won10k(sameRawPy * g.myPy), otherN: g.same.length };
+});
+
+// 앱 실거래가 표 선정물건 줄도 같은 값(아래 SonpumPricePage 가 받는다)
+if (appPrice) provide('sonFinalEst', computed(() => sonFinal.value?.value ?? 0));
+watch(() => [cmpUnitClamp.value, sonFinal.value?.value] as const, ([v, fv]) => {
+  if (!auction.value || (!v && !fv)) return;
+  const mid = String(Math.round(fv && fv > 0 ? fv : (v!.lo + v!.hi) / 2));   // 빌라 손품조사 — 시세 기준 묶음 · 보정 뒤 값(2026-12-13)
+  if (indivValue('unit.est') === mid) return;
+  setIndivValue('unit.est', mid); persistSoon();
+});
+
 const goBack = () => router.back();
 // ===== 손품조사1 — 보정 · 호가 · 결론 값을 결론 칸에(값만 읽는다, 'sonDetailEngine' 을 받은 화면에서만, 2026-12-03) =====
 /** 손품조사1 결론 — 경매지번 실거래가 툴팁에 원래 거래(날짜 · 금액 · 면적 · 층)를 보이려고(2026-12-06 사용자) */
@@ -7623,6 +7679,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
   resetRates, zoneRateKeys, unitRateKeys, cmpBase, unitBasePick, pickUnitBase, cmpEok, unitAdjText, cmpUnitEst, cmpUnitFormula, cmpFloorZero, cmpFloorsText, sumVal, zoneApplied, pctText, zoneAdjSum, unitAdjSum,
   setMktVal, persistSoon, addLowRowG, removeLowRowG, removeLowRowAtG, lowUnitTextG, lowAreaShow, lowAreaSet, openAskMap, subjectBuildingName, LOW_ROW_MAX,
   sonConcLines, sonConcOff, toggleSonConc, setConcOwn, fieldVal, setExtraNote,
+  sonGroups, sonBasis, setSonBasis, sonFinal, sameAdjPct, setSameAdj, sameWhy, toggleSameWhy,
   propertyPhotos, photoSrc, brokenImages, onImageError, removePropertyPhoto, pickPhotoFor, addExteriorUrl, pasteImageInto, exteriorInput, exteriorErrMsg, floorPlanErrMsg, floorPlanUploading,
   indivTip, agencyRows, AGENCY_ROW_MIN, addAgencyRow, removeAgencyRow, removeLastAgencyRow, fullAddress, openAgencyBook: () => { agencyBookOpen.value = true; } });
 </script>
@@ -9857,7 +9914,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
           <div class="adp-son-sum" role="group" aria-label="손품조사 요약">
             <button type="button" :class="['tile', 'blue', { on: sonSub === 'demand' }]" @click="appSumGo('loc')"><span class="k">입지순위</span><span class="v">{{ appLocText }}</span><span class="s">{{ appLocSub }}</span></button>
             <button type="button" :class="['tile', { ok: dmTurnover >= 3, no: dmTurnover > 0 && dmTurnover < 3 }]" @click="appSumGo('turn')"><span class="k">거래 회전율</span><span class="v">{{ dmTurnover > 0 ? `연 ${dmRateText(dmTurnover)}%` : '-' }}</span><span class="s">{{ dmTurnover > 0 ? (dmTurnover >= 3 ? '합격선 3% ✓' : '합격선 3% 미달') : '합격선 3%' }}</span></button>
-            <button type="button" :class="['tile', { on: sonSub === 'price' }]" @click="appSumGo('price')"><span class="k">{{ appPrice3?.label ?? '예상 매도가' }}</span><span class="v">{{ appPriceText }}</span><span class="s">{{ appPrice3?.n ? `거래 ${appPrice3.n.toLocaleString('ko-KR')}건 계산` : '웹 시세와 같은 셈' }}</span></button>
+            <button type="button" :class="['tile', { on: sonSub === 'price' }]" @click="appSumGo('price')"><span class="k">{{ appPrice3?.label ?? '예상 매도가' }}</span><span class="v">{{ appPriceText }}</span><span class="s">{{ sonFinal?.value ? `${sonFinal.basis === 'same' ? '같은 지번' : '유사빌라'} ${sonFinal.n.toLocaleString('ko-KR')}건` : appPrice3?.n ? `거래 ${appPrice3.n.toLocaleString('ko-KR')}건 계산` : '웹 시세와 같은 셈' }}</span></button>
           </div>
         </div>
         <!-- 매매수요 — 동단위 수요·공급 (빌라) -->
