@@ -1768,6 +1768,44 @@ const removeStop = async (address: string) => {
   }
 };
 
+/** 모두 빼기 — 동선최적화 목록의 임장예정 물건(번호 줄 · 대기 줄)을 한 번에 손품조사로 내린다(2026-12-13 사용자 '뺄 때 하나씩 빼야 되니까').
+ *  임장완료(다녀온 곳)는 남긴다. 하나씩 빼기와 같이 적어 둔 값은 건드리지 않는다 */
+const removableStops = computed(() => {
+  const out = new Map<string, string>();
+  fullPath.value.forEach((p) => {
+    if (p.kind && p.kind !== 'stop') return;
+    const it = auctionByAddress(p.address);
+    if (it && it.status === '임장완료') return;
+    out.set(addrKey(p.address), p.address);
+  });
+  queuedRows.value.forEach((r) => out.set(addrKey(r.address), r.address));
+  return [...out.values()];
+});
+const removeAllStops = () => {
+  const list = removableStops.value;
+  if (loading.value || !list.length) return;
+  askConfirm({
+    title: `${list.length}건을 모두 빼겠습니까?`,
+    desc: '손품조사로 돌아가 아래 경로제외물건으로 내려갑니다. 적어 둔 값은 그대로이고, 임장완료는 남깁니다.',
+    okLabel: '모두 빼기',
+    skipKey: '',
+    tone: 'calm',
+    run: async () => {
+      const keys = new Set(list.map((a) => addrKey(a)));
+      rawAddresses.value = rawAddresses.value.split('\n').filter((line) => { const n = parseAddressLines(line)[0] ?? ''; return n.length === 0 || !keys.has(addrKey(n)); }).join('\n');
+      lastAutoFilledInput.value = rawAddresses.value;
+      const before = fullPath.value.length;
+      fullPath.value = fullPath.value.filter((p) => !(p.kind === 'stop' && keys.has(addrKey(p.address))));
+      if (fullPath.value.length !== before) routeDirty.value = true;
+      orderedStops.value = orderedStops.value.filter((p) => !keys.has(addrKey(p.address)));
+      autoSavePlan();
+      let n = 0;
+      for (const a of list) { const it = auctionByAddress(a); if (it) { await store.setStatus(it.id, '손품'); n += 1; } }
+      showToast(`${list.length}건을 뺐습니다${n ? ` (손품조사 ${n}건)` : ''}.`, 'success');
+    },
+  });
+};
+
 /** 경로제외물건에서 빼기 — 임장예정으로 올려 동선최적화 목록으로 보낸다 */
 const restoreStop = async (id: string) => {
   if (loading.value) return;
@@ -1991,6 +2029,7 @@ watch(() => authStore.uid, (newUid) => {
       <span class="ftp-title-stats">
         <img :src="mapPinIcon" alt="" />방문 <b>{{ stopCount || 0 }}</b>건
         <img :src="mapPinPlusIcon" alt="" />완료 <b>{{ visitedCount }}</b>건
+        <button v-if="removableStops.length > 0" type="button" class="ftp-clear-all" :disabled="loading" @click="removeAllStops">모두 빼기</button>
         <!-- 언제 계산한 경로인지 — 같은 줄 오른쪽 끝에 붙인다 -->
         <em class="ftp-update-when">UPDATE {{ formatLastUpdate }}</em>
       </span>
@@ -2529,6 +2568,8 @@ watch(() => authStore.uid, (newUid) => {
 }
 .ftp-via-chev { font-size: 9px; color: #9ca3af; }
 /* 경로제외물건 — 거르기 줄 · 지역 묶음(2026-12-13) */
+.ftp-clear-all { margin-left: 6px; height: 24px; padding: 0 8px; border: 1px solid #e3e8f0; border-radius: 7px; background: #fff; color: #e03131; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }   /* 동선최적화 목록 모두 빼기(2026-12-13) */
+.ftp-clear-all:disabled { opacity: .5; cursor: default; }
 .ftp-miss-flt { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
 .ftp-miss-cal { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px; border: 1px solid #e3e8f0; border-radius: 8px; background: #fff; color: #6b7280; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
 .ftp-miss-cal.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 800; }
