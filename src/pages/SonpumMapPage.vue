@@ -243,7 +243,6 @@ const trimOn = computed(() => !!minMax.value);
 const trend = computed(() => { const t = E.value?.trendData; if (!t || !t.now?.med) return null; const c = t.cmp?.[0]; return { med: man(t.now.med), pct: c?.pct ?? null }; });
 const pctTx = (v: number | null) => (v == null ? '' : `${v > 0 ? '+' : ''}${v.toFixed(1)}%`);
 // 가격동향 펼침(시안 그대로) — 묶음 기간 · 평당가 중간값 · 비교 세 칸 · 직거래 · 매물 소화기간 · 달별 그래프. 값은 엔진(priceTrend)
-const trendOpen = ref(false);
 const TREND_WINS: Array<[3 | 6 | 12 | 24, string]> = [[3, '3개월'], [6, '6개월'], [12, '1년'], [24, '2년']];
 const trendWinNow = computed(() => Number(E.value?.trendWin) || 3);
 const setTrendWin = (w: number) => { const e = E.value; if (e) e.trendWin = w; };
@@ -751,7 +750,7 @@ const tilesTop = computed(() => {
 
 // ===== 상세 판 — 목록 · 지도에서 고른 빌라(지번). 1단계는 실거래 탭 =====
 const detailJ = ref('');
-type DTab = 'loc' | 'deal' | 'nak' | 'bld';
+type DTab = 'loc' | 'deal' | 'nak' | 'bld' | 'graph';
 const dTab = ref<DTab>('deal');
 // 한 판 스크롤(2026-12-05) — 탭을 누르면 그 칸으로 미끄러지고, 스크롤하면 탭 줄 바로 아래 칸의 탭이 켜진다. 코드가 dTab 을 바꿔도(목록 · 지도에서 고름) 그 칸으로 간다
 const dScrollEl = ref<HTMLElement | null>(null);
@@ -769,7 +768,7 @@ const goSec = (k: DTab, smooth = true) => {
 };
 const onDScroll = () => {
   const box = dScrollEl.value; if (!box) return;
-  const ks: DTab[] = ['loc', 'deal', 'nak', 'bld'];
+  const ks: DTab[] = ['loc', 'deal', 'nak', 'bld', 'graph'];
   let on: DTab | null = null;
   for (const k of ks) { const y = secTop(k); if (y != null && y <= box.scrollTop + 2) on = k; }
   if (box.scrollTop + box.clientHeight >= box.scrollHeight - 2) on = ks.filter((k) => secTop(k) != null).pop() ?? on;   // 끝까지 내리면 마지막 칸
@@ -1139,27 +1138,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <p v-if="!aucList.length" class="smp-msg">{{ E && E.aucReady === false ? '낙찰 자료를 불러오는 중입니다…' : '조건에 맞는 낙찰이 없습니다.' }}</p>
           </template>
           <template v-else>
-          <div v-if="trend" class="smp-trendbox">
-            <button type="button" class="smp-trend" @click="trendOpen = !trendOpen"><b>{{ kindWord }} 가격동향</b><span>평당 <InfoTip float :rows="MED_TIP" align="start">중간값</InfoTip> <b>{{ trend.med }}</b></span><span v-if="trend.pct != null" :class="trend.pct >= 0 ? 'smp-up' : 'smp-dn'">12개월 <b>{{ pctTx(trend.pct) }}</b> {{ trend.pct > 0 ? '오름' : trend.pct < 0 ? '내림' : '보합' }}</span><em>{{ trendOpen ? '접기' : '그래프' }}</em></button>
-            <template v-if="trendOpen && tdata">
-              <div class="smp-twin"><span class="smp-segg"><button v-for="w in TREND_WINS" :key="w[0]" type="button" :class="{ 'smp-on': trendWinNow === w[0] }" @click="setTrendWin(w[0])">{{ w[1] }}</button></span><span class="smp-tmed">평당가 <InfoTip float :rows="MED_TIP" align="end">중간값</InfoTip> <b>{{ tdata.now.med ? man(tdata.now.med) : '-' }}</b></span></div>
-              <div v-if="tCmp.length" class="smp-tcmp" :style="{ gridTemplateColumns: `repeat(${tCmp.length}, minmax(0, 1fr))` }">
-                <div v-for="c in tCmp" :key="c.k"><span><InfoTip float v-if="c.tip.length" :rows="c.tip" under="box" align="start">{{ c.k }}개월 전 대비</InfoTip><template v-else>{{ c.k }}개월 전 대비</template></span><b :style="{ color: c.col }">{{ c.pct }} {{ c.verdict === '상승' ? '오름' : c.verdict === '하락' ? '내림' : '판단어려움' }}</b></div>
-              </div>
-              <div class="smp-tlines"><span>직거래</span><span>최근 1년 {{ tdata.direct.n.toLocaleString('ko-KR') }}건({{ tdata.direct.share.toFixed(0) }}%)<template v-if="tdata.direct.gap != null"> · 중개거래보다 평당가 {{ Math.abs(tdata.direct.gap).toFixed(0) }}% {{ tdata.direct.gap >= 0 ? '낮음' : '높음' }}</template></span><span>매물 소화기간</span><span>{{ tClear }}</span></div>
-              <svg v-if="tsvg" :viewBox="`0 0 ${tsvg.W} ${tsvg.H}`" width="100%" role="img" aria-label="달마다 평당가 중간값">
-                <text :x="tsvg.x0 - 8" y="14" font-size="12" fill="#6b7280" text-anchor="end">만원/평</text>
-                <g v-for="g in tsvg.grid" :key="g.y"><line :x1="tsvg.x0" :x2="tsvg.x1" :y1="g.y" :y2="g.y" stroke="#eef1f6" /><text :x="tsvg.x0 - 8" :y="g.y + 4" font-size="12" fill="#6b7280" text-anchor="end">{{ g.t }}</text></g>
-                <line :x1="tsvg.x0" :x2="tsvg.x1" :y1="tsvg.base" :y2="tsvg.base" stroke="#9ca3af" stroke-dasharray="4 3" />
-                <text :x="tsvg.x1 + 10" :y="tsvg.base + 4" font-size="12" fill="#6b7280">{{ tsvg.baseTx }}</text>
-                <path :d="tsvg.path" fill="none" stroke="#2b6df3" stroke-width="2" />
-                <g v-for="(d, i) in tsvg.dots" :key="i"><circle :cx="d.x" :cy="d.y" :r="d.now ? 4.5 : 3" :fill="d.now ? '#fff' : '#2b6df3'" stroke="#2b6df3" :stroke-width="d.now ? 2 : 0" /></g>
-                <text v-if="tsvg.nowTx" :x="tsvg.x1 + 10" :y="tsvg.nowLabelY" font-size="12" font-weight="700" fill="#2b6df3">{{ tsvg.nowTx }}</text>
-                <g v-for="l in tsvg.labels" :key="l.x"><text :x="l.x" :y="tsvg.H - 22" font-size="12" fill="#6b7280" text-anchor="middle">{{ l.mo }}</text><text v-if="l.yr" :x="l.x" :y="tsvg.H - 8" font-size="12" fill="#9ca3af" text-anchor="middle">{{ l.yr }}</text></g>
-              </svg>
-              <div class="smp-tleg"><span><b>●</b> 한 달 <InfoTip float :rows="MED_TIP" align="start">중간값</InfoTip>(중개거래)</span><span>┄ 시작 달</span><span><b>○</b> 이번 달(아직 다 안 들어옴)</span></div>
-            </template>
-          </div>
+          <!-- 빌라 가격동향 그래프는 오른쪽 상세 판 '건물' 아래 '그래프' 칸으로 옮겼다(2026-12-13 사용자) -->
           <div v-if="(trimOn && minMax) || nOff" class="smp-trim"><span v-if="trimOn && minMax">{{ tmVal === 'price' ? '거래금액' : '전용단가' }} 최저 <b>{{ tmVal === 'price' ? won(minMax.lo.price) : man(minMax.lo.perPy) }}</b> · 최고 <b>{{ tmVal === 'price' ? won(minMax.hi.price) : man(minMax.hi.perPy) }}</b></span><button v-if="nOff" type="button" class="smp-trim-rs" :data-tip="`뺀 거래 ${nOff}건 모두 되살리기`" @click="clearOff">↺ 초기화</button><button v-if="trimOn && minMax" type="button" class="smp-trim-mm" @click="trimBoth">최저 · 최고 빼기</button></div>
           <p v-if="E && E.loading" class="smp-msg">실거래를 불러오는 중입니다…</p>
           <p v-else-if="E && E.errorMsg" class="smp-msg smp-err">{{ E.errorMsg }}</p>
@@ -1188,7 +1167,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         <!-- 한 판(2026-12-05 사용자 — 탭 구조 그대로 한 화면에 이어 붙이고 스크롤하면 탭이 따라 바뀜) — 사진은 올라가고 탭 줄은 위에 붙는다 -->
         <div ref="dScrollEl" class="smp-d-scroll" @scroll.passive="onDScroll">
         <nav ref="dTabsEl" class="smp-d-tabs">
-          <button v-for="t in ([['loc', '입지', !!locDetail], ['deal', '실거래', true], ['nak', '경매결과', aucOn], ['bld', '건물', true]] as const)" :key="t[0]" type="button" :class="{ 'smp-on': dTab === t[0] }" :disabled="!t[2]" :title="t[2] ? '' : t[0] === 'nak' ? '운영 전용' : '입지비교에 없는 빌라'" @click="goSec(t[0])">{{ t[1] }}<span v-if="t[0] === 'loc'" class="smp-tabtip" @click.stop><InfoTip float :rows="LOC_TIP" align="end" /></span></button>
+          <button v-for="t in ([['loc', '입지', !!locDetail], ['deal', '실거래', true], ['nak', '경매결과', aucOn], ['bld', '건물', true], ['graph', '그래프', !!trend]] as const)" :key="t[0]" type="button" :class="{ 'smp-on': dTab === t[0] }" :disabled="!t[2]" :title="t[2] ? '' : t[0] === 'nak' ? '운영 전용' : '입지비교에 없는 빌라'" @click="goSec(t[0])">{{ t[1] }}<span v-if="t[0] === 'loc'" class="smp-tabtip" @click.stop><InfoTip float :rows="LOC_TIP" align="end" /></span></button>
         </nav>
         <section v-if="locDetail" data-sec="loc" class="smp-d-body">
           <!-- 칸 제목 줄 오른쪽에 점수 · 순위(2026-12-05 사용자 '입지랑 같은 라인에') — 손품조사 입지창(cmp-pop) 표 꼴 -->
@@ -1223,9 +1202,33 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           </table></div>
           </template>
         </section>
-        <section data-sec="bld" class="smp-d-body smp-d-end"><div class="smp-d-shr"><h4 class="smp-d-sh"><svg class="smp-d-shi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16" /><path d="M9 7h2M9 11h2M9 15h2M3 21h18M16 10h3a2 2 0 0 1 2 2v9" /></svg>건물</h4><span v-if="facts === 'loading'" class="smp-nsum2 smp-nemp smp-dempty">건축물대장을 불러오는 중입니다…</span><span v-else-if="!facts" class="smp-nsum2 smp-nemp smp-dempty">건축물 정보를 찾지 못했습니다.</span></div><!-- 없음 · 불러오는 중은 제목 오른쪽(2026-12-05 사용자) -->
+        <section data-sec="bld" :class="['smp-d-body', { 'smp-d-end': !trend }]"><div class="smp-d-shr"><h4 class="smp-d-sh"><svg class="smp-d-shi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16" /><path d="M9 7h2M9 11h2M9 15h2M3 21h18M16 10h3a2 2 0 0 1 2 2v9" /></svg>건물</h4><span v-if="facts === 'loading'" class="smp-nsum2 smp-nemp smp-dempty">건축물대장을 불러오는 중입니다…</span><span v-else-if="!facts" class="smp-nsum2 smp-nemp smp-dempty">건축물 정보를 찾지 못했습니다.</span></div><!-- 없음 · 불러오는 중은 제목 오른쪽(2026-12-05 사용자) -->
           <div v-if="facts && facts !== 'loading'" class="smp-lptw"><table class="smp-lpt smp-bldt"><tbody><tr v-for="r in bldRows" :key="r[0]"><th scope="row">{{ r[0] }}</th><td>{{ r[1] }}</td></tr></tbody></table></div>   <!-- 입지 · 실거래 표와 같은 꼴(2026-12-05 사용자 '통일') -->
           <!-- 본건사진은 물건목록1 정보요약 위로 옮겼다(2026-12-13 사용자) — 임장조사 본건사진과 같은 칸 -->
+        </section>
+        <!-- 그래프 — 시세 단계 위에 있던 빌라 가격동향을 건물 아래 칸으로(2026-12-13 사용자 '그래프는 건물 아래쪽, 박스 넣어서, 제목 그래프') -->
+        <section v-if="trend" data-sec="graph" class="smp-d-body smp-d-end"><div class="smp-d-shr"><h4 class="smp-d-sh"><svg class="smp-d-shi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18" /><path d="m7 15 4-4 3 3 5-6" /></svg>그래프</h4></div>
+            <div class="smp-trendbox smp-trend-in">
+              <div class="smp-trend"><b>{{ kindWord }} 가격동향</b><span>평당 <InfoTip float :rows="MED_TIP" align="start">중간값</InfoTip> <b>{{ trend.med }}</b></span><span v-if="trend.pct != null" :class="trend.pct >= 0 ? 'smp-up' : 'smp-dn'">12개월 <b>{{ pctTx(trend.pct) }}</b> {{ trend.pct > 0 ? '오름' : trend.pct < 0 ? '내림' : '보합' }}</span></div>
+              <template v-if="tdata">
+                <div class="smp-twin"><span class="smp-segg"><button v-for="w in TREND_WINS" :key="w[0]" type="button" :class="{ 'smp-on': trendWinNow === w[0] }" @click="setTrendWin(w[0])">{{ w[1] }}</button></span><span class="smp-tmed">평당가 <InfoTip float :rows="MED_TIP" align="end">중간값</InfoTip> <b>{{ tdata.now.med ? man(tdata.now.med) : '-' }}</b></span></div>
+                <div v-if="tCmp.length" class="smp-tcmp" :style="{ gridTemplateColumns: `repeat(${tCmp.length}, minmax(0, 1fr))` }">
+                  <div v-for="c in tCmp" :key="c.k"><span><InfoTip float v-if="c.tip.length" :rows="c.tip" under="box" align="start">{{ c.k }}개월 전 대비</InfoTip><template v-else>{{ c.k }}개월 전 대비</template></span><b :style="{ color: c.col }">{{ c.pct }} {{ c.verdict === '상승' ? '오름' : c.verdict === '하락' ? '내림' : '판단어려움' }}</b></div>
+                </div>
+                <div class="smp-tlines"><span>직거래</span><span>최근 1년 {{ tdata.direct.n.toLocaleString('ko-KR') }}건({{ tdata.direct.share.toFixed(0) }}%)<template v-if="tdata.direct.gap != null"> · 중개거래보다 평당가 {{ Math.abs(tdata.direct.gap).toFixed(0) }}% {{ tdata.direct.gap >= 0 ? '낮음' : '높음' }}</template></span><span>매물 소화기간</span><span>{{ tClear }}</span></div>
+                <svg v-if="tsvg" :viewBox="`0 0 ${tsvg.W} ${tsvg.H}`" width="100%" role="img" aria-label="달마다 평당가 중간값">
+                  <text :x="tsvg.x0 - 8" y="14" font-size="12" fill="#6b7280" text-anchor="end">만원/평</text>
+                  <g v-for="g in tsvg.grid" :key="g.y"><line :x1="tsvg.x0" :x2="tsvg.x1" :y1="g.y" :y2="g.y" stroke="#eef1f6" /><text :x="tsvg.x0 - 8" :y="g.y + 4" font-size="12" fill="#6b7280" text-anchor="end">{{ g.t }}</text></g>
+                  <line :x1="tsvg.x0" :x2="tsvg.x1" :y1="tsvg.base" :y2="tsvg.base" stroke="#9ca3af" stroke-dasharray="4 3" />
+                  <text :x="tsvg.x1 + 10" :y="tsvg.base + 4" font-size="12" fill="#6b7280">{{ tsvg.baseTx }}</text>
+                  <path :d="tsvg.path" fill="none" stroke="#2b6df3" stroke-width="2" />
+                  <g v-for="(d, i) in tsvg.dots" :key="i"><circle :cx="d.x" :cy="d.y" :r="d.now ? 4.5 : 3" :fill="d.now ? '#fff' : '#2b6df3'" stroke="#2b6df3" :stroke-width="d.now ? 2 : 0" /></g>
+                  <text v-if="tsvg.nowTx" :x="tsvg.x1 + 10" :y="tsvg.nowLabelY" font-size="12" font-weight="700" fill="#2b6df3">{{ tsvg.nowTx }}</text>
+                  <g v-for="l in tsvg.labels" :key="l.x"><text :x="l.x" :y="tsvg.H - 22" font-size="12" fill="#6b7280" text-anchor="middle">{{ l.mo }}</text><text v-if="l.yr" :x="l.x" :y="tsvg.H - 8" font-size="12" fill="#9ca3af" text-anchor="middle">{{ l.yr }}</text></g>
+                </svg>
+                <div class="smp-tleg"><span><b>●</b> 한 달 <InfoTip float :rows="MED_TIP" align="start">중간값</InfoTip>(중개거래)</span><span>┄ 시작 달</span><span><b>○</b> 이번 달(아직 다 안 들어옴)</span></div>
+              </template>
+            </div>
         </section>
         </div>
       </aside>
@@ -1421,6 +1424,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-desc { flex: none; height: 36px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 8px; background: #f6f8fb; font-size: 12px; color: #374151; white-space: nowrap; overflow: hidden; }
 .smp-trendbox { flex: none; border: 1px solid #e3e8f0; border-radius: 8px; background: #f7f9fc; padding: 0 10px; display: flex; flex-direction: column; gap: 6px; }
 .smp-trendbox > .smp-trend { border: 0; background: transparent; padding: 0; width: 100%; cursor: pointer; font-family: inherit; color: inherit; text-align: left; }
+.smp-trendbox.smp-trend-in { border: 0; background: transparent; padding: 0; gap: 8px; } .smp-trend-in > .smp-trend { cursor: default; padding: 0 10px; border: 1px solid #e3e8f0; background: #f7f9fc; }   /* 상세 판 '그래프' 칸 — 바깥 상자가 칸이라 안쪽 테두리는 뺀다(요약 줄만 회색 띠) */
 .smp-trend em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 700; color: #2b6df3; }
 .smp-twin { display: flex; align-items: center; gap: 8px; } .smp-tmed { margin-left: auto; font-size: 12px; color: #374151; } .smp-tmed b { font-size: 15px; }
 .smp-tcmp { display: grid; gap: 4px; } .smp-tcmp > div { background: #fff; border: 1px solid #e3e8f0; border-radius: 6px; padding: 5px 6px; text-align: center; display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #6b7280; } .smp-tcmp b { font-size: 12px; }
@@ -1767,7 +1771,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-d-unit { font-size: 14px; font-weight: 700; color: #374151; white-space: nowrap; }
 .smp-d-x { position: absolute; right: 8px; top: 8px; width: 28px; height: 28px; border: 0; background: transparent; font-size: 22px; line-height: 1; color: #374151; cursor: pointer; }
 .smp-d-scroll { position: relative; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }   /* 한 판 — 사진 · 탭 · 칸이 같이 넘어간다(2026-12-05) */
-.smp-d-tabs { position: sticky; top: 0; z-index: 2; background: #fff; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid #e3e8f0; }   /* 탭 줄은 위에 붙어 남는다 */
+.smp-d-tabs { position: sticky; top: 0; z-index: 2; background: #fff; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-bottom: 1px solid #e3e8f0; }   /* 탭 줄은 위에 붙어 남는다 */
 .smp-d-tabs button { position: relative; height: 40px; border: 0; background: transparent; font-family: inherit; font-size: 15px; color: #6b7280; cursor: pointer; }
 .smp-d-tabs button.smp-on { font-weight: 800; color: #18213a; }
 .smp-tabtip { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; }   /* 입지 탭 ⓘ — 탭 오른쪽 끝(글자와 떨어져 탭을 누르기 쉽게, 12-04 사용자) */
