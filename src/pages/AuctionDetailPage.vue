@@ -15448,6 +15448,7 @@ select.adp-pub-input option { text-align: center; }
 .bida-h { padding-right: 34px; }   /* 오른쪽 위 접기 단추 자리 */
 /* 앱(폰) — 웹과 같은 꼴을 한 줄로(2026-12-13 사용자 '웹을 기본으로 앱에') */
 .bida.app-new .bida-grid { grid-template-columns: minmax(0, 1fr); }
+.bida.app-new { margin-bottom: 12px; }   /* 위 네 칸 상자와 아래 클래식 표 사이 틈(2026-12-13 사용자 '너무 바싹') */
 .adp-cash { position: relative; }
 .adp-cash > h3 { padding-right: 34px; }
 .adp-cash > .bida-fold { top: 10px; right: 8px; }
