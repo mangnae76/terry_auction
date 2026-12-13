@@ -5,6 +5,10 @@ import { useRoute } from 'vue-router';
 import { loadRouteShare, type RouteShare } from '../services/routeShare';
 import { createMapView, type MapView } from '../services/mapView';
 import BrandLogo from '../components/BrandLogo.vue';
+import { useAuthStore } from '../stores/authStore';
+import { saveUserPrefs } from '../services/userPrefsRepository';
+import { updateStamp } from '../services/updateStamp';
+import { Capacitor } from '@capacitor/core';
 
 const route = useRoute();
 const data = ref<RouteShare | null>(null);
@@ -12,6 +16,36 @@ const loading = ref(true);
 const mapEl = ref<HTMLElement | null>(null);
 let mv: MapView | null = null;
 const copied = ref('');
+const auth = useAuthStore();
+
+/* ===== 내 경로로 가져오기(2026-12-13 사용자) — 받은 순서 그대로 내 임장경로(동선최적화 목록)에 담는다. 지금 경로는 바뀌므로 한 번 묻는다.
+ *  가져온 곳은 '손으로 적은 주소'로 서고, 순서는 손으로 맞춘 순서로 둔다(동선최적화를 다시 누르기 전까지 그대로) */
+const askImport = ref(false);
+const importing = ref(false);
+const importMsg = ref('');
+const doImport = async () => {
+  const d = data.value; if (!d || !auth.uid || importing.value) return;
+  importing.value = true; importMsg.value = '';
+  const gp = (s: RouteShare['stops'][number]) => ({ address: s.address, lat: s.lat, lng: s.lng, kind: s.kind });
+  const mids = d.stops.filter((s) => s.kind === 'stop');
+  const draft = {
+    planId: `trip-${Date.now()}`,
+    rawAddresses: mids.map((s) => s.address).join('\n'),
+    startAddress: d.stops.find((s) => s.kind === 'start')?.address ?? '',
+    endAddress: d.stops.find((s) => s.kind === 'end')?.address ?? '',
+    orderedStops: mids.map(gp),
+    fullPath: d.stops.map(gp),
+    failedAddresses: [], totalDistanceKm: 0, driveMinutes: 0, stayMinutes: 0, totalMinutes: 0,
+    roadLegs: [], roadGeometry: [], roadFailedLegs: [], visitedStops: {},
+    lastCalculatedAt: updateStamp(), lastInputSignature: '', lastSettingsSignature: '', manualOrder: true,
+  };
+  const ok = await saveUserPrefs(auth.uid, { fieldTripDraft: draft } as Record<string, unknown>);
+  importing.value = false; askImport.value = false;
+  if (!ok) { importMsg.value = '가져오지 못했습니다. 다시 눌러 주세요.'; return; }
+  // 앱은 임장경로 화면으로, 웹은 웹 임장경로로
+  if (Capacitor.isNativePlatform()) { window.location.href = '/field-trip'; return; }
+  window.location.href = '/web#/trip';
+};
 
 const badge = (s: RouteShare['stops'][number], i: number, list: RouteShare['stops']) => (s.kind === 'start' ? 'S' : s.kind === 'end' ? 'E' : String(list.slice(0, i + 1).filter((x) => x.kind === 'stop').length));
 const stopCount = computed(() => (data.value?.stops ?? []).filter((s) => s.kind === 'stop').length);
@@ -61,6 +95,16 @@ onBeforeUnmount(() => { mv = null; });
         <p>방문 <b>{{ stopCount }}</b>곳 · {{ ymd(data.createdAt) }} 공유 · 순번은 공유한 그대로</p>
         <button type="button" class="rs-copy" @click="copyAll">순서 복사</button>
         <span v-if="copied" class="rs-copied">{{ copied }}</span>
+        <!-- 내 경로로 가져오기 — 마이턴옥션 회원만(로그인) -->
+        <div class="rs-imp">
+          <button v-if="auth.isLoggedIn" type="button" class="rs-imp-btn" :disabled="importing" @click="askImport = true">내 경로로 가져오기</button>
+          <a v-else class="rs-imp-btn ghost" href="/login">로그인하면 내 경로로 가져올 수 있습니다</a>
+          <span v-if="importMsg" class="rs-imp-msg">{{ importMsg }}</span>
+        </div>
+        <div v-if="askImport" class="rs-ask" role="dialog" aria-label="내 경로로 가져오기">
+          <p><b>내 임장경로를 이 순서로 바꾸겠습니까?</b><br>지금 동선최적화 목록은 이 {{ stopCount }}곳으로 바뀝니다. 물건 단계는 그대로입니다.</p>
+          <div><button type="button" class="go" :disabled="importing" @click="doImport">{{ importing ? '가져오는 중…' : '가져오기' }}</button><button type="button" @click="askImport = false">취소</button></div>
+        </div>
       </section>
       <div ref="mapEl" class="rs-map" />
       <ol class="rs-list">
@@ -84,6 +128,16 @@ onBeforeUnmount(() => { mv = null; });
 .rs-sum p b { color: #2b6df3; }
 .rs-copy { position: absolute; right: 16px; top: 0; height: 30px; padding: 0 12px; border: 1px solid #2b6df3; border-radius: 8px; background: #fff; color: #2b6df3; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .rs-copied { position: absolute; right: 16px; top: 34px; font-size: 12px; color: #16a34a; }
+.rs-imp { margin-top: 10px; display: flex; align-items: center; gap: 8px; }
+.rs-imp-btn { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border: 0; border-radius: 9px; background: #2b6df3; color: #fff; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; text-decoration: none; }
+.rs-imp-btn.ghost { background: #fff; color: #2b6df3; border: 1px solid #2b6df3; font-weight: 700; font-size: 13px; }
+.rs-imp-btn:disabled { opacity: .6; }
+.rs-imp-msg { font-size: 12.5px; color: #e03131; }
+.rs-ask { margin-top: 10px; padding: 12px 14px; background: #fff; border: 1px solid #e3e8f0; border-radius: 10px; box-shadow: 0 6px 18px rgba(15, 23, 42, .12); }
+.rs-ask p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.6; color: #374151; }
+.rs-ask div { display: flex; gap: 8px; }
+.rs-ask button { height: 34px; padding: 0 14px; border: 1px solid #e3e8f0; border-radius: 8px; background: #fff; color: #374151; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.rs-ask button.go { border-color: #2b6df3; background: #2b6df3; color: #fff; }
 .rs-map { max-width: 720px; height: 320px; margin: 0 auto 12px; border-radius: 12px; overflow: hidden; background: #e5e9f2; }
 @media (max-width: 752px) { .rs-map { margin-left: 16px; margin-right: 16px; } }
 .rs-list { max-width: 720px; margin: 0 auto; padding: 0 16px; list-style: none; display: grid; gap: 6px; }
