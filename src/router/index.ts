@@ -84,6 +84,13 @@ const router = createRouter({
       component: FieldTripPlannerPage,
     },
     {
+      // 공유받은 임장경로 — 로그인 없이 같은 순번으로 본다(2026-12-13)
+      path: '/r/:id',
+      name: 'route-share',
+      component: () => import('../pages/RouteSharePage.vue'),
+      meta: { public: true },
+    },
+    {
       path: '/trade-stats',
       name: 'trade-stats',
       component: TradeStatsPage,

@@ -18,6 +18,7 @@ import { type AuctionDetail } from '../types/auction';
 import { stageLabelOf, stageToneOf } from '../utils/stageLabel';
 import { weekdayLabel } from '../stores/scheduleStore';
 import { shareKakaoText } from '../services/kakaoShare';
+import { createRouteShare, routeShareUrl } from '../services/routeShare';
 import { useAuthStore } from '../stores/authStore';
 import { loadUserPrefs, saveUserPrefs } from '../services/userPrefsRepository';
 import AppMobileBottomNav from '../components/AppMobileBottomNav.vue';
@@ -841,28 +842,35 @@ const shareRoute = async () => {
   const stops = fullPath.value;
   if (!stops.some((p) => p.kind === 'stop')) { message.value = '동선최적화를 먼저 해 주세요.'; return; }
   let n = 0;
-  const lines = stops.map((p) => {
+  const labels = stops.map((p) => {
     const item = itemByKey.value[addrKey(p.address)];
-    const addr = item ? shownAddressOf({ address: p.address, basicSummary: item.basicSummary }) : p.address;
-    if (p.kind === 'start') return `출발 ${addr}`;
-    if (p.kind === 'end') return `도착 ${addr}`;
+    return item ? shownAddressOf({ address: p.address, basicSummary: item.basicSummary }) : p.address;
+  });
+  const lines = stops.map((p, i) => {
+    if (p.kind === 'start') return `출발 ${labels[i]}`;
+    if (p.kind === 'end') return `도착 ${labels[i]}`;
     n += 1;
-    return `${n}. ${addr}`;
+    return `${n}. ${labels[i]}`;
   });
   const text = ['임장경로 · 동선최적화 순서', ...lines].join('\n');
+  // 링크 — 공유한 순간의 경로를 남겨 받는 사람이 순번까지 그대로 본다(30일, 2026-12-13 사용자). 못 만들면 예전처럼 글만
+  let link = '';
+  try {
+    if (authStore.uid) link = routeShareUrl(await createRouteShare(authStore.uid, `임장경로 ${n}곳`, stops.map((p, i) => ({ kind: (p.kind ?? 'stop') as 'start' | 'stop' | 'end', label: labels[i], address: p.address, lat: p.lat, lng: p.lng }))));
+  } catch { link = ''; }
+  const full = link ? `${text}\n\n순번 그대로 보기 ${link}` : text;
   if (isApp) {
-    try { await Share.share({ title: '임장경로', text, dialogTitle: '임장경로 공유' }); } catch { /* 공유 창을 그냥 닫았다 */ }
+    try { await Share.share({ title: '임장경로', text: full, url: link || undefined, dialogTitle: '임장경로 공유' }); } catch { /* 공유 창을 그냥 닫았다 */ }
     return;
   }
-  // 웹 — 카카오톡 공유로 바로(윈도우는 기본 공유 창이 MS 쪽이라, 2026-12-13 사용자). 전체 순서는 복사도 해 둔다(카카오 글은 200자까지)
-  try { await navigator.clipboard.writeText(text); } catch { /* 복사는 덤 */ }
-  if (await shareKakaoText(text.split('\n'))) return;
-  const nav = navigator as Navigator & { share?: (d: { title?: string; text?: string }) => Promise<void> };
+  // 웹 — 카카오톡 공유로 바로(윈도우는 기본 공유 창이 MS 쪽이라). 카카오 글은 200자까지라 단추로 링크를 연다. 전체 글은 복사도 해 둔다
+  try { await navigator.clipboard.writeText(full); } catch { /* 복사는 덤 */ }
+  if (await shareKakaoText(text.split('\n'), link || undefined, link ? '순번 그대로 보기' : undefined)) return;
+  const nav = navigator as Navigator & { share?: (d: { title?: string; text?: string; url?: string }) => Promise<void> };
   if (typeof nav.share === 'function') {
-    try { await nav.share({ title: '임장경로', text }); return; } catch (e) { if ((e as Error)?.name === 'AbortError') return; }
+    try { await nav.share({ title: '임장경로', text: full }); return; } catch (e) { if ((e as Error)?.name === 'AbortError') return; }
   }
-  try { await navigator.clipboard.writeText(text); message.value = '공유 창을 열 수 없어 동선최적화 순서를 복사했습니다. 카톡에 붙여넣으세요.'; }
-  catch { message.value = '공유하지 못했습니다. 다시 눌러 주세요.'; }
+  message.value = '공유 창을 열 수 없어 동선최적화 순서를 복사했습니다. 카톡에 붙여넣으세요.';
 };
 
 // 목록 주소는 공백이 지워진 형태로 들어와서, 띄어쓰기를 무시하고 물건을 찾는다

@@ -33,12 +33,12 @@ export const fitKakaoText = (lines: string[], max = 200): string => {
 };
 
 /** 카카오톡 공유 창 띄우기 — 됐으면 true */
-export const shareKakaoText = async (lines: string[], url = location.origin): Promise<boolean> => {
+export const shareKakaoText = async (lines: string[], url = location.origin, button = '마이턴옥션 열기'): Promise<boolean> => {
   try {
     const K = await loadKakao();
     if (!K) return false;
     if (!K.isInitialized()) K.init(KEY);
-    K.Share.sendDefault({ objectType: 'text', text: fitKakaoText(lines), link: { webUrl: url, mobileWebUrl: url }, buttonTitle: '마이턴옥션 열기' });
+    K.Share.sendDefault({ objectType: 'text', text: fitKakaoText(lines), link: { webUrl: url, mobileWebUrl: url }, buttonTitle: button });
     return true;
   } catch {
     return false;
