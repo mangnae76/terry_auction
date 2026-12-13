@@ -14269,12 +14269,12 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'rt1-go': { const sc = document.querySelector('.rt1-rs'); const h = sc && [...sc.querySelectorAll('#appDetailMount .adp-card-head h2')].find((x) => x.textContent.trim().startsWith(v)); const card = h && h.closest('.adp-card'); if (card) sc.scrollTo({ top: card.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12, behavior: 'smooth' }); break; }   /* 왼쪽 메뉴 — 직접확인 카드로 굴러간다 */
       case 'rt-cancel': { const c = document.querySelector('#appDetailMount .adp-ai-wait-cancel'); if (c) c.click(); break; }
       case 'rt-start': { const el = $('appDetailMount'); const h = el && el.querySelector('.adp-ai-head'); if (h && !h.disabled) { RTS.stage = 'collect'; h.click(); } break; }
-      case 'set-type': S.type = v; S.pop = ''; render(); break;
-      case 'set-court': S.court = v; S.pop = ''; render(); break;
+      case 'set-type': S.type = v; S.bday = ''; S.pop = ''; render(); break;   /* 다른 칸을 고르면 날짜는 풀린다 — 날짜로 굳지 않게(2026-12-13 사용자) */
+      case 'set-court': S.court = v; S.bday = ''; S.pop = ''; render(); break;
       case 'set-bday': S.bday = v && S.bday !== v ? v : ''; S.pop = ''; S.bdayMonth = null; render(); break;   /* 같은 날을 다시 누르거나 전체보기면 풀린다 */
       case 'bday-move': { const b = S.bdayMonth || (S.bday ? parseYmd(S.bday) : new Date(TODAY)); S.bdayMonth = new Date(b.getFullYear(), b.getMonth() + Number(v), 1); render(); break; }
       case 'toggle-layout': S.layout = S.layout === 'list' ? 'card' : 'list'; store.set('wlp.web.layout', S.layout); S.menu = null; render(); break;
-      case 'set-stage': S.stage = v; render(); break;
+      case 'set-stage': S.stage = v; S.bday = ''; render(); break;
       case 'cal-move': { const base = S.calMonth || (S.date ? parseYmd(S.date) : new Date(TODAY)); S.calMonth = new Date(base.getFullYear(), base.getMonth() + Number(v), 1); S.calPatch = true; renderToolbar(); S.calPatch = false; break; }
       /* 날짜를 골라도 달력은 열어 둔다 — 아래 목록이 바로 따라 바뀌는 것을 보며 다른 날로 옮겨 볼 수 있게. 고른 날을 다시 누르면 풀린다 */
       case 'set-date': S.date = v && S.date !== v ? v : ''; S.calPatch = true; renderToolbar(); renderContent(); S.calPatch = false; break;

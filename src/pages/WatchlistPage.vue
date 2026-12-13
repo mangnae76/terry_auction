@@ -412,8 +412,9 @@ const typeIcon = (opt: string) => TYPE_ICON_PATHS[opt] ?? [];
 const toggleFilter = (key: FilterKey) => {
   filterOpen.value = filterOpen.value === key ? '' : key;
 };
-const pickCourt = (v: string) => { store.setCourt(v); filterOpen.value = ''; };
-const pickType = (v: string) => { store.setPropertyType(v); filterOpen.value = ''; };
+// 다른 칸(유형 · 법원 · 단계)을 고르면 날짜는 풀린다 — 날짜로 굳지 않게(2026-12-13 사용자)
+const pickCourt = (v: string) => { store.setCourt(v); bday.value = ''; filterOpen.value = ''; };
+const pickType = (v: string) => { store.setPropertyType(v); bday.value = ''; filterOpen.value = ''; };
 
 const PHASE_LABELS: Array<{ key: PhaseKey; label: string; paths: string[] }> = [
   // 손품 — 집게손가락으로 짚어 보는 모양
@@ -629,6 +630,7 @@ const pickStgFilter = (f: StgFilter) => {
   bidRunningOnly.value = false;
   bidResultOnly.value = false;
   store.setFilter('전체');
+  bday.value = '';
   stgFilter.value = stgFilter.value === f ? '' : f;
 };
 
