@@ -113,6 +113,8 @@ const displayedAuctions = computed<AuctionDetail[]>(() => {
     // '입찰산정'으로 걸러 볼 때는 그 자리에 선 물건만 남긴다 — 띠의 숫자와 목록이 같아야 한다.
     // (입찰진행과 결과가 난 물건은 제 칸에서 본다)
     .filter((item) => !bidResultOnly.value || hasBidResult(item))
+    .filter((item) => inStgFilter(item, stgFilter.value))
+    .filter((item) => !bday.value || String(item.eventDate ?? '').slice(0, 10) === bday.value)
     .filter((item) => {
       if (store.activeStatus !== '입찰' || bidRunningOnly.value || bidResultOnly.value) return true;
       return !isBidRunning(item) && !hasBidResult(item);
@@ -584,6 +586,91 @@ const setPhase = async (item: AuctionDetail, target: PhaseKey, evt: MouseEvent) 
   }
 };
 
+/* ===== 웹과 통일(2026-12-13 사용자 시안) — 카드 단계는 칩 하나(검토중 · 임장예정 · 임장완료 · 낙찰), 위 필터 넷, 카드 아래 여섯 칸, 날짜 달력 ===== */
+type StgKey = 'desk' | 'plan' | 'done' | 'bid' | 'won';
+/** 낙찰 — 입찰상태가 낙찰 · 매도(웹 stgWon 과 같다) */
+const isWon = (item: AuctionDetail) => ['낙찰', '매도'].includes(bidStageOf(item));
+/** 카드 칩 — 저장 값은 그대로, 화면 글만(손품 → 검토중, 입찰 · 입찰진행 · 유찰 · 취소 → 입찰) */
+const stgOf = (item: AuctionDetail): [StgKey, string] => (isWon(item) ? ['won', '낙찰']
+  : item.status === '임장완료' ? ['done', '임장완료']
+    : item.status === '임장예정' ? ['plan', '임장예정']
+      : item.status === '입찰' ? ['bid', '입찰'] : ['desk', '검토중']);
+const STG_MENU: Array<[Exclude<StgKey, 'bid'>, string]> = [['desk', '검토중'], ['plan', '임장예정'], ['done', '임장완료'], ['won', '낙찰']];
+const stgMenuId = ref('');
+const stgMenuPos = ref({ left: 0, top: 0 });
+const stgMenuItem = computed(() => displayedAuctions.value.find((x) => x.id === stgMenuId.value) ?? null);
+const openStgMenu = (item: AuctionDetail, evt: MouseEvent) => {
+  evt.stopPropagation();
+  if (stgMenuId.value === item.id) { stgMenuId.value = ''; return; }
+  const box = (evt.currentTarget as HTMLElement).getBoundingClientRect();
+  const width = 132;
+  stgMenuPos.value = { left: Math.max(8, Math.min(box.right - width, window.innerWidth - width - 8)), top: box.bottom + 4 };
+  stgMenuId.value = item.id;
+};
+const pickStg = async (item: AuctionDetail, key: Exclude<StgKey, 'bid'>, evt: MouseEvent) => {
+  evt.stopPropagation();
+  stgMenuId.value = '';
+  if (stgOf(item)[0] === key) return;
+  if (key === 'won') { await pickBidStage(item, '낙찰', evt); return; }   // 날짜 규칙 · 기일 전 막기는 입찰 결과와 같은 함수
+  const go = async () => { await setPhase(item, key === 'done' ? 'visited' : key, evt); };
+  // 낙찰을 풀면 낙찰일 · 매도일이 지워진다 — 웹처럼 한 번 묻는다
+  if (isWon(item)) { askConfirm({ title: '낙찰을 풀겠습니까?', desc: '낙찰일이 지워집니다.', okLabel: '바꾸기', skipKey: '', tone: 'calm', run: go }); return; }
+  await go();
+};
+
+/** 위 필터 넷 — 전체 · 임장예정 · 임장완료 · 낙찰(웹 물건목록과 같다). 날짜를 고르면 그날 물건으로 센다 */
+type StgFilter = '' | 'plan' | 'done' | 'won';
+const stgFilter = ref<StgFilter>('');
+const inStgFilter = (item: AuctionDetail, f: StgFilter) => (f === '' ? true
+  : f === 'won' ? isWon(item) : !isWon(item) && item.status === (f === 'plan' ? '임장예정' : '임장완료'));
+const stgPool = computed(() => store.auctions.filter((item) => !item.id.startsWith('onbid-') && (!bday.value || String(item.eventDate ?? '').slice(0, 10) === bday.value)));
+const stgCount = (f: StgFilter) => stgPool.value.filter((item) => inStgFilter(item, f)).length;
+const pickStgFilter = (f: StgFilter) => {
+  bidRunningOnly.value = false;
+  bidResultOnly.value = false;
+  store.setFilter('전체');
+  stgFilter.value = stgFilter.value === f ? '' : f;
+};
+
+/** 카드 아래 여섯 칸 — 누르면 그 물건의 그 화면(웹 사건 카드 '목록 › 권리 › 손품 › 임장 › 입찰 › 낙찰이후', 목록 카드라 첫 칸은 물건) */
+const CARD_STEPS: Array<[string, string]> = [['basic', '물건'], ['rights', '권리'], ['survey', '손품'], ['field', '임장'], ['profit', '입찰'], ['postwin', '낙찰이후']];
+const goStep = (item: AuctionDetail, key: string) => {
+  if (key === 'postwin') { void router.push({ path: '/post-win', query: { item: item.id } }); return; }
+  void router.push({ path: `/auctions/${item.id}`, query: { tab: key } });
+};
+/** 임장 옆 점 — 웹과 같다(임장예정 파랑 · 임장완료 초록, 그 밖은 자리만) */
+const fieldDot = (item: AuctionDetail) => (item.status === '임장완료' ? 'done' : item.status === '임장예정' ? 'plan' : 'off');
+
+/** 날짜 — 필터 줄 끝 단추 → 작은 달력(매각기일 있는 날 점), 누르면 그날 물건만 · 다시 누르면 풀림(웹 물건목록 날짜 칸과 같다) */
+const bday = ref('');
+const bdayOpen = ref(false);
+const bdayMonth = ref<Date | null>(null);
+const bdayPos = ref({ left: 0, top: 0 });
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+const bdayBase = computed(() => bdayMonth.value ?? (bday.value ? new Date(`${bday.value}T00:00:00`) : new Date()));
+const bdayMarks = computed(() => new Set(store.auctions.filter((x) => !x.id.startsWith('onbid-')).map((x) => String(x.eventDate ?? '').slice(0, 10)).filter(Boolean)));
+const bdayCells = computed(() => {
+  const y = bdayBase.value.getFullYear(); const m = bdayBase.value.getMonth();
+  const start = new Date(y, m, 1).getDay(); const days = new Date(y, m + 1, 0).getDate();
+  const out: Array<{ d: number; key: string; wd: number } | null> = [];
+  for (let i = 0; i < start; i += 1) out.push(null);
+  for (let d = 1; d <= days; d += 1) out.push({ d, key: `${y}-${pad2(m + 1)}-${pad2(d)}`, wd: (start + d - 1) % 7 });
+  while (out.length < 42) out.push(null);   // 늘 6줄 — 달마다 높이가 바뀌지 않게
+  return out;
+});
+const bdayChipText = computed(() => (bday.value ? `${bday.value.slice(5).replace('-', '.')}(${weekdayLabel(bday.value)})` : '날짜'));
+const toggleBday = (evt: MouseEvent) => {
+  if (bdayOpen.value) { bdayOpen.value = false; return; }
+  const box = (evt.currentTarget as HTMLElement).getBoundingClientRect();
+  const width = 300;
+  bdayPos.value = { left: Math.max(8, Math.min(box.right - width, window.innerWidth - width - 8)), top: box.bottom + 6 };
+  bdayMonth.value = null;
+  bdayOpen.value = true;
+};
+const moveBday = (n: number) => { const b = bdayBase.value; bdayMonth.value = new Date(b.getFullYear(), b.getMonth() + n, 1); };
+const pickBday = (key: string) => { bday.value = key && bday.value !== key ? key : ''; bdayOpen.value = false; };
+
 watch(
   () => [route.name, route.query.status] as const,
   ([name, status]) => {
@@ -592,9 +679,11 @@ watch(
     bidRunningOnly.value = false;
     bidResultOnly.value = false;
     store.resetListFilters();
-    // 더보기 > 마이페이지에서 ?status=… 로 들어오면 그 단계만 걸러 준다
+    stgFilter.value = '';
+    // 더보기 > 마이페이지에서 ?status=… 로 들어오면 그 단계만 걸러 준다(임장예정 · 임장완료는 위 필터 넷으로)
     if (typeof status === 'string' && status) {
-      store.setFilter(status as AuctionStatus | '전체');
+      if (status === '임장예정' || status === '임장완료') stgFilter.value = status === '임장예정' ? 'plan' : 'done';
+      else store.setFilter(status as AuctionStatus | '전체');
     }
   },
   { immediate: true },
@@ -832,33 +921,15 @@ watch(
         </div>
       </div>
 
-      <!-- 단계 — 카드 대신 한 줄 글자 띠로. 흐름(▶)이 그대로 보인다 -->
-      <div v-if="!statsCollapsed" class="wlp-steps">
-        <button
-          type="button"
-          :class="['wlp-step', 'st-all', { on: store.activeStatus === '전체' }]"
-          @click="showAllPhases"
-        >전체 <em>({{ totalPhaseCount }})</em></button>
-        <!-- 결과가 난 물건 — 단계 흐름에서 내려간 것들. 전체와 나란히 두어 셈이 보인다 -->
-        <button
-          type="button"
-          :class="['wlp-step', 'st-other', { on: bidResultOnly }]"
-          @click="filterByBidResult"
-        >그외 <em>({{ bidResultCount }})</em></button>
-        <template v-for="p in PHASE_LABELS" :key="p.key">
-          <span class="wlp-step-arrow">▶</span>
-          <button
-            type="button"
-            :class="['wlp-step', `st-${p.key}`, { on: isPhaseFiltered(p.key) }]"
-            @click="filterByPhase(p.key)"
-          >{{ p.label }} <em>({{ phaseCounts[p.key] }})</em></button>
-        </template>
-        <span class="wlp-step-arrow">▶</span>
-        <button
-          type="button"
-          :class="['wlp-step', 'st-running', { on: bidRunningOnly }]"
-          @click="filterByBidRunning"
-        >입찰진행 <em>({{ bidRunningCount }})</em></button>
+      <!-- 단계 필터 넷 — 웹 물건목록과 같다(전체 · 임장예정 · 임장완료 · 낙찰), 줄 끝 빈자리에 날짜 달력 단추(2026-12-13 사용자 시안) -->
+      <div v-if="!statsCollapsed" class="wlp-steps wlp-steps4">
+        <button type="button" :class="['wlp-step', 'st-all', { on: stgFilter === '' && store.activeStatus === '전체' }]" @click="pickStgFilter('')">전체 <em>({{ stgCount('') }})</em></button>
+        <button type="button" :class="['wlp-step', 'st-desk', { on: stgFilter === 'plan' }]" @click="pickStgFilter('plan')">임장예정 <em>({{ stgCount('plan') }})</em></button>
+        <button type="button" :class="['wlp-step', 'st-plan', { on: stgFilter === 'done' }]" @click="pickStgFilter('done')">임장완료 <em>({{ stgCount('done') }})</em></button>
+        <button type="button" :class="['wlp-step', 'st-running', { on: stgFilter === 'won' }]" @click="pickStgFilter('won')">낙찰 <em>({{ stgCount('won') }})</em></button>
+        <button type="button" :class="['wlp-bday-btn', { on: !!bday }]" :aria-expanded="bdayOpen" aria-label="매각기일 달력" @click.stop="toggleBday">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18" /></svg>{{ bdayChipText }}
+        </button>
       </div>
 
       <!-- 고르기 띠 — 켜져 있을 때만 선다 -->
@@ -958,6 +1029,7 @@ watch(
         }}<b v-if="cardAddressParts(item).name" class="wlp-addr-name">{{ cardAddressParts(item).name }}</b
         >{{ cardAddressParts(item).mid
         }}<b v-if="cardAddressParts(item).unit" class="wlp-addr-name">{{ cardAddressParts(item).unit }}</b></span>
+          <button v-if="!pickMode" type="button" :class="['wlp-stg', stgOf(item)[0]]" aria-haspopup="menu" @click="openStgMenu(item, $event)">{{ stgOf(item)[1] }}<i>▾</i></button>
         </h3>
 
         <div v-if="!listCollapsed" class="wlp-price-row">
@@ -978,28 +1050,10 @@ watch(
           </div>
         </div>
 
-        <div class="wlp-phase-row">
-          <button type="button" :class="['wlp-phase', phaseClass(item.status, 'desk')]" @click="setPhase(item, 'desk', $event)">손품조사</button>
-          <span class="wlp-phase-arrow">▶</span>
-          <button type="button" :class="['wlp-phase', phaseClass(item.status, 'plan')]" @click="setPhase(item, 'plan', $event)">임장예정</button>
-          <span class="wlp-phase-arrow">▶</span>
-          <button type="button" :class="['wlp-phase', phaseClass(item.status, 'visited')]" @click="setPhase(item, 'visited', $event)">임장완료</button>
-          <span class="wlp-phase-arrow">▶</span>
-          <button
-            type="button"
-            :class="['wlp-phase', bidPhaseTone(item)]"
-            title="입찰산정 단계로"
-            @click="onBidPhaseClick(item, $event)"
-          >입찰산정</button>
-          <span class="wlp-phase-arrow">▶</span>
-          <!-- 마지막 알약 — 첫 누름은 입찰진행, 그다음부터는 결과를 고르는 메뉴 -->
-          <button
-            type="button"
-            :class="['wlp-phase', bidResultTone(item)]"
-            :title="bidStageOf(item) ? '누르면 결과를 고릅니다' : '누르면 입찰진행으로 바뀝니다'"
-            @click="toggleBidRunning(item, $event)"
-          >{{ bidResultLabel(item) }}<i v-if="bidStageOf(item)" class="wlp-phase-caret">▾</i></button>
-        </div>
+        <!-- 여섯 칸 — 누르면 그 물건의 그 화면. 임장 옆 점은 임장예정 파랑 · 임장완료 초록(웹과 같다) -->
+        <nav v-if="!listCollapsed && !pickMode" class="wlp-nav6" aria-label="이 물건 화면" @click.stop>
+          <button v-for="[k, t] in CARD_STEPS" :key="k" type="button" @click.stop="goStep(item, k)">{{ t }}<i v-if="k === 'field'" :class="['wlp-dot', fieldDot(item)]" /></button>
+        </nav>
       </article>
 
       <p v-if="displayedAuctions.length === 0 && !store.loading" class="wlp-empty">
@@ -1007,6 +1061,40 @@ watch(
       </p>
     </div>
 
+    <!-- 단계 칩 메뉴 · 날짜 달력 — 카드 밖(글 위)에 뜬다 -->
+    <Teleport to="body">
+      <template v-if="stgMenuItem">
+        <div class="wlp-bid-backdrop" @click.stop="stgMenuId = ''" />
+        <ul class="wlp-stg-menu" role="menu" :style="{ left: `${stgMenuPos.left}px`, top: `${stgMenuPos.top}px` }" @click.stop>
+          <li v-for="[k, t] in STG_MENU" :key="k" :class="['wlp-stg-opt', k, { on: stgOf(stgMenuItem)[0] === k }]" role="menuitem" @click="pickStg(stgMenuItem, k, $event)"><i />{{ t }}<b v-if="stgOf(stgMenuItem)[0] === k">✓</b></li>
+        </ul>
+      </template>
+      <template v-if="bdayOpen">
+        <div class="wlp-bid-backdrop" @click.stop="bdayOpen = false" />
+        <div class="wlp-bday-pop" role="dialog" aria-label="매각기일 달력" :style="{ left: `${bdayPos.left}px`, top: `${bdayPos.top}px` }" @click.stop>
+          <div class="wlp-bday-h">
+            <button type="button" aria-label="이전 달" @click="moveBday(-1)">‹</button>
+            <b>{{ bdayBase.getFullYear() }}년 {{ bdayBase.getMonth() + 1 }}월</b>
+            <button type="button" aria-label="다음 달" @click="moveBday(1)">›</button>
+            <button type="button" class="all" @click="pickBday('')">전체보기</button>
+          </div>
+          <div class="wlp-bday-g">
+            <span v-for="(w, i) in ['일', '월', '화', '수', '목', '금', '토']" :key="w" :class="['w', { sun: i === 0, sat: i === 6 }]">{{ w }}</span>
+            <template v-for="(c, i) in bdayCells" :key="i">
+              <span v-if="!c" class="d" />
+              <button
+                v-else
+                type="button"
+                :class="['d', { sun: c.wd === 0, sat: c.wd === 6, m: bdayMarks.has(c.key), sel: bday === c.key, today: c.key === todayIso() }]"
+                :disabled="!bdayMarks.has(c.key)"
+                @click="pickBday(c.key)"
+              >{{ c.d }}</button>
+            </template>
+          </div>
+          <div class="wlp-bday-k"><span><b />매각기일</span><span><i />오늘</span></div>
+        </div>
+      </template>
+    </Teleport>
     <!-- 결과 고르기 메뉴 — 카드 밖(글 위)에 떠서 다음 카드에 덮이지 않는다 -->
     <Teleport to="body">
       <template v-if="bidMenuItem">
@@ -1190,6 +1278,50 @@ watch(
    흰색은 단계별 색 규칙과 자릿수가 같아 밀리므로 .st-*.on 쪽에 같이 적는다 */
 /* 단계가 이어진다는 표시 — 카드의 단계 화살표(▶ 10px)와 같은 모양에 절반 크기 */
 .wlp-step-arrow { flex: 0 0 auto; color: #9ca3af; font-size: 4px; margin: 0 -1px; }
+/* 웹과 통일(2026-12-13) — 단계 필터 넷 + 줄 끝 날짜 단추 */
+.wlp-steps4 { justify-content: flex-start; gap: 4px; }
+.wlp-bday-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; height: 26px; padding: 0 8px; border: 1px solid #e3e8f0; border-radius: 7px; background: #fff; color: #6b7280; font: inherit; font-size: 11.5px; font-weight: 600; letter-spacing: -0.3px; white-space: nowrap; cursor: pointer; }
+.wlp-bday-btn.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; }
+.wlp-bday-pop { position: fixed; z-index: 1201; width: 300px; box-sizing: border-box; padding: 10px 12px; background: #fff; border: 1px solid #e3e8f0; border-radius: 12px; box-shadow: 0 10px 28px rgba(15, 23, 42, .2); }
+.wlp-bday-h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.wlp-bday-h b { font-size: 14px; font-weight: 800; color: #111827; }
+.wlp-bday-h button { width: 28px; height: 28px; border: 1px solid #e3e8f0; border-radius: 7px; background: #fff; color: #6b7280; font: inherit; font-size: 15px; cursor: pointer; }
+.wlp-bday-h button.all { width: auto; margin-left: auto; padding: 0 9px; font-size: 12px; font-weight: 600; }
+.wlp-bday-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
+.wlp-bday-g .w { height: 22px; line-height: 22px; font-size: 11px; font-weight: 700; color: #6b7280; }
+.wlp-bday-g .d { position: relative; height: 34px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #111827; font: inherit; font-size: 13px; }
+.wlp-bday-g .sun { color: #e03131; } .wlp-bday-g .sat { color: #2b6df3; }
+.wlp-bday-g .d:disabled { cursor: default; }
+.wlp-bday-g .d.m { background: #f3f6fb; font-weight: 700; cursor: pointer; }
+.wlp-bday-g .d.m::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #2b6df3; }
+.wlp-bday-g .d.sel { background: #2b6df3; color: #fff; }
+.wlp-bday-g .d.sel::after { background: #fff; }
+.wlp-bday-g .d.today { box-shadow: inset 0 0 0 1.5px #f07900; }
+.wlp-bday-k { display: flex; gap: 12px; margin-top: 6px; font-size: 11px; color: #6b7280; }
+.wlp-bday-k b { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: #2b6df3; vertical-align: 1px; }
+.wlp-bday-k i { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border: 1.5px solid #f07900; border-radius: 50%; vertical-align: 0; }
+/* 카드 단계 칩(웹 목록 카드와 같은 색) · 메뉴 */
+.wlp-address { display: flex; align-items: center; gap: 6px; }
+.wlp-address > span:not(.wlp-type-mark) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.wlp-stg { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 7px; border: 0; border-radius: 6px; background: #f1f3f7; color: #6b7280; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: -0.2px; cursor: pointer; }
+.wlp-stg::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.wlp-stg i { font-style: normal; font-size: 8px; opacity: .7; }
+.wlp-stg.plan { background: #eef4ff; color: #2b6df3; }
+.wlp-stg.done, .wlp-stg.won { background: #e7f6ee; color: #16a34a; }
+.wlp-stg.bid { background: #fff7e6; color: #c08a00; }
+.wlp-stg-menu { position: fixed; z-index: 1201; width: 132px; margin: 0; padding: 4px; list-style: none; background: #fff; border: 1px solid #e3e8f0; border-radius: 10px; box-shadow: 0 8px 20px rgba(15, 23, 42, .16); }
+.wlp-stg-opt { display: flex; align-items: center; gap: 7px; padding: 8px; border-radius: 6px; font-size: 13px; font-weight: 600; color: #111827; cursor: pointer; }
+.wlp-stg-opt i { width: 6px; height: 6px; border-radius: 50%; background: #9aa3b2; }
+.wlp-stg-opt.plan i { background: #2b6df3; } .wlp-stg-opt.done i, .wlp-stg-opt.won i { background: #16a34a; }
+.wlp-stg-opt.on { background: #eef4ff; }
+.wlp-stg-opt b { margin-left: auto; color: #2b6df3; }
+/* 여섯 칸 — 웹 사건 카드 단계 탭과 같은 차례 */
+.wlp-nav6 { display: grid; grid-template-columns: repeat(6, auto); justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 6px; border-top: 1px solid #eef1f6; }
+.wlp-nav6 button { position: relative; display: inline-flex; align-items: center; gap: 2px; height: 26px; padding: 0 5px; border: 0; border-radius: 6px; background: transparent; color: #374151; font: inherit; font-size: 12.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.wlp-nav6 button + button::before { content: '›'; position: absolute; left: -6px; color: #c2c8d2; font-weight: 400; }
+.wlp-nav6 button:active { background: #eef4ff; color: #2b6df3; }
+.wlp-dot { width: 5px; height: 5px; border-radius: 50%; }
+.wlp-dot.plan { background: #2b6df3; } .wlp-dot.done { background: #16a34a; } .wlp-dot.off { background: transparent; }
 
 .wlp-step.st-all { color: #64748b; }
 .wlp-step.st-all.on { background: #64748b; color: #fff; }
