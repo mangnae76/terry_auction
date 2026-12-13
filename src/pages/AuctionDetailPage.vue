@@ -9848,15 +9848,15 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
         <!-- 앱 — 손품조사 하위 탭(권리분석 '요약 · 권리·세입자 · 확인할일'과 같은 꼴, 2026-11-13 사용자). 매각분석은 운영자만. 고른 탭은 다른 물건 · 다시 열어도 그대로.
              카드는 v-show 로 숨긴다 — 탭을 오가도 받아 둔 시세 · 리스트를 다시 받지 않게 -->
         <!-- 탭 줄은 흰 상자 윗부분 — 아래 고른 카드와 한 상자로 붙는다(탭 아래 선, 권리분석 결과 상자처럼) -->
-        <!-- 앱 — 위 세 칸 요약(입지순위 · 거래 회전율 · 예상 매도가). 탭 둘 어디서나 같은 자리, 누르면 그 내용으로(2026-12-13 사용자 시안) -->
-        <div v-if="appPrice" class="adp-son-sum" role="group" aria-label="손품조사 요약">
-          <button type="button" :class="['tile', 'blue', { on: sonSub === 'demand' }]" @click="appSumGo('loc')"><span class="k">입지순위</span><span class="v">{{ appLocText }}</span><span class="s">{{ appLocSub }}</span></button>
-          <button type="button" :class="['tile', { ok: dmTurnover >= 3, no: dmTurnover > 0 && dmTurnover < 3 }]" @click="appSumGo('turn')"><span class="k">거래 회전율</span><span class="v">{{ dmTurnover > 0 ? `연 ${dmRateText(dmTurnover)}%` : '-' }}</span><span class="s">{{ dmTurnover > 0 ? (dmTurnover >= 3 ? '합격선 3% ✓' : '합격선 3% 미달') : '합격선 3%' }}</span></button>
-          <button type="button" :class="['tile', { on: sonSub === 'price' }]" @click="appSumGo('price')"><span class="k">{{ appPrice3?.label ?? '예상 매도가' }}</span><span class="v">{{ appPriceText }}</span><span class="s">{{ appPrice3?.n ? `거래 ${appPrice3.n.toLocaleString('ko-KR')}건 계산` : '웹 시세와 같은 셈' }}</span></button>
-        </div>
         <div v-if="appPrice" class="adp-son-head">
           <div class="rp-tabs adp-son-tabs" role="tablist">
             <button v-for="[k, t] in sonSubTabs" :key="k" type="button" role="tab" :aria-selected="sonSub === k" :class="{ on: sonSub === k }" @click="sonSub = k">{{ t }}<span v-if="k === 'sale'" class="adp-op-chip">운영</span></button>
+          </div>
+          <!-- 앱 — 세 칸 요약(입지순위 · 거래 회전율 · 예상 매도가)은 탭 줄 바로 아래 — 두 탭이 같이 본다, 누르면 그 내용으로(2026-12-13 사용자) -->
+          <div class="adp-son-sum" role="group" aria-label="손품조사 요약">
+            <button type="button" :class="['tile', 'blue', { on: sonSub === 'demand' }]" @click="appSumGo('loc')"><span class="k">입지순위</span><span class="v">{{ appLocText }}</span><span class="s">{{ appLocSub }}</span></button>
+            <button type="button" :class="['tile', { ok: dmTurnover >= 3, no: dmTurnover > 0 && dmTurnover < 3 }]" @click="appSumGo('turn')"><span class="k">거래 회전율</span><span class="v">{{ dmTurnover > 0 ? `연 ${dmRateText(dmTurnover)}%` : '-' }}</span><span class="s">{{ dmTurnover > 0 ? (dmTurnover >= 3 ? '합격선 3% ✓' : '합격선 3% 미달') : '합격선 3%' }}</span></button>
+            <button type="button" :class="['tile', { on: sonSub === 'price' }]" @click="appSumGo('price')"><span class="k">{{ appPrice3?.label ?? '예상 매도가' }}</span><span class="v">{{ appPriceText }}</span><span class="s">{{ appPrice3?.n ? `거래 ${appPrice3.n.toLocaleString('ko-KR')}건 계산` : '웹 시세와 같은 셈' }}</span></button>
           </div>
         </div>
         <!-- 매매수요 — 동단위 수요·공급 (빌라) -->
@@ -10715,11 +10715,12 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
         <!-- 실거래가 조사 — 손품분석에서는 이 카드의 네이버 매물조사만 시세조사 탭 아래(#sonNaverSlot)로 옮겨 보인다 -->
         <Teleport defer to="#sonNaverSlot" :disabled="!sonpumMode">
         <section v-show="!appPrice || sonSub === 'price'" :class="['adp-card', { 'son-under': appPrice }]">
-          <header v-if="!sonpumMode" class="adp-card-head adp-survey-head" @click="toggleSection('survPrice')">
+          <!-- 앱 — '시세분석' 제목 줄 · 접기는 뺐다(위 탭이 '실거래분석', 2026-12-13 사용자) -->
+          <header v-if="!sonpumMode && !appPrice" class="adp-card-head adp-survey-head" @click="toggleSection('survPrice')">
             <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><path d="M7.5 7.5h.01"/></svg>시세분석</h2>
             <img :src="chevronDownIcon" :class="['adp-chev', { up: isCollapsed('survPrice') }]" alt="" />
           </header>
-          <div v-if="sonpumMode || !isCollapsed('survPrice')" :class="['adp-mkt-body', { 'app-price': appPrice || sonApp }]">
+          <div v-if="sonpumMode || appPrice || !isCollapsed('survPrice')" :class="['adp-mkt-body', { 'app-price': appPrice || sonApp }]">
             <!-- 앱 — 웹 시세분석 그대로(기간 조회 · 매도가 예상 · 지도(접힘) · 거르기 · 근거 유사물건) -->
             <!-- 앱 실거래분석 — 웹 손품조사 시세 결과 그대로(필터 없이 저장 필터로): 시세 → 실거래(아래 엔진 목록) → 경매결과(운영), 2026-12-13 사용자 시안 -->
             <SonpumPricePage v-if="appPrice && auction" :key="auction.id" :auction="auction" :kind="priceKind" app />
@@ -13353,7 +13354,7 @@ tr.tone-take { background: #fff5f5; }
 .sale-tbl td.hi { color: #e03e3e; font-weight: 700; }
 .sale-tbl td.lo { color: #2b6df3; }
 .sale-tbl td.empty { padding: 16px; color: #9ca3af; white-space: normal; }
-.adp-son-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 8px; }   /* 앱 손품조사 위 세 칸(2026-12-13 시안) */
+.adp-son-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 12px 4px 4px; }   /* 탭 줄 아래 — 두 탭 같이 */   /* 앱 손품조사 위 세 칸(2026-12-13 시안) */
 .adp-son-sum .tile { display: grid; gap: 3px; min-width: 0; padding: 8px 9px; border: 1px solid #e3e8f0; border-radius: 12px; background: #fff; font-family: inherit; text-align: left; cursor: pointer; }
 .adp-son-sum .tile .k { font-size: 12px; font-weight: 700; color: #6b7280; }
 .adp-son-sum .tile .v { font-size: 16px; font-weight: 800; color: #111827; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
