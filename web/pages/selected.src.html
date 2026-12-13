@@ -4188,6 +4188,8 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .rg-stats .n-new b { color: #2b6df3; } .rg-stats .n-chg b { color: #7c3aed; } .rg-stats .n-err b { color: #ef4444; }
 .reg-content { padding-top: 11px; }
 .rg-banner { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 12px; padding: 12px 14px; border-radius: 10px; background: #dbe7ff; border: 1px solid #b6cdf8; font-size: 14px; font-weight: 700; color: #1d4ed8; } /* 진행 · 안내 띠 — 바탕에 묻히지 않게 맑은 파랑 + 테두리 */
+.rg-banner .rg-cancel { margin-left: 10px; height: 28px; padding: 0 12px; border: 1px solid #b6cdf8; border-radius: 6px; background: #fff; color: #2b6df3; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }   /* 폴더스캔 취소(2026-12-13) */
+.rg-banner .rg-cancel:disabled { color: #9aa3b2; cursor: default; }
 :root[data-theme="dark"] .rg-banner { background: #1e2c4a; border-color: #34508a; color: #a8c2ff; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rg-banner { background: #1e2c4a; border-color: #34508a; color: #a8c2ff; } }
 .rg-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: rgDot 1.2s infinite ease-in-out; }
@@ -8160,10 +8162,12 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (R.loading) return;
     const targets = R.sel.slice();
     if (!targets.length) { toast('스캔할 폴더를 선택해 주세요.', 'info'); return; }
-    R.loading = true; R.banner = ''; R.permBtn = false; R.loadingLabel = targets.length > 1 ? `Google Drive 폴더 ${targets.length}곳 스캔 중` : 'Google Drive 폴더 스캔 중'; renderRegister();
-    const rows = []; const failed = []; let mcp = null; let T = null; let authErr = null;
+    R.loading = true; R.scanning = true; R.cancel = false; R.banner = ''; R.permBtn = false; R.loadingLabel = targets.length > 1 ? `Google Drive 폴더 ${targets.length}곳 스캔 중` : 'Google Drive 폴더 스캔 중'; renderRegister();
+    const rows = []; const failed = []; const stopped = []; let mcp = null; let T = null; let authErr = null;
+    /* 취소(2026-12-13 사용자) — 지금 읽는 파일까지 읽고 멈춘다. 다 못 읽은 폴더는 '사라진 물건' 셈에서 뺀다(덜 읽은 폴더로 지운 물건을 찾으면 틀린다) */
     for (const url of targets) {
-      const fid = folderIdOf(url); const nm = (R.favs.find((f) => f.url === url) || {}).name || '이름 없는 폴더';
+      const fid = folderIdOf(url);
+      if (R.cancel) { stopped.push(fid); continue; } const nm = (R.favs.find((f) => f.url === url) || {}).name || '이름 없는 폴더';
       const failRow = (e) => { failed.push(fid); rows.push({ key: `drive-unread-${fid}`, file: `‘${nm}’ 폴더`, src: 'drive', folderId: fid, status: 'error', rowStatus: '오류', err: driveMsg(e) }); };
       const demo = DRIVE_DEMO[fid];
       if (demo) { await wait(500); demo.forEach((f) => rows.push(toRow(f, 'drive', fid))); continue; }
@@ -8174,6 +8178,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
           R.loadingLabel = `‘${nm}’ 폴더 목록 읽는 중`; renderRegister();
           let files; try { files = await T.listDrivePdfFiles(url); } catch (e) { throw workerErr(e); }
           for (const [i, f] of files.entries()) {
+            if (R.cancel) { stopped.push(fid); break; }
             R.loadingLabel = `‘${nm}’ ${R.aiOn && R.aiKey ? 'AI로 읽는 중' : 'PDF 읽는 중'} ${i + 1}/${files.length} · ${f.name}`; renderRegister();
             try {
               const r = await readWithAi(T, await T.downloadDrivePdfBytes(f), f.name, f.downloadUrl, url, f.id);
@@ -8194,6 +8199,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         if (!files.length) throw { code: 'empty' };
         if (!T) { R.loadingLabel = 'PDF 읽기 준비 중'; renderRegister(); T = await loadParser(); }
         for (const [i, f] of files.entries()) {
+          if (R.cancel) { stopped.push(fid); break; }
           R.loadingLabel = `‘${nm}’ PDF 읽는 중 ${i + 1}/${files.length} · ${f.name}`; renderRegister();
           try { rows.push(fromParsed(T, await readDrivePdf(mcp, T, f), f.name, 'drive', fid, `drive-${f.id}`)); } catch (e) {
             if (e && AUTHZ.includes(e.code)) throw e;
@@ -8206,7 +8212,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         if (e && e.code === 'parser') { failRow({ code: 'x' }); rows[rows.length - 1].err = 'PDF 읽기 도구를 불러오지 못했습니다 — 새로고침 뒤 다시 해 주세요.'; } else failRow(e);
       }
     }
-    const ok = targets.map(folderIdOf).filter((f) => !failed.includes(f));
+    const ok = targets.map(folderIdOf).filter((f) => !failed.includes(f) && !stopped.includes(f));
     mergeRows(rows, ok);
     autoSave(rows);
     const scannedSet = new Set(ok); const live = new Set(rows.filter((r) => r.p).map((r) => r.p.caseNo));
@@ -8214,11 +8220,13 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     R.scanned = [...new Set([...R.scanned, ...scannedSet])];
     R.last = stamp();
     const readCount = rows.filter((r) => !r.key.startsWith('drive-unread-')).length;
-    R.banner = failed.length && !ok.length
+    R.banner = R.cancel
+      ? `${stamp()} 스캔을 취소했습니다 — 읽은 ${readCount}개만 남깁니다`
+      : failed.length && !ok.length
       ? `${stamp()} 구글드라이브를 읽지 못했습니다 — ${driveMsg(authErr || { code: '' }).replace(/\.$/, '')}`
       : `${stamp()} 구글드라이브${targets.length > 1 ? ` ${targets.length}곳` : ''} 스캔 완료 (${readCount}개)${failed.length ? ` · 읽지 못한 폴더 ${failed.length}곳` : ''}`;
     R.permBtn = !!authErr && ['denied', 'not_in_manifest', 'approval_required', 'consent_required'].includes(authErr.code);
-    R.loading = false; render();
+    R.loading = false; R.scanning = false; R.cancel = false; render();
   }
   /* 허용을 거절했으면 플랫폼의 권한 창에서 다시 켠다 */
   async function openDrivePerms() {
@@ -8355,7 +8363,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         <p class="l2">구글드라이브를 연결하면 대량의 PDF를 읽어 AI가 사건 카드를 정리합니다.</p>
       </div>
       ${autoBox}
-      ${R.loading || R.banner ? `<div class="rg-banner" role="status">${R.loading ? '<span class="rg-dot"></span><span class="rg-dot"></span><span class="rg-dot"></span>' : ''}<span>${esc(R.loading ? `${R.loadingLabel}…` : R.banner)}</span>${!R.loading && R.permBtn ? '<button type="button" class="mini edit" data-act="drive-perms" style="margin-left:auto">권한열기</button>' : ''}</div>` : ''}
+      ${R.loading || R.banner ? `<div class="rg-banner" role="status">${R.loading ? '<span class="rg-dot"></span><span class="rg-dot"></span><span class="rg-dot"></span>' : ''}<span>${esc(R.loading ? `${R.loadingLabel}…` : R.banner)}</span>${R.loading && R.scanning ? `<button type="button" class="rg-cancel" data-act="scan-cancel" ${R.cancel ? 'disabled' : ''}>${R.cancel ? '취소하는 중' : '취소'}</button>` : ''}${!R.loading && R.permBtn ? '<button type="button" class="mini edit" data-act="drive-perms" style="margin-left:auto">권한열기</button>' : ''}</div>` : ''}
       <div class="rg-lead">
         <p class="l1">무료 회원은 직접 입력하세요.</p>
         <p class="l2">입력 내용은 물건목록에 카드로 등록됩니다. 사건번호 · 소재지만 적어도 되고, 매각기일 · 금액까지 적으면 카드에 입찰일과 최저가가 함께 보입니다.</p>
@@ -8464,7 +8472,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         </div>
       </section>
 `}
-      ${R.loading || R.banner ? `<div class="rg-banner" role="status">${R.loading ? '<span class="rg-dot"></span><span class="rg-dot"></span><span class="rg-dot"></span>' : ''}<span>${esc(R.loading ? `${R.loadingLabel}…` : R.banner)}</span>${!R.loading && R.permBtn ? '<button type="button" class="mini edit" data-act="drive-perms" style="margin-left:auto">권한열기</button>' : ''}</div>` : ''}
+      ${R.loading || R.banner ? `<div class="rg-banner" role="status">${R.loading ? '<span class="rg-dot"></span><span class="rg-dot"></span><span class="rg-dot"></span>' : ''}<span>${esc(R.loading ? `${R.loadingLabel}…` : R.banner)}</span>${R.loading && R.scanning ? `<button type="button" class="rg-cancel" data-act="scan-cancel" ${R.cancel ? 'disabled' : ''}>${R.cancel ? '취소하는 중' : '취소'}</button>` : ''}${!R.loading && R.permBtn ? '<button type="button" class="mini edit" data-act="drive-perms" style="margin-left:auto">권한열기</button>' : ''}</div>` : ''}
       <section class="rg-results" id="rgDrop" aria-label="${PC.title}"${rMenu === 'manual' ? ' hidden' : ''}>   <!-- 직접입력에는 AI 자동 파싱 상자를 두지 않는다(2026-12-07 사용자 — 그 기능이 없다) -->
         <div class="rg-head rgx-head"><h2>${PC.ic}${PC.title}</h2><span class="rg-sub">${PC.tip}</span>
           ${R.rows.length ? `<button type="button" class="rg-clear-btn" data-act="rg-clear" aria-label="목록 비우기" data-tip="목록 비우기" data-tip-pos="below">${I.trash}</button>` : ''}
@@ -14678,6 +14686,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       }
       case 'drive-perms': openDrivePerms(); break;
       case 'scan': S.pop = ''; if (needLogin('폴더스캔')) break; doScan(); break;
+      case 'scan-cancel': if (R.scanning && !R.cancel) { R.cancel = true; R.loadingLabel = '취소하는 중 — 지금 읽는 파일까지 읽고 멈춥니다'; renderRegister(); } break;
       case 'pdf-pick': if (needLogin('PDF등록')) break; $('pdfInput').click(); break;
       case 'ai-toggle': if (!R.aiKey) { if (S.route === 'mypage' || (S.modal && S.modal.kind === 'aiset')) { toast('먼저 아래에서 제미나이 API 키를 입력해 주세요.', 'info'); const el = $('aiKeyIn'); if (el) { el.removeAttribute('readonly'); el.focus(); el.scrollIntoView({ block: 'center' }); } break; } S.modal = { kind: 'ai' }; renderModal(); break; } R.aiOn = !R.aiOn; if (CLOUD.T) CLOUD.T.setGeminiOn((CLOUD.auth && CLOUD.auth.uid) || '', R.aiOn).catch(() => {}); rerenderAi(); toast(R.aiOn ? 'AI 자동 분석을 켰습니다.' : 'AI 자동 분석을 껐습니다.', 'info'); break;
       case 'ai-key': S.modal = { kind: 'ai' }; renderModal(); break;

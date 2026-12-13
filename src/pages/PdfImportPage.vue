@@ -465,6 +465,14 @@ const onFileChange = async (event: Event) => {
   target.value = '';
 };
 
+/** 폴더스캔 취소(2026-12-13 사용자) — 지금 읽는 파일까지 읽고 멈춘다. 다 못 읽은 폴더는 '사라진 물건' 셈 · 스캔한 폴더에서 뺀다 */
+const scanning = ref(false);
+const scanCancel = ref(false);
+const cancelScan = () => {
+  if (!scanning.value || scanCancel.value) return;
+  scanCancel.value = true;
+  loadingLabel.value = '취소하는 중 — 지금 읽는 파일까지 읽고 멈춥니다';
+};
 const scanDriveFolder = async () => {
   const targets = scanTargets.value;
   if (targets.length === 0) {
@@ -473,6 +481,8 @@ const scanDriveFolder = async () => {
   }
 
   loading.value = true;
+  scanning.value = true;
+  scanCancel.value = false;
   loadingLabel.value = targets.length > 1
     ? `Google Drive 폴더 ${targets.length}곳 스캔 중`
     : 'Google Drive 폴더 스캔 중';
@@ -481,10 +491,13 @@ const scanDriveFolder = async () => {
 
   try {
     const rows: ImportPreviewRow[] = [];
+    const stopped: string[] = [];
 
     for (const target of targets) {
+      if (scanCancel.value) { stopped.push(target); continue; }
       const files = await listDrivePdfFiles(target);
       for (const file of files) {
+        if (scanCancel.value) { stopped.push(target); break; }
         try {
           if (aiOn.value && aiKey.value) loadingLabel.value = `AI로 읽는 중 · ${file.name}`;
           const bytes = await downloadDrivePdfBytes(file);
@@ -515,21 +528,26 @@ const scanDriveFolder = async () => {
       }
     }
 
-    mergeRows(rows, targets.map((t) => folderIdOf(t)));
+    const done = targets.filter((t) => !stopped.includes(t));
+    mergeRows(rows, done.map((t) => folderIdOf(t)));
     await autoSaveReady(rows);
-    findMissingFromDrive(targets, rows);
+    findMissingFromDrive(done, rows);
     lastUpdate.value = formatTime();
     scannedFolderIds.value = [
-      ...new Set([...scannedFolderIds.value, ...targets.map((t) => folderIdOf(t))]),
+      ...new Set([...scannedFolderIds.value, ...done.map((t) => folderIdOf(t))]),
     ];
     const folderPart = targets.length > 1 ? ` ${targets.length}곳` : '';
-    banner.value = `${formatTime()} 구글드라이브${folderPart} 스캔 완료 (${rows.length}개)`
-      + (skippedHidden.value > 0 ? ` · 휴지통 ${skippedHidden.value}건 제외` : '');
+    banner.value = scanCancel.value
+      ? `${formatTime()} 스캔을 취소했습니다 — 읽은 ${rows.length}개만 남깁니다`
+      : `${formatTime()} 구글드라이브${folderPart} 스캔 완료 (${rows.length}개)`
+        + (skippedHidden.value > 0 ? ` · 휴지통 ${skippedHidden.value}건 제외` : '');
   } catch (error) {
     banner.value = userMessage(error, 'Google Drive 폴더를 읽지 못했습니다. PDF 파일 직접 선택을 사용해 주세요.');
   } finally {
     loading.value = false;
     loadingLabel.value = '';
+    scanning.value = false;
+    scanCancel.value = false;
   }
 };
 
@@ -968,6 +986,7 @@ const onDropFiles = async (e: DragEvent) => {
       <div v-if="(banner || loading) && importTab === 'auto'" class="pip-banner">
         <span v-if="loading" class="pip-banner-dot" /><span v-if="loading" class="pip-banner-dot" /><span v-if="loading" class="pip-banner-dot" />
         <span class="pip-banner-text">{{ loading ? (loadingLabel || '처리 중') + '…' : banner }}</span>
+        <button v-if="loading && scanning" type="button" class="pip-cancel" :disabled="scanCancel" @click="cancelScan">{{ scanCancel ? '취소하는 중' : '취소' }}</button>
       </div>
 
       <input ref="fileInputRef" accept="application/pdf" class="sr-only" multiple type="file" @change="onFileChange" />
@@ -1633,6 +1652,8 @@ const onDropFiles = async (e: DragEvent) => {
   font-size: 12.5px; font-weight: 700;
 }
 .pip-banner-text { color: #2b6df3; }
+.pip-cancel { margin-left: 10px; height: 28px; padding: 0 12px; border: 1px solid #b6cdf8; border-radius: 6px; background: #fff; color: #2b6df3; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }   /* 폴더스캔 취소(2026-12-13) */
+.pip-cancel:disabled { color: #9aa3b2; cursor: default; }
 .pip-banner-dot {
   width: 5px; height: 5px; border-radius: 50%; background: #2b6df3;
   animation: pipDot 1.2s infinite ease-in-out;
