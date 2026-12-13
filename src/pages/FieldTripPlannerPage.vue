@@ -2241,13 +2241,13 @@ watch(() => authStore.uid, (newUid) => {
                 <line x1="3" y1="3" x2="21" y2="21" />
               </svg>경로제외물건 <em>{{ missShown.length }}건</em>
             </strong>
-          </div>
-          <!-- 거르기 — 입찰일 달력 · 임장완료 숨김(기간 칩은 뺐다, 2026-12-13 사용자) -->
-          <div class="ftp-miss-flt">
+          <!-- 거르기 — 입찰일 달력 · 임장완료 숨김을 제목과 한 줄로(2026-12-13 사용자) -->
+          <span class="ftp-miss-flt">
             <button type="button" :class="['ftp-miss-cal', { on: !!missBday }]" :aria-expanded="missCalOpen" aria-label="입찰일 달력" @click.stop="toggleMissCal">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18" /></svg>{{ missCalText }}
             </button>
             <label class="ftp-miss-hide"><input v-model="missHideDone" type="checkbox" />임장완료 숨김</label>
+          </span>
           </div>
           <!-- 지역 묶음 — 구 → 동(구 안에 동이 하나면 한 단계). 구는 건수 많은 순, 동 안은 입찰일 순 -->
           <section v-for="g in missGroups" :key="g.key" class="ftp-grp">
@@ -2625,7 +2625,8 @@ watch(() => authStore.uid, (newUid) => {
   .ftp-update-copy { padding: 3px; }
   .ftp-update-copy svg { width: 22px; height: 22px; }
 }
-.ftp-miss-flt { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
+.ftp-miss-flt { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; margin-left: 10px; min-width: 0; }
+.ftp-pending-head:has(.ftp-miss-flt) { display: flex; align-items: center; margin-bottom: 8px; }
 .ftp-miss-cal { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px; border: 1px solid #e3e8f0; border-radius: 8px; background: #fff; color: #6b7280; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
 .ftp-miss-cal.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 800; }
 .ftp-miss-hide { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: #6b7280; cursor: pointer; }
