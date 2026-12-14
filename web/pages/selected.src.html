@@ -7183,6 +7183,7 @@ span.cal-day.has { cursor: help; }
   const addrHtml = (it) => `${hl(it.addr)}${it.bld ? ` <b>${hl(it.bld)}</b>` : ''}${it.unit ? ` <span class="unit">${hl(unitShort(it.unit))}</span>` : ''}`;
   /* 앱 utils/auctionSummary.shortCourt — '인천지방법원'→'인천법원', '… 부천지원'→'부천법원' */
   const shortCourt = (raw) => { const name = String(raw || '').trim(); const br = name.match(/([가-힣]+)\s*지원\s*$/); if (br) return `${br[1]}법원`; const m = name.match(/^(.*?)(?:지방|가정|행정|회생)?법원/); return m && m[1] ? `${m[1]}법원` : name; };
+  const courtPill = (raw) => shortCourt(raw).replace(/법원$/, '');   /* 필터 알약 — '인천' · '부천' · '서울중앙'(위 칸이 이미 '법원', 2026-12-14 사용자). 앱 courtPillName 과 같다 */
   /* 토지·건물 면적 — ㎡ 와 평을 같이 적는다 */
   const pyeong = (m2) => (m2 / 3.3058).toFixed(1);
   const m2txt = (m2) => (Number.isInteger(m2) ? String(m2) : m2.toFixed(1));
@@ -7349,7 +7350,7 @@ span.cal-day.has { cursor: help; }
     $('tbType').innerHTML = `<button type="button" class="chip dd ${S.type ? 'on' : ''}" data-act="pop" data-id="type" aria-expanded="${S.pop === 'type'}" aria-label="유형 고르기">${type.icon}<span class="txt">${esc(type.label)}</span><i class="tri"></i></button>
       ${S.pop === 'type' ? `<div class="pop" role="menu" aria-label="유형">${TYPE_PICKS.map((t) => `<button type="button" class="opt ${S.type === t.v ? 'on' : ''}" data-act="set-type" data-v="${esc(t.v)}">${t.icon}${esc(t.label)}<span class="r">${live().filter((it) => !t.v || typeOf(it.type) === t.v).length}</span></button>`).join('')}</div>` : ''}`;
     $('tbCourt').innerHTML = `<button type="button" class="chip dd ${S.court ? 'on' : ''}" data-act="pop" data-id="court" aria-expanded="${S.pop === 'court'}" aria-label="법원 고르기">${I.court}<span class="txt">${S.court ? esc(S.court.length <= 6 ? S.court : shortCourt(S.court)) : '법원'}</span><i class="tri"></i></button>
-      ${S.pop === 'court' ? `<div class="pop" role="menu" aria-label="법원" style="min-width:230px"><button type="button" class="opt ${!S.court ? 'on' : ''}" data-act="set-court" data-v="">${I.court}법원전체<span class="r">${live().length}</span></button>${courts().map((ct) => `<button type="button" class="opt ${S.court === ct ? 'on' : ''}" data-act="set-court" data-v="${esc(ct)}">${esc(ct)}<span class="r">${live().filter((it) => it.court === ct).length}</span></button>`).join('')}</div>` : ''}`;
+      ${S.pop === 'court' ? `<div class="pop" role="menu" aria-label="법원" style="min-width:230px"><button type="button" class="opt ${!S.court ? 'on' : ''}" data-act="set-court" data-v="">${I.court}전체<span class="r">${live().length}</span></button>${courts().map((ct) => `<button type="button" class="opt ${S.court === ct ? 'on' : ''}" data-act="set-court" data-v="${esc(ct)}">${esc(courtPill(ct))}<span class="r">${live().filter((it) => it.court === ct).length}</span></button>`).join('')}</div>` : ''}`;
     $('tbSort').innerHTML = `<button type="button" class="sort-btn ${S.sort === 'route' ? 'on' : ''}" data-act="toggle-sort" aria-label="${S.sort === 'route' ? '정렬: 임장순. 누르면 날짜순으로 바뀝니다' : '정렬: 날짜순. 누르면 임장순으로 바뀝니다'}"${tip(S.sort === 'route' ? '임장순 (누르면 날짜순)' : '날짜순 (누르면 임장순)')}>${S.sort === 'route' ? I.sortRoute : I.sortDate}${S.sort === 'route' ? '임장순' : '날짜순'}${SWAP}</button>
       <button type="button" class="sort-btn layout ${S.layout === 'list' ? 'on' : ''}" data-act="toggle-layout" aria-pressed="${S.layout === 'list'}" aria-label="${S.layout === 'list' ? '보기: 목록. 누르면 카드로 바뀝니다' : '보기: 카드. 누르면 목록으로 바뀝니다'}"${tip(S.layout === 'list' ? '목록 (누르면 카드)' : '카드 (누르면 목록)')}>${S.layout === 'list' ? I.list : I.grid}${S.layout === 'list' ? '목록' : '카드'}${SWAP}</button>`;
     /* 달력이 열린 채 날짜를 고르거나 달을 넘길 때는 열림 애니메이션 없이 다시 그린다(no-anim) — 상자가 튀지 않게 */
@@ -7739,7 +7740,7 @@ span.cal-day.has { cursor: help; }
       body.className = `l1f-body g-${f}`;
       body.innerHTML = f === 'stage' ? all.map((x) => opt('set-stage', x.key, esc(x.label), c[x.key] || 0, S.stage === x.key, `step st-${x.key}`)).join('')
         : f === 'type' ? TYPE_PICKS.map((t) => opt('set-type', t.v, esc(t.label), live().filter((it) => !t.v || typeOf(it.type) === t.v).length, (S.type || '') === t.v)).join('')
-          : opt('set-court', '', '법원전체', live().length, !S.court) + courts().map((ct) => opt('set-court', ct, esc(shortCourt(ct)), live().filter((it) => it.court === ct).length, S.court === ct)).join('');
+          : opt('set-court', '', '전체', live().length, !S.court) + courts().map((ct) => opt('set-court', ct, esc(courtPill(ct)), live().filter((it) => it.court === ct).length, S.court === ct)).join('');
       foot.innerHTML = REG_BTN + `<button type="button" class="l1f-fb" data-act="l1-reset">초기화</button><button type="button" class="l1f-fb" data-act="l1-fclose">닫기</button>`;
     }
     { const bp = $('l1fBdayPop'); if (bp) bp.innerHTML = S.pop === 'bday' ? `<div class="pop cal-hm" role="dialog" aria-label="입찰일 달력">${bdayCalHtml()}</div>` : ''; }   /* 날짜 칸 — 따로 뜨는 작은 달력(2026-12-13 사용자 '팝업처럼') */

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { courtPillName } from '../utils/auctionSummary';
 import { bidUnsetOf } from '../services/confirmedPlan';
 import { caseLabelOf } from '../utils/caseLabel';
 import { weekdayLabel } from '../stores/scheduleStore';
@@ -775,7 +776,7 @@ watch(
                 :key="opt"
                 :class="['wlp-filter-opt', { on: store.selectedCourt === opt }]"
                 @click="pickCourt(opt)"
-              >{{ opt === '전체' ? '법원 전체' : opt }}</li>
+              >{{ opt === '전체' ? '전체' : courtPillName(opt) }}</li>
             </ul>
           </template>
         </div>

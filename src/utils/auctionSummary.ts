@@ -44,6 +44,9 @@ export const courtInfoOf = (a: AuctionDetail): { name: string; dept: string; pho
   return { name, dept, phone };
 };
 
+/** 필터 알약 · 목록용 아주 짧은 이름 — '인천' · '부천' · '서울중앙'(위 칸 이름이 이미 '법원', 2026-12-14 사용자) */
+export const courtPillName = (raw?: string): string => shortCourt(raw).replace(/법원$/, '');
+
 /** '인천지방법원 부천지원' → '부천법원' */
 export const shortCourt = (raw?: string): string => {
   const name = (raw ?? '').trim();
