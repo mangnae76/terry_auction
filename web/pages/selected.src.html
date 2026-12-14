@@ -7164,7 +7164,7 @@ span.cal-day.has { cursor: help; }
     live().forEach((it) => { c.all += 1; c[stageKey(it)] += 1; });
     return c;
   };
-  const courts = () => [...new Set(items.filter((it) => !it.trashed).map((it) => String(it.court || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));   /* 법원이 빈 물건은 목록에 올리지 않는다 — 글자 없는 빈 줄이 하나 생기던 것(2026-12-06) */
+  const courts = () => [...new Set(live().map((it) => String(it.court || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));   /* 법원이 빈 물건은 목록에 올리지 않는다 — 글자 없는 빈 줄이 하나 생기던 것(2026-12-06) */
 
   const won = (n) => (n > 0 ? Math.round(n).toLocaleString('ko-KR') : '');
   const eok = (n) => { if (!(n > 0)) return ''; const e = Math.floor(n / 1e8); const m = Math.round((n % 1e8) / 1e4); return `${e ? `${e}억 ` : ''}${m ? `${m.toLocaleString('ko-KR')}만` : ''}`.trim() + '원'; };
@@ -7724,7 +7724,7 @@ span.cal-day.has { cursor: help; }
     const st = all.find((x) => x.key === S.stage) || all[0]; const type = PROPERTY_TYPES.find((t) => t.v === S.type && t.v);
     const f = L1.flt || '';
     const chip = (k, txt, mod, attrs) => `<button type="button" class="l1f-chip ${f === k ? 'sel' : ''}" ${attrs || `data-act="l1-chip" data-v="${k}" aria-expanded="${f === k}"`}><span>${txt}${mod ? '<i class="l1f-dot" aria-label="조건 걸림"></i>' : ''}</span></button>`;
-    $('l1fChips').innerHTML = chip('stage', `${esc(st.label)}<small class="num">${(c[st.key] || 0).toLocaleString('ko-KR')}</small>`, S.stage !== 'all')
+    $('l1fChips').innerHTML = chip('stage', S.stage === 'all' ? '단계' : `${esc(st.label)}<small class="num">${(c[st.key] || 0).toLocaleString('ko-KR')}</small>`, S.stage !== 'all')   /* 안 골랐으면 칸 이름 '단계'(유형 · 법원과 같게, 2026-12-14 사용자) */
       + chip('type', type ? esc(type.label) : '유형', !!S.type)
       + chip('court', S.court ? esc(shortCourt(S.court)) : '법원', !!S.court)
       /* 입찰일 탭은 뺐다 — 아래 줄 달력(입찰일 요약) 하나로(2026-12-14 사용자) */
