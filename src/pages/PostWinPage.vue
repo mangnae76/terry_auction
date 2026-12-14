@@ -174,7 +174,7 @@ if (webEmbed) watch(activeTab, (t) => { if (t === 'gwin') activeTab.value = 'gde
 /** 사건 카드 — 주소 시 · 도 줄임(웹 shortSido 와 같은 표) · 단계 탭 다섯 */
 const SIDO_SHORT: [string, string][] = [['서울특별시', '서울'], ['부산광역시', '부산'], ['대구광역시', '대구'], ['인천광역시', '인천'], ['광주광역시', '광주'], ['대전광역시', '대전'], ['울산광역시', '울산'], ['세종특별자치시', '세종'], ['경기도', '경기'], ['강원특별자치도', '강원'], ['강원도', '강원'], ['충청북도', '충북'], ['충청남도', '충남'], ['전북특별자치도', '전북'], ['전라북도', '전북'], ['전라남도', '전남'], ['경상북도', '경북'], ['경상남도', '경남'], ['제주특별자치도', '제주']];
 const shortSido = (addr: string) => { const t = String(addr || ''); const hit = SIDO_SHORT.find(([a]) => t.startsWith(a)); return hit ? hit[1] + t.slice(hit[0].length) : t; };
-const STG_STEPS: [string, string, string][] = [['list', '목록', '물건목록'], ['rights', '권리', '권리분석'], ['survey1', '손품', '손품조사'], ['field', '임장', '임장조사'], ['profit', '입찰', '입찰'], ['postwin', '낙찰이후', '낙찰이후']];   // 카드 안 탭은 짧게 — 마우스를 올리면 전체 이름
+const STG_STEPS: [string, string, string][] = [['list', '목록', '관심물건'], ['rights', '권리', '권리분석'], ['survey1', '손품', '손품조사'], ['field', '임장', '임장조사'], ['profit', '입찰', '입찰'], ['postwin', '낙찰이후', '낙찰이후']];   // 카드 안 탭은 짧게 — 마우스를 올리면 전체 이름
 /* 낙찰일 입력 줄 꾸밈은 웹(selected.src.html .pw-wonset) */
 /* 웹 카드 단계 탭에서 '이 물건으로 낙찰이후' — 처음 띄울 때 · 띄운 뒤 모두 */
 if (typeof window !== 'undefined') {

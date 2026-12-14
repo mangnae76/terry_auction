@@ -1274,7 +1274,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         </section>
         <section data-sec="bld" :class="['smp-d-body', { 'smp-d-end': !trend }]"><div class="smp-d-shr"><h4 class="smp-d-sh"><svg class="smp-d-shi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16" /><path d="M9 7h2M9 11h2M9 15h2M3 21h18M16 10h3a2 2 0 0 1 2 2v9" /></svg>건물</h4><span v-if="facts === 'loading'" class="smp-nsum2 smp-nemp smp-dempty">건축물대장을 불러오는 중입니다…</span><span v-else-if="!facts" class="smp-nsum2 smp-nemp smp-dempty">건축물 정보를 찾지 못했습니다.</span></div><!-- 없음 · 불러오는 중은 제목 오른쪽(2026-12-05 사용자) -->
           <div v-if="facts && facts !== 'loading'" class="smp-lptw"><table class="smp-lpt smp-bldt"><tbody><tr v-for="r in bldRows" :key="r[0]"><th scope="row">{{ r[0] }}</th><td>{{ r[1] }}</td></tr></tbody></table></div>   <!-- 입지 · 실거래 표와 같은 꼴(2026-12-05 사용자 '통일') -->
-          <!-- 본건사진은 물건목록1 정보요약 위로 옮겼다(2026-12-13 사용자) — 임장조사 본건사진과 같은 칸 -->
+          <!-- 본건사진은 관심물건1 정보요약 위로 옮겼다(2026-12-13 사용자) — 임장조사 본건사진과 같은 칸 -->
         </section>
         <!-- 그래프 — 시세 단계 위에 있던 빌라 가격동향을 건물 아래 칸으로(2026-12-13 사용자 '그래프는 건물 아래쪽, 박스 넣어서, 제목 그래프') -->
         <section v-if="trend" data-sec="graph" class="smp-d-body smp-d-end"><div class="smp-d-shr"><h4 class="smp-d-sh"><svg class="smp-d-shi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18" /><path d="m7 15 4-4 3 3 5-6" /></svg>그래프</h4></div>
@@ -1865,7 +1865,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-d-tabs button.smp-on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #18213a; }
 .smp-d-tabs button:disabled { color: #c3c9d4; cursor: not-allowed; }
 .smp-d-body { padding: 16px 12px; display: flex; flex-direction: column; gap: 12px; }
-/* 칸마다 옅은 상자 — 제목까지 같이 감싼다(물건목록1 물건정보 카드와 같은 꼴, 2026-12-06 사용자). 칸 사이 굵은 띠는 뺐다 */
+/* 칸마다 옅은 상자 — 제목까지 같이 감싼다(관심물건1 물건정보 카드와 같은 꼴, 2026-12-06 사용자). 칸 사이 굵은 띠는 뺐다 */
 .smp-d-body { margin: 6px 4px 0; padding: 12px 6px 14px; border: 1px solid #e3e8f0; border-radius: 10px; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, .05); }   /* 상자는 판 끝 가까이(4) · 안쪽 6 — 표가 좁아져 글이 삐져나오지 않게(2026-12-06 사용자) */
 .smp-d-body.smp-d-end { margin-bottom: 6px; }
 .smp-d-body > .smp-d-shr { padding: 0 4px; }   /* 제목 줄은 표보다 조금 안쪽 */

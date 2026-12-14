@@ -21,13 +21,13 @@ export const useCaseRegister = () => {
         skipKey: '',
         tone: 'calm',
         run: async () => {
-          try { await auctions.archiveAuctions([arch.id], false); say(`${label} 을 보관함에서 꺼내 물건목록에 올렸습니다.`); }
+          try { await auctions.archiveAuctions([arch.id], false); say(`${label} 을 보관함에서 꺼내 관심물건에 올렸습니다.`); }
           catch { say('꺼내지 못했습니다. 다시 해 주세요.'); }
         },
       };
       return;
     }
-    try { await auctions.importParsedPdfAuctions([make()]); say(`${label} 을 물건목록에 올렸습니다.`); }
+    try { await auctions.importParsedPdfAuctions([make()]); say(`${label} 을 관심물건에 올렸습니다.`); }
     catch { say('등록하지 못했습니다. 다시 해 주세요.'); }
   };
   return { confirmBox, register };

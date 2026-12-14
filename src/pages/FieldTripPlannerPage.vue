@@ -324,7 +324,7 @@ const restoreMany = async (rows: MissRow[]) => {
   for (const r of rows) await store.setStatus(r.id, '임장예정');
   showToast(`${rows.length}건을 동선최적화 목록으로 올렸습니다. 동선최적화를 눌러 주세요.`, 'success');
 };
-/** 입찰일 달력 — 물건목록 날짜 단추와 같은 꼴. 입찰일 있는 날에 점, 누르면 그날만 · 다시 누르면 풀림 */
+/** 입찰일 달력 — 관심물건 날짜 단추와 같은 꼴. 입찰일 있는 날에 점, 누르면 그날만 · 다시 누르면 풀림 */
 const missCalOpen = ref(false);
 const missCalMonth = ref<Date | null>(null);
 const missCalPos = ref({ left: 0, top: 0 });

@@ -20,7 +20,7 @@ type Tool = {
 };
 type Group = { title: string; hint: string; tone: 'blue' | 'violet' | 'green' | 'amber'; tools: Tool[] };
 
-// 분석 묶음(부동산 시장정보 · 실거래가 분석 · 낙찰가율 분석 · 수익분석)은 모두 뺐다(2026-11-08) — 같은 기능은 웹 플랫폼(시장분석 · 물건목록)에 있다
+// 분석 묶음(부동산 시장정보 · 실거래가 분석 · 낙찰가율 분석 · 수익분석)은 모두 뺐다(2026-11-08) — 같은 기능은 웹 플랫폼(시장분석 · 관심물건)에 있다
 const GROUPS: Group[] = [];
 
 const router = useRouter();
@@ -56,7 +56,7 @@ const openTool = (tool: Tool) => {
     <div class="adm-body">
       <div class="adm-head">
         <h1>분석 도구</h1>
-        <p>분석 도구는 플랫폼(시장분석 · 물건목록)으로 옮겼습니다. 오른쪽 위 플랫폼으로 들어가세요.</p>
+        <p>분석 도구는 플랫폼(시장분석 · 관심물건)으로 옮겼습니다. 오른쪽 위 플랫폼으로 들어가세요.</p>
       </div>
 
       <div class="adm-groups">

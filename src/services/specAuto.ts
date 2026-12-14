@@ -267,7 +267,7 @@ export const ensureSpec = async (id: string, why = 'slot'): Promise<void> => {
   saveLog(); watchHead(key); flushSoon(); changed();
 };
 
-/** 사건번호로 직접 요청(데이터수집 탭) — 물건목록에 있으면 그 물건 법원으로, 없으면 적은 글의 법원 이름으로. 돌려주는 값은 화면 안내 한 줄 */
+/** 사건번호로 직접 요청(데이터수집 탭) — 관심물건에 있으면 그 물건 법원으로, 없으면 적은 글의 법원 이름으로. 돌려주는 값은 화면 안내 한 줄 */
 export const requestSpecCase = async (text: string): Promise<string> => {
   if (!isAdmin()) return '운영진만 요청할 수 있습니다.';
   const key0 = caseKey(text);
@@ -276,7 +276,7 @@ export const requestSpecCase = async (text: string): Promise<string> => {
   const key = a && !key0.includes('(') ? specKeyOf(a) : key0;
   const court = a ? specCourtOf(a.courtName) : specCourtOf(text) || (() => { const w = /([가-힣]{2,4})/.exec(String(text).replace(/\d{4}\s*타\s*경\s*\d+/, '')); return w ? `${w[1]}-본원` : ''; })();
   const line = lineOf(court, key);
-  if (!line) return a ? '물건의 법원 이름을 알 수 없습니다. 물건정보에서 법원을 적어 주세요.' : '물건목록에 없는 사건은 법원 이름도 같이 넣어 주세요.';
+  if (!line) return a ? '물건의 법원 이름을 알 수 없습니다. 물건정보에서 법원을 적어 주세요.' : '관심물건에 없는 사건은 법원 이름도 같이 넣어 주세요.';
   const r = lastReq(key);
   if (r && inFlight(r)) return '이미 요청한 사건입니다.';
   let h: SpecHead | null = null;

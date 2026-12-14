@@ -42,7 +42,7 @@ export type JudgeRow = {
   lb: LowBuyRow | null;
   /** 판단 칸 대신 쓸 글 — 진행 아님 · 계산에서 뺀 사건만. '' 이면 판단 칸(예상 매도가 · 차익 · 확률)을 보인다 */
   judgeMsg: string;
-  /** 이미 물건목록에 있음 */
+  /** 이미 관심물건에 있음 */
   registered: boolean;
 };
 

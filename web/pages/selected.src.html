@@ -4,7 +4,7 @@
   - PDF 읽기 등 앱 로직은 web/lib/shared.entry.js 가 앱 src/ 를 그대로 가져다 묶은 pdfparse.js 로 쓴다
   - 빌드: 저장소 맨 위에서 node web/build.mjs  →  web/site/selected.html, web/site/pdfparse.js
 -->
-<title>마이턴 물건목록</title>
+<title>마이턴 관심물건</title>
 <script>
 /* 저장 공간 먼저 비우기(2026-12-10) — '주소 → 지역' 기억이 2MB 넘게 쌓여 브라우저 저장 공간(5MB)이 차면서 Firestore 가 멈췄다(QuotaExceededError).
    Firestore 가 저장하기 전에, 페이지를 열자마자 최근 800개만 남긴다(앱 regionResolver 의 크기 제한과 같은 값) */
@@ -231,7 +231,7 @@ button { cursor: pointer; }
 /* 메뉴 전부(아래 펼침 칸도 같은 자리) 두 글자만큼 왼쪽으로 — --menu-shift. 좁은 창(1,416 아래)에선 로고에 붙지 않게 덜 옮긴다 */
 /* 물건등록을 로고에서 두 글자(2 × 메뉴 글자) 오른쪽으로 떼고, 마이페이지는 그대로 — 그 사이 일곱 틈을 똑같이 줄여 고르게(2026-11-02) */
 .m0 { left: calc(13.75% - var(--menu-shift) + var(--menu-fs) * 2); } .m1 { left: calc(21.25% - var(--menu-shift) + var(--menu-fs) * 7 / 4); } .m2 { left: calc(28.75% - var(--menu-shift) + var(--menu-fs) * 3 / 2); } .m3c { left: calc(36.25% - var(--menu-shift) + var(--menu-fs) * 5 / 4); } .m3f { left: calc(43.75% - var(--menu-shift) + var(--menu-fs) * 1); }
-/* 로고 · 단계 메뉴(물건등록 › 물건목록 › 권리분석 › 임장경로 › 낙찰이후 › 자금관리)는 화면 왼쪽 끝부터(2026-12-06 사용자 '왼쪽으로 다 이동').
+/* 로고 · 단계 메뉴(물건등록 › 관심물건 › 권리분석 › 임장경로 › 낙찰이후 › 자금관리)는 화면 왼쪽 끝부터(2026-12-06 사용자 '왼쪽으로 다 이동').
    시장분석 ~ 로그아웃은 제자리. --gnb-x = 머리띠 안쪽 틀의 화면 왼쪽 거리(placeNavMarks 가 잰다), --gst = 메뉴 한 칸(좁은 화면에선 시장분석 앞에서 끝나게 줄어든다) */
 @media (min-width: 1280px) { .gnb .gnb-in > :is(.g-right, .g-util, .g-box) { translate: var(--gnb-rs, 0px) 0; } }   /* transform 은 건드리지 않는다(도구 메뉴에 이미 쓰는 값이 있다) */
 @media (min-width: 1280px) {   /* 1279 이하는 머리띠가 흐름 배치(아래 max-width 1279 묶음)라 이 자리 규칙을 쓰지 않는다 */
@@ -575,7 +575,7 @@ button { cursor: pointer; }
    (지역분석 자리값(고르는 줄 46px)을 그대로 받아 머리 카드와 탭 줄 사이로 아래 내용이 비쳐 보였다) */
 .app-market[data-s="sonq"] .adm-tabs-top { top: calc(var(--stick-top) + var(--gnb-h) + var(--subtab-h) + 6px + var(--bar-h, 52px) + 6px) !important; margin-top: 8px !important; clip-path: inset(-8px -100vmax 0 -100vmax) !important; }   /* 시세분석 박스 탭 줄(수요분석 · 실거래분석 · 낙찰분석) — 검색 띠 바로 밑에 고정. 전엔 띠 뒤(위)에 붙어 가려져 스크롤과 같이 사라진 것처럼 보였다(2026-11-30 사용자) */
    /* 경로는 탭 줄 오른쪽으로 갔다 — 빈 줄을 남기지 않는다 */
-/* 물건목록 › 손품조사 네모 탭 줄(매매수요 · 시세분석 · 매각분석) — 물건 머리 카드 바로 아래 붙박이(2026-11-17 사용자: 권리분석 뒤 화면의 네모 탭은 틀 고정). 띠는 지역분석 탭 줄과 같은 꼴 */
+/* 관심물건 › 손품조사 네모 탭 줄(매매수요 · 시세분석 · 매각분석) — 물건 머리 카드 바로 아래 붙박이(2026-11-17 사용자: 권리분석 뒤 화면의 네모 탭은 틀 고정). 띠는 지역분석 탭 줄과 같은 꼴 */
 .app-market[data-s="son"].item-son { --boxtab-h: 40px; }
 .app-market[data-s="son"].item-son .adm-tabs-top { position: sticky !important; top: calc(var(--stick-top) + var(--gnb-h) + var(--subtab-h) + var(--item-shell-h, 0px)) !important; z-index: 21; margin-top: 0 !important; padding-top: 6px; background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax 0 -100vmax); }
 /* 입지/개별성 — 제목 · ① · ② 를 상자 하나로 묶는다(손품조사의 단락 상자 그대로) */
@@ -1068,7 +1068,7 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
   :root:not([data-theme="light"]) .itip-bubble::before, :root:not([data-theme="light"]) .adp-dm-bubble::before, :root:not([data-theme="light"]) .ftp-addr-bubble-top::before, :root:not([data-theme="light"]) .wlp-addr-bubble::before { border-bottom-color: var(--tip-bg) !important; }
   :root:not([data-theme="light"]) :is(.dq-tip b, .dsc-tip b, .ttl-tip b, .bm-tip b, .itip-bubble em:not(.good), .adp-dm-bubble b:not(.act), .adp-note-bubble b:not(.act)) { color: var(--tip-label) !important; }
 }
-/* 밤 표 줄 색 하나로 — 웹의 모든 표(실거래분석 · 상세분포 · 랭킹 · 매각사례 · 낙찰가예측 · 물건목록 …) 줄에 마우스를 대거나 고르면
+/* 밤 표 줄 색 하나로 — 웹의 모든 표(실거래분석 · 상세분포 · 랭킹 · 매각사례 · 낙찰가예측 · 관심물건 …) 줄에 마우스를 대거나 고르면
    낮 색(흰빛)이 남거나 묻히던 것을 한 색으로. 칸마다 따로 칠한 색(평단가 칸 등)까지 덮도록 아이디 급으로 건다(2026-11-15 사용자) */
 :root[data-theme="dark"]:is(html, #__dk) :is(body, #__dk) tbody tr:hover > :is(td, th) { background: var(--row-hover) !important; }
 :root[data-theme="dark"]:is(html, #__dk) :is(body, #__dk) tbody tr:hover { background: transparent !important; }
@@ -2087,7 +2087,7 @@ html.embed-on { --gnb-h: 0px; } html.embed-on :is(.gnb, .g-mega, #gMega, .h1-doc
 /* 사건 카드 — 맨 아래 한 줄: 가름선 + 옅은 바탕 띠 */
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .stg-band { display: flex; align-items: center; gap: 6px; order: 20; flex: 0 0 calc(100% + 24px); box-sizing: border-box; margin: 6px -12px -10px; padding: 7px 12px; background: #f6f8fb; border-top: 1px solid #e3e8f0; border-radius: 0 0 11px 11px; }
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) .ih-stage { display: none !important; }   /* 단계 칩(낙찰 ▾)은 띠로 바꿨다 */
-/* 물건목록 카드 */
+/* 관심물건 카드 */
 .card.l1c .stg-band { display: flex; align-items: center; gap: 6px; margin-top: 7px; padding-top: 7px; border-top: 1px solid #e3e8f0; }
 .ih-photo { display: none; }   /* 사진 칩 — 손품조사1 고정카드에서도 뺌(2026-12-04 사용자 '사진 아이콘 ×1 지워', 사진은 상세 판 위 사진 칸에) */
 :is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head) :is(.ih-dlab, .ih-yr) { display: none; }
@@ -2763,7 +2763,7 @@ html body .app-detail.tab-rights td.adp-rdoc-note-cell:has(.adp-rdoc-label) { pa
 /* 별 끝선을 아래 '전체 접기' 단추 오른쪽 끝에 맞춘다 — 목록용 오른쪽 여백(8px)을 빼고, 별 그림이 단추 안에서 들어간 1.5px 만큼 더 민다 */
 .ih-stars .stars { margin-right: -1.5px; }
 /* 종류 칩과 주소 칩은 같은 크기 — 위아래로 줄이 맞는다 */
-/* 사건번호 복사 — 사건번호 바로 옆 작은 아이콘 단추(물건 머리 · 물건목록 상세 판 머리, 2026-12-14 사용자) */
+/* 사건번호 복사 — 사건번호 바로 옆 작은 아이콘 단추(물건 머리 · 관심물건 상세 판 머리, 2026-12-14 사용자) */
 .case-copy { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-left: 4px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--muted, #9aa3b2); cursor: pointer; vertical-align: middle; flex: none; } .case-copy:hover { background: #eef1f6; color: #2b6df3; } .case-copy svg { width: 14px; height: 14px; }
 .ih-kind, .ih-copy { justify-self: start; box-sizing: border-box; display: inline-flex !important; align-items: center; justify-content: center; min-width: 64px; height: 24px !important; padding: 0 10px !important; font-size: 14px !important; border: 1px solid transparent; }
 .ih-copy { border-color: #c7d7f7 !important; }
@@ -4282,7 +4282,7 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .rt1.bd-wrap { display: block; } .bd-cards { display: grid; gap: 12px; }
 .rgx-menu.rt1-menu { border: 1px solid var(--line); box-shadow: none; padding: 14px 10px; } .rt1-menu .rgx-mt:not(:first-child) { margin-top: 14px; } #itemContent .rt1 .rt-wrap .rr-tabs { display: none !important; }   /* 권리분석 — 결과 탭은 왼쪽 메뉴로 옮겼다 */
 .rt1-box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; } .rt1-box h3 { margin: 0 0 10px; font-size: 16px; font-weight: 800; color: var(--text); }
-/* 왼쪽 선택 상자 규격(2026-12-07 사용자 '규칙') — 필터 상자 꼴: 제목 줄 아래 가름선, 그 아래 고르는 칩. 칩은 손품조사1 · 물건목록 필터와 같은 꼴(고르면 파란 테두리 · 옅은 파란 바탕 · 파란 글, 채우지 않는다) */
+/* 왼쪽 선택 상자 규격(2026-12-07 사용자 '규칙') — 필터 상자 꼴: 제목 줄 아래 가름선, 그 아래 고르는 칩. 칩은 손품조사1 · 관심물건 필터와 같은 꼴(고르면 파란 테두리 · 옅은 파란 바탕 · 파란 글, 채우지 않는다) */
 .rt1-box { padding: 0 !important; overflow: hidden; } .rt1-box > h3 { margin: 0 !important; padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 15px !important; font-weight: 800; }
 .rt1-box > :not(h3) { margin: 10px 9px !important; }
 .rt1-box .bd-types button, body.fin1-on #appPageContent .fin-period:not(.fin-tabseg) .fin-period-btn { height: 32px !important; padding: 0 4px !important; border: 1px solid var(--line-2) !important; border-radius: 16px !important; background: var(--surface) !important; box-shadow: none !important; color: var(--text-2) !important; font-size: 12px !important; font-weight: 400 !important; letter-spacing: -0.4px; white-space: nowrap; }
@@ -4441,14 +4441,14 @@ body.rights1-on #itemHead { box-shadow: none !important; }   /* 사건 카드 �
   body.post1-on #appPageContent .pwm-finals-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } body.post1-on #appPageContent .pwm-finals { container-type: inline-size; } @container (max-width: 780px) { body.post1-on #appPageContent .pwm-finals-grid { grid-template-columns: minmax(0, 1fr) !important; } }   /* 좁으면(칸 하나 260 아래) 세 칸을 위아래로 */ body.post1-on #appPageContent .pwm-finals-grid > .pwm-final { container-type: inline-size; min-width: 0; overflow: hidden; }
   body.post1-on #appPageContent .pwm-final :is(dd, dt, small) { min-width: 0; word-break: keep-all; overflow-wrap: break-word; } body.post1-on #appPageContent .pwm-final h4 { word-break: keep-all; overflow-wrap: normal; } body.post1-on #appPageContent .pwm-final dt { white-space: nowrap; } body.post1-on #appPageContent .pwm-final .total dd { font-size: min(20px, 7.2cqw) !important; letter-spacing: -.3px; }
 }
-/* 물건목록1(2026-12-06) — 손품조사1 꼴: 회색 바탕 · 왼쪽 떠 있는 판(카드 목록 470) · 가운데 물건정보 · 오른쪽 지도 */
+/* 관심물건1(2026-12-06) — 손품조사1 꼴: 회색 바탕 · 왼쪽 떠 있는 판(카드 목록 470) · 가운데 물건정보 · 오른쪽 지도 */
 body.list1-on .list-lead { display: none; } body.list1-on #content { padding: 0; min-height: 0; }
 /* 필터 상자 — 카드 판 폭(470) 하나, 손품조사1 필터와 같은 꼴. 예전 띠는 감추고(고르기 줄만 물건정보 칸 위에 뜬다) */
 body.list1-on #toolbarShell { display: none; }   /* 예전 띠는 통째로 감춘다 — 쓰는 것(검색 · 기일 · 도구 · 고르기 줄)은 필터 상자로 옮겨 담는다 */
 .l1f > .pickbar { margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0 0 12px 12px; }
 .l1f > .pickbar :is(.msg, button) { white-space: nowrap; } .l1f > .pickbar .msg { flex: 0 0 72px; } .l1f > .pickbar [data-act="pick-archive"] { flex: 0 0 104px; }   /* '보관함 (100)'까지 들어갈 폭을 처음부터 — 고르면 넓어져 덜컹거리던 것 */
 .l1x-l .c-acts [data-tip]::after { bottom: auto; top: calc(100% + 7px); }   /* 카드 단추 툴팁은 아래로 — 맨 위 카드에서 판 위쪽(필터 상자 밑)에 잘리던 것 */   /* 한 줄 — 건수가 늘어도 줄이 바뀌어 덜컹거리지 않게(2026-12-08 사용자) */
-/* 보관함 · 휴지통 상자 — 단추 밑이 아니라 물건목록 상자 폭에 딱 맞춰(왼쪽 화면 밖으로 잘리던 것) */
+/* 보관함 · 휴지통 상자 — 단추 밑이 아니라 관심물건 상자 폭에 딱 맞춰(왼쪽 화면 밖으로 잘리던 것) */
 .l1f :is(.pop-root, #tbTools, #l1fView) { position: static; } .l1f .pop.bin { left: -1px; right: -1px; width: auto; max-width: none; }
 body.list1-on #toolbarShell > .wrap { max-width: none; width: auto; padding: 0; margin: 0; } body.list1-on #toolbarShell .toolbar, body.list1-on #toolbarShell #chips { display: none; }
 .l1f { position: fixed; left: 12px; top: calc(var(--l1-top, 100px) + 12px); width: 470px; z-index: 6; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); }
@@ -6676,8 +6676,8 @@ span.cal-day.has { cursor: help; }
     <div class="gnb-in">
       <a class="g-logo" href="#/" data-act="go-home" aria-label="마이턴 홈"><img src="{{LOGO_WHITE}}" alt="MYTURN AUCTION"></a>
       <span class="g-toolbox" id="gToolbox" aria-hidden="true" hidden></span>   <!-- 오른쪽 도구 메뉴 여섯을 감싸는 옅은 상자(2026-12-12 사용자 시안 1) — 자리는 placeNavMarks 가 메뉴를 놓은 뒤 잰다. 세로선(.g-div)은 뺐다 -->
-      <a class="g-menu m0" href="#/register" data-act="go-register" id="navReg" hidden>물건등록</a>   <!-- 물건목록 안 '＋ 물건등록' 단추로 옮겼다(2026-12-08 사용자) — 주소 #/register 는 그대로 -->
-      <a class="g-menu m1" href="#/list" data-act="go-list" id="navWatch">물건목록</a>
+      <a class="g-menu m0" href="#/register" data-act="go-register" id="navReg" hidden>물건등록</a>   <!-- 관심물건 안 '＋ 물건등록' 단추로 옮겼다(2026-12-08 사용자) — 주소 #/register 는 그대로 -->
+      <a class="g-menu m1" href="#/list" data-act="go-list" id="navWatch">관심물건</a>
       <a class="g-menu m1r" href="#/list" data-act="go-rights" id="navRights">권리분석</a>
       <a class="g-menu m1s" href="#/list" data-act="go-son1" id="navSon">손품조사</a>
       <a class="g-menu m2" href="#/trip" data-act="go-trip" id="navTrip">임장조사</a>
@@ -6686,7 +6686,7 @@ span.cal-day.has { cursor: help; }
       <a class="g-menu m3c" href="#/postwin" data-act="go-postwin" id="navPostwin">낙찰이후</a>
       <form class="g-search" id="gSearch" role="search" autocomplete="off">   <!-- 물건 찾기(2026-12-14 사용자 '낙찰이후 오른쪽') — 우리 DB 진행 · 예정 · 낙찰 물건, 역 · 학교면 근처. 물건등록 › 검색 탭으로 -->
         <button type="submit" aria-label="찾기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
-        <input id="gSearchQ" type="search" placeholder="단지 · 주소 · 지하철 · 학교 입력" aria-label="사건번호 · 단지 · 주소 · 지하철 · 학교로 물건 찾기">
+        <input id="gSearchQ" type="search" placeholder="단지 · 주소 · 물건번호 검색" aria-label="단지 · 주소 · 물건번호로 물건 찾기">
       </form>
       <!-- 메뉴 두 묶음(2026-11-03) — 경매 진행(물건등록 ~ 자금관리)은 '›'로 잇고, 세로선 뒤 도구 · 콘텐츠는 아이콘 + 옅은 글. 표시는 placeNavMarks 가 메뉴 사이 한가운데에 놓는다 -->
       <span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-div" aria-hidden="true"></span>
@@ -6802,11 +6802,11 @@ span.cal-day.has { cursor: help; }
     <nav class="crumbs" aria-label="현재 위치">
       <a href="#/" data-act="go-home" class="crumb-home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z"/></svg>홈</a>
       <span class="crumb-sep" aria-hidden="true">›</span>
-      <span id="crumbCur" class="crumb-trail"><strong aria-current="page">물건목록</strong></span>
+      <span id="crumbCur" class="crumb-trail"><strong aria-current="page">관심물건</strong></span>
     </nav>
   </div>
   <!-- 카드 위 안내 — 물건등록 안내와 같은 꼴(왼쪽 주황 막대, 상자 없이) -->
-  <!-- 물건목록1 필터 상자(2026-12-06 시안) — 손품조사1 왼쪽 판의 필터와 같은 구조: 칩 줄 + (닫힘) 검색 · 도구 / (열림) 고르는 칸 + 초기화 · 닫기 -->
+  <!-- 관심물건1 필터 상자(2026-12-06 시안) — 손품조사1 왼쪽 판의 필터와 같은 구조: 칩 줄 + (닫힘) 검색 · 도구 / (열림) 고르는 칸 + 초기화 · 닫기 -->
   <div id="l1Flt" class="l1f" hidden>
     <div class="l1f-chips" id="l1fChips"></div>
     <div class="l1f-view" id="l1fView"><span id="l1fSort" class="l1f-sort"></span></div>
@@ -7114,7 +7114,7 @@ span.cal-day.has { cursor: help; }
     if (head === 'market' && m[2] === 'sale' && m[3] === 'collect') return { route: 'market', sub: 'collect' };   /* 예전 매각분석 › MyAgent — 시장분석 › MyAgent 탭으로 옮겼다(2026-12-04) */
     if (head === 'market' && m[2] === 'sale') return { route: 'market', sub: 'sale', saleTab: m[3] === 'predict' ? 'predict' : m[3] === 'lowbuy' ? 'lowbuy' : m[3] === 'same' ? 'same' : 'near' };   /* predict = 낙찰가예측 탭(2026-11-14) · lowbuy = 저가매수 탭(2026-11-20) */
     if (SUB_TAB_KEYS[head]) return { route: head, sub: SUB_TAB_KEYS[head].includes(m[2]) ? m[2] : SUB_TAB_KEYS[head][0] };
-    if (head === 'list1') return { route: 'list', list1: true };   /* 물건목록1 — 새로고침에도 남게 */
+    if (head === 'list1') return { route: 'list', list1: true };   /* 관심물건1 — 새로고침에도 남게 */
     if (head === 'register1') return { route: 'register', reg1: true };   /* 물건등록1 — 새 꼴. 새로고침에도 남게 주소에 적는다 */
     if (head === 'register') return { route: 'register', regMenu: m[2] === 'search' ? 'search' : '' };   /* #/register/search = 물건등록 › 검색(2026-12-14) */   /* 관심물건 탭은 2026-11-21 사용자 요청으로 지움 — #/register/fav 도 물건등록으로 */
     if (PLAIN_ROUTES.includes(head)) return { route: head };
@@ -7133,7 +7133,7 @@ span.cal-day.has { cursor: help; }
     /* 낙찰이후 · 자금관리 · 더보기의 하위 탭 */
     pageTab: Object.fromEntries(Object.keys(APP_PAGE_NAMES).map((k) => [k, H0.route === k ? H0.sub : SUB_TAB_KEYS[k][0]])),
     layout: store.get('wlp.web.layout', 'card'), sort: store.get('wlp.web.sort', 'reg'),
-    stage: 'all', type: '', court: '', date: '', bday: '', q: '',   /* bday — 물건목록 '날짜' 칸에서 고른 매각기일(2026-12-13 사용자, 웹만) */
+    stage: 'all', type: '', court: '', date: '', bday: '', q: '',   /* bday — 관심물건 '날짜' 칸에서 고른 매각기일(2026-12-13 사용자, 웹만) */
     pop: '', calMonth: null, pick: false, picked: new Set(), binPicked: new Set(), menu: null, modal: null,
     aiPane: { draft: undefined, show: false, msg: '', ok: false, checking: false }, /* 마이페이지의 키 칸 — 창과 같은 모양이되 늘 펼쳐져 있다 */
     loggedIn: false, userName: '', denied: false, /* 로그인 상태는 앱 authStore 가 알려 준다 */
@@ -7142,8 +7142,8 @@ span.cal-day.has { cursor: help; }
     authReady: false,
     route: H0.route,
     reg1: true,   /* 물건등록 화면 꼴 — 늘 새 꼴(예전 물건등록은 2026-12-06 사용자 요청으로 뺐다. false 로 두면 예전 화면) */
-    list1: true,   /* 물건목록 화면 꼴 — 늘 물건목록1(예전 물건카드 탭은 2026-12-06 사용자 요청으로 뺐다. false 로 두면 예전 화면) */
-    rights1: true,   /* 권리분석 화면 꼴 — 늘 새 꼴(예전 권리분석 탭은 2026-12-06 사용자 요청으로 뺐다. false 로 두면 예전 화면) */   /* 물건목록 화면 꼴 — false 물건카드 · true 물건목록1 */   /* 물건등록 화면 꼴 — false 예전 · true 물건등록1 */
+    list1: true,   /* 관심물건 화면 꼴 — 늘 관심물건1(예전 물건카드 탭은 2026-12-06 사용자 요청으로 뺐다. false 로 두면 예전 화면) */
+    rights1: true,   /* 권리분석 화면 꼴 — 늘 새 꼴(예전 권리분석 탭은 2026-12-06 사용자 요청으로 뺐다. false 로 두면 예전 화면) */   /* 관심물건 화면 꼴 — false 물건카드 · true 관심물건1 */   /* 물건등록 화면 꼴 — false 예전 · true 물건등록1 */
     itemId: H0.itemId || '',
     /* 보고 있던 하위 탭도 주소에 적어 둔다 — 새로고침해도 그 자리에 그대로 선다 */
     itemTab: H0.itemTab || 'basic',
@@ -7152,7 +7152,7 @@ span.cal-day.has { cursor: help; }
     ebOpen: H0.ebook || '', /* 공유 링크로 들어온 책 — 목록이 오면 자세히보기 창을 연다 */
   };
   S.regMenu = H0.regMenu || '';   /* 물건등록 › 검색 탭 — 새로고침에도 남게 */
-  /* 마지막으로 본 물건 — 새로고침(F5)해도 남긴다. 물건목록 › 하위 탭 · 전체 메뉴 수익분석이 이 물건으로 간다.
+  /* 마지막으로 본 물건 — 새로고침(F5)해도 남긴다. 관심물건 › 하위 탭 · 전체 메뉴 수익분석이 이 물건으로 간다.
      없으면 목록 맨 위 물건으로 가서, 시장분석에서 새로고침하면 보던 물건(정성드림빌) 대신 입찰일 가까운 다른 물건으로 바뀌었다(2026-11-15 사용자).
      시장분석 › 매각분석의 '물건으로' 고른 물건(ta.web.sale.item)과는 따로 둔다 */
   const LAST_ITEM_KEY = 'ta.web.lastItem';
@@ -7165,7 +7165,7 @@ span.cal-day.has { cursor: help; }
     : S.route === 'market' && S.marketTab === 'sale' ? `#/market/sale/${S.saleTab}`
     : SUB_TAB_KEYS[S.route] ? `#/${S.route}/${S.route === 'market' ? S.marketTab : S.pageTab[S.route]}`
       : S.route === 'register' && S.regMenu === 'search' ? '#/register/search'
-      : S.route === 'home' ? '#/' : `#/${S.route}`);   /* 물건등록 · 물건목록은 새 꼴 하나뿐이라 주소도 #/register · #/list (예전 #/register1 · #/list1 도 그대로 읽는다) */
+      : S.route === 'home' ? '#/' : `#/${S.route}`);   /* 물건등록 · 관심물건은 새 꼴 하나뿐이라 주소도 #/register · #/list (예전 #/register1 · #/list1 도 그대로 읽는다) */
   /** 주소에 적는다 — 화면 · 하위 탭을 사람이 바꾸면 push(뒤로 가기로 바로 전 탭), 옛 주소 고치기 · 권한 때문에 돌리기 같은 자동 이동은 replace */
   const writeHash = (push) => { try { const h = hashOf(); if (location.hash !== h) history[push ? 'pushState' : 'replaceState'](null, '', h); } catch (e) { /* 주소 표시만 못 바꾼다 */ } };
 
@@ -7259,9 +7259,9 @@ span.cal-day.has { cursor: help; }
   /* 위 메뉴마다의 아래 메뉴 — 자리 잡기용 이름. 실제 메뉴가 정해지면 여기만 바꾼다 */
   /* 전체 메뉴 — 머리띠 메뉴 아래로 한 줄씩 떨어진다. [글, 손잡이, 하위 탭 이름(글과 다를 때)] 로 적고 손잡이가 없으면 '준비 중' */
   const MEGA = [
-    /* 물건등록 칸은 뺐다 — 물건등록은 물건목록 안 단추로(2026-12-08), 펼침에서는 물건목록 칸에 */   /* 입찰달력은 선정물건 칸에만(2026-11-02 물건등록 칸에서 삭제) */
+    /* 물건등록 칸은 뺐다 — 물건등록은 관심물건 안 단추로(2026-12-08), 펼침에서는 관심물건 칸에 */   /* 입찰달력은 선정물건 칸에만(2026-11-02 물건등록 칸에서 삭제) */
     /* 입찰달력 · 보관함 · 휴지통은 선정물건 도구 줄의 그 펼침을, 수익분석은 물건상세 수익분석 탭을 연다(mega-list · mega-item) */
-    ['m1', [['물건목록', 'go-list'], ['물건등록', 'go-register'], ['입찰 캘린더', 'mega-cal']]],
+    ['m1', [['관심물건', 'go-list'], ['물건등록', 'go-register'], ['입찰 캘린더', 'mega-cal']]],
     ['m2p', [['수익분석', 'go-profit'], ['기일입찰', 'go-bid']]],   /* 입찰(2026-12-08 — 수익분석 · 기일입찰 한 메뉴) */   /* 보관함 · 휴지통은 선정물건 도구 줄에서(2026-11-02 펼침에서 삭제) */
     /* 임장경로 아래 칸은 비운다(2026-11-02 — 임장동선 · 방문기록 · 체크리스트 삭제). 임장경로는 위 메뉴로 바로 연다 */
     ['m2', []],
@@ -7447,7 +7447,7 @@ span.cal-day.has { cursor: help; }
       const all = shown.length > 0 && n === shown.length;
       pb.innerHTML = `<span class="msg"><b class="num">${n}</b>건 선택</span><button type="button" data-act="pick-all">${all ? '전체해제' : '전체선택'}</button><button type="button" data-act="pick-archive" ${n ? '' : 'disabled'}>보관함${n ? ` (${n})` : ''}</button><button type="button" class="purge" data-act="pick-delete" ${n ? '' : 'disabled'}>삭제${n ? ` (${n})` : ''}</button><button type="button" data-act="toggle-pick">닫기</button>`;
     }
-    l1FilterPaint();   /* 물건목록1 필터 상자 — 같은 값으로 같이 그린다(물건목록1이 아니면 감추고 검색 · 도구를 제자리로) */
+    l1FilterPaint();   /* 관심물건1 필터 상자 — 같은 값으로 같이 그린다(관심물건1이 아니면 감추고 검색 · 도구를 제자리로) */
   }
 
   /** 달력 한 벌 — 홈 '나의 경매 일정'과 선정물건 '입찰일 요약'이 같이 쓴다(2026-11-05).
@@ -7557,9 +7557,9 @@ span.cal-day.has { cursor: help; }
      임장조사 옆 점(파랑 예정 · 초록 완료), 낙찰이 꺼지면 낙찰이후 흐림(누르면 안내) */
   const STG_STEPS = [['rights', '권리', '권리분석'], ['survey1', '손품', '손품조사'], ['field', '임장', '임장조사'], ['profit', '입찰', '입찰'], ['postwin', '낙찰이후', '낙찰이후']];   /* 카드 안 탭은 짧게(2026-12-10 사용자) — 마우스를 올리면 전체 이름 */
   const stgCur = () => (S.route === 'postwin' ? 'postwin' : S.route !== 'item' ? '' : S.itemTab === 'rights' ? 'rights' : (S.itemTab === 'survey1' || S.itemTab === 'survey') ? 'survey1' : S.itemTab === 'field' ? 'field' : (S.itemTab === 'profit' || S.itemTab === 'bid') ? 'profit' : '');
-  function stgTabsHtml(it, cur, withList = false) {   /* withList — 사건 카드는 맨 앞에 '목록'(물건목록으로, 2026-12-10 사용자) */
+  function stgTabsHtml(it, cur, withList = false) {   /* withList — 사건 카드는 맨 앞에 '목록'(관심물건으로, 2026-12-10 사용자) */
     const won = stgWon(it); const done = it.status === '임장완료'; const plan = it.status === '임장예정';
-    return `<nav class="stg-tabs ${withList ? 't6' : ''}" aria-label="단계">${(withList ? [['list', '목록', '물건목록'], ...STG_STEPS] : STG_STEPS).map(([k, t, full]) => { const dot = k !== 'field' ? '' : (plan || done) ? `<i class="stg-dot ${done ? 'done' : ''}" title="${done ? '임장완료' : '임장예정'}"></i>` : '<i class="stg-dot off" aria-hidden="true"></i>';   /* 점이 없어도 자리는 잡아 둔다 — 카드마다 탭 위치가 같게(2026-12-10) */ const dim = false;   /* 낙찰이후는 늘 열린다 — 낙찰 전이면 그 화면에서 낙찰일을 적는다 */
+    return `<nav class="stg-tabs ${withList ? 't6' : ''}" aria-label="단계">${(withList ? [['list', '목록', '관심물건'], ...STG_STEPS] : STG_STEPS).map(([k, t, full]) => { const dot = k !== 'field' ? '' : (plan || done) ? `<i class="stg-dot ${done ? 'done' : ''}" title="${done ? '임장완료' : '임장예정'}"></i>` : '<i class="stg-dot off" aria-hidden="true"></i>';   /* 점이 없어도 자리는 잡아 둔다 — 카드마다 탭 위치가 같게(2026-12-10) */ const dim = false;   /* 낙찰이후는 늘 열린다 — 낙찰 전이면 그 화면에서 낙찰일을 적는다 */
       return `<button type="button" class="${cur === k ? 'on' : ''} ${dim ? 'dim' : ''}" data-act="card-step" data-id="${it.id}" data-v="${k}"${cur === k ? ' aria-current="page"' : ''}${full !== t ? ` title="${full}"` : ''}>${t}${dot}</button>`; }).join('')}</nav>`;
   }
   function stgBandHtml(it, where, pick = '') {   /* 사건 카드 맨 아래 띠 — 단계 탭 다섯 + 오른쪽 끝 물건 단추. 목록 카드는 알약 띠 + (고른 카드면) 단계 탭 */
@@ -7691,7 +7691,7 @@ span.cal-day.has { cursor: help; }
     </tr>`;
   }
 
-  /* ===== 물건목록1(2026-12-06) — 물건카드 + 물건정보를 한 화면에. 왼쪽 판 카드 목록, 가운데 고른 물건의 물건정보, 오른쪽 지도.
+  /* ===== 관심물건1(2026-12-06) — 물건카드 + 물건정보를 한 화면에. 왼쪽 판 카드 목록, 가운데 고른 물건의 물건정보, 오른쪽 지도.
      위 거르기 띠 · 카드 · 물건정보 상자는 예전 것을 그대로 쓴다(값 · 단추 · 저장 로직 같음). 예전 물건카드 탭은 그대로 둔다 */
   /* 필터는 처음에 펼쳐 둔다(2026-12-07 사용자) — 접거나 다른 칩을 고르면 이 브라우저에 기억한다 */
   const l1FltLoad = () => { try { const v = localStorage.getItem('ta.web.l1Flt'); return v == null ? 'stage' : (['stage', 'type', 'court'].includes(v) ? v : ''); } catch (e) { return 'stage'; } };
@@ -8429,7 +8429,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     R.banner = `${stamp()} 원클릭 ${okN}건 등록 완료${errN ? ` · 못 읽은 ${errN}건` : ''}`;
     ocBusy = false; render();
   };
-  /* ---------- 물건등록 › 검색(2026-12-14) — 법원 진행 물건(수도권 16곳, 매일 아침 받음)을 찾아 '추가'로 물건목록에 ---------- */
+  /* ---------- 물건등록 › 검색(2026-12-14) — 법원 진행 물건(수도권 16곳, 매일 아침 받음)을 찾아 '추가'로 관심물건에 ---------- */
   const CI_KINDS = [['', '전체'], ['villa', '연립다세대'], ['apt', '아파트'], ['opi', '오피스텔'], ['etc', '기타']];
   const ciKindOf = (k) => (/오피스텔/.test(k) ? 'opi' : /아파트/.test(k) ? 'apt' : /다세대|연립|빌라|도시형/.test(k) ? 'villa' : 'etc');
   const ciKindShort = (k) => ({ villa: '다세대', apt: '아파트', opi: '오피' }[ciKindOf(k)] || (/근린/.test(k) ? '근생' : /단독/.test(k) ? '단독' : /다가구/.test(k) ? '다가구' : /상가/.test(k) ? '상가' : String(k || '기타').split(',')[0].slice(0, 4)));
@@ -8508,7 +8508,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         <span class="rgx-flt" role="group" aria-label="상태로 거르기">${CI_STS.map(([k, t]) => `<button type="button" class="${(R.ciSt || '') === k ? 'on' : ''}" data-act="ci-st" data-v="${k}">${t}</button>`).join('')}</span>
         <span class="rgx-flt" role="group" aria-label="유형으로 거르기">${CI_KINDS.map(([k, t]) => `<button type="button" class="${(R.ciKind || '') === k ? 'on' : ''}" data-act="ci-kind" data-v="${k}">${t}</button>`).join('')}</span>
         <select id="ciCourt" class="ci-sel" aria-label="법원"><option value="">법원 전체</option>${courts.map((c) => `<option value="${esc(c)}"${R.ciCourt === c ? ' selected' : ''}>${esc(shortCourt(c))}</option>`).join('')}</select>
-        <label class="rgx-q ${R.ciQ ? 'on' : ''}"><input id="ciQ" type="search" placeholder="단지 · 주소 · 지하철 · 학교 입력" aria-label="사건번호 · 단지 · 주소 · 지하철 · 학교로 찾기" value="${esc(R.ciQ || '')}"></label>
+        <label class="rgx-q ${R.ciQ ? 'on' : ''}"><input id="ciQ" type="search" placeholder="단지 · 주소 · 물건번호 검색" aria-label="단지 · 주소 · 물건번호로 찾기" value="${esc(R.ciQ || '')}"></label>
       </div>
       <div class="ci-count" id="ciCount">${ciCount()}</div>
       <div class="rgx-tw"><table class="it-table rgx-t ci-t"><thead><tr><th scope="col">사건번호</th><th scope="col">매각기일</th><th scope="col">소재지</th><th scope="col" class="r">전용면적</th><th scope="col" class="r">감정가 · 최저가(낙찰가)</th><th scope="col" class="c">상태</th><th scope="col" class="c">추가</th></tr></thead><tbody id="ciBody">${ciBody()}</tbody></table></div>
@@ -8552,7 +8552,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         }
       }
       (R.ciAdded || (R.ciAdded = new Set())).add(x.id);
-      toast(`${ciCaseNo(x)} 물건목록에 추가했습니다${det ? ` · 대법원 상세${nPh ? ` · 사진 ${nPh}장` : ''}` : ' · 대법원 상세는 못 읽음'}`);
+      toast(`${ciCaseNo(x)} 관심물건에 추가했습니다${det ? ` · 대법원 상세${nPh ? ` · 사진 ${nPh}장` : ''}` : ' · 대법원 상세는 못 읽음'}`);
     } finally { R.ciBusy.delete(x.id); renderRegister(); }
   };
   function renderRegister() {
@@ -8602,7 +8602,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       </div>
       <!-- ② 어디서 가져올까 — 제목 옆으로 네 칸 한 줄. 위 단과는 선으로 가른다 -->
       <div class="rg-row1 rg-sep rg-drive">
-        <span class="rg-title tip-below" data-tip="구글 드라이브 폴더나 PDF 파일을 읽어 물건목록에 올립니다" data-tip-pos="left">${I.cloud}구글 드라이브 연동</span>
+        <span class="rg-title tip-below" data-tip="구글 드라이브 폴더나 PDF 파일을 읽어 관심물건에 올립니다" data-tip-pos="left">${I.cloud}구글 드라이브 연동</span>
         ${PAID ? '<div class="rg-acts">' : '<span class="lock-note">프로 회원이면 쓸 수 있습니다<button type="button" class="mini edit" data-act="soon" data-name="결제하기">결제하기</button></span><div class="rg-acts">'}
         <!-- 등록해 둔 폴더를 펼쳐 고른다. 고치고 지우는 일은 폴더등록 창이 맡는다 -->
         <div class="rg-folder pop-root" data-pop="folders">
@@ -8646,7 +8646,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       ${R.loading || R.banner ? `<div class="rg-banner" role="status">${R.loading ? '<span class="rg-dot"></span><span class="rg-dot"></span><span class="rg-dot"></span>' : ''}<span>${esc(R.loading ? `${R.loadingLabel}…` : R.banner)}</span>${R.loading && R.scanning ? `<button type="button" class="rg-cancel" data-act="scan-cancel" ${R.cancel ? 'disabled' : ''}>${R.cancel ? '취소하는 중' : '취소'}</button>` : ''}${!R.loading && R.permBtn ? '<button type="button" class="mini edit" data-act="drive-perms" style="margin-left:auto">권한열기</button>' : ''}</div>` : ''}
       <div class="rg-lead">
         <p class="l1">무료 회원은 직접 입력하세요.</p>
-        <p class="l2">입력 내용은 물건목록에 카드로 등록됩니다. 사건번호 · 소재지만 적어도 되고, 매각기일 · 금액까지 적으면 카드에 입찰일과 최저가가 함께 보입니다.</p>
+        <p class="l2">입력 내용은 관심물건에 카드로 등록됩니다. 사건번호 · 소재지만 적어도 되고, 매각기일 · 금액까지 적으면 카드에 입찰일과 최저가가 함께 보입니다.</p>
       </div>
       <!-- 직접입력 — 제목은 상자 안. 제목 줄을 누르면 칸이 펼쳐진다 -->
       <section class="rg-results manual ${mnOpen ? '' : 'folded'}" id="rgSecManual">
@@ -9039,7 +9039,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     board: [['suggest', '', '오류및제안'], ['review', '', '사용후기']],
     tools: [['home', '', '전체'], ['agency', '', '중개업체'], ['loanpro', '', '대출상담사'], ['invest', '', '실투자금'], ['loan', '', '대출계산기'], ['rent', '', '월세계산기'], ['vat', '', '건물부가세']],   /* 경매도구(2026-12-01) */   /* FAQ 는 이용가이드(/guide/)에 — 같은 목록(supportFaq) */
     /* 가격정보는 뺐다 — 시세는 손품조사(시세분석 · 손품결론), 인근 매각사례는 손품결론 아래로 옮겼다(웹). 옛 주소(…/verify)는 손품조사로 */
-    item: [   /* 물건목록(예전 물건목록1)은 위 메뉴 '물건목록'이 바로 연다 — 아래 탭 줄에는 두지 않는다(2026-12-06 사용자) */    /* cards1 — 물건목록1(카드 목록 + 물건정보 + 지도 한 화면, 예전 물건카드 옆에 두고 견준다, 2026-12-06) */     ],   /* 기일입찰은 위 메뉴(수익분석 다음)로 올렸다(2026-12-06 사용자) — 아래 줄엔 경로만 남는다 */   /* 기일입찰 — 입찰 당일 봉투에 넣을 서류(법원 공식 서식 그대로, 2026-11-19) */
+    item: [   /* 관심물건(예전 관심물건1)은 위 메뉴 '관심물건'이 바로 연다 — 아래 탭 줄에는 두지 않는다(2026-12-06 사용자) */    /* cards1 — 관심물건1(카드 목록 + 물건정보 + 지도 한 화면, 예전 물건카드 옆에 두고 견준다, 2026-12-06) */     ],   /* 기일입찰은 위 메뉴(수익분석 다음)로 올렸다(2026-12-06 사용자) — 아래 줄엔 경로만 남는다 */   /* 기일입찰 — 입찰 당일 봉투에 넣을 서류(법원 공식 서식 그대로, 2026-11-19) */
   };
   /* 선정물건도 같은 줄 — 맨 앞 '물건카드'가 목록, 나머지는 마지막으로 본 물건(없으면 목록 맨 위 물건)의 상세 탭.
      하위 탭 줄이 있으면 늘 하나가 선택돼 있다(낙찰이후 → 진행절차처럼) — 선정물건을 누르면 물건카드에 불(2026-11-03) */
@@ -9123,7 +9123,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   function render() {
     renderHeader();
     try { placeNavMarks(); } catch (e) { /* 처음 그릴 때는 아직 정의 전 — 아래에서 따로 부른다 */ }
-    const reg = S.route === 'register'; const regIn = reg && !!S.list1 && innerWidth >= 1101; const item = S.route === 'item';   /* regIn — 물건등록을 물건목록 왼쪽 판 옆(지도 자리)에 연다(2026-12-08 사용자) */ const trip = S.route === 'trip'; const my = S.route === 'mypage'; const market = S.route === 'market'; const page = !!APP_PAGE_NAMES[S.route]; const info = S.route === 'store' || S.route === 'mobile'; const home = S.route === 'home';
+    const reg = S.route === 'register'; const regIn = reg && !!S.list1 && innerWidth >= 1101; const item = S.route === 'item';   /* regIn — 물건등록을 관심물건 왼쪽 판 옆(지도 자리)에 연다(2026-12-08 사용자) */ const trip = S.route === 'trip'; const my = S.route === 'mypage'; const market = S.route === 'market'; const page = !!APP_PAGE_NAMES[S.route]; const info = S.route === 'store' || S.route === 'mobile'; const home = S.route === 'home';
     $('infoView').hidden = !info; $('homeView').hidden = !home;
     $('listView').hidden = (reg && !regIn) || item || trip || my || market || page || info || home; $('regView').hidden = !reg; $('itemView').hidden = !item; $('tripView').hidden = !trip; $('myView').hidden = !my; $('marketView').hidden = !market; $('appPageView').hidden = !page; $('fab').hidden = reg || item || trip || my || market || page || info || home;
     const cur = item ? byId(S.itemId) : null;
@@ -9132,7 +9132,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     /* 늘 본문 위 한 자리(왼쪽)에만 — 화면 안 탭 줄 칸(#admCrumbSlot 등)으로 옮겼다 돌아오면 다시 그릴 때마다 한 줄씩 덜컹거렸다 */
     { const nav = CRUMBS; const slot = SUBTABS[S.route] ? $('subCrumbLeft') : reg ? ($('regCrumbLeft') || $('crumbSlotReg')) : $(page ? 'crumbSlotAppPage' : reg ? 'crumbSlotReg' : trip ? 'crumbSlotTrip' : market ? 'crumbSlotMarket' : my ? 'crumbSlotMy' : item ? 'crumbSlotItem' : info ? 'crumbSlotInfo' : 'crumbSlotList'); if (nav && slot && nav.parentNode !== slot) slot.appendChild(nav); }
     renderSubTabs();
-    document.title = home ? '마이턴' : info ? `마이턴 ${S.route === 'store' ? '콘텐츠' : '모바일앱'}` : page ? `마이턴 ${APP_PAGE_NAMES[S.route]}` : reg ? '마이턴 선정물건등록' : trip ? '마이턴 임장경로' : market ? '마이턴 시장분석' : my ? '마이턴 마이페이지' : item ? `마이턴 ${cur ? cur.caseNo : '물건상세'}` : '마이턴 물건목록';
+    document.title = home ? '마이턴' : info ? `마이턴 ${S.route === 'store' ? '콘텐츠' : '모바일앱'}` : page ? `마이턴 ${APP_PAGE_NAMES[S.route]}` : reg ? '마이턴 선정물건등록' : trip ? '마이턴 임장경로' : market ? '마이턴 시장분석' : my ? '마이턴 마이페이지' : item ? `마이턴 ${cur ? cur.caseNo : '물건상세'}` : '마이턴 관심물건';
     if (!item) closeAppDetail();
     if (!trip) closeAppTrip();
     if (!market) closeAppMarket();
@@ -9141,7 +9141,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     document.body.classList.toggle('list1-on', (S.route === 'list' || regIn) && !!S.list1); document.body.classList.toggle('reg-in-list', regIn);
     document.body.classList.toggle('rt-wide', S.route === 'item' && S.itemTab === 'rights' && !!S.rights1);   /* 시험 — 권리분석만 가운데 칸을 왼쪽 판 옆에서 오른쪽 끝까지(2026-12-08 사용자 '하나만 보여줘') */
     { const on = S.route === 'item' && ((S.itemTab === 'rights' && !!S.rights1) || ['field', 'profit', 'bid'].includes(S.itemTab)); document.body.classList.toggle('rights1-on', on); document.body.classList.toggle('casecard-on', on); document.body.classList.toggle('field1-on', S.route === 'item' && S.itemTab === 'field'); document.body.classList.toggle('post1-on', S.route === 'postwin'); document.body.classList.toggle('fin1-on', S.route === 'finance'); }
-    if (!((S.route === 'list' || regIn) && S.list1)) { const fb = $('l1Flt'); if (fb && !fb.hidden) l1FilterPaint(); }   /* 물건목록1 — 화면 통째로(왼쪽 판 · 가운데 물건정보 · 지도) */
+    if (!((S.route === 'list' || regIn) && S.list1)) { const fb = $('l1Flt'); if (fb && !fb.hidden) l1FilterPaint(); }   /* 관심물건1 — 화면 통째로(왼쪽 판 · 가운데 물건정보 · 지도) */
     if (home) renderHome(); else if (page) renderAppPage(); else if (info) renderInfo(); else if (reg) { if (regIn) { renderToolbar(); renderContent(); } renderRegister(); } else if (trip) renderTrip(); else if (market) renderMarket(); else if (my) renderMy(); else if (item) renderItem(); else { renderToolbar(); renderContent(); }
     renderFloat();
   }
@@ -9218,7 +9218,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     /* 고정카드의 PDF 단추는 뺐다(2026-11-07) */
     return `
       <div class="ih-top">
-        <button type="button" class="ih-back" data-act="go-list" aria-label="뒤로"${tip('물건목록으로')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg></button>
+        <button type="button" class="ih-back" data-act="go-list" aria-label="뒤로"${tip('관심물건으로')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg></button>
         <h1 class="ih-title"><span class="ih-tag" data-act="ih-tagback">경매</span><span class="num">${esc(it.caseNo)}</span></h1>
         <span class="ih-court">${esc(it.court || DASH)} · <span class="ih-dlab">매각기일 </span><span class="num">${it.date ? `<span class="ih-yr">${dotDate(it.date).slice(0, 2)}</span>${dotDate(it.date).slice(2)}${dowText(it.date)}` : DASH}</span> <em>${it.date ? ddayText(it.date) : ''}</em></span>
         <span class="ih-right">
@@ -9476,7 +9476,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     } catch (e) { console.error('[PubPrice]', e); }
     CLOUD.pubPrice.set(id, got);
     if (S.route === 'item' && S.itemId === id) renderItem();
-    else if (S.route === 'list' && S.list1 && S.l1Sel === id) renderContent();   /* 물건목록1 가운데 칸 — 안 그리면 '조회 중…'에 멈춘다(2026-12-06) */
+    else if (S.route === 'list' && S.list1 && S.l1Sel === id) renderContent();   /* 관심물건1 가운데 칸 — 안 그리면 '조회 중…'에 멈춘다(2026-12-06) */
   }
   /* 아파트 평형별 세대수 · 공급면적 — 물건마다 한 번(창을 열어 둔 동안). 호실 공급면적은 앱과 같은 저장소에 한 해 */
   function areasFor(id) {
@@ -9678,8 +9678,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (r === 'trip') return '임장경로';
     if (r === 'market') return marketTrail();
     if (r === 'mypage') return '마이페이지';
-    if (r === 'item') return `물건목록 › ${subLabel('item', S.itemTab)}`;
-    return '물건목록 › 물건카드';
+    if (r === 'item') return `관심물건 › ${subLabel('item', S.itemTab)}`;
+    return '관심물건 › 물건카드';
   }
   /* 경로 칸마다 누르면 갈 곳 — 맨 끝(지금 화면)만 검정 글자, 앞 칸은 회색 링크 */
   let crumbGo = [];
@@ -9708,14 +9708,14 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       /* 홈 › 선정물건 › 하위 탭 — 사건번호는 바로 아래 사건 카드에 있고, 손품조사 안 탭(수요분석 · 시세분석 · 손품결론)은
          화면 안 탭 줄에 보이니 적지 않는다. 짧아야 흰 띠 왼쪽에 늘 들어간다(2026-11-03) */
       if (S.itemTab === 'profit' || S.itemTab === 'bid') return [['입찰', () => { S.itemTab = 'profit'; writeHash(true); render(); }], [S.itemTab === 'bid' ? '기일입찰' : '수익분석']];   /* 홈 › 입찰 › 수익분석 */
-      return [[{ rights: '권리분석', survey: '손품조사', survey1: '손품조사', field: '임장조사', profit: '수익분석', bid: '기일입찰', basic: '물건정보' }[S.itemTab] || subLabel('item', S.itemTab)]];   /* 홈 › 권리분석 — 머리 메뉴가 따로 있으니 물건목록을 거치지 않는다(2026-12-08 사용자) */
+      return [[{ rights: '권리분석', survey: '손품조사', survey1: '손품조사', field: '임장조사', profit: '수익분석', bid: '기일입찰', basic: '물건정보' }[S.itemTab] || subLabel('item', S.itemTab)]];   /* 홈 › 권리분석 — 머리 메뉴가 따로 있으니 관심물건을 거치지 않는다(2026-12-08 사용자) */
     }
-    return [['물건목록']];   /* 목록 — 아래 탭이 없어져 경로도 한 마디(2026-12-06) */   /* 목록 — 낙찰이후 › 진행절차처럼 고른 하위 탭까지 */
+    return [['관심물건']];   /* 목록 — 아래 탭이 없어져 경로도 한 마디(2026-12-06) */   /* 목록 — 낙찰이후 › 진행절차처럼 고른 하위 탭까지 */
   }
   /* 큰 제목 줄(2026-12-07 사용자) — 경로(홈 › …)와 저장됨을 큰 제목 옆으로 옮기고, 그 둘만 있던 흰 줄은 걷는다. 큰 제목(h1.rgx-h1)이 있는 화면만.
      경로 · 저장 표시의 원본은 제자리에 두고(다시 그릴 때 사라지지 않게) 제목 줄에는 그 내용을 베껴 둔다 */
   function regFit() { const sh = document.querySelector('#regContent .rgx'); const cs = $('crumbSlotReg'); const gb = document.querySelector('.gnb'); if (!sh) return; const t = cs && cs.getClientRects().length ? cs.getBoundingClientRect().bottom : gb ? gb.getBoundingClientRect().bottom : 57; sh.style.setProperty('--rgx-top', `${Math.round(t + window.scrollY)}px`); }
-  /* 왼쪽 메뉴 규칙(2026-12-07 사용자) — 물건목록 · 손품조사를 뺀 화면은 왼쪽에 '오른쪽 상자 제목 목록'을 메뉴로 둔다(누르면 그 상자로). 수익분석은 앱 화면이 그리는 상자 제목(.bida-h)을 읽어 만든다 */
+  /* 왼쪽 메뉴 규칙(2026-12-07 사용자) — 관심물건 · 손품조사를 뺀 화면은 왼쪽에 '오른쪽 상자 제목 목록'을 메뉴로 둔다(누르면 그 상자로). 수익분석은 앱 화면이 그리는 상자 제목(.bida-h)을 읽어 만든다 */
   const pf1Heads = () => [...document.querySelectorAll('#appDetailMount .bida-h')].filter((h) => h.getClientRects().length);
   const pf1Name = (h) => String(([...h.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()) || h).textContent || '').trim();
   function pf1MenuPaint() { const m = $('pf1Menu'); if (!m) return; const html = `<div class="rgx-mt">수익분석</div>${pf1Heads().map((h, i) => `<button type="button" data-act="pf1-go" data-v="${i}"><span>${esc(pf1Name(h))}</span></button>`).join('')}`; if (m.dataset.h !== html) { m.dataset.h = html; m.innerHTML = html; } }
@@ -9752,7 +9752,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const son1AdSend = (o) => { const v = JSON.stringify({ address: String((o && o.address) || '').trim(), kind: (o && o.kind) || 'villa', label: String((o && o.address) || '').trim(), mode: 'addr' }); try { localStorage.setItem('son.region', v); } catch (e) { /* 이 창에서만 */ } window.dispatchEvent(new CustomEvent('son:region', { detail: v })); };
   const son1RgSend = (o) => { const v = JSON.stringify({ address: son1RgAddr(o), kind: (o && o.kind) || 'villa', label: son1RgAddr(o) }); try { localStorage.setItem('son.region', v); } catch (e) { /* 이 창에서만 */ } window.dispatchEvent(new CustomEvent('son:region', { detail: v })); };
   const son1RgClear = () => { try { localStorage.setItem('son.region', ''); } catch (e) { /* 이 창에서만 */ } window.dispatchEvent(new CustomEvent('son:region', { detail: '' })); };
-  /* 물건 고르는 칸의 목록(물건목록에서 고른다) — 적은 글로 거른다(사건번호 · 건물명 · 주소) */
+  /* 물건 고르는 칸의 목록(관심물건에서 고른다) — 적은 글로 거른다(사건번호 · 건물명 · 주소) */
   const son1Lab = (x) => `${x.caseNo} · ${[x.bld || l1Short(x.addr), x.unit].filter(Boolean).join(' ')}`;   /* 고르는 칸 글 — 사건번호 · 건물명 동호수(2026-12-07 사용자 '동호수는 안 나오냐') */
   const son1PopList = (q) => { const t = String(q || '').replace(/\s+/g, '').toLowerCase(); const list = visible(); return !t ? list : list.filter((x) => `${x.caseNo}${x.bld || ''}${x.unit || ''}${x.addr || ''}`.replace(/\s+/g, '').toLowerCase().includes(t)); };
   function son1PopPaint(open) {
@@ -9761,7 +9761,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (!el) { el = document.createElement('div'); el.id = 'son1Pop'; el.setAttribute('role', 'listbox'); document.body.appendChild(el); }
     const r = cb.getBoundingClientRect(); const cur = son1Src() === 'item' ? son1Item() : ''; const rows = son1PopList(S.son1Q);
     el.style.cssText = `left:${Math.round(r.left)}px;top:${Math.round(r.bottom + 4)}px;width:${Math.round(r.width)}px`;
-    el.innerHTML = rows.length ? rows.map((x) => `<button type="button" role="option" class="${x.id === cur ? 'on' : ''}" data-act="son1-pick" data-v="${esc(x.id)}"><b class="num">${esc(x.caseNo)}</b><span>${esc([x.bld || l1Short(x.addr), x.unit].filter(Boolean).join(' '))}</span></button>`).join('') : `<p>물건목록에 없음 — Enter 를 누르면 주소로 조회</p>`;
+    el.innerHTML = rows.length ? rows.map((x) => `<button type="button" role="option" class="${x.id === cur ? 'on' : ''}" data-act="son1-pick" data-v="${esc(x.id)}"><b class="num">${esc(x.caseNo)}</b><span>${esc([x.bld || l1Short(x.addr), x.unit].filter(Boolean).join(' '))}</span></button>`).join('') : `<p>관심물건에 없음 — Enter 를 누르면 주소로 조회</p>`;
     el.hidden = false; cb.setAttribute('aria-expanded', 'true');
   }
   const son1PickItem = (id) => { son1PopPaint(false); const was = son1Src(); S.son1Id = id; try { localStorage.setItem('ta.web.son1Src', 'item'); } catch (e) { /* 이 창에서만 */ } const h = $('son1Head'); if (h) h.dataset.h = '';
@@ -9793,10 +9793,10 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         <div class="son1-rg3">${seg}<select id="son1Sido" class="son1-sel ${d.sido ? '' : 'ph'}" aria-label="시도"><option value="">시도선택</option>${groups.map((g) => `<option value="${esc(g.sido)}"${g.sido === d.sido ? ' selected' : ''}>${esc(g.sido)}</option>`).join('')}</select><select id="son1Gu" class="son1-sel ${d.lawd ? '' : 'ph'}" aria-label="시군구"${d.sido ? '' : ' disabled'}><option value="">시군구선택</option>${dists.map((x) => `<option value="${esc(x.lawdCode)}"${x.lawdCode === d.lawd ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select><select id="son1Dong" class="son1-sel ${d.dong ? '' : 'ph'}" aria-label="읍면동"${d.lawd && dongs.length ? '' : ' disabled'}><option value="">${d.lawd && !dongs.length ? '불러오는 중' : '읍면동선택'}</option>${dongs.map((n) => `<option value="${esc(n)}"${n === d.dong ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
         ${son1Applied() ? '' : `<button type="button" class="son1-go" data-act="son1-go"${son1RgAddr(d) ? '' : ' disabled'}>조회</button>`}</div>`
       : `<div class="son1-b">
-      <div class="son1-rg3 it${ad && !son1Applied() ? ' go' : ''}">${seg}<span class="son1-combo"><input id="son1Combo" class="son1-sel" type="text" name="son1-combo" autocomplete="off" placeholder="주소 입력 · 물건목록 선택" value="${esc(ad ? ((S.son1Ad || son1AdGet()).address || '') : it ? son1Lab(it) : '')}" aria-label="주소 입력 · 물건목록 선택" role="combobox" aria-expanded="false"><button type="button" class="son1-caret" data-act="son1-pop" aria-label="물건목록 펴기" tabindex="-1">▾</button></span>${ad && !son1Applied() ? '<button type="button" class="son1-go" data-act="son1-go">조회</button>' : ''}</div></div>`;   /* 고른 물건 요약(사건번호 · 법원 · 유형 · 주소)은 뺐다 — 고르는 칸에 이미 있고, 아래 필터 상자가 바로 붙는다(2026-12-07 사용자) */
+      <div class="son1-rg3 it${ad && !son1Applied() ? ' go' : ''}">${seg}<span class="son1-combo"><input id="son1Combo" class="son1-sel" type="text" name="son1-combo" autocomplete="off" placeholder="주소 입력 · 관심물건 선택" value="${esc(ad ? ((S.son1Ad || son1AdGet()).address || '') : it ? son1Lab(it) : '')}" aria-label="주소 입력 · 관심물건 선택" role="combobox" aria-expanded="false"><button type="button" class="son1-caret" data-act="son1-pop" aria-label="관심물건 펴기" tabindex="-1">▾</button></span>${ad && !son1Applied() ? '<button type="button" class="son1-go" data-act="son1-go">조회</button>' : ''}</div></div>`;   /* 고른 물건 요약(사건번호 · 법원 · 유형 · 주소)은 뺐다 — 고르는 칸에 이미 있고, 아래 필터 상자가 바로 붙는다(2026-12-07 사용자) */
     requestAnimationFrame(() => { try { document.documentElement.style.setProperty('--son1-h', `${h.offsetHeight}px`); } catch (e) { /* 그만 */ } });
     if (h.dataset.h !== html) { h.dataset.h = html; h.innerHTML = html;
-      const cb = $('son1Combo'); if (cb) {   /* 한 칸에서 — 누르면 물건목록이 펴지고, 글을 적으면 목록이 걸러진다. Enter: 걸러진 물건이 하나면 그 물건, 아니면 적은 글을 주소로 조회 */
+      const cb = $('son1Combo'); if (cb) {   /* 한 칸에서 — 누르면 관심물건이 펴지고, 글을 적으면 목록이 걸러진다. Enter: 걸러진 물건이 하나면 그 물건, 아니면 적은 글을 주소로 조회 */
         cb.onfocus = () => { cb.select(); S.son1Q = ''; son1PopPaint(true); };
         cb.oninput = () => { S.son1Q = cb.value; son1PopPaint(true); };
         cb.onkeydown = (ev) => { if (ev.key === 'Escape') { son1PopPaint(false); cb.blur(); return; } if (ev.key !== 'Enter') return; ev.preventDefault(); const q = cb.value.trim(); if (!q) return; const hit = son1PopList(q); if (hit.length === 1) son1PickItem(hit[0].id); else son1AddrGo(q); };
@@ -9935,7 +9935,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     try { pf1MenuPaint(); } catch (e) { /* 그만 */ }
     try { f1Paint(); } catch (e) { /* 그만 */ }
     const h = innerWidth >= 1101 ? [...document.querySelectorAll('h1.rgx-h1')].find((e) => e.getClientRects().length) : null;
-    /* 물건목록 · 손품조사는 큰 제목이 없지만 흰 줄은 같이 걷는다(2026-12-07 사용자 '없애줘') — 경로 · 저장됨은 이 두 화면에선 보이지 않는다 */
+    /* 관심물건 · 손품조사는 큰 제목이 없지만 흰 줄은 같이 걷는다(2026-12-07 사용자 '없애줘') — 경로 · 저장됨은 이 두 화면에선 보이지 않는다 */
     const bare = innerWidth >= 1101 && ((S.route === 'list' && !!S.list1) || (S.route === 'item' && S.itemTab === 'survey1') || document.body.classList.contains('son1-on'));
     const on = !!h || bare; const was = document.body.classList.contains('h1dock-on');
     if (on !== was) { document.body.classList.toggle('h1dock-on', on); try { if (S.route === 'item') rt1Place(); if (S.route === 'register') regFit(); if (S.route === 'list') { l1Fit(); requestAnimationFrame(l1Fit); } window.dispatchEvent(new Event('resize')); } catch (e) { /* 아직 정의 전 */ } }
@@ -12347,7 +12347,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const collect = name === 'screen' || name === 'auto';
     if (name === 'queue') {
       if (agSel.site !== '탱크옥션') { AG.note = '읍면동 수집은 지금 탱크옥션만 됩니다 — 사이트를 탱크옥션으로 골라 주세요.'; AG.noteAt = Date.now(); agPaint(); return; }
-      /* 물건목록 물건의 동네를 저절로 더하던 것은 뺐다(2026-11-08 — 고르지 않은 검암동이 붙었다). 대신 위 칸에서 고른 동을 추가를 안 눌렀어도 올린다 */
+      /* 관심물건 물건의 동네를 저절로 더하던 것은 뺐다(2026-11-08 — 고르지 않은 검암동이 붙었다). 대신 위 칸에서 고른 동을 추가를 안 눌렀어도 올린다 */
       const pick = agDongItem(); const add = pick && !AG.queue.some((q) => agQid(q) === agQid(pick)) ? [pick] : [];
       if (add.length) { try { await CLOUD.T.saveAgentQueue(AG.uid, [...AG.queue, ...add]); } catch (e) { AG.note = '읍면동 수집 목록을 저장하지 못했습니다 — 다시 해 주세요.'; AG.noteAt = Date.now(); agPaint(); return; } }
     }
@@ -12461,7 +12461,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (saleMode === 'item') {
       /* 물건으로 — 고른 물건을 한 줄로(사건번호 · 주소 동호수까지 | 감정가 · 최저가 | 건물 ㎡ / 평 | 연차), 물건카드 고르기는 오른쪽 따로 단추(2026-11-08). 아래 고정카드는 뺐다 */
       const it = sxMe();
-      if (!picks.length) return `<div class="sx-topband">${mode}<span class="sx-why">물건목록에 물건이 없습니다 — 지역으로 조회해 주세요.</span></div>`;
+      if (!picks.length) return `<div class="sx-topband">${mode}<span class="sx-why">관심물건에 물건이 없습니다 — 지역으로 조회해 주세요.</span></div>`;
       let line = '<span class="sx-itemline none">물건카드에서 물건을 고르세요</span>';
       if (it) {
         const y = Number(String(detailOf(it).approvalDate || '').replace(/[^\d]/g, '').slice(0, 4)) || 0;
@@ -12481,7 +12481,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     return `<div class="sx-topband">${mode}${T}</div>${slCardHtml(mode, null)}`;
   }
   /* 매각분석 왼쪽 판 카드(2026-12-10 시안) — 물건 · 지역 모두 두 줄이라 아래 필터 상자가 같은 높이에서 시작한다.
-     물건: [물건|지역] · 돋보기(물건목록에서 사건번호로 찾기) · [물건 × N] / 종류 · 연차 · 전용 │ 감정가 · 최저가
+     물건: [물건|지역] · 돋보기(관심물건에서 사건번호로 찾기) · [물건 × N] / 종류 · 연차 · 전용 │ 감정가 · 최저가
      지역: [물건|지역] · 시도 · 시군구 · 읍면동 / 종류 · 고른 지역 │ 매각 N건 */
   const slEok = (v) => { const n = Number(v) || 0; if (!(n > 0)) return '-'; return n >= 1e8 ? `${(Math.round(n / 1e6) / 100).toFixed(2).replace(/\.?0+$/, '')}억` : `${Math.round(n / 1e4).toLocaleString('ko-KR')}만`; };
   /* 사건 카드 둘째 줄 글 — 사용승인 '2012-04(15년차)' · 면적(아파트 '공급(전용) …', 빌라 '전용 …' 평 · ㎡ 단추 따라). 사건 카드 · 매각분석 카드가 같이 쓴다 */
@@ -12505,13 +12505,13 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       const meta = it ? itemMetaText(it) : '';   /* 사건 카드와 같은 글 — '2012-04(15년차) · 전용 15.2평' */
       const qv = it ? [it.caseNo, it.bld, it.unit].filter(Boolean).join(' ') : '';
       const r2 = it ? `<span class="slc-kind">${esc(TYPE_NAME(it.type))}</span><span class="slc-meta">${esc(meta)}</span><i class="slc-vb" aria-hidden="true"></i><span class="slc-money">감정가 <b>${slEok(it.apr)}</b> · 최저가 <b>${slEok(it.min)}</b></span>` : '<span class="slc-none">사건번호를 적거나 물건을 고르세요</span>';
-      return `<div class="slc"><div class="slc-r1">${mode}<label class="slc-q">${ico}<input type="text" id="slQ" value="${esc(qv)}" placeholder="사건번호 입력" autocomplete="off" aria-label="물건목록에서 사건번호로 찾기"></label>${cardPickHtml('sale', saleItemId)}</div><div class="slc-r2">${r2}</div></div>`;
+      return `<div class="slc"><div class="slc-r1">${mode}<label class="slc-q">${ico}<input type="text" id="slQ" value="${esc(qv)}" placeholder="사건번호 입력" autocomplete="off" aria-label="관심물건에서 사건번호로 찾기"></label>${cardPickHtml('sale', saleItemId)}</div><div class="slc-r2">${r2}</div></div>`;
     }
     let n = 0; try { n = (sxRows() || []).length; } catch (e) { /* 아직 자료 전 */ }
     const rg = [shortSido(saleSeg.sido || ''), saleSeg.sgg, saleSeg.dong || (saleSeg.sgg ? '전체' : '')].filter(Boolean).join(' ');
     return `<div class="slc"><div class="slc-r1">${mode}<span class="slc-rg">${saleTopRegionHtml()}</span></div><div class="slc-r2"><span class="slc-kind">${esc(saleSeg.kind ? TYPE_NAME(saleSeg.kind) : '전체')}</span><span class="slc-meta">${esc(rg || '지역을 고르세요')}</span>${saleApplied ? `<i class="slc-vb" aria-hidden="true"></i><span class="slc-money">매각 <b>${n.toLocaleString('ko-KR')}</b>건</span>` : ''}</div></div>`;
   }
-  /* 돋보기 칸 — 적으면 물건목록이 걸러지고(사건번호), 하나만 맞으면 Enter 로 그 물건 */
+  /* 돋보기 칸 — 적으면 관심물건이 걸러지고(사건번호), 하나만 맞으면 Enter 로 그 물건 */
   const slQList = (q) => { const t = String(q || '').replace(/\s+/g, '').toLowerCase(); const list = salePicks(); return !t ? list : list.filter((x) => `${x.caseNo}${x.bld || ''}${x.unit || ''}`.replace(/\s+/g, '').toLowerCase().includes(t)); };
   function slQPaint(open, q) {
     let el = $('slPop'); const inp = $('slQ');
@@ -12519,7 +12519,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (!el) { el = document.createElement('div'); el.id = 'slPop'; el.setAttribute('role', 'listbox'); document.body.appendChild(el); }
     const r = inp.closest('.slc-q').getBoundingClientRect(); const rows = slQList(q);
     el.style.cssText = `left:${Math.round(r.left)}px;top:${Math.round(r.bottom + 4)}px;width:${Math.round(r.width)}px`;
-    el.innerHTML = rows.length ? rows.map((x) => `<button type="button" role="option" class="${x.id === saleItemId ? 'on' : ''}" data-act="sl-q-pick" data-v="${esc(x.id)}"><b class="num">${esc(x.caseNo)}</b><span>${esc([x.bld || l1Short(x.addr), x.unit].filter(Boolean).join(' '))}</span></button>`).join('') : '<p>물건목록에 없는 사건번호입니다</p>';
+    el.innerHTML = rows.length ? rows.map((x) => `<button type="button" role="option" class="${x.id === saleItemId ? 'on' : ''}" data-act="sl-q-pick" data-v="${esc(x.id)}"><b class="num">${esc(x.caseNo)}</b><span>${esc([x.bld || l1Short(x.addr), x.unit].filter(Boolean).join(' '))}</span></button>`).join('') : '<p>관심물건에 없는 사건번호입니다</p>';
     el.hidden = false;
   }
   document.addEventListener('focusin', (ev) => { if (ev.target && ev.target.id === 'slQ') { ev.target.select(); slQPaint(true, ''); } });
@@ -12531,7 +12531,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const q = ($('gSearchQ') || {}).value || ''; if (!q.trim()) { toast('찾을 사건번호 · 단지 · 주소를 입력해 주세요.', 'info'); return; } ciGo(q); });
   document.addEventListener('focusout', (ev) => { const f = $('gSearch'); if (!f || !f.classList.contains('open') || f.contains(ev.relatedTarget)) return; if (!(($('gSearchQ') || {}).value || '').trim()) f.classList.remove('open'); });   /* 비운 채 벗어나면 다시 돋보기만 */
   document.addEventListener('keydown', (ev) => { const t = ev.target; if (!t || t.id !== 'ciQ' || ev.key !== 'Enter') return; ev.preventDefault(); ciPlaceSearch(); });
-  document.addEventListener('keydown', (ev) => { const t = ev.target; if (!t || t.id !== 'slQ') return; if (ev.key === 'Escape') { slQPaint(false); t.blur(); return; } if (ev.key !== 'Enter') return; ev.preventDefault(); const hit = slQList(t.value); if (hit.length === 1) { slQPaint(false); salePickCard(hit[0].id); } else if (!hit.length) toast('물건목록에 없는 사건번호입니다.', 'info'); });
+  document.addEventListener('keydown', (ev) => { const t = ev.target; if (!t || t.id !== 'slQ') return; if (ev.key === 'Escape') { slQPaint(false); t.blur(); return; } if (ev.key !== 'Enter') return; ev.preventDefault(); const hit = slQList(t.value); if (hit.length === 1) { slQPaint(false); salePickCard(hit[0].id); } else if (!hit.length) toast('관심물건에 없는 사건번호입니다.', 'info'); });
   document.addEventListener('mousedown', (ev) => { const el = $('slPop'); if (el && !el.hidden && !(ev.target.closest && ev.target.closest('#slPop, .slc-q'))) slQPaint(false); });
   function saleCardHtml() {
     const picks = salePicks(); if (!picks.length) return '';
@@ -12826,7 +12826,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const cmTabsHtml = (key) => (SUBTABS[key].length < 2 ? '' : `<nav class="cm-tabs" id="cmTabs" role="tablist" aria-label="${APP_PAGE_NAMES[key]}">${SUBTABS[key].map(([k, , t]) => `<button type="button" role="tab" class="${S.pageTab[key] === k ? 'on' : ''}" aria-selected="${S.pageTab[key] === k}" data-act="subtab" data-v="${k}">${t}</button>`).join('')}</nav>`);
   /* 낙찰이후 새 꼴 — 왼쪽 맨 위 전환(진행절차 ⇄ 절차별체크, 임장조사 전환과 같은 꼴) + 오른쪽 큰 제목 */
   /* 자금관리 새 꼴(2026-12-07) — 왼쪽: 기간 · 물건 상자 + 메뉴(자금입출금 · 필요경비 · 사업경비 · 세금신고), 오른쪽: 큰 제목 + 내용. 기간 단추 · 낙찰목록/매도목록은 앱 화면의 것을 제자리(왼쪽 상자의 빈칸)에 겹쳐 놓는다 */
-  /* 필터 상자는 손품조사1 · 물건목록 필터와 같은 꼴(2026-12-07 사용자 '손품조사 확인해') — 위 줄에 칩(기간 · 물건) + 오른쪽 필터 아이콘, 아래에 고른 칩의 내용. 순서: 필터 상자 → 메뉴 */
+  /* 필터 상자는 손품조사1 · 관심물건 필터와 같은 꼴(2026-12-07 사용자 '손품조사 확인해') — 위 줄에 칩(기간 · 물건) + 오른쪽 필터 아이콘, 아래에 고른 칩의 내용. 순서: 필터 상자 → 메뉴 */
   const fin1Folded = () => { try { return localStorage.getItem('ta.web.fin1Fold') === '1'; } catch (e) { return false; } };
   const fin1Sel = () => { try { return localStorage.getItem('ta.web.fin1Sel') === 'o' ? 'o' : 'p'; } catch (e) { return 'p'; } };
   const fin1TopHtml = () => `<aside class="fin1-l" id="fin1L"><section class="fin1-box" id="fin1Box" aria-label="필터"><div class="l1f-chips fin1-chips"><button type="button" class="l1f-chip" data-act="fin1-chip" data-v="p"><span>기간</span></button><button type="button" class="l1f-chip" data-act="fin1-chip" data-v="o"><span>물건</span></button><button type="button" class="l1f-fic fin1-fic" data-act="fin1-fold" aria-label="필터 접기 · 펴기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2.4" fill="var(--surface)"/><circle cx="16" cy="12" r="2.4" fill="var(--surface)"/><circle cx="10" cy="18" r="2.4" fill="var(--surface)"/></svg></button></div><div class="fin1-body" id="fin1Body"><div class="fin1-slot" id="fin1Slot"></div><div class="fin1-slot fin1-slot2" id="fin1Slot2" hidden></div></div></section></aside><h1 class="rgx-h1">자금관리</h1><div class="rgx-h1 bt-row"><nav class="cm-tabs" id="fin1Menu" role="tablist" aria-label="자금관리">${SUBTABS.finance.map(([k, , t]) => `<button type="button" role="tab" class="${S.pageTab.finance === k ? 'on' : ''}" data-act="subtab" data-v="${k}">${t}</button>`).join('')}</nav></div>`;   /* 자금 입출금 ~ 세금신고 — 왼쪽 메뉴 대신 내용 위 상자 탭(2026-12-07 사용자) */
@@ -12891,7 +12891,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       onTab: (t) => { if (S.route !== key || !SUB_TAB_KEYS[key].includes(t) || S.pageTab[key] === t) return; S.pageTab[key] = t; writeHash(true); renderSubTabs(); },
       /* 앱 화면이 웹 메뉴 쪽 길을 부르면 웹이 받는다 */
       onNav: (to, a, b) => {
-        if (to === 'item') { if (!byId(a)) { toast('물건목록에서 그 물건을 찾지 못했습니다.', 'info'); return; } S.itemTabNext = b === 'verify' ? 'survey' : ITEM_TABS.includes(b) ? b : 'basic'; go('item', a); return; }
+        if (to === 'item') { if (!byId(a)) { toast('관심물건에서 그 물건을 찾지 못했습니다.', 'info'); return; } S.itemTabNext = b === 'verify' ? 'survey' : ITEM_TABS.includes(b) ? b : 'basic'; go('item', a); return; }
         if (to === 'login') { openAppLogin(); return; }
         if (to === 'ai') { S.modal = { kind: 'aiset' }; renderModal(); return; }   /* AI 설정 창 */
         if (to === 'recent') { S.modal = { kind: 'recent' }; renderModal(); return; }   /* 마이페이지 최근 작성 › 전체보기 — 홈 최근 분석과 같은 창 */
@@ -12920,7 +12920,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     box.innerHTML = '<div class="app-trip" id="appTripMount"></div>';
     /* 줄의 '물건상세 보기'는 앱 라우터로 가지 못한다 — 웹 물건상세로 받아 넘긴다 */
     const stop = CLOUD.T.mountAppFieldTrip($('appTripMount'), (id, tab) => {
-      if (!byId(id)) { toast('물건목록에서 그 물건을 찾지 못했습니다.', 'info'); return; }
+      if (!byId(id)) { toast('관심물건에서 그 물건을 찾지 못했습니다.', 'info'); return; }
       S.itemTabNext = tab === 'field' ? 'field' : tab === 'survey' ? 'survey' : 'basic';   /* 정류장 '임장조사 열기' → 임장조사 탭 */
       /* 화면 바꾸기는 앱 라우터의 길막음이 끝난 뒤에 — 그 안에서 바로 걷어내면
          앱이 제 길을 정리하는 중에 틀이 사라져 지도가 어정쩡하게 남는다 */
@@ -13985,7 +13985,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     alignSubTabs();
     const box = document.querySelector('.gnb-in'); if (!box) return;
     const MK_IDS = ['navMkDong', 'navMkSon', 'navMkRank', 'navMkSale'];   /* MyAgent · 공공데이터는 위 작은 줄 '운영' 오른쪽으로(2026-12-07 사용자) */ const mkLeft = MK_IDS.find((id) => { const e = document.getElementById(id); return e && !e.hidden; }) || 'navTools';   /* 도구 메뉴 가운데 맨 왼쪽 것 — 세로선 · 단계 메뉴 간격의 기준 */
-    const ids = ['navWatch', 'navRights', 'navSon', 'navTrip', 'navProfit', 'navPostwin', mkLeft];   /* 단계 메뉴 여섯 — 물건등록은 물건목록 안으로, 수익분석 · 기일입찰은 '입찰' 하나로(2026-12-08), 자금관리는 오른쪽 묶음으로 */
+    const ids = ['navWatch', 'navRights', 'navSon', 'navTrip', 'navProfit', 'navPostwin', mkLeft];   /* 단계 메뉴 여섯 — 물건등록은 관심물건 안으로, 수익분석 · 기일입찰은 '입찰' 하나로(2026-12-08), 자금관리는 오른쪽 묶음으로 */
     document.documentElement.style.setProperty('--gnb-x', `${Math.round(box.getBoundingClientRect().left)}px`);   /* 머리띠 안쪽 틀이 화면 왼쪽에서 떨어진 만큼 — 로고 · 단계 메뉴를 화면 왼쪽 끝 기준으로 놓는다 */
     const el = ids.map((id) => document.getElementById(id));
     { const gr = box.querySelector('.g-right'), gnb0 = document.querySelector('.gnb'), mg = document.querySelector('.g-mega');   /* 오른쪽 묶음(시장분석 ~ 로그아웃 · 위 작은 줄)은 화면 오른쪽 끝 44 에 맞춘다 — 로고가 왼쪽 44 인 것과 짝(2026-12-07 사용자) */
@@ -14056,7 +14056,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
   /* 화면이 바뀌면 맨 위로 — 앱 화면(Vue)이 늦게 붙어 높이가 바뀌어도 위에 있게 한 번 더 (BUG-0007) */
   const toTop = () => { window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0)); setTimeout(() => window.scrollTo(0, 0), 250); };
   /* 화면 바꾸기 — #/ 선정물건, #/register 선정물건등록 (뒤로가기로 돌아온다) */
-  /* 예전 물건 화면은 열지 않는다(2026-12-07 사용자 '지우라니까') — 물건정보(basic)는 물건목록에서 그 물건을 고른 화면으로, 예전 손품조사(survey · verify)는 손품조사 지도 화면(survey1)으로 보낸다. 좁은 화면(1100 이하)은 그대로 */
+  /* 예전 물건 화면은 열지 않는다(2026-12-07 사용자 '지우라니까') — 물건정보(basic)는 관심물건에서 그 물건을 고른 화면으로, 예전 손품조사(survey · verify)는 손품조사 지도 화면(survey1)으로 보낸다. 좁은 화면(1100 이하)은 그대로 */
   const itemTabNew = (tb) => (innerWidth < 1101 ? tb : tb === 'survey' || tb === 'verify' ? 'survey1' : tb);
   function go(route, id) {
     if (route === 'item' && innerWidth >= 1101 && (S.itemTabNext || 'basic') === 'basic') { S.itemTabNext = ''; setLastItem(id); S.l1Sel = id; try { L1.open = true; } catch (e) { /* 아직 */ } S.list1 = true; if (S.route === 'list') { render(); toTop(); return; } route = 'list'; id = undefined; }
@@ -14532,7 +14532,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
         else pw1FlowClick(v);
         { const sc = $('appPageContent'); if (sc) sc.scrollTop = 0; } break; }
       case 'fin1-fold': { try { localStorage.setItem('ta.web.fin1Fold', fin1Folded() ? '0' : '1'); } catch (er) { /* 이 창에서만 */ } fin1Place(); requestAnimationFrame(fin1Place); break; }   /* 자금관리 필터 접기 · 펴기 */
-      case 'fin1-chip': { if (t.classList.contains('off')) break; const same = !fin1Folded() && fin1Sel() === v; try { localStorage.setItem('ta.web.fin1Sel', v); localStorage.setItem('ta.web.fin1Fold', same ? '1' : '0'); } catch (er) { /* 이 창에서만 */ } fin1Place(); requestAnimationFrame(fin1Place); break; }   /* 칩 — 고르면 그 내용을 펴고, 켜진 칩을 다시 누르면 접는다(물건목록 필터와 같다) */
+      case 'fin1-chip': { if (t.classList.contains('off')) break; const same = !fin1Folded() && fin1Sel() === v; try { localStorage.setItem('ta.web.fin1Sel', v); localStorage.setItem('ta.web.fin1Fold', same ? '1' : '0'); } catch (er) { /* 이 창에서만 */ } fin1Place(); requestAnimationFrame(fin1Place); break; }   /* 칩 — 고르면 그 내용을 펴고, 켜진 칩을 다시 누르면 접는다(관심물건 필터와 같다) */
       case 'fd1-go': { const sc = document.querySelector('.rt1-rs'); const el = sc && [...sc.querySelectorAll('#appDetailMount .adp-card-head h2, #appDetailMount .adp-dm-title')].find((x) => x.getClientRects().length && x.textContent.trim().startsWith(v)); const box = el && (el.closest('.adp-dm-head') || el.closest('.adp-card')); if (box) sc.scrollTo({ top: box.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12, behavior: 'smooth' }); break; }   /* 현장조사 왼쪽 메뉴 — 그 자리로 굴러간다 */
       case 'bd1-go': { const sc = document.querySelector('.rt1-rs'); const h = sc && [...sc.querySelectorAll('.it-card .it-head h2')].find((x) => x.getClientRects().length && x.textContent.trim().startsWith(v)); const card = v === '인쇄' ? sc && sc.querySelector('.bd-acts') : h && h.closest('.it-card'); const pin = sc && sc.querySelector('.bd-cards > .it-card'); const off = pin && card !== pin ? pin.offsetHeight + 8 : 0; if (card) sc.scrollTo({ top: card === pin ? 0 : card.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12 - off, behavior: 'smooth' }); break; }   /* 기일입찰 왼쪽 메뉴 — 그 상자로 굴러간다(순서 규칙: 사건 카드 → 필터 상자(입찰유형) → 메뉴) */
       case 'pf1-go': { const sc = document.querySelector('.rt1-rs'); const h = pf1Heads()[Number(v)]; const box = h && (h.closest('.bida-card, .bida-auto') || h); const st = sc && [...sc.querySelectorAll('.adp-profit-sticky, .bida-sum')].reduce((a, e) => a + e.offsetHeight, 0); if (box) sc.scrollTo({ top: box.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - (st || 0) - 8, behavior: 'smooth' }); break; }   /* 수익분석 왼쪽 메뉴 — 붙박이 띠 아래로 그 상자가 오게 */
@@ -14594,7 +14594,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'card':
         if (e.target.closest('button, input')) break;
         if (S.pick) { if (S.picked.has(id)) S.picked.delete(id); else S.picked.add(id); render(); break; }
-        if (S.route === 'list' && S.list1) { S.l1Sel = id; L1.open = true; renderContent(); break; }   /* 물건목록1 — 넘어가지 않고 가운데 물건정보만 바꾼다 */
+        if (S.route === 'list' && S.list1) { S.l1Sel = id; L1.open = true; renderContent(); break; }   /* 관심물건1 — 넘어가지 않고 가운데 물건정보만 바꾼다 */
         go('item', id); break;
       case 'star': { e.stopPropagation(); const n = Number(t.dataset.n); update(id, { priority: it.priority === n ? n - 1 : n }); render(); break; }
       case 'copy': e.stopPropagation(); copyText(addrText(it)); break;
@@ -14768,7 +14768,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
           .then(() => {
             ['mnCase', 'mnCourt', 'mnType', 'mnRound', 'mnAddr', 'mnDate', 'mnAppr', 'mnMin', 'mnDep',
               'mnBld', 'mnLand', 'mnYear', 'mnOwner', 'mnDebtor', 'mnNote'].forEach((id) => { $(id).value = ''; });
-            toast(`${caseNo} 을 물건목록에 올렸습니다.`);
+            toast(`${caseNo} 을 관심물건에 올렸습니다.`);
           })
           .catch((err) => { console.error('[직접입력] 등록 실패', err); toast(userMsg(err, '적지 못했습니다. 다시 해 주세요.'), 'info'); });
         break;
@@ -15058,7 +15058,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'subtab': {
         if (S.route === 'market') { S.marketTab = v; writeHash(true); renderSubTabs(); renderMarket(); toTop(); break; }
         if (APP_PAGE_NAMES[S.route]) { S.tabForce = true; S.pageTab[S.route] = v; writeHash(true); renderSubTabs(); renderAppPage(); toTop(); break; }
-        if (v === 'cards' || v === 'cards1') { const on = true; if (S.route === 'list') { if (S.list1 !== on) { S.list1 = on; render(); writeHash(true); } } else { S.list1 = on; go('list'); } break; }   /* 물건카드 · 물건목록1 — 선정물건 목록으로 */
+        if (v === 'cards' || v === 'cards1') { const on = true; if (S.route === 'list') { if (S.list1 !== on) { S.list1 = on; render(); writeHash(true); } } else { S.list1 = on; go('list'); } break; }   /* 물건카드 · 관심물건1 — 선정물건 목록으로 */
         const tabV = v === 'rights1' ? 'rights' : v; S.rights1 = true;   /* 권리분석1 — 같은 탭 내용, 틀만 다르다 */
         if (S.route === 'list') {
           const id = (S.lastItemId && byId(S.lastItemId)) ? S.lastItemId : (visible()[0] || {}).id;
@@ -15127,7 +15127,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       /* 목록 비우기 — 한 번 묻는다. 읽어 온 줄만 지우고 등록한 선정물건은 그대로다 */
       case 'oc-pill': e.preventDefault(); toast('즐겨찾기 줄로 끌어다 놓아 주세요.', 'info'); break;   /* 누르면 북마클릿이 이 화면에서 돌므로 막는다 */
       case 'oc-help': R.ocHelp = R.ocHelp === false; renderRegister(); break;
-      case 'rg-clear': askConfirm({ title: '목록을 비울까요?', desc: '읽어 온 목록만 지웁니다. 이미 등록한 물건은 물건목록에 그대로 남습니다.', okLabel: '비우기', skipKey: '', run: () => { R.rows = []; R.banner = ''; R.missing = []; renderRegister(); toast('목록을 비웠습니다.'); } }); break;
+      case 'rg-clear': askConfirm({ title: '목록을 비울까요?', desc: '읽어 온 목록만 지웁니다. 이미 등록한 물건은 관심물건에 그대로 남습니다.', okLabel: '비우기', skipKey: '', run: () => { R.rows = []; R.banner = ''; R.missing = []; renderRegister(); toast('목록을 비웠습니다.'); } }); break;
       case 'missing-trash': { const ids = R.missing.map((m) => m.id); ids.forEach((x) => update(x, { trashed: true })); R.missing = []; render(); toast(`${ids.length}건을 휴지통으로 보냈습니다.`); break; }
       case 'modal-ok': {
         const m = S.modal; const skip = $('skipToday');

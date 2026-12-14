@@ -1560,7 +1560,7 @@ onMounted(() => {
 .bpt-hit.hit, .bpt-hit.fok { background: #e8f7ee; color: #15803d; } .bpt-hit.hit { background: #16a34a; color: #fff; }   /* 적중 — 꽉 찬 초록에 흰 글(눈에 잘 띄게, 2026-12-11 사용자) */ .bpt-hit.hi { background: #fdecec; color: #c4392f; } .bpt-hit.lo { background: #eaf1ff; color: #1f5fe0; } .bpt-hit.fmiss { background: #f1f3f6; color: #6b7280; }
 .hitc .bpt-hit { margin-left: 0; }
 .hitc .ha .bpt-hit { margin: 0 4px 0 0; padding: 0 5px; vertical-align: 1px; }   /* 적중 칩은 차이 금액 왼쪽, % 는 금액 아래(2026-12-11 사용자 '3줄 말고') */
-.bpt-tbl td.addr .bpt-kd { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; margin-right: 4px; border-radius: 10px; background: #6b7280; color: #fff; font-size: 12px; font-weight: 600; vertical-align: 1px; }   /* 유형 칩 — 물건목록 주소 칸과 같은 회색 칩(2026-12-11 사용자) */
+.bpt-tbl td.addr .bpt-kd { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; margin-right: 4px; border-radius: 10px; background: #6b7280; color: #fff; font-size: 12px; font-weight: 600; vertical-align: 1px; }   /* 유형 칩 — 관심물건 주소 칸과 같은 회색 칩(2026-12-11 사용자) */
 .bpt-tbl .bpt-link.one { white-space: nowrap; }
 .bpt-gotbl2 .bpt-link.two { line-height: 1.25; white-space: nowrap; text-align: center; }   /* '2025타경' · '58795' 두 줄 그대로(세 줄로 꺾이지 않게) */   /* 위 칩 · 아래 차이 금액 · 그 아래 %(2026-12-11 사용자) */   /* 칩 칸 · % 칸 폭 고정 — 칩 · 숫자가 세로 한 줄(2026-12-11 사용자 '지저분하다') */
 .hitc .hg .bpt-hit { justify-self: end; padding: 0 5px; }   /* 칩은 글자 폭만큼(좌우 여백 5) — 칸 안 가운데 */ .bpt-tbl td.hitc { overflow: visible; text-overflow: clip; }

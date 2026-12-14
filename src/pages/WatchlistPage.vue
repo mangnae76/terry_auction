@@ -621,7 +621,7 @@ const pickStg = async (item: AuctionDetail, key: Exclude<StgKey, 'bid'>, evt: Mo
   await go();
 };
 
-/** 위 필터 넷 — 전체 · 임장예정 · 임장완료 · 낙찰(웹 물건목록과 같다). 날짜를 고르면 그날 물건으로 센다 */
+/** 위 필터 넷 — 전체 · 임장예정 · 임장완료 · 낙찰(웹 관심물건과 같다). 날짜를 고르면 그날 물건으로 센다 */
 type StgFilter = '' | 'plan' | 'done' | 'won';
 const stgFilter = ref<StgFilter>('');
 const inStgFilter = (item: AuctionDetail, f: StgFilter) => (f === '' ? true
@@ -645,7 +645,7 @@ const goStep = (item: AuctionDetail, key: string) => {
 /** 임장 옆 점 — 웹과 같다(임장예정 파랑 · 임장완료 초록, 그 밖은 자리만) */
 const fieldDot = (item: AuctionDetail) => (item.status === '임장완료' ? 'done' : item.status === '임장예정' ? 'plan' : 'off');
 
-/** 날짜 — 필터 줄 끝 단추 → 작은 달력(매각기일 있는 날 점), 누르면 그날 물건만 · 다시 누르면 풀림(웹 물건목록 날짜 칸과 같다) */
+/** 날짜 — 필터 줄 끝 단추 → 작은 달력(매각기일 있는 날 점), 누르면 그날 물건만 · 다시 누르면 풀림(웹 관심물건 날짜 칸과 같다) */
 const bday = ref('');
 const bdayOpen = ref(false);
 const bdayMonth = ref<Date | null>(null);
@@ -925,7 +925,7 @@ watch(
         </div>
       </div>
 
-      <!-- 단계 필터 넷 — 웹 물건목록과 같다(전체 · 임장예정 · 임장완료 · 낙찰), 줄 끝 빈자리에 날짜 달력 단추(2026-12-13 사용자 시안) -->
+      <!-- 단계 필터 넷 — 웹 관심물건과 같다(전체 · 임장예정 · 임장완료 · 낙찰), 줄 끝 빈자리에 날짜 달력 단추(2026-12-13 사용자 시안) -->
       <div v-if="!statsCollapsed" class="wlp-steps wlp-steps4">
         <button type="button" :class="['wlp-step', 'st-all', { on: stgFilter === '' && store.activeStatus === '전체' }]" @click="pickStgFilter('')">전체 <em>({{ stgCount('') }})</em></button>
         <button type="button" :class="['wlp-step', 'st-desk', { on: stgFilter === 'plan' }]" @click="pickStgFilter('plan')">임장예정 <em>({{ stgCount('plan') }})</em></button>
