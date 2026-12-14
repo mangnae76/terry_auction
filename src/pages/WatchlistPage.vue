@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { bidUnsetOf } from '../services/confirmedPlan';
 import { caseLabelOf } from '../utils/caseLabel';
 import { weekdayLabel } from '../stores/scheduleStore';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -1047,7 +1048,9 @@ watch(
           </div>
           <div class="wlp-price-box wlp-price-mine">
             <small>입찰가</small>
-            <strong v-if="item.metrics.myBidValue > 0">{{ formatWon(item.metrics.myBidValue) }}<em>원</em></strong>
+            <!-- 등록 때 최저가 기본값 그대로(손대지 않음)면 '산정 전' — 정한 값처럼 보이지 않게(2026-12-14 사용자) -->
+            <strong v-if="bidUnsetOf(item)" class="wlp-price-none">산정 전</strong>
+            <strong v-else-if="item.metrics.myBidValue > 0">{{ formatWon(item.metrics.myBidValue) }}<em>원</em></strong>
             <strong v-else class="wlp-price-none">{{ DASH }}</strong>
           </div>
         </div>

@@ -7599,7 +7599,7 @@ span.cal-day.has { cursor: help; }
       <div class="prices">
         <div class="price"><small>감정가</small><strong class="num">${won(it.apr) || DASH}${it.apr ? '<em>원</em>' : ''}</strong></div>
         <div class="price"><small>최저가${it.round ? ` (${esc(it.round)})` : ''}</small><strong class="num">${won(it.min) || DASH}${it.min ? '<em>원</em>' : ''}</strong></div>
-        <div class="price mine${bidLow(it) ? ' low' : ''}"${bidLow(it) ? tip('최저가 미만 — 무효 입찰입니다') : ''}><small>입찰가${bidLow(it) ? '<em class="low-tag">최저가미만</em>' : ''}</small>${it.mine ? `<strong class="num">${won(it.mine)}<em>원</em></strong>` : '<strong class="none">산정 전</strong>'}</div>
+        <div class="price mine${bidLow(it) ? ' low' : ''}"${bidLow(it) ? tip('최저가 미만 — 무효 입찰입니다') : ''}><small>입찰가${bidLow(it) ? '<em class="low-tag">최저가미만</em>' : ''}</small>${it.mine && !it.bidUnset ? `<strong class="num">${won(it.mine)}<em>원</em></strong>` : '<strong class="none">산정 전</strong>'}</div>
       </div>
       ${phasesHtml(it)}
     </article>`;
@@ -7615,7 +7615,7 @@ span.cal-day.has { cursor: help; }
       <td class="t-addr" data-tip="${esc([it.addr, it.bld, it.unit].filter(Boolean).join(' '))}" data-tip-trunc><span class="type-mark">${esc(TYPE_NAME(it.type))}</span>${addrHtml(it)}</td>
       <td class="t-price r num"${tip(eok(it.apr))}>${won(it.apr) || DASH}</td>
       <td class="t-price r num"${tip(eok(it.min))}>${won(it.min) || DASH}<small>${esc(it.round)}${it.min && it.apr ? ` · ${pct(it.min, it.apr)}%` : ''}</small></td>
-      <td class="t-price r num mine${bidLow(it) ? ' low' : ''}"${bidLow(it) ? tip('최저가 미만 — 무효 입찰입니다') : ''}>${it.mine ? won(it.mine) : `<span style="color:var(--faint)">${DASH}</span>`}${bidLow(it) ? '<small class="low-tag">최저가미만</small>' : ''}</td>
+      <td class="t-price r num mine${bidLow(it) ? ' low' : ''}"${bidLow(it) ? tip('최저가 미만 — 무효 입찰입니다') : ''}>${it.mine && !it.bidUnset ? won(it.mine) : it.bidUnset ? '<span style="color:var(--faint)">산정 전</span>' : `<span style="color:var(--faint)">${DASH}</span>`}${bidLow(it) ? '<small class="low-tag">최저가미만</small>' : ''}</td>
       <td><button type="button" class="phase ${tone}" data-act="stage-menu" data-id="${it.id}" aria-haspopup="menu">${esc(stageLabel(it))}<i class="caret">▾</i></button></td>
       <td><div class="row-acts">
         <button type="button" class="ibtn" data-act="copy" data-id="${it.id}" aria-label="주소복사"${tip('주소복사')}>${I.copy}</button>
@@ -13940,7 +13940,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       id: a.id, date: a.eventDate || '', court: a.courtName || '', caseNo: T.caseLabelOf ? T.caseLabelOf(a) : (a.caseNumber || ''),
       land: Number(a.landAreaM2) || 0, bldg: Number(a.buildingAreaM2) || 0, type: a.propertyType || '',
       addr: parts.before.trim(), bld: parts.name, unit: `${parts.mid}${parts.unit}`.trim(),
-      apr: T.bidBaseValueOf(a), round: T.currentRoundLabelOf(a), min: T.currentMinBidOf(a), mine: (P.metrics && P.metrics.myBidValue) || 0,
+      apr: T.bidBaseValueOf(a), round: T.currentRoundLabelOf(a), min: T.currentMinBidOf(a), mine: (P.metrics && P.metrics.myBidValue) || 0, bidUnset: !!(T.bidUnsetOf && T.bidUnsetOf(a)),   /* 등록 때 최저가 기본값 그대로 — 카드 · 표엔 '산정 전'(2026-12-14) */
       status: a.status, bid: T.bidStageOf(a), priority: a.priority || 0,
       archived: !!a.archived && !a.hidden, trashed: !!a.hidden,
       fromFolder: ((a.importMeta && a.importMeta.pdfFolderUrl) || '').match(/folders\/([\w-]+)/)?.[1] || '',

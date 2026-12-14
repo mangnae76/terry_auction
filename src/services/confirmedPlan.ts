@@ -31,3 +31,13 @@ export function withConfirmedPlan<T extends Partial<AuctionDetail>>(a: T | null 
     bidCost: sc.bidCost,
   };
 }
+
+/** 입찰가 산정 전 — 등록할 때 최저가가 기본값으로 들어간 그대로(손대지 않음)인가(2026-12-14 사용자 '건드리지 않은 건 산정 전').
+ *  입찰가 = 최저가 · B~D안 없음 · 확정 안 함 · 매도가 안 적음이면 산정 전. 값은 그대로 두고 화면에만 '산정 전'으로 쓴다 */
+export const bidUnsetOf = (a: (PlanLike & Partial<Pick<AuctionDetail, 'metrics' | 'expectedSaleValue'>>) | null | undefined): boolean => {
+  if (!a) return false;
+  const bid = Number(a.metrics?.myBidValue) || 0; const min = Number(a.metrics?.minimumBidValue) || 0;
+  if (!(bid > 0) || !(min > 0) || bid !== min) return false;
+  if ((a.bidScenarios?.length ?? 0) > 0 || confirmedMarkOf(a) >= 0) return false;
+  return !(Number(a.expectedSaleValue) > 0);
+};

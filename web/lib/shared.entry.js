@@ -20,7 +20,7 @@ export { backendOf, setBackendTest } from '../../src/services/dataBackend';   /*
 export { pickCurrentRound } from '../../src/utils/auctionSchedule';
 export { estimateBidders } from '../../src/services/bidderEstimate';   /* 매각사례 — 내 물건 예상 응찰 인원(낙찰가예측과 같은 조회수 모델, 2026-12-10) */
 // 수익분석에서 확정한 입찰안 — 목록 카드의 입찰가 · 매도가가 이 안의 값을 쓴다
-export { withConfirmedPlan, confirmedPlanOf, confirmedMarkOf } from '../../src/services/confirmedPlan';
+export { withConfirmedPlan, confirmedPlanOf, confirmedMarkOf, bidUnsetOf } from '../../src/services/confirmedPlan';
 // 주소 → 지번 · 건물명 · 동층호 토막
 export { addressParts, addressWithName, buildingNameOf, hasBuildingName, letterDongText } from '../../src/utils/addressName';
 // 물건 종류 이름·배지 글자
