@@ -1784,7 +1784,7 @@ watch(
   gap: 5px;
 }
 .wlp-price-box {
-  background: #f0f2f6;   /* 감정가 · 차수 · 입찰가 같은 회색, 예전(#f8fafc)보다 조금 진하게(2026-12-14 사용자) */
+  background: #f4f6f9;   /* 감정가 · 차수 · 입찰가 같은 회색 — 진하면 정신없어 다시 흐리게(#f0f2f6 → #f4f6f9, 2026-12-14 사용자) */
   border-radius: 8px;
   padding: 4px 7px;
   display: flex;
@@ -1819,7 +1819,7 @@ watch(
   margin-left: 1px;
 }
 .wlp-price-mine {
-  background: #f0f2f6;   /* 입찰가도 같은 회색 — 값 글자만 파랑(2026-12-14 사용자) */
+  background: #f4f6f9;   /* 입찰가도 같은 회색 — 값 글자만 파랑(2026-12-14 사용자) */
 }
 .wlp-price-mine strong { color: #1d4ed8; }
 .wlp-price-mine strong.wlp-price-none { color: #9ca3af; font-weight: 600; }   /* '산정 전' · 없음 — 흐린 회색(값처럼 보이지 않게) */
