@@ -1,0 +1,45 @@
+# 법원경매정보 진행 물건 — 수도권 법원 16곳 매일 받기(2026-12-14 사용자 '공공데이터와 똑같이 자동화').
+# 고객이 우리 화면에서 검색해 관심목록에 넣을 물건. 내용은 jobs/court-items/run.mjs.
+#  · 매일 한국 06:10. 법원 사이트가 막으면 그 자리에서 멈추고 실행 기록(jobLog)에 남긴다 — 우회하지 않는다
+#  · 저장: Supabase cache_docs 'courtItems'(법원 하나 = 문서 하나)
+name: 법원 진행 물건
+run-name: ${{ github.event_name == 'push' && '법원 진행 물건 — 지금 한 번' || '법원 진행 물건 — 아침 6시' }}
+
+on:
+  schedule:
+    - cron: '10 21 * * *'   # UTC 21:10 = 한국 06:10
+  push:
+    branches: [main]
+    paths: ['jobs/court-items/once-court.txt']   # 지금 한 번(이 컴퓨터엔 실행 단추 권한이 없어 푸시로 시작)
+  workflow_dispatch:
+    inputs:
+      courts:
+        description: "법원만 골라 받기(쉼표) — 비우면 수도권 16곳"
+        required: false
+        default: ''
+
+concurrency:
+  group: court-items
+  cancel-in-progress: false
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: jobs/court-items
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: jobs/court-items/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node run.mjs
+        env:
+          SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          COURTS: ${{ inputs.courts || '' }}
