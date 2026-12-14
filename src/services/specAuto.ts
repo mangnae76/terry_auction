@@ -17,6 +17,7 @@ import { isAdminEmail } from './accessControl';
 import { useAuctionStore } from '../stores/auctionStore';
 import { useAuthStore } from '../stores/authStore';
 import type { AuctionDetail } from '../types/auction';
+import { loadSpecDraw, saveSpecDraw, specDrawDocHtml, specdEntry, isSpecdEntry, type SpecDraw } from './specDrawView';
 
 export const SPEC_SLOT = 'doc.saleSpec';
 export type SpecHead = { key: string; state: string; court: string; no: string; pn: number; name: string; n: number; at: number; file?: string };
@@ -106,7 +107,7 @@ export const watchSpecHeads = (cb: (rows: SpecHead[]) => void, err: (e: Error) =
 };
 /** PDF 를 File 로 — Supabase 파일 저장소, 예전 것은 Firebase 조각을 모은다 */
 export const loadSpecFile = async (h: SpecHead): Promise<File | null> => {
-  if (h.state !== 'ok') return null;
+  if (h.state !== 'ok' || h.file === 'draw') return null;   // 'draw' — PDF 대신 그리기 자료만 있다(ensureSpecDraw)
   const fname = h.name || `${h.no} 매각물건명세서.pdf`;
   const toFile = (b64: string) => {
     const bin = atob(b64); const bytes = new Uint8Array(bin.length);
@@ -126,8 +127,28 @@ export const loadSpecFile = async (h: SpecHead): Promise<File | null> => {
 /** 목록의 '열기' — 받은 PDF 를 새 창 주소로 */
 export const specFileUrl = async (key: string): Promise<string> => {
   const h = await loadSpecHead(key);
+  const d = await ensureSpecDraw(key, h);   // 그리기 자료가 있으면(없으면 PDF 를 바꿔 만든다) 다시 그린 한 장
+  if (d) return URL.createObjectURL(new Blob([specDrawDocHtml(d, `${(h?.no || key).replace('-', '타경')} 매각물건명세서`)], { type: 'text/html' }));
   const f = h ? await loadSpecFile(h) : null;
   return f ? URL.createObjectURL(f) : '';
+};
+/** 명세서 그리기 자료 — 있으면 그대로, 없고 PDF 가 있으면 바꿔서 저장하고 PDF 칸은 비운다(깨진 글자가 있으면 PDF 를 남기고 null).
+ *  2026-12-15 사용자 '용량도 적고 서버 부담도 없게' — 한 건 PDF 약 400KB → 약 10KB */
+export const ensureSpecDraw = async (key: string, head?: SpecHead | null): Promise<SpecDraw | null> => {
+  const have = await loadSpecDraw(key).catch(() => null); if (have) return have;
+  const h = head === undefined ? await loadSpecHead(key) : head; if (!h || h.state !== 'ok') return null;
+  const file = await loadSpecFile(h).catch(() => null); if (!file) return null;
+  const { pdfToSpecDraw } = await import('./specDraw');
+  const draw = await pdfToSpecDraw(new Uint8Array(await file.arrayBuffer())).catch(() => null);
+  if (!draw || !draw.ok) return null;   // 깨진 글자 · 글 없음 — 원본 PDF 를 그대로 둔다
+  await saveSpecDraw(key, draw, h.name || file.name);
+  if (h.file === 'db') {   // PDF 칸은 비우고 머리에 '그리기 자료'라고 적는다(문서 지우기 대신 덮어쓰기 — 웹은 mai_docs 를 지울 수 없을 수 있다)
+    const c = await sb();
+    await c.from('mai_docs').upsert({ path: `saleData/dayList/specpdf/${key}`, data: { key, moved: 'specdraw' }, updated_at: new Date().toISOString() }, { onConflict: 'path' });
+    const cur = await c.from('mai_docs').select('data').eq('path', SB_PRE + key).maybeSingle();
+    if (cur.data?.data) await c.from('mai_docs').upsert({ path: SB_PRE + key, data: { ...(cur.data.data as Record<string, unknown>), file: 'draw' }, updated_at: new Date().toISOString() }, { onConflict: 'path' });
+  }
+  return draw;
 };
 
 /* ---------- 요청 기록(이 브라우저) ---------- */
@@ -231,11 +252,14 @@ const attach = async (id: string, h: SpecHead) => {
   if (r && r.id === id && r.attached) return;   // 한 번 붙였는데 사용자가 지운 것 — 다시 붙이지 않는다
   busyAttach.add(id); changed();
   try {
-    const file = await loadSpecFile(h); if (!file) return;
     const uid = useAuthStore().uid;
-    const entry = await saveSitePdf(id, uid, file);
+    /* 그리기 자료가 되면 PDF 를 물건 칸에 올리지 않고 표('specd:')만 붙인다(2026-12-15). 안 되는 것(깨진 글자 등)만 예전처럼 PDF */
+    const draw = await ensureSpecDraw(h.key, h).catch(() => null);
+    let entry = '';
+    if (draw) entry = specdEntry(h.key, h.name || `${h.no} 매각물건명세서.pdf`);
+    else { const file = await loadSpecFile(h); if (!file) return; entry = await saveSitePdf(id, uid, file); }
     const a = itemById(id);
-    if (!a || hasSpec(a)) { await deleteSitePdf(entry, uid).catch(() => undefined); return; }
+    if (!a || hasSpec(a)) { if (!draw) await deleteSitePdf(entry, uid).catch(() => undefined); return; }
     await useAuctionStore().saveAuction({ ...a, extraPhotos: { ...(a.extraPhotos ?? {}), [SPEC_SLOT]: [entry] } }, { silent: true });
     const rr = lastReq(h.key);
     if (rr && rr.id === id) rr.attached = entry;
@@ -339,4 +363,39 @@ export const resumeSpecAuto = () => {
   if (!isAdmin()) return;
   log.filter(inFlight).forEach((r) => watchHead(r.key));
   syncStatusWatch(); flush();
+  if (!migrating) { migrating = true; setTimeout(() => { void migrateSpecDraws().finally(() => { migrating = false; }); }, 8000); }
+};
+
+/* ---------- 옮기기(2026-12-15) — 저장된 명세서 PDF 를 그리기 자료로, 물건 칸에 붙은 명세서 PDF 를 표('specd:')로 ---------- */
+let migrating = false;
+export const migrateSpecDraws = async (): Promise<{ draws: number; slots: number; keep: number }> => {
+  let draws = 0; let slots = 0; let keep = 0;
+  // ① 명세서 저장소 — PDF 가 있는 머리(file 'db')
+  const c = await sb();
+  const { data } = await c.from('mai_docs').select('path,data').like('path', `${SB_PRE}%`).limit(2000);
+  const heads = ((data ?? []) as Array<{ path: string; data: Record<string, unknown> }>).map((r) => headOf(r.path.slice(SB_PRE.length), r.data)).filter((h) => h.state === 'ok' && h.file === 'db');
+  for (const h of heads) {
+    const d = await ensureSpecDraw(h.key, h).catch(() => null);
+    if (d) draws += 1; else keep += 1;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  // ② 물건 칸 — 명세서에서 붙인 PDF(이름이 받은 명세서와 같은 것)만. 사용자가 직접 올린 PDF 는 그대로
+  const uid = useAuthStore().uid;
+  for (const a of allItems()) {
+    const e = a.extraPhotos?.[SPEC_SLOT]?.[0] ?? '';
+    if (!e || isSpecdEntry(e) || !e.startsWith('pdf:')) continue;
+    const key = specKeyOf(a); let h: SpecHead | null = null;
+    try { h = await loadSpecHead(key); } catch { continue; }
+    if (!h || h.state !== 'ok' || !h.name || pdfNameOf(e) !== h.name) continue;
+    const d = await ensureSpecDraw(key, h).catch(() => null); if (!d) continue;
+    const fresh = itemById(a.id); if (!fresh || (fresh.extraPhotos?.[SPEC_SLOT]?.[0] ?? '') !== e) continue;
+    const ne = specdEntry(key, h.name);
+    await useAuctionStore().saveAuction({ ...fresh, extraPhotos: { ...(fresh.extraPhotos ?? {}), [SPEC_SLOT]: [ne] } }, { silent: true });
+    await deleteSitePdf(e, uid).catch(() => undefined);
+    const rr = lastReq(key); if (rr && rr.attached === e) { rr.attached = ne; saveLog(); }
+    slots += 1;
+  }
+  if (draws || slots || keep) console.info(`[명세서] 그리기 자료로 옮김 — 저장소 ${draws}건 · 물건 칸 ${slots}건 · PDF 그대로(깨진 글자 등) ${keep}건`);
+  changed();
+  return { draws, slots, keep };
 };

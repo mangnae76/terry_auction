@@ -141,10 +141,13 @@ export const isPhotoId = (entry: string): boolean =>
 const PDF_PREFIX = 'pdf:';
 /** 한 파일 상한 — 조각 열한 개 남짓 */
 export const PDF_MAX_BYTES = 10 * 1024 * 1024;
-export const isPdfEntry = (entry: string): boolean => entry.startsWith(PDF_PREFIX);
+/** 매각물건명세서 그리기 자료 표('specd:{사건열쇠}:{이름}', 2026-12-15) — PDF 처럼 서류 칸에 놓이고 열면 다시 그린 명세서가 뜬다. 파일 저장소엔 아무것도 없다 */
+const SPECD = 'specd:';
+export const isSpecdEntryLite = (entry: string): boolean => entry.startsWith(SPECD);
+export const isPdfEntry = (entry: string): boolean => entry.startsWith(PDF_PREFIX) || entry.startsWith(SPECD);
 const pdfIdOf = (entry: string) => entry.slice(PDF_PREFIX.length).split(':')[0];
 export const pdfNameOf = (entry: string): string => {
-  const raw = entry.slice(PDF_PREFIX.length).split(':').slice(1).join(':');
+  const raw = entry.slice(entry.startsWith(SPECD) ? SPECD.length : PDF_PREFIX.length).split(':').slice(1).join(':');
   try { return decodeURIComponent(raw) || 'PDF'; } catch { return raw || 'PDF'; }
 };
 export const isPdfFile = (file: File) =>
@@ -189,6 +192,11 @@ export const saveSitePdf = async (auctionId: string, uid: string, file: File): P
 
 /** 조각을 모아 PDF Blob 으로 — 열어 보기·AI 분석에 쓴다 */
 export const loadSitePdf = async (entry: string): Promise<Blob | null> => {
+  if (entry.startsWith(SPECD)) {   /* 명세서 그리기 자료 — 다시 그린 한 장(HTML). pdf.js 없는 가벼운 모듈만 부른다 */
+    const v = await import('./specDrawView');
+    const draw = await v.loadSpecDraw(v.specdKeyOf(entry)); if (!draw) return null;
+    return new Blob([v.specDrawDocHtml(draw, pdfNameOf(entry).replace(/\.pdf$/i, ''))], { type: 'text/html' });
+  }
   const id = pdfIdOf(entry);
   if (isSb(id)) { const b = await sbDownload(sbPath(id)); return b ? new Blob([b], { type: 'application/pdf' }) : null; }
   const cp = fsCopy(id, 'pdf');
@@ -219,6 +227,7 @@ export const loadSitePdf = async (entry: string): Promise<Blob | null> => {
 };
 
 export const deleteSitePdf = async (entry: string, uid: string): Promise<void> => {
+  if (entry.startsWith(SPECD)) return;   // 그리기 자료는 명세서 저장소 한 곳 — 칸에서 빼도 지우지 않는다
   const id = pdfIdOf(entry);
   if (isSb(id)) { await sbRemove(sbPath(id)); return; }
   const cp = fsCopy(id, 'pdf'); if (cp) await sbRemove(cp).catch(() => undefined);   // 옮긴 사본도
