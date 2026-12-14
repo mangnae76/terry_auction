@@ -244,6 +244,23 @@ const flush = () => {
 };
 const flushSoon = () => { if (flushT) clearTimeout(flushT); flushT = setTimeout(flush, 1500); syncStatusWatch(); };
 
+/* 현황조사서(2026-12-15) — 마이가 명세서와 같이 받아 그리기 자료로 둔 것. 물건 '현황조사서' 칸이 비었으면 표('specd:curst~{사건}')를 붙인다 */
+export const CURST_SLOT = 'doc.survey';
+const curstEntryFor = async (key: string, a: AuctionDetail | undefined): Promise<string> => {
+  if (!a || a.extraPhotos?.[CURST_SLOT]?.[0]) return '';
+  const d = await loadSpecDraw(`curst~${key}`).catch(() => null);
+  return d ? specdEntry(`curst~${key}`, `${(a.caseNumber || key)} 현황조사서`) : '';
+};
+/** 명세서는 붙었는데 현황조사서가 뒤늦게 받아진 물건 — 칸을 열 때 붙인다 */
+export const ensureCurst = async (id: string): Promise<void> => {
+  if (!isAdmin()) return;
+  const a = itemById(id); if (!a || a.extraPhotos?.[CURST_SLOT]?.[0]) return;
+  const e = await curstEntryFor(specKeyOf(a), a); if (!e) return;
+  const fresh = itemById(id); if (!fresh || fresh.extraPhotos?.[CURST_SLOT]?.[0]) return;
+  await useAuctionStore().saveAuction({ ...fresh, extraPhotos: { ...(fresh.extraPhotos ?? {}), [CURST_SLOT]: [e] } }, { silent: true });
+  changed();
+};
+
 /** 받은 PDF 를 물건 매물명세 칸에 — 칸이 비어 있을 때만. 칸이 그새 찼으면 올린 파일을 지운다 */
 const attach = async (id: string, h: SpecHead) => {
   if (busyAttach.has(id) || !isAdmin()) return;
@@ -260,7 +277,8 @@ const attach = async (id: string, h: SpecHead) => {
     else { const file = await loadSpecFile(h); if (!file) return; entry = await saveSitePdf(id, uid, file); }
     const a = itemById(id);
     if (!a || hasSpec(a)) { if (!draw) await deleteSitePdf(entry, uid).catch(() => undefined); return; }
-    await useAuctionStore().saveAuction({ ...a, extraPhotos: { ...(a.extraPhotos ?? {}), [SPEC_SLOT]: [entry] } }, { silent: true });
+    const curst = await curstEntryFor(h.key, a);   // 현황조사서도 받아 뒀으면 같이(칸이 비었을 때만)
+    await useAuctionStore().saveAuction({ ...a, extraPhotos: { ...(a.extraPhotos ?? {}), [SPEC_SLOT]: [entry], ...(curst ? { [CURST_SLOT]: [curst] } : {}) } }, { silent: true });
     const rr = lastReq(h.key);
     if (rr && rr.id === id) rr.attached = entry;
     else log.push({ key: h.key, line: '', id, at: Date.now(), sent: 0, cmd: '', prevAt: h.at, why: 'attach', attached: entry });
@@ -271,6 +289,7 @@ const attach = async (id: string, h: SpecHead) => {
 /** 물건 하나 — 매물명세가 비었으면 받은 것을 붙이거나 마이에게 요청한다(운영진만). why — 'reg' 등록 · 'slot' 권리분석 칸 */
 export const ensureSpec = async (id: string, why = 'slot'): Promise<void> => {
   if (!isAdmin()) return;
+  void ensureCurst(id).catch(() => undefined);
   const a = itemById(id);
   if (!a || a.hidden || a.archived || a.status === '낙찰' || hasSpec(a)) return;
   const key = specKeyOf(a); const line = specLineOf(a);

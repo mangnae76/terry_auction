@@ -50,9 +50,12 @@ export const specDrawDocHtml = (draw: SpecDraw, title: string): string => `<!doc
 
 /* ---------- 저장 — Supabase mai_docs 'saleData/dayList/specdraw/{key}' (한 건 약 10KB) ---------- */
 export const SPEC_DRAW_PRE = 'saleData/dayList/specdraw/';
+/** 현황조사서 그리기 자료(2026-12-15) — 마이가 법원 인쇄 화면을 PDF 로 떠 바꿔 둔 것. 서류 칸 표는 specdEntry('curst~{사건}', 이름) */
+export const CURST_DRAW_PRE = 'saleData/dayList/curstdraw/';
 export const loadSpecDraw = async (key: string): Promise<SpecDraw | null> => {
   const sb = await getSupabase(); if (!sb) return null;
-  const { data, error } = await sb.from('mai_docs').select('data').eq('path', SPEC_DRAW_PRE + key).maybeSingle();
+  const path = key.startsWith('curst~') ? `${CURST_DRAW_PRE}${key.slice(6)}` : SPEC_DRAW_PRE + key;   // 'curst~{사건}' — 현황조사서
+  const { data, error } = await sb.from('mai_docs').select('data').eq('path', path).maybeSingle();
   if (error || !data?.data) return null;
   const d = (data.data as { draw?: SpecDraw }).draw;
   return d && Array.isArray(d.pages) ? d : null;
