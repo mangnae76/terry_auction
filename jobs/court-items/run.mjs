@@ -58,11 +58,17 @@ const main = async () => {
   const counts = {}; let stopped = ''; let total = 0; let results = 0;
   const browser = await chromium.launch({ headless: true, channel: process.env.PW_CHANNEL || undefined });   // 이 PC 시험은 PW_CHANNEL=chrome
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'ko-KR' })).newPage();
-  if (!list) {
-    await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.waitForTimeout(5000);
-    list = await page.$$eval('#mf_wfm_mainFrame_sbx_rletCortOfc option', (os) => os.map((o) => o.textContent.trim()).filter((t) => t && t !== '전체'));
+  if (!list) {   /* 전국 — 법원 서버가 주는 법원 목록(selectCortOfcLst, 60곳). 고르기 칸은 GitHub 에서 16곳만 들어 있던 적이 있다(2026-12-15) */
+    let names = [];
+    const onList = async (r) => { if (!r.url().includes('selectCortOfcLst')) return; try { const j = JSON.parse(await r.text()); const l = (j.data && j.data.cortOfcLst) || []; if (l.length > names.length) names = l.map((x) => String(x.name || '').trim()).filter(Boolean); } catch { /* 다음 응답 */ } };
+    page.on('response', onList);
+    await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    for (let i = 0; i < 30 && names.length < 30; i += 1) await page.waitForTimeout(500);
+    page.off('response', onList);
+    const opts = await page.$$eval('#mf_wfm_mainFrame_sbx_rletCortOfc option', (os) => os.map((o) => o.textContent.trim()).filter((t) => t && t !== '전체'));
+    list = names.length >= opts.length ? names : opts;
     if (!list.length) list = CAPITAL;
-    lines.push(`법원 ${list.length}곳(전국)`);
+    lines.push(`법원 ${list.length}곳(전국) — 서버 목록 ${names.length} · 고르기 칸 ${opts.length}`);
   }
   const got = []; let want = '';
   page.on('response', async (r) => {
