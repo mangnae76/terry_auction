@@ -65,3 +65,14 @@ export const kakaoBuildingName = (lot: string): Promise<string> => {
   }
   return nameMemo.get(q)!;
 };
+
+/** 장소 이름(역 · 학교 · 단지) → 위경도 — 카카오 장소 검색 첫 줄. 물건등록 › 검색 '근처 물건'(2026-12-14). 못 찾으면 null */
+export const placeLatLng = async (q: string): Promise<{ name: string; lat: number; lng: number; cat: string } | null> => {
+  const query = q.trim(); if (query.length < 2) return null;
+  try {
+    const d = (await get('/v2/local/search/keyword.json', query, 5))[0];
+    if (!d) return null;
+    const lat = Number(d.y); const lng = Number(d.x);
+    return Number.isFinite(lat) && Number.isFinite(lng) ? { name: String(d.place_name ?? query), lat, lng, cat: String(d.category_group_code ?? '') } : null;
+  } catch { return null; }
+};

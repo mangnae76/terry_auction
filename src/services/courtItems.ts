@@ -8,6 +8,12 @@ export type CourtItem = {
   area: number; areaMax: number; areaText: string;
   appr: number; min: number; fails: number; date: string; time: string; place: string; decide: string;
   remark: string; views: number; interests: number;
+  /** 위경도(법원 카텍 좌표를 수집 때 바꿈, 2026-12-14부터) */
+  lat?: number; lng?: number;
+  /** 예정 물건(매각예정물건 화면) */
+  sched?: boolean;
+  /** 매각결과 — 낙찰가 · '매각' | '유찰' */
+  sold?: number; result?: string;
 };
 
 /** 수도권 법원 전체 — 법원마다 받은 시각(at)도 같이. 아직 한 번도 안 받았으면 rows 빈 배열 */
@@ -25,4 +31,20 @@ export const loadCourtItems = async (): Promise<{ rows: CourtItem[]; at: string;
 export const courtItemArea = (x: Pick<CourtItem, 'areaText' | 'area'>): number => {
   const m = String(x.areaText || '').match(/([\d.]+)\s*㎡/);
   return m ? Number(m[1]) : Number(x.area) || 0;
+};
+
+/** 매각결과(cache_docs 'courtResults', 법원 · 달마다) — 낙찰 · 유찰 물건. 검색 탭이 진행 · 예정과 같이 찾는다 */
+export const loadCourtResults = async (): Promise<CourtItem[]> => {
+  const sb = await getSupabase(); if (!sb) return [];
+  const { data, error } = await sb.from('cache_docs').select('payload').eq('collection', 'courtResults');
+  if (error) throw error;
+  return ((data ?? []) as Array<{ payload: { rows?: CourtItem[] } | null }>).flatMap((d) => d.payload?.rows ?? []);
+};
+
+/** 두 위경도 사이 거리(m) */
+export const distMeters = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+  const R = 6371000; const r = (d: number) => (d * Math.PI) / 180;
+  const dLat = r(b.lat - a.lat); const dLng = r(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
 };
