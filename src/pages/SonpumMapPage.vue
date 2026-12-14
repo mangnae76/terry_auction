@@ -425,7 +425,7 @@ watch([step, locRows], () => {
 const locFloor = (r: any) => { const n = Number(String(lastSaleOf(r)?.floor ?? '').replace(/[^\d-]/g, '')); return n ? `${n}층` : '-'; };   // 상세 판 입지 칸 층 · 호
 const room = computed(() => detEngine.value?.selectedRoomType ?? null);
 /** 입지 목록 조건 칸 — 방수에 따른 입지조건(초등학교 · 학원가 · 인프라 · 교통 등), 칸 이름은 짧게 */
-const LOC_SHORT: Record<string, string> = { 초등학교: '초교', 학원가: '학원', 유치원: '유치원', 인프라: '인프라', 교통: '교통', 공원: '공원' };
+const LOC_SHORT: Record<string, string> = { 초등학교: '학교', 학원가: '학원', 유치원: '유치원', 인프라: '인프라', 교통: '교통', 공원: '공원' };
 const locCols = computed(() => ((detEngine.value?.cmpConds ?? []) as string[]).map((k) => ({ k, t: LOC_SHORT[k] ?? k })));
 const locGrid = computed(() => ({ gridTemplateColumns: `24px minmax(0, 1fr) 30px repeat(${locCols.value.length}, 34px) 44px 34px 28px` }));
 /** 조건 칸 색 — 그 조건 1등(같으면 다) 초록, 50점 아래 흐리게 */
@@ -464,7 +464,9 @@ const tightTx = (t: string) => String(t ?? '').replace(/\s*·\s*/g, '·');
 const fitWho = async () => { whoTight.value = false; await nextTick(); const el = whoEl.value; if (!el) return; whoTight.value = [...el.querySelectorAll<HTMLElement>('.smp-whov')].some((v) => v.scrollWidth > v.clientWidth + 1); };
 const locWho = computed(() => (room.value ? String(detEngine.value!.whoTextOf(room.value.details)) : '방수를 고르세요'));   // 예전 손품조사 세대구성 글 그대로
 watch([() => room.value?.id, step], () => { if (step.value === 'loc') void fitWho(); }, { immediate: true });
-const locConds = computed(() => (room.value ? (room.value.conditions as string[]).join(' · ') : '방수를 고르세요'));
+/** 조건 이름 보이기 — '초등학교'는 '학교'로(옆 칸에 '인천검암초등학교'처럼 장소 이름이 나온다, 2026-12-14 사용자) */
+const condName = (k: string) => (k === '초등학교' ? '학교' : k);
+const locConds = computed(() => (room.value ? (room.value.conditions as string[]).map(condName).join(' · ') : '방수를 고르세요'));
 type LocDeal = { kind: string; price: number; areaM2: number; contractDate: string; floor: string };
 /** 최근 거래 한 건 — 지도 박스와 같은 자료(위 필터 · 기간 · 거래 종류를 거친 실거래, 제외한 줄은 뺌)만 쓴다.
  *  예전엔 입지비교 자료(손품조사의 다른 기간 · 조건)를 먼저 써서, 기간을 바꾸면 같은 빌라가 금액 ↔ '거래없음'을 오갔다(2026-12-05 사용자) */
@@ -1062,8 +1064,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <button v-for="x in locRows" :key="x.r.mine ? 'mine' : x.r.jibun" type="button" :class="['smp-llr', { 'smp-me': x.r.mine, 'smp-on': locPick === (x.r.mine ? 'mine' : x.r.jibun) }]" :style="locGrid" @click="pickLoc(x)">
               <span v-if="x.r.mine" class="smp-pin"><svg width="20" height="25" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /></svg><b>{{ x.rank ?? '' }}</b></span>
               <span v-else :class="['smp-rk', { 'smp-rkg': x.r.auc }]">{{ x.rank ?? '-' }}</span>
-              <b class="smp-lnm"><span class="smp-lnmt">{{ letterDongName(x.r.name) }}</span><!-- 경매 칩은 뺐다 — 회색 순위 동그라미가 경매(2026-12-05 사용자) --></b>
-              <b class="smp-lsc">{{ x.r.tot == null ? '-' : Math.round(x.r.tot) }}</b>
+              <b class="smp-lnm"><span class="smp-lnmt" :data-tip="letterDongName(x.r.name)" data-tip-trunc>{{ letterDongName(x.r.name) }}</span><!-- 경매 칩은 뺐다 — 회색 순위 동그라미가 경매(2026-12-05 사용자) --></b>
+              <b :class="['smp-lsc', 'smp-lcs', 'smp-ltot', { 'smp-best': x.rank === 1 }]" :style="{ '--p': `${Math.max(0, Math.min(100, Math.round(Number(x.r.tot ?? 0))))}%` }">{{ x.r.tot == null ? '-' : Math.round(x.r.tot) }}<i aria-hidden="true" /></b>   <!-- 입지(합계)도 같은 막대, 1위 초록(2026-12-14 사용자) -->
               <span v-for="(c, ci) in locCols" :key="c.k" :class="['smp-lcs', locScoreCls(x.r, ci)]" :style="{ '--p': `${Math.max(0, Math.min(100, Number(x.r.pts?.[ci] ?? 0)))}%` }">{{ x.r.pts?.[ci] == null ? '-' : x.r.pts[ci] }}<i aria-hidden="true" /></span>
               <span>{{ areaTx(x.r.area) }}</span><span>{{ yearOf(x.r) || '-' }}</span><span>{{ elevTx(x.r) }}</span>
             </button>
@@ -1270,7 +1272,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
           <div class="smp-d-shr"><h4 class="smp-d-sh"><svg class="smp-d-shi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>입지</h4><small class="smp-d-hint">입지조건과 가까울수록 높은 점수</small><span class="smp-lpv smp-rkbox"><b>{{ locDetail.score }}점</b><template v-if="locDetail.rank"><i class="smp-rkbar" aria-hidden="true" /><b>{{ locDetail.rank }}위</b></template></span><!-- 점수 · 순위 한 상자, 사이 막대(2026-12-05 사용자) --></div>
           <div class="smp-lptw"><table class="smp-lpt">
             <thead><tr><th>조건</th><th class="smp-l">가장 가까운 곳</th><th class="smp-r">직선거리 · 도보</th><th class="smp-r">점수</th><th class="smp-r">비중</th></tr></thead>
-            <tbody><tr v-for="q in locDetail.rows" :key="q.k"><td>{{ q.k }}</td><td class="smp-l">{{ q.place }}<small v-if="q.ratio">{{ q.ratio }}</small></td><td class="smp-r">{{ q.d }}</td><td class="smp-r">{{ q.pt }}</td><td class="smp-r">{{ q.w }}</td></tr></tbody>
+            <tbody><tr v-for="q in locDetail.rows" :key="q.k"><td>{{ condName(q.k) }}</td><td class="smp-l">{{ q.place }}<small v-if="q.ratio">{{ q.ratio }}</small></td><td class="smp-r">{{ q.d }}</td><td class="smp-r">{{ q.pt }}</td><td class="smp-r">{{ q.w }}</td></tr></tbody>
           </table></div>
         </section>
         <section data-sec="deal" class="smp-d-body">
@@ -1349,7 +1351,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
             <tbody>
               <tr v-for="x in locTRows" :key="x.key" :class="{ 'smp-me': x.mine }" @click="tableOpen = false; pickLoc(x.row)">
                 <td><span v-if="x.mine" class="smp-pin"><svg width="18" height="23" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 31S2 21.5 2 12.5a11 11 0 0 1 22 0C24 21.5 13 31 13 31Z" fill="#e03131" /></svg><b>{{ x.rank ?? '' }}</b></span><span v-else :class="['smp-rk', { 'smp-rkg': x.row?.r?.auc }]">{{ x.rank ?? '-' }}</span></td>
-                <td class="smp-l"><b>{{ x.name }}</b></td>
+                <td class="smp-l"><b>{{ letterDongName(x.name) }}</b></td>
                 <td class="smp-r"><b>{{ x.score }}</b></td>
                 <td>{{ x.year }}</td><td>{{ x.elev }}</td><td>{{ x.areaFull }}</td><td>{{ x.fl }}</td>
                 <td class="smp-r"><b>{{ x.sale }}</b></td><td class="smp-r">{{ x.per }}</td><td class="smp-r">{{ x.pub }}</td><td class="smp-r">{{ x.pr }}</td>
@@ -1786,7 +1788,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 /* 조건별 점수 칸 — 점수 + 아래 얇은 막대, 1등 초록 · 50점 아래 흐리게(2026-12-14 시안) */
 .smp-lcs { display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 700; color: #18213a; font-variant-numeric: tabular-nums; }
 .smp-lcs i { position: relative; width: 24px; height: 3px; border-radius: 2px; background: #eef1f6; overflow: hidden; } .smp-lcs i::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p); background: currentColor; opacity: .55; }
-.smp-lcs.smp-best { color: #16a34a; } .smp-lcs.smp-low { color: #9aa3b2; }
+.smp-lcs.smp-best { color: #16a34a; } .smp-lcs.smp-low { color: #9aa3b2; } .smp-ltot { font-weight: 800; } .smp-ltot i { width: 26px; }
 .smp-llr b.smp-lv { text-align: right; font-variant-numeric: tabular-nums; }   /* 금액은 끝자리(만) 세로 맞춤 — 평단가든 실거래가든(12-03 사용자) */   /* 빌라 이름만 왼쪽, 나머지 말머리 · 값은 가운데(12-03 사용자) */
 .smp-lpd { display: grid; grid-template-columns: 52px minmax(0, 1fr) 80px 40px 40px; gap: 6px 6px; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }
 .smp-lpd > span:nth-child(-n+5) { color: #6b7280; border-bottom: 1px solid #e3e8f0; padding-bottom: 6px; }
@@ -1951,7 +1953,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-dl-r .smp-r, .smp-dl-h .smp-r { text-align: right; }
 .smp-dl-fh { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 층 · 호 한 줄(건물 이름은 제목에, 12-03 사용자 '두 줄 겹침') */
 .smp-dl-mo { font-size: 12px; font-weight: 400; color: #6b7280; }
-.smp-table { position: absolute; left: 12px; top: 12px; bottom: 12px; right: 84px; z-index: 900; background: #fff; border: 1px solid #e3e8f0; border-radius: 12px; box-shadow: 0 10px 28px rgba(17, 24, 39, .22); display: flex; flex-direction: column; overflow: hidden; }
+.smp-table { position: absolute; left: 12px; top: 12px; bottom: 12px; right: auto; width: max-content; max-width: calc(100% - 96px); z-index: 900; background: #fff; border: 1px solid #e3e8f0; border-radius: 12px; box-shadow: 0 10px 28px rgba(17, 24, 39, .22); display: flex; flex-direction: column; overflow: hidden; }
 .smp-t-top { flex: none; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 12px; border-bottom: 1px solid #e3e8f0; }
 .smp-t-top > b { font-size: 15px; font-weight: 800; }
 .smp-ttabs { display: flex; align-self: stretch; }
@@ -1969,6 +1971,8 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-t-top .smp-note { font-size: 12px; color: #6b7280; }
 .smp-t-x { margin-left: auto; height: 32px; padding: 0 12px; border: 1px solid #d5dbe6; border-radius: 8px; background: #fff; font-family: inherit; font-size: 14px; font-weight: 700; color: #4b5563; cursor: pointer; }
 .smp-t-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
+/* 표 판 — 화면 끝까지 늘이지 않고 표 내용 폭에 맞춘다, 칸 사이 여백도 줄임(2026-12-14 사용자 '가로 간격 최대한 줄여 · 가로폭 픽스') */
+.smp-table table { width: auto; } .smp-table th, .smp-table td { padding-left: 7px !important; padding-right: 7px !important; } .smp-table .smp-t-top { min-width: 0; }
 table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
 th { position: sticky; top: 0; z-index: 1; background: #f6f8fb; border-bottom: 1px solid #e3e8f0; padding: 6px 10px; font-size: 12px; font-weight: 700; color: #6b7280; white-space: nowrap; text-align: center; vertical-align: middle; }
 th small, td small { display: block; font-size: 12px; font-weight: 400; color: #6b7280; }
