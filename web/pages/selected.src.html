@@ -29,7 +29,7 @@ try { const K = 'region-resolver-cache-v3'; const raw = localStorage.getItem(K);
      로그아웃 상태의 메인 페이지를 따로 만들게 되면 여기서 고른다 */
   /* 원클릭 등록(2026-12-14) — 법원경매정보에서 '마이턴 원클릭'을 누르면 화면 글이 #oc= 로 온다. 긴 글은 이 탭 보관함에 받아 두고
      주소는 물건등록으로 바꾼다(로그인 전이라 대문으로 가도 같은 탭이라 로그인 뒤 이어서 등록) */
-  try { if (/^#oc=/.test(location.hash)) { sessionStorage.setItem('ta.oneclick', decodeURIComponent(location.hash.slice(4))); history.replaceState(null, '', location.pathname + location.search + '#/register'); } } catch (e) { /* 그만 */ }
+  try { const m = /^#(ocl?)=/.exec(location.hash); if (m) { sessionStorage.setItem(m[1] === 'ocl' ? 'ta.oneclickList' : 'ta.oneclick', decodeURIComponent(location.hash.slice(m[0].length))); history.replaceState(null, '', location.pathname + location.search + '#/register'); } } catch (e) { /* 그만 */ }   /* #oc= 물건상세 화면 글 · #ocl= 물건상세검색 목록 줄 */
   window.TA_INTRO_GATE = true;   /* 2026-11-02 — 로그인 전 대문(/intro.html)을 새로 만들어 다시 켰다: 로그아웃이면 대문 + 로그인 창 */
   (function () {
     try {
@@ -8352,25 +8352,42 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   }
   /* 원클릭 등록(2026-12-14) — 즐겨찾기 단추(북마클릿). 법원 물건상세 화면 글(유의사항 앞까지)을 이 주소 #oc= 로 넘긴다.
      우리 서버는 법원에 접속하지 않는다 — 고객 브라우저에 이미 떠 있는 글만 넘어온다 */
-  const ocHref = () => 'javascript:' + "(function(){if(!/courtauction\\.go\\.kr$/.test(location.hostname)){alert('마이턴 원클릭: 법원경매정보 물건상세 화면에서 눌러 주세요.');return;}"
-    + "var m=document.getElementById('mf_wfm_mainFrame')||document.body;var t=m.innerText||'';"
-    + "if(!/물건기본정보/.test(t)){alert('마이턴 원클릭: 물건상세조회 화면을 연 뒤 눌러 주세요.');return;}"
-    + "var i=t.indexOf('\\n유의사항\\n');if(i>0)t=t.slice(0,i);"
-    + "window.open('" + location.origin + "/web#oc='+encodeURIComponent(t),'_blank');})();";
+  const ocHref = () => "javascript:(function(){var s=document.createElement('script');s.src='" + location.origin + "/oneclick/oc.js?v='+Date.now();document.body.appendChild(s);})();";   /* 읽는 일은 oc.js 가 — 고쳐도 고객이 단추를 다시 설치하지 않게 */
+  /* 물건상세검색 목록 한 줄(칸 글 0~10) → 물건 값. 칸 — 1 법원\n사건번호 · 2 물건번호 · 3 소재지\n[구조\n면적㎡] · 6 감정가 · 7 경매계\n매각기일 · 8 용도 · 9 최저가\n(율) · 10 유찰 n회 */
+  const ocListRow = (T, cells, k) => {
+    const c = (cells || []).map((v) => String(v || '').trim());
+    const caseNo = ((c[1] || '').match(/\d{4}타경\d+/) || (c[0] || '').match(/\d{4}타경\d+/) || [''])[0];
+    if (!caseNo) return { key: `court-err-${Date.now()}-${k}`, file: '법원경매정보', src: 'court', status: 'error', rowStatus: '오류', err: '목록 줄에서 사건번호를 찾지 못했습니다.' };
+    const num = (v) => Number(String(v || '').split('\n')[0].replace(/[^\d]/g, '')) || 0;
+    const d = (c[7] || '').match(/(\d{4})\.(\d{2})\.(\d{2})/);
+    const x = T.parsedFromCase({
+      source: '법원경매정보', caseNo, pn: /^\d+$/.test(c[2] || '') && c[2] !== '1' ? c[2] : '', court: ((c[1] || '').split('\n')[0] || '').trim(),
+      kind: (c[8] || '').replace(/\s+/g, ''), addr: ((c[3] || '').split('\n')[0] || '').trim(), fails: Number(((c[10] || '').match(/유찰\s*(\d+)회/) || [])[1] || 0),
+      date: d ? `${d[1]}-${d[2]}-${d[3]}` : '', appr: num(c[6]), min: num(c[9]), bArea: Number(((c[3] || '').match(/([\d.]+)㎡\]?\s*$/) || [])[1] || 0),
+    });
+    const dept = ((c[7] || '').split('\n')[0] || '').trim(); if (/경매\d+계/.test(dept)) x.courtDept = dept;
+    return fromParsed(T, x, '법원경매정보', 'court', '', `court-${x.caseNumber}`);
+  };
   let ocBusy = false;
   const runOneClick = async () => {
     if (ocBusy || S.route !== 'register' || !CLOUD.on || !CLOUD.synced || regLoadedKey !== regKey()) return;   /* 로그인 · 물건 · 계정의 등록 목록이 다 와야 — 늦게 온 목록이 원클릭 줄을 덮어썼다 */
-    let t = ''; try { t = sessionStorage.getItem('ta.oneclick') || ''; } catch (e) { t = ''; }
-    if (!t) return;
-    ocBusy = true; try { sessionStorage.removeItem('ta.oneclick'); } catch (e) { /* 그만 */ }
+    let t = ''; let l = ''; try { t = sessionStorage.getItem('ta.oneclick') || ''; l = sessionStorage.getItem('ta.oneclickList') || ''; } catch (e) { t = ''; l = ''; }
+    if (!t && !l) return;
+    ocBusy = true; try { sessionStorage.removeItem('ta.oneclick'); sessionStorage.removeItem('ta.oneclickList'); } catch (e) { /* 그만 */ }
     let T = null; try { T = await loadParser(); } catch (e) { T = null; }
     const bad = (err) => ({ key: `court-err-${Date.now()}`, file: '법원경매정보', src: 'court', status: 'error', rowStatus: '오류', err });
-    let row;
-    if (!T || !T.courtPageText) row = bad('읽기 도구를 불러오지 못했습니다 — 새로고침 뒤 다시 눌러 주세요.');
-    else if (!T.isCourtPageText(t)) row = bad('물건상세 화면 글이 아닙니다 — 물건상세조회를 연 뒤 다시 눌러 주세요.');
-    else { const x = T.parseAuctionPdfText(T.courtPageText(t), '법원경매정보'); row = fromParsed(T, x, '법원경매정보', 'court', '', `court-${x.caseNumber || Date.now()}`); }
-    mergeRows([row]); autoSave([row]); R.last = stamp();
-    R.banner = row.status === 'ready' ? `${stamp()} 원클릭 1건 등록 완료` : `${stamp()} 원클릭 등록 실패 · ${row.err}`;
+    const rows = [];
+    if (!T || !T.courtPageText || !T.parsedFromCase) rows.push(bad('읽기 도구를 불러오지 못했습니다 — 새로고침 뒤 다시 눌러 주세요.'));
+    else {
+      if (t) {
+        if (!T.isCourtPageText(t)) rows.push(bad('물건상세 화면 글이 아닙니다 — 물건상세조회를 연 뒤 다시 눌러 주세요.'));
+        else { const x = T.parseAuctionPdfText(T.courtPageText(t), '법원경매정보'); rows.push(fromParsed(T, x, '법원경매정보', 'court', '', `court-${x.caseNumber || Date.now()}`)); }
+      }
+      if (l) { let list = []; try { list = JSON.parse(l); } catch (e) { list = []; } if (!Array.isArray(list) || !list.length) rows.push(bad('목록을 읽지 못했습니다 — 다시 눌러 주세요.')); else list.forEach((cells, k) => rows.push(ocListRow(T, cells, k))); }
+    }
+    mergeRows(rows); autoSave(rows); R.last = stamp();
+    const okN = rows.filter((r) => r.status === 'ready').length; const errN = rows.length - okN;
+    R.banner = `${stamp()} 원클릭 ${okN}건 등록 완료${errN ? ` · 못 읽은 ${errN}건` : ''}`;
     ocBusy = false; render();
   };
   function renderRegister() {
