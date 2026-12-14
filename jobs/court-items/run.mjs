@@ -100,6 +100,26 @@ const main = async () => {
     }
     return { rows, all };
   };
+  /* 좌표 없는 물건 — 카카오 주소 검색(중계 서버 /api-kakao)으로 위경도. 지번 주소 먼저, 안 되면 도로명. 자동차 · 중기는 하지 않는다(주소가 차 사용본거지) */
+  const GEO = new Map(); let geoN = 0; let geoOk = 0;
+  const KAKAO = 'https://terry-auction-proxy.goldenboy-auction.workers.dev/api-kakao/v2/local/search/address.json?query=';
+  const geocode = async (q) => {
+    if (!q || q.length < 4) return null; if (GEO.has(q)) return GEO.get(q);
+    let hit = null;
+    if (!process.env.KAKAO_REST_API_KEY) return null;   // GitHub 비밀값 KAKAO_REST_API_KEY 가 있어야 한다(중계 서버는 키를 붙이지 않는다)
+    try { const r = await fetch(KAKAO + encodeURIComponent(q), { headers: { Authorization: `KakaoAK ${process.env.KAKAO_REST_API_KEY}` } }); const j = await r.json(); const d = (j.documents || [])[0]; if (d && Number(d.y) && Number(d.x)) hit = { lat: Math.round(Number(d.y) * 1e6) / 1e6, lng: Math.round(Number(d.x) * 1e6) / 1e6, geo: true }; } catch { /* 못 찾음 */ }
+    GEO.set(q, hit); return hit;
+  };
+  const fillLatLng = async (items) => {
+    for (const x of items) {
+      if (x.lat && x.lng) continue; if (/자동차|중기/.test(x.kind) || /^3/.test(String(x.usg || ''))) continue;
+      geoN += 1;
+      const jibun = [x.sido, x.sigu, /(동|가|리|읍|면)\d*$/.test(x.dong) ? x.dong : '', x.lot].filter(Boolean).join(' ');
+      const road = String(x.road || '').replace(/\s*\(.*$/, '').replace(/\s+\d+층.*$/, '').trim();
+      const hit = (await geocode(jibun)) || (await geocode(road));
+      if (hit) { Object.assign(x, hit); geoOk += 1; }
+    }
+  };
   for (const [ci, court] of list.entries()) {
     try {
       const live = await collect(SCREENS.live, court); await page.waitForTimeout(6000);
@@ -108,6 +128,7 @@ const main = async () => {
       // 검색용 — 진행 + 예정(같은 물건은 진행 쪽)
       const m = new Map(); for (const r of sched.rows) if (r.docid) m.set(r.docid, { ...slim(r), sched: true }); for (const r of live.rows) if (r.docid) m.set(r.docid, slim(r));
       const items = [...m.values()].sort((a, b) => a.date.localeCompare(b.date));
+      await fillLatLng(items);   // 법원 좌표가 없는 물건 — 주소로 위치 찾기(2026-12-15 사용자 '좌표 없는 물건도 지도에')
       await sbPut([{ id: court, payload: { court, at: new Date().toISOString(), n: items.length, live: live.rows.length, sched: sched.rows.length, rows: items } }]);
       // 매각결과 — 법원 · 달마다 한 문서에 쌓는다(같은 물건 · 같은 기일은 덮어씀)
       const byMonth = {};
@@ -142,6 +163,7 @@ const main = async () => {
     if (pruned) log(`매각결과 2년 넘은 달 ${pruned}개 문서 지움(${cutDay} 전)`);
   } catch (e) { log(`매각결과 2년 정리 실패 — ${String(e.message || e).slice(0, 120)}`); }
   const mins = Math.round((Date.now() - t0) / 6000) / 10;
+  if (geoN) log(`좌표 없는 물건 ${geoN.toLocaleString()}건 중 주소로 위치 찾음 ${geoOk.toLocaleString()}건${process.env.KAKAO_REST_API_KEY ? '' : ' — 카카오 키(KAKAO_REST_API_KEY) 비밀값 없음'}`);
   log(`끝 — ${Object.keys(counts).length}/${list.length}곳 · 검색 물건 ${total.toLocaleString()}건 · 결과 ${results.toLocaleString()}건 · ${mins}분${stopped ? ` · 멈춤: ${stopped}` : ''}`);
   const stamp = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace(/[-:T]/g, '');
   const payload = { ok: !stopped, job: 'courtItems', label: '법원 진행 물건', startedAt: t0, endedAt: Date.now(), err: stopped, lines, stat: { courts: counts, total, results } };
