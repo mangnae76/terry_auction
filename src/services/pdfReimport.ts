@@ -33,7 +33,7 @@ export const isFailedRead = (a: Pick<AuctionDetail, 'address' | 'importMeta'>): 
 };
 
 export const mergeReimport = (old: AuctionDetail, full: AuctionDetail): AuctionDetail => {
-  // 지난번 읽기가 실패했으면(옥션원 양식을 못 읽던 때 등) 새 PDF 값이 앞선다 — 사용자가 적은 칸(메모 · 사진 · 입찰가 등)은
+  // 지난번 읽기가 실패했으면(양식을 못 읽던 때 등) 새 PDF 값이 앞선다 — 사용자가 적은 칸(메모 · 사진 · 입찰가 등)은
   // 새 PDF 에 없으니 그대로 남는다. 아니면 빈칸만 채운다
   const failed = isFailedRead(old) && !isFailedRead(full);
   const next = (failed

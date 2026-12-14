@@ -47,7 +47,7 @@ export const TYPES: Record<string, string[] | null> = {
   '전체': null, '연립다세대': ['연립', '다세대', '빌라'], '아파트': ['아파트'], '오피스텔': ['오피스텔'],
   '단독·다가구': ['단독', '다가구'], '상가·근린': ['근린', '상가', '점포'],
 }
-export const SITES: Record<string, string> = { '옥션원': 'https://www.auction1.co.kr', '탱크옥션': 'https://www.tankauction.com' }
+export const SITES: Record<string, string> = { '탱크옥션': 'https://www.tankauction.com' }
 export const PERIODS: Record<string, number> = { '6개월': 6, '12개월': 12, '24개월': 24, '36개월': 36, '전체': 0 }
 export const BLANK = '(빈 셀)'
 

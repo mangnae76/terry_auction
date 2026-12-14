@@ -1,4 +1,4 @@
-// 집 PC 수집 도우미(관리자만) — 웹 시장분석 › 경매사례에서 명령을 보내고, 집 PC agent.py 가 옥션원 · 탱크옥션을 모은다.
+// 집 PC 수집 도우미(관리자만) — 웹 시장분석 › 경매사례에서 명령을 보내고, 집 PC agent.py 가 탱크옥션을 모은다.
 // auction-web(src/services/data.ts)과 같은 문서 모양을 쓴다 — 도우미 쪽 코드를 고치지 않고 그대로 붙이려고.
 //   users/{uid}/agent/control        웹 → 도우미 {cmd:{id,name,args,at}, stop:{id,at}, webSeenAt}
 //   users/{uid}/agent/status         도우미 → 웹 {at, ready, busy, enriching, prog, message, …}
@@ -18,7 +18,7 @@ import { backendOf } from './dataBackend';
 import { getSupabase } from './supabase';
 
 export type AgentCmdName = 'open' | 'screen' | 'auto' | 'enrich' | 'queue' | 'daylist' | 'hits' | 'restart' | 'pause' | 'resume' | 'spec' | 'schednow' | 'daynow' | 'dailynow' | 'resultnow';   // spec — 법원 매각물건명세서 받기(2026-12-04 다시, services/specAuto)
-export type AgentCmdArgs = { site?: '옥션원' | '탱크옥션'; months?: 0 | 6 | 12 | 24 | 36; src?: 'near' | 'same'; fresh?: boolean; from?: string; to?: string; court?: string; dong?: string; cases?: string[] };
+export type AgentCmdArgs = { site?: '탱크옥션'; months?: 0 | 6 | 12 | 24 | 36; src?: 'near' | 'same'; fresh?: boolean; from?: string; to?: string; court?: string; dong?: string; cases?: string[] };
 export type AgentStatus = {
   at?: { toMillis(): number } | null;
   version?: string;

@@ -4,7 +4,6 @@ import type { AuctionHistoryRow, NearBidRow, RealTradeRow } from '../types/aucti
 import { formatNumber, parseKoreanPriceText } from '../utils/numberFormat';
 import { pickCurrentRound } from '../utils/auctionSchedule';
 import { apiPath } from './apiBase';
-import { applyAuction1, isAuction1Pdf } from './pdfAuction1';
 import { applyCourtSite, isCourtSitePdf } from './pdfCourtSite';
 import { COURT_DEPT, COURT_HEAD, courtFullName, courtInText, courtZone } from './courtName';
 
@@ -1240,7 +1239,7 @@ const parseBuildingHeader = (text: string) => {
   };
 };
 
-/** PDF 글 → 물건 칸. 옥션원 · 법원경매정보 인쇄본이면 그 양식 자리에서 한 번 더 읽어 고친다(pdfAuction1 · pdfCourtSite) */
+/** PDF 글 → 물건 칸. 법원경매정보 인쇄본이면 그 양식 자리에서 한 번 더 읽어 고친다(pdfCourtSite) */
 export const parseAuctionPdfText = (
   text: string,
   sourceName: string,
@@ -1249,7 +1248,6 @@ export const parseAuctionPdfText = (
   sourceFileId?: string,
 ): ParsedPdfAuction => {
   const base = parseAuctionPdfTextBase(text, sourceName, sourceUrl, sourceFolderUrl, sourceFileId);
-  if (isAuction1Pdf(text)) return applyAuction1(text, base);
   if (isCourtSitePdf(text)) return applyCourtSite(text, base);   // 법원경매정보 물건상세검색 인쇄본
   return base;
 };
