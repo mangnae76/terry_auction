@@ -135,10 +135,17 @@ const loadDb = async () => {
     const empty = (key: string): DbRow => ({ key, kind: '', addr: '', area: null, appr: 0, min: 0, sold: 0, second: 0, bids: 0, status: '', date: '', views: {}, from: '' });
     const label = (prev: string, add: string) => (prev ? (prev.split(' · ').includes(add) ? prev : `${prev} · ${add}`) : add);
     const pickN = (a: number | undefined, b: number) => (a && a > 0 ? a : b);
-    const look = (key: string) => m.get(key) ?? m.get(key.replace(/\(1\)$/, '')) ?? m.get(`${key}(1)`);
-    const putCourt = (r: DayListRow & { date?: string }) => { m.set(r.key, { ...empty(r.key), kind: r.kind || '', addr: r.addr || '', area: r.area ?? null, appr: r.appr || 0, min: r.min || 0, sold: r.sold || 0, status: r.status || '', date: String(r.date ?? ''), from: '법원' }); };
-    const put = (r: DayListRow, csv: boolean) => {
-      const o = look(r.key); const key = o ? o.key : r.key;
+    /* 법원마다 따로 — 다른 법원의 같은 사건번호(예: 2026-4612 서울남부 · 의정부고양)가 한 줄로 섞이지 않게(2026-12-15). 법원 모르는 CSV 줄만 번호로 찾는다 */
+    const at = (court: string, key: string) => m.get(`${court}|${key}`);
+    const look = (court: string, key: string) => {
+      const alt = [key, key.replace(/\(1\)$/, ''), `${key}(1)`];
+      if (court) { for (const k of alt) { const o = at(court, k); if (o) return { mk: `${court}|${o.key}`, o }; } return null; }
+      for (const [mk, o] of m) if (alt.includes(o.key)) return { mk, o };
+      return null;
+    };
+    const putCourt = (court: string, r: DayListRow & { date?: string }) => { m.set(`${court}|${r.key}`, { ...empty(r.key), kind: r.kind || '', addr: r.addr || '', area: r.area ?? null, appr: r.appr || 0, min: r.min || 0, sold: r.sold || 0, status: r.status || '', date: String(r.date ?? ''), from: '법원' }); };
+    const put = (court: string, r: DayListRow, csv: boolean) => {
+      const hit = look(court, r.key); const o = hit?.o; const key = hit ? hit.mk : `${court}|${r.key}`;
       const base: DbRow = o ?? empty(r.key);
       const from = label(base.from, csv ? 'CSV' : 'MyAgent');
       if (o && o.from.startsWith('법원')) {   /* 법원 줄 — 탱크 값은 법원에 없는 칸만 */
@@ -148,9 +155,9 @@ const loadDb = async () => {
       m.set(key, { ...base, kind: base.kind || r.kind || '', addr: base.addr || r.addr || '', area: base.area ?? r.area ?? null, appr: pickN(r.appr, base.appr), min: csv && base.min ? base.min : pickN(r.min, base.min),
         sold: pickN(r.sold, base.sold), second: pickN(r.second, base.second), bids: pickN(r.bids, base.bids), status: base.status || r.status || '', date: base.date || String((r as { date?: string }).date ?? ''), views: { ...base.views, ...(r.views ?? {}) }, from });
     };
-    cdocs.forEach((d) => d.rows.forEach((r) => putCourt(r)));
-    docs.filter((d) => d.by === 'agent').forEach((d) => d.rows.forEach((r) => put(r, false)));
-    docs.filter((d) => d.by !== 'agent').forEach((d) => d.rows.forEach((r) => put(r, true)));
+    cdocs.forEach((d) => d.rows.forEach((r) => putCourt(d.court, r)));
+    docs.filter((d) => d.by === 'agent').forEach((d) => d.rows.forEach((r) => put(d.court || '', r, false)));
+    docs.filter((d) => d.by !== 'agent').forEach((d) => d.rows.forEach((r) => put('', r, true)));
     dbRows.value = await withJibun([...m.values()]);
     /* 계마다 — 법원 계가 먼저, 법원에 없는 계만 마이 기일목록으로 */
     const groups = new Map<string, { court: string; dept: string; rows: DayListRow[] }>();
