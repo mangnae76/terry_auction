@@ -127,7 +127,7 @@ try { const K = 'region-resolver-cache-v3'; const raw = localStorage.getItem(K);
     --on-line: #7d93f5; --on-bg: rgba(107, 133, 240, 0.22); --on-text: #b5c3ff;
     --hot-bg: rgba(239, 107, 107, 0.18); --hot-text: #ff9a9a;
     --closed-bg: #232d42;
-    --price-bg: #1d2638; --mine-bg: rgba(43, 109, 243, 0.16); --mine-text: #8fb0ff;
+    --price-bg: #1d2638; --card-price-bg: #1d2638; --mine-bg: rgba(43, 109, 243, 0.16); --mine-text: #8fb0ff;
     --star-empty: #5b6579; --past-text: #4f5a70; --past-line: #3a4458;
     --sort-bg: rgba(21, 128, 61, 0.16); --sort-line: rgba(21, 128, 61, 0.4); --sort-text: #6fd6a1;
     --danger: #ff7a7a; --danger-line: rgba(255, 122, 122, 0.4);
@@ -153,7 +153,7 @@ try { const K = 'region-resolver-cache-v3'; const raw = localStorage.getItem(K);
   --on-line: #7d93f5; --on-bg: rgba(107, 133, 240, 0.22); --on-text: #b5c3ff;
   --hot-bg: rgba(239, 107, 107, 0.18); --hot-text: #ff9a9a;
   --closed-bg: #232d42;
-  --price-bg: #1d2638; --mine-bg: rgba(43, 109, 243, 0.16); --mine-text: #8fb0ff;
+  --price-bg: #1d2638; --card-price-bg: #1d2638; --mine-bg: rgba(43, 109, 243, 0.16); --mine-text: #8fb0ff;
   --star-empty: #5b6579; --past-text: #4f5a70; --past-line: #3a4458;
   --sort-bg: rgba(21, 128, 61, 0.16); --sort-line: rgba(21, 128, 61, 0.4); --sort-text: #6fd6a1;
   --danger: #ff7a7a; --danger-line: rgba(255, 122, 122, 0.4);
@@ -2044,6 +2044,10 @@ html.embed-on { --gnb-h: 0px; } html.embed-on :is(.gnb, .g-mega, #gMega, .h1-doc
 .l1x-l .card.l1c .c-addr > .stg-mark { order: 4; margin-left: auto; }
 :is(.l1x-l .card.l1c .c-addr, #itemHead, .pw-webhead .item-head) .stg-mark:hover { background: #e3e8f0; } .stg-mark .stg-caret { font-style: normal; font-size: 9px; color: #6b7280; margin-left: 1px; }
 .stg-mark.desk, .stg-mark.bid { color: #6b7280; }
+/* 단계 칩 색 — 앱 선정물건 카드와 같게(2026-12-14 사용자 '임장예정은 앱처럼 박스 파란색'): 임장예정 연파랑 · 파랑, 임장완료 · 낙찰 연초록 · 초록 */
+:is(.l1x-l .card.l1c .c-addr, #itemHead, .pw-webhead .item-head) .stg-mark.plan { background: #eef4ff; color: #2b6df3; } :is(.l1x-l .card.l1c .c-addr, #itemHead, .pw-webhead .item-head) .stg-mark.plan:hover { background: #e0ebff; }
+:is(.l1x-l .card.l1c .c-addr, #itemHead, .pw-webhead .item-head) .stg-mark:is(.done, .won) { background: #e7f6ee; color: #16a34a; } :is(.l1x-l .card.l1c .c-addr, #itemHead, .pw-webhead .item-head) .stg-mark:is(.done, .won):hover { background: #d8f0e3; }
+.stg-mark:is(.plan, .done, .won) .stg-caret { color: currentColor; opacity: .7; }
 .stg-menu { position: fixed; z-index: 90; min-width: 150px; padding: 6px; border: 1px solid #e3e8f0; border-radius: 10px; background: #fff; box-shadow: 0 10px 24px rgba(15, 23, 42, .16); display: grid; gap: 2px; font-size: 13px; }
 .stg-menu .opt { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: none; font: inherit; color: #111827; text-align: left; cursor: pointer; } .stg-menu .opt:hover { background: #f3f6fb; } .stg-menu .opt.on { font-weight: 700; }
 .stg-menu .opt i { width: 6px; height: 6px; border-radius: 50%; background: #9ca3af; } .stg-menu .opt.plan i { background: #2b6df3; } .stg-menu .opt.done i { background: #15803d; } .stg-menu .opt.won i { background: #f07900; } .stg-menu .opt b { margin-left: auto; color: #2b6df3; }
@@ -5835,12 +5839,12 @@ img.eb-cv { aspect-ratio: auto; height: auto; max-height: 260px; object-fit: con
 .c-addr mark { background: rgba(250, 204, 21, 0.45); color: inherit; border-radius: 2px; }
 .type-mark { display: inline-flex; align-items: center; justify-content: center; height: 22px; padding: 0 8px; border-radius: 11px; background: var(--blue); color: #fff; font-size: 14px; font-weight: 700; line-height: 1; letter-spacing: -0.2px; margin-right: 8px; vertical-align: 2px; white-space: nowrap; }
 .prices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
-.price { position: relative; display: flex; align-items: baseline; gap: 6px; min-width: 0; padding: 9px 8px 8px; border-radius: 8px; background: var(--price-bg); border: 1px solid transparent; transition: border-color .15s; }
+.price { position: relative; display: flex; align-items: baseline; gap: 6px; min-width: 0; padding: 9px 8px 8px; border-radius: 8px; background: var(--card-price-bg, #f3f5f8); border: 1px solid transparent; transition: border-color .15s; }
 .price:hover { border-color: var(--line); }
 .price small { font-size: 13px; color: var(--muted); flex: 0 0 auto; }
 .price strong { flex: 1 1 auto; min-width: 0; text-align: right; font-size: 16px; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.3px; }
 .price strong em { font-style: normal; font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 1px; }
-.price.mine { background: var(--mine-bg); }
+.price.mine { background: var(--card-price-bg, #f3f5f8); }   /* 카드 감정가 · 최저가 · 입찰가 같은 회색 — 앱(#f0f2f6)보다 조금 흐리게, 입찰가 파랑 바탕 뺌(2026-12-14 사용자) */
 .price.mine:hover { border-color: #c9d8ff; }
 .price.mine strong { color: var(--mine-text); }
 .price.mine strong.none { color: var(--faint); font-size: 14px; font-weight: 600; }
