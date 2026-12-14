@@ -13,7 +13,8 @@ export const handleCourtDetail = async (request: Request, env: Env, cors: Record
   const u = new URL(request.url);
   const cd = u.searchParams.get('cd') ?? ''; const cs = u.searchParams.get('cs') ?? ''; const seq = Number(u.searchParams.get('seq') ?? '1');
   if (!/^B\d{6}$/.test(cd) || !/^\d{14}$/.test(cs) || !(seq >= 1 && seq <= 999)) return json({ error: '사건 값이 맞지 않습니다' }, 400);
-  const key = `court-detail3:${cd}:${cs}:${seq}`;   // 3 — 사진을 건물 전체 · 현관문 · 개황도로 바꿨다
+  const all = u.searchParams.get('pics') === 'all';   // 매물목록 상세 — 사진 전부(보기만, 저장 안 함)
+  const key = `court-detail3:${cd}:${cs}:${seq}${all ? ':all' : ''}`;   // 3 — 사진을 건물 전체 · 현관문 · 개황도로 바꿨다
   const hit = env.TRADE_CACHE ? await env.TRADE_CACHE.get(key) : null;
   if (hit) return json(hit, 200, { 'X-Cache': 'HIT' });
 
@@ -37,10 +38,11 @@ export const handleCourtDetail = async (request: Request, env: Env, cors: Record
     dxdy: arr(d.gdsDspslDxdyLst).map((x) => pick(x as Record<string, unknown>, ['dxdyYmd', 'dxdyHm', 'auctnDxdyKndCd', 'auctnDxdyRsltCd', 'tsLwsDspslPrc', 'dspslAmt'])),
     land: arr(d.rgltLandLstAll).map((l) => arr(l).map((x) => pick(x as Record<string, unknown>, ['landArDts', 'rgltRateDnmnVal', 'rgltRateNmrtVal']))),
     bld: arr(d.bldSdtrDtlLstAll).map((l) => arr(l).map((x) => pick(x as Record<string, unknown>, ['rletDvsDts', 'bldSdtrDtlDts']))),
-    aee: arr(d.aeeWevlMnpntLst).map((x) => ({ text: (x as Record<string, unknown>).aeeWevlMnpntCtt })),
+    aee: arr(d.aeeWevlMnpntLst).map((x) => ({ text: (x as Record<string, unknown>).aeeWevlMnpntCtt, cd: (x as Record<string, unknown>).aeeWevlMnpntItmCd })),
+    remark: (d.dspslGdsDxdyInfo as Record<string, unknown> | undefined)?.dspslGdsRmk ?? null,
     // 사진 3장(2026-12-14 사용자) — 전경도(000241, 현황조사 사진)는 첫 장이 건물 전체 · 마지막 장이 호실 현관문(인천 505888 · 평택 3825 · 천호 57705 모두 같음).
     // ① 건물 전체 = 전경도 첫 장(없으면 감정평가 사진 000245 첫 장) ② 현관문 = 전경도 마지막 장(2장 이상일 때) ③ 개황도(000247, 호실 평면 → 평면도 칸)
-    pics: (() => {
+    pics: all ? (arr(d.csPicLst) as Array<Record<string, unknown>>).filter((x) => x.picFile).map((x) => ({ kind: ({ '000241': 'whole', '000244': 'map', '000245': 'appr', '000247': 'plan' } as Record<string, string>)[String(x.cortAuctnPicDvsCd)] ?? 'etc', file: x.picFile })) : (() => {
       const ps = (arr(d.csPicLst) as Array<Record<string, unknown>>).filter((x) => x.picFile);
       const of = (c: string) => ps.filter((x) => x.cortAuctnPicDvsCd === c);
       const front = of('000241'); const plan = of('000247');

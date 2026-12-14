@@ -14,7 +14,8 @@ export type CourtDetail = {
   dxdy?: Array<{ dxdyYmd?: string; dxdyHm?: string; auctnDxdyKndCd?: string; auctnDxdyRsltCd?: string | null; tsLwsDspslPrc?: number; dspslAmt?: number | null }>;
   land?: Array<Array<{ landArDts?: string; rgltRateDnmnVal?: string; rgltRateNmrtVal?: string }>>;
   bld?: Array<Array<{ rletDvsDts?: string; bldSdtrDtlDts?: string }>>;
-  aee?: Array<{ text?: string }>;
+  aee?: Array<{ text?: string; cd?: string }>;
+  remark?: string | null;
   pics?: Array<{ kind?: string; file?: string }>;
 };
 
@@ -25,10 +26,10 @@ const unEsc = (s?: string | null) => String(s ?? '').replace(/&amp;/g, '&').repl
 const RESULT: Record<string, string> = { '001': '매각', '002': '유찰', '003': '변경', '004': '취하', '005': '기각', '006': '정지', '007': '연기', '008': '취소' };
 
 /** 법원 물건 고유번호(docid = 법원코드 7 + 사건 14 + …) · 물건번호 → 중계 서버에서 상세 1건 */
-export const fetchCourtDetail = async (docid: string, itemNo: number): Promise<CourtDetail | null> => {
+export const fetchCourtDetail = async (docid: string, itemNo: number, allPics = false): Promise<CourtDetail | null> => {
   const cd = String(docid ?? '').slice(0, 7); const cs = String(docid ?? '').slice(7, 21);
   if (!/^B\d{6}$/.test(cd) || !/^\d{14}$/.test(cs)) return null;
-  const r = await fetch(apiPath(`/api-court-detail?cd=${cd}&cs=${cs}&seq=${Math.max(1, Number(itemNo) || 1)}`));
+  const r = await fetch(apiPath(`/api-court-detail?cd=${cd}&cs=${cs}&seq=${Math.max(1, Number(itemNo) || 1)}${allPics ? '&pics=all' : ''}`));   // allPics — 매물목록 상세(사진 전부 보기만)
   if (!r.ok) throw new Error(`대법원 상세를 읽지 못했습니다(${r.status})`);
   return (await r.json()) as CourtDetail;
 };
