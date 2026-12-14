@@ -4956,6 +4956,30 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .rgx-head > .rg-clear-btn, .rgx-head > .rg-sub + .rg-chev { margin-left: auto; } .rgx-head > .rg-clear-btn + .rg-chev { margin-left: 0; }
 .rgx-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
 .rgx-flt { display: inline-flex; gap: 4px; }
+/* 매물목록 — 왼쪽 판 400 · 오른쪽 지도(머리띠 아래 화면 끝까지) */
+#lsView { position: fixed; left: 0; right: 0; bottom: 0; top: calc(var(--stick-top, 0px) + var(--gnb-h, 57px)); display: grid; grid-template-columns: 400px minmax(0, 1fr); z-index: 5; background: var(--bg); }
+#lsView[hidden] { display: none; }
+.ls-side { overflow: auto; padding: 18px; border-right: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; gap: 10px; }
+.ls-head { display: flex; align-items: baseline; gap: 10px; } .ls-head h1 { margin: 0; font-size: 20px; font-weight: 800; } .ls-cnt { font-size: 13px; color: var(--muted); } .ls-cnt b { color: var(--text); }
+.ls-flt { flex-wrap: wrap; }
+.ls-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ls-card { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; display: grid; gap: 4px; } .ls-card:hover { background: #f6f8fa; } .ls-card.on { border-color: #2b6df3; box-shadow: 0 0 0 1px #2b6df3 inset; }
+.ls-card .r1 { display: flex; align-items: center; gap: 6px; font-size: 12px; } .ls-card .ls-d { margin-left: auto; color: var(--muted); } .ls-card .ls-d em { font-style: normal; color: #e5484d; font-weight: 700; }
+.ls-k { font-style: normal; height: 20px; padding: 0 6px; border-radius: 4px; background: #4b5563; color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; }
+.ls-st { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 12px; font-weight: 700; } .ls-st.st-진행 { background: #eef4ff; color: #2b6df3; } .ls-st.st-예정 { background: #f4f6f9; color: #52525b; }
+.ls-ad { margin: 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ls-card .r3 { display: flex; align-items: baseline; gap: 6px; } .ls-card .r3 span { font-size: 12px; color: var(--muted); } .ls-card .r3 b { font-size: 18px; font-weight: 800; color: #2b6df3; } .ls-card .r3 i { font-style: normal; font-size: 12px; color: var(--muted); }
+.ls-card .r4 { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.ls-empty { margin: 24px 0; text-align: center; color: var(--muted); font-size: 13px; } .ls-more { align-self: center; }
+.ls-map { position: relative; min-width: 0; } .ls-map-in { position: absolute; inset: 0; }
+.ls-map-tools { position: absolute; right: 12px; top: 60px; z-index: 10; }
+.mv-pin.ls-gw { transform: translate(-50%, -50%); cursor: pointer; } .ls-g { display: grid; gap: 1px; padding: 5px 9px; border: 1px solid #c9d2e3; border-radius: 6px; background: #fff; box-shadow: 0 1px 4px rgba(15,23,42,.18); white-space: nowrap; font-size: 12px; text-align: left; }
+.ls-g b { font-size: 13px; font-weight: 800; color: #18181b; } .ls-g span { color: #71717a; } .ls-g span i { font-style: normal; font-weight: 800; color: #2b6df3; }
+.mv-pin.ls-iw { transform: translate(-50%, -100%); cursor: pointer; } .ls-i { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px 3px 4px; border-radius: 6px; background: #213366; color: #fff; font-size: 12px; white-space: nowrap; box-shadow: 0 1px 4px rgba(15,23,42,.3); }
+.ls-i.sch { background: #5b6477; } .ls-i.on { background: #2b6df3; } .ls-i .k { font-style: normal; padding: 0 4px; border-radius: 3px; background: rgba(255,255,255,.2); font-size: 11px; } .ls-i b { font-weight: 800; }
+.gnb .g-lsmenu { position: absolute; color: #fff; font-size: 16px; font-weight: 600; text-decoration: none; white-space: nowrap; } .gnb .g-lsmenu:hover { color: #ffd58a; }
+body.ls-on .gnb .g-lsmenu { color: #ffb44d; }
+@media (max-width: 1279px) { .gnb .g-lsmenu { position: static; } }
 .gnb .g-search { position: absolute; display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto; width: 262px; height: 34px; padding: 0 14px 0 4px; border: 1px solid rgba(255,255,255,.28); border-radius: 17px; background: rgba(255,255,255,.08); box-sizing: border-box; }
 .gnb .g-search:focus-within { border-color: rgba(255,255,255,.7); background: rgba(255,255,255,.14); }
 .gnb .g-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: #fff; font: 13px/1 inherit; }
@@ -6688,6 +6712,7 @@ span.cal-day.has { cursor: help; }
         <button type="submit" aria-label="찾기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
         <input id="gSearchQ" type="search" placeholder="단지 · 주소 · 물건번호 검색" aria-label="단지 · 주소 · 물건번호로 물건 찾기">
       </form>
+      <a class="g-lsmenu" href="#/listings" data-act="go-listings" id="navListings">매물목록</a>   <!-- 물건 찾기 칸 오른쪽(2026-12-14 사용자) -->
       <!-- 메뉴 두 묶음(2026-11-03) — 경매 진행(물건등록 ~ 자금관리)은 '›'로 잇고, 세로선 뒤 도구 · 콘텐츠는 아이콘 + 옅은 글. 표시는 placeNavMarks 가 메뉴 사이 한가운데에 놓는다 -->
       <span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-div" aria-hidden="true"></span>
       <a class="g-menu tool mk-x" href="#/market/dong" data-act="go-market" data-name="거래분석" data-k="dong" id="navMkDong"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-5 4 3 5-7"/></svg>거래분석</a>
@@ -6840,6 +6865,8 @@ span.cal-day.has { cursor: help; }
     <div class="wrap content item-content" id="itemContent"></div>
   </div>
   <!-- 임장경로 — 앱 FieldTripPlannerPage 를 그대로 띄운다 -->
+  <!-- 매물목록(2026-12-14 사용자) — 법원 진행 · 예정 물건(수도권)을 지도에. 멀리서는 시군구 · 동 박스 '경매 N건', 가까이서는 물건 박스. 왼쪽 판은 지도 영역 물건 카드 -->
+  <div id="lsView" hidden><aside class="ls-side" id="lsSide"></aside><div class="ls-map"><div class="ls-map-in" id="lsMapIn"></div><div class="sx-map-tools ls-map-tools"></div></div></div>
   <div id="tripView" hidden>
     
     <div class="wrap crumb-slot" id="crumbSlotTrip"></div>
@@ -7089,7 +7116,7 @@ span.cal-day.has { cursor: help; }
   const APP_PAGE_NAMES = { postwin: '낙찰이후', finance: '자금관리', more: '마이페이지', community: '공지', board: '게시판', tools: '경매도구' }; /* 앱 '더보기' 화면 — 웹 이름은 마이페이지. 커뮤니티는 메뉴에서 빼고 '공지'로 부른다 */
   /* 공지 · 게시판 — 위 하위 탭 줄 대신 본문 맨 위 박스 탭 */
   const BOXTAB_PAGES = ['community', 'board'];
-  const PLAIN_ROUTES = ['register', 'trip', 'store', 'mobile'];
+  const PLAIN_ROUTES = ['register', 'trip', 'store', 'mobile', 'listings'];   /* listings = 매물목록(2026-12-14) */
   /** 주소 → { route, itemId, itemTab, sub } */
   const readHash = (h = location.hash) => {
     const m = h.match(/^#\/([\w-]+)(?:\/([\w-]+))?(?:\/([\w-]+))?/) || [];
@@ -8449,7 +8476,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         R.ci = r ? { st: 'ok', rows: [...live.sort((a, b) => a.date.localeCompare(b.date) || a.case.localeCompare(b.case) || a.pn - b.pn), ...done.sort((a, b) => b.date.localeCompare(a.date))], at: r.at, courts: r.courts } : { st: 'err', rows: [], err: '로그인해야 볼 수 있습니다.' };
         if (R.ciPending) { R.ciPending = false; ciPlaceSearch(); }
       } catch (e) { console.warn('[검색] 법원 물건 읽기 실패', e); R.ci = { st: 'err', rows: [], err: '물건을 불러오지 못했습니다.' }; }
-      if (S.route === 'register') renderRegister();
+      if (S.route === 'register') renderRegister(); else if (S.route === 'listings') { if (LS.mv) lsDraw(); else lsSidePaint(); }
     })();
   };
   const CI_STS = [['', '전체'], ['진행', '진행'], ['예정', '예정'], ['낙찰', '낙찰'], ['유찰', '유찰']];
@@ -8555,6 +8582,75 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       toast(`${ciCaseNo(x)} 관심물건에 추가했습니다${det ? ` · 대법원 상세${nPh ? ` · 사진 ${nPh}장` : ''}` : ' · 대법원 상세는 못 읽음'}`);
     } finally { R.ciBusy.delete(x.id); renderRegister(); }
   };
+  /* ===== 매물목록(2026-12-14 사용자 '검색칸 오른쪽에 매물목록 · 지도 보기 · 등록된 경매 물건 전부') =====
+     자료는 물건등록 › 검색과 같은 것(R.ci — 법원 진행 · 예정, GitHub 매일 아침). 위치(lat · lng)가 있는 물건만.
+     지도 — 카카오 단계(level) 9 이상 시군구 박스 · 6~8 동 박스('경매 N건') · 5 이하 화면 안 물건 박스(종류 · 최저가). 박스는 한 판(cardLayer) */
+  const LS = { mv: null, mvP: null, layer: null, st: '', kind: '', n: 50, view: [], pick: '' };
+  const lsRows = () => ((R.ci && R.ci.rows) || []).filter((x) => (x.st === '진행' || x.st === '예정') && x.lat && x.lng && (!LS.st || x.st === LS.st) && (!LS.kind || ciKindOf(x.kind) === LS.kind));
+  const lsWon = (n) => (n >= 1e8 ? `${(n / 1e8).toFixed(n >= 1e9 ? 1 : 2).replace(/\.?0+$/, '')}억` : n >= 1e4 ? `${Math.round(n / 1e4).toLocaleString('ko-KR')}만` : won(n));
+  function renderListings() {
+    ciLoad();
+    const T = CLOUD.T;
+    if (!LS.mv && !LS.mvP && T && T.createMapView) {
+      const host = $('lsMapIn');
+      LS.mvP = T.createMapView(host, { zoomControl: 'topright', kakaoTools: true, leaflet: { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.25 } })
+        .then((mv) => { LS.mv = mv; LS.mvP = null; LS.layer = mv.cardLayer(30); LS.layer.onClick(lsBoxClick);
+          if (mv.native && T.mountKakaoTools) { try { T.mountKakaoTools(document.querySelector('.ls-map-tools'), mv.native.k, mv.native.map, null, () => {}); } catch (e) { /* 도구 없이 */ } }
+          if (mv.native) { try { mv.native.map.setCenter(new mv.native.k.LatLng(37.5, 126.95)); mv.native.map.setLevel(10); mv.native.k.event.addListener(mv.native.map, 'idle', () => lsDraw()); } catch (e) { /* 그만 */ } }
+          lsDraw(); })
+        .catch(() => { LS.mvP = null; });
+    }
+    if (LS.mv) { LS.mv.relayout(); lsDraw(); } else lsSidePaint();
+  }
+  function lsDraw() {
+    const mv = LS.mv; const rows = lsRows();
+    if (!mv || !mv.native || !LS.layer) { LS.view = rows; lsSidePaint(); return; }
+    const map = mv.native.map; const k = mv.native.k; const lv = map.getLevel(); const b = map.getBounds();
+    const inView = rows.filter((x) => b.contain(new k.LatLng(x.lat, x.lng)));
+    LS.view = inView;
+    let cards = [];
+    if (lv >= 6) {   /* 지역 박스 — 9 이상 시군구, 6~8 동 */
+      const byGu = lv >= 9; const G = new Map();
+      for (const x of rows) { const key = byGu ? `${x.sido}|${x.sigu}` : `${x.sido}|${x.sigu}|${x.dong}`; const g = G.get(key) || { name: byGu ? x.sigu : x.dong, n: 0, la: 0, ln: 0 }; g.n += 1; g.la += x.lat; g.ln += x.lng; G.set(key, g); }
+      cards = [...G.entries()].map(([key, g]) => ({ key: `g:${key}`, at: { lat: g.la / g.n, lng: g.ln / g.n }, z: g.n, cls: 'ls-gw', html: `<div class="ls-g"><b>${esc(g.name)}</b><span>경매 <i class="num">${g.n.toLocaleString('ko-KR')}</i></span></div>` }))
+        .filter((c) => b.contain(new k.LatLng(c.at.lat, c.at.lng)));
+    } else {   /* 물건 박스 — 화면 안 것만 */
+      cards = inView.slice(0, 600).map((x) => ({ key: `i:${x.id}`, at: { lat: x.lat, lng: x.lng }, z: x.id === LS.pick ? 999 : 1, cls: 'ls-iw', html: `<div class="ls-i${x.id === LS.pick ? ' on' : ''}${x.st === '예정' ? ' sch' : ''}"><i class="k">${esc(ciKindShort(x.kind))}</i><b class="num">${lsWon(x.min)}</b></div>` }));
+    }
+    LS.layer.set(cards);
+    lsSidePaint();
+  }
+  function lsBoxClick(key) {
+    const mv = LS.mv; if (!mv || !mv.native) return; const map = mv.native.map; const k = mv.native.k;
+    if (key.startsWith('g:')) {   /* 지역 박스 — 그 지역으로 한 단계 더 가까이 */
+      const parts = key.slice(2).split('|'); const rows = lsRows().filter((x) => x.sido === parts[0] && x.sigu === parts[1] && (parts.length < 3 || x.dong === parts[2]));
+      if (!rows.length) return; const c = { lat: rows.reduce((a, x) => a + x.lat, 0) / rows.length, lng: rows.reduce((a, x) => a + x.lng, 0) / rows.length };
+      map.setLevel(parts.length < 3 ? 7 : 5, { anchor: new k.LatLng(c.lat, c.lng) }); map.setCenter(new k.LatLng(c.lat, c.lng)); return;
+    }
+    lsPick(key.slice(2));
+  }
+  function lsPick(id) {
+    LS.pick = id; const x = lsRows().find((r) => r.id === id);
+    if (x && LS.mv && LS.mv.native && !LS.view.some((r) => r.id === id)) { LS.mv.native.map.setCenter(new LS.mv.native.k.LatLng(x.lat, x.lng)); }
+    lsDraw();
+    const el = document.querySelector(`#lsSide [data-v="${CSS.escape(id)}"]`); if (el) el.scrollIntoView({ block: 'nearest' });
+  }
+  function lsSidePaint() {
+    const side = $('lsSide'); if (!side) return;
+    const ci = R.ci || {}; const all = lsRows(); const view = (LS.view || []).slice().sort((a, b) => (a.id === LS.pick ? -1 : b.id === LS.pick ? 1 : 0) || a.date.localeCompare(b.date));
+    const chips = (list, cur, act) => list.map(([k, t]) => `<button type="button" class="${(cur || '') === k ? 'on' : ''}" data-act="${act}" data-v="${k}">${t}</button>`).join('');
+    const today = TODAY_YMD;
+    const card = (x) => { const d = x.date ? Math.round((new Date(`${x.date}T00:00:00`) - new Date(`${today}T00:00:00`)) / 864e5) : null; const rate = x.appr > 0 ? Math.round((x.min / x.appr) * 100) : 0; const has = !!existingOf(ciCaseNo(x));
+      return `<li class="ls-card${x.id === LS.pick ? ' on' : ''}" data-act="ls-pick" data-v="${esc(x.id)}"><div class="r1"><i class="ls-k">${esc(ciKindShort(x.kind))}</i><span class="ls-st st-${esc(x.st)}">${esc(x.st)}</span><span class="ls-d num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : ''}${d != null && d >= 0 ? ` <em>D-${d}</em>` : ''}</span></div>
+        <p class="ls-ad" data-tip="${esc(LDT(ciAddr(x)))}" data-tip-trunc>${esc(LDT([x.sigu, x.dong, x.lot, x.bld, x.unit].filter(Boolean).join(' ')))}</p>
+        <div class="r3"><span>최저가</span><b class="num">${won(x.min)}</b><i class="num">${rate ? `${rate}%` : ''}</i></div>
+        <div class="r4"><span class="num">감정가 ${won(x.appr)}</span><span class="num">${esc(ciCaseNo(x))}${has ? ' · 관심물건' : ''}</span></div></li>`; };
+    side.innerHTML = `<div class="ls-head"><h1>매물목록</h1><span class="ls-cnt">지도 영역 <b class="num">${view.length.toLocaleString('ko-KR')}</b>건 · 전체 <span class="num">${all.length.toLocaleString('ko-KR')}</span>건</span></div>
+      <div class="rgx-flt ls-flt" role="group" aria-label="상태">${chips([['', '전체'], ['진행', '진행'], ['예정', '예정']], LS.st, 'ls-st')}</div>
+      <div class="rgx-flt ls-flt" role="group" aria-label="유형">${chips(CI_KINDS, LS.kind, 'ls-kind')}</div>
+      ${!ci.st || ci.st === 'loading' ? '<p class="ls-empty">불러오는 중입니다…</p>' : ci.st === 'err' ? `<p class="ls-empty">${esc(ci.err)}</p>` : !view.length ? '<p class="ls-empty">지도 영역에 물건이 없습니다.</p>'
+        : `<ul class="ls-list">${view.slice(0, LS.n).map(card).join('')}</ul>${view.length > LS.n ? `<button type="button" class="ai-key ls-more" data-act="ls-more">${Math.min(50, view.length - LS.n)}건 더 보기</button>` : ''}`}`;
+  }
   function renderRegister() {
     loadRegLists(); saveRegLists();
     setTimeout(runOneClick, 0);
@@ -9125,7 +9221,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     try { placeNavMarks(); } catch (e) { /* 처음 그릴 때는 아직 정의 전 — 아래에서 따로 부른다 */ }
     const reg = S.route === 'register'; const regIn = reg && !!S.list1 && innerWidth >= 1101; const item = S.route === 'item';   /* regIn — 물건등록을 관심물건 왼쪽 판 옆(지도 자리)에 연다(2026-12-08 사용자) */ const trip = S.route === 'trip'; const my = S.route === 'mypage'; const market = S.route === 'market'; const page = !!APP_PAGE_NAMES[S.route]; const info = S.route === 'store' || S.route === 'mobile'; const home = S.route === 'home';
     $('infoView').hidden = !info; $('homeView').hidden = !home;
-    $('listView').hidden = (reg && !regIn) || item || trip || my || market || page || info || home; $('regView').hidden = !reg; $('itemView').hidden = !item; $('tripView').hidden = !trip; $('myView').hidden = !my; $('marketView').hidden = !market; $('appPageView').hidden = !page; $('fab').hidden = reg || item || trip || my || market || page || info || home;
+    const lst = S.route === 'listings'; $('lsView').hidden = !lst; document.body.classList.toggle('ls-on', lst);
+    $('listView').hidden = (reg && !regIn) || item || trip || my || market || page || info || home || lst; $('regView').hidden = !reg; $('itemView').hidden = !item; $('tripView').hidden = !trip; $('myView').hidden = !my; $('marketView').hidden = !market; $('appPageView').hidden = !page; $('fab').hidden = reg || item || trip || my || market || page || info || home || lst;
     const cur = item ? byId(S.itemId) : null;
     syncCrumb();
     /* 경로(홈 › …)는 하위 탭 줄이 아니라 늘 본문 위 오른쪽(2026-11-03) — 하위 탭 줄을 탭만으로 넓게 써서 도구 메뉴도 위 메뉴 아래에 놓인다 */
@@ -9142,6 +9239,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     document.body.classList.toggle('rt-wide', S.route === 'item' && S.itemTab === 'rights' && !!S.rights1);   /* 시험 — 권리분석만 가운데 칸을 왼쪽 판 옆에서 오른쪽 끝까지(2026-12-08 사용자 '하나만 보여줘') */
     { const on = S.route === 'item' && ((S.itemTab === 'rights' && !!S.rights1) || ['field', 'profit', 'bid'].includes(S.itemTab)); document.body.classList.toggle('rights1-on', on); document.body.classList.toggle('casecard-on', on); document.body.classList.toggle('field1-on', S.route === 'item' && S.itemTab === 'field'); document.body.classList.toggle('post1-on', S.route === 'postwin'); document.body.classList.toggle('fin1-on', S.route === 'finance'); }
     if (!((S.route === 'list' || regIn) && S.list1)) { const fb = $('l1Flt'); if (fb && !fb.hidden) l1FilterPaint(); }   /* 관심물건1 — 화면 통째로(왼쪽 판 · 가운데 물건정보 · 지도) */
+    if (lst) renderListings();
     if (home) renderHome(); else if (page) renderAppPage(); else if (info) renderInfo(); else if (reg) { if (regIn) { renderToolbar(); renderContent(); } renderRegister(); } else if (trip) renderTrip(); else if (market) renderMarket(); else if (my) renderMy(); else if (item) renderItem(); else { renderToolbar(); renderContent(); }
     renderFloat();
   }
@@ -14006,11 +14104,12 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       if (mk && last && gnb && innerWidth >= 1280 && mk.offsetParent) {
         /* 물건 찾기 칸(262) — 넣고도 단계 메뉴 틈이 80 넘으면 펼쳐 두고, 아니면 돋보기만(누르면 펼침). 폭 기준이 아니라 재서 정한다(1440 에서 메뉴가 붙었다) */
         const room = mk.getBoundingClientRect().left - 26 - last.offsetWidth - 188;
-        const mini = !!gs && (room - 286) / 5 < 80; if (gs) { gs.classList.toggle('mini', mini); if (!mini) gs.classList.remove('open'); }
-        const SW = gs ? (mini ? 58 : 286) : 0;
+        const mini = !!gs && (room - 286 - 92) / 5 < 80; if (gs) { gs.classList.toggle('mini', mini); if (!mini) gs.classList.remove('open'); }
+        const SW = (gs ? (mini ? 58 : 286) : 0) + 92;   /* + 매물목록 메뉴(약 72 + 틈 20) */
         const g = Math.max(40, Math.min(86, (room - SW) / 5));   /* 단계 메뉴 사이 최대 86(100 → 86, 2026-12-14 사용자 '간격 조금 줄여') */   /* 단계 메뉴 사이 최대 72(100 → 72, 2026-12-14 사용자 '간격 조금 줄여') */   /* 단계 메뉴 여섯 = 틈 다섯 */ [gnb, document.querySelector('.g-mega')].forEach((x) => x && x.style.setProperty('--gst', `${g.toFixed(1)}px`)); } else [gnb, document.querySelector('.g-mega')].forEach((x) => x && x.style.removeProperty('--gst')); }
     { const gs = document.getElementById('gSearch'), last = document.getElementById('navPostwin');   /* 물건 찾기 칸 — 낙찰이후 글자 끝에서 24 띄워 같은 줄 가운데 */
-      if (gs && last && innerWidth >= 1280 && last.offsetParent) { const bb = box.getBoundingClientRect(); const r = last.getBoundingClientRect(); gs.style.width = ''; gs.style.left = `${Math.round(r.right - bb.left + 24)}px`; gs.style.top = `${Math.round(r.top - bb.top + (r.height - 34) / 2)}px`; gs.hidden = false; }
+      if (gs && last && innerWidth >= 1280 && last.offsetParent) { const bb = box.getBoundingClientRect(); const r = last.getBoundingClientRect(); gs.style.width = ''; gs.style.left = `${Math.round(r.right - bb.left + 24)}px`; gs.style.top = `${Math.round(r.top - bb.top + (r.height - 34) / 2)}px`; gs.hidden = false;
+        const lm = document.getElementById('navListings'); if (lm) { const gr = gs.getBoundingClientRect(); lm.style.left = `${Math.round(gr.right - bb.left + 20)}px`; lm.style.top = `${Math.round(r.top - bb.top)}px`; lm.style.lineHeight = `${Math.round(r.height)}px`; const cs = getComputedStyle(last); lm.style.fontSize = cs.fontSize; lm.style.fontWeight = cs.fontWeight; lm.style.letterSpacing = cs.letterSpacing; }   /* 단계 메뉴와 같은 글자 */ }   /* 매물목록 — 찾기 칸 오른쪽 20 */
       else if (gs) gs.hidden = innerWidth < 1280; }
     const arrs = [...box.querySelectorAll('.g-arr')]; const nArr = ids.length - 2; arrs.slice(nArr).forEach((a) => a.classList.remove('on'));   /* 남는 꺾쇠는 숨긴다 */
     const marks = [...arrs.slice(0, nArr), box.querySelector('.g-div')];
@@ -15083,6 +15182,11 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'rg-menu': if (v === 'search') S.regMenu = 'search'; else { S.regMenu = ''; R.rMenu = v; } writeHash(true); renderRegister(); break;
       case 'ci-kind': R.ciKind = v; R.ciN = 50; { const tb = $('ciBody'); if (tb) { renderRegister(); } } break;
       case 'ci-more': R.ciN = (R.ciN || 50) + 100; renderRegister(); break;
+      case 'go-listings': e.preventDefault(); S.route = 'listings'; writeHash(true); render(); break;
+      case 'ls-st': LS.st = v; lsDraw(); break;
+      case 'ls-kind': LS.kind = v; lsDraw(); break;
+      case 'ls-more': LS.n += 50; lsSidePaint(); break;
+      case 'ls-pick': lsPick(v); break;
       case 'ci-st': R.ciSt = v; R.ciN = 50; renderRegister(); break;
       case 'ci-retry': R.ci = null; renderRegister(); break;
       case 'ci-add': ciAdd(v); break;
