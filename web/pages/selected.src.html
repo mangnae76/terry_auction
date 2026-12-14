@@ -4952,6 +4952,9 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .rgx-head > .rg-clear-btn, .rgx-head > .rg-sub + .rg-chev { margin-left: auto; } .rgx-head > .rg-clear-btn + .rg-chev { margin-left: 0; }
 .rgx-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
 .rgx-flt { display: inline-flex; gap: 4px; }
+.pd-cmp th.c, .pd-cmp td.c { text-align: center; } .pd-cmp th.court { color: #2b6df3; } .pd-cmp th.tank { color: #c2620a; }
+.pd-cmp-m { display: inline-flex; align-items: center; gap: 6px; } .pd-cmp-m i { font-style: normal; font-weight: 800; font-size: 15px; } .pd-cmp-m.y i { color: #15a36b; } .pd-cmp-m.p i { color: #d97706; } .pd-cmp-m.n { color: var(--muted); } .pd-cmp-m.n i { color: #c0c4cc; }
+.pd-cmp-sum { margin: 12px 0 0; font-size: 13px; color: var(--muted); } .pd-cmp-sum b { color: var(--text); } .pd-cmp-sum span { margin: 0 6px; }
 .ci-box .rg-boxhead { display: flex; align-items: baseline; gap: 10px; } .ci-src { font-size: 13px; color: var(--muted); }
 .ci-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .ci-bar .rgx-q { margin-left: auto; }
 .ci-sel { height: 30px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 13px; }
@@ -11883,7 +11886,25 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   /* 묶음은 상자 탭으로(2026-12-04 사용자 '탭으로 나눠') — 수집목록과 같은 폴더 꼴 탭, 고른 탭은 이 브라우저에 남긴다 */
   const PDG_KEY = 'ta.web.public.grp';
   /* 전체(맨 왼쪽, 2026-12-04 사용자) — 모든 줄을 묶음 머리 줄로 나눠 한 표에 */
-  const PDG_TABS = [['all', '전체', '모든 자료 · 묶음별로'], ...PD_GRPS];
+  const PDG_TABS = [['all', '전체', '모든 자료 · 묶음별로'], ...PD_GRPS, ['cmp', '법원·탱크', '법원경매정보(GitHub) · 탱크옥션(마이)에서 받는 칸']];   /* 법원 · 탱크 비교(2026-12-14 사용자 — 장표 내용을 탭으로) */
+  /* 법원 · 탱크 비교 — [칸, 법원, 탱크], 값 앞 기호 ○ 받음 · △ 일부 · ✕ 없음. 묶음 줄은 [이름] 하나 */
+  const PD_CMP = [
+    ['받는 범위'],
+    ['지역', '수도권 법원 16곳', '기일 목록 16개 · 인근매각사례'], ['기간', '진행 2주 + 예정 약 2달 · 결과 매일 쌓음(2년)', '다음 기일 목록 · 매각사례 2년'], ['누가 쓰나', '고객', '운영자만'],
+    ['사건 · 주소'],
+    ['사건번호 · 물건번호 · 법원 · 경매계', '○', '○'], ['지번 주소 · 건물명 · 동호수', '○ 칸별', '○ 한 줄'], ['도로명 주소 · 좌표', '○', '✕'],
+    ['물건'],
+    ['용도 · 전용면적', '○', '○'], ['물건비고(위반건축물 · 지분 등)', '○', '✕'], ['대지권 · 청구금액 · 감정평가 요약 · 사진', '△ 원클릭 1건만', '✕'], ['명세서 · 현황조사서 · 감정평가서', '✕', '✕'],
+    ['금액 · 기일'],
+    ['감정가 · 최저가 · 유찰 횟수', '○', '○'], ['매각기일', '○ 시각 · 법정 · 결정기일', '○ 날짜만'], ['기일내역(회차별)', '△ 원클릭 1건만', '○'],
+    ['관심도'],
+    ['관심등록 수', '○', '✕'], ['조회수', '△ 누적 하나', '○ 날짜별'],
+    ['낙찰 결과'],
+    ['낙찰가 · 매각/유찰', '○ 매일 쌓음', '○'], ['응찰자 수 · 2등 가격', '✕ 법원에 없음', '○'], ['낙찰자 · 채권자(허그 여부)', '✕ 이름 가림', '○'],
+  ];
+  const pdCmpCell = (v) => { const m = /^([○△✕])\s*(.*)$/.exec(v); if (!m) return esc(v); const cls = m[1] === '○' ? 'y' : m[1] === '△' ? 'p' : 'n'; return `<span class="pd-cmp-m ${cls}"><i>${m[1]}</i>${esc(m[2])}</span>`; };
+  const pdCmpHtml = () => `<div class="dc-sched pd-cmp"><table class="it-table"><colgroup><col><col style="width:300px"><col style="width:300px"></colgroup><thead><tr><th scope="col">칸</th><th scope="col" class="c court">법원(고객용)</th><th scope="col" class="c tank">탱크(운영자용)</th></tr></thead><tbody>${PD_CMP.map((r) => (r.length === 1 ? `<tr class="dc-grp"><th colspan="3" scope="rowgroup">${esc(r[0])}</th></tr>` : `<tr><td>${esc(r[0])}</td><td class="c">${pdCmpCell(r[1])}</td><td class="c">${pdCmpCell(r[2])}</td></tr>`)).join('')}</tbody></table>
+      <p class="pd-cmp-sum"><b>법원</b> 고객 검색 · 관심 추가 <span>·</span> <b>탱크</b> 낙찰가예측 · 매각분석(응찰자 수 · 2등 가격 · 낙찰자는 탱크에만)</p></div>`;
   let PDG = (() => { try { const v = localStorage.getItem(PDG_KEY); return PDG_TABS.some(([g]) => g === v) ? v : 'all'; } catch (e) { return 'all'; } })();
   function pdSchedHtml() {
     const [g, , sub] = PDG_TABS.find(([k]) => k === PDG) || PDG_TABS[0];
@@ -11891,6 +11912,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const body = g === 'all'
       ? PD_GRPS.map(([k, name, gs]) => { const js = PD_SCHED.filter((j) => j.grp === k); return js.length ? `<tbody><tr class="dc-grp"><th colspan="${DS_COLS.length}" scope="rowgroup">${name}<small>${gs}</small><span class="n">${js.length.toLocaleString('ko-KR')}</span></th></tr>${dcSortRows('pd', js.map(pdRow))}</tbody>` : ''; }).join('')
       : `<tbody>${dcSortRows('pd', PD_SCHED.filter((j) => j.grp === g).map(pdRow))}</tbody>`;
+    if (g === 'cmp') return `<section class="dc-tabbox" aria-label="법원 · 탱크 비교">${nav}<div class="dc-card"><h2 class="dc-h">법원 · 탱크 비교<small>${sub}</small></h2>${pdCmpHtml()}</div></section>`;
     return `<section class="dc-tabbox" aria-label="수집데이터 자동화">${nav}<div class="dc-card"><h2 class="dc-h">수집데이터 자동화<small>${sub}</small></h2>`
       + `<div class="dc-sched"><table class="it-table"><colgroup><col style="width:130px"><col style="width:260px"><col style="width:150px"><col style="width:190px"><col style="width:130px"><col><col style="width:230px"></colgroup>`
       + `${dcHeadHtml('pd')}${body}</table></div></div></section>`;
