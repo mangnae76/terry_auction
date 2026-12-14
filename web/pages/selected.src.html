@@ -6288,6 +6288,10 @@ span.cal-day.has { cursor: help; }
 .ih-stage[data-act="stage-menu"] { position: relative; width: 104px; justify-content: center; padding: 0 22px 0 10px !important; }
 .ih-stage[data-act="stage-menu"] .caret { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); }
 /* 권리분석 › AI 분석 요청 칸 — '건물등기 링크 또는 이미지 Ctrl+V' 안내 글은 작게(12) */
+/* 정보요약 상자 안 사진(본건사진 + 기타사진) — 따로 상자 · 제목 없이 정보요약 제목 아래, 밑에 가름선(2026-12-14 사용자) */
+.it-card.l1-ph.l1-ph-in { margin: 0 var(--card-inset) 12px !important; padding: 0 0 14px !important; border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; }
+.it-card.l1-ph.l1-ph-in > .it-head { display: none !important; }
+.it-card.l1-ph.l1-ph-in > :not(.it-head) { margin-left: 0; margin-right: 0; }   /* 바깥(정보요약 상자)과 같은 안쪽 여백 한 번만 — 요약 줄과 좌우 끝 맞춤 */
 /* 사진 · 서류 붙여넣기 칸('링크 또는 이미지 붙여넣기 · Ctrl+V')은 어디든 같은 크기(12) — 안내 글로 찾아 한 번에 */
 .app-page :is(input[placeholder*="붙여넣기"], input[placeholder*="Ctrl+V"]), .app-page :is(input[placeholder*="붙여넣기"], input[placeholder*="Ctrl+V"])::placeholder,
 .app-detail :is(input[placeholder*="붙여넣기"], input[placeholder*="Ctrl+V"]), .app-detail :is(input[placeholder*="붙여넣기"], input[placeholder*="Ctrl+V"])::placeholder { font-size: 12px !important; }
@@ -7742,6 +7746,11 @@ span.cal-day.has { cursor: help; }
     if (!box || !it || !CLOUD.T || !CLOUD.T.mountPropertyPhotos) return;
     if (PH.cur && PH.cur.id !== it.id) { try { PH.cur.stop(); } catch (e) { /* 그만 */ } PH.cur = null; }
     if (!PH.cur) { const el = document.createElement('section'); el.className = 'it-card l1-ph'; PH.cur = { id: it.id, el, stop: CLOUD.T.mountPropertyPhotos(el, it.id) }; }
+    /* 정보요약 상자 하나로 합친다(2026-12-14 사용자 '본건사진 + 기타사진을 정보요약으로 바꾸고 박스 하나, 가운데 파티션') — 사진이 정보요약 제목 바로 아래, 그 밑에 가름선 · 요약 줄 */
+    const sum = [...box.querySelectorAll('.it-card')].find((c) => c !== PH.cur.el && (c.querySelector(':scope > .it-head h2')?.textContent || '').trim().endsWith('정보요약'));
+    const head = sum && sum.querySelector(':scope > .it-head');
+    if (head) { PH.cur.el.classList.add('l1-ph-in'); head.after(PH.cur.el); return; }
+    PH.cur.el.classList.remove('l1-ph-in');
     const col = box.querySelector('.it-col') || box.querySelector('.it-grid'); if (col) col.prepend(PH.cur.el);
   }
   function renderList1(list, root) {
