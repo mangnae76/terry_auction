@@ -114,6 +114,7 @@ const txtOrNull = (v: unknown) => { const t = String(v ?? '').trim(); return t |
 const rowOfRec = (x: SaleRecord): SaleRow | null => {
   const cs = String(x['사건번호'] ?? '').trim(); const ad = String(x['소재지'] ?? '').trim();
   if (!cs || !ad) return null;
+  if (x['출처'] === '법원') return null;   // 법원 매각결과는 cache_docs 에 따로 — 마이 표에 거꾸로 넣지 않는다(2026-12-14)
   const d = /(\d{4})\D?(\d{1,2})\D?(\d{1,2})/.exec(String(x['매각일'] ?? ''));
   let rate = numOrNull(x['매각가율']); if (rate != null && rate > 3) rate /= 100;
   const int = (v: unknown) => { const n = numOrNull(v); return n == null ? null : Math.round(n); };
@@ -121,6 +122,51 @@ const rowOfRec = (x: SaleRecord): SaleRow | null => {
     sale_rate: rate == null ? null : Math.round(rate * 10000) / 10000, fails: int(x['유찰회수']), bidders: int(x['응찰자수']), area: numOrNull(x['전용면적']), build_year: int(x['건축연도']), build_ym: txtOrNull(x['건축연월']),
     floor: int(x['층']), kind: txtOrNull(x['종류']), origin: txtOrNull(x['출처']), detail_id: txtOrNull(x['상세ID']), raw: txtOrNull(x['원본']), updated_at: new Date().toISOString() };
 };
+/* ===== 법원 매각결과 합치기(2026-12-14 사용자 '겹치는 건 줄이고 법원에서 받는 쪽으로') =====
+   GitHub 가 매일 받는 법원 매각결과(cache_docs 'courtResults', 수도권 16곳 · 지난주 기일)를 매각물건(한글 칸)으로 바꿔 마이 자료(auction_sales)와 합친다.
+   같은 사건은 마이 줄을 쓰고 빈 칸만 법원 값으로(응찰자 수 등은 마이에만 있다). 마이에 없는 사건은 법원 줄로 더한다(출처 '법원').
+   법원 줄은 auction_sales 에 거꾸로 저장하지 않는다(saveSaleDataset 이 거른다). 마이처럼 주거 종류만 */
+const COURT_SALE_KIND = (k: string) => (/오피스텔/.test(k) ? '오피스텔(주거)' : /아파트/.test(k) ? '아파트' : /^연립주택$/.test(k) ? '연립주택' : /다세대|빌라|연립|도시형/.test(k) ? '다세대주택' : '');
+type CourtResultRow = { id: string; case: string; pn: number; kind: string; sido: string; sigu: string; dong: string; lot: string; bld: string; unit: string; road: string; area: number; areaText: string; appr: number; min: number; fails: number; date: string; sold: number; result: string };
+export const courtSaleRecords = (rows: CourtResultRow[]): SaleRecord[] => {
+  const multi = new Map<string, number>(); rows.forEach((r) => multi.set(r.case, (multi.get(r.case) ?? 0) + 1));
+  const out: SaleRecord[] = [];
+  for (const r of rows) {
+    if (r.result !== '매각' || !(Number(r.sold) > 0)) continue;
+    const kind = COURT_SALE_KIND(String(r.kind ?? '')); if (!kind) continue;
+    const m = /^(\d{4})타경(\d+)$/.exec(String(r.case ?? '')); if (!m) continue;
+    const cs = `${m[1]}-${Number(m[2])}${(multi.get(r.case) ?? 0) > 1 || Number(r.pn) > 1 ? `(${Number(r.pn) || 1})` : ''}`;   // 마이처럼 물건이 여럿인 사건만 (n)
+    const addr = [r.sido, r.sigu, r.dong, r.lot, r.bld, r.unit].filter(Boolean).join(' ');
+    const m2 = /([\d.]+)\s*㎡/.exec(String(r.areaText ?? '')); const area = m2 ? Number(m2[1]) : Number(r.area) || null;
+    const fl = /(\d+)\s*층/.exec(String(r.unit ?? ''));
+    out.push({ 사건번호: cs, 소재지: addr, 매각일: String(r.date ?? '').replace(/-/g, '.'), 감정가: Number(r.appr) || null, 최저가: Number(r.min) || null, 매각가: Number(r.sold),
+      매각가율: Number(r.appr) > 0 ? Math.round((Number(r.sold) / Number(r.appr)) * 10000) / 10000 : null, 유찰회수: Number(r.fails) || 0, 응찰자수: null, 전용면적: area,
+      건축연도: null, 층: fl ? Number(fl[1]) : null, 원본: `${cs} | ${addr}${r.road ? ` (${r.road})` : ''}`, 상세ID: r.id, 건축연월: null, 출처: '법원', 종류: kind });
+  }
+  return out;
+};
+/** 마이 줄 + 법원 줄 — 같은 사건(사건번호, (1) 있어도 없어도)은 마이 줄의 빈 칸만 채운다 */
+export const mergeCourtSales = (mai: SaleRecord[], court: SaleRecord[]): SaleRecord[] => {
+  const have = new Map<string, SaleRecord>(); mai.forEach((r) => { const k = String(r['사건번호'] ?? ''); have.set(k, r); have.set(k.replace(/\(1\)$/, ''), r); });
+  const add: SaleRecord[] = [];
+  for (const c of court) {
+    const k = String(c['사건번호']); const m = have.get(k) ?? have.get(k.replace(/\(1\)$/, ''));
+    if (!m) { add.push(c); continue; }
+    (['매각가', '매각일', '감정가', '최저가', '유찰회수', '전용면적', '층'] as const).forEach((f) => { if (m[f] == null || m[f] === '') m[f] = c[f]; });
+  }
+  return add.length ? [...mai, ...add] : mai;
+};
+const sbCourtSales = async (): Promise<{ recs: SaleRecord[]; at: string }> => {
+  const { data, error } = await (await sbClient()).from('cache_docs').select('payload, updated_at').eq('collection', 'courtResults');
+  if (error) throw new Error(error.message);
+  const docs = (data ?? []) as Array<{ payload: { rows?: CourtResultRow[] } | null; updated_at: string }>;
+  return { recs: courtSaleRecords(docs.flatMap((d) => d.payload?.rows ?? [])), at: docs.map((d) => String(d.updated_at ?? '')).sort().pop() ?? '' };
+};
+const sbCourtStamp = async (): Promise<string> => {
+  const { data } = await (await sbClient()).from('cache_docs').select('updated_at').eq('collection', 'courtResults').order('updated_at', { ascending: false }).limit(1);
+  return String((data?.[0] as { updated_at?: string } | undefined)?.updated_at ?? '');
+};
+
 /** Supabase 매각물건 판 — 건수 + 마지막으로 고친 시각(ms)을 판 번호로 */
 const sbSaleMeta = async (): Promise<AgentDatasetMeta | null> => {
   const { data, count, error } = await (await sbClient()).from('auction_sales').select('updated_at', { count: 'exact' }).order('updated_at', { ascending: false }).limit(1);
@@ -306,7 +352,8 @@ export const loadAgentDatasetCachedMeta = async (): Promise<{ recs: SaleRecord[]
   else { const m = await getDoc(metaRef('')); meta = m.exists() ? (m.data() as AgentDatasetMeta) : null; }
   if (!meta) return { recs: [], meta: null };
   const pre = `${sb ? 'sbSale_' : ''}saleDataset_`;
-  const key = `${pre}${meta.version ?? 0}_${meta.count ?? 0}_${meta.chunks ?? 0}_${meta.updatedAt?.toMillis?.() ?? 0}`;   // 마이 · 웹이 새로 적으면 판 · 시각이 바뀐다
+  const court = sb ? await sbCourtStamp().catch(() => '') : '';   // 법원 매각결과가 새로 오면 보관본을 새로(2026-12-14)
+  const key = `${pre}${meta.version ?? 0}_${meta.count ?? 0}_${meta.chunks ?? 0}_${meta.updatedAt?.toMillis?.() ?? 0}_${court}`;   // 마이 · 웹이 새로 적으면 판 · 시각이 바뀐다
   const hit = await browserCacheGet<SaleRecord[]>(key, 7 * 24 * 3600 * 1000);
   if (hit?.length) return { recs: hit, meta };
   const got = await loadAgentDataset('');
@@ -320,8 +367,9 @@ let sbLoading: Promise<{ recs: SaleRecord[]; meta: AgentDatasetMeta | null }> | 
 export const loadAgentDataset = async (uid: string): Promise<{ recs: SaleRecord[]; meta: AgentDatasetMeta | null }> => {
   if (await viaSb()) {
     sbLoading ??= (async () => {
-      const meta = await sbSaleMeta(); const rows = await sbSaleAll(meta?.count);
-      return { recs: rows.map(recOfRow), meta };
+      const [meta, court] = await Promise.all([sbSaleMeta(), sbCourtSales().catch(() => ({ recs: [] as SaleRecord[], at: '' }))]);
+      const rows = await sbSaleAll(meta?.count);
+      return { recs: mergeCourtSales(rows.map(recOfRow), court.recs), meta };   // 법원 매각결과 합침(2026-12-14)
     })().finally(() => { sbLoading = null; });
     const { recs, meta } = await sbLoading;
     return { recs: recs.slice(), meta };
