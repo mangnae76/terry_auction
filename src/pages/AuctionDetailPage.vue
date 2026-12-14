@@ -3542,7 +3542,7 @@ const FIELD_SECTIONS_WEB = computed<Array<{ title: string; special?: 'report'; i
   const row = (id: string) => all.find((r) => r.id === id)!;
   // O · X 한 쌍 — 뜻에 맞는 색(시안 2026-12-13): oxB = O 가 나쁨(크랙 · 누수 …), oxG = O 가 좋음(CCTV · 엘베 …), oxN = 좋고 나쁨 없음
   const oxT = (tones: Array<'g' | 'b' | 'n'>) => (id: string, label: string, of: string, o: string, x: string, labels = ['O', 'X']): FieldRow => ({ id, label, choice: { id: of, opts: [o, x], labels, tones } });
-  const oxB = oxT(['b', 'g']); const oxG = oxT(['g', 'b']); const oxN = oxT(['n', 'n']);
+  const oxB = oxT(['b', 'g']); const oxG = oxT(['g', 'b']);
   const pick = (id: string, label: string, of: string, opts: string[], labels?: string[]): FieldRow => ({ id, label, choice: { id: of, opts, labels } });
   const ind = (id: string, label: string, groups: string[][], multi = false, labels?: Record<string, string>, badv?: string[], goodv?: string[]): FieldRow => ({ id: `${id}.f`, label, indiv: { id, groups, multi, labels, badv, goodv } });
   const ug = unitPickGroups.value;
@@ -3574,7 +3574,7 @@ const FIELD_SECTIONS_WEB = computed<Array<{ title: string; special?: 'report'; i
         ind('ind.direction', '향', [['동', '서', '남', '북']]),
         ind('ind.sunlight', '일조량', [['좋음', '보통', '나쁨']], false, undefined, ['나쁨']),
         ind('ind.view', '뷰', [VIEW_OPTS], false, undefined, ['벽뷰']),
-        oxN('fs.outdoorOx', '실외기', 'fs.outdoorUnit', '실외기 있음', '실외기 없음'),
+        oxB('fs.outdoorOx', '실외기', 'fs.outdoorUnit', '실외기 있음', '실외기 없음'),   // 실외기는 있으면 나쁨(O 빨강 · X 초록) — 중립 파랑이던 것(2026-12-14 사용자)
       ],
     },
     { title: '③ 출입', items: [row('fs.doorCode'), row('fs.entryCode')] },
@@ -11322,7 +11322,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
 
             <!-- 3. 탐문 — 앱은 위 카드 제목이 '탐문'이라 이 줄을 뺐다 -->
             <div v-if="webEmbed" class="adp-dm-head sec2 fs-head">
-              <strong class="adp-dm-title"><svg v-if="webEmbed" class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>탐문 <span v-if="webEmbed" class="adp-note-wrap"><button type="button" class="adp-note-btn" aria-label="설명" @mouseenter="noteEnter('probe', $event)" @mouseleave="noteLeave()" @click.stop="toggleNote('probe', $event)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.6v.6" /></svg></button><span v-if="noteTip === 'probe'" class="adp-note-bubble rows" :style="noteStyle" @click.stop="noteTip = ''"><span v-for="(r, ri) in noteRows('probe')" :key="ri"><b :class="{ act: tipAct(r[0]) }">{{ tipLabel(r[0]) }}</b>{{ r[1] }}</span></span></span></strong>
+              <strong class="adp-dm-title"><svg v-if="webEmbed" class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>탐문</strong>
               <span class="fs-tot">채움 <b>{{ fsAllCount.f }}</b>/{{ fsAllCount.n }}</span>
             </div>
             <!-- 맨 위 '주의' 한 줄은 뺐다(2026-12-13 사용자) — 나쁜 쪽은 줄 이름 빨강 · 점으로만 -->
