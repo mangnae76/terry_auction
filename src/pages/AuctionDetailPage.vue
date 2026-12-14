@@ -7849,8 +7849,26 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
         <section class="adp-card">
           <header class="adp-card-head adp-survey-head" @click="toggleSection('summary')">
             <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>정보요약</h2>
+<!-- 앱 — 정보요약에 본건사진을 합쳤다(2026-12-14 사용자, 웹과 같게): 제목 줄에 카메라 · 사진 추가 -->
+            <span v-if="!webEmbed" class="adp-head-icons">
+            <button type="button" class="adp-head-icon-btn" aria-label="카메라로 찍기" @click.stop="pickPhotoFor('exterior', true)">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-3h4l2 3h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            </button>
+            <button type="button" class="adp-head-icon-btn" aria-label="사진 추가" @click.stop="pickPhotoFor('exterior')">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+            </button>
+          </span>
             <img :src="chevronDownIcon" :class="['adp-chev', { up: isCollapsed('summary') }]" alt="" />
           </header>
+          <!-- 본건사진 + 기타사진 — 정보요약 제목 아래, 밑에 가름선(웹 물건정보와 같은 꼴) -->
+          <div v-if="!webEmbed && !isCollapsed('summary')" class="adp-sum-ph">
+            <div class="adp-plan-row">
+              <input v-model="exteriorInput" placeholder="링크 또는 이미지 붙여넣기" title="링크는 엔터, 이미지는 붙여넣기" class="adp-input" @keydown.enter.prevent="addExteriorUrl" @paste="pasteImageInto($event, 'exterior')" />
+            </div>
+            <p v-if="floorPlanUploading" class="adp-sub-note">업로드 중…</p>
+            <p v-if="exteriorErrMsg || floorPlanErrMsg" class="adp-plan-err">{{ exteriorErrMsg || floorPlanErrMsg }}</p>
+            <PhotoGrid class="adp-pg" :items="propertyPhotos.map((p) => p.url)" :src="photoSrc" :broken="brokenImages" alt="본건사진" @open="openLightbox" @error="onImageError" @remove="(i: number) => removePropertyPhoto(propertyPhotos[i])" @add="pickPhotoFor('exterior')" />
+          </div>
           <dl v-if="!isCollapsed('summary')" class="adp-base-rows adp-sum-rows">
             <div class="adp-base-row">
               <dt>관할법원</dt>
@@ -13429,6 +13447,7 @@ tr.tone-take { background: #fff5f5; }
 .sale-tbl td.hi { color: #e03e3e; font-weight: 700; }
 .sale-tbl td.lo { color: #2b6df3; }
 .sale-tbl td.empty { padding: 16px; color: #9ca3af; white-space: normal; }
+.adp-sum-ph { margin: 0 0 6px; padding: 0 0 12px; border-bottom: 1px solid #e3e8f0; }   /* 앱 정보요약 안 사진 — 아래 가름선 */
 .adp-son-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 12px 4px 4px; }   /* 탭 줄 아래 — 두 탭 같이 */   /* 앱 손품조사 위 세 칸(2026-12-13 시안) */
 .adp-son-sum .tile { display: grid; gap: 3px; min-width: 0; padding: 8px 9px; border: 1px solid #e3e8f0; border-radius: 12px; background: #fff; font-family: inherit; text-align: left; cursor: pointer; }
 .adp-son-sum .tile .k { font-size: 12px; font-weight: 700; color: #6b7280; }
