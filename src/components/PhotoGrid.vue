@@ -22,6 +22,9 @@ const emit = defineEmits<{
   (e: 'error', entry: string): void;
 }>();
 
+import { reactive } from 'vue';
+/** 다 그려진 사진 — 저장소에서 받기 전(빈 주소) 잠깐 난 오류로 '!'가 남던 것(2026-12-14)을 지운다 */
+const ok = reactive<Record<string, boolean>>({});
 /** 빈자리 수 — 꽉 찼으면 없다 */
 const blanks = () => Math.max(0, props.max - props.items.length);
 </script>
@@ -30,11 +33,13 @@ const blanks = () => Math.max(0, props.max - props.items.length);
   <div class="pg">
     <div v-for="(entry, i) in items.slice(0, max)" :key="entry" class="pg-cell">
       <img
+        v-if="src(entry)"
         :src="src(entry)"
         :alt="alt"
         class="pg-img"
         @click="emit('open', src(entry))"
-        @error="emit('error', entry)"
+        @load="ok[entry] = true"
+        @error="ok[entry] = false; emit('error', entry)"
       />
       <button
         v-if="!readonly"
@@ -43,7 +48,7 @@ const blanks = () => Math.max(0, props.max - props.items.length);
         :aria-label="`${alt} 삭제`"
         @click.stop="emit('remove', i)"
       >×</button>
-      <span v-if="broken[entry]" class="pg-bad" title="이미지를 읽지 못했습니다">!</span>
+      <span v-if="broken[entry] && !ok[entry]" class="pg-bad" title="이미지를 읽지 못했습니다">!</span>
     </div>
     <button
       v-for="n in (readonly ? 0 : blanks())"

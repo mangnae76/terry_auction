@@ -1,7 +1,7 @@
 // 대법원 물건상세 1건 → 물건 칸(2026-12-14 사용자 '추가할 때 대법원 상세 한 건 넣어서').
 // 물건등록 › 검색에서 '추가'를 누르면 중계 서버(worker /api-court-detail)가 그 물건 1건의 상세를 읽어 오고(하루 보관),
 // 여기서 PDF 등록과 같은 꼴(ParsedPdfAuction)에 경매 종류 · 기일내역 · 대지권 · 건물 표시 · 감정평가 요약 · 명세서 요약을 채운다.
-// 소유자 · 채무자 · 채권자는 대법원이 이름을 가려(정OO) 넣지 않는다. 사진은 따로(photosOf) — 물건이 생긴 뒤 사진 저장소에 올린다.
+// 소유자 · 채무자 · 채권자는 대법원이 이름을 가려(정OO) 넣지 않는다. 사진은 따로(courtPhotosOf) — 물건이 생긴 뒤 전경도는 본건사진, 개황도는 평면도 칸에 올린다.
 import type { AuctionHistoryRow } from '../types/auction';
 import type { ParsedPdfAuction } from './pdfAuctionImport';
 import { apiPath } from './apiBase';
@@ -90,10 +90,11 @@ export const applyCourtDetail = (p: ParsedPdfAuction, d: CourtDetail | null): Pa
   return r;
 };
 
-/** 사진 — 앞에서부터 n장(대법원 순서 그대로), JPEG 바이트 */
-export const courtPhotosOf = (d: CourtDetail | null, n = 4): Blob[] =>
-  (d?.pics ?? []).filter((x) => x.file).slice(0, n).map((x) => {
+/** 사진 — 중계 서버가 고른 전경도 · 개황도(000247 = 호실 평면 → 평면도 칸). JPEG 바이트 */
+export const COURT_PIC_PLAN = '000247';
+export const courtPhotosOf = (d: CourtDetail | null): Array<{ plan: boolean; blob: Blob }> =>
+  (d?.pics ?? []).filter((x) => x.file).map((x) => {
     const bin = atob(String(x.file)); const u8 = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i += 1) u8[i] = bin.charCodeAt(i);
-    return new Blob([u8], { type: 'image/jpeg' });
+    return { plan: x.kind === COURT_PIC_PLAN, blob: new Blob([u8], { type: 'image/jpeg' }) };
   });
