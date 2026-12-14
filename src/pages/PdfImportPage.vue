@@ -708,7 +708,7 @@ const parseCopy = {
 } as const;
 
 // === 직접입력 — 읽을 PDF 가 없는 물건은 손으로 적어 올린다 (웹 /web 과 같은 칸) ===
-const PROP_TYPES = ['아파트', '다세대·연립', '오피스텔', '상가', '토지', '단독주택', '기타'];
+const PROP_TYPES = ['연립·다세대', '아파트', '오피스텔', '상가', '토지', '단독주택', '기타'];
 const blankManual = () => ({
   caseNo: '', court: '', type: '', round: '', addr: '',
   date: '', appr: '', min: '', dep: '',

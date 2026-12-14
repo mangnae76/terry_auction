@@ -2620,7 +2620,7 @@ html body .app-detail.tab-rights td.adp-rdoc-note-cell:has(.adp-rdoc-label) { pa
 .chip svg { width: 15px; height: 15px; flex: 0 0 auto; }
 .chip .gt { width: 10px; height: 10px; opacity: .7; margin-left: 4px; }
 /* 앱 .wlp-filter-btn — 펼침 삼각형(▼), 고른 칸만 파랗게 */
-.chip.dd { padding-right: 11px; width: 150px; }   /* 유형 · 법원 칸 폭 고정 — 굵게 쓴 '다세대·연립' · '인천지방법원'이 다 들어가는 폭. 골라도 늘었다 줄었다 하지 않게(2026-11-07) */
+.chip.dd { padding-right: 11px; width: 150px; }   /* 유형 · 법원 칸 폭 고정 — 굵게 쓴 '연립·다세대' · '인천지방법원'이 다 들어가는 폭. 골라도 늘었다 줄었다 하지 않게(2026-11-07) */
 .chip.dd .txt { min-width: 0; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
 .chip.dd .tri { flex: 0 0 auto; margin-left: auto; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid var(--muted); transition: transform .15s; }
 .chip.dd .txt { margin-right: 10px; }
@@ -4438,7 +4438,7 @@ body.list1-on #toolbarShell > .wrap { max-width: none; width: auto; padding: 0; 
 .l1f-view .cnt-btn .num { display: inline-block; min-width: 2ch; text-align: left; font-variant-numeric: tabular-nums; }   /* 보관함 · 휴지통 — 99 까지 들어갈 자리를 처음부터(건수가 바뀌어도 단추 폭 그대로, 2026-12-10) */   /* 물건등록 · 정렬 단추 사이(붙어 보이던 것, 2026-12-10) */ .l1f-view .tools { margin-left: auto !important; }
 .l1f-q { padding: 10px 12px; } .l1f-q[hidden] { display: none; } .l1f-q .search { display: flex; width: 100%; height: 36px; } .l1f-qi { vertical-align: -3px; margin-right: 4px; } .l1f-view .tools { margin-left: 0; padding-left: 0; gap: 6px; } .l1f-view .cnt-btn { padding: 0 7px; }
 .l1f-body { height: 102px; padding: 10px 9px; display: grid; gap: 6px; align-content: center; overflow-y: auto; } .l1f-body[hidden] { display: none; }
-.l1f-body.g-stage { grid-template-columns: repeat(5, minmax(0, 1fr)); } .l1f-body.g-type { grid-template-columns: repeat(4, minmax(0, 1fr)); } .l1f-body.g-court { grid-template-columns: repeat(3, minmax(0, 1fr)); } #l1Flt > #l1fBdayPop { position: absolute !important; top: 52px; left: 50%; transform: translateX(-50%); width: max-content; z-index: 30; } .l1-bpop:empty { display: none; } .l1-bpop .pop { position: static; margin: 0; box-shadow: 0 8px 24px rgba(15, 23, 42, .16); }   /* 날짜 칸 달력 — 칩 줄 바로 아래 가운데에 뜬다 */ #l1fChips { grid-template-columns: 1.3fr repeat(4, minmax(0, 1fr)) 53px; }   /* 날짜 칸이 늘어 칩 다섯 + 필터 단추. 날짜가 많으면 위부터 굴린다 */ .l1f-opt.past { color: var(--text-3, #9aa3b2); }   /* 날짜 칸(2026-12-13) — 법원 칸과 같은 셋 칸, 지난 매각기일은 흐리게 */
+.l1f-body:is(.g-stage, .g-type, .g-court) { grid-template-columns: repeat(4, minmax(0, 1fr)); }   /* 전체 · 유형 · 법원 알약 크기 하나로(유형 4칸, 2026-12-14 사용자) — 예전 전체 5칸 · 법원 3칸 */ #l1Flt > #l1fBdayPop { position: absolute !important; top: 52px; left: 50%; transform: translateX(-50%); width: max-content; z-index: 30; } .l1-bpop:empty { display: none; } .l1-bpop .pop { position: static; margin: 0; box-shadow: 0 8px 24px rgba(15, 23, 42, .16); }   /* 날짜 칸 달력 — 칩 줄 바로 아래 가운데에 뜬다 */ #l1fChips { grid-template-columns: 1.3fr repeat(4, minmax(0, 1fr)) 53px; }   /* 날짜 칸이 늘어 칩 다섯 + 필터 단추. 날짜가 많으면 위부터 굴린다 */ .l1f-opt.past { color: var(--text-3, #9aa3b2); }   /* 날짜 칸(2026-12-13) — 법원 칸과 같은 셋 칸, 지난 매각기일은 흐리게 */
 .l1f-opt, .l1f-opt.step { display: flex; align-items: center; justify-content: center; gap: 3px; min-width: 0; height: 32px; padding: 0 4px; border: 1px solid var(--line-2); border-radius: 16px; background: var(--surface); box-shadow: none; font-size: 12px; font-weight: 400; letter-spacing: -0.4px; white-space: nowrap; cursor: pointer; }
 .l1f-opt { color: var(--text-2); } .l1f-opt.step { color: var(--c); } .l1f-opt i { font-style: normal; font-weight: 700; }
 .l1f-opt.on, .l1f-opt.step.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; }
@@ -6991,8 +6991,8 @@ span.cal-day.has { cursor: help; }
 
   const PROPERTY_TYPES = [
     { v: '', label: '전체', icon: I.allTypes },
+    { v: '연립·다세대', label: '연립·다세대', icon: I.villa, re: /다세대|연립|빌라|도시형/ },   /* 이름 · 순서 — 연립·다세대 · 아파트 · 오피스텔(유형 규칙, 2026-12-14 사용자) */
     { v: '아파트', label: '아파트', icon: I.apt, re: /아파트/ },
-    { v: '다세대·연립', label: '다세대·연립', icon: I.villa, re: /다세대|연립|빌라|도시형/ },
     { v: '오피스텔', label: '오피스텔', icon: I.apt, re: /오피스텔/ },   /* 종류 거르기에 빠져 있었다(2026-12-06 사용자) — 직접입력 · 표시에는 이미 있는 종류 */
     { v: '다가구', label: '다가구', icon: I.house, re: /다가구|단독|주택/, hide: true },   /* 유형 거르기에서 뺐다(2026-12-08 사용자) — 종류 가리기(typeOf)에는 남긴다 */
     { v: '상가', label: '상가', icon: I.shop, re: /상가|근린|점포/, hide: true },
@@ -7000,7 +7000,7 @@ span.cal-day.has { cursor: help; }
   const TYPE_PICKS = PROPERTY_TYPES.filter((t) => !t.hide);
   /* 물건 하나는 한 종류로만 — '다세대주택' · '연립주택'이 '주택'에 걸려 다가구로도 세이던 것을 막는다.
      앞에서부터 먼저 맞는 것(앱 utils/propertyType 처럼 다세대 · 연립 · 도시형을 주택보다 먼저 본다) */
-  const TYPE_ORDER = ['아파트', '오피스텔', '다세대·연립', '상가', '다가구'];   /* 오피스텔은 '주택' 글자에 걸리기 전에 먼저 가린다 */
+  const TYPE_ORDER = ['아파트', '오피스텔', '연립·다세대', '상가', '다가구'];   /* 오피스텔은 '주택' 글자에 걸리기 전에 먼저 가린다 */
   const typeOf = (raw) => { const t = String(raw || ''); const v = TYPE_ORDER.find((k) => PROPERTY_TYPES.find((x) => x.v === k).re.test(t)); return v || ''; };
   /* 앱 utils/propertyType 의 한 글자 표시 */
   /* 웹 카드는 한 글자 대신 이름을 적는다 (묶는 기준은 앱 utils/propertyType 과 같다) */
@@ -8416,7 +8416,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
           <input id="mnCourt" placeholder="관할법원 입력" aria-label="관할법원">
           <select id="mnType" aria-label="유형">
             <option value="">유형 선택</option>
-            <option>아파트</option><option>다세대·연립</option><option>오피스텔</option>
+            <option>연립·다세대</option><option>아파트</option><option>오피스텔</option>
             <option>상가</option><option>토지</option><option>단독주택</option><option>기타</option>
           </select>
           <input id="mnRound" inputmode="numeric" placeholder="유찰횟수 입력" aria-label="유찰횟수">
@@ -8478,7 +8478,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
           <input id="mnCourt" placeholder="관할법원 입력" aria-label="관할법원">
           <select id="mnType" aria-label="유형">
             <option value="">유형 선택</option>
-            <option>아파트</option><option>다세대·연립</option><option>오피스텔</option>
+            <option>연립·다세대</option><option>아파트</option><option>오피스텔</option>
             <option>상가</option><option>토지</option><option>단독주택</option><option>기타</option>
           </select>
           <input id="mnRound" inputmode="numeric" placeholder="유찰횟수 입력" aria-label="유찰횟수">

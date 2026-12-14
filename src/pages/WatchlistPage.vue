@@ -400,12 +400,12 @@ const showAllPhases = () => {
 /* 하단 필터 — 기본 select는 화면 아래쪽에서 목록이 가려져, 위로 펼쳐지는 목록을 직접 만든다 */
 type FilterKey = '' | 'court' | 'type';
 const filterOpen = ref<FilterKey>('');
-const PROPERTY_TYPE_OPTIONS = ['아파트', '다세대·연립', '다가구', '상가'];
+const PROPERTY_TYPE_OPTIONS = ['연립·다세대', '아파트', '다가구', '상가'];
 // 드롭다운 옵션 앞에 붙는 작은 그림 — 24x24 좌표의 path만 모아 둔다 ('' 는 '전체')
 const TYPE_ICON_PATHS: Record<string, string[]> = {
   '': ['M4 4h7v7H4z', 'M13 4h7v7h-7z', 'M4 13h7v7H4z', 'M13 13h7v7h-7z'],
   아파트: ['M4 21V4h11v17', 'M15 21V10h5v11', 'M3 21h18', 'M7 8h2', 'M11 8h1', 'M7 13h2', 'M11 13h1', 'M7 17h2', 'M11 17h1'],
-  '다세대·연립': ['M3 21V9l6-4 6 4v12', 'M15 21V12h5v9', 'M3 21h18', 'M6 12h2', 'M11 12h1', 'M6 16h2', 'M11 16h1'],
+  '연립·다세대': ['M3 21V9l6-4 6 4v12', 'M15 21V12h5v9', 'M3 21h18', 'M6 12h2', 'M11 12h1', 'M6 16h2', 'M11 16h1'],
   다가구: ['M3 10.5 12 4l9 6.5', 'M5 9.5V21h14V9.5', 'M9.5 21v-6h5v6'],
   상가: ['M3 9h18l-2-5H5L3 9z', 'M5 9v12h14V9', 'M9 21v-6h6v6'],
 };
