@@ -37,7 +37,8 @@ const slim = (r) => ({
   id: r.docid, case: r.srnSaNo || '', pn: n(r.maemulSer), court: r.jiwonNm || '', dept: r.jpDeptNm || '', kind: r.dspslUsgNm || '',
   sido: r.hjguSido || '', sigu: r.hjguSigu || '', dong: r.hjguDong || '', lot: r.daepyoLotno || '', bld: r.buldNm || '', unit: r.buldList || '',
   road: r.printSt || '', area: n(r.minArea), areaMax: n(r.maxArea), areaText: String(r.pjbBuldList || '').replace(/\s+/g, ' ').trim(),
-  appr: n(r.gamevalAmt), min: n(r.minmaePrice), fails: n(r.yuchalCnt), date: day(r.maeGiil), time: r.maeHh1 || '', place: r.maePlace || '',
+  appr: n(r.gamevalAmt), min: n(r.notifyMinmaePrice1) || n(r.minmaePrice),   // 이번 회차 최저가는 공고 칸(notifyMinmaePrice1) — minmaePrice 는 한 회차 전 값이었다(505888: 160,000,000 → 실제 112,000,000, 2026-12-14)
+  fails: n(r.yuchalCnt), date: day(r.maeGiil), time: r.maeHh1 || '', place: r.maePlace || '',
   decide: day(r.maegyuljGiil), remark: String(r.mulBigo || '').trim(), views: n(r.inqCnt), interests: n(r.gwansMulRegCnt),
   ...latLng(r.xCordi, r.yCordi),
 });
