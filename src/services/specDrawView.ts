@@ -3,23 +3,34 @@ import { getSupabase } from './supabase';
 
 /** 글 하나 — [글, x, y(글자 밑선), 크기, 폭, 글꼴 번호] · 선 — [경로, 굵기, 색] · 칠 — [경로, 색] · 점선 — [y, x1, x2, 칠, 빈칸, 굵기] (pt, 위가 0) */
 export type SpecText = [string, number, number, number, number, number];
-export type SpecPage = { w: number; h: number; fonts: string[]; texts: SpecText[]; strokes: Array<[string, number, string]>; fills: Array<[string, string]>; dashes: Array<[number, number, number, number, number, number]> };
+export type SpecPage = { w: number; h: number; fonts: Array<{ n: string; c: string } | string>; texts: SpecText[]; strokes: Array<[string, number, string]>; fills: Array<[string, string]>; dashes: Array<[number, number, number, number, number, number]> };
 export type SpecDraw = { v: 1; pages: SpecPage[]; ok: boolean; bad: string[]; chars: number };
 
 /** 그리기 — 쪽마다 SVG. 글은 원본 자리 · 폭(글자 사이 간격으로만 맞춤, 글자 모양은 그대로). 글꼴: 법원 바탕 → 고운바탕, 고딕(제목 · 주석) → 본고딕, 고정폭 → 고정폭 고딕 */
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
-export const SPEC_FONT_CSS = 'https://fonts.googleapis.com/css2?family=Gowun+Batang&family=Noto+Sans+KR:wght@400&family=Nanum+Gothic+Coding&display=swap';
+export const SPEC_FONT_CSS = 'https://fonts.googleapis.com/css2?family=Gowun+Batang&family=Noto+Sans+KR:wght@300;400;500;700;900&family=Nanum+Gothic+Coding&display=swap';
 export const specDrawHtml = (draw: SpecDraw, opts: { watermark?: boolean } = {}): string => draw.pages.map((p) => {
-  // 글꼴 이름(g_d0_f3 …)만으로는 바탕 · 고딕을 모른다 — 제목(15pt 안팎 큰 글)과 주석(※로 시작)은 고딕, 전자서명완료는 고정폭, 나머지 바탕
-  const famOf = (t: SpecText) => (/^전자서명완료$/.test(t[0]) ? "'Nanum Gothic Coding',monospace" : t[3] >= 13 || /^※\d|^\d+:\s/.test(t[0]) ? "'Noto Sans KR',sans-serif" : "'Gowun Batang','Nanum Myeongjo',serif");
+  /* 글꼴 — PDF 의 실제 이름으로: 법원 바탕(CourtBT) → 고운바탕, 돋움 · 휴먼고딕 · 본고딕 → 본고딕(굵기 Regular 400 · Medium 500 · Bold 700 · Black 900), 수기정 → 고정폭 고딕. 색도 원본 그대로.
+     예전 자료(글꼴 이름이 없는 것)는 크기 · 글로 짐작 */
+  const styleOf = (t: SpecText): { fam: string; wt: number; col: string; serif: boolean } => {
+    const f = p.fonts[t[5]]; const n = typeof f === 'object' && f ? f.n : ''; const col = typeof f === 'object' && f && f.c ? f.c : '#000000';
+    if (n) {
+      if (/CourtBT|Batang|Myeongjo|명조|바탕/i.test(n)) return { fam: "'Gowun Batang','Nanum Myeongjo',serif", wt: 400, col, serif: true };
+      if (/SugiJeong|Coding|Che$/i.test(n) && !/Dotum/i.test(n)) return { fam: "'Nanum Gothic Coding',monospace", wt: 400, col, serif: false };
+      const wt = /Black|Heavy/i.test(n) ? 900 : /Bold/i.test(n) ? 700 : /Medium/i.test(n) ? 500 : /Light/i.test(n) ? 300 : 400;
+      return { fam: "'Noto Sans KR',sans-serif", wt, col, serif: false };
+    }
+    const fam = /^전자서명완료$/.test(t[0]) ? "'Nanum Gothic Coding',monospace" : t[3] >= 13 || /^※\d|^\d+:\s/.test(t[0]) ? "'Noto Sans KR',sans-serif" : "'Gowun Batang','Nanum Myeongjo',serif";
+    return { fam, wt: 400, col, serif: fam.includes('Batang') };
+  };
   const out = [`<svg class="spec-pg" viewBox="0 0 ${p.w} ${p.h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="매각물건명세서"><rect width="100%" height="100%" fill="#fff"/>`];
   p.fills.forEach(([d, c]) => out.push(`<path d="${d}" fill="${c}"/>`));
   p.dashes.forEach(([y, x1, x2, da, ga, w]) => out.push(`<path d="M${x1} ${y}H${x2}" stroke="#000" stroke-width="${w}" stroke-dasharray="${da} ${ga}"/>`));
   p.strokes.forEach(([d, w, c]) => out.push(`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`));
   if (opts.watermark !== false) out.push(`<text x="${p.w / 2}" y="${p.h / 2}" text-anchor="middle" style="font:118px 'Gowun Batang',serif;fill:rgba(0,0,0,.075);letter-spacing:6px">열람용</text>`);
   p.texts.forEach((t) => {
-    const [s, x, y, fs, w] = t; const fam = famOf(t); const serif = fam.includes('Batang');
-    out.push(`<text x="${x}" y="${y}" font-size="${fs}" style="font-family:${fam};white-space:pre${serif ? ';stroke:#000;stroke-width:.14px' : ''}"${s.length > 1 ? ` textLength="${w}" lengthAdjust="spacing"` : ''}>${esc(s)}</text>`);
+    const [s, x, y, fs, w] = t; const st = styleOf(t);
+    out.push(`<text x="${x}" y="${y}" font-size="${fs}" style="font-family:${st.fam};font-weight:${st.wt};fill:${st.col};white-space:pre${st.serif ? `;stroke:${st.col};stroke-width:.14px` : ''}"${s.length > 1 ? ` textLength="${w}" lengthAdjust="spacing"` : ''}>${esc(s)}</text>`);
   });
   out.push('</svg>');
   return out.join('');

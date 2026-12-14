@@ -21,15 +21,35 @@ export const pdfToSpecDraw = async (bytes: Uint8Array): Promise<SpecDraw> => {
   for (let pn = 1; pn <= doc.numPages; pn += 1) {
     const p = await doc.getPage(pn); const vp = p.getViewport({ scale: 1 }); const H = vp.height;
     const tc = await p.getTextContent();
-    const fontIdx = new Map<string, number>(); const fonts: string[] = []; const texts: SpecText[] = [];
+    const ol = await p.getOperatorList();
+    /* 글꼴마다 실제 이름(NotoSansKR-Bold · CourtBT …)과 그 글꼴로 쓴 글자 색 — 화면이 굵기 · 색 · 글꼴 종류를 원본대로 고른다 */
+    const fontColor = new Map<string, string>();
+    const runs: Array<{ fn: string; fc: string; t: string }> = [];   // 글자 묶음마다 색 — 같은 글꼴을 다른 색으로 쓴 곳(탭 파랑 · 회색)도 글마다 맞춘다
+    { let fc = '#000000'; let fn = ''; const fs: Array<[string, string]> = [];
+      for (let i = 0; i < ol.fnArray.length; i += 1) { const f = ol.fnArray[i]; const a = ol.argsArray[i] as unknown[];
+        if (f === OPS.save) fs.push([fc, fn]); else if (f === OPS.restore) { const x = fs.pop(); if (x) [fc, fn] = x; }
+        else if (f === OPS.setFillRGBColor) fc = typeof a[0] === 'string' ? String(a[0]) : `#${(a as number[]).slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+        else if (f === OPS.setFillGray) { const g = Math.round(Number(a[0]) * 255).toString(16).padStart(2, '0'); fc = `#${g}${g}${g}`; }
+        else if (f === OPS.setFont) fn = String(a[0]);
+        else if (f === OPS.showText || f === OPS.showSpacedText) { if (fn && !fontColor.has(fn)) fontColor.set(fn, fc);
+          const g = (f === OPS.showText ? a[0] : (a[0] as unknown[]).filter((x) => typeof x === 'object')) as Array<{ unicode?: string } | null>;
+          const t = g.map((x) => (x && x.unicode) || '').join('').replace(/\s+/g, ''); if (t) runs.push({ fn, fc, t }); } } }
+    const realName = (id: string) => { try { return String((p.commonObjs.get(id) as { name?: string }).name ?? '').replace(/^[A-Z]{6}\+/, ''); } catch { return ''; } };
+    const runAt = new Map<string, number>();
+    const fontIdx = new Map<string, number>(); const fonts: Array<{ n: string; c: string }> = []; const texts: SpecText[] = [];
     for (const it of tc.items as Array<{ str: string; transform: number[]; width: number; fontName: string }>) {
       if (!it.str || !it.str.trim() || STAMP_RE.test(it.str)) continue;
       if (BAD_RE.test(it.str)) bad.push(it.str.slice(0, 40));
-      if (!fontIdx.has(it.fontName)) { fontIdx.set(it.fontName, fonts.length); fonts.push(it.fontName); }
-      texts.push([it.str, r1(it.transform[4]), r1(H - it.transform[5]), r1(Math.abs(it.transform[3])), r1(it.width), fontIdx.get(it.fontName)!]);
+      const key0 = it.str.replace(/\s+/g, ''); let col = fontColor.get(it.fontName) ?? '#000000';
+      /* 그린 순서대로 — 이 글의 첫 글자로 시작하는 다음 묶음의 색(법원 인쇄 PDF 는 글자마다 따로 그려 글꼴 이름으로는 짝이 안 맞았다) */
+      const c0 = key0.charAt(0); const from = runAt.get('') ?? 0;
+      let fnUse = it.fontName;
+      for (let r = from; r < runs.length && r < from + 400; r += 1) { if (runs[r].t.charAt(0) === c0) { col = runs[r].fc; fnUse = runs[r].fn || it.fontName; runAt.set('', r + 1); break; } }
+      const fkey = `${fnUse}|${col}`;
+      if (!fontIdx.has(fkey)) { const f = { n: realName(fnUse), c: col }; const same = fonts.findIndex((x) => x.n === f.n && x.c === f.c); fontIdx.set(fkey, same >= 0 ? same : fonts.length); if (same < 0) fonts.push(f); }   // 같은 글꼴 · 색은 한 칸
+      texts.push([it.str, r1(it.transform[4]), r1(H - it.transform[5]), r1(Math.abs(it.transform[3])), r1(it.width), fontIdx.get(fkey)!]);
       chars += it.str.length;
     }
-    const ol = await p.getOperatorList();
     let ctm = [1, 0, 0, 1, 0, 0]; const st: Array<[number[], number, number[], number[]]> = []; let lw = 1; let fill = [0, 0, 0]; let stroke = [0, 0, 0];
     const mul = (a: number[], b: number[]) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
     const tp = (x: number, y: number) => [r1(ctm[0] * x + ctm[2] * y + ctm[4]), r1(H - (ctm[1] * x + ctm[3] * y + ctm[5]))];
