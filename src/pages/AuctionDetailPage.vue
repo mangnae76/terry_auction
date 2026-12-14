@@ -6407,7 +6407,7 @@ const indivAutoText = (item: IndivItem) => {
 };
 /** ratio — 역 노선 · 버스 · 학원가 학원 수 비율(complexCompare placeRatio, 2026-11-12 사용자 절대 기준) */
 type CmpPlace = { cond: string; name: string; m: number; lat?: number; lng?: number; ic: string; color: string; src: string; ratio: number };
-type CmpRow = CompareComplex & { /** 가장 가까운 상권 — 인프라 점수의 절반(1km 넘으면 0점). 자료 없는 지역은 null */ tz: (CmpTz & { ratio: number; pt: number }) | null; ranks: Array<number | null>; avg: number | null; sum: number; point: { lat: number; lng: number } | null; places: Array<CmpPlace | null>; supply: { lo: number; hi: number } | null; loc: number | null; zone: number | null; tot: number | null };
+type CmpRow = CompareComplex & { /** 조건별 점수(100점, 입지조건 순서) */ pts?: Array<number | null>; /** 가장 가까운 상권 — 인프라 점수의 절반(1km 넘으면 0점). 자료 없는 지역은 null */ tz: (CmpTz & { ratio: number; pt: number }) | null; ranks: Array<number | null>; avg: number | null; sum: number; point: { lat: number; lng: number } | null; places: Array<CmpPlace | null>; supply: { lo: number; hi: number } | null; loc: number | null; zone: number | null; tot: number | null };
 const cmpRows = computed<CmpRow[]>(() => {
   const conds = cmpConds.value;
   const rows = cmpList.value.map((c) => {
@@ -6437,7 +6437,8 @@ const cmpRows = computed<CmpRow[]>(() => {
     const loc = env && conds.length ? conds.reduce((a2, cond, i) => a2 + lw[i] * condPt(cond, i), 0) / lw.reduce((x, y) => x + y, 0) : null;
     const zone = cmpZoneScore(c);
     const tot = loc;   // 순위는 입지점수로만 — 개별성 · 종합점수는 뺐다(단지끼리 같은 잣대가 없어서, 2026-11-11 사용자)
-    return { ...c, tz, ranks, avg, sum, point, places, supply, loc, zone, tot };
+    const pts = conds.map((cond, i) => (env ? Math.round(condPt(cond, i)) : null));   // 조건별 점수 — 웹 손품조사 입지 목록 칸(2026-12-14 사용자 '경쟁 우위가 보이게')
+    return { ...c, tz, ranks, avg, sum, point, places, supply, loc, zone, tot, pts };
   });
   // 선정물건은 늘 첫 줄(2026-11-11). 나머지는 머리를 눌러 고른 칸으로(기본 등수평균 낮은 순 — 같으면 시설까지 거리 합이 짧은 순). 값이 없는 단지는 뒤로
   const val = (r: { avg: number | null; tot: number | null; saleAvg: number; jeonseAvg: number; buildYear: number }) => {
