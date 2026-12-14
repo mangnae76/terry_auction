@@ -7,7 +7,7 @@ run-name: ${{ github.event_name == 'push' && '법원 진행 물건 — 지금 �
 
 on:
   schedule:
-    - cron: '10 21 * * *'   # UTC 21:10 = 한국 06:10
+    - cron: '0 16 * * *'   # UTC 16:00 = 한국 01:00 — 전국(2026-12-15 사용자)
   push:
     branches: [main]
     paths: ['jobs/court-items/once-court.txt']   # 지금 한 번(이 컴퓨터엔 실행 단추 권한이 없어 푸시로 시작)
@@ -25,7 +25,7 @@ concurrency:
 jobs:
   load:
     runs-on: ubuntu-latest
-    timeout-minutes: 180   # 진행 · 예정 · 결과 세 화면 — 약 1시간 반
+    timeout-minutes: 360   # 전국 법원 × 진행 · 예정 · 결과 세 화면 — 4~5시간 예상(GitHub 한 번 한도 6시간)
     defaults:
       run:
         working-directory: jobs/court-items

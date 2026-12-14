@@ -40,6 +40,7 @@ const slim = (r) => ({
   appr: n(r.gamevalAmt), min: n(r.notifyMinmaePrice1) || n(r.minmaePrice),   // 이번 회차 최저가는 공고 칸(notifyMinmaePrice1) — minmaePrice 는 한 회차 전 값이었다(505888: 160,000,000 → 실제 112,000,000, 2026-12-14)
   fails: n(r.yuchalCnt), date: day(r.maeGiil), time: r.maeHh1 || '', place: r.maePlace || '',
   decide: day(r.maegyuljGiil), remark: String(r.mulBigo || '').trim(), views: n(r.inqCnt), interests: n(r.gwansMulRegCnt),
+  usg: String(r.sclsUtilCd || r.mclsUtilCd || ''),   // 세부 용도 코드(소분류 — 10108 대지 · 20104 아파트 · 20110 오피스텔 · 21101 근린생활시설 …). dspslUsgNm 은 '상가,오피스텔,근린시설'처럼 묶음이라 매물 필터 유형은 이 코드로(2026-12-15)
   ...latLng(r.xCordi, r.yCordi),
 });
 
@@ -53,10 +54,16 @@ const RESULT_STAT = { '03': '유찰', '04': '매각' };
 
 const main = async () => {
   const t0 = Date.now(); const courts = (process.env.COURTS || '').split(',').map((s) => s.trim()).filter(Boolean);
-  const list = courts.length ? courts : CAPITAL;
+  let list = courts.length ? courts : null;   // 비우면 전국(2026-12-15 사용자 '새벽 1시 전국으로') — 법원 고르기 칸의 법원 전부
   const counts = {}; let stopped = ''; let total = 0; let results = 0;
   const browser = await chromium.launch({ headless: true, channel: process.env.PW_CHANNEL || undefined });   // 이 PC 시험은 PW_CHANNEL=chrome
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'ko-KR' })).newPage();
+  if (!list) {
+    await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.waitForTimeout(5000);
+    list = await page.$$eval('#mf_wfm_mainFrame_sbx_rletCortOfc option', (os) => os.map((o) => o.textContent.trim()).filter((t) => t && t !== '전체'));
+    if (!list.length) list = CAPITAL;
+    lines.push(`법원 ${list.length}곳(전국)`);
+  }
   const got = []; let want = '';
   page.on('response', async (r) => {
     if (!want || !r.url().includes(want)) return;
