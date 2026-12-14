@@ -4996,6 +4996,8 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .lsf-seg { display: inline-flex; padding: 3px; border-radius: 8px; background: var(--surface-2); gap: 2px; } .lsf-seg button { padding: 5px 12px; border: 0; border-radius: 6px; background: none; font-size: 13px; color: var(--muted); cursor: pointer; } .lsf-seg button.on { background: var(--surface); color: var(--blue); font-weight: 700; box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
 .lsf-sub { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: var(--surface-2); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); } .lsf-sub .lsf-t { min-height: 30px; padding: 0 10px; font-size: 12px; }
 .lsf-inp { display: flex; align-items: center; gap: 6px; margin-top: 6px; } .lsf-inp input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 13px; text-align: right; box-sizing: border-box; } .lsf-inp input[type="date"] { text-align: left; } .lsf-inp input::placeholder { color: var(--faint); text-align: left; } .lsf-inp i, .lsf-inp em { font-style: normal; color: var(--muted); font-size: 13px; }
+.lsf-more { margin: 12px 0 0; padding: 6px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); font-size: 13px; color: var(--muted); cursor: pointer; } .lsf-more:hover { color: var(--blue); border-color: #9db9f5; }
+.lsf-tiles.sm .lsf-t { min-height: 38px; font-size: 12px; } .lsf-tiles.sm .lsf-t small { font-size: 12px; }
 .lsf-two { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); } .lsf-two > div + div { border-left: 1px solid var(--line); padding-left: 16px; margin-left: 16px; }
 .lsf-foot { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); flex: 0 0 auto; } .lsf-foot b { color: var(--text); }
 .lsf-go { height: 34px; padding: 0 16px; border: 0; border-radius: 8px; background: #2b6df3; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
@@ -8715,6 +8717,16 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     ['sp', '특수물건', [['gas', '주유소'], ['relig', '종교시설'], ['tour', '관광휴게시설'], ['sp-etc', '기타']]],
   ];
   const LSF_GROUP = Object.fromEntries(LSF_KINDS.flatMap(([g, , list]) => list.map(([k]) => [k, g])));
+  const LSF_USG_NAMES = (() => {
+    const m = {}; const put = (pre, names) => names.forEach((n, i) => { m[`${pre}${String(i + 1).padStart(2, '0')}`] = n; });
+    put('101', ['전', '답', '과수원', '목장용지', '임야', '광천지', '염전', '대지', '공장용지', '학교용지', '주차장', '주유소용지', '창고용지', '도로', '철도용지', '제방', '하천', '구거', '유지', '양어장', '수도용지', '공원', '체육용지', '유원지', '종교용지', '사적지', '묘지', '잡종지']);
+    put('201', ['단독주택', '다가구주택', '다중주택', '아파트', '연립주택', '다세대주택', '기숙사', '빌라', '상가주택', '오피스텔', '주상복합']);
+    put('211', ['근린생활시설', '문화및집회시설', '종교시설', '판매시설', '운수시설', '의료시설', '교육연구시설', '노유자시설', '수련시설', '운동시설', '업무시설', '숙박시설', '위락시설', '교정및군사시설', '방송통신시설', '발전시설', '묘지관련시설', '관광휴게시설']);
+    put('221', ['공장', '창고시설', '위험물저장및처리시설', '자동차관련시설', '동물및식물관련시설', '분뇨및쓰레기처리시설']);
+    put('231', ['주/상용건물', '주/산용건물', '기타복합용건물']);
+    return m;
+  })();
+  const LSF_USG_GROUPS = [['주거용', '201'], ['상업 · 업무용', '211'], ['산업용', '221'], ['복합용', '231'], ['토지', '101']];
   const lsHo = (x) => /\d+\s*호/.test(String(x.unit || ''));
   /* 법원 용도 소분류 — 토지 101xx(지목 순서), 주거 201xx, 상업 211xx, 산업 221xx, 복합 231xx (법원 물건상세검색 대 · 중 · 소분류 목록, 2026-12-15 확인) */
   const LSF_LAND = { 10101: 'field', 10102: 'paddy', 10103: 'orchard', 10105: 'forest', 10108: 'lot', 10109: 'factoryland', 10111: 'parking', 10112: 'gas', 10113: 'storeland', 10114: 'road', 10127: 'grave', 10128: 'misc' };
@@ -8760,7 +8772,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const lsNum = (v) => Number(String(v || '').replace(/[^\d]/g, '')) || 0;
   /* 한 조건(sec)이 x 를 통과시키는지 */
   const LSF_TEST = {
-    kind: (x, f) => !f.kind.length || f.kind.includes(lsKindKey(x)) || f.kind.includes(`g:${LSF_GROUP[lsKindKey(x)]}`),
+    kind: (x, f) => !f.kind.length || f.kind.includes(lsKindKey(x)) || f.kind.includes(`g:${LSF_GROUP[lsKindKey(x)]}`) || (!!x.usg && f.kind.includes(`u:${x.usg}`)),   /* u:코드 — 더보기의 법원 세부 종류 */
     price: (x, f) => { const m = Number(x.min) || 0; if (f.price) { const [a, b] = LSF_PRICE[f.price]; if (!(m > a && m <= b) && !(a === 0 && m <= b)) return false; } const lo = lsNum(f.pmin) * 1e4; const hi = lsNum(f.pmax) * 1e4; return (!lo || m >= lo) && (!hi || m <= hi); },
     disc: (x, f) => !f.disc || (x.appr > 0 && Math.round((1 - (Number(x.min) || 0) / x.appr) * 100) >= Number(f.disc)),
     area: (x, f) => { if (!f.area) return true; const py = (TAPdf_area(x) || 0) * 0.3025; const [a, b] = LSF_AREA[f.area]; return py > 0 && py > a - (a === 0 ? 1 : 0) && py <= b; },
@@ -8843,7 +8855,11 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         return `<div class="lsf-sec"><h4><button type="button" class="lsf-ck${sel ? ' on' : ''}" data-act="lsf" data-k="kindck" data-v="${g}" aria-label="${label} 고르기"></button>${label} <small class="num">${nf(cnt('kind', (x) => LSF_GROUP[lsKindKey(x)] === g))}건</small></h4>`
           + tiles(6, T('kind', `g:${g}`, '전체', f.kind.includes(`g:${g}`), cnt('kind', (x) => LSF_GROUP[lsKindKey(x)] === g)) + list.map(([k, t]) => T('kind', k, t, f.kind.includes(k), cnt('kind', (x) => lsKindKey(x) === k))).join('')) + '</div>'; };
       body = `<div class="lsf-two"><div><p class="lead2">물건종류는 여러 개 같이 볼 수 있음</p>${LSF_KINDS.map(([g, label, list]) => grp(g, label, list)).join('')}
-        <p class="d">상가 = 건물 안 한 칸 · 근린생활시설 = 건물 통째 · 지식산업센터 = 공장 호실 — 법원 세부 용도로 나눔</p></div><div>
+        <p class="d">상가 = 건물 안 한 칸 · 근린생활시설 = 건물 통째 · 지식산업센터 = 공장 호실 — 법원 세부 용도로 나눔</p>
+        <button type="button" class="lsf-more" data-act="lsf-kmore" aria-expanded="${!!LS.kmore}">법원 세부 종류 ${LS.kmore ? '접기 ▴' : '더보기 ▾'}</button>
+        ${LS.kmore ? (() => { const pool2 = poolOf('kind'); const cnt2 = {}; pool2.forEach((x) => { if (x.usg) cnt2[x.usg] = (cnt2[x.usg] || 0) + 1; });
+          return LSF_USG_GROUPS.map(([label, pre]) => { const codes = Object.keys(LSF_USG_NAMES).filter((c) => c.startsWith(pre)).sort((a, b) => (cnt2[b] || 0) - (cnt2[a] || 0) || a.localeCompare(b));
+            return `<div class="lsf-sec"><h4>${label}</h4><div class="lsf-tiles sm" style="--cols:6">${codes.map((c) => T('kind', `u:${c}`, LSF_USG_NAMES[c], f.kind.includes(`u:${c}`), cnt2[c] || 0)).join('')}</div></div>`; }).join(''); })() : ''}</div><div>
         ${sec('사기빌리기', '', '임대는 정해진 기간 빌려 쓰는 권리를 입찰', tiles(2, `<span class="lsf-t on fixed">경매</span>${OFF('공매(매각)')}${OFF('공매(임대)')}`))}
         ${sec(`온비드밖매물 ${soon}`, '', '켜 두면 지도에 같이 뜸', tiles(2, OFF('법원 파산') + OFF('공기업 분양')))}
         ${sec(`누가왜파나요 ${soon}`, '재산유형', '', tiles(2, ['압류재산', '신탁공매', '파산공매', '수탁재산', '국유공유', '기타일반'].map(OFF).join('')))}</div></div>`;
@@ -8916,7 +8932,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   /* 고르기 — 칸마다 하나만 / 여러 개 */
   function lsfPick(k, v) {
     const f = LS.f; const tog = (arr, x) => (arr.includes(x) ? arr.filter((y) => y !== x) : [...arr, x]);
-    if (k === 'kind') { if (v.startsWith('g:')) { const g = v.slice(2); f.kind = f.kind.includes(v) ? f.kind.filter((y) => y !== v) : [...f.kind.filter((y) => LSF_GROUP[y] !== g), v]; } else f.kind = tog(f.kind.filter((y) => y !== `g:${LSF_GROUP[v]}`), v); }
+    if (k === 'kind' && v.startsWith('u:')) f.kind = tog(f.kind, v);
+    else if (k === 'kind') { if (v.startsWith('g:')) { const g = v.slice(2); f.kind = f.kind.includes(v) ? f.kind.filter((y) => y !== v) : [...f.kind.filter((y) => LSF_GROUP[y] !== g), v]; } else f.kind = tog(f.kind.filter((y) => y !== `g:${LSF_GROUP[v]}`), v); }
     else if (k === 'kindck') { const on = f.kind.some((y) => y === `g:${v}` || LSF_GROUP[y] === v); f.kind = on ? f.kind.filter((y) => y !== `g:${v}` && LSF_GROUP[y] !== v) : [...f.kind, `g:${v}`]; }
     else if (['fails', 'floor', 'st', 'sp'].includes(k)) { f[k] = v === '' ? [] : tog(f[k], v); if (k === 'st' && !f.st.length) f.st = ['진행', '예정']; }
     else if (k === 'early') f.early = !f.early;
@@ -15746,6 +15763,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'lsf-open': LS.fo = LS.fo === v ? '' : v; lsBandPaint(); break;   /* 매물 필터 띠(2026-12-15) */
       case 'lsf': lsfPick(t.dataset.k, v || ''); break;
       case 'lsf-close': LS.fo = ''; lsBandPaint(); break;
+      case 'lsf-kmore': LS.kmore = !LS.kmore; lsBandPaint(); break;   /* 물건종류 — 법원 세부 종류 더보기(2026-12-15) */
       case 'lsf-save': try { localStorage.setItem('ta-lsf', JSON.stringify(LS.f)); toast('조건을 저장했습니다 — 다음에 열 때도 이 조건으로 봅니다.'); } catch (e) { toast('저장하지 못했습니다.', 'error'); } break;
       case 'lsf-reset': LS.f = LSF0(); LS.fo = ''; lsfApply(); break;
       case 'ls-st': LS.st = v; if (S.lsMode === 'list') lsGridPaint(); else lsDraw(); break;
