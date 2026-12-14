@@ -831,7 +831,7 @@ button { cursor: pointer; }
 .mk-sale .ag-cov { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .mk-sale .ag-cov small { font-size: 13px; color: var(--muted); margin-right: 4px; }
 .mk-sale .ag-qline { margin-top: 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }   /* 읍면동으로 수집 · 사건번호로 수집 · 종류 + 추가 — 세 묶음 한 줄(2026-11-06) */
-.mk-sale .ag-q-line { gap: 12px; margin-top: 0; flex-wrap: nowrap; }   /* 왼쪽 끝 ~ 추가 오른쪽 끝 = 위 옥션원 ~ 처음부터새로 줄과 같은 폭(테두리 1 + 안쪽 8) — 칸이 늘어나 채운다 */
+.mk-sale .ag-q-line { gap: 12px; margin-top: 0; flex-wrap: nowrap; }   /* 왼쪽 끝 ~ 추가 오른쪽 끝 = 위 사이트 ~ 처음부터새로 줄과 같은 폭(테두리 1 + 안쪽 8) — 칸이 늘어나 채운다 */
 .mk-sale .ag-qgrp { display: inline-flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; }   /* 묶음마다 테두리 없이 — 바깥 상자 하나(알약까지)로 */
 .mk-sale .ag-qgrp > small { margin-right: 0; white-space: nowrap; }
 .mk-sale .ag-report { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
@@ -1241,7 +1241,7 @@ html.mk-map-lock, html.mk-map-lock body { overflow: hidden; overscroll-behavior:
 .sx-tbtn.solid { background: var(--nav); border-color: var(--nav); color: #fff; }
 .sx-tbtn.solid:hover { background: #2b4078; color: #fff; }
 .sx-collect { padding: 16px; display: grid; gap: 12px; }
-.sx-collect-row { display: flex; align-items: center; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }   /* 옥션원 ~ 처음부터새로를 바깥 테두리 하나로 */
+.sx-collect-row { display: flex; align-items: center; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }   /* 사이트 ~ 처음부터새로를 바깥 테두리 하나로 */
 .sx-vsep { width: 1px; height: 22px; background: var(--line); }
 .sx-src { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sx-conn { display: inline-flex; align-items: center; gap: 4px; height: 16px; padding: 0 7px; line-height: 16px; border-radius: 999px; background: var(--band); color: var(--muted); font-size: 12px; font-weight: 400; white-space: nowrap; }   /* 굵기 없이 */
@@ -1302,7 +1302,7 @@ html.mk-map-lock, html.mk-map-lock body { overflow: hidden; overscroll-behavior:
 .sx-stepcol { display: grid; gap: 8px; min-width: 0; }   /* 윗줄 ② · ③ · 처음부터새로, 아랫줄 진행 막대(같은 너비) */
 .sx-steprow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .sx-chkbox { height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font-weight: 600; cursor: pointer; }
-/* 옥션원 ~ 처음부터새로 — 한 줄 가득(왼쪽 끝 ~ 엑셀다운로드 오른쪽 끝), 상자 크기 고르게(2026-11-06).
+/* 사이트 ~ 처음부터새로 — 한 줄 가득(왼쪽 끝 ~ 엑셀다운로드 오른쪽 끝), 상자 크기 고르게(2026-11-06).
    묶음 껍데기는 풀고(display: contents) 단추 하나 = 한 몫. 사이트 두 칸 · 기간 세 칸은 그 칸 수만큼 몫을 받는다 */
 .sx-collect-row :is(.sx-src, .sx-steps, .sx-stepcol, .sx-steprow, .sx-step2) { display: contents; }
 .sx-collect-row .sx-seg[data-n="2"] { flex: 2 1 0; }
@@ -1310,7 +1310,7 @@ html.mk-map-lock, html.mk-map-lock body { overflow: hidden; overscroll-behavior:
 .sx-collect-row .sx-seg button { height: 34px; font-size: 13.5px; }
 .sx-collect-row :is(.sx-step, .sx-chkbox) { flex: 1 1 0; justify-content: center; }
 .sx-collect-row .sx-step { flex: 0 0 122px; min-width: 0; padding: 0 6px; gap: 6px; }   /* 브라우저 열기 ~ 빈칸채우기 다섯은 같은 폭 122(가장 긴 '끝 페이지까지 수집'이 딱 들어가는 폭) — 남는 폭은 사이트 · 개월수 · 처음부터새로가 나눈다(2026-11-07) */
-.sx-collect-row .sx-seg[data-n="2"] { flex: 0 0 auto; }   /* 옥션원 · 탱크옥션은 제 폭 그대로 — 줄어드는 몫은 개월수 칸만 */
+.sx-collect-row .sx-seg[data-n="2"] { flex: 0 0 auto; }   /* 탱크옥션은 제 폭 그대로 — 줄어드는 몫은 개월수 칸만 */
 .sx-collect-row .sx-seg[data-n="3"] { min-width: 0; }
 .sx-collect-row .sx-seg[data-n="3"] { min-width: 168px; }
 /* 처음부터새로를 뺀 자리(2026-11-07) — 개월수 칸은 예전 폭(300) 그대로, 남는 폭은 단계 단추 다섯이 고르게 나눠 커진다 */
@@ -4959,6 +4959,44 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 /* 매물목록 — 왼쪽 판 400 · 오른쪽 지도(머리띠 아래 화면 끝까지) */
 #lsView { position: fixed; left: 0; right: 0; bottom: 0; top: calc(var(--stick-top, 0px) + var(--gnb-h, 57px)); display: grid; grid-template-columns: 400px minmax(0, 1fr); z-index: 5; background: var(--bg); }
 #lsView[hidden] { display: none; }
+
+/* ===== 매물 필터 띠(2026-12-15 사용자 시안 v3) — 남색 머리 아래 얇은 흰 띠(40). 칩은 우리 꼴(고르면 파란 테두리 + 옅은 파랑, 채움 없음), 창은 그 칩 바로 아래 ===== */
+#lsView { grid-template-rows: 40px minmax(0, 1fr); }
+#lsView > .ls-band { grid-column: 1 / -1; grid-row: 1; }
+#lsView > .ls-side, #lsView > .ls-map { grid-row: 2; }
+#lsView.mode-list > .ls-band { position: sticky; top: 0; }
+.ls-band { position: relative; z-index: 30; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 clamp(14px, 1.05vw, 28px); background: var(--surface); border-bottom: 1px solid var(--line); box-sizing: border-box; white-space: nowrap; }
+.lsf-chips { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.lsf-c { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; }
+.lsf-c:not(.plain)::after { content: ""; width: 5px; height: 5px; border-right: 1.5px solid #71717a; border-bottom: 1.5px solid #71717a; transform: rotate(45deg) translateY(-2px); margin-left: 2px; }
+.lsf-c.open::after { transform: rotate(-135deg) translateY(-1px); }
+.lsf-c.on, .lsf-c.open { border-color: var(--blue); } .lsf-c.on { background: var(--blue-soft); color: var(--blue); } .lsf-c.on::after { border-color: var(--blue); } .lsf-c .n { font-size: 12px; font-weight: 800; }
+.lsf-c.save { color: var(--blue); }
+.lsf-reset { display: inline-flex; align-items: center; gap: 3px; height: 28px; padding: 0 4px; border: 0; background: none; font-size: 12px; color: var(--muted); cursor: pointer; } .lsf-reset:disabled { opacity: .5; cursor: default; }
+.lsf-cnt { margin-left: auto; font-size: 12px; color: var(--muted); } .lsf-cnt b { color: var(--text); font-weight: 800; }
+.lsf-pop { position: absolute; top: 100%; z-index: 40; width: 640px; max-width: calc(100vw - 32px); max-height: calc(100vh - var(--gnb-h, 56px) - 56px); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 0 0 10px 10px; box-shadow: 0 10px 28px rgba(15, 23, 42, .16); white-space: normal; }
+.lsf-pop.wide { width: 980px; }
+.lsf-body { padding: 14px 18px 8px; overflow: auto; min-height: 0; }
+.lsf-pop .lead2 { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
+.lsf-sec + .lsf-sec { margin-top: 18px; }
+.lsf-sec h4 { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; color: var(--text); } .lsf-sec h4 small { font-size: 12px; font-weight: 500; color: var(--muted); }
+.lsf-sec .d, .lsf-pop .d { margin: 3px 0 8px; font-size: 12px; color: var(--muted); }
+.lsf-sec h4 + .lsf-tiles, .lsf-sec h4 + .lsf-seg { margin-top: 8px; }
+.lsf-ck { width: 16px; height: 16px; padding: 0; border-radius: 4px; border: 1.5px solid #c4c9d2; background: transparent; position: relative; cursor: pointer; flex: 0 0 auto; }
+.lsf-ck.on { border-color: var(--blue); background: var(--blue); } .lsf-ck.on::after { content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.lsf-soon { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 600; }
+.lsf-tiles { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 6px; }
+.lsf-t { min-height: 44px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 13px; font-weight: 500; color: var(--text); text-align: center; cursor: pointer; box-sizing: border-box; }
+.lsf-t small { font-size: 12px; color: var(--faint); font-weight: 500; }
+.lsf-t:hover:not(.off):not(.fixed) { border-color: #9db9f5; }
+.lsf-t.on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); font-weight: 700; } .lsf-t.on small { color: var(--blue); }
+.lsf-t.off { border-style: dashed; color: var(--faint); background: transparent; cursor: default; } .lsf-t.fixed { cursor: default; }
+.lsf-seg { display: inline-flex; padding: 3px; border-radius: 8px; background: var(--surface-2); gap: 2px; } .lsf-seg button { padding: 5px 12px; border: 0; border-radius: 6px; background: none; font-size: 13px; color: var(--muted); cursor: pointer; } .lsf-seg button.on { background: var(--surface); color: var(--blue); font-weight: 700; box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
+.lsf-sub { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: var(--surface-2); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); } .lsf-sub .lsf-t { min-height: 30px; padding: 0 10px; font-size: 12px; }
+.lsf-inp { display: flex; align-items: center; gap: 6px; margin-top: 6px; } .lsf-inp input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 13px; text-align: right; box-sizing: border-box; } .lsf-inp input[type="date"] { text-align: left; } .lsf-inp input::placeholder { color: var(--faint); text-align: left; } .lsf-inp i, .lsf-inp em { font-style: normal; color: var(--muted); font-size: 13px; }
+.lsf-two { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); } .lsf-two > div + div { border-left: 1px solid var(--line); padding-left: 16px; margin-left: 16px; }
+.lsf-foot { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); flex: 0 0 auto; } .lsf-foot b { color: var(--text); }
+.lsf-go { height: 34px; padding: 0 16px; border: 0; border-radius: 8px; background: #2b6df3; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
 .ls-side { overflow: auto; padding: 18px; border-right: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; gap: 10px; }
 .ls-head { display: flex; align-items: baseline; gap: 10px; } .ls-head h1 { margin: 0; font-size: 20px; font-weight: 800; } .ls-cnt { font-size: 13px; color: var(--muted); } .ls-cnt b { color: var(--text); }
 .ls-flt { flex-wrap: wrap; }
@@ -6160,6 +6198,42 @@ html, body { overflow-x: clip; }
   .gnb .g-menu.tool:hover, .gnb .g-menu.tool.on { color: #fff; }
 }
 @media (min-width: 1101px) and (max-width: 1279px) { .gnb-in { padding-bottom: 13px; } .gnb .g-menu, .gnb .g-right, .gnb .g-box, .gnb .g-logo { top: auto; } }
+/* ================= 머리띠 한 줄(2026-12-15 사용자 시안 v3 '일단 적용') — 1280 이상. 맨 위 작은 줄(공지 ~ 밤낮)을 남색 한 줄로 내리고,
+   로고 · 지도보기/목록보기 · 단계 메뉴 · 검색 · 도구 메뉴 · 공지 ~ 운영 · 알림 · 밤낮 · 이름 · 로그아웃을 흐름 배치로. 자리 계산(placeNavMarks)은 펼침 칸만 맞춘다.
+   좁은 화면(1279 아래) 배치는 그대로 ================= */
+@media (min-width: 1280px) {
+  .gnb > .wrap { max-width: none !important; padding-left: clamp(14px, 1.05vw, 28px) !important; padding-right: clamp(14px, 1.05vw, 28px) !important; }   /* 한 줄은 화면 끝까지 쓴다 */
+  .gnb { background: var(--nav) !important; --g1l: clamp(6px, .62vw, 14px); --st-fs: clamp(13px, .81vw, 15px); --tl-fs: clamp(12px, .75vw, 14px); }
+  .gnb-in { height: 56px !important; display: flex !important; align-items: center; gap: var(--g1l); padding: 0 !important; box-sizing: border-box; }
+  .gnb .gnb-in > * { position: relative !important; left: auto !important; top: auto !important; right: auto !important; translate: none !important; flex: 0 0 auto; }
+  .gnb .gnb-in > :is(.g-arr, .g-div, .g-toolbox, .g-icons) { display: none !important; }
+  #gMegaIn > .g-col { translate: none !important; }
+  .gnb .g-logo { order: 0; } .gnb .g-logo img { height: 32px; }
+  .gnb .g-lsmenu { order: 1; height: 32px; margin-right: var(--g1l); } .gnb .g-lsmenu a { height: 26px; padding: 0 9px; font-size: 13px; }
+  .gnb .g-lsmenu::after { content: ""; position: absolute; right: calc(-1 * var(--g1l) - .5px); top: 7px; width: 1px; height: 18px; background: rgba(255, 255, 255, .18); }   /* 세로선 */
+  .gnb .gnb-in > .g-menu { height: 56px; letter-spacing: -.3px; padding: 0 !important; }
+  .gnb .gnb-in > .g-menu:not(.tool) { order: 2; font-size: var(--st-fs) !important; }
+  .gnb .gnb-in > .g-menu::after { bottom: 0 !important; }
+  .gnb .gnb-in > :is(.m1r, .m1s, .m2, .m2p, .m3c)::before { content: ""; flex: 0 0 auto; width: 4.5px; height: 4.5px; margin-right: calc(var(--g1l) * .75); border-right: 1.5px solid rgba(255, 255, 255, .55); border-bottom: 1.5px solid rgba(255, 255, 255, .55); transform: rotate(-45deg); }   /* 단계 사이 꺾쇠 — 틈 가운데 */
+  .gnb .gnb-in > :is(.m1r, .m1s, .m2, .m2p, .m3c) { margin-left: calc(var(--g1l) * -.25); }
+  .gnb .gnb-in > :is(.m1r, .m1s, .m2, .m2p, .m3c)::after { left: calc(6px + var(--g1l) * .75 - 9px); }   /* 주황 밑줄은 글자만 */
+  .gnb .g-search { order: 3; width: 186px; height: 32px; margin: 0 calc(var(--g1l) * .6); }
+  .gnb .g-search.mini { width: 32px; } .gnb .g-search.mini.open { width: 262px; margin-right: calc(var(--g1l) - 230px); }   /* 펼쳐도 옆 메뉴를 밀지 않고 위에 겹친다 */
+  .gnb .g-search::after { content: ""; position: absolute; right: calc(-1 * var(--g1l) * 1.1 - .5px); top: 7px; width: 1px; height: 18px; background: rgba(255, 255, 255, .18); pointer-events: none; }
+  .gnb .g-search.mini.open::after { display: none; }
+  .gnb .gnb-in > .g-menu.tool { order: 4; font-size: var(--tl-fs) !important; font-weight: 500; } .gnb .gnb-in > .g-menu.tool svg { display: none !important; }
+  .gnb .gnb-in > .g-menu.tool.on::before, .gnb .gnb-in > .g-menu.tool:hover::before { inset: 14px -7px !important; }
+  .gnb .g-util { order: 5; margin-left: auto; gap: clamp(6px, .44vw, 12px) !important; } .gnb .g-util .u-link svg { display: none !important; } .gnb .g-util .u-link { padding: 0; } .gnb .g-util .u-sep { margin: 0 1px; }
+  .gnb .g-right { order: 6; height: 56px; gap: 8px; margin-left: calc(var(--g1l) * .3); }
+  .gnb .g-right .g-login .pic { display: none; } .gnb .g-right .g-login .txt { min-width: 0; } .gnb .g-right :is(.g-login, .g-out, .g-join) { font-size: var(--st-fs) !important; } .gnb .g-right .g-out { margin-left: 4px; }
+  .gnb .g-right .g-box { order: 2; } .gnb .g-pop.user { top: 46px; }
+  .gnb .g-util .u-link[data-tip]::after { display: none; }
+}
+@media (min-width: 1280px) and (max-width: 1399px) {   /* 좁은 한 줄 — 공지 ~ 운영은 아이콘만(마우스를 올리면 이름), 글자는 12 아래로 줄이지 않는다 */
+  .gnb { --g1l: 6px; --st-fs: 12px; } .gnb .g-lsmenu a { padding: 0 7px; font-size: 12px; } .gnb .g-logo img { height: 28px; }
+  .gnb .g-util .u-link { font-size: 0 !important; gap: 0; width: 22px; justify-content: center; } .gnb .g-util .u-link svg { display: block !important; width: 15px; height: 15px; }
+  .gnb .g-util .u-link[data-tip]::after { display: block; }
+}
 /* ================= 좁은 화면 — 시안 좌표를 지킬 수 없으면 줄을 세운다 ================= */
 @media (max-width: 1279px) {   /* 단계 메뉴 아홉(2026-12-06) — 흐름 배치를 1279 까지, 틈은 8 */
   .gnb-in { display: flex; align-items: flex-end; gap: 8px; padding-bottom: 7px; box-sizing: border-box; }
@@ -6747,7 +6821,7 @@ span.cal-day.has { cursor: help; }
         <button type="submit" aria-label="찾기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
         <input id="gSearchQ" type="search" placeholder="단지 · 주소 · 물건번호 검색" aria-label="단지 · 주소 · 물건번호로 물건 찾기">
       </form>
-      <span class="g-lsmenu" id="navListings" role="tablist" aria-label="매물 보기"><a href="#/listings" data-act="go-listings" data-v="map" role="tab">지도로 보기</a><a href="#/listings/list" data-act="go-listings" data-v="list" role="tab">목록으로 보기</a></span>   <!-- 매물 — 지도로 보기 · 목록으로 보기(2026-12-14 사용자) -->
+      <span class="g-lsmenu" id="navListings" role="tablist" aria-label="매물 보기"><a href="#/listings" data-act="go-listings" data-v="map" role="tab">지도보기</a><a href="#/listings/list" data-act="go-listings" data-v="list" role="tab">목록보기</a></span>   <!-- 매물 — 지도로 보기 · 목록으로 보기(2026-12-14 사용자) -->
       <!-- 메뉴 두 묶음(2026-11-03) — 경매 진행(물건등록 ~ 자금관리)은 '›'로 잇고, 세로선 뒤 도구 · 콘텐츠는 아이콘 + 옅은 글. 표시는 placeNavMarks 가 메뉴 사이 한가운데에 놓는다 -->
       <span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-div" aria-hidden="true"></span>
       <a class="g-menu tool mk-x" href="#/market/dong" data-act="go-market" data-name="거래분석" data-k="dong" id="navMkDong"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-5 4 3 5-7"/></svg>거래분석</a>
@@ -6782,13 +6856,13 @@ span.cal-day.has { cursor: help; }
       <button type="button" class="u-link u-ai" id="gAiJob" data-act="ai-job" hidden></button>
       <!-- 시험 — 소개 영상 대문. 아직 공개 전이라 이 컴퓨터(localhost)에서만 보인다 (확정되면 빼거나 자리를 옮긴다) -->
       <a class="u-link" href="/promo-test.html" id="promoTestLink" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="m10 9.5 5 2.5-5 2.5z"/></svg>대문 시험</a>
-      <button type="button" class="u-link" data-act="go-community" data-name="공지"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>공지<span class="u-dot" id="noticeDot" hidden></span></button>
-      <button type="button" class="u-link" data-act="go-board" data-name="오류및제안"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>게시판</button>
-      <button type="button" class="u-link pay" data-act="go-more" data-name="결제하기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>결제하기</button>
+      <button type="button" class="u-link" data-act="go-community" data-name="공지" data-tip="공지" data-tip-pos="below"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>공지<span class="u-dot" id="noticeDot" hidden></span></button>
+      <button type="button" class="u-link" data-act="go-board" data-name="오류및제안" data-tip="게시판" data-tip-pos="below"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>게시판</button>
+      <button type="button" class="u-link pay" data-act="go-more" data-name="결제하기" data-tip="결제하기" data-tip-pos="below"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>결제하기</button>
       <!-- 웹 이용가이드 — public/guide/index.html(/guide/)을 새 탭으로 연다. 주소는 WEB_GUIDE_URL 한곳 -->
-      <button type="button" class="u-link" data-act="web-guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M9 8h7M9 12h5"/></svg>이용가이드</button>
+      <button type="button" class="u-link" data-act="web-guide" data-tip="이용가이드" data-tip-pos="below"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M9 8h7M9 12h5"/></svg>이용가이드</button>
       <!-- 운영 바로가기 — 어드민 계정에만 보인다(일반 회원에게는 숨김). 운영 화면에서는 '플랫폼(웹)' 탭으로 돌아온다(2026-11-08) -->
-      <a class="u-link adm" id="gAdmin" href="/admin/board" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg>운영</a>
+      <a class="u-link adm" id="gAdmin" data-tip="운영" data-tip-pos="below" href="/admin/board" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg>운영</a>
       <span class="u-sep" aria-hidden="true"></span>
       <button type="button" class="u-ico u-bell" data-act="go-more" data-name="알림" data-tip="알림" data-tip-pos="below" aria-label="알림">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8.5a6 6 0 1 0-12 0c0 5-2 6.5-2 6.5h16s-2-1.5-2-6.5Z"/><path d="M10.3 19a2 2 0 0 0 3.4 0"/></svg><span class="dot"></span>
@@ -6901,7 +6975,7 @@ span.cal-day.has { cursor: help; }
   </div>
   <!-- 임장경로 — 앱 FieldTripPlannerPage 를 그대로 띄운다 -->
   <!-- 매물목록(2026-12-14 사용자) — 법원 진행 · 예정 물건(수도권)을 지도에. 멀리서는 시군구 · 동 박스 '경매 N건', 가까이서는 물건 박스. 왼쪽 판은 지도 영역 물건 카드 -->
-  <div id="lsView" hidden><aside class="ls-side" id="lsSide"></aside><section class="ls-grid" id="lsGrid" hidden></section><div class="ls-map"><div class="ls-map-in" id="lsMapIn"></div><div class="ls-loc" id="lsLoc" hidden></div><div class="sx-map-tools ls-map-tools"></div></div></div>
+  <div id="lsView" hidden><div class="ls-band" id="lsBand"></div><aside class="ls-side" id="lsSide"></aside><section class="ls-grid" id="lsGrid" hidden></section><div class="ls-map"><div class="ls-map-in" id="lsMapIn"></div><div class="ls-loc" id="lsLoc" hidden></div><div class="sx-map-tools ls-map-tools"></div></div></div>
   <div id="tripView" hidden>
     
     <div class="wrap crumb-slot" id="crumbSlotTrip"></div>
@@ -8629,13 +8703,203 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const LS = { mv: null, mvP: null, layer: null, st: '', kind: '', n: 50, view: [], pick: '', loc: null, locKey: '', locOpen: false, q: '', pendingQ: '', det: null, phTab: 'whole', phI: 0 };   /* det — 왼쪽 판 상세(누른 물건) */
   /* 동 이름 — 법원 자료 일부는 동 칸에 도로명('가로공원로 68,')이 들어온다. 그땐 도로명 주소 괄호 '(신정동, …)'의 동을 쓴다 */
   const lsDong = (x) => { const d = String(x.dong || '').trim(); if (/(동|가|리|읍|면)\d*$/.test(d)) return d; const m = /\(([^,()]+?(?:동|가|리|읍|면)\d*)\s*[,)]/.exec(String(x.road || '')); return m ? m[1].trim() : d.replace(/[,\s]+$/, ''); };
-  const lsRows = () => { const q = LS.q.replace(/\s+/g, ''); return ((R.ci && R.ci.rows) || []).filter((x) => (x.st === '진행' || x.st === '예정') && x.lat && x.lng && (!LS.st || x.st === LS.st) && (!LS.kind || ciKindOf(x.kind) === LS.kind) && (!q || ciText(x, q))); };   /* LS.q — 상단 검색으로 거른 것 */
+  /* ===== 매물 필터 띠(2026-12-15 사용자 시안 v3 '일단 적용') — 참고 사이트 필터 9가지 구조 그대로, 우리 자료로 되는 칸만 걸러진다.
+     자료가 없는 칸(공매 · 대항력 · 세입자배당 · 토지조건 · 업종 · 방 · 향 · 공시가 · 경사 · 엘베 · 연식 · 꼭대기층)은 글만(점선 · '준비중').
+     유형은 법원 세부 용도 코드(usg, 소분류)로 — 아직 코드가 없는 줄은 법원 묶음 이름(kind)으로 */
+  const LSF_KINDS = [
+    ['res', '주거용', [['villa', '연립다세대'], ['apt', '아파트'], ['opi', '오피스텔'], ['house', '단독주택'], ['multi', '다가구'], ['mixed', '근린주택'], ['res-etc', '기타']]],
+    ['com', '상업용', [['shop', '상가'], ['neigh', '근린생활시설'], ['lodge', '숙박시설'], ['kic', '지식산업센터'], ['factory', '공장'], ['store', '창고'], ['med', '의료시설'], ['edu', '교육시설'], ['sport', '운동시설'], ['com-etc', '기타']]],
+    ['land', '토지', [['lot', '대지'], ['forest', '임야'], ['field', '전'], ['paddy', '답'], ['orchard', '과수원'], ['misc', '잡종지'], ['factoryland', '공장용지'], ['storeland', '창고용지'], ['grave', '묘지'], ['road', '도로'], ['parking', '주차장'], ['land-etc', '기타']]],
+    ['sp', '특수물건', [['gas', '주유소'], ['relig', '종교시설'], ['tour', '관광휴게시설'], ['sp-etc', '기타']]],
+  ];
+  const LSF_GROUP = Object.fromEntries(LSF_KINDS.flatMap(([g, , list]) => list.map(([k]) => [k, g])));
+  const lsHo = (x) => /\d+\s*호/.test(String(x.unit || ''));
+  /* 법원 용도 소분류 — 토지 101xx(지목 순서), 주거 201xx, 상업 211xx, 산업 221xx, 복합 231xx (법원 물건상세검색 대 · 중 · 소분류 목록, 2026-12-15 확인) */
+  const LSF_LAND = { 10101: 'field', 10102: 'paddy', 10103: 'orchard', 10105: 'forest', 10108: 'lot', 10109: 'factoryland', 10111: 'parking', 10112: 'gas', 10113: 'storeland', 10114: 'road', 10127: 'grave', 10128: 'misc' };
+  const LSF_USG = { 20101: 'house', 20102: 'multi', 20103: 'res-etc', 20104: 'apt', 20105: 'villa', 20106: 'villa', 20107: 'res-etc', 20108: 'villa', 20109: 'mixed', 20110: 'opi', 20111: 'res-etc',
+    21102: 'com-etc', 21103: 'relig', 21105: 'com-etc', 21106: 'med', 21107: 'edu', 21108: 'com-etc', 21109: 'com-etc', 21110: 'sport', 21112: 'lodge', 21113: 'com-etc', 21118: 'tour', 22102: 'store', 22103: 'gas', 23101: 'mixed' };
+  const lsKindKey = (x) => {
+    if (x._kk) return x._kk;
+    const u = String(x.usg || ''); let k;
+    if (u) {
+      if (u.startsWith('101')) k = LSF_LAND[u] || 'land-etc';
+      else if (LSF_USG[u]) k = LSF_USG[u];
+      else if (u === '21101') k = lsHo(x) ? 'shop' : 'neigh';   /* 근린생활시설 — 호실이면 상가, 통째면 근생 */
+      else if (u === '21104') k = 'shop';   /* 판매시설 */
+      else if (u === '21111') k = lsHo(x) ? 'shop' : 'com-etc';   /* 업무시설 — 사무실 호실은 상가 */
+      else if (u === '22101') k = lsHo(x) ? 'kic' : 'factory';   /* 공장 — 호실이면 지식산업센터 */
+      else k = /^20/.test(u) ? 'res-etc' : /^2[13]/.test(u) ? 'com-etc' : 'sp-etc';
+    } else {
+      const n = String(x.kind || '');
+      k = /아파트/.test(n) ? 'apt' : n === '오피스텔' ? 'opi' : /다세대|연립|빌라/.test(n) ? 'villa' : n === '다가구주택' ? 'multi' : /단독/.test(n) ? 'house'
+        : /근린|상가/.test(n) ? (lsHo(x) ? 'shop' : 'neigh') : n === '대지' ? 'lot' : n === '임야' ? 'forest' : n === '전답' ? 'field' : /대지|임야|전답/.test(n) ? 'land-etc' : 'sp-etc';
+    }
+    x._kk = k; return k;
+  };
+  /* 특수조건 — 법원 물건비고 글에 그 말이 있는지로만(명세서는 보지 않는다) */
+  const LSF_SP = [
+    ['rights', '낙찰뒤에도남는권리', '떠안거나 다툴 수 있는 권리', [['lien', '유치권 신고', /유치권/], ['legal', '법정지상권', /법정지상권/], ['tomb', '분묘', /분묘/], ['prov', '가등기가처분', /가등기|가처분/], ['jeonse', '전세권', /전세권/], ['sup', '지상권지역권', /(?<!법정)지상권|지역권/]]],
+    ['landst', '땅건물상태', '지분 · 따로 매각 · 서류와 현황이 다른 물건', [['share', '지분 매각', /지분/], ['landonly', '토지만 매각', /토지만/], ['bldonly', '건물만 매각', /건물만/], ['excl', '매각 제외 건물', /매각\s*제외/], ['nodaeji', '대지권 미등기', /대지권\s*미등기/], ['sepreg', '토지 별도등기', /별도\s*등기/], ['viol', '위반건축물', /위반\s*건축물/], ['noreg', '건축물대장 없음', /건축물대장[^.\n]{0,12}(없|미등재|부존재)/], ['unlic', '무허가 건물', /무허가|미등기\s*건물/]]],
+    ['bid', '입찰조건', '서류 · 보증금 · 지난 기록을 더 챙길 물건', [['farm', '농취증 필요', /농지취득자격/], ['formal', '형식적 경매', /형식적/], ['resale', '재매각', /재매각/], ['deny', '낙찰 불허가', /불허가/]]],
+  ];
+  const LSF_SPRX = Object.fromEntries(LSF_SP.flatMap(([, , , list]) => list.map(([k, , rx]) => [k, rx])));
+  /* 조정대상지역(주택만) — 서울 전체 · 경기 과천 · 광명 · 하남 · 의왕 · 구리 · 성남 수정 · 중원 · 분당 · 수원 장안 · 팔달 · 영통 · 안양 동안 · 용인 수지 · 기흥 · 화성 동탄 */
+  const LSF_ADJ = new Set(['과천시', '광명시', '하남시', '의왕시', '구리시', '성남시 수정구', '성남시 중원구', '성남시 분당구', '수원시 장안구', '수원시 팔달구', '수원시 영통구', '안양시 동안구', '용인시 수지구', '용인시 기흥구', '화성시 동탄구']);
+  const lsAdj = (x) => /^서울/.test(String(x.sido || '')) || LSF_ADJ.has(String(x.sigu || ''));
+  const lsFloor = (x) => { const u = String(x.unit || ''); if (/지하|지\s*\d+\s*층|^비\d|B\d/.test(u)) return 'b'; const m = /(\d+)\s*층/.exec(u); return m ? (Number(m[1]) <= 1 ? '1' : '2') : 'u'; };
+  const LSF0 = () => ({ kind: [], price: '', pmin: '', pmax: '', disc: '', area: '', dday: '', day: '', from: '', to: '', fails: [], fresh: '', early: false, st: ['진행', '예정'], adj: false, spMode: 'any', sp: [], floor: [] });
+  LS.f = (() => { try { const v = JSON.parse(localStorage.getItem('ta-lsf') || 'null'); return v ? { ...LSF0(), ...v } : LSF0(); } catch (e) { return LSF0(); } })();
+  LS.fo = '';
+  const lsDays = (ymd) => (ymd ? Math.round((new Date(`${ymd}T00:00:00`) - new Date(`${TODAY_YMD}T00:00:00`)) / 864e5) : null);
+  const LSF_PRICE = { '~1': [0, 1e8], '1-3': [1e8, 3e8], '3-5': [3e8, 5e8], '5-10': [5e8, 1e9], '10~': [1e9, Infinity] };
+  const LSF_AREA = { '~10': [0, 10], '10-30': [10, 30], '30-50': [30, 50], '50-100': [50, 100], '100~': [100, Infinity] };
+  const lsWeek = (off) => { const t = new Date(`${TODAY_YMD}T00:00:00`); const dow = (t.getDay() + 6) % 7; const a = new Date(t); a.setDate(t.getDate() - dow + off * 7); const b = new Date(a); b.setDate(a.getDate() + 6); const f = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return [f(a), f(b)]; };
+  const lsMonth = (off) => { const t = new Date(`${TODAY_YMD}T00:00:00`); const a = new Date(t.getFullYear(), t.getMonth() + off, 1); const b = new Date(t.getFullYear(), t.getMonth() + off + 1, 0); const f = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return [f(a), f(b)]; };
+  const lsNum = (v) => Number(String(v || '').replace(/[^\d]/g, '')) || 0;
+  /* 한 조건(sec)이 x 를 통과시키는지 */
+  const LSF_TEST = {
+    kind: (x, f) => !f.kind.length || f.kind.includes(lsKindKey(x)) || f.kind.includes(`g:${LSF_GROUP[lsKindKey(x)]}`),
+    price: (x, f) => { const m = Number(x.min) || 0; if (f.price) { const [a, b] = LSF_PRICE[f.price]; if (!(m > a && m <= b) && !(a === 0 && m <= b)) return false; } const lo = lsNum(f.pmin) * 1e4; const hi = lsNum(f.pmax) * 1e4; return (!lo || m >= lo) && (!hi || m <= hi); },
+    disc: (x, f) => !f.disc || (x.appr > 0 && Math.round((1 - (Number(x.min) || 0) / x.appr) * 100) >= Number(f.disc)),
+    area: (x, f) => { if (!f.area) return true; const py = (TAPdf_area(x) || 0) * 0.3025; const [a, b] = LSF_AREA[f.area]; return py > 0 && py > a - (a === 0 ? 1 : 0) && py <= b; },
+    dday: (x, f) => { if (!f.dday) return true; const d = lsDays(x.date); return d != null && d >= 0 && d <= Number(f.dday); },
+    day: (x, f) => { if (!f.day && !f.from && !f.to) return true; const d = x.date || ''; if (!d) return false;
+      if (f.day === 'today') return d === TODAY_YMD; if (f.day === 'tomorrow') return lsDays(d) === 1;
+      const r = f.day === 'week' ? lsWeek(0) : f.day === 'nweek' ? lsWeek(1) : f.day === 'month' ? lsMonth(0) : f.day === 'nmonth' ? lsMonth(1) : [f.from || '0000', f.to || '9999'];
+      return d >= r[0] && d <= r[1]; },
+    fails: (x, f) => !f.fails.length || f.fails.includes(String(Math.min(5, Number(x.fails) || 0))),
+    fresh: (x, f) => { if (!f.fresh) return true; if (Number(x.fails) || x.sched) return false; const d = lsDays(x.date); return d != null && d - 14 <= 0 && d - 14 >= -Number(f.fresh); },
+    early: (x, f) => !f.early || (!!x.sched && !(Number(x.fails) > 0)),
+    st: (x, f) => (f.st.length ? f.st : ['진행', '예정', '낙찰', '유찰']).includes(x.st),
+    adj: (x, f) => !f.adj || LSF_GROUP[lsKindKey(x)] !== 'res' || !lsAdj(x),
+    sp: (x, f) => { if (!f.sp.length) return true; const t = String(x.remark || ''); const hit = f.sp.map((k) => LSF_SPRX[k] && LSF_SPRX[k].test(t)); return f.spMode === 'all' ? hit.every(Boolean) : f.spMode === 'not' ? !hit.some(Boolean) : hit.some(Boolean); },
+    floor: (x, f) => !f.floor.length || (LSF_GROUP[lsKindKey(x)] !== 'land' && f.floor.includes(lsFloor(x))),
+  };
+  const lsPass = (x, skip) => { const f = LS.f; for (const k in LSF_TEST) { if (k !== skip && !LSF_TEST[k](x, f)) return false; } return true; };
+  const lsRows = () => { const q = LS.q.replace(/\s+/g, ''); return ((R.ci && R.ci.rows) || []).filter((x) => x.lat && x.lng && lsPass(x) && (!q || ciText(x, q))); };   /* LS.q — 상단 검색으로 거른 것 */
+  /* 띠 칩마다 고른 개수 */
+  const LSF_NAMES = ['유형', '가격면적', '입찰일', '유찰상태', '특수물건', '토지조건', '집조건', '업종', '층'];
+  const lsfN = (n) => { const f = LS.f; const stOn = f.st.join() !== '진행,예정' ? 1 : 0;
+    return n === '유형' ? f.kind.length : n === '가격면적' ? (f.price || f.pmin || f.pmax ? 1 : 0) + (f.disc ? 1 : 0) + (f.area ? 1 : 0) : n === '입찰일' ? (f.dday ? 1 : 0) + (f.day || f.from || f.to ? 1 : 0)
+      : n === '유찰상태' ? f.fails.length + (f.fresh ? 1 : 0) + (f.early ? 1 : 0) + stOn : n === '특수물건' ? f.sp.length + (f.adj ? 1 : 0) : n === '집조건' ? (f.adj ? 1 : 0) : n === '층' ? f.floor.length : 0; };
+  /* 창 그리기 — 건수는 그 칸을 뺀 나머지 조건 안에서 센다 */
+  function lsPopHtml(name) {
+    const f = LS.f; const q = LS.q.replace(/\s+/g, ''); const all = ((R.ci && R.ci.rows) || []).filter((x) => x.lat && x.lng && (!q || ciText(x, q)));
+    const pool = {}; const poolOf = (sec) => (pool[sec] ||= all.filter((x) => lsPass(x, sec)));
+    const cnt = (sec, fn) => poolOf(sec).reduce((a, x) => a + (fn(x) ? 1 : 0), 0);
+    const nf = (n) => n.toLocaleString('ko-KR');
+    const T = (sec, v, t, on, n) => `<button type="button" class="lsf-t${on ? ' on' : ''}" data-act="lsf" data-k="${sec}" data-v="${esc(v)}">${esc(t)}${n == null ? '' : `<small class="num">${nf(n)}</small>`}</button>`;
+    const OFF = (t) => `<span class="lsf-t off">${esc(t)}</span>`;
+    const soon = '<span class="lsf-soon">준비중</span>';
+    const tiles = (cols, inner) => `<div class="lsf-tiles" style="--cols:${cols}">${inner}</div>`;
+    const sec = (title, sub, desc, body) => `<div class="lsf-sec"><h4>${title}${sub ? ` <small>${sub}</small>` : ''}</h4>${desc ? `<p class="d">${desc}</p>` : ''}${body}</div>`;
+    const one = (secK, key, list, cols, counter) => tiles(cols, list.map(([v, t]) => T(secK, v, t, f[key] === v, counter ? cnt(secK, (x) => counter(x, v)) : null)).join(''));
+    const multi = (secK, key, list, cols, counter) => tiles(cols, list.map(([v, t]) => T(secK, v, t, v === '' ? !f[key].length : f[key].includes(v), counter ? cnt(secK, (x) => counter(x, v)) : null)).join(''));
+    let body = '';
+    if (name === '유형') {
+      const grp = (g, label, list) => { const sel = f.kind.includes(`g:${g}`) || list.some(([k]) => f.kind.includes(k));
+        return `<div class="lsf-sec"><h4><button type="button" class="lsf-ck${sel ? ' on' : ''}" data-act="lsf" data-k="kindck" data-v="${g}" aria-label="${label} 고르기"></button>${label} <small class="num">${nf(cnt('kind', (x) => LSF_GROUP[lsKindKey(x)] === g))}건</small></h4>`
+          + tiles(6, T('kind', `g:${g}`, '전체', f.kind.includes(`g:${g}`), cnt('kind', (x) => LSF_GROUP[lsKindKey(x)] === g)) + list.map(([k, t]) => T('kind', k, t, f.kind.includes(k), cnt('kind', (x) => lsKindKey(x) === k))).join('')) + '</div>'; };
+      body = `<div class="lsf-two"><div><p class="lead2">유형은 여러 개 같이 볼 수 있음</p>${LSF_KINDS.map(([g, label, list]) => grp(g, label, list)).join('')}
+        <p class="d">상가 = 건물 안 한 칸 · 근린생활시설 = 건물 통째 · 지식산업센터 = 공장 호실 — 법원 세부 용도로 나눔</p></div><div>
+        ${sec('사기빌리기', '', '임대는 정해진 기간 빌려 쓰는 권리를 입찰', tiles(2, `<span class="lsf-t on fixed">경매</span>${OFF('공매(매각)')}${OFF('공매(임대)')}`))}
+        ${sec(`온비드밖매물 ${soon}`, '', '켜 두면 지도에 같이 뜸', tiles(2, OFF('법원 파산') + OFF('공기업 분양')))}
+        ${sec(`누가왜파나요 ${soon}`, '재산유형', '', tiles(2, ['압류재산', '신탁공매', '파산공매', '수탁재산', '국유공유', '기타일반'].map(OFF).join('')))}</div></div>`;
+    } else if (name === '가격면적') {
+      body = sec('최저입찰가', '', '', one('price', 'price', [['~1', '1억이하'], ['1-3', '1~3억'], ['3-5', '3~5억'], ['5-10', '5~10억'], ['10~', '10억이상']], 5, (x, v) => LSF_TEST.price(x, { ...LSF0(), price: v }))
+          + `<div class="lsf-inp"><input type="text" inputmode="numeric" data-lsfin="pmin" value="${esc(f.pmin)}" placeholder="최소 입력"><i>~</i><input type="text" inputmode="numeric" data-lsfin="pmax" value="${esc(f.pmax)}" placeholder="최대 입력"><em>만원</em></div>`)
+        + sec('감정가보다싸게', '', '최저입찰가가 감정가보다 몇 % 낮은지', one('disc', 'disc', [['', '전체'], ['20', '20%이상'], ['30', '30%이상'], ['40', '40%이상'], ['50', '50%이상'], ['60', '60%이상']], 6, (x, v) => LSF_TEST.disc(x, { ...LSF0(), disc: v })))
+        + sec('전용면적', '', '', one('area', 'area', [['~10', '10평이하'], ['10-30', '10~30평'], ['30-50', '30~50평'], ['50-100', '50~100평'], ['100~', '100평이상']], 5, (x, v) => LSF_TEST.area(x, { ...LSF0(), area: v })));
+    } else if (name === '입찰일') {
+      body = sec('마감까지남은날', '', '결과가 나온 물건은 빠짐', one('dday', 'dday', [['', '전체'], ['3', '3일이내'], ['7', '1주일'], ['14', '2주일'], ['30', '1개월']], 5, (x, v) => LSF_TEST.dday(x, { ...LSF0(), dday: v })))
+        + sec('입찰하는날짜', '', '고른 날짜에 매각기일이 있는 물건만', one('day', 'day', [['today', '오늘'], ['tomorrow', '내일'], ['week', '이번주'], ['nweek', '다음주'], ['month', '이번달'], ['nmonth', '다음달']], 6, (x, v) => LSF_TEST.day(x, { ...LSF0(), day: v }))
+          + `<div class="lsf-inp"><input type="date" data-lsfin="from" value="${esc(f.from)}" aria-label="시작일 선택"><i>~</i><input type="date" data-lsfin="to" value="${esc(f.to)}" aria-label="종료일 선택"></div>`);
+    } else if (name === '유찰상태') {
+      body = sec('유찰횟수', '여러 개 고를 수 있음', '유찰될 때마다 다음 회차 최저가가 내려감', multi('fails', 'fails', [['', '전체'], ['0', '신건'], ['1', '1회'], ['2', '2회'], ['3', '3회'], ['4', '4회'], ['5', '5회이상']], 4, (x, v) => v === '' || String(Math.min(5, Number(x.fails) || 0)) === v))
+        + sec('새로올라온물건', '신건', '매각공고일(매각기일 14일 전) 기준', one('fresh', 'fresh', [['0', '오늘'], ['3', '3일이내'], ['7', '1주일'], ['30', '1개월']], 4, (x, v) => LSF_TEST.fresh(x, { ...LSF0(), fresh: v })))
+        + sec('공고전빠른신건', '', '첫 매각기일 잡힘 · 매각공고 전', tiles(1, T('early', '1', '공고전 신건만', f.early, cnt('early', (x) => LSF_TEST.early(x, { ...LSF0(), early: true })))))
+        + sec(`새로올라온경매예정 ${soon}`, '', '예정 신건 · 매각기일 잡히기 전', tiles(1, OFF('예정 신건만')))
+        + sec('진행상태', '', '', multi('st', 'st', [['진행', '진행'], ['예정', '예정'], ['낙찰', '낙찰'], ['유찰', '유찰']], 4, (x, v) => x.st === v));
+    } else if (name === '특수물건') {
+      body = sec(`대항력 ${soon}`, '주거용 · 여러 개', '있으면 낙찰받아도 세입자 보증금을 떠안을 수 있음', tiles(5, ['전체', '대항력없음', '대항력포기', '대항력있음', '확인필요'].map(OFF).join('')))
+        + sec('조정대상지역', '', '집이 있으면 취득세 8~12% · 대출 줄어듦', tiles(3, T('adj', '', '전체', !f.adj, null) + T('adj', '1', '조정대상지역 빼기', f.adj, null)) + '<p class="d">서울 전체 · 과천 · 광명 · 하남 · 의왕 · 구리 · 성남 수정 · 중원 · 분당 · 수원 장안 · 팔달 · 영통 · 안양 동안 · 용인 수지 · 기흥 · 화성 동탄 — 오피스텔 · 상가 · 토지는 그대로</p>')
+        + sec('특수조건', '여러 개 · 물건비고 글 기준', '', `<div class="lsf-seg">${[['any', '하나라도 있는 것'], ['all', '모두 있는 것'], ['not', '빼고 보기']].map(([v, t]) => `<button type="button" class="${f.spMode === v ? 'on' : ''}" data-act="lsf" data-k="spMode" data-v="${v}">${t}</button>`).join('')}</div>`)
+        + LSF_SP.map(([, title, desc, list]) => sec(title, '', desc, tiles(4, list.map(([k, t, rx]) => T('sp', k, t, f.sp.includes(k), cnt('sp', (x) => rx.test(String(x.remark || ''))))).join('')))).join('')
+        + sec(`세입자배당 ${soon}`, '', '보증금을 누가 떠안는지 · 누가 먼저 사 가는지', tiles(4, ['떠안을 수 있는 임차인', '미상 임차인', '선순위 미상 임차인', 'HUG 보증금 포기', '서울보증 보증금 포기', '그 밖 보증금 포기', '전세사기 우선매수권', '임금채권 우선배당'].map(OFF).join('')));
+    } else if (name === '토지조건') {
+      body = `<p class="lead2">${soon} 토지이용계획 자료가 들어오면 켭니다 · 토지에만 걸림</p>`
+        + sec('용도지역', '여러 개', '', tiles(4, ['전체', '주거지역', '상업지역', '공업지역', '녹지지역', '계획관리', '생산관리', '보전관리', '농림지역', '자연환경보전', '개발제한구역'].map(OFF).join('')))
+        + sec('지역지구이름으로찾기', '토지이용계획에 적힌 이름', '', `<div class="lsf-inp"><input type="text" placeholder="지역지구 이름 입력" disabled></div>` + `<div class="lsf-sub">자주 나오는 것 ${['가축사육제한구역', '토지거래허가구역', '과밀억제권역', '지구단위계획구역', '방화지구'].map(OFF).join('')}</div>`)
+        + sec('지을수있는것', '', '상세 판정이 불가가 아닌 땅', tiles(4, ['단독주택', '빌라', '카페', '식당', '가게', '창고', '공장', '숙박', '생활숙박시설', '캠핑장', '주유소', '주차장', '세차장', '다가구주택'].map(OFF).join('')))
+        + sec('도로(맹지)', '', '', tiles(3, ['맹지 빼기', '맹지만', '국공유지 접함'].map(OFF).join('')))
+        + sec('경사', '', '', tiles(3, ['평지만', '급경사 빼기'].map(OFF).join('')))
+        + sec('도시계획시설', '', '', tiles(4, ['저촉 빼기', '저촉만', '미집행 도로만', '저촉접함 빼기'].map(OFF).join('')))
+        + sec('건축인허가', '그 필지', '', tiles(3, ['허가 이력 있음', '사용승인 없는 허가'].map(OFF).join('')))
+        + sec('개발사업지구', '공공주택 · 택지 · 도시개발 · 산업단지', '', tiles(4, ['사업지구 안만', '지구지정~실시계획만', '최근 지정 고시', '사업지구 빼기'].map(OFF).join('')));
+    } else if (name === '집조건') {
+      body = sec(`방개수 ${soon}`, '여러 개', '감정평가서에 적힌 방 개수', tiles(3, ['전체', '방 1개', '방 2개', '방 3개', '방 4개이상'].map(OFF).join('')))
+        + sec(`향 ${soon}`, '거실 기준', '', tiles(2, ['전체', '남향만(남 · 남동 · 남서)'].map(OFF).join('')))
+        + sec(`공시가격 ${soon}`, '그 호실 공동주택가격', '취득세 1%대 = 수도권 1억 · 지방 2억 이하', tiles(5, ['전체', '취득세1%대', '1억이하', '2억이하', '3억이하'].map(OFF).join('')))
+        + sec('조정대상지역', '', '집이 있으면 취득세 8~12% · 대출 줄어듦', tiles(3, T('adj', '', '전체', !f.adj, null) + T('adj', '1', '조정대상지역 빼기', f.adj, null)))
+        + sec(`땅경사 ${soon}`, '', '그 집 자리 땅이 얼마나 기울었는지', tiles(3, ['전체', '평지만', '4단계이상 빼기', '6단계이상 빼기', '8단계이상 빼기'].map(OFF).join('')))
+        + sec(`엘리베이터 ${soon}`, '', '승강기 명부에 신고된 것', tiles(2, ['전체', '엘리베이터 있는 집만'].map(OFF).join('')))
+        + sec(`준공연식 ${soon}`, '', '', tiles(5, ['전체', '5년이내', '10년이내', '20년이내', '30년넘음'].map(OFF).join('')));
+    } else if (name === '업종') {
+      body = `<p class="lead2">${soon} 현황조사서 · 감정평가서 글을 읽어 두면 켭니다 · 적히지 않은 물건은 빠짐</p>`
+        + tiles(5, ['병원', '치과', '한의원', '요양', '약국', '학원', '스터디카페', '독서실', '고시원', '어린이집', '헬스', '골프연습장', '카페', '음식점', '주점', '편의점', '미용실', 'PC방', '노래방', '당구장', '숙박', '사우나', '세탁소'].map(OFF).join(''));
+    } else if (name === '층') {
+      body = sec('층', '여러 개', '법원 호수 글(2층 201호)로 · 토지는 빠짐', multi('floor', 'floor', [['', '전체'], ['b', '지하'], ['1', '1층'], ['2', '2층이상'], ['u', '층미상']], 5, (x, v) => v === '' ? LSF_GROUP[lsKindKey(x)] !== 'land' : LSF_GROUP[lsKindKey(x)] !== 'land' && lsFloor(x) === v))
+        + sec(`꼭대기층 ${soon}`, '', '4/4층처럼 그 건물 맨 위층', tiles(4, ['전체', '꼭대기층 빼기', '엘베없는 꼭대기층 빼기', '꼭대기층만'].map(OFF).join('')));
+    }
+    const wide = name === '유형';
+    return `<div class="lsf-pop${wide ? ' wide' : ''}" id="lsfPop" role="dialog" aria-label="${esc(name)} 필터"><div class="lsf-body">${body}</div>
+      <div class="lsf-foot"><span>고르면 <b>바로 ${S.lsMode === 'list' ? '목록' : '지도'}에 반영</b></span><button type="button" class="lsf-go" data-act="lsf-close">${S.lsMode === 'list' ? '목록에서 보기' : '지도에서 보기'}</button></div></div>`;
+  }
+  function lsBandPaint() {
+    const el = $('lsBand'); if (!el) return;
+    const total = LSF_NAMES.reduce((a, n) => a + lsfN(n), 0);
+    el.innerHTML = `<div class="lsf-chips">${LSF_NAMES.map((n) => { const c = lsfN(n); return `<button type="button" class="lsf-c${c ? ' on' : ''}${LS.fo === n ? ' open' : ''}" data-act="lsf-open" data-v="${n}" aria-expanded="${LS.fo === n}">${n}${c ? ` <span class="n num">${c}</span>` : ''}</button>`; }).join('')}
+        <button type="button" class="lsf-c plain save" data-act="lsf-save">${I.star || '☆'}조건저장</button><button type="button" class="lsf-reset" data-act="lsf-reset"${total ? '' : ' disabled'}>↻ 초기화${total ? ` <span class="num">${total}</span>` : ''}</button></div>
+      <span class="lsf-cnt" id="lsfCnt"></span>${LS.fo ? lsPopHtml(LS.fo) : ''}`;
+    lsBandCount();
+    const pop = $('lsfPop'); const chip = el.querySelector(`.lsf-c[data-v="${CSS.escape(LS.fo)}"]`);
+    if (pop && chip) pop.style.left = `${Math.max(8, Math.min(chip.offsetLeft, el.clientWidth - pop.offsetWidth - 8))}px`;
+  }
+  function lsBandCount() {
+    const c = $('lsfCnt'); if (!c) return; const ci = R.ci || {};
+    if (!ci.st || ci.st === 'loading') { c.textContent = '불러오는 중'; return; }
+    const all = lsRows().length; const view = S.lsMode === 'list' ? all : (LS.view || []).length;
+    c.innerHTML = S.lsMode === 'list' ? `전체 <b class="num">${all.toLocaleString('ko-KR')}</b>건` : `지도 영역 <b class="num">${view.toLocaleString('ko-KR')}</b>건 · 전체 <span class="num">${all.toLocaleString('ko-KR')}</span>건`;
+  }
+  /* 고르기 — 칸마다 하나만 / 여러 개 */
+  function lsfPick(k, v) {
+    const f = LS.f; const tog = (arr, x) => (arr.includes(x) ? arr.filter((y) => y !== x) : [...arr, x]);
+    if (k === 'kind') { if (v.startsWith('g:')) { const g = v.slice(2); f.kind = f.kind.includes(v) ? f.kind.filter((y) => y !== v) : [...f.kind.filter((y) => LSF_GROUP[y] !== g), v]; } else f.kind = tog(f.kind.filter((y) => y !== `g:${LSF_GROUP[v]}`), v); }
+    else if (k === 'kindck') { const on = f.kind.some((y) => y === `g:${v}` || LSF_GROUP[y] === v); f.kind = on ? f.kind.filter((y) => y !== `g:${v}` && LSF_GROUP[y] !== v) : [...f.kind, `g:${v}`]; }
+    else if (['fails', 'floor', 'st', 'sp'].includes(k)) { f[k] = v === '' ? [] : tog(f[k], v); if (k === 'st' && !f.st.length) f.st = ['진행', '예정']; }
+    else if (k === 'early') f.early = !f.early;
+    else if (k === 'adj') f.adj = v === '1';
+    else if (k === 'spMode') f.spMode = v;
+    else f[k] = f[k] === v ? '' : v;
+    if (k === 'day') { f.from = ''; f.to = ''; }
+    lsfApply();
+  }
+  function lsfApply() {
+    if (S.lsMode === 'list') lsGridPaint(); else lsDraw();
+    lsBandPaint();
+  }
+  /* 직접 입력 — 최저가(만원 · 쉼표) · 날짜 */
+  document.addEventListener('input', (ev) => { const t = ev.target; if (!t || !t.dataset || !t.dataset.lsfin || t.type === 'date') return; const n = lsNum(t.value); t.value = n ? n.toLocaleString('ko-KR') : ''; });
+  document.addEventListener('change', (ev) => { const t = ev.target; if (!t || !t.dataset || !t.dataset.lsfin) return; LS.f[t.dataset.lsfin] = t.value; if (t.dataset.lsfin === 'from' || t.dataset.lsfin === 'to') LS.f.day = ''; if (t.dataset.lsfin === 'pmin' || t.dataset.lsfin === 'pmax') LS.f.price = ''; lsfApply(); });
+  document.addEventListener('mousedown', (ev) => { if (LS.fo && !ev.target.closest('#lsBand')) { LS.fo = ''; lsBandPaint(); } });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && LS.fo) { LS.fo = ''; lsBandPaint(); } });
   const lsWon = (n) => (n >= 1e8 ? `${(n / 1e8).toFixed(n >= 1e9 ? 1 : 2).replace(/\.?0+$/, '')}억` : n >= 1e4 ? `${Math.round(n / 1e4).toLocaleString('ko-KR')}만` : won(n));
   function renderListings() {
     ciLoad();
     const listMode = S.lsMode === 'list'; const v0 = $('lsView');
     if (v0) { v0.classList.toggle('mode-list', listMode); v0.classList.toggle('has-det', !!LS.det); }
     document.querySelectorAll('#navListings a').forEach((a) => a.classList.toggle('on', S.route === 'listings' && a.dataset.v === (listMode ? 'list' : 'map')));
+    lsBandPaint();
     if (listMode) { lsGridPaint(); return; }
     const T = CLOUD.T;
     if (!LS.mv && !LS.mvP && T && T.createMapView) {
@@ -8830,10 +9094,10 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         <dl><dt>감정가</dt><dd class="num">${won(x.appr)}</dd><dt>최저가</dt><dd class="num"><b>${won(x.min)}</b><i>${rate ? `${rate}%` : ''}</i></dd><dt>유찰</dt><dd>${x.fails ? `${x.fails}회` : '신건'}</dd><dt>매각기일</dt><dd class="num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : '-'}</dd><dt>전용</dt><dd class="num">${TAPdf_area(x) ? `${TAPdf_area(x).toFixed(2)}㎡` : '-'}</dd></dl></li>`; };
     el.innerHTML = `<div class="lg-head"><h1>목록으로 보기</h1><span class="ls-cnt">전체 <b class="num">${rows.length.toLocaleString('ko-KR')}</b>건 · 매각기일 가까운 순</span>
         ${LS.q ? `<span class="ls-qchip"><span>'${esc(LS.q)}' 검색</span><button type="button" data-act="ls-qclear" aria-label="검색 풀기">×</button></span>` : ''}</div>
-      <div class="lg-flt"><span class="rgx-flt">${chips([['', '전체'], ['진행', '진행'], ['예정', '예정']], LS.st, 'ls-st')}</span><span class="rgx-flt">${chips(CI_KINDS, LS.kind, 'ls-kind')}</span></div>
       ${!ci.st || ci.st === 'loading' ? '<p class="ls-empty">불러오는 중입니다…</p>' : !rows.length ? '<p class="ls-empty">물건이 없습니다.</p>' : `<ul class="lg-list">${rows.slice(0, LS.gn).map(card).join('')}</ul>${rows.length > LS.gn ? `<button type="button" class="ai-key ls-more" data-act="lg-more">${Math.min(60, rows.length - LS.gn)}건 더 보기</button>` : ''}`}`;
   }
   function lsSidePaint() {
+    lsBandCount();
     const side = $('lsSide'); if (!side) return;
     if (S.lsMode === 'list') { lsGridPaint(); return; }
     { const v0 = $('lsView'); if (v0) v0.classList.toggle('has-det', !!LS.det); }
@@ -11724,7 +11988,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const lots = agLots(rows);
     return lots.find((l) => l.key === agLotSel) || lots.slice().sort((a, b) => b.own - a.own)[0] || null;
   }
-  /* ===== 집 PC 수집 도우미(관리자만) — auction-web 과 같은 방식: 여기서 누르면 Firestore 로 명령 → 집 PC agent.py 가 로그인된 크롬으로 옥션원 · 탱크옥션 수집 → 관리자 계정 아래에만 저장 =====
+  /* ===== 집 PC 수집 도우미(관리자만) — auction-web 과 같은 방식: 여기서 누르면 Firestore 로 명령 → 집 PC agent.py 가 로그인된 크롬으로 탱크옥션 수집 → 관리자 계정 아래에만 저장 =====
      문서 모양 · 읽고 쓰기는 src/services/agentRemote.ts, 규칙은 firestore.rules isAgentOwner */
   const AG = { on: false, uid: '', status: null, meta: null, recs: [], cov: [], queue: [], qDraft: '', covOpen: true,   /* 수집 목록은 처음부터 펼쳐 둔다(2026-12-04 시안) */ covQ: '',
     reg: (() => { const d = { sido: '', sgg: '', dong: '', kind: '연립다세대' }; try { const v = { ...d, ...JSON.parse(localStorage.getItem('ta.web.agent.reg') || '{}') }; if (!['연립다세대', '아파트', '오피스텔'].includes(v.kind)) v.kind = d.kind; return v; } catch (e) { return d; } })(), sending: false, note: '', noteAt: 0, unsub: [], tick: null };
@@ -11733,8 +11997,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   /* 고른 사이트 · 기간은 이 브라우저에 남긴다(새로고침해도 그대로). '처음부터새로'는 한 번 쓰고 끈다.
      수집대상은 늘 인근 — 동일지번 물건은 인근 목록에 이미 들어 있어 동일지번 탭이 지번으로 골라 보여 준다(따로 모으지 않음) */
   const agSel = (() => {
-    const d = { site: '옥션원', months: 24 };
-    try { const v = { ...d, ...JSON.parse(localStorage.getItem(AG_SEL_KEY) || '{}'), fresh: false }; if (!AG_MONTHS.some(([m]) => m === Number(v.months))) v.months = d.months; return v; } catch (e) { return { ...d, fresh: false }; }   /* 예전에 고른 36개월 · 전체는 24개월로 */
+    const d = { site: '탱크옥션', months: 24 };
+    try { const v = { ...d, ...JSON.parse(localStorage.getItem(AG_SEL_KEY) || '{}'), fresh: false }; v.site = '탱크옥션'; if (!AG_MONTHS.some(([m]) => m === Number(v.months))) v.months = d.months; return v; } catch (e) { return { ...d, fresh: false }; }   /* 예전에 고른 36개월 · 전체는 24개월로 */
   })();
   const agSaveSel = () => { try { localStorage.setItem(AG_SEL_KEY, JSON.stringify({ site: agSel.site, months: agSel.months })); } catch (e) { /* 그만 */ } };
   const agIsAdmin = () => !!(CLOUD.on && CLOUD.T && CLOUD.T.isAdminEmail && CLOUD.auth && CLOUD.T.isAdminEmail(CLOUD.auth.email));
@@ -12078,7 +12342,6 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const places = new Set(agCovView().map((c) => c.region)).size;
     const q = agQueueHtml();
     const nearCtl = q.ctl
-      + `<span class="dc-g"><span class="dc-lab">사이트</span>${seg('site', [['옥션원', '옥션원'], ['탱크옥션', '탱크옥션']])}</span>`
       + `<span class="dc-g"><span class="dc-lab">기간</span>${seg('months', AG_MONTHS)}</span>`
       + `<span class="dc-g"><span class="dc-lab">유형</span><div class="adm-seg dc-kind">${['전체', ...SALE_SEG.kind].map((v) => `<button type="button" class="adm-seg-btn ${AG.reg.kind === v ? 'on' : ''}" data-act="ag-reg-kind" data-v="${v}">${v}</button>`).join('')}</div></span>`
       + `<span class="dc-g"><button type="button" class="ag-btn pri dc-act${qRun ? ' now' : ''}" data-act="ag-cmd" data-v="queue" ${ready && free && qVerOk && (AG.queue.length > 0 || !!agDongItem()) ? '' : 'disabled'}>읍면동수집</button>`
@@ -14299,9 +14562,31 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   /* 머리띠 '›' · 세로선 — 메뉴 실제 자리를 재서 사이 한가운데에(메뉴 자리가 창 폭에 따라 바뀐다). 메뉴가 숨는 좁은 화면에선 숨긴다 */
   let navFontLate = false;
   setTimeout(() => { navFontLate = true; placeNavMarks(); }, 3000);
+  /* 머리띠 한 줄(1280 이상, 2026-12-15) — 메뉴는 흐름 배치라 자리를 놓지 않는다. 검색 칸이 안 들어가면 돋보기로 접고, 펼침 칸은 메뉴 아래(겹치면 오른쪽으로 18 띄움) */
+  const navOneLine = (box) => {
+    const gs = $('gSearch'), lm = $('navListings'), util = box.querySelector('.g-util'), tb = $('gToolbox');
+    if (tb) tb.hidden = true;
+    box.querySelectorAll('.g-arr, .g-div').forEach((m) => m.classList.remove('on'));
+    [gs, lm, ...box.querySelectorAll('.g-menu.tool')].forEach((e) => { if (e) { e.style.left = ''; e.style.top = ''; } });
+    if (gs) { gs.hidden = false; if (!gs.classList.contains('open')) { gs.classList.remove('mini');
+      const prev = util && util.previousElementSibling; const toolsR = Math.max(...[...box.querySelectorAll('.g-menu.tool')].filter((t) => t.offsetParent).map((t) => t.getBoundingClientRect().right), 0);
+      if (util && util.getBoundingClientRect().left - toolsR < 12) gs.classList.add('mini'); } }
+    const bl = box.getBoundingClientRect().left;
+    const cv = navOneLine.cv || (navOneLine.cv = document.createElement('canvas').getContext('2d'));
+    const colW = (c) => Math.max(0, ...[...c.querySelectorAll('a')].map((a) => { cv.font = getComputedStyle(a).font; return cv.measureText(a.textContent.trim()).width + (a.querySelector('.adm-chip') ? 16 : 0); }));
+    const COL_OF = { navMore: 'm5', navStore: 'm4s', navTools: 'm4t', navFinance: 'm3f', navMkDong: 'm3' };
+    const pairs = [...document.querySelectorAll('#gMegaIn > .g-col')].map((c) => {
+      const k = [...c.classList].find((x) => /^m\d/.test(x)); if (!k) return null;
+      const byId = Object.keys(COL_OF).find((id) => COL_OF[id] === k && document.getElementById(id) && !document.getElementById(id).hidden);
+      const m = byId ? document.getElementById(byId) : box.querySelector(`:scope > .g-menu.${k}:not([hidden])`);
+      return m && m.offsetParent ? { c, l: m.getBoundingClientRect().left + (m.matches('.m1r, .m1s, .m2, .m2p, .m3c') ? 6 + parseFloat(getComputedStyle(box).columnGap || 0) * .75 : 0) } : null;
+    }).filter(Boolean).sort((a, b) => a.l - b.l);
+    let px = -Infinity; pairs.forEach(({ c, l }) => { const x = Math.max(l, px + 18); c.style.left = `${Math.round(x - bl)}px`; px = x + colW(c); });
+  };
   const placeNavMarks = () => {
     alignSubTabs();
     const box = document.querySelector('.gnb-in'); if (!box) return;
+    if (innerWidth >= 1280) { navOneLine(box); return; }
     const MK_IDS = ['navMkDong', 'navMkSon', 'navMkRank', 'navMkSale'];   /* MyAgent · 공공데이터는 위 작은 줄 '운영' 오른쪽으로(2026-12-07 사용자) */ const mkLeft = MK_IDS.find((id) => { const e = document.getElementById(id); return e && !e.hidden; }) || 'navTools';   /* 도구 메뉴 가운데 맨 왼쪽 것 — 세로선 · 단계 메뉴 간격의 기준 */
     const ids = ['navWatch', 'navRights', 'navSon', 'navTrip', 'navProfit', 'navPostwin', mkLeft];   /* 단계 메뉴 여섯 — 물건등록은 관심물건 안으로, 수익분석 · 기일입찰은 '입찰' 하나로(2026-12-08), 자금관리는 오른쪽 묶음으로 */
     document.documentElement.style.setProperty('--gnb-x', `${Math.round(box.getBoundingClientRect().left)}px`);   /* 머리띠 안쪽 틀이 화면 왼쪽에서 떨어진 만큼 — 로고 · 단계 메뉴를 화면 왼쪽 끝 기준으로 놓는다 */
@@ -15404,6 +15689,11 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'ci-kind': R.ciKind = v; R.ciN = 50; { const tb = $('ciBody'); if (tb) { renderRegister(); } } break;
       case 'ci-more': R.ciN = (R.ciN || 50) + 100; renderRegister(); break;
       case 'go-listings': e.preventDefault(); S.route = 'listings'; S.lsMode = v === 'list' ? 'list' : 'map'; writeHash(true); render(); break;
+      case 'lsf-open': LS.fo = LS.fo === v ? '' : v; lsBandPaint(); break;   /* 매물 필터 띠(2026-12-15) */
+      case 'lsf': lsfPick(t.dataset.k, v || ''); break;
+      case 'lsf-close': LS.fo = ''; lsBandPaint(); break;
+      case 'lsf-save': try { localStorage.setItem('ta-lsf', JSON.stringify(LS.f)); toast('조건을 저장했습니다 — 다음에 열 때도 이 조건으로 봅니다.'); } catch (e) { toast('저장하지 못했습니다.', 'error'); } break;
+      case 'lsf-reset': LS.f = LSF0(); LS.fo = ''; lsfApply(); break;
       case 'ls-st': LS.st = v; if (S.lsMode === 'list') lsGridPaint(); else lsDraw(); break;
       case 'ls-kind': LS.kind = v; if (S.lsMode === 'list') lsGridPaint(); else lsDraw(); break;
       case 'ls-more': LS.n += 50; lsSidePaint(); break;

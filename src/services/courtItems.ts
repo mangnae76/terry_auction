@@ -8,6 +8,8 @@ export type CourtItem = {
   area: number; areaMax: number; areaText: string;
   appr: number; min: number; fails: number; date: string; time: string; place: string; decide: string;
   remark: string; views: number; interests: number;
+  /** 세부 용도 코드(법원 소분류 — 20104 아파트 · 20110 오피스텔 …, 2026-12-15부터) */
+  usg?: string;
   /** 위경도(법원 카텍 좌표를 수집 때 바꿈, 2026-12-14부터) */
   lat?: number; lng?: number;
   /** 예정 물건(매각예정물건 화면) */
