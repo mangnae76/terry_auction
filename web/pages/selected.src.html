@@ -8464,6 +8464,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const ciAddr = (x) => [x.sido, x.sigu, x.dong, x.lot, x.bld, x.unit].filter(Boolean).join(' ');
   const ciLoad = () => {
     if (R.ci) return;
+    if (!CLOUD.on || !CLOUD.T) return;   /* 로그인 확인 전에 읽으면 0건을 받아 그대로 붙잡았다(매물목록을 주소로 바로 열 때, 2026-12-14) — 로그인 뒤 다시 그릴 때 읽는다 */
     R.ci = { st: 'loading', rows: [] };
     (async () => {
       try {
@@ -8473,6 +8474,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         /* 상태 — 진행(공고 난 2주 안) · 예정(그 뒤) · 낙찰 · 유찰(지난 기일 결과, 2026-12-14 사용자 'DB 에 있는 예정 · 낙찰 물건까지') */
         const live = r ? r.rows.map((x) => ({ ...x, st: x.sched ? '예정' : '진행' })) : [];
         const done = (res || []).map((x) => ({ ...x, st: x.result === '매각' ? '낙찰' : '유찰', id: `${x.id}_${x.date}` }));
+        if (r && !r.rows.length) { R.ci = null; if (S.route === 'listings') lsSidePaint(); return; }   /* 0건은 붙잡지 않는다 — 다음에 다시 */
         R.ci = r ? { st: 'ok', rows: [...live.sort((a, b) => a.date.localeCompare(b.date) || a.case.localeCompare(b.case) || a.pn - b.pn), ...done.sort((a, b) => b.date.localeCompare(a.date))], at: r.at, courts: r.courts } : { st: 'err', rows: [], err: '로그인해야 볼 수 있습니다.' };
         if (R.ciPending) { R.ciPending = false; ciPlaceSearch(); }
       } catch (e) { console.warn('[검색] 법원 물건 읽기 실패', e); R.ci = { st: 'err', rows: [], err: '물건을 불러오지 못했습니다.' }; }
