@@ -80,7 +80,7 @@ import { VWORLD_KEY_EXPIRES, PRICE_YEAR } from '../services/vworldApi';
 import { simCond, type SonPriceOut } from '../services/priceAnalysis';
 import { lookupAddress, priceUnitText } from '../services/addressLookup';
 import { updateStamp } from '../services/updateStamp';
-import { addressParts, buildingNameOf, hasBuildingName, isUnitToken, letterDongName } from '../utils/addressName';
+import { addressParts, buildingNameOf, dropKnownFloor, hasBuildingName, isUnitToken, letterDongName } from '../utils/addressName';
 import { caseLabelOf } from '../utils/caseLabel';
 import { stageDates, bidStageOf, stageLabelOf } from '../utils/stageLabel';
 import { useAuthStore } from '../stores/authStore';
@@ -423,7 +423,7 @@ const addrHasBuildingName = computed(() => hasBuildingName(jibunAddress.value));
 /** 상단 고정줄에 보여 줄 주소 — 정보요약에 적어 둔 건물명을 지번 뒤에 끼운다 */
 /** 상단 카드 주소 — '3층302호' 처럼 층과 호가 붙어 오면 층은 뗀다.
  *  층은 바로 아래 정보요약에 따로 있고, 여기서는 호수 끝이 잘리는 쪽이 더 아깝다. */
-const dropFloorInUnit = (addr: string) => addr.replace(/(^|\s)(지하\s*)?\d+층\s*(\d+호)/g, '$1$3');
+const dropFloorInUnit = (addr: string) => dropKnownFloor(addr);   // 호수로 아는 층만 뗀다(앱 · 웹 같은 규칙, 2026-12-14)
 /** 상단 주소를 토막내 색을 입힌다 — 건물명과 호수가 파랗다 (규칙은 addressName 에) */
 const headAddressParts = computed(() => addressParts(
   jibunAddress.value,

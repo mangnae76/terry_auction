@@ -1311,7 +1311,8 @@ watch(
 .wlp-address > span:not(.wlp-type-mark) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .wlp-stg { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 7px; border: 0; border-radius: 6px; background: #f1f3f7; color: #6b7280; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: -0.2px; cursor: pointer; }
 .wlp-stg::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.wlp-stg i { font-style: normal; font-size: 8px; opacity: .7; }
+.wlp-stg i { font-style: normal; font-size: 8px; opacity: .7; margin-left: auto; }
+.wlp-stg { box-sizing: border-box; width: 70px; justify-content: flex-start; }   /* 단계 칩 폭 하나 — '임장예정 ▾'에 맞춰 세로줄 맞춤(2026-12-14 사용자) */
 .wlp-stg.plan { background: #eef4ff; color: #2b6df3; }
 .wlp-stg.done, .wlp-stg.won { background: #e7f6ee; color: #16a34a; }
 .wlp-stg.bid { background: #fff7e6; color: #c08a00; }
@@ -1821,6 +1822,7 @@ watch(
   background: #f0f2f6;   /* 입찰가도 같은 회색 — 값 글자만 파랑(2026-12-14 사용자) */
 }
 .wlp-price-mine strong { color: #1d4ed8; }
+.wlp-price-mine strong.wlp-price-none { color: #9ca3af; font-weight: 600; }   /* '산정 전' · 없음 — 흐린 회색(값처럼 보이지 않게) */
 
 .wlp-phase-row {
   display: flex;

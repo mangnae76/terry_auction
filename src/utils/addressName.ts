@@ -44,7 +44,7 @@ export const addressWithName = (address: string, name?: string | null): string =
  *  그 칸은 사용자가 적었거나, 적지 않았으면 건축물대장 건물명으로 저절로 채워진다(services/buildingNameFill).
  *  임장경로 · 입찰달력 · 휴지통 등 주소를 글로 보여 주는 화면은 모두 이것 하나로 */
 export const shownAddressOf = (a?: { address?: string | null; basicSummary?: Record<string, string> | null } | null): string =>
-  letterDongText(addressWithName(a?.address ?? '', a?.basicSummary?.['sum.buildingName']));   // 보이는 주소 — 동은 알파벳(A동)
+  dropKnownFloor(letterDongText(addressWithName(a?.address ?? '', a?.basicSummary?.['sum.buildingName'])));   // 보이는 주소 — 동은 알파벳(A동) · 호수로 아는 층은 뗀다
 
 /** 짧은 주소 — 건물명을 끼운 주소(shownAddressOf)에서 읍 · 면 · 동부터 끝까지('검암동 597-4 DS리치빌 2층 203호').
  *  홈 일정 · 최근 분석 · 마이페이지 최근 작성처럼 한 줄에 물건을 적는 곳이 같이 쓴다 */
@@ -94,6 +94,10 @@ export const letterDongText = (address?: string | null): string => {
   return s.replace(/(^|\s)(에이치|에이|에프|비|씨|디)동(?=\s|$|,|\d)/g, (m, sp: string, k: string, at: number) => (at > firstNum ? `${sp}${LETTER_DONG[k]}동` : m));
 };
 
+/** 호수로 층을 알 수 있으면 층을 뗀다(2026-12-14 사용자) — '2층202호' · '4층 403호' → '202호' · '403호'.
+ *  호수 앞자리가 층과 같고 그보다 길 때만. 지하('지하1층 비01호') · '2층 2호'처럼 호수로 층을 모르면 그대로 */
+export const dropKnownFloor = (address?: string | null): string => String(address ?? '').replace(/(^|\s)(지하\s*)?(\d+)층\s*(\d+)호/g, (m, sp: string, under: string | undefined, fl: string, ho: string) => (!under && ho.length > fl.length && ho.startsWith(fl) ? `${sp}${ho}호` : m));
+
 /** 건물 · 단지 이름만 있을 때(지번 없음) — '아이원파크 에이동' → '아이원파크 A동'. 이름 뒤에 따로 선 낱말만(동 표시 규칙) */
 export const letterDongName = (name?: string | null): string => String(name ?? '').replace(/(\s)(에이치|에이|에프|비|씨|디)동(?=\s|$|\d)/g, (_m, sp: string, k: string) => `${sp}${LETTER_DONG[k]}동`);
 
@@ -106,7 +110,7 @@ export const addressParts = (
   name?: string | null,
   tweak: (part: string) => string = (part) => part,
 ): { before: string; name: string; mid: string; unit: string } => {
-  const split = addressNameParts(letterDongText(address), name);   // '에이동' → 'A동'(동 표시 규칙)
+  const split = addressNameParts(dropKnownFloor(letterDongText(address)), name);   // '에이동' → 'A동'(동 표시 규칙) · 호수로 아는 층은 뗀다
   const tail = tweak(split.after);
   // 끝에 붙은 호수만 떼어 낸다 — '403호' · '제비0101호' · 'B01호'.
   // '4층403호' 처럼 층이 붙어 와도 층은 두고 호수만 가른다.
