@@ -2760,6 +2760,8 @@ html body .app-detail.tab-rights td.adp-rdoc-note-cell:has(.adp-rdoc-label) { pa
 /* 별 끝선을 아래 '전체 접기' 단추 오른쪽 끝에 맞춘다 — 목록용 오른쪽 여백(8px)을 빼고, 별 그림이 단추 안에서 들어간 1.5px 만큼 더 민다 */
 .ih-stars .stars { margin-right: -1.5px; }
 /* 종류 칩과 주소 칩은 같은 크기 — 위아래로 줄이 맞는다 */
+/* 사건번호 복사 — 사건번호 바로 옆 작은 아이콘 단추(물건 머리 · 물건목록 상세 판 머리, 2026-12-14 사용자) */
+.case-copy { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-left: 4px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--muted, #9aa3b2); cursor: pointer; vertical-align: middle; flex: none; } .case-copy:hover { background: #eef1f6; color: #2b6df3; } .case-copy svg { width: 14px; height: 14px; }
 .ih-kind, .ih-copy { justify-self: start; box-sizing: border-box; display: inline-flex !important; align-items: center; justify-content: center; min-width: 64px; height: 24px !important; padding: 0 10px !important; font-size: 14px !important; border: 1px solid transparent; }
 .ih-copy { border-color: #c7d7f7 !important; }
 .ih-kind { padding: 2px 10px; border-radius: 999px; background: #e0eaff; color: #2b6df3; font-size: 14px; font-weight: 800; white-space: nowrap; }
@@ -7772,7 +7774,7 @@ span.cal-day.has { cursor: help; }
     root.innerHTML = `<div class="l1x${open ? '' : ' l1-closed'}">
       <aside class="l1x-l" aria-label="카드 목록"><div class="l1x-ls">${list.map(card).join('')}</div></aside>
 ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hidden'}>
-        <div class="l1x-mh"><h2>물건정보</h2><b class="num">${esc(it.caseNo)}</b><span class="ad">${esc([it.bld, it.unit].filter(Boolean).join(' ') || l1Short(it.addr))}</span><button type="button" class="l1x-x" data-act="l1-close" aria-label="물건정보 닫기">×</button></div>
+        <div class="l1x-mh"><h2>물건정보</h2><b class="num">${esc(it.caseNo)}</b><button type="button" class="case-copy" data-act="case-copy" data-v="${esc(it.caseNo)}" aria-label="사건번호 복사"${tip('사건번호 복사')}>${I.copy}</button><span class="ad">${esc([it.bld, it.unit].filter(Boolean).join(' ') || l1Short(it.addr))}</span><button type="button" class="l1x-x" data-act="l1-close" aria-label="물건정보 닫기">×</button></div>
         <div class="l1x-tabs" id="l1Tabs" role="tablist" aria-label="물건정보 칸"></div>
         <div class="l1x-mb"><div class="it-grid">${itemTabHtml(it, 'basic')}</div></div>
       </section>` : ''}
@@ -14695,6 +14697,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
         S.itemTabNext = 'profit'; go('item', pid2); break;
       }
       case 'item-copy': copyText(addrText(it)); break;
+      case 'case-copy': e.stopPropagation(); copyText(String(v || ''), '사건번호가 복사되었습니다.'); break;   /* 사건번호 옆 복사 단추(2026-12-14 사용자) */
       case 'son-photo': window.dispatchEvent(new CustomEvent('son:photo')); break;   /* 손품조사1 — 사진 창은 화면(SonpumMapPage)이 연다 */
       case 'sx-bid-copy': copyText(String(v), `${Number(v).toLocaleString('ko-KR')}원을 복사했습니다.`); break;
       case 'fold-all': toggleFoldAll(); break;
