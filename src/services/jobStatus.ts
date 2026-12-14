@@ -40,7 +40,7 @@ export const tradeMonthProgress = async (prefixes: string[]): Promise<Record<str
   await Promise.all(Array.from({ length: 4 }, async () => {   // 넷씩 — 하나씩은 20초 넘게 걸렸다
     while (i < prefixes.length) {
       const p = prefixes[i]; i += 1;
-      const { count, error } = await sb.from('cache_docs').select('id', { count: 'exact', head: true }).eq('collection', 'cacheTradeMonth').gte('id', `${code}_`).lt('id', `${code}\``);
+      const { count, error } = await sb.from('cache_docs').select('id', { count: 'exact', head: true }).eq('collection', 'cacheTradeMonth').like('id', `${p}%`);   // 시도 앞 두 자리로 시작하는 달 묶음(12-07 다른 줄을 고치며 잘못 바뀐 것을 되돌림, 2026-12-15)
       if (!error) got[p] = Number(count) || 0;
     }
   }));
