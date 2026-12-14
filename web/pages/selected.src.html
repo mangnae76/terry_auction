@@ -8776,7 +8776,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     floor: (x, f) => !f.floor.length || (LSF_GROUP[lsKindKey(x)] !== 'land' && f.floor.includes(lsFloor(x))),
   };
   const lsPass = (x, skip) => { const f = LS.f; for (const k in LSF_TEST) { if (k !== skip && !LSF_TEST[k](x, f)) return false; } return true; };
-  const lsRows = () => { const q = LS.q.replace(/\s+/g, ''); return ((R.ci && R.ci.rows) || []).filter((x) => x.lat && x.lng && lsPass(x) && (!q || ciText(x, q))); };   /* LS.q — 상단 검색으로 거른 것 */
+  const lsCar = (x) => /자동차|중기/.test(String(x.kind || '')) || /^3/.test(String(x.usg || ''));   /* 자동차 · 중기 — 부동산 지도에선 뺀다(주소가 차 사용본거지라 위치가 엉뚱하다) */
+  const lsRows = () => { const q = LS.q.replace(/\s+/g, ''); return ((R.ci && R.ci.rows) || []).filter((x) => x.lat && x.lng && !lsCar(x) && lsPass(x) && (!q || ciText(x, q))); };   /* LS.q — 상단 검색으로 거른 것 */
   /* 띠 칩마다 고른 개수 */
   const LSF_NAMES = ['유형', '가격면적', '입찰일', '유찰상태', '특수물건', '토지조건', '집조건', '업종', '층'];
   const lsfN = (n) => { const f = LS.f; const stOn = f.st.join() !== '진행,예정' ? 1 : 0;
@@ -8784,7 +8785,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       : n === '유찰상태' ? f.fails.length + (f.fresh ? 1 : 0) + (f.early ? 1 : 0) + stOn : n === '특수물건' ? f.sp.length + (f.adj ? 1 : 0) : n === '집조건' ? (f.adj ? 1 : 0) : n === '층' ? f.floor.length : 0; };
   /* 창 그리기 — 건수는 그 칸을 뺀 나머지 조건 안에서 센다 */
   function lsPopHtml(name) {
-    const f = LS.f; const q = LS.q.replace(/\s+/g, ''); const all = ((R.ci && R.ci.rows) || []).filter((x) => x.lat && x.lng && (!q || ciText(x, q)));
+    const f = LS.f; const q = LS.q.replace(/\s+/g, ''); const all = ((R.ci && R.ci.rows) || []).filter((x) => x.lat && x.lng && !lsCar(x) && (!q || ciText(x, q)));
     const pool = {}; const poolOf = (sec) => (pool[sec] ||= all.filter((x) => lsPass(x, sec)));
     const cnt = (sec, fn) => poolOf(sec).reduce((a, x) => a + (fn(x) ? 1 : 0), 0);
     const nf = (n) => n.toLocaleString('ko-KR');
@@ -8920,18 +8921,29 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const inView = rows.filter((x) => b.contain(new k.LatLng(x.lat, x.lng)));
     LS.view = inView;
     let cards = [];
-    if (lv >= 6) {   /* 지역 박스 — 9 이상 시군구, 6~8 동 */
-      const byGu = lv >= 9; const G = new Map();
-      for (const x of rows) { const dn = lsDong(x); const key = byGu ? `${x.sido}|${x.sigu}` : `${x.sido}|${x.sigu}|${dn}`; const g = G.get(key) || { name: byGu ? x.sigu : dn, n: 0, la: 0, ln: 0 }; g.n += 1; g.la += x.lat; g.ln += x.lng; G.set(key, g); }
-      cards = [...G.entries()].map(([key, g]) => ({ key: `g:${key}`, at: { lat: g.la / g.n, lng: g.ln / g.n }, z: g.n, cls: 'ls-gw', html: `<div class="ls-g"><b>${esc(g.name)}</b><span>경매 <i class="num">${g.n.toLocaleString('ko-KR')}</i></span></div>` }))
+    /* 단계 — 실거래 지도와 같은 기준(regionZoom: 8~32km 시도 · 1~4km 시군구 · 250~500m 읍면동, 2026-12-15 사용자 '시도 시군구 읍면동'). 100m 이하는 물건 박스 */
+    const unit = lv <= 4 ? 'item' : (CLOUD.T && CLOUD.T.zoomUnitOf ? CLOUD.T.zoomUnitOf(lv) : lv >= 10 ? 'sido' : lv >= 7 ? 'gu' : 'dong');
+    if (unit !== 'item') {   /* 지역 박스 — 흰 상자 '경매 N건'(공매가 들어오면 줄을 더한다) */
+      const G = new Map();
+      for (const x of rows) { const sd = lsSidoName(x); const dn = lsDong(x); const key = unit === 'sido' ? sd : unit === 'gu' ? `${sd}|${x.sigu}` : `${sd}|${x.sigu}|${dn}`; const g = G.get(key) || { name: unit === 'sido' ? sd : unit === 'gu' ? x.sigu : dn, n: 0, la: 0, ln: 0 }; g.n += 1; g.la += x.lat; g.ln += x.lng; G.set(key, g); }
+      cards = [...G.entries()].map(([key, g]) => ({ key: `g:${unit}:${key}`, at: { lat: g.la / g.n, lng: g.ln / g.n }, z: g.n, cls: 'ls-gw', html: `<div class="ls-g"><b>${esc(g.name || '-')}</b><span>경매 <i class="num">${g.n.toLocaleString('ko-KR')}</i>건</span></div>` }))
         .filter((c) => b.contain(new k.LatLng(c.at.lat, c.at.lng)));
-    } else {   /* 물건 박스 — 화면 안 것만 */
-      cards = inView.slice(0, 600).map((x) => ({ key: `i:${x.id}`, at: { lat: x.lat, lng: x.lng }, z: x.id === LS.pick ? 999 : 1, cls: 'ls-iw', html: `<div class="ls-i${x.id === LS.pick ? ' on' : ''}${x.st === '예정' ? ' sch' : ''}"><i class="k">${esc(ciKindShort(x.kind))}</i><b class="num">${lsWon(x.min)}</b></div>` }));
+    } else {   /* 물건 박스 — 손품조사 · 관심물건 지도와 같은 꼴(tm-card): 위 최저가, 아래 '유찰 N%'(최저가 ÷ 감정가) · 없으면 '신건' */
+      const bw = (n) => (CLOUD.T && CLOUD.T.boxWon ? CLOUD.T.boxWon(n) : lsWon(n));
+      cards = inView.slice(0, 600).map((x) => ({ key: `i:${x.id}`, at: { lat: x.lat, lng: x.lng }, z: x.id === LS.pick ? 999 : 1,
+        html: `<div class="tm-card${x.id === LS.pick ? ' mine' : ''}" title="${esc(lsShow(ciAddr(x)))}"><div class="v">${x.min ? bw(x.min) : '-'}</div><div class="n">${x.appr > 0 && x.min > 0 && x.min < x.appr ? `유찰 ${Math.round((x.min / x.appr) * 100)}%` : '신건'}</div></div>` }));
     }
     LS.layer.set(cards);
     lsSidePaint();
     lsLocUpdate();
   }
+  /* 시도 이름 — 법원 시도 칸이 '서울' · '서울특별시' · 가끔 시군구('김포시')로 들어온다. 열일곱 시도로 맞추고, 못 맞추면 도로명 주소 첫 낱말로 */
+  const LS_SIDO17 = [['서울', '서울시'], ['부산', '부산시'], ['대구', '대구시'], ['인천', '인천시'], ['광주', '광주시'], ['대전', '대전시'], ['울산', '울산시'], ['세종', '세종시'], ['경기', '경기도'], ['강원', '강원도'], ['충북', '충북'], ['충청북', '충북'], ['충남', '충남'], ['충청남', '충남'], ['전북', '전북'], ['전라북', '전북'], ['전남', '전남'], ['전라남', '전남'], ['경북', '경북'], ['경상북', '경북'], ['경남', '경남'], ['경상남', '경남'], ['제주', '제주도']];
+  const LS_GG = new Set(['수원시', '성남시', '고양시', '용인시', '부천시', '안산시', '안양시', '남양주시', '화성시', '평택시', '의정부시', '시흥시', '파주시', '김포시', '광명시', '광주시', '군포시', '하남시', '오산시', '이천시', '안성시', '의왕시', '양주시', '구리시', '포천시', '여주시', '동두천시', '과천시', '양평군', '가평군', '연천군']);
+  const lsSidoName = (x) => { const sd = String(x.sido || '').trim();
+    if (/(특별시|광역시|특별자치시|특별자치도|도)$/.test(sd) || /^(서울|부산|대구|인천|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)$/.test(sd)) { const h = (LS_SIDO17.find(([p]) => sd.startsWith(p)) || [])[1]; if (h) return h; }
+    if (LS_GG.has(sd)) return '경기도';   /* 시도 칸에 경기 시군이 들어온 줄 — '광주시'는 경기 광주(광주광역시는 '광주광역시'로 온다) */
+    return sd || '기타'; };
   /* 지도 위 위치 표시 '📍 서울시 › 노원구 › 상계동 ⌄'(2026-12-14 사용자) — 지도 가운데의 법정동. 가운데가 조금 움직였을 때만 다시 묻는다 */
   const LS_SIDO = (s) => String(s || '').replace(/특별자치시$|특별자치도$|특별시$|광역시$/, '시').replace(/^(서울|부산|대구|인천|광주|대전|울산|세종)시$/, '$1시');
   async function lsLocUpdate() {
@@ -8959,10 +8971,11 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   }
   function lsBoxClick(key) {
     const mv = LS.mv; if (!mv || !mv.native) return; const map = mv.native.map; const k = mv.native.k;
-    if (key.startsWith('g:')) {   /* 지역 박스 — 그 지역으로 한 단계 더 가까이 */
-      const parts = key.slice(2).split('|'); const rows = lsRows().filter((x) => x.sido === parts[0] && x.sigu === parts[1] && (parts.length < 3 || lsDong(x) === parts[2]));
+    if (key.startsWith('g:')) {   /* 지역 박스 — 한 단계 아래로(시도 → 시군구 4km · 시군구 → 읍면동 500m · 읍면동 → 물건 100m) */
+      const [, unit, rest] = /^g:(\w+):(.*)$/.exec(key) || []; const parts = String(rest || '').split('|');
+      const rows = lsRows().filter((x) => lsSidoName(x) === parts[0] && (parts.length < 2 || x.sigu === parts[1]) && (parts.length < 3 || lsDong(x) === parts[2]));
       if (!rows.length) return; const c = { lat: rows.reduce((a, x) => a + x.lat, 0) / rows.length, lng: rows.reduce((a, x) => a + x.lng, 0) / rows.length };
-      map.setLevel(parts.length < 3 ? 7 : 5, { anchor: new k.LatLng(c.lat, c.lng) }); map.setCenter(new k.LatLng(c.lat, c.lng)); return;
+      map.setLevel(unit === 'sido' ? 9 : unit === 'gu' ? 6 : 4, { anchor: new k.LatLng(c.lat, c.lng) }); map.setCenter(new k.LatLng(c.lat, c.lng)); return;
     }
     lsPick(key.slice(2));
   }

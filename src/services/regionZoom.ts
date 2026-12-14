@@ -9,8 +9,8 @@ import { runLimited } from '../utils/runLimited';
 export const DONG_LEVEL = 5;
 export const GU_LEVEL = 7;
 export const SIDO_LEVEL = 10;
-/** 시도 카드는 32km(12단계)까지 — 더 멀면 걷는다(2026-12-04 사용자 '1km~4km 구, 8km~32km 시도') */
-export const MAX_LEVEL = 12;
+/** 시도 카드는 8km 부터 지도 끝까지(2026-12-15 — 32km 한도를 풀며, 지도는 끝이 안 보이는 데까지 빠진다) */
+export const MAX_LEVEL = 14;
 export type ZoomUnitKind = 'sido' | 'gu' | 'dong';
 export const zoomUnitOf = (level: number): ZoomUnitKind => (level >= SIDO_LEVEL ? 'sido' : level >= GU_LEVEL ? 'gu' : 'dong');
 export type { PropertyType };
