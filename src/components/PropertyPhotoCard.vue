@@ -30,6 +30,8 @@ const photos = computed<Photo[]>(() => [
   ...floorPlans.value.map((url) => ({ url, kind: 'floorPlan' as const })),
 ]);
 const urls = computed(() => photos.value.map((p) => p.url));
+/** 법원에 없어서 못 받은 사진 — 빈 칸에 적는다(검색 '추가' 때 기록, 2026-12-14). 기록 없는 물건은 안 적는다 */
+const notes = computed(() => { const c = auction.value?.courtPics; if (!c) return []; return [c.plan === false ? '도면 없음' : '', c.door === false ? '현관 없음' : ''].filter(Boolean); });
 
 const src = (e: string) => (isPhotoId(e) ? photoData.value[e] ?? '' : e);
 watch(urls, (list) => {
@@ -84,7 +86,7 @@ const onPicked = async (e: Event) => {
   <!-- '링크 또는 이미지 붙여넣기' 칸은 뺐다(2026-12-14 사용자 '박스 없애줘') — 사진은 + 칸으로 올린다 -->
   <p v-if="busy" class="ppc-note">업로드 중…</p>
   <p v-if="err" class="ppc-err">{{ err }}</p>
-  <PhotoGrid :items="urls" :src="src" :broken="broken" alt="본건사진" @open="(u: string) => { big = u; }" @error="(e: string) => { broken[e] = true; }" @remove="remove" @add="pickRef?.click()" />
+  <PhotoGrid :items="urls" :src="src" :broken="broken" :notes="notes" alt="본건사진" @open="(u: string) => { big = u; }" @error="(e: string) => { broken[e] = true; }" @remove="remove" @add="pickRef?.click()" />
   <input ref="pickRef" type="file" accept="image/*" hidden @change="onPicked">
   <Teleport to="body"><div v-if="big" class="ppc-big" title="누르면 닫힘" @click="big = ''"><img :src="big" alt="본건사진 크게"></div></Teleport>
 </template>

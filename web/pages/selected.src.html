@@ -8538,10 +8538,17 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         const a = (CLOUD.store.auctions || []).find((q) => q.id === saved.id) || saved;
         /* 건물 전체 · 현관문 → 본건사진, 개황도 → 평면도 칸. 이미 사진이 있는 물건은 건드리지 않는다 */
         if (!(a.exteriorUrls || []).length && !(a.floorPlanUrls || []).length && !a.floorPlanUrl) {
-          for (const { plan, blob } of T.courtPhotosOf(det)) {
-            try { const r = await T.saveSitePhoto(a.id, CLOUD.prefsUid, blob); if (plan) a.floorPlanUrls = [...(a.floorPlanUrls || []), r.photoId]; else a.exteriorUrls = [...(a.exteriorUrls || []), r.photoId]; nPh += 1; } catch (e) { console.warn('[검색] 사진 저장 실패', e); }
+          const pics = T.courtPhotosOf(det); const got = new Set(pics.map((x) => x.kind));
+          for (const { plan, blob } of pics) {
+            let r = null;   /* 한 번 실패하면 한 번 더(2026-12-14 사용자 'DB 에 잘 넣도록') */
+            for (let t = 0; t < 2 && !r; t += 1) { try { r = await T.saveSitePhoto(a.id, CLOUD.prefsUid, blob); } catch (e) { console.warn(`[검색] 사진 저장 실패(${t + 1}번째)`, e); } }
+            if (!r) continue;
+            if (plan) a.floorPlanUrls = [...(a.floorPlanUrls || []), r.photoId]; else a.exteriorUrls = [...(a.exteriorUrls || []), r.photoId];
+            nPh += 1;
           }
-          if (nPh) { try { await CLOUD.store.saveAuction(a, { silent: true }); } catch (e) { console.warn('[검색] 사진 붙이기 실패', e); } }
+          a.courtPics = { whole: got.has('whole'), door: got.has('door'), plan: got.has('plan'), at: Date.now() };   /* 법원에 없어서 못 받은 것('도면 없음')과 안 받은 것을 가른다 */
+          try { await CLOUD.store.saveAuction(a, { silent: true }); } catch (e) { console.warn('[검색] 사진 붙이기 실패', e); }
+          if (nPh < pics.length) toast(`사진 ${pics.length - nPh}장을 저장하지 못했습니다 — 사진 칸 +로 다시 올려 주세요.`, 'info');
         }
       }
       (R.ciAdded || (R.ciAdded = new Set())).add(x.id);

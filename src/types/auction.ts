@@ -608,6 +608,8 @@ export interface AuctionDetail {
   floorPlanUrl?: string;
   /** 평면도 링크 여러 장 */
   floorPlanUrls?: string[];
+  /** 검색 '추가' 때 대법원에 있던 사진(2026-12-14) — false 면 법원에 없어서 못 받음('도면 없음' 표시), 없으면(undefined) 안 받은 물건 */
+  courtPics?: { whole?: boolean; door?: boolean; plan?: boolean; at?: number };
   /** 본건전경 링크 여러 장 */
   exteriorUrls?: string[];
   saleClassification?: string;

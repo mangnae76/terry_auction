@@ -92,9 +92,11 @@ export const applyCourtDetail = (p: ParsedPdfAuction, d: CourtDetail | null): Pa
 
 /** 사진 — 중계 서버가 고른 건물 전체(whole) · 현관문(door) · 개황도(plan → 평면도 칸). JPEG 바이트 */
 export const COURT_PIC_PLAN = 'plan';
-export const courtPhotosOf = (d: CourtDetail | null): Array<{ plan: boolean; blob: Blob }> =>
+export type CourtPicKind = 'whole' | 'door' | 'plan';
+export const courtPhotosOf = (d: CourtDetail | null): Array<{ kind: CourtPicKind; plan: boolean; blob: Blob }> =>
   (d?.pics ?? []).filter((x) => x.file).map((x) => {
     const bin = atob(String(x.file)); const u8 = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i += 1) u8[i] = bin.charCodeAt(i);
-    return { plan: x.kind === COURT_PIC_PLAN, blob: new Blob([u8], { type: 'image/jpeg' }) };
+    const kind = (['whole', 'door', 'plan'].includes(String(x.kind)) ? x.kind : 'whole') as CourtPicKind;
+    return { kind, plan: kind === 'plan', blob: new Blob([u8], { type: 'image/jpeg' }) };
   });

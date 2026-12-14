@@ -13,7 +13,9 @@ const props = withDefaults(defineProps<{
   /** 읽기 전용이면 '+' 와 지우기를 내지 않는다 */
   readonly?: boolean;
   alt?: string;
-}>(), { max: 4, broken: () => ({}), readonly: false, alt: '사진' });
+  /** 빈 칸 안내 — 앞 빈 칸부터 차례로(예: 법원에 없어 못 받은 '도면 없음', 2026-12-14) */
+  notes?: string[];
+}>(), { max: 4, broken: () => ({}), readonly: false, alt: '사진', notes: () => [] });
 
 const emit = defineEmits<{
   (e: 'open', src: string): void;
@@ -57,7 +59,7 @@ const blanks = () => Math.max(0, props.max - props.items.length);
       class="pg-cell pg-add"
       :aria-label="`${alt} 추가`"
       @click="emit('add')"
-    >+</button>
+    >+<span v-if="notes[n - 1]" class="pg-note">{{ notes[n - 1] }}</span></button>
   </div>
 </template>
 
@@ -67,6 +69,7 @@ const blanks = () => Math.max(0, props.max - props.items.length);
   position: relative; aspect-ratio: 1 / 1; min-width: 0;
   border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; background: #f3f4f6;
 }
+.pg-note { position: absolute; left: 0; right: 0; bottom: 6px; font-size: 12px; line-height: 1; color: #9ca3af; text-align: center; pointer-events: none; }
 .pg-img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
 .pg-del {
   position: absolute; top: 3px; right: 3px;
