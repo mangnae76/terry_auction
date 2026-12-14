@@ -43,6 +43,17 @@ export const headMetaLineOf = (
 // === 정보요약 ===
 
 /** PDF에서 읽을 수 있는 값 — 정보요약 칸이 비어 있을 때만 이 값으로 채운다 */
+/** 정보요약용 — 물건의 표제부(buildingHeader) 빈 칸만 건축물대장 표제부 값으로 채운 사본(2026-12-14 사용자 '대법원에 없으면 건축물대장 합쳐서').
+ *  사용승인 · 세대수 · 층수 · 엘베 · 주차만. 대지면적은 이 호실의 대지권 지분이라 건물 전체 대지로 채우지 않는다(추정값 금지). 물건에는 쓰지 않는다 */
+export const TITLE_FILL_KEYS = ['approvalDate', 'households', 'floors', 'elevator', 'parking'] as const;
+export const withTitleHeader = <T extends AuctionDetail>(a: T, title: Partial<Record<(typeof TITLE_FILL_KEYS)[number], string>> | null | undefined): T => {
+  if (!title) return a;
+  const h = { ...(a.buildingHeader ?? {}) } as Record<string, string>;
+  let changed = false;
+  TITLE_FILL_KEYS.forEach((k) => { if (!String(h[k] ?? '').trim() && title[k]) { h[k] = String(title[k]); changed = true; } });
+  return changed ? ({ ...a, buildingHeader: h } as T) : a;
+};
+
 export const summarySeedOf = (a: AuctionDetail): Record<string, string> => {
   const v: Record<string, string> = {};
   const fill = (id: string, value: string) => { if (!v[id] && value) v[id] = value; };

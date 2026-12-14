@@ -9163,8 +9163,10 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   }
   function itemTabHtml(it, tab) {
     if (tab === 'basic') {
-      const a = detailOf(it); const T = CLOUD.T;
+      const T = CLOUD.T;
       if (!T) return itCard('doc', '정보요약', itEmpty('앱 연결을 불러오는 중입니다…'));
+      /* 표제부 빈 칸(사용승인 · 세대수 · 층수 · 엘베 · 주차)은 건축물대장으로 — 검색으로 넣은 물건은 PDF 가 없어 비었다(2026-12-14) */
+      const a = T.withTitleHeader ? T.withTitleHeader(detailOf(it), titleFor(it.id)) : detailOf(it);
       /* 정보요약 — 앱 물건상세와 같은 칸·같은 셈(services/detailSummary). 적어 둔 값이 먼저, 비면 PDF·표제부 값 */
       const sum = { ...T.summarySeedOf(a), ...Object.fromEntries(Object.entries(a.basicSummary || {}).filter(([, v]) => v)) };
       const sv = (k) => sum[k] || '';

@@ -58,7 +58,7 @@ import DateWheelPicker from '../components/DateWheelPicker.vue';
 import { useAuctionStore } from '../stores/auctionStore';
 import {
   bidBaseValueOf, bidRoundsOf, depositAmountOf, headMetaLineOf,
-  roundToneOf, saleKindOf, summaryApprovalAgeOf, summaryAreaText, summaryFloorPairOf, summarySeedOf, trunc2,
+  roundToneOf, saleKindOf, summaryApprovalAgeOf, summaryAreaText, summaryFloorPairOf, summarySeedOf, trunc2, withTitleHeader,
   currentMinBidOf, exclusiveAreaText, roundLabel,
 } from '../services/detailSummary';
 import { AUCTION_STATUS_LABELS, AUCTION_STATUS_ORDER, type AgencyRow, type AuctionDetail, type AuctionStatus, type BidCostAnalysis, type DemandFilter, type DemandSnap, type DemandSnapRow, type MarketPicks, type MarketSurveyRow } from '../types/auction';
@@ -7576,6 +7576,14 @@ watch(
   },
   { immediate: true },
 );
+// 표제부 빈 칸(사용승인 · 세대수 · 층수 · 엘베 · 주차)은 건축물대장으로 — 검색으로 넣은 물건은 PDF 가 없어 비었다(2026-12-14, 웹과 같은 모듈)
+watch(bldTitle, (t) => {
+  const a = auction.value;
+  if (!a || !t) return;
+  if (!a.basicSummary) a.basicSummary = {};
+  const v = a.basicSummary;
+  Object.entries(summarySeedOf(withTitleHeader(a, t))).forEach(([id, value]) => { if (!v[id] && value) v[id] = value; });
+});
 
 // 앞의 매각구분은 상단 요약줄에 이미 있으므로 떼고 배지 부분만 쓴다.
 const pdfBadgeNote = computed(() => {
