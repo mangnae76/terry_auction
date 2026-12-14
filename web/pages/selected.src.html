@@ -8820,9 +8820,9 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const lsCar = (x) => /자동차|중기/.test(String(x.kind || '')) || /^3/.test(String(x.usg || ''));   /* 자동차 · 중기 — 부동산 지도에선 뺀다(주소가 차 사용본거지라 위치가 엉뚱하다) */
   const lsRows = () => { const q = LS.q.replace(/\s+/g, ''); return ((R.ci && R.ci.rows) || []).filter((x) => x.lat && x.lng && !lsCar(x) && lsPass(x) && (!q || ciText(x, q))); };   /* LS.q — 상단 검색으로 거른 것 */
   /* 띠 칩마다 고른 개수 */
-  const LSF_NAMES = ['물건유형', '가격면적', '입찰일', '유찰상태', '특수물건', '토지조건', '집조건', '업종', '층'];
+  const LSF_NAMES = ['물건종류', '가격면적', '입찰일', '유찰상태', '특수물건', '토지조건', '집조건', '업종', '층'];
   const lsfN = (n) => { const f = LS.f; const stOn = f.st.join() !== '진행,예정' ? 1 : 0;
-    return n === '물건유형' ? f.kind.length : n === '가격면적' ? (f.price || f.pmin || f.pmax ? 1 : 0) + (f.disc ? 1 : 0) + (f.area ? 1 : 0) : n === '입찰일' ? (f.dday ? 1 : 0) + (f.day || f.from || f.to ? 1 : 0)
+    return n === '물건종류' ? f.kind.length : n === '가격면적' ? (f.price || f.pmin || f.pmax ? 1 : 0) + (f.disc ? 1 : 0) + (f.area ? 1 : 0) : n === '입찰일' ? (f.dday ? 1 : 0) + (f.day || f.from || f.to ? 1 : 0)
       : n === '유찰상태' ? f.fails.length + (f.fresh ? 1 : 0) + (f.early ? 1 : 0) + stOn : n === '특수물건' ? f.sp.length + (f.adj ? 1 : 0) : n === '집조건' ? (f.adj ? 1 : 0) : n === '층' ? f.floor.length : 0; };
   /* 창 그리기 — 건수는 그 칸을 뺀 나머지 조건 안에서 센다 */
   function lsPopHtml(name) {
@@ -8838,11 +8838,11 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const one = (secK, key, list, cols, counter) => tiles(cols, list.map(([v, t]) => T(secK, v, t, f[key] === v, counter ? cnt(secK, (x) => counter(x, v)) : null)).join(''));
     const multi = (secK, key, list, cols, counter) => tiles(cols, list.map(([v, t]) => T(secK, v, t, v === '' ? !f[key].length : f[key].includes(v), counter ? cnt(secK, (x) => counter(x, v)) : null)).join(''));
     let body = '';
-    if (name === '물건유형') {
+    if (name === '물건종류') {
       const grp = (g, label, list) => { const sel = f.kind.includes(`g:${g}`) || list.some(([k]) => f.kind.includes(k));
         return `<div class="lsf-sec"><h4><button type="button" class="lsf-ck${sel ? ' on' : ''}" data-act="lsf" data-k="kindck" data-v="${g}" aria-label="${label} 고르기"></button>${label} <small class="num">${nf(cnt('kind', (x) => LSF_GROUP[lsKindKey(x)] === g))}건</small></h4>`
           + tiles(6, T('kind', `g:${g}`, '전체', f.kind.includes(`g:${g}`), cnt('kind', (x) => LSF_GROUP[lsKindKey(x)] === g)) + list.map(([k, t]) => T('kind', k, t, f.kind.includes(k), cnt('kind', (x) => lsKindKey(x) === k))).join('')) + '</div>'; };
-      body = `<div class="lsf-two"><div><p class="lead2">물건유형은 여러 개 같이 볼 수 있음</p>${LSF_KINDS.map(([g, label, list]) => grp(g, label, list)).join('')}
+      body = `<div class="lsf-two"><div><p class="lead2">물건종류는 여러 개 같이 볼 수 있음</p>${LSF_KINDS.map(([g, label, list]) => grp(g, label, list)).join('')}
         <p class="d">상가 = 건물 안 한 칸 · 근린생활시설 = 건물 통째 · 지식산업센터 = 공장 호실 — 법원 세부 용도로 나눔</p></div><div>
         ${sec('사기빌리기', '', '임대는 정해진 기간 빌려 쓰는 권리를 입찰', tiles(2, `<span class="lsf-t on fixed">경매</span>${OFF('공매(매각)')}${OFF('공매(임대)')}`))}
         ${sec(`온비드밖매물 ${soon}`, '', '켜 두면 지도에 같이 뜸', tiles(2, OFF('법원 파산') + OFF('공기업 분양')))}
@@ -8893,7 +8893,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       body = sec('층', '여러 개', '법원 호수 글(2층 201호)로 · 토지는 빠짐', multi('floor', 'floor', [['', '전체'], ['b', '지하'], ['1', '1층'], ['2', '2층이상'], ['u', '층미상']], 5, (x, v) => v === '' ? LSF_GROUP[lsKindKey(x)] !== 'land' : LSF_GROUP[lsKindKey(x)] !== 'land' && lsFloor(x) === v))
         + sec(`꼭대기층 ${soon}`, '', '4/4층처럼 그 건물 맨 위층', tiles(4, ['전체', '꼭대기층 빼기', '엘베없는 꼭대기층 빼기', '꼭대기층만'].map(OFF).join('')));
     }
-    const wide = name === '물건유형';
+    const wide = name === '물건종류';
     return `<div class="lsf-pop${wide ? ' wide' : ''}" id="lsfPop" role="dialog" aria-label="${esc(name)} 필터"><div class="lsf-body">${body}</div>
       <div class="lsf-foot"><span>고르면 <b>바로 ${S.lsMode === 'list' ? '목록' : '지도'}에 반영</b></span><button type="button" class="lsf-go" data-act="lsf-close">${S.lsMode === 'list' ? '목록에서 보기' : '지도에서 보기'}</button></div></div>`;
   }
