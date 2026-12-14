@@ -4965,8 +4965,8 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ci-t td.ci-cn b, .ci-t td.ci-two span { display: block; line-height: 18px; } .ci-t .sub { display: block; font-size: 12px; line-height: 16px; color: var(--muted); font-weight: 400; } .ci-t td.ci-won span { display: block; line-height: 18px; } .ci-t td.ci-won .mn { color: #2b6df3; font-weight: 700; } .ci-t td.ci-won i { font-style: normal; display: inline-block; width: 38px; color: var(--muted); font-weight: 500; font-size: 12px; }   /* 감정가 위 · 최저가 아래, 율 칸 폭 고정이라 두 줄 금액 끝이 맞는다 */
 .ci-t td.ci-won span:first-child { padding-right: 38px; } .ci-t .ci-ad { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ci-t td { white-space: nowrap; }
-.ci-add { height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: #2b6df3; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
-.ci-add.done { background: #e4e7ec; color: #71717a; cursor: default; }
+.ci-add { min-width: 56px; height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: #2b6df3; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+.ci-add.done { background: #e4e7ec; color: #71717a; cursor: default; } .ci-add.busy { opacity: .6; cursor: progress; }
 .ci-empty { padding: 28px 0 !important; text-align: center; color: var(--muted); }
 .ci-more-td { text-align: center; padding: 10px 0 !important; }
 .rgx-flt button { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--surface); color: var(--muted); font-size: 12px; white-space: nowrap; cursor: pointer; }
@@ -8447,7 +8447,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       const cn = ciCaseNo(x); const has = !!existingOf(cn) || (R.ciAdded && R.ciAdded.has(x.id));
       const adr = LDT([x.sigu, x.dong, x.lot, x.bld, x.unit].filter(Boolean).join(' ')); const full = LDT(ciAddr(x));   /* 칸에는 시군구부터, 말풍선엔 전체 */
       const rate = x.appr > 0 && x.min > 0 ? Math.round((x.min / x.appr) * 100) : 0;
-      return `<tr><td class="num ci-cn"><b>${esc(cn)}</b><span class="sub">${esc(courtPill(x.court))} ${esc(x.dept || '')}</span></td><td class="num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : '—'}</td><td class="ad"><span class="ci-ad"><i class="ci-kind">${esc(ciKindShort(x.kind))}</i><span class="tx" data-tip="${esc(full)}" data-tip-trunc>${esc(adr)}</span></span></td><td class="num r ci-two">${area(x)}</td><td class="num r ci-won"><span>${won(x.appr) || '—'}</span><span class="mn">${won(x.min) || '—'}${rate ? `<i>${rate}%</i>` : ''}</span></td><td class="c">${x.fails ? `${x.fails}회` : '신건'}</td><td class="c">${has ? '<button type="button" class="ci-add done" disabled>추가됨</button>' : `<button type="button" class="ci-add" data-act="ci-add" data-v="${esc(x.id)}">추가</button>`}</td></tr>`;
+      return `<tr><td class="num ci-cn"><b>${esc(cn)}</b><span class="sub">${esc(courtPill(x.court))} ${esc(x.dept || '')}</span></td><td class="num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : '—'}</td><td class="ad"><span class="ci-ad"><i class="ci-kind">${esc(ciKindShort(x.kind))}</i><span class="tx" data-tip="${esc(full)}" data-tip-trunc>${esc(adr)}</span></span></td><td class="num r ci-two">${area(x)}</td><td class="num r ci-won"><span>${won(x.appr) || '—'}</span><span class="mn">${won(x.min) || '—'}${rate ? `<i>${rate}%</i>` : ''}</span></td><td class="c">${x.fails ? `${x.fails}회` : '신건'}</td><td class="c">${has ? '<button type="button" class="ci-add done" disabled>추가됨</button>' : R.ciBusy && R.ciBusy.has(x.id) ? '<button type="button" class="ci-add busy" disabled>추가중</button>' : `<button type="button" class="ci-add" data-act="ci-add" data-v="${esc(x.id)}">추가</button>`}</td></tr>`;
     }).join('') + (xs.length > N ? `<tr><td colspan="7" class="ci-more-td"><button type="button" class="ai-key" data-act="ci-more">${Math.min(100, xs.length - N).toLocaleString('ko-KR')}건 더 보기</button></td></tr>` : '');
   };
   const TAPdf_area = (x) => { try { return CLOUD.T && CLOUD.T.courtItemArea ? CLOUD.T.courtItemArea(x) : (Number(x.area) || 0); } catch (e) { return Number(x.area) || 0; } };
@@ -8467,18 +8467,36 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       <div class="rgx-tw"><table class="it-table rgx-t ci-t"><thead><tr><th scope="col">사건번호</th><th scope="col">매각기일</th><th scope="col">소재지</th><th scope="col" class="r">전용면적</th><th scope="col" class="r">감정가 · 최저가</th><th scope="col" class="c">유찰</th><th scope="col" class="c">추가</th></tr></thead><tbody id="ciBody">${ciBody()}</tbody></table></div>
       </div>`;
   };
+  /* 추가 — 목록 값 + 대법원 상세 1건(중계 서버가 읽어 하루 보관: 경매 종류 · 기일내역 · 대지권 · 건물 표시 · 감정평가 요약 · 명세서 요약) + 사진 앞 4장(2026-12-14 사용자).
+     상세를 못 읽어도 목록 값으로는 등록한다. 소유자 · 채무자 · 채권자는 대법원이 이름을 가려 넣지 않는다 */
   const ciAdd = async (id) => {
     if (needLogin('검색 등록')) return;
     const x = ((R.ci && R.ci.rows) || []).find((r) => r.id === id); if (!x) return;
-    let T = null; try { T = await loadParser(); } catch (e) { T = null; }
-    if (!T || !T.parsedFromCase) { toast('등록 도구를 불러오지 못했습니다 — 새로고침 뒤 다시 해 주세요.', 'info'); return; }
-    const p = T.parsedFromCase({ source: '법원경매정보', caseNo: x.case, pn: x.pn > 1 ? String(x.pn) : '', court: x.court, kind: x.kind, addr: ciAddr(x), fails: x.fails, date: x.date, appr: x.appr, min: x.min, bArea: TAPdf_area(x) });
-    if (x.dept) p.courtDept = x.dept;
-    const row = fromParsed(T, p, '법원경매정보', 'court', '', `court-${p.caseNumber}`);
-    mergeRows([row]); autoSave([row]); R.last = stamp();
-    (R.ciAdded || (R.ciAdded = new Set())).add(x.id);
-    toast(`${ciCaseNo(x)} 물건목록에 추가했습니다.`);
-    renderRegister();
+    R.ciBusy = R.ciBusy || new Set(); if (R.ciBusy.has(x.id)) return;
+    R.ciBusy.add(x.id); { const tb = $('ciBody'); if (tb) tb.innerHTML = ciBody(); }
+    try {
+      let T = null; try { T = await loadParser(); } catch (e) { T = null; }
+      if (!T || !T.parsedFromCase) { toast('등록 도구를 불러오지 못했습니다 — 새로고침 뒤 다시 해 주세요.', 'info'); return; }
+      let p = T.parsedFromCase({ source: '법원경매정보', caseNo: x.case, pn: x.pn > 1 ? String(x.pn) : '', court: x.court, kind: x.kind, addr: ciAddr(x), fails: x.fails, date: x.date, appr: x.appr, min: x.min, bArea: TAPdf_area(x) });
+      if (x.dept) p.courtDept = x.dept;
+      let det = null; try { det = T.fetchCourtDetail ? await T.fetchCourtDetail(x.id, x.pn) : null; } catch (e) { console.warn('[검색] 대법원 상세 못 읽음', e); det = null; }
+      if (det) p = T.applyCourtDetail(p, det);
+      const row = fromParsed(T, p, '법원경매정보', 'court', '', `court-${p.caseNumber}`);
+      mergeRows([row]); R.last = stamp();
+      let saved = null;
+      if (CLOUD.on) { try { saved = ((await CLOUD.store.importParsedPdfAuctions([p])) || [])[0] || null; } catch (e) { toast(userMsg(e, '앱 자료에 적지 못했습니다. 다시 해 주세요.'), 'info'); return; } }
+      else autoSave([row]);
+      let nPh = 0;
+      if (saved && det && T.courtPhotosOf && T.saveSitePhoto && CLOUD.prefsUid) {
+        const a = (CLOUD.store.auctions || []).find((q) => q.id === saved.id) || saved;
+        if (!(a.exteriorUrls || []).length) {
+          for (const b of T.courtPhotosOf(det, 4)) { try { const r = await T.saveSitePhoto(a.id, CLOUD.prefsUid, b); a.exteriorUrls = [...(a.exteriorUrls || []), r.photoId]; nPh += 1; } catch (e) { console.warn('[검색] 사진 저장 실패', e); } }
+          if (nPh) { try { await CLOUD.store.saveAuction(a, { silent: true }); } catch (e) { console.warn('[검색] 사진 붙이기 실패', e); } }
+        }
+      }
+      (R.ciAdded || (R.ciAdded = new Set())).add(x.id);
+      toast(`${ciCaseNo(x)} 물건목록에 추가했습니다${det ? ` · 대법원 상세${nPh ? ` · 사진 ${nPh}장` : ''}` : ' · 대법원 상세는 못 읽음'}`);
+    } finally { R.ciBusy.delete(x.id); renderRegister(); }
   };
   function renderRegister() {
     loadRegLists(); saveRegLists();

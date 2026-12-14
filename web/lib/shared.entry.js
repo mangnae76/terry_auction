@@ -10,7 +10,9 @@ export { parsePdfBytes, parseAuctionPdfText, buildLineText } from '../../src/ser
 // 원클릭 등록(2026-12-14) — 법원경매정보 물건상세 화면 글 → PDF 인쇄본 글 꼴(같은 파서로 읽는다)
 export { courtPageText, isCourtPageText } from '../../src/services/courtPageText';
 export { parsedFromCase } from '../../src/services/caseRegister';
-export { loadCourtItems, courtItemArea } from '../../src/services/courtItems';   /* 물건등록 › 검색 — 법원 진행 물건(2026-12-14) */   /* 원클릭 — 물건상세검색 목록 줄 값으로 물건 만들기 */
+export { loadCourtItems, courtItemArea } from '../../src/services/courtItems';
+export { fetchCourtDetail, applyCourtDetail, courtPhotosOf } from '../../src/services/courtDetail';   /* 검색 '추가' — 대법원 상세 1건(중계 서버) */
+export { saveSitePhoto } from '../../src/services/sitePhotoRepository';   /* 검색 '추가' — 대법원 사진 앞 4장을 본건사진에 */   /* 물건등록 › 검색 — 법원 진행 물건(2026-12-14) */   /* 원클릭 — 물건상세검색 목록 줄 값으로 물건 만들기 */
 // 구글드라이브 폴더 읽기 — claude.ai 바깥(우리 주소)에서 열렸을 때 앱과 같은 워커로 읽는다
 export { listDrivePdfFiles, parseDrivePdfFile, downloadDrivePdfBytes } from '../../src/services/pdfAuctionImport';
 // AI 자동 파싱 — 앱과 같은 Gemini 키 보관 · 키 확인 · 빈칸 채우기 (키는 로그인 계정마다 userPrefs/{uid}.geminiKey)

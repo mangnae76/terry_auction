@@ -1,0 +1,99 @@
+// 대법원 물건상세 1건 → 물건 칸(2026-12-14 사용자 '추가할 때 대법원 상세 한 건 넣어서').
+// 물건등록 › 검색에서 '추가'를 누르면 중계 서버(worker /api-court-detail)가 그 물건 1건의 상세를 읽어 오고(하루 보관),
+// 여기서 PDF 등록과 같은 꼴(ParsedPdfAuction)에 경매 종류 · 기일내역 · 대지권 · 건물 표시 · 감정평가 요약 · 명세서 요약을 채운다.
+// 소유자 · 채무자 · 채권자는 대법원이 이름을 가려(정OO) 넣지 않는다. 사진은 따로(photosOf) — 물건이 생긴 뒤 사진 저장소에 올린다.
+import type { AuctionHistoryRow } from '../types/auction';
+import type { ParsedPdfAuction } from './pdfAuctionImport';
+import { apiPath } from './apiBase';
+
+/** 중계 서버가 돌려주는 상세(대법원 응답에서 쓰는 칸만) */
+export type CourtDetail = {
+  base?: { csNm?: string; clmAmt?: number; csCmdcYmd?: string; csRcptYmd?: string; cortAuctnJdbnNm?: string; jdbnTelno?: string; cortOfcNm?: string };
+  dstrt?: Array<{ dstrtDemnLstprdYmd?: string }>;
+  info?: { ndstrcRghCtt?: string | null; sprfcExstcDts?: string | null; gdsSpcfcRmk?: string | null; tprtyRnkHypthcStngDts?: string | null; dspslGdsRmk?: string | null; gdsSpcfcWrtYmd?: string | null };
+  dxdy?: Array<{ dxdyYmd?: string; dxdyHm?: string; auctnDxdyKndCd?: string; auctnDxdyRsltCd?: string | null; tsLwsDspslPrc?: number; dspslAmt?: number | null }>;
+  land?: Array<Array<{ landArDts?: string; rgltRateDnmnVal?: string; rgltRateNmrtVal?: string }>>;
+  bld?: Array<Array<{ rletDvsDts?: string; bldSdtrDtlDts?: string }>>;
+  aee?: Array<{ text?: string }>;
+  pics?: Array<{ kind?: string; file?: string }>;
+};
+
+const iso = (v?: string | null) => (/^\d{8}$/.test(String(v ?? '')) ? `${v!.slice(0, 4)}-${v!.slice(4, 6)}-${v!.slice(6, 8)}` : '');
+const pyeong = (m2: number) => Math.round(m2 * 0.3025 * 100) / 100;
+const unEsc = (s?: string | null) => String(s ?? '').replace(/&amp;/g, '&').replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+/** 기일 결과 코드 — 대법원 '기일결과'(001 매각 · 002 유찰 · 그 밖은 원문 없이 비움) */
+const RESULT: Record<string, string> = { '001': '매각', '002': '유찰', '003': '변경', '004': '취하', '005': '기각', '006': '정지', '007': '연기', '008': '취소' };
+
+/** 법원 물건 고유번호(docid = 법원코드 7 + 사건 14 + …) · 물건번호 → 중계 서버에서 상세 1건 */
+export const fetchCourtDetail = async (docid: string, itemNo: number): Promise<CourtDetail | null> => {
+  const cd = String(docid ?? '').slice(0, 7); const cs = String(docid ?? '').slice(7, 21);
+  if (!/^B\d{6}$/.test(cd) || !/^\d{14}$/.test(cs)) return null;
+  const r = await fetch(apiPath(`/api-court-detail?cd=${cd}&cs=${cs}&seq=${Math.max(1, Number(itemNo) || 1)}`));
+  if (!r.ok) throw new Error(`대법원 상세를 읽지 못했습니다(${r.status})`);
+  return (await r.json()) as CourtDetail;
+};
+
+/** 상세 → 물건 칸. 이미 있는 값(목록에서 온 감정가 · 최저가 등)은 기일내역으로만 바꾼다 */
+export const applyCourtDetail = (p: ParsedPdfAuction, d: CourtDetail | null): ParsedPdfAuction => {
+  if (!d) return p;
+  const r: ParsedPdfAuction = { ...p, buildingHeader: { ...p.buildingHeader } };
+  const b = d.base ?? {};
+  if (/강제/.test(b.csNm ?? '')) r.auctionKind = '강제';
+  else if (/임의/.test(b.csNm ?? '')) r.auctionKind = '임의';
+  if (b.cortAuctnJdbnNm) r.courtDept = b.cortAuctnJdbnNm;
+  if (b.jdbnTelno) r.courtPhone = b.jdbnTelno;
+  const start = iso(b.csCmdcYmd); if (start) r.caseStartDate = start;
+  const dd = iso(d.dstrt?.[0]?.dstrtDemnLstprdYmd); if (dd) r.distributionRequestDate = dd;
+
+  // 기일내역 — 매각기일(종류 01)만 회차로 센다. 다음 기일 이후는 '예정'
+  const sales = (d.dxdy ?? []).filter((x) => x.auctnDxdyKndCd === '01' && iso(x.dxdyYmd));
+  if (sales.length) {
+    const hist: AuctionHistoryRow[] = sales.map((x, i) => ({
+      round: `${i + 1}차`, date: iso(x.dxdyYmd), minPrice: Number(x.tsLwsDspslPrc) || 0,
+      result: RESULT[String(x.auctnDxdyRsltCd ?? '')] ?? (iso(x.dxdyYmd) >= (r.eventDate || '') ? '예정' : ''),
+    }));
+    r.auctionHistory = hist;
+    const cur = hist.find((h) => h.date === r.eventDate) ?? hist[hist.length - 1];
+    if (cur) { r.auctionRound = cur.round; if (cur.minPrice) r.minimumBidValue = cur.minPrice; }
+  }
+
+  // 대지권 — 지분(분자)을 더한다. 대지 전체 면적은 표제부 칸에
+  //  필지가 여럿이어도 대지권 하나면 줄마다 같은 지분(7.13/257)이 되풀이된다 — 같은 (분모, 분자)는 한 번만(천호동 562 · 두 필지 115 + 142 = 257)
+  const lands = (d.land ?? []).flat();
+  const uniq = new Map(lands.filter((x) => Number(x.rgltRateNmrtVal) > 0).map((x) => [`${x.rgltRateDnmnVal}|${x.rgltRateNmrtVal}`, x]));
+  const share = [...uniq.values()].reduce((s, x) => s + (Number(x.rgltRateNmrtVal) || 0), 0);
+  if (share > 0) { r.landAreaM2 = Math.round(share * 10000) / 10000; r.landAreaPyeong = pyeong(r.landAreaM2); }
+  const dn = [...new Set([...uniq.values()].map((x) => Number(x.rgltRateDnmnVal) || 0))];
+  const landTotal = dn.length === 1 && dn[0] > 0 ? `${dn[0]}㎡` : lands.find((x) => x.landArDts)?.landArDts;
+  if (landTotal) r.buildingHeader.landAreaTotal ||= landTotal;
+
+  // 건물 표시 — 1동 '…지붕 4층' → 전체 층수, 전유 '구조 51.07㎡' → 구조
+  const blds = (d.bld ?? []).flat();
+  const whole = blds.find((x) => /동/.test(x.rletDvsDts ?? ''))?.bldSdtrDtlDts ?? '';
+  const top = /지붕\s*(\d+)\s*층/.exec(whole) ?? /(\d+)\s*층\s*$/m.exec(whole.split('\n')[0] ?? '');
+  if (top) r.buildingHeader.floors ||= `0층 / ${top[1]}층`;
+  const own = blds.find((x) => /전유/.test(x.rletDvsDts ?? ''))?.bldSdtrDtlDts ?? '';
+  const st = /(\S+구조)/.exec(own); if (st) { r.structureType = st[1]; r.buildingHeader.unitStructure ||= st[1]; }
+
+  // 메모 — 청구금액 · 인수되는 권리 · 최선순위 · 감정평가 요약(위치 · 교통)
+  const won = (n?: number) => (n ? `${Number(n).toLocaleString('ko-KR')}원` : '');
+  const info = d.info ?? {};
+  const aee = (d.aee ?? []).map((x) => unEsc(x.text)).filter(Boolean);
+  r.notes = [
+    b.clmAmt ? `청구금액 ${won(b.clmAmt)}` : '',
+    info.tprtyRnkHypthcStngDts ? `최선순위 ${unEsc(info.tprtyRnkHypthcStngDts)}` : '',
+    info.ndstrcRghCtt ? `인수되는 권리 ${unEsc(info.ndstrcRghCtt)}` : '',
+    info.sprfcExstcDts ? `지상권 ${unEsc(info.sprfcExstcDts)}` : '',
+    info.gdsSpcfcRmk ? `명세서 비고 ${unEsc(info.gdsSpcfcRmk)}` : '',
+    ...aee.slice(0, 2),
+  ].filter(Boolean).join(' / ').slice(0, 900) || r.notes;
+  return r;
+};
+
+/** 사진 — 앞에서부터 n장(대법원 순서 그대로), JPEG 바이트 */
+export const courtPhotosOf = (d: CourtDetail | null, n = 4): Blob[] =>
+  (d?.pics ?? []).filter((x) => x.file).slice(0, n).map((x) => {
+    const bin = atob(String(x.file)); const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) u8[i] = bin.charCodeAt(i);
+    return new Blob([u8], { type: 'image/jpeg' });
+  });
