@@ -20,6 +20,7 @@ import { withConfirmedPlan } from '../services/confirmedPlan';
 import { distToTable, tableToDist, snapPath, SNAP_VER, type DistTable } from '../services/bidSnap';
 import { breakEvenBidOf } from '../services/profitMath';
 import { resolveRegionFromAddress } from '../services/regionResolver';
+import { loadCourtDay, type CourtDayDoc } from '../services/courtDay';
 import {
   BAND_NAMES, bandOf, caseKey, caseLabel, lotOf as lotParts, dongOf, fitPriceModel, fitRoundModel, fitViewModel, parseViewLines, predictRound, priceDist, roundOfRatio, roundsOf, similarBands, soldOf, viewBands,
   type BidTarget, type DayRow, type Round, type ViewPair,
@@ -128,27 +129,42 @@ const loadDb = async () => {
   try {
     { const x = await snapFor(dayDate.value); if (x) Object.entries(x.jibun ?? {}).forEach(([a, j]) => jibunMemo.set(a, j)); }   /* 한 장의 주소 변환을 먼저 — 카카오를 수백 번 부르지 않게 */
     const docs = (await loadDayLists(dayDate.value)).filter((d) => regOkCourt(d.court || ''));   /* 법원 상자에서 고른 지역의 계만(인천만 켜면 수원 9계는 빠진다, 2026-12-11 사용자) */
+    /* 법원 물건이 기본(2026-12-15 사용자 '나머지는 다 법원에서, 마이는 응찰자와 조회수만') — 마이(탱크) 줄은 같은 사건에 조회수 · 응찰자수 · 2등가만 붙인다. 법원에 없는 사건은 마이 줄 그대로 */
+    const cdocs = (await loadCourtDay(dayDate.value).catch(() => [] as CourtDayDoc[])).filter((d) => regOkCourt(d.court || ''));
     const m = new Map<string, DbRow>();
+    const empty = (key: string): DbRow => ({ key, kind: '', addr: '', area: null, appr: 0, min: 0, sold: 0, second: 0, bids: 0, status: '', date: '', views: {}, from: '' });
+    const label = (prev: string, add: string) => (prev ? (prev.split(' · ').includes(add) ? prev : `${prev} · ${add}`) : add);
+    const pickN = (a: number | undefined, b: number) => (a && a > 0 ? a : b);
+    const look = (key: string) => m.get(key) ?? m.get(key.replace(/\(1\)$/, '')) ?? m.get(`${key}(1)`);
+    const putCourt = (r: DayListRow & { date?: string }) => { m.set(r.key, { ...empty(r.key), kind: r.kind || '', addr: r.addr || '', area: r.area ?? null, appr: r.appr || 0, min: r.min || 0, sold: r.sold || 0, status: r.status || '', date: String(r.date ?? ''), from: '법원' }); };
     const put = (r: DayListRow, csv: boolean) => {
-      const o = m.get(r.key);
-      const base: DbRow = o ?? { key: r.key, kind: '', addr: '', area: null, appr: 0, min: 0, sold: 0, second: 0, bids: 0, status: '', date: '', views: {}, from: '' };
-      const from = base.from && base.from !== (csv ? 'CSV' : 'MyAgent') ? 'MyAgent · CSV' : csv ? 'CSV' : 'MyAgent';
-      const pickN = (a: number | undefined, b: number) => (a && a > 0 ? a : b);
-      m.set(r.key, { ...base, kind: base.kind || r.kind || '', addr: base.addr || r.addr || '', area: base.area ?? r.area ?? null, appr: pickN(r.appr, base.appr), min: csv && base.min ? base.min : pickN(r.min, base.min),
+      const o = look(r.key); const key = o ? o.key : r.key;
+      const base: DbRow = o ?? empty(r.key);
+      const from = label(base.from, csv ? 'CSV' : 'MyAgent');
+      if (o && o.from.startsWith('법원')) {   /* 법원 줄 — 탱크 값은 법원에 없는 칸만 */
+        m.set(key, { ...base, sold: pickN(base.sold, r.sold || 0), second: pickN(r.second, base.second), bids: pickN(r.bids, base.bids), views: { ...base.views, ...(r.views ?? {}) }, from });
+        return;
+      }
+      m.set(key, { ...base, kind: base.kind || r.kind || '', addr: base.addr || r.addr || '', area: base.area ?? r.area ?? null, appr: pickN(r.appr, base.appr), min: csv && base.min ? base.min : pickN(r.min, base.min),
         sold: pickN(r.sold, base.sold), second: pickN(r.second, base.second), bids: pickN(r.bids, base.bids), status: base.status || r.status || '', date: base.date || String((r as { date?: string }).date ?? ''), views: { ...base.views, ...(r.views ?? {}) }, from });
     };
+    cdocs.forEach((d) => d.rows.forEach((r) => putCourt(r)));
     docs.filter((d) => d.by === 'agent').forEach((d) => d.rows.forEach((r) => put(r, false)));
     docs.filter((d) => d.by !== 'agent').forEach((d) => d.rows.forEach((r) => put(r, true)));
     dbRows.value = await withJibun([...m.values()]);
-    dayDepts.value = docs.filter((d) => d.by === 'agent').map((d) => {
+    /* 계마다 — 법원 계가 먼저, 법원에 없는 계만 마이 기일목록으로 */
+    const groups = new Map<string, { court: string; dept: string; rows: DayListRow[] }>();
+    cdocs.forEach((d) => groups.set(`${d.court}|${d.dept}`, { court: d.court, dept: d.dept, rows: d.rows }));
+    docs.filter((d) => d.by === 'agent').forEach((d) => { const k = `${d.court}|${d.dept}`; if (!groups.has(k)) groups.set(k, { court: d.court, dept: d.dept, rows: d.rows }); });
+    dayDepts.value = [...groups.values()].map((d) => {
       const kinds: Record<string, number> = {}; const stats: Record<string, number> = {};
       d.rows.forEach((r) => { const k = kindGrp(r.kind || ''); kinds[k] = (kinds[k] ?? 0) + 1; const s = statOfRow(r); stats[s] = (stats[s] ?? 0) + 1; });
       return { court: d.court, dept: d.dept, n: d.rows.length, kinds, stats, keys: d.rows.map((r) => r.key) };
     }).sort((a, b) => (parseInt(a.dept, 10) || 0) - (parseInt(b.dept, 10) || 0));
     deptDay.value = dayDate.value;
     // 매각기일 옆 한 줄 — '인천-본원 5계 · 8계 370건'(계마다 문서 하나, 건수는 겹친 사건 뺀 합)
-    const courts = [...new Set(docs.map((d) => d.court).filter(Boolean))]; const depts = docs.filter((d) => d.dept).map((d) => d.dept.replace(/^경매/, ''));
-    dbInfo.value = docs.length ? `${courts.join(' · ')} ${depts.length ? depts.join(' · ') : 'CSV'} ${m.size.toLocaleString('ko-KR')}건` : '기일목록 없음';
+    const gl = [...groups.values()]; const courts = [...new Set(gl.map((d) => d.court).filter(Boolean))]; const depts = gl.filter((d) => d.dept).map((d) => d.dept.replace(/^경매/, ''));
+    dbInfo.value = gl.length || docs.length ? `${courts.join(' · ')} ${depts.length ? depts.join(' · ') : 'CSV'} ${m.size.toLocaleString('ko-KR')}건` : '기일목록 없음';
   } catch { dbInfo.value = '기일목록을 읽지 못했습니다'; }
 };
 watch(dayDate, () => { void loadDb(); }, { immediate: true });
