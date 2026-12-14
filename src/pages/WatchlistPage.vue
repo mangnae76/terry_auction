@@ -766,7 +766,7 @@ watch(
             <svg class="wlp-filter-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 21h18M12 3 3 9h18L12 3ZM6 9v9M10 9v9M14 9v9M18 9v9" />
             </svg>
-            <span class="wlp-filter-txt">{{ store.selectedCourt === '전체' ? '법원' : shortCourt(store.selectedCourt) }}</span>
+            <span class="wlp-filter-txt">{{ store.selectedCourt === '전체' ? '법원' : courtPillName(store.selectedCourt) }}</span>
           </button>
           <template v-if="filterOpen === 'court'">
             <div class="wlp-filter-backdrop" @click="filterOpen = ''" />
@@ -776,7 +776,7 @@ watch(
                 :key="opt"
                 :class="['wlp-filter-opt', { on: store.selectedCourt === opt }]"
                 @click="pickCourt(opt)"
-              >{{ opt === '전체' ? '전체' : courtPillName(opt) }}</li>
+              >{{ opt === '전체' ? '전체' : shortCourt(opt) }}</li>
             </ul>
           </template>
         </div>
