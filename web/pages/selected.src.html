@@ -8901,7 +8901,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const el = $('lsBand'); if (!el) return;
     const total = LSF_NAMES.reduce((a, n) => a + lsfN(n), 0);
     el.innerHTML = `<div class="lsf-chips">${LSF_NAMES.map((n) => { const c = lsfN(n); return `<button type="button" class="lsf-c${c ? ' on' : ''}${LS.fo === n ? ' open' : ''}" data-act="lsf-open" data-v="${n}" aria-expanded="${LS.fo === n}"${c ? ` aria-label="${n} — 고른 조건 있음"` : ''}><i class="dot" aria-hidden="true"></i>${n}</button>`; }).join('')}
-        <button type="button" class="lsf-c plain save" data-act="lsf-save">${I.star || '☆'}조건저장</button><button type="button" class="lsf-reset" data-act="lsf-reset"${total ? '' : ' disabled'}>↻ 초기화${total ? ` <span class="num">${total}</span>` : ''}</button></div>
+        <button type="button" class="lsf-c plain save" data-act="lsf-save">${I.star || '☆'}조건저장</button><button type="button" class="lsf-reset" data-act="lsf-reset"${total ? '' : ' disabled'}>↻ 초기화</button></div>
       <span class="lsf-cnt" id="lsfCnt"></span>${LS.fo ? lsPopHtml(LS.fo) : ''}`;
     lsBandCount();
     const pop = $('lsfPop'); const chip = el.querySelector(`.lsf-c[data-v="${CSS.escape(LS.fo)}"]`);
