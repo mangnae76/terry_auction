@@ -4,7 +4,7 @@
 //  · 응답이 이상하면(상태 200 아님 · ipcheck false · 쪽 어긋남 · 응답 없음) 그 자리에서 멈춘다 — 우회하지 않는다(사이트 막힘은 바로 알리기 규칙)
 //  · 받는 화면: 물건상세검색(진행, 기일 2주 안쪽) · 매각예정물건(그 뒤 약 2달) · 매각결과검색(최근 기일 결과 — 낙찰가 · 매각/유찰, 응찰자 수는 법원에 없음)
 //  · 저장: Supabase cache_docs 'courtItems' — 법원 하나가 문서 하나(id = 법원 이름, 진행 + 예정), 다 받은 법원만 갈아 끼운다(끝난 물건은 빠진다)
-//          cache_docs 'courtResults' — 법원 · 매각기일 달마다 한 문서(id = 법원_YYYY-MM)에 결과를 쌓는다
+//          cache_docs 'courtResults' — 법원 · 매각기일 달마다 한 문서(id = 법원_YYYY-MM)에 결과를 쌓는다. 그날 기준 2년치만 남긴다
 //  · 실행 기록: cache_docs 'jobLog' id 'courtItems-…' — 운영 › 공공데이터 화면이 읽는다
 import { chromium } from 'playwright';
 
@@ -112,6 +112,22 @@ const main = async () => {
     if (ci < list.length - 1) await page.waitForTimeout(8000);
   }
   await browser.close();
+  // 매각결과는 그날 기준 2년치만(2026-12-14 사용자, 마이 자료와 같은 규칙) — 넘은 달 문서는 지우고, 경계 달은 넘은 날짜 줄만 뺀다
+  let pruned = 0;
+  try {
+    const now = new Date(Date.now() + 9 * 3600e3); const cut = new Date(now); cut.setUTCFullYear(cut.getUTCFullYear() - 2);
+    const cutDay = cut.toISOString().slice(0, 10); const cutMo = cutDay.slice(0, 7);
+    if (!process.env.DRY) {
+      const r = await sb(`cache_docs?collection=eq.courtResults&payload->>month=lt.${cutMo}`, { method: 'DELETE', headers: { Prefer: 'count=exact,return=minimal' } });
+      pruned = Number((r.headers.get('content-range') || '').split('/')[1]) || 0;
+      const edge = await (await sb(`cache_docs?select=id,payload&collection=eq.courtResults&payload->>month=eq.${cutMo}`, { method: 'GET' })).json().catch(() => []);
+      for (const d of Array.isArray(edge) ? edge : []) {
+        const rows = (d.payload && d.payload.rows) || []; const keep = rows.filter((x) => String(x.date || '') >= cutDay);
+        if (keep.length !== rows.length) await sbPut([{ collection: 'courtResults', id: d.id, payload: { ...d.payload, rows: keep } }]);
+      }
+    }
+    if (pruned) log(`매각결과 2년 넘은 달 ${pruned}개 문서 지움(${cutDay} 전)`);
+  } catch (e) { log(`매각결과 2년 정리 실패 — ${String(e.message || e).slice(0, 120)}`); }
   const mins = Math.round((Date.now() - t0) / 6000) / 10;
   log(`끝 — ${Object.keys(counts).length}/${list.length}곳 · 검색 물건 ${total.toLocaleString()}건 · 결과 ${results.toLocaleString()}건 · ${mins}분${stopped ? ` · 멈춤: ${stopped}` : ''}`);
   const stamp = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace(/[-:T]/g, '');
