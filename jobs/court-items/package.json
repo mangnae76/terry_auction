@@ -3,7 +3,14 @@
   "private": true,
   "type": "module",
   "description": "법원경매정보 진행 물건 — 수도권 법원 매일 받기 (GitHub Actions)",
-  "scripts": { "start": "node run.mjs" },
-  "engines": { "node": ">=20" },
-  "dependencies": { "playwright": "1.49.1" }
+  "scripts": {
+    "start": "node run.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "playwright": "1.49.1",
+    "proj4": "^2.12.1"
+  }
 }

@@ -7,6 +7,10 @@
 //          cache_docs 'courtResults' — 법원 · 매각기일 달마다 한 문서(id = 법원_YYYY-MM)에 결과를 쌓는다. 그날 기준 2년치만 남긴다
 //  · 실행 기록: cache_docs 'jobLog' id 'courtItems-…' — 운영 › 공공데이터 화면이 읽는다
 import { chromium } from 'playwright';
+import proj4 from 'proj4';
+// 법원 좌표(xCordi · yCordi)는 카텍(KATEC, 베셀 TM) — 위경도로 바꿔 둔다(검색 탭 '역 · 학교 근처', 2026-12-14). 인천 505888 → 37.5640, 126.6787 로 확인
+const KATEC = '+proj=tmerc +lat_0=38 +lon_0=128 +k=0.9999 +x_0=400000 +y_0=600000 +ellps=bessel +units=m +towgs84=-115.80,474.99,674.11,1.16,-2.31,-1.63,6.43 +no_defs';
+const latLng = (x, y) => { const X = Number(x); const Y = Number(y); if (!(X > 100000 && Y > 100000)) return {}; try { const [lng, lat] = proj4(KATEC, 'WGS84', [X, Y]); return { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 }; } catch { return {}; } };
 
 const CAPITAL = ['서울중앙지방법원', '서울동부지방법원', '서울서부지방법원', '서울남부지방법원', '서울북부지방법원', '의정부지방법원', '고양지원', '남양주지원',
   '인천지방법원', '부천지원', '수원지방법원', '성남지원', '여주지원', '평택지원', '안산지원', '안양지원'];
@@ -35,6 +39,7 @@ const slim = (r) => ({
   road: r.printSt || '', area: n(r.minArea), areaMax: n(r.maxArea), areaText: String(r.pjbBuldList || '').replace(/\s+/g, ' ').trim(),
   appr: n(r.gamevalAmt), min: n(r.minmaePrice), fails: n(r.yuchalCnt), date: day(r.maeGiil), time: r.maeHh1 || '', place: r.maePlace || '',
   decide: day(r.maegyuljGiil), remark: String(r.mulBigo || '').trim(), views: n(r.inqCnt), interests: n(r.gwansMulRegCnt),
+  ...latLng(r.xCordi, r.yCordi),
 });
 
 // 화면 셋 — 같은 꼴(법원 고르기 → 검색 → 40건씩 쪽 넘기기)이고 받는 목록(JSON)도 같은 칸이다
