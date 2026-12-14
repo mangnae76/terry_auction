@@ -66,7 +66,10 @@ export const applyCourtSite = (text: string, base: ParsedPdfAuction): ParsedPdfA
   if (r.appraisalValue > 0 && r.minimumBidValue > 0) r.minimumBidRate = Math.round((r.minimumBidValue / r.appraisalValue) * 100);
 
   // 목록내역 — 전유면적 · 대지권
-  const unit = /구\s*조\s*:\s*(\S+구조)\s+([\d.]+)㎡/.exec(text);
+  //  인쇄본은 '구 조 : 철근콘크리트구조 37.83㎡' 한 줄, 원클릭 화면 글은 '구 조 : …구조' · '면 적 : 51.07㎡' 두 줄
+  const own = text.slice(Math.max(0, text.search(/전유부분의 건물의 표시/)));
+  const unit = /구\s*조\s*:\s*(\S+구조)\s+([\d.]+)㎡/.exec(text)
+    ?? (() => { const s = /구\s*조\s*:\s*(\S+구조)/.exec(own); const a = /면\s*적\s*:\s*([\d.]+)㎡/.exec(own); return s && a ? [s[0], s[1], a[1]] as unknown as RegExpExecArray : null; })();
   if (unit) {
     r.structureType = unit[1];
     r.buildingAreaM2 = num(unit[2]);
@@ -89,7 +92,7 @@ export const applyCourtSite = (text: string, base: ParsedPdfAuction): ParsedPdfA
   if (landTotal) bh.landAreaTotal ||= landTotal;
 
   // 비고 · 감정평가요항(위치 · 교통) — 메모 칸에 남긴다
-  const remark = pick(text, /물건비고\s*-?\s*([^\n]+)/);
+  const remark = pick(text, /물건비고[ \t]*-?[ \t]*([^\n]+)/);   /* 같은 줄만 — 빈 비고면 다음 줄(목록1 소재지)을 집지 않게 */
   const claim = pick(text, /청구금액\s+([\d,]+원)/);
   const station = pick(text, /전철역\(([^)]+)\)/);
   if (station) r.nearestStation ||= station;
