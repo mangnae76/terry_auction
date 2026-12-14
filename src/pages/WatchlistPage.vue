@@ -1286,7 +1286,7 @@ watch(
 /* 웹과 통일(2026-12-13) — 단계 필터 넷 + 줄 끝 날짜 단추 */
 .wlp-steps4 { justify-content: flex-start; gap: 6px; }
 .wlp-steps4 .wlp-step { padding: 5px 9px; }   /* 넷뿐이라 알약 안쪽을 넓힌다 — 전체 · 낙찰이 빡빡했다(2026-12-13 사용자) */
-.wlp-bday-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; height: 26px; padding: 0 8px; border: 1px solid #e3e8f0; border-radius: 7px; background: #fff; color: #6b7280; font: inherit; font-size: 11.5px; font-weight: 600; letter-spacing: -0.3px; white-space: nowrap; cursor: pointer; }
+.wlp-bday-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; box-sizing: border-box; height: 30px; padding: 0 8px; border: 1px solid #e3e8f0; border-radius: 7px; background: #fff; color: #6b7280; font: inherit; font-size: 11.5px; font-weight: 600; letter-spacing: -0.3px; white-space: nowrap; cursor: pointer; }
 .wlp-bday-btn.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; }
 .wlp-bday-pop { position: fixed; z-index: 1201; width: 300px; box-sizing: border-box; padding: 10px 12px; background: #fff; border: 1px solid #e3e8f0; border-radius: 12px; box-shadow: 0 10px 28px rgba(15, 23, 42, .2); }
 .wlp-bday-h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
@@ -1444,7 +1444,9 @@ watch(
 }
 .wlp-sort-btn.on { border-color: #d2e2fb; background: #eaf1ff; color: #2b6df3; }
 /* 필터 줄에 놓인 정렬 버튼 — 옆 칸들과 높이·폭을 맞춘다 */
-.wlp-filter-cell .wlp-sort-btn { width: 100%; height: auto; padding: 5px 6px; gap: 2px; line-height: 1.35; }
+.wlp-filter-cell .wlp-sort-btn { width: 100%; height: 30px; padding: 5px 6px; gap: 2px; line-height: 1.35; }
+/* 필터 줄 상자 높이 하나 — 전체 · 법원 · 날짜순 · 보관함 · 휴지통 · 고르기 · 입찰일 모두 30(2026-12-14 사용자 '세로 폭 맞춰') */
+.wlp-filter-btn { box-sizing: border-box; height: 30px; }
 /* 그림은 글자와 같은 색을 따라간다 (날짜순 초록 → 임장순 파랑) */
 .wlp-sort-ico { flex: 0 0 auto; width: 13px; height: 13px; }
 /* 누르면 바뀌는 칸이라는 표시 — 오른쪽에 맞바꿈 화살표를 둔다.
@@ -1781,7 +1783,7 @@ watch(
   gap: 5px;
 }
 .wlp-price-box {
-  background: #f8fafc;
+  background: #f0f2f6;   /* 감정가 · 차수 · 입찰가 같은 회색, 예전(#f8fafc)보다 조금 진하게(2026-12-14 사용자) */
   border-radius: 8px;
   padding: 4px 7px;
   display: flex;
@@ -1816,7 +1818,7 @@ watch(
   margin-left: 1px;
 }
 .wlp-price-mine {
-  background: #eff6ff;
+  background: #f0f2f6;   /* 입찰가도 같은 회색 — 값 글자만 파랑(2026-12-14 사용자) */
 }
 .wlp-price-mine strong { color: #1d4ed8; }
 
