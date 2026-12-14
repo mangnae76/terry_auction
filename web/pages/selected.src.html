@@ -4952,6 +4952,20 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .rgx-head > .rg-clear-btn, .rgx-head > .rg-sub + .rg-chev { margin-left: auto; } .rgx-head > .rg-clear-btn + .rg-chev { margin-left: 0; }
 .rgx-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
 .rgx-flt { display: inline-flex; gap: 4px; }
+.ci-box .rg-boxhead { display: flex; align-items: baseline; gap: 10px; } .ci-src { font-size: 13px; color: var(--muted); }
+.ci-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .ci-bar .rgx-q { margin-left: auto; }
+.ci-sel { height: 30px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 13px; }
+.ci-count { font-size: 13px; color: var(--muted); } .ci-count b { color: var(--text); font-weight: 800; }
+.ci-t th.r, .ci-t td.r { text-align: right; } .ci-t th.c, .ci-t td.c { text-align: center; }
+.ci-t td.ad { max-width: 260px; } .ci-t .ci-ad { display: flex !important; align-items: center; gap: 6px; min-width: 0; } .ci-t .ci-ad .tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ci-t .ci-kind { flex: 0 0 auto; font-style: normal; height: 20px; padding: 0 6px; border-radius: 4px; background: #4b5563; color: #fff; font-size: 11px; font-weight: 700; line-height: 20px; }   /* 유형 칩 — 값 앞 작은 칩(한 줄 규칙) */
+.ci-t td.ci-cn b, .ci-t td.ci-two span { display: block; line-height: 18px; } .ci-t .sub { display: block; font-size: 12px; line-height: 16px; color: var(--muted); font-weight: 400; } .ci-t td.ci-won span { display: block; line-height: 18px; } .ci-t td.ci-won .mn { color: #2b6df3; font-weight: 700; } .ci-t td.ci-won i { font-style: normal; display: inline-block; width: 38px; color: var(--muted); font-weight: 500; font-size: 12px; }   /* 감정가 위 · 최저가 아래, 율 칸 폭 고정이라 두 줄 금액 끝이 맞는다 */
+.ci-t td.ci-won span:first-child { padding-right: 38px; } .ci-t .ci-ad { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ci-t td { white-space: nowrap; }
+.ci-add { height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: #2b6df3; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+.ci-add.done { background: #e4e7ec; color: #71717a; cursor: default; }
+.ci-empty { padding: 28px 0 !important; text-align: center; color: var(--muted); }
+.ci-more-td { text-align: center; padding: 10px 0 !important; }
 .rgx-flt button { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--surface); color: var(--muted); font-size: 12px; white-space: nowrap; cursor: pointer; }
 .rgx-flt button b { font-weight: 800; color: var(--text); } .rgx-flt .f-신규 b { color: #2b6df3; } .rgx-flt .f-변경 b { color: #7c3aed; } .rgx-flt .f-오류 b { color: #ef4444; }
 .rgx-flt button.on { background: #1f2a4d; border-color: #1f2a4d; color: #fff; font-weight: 700; } .rgx-flt button.on b { color: #fff; }
@@ -7079,7 +7093,7 @@ span.cal-day.has { cursor: help; }
     if (SUB_TAB_KEYS[head]) return { route: head, sub: SUB_TAB_KEYS[head].includes(m[2]) ? m[2] : SUB_TAB_KEYS[head][0] };
     if (head === 'list1') return { route: 'list', list1: true };   /* 물건목록1 — 새로고침에도 남게 */
     if (head === 'register1') return { route: 'register', reg1: true };   /* 물건등록1 — 새 꼴. 새로고침에도 남게 주소에 적는다 */
-    if (head === 'register') return { route: 'register' };   /* 관심물건 탭은 2026-11-21 사용자 요청으로 지움 — #/register/fav 도 물건등록으로 */
+    if (head === 'register') return { route: 'register', regMenu: m[2] === 'search' ? 'search' : '' };   /* #/register/search = 물건등록 › 검색(2026-12-14) */   /* 관심물건 탭은 2026-11-21 사용자 요청으로 지움 — #/register/fav 도 물건등록으로 */
     if (PLAIN_ROUTES.includes(head)) return { route: head };
     if (head === 'list') return { route: 'list' };
     return { route: 'home' };   /* #/ · 빈 주소 — 홈(로그인 후 대문, 2026-11-03). 선정물건은 #/list */
@@ -7114,6 +7128,7 @@ span.cal-day.has { cursor: help; }
     storeTabPinned: !!H0.storeTab, /* 주소로 고른 탭(#/mobile · 예전 매뉴얼 주소 · 공유 링크) — 로그인 뒤 받은 화면 설정이 덮지 않게 */
     ebOpen: H0.ebook || '', /* 공유 링크로 들어온 책 — 목록이 오면 자세히보기 창을 연다 */
   };
+  S.regMenu = H0.regMenu || '';   /* 물건등록 › 검색 탭 — 새로고침에도 남게 */
   /* 마지막으로 본 물건 — 새로고침(F5)해도 남긴다. 물건목록 › 하위 탭 · 전체 메뉴 수익분석이 이 물건으로 간다.
      없으면 목록 맨 위 물건으로 가서, 시장분석에서 새로고침하면 보던 물건(정성드림빌) 대신 입찰일 가까운 다른 물건으로 바뀌었다(2026-11-15 사용자).
      시장분석 › 매각분석의 '물건으로' 고른 물건(ta.web.sale.item)과는 따로 둔다 */
@@ -7126,6 +7141,7 @@ span.cal-day.has { cursor: help; }
   const hashOf = () => (S.route === 'item' ? itemHash(S.itemId, S.itemTab)
     : S.route === 'market' && S.marketTab === 'sale' ? `#/market/sale/${S.saleTab}`
     : SUB_TAB_KEYS[S.route] ? `#/${S.route}/${S.route === 'market' ? S.marketTab : S.pageTab[S.route]}`
+      : S.route === 'register' && S.regMenu === 'search' ? '#/register/search'
       : S.route === 'home' ? '#/' : `#/${S.route}`);   /* 물건등록 · 물건목록은 새 꼴 하나뿐이라 주소도 #/register · #/list (예전 #/register1 · #/list1 도 그대로 읽는다) */
   /** 주소에 적는다 — 화면 · 하위 탭을 사람이 바꾸면 push(뒤로 가기로 바로 전 탭), 옛 주소 고치기 · 권한 때문에 돌리기 같은 자동 이동은 replace */
   const writeHash = (push) => { try { const h = hashOf(); if (location.hash !== h) history[push ? 'pushState' : 'replaceState'](null, '', h); } catch (e) { /* 주소 표시만 못 바꾼다 */ } };
@@ -8390,6 +8406,77 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     R.banner = `${stamp()} 원클릭 ${okN}건 등록 완료${errN ? ` · 못 읽은 ${errN}건` : ''}`;
     ocBusy = false; render();
   };
+  /* ---------- 물건등록 › 검색(2026-12-14) — 법원 진행 물건(수도권 16곳, 매일 아침 받음)을 찾아 '추가'로 물건목록에 ---------- */
+  const CI_KINDS = [['', '전체'], ['villa', '연립다세대'], ['apt', '아파트'], ['opi', '오피스텔'], ['etc', '기타']];
+  const ciKindOf = (k) => (/오피스텔/.test(k) ? 'opi' : /아파트/.test(k) ? 'apt' : /다세대|연립|빌라|도시형/.test(k) ? 'villa' : 'etc');
+  const ciKindShort = (k) => ({ villa: '다세대', apt: '아파트', opi: '오피' }[ciKindOf(k)] || (/근린/.test(k) ? '근생' : /단독/.test(k) ? '단독' : /다가구/.test(k) ? '다가구' : /상가/.test(k) ? '상가' : String(k || '기타').split(',')[0].slice(0, 4)));
+  const ciCaseNo = (x) => (x.pn > 1 ? `${x.case}(${x.pn})` : x.case);
+  const ciAddr = (x) => [x.sido, x.sigu, x.dong, x.lot, x.bld, x.unit].filter(Boolean).join(' ');
+  const ciLoad = () => {
+    if (R.ci) return;
+    R.ci = { st: 'loading', rows: [] };
+    (async () => {
+      try {
+        const T = CLOUD.T || (await loadParser());
+        if (!T || !T.loadCourtItems) throw new Error('읽기 도구 없음');
+        const r = await T.loadCourtItems();
+        R.ci = r ? { st: 'ok', rows: r.rows.sort((a, b) => a.date.localeCompare(b.date) || a.case.localeCompare(b.case) || a.pn - b.pn), at: r.at, courts: r.courts } : { st: 'err', rows: [], err: '로그인해야 볼 수 있습니다.' };
+      } catch (e) { console.warn('[검색] 법원 물건 읽기 실패', e); R.ci = { st: 'err', rows: [], err: '물건을 불러오지 못했습니다.' }; }
+      if (S.route === 'register') renderRegister();
+    })();
+  };
+  const ciFiltered = () => {
+    const ci = R.ci; if (!ci || ci.st !== 'ok') return [];
+    const q = String(R.ciQ || '').replace(/\s+/g, '');
+    return ci.rows.filter((x) => (!R.ciCourt || x.court === R.ciCourt) && (!R.ciKind || ciKindOf(x.kind) === R.ciKind)
+      && (!q || `${x.case}${x.court}${ciAddr(x)}${x.road}${LDT(ciAddr(x))}`.replace(/\s+/g, '').includes(q)));
+  };
+  const ciCount = () => { const n = ciFiltered().length; return `검색 결과 <b class="num">${n.toLocaleString('ko-KR')}</b>건`; };
+  const ciBody = () => {
+    const ci = R.ci;
+    if (!ci || ci.st === 'loading') return '<tr><td colspan="7" class="ci-empty">불러오는 중입니다…</td></tr>';
+    if (ci.st === 'err') return `<tr><td colspan="7" class="ci-empty">${esc(ci.err)} <button type="button" class="ai-key" data-act="ci-retry">다시</button></td></tr>`;
+    if (!ci.rows.length) return '<tr><td colspan="7" class="ci-empty">아직 받은 물건이 없습니다 — 매일 아침 6시에 받습니다.</td></tr>';
+    const xs = ciFiltered(); const N = R.ciN || 50;
+    if (!xs.length) return '<tr><td colspan="7" class="ci-empty">찾는 물건이 없습니다.</td></tr>';
+    const area = (x) => { const m2 = TAPdf_area(x); return m2 ? `<span>${m2.toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}㎡</span><span class="sub">${(m2 * 0.3025).toFixed(2)}평</span>` : '—'; };   /* ㎡ 위 · 평 아래 */
+    return xs.slice(0, N).map((x) => {
+      const cn = ciCaseNo(x); const has = !!existingOf(cn) || (R.ciAdded && R.ciAdded.has(x.id));
+      const adr = LDT([x.sigu, x.dong, x.lot, x.bld, x.unit].filter(Boolean).join(' ')); const full = LDT(ciAddr(x));   /* 칸에는 시군구부터, 말풍선엔 전체 */
+      const rate = x.appr > 0 && x.min > 0 ? Math.round((x.min / x.appr) * 100) : 0;
+      return `<tr><td class="num ci-cn"><b>${esc(cn)}</b><span class="sub">${esc(courtPill(x.court))} ${esc(x.dept || '')}</span></td><td class="num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : '—'}</td><td class="ad"><span class="ci-ad"><i class="ci-kind">${esc(ciKindShort(x.kind))}</i><span class="tx" data-tip="${esc(full)}" data-tip-trunc>${esc(adr)}</span></span></td><td class="num r ci-two">${area(x)}</td><td class="num r ci-won"><span>${won(x.appr) || '—'}</span><span class="mn">${won(x.min) || '—'}${rate ? `<i>${rate}%</i>` : ''}</span></td><td class="c">${x.fails ? `${x.fails}회` : '신건'}</td><td class="c">${has ? '<button type="button" class="ci-add done" disabled>추가됨</button>' : `<button type="button" class="ci-add" data-act="ci-add" data-v="${esc(x.id)}">추가</button>`}</td></tr>`;
+    }).join('') + (xs.length > N ? `<tr><td colspan="7" class="ci-more-td"><button type="button" class="ai-key" data-act="ci-more">${Math.min(100, xs.length - N).toLocaleString('ko-KR')}건 더 보기</button></td></tr>` : '');
+  };
+  const TAPdf_area = (x) => { try { return CLOUD.T && CLOUD.T.courtItemArea ? CLOUD.T.courtItemArea(x) : (Number(x.area) || 0); } catch (e) { return Number(x.area) || 0; } };
+  const ciBox = () => {
+    const ci = R.ci || {}; const courts = [...new Set((ci.rows || []).map((x) => x.court))];
+    const at = ci.at ? (() => { const d = new Date(ci.at); return Number.isNaN(+d) ? '' : `${dotDate(d.toLocaleDateString('sv-SE')).slice(2)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} 받음`; })() : '';
+    return `
+      <!-- 검색 — 법원 진행 물건(수도권 16곳)을 찾아 추가 -->
+      <div class="rg-results auto-box ci-box">
+      <div class="rg-head rg-boxhead"><h2>${I.search}검색</h2><span class="ci-src">법원경매정보 · 수도권 ${(ci.courts || 16).toLocaleString('ko-KR')}곳${at ? ` · ${at}` : ''}</span></div>
+      <div class="rgx-bar ci-bar">
+        <span class="rgx-flt" role="group" aria-label="유형으로 거르기">${CI_KINDS.map(([k, t]) => `<button type="button" class="${(R.ciKind || '') === k ? 'on' : ''}" data-act="ci-kind" data-v="${k}">${t}</button>`).join('')}</span>
+        <select id="ciCourt" class="ci-sel" aria-label="법원"><option value="">법원 전체</option>${courts.map((c) => `<option value="${esc(c)}"${R.ciCourt === c ? ' selected' : ''}>${esc(shortCourt(c))}</option>`).join('')}</select>
+        <label class="rgx-q ${R.ciQ ? 'on' : ''}"><input id="ciQ" type="search" placeholder="사건번호 · 주소 입력" aria-label="사건번호 · 주소로 찾기" value="${esc(R.ciQ || '')}"></label>
+      </div>
+      <div class="ci-count" id="ciCount">${ciCount()}</div>
+      <div class="rgx-tw"><table class="it-table rgx-t ci-t"><thead><tr><th scope="col">사건번호</th><th scope="col">매각기일</th><th scope="col">소재지</th><th scope="col" class="r">전용면적</th><th scope="col" class="r">감정가 · 최저가</th><th scope="col" class="c">유찰</th><th scope="col" class="c">추가</th></tr></thead><tbody id="ciBody">${ciBody()}</tbody></table></div>
+      </div>`;
+  };
+  const ciAdd = async (id) => {
+    if (needLogin('검색 등록')) return;
+    const x = ((R.ci && R.ci.rows) || []).find((r) => r.id === id); if (!x) return;
+    let T = null; try { T = await loadParser(); } catch (e) { T = null; }
+    if (!T || !T.parsedFromCase) { toast('등록 도구를 불러오지 못했습니다 — 새로고침 뒤 다시 해 주세요.', 'info'); return; }
+    const p = T.parsedFromCase({ source: '법원경매정보', caseNo: x.case, pn: x.pn > 1 ? String(x.pn) : '', court: x.court, kind: x.kind, addr: ciAddr(x), fails: x.fails, date: x.date, appr: x.appr, min: x.min, bArea: TAPdf_area(x) });
+    if (x.dept) p.courtDept = x.dept;
+    const row = fromParsed(T, p, '법원경매정보', 'court', '', `court-${p.caseNumber}`);
+    mergeRows([row]); autoSave([row]); R.last = stamp();
+    (R.ciAdded || (R.ciAdded = new Set())).add(x.id);
+    toast(`${ciCaseNo(x)} 물건목록에 추가했습니다.`);
+    renderRegister();
+  };
   function renderRegister() {
     loadRegLists(); saveRegLists();
     setTimeout(runOneClick, 0);
@@ -8536,15 +8623,16 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
           <div class="rg-foot"><span class="num">UPDATE ${esc(R.last || '—')}</span></div>` : ''}`}
       </section>`;
     } else {
-    const rMenu = R.rMenu === 'manual' ? 'manual' : 'auto';
+    const rMenu = S.regMenu === 'search' ? 'search' : R.rMenu === 'manual' ? 'manual' : 'auto';
+    if (rMenu === 'search') ciLoad();
     $('regContent').innerHTML = `
       <!-- 물건등록 — 왼쪽 등록 방법(자동등록 · 직접입력), 오른쪽 올린 파일 표(2026-12-06 시안 · 안내 두 줄은 뺐다) -->
       <div class="rgx nomenu">
       <!-- 왼쪽은 큰 메뉴(물건등록 ~ 자금관리) — 참고한 화면처럼 길게. 가운데는 큰 제목 '물건등록' + 탭(자동등록 · 직접입력) + 고른 내용 + AI 자동 파싱 -->
       <div class="rgx-r"><div class="rgx-c">
       <h1 class="rgx-h1">물건등록</h1>
-      <nav class="pg-tabs" aria-label="등록 방법">${[['auto', '자동등록'], ['manual', '직접입력']].map(([k, t]) => `<button type="button" class="${rMenu === k ? 'on' : ''}"${rMenu === k ? ' aria-current="page"' : ''} data-act="rg-menu" data-v="${k}"><span data-t="${t}">${t}</span></button>`).join('')}</nav>   <!-- 왼쪽 메뉴는 뺐다(2026-12-08 사용자) — 등록 방법은 제목 아래 글자 탭 -->
-      ${rMenu === 'auto' ? autoBox : `
+      <nav class="pg-tabs" aria-label="등록 방법">${[['auto', '자동등록'], ['search', '검색'], ['manual', '직접입력']].map(([k, t]) => `<button type="button" class="${rMenu === k ? 'on' : ''}"${rMenu === k ? ' aria-current="page"' : ''} data-act="rg-menu" data-v="${k}"><span data-t="${t}">${t}</span></button>`).join('')}</nav>   <!-- 왼쪽 메뉴는 뺐다(2026-12-08 사용자) — 등록 방법은 제목 아래 글자 탭 -->
+      ${rMenu === 'auto' ? autoBox : rMenu === 'search' ? ciBox() : `
       <!-- 직접입력 — 제목은 상자 안. 제목 줄을 누르면 칸이 펼쳐진다 -->
       <section class="rg-results manual ${true ? '' : 'folded'}" id="rgSecManual">
         <div class="rg-head mn-fold" role="button" tabindex="0" data-act="mn-toggle" aria-expanded="${true}">
@@ -8587,8 +8675,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         </div>
       </section>
 `}
-      ${R.loading || R.banner ? `<div class="rg-banner" role="status">${R.loading ? '<span class="rg-dot"></span><span class="rg-dot"></span><span class="rg-dot"></span>' : ''}<span>${esc(R.loading ? `${R.loadingLabel}…` : R.banner)}</span>${R.loading && R.scanning ? `<button type="button" class="rg-cancel" data-act="scan-cancel" ${R.cancel ? 'disabled' : ''}>${R.cancel ? '취소하는 중' : '취소'}</button>` : ''}${!R.loading && R.permBtn ? '<button type="button" class="mini edit" data-act="drive-perms" style="margin-left:auto">권한열기</button>' : ''}</div>` : ''}
-      <section class="rg-results" id="rgDrop" aria-label="${PC.title}"${rMenu === 'manual' ? ' hidden' : ''}>   <!-- 직접입력에는 AI 자동 파싱 상자를 두지 않는다(2026-12-07 사용자 — 그 기능이 없다) -->
+      ${rMenu === 'auto' && (R.loading || R.banner) ? `<div class="rg-banner" role="status">${R.loading ? '<span class="rg-dot"></span><span class="rg-dot"></span><span class="rg-dot"></span>' : ''}<span>${esc(R.loading ? `${R.loadingLabel}…` : R.banner)}</span>${R.loading && R.scanning ? `<button type="button" class="rg-cancel" data-act="scan-cancel" ${R.cancel ? 'disabled' : ''}>${R.cancel ? '취소하는 중' : '취소'}</button>` : ''}${!R.loading && R.permBtn ? '<button type="button" class="mini edit" data-act="drive-perms" style="margin-left:auto">권한열기</button>' : ''}</div>` : ''}
+      <section class="rg-results" id="rgDrop" aria-label="${PC.title}"${rMenu !== 'auto' ? ' hidden' : ''}>   <!-- 직접입력에는 AI 자동 파싱 상자를 두지 않는다(2026-12-07 사용자 — 그 기능이 없다) -->
         <div class="rg-head rgx-head"><h2>${PC.ic}${PC.title}</h2><span class="rg-sub">${PC.tip}</span>
           ${R.rows.length ? `<button type="button" class="rg-clear-btn" data-act="rg-clear" aria-label="목록 비우기" data-tip="목록 비우기" data-tip-pos="below">${I.trash}</button>` : ''}
           <button type="button" class="rg-chev ${R.collapsed ? 'up' : ''}" data-act="rg-collapse" aria-expanded="${!R.collapsed}" aria-label="결과 접기">${I.chevDown}</button></div>
@@ -9694,6 +9782,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (t.id === 'sxNavBid') { if (num > 0) sxNavSet({ src: 'manual', manual: Math.round(num) }); return; }
     if (t.id === 'sxNavPct') { if (num > 0) sxNavSet({ src: 'goal', custom: true, pct: num }); }
   });
+  document.addEventListener('change', (ev) => { const t = ev.target; if (t && t.id === 'ciCourt') { R.ciCourt = t.value; R.ciN = 50; renderRegister(); } });   /* 물건등록 › 검색 — 법원 */
   document.addEventListener('change', (ev) => { const t = ev.target; if (t && t.dataset && 'sxsim' in t.dataset) sxfApply({ sim: Number(t.value) || 80 }); });
   document.addEventListener('input', (ev) => { const t = ev.target; if (!t || !t.dataset || !('sxsim' in t.dataset)) return; t.style.setProperty('--p', `${((Number(t.value) - 60) / 35) * 100}%`); const b = t.closest('.mkb-body'); const n = b && b.querySelector('.mkb-simn b'); if (n) n.textContent = `${t.value}%`; });   /* 끄는 동안 % 글만 따라간다 */
   document.addEventListener('change', (ev) => { const t = ev.target; if (!t || !t.dataset || !('sxlv' in t.dataset)) return; SXM.floorLv = Number(t.value) || 0; if (SXM.floorLv) SXM.floor = ''; sxSaveM(); renderMarket(); const sd = $('f1Side'); if (sd) sd.dataset.h = ''; try { f1Paint(); } catch (e) { /* 그만 */ } });
@@ -13870,7 +13959,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
     S.route = h.route;
     if (h.route === 'item') { S.itemId = h.itemId; setLastItem(h.itemId); S.itemTab = itemTabNew(h.itemTab); S.rights1 = true; if (innerWidth >= 1101 && S.itemTab === 'basic') { S.route = 'list'; S.l1Sel = h.itemId; try { L1.open = true; } catch (e) { /* 아직 */ } S.list1 = true; } }
     if (h.route === 'market') { S.marketTab = h.sub; if (h.saleTab) S.saleTab = h.saleTab; }
-    if (h.route === 'register') { S.regTab = 'direct'; S.reg1 = true; }
+    if (h.route === 'register') { S.regTab = 'direct'; S.reg1 = true; S.regMenu = h.regMenu || ''; }
     if (h.route === 'list') S.list1 = true;
     if (h.storeTab) { S.storeTab = h.storeTab; S.storeTabPinned = true; }
     if (h.fromManual) fromManual();
@@ -14875,7 +14964,11 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'rg-collapse': R.collapsed = !R.collapsed; renderRegister(); break;
       case 'rg-sort': { const k = Number(v); R.tSort = R.tSort && R.tSort.k === k ? (R.tSort.desc ? { k, desc: false } : null) : { k, desc: true }; renderRegister(); break; }   /* 내림 → 오름 → 처음 순서 */
       case 'rg-flt': R.tFlt = v || 'all'; renderRegister(); break;
-      case 'rg-menu': R.rMenu = v; renderRegister(); break;
+      case 'rg-menu': if (v === 'search') S.regMenu = 'search'; else { S.regMenu = ''; R.rMenu = v; } writeHash(true); renderRegister(); break;
+      case 'ci-kind': R.ciKind = v; R.ciN = 50; { const tb = $('ciBody'); if (tb) { renderRegister(); } } break;
+      case 'ci-more': R.ciN = (R.ciN || 50) + 100; renderRegister(); break;
+      case 'ci-retry': R.ci = null; renderRegister(); break;
+      case 'ci-add': ciAdd(v); break;
       case 'l1-chip': L1.flt = L1.flt === v ? '' : v; l1FltSave(); S.pop = ''; l1FilterPaint(); if (L1.flt === 'q') { const q = $('q'); if (q) q.focus(); } break;   /* 검색 칩 — 칸을 펴고 바로 적게 */
       case 'l1-ftoggle': L1.flt = L1.flt ? '' : 'stage'; l1FltSave(); S.pop = ''; l1FilterPaint(); break;
       case 'l1-fclose': L1.flt = ''; l1FltSave(); l1FilterPaint(); break;
@@ -14939,6 +15032,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
     if (e.target.dataset && e.target.dataset.rk) { sxRangeInput(e.target); return; }
     if (e.target.id === 'sxSim') { SXM.sim = Number(e.target.value); const v = $('sxSimV'); if (v) v.textContent = `${SXM.sim}%`; const d = $('sxSimD'); if (d && CLOUD.T && CLOUD.T.simDefText) d.textContent = CLOUD.T.simDefText(SXM.sim); return; }
     if (e.target.id === 'pdQ') { PL.q[PL.tab] = e.target.value; e.target.parentElement.classList.toggle('on', !!e.target.value); const tb = $('pdBody'); if (tb) tb.innerHTML = pdBody(); return; }   /* 공공데이터 수집목록 찾기 */
+    if (e.target.id === 'ciQ') { R.ciQ = e.target.value; R.ciN = 50; e.target.parentElement.classList.toggle('on', !!e.target.value); const tb = $('ciBody'); if (tb) tb.innerHTML = ciBody(); const c = $('ciCount'); if (c) c.innerHTML = ciCount(); return; }   /* 물건등록 › 검색 */
     if (e.target.id === 'rgQ') { R.tQ = e.target.value; e.target.parentElement.classList.toggle('on', !!e.target.value); const tb = $('rgBody'); if (tb) tb.innerHTML = rgBody(); return; }   /* 물건등록 파일 표 찾기 */
     if (e.target.id === 'clQ') { CL.q[CL.tab] = e.target.value; e.target.parentElement.classList.toggle('on', !!e.target.value); const tb = $('clBody'); if (tb) tb.innerHTML = clBody(); return; }   /* 수집 목록 찾기 */
   });

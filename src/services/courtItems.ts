@@ -1,0 +1,28 @@
+// 법원 진행 물건 읽기 — 물건등록 › 검색(2026-12-14). GitHub 가 매일 아침 받아 둔 Supabase cache_docs 'courtItems'(법원 하나 = 문서 하나,
+// jobs/court-items/run.mjs)를 읽는다. 로그인한 Firebase 토큰으로 읽기만 한다.
+import { getSupabase } from './supabase';
+
+export type CourtItem = {
+  id: string; case: string; pn: number; court: string; dept: string; kind: string;
+  sido: string; sigu: string; dong: string; lot: string; bld: string; unit: string; road: string;
+  area: number; areaMax: number; areaText: string;
+  appr: number; min: number; fails: number; date: string; time: string; place: string; decide: string;
+  remark: string; views: number; interests: number;
+};
+
+/** 수도권 법원 전체 — 법원마다 받은 시각(at)도 같이. 아직 한 번도 안 받았으면 rows 빈 배열 */
+export const loadCourtItems = async (): Promise<{ rows: CourtItem[]; at: string; courts: number } | null> => {
+  const sb = await getSupabase(); if (!sb) return null;
+  const { data, error } = await sb.from('cache_docs').select('id, payload').eq('collection', 'courtItems').neq('id', '_state');
+  if (error) throw error;
+  const docs = (data ?? []) as Array<{ id: string; payload: { at?: string; rows?: CourtItem[] } | null }>;
+  const rows = docs.flatMap((d) => (Array.isArray(d.payload?.rows) ? d.payload!.rows! : []));
+  const at = docs.map((d) => String(d.payload?.at || '')).sort().pop() || '';
+  return { rows, at, courts: docs.length };
+};
+
+/** 법원 면적 원문('철근콘크리트조 48.06㎡')에서 전용 ㎡ — 없으면 목록의 정수 값 */
+export const courtItemArea = (x: Pick<CourtItem, 'areaText' | 'area'>): number => {
+  const m = String(x.areaText || '').match(/([\d.]+)\s*㎡/);
+  return m ? Number(m[1]) : Number(x.area) || 0;
+};
