@@ -2,7 +2,9 @@
 // 고객이 우리 화면에서 검색해 관심목록에 넣을 물건(법원 공식 공개 자료). 탱크 자료(운영자 전용)와는 따로.
 //  · 물건상세검색에서 법원마다 검색 → 한 쪽 40건씩 쪽 번호를 눌러 넘기며 화면이 받는 목록(JSON)을 모은다. 쪽 사이 4초 · 법원 사이 8초
 //  · 응답이 이상하면(상태 200 아님 · ipcheck false · 쪽 어긋남 · 응답 없음) 그 자리에서 멈춘다 — 우회하지 않는다(사이트 막힘은 바로 알리기 규칙)
-//  · 저장: Supabase cache_docs 'courtItems' — 법원 하나가 문서 하나(id = 법원 이름), 다 받은 법원만 갈아 끼운다(끝난 물건은 빠진다)
+//  · 받는 화면: 물건상세검색(진행, 기일 2주 안쪽) · 매각예정물건(그 뒤 약 2달) · 매각결과검색(최근 기일 결과 — 낙찰가 · 매각/유찰, 응찰자 수는 법원에 없음)
+//  · 저장: Supabase cache_docs 'courtItems' — 법원 하나가 문서 하나(id = 법원 이름, 진행 + 예정), 다 받은 법원만 갈아 끼운다(끝난 물건은 빠진다)
+//          cache_docs 'courtResults' — 법원 · 매각기일 달마다 한 문서(id = 법원_YYYY-MM)에 결과를 쌓는다
 //  · 실행 기록: cache_docs 'jobLog' id 'courtItems-…' — 운영 › 공공데이터 화면이 읽는다
 import { chromium } from 'playwright';
 
@@ -18,6 +20,7 @@ const sb = (path, init = {}) => fetch(`${process.env.SUPABASE_URL}/rest/v1/${pat
   ...init, headers: { apikey: process.env.SUPABASE_SECRET_KEY, 'Content-Type': 'application/json', ...(init.headers || {}) },
 });
 const sbPut = async (docs) => {
+  if (process.env.DRY) { console.log('(시험 — 저장 안 함)', docs.map((d) => `${d.collection || COL}/${d.id} ${(d.payload.rows || []).length}줄`).join(' · ')); return; }
   const now = new Date().toISOString();
   const r = await sb('cache_docs', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(docs.map((d) => ({ collection: d.collection || COL, id: d.id, saved_at: Date.now(), payload: d.payload, updated_at: now }))) });
   if (!r.ok) throw new Error(`Supabase 쓰기 ${r.status} ${(await r.text()).slice(0, 160)}`);
@@ -34,54 +37,86 @@ const slim = (r) => ({
   decide: day(r.maegyuljGiil), remark: String(r.mulBigo || '').trim(), views: n(r.inqCnt), interests: n(r.gwansMulRegCnt),
 });
 
+// 화면 셋 — 같은 꼴(법원 고르기 → 검색 → 40건씩 쪽 넘기기)이고 받는 목록(JSON)도 같은 칸이다
+const SCREENS = {
+  live: { url: URL, court: 'mf_wfm_mainFrame_sbx_rletCortOfc', btn: 'mf_wfm_mainFrame_btn_gdsDtlSrch', resp: 'searchControllerMain.on', name: '진행' },   // 물건상세검색 — 공고 난 물건(기일 2주 안쪽)
+  sched: { url: 'https://www.courtauction.go.kr/pgj/index.on?w2xPath=/pgj/ui/pgj100/PGJ157M00.xml', court: 'mf_wfm_mainFrame_sbx_dspslSchdGdsCortOfc', btn: 'mf_wfm_mainFrame_btn_dspslSchdGdsSrch', resp: 'searchControllerMain.on', name: '예정' },   // 매각예정물건 — 그 뒤 약 2달
+  result: { url: 'https://www.courtauction.go.kr/pgj/index.on?w2xPath=/pgj/ui/pgj100/PGJ158M00.xml', court: 'mf_wfm_mainFrame_sbx_dspslRsltSrchCortOfc', btn: 'mf_wfm_mainFrame_btn_dspslRsltSrch', resp: 'selectDspslSchdRsltSrch.on', name: '결과' },   // 매각결과검색 — 최근 기일 결과(낙찰가 · 매각/유찰)
+};
+const RESULT_STAT = { '03': '유찰', '04': '매각' };
+
 const main = async () => {
   const t0 = Date.now(); const courts = (process.env.COURTS || '').split(',').map((s) => s.trim()).filter(Boolean);
   const list = courts.length ? courts : CAPITAL;
-  const counts = {}; let stopped = ''; let total = 0;
+  const counts = {}; let stopped = ''; let total = 0; let results = 0;
   const browser = await chromium.launch({ headless: true, channel: process.env.PW_CHANNEL || undefined });   // 이 PC 시험은 PW_CHANNEL=chrome
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'ko-KR' })).newPage();
-  const got = [];
+  const got = []; let want = '';
   page.on('response', async (r) => {
-    if (!r.url().includes('searchControllerMain.on')) return;
+    if (!want || !r.url().includes(want)) return;
     try { const j = JSON.parse(await r.text()); const d = j.data || {}; const pi = d.dma_pageInfo || {}; got.push({ page: Number(pi.pageNo) || 0, total: Number(pi.totalCnt) || 0, status: j.status, ip: d.ipcheck, rows: d.dlt_srchResult || [] }); } catch (e) { got.push({ err: String(e.message || e).slice(0, 120), http: r.status() }); }
   });
   const waitNew = async (n0) => { for (let i = 0; i < 40; i += 1) { await page.waitForTimeout(500); if (got.length > n0) return got[got.length - 1]; } return null; };
-  const bad = (x, want) => (!x ? '응답 없음' : x.err ? `읽기 실패 ${x.err} (HTTP ${x.http})` : x.status !== 200 ? `상태 ${x.status}` : x.ip === false ? 'ipcheck false' : want && x.page !== want ? `쪽 어긋남 ${x.page}≠${want}` : '');
+  const bad = (x, w) => (!x ? '응답 없음' : x.err ? `읽기 실패 ${x.err} (HTTP ${x.http})` : x.status !== 200 ? `상태 ${x.status}` : x.ip === false ? 'ipcheck false' : w && x.page !== w ? `쪽 어긋남 ${x.page}≠${w}` : '');
+  /** 화면 하나 · 법원 하나 — 모든 쪽의 줄. 이상하면 throw(멈춤) */
+  const collect = async (sc, court) => {
+    want = sc.resp;
+    await page.goto(sc.url, { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.waitForTimeout(5000);
+    await page.selectOption(`#${sc.court}`, { label: court }); await page.waitForTimeout(800);
+    let n0 = got.length; await page.evaluate((id) => document.getElementById(id).click(), sc.btn); let x = await waitNew(n0);
+    let why = bad(x); if (why) throw new Error(`${sc.name} 검색 — ${why}`);
+    const all = x.total;
+    if (all > 10 && x.rows.length < Math.min(40, all)) {   // 40건 보기 — 쪽 크기 고르기는 '40'이 있는 칸(화면마다 이름이 달라 찾는다)
+      const ok = await page.evaluate(() => { const s = [...document.querySelectorAll('#mf_wfm_mainFrame select')].find((e) => [...e.options].some((o) => o.text === '40') && [...e.options].some((o) => o.text === '10')); if (!s) return ''; return s.id; });
+      if (!ok) throw new Error(`${sc.name} 40건 보기 칸이 없음`);
+      n0 = got.length; await page.selectOption(`#${ok}`, { label: '40' }); x = await waitNew(n0);
+      why = bad(x, 1); if (why) throw new Error(`${sc.name} 40건 보기 — ${why}`);
+      if (x.rows.length <= 10) throw new Error(`${sc.name} 40건 보기가 안 됨`);
+    }
+    const rows = [...x.rows];
+    const pages = all > 10 ? Math.ceil(all / 40) : 1;
+    const pg = pages > 1 ? await page.evaluate(() => { const a = [...document.querySelectorAll('#mf_wfm_mainFrame [id$="_page_2"]')][0]; return a ? a.id.replace(/_page_2$/, '') : ''; }) : '';
+    if (pages > 1 && !pg) throw new Error(`${sc.name} 쪽 넘기기 칸이 없음`);
+    for (let k = 2; k <= pages; k += 1) {
+      await page.waitForTimeout(4000);
+      n0 = got.length;
+      if (k % 10 === 1) await page.evaluate((id) => { const e = document.querySelector(`#${id}_next_btn a`) || document.getElementById(`${id}_next_btn`); e.click(); }, pg);
+      else await page.evaluate((id) => document.getElementById(id).click(), `${pg}_page_${k}`);
+      x = await waitNew(n0); why = bad(x, k); if (why) throw new Error(`${sc.name} ${k}쪽 — ${why}`);
+      rows.push(...x.rows);
+    }
+    return { rows, all };
+  };
   for (const [ci, court] of list.entries()) {
     try {
-      await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.waitForTimeout(5000);
-      await page.selectOption('#mf_wfm_mainFrame_sbx_rletCortOfc', { label: court }); await page.waitForTimeout(800);
-      let n0 = got.length; await page.evaluate(() => document.getElementById('mf_wfm_mainFrame_btn_gdsDtlSrch').click()); let x = await waitNew(n0);
-      let why = bad(x); if (why) { stopped = `${court} 검색 — ${why}`; break; }
-      const all = x.total;
-      if (all > 10 && x.rows.length < Math.min(40, all)) {   // 40건 보기가 남아 있으면 다시 고르지 않는다(같은 값이면 법원이 다시 읽지 않는다)
-        n0 = got.length; await page.selectOption('#mf_wfm_mainFrame_sbx_pageSize', { label: '40' }); x = await waitNew(n0);
-        why = bad(x, 1); if (why) { stopped = `${court} 40건 보기 — ${why}`; break; }
+      const live = await collect(SCREENS.live, court); await page.waitForTimeout(6000);
+      const sched = await collect(SCREENS.sched, court); await page.waitForTimeout(6000);
+      const res = await collect(SCREENS.result, court);
+      // 검색용 — 진행 + 예정(같은 물건은 진행 쪽)
+      const m = new Map(); for (const r of sched.rows) if (r.docid) m.set(r.docid, { ...slim(r), sched: true }); for (const r of live.rows) if (r.docid) m.set(r.docid, slim(r));
+      const items = [...m.values()].sort((a, b) => a.date.localeCompare(b.date));
+      await sbPut([{ id: court, payload: { court, at: new Date().toISOString(), n: items.length, live: live.rows.length, sched: sched.rows.length, rows: items } }]);
+      // 매각결과 — 법원 · 달마다 한 문서에 쌓는다(같은 물건 · 같은 기일은 덮어씀)
+      const byMonth = {};
+      for (const r of res.rows) { if (!r.docid) continue; const x = { ...slim(r), sold: n(r.maeAmt), result: RESULT_STAT[r.mulStatcd] || r.mulStatcd || '' }; const mo = x.date.slice(0, 7); if (mo) (byMonth[mo] ||= []).push(x); }
+      for (const [mo, rs] of Object.entries(byMonth)) {
+        const id = `${court}_${mo}`;
+        const old = process.env.DRY ? [] : await (await sb(`cache_docs?select=payload&collection=eq.courtResults&id=eq.${encodeURIComponent(id)}`, { method: 'GET' })).json().catch(() => []);
+        const keep = new Map(((old && old[0] && old[0].payload && old[0].payload.rows) || []).map((x) => [`${x.id}_${x.date}`, x]));
+        for (const x of rs) keep.set(`${x.id}_${x.date}`, x);
+        await sbPut([{ collection: 'courtResults', id, payload: { court, month: mo, at: new Date().toISOString(), rows: [...keep.values()] } }]);
       }
-      const rows = [...x.rows];
-      const pages = all > 10 ? Math.ceil(all / 40) : 1;
-      for (let k = 2; k <= pages; k += 1) {
-        await page.waitForTimeout(4000);
-        n0 = got.length;
-        if (k % 10 === 1) await page.evaluate((id) => { const e = document.querySelector(`#${id}_next_btn a`) || document.getElementById(`${id}_next_btn`); e.click(); }, PG);
-        else await page.evaluate((id) => document.getElementById(id).click(), `${PG}_page_${k}`);
-        x = await waitNew(n0); why = bad(x, k); if (why) { stopped = `${court} ${k}쪽 — ${why}`; break; }
-        rows.push(...x.rows);
-      }
-      if (stopped) break;
-      const slimRows = [...new Map(rows.filter((r) => r.docid).map((r) => [r.docid, slim(r)])).values()];
-      await sbPut([{ id: court, payload: { court, at: new Date().toISOString(), n: slimRows.length, total: all, rows: slimRows } }]);
-      counts[court] = slimRows.length; total += slimRows.length;
-      log(`${court} ${slimRows.length.toLocaleString()}/${all.toLocaleString()}건 저장`);
+      counts[court] = { live: live.rows.length, sched: sched.rows.length, items: items.length, result: res.rows.length }; total += items.length; results += res.rows.length;
+      log(`${court} 진행 ${live.rows.length.toLocaleString()} · 예정 ${sched.rows.length.toLocaleString()} · 결과 ${res.rows.length.toLocaleString()}건 저장`);
     } catch (e) { stopped = `${court} — ${String(e.message || e).slice(0, 160)}`; break; }
     if (ci < list.length - 1) await page.waitForTimeout(8000);
   }
   await browser.close();
   const mins = Math.round((Date.now() - t0) / 6000) / 10;
-  log(`끝 — ${Object.keys(counts).length}/${list.length}곳 · ${total.toLocaleString()}건 · ${mins}분${stopped ? ` · 멈춤: ${stopped}` : ''}`);
+  log(`끝 — ${Object.keys(counts).length}/${list.length}곳 · 검색 물건 ${total.toLocaleString()}건 · 결과 ${results.toLocaleString()}건 · ${mins}분${stopped ? ` · 멈춤: ${stopped}` : ''}`);
   const stamp = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace(/[-:T]/g, '');
-  const payload = { ok: !stopped, job: 'courtItems', label: '법원 진행 물건', startedAt: t0, endedAt: Date.now(), err: stopped, lines, stat: { courts: counts, total } };
-  try { await sbPut([{ collection: 'jobLog', id: `courtItems-${stamp}`, payload }, { id: '_state', payload: { at: new Date().toISOString(), counts, total, stopped } }]); } catch (e) { console.log('기록 실패', e.message); }
+  const payload = { ok: !stopped, job: 'courtItems', label: '법원 진행 물건', startedAt: t0, endedAt: Date.now(), err: stopped, lines, stat: { courts: counts, total, results } };
+  try { await sbPut([{ collection: 'jobLog', id: `courtItems-${stamp}`, payload }, { id: '_state', payload: { at: new Date().toISOString(), counts, total, results, stopped } }]); } catch (e) { console.log('기록 실패', e.message); }
   if (stopped) process.exitCode = 1;
 };
 main().catch((e) => { console.error(e); process.exit(1); });

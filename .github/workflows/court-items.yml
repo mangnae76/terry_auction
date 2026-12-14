@@ -25,7 +25,7 @@ concurrency:
 jobs:
   load:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180   # 진행 · 예정 · 결과 세 화면 — 약 1시간 반
     defaults:
       run:
         working-directory: jobs/court-items
