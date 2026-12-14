@@ -80,7 +80,14 @@ const main = async () => {
   /** 화면 하나 · 법원 하나 — 모든 쪽의 줄. 이상하면 throw(멈춤) */
   const collect = async (sc, court) => {
     want = sc.resp;
-    await page.goto(sc.url, { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.waitForTimeout(5000);
+    /* 법원 고르기 칸에 그 법원이 들어올 때까지 — GitHub 에서는 칸이 늦게(또는 16곳만) 채워져 춘천에서 멈췄다(2026-12-15). 없으면 한 번 다시 연다 */
+    const hasOpt = () => page.evaluate(([id, c]) => { const e = document.getElementById(id); return !!e && [...e.options].some((o) => o.text.trim() === c); }, [sc.court, court]).catch(() => false);
+    let ready = false;
+    for (let t = 0; t < 2 && !ready; t += 1) {
+      await page.goto(sc.url, { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.waitForTimeout(5000);
+      for (let i = 0; i < 40 && !(ready = await hasOpt()); i += 1) await page.waitForTimeout(500);
+    }
+    if (!ready) { const e = new Error(`${sc.name} 법원 고르기 칸에 '${court}' 없음`); e.skip = true; throw e; }
     await page.selectOption(`#${sc.court}`, { label: court }); await page.waitForTimeout(800);
     let n0 = got.length; await page.evaluate((id) => document.getElementById(id).click(), sc.btn); let x = await waitNew(n0);
     let why = bad(x); if (why) throw new Error(`${sc.name} 검색 — ${why}`);
@@ -126,6 +133,7 @@ const main = async () => {
       if (hit) { Object.assign(x, hit); geoOk += 1; }
     }
   };
+  const skipped = []; let skipRun = 0;
   for (const [ci, court] of list.entries()) {
     try {
       const live = await collect(SCREENS.live, court); await page.waitForTimeout(6000);
@@ -148,7 +156,13 @@ const main = async () => {
       }
       counts[court] = { live: live.rows.length, sched: sched.rows.length, items: items.length, result: res.rows.length }; total += items.length; results += res.rows.length;
       log(`${court} 진행 ${live.rows.length.toLocaleString()} · 예정 ${sched.rows.length.toLocaleString()} · 결과 ${res.rows.length.toLocaleString()}건 저장`);
-    } catch (e) { stopped = `${court} — ${String(e.message || e).slice(0, 160)}`; break; }
+    } catch (e) {
+      /* 고르기 칸에 법원이 없는 것만 그 법원을 건너뛴다(연속 3곳이면 멈춤). 응답 이상 · ipcheck 등 막힘 신호는 바로 멈춘다 — 우회하지 않는다 */
+      const msg = String(e.message || e).slice(0, 160);
+      if (e.skip && (skipped.push(court), skipRun += 1) < 3) { log(`${court} 건너뜀 — ${msg}`); continue; }
+      stopped = `${court} — ${msg}`; break;
+    }
+    skipRun = 0;
     if (ci < list.length - 1) await page.waitForTimeout(8000);
   }
   await browser.close();
@@ -170,9 +184,9 @@ const main = async () => {
   } catch (e) { log(`매각결과 2년 정리 실패 — ${String(e.message || e).slice(0, 120)}`); }
   const mins = Math.round((Date.now() - t0) / 6000) / 10;
   if (geoN) log(`좌표 없는 물건 ${geoN.toLocaleString()}건 중 주소로 위치 찾음 ${geoOk.toLocaleString()}건${process.env.KAKAO_REST_API_KEY ? '' : ' — 카카오 키(KAKAO_REST_API_KEY) 비밀값 없음'}`);
-  log(`끝 — ${Object.keys(counts).length}/${list.length}곳 · 검색 물건 ${total.toLocaleString()}건 · 결과 ${results.toLocaleString()}건 · ${mins}분${stopped ? ` · 멈춤: ${stopped}` : ''}`);
+  log(`끝 — ${Object.keys(counts).length}/${list.length}곳 · 검색 물건 ${total.toLocaleString()}건 · 결과 ${results.toLocaleString()}건 · ${mins}분${skipped.length ? ` · 건너뜀 ${skipped.join(', ')}` : ''}${stopped ? ` · 멈춤: ${stopped}` : ''}`);
   const stamp = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace(/[-:T]/g, '');
-  const payload = { ok: !stopped, job: 'courtItems', label: '법원 진행 물건', startedAt: t0, endedAt: Date.now(), err: stopped, lines, stat: { courts: counts, total, results } };
+  const payload = { ok: !stopped, job: 'courtItems', label: '법원 진행 물건', startedAt: t0, endedAt: Date.now(), err: stopped, lines, stat: { courts: counts, total, results, skipped } };
   try { await sbPut([{ collection: 'jobLog', id: `courtItems-${stamp}`, payload }, { id: '_state', payload: { at: new Date().toISOString(), counts, total, results, stopped } }]); } catch (e) { console.log('기록 실패', e.message); }
   if (stopped) process.exitCode = 1;
 };
