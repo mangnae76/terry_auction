@@ -4973,6 +4973,12 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-empty { margin: 24px 0; text-align: center; color: var(--muted); font-size: 13px; } .ls-more { align-self: center; }
 .ls-map { position: relative; min-width: 0; } .ls-map-in { position: absolute; inset: 0; }
 .ls-map-tools { position: absolute; right: 12px; top: 60px; z-index: 10; }
+.ls-loc { position: absolute; right: 64px; top: 14px; z-index: 12; display: flex; flex-direction: column; align-items: flex-end; }   /* 참고 화면처럼 오른쪽 위, 도구 막대 왼쪽 */
+.ls-loc-b { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px 0 14px; border: 0; border-radius: 23px; background: #fff; box-shadow: 0 2px 10px rgba(15,23,42,.18); font-size: 16px; font-weight: 700; color: #27272a; cursor: pointer; white-space: nowrap; }
+.ls-loc-b i { font-style: normal; color: #71717a; font-weight: 500; } .ls-loc-b .cv { color: #52525b; margin-left: -2px; }
+.ls-loc-pop { margin-top: 6px; width: 240px; max-height: 360px; overflow: auto; padding: 6px; border-radius: 12px; background: #fff; box-shadow: 0 4px 16px rgba(15,23,42,.2); display: flex; flex-direction: column; gap: 2px; }
+.ls-loc-pop button { display: flex; justify-content: space-between; align-items: center; height: 34px; padding: 0 10px; border: 0; border-radius: 8px; background: none; font-size: 14px; color: #27272a; cursor: pointer; text-align: left; } .ls-loc-pop button:hover { background: #f4f6f9; } .ls-loc-pop button.on { background: #eef4ff; font-weight: 700; }
+.ls-loc-pop button i { font-style: normal; font-size: 12px; color: #2b6df3; } .ls-loc-pop p { margin: 8px; font-size: 13px; color: #71717a; }
 .mv-pin.ls-gw { transform: translate(-50%, -50%); cursor: pointer; } .ls-g { display: grid; gap: 1px; padding: 5px 9px; border: 1px solid #c9d2e3; border-radius: 6px; background: #fff; box-shadow: 0 1px 4px rgba(15,23,42,.18); white-space: nowrap; font-size: 12px; text-align: left; }
 .ls-g b { font-size: 13px; font-weight: 800; color: #18181b; } .ls-g span { color: #71717a; } .ls-g span i { font-style: normal; font-weight: 800; color: #2b6df3; }
 .mv-pin.ls-iw { transform: translate(-50%, -100%); cursor: pointer; } .ls-i { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px 3px 4px; border-radius: 6px; background: #213366; color: #fff; font-size: 12px; white-space: nowrap; box-shadow: 0 1px 4px rgba(15,23,42,.3); }
@@ -6866,7 +6872,7 @@ span.cal-day.has { cursor: help; }
   </div>
   <!-- 임장경로 — 앱 FieldTripPlannerPage 를 그대로 띄운다 -->
   <!-- 매물목록(2026-12-14 사용자) — 법원 진행 · 예정 물건(수도권)을 지도에. 멀리서는 시군구 · 동 박스 '경매 N건', 가까이서는 물건 박스. 왼쪽 판은 지도 영역 물건 카드 -->
-  <div id="lsView" hidden><aside class="ls-side" id="lsSide"></aside><div class="ls-map"><div class="ls-map-in" id="lsMapIn"></div><div class="sx-map-tools ls-map-tools"></div></div></div>
+  <div id="lsView" hidden><aside class="ls-side" id="lsSide"></aside><div class="ls-map"><div class="ls-map-in" id="lsMapIn"></div><div class="ls-loc" id="lsLoc" hidden></div><div class="sx-map-tools ls-map-tools"></div></div></div>
   <div id="tripView" hidden>
     
     <div class="wrap crumb-slot" id="crumbSlotTrip"></div>
@@ -8587,7 +8593,9 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   /* ===== 매물목록(2026-12-14 사용자 '검색칸 오른쪽에 매물목록 · 지도 보기 · 등록된 경매 물건 전부') =====
      자료는 물건등록 › 검색과 같은 것(R.ci — 법원 진행 · 예정, GitHub 매일 아침). 위치(lat · lng)가 있는 물건만.
      지도 — 카카오 단계(level) 9 이상 시군구 박스 · 6~8 동 박스('경매 N건') · 5 이하 화면 안 물건 박스(종류 · 최저가). 박스는 한 판(cardLayer) */
-  const LS = { mv: null, mvP: null, layer: null, st: '', kind: '', n: 50, view: [], pick: '' };
+  const LS = { mv: null, mvP: null, layer: null, st: '', kind: '', n: 50, view: [], pick: '', loc: null, locKey: '', locOpen: false };
+  /* 동 이름 — 법원 자료 일부는 동 칸에 도로명('가로공원로 68,')이 들어온다. 그땐 도로명 주소 괄호 '(신정동, …)'의 동을 쓴다 */
+  const lsDong = (x) => { const d = String(x.dong || '').trim(); if (/(동|가|리|읍|면)\d*$/.test(d)) return d; const m = /\(([^,()]+?(?:동|가|리|읍|면)\d*)\s*[,)]/.exec(String(x.road || '')); return m ? m[1].trim() : d.replace(/[,\s]+$/, ''); };
   const lsRows = () => ((R.ci && R.ci.rows) || []).filter((x) => (x.st === '진행' || x.st === '예정') && x.lat && x.lng && (!LS.st || x.st === LS.st) && (!LS.kind || ciKindOf(x.kind) === LS.kind));
   const lsWon = (n) => (n >= 1e8 ? `${(n / 1e8).toFixed(n >= 1e9 ? 1 : 2).replace(/\.?0+$/, '')}억` : n >= 1e4 ? `${Math.round(n / 1e4).toLocaleString('ko-KR')}만` : won(n));
   function renderListings() {
@@ -8613,7 +8621,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     let cards = [];
     if (lv >= 6) {   /* 지역 박스 — 9 이상 시군구, 6~8 동 */
       const byGu = lv >= 9; const G = new Map();
-      for (const x of rows) { const key = byGu ? `${x.sido}|${x.sigu}` : `${x.sido}|${x.sigu}|${x.dong}`; const g = G.get(key) || { name: byGu ? x.sigu : x.dong, n: 0, la: 0, ln: 0 }; g.n += 1; g.la += x.lat; g.ln += x.lng; G.set(key, g); }
+      for (const x of rows) { const dn = lsDong(x); const key = byGu ? `${x.sido}|${x.sigu}` : `${x.sido}|${x.sigu}|${dn}`; const g = G.get(key) || { name: byGu ? x.sigu : dn, n: 0, la: 0, ln: 0 }; g.n += 1; g.la += x.lat; g.ln += x.lng; G.set(key, g); }
       cards = [...G.entries()].map(([key, g]) => ({ key: `g:${key}`, at: { lat: g.la / g.n, lng: g.ln / g.n }, z: g.n, cls: 'ls-gw', html: `<div class="ls-g"><b>${esc(g.name)}</b><span>경매 <i class="num">${g.n.toLocaleString('ko-KR')}</i></span></div>` }))
         .filter((c) => b.contain(new k.LatLng(c.at.lat, c.at.lng)));
     } else {   /* 물건 박스 — 화면 안 것만 */
@@ -8621,11 +8629,37 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     }
     LS.layer.set(cards);
     lsSidePaint();
+    lsLocUpdate();
+  }
+  /* 지도 위 위치 표시 '📍 서울시 › 노원구 › 상계동 ⌄'(2026-12-14 사용자) — 지도 가운데의 법정동. 가운데가 조금 움직였을 때만 다시 묻는다 */
+  const LS_SIDO = (s) => String(s || '').replace(/특별자치시$|특별자치도$|특별시$|광역시$/, '시').replace(/^(서울|부산|대구|인천|광주|대전|울산|세종)시$/, '$1시');
+  async function lsLocUpdate() {
+    const mv = LS.mv; const T = CLOUD.T; if (!mv || !mv.native || !T || !T.regionAt) return;
+    const c = mv.native.map.getCenter(); const key = `${c.getLat().toFixed(3)},${c.getLng().toFixed(3)}`;
+    if (key === LS.locKey) return; LS.locKey = key;
+    const r = await T.regionAt(c.getLat(), c.getLng()).catch(() => null);
+    if (key !== LS.locKey) return;
+    LS.loc = r; lsLocPaint();
+  }
+  function lsLocPaint() {
+    const el = $('lsLoc'); if (!el) return; const r = LS.loc;
+    if (!r || !r.sido) { el.hidden = true; return; }
+    el.hidden = false;
+    const PIN = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#c2410c" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
+    const dongs = (() => { const m = new Map(); lsRows().filter((x) => x.sigu === r.sigu).forEach((x) => { const dn = lsDong(x); const g = m.get(dn) || { n: 0, la: 0, ln: 0 }; g.n += 1; g.la += x.lat; g.ln += x.lng; m.set(dn, g); }); return [...m.entries()].sort((a, b) => b[1].n - a[1].n); })();
+    el.innerHTML = `<button type="button" class="ls-loc-b" data-act="ls-loc" aria-expanded="${LS.locOpen}">${PIN}<span>${esc(LS_SIDO(r.sido))}</span><i>›</i><span>${esc(r.sigu)}</span>${r.dong ? `<i>›</i><span>${esc(r.dong)}</span>` : ''}<svg class="cv" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`
+      + (LS.locOpen ? `<div class="ls-loc-pop" role="listbox" aria-label="${esc(r.sigu)} 동">${dongs.length ? dongs.map(([d, g]) => `<button type="button" class="${d === r.dong ? 'on' : ''}" data-act="ls-dong" data-v="${esc(d)}"><span>${esc(d)}</span><i class="num">경매 ${g.n.toLocaleString('ko-KR')}</i></button>`).join('') : '<p>이 구에 받은 물건이 없습니다.</p>'}</div>` : '');
+  }
+  function lsGoDong(d) {
+    const r = LS.loc; const mv = LS.mv; if (!r || !mv || !mv.native) return;
+    const xs = lsRows().filter((x) => x.sigu === r.sigu && lsDong(x) === d); if (!xs.length) return;
+    const k = mv.native.k; const c = new k.LatLng(xs.reduce((a, x) => a + x.lat, 0) / xs.length, xs.reduce((a, x) => a + x.lng, 0) / xs.length);
+    LS.locOpen = false; mv.native.map.setLevel(5); mv.native.map.setCenter(c);
   }
   function lsBoxClick(key) {
     const mv = LS.mv; if (!mv || !mv.native) return; const map = mv.native.map; const k = mv.native.k;
     if (key.startsWith('g:')) {   /* 지역 박스 — 그 지역으로 한 단계 더 가까이 */
-      const parts = key.slice(2).split('|'); const rows = lsRows().filter((x) => x.sido === parts[0] && x.sigu === parts[1] && (parts.length < 3 || x.dong === parts[2]));
+      const parts = key.slice(2).split('|'); const rows = lsRows().filter((x) => x.sido === parts[0] && x.sigu === parts[1] && (parts.length < 3 || lsDong(x) === parts[2]));
       if (!rows.length) return; const c = { lat: rows.reduce((a, x) => a + x.lat, 0) / rows.length, lng: rows.reduce((a, x) => a + x.lng, 0) / rows.length };
       map.setLevel(parts.length < 3 ? 7 : 5, { anchor: new k.LatLng(c.lat, c.lng) }); map.setCenter(new k.LatLng(c.lat, c.lng)); return;
     }
@@ -8644,7 +8678,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const today = TODAY_YMD;
     const card = (x) => { const d = x.date ? Math.round((new Date(`${x.date}T00:00:00`) - new Date(`${today}T00:00:00`)) / 864e5) : null; const rate = x.appr > 0 ? Math.round((x.min / x.appr) * 100) : 0; const has = !!existingOf(ciCaseNo(x));
       return `<li class="ls-card${x.id === LS.pick ? ' on' : ''}" data-act="ls-pick" data-v="${esc(x.id)}"><div class="r1"><i class="ls-k">${esc(ciKindShort(x.kind))}</i><span class="ls-st st-${esc(x.st)}">${esc(x.st)}</span><span class="ls-d num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : ''}${d != null && d >= 0 ? ` <em>D-${d}</em>` : ''}</span></div>
-        <p class="ls-ad" data-tip="${esc(LDT(ciAddr(x)))}" data-tip-trunc>${esc(LDT([x.sigu, x.dong, x.lot, x.bld, x.unit].filter(Boolean).join(' ')))}</p>
+        <p class="ls-ad" data-tip="${esc(LDT(ciAddr(x)))}" data-tip-trunc>${esc(LDT([x.sigu, lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : '', x.bld, x.unit].filter(Boolean).join(' ')))}</p>
         <div class="r3"><span>최저가</span><b class="num">${won(x.min)}</b><i class="num">${rate ? `${rate}%` : ''}</i></div>
         <div class="r4"><span class="num">감정가 ${won(x.appr)}</span><span class="num">${esc(ciCaseNo(x))}${has ? ' · 관심물건' : ''}</span></div></li>`; };
     side.innerHTML = `<div class="ls-head"><h1>매물목록</h1><span class="ls-cnt">지도 영역 <b class="num">${view.length.toLocaleString('ko-KR')}</b>건 · 전체 <span class="num">${all.length.toLocaleString('ko-KR')}</span>건</span></div>
@@ -15189,6 +15223,8 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'ls-kind': LS.kind = v; lsDraw(); break;
       case 'ls-more': LS.n += 50; lsSidePaint(); break;
       case 'ls-pick': lsPick(v); break;
+      case 'ls-loc': LS.locOpen = !LS.locOpen; lsLocPaint(); break;
+      case 'ls-dong': lsGoDong(v); break;
       case 'ci-st': R.ciSt = v; R.ciN = 50; renderRegister(); break;
       case 'ci-retry': R.ci = null; renderRegister(); break;
       case 'ci-add': ciAdd(v); break;

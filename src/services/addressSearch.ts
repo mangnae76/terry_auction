@@ -76,3 +76,15 @@ export const placeLatLng = async (q: string): Promise<{ name: string; lat: numbe
     return Number.isFinite(lat) && Number.isFinite(lng) ? { name: String(d.place_name ?? query), lat, lng, cat: String(d.category_group_code ?? '') } : null;
   } catch { return null; }
 };
+
+/** 위경도 → 법정동 이름(시도 · 시군구 · 동) — 카카오 좌표 → 행정구역. 매물목록 지도 위 위치 표시(2026-12-14). 못 찾으면 null */
+export const regionAt = async (lat: number, lng: number): Promise<{ sido: string; sigu: string; dong: string } | null> => {
+  try {
+    const params = new URLSearchParams({ x: String(lng), y: String(lat) });
+    const res = await fetch(`${BASE}/v2/local/geo/coord2regioncode.json?${params.toString()}`, { headers: headers() });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { documents?: Array<Record<string, unknown>> };
+    const d = (json.documents ?? []).find((x) => x.region_type === 'B') ?? json.documents?.[0];
+    return d ? { sido: String(d.region_1depth_name ?? ''), sigu: String(d.region_2depth_name ?? ''), dong: String(d.region_3depth_name ?? '') } : null;
+  } catch { return null; }
+};
