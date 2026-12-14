@@ -1318,7 +1318,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
         <div class="smp-t-top"><span class="smp-ttabs"><!-- 입지비교 탭은 뺐다 — 거래 없는 빌라가 많아 빈칸투성이, 입지는 왼쪽 목록에서(2026-12-14 사용자) --><button type="button" :class="{ 'smp-on': tTab === 'deal' }" @click="tTab = 'deal'">실거래 <em>{{ rows.length.toLocaleString('ko-KR') }}<small class="smp-unit">건</small></em></button></span><button type="button" :class="['smp-ho', { 'smp-on': hoOnly }]" @click="hoOnly = !hoOnly">호수만보기</button><span class="smp-note">회색 전세가 = 같은 면적 전세 없어 공시가 × 126%</span><button type="button" class="smp-t-x" @click="tableOpen = false">닫기 ×</button></div>
         <div class="smp-t-scroll">
           <table>
-            <thead><tr><th>제외</th><th>구분</th><th>계약일</th><th class="smp-r">실거래가</th><th class="smp-r">전용단가</th><th class="smp-r">공시가</th><th class="smp-r">매매가율</th><th class="smp-r">전세가</th><th class="smp-r">갭</th><th>전용 / 평</th><th>엘베</th><th>건축 / 연차</th><th class="smp-r">거리</th><th>층 / 호</th><th class="smp-l">주소</th><th>바로가기</th></tr></thead>
+            <thead><tr><th>제외</th><th>구분</th><th>계약일</th><th class="smp-r">실거래가</th><th class="smp-r">전용단가</th><th class="smp-r">공시가</th><th class="smp-r">매매가율</th><th class="smp-r">전세가</th><th class="smp-r">갭</th><th>전용 / 평</th><th>엘베</th><th>건축 / 연차</th><th class="smp-r">거리</th><th>층 / 호</th><th class="smp-l" colspan="2">주소</th></tr></thead>
             <tbody>
               <tr v-for="r in tRows" :key="r.id" :class="{ 'smp-off': E && E.isOff(r) }">
                 <td><input type="checkbox" :checked="E ? E.isOff(r) : false" aria-label="이 거래 제외" @change="E && E.toggleDrop(r)"></td>
@@ -1333,7 +1333,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
                 <td class="smp-r">{{ r.dist == null ? '-' : r.same ? '-' : `${Math.round(r.dist).toLocaleString('ko-KR')}m` }}</td>
                 <td class="smp-tfh" :data-tip="`${r.floorNo}층${hoShort(r) !== '모름' ? ` ${hoShort(r)}` : ''}`" data-tip-trunc>{{ r.floorNo }}층{{ hoShort(r) !== '모름' ? ` ${hoShort(r)}` : '' }}</td>
                 <td class="smp-l smp-addr" :data-tip="[r.umdNm, r.jibun, bldNameOf(r.jibun, r.name) === r.jibun ? '' : bldNameOf(r.jibun, r.name), hoOf(r)].filter(Boolean).join(' ')" data-tip-trunc>{{ [r.umdNm, r.jibun, bldNameOf(r.jibun, r.name) === r.jibun ? '' : bldNameOf(r.jibun, r.name), hoOf(r)].filter(Boolean).join(' ') }}<em v-if="r.same" class="smp-chip-red">동일지번</em></td>
-                <td><span class="smp-links"><button type="button" class="smp-ab smp-n" title="네이버 부동산" @click="goN(r)">N</button><button type="button" class="smp-ab smp-p" title="부동산플래닛" @click="goP(r)">P</button></span></td>
+                <td class="smp-addr-go"><span class="smp-links"><button type="button" class="smp-ab smp-n" title="네이버 부동산" @click="goN(r)">N</button><button type="button" class="smp-ab smp-p" title="부동산플래닛" @click="goP(r)">P</button></span></td>
               </tr>
             </tbody>
           </table>
@@ -1926,7 +1926,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
 .smp-t-x { margin-left: auto; height: 32px; padding: 0 12px; border: 1px solid #d5dbe6; border-radius: 8px; background: #fff; font-family: inherit; font-size: 14px; font-weight: 700; color: #4b5563; cursor: pointer; }
 .smp-t-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
 /* 표 판 — 화면 끝까지 늘이지 않고 표 내용 폭에 맞춘다, 칸 사이 여백도 줄임(2026-12-14 사용자 '가로 간격 최대한 줄여 · 가로폭 픽스') */
-.smp-table td.smp-tfh { max-width: 104px; overflow: hidden; text-overflow: ellipsis; } .smp-table td.smp-addr { max-width: 210px; overflow: hidden; text-overflow: ellipsis; }   /* 긴 층 · 호 · 주소는 … 로 줄이고 말풍선(표 폭 줄임) */
+.smp-table td.smp-tfh { max-width: 104px; overflow: hidden; text-overflow: ellipsis; } .smp-table td.smp-addr { max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; } .smp-table td.smp-addr { padding-right: 4px !important; } .smp-table td.smp-addr-go { padding-left: 0 !important; }   /* 바로가기 N · P 는 주소 칸 끝에 붙여(머리 '주소' 하나, 2026-12-14 사용자) */   /* 긴 층 · 호 · 주소는 … 로 줄이고 말풍선(표 폭 줄임) */
 .smp-table table { width: auto; } .smp-table th, .smp-table td { padding-left: 6px !important; padding-right: 6px !important; }   /* 칸 사이 글자 하나 남짓(12px) */ .smp-table .smp-t-top { min-width: 0; }
 table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
 th { position: sticky; top: 0; z-index: 1; background: #f6f8fb; border-bottom: 1px solid #e3e8f0; padding: 6px 10px; font-size: 12px; font-weight: 700; color: #6b7280; white-space: nowrap; text-align: center; vertical-align: middle; }
