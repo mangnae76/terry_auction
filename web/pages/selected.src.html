@@ -4956,14 +4956,14 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .rgx-head > .rg-clear-btn, .rgx-head > .rg-sub + .rg-chev { margin-left: auto; } .rgx-head > .rg-clear-btn + .rg-chev { margin-left: 0; }
 .rgx-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
 .rgx-flt { display: inline-flex; gap: 4px; }
-.gnb .g-search { position: absolute; display: inline-flex; align-items: center; flex: 0 0 auto; width: 250px; height: 34px; padding: 0 4px 0 14px; border: 1px solid rgba(255,255,255,.28); border-radius: 17px; background: rgba(255,255,255,.08); box-sizing: border-box; }
+.gnb .g-search { position: absolute; display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto; width: 262px; height: 34px; padding: 0 14px 0 4px; border: 1px solid rgba(255,255,255,.28); border-radius: 17px; background: rgba(255,255,255,.08); box-sizing: border-box; }
 .gnb .g-search:focus-within { border-color: rgba(255,255,255,.7); background: rgba(255,255,255,.14); }
 .gnb .g-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: #fff; font: 13px/1 inherit; }
 .gnb .g-search input::placeholder { color: rgba(255,255,255,.6); }
 .gnb .g-search button { flex: 0 0 auto; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; }
 .gnb .g-search button:hover { background: rgba(255,255,255,.14); }
 .gnb .g-search.mini { width: 34px; padding: 0 2px; justify-content: center; } .gnb .g-search.mini input { display: none; }
-.gnb .g-search.mini.open { width: 250px; padding: 0 4px 0 14px; z-index: 30; background: #24345f; border-color: rgba(255,255,255,.7); } .gnb .g-search.mini.open input { display: block; }
+.gnb .g-search.mini.open { width: 262px; padding: 0 14px 0 4px; z-index: 30; background: #24345f; border-color: rgba(255,255,255,.7); } .gnb .g-search.mini.open input { display: block; }
 @media (max-width: 1279px) { .gnb .g-search { display: none; } }   /* 좁은 화면은 메뉴가 두 줄이라 뺀다 */
 .pd-cmp th.c, .pd-cmp td.c { text-align: center; } .pd-cmp th.court { color: #2b6df3; } .pd-cmp th.tank { color: #c2620a; }
 .pd-cmp-m { display: inline-flex; align-items: center; gap: 6px; } .pd-cmp-m i { font-style: normal; font-weight: 800; font-size: 15px; } .pd-cmp-m.y i { color: #15a36b; } .pd-cmp-m.p i { color: #d97706; } .pd-cmp-m.n { color: var(--muted); } .pd-cmp-m.n i { color: #c0c4cc; }
@@ -6685,8 +6685,8 @@ span.cal-day.has { cursor: help; }
       <a class="g-menu m2b" href="#/list" data-act="go-bid" id="navBid" hidden>기일입찰</a>
       <a class="g-menu m3c" href="#/postwin" data-act="go-postwin" id="navPostwin">낙찰이후</a>
       <form class="g-search" id="gSearch" role="search" autocomplete="off">   <!-- 물건 찾기(2026-12-14 사용자 '낙찰이후 오른쪽') — 우리 DB 진행 · 예정 · 낙찰 물건, 역 · 학교면 근처. 물건등록 › 검색 탭으로 -->
-        <input id="gSearchQ" type="search" placeholder="단지 · 주소 · 지하철 · 학교 입력" aria-label="사건번호 · 단지 · 주소 · 지하철 · 학교로 물건 찾기">
         <button type="submit" aria-label="찾기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+        <input id="gSearchQ" type="search" placeholder="단지 · 주소 · 지하철 · 학교 입력" aria-label="사건번호 · 단지 · 주소 · 지하철 · 학교로 물건 찾기">
       </form>
       <!-- 메뉴 두 묶음(2026-11-03) — 경매 진행(물건등록 ~ 자금관리)은 '›'로 잇고, 세로선 뒤 도구 · 콘텐츠는 아이콘 + 옅은 글. 표시는 placeNavMarks 가 메뉴 사이 한가운데에 놓는다 -->
       <span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-arr" aria-hidden="true">›</span><span class="g-div" aria-hidden="true"></span>
@@ -13997,10 +13997,10 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     { const mk = document.getElementById(mkLeft), last = document.getElementById('navPostwin'), gnb = document.querySelector('.gnb');   /* 한 칸 폭 — 마지막 단계 메뉴가 시장분석 앞 36쯤에서 끝나게(메뉴 아홉, 2026-12-06) */
       const gs = document.getElementById('gSearch');   /* 낙찰이후 오른쪽 물건 찾기 칸(2026-12-14) */
       if (mk && last && gnb && innerWidth >= 1280 && mk.offsetParent) {
-        /* 물건 찾기 칸(250) — 넣고도 단계 메뉴 틈이 80 넘으면 펼쳐 두고, 아니면 돋보기만(누르면 펼침). 폭 기준이 아니라 재서 정한다(1440 에서 메뉴가 붙었다) */
+        /* 물건 찾기 칸(262) — 넣고도 단계 메뉴 틈이 80 넘으면 펼쳐 두고, 아니면 돋보기만(누르면 펼침). 폭 기준이 아니라 재서 정한다(1440 에서 메뉴가 붙었다) */
         const room = mk.getBoundingClientRect().left - 26 - last.offsetWidth - 188;
-        const mini = !!gs && (room - 274) / 5 < 80; if (gs) { gs.classList.toggle('mini', mini); if (!mini) gs.classList.remove('open'); }
-        const SW = gs ? (mini ? 58 : 274) : 0;
+        const mini = !!gs && (room - 286) / 5 < 80; if (gs) { gs.classList.toggle('mini', mini); if (!mini) gs.classList.remove('open'); }
+        const SW = gs ? (mini ? 58 : 286) : 0;
         const g = Math.max(40, Math.min(86, (room - SW) / 5));   /* 단계 메뉴 사이 최대 86(100 → 86, 2026-12-14 사용자 '간격 조금 줄여') */   /* 단계 메뉴 사이 최대 72(100 → 72, 2026-12-14 사용자 '간격 조금 줄여') */   /* 단계 메뉴 여섯 = 틈 다섯 */ [gnb, document.querySelector('.g-mega')].forEach((x) => x && x.style.setProperty('--gst', `${g.toFixed(1)}px`)); } else [gnb, document.querySelector('.g-mega')].forEach((x) => x && x.style.removeProperty('--gst')); }
     { const gs = document.getElementById('gSearch'), last = document.getElementById('navPostwin');   /* 물건 찾기 칸 — 낙찰이후 글자 끝에서 24 띄워 같은 줄 가운데 */
       if (gs && last && innerWidth >= 1280 && last.offsetParent) { const bb = box.getBoundingClientRect(); const r = last.getBoundingClientRect(); gs.style.width = ''; gs.style.left = `${Math.round(r.right - bb.left + 24)}px`; gs.style.top = `${Math.round(r.top - bb.top + (r.height - 34) / 2)}px`; gs.hidden = false; }
