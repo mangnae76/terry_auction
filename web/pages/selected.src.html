@@ -4518,28 +4518,28 @@ body:is(.post1-on, .fin1-on) #appPageContent, .rt1-rs, body.reg-in-list .rgx-r {
 :is(.l1x-ls, .l1x-mb, .l1f-body)::-webkit-scrollbar-thumb { background: transparent; background-clip: padding-box; } :is(.l1x-ls, .l1x-mb, .l1f-body).is-scroll::-webkit-scrollbar-thumb { background: #cfd6e2; background-clip: padding-box; }
 .l1x-mb .card-side { flex-direction: column; box-shadow: none; }
 /* 좁은 칸(400) 물건정보 — 안쪽 여백을 줄여 글은 왼쪽 끝 · 값은 오른쪽 끝까지, 줄 선도 상자 끝까지. 이름표 · 값은 한 줄 */
-.l1x-mb { padding: 8px; } .l1x-mb .it-card { --card-pad-x: 6px; --card-inset: 0px; padding-left: 6px; padding-right: 6px; }   /* 상자 안 글은 한 글자 반쯤 왼쪽으로, 값은 그만큼 오른쪽으로(사용자) */
-.l1x-mb .it-rows > dt { font-size: 13px; white-space: nowrap; } .l1x-mb .it-rows > dd { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.2px; }
-.l1x-mb .it-kv:not(.it-floor):not(.cols2), .l1x-mb .it-kv:not(.it-floor):not(.cols2) tbody { display: block; width: 100%; } .l1x-mb .it-kv:not(.it-floor):not(.cols2) tr { display: grid; grid-template-columns: 96px minmax(0, 1fr); }   /* 이름 · 값 표(네 칸)는 두 칸씩 두 줄로. 층별 표(.it-floor)는 표 그대로 */
-.l1x-mb .it-kv:not(.it-floor) tr:not(:has(> :nth-child(4))) > td { white-space: normal; text-align: left; word-break: keep-all; }
-.l1x-mb .it-kv.cols2 { width: 100%; table-layout: fixed; } .l1x-mb .it-kv.cols2 th { width: 76px; } .l1x-mb .it-kv.cols2 td { white-space: normal !important; overflow: visible; text-overflow: clip; text-align: left; word-break: keep-all; line-height: 1.5; }   /* 물건현황 — 이름표 한 칸 + 글 두 줄, 표 그대로 */
-.l1x-mb .it-floor { display: none !important; }   /* 층별 표(층 · 면적 · 구조 · 주용도 · 기타용도)는 이 칸에서 뺀다(사용자) */   /* 글이 긴 줄(공시가격 등)은 줄바꿈 */
-.l1x-mb .it-rows dt:has(+ dd > .it-round), .l1x-mb .it-rows dd:has(> .it-round) { display: none; }
-.l1x-mb .it-rows dt:has(+ dd + dt + dd > .it-round), .l1x-mb .it-rows dd:has(+ dt + dd > .it-round) { border-bottom: 0; }   /* 감춘 차수 줄 바로 윗줄(채권자)의 아래 선 — 남으면 선이 하나 더 보인다 */   /* 차수 줄은 뺀다(사용자) — 아래 차수별 최저가 줄에 보인다 */
+:is(.l1x-mb, .ls-mb) { padding: 8px; } :is(.l1x-mb, .ls-mb) .it-card { --card-pad-x: 6px; --card-inset: 0px; padding-left: 6px; padding-right: 6px; }   /* 상자 안 글은 한 글자 반쯤 왼쪽으로, 값은 그만큼 오른쪽으로(사용자) */
+:is(.l1x-mb, .ls-mb) .it-rows > dt { font-size: 13px; white-space: nowrap; } :is(.l1x-mb, .ls-mb) .it-rows > dd { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.2px; }
+:is(.l1x-mb, .ls-mb) .it-kv:not(.it-floor):not(.cols2), :is(.l1x-mb, .ls-mb) .it-kv:not(.it-floor):not(.cols2) tbody { display: block; width: 100%; } :is(.l1x-mb, .ls-mb) .it-kv:not(.it-floor):not(.cols2) tr { display: grid; grid-template-columns: 96px minmax(0, 1fr); }   /* 이름 · 값 표(네 칸)는 두 칸씩 두 줄로. 층별 표(.it-floor)는 표 그대로 */
+:is(.l1x-mb, .ls-mb) .it-kv:not(.it-floor) tr:not(:has(> :nth-child(4))) > td { white-space: normal; text-align: left; word-break: keep-all; }
+:is(.l1x-mb, .ls-mb) .it-kv.cols2 { width: 100%; table-layout: fixed; } :is(.l1x-mb, .ls-mb) .it-kv.cols2 th { width: 76px; } :is(.l1x-mb, .ls-mb) .it-kv.cols2 td { white-space: normal !important; overflow: visible; text-overflow: clip; text-align: left; word-break: keep-all; line-height: 1.5; }   /* 물건현황 — 이름표 한 칸 + 글 두 줄, 표 그대로 */
+:is(.l1x-mb, .ls-mb) .it-floor { display: none !important; }   /* 층별 표(층 · 면적 · 구조 · 주용도 · 기타용도)는 이 칸에서 뺀다(사용자) */   /* 글이 긴 줄(공시가격 등)은 줄바꿈 */
+:is(.l1x-mb, .ls-mb) .it-rows dt:has(+ dd > .it-round), :is(.l1x-mb, .ls-mb) .it-rows dd:has(> .it-round) { display: none; }
+:is(.l1x-mb, .ls-mb) .it-rows dt:has(+ dd + dt + dd > .it-round), :is(.l1x-mb, .ls-mb) .it-rows dd:has(+ dt + dd > .it-round) { border-bottom: 0; }   /* 감춘 차수 줄 바로 윗줄(채권자)의 아래 선 — 남으면 선이 하나 더 보인다 */   /* 차수 줄은 뺀다(사용자) — 아래 차수별 최저가 줄에 보인다 */
 /* 층별 표(층 · 면적 · 구조 · 주용도 · 기타용도) — 다섯 칸을 좁은 칸에 맞춰 폭을 나누고, 긴 글은 칸 안에서 줄바꿈 */
-.l1x-mb .it-floor { width: 100% !important; table-layout: fixed; } .l1x-mb .it-floor th, .l1x-mb .it-floor td { padding: 7px 4px !important; font-size: 12px; line-height: 1.4; white-space: normal !important; word-break: keep-all; overflow-wrap: anywhere; overflow: visible !important; text-overflow: clip !important; text-align: center !important; vertical-align: middle; border-right: 1px solid var(--line); }
-.l1x-mb .it-floor th:last-child, .l1x-mb .it-floor td:last-child { border-right: 0; }
-.l1x-mb .it-floor col { width: auto !important; } .l1x-mb .it-floor col:nth-child(1) { width: 38px !important; } .l1x-mb .it-floor col:nth-child(2) { width: 84px !important; } .l1x-mb .it-floor col:nth-child(3) { width: 74px !important; } .l1x-mb .it-floor col:nth-child(4) { width: 64px !important; }   /* 칸 폭은 col 이 정한다 — 층 38 · 면적 84 · 구조 74 · 주용도 64 · 기타용도 나머지 */
-.l1x-mb .it-floor :is(th, td):nth-child(1) { width: 36px !important; } .l1x-mb .it-floor :is(th, td):nth-child(2) { width: 88px !important; } .l1x-mb .it-floor :is(th, td):nth-child(3) { width: 72px !important; } .l1x-mb .it-floor :is(th, td):nth-child(4) { width: 62px !important; } .l1x-mb .it-floor :is(th, td):nth-child(5) { width: auto !important; }
-.l1x-mb .it-kv.cols4 tr:not(:has(> :nth-child(4))) > td { text-align: right; }   /* 이름 · 값 표의 긴 줄(위치) — 값은 오른쪽 끝 그대로, 길면 줄바꿈 */
-.l1x-mb .it-rows .it-tel { font-size: 12px; letter-spacing: -0.3px; } .l1x-mb .it-rows > dt.it-round-dt { flex-wrap: nowrap; } .l1x-mb .it-round-dt > span:first-child { min-width: 28px; }
-.l1x-mb .it-kv th, .l1x-mb .it-kv td { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 8px; padding-right: 8px; } .l1x-mb .it-kv td { text-align: right; border-right: 0; } .l1x-mb .it-rounds { grid-template-columns: minmax(0, 1fr) max-content; } .l1x-mb .it-rounds dd, .l1x-mb .it-rounds dt { font-size: 13px; } .l1x-mb .it-rounds .amt { letter-spacing: -0.3px; padding-left: 6px; }
-.l1x-mb .it-round-dt { gap: 4px; white-space: nowrap; overflow: hidden; } .l1x-mb .it-round-dt .it-chip { padding: 0 5px; font-size: 11.5px; } .l1x-mb .it-round-dt .it-date { font-size: 13px; letter-spacing: -0.2px; flex: 0 0 auto; width: auto; color: var(--text-2); } .l1x-mb .it-round-dt .it-date.now { color: #2563eb; }   /* 날짜는 이름표(1차)와 같은 크기 */   /* 좁은 칸 — 여백을 줄여 금액 끝자리까지 */
+:is(.l1x-mb, .ls-mb) .it-floor { width: 100% !important; table-layout: fixed; } :is(.l1x-mb, .ls-mb) .it-floor th, :is(.l1x-mb, .ls-mb) .it-floor td { padding: 7px 4px !important; font-size: 12px; line-height: 1.4; white-space: normal !important; word-break: keep-all; overflow-wrap: anywhere; overflow: visible !important; text-overflow: clip !important; text-align: center !important; vertical-align: middle; border-right: 1px solid var(--line); }
+:is(.l1x-mb, .ls-mb) .it-floor th:last-child, :is(.l1x-mb, .ls-mb) .it-floor td:last-child { border-right: 0; }
+:is(.l1x-mb, .ls-mb) .it-floor col { width: auto !important; } :is(.l1x-mb, .ls-mb) .it-floor col:nth-child(1) { width: 38px !important; } :is(.l1x-mb, .ls-mb) .it-floor col:nth-child(2) { width: 84px !important; } :is(.l1x-mb, .ls-mb) .it-floor col:nth-child(3) { width: 74px !important; } :is(.l1x-mb, .ls-mb) .it-floor col:nth-child(4) { width: 64px !important; }   /* 칸 폭은 col 이 정한다 — 층 38 · 면적 84 · 구조 74 · 주용도 64 · 기타용도 나머지 */
+:is(.l1x-mb, .ls-mb) .it-floor :is(th, td):nth-child(1) { width: 36px !important; } :is(.l1x-mb, .ls-mb) .it-floor :is(th, td):nth-child(2) { width: 88px !important; } :is(.l1x-mb, .ls-mb) .it-floor :is(th, td):nth-child(3) { width: 72px !important; } :is(.l1x-mb, .ls-mb) .it-floor :is(th, td):nth-child(4) { width: 62px !important; } :is(.l1x-mb, .ls-mb) .it-floor :is(th, td):nth-child(5) { width: auto !important; }
+:is(.l1x-mb, .ls-mb) .it-kv.cols4 tr:not(:has(> :nth-child(4))) > td { text-align: right; }   /* 이름 · 값 표의 긴 줄(위치) — 값은 오른쪽 끝 그대로, 길면 줄바꿈 */
+:is(.l1x-mb, .ls-mb) .it-rows .it-tel { font-size: 12px; letter-spacing: -0.3px; } :is(.l1x-mb, .ls-mb) .it-rows > dt.it-round-dt { flex-wrap: nowrap; } :is(.l1x-mb, .ls-mb) .it-round-dt > span:first-child { min-width: 28px; }
+:is(.l1x-mb, .ls-mb) .it-kv th, :is(.l1x-mb, .ls-mb) .it-kv td { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 8px; padding-right: 8px; } :is(.l1x-mb, .ls-mb) .it-kv td { text-align: right; border-right: 0; } :is(.l1x-mb, .ls-mb) .it-rounds { grid-template-columns: minmax(0, 1fr) max-content; } :is(.l1x-mb, .ls-mb) .it-rounds dd, :is(.l1x-mb, .ls-mb) .it-rounds dt { font-size: 13px; } :is(.l1x-mb, .ls-mb) .it-rounds .amt { letter-spacing: -0.3px; padding-left: 6px; }
+:is(.l1x-mb, .ls-mb) .it-round-dt { gap: 4px; white-space: nowrap; overflow: hidden; } :is(.l1x-mb, .ls-mb) .it-round-dt .it-chip { padding: 0 5px; font-size: 11.5px; } :is(.l1x-mb, .ls-mb) .it-round-dt .it-date { font-size: 13px; letter-spacing: -0.2px; flex: 0 0 auto; width: auto; color: var(--text-2); } :is(.l1x-mb, .ls-mb) .it-round-dt .it-date.now { color: #2563eb; }   /* 날짜는 이름표(1차)와 같은 크기 */   /* 좁은 칸 — 여백을 줄여 금액 끝자리까지 */
 .l1x-m { position: absolute; left: 494px; top: 12px; bottom: 12px; width: 400px; display: flex; flex-direction: column; background: var(--surface); border: 1px solid #e3e8f0; border-radius: 12px; box-shadow: 0 10px 28px rgba(17,24,39,.22); z-index: 3; overflow: hidden; }   /* 손품조사1 상세 판과 같은 테두리 · 그림자 */
 .l1x-mh { position: relative; flex: 0 0 auto; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 10px 40px 10px 12px; border-bottom: 1px solid #eef1f6; white-space: nowrap; }   /* 손품조사1 상세 머리와 같은 값(규칙) */
 .l1x-mh h2 { margin: 0; font-size: 16px; font-weight: 800; color: var(--text); } .l1x-mh b { font-size: 12px; font-weight: 400; color: var(--text); } .l1x-mh .ad { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--text); }   /* 사건번호 · 주소는 검정(사용자) */
 .l1x-x { position: absolute; right: 8px; top: 8px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 0; background: transparent; font-size: 22px; line-height: 1; color: #374151; cursor: pointer; }
-ight: 45vh; }   /* 마지막 상자도 위 끝까지 올라오게 */ .l1x-mb .card-side { margin: 0 0 12px; } .l1x-mb .it-grid { display: block; } .l1x-mb .it-grid > * { margin: 0 0 12px; }
+ight: 45vh; }   /* 마지막 상자도 위 끝까지 올라오게 */ :is(.l1x-mb, .ls-mb) .card-side { margin: 0 0 12px; } :is(.l1x-mb, .ls-mb) .it-grid { display: block; } :is(.l1x-mb, .ls-mb) .it-grid > * { margin: 0 0 12px; }
 .l1x-map { position: absolute; left: 906px; right: 0; top: 0; bottom: 0; } .l1x.l1-closed .l1x-map { left: 494px; }
 .l1-map-host, .l1-map-in { position: absolute; inset: 0; }
 .l1-regw { position: absolute; left: 0; top: 0; } .l1-reg { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); min-width: 78px; border: 1.5px solid #2b6df3; border-radius: 7px; overflow: hidden; background: #fff; text-align: center; white-space: nowrap; box-shadow: 0 2px 6px rgba(15,23,42,.22); cursor: pointer; }   /* 내 물건 묶음 카드 — 지역 이름 · 물건 수 · 유찰률 */
@@ -4975,7 +4975,7 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .lg-card .ad { margin: 0; font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lg-card .cs { margin: 0; font-size: 12px; color: var(--muted); }
 .lg-card dl { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 3px 8px; margin: 4px 0 0; font-size: 13px; } .lg-card dt { color: var(--muted); } .lg-card dd { margin: 0; text-align: right; } .lg-card dd b { color: #2b6df3; font-weight: 800; } .lg-card dd i { font-style: normal; display: inline-block; width: 38px; color: var(--muted); font-size: 12px; }
 .gnb .g-lsmenu { position: absolute; display: inline-flex; height: 34px; padding: 3px; border-radius: 17px; background: rgba(255,255,255,.1); box-sizing: border-box; } .gnb .g-lsmenu a { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 14px; color: #c3cde6; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; } .gnb .g-lsmenu a.on { background: #fff; color: #213366; } .gnb .g-lsmenu a:hover:not(.on) { color: #fff; }
-.ls-side.det { gap: 12px; } .ls-side.det .it-card { margin: 0; box-shadow: none; border: 1px solid var(--line); }
+.ls-side.det { gap: 12px; padding: 12px; } .ls-side.det .it-card { margin: 0 0 12px; box-shadow: none; border: 1px solid var(--line); } .ls-mb { padding: 0 !important; }   /* 카드는 관심물건 가운데 칸 규칙 그대로(:is(.l1x-mb, .ls-mb), 2026-12-14 사용자 '똑같이') */
 .ls-dbar { display: flex; align-items: center; gap: 8px; } .ls-dbar .sp { flex: 1; } .ls-back { height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; }
 .ls-has { height: 28px; padding: 0 10px; border-radius: 6px; background: #e4e7ec; color: #71717a; font-size: 12px; font-weight: 700; line-height: 28px; }
 .ls-dchips { display: flex; gap: 6px; align-items: center; } .ls-fail { padding: 1px 6px; border-radius: 4px; background: #fdecec; color: #e5484d; font-size: 12px; font-weight: 700; } .ls-fail.new { background: #e8f7f0; color: #15a36b; }
@@ -4988,7 +4988,6 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-ph .tabs { position: absolute; left: 10px; bottom: 10px; display: flex; border-radius: 8px; overflow: hidden; background: rgba(24,24,27,.82); } .ls-ph .tabs button { height: 30px; padding: 0 10px; border: 0; background: none; color: #d4d4d8; font-size: 12px; font-weight: 600; cursor: pointer; } .ls-ph .tabs button.on { background: #fff; color: #18181b; }
 .ls-th { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; } .ls-th img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; opacity: .65; cursor: pointer; } .ls-th img.on { opacity: 1; outline: 2px solid #2b6df3; outline-offset: 1px; }
 .ls-hist { margin-top: 8px; } .ls-hist th.r, .ls-hist td.r { text-align: right; } .ls-hist th.c, .ls-hist td.c { text-align: center; }
-.ls-aee { display: grid; gap: 6px; padding: 10px 2px 0; font-size: 13px; line-height: 1.6; } .ls-aee p { margin: 0; } .ls-aee em { display: block; font-style: normal; font-size: 12px; color: var(--muted); }
 .ls-pre { white-space: pre-line; font-size: 12px; }
 .ls-qchip { display: flex; align-items: center; justify-content: space-between; height: 34px; padding: 0 6px 0 12px; border: 1px solid #2b6df3; border-radius: 8px; background: #eef4ff; font-size: 13px; color: #1f3f8a; } .ls-qchip b { font-weight: 800; } .ls-qchip button { width: 26px; height: 26px; border: 0; border-radius: 50%; background: none; font-size: 18px; color: #2b6df3; cursor: pointer; } .ls-qchip button:hover { background: #dbe6ff; }
 .ls-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -8498,6 +8497,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const ciKindShort = (k) => ({ villa: '다세대', apt: '아파트', opi: '오피' }[ciKindOf(k)] || (/근린/.test(k) ? '근생' : /단독/.test(k) ? '단독' : /다가구/.test(k) ? '다가구' : /상가/.test(k) ? '상가' : String(k || '기타').split(',')[0].slice(0, 4)));
   const ciCaseNo = (x) => (x.pn > 1 ? `${x.case}(${x.pn})` : x.case);
   const ciAddr = (x) => [x.sido, x.sigu, x.dong, x.lot, x.bld, x.unit].filter(Boolean).join(' ');
+  const ciRetry = () => { R.ciTry = (R.ciTry || 0) + 1; if (R.ciTry > 5) return; setTimeout(() => { ciLoad(); }, 3000 * R.ciTry); };
   const ciLoad = () => {
     if (R.ci) return;
     if (!CLOUD.on || !CLOUD.T) return;   /* 로그인 확인 전에 읽으면 0건을 받아 그대로 붙잡았다(매물목록을 주소로 바로 열 때, 2026-12-14) — 로그인 뒤 다시 그릴 때 읽는다 */
@@ -8510,10 +8510,11 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         /* 상태 — 진행(공고 난 2주 안) · 예정(그 뒤) · 낙찰 · 유찰(지난 기일 결과, 2026-12-14 사용자 'DB 에 있는 예정 · 낙찰 물건까지') */
         const live = r ? r.rows.map((x) => ({ ...x, st: x.sched ? '예정' : '진행' })) : [];
         const done = (res || []).map((x) => ({ ...x, st: x.result === '매각' ? '낙찰' : '유찰', id: `${x.id}_${x.date}` }));
-        if (r && !r.rows.length) { R.ci = null; if (S.route === 'listings') lsSidePaint(); return; }   /* 0건은 붙잡지 않는다 — 다음에 다시 */
+        if (r && !r.rows.length) { R.ci = null; ciRetry(); if (S.route === 'listings') lsSidePaint(); return; }   /* 0건은 붙잡지 않는다 — 잠시 뒤 다시 */
         R.ci = r ? { st: 'ok', rows: [...live.sort((a, b) => a.date.localeCompare(b.date) || a.case.localeCompare(b.case) || a.pn - b.pn), ...done.sort((a, b) => b.date.localeCompare(a.date))], at: r.at, courts: r.courts } : { st: 'err', rows: [], err: '로그인해야 볼 수 있습니다.' };
+        if (R.ci && R.ci.st === 'ok') R.ciTry = 0;
         if (R.ciPending) { R.ciPending = false; ciPlaceSearch(); }
-      } catch (e) { console.warn('[검색] 법원 물건 읽기 실패', e); R.ci = { st: 'err', rows: [], err: '물건을 불러오지 못했습니다.' }; }
+      } catch (e) { console.warn('[검색] 법원 물건 읽기 실패', e); R.ci = (R.ciTry || 0) < 5 ? null : { st: 'err', rows: [], err: '물건을 불러오지 못했습니다.' }; if (!R.ci) ciRetry(); }   /* 한 번 실패로 지도를 비워 두지 않는다 — 5번까지 다시(2026-12-14 사용자 '지도에 물건이 안 나와') */
       if (S.route === 'register') renderRegister(); else if (S.route === 'listings') { if (LS.mv) { lsDraw(); if (LS.pendingQ) lsSearch(); } else lsSidePaint(); }
     })();
   };
@@ -8708,7 +8709,6 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   }
   /* ===== 왼쪽 판 상세(2026-12-14 사용자 '리스트 말고 왼쪽에 사진 · 정보요약 · 기본정보 · 물건현황 · 건물정보 · 전유부') =====
      대법원 상세 1건(중계 서버, 사진 전부 — 보기만) + 건축물대장 표제부. 물건 화면과 같은 카드 꼴(itCard · itRows) */
-  const LS_AEE = { '00083001': '위치 및 주위환경', '00083003': '교통상황', '00083015': '건물의 구조', '00083006': '이용상태', '00083017': '설비내역', '00083009': '토지의 형상 및 이용상태', '00083005': '인접 도로상태', '00083011': '토지이용계획 및 제한', '00083014': '공부와의 차이', '00083026': '기타참고사항' };
   /* 주소 규칙 — 동은 A동, 층이 호에 들어 있으면 층을 뺀다('2층202호' → '202호', addressName.dropKnownFloor) */
   const lsShow = (t) => { const a = LDT(String(t || '')); try { return CLOUD.T && CLOUD.T.dropKnownFloor ? CLOUD.T.dropKnownFloor(a) : a; } catch (e) { return a; } };
   const lsUnit = (u) => LDT(`1 ${String(u || '')}`).replace(/^1\s*/, '');   /* 동호만 있을 때도 A동 — letterDongText 는 지번 뒤만 바꾼다 */
@@ -8756,25 +8756,63 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       ['동/호', (() => { const u = lsUnit(x.unit); const dm = /([A-Za-z0-9가-힣]+)동/.exec(u); const hm = /(?:\d+층)?\s*([0-9A-Za-z]+)호/.exec(u); return `${dm ? `${esc(dm[1])}동 / ` : ''}${hm ? `${esc(hm[1])}호` : esc(u)}`; })()],
       ['층', fl ? `${fl[1]}층${top ? ` / ${top}층` : ''}` : ''], ['엘베', (() => { const n = Number(String(t.elevator || '').replace(/[^\d]/g, '')); return t.elevator ? (n > 0 ? `있음 ${n}대` : '없음') : ''; })()], ['세대수', v(t.households)],
     ]));
-    const basic = itCard('info', '기본정보', itRows([
-      ['소유자', '<span class="it-na">대법원 비공개</span>'], ['채무자', '<span class="it-na">대법원 비공개</span>'], ['채권자', '<span class="it-na">대법원 비공개</span>'],
-      ['경매 종류', v(b.csNm)], ['감정가', x.appr ? `${won(x.appr)}원` : ''], ['최저가', curMin ? `<b class="num">${won(curMin)}</b>원 <span class="it-na">${rate}%</span>` : ''], ['보증금(10%)', curMin ? `${won(Math.round(curMin / 10))}원` : ''],
-      ['청구금액', b.clmAmt ? `${won(b.clmAmt)}원` : ''], ['경매개시일', dd(b.csCmdcYmd)], ['배당요구종기', dd(((d.dstrt || [])[0] || {}).dstrtDemnLstprdYmd)], ['매각기일', x.date ? `${dd(x.date)} ${esc(String(x.time || '').replace(/^(\d\d)(\d\d)$/, '$1:$2'))} ${esc(x.place || '')}` : ''],
-    ]) + (hist.length ? `<table class="it-table ls-hist"><thead><tr><th>회차</th><th>매각기일</th><th class="r">최저가</th><th class="c">결과</th></tr></thead><tbody>${hist.map((h, k) => `<tr><td>${k + 1}차</td><td class="num">${dd(h.dxdyYmd)}</td><td class="num r">${won(h.tsLwsDspslPrc)}</td><td class="c">${RES[h.auctnDxdyRsltCd] || (iso(h.dxdyYmd) >= TODAY_YMD ? '진행' : '-')}</td></tr>`).join('')}</tbody></table>` : ''));
-    const aee = (d.aee || []).filter((a) => a.text);
-    const status = itCard('status', '물건현황', itRows([
-      ['최선순위', v(info.tprtyRnkHypthcStngDts)], ['인수되는 권리', v(info.ndstrcRghCtt)], ['지상권', v(info.sprfcExstcDts)], ['명세서 비고', v(info.gdsSpcfcRmk)], ['물건비고', v(x.remark || d.remark)],
-    ]) + (aee.length ? `<div class="ls-aee">${aee.map((a) => `<p>${LS_AEE[a.cd] ? `<em>${esc(LS_AEE[a.cd])}</em>` : ''}${esc(String(a.text).replace(/&amp;apos;|&apos;/g, "'").replace(/&amp;/g, '&'))}</p>`).join('')}</div>` : ''));
-    const bldg = itCard('bld', '건물정보', itRows([
-      ['대지면적', v(t.landAreaTotal)], ['건축면적', v(t.buildingAreaTotal)], ['연면적', v(t.totalFloorArea)], ['건폐율', v(t.buildingCoverage)], ['용적률', v(t.floorAreaRatio)],
-      ['주용도', v(t.mainUse)], ['층수', v(t.floors)], ['구조', v(t.structure)], ['승강기', v(t.elevator)], ['주차', v(t.parking)], ['세대수', v(t.households)], ['허가일', v(t.permitDate)], ['사용승인', v(t.approvalDate)],
-    ]));
-    const bl = (d.bld || []).flat(); const whole = bl.find((r) => /동/.test(r.rletDvsDts || '')); const own = bl.find((r) => /전유/.test(r.rletDvsDts || ''));
-    const unit = itCard('apt', '전유부', itRows([
-      ['건물의 번호', esc(lsUnit(x.unit).replace(/(\d+)층\s*(\1\d{2,}호)/, '$2'))], ['구조 · 면적', v(String((own || {}).bldSdtrDtlDts || '').replace(/\s+/g, ' ').trim())],
-      ['대지권 비율', dn ? `${esc(dn.rgltRateDnmnVal)}분의 ${esc(dn.rgltRateNmrtVal)}` : ''], ['1동 건물', whole ? `<span class="ls-pre">${esc(String(whole.bldSdtrDtlDts || '').trim())}</span>` : ''],
-    ]));
-    return head + photo + (D.st === 'loading' ? '<p class="ls-empty">대법원 상세를 불러오는 중입니다…</p>' : sum + basic + status + bldg + unit);
+    /* 기본정보 — 관심물건 물건 화면과 같은 꼴 · 같은 셈(bidRoundsOf · 같은 칩, 2026-12-14 사용자 '관심물건에서 뿌리는 거랑 똑같이') */
+    const fm = (n) => (n > 0 ? Number(n).toLocaleString('ko-KR') : '0');
+    const T0 = CLOUD.T || {};
+    const pa = { metrics: { appraisalValue: x.appr || 0, minimumBidValue: curMin || 0, depositValue: 0 }, eventDate: x.date || '',
+      saleClassification: (/(토지\s*건물\s*일괄매각|일괄매각)/.exec(String(x.remark || '')) || [])[1] || '',
+      auctionHistory: hist.map((h, k) => ({ round: `${k + 1}차`, date: iso(h.dxdyYmd), minPrice: Number(h.tsLwsDspslPrc) || 0, result: RES[h.auctnDxdyRsltCd] || '' })) };
+    const rounds = T0.bidRoundsOf ? T0.bidRoundsOf(pa) : [];
+    const basic = itCard('info', '기본정보', `<dl class="it-rows">
+          ${[['소유자', ''], ['채무자', ''], ['채권자', ''], ['매각구분', (T0.saleKindOf ? T0.saleKindOf(pa) : '').replace('토건일괄매각', '토지건물 일괄매각')]].map(([k, v2]) => `<dt>${k}</dt><dd>${esc(v2 || '-')}</dd>`).join('')}
+        </dl>
+        <dl class="it-rows it-rounds">
+          <dt>감정가</dt><dd class="amt">${fm(T0.bidBaseValueOf ? T0.bidBaseValueOf(pa) : x.appr)}원</dd>
+          ${rounds.map((r) => `<dt class="it-round-dt"><span>${esc(r.label)}</span>${r.rate ? `<span class="it-chip pct">${esc(r.rate)}</span>` : ''}${r.status ? `<span class="it-chip ${T0.roundToneOf(r.status)}">${esc(r.status)}</span>` : ''}${r.date ? `<span class="it-date ${T0.roundToneOf(r.status) === 'st-now' ? 'now' : ''}">${esc(r.date)}</span>` : ''}</dt><dd class="amt ${r.current ? 'now' : ''}">${fm(r.price)}원</dd>`).join('')}
+          <dt>보증금 (10%)</dt><dd class="amt deposit">${fm(T0.depositAmountOf ? T0.depositAmountOf(pa) : Math.round(curMin / 10))}원</dd>
+        </dl>`);
+    /* 물건현황 · 건축물정보 — 관심물건 물건 화면과 같은 구조(statusCardHtml · buildingCardHtml 꼴, 2026-12-14 사용자) */
+    const full = lsShow(ciAddr(x)); const vv = (s2) => esc(s2 || '-');
+    const pub = LS.pub && LS.pub.id === x.id ? LS.pub : null;
+    if (!pub && CLOUD.T && CLOUD.T.lookupAddress) {
+      LS.pub = { id: x.id, busy: true };
+      CLOUD.T.lookupAddress(ciAddr(x), { withPrice: true }).catch(() => null).then((hit) => {
+        LS.pub = { id: x.id, price: (hit && hit.price && hit.price.price) || 0, year: (hit && hit.price && hit.price.year) || '' };
+        if (LS.det && LS.det.id === x.id) lsSidePaint();
+      });
+    }
+    const pubPart = !pub || pub.busy ? '<span class="it-na">공동주택가격 조회 중…</span>'
+      : pub.price ? `공동주택가격 ${Number(pub.price).toLocaleString('ko-KR')}원 <span class="it-na">(${pub.year ? `${esc(pub.year)}-01-01 기준 · ` : ''}검증)</span>`
+        : `<span class="it-na">${new Date().getFullYear()}-01-01 기준 공동주택가격 없음</span>`;
+    const status = itCard('status', '물건현황', `<table class="it-kv cols2"><tbody><tr><th rowspan="2">공시가격</th><td>${esc(full)}</td></tr><tr><td>${pubPart}</td></tr></tbody></table>`);
+    const bl = (d.bld || []).flat(); const own = bl.find((r) => /전유/.test(r.rletDvsDts || ''));
+    const st = (/(\S+구조)/.exec(String((own || {}).bldSdtrDtlDts || '')) || [])[1] || '';
+    const structure = st || t.structure || '';
+    const exAll = area ? `${Number(area).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡ (${(area / 3.305785).toFixed(2)}평)` : '';
+    let bout = '';
+    if (t.landAreaTotal || t.buildingAreaTotal || t.totalFloorArea) {
+      bout += '<div class="it-subtab">표제부</div>' + kvTable([
+        `<tr><th>위치</th><td colspan="3">${vv(full)}</td></tr>`,
+        `<tr><th>가구</th><td>${vv(t.households)}</td><th>전용</th><td>${vv(exAll)}</td></tr>`,
+        `<tr><th>대지</th><td>${vv(t.landAreaTotal)}</td><th>건폐율</th><td>${vv(t.buildingCoverage)}</td></tr>`,
+        `<tr><th>건축</th><td>${vv(t.buildingAreaTotal)}</td><th>용적률</th><td>${vv(t.floorAreaRatio)}</td></tr>`,
+        `<tr><th>연면적</th><td>${vv(t.totalFloorArea)}</td><th>주용도</th><td>${vv(t.mainUse || x.kind)}</td></tr>`,
+        `<tr><th>허가일</th><td>${vv(t.permitDate)}</td><th>착공일</th><td>${vv(t.startDate)}</td></tr>`,
+        `<tr><th>층수</th><td>${vv(t.floors)}</td><th>승강기</th><td>${vv(t.elevator)}</td></tr>`,
+        `<tr><th>사용승인</th><td>${vv(t.approvalDate)}</td><th>주차</th><td>${vv(t.parking)}</td></tr>`,
+        `<tr><th>구조</th><td colspan="3">${vv(structure)}</td></tr>`,
+      ], 4, 'it-nowrap');
+    }
+    bout += '<div class="it-subtab">전유부</div>' + kvTable([
+      `<tr><th>소재지</th><td colspan="3">${vv(full)}</td></tr>`,
+      ...(t.households ? [`<tr><th>총 가구/세대/호</th><td>${vv(t.households)}</td><th>주용도</th><td>${vv(t.mainUse || x.kind)}</td></tr>`] : []),
+      `<tr><th>전용면적</th><td>${vv(exAll)}</td><th>공용면적</th><td>-</td></tr>`,
+      `<tr><th>층</th><td>${vv(fl ? `${fl[1]}층` : '')}</td><th>층수(지하/지상)</th><td>${vv(t.floors)}</td></tr>`,
+      `<tr><th>사용승인일자</th><td>${vv(t.approvalDate)}</td><th>승강기(비상/승용)</th><td>${vv(t.elevator)}</td></tr>`,
+      `<tr><th>구조</th><td>${vv(structure)}</td><th>총 주차수</th><td>${vv(t.parking)}</td></tr>`,
+    ], 4, 'it-unit');
+    const bldg = itCard('bld', '건축물정보', bout);
+    return head + photo + (D.st === 'loading' ? '<p class="ls-empty">대법원 상세를 불러오는 중입니다…</p>' : `<div class="ls-mb">${sum + basic + status + bldg}</div>`);
   }
   /* 목록으로 보기 — 카드 격자(매각기일 순). 누르면 지도로 보기로 가서 그 물건 상세 */
   LS.gn = 60;
