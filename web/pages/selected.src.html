@@ -8467,7 +8467,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       <div class="rgx-tw"><table class="it-table rgx-t ci-t"><thead><tr><th scope="col">사건번호</th><th scope="col">매각기일</th><th scope="col">소재지</th><th scope="col" class="r">전용면적</th><th scope="col" class="r">감정가 · 최저가</th><th scope="col" class="c">유찰</th><th scope="col" class="c">추가</th></tr></thead><tbody id="ciBody">${ciBody()}</tbody></table></div>
       </div>`;
   };
-  /* 추가 — 목록 값 + 대법원 상세 1건(중계 서버가 읽어 하루 보관: 경매 종류 · 기일내역 · 대지권 · 건물 표시 · 감정평가 요약 · 명세서 요약) + 사진 2장(전경도 · 개황도, 2026-12-14 사용자).
+  /* 추가 — 목록 값 + 대법원 상세 1건(중계 서버가 읽어 하루 보관: 경매 종류 · 기일내역 · 대지권 · 건물 표시 · 감정평가 요약 · 명세서 요약) + 사진 3장(건물 전체 · 현관문 · 개황도, 2026-12-14 사용자).
      상세를 못 읽어도 목록 값으로는 등록한다. 소유자 · 채무자 · 채권자는 대법원이 이름을 가려 넣지 않는다 */
   const ciAdd = async (id) => {
     if (needLogin('검색 등록')) return;
@@ -8489,7 +8489,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       let nPh = 0;
       if (saved && det && T.courtPhotosOf && T.saveSitePhoto && CLOUD.prefsUid) {
         const a = (CLOUD.store.auctions || []).find((q) => q.id === saved.id) || saved;
-        /* 전경도 → 본건사진, 개황도 → 평면도 칸. 이미 사진이 있는 물건은 건드리지 않는다 */
+        /* 건물 전체 · 현관문 → 본건사진, 개황도 → 평면도 칸. 이미 사진이 있는 물건은 건드리지 않는다 */
         if (!(a.exteriorUrls || []).length && !(a.floorPlanUrls || []).length && !a.floorPlanUrl) {
           for (const { plan, blob } of T.courtPhotosOf(det)) {
             try { const r = await T.saveSitePhoto(a.id, CLOUD.prefsUid, blob); if (plan) a.floorPlanUrls = [...(a.floorPlanUrls || []), r.photoId]; else a.exteriorUrls = [...(a.exteriorUrls || []), r.photoId]; nPh += 1; } catch (e) { console.warn('[검색] 사진 저장 실패', e); }
