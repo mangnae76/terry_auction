@@ -57,7 +57,7 @@ import type { TipRow } from '../services/tipRows';
 import DateWheelPicker from '../components/DateWheelPicker.vue';
 import { useAuctionStore } from '../stores/auctionStore';
 import {
-  bidBaseValueOf, bidRoundsOf, currentRoundLabelOf, depositAmountOf, headMetaLineOf,
+  bidBaseValueOf, bidRoundsOf, depositAmountOf, headMetaLineOf,
   roundToneOf, saleKindOf, summaryApprovalAgeOf, summaryAreaText, summaryFloorPairOf, summarySeedOf, trunc2,
   currentMinBidOf, exclusiveAreaText, roundLabel,
 } from '../services/detailSummary';
@@ -7387,8 +7387,6 @@ const pastRounds = computed(() => {
     .map((r) => ({ round: roundLabel(r.label.replace(/\s*최저가$/, '')), date: r.date, status: r.status, price: r.price }));
 });
 
-// 차수 배지 — '신건'(비율로 추정한 값) 대신 기일내역상 진행 중인 회차를 쓴다
-const currentRoundLabel = computed(() => currentRoundLabelOf(auction.value));
 
 // PDF는 승계인(HUG)과 원 임차인을 각각 한 줄씩 적는다 — 실제 점유자 이름으로 합쳐 한 명으로 보여준다.
 /** 이름 자리에 끼어든 낱말 — 예전에 읽어 둔 자료에는 '미배당' 같은 말이 이름으로 저장돼 있다.
@@ -7984,7 +7982,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
             <div class="adp-base-row"><dt>소유자</dt><dd>{{ auction?.ownerName || '-' }}</dd></div>
             <div class="adp-base-row"><dt>채무자</dt><dd>{{ auction?.debtorName || '-' }}</dd></div>
             <div class="adp-base-row"><dt>채권자</dt><dd>{{ auction?.creditorName || '-' }}</dd></div>
-            <div class="adp-base-row"><dt>차수</dt><dd><span class="adp-base-round">{{ currentRoundLabel }}</span></dd></div>
+            <!-- 차수 줄은 뺐다 — 아래 회차별 최저가에 있다(웹과 같게, 2026-12-14 사용자) -->
           </dl>
 
           <dl class="adp-base-rows">
