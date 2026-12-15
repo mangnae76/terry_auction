@@ -20,7 +20,7 @@ on:
 
 concurrency:
   group: court-items
-  cancel-in-progress: false
+  cancel-in-progress: true   # 푸시로 멈추기(2026-12-15 사용자 '멈춰') — 새 실행이 도는 실행을 끊는다
 
 jobs:
   load:
@@ -38,7 +38,9 @@ jobs:
           cache-dependency-path: jobs/court-items/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
-      - run: node run.mjs
+      - run: |
+          if [ "${{ github.event_name }}" = "push" ] && [ "$(tr -d '[:space:]' < once-courts.txt)" = "STOP" ]; then echo "멈춤 — once-courts.txt STOP"; exit 0; fi
+          node run.mjs
         env:
           SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
