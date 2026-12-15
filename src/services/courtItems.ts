@@ -20,7 +20,7 @@ export type CourtItem = {
 
 /** 수도권 법원 전체 — 법원마다 받은 시각(at)도 같이. 아직 한 번도 안 받았으면 rows 빈 배열 */
 /** 문서를 하나씩(동시에 6개) — 전국 60곳을 한 번에 읽으면 Supabase 시간 제한(statement timeout)에 걸려 지도가 비었다(2026-12-15) */
-const loadDocsById = async <T,>(collection: string, ids: string[]): Promise<Array<{ id: string; payload: T | null }>> => {
+const loadDocsById = async <T,>(collection: string, ids: string[], onDoc?: (d: { id: string; payload: T | null }) => void): Promise<Array<{ id: string; payload: T | null }>> => {
   const sb = await getSupabase(); if (!sb) return [];
   const out: Array<{ id: string; payload: T | null }> = []; let i = 0; let err: unknown = null;
   const work = async () => {
@@ -28,7 +28,7 @@ const loadDocsById = async <T,>(collection: string, ids: string[]): Promise<Arra
       const id = ids[i]; i += 1;
       for (let t = 0; t < 2; t += 1) {   // 한 번 실패하면 한 번 더
         const { data, error } = await sb.from('cache_docs').select('payload').eq('collection', collection).eq('id', id).maybeSingle();
-        if (!error) { out.push({ id, payload: ((data as { payload?: T } | null)?.payload ?? null) }); break; }
+        if (!error) { const d = { id, payload: ((data as { payload?: T } | null)?.payload ?? null) }; out.push(d); try { onDoc?.(d); } catch { /* 그리기 실패는 읽기와 따로 */ } break; }
         if (t === 1) err = error;
       }
     }
@@ -44,9 +44,13 @@ const listIds = async (collection: string): Promise<string[]> => {
   return ((data ?? []) as Array<{ id: string }>).map((d) => d.id).filter((id) => id !== '_state');
 };
 
-export const loadCourtItems = async (): Promise<{ rows: CourtItem[]; at: string; courts: number } | null> => {
+/** 수도권 법원 먼저 — 지도가 처음 보여 주는 곳부터 받아 그린다(2026-12-15 전국 3.6만 건을 다 받기까지 지도가 늦게 떴다) */
+const CAPITAL_FIRST = /^(서울|인천|의정부|고양|남양주|수원|성남|여주|평택|안산|안양|부천)/;
+export const loadCourtItems = async (onPart?: (rows: CourtItem[], courts: number) => void): Promise<{ rows: CourtItem[]; at: string; courts: number } | null> => {
   const sb = await getSupabase(); if (!sb) return null;
-  const docs = await loadDocsById<{ at?: string; rows?: CourtItem[] }>('courtItems', await listIds('courtItems'));
+  const ids = (await listIds('courtItems')).sort((a, b) => Number(!CAPITAL_FIRST.test(a)) - Number(!CAPITAL_FIRST.test(b)));
+  const part: CourtItem[] = []; let n = 0;
+  const docs = await loadDocsById<{ at?: string; rows?: CourtItem[] }>('courtItems', ids, onPart ? (d) => { n += 1; if (Array.isArray(d.payload?.rows)) part.push(...d.payload!.rows!); onPart(part, n); } : undefined);
   const rows = docs.flatMap((d) => (Array.isArray(d.payload?.rows) ? d.payload!.rows! : []));
   const at = docs.map((d) => String(d.payload?.at || '')).sort().pop() || '';
   return { rows, at, courts: docs.length };

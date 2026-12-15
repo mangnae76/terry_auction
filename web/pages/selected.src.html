@@ -8605,7 +8605,13 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       try {
         const T = CLOUD.T || (await loadParser());
         if (!T || !T.loadCourtItems) throw new Error('읽기 도구 없음');
-        const [r, res] = await Promise.all([T.loadCourtItems(), T.loadCourtResults ? T.loadCourtResults().catch(() => []) : Promise.resolve([])]);
+        /* 받는 대로 그리기 — 수도권 법원부터 받아 지도에 먼저(1.2초마다 한 번, 2026-12-15 사용자 '지도가 늦게 그려져') */
+        let partAt = 0;
+        const onPart = (rows, n) => {
+          if (S.route !== 'listings' || !LS.mv || Date.now() - partAt < 1200 || (R.ci && R.ci.st === 'ok' && !R.ci.partial)) return;
+          partAt = Date.now(); R.ci = { st: 'ok', partial: true, rows: rows.map((x) => ({ ...x, st: x.sched ? '예정' : '진행' })), at: '', courts: n }; lsDraw();
+        };
+        const [r, res] = await Promise.all([T.loadCourtItems(onPart), T.loadCourtResults ? T.loadCourtResults().catch(() => []) : Promise.resolve([])]);
         /* 상태 — 진행(공고 난 2주 안) · 예정(그 뒤) · 낙찰 · 유찰(지난 기일 결과, 2026-12-14 사용자 'DB 에 있는 예정 · 낙찰 물건까지') */
         const live = r ? r.rows.map((x) => ({ ...x, st: x.sched ? '예정' : '진행' })) : [];
         const done = (res || []).map((x) => ({ ...x, st: x.result === '매각' ? '낙찰' : '유찰', id: `${x.id}_${x.date}` }));
@@ -9018,10 +9024,18 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   /* 시도 이름 — 법원 시도 칸이 '서울' · '서울특별시' · 가끔 시군구('김포시')로 들어온다. 열일곱 시도로 맞추고, 못 맞추면 도로명 주소 첫 낱말로 */
   const LS_SIDO17 = [['서울', '서울시'], ['부산', '부산시'], ['대구', '대구시'], ['인천', '인천시'], ['광주', '광주시'], ['대전', '대전시'], ['울산', '울산시'], ['세종', '세종시'], ['경기', '경기도'], ['강원', '강원도'], ['충북', '충북'], ['충청북', '충북'], ['충남', '충남'], ['충청남', '충남'], ['전북', '전북'], ['전라북', '전북'], ['전남', '전남'], ['전라남', '전남'], ['경북', '경북'], ['경상북', '경북'], ['경남', '경남'], ['경상남', '경남'], ['제주', '제주도']];
   const LS_GG = new Set(['수원시', '성남시', '고양시', '용인시', '부천시', '안산시', '안양시', '남양주시', '화성시', '평택시', '의정부시', '시흥시', '파주시', '김포시', '광명시', '광주시', '군포시', '하남시', '오산시', '이천시', '안성시', '의왕시', '양주시', '구리시', '포천시', '여주시', '동두천시', '과천시', '양평군', '가평군', '연천군']);
+  const LS_CITY = (() => { const m = {}; [['충남', '천안시 아산시 보령시 서산시 당진시 논산시 공주시 계룡시'], ['충북', '청주시 충주시 제천시'], ['경북', '포항시 경주시 김천시 안동시 구미시 영주시 영천시 상주시 문경시 경산시'],
+    ['경남', '창원시 진주시 통영시 사천시 김해시 밀양시 거제시 양산시'], ['강원도', '춘천시 원주시 강릉시 동해시 태백시 속초시 삼척시'], ['전북', '전주시 군산시 익산시 정읍시 남원시 김제시'], ['전남', '목포시 여수시 순천시 나주시 광양시'], ['제주도', '제주시 서귀포시']]
+    .forEach(([sd, cs]) => cs.split(' ').forEach((c) => { m[c] = sd; })); return m; })();
+  const LS_COURT_SIDO = [[/^서울/, '서울시'], [/^(의정부|고양|남양주|수원|성남|여주|평택|안산|안양|부천)/, '경기도'], [/^인천/, '인천시'], [/^(춘천|강릉|원주|속초|영월)/, '강원도'], [/^(청주|충주|제천|영동)/, '충북'],
+    [/^대전/, '대전시'], [/^(홍성|논산|천안|공주|서산)/, '충남'], [/^대구/, '대구시'], [/^(안동|경주|김천|상주|의성|영덕|포항)/, '경북'], [/^부산/, '부산시'], [/^울산/, '울산시'],
+    [/^(창원|마산|진주|통영|밀양|거창)/, '경남'], [/^광주/, '광주시'], [/^(목포|장흥|순천|해남)/, '전남'], [/^(전주|군산|정읍|남원)/, '전북'], [/^제주/, '제주도']];
   const lsSidoName = (x) => { const sd = String(x.sido || '').trim();
     if (/(특별시|광역시|특별자치시|특별자치도|도)$/.test(sd) || /^(서울|부산|대구|인천|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)$/.test(sd)) { const h = (LS_SIDO17.find(([p]) => sd.startsWith(p)) || [])[1]; if (h) return h; }
     if (LS_GG.has(sd)) return '경기도';   /* 시도 칸에 경기 시군이 들어온 줄 — '광주시'는 경기 광주(광주광역시는 '광주광역시'로 온다) */
-    return sd || '기타'; };
+    if (LS_CITY[sd]) return LS_CITY[sd];   /* 시도 칸에 지방 시 이름이 들어온 줄(천안시 · 구미시 …) — 그 시도로(2026-12-15 전국 줌아웃에 '경매 1' 박스가 따로 떴다) */
+    const ct = String(x.court || ''); const hc = LS_COURT_SIDO.find(([re]) => re.test(ct));   /* 시도가 빈 줄 — 법원 자리로 */
+    return (hc && hc[1]) || sd || '기타'; };
   /* 지도 위 위치 표시 '📍 서울시 › 노원구 › 상계동 ⌄'(2026-12-14 사용자) — 지도 가운데의 법정동. 가운데가 조금 움직였을 때만 다시 묻는다 */
   const LS_SIDO = (s) => String(s || '').replace(/특별자치시$|특별자치도$|특별시$|광역시$/, '시').replace(/^(서울|부산|대구|인천|광주|대전|울산|세종)시$/, '$1시');
   async function lsLocUpdate() {
@@ -9038,7 +9052,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     el.hidden = false;
     const PIN = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#c2410c" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
     const dongs = (() => { const m = new Map(); lsRows().filter((x) => x.sigu === r.sigu).forEach((x) => { const dn = lsDong(x); const g = m.get(dn) || { n: 0, la: 0, ln: 0 }; g.n += 1; g.la += x.lat; g.ln += x.lng; m.set(dn, g); }); return [...m.entries()].sort((a, b) => b[1].n - a[1].n); })();
-    el.innerHTML = (LS.q ? `<div class="ls-qchip ls-qmap"><span>'${esc(LS.q)}' 검색 <b class="num">${lsRows().length.toLocaleString('ko-KR')}</b>건</span><button type="button" data-act="ls-qclear" aria-label="검색 풀기">×</button></div>` : '') + `<button type="button" class="ls-loc-b" data-act="ls-loc" aria-expanded="${LS.locOpen}">${PIN}<span>${esc(LS_SIDO(r.sido))}</span><i>›</i><span>${esc(r.sigu)}</span>${r.dong ? `<i>›</i><span>${esc(r.dong)}</span>` : ''}<svg class="cv" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`
+    el.innerHTML = (LS.q ? `<div class="ls-qchip ls-qmap"><span>'${esc(LS.q)}' 검색 <b class="num">${lsRows().length.toLocaleString('ko-KR')}</b>건</span><button type="button" data-act="ls-qclear" aria-label="검색 풀기">×</button></div>` : '') + `<button type="button" class="ls-loc-b" data-act="ls-loc" aria-expanded="${LS.locOpen}">${PIN}<span>${esc(LS_SIDO(r.sido))}</span>${r.sigu ? `<i>›</i><span>${esc(r.sigu)}</span>` : ''}${r.dong ? `<i>›</i><span>${esc(r.dong)}</span>` : ''}<svg class="cv" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`
       + (LS.locOpen ? `<div class="ls-loc-pop" role="listbox" aria-label="${esc(r.sigu)} 동">${dongs.length ? dongs.map(([d, g]) => `<button type="button" class="${d === r.dong ? 'on' : ''}" data-act="ls-dong" data-v="${esc(d)}"><span>${esc(d)}</span><i class="num">경매 ${g.n.toLocaleString('ko-KR')}</i></button>`).join('') : '<p>이 구에 받은 물건이 없습니다.</p>'}</div>` : '');
   }
   function lsGoDong(d) {
