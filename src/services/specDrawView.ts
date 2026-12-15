@@ -46,7 +46,7 @@ export const specDrawText = (draw: SpecDraw): string => draw.pages.map((p) => {
 /** 새 창으로 여는 한 장(HTML) — 쪽마다 A4, 인쇄하면 쪽 나눔 */
 export const specDrawDocHtml = (draw: SpecDraw, title: string): string => `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
 <link rel="stylesheet" href="${SPEC_FONT_CSS}"><style>body{margin:0;background:#e9ecf1;font-family:'Noto Sans KR',sans-serif}.bar{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;padding:10px 16px;background:#213366;color:#fff;font-size:14px}.bar small{opacity:.75;font-size:12px}.wrap{display:grid;gap:14px;justify-items:center;padding:16px}.spec-pg{display:block;width:min(100%,595pt);height:auto;aspect-ratio:595/841;box-shadow:0 2px 10px rgba(0,0,0,.18)}@media print{body{background:#fff}.bar{display:none}.wrap{padding:0;gap:0}.spec-pg{width:100%;box-shadow:none;break-after:page}}</style></head>
-<body><div class="bar"><b>${esc(title)}</b><small>법원 명세서 PDF 글자 그대로 다시 그린 것</small></div><div class="wrap">${specDrawHtml(draw)}</div></body></html>`;
+<body><div class="bar"><b>${esc(title)}</b><small>법원 서류 글자 그대로 다시 그린 것</small></div><div class="wrap">${specDrawHtml(draw)}</div></body></html>`;
 
 /* ---------- 저장 — Supabase mai_docs 'saleData/dayList/specdraw/{key}' (한 건 약 10KB) ---------- */
 export const SPEC_DRAW_PRE = 'saleData/dayList/specdraw/';
