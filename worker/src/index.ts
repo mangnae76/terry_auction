@@ -336,7 +336,7 @@ export default {
     if (url.pathname === '/api-court-brief') return handleCourtBrief(request, env, cors);   // 목록 카드 대지 · 특수 내용(2026-12-15)
     if (url.pathname === '/api-court-thumb') return handleCourtThumb(request, env, cors);   // 목록 카드 사진 한 장 — 물건마다 대법원에 한 번만(2026-12-15)
     if (url.pathname === '/api-court-pic') return handleCourtPic(request, env, cors);   // 상세 사진 한 장(2026-12-15)
-    if (url.pathname === '/api-court-detail') return handleCourtDetail(request, env, cors);   // 대법원 물건상세 1건(물건등록 › 검색 '추가', 2026-12-14)
+    if (url.pathname === '/api-court-detail') return handleCourtDetail(request, env, cors, ctx);   // 대법원 물건상세 1건(물건등록 › 검색 '추가', 2026-12-14)
     if (url.pathname === '/api-sb-selftest') return handleSbSelftest(url, env, cors);   // Supabase 저장 시험(KV 보관본으로)
 
     const route = ROUTES.find((r) => url.pathname === r.prefix || url.pathname.startsWith(`${r.prefix}/`));

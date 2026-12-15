@@ -7,6 +7,11 @@ run-name: 매물 카드 사진 — 아침 7시(중계 서버가 시작)
 on:
   # 정시 시작은 중계 서버(worker/src/github.ts CRON_JOBS)가 한국 07:00 에 workflow_dispatch 로(GitHub 예약은 늦다, 2026-12-15)
   workflow_dispatch:
+    inputs:
+      sweep_only:
+        description: '끝난 물건 지우기만 세어 보기(지우지 않음, 미리 받기 안 함)'
+        required: false
+        default: ''
 
 concurrency:
   group: court-thumbs
@@ -28,3 +33,4 @@ jobs:
         env:
           SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SWEEP_DRY: ${{ inputs.sweep_only }}
