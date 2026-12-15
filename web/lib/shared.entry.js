@@ -116,7 +116,8 @@ try { (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => preloadK
 /* 지도 공통 — 고른 건물(필지) 테두리 · 읍면동 점선 경계(손품조사 지도들과 같게, 2026-11-11) */
 export { parcelShapeOf, dongShapeOf } from '../../src/services/zoning';
 export { distM, simCond, simDefText, SIM_STEPS } from '../../src/services/priceAnalysis';
-export { getBuildingFacts, getBuildingTitle, bundleFacts } from '../../src/services/buildingFacts';   // getBuildingTitle — 물건정보 표제부 빈 칸을 건축물대장으로 보여 주기(저장 안 함, 2026-12-10)
+export { getBuildingFacts, getBuildingTitle, bundleFacts } from '../../src/services/buildingFacts';
+export { loadItemViews, bumpItemView } from '../../src/services/itemViews';   // 매물 지도 카드 — 우리 웹 · 앱 조회수(2026-12-15)   // getBuildingTitle — 물건정보 표제부 빈 칸을 건축물대장으로 보여 주기(저장 안 함, 2026-12-10)
 /* 경매사례 지도 오른쪽 도구 막대 — 손품조사 시세분석과 같은 KakaoMapTools(로드뷰 · 지적도 · 재기 · 주변 생활시설 …)를 웹 칸에 띄운다 */
 import { reactive as vueReactive } from 'vue';
 import KakaoMapTools from '../../src/components/KakaoMapTools.vue';

@@ -5032,7 +5032,7 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .lsc-r1, .lsc-r2 { display: flex; align-items: center; gap: 5px; white-space: nowrap; } .lsc-r2 { margin-top: 5px; }
 .lsc-ac, .lsc-kc { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 20px; border-radius: 4px; color: #fff; font-size: 12px; } .lsc-ac { background: #2b6df3; font-weight: 700; } .lsc-kc { background: #3f3f46; font-weight: 600; }
 .lsc-r1 > b { font-size: 13px; } .lsc-ct { font-size: 12px; color: var(--muted); } .lsc-r1 .sp { flex: 1; }
-.lsc-vw { display: inline-flex; align-items: center; color: #a1a1aa; } .lsc-vw.me { color: #2b6df3; } .lsc-vw svg { width: 14px; height: 14px; display: block; }
+.lsc-vw { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: #71717a; } .lsc-vw svg { width: 14px; height: 14px; display: block; color: #a1a1aa; } .lsc-vw.me svg { color: #2b6df3; } .lsc-vw .up { color: #2b6df3; }
 .lsc-ad { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 700; } .lsc-ad i { font-style: normal; color: #2b6df3; }
 .lsc-pp { display: grid; grid-template-columns: auto 1fr auto; column-gap: 6px; row-gap: 3px; align-items: center; margin-top: 6px; font-size: 12px; white-space: nowrap; }
 .lsc-pp .lb, .lsc-bi .lb { color: #71717a; } .lsc-pp .am { text-align: right; } .lsc-pp b { font-size: 13px; font-weight: 700; } .lsc-pp .mn { color: #2b6df3; } .lsc-pp .pc { margin-right: 4px; color: #71717a; } .lsc-pp .fl { justify-self: start; color: #52525b; }
@@ -9148,6 +9148,9 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const lsUnit = (u) => LDT(`1 ${String(u || '')}`).replace(/^1\s*/, '');   /* 동호만 있을 때도 A동 — letterDongText 는 지번 뒤만 바꾼다 */
   const LS_PH = [['whole', '전경'], ['appr', '감정평가'], ['plan', '도면'], ['map', '지적 · 위치']];
   async function lsOpenDetail(x) {
+    { const prev = LS_SEEN.get()[x.id]; const T0 = CLOUD.T; const ops = !!(T0 && T0.isAdminEmail && CLOUD.auth && T0.isAdminEmail(CLOUD.auth.email));
+      const counted = prev && prev.t && new Date(prev.t).toDateString() === new Date().toDateString();
+      if (!ops && !counted && T0 && T0.bumpItemView) T0.bumpItemView(x.id).then((st) => { if (st) LS_VW.set(x.id, st); }).catch(() => {}); }   /* 우리 조회수 — 같은 사람 하루 한 번, 운영진 빼고(2026-12-15) */
     LS_SEEN.put(x.id, {});   /* 내가 본 때 — 카드 눈 아이콘 파랑 · 말풍선 시각 */
     if (LS.det && LS.det.id === x.id && LS.det.st !== 'err') { lsSidePaint(); return; }
     LS.det = { id: x.id, x, st: 'loading' }; LS.phTab = 'whole'; LS.phI = 0; lsSidePaint(); if (LS.mv) setTimeout(() => LS.mv && LS.mv.relayout(), 0);
@@ -9284,6 +9287,14 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     xs.forEach((x) => { if (LS_BF.has(x.id) || !/^\d{10}$/.test(String(x.bj || '')) || !x.lot) return; LS_BF.set(x.id, 'busy');
       T.bundleFacts(x.bj, String(x.lot).replace(/^산\s*/, '산')).catch(() => undefined).then((f) => { LS_BF.set(x.id, f || null); clearTimeout(lsBfT); lsBfT = setTimeout(() => { if (S.route === 'listings' && !LS.det && LS.unit === 'item') lsSidePaint(); }, 150); }); });
   }
+  const LS_VW = new Map(); let lsVwT = 0;   /* 우리 조회수 — id → { tot, today, avg14 } | 'busy' */
+  function lsVwNeed(xs) {
+    const T = CLOUD.T; if (!T || !T.loadItemViews) return;
+    const ids = xs.map((x) => x.id).filter((id) => !LS_VW.has(id)); if (!ids.length) return;
+    ids.forEach((id) => LS_VW.set(id, 'busy'));
+    T.loadItemViews(ids).then((m) => { ids.forEach((id) => LS_VW.set(id, m.get(id) || { tot: 0, today: 0, avg14: 0 })); clearTimeout(lsVwT); lsVwT = setTimeout(() => { if (S.route === 'listings' && !LS.det && LS.unit === 'item') lsSidePaint(); }, 120); })
+      .catch(() => ids.forEach((id) => LS_VW.delete(id)));
+  }
   const lsWhen = (t) => { const d = new Date(t); const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return `${dotDate(ymd).slice(2)}${dowText(ymd)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   /* 특수 내용 — 법원 물건비고 글의 낱말만(⚠ 주의 · ⓘ 알림). 허그 등 대항력 포기 확약이 있으면 임차권등기는 주의로 띄우지 않는다 */
   const LS_ORG = [[/주택도시보증공사|HUG/, '허그'], [/한국토지주택공사|\bLH\b/, 'LH'], [/한국주택금융공사/, '주금공'], [/서울보증보험/, '서울보증']];
@@ -9337,7 +9348,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const sb = (k, t) => `<button type="button" class="${so === k ? 'on' : ''}" data-act="ls-sort" data-v="${k}">${t}</button>`;
     const today = TODAY_YMD;
     const line = LS.cmode === 'line';
-    const shown = view.slice(0, LS.n); lsBfNeed(shown);
+    const shown = view.slice(0, LS.n); lsBfNeed(shown); if (!line) lsVwNeed(shown);
     const card = (x) => {
       const dd = x.date ? Math.round((new Date(`${x.date}T00:00:00`) - new Date(`${today}T00:00:00`)) / 864e5) : null;
       const dTxt = dd == null || dd < 0 ? '' : dd === 0 ? 'D-DAY' : `D-${dd}`;
@@ -9362,7 +9373,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
           ${has ? `<span class="lsc-add on" data-tip="관심물건에 있음" role="img" aria-label="관심물건에 있음">${LS_SVG.star}</span>` : `<button type="button" class="lsc-add" data-act="ci-add" data-v="${esc(x.id)}" data-tip="관심물건 추가" aria-label="관심물건 추가"${busy ? ' disabled' : ''}>${LS_SVG.plus}</button>`}
           <span class="lsc-dt num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : '기일 미정'}${dTxt ? ` <b>${dTxt}</b>` : ''}</span></div>
         <div class="lsc-bd">
-          <div class="lsc-r1 num"><span class="lsc-ac">경매</span><b>${esc(cn)}</b><span class="lsc-ct">${esc(x.court || '')}</span><span class="sp"></span><span class="lsc-vw${sn ? ' me' : ''}" data-tip="${sn ? `내가 본 때 ${lsWhen(sn.t)}` : '아직 안 봄'}">${LS_SVG.eye}</span></div>
+          <div class="lsc-r1 num"><span class="lsc-ac">경매</span><b>${esc(cn)}</b><span class="lsc-ct">${esc(x.court || '')}</span><span class="sp"></span>${(() => { const v = LS_VW.get(x.id); const st2 = v && v !== 'busy' ? v : null; const me = sn ? `내가 본 때 ${lsWhen(sn.t)}` : '나는 아직 안 봄';
+            return `<span class="lsc-vw${sn ? ' me' : ''}" data-tip="${st2 ? `누적 ${st2.tot.toLocaleString('ko-KR')} · 오늘 +${st2.today.toLocaleString('ko-KR')} · 2주 평균 ${st2.avg14}/일 · ` : ''}${me}">${LS_SVG.eye}${st2 ? `<span class="n">${st2.tot.toLocaleString('ko-KR')}</span>${st2.today ? `<span class="up">+${st2.today.toLocaleString('ko-KR')}</span>` : ''}` : ''}</span>`; })()}</div>
           <div class="lsc-r2"><span class="lsc-kc">${esc(ciKindShort(x.kind))}</span><span class="lsc-ad" data-tip="${esc(addrTip)}" data-tip-trunc>${addr}</span></div>
           <div class="lsc-pp num"><span class="lb">감정가</span><span></span><b class="am">${won(x.appr) || '-'}</b><span class="lb">최저가</span><span class="fl">${esc(st)}</span><span class="am">${pc && pc < 100 ? `<span class="pc">(${pc}%)</span>` : ''}<b class="mn">${won(x.min) || '-'}</b></span></div>
           <div class="lsc-bi num">${cell('전용', lsArea(TAPdf_area(x)))}${cell('대지', f.land ? lsArea(f.land) : '')}${cell('연식', yr)}${cell('층수', flTxt)}${cell('엘베', elv)}${cell('주차', park)}</div>
