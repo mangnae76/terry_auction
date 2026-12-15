@@ -20,7 +20,7 @@ on:
 
 concurrency:
   group: court-items
-  cancel-in-progress: true   # 푸시로 멈추기(2026-12-15 사용자 '멈춰') — 새 실행이 도는 실행을 끊는다
+  cancel-in-progress: true   # 푸시로 멈추기(2026-12-15 사용자 '멈춰') — 새 실행이 도는 실행을 끊는다. 다시 돌리면 오늘 받은 법원은 건너뛰고 이어서(run.mjs)
 
 jobs:
   load:

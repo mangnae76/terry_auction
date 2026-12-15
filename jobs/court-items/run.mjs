@@ -54,10 +54,7 @@ const RESULT_STAT = { '03': '유찰', '04': '매각' };
 
 const main = async () => {
   const t0 = Date.now();
-  /* 받을 법원 — COURTS(쉼표), 푸시로 시작한 실행은 once-courts.txt(한 줄, 쉼표)도 — 이미 받은 법원을 다시 두드리지 않게(2026-12-15) */
-  let pick = process.env.COURTS || '';
-  if (!pick && process.env.GITHUB_EVENT_NAME === 'push') { try { pick = (await import('node:fs')).readFileSync(new URL('./once-courts.txt', import.meta.url), 'utf8').trim(); } catch { /* 없으면 전국 */ } }
-  const courts = pick.split(',').map((s) => s.trim()).filter(Boolean);
+  const courts = (process.env.COURTS || '').split(',').map((s) => s.trim()).filter(Boolean);
   let list = courts.length ? courts : null;   // 비우면 전국(2026-12-15 사용자 '새벽 1시 전국으로') — 법원 고르기 칸의 법원 전부
   const counts = {}; let stopped = ''; let total = 0; let results = 0;
   const browser = await chromium.launch({ headless: true, channel: process.env.PW_CHANNEL || undefined });   // 이 PC 시험은 PW_CHANNEL=chrome
@@ -139,6 +136,15 @@ const main = async () => {
     }
   };
   const skipped = []; let skipRun = 0;
+  /* 오늘(한국 날짜) 이미 받은 법원은 건너뛴다 — 멈춘 뒤 다시 돌리면 남은 법원부터 이어서(2026-12-15 사용자 '받았던 데는 건너뛰지 않아?').
+     새벽 1시 정기 실행은 어제 받은 것이라 전부 새로 받는다. FORCE=1 이면 다 다시 */
+  const kst = (iso) => new Date(new Date(iso).getTime() + 9 * 3600e3).toISOString().slice(0, 10);
+  const today = kst(new Date().toISOString()); const doneToday = new Set();
+  if (!process.env.FORCE && !process.env.DRY) {
+    try { const r = await sb(`cache_docs?select=id,at:payload->>at&collection=eq.${COL}`, { method: 'GET' }); for (const d of await r.json()) if (d.at && kst(d.at) === today) doneToday.add(d.id); } catch { /* 못 읽으면 다 받는다 */ }
+  }
+  const before = list.length; list = list.filter((c) => !doneToday.has(c));
+  if (before !== list.length) log(`오늘 이미 받은 ${before - list.length}곳은 건너뜀 — 남은 ${list.length}곳`);
   for (const [ci, court] of list.entries()) {
     try {
       const live = await collect(SCREENS.live, court); await page.waitForTimeout(6000);
