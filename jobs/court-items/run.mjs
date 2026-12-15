@@ -53,7 +53,11 @@ const SCREENS = {
 const RESULT_STAT = { '03': '유찰', '04': '매각' };
 
 const main = async () => {
-  const t0 = Date.now(); const courts = (process.env.COURTS || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const t0 = Date.now();
+  /* 받을 법원 — COURTS(쉼표), 푸시로 시작한 실행은 once-courts.txt(한 줄, 쉼표)도 — 이미 받은 법원을 다시 두드리지 않게(2026-12-15) */
+  let pick = process.env.COURTS || '';
+  if (!pick && process.env.GITHUB_EVENT_NAME === 'push') { try { pick = (await import('node:fs')).readFileSync(new URL('./once-courts.txt', import.meta.url), 'utf8').trim(); } catch { /* 없으면 전국 */ } }
+  const courts = pick.split(',').map((s) => s.trim()).filter(Boolean);
   let list = courts.length ? courts : null;   // 비우면 전국(2026-12-15 사용자 '새벽 1시 전국으로') — 법원 고르기 칸의 법원 전부
   const counts = {}; let stopped = ''; let total = 0; let results = 0;
   const browser = await chromium.launch({ headless: true, channel: process.env.PW_CHANNEL || undefined });   // 이 PC 시험은 PW_CHANNEL=chrome
@@ -75,7 +79,8 @@ const main = async () => {
     if (!want || !r.url().includes(want)) return;
     try { const j = JSON.parse(await r.text()); const d = j.data || {}; const pi = d.dma_pageInfo || {}; got.push({ page: Number(pi.pageNo) || 0, total: Number(pi.totalCnt) || 0, status: j.status, ip: d.ipcheck, rows: d.dlt_srchResult || [] }); } catch (e) { got.push({ err: String(e.message || e).slice(0, 120), http: r.status() }); }
   });
-  const waitNew = async (n0) => { for (let i = 0; i < 40; i += 1) { await page.waitForTimeout(500); if (got.length > n0) return got[got.length - 1]; } return null; };
+  /* 응답 기다리기 — 20초, 늦으면 다시 묻지 않고 1분 더 기다린다(2026-12-15 남양주 결과 4쪽에서 20초 만에 멈춤). 그래도 없으면 멈춤 */
+  const waitNew = async (n0) => { for (let i = 0; i < 160; i += 1) { await page.waitForTimeout(500); if (got.length > n0) return got[got.length - 1]; } return null; };
   const bad = (x, w) => (!x ? '응답 없음' : x.err ? `읽기 실패 ${x.err} (HTTP ${x.http})` : x.status !== 200 ? `상태 ${x.status}` : x.ip === false ? 'ipcheck false' : w && x.page !== w ? `쪽 어긋남 ${x.page}≠${w}` : '');
   /** 화면 하나 · 법원 하나 — 모든 쪽의 줄. 이상하면 throw(멈춤) */
   const collect = async (sc, court) => {
