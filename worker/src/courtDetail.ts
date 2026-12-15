@@ -27,7 +27,7 @@ export const handleCourtDetail = async (request: Request, env: Env, cors: Record
     headers: { 'Content-Type': 'application/json;charset=UTF-8', Accept: 'application/json', submissionid: 'mf_wfm_mainFrame_sbm_selectGdsDtlSrchDtlInfo', 'sc-userid': 'NONUSER', Referer: `${HOME}?w2xPath=/pgj/ui/pgj100/PGJ159M00.xml`, ...(cookie ? { Cookie: cookie } : {}) },
     body: JSON.stringify({ dma_srchGdsDtlSrch: { csNo: cs, cortOfcCd: cd, dspslGdsSeq: seq, pgmId: 'PGJ15AF01', srchInfo: { menuNm: '경매사건검색', sideDvsCd: '2' } } }),
   });
-  const fresh = async () => { const home = await fetch(HOME, { redirect: 'follow' }); const c = ((home.headers as unknown as { getSetCookie?: () => string[] }).getSetCookie?.() ?? []).map((x) => x.split(';')[0]).join('; '); SESS = { cookie: c, at: Date.now() }; if (env.TRADE_CACHE && c) await env.TRADE_CACHE.put('court-sess', JSON.stringify(SESS), { expirationTtl: 600 }); return c; };
+  const fresh = async () => { const home = await fetch(HOME, { redirect: 'follow' }); const c = ((home.headers as unknown as { getSetCookie?: () => string[] }).getSetCookie?.() ?? []).map((x) => x.split(';')[0]).join('; '); SESS = { cookie: c, at: Date.now() }; if (env.TRADE_CACHE && c) await env.TRADE_CACHE.put('court-sess', JSON.stringify(SESS), { expirationTtl: 600 }).catch(() => undefined); return c; };
   if (!SESS && env.TRADE_CACHE) { try { SESS = JSON.parse((await env.TRADE_CACHE.get('court-sess')) || 'null'); } catch { SESS = null; } }   // 다른 워커가 연 세션도 같이(10분)
   type DJ = { data?: { dma_result?: Record<string, unknown>; ipcheck?: boolean } } | null;
   let r: Response; let j: DJ = null;
@@ -65,11 +65,11 @@ export const handleCourtDetail = async (request: Request, env: Env, cors: Record
   if (asUrl) {   // 사진은 한 장씩 KV 에(하루), 상세에는 주소만
     const base = `${u.origin}/api-court-pic?cd=${cd}&cs=${cs}&seq=${seq}&i=`;
     const ps = (out.pics as Array<{ kind: string; file: unknown }>);
-    if (env.TRADE_CACHE) await Promise.all(ps.map((p, i) => { const bin = Uint8Array.from(atob(String(p.file)), (c) => c.charCodeAt(0)); return env.TRADE_CACHE!.put(`court-pic:${cd}:${cs}:${seq}:${i}`, bin, { expirationTtl: DAY }); }));
+    if (env.TRADE_CACHE) await Promise.all(ps.map((p, i) => { const bin = Uint8Array.from(atob(String(p.file)), (c) => c.charCodeAt(0)); return env.TRADE_CACHE!.put(`court-pic:${cd}:${cs}:${seq}:${i}`, bin, { expirationTtl: DAY }).catch(() => undefined); }));   // 하루 쓰기 한도에 걸려도 응답은 준다
     (out as { pics: unknown }).pics = env.TRADE_CACHE ? ps.map((p, i) => ({ kind: p.kind, url: `${base}${i}` })) : ps;
   }
   const body = JSON.stringify(out);
-  if (env.TRADE_CACHE) await env.TRADE_CACHE.put(key, body, { expirationTtl: DAY });
+  if (env.TRADE_CACHE) await env.TRADE_CACHE.put(key, body, { expirationTtl: DAY }).catch(() => undefined);
   return json(body, 200, { 'X-Cache': 'MISS' });
 };
 
@@ -83,69 +83,62 @@ export const handleCourtPic = async (request: Request, env: Env, cors: Record<st
   return new Response(bin, { headers: { ...cors, 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' } });
 };
 
-/** 목록 카드 사진 한 장(2026-12-15 사용자 '상세는 나오는데 왜 목록이 안 나와') — 건물 전체 사진 첫 장.
- *  한 물건은 대법원에 한 번만 묻는다: 받은 사진(또는 '사진 없음')은 KV 에 30일. 상세 보관본(pics=url)이 있으면 대법원에 묻지 않고 그걸 쓴다.
- *  대법원이 막으면(ipcheck · 응답 오류) 1시간 동안 아무것도 묻지 않고 503 — 우회하지 않는다 */
-export const handleCourtThumb = async (request: Request, env: Env, cors: Record<string, string>): Promise<Response> => {
-  const u = new URL(request.url);
-  const cd = u.searchParams.get('cd') ?? ''; const cs = u.searchParams.get('cs') ?? ''; const seq = Number(u.searchParams.get('seq') ?? '1');
-  if (!/^B\d{6}$/.test(cd) || !/^\d{14}$/.test(cs) || !(seq >= 1 && seq <= 999)) return new Response('bad', { status: 400, headers: cors });
-  const kv = env.TRADE_CACHE; if (!kv) return new Response('없음', { status: 404, headers: cors });
-  const img = (bin: ArrayBuffer) => new Response(bin, { headers: { ...cors, 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=604800' } });
-  const none = () => new Response('없음', { status: 404, headers: { ...cors, 'Cache-Control': 'public, max-age=86400' } });
-  const tk = `court-thumb2:${cd}:${cs}:${seq}`;   // 2 — 감정평가 사진 첫 장으로 바꿈
-  const hit = await kv.get(tk, 'arrayBuffer');
-  if (hit) return hit.byteLength > 4 ? img(hit) : none();   // 4바이트 이하 = '사진 없음' 표시
-  const pickFrom = async (detail: string | null) => {   // 상세 보관본에서 건물 전체 사진 칸 번호 → KV 사진
-    if (!detail) return null;
-    let pics: Array<{ kind?: string }> = [];
-    try { pics = (JSON.parse(detail) as { pics?: Array<{ kind?: string }> }).pics ?? []; } catch { return null; }
-    const ia = pics.findIndex((p) => p.kind === 'appr'); const iw = pics.findIndex((p) => p.kind === 'whole');   // 건물 전경 — 감정평가 사진 첫 장(전경도 첫 장은 주소 표지판일 때가 많다, 2026-12-15 사용자)
-    const i = ia >= 0 ? ia : Math.max(0, iw);
-    if (!pics.length) return 'none' as const;
-    return kv.get(`court-pic:${cd}:${cs}:${seq}:${i}`, 'arrayBuffer');
-  };
-  let got = await pickFrom(await kv.get(`court-detail3:${cd}:${cs}:${seq}:url`));
-  if (!got) {
-    if (await kv.get('court-block')) return new Response('대법원 막힘 — 잠시 뒤', { status: 503, headers: cors });
-    const sub = new URL(request.url); sub.pathname = '/api-court-detail'; sub.search = `?cd=${cd}&cs=${cs}&seq=${seq}&pics=url`;
+/* ===== 목록 카드 — 사진 · 대지 · 특수 글(2026-12-15). KV 는 하루 쓰기 1,000번 한도가 있어(그날 한도를 넘겨 500이 났다) 캐시 API(쓰기 한도 없음)에 둔다.
+   물건 하나는 대법원 상세를 한 번만 받아 사진 두 장(감정평가 첫 장 · 전경도 첫 장)과 값(대지 · 특수 글)을 함께 30일 남긴다. 대법원이 막으면 1시간 묻지 않는다(우회하지 않음) ===== */
+const C_HOST = 'https://court-card.cache';
+const cacheOf = () => (caches as unknown as { default: Cache }).default;
+const cGet = (k: string) => cacheOf().match(new Request(`${C_HOST}/${k}`)).catch(() => undefined);
+const cPut = (k: string, body: BodyInit, type: string, days = 30) => cacheOf().put(new Request(`${C_HOST}/${k}`), new Response(body, { headers: { 'Content-Type': type, 'Cache-Control': `public, max-age=${days * DAY}` } })).catch(() => undefined);
+let BLOCK_UNTIL = 0;
+const inflight = new Map<string, Promise<number>>();
+/** 상세를 받아 캐시에 사진 · 값을 남긴다 — 상태 코드(200 · 404 · 503)를 돌려준다 */
+const fillCard = (request: Request, env: Env, cd: string, cs: string, seq: number): Promise<number> => {
+  const k = `${cd}/${cs}/${seq}`; const was = inflight.get(k); if (was) return was;
+  const p = (async () => {
+    if (Date.now() < BLOCK_UNTIL || (env.TRADE_CACHE && await env.TRADE_CACHE.get('court-block').catch(() => null))) return 503;
+    const sub = new URL(request.url); sub.pathname = '/api-court-detail'; sub.search = `?cd=${cd}&cs=${cs}&seq=${seq}&pics=all`;
     const r = await handleCourtDetail(new Request(sub.toString()), env, {});
-    if (r.status === 502) { const t = await r.text(); if (/ipcheck|응답 [45]\d\d/.test(t)) await kv.put('court-block', t.slice(0, 80), { expirationTtl: 3600 }); return new Response(t, { status: 503, headers: cors }); }
-    if (!r.ok) return none();
-    got = await pickFrom(await r.text());
-  }
-  if (got === 'none' || !got) { await kv.put(tk, new Uint8Array([0]), { expirationTtl: 30 * DAY }); return none(); }
-  await kv.put(tk, got, { expirationTtl: 30 * DAY });
-  return img(got);
+    if (r.status === 502) { const t = await r.text(); if (/ipcheck|응답 [45]\d\d/.test(t)) { BLOCK_UNTIL = Date.now() + 3600e3; await env.TRADE_CACHE?.put('court-block', t.slice(0, 80), { expirationTtl: 3600 }).catch(() => undefined); } return 503; }
+    if (!r.ok) return 404;
+    type L = { rgltRateDnmnVal?: unknown; rgltRateNmrtVal?: unknown };
+    let d: { land?: L[][]; info?: Record<string, unknown>; remark?: unknown; pics?: Array<{ kind?: string; file?: unknown }> } = {};
+    try { d = await r.json(); } catch { return 404; }
+    const uniq = new Map<string, L>(); for (const l of (d.land ?? []).flat()) if (Number(l.rgltRateNmrtVal) > 0) uniq.set(`${l.rgltRateDnmnVal}|${l.rgltRateNmrtVal}`, l);   // 웹 상세와 같은 셈
+    const land = Math.round([...uniq.values()].reduce((a, l) => a + (Number(l.rgltRateNmrtVal) || 0), 0) * 10000) / 10000;
+    const info = d.info ?? {};
+    const txt = [info.gdsSpcfcRmk, info.ndstrcRghCtt, info.sprfcExstcDts, info.tprtyRnkHypthcStngDts, d.remark].filter((v) => v != null && String(v).trim()).map((v) => String(v).replace(/\s+/g, ' ').trim()).join(' / ').slice(0, 2000);
+    const pics = d.pics ?? [];
+    const bin = (x?: { file?: unknown }) => (x && x.file ? Uint8Array.from(atob(String(x.file)), (c) => c.charCodeAt(0)) : null);
+    const appr = bin(pics.find((x) => x.kind === 'appr')); const whole = bin(pics.find((x) => x.kind === 'whole'));
+    await Promise.all([
+      cPut(`brief/${k}`, JSON.stringify({ land, txt, pic: pics.length > 0 }), 'application/json; charset=utf-8'),
+      cPut(`img/${k}/a`, (appr ?? whole ?? new Uint8Array(0)) as BodyInit, 'image/jpeg'),   // 감정평가 첫 장 — 건물 전경
+      cPut(`img/${k}/w`, (whole ?? appr ?? new Uint8Array(0)) as BodyInit, 'image/jpeg'),   // 전경도 첫 장 — 상가
+    ]);
+    return 200;
+  })().finally(() => inflight.delete(k));
+  inflight.set(k, p); return p;
+};
+const cardArgs = (request: Request) => { const u = new URL(request.url); const cd = u.searchParams.get('cd') ?? ''; const cs = u.searchParams.get('cs') ?? ''; const seq = Number(u.searchParams.get('seq') ?? '1');
+  return /^B\d{6}$/.test(cd) && /^\d{14}$/.test(cs) && seq >= 1 && seq <= 999 ? { cd, cs, seq, front: u.searchParams.get('f') === 'w' } : null; };
+
+/** 목록 카드 사진 한 장 — 건물 전경(감정평가 첫 장), 상가는 f=w 로 전경도 첫 장 */
+export const handleCourtThumb = async (request: Request, env: Env, cors: Record<string, string>): Promise<Response> => {
+  const a = cardArgs(request); if (!a) return new Response('bad', { status: 400, headers: cors });
+  const key = `img/${a.cd}/${a.cs}/${a.seq}/${a.front ? 'w' : 'a'}`;
+  let hit = await cGet(key);
+  if (!hit) { const st = await fillCard(request, env, a.cd, a.cs, a.seq); if (st !== 200) return new Response(st === 503 ? '대법원 막힘 — 잠시 뒤' : '없음', { status: st, headers: cors }); hit = await cGet(key); }
+  const bin = hit ? await hit.arrayBuffer() : new ArrayBuffer(0);
+  if (bin.byteLength < 8) return new Response('없음', { status: 404, headers: { ...cors, 'Cache-Control': 'public, max-age=86400' } });
+  return new Response(bin, { headers: { ...cors, 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=604800' } });
 };
 
-/** 목록 카드 값(2026-12-15 사용자 '목록에 지금 바로 다 나오게') — 대지권 면적 · 특수 내용 글(매각물건명세서 비고 · 인수 권리 등).
- *  상세 보관본(하루)을 쓰고, 없으면 대법원에 한 번 묻는다(사진도 같이 KV 에 남아 /api-court-thumb 가 다시 묻지 않음). 결과는 30일 */
+/** 목록 카드 값 — 대지권 면적 · 특수 내용 글(매각물건명세서 비고 등) */
 export const handleCourtBrief = async (request: Request, env: Env, cors: Record<string, string>): Promise<Response> => {
-  const json = (body: unknown, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': status === 200 ? 'public, max-age=86400' : 'no-store', ...cors } });
-  const u = new URL(request.url);
-  const cd = u.searchParams.get('cd') ?? ''; const cs = u.searchParams.get('cs') ?? ''; const seq = Number(u.searchParams.get('seq') ?? '1');
-  if (!/^B\d{6}$/.test(cd) || !/^\d{14}$/.test(cs) || !(seq >= 1 && seq <= 999)) return json({ error: 'bad' }, 400);
-  const kv = env.TRADE_CACHE; if (!kv) return json({ error: 'no kv' }, 500);
-  const bk = `court-brief:${cd}:${cs}:${seq}`;
-  const hit = await kv.get(bk); if (hit) return json(hit);
-  let detail = await kv.get(`court-detail3:${cd}:${cs}:${seq}:url`);
-  if (!detail) {
-    if (await kv.get('court-block')) return json({ error: '대법원 막힘 — 잠시 뒤' }, 503);
-    const sub = new URL(request.url); sub.pathname = '/api-court-detail'; sub.search = `?cd=${cd}&cs=${cs}&seq=${seq}&pics=url`;
-    const r = await handleCourtDetail(new Request(sub.toString()), env, {});
-    if (r.status === 502) { const t = await r.text(); if (/ipcheck|응답 [45]\d\d/.test(t)) await kv.put('court-block', t.slice(0, 80), { expirationTtl: 3600 }); return json({ error: t.slice(0, 120) }, 503); }
-    if (!r.ok) return json({ error: `상세 ${r.status}` }, 502);
-    detail = await r.text();
-  }
-  type L = { rgltRateDnmnVal?: unknown; rgltRateNmrtVal?: unknown };
-  let d: { land?: L[][]; info?: Record<string, unknown>; remark?: unknown; pics?: Array<{ kind?: string }> } = {};
-  try { d = JSON.parse(detail); } catch { return json({ error: 'parse' }, 502); }
-  const uniq = new Map<string, L>(); for (const l of (d.land ?? []).flat()) if (Number(l.rgltRateNmrtVal) > 0) uniq.set(`${l.rgltRateDnmnVal}|${l.rgltRateNmrtVal}`, l);   // 웹 상세와 같은 셈
-  const land = Math.round([...uniq.values()].reduce((a, l) => a + (Number(l.rgltRateNmrtVal) || 0), 0) * 10000) / 10000;
-  const info = d.info ?? {};
-  const txt = [info.gdsSpcfcRmk, info.ndstrcRghCtt, info.sprfcExstcDts, info.tprtyRnkHypthcStngDts, d.remark].filter((v) => v != null && String(v).trim()).map((v) => String(v).replace(/\s+/g, ' ').trim()).join(' / ').slice(0, 2000);
-  const body = JSON.stringify({ land, txt, pic: (d.pics ?? []).length > 0 });
-  await kv.put(bk, body, { expirationTtl: 30 * DAY });
-  return json(body);
+  const json = (body: string, status = 200) => new Response(body, { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': status === 200 ? 'public, max-age=86400' : 'no-store', ...cors } });
+  const a = cardArgs(request); if (!a) return json('{"error":"bad"}', 400);
+  const key = `brief/${a.cd}/${a.cs}/${a.seq}`;
+  let hit = await cGet(key);
+  if (!hit) { const st = await fillCard(request, env, a.cd, a.cs, a.seq); if (st !== 200) return json(JSON.stringify({ error: st === 503 ? '대법원 막힘 — 잠시 뒤' : '없음' }), st); hit = await cGet(key); }
+  return json(hit ? await hit.text() : '{"land":0,"txt":"","pic":false}');
 };

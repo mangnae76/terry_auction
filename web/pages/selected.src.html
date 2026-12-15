@@ -9283,7 +9283,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const LS_FACT = lsStore('ta-lsFacts', 1500);  /* 한 번 연 상세에서 얻은 값 — { id: { top, land, pub, pic } } · 1,500건 */
   const LS_CD = new Map(); let lsCdT = 0;   /* 카드 값 — id → { b: 건축물대장 사실, top: 전체 층, land, txt: 법원 특수 글, done } */
   const lsQ = { run: 0, wait: [] }; const lsQPush = (fn) => { lsQ.wait.push(fn); lsQNext(); };
-  function lsQNext() { while (lsQ.run < 4 && lsQ.wait.length) { const fn = lsQ.wait.shift(); lsQ.run += 1; Promise.resolve().then(fn).catch(() => {}).finally(() => { lsQ.run -= 1; lsQNext(); }); } }   /* 한 번에 4건씩 — 법원 · 공공데이터에 몰리지 않게 */
+  function lsQNext() { while (lsQ.run < 6 && lsQ.wait.length) { const fn = lsQ.wait.shift(); lsQ.run += 1; Promise.resolve().then(fn).catch(() => {}).finally(() => { lsQ.run -= 1; lsQNext(); }); } }   /* 한 번에 4건씩 — 법원 · 공공데이터에 몰리지 않게 */
   const lsCdPaint = () => { clearTimeout(lsCdT); lsCdT = setTimeout(() => { if (S.route === 'listings' && !LS.det && LS.unit === 'item') lsSidePaint(); }, 200); };
   function lsCardNeed(xs) {
     const T = CLOUD.T; if (!T) return;
@@ -9378,7 +9378,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       const notes = lsNotes({ remark: `${x.remark || ''} / ${cd.txt || ''}` }, f);
       const st = x.off ? x.off : x.fails > 0 ? `유찰 ${x.fails}회` : '신건';
       return `<li class="lsc${x.id === LS.pick ? ' on' : ''}" data-act="ls-pick" data-v="${esc(x.id)}">
-        <div class="lsc-ph"><span class="no">사진 없음</span>${(() => { const src = cd.brief || f.pic ? ((CLOUD.T && CLOUD.T.courtThumbUrl ? CLOUD.T.courtThumbUrl(x.id, x.pn) : '') || f.pic) : '';   /* 카드 사진 — 중계 서버 30일 보관본(상세 사진 주소는 하루만 산다) */ return src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''; })()}
+        <div class="lsc-ph"><span class="no">사진 없음</span>${(() => { const src = CLOUD.T && CLOUD.T.courtThumbUrl ? CLOUD.T.courtThumbUrl(x.id, x.pn, /근린|상가|점포|판매|사무|업무/.test(String(x.kind || ''))) : '';   /* 값을 기다리지 않고 바로 — 중계 서버가 같은 물건 요청을 하나로 묶는다 */   /* 카드 사진 — 중계 서버 30일 보관본(상세 사진 주소는 하루만 산다) */ return src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''; })()}
           ${has ? `<span class="lsc-add on" data-tip="관심물건에 있음" role="img" aria-label="관심물건에 있음">${LS_SVG.star}</span>` : `<button type="button" class="lsc-add" data-act="ci-add" data-v="${esc(x.id)}" data-tip="관심물건 추가" aria-label="관심물건 추가"${busy ? ' disabled' : ''}>${LS_SVG.plus}</button>`}
           <span class="lsc-dt num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : '기일 미정'}${dTxt ? ` <b>${dTxt}</b>` : ''}</span></div>
         <div class="lsc-bd">
