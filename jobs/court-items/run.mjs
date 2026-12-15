@@ -40,7 +40,8 @@ const slim = (r) => ({
   appr: n(r.gamevalAmt), min: n(r.notifyMinmaePrice1) || n(r.minmaePrice),   // 이번 회차 최저가는 공고 칸(notifyMinmaePrice1) — minmaePrice 는 한 회차 전 값이었다(505888: 160,000,000 → 실제 112,000,000, 2026-12-14)
   fails: n(r.yuchalCnt), date: day(r.maeGiil), time: r.maeHh1 || '', place: r.maePlace || '',
   decide: day(r.maegyuljGiil), remark: String(r.mulBigo || '').trim(), views: n(r.inqCnt), interests: n(r.gwansMulRegCnt),
-  usg: String(r.sclsUtilCd || r.mclsUtilCd || ''),   // 세부 용도 코드(소분류 — 10108 대지 · 20104 아파트 · 20110 오피스텔 · 21101 근린생활시설 …). dspslUsgNm 은 '상가,오피스텔,근린시설'처럼 묶음이라 매물 필터 유형은 이 코드로(2026-12-15)
+  usg: String(r.sclsUtilCd || r.mclsUtilCd || ''),
+  bj: /^\d{2}$/.test(String(r.daepyoSidoCd || '')) && /^\d{3}$/.test(String(r.daepyoSiguCd || '')) ? `${r.daepyoSidoCd}${r.daepyoSiguCd}${String(r.daepyoDongCd || '').padStart(3, '0')}${String(r.daepyoRdCd || '00').padStart(2, '0')}` : '',   // 법정동 10자리 — 건축물대장으로 도생 가를 때(2026-12-15)   // 세부 용도 코드(소분류 — 10108 대지 · 20104 아파트 · 20110 오피스텔 · 21101 근린생활시설 …). dspslUsgNm 은 '상가,오피스텔,근린시설'처럼 묶음이라 매물 필터 유형은 이 코드로(2026-12-15)
   ...latLng(r.xCordi, r.yCordi),
 });
 
@@ -140,10 +141,43 @@ const main = async () => {
     GEO.set(gk, hit); return hit;
   };
   /* 어제 찾아 둔 좌표는 그대로 — 같은 물건(id)을 매일 다시 묻지 않는다 */
+  let PREV_DOSI = new Map();
   const oldGeo = async (court) => {
-    if (process.env.DRY) return new Map();
+    if (process.env.DRY) { PREV_DOSI = new Map(); return new Map(); }
     try { const r = await sb(`cache_docs?select=payload&collection=eq.${COL}&id=eq.${encodeURIComponent(court)}`, { method: 'GET' }); const d = (await r.json())[0];
-      return new Map(((d && d.payload && d.payload.rows) || []).filter((x) => x.geo && x.lat && x.lng).map((x) => [x.id, { lat: x.lat, lng: x.lng, geo: true }])); } catch { return new Map(); }
+      const rows = (d && d.payload && d.payload.rows) || []; PREV_DOSI = new Map(rows.filter((x) => x.dosi === 0 || x.dosi === 1).map((x) => [x.id, x.dosi]));
+      return new Map(rows.filter((x) => x.geo && x.lat && x.lng).map((x) => [x.id, { lat: x.lat, lng: x.lng, geo: true }])); } catch { PREV_DOSI = new Map(); return new Map(); }
+  };
+  /* 도시형생활주택 — 건축물대장 표제부(국토부 건축HUB) 용도에 '도시형'이 있으면 dosi 1, 없으면 0(2026-12-15 사용자 '건축물대장으로 도생 갈라줘').
+     주택 물건만, 지번마다 한 번. 어제 확인한 것은 다시 묻지 않고, 하루 2,500번까지(건축물대장 수집과 한도를 같이 쓴다). 대장 오류는 비워 두고 다음 날 다시 */
+  const BLD = 'https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo';
+  const DOSI_MAX = Number(process.env.DOSI_MAX || 2500); let dosiAsk = 0; let dosiYes = 0; let dosiOld = 0; let dosiErr = 0;
+  const DOSI = new Map();
+  const RENAMED = { 28260: ['28275', '28290'] };   // 인천 서구 → 서해구 · 검단구(2026-07) — 법원은 옛 코드
+  const bldRows = async (sg, bj5, bun, ji, plat) => {
+    const u = new URL(BLD); u.searchParams.set('serviceKey', process.env.DATA_GO_KR_KEY || '');
+    Object.entries({ sigunguCd: sg, bjdongCd: bj5, platGbCd: plat, bun: String(bun).padStart(4, '0'), ji: String(ji).padStart(4, '0'), numOfRows: '50', pageNo: '1', _type: 'json' }).forEach(([k, v]) => u.searchParams.set(k, v));
+    const r = await fetch(u, { signal: AbortSignal.timeout(10000) }); const t = await r.text();
+    if (/LIMITED_NUMBER_OF_SERVICE_REQUESTS|SERVICE_KEY_IS_NOT_REGISTERED|SERVICE_ACCESS_DENIED/i.test(t)) { dosiAsk = DOSI_MAX; throw new Error('한도 · 키'); }
+    const j = JSON.parse(t); const code = String(j?.response?.header?.resultCode ?? ''); if (code && !/^0+$/.test(code) && code !== '03') throw new Error(`코드 ${code}`);
+    const it = j?.response?.body?.items?.item; return Array.isArray(it) ? it : it ? [it] : [];
+  };
+  const isHouse = (x) => /^201/.test(String(x.usg || '')) && !['20101', '20102'].includes(String(x.usg)) || /아파트|연립|다세대|빌라|오피스텔/.test(String(x.kind || ''));
+  const fillDosi = async (items, prev) => {
+    if (!process.env.DATA_GO_KR_KEY) return;
+    for (const x of items) {
+      if (!isHouse(x) || !/^\d{10}$/.test(x.bj || '')) continue;
+      const m = /^(산)?\s*(\d+)(?:-(\d+))?/.exec(String(x.lot || '').trim()); if (!m) continue;
+      const key = `${x.bj}|${x.lot}`;
+      if (DOSI.has(key)) { x.dosi = DOSI.get(key); continue; }
+      const pv = prev.get(x.id); if (pv != null) { x.dosi = pv; DOSI.set(key, pv); dosiOld += 1; continue; }
+      if (dosiAsk >= DOSI_MAX) continue;
+      try {
+        let rows = []; for (const sg of [x.bj.slice(0, 5), ...(RENAMED[x.bj.slice(0, 5)] || [])]) { dosiAsk += 1; rows = await bldRows(sg, x.bj.slice(5), m[2], m[3] || 0, m[1] ? '1' : '0'); await new Promise((r) => setTimeout(r, 120)); if (rows.length) break; }
+        const v = rows.some((r) => /도시형/.test(`${r.mainPurpsCdNm || ''} ${r.etcPurps || ''}`)) ? 1 : 0;
+        x.dosi = v; DOSI.set(key, v); if (v) dosiYes += 1;
+      } catch { dosiErr += 1; }
+    }
   };
   const fillLatLng = async (items, court) => {
     const prev = await oldGeo(court);
@@ -177,7 +211,8 @@ const main = async () => {
       const one = (x) => `${x.case}|${x.pn || 1}`;
       const m = new Map(); for (const r of sched.rows) if (r.docid) { const x = { ...slim(r), sched: true }; if (!m.has(one(x))) m.set(one(x), x); } for (const r of live.rows) if (r.docid) { const x = slim(r); m.set(one(x), x); }
       const items = [...m.values()].sort((a, b) => a.date.localeCompare(b.date));
-      await fillLatLng(items, court);   // 법원 좌표가 없는 물건 — 주소로 위치 찾기(2026-12-15 사용자 '좌표 없는 물건도 지도에')
+      await fillLatLng(items, court);   // 법원 좌표가 없는 물건 (이때 어제 문서도 읽어 PREV_DOSI 를 채운다)
+      await fillDosi(items, PREV_DOSI);   // 도생 — 건축물대장 — 주소로 위치 찾기(2026-12-15 사용자 '좌표 없는 물건도 지도에')
       await sbPut([{ id: court, payload: { court, at: new Date().toISOString(), n: items.length, live: live.rows.length, sched: sched.rows.length, rows: items } }]);
       // 매각결과 — 법원 · 달마다 한 문서에 쌓는다(같은 물건 · 같은 기일은 덮어씀)
       const byMonth = {};
@@ -218,6 +253,7 @@ const main = async () => {
     if (pruned) log(`매각결과 2년 넘은 달 ${pruned}개 문서 지움(${cutDay} 전)`);
   } catch (e) { log(`매각결과 2년 정리 실패 — ${String(e.message || e).slice(0, 120)}`); }
   const mins = Math.round((Date.now() - t0) / 6000) / 10;
+  if (dosiAsk || dosiOld) log(`도생 확인 — 대장 물음 ${dosiAsk.toLocaleString()}번 · 도생 ${dosiYes.toLocaleString()}곳 · 어제 것 다시 씀 ${dosiOld.toLocaleString()}건${dosiErr ? ` · 대장 오류 ${dosiErr.toLocaleString()}건(다음 날 다시)` : ''}${dosiAsk >= DOSI_MAX ? ' · 오늘 한도까지 — 남은 건 다음 날' : ''}`);
   if (geoN) log(`좌표 없는 물건 ${geoN.toLocaleString()}건 중 위치 찾음 ${geoOk.toLocaleString()}건(어제 것 다시 씀 ${geoOld.toLocaleString()}건 · 새로 ${(geoOk - geoOld).toLocaleString()}건)${geoOff ? ' · 위치 찾기 중간에 멈춤(시간 · 실패 한도)' : ''}`);
   log(`끝 — ${Object.keys(counts).length}/${list.length}곳 · 검색 물건 ${total.toLocaleString()}건 · 결과 ${results.toLocaleString()}건 · ${mins}분${skipped.length ? ` · 건너뜀 ${skipped.join(', ')}` : ''}${stopped ? ` · 멈춤: ${stopped}` : ''}`);
   const stamp = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace(/[-:T]/g, '');
