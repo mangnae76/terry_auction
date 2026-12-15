@@ -9379,7 +9379,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   }
   const lsWhen = (t) => { const d = new Date(t); const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return `${dotDate(ymd).slice(2)}${dowText(ymd)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   /* 특수 내용 — 법원 물건비고 + 매각물건명세서 글의 낱말(⚠ 주의 · ⓘ 알림). 시안대로 임차권등기와 허그 인수조건변경을 함께 띄운다 */
-  const LS_ORG = [[/주택도시보증공사|HUG/, '허그'], [/한국토지주택공사|\bLH\b/, 'LH'], [/한국주택금융공사/, '주금공'], [/서울보증보험/, '서울보증']];
+  const LS_ORG = [[/주택도시보증공사|HUG/, '허그'], [/한국토지주택공사|\bLH\b/, 'LH'], [/서울주택도시공사|\bSH\b/, 'SH'], [/한국주택금융공사/, 'HF'], [/서울보증보험|SGI/, 'SGI']];   /* 기관 줄임말 — 서울보증보험은 SH 가 아니라 SGI(보증보험사) */
   const lsNotes = (x, f) => { const t = String(x.remark || ''); const out = []; const add = (s2, w) => { if (!out.some((o) => o.t === s2)) out.push({ t: s2, w }); };
     const give = /대항력.{0,20}포기/.test(t) || /인수\s*조건\s*변경/.test(t) || (/확약서/.test(t) && /(포기|말소.{0,8}동의)/.test(t)) || /반환\s*청구권.{0,10}포기/.test(t) || /우선변제권만\s*주장/.test(t);   /* 허그 등 확약 — 문구가 여러 가지(대항력 포기 · 반환청구권 포기 · 임차권등기 말소 동의), 12-15 실제 1,841건 중 1,823건 */
     if (/대항력\s*(이\s*)?있는\s*(최선순위\s*)?임차인|대항력\s*있음|매수인에게\s*대항할\s*수\s*있는|잔액(을|은)?\s*매수인(이|에게)\s*인수(함|됨|될)|선순위\s*(주택)?임차권자/.test(t)) add('대항력 있는 임차인', true);
