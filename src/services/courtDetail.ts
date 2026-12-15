@@ -38,7 +38,16 @@ export const fetchCourtDetail = async (docid: string, itemNo: number, allPics = 
 export const courtThumbUrl = (docid: string, itemNo: number): string => {
   const cd = String(docid ?? '').slice(0, 7); const cs = String(docid ?? '').slice(7, 21);
   if (!/^B\d{6}$/.test(cd) || !/^\d{14}$/.test(cs)) return '';
-  return apiPath(`/api-court-thumb?cd=${cd}&cs=${cs}&seq=${Math.max(1, Number(itemNo) || 1)}`);
+  return apiPath(`/api-court-thumb?cd=${cd}&cs=${cs}&seq=${Math.max(1, Number(itemNo) || 1)}&v=2`);   // v=2 — 감정평가 건물 전경 사진으로 바꿈(브라우저가 예전 사진을 기억하지 않게)
+};
+
+/** 목록 카드 값 — 대지권 면적 · 특수 내용 글(매각물건명세서 비고 등). 중계 서버가 물건마다 대법원에 한 번만 묻고 30일 보관(2026-12-15) */
+export const fetchCourtBrief = async (docid: string, itemNo: number): Promise<{ land: number; txt: string; pic: boolean } | null> => {
+  const cd = String(docid ?? '').slice(0, 7); const cs = String(docid ?? '').slice(7, 21);
+  if (!/^B\d{6}$/.test(cd) || !/^\d{14}$/.test(cs)) return null;
+  const r = await fetch(apiPath(`/api-court-brief?cd=${cd}&cs=${cs}&seq=${Math.max(1, Number(itemNo) || 1)}`));
+  if (!r.ok) throw new Error(`brief ${r.status}`);
+  return (await r.json()) as { land: number; txt: string; pic: boolean };
 };
 
 /** 상세 → 물건 칸. 이미 있는 값(목록에서 온 감정가 · 최저가 등)은 기일내역으로만 바꾼다 */

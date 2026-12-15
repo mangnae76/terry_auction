@@ -93,14 +93,15 @@ export const handleCourtThumb = async (request: Request, env: Env, cors: Record<
   const kv = env.TRADE_CACHE; if (!kv) return new Response('없음', { status: 404, headers: cors });
   const img = (bin: ArrayBuffer) => new Response(bin, { headers: { ...cors, 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=604800' } });
   const none = () => new Response('없음', { status: 404, headers: { ...cors, 'Cache-Control': 'public, max-age=86400' } });
-  const tk = `court-thumb:${cd}:${cs}:${seq}`;
+  const tk = `court-thumb2:${cd}:${cs}:${seq}`;   // 2 — 감정평가 사진 첫 장으로 바꿈
   const hit = await kv.get(tk, 'arrayBuffer');
   if (hit) return hit.byteLength > 4 ? img(hit) : none();   // 4바이트 이하 = '사진 없음' 표시
   const pickFrom = async (detail: string | null) => {   // 상세 보관본에서 건물 전체 사진 칸 번호 → KV 사진
     if (!detail) return null;
     let pics: Array<{ kind?: string }> = [];
     try { pics = (JSON.parse(detail) as { pics?: Array<{ kind?: string }> }).pics ?? []; } catch { return null; }
-    const i = Math.max(0, pics.findIndex((p) => p.kind === 'whole'));
+    const ia = pics.findIndex((p) => p.kind === 'appr'); const iw = pics.findIndex((p) => p.kind === 'whole');   // 건물 전경 — 감정평가 사진 첫 장(전경도 첫 장은 주소 표지판일 때가 많다, 2026-12-15 사용자)
+    const i = ia >= 0 ? ia : Math.max(0, iw);
     if (!pics.length) return 'none' as const;
     return kv.get(`court-pic:${cd}:${cs}:${seq}:${i}`, 'arrayBuffer');
   };
@@ -116,4 +117,35 @@ export const handleCourtThumb = async (request: Request, env: Env, cors: Record<
   if (got === 'none' || !got) { await kv.put(tk, new Uint8Array([0]), { expirationTtl: 30 * DAY }); return none(); }
   await kv.put(tk, got, { expirationTtl: 30 * DAY });
   return img(got);
+};
+
+/** 목록 카드 값(2026-12-15 사용자 '목록에 지금 바로 다 나오게') — 대지권 면적 · 특수 내용 글(매각물건명세서 비고 · 인수 권리 등).
+ *  상세 보관본(하루)을 쓰고, 없으면 대법원에 한 번 묻는다(사진도 같이 KV 에 남아 /api-court-thumb 가 다시 묻지 않음). 결과는 30일 */
+export const handleCourtBrief = async (request: Request, env: Env, cors: Record<string, string>): Promise<Response> => {
+  const json = (body: unknown, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': status === 200 ? 'public, max-age=86400' : 'no-store', ...cors } });
+  const u = new URL(request.url);
+  const cd = u.searchParams.get('cd') ?? ''; const cs = u.searchParams.get('cs') ?? ''; const seq = Number(u.searchParams.get('seq') ?? '1');
+  if (!/^B\d{6}$/.test(cd) || !/^\d{14}$/.test(cs) || !(seq >= 1 && seq <= 999)) return json({ error: 'bad' }, 400);
+  const kv = env.TRADE_CACHE; if (!kv) return json({ error: 'no kv' }, 500);
+  const bk = `court-brief:${cd}:${cs}:${seq}`;
+  const hit = await kv.get(bk); if (hit) return json(hit);
+  let detail = await kv.get(`court-detail3:${cd}:${cs}:${seq}:url`);
+  if (!detail) {
+    if (await kv.get('court-block')) return json({ error: '대법원 막힘 — 잠시 뒤' }, 503);
+    const sub = new URL(request.url); sub.pathname = '/api-court-detail'; sub.search = `?cd=${cd}&cs=${cs}&seq=${seq}&pics=url`;
+    const r = await handleCourtDetail(new Request(sub.toString()), env, {});
+    if (r.status === 502) { const t = await r.text(); if (/ipcheck|응답 [45]\d\d/.test(t)) await kv.put('court-block', t.slice(0, 80), { expirationTtl: 3600 }); return json({ error: t.slice(0, 120) }, 503); }
+    if (!r.ok) return json({ error: `상세 ${r.status}` }, 502);
+    detail = await r.text();
+  }
+  type L = { rgltRateDnmnVal?: unknown; rgltRateNmrtVal?: unknown };
+  let d: { land?: L[][]; info?: Record<string, unknown>; remark?: unknown; pics?: Array<{ kind?: string }> } = {};
+  try { d = JSON.parse(detail); } catch { return json({ error: 'parse' }, 502); }
+  const uniq = new Map<string, L>(); for (const l of (d.land ?? []).flat()) if (Number(l.rgltRateNmrtVal) > 0) uniq.set(`${l.rgltRateDnmnVal}|${l.rgltRateNmrtVal}`, l);   // 웹 상세와 같은 셈
+  const land = Math.round([...uniq.values()].reduce((a, l) => a + (Number(l.rgltRateNmrtVal) || 0), 0) * 10000) / 10000;
+  const info = d.info ?? {};
+  const txt = [info.gdsSpcfcRmk, info.ndstrcRghCtt, info.sprfcExstcDts, info.tprtyRnkHypthcStngDts, d.remark].filter((v) => v != null && String(v).trim()).map((v) => String(v).replace(/\s+/g, ' ').trim()).join(' / ').slice(0, 2000);
+  const body = JSON.stringify({ land, txt, pic: (d.pics ?? []).length > 0 });
+  await kv.put(bk, body, { expirationTtl: 30 * DAY });
+  return json(body);
 };
