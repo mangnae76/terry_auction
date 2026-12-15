@@ -119,8 +119,14 @@ const main = async () => {
      카카오 키(KAKAO_REST_API_KEY)가 있으면 카카오를 먼저. 지번 먼저, 안 되면 도로명. 자동차 · 중기는 하지 않는다(주소가 차 사용본거지) */
   const GEO = new Map(); let geoN = 0; let geoOk = 0; let geoOld = 0;
   const PROXY = 'https://terry-auction-proxy.goldenboy-auction.workers.dev';
+  /* 멈추지 않게 — 한 번 8초, 한 실행 합쳐 10분, 5번 연달아 실패하면 이번 실행은 그만(2026-12-15 GitHub 에서 제주 위치 찾기가 30분 넘게 멈췄다) */
+  const GEO_T0 = Date.now(); let geoFail = 0; let geoOff = false;
   const vworld = async (q, type) => {
-    const r = await fetch(`${PROXY}/api-vworld/req/address?service=address&request=getcoord&version=2.0&crs=epsg:4326&format=json&type=${type}&address=${encodeURIComponent(q)}`, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+    if (geoOff || Date.now() - GEO_T0 > 10 * 60 * 1000) { geoOff = true; return null; }
+    let r;
+    try { r = await fetch(`${PROXY}/api-vworld/req/address?service=address&request=getcoord&version=2.0&crs=epsg:4326&format=json&type=${type}&address=${encodeURIComponent(q)}`, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(8000) }); }
+    catch { geoFail += 1; if (geoFail >= 5) geoOff = true; return null; }
+    geoFail = 0;
     const j = await r.json(); const pt = j && j.response && j.response.status === 'OK' && j.response.result && j.response.result.point;
     return pt && Number(pt.y) && Number(pt.x) ? { lat: Math.round(Number(pt.y) * 1e6) / 1e6, lng: Math.round(Number(pt.x) * 1e6) / 1e6, geo: true } : null;
   };
@@ -128,7 +134,7 @@ const main = async () => {
     if (!q || q.length < 4) return null; const gk = `${type}|${q}`; if (GEO.has(gk)) return GEO.get(gk);
     let hit = null;
     try {
-      if (process.env.KAKAO_REST_API_KEY) { const r = await fetch(`${PROXY}/api-kakao/v2/local/search/address.json?query=${encodeURIComponent(q)}`, { headers: { Authorization: `KakaoAK ${process.env.KAKAO_REST_API_KEY}` } }); const j = await r.json(); const d = (j.documents || [])[0]; if (d && Number(d.y) && Number(d.x)) hit = { lat: Math.round(Number(d.y) * 1e6) / 1e6, lng: Math.round(Number(d.x) * 1e6) / 1e6, geo: true }; }
+      if (process.env.KAKAO_REST_API_KEY) { const r = await fetch(`${PROXY}/api-kakao/v2/local/search/address.json?query=${encodeURIComponent(q)}`, { headers: { Authorization: `KakaoAK ${process.env.KAKAO_REST_API_KEY}` }, signal: AbortSignal.timeout(8000) }); const j = await r.json(); const d = (j.documents || [])[0]; if (d && Number(d.y) && Number(d.x)) hit = { lat: Math.round(Number(d.y) * 1e6) / 1e6, lng: Math.round(Number(d.x) * 1e6) / 1e6, geo: true }; }
       if (!hit) hit = await vworld(q, type);
     } catch { /* 못 찾음 */ }
     GEO.set(gk, hit); return hit;
@@ -210,7 +216,7 @@ const main = async () => {
     if (pruned) log(`매각결과 2년 넘은 달 ${pruned}개 문서 지움(${cutDay} 전)`);
   } catch (e) { log(`매각결과 2년 정리 실패 — ${String(e.message || e).slice(0, 120)}`); }
   const mins = Math.round((Date.now() - t0) / 6000) / 10;
-  if (geoN) log(`좌표 없는 물건 ${geoN.toLocaleString()}건 중 위치 찾음 ${geoOk.toLocaleString()}건(어제 것 다시 씀 ${geoOld.toLocaleString()}건 · 새로 ${(geoOk - geoOld).toLocaleString()}건)`);
+  if (geoN) log(`좌표 없는 물건 ${geoN.toLocaleString()}건 중 위치 찾음 ${geoOk.toLocaleString()}건(어제 것 다시 씀 ${geoOld.toLocaleString()}건 · 새로 ${(geoOk - geoOld).toLocaleString()}건)${geoOff ? ' · 위치 찾기 중간에 멈춤(시간 · 실패 한도)' : ''}`);
   log(`끝 — ${Object.keys(counts).length}/${list.length}곳 · 검색 물건 ${total.toLocaleString()}건 · 결과 ${results.toLocaleString()}건 · ${mins}분${skipped.length ? ` · 건너뜀 ${skipped.join(', ')}` : ''}${stopped ? ` · 멈춤: ${stopped}` : ''}`);
   const stamp = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace(/[-:T]/g, '');
   const payload = { ok: !stopped, job: 'courtItems', label: '법원 진행 물건', startedAt: t0, endedAt: Date.now(), err: stopped, lines, stat: { courts: counts, total, results, skipped } };
