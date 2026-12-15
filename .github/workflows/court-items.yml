@@ -52,3 +52,4 @@ jobs:
           KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}   # 좌표 없는 물건 주소로 위치 찾기(2026-12-15)
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}   # 건축물대장 — 도생 가르기(2026-12-15)
           COURTS: ${{ inputs.courts || '' }}
+          NX_OFF: '1'   # 다음 기일 · 진행 외 단계 끔(2026-12-15 법원 ipcheck false 뒤 사용자 '끄라고 해') — 다시 켤 때 이 줄 지우기
