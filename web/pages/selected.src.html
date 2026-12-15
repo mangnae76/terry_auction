@@ -8579,6 +8579,24 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const ciCaseNo = (x) => (x.pn > 1 ? `${x.case}(${x.pn})` : x.case);
   const ciAddr = (x) => [x.sido, x.sigu, x.dong, x.lot, x.bld, x.unit].filter(Boolean).join(' ');
   const ciRetry = () => { R.ciTry = (R.ciTry || 0) + 1; if (R.ciTry > 5) return; setTimeout(() => { ciLoad(); }, 3000 * R.ciTry); };
+  /* 법원 좌표가 없는 물건(자동차 · 중기 빼고) — 카카오 주소 검색으로 위경도. 지번 먼저, 안 되면 도로명. 한 번에 하나씩, 다 찾으면 지도를 다시 그린다.
+     찾은 주소는 브라우저에 기억(500곳) — 다시 열 땐 묻지 않는다(2026-12-15 사용자 '좌표 없는 물건도 지도 넣어줘') */
+  const ciGeoFill = async (T0) => {
+    const T = T0 || CLOUD.T; if (!T || !T.addrLatLng || !R.ci || R.ciGeoBusy) return;
+    const need = R.ci.rows.filter((x) => !(x.lat && x.lng) && !/자동차|중기/.test(String(x.kind || '')) && !/^3/.test(String(x.usg || '')));
+    if (!need.length) return;
+    R.ciGeoBusy = true; let got = 0;
+    try {
+      for (const x of need.slice(0, 300)) {
+        const jibun = [x.sido, x.sigu, /(동|가|읍|면|리)\d*$/.test(String(x.dong || '')) ? x.dong : '', x.lot].filter(Boolean).join(' ');
+        const road = String(x.road || '').replace(/\s*\(.*$/, '').replace(/\s+\d+층.*$/, '').trim();
+        const g = (await T.addrLatLng(jibun)) || (road ? await T.addrLatLng(road) : null);
+        if (g) { x.lat = g.lat; x.lng = g.lng; x.geo = true; got += 1; }
+      }
+    } finally { R.ciGeoBusy = false; }
+    console.info(`[지도] 좌표 없는 물건 ${need.length.toLocaleString('ko-KR')}건 중 주소로 위치 찾음 ${got.toLocaleString('ko-KR')}건`);
+    if (got && S.route === 'listings' && LS.mv) lsDraw();
+  };
   const ciLoad = () => {
     if (R.ci) return;
     if (!CLOUD.on || !CLOUD.T) return;   /* 로그인 확인 전에 읽으면 0건을 받아 그대로 붙잡았다(매물목록을 주소로 바로 열 때, 2026-12-14) — 로그인 뒤 다시 그릴 때 읽는다 */
@@ -8594,6 +8612,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         if (r && !r.rows.length) { R.ci = null; ciRetry(); if (S.route === 'listings') lsSidePaint(); return; }   /* 0건은 붙잡지 않는다 — 잠시 뒤 다시 */
         R.ci = r ? { st: 'ok', rows: [...live.sort((a, b) => a.date.localeCompare(b.date) || a.case.localeCompare(b.case) || a.pn - b.pn), ...done.sort((a, b) => b.date.localeCompare(a.date))], at: r.at, courts: r.courts } : { st: 'err', rows: [], err: '로그인해야 볼 수 있습니다.' };
         if (R.ci && R.ci.st === 'ok') R.ciTry = 0;
+        if (R.ci && R.ci.st === 'ok') ciGeoFill(T);   /* 좌표 없는 물건 — 주소로 위치 찾아 지도에(2026-12-15) */
         if (R.ciPending) { R.ciPending = false; ciPlaceSearch(); }
       } catch (e) { console.warn('[검색] 법원 물건 읽기 실패', e); R.ci = (R.ciTry || 0) < 5 ? null : { st: 'err', rows: [], err: '물건을 불러오지 못했습니다.' }; if (!R.ci) ciRetry(); }   /* 한 번 실패로 지도를 비워 두지 않는다 — 5번까지 다시(2026-12-14 사용자 '지도에 물건이 안 나와') */
       if (S.route === 'register') renderRegister(); else if (S.route === 'listings') { if (LS.mv) { lsDraw(); if (LS.pendingQ) lsSearch(); } else lsSidePaint(); }

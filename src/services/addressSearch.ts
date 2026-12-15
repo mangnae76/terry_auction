@@ -77,6 +77,27 @@ export const placeLatLng = async (q: string): Promise<{ name: string; lat: numbe
   } catch { return null; }
 };
 
+/** 주소(지번 · 도로명) → 위경도. 법원 좌표가 없는 물건을 지도에 놓을 때(2026-12-15 사용자 '좌표 없는 물건도 지도에').
+ *  같은 주소는 이 브라우저에 기억한다 — 500곳까지(약 40KB, localStorage 예산 규칙), 못 찾은 것도 기억해 다시 묻지 않는다 */
+const GEO_KEY = 'ta.geoAddr';
+const geoStore = (): Record<string, [number, number] | 0> => { try { return JSON.parse(localStorage.getItem(GEO_KEY) || '{}'); } catch { return {}; } };
+export const addrLatLng = async (q: string): Promise<{ lat: number; lng: number } | null> => {
+  const query = q.trim(); if (query.length < 4) return null;
+  const st = geoStore(); const hit = st[query];
+  if (hit !== undefined) return hit ? { lat: hit[0], lng: hit[1] } : null;
+  let out: { lat: number; lng: number } | null = null;
+  try {
+    const d = (await get('/v2/local/search/address.json', query, 1))[0];
+    const lat = Number(d?.y); const lng = Number(d?.x);
+    if (Number.isFinite(lat) && Number.isFinite(lng) && lat && lng) out = { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 };
+  } catch { return null; }   // 막힘 · 끊김은 기억하지 않는다 — 다음에 다시
+  try {
+    const keys = Object.keys(st); if (keys.length >= 500) keys.slice(0, keys.length - 499).forEach((k) => { delete st[k]; });
+    st[query] = out ? [out.lat, out.lng] : 0; localStorage.setItem(GEO_KEY, JSON.stringify(st));
+  } catch { /* 저장 못 해도 이번엔 쓴다 */ }
+  return out;
+};
+
 /** 위경도 → 법정동 이름(시도 · 시군구 · 동) — 카카오 좌표 → 행정구역. 매물목록 지도 위 위치 표시(2026-12-14). 못 찾으면 null */
 export const regionAt = async (lat: number, lng: number): Promise<{ sido: string; sigu: string; dong: string } | null> => {
   try {

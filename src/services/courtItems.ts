@@ -19,11 +19,34 @@ export type CourtItem = {
 };
 
 /** 수도권 법원 전체 — 법원마다 받은 시각(at)도 같이. 아직 한 번도 안 받았으면 rows 빈 배열 */
+/** 문서를 하나씩(동시에 6개) — 전국 60곳을 한 번에 읽으면 Supabase 시간 제한(statement timeout)에 걸려 지도가 비었다(2026-12-15) */
+const loadDocsById = async <T,>(collection: string, ids: string[]): Promise<Array<{ id: string; payload: T | null }>> => {
+  const sb = await getSupabase(); if (!sb) return [];
+  const out: Array<{ id: string; payload: T | null }> = []; let i = 0; let err: unknown = null;
+  const work = async () => {
+    while (i < ids.length) {
+      const id = ids[i]; i += 1;
+      for (let t = 0; t < 2; t += 1) {   // 한 번 실패하면 한 번 더
+        const { data, error } = await sb.from('cache_docs').select('payload').eq('collection', collection).eq('id', id).maybeSingle();
+        if (!error) { out.push({ id, payload: ((data as { payload?: T } | null)?.payload ?? null) }); break; }
+        if (t === 1) err = error;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, work));
+  if (err && !out.length) throw err;
+  return out;
+};
+const listIds = async (collection: string): Promise<string[]> => {
+  const sb = await getSupabase(); if (!sb) return [];
+  const { data, error } = await sb.from('cache_docs').select('id').eq('collection', collection);
+  if (error) throw error;
+  return ((data ?? []) as Array<{ id: string }>).map((d) => d.id).filter((id) => id !== '_state');
+};
+
 export const loadCourtItems = async (): Promise<{ rows: CourtItem[]; at: string; courts: number } | null> => {
   const sb = await getSupabase(); if (!sb) return null;
-  const { data, error } = await sb.from('cache_docs').select('id, payload').eq('collection', 'courtItems').neq('id', '_state');
-  if (error) throw error;
-  const docs = (data ?? []) as Array<{ id: string; payload: { at?: string; rows?: CourtItem[] } | null }>;
+  const docs = await loadDocsById<{ at?: string; rows?: CourtItem[] }>('courtItems', await listIds('courtItems'));
   const rows = docs.flatMap((d) => (Array.isArray(d.payload?.rows) ? d.payload!.rows! : []));
   const at = docs.map((d) => String(d.payload?.at || '')).sort().pop() || '';
   return { rows, at, courts: docs.length };
@@ -37,10 +60,8 @@ export const courtItemArea = (x: Pick<CourtItem, 'areaText' | 'area'>): number =
 
 /** 매각결과(cache_docs 'courtResults', 법원 · 달마다) — 낙찰 · 유찰 물건. 검색 탭이 진행 · 예정과 같이 찾는다 */
 export const loadCourtResults = async (): Promise<CourtItem[]> => {
-  const sb = await getSupabase(); if (!sb) return [];
-  const { data, error } = await sb.from('cache_docs').select('payload').eq('collection', 'courtResults');
-  if (error) throw error;
-  return ((data ?? []) as Array<{ payload: { rows?: CourtItem[] } | null }>).flatMap((d) => d.payload?.rows ?? []);
+  const docs = await loadDocsById<{ rows?: CourtItem[] }>('courtResults', await listIds('courtResults'));
+  return docs.flatMap((d) => d.payload?.rows ?? []);
 };
 
 /** 두 위경도 사이 거리(m) */
