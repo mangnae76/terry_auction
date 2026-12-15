@@ -132,7 +132,8 @@ const fillCard = (request: Request, env: Env, cd: string, cs: string, seq: numbe
     if (Date.now() < BLOCK_UNTIL || (env.TRADE_CACHE && await env.TRADE_CACHE.get('court-block').catch(() => null))) return 503;
     const sub = new URL(request.url); sub.pathname = '/api-court-detail'; sub.search = `?cd=${cd}&cs=${cs}&seq=${seq}&pics=all`;
     const r = await handleCourtDetail(new Request(sub.toString()), env, {});
-    if (r.status === 502) { const t = await r.text(); if (/ipcheck|응답 [45]\d\d/.test(t)) { BLOCK_UNTIL = Date.now() + 3600e3; await env.TRADE_CACHE?.put('court-block', t.slice(0, 80), { expirationTtl: 3600 }).catch(() => undefined); } return 503; }
+    if (r.status === 502) { const t = await r.text(); if (/ipcheck|응답 (403|429)/.test(t)) {   // 막힘은 ipcheck · 403 · 429 만(2026-12-16) — 없는 사건 · 잠깐 고장(500)은 그 물건만 실패로, 1시간 전체를 멈추지 않는다
+      BLOCK_UNTIL = Date.now() + 3600e3; await env.TRADE_CACHE?.put('court-block', t.slice(0, 80), { expirationTtl: 3600 }).catch(() => undefined); } return 503; }
     if (!r.ok) return 404;
     type L = { rgltRateDnmnVal?: unknown; rgltRateNmrtVal?: unknown };
     let d: { land?: L[][]; info?: Record<string, unknown>; remark?: unknown; pics?: Array<{ kind?: string; file?: unknown }> } = {};
