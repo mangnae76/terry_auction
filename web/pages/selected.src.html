@@ -8609,13 +8609,14 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         let partAt = 0;
         const onPart = (rows, n) => {
           if (S.route !== 'listings' || !LS.mv || Date.now() - partAt < 1200 || (R.ci && R.ci.st === 'ok' && !R.ci.partial)) return;
-          partAt = Date.now(); R.ci = { st: 'ok', partial: true, rows: one(rows).map((x) => ({ ...x, st: x.sched ? '예정' : '진행' })), at: '', courts: n }; lsDraw();
+          partAt = Date.now(); R.ci = { st: 'ok', partial: true, rows: one(rows).map((x) => ({ ...x, st: x.off ? '진행외' : x.sched ? '예정' : '진행' })), at: '', courts: n }; lsDraw();
         };
         const [r, res] = await Promise.all([T.loadCourtItems(onPart), T.loadCourtResults ? T.loadCourtResults().catch(() => []) : Promise.resolve([])]);
         /* 상태 — 진행(공고 난 2주 안) · 예정(그 뒤) · 낙찰 · 유찰(지난 기일 결과, 2026-12-14 사용자 'DB 에 있는 예정 · 낙찰 물건까지') */
-        const live = r ? one(r.rows).map((x) => ({ ...x, st: x.sched ? '예정' : '진행' })) : [];
+        const live = r ? one(r.rows).map((x) => ({ ...x, st: x.off ? '진행외' : x.sched ? '예정' : '진행' })) : [];
         const done = [...new Map((res || []).map((x) => [`${x.court}|${x.case}|${x.pn || 1}|${x.date}`, x])).values()].map((x) => ({ ...x, st: ['매각', '02', '04', '06'].includes(String(x.result)) ? '낙찰' : ['유찰', '03'].includes(String(x.result)) ? '유찰' : '진행외', id: `${x.id}_${x.date}` }));   /* 법원 코드표 — 02 매각 · 04 허가 · 06 대금납부는 낙찰, 05 불허가 · 07 미납 · 08 허가취소는 진행외(2026-12-15) */   /* 결과도 한 물건 한 줄 */
         if (r && !r.rows.length) { R.ci = null; ciRetry(); if (S.route === 'listings') lsSidePaint(); return; }   /* 0건은 붙잡지 않는다 — 잠시 뒤 다시 */
+        { const rk = new Set(done.map((x) => `${x.court}|${x.case}|${x.pn || 1}`)); for (let i = live.length - 1; i >= 0; i -= 1) if (live[i].off && rk.has(`${live[i].court}|${live[i].case}|${live[i].pn || 1}`)) live.splice(i, 1); }   /* 진행외 중 이번 주 결과(유찰)로 이미 보이는 것은 뺀다 */
         R.ci = r ? { st: 'ok', rows: [...live.sort((a, b) => a.date.localeCompare(b.date) || a.case.localeCompare(b.case) || a.pn - b.pn), ...done.sort((a, b) => b.date.localeCompare(a.date))], at: r.at, courts: r.courts } : { st: 'err', rows: [], err: '로그인해야 볼 수 있습니다.' };
         if (R.ci && R.ci.st === 'ok') R.ciTry = 0;
         if (R.ci && R.ci.st === 'ok') ciGeoFill(T);   /* 좌표 없는 물건 — 주소로 위치 찾아 지도에(2026-12-15) */
@@ -8624,7 +8625,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       if (S.route === 'register') renderRegister(); else if (S.route === 'listings') { if (LS.mv) { lsDraw(); if (LS.pendingQ) lsSearch(); } else lsSidePaint(); }
     })();
   };
-  const CI_STS = [['', '전체'], ['진행', '진행'], ['예정', '예정'], ['낙찰', '낙찰'], ['유찰', '유찰']];
+  const CI_STS = [['', '전체'], ['진행', '진행'], ['예정', '예정'], ['낙찰', '낙찰'], ['유찰', '유찰'], ['진행외', '진행외']];
   const CI_NEAR = 1000;   /* 역 · 학교 근처 — 1km 안 */
   const ciText = (x, q) => `${x.case}${x.court}${ciAddr(x)}${x.road}${LDT(ciAddr(x))}`.replace(/\s+/g, '').includes(q);
   const ciFiltered = () => {
@@ -8908,7 +8909,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         + sec('새로올라온물건', '신건', '매각공고일(매각기일 14일 전) 기준', one('fresh', 'fresh', [['0', '오늘'], ['3', '3일이내'], ['7', '1주일'], ['30', '1개월']], 4, (x, v) => LSF_TEST.fresh(x, { ...LSF0(), fresh: v })))
         + sec('공고전빠른신건', '', '첫 매각기일 잡힘 · 매각공고 전', tiles(1, T('early', '1', '공고전 신건만', f.early, cnt('early', (x) => LSF_TEST.early(x, { ...LSF0(), early: true })))))
         + sec(`새로올라온경매예정 ${soon}`, '', '예정 신건 · 매각기일 잡히기 전', tiles(1, OFF('예정 신건만')))
-        + sec('진행상태', '', '', multi('st', 'st', [['진행', '진행'], ['예정', '예정'], ['낙찰', '낙찰'], ['유찰', '유찰']], 4, (x, v) => x.st === v));
+        + sec('진행상태', '', '', multi('st', 'st', [['진행', '진행'], ['예정', '예정'], ['낙찰', '낙찰'], ['유찰', '유찰'], ['진행외', '진행외']], 5, (x, v) => x.st === v));   /* 진행외 — 기일 없이 법원 상태(유찰 뒤 기일 미정 · 변경 · 정지 · 취하 …), 2026-12-15 */
     } else if (name === '특수물건') {
       body = sec(`대항력 ${soon}`, '주거용 · 여러 개', '있으면 낙찰받아도 세입자 보증금을 떠안을 수 있음', tiles(5, ['전체', '대항력없음', '대항력포기', '대항력있음', '확인필요'].map(OFF).join('')))
         + sec('조정대상지역', '', '집이 있으면 취득세 8~12% · 대출 줄어듦', tiles(3, T('adj', '', '전체', !f.adj, null) + T('adj', '1', '조정대상지역 빼기', f.adj, null)) + '<p class="d">서울 전체 · 과천 · 광명 · 하남 · 의왕 · 구리 · 성남 수정 · 중원 · 분당 · 수원 장안 · 팔달 · 영통 · 안양 동안 · 용인 수지 · 기흥 · 화성 동탄 — 오피스텔 · 상가 · 토지는 그대로</p>')
@@ -9136,7 +9137,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         <div class="ls-th">${tabPics.map((p, j) => `<img src="${p.url ? esc(p.url) : `data:image/jpeg;base64,${p.file}`}" loading="lazy" decoding="async" alt="" class="${j === i ? 'on' : ''}" data-act="ls-phi" data-v="${j}">`).join('')}</div>`;
     const has = !!existingOf(ciCaseNo(x)) || (R.ciAdded && R.ciAdded.has(x.id));
     const head = `<div class="ls-dbar"><button type="button" class="ls-back" data-act="ls-back">‹ 목록</button><span class="sp"></span>${has ? '<span class="ls-has">관심물건</span>' : R.ciBusy && R.ciBusy.has(x.id) ? '<button type="button" class="ci-add busy" disabled>추가중</button>' : `<button type="button" class="ci-add" data-act="ci-add" data-v="${esc(x.id)}">관심물건 추가</button>`}</div>
-      <div class="ls-dchips"><i class="ls-k">${esc(ciKindShort(x.kind))}</i><span class="ls-st st-${esc(x.st)}">${esc(x.st)}</span>${x.fails ? `<span class="ls-fail">유찰 ${x.fails}회</span>` : '<span class="ls-fail new">신건</span>'}</div>
+      <div class="ls-dchips"><i class="ls-k">${esc(ciKindShort(x.kind))}</i><span class="ls-st st-${esc(x.st)}">${esc(x.off || x.st)}</span>${x.fails ? `<span class="ls-fail">유찰 ${x.fails}회</span>` : '<span class="ls-fail new">신건</span>'}</div>
       <div class="ls-dcase"><b class="num">${esc(ciCaseNo(x))}</b><button type="button" class="ls-copy" data-act="case-copy" data-v="${esc(ciCaseNo(x))}" aria-label="사건번호 복사"${tip('사건번호 복사')}>${I.copy}</button><small>${esc(courtPill(x.court))} ${esc(x.dept || '')}</small></div>
       <h2 class="ls-dad">${esc(lsShow([shortSido(x.sido), x.sigu, lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : '', x.bld, x.unit].filter(Boolean).join(' ')))}</h2>
       ${(() => { const rd = x.road ? lsShow(shortSido(String(x.road).replace(/\s*\(.*$/, ''))) : ''; const ttl = lsShow([shortSido(x.sido), x.sigu, lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : '', x.bld, x.unit].filter(Boolean).join(' ')); return rd && rd.replace(/\s+/g, '') !== ttl.replace(/\s+/g, '') ? `<p class="ls-drd">${esc(rd)}</p>` : ''; })()}`;   /* 도로명 — 위 주소와 같으면 뺀다 */
@@ -9213,7 +9214,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const chips = (list, cur, act) => list.map(([k, t]) => `<button type="button" class="${(cur || '') === k ? 'on' : ''}" data-act="${act}" data-v="${k}">${t}</button>`).join('');
     const today = TODAY_YMD;
     const card = (x) => { const d = x.date ? Math.round((new Date(`${x.date}T00:00:00`) - new Date(`${today}T00:00:00`)) / 864e5) : null; const rate = x.appr > 0 ? Math.round((x.min / x.appr) * 100) : 0;
-      return `<li class="lg-card" data-act="lg-open" data-v="${esc(x.id)}"><div class="r1"><i class="ls-k">${esc(ciKindShort(x.kind))}</i><span class="ls-st st-${esc(x.st)}">${esc(x.st)}</span><span class="ls-d num">${d != null && d >= 0 ? `D-${d}` : ''}</span></div>
+      return `<li class="lg-card" data-act="lg-open" data-v="${esc(x.id)}"><div class="r1"><i class="ls-k">${esc(ciKindShort(x.kind))}</i><span class="ls-st st-${esc(x.st)}">${esc(x.off || x.st)}</span><span class="ls-d num">${d != null && d >= 0 ? `D-${d}` : ''}</span></div>
         <p class="ad" data-tip="${esc(lsShow(ciAddr(x)))}" data-tip-trunc>${esc(lsShow([x.sigu, lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : '', x.bld, x.unit].filter(Boolean).join(' ')))}</p>
         <p class="cs num">${esc(ciCaseNo(x))} · ${esc(courtPill(x.court))}</p>
         <dl><dt>감정가</dt><dd class="num">${won(x.appr)}</dd><dt>최저가</dt><dd class="num"><b>${won(x.min)}</b><i>${rate ? `${rate}%` : ''}</i></dd><dt>유찰</dt><dd>${x.fails ? `${x.fails}회` : '신건'}</dd><dt>매각기일</dt><dd class="num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : '-'}</dd><dt>전용</dt><dd class="num">${TAPdf_area(x) ? `${TAPdf_area(x).toFixed(2)}㎡` : '-'}</dd></dl></li>`; };
@@ -9232,7 +9233,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const chips = (list, cur, act) => list.map(([k, t]) => `<button type="button" class="${(cur || '') === k ? 'on' : ''}" data-act="${act}" data-v="${k}">${t}</button>`).join('');
     const today = TODAY_YMD;
     const card = (x) => { const d = x.date ? Math.round((new Date(`${x.date}T00:00:00`) - new Date(`${today}T00:00:00`)) / 864e5) : null; const rate = x.appr > 0 ? Math.round((x.min / x.appr) * 100) : 0; const has = !!existingOf(ciCaseNo(x));
-      return `<li class="ls-card${x.id === LS.pick ? ' on' : ''}" data-act="ls-pick" data-v="${esc(x.id)}"><div class="r1"><i class="ls-k">${esc(ciKindShort(x.kind))}</i><span class="ls-st st-${esc(x.st)}">${esc(x.st)}</span><span class="ls-d num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : ''}${d != null && d >= 0 ? ` <em>D-${d}</em>` : ''}</span></div>
+      return `<li class="ls-card${x.id === LS.pick ? ' on' : ''}" data-act="ls-pick" data-v="${esc(x.id)}"><div class="r1"><i class="ls-k">${esc(ciKindShort(x.kind))}</i><span class="ls-st st-${esc(x.st)}">${esc(x.off || x.st)}</span><span class="ls-d num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : ''}${d != null && d >= 0 ? ` <em>D-${d}</em>` : ''}</span></div>
         <p class="ls-ad" data-tip="${esc(LDT(ciAddr(x)))}" data-tip-trunc>${esc(LDT([x.sigu, lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : '', x.bld, x.unit].filter(Boolean).join(' ')))}</p>
         <div class="r3"><span>최저가</span><b class="num">${won(x.min)}</b><i class="num">${rate ? `${rate}%` : ''}</i></div>
         <div class="r4"><span class="num">감정가 ${won(x.appr)}</span><span class="num">${esc(ciCaseNo(x))}${has ? ' · 관심물건' : ''}</span></div></li>`; };
