@@ -8603,16 +8603,18 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       try {
         const T = CLOUD.T || (await loadParser());
         if (!T || !T.loadCourtItems) throw new Error('읽기 도구 없음');
+        /* 한 물건 = 법원 · 사건 · 물건번호 하나 — 매각예정 화면은 한 물건을 목록(필지 · 건물)마다 줄로 줘서 5만 줄이 실제 2.9만 건이었다(2026-12-15). 진행 줄을 먼저 */
+        const one = (rows) => { const m = new Map(); rows.forEach((x) => { const k = `${x.court}|${x.case}|${x.pn || 1}`; const o = m.get(k); if (!o || (o.sched && !x.sched)) m.set(k, x); }); return [...m.values()]; };
         /* 받는 대로 그리기 — 수도권 법원부터 받아 지도에 먼저(1.2초마다 한 번, 2026-12-15 사용자 '지도가 늦게 그려져') */
         let partAt = 0;
         const onPart = (rows, n) => {
           if (S.route !== 'listings' || !LS.mv || Date.now() - partAt < 1200 || (R.ci && R.ci.st === 'ok' && !R.ci.partial)) return;
-          partAt = Date.now(); R.ci = { st: 'ok', partial: true, rows: rows.map((x) => ({ ...x, st: x.sched ? '예정' : '진행' })), at: '', courts: n }; lsDraw();
+          partAt = Date.now(); R.ci = { st: 'ok', partial: true, rows: one(rows).map((x) => ({ ...x, st: x.sched ? '예정' : '진행' })), at: '', courts: n }; lsDraw();
         };
         const [r, res] = await Promise.all([T.loadCourtItems(onPart), T.loadCourtResults ? T.loadCourtResults().catch(() => []) : Promise.resolve([])]);
         /* 상태 — 진행(공고 난 2주 안) · 예정(그 뒤) · 낙찰 · 유찰(지난 기일 결과, 2026-12-14 사용자 'DB 에 있는 예정 · 낙찰 물건까지') */
-        const live = r ? r.rows.map((x) => ({ ...x, st: x.sched ? '예정' : '진행' })) : [];
-        const done = (res || []).map((x) => ({ ...x, st: x.result === '매각' ? '낙찰' : '유찰', id: `${x.id}_${x.date}` }));
+        const live = r ? one(r.rows).map((x) => ({ ...x, st: x.sched ? '예정' : '진행' })) : [];
+        const done = [...new Map((res || []).map((x) => [`${x.court}|${x.case}|${x.pn || 1}|${x.date}`, x])).values()].map((x) => ({ ...x, st: x.result === '매각' ? '낙찰' : '유찰', id: `${x.id}_${x.date}` }));   /* 결과도 한 물건 한 줄 */
         if (r && !r.rows.length) { R.ci = null; ciRetry(); if (S.route === 'listings') lsSidePaint(); return; }   /* 0건은 붙잡지 않는다 — 잠시 뒤 다시 */
         R.ci = r ? { st: 'ok', rows: [...live.sort((a, b) => a.date.localeCompare(b.date) || a.case.localeCompare(b.case) || a.pn - b.pn), ...done.sort((a, b) => b.date.localeCompare(a.date))], at: r.at, courts: r.courts } : { st: 'err', rows: [], err: '로그인해야 볼 수 있습니다.' };
         if (R.ci && R.ci.st === 'ok') R.ciTry = 0;
@@ -8735,7 +8737,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
      자료가 없는 칸(공매 · 대항력 · 세입자배당 · 토지조건 · 업종 · 방 · 향 · 공시가 · 경사 · 엘베 · 연식 · 꼭대기층)은 글만(점선 · '준비중').
      유형은 법원 세부 용도 코드(usg, 소분류)로 — 아직 코드가 없는 줄은 법원 묶음 이름(kind)으로 */
   const LSF_KINDS = [
-    ['res', '주거용', [['villa', '연립다세대'], ['apt', '아파트'], ['opi', '오피스텔'], ['house', '단독주택'], ['multi', '다가구'], ['mixed', '근린주택'], ['res-etc', '기타']]],
+    ['res', '주거용', [['villa', '연립다세대'], ['apt', '아파트'], ['opi', '오피스텔'], ['dosi', '도생'], ['house', '단독주택'], ['multi', '다가구'], ['mixed', '근린주택'], ['res-etc', '기타']]],   /* 도시형생활주택 — 법원 용도 코드엔 없어 비고 · 건물 설명 · 건물명의 '도시형'으로(2026-12-15 사용자 '주거형에 도생') */
     ['com', '상업용', [['shop', '상가'], ['neigh', '근린생활시설'], ['lodge', '숙박시설'], ['kic', '지식산업센터'], ['factory', '공장'], ['store', '창고'], ['med', '의료시설'], ['edu', '교육시설'], ['sport', '운동시설'], ['com-etc', '기타']]],
     ['land', '토지', [['lot', '대지'], ['forest', '임야'], ['field', '전'], ['paddy', '답'], ['orchard', '과수원'], ['misc', '잡종지'], ['factoryland', '공장용지'], ['storeland', '창고용지'], ['grave', '묘지'], ['road', '도로'], ['parking', '주차장'], ['land-etc', '기타']]],
     ['sp', '특수물건', [['gas', '주유소'], ['relig', '종교시설'], ['tour', '관광휴게시설'], ['sp-etc', '기타']]],
@@ -8795,8 +8797,9 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const lsMonth = (off) => { const t = new Date(`${TODAY_YMD}T00:00:00`); const a = new Date(t.getFullYear(), t.getMonth() + off, 1); const b = new Date(t.getFullYear(), t.getMonth() + off + 1, 0); const f = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return [f(a), f(b)]; };
   const lsNum = (v) => Number(String(v || '').replace(/[^\d]/g, '')) || 0;
   /* 한 조건(sec)이 x 를 통과시키는지 */
+  const lsDosi = (x) => /도시형/.test(`${x.remark || ''} ${x.areaText || ''} ${x.bld || ''}`);   /* 도시형생활주택 — 연립다세대 · 아파트 · 오피스텔과 겹쳐 셀 수 있다 */
   const LSF_TEST = {
-    kind: (x, f) => !f.kind.length || f.kind.includes(lsKindKey(x)) || f.kind.includes(`g:${LSF_GROUP[lsKindKey(x)]}`) || (!!x.usg && f.kind.includes(`u:${x.usg}`)),   /* u:코드 — 더보기의 법원 세부 종류 */
+    kind: (x, f) => !f.kind.length || f.kind.includes(lsKindKey(x)) || (f.kind.includes('dosi') && lsDosi(x)) || f.kind.includes(`g:${LSF_GROUP[lsKindKey(x)]}`) || (!!x.usg && f.kind.includes(`u:${x.usg}`)),   /* u:코드 — 더보기의 법원 세부 종류 */
     price: (x, f) => { const m = Number(x.min) || 0; if (f.price) { const [a, b] = LSF_PRICE[f.price]; if (!(m > a && m <= b) && !(a === 0 && m <= b)) return false; } const lo = lsNum(f.pmin) * 1e4; const hi = lsNum(f.pmax) * 1e4; return (!lo || m >= lo) && (!hi || m <= hi); },
     disc: (x, f) => !f.disc || (x.appr > 0 && Math.round((1 - (Number(x.min) || 0) / x.appr) * 100) >= Number(f.disc)),
     area: (x, f) => { if (!f.area) return true; const py = (TAPdf_area(x) || 0) * 0.3025; const [a, b] = LSF_AREA[f.area]; return py > 0 && py > a - (a === 0 ? 1 : 0) && py <= b; },
@@ -8877,7 +8880,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (name === '물건종류') {
       const grp = (g, label, list) => { const sel = f.kind.includes(`g:${g}`) || list.some(([k]) => f.kind.includes(k));
         return `<div class="lsf-sec"><h4><button type="button" class="lsf-ck${sel ? ' on' : ''}" data-act="lsf" data-k="kindck" data-v="${g}" aria-label="${label} 고르기"></button>${label} <small class="num">${nf(cnt('kind', (x) => LSF_GROUP[lsKindKey(x)] === g))}건</small></h4>`
-          + tiles(6, T('kind', `g:${g}`, '전체', f.kind.includes(`g:${g}`), cnt('kind', (x) => LSF_GROUP[lsKindKey(x)] === g)) + list.map(([k, t]) => T('kind', k, t, f.kind.includes(k), cnt('kind', (x) => lsKindKey(x) === k))).join('')) + '</div>'; };
+          + tiles(6, T('kind', `g:${g}`, '전체', f.kind.includes(`g:${g}`), cnt('kind', (x) => LSF_GROUP[lsKindKey(x)] === g)) + list.map(([k, t]) => T('kind', k, t, f.kind.includes(k), cnt('kind', (x) => (k === 'dosi' ? lsDosi(x) : lsKindKey(x) === k)))).join('')) + '</div>'; };
       body = `<div class="lsf-two"><div><p class="lead2">물건종류는 여러 개 같이 볼 수 있음</p>${LSF_KINDS.map(([g, label, list]) => grp(g, label, list)).join('')}
         <p class="d">상가 = 건물 안 한 칸 · 근린생활시설 = 건물 통째 · 지식산업센터 = 공장 호실 — 법원 세부 용도로 나눔</p>
         <button type="button" class="lsf-more" data-act="lsf-kmore" aria-expanded="${!!LS.kmore}">법원 세부 종류 ${LS.kmore ? '접기 ▴' : '더보기 ▾'}</button>

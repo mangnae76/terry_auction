@@ -173,7 +173,9 @@ const main = async () => {
       const sched = await collect(SCREENS.sched, court); await page.waitForTimeout(6000);
       const res = await collect(SCREENS.result, court);
       // 검색용 — 진행 + 예정(같은 물건은 진행 쪽)
-      const m = new Map(); for (const r of sched.rows) if (r.docid) m.set(r.docid, { ...slim(r), sched: true }); for (const r of live.rows) if (r.docid) m.set(r.docid, slim(r));
+      /* 한 물건 한 줄 — 매각예정 화면은 한 물건을 목록(필지 · 건물)마다 줄로 줘서 5만 줄이 실제 2.9만 건이었다(2026-12-15). 사건 · 물건번호로 묶고 진행 줄을 앞세운다 */
+      const one = (x) => `${x.case}|${x.pn || 1}`;
+      const m = new Map(); for (const r of sched.rows) if (r.docid) { const x = { ...slim(r), sched: true }; if (!m.has(one(x))) m.set(one(x), x); } for (const r of live.rows) if (r.docid) { const x = slim(r); m.set(one(x), x); }
       const items = [...m.values()].sort((a, b) => a.date.localeCompare(b.date));
       await fillLatLng(items, court);   // 법원 좌표가 없는 물건 — 주소로 위치 찾기(2026-12-15 사용자 '좌표 없는 물건도 지도에')
       await sbPut([{ id: court, payload: { court, at: new Date().toISOString(), n: items.length, live: live.rows.length, sched: sched.rows.length, rows: items } }]);
