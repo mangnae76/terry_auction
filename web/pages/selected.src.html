@@ -5034,7 +5034,7 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .lsc-r1 > b { font-size: 13px; } .lsc-ct { font-size: 12px; color: var(--muted); } .lsc-r1 .sp { flex: 1; }
 .lsc-vw { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: #71717a; } .lsc-vw svg { width: 14px; height: 14px; display: block; color: #a1a1aa; } .lsc-vw.me svg { color: #2b6df3; } .lsc-vw .up { color: #2b6df3; }
 .lsc-ad { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 700; } .lsc-ad i { font-style: normal; color: #2b6df3; }
-.lsc-pp { display: grid; grid-template-columns: auto 1fr auto; column-gap: 6px; row-gap: 3px; align-items: center; margin-top: 6px; font-size: 12px; white-space: nowrap; }
+.lsc-pp { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; font-size: 12px; white-space: nowrap; } .lsc-pp .r { display: flex; align-items: center; gap: 4px; min-width: 0; } .lsc-pp .r > b { margin-left: auto; } .lsc-pp .it-chip { padding: 0 5px; min-width: 0; font-size: 12px; line-height: 18px; } .lsc-pp .dt { color: #52525b; font-size: 12px; }
 .lsc-pp .lb, .lsc-bi .lb { color: #71717a; } .lsc-pp .am { text-align: right; } .lsc-pp b { font-size: 13px; font-weight: 700; } .lsc-pp .mn { color: #2b6df3; } .lsc-pp .pc { margin-right: 4px; color: #71717a; } .lsc-pp .fl { justify-self: start; color: #52525b; }
 .lsc-bi { display: grid; grid-template-columns: auto 56px auto 42px auto 1fr; column-gap: 6px; row-gap: 3px; margin-top: 5px; font-size: 12px; color: #52525b; white-space: nowrap; } .lsc-bi .lb:nth-child(6n+3), .lsc-bi .lb:nth-child(6n+5) { margin-left: 6px; } .lsc-bi .na { color: #c4c4cc; }
 .lsc-sp { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: -2px; padding-top: 8px; border-top: 1px solid #eef0f4; }
@@ -9443,7 +9443,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (LS.unseen) view = view.filter((x) => !seen[x.id]);
     const rate = (x) => (x.appr > 0 && x.min > 0 ? x.min / x.appr : 1);
     const so = LS.sort || 'date';
-    view.sort((a, b) => (a.id === LS.pick ? -1 : b.id === LS.pick ? 1 : 0) || (so === 'min' ? (a.min || 0) - (b.min || 0) : so === 'rate' ? rate(a) - rate(b) : 0) || String(a.date).localeCompare(String(b.date)));
+    view.sort((a, b) => (a.id === LS.pick ? -1 : b.id === LS.pick ? 1 : 0) || (so === 'min' ? (a.min || 0) - (b.min || 0) : so === 'rate' ? rate(a) - rate(b) : 0) || String(a.date || '9999').localeCompare(String(b.date || '9999')));   /* 미정은 입찰일순 맨 뒤 */
     const all = LS.view || []; const live = all.filter((x) => x.st === '진행' && !x.wait).length; const sch = all.filter((x) => x.st === '예정').length; const wait = all.filter((x) => x.wait).length;
     const r = LS.loc || {}; const dongName = r.dong || (all[0] ? lsDong(all[0]) : '');
     const sb = (k, t) => `<button type="button" class="${so === k ? 'on' : ''}" data-act="ls-sort" data-v="${k}">${t}</button>`;
@@ -9468,7 +9468,10 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       const na = '<span class="na">—</span>';
       const cell = (l, v) => `<span class="lb">${l}</span><span>${v || na}</span>`;
       const notes = lsNotes({ remark: `${x.remark || ''} / ${cd.txt || ''}` }, f);
-      const st = x.wait ? `${dotDate(String(x.last)).slice(5)} 유찰 · 미정` : x.off ? x.off : x.fails > 0 ? `유찰 ${x.fails}회` : '신건';   /* 기일 미정 — 직전 유찰 날짜(금액은 직전 최저가) */
+      /* 최저가 줄 — 관심물건 기본정보 차수 줄과 같은 꼴 '2차 최저가 [80%] [진행] 2026-12-15 금액'(2026-12-15 사용자). 다음 기일 없는 유찰은 [유찰] 미정 · 직전 회차 금액 */
+      const rn = x.wait ? Math.max(1, Number(x.fails) || 1) : (Number(x.fails) || 0) + 1;
+      const rs = x.wait ? '유찰' : x.off ? String(x.off) : x.st === '예정' ? '예정' : '진행';
+      const rd = x.wait ? '미정' : x.date || '미정';
       return `<li class="lsc${x.id === LS.pick ? ' on' : ''}" data-act="ls-pick" data-v="${esc(x.id)}">
         <div class="lsc-ph"><span class="no">사진 없음</span>${(() => { const src = CLOUD.T && CLOUD.T.courtThumbUrl ? CLOUD.T.courtThumbUrl(x.id, x.pn, /근린|상가|점포|판매|사무|업무/.test(String(x.kind || ''))) : '';   /* 값을 기다리지 않고 바로 — 중계 서버가 같은 물건 요청을 하나로 묶는다 */   /* 카드 사진 — 중계 서버 30일 보관본(상세 사진 주소는 하루만 산다) */ return src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''; })()}
           ${has ? `<span class="lsc-add on" data-tip="관심물건에 있음" role="img" aria-label="관심물건에 있음">${LS_SVG.star}</span>` : `<button type="button" class="lsc-add" data-act="ci-add" data-v="${esc(x.id)}" data-tip="관심물건 추가" aria-label="관심물건 추가"${busy ? ' disabled' : ''}>${LS_SVG.plus}</button>`}
@@ -9477,7 +9480,8 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
           <div class="lsc-r1 num"><span class="lsc-ac">경매</span><b>${esc(cn)}</b><span class="lsc-ct">${esc(x.court || '')}</span><span class="sp"></span>${(() => { const v = LS_VW.get(x.id); const st2 = v && v !== 'busy' ? v : null; const me = sn ? `내가 본 때 ${lsWhen(sn.t)}` : '나는 아직 안 봄';
             return `<span class="lsc-vw${sn ? ' me' : ''}" data-tip="${st2 ? `누적 ${st2.tot.toLocaleString('ko-KR')} · 오늘 +${st2.today.toLocaleString('ko-KR')} · 2주 평균 ${st2.avg14}/일 · ` : ''}${me}">${LS_SVG.eye}${st2 ? `<span class="n">${st2.tot.toLocaleString('ko-KR')}</span>${st2.today ? `<span class="up">+${st2.today.toLocaleString('ko-KR')}</span>` : ''}` : ''}</span>`; })()}</div>
           <div class="lsc-r2"><span class="lsc-kc">${esc(ciKindShort(x.kind))}</span><span class="lsc-ad" data-tip="${esc(addrTip)}" data-tip-trunc>${addr}</span></div>
-          <div class="lsc-pp num"><span class="lb">감정가</span><span></span><b class="am">${won(x.appr) || '-'}</b><span class="lb">최저가</span><span class="fl">${esc(st)}</span><span class="am">${pc && pc < 100 ? `<span class="pc">(${pc}%)</span>` : ''}<b class="mn">${won(x.min) || '-'}</b></span></div>
+          <div class="lsc-pp num"><div class="r"><span class="lb">감정가</span><b>${won(x.appr) || '-'}</b></div>
+            <div class="r"><span class="lb">${rn}차 최저가</span>${pc ? `<span class="it-chip pct">${pc}%</span>` : ''}<span class="it-chip ${CLOUD.T && CLOUD.T.roundToneOf ? CLOUD.T.roundToneOf(rs) : ''}">${esc(rs)}</span><span class="dt">${esc(rd)}</span><b class="mn">${won(x.min) || '-'}</b></div></div>
           <div class="lsc-bi num">${cell('전용', lsArea(TAPdf_area(x)))}${cell('대지', f.land ? lsArea(f.land) : '')}${cell('연식', yr)}${cell('층수', flTxt)}${cell('엘베', elv)}${cell('주차', park)}</div>
         </div>
         ${notes.length ? `<div class="lsc-sp" data-tip="${esc(`${x.remark || ''} ${cd.txt || ''}`.replace(/\s+/g, ' ').trim().slice(0, 300))}">${notes.map((o) => `<span class="lsc-nt ${o.w ? 'w' : 'i'}">${o.w ? LS_SVG.warn : LS_SVG.info}${esc(o.t)}</span>`).join('')}</div>` : ''}</li>`; };
