@@ -8,6 +8,7 @@
 //  · 실행 기록: cache_docs 'jobLog' id 'courtItems-…' — 운영 › 공공데이터 화면이 읽는다
 import { chromium } from 'playwright';
 import proj4 from 'proj4';
+import zlib from 'node:zlib';
 // 법원 좌표(xCordi · yCordi)는 카텍(KATEC, 베셀 TM) — 위경도로 바꿔 둔다(검색 탭 '역 · 학교 근처', 2026-12-14). 인천 505888 → 37.5640, 126.6787 로 확인
 const KATEC = '+proj=tmerc +lat_0=38 +lon_0=128 +k=0.9999 +x_0=400000 +y_0=600000 +ellps=bessel +units=m +towgs84=-115.80,474.99,674.11,1.16,-2.31,-1.63,6.43 +no_defs';
 const latLng = (x, y) => { const X = Number(x); const Y = Number(y); if (!(X > 100000 && Y > 100000)) return {}; try { const [lng, lat] = proj4(KATEC, 'WGS84', [X, Y]); return { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 }; } catch { return {}; } };
@@ -146,6 +147,33 @@ const main = async () => {
     } catch { /* 못 찾음 */ }
     GEO.set(gk, hit); return hit;
   };
+  /* 주소정보누리집 자료(위치정보요약DB + 주소DB, 2026-11 전국)로 먼저 — Supabase 보관함 geo-road, 법정동마다
+     { o: 기준, j: { '본번-부번' | '산본번': [위도차, 경도차] }, r: { 도로명: [[본번, 부번, 위도차, 경도차]] } }(1e5 단위). 건물 있는 지번 약 96% · 땅은 없음 → 카카오 · 브이월드(2026-12-16 사용자 '전국 넣어') */
+  const GR = new Map(); let GRIDX = null; let grHit = 0;
+  const grGet = (name) => { if (!GR.has(name)) GR.set(name, fetch(`${process.env.SUPABASE_URL}/storage/v1/object/public/geo-road/${name}.json.gz`, { signal: AbortSignal.timeout(15000) })
+    .then(async (r) => (r.ok ? JSON.parse(zlib.gunzipSync(Buffer.from(await r.arrayBuffer())).toString('utf8')) : null)).catch(() => null)); return GR.get(name); };
+  const SDK = [['강원', '강원'], ['전북', '전북'], ['전라북', '전북'], ['충청북', '충북'], ['충북', '충북'], ['충청남', '충남'], ['충남', '충남'], ['전라남', '전남'], ['전남', '전남'], ['광주', '전남'], ['경상북', '경북'], ['경북', '경북'], ['경상남', '경남'], ['경남', '경남'], ['제주', '제주']];
+  const sdk = (t) => { t = String(t || ''); const h = SDK.find(([k]) => t.startsWith(k)); return h ? h[1] : t.slice(0, 2); };   /* 광주는 전남광주통합특별시로 묶였다 */
+  const grFind = async (x) => {
+    if (!process.env.SUPABASE_URL) return null;
+    if (!GRIDX) { const m = (await grGet('_idx')) || {}; GRIDX = new Map(); for (const [bj, nm] of Object.entries(m)) { const [sd, sg, emd, ri] = String(nm).split('|'); const k = `${sdk(sd)}|${emd}|${ri || ''}`; if (!GRIDX.has(k)) GRIDX.set(k, []); GRIDX.get(k).push([bj, sg]); } }
+    const road = String(x.road || '');
+    let emd = String(x.dong || '').trim(); let ri = '';
+    if (/리$/.test(emd)) { ri = emd; const m = new RegExp(`(\\S+[읍면])\\s+${ri}`).exec(road); emd = m ? m[1] : ''; } else { const m = /(\S+리)\s+산?\d/.exec(road); if (m) ri = m[1]; }
+    const pm = /\(([^,()]+?(?:동|가|리|읍|면)\d*)\s*[,)]/.exec(road); if (pm && !/(동|가|읍|면)\d*$/.test(emd)) emd = pm[1].trim();
+    const sg = String(x.sigu || '');
+    const cands = [...(/^\d{10}$/.test(String(x.bj || '')) ? [[x.bj, sg]] : []), ...((GRIDX.get(`${sdk(x.sido)}|${emd}|${ri}`) || []).slice().sort((a, b) => (sg && (a[1].includes(sg) || sg.includes(a[1])) ? 0 : 1) - (sg && (b[1].includes(sg) || sg.includes(b[1])) ? 0 : 1)))];
+    const lm = /^(산)?\s*(\d+)(?:-(\d+))?/.exec(String(x.lot || '').replace(/\s+/g, ''));
+    const jk = lm ? `${lm[1] || ''}${Number(lm[2])}${lm[3] && Number(lm[3]) ? `-${Number(lm[3])}` : ''}` : '';
+    const rm = /([가-힣A-Za-z0-9·.]+(?:로|길))\s+(지하\s*)?(\d+)(?:-(\d+))?/.exec(road.replace(/\s*\(.*$/, ''));
+    for (const [bj] of cands) {
+      const d = await grGet(bj); if (!d) continue;
+      const v = jk && d.j && d.j[jk];
+      if (v) return { lat: (d.o[0] + v[0]) / 1e5, lng: (d.o[1] + v[1]) / 1e5, geo: true };
+      if (rm && d.r) { const t = (d.r[`${rm[2] ? '지하 ' : ''}${rm[1]}`] || []).find((u) => u[0] === Number(rm[3]) && u[1] === Number(rm[4] || 0)); if (t) return { lat: (d.o[0] + t[2]) / 1e5, lng: (d.o[1] + t[3]) / 1e5, geo: true }; }
+    }
+    return null;
+  };
   /* 어제 찾아 둔 좌표는 그대로 — 같은 물건(id)을 매일 다시 묻지 않는다 */
   let PREV_DOSI = new Map(); let PREV_ROWS = [];
   const GONE = new Map();   // 법원 → 목록에서 기일 전에 사라진 물건
@@ -194,6 +222,7 @@ const main = async () => {
       if (x.lat && x.lng) continue; if (/자동차|중기/.test(x.kind) || /^3/.test(String(x.usg || ''))) continue;
       geoN += 1;
       const pv = prev.get(x.id); if (pv) { Object.assign(x, pv); geoOk += 1; geoOld += 1; continue; }
+      { const g = await grFind(x).catch(() => null); if (g) { Object.assign(x, g); geoOk += 1; grHit += 1; continue; } }   /* 주소정보누리집 자료 먼저 */
       const jibun = [x.sido, x.sigu, /(동|가|리|읍|면)\d*$/.test(x.dong) ? x.dong : '', x.lot].filter(Boolean).join(' ');
       const road = String(x.road || '').replace(/\s*\(.*$/, '').replace(/\s+\d+층.*$/, '').trim();
       const hit = (await geocode(jibun, 'PARCEL')) || (await geocode(road, 'ROAD'));
@@ -355,7 +384,7 @@ const main = async () => {
   } catch (e) { log(`매각결과 2년 정리 실패 — ${String(e.message || e).slice(0, 120)}`); }
   const mins = Math.round((Date.now() - t0) / 6000) / 10;
   if (dosiAsk || dosiOld) log(`도생 확인 — 대장 물음 ${dosiAsk.toLocaleString()}번 · 도생 ${dosiYes.toLocaleString()}곳 · 어제 것 다시 씀 ${dosiOld.toLocaleString()}건${dosiErr ? ` · 대장 오류 ${dosiErr.toLocaleString()}건(다음 날 다시) — ${DOSI_ERRS.join(' | ')}` : ''}${dosiAsk >= DOSI_MAX ? ' · 오늘 한도까지 — 남은 건 다음 날' : ''}`);
-  if (geoN) log(`좌표 없는 물건 ${geoN.toLocaleString()}건 중 위치 찾음 ${geoOk.toLocaleString()}건(어제 것 다시 씀 ${geoOld.toLocaleString()}건 · 새로 ${(geoOk - geoOld).toLocaleString()}건)${geoOff ? ' · 위치 찾기 중간에 멈춤(시간 · 실패 한도)' : ''}`);
+  if (geoN) log(`좌표 없는 물건 ${geoN.toLocaleString()}건 중 위치 찾음 ${geoOk.toLocaleString()}건(어제 것 다시 씀 ${geoOld.toLocaleString()}건 · 주소정보누리집 ${grHit.toLocaleString()}건 · 새로 ${(geoOk - geoOld).toLocaleString()}건)${geoOff ? ' · 위치 찾기 중간에 멈춤(시간 · 실패 한도)' : ''}`);
   log(`끝 — ${Object.keys(counts).length}/${list.length}곳 · 검색 물건 ${total.toLocaleString()}건 · 결과 ${results.toLocaleString()}건 · ${mins}분${skipped.length ? ` · 건너뜀 ${skipped.join(', ')}` : ''}${stopped ? ` · 멈춤: ${stopped}` : ''}`);
   const stamp = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace(/[-:T]/g, '');
   const payload = { ok: !stopped, job: 'courtItems', label: '법원 진행 물건', startedAt: t0, endedAt: Date.now(), err: stopped, lines, stat: { courts: counts, total, results, skipped } };
