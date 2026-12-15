@@ -60,7 +60,9 @@ const STAT_NAME = { '00': '매각준비', '01': '매각공고', '02': '매각', 
 const main = async () => {
   const t0 = Date.now();
   const courts = (process.env.COURTS || '').split(',').map((s) => s.trim()).filter(Boolean);
-  let list = courts.length ? courts : null;   // 비우면 전국(2026-12-15 사용자 '새벽 1시 전국으로') — 법원 고르기 칸의 법원 전부
+  let list = courts.length ? courts : null;
+  /* 도생만(2026-12-15) — 법원 사이트는 열지 않고, 이미 받은 물건(courtItems)에 건축물대장 확인만 돌린다. 푸시 실행 once-courts.txt 'DOSI' */
+  if (process.env.DOSI_ONLY && !list) { const r = await sb(`cache_docs?select=id&collection=eq.${COL}`, { method: 'GET' }); list = (await r.json()).map((d) => d.id).filter((id) => id !== '_state'); list.sort((a, b) => Number(!CAPITAL.includes(a)) - Number(!CAPITAL.includes(b))); }   // 비우면 전국(2026-12-15 사용자 '새벽 1시 전국으로') — 법원 고르기 칸의 법원 전부
   const counts = {}; let stopped = ''; let total = 0; let results = 0;
   const browser = await chromium.launch({ headless: true, channel: process.env.PW_CHANNEL || undefined });   // 이 PC 시험은 PW_CHANNEL=chrome
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'ko-KR' })).newPage();
@@ -196,6 +198,21 @@ const main = async () => {
       if (hit) { Object.assign(x, hit); geoOk += 1; }
     }
   };
+  if (process.env.DOSI_ONLY) {
+    let saved = 0;
+    for (const court of list) {
+      if (dosiAsk >= DOSI_MAX) break;
+      const r = await sb(`cache_docs?select=payload&collection=eq.${COL}&id=eq.${encodeURIComponent(court)}`, { method: 'GET' }); const d = (await r.json())[0]; if (!d || !d.payload) continue;
+      const rows = d.payload.rows || []; const prev = new Map(rows.filter((x) => x.dosi === 0 || x.dosi === 1).map((x) => [x.id, x.dosi]));
+      const before = dosiAsk; await fillDosi(rows, prev);
+      if (dosiAsk > before) { await sbPut([{ id: court, payload: { ...d.payload, rows } }]); saved += 1; log(`${court} 도생 확인 — 지금까지 대장 물음 ${dosiAsk.toLocaleString()}번 · 도생 ${dosiYes.toLocaleString()}곳`); }
+    }
+    log(`도생만 — 법원 ${saved}곳 고침 · 대장 물음 ${dosiAsk.toLocaleString()}번 · 도생 ${dosiYes.toLocaleString()}곳${dosiErr ? ` · 대장 오류 ${dosiErr}` : ''}${dosiAsk >= DOSI_MAX ? ' · 한도까지(남은 건 다음 실행)' : ''}`);
+    await browser.close();
+    const payload = { ok: true, job: 'courtItems', label: '법원 진행 물건 — 도생만', startedAt: t0, endedAt: Date.now(), lines, stat: { dosiAsk, dosiYes } };
+    try { await sbPut([{ collection: 'jobLog', id: `courtItems-${new Date(Date.now() + 9 * 3600e3).toISOString().replace(/[-:T]/g, '').slice(0, 12)}`, payload }]); } catch { /* 기록 실패 */ }
+    return;
+  }
   const skipped = []; let skipRun = 0;
   const YU = [];   // 이번에 받은 유찰 줄 — 끝에서 다음 기일을 찾는다
   /* 오늘(한국 날짜) 이미 받은 법원은 건너뛴다 — 멈춘 뒤 다시 돌리면 남은 법원부터 이어서(2026-12-15 사용자 '받았던 데는 건너뛰지 않아?').
