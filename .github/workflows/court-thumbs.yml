@@ -1,5 +1,6 @@
 # 매물 지도 카드 사진 · 값 미리 받기(2026-12-15 사용자 '새벽에 진행 물건 사진 미리 받아놔' · '슈퍼베이스에 넣어').
 # 수도권 진행 물건마다 중계 서버를 한 번 불러 건물 사진 한 장 · 대지 · 특수 글을 Supabase 보관함(court-thumb)에 넣는다. 내용은 jobs/court-items/thumbs.mjs.
+# 이어서 끝난 물건 지우기(사건 단위) · 사건 사진 JPG → WebP 압축(2026-12-16).
 #  · 매일 한국 07:00(법원 진행 물건 받기가 끝난 뒤). 이미 있는 물건은 건너뜀 · 1.5초 간격 · 대법원이 막으면 그 자리에서 멈춤(우회 안 함)
 name: 매물 카드 사진
 run-name: 매물 카드 사진 — 아침 7시(중계 서버가 시작)
@@ -29,6 +30,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: jobs/court-items/package-lock.json
+      - run: npm ci --no-audit --no-fund   # sharp — 사진 WebP 압축(2026-12-16)
       - run: node thumbs.mjs
         env:
           SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co

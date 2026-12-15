@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "playwright": "1.49.1",
-    "proj4": "^2.12.1"
+    "proj4": "^2.12.1",
+    "sharp": "0.33.5"
   }
 }

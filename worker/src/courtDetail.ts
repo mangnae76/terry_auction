@@ -25,9 +25,12 @@ export const handleCourtDetail = async (request: Request, env: Env, cors: Record
   if (hit && asUrl) {   // 보관함에 빠졌으면(첫 저장 실패) 이 지역 캐시 사진으로 채운다 — 대법원에 묻지 않음(2026-12-16)
     const fix = (async () => {
       const k = `${cd}/${cs}/${seq}`; if (await sbGet(env, `${k}/detail.json`)) return;
-      const n = ((JSON.parse(hit) as { pics?: unknown[] }).pics ?? []).length; let all = true;
-      for (let i = 0; i < n; i += 1) { const c = await cacheOf().match(new Request(`${C_HOST}/pic/${cd}/${cs}/${seq}/${i}`)).catch(() => undefined); if (!c) { all = false; continue; } await sbPut(env, `${k}/p${i}.jpg`, await c.arrayBuffer(), 'image/jpeg'); }
-      if (all) await sbPut(env, `${k}/detail.json`, hit, 'application/json');
+      const n = ((JSON.parse(hit) as { pics?: unknown[] }).pics ?? []).length;
+      const bins = await Promise.all(Array.from({ length: n }, async (_, i) => { const c = await cacheOf().match(new Request(`${C_HOST}/pic/${cd}/${cs}/${seq}/${i}`)).catch(() => undefined); return c ? new Uint8Array(await c.arrayBuffer()) : null; }));
+      if (bins.some((b) => !b)) return;   // 이 지역 캐시에 다 있을 때만
+      const hs = await sbPicsBin(env, cd, cs, bins);
+      await sbPut(env, `${k}/ph.json`, JSON.stringify(hs), 'application/json');
+      await sbPut(env, `${k}/detail.json`, hit, 'application/json');
     })().catch(() => undefined);
     if (ctx) ctx.waitUntil(fix);
   }
@@ -83,8 +86,9 @@ export const handleCourtDetail = async (request: Request, env: Env, cors: Record
     (out as { pics: unknown }).pics = ps.map((p, i) => ({ kind: p.kind, url: `${base}${i}` }));
     /* 보관함(Supabase court-thumb) — 처음 연 물건은 사진 전부 · 상세를 넣고, 그 뒤로 사진은 대법원에 묻지 않는다. 목록 사진과 같은 곳(p{번호}.jpg)에 한 번만(2026-12-16) */
     const keep = (async () => {
-      const k = `${cd}/${cs}/${seq}`; const had = await sbGet(env, `${k}/detail.json`);
-      if (!had) await sbPics(env, k, ps);
+      const k = `${cd}/${cs}/${seq}`;
+      const hs = await sbPics(env, cd, cs, ps);   // 사건 폴더에 없는 사진만 올린다
+      await sbPut(env, `${k}/ph.json`, JSON.stringify(hs), 'application/json');
       await sbPut(env, `${k}/detail.json`, JSON.stringify(out), 'application/json');
     })();
     if (ctx) ctx.waitUntil(keep); else await keep;
@@ -101,7 +105,11 @@ export const handleCourtPic = async (request: Request, env: Env, cors: Record<st
   if (!/^B\d{6}$/.test(cd) || !/^\d{14}$/.test(cs) || !(seq >= 1 && seq <= 999) || !(i >= 0 && i < 200)) return new Response('bad', { status: 400, headers: cors });
   const ck = (j: number) => new Request(`${C_HOST}/pic/${cd}/${cs}/${seq}/${j}`);
   let hit = await cacheOf().match(ck(i)).catch(() => undefined);
-  if (!hit) { const sb = await sbGet(env, `${cd}/${cs}/${seq}/p${i}.jpg`); if (sb) { const b = await sb.arrayBuffer(); await cacheOf().put(ck(i), new Response(b, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': `public, max-age=${30 * DAY}` } })).catch(() => undefined); hit = new Response(b); } }   // 보관함(2026-12-16) — 대법원에 묻지 않음
+  if (!hit) {   // 보관함(2026-12-16) — 대법원에 묻지 않음. 사건 폴더(내용마다 한 장), 없으면 예전 p{번호}.jpg
+    const hs = await sbPhOf(env, cd, cs, seq);
+    const sb = (hs && hs[i] ? await sbGet(env, `${cd}/${cs}/ph/${hs[i]}`) : null) ?? await sbGet(env, `${cd}/${cs}/${seq}/p${i}.jpg`);
+    if (sb) { const t = sb.headers.get('Content-Type') || 'image/jpeg'; const b = await sb.arrayBuffer(); await cacheOf().put(ck(i), new Response(b, { headers: { 'Content-Type': t, 'Cache-Control': `public, max-age=${30 * DAY}` } })).catch(() => undefined); hit = new Response(b, { headers: { 'Content-Type': t } }); }
+  }
   if (!hit) {   // 이 지역 보관본에 없음 — 상세를 다시 받아 사진 전부를 이 지역에 남긴다(같은 물건 요청은 하나로, 2026-12-15 사진 404)
     const k = `pics/${cd}/${cs}/${seq}`; let p = inflightPics.get(k);
     if (!p) {
@@ -109,16 +117,17 @@ export const handleCourtPic = async (request: Request, env: Env, cors: Record<st
         const sub = new URL(request.url); sub.pathname = '/api-court-detail'; sub.search = `?cd=${cd}&cs=${cs}&seq=${seq}&pics=all`;
         const r = await handleCourtDetail(new Request(sub.toString()), env, {}); if (!r.ok) return;
         const d = await r.json().catch(() => null) as { pics?: Array<{ file?: unknown }> } | null;
-        const keep = sbPics(env, `${cd}/${cs}/${seq}`, d?.pics ?? []);   // 보관함에도 — 다음부터는 대법원에 묻지 않는다(캐시와 같이)
+        const keep = sbPics(env, cd, cs, d?.pics ?? []).then((hs) => sbPut(env, `${cd}/${cs}/${seq}/ph.json`, JSON.stringify(hs), 'application/json'));   // 보관함에도 — 다음부터는 대법원에 묻지 않는다(캐시와 같이)
         await Promise.all([keep, ...(d?.pics ?? []).map((x, j) => (x.file ? cacheOf().put(ck(j), new Response(Uint8Array.from(atob(String(x.file)), (c) => c.charCodeAt(0)), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': `public, max-age=${30 * DAY}` } })).catch(() => undefined) : undefined))]);
       })().finally(() => inflightPics.delete(k));
       inflightPics.set(k, p);
     }
     await p; hit = await cacheOf().match(ck(i)).catch(() => undefined);
   }
+  const type = (hit && hit.headers.get('Content-Type')) || 'image/jpeg';
   const bin = hit ? await hit.arrayBuffer() : env.TRADE_CACHE ? await env.TRADE_CACHE.get(`court-pic:${cd}:${cs}:${seq}:${i}`, 'arrayBuffer') : null;
   if (!bin) return new Response('없음', { status: 404, headers: cors });
-  return new Response(bin, { headers: { ...cors, 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' } });
+  return new Response(bin, { headers: { ...cors, 'Content-Type': type, 'Cache-Control': 'public, max-age=604800' } });
 };
 
 /* ===== 목록 카드 — 사진 · 대지 · 특수 글(2026-12-15). KV 는 하루 쓰기 1,000번 한도가 있어(그날 한도를 넘겨 500이 났다) 캐시 API(쓰기 한도 없음)에 둔다.
@@ -145,10 +154,29 @@ const sbPut = async (env: Env, path: string, body: BodyInit, type: string): Prom
   }
   if (r && r.ok) sbBucketOk = true;
 };
-/** 물건 사진을 보관함에 — p{번호}.jpg(번호는 대법원 사진 순서, 상세 /api-court-pic 의 i 와 같음). only 를 주면 그 번호만 */
-const sbPics = async (env: Env, k: string, pics: Array<{ file?: unknown }>, only?: number): Promise<void> => {
-  await Promise.all(pics.map((x, i) => ((only == null || only === i) && x.file ? sbPut(env, `${k}/p${i}.jpg`, Uint8Array.from(atob(String(x.file)), (c) => c.charCodeAt(0)) as BodyInit, 'image/jpeg') : undefined)));
+/* 사진은 사건 폴더에 내용마다 한 번만(2026-12-16 사용자 '사건마다 한 번 저장') — {cd}/{cs}/ph/{내용 열쇠}. 같은 사건 물건들이 같은 사진을 받아도 한 장만 남는다.
+   물건마다는 사진 순서의 열쇠 목록만 {cd}/{cs}/{seq}/ph.json 에. 새벽 작업이 JPG 를 WebP 로 같은 자리에 갈아 끼운다(압축) */
+const b64bin = (f: unknown) => Uint8Array.from(atob(String(f)), (c) => c.charCodeAt(0));
+const hashOf = async (b: Uint8Array) => [...new Uint8Array(await crypto.subtle.digest('SHA-1', b))].slice(0, 10).map((x) => x.toString(16).padStart(2, '0')).join('');
+const sbList = async (env: Env, prefix: string): Promise<Set<string>> => {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return new Set();
+  const r = await fetch(`${env.SUPABASE_URL}/storage/v1/object/list/${SB_BUCKET}`, { method: 'POST', headers: { apikey: env.SUPABASE_SECRET_KEY, Authorization: `Bearer ${env.SUPABASE_SECRET_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefix, limit: 1000, offset: 0 }) }).catch(() => null);
+  const a = r && r.ok ? await r.json().catch(() => []) as Array<{ name: string }> : [];
+  return new Set(a.map((x) => x.name));
 };
+/** 사진 묶음을 사건 폴더에 — 돌려주는 값은 사진마다 열쇠(순서 그대로). only 를 주면 그 번호들만 올린다(열쇠는 전부 계산) */
+const sbPicsBin = async (env: Env, cd: string, cs: string, bins: Array<Uint8Array | null>, only?: number[]): Promise<string[]> => {
+  const hs = await Promise.all(bins.map((b) => (b && b.byteLength ? hashOf(b) : Promise.resolve(''))));
+  const want = hs.map((h, i) => (h && (only == null || only.includes(i)) ? i : -1)).filter((i) => i >= 0);
+  if (want.length) {
+    const have = await sbList(env, `${cd}/${cs}/ph/`); const put = new Set<string>();
+    await Promise.all(want.slice(0, 40).map((i) => { const h = hs[i]; if (have.has(h) || put.has(h)) return undefined; put.add(h); return sbPut(env, `${cd}/${cs}/ph/${h}`, bins[i] as BodyInit, 'image/jpeg'); }));   // 한 번에 40장까지(워커 요청 수 한도) — 나머지는 그 사진을 볼 때
+  }
+  return hs;
+};
+const sbPics = (env: Env, cd: string, cs: string, pics: Array<{ file?: unknown }>, only?: number[]) => sbPicsBin(env, cd, cs, pics.map((x) => (x.file ? b64bin(x.file) : null)), only);
+/** 보관함에서 사진 한 장 — 물건의 열쇠 목록으로 사건 폴더에서. 예전 보관분(p{번호}.jpg · a.jpg · w.jpg)도 본다 */
+const sbPhOf = async (env: Env, cd: string, cs: string, seq: number): Promise<string[] | null> => { const r = await sbGet(env, `${cd}/${cs}/${seq}/ph.json`); if (!r) return null; try { return await r.json() as string[]; } catch { return null; } };
 /** 목록 사진 번호 — 주거는 감정평가 첫 장, 상가는 감정평가 마지막 장(없으면 전경도 첫 장) */
 const listPicIdx = (pics: Array<{ kind?: string }>) => {
   const ap = pics.map((x, i) => (x.kind === 'appr' ? i : -1)).filter((i) => i >= 0); const wh = pics.findIndex((x) => x.kind === 'whole');
@@ -174,11 +202,12 @@ const fillCard = (request: Request, env: Env, cd: string, cs: string, seq: numbe
     const pics = d.pics ?? [];
     const bin = (i: number) => (i >= 0 && pics[i] && pics[i].file ? Uint8Array.from(atob(String(pics[i].file)), (c) => c.charCodeAt(0)) : new Uint8Array(0));
     const { ia, iw } = listPicIdx(pics);   // 주거는 감정평가 첫 장 · 상가는 마지막 장이 건물 전경(2026-12-15 사진 확인)
-    const briefBody = JSON.stringify({ land, txt, pic: pics.length > 0, ia, iw });
-    const need = front ? iw : ia;   // 목록 사진은 그 물건에 맞는 한 장만 보관함에(2026-12-16 사용자 '목록 사진은 한 장인데 왜 2장') — 상세와 같은 p{번호}.jpg
+    const need = front ? iw : ia;   // 목록 사진은 그 물건에 맞는 한 장만 보관함에(2026-12-16 사용자 '목록 사진은 한 장인데 왜 2장') — 상세와 같은 사건 폴더
+    const ph = await sbPics(env, cd, cs, pics, need >= 0 ? [need] : []);
+    const briefBody = JSON.stringify({ land, txt, pic: pics.length > 0, ia, iw, ph });
     await Promise.all([
       sbPut(env, `${k}/brief.json`, briefBody, 'application/json'),
-      need >= 0 ? sbPics(env, k, pics, need) : undefined,
+      sbPut(env, `${k}/ph.json`, JSON.stringify(ph), 'application/json'),
       cPut(`brief/${k}`, briefBody, 'application/json; charset=utf-8'),
       cPut(`img2/${k}/${front ? 'w' : 'a'}`, bin(need) as BodyInit, 'image/jpeg'),
     ]);
@@ -197,14 +226,16 @@ export const handleCourtThumb = async (request: Request, env: Env, cors: Record<
   if (!hit) {   // Supabase 보관함 — 대법원에 묻지 않음. 사진 번호는 brief 에(상세 사진과 같은 p{번호}.jpg), 예전 보관분은 a.jpg · w.jpg
     const k = `${a.cd}/${a.cs}/${a.seq}`;
     const br = await sbGet(env, `${k}/brief.json`); let idx = -1;
-    if (br) { try { const b = await br.json() as { ia?: number; iw?: number }; idx = Number((a.front ? b.iw : b.ia) ?? -1); } catch { idx = -1; } }
-    const sb = (idx >= 0 ? await sbGet(env, `${k}/p${idx}.jpg`) : null) ?? await sbGet(env, `${k}/${a.front ? 'w' : 'a'}.jpg`);
-    if (sb) { const bin = await sb.arrayBuffer(); await cPut(key, bin, 'image/jpeg'); hit = new Response(bin); }
+    let ph: string[] = [];
+    if (br) { try { const b = await br.json() as { ia?: number; iw?: number; ph?: string[] }; idx = Number((a.front ? b.iw : b.ia) ?? -1); ph = b.ph ?? []; } catch { idx = -1; } }
+    const sb = (idx >= 0 && ph[idx] ? await sbGet(env, `${a.cd}/${a.cs}/ph/${ph[idx]}`) : null) ?? (idx >= 0 ? await sbGet(env, `${k}/p${idx}.jpg`) : null) ?? await sbGet(env, `${k}/${a.front ? 'w' : 'a'}.jpg`);
+    if (sb) { const t = sb.headers.get('Content-Type') || 'image/jpeg'; const bin = await sb.arrayBuffer(); await cPut(key, bin, t); hit = new Response(bin, { headers: { 'Content-Type': t } }); }
   }
   if (!hit) { const st = await fillCard(request, env, a.cd, a.cs, a.seq, a.front); if (st !== 200) return new Response(st === 503 ? '대법원 막힘 — 잠시 뒤' : '없음', { status: st, headers: cors }); hit = await cGet(key); }
+  const type = (hit && hit.headers.get('Content-Type')) || 'image/jpeg';
   const bin = hit ? await hit.arrayBuffer() : new ArrayBuffer(0);
   if (bin.byteLength < 8) return new Response('없음', { status: 404, headers: { ...cors, 'Cache-Control': 'public, max-age=86400' } });
-  return new Response(bin, { headers: { ...cors, 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=604800' } });
+  return new Response(bin, { headers: { ...cors, 'Content-Type': /image/.test(type) ? type : 'image/jpeg', 'Cache-Control': 'public, max-age=604800' } });
 };
 
 /** 목록 카드 값 — 대지권 면적 · 특수 내용 글(매각물건명세서 비고 등) */
