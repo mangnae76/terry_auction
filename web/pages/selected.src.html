@@ -9152,7 +9152,9 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const lsShow = (t) => { const a = LDT(String(t || '')); try { return CLOUD.T && CLOUD.T.dropKnownFloor ? CLOUD.T.dropKnownFloor(a) : a; } catch (e) { return a; } };
   const lsUnit = (u) => LDT(`1 ${String(u || '')}`).replace(/^1\s*/, '');   /* 동호만 있을 때도 A동 — letterDongText 는 지번 뒤만 바꾼다 */
   const LS_PH = [['photo', '사진', ['whole', 'appr', 'etc']], ['plan', '도면', ['plan']], ['map', '지적 · 위치', ['map']]];   /* 사진 탭 셋 — 전경 · 감정평가는 '사진' 하나로, 화살표는 탭을 넘어 이어서(2026-12-15 사용자) */
-  const lsPhFlat = (pics) => LS_PH.flatMap(([g, , ks]) => ks.flatMap((k) => pics.filter((p) => p.kind === k)).map((p) => ({ ...p, g })));
+  const lsShop = (x) => /근린|상가|점포|판매|사무|업무/.test(String((x && x.kind) || ''));
+  /* 사진 순서 — 첫 장은 목록 카드와 같은 건물 전경(주거는 감정평가 첫 장, 상가는 전경도 첫 장), 그다음 나머지(2026-12-15 사용자 '상세도 건물 먼저') */
+  const lsPhFlat = (pics, x) => LS_PH.flatMap(([g, , ks]) => (g === 'photo' && !lsShop(x) ? ['appr', 'whole', 'etc'] : ks).flatMap((k) => pics.filter((p) => p.kind === k)).map((p) => ({ ...p, g })));
   /* 사진 탭(사진 · 도면 · 지적 · 위치) · 아래 줄그림 — 지금 그룹만 */
   function lsPhParts(flat, gi) {
     const cur = flat[gi]; const grp = cur ? cur.g : 'photo'; const tabPics = flat.filter((p) => p.g === grp); const i = Math.max(0, tabPics.indexOf(cur));
@@ -9161,7 +9163,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   }
   /* 넘기기 — 판 전체를 다시 그리지 않고 트랙만 밀고 탭 · 줄그림만 고친다(미끄러지게) */
   function lsPhMove(j) {
-    const flat = lsPhFlat((LS.det && LS.det.d && LS.det.d.pics) || []); if (!flat.length) return;
+    const flat = lsPhFlat((LS.det && LS.det.d && LS.det.d.pics) || [], LS.det && LS.det.x); if (!flat.length) return;
     LS.phI = ((j % flat.length) + flat.length) % flat.length;
     const side = $('lsSide'); const trk = side && side.querySelector('.ls-ph-trk'); if (!trk) { lsSidePaint(); return; }
     trk.style.transform = `translateX(-${LS.phI * 100}%)`;
@@ -9206,7 +9208,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const rate = x.appr > 0 ? Math.round((curMin / x.appr) * 100) : 0;
     const v = (s2) => s2 ? esc(s2) : '';
     /* 사진 */
-    const pics = d.pics || []; const flat = lsPhFlat(pics); const gi = Math.min(LS.phI, Math.max(0, flat.length - 1));
+    const pics = d.pics || []; const flat = lsPhFlat(pics, x); const gi = Math.min(LS.phI, Math.max(0, flat.length - 1));
     const AR = (dir) => `<button type="button" class="ar ${dir < 0 ? 'l' : 'r'}" data-act="ls-ph" data-v="${dir}" aria-label="${dir < 0 ? '앞 사진' : '다음 사진'}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${dir < 0 ? 'm15 6-6 6 6 6' : 'm9 6 6 6-6 6'}"/></svg></button>`;
     const parts = lsPhParts(flat, gi);
     const photo = D.st === 'loading' ? '<div class="ls-ph ls-ph-empty">사진 불러오는 중…</div>' : !flat.length ? '<div class="ls-ph ls-ph-empty">대법원 사진 없음</div>'
