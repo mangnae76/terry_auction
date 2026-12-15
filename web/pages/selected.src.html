@@ -8996,6 +8996,16 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     }
     if (LS.mv) { LS.mv.relayout(); lsDraw(); } else lsSidePaint();
   }
+  /* 지역 박스 자리 기억(브라우저, 2026-12-15) — '단위|시도|시군구|동' → [위도, 경도]. 6,000곳 · 약 300KB 까지(localStorage 예산 규칙), 넘치면 동은 빼고 시도 · 시군구만 */
+  const LS_CEN_KEY = 'ta.lsCenters';
+  const lsCenters = () => { if (LS.cen) return LS.cen; try { const v = JSON.parse(localStorage.getItem(LS_CEN_KEY) || '{}'); LS.cen = v && v.s ? v.s : {}; } catch (e) { LS.cen = {}; } return LS.cen; };
+  const lsCentersSave = (unit, G) => {
+    LS.cenDone = LS.cenDone || {}; if (LS.cenDone[unit]) return; LS.cenDone[unit] = true;
+    const c = { ...lsCenters() }; G.forEach((g, key) => { const k2 = `${unit}|${key}`; if (!c[k2]) c[k2] = [Math.round(g.la / g.n * 1e5) / 1e5, Math.round(g.ln / g.n * 1e5) / 1e5]; });
+    let keys = Object.keys(c); if (keys.length > 6000) keys = keys.filter((k2) => !k2.startsWith('dong|')).concat(keys.filter((k2) => k2.startsWith('dong|')).slice(0, 6000));
+    const out = {}; keys.slice(0, 6000).forEach((k2) => { out[k2] = c[k2]; }); LS.cen = out;
+    try { const txt = JSON.stringify({ v: 1, at: Date.now(), s: out }); if (txt.length < 300000) localStorage.setItem(LS_CEN_KEY, txt); } catch (e) { /* 기억 못 해도 이번엔 그린다 */ }
+  };
   function lsDraw() {
     const mv = LS.mv; const rows = lsRows();
     if (!mv || !mv.native || !LS.layer) { LS.view = rows; lsSidePaint(); return; }
@@ -9008,7 +9018,10 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (unit !== 'item') {   /* 지역 박스 — 흰 상자 '경매 N'(건 글자 없음, 2026-12-15 사용자) · 공매가 들어오면 줄을 더한다 */
       const G = new Map();
       for (const x of rows) { const sd = lsSidoName(x); const sg = lsSigu(x); const dn = lsDong(x); const key = unit === 'sido' ? sd : unit === 'gu' ? `${sd}|${sg}` : `${sd}|${sg}|${dn}`; const g = G.get(key) || { name: unit === 'sido' ? sd : unit === 'gu' ? sg : dn, n: 0, la: 0, ln: 0 }; g.n += 1; g.la += x.lat; g.ln += x.lng; G.set(key, g); }
-      cards = [...G.entries()].map(([key, g]) => ({ key: `g:${unit}:${key}`, at: { lat: g.la / g.n, lng: g.ln / g.n }, z: g.n, cls: 'ls-gw', html: `<div class="ls-g"><b>${esc(g.name || '-')}</b><span>경매 <i class="num">${g.n.toLocaleString('ko-KR')}</i></span></div>` }))
+      /* 박스 자리 — 받는 중(partial)에는 기억해 둔 자리만(없으면 그리지 않음), 다 받으면 기억한 자리 · 없으면 가운데. 받는 대로 가운데가 바뀌어 박스가 딸깍딸깍 뛰었다(2026-12-15 사용자) */
+      const CEN = lsCenters(); const part = !!(R.ci && R.ci.partial);
+      if (!part) lsCentersSave(unit, G);
+      cards = [...G.entries()].filter(([key]) => !part || CEN[`${unit}|${key}`]).map(([key, g]) => ({ key: `g:${unit}:${key}`, at: CEN[`${unit}|${key}`] ? { lat: CEN[`${unit}|${key}`][0], lng: CEN[`${unit}|${key}`][1] } : { lat: g.la / g.n, lng: g.ln / g.n }, z: g.n, cls: 'ls-gw', html: `<div class="ls-g"><b>${esc(g.name || '-')}</b><span>경매 <i class="num">${g.n.toLocaleString('ko-KR')}</i></span></div>` }))
         .filter((c) => b.contain(new k.LatLng(c.at.lat, c.at.lng)));
     } else {   /* 물건 박스 — 손품조사 · 관심물건 지도와 같은 꼴(tm-card): 위 최저가, 아래 '유찰 N%'(최저가 ÷ 감정가) · 없으면 '신건' */
       const bw = (n) => (CLOUD.T && CLOUD.T.boxWon ? CLOUD.T.boxWon(n) : lsWon(n));
