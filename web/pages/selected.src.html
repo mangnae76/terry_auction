@@ -6978,7 +6978,7 @@ span.cal-day.has { cursor: help; }
     <div class="wrap content item-content" id="itemContent"></div>
   </div>
   <!-- 임장경로 — 앱 FieldTripPlannerPage 를 그대로 띄운다 -->
-  <!-- 매물목록(2026-12-14 사용자) — 법원 진행 · 예정 물건(수도권)을 지도에. 멀리서는 시군구 · 동 박스 '경매 N건', 가까이서는 물건 박스. 왼쪽 판은 지도 영역 물건 카드 -->
+  <!-- 매물목록(2026-12-14 사용자) — 법원 진행 · 예정 물건(전국, 12-15)을 지도에. 멀리서는 시군구 · 동 박스 '경매 N건', 가까이서는 물건 박스. 왼쪽 판은 지도 영역 물건 카드 -->
   <div id="lsView" hidden><div class="ls-band" id="lsBand"></div><aside class="ls-side" id="lsSide"></aside><section class="ls-grid" id="lsGrid" hidden></section><div class="ls-map"><div class="ls-map-in" id="lsMapIn"></div><div class="ls-loc" id="lsLoc" hidden></div><div class="sx-map-tools ls-map-tools"></div></div></div>
   <div id="tripView" hidden>
     
@@ -8571,7 +8571,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     R.banner = `${stamp()} 원클릭 ${okN}건 등록 완료${errN ? ` · 못 읽은 ${errN}건` : ''}`;
     ocBusy = false; render();
   };
-  /* ---------- 물건등록 › 검색(2026-12-14) — 법원 진행 물건(수도권 16곳, 매일 아침 받음)을 찾아 '추가'로 관심물건에 ---------- */
+  /* ---------- 물건등록 › 검색(2026-12-14) — 법원 진행 물건(전국 60곳, 매일 새벽 1시 받음)을 찾아 '추가'로 관심물건에 ---------- */
   const CI_KINDS = [['', '전체'], ['villa', '연립다세대'], ['apt', '아파트'], ['opi', '오피스텔'], ['etc', '기타']];
   const ciKindOf = (k) => (/오피스텔/.test(k) ? 'opi' : /아파트/.test(k) ? 'apt' : /다세대|연립|빌라|도시형/.test(k) ? 'villa' : 'etc');
   const ciKindShort = (k) => ({ villa: '다세대', apt: '아파트', opi: '오피' }[ciKindOf(k)] || (/근린/.test(k) ? '근생' : /단독/.test(k) ? '단독' : /다가구/.test(k) ? '다가구' : /상가/.test(k) ? '상가' : String(k || '기타').split(',')[0].slice(0, 4)));
@@ -8647,9 +8647,9 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const ci = R.ci || {}; const courts = [...new Set((ci.rows || []).map((x) => x.court))];
     const at = ci.at ? (() => { const d = new Date(ci.at); return Number.isNaN(+d) ? '' : `${dotDate(d.toLocaleDateString('sv-SE')).slice(2)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} 받음`; })() : '';
     return `
-      <!-- 검색 — 법원 진행 · 예정 · 낙찰 · 유찰 물건(수도권 16곳)을 찾아 추가, 역 · 학교 이름이면 그 근처 1km -->
+      <!-- 검색 — 법원 진행 · 예정 · 낙찰 · 유찰 물건(전국 60곳, 12-15)을 찾아 추가, 역 · 학교 이름이면 그 근처 1km -->
       <div class="rg-results auto-box ci-box">
-      <div class="rg-head rg-boxhead"><h2>${I.search}검색</h2><span class="ci-src">법원경매정보 · 수도권 ${(ci.courts || 16).toLocaleString('ko-KR')}곳${at ? ` · ${at}` : ''}</span></div>
+      <div class="rg-head rg-boxhead"><h2>${I.search}검색</h2><span class="ci-src">법원경매정보 · 전국 ${(ci.courts || 60).toLocaleString('ko-KR')}곳${at ? ` · ${at}` : ''}</span></div>
       <div class="rgx-bar ci-bar">
         <span class="rgx-flt" role="group" aria-label="상태로 거르기">${CI_STS.map(([k, t]) => `<button type="button" class="${(R.ciSt || '') === k ? 'on' : ''}" data-act="ci-st" data-v="${k}">${t}</button>`).join('')}</span>
         <span class="rgx-flt" role="group" aria-label="유형으로 거르기">${CI_KINDS.map(([k, t]) => `<button type="button" class="${(R.ciKind || '') === k ? 'on' : ''}" data-act="ci-kind" data-v="${k}">${t}</button>`).join('')}</span>
@@ -12087,9 +12087,13 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const DC_SB = {
     '인근매각사례 2년치': '표  auction_sales\n줄  사건 한 건 한 줄',
     '인근매각사례 매일': '표  auction_sales\n줄  사건 한 건 한 줄',
+    '매각분 매일(법원)': '표  auction_sales\n줄  사건 한 건 한 줄 · 출처 법원(법원 매각결과에서 가져옴)',
+    '기일 결과(조회수 차트)': '표  mai_docs\n경로  saleData/dayList/hits/(결과 · 응찰자 수 · 2등가 · 낙찰자)',
+    '빠짐 확인(조회수 · 응찰)': '표  mai_docs\n경로  saleData/dayList/hits/ 와 법원 courtItems · courtResults 를 맞춰 봄',
+    '법원 진행 물건 · 매각결과(법원경매정보)': '표  cache_docs\n묶음  courtItems(법원마다 진행 · 예정) · courtResults(법원 × 달 매각결과)',
     '응찰자 수 채우기': '표  auction_sales\n칸  bidders(응찰자 수)',
-    '기일목록 · 조회수': '표  mai_docs\n경로  saleData/dayList/days/(기일목록) · hits/(조회수) · cal/(달력)',
-    '매각물건명세서': '표  mai_docs\n경로  saleData/dayList/spec/(머리) · specpdf/(PDF)',
+    '기일목록 · 조회수': '표  mai_docs\n경로  saleData/dayList/days/(사건번호 · 탱크 번호 · 상태 · 조회수) · hits/(조회수 차트 · 결과 · 응찰) · cal/(달력)',
+    '매각물건명세서 · 현황조사서': '표  mai_docs\n경로  saleData/dayList/spec/(머리) · specdraw/(명세서 그리기 자료) · curstdraw/(현황조사서 그리기 자료) · specpdf/(옮긴 표시)',
     '실거래(국토부)': '표  cache_docs\n묶음  cacheTradeMonth(시군구 × 종류 × 달)',
     '건축물대장 동 묶음(세대수 · 가구수 · 엘베 · 주차 · 연식)': '표  cache_docs\n묶음  bldDong(법정동마다)',
     '아파트 단지 정보(국토부 K-apt)': '표  cache_docs\n묶음  kaptSgg(시군구마다)',
@@ -12131,7 +12135,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     { k: '매일', now: 'dailynow', p: '매일 받기', use: '매각사례|낙찰가예측', time: '아침 10시', job: '매각분 매일(법원)', scope: '전국 법원 매각결과를 가져옴 · 탱크 검색 안 함(12-15) · 전날 매각분', dk: 'db', dup: '낙찰가 · 매각/유찰 — 법원 매각결과(공공데이터 › 법원경매)를 이리로 가져옴 · 한 곳(매각사례)에만 둠', store: 'DB(Supabase)', storeSub: '매각사례(출처 법원 · 인근)' },   /* 2026-12-14 사용자 '겹치는 건 줄이고 법원 쪽으로' — agent.py court_import */
     { k: '응찰', keep: '받기  탱크는 한 번만 · 값만 복사\n한 곳만 두면  화면마다 두 자료 맞춰 읽어 느려짐', now: 'enrich', p: '응찰', use: '매각사례|낙찰가예측', time: '매각사례 받은 뒤', dk: 'db', dup: '응찰자 수 — 기일목록(낙찰가예측)에도 있음 · 그 값을 먼저 쓰고 없는 것만 상세 페이지에서', job: '응찰자 수 채우기', scope: '매각사례 전체의 응찰 빈칸 · 법원에서 가져온 사건은 기일 조회수 자료의 탱크 번호로 · 법원에 없는 값(응찰자 수)만 탱크에서 · 한 번 못 읽은 물건은 다시 안 받음', store: 'DB(Supabase)', storeSub: '매각사례 응찰 칸' },   /* 2년치 · 매일 끝에 저절로(2026-12-04) */
     { k: '확인', p: '빠짐 확인', use: '낙찰가예측|매각사례', time: '기일목록 · 결과 뒤 · 11시', job: '빠짐 확인(조회수 · 응찰)', scope: '법원 주택 사건과 맞춰 봄 · 빠진 법원 · 날짜는 한 번 다시 받음 · 받아야 · 받음 · 빠짐 보고', store: 'DB(Supabase)', storeSub: '조회수 차트' },   /* 2026-12-15 사용자 큰 규칙 '절대 빠뜨리면 안 된다' */
-    { k: '명세서', p: '명세서', time: '등록 뒤', job: '매각물건명세서', scope: '운영진이 등록한 물건 · 운영진 화면이 열려 있고 마이가 쉴 때 · 한 번에 30건', store: 'DB(Supabase)', storeSub: '명세서 → 물건 매물명세 칸' },
+    { k: '명세서', p: '명세서', time: '등록 뒤', job: '매각물건명세서 · 현황조사서', scope: '운영진이 등록한 물건 · 운영진 화면이 열려 있고 마이가 쉴 때 · 한 번에 30건 · PDF 대신 그리기 자료(글자 · 좌표, 한 건 약 10KB)', store: 'DB(Supabase)', storeSub: '그리기 자료 → 물건 서류 칸' },
   ];
   /* 마이 자동 일 머리말(run_tag) — '2년치 3/10곳 · ' · '2026.12.03 기일목록 5/16법원 · ' · '2026.12.03 매각분 · '(예전 '2년치(2024.12.04 ~) · ' 도) */
   const AG_TAG_RE = /^(2년치(?:\([^)]*\))?(?: [\d,]+\/[\d,]+곳)?|\d{4}\.\d{2}\.\d{2} (?:매각분|기일목록(?: [\d,]+\/[\d,]+법원)?))\s*·\s*(.*)$/;
@@ -12438,7 +12442,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     { grp: 'auto', k: 'bld', use: '낙찰가예측|저가매수 엘베 · 연식|거래분석|손품조사', file: 'bld-dong.yml', log: 'bldDong-', time: '매달 1일 새벽 3시', tsub: '바뀐 것만 · 처음 전체는 다 받을 때까지 매일 이어받기', nm: '건축물대장', keep: '받기  빌라 · 다세대까지 동마다 한 번 · 다른 자료엔 없음\n연식  화면은 이것 먼저 · 없으면 실거래', dk: 'db src', dup: '세대수 · 주차 · 엘베 — 아파트 단지 정보(K-apt) · 연식 — 실거래 건축년도 · 노후도 · 동 목록 — 법정구역 목록', job: '건축물대장 동 묶음(세대수 · 가구수 · 엘베 · 주차 · 연식)', scope: '서울 → 인천 → 경기 2,731곳 · 하루 호출 한도로 나눠 받음', store: 'DB(Supabase)', storeSub: '건축물대장 동 묶음' },
     { grp: 'auto', k: 'prekapt', use: '입지비교|손품조사 단지 세대수 · 주차 · 승강기', file: 'preload-kapt.yml', log: 'pre-kapt-', time: '매달 새벽 4시 20분', tsub: '30일 지난 곳만 · 처음 전체는 다 받을 때까지 매일 이어받기', nm: 'K-apt', keep: '쓰임  아파트 단지 관리 정보\n대장 묶음  빌라 포함 · 단지 이름 기준이 달라 따로', dk: 'db', dup: '세대수 · 주차 · 승강기 — 건축물대장 동 묶음과 겹침', job: '아파트 단지 정보(국토부 K-apt)', scope: '전국 256 시군구 · 단지 값은 180일마다', store: 'DB(Supabase)', storeSub: '시군구마다 · 브라우저 30일' },
     { grp: 'auto', k: 'zone', use: '지도 상권|손품조사 입지 상권', file: 'trade-clusters.yml', log: 'zone-clusters-', time: '매달', tsub: '2일 새벽 5시 확인 · 기준(분기) 바뀐 시도만', nm: '상권', job: '상권 · 상가 모인 곳(소상공인)', scope: '서울 · 인천 · 경기 상가 → 50m 안 20곳 이상 묶음', store: 'DB(Supabase)', storeSub: '시도마다 · 없으면 사이트 파일' },
-    { grp: 'auto', k: 'court', use: '물건등록 › 검색|매각사례 · 낙찰가예측(마이가 매일 가져감)', file: 'court-items.yml', log: 'courtItems-', time: '매일 아침 6시 10분', tsub: 'GitHub · 진행 · 예정 · 결과 · 결과는 2년만 남김', nm: '법원경매', keep: '받기  수도권 16곳 · 진행 2주 + 예정 약 2달 · 매각결과\n쓰임  고객 검색 · 관심 추가(법원 공개 자료)', dk: 'db src', dup: '낙찰가 — 마이 매각분(수도권)을 이것으로 바꿈(12-14) · 기일 목록 — 마이 기일목록과 겹치나 조회수 · 탱크 번호 때문에 둘 다 둠', job: '법원 진행 물건 · 매각결과(법원경매정보)', scope: '수도권 법원 16곳 · 막히면 그 자리에서 멈춤', store: 'DB(Supabase)', storeSub: '법원마다 · 결과 2년' },   /* 2026-12-14 — jobs/court-items */
+    { grp: 'auto', k: 'court', use: '물건등록 › 검색|매각사례 · 낙찰가예측(마이가 매일 가져감)', file: 'court-items.yml', log: 'courtItems-', time: '새벽 1시', tsub: 'GitHub · 진행 · 예정 · 결과 · 결과는 2년만 남김', nm: '법원경매', keep: '받기  전국 60곳 · 진행 2주 + 예정 약 2달 · 매각결과(최근 1주)\n쓰임  고객 검색 · 관심 추가 · 매각사례(법원 공개 자료)', dk: 'db src', dup: '낙찰가 — 마이 매각분(전국)을 이것으로 바꿈(12-15) · 기일 목록 — 마이 기일목록은 조회수 · 탱크 번호 · 상태만 남김(12-15)', job: '법원 진행 물건 · 매각결과(법원경매정보)', scope: '전국 법원 60곳 · 4~5시간 · 오늘 받은 법원은 건너뛰고 이어서 · 막히면 그 자리에서 멈춤', store: 'DB(Supabase)', storeSub: '법원마다 · 결과 2년' },   /* 2026-12-14 수도권 → 12-15 전국 · 새벽 1시 — jobs/court-items */
     { grp: 'todo', st: '신청필요', time: '신청필요', dk: 'plan', dup: '좌표 — 주소 → 좌표(카카오)와 겹침', job: '지번 위치(위치정보요약DB)', scope: '본인인증 신청 뒤', store: 'DB(Supabase)', storeSub: '신청 뒤' },
     { grp: 'view', st: '볼때만', time: '볼 때만', keep: '쓰임  호실별 공시가격(허그 전세가)\n건축HUB  공급면적용 · 칸이 달라 둘 다 필요', dk: 'db', dup: '호실 · 전용면적 — 공급면적 호실별 전유공용(건축HUB)과 겹침', job: '공시가격 호실 목록(브이월드)', use: '저가매수 허그 전세가 · 경매지번', scope: '건물 열 때 하나씩', store: 'DB(Supabase)', storeSub: '1년 · 브라우저 1년' },
     { grp: 'once', st: '완료', time: '미리 계산', job: '경사도', scope: '인천 내륙 · 부천 · 시흥 · 안산만 · 칸 약 120m · 12-02 계산', store: 'DB(Supabase)', storeSub: '미리 계산한 칸 357장' },
@@ -12603,21 +12607,21 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   /* 법원 · 탱크 비교 — [칸, 법원, 탱크], 값 앞 기호 ○ 받음 · △ 일부 · ✕ 없음. 묶음 줄은 [이름] 하나 */
   const PD_CMP = [
     ['받는 범위'],
-    ['지역', '수도권 법원 16곳', '기일 목록 16개 · 인근매각사례'], ['기간', '진행 2주 + 예정 약 2달 · 결과 매일 쌓음(2년)', '다음 기일 목록 · 매각사례 2년(수도권 새 매각은 법원에서 가져옴)'], ['누가 쓰나', '고객 · 매각사례(운영)', '운영자만'],
+    ['지역', '전국 법원 60곳', '전국 60곳 기일 조회수 · 인근매각사례'], ['기간', '진행 2주 + 예정 약 2달 · 결과 매일 쌓음(2년)', '다음 기일 조회수 · 매각사례 2년(새 매각은 법원에서 가져옴)'], ['누가 쓰나', '고객 · 매각사례(운영)', '운영자만'],
     ['사건 · 주소'],
     ['사건번호 · 물건번호 · 법원 · 경매계', '○', '○'], ['지번 주소 · 건물명 · 동호수', '○ 칸별', '○ 한 줄'], ['도로명 주소 · 좌표', '○', '✕'],
     ['물건'],
-    ['용도 · 전용면적', '○', '○'], ['물건비고(위반건축물 · 지분 등)', '○', '✕'], ['대지권 · 청구금액 · 감정평가 요약 · 사진', '△ 원클릭 1건만', '✕'], ['명세서 · 현황조사서 · 감정평가서', '✕', '✕'],
+    ['용도 · 전용면적', '○', '○'], ['물건비고(위반건축물 · 지분 등)', '○', '✕'], ['대지권 · 청구금액 · 감정평가 요약 · 사진', '△ 원클릭 1건만', '✕'], ['명세서 · 현황조사서', '○ 마이가 법원 사이트에서 · 그리기 자료', '✕'], ['감정평가서', '✕', '✕'],
     ['금액 · 기일'],
     ['감정가 · 최저가 · 유찰 횟수', '○', '○'], ['매각기일', '○ 시각 · 법정 · 결정기일', '○ 날짜만'], ['기일내역(회차별)', '△ 원클릭 1건만', '○'],
     ['관심도'],
     ['관심등록 수', '○', '✕'], ['조회수', '△ 누적 하나', '○ 날짜별'],
     ['낙찰 결과'],
-    ['낙찰가 · 매각/유찰', '○ 매일 쌓음 · 수도권은 이것만', '△ 수도권 밖 · 지난 2년치'], ['응찰자 수 · 2등 가격', '✕ 법원에 없음', '○'], ['낙찰자 · 채권자(허그 여부)', '✕ 이름 가림', '○'],
+    ['낙찰가 · 매각/유찰', '○ 매일 쌓음 · 최근 1주는 이것만', '△ 지난 2년치(1주 넘은 것)'], ['응찰자 수 · 2등 가격', '✕ 법원에 없음', '○'], ['낙찰자 · 채권자(허그 여부)', '✕ 이름 가림', '○'],
   ];
   const pdCmpCell = (v) => { const m = /^([○△✕])\s*(.*)$/.exec(v); if (!m) return esc(v); const cls = m[1] === '○' ? 'y' : m[1] === '△' ? 'p' : 'n'; return `<span class="pd-cmp-m ${cls}"><i>${m[1]}</i>${esc(m[2])}</span>`; };
   const pdCmpHtml = () => `<div class="dc-sched pd-cmp"><table class="it-table"><colgroup><col><col style="width:300px"><col style="width:300px"></colgroup><thead><tr><th scope="col">칸</th><th scope="col" class="c court">법원(고객용)</th><th scope="col" class="c tank">탱크(운영자용)</th></tr></thead><tbody>${PD_CMP.map((r) => (r.length === 1 ? `<tr class="dc-grp"><th colspan="3" scope="rowgroup">${esc(r[0])}</th></tr>` : `<tr><td>${esc(r[0])}</td><td class="c">${pdCmpCell(r[1])}</td><td class="c">${pdCmpCell(r[2])}</td></tr>`)).join('')}</tbody></table>
-      <p class="pd-cmp-sum"><b>법원</b> 고객 검색 · 관심 추가 · 수도권 매각사례(12-14부터) <span>·</span> <b>탱크</b> 응찰자 수 · 2등 가격 · 낙찰자 · 날짜별 조회수(법원에 없는 것만)</p></div>`;
+      <p class="pd-cmp-sum"><b>법원</b> 고객 검색 · 관심 추가 · 매각사례(수도권 12-14 · 전국 12-15부터) <span>·</span> <b>탱크</b> 응찰자 수 · 2등 가격 · 낙찰자 · 날짜별 조회수(법원에 없는 것만)</p></div>`;
   let PDG = (() => { try { const v = localStorage.getItem(PDG_KEY); return PDG_TABS.some(([g]) => g === v) ? v : 'all'; } catch (e) { return 'all'; } })();
   function pdSchedHtml() {
     const [g, , sub] = PDG_TABS.find(([k]) => k === PDG) || PDG_TABS[0];
