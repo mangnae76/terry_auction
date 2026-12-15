@@ -16,7 +16,7 @@ export type CourtDetail = {
   bld?: Array<Array<{ rletDvsDts?: string; bldSdtrDtlDts?: string }>>;
   aee?: Array<{ text?: string; cd?: string }>;
   remark?: string | null;
-  pics?: Array<{ kind?: string; file?: string }>;
+  pics?: Array<{ kind?: string; file?: string; url?: string }>;
 };
 
 const iso = (v?: string | null) => (/^\d{8}$/.test(String(v ?? '')) ? `${v!.slice(0, 4)}-${v!.slice(4, 6)}-${v!.slice(6, 8)}` : '');
@@ -29,7 +29,7 @@ const RESULT: Record<string, string> = { '001': '매각', '002': '유찰', '003'
 export const fetchCourtDetail = async (docid: string, itemNo: number, allPics = false): Promise<CourtDetail | null> => {
   const cd = String(docid ?? '').slice(0, 7); const cs = String(docid ?? '').slice(7, 21);
   if (!/^B\d{6}$/.test(cd) || !/^\d{14}$/.test(cs)) return null;
-  const r = await fetch(apiPath(`/api-court-detail?cd=${cd}&cs=${cs}&seq=${Math.max(1, Number(itemNo) || 1)}${allPics ? '&pics=all' : ''}`));   // allPics — 매물목록 상세(사진 전부 보기만)
+  const r = await fetch(apiPath(`/api-court-detail?cd=${cd}&cs=${cs}&seq=${Math.max(1, Number(itemNo) || 1)}${allPics ? '&pics=url' : ''}`));   // allPics — 매물목록 상세(사진 전부 보기만) · 사진은 주소만(한 장씩 따로 받음, 2026-12-15 — 사진을 글로 넣어 6MB · 5초 걸렸다)
   if (!r.ok) throw new Error(`대법원 상세를 읽지 못했습니다(${r.status})`);
   return (await r.json()) as CourtDetail;
 };

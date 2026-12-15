@@ -1,5 +1,5 @@
 import { handleSocialLogin } from './socialLogin';
-import { handleCourtDetail } from './courtDetail';
+import { handleCourtDetail, handleCourtPic } from './courtDetail';
 import { handleBilling } from './billing';
 import { handlePush, runDailyPush } from './push';
 import { handleBillingAdmin } from './billingAdmin';
@@ -326,6 +326,7 @@ export default {
     if (url.pathname.startsWith('/api-push-')) return handlePush(request, env, cors, url.pathname);   // 푸시 — 기기 등록 · 시험 알림
     if (url.pathname.startsWith('/api-pay-admin-')) return handleBillingAdmin(request, env, cors, url.pathname);   // 운영 › 결제 내역 · 환불
     if (url.pathname.startsWith('/api-pay-')) return handleBilling(request, env, cors, url.pathname);   // 결제 — 주문 · 승인 · 입금 알림
+    if (url.pathname === '/api-court-pic') return handleCourtPic(request, env, cors);   // 상세 사진 한 장(2026-12-15)
     if (url.pathname === '/api-court-detail') return handleCourtDetail(request, env, cors);   // 대법원 물건상세 1건(물건등록 › 검색 '추가', 2026-12-14)
     if (url.pathname === '/api-sb-selftest') return handleSbSelftest(url, env, cors);   // Supabase 저장 시험(KV 보관본으로)
 

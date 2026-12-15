@@ -5,6 +5,7 @@ type Env = { TRADE_CACHE?: KVNamespace };
 const HOME = 'https://www.courtauction.go.kr/pgj/index.on';
 const DETAIL = 'https://www.courtauction.go.kr/pgj/pgj15B/selectAuctnCsSrchRslt.on';
 const DAY = 24 * 60 * 60;
+let SESS: { cookie: string; at: number } | null = null;   // 이 워커가 살아 있는 동안 대법원 세션
 
 const pick = (o: Record<string, unknown> | undefined | null, keys: string[]) => Object.fromEntries(keys.filter((k) => o && o[k] != null && o[k] !== '').map((k) => [k, (o as Record<string, unknown>)[k]]));
 
@@ -13,20 +14,28 @@ export const handleCourtDetail = async (request: Request, env: Env, cors: Record
   const u = new URL(request.url);
   const cd = u.searchParams.get('cd') ?? ''; const cs = u.searchParams.get('cs') ?? ''; const seq = Number(u.searchParams.get('seq') ?? '1');
   if (!/^B\d{6}$/.test(cd) || !/^\d{14}$/.test(cs) || !(seq >= 1 && seq <= 999)) return json({ error: '사건 값이 맞지 않습니다' }, 400);
-  const all = u.searchParams.get('pics') === 'all';   // 매물목록 상세 — 사진 전부(보기만, 저장 안 함)
-  const key = `court-detail3:${cd}:${cs}:${seq}${all ? ':all' : ''}`;   // 3 — 사진을 건물 전체 · 현관문 · 개황도로 바꿨다
+  const mode = u.searchParams.get('pics') ?? '';
+  const asUrl = mode === 'url';   // 매물목록 상세(2026-12-15) — 사진 전부를 따로 저장하고 상세에는 주소만(6MB → 수 KB, 사진은 브라우저가 한 장씩 받아 하루 기억)
+  const all = mode === 'all' || asUrl;   // 사진 전부(보기만, 저장 안 함)
+  const key = `court-detail3:${cd}:${cs}:${seq}${asUrl ? ':url' : all ? ':all' : ''}`;   // 3 — 사진을 건물 전체 · 현관문 · 개황도로 바꿨다
   const hit = env.TRADE_CACHE ? await env.TRADE_CACHE.get(key) : null;
   if (hit) return json(hit, 200, { 'X-Cache': 'HIT' });
 
-  const home = await fetch(HOME, { redirect: 'follow' });
-  const cookie = ((home.headers as unknown as { getSetCookie?: () => string[] }).getSetCookie?.() ?? []).map((c) => c.split(';')[0]).join('; ');
-  const r = await fetch(DETAIL, {
+  /* 대법원 세션 — 10분 동안 다시 쓴다(첫 화면 왕복 약 1초를 줄임, 2026-12-15 사용자 '상세 불러오기가 너무 느려'). 상세가 비면 새 세션으로 한 번 더 */
+  const ask = async (cookie: string) => fetch(DETAIL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json;charset=UTF-8', Accept: 'application/json', submissionid: 'mf_wfm_mainFrame_sbm_selectGdsDtlSrchDtlInfo', 'sc-userid': 'NONUSER', Referer: `${HOME}?w2xPath=/pgj/ui/pgj100/PGJ159M00.xml`, ...(cookie ? { Cookie: cookie } : {}) },
     body: JSON.stringify({ dma_srchGdsDtlSrch: { csNo: cs, cortOfcCd: cd, dspslGdsSeq: seq, pgmId: 'PGJ15AF01', srchInfo: { menuNm: '경매사건검색', sideDvsCd: '2' } } }),
   });
+  const fresh = async () => { const home = await fetch(HOME, { redirect: 'follow' }); const c = ((home.headers as unknown as { getSetCookie?: () => string[] }).getSetCookie?.() ?? []).map((x) => x.split(';')[0]).join('; '); SESS = { cookie: c, at: Date.now() }; if (env.TRADE_CACHE && c) await env.TRADE_CACHE.put('court-sess', JSON.stringify(SESS), { expirationTtl: 600 }); return c; };
+  if (!SESS && env.TRADE_CACHE) { try { SESS = JSON.parse((await env.TRADE_CACHE.get('court-sess')) || 'null'); } catch { SESS = null; } }   // 다른 워커가 연 세션도 같이(10분)
+  type DJ = { data?: { dma_result?: Record<string, unknown>; ipcheck?: boolean } } | null;
+  let r: Response; let j: DJ = null;
+  const reuse = SESS && Date.now() - SESS.at < 10 * 60 * 1000 ? SESS.cookie : '';
+  r = await ask(reuse || await fresh());
+  if (r.ok) j = await r.json().catch(() => null) as DJ;
+  if (reuse && (!r.ok || !j?.data?.dma_result)) { r = await ask(await fresh()); j = r.ok ? await r.json().catch(() => null) as DJ : null; }
   if (!r.ok) return json({ error: `대법원 응답 ${r.status}` }, 502);
-  const j = await r.json().catch(() => null) as { data?: { dma_result?: Record<string, unknown>; ipcheck?: boolean } } | null;
   const d = j?.data?.dma_result;
   if (!d) return json({ error: '대법원 상세가 비었습니다' }, 502);
   if (j?.data?.ipcheck === false) return json({ error: '대법원이 접근을 막았습니다(ipcheck)' }, 502);
@@ -53,7 +62,23 @@ export const handleCourtDetail = async (request: Request, env: Env, cors: Record
       return out;
     })(),
   };
+  if (asUrl) {   // 사진은 한 장씩 KV 에(하루), 상세에는 주소만
+    const base = `${u.origin}/api-court-pic?cd=${cd}&cs=${cs}&seq=${seq}&i=`;
+    const ps = (out.pics as Array<{ kind: string; file: unknown }>);
+    if (env.TRADE_CACHE) await Promise.all(ps.map((p, i) => { const bin = Uint8Array.from(atob(String(p.file)), (c) => c.charCodeAt(0)); return env.TRADE_CACHE!.put(`court-pic:${cd}:${cs}:${seq}:${i}`, bin, { expirationTtl: DAY }); }));
+    (out as { pics: unknown }).pics = env.TRADE_CACHE ? ps.map((p, i) => ({ kind: p.kind, url: `${base}${i}` })) : ps;
+  }
   const body = JSON.stringify(out);
   if (env.TRADE_CACHE) await env.TRADE_CACHE.put(key, body, { expirationTtl: DAY });
   return json(body, 200, { 'X-Cache': 'MISS' });
+};
+
+/** 상세 사진 한 장(2026-12-15) — 상세(pics=url)가 KV 에 넣어 둔 것. 브라우저가 하루 기억한다 */
+export const handleCourtPic = async (request: Request, env: Env, cors: Record<string, string>): Promise<Response> => {
+  const u = new URL(request.url);
+  const cd = u.searchParams.get('cd') ?? ''; const cs = u.searchParams.get('cs') ?? ''; const seq = Number(u.searchParams.get('seq') ?? '1'); const i = Number(u.searchParams.get('i') ?? '-1');
+  if (!/^B\d{6}$/.test(cd) || !/^\d{14}$/.test(cs) || !(seq >= 1 && seq <= 999) || !(i >= 0 && i < 200)) return new Response('bad', { status: 400, headers: cors });
+  const bin = env.TRADE_CACHE ? await env.TRADE_CACHE.get(`court-pic:${cd}:${cs}:${seq}:${i}`, 'arrayBuffer') : null;
+  if (!bin) return new Response('없음', { status: 404, headers: cors });
+  return new Response(bin, { headers: { ...cors, 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' } });
 };

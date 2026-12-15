@@ -5029,7 +5029,7 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-ph { position: relative; flex: 0 0 auto; width: 100%; height: 0; padding-top: 75%; border-radius: 12px; overflow: hidden; background: #111; } .ls-ph > img, .ls-ph > .ls-ph-empty { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .ls-copy { width: 26px; height: 26px; display: inline-grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--muted); cursor: pointer; } .ls-copy svg { width: 14px; height: 14px; }
 .ls-ph-empty { display: grid; place-items: center; color: #a1a1aa; font-size: 13px; } div.ls-ph.ls-ph-empty { height: auto; padding: 60px 0; background: #f4f6f9; color: var(--muted); }
-.ls-ph .ar { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(255,255,255,.92); font-size: 20px; color: #27272a; cursor: pointer; } .ls-ph .ar.l { left: 10px; } .ls-ph .ar.r { right: 10px; }
+.ls-ph .ar { position: absolute; top: 50%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.38); color: #fff; cursor: pointer; } .ls-ph .ar:hover { background: rgba(0,0,0,.55); } .ls-ph .ar svg { display: block; } .ls-ph .ar.l { left: 10px; } .ls-ph .ar.r { right: 10px; }   /* 반투명 · 화살표는 원 정중앙(SVG, 2026-12-15 사용자 규칙) */
 .ls-ph .tabs { position: absolute; left: 10px; bottom: 10px; display: flex; border-radius: 8px; overflow: hidden; background: rgba(24,24,27,.82); } .ls-ph .tabs button { height: 30px; padding: 0 10px; border: 0; background: none; color: #d4d4d8; font-size: 12px; font-weight: 600; cursor: pointer; } .ls-ph .tabs button.on { background: #fff; color: #18181b; }
 .ls-th { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; } .ls-th img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; opacity: .65; cursor: pointer; } .ls-th img.on { opacity: 1; outline: 2px solid #2b6df3; outline-offset: 1px; }
 .ls-hist { margin-top: 8px; } .ls-hist th.r, .ls-hist td.r { text-align: right; } .ls-hist th.c, .ls-hist td.c { text-align: center; }
@@ -9088,9 +9088,11 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (LS.det && LS.det.id === x.id && LS.det.st !== 'err') { lsSidePaint(); return; }
     LS.det = { id: x.id, x, st: 'loading' }; LS.phTab = 'whole'; LS.phI = 0; lsSidePaint(); if (LS.mv) setTimeout(() => LS.mv && LS.mv.relayout(), 0);
     let T = CLOUD.T; try { T = T || (await loadParser()); } catch (e) { T = null; }
-    const [d, t] = await Promise.all([T && T.fetchCourtDetail ? T.fetchCourtDetail(x.id, x.pn, true).catch(() => null) : null, T && T.getBuildingTitle ? T.getBuildingTitle(ciAddr(x)).catch(() => null) : null]);
+    /* 건축물대장은 따로 — 상세가 오는 대로 먼저 그린다(2026-12-15 사용자 '상세 불러오기가 너무 느려') */
+    if (T && T.getBuildingTitle) T.getBuildingTitle(ciAddr(x)).catch(() => null).then((t) => { if (!LS.det || LS.det.id !== x.id) return; LS.det.t = t; if (LS.det.st !== 'loading') lsSidePaint(); else LS.det.tPending = t; });
+    const d = T && T.fetchCourtDetail ? await T.fetchCourtDetail(x.id, x.pn, true).catch(() => null) : null;
     if (!LS.det || LS.det.id !== x.id) return;
-    LS.det = { id: x.id, x, st: d ? 'ok' : 'err', d, t };
+    LS.det = { id: x.id, x, st: d ? 'ok' : 'err', d, t: LS.det.t || LS.det.tPending || null };
     const kinds = new Set(((d && d.pics) || []).map((p) => p.kind)); LS.phTab = LS_PH.map(([k]) => k).find((k) => kinds.has(k)) || 'whole';
     lsSidePaint();
   }
@@ -9110,10 +9112,10 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     /* 사진 */
     const pics = d.pics || []; const tabPics = pics.filter((p) => p.kind === LS.phTab); const i = Math.min(LS.phI, Math.max(0, tabPics.length - 1));
     const photo = D.st === 'loading' ? '<div class="ls-ph ls-ph-empty">사진 불러오는 중…</div>' : !pics.length ? '<div class="ls-ph ls-ph-empty">대법원 사진 없음</div>'
-      : `<div class="ls-ph">${tabPics[i] ? `<img src="data:image/jpeg;base64,${tabPics[i].file}" alt="${esc((LS_PH.find(([k]) => k === LS.phTab) || [])[1] || '사진')}">` : '<div class="ls-ph-empty">이 종류 사진 없음</div>'}
-          ${tabPics.length > 1 ? `<button type="button" class="ar l" data-act="ls-ph" data-v="-1" aria-label="앞 사진">‹</button><button type="button" class="ar r" data-act="ls-ph" data-v="1" aria-label="다음 사진">›</button>` : ''}
+      : `<div class="ls-ph">${tabPics[i] ? `<img src="${tabPics[i].url ? esc(tabPics[i].url) : `data:image/jpeg;base64,${tabPics[i].file}`}" decoding="async" alt="${esc((LS_PH.find(([k]) => k === LS.phTab) || [])[1] || '사진')}">` : '<div class="ls-ph-empty">이 종류 사진 없음</div>'}
+          ${tabPics.length > 1 ? `<button type="button" class="ar l" data-act="ls-ph" data-v="-1" aria-label="앞 사진"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><button type="button" class="ar r" data-act="ls-ph" data-v="1" aria-label="다음 사진"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>` : ''}
           <div class="tabs">${LS_PH.map(([k, n]) => { const c = pics.filter((p) => p.kind === k).length; return c ? `<button type="button" class="${k === LS.phTab ? 'on' : ''}" data-act="ls-phtab" data-v="${k}">${n} ${k === LS.phTab ? `${i + 1}/` : ''}${c}</button>` : ''; }).join('')}</div></div>
-        <div class="ls-th">${tabPics.map((p, j) => `<img src="data:image/jpeg;base64,${p.file}" alt="" class="${j === i ? 'on' : ''}" data-act="ls-phi" data-v="${j}">`).join('')}</div>`;
+        <div class="ls-th">${tabPics.map((p, j) => `<img src="${p.url ? esc(p.url) : `data:image/jpeg;base64,${p.file}`}" loading="lazy" decoding="async" alt="" class="${j === i ? 'on' : ''}" data-act="ls-phi" data-v="${j}">`).join('')}</div>`;
     const has = !!existingOf(ciCaseNo(x)) || (R.ciAdded && R.ciAdded.has(x.id));
     const head = `<div class="ls-dbar"><button type="button" class="ls-back" data-act="ls-back">‹ 목록</button><span class="sp"></span>${has ? '<span class="ls-has">관심물건</span>' : R.ciBusy && R.ciBusy.has(x.id) ? '<button type="button" class="ci-add busy" disabled>추가중</button>' : `<button type="button" class="ci-add" data-act="ci-add" data-v="${esc(x.id)}">관심물건 추가</button>`}</div>
       <div class="ls-dchips"><i class="ls-k">${esc(ciKindShort(x.kind))}</i><span class="ls-st st-${esc(x.st)}">${esc(x.st)}</span>${x.fails ? `<span class="ls-fail">유찰 ${x.fails}회</span>` : '<span class="ls-fail new">신건</span>'}</div>
