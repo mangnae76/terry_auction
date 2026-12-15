@@ -8674,7 +8674,13 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         const done = [...new Map((res || []).map((x) => [`${x.court}|${x.case}|${x.pn || 1}|${x.date}`, x])).values()].map((x) => ({ ...x, st: ['매각', '02', '04', '06'].includes(String(x.result)) ? '낙찰' : ['유찰', '03'].includes(String(x.result)) ? '유찰' : '진행외', id: `${x.id}_${x.date}` }));   /* 법원 코드표 — 02 매각 · 04 허가 · 06 대금납부는 낙찰, 05 불허가 · 07 미납 · 08 허가취소는 진행외(2026-12-15) */   /* 결과도 한 물건 한 줄 */
         if (r && !r.rows.length) { R.ci = null; ciRetry(); if (S.route === 'listings') lsSidePaint(); return; }   /* 0건은 붙잡지 않는다 — 잠시 뒤 다시 */
         { const rk = new Set(done.map((x) => `${x.court}|${x.case}|${x.pn || 1}`)); for (let i = live.length - 1; i >= 0; i -= 1) if (live[i].off && rk.has(`${live[i].court}|${live[i].case}|${live[i].pn || 1}`)) live.splice(i, 1); }   /* 진행외 중 이번 주 결과(유찰)로 이미 보이는 것은 뺀다 */
-        R.ci = r ? { st: 'ok', rows: [...live.sort((a, b) => a.date.localeCompare(b.date) || a.case.localeCompare(b.case) || a.pn - b.pn), ...done.sort((a, b) => b.date.localeCompare(a.date))], at: r.at, courts: r.courts } : { st: 'err', rows: [], err: '로그인해야 볼 수 있습니다.' };
+        /* 유찰 뒤 다음 기일을 기다리는 물건 — 최근 45일 안 마지막 결과가 유찰이고 진행 · 예정 목록에 아직 없으면 '예정 · 기일 미정'으로 지도에(2026-12-15 사용자 '검암동 풍림아이원 12.09 유찰이 안 나와').
+           다음 기일 · 다음 최저가는 짐작하지 않는다 — 직전 유찰 날짜와 직전 최저가만 */
+        const waitRows = (() => { const lk = new Set(live.map((x) => `${x.court}|${x.case}|${x.pn || 1}`)); const last = new Map();
+          done.forEach((x) => { const k = `${x.court}|${x.case}|${x.pn || 1}`; const o = last.get(k); if (!o || String(x.date) > String(o.date)) last.set(k, x); });
+          const cut = new Date(Date.now() - 45 * 864e5); const cutY = `${cut.getFullYear()}-${String(cut.getMonth() + 1).padStart(2, '0')}-${String(cut.getDate()).padStart(2, '0')}`;
+          return [...last.entries()].filter(([k, x]) => x.st === '유찰' && String(x.date) >= cutY && !lk.has(k)).map(([, x]) => ({ ...x, st: '예정', wait: true, last: x.date, date: '', id: `${x.id}_w` })); })();
+        R.ci = r ? { st: 'ok', rows: [...live.sort((a, b) => a.date.localeCompare(b.date) || a.case.localeCompare(b.case) || a.pn - b.pn), ...waitRows, ...done.sort((a, b) => b.date.localeCompare(a.date))], at: r.at, courts: r.courts } : { st: 'err', rows: [], err: '로그인해야 볼 수 있습니다.' };
         if (R.ci && R.ci.st === 'ok') R.ciTry = 0;
         if (R.ci && R.ci.st === 'ok') ciGeoFill(T);   /* 좌표 없는 물건 — 주소로 위치 찾아 지도에(2026-12-15) */
         if (R.ciPending) { R.ciPending = false; ciPlaceSearch(); }
@@ -9443,7 +9449,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       const na = '<span class="na">—</span>';
       const cell = (l, v) => `<span class="lb">${l}</span><span>${v || na}</span>`;
       const notes = lsNotes({ remark: `${x.remark || ''} / ${cd.txt || ''}` }, f);
-      const st = x.off ? x.off : x.fails > 0 ? `유찰 ${x.fails}회` : '신건';
+      const st = x.wait ? `${dotDate(String(x.last)).slice(5)} 유찰 · 기일미정` : x.off ? x.off : x.fails > 0 ? `유찰 ${x.fails}회` : '신건';   /* 기일 미정 — 직전 유찰 날짜(금액은 직전 최저가) */
       return `<li class="lsc${x.id === LS.pick ? ' on' : ''}" data-act="ls-pick" data-v="${esc(x.id)}">
         <div class="lsc-ph"><span class="no">사진 없음</span>${(() => { const src = CLOUD.T && CLOUD.T.courtThumbUrl ? CLOUD.T.courtThumbUrl(x.id, x.pn, /근린|상가|점포|판매|사무|업무/.test(String(x.kind || ''))) : '';   /* 값을 기다리지 않고 바로 — 중계 서버가 같은 물건 요청을 하나로 묶는다 */   /* 카드 사진 — 중계 서버 30일 보관본(상세 사진 주소는 하루만 산다) */ return src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''; })()}
           ${has ? `<span class="lsc-add on" data-tip="관심물건에 있음" role="img" aria-label="관심물건에 있음">${LS_SVG.star}</span>` : `<button type="button" class="lsc-add" data-act="ci-add" data-v="${esc(x.id)}" data-tip="관심물건 추가" aria-label="관심물건 추가"${busy ? ' disabled' : ''}>${LS_SVG.plus}</button>`}
