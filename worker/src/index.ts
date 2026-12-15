@@ -1,5 +1,6 @@
 import { handleSocialLogin } from './socialLogin';
 import { handleCourtDetail, handleCourtPic, handleCourtThumb, handleCourtBrief } from './courtDetail';
+import { handleGhRuns, ghDispatch, CRON_JOBS, handleGhCheck } from './github';
 import { handleBilling } from './billing';
 import { handlePush, runDailyPush } from './push';
 import { handleBillingAdmin } from './billingAdmin';
@@ -21,6 +22,7 @@ export interface Env {
    *  주소는 vars, 비밀 키는 `npx wrangler secret put SUPABASE_SECRET_KEY` 로만. 둘 중 하나라도 없으면 적지 않는다 */
   SUPABASE_URL?: string;
   SUPABASE_SECRET_KEY?: string;
+  GITHUB_TOKEN?: string;   // GitHub Actions 읽기 · 시작(2026-12-15)
   /** 토스페이먼츠 시크릿 키(2026-12-12) — `npx wrangler secret put TOSS_SECRET_KEY` 로만. docs/결제-토스.md */
   TOSS_SECRET_KEY?: string;
 }
@@ -305,7 +307,9 @@ const handleProxy = async (request: Request, env: Env, route: Route, ctx?: Execu
 
 export default {
   /** 매일 아침 9시(KST, wrangler.toml crons) — 이용권 만료 알림(2026-12-12) */
-  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+  async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    const wf = CRON_JOBS[event.cron];   // 정시 작업 시작(2026-12-15) — GitHub 자체 예약은 몇 시간씩 늦는다
+    if (wf) { ctx.waitUntil(ghDispatch(env, wf).then((why) => console.log('dispatch', wf, why || 'ok'))); return; }
     if (!env.FIREBASE_SERVICE_ACCOUNT_JSON || !env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return;
     ctx.waitUntil(runDailyPush(env).then((r) => console.log('daily push', JSON.stringify(r))).catch((e) => console.log('daily push 실패', String(e))));
   },
@@ -326,6 +330,8 @@ export default {
     if (url.pathname.startsWith('/api-push-')) return handlePush(request, env, cors, url.pathname);   // 푸시 — 기기 등록 · 시험 알림
     if (url.pathname.startsWith('/api-pay-admin-')) return handleBillingAdmin(request, env, cors, url.pathname);   // 운영 › 결제 내역 · 환불
     if (url.pathname.startsWith('/api-pay-')) return handleBilling(request, env, cors, url.pathname);   // 결제 — 주문 · 승인 · 입금 알림
+    if (url.pathname === '/api-gh-runs') return handleGhRuns(request, env, cors);   
+    if (url.pathname === '/api-gh-check') return handleGhCheck(request, env, cors);   // 토큰 쓰기 권한 점검(바뀌는 것 없음)   // 운영 › 공공데이터 GitHub 현황(토큰, 2026-12-15)
     if (url.pathname === '/api-court-brief') return handleCourtBrief(request, env, cors);   // 목록 카드 대지 · 특수 내용(2026-12-15)
     if (url.pathname === '/api-court-thumb') return handleCourtThumb(request, env, cors);   // 목록 카드 사진 한 장 — 물건마다 대법원에 한 번만(2026-12-15)
     if (url.pathname === '/api-court-pic') return handleCourtPic(request, env, cors);   // 상세 사진 한 장(2026-12-15)

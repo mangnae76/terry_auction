@@ -2,11 +2,10 @@
 # 수도권 진행 물건마다 중계 서버를 한 번 불러 건물 사진 한 장 · 대지 · 특수 글을 Supabase 보관함(court-thumb)에 넣는다. 내용은 jobs/court-items/thumbs.mjs.
 #  · 매일 한국 07:00(법원 진행 물건 받기가 끝난 뒤). 이미 있는 물건은 건너뜀 · 1.5초 간격 · 대법원이 막으면 그 자리에서 멈춤(우회 안 함)
 name: 매물 카드 사진
-run-name: 매물 카드 사진 — 아침 7시
+run-name: 매물 카드 사진 — 아침 7시(중계 서버가 시작)
 
 on:
-  schedule:
-    - cron: '0 22 * * *'   # UTC 22:00 = 한국 07:00
+  # 정시 시작은 중계 서버(worker/src/github.ts CRON_JOBS)가 한국 07:00 에 workflow_dispatch 로(GitHub 예약은 늦다, 2026-12-15)
   workflow_dispatch:
 
 concurrency:

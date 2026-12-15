@@ -6,8 +6,7 @@ name: 법원 진행 물건
 run-name: ${{ github.event_name == 'push' && '법원 진행 물건 — 지금 한 번' || '법원 진행 물건 — 새벽 1시' }}
 
 on:
-  schedule:
-    - cron: '0 16 * * *'   # UTC 16:00 = 한국 01:00 — 전국(2026-12-15 사용자)
+  # 정시 시작은 중계 서버(worker/src/github.ts CRON_JOBS)가 한국 01:00 에 workflow_dispatch 로 — GitHub 예약은 몇 시간씩 늦었다(12-15 '새벽 1시'가 21:30 에 시작, 2026-12-15)
   push:
     branches: [main]
     paths: ['jobs/court-items/once-court.txt']   # 지금 한 번(이 컴퓨터엔 실행 단추 권한이 없어 푸시로 시작)
