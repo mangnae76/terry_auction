@@ -1,7 +1,7 @@
 // 대법원 물건상세 1건(2026-12-14) — 물건등록 › 검색에서 '추가'를 누르면 웹이 부른다.
 // 법원경매정보 화면이 부르는 것과 같은 길(첫 화면으로 세션 → 상세 JSON)로 그 물건 하나만 읽고, 쓰는 칸 + 사진 3장(건물 전체 · 현관문 · 개황도)만 돌려준다.
 // 같은 물건은 하루 동안 보관본(KV)으로 — 대법원에 다시 묻지 않는다. 대법원이 막거나 오류면 그대로 알린다(우회하지 않는다).
-type Env = { TRADE_CACHE?: KVNamespace };
+type Env = { TRADE_CACHE?: KVNamespace; SUPABASE_URL?: string; SUPABASE_SECRET_KEY?: string };
 const HOME = 'https://www.courtauction.go.kr/pgj/index.on';
 const DETAIL = 'https://www.courtauction.go.kr/pgj/pgj15B/selectAuctnCsSrchRslt.on';
 const DAY = 24 * 60 * 60;
@@ -107,6 +107,24 @@ const cGet = (k: string) => cacheOf().match(new Request(`${C_HOST}/${k}`)).catch
 const cPut = (k: string, body: BodyInit, type: string, days = 30) => cacheOf().put(new Request(`${C_HOST}/${k}`), new Response(body, { headers: { 'Content-Type': type, 'Cache-Control': `public, max-age=${days * DAY}` } })).catch(() => undefined);
 let BLOCK_UNTIL = 0;
 const inflight = new Map<string, Promise<number>>();
+/* Supabase 사진 보관함(2026-12-15 사용자 '슈퍼베이스에 넣어') — 버킷 court-thumb(공개 읽기). 한 번 받은 카드 사진 · 값은 전 세계 어디서나 여기서 꺼낸다(캐시 API 는 지역마다 따로) */
+const SB_BUCKET = 'court-thumb';
+const sbGet = async (env: Env, path: string): Promise<Response | null> => {
+  if (!env.SUPABASE_URL) return null;
+  const r = await fetch(`${env.SUPABASE_URL}/storage/v1/object/public/${SB_BUCKET}/${path}`).catch(() => null);
+  return r && r.ok ? r : null;
+};
+let sbBucketOk = false;
+const sbPut = async (env: Env, path: string, body: BodyInit, type: string): Promise<void> => {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return;
+  const up = () => fetch(`${env.SUPABASE_URL}/storage/v1/object/${SB_BUCKET}/${path}`, { method: 'POST', headers: { apikey: env.SUPABASE_SECRET_KEY!, Authorization: `Bearer ${env.SUPABASE_SECRET_KEY}`, 'Content-Type': type, 'x-upsert': 'true', 'Cache-Control': 'max-age=2592000' }, body }).catch(() => null);
+  let r = await up();
+  if (r && !r.ok && !sbBucketOk && /bucket/i.test(await r.clone().text().catch(() => ''))) {   // 처음 한 번 — 버킷이 없으면 만든다(공개 읽기)
+    await fetch(`${env.SUPABASE_URL}/storage/v1/bucket`, { method: 'POST', headers: { apikey: env.SUPABASE_SECRET_KEY!, Authorization: `Bearer ${env.SUPABASE_SECRET_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: SB_BUCKET, name: SB_BUCKET, public: true }) }).catch(() => null);
+    r = await up();
+  }
+  if (r && r.ok) sbBucketOk = true;
+};
 /** 상세를 받아 캐시에 사진 · 값을 남긴다 — 상태 코드(200 · 404 · 503)를 돌려준다 */
 const fillCard = (request: Request, env: Env, cd: string, cs: string, seq: number): Promise<number> => {
   const k = `${cd}/${cs}/${seq}`; const was = inflight.get(k); if (was) return was;
@@ -126,8 +144,13 @@ const fillCard = (request: Request, env: Env, cd: string, cs: string, seq: numbe
     const pics = d.pics ?? [];
     const bin = (x?: { file?: unknown }) => (x && x.file ? Uint8Array.from(atob(String(x.file)), (c) => c.charCodeAt(0)) : null);
     const apprs = pics.filter((x) => x.kind === 'appr'); const appr = bin(apprs[0]); const apprLast = bin(apprs[apprs.length - 1]); const whole = bin(pics.find((x) => x.kind === 'whole'));   // 주거는 감정평가 첫 장 · 상가는 마지막 장이 건물 전경(2026-12-15 사진 확인)
+    const briefBody = JSON.stringify({ land, txt, pic: pics.length > 0 });
+    const aBin = (appr ?? whole ?? new Uint8Array(0)); const wBin = (apprLast ?? whole ?? new Uint8Array(0));
     await Promise.all([
-      cPut(`brief/${k}`, JSON.stringify({ land, txt, pic: pics.length > 0 }), 'application/json; charset=utf-8'),
+      sbPut(env, `${k}/brief.json`, briefBody, 'application/json'),
+      aBin.byteLength ? sbPut(env, `${k}/a.jpg`, aBin as BodyInit, 'image/jpeg') : undefined,
+      wBin.byteLength ? sbPut(env, `${k}/w.jpg`, wBin as BodyInit, 'image/jpeg') : undefined,
+      cPut(`brief/${k}`, briefBody, 'application/json; charset=utf-8'),
       cPut(`img2/${k}/a`, (appr ?? whole ?? new Uint8Array(0)) as BodyInit, 'image/jpeg'),   // 감정평가 첫 장 — 건물 전경
       cPut(`img2/${k}/w`, (apprLast ?? whole ?? new Uint8Array(0)) as BodyInit, 'image/jpeg'),   // 상가 — 감정평가 마지막 장
     ]);
@@ -143,6 +166,7 @@ export const handleCourtThumb = async (request: Request, env: Env, cors: Record<
   const a = cardArgs(request); if (!a) return new Response('bad', { status: 400, headers: cors });
   const key = `img2/${a.cd}/${a.cs}/${a.seq}/${a.front ? "w" : "a"}`;
   let hit = await cGet(key);
+  if (!hit) { const sb = await sbGet(env, `${a.cd}/${a.cs}/${a.seq}/${a.front ? 'w' : 'a'}.jpg`); if (sb) { const bin = await sb.arrayBuffer(); await cPut(key, bin, 'image/jpeg'); hit = new Response(bin); } }   // Supabase 보관함 — 대법원에 묻지 않음
   if (!hit) { const st = await fillCard(request, env, a.cd, a.cs, a.seq); if (st !== 200) return new Response(st === 503 ? '대법원 막힘 — 잠시 뒤' : '없음', { status: st, headers: cors }); hit = await cGet(key); }
   const bin = hit ? await hit.arrayBuffer() : new ArrayBuffer(0);
   if (bin.byteLength < 8) return new Response('없음', { status: 404, headers: { ...cors, 'Cache-Control': 'public, max-age=86400' } });
@@ -155,6 +179,7 @@ export const handleCourtBrief = async (request: Request, env: Env, cors: Record<
   const a = cardArgs(request); if (!a) return json('{"error":"bad"}', 400);
   const key = `brief/${a.cd}/${a.cs}/${a.seq}`;
   let hit = await cGet(key);
+  if (!hit) { const sb = await sbGet(env, `${a.cd}/${a.cs}/${a.seq}/brief.json`); if (sb) { const t = await sb.text(); await cPut(key, t, 'application/json; charset=utf-8'); return json(t); } }   // Supabase 보관함
   if (!hit) { const st = await fillCard(request, env, a.cd, a.cs, a.seq); if (st !== 200) return json(JSON.stringify({ error: st === 503 ? '대법원 막힘 — 잠시 뒤' : '없음' }), st); hit = await cGet(key); }
   return json(hit ? await hit.text() : '{"land":0,"txt":"","pic":false}');
 };
