@@ -8614,7 +8614,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         const [r, res] = await Promise.all([T.loadCourtItems(onPart), T.loadCourtResults ? T.loadCourtResults().catch(() => []) : Promise.resolve([])]);
         /* 상태 — 진행(공고 난 2주 안) · 예정(그 뒤) · 낙찰 · 유찰(지난 기일 결과, 2026-12-14 사용자 'DB 에 있는 예정 · 낙찰 물건까지') */
         const live = r ? one(r.rows).map((x) => ({ ...x, st: x.sched ? '예정' : '진행' })) : [];
-        const done = [...new Map((res || []).map((x) => [`${x.court}|${x.case}|${x.pn || 1}|${x.date}`, x])).values()].map((x) => ({ ...x, st: x.result === '매각' ? '낙찰' : '유찰', id: `${x.id}_${x.date}` }));   /* 결과도 한 물건 한 줄 */
+        const done = [...new Map((res || []).map((x) => [`${x.court}|${x.case}|${x.pn || 1}|${x.date}`, x])).values()].map((x) => ({ ...x, st: ['매각', '02', '04', '06'].includes(String(x.result)) ? '낙찰' : ['유찰', '03'].includes(String(x.result)) ? '유찰' : '진행외', id: `${x.id}_${x.date}` }));   /* 법원 코드표 — 02 매각 · 04 허가 · 06 대금납부는 낙찰, 05 불허가 · 07 미납 · 08 허가취소는 진행외(2026-12-15) */   /* 결과도 한 물건 한 줄 */
         if (r && !r.rows.length) { R.ci = null; ciRetry(); if (S.route === 'listings') lsSidePaint(); return; }   /* 0건은 붙잡지 않는다 — 잠시 뒤 다시 */
         R.ci = r ? { st: 'ok', rows: [...live.sort((a, b) => a.date.localeCompare(b.date) || a.case.localeCompare(b.case) || a.pn - b.pn), ...done.sort((a, b) => b.date.localeCompare(a.date))], at: r.at, courts: r.courts } : { st: 'err', rows: [], err: '로그인해야 볼 수 있습니다.' };
         if (R.ci && R.ci.st === 'ok') R.ciTry = 0;

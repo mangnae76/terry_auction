@@ -37,7 +37,7 @@ const USG_NAME: Record<string, string> = { '20104': '아파트', '20105': '연�
 const kindName = (x: CourtItem): string => USG_NAME[String(x.usg ?? '')] ?? (String(x.kind ?? '') === '상가,오피스텔,근린시설' ? '근린시설' : String(x.kind ?? ''));
 
 /** 현황 — 마이(탱크) 이름처럼: 진행 · 예정은 신건 / 유찰 n회, 결과는 매각 · 유찰 */
-const statusOf = (x: CourtItem): string => (x.result ? (x.result === '매각' ? '매각' : x.result) : Number(x.fails) > 0 ? `유찰 ${Number(x.fails)}회` : '신건');
+const statusOf = (x: CourtItem): string => (x.result ? (['매각', '02', '04', '06'].includes(String(x.result)) ? '매각' : String(x.result) === '03' ? '유찰' : x.result) : Number(x.fails) > 0 ? `유찰 ${Number(x.fails)}회` : '신건');
 
 export type CourtDayDoc = { court: string; dept: string; rows: Array<DayListRow & { date: string; usg?: string }> };
 

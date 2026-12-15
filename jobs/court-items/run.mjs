@@ -52,7 +52,10 @@ const SCREENS = {
   sched: { url: 'https://www.courtauction.go.kr/pgj/index.on?w2xPath=/pgj/ui/pgj100/PGJ157M00.xml', court: 'mf_wfm_mainFrame_sbx_dspslSchdGdsCortOfc', btn: 'mf_wfm_mainFrame_btn_dspslSchdGdsSrch', resp: 'searchControllerMain.on', name: '예정' },   // 매각예정물건 — 그 뒤 약 2달
   result: { url: 'https://www.courtauction.go.kr/pgj/index.on?w2xPath=/pgj/ui/pgj100/PGJ158M00.xml', court: 'mf_wfm_mainFrame_sbx_dspslRsltSrchCortOfc', btn: 'mf_wfm_mainFrame_btn_dspslRsltSrch', resp: 'selectDspslSchdRsltSrch.on', name: '결과' },   // 매각결과검색 — 최근 기일 결과(낙찰가 · 매각/유찰)
 };
-const RESULT_STAT = { '03': '유찰', '04': '매각' };
+/* 결과 상태 — 법원 코드표 PGJ-AUCTN_GDS_STAT_CD(2026-12-15 법원 화면 코드 목록에서 확인): 00 매각준비 · 01 매각공고 · 02 매각 · 03 유찰 · 04 매각허가결정 · 05 매각불허가결정 · 06 대금납부 · 07 대금미납 · 08 매각허가취소결정.
+   예전엔 03 · 04 만 읽어 '02 매각'(허가 결정 전) 169건이 매각에서 빠졌다. result 는 크게(매각 · 유찰 · 불허가 · 미납 · 허가취소), stat 은 법원 이름 그대로 */
+const RESULT_STAT = { '02': '매각', '03': '유찰', '04': '매각', '05': '불허가', '06': '매각', '07': '미납', '08': '허가취소' };
+const STAT_NAME = { '00': '매각준비', '01': '매각공고', '02': '매각', '03': '유찰', '04': '매각허가결정', '05': '매각불허가결정', '06': '대금납부', '07': '대금미납', '08': '매각허가취소결정' };
 
 const main = async () => {
   const t0 = Date.now();
@@ -218,7 +221,7 @@ const main = async () => {
       await sbPut([{ id: court, payload: { court, at: new Date().toISOString(), n: items.length, live: live.rows.length, sched: sched.rows.length, rows: items } }]);
       // 매각결과 — 법원 · 달마다 한 문서에 쌓는다(같은 물건 · 같은 기일은 덮어씀)
       const byMonth = {};
-      for (const r of res.rows) { if (!r.docid) continue; const x = { ...slim(r), sold: n(r.maeAmt), result: RESULT_STAT[r.mulStatcd] || r.mulStatcd || '' }; if (x.result === '유찰') YU.push(x); const mo = x.date.slice(0, 7); if (mo) (byMonth[mo] ||= []).push(x); }
+      for (const r of res.rows) { if (!r.docid) continue; const x = { ...slim(r), sold: n(r.maeAmt), result: RESULT_STAT[r.mulStatcd] || r.mulStatcd || '', stat: STAT_NAME[r.mulStatcd] || '' }; if (x.result === '유찰') YU.push(x); const mo = x.date.slice(0, 7); if (mo) (byMonth[mo] ||= []).push(x); }
       for (const [mo, rs] of Object.entries(byMonth)) {
         const id = `${court}_${mo}`;
         const old = process.env.DRY ? [] : await (await sb(`cache_docs?select=payload&collection=eq.courtResults&id=eq.${encodeURIComponent(id)}`, { method: 'GET' })).json().catch(() => []);
