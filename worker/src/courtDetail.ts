@@ -82,3 +82,38 @@ export const handleCourtPic = async (request: Request, env: Env, cors: Record<st
   if (!bin) return new Response('없음', { status: 404, headers: cors });
   return new Response(bin, { headers: { ...cors, 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' } });
 };
+
+/** 목록 카드 사진 한 장(2026-12-15 사용자 '상세는 나오는데 왜 목록이 안 나와') — 건물 전체 사진 첫 장.
+ *  한 물건은 대법원에 한 번만 묻는다: 받은 사진(또는 '사진 없음')은 KV 에 30일. 상세 보관본(pics=url)이 있으면 대법원에 묻지 않고 그걸 쓴다.
+ *  대법원이 막으면(ipcheck · 응답 오류) 1시간 동안 아무것도 묻지 않고 503 — 우회하지 않는다 */
+export const handleCourtThumb = async (request: Request, env: Env, cors: Record<string, string>): Promise<Response> => {
+  const u = new URL(request.url);
+  const cd = u.searchParams.get('cd') ?? ''; const cs = u.searchParams.get('cs') ?? ''; const seq = Number(u.searchParams.get('seq') ?? '1');
+  if (!/^B\d{6}$/.test(cd) || !/^\d{14}$/.test(cs) || !(seq >= 1 && seq <= 999)) return new Response('bad', { status: 400, headers: cors });
+  const kv = env.TRADE_CACHE; if (!kv) return new Response('없음', { status: 404, headers: cors });
+  const img = (bin: ArrayBuffer) => new Response(bin, { headers: { ...cors, 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=604800' } });
+  const none = () => new Response('없음', { status: 404, headers: { ...cors, 'Cache-Control': 'public, max-age=86400' } });
+  const tk = `court-thumb:${cd}:${cs}:${seq}`;
+  const hit = await kv.get(tk, 'arrayBuffer');
+  if (hit) return hit.byteLength > 4 ? img(hit) : none();   // 4바이트 이하 = '사진 없음' 표시
+  const pickFrom = async (detail: string | null) => {   // 상세 보관본에서 건물 전체 사진 칸 번호 → KV 사진
+    if (!detail) return null;
+    let pics: Array<{ kind?: string }> = [];
+    try { pics = (JSON.parse(detail) as { pics?: Array<{ kind?: string }> }).pics ?? []; } catch { return null; }
+    const i = Math.max(0, pics.findIndex((p) => p.kind === 'whole'));
+    if (!pics.length) return 'none' as const;
+    return kv.get(`court-pic:${cd}:${cs}:${seq}:${i}`, 'arrayBuffer');
+  };
+  let got = await pickFrom(await kv.get(`court-detail3:${cd}:${cs}:${seq}:url`));
+  if (!got) {
+    if (await kv.get('court-block')) return new Response('대법원 막힘 — 잠시 뒤', { status: 503, headers: cors });
+    const sub = new URL(request.url); sub.pathname = '/api-court-detail'; sub.search = `?cd=${cd}&cs=${cs}&seq=${seq}&pics=url`;
+    const r = await handleCourtDetail(new Request(sub.toString()), env, {});
+    if (r.status === 502) { const t = await r.text(); if (/ipcheck|응답 [45]\d\d/.test(t)) await kv.put('court-block', t.slice(0, 80), { expirationTtl: 3600 }); return new Response(t, { status: 503, headers: cors }); }
+    if (!r.ok) return none();
+    got = await pickFrom(await r.text());
+  }
+  if (got === 'none' || !got) { await kv.put(tk, new Uint8Array([0]), { expirationTtl: 30 * DAY }); return none(); }
+  await kv.put(tk, got, { expirationTtl: 30 * DAY });
+  return img(got);
+};

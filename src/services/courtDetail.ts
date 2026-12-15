@@ -34,6 +34,13 @@ export const fetchCourtDetail = async (docid: string, itemNo: number, allPics = 
   return (await r.json()) as CourtDetail;
 };
 
+/** 목록 카드 사진 주소 — 건물 전체 사진 한 장(중계 서버가 물건마다 대법원에 한 번만 묻고 30일 보관, 2026-12-15) */
+export const courtThumbUrl = (docid: string, itemNo: number): string => {
+  const cd = String(docid ?? '').slice(0, 7); const cs = String(docid ?? '').slice(7, 21);
+  if (!/^B\d{6}$/.test(cd) || !/^\d{14}$/.test(cs)) return '';
+  return apiPath(`/api-court-thumb?cd=${cd}&cs=${cs}&seq=${Math.max(1, Number(itemNo) || 1)}`);
+};
+
 /** 상세 → 물건 칸. 이미 있는 값(목록에서 온 감정가 · 최저가 등)은 기일내역으로만 바꾼다 */
 export const applyCourtDetail = (p: ParsedPdfAuction, d: CourtDetail | null): ParsedPdfAuction => {
   if (!d) return p;

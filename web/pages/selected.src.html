@@ -9369,7 +9369,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       const notes = lsNotes(x, f);
       const st = x.off ? x.off : x.fails > 0 ? `유찰 ${x.fails}회` : '신건';
       return `<li class="lsc${x.id === LS.pick ? ' on' : ''}" data-act="ls-pick" data-v="${esc(x.id)}">
-        <div class="lsc-ph">${f.pic ? `<img src="${esc(f.pic)}" alt="" loading="lazy" onerror="this.remove()">` : '<span class="no">사진 없음</span>'}
+        <div class="lsc-ph"><span class="no">사진 없음</span>${(() => { const src = (CLOUD.T && CLOUD.T.courtThumbUrl ? CLOUD.T.courtThumbUrl(x.id, x.pn) : '') || f.pic;   /* 카드 사진 — 중계 서버 30일 보관본(상세 사진 주소는 하루만 산다) */ return src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''; })()}
           ${has ? `<span class="lsc-add on" data-tip="관심물건에 있음" role="img" aria-label="관심물건에 있음">${LS_SVG.star}</span>` : `<button type="button" class="lsc-add" data-act="ci-add" data-v="${esc(x.id)}" data-tip="관심물건 추가" aria-label="관심물건 추가"${busy ? ' disabled' : ''}>${LS_SVG.plus}</button>`}
           <span class="lsc-dt num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : '기일 미정'}${dTxt ? ` <b>${dTxt}</b>` : ''}</span></div>
         <div class="lsc-bd">
