@@ -5,7 +5,9 @@ type Env = { TRADE_CACHE?: KVNamespace };
 const HOME = 'https://www.courtauction.go.kr/pgj/index.on';
 const DETAIL = 'https://www.courtauction.go.kr/pgj/pgj15B/selectAuctnCsSrchRslt.on';
 const DAY = 24 * 60 * 60;
-let SESS: { cookie: string; at: number } | null = null;   // 이 워커가 살아 있는 동안 대법원 세션
+let SESS: { cookie: string; at: number } | null = null;
+const C_HOST = 'https://court-card.cache';   // 캐시 API 열쇠 주소(밖으로 나가지 않음)
+const cacheOf = () => (caches as unknown as { default: Cache }).default;   // 이 워커가 살아 있는 동안 대법원 세션
 
 const pick = (o: Record<string, unknown> | undefined | null, keys: string[]) => Object.fromEntries(keys.filter((k) => o && o[k] != null && o[k] !== '').map((k) => [k, (o as Record<string, unknown>)[k]]));
 
@@ -17,7 +19,7 @@ export const handleCourtDetail = async (request: Request, env: Env, cors: Record
   const mode = u.searchParams.get('pics') ?? '';
   const asUrl = mode === 'url';   // 매물목록 상세(2026-12-15) — 사진 전부를 따로 저장하고 상세에는 주소만(6MB → 수 KB, 사진은 브라우저가 한 장씩 받아 하루 기억)
   const all = mode === 'all' || asUrl;   // 사진 전부(보기만, 저장 안 함)
-  const key = `court-detail3:${cd}:${cs}:${seq}${asUrl ? ':url' : all ? ':all' : ''}`;   // 3 — 사진을 건물 전체 · 현관문 · 개황도로 바꿨다
+  const key = `court-detail4:${cd}:${cs}:${seq}${asUrl ? ':url' : all ? ':all' : ''}`;   // 4 — 사진을 캐시 API 에(2026-12-15)   // 3 — 사진을 건물 전체 · 현관문 · 개황도로 바꿨다
   const hit = env.TRADE_CACHE ? await env.TRADE_CACHE.get(key) : null;
   if (hit) return json(hit, 200, { 'X-Cache': 'HIT' });
 
@@ -65,8 +67,8 @@ export const handleCourtDetail = async (request: Request, env: Env, cors: Record
   if (asUrl) {   // 사진은 한 장씩 KV 에(하루), 상세에는 주소만
     const base = `${u.origin}/api-court-pic?cd=${cd}&cs=${cs}&seq=${seq}&i=`;
     const ps = (out.pics as Array<{ kind: string; file: unknown }>);
-    if (env.TRADE_CACHE) await Promise.all(ps.map((p, i) => { const bin = Uint8Array.from(atob(String(p.file)), (c) => c.charCodeAt(0)); return env.TRADE_CACHE!.put(`court-pic:${cd}:${cs}:${seq}:${i}`, bin, { expirationTtl: DAY }).catch(() => undefined); }));   // 하루 쓰기 한도에 걸려도 응답은 준다
-    (out as { pics: unknown }).pics = env.TRADE_CACHE ? ps.map((p, i) => ({ kind: p.kind, url: `${base}${i}` })) : ps;
+    await Promise.all(ps.map((p, i) => { const bin = Uint8Array.from(atob(String(p.file)), (c) => c.charCodeAt(0)); return cacheOf().put(new Request(`${C_HOST}/pic/${cd}/${cs}/${seq}/${i}`), new Response(bin, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': `public, max-age=${30 * DAY}` } })).catch(() => undefined); }));   // 캐시 API(쓰기 한도 없음) — KV 하루 1,000번 한도에 막혀 상세 사진이 안 나왔다(2026-12-15)
+    (out as { pics: unknown }).pics = ps.map((p, i) => ({ kind: p.kind, url: `${base}${i}` }));
   }
   const body = JSON.stringify(out);
   if (env.TRADE_CACHE) await env.TRADE_CACHE.put(key, body, { expirationTtl: DAY }).catch(() => undefined);
@@ -78,15 +80,14 @@ export const handleCourtPic = async (request: Request, env: Env, cors: Record<st
   const u = new URL(request.url);
   const cd = u.searchParams.get('cd') ?? ''; const cs = u.searchParams.get('cs') ?? ''; const seq = Number(u.searchParams.get('seq') ?? '1'); const i = Number(u.searchParams.get('i') ?? '-1');
   if (!/^B\d{6}$/.test(cd) || !/^\d{14}$/.test(cs) || !(seq >= 1 && seq <= 999) || !(i >= 0 && i < 200)) return new Response('bad', { status: 400, headers: cors });
-  const bin = env.TRADE_CACHE ? await env.TRADE_CACHE.get(`court-pic:${cd}:${cs}:${seq}:${i}`, 'arrayBuffer') : null;
+  const hit = await cacheOf().match(new Request(`${C_HOST}/pic/${cd}/${cs}/${seq}/${i}`)).catch(() => undefined);
+  const bin = hit ? await hit.arrayBuffer() : env.TRADE_CACHE ? await env.TRADE_CACHE.get(`court-pic:${cd}:${cs}:${seq}:${i}`, 'arrayBuffer') : null;
   if (!bin) return new Response('없음', { status: 404, headers: cors });
   return new Response(bin, { headers: { ...cors, 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' } });
 };
 
 /* ===== 목록 카드 — 사진 · 대지 · 특수 글(2026-12-15). KV 는 하루 쓰기 1,000번 한도가 있어(그날 한도를 넘겨 500이 났다) 캐시 API(쓰기 한도 없음)에 둔다.
    물건 하나는 대법원 상세를 한 번만 받아 사진 두 장(감정평가 첫 장 · 전경도 첫 장)과 값(대지 · 특수 글)을 함께 30일 남긴다. 대법원이 막으면 1시간 묻지 않는다(우회하지 않음) ===== */
-const C_HOST = 'https://court-card.cache';
-const cacheOf = () => (caches as unknown as { default: Cache }).default;
 const cGet = (k: string) => cacheOf().match(new Request(`${C_HOST}/${k}`)).catch(() => undefined);
 const cPut = (k: string, body: BodyInit, type: string, days = 30) => cacheOf().put(new Request(`${C_HOST}/${k}`), new Response(body, { headers: { 'Content-Type': type, 'Cache-Control': `public, max-age=${days * DAY}` } })).catch(() => undefined);
 let BLOCK_UNTIL = 0;
