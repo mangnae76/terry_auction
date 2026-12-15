@@ -5075,7 +5075,7 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-ph-empty { display: grid; place-items: center; color: #a1a1aa; font-size: 13px; } div.ls-ph.ls-ph-empty { height: auto; padding: 60px 0; background: #f4f6f9; color: var(--muted); }
 .ls-ph .ar { position: absolute; top: 50%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.38); color: #fff; cursor: pointer; } .ls-ph .ar:hover { background: rgba(0,0,0,.55); } .ls-ph .ar svg { display: block; } .ls-ph .ar.l { left: 10px; } .ls-ph .ar.r { right: 10px; }   /* 반투명 · 화살표는 원 정중앙(SVG, 2026-12-15 사용자 규칙) */
 .ls-ph .tabs { position: absolute; left: 10px; bottom: 10px; display: flex; border-radius: 8px; overflow: hidden; background: rgba(24,24,27,.82); } .ls-ph .tabs button { height: 30px; padding: 0 10px; border: 0; background: none; color: #d4d4d8; font-size: 12px; font-weight: 600; cursor: pointer; } .ls-ph .tabs button.on { background: #fff; color: #18181b; }
-.ls-th { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; } .ls-th img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; opacity: .65; cursor: pointer; } .ls-th img.on { opacity: 1; outline: 2px solid #2b6df3; outline-offset: 1px; }
+.ls-th { position: relative; display: flex; gap: 4px; overflow-x: auto; padding: 3px 2px; scroll-behavior: smooth; scrollbar-width: thin; } .ls-th img { flex: 0 0 56px; width: 56px; height: 56px; object-fit: cover; border-radius: 4px; opacity: .65; cursor: pointer; }   /* 작은 사진 — 한 줄로 옆으로 굴리고, 큰 사진을 넘기면 같이 따라간다(2026-12-15 사용자) */ .ls-th img.on { opacity: 1; outline: 2px solid #2b6df3; outline-offset: 1px; }
 .ls-hist { margin-top: 8px; } .ls-hist th.r, .ls-hist td.r { text-align: right; } .ls-hist th.c, .ls-hist td.c { text-align: center; }
 .ls-pre { white-space: pre-line; font-size: 12px; }
 .ls-qchip { display: flex; align-items: center; justify-content: space-between; height: 34px; padding: 0 6px 0 12px; border: 1px solid #2b6df3; border-radius: 8px; background: #eef4ff; font-size: 13px; color: #1f3f8a; } .ls-qchip b { font-weight: 800; } .ls-qchip button { width: 26px; height: 26px; border: 0; border-radius: 50%; background: none; font-size: 18px; color: #2b6df3; cursor: pointer; } .ls-qchip button:hover { background: #dbe6ff; }
@@ -9159,7 +9159,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   function lsPhParts(flat, gi) {
     const cur = flat[gi]; const grp = cur ? cur.g : 'photo'; const tabPics = flat.filter((p) => p.g === grp); const i = Math.max(0, tabPics.indexOf(cur));
     return { tabs: LS_PH.map(([k, n]) => { const c = flat.filter((p) => p.g === k).length; return c ? `<button type="button" class="${k === grp ? 'on' : ''}" data-act="ls-phi" data-v="${flat.findIndex((p) => p.g === k)}">${n} ${k === grp ? `${i + 1}/` : ''}${c}</button>` : ''; }).join(''),
-      th: tabPics.map((p) => { const j = flat.indexOf(p); return `<img src="${p.url ? esc(p.url) : `data:image/jpeg;base64,${p.file}`}" loading="lazy" decoding="async" alt="" class="${j === gi ? 'on' : ''}" data-act="ls-phi" data-v="${j}">`; }).join('') };
+      th: flat.map((p) => { const j = flat.indexOf(p); return `<img src="${p.url ? esc(p.url) : `data:image/jpeg;base64,${p.file}`}" loading="lazy" decoding="async" alt="" class="${j === gi ? 'on' : ''}" data-act="ls-phi" data-v="${j}">`; }).join('') };
   }
   /* 넘기기 — 판 전체를 다시 그리지 않고 트랙만 밀고 탭 · 줄그림만 고친다(미끄러지게) */
   function lsPhMove(j) {
@@ -9169,8 +9169,10 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     trk.style.transform = `translateX(-${LS.phI * 100}%)`;
     [...trk.children].forEach((im, k) => { if (Math.abs(k - LS.phI) <= 1) im.loading = 'eager'; });   /* 다음 장은 미리 */
     const parts = lsPhParts(flat, LS.phI); const tb = side.querySelector('.ls-ph .tabs'); const th = side.querySelector('.ls-th');
-    if (tb) tb.innerHTML = parts.tabs; if (th) th.innerHTML = parts.th;
+    if (tb) tb.innerHTML = parts.tabs;
+    if (th) { [...th.children].forEach((im, k) => im.classList.toggle('on', k === LS.phI)); lsThCenter(th); }
   }
+  function lsThCenter(th) { const on = th && th.children[LS.phI]; if (!on) return; th.scrollTo({ left: Math.max(0, on.offsetLeft - (th.clientWidth - on.offsetWidth) / 2), behavior: 'smooth' }); }   /* 작은 사진 줄 — 지금 사진을 가운데로 */
   async function lsOpenDetail(x) {
     { const prev = LS_SEEN.get()[x.id]; const T0 = CLOUD.T; const ops = !!(T0 && T0.isAdminEmail && CLOUD.auth && T0.isAdminEmail(CLOUD.auth.email));
       const counted = prev && prev.t && new Date(prev.t).toDateString() === new Date().toDateString();
