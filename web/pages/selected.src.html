@@ -6208,7 +6208,7 @@ html, body { overflow-x: clip; }
    위 얇은 줄(24): 공지 ~ 밤낮 그대로. 아래 남색 줄(52): 로고 · 단계 메뉴 · 검색 · 지도보기/목록보기 · 도구 메뉴 · 펼치기 · 이름을 흐름 배치로(좌표 대신 — 지도보기/목록보기가 들어와 1280 에서 메뉴가 붙었다).
    공지 줄이 위로 올라간 만큼 단계 메뉴 사이를 넓힌다 ================= */
 @media (min-width: 1280px) {
-  .gnb > .wrap { max-width: none !important; padding-left: clamp(14px, 1.05vw, 28px) !important; padding-right: clamp(14px, 1.05vw, 28px) !important; }
+  :is(.gnb, .g-mega) > .wrap { max-width: none !important; padding-left: clamp(14px, 1.05vw, 28px) !important; padding-right: clamp(14px, 1.05vw, 28px) !important; }   /* 펼침 메뉴 틀도 머리띠와 같은 폭 — 칸 자리 기준이 같게(어긋나 오른쪽 칸이 화면 밖으로 나갔다) */
   .gnb { --g1l: clamp(10px, .95vw, 20px); --st-fs: clamp(14px, .86vw, 16px); --tl-fs: clamp(13px, .78vw, 14.5px); }
   .gnb-in { height: 76px !important; display: flex !important; align-items: center; gap: var(--g1l); padding: 24px 0 0 !important; box-sizing: border-box; }
   .gnb .gnb-in > *:not(.g-util) { position: relative !important; left: auto !important; top: auto !important; right: auto !important; translate: none !important; flex: 0 0 auto; }
@@ -6222,7 +6222,7 @@ html, body { overflow-x: clip; }
   .gnb .gnb-in > :is(.m1r, .m1s, .m2, .m2p, .m3c)::before { content: ""; flex: 0 0 auto; width: 4.5px; height: 4.5px; margin-right: calc(var(--g1l) * .75); border-right: 1.5px solid rgba(255, 255, 255, .55); border-bottom: 1.5px solid rgba(255, 255, 255, .55); transform: rotate(-45deg); }   /* 단계 사이 '›' */
   .gnb .gnb-in > :is(.m1r, .m1s, .m2, .m2p, .m3c) { margin-left: calc(var(--g1l) * -.25); }
   .gnb .gnb-in > :is(.m1r, .m1s, .m2, .m2p, .m3c)::after { left: calc(6px + var(--g1l) * .75 - 9px); }   /* 주황 밑줄은 글자만 */
-  .gnb .g-search { order: 3; width: 32px; height: 32px; margin: 0 calc(var(--g1l) * .3); } .gnb .g-search.open { width: 262px; }
+  .gnb .g-search { order: 3; width: 262px; height: 34px; margin: 0 calc(var(--g1l) * .3); }   /* 원래 입력칸 길이(262) — 자리가 모자라면 navOneLine 이 180 까지만 줄인다(동그라미로 접지 않음, 2026-12-15 사용자) */
   .gnb .g-lsmenu { order: 3; height: 32px; margin-right: auto; } .gnb .g-lsmenu a { height: 26px; padding: 0 10px; font-size: 13px; }   /* 오른쪽 남는 자리 — 도구 메뉴 · 이름은 오른쪽 끝으로 */
   .gnb .gnb-in > .g-menu.tool { order: 4; font-size: var(--tl-fs) !important; font-weight: 500; }
   .gnb .gnb-in > .g-menu.tool svg { display: none !important; }
@@ -6231,6 +6231,12 @@ html, body { overflow-x: clip; }
   .gnb .g-right .g-login .pic { display: none; } .gnb .g-right .g-login .txt { min-width: 0; } .gnb .g-right :is(.g-login, .g-out, .g-join) { font-size: var(--st-fs) !important; } .gnb .g-right .g-out { margin-left: 4px; }
   .gnb .g-right .g-box { order: 2; } .gnb .g-pop.user { top: 46px; }
 }
+@media (min-width: 1280px) and (max-width: 1439px) {   /* 좁은 두 줄 — 메뉴는 빼지 않고 틈 · 글자 · 검색칸을 줄인다(1280 에서 200px 모자랐다, 12-15). 글자는 12 아래로 안 내림 */
+  .gnb { --g1l: 6px; --st-fs: 13px; --tl-fs: 12.5px; } .gnb .g-logo img { height: 28px; }
+  .gnb .g-search { width: 200px; } .gnb .g-lsmenu a { padding: 0 7px; font-size: 12.5px; }
+  .gnb .gnb-in > .g-menu { letter-spacing: -.5px; }
+}
+@media (min-width: 1440px) and (max-width: 1599px) { .gnb { --g1l: 9px; } .gnb .g-search { width: 230px; } }
 /* ================= 좁은 화면 — 시안 좌표를 지킬 수 없으면 줄을 세운다 ================= */
 @media (max-width: 1279px) {   /* 단계 메뉴 아홉(2026-12-06) — 흐름 배치를 1279 까지, 틈은 8 */
   .gnb-in { display: flex; align-items: flex-end; gap: 8px; padding-bottom: 7px; box-sizing: border-box; }
@@ -14686,9 +14692,10 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (tb) tb.hidden = true;
     box.querySelectorAll('.g-arr, .g-div').forEach((m) => m.classList.remove('on'));
     [gs, lm, ...box.querySelectorAll('.g-menu.tool')].forEach((e) => { if (e) { e.style.left = ''; e.style.top = ''; } });
-    if (gs) { gs.hidden = false; if (!gs.classList.contains('open')) { gs.classList.remove('mini');
-      const prev = util && util.previousElementSibling; const toolsR = Math.max(...[...box.querySelectorAll('.g-menu.tool')].filter((t) => t.offsetParent).map((t) => t.getBoundingClientRect().right), 0);
-      if (util && util.getBoundingClientRect().left - toolsR < 12) gs.classList.add('mini'); } }
+    if (gs) { gs.hidden = false; gs.classList.remove('mini'); gs.style.width = '';   /* 두 줄 꼴 — 검색은 늘 입력칸. 이름 · 로그아웃이 띠 밖으로 나가면 입력칸만 180 까지 줄인다 */
+      const items = [...box.children].filter((e) => e.offsetParent && !e.classList.contains('g-util'));
+      const over = Math.max(...items.map((e) => e.getBoundingClientRect().right)) - box.getBoundingClientRect().right;   /* 오른쪽 끝(이름 · 로그아웃)이 띠 밖으로 나가면 */
+      if (over > 0) gs.style.width = `${Math.max(180, Math.round(gs.getBoundingClientRect().width - over - 4))}px`; }
     const bl = box.getBoundingClientRect().left;
     const cv = navOneLine.cv || (navOneLine.cv = document.createElement('canvas').getContext('2d'));
     const colW = (c) => Math.max(0, ...[...c.querySelectorAll('a')].map((a) => { cv.font = getComputedStyle(a).font; return cv.measureText(a.textContent.trim()).width + (a.querySelector('.adm-chip') ? 16 : 0); }));
@@ -14699,7 +14706,10 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       const m = byId ? document.getElementById(byId) : box.querySelector(`:scope > .g-menu.${k}:not([hidden])`);
       return m && m.offsetParent ? { c, l: m.getBoundingClientRect().left + (m.matches('.m1r, .m1s, .m2, .m2p, .m3c') ? 6 + parseFloat(getComputedStyle(box).columnGap || 0) * .75 : 0) } : null;
     }).filter(Boolean).sort((a, b) => a.l - b.l);
-    let px = -Infinity; pairs.forEach(({ c, l }) => { const x = Math.max(l, px + 18); c.style.left = `${Math.round(x - bl)}px`; px = x + colW(c); });
+    const xs = []; let px = -Infinity; pairs.forEach(({ c, l }) => { const x = Math.max(l, px + 18); xs.push(x); px = x + colW(c); });
+    /* 오른쪽 끝을 넘는 칸은 왼쪽으로 당긴다(오른쪽 칸부터, 서로 18 띄움) — 도구 메뉴 아래 칸이 화면 밖으로 나갔다(2026-12-15) */
+    let lim = box.getBoundingClientRect().right; for (let k = pairs.length - 1; k >= 0; k -= 1) { const w = colW(pairs[k].c) + 8; if (xs[k] + w > lim) xs[k] = lim - w; lim = xs[k] - 18; }
+    pairs.forEach(({ c }, k) => { c.style.left = `${Math.round(xs[k] - bl)}px`; });
   };
   const placeNavMarks = () => {
     alignSubTabs();
