@@ -1,5 +1,5 @@
 import { handleSocialLogin } from './socialLogin';
-import { handleCourtDetail, handleCourtPic, handleCourtThumb, handleCourtBrief } from './courtDetail';
+import { handleCourtDetail, handleCourtPic, handleCourtThumb, handleCourtBrief, handleGeoPut } from './courtDetail';
 import { handleGhRuns, ghDispatch, CRON_JOBS, handleGhCheck } from './github';
 import { handleBilling } from './billing';
 import { handlePush, runDailyPush } from './push';
@@ -330,6 +330,7 @@ export default {
     if (url.pathname.startsWith('/api-push-')) return handlePush(request, env, cors, url.pathname);   // 푸시 — 기기 등록 · 시험 알림
     if (url.pathname.startsWith('/api-pay-admin-')) return handleBillingAdmin(request, env, cors, url.pathname);   // 운영 › 결제 내역 · 환불
     if (url.pathname.startsWith('/api-pay-')) return handleBilling(request, env, cors, url.pathname);   // 결제 — 주문 · 승인 · 입금 알림
+    if (url.pathname === '/api-geo-put') return handleGeoPut(request, env as never, cors);   // 위치정보요약DB 묶음 올리기(비밀값 GEO_LOAD_TOKEN, 2026-12-16)
     if (url.pathname === '/api-gh-runs') return handleGhRuns(request, env, cors);   
     if (url.pathname === '/api-gh-check') return handleGhCheck(request, env, cors);   // 토큰 쓰기 권한 점검(바뀌는 것 없음)   // 운영 › 공공데이터 GitHub 현황(토큰, 2026-12-15)
     if (url.pathname === '/api-court-brief') return handleCourtBrief(request, env, cors);   // 목록 카드 대지 · 특수 내용(2026-12-15)

@@ -183,3 +183,19 @@ export const handleCourtBrief = async (request: Request, env: Env, cors: Record<
   if (!hit) { const st = await fillCard(request, env, a.cd, a.cs, a.seq); if (st !== 200) return json(JSON.stringify({ error: st === 503 ? '대법원 막힘 — 잠시 뒤' : '없음' }), st); hit = await cGet(key); }
   return json(hit ? await hit.text() : '{"land":0,"txt":"","pic":false}');
 };
+
+/** 위치정보요약DB 묶음 올리기(2026-12-16 사용자 '전국 넣어') — 이 컴퓨터가 만든 동 묶음(gzip)을 Supabase 보관함 geo-road 로.
+ *  비밀값 GEO_LOAD_TOKEN 이 맞을 때만(올리는 사람만 앎). 읽기는 보관함 공개 주소로 */
+export const handleGeoPut = async (request: Request, env: Env & { GEO_LOAD_TOKEN?: string }, cors: Record<string, string>): Promise<Response> => {
+  const u = new URL(request.url); const name = u.searchParams.get('name') ?? '';
+  if (request.method !== 'PUT' || !env.GEO_LOAD_TOKEN || request.headers.get('x-geo-token') !== env.GEO_LOAD_TOKEN) return new Response('no', { status: 403, headers: cors });
+  if (!/^(\d{10}|_idx)\.json\.gz$/.test(name) || !env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return new Response('bad', { status: 400, headers: cors });
+  const body = await request.arrayBuffer();
+  const up = () => fetch(`${env.SUPABASE_URL}/storage/v1/object/geo-road/${name}`, { method: 'POST', headers: { apikey: env.SUPABASE_SECRET_KEY!, Authorization: `Bearer ${env.SUPABASE_SECRET_KEY}`, 'Content-Type': 'application/gzip', 'x-upsert': 'true', 'Cache-Control': 'max-age=86400' }, body });
+  let r = await up();
+  if (!r.ok && /bucket/i.test(await r.clone().text().catch(() => ''))) {
+    await fetch(`${env.SUPABASE_URL}/storage/v1/bucket`, { method: 'POST', headers: { apikey: env.SUPABASE_SECRET_KEY!, Authorization: `Bearer ${env.SUPABASE_SECRET_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: 'geo-road', name: 'geo-road', public: true }) });
+    r = await up();
+  }
+  return new Response(r.ok ? 'ok' : `fail ${r.status} ${(await r.text()).slice(0, 120)}`, { status: r.ok ? 200 : 502, headers: cors });
+};
