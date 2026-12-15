@@ -159,12 +159,14 @@ const main = async () => {
      주택 물건만, 지번마다 한 번. 어제 확인한 것은 다시 묻지 않고, 하루 2,500번까지(건축물대장 수집과 한도를 같이 쓴다). 대장 오류는 비워 두고 다음 날 다시 */
   const BLD = 'https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo';
   const DOSI_MAX = Number(process.env.DOSI_MAX || 2500); let dosiAsk = 0; let dosiYes = 0; let dosiOld = 0; let dosiErr = 0;
-  const DOSI = new Map();
+  const DOSI = new Map(); const DOSI_ERRS = [];
   const RENAMED = { 28260: ['28275', '28290'] };   // 인천 서구 → 서해구 · 검단구(2026-07) — 법원은 옛 코드
   const bldRows = async (sg, bj5, bun, ji, plat) => {
     const u = new URL(BLD); u.searchParams.set('serviceKey', process.env.DATA_GO_KR_KEY || '');
     Object.entries({ sigunguCd: sg, bjdongCd: bj5, platGbCd: plat, bun: String(bun).padStart(4, '0'), ji: String(ji).padStart(4, '0'), numOfRows: '50', pageNo: '1', _type: 'json' }).forEach(([k, v]) => u.searchParams.set(k, v));
-    const r = await fetch(u, { signal: AbortSignal.timeout(10000) }); const t = await r.text();
+    let r; let t = '';
+    for (let k = 0; k < 2; k += 1) { try { r = await fetch(u, { signal: AbortSignal.timeout(20000) }); t = await r.text(); break; } catch (e) { if (k) throw e; await new Promise((ok) => setTimeout(ok, 1500)); } }   // 국토부가 해외에서 느리다 — 20초 · 한 번 더
+    if (!t.trim().startsWith('{')) throw new Error(`JSON 아님 HTTP ${r && r.status} ${t.slice(0, 80).replace(/\s+/g, ' ')}`);
     if (/LIMITED_NUMBER_OF_SERVICE_REQUESTS|SERVICE_KEY_IS_NOT_REGISTERED|SERVICE_ACCESS_DENIED/i.test(t)) { dosiAsk = DOSI_MAX; throw new Error('한도 · 키'); }
     const j = JSON.parse(t); const code = String(j?.response?.header?.resultCode ?? ''); if (code && !/^0+$/.test(code) && code !== '03') throw new Error(`코드 ${code}`);
     const it = j?.response?.body?.items?.item; return Array.isArray(it) ? it : it ? [it] : [];
@@ -183,7 +185,7 @@ const main = async () => {
         let rows = []; for (const sg of [x.bj.slice(0, 5), ...(RENAMED[x.bj.slice(0, 5)] || [])]) { dosiAsk += 1; rows = await bldRows(sg, x.bj.slice(5), m[2], m[3] || 0, m[1] ? '1' : '0'); await new Promise((r) => setTimeout(r, 120)); if (rows.length) break; }
         const v = rows.some((r) => /도시형/.test(`${r.mainPurpsCdNm || ''} ${r.etcPurps || ''}`)) ? 1 : 0;
         x.dosi = v; DOSI.set(key, v); if (v) dosiYes += 1;
-      } catch { dosiErr += 1; }
+      } catch (e) { dosiErr += 1; if (DOSI_ERRS.length < 3) DOSI_ERRS.push(String(e && e.message || e).slice(0, 120)); }   // 오류 내용 몇 개를 기록에(2026-12-15 3,804건 모두 오류 — 원인 보려고)
     }
   };
   const fillLatLng = async (items, court) => {
@@ -352,7 +354,7 @@ const main = async () => {
     if (pruned) log(`매각결과 2년 넘은 달 ${pruned}개 문서 지움(${cutDay} 전)`);
   } catch (e) { log(`매각결과 2년 정리 실패 — ${String(e.message || e).slice(0, 120)}`); }
   const mins = Math.round((Date.now() - t0) / 6000) / 10;
-  if (dosiAsk || dosiOld) log(`도생 확인 — 대장 물음 ${dosiAsk.toLocaleString()}번 · 도생 ${dosiYes.toLocaleString()}곳 · 어제 것 다시 씀 ${dosiOld.toLocaleString()}건${dosiErr ? ` · 대장 오류 ${dosiErr.toLocaleString()}건(다음 날 다시)` : ''}${dosiAsk >= DOSI_MAX ? ' · 오늘 한도까지 — 남은 건 다음 날' : ''}`);
+  if (dosiAsk || dosiOld) log(`도생 확인 — 대장 물음 ${dosiAsk.toLocaleString()}번 · 도생 ${dosiYes.toLocaleString()}곳 · 어제 것 다시 씀 ${dosiOld.toLocaleString()}건${dosiErr ? ` · 대장 오류 ${dosiErr.toLocaleString()}건(다음 날 다시) — ${DOSI_ERRS.join(' | ')}` : ''}${dosiAsk >= DOSI_MAX ? ' · 오늘 한도까지 — 남은 건 다음 날' : ''}`);
   if (geoN) log(`좌표 없는 물건 ${geoN.toLocaleString()}건 중 위치 찾음 ${geoOk.toLocaleString()}건(어제 것 다시 씀 ${geoOld.toLocaleString()}건 · 새로 ${(geoOk - geoOld).toLocaleString()}건)${geoOff ? ' · 위치 찾기 중간에 멈춤(시간 · 실패 한도)' : ''}`);
   log(`끝 — ${Object.keys(counts).length}/${list.length}곳 · 검색 물건 ${total.toLocaleString()}건 · 결과 ${results.toLocaleString()}건 · ${mins}분${skipped.length ? ` · 건너뜀 ${skipped.join(', ')}` : ''}${stopped ? ` · 멈춤: ${stopped}` : ''}`);
   const stamp = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace(/[-:T]/g, '');
