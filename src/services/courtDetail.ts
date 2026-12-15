@@ -35,10 +35,10 @@ export const fetchCourtDetail = async (docid: string, itemNo: number, allPics = 
 };
 
 /** 목록 카드 사진 주소 — 건물 전체 사진 한 장(중계 서버가 물건마다 대법원에 한 번만 묻고 30일 보관, 2026-12-15) */
-export const courtThumbUrl = (docid: string, itemNo: number, front = false): string => {   // front — 상가는 전경도 첫 장(2026-12-15)
+export const courtThumbUrl = (docid: string, itemNo: number, shop = false): string => {   // shop — 상가는 감정평가 마지막 장(2026-12-15)
   const cd = String(docid ?? '').slice(0, 7); const cs = String(docid ?? '').slice(7, 21);
   if (!/^B\d{6}$/.test(cd) || !/^\d{14}$/.test(cs)) return '';
-  return apiPath(`/api-court-thumb?cd=${cd}&cs=${cs}&seq=${Math.max(1, Number(itemNo) || 1)}&v=2${front ? '&f=w' : ''}`);   // v=2 — 감정평가 건물 전경 사진으로 바꿈(브라우저가 예전 사진을 기억하지 않게)
+  return apiPath(`/api-court-thumb?cd=${cd}&cs=${cs}&seq=${Math.max(1, Number(itemNo) || 1)}&v=4${shop ? '&f=w' : ''}`);   // v=3 — 주거 감정평가 첫 장 · 상가 감정평가 마지막 장(전경도 첫 장은 출입문 · 표지판일 때가 많다, 2026-12-15 사진 확인)   // v=2 — 감정평가 건물 전경 사진으로 바꿈(브라우저가 예전 사진을 기억하지 않게)
 };
 
 /** 목록 카드 값 — 대지권 면적 · 특수 내용 글(매각물건명세서 비고 등). 중계 서버가 물건마다 대법원에 한 번만 묻고 30일 보관(2026-12-15) */

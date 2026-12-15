@@ -7,7 +7,8 @@ const DETAIL = 'https://www.courtauction.go.kr/pgj/pgj15B/selectAuctnCsSrchRslt.
 const DAY = 24 * 60 * 60;
 let SESS: { cookie: string; at: number } | null = null;
 const C_HOST = 'https://court-card.cache';   // 캐시 API 열쇠 주소(밖으로 나가지 않음)
-const cacheOf = () => (caches as unknown as { default: Cache }).default;   // 이 워커가 살아 있는 동안 대법원 세션
+const cacheOf = () => (caches as unknown as { default: Cache }).default;
+const inflightPics = new Map<string, Promise<void>>();   // 이 워커가 살아 있는 동안 대법원 세션
 
 const pick = (o: Record<string, unknown> | undefined | null, keys: string[]) => Object.fromEntries(keys.filter((k) => o && o[k] != null && o[k] !== '').map((k) => [k, (o as Record<string, unknown>)[k]]));
 
@@ -80,7 +81,21 @@ export const handleCourtPic = async (request: Request, env: Env, cors: Record<st
   const u = new URL(request.url);
   const cd = u.searchParams.get('cd') ?? ''; const cs = u.searchParams.get('cs') ?? ''; const seq = Number(u.searchParams.get('seq') ?? '1'); const i = Number(u.searchParams.get('i') ?? '-1');
   if (!/^B\d{6}$/.test(cd) || !/^\d{14}$/.test(cs) || !(seq >= 1 && seq <= 999) || !(i >= 0 && i < 200)) return new Response('bad', { status: 400, headers: cors });
-  const hit = await cacheOf().match(new Request(`${C_HOST}/pic/${cd}/${cs}/${seq}/${i}`)).catch(() => undefined);
+  const ck = (j: number) => new Request(`${C_HOST}/pic/${cd}/${cs}/${seq}/${j}`);
+  let hit = await cacheOf().match(ck(i)).catch(() => undefined);
+  if (!hit) {   // 이 지역 보관본에 없음 — 상세를 다시 받아 사진 전부를 이 지역에 남긴다(같은 물건 요청은 하나로, 2026-12-15 사진 404)
+    const k = `pics/${cd}/${cs}/${seq}`; let p = inflightPics.get(k);
+    if (!p) {
+      p = (async () => {
+        const sub = new URL(request.url); sub.pathname = '/api-court-detail'; sub.search = `?cd=${cd}&cs=${cs}&seq=${seq}&pics=all`;
+        const r = await handleCourtDetail(new Request(sub.toString()), env, {}); if (!r.ok) return;
+        const d = await r.json().catch(() => null) as { pics?: Array<{ file?: unknown }> } | null;
+        await Promise.all((d?.pics ?? []).map((x, j) => (x.file ? cacheOf().put(ck(j), new Response(Uint8Array.from(atob(String(x.file)), (c) => c.charCodeAt(0)), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': `public, max-age=${30 * DAY}` } })).catch(() => undefined) : undefined)));
+      })().finally(() => inflightPics.delete(k));
+      inflightPics.set(k, p);
+    }
+    await p; hit = await cacheOf().match(ck(i)).catch(() => undefined);
+  }
   const bin = hit ? await hit.arrayBuffer() : env.TRADE_CACHE ? await env.TRADE_CACHE.get(`court-pic:${cd}:${cs}:${seq}:${i}`, 'arrayBuffer') : null;
   if (!bin) return new Response('없음', { status: 404, headers: cors });
   return new Response(bin, { headers: { ...cors, 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' } });
@@ -110,11 +125,11 @@ const fillCard = (request: Request, env: Env, cd: string, cs: string, seq: numbe
     const txt = [info.gdsSpcfcRmk, info.ndstrcRghCtt, info.sprfcExstcDts, info.tprtyRnkHypthcStngDts, d.remark].filter((v) => v != null && String(v).trim()).map((v) => String(v).replace(/\s+/g, ' ').trim()).join(' / ').slice(0, 2000);
     const pics = d.pics ?? [];
     const bin = (x?: { file?: unknown }) => (x && x.file ? Uint8Array.from(atob(String(x.file)), (c) => c.charCodeAt(0)) : null);
-    const appr = bin(pics.find((x) => x.kind === 'appr')); const whole = bin(pics.find((x) => x.kind === 'whole'));
+    const apprs = pics.filter((x) => x.kind === 'appr'); const appr = bin(apprs[0]); const apprLast = bin(apprs[apprs.length - 1]); const whole = bin(pics.find((x) => x.kind === 'whole'));   // 주거는 감정평가 첫 장 · 상가는 마지막 장이 건물 전경(2026-12-15 사진 확인)
     await Promise.all([
       cPut(`brief/${k}`, JSON.stringify({ land, txt, pic: pics.length > 0 }), 'application/json; charset=utf-8'),
-      cPut(`img/${k}/a`, (appr ?? whole ?? new Uint8Array(0)) as BodyInit, 'image/jpeg'),   // 감정평가 첫 장 — 건물 전경
-      cPut(`img/${k}/w`, (whole ?? appr ?? new Uint8Array(0)) as BodyInit, 'image/jpeg'),   // 전경도 첫 장 — 상가
+      cPut(`img2/${k}/a`, (appr ?? whole ?? new Uint8Array(0)) as BodyInit, 'image/jpeg'),   // 감정평가 첫 장 — 건물 전경
+      cPut(`img2/${k}/w`, (apprLast ?? whole ?? new Uint8Array(0)) as BodyInit, 'image/jpeg'),   // 상가 — 감정평가 마지막 장
     ]);
     return 200;
   })().finally(() => inflight.delete(k));
@@ -126,7 +141,7 @@ const cardArgs = (request: Request) => { const u = new URL(request.url); const c
 /** 목록 카드 사진 한 장 — 건물 전경(감정평가 첫 장), 상가는 f=w 로 전경도 첫 장 */
 export const handleCourtThumb = async (request: Request, env: Env, cors: Record<string, string>): Promise<Response> => {
   const a = cardArgs(request); if (!a) return new Response('bad', { status: 400, headers: cors });
-  const key = `img/${a.cd}/${a.cs}/${a.seq}/${a.front ? 'w' : 'a'}`;
+  const key = `img2/${a.cd}/${a.cs}/${a.seq}/${a.front ? "w" : "a"}`;
   let hit = await cGet(key);
   if (!hit) { const st = await fillCard(request, env, a.cd, a.cs, a.seq); if (st !== 200) return new Response(st === 503 ? '대법원 막힘 — 잠시 뒤' : '없음', { status: st, headers: cors }); hit = await cGet(key); }
   const bin = hit ? await hit.arrayBuffer() : new ArrayBuffer(0);

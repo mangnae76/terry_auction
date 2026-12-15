@@ -9161,9 +9161,11 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const lsShow = (t) => { const a = LDT(String(t || '')); try { return CLOUD.T && CLOUD.T.dropKnownFloor ? CLOUD.T.dropKnownFloor(a) : a; } catch (e) { return a; } };
   const lsUnit = (u) => LDT(`1 ${String(u || '')}`).replace(/^1\s*/, '');   /* 동호만 있을 때도 A동 — letterDongText 는 지번 뒤만 바꾼다 */
   const LS_PH = [['photo', '사진', ['whole', 'appr', 'etc']], ['plan', '도면', ['plan']], ['map', '지적 · 위치', ['map']]];   /* 사진 탭 셋 — 전경 · 감정평가는 '사진' 하나로, 화살표는 탭을 넘어 이어서(2026-12-15 사용자) */
+  /* 사진 순서 — 첫 장은 목록 카드와 같은 건물 전경(감정평가 첫 장 — 전경도 첫 장은 표지판 · 출입문일 때가 많다), 그다음 나머지(2026-12-15 사용자 '상세도 건물 먼저') */
   const lsShop = (x) => /근린|상가|점포|판매|사무|업무/.test(String((x && x.kind) || ''));
-  /* 사진 순서 — 첫 장은 목록 카드와 같은 건물 전경(주거는 감정평가 첫 장, 상가는 전경도 첫 장), 그다음 나머지(2026-12-15 사용자 '상세도 건물 먼저') */
-  const lsPhFlat = (pics, x) => LS_PH.flatMap(([g, , ks]) => (g === 'photo' && !lsShop(x) ? ['appr', 'whole', 'etc'] : ks).flatMap((k) => pics.filter((p) => p.kind === k)).map((p) => ({ ...p, g })));
+  const lsPhFlat = (pics, x) => LS_PH.flatMap(([g, , ks]) => { const list = (g === 'photo' ? ['appr', 'whole', 'etc'] : ks).flatMap((k) => pics.filter((p) => p.kind === k)).map((p) => ({ ...p, g }));
+    if (g === 'photo' && lsShop(x)) { const ap = list.filter((p) => p.kind === 'appr'); const last = ap[ap.length - 1]; if (last) return [last, ...list.filter((p) => p !== last)]; }   /* 상가 — 감정평가 마지막 장이 건물 전경 */
+    return list; });
   /* 사진 탭(사진 · 도면 · 지적 · 위치) · 아래 줄그림 — 지금 그룹만 */
   function lsPhParts(flat, gi) {
     const cur = flat[gi]; const grp = cur ? cur.g : 'photo'; const tabPics = flat.filter((p) => p.g === grp); const i = Math.max(0, tabPics.indexOf(cur));
