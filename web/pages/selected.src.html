@@ -8762,7 +8762,10 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (x._kk) return x._kk;
     const u = String(x.usg || ''); let k;
     if (u) {
-      if (u.startsWith('101')) k = LSF_LAND[u] || 'land-etc';
+      if (u.startsWith('101')) {   /* 땅 코드라도 법원 종류 이름이 주택이면 주거 — 단독주택 사건은 첫 목록(대지) 코드로 와서 1,669건이 토지로 갔다(2026-12-15) */
+        const n0 = String(x.kind || '');
+        k = /근린주택/.test(n0) ? 'mixed' : /다가구/.test(n0) && !/단독/.test(n0) ? 'multi' : /단독|다가구/.test(n0) ? 'house' : (LSF_LAND[u] || 'land-etc');
+      }
       else if (LSF_USG[u]) k = LSF_USG[u];
       else if (u === '21101') k = lsHo(x) ? 'shop' : 'neigh';   /* 근린생활시설 — 호실이면 상가, 통째면 근생 */
       else if (u === '21104') k = 'shop';   /* 판매시설 */
