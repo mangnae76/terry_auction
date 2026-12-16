@@ -11,21 +11,28 @@ if (!SB || !KEY) { console.log('SUPABASE_SECRET_KEY 없음 — 건너뜀'); proc
 const H = { apikey: KEY, Authorization: `Bearer ${KEY}` };
 const BUCKET = 'guide';
 
+const MIMES = ['audio/mpeg', 'image/png', 'image/jpeg', 'image/webp'];   // 12-16 그림도(영상 안 그림을 빼서)
+const TYPE = { mp3: 'audio/mpeg', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
 const b = await fetch(`${SB}/storage/v1/bucket/${BUCKET}`, { headers: H });
+if (b.status === 200) {
+  const u = await fetch(`${SB}/storage/v1/bucket/${BUCKET}`, { method: 'PUT', headers: { ...H, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ public: true, allowed_mime_types: MIMES, file_size_limit: 20 * 1024 * 1024 }) });
+  console.log('보관 칸 허용 형식', u.status);
+}
 if (b.status !== 200) {
   const r = await fetch(`${SB}/storage/v1/bucket`, { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id: BUCKET, name: BUCKET, public: true, allowed_mime_types: ['audio/mpeg'], file_size_limit: 20 * 1024 * 1024 }) });
+    body: JSON.stringify({ id: BUCKET, name: BUCKET, public: true, allowed_mime_types: MIMES, file_size_limit: 20 * 1024 * 1024 }) });
   console.log('보관 칸 만들기', r.status, (await r.text()).slice(0, 200));
   if (!r.ok) process.exit(1);
 }
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'files');
 let bad = 0;
-for (const f of (await readdir(dir)).filter((x) => x.endsWith('.mp3'))) {
+for (const f of (await readdir(dir)).filter((x) => /\.(mp3|png|jpg|webp)$/.test(x))) {
   const head = await fetch(`${SB}/storage/v1/object/public/${BUCKET}/${f}`, { method: 'HEAD' });
   if (head.ok) { console.log('이미 있음', f); continue; }
   const r = await fetch(`${SB}/storage/v1/object/${BUCKET}/${f}`, { method: 'POST',
-    headers: { ...H, 'Content-Type': 'audio/mpeg', 'cache-control': 'public, max-age=31536000, immutable', 'x-upsert': 'false' },
+    headers: { ...H, 'Content-Type': TYPE[f.split('.').pop()], 'cache-control': 'public, max-age=31536000, immutable', 'x-upsert': 'false' },
     body: await readFile(path.join(dir, f)) });
   console.log('올림', f, r.status, r.ok ? '' : (await r.text()).slice(0, 200));
   if (!r.ok) bad++;
