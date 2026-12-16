@@ -44,12 +44,13 @@ jobs:
         run: node thumbs.mjs
         env:
           LANES: '4'   # 네 줄(2026-12-16 여덟 줄로 38분 만에 대법원 ipcheck 막힘 → 사용자 '4줄?', 네 줄은 약 1시간 반 막힘 없었음) — 막히면 그 자리에서 멈춤
-          RUN_MIN: '90'   # 1시간 반 받고 끝(2026-12-16 사용자 '1시간 반 돌리고 3분 쉬었다가 또') — 다음 실행이 3분 쉬고 잇는다
+          RUN_MIN: '60'   # 12-16 19시 사용자 '4줄로 이번엔 1시간만' — 4줄 84분에 막혀 1시간으로 줄임
+          # 옛 값 RUN_MIN: '90'   # 1시간 반 받고 끝(2026-12-16 사용자 '1시간 반 돌리고 3분 쉬었다가 또') — 다음 실행이 3분 쉬고 잇는다
           SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           SWEEP_DRY: ${{ inputs.sweep_only }}
       # 다 받을 때까지 1시간 반 받고 3분 쉬기를 되풀이 — 남은 물건이 있고 막히지 않았으면 3분 뒤 다음 실행을 건다(다 받으면 하루 세 번만 새 물건을 채운다)
-      - if: ${{ steps.run.outputs.left != '' && steps.run.outputs.left != '0' && steps.run.outputs.blocked != '1' && inputs.sweep_only == '' }}
+      - if: ${{ false && steps.run.outputs.left != '' && steps.run.outputs.left != '0' && steps.run.outputs.blocked != '1' && inputs.sweep_only == '' }}   # 이어 걸기 잠시 끔(12-16 19시, 1시간 시험) — 하루 세 번(07 · 13 · 19시) 실행만
         run: sleep 180 && gh workflow run court-thumbs.yml --ref main   # 3분 쉬고 다음 실행(대법원에 쉴 틈)
         env:
           GH_TOKEN: ${{ github.token }}
