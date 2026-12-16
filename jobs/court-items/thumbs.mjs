@@ -201,3 +201,4 @@ const main = async () => {
   await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기(전국) — 대상 ${f(st.all)}건 · 이미 있음 ${f(st.have)} · 새로 ${f(st.got)}(사진 ${f(st.pics)}장 · ${Math.round(st.bytes / 1048576)}MB) · 대법원에 없음 ${st.none} · 오류 ${st.err}${st.left ? ` · 남음 ${f(st.left)}(다음 실행)` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''} · ${gone} · ${Math.round((Date.now() - t0) / 60000)}분`);
 };
 main().catch(async (e) => { await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기 — 실패 ${String(e && e.message || e).slice(0, 120)}`); process.exit(1); });
+// 사진 이어 받기 시작 12-16 20:07
