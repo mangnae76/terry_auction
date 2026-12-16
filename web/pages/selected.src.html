@@ -13334,7 +13334,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     if (!doc) return null;
     const lines = (doc.payload.lines || []).map((l) => String(l).replace(/^\d{2}:\d{2}:\d{2}\s+/, '')).filter((l) => !/^노후도 칸/.test(l));
     const pick = (j.k === 'trade' ? lines.filter((l) => /^끝 —|^멈춤/.test(l)) : lines.filter((l) => /^건축물대장 동 묶음 — (저장|이번 달)|^멈춤/.test(l))).pop() || lines[lines.length - 1] || '';
-    return pick ? { d: agIso(doc.payload.endedAt || doc.savedAt), t: pick.replace(/(?<![\d.\-])\d{4,}(?![\d.\-])/g, (x) => Number(x).toLocaleString('ko-KR')) } : null;   /* 숫자는 쉼표(날짜는 그대로) */
+    return pick ? { d: agIso(doc.payload.endedAt || doc.savedAt), t: pick.replace(/(?<!\d)20(\d{2})(\d{2})(\d{2})(?!\d)/g, '$1.$2.$3').replace(/(?<![\d.\-])\d{4,}(?![\d.\-])/g, (x) => Number(x).toLocaleString('ko-KR')) } : null;   /* 숫자는 쉼표(날짜는 그대로) */
   }
   /* 현황 — 진행중(running) · 완료(오늘 성공) · 멈춤(실패) · 진행예정(그 밖) */
   function pdState(j) {
