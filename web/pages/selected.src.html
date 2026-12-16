@@ -5108,8 +5108,10 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-side.det .ls-mb .it-kv th, .ls-side.det .ls-mb .it-kv td { padding-left: 16px; padding-right: 16px; } .ls-side.det .ls-mb .it-kv:not(.it-floor):not(.cols2) tr { grid-template-columns: 150px minmax(0, 1fr); } .ls-side.det .ls-mb .it-kv:not(.it-floor):not(.cols2) th { width: auto; box-sizing: border-box; }   /* 표제부 · 전유부 이름 칸 같은 폭 — 줄 선이 끊기지 않게 */ .ls-side.det .ls-mb .it-kv.cols2 th { width: 96px; }   /* 카드는 관심물건 가운데 칸 규칙 그대로(:is(.l1x-mb, .ls-mb), 2026-12-14 사용자 '똑같이') */
 .ls-dbar { display: flex; align-items: center; gap: 8px; } .ls-dbar .sp { flex: 1; } .ls-back { height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; }
 .ls-dbar .ci-add { display: inline-flex; align-items: center; justify-content: center; gap: 4px; } .ls-dbar .ci-add svg { width: 12px; height: 12px; flex: 0 0 auto; }   /* 상세 단추 '＋ 관심물건'(12-16 사용자) */
+.ls-dbar .ls-goto { display: inline-flex; align-items: center; gap: 4px; } .ls-dbar .ls-goto svg { width: 14px; height: 14px; flex: 0 0 auto; color: #2b6df3; }   /* 물건위치 — 지도를 이 물건으로(2026-12-16 사용자) */
+.ls-has { display: inline-flex; align-items: center; gap: 4px; } .ls-has svg { width: 12px; height: 12px; fill: #e5484d; color: #e5484d; }
 .ls-has { height: 28px; padding: 0 10px; border-radius: 6px; background: #e4e7ec; color: #71717a; font-size: 12px; font-weight: 700; line-height: 28px; }
-.ls-dchips { display: flex; gap: 6px; align-items: center; } .ls-dchips > :is(.lsc-ac, .lsc-kc, .ls-st, .ls-fail, .ls-rb) { box-sizing: border-box; display: inline-flex; align-items: center; height: 21px; padding: 0 6px; font-size: 12px; line-height: 1; border-radius: 4px; }   /* 상세 칩(경매 · 종류 · 현황 · 유찰 · 방 · 화) 높이 21 · 글 12 하나로(2026-12-16 사용자 '다 통일') */ .ls-dchips > * { flex: 0 0 auto; white-space: nowrap; }   /* 칩 글 줄바꿈 금지(특수기/타 로 쪼개짐, 12-16) */ .ls-rb { padding: 1px 6px; border-radius: 4px; border: 1px solid #d5dae1; color: #333d4b; font-size: 12px; font-weight: 600; } .ls-rbi { color: #8b95a1; font-size: 13px; cursor: help; margin-left: -2px; } .ls-rb.unk { color: #8b95a1; border-style: dashed; font-weight: 500; }   /* 모름 — 흐린 점선 */ .ls-fail { padding: 1px 6px; border-radius: 4px; background: #fdecec; color: #e5484d; font-size: 12px; font-weight: 700; } .ls-fail.new { background: #e8f7f0; color: #15a36b; }
+.ls-dchips { display: flex; gap: 6px; align-items: center; } .ls-dchips > :is(.lsc-ac, .lsc-kc, .ls-st, .ls-fail, .ls-rb) { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: auto; height: 21px; padding: 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 0; line-height: 1; border-radius: 4px; }   /* 상세 칩(경매 · 종류 · 현황 · 유찰 · 방 · 화) 높이 21 · 글 12 하나로(2026-12-16 사용자 '다 통일') */ .ls-dchips > * { flex: 0 0 auto; white-space: nowrap; }   /* 칩 글 줄바꿈 금지(특수기/타 로 쪼개짐, 12-16) */ .ls-rb { padding: 1px 6px; border-radius: 4px; border: 1px solid #d5dae1; color: #333d4b; font-size: 12px; font-weight: 700; } .ls-rbi { color: #8b95a1; font-size: 13px; cursor: help; margin-left: -2px; } .ls-rb.unk { color: #8b95a1; border-style: dashed; }   /* 굵기는 다른 칩과 같이 700(2026-12-16 사용자 "전부 통일") */   /* 모름 — 흐린 점선 */ .ls-fail { padding: 1px 6px; border-radius: 4px; background: #fdecec; color: #e5484d; font-size: 12px; font-weight: 700; } .ls-fail.new { background: #e8f7f0; color: #15a36b; }
 .ls-dcase { display: flex; align-items: center; gap: 8px; font-size: 15px; } .ls-dcase b { font-weight: 800; } .ls-dcase small { font-size: 12px; color: var(--muted); }
 .ls-dad { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; letter-spacing: -.02em; } .ls-drd { margin: -6px 0 0; font-size: 13px; color: var(--muted); }
 .ls-ph { position: relative; flex: 0 0 auto; width: 100%; height: 0; padding-top: 75%; border-radius: 12px; overflow: hidden; background: #111; }
@@ -8132,7 +8134,7 @@ span.cal-day.has { cursor: help; }
     const opt = (act, v, name, cnt, on, here) => `<button type="button" class="fd-opt${on ? ' cur' : ''}" data-act="${act}" data-v="${esc(v)}">${FD_SVG}<span class="nm">${esc(name)}</span>${cnt}${on && here ? `<span class="here">${here}</span>` : ''}</button>`;
     const edit = '<button type="button" data-act="fd-edit">편집</button>';
     const x = '<button type="button" class="fd-x" data-act="fd-close" aria-label="닫기">×</button>';
-    const memo = () => { const m = (it && it.memo) || ''; return `<button type="button" class="fd-memo${m ? ' has' : ''}" data-act="fd-memo"><span class="t">✎ ${m ? esc(m) : '이 물건에 메모 남기기'}</span><span class="me">나만 보여요</span></button>`; };
+    const memo = () => { const m = (it && it.memo) || ''; return `<button type="button" class="fd-memo${m ? ' has' : ''}" data-act="fd-memo"><span class="t">✎ ${m ? esc(m) : '이 물건에 메모 남기기'}</span></button>`; };
     const addr = it ? fdAddr(it) : (p.addr || '');
     let h = '';
     if (p.mode === 'view') {
@@ -8149,8 +8151,8 @@ span.cal-day.has { cursor: help; }
         + `<button type="button" class="fd-opt add" data-act="fd-new">${FD_SVG}<span class="nm">＋ 새폴더만들어넣기</span></button>`
         + (cur ? '<button type="button" class="fd-lnk" data-act="fd-put" data-v="">폴더에서빼기</button>' : '');
     } else {
-      el.setAttribute('aria-label', '관심물건에 담았어요');
-      h = `${x}<h3>${LS_SVG.heart}관심물건에 담았어요</h3><p class="fd-cap" data-tip="${esc(addr)}" data-tip-trunc>${esc(addr)}</p>${it ? memo() : ''}<p class="fd-lab">폴더에 넣기${edit}</p>`
+      el.setAttribute('aria-label', '관심물건 담기');
+      h = `${x}<h3>${LS_SVG.heart}관심물건 담기</h3><p class="fd-cap" data-tip="${esc(addr)}" data-tip-trunc>${esc(addr)}</p>${it ? memo() : ''}<p class="fd-lab">폴더에 넣기${edit}</p>`
         + FD.list.map((f) => opt('fd-put', f.id, f.name, n(f.id), cur === f.id, '지금 여기')).join('')
         + `<button type="button" class="fd-opt add" data-act="fd-new">${FD_SVG}<span class="nm">＋ 새폴더만들기</span></button>`
         + '<button type="button" class="fd-lnk" data-act="fd-close">폴더없이두기</button>';
@@ -8165,7 +8167,7 @@ span.cal-day.has { cursor: help; }
     el.style.left = `${Math.round(left)}px`; el.style.top = `${Math.round(top)}px`; el.style.maxHeight = `${Math.max(240, innerHeight - top - 12)}px`;
   }
   const fdClose = () => { if (!FD.pop) return; const v = FD.pop.mode === 'view'; FD.pop = null; fdPaint(); if (v) l1FilterPaint(); };
-  document.addEventListener('pointerdown', (e) => { if (FD.pop && !e.target.closest('#fdPop, #modalRoot, [data-act="fd-open"], [data-act="fd-put-open"]')) fdClose(); }, true);   /* 판 밖 아무 데나 누르면 닫기 */
+  document.addEventListener('pointerdown', (e) => { if (FD.pop && !e.target.closest('#fdPop, #modalRoot, [data-act="fd-open"], [data-act="fd-put-open"], #lsMapIn, .l1-map-in')) fdClose(); }, true);   /* 지도를 끌거나 눌러도 닫지 않는다(2026-12-16 사용자) */   /* 판 밖 아무 데나 누르면 닫기 */
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && FD.pop && !S.modal) fdClose(); });
   window.addEventListener('resize', () => { if (FD.pop) fdPaint(); });
   /* 창 — 새 폴더 · 이름 바꾸기(한 꼴) · 편집 · 지우기 · 메모. 글자 수 0/20 */
@@ -8175,7 +8177,7 @@ span.cal-day.has { cursor: help; }
     const two = (cancel, ok, tone) => `<div class="fd-two"><button type="button" class="btn gray" data-act="modal-close">${cancel}</button><button type="button" class="btn ${tone || 'primary'}" data-act="${m.okAct}" id="dlgOk">${ok}</button></div>`;
     const wrap = (inner, label) => `<div class="scrim" data-act="modal-scrim"><div class="dialog fd-dlg" role="dialog" aria-modal="true" aria-label="${esc(label)}">${inner}</div></div>`;
     if (m.kind === 'fdname') return wrap(`<h2>${esc(m.title)}</h2><input id="fdNameIn" class="fd-in" maxlength="20" placeholder="폴더 이름 입력" value="${esc(m.value || '')}" autocomplete="off"><div class="fd-cnt"><span id="fdCnt" class="num">${String(m.value || '').length}</span>/20</div>${two('취소', esc(m.ok))}`, m.title);
-    if (m.kind === 'fdmemo') return wrap(`<h2>메모</h2><p class="s">나만 보여요</p><textarea id="fdMemoIn" class="fd-in fd-ta" maxlength="100" placeholder="메모 입력">${esc(m.value || '')}</textarea><div class="fd-cnt"><span id="fdCnt" class="num">${String(m.value || '').length}</span>/100</div>${two('취소', '저장하기')}`, '메모');
+    if (m.kind === 'fdmemo') return wrap(`<h2>메모</h2><textarea id="fdMemoIn" class="fd-in fd-ta" maxlength="100" placeholder="메모 입력">${esc(m.value || '')}</textarea><div class="fd-cnt"><span id="fdCnt" class="num">${String(m.value || '').length}</span>/100</div>${two('취소', '저장하기')}`, '메모');
     if (m.kind === 'fddel') return wrap(`<h2>'${esc(m.name)}' 폴더를 지울까요?</h2><p class="s">안에 든 물건 ${m.n.toLocaleString('ko-KR')}건은 지워지지 않고 '폴더없음'으로 옮겨집니다.</p>${two('그대로두기', '지우기', 'danger')}`, '폴더 지우기');
     const d = m.draft || [];
     return wrap(`<h2>폴더 편집</h2><p class="s">▲▼로 순서를 바꿉니다</p><div id="fdOrds">${fdOrdRows(d)}</div>${two('취소', '저장하기')}`, '폴더 편집');
@@ -9637,7 +9639,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
           <div class="tabs">${parts.tabs}</div></div>
         <div class="ls-th">${parts.th}</div>`;
     const has = !!existingOf(ciCaseNo(x)) || (R.ciAdded && R.ciAdded.has(x.id));
-    const head = `<div class="ls-dbar"><button type="button" class="ls-back" data-act="ls-back">‹ 목록</button><span class="sp"></span>${has ? '<span class="ls-has">관심물건</span>' : R.ciBusy && R.ciBusy.has(x.id) ? '<button type="button" class="ci-add busy" disabled>추가중</button>' : `<button type="button" class="ci-add" data-act="ci-add" data-v="${esc(x.id)}">${LS_SVG.plus}관심물건</button>`}</div>
+    const head = `<div class="ls-dbar"><button type="button" class="ls-back" data-act="ls-back">‹ 목록</button><button type="button" class="ls-back ls-goto" data-act="ls-loc"${tip('지도에서 이 물건 위치로')}>${LS_SVG.pin}물건위치</button><span class="sp"></span>${has ? `<span class="ls-has">${LS_SVG.heart}관심물건</span>` : R.ciBusy && R.ciBusy.has(x.id) ? '<button type="button" class="ci-add busy" disabled>추가중</button>' : `<button type="button" class="ci-add" data-act="ci-add" data-v="${esc(x.id)}">${LS_SVG.heart}관심물건</button>`}</div>
       <div class="ls-dchips"><span class="lsc-ac">경매</span><span class="lsc-kc">${esc(lsKindShort(x))}</span>${x.st === '유찰' && !x.off && x.fails ? '' : `<span class="ls-st st-${esc(x.st)}">${esc(x.off || x.st)}</span>`}${x.fails ? `<span class="ls-fail">유찰 ${x.fails}회</span>` : '<span class="ls-fail new">신건</span>'}${(() => {   /* 방 · 화장실 한 칩, 유찰 오른쪽(2026-12-16 사용자) — 주거만. 감정평가서 글에 있는 수만, 없는 쪽은 '모름'(추정 안 함). 상세 자료가 온 뒤에만 */
         if (!LS.det || LS.det.st !== 'ok' || !['villa', 'apt', 'opi', 'dosi', 'house', 'multi'].includes(lsKindKey(x))) return '';
         const rb = lsRooms(d) || { r: 0, b: 0, src: '' };
@@ -9813,6 +9815,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     star: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z"/></svg>',
     heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>',
     eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
     warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4"/><path d="M12 17.5v.01"/></svg>',
     info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5v.01"/></svg>' };
   const lsPy = () => !!(CLOUD.T && CLOUD.T.getAreaUnit && CLOUD.T.getAreaUnit() === 'py');
@@ -9862,7 +9865,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
             return `<span class="lsc-vw num${sn ? ' me' : ''}${st2 ? '' : ' none'}" data-act="vw-tip" data-tip-pos="right" data-tip="${[st2 ? `누적 ${st2.tot.toLocaleString('ko-KR')} · 오늘 +${st2.today.toLocaleString('ko-KR')} · 2주 평균 ${st2.avg14}/일` : '', me].filter(Boolean).join(' · ')}">${LS_SVG.eye}${st2 ? `<span class="n">${st2.tot.toLocaleString('ko-KR')}</span>${st2.today ? `<span class="up">+${st2.today.toLocaleString('ko-KR')}</span>` : ''}` : ''}</span>`; })()}
           <span class="lsc-dt num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : '미정'}${dTxt ? ` <b>${dTxt}</b>` : ''}</span></div>
         <div class="lsc-bd">
-          <div class="lsc-r1 num"><span class="lsc-ac">경매</span><b>${esc(cn)}</b><span class="lsc-ct">${esc(x.court || '')}</span><span class="sp"></span>${it ? `<button type="button" class="lsc-fdr" data-act="fd-put-open" data-id="${esc(it.id)}" data-tip="${fdOf(it) ? `폴더 ${esc(fdName(fdOf(it)))}` : '폴더에 넣기'}" aria-label="폴더에 넣기">${FD_SVG}</button><button type="button" class="lsc-hrt on" data-act="l1-unfav" data-id="${esc(it.id)}" data-tip="관심물건에서 빼기" aria-label="관심물건에서 빼기">${LS_SVG.heart}</button>` : has ? `<button type="button" class="lsc-hrt on" data-act="ci-unfav" data-v="${esc(cn)}" data-tip="관심물건에서 빼기" aria-label="관심물건에서 빼기">${LS_SVG.heart}</button>` : `<button type="button" class="lsc-hrt" data-act="ci-add" data-v="${esc(x.id)}" data-tip="관심물건 담기" aria-label="관심물건 담기"${busy ? ' aria-busy="true"' : ''}>${LS_SVG.heart}</button>`}</div>
+          <div class="lsc-r1 num"><span class="lsc-ac">경매</span><b>${esc(cn)}</b><span class="lsc-ct">${esc(x.court || '')}</span><span class="sp"></span>${it ? `<button type="button" class="lsc-fdr" data-act="fd-put-open" data-id="${esc(it.id)}" data-tip="${fdOf(it) ? `폴더 ${esc(fdName(fdOf(it)))}` : '폴더에 넣기'}" aria-label="폴더에 넣기">${FD_SVG}</button><button type="button" class="lsc-hrt on" data-act="l1-unfav" data-id="${esc(it.id)}" aria-label="관심물건에서 빼기">${LS_SVG.heart}</button>` : has ? `<button type="button" class="lsc-hrt on" data-act="ci-unfav" data-v="${esc(cn)}" aria-label="관심물건에서 빼기">${LS_SVG.heart}</button>` : `<button type="button" class="lsc-hrt" data-act="ci-add" data-v="${esc(x.id)}" aria-label="관심물건 담기"${busy ? ' aria-busy="true"' : ''}>${LS_SVG.heart}</button>`}</div>
           <div class="lsc-r2"><span class="lsc-kc">${esc(kc)}</span><span class="lsc-ad" data-tip="${esc(addrTip)}" data-tip-trunc>${addr}</span></div>
           <div class="lsc-pp num"><span class="lb">감정가</span><span></span><b class="am">${won(x.appr) || '-'}</b><span class="lb">최저가</span><span class="fl">${esc(st)}</span><span class="am">${pc && pc < 100 ? `<span class="pc">(${pc}%)</span>` : ''}<b class="mn">${won(x.min) || '-'}</b></span></div>
           <div class="lsc-bi num">${cell('전용', lsArea(TAPdf_area(x)))}${cell('대지', f.land ? lsArea(f.land) : x.land > 0 ? lsArea(x.land) : '')}${cell('연식', yr)}${cell('층수', flTxt)}${cell('엘베', elv)}${cell('주차', park)}</div>
@@ -10199,8 +10202,12 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const a0 = CLOUD.raw && CLOUD.raw.get(it0.id); const T0 = CLOUD.T || {};
     const hv = (x) => x != null && x !== '' && x !== 0 && !(Array.isArray(x) && !x.length) && !(typeof x === 'object' && !Array.isArray(x) && !Object.keys(x).length);
     const work = !!(it0.memo || (it0.status && it0.status !== '손품') || (a0 && (hv(a0.rightsAi) || hv(a0.rightsChecks) || hv(a0.rightsDocUrls) || hv(a0.marketPicks) || hv(a0.sitePhotos) || hv(a0.surveyForm) || (T0.confirmedMarkOf && T0.confirmedMarkOf(a0) >= 0))));
-    const out = async () => { if (CLOUD.on) { const r = await CLOUD.store.purgeAuctions([it0.id]).catch(() => null); if (!r || (r.failed && r.failed.length)) { toast('빼지 못했습니다. 잠시 뒤 다시 해 주세요.', 'info'); return; } }
-      items = items.filter((x) => x.id !== it0.id); const cid = (l1Row(it0).x || {}).id; if (R.ciAdded && cid) R.ciAdded.delete(cid); if (S.l1Sel === it0.id) S.l1Sel = ''; if (FD.pop && FD.pop.id === it0.id) fdClose(); render(); toast('관심물건에서 뺐습니다.'); };
+    /* 화면에서 먼저 빼고 저장은 뒤에서(2026-12-16 사용자 '경쾌하게 빠지지가 않고') — 저장이 실패하면 되살리고 알린다 */
+    const out = () => { const cid = (l1Row(it0).x || {}).id;
+      items = items.filter((x) => x.id !== it0.id); if (R.ciAdded && cid) R.ciAdded.delete(cid); if (S.l1Sel === it0.id) S.l1Sel = ''; if (FD.pop && FD.pop.id === it0.id) fdClose(); render(); toast('관심물건에서 뺐습니다.');
+      if (!CLOUD.on) return;
+      const back = () => { if (!items.some((x) => x.id === it0.id)) items = [it0, ...items]; if (R.ciAdded && cid) R.ciAdded.add(cid); render(); toast('빼지 못했습니다. 잠시 뒤 다시 해 주세요.', 'info'); };
+      CLOUD.store.purgeAuctions([it0.id]).then((r) => { if (!r || (r.failed && r.failed.length)) back(); }, back); };
     if (work) askConfirm({ title: '관심물건에서 빼겠습니까?', desc: '이 물건의 분석 내용(권리분석 · 손품조사 · 임장 · 수익분석 · 메모)이 모두 삭제되고 되돌릴 수 없습니다. 앱에서도 사라집니다.', icon: 'warn', tone: 'danger', okLabel: '빼기', cancelLabel: '그대로두기', skipKey: 'unfavWork', run: out });
     else void out();
   }
@@ -16585,6 +16592,10 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'ls-up': if (LS.mv && LS.mv.native) LS.mv.native.map.setLevel(5); break;   /* 동 목록으로 — 읍면동 박스 단계(250m) */
       case 'ls-au': if (CLOUD.T && CLOUD.T.getAreaUnit && CLOUD.T.toggleAreaUnit && (CLOUD.T.getAreaUnit() === 'py') !== (v === 'py')) CLOUD.T.toggleAreaUnit(); break;   /* 면적 평 · ㎡ — 고정카드와 같은 단위(services/areaUnit) */
       case 'ls-pick': lsPick(v); break;
+      case 'ls-loc': { e.stopPropagation(); const x = LS.det && LS.det.x; if (!x) break;   /* 물건위치 — 관심 화면이면 관심 지도, 아니면 매물 지도를 이 물건으로 */
+        const mv = LS.own === 'l1' ? L1.mv : LS.mv; const sp = LS.own === 'l1' && L1.detIt ? l1Spot(L1.detIt) : null; const lat = Number((sp && sp.lat) || x.lat), lng = Number((sp && sp.lng) || x.lng);
+        if (!mv || !mv.native || !(lat && lng)) { toast('이 물건의 위치 정보가 없습니다.', 'info'); break; }
+        mv.native.map.setLevel(3); mv.native.map.setCenter(new mv.native.k.LatLng(lat, lng)); break; }
       case 'ls-back': if (LS.own === 'l1') { lsFsClose(); L1.open = false; renderContent(); break; } lsFsClose(); { const sd = $('lsSide'); if (sd) sd.classList.remove('swap', 'swapin'); } LS.det = null; LS.pick = ''; lsDraw(); if (LS.mv) setTimeout(() => LS.mv && LS.mv.relayout(), 0); break;
       case 'lg-more': LS.gn += 60; lsGridPaint(); break;
       case 'lg-open': { S.lsMode = 'map'; writeHash(true); render(); const id = v; setTimeout(() => { const x = lsRows().find((r) => r.id === id); if (x && LS.mv && LS.mv.native) { LS.mv.native.map.setLevel(3); LS.mv.native.map.setCenter(new LS.mv.native.k.LatLng(x.lat, x.lng)); } lsPick(id); }, 300); } break;
