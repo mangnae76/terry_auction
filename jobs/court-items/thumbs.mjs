@@ -202,3 +202,4 @@ const main = async () => {
 };
 main().catch(async (e) => { await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기 — 실패 ${String(e && e.message || e).slice(0, 120)}`); process.exit(1); });
 // 사진 이어 받기 시작 12-16 20:07
+// 사진 이어 받기 다시 시작 12-17 23:59 — 23:12 ipcheck 막힘 뒤 사용자 '또 돌려, 4줄로'
