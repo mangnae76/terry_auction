@@ -8820,7 +8820,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
      자료가 없는 칸(공매 · 대항력 · 세입자배당 · 토지조건 · 업종 · 방 · 향 · 공시가 · 경사 · 엘베 · 연식 · 꼭대기층)은 글만(점선 · '준비중').
      유형은 법원 세부 용도 코드(usg, 소분류)로 — 아직 코드가 없는 줄은 법원 묶음 이름(kind)으로 */
   const LSF_KINDS = [
-    ['res', '주거용', [['villa', '연립다세대'], ['apt', '아파트'], ['opi', '오피스텔'], ['house', '단독주택'], ['multi', '다가구'], ['mixed', '근린주택'], ['res-etc', '기타']]],   /* 도시형생활주택 — 법원 용도 코드엔 없어 비고 · 건물 설명 · 건물명의 '도시형'으로(2026-12-15 사용자 '주거형에 도생') */
+    ['res', '주거용', [['villa', '연립다세대'], ['apt', '아파트'], ['opi', '오피스텔'], ['dosi', '도생'], ['house', '단독주택'], ['multi', '다가구'], ['mixed', '근린주택'], ['res-etc', '기타']]],   /* 도시형생활주택 — 법원 용도 코드엔 없어 비고 · 건물 설명 · 건물명의 '도시형'으로(2026-12-15 사용자 '주거형에 도생') */
     ['com', '상업용', [['shop', '상가'], ['neigh', '근린생활시설'], ['lodge', '숙박시설'], ['kic', '지식산업센터'], ['factory', '공장'], ['store', '창고'], ['med', '의료시설'], ['edu', '교육시설'], ['sport', '운동시설'], ['com-etc', '기타']]],
     ['land', '토지', [['lot', '대지'], ['forest', '임야'], ['field', '전'], ['paddy', '답'], ['orchard', '과수원'], ['misc', '잡종지'], ['factoryland', '공장용지'], ['storeland', '창고용지'], ['grave', '묘지'], ['road', '도로'], ['parking', '주차장'], ['land-etc', '기타']]],
     ['sp', '특수물건', [['gas', '주유소'], ['relig', '종교시설'], ['tour', '관광휴게시설'], ['sp-etc', '기타']]],
@@ -8866,7 +8866,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       k = /아파트/.test(n) ? 'apt' : n === '오피스텔' ? 'opi' : /다세대|연립|빌라/.test(n) ? 'villa' : n === '다가구주택' ? 'multi' : /단독/.test(n) ? 'house'
         : /근린|상가/.test(n) ? (lsHo(x) ? 'shop' : 'neigh') : n === '대지' ? 'lot' : n === '임야' ? 'forest' : n === '전답' ? 'field' : /대지|임야|전답/.test(n) ? 'land-etc' : 'sp-etc';
     }
-    /* 도생 칸 없앰(2026-12-16 사용자 '법원의 종류 용도가 다세대면 다세대로') — 법원 용도 코드엔 도생이 없다. 비고의 '도시형' 글로 가르지 않는다 */
+    if (['villa', 'apt', 'opi', 'res-etc'].includes(k) && lsDosi(x)) k = 'dosi';   /* 도생은 따로 한 종류(2026-12-15 사용자 '도생을 빌라로 정한 규칙 취소') — 건축물대장 용도 · 법원 글로 확인된 것 */
     x._kk = k; return k;
   };
   /* 특수조건 — 법원 물건비고 글에 그 말이 있는지로만(명세서는 보지 않는다) */
@@ -8882,7 +8882,6 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const lsFloor = (x) => { const u = String(x.unit || ''); if (/지하|지\s*\d+\s*층|^비\d|B\d/.test(u)) return 'b'; const m = /(\d+)\s*층/.exec(u); return m ? (Number(m[1]) <= 1 ? '1' : '2') : 'u'; };
   const LSF0 = () => ({ kind: [], price: '', pmin: '', pmax: '', disc: '', area: '', amin: '', amax: '', age: '', ymin: '', ymax: '', dday: '', day: '', from: '', to: '', fails: [], fresh: '', early: false, st: ['진행', '예정'], adj: false, spMode: 'any', sp: [], floor: [] });
   LS.f = (() => { try { const v = JSON.parse(localStorage.getItem('ta-lsf') || 'null'); return v ? { ...LSF0(), ...v } : LSF0(); } catch (e) { return LSF0(); } })();
-  LS.f.kind = (LS.f.kind || []).filter((k) => /^[gu]:/.test(k) || LSF_GROUP[k]);   /* 저장된 조건에 없어진 종류(도생 등)가 있으면 뺀다 — 남으면 0건이 된다(2026-12-16) */
   LS.fo = '';
   const lsDays = (ymd) => (ymd ? Math.round((new Date(`${ymd}T00:00:00`) - new Date(`${TODAY_YMD}T00:00:00`)) / 864e5) : null);
   const LSF_PRICE = { '~1': [0, 1e8], '1-3': [1e8, 3e8], '3-5': [3e8, 5e8], '5-10': [5e8, 1e9], '10~': [1e9, Infinity] };
@@ -8899,6 +8898,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const lsMonth = (off) => { const t = new Date(`${TODAY_YMD}T00:00:00`); const a = new Date(t.getFullYear(), t.getMonth() + off, 1); const b = new Date(t.getFullYear(), t.getMonth() + off + 1, 0); const f = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return [f(a), f(b)]; };
   const lsNum = (v) => Number(String(v || '').replace(/[^\d]/g, '')) || 0;
   /* 한 조건(sec)이 x 를 통과시키는지 */
+  const lsDosi = (x) => /도시형/.test(`${x.remark || ''} ${x.areaText || ''} ${x.bld || ''}`);   /* 종류는 법원 기준만(2026-12-16 사용자 '뭐든지 다 법원 기준으로') — 건축물대장 도생(x.dosi)은 종류 나누기에 쓰지 않는다 */   /* 도시형생활주택 — 건축물대장 용도(수집 때 dosi) 또는 법원 글의 '도시형'. 따로 한 종류(연립다세대 · 아파트 · 오피스텔에서 뺌) */
   const LSF_TEST = {
     kind: (x, f) => !f.kind.length || f.kind.includes(lsKindKey(x)) || f.kind.includes(`g:${LSF_GROUP[lsKindKey(x)]}`) || (!!x.usg && f.kind.includes(`u:${x.usg}`)),   /* u:코드 — 더보기의 법원 세부 종류 */
     price: (x, f) => { const m = Number(x.min) || 0; if (f.price) { const [a, b] = LSF_PRICE[f.price]; if (!(m > a && m <= b) && !(a === 0 && m <= b)) return false; } const lo = lsNum(f.pmin) * 1e4; const hi = lsNum(f.pmax) * 1e4; return (!lo || m >= lo) && (!hi || m <= hi); },
