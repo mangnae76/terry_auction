@@ -5107,9 +5107,9 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-side.det .ls-mb .it-card { padding-left: 18px; padding-right: 18px; }   /* 지도 상세 — 글은 상자 끝에서 한두 글자 안으로(2026-12-14 사용자) */
 .ls-side.det .ls-mb .it-kv th, .ls-side.det .ls-mb .it-kv td { padding-left: 16px; padding-right: 16px; } .ls-side.det .ls-mb .it-kv:not(.it-floor):not(.cols2) tr { grid-template-columns: 150px minmax(0, 1fr); } .ls-side.det .ls-mb .it-kv:not(.it-floor):not(.cols2) th { width: auto; box-sizing: border-box; }   /* 표제부 · 전유부 이름 칸 같은 폭 — 줄 선이 끊기지 않게 */ .ls-side.det .ls-mb .it-kv.cols2 th { width: 96px; }   /* 카드는 관심물건 가운데 칸 규칙 그대로(:is(.l1x-mb, .ls-mb), 2026-12-14 사용자 '똑같이') */
 .ls-dbar { display: flex; align-items: center; gap: 8px; } .ls-dbar .sp { flex: 1; } .ls-back { height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; }
-.ls-dbar .ci-add { display: inline-flex; align-items: center; justify-content: center; gap: 4px; } .ls-dbar .ci-add svg { width: 13px; height: 13px; flex: 0 0 auto; }   /* 상세 단추 '＋ 관심물건'(12-16 사용자) */
-.ls-dbar .ls-goto { display: inline-flex; align-items: center; gap: 4px; } .ls-dbar .ls-goto svg { width: 15px; height: 15px; flex: 0 0 auto; }   /* 물건위치 — 지도를 이 물건으로(2026-12-16 사용자) */
-.ls-has { display: inline-flex; align-items: center; gap: 4px; } .ls-has svg { width: 13px; height: 13px; color: #e5484d; }
+.ls-dbar .ci-add { display: inline-flex; align-items: center; justify-content: center; gap: 4px; } .ls-dbar .ci-add svg { width: 17px; height: 17px; flex: 0 0 auto; }   /* 상세 단추 '＋ 관심물건'(12-16 사용자) */
+.ls-dbar .ls-goto { display: inline-flex; align-items: center; gap: 4px; } .ls-dbar .ls-goto svg { width: 20px; height: 20px; flex: 0 0 auto; }   /* 물건위치 — 지도를 이 물건으로(2026-12-16 사용자) */
+.ls-has { display: inline-flex; align-items: center; gap: 4px; } .ls-has svg { width: 17px; height: 17px; color: #e5484d; }   /* 상세 단추 아이콘 30% 키움(2026-12-16 사용자) */
 .ls-has { height: 28px; padding: 0 10px; border-radius: 6px; background: #e4e7ec; color: #71717a; font-size: 12px; font-weight: 700; line-height: 28px; }
 .ls-dchips { display: flex; gap: 6px; align-items: center; } .ls-dchips > :is(.lsc-ac, .lsc-kc, .ls-st, .ls-fail, .ls-rb) { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: auto; height: 21px; padding: 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 0; line-height: 1; border-radius: 4px; }   /* 상세 칩(경매 · 종류 · 현황 · 유찰 · 방 · 화) 높이 21 · 글 12 하나로(2026-12-16 사용자 '다 통일') */ .ls-dchips > * { flex: 0 0 auto; white-space: nowrap; }   /* 칩 글 줄바꿈 금지(특수기/타 로 쪼개짐, 12-16) */ .ls-rb { padding: 1px 6px; border-radius: 4px; border: 1px solid #d5dae1; color: #333d4b; font-size: 12px; font-weight: 700; } .ls-rbi { color: #8b95a1; font-size: 13px; cursor: help; margin-left: -2px; } .ls-rb.unk { color: #8b95a1; border-style: dashed; }   /* 굵기는 다른 칩과 같이 700(2026-12-16 사용자 "전부 통일") */   /* 모름 — 흐린 점선 */ .ls-fail { padding: 1px 6px; border-radius: 4px; background: #fdecec; color: #e5484d; font-size: 12px; font-weight: 700; } .ls-fail.new { background: #e8f7f0; color: #15a36b; }
 .ls-dcase { display: flex; align-items: center; gap: 8px; font-size: 15px; } .ls-dcase b { font-weight: 800; } .ls-dcase small { font-size: 12px; color: var(--muted); }
@@ -9021,11 +9021,11 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const x = ((R.ci && R.ci.rows) || []).find((r) => r.id === id); if (!x) return;
     R.ciBusy = R.ciBusy || new Set(); if (R.ciBusy.has(x.id)) return;
     R.ciBusy.add(x.id); { const tb = $('ciBody'); if (tb) tb.innerHTML = ciBody(); } if (S.route === 'listings') lsSidePaint();
-    FD.pop = { mode: 'added', id: '', pend: x.id, addr: LDT([x.dong, x.lot, x.bld, x.unit].filter(Boolean).join(' ')) }; fdPaint();   /* 누르자마자 '담았어요'(미공처럼) — 저장은 뒤에서, 고른 폴더는 저장 뒤 넣는다 */
+    FD.pop = { mode: 'added', id: '', pend: x.id, addr: LDT([x.dong, x.lot, x.bld, x.unit].filter(Boolean).join(' ')) }; fdPaint(); toast('관심물건에 등록했습니다.', 'success', 'hrt');   /* 누르자마자 상자와 같은 박자로 알림(2026-12-16 사용자 '박자 안 맞아') · '담았어요'(미공처럼) — 저장은 뒤에서, 고른 폴더는 저장 뒤 넣는다 */
     let addOk = false;
     try {
       let T = null; try { T = await loadParser(); } catch (e) { T = null; }
-      if (!T || !T.parsedFromCase) { toast('등록 도구를 불러오지 못했습니다 — 새로고침 뒤 다시 해 주세요.', 'info'); return; }
+      if (!T || !T.parsedFromCase) { toast('등록 도구를 불러오지 못했습니다 — 새로고침 뒤 다시 해 주세요.', 'info', 'hrt'); return; }
       let p = T.parsedFromCase({ source: '법원경매정보', caseNo: x.case, pn: x.pn > 1 ? String(x.pn) : '', court: x.court, kind: x.kind, addr: ciAddr(x), fails: x.fails, date: x.date, appr: x.appr, min: x.min, bArea: TAPdf_area(x) });
       if (x.dept) p.courtDept = x.dept;
       let det = null; try { det = T.fetchCourtDetail ? await T.fetchCourtDetail(x.id, x.pn) : null; } catch (e) { console.warn('[검색] 대법원 상세 못 읽음', e); det = null; }
@@ -9034,7 +9034,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       const row = fromParsed(T, p, '법원경매정보', 'court', '', `court-${p.caseNumber}`);
       mergeRows([row]); R.last = stamp();
       let saved = null;
-      if (CLOUD.on) { try { saved = ((await CLOUD.store.importParsedPdfAuctions([p])) || [])[0] || null; } catch (e) { toast(userMsg(e, '앱 자료에 적지 못했습니다. 다시 해 주세요.'), 'info'); return; } }
+      if (CLOUD.on) { try { saved = ((await CLOUD.store.importParsedPdfAuctions([p])) || [])[0] || null; } catch (e) { toast(userMsg(e, '앱 자료에 적지 못했습니다. 다시 해 주세요.'), 'info', 'hrt'); return; } }
       else autoSave([row]);
       if (saved && saved.id && FD.pop && FD.pop.pend === x.id && !FD.pop.id) { FD.pop.id = saved.id; setTimeout(fdPaint, 0); }   /* 저장되자마자 메모 · 폴더가 이 물건을 가리키게 — 사진 받기를 기다리지 않는다(2026-12-16) */
       let nPh = 0;
@@ -9056,7 +9056,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
         }
       }
       (R.ciAdded || (R.ciAdded = new Set())).add(x.id);
-      toast('관심물건에 등록했습니다.');   /* 대법원 상세 · 사진 장수는 쓰지 않는다(2026-12-16 사용자) */
+      /* 등록 알림은 누를 때 이미 띄웠다(위) — 사진 저장까지 기다리면 몇 초 늦게 떠 박자가 어긋났다(2026-12-16 사용자) */
       addOk = true;
       if (saved && saved.id && FD.pop && FD.pop.pend === x.id) { FD.pop.id = saved.id; setTimeout(fdPaint, 0); }
       else if (saved && saved.id && FD.want && FD.want.pend === x.id) { const w = FD.want.f; FD.want = null; fdSetItem(saved.id, { webFolder: w }); toast(`'${fdName(w)}' 폴더에 넣었습니다.`); }   /* 담은 자리에서 폴더 고르기(안 골라도 된다) — 시안 v25 */
@@ -9134,7 +9134,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const LSF_ADJ = new Set(['과천시', '광명시', '하남시', '의왕시', '구리시', '성남시 수정구', '성남시 중원구', '성남시 분당구', '수원시 장안구', '수원시 팔달구', '수원시 영통구', '안양시 동안구', '용인시 수지구', '용인시 기흥구', '화성시 동탄구']);
   const lsAdj = (x) => /^서울/.test(String(x.sido || '')) || LSF_ADJ.has(String(x.sigu || ''));
   const lsFloor = (x) => { const u = String(x.unit || ''); if (/지하|지\s*\d+\s*층|^비\d|B\d/.test(u)) return 'b'; const m = /(\d+)\s*층/.exec(u); return m ? (Number(m[1]) <= 1 ? '1' : '2') : 'u'; };
-  const LSF0 = () => ({ kind: [], price: '', pmin: '', pmax: '', disc: '', area: '', amin: '', amax: '', age: '', ymin: '', ymax: '', dday: '', day: '', from: '', to: '', fails: [], fresh: '', early: false, st: ['진행', '예정'], adj: false, spMode: 'any', sp: [], floor: [] });
+  const LSF0 = () => ({ kind: [], price: '', pmin: '', pmax: '', disc: '', area: '', amin: '', amax: '', age: '', ymin: '', ymax: '', dday: '', day: '', from: '', to: '', fails: [], fresh: '', early: false, st: ['진행', '예정'], adj: false, spMode: 'any', sp: [], floor: [], top: '' });
   LS.f = (() => { try { const v = JSON.parse(localStorage.getItem('ta-lsf') || 'null'); return v ? { ...LSF0(), ...v } : LSF0(); } catch (e) { return LSF0(); } })();
   LS.fo = '';
   const lsDaysMemo = { t: '', m: new Map() };   /* 같은 날짜는 한 번만 셈한다 — 필터 판 건수 세기가 날짜마다 Date 를 만들어 느렸다(2026-12-16) */
@@ -9178,6 +9178,10 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     adj: (x, f) => !f.adj || LSF_GROUP[lsKindKey(x)] !== 'res' || !lsAdj(x),
     sp: (x, f) => { if (!f.sp.length) return true; const t = String(x.remark || ''); const hit = f.sp.map((k) => LSF_SPRX[k] && LSF_SPRX[k].test(t)); return f.spMode === 'all' ? hit.every(Boolean) : f.spMode === 'not' ? !hit.some(Boolean) : hit.some(Boolean); },
     floor: (x, f) => !f.floor.length || (LSF_GROUP[lsKindKey(x)] !== 'land' && f.floor.includes(lsFloor(x))),
+    /* 탑층 — 호수 글의 층 = 건물 지상층수면 탑층. 층수는 법원 받기 작업이 건축물대장 표제부에서 넣은 값(x.fl), 없으면 상세를 열어 본 값. 층수 · 엘베를 모르는 물건은 그대로 둔다(2026-12-16 사용자 '그냥 오픈해') */
+    top: (x, f) => { if (!f.top) return true; const m = /(\d+)\s*층/.exec(String(x.unit || '')); if (!m || /지하|^비\d|B\d/.test(String(x.unit || ''))) return true;
+      const all = Number(x.fl) || Number((LS_FACT.get()[x.id] || {}).top) || 0; if (!all || Number(m[1]) !== all) return true;
+      if (f.top === 'notop') return false; const ev = x.ev != null && Number(x.ev) >= 0 ? Number(x.ev) : null; return ev !== 0; },
   };
   const lsPass = (x, skip) => { const f = LS.f; for (const k in LSF_TEST) { if (k !== skip && !LSF_TEST[k](x, f)) return false; } return true; };
   /* 시군구 이름 맞추기(2026-12-15 사용자 '같은 동인데 겹쳐 나오는 것 정리') — 법원 자료에 옛 · 새 구 이름이 섞여 같은 동 박스가 둘 생겼다(청라동 서구 75 · 서해구 13).
@@ -9232,7 +9236,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const LSF_NAMES = ['물건종류', '가격면적', '입찰일', '유찰상태', '특수물건', '토지조건', '집조건', '업종', '층'];
   const lsfN = (n) => { const f = LS.f; const stOn = f.st.join() !== '진행,예정' ? 1 : 0;
     return n === '물건종류' ? f.kind.length : n === '가격면적' ? (f.price || f.pmin || f.pmax ? 1 : 0) + (f.disc ? 1 : 0) + (f.area || f.amin || f.amax ? 1 : 0) + (f.age || f.ymin || f.ymax ? 1 : 0) : n === '입찰일' ? (f.dday ? 1 : 0) + (f.day || f.from || f.to ? 1 : 0)
-      : n === '유찰상태' ? f.fails.length + (f.fresh ? 1 : 0) + (f.early ? 1 : 0) + stOn : n === '특수물건' ? f.sp.length + (f.adj ? 1 : 0) : n === '집조건' ? (f.adj ? 1 : 0) : n === '층' ? f.floor.length : 0; };
+      : n === '유찰상태' ? f.fails.length + (f.fresh ? 1 : 0) + (f.early ? 1 : 0) + stOn : n === '특수물건' ? f.sp.length + (f.adj ? 1 : 0) : n === '집조건' ? (f.adj ? 1 : 0) : n === '층' ? f.floor.length + (f.top ? 1 : 0) : 0; };
   /* 창 그리기 — 건수는 그 칸을 뺀 나머지 조건 안에서 센다 */
   /* 필터 판 건수 — 판은 바로 그리고 건수는 뒤에서 한 번에 센다(2026-12-16 사용자 '필터 박스 누를 때부터 무거워').
      예전엔 열 때마다 3만여 건을 칸 수만큼 되풀이해 돌아 0.1 ~ 0.6초 멈췄다. 이제 칸마다 한 번 돌며 모든 칸을 같이 세고, 조건 · 검색어 · 자료가 같으면 기억해 둔 값을 쓴다(셈은 예전과 같음) */
@@ -9336,7 +9340,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
         + tiles(5, ['병원', '치과', '한의원', '요양', '약국', '학원', '스터디카페', '독서실', '고시원', '어린이집', '헬스', '골프연습장', '카페', '음식점', '주점', '편의점', '미용실', 'PC방', '노래방', '당구장', '숙박', '사우나', '세탁소'].map(OFF).join(''));
     } else if (name === '층') {
       body = sec('층', '여러 개', '법원 호수 글(2층 201호)로 · 토지는 빠짐', multi('floor', 'floor', [['', '전체'], ['b', '지하'], ['1', '1층'], ['2', '2층이상']], 4, (x, v) => v === '' ? LSF_GROUP[lsKindKey(x)] !== 'land' : LSF_GROUP[lsKindKey(x)] !== 'land' && lsFloor(x) === v))
-        + sec(`탑층 ${soon}`, '', '4/4층처럼 그 건물 맨 위층', tiles(3, ['전체', '탑층빼기', '엘베없는탑층빼기'].map(OFF).join('')));   /* 꼭대기층 → 탑층, '꼭대기층만' 뺌(2026-12-16 사용자) */
+        + sec('탑층', '', '4/4층처럼 그 건물 맨 위층 · 층수 모르는 물건은 그대로', one('top', 'top', [['', '전체'], ['notop', '탑층빼기'], ['noev', '엘베없는탑층빼기']], 3, null));   /* 건축물대장 표제부 층수로 켬(2026-12-16 사용자 '그냥 오픈해') */   /* 꼭대기층 → 탑층, '꼭대기층만' 뺌(2026-12-16 사용자) */
     }
     const wide = false;   /* 물건종류도 한 칸이라 기본 폭(2026-12-16 오른쪽 칸 뺌) */
     return `<div class="lsf-pop${wide ? ' wide' : ''}" id="lsfPop" role="dialog" aria-label="${esc(name)} 필터"><div class="lsf-body">${body}</div>
@@ -10206,9 +10210,9 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const work = !!(it0.memo || (it0.status && it0.status !== '손품') || (a0 && (hv(a0.rightsAi) || hv(a0.rightsChecks) || hv(a0.rightsDocUrls) || hv(a0.marketPicks) || hv(a0.sitePhotos) || hv(a0.surveyForm) || (T0.confirmedMarkOf && T0.confirmedMarkOf(a0) >= 0))));
     /* 화면에서 먼저 빼고 저장은 뒤에서(2026-12-16 사용자 '경쾌하게 빠지지가 않고') — 저장이 실패하면 되살리고 알린다 */
     const out = () => { const cid = (l1Row(it0).x || {}).id;
-      items = items.filter((x) => x.id !== it0.id); if (R.ciAdded && cid) R.ciAdded.delete(cid); if (S.l1Sel === it0.id) S.l1Sel = ''; if (FD.pop && FD.pop.id === it0.id) fdClose(); render(); toast('관심물건에서 뺐습니다.');
+      items = items.filter((x) => x.id !== it0.id); if (R.ciAdded && cid) R.ciAdded.delete(cid); if (S.l1Sel === it0.id) S.l1Sel = ''; if (FD.pop && FD.pop.id === it0.id) fdClose(); toast('관심물건에서 뺐습니다.', 'success', 'hrt'); render();   /* 알림 먼저 — 다시 그리기를 기다리지 않는다 */
       if (!CLOUD.on) return;
-      const back = () => { if (!items.some((x) => x.id === it0.id)) items = [it0, ...items]; if (R.ciAdded && cid) R.ciAdded.add(cid); render(); toast('빼지 못했습니다. 잠시 뒤 다시 해 주세요.', 'info'); };
+      const back = () => { if (!items.some((x) => x.id === it0.id)) items = [it0, ...items]; if (R.ciAdded && cid) R.ciAdded.add(cid); render(); toast('빼지 못했습니다. 잠시 뒤 다시 해 주세요.', 'info', 'hrt'); };
       CLOUD.store.purgeAuctions([it0.id]).then((r) => { if (!r || (r.failed && r.failed.length)) back(); }, back); };
     if (work) askConfirm({ title: '관심물건에서 빼겠습니까?', desc: '이 물건의 분석 내용(권리분석 · 손품조사 · 임장 · 수익분석 · 메모)이 모두 삭제되고 되돌릴 수 없습니다. 앱에서도 사라집니다.', icon: 'warn', tone: 'danger', okLabel: '빼기', cancelLabel: '그대로두기', skipKey: 'unfavWork', run: out });
     else void out();
@@ -10413,9 +10417,10 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     S.modal = null; root.innerHTML = '';
   }
 
-  function toast(text, tone = 'success') {
+  function toast(text, tone = 'success', key = '') {
+    if (key) document.querySelectorAll(`#toasts .toast[data-k="${key}"]`).forEach((o) => o.remove());   /* 같은 열쇠 알림은 하나만 — 하트를 연달아 눌러도 밀리지 않게(2026-12-16 사용자 '박자') */
     const el = document.createElement('div');
-    el.className = `toast ${tone}`;
+    el.className = `toast ${tone}`; if (key) el.dataset.k = key;
     el.innerHTML = `${tone === 'error' ? I.alert : tone === 'info' ? I.info : I.ok}<span>${esc(text)}</span>`;
     $('toasts').appendChild(el);
     setTimeout(() => { el.style.transition = 'opacity .25s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 260); }, 1800);

@@ -180,7 +180,7 @@ const main = async () => {
   const oldGeo = async (court) => {
     if (process.env.DRY) { PREV_DOSI = new Map(); PREV_ROWS = []; return new Map(); }
     try { const r = await sb(`cache_docs?select=payload&collection=eq.${COL}&id=eq.${encodeURIComponent(court)}`, { method: 'GET' }); const d = (await r.json())[0];
-      const rows = (d && d.payload && d.payload.rows) || []; PREV_ROWS = rows; PREV_DOSI = new Map(rows.filter((x) => x.dosi === 0 || x.dosi === 1).map((x) => [x.id, { d: x.dosi, y: x.yr }]));
+      const rows = (d && d.payload && d.payload.rows) || []; PREV_ROWS = rows; PREV_DOSI = new Map(rows.filter((x) => x.dosi === 0 || x.dosi === 1).map((x) => [x.id, { d: x.dosi, y: x.yr, f: x.fl, e: x.ev }]));
       return new Map(rows.filter((x) => x.geo && x.lat && x.lng).map((x) => [x.id, { lat: x.lat, lng: x.lng, geo: true }])); } catch { PREV_DOSI = new Map(); return new Map(); }
   };
   /* 도시형생활주택 — 건축물대장 표제부(국토부 건축HUB) 용도에 '도시형'이 있으면 dosi 1, 없으면 0(2026-12-15 사용자 '건축물대장으로 도생 갈라줘').
@@ -203,6 +203,21 @@ const main = async () => {
     const it = j?.response?.body?.items?.item; return Array.isArray(it) ? it : it ? [it] : [];
   };
   const isHouse = (x) => /^201/.test(String(x.usg || '')) && !['20101', '20102'].includes(String(x.usg)) || /아파트|연립|다세대|빌라|오피스텔/.test(String(x.kind || ''));
+  /* 건물 전체 지상층수 · 엘베 — 같은 표제부 응답에 들어 있던 값(grndFlrCnt · 승강기). 매물 필터 '탑층'(2026-12-16 사용자 '표제부 다 받고 있어').
+     지번에 건물이 여럿이면 호수 글의 동(101동 · A동)과 같은 동 줄, 동이 안 맞으면 주거 줄들의 층수가 모두 같을 때만 — 아니면 모름(0 · -1, 추정 안 함) */
+  const dongKey = (t) => String(t || '').toUpperCase().replace(/제|동$|\s/g, '').replace(/^(\d+)동.*/, '$1');
+  const floorsOf = (rows, x) => {
+    const live = rows.filter((r) => /주택|아파트|연립|다세대|오피스텔|도시형|다가구/.test(`${r.mainPurpsCdNm || ''} ${r.etcPurps || ''}`));
+    const list = live.length ? live : rows; if (!list.length) return { f: 0, e: -1 };
+    const fl = (r) => Number(String(r.grndFlrCnt ?? '').replace(/[^\d]/g, '')) || 0;
+    const ev = (r) => (Number(String(r.rideUseElvtCnt ?? '').replace(/[^\d]/g, '')) || 0) + (Number(String(r.emgenUseElvtCnt ?? '').replace(/[^\d]/g, '')) || 0);
+    let pick = list.length === 1 ? list[0] : null;
+    if (!pick) { const dm = /([0-9A-Za-z가-힣]+)동/.exec(String(x.unit || '')); if (dm) { const k = dongKey(dm[1]); pick = list.find((r) => r.dongNm && dongKey(r.dongNm) === k) || null; } }
+    if (pick) return { f: fl(pick), e: ev(pick) };
+    const fs = new Set(list.map(fl)); const es = new Set(list.map((r) => (ev(r) > 0 ? 1 : 0)));
+    return { f: fs.size === 1 ? [...fs][0] : 0, e: es.size === 1 ? [...es][0] : -1 };
+  };
+  const putFl = (x, c) => { if (c && c.f !== undefined) { x.fl = Number(c.f) || 0; x.ev = c.e === undefined ? -1 : Number(c.e); } };
   const fillDosi = async (items, prev, tick) => {
     if (!process.env.DATA_GO_KR_KEY) return;
     /* 옛 시군구 코드(인천 서구 28260)로 온 물건은 같은 동의 새 코드를 쓴다 — 옛 코드 + 옛 동 코드로 물으면 대장이 비어 와 도생 0 · 연식 0 으로 남았다(2026-12-16 검암동 61건 중 41건) */
@@ -212,9 +227,9 @@ const main = async () => {
       if (!isHouse(x) || !/^\d{10}$/.test(x.bj || '')) continue;
       const m = /^(산)?\s*(\d+)(?:-(\d+))?/.exec(String(x.lot || '').trim()); if (!m) continue;
       const key = `${x.bj}|${x.lot}`;
-      if (DOSI.has(key)) { const c = DOSI.get(key); x.dosi = c.d; x.yr = c.y; continue; }
+      if (DOSI.has(key)) { const c = DOSI.get(key); x.dosi = c.d; x.yr = c.y; putFl(x, c); continue; }
       const oldCode = !!RENAMED[x.bj.slice(0, 5)]; const bjQ = (oldCode && dongBj.get(String(x.dong || ''))) || x.bj;
-      const pv = prev.get(x.id); if (pv && pv.y !== undefined && !(oldCode && !pv.y && !pv.d)) { x.dosi = pv.d; x.yr = pv.y; DOSI.set(key, pv); dosiOld += 1; continue; }   // 연식(yr)이 없던 어제 값 · 옛 코드로 빈손이었던 값(도생 0 · 연식 0)은 다시 묻는다(12-16)
+      const pv = prev.get(x.id); if (pv && pv.y !== undefined && pv.f !== undefined && !(oldCode && !pv.y && !pv.d)) { x.dosi = pv.d; x.yr = pv.y; putFl(x, pv); DOSI.set(key, pv); dosiOld += 1; continue; }   // 층수(f)가 없던 값은 다시 묻는다(2026-12-16 탑층)   // 연식(yr)이 없던 어제 값 · 옛 코드로 빈손이었던 값(도생 0 · 연식 0)은 다시 묻는다(12-16)
       if (dosiAsk >= DOSI_MAX || dosiStop) continue;
       if (Date.now() > DOSI_END) { dosiStop = `시간 한도 ${Math.round((DOSI_END - t0) / 60e3)}분`; continue; }
       const q0 = Date.now();
@@ -224,7 +239,7 @@ const main = async () => {
         /* 연식 — 같은 대장 응답의 사용승인일(useAprDay) 해. 동이 여럿이면 가장 많은 해(같으면 이른 해), 없으면 0(다시 묻지 않음) — 매물 필터 '연식'(2026-12-16) */
         const ys = rows.map((r) => Number(String(r.useAprDay || '').slice(0, 4))).filter((y) => y > 1900 && y <= new Date().getFullYear() + 1);
         const cnt = new Map(); ys.forEach((y) => cnt.set(y, (cnt.get(y) || 0) + 1)); const yr = [...cnt.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] || 0;
-        x.dosi = v; x.yr = yr; DOSI.set(key, { d: v, y: yr }); if (v) dosiYes += 1; dosiErrRun = 0;
+        const fe = floorsOf(rows, x); x.dosi = v; x.yr = yr; putFl(x, fe); DOSI.set(key, { d: v, y: yr, ...fe }); if (v) dosiYes += 1; dosiErrRun = 0;
       } catch (e) { dosiErr += 1; dosiErrRun += 1; if (DOSI_ERRS.length < 3) DOSI_ERRS.push(String(e && e.message || e).slice(0, 120));
         if (dosiErrRun >= DOSI_ERR_RUN) dosiStop = `대장 연속 오류 ${dosiErrRun}건 — ${String(e && e.message || e).slice(0, 80)}`; }
       dosiMs += Date.now() - q0;
@@ -254,7 +269,7 @@ const main = async () => {
     for (const court of list) {
       if (dosiAsk >= DOSI_MAX || dosiStop) break;
       const r = await sb(`cache_docs?select=payload&collection=eq.${COL}&id=eq.${encodeURIComponent(court)}`, { method: 'GET' }); const d = (await r.json())[0]; if (!d || !d.payload) continue;
-      const rows = d.payload.rows || []; const prev = new Map(rows.filter((x) => x.dosi === 0 || x.dosi === 1).map((x) => [x.id, { d: x.dosi, y: x.yr }]));
+      const rows = d.payload.rows || []; const prev = new Map(rows.filter((x) => x.dosi === 0 || x.dosi === 1).map((x) => [x.id, { d: x.dosi, y: x.yr, f: x.fl, e: x.ev }]));
       const before = dosiAsk; let lastAsk = dosiAsk; let lastT = Date.now();
       /* 법원 하나가 1~2시간 걸려도 중간 저장 — 100번 묻거나 3분마다 그 법원 문서와 실행 기록을 덮어쓴다(예전엔 법원이 끝나야 저장, 2026-12-16) */
       const tick = async () => { if (dosiAsk - lastAsk < 100 && Date.now() - lastT < 180e3) return; lastAsk = dosiAsk; lastT = Date.now();
