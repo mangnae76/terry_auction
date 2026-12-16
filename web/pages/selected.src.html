@@ -8898,7 +8898,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const lsMonth = (off) => { const t = new Date(`${TODAY_YMD}T00:00:00`); const a = new Date(t.getFullYear(), t.getMonth() + off, 1); const b = new Date(t.getFullYear(), t.getMonth() + off + 1, 0); const f = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return [f(a), f(b)]; };
   const lsNum = (v) => Number(String(v || '').replace(/[^\d]/g, '')) || 0;
   /* 한 조건(sec)이 x 를 통과시키는지 */
-  const lsDosi = (x) => /도시형/.test(`${x.remark || ''} ${x.areaText || ''} ${x.bld || ''}`);   /* 종류는 법원 기준만(2026-12-16 사용자 '뭐든지 다 법원 기준으로') — 건축물대장 도생(x.dosi)은 종류 나누기에 쓰지 않는다 */   /* 도시형생활주택 — 건축물대장 용도(수집 때 dosi) 또는 법원 글의 '도시형'. 따로 한 종류(연립다세대 · 아파트 · 오피스텔에서 뺌) */
+  const lsDosi = (x) => x.dosi === 1;   /* 도시형생활주택 — 건축물대장 용도(수집 때 dosi)로만(2026-12-16 사용자 '비고로 하지 말고 대장 값을 써'). 법원 용도 코드엔 도시형이 없다. 대장 확인 전 물건은 법원 종류대로 */
   const LSF_TEST = {
     kind: (x, f) => !f.kind.length || f.kind.includes(lsKindKey(x)) || f.kind.includes(`g:${LSF_GROUP[lsKindKey(x)]}`) || (!!x.usg && f.kind.includes(`u:${x.usg}`)),   /* u:코드 — 더보기의 법원 세부 종류 */
     price: (x, f) => { const m = Number(x.min) || 0; if (f.price) { const [a, b] = LSF_PRICE[f.price]; if (!(m > a && m <= b) && !(a === 0 && m <= b)) return false; } const lo = lsNum(f.pmin) * 1e4; const hi = lsNum(f.pmax) * 1e4; return (!lo || m >= lo) && (!hi || m <= hi); },
