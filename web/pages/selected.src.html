@@ -5146,7 +5146,7 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-card { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; display: grid; gap: 4px; } .ls-card:hover { background: #f6f8fa; } .ls-card.on { border-color: #2b6df3; box-shadow: 0 0 0 1px #2b6df3 inset; }
 .ls-card .r1 { display: flex; align-items: center; gap: 6px; font-size: 12px; } .ls-card .ls-d { margin-left: auto; color: var(--muted); } .ls-card .ls-d em { font-style: normal; color: #e5484d; font-weight: 700; }
 .ls-k { font-style: normal; height: 20px; padding: 0 6px; border-radius: 4px; background: #4b5563; color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; }
-.ls-st { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 12px; font-weight: 700; } .ls-st.st-진행 { background: #eef4ff; color: #2b6df3; } .ls-st.st-예정 { background: #f4f6f9; color: #52525b; }
+.ls-st { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 12px; font-weight: 700; } .ls-st.st-진행 { background: #eef4ff; color: #2b6df3; } .ls-st.st-예정 { background: #e8ebf0; color: #52525b; }   /* 5% 진하게(2026-12-16 사용자 "예정 박스 너무 흐려") */
 .ls-ad { margin: 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ls-card .r3 { display: flex; align-items: baseline; gap: 6px; } .ls-card .r3 span { font-size: 12px; color: var(--muted); } .ls-card .r3 b { font-size: 18px; font-weight: 800; color: #2b6df3; } .ls-card .r3 i { font-style: normal; font-size: 12px; color: var(--muted); }
 .ls-card .r4 { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
@@ -5197,7 +5197,7 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ci-t td { white-space: nowrap; }
 .ci-add { min-width: 56px; height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: #2b6df3; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
 .ci-add.done { background: #e4e7ec; color: #71717a; cursor: default; }
-.ci-t .ci-st { display: inline-block; min-width: 34px; padding: 1px 6px; border-radius: 4px; font-size: 12px; font-weight: 700; } .ci-t .st-진행 { background: #eef4ff; color: #2b6df3; } .ci-t .st-예정 { background: #f4f6f9; color: #52525b; } .ci-t .st-낙찰 { background: #e8f7f0; color: #15a36b; } .ci-t .st-유찰 { background: #fdecec; color: #e5484d; }
+.ci-t .ci-st { display: inline-block; min-width: 34px; padding: 1px 6px; border-radius: 4px; font-size: 12px; font-weight: 700; } .ci-t .st-진행 { background: #eef4ff; color: #2b6df3; } .ci-t .st-예정 { background: #e8ebf0; color: #52525b; } .ci-t .st-낙찰 { background: #e8f7f0; color: #15a36b; } .ci-t .st-유찰 { background: #fdecec; color: #e5484d; }
 .ci-t td.ci-won .mn.sold { color: #15a36b; }
 .ci-t .ci-dist { flex: 0 0 auto; font-style: normal; font-size: 12px; color: var(--muted); min-width: 44px; } .ci-add.busy { opacity: .6; cursor: progress; }
 .ci-empty { padding: 28px 0 !important; text-align: center; color: var(--muted); }
@@ -9641,8 +9641,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       <div class="ls-dchips"><span class="lsc-ac">경매</span><span class="lsc-kc">${esc(lsKindShort(x))}</span>${x.st === '유찰' && !x.off && x.fails ? '' : `<span class="ls-st st-${esc(x.st)}">${esc(x.off || x.st)}</span>`}${x.fails ? `<span class="ls-fail">유찰 ${x.fails}회</span>` : '<span class="ls-fail new">신건</span>'}${(() => {   /* 방 · 화장실 한 칩, 유찰 오른쪽(2026-12-16 사용자) — 주거만. 감정평가서 글에 있는 수만, 없는 쪽은 '모름'(추정 안 함). 상세 자료가 온 뒤에만 */
         if (!LS.det || LS.det.st !== 'ok' || !['villa', 'apt', 'opi', 'dosi', 'house', 'multi'].includes(lsKindKey(x))) return '';
         const rb = lsRooms(d) || { r: 0, b: 0, src: '' };
-        const tp = ['방 · 화장실(화) 수 — 감정평가서 글에 적힌 수만', rb.src ? `근거 ${rb.src}` : '글에 방 · 화장실 수 없음', !rb.r || !rb.b ? '도면만 있는 물건은 모름' : ''].filter(Boolean).join(' · ');
-        return `<span class="ls-rb${rb.r || rb.b ? '' : ' unk'}">${rb.r || rb.b ? `${rb.r ? `방${rb.r}` : '방모름'} · ${rb.b ? `화${rb.b}` : '화모름'}` : '방 · 화모름'}</span><span class="ls-rbi"${tip(tp)} aria-label="방 · 화장실 근거">ⓘ</span>`; })()}</div>
+        const tp = '감정평가서 글에 적힌 값입니다. 구조 변경 · 확장 등으로 실제와 다를 수 있습니다. 현장에서 꼭 확인하세요.';   /* 2026-12-16 사용자 문구. 도면 AI 읽기를 붙이면 '도면(법원 내부구조도 · 감정평가서 도면)을 AI가 읽은 값입니다.'로 바꾼다 — 지금은 글에서만 읽어서 그렇게 쓰면 거짓 */
+        return `<span class="ls-rb${rb.r || rb.b ? '' : ' unk'}">${rb.r ? `방${rb.r}` : '방'} · ${rb.b ? `화장실${rb.b}` : '화장실'}</span>   <!-- '방1 · 화장실2', 모르면 숫자 없이(2026-12-16 사용자) --><span class="ls-rbi"${tip(tp)} aria-label="방 · 화장실 근거">ⓘ</span>`; })()}</div>
       <div class="ls-dcase"><b class="num">${esc(ciCaseNo(x))}</b><button type="button" class="ls-copy" data-act="case-copy" data-v="${esc(ciCaseNo(x))}" aria-label="사건번호 복사"${tip('사건번호 복사')}>${I.copy}</button></div>   <!-- 사건번호 옆 법원 · 계 글 뺌(2026-12-16 사용자) -->
       <h2 class="ls-dad">${esc(lsShow([shortSido(x.sido), x.sigu, lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : '', x.bld, x.unit].filter(Boolean).join(' ')))}</h2>
       ${(() => { const rd = x.road ? lsShow(shortSido(String(x.road).replace(/\s*\(.*$/, ''))) : ''; const ttl = lsShow([shortSido(x.sido), x.sigu, lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : '', x.bld, x.unit].filter(Boolean).join(' ')); return rd && rd.replace(/\s+/g, '') !== ttl.replace(/\s+/g, '') ? `<p class="ls-drd">${esc(rd)}</p>` : ''; })()}`;   /* 도로명 — 위 주소와 같으면 뺀다 */
