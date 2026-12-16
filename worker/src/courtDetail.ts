@@ -230,7 +230,7 @@ const fillCard = (request: Request, env: Env, cd: string, cs: string, seq: numbe
       sbPut(env, `${k}/brief.json`, briefBody, 'application/json'),
       sbPut(env, `${k}/ph.json`, JSON.stringify(ph), 'application/json'),
       cPut(`brief/${k}`, briefBody, 'application/json; charset=utf-8'),
-      cPut(`img2/${k}/${front ? 'w' : 'a'}`, bin(need) as BodyInit, 'image/jpeg'),
+      need >= 0 ? cPut(`img2/${k}/${front ? 'w' : 'a'}`, bin(need) as BodyInit, 'image/jpeg') : undefined,   // 사진이 없으면 빈 것을 기억하지 않는다(2026-12-17)
     ]);
     return 200;
   })().finally(() => inflight.delete(`${k}/${front ? 'w' : 'a'}`));
@@ -243,7 +243,7 @@ const cardArgs = (request: Request) => { const u = new URL(request.url); const c
 export const handleCourtThumb = async (request: Request, env: Env, cors: Record<string, string>): Promise<Response> => {
   const a = cardArgs(request); if (!a) return new Response('bad', { status: 400, headers: cors });
   const key = `img2/${a.cd}/${a.cs}/${a.seq}/${a.front ? "w" : "a"}`;
-  let hit = await cGet(key); if (hit && Number(hit.headers.get('Content-Length') ?? '9') < 8) hit = undefined;   // 예전에 남은 0바이트 보관본은 버린다
+  let hit = await cGet(key); if (hit) { const b = await hit.arrayBuffer(); hit = b.byteLength < 8 ? undefined : new Response(b, { headers: { 'Content-Type': hit.headers.get('Content-Type') || 'image/jpeg' } }); }   // 예전에 남은 0바이트 보관본은 버린다
   if (!hit) {   // Supabase 보관함 — 대법원에 묻지 않음. 사진 번호는 brief 에(상세 사진과 같은 p{번호}.jpg), 예전 보관분은 a.jpg · w.jpg
     const k = `${a.cd}/${a.cs}/${a.seq}`;
     const br = await sbGet(env, `${k}/brief.json`); let idx = -1;
@@ -252,7 +252,7 @@ export const handleCourtThumb = async (request: Request, env: Env, cors: Record<
     if (idx < 0) {   // 카드 값이 '사진 없음'이어도 상세에서 받아 둔 사진이 있으면 그것으로(2026-12-17)
       const [dt, hs] = await Promise.all([sbGet(env, `${k}/detail.json`), sbPhOf(env, a.cd, a.cs, a.seq)]);
       if (dt && hs && hs.length) { try { const { ia, iw } = listPicIdx((await dt.json() as { pics?: Array<{ kind?: string }> }).pics ?? []); idx = a.front ? iw : ia; if (idx >= 0) ph = hs; } catch { idx = -1; } }
-      if (idx < 0 && (br || await cGet(`none/${k}`))) return new Response('없음', { status: 404, headers: { ...cors, 'Cache-Control': 'public, max-age=3600' } });   // 사진이 없다고 적힌 물건 — 화면이 대법원에 묻지 않는다(새벽 작업이 3일마다 다시 묻는다)
+      if (idx < 0 && (br || await cGet(`none/${k}`))) return new Response('없음', { status: 404, headers: { ...cors, 'Cache-Control': 'public, max-age=3600', 'X-Case-Photos': String((await sbList(env, `${a.cd}/${a.cs}/ph/`)).size), 'X-Case-Dirs': [...await sbList(env, `${a.cd}/${a.cs}/`)].join(',').slice(0, 200), 'X-Item-Files': [...await sbList(env, `${k}/`)].join(',').slice(0, 300) } });   // 사진이 없다고 적힌 물건 — 화면이 대법원에 묻지 않는다(새벽 작업이 3일마다 다시 묻는다)
     }
     const sb = (idx >= 0 && ph[idx] ? await sbGet(env, `${a.cd}/${a.cs}/ph/${ph[idx]}`) : null) ?? (idx >= 0 ? await sbGet(env, `${k}/p${idx}.jpg`) : null) ?? await sbGet(env, `${k}/${a.front ? 'w' : 'a'}.jpg`);
     if (sb) { const t = sb.headers.get('Content-Type') || 'image/jpeg'; const bin = await sb.arrayBuffer(); await cPut(key, bin, t); hit = new Response(bin, { headers: { 'Content-Type': t } }); }
