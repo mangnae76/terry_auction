@@ -180,7 +180,7 @@ const main = async () => {
   const oldGeo = async (court) => {
     if (process.env.DRY) { PREV_DOSI = new Map(); PREV_ROWS = []; return new Map(); }
     try { const r = await sb(`cache_docs?select=payload&collection=eq.${COL}&id=eq.${encodeURIComponent(court)}`, { method: 'GET' }); const d = (await r.json())[0];
-      const rows = (d && d.payload && d.payload.rows) || []; PREV_ROWS = rows; PREV_DOSI = new Map(rows.filter((x) => x.dosi === 0 || x.dosi === 1).map((x) => [x.id, x.dosi]));
+      const rows = (d && d.payload && d.payload.rows) || []; PREV_ROWS = rows; PREV_DOSI = new Map(rows.filter((x) => x.dosi === 0 || x.dosi === 1).map((x) => [x.id, { d: x.dosi, y: x.yr }]));
       return new Map(rows.filter((x) => x.geo && x.lat && x.lng).map((x) => [x.id, { lat: x.lat, lng: x.lng, geo: true }])); } catch { PREV_DOSI = new Map(); return new Map(); }
   };
   /* 도시형생활주택 — 건축물대장 표제부(국토부 건축HUB) 용도에 '도시형'이 있으면 dosi 1, 없으면 0(2026-12-15 사용자 '건축물대장으로 도생 갈라줘').
@@ -206,13 +206,16 @@ const main = async () => {
       if (!isHouse(x) || !/^\d{10}$/.test(x.bj || '')) continue;
       const m = /^(산)?\s*(\d+)(?:-(\d+))?/.exec(String(x.lot || '').trim()); if (!m) continue;
       const key = `${x.bj}|${x.lot}`;
-      if (DOSI.has(key)) { x.dosi = DOSI.get(key); continue; }
-      const pv = prev.get(x.id); if (pv != null) { x.dosi = pv; DOSI.set(key, pv); dosiOld += 1; continue; }
+      if (DOSI.has(key)) { const c = DOSI.get(key); x.dosi = c.d; x.yr = c.y; continue; }
+      const pv = prev.get(x.id); if (pv && pv.y !== undefined) { x.dosi = pv.d; x.yr = pv.y; DOSI.set(key, pv); dosiOld += 1; continue; }   // 연식(yr)이 없던 어제 값은 다시 묻는다(12-16 연식 더함)
       if (dosiAsk >= DOSI_MAX) continue;
       try {
         let rows = []; for (const sg of [x.bj.slice(0, 5), ...(RENAMED[x.bj.slice(0, 5)] || [])]) { dosiAsk += 1; rows = await bldRows(sg, x.bj.slice(5), m[2], m[3] || 0, m[1] ? '1' : '0'); await new Promise((r) => setTimeout(r, 120)); if (rows.length) break; }
         const v = rows.some((r) => /도시형/.test(`${r.mainPurpsCdNm || ''} ${r.etcPurps || ''}`)) ? 1 : 0;
-        x.dosi = v; DOSI.set(key, v); if (v) dosiYes += 1;
+        /* 연식 — 같은 대장 응답의 사용승인일(useAprDay) 해. 동이 여럿이면 가장 많은 해(같으면 이른 해), 없으면 0(다시 묻지 않음) — 매물 필터 '연식'(2026-12-16) */
+        const ys = rows.map((r) => Number(String(r.useAprDay || '').slice(0, 4))).filter((y) => y > 1900 && y <= new Date().getFullYear() + 1);
+        const cnt = new Map(); ys.forEach((y) => cnt.set(y, (cnt.get(y) || 0) + 1)); const yr = [...cnt.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] || 0;
+        x.dosi = v; x.yr = yr; DOSI.set(key, { d: v, y: yr }); if (v) dosiYes += 1;
       } catch (e) { dosiErr += 1; if (DOSI_ERRS.length < 3) DOSI_ERRS.push(String(e && e.message || e).slice(0, 120)); }   // 오류 내용 몇 개를 기록에(2026-12-15 3,804건 모두 오류 — 원인 보려고)
     }
   };
@@ -234,7 +237,7 @@ const main = async () => {
     for (const court of list) {
       if (dosiAsk >= DOSI_MAX) break;
       const r = await sb(`cache_docs?select=payload&collection=eq.${COL}&id=eq.${encodeURIComponent(court)}`, { method: 'GET' }); const d = (await r.json())[0]; if (!d || !d.payload) continue;
-      const rows = d.payload.rows || []; const prev = new Map(rows.filter((x) => x.dosi === 0 || x.dosi === 1).map((x) => [x.id, x.dosi]));
+      const rows = d.payload.rows || []; const prev = new Map(rows.filter((x) => x.dosi === 0 || x.dosi === 1).map((x) => [x.id, { d: x.dosi, y: x.yr }]));
       const before = dosiAsk; await fillDosi(rows, prev);
       if (dosiAsk > before) { await sbPut([{ id: court, payload: { ...d.payload, rows } }]); saved += 1; log(`${court} 도생 확인 — 지금까지 대장 물음 ${dosiAsk.toLocaleString()}번 · 도생 ${dosiYes.toLocaleString()}곳`); }
     }

@@ -4979,6 +4979,14 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .lsf-cnt { margin-left: auto; font-size: 12px; color: var(--muted); } .lsf-cnt b { color: var(--text); font-weight: 800; }
 .lsf-pop { position: absolute; top: 100%; z-index: 40; width: 640px; max-width: calc(100vw - 32px); max-height: calc(100vh - var(--gnb-h, 56px) - 56px); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 0 0 10px 10px; box-shadow: 0 10px 28px rgba(15, 23, 42, .16); white-space: normal; }
 .lsf-pop.wide { width: 980px; }
+.lsf-rg { margin: 10px 4px 2px; } .lsf-rg .v { display: block; margin-bottom: 2px; font-size: 13px; font-weight: 600; color: var(--text); text-align: right; }   /* 두 손잡이 슬라이더(2026-12-16) */
+.lsf-rg .tr { position: relative; height: 26px; } .lsf-rg .tr::before { content: ""; position: absolute; left: 0; right: 0; top: 12px; height: 3px; border-radius: 2px; background: #e4e7ec; }
+.lsf-rg .fill { position: absolute; top: 12px; height: 3px; left: var(--a); width: calc(var(--b) - var(--a)); background: #2b6df3; border-radius: 2px; }
+.lsf-rg input[type=range] { position: absolute; left: -9px; right: -9px; width: calc(100% + 18px); top: 0; height: 26px; margin: 0; padding: 0; background: none; border: 0; -webkit-appearance: none; appearance: none; pointer-events: none; }
+.lsf-rg input[type=range]::-webkit-slider-runnable-track { background: none; border: 0; height: 26px; }
+.lsf-rg input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 18px; height: 18px; margin-top: 4px; border-radius: 50%; background: #fff; border: 2px solid #2b6df3; box-shadow: 0 1px 3px rgba(16,24,40,.2); cursor: grab; }
+.lsf-rg input[type=range]::-moz-range-thumb { pointer-events: auto; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #2b6df3; cursor: grab; }
+.lsf-rg input[type=range]::-moz-range-track { background: none; }
 .lsf-kt { display: flex; gap: 22px; margin: 0 0 12px; border-bottom: 1px solid var(--line); }   /* 경매 · 공매 탭 — 글자 탭, 고른 것은 아래 막대(::after, 둥근모서리 U자 방지) */
 .lsf-kt button { position: relative; height: 38px; padding: 0; border: 0; border-radius: 0; background: none; font-size: 15px; font-weight: 700; color: var(--text); cursor: default; }
 .lsf-kt button[disabled] { color: #b4b8c0; font-weight: 600; } .lsf-kt button .lsf-soon { margin-left: 4px; vertical-align: 1px; }
@@ -8872,12 +8880,20 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const LSF_ADJ = new Set(['과천시', '광명시', '하남시', '의왕시', '구리시', '성남시 수정구', '성남시 중원구', '성남시 분당구', '수원시 장안구', '수원시 팔달구', '수원시 영통구', '안양시 동안구', '용인시 수지구', '용인시 기흥구', '화성시 동탄구']);
   const lsAdj = (x) => /^서울/.test(String(x.sido || '')) || LSF_ADJ.has(String(x.sigu || ''));
   const lsFloor = (x) => { const u = String(x.unit || ''); if (/지하|지\s*\d+\s*층|^비\d|B\d/.test(u)) return 'b'; const m = /(\d+)\s*층/.exec(u); return m ? (Number(m[1]) <= 1 ? '1' : '2') : 'u'; };
-  const LSF0 = () => ({ kind: [], price: '', pmin: '', pmax: '', disc: '', area: '', dday: '', day: '', from: '', to: '', fails: [], fresh: '', early: false, st: ['진행', '예정'], adj: false, spMode: 'any', sp: [], floor: [] });
+  const LSF0 = () => ({ kind: [], price: '', pmin: '', pmax: '', disc: '', area: '', amin: '', amax: '', age: '', ymin: '', ymax: '', dday: '', day: '', from: '', to: '', fails: [], fresh: '', early: false, st: ['진행', '예정'], adj: false, spMode: 'any', sp: [], floor: [] });
   LS.f = (() => { try { const v = JSON.parse(localStorage.getItem('ta-lsf') || 'null'); return v ? { ...LSF0(), ...v } : LSF0(); } catch (e) { return LSF0(); } })();
   LS.fo = '';
   const lsDays = (ymd) => (ymd ? Math.round((new Date(`${ymd}T00:00:00`) - new Date(`${TODAY_YMD}T00:00:00`)) / 864e5) : null);
   const LSF_PRICE = { '~1': [0, 1e8], '1-3': [1e8, 3e8], '3-5': [3e8, 5e8], '5-10': [5e8, 1e9], '10~': [1e9, Infinity] };
   const LSF_AREA = { '~10': [0, 10], '10-30': [10, 30], '30-50': [30, 50], '50-100': [50, 100], '100~': [100, Infinity] };
+  const LSF_AGE = { '~5': [0, 5], '~10': [0, 10], '~20': [0, 20], '20~': [20, Infinity], '30~': [30, Infinity] };   /* 연식 — 년차(올해 − 사용승인 해) */
+  /* 슬라이더 눈금(2026-12-16 사용자 '슬라이더 바 넣어줘') — 맨 끝은 '최대'(끝 없음) */
+  const LSF_RG = {
+    p: { lo: 'pmin', hi: 'pmax', steps: [0, 5000, 10000, 15000, 20000, 30000, 40000, 50000, 70000, 100000, 150000, 200000, 300000, Infinity], fmt: (v) => (v >= 10000 ? `${(v / 10000).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}억` : `${v.toLocaleString('ko-KR')}만`) },
+    a: { lo: 'amin', hi: 'amax', steps: [0, 5, 10, 15, 20, 25, 30, 35, 40, 50, 60, 80, 100, Infinity], fmt: (v) => `${v}평` },
+    y: { lo: 'ymin', hi: 'ymax', steps: [0, 3, 5, 10, 15, 20, 25, 30, 35, 40, Infinity], fmt: (v) => `${v}년` },
+  };
+  const lsYear = (x) => Number(x.yr) || Number(((LS_CD.get(x.id) || {}).b || {}).year) || 0;   /* 사용승인 해 — 법원 받기 작업이 건축물대장으로 넣은 값(x.yr) → 없으면 카드가 받아 온 값 */
   const lsWeek = (off) => { const t = new Date(`${TODAY_YMD}T00:00:00`); const dow = (t.getDay() + 6) % 7; const a = new Date(t); a.setDate(t.getDate() - dow + off * 7); const b = new Date(a); b.setDate(a.getDate() + 6); const f = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return [f(a), f(b)]; };
   const lsMonth = (off) => { const t = new Date(`${TODAY_YMD}T00:00:00`); const a = new Date(t.getFullYear(), t.getMonth() + off, 1); const b = new Date(t.getFullYear(), t.getMonth() + off + 1, 0); const f = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return [f(a), f(b)]; };
   const lsNum = (v) => Number(String(v || '').replace(/[^\d]/g, '')) || 0;
@@ -8887,7 +8903,12 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     kind: (x, f) => !f.kind.length || f.kind.includes(lsKindKey(x)) || f.kind.includes(`g:${LSF_GROUP[lsKindKey(x)]}`) || (!!x.usg && f.kind.includes(`u:${x.usg}`)),   /* u:코드 — 더보기의 법원 세부 종류 */
     price: (x, f) => { const m = Number(x.min) || 0; if (f.price) { const [a, b] = LSF_PRICE[f.price]; if (!(m > a && m <= b) && !(a === 0 && m <= b)) return false; } const lo = lsNum(f.pmin) * 1e4; const hi = lsNum(f.pmax) * 1e4; return (!lo || m >= lo) && (!hi || m <= hi); },
     disc: (x, f) => !f.disc || (x.appr > 0 && Math.round((1 - (Number(x.min) || 0) / x.appr) * 100) >= Number(f.disc)),
-    area: (x, f) => { if (!f.area) return true; const py = (TAPdf_area(x) || 0) * 0.3025; const [a, b] = LSF_AREA[f.area]; return py > 0 && py > a - (a === 0 ? 1 : 0) && py <= b; },
+    area: (x, f) => { if (!f.area && !f.amin && !f.amax) return true; const py = (TAPdf_area(x) || 0) * 0.3025; if (!(py > 0)) return false;
+      if (f.area) { const [a, b] = LSF_AREA[f.area]; if (!(py > a - (a === 0 ? 1 : 0) && py <= b)) return false; }
+      const lo = lsNum(f.amin); const hi = lsNum(f.amax); return (!lo || py >= lo) && (!hi || py <= hi); },
+    age: (x, f) => { if (!f.age && !f.ymin && !f.ymax) return true; const y = lsYear(x); if (!y) return false; const n = new Date().getFullYear() - y;   /* 연식 모르는 물건은 빠짐 */
+      if (f.age) { const [a, b] = LSF_AGE[f.age]; if (!(n >= a && n <= b)) return false; }
+      const lo = lsNum(f.ymin); const hi = lsNum(f.ymax); return (!lo || n >= lo) && (!hi || n <= hi); },
     dday: (x, f) => { if (!f.dday) return true; const d = lsDays(x.date); return d != null && d >= 0 && d <= Number(f.dday); },
     day: (x, f) => { if (!f.day && !f.from && !f.to) return true; const d = x.date || ''; if (!d) return false;
       if (f.day === 'today') return d === TODAY_YMD; if (f.day === 'tomorrow') return lsDays(d) === 1;
@@ -8946,7 +8967,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   /* 띠 칩마다 고른 개수 */
   const LSF_NAMES = ['물건종류', '가격면적', '입찰일', '유찰상태', '특수물건', '토지조건', '집조건', '업종', '층'];
   const lsfN = (n) => { const f = LS.f; const stOn = f.st.join() !== '진행,예정' ? 1 : 0;
-    return n === '물건종류' ? f.kind.length : n === '가격면적' ? (f.price || f.pmin || f.pmax ? 1 : 0) + (f.disc ? 1 : 0) + (f.area ? 1 : 0) : n === '입찰일' ? (f.dday ? 1 : 0) + (f.day || f.from || f.to ? 1 : 0)
+    return n === '물건종류' ? f.kind.length : n === '가격면적' ? (f.price || f.pmin || f.pmax ? 1 : 0) + (f.disc ? 1 : 0) + (f.area || f.amin || f.amax ? 1 : 0) + (f.age || f.ymin || f.ymax ? 1 : 0) : n === '입찰일' ? (f.dday ? 1 : 0) + (f.day || f.from || f.to ? 1 : 0)
       : n === '유찰상태' ? f.fails.length + (f.fresh ? 1 : 0) + (f.early ? 1 : 0) + stOn : n === '특수물건' ? f.sp.length + (f.adj ? 1 : 0) : n === '집조건' ? (f.adj ? 1 : 0) : n === '층' ? f.floor.length : 0; };
   /* 창 그리기 — 건수는 그 칸을 뺀 나머지 조건 안에서 센다 */
   function lsPopHtml(name) {
@@ -8975,9 +8996,10 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
             return `<div class="lsf-sec"><h4>${label}</h4><div class="lsf-tiles sm" style="--cols:6">${codes.map((c) => T('kind', `u:${c}`, LSF_USG_NAMES[c], f.kind.includes(`u:${c}`), cnt2[c] || 0)).join('')}</div></div>`; }).join(''); })() : ''}</div>`;
     } else if (name === '가격면적') {
       body = sec('최저입찰가', '', '', one('price', 'price', [['~1', '1억이하'], ['1-3', '1~3억'], ['3-5', '3~5억'], ['5-10', '5~10억'], ['10~', '10억이상']], 5, (x, v) => LSF_TEST.price(x, { ...LSF0(), price: v }))
-          + `<div class="lsf-inp"><input type="text" inputmode="numeric" data-lsfin="pmin" value="${esc(f.pmin)}" placeholder="최소 입력"><i>~</i><input type="text" inputmode="numeric" data-lsfin="pmax" value="${esc(f.pmax)}" placeholder="최대 입력"><em>만원</em></div>`)
+          + lsfRange('p') + `<div class="lsf-inp"><input type="text" inputmode="numeric" data-lsfin="pmin" value="${lsNum(f.pmin) ? lsNum(f.pmin).toLocaleString('ko-KR') : ''}" placeholder="최소 입력"><i>~</i><input type="text" inputmode="numeric" data-lsfin="pmax" value="${lsNum(f.pmax) ? lsNum(f.pmax).toLocaleString('ko-KR') : ''}" placeholder="최대 입력"><em>만원</em></div>`)
         + sec('감정가보다싸게', '', '최저입찰가가 감정가보다 몇 % 낮은지', one('disc', 'disc', [['', '전체'], ['20', '20%이상'], ['30', '30%이상'], ['40', '40%이상'], ['50', '50%이상'], ['60', '60%이상']], 6, (x, v) => LSF_TEST.disc(x, { ...LSF0(), disc: v })))
-        + sec('전용면적', '', '', one('area', 'area', [['~10', '10평이하'], ['10-30', '10~30평'], ['30-50', '30~50평'], ['50-100', '50~100평'], ['100~', '100평이상']], 5, (x, v) => LSF_TEST.area(x, { ...LSF0(), area: v })));
+        + sec('전용면적', '', '', one('area', 'area', [['~10', '10평이하'], ['10-30', '10~30평'], ['30-50', '30~50평'], ['50-100', '50~100평'], ['100~', '100평이상']], 5, (x, v) => LSF_TEST.area(x, { ...LSF0(), area: v })) + lsfRange('a'))
+        + sec('연식', '', '사용승인 기준 · 연식 모르는 물건은 빠짐', one('age', 'age', [['~5', '5년이내'], ['~10', '10년이내'], ['~20', '20년이내'], ['20~', '20년이상'], ['30~', '30년이상']], 5, (x, v) => LSF_TEST.age(x, { ...LSF0(), age: v })) + lsfRange('y'));
     } else if (name === '입찰일') {
       body = sec('마감까지남은날', '', '결과가 나온 물건은 빠짐', one('dday', 'dday', [['', '전체'], ['3', '3일이내'], ['7', '1주일'], ['14', '2주일'], ['30', '1개월']], 5, (x, v) => LSF_TEST.dday(x, { ...LSF0(), dday: v })))
         + sec('입찰하는날짜', '', '고른 날짜에 매각기일이 있는 물건만', one('day', 'day', [['today', '오늘'], ['tomorrow', '내일'], ['week', '이번주'], ['nweek', '다음주'], ['month', '이번달'], ['nmonth', '다음달']], 6, (x, v) => LSF_TEST.day(x, { ...LSF0(), day: v }))
@@ -9050,10 +9072,22 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     else if (k === 'early') f.early = !f.early;
     else if (k === 'adj') f.adj = v === '1';
     else if (k === 'spMode') f.spMode = v;
-    else f[k] = f[k] === v ? '' : v;
+    else { f[k] = f[k] === v ? '' : v; if (f[k]) { const rg = { price: 'p', area: 'a', age: 'y' }[k]; if (rg) { f[LSF_RG[rg].lo] = ''; f[LSF_RG[rg].hi] = ''; } } }   /* 단추 구간을 고르면 슬라이더는 처음으로 */
     if (k === 'day') { f.from = ''; f.to = ''; }
     lsfApply();
   }
+  /* 두 손잡이 슬라이더 — 눈금 번호로 움직이고, 놓으면(change) 값을 넣고 다시 거른다. 손잡이를 끝까지 두면 '최소' · '최대'(조건 없음) */
+  function lsfRgIdx(k, which) { const r = LSF_RG[k]; const v = lsNum(LS.f[r[which]]); if (!v) return which === 'lo' ? 0 : r.steps.length - 1; let i = r.steps.findIndex((s2) => s2 >= v); if (i < 0) i = r.steps.length - 1; return i; }
+  function lsfRgText(k, i, j) { const r = LSF_RG[k]; const L = i <= 0 ? '최소' : r.fmt(r.steps[i]); const H = j >= r.steps.length - 1 ? '최대' : r.fmt(r.steps[j]); return `${L} ~ ${H}`; }
+  function lsfRange(k) {
+    const r = LSF_RG[k]; const n = r.steps.length - 1; const i = lsfRgIdx(k, 'lo'); const j = lsfRgIdx(k, 'hi');
+    return `<div class="lsf-rg" data-rg="${k}" style="--a:${(i / n) * 100}%;--b:${(j / n) * 100}%"><span class="v num">${lsfRgText(k, i, j)}</span><div class="tr"><i class="fill"></i>`
+      + `<input type="range" min="0" max="${n}" step="1" value="${i}" data-rgw="lo" aria-label="최소"${i >= n ? ' style="z-index:2"' : ''}><input type="range" min="0" max="${n}" step="1" value="${j}" data-rgw="hi" aria-label="최대"></div></div>`;
+  }
+  const lsfRgRead = (box) => { const k = box.dataset.rg; const n = LSF_RG[k].steps.length - 1; const lo = box.querySelector('[data-rgw="lo"]'); const hi = box.querySelector('[data-rgw="hi"]'); let i = Number(lo.value); let j = Number(hi.value); if (i > j) { if (document.activeElement === lo) { i = j; lo.value = i; } else { j = i; hi.value = j; } } return { k, n, i, j }; };
+  document.addEventListener('input', (ev) => { const box = ev.target && ev.target.closest && ev.target.closest('.lsf-rg'); if (!box) return; const { k, n, i, j } = lsfRgRead(box); box.style.setProperty('--a', `${(i / n) * 100}%`); box.style.setProperty('--b', `${(j / n) * 100}%`); box.querySelector('.v').textContent = lsfRgText(k, i, j); });
+  document.addEventListener('change', (ev) => { const box = ev.target && ev.target.closest && ev.target.closest('.lsf-rg'); if (!box) return; const { k, n, i, j } = lsfRgRead(box); const r = LSF_RG[k];
+    LS.f[r.lo] = i > 0 ? String(r.steps[i]) : ''; LS.f[r.hi] = j < n ? String(r.steps[j]) : ''; LS.f[{ p: 'price', a: 'area', y: 'age' }[k]] = ''; lsfApply(); });   /* 슬라이더를 쓰면 위 단추 구간은 끈다 */
   function lsfApply() {
     if (S.lsMode === 'list') lsGridPaint(); else lsDraw();
     lsBandPaint();
