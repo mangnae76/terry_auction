@@ -70,7 +70,12 @@ const logo = 'data:image/png;base64,' + (await readFile(path.join(root, 'src/ass
 // 빌드마다 다른 표 — 새로고침 덮개(떠 둔 화면)가 이 빌드에서 뜬 것인지 가린다. 배포가 바뀌면 앱 화면 모양 이름(data-v)이 달라져
 // 옛 덮개가 모양 없이 글자로만 보였다(2026-11-11)
 const BUILD_ID = String(Date.now());
-const body = src.replace(/^<!--[\s\S]*?-->\s*/, '').split('{{LOGO_WHITE}}').join(logo).split('{{BUILD_ID}}').join(BUILD_ID);
+// pdfparse.js · css 는 내용이 바뀔 때만 새 주소 — 배포마다 손님이 1.4MB 를 다시 받던 것(Hosting 다운로드 한도 86%, 2026-12-16)
+const { createHash } = await import('node:crypto');
+const hashOf = async (f) => createHash('sha1').update(await readFile(path.join(out, f))).digest('hex').slice(0, 10);
+const PDF_V = await hashOf('pdfparse.js');
+const CSS_V = await hashOf('pdfparse.css');
+const body = src.replace(/^<!--[\s\S]*?-->\s*/, '').split('{{LOGO_WHITE}}').join(logo).split('{{BUILD_ID}}').join(BUILD_ID).split('{{PDF_V}}').join(PDF_V).split('{{CSS_V}}').join(CSS_V);
 const doc = `<!doctype html>
 <html lang="ko">
 <head>
