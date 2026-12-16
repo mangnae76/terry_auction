@@ -1,0 +1,22 @@
+# 이용가이드 영상 소리 올리기(2026-12-16) — jobs/guide-media/files 의 mp3 를 Supabase 스토리지 'guide' 에. 내용은 jobs/guide-media/up.mjs
+name: 가이드 영상 소리
+on:
+  push:
+    branches: [main]
+    paths: [jobs/guide-media/**]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  up:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node jobs/guide-media/up.mjs
+        env:
+          SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
