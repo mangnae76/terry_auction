@@ -5066,7 +5066,8 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 :root[data-theme="dark"] .fd-pop { --fd-gray: #2a3346; --fd-gray-h: #343f55; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fd-pop { --fd-gray: #2a3346; --fd-gray-h: #343f55; } }
 .fd-pop .fd-lnk { display: flex; align-items: center; justify-content: center; width: 100%; height: 44px; margin: 8px 0 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--fd-gray); color: var(--text-2); font-size: 14px; font-weight: 600; cursor: pointer; } .fd-pop .fd-lnk:hover { background: var(--fd-gray-h); color: var(--text); }   /* 폴더없이두기 · 폴더에서빼기 — 회색 상자(2026-12-16 사용자) */
-.dialog.fd-dlg { width: min(380px, 100%); padding: 20px; } .fd-dlg h2 { margin: 0 0 4px; font-size: 17px; overflow-wrap: anywhere; } .fd-dlg p.s { margin: 0 0 14px; font-size: 13px; color: var(--text-2); }
+.dialog.fd-dlg { width: min(460px, 100%); padding: 20px; }   /* 이름바꾸기 · 폴더지우기 단추가 들어가게 넓힘(2026-12-16 사용자) */
+.fd-ord.moved { animation: fdMoved 1s ease-out; } @keyframes fdMoved { 0%, 40% { background: var(--blue-soft); border-color: #2b6df3; } 100% { background: transparent; } }   /* 옮긴 줄 잠깐 파란 불 */ .fd-dlg h2 { margin: 0 0 4px; font-size: 17px; overflow-wrap: anywhere; } .fd-dlg p.s { margin: 0 0 14px; font-size: 13px; color: var(--text-2); }
 .fd-dlg h2 + .fd-in { margin-top: 10px; }
 .fd-in { display: block; width: 100%; height: 44px; padding: 0 12px; border: 1px solid #2b6df3; border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 15px; outline: none; } .fd-in::placeholder { color: #a1a1aa; } .fd-ta { height: 96px; padding: 10px 12px; resize: none; line-height: 1.5; }
 .fd-cnt { margin: 4px 0 0; text-align: right; font-size: 12px; color: var(--muted); }
@@ -8177,9 +8178,12 @@ span.cal-day.has { cursor: help; }
     if (m.kind === 'fdmemo') return wrap(`<h2>메모</h2><p class="s">나만 보여요</p><textarea id="fdMemoIn" class="fd-in fd-ta" maxlength="100" placeholder="메모 입력">${esc(m.value || '')}</textarea><div class="fd-cnt"><span id="fdCnt" class="num">${String(m.value || '').length}</span>/100</div>${two('취소', '저장하기')}`, '메모');
     if (m.kind === 'fddel') return wrap(`<h2>'${esc(m.name)}' 폴더를 지울까요?</h2><p class="s">안에 든 물건 ${m.n.toLocaleString('ko-KR')}건은 지워지지 않고 '폴더없음'으로 옮겨집니다.</p>${two('그대로두기', '지우기', 'danger')}`, '폴더 지우기');
     const d = m.draft || [];
-    const rows = d.length ? d.map((f, i) => `<div class="fd-ord">${FD_SVG}<span class="nm">${esc(f.name)}</span><span class="ed"><button type="button" data-act="fd-ren" data-v="${i}">이름</button><button type="button" class="r" data-act="fd-del" data-v="${i}">지우기</button><button type="button" data-act="fd-up" data-v="${i}" aria-label="위로"${i === 0 ? ' disabled' : ''}>▲</button><button type="button" data-act="fd-down" data-v="${i}" aria-label="아래로"${i === d.length - 1 ? ' disabled' : ''}>▼</button></span></div>`).join('')
+    return wrap(`<h2>폴더 편집</h2><p class="s">▲▼로 순서를 바꿉니다</p><div id="fdOrds">${fdOrdRows(d)}</div>${two('취소', '저장하기')}`, '폴더 편집');
+  }
+  /* 폴더 편집 줄 — 이름바꾸기 · 폴더지우기 · ▲▼(2026-12-16 사용자). 순서를 바꾸면 창을 다시 그리지 않고 줄만 바꿔 끼우고, 옮긴 줄에 잠깐 파란 불(번쩍임 없이 바뀐 게 보이게) */
+  function fdOrdRows(d, hi) {
+    return d.length ? d.map((f, i) => `<div class="fd-ord${i === hi ? ' moved' : ''}">${FD_SVG}<span class="nm">${esc(f.name)}</span><span class="ed"><button type="button" data-act="fd-ren" data-v="${i}">이름바꾸기</button><button type="button" class="r" data-act="fd-del" data-v="${i}">폴더지우기</button><button type="button" data-act="fd-up" data-v="${i}" aria-label="위로"${i === 0 ? ' disabled' : ''}>▲</button><button type="button" data-act="fd-down" data-v="${i}" aria-label="아래로"${i === d.length - 1 ? ' disabled' : ''}>▼</button></span></div>`).join('')
       : '<p class="fd-none">만든 폴더가 없습니다.</p>';
-    return wrap(`<h2>폴더 편집</h2><p class="s">▲▼로 순서를 바꿉니다</p>${rows}${two('취소', '저장하기')}`, '폴더 편집');
   }
   /* 본건사진 + 기타사진 — 물건정보(정보요약) 맨 위(2026-12-13 사용자). 임장조사 본건사진과 같은 물건 칸이라 서로 맞는다.
      앱 부품 하나를 물건마다 한 번 띄우고, 화면을 다시 그려도 같은 상자를 옮겨 붙인다(다시 띄우지 않는다) */
@@ -16581,7 +16585,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'fd-edit': S.modal = { kind: 'fdedit', draft: FD.list.map((f) => ({ ...f })), okAct: 'fd-edit-save' }; renderModal(); break;
       case 'fd-ren': if (S.modal && S.modal.kind === 'fdedit') { const i = Number(v); const f = S.modal.draft[i]; if (f) { S.modal = { kind: 'fdname', mode: 'ren', idx: i, title: '폴더 이름 바꾸기', ok: '바꾸기', value: f.name, okAct: 'fd-name-ok', back: S.modal }; renderModal(); } } break;
       case 'fd-del': if (S.modal && S.modal.kind === 'fdedit') { const i = Number(v); const f = S.modal.draft[i]; if (f) { S.modal = { kind: 'fddel', idx: i, name: f.name, n: fdHas(f.id) ? fdCount(f.id) : 0, okAct: 'fd-del-ok', back: S.modal }; renderModal(); } } break;
-      case 'fd-up': case 'fd-down': if (S.modal && S.modal.kind === 'fdedit') { const d = S.modal.draft; const i = Number(v); const j = act === 'fd-up' ? i - 1 : i + 1; if (d[i] && d[j]) { [d[i], d[j]] = [d[j], d[i]]; renderModal(); } } break;
+      case 'fd-up': case 'fd-down': if (S.modal && S.modal.kind === 'fdedit') { const d = S.modal.draft; const i = Number(v); const j = act === 'fd-up' ? i - 1 : i + 1; if (d[i] && d[j]) { [d[i], d[j]] = [d[j], d[i]]; const box = $('fdOrds'); if (box) { box.innerHTML = fdOrdRows(d, j); const b = box.querySelector(`[data-act="${act}"][data-v="${j}"]`); if (b && !b.disabled) b.focus(); } else renderModal(); } } break;
       case 'fd-name-ok': {
         const m = S.modal; const inp = $('fdNameIn'); if (!m || !inp) break; const name = inp.value.replace(/\s+/g, ' ').trim().slice(0, 20);
         if (!name) { toast('폴더 이름을 적어 주세요.', 'info'); inp.focus(); break; }
