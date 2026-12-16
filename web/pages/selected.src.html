@@ -5063,7 +5063,10 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .fd-opt { display: flex; align-items: center; gap: 8px; width: 100%; height: 44px; margin: 0 0 8px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; } .fd-opt:hover { border-color: #b8c1d1; }
 .fd-opt svg { width: 17px; height: 17px; color: var(--muted); flex: 0 0 auto; } .fd-opt .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fd-opt i { flex: 0 0 auto; font-style: normal; font-size: 12px; font-weight: 500; color: var(--muted); } .fd-opt .here { flex: 0 0 auto; margin-left: auto; font-size: 12px; color: #2b6df3; }
 .fd-opt.cur { border-color: #2b6df3; background: var(--blue-soft); } .fd-opt.add { margin-bottom: 0; border: 1px dashed #e5484d; color: #e5484d; } .fd-opt.add svg { color: #e5484d; }   /* 새폴더만들기 — 빨간 글 · 빨간 점선(2026-12-16 사용자) */
-.fd-lnk { display: flex; align-items: center; justify-content: center; width: 100%; height: 44px; margin: 8px 0 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #f1f3f6; color: var(--text-2); font-size: 14px; font-weight: 600; cursor: pointer; } .fd-lnk:hover { background: #e7eaef; color: var(--text); }   /* 폴더없이두기 · 폴더에서빼기 — 회색 상자(2026-12-16 사용자) */
+.fd-pop { --fd-gray: #f1f3f6; --fd-gray-h: #e7eaef; }
+:root[data-theme="dark"] .fd-pop { --fd-gray: #2a3346; --fd-gray-h: #343f55; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fd-pop { --fd-gray: #2a3346; --fd-gray-h: #343f55; } }
+.fd-pop .fd-lnk { display: flex; align-items: center; justify-content: center; width: 100%; height: 44px; margin: 8px 0 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--fd-gray); color: var(--text-2); font-size: 14px; font-weight: 600; cursor: pointer; } .fd-pop .fd-lnk:hover { background: var(--fd-gray-h); color: var(--text); }   /* 폴더없이두기 · 폴더에서빼기 — 회색 상자(2026-12-16 사용자) */
 .dialog.fd-dlg { width: min(380px, 100%); padding: 20px; } .fd-dlg h2 { margin: 0 0 4px; font-size: 17px; overflow-wrap: anywhere; } .fd-dlg p.s { margin: 0 0 14px; font-size: 13px; color: var(--text-2); }
 .fd-dlg h2 + .fd-in { margin-top: 10px; }
 .fd-in { display: block; width: 100%; height: 44px; padding: 0 12px; border: 1px solid #2b6df3; border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 15px; outline: none; } .fd-in::placeholder { color: #a1a1aa; } .fd-ta { height: 96px; padding: 10px 12px; resize: none; line-height: 1.5; }
@@ -9442,6 +9445,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     LS.loc = r; lsLocPaint();
   }
   function lsLocPaint() {
+    { const h1 = document.querySelector('#lsSide.lsx .lsx-ttl h1'); if (h1 && LS.unit && LS.unit !== 'item') { const p = lsRgPath() || '지도 영역'; if (h1.textContent !== p) h1.textContent = p; } }
     const el = $('lsLoc'); if (!el) return; const r = LS.loc;
     if (!r || !r.sido) { el.hidden = !LS.q; if (LS.q) el.innerHTML = `<div class="ls-qchip ls-qmap"><span>'${esc(LS.q)}' 검색</span><button type="button" data-act="ls-qclear" aria-label="검색 풀기">×</button></div>`; return; }
     el.hidden = false;
@@ -9780,12 +9784,14 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const lsPy = () => !!(CLOUD.T && CLOUD.T.getAreaUnit && CLOUD.T.getAreaUnit() === 'py');
   const lsArea = (m) => (m > 0 ? (lsPy() ? `${(m * 0.3025).toFixed(2)}평` : `${Number(m).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡`) : '');
   /* 지역 목록(①) — 지도 박스와 같은 단계로 묶는다. 줄을 누르면 박스를 누른 것과 같다 */
+  /* 지역 목록 머리 '서울시 › 강서구' — 지도 가운데 위치(LS.loc)로. 위치는 늦게 오므로 lsLocPaint 에서도 다시 칠한다(2026-12-16 강서구를 눌렀는데 전에 보던 '인천시 › 서해구'가 남았다) */
+  const lsRgPath = () => { const unit = LS.unit; const r = LS.loc || {}; const gu = seoguNow(r.sido, r.sigu, r.dong); return unit === 'dong' ? [LS_SIDO(r.sido), gu].filter(Boolean).join(' › ') : unit === 'gu' ? LS_SIDO(r.sido) || '' : '전국'; };
   function lsRegionHtml() {
     const unit = LS.unit; const ci = R.ci || {};
     const G = new Map(LS.groups || []);
     const rs = LS.rs || 'n';
     const list = [...G.entries()].sort(([, p], [, q]) => (rs === 'name' ? String(p.name).localeCompare(String(q.name), 'ko') : rs === 'fresh' ? q.fresh - p.fresh || q.n - p.n : q.n - p.n || String(p.name).localeCompare(String(q.name), 'ko')));
-    const r = LS.loc || {}; const path = unit === 'dong' ? [LS_SIDO(r.sido), r.sigu].filter(Boolean).join(' › ') : unit === 'gu' ? LS_SIDO(r.sido) || '' : '전국';
+    const path = lsRgPath();
     const word = unit === 'sido' ? '시도' : unit === 'gu' ? '시군구' : '동';
     const sb = (k, t) => `<button type="button" class="${rs === k ? 'on' : ''}" data-act="ls-rs" data-v="${k}">${t}</button>`;
     return `<div class="lsx-head"><div class="lsx-ttl"><h1>${esc(path || '지도 영역')}</h1><span class="num">${word} ${list.length.toLocaleString('ko-KR')}곳 · 숫자는 ${word} 전체</span></div>
