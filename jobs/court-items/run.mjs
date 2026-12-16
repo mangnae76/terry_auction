@@ -63,7 +63,7 @@ const main = async () => {
   const courts = (process.env.COURTS || '').split(',').map((s) => s.trim()).filter(Boolean);
   let list = courts.length ? courts : null;
   /* 도생만(2026-12-15) — 법원 사이트는 열지 않고, 이미 받은 물건(courtItems)에 건축물대장 확인만 돌린다. 푸시 실행 once-courts.txt 'DOSI' */
-  if (process.env.DOSI_ONLY && !list) { const r = await sb(`cache_docs?select=id&collection=eq.${COL}`, { method: 'GET' }); list = (await r.json()).map((d) => d.id).filter((id) => id !== '_state'); list.sort((a, b) => Number(!CAPITAL.includes(a)) - Number(!CAPITAL.includes(b))); }   // 비우면 전국(2026-12-15 사용자 '새벽 1시 전국으로') — 법원 고르기 칸의 법원 전부
+  if (process.env.DOSI_ONLY && !list) { const r = await sb(`cache_docs?select=id&collection=eq.${COL}`, { method: 'GET' }); list = (await r.json()).map((d) => d.id).filter((id) => id !== '_state'); list.sort((a, b) => Number(!CAPITAL.includes(a)) - Number(!CAPITAL.includes(b))); const first = (process.env.DOSI_FIRST || '').split(',').map((t) => t.trim()).filter(Boolean); list.sort((a, b) => Number(!first.includes(a)) - Number(!first.includes(b))); }   // DOSI_FIRST — 먼저 볼 법원(2026-12-16 사용자 '인천 먼저')   // 비우면 전국(2026-12-15 사용자 '새벽 1시 전국으로') — 법원 고르기 칸의 법원 전부
   const counts = {}; let stopped = ''; let total = 0; let results = 0;
   const browser = await chromium.launch({ headless: true, channel: process.env.PW_CHANNEL || undefined });   // 이 PC 시험은 PW_CHANNEL=chrome
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'ko-KR' })).newPage();
