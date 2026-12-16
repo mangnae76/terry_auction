@@ -9608,11 +9608,19 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       <h2 class="ls-dad">${esc(lsShow([shortSido(x.sido), x.sigu, lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : '', x.bld, x.unit].filter(Boolean).join(' ')))}</h2>
       ${(() => { const rd = x.road ? lsShow(shortSido(String(x.road).replace(/\s*\(.*$/, ''))) : ''; const ttl = lsShow([shortSido(x.sido), x.sigu, lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : '', x.bld, x.unit].filter(Boolean).join(' ')); return rd && rd.replace(/\s+/g, '') !== ttl.replace(/\s+/g, '') ? `<p class="ls-drd">${esc(rd)}</p>` : ''; })()}`;   /* 도로명 — 위 주소와 같으면 뺀다 */
     if (D.st === 'err') return head + photo + '<p class="ls-empty">대법원 상세를 읽지 못했습니다 — 잠시 뒤 다시 눌러 주세요.</p>';
+    /* 관심물건에서 연 상세 — 아파트 정보요약 칸(공급면적 꼴 · 용적률 · 체납 · 관리소번호)은 물건에 저장된 값으로, 없으면 빈 칸(추정 안 함, 2026-12-16 사용자 '되살려') */
+    const sIt = LS.own === 'l1' && L1.detIt ? L1.detIt : null; const sT = CLOUD.T || {};
+    const sA = sIt ? (sT.withTitleHeader ? sT.withTitleHeader(detailOf(sIt), titleFor(sIt.id)) : detailOf(sIt)) || {} : null; const sApt = !!sA && /아파트/.test(sA.propertyType || '');
+    const sS = sApt && sT.summarySeedOf ? { ...sT.summarySeedOf(sA), ...Object.fromEntries(Object.entries(sA.basicSummary || {}).filter(([, q]) => q)) } : {};
+    const sMgr = sApt ? ((sA.aptComplexInfo && sA.aptComplexInfo.managementPhone) || '') : ''; const sArr = (sApt && sA.arrearsInfo) || {};
     const sum = itCard('doc', '정보요약', itRows([
       ['관할법원', `${esc(x.court)} ${esc(x.dept || '')}${b.jdbnTelno ? ` <span class="it-na">${esc(String(b.jdbnTelno).replace(/\(.*$/, ''))}</span>` : ''}`],
-      ['사용승인', v(t.approvalDate)], ['전용면적(㎡/평)', area ? m2py(area) : ''], ['대지면적(㎡/평)', share ? m2py(Math.round(share * 10000) / 10000) : ''],
+      ['사용승인', v(t.approvalDate)], sApt ? ['면적<small class="it-th-sub">공급(전용)</small>', (() => { const q = aptAreaOf(sIt, sA); return q && q !== '-' ? esc(q) : ''; })()] : ['전용면적(㎡/평)', area ? m2py(area) : ''],
+      ...(sApt ? [['용적률', (() => { const n = sS['sum.far'] || ((sA.aptComplexInfo && sA.aptComplexInfo.floorRatio) || '').replace(/[^\d.]/g, ''); return n ? `${esc(n)}%` : ''; })()]] : []), ['대지면적(㎡/평)', share ? m2py(Math.round(share * 10000) / 10000) : ''],
       ['동/호', (() => { const u = lsUnit(x.unit); const dm = /([A-Za-z0-9가-힣]+)동/.exec(u); const hm = /(?:\d+층)?\s*([0-9A-Za-z]+)호/.exec(u); return `${dm ? `${esc(dm[1])}동 / ` : ''}${hm ? `${esc(hm[1])}호` : esc(u)}`; })()],
       ['층', fl ? `${fl[1]}층${top ? ` / ${top}층` : ''}` : ''], ['엘베', (() => { const n = Number(String(t.elevator || '').replace(/[^\d]/g, '')); return t.elevator ? (n > 0 ? `있음 ${n}대` : '없음') : ''; })()], ['세대수', v(t.households)],
+      ...(sApt ? [['체납조사(본건)', esc(sArr.surveyDate || '')], ['체납금액', esc(sArr.amount || '')],
+        ['관리소번호', sMgr ? `<a class="it-tel" href="tel:${esc(sMgr.replace(/[^\d+]/g, ''))}">${TEL_ICO}${esc(sMgr)}</a>` : '']] : []),
     ]));
     /* 기본정보 — 관심물건 물건 화면과 같은 꼴 · 같은 셈(bidRoundsOf · 같은 칩, 2026-12-14 사용자 '관심물건에서 뿌리는 거랑 똑같이') */
     const fm = (n) => (n > 0 ? Number(n).toLocaleString('ko-KR') : '0');
