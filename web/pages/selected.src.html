@@ -8239,12 +8239,19 @@ span.cal-day.has { cursor: help; }
     T.fetchCourtDetail(x.id, x.pn, true).then((d) => { M.set(x.id, (d && d.parties) || null); if (d && d.parties && onGot) onGot(); }).catch(() => { M.set(x.id, null); });
     return null;
   }
+  /* 기일이 지나 법원 목록에서 빠진 관심물건 — 사건번호로 스토리지 사진 자리를 만든다(2026-12-17 사용자 '우리 서버에 사진 있는 거 아니야?'). 법원 코드는 같은 법원 다른 물건의 것 */
+  function l1DocId(it) {
+    const rows = (R.ci && R.ci.st === 'ok' && R.ci.rows) || [];
+    if (L1.cdSrc !== rows) { const m = new Map(); for (const x of rows) { const c = l1Ct(x.court); if (c && !m.has(c) && /^B\d{6}\d{14}/.test(String(x.id || ''))) m.set(c, String(x.id).slice(0, 7)); } L1.cdSrc = rows; L1.cds = m; }
+    const m = /^(\d{4})\s*타경\s*(\d{1,6})/.exec(String(it.caseNo || '')); const cd = L1.cds.get(l1Ct(it.court));
+    return m && cd ? `${cd}${m[1]}0130${m[2].padStart(6, '0')}` : '';
+  }
   function l1Row(it) {
     const a = l1CiMap().get(it.caseNo) || []; const x = a.find((y) => l1Ct(y.court) === l1Ct(it.court)) || (a.length === 1 ? a[0] : null);
     if (x) return { x };
     const t = LDT(it.addr || '').split(/\s+/).filter(Boolean); const k = t.findIndex((w) => /(동|가|리|읍|면)\d*$/.test(w));
     const plain = [...(k >= 0 ? t.slice(k) : t.slice(-2)), it.bld, String(it.unit || '').replace(/(제\s*)?(지하\s*)?\d+\s*층\s*/, '').trim()].filter(Boolean).join(' ');
-    return { x: { id: `it:${it.id}`, nolink: true, case: it.caseNo, pn: 1, court: it.court, appr: it.apr, min: it.min, date: it.date, round: it.round, sido: it.addr, bld: it.bld, unit: it.unit, area: Number(it.bldg) || 0, land: Number(it.land) || 0 }, plain, kind: TYPE_NAME(it.type) };
+    return { x: { id: `it:${it.id}`, nolink: true, ph: l1DocId(it), case: it.caseNo, pn: 1, court: it.court, appr: it.apr, min: it.min, date: it.date, round: it.round, sido: it.addr, bld: it.bld, unit: it.unit, area: Number(it.bldg) || 0, land: Number(it.land) || 0 }, plain, kind: TYPE_NAME(it.type) };
   }
   /* 카드 값(건물 칸 · 조회수 · 특수 줄)이 오면 글 칸만 바꿔 끼운다 — 사진은 그대로 */
   function lscPatch(li, nx) {
@@ -9877,7 +9884,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       const st = x.nolink ? String(x.round || '') : x.wait ? `${dotDate(String(x.last)).slice(5)} 유찰 · 미정` : x.off ? x.off : x.fails > 0 ? `유찰 ${x.fails}회` : '신건';   /* 최저가 옆 글 — 칩 없이(2026-12-16 사용자 '그걸로 되돌려') */
       const kc = o.kind || lsKindShort(x);
       return `${it ? `<div class="lsc l1c${o.on ? ' l1on' : ''}" data-act="card" data-id="${esc(it.id)}" data-v="${esc(it.id)}">` : `<li class="lsc${o.on ? ' on' : ''}" data-act="ls-pick" data-v="${esc(x.id)}">`}
-        <div class="lsc-ph"><span class="no">사진 없음</span>${(() => { const src = !x.nolink && CLOUD.T && CLOUD.T.courtThumbUrl ? CLOUD.T.courtThumbUrl(x.id, x.pn, /근린|상가|점포|판매|사무|업무/.test(String(x.kind || ''))) : '';   /* 값을 기다리지 않고 바로 — 중계 서버가 같은 물건 요청을 하나로 묶는다 */   /* 카드 사진 — 중계 서버 30일 보관본(상세 사진 주소는 하루만 산다) */ return src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="lsPhRetry(this)">` : ''; })()}
+        <div class="lsc-ph"><span class="no">사진 없음</span>${(() => { const src = (!x.nolink || x.ph) && CLOUD.T && CLOUD.T.courtThumbUrl ? CLOUD.T.courtThumbUrl(x.nolink ? x.ph : x.id, x.pn, /근린|상가|점포|판매|사무|업무/.test(String(x.kind || ''))) : '';   /* 값을 기다리지 않고 바로 — 중계 서버가 같은 물건 요청을 하나로 묶는다 */   /* 카드 사진 — 중계 서버 30일 보관본(상세 사진 주소는 하루만 산다) */ return src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="lsPhRetry(this)">` : ''; })()}
           ${(() => { const v = LS_VW.get(x.id); const st2 = v && v !== 'busy' ? v : null; const me = sn ? lsAgo(sn.t) : '';   /* 본 때는 날짜 · 요일 · 시각만(2026-12-16 사용자 '내가 본 때 글 빼') */
             return `<span class="lsc-vw num${sn ? ' me' : ''}${st2 ? '' : ' none'}" data-act="vw-tip" data-tip-pos="right" data-tip="${[st2 ? `누적 ${st2.tot.toLocaleString('ko-KR')} · 오늘 +${st2.today.toLocaleString('ko-KR')} · 2주 평균 ${st2.avg14}/일` : '', me].filter(Boolean).join(' · ')}">${LS_SVG.eye}${st2 ? `<span class="n">${st2.tot.toLocaleString('ko-KR')}</span>${st2.today ? `<span class="up">+${st2.today.toLocaleString('ko-KR')}</span>` : ''}` : ''}</span>`; })()}
           <span class="lsc-dt num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : '미정'}${dTxt ? ` <b>${dTxt}</b>` : ''}</span></div>
@@ -12897,7 +12904,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     '실거래': '표  cache_docs\n묶음  cacheTradeMonth(시군구 × 종류 × 달)',
     '건축물대장': '표  cache_docs\n묶음  bldDong(법정동마다)',
     '아파트 단지 정보': '표  cache_docs\n묶음  kaptSgg(시군구마다)',
-    '법원 사진 · 상세': '스토리지  court-thumb\n묶음  법원 · 사건 · 물건마다 사진(WebP) · 상세 · 대지 · 특수 글\n지움  끝난 물건은 아침 7시에',
+    '법원 사진 · 상세': '스토리지  court-thumb\n묶음  법원 · 사건 · 물건마다 사진(WebP) · 상세 · 대지 · 특수 글\n지움  끝난 물건은 아침 7시에(받은 지 14일 뒤)',
     '물건 상세 · 당사자': '스토리지  court-thumb\n묶음  법원 · 사건 · 물건마다 detail.json',
     '경사도': '표  cache_docs\n묶음  slopeZ14(z14 타일마다)',
     '상권': '표  cache_docs\n묶음  tradeClusters(시도마다)',

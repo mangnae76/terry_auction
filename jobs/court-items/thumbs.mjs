@@ -38,11 +38,14 @@ const sweep = async (keep) => {
   const del = async (files) => { if (!files.length) return true; if (DRY) return true; const r = await sbStore('court-thumb', { method: 'DELETE', body: JSON.stringify({ prefixes: files }) }); return r.ok; };
   let sharp = null; try { sharp = (await import('sharp')).default; } catch { sharp = null; }
   const st = { gone: 0, goneCase: 0, webp: 0, before: 0, after: 0, left: 0 };
+  /* 받은 지 14일이 안 된 물건은 목록에 없어도 지우지 않는다 — 기일이 막 지난 물건은 결과 · 다음 기일이 들어올 때까지 목록에서 잠깐 빠진다(2026-12-17 관심물건 사진이 사라져 보인 일) */
+  const fresh = (fs) => fs.some((f) => f.id && Date.now() - Date.parse(f.updated_at || f.created_at || '') < 14 * 864e5);
   for (const c of await ls('')) {
     if (!/^B\d{6}$/.test(c.name)) continue;
     for (const s of await ls(`${c.name}/`)) {
-      const ck = `${c.name}/${s.name}`; const live = cases.has(ck);
-      for (const q of await ls(`${ck}/`)) {
+      const ck = `${c.name}/${s.name}`; let live = cases.has(ck); const qs = await ls(`${ck}/`);
+      if (!live) { for (const q of qs) if (q.name !== 'ph' && fresh(await ls(`${ck}/${q.name}/`))) { live = true; break; } }
+      for (const q of qs) {
         const k = `${ck}/${q.name}`;
         if (q.name === 'ph') {   // 사진 — 사건이 끝났으면 지우고, 아니면 JPG 만 WebP 로
           const files = (await ls(`${k}/`)).filter((f) => f.id);
@@ -61,7 +64,7 @@ const sweep = async (keep) => {
         }
         if (keep.has(k)) { st.left += 1; continue; }
         if (!canDel) continue;
-        const files = (await ls(`${k}/`)).filter((f) => f.id).map((f) => `${k}/${f.name}`);
+        const fl = (await ls(`${k}/`)).filter((f) => f.id); if (fresh(fl)) { st.left += 1; continue; } const files = fl.map((f) => `${k}/${f.name}`);
         if (files.length && await del(files)) { st.gone += 1; if (DRY && st.gone <= 5) console.log('지울 것', k, files.length); }
       }
     }
