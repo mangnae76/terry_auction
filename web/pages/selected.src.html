@@ -9021,7 +9021,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const x = ((R.ci && R.ci.rows) || []).find((r) => r.id === id); if (!x) return;
     R.ciBusy = R.ciBusy || new Set(); if (R.ciBusy.has(x.id)) return;
     R.ciBusy.add(x.id); { const tb = $('ciBody'); if (tb) tb.innerHTML = ciBody(); } if (S.route === 'listings') lsSidePaint();
-    FD.pop = { mode: 'added', id: '', pend: x.id, addr: LDT([x.dong, x.lot, x.bld, x.unit].filter(Boolean).join(' ')) }; fdPaint(); toast('관심물건에 등록했습니다.', 'success', 'hrt');   /* 누르자마자 상자와 같은 박자로 알림(2026-12-16 사용자 '박자 안 맞아') · '담았어요'(미공처럼) — 저장은 뒤에서, 고른 폴더는 저장 뒤 넣는다 */
+    FD.pop = { mode: 'added', id: '', pend: x.id, addr: LDT([x.dong, x.lot, x.bld, x.unit].filter(Boolean).join(' ')) }; fdPaint();   /* 등록 성공 알림은 뺐다(2026-12-16 사용자 '박자 안 맞으니까 빼', 뺄 때 알림만 남김) — 저장은 뒤에서, 고른 폴더는 저장 뒤 넣는다 */
     let addOk = false;
     try {
       let T = null; try { T = await loadParser(); } catch (e) { T = null; }
@@ -10210,7 +10210,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const work = !!(it0.memo || (it0.status && it0.status !== '손품') || (a0 && (hv(a0.rightsAi) || hv(a0.rightsChecks) || hv(a0.rightsDocUrls) || hv(a0.marketPicks) || hv(a0.sitePhotos) || hv(a0.surveyForm) || (T0.confirmedMarkOf && T0.confirmedMarkOf(a0) >= 0))));
     /* 화면에서 먼저 빼고 저장은 뒤에서(2026-12-16 사용자 '경쾌하게 빠지지가 않고') — 저장이 실패하면 되살리고 알린다 */
     const out = () => { const cid = (l1Row(it0).x || {}).id;
-      items = items.filter((x) => x.id !== it0.id); if (R.ciAdded && cid) R.ciAdded.delete(cid); if (S.l1Sel === it0.id) S.l1Sel = ''; if (FD.pop && FD.pop.id === it0.id) fdClose(); toast('관심물건에서 뺐습니다.', 'success', 'hrt'); render();   /* 알림 먼저 — 다시 그리기를 기다리지 않는다 */
+      items = items.filter((x) => x.id !== it0.id); if (R.ciAdded && cid) R.ciAdded.delete(cid); if (S.l1Sel === it0.id) S.l1Sel = ''; if (FD.pop && FD.pop.id === it0.id) fdClose(); toast('관심물건에서 뺐습니다.', 'success', 'hrt'); render();   /* 뺄 때만 알림 — 등록 알림은 뺐다(2026-12-16 사용자) */
       if (!CLOUD.on) return;
       const back = () => { if (!items.some((x) => x.id === it0.id)) items = [it0, ...items]; if (R.ciAdded && cid) R.ciAdded.add(cid); render(); toast('빼지 못했습니다. 잠시 뒤 다시 해 주세요.', 'info', 'hrt'); };
       CLOUD.store.purgeAuctions([it0.id]).then((r) => { if (!r || (r.failed && r.failed.length)) back(); }, back); };
