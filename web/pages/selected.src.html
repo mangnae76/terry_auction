@@ -9571,7 +9571,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
           <span class="lsc-dt num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : '미정'}${dTxt ? ` <b>${dTxt}</b>` : ''}</span></div>
         <div class="lsc-bd">
           <div class="lsc-r1 num"><span class="lsc-ac">경매</span><b>${esc(cn)}</b><span class="lsc-ct">${esc(x.court || '')}</span><span class="sp"></span>${it ? `<button type="button" class="lsc-hrt on" data-act="l1-unfav" data-id="${esc(it.id)}" data-tip="관심물건에서 빼기" aria-label="관심물건에서 빼기">${LS_SVG.heart}</button>` : has ? `<span class="lsc-hrt on" data-tip="관심물건에 있음" role="img" aria-label="관심물건에 있음">${LS_SVG.heart}</span>` : `<button type="button" class="lsc-hrt" data-act="ci-add" data-v="${esc(x.id)}" data-tip="관심물건 담기" aria-label="관심물건 담기"${busy ? ' disabled' : ''}>${LS_SVG.heart}</button>`}</div>
-          <div class="lsc-r2"><span class="lsc-kc">${esc(kc)}</span><span class="lsc-ad" data-tip="${esc(addrTip)}" data-tip-trunc>${addr}</span>${it ? stgMarkHtml(it) : ''}</div>
+          <div class="lsc-r2"><span class="lsc-kc">${esc(kc)}</span><span class="lsc-ad" data-tip="${esc(addrTip)}" data-tip-trunc>${addr}</span></div>
           <div class="lsc-pp num"><span class="lb">감정가</span><span></span><b class="am">${won(x.appr) || '-'}</b><span class="lb">최저가</span><span class="fl">${esc(st)}</span><span class="am">${pc && pc < 100 ? `<span class="pc">(${pc}%)</span>` : ''}<b class="mn">${won(x.min) || '-'}</b></span></div>
           <div class="lsc-bi num">${cell('전용', lsArea(TAPdf_area(x)))}${cell('대지', f.land ? lsArea(f.land) : x.land > 0 ? lsArea(x.land) : '')}${cell('연식', yr)}${cell('층수', flTxt)}${cell('엘베', elv)}${cell('주차', park)}</div>
         </div>
@@ -10220,6 +10220,27 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     if (lst) renderListings();
     if (home) renderHome(); else if (page) renderAppPage(); else if (info) renderInfo(); else if (reg) { if (regIn) { renderToolbar(); renderContent(); } renderRegister(); } else if (trip) renderTrip(); else if (market) renderMarket(); else if (my) renderMy(); else if (item) renderItem(); else { renderToolbar(); renderContent(); }
     renderFloat();
+    stgAuto();
+  }
+  /* 단계 자동(2026-12-16 사용자 '칩 빼고, 임장 가면 경로에 넣고 다른 단계로 가면 빼') — 웹만, 앱은 그대로(같은 자료라 앱에도 상태는 보인다).
+     · 물건의 임장 탭을 열면 '임장경로에 넣을까요?' — 넣기 = 임장예정, 아니요 = 그대로
+     · 권리 · 손품 · 입찰 · 낙찰이후로 가면 임장예정에서 내린다(검토중)
+     · 목록으로 갈 땐 그대로 — 경로를 여러 물건으로 짜려면 목록을 오가야 한다
+     · 검토중 · 임장예정만 바꾼다. 임장완료 · 낙찰 · 유찰 등 입찰 단계가 있는 물건은 탭을 옮겨도 그대로 */
+  let stgAutoKey = '';
+  function stgAuto() {
+    const cur = stgCur(); const id = S.route === 'postwin' ? (window.__pwPick || S.lastItemId || '') : S.route === 'item' ? S.itemId : '';
+    const key = cur && id ? `${id}|${cur}` : '';
+    if (key === stgAutoKey) return; stgAutoKey = key; if (!key) return;
+    const it = byId(id); if (!it || it.bid || !['손품', '임장예정', ''].includes(it.status || '')) return;
+    if (cur === 'field') {
+      if (it.status === '임장예정') return;
+      setTimeout(() => { if (stgAutoKey !== key || S.modal) return;
+        askConfirm({ title: '임장경로에 넣을까요?', desc: `${it.caseNo} · ${[it.bld, it.unit].filter(Boolean).join(' ') || l1Short(it.addr)}`, okLabel: '넣기', cancelLabel: '아니요', tone: 'calm', skipKey: '',
+          run: () => { const x = byId(id); if (!x || x.status === '임장예정' || x.bid) return; update(id, { status: '임장예정', bid: '' }); toast('임장경로에 넣었습니다.'); render(); } }); }, 0);
+      return;
+    }
+    if (it.status === '임장예정') { update(id, { status: '손품', bid: '' }); toast('임장경로에서 뺐습니다.', 'info'); }
   }
   /* ===== 물건상세 — 앱 AuctionDetailPage 를 따른다 =====
      고정 카드: 경매 · 사건번호 · 단계 · 보관함/휴지통 / 종류 · 중요도 · 매각구분·면적 / 주소(건물명·호수 굵게) · 주소 복사
