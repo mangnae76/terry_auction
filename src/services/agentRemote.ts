@@ -573,6 +573,12 @@ const slimHitsWhere = async (pick: (x: CourtRow) => boolean, keep: (h: HitDoc) =
   for (let i = 0; i < ks.length; i += 80) out.push(...await sbMaiList('saleData/dayList/hits/', (q) => q.in('data->>key', ks.slice(i, i + 80)).not('data->court', 'is', null).is('data->addr', null)));
   return (await enrichHits(hitDocsOf(out.map(asDoc)))).filter((h) => isSlim({ ...h, addr: '' }) && keep(h));
 };
+/* 조회 날짜 — 날짜가 하루씩 빠짐없이 이어져(12-16 1만 850건 전부 확인) 문서에는 첫날(h0)만 두고 여기서 hc 길이만큼 다시 편다. 예전 문서(hd 목록)도 그대로 읽는다(2026-12-16 DB 줄이기) */
+const hitDays = (h0: unknown, n: number): string[] => {
+  const m = typeof h0 === 'string' ? h0.match(/^(\d{4})-(\d{2})-(\d{2})/) : null; if (!m || n <= 0) return [];
+  const t0 = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  return Array.from({ length: n }, (_, i) => new Date(t0 + i * 864e5).toISOString().slice(0, 10));
+};
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const hitDocsOf = (docs: any[]): HitDoc[] => {
   return docs.map((d) => {
@@ -580,7 +586,7 @@ const hitDocsOf = (docs: any[]): HitDoc[] => {
     const n = (v: unknown) => (typeof v === 'number' ? v : 0); const arr = <T,>(v: unknown) => (Array.isArray(v) ? (v as T[]) : []);
     return { key: String(x.key ?? ''), tid: String(x.tid ?? d.id), dong: String(x.dong ?? ''), addr: String(x.addr ?? ''), kind: String(x.kind ?? ''), area: typeof x.area === 'number' ? x.area : null,
       appr: n(x.appr), min: n(x.min), sold: n(x.sold), bids: n(x.bids), second: n(x.second), fails: n(x.fails), next: String(x.next ?? ''), state: String(x.state ?? ''), asOf: String(x.asOf ?? ''),
-      ev: arr<{ d: string; l: string }>(x.ev), hd: arr<string>(x.hd), hc: arr<number>(x.hc), he: arr<number>(x.he), at: atMs(x.at), creditor: String(x.creditor ?? ''), winner: String(x.winner ?? ''), court: String(x.court ?? '') };
+      ev: arr<{ d: string; l: string }>(x.ev), hd: Array.isArray(x.hd) ? arr<string>(x.hd) : hitDays((x as { h0?: unknown }).h0, arr<number>(x.hc).length), hc: arr<number>(x.hc), he: arr<number>(x.he), at: atMs(x.at), creditor: String(x.creditor ?? ''), winner: String(x.winner ?? ''), court: String(x.court ?? '') };
   });
 };
 
