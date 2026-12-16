@@ -2,7 +2,7 @@
 // 대상: Supabase 스토리지 photos 의 '{uid}/fs-{예전 id}.jpg|pdf' 만(새로 올린 사진 · 법원 사진 court-thumb 은 건드리지 않는다).
 //  · 쓰는 것 = 같은 주인(uid)의 경매 문서(auctions — 휴지통 · 보관함 물건 포함) 어딘가에 그 예전 id 가 있는 것. 화면(sitePhotoRepository)이 이 id 로 fs- 사본을 찾는다.
 //  · 안 쓰는 것 = 주인의 어느 경매 문서에도 id 가 없는 것 → 지운다. 경매 문서를 못 읽었거나 0개인 주인은 하나도 지우지 않는다.
-//  · 쓰는 JPG 가 긴 변 800 초과 또는 200KB 초과면 긴 변 800 · JPEG 화질 60(앱 첫 압축 단계와 같음)으로 다시 만들어, 더 작을 때만 같은 자리에 덮고 다시 받아 바이트 확인.
+//  · 쓰는 사진은 법원 사진(court-thumb)과 같게 WebP 화질 75 로 다시 만들어(크기는 그대로), 더 작을 때만 같은 자리('.jpg' 이름 그대로 · 형식 image/webp)에 덮고 다시 받아 바이트 확인.
 //  · PDF 는 줄이지 않는다(세기만). 사용량(photoUsage)은 Firestore 사진만 세므로 Supabase 사본은 셈에 없다 — 고칠 것 없음.
 // DRY=1 이면 세기만. 기록: cache_docs jobLog 'photoTidy-2026-12-17' (경로 · 개수만, 이름 · 주소는 적지 않는다)
 import { initializeApp, cert } from 'firebase-admin/app';
@@ -27,8 +27,8 @@ const list = async (prefix) => {
   }
 };
 const down = async (path) => { const r = await fetch(`${SB}/storage/v1/object/authenticated/photos/${path}`, { headers: H }); return r.ok ? Buffer.from(await r.arrayBuffer()) : null; };
-const up = async (path, buf) => {
-  const r = await fetch(`${SB}/storage/v1/object/photos/${path}`, { method: 'POST', headers: { ...H, 'Content-Type': 'image/jpeg', 'x-upsert': 'true' }, body: buf });
+const up = async (path, buf) => {   // 자리는 앱이 읽는 '{uid}/fs-{id}.jpg' 그대로, 형식만 image/webp(앱은 받은 blob 형식으로 dataURL 을 만든다)
+  const r = await fetch(`${SB}/storage/v1/object/photos/${path}`, { method: 'POST', headers: { ...H, 'Content-Type': 'image/webp', 'x-upsert': 'true' }, body: buf });
   if (!r.ok) throw new Error(`올리기 ${r.status} ${(await r.text()).slice(0, 100)}`);
 };
 const del = async (paths) => {
@@ -66,8 +66,8 @@ for (const uid of uids) {
     try {
       const buf = await down(path); if (!buf) throw new Error('받기 실패');
       const m = await sharp(buf).metadata();
-      if (Math.max(m.width || 0, m.height || 0) <= 800 && buf.length <= 200 * 1024) continue;
-      const out = await sharp(buf).rotate().resize({ width: 800, height: 800, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 60 }).toBuffer();
+      if (m.format === 'webp') continue;   // 이미 줄인 것
+      const out = await sharp(buf).webp({ quality: 75 }).toBuffer();   // 법원 사진과 같게 — WebP 화질 75, 크기(긴 변)는 그대로(12-17 사용자 '법원 사진이랑 동일하게')
       if (out.length >= buf.length) continue;
       p.big++; T.big++; T.bigBytes += buf.length; T.afterBytes += out.length;
       if (DRY) continue;
@@ -77,10 +77,23 @@ for (const uid of uids) {
       T.shrunk++; shrunk.push(path);
     } catch (e) { fails.push(`${path} ${String(e.message || e).slice(0, 60)}`); }
   }
-  if (!DRY && drop.length) {
-    for (let i = 0; i < drop.length; i += 100) { const part = drop.slice(i, i + 100); if (await del(part)) { T.deleted += part.length; gone.push(...part); } else fails.push(`지우기 실패 ${part.length}개`); }
-  } else gone.push(...drop);
+  gone.push(...drop);   // 지우기는 넓게 다시 찾은 뒤에
 }
+// 넓게 다시 찾기 — '안 쓰는 것' id 가 주인 상관없이 모든 경매 문서 · 다른 컬렉션 어디에라도 있는지(있으면 지우지 않는다)
+const wide = { checked: 0, found: [] };
+if (gone.length) {
+  let all = '';
+  for (const c of await db.listCollections()) {
+    if (['auctionPhotos'].includes(c.id)) continue;
+    try { const q = await c.get(); all += q.docs.map((d) => JSON.stringify(d.data())).join('\n'); wide.checked += q.size; } catch { /* 건너뜀 */ }
+  }
+  const idOf = (p) => p.split('/').pop().replace(/^fs-/, '').replace(/\.(jpe?g|pdf)$/i, '');
+  const hit = gone.filter((p) => all.includes(idOf(p)));
+  wide.found = hit;
+}
+const keepWide = new Set(wide.found);
+const drops = gone.filter((p) => !keepWide.has(p));
+if (!DRY) for (let i = 0; i < drops.length; i += 100) { const part = drops.slice(i, i + 100); if (await del(part)) T.deleted += part.length; else fails.push(`지우기 실패 ${part.length}개`); }
 const mb = (b) => (b / 1e6).toFixed(1);
 const text = `${DRY ? '세어 보기 — ' : '끝 — '}fs 파일 ${T.fs}(사진 ${T.jpg} · PDF ${T.pdf}) · 쓰는 것 ${T.used} · 안 쓰는 것 ${T.unused}(${mb(T.unusedBytes)}MB)${DRY ? '' : ` 지움 ${T.deleted}`} · 줄일 사진 ${T.big}(${mb(T.bigBytes)}MB → ${mb(T.afterBytes)}MB)${DRY ? '' : ` 줄임 ${T.shrunk}`} · 지우기 건너뛴 주인 ${T.skippedUids} · 실패 ${fails.length}`;
-await log(text, { T, per, [DRY ? 'willDelete' : 'deleted']: gone, shrunk, fails });
+await log(`${text} · 넓게 찾기 문서 ${wide.checked} 중 안 쓰는 것이 나온 곳 ${wide.found.length}`, { T, per, wide, [DRY ? 'willDelete' : 'deleted']: drops, shrunk, fails });
