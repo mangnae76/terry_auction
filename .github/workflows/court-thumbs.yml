@@ -1,6 +1,6 @@
 # 매물 사진 전국 미리 넣기(2026-12-15 사용자 '새벽에 진행 물건 사진 미리 받아놔' · 12-16 '우리가 그냥 스토리지에 저장하기로 한 거잖아').
 # 전국 진행 · 예정 물건마다 대법원 상세를 한 번 받아 사진 전부(WebP) · 상세 보관본 · 대지 · 특수 글을 Supabase 스토리지(court-thumb)에 넣는다. 내용은 jobs/court-items/thumbs.mjs.
-#  · 한국 07 · 13 · 19시(중계 서버가 시작) + 남으면 3분 쉬고 다음 실행(다 받을 때까지). 네 줄로 겹쳐 받기. 한 번에 1시간 반까지 · 3분 쉬고 다음 실행이 잇는다(12-16). 이미 있는 물건은 건너뜀 · 1초 간격 · 대법원이 막으면 그 자리에서 멈춤(우회 안 함)
+#  · 한국 07 · 13 · 19시(중계 서버가 시작) + 남으면 3분 쉬고 다음 실행(다 받을 때까지). 네 줄로 겹쳐 받기. 한 번에 1시간까지 · 5분 쉬고 다음 실행이 잇는다(12-16 19:40). 이미 있는 물건은 건너뜀 · 1초 간격 · 대법원이 막으면 그 자리에서 멈춤(우회 안 함)
 #  · 아침 7시 실행만 끝난 물건 지우기(사건 단위) · 워커가 넣은 JPG → WebP
 name: 매물 카드 사진
 run-name: 매물 사진 전국 미리 넣기
@@ -50,7 +50,7 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           SWEEP_DRY: ${{ inputs.sweep_only }}
       # 다 받을 때까지 1시간 반 받고 3분 쉬기를 되풀이 — 남은 물건이 있고 막히지 않았으면 3분 뒤 다음 실행을 건다(다 받으면 하루 세 번만 새 물건을 채운다)
-      - if: ${{ false && steps.run.outputs.left != '' && steps.run.outputs.left != '0' && steps.run.outputs.blocked != '1' && inputs.sweep_only == '' }}   # 이어 걸기 잠시 끔(12-16 19시, 1시간 시험) — 하루 세 번(07 · 13 · 19시) 실행만
-        run: sleep 180 && gh workflow run court-thumbs.yml --ref main   # 3분 쉬고 다음 실행(대법원에 쉴 틈)
+      - if: ${{ steps.run.outputs.left != '' && steps.run.outputs.left != '0' && steps.run.outputs.blocked != '1' && inputs.sweep_only == '' }}   # 1시간 받고 5분 쉬고 다음 실행(12-16 19:40 사용자 '3~5분 쉬었다가 다시, 4줄로'). 막히면(blocked) 잇지 않는다
+        run: sleep 300 && gh workflow run court-thumbs.yml --ref main   # 5분 쉬고 다음 실행(대법원에 쉴 틈, 12-16)
         env:
           GH_TOKEN: ${{ github.token }}
