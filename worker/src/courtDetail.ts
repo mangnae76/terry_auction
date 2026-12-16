@@ -4,6 +4,7 @@
 type Env = { TRADE_CACHE?: KVNamespace; SUPABASE_URL?: string; SUPABASE_SECRET_KEY?: string };
 const HOME = 'https://www.courtauction.go.kr/pgj/index.on';
 const DETAIL = 'https://www.courtauction.go.kr/pgj/pgj15B/selectAuctnCsSrchRslt.on';
+const CASE = 'https://www.courtauction.go.kr/pgj/pgj15A/selectAuctnCsSrchRslt.on';   // 사건 상세 — 당사자(채권자 · 채무자 · 소유자, 이름은 대법원이 가림)
 const DAY = 24 * 60 * 60;
 let SESS: { cookie: string; at: number } | null = null;
 const C_HOST = 'https://court-card.cache';   // 캐시 API 열쇠 주소(밖으로 나가지 않음)
@@ -20,7 +21,7 @@ export const handleCourtDetail = async (request: Request, env: Env, cors: Record
   const mode = u.searchParams.get('pics') ?? '';
   const asUrl = mode === 'url';   // 매물목록 상세(2026-12-15) — 사진 전부를 따로 저장하고 상세에는 주소만(6MB → 수 KB, 사진은 브라우저가 한 장씩 받아 하루 기억)
   const all = mode === 'all' || asUrl;   // 사진 전부(보기만, 저장 안 함)
-  const key = `court-detail4:${cd}:${cs}:${seq}${asUrl ? ':url' : all ? ':all' : ''}`;   // 4 — 사진을 캐시 API 에(2026-12-15)   // 3 — 사진을 건물 전체 · 현관문 · 개황도로 바꿨다
+  const key = `court-detail5:${cd}:${cs}:${seq}${asUrl ? ':url' : all ? ':all' : ''}`;   // 5 — 당사자(parties) 더함(2026-12-16)   // 4 — 사진을 캐시 API 에(2026-12-15)   // 3 — 사진을 건물 전체 · 현관문 · 개황도로 바꿨다
   const hit = env.TRADE_CACHE ? await env.TRADE_CACHE.get(key) : null;
   if (hit && asUrl) {   // 보관함에 빠졌으면(첫 저장 실패) 이 지역 캐시 사진으로 채운다 — 대법원에 묻지 않음(2026-12-16)
     const fix = (async () => {
@@ -47,9 +48,10 @@ export const handleCourtDetail = async (request: Request, env: Env, cors: Record
   type DJ = { data?: { dma_result?: Record<string, unknown>; ipcheck?: boolean } } | null;
   let r: Response; let j: DJ = null;
   const reuse = SESS && Date.now() - SESS.at < 10 * 60 * 1000 ? SESS.cookie : '';
-  r = await ask(reuse || await fresh());
+  let used = reuse || await fresh();
+  r = await ask(used);
   if (r.ok) j = await r.json().catch(() => null) as DJ;
-  if (reuse && (!r.ok || !j?.data?.dma_result)) { r = await ask(await fresh()); j = r.ok ? await r.json().catch(() => null) as DJ : null; }
+  if (reuse && (!r.ok || !j?.data?.dma_result)) { used = await fresh(); r = await ask(used); j = r.ok ? await r.json().catch(() => null) as DJ : null; }
   /* 대법원이 막거나 고장이면 — 보관함에 넣어 둔 상세(사진 주소 포함)로 보여 준다(2026-12-16 사용자 '대법원이 막으면 사진을 못 보잖아') */
   const kept = async () => { if (!asUrl) return null; const sb = await sbGet(env, `${cd}/${cs}/${seq}/detail.json`); return sb ? json(await sb.text(), 200, { 'X-Cache': 'KEPT' }) : null; };
   if (!r.ok) return (await kept()) ?? json({ error: `대법원 응답 ${r.status}` }, 502);
@@ -57,7 +59,20 @@ export const handleCourtDetail = async (request: Request, env: Env, cors: Record
   if (!d) return (await kept()) ?? json({ error: '대법원 상세가 비었습니다' }, 502);
   if (j?.data?.ipcheck === false) return (await kept()) ?? json({ error: '대법원이 접근을 막았습니다(ipcheck)' }, 502);
   const arr = (v: unknown) => (Array.isArray(v) ? v : []);
+  /* 당사자(2026-12-16 사용자 '채무자 · 소유자 · 채권자 — 마이 값 없으면 법원 거') — 같은 세션으로 사건 상세 1번. 실패해도 상세는 그대로, 막히면(ipcheck) 더 묻지 않는다 */
+  const parties = await (async () => {
+    try {
+      const pr = await fetch(CASE, { method: 'POST', headers: { 'Content-Type': 'application/json;charset=UTF-8', Accept: 'application/json', submissionid: 'mf_wfm_mainFrame_sbm_selectCsDtlInf', 'sc-userid': 'NONUSER', Referer: `${HOME}?w2xPath=/pgj/ui/pgj100/PGJ159M00.xml`, ...(used ? { Cookie: used } : {}) }, body: JSON.stringify({ dma_srchCsDtlInf: { cortOfcCd: cd, csNo: cs } }) });
+      if (!pr.ok) return null;
+      const pj = await pr.json().catch(() => null) as { data?: { ipcheck?: boolean; dlt_rletCsIntrpsLst?: Array<{ auctnIntrpsDvsNm?: string; intrpsNm?: string }> } } | null;
+      if (!pj?.data || pj.data.ipcheck === false) return null;
+      const ls = arr(pj.data.dlt_rletCsIntrpsLst) as Array<{ auctnIntrpsDvsNm?: string; intrpsNm?: string }>;
+      const of = (f: (k: string) => boolean) => { const ns = [...new Set(ls.filter((x) => f(String(x.auctnIntrpsDvsNm || '')) && x.intrpsNm).map((x) => String(x.intrpsNm).trim()))]; return ns.length ? ns[0] + (ns.length > 1 ? ` 외 ${ns.length - 1}` : '') : ''; };
+      return { creditor: of((k) => k === '채권자'), debtor: of((k) => k === '채무자' || k === '채무자겸소유자'), owner: of((k) => k === '소유자' || k === '채무자겸소유자') };
+    } catch { return null; }
+  })();
   const out = {
+    ...(parties ? { parties } : {}),
     base: pick(d.csBaseInfo as Record<string, unknown>, ['csNm', 'clmAmt', 'csCmdcYmd', 'csRcptYmd', 'cortAuctnJdbnNm', 'jdbnTelno', 'cortOfcNm']),
     dstrt: arr(d.dstrtDemnInfo).map((x) => pick(x as Record<string, unknown>, ['dstrtDemnLstprdYmd'])),
     info: pick(d.dspslGdsDxdyInfo as Record<string, unknown>, ['ndstrcRghCtt', 'sprfcExstcDts', 'gdsSpcfcRmk', 'tprtyRnkHypthcStngDts', 'dspslGdsRmk', 'gdsSpcfcWrtYmd']),
