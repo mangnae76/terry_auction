@@ -927,6 +927,8 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
 .dc .dc-pg { flex: 0 0 64px; font-size: 12px; color: var(--blue); font-weight: 700; font-variant-numeric: tabular-nums; }
 .dc .dc-next { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }   /* 진행예정 칩 밑 — 다음 실행 때(2026-12-15 사용자) */
 .dc .dc-rep { word-break: keep-all; font-variant-numeric: tabular-nums; }
+.dc .dc-rep2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dc .pd-sec + .pd-sec { margin-top: 24px; }
 .dc .dc-rep .dc-no { color: #dc2626; font-weight: 400; }
 .dc .dc-use { margin: 0; padding: 0; list-style: none; font-size: 12px; line-height: 1.6; color: #dc2626; font-weight: 400; } .dc .dc-use li { word-break: keep-all; }   /* 쓰는화면 칸 — 한 줄에 화면 하나(2026-12-06 사용자, 빨간 글은 12-04) */
 .sale-src { margin: 10px 2px 0; font-size: 12px; line-height: 1.6; color: #dc2626; word-break: keep-all; }   /* 매각분석 화면마다 받는 자료(2026-12-04 사용자) */
@@ -5008,7 +5010,9 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .lsf-soon { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 600; }
 .lsf-tiles { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 6px; }
 .lsf-t { min-height: 44px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 13px; font-weight: 500; color: var(--text); text-align: center; cursor: pointer; box-sizing: border-box; }
-.lsf-t small { font-size: 12px; color: var(--faint); font-weight: 500; }
+.lsf-t small { font-size: 12px; line-height: 16px; min-height: 16px; color: var(--faint); font-weight: 500; }
+.lsf-seg button[data-t]::after { content: attr(data-t); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }   /* 고르면 굵어지는 폭 예약 */
+.lsf-body { scrollbar-gutter: stable; }
 .lsf-t:hover:not(.off):not(.fixed) { border-color: #9db9f5; }
 .lsf-t.on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); font-weight: 700; } .lsf-t.on small { color: var(--blue); }
 .lsf-t.off { border-style: dashed; color: var(--faint); background: transparent; cursor: default; } .lsf-t.fixed { cursor: default; }
@@ -6073,7 +6077,7 @@ img.eb-cv { aspect-ratio: auto; height: auto; max-height: 260px; object-fit: con
 .c-date .c-dday { font-style: normal; font-weight: 700; color: var(--blue); }   /* 매각기일 D-day — 물건상세 머리와 같은 꼴 */
 .card.past .c-date .c-dday { color: var(--past-text); font-weight: 600; }
 .card.past .c-date svg { color: var(--past-text); }
-.c-court { font-size: 13px; font-weight: 500; color: var(--text-2); flex: 0 0 auto; width: 92px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* 칸 폭 고정 — '인천지방법원'(아이콘 포함 91)이 다 들어가는 폭. 화면 폭 · 불러오는 동안 늘었다 줄었다 하지 않게(2026-11-07). 더 긴 이름은 줄인 이름 */
+.c-court { font-size: 13px; font-weight: 500; color: var(--text-2); flex: 0 0 auto; width: 98px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* 칸 폭 고정 — '서울중앙법원' · '부산동부법원'(아이콘 포함)이 다 들어가는 폭. 화면 폭 · 불러오는 동안 늘었다 줄었다 하지 않게(2026-11-07). 더 긴 이름은 줄인 이름 */
 .c-case, .c-court { display: inline-flex; align-items: center; gap: 5px; }
 .c-case svg, .c-court svg { width: 14px; height: 14px; color: var(--muted); flex: 0 0 auto; }
 .c-court .full, .c-court .short { overflow: hidden; text-overflow: ellipsis; }
@@ -7492,7 +7496,7 @@ span.cal-day.has { cursor: help; }
     if (S.court && it.court !== S.court) return false;
     if (S.bday && it.date !== S.bday) return false;   /* 날짜 칸 — 그 매각기일 물건만 */
     if (S.date && !calDayIds().has(it.id)) return false;   /* 달력에서 고른 날 — 그날 일정(매각기일 · 낙찰일 · 잔금기한 · 매도일)이 있는 물건 */
-    if (S.q) { const q = S.q.replace(/\s+/g, '').toLowerCase(); if (!`${it.caseNo}${it.addr}${it.bld}${it.unit}${it.court}`.replace(/\s+/g, '').toLowerCase().includes(q)) return false; }
+    if (S.q) { const q = S.q.replace(/\s+/g, '').toLowerCase(); if (!`${it.caseNo}${it.addr}${it.bld}${it.unit}${it.court}${courtDisp(it.court)}`.replace(/\s+/g, '').toLowerCase().includes(q)) return false; }
     return true;
   };
   /* 임장경로 들르는 순서 — 임장경로 화면이 계정 설정(fieldTripDraft.orderedStops)에 주소로 저장해 둔 순서를 읽기만 한다.
@@ -7548,9 +7552,9 @@ span.cal-day.has { cursor: help; }
   /* 카드 · 목록 주소 — 호수 앞 층은 뺀다('5층501호' → '501호', 2026-11-07). 호가 없는 층('1층')은 그대로 */
   const unitShort = (u) => String(u || '').replace(/(?:지하\s*)?\d+\s*층\s*(?=[A-Za-z]?\d+\s*호)/g, '');
   const addrHtml = (it) => `${hl(it.addr)}${it.bld ? ` <b>${hl(it.bld)}</b>` : ''}${it.unit ? ` <span class="unit">${hl(unitShort(it.unit))}</span>` : ''}`;
-  /* 앱 utils/auctionSummary.shortCourt — '인천지방법원'→'인천법원', '… 부천지원'→'부천법원' */
-  const shortCourt = (raw) => { const name = String(raw || '').trim(); const br = name.match(/([가-힣]+)\s*지원\s*$/); if (br) return `${br[1]}법원`; const m = name.match(/^(.*?)(?:지방|가정|행정|회생)?법원/); return m && m[1] ? `${m[1]}법원` : name; };
-  const courtPill = (raw) => shortCourt(raw).replace(/법원$/, '');   /* 필터 알약 — '인천' · '부천' · '서울중앙'(위 칸이 이미 '법원', 2026-12-14 사용자). 앱 courtPillName 과 같다 */
+  /* 화면 법원 이름 — '인천지방법원 부천지원'→'부천법원', '인천지방법원'→'인천법원'(2026-12-17 사용자 규칙). 보이는 글에만, 고르기 · 맞대기는 원래 이름(raw)으로 */
+  const courtDisp = (raw) => (CLOUD.T && CLOUD.T.courtDisp ? CLOUD.T.courtDisp(raw) : String(raw || '').trim());
+  const courtPill = (raw) => courtDisp(raw).replace(/법원$/, '');   /* 필터 알약 — '인천' · '부천' · '서울중앙'(위 칸이 이미 '법원', 2026-12-14 사용자) */
   /* 토지·건물 면적 — ㎡ 와 평을 같이 적는다 */
   const pyeong = (m2) => (m2 / 3.3058).toFixed(1);
   const m2txt = (m2) => (Number.isInteger(m2) ? String(m2) : m2.toFixed(1));
@@ -7716,8 +7720,8 @@ span.cal-day.has { cursor: help; }
     const type = PROPERTY_TYPES.find((t) => t.v === S.type) || PROPERTY_TYPES[0];
     $('tbType').innerHTML = `<button type="button" class="chip dd ${S.type ? 'on' : ''}" data-act="pop" data-id="type" aria-expanded="${S.pop === 'type'}" aria-label="종류 고르기">${type.icon}<span class="txt">${esc(type.label)}</span><i class="tri"></i></button>
       ${S.pop === 'type' ? `<div class="pop" role="menu" aria-label="종류">${TYPE_PICKS.map((t) => `<button type="button" class="opt ${S.type === t.v ? 'on' : ''}" data-act="set-type" data-v="${esc(t.v)}">${t.icon}${esc(t.label)}<span class="r">${live().filter((it) => !t.v || typeOf(it.type) === t.v).length}</span></button>`).join('')}</div>` : ''}`;
-    $('tbCourt').innerHTML = `<button type="button" class="chip dd ${S.court ? 'on' : ''}" data-act="pop" data-id="court" aria-expanded="${S.pop === 'court'}" aria-label="법원 고르기">${I.court}<span class="txt">${S.court ? esc(S.court.length <= 6 ? S.court : shortCourt(S.court)) : '법원'}</span><i class="tri"></i></button>
-      ${S.pop === 'court' ? `<div class="pop" role="menu" aria-label="법원" style="min-width:230px"><button type="button" class="opt ${!S.court ? 'on' : ''}" data-act="set-court" data-v="">${I.court}전체<span class="r">${live().length}</span></button>${courts().map((ct) => `<button type="button" class="opt ${S.court === ct ? 'on' : ''}" data-act="set-court" data-v="${esc(ct)}">${esc(shortCourt(ct))}<span class="r">${live().filter((it) => it.court === ct).length}</span></button>`).join('')}</div>` : ''}`;
+    $('tbCourt').innerHTML = `<button type="button" class="chip dd ${S.court ? 'on' : ''}" data-act="pop" data-id="court" aria-expanded="${S.pop === 'court'}" aria-label="법원 고르기">${I.court}<span class="txt">${S.court ? esc(courtDisp(S.court)) : '법원'}</span><i class="tri"></i></button>
+      ${S.pop === 'court' ? `<div class="pop" role="menu" aria-label="법원" style="min-width:230px"><button type="button" class="opt ${!S.court ? 'on' : ''}" data-act="set-court" data-v="">${I.court}전체<span class="r">${live().length}</span></button>${courts().map((ct) => `<button type="button" class="opt ${S.court === ct ? 'on' : ''}" data-act="set-court" data-v="${esc(ct)}">${esc(courtDisp(ct))}<span class="r">${live().filter((it) => it.court === ct).length}</span></button>`).join('')}</div>` : ''}`;
     $('tbSort').innerHTML = `<button type="button" class="sort-btn ${S.sort === 'route' ? 'on' : ''}" data-act="toggle-sort" aria-label="${S.sort === 'route' ? '정렬: 임장순. 누르면 날짜순으로 바뀝니다' : '정렬: 날짜순. 누르면 임장순으로 바뀝니다'}"${tip(S.sort === 'route' ? '임장순 (누르면 날짜순)' : '날짜순 (누르면 임장순)')}>${S.sort === 'route' ? I.sortRoute : I.sortDate}${S.sort === 'route' ? '임장순' : '날짜순'}${SWAP}</button>
       <button type="button" class="sort-btn layout ${S.layout === 'list' ? 'on' : ''}" data-act="toggle-layout" aria-pressed="${S.layout === 'list'}" aria-label="${S.layout === 'list' ? '보기: 목록. 누르면 카드로 바뀝니다' : '보기: 카드. 누르면 목록으로 바뀝니다'}"${tip(S.layout === 'list' ? '목록 (누르면 카드)' : '카드 (누르면 목록)')}>${S.layout === 'list' ? I.list : I.grid}${S.layout === 'list' ? '목록' : '카드'}${SWAP}</button>`;
     /* 달력이 열린 채 날짜를 고르거나 달을 넘길 때는 열림 애니메이션 없이 다시 그린다(no-anim) — 상자가 튀지 않게 */
@@ -7965,7 +7969,7 @@ span.cal-day.has { cursor: help; }
       ${past ? `<span class="ribbon" aria-hidden="true">${I.refresh}</span><span class="ribbon-hit" data-tip="입찰일이 지났습니다 · 갱신필요" data-tip-pos="left"></span>` : ''}
       <div class="c-top">
         ${S.pick ? `<input type="checkbox" class="ck pick-ck" data-act="pick-one" data-id="${it.id}" ${picked ? 'checked' : ''} aria-label="${esc(it.caseNo)} 고르기">` : ''}
-        <div class="c-meta"><span class="c-case num">${I.hash}${hl(it.caseNo)}</span><span class="c-court">${I.court}<span class="full">${orDash(hl(it.court))}</span><span class="short">${orDash(hl(shortCourt(it.court)))}</span></span><span class="c-date num">${I.cal}${it.date ? `<span class="c-dfull">${dotDate(it.date)}${dowText(it.date)}</span><span class="c-dshort">${dotDate(it.date).slice(2)}${dowText(it.date)}</span><em class="c-dday">${ddayText(it.date)}</em>` : DASH}</span></div>
+        <div class="c-meta"><span class="c-case num">${I.hash}${hl(it.caseNo)}</span><span class="c-court">${I.court}<span class="full">${orDash(hl(courtDisp(it.court)))}</span><span class="short">${orDash(hl(courtDisp(it.court)))}</span></span><span class="c-date num">${I.cal}${it.date ? `<span class="c-dfull">${dotDate(it.date)}${dowText(it.date)}</span><span class="c-dshort">${dotDate(it.date).slice(2)}${dowText(it.date)}</span><em class="c-dday">${ddayText(it.date)}</em>` : DASH}</span></div>
         <div class="c-acts">
           ${starsHtml(it)}
           <button type="button" class="ibtn" data-act="copy" data-id="${it.id}" aria-label="주소복사"${tip('주소복사')}>${I.copy}</button>
@@ -7989,7 +7993,7 @@ span.cal-day.has { cursor: help; }
       ${S.pick ? `<td><input type="checkbox" class="ck" data-act="pick-one" data-id="${it.id}" ${S.picked.has(it.id) ? 'checked' : ''} aria-label="${esc(it.caseNo)} 고르기"></td>` : ''}
       <td>${starsHtml(it)}</td>
       <td class="t-date num">${orDash(it.date)}</td>
-      <td class="t-case"><b class="num">${orDash(hl(it.caseNo))}</b><span>${orDash(hl(it.court))}</span></td>
+      <td class="t-case"><b class="num">${orDash(hl(it.caseNo))}</b><span>${orDash(hl(courtDisp(it.court)))}</span></td>
       <td class="t-addr" data-tip="${esc([it.addr, it.bld, it.unit].filter(Boolean).join(' '))}" data-tip-trunc><span class="type-mark">${esc(TYPE_NAME(it.type))}</span>${addrHtml(it)}</td>
       <td class="t-price r num"${tip(eok(it.apr))}>${won(it.apr) || DASH}</td>
       <td class="t-price r num"${tip(eok(it.min))}>${won(it.min) || DASH}<small>${esc(it.round)}${it.min && it.apr ? ` · ${pct(it.min, it.apr)}%` : ''}</small></td>
@@ -8116,7 +8120,7 @@ span.cal-day.has { cursor: help; }
       body.className = `l1f-body g-${f}`;
       body.innerHTML = f === 'stage' ? all.map((x) => opt('set-stage', x.key, esc(x.label), c[x.key] || 0, S.stage === x.key, `step st-${x.key}`)).join('')
         : f === 'type' ? TYPE_PICKS.map((t) => opt('set-type', t.v, esc(t.label), live().filter((it) => !t.v || typeOf(it.type) === t.v).length, (S.type || '') === t.v)).join('')
-          : opt('set-court', '', '전체', live().length, !S.court) + courts().map((ct) => opt('set-court', ct, esc(shortCourt(ct)), live().filter((it) => it.court === ct).length, S.court === ct)).join('');
+          : opt('set-court', '', '전체', live().length, !S.court) + courts().map((ct) => opt('set-court', ct, esc(courtDisp(ct)), live().filter((it) => it.court === ct).length, S.court === ct)).join('');
       foot.innerHTML = REG_BTN + `<button type="button" class="l1f-fb" data-act="l1-reset">초기화</button><button type="button" class="l1f-fb" data-act="l1-fclose">닫기</button>`;
     }
     { const bp = $('l1fBdayPop'); if (bp) bp.innerHTML = S.pop === 'bday' ? `<div class="pop cal-hm" role="dialog" aria-label="입찰일 달력">${bdayCalHtml()}</div>` : ''; }   /* 날짜 칸 — 따로 뜨는 작은 달력(2026-12-13 사용자 '팝업처럼') */
@@ -8849,7 +8853,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const q = String(R.tQ || '').trim(); if (q) xs = xs.filter((x) => `${x.c.no} ${x.c.addr} ${x.c.file}`.includes(q));
     if (R.tSort) { const K = RG_KEYS[R.tSort.k]; const txt = (v) => String(v || '').replace(/<[^>]+>/g, ''); xs.sort((a, b) => { const A = txt(a.c[K]); const B = txt(b.c[K]); if (!A !== !B) return A ? -1 : 1; return (R.tSort.desc ? -1 : 1) * A.localeCompare(B, 'ko', { numeric: true }); }); }
     if (!xs.length) return '<tr><td colspan="7" class="rgx-none">조건에 맞는 파일이 없습니다.</td></tr>';
-    return xs.map(({ r, c }) => `<tr class="${r.status}"><td class="c"><span class="badge s-${c.st}">${c.st}</span></td><td class="num"><b>${esc(c.no) || '—'}</b></td><td>${esc(c.court) || '—'}</td><td class="num">${c.date ? dotDate(c.date) : '—'}</td><td class="ad">${esc(c.addr) || '—'}</td><td class="mm">${c.memo || '<span class="dash">-</span>'}</td><td class="fn"><span class="rgx-file"${tip(r.src === 'drive' ? '구글드라이브에서 읽음' : r.src === 'court' ? '법원경매정보 원클릭으로 읽음' : '직접 올린 PDF')}><span class="rg-ic ${r.src === 'drive' ? 'drive' : ''}" aria-hidden="true">${r.src === 'drive' ? I.cloud : r.src === 'court' ? I.court : I.pdf}</span><span class="nm" title="${esc(r.file)}">${esc(r.file)}</span></span></td></tr>`).join('');
+    return xs.map(({ r, c }) => `<tr class="${r.status}"><td class="c"><span class="badge s-${c.st}">${c.st}</span></td><td class="num"><b>${esc(c.no) || '—'}</b></td><td>${esc(courtDisp(c.court)) || '—'}</td><td class="num">${c.date ? dotDate(c.date) : '—'}</td><td class="ad">${esc(c.addr) || '—'}</td><td class="mm">${c.memo || '<span class="dash">-</span>'}</td><td class="fn"><span class="rgx-file"${tip(r.src === 'drive' ? '구글드라이브에서 읽음' : r.src === 'court' ? '법원경매정보 원클릭으로 읽음' : '직접 올린 PDF')}><span class="rg-ic ${r.src === 'drive' ? 'drive' : ''}" aria-hidden="true">${r.src === 'drive' ? I.cloud : r.src === 'court' ? I.court : I.pdf}</span><span class="nm" title="${esc(r.file)}">${esc(r.file)}</span></span></td></tr>`).join('');
   }
   /* 원클릭 등록(2026-12-14) — 즐겨찾기 단추(북마클릿). 법원 물건상세 화면 글(유의사항 앞까지)을 이 주소 #oc= 로 넘긴다.
      우리 서버는 법원에 접속하지 않는다 — 고객 브라우저에 이미 떠 있는 글만 넘어온다 */
@@ -8955,7 +8959,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   };
   const CI_STS = [['', '전체'], ['진행', '진행'], ['예정', '예정'], ['낙찰', '낙찰'], ['유찰', '유찰'], ['진행외', '진행외']];
   const CI_NEAR = 1000;   /* 역 · 학교 근처 — 1km 안 */
-  const ciText = (x, q) => `${x.case}${x.court}${ciAddr(x)}${x.road}${LDT(ciAddr(x))}`.replace(/\s+/g, '').includes(q);
+  const ciText = (x, q) => `${x.case}${x.court}${courtDisp(x.court)}${ciAddr(x)}${x.road}${LDT(ciAddr(x))}`.replace(/\s+/g, '').includes(q);
   const ciFiltered = () => {
     const ci = R.ci; if (!ci || ci.st !== 'ok') return [];
     const base = ci.rows.filter((x) => (!R.ciCourt || x.court === R.ciCourt) && (!R.ciKind || ciKindOf(x.kind) === R.ciKind) && (!R.ciSt || x.st === R.ciSt));
@@ -9008,7 +9012,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       <div class="rgx-bar ci-bar">
         <span class="rgx-flt" role="group" aria-label="상태로 거르기">${CI_STS.map(([k, t]) => `<button type="button" class="${(R.ciSt || '') === k ? 'on' : ''}" data-act="ci-st" data-v="${k}">${t}</button>`).join('')}</span>
         <span class="rgx-flt" role="group" aria-label="종류로 거르기">${CI_KINDS.map(([k, t]) => `<button type="button" class="${(R.ciKind || '') === k ? 'on' : ''}" data-act="ci-kind" data-v="${k}">${t}</button>`).join('')}</span>
-        <select id="ciCourt" class="ci-sel" aria-label="법원"><option value="">법원 전체</option>${courts.map((c) => `<option value="${esc(c)}"${R.ciCourt === c ? ' selected' : ''}>${esc(shortCourt(c))}</option>`).join('')}</select>
+        <select id="ciCourt" class="ci-sel" aria-label="법원"><option value="">법원 전체</option>${courts.map((c) => `<option value="${esc(c)}"${R.ciCourt === c ? ' selected' : ''}>${esc(courtDisp(c))}</option>`).join('')}</select>
         <label class="rgx-q ${R.ciQ ? 'on' : ''}"><input id="ciQ" type="search" placeholder="단지 · 주소 · 물건번호 검색" aria-label="단지 · 주소 · 물건번호로 찾기" value="${esc(R.ciQ || '')}"></label>
       </div>
       <div class="ci-count" id="ciCount">${ciCount()}</div>
@@ -9241,7 +9245,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   /* 창 그리기 — 건수는 그 칸을 뺀 나머지 조건 안에서 센다 */
   /* 필터 판 건수 — 판은 바로 그리고 건수는 뒤에서 한 번에 센다(2026-12-16 사용자 '필터 박스 누를 때부터 무거워').
      예전엔 열 때마다 3만여 건을 칸 수만큼 되풀이해 돌아 0.1 ~ 0.6초 멈췄다. 이제 칸마다 한 번 돌며 모든 칸을 같이 세고, 조건 · 검색어 · 자료가 같으면 기억해 둔 값을 쓴다(셈은 예전과 같음) */
-  const LSF_PEND = [];
+  const LSF_PEND = []; const LSF_LAST = {};   /* LSF_LAST — 칸마다 마지막으로 센 건수 */
   const lsfT = (k) => { const o = {}; return (x, v) => LSF_TEST[k](x, o[v] || (o[v] = { ...LSF0(), [k]: v })); };   /* 칸 하나 = 조건 객체 하나(물건마다 새로 만들지 않는다) */
   const LSF_CC = { rows: null, len: -1, q: null, all: null, key: '', pools: {}, n: {} };
   const lsfBase = () => { const rows = (R.ci && R.ci.rows) || []; const q = LS.q.replace(/\s+/g, '');
@@ -9257,7 +9261,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const C = LSF_CC; const key = C.key; const all = C.all || [];
     const by = new Map(); jobs.forEach((j) => { j.n = 0; j.m = {}; if (!by.has(j.sec)) by.set(j.sec, []); by.get(j.sec).push(j); }); const secs = [...by.entries()];
     let i = 0;
-    const paint = () => document.querySelectorAll('#lsfPop [data-lsfc]').forEach((el) => { const v = C.n[el.dataset.lsfc]; if (v == null) return; el.textContent = `${v.toLocaleString('ko-KR')}${el.dataset.suf || ''}`; el.removeAttribute('data-lsfc'); });
+    const paint = () => document.querySelectorAll('#lsfPop [data-lsfc]').forEach((el) => { const v = C.n[el.dataset.lsfc]; if (v == null) return; LSF_LAST[el.dataset.lsfc] = v; el.textContent = `${v.toLocaleString('ko-KR')}${el.dataset.suf || ''}`; el.removeAttribute('data-lsfc'); });
     const step = () => {
       if (gen !== lsfRunGen || C.key !== key || C.all !== all) return;
       const t0 = performance.now();
@@ -9276,7 +9280,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const poolOf = (sec) => (C.pools[sec] || (C.pools[sec] = all.filter((x) => lsPass(x, sec))));
     const cnt = (sec, fn, key) => { const k = `${sec}|${key}`; if (k in C.n) return C.n[k]; if (!LSF_PEND.some((j) => j.k === k)) LSF_PEND.push({ sec, k, fn }); return { pend: k }; };
     const nf = (n) => n.toLocaleString('ko-KR');
-    const NB = (n, suf) => (n && n.pend ? `<small class="num" data-lsfc="${esc(n.pend)}" data-suf="${suf}"></small>` : `<small class="num">${nf(n)}${suf}</small>`);   /* 아직 세는 중이면 빈 칸 — 다 세면 채운다 */
+    const NB = (n, suf) => (n && n.pend ? `<small class="num" data-lsfc="${esc(n.pend)}" data-suf="${suf}">${n.pend in LSF_LAST ? `${nf(LSF_LAST[n.pend])}${suf}` : '&nbsp;'}</small>` : `<small class="num">${nf(n)}${suf}</small>`);   /* 아직 세는 중이면 앞 건수 그대로(처음엔 한 글자 자리) — 비었다 차며 칸이 덜컹거렸다(2026-12-17 사용자) */
     const T = (sec, v, t, on, n) => `<button type="button" class="lsf-t${on ? ' on' : ''}" data-act="lsf" data-k="${sec}" data-v="${esc(v)}">${esc(t)}${n == null ? '' : NB(n, '')}</button>`;
     const OFF = (t) => `<span class="lsf-t off">${esc(t)}</span>`;
     const soon = '<span class="lsf-soon">준비중</span>';
@@ -9315,7 +9319,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     } else if (name === '특수물건') {
       body = sec(`대항력 ${soon}`, '주거용 · 여러 개', '있으면 낙찰받아도 세입자 보증금을 떠안을 수 있음', tiles(5, ['전체', '대항력없음', '대항력포기', '대항력있음', '확인필요'].map(OFF).join('')))
         + sec('조정대상지역', '', '집이 있으면 취득세 8~12% · 대출 줄어듦', tiles(3, T('adj', '', '전체', !f.adj, null) + T('adj', '1', '조정대상지역 빼기', f.adj, null)) + '<p class="d">서울 전체 · 과천 · 광명 · 하남 · 의왕 · 구리 · 성남 수정 · 중원 · 분당 · 수원 장안 · 팔달 · 영통 · 안양 동안 · 용인 수지 · 기흥 · 화성 동탄 — 오피스텔 · 상가 · 토지는 그대로</p>')
-        + sec('특수조건', '여러 개 · 물건비고 글 기준', '', `<div class="lsf-seg">${[['any', '하나라도 있는 것'], ['all', '모두 있는 것'], ['not', '빼고 보기']].map(([v, t]) => `<button type="button" class="${f.spMode === v ? 'on' : ''}" data-act="lsf" data-k="spMode" data-v="${v}">${t}</button>`).join('')}</div>`)
+        + sec('특수조건', '여러 개 · 물건비고 글 기준', '', `<div class="lsf-seg">${[['any', '하나라도 있는 것'], ['all', '모두 있는 것'], ['not', '빼고 보기']].map(([v, t]) => `<button type="button" class="${f.spMode === v ? 'on' : ''}" data-act="lsf" data-k="spMode" data-v="${v}" data-t="${t}">${t}</button>`).join('')}</div>`)
         + LSF_SP.map(([, title, desc, list]) => sec(title, '', desc, tiles(4, list.map(([k, t, rx]) => T('sp', k, t, f.sp.includes(k), cnt('sp', (x) => rx.test(String(x.remark || '')), k))).join('')))).join('')
         + sec(`세입자배당 ${soon}`, '', '보증금을 누가 떠안는지 · 누가 먼저 사 가는지', tiles(4, ['떠안을 수 있는 임차인', '미상 임차인', '선순위 미상 임차인', 'HUG 보증금 포기', '서울보증 보증금 포기', '그 밖 보증금 포기', '전세사기 우선매수권', '임금채권 우선배당'].map(OFF).join('')));
     } else if (name === '토지조건') {
@@ -9344,11 +9348,12 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
         + sec('탑층', '', '4/4층처럼 그 건물 맨 위층 · 층수 모르는 물건은 그대로', one('top', 'top', [['', '전체'], ['notop', '탑층빼기'], ['noev', '엘베없는탑층빼기']], 3, null));   /* 건축물대장 표제부 층수로 켬(2026-12-16 사용자 '그냥 오픈해') */   /* 꼭대기층 → 탑층, '꼭대기층만' 뺌(2026-12-16 사용자) */
     }
     const wide = false;   /* 물건종류도 한 칸이라 기본 폭(2026-12-16 오른쪽 칸 뺌) */
-    return `<div class="lsf-pop${wide ? ' wide' : ''}" id="lsfPop" role="dialog" aria-label="${esc(name)} 필터"><div class="lsf-body">${body}</div>
+    return `<div class="lsf-pop${wide ? ' wide' : ''}" id="lsfPop" data-n="${esc(name)}" role="dialog" aria-label="${esc(name)} 필터"><div class="lsf-body">${body}</div>
       <div class="lsf-foot"><span>고르면 <b>바로 ${S.lsMode === 'list' ? '목록' : '지도'}에 반영</b></span><button type="button" class="lsf-go" data-act="lsf-close">${S.lsMode === 'list' ? '목록에서 보기' : '지도에서 보기'}</button></div></div>`;
   }
   function lsBandPaint(lazy) {   /* lazy — 건수 줄은 앞 글 그대로 두고, 지도를 그린 뒤 고친다 */
     const el = $('lsBand'); if (!el) return; const prev = lazy && $('lsfCnt') ? $('lsfCnt').innerHTML : null;
+    const oldPop = $('lsfPop'); const oldTop = oldPop && oldPop.dataset.n === LS.fo ? oldPop.querySelector('.lsf-body').scrollTop : 0;   /* 단추를 눌러 다시 그려도 보던 자리 그대로 */
     const total = LSF_NAMES.reduce((a, n) => a + lsfN(n), 0);
     el.innerHTML = `<div class="lsf-chips">${LSF_NAMES.map((n) => { const c = lsfN(n); return `<button type="button" class="lsf-c${c ? ' on' : ''}${LS.fo === n ? ' open' : ''}" data-act="lsf-open" data-v="${n}" aria-expanded="${LS.fo === n}"${c ? ` aria-label="${n} — 고른 조건 있음"` : ''}><i class="dot" aria-hidden="true"></i>${n}</button>`; }).join('')}
         <span class="lsf-unit" role="group" aria-label="면적 단위">${(() => { const py = lsPy(); return `<button type="button" class="${py ? 'on' : ''}" data-act="ls-au" data-v="py" aria-pressed="${py}">평</button><button type="button" class="${py ? '' : 'on'}" data-act="ls-au" data-v="m2" aria-pressed="${!py}">㎡</button>`; })()}</span>
@@ -9357,6 +9362,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     if (prev != null) $('lsfCnt').innerHTML = prev; else lsBandCount();
     const pop = $('lsfPop'); const chip = el.querySelector(`.lsf-c[data-v="${CSS.escape(LS.fo)}"]`);
     if (pop && chip) pop.style.left = `${Math.max(8, Math.min(chip.offsetLeft, el.clientWidth - pop.offsetWidth - 8))}px`;
+    if (pop && oldTop) pop.querySelector('.lsf-body').scrollTop = oldTop;
     lsfCountRun();   /* 판 건수는 그린 다음 뒤에서 */
   }
   function lsBandCount() {
@@ -9661,7 +9667,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const sS = sApt && sT.summarySeedOf ? { ...sT.summarySeedOf(sA), ...Object.fromEntries(Object.entries(sA.basicSummary || {}).filter(([, q]) => q)) } : {};
     const sMgr = sApt ? ((sA.aptComplexInfo && sA.aptComplexInfo.managementPhone) || '') : ''; const sArr = (sApt && sA.arrearsInfo) || {};
     const sum = itCard('doc', '정보요약', itRows([
-      ['관할법원', `${esc(x.court)} ${esc(x.dept || '')}${b.jdbnTelno ? ` <span class="it-na">${esc(String(b.jdbnTelno).replace(/\(.*$/, ''))}</span>` : ''}`],
+      ['관할법원', `${esc(courtDisp(x.court))} ${esc(x.dept || '')}${b.jdbnTelno ? ` <span class="it-na">${esc(String(b.jdbnTelno).replace(/\(.*$/, ''))}</span>` : ''}`],
       ['사용승인', v(t.approvalDate)], sApt ? ['면적<small class="it-th-sub">공급(전용)</small>', (() => { const q = aptAreaOf(sIt, sA); return q && q !== '-' ? esc(q) : ''; })()] : ['전용면적(㎡/평)', area ? m2py(area) : ''],
       ...(sApt ? [['용적률', (() => { const n = sS['sum.far'] || ((sA.aptComplexInfo && sA.aptComplexInfo.floorRatio) || '').replace(/[^\d.]/g, ''); return n ? `${esc(n)}%` : ''; })()]] : []), ['대지면적(㎡/평)', share ? m2py(Math.round(share * 10000) / 10000) : ''],
       ['동/호', (() => { const u = lsUnit(x.unit); const dm = /([A-Za-z0-9가-힣]+)동/.exec(u); const hm = /(?:\d+층)?\s*([0-9A-Za-z]+)호/.exec(u); return `${dm ? `${esc(dm[1])}동 / ` : ''}${hm ? `${esc(hm[1])}호` : esc(u)}`; })()],
@@ -9873,7 +9879,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
             return `<span class="lsc-vw num${sn ? ' me' : ''}${st2 ? '' : ' none'}" data-act="vw-tip" data-tip-pos="right" data-tip="${[st2 ? `누적 ${st2.tot.toLocaleString('ko-KR')} · 오늘 +${st2.today.toLocaleString('ko-KR')} · 2주 평균 ${st2.avg14}/일` : '', me].filter(Boolean).join(' · ')}">${LS_SVG.eye}${st2 ? `<span class="n">${st2.tot.toLocaleString('ko-KR')}</span>${st2.today ? `<span class="up">+${st2.today.toLocaleString('ko-KR')}</span>` : ''}` : ''}</span>`; })()}
           <span class="lsc-dt num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : '미정'}${dTxt ? ` <b>${dTxt}</b>` : ''}</span></div>
         <div class="lsc-bd">
-          <div class="lsc-r1 num"><span class="lsc-ac">경매</span><b>${esc(cn)}</b><span class="lsc-ct">${esc(x.court || '')}</span><span class="sp"></span>${it ? `<button type="button" class="lsc-fdr" data-act="fd-put-open" data-id="${esc(it.id)}" data-tip="${fdOf(it) ? `폴더 ${esc(fdName(fdOf(it)))}` : '폴더에 넣기'}" aria-label="폴더에 넣기">${FD_SVG}</button><button type="button" class="lsc-hrt on" data-act="l1-unfav" data-id="${esc(it.id)}" aria-label="관심물건에서 빼기">${LS_SVG.heart}</button>` : has ? `${(() => { const h = existingOf(cn); return h ? `<button type="button" class="lsc-fdr" data-act="fd-put-open" data-id="${esc(h.id)}" data-tip="${fdOf(h) ? `폴더 ${esc(fdName(fdOf(h)))}` : '폴더에 넣기'}" aria-label="폴더에 넣기">${FD_SVG}</button>` : ''; })()}<button type="button" class="lsc-hrt on" data-act="ci-unfav" data-v="${esc(cn)}" aria-label="관심물건에서 빼기">${LS_SVG.heart}</button>` : `<button type="button" class="lsc-hrt" data-act="ci-add" data-v="${esc(x.id)}" aria-label="관심물건 담기"${busy ? ' aria-busy="true"' : ''}>${LS_SVG.heart}</button>`}</div>
+          <div class="lsc-r1 num"><span class="lsc-ac">경매</span><b>${esc(cn)}</b><span class="lsc-ct">${esc(courtDisp(x.court))}</span><span class="sp"></span>${it ? `<button type="button" class="lsc-fdr" data-act="fd-put-open" data-id="${esc(it.id)}" data-tip="${fdOf(it) ? `폴더 ${esc(fdName(fdOf(it)))}` : '폴더에 넣기'}" aria-label="폴더에 넣기">${FD_SVG}</button><button type="button" class="lsc-hrt on" data-act="l1-unfav" data-id="${esc(it.id)}" aria-label="관심물건에서 빼기">${LS_SVG.heart}</button>` : has ? `${(() => { const h = existingOf(cn); return h ? `<button type="button" class="lsc-fdr" data-act="fd-put-open" data-id="${esc(h.id)}" data-tip="${fdOf(h) ? `폴더 ${esc(fdName(fdOf(h)))}` : '폴더에 넣기'}" aria-label="폴더에 넣기">${FD_SVG}</button>` : ''; })()}<button type="button" class="lsc-hrt on" data-act="ci-unfav" data-v="${esc(cn)}" aria-label="관심물건에서 빼기">${LS_SVG.heart}</button>` : `<button type="button" class="lsc-hrt" data-act="ci-add" data-v="${esc(x.id)}" aria-label="관심물건 담기"${busy ? ' aria-busy="true"' : ''}>${LS_SVG.heart}</button>`}</div>
           <div class="lsc-r2"><span class="lsc-kc">${esc(kc)}</span><span class="lsc-ad" data-tip="${esc(addrTip)}" data-tip-trunc>${addr}</span></div>
           <div class="lsc-pp num"><span class="lb">감정가</span><span></span><b class="am">${won(x.appr) || '-'}</b><span class="lb">최저가</span><span class="fl">${esc(st)}</span><span class="am">${pc && pc < 100 ? `<span class="pc">(${pc}%)</span>` : ''}<b class="mn">${won(x.min) || '-'}</b></span></div>
           <div class="lsc-bi num">${cell('전용', lsArea(TAPdf_area(x)))}${cell('대지', f.land ? lsArea(f.land) : x.land > 0 ? lsArea(x.land) : '')}${cell('연식', yr)}${cell('층수', flTxt)}${cell('엘베', elv)}${cell('주차', park)}</div>
@@ -10011,7 +10017,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const rowHtmlR = (r) => `<li class="rg-item ${r.status}">
         <span class="rg-ic ${r.src === 'drive' ? 'drive' : ''}" aria-hidden="true"${tip(r.src === 'drive' ? '구글드라이브에서 읽음' : r.src === 'court' ? '법원경매정보 원클릭으로 읽음' : '직접 올린 PDF')}>${r.src === 'drive' ? I.cloud : r.src === 'court' ? I.court : I.pdf}</span>
         <div class="rg-text"><strong>${esc(r.file)}</strong>${r.status === 'ready' ? `<p>${esc(LDT(addrText(r.p)) || '주소 미확인')}</p>${r.note || ''}${AI_TEXT(r.ai)}` : `<p class="err">${esc(r.err)}</p>`}</div>
-        <span class="rg-meta num">${r.status === 'ready' ? `${esc(r.p.caseNo)}<i>·</i>${esc(r.p.court)}<i>·</i>매각기일 ${dotDate(r.p.date)}` : '—'}</span>
+        <span class="rg-meta num">${r.status === 'ready' ? `${esc(r.p.caseNo)}<i>·</i>${esc(courtDisp(r.p.court))}<i>·</i>매각기일 ${dotDate(r.p.date)}` : '—'}</span>
         <span class="badge s-${r.rowStatus}">${r.rowStatus}</span>
       </li>`;
     /* 결과 상자 — 읽어 온 목록. 이름은 하나다 */
@@ -10647,7 +10653,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       <div class="ih-top">
         <button type="button" class="ih-back" data-act="go-list" aria-label="뒤로"${tip('관심물건으로')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg></button>
         <h1 class="ih-title"><span class="ih-tag" data-act="ih-tagback">경매</span><span class="num">${esc(it.caseNo)}</span></h1>
-        <span class="ih-court">${esc(it.court || DASH)} · <span class="ih-dlab">매각기일 </span><span class="num">${it.date ? `<span class="ih-yr">${dotDate(it.date).slice(0, 2)}</span>${dotDate(it.date).slice(2)}${dowText(it.date)}` : DASH}</span> <em>${it.date ? ddayText(it.date) : ''}</em></span>
+        <span class="ih-court">${esc(courtDisp(it.court) || DASH)} · <span class="ih-dlab">매각기일 </span><span class="num">${it.date ? `<span class="ih-yr">${dotDate(it.date).slice(0, 2)}</span>${dotDate(it.date).slice(2)}${dowText(it.date)}` : DASH}</span> <em>${it.date ? ddayText(it.date) : ''}</em></span>
         <span class="ih-right">
           <button type="button" class="ih-stage ${hot ? 'hot' : ''} ${done ? 'done' : ''} ${off ? 'off' : ''}" data-act="stage-menu" data-id="${it.id}" aria-haspopup="menu"${tip('단계 바꾸기')}>${esc(stage)}<i class="caret">▾</i></button>${stgBandHtml(it, S.route === 'item' && S.itemTab === 'bid' ? 'bid' : 'card', pick)}
           <button type="button" class="ih-photo" data-act="son-photo" aria-label="본건사진 · 기타사진"${tip('본건사진 · 기타사진')}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="1.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m21.5 16-5-5-9 9"/></svg><em class="x">×</em><b>${window.__sonPhotoN || 0}</b></button>
@@ -10688,7 +10694,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       const arr = a.arrearsInfo || {};
       /* 정보요약은 보기만 — 값은 PDF · 건축물대장에서 온 물건 자료(DB)라 고칠 까닭이 없어 편집을 뺐다(2026-11-02) */
       const summaryRows = [
-        ['관할법원', `${esc(sv('sum.court') || '-')}${sv('sum.courtDept') ? `<span class="it-dept">${esc(sv('sum.courtDept'))}</span>` : ''}${sv('sum.courtPhone') ? ` <a class="it-tel" href="tel:${esc(sv('sum.courtPhone').replace(/[^0-9+]/g, ''))}">${TEL_ICO}${esc(sv('sum.courtPhone'))}</a>` : ''}`],
+        ['관할법원', `${esc(courtDisp(sv('sum.court')) || '-')}${sv('sum.courtDept') ? `<span class="it-dept">${esc(sv('sum.courtDept'))}</span>` : ''}${sv('sum.courtPhone') ? ` <a class="it-tel" href="tel:${esc(sv('sum.courtPhone').replace(/[^0-9+]/g, ''))}">${TEL_ICO}${esc(sv('sum.courtPhone'))}</a>` : ''}`],
         ['사용승인', hi(`${esc(sv('sum.approval') || '-')}${age ? ` / ${age}` : ''}`)],
         /* 아파트는 '면적 공급(전용)' 한 줄 — '83.18㎡ (59.98)', 단위는 고정카드 단추(2026-11-11). 빌라는 전용면적 그대로 */
         ...(isApt ? [['면적<small class="it-th-sub">공급(전용)</small>', hi(esc(aptAreaOf(it, a)))]] : [['전용면적(㎡/평)', hi(T.summaryAreaText(sv('sum.exclusiveArea')))]]),
@@ -12884,22 +12890,24 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     '다음 기일 물건': '표  mai_docs\n조회수 · 기일 이력  saleData/dayList/hits/\n기일목록  saleData/dayList/days/(사건번호 · 탱크 번호 · 상태 · 조회수)\n달력 숫자  saleData/dayList/cal/',
     '빠진 것 다시 받기': '표  mai_docs\n조회수 · 응찰자 수  saleData/dayList/hits/\n매각사례 응찰 칸  auction_sales',
     '그날 기일 결과': '표  mai_docs\n응찰자 수 · 2등가 · 낙찰자  saleData/dayList/hits/',
-    '법원 진행 물건 · 매각결과(법원경매정보)': '표  cache_docs\n묶음  courtItems(법원마다 진행 · 예정) · courtResults(법원 × 달 매각결과)',
-    '실거래(국토부)': '표  cache_docs\n묶음  cacheTradeMonth(시군구 × 종류 × 달)',
-    '건축물대장 동 묶음(세대수 · 가구수 · 엘베 · 주차 · 연식)': '표  cache_docs\n묶음  bldDong(법정동마다)',
-    '아파트 단지 정보(국토부 K-apt)': '표  cache_docs\n묶음  kaptSgg(시군구마다)',
+    '법원 물건 · 매각결과': '표  cache_docs\n묶음  courtItems(법원마다 진행 · 예정) · courtResults(법원 × 달 매각결과)',
+    '실거래': '표  cache_docs\n묶음  cacheTradeMonth(시군구 × 종류 × 달)',
+    '건축물대장': '표  cache_docs\n묶음  bldDong(법정동마다)',
+    '아파트 단지 정보': '표  cache_docs\n묶음  kaptSgg(시군구마다)',
+    '법원 사진 · 상세': '스토리지  court-thumb\n묶음  법원 · 사건 · 물건마다 사진(WebP) · 상세 · 대지 · 특수 글\n지움  끝난 물건은 아침 7시에',
+    '물건 상세 · 당사자': '스토리지  court-thumb\n묶음  법원 · 사건 · 물건마다 detail.json',
     '경사도': '표  cache_docs\n묶음  slopeZ14(z14 타일마다)',
-    '상권 · 상가 모인 곳(소상공인)': '표  cache_docs\n묶음  tradeClusters(시도마다)',
-    '지번 위치(위치정보요약DB)': '보관함  Supabase Storage geo-road(공개 읽기)\n묶음  법정동마다 {법정동}.json.gz · 이름표 _idx.json.gz',
-    '공시가격 호실 목록(브이월드)': '표  cache_docs\n묶음  aptComplexes(호실 목록) · cacheAptPrice(공시가격)',
-    '공급면적 호실별 전유공용(건축HUB)': '표  cache_docs\n묶음  aptComplexes(단지 전체) · cacheBldFacts(호실 하나)',
-    '동 경계 · 필지 경계(브이월드)': '표  cache_docs\n묶음  vwDongShape(동 경계)',
-    '법정구역 동 목록(브이월드)': '표  cache_docs\n묶음  vwSggDongs(시군구마다)',
-    '입지 주변 시설 검색(카카오)': '표  cache_docs\n묶음  cacheNearby(주소마다)',
-    '용도지역 · 상업지 거리(브이월드)': '표  cache_docs\n묶음  cacheNearby(주변 시설과 한 문서)',
-    '단지형 빌라 동 자리(브이월드 도로명 건물)': '표  cache_docs\n묶음  vwBldDongSpots',
-    '개별공시지가(브이월드)': '표  cache_docs\n묶음  landPrice(필지마다)',
-    '부동산중개업 등록정보(브이월드)': '표  cache_docs\n묶음  brokerOffices(시군구마다)',
+    '상권': '표  cache_docs\n묶음  tradeClusters(시도마다)',
+    '지번 위치': '스토리지  geo-road(공개 읽기)\n묶음  법정동마다 {법정동}.json.gz · 이름표 _idx.json.gz',
+    '공시가격 호실 목록': '표  cache_docs\n묶음  aptComplexes(호실 목록) · cacheAptPrice(공시가격)',
+    '공급면적': '표  cache_docs\n묶음  aptComplexes(단지 전체) · cacheBldFacts(호실 하나)',
+    '동 경계 · 필지 경계': '표  cache_docs\n묶음  vwDongShape(동 경계)',
+    '동 목록': '표  cache_docs\n묶음  vwSggDongs(시군구마다)',
+    '주변 시설': '표  cache_docs\n묶음  cacheNearby(주소마다)',
+    '용도지역 · 상업지 거리': '표  cache_docs\n묶음  cacheNearby(주변 시설과 한 문서)',
+    '단지형 빌라 동 자리': '표  cache_docs\n묶음  vwBldDongSpots',
+    '개별공시지가': '표  cache_docs\n묶음  landPrice(필지마다)',
+    '부동산중개업': '표  cache_docs\n묶음  brokerOffices(시군구마다)',
   };
   const dcStore = (j) => { const t = /Supabase/.test(j.store || '') && DC_SB[j.job]; return t ? `<b class="dc-job" tabindex="0" data-tip="${esc(t)}">${j.store}</b>` : `<b class="dc-job">${j.store || '-'}</b>`; };
   /* 진행률 막대 — 공공데이터 · 마이 두 표 공통(2026-12-06 사용자 '마이에도 공공데이터처럼') */
@@ -12971,9 +12979,9 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const DS = (() => { try { return JSON.parse(localStorage.getItem(DS_KEY) || '{}') || {}; } catch (e) { return {}; } })();
   const DS_COLS = ['받는시간', '일', '쓰는화면', '저장', '현황', '보고', '겹침'];   /* 쓰는화면 — 일 오른쪽 칸(2026-12-06 사용자) */
   if (!DS._c7) { Object.keys(DS).forEach((t) => { if (DS[t] && DS[t].k >= 2) DS[t].k += 1; }); DS._c7 = 1; try { localStorage.setItem(DS_KEY, JSON.stringify(DS)); } catch (e) { /* 이 창에서만 */ } }   /* 칸이 하나 늘어 남겨 둔 정렬 칸 번호를 한 칸 밀기 */
-  function dcHeadHtml(t) {
+  function dcHeadHtml(t, cols = DS_COLS) {
     const o = DS[t] || {};
-    return `<thead><tr>${DS_COLS.map((n, i) => `<th scope="col" data-act="dc-sort" data-t="${t}" data-v="${i}"${o.k === i ? ` aria-sort="${o.desc ? 'descending' : 'ascending'}"` : ''}>${n}<i class="sdir${o.k === i ? ' on' : ''}" aria-hidden="true">${o.k === i && !o.desc ? '▲' : '▼'}</i></th>`).join('')}</tr></thead>`;
+    return `<thead><tr>${cols.map((n, i) => `<th scope="col" data-act="dc-sort" data-t="${t}" data-v="${i}"${o.k === i ? ` aria-sort="${o.desc ? 'descending' : 'ascending'}"` : ''}>${n}<i class="sdir${o.k === i ? ' on' : ''}" aria-hidden="true">${o.k === i && !o.desc ? '▲' : '▼'}</i></th>`).join('')}</tr></thead>`;
   }
   function dcSortRows(t, rows) {
     const o = DS[t]; if (!o || o.k == null) return rows.join('');
@@ -12986,8 +12994,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   /* 중복유지 칩(2026-12-05 사용자) — 겹쳐 쌓는 게 나은 줄. 올리면 왜 그런지(이름표 + 내용 줄) */
   /* 겹침 칩 셋(2026-12-05 사용자) — DB겹침: DB 에 같은 값이 두 곳 · 출처겹침: DB 엔 한쪽만, 같은 값을 다른 출처에서 또 받음 · 겹칠예정: 아직 안 넣은 자료와 */
   const DC_DK = { db: ['DB겹침', 'DB에 같은 값이 두 곳에 쌓임'], src: ['출처겹침', 'DB엔 한쪽만 · 같은 값을 다른 출처에서 또 받음'], plan: ['겹칠예정', '지금은 안 겹침 · 상대 자료를 넣으면 겹침'] };
-  const dcDupChips = (j) => String(j.dk || 'db').split(' ').map((k) => DC_DK[k] ? `<span class="dc-dup ${k}" tabindex="0" data-tip="${esc(DC_DK[k][1])}">${DC_DK[k][0]}</span>` : '').join('');
-  const dcDupCell = (j) => (j.dup ? `${dcDupChips(j)}${j.keep ? `<span class="dc-keep" tabindex="0" data-tip="${esc(j.keep)}" data-tip-pos="right">중복유지</span>` : ''}<small class="dc-scope">${esc(j.dup)}</small>` : '-');
+  const dcDupChips = (j) => String(j.dk || 'db').split(' ').map((k) => DC_DK[k] ? `<span class="dc-dup ${k}" tabindex="0" data-tip="${esc(`${j.dup || ''}\n${DC_DK[k][1]}`.trim())}" data-tip-pos="right">${DC_DK[k][0]}</span>` : '').join('');
+  const dcDupCell = (j) => (j.dup ? `${dcDupChips(j)}${j.keep ? `<span class="dc-keep" tabindex="0" data-tip="${esc(j.keep)}" data-tip-pos="right">중복유지</span>` : ''}` : '-');   /* 까닭은 말풍선에만 — 칸엔 칩만(2026-12-17 사용자 '깔끔하게') */
   /* 명세 — 받는 칸 · 범위를 창으로(실거래부터, 2026-12-04 사용자) */
   /* 쓰는 화면 — 이 자료를 어느 화면이 쓰는지 빨간 글로(2026-12-04 사용자) */
   const dcUse = (j) => (j.use ? `<ul class="dc-use">${j.use.split('|').map((u) => `<li>${esc(u)}</li>`).join('')}</ul>` : '-');   /* 쓰는화면 칸 — 문장 말고 한 줄에 하나(2026-12-06 사용자) */
@@ -13241,37 +13249,37 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
      현황은 GitHub Actions 공개 API(로그인 없이 시간당 60번 — 5분 동안 이 창에 남겨 둔다) + Supabase 실행 기록(jobLog, 로그인 읽기). 비밀 키는 쓰지 않는다 */
   const PD_GH = 'https://api.github.com/repos/mangnae76/terry_auction/actions/workflows/';
   /* k — 살아 있는 현황을 받는 일(GitHub 일 파일 · jobLog 앞머리), st — 살아 있는 자료가 없는 일의 칩 */
+  /* 마이 표처럼 짧게(2026-12-17 사용자) — 일 · 범위 한 줄 · 쓰는 화면 · 저장 표 이름. 겹침 까닭은 칩 말풍선에. 시간 순 */
   const PD_SCHED = [
-    { grp: 'auto', k: 'trade', at: [{ h: 1, m: 17, md: 1 }], use: '순위·통계|매도가분석|손품조사|매각사례 지도|저가매수 예상 매도가', file: 'trade-nightly.yml', log: 'trade-', time: '매월 1일 새벽 1시 17분', tsub: 'GitHub · 늦을 수 있음 · 3년만 남김', nm: '실거래', keep: '받기  국토부가 거래마다 같이 줌 · 빼도 안 줄어듦\n연식  화면은 건축물대장 먼저 · 없으면 실거래', dk: 'db src', dup: '건축년도 — 건축물대장 연식 · 노후도와 겹침', spec: 'tradeSpec', job: '실거래(국토부)', scope: '전국 256 시군구 × 모든 종류 · 최근 37달 · 최근 석 달은 볼 때도 36시간마다 새로', store: 'DB(Supabase)', storeSub: '실거래 달 묶음' },
-    { grp: 'auto', k: 'bld', at: [{ h: 3 }], use: '낙찰가예측|저가매수 엘베 · 연식|순위·통계|손품조사', file: 'bld-dong.yml', log: 'bldDong-', time: '매달 1일 새벽 3시', tsub: '바뀐 것만 · 처음 전체는 다 받을 때까지 매일 이어받기', nm: '건축물대장', keep: '받기  빌라 · 다세대까지 동마다 한 번 · 다른 자료엔 없음\n연식  화면은 이것 먼저 · 없으면 실거래', dk: 'db src', dup: '세대수 · 주차 · 엘베 — 아파트 단지 정보(K-apt) · 연식 — 실거래 건축년도 · 노후도 · 동 목록 — 법정구역 목록', job: '건축물대장 동 묶음(세대수 · 가구수 · 엘베 · 주차 · 연식)', scope: '서울 → 인천 → 경기 2,731곳 · 하루 호출 한도로 나눠 받음', store: 'DB(Supabase)', storeSub: '건축물대장 동 묶음' },
-    { grp: 'auto', k: 'prekapt', at: [{ h: 4, m: 20 }], use: '입지비교|손품조사 단지 세대수 · 주차 · 승강기', file: 'preload-kapt.yml', log: 'pre-kapt-', time: '매달 새벽 4시 20분', tsub: '30일 지난 곳만 · 처음 전체는 다 받을 때까지 매일 이어받기', nm: 'K-apt', keep: '쓰임  아파트 단지 관리 정보\n대장 묶음  빌라 포함 · 단지 이름 기준이 달라 따로', dk: 'db', dup: '세대수 · 주차 · 승강기 — 건축물대장 동 묶음과 겹침', job: '아파트 단지 정보(국토부 K-apt)', scope: '전국 256 시군구 · 단지 값은 180일마다', store: 'DB(Supabase)', storeSub: '시군구마다 · 브라우저 30일' },
-    { grp: 'auto', k: 'zone', at: [{ h: 5, md: 2 }], use: '지도 상권|손품조사 입지 상권', file: 'trade-clusters.yml', log: 'zone-clusters-', time: '매달', tsub: '2일 새벽 5시 확인 · 기준(분기) 바뀐 시도만', nm: '상권', job: '상권 · 상가 모인 곳(소상공인)', scope: '서울 · 인천 · 경기 상가 → 50m 안 20곳 이상 묶음', store: 'DB(Supabase)', storeSub: '시도마다 · 없으면 사이트 파일' },
-    { grp: 'auto', k: 'court', at: [{ h: 1 }], use: '물건등록 › 검색|매각사례 · 낙찰가예측(마이가 매일 가져감)', file: 'court-items.yml', log: 'courtItems-', time: '새벽 1시', tsub: '중계 서버가 정시에 시작 · 진행 · 예정 · 결과 · 결과는 2년만 남김', nm: '법원경매', keep: '받기  전국 60곳 · 진행 2주 + 예정 약 2달 · 매각결과(최근 1주)\n건축물대장  주택 지번마다 표제부 한 번 → 도생 · 연식 · 지상층수 · 엘베(매물 필터 연식 · 탑층)\n쓰임  고객 검색 · 관심 추가 · 매각사례(법원 공개 자료)', dk: 'db src', dup: '낙찰가 — 마이 매각분(전국)을 이것으로 바꿈(12-15) · 기일 목록 — 마이 기일목록은 조회수 · 탱크 번호 · 상태만 남김(12-15)', job: '법원 진행 물건 · 매각결과(법원경매정보)', scope: '전국 법원 60곳 · 4~5시간 · 오늘 받은 법원은 건너뛰고 이어서 · 좌표 없는 물건(제주 등)은 브이월드 주소로 위치 · 도생 · 연식 · 지상층수 · 엘베는 건축물대장 표제부로(주택 지번 하루 2,500번까지 · 한 번 확인한 지번은 다시 안 물음 · 층수 없던 지번만 한 번 더, 12-16) · 유찰 · 목록에서 사라진 물건은 경매사건검색으로 법원이 정한 다음 기일(예정) 또는 상태(진행외 — 변경 · 정지 · 취하 …)를 더함(수도권, 하루 1,500사건, 추정 기일 없음 — 12-15 법원 막힘 뒤 지금 끔) · 막히면 그 자리에서 멈춤', store: 'DB(Supabase)', storeSub: '법원마다 · 결과 2년' },   /* 2026-12-14 수도권 → 12-15 전국 · 새벽 1시 — jobs/court-items */
-    { grp: 'auto', k: 'courtThumb', at: [{ h: 7 }, { h: 13 }, { h: 19 }], use: '매물 지도 카드 사진 · 상세 사진 · 대지 · 특수 줄', file: 'court-thumbs.yml', log: 'courtThumbs-', time: '7 · 13 · 19시', tsub: '중계 서버가 정시에 시작 · 전국 진행 · 예정 물건 사진 전부 · 받은 건 건너뜀 · 아침에 끝난 물건 지움', nm: '카드사진', keep: '받기  전국 진행 · 예정 물건마다 대법원 상세 한 번 → 사진 전부 · 상세 보관본 · 대지 · 특수 글\n사진  사건 폴더에 같은 사진은 한 번만, WebP(화질 75)로 넣음\n이어 받기  4줄로 한 번에 1시간, 5분 쉬고 다음 실행이 이음 · 대법원이 막으면 그 자리에서 멈춤 · 다 들어가면 새 물건만\n지움  아침 실행만 — 끝난 물건(진행 · 예정 · 최근 2년 매각 결과에 없음), 사건이 다 끝나면 사진까지\n쓰임  매물 지도 목록 카드 · 상세 사진(대법원에 묻지 않음)', dk: 'db src', job: '매물 사진 전국 미리 넣기', scope: '전국 진행 · 예정 · 수도권 먼저 · 네 줄 · 1시간 반 받고 3분 쉬기 되풀이(다 받을 때까지) · 막히면 그 자리에서 멈춤', store: 'Supabase 스토리지', storeSub: 'court-thumb' },   /* 2026-12-15 사용자 '슈퍼베이스에 넣어' · 12-16 '스토리지에 저장하기로 한 거잖아' — 전국 사진 전부 */
-    { grp: 'once', st: '완료', time: '매달 손으로', dk: 'db src', dup: '좌표 — 주소 → 좌표(카카오)는 땅 · 없는 곳만', job: '지번 위치(위치정보요약DB)', scope: '전국 · 위치정보요약DB + 주소DB(2026-11) · 지번 757만 · 법정동 20,100곳 · 건물 있는 지번 약 96% · 땅 없음', store: 'Supabase 보관함', storeSub: 'geo-road · 매달 새 자료 받아 바꿈(본인인증 신청)' },   /* 2026-12-16 사용자 '전국 넣어' */
-    { grp: 'view', st: '볼때만', time: '볼 때만', keep: '쓰임  호실별 공시가격(허그 전세가)\n건축HUB  공급면적용 · 칸이 달라 둘 다 필요', dk: 'db', dup: '호실 · 전용면적 — 공급면적 호실별 전유공용(건축HUB)과 겹침', job: '공시가격 호실 목록(브이월드)', use: '저가매수 허그 전세가 · 경매지번', scope: '건물 열 때 하나씩', store: 'DB(Supabase)', storeSub: '1년 · 브라우저 1년' },
-    { grp: 'once', st: '완료', time: '미리 계산', job: '경사도', scope: '인천 내륙 · 부천 · 시흥 · 안산만 · 칸 약 120m · 12-02 계산', store: 'DB(Supabase)', storeSub: '미리 계산한 칸 357장' },
-    /* 볼 때만 받는 공공 · 외부 API 도 다 적는다(2026-12-04 사용자 '다 넣어') */
-    { grp: 'view', st: '볼때만', time: '볼 때만', keep: '쓰임  상세 사진 · 기본정보 · 소유자 · 채무자 · 채권자(이름 가림 \'권OO\')\n당사자  물건에 저장된 값 → (운영진만) 마이 채권자 → 없으면 이 법원 값', dk: 'db', dup: '채권자 — 마이 조회수 문서 채권자와 겹침(마이 값이 먼저)', job: '대법원 물건 상세 · 당사자(법원경매정보)', use: '매물 지도 상세|관심물건 기본정보|관심 담기(빈 칸만 채움)', scope: '상세 열 때 하나씩 · 중계 서버가 같은 물건은 하루 보관', store: '중계 서버', storeSub: '하루 보관 · 사진 30일' },   /* 2026-12-16 당사자(pgj15A) 더함 */
-    { grp: 'view', st: '볼때만', time: '볼 때만', keep: '쓰임  호실별 공급면적\n브이월드  공시가격용 · 칸이 달라 둘 다 필요', dk: 'db', dup: '호실 · 전용면적 — 공시가격 호실 목록(브이월드)과 겹침', job: '공급면적 호실별 전유공용(건축HUB)', scope: '건물 열 때 하나씩', store: 'DB(Supabase)', storeSub: '1년 · 브라우저 저장 안 함' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', note: 'DB 안 넣음 — 서울 · 인천 · 경기 다 받으면 수 GB · 브이월드 호출 10만 번 넘음. 본 곳만 브라우저 30일(12-02 결정)', keep: '쓰임  지도 노후도 칠하기(필지 도형)\n대장 · 실거래  도형이 없어 대신 못 씀', dk: 'src', dup: '건물 연도 — 건축물대장 연식 · 실거래 건축년도와 겹침', job: '노후도 필지 · 건물 연도(브이월드)', scope: '지도 노후도 켤 때', store: '브라우저', storeSub: '30일 · DB 없음' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', keep: '쓰임  점 하나 → 그 동 경계만(가벼움)\n법정구역  시군구 동 전체라 무거움 · 시군구 코드 먼저 필요', dk: 'db', dup: '동 경계 — 법정구역 목록(시군구 통째 동 경계)과 겹침', job: '동 경계 · 필지 경계(브이월드)', scope: '지도 볼 때', store: 'DB(Supabase)', storeSub: '동 경계 180일 · 브라우저 30일 · 필지 저장 안 함' },
-    { grp: 'view', st: '볼때만', time: '필요할 때', keep: '쓰임  화면 지역 고르기 · 최신 행정구역\n동 목록 파일  적재용 고정 목록이라 따로\n동 경계  점 하나로 한 동만 받는 길이 따로 있어 가벼움', dk: 'db src', dup: '동 목록 — 건축물대장 동 목록 파일 · 동 경계 — 동 경계(점 하나)와 겹침', job: '법정구역 동 목록(브이월드)', scope: '지역 고를 때 · 시군구 목록은 고정 파일', store: 'DB(Supabase)', storeSub: '180일 · 브라우저 30일' },
-    /* 브이월드는 해외(GitHub)에서 부르면 520 — 동 경계 · 중개업 미리 받기는 걷고 볼 때만(2026-12-05) */
-    { grp: 'view', st: '볼때만', time: '볼 때만', dk: 'db src', dup: '세대수 — 건축물대장 동 묶음과 같은 원자료를 한 번 더 받음', job: '동 세대수 · 신축 공급(건축물대장)', scope: '수급 볼 때 · 동 통째로', store: 'DB(Supabase)', storeSub: '1년' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', job: '학원가(카카오)', scope: '입지 학원가 볼 때 · 시군구 통째로', store: '브라우저', storeSub: '30일 · DB 없음' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', job: '주소 → 법정동 코드(카카오)', scope: '주소마다', store: '브라우저', storeSub: '30일 · DB 없음' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', job: '입지 주변 시설 검색(카카오)', scope: '입지 · 물건 주변환경 열 때 · 역 · 학교 · 학원 등', store: 'DB(Supabase)', storeSub: '주소마다 30일 · 브라우저 30일' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', keep: '쓰임  주소마다 좌표\n위치정보요약DB  법원 수집은 그쪽 먼저(12-16) · 카카오는 땅 · 없는 곳만', dk: 'plan', dup: '좌표 — 지번 위치(위치정보요약DB)와 겹침', job: '주소 → 좌표(카카오)', scope: '주소마다', store: '브라우저', storeSub: '기한 없음 · 입지비교 좌표만 DB 30일' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', job: '용도지역 · 상업지 거리(브이월드)', scope: '입지 열 때 · 주변 시설과 같이', store: 'DB(Supabase)', storeSub: '30일 · 브라우저 30일' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', job: '단지형 빌라 동 자리(브이월드 도로명 건물)', scope: '건물 열 때', store: 'DB(Supabase)', storeSub: '180일 · 브라우저 30일' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', job: '개별공시지가(브이월드)', scope: '부가세 계산기 열 때', store: 'DB(Supabase)', storeSub: '400일 · 브라우저 400일' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', job: '부동산중개업 등록정보(브이월드)', scope: '중개사무소 찾을 때 · 시군구 한 번에', store: 'DB(Supabase)', storeSub: '7일 · 브라우저 7일' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', job: '임장경로 길찾기(카카오 내비 · OSRM)', scope: '임장경로 짤 때 · 두 곳 사이마다', store: '브라우저', storeSub: '기한 없음 · DB 없음' },
-    { grp: 'view', st: '볼때만', time: '볼 때만', job: '지도 배경(카카오 지도 · 브이월드 타일)', scope: '지도 볼 때', store: '저장 안 함', storeSub: '볼 때마다' },
+    { grp: 'auto', k: 'court', at: [{ h: 1 }], file: 'court-items.yml', log: 'courtItems-', nm: '법원경매', time: '새벽 1시', job: '법원 물건 · 매각결과', scope: '전국 60개 법원 · 진행 · 예정 · 결과(2년)', use: '매물 지도 · 목록|매각사례|낙찰가예측', store: 'DB(Supabase)', storeSub: 'cache_docs › courtItems · courtResults', dk: 'src', dup: '기일 물건 — 마이는 조회수 · 응찰자 수만', keep: '법원  물건 · 금액 · 매각결과\n마이  법원에 없는 조회수 · 응찰자 수' },
+    { grp: 'auto', k: 'courtThumb', at: [{ h: 7 }, { h: 13 }, { h: 19 }], file: 'court-thumbs.yml', log: 'courtThumbs-', nm: '법원사진', time: '7 · 13 · 19시', job: '법원 사진 · 상세', scope: '전국 진행 · 예정 물건 · 두 줄로 이어 받기', use: '매물 카드 사진|매물 상세', store: '스토리지(Supabase)', storeSub: 'court-thumb' },
+    { grp: 'auto', k: 'trade', at: [{ h: 1, m: 17, md: 1 }], file: 'trade-nightly.yml', log: 'trade-', nm: '실거래', time: '매달 1일 새벽 1시 17분', job: '실거래', spec: 'tradeSpec', scope: '국토부 · 전국 256개 시군구 · 최근 3년', use: '순위·통계|매도가분석|손품조사|저가매수', store: 'DB(Supabase)', storeSub: 'cache_docs › cacheTradeMonth', dk: 'src', dup: '건축년도 — 건축물대장에도 있음', keep: '화면  건축물대장 먼저 · 없으면 실거래' },
+    { grp: 'auto', k: 'bld', at: [{ h: 3 }], file: 'bld-dong.yml', log: 'bldDong-', nm: '건축물대장', time: '매달 1일 새벽 3시', tsub: '덜 받았으면 매일 이어서', job: '건축물대장', scope: '서울 · 인천 · 경기 · 세대수 · 엘베 · 주차 · 연식', use: '낙찰가예측|저가매수|순위·통계|손품조사', store: 'DB(Supabase)', storeSub: 'cache_docs › bldDong', dk: 'db', dup: '세대수 · 주차 · 엘베 — 아파트 단지 정보에도 있음', keep: '건축물대장  빌라까지 동마다\n단지 정보  아파트 단지 기준' },
+    { grp: 'auto', k: 'prekapt', at: [{ h: 4, m: 20 }], file: 'preload-kapt.yml', log: 'pre-kapt-', nm: 'K-apt', time: '새벽 4시 20분', tsub: '30일 지난 곳만', job: '아파트 단지 정보', scope: '국토부 · 전국 256개 시군구 · 세대수 · 주차', use: '입지비교|손품조사', store: 'DB(Supabase)', storeSub: 'cache_docs › kaptSgg', dk: 'db', dup: '세대수 · 주차 · 승강기 — 건축물대장에도 있음', keep: '단지 정보  아파트 단지 기준\n건축물대장  빌라까지 동마다' },
+    { grp: 'auto', k: 'zone', at: [{ h: 5, md: 2 }], file: 'trade-clusters.yml', log: 'zone-clusters-', nm: '상권', time: '매달 2일 새벽 5시', job: '상권', scope: '소상공인 · 서울 · 인천 · 경기 상가 모인 곳', use: '지도 상권|손품조사 입지', store: 'DB(Supabase)', storeSub: 'cache_docs › tradeClusters' },
+    /* 볼 때만 — 화면을 열 때 그 자리만. life = 보관 기간 */
+    { grp: 'view', job: '물건 상세 · 당사자', scope: '법원경매정보', use: '매물 상세|관심물건 기본정보', store: '스토리지(Supabase)', storeSub: 'court-thumb', life: '물건이 끝날 때까지', life2: '당사자 하루', dk: 'src', dup: '채권자 — 마이에도 있음(운영자만)', keep: '순서  저장된 값 → 마이 → 법원' },
+    { grp: 'view', job: '공시가격 호실 목록', scope: '브이월드', use: '저가매수 허그 전세가|경매지번', store: 'DB(Supabase)', storeSub: 'cache_docs › aptComplexes', life: '1년', dk: 'db', dup: '호실 · 전용면적 — 공급면적에도 있음', keep: '공시가격  브이월드에만\n공급면적  건축HUB에만' },
+    { grp: 'view', job: '공급면적', scope: '건축HUB · 호실별', use: '건물 열 때', store: 'DB(Supabase)', storeSub: 'cache_docs › cacheBldFacts', life: '1년', dk: 'db', dup: '호실 · 전용면적 — 공시가격 호실 목록에도 있음', keep: '공급면적  건축HUB에만\n공시가격  브이월드에만' },
+    { grp: 'view', job: '동 세대수 · 신축 공급', scope: '건축물대장', use: '수급 볼 때', store: 'DB(Supabase)', storeSub: 'cache_docs', life: '1년', dk: 'db src', dup: '세대수 — 건축물대장 자동 받기와 같은 원자료' },
+    { grp: 'view', job: '동 경계 · 필지 경계', scope: '브이월드', use: '지도', store: 'DB(Supabase)', storeSub: 'cache_docs › vwDongShape', life: '180일', life2: '필지는 저장 안 함', dk: 'db', dup: '동 경계 — 동 목록에도 있음', keep: '동 경계  한 동만 가볍게\n동 목록  시군구 통째로' },
+    { grp: 'view', job: '동 목록', scope: '브이월드 · 법정구역', use: '지역 고를 때', store: 'DB(Supabase)', storeSub: 'cache_docs › vwSggDongs', life: '180일', dk: 'db', dup: '동 경계 — 동 경계 · 필지 경계에도 있음', keep: '동 목록  시군구 통째로\n동 경계  한 동만 가볍게' },
+    { grp: 'view', job: '단지형 빌라 동 자리', scope: '브이월드 · 도로명 건물', use: '건물 열 때', store: 'DB(Supabase)', storeSub: 'cache_docs › vwBldDongSpots', life: '180일' },
+    { grp: 'view', job: '주변 시설', scope: '카카오 · 역 · 학교 · 학원', use: '입지|물건 주변환경', store: 'DB(Supabase)', storeSub: 'cache_docs › cacheNearby', life: '30일' },
+    { grp: 'view', job: '용도지역 · 상업지 거리', scope: '브이월드', use: '입지', store: 'DB(Supabase)', storeSub: 'cache_docs › cacheNearby', life: '30일' },
+    { grp: 'view', job: '개별공시지가', scope: '브이월드', use: '부가세 계산기', store: 'DB(Supabase)', storeSub: 'cache_docs › landPrice', life: '400일' },
+    { grp: 'view', job: '부동산중개업', scope: '브이월드', use: '중개사무소 찾기', store: 'DB(Supabase)', storeSub: 'cache_docs › brokerOffices', life: '7일' },
+    { grp: 'view', job: '노후도', scope: '브이월드 · 필지 · 건물 연도', use: '지도 노후도', store: '브라우저', storeSub: 'DB 안 넣음', stip: '서울 · 인천 · 경기 다 받으면 수 GB · 호출 10만 번 넘음(12.02 결정)', life: '30일', dk: 'src', dup: '건물 연도 — 건축물대장 · 실거래에도 있음', keep: '필지 도형은 여기에만 있음' },
+    { grp: 'view', job: '학원가', scope: '카카오 · 시군구 통째로', use: '입지 학원가', store: '브라우저', storeSub: 'DB 안 넣음', life: '30일' },
+    { grp: 'view', job: '주소 → 법정동 코드', scope: '카카오', use: '주소 찾을 때', store: '브라우저', storeSub: 'DB 안 넣음', life: '30일' },
+    { grp: 'view', job: '주소 → 좌표', scope: '카카오', use: '지도 핀|입지비교', store: '브라우저', storeSub: '입지비교만 DB 30일', life: '기한 없음', dk: 'src', dup: '좌표 — 지번 위치에도 있음', keep: '법원 물건  지번 위치 먼저 · 없는 곳만 카카오' },
+    { grp: 'view', job: '임장경로 길찾기', scope: '카카오 내비 · OSRM', use: '임장경로', store: '브라우저', storeSub: 'DB 안 넣음', life: '기한 없음' },
+    { grp: 'view', job: '지도 배경', scope: '카카오 지도 · 브이월드', use: '모든 지도', store: '저장 안 함', storeSub: '', life: '-' },
+    { grp: 'once', job: '지번 위치', scope: '위치정보요약DB · 주소DB · 전국 757만 지번(2026.11)', use: '법원 물건 지도 자리', store: '스토리지(Supabase)', storeSub: 'geo-road', life: '새 자료로 바꿀 때까지', dk: 'src', dup: '좌표 — 주소 → 좌표(카카오)에도 있음' },
+    { grp: 'once', job: '경사도', scope: '인천 내륙 · 부천 · 시흥 · 안산(2026.12.02)', use: '지도 경사도', store: 'DB(Supabase)', storeSub: 'cache_docs › slopeZ14', life: '계속' },
   ];
   /* 묶음 — 자동으로 받는 것 · 자동화할 것 · 볼 때만 받는 것 · 한 번 받고 끝난 것(2026-12-04 사용자 '나눠야'). 정렬은 묶음 안에서만 */
-  const PD_GRPS = [['auto', '자동', 'GitHub가 정해진 시간에 받습니다 · 5분마다 새로 봅니다'], ['todo', '자동화할것', '지금은 손으로 · 준비중 · 신청필요'], ['view', '볼때만', '화면 열 때 그 자리만 받음 · 미리 받지 않음'], ['once', '한번받음', '미리 계산해 둠 · 다시 받지 않음']];
+  const PD_GRPS = [['auto', '자동', '정해진 시간에 스스로 받음'], ['todo', '자동화할것', '지금은 손으로 · 준비중 · 신청필요'], ['view', '볼때만', '화면 열 때 그 자리만'], ['once', '한번받음', '한 번 넣어 둔 자료']];
   const PD_SIDO = [['11', '서울'], ['28', '인천'], ['41', '경기']];
   const PD_BLD_ALL = { 11: 467, 28: 258, 41: 2006 };   /* jobs/trade-nightly/bld-dongs.json 시도별 동 수 */
   const PD = { at: 0, busy: false, run: {}, log: {}, bld: null, trade: null, zone: null, pre: null, kapt: null, err: {} };
@@ -13404,12 +13412,18 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const rep = j.note ? `<span class="dc-no">${esc(j.note)}</span>` : esc(line);   /* 정해 둔 것(DB 안 넣음 등)은 빨간 글로 · 까닭까지(2026-12-04 사용자) */
     if (j.note) tip = j.note;
     /* 즉시수집 — GitHub 실행 화면을 새 창으로(웹에서 바로 돌리려면 서버에 GitHub 열쇠가 필요해 보류, 2026-12-05). 그 화면에서 Run workflow */
-    return `<tr class="${cls}"><td>${time}</td><td><b class="dc-job">${j.job}</b>${dcSpecBtn(j)}<small class="dc-scope">${j.scope}</small></td><td>${dcUse(j)}</td><td>${dcStore(j)}<small class="dc-scope">${j.storeSub}</small>${pdProg(j)}</td><td><div class="dc-st">${chip}<span class="dc-pg">${esc(g)}</span></div>${j.file && pdState(j) === 'wait' ? nextRunHtml(j) : ''}</td><td class="dc-rep" title="${esc(tip || line)}">${rep}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;
+    return `<tr class="${cls}"><td>${time}</td><td><b class="dc-job">${j.job}</b>${dcSpecBtn(j)}<small class="dc-scope">${j.scope}</small></td><td>${dcUse(j)}</td><td>${dcStore(j)}<small class="dc-scope">${j.storeSub}</small>${pdProg(j)}</td><td><div class="dc-st">${chip}<span class="dc-pg">${esc(g)}</span></div>${j.file && pdState(j) !== 'run' ? nextRunHtml(j.k === 'bld' && PD.bld && PD.bld.state && PD.bld.state.fullDone ? { ...j, at: [{ h: 3, md: 1 }] } : j) : ''}</td><td class="dc-rep"><span class="dc-rep2" tabindex="0" data-tip="${esc(tip || line)}" data-tip-pos="right">${rep}</span></td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;
   }
+  /* 볼때만 · 한번받음 — 받는 시간 · 현황 · 보고가 없는 자료라 다섯 칸만(2026-12-17) */
+  const PDV_COLS = ['일', '쓰는화면', '저장', '보관', '겹침'];
+  const pdvRow = (j) => `<tr><td><b class="dc-job">${j.job}</b><small class="dc-scope">${j.scope}</small></td><td>${dcUse(j)}</td><td>${dcStore(j)}${j.storeSub ? `<small class="dc-scope"${j.stip ? ` tabindex="0" data-tip="${esc(j.stip)}"` : ''}>${j.storeSub}</small>` : ''}</td><td>${j.life}${j.life2 ? `<small class="dc-scope">${j.life2}</small>` : ''}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;
+  const pdTable = (g) => { const js = PD_SCHED.filter((j) => j.grp === g); return g === 'auto'
+    ? `<table class="it-table"><colgroup><col style="width:150px"><col style="width:260px"><col style="width:130px"><col style="width:220px"><col style="width:150px"><col><col style="width:160px"></colgroup>${dcHeadHtml('pd')}<tbody>${dcSortRows('pd', js.map(pdRow))}</tbody></table>`
+    : `<table class="it-table"><colgroup><col><col style="width:210px"><col style="width:240px"><col style="width:190px"><col style="width:190px"></colgroup>${dcHeadHtml(`pdv-${g}`, PDV_COLS)}<tbody>${dcSortRows(`pdv-${g}`, js.map(pdvRow))}</tbody></table>`; };
   /* 묶음은 상자 탭으로(2026-12-04 사용자 '탭으로 나눠') — 수집목록과 같은 폴더 꼴 탭, 고른 탭은 이 브라우저에 남긴다 */
-  const PDG_KEY = 'ta.web.public.grp';
+  const PDG_KEY = 'ta.web.public.grp2';   /* 12-17 처음 열면 자동부터 */
   /* 전체(맨 왼쪽, 2026-12-04 사용자) — 모든 줄을 묶음 머리 줄로 나눠 한 표에 */
-  const PDG_TABS = [['all', '전체', '모든 자료 · 묶음별로'], ...PD_GRPS, ['cmp', '법원·탱크', '법원경매정보(GitHub) · 탱크옥션(마이)에서 받는 칸']];   /* 법원 · 탱크 비교(2026-12-14 사용자 — 장표 내용을 탭으로) */
+  const PDG_TABS = [['all', '전체', '모든 자료 · 묶음별로'], ...PD_GRPS.filter(([g]) => PD_SCHED.some((j) => j.grp === g)), ['cmp', '법원·탱크', '법원경매정보(GitHub) · 탱크옥션(마이)에서 받는 칸']];   /* 법원 · 탱크 비교(2026-12-14 사용자 — 장표 내용을 탭으로) */
   /* 법원 · 탱크 비교 — [칸, 법원, 탱크], 값 앞 기호 ○ 받음 · △ 일부 · ✕ 없음. 묶음 줄은 [이름] 하나 */
   const PD_CMP = [
     ['받는 범위'],
@@ -13417,9 +13431,9 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     ['사건 · 주소'],
     ['사건번호 · 물건번호 · 법원 · 경매계', '○', '○'], ['지번 주소 · 건물명 · 동호수', '○ 칸별', '○ 한 줄'], ['도로명 주소 · 좌표', '○', '✕'],
     ['물건'],
-    ['용도 · 전용면적', '○', '○'], ['물건비고(위반건축물 · 지분 등)', '○', '✕'], ['대지권 · 청구금액 · 감정평가 요약 · 사진', '△ 원클릭 1건만', '✕'], ['명세서 · 현황조사서', '○ 마이가 법원 사이트에서 · 그리기 자료', '✕'], ['감정평가서', '✕', '✕'],
+    ['용도 · 전용면적', '○', '○'], ['물건비고(위반건축물 · 지분 등)', '○', '✕'], ['대지권 · 청구금액 · 감정평가 요약 · 사진', '○ 진행 · 예정 물건 · 스토리지(받는 중)', '✕'], ['명세서 · 현황조사서', '○ 마이가 법원 사이트에서', '✕'], ['감정평가서', '✕', '✕'],
     ['금액 · 기일'],
-    ['감정가 · 최저가 · 유찰 횟수', '○', '○'], ['매각기일', '○ 시각 · 법정 · 결정기일', '○ 날짜만'], ['기일내역(회차별)', '△ 원클릭 1건만', '○'],
+    ['감정가 · 최저가 · 유찰 횟수', '○', '○'], ['매각기일', '○ 시각 · 법정 · 결정기일', '○ 날짜만'], ['기일내역(회차별)', '△ 상세 받은 때까지', '○'],
     ['관심도'],
     ['관심등록 수', '○', '✕'], ['조회수', '△ 누적 하나', '○ 날짜별'],
     ['낙찰 결과'],
@@ -13428,17 +13442,13 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const pdCmpCell = (v) => { const m = /^([○△✕])\s*(.*)$/.exec(v); if (!m) return esc(v); const cls = m[1] === '○' ? 'y' : m[1] === '△' ? 'p' : 'n'; return `<span class="pd-cmp-m ${cls}"><i>${m[1]}</i>${esc(m[2])}</span>`; };
   const pdCmpHtml = () => `<div class="dc-sched pd-cmp"><table class="it-table"><colgroup><col><col style="width:300px"><col style="width:300px"></colgroup><thead><tr><th scope="col">칸</th><th scope="col" class="c court">법원(고객용)</th><th scope="col" class="c tank">탱크(운영자용)</th></tr></thead><tbody>${PD_CMP.map((r) => (r.length === 1 ? `<tr class="dc-grp"><th colspan="3" scope="rowgroup">${esc(r[0])}</th></tr>` : `<tr><td>${esc(r[0])}</td><td class="c">${pdCmpCell(r[1])}</td><td class="c">${pdCmpCell(r[2])}</td></tr>`)).join('')}</tbody></table>
       <p class="pd-cmp-sum"><b>법원</b> 고객 검색 · 관심 추가 · 매각사례(수도권 12-14 · 전국 12-15부터) <span>·</span> <b>탱크</b> 응찰자 수 · 2등 가격 · 낙찰자 · 날짜별 조회수(법원에 없는 것만)</p></div>`;
-  let PDG = (() => { try { const v = localStorage.getItem(PDG_KEY); return PDG_TABS.some(([g]) => g === v) ? v : 'all'; } catch (e) { return 'all'; } })();
+  let PDG = (() => { try { const v = localStorage.getItem(PDG_KEY); return PDG_TABS.some(([g]) => g === v) ? v : 'auto'; } catch (e) { return 'auto'; } })();
   function pdSchedHtml() {
     const [g, , sub] = PDG_TABS.find(([k]) => k === PDG) || PDG_TABS[0];
     const nav = `<nav class="rr-tabs cl-tabs" role="tablist">${PDG_TABS.map(([k, name]) => `<button type="button" role="tab" class="${k === g ? 'on' : ''}" aria-selected="${k === g}" data-act="pd-grp" data-v="${k}">${name}</button>`).join('')}</nav>`;
-    const body = g === 'all'
-      ? PD_GRPS.map(([k, name, gs]) => { const js = PD_SCHED.filter((j) => j.grp === k); return js.length ? `<tbody><tr class="dc-grp"><th colspan="${DS_COLS.length}" scope="rowgroup">${name}<small>${gs}</small><span class="n">${js.length.toLocaleString('ko-KR')}</span></th></tr>${dcSortRows('pd', js.map(pdRow))}</tbody>` : ''; }).join('')
-      : `<tbody>${dcSortRows('pd', PD_SCHED.filter((j) => j.grp === g).map(pdRow))}</tbody>`;
     if (g === 'cmp') return `<section class="dc-tabbox" aria-label="법원 · 탱크 비교">${nav}<div class="dc-card"><h2 class="dc-h">법원 · 탱크 비교<small>${sub}</small></h2>${pdCmpHtml()}</div></section>`;
-    return `<section class="dc-tabbox" aria-label="수집데이터 자동화">${nav}<div class="dc-card"><h2 class="dc-h">수집데이터 자동화<small>${sub}</small></h2>`
-      + `<div class="dc-sched"><table class="it-table"><colgroup><col style="width:130px"><col style="width:260px"><col style="width:150px"><col style="width:166px"><col style="width:154px"><col><col style="width:230px"></colgroup>`
-      + `${dcHeadHtml('pd')}${body}</table></div></div></section>`;
+    const secs = (g === 'all' ? PD_GRPS : PD_GRPS.filter(([k]) => k === g)).filter(([k]) => PD_SCHED.some((j) => j.grp === k));
+    return `<section class="dc-tabbox" aria-label="수집데이터 자동화">${nav}<div class="dc-card">${secs.map(([k, name, gs]) => `<div class="pd-sec"><h2 class="dc-h">${g === 'all' ? name : '수집데이터 자동화'}<small>${gs} · ${PD_SCHED.filter((j) => j.grp === k).length.toLocaleString('ko-KR')}개</small></h2><div class="dc-sched">${pdTable(k)}</div></div>`).join('')}</div></section>`;
   }
   /* 위 요약 — 자동 일(GitHub) 중 오늘 완료 · 진행중 · 멈춤 */
   function pdTopHtml() {
@@ -13828,7 +13838,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       : `<button type="button" class="ih-pdf sx-pickbtn" data-act="sale-card-menu" aria-haspopup="listbox" aria-expanded="${saleCardOpen}">물건 <i class="sx-x">×</i><span class="cnt">${picks.length}</span><img src="${CHEV_PNG}" class="${saleCardOpen ? 'up' : ''}" alt=""></button>`;
     const ymd = (d) => (d ? dotDate(d).slice(2) : '–');
     const list = saleCardOpen ? `<div class="sx-objlist" role="listbox" aria-label="선정물건">${picks.map((x) => `<article role="option" aria-selected="${x.id === curId}" class="sx-obj ${x.id === curId ? 'on' : ''}" data-act="${mode === 'item' ? 'item-card-pick' : 'sale-card-pick'}" data-id="${esc(x.id)}">`
-      + `<p class="top"><span class="case lead">${esc(x.caseNo)}</span><i class="bar"></i><span class="court">${esc(x.court || '–')}</span><span class="apr">감정가 <b class="num">${x.apr > 0 ? sxWon(x.apr) : '–'}</b></span></p>`
+      + `<p class="top"><span class="case lead">${esc(x.caseNo)}</span><i class="bar"></i><span class="court">${esc(courtDisp(x.court) || '–')}</span><span class="apr">감정가 <b class="num">${x.apr > 0 ? sxWon(x.apr) : '–'}</b></span></p>`
       + `<p class="addrline"><span class="pd lead"><em>매각기일</em><b>${ymd(x.date)}</b></span><i class="bar"></i><span class="addr">${esc(shortSido(x.addr))}${x.bld ? ` <b>${esc(x.bld)}</b>` : ''}</span></p></article>`).join('')}</div>` : '';
     return `<span class="sx-pickanchor${wide ? ' wide' : ''}">${btn}${list}</span>`;
   }
@@ -15394,7 +15404,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const n = hmNext(a);
     const steps = `<div class="hm-steps" aria-label="진행 단계">${HM_STEPS.map((t, i) => `${i ? '<i class="sep"></i>' : ''}<span class="${i < n.step ? 'done' : i === n.step ? 'now' : ''}">${t}</span>`).join('')}</div>`;
     const btn = (b, cls) => (b[1].href ? `<a class="${cls}" href="${b[1].href}">${b[0]}</a>` : `<button type="button" class="${cls}" ${hmBtnAttr(b[1])}>${b[0]}</button>`);
-    return `<section class="hm-cont"><span class="ico">${HM_SVG(HM_IC[n.ic] || HM_IC.bld)}</span><div class="tx"><small>${n.small}</small><b>${n.title}</b><p>${esc(hmCase(a))} · ${esc(hmPlace(a))}${a.courtName ? ` · ${esc(a.courtName)}` : ''}</p>${steps}</div>`
+    return `<section class="hm-cont"><span class="ico">${HM_SVG(HM_IC[n.ic] || HM_IC.bld)}</span><div class="tx"><small>${n.small}</small><b>${n.title}</b><p>${esc(hmCase(a))} · ${esc(hmPlace(a))}${a.courtName ? ` · ${esc(courtDisp(a.courtName))}` : ''}</p>${steps}</div>`
       + `<div class="go">${btn(n.btn, 'main')}${n.alt ? btn(n.alt, 'alt') : ''}</div></section>`;
   };
   const homeHtml = () => {
@@ -15403,7 +15413,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const sched = day ? hmDates().filter((x) => x.d === day) : hmSchedule(5);
     const dayHead = day ? `<div class="hm-day-h"><b>${Number(day.slice(5, 7))}월 ${Number(day.slice(8, 10))}일 (${hmWk(day)}) 일정 ${sched.length}건</b><button type="button" data-act="hm-cal-day" data-v="">전체</button></div>` : '';
     const schedHtml = dayHead + (sched.length
-      ? `<ul class="hm-sched">${sched.map((r) => `<li><button type="button" data-act="hm-item" data-v="${esc(r.a.id)}" data-tab="basic"><span class="hm-when"><span class="dd">${hmDday(r.d)}</span><span class="kd ${HM_KIND[r.kind][1]}">${HM_KIND[r.kind][0]}</span><time>${r.d.slice(2).replace(/-/g, '.')} (${hmWk(r.d)})</time></span><span class="hm-tx"><span class="ln"><b class="cs">${esc(hmCase(r.a))}</b><small>${esc(r.a.courtName || '')}</small><b>${esc(hmPlace(r.a))}</b></span></span>${(r.kind === 'bid' && hmRound(r.a)) || '<span class="hm-rd none"></span>'}<span class="hm-go">${HM_SVG(HM_IC.chev).replace('<svg', '<svg width="16" height="16"')}</span></button></li>`).join('')}</ul>`
+      ? `<ul class="hm-sched">${sched.map((r) => `<li><button type="button" data-act="hm-item" data-v="${esc(r.a.id)}" data-tab="basic"><span class="hm-when"><span class="dd">${hmDday(r.d)}</span><span class="kd ${HM_KIND[r.kind][1]}">${HM_KIND[r.kind][0]}</span><time>${r.d.slice(2).replace(/-/g, '.')} (${hmWk(r.d)})</time></span><span class="hm-tx"><span class="ln"><b class="cs">${esc(hmCase(r.a))}</b><small>${esc(courtDisp(r.a.courtName))}</small><b>${esc(hmPlace(r.a))}</b></span></span>${(r.kind === 'bid' && hmRound(r.a)) || '<span class="hm-rd none"></span>'}<span class="hm-go">${HM_SVG(HM_IC.chev).replace('<svg', '<svg width="16" height="16"')}</span></button></li>`).join('')}</ul>`
       : `<div class="hm-empty">${HM_SVG(HM_IC.cal)}<div><b>등록된 일정이 없습니다</b><small>물건을 등록하면 매각기일 · 낙찰일 · 잔금기한 · 매도일이 여기에 표시됩니다.</small></div><button type="button" data-act="hm-register">물건 등록하기 →</button></div>`);
     const books = hmNewContents(4);
     const recent = hmRecent(4);

@@ -82,6 +82,7 @@ export { resolveRegionFromAddress } from '../../src/services/regionResolver';   
 export { buildingAgeOf, buildingAgeText } from '../../src/utils/buildingAge';
 /* 화면에 보일 사건번호 — 휴지통에서 되살린 같은 사건은 '(1)' */
 export { caseLabelOf } from '../../src/utils/caseLabel';
+export { courtDisp } from '../../src/services/courtName';
 export { fetchDongTradeStats, fetchDongTradeDetails } from '../../src/services/publicDataApi';
 /* 대문의 가벼운 로그인 창이 '로그인'을 누를 때 쓴다 — 로그인 유지 방식 · 카카오 설정 여부 */
 export { setLoginPersistence, loadAccountDetail } from '../../src/services/authRepository';   /* loadAccountDetail — 기일입찰 탭 서류의 이름 · 전화 · 주소(내 정보)를 채운다 */

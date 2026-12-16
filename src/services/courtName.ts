@@ -31,3 +31,15 @@ export const courtInText = (text: string): string => {
   for (const m of String(text ?? '').matchAll(COURT_ANY)) { const n = courtFullName(m[1]); if (n) return n; }
   return '';
 };
+
+/**
+ * 화면에 보이는 법원 이름(2026-12-17 사용자 규칙) — '인천지방법원 부천지원' · '부천지원' → '부천법원', '인천지방법원' → '인천법원', '서울남부지방법원' → '서울남부법원'.
+ * 동부 · 서부지원은 부산 · 대구에 같은 이름이 있어 도시를 앞에('부산동부법원').
+ * 보이는 글에만 쓴다. 고르기 · 맞대기 · 저장은 원래 이름 그대로, 법원에 내는 서류도 정식 이름 그대로.
+ */
+export const courtDisp = (raw?: string): string => {
+  const s = String(raw ?? '').replace(/\s+/g, ' ').replace(/\s*본원$/, '').trim();
+  const br = /^(?:([가-힣]+?)지방법원\s*)?([가-힣]{2,4})지원$/.exec(s);
+  if (br) return `${/^(동부|서부)$/.test(br[2]) ? br[1] ?? '' : ''}${br[2]}법원`;
+  return s.replace(/(?:지방|가정|행정|회생)법원/, '법원');
+};

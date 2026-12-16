@@ -13,14 +13,18 @@ const PROXY = process.env.PROXY || 'https://terry-auction-proxy.goldenboy-auctio
 const PACE = Number(process.env.THUMB_PACE || 1000); const RUN_MIN = Number(process.env.RUN_MIN || 330);
 const CAPITAL = /^(서울|의정부|고양|남양주|인천|부천|수원|성남|여주|평택|안산|안양)/;   // 수도권 법원(본원 · 지원)
 if (!SB || !KEY) { console.log('Supabase 설정 없음 — 끝'); process.exit(0); }
-const sb = (path) => fetch(`${SB}/rest/v1/${path}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } });
-const sbStore = (path, init = {}) => fetch(`${SB}/storage/v1/object/${path}`, { ...init, headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', ...(init.headers || {}) } });
+const sb = (path) => fetch(`${SB}/rest/v1/${path}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` }, signal: AbortSignal.timeout(90000) });
+const sbStore = (path, init = {}) => fetch(`${SB}/storage/v1/object/${path}`, { signal: AbortSignal.timeout(90000), ...init, headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', ...(init.headers || {}) } });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = async (text) => {   // 실행 기록(jobLog) — 운영 페이지가 읽는다
   console.log(text);
   await fetch(`${SB}/rest/v1/cache_docs`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
-    body: JSON.stringify({ collection: 'jobLog', id: `courtThumbs-${new Date().toISOString().slice(0, 10)}`, saved_at: Date.now(), updated_at: new Date().toISOString(), payload: { text, at: new Date().toISOString() } }) }).catch(() => {});
+    body: JSON.stringify({ collection: 'jobLog', id: `courtThumbs-${new Date().toISOString().slice(0, 10)}`, saved_at: Date.now(), updated_at: new Date().toISOString(), payload: { text, at: new Date().toISOString() } }), signal: AbortSignal.timeout(30000) }).catch(() => {});
 };
+/** 우리 DB · 스토리지가 답하나 — 둘 다 같은 DB 에 기댄다. 12-17 01:38 DB 가 멈춘 동안 법원에서 받은 사진이 저장되지 않고 버려졌다 */
+const dbOk = async () => { try { const r = await fetch(`${SB}/rest/v1/cache_docs?select=id&collection=eq.courtItems&limit=1`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` }, signal: AbortSignal.timeout(20000) }); return r.ok && (await r.json()).length > 0; } catch { return false; } };
+/** DB 가 살아날 때까지 기다린다 — 2분마다 한 번만 묻고, 그동안 법원에는 묻지 않는다 */
+const waitDb = async (maxMin) => { const t = Date.now(); let said = false; while (!(await dbOk())) { if (!said) { console.log('DB 가 답하지 않아 기다립니다 — 2분마다 다시 확인'); said = true; } if (Date.now() - t > maxMin * 60e3) return false; await sleep(120000); } if (said) console.log('DB 가 돌아왔습니다 — 이어서 받습니다'); return true; };
 
 /** 끝난 물건 지우기 + 사진 압축 — 보관함 court-thumb 를 한 바퀴 돈다(2026-12-16).
  *  · 사건(법원/사건번호) 폴더에 남은 물건(keep)이 하나도 없으면 사건 폴더 통째로(물건 폴더 + 사진 ph/) 지운다. 몇 개만 끝났으면 그 물건 폴더만.
@@ -92,7 +96,7 @@ const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o && o[k] != nul
 const KIND = { '000241': 'whole', '000244': 'map', '000245': 'appr', '000247': 'plan' };
 const hashOf = (b) => crypto.createHash('sha1').update(b).digest().subarray(0, 10).toString('hex');
 const pub = (path) => `${SB}/storage/v1/object/public/court-thumb/${path}`;
-const put = async (path, body, type, age = 2592000) => { for (let i = 0; i < 3; i += 1) { const r = await fetch(`${SB}/storage/v1/object/court-thumb/${path}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': type, 'x-upsert': 'true', 'Cache-Control': `max-age=${age}` }, body }).catch(() => null); if (r && r.ok) return true; await sleep(1000 * (i + 1)); } return false; };
+const put = async (path, body, type, age = 2592000) => { for (let i = 0; i < 3; i += 1) { const r = await fetch(`${SB}/storage/v1/object/court-thumb/${path}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': type, 'x-upsert': 'true', 'Cache-Control': `max-age=${age}` }, body, signal: AbortSignal.timeout(90000) }).catch(() => null); if (r && r.ok) return true; await sleep(1000 * (i + 1)); } return false; };
 const getJson = async (path) => { const r = await fetch(pub(path)).catch(() => null); if (!r || !r.ok) return null; try { return await r.json(); } catch { return null; } };
 const lsNames = async (prefix) => { const out = new Set(); for (let off = 0; ; off += 1000) { const r = await sbStore('list/court-thumb', { method: 'POST', body: JSON.stringify({ prefix, limit: 1000, offset: off }) }); const a = r.ok ? await r.json() : []; a.forEach((x) => out.add(x.name)); if (a.length < 1000) break; } return out; };
 const caseHave = new Map();   // 사건 폴더 ph/ 에 이미 있는 열쇠(이번 실행 동안 기억)
@@ -117,14 +121,15 @@ const one = async (sharp, cd, cs, seq) => {
   const ps = arr(d.csPicLst).filter((x) => x.picFile).map((x) => ({ kind: KIND[String(x.cortAuctnPicDvsCd)] ?? 'etc', bin: Buffer.from(String(x.picFile), 'base64') }));
   const keys = ps.map((p) => (p.bin.length ? hashOf(p.bin) : ''));
   const have = await phOf(cd, cs); const todo = [...new Set(keys.filter((h) => h && !have.has(h)))];
-  let bytes = 0;
+  let bytes = 0; let lost = 0;
   for (let i = 0; i < todo.length; i += 6) {   // 한 번에 6장씩
     await Promise.all(todo.slice(i, i + 6).map(async (h) => {
       const src = ps[keys.indexOf(h)].bin; let body = src; let type = 'image/jpeg';
       if (sharp) { try { const w = await sharp(src).webp({ quality: 75 }).toBuffer(); if (w.length < src.length) { body = w; type = 'image/webp'; } } catch { /* 원본 그대로 */ } }
-      if (await put(`${cd}/${cs}/ph/${h}`, body, type, 31536000)) { have.add(h); bytes += body.length; }
+      if (await put(`${cd}/${cs}/ph/${h}`, body, type, 31536000)) { have.add(h); bytes += body.length; } else lost += 1;
     }));
   }
+  if (lost) return { save: true };   // 사진이 스토리지에 안 들어갔다 — '받음'으로 세지 않는다
   const info = d.dspslGdsDxdyInfo || {};
   const uniq = new Map(); for (const l of arr(d.rgltLandLstAll).flatMap((x) => arr(x))) if (Number(l.rgltRateNmrtVal) > 0) uniq.set(`${l.rgltRateDnmnVal}|${l.rgltRateNmrtVal}`, l);   // 워커 fillCard 와 같은 셈
   const land = Math.round([...uniq.values()].reduce((s2, l) => s2 + (Number(l.rgltRateNmrtVal) || 0), 0) * 10000) / 10000;
@@ -146,12 +151,14 @@ const one = async (sharp, cd, cs, seq) => {
     put(`${k}/ph.json`, JSON.stringify(keys), 'application/json'),
     put(`${k}/detail.json`, JSON.stringify(detail), 'application/json'),
   ])).every(Boolean);
-  if (ok) await put(`${k}/brief.json`, JSON.stringify({ land, txt, pic: ps.length > 0, ia, iw, ph: keys }), 'application/json');   // brief 는 맨 끝 — 이것이 있으면 '다 들어감'
+  if (!ok) return { save: true };
+  await put(`${k}/brief.json`, JSON.stringify({ land, txt, pic: ps.length > 0, ia, iw, ph: keys }), 'application/json');   // brief 는 맨 끝 — 이것이 있으면 '다 들어감'
   return { got: true, n: todo.length, bytes };
 };
 
 const main = async () => {
   const t0 = Date.now(); const kst = new Date(Date.now() + 9 * 3600e3);
+  if (!DRY && !(await waitDb(300))) { console.log('DB 가 5시간 넘게 답하지 않음 — 끝'); process.exit(1); }
   const ids = ((await (await sb('cache_docs?select=id&collection=eq.courtItems')).json()) || []).map((d) => d.id).filter((id) => id !== '_state');
   const rows = []; const keep = new Set();   // keep — 지도에 나오는 물건(전국 진행 · 예정 + 최근 매각결과) 'cd/cs/seq'
   const keyOf = (x) => `${String(x.id).slice(0, 7)}/${String(x.id).slice(7, 21)}/${Math.max(1, Number(x.pn) || 1)}`;
@@ -189,6 +196,9 @@ const main = async () => {
       const x = list[i]; i += 1;
       const cd = x.id.slice(0, 7); const cs = x.id.slice(7, 21); const seq = Math.max(1, Number(x.pn) || 1);
       const r = await one(sharp, cd, cs, seq).catch((e) => ({ err: String(e && e.message || e).slice(0, 80) }));
+      if (r && r.save) {   // 저장 실패 — 법원에 더 묻지 않고 DB 가 돌아올 때까지 기다렸다 이어서(이 물건은 다음 실행이 다시)
+        st.err += 1; if (!(await waitDb(Math.max(1, RUN_MIN - (Date.now() - t0) / 60e3)))) { stop = true; break; } continue;
+      }
       if (r === 'have') { st.have += 1; continue; }
       if (r && r.block) { st.blocked = r.block; stop = true; break; }   // 막힘 — 그 자리에서 멈춤(우회 안 함)
       if (r === 'none') { st.none += 1; errRun = 0; } else if (r && r.got) { st.got += 1; st.pics += r.n; st.bytes += r.bytes; errRun = 0; } else { st.err += 1; errRun += 1; if (errRun >= 5) { st.blocked = `오류 ${errRun}번 이어짐(${r && r.err}) — 멈춤`; stop = true; break; } }
