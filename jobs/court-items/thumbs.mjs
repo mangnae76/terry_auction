@@ -159,7 +159,7 @@ const main = async () => {
     const d = ((await (await sb(`cache_docs?select=payload&collection=eq.courtItems&id=eq.${encodeURIComponent(id)}`)).json()) || [])[0];
     for (const x of (d && d.payload && d.payload.rows) || []) if (/^B\d{6}\d{14}/.test(String(x.id || ''))) { keep.add(keyOf(x)); rows.push({ ...x, cap: CAPITAL.test(id) }); }   // 전국 진행 · 예정 전부(2026-12-16)
   }
-  const cut = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+  const cut = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);   // 매각 결과 사진은 1년 보관(2026-12-16 사용자 — 결과 기록은 2년, 사진 1년)
   const rids = ((await (await sb('cache_docs?select=id&collection=eq.courtResults')).json()) || []).map((d) => d.id).filter((id) => String(id).slice(-7) >= cut.slice(0, 7));
   for (const id of rids) {
     const d = ((await (await sb(`cache_docs?select=payload&collection=eq.courtResults&id=eq.${encodeURIComponent(id)}`)).json()) || [])[0];
