@@ -8152,7 +8152,7 @@ span.cal-day.has { cursor: help; }
         + (cur ? '<button type="button" class="fd-lnk" data-act="fd-put" data-v="">폴더에서빼기</button>' : '');
     } else {
       el.setAttribute('aria-label', '관심물건 담기');
-      h = `${x}<h3>${LS_SVG.heart}관심물건 담기</h3><p class="fd-cap" data-tip="${esc(addr)}" data-tip-trunc>${esc(addr)}</p>${it ? memo() : ''}<p class="fd-lab">폴더에 넣기${edit}</p>`
+      h = `${x}<h3>${LS_SVG.heart}관심물건 담기</h3><p class="fd-cap" data-tip="${esc(addr)}" data-tip-trunc>${esc(addr)}</p>${memo()}<p class="fd-lab">폴더에 넣기${edit}</p>`
         + FD.list.map((f) => opt('fd-put', f.id, f.name, n(f.id), cur === f.id, '지금 여기')).join('')
         + `<button type="button" class="fd-opt add" data-act="fd-new">${FD_SVG}<span class="nm">＋ 새폴더만들기</span></button>`
         + '<button type="button" class="fd-lnk" data-act="fd-close">폴더없이두기</button>';
@@ -9036,6 +9036,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       let saved = null;
       if (CLOUD.on) { try { saved = ((await CLOUD.store.importParsedPdfAuctions([p])) || [])[0] || null; } catch (e) { toast(userMsg(e, '앱 자료에 적지 못했습니다. 다시 해 주세요.'), 'info'); return; } }
       else autoSave([row]);
+      if (saved && saved.id && FD.pop && FD.pop.pend === x.id && !FD.pop.id) { FD.pop.id = saved.id; setTimeout(fdPaint, 0); }   /* 저장되자마자 메모 · 폴더가 이 물건을 가리키게 — 사진 받기를 기다리지 않는다(2026-12-16) */
       let nPh = 0;
       if (saved && det && T.courtPhotosOf && T.saveSitePhoto && CLOUD.prefsUid) {
         const a = (CLOUD.store.auctions || []).find((q) => q.id === saved.id) || saved;
@@ -9051,11 +9052,11 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
           }
           a.courtPics = { whole: got.has('whole'), door: got.has('door'), plan: got.has('plan'), at: Date.now() };   /* 법원에 없어서 못 받은 것('도면 없음')과 안 받은 것을 가른다 */
           try { await CLOUD.store.saveAuction(a, { silent: true }); } catch (e) { console.warn('[검색] 사진 붙이기 실패', e); }
-          if (nPh < pics.length) toast(`사진 ${pics.length - nPh}장을 저장하지 못했습니다 — 사진 칸 +로 다시 올려 주세요.`, 'info');
+          if (nPh < pics.length) console.warn(`[검색] 사진 ${pics.length - nPh}장 저장 못 함`);   /* 화면 글로 띄우지 않는다(2026-12-16 사용자 '사진 3장 그런 거 쓰지 마') */
         }
       }
       (R.ciAdded || (R.ciAdded = new Set())).add(x.id);
-      toast(`${ciCaseNo(x)} 관심물건에 추가했습니다${det ? ` · 대법원 상세${nPh ? ` · 사진 ${nPh}장` : ''}` : ' · 대법원 상세는 못 읽음'}`);
+      toast('관심물건에 등록했습니다.');   /* 대법원 상세 · 사진 장수는 쓰지 않는다(2026-12-16 사용자) */
       addOk = true;
       if (saved && saved.id && FD.pop && FD.pop.pend === x.id) { FD.pop.id = saved.id; setTimeout(fdPaint, 0); }
       else if (saved && saved.id && FD.want && FD.want.pend === x.id) { const w = FD.want.f; FD.want = null; fdSetItem(saved.id, { webFolder: w }); toast(`'${fdName(w)}' 폴더에 넣었습니다.`); }   /* 담은 자리에서 폴더 고르기(안 골라도 된다) — 시안 v25 */
@@ -16642,7 +16643,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
         FD.list = m.draft.map((f) => ({ id: f.id, name: f.name })); if (FD.view && FD.view !== '_none' && !fdHas(FD.view)) fdViewSet('');
         fdSaveList(); toast('폴더를 저장했습니다.'); fdPaint(); render(); break;
       }
-      case 'fd-memo': { const pid = FD.pop && FD.pop.id; const pit = pid ? byId(pid) : null; if (!pit) break; S.modal = { kind: 'fdmemo', id: pid, value: pit.memo || '', okAct: 'fd-memo-ok' }; renderModal(); break; }
+      case 'fd-memo': { const pid = FD.pop && FD.pop.id; const pit = pid ? byId(pid) : null; if (!pit) { toast('저장 중입니다. 잠시 뒤 눌러 주세요.', 'info'); break; } S.modal = { kind: 'fdmemo', id: pid, value: pit.memo || '', okAct: 'fd-memo-ok' }; renderModal(); break; }
       case 'fd-memo-ok': { const m = S.modal; const inp = $('fdMemoIn'); if (!m || !inp) break; const val = inp.value.trim().slice(0, 100); S.modal = null; renderModal(); const was = (byId(m.id) || {}).memo || ''; if (val !== was) { fdSetItem(m.id, { webMemo: val }); toast(val ? '메모를 저장했습니다.' : '메모를 지웠습니다.'); } fdPaint(); break; }
       case 'l1-chip': L1.flt = L1.flt === v ? '' : v; l1FltSave(); S.pop = ''; l1FilterPaint(); if (L1.flt === 'q') { const q = $('q'); if (q) q.focus(); } break;   /* 검색 칩 — 칸을 펴고 바로 적게 */
       case 'l1-ftoggle': L1.flt = L1.flt ? '' : 'stage'; l1FltSave(); S.pop = ''; l1FilterPaint(); break;
