@@ -1,0 +1,8 @@
+{
+  "name": "photo-tidy",
+  "private": true,
+  "type": "module",
+  "description": "예전(Firebase에서 옮긴) 현장사진 · PDF 정리 — 안 쓰는 것 지우기, 큰 사진 줄이기(2026-12-17)",
+  "engines": { "node": ">=20" },
+  "dependencies": { "firebase-admin": "^13.0.0", "sharp": "^0.33.5" }
+}
