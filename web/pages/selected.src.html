@@ -10166,6 +10166,17 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     return true;
   }
   function askConfirm(box) { if (skipsToday(box.skipKey)) { box.run(); return; } S.modal = { kind: 'confirm', ...box }; renderModal(); }
+  /* 관심물건에서 빼기 = 완전삭제(문서만, 스토리지 사진은 남는다). 해 둔 일(권리분석 · 손품조사 · 임장 · 수익분석 · 메모 · 단계)이 없으면 바로 빼고,
+     있으면 경고창 — '오늘 하루 보지 않기'(2026-12-16 사용자 '데이터가 있을 경우에는 경고 팝업, 오늘 하루 안 보기') */
+  function unfavItem(it0) {
+    const a0 = CLOUD.raw && CLOUD.raw.get(it0.id); const T0 = CLOUD.T || {};
+    const hv = (x) => x != null && x !== '' && x !== 0 && !(Array.isArray(x) && !x.length) && !(typeof x === 'object' && !Array.isArray(x) && !Object.keys(x).length);
+    const work = !!(it0.memo || (it0.status && it0.status !== '손품') || (a0 && (hv(a0.rightsAi) || hv(a0.rightsChecks) || hv(a0.rightsDocUrls) || hv(a0.marketPicks) || hv(a0.sitePhotos) || hv(a0.surveyForm) || (T0.confirmedMarkOf && T0.confirmedMarkOf(a0) >= 0))));
+    const out = async () => { if (CLOUD.on) { const r = await CLOUD.store.purgeAuctions([it0.id]).catch(() => null); if (!r || (r.failed && r.failed.length)) { toast('빼지 못했습니다. 잠시 뒤 다시 해 주세요.', 'info'); return; } }
+      items = items.filter((x) => x.id !== it0.id); const cid = (l1Row(it0).x || {}).id; if (R.ciAdded && cid) R.ciAdded.delete(cid); if (S.l1Sel === it0.id) S.l1Sel = ''; if (FD.pop && FD.pop.id === it0.id) fdClose(); render(); toast('관심물건에서 뺐습니다.'); };
+    if (work) askConfirm({ title: '관심물건에서 빼겠습니까?', desc: '이 물건의 분석 내용(권리분석 · 손품조사 · 임장 · 수익분석 · 메모)이 모두 삭제되고 되돌릴 수 없습니다. 앱에서도 사라집니다.', icon: 'warn', tone: 'danger', okLabel: '빼기', cancelLabel: '그대로두기', skipKey: 'unfavWork', run: out });
+    else void out();
+  }
   /* 키 칸 속내용 — 창(팝업)과 마이페이지가 같은 것을 쓴다 */
   const aiKeyBody = (m) => `
           <!-- 키 칸 — 오른쪽 끝에 눈(보기/가리기) · 붙여넣기 -->
@@ -16042,13 +16053,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
         e.stopPropagation();
         askConfirm({ title: '보관함에 넣겠습니까?', desc: '', okLabel: '보관', tone: 'calm', skipKey: 'archiveOne', run: () => { update(id, { archived: true }); if (S.route === 'item') { go('list'); } else render(); toast('보관함에 넣었습니다.'); } });
         break;
-      case 'l1-unfav': {   /* 관심물건 카드 빨간 하트 — 빼기 = 완전삭제(2026-12-16 사용자 '경고 팝업 아까처럼'). 문서만 지운다 — 스토리지의 사진 파일은 남는다 */
-        e.stopPropagation(); if (!it) break; const cid = (l1Row(it).x || {}).id;
-        askConfirm({ title: '관심물건에서 뺄까요?', desc: '권리분석 · 임장메모 · 수익분석까지 모두 지워지고 되돌릴 수 없습니다. 앱에서도 사라집니다.', okLabel: '빼기', cancelLabel: '그대로두기', skipKey: '',
-          run: async () => { if (CLOUD.on) { const r = await CLOUD.store.purgeAuctions([id]).catch(() => null); if (!r || (r.failed && r.failed.length)) { toast('빼지 못했습니다. 잠시 뒤 다시 해 주세요.', 'info'); return; } }
-            items = items.filter((x) => x.id !== id); if (R.ciAdded && cid) R.ciAdded.delete(cid); if (S.l1Sel === id) S.l1Sel = ''; render(); toast('관심물건에서 뺐습니다.'); } });
-        break;
-      }
+      case 'l1-unfav': { e.stopPropagation(); if (it) unfavItem(it); break; }   /* 관심물건 카드 빨간 하트 — 지도 하트와 같은 동작 */
       case 'delete':
         e.stopPropagation();
         askConfirm({ title: '목록에서 지우겠습니까?', desc: '휴지통에서 되살릴 수 있습니다. 단계와 적어 둔 내용은 그대로 돌아옵니다.', okLabel: '삭제', skipKey: 'removeOne', run: () => { if (S.route === 'item') go('list'); update(id, { trashed: true }); render(); toast('휴지통으로 옮겼습니다.'); } });
@@ -16563,17 +16568,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'ci-retry': R.ci = null; renderRegister(); break;
       case 'ci-add': ciAdd(v); break;
       case 'vw-tip': e.stopPropagation(); t.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); break;   /* 사진 위 눈 — 눌러도 상세로 가지 않고 조회수 말풍선(2026-12-16 사용자) */
-      case 'ci-unfav': {   /* 매물 지도 빨간 하트 — 누르면 바로 관심에서 뺀다(2026-12-16 사용자 '박스 띄우지 말고 뺀다고 빼'). 권리분석 · 메모 등 해 둔 일이 있으면 그때만 되묻는다(되돌릴 수 없어서) */
-        e.stopPropagation(); const it0 = existingOf(v); if (!it0) break;
-        const a0 = CLOUD.raw && CLOUD.raw.get(it0.id); const T0 = CLOUD.T || {};
-        const hv = (x) => x != null && x !== '' && x !== 0 && !(Array.isArray(x) && !x.length) && !(typeof x === 'object' && !Array.isArray(x) && !Object.keys(x).length);
-        const work = !!(it0.memo || (it0.status && it0.status !== '손품') || (a0 && (hv(a0.rightsAi) || hv(a0.rightsChecks) || hv(a0.rightsDocUrls) || hv(a0.marketPicks) || hv(a0.sitePhotos) || hv(a0.surveyForm) || (T0.confirmedMarkOf && T0.confirmedMarkOf(a0) >= 0))));
-        const out = async () => { if (CLOUD.on) { const r = await CLOUD.store.purgeAuctions([it0.id]).catch(() => null); if (!r || (r.failed && r.failed.length)) { toast('빼지 못했습니다. 잠시 뒤 다시 해 주세요.', 'info'); return; } }
-          items = items.filter((x) => x.id !== it0.id); const cid = (l1Row(it0).x || {}).id; if (R.ciAdded && cid) R.ciAdded.delete(cid); if (S.l1Sel === it0.id) S.l1Sel = ''; if (FD.pop && FD.pop.id === it0.id) fdClose(); render(); toast('관심물건에서 뺐습니다.'); };
-        if (work) askConfirm({ title: '관심물건에서 뺄까요?', desc: '권리분석 · 임장메모 · 수익분석까지 모두 지워지고 되돌릴 수 없습니다. 앱에서도 사라집니다.', okLabel: '빼기', cancelLabel: '그대로두기', skipKey: '', run: out });
-        else void out();
-        break;
-      }
+      case 'ci-unfav': { e.stopPropagation(); const it0 = existingOf(v); if (it0) unfavItem(it0); break; }   /* 매물 지도 빨간 하트 — 바로 뺀다(2026-12-16 사용자) */
       case 'ci-fav-open': { e.stopPropagation(); const it0 = existingOf(v); if (it0) { FD.pop = { mode: 'added', id: it0.id }; fdPaint(); } break; }   /* 이미 담긴 빨간 하트 — 상세로 가지 않고 담기 상자(폴더 · 메모) */
       /* ===== 관심물건 폴더(시안 v25) ===== */
       case 'fd-open': e.stopPropagation(); if (FD.pop && FD.pop.mode === 'view') { fdClose(); break; } FD.pop = { mode: 'view' }; if (L1.flt) { L1.flt = ''; l1FltSave(); } S.pop = ''; l1FilterPaint(); fdPaint(); break;
