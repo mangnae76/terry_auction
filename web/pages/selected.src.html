@@ -8057,7 +8057,10 @@ span.cal-day.has { cursor: help; }
   }
   function l1Region(lv) {
     const T = CLOUD.T; if (!L1.mv) return;
-    if (!L1.regLayer) { L1.regLayer = L1.mv.cardLayer(45); L1.regLayer.onClick((k) => { const g = (L1.regGroups || {})[k]; if (g) L1.mv.fitPoints(g.pts, 60, 16, true); }); }   /* 카드를 누르면 그 지역 물건이 다 보이게 당긴다 */
+    if (!L1.regLayer) { L1.regLayer = L1.mv.cardLayer(45); L1.regLayer.onClick((k) => { const g = (L1.regGroups || {})[k]; if (!g || !L1.mv.native) return;
+      const map = L1.mv.native.map; const u = CLOUD.T.zoomUnitOf ? CLOUD.T.zoomUnitOf(map.getLevel()) : 'dong'; const la = g.pts.reduce((a, p) => a + p.lat, 0) / g.pts.length; const ln = g.pts.reduce((a, p) => a + p.lng, 0) / g.pts.length;
+      const c = g.pts.reduce((a, p) => (Math.hypot(p.lat - la, p.lng - ln) < Math.hypot(a.lat - la, a.lng - ln) ? p : a)); const at = new L1.mv.native.k.LatLng(c.lat, c.lng);   /* 가운데에서 가장 가까운 물건 자리 — 부천 · 평택처럼 멀리 떨어져 있으면 한가운데는 빈 곳이다 */
+      map.setLevel(u === 'sido' ? 9 : u === 'gu' ? 6 : 4, { anchor: at }); map.setCenter(at); }); }   /* 누르면 매물 지도처럼 한 단계 아래로(시도 → 시군구 → 읍면동 → 물건, 2026-12-17) */
     const on = S.route === 'list' && S.list1; const far = on && T && lv > 4;
     if (!far) { L1.regLayer.clear(); L1.regGroups = {}; return; }
     const unit = T.zoomUnitOf ? T.zoomUnitOf(lv) : 'dong'; const list = visible().filter((it) => l1Spot(it)); const G = {};
