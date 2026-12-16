@@ -142,7 +142,7 @@ const fltHint = computed(() => {
     case 'period': { const p = PERS.find((x) => x[0] === e.viewMonths); return p ? `실거래 데이터 ${p[1]}을 보여 줍니다.` : ''; }
     case 'radius': return Number(d.range) === -1 ? '동 전체 실거래를 보여 줍니다.' : `${RADII.find((x) => x[0] === Number(d.range))?.[1] ?? ''} 반경 실거래를 보여 줍니다.`;
     case 'elev': return d.elev === 'yes' ? `승강기 있는 ${kindWord.value}만 보여 줍니다.` : d.elev === 'no' ? `승강기 없는 ${kindWord.value}만 보여 줍니다.` : '승강기 유무 상관없이 보여 줍니다.';
-    case 'floor': return d.floorLv ? `${d.floorLv === 5 ? '5층 이상' : `${d.floorLv}층`} 실거래만 보여 줍니다.` : d.floor === 'same' ? '같은 층 실거래만 보여 줍니다.' : '층 상관없이 보여 줍니다.';
+    case 'floor': return d.floorLv ? `${d.floorLv === 5 ? '5층 이상' : `${d.floorLv}층`} 실거래만 보여 줍니다.` : d.floor === 'same' ? '동일층 실거래만 보여 줍니다.' : '층 상관없이 보여 줍니다.';
     case 'area': return [...(d.area || []), ...(d.year || [])].some((x) => x != null) ? '적은 전용 · 건축 범위만 보여 줍니다.' : '면적 · 연식 상관없이 보여 줍니다.';
     case 'room': return room.value ? `${room.value.label} 세대구성 기준 입지조건 · 입지 순위를 보여 줍니다.` : '방수를 고르면 입지조건 · 입지 순위가 바뀝니다.';
     default: return '';
@@ -160,7 +160,7 @@ const fv = computed(() => {
   return {
     deal: d.kind, period: PERS.find((p) => p[0] === e.viewMonths)?.[1] ?? `${e.viewMonths}개월`,
     radius: RADII.find((r) => r[0] === Number(d.range))?.[1] ?? `${d.range}m`,
-    elev: d.elev === 'yes' ? '있음' : d.elev === 'no' ? '없음' : '전체', floor: d.floor === 'same' ? '같은층' : d.floorLv ? (d.floorLv === 5 ? '5층 이상' : `${d.floorLv}층`) : '전체',
+    elev: d.elev === 'yes' ? '있음' : d.elev === 'no' ? '없음' : '전체', floor: d.floor === 'same' ? '동일층' : d.floorLv ? (d.floorLv === 5 ? '5층 이상' : `${d.floorLv}층`) : '전체',
     basis: d.mode === 'sim' ? `유사도 ${d.sim}%` : '직접범위', d,
   };
 });
@@ -989,7 +989,7 @@ watch(() => auction.value?.id, () => { closeDetail(); tableOpen.value = false; }
               <div v-else-if="sel === 'period'" class="smp-seg"><button v-for="p in PERS" :key="p[0]" type="button" :class="{ 'smp-on': E && E.viewMonths === p[0] }" @click="setPeriod(p[0])">{{ p[1] }}</button></div>
               <div v-else-if="sel === 'radius'" class="smp-seg"><button v-for="r in RADII" :key="r[0]" type="button" :class="{ 'smp-on': Number(fv.d.range) === r[0] }" @click="setDraft({ range: r[0] })">{{ r[1] }}</button></div>
               <div v-else-if="sel === 'elev'" class="smp-seg"><button v-for="o in ([[null, '전체'], ['yes', '있음'], ['no', '없음']] as const)" :key="String(o[0])" type="button" :class="{ 'smp-on': fv.d.elev === o[0] }" @click="setDraft({ elev: o[0] })">{{ o[1] }}</button></div>
-              <div v-else-if="sel === 'floor'" class="smp-seg"><button v-for="o in ([[null, '전체'], ['same', '같은층']] as const).filter((x) => !isRg || x[0] === null)" :key="String(o[0])" type="button" :class="{ 'smp-on': fv.d.floor === o[0] && !fv.d.floorLv }" @click="setDraft({ floor: o[0], floorLv: null })">{{ o[1] }}</button><select :class="['smp-fsel', { 'smp-on': !!fv.d.floorLv }]" :value="fv.d.floorLv ?? ''" aria-label="층 고르기" @change="(e) => { const v = Number((e.target as HTMLSelectElement).value) || null; setDraft({ floor: null, floorLv: v }); }"><option value="">층 선택</option><option v-for="n in [1, 2, 3, 4]" :key="n" :value="n">{{ n }}층</option><option :value="5">5층 이상</option></select></div>
+              <div v-else-if="sel === 'floor'" class="smp-seg"><button v-for="o in ([[null, '전체'], ['same', '동일층']] as const).filter((x) => !isRg || x[0] === null)" :key="String(o[0])" type="button" :class="{ 'smp-on': fv.d.floor === o[0] && !fv.d.floorLv }" @click="setDraft({ floor: o[0], floorLv: null })">{{ o[1] }}</button><select :class="['smp-fsel', { 'smp-on': !!fv.d.floorLv }]" :value="fv.d.floorLv ?? ''" aria-label="층 고르기" @change="(e) => { const v = Number((e.target as HTMLSelectElement).value) || null; setDraft({ floor: null, floorLv: v }); }"><option value="">층 선택</option><option v-for="n in [1, 2, 3, 4]" :key="n" :value="n">{{ n }}층</option><option :value="5">5층 이상</option></select></div>
               <div v-else-if="sel === 'area'" class="smp-rng2">   <!-- 지역 — 유형 옆 면적: 전용 · 건축 직접범위(2026-12-07 사용자) -->
                 <RangeInputBox :label="areaBox.label" :min="areaBox.min" :max="areaBox.max" :lo="areaBox.lo" :hi="areaBox.hi" :base="areaBox.base" :lo-text="areaBox.loText" :base-text="areaBox.baseText" :hi-text="areaBox.hiText" :sub="areaBox.sub" allow-blank @update="areaBox.set" />
                 <RangeInputBox label="건축" :min="1980" :max="YEAR_NOW" :lo="fv.d.year[0]" :hi="fv.d.year[1]" :base="meYear" :lo-text="fv.d.year[0] == null ? '' : String(fv.d.year[0])" :base-text="String(meYear || '')" :hi-text="fv.d.year[1] == null ? '' : String(fv.d.year[1])" :sub="fv.d.year[0] != null && fv.d.year[1] != null ? `${YEAR_NOW - fv.d.year[1] + 1}~${YEAR_NOW - fv.d.year[0] + 1}년차` : ''" allow-blank @update="(lo, hi) => setDraft({ year: [lo, hi] })" />

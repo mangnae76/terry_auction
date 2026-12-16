@@ -6001,7 +6001,7 @@ const cmpMyYear = computed(() => Number(String(auction.value?.buildingHeader?.ap
 /** 설명 글 — '전용 52~59㎡' · 건축을 좁혔으면 '· 건축 2005~2015년' */
 const cmpRangeTx = (r: [number | null, number | null], u: string) => (r[0] == null && r[1] == null ? '' : r[0] == null ? `${r[1]}${u} 이하` : r[1] == null ? `${r[0]}${u} 이상` : `${r[0]}~${r[1]}${u}`);
 const cmpCondText = computed(() => {
-  const fl = `${cmpFloorR.value === 'same' ? ` · 같은 층(${cmpMyFloor.value}층)` : ''}${cmpElevR.value ? ` · 엘베 ${cmpElevR.value === 'yes' ? '있음' : '없음'}` : ''}`;
+  const fl = `${cmpFloorR.value === 'same' ? ` · 동일층(${cmpMyFloor.value}층)` : ''}${cmpElevR.value ? ` · 엘베 ${cmpElevR.value === 'yes' ? '있음' : '없음'}` : ''}`;
   if (cmpModeR.value === 'sim') return `유사도 ${cmpSimR.value}% · 전용 ${cmpArea2.value[0]}~${cmpArea2.value[1]}㎡ · 건축 ${cmpYear2.value[0]}~${cmpYear2.value[1]}년${fl}`;
   const a = cmpRangeTx(cmpAreaR.value, '㎡'); const y = cmpRangeTx(cmpYearR.value, '년');
   return `직접범위 · 전용 ${a || '전체'}${y ? ` · 건축 ${y}` : ''}${fl}`;
