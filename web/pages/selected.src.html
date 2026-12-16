@@ -5068,8 +5068,8 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-dad { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; letter-spacing: -.02em; } .ls-drd { margin: -6px 0 0; font-size: 13px; color: var(--muted); }
 .ls-ph { position: relative; flex: 0 0 auto; width: 100%; height: 0; padding-top: 75%; border-radius: 12px; overflow: hidden; background: #111; }
 .ls-ph:not(.ls-ph-empty) { background: #fff; }
-.ls-ph:not(.ls-ph-empty)::before, .ls-load::before { content: ""; position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; box-sizing: border-box; border-radius: 50%; border: 3px solid #fde3cf; border-top-color: var(--nav-orange); animation: rt-spin .8s linear infinite; }   /* 주황 도는 고리 — 사진이 오기 전까지(사진이 오면 그 위를 덮는다, 2026-12-16 사용자 '미공처럼 흰 화면에 주황 로딩 서클') */
-.ls-load { position: relative; min-height: 70vh; background: #fff; }   /* 목록 → 상세: 상세를 받는 동안 흰 화면 가운데 주황 고리만 */ .ls-ph > img, .ls-ph > .ls-ph-empty { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.ls-load::before { content: ""; position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; box-sizing: border-box; border-radius: 50%; border: 3px solid #fde3cf; border-top-color: var(--nav-orange); animation: rt-spin .8s linear infinite; }   /* 주황 도는 고리 — 상세 칸 한가운데 한 곳에만(2026-12-16 사용자 '미공처럼 흰 화면에 주황 로딩 서클 · 사진 칸에 또 생기지 않게') */
+.ls-load { position: relative; flex: 1 0 auto; min-height: 100%; background: #fff; }   /* 목록 → 상세: 상세 · 큰 사진 첫 장을 받는 동안 흰 화면 가운데 고리만, 다 오면 한 번에 */ .ls-ph > img, .ls-ph > .ls-ph-empty { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .ls-ph-trk > img { cursor: zoom-in; }
 #lsFs { position: fixed; inset: 0; z-index: 9000; background: rgba(10,10,12,.94); display: flex; flex-direction: column; align-items: center; justify-content: center; }   /* 사진 전체 화면(2026-12-15 사용자) */
 #lsFs[hidden] { display: none; }
@@ -5084,8 +5084,7 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-side.det .ls-dbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: linear-gradient(90deg, transparent, #f07900 50%, transparent) no-repeat; background-size: 45% 100%; background-position: -60% 0; opacity: 0; pointer-events: none; }   /* 주황 — 회색 가름선(border 2px) 바로 그 자리에 겹쳐 그림(자리 안 움직임) */
 .ls-side.swap .ls-dbar::after { opacity: 1; animation: lsLoadBar 0.9s linear infinite; }
 .ls-side.det > :not(.ls-dbar) { transition: opacity .25s ease; }
-.ls-side.swap > :not(.ls-dbar) { opacity: .45; }
-.ls-side.swap .ls-ph::before { z-index: 3; }   /* 다른 물건을 받는 동안 — 예전 사진 위에 도는 고리 */   /* 다른 물건 — 판 전체(사진 · 글)가 똑같이 살짝 흐려졌다가(사진만 하얗게 하지 않음) */
+.ls-side.swap > :not(.ls-dbar) { opacity: .45; }   /* 다른 물건 — 판 전체(사진 · 글)가 똑같이 살짝 흐려졌다가(사진만 하얗게 하지 않음) */
 .ls-side.swapin > :not(.ls-dbar) { animation: lsSwapIn .55s cubic-bezier(.2,.7,.3,1) both; } @keyframes lsSwapIn { from { opacity: .45; } to { opacity: 1; } }   /* 새 내용이 스르르(디졸브) */
 @keyframes lsLoadBar { from { background-position: -60% 0; } to { background-position: 160% 0; } }
 .ls-copy { width: 26px; height: 26px; display: inline-grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--muted); cursor: pointer; } .ls-copy svg { width: 14px; height: 14px; }
@@ -9246,6 +9245,9 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     });
     const d = kept || await live;
     if (!LS.det || LS.det.id !== x.id) return;
+    { const p0 = d && d.pics ? (lsPhFlat(d.pics, x)[0] || {}).url : '';   /* 큰 사진 첫 장까지 받은 뒤 한 번에 보인다 — 사진 칸에 고리가 또 생기지 않게(3초 넘으면 그냥) */
+      if (p0) await new Promise((res) => { const im = new Image(); im.onload = im.onerror = res; im.src = p0; setTimeout(res, 3000); });
+      if (!LS.det || LS.det.id !== x.id) return; }
     LS.det = { id: x.id, x, st: d ? 'ok' : 'err', d, t: LS.det.t || LS.det.tPending || null };
     { const side1 = $('lsSide'); if (side1 && side1.classList.contains('swap')) { side1.classList.remove('swap'); side1.classList.add('swapin'); side1.scrollTop = 0; setTimeout(() => side1.classList.remove('swapin'), 450); } }
     LS.phI = 0;
