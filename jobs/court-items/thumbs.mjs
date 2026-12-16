@@ -107,7 +107,7 @@ const phOf = async (cd, cs) => { const k = `${cd}/${cs}`; if (!caseHave.has(k)) 
 const haveIt = async (cd, cs, seq) => {
   const k = `${cd}/${cs}/${seq}`;
   const [br, hs] = await Promise.all([getJson(`${k}/brief.json`), getJson(`${k}/ph.json`)]);
-  if (br && br.pic === false) return Date.now() - (Number(br.at) || 0) < 3 * 864e5;   // '사진 없음'은 3일만 믿는다 — 기일 사이엔 대법원이 빈 상세를 줬다가 나중에 채운다(2026-12-17)
+  if (br && br.pic === false) return !!(br.land || br.txt) || Date.now() - (Number(br.at) || 0) < 3 * 864e5;   // 속이 빈 채 저장된 물건만 3일마다 다시(상세는 왔는데 사진만 없던 물건은 처음 한 번 — 12-16 결정 그대로) — 기일 사이엔 대법원이 빈 상세를 줬다가 나중에 채운다(2026-12-17)
   if (br && Array.isArray(hs) && hs.length && Array.isArray(br.ph) && br.ph.length === hs.length) { const have = await phOf(cd, cs); if (hs.every((h) => !h || have.has(h))) return true; }
   return false;
 };
