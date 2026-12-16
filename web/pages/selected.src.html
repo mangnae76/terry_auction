@@ -195,7 +195,7 @@ button { cursor: pointer; }
 .gnb a, .gnb button { color: inherit; text-decoration: none; }
 /* 로고 — 머리띠 높이(70) 가운데, 시안 폭(약 133px)에 맞춘 44px 높이 */
 .g-logo { position: absolute; left: -0.47%; top: 10px; display: block; }
-.g-logo img { display: block; height: 41px; width: auto; transition: transform .4s cubic-bezier(.2, .9, .3, 1.4); }
+.g-logo img { display: block; height: 43px; width: auto; transition: transform .4s cubic-bezier(.2, .9, .3, 1.4); }
 .g-logo:hover img { transform: rotate(-4deg) scale(1.04); }
 .g-menu {
   position: absolute; top: 26px; height: 26px; display: inline-flex; align-items: center;
@@ -4967,20 +4967,20 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 #lsView[hidden] { display: none; }
 
 /* ===== 매물 필터 띠(2026-12-15 사용자 시안 v3) — 남색 머리 아래 얇은 흰 띠(40). 칩은 우리 꼴(고르면 파란 테두리 + 옅은 파랑, 채움 없음), 창은 그 칩 바로 아래 ===== */
-#lsView { grid-template-rows: 40px minmax(0, 1fr); }
+#lsView { grid-template-rows: 44px minmax(0, 1fr); }   /* 필터 띠 40 → 44(2026-12-16 사용자 '10% 넓혀') */
 #lsView > .ls-band { grid-column: 1 / -1; grid-row: 1; }
 #lsView > .ls-side, #lsView > .ls-map { grid-row: 2; }
 #lsView.mode-list > .ls-band { position: sticky; top: 0; }
-.ls-band { position: relative; z-index: 30; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 clamp(14px, 1.05vw, 28px); background: var(--surface); border-bottom: 1px solid var(--line); box-sizing: border-box; white-space: nowrap; }
+.ls-band { position: relative; z-index: 30; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 clamp(14px, 1.05vw, 28px); background: var(--surface); border-bottom: 1px solid var(--line); box-sizing: border-box; white-space: nowrap; }
 .lsf-chips { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.lsf-c { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; }
+.lsf-c { display: inline-flex; align-items: center; gap: 5px; height: 31px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; }
 .lsf-c:not(.plain)::after { content: ""; width: 5px; height: 5px; border-right: 1.5px solid #71717a; border-bottom: 1.5px solid #71717a; transform: rotate(45deg) translateY(-2px); margin-left: 2px; }
 .lsf-c.open::after { transform: rotate(-135deg) translateY(-1px); }
 .lsf-c.on, .lsf-c.open { border-color: var(--blue); } .lsf-c.on { background: var(--blue-soft); color: var(--blue); } .lsf-c.on::after { border-color: var(--blue); } .lsf-c .n { font-size: 12px; font-weight: 800; }
 .lsf-c:not(.plain) { width: 96px; justify-content: center; padding: 0 8px; }   /* 네 글자(물건유형 · 가격면적)가 들어가는 같은 폭 — 고르거나 빼도 폭이 그대로(2026-12-15 사용자) */
 .lsf-c .dot { width: 6px; height: 6px; border-radius: 50%; background: transparent; flex: 0 0 auto; } .lsf-c.on .dot { background: var(--blue); }   /* 조건을 고른 칩 — 숫자 대신 앞에 점(자리는 늘 잡아 둠) */
 .lsf-c.save { color: var(--blue); }
-.lsf-reset { display: inline-flex; align-items: center; gap: 3px; height: 28px; padding: 0 4px; border: 0; background: none; font-size: 12px; color: var(--muted); cursor: pointer; } .lsf-reset:disabled { opacity: .5; cursor: default; }
+.lsf-reset { display: inline-flex; align-items: center; gap: 3px; height: 31px; padding: 0 4px; border: 0; background: none; font-size: 12px; color: var(--muted); cursor: pointer; } .lsf-reset:disabled { opacity: .5; cursor: default; }
 .lsf-cnt { margin-left: auto; font-size: 12px; color: var(--muted); } .lsf-cnt b { color: var(--text); font-weight: 800; }
 .lsf-pop { position: absolute; top: 100%; z-index: 40; width: 640px; max-width: calc(100vw - 32px); max-height: calc(100vh - var(--gnb-h, 56px) - 56px); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 0 0 10px 10px; box-shadow: 0 10px 28px rgba(15, 23, 42, .16); white-space: normal; }
 .lsf-pop.wide { width: 980px; }
@@ -5090,7 +5090,7 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .lsl .d { font-size: 12px; color: #52525b; } .lsl .a { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; } .lsl b { color: #2b6df3; } .lsl b small { margin-right: 4px; font-size: 12px; font-weight: 400; color: #71717a; }
 .lsx-list.line { gap: 6px; }
 /* 띠 — 면적 단위(평 · ㎡) */
-.lsf-unit { display: inline-flex; height: 28px; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--surface); } .lsf-unit button { width: 36px; padding: 0; border: 0; background: none; font-size: 13px; color: #52525b; cursor: pointer; } .lsf-unit button + button { border-left: 1px solid var(--line); } .lsf-unit button.on { background: var(--blue-soft); color: var(--blue); font-weight: 700; cursor: default; }
+.lsf-unit { display: inline-flex; height: 31px; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--surface); } .lsf-unit button { width: 36px; padding: 0; border: 0; background: none; font-size: 13px; color: #52525b; cursor: pointer; } .lsf-unit button + button { border-left: 1px solid var(--line); } .lsf-unit button.on { background: var(--blue-soft); color: var(--blue); font-weight: 700; cursor: default; }
 /* 왼쪽 판 상세 — 사진 · 정보요약 · 기본정보 · 물건현황 · 건물정보 · 전유부(물건 화면 카드 꼴) */
 #lsView, #lsView.has-det { grid-template-columns: 470px minmax(0, 1fr); }   /* 지도로 보기 — 왼쪽 판 470(관심물건 목록 판과 같은 폭) · 멀리선 지역 목록, 가까이선 물건 카드, 누르면 상세(2026-12-15 시안 ①②③) */
 #lsView.mode-list { display: block; overflow: auto; } #lsView.mode-list .ls-side, #lsView.mode-list .ls-map { display: none; } #lsView.mode-list .ls-grid { display: block !important; }
@@ -6332,7 +6332,7 @@ html, body { overflow-x: clip; }
   .gnb .g-util { position: absolute !important; top: 2px !important; right: 0 !important; }   /* 공지 ~ 밤낮 — 위 얇은 줄 오른쪽 끝 */
   .gnb .gnb-in > :is(.g-arr, .g-div, .g-toolbox, .g-icons) { display: none !important; }
   #gMegaIn > .g-col { translate: none !important; }
-  .gnb .g-logo { order: 0; margin-right: calc(var(--g1l) * .6); } .gnb .g-logo img { height: 36px; }
+  .gnb .g-logo { order: 0; margin-right: calc(var(--g1l) * .6); } .gnb .g-logo img { height: 38px; }
   .gnb .gnb-in > .g-menu { height: 52px; letter-spacing: -.3px; padding: 0 !important; }
   .gnb .gnb-in > .g-menu:not(.tool) { order: 2; font-size: var(--st-fs) !important; }
   .gnb .gnb-in > .g-menu::after { bottom: 0 !important; }
@@ -6349,7 +6349,7 @@ html, body { overflow-x: clip; }
   .gnb .g-right .g-box { order: 2; } .gnb .g-pop.user { top: 46px; }
 }
 @media (min-width: 1280px) and (max-width: 1439px) {   /* 좁은 두 줄 — 메뉴는 빼지 않고 틈 · 글자 · 검색칸을 줄인다(1280 에서 200px 모자랐다, 12-15). 글자는 12 아래로 안 내림 */
-  .gnb { --g1l: 6px; --st-fs: 13px; --tl-fs: 12.5px; } .gnb .g-logo img { height: 32px; }
+  .gnb { --g1l: 6px; --st-fs: 13px; --tl-fs: 12.5px; } .gnb .g-logo img { height: 34px; }
   .gnb .g-search { width: 200px; } .gnb .g-lsmenu a { padding: 0 7px; font-size: 12.5px; }
   .gnb .gnb-in > .g-menu { letter-spacing: -.5px; }
 }
@@ -6439,7 +6439,7 @@ html, body { overflow-x: clip; }
   .wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   .toolbar-shell { padding: 6px 0 12px; }
   .gnb-in { gap: 6px 14px; }
-  .g-logo img { height: 36px; }
+  .g-logo img { height: 38px; }
   :root { --menu-fs: 12px; --tab-fs: 12px; --tab-px: 9px; }
   .g-menu::after { display: none; }
   .step { padding: 0 9px; font-size: 14px; }
@@ -9070,7 +9070,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   /* 동 이름 — 법원 자료 일부는 동 칸에 도로명('가로공원로 68,')이 들어온다. 그땐 도로명 주소 괄호 '(신정동, …)'의 동을 쓴다 */
   const lsDong = (x) => { const d = String(x.dong || '').trim(); if (/(동|가|리|읍|면)\d*$/.test(d)) return d; const m = /\(([^,()]+?(?:동|가|리|읍|면)\d*)\s*[,)]/.exec(String(x.road || '')); return m ? m[1].trim() : d.replace(/[,\s]+$/, ''); };
   /* ===== 매물 필터 띠(2026-12-15 사용자 시안 v3 '일단 적용') — 참고 사이트 필터 9가지 구조 그대로, 우리 자료로 되는 칸만 걸러진다.
-     자료가 없는 칸(공매 · 대항력 · 세입자배당 · 토지조건 · 업종 · 방 · 향 · 공시가 · 경사 · 엘베 · 연식 · 꼭대기층)은 글만(점선 · '준비중').
+     자료가 없는 칸(공매 · 대항력 · 세입자배당 · 토지조건 · 업종 · 방 · 향 · 공시가 · 경사 · 엘베 · 연식 · 탑층)은 글만(점선 · '준비중').
      유형은 법원 세부 용도 코드(usg, 소분류)로 — 아직 코드가 없는 줄은 법원 묶음 이름(kind)으로 */
   const LSF_KINDS = [
     ['res', '주거용', [['villa', '연립다세대'], ['apt', '아파트'], ['opi', '오피스텔'], ['dosi', '도생'], ['house', '단독주택'], ['multi', '다가구'], ['mixed', '근린주택'], ['res-etc', '기타']]],   /* 도시형생활주택 — 법원 용도 코드엔 없어 비고 · 건물 설명 · 건물명의 '도시형'으로(2026-12-15 사용자 '주거형에 도생') */
@@ -9334,8 +9334,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       body = `<p class="lead2">${soon} 현황조사서 · 감정평가서 글을 읽어 두면 켭니다 · 적히지 않은 물건은 빠짐</p>`
         + tiles(5, ['병원', '치과', '한의원', '요양', '약국', '학원', '스터디카페', '독서실', '고시원', '어린이집', '헬스', '골프연습장', '카페', '음식점', '주점', '편의점', '미용실', 'PC방', '노래방', '당구장', '숙박', '사우나', '세탁소'].map(OFF).join(''));
     } else if (name === '층') {
-      body = sec('층', '여러 개', '법원 호수 글(2층 201호)로 · 토지는 빠짐', multi('floor', 'floor', [['', '전체'], ['b', '지하'], ['1', '1층'], ['2', '2층이상'], ['u', '층미상']], 5, (x, v) => v === '' ? LSF_GROUP[lsKindKey(x)] !== 'land' : LSF_GROUP[lsKindKey(x)] !== 'land' && lsFloor(x) === v))
-        + sec(`꼭대기층 ${soon}`, '', '4/4층처럼 그 건물 맨 위층', tiles(4, ['전체', '꼭대기층 빼기', '엘베없는 꼭대기층 빼기', '꼭대기층만'].map(OFF).join('')));
+      body = sec('층', '여러 개', '법원 호수 글(2층 201호)로 · 토지는 빠짐', multi('floor', 'floor', [['', '전체'], ['b', '지하'], ['1', '1층'], ['2', '2층이상']], 4, (x, v) => v === '' ? LSF_GROUP[lsKindKey(x)] !== 'land' : LSF_GROUP[lsKindKey(x)] !== 'land' && lsFloor(x) === v))
+        + sec(`탑층 ${soon}`, '', '4/4층처럼 그 건물 맨 위층', tiles(3, ['전체', '탑층빼기', '엘베없는탑층빼기'].map(OFF).join('')));   /* 꼭대기층 → 탑층, '꼭대기층만' 뺌(2026-12-16 사용자) */
     }
     const wide = false;   /* 물건종류도 한 칸이라 기본 폭(2026-12-16 오른쪽 칸 뺌) */
     return `<div class="lsf-pop${wide ? ' wide' : ''}" id="lsfPop" role="dialog" aria-label="${esc(name)} 필터"><div class="lsf-body">${body}</div>
@@ -11246,8 +11246,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     else if (st.sel === 'elev') { body = `<div class="mkb-seg">${[['', '전체'], ['yes', '있음'], ['no', '없음']].map(([v, t]) => pill('elev', v, t, (d.elev || '') === v)).join('')}</div>`; hint = d.elev === 'yes' ? '승강기 있는 건물만 보여 줍니다.' : d.elev === 'no' ? '승강기 없는 건물만 보여 줍니다.' : '승강기 유무 상관없이 보여 줍니다.'; }
     else if (st.sel === 'floor') { const lv = Number(SXM.floorLv) || 0;
       const same = !!me && d.floor === 'same';   /* 같은층은 기준 물건이 있을 때만 */
-      body = `<div class="mkb-seg">${pill('floor', '', '전체', !lv && !same)}${me ? pill('floor', 'same', '같은층', !lv && same) : ''}<select class="mkb-fsel ${lv ? 'on' : ''}" data-sxlv aria-label="층 고르기"><option value="">층 선택</option>${[1, 2, 3, 4].map((n) => `<option value="${n}" ${lv === n ? 'selected' : ''}>${n}층</option>`).join('')}<option value="5" ${lv === 5 ? 'selected' : ''}>5층 이상</option></select></div>`;
-      hint = lv ? `${lv === 5 ? '5층 이상' : `${lv}층`} 매각사례만 보여 줍니다.` : same ? '같은 층 매각사례만 보여 줍니다.' : '층 상관없이 보여 줍니다.'; }
+      body = `<div class="mkb-seg">${pill('floor', '', '전체', !lv && !same)}${me ? pill('floor', 'same', '동일층', !lv && same) : ''}<select class="mkb-fsel ${lv ? 'on' : ''}" data-sxlv aria-label="층 고르기"><option value="">층 선택</option>${[1, 2, 3, 4].map((n) => `<option value="${n}" ${lv === n ? 'selected' : ''}>${n}층</option>`).join('')}<option value="5" ${lv === 5 ? 'selected' : ''}>5층 이상</option></select></div>`;
+      hint = lv ? `${lv === 5 ? '5층 이상' : `${lv}층`} 매각사례만 보여 줍니다.` : same ? '동일층 매각사례만 보여 줍니다.' : '층 상관없이 보여 줍니다.'; }
     else {
       const sim = !!me && d.mode === 'sim'; const YN = new Date().getFullYear(); const n1 = (x) => (x == null || x === '' ? '' : String(x));
       const a0 = d.area[0]; const a1 = d.area[1]; const y0 = d.year[0]; const y1 = d.year[1];
@@ -11340,7 +11340,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       { let fh = $('f1FltHead'); if (!fh) { fh = document.createElement('div'); fh.id = 'f1FltHead'; B.appendChild(fh); }
         const st = mkfGet(); let names = []; let mods = [];
         document.querySelectorAll('#marketContent .adm-bar').forEach((bb) => { const fs = [...bb.children].filter((c) => c.classList.contains('adm-f') && !c.querySelector(':scope > select')); fs.forEach((f, i) => { if (f.dataset.mkf !== String(i)) f.dataset.mkf = String(i); const on = st.open && st.sel === i; if (on !== (f.dataset.mkfOn === '1')) { if (on) f.dataset.mkfOn = '1'; else delete f.dataset.mkfOn; } }); if (bb === bar) names = fs.map((f) => { const n = String((f.querySelector(':scope > small') || {}).textContent || '').replace(/\s|·/g, ''); return n; }); fs.forEach((f) => { const nm = String((f.querySelector(':scope > small') || {}).textContent || '').replace(/\s|·/g, ''); const ob = f.querySelector('.adm-seg-btn.on'); const so = f.querySelector('select.adm-fsel.on'); const v = so ? so.options[so.selectedIndex].textContent : ob ? ob.textContent.trim() : ''; const rin = [...f.querySelectorAll('input.adm-rin')].map((x) => x.value.trim()); const ru = (f.querySelector('.adm-rng i') || {}).textContent || '';
-            const h = nm === '거래' ? `${v} 실거래만 보여 줍니다.` : nm === '기간' ? `실거래 데이터 ${v}을 보여 줍니다.` : nm === '종류' ? (v === '전체' ? '모든 종류를 보여 줍니다.' : `${v} 실거래만 보여 줍니다.`) : nm === '엘베' ? (v === '있음' ? '승강기 있는 건물만 보여 줍니다.' : v === '없음' ? '승강기 없는 건물만 보여 줍니다.' : '승강기 유무 상관없이 보여 줍니다.') : nm === '면적' ? ((rin[0] || rin[1] || rin[2] || rin[3]) ? [rin[0] || rin[1] ? `전용 ${rin[0] || ''}~${rin[1] || ''}${ru}` : '', rin[2] || rin[3] ? `건축 ${rin[2] || ''}~${rin[3] || ''}년` : ''].filter(Boolean).join(' · ') + ' 만 보여 줍니다.' : '면적 · 연식 상관없이 보여 줍니다.') : nm === '층' ? (v === '같은층' ? '같은 층 실거래만 보여 줍니다.' : v && v !== '전체' ? `${v} 실거래만 보여 줍니다.` : '층 상관없이 보여 줍니다.') : ''; if (f.dataset.hint !== h) f.dataset.hint = h; });
+            const h = nm === '거래' ? `${v} 실거래만 보여 줍니다.` : nm === '기간' ? `실거래 데이터 ${v}을 보여 줍니다.` : nm === '종류' ? (v === '전체' ? '모든 종류를 보여 줍니다.' : `${v} 실거래만 보여 줍니다.`) : nm === '엘베' ? (v === '있음' ? '승강기 있는 건물만 보여 줍니다.' : v === '없음' ? '승강기 없는 건물만 보여 줍니다.' : '승강기 유무 상관없이 보여 줍니다.') : nm === '면적' ? ((rin[0] || rin[1] || rin[2] || rin[3]) ? [rin[0] || rin[1] ? `전용 ${rin[0] || ''}~${rin[1] || ''}${ru}` : '', rin[2] || rin[3] ? `건축 ${rin[2] || ''}~${rin[3] || ''}년` : ''].filter(Boolean).join(' · ') + ' 만 보여 줍니다.' : '면적 · 연식 상관없이 보여 줍니다.') : nm === '층' ? (v === '같은층' || v === '동일층' ? '동일층 실거래만 보여 줍니다.' : v && v !== '전체' ? `${v} 실거래만 보여 줍니다.` : '층 상관없이 보여 줍니다.') : ''; if (f.dataset.hint !== h) f.dataset.hint = h; });
           if (bb === bar) mods = fs.map((f) => { const ob = f.querySelector('.adm-seg-btn.on'); return !!f.querySelector('select.adm-fsel.on') || [...f.querySelectorAll('input.adm-rin')].some((x) => x.value.trim()) || (!!ob && ob.textContent.trim() !== '전체'); });   /* 걸린 필터 — 칩에 파란 점(손품조사와 같게: 전체가 아닌 값을 골랐으면) */ bb.querySelectorAll('.adm-seg.kinds .adm-seg-btn').forEach((b) => { const t = b.textContent.trim(); if (['아파트', '연립다세대', '오피스텔'].includes(t) && b.dataset.kd !== t) b.dataset.kd = t; }); });   /* 종류 → 유형, 유형 칩에 색 점 */
         if (bar && names.length && st.sel >= names.length) { st.sel = 0; mkfSet(st); }
         fh.hidden = !bar || !names.length;
@@ -11688,7 +11688,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     return `<div class="fs-top">`   /* 위 남색 띠(닫기)는 걷고 왼쪽 판 맨 위 상자로 — 닫기는 오른쪽 도구 막대(2026-12-03 사용자) */
       + `<b class="fs-t">인근 매각사례<small>${esc([me && me.caseNo, [q.sido, q.sgg, q.dong].filter(Boolean).join(' ')].filter(Boolean).join(' · '))}</small></b><span class="sx-mapmsg fs-msg" id="sxFsMsg">${esc(sxMapMsgText())}</span></div>`
       + (me && CLOUD.T && CLOUD.T.mountSearchFilter ? '<div class="fs-conds fs-filt"><div id="sxFsFiltSlot"></div></div>' : '')   /* 전체화면 — 같은 필터 부품 좁은 꼴(2026-11-12) */
-      + (me && CLOUD.T && CLOUD.T.mountSearchFilter ? '' : `<div class="fs-conds"><span class="sx-mlab">반경${seg('radius', [[100, '100m'], [300, '300m'], [500, '500m'], [1000, '1km'], [-1, '동전체']])}</span><span class="sx-mlab">엘베${seg('elev', [['', '전체'], ['yes', '있음'], ['no', '없음']])}</span><span class="sx-mlab">층${seg('floor', [['', '전체'], ['0', '같은층']])}</span></div>`)
+      + (me && CLOUD.T && CLOUD.T.mountSearchFilter ? '' : `<div class="fs-conds"><span class="sx-mlab">반경${seg('radius', [[100, '100m'], [300, '300m'], [500, '500m'], [1000, '1km'], [-1, '동전체']])}</span><span class="sx-mlab">엘베${seg('elev', [['', '전체'], ['yes', '있음'], ['no', '없음']])}</span><span class="sx-mlab">층${seg('floor', [['', '전체'], ['0', '동일층']])}</span></div>`)
       + `<div class="fs-list"><b class="fs-lh">매각물건 ${SXG.groups.length.toLocaleString('ko-KR')}곳</b>${list || '<p class="none">지도에 매각물건이 없습니다.</p>'}</div>`;
   }
   function sxFsPaint() { const ov = $('sxFs'); if (!ov) return; const pane = ov.querySelector('.fs-pane'); if (pane) { pane.innerHTML = sxFsPanelHtml(); sxMountFsFilt(); } }
@@ -12520,7 +12520,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       + `<span class="sx-plab">기준${sxMe() ? seg('basis', [['sim', '유사도'], ['range', '직접범위']])
         : '<span class="sx-pseg" role="radiogroup"><button type="button" role="radio" disabled aria-disabled="true" class="sx-lock" data-tip="지역으로 조회할 때는 기준 물건이 없어 유사도를 쓰지 않습니다">유사도</button><button type="button" role="radio" class="on" aria-checked="true">직접범위</button></span>'}</span>`
       + `<span class="sx-plab">엘베${seg('elev', [['', '전체'], ['yes', '있음'], ['no', '없음']])}</span>`
-      + `<span class="sx-plab${sxMe() ? '' : ' off'}">층${sxMe() ? seg('floor', [['', '전체'], ['0', '같은층']]) : segLock('floor', [['', '전체'], ['0', '같은층']])}</span>`
+      + `<span class="sx-plab${sxMe() ? '' : ' off'}">층${sxMe() ? seg('floor', [['', '전체'], ['0', '동일층']]) : segLock('floor', [['', '전체'], ['0', '동일층']])}</span>`
       + `<span class="sx-mapmsg" id="sxMapMsg">${esc(sxMapMsgText())}</span>${sxSimRowHtml()}${sxActsHtml()}</div></section>`);
   }
   /* ===== 필터 부품 — 한 번 띄운 부품(SXF.host)을 다시 그릴 때마다 자리(#sxFiltSlot)에 옮겨 꽂고 값만 새로 넘긴다(깜빡이지 않게) ===== */
