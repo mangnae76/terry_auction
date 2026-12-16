@@ -1,0 +1,8 @@
+{
+  "name": "fb-storage-move",
+  "private": true,
+  "type": "module",
+  "description": "예전 Firebase Storage 파일(site-photos 등) → Supabase 스토리지 photos 옮기기(2026-12-17)",
+  "engines": { "node": ">=20" },
+  "dependencies": { "firebase-admin": "^13.0.0" }
+}
