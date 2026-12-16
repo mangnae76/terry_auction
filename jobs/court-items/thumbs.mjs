@@ -156,9 +156,14 @@ const one = async (sharp, cd, cs, seq) => {
   return { got: true, n: todo.length, bytes };
 };
 
+/** 법원 물건 받기(court-items)가 도는 동안은 쉰다 — DB · 법원에 두 일이 겹치지 않게(2026-12-17 DB 멈춤 뒤). 3분마다 한 번 묻는다 */
+const courtRuns = async () => { try { const r = await fetch(`${PROXY}/api-gh-runs?wf=court-items.yml&n=1`, { signal: AbortSignal.timeout(20000) }); const x = ((await r.json()).workflow_runs || [])[0]; return !!x && x.status !== 'completed'; } catch { return false; } };
+const waitCourt = async (maxMin) => { const t = Date.now(); let said = false; while (await courtRuns()) { if (!said) { await log('사진 미리 넣기(전국) — 법원 물건 받는 동안 쉼 · 끝나면 이어서'); said = true; } if (Date.now() - t > maxMin * 60e3) return false; await sleep(180000); } return true; };
+
 const main = async () => {
   const t0 = Date.now(); const kst = new Date(Date.now() + 9 * 3600e3);
   if (!DRY && !(await waitDb(300))) { console.log('DB 가 5시간 넘게 답하지 않음 — 끝'); process.exit(1); }
+  if (!DRY) { await sleep(60000); if (!(await waitCourt(Math.max(1, 310 - (Date.now() - t0) / 60e3)))) { if (process.env.GITHUB_OUTPUT) { const fs = await import('fs'); fs.appendFileSync(process.env.GITHUB_OUTPUT, 'left=1\nblocked=0\n'); } return; } }   // 오래 쉬었으면 다음 실행이 잇는다
   const ids = ((await (await sb('cache_docs?select=id&collection=eq.courtItems')).json()) || []).map((d) => d.id).filter((id) => id !== '_state');
   const rows = []; const keep = new Set();   // keep — 지도에 나오는 물건(전국 진행 · 예정 + 최근 매각결과) 'cd/cs/seq'
   const keyOf = (x) => `${String(x.id).slice(0, 7)}/${String(x.id).slice(7, 21)}/${Math.max(1, Number(x.pn) || 1)}`;
@@ -181,18 +186,19 @@ const main = async () => {
   /* 이미 들어간 물건은 먼저 한꺼번에 걸러 낸다(스토리지만, 16개씩) — 이어 받기 실행이 앞에서 건너뛰느라 시간을 쓰지 않게(2026-12-16 '다 받을 때까지 계속') */
   if (!DRY) await log(`사진 미리 넣기(전국) 시작 — 이미 받은 물건을 먼저 고르는 중(약 13분, 대법원엔 아직 안 물음) · 대상 ${list.length.toLocaleString('ko-KR')}건`);   // 시작 · 고르기 끝 · 100건마다 기록(2026-12-17 사용자 '왜 기록이 전혀 없어')
   if (!DRY) { const done = new Array(list.length).fill(false); let j = 0;
-    await Promise.all(Array.from({ length: 16 }, async () => { while (j < list.length) { const n = j; j += 1; const x = list[n]; done[n] = await haveIt(x.id.slice(0, 7), x.id.slice(7, 21), Math.max(1, Number(x.pn) || 1)).catch(() => false); } }));
+    await Promise.all(Array.from({ length: 6 }, async () => { while (j < list.length) { const n = j; j += 1; const x = list[n]; done[n] = await haveIt(x.id.slice(0, 7), x.id.slice(7, 21), Math.max(1, Number(x.pn) || 1)).catch(() => false); } }));
     st.have = done.filter(Boolean).length; list = list.filter((_, n) => !done[n]);
     await log(`사진 미리 넣기(전국) 받기 시작 — 이미 있음 ${st.have.toLocaleString('ko-KR')} · 받을 것 ${list.length.toLocaleString('ko-KR')}건 · ${Math.round((Date.now() - t0) / 60000)}분`); }
   /* 두 줄로 겹쳐 받는다(2026-12-16 사용자 '그렇게 해줘') — 한 줄이 사진을 줄여 올리는 동안 다른 줄이 다음 물건을 대법원에 묻는다.
      대법원에 묻는 간격은 약 4초(한 줄 8초 · 두 줄). 막힘이면 두 줄 모두 멈춘다 */
   const LANES = Number(process.env.LANES || 2);   // 워크플로에서 8(12-16 오후)
-  let errRun = 0; let i = 0; let stop = false;
+  let errRun = 0; let i = 0; let stop = false; let chk = Date.now();
   const f0 = (n) => n.toLocaleString('ko-KR');
   const lane = async () => {
     while (!stop && !DRY) {
       if (Date.now() - t0 > RUN_MIN * 60e3) { stop = true; break; }   // 다음 실행이 잇는다
       if (i >= list.length) break;
+      if (Date.now() - chk > 300e3) { chk = Date.now(); if (await courtRuns()) { stop = true; st.rest = true; break; } }   // 새벽 1시 법원 물건이 시작되면 물러난다 — 다음 실행이 기다렸다 잇는다
       const x = list[i]; i += 1;
       const cd = x.id.slice(0, 7); const cs = x.id.slice(7, 21); const seq = Math.max(1, Number(x.pn) || 1);
       const r = await one(sharp, cd, cs, seq).catch((e) => ({ err: String(e && e.message || e).slice(0, 80) }));
