@@ -98,12 +98,19 @@ const lsNames = async (prefix) => { const out = new Set(); for (let off = 0; ; o
 const caseHave = new Map();   // 사건 폴더 ph/ 에 이미 있는 열쇠(이번 실행 동안 기억)
 const phOf = async (cd, cs) => { const k = `${cd}/${cs}`; if (!caseHave.has(k)) { if (caseHave.size > 3000) caseHave.clear(); caseHave.set(k, await lsNames(`${k}/ph/`)); } return caseHave.get(k); };
 
+/** 이미 다 들어간 물건인가 — 대법원에 묻지 않고 스토리지만 본다 */
+const haveIt = async (cd, cs, seq) => {
+  const k = `${cd}/${cs}/${seq}`;
+  const [br, hs] = await Promise.all([getJson(`${k}/brief.json`), getJson(`${k}/ph.json`)]);
+  if (br && br.pic === false) return true;
+  if (br && Array.isArray(hs) && hs.length && Array.isArray(br.ph) && br.ph.length === hs.length) { const have = await phOf(cd, cs); if (hs.every((h) => !h || have.has(h))) return true; }
+  return false;
+};
+
 /** 물건 하나 — 이미 다 있으면 'have', 넣었으면 'got', 대법원에 없으면 'none', 막힘이면 { block } */
 const one = async (sharp, cd, cs, seq) => {
   const k = `${cd}/${cs}/${seq}`;
-  const [br, hs] = await Promise.all([getJson(`${k}/brief.json`), getJson(`${k}/ph.json`)]);
-  if (br && br.pic === false) return 'have';
-  if (br && Array.isArray(hs) && hs.length && Array.isArray(br.ph) && br.ph.length === hs.length) { const have = await phOf(cd, cs); if (hs.every((h) => !h || have.has(h))) return 'have'; }
+  if (await haveIt(cd, cs, seq)) return 'have';
   const a = await ask(cd, cs, seq);
   if (a.block) return a; if (a.err) return { err: a.err }; if (a.none) return 'none';
   const d = a.d;
@@ -158,12 +165,16 @@ const main = async () => {
     const d = ((await (await sb(`cache_docs?select=payload&collection=eq.courtResults&id=eq.${encodeURIComponent(id)}`)).json()) || [])[0];
     for (const x of (d && d.payload && d.payload.rows) || []) if (/^B\d{6}\d{14}/.test(String(x.id || '')) && String(x.date || '') >= cut) keep.add(keyOf(x));
   }
-  const seen = new Set(); const list = rows.filter((x) => { const k = keyOf(x); if (seen.has(k)) return false; seen.add(k); return true; })
+  const seen = new Set(); let list = rows.filter((x) => { const k = keyOf(x); if (seen.has(k)) return false; seen.add(k); return true; })
     .sort((a, b) => (b.cap - a.cap) || ((a.sched ? 1 : 0) - (b.sched ? 1 : 0)) || String(a.date || '9').localeCompare(String(b.date || '9')) || keyOf(a).localeCompare(keyOf(b)));
   const morning = kst.getUTCHours() >= 6 && kst.getUTCHours() < 9;   // 아침 7시 실행만 지우기 · 압축
   const gone = (DRY || morning || process.env.SWEEP) ? await sweep(keep) : '지우기 · 압축은 아침 실행만';
   let sharp = null; try { sharp = (await import('sharp')).default; } catch { sharp = null; }
   const st = { all: list.length, have: 0, got: 0, pics: 0, bytes: 0, none: 0, err: 0, blocked: '', left: 0 };
+  /* 이미 들어간 물건은 먼저 한꺼번에 걸러 낸다(스토리지만, 16개씩) — 이어 받기 실행이 앞에서 건너뛰느라 시간을 쓰지 않게(2026-12-16 '다 받을 때까지 계속') */
+  if (!DRY) { const done = new Array(list.length).fill(false); let j = 0;
+    await Promise.all(Array.from({ length: 16 }, async () => { while (j < list.length) { const n = j; j += 1; const x = list[n]; done[n] = await haveIt(x.id.slice(0, 7), x.id.slice(7, 21), Math.max(1, Number(x.pn) || 1)).catch(() => false); } }));
+    st.have = done.filter(Boolean).length; list = list.filter((_, n) => !done[n]); }
   /* 두 줄로 겹쳐 받는다(2026-12-16 사용자 '그렇게 해줘') — 한 줄이 사진을 줄여 올리는 동안 다른 줄이 다음 물건을 대법원에 묻는다.
      대법원에 묻는 간격은 약 4초(한 줄 8초 · 두 줄). 막힘이면 두 줄 모두 멈춘다 */
   const LANES = Number(process.env.LANES || 2);
@@ -179,13 +190,14 @@ const main = async () => {
       if (r === 'have') { st.have += 1; continue; }
       if (r && r.block) { st.blocked = r.block; stop = true; break; }   // 막힘 — 그 자리에서 멈춤(우회 안 함)
       if (r === 'none') { st.none += 1; errRun = 0; } else if (r && r.got) { st.got += 1; st.pics += r.n; st.bytes += r.bytes; errRun = 0; } else { st.err += 1; errRun += 1; if (errRun >= 5) { st.blocked = `오류 ${errRun}번 이어짐(${r && r.err}) — 멈춤`; stop = true; break; } }
-      if (st.got && st.got % 300 === 0) await log(`사진 미리 넣기(전국) 진행 중 — ${f0(i)}/${f0(list.length)} · 새로 ${f0(st.got)}(사진 ${f0(st.pics)}장) · 이미 ${f0(st.have)} · ${Math.round((Date.now() - t0) / 60000)}분`);   // 중간 기록 — 다음 실행이 이 실행을 끊어도 남는다
+      if (st.got && st.got % 300 === 0) await log(`사진 미리 넣기(전국) 진행 중 — 남은 ${f0(i)}/${f0(list.length)} · 새로 ${f0(st.got)}(사진 ${f0(st.pics)}장) · 이미 ${f0(st.have)} · ${Math.round((Date.now() - t0) / 60000)}분`);   // 중간 기록 — 다음 실행이 이 실행을 끊어도 남는다
       await sleep(PACE);
     }
   };
   await Promise.all(Array.from({ length: LANES }, (_, n) => sleep(n * 2500).then(lane)));   // 두 번째 줄은 조금 늦게 시작
   st.left = Math.max(0, list.length - i);
   const f = (n) => n.toLocaleString('ko-KR');
+  if (process.env.GITHUB_OUTPUT) { const fs = await import('fs'); fs.appendFileSync(process.env.GITHUB_OUTPUT, `left=${st.left}\nblocked=${st.blocked ? 1 : 0}\n`); }   // 남으면 워크플로가 다음 실행을 바로 건다
   await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기(전국) — 대상 ${f(st.all)}건 · 이미 있음 ${f(st.have)} · 새로 ${f(st.got)}(사진 ${f(st.pics)}장 · ${Math.round(st.bytes / 1048576)}MB) · 대법원에 없음 ${st.none} · 오류 ${st.err}${st.left ? ` · 남음 ${f(st.left)}(다음 실행)` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''} · ${gone} · ${Math.round((Date.now() - t0) / 60000)}분`);
 };
 main().catch(async (e) => { await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기 — 실패 ${String(e && e.message || e).slice(0, 120)}`); process.exit(1); });
