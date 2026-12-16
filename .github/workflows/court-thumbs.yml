@@ -43,7 +43,7 @@ jobs:
       - id: run
         run: node thumbs.mjs
         env:
-          LANES: '8'   # 여덟 줄(2026-12-16 사용자 '8줄로 하면 어때' — 네 줄 막힘 없음 뒤) — 막히면 그 자리에서 멈춤
+          LANES: '4'   # 네 줄(2026-12-16 여덟 줄로 38분 만에 대법원 ipcheck 막힘 → 사용자 '4줄?', 네 줄은 약 1시간 반 막힘 없었음) — 막히면 그 자리에서 멈춤
           SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           SWEEP_DRY: ${{ inputs.sweep_only }}
