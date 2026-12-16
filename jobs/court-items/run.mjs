@@ -294,6 +294,19 @@ const main = async () => {
   }
   const before = list.length; list = list.filter((c) => !doneToday.has(c));
   if (before !== list.length) log(`오늘 이미 받은 ${before - list.length}곳은 건너뜀 — 남은 ${list.length}곳`);
+  /* 오늘 밤 이미 받은 법원에서 빠진 12.16 기일 물건 되살리기(2026-12-17) — 전날 저녁 사본(gap-seed.json). 문서에 없고 결과도 없는 것만. 12-24 뒤로는 안 쓴다 */
+  if (!process.env.DRY && today < '2026-12-24') {
+    let seed = {}; try { seed = JSON.parse((await import('fs')).readFileSync(new globalThis.URL('./gap-seed.json', import.meta.url), 'utf8')); } catch { seed = {}; }
+    let back = 0;
+    for (const court of doneToday) { const g = seed[court]; if (!g || !g.length) continue;
+      try { const d = (await (await sb(`cache_docs?select=payload&collection=eq.${COL}&id=eq.${encodeURIComponent(court)}`, { method: 'GET' })).json())[0]; if (!d || !d.payload) continue;
+        const rd = (await (await sb(`cache_docs?select=payload&collection=eq.courtResults&id=eq.${encodeURIComponent(`${court}_2026-12`)}`, { method: 'GET' })).json())[0];
+        const have = new Set((d.payload.rows || []).map((y) => `${y.case}|${y.pn || 1}`)); ((rd && rd.payload && rd.payload.rows) || []).forEach((y) => { if (y.date >= '2026-12-16') have.add(`${y.case}|${y.pn || 1}`); });
+        const add = g.filter((y) => !have.has(`${y.case}|${y.pn || 1}`)); if (!add.length) continue;
+        const rows = [...(d.payload.rows || []), ...add]; await sbPut([{ id: court, payload: { ...d.payload, rows, n: rows.length } }]); back += add.length;
+      } catch (e) { log(`${court} 기일 지난 물건 되살리기 실패 ${String(e.message || e).slice(0, 80)}`); } }
+    if (back) log(`기일 지나고 결과 기다리는 물건 ${back.toLocaleString()}건 되살림`);
+  }
   for (const [ci, court] of list.entries()) {
     try {
       const live = await collect(SCREENS.live, court); await page.waitForTimeout(6000);
@@ -310,6 +323,12 @@ const main = async () => {
         const now = new Set(items.map((x) => `${x.case}|${x.pn || 1}`)); res.rows.forEach((r) => now.add(`${r.srnSaNo}|${Number(r.maemulSer) || 1}`));
         const g = PREV_ROWS.filter((y) => !y.nx && !y.off && y.date && y.date >= new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10) && !now.has(`${y.case}|${y.pn || 1}`));
         if (g.length) GONE.set(court, g);
+      }
+      { /* 기일이 막 지났는데 결과가 아직 안 올라온 물건 — 법원 목록에서 빠져도 받아 둔 값 그대로 남긴다(날짜만 비움, 2026-12-17 사용자 '우린 정보가 있으니까 나머지는 다 보여줘야지'). 결과 · 새 기일이 들어오면 그것으로 바뀌고, 21일까지만 */
+        const t1 = new Date(Date.now() + 9 * 3600e3); const d0 = t1.toISOString().slice(0, 10); const d21 = new Date(t1 - 21 * 864e5).toISOString().slice(0, 10);
+        const now = new Set(items.map(one)); res.rows.forEach((r) => now.add(`${r.srnSaNo}|${Number(r.maemulSer) || 1}`));
+        const gap = PREV_ROWS.filter((y) => { const d = y.gap ? y.last : y.date; return !y.nx && d && d < d0 && d >= d21 && !now.has(one(y)); }).map((y) => ({ ...y, date: '', last: y.gap ? y.last : y.date, gap: 1 }));
+        if (gap.length) { items.push(...gap); log(`${court} 기일 지나고 결과 기다리는 물건 ${gap.length}건 남김`); }
       }
       await sbPut([{ id: court, payload: { court, at: new Date().toISOString(), n: items.length, live: live.rows.length, sched: sched.rows.length, rows: items } }]);
       // 매각결과 — 법원 · 달마다 한 문서에 쌓는다(같은 물건 · 같은 기일은 덮어씀)

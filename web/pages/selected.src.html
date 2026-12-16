@@ -8251,7 +8251,13 @@ span.cal-day.has { cursor: help; }
     if (x) return { x };
     const t = LDT(it.addr || '').split(/\s+/).filter(Boolean); const k = t.findIndex((w) => /(동|가|리|읍|면)\d*$/.test(w));
     const plain = [...(k >= 0 ? t.slice(k) : t.slice(-2)), it.bld, String(it.unit || '').replace(/(제\s*)?(지하\s*)?\d+\s*층\s*/, '').trim()].filter(Boolean).join(' ');
-    return { x: { id: `it:${it.id}`, nolink: true, ph: l1DocId(it), case: it.caseNo, pn: 1, court: it.court, appr: it.apr, min: it.min, date: it.date, round: it.round, sido: it.addr, bld: it.bld, unit: it.unit, area: Number(it.bldg) || 0, land: Number(it.land) || 0 }, plain, kind: TYPE_NAME(it.type) };
+    const doc = l1DocId(it);
+    if (doc) {   /* 법원 목록에서 빠진 물건 — 받아 둔 사진 · 상세 · 건물 값으로 매물 상세와 똑같이. 지난 기일은 비운다(2026-12-17 사용자) */
+      const past = !!it.date && String(it.date) < TODAY_YMD; const sp = l1Spot(it) || {};
+      return { x: { id: doc, own: true, case: it.caseNo, pn: 1, court: it.court, appr: it.apr, min: it.min, date: past ? '' : it.date, wait: past, last: it.date, round: it.round, fails: Math.max(0, (parseInt(it.round, 10) || 1) - 1), st: '진행', kind: TYPE_NAME(it.type), usg: '',
+        sido: k > 0 ? t[0] : it.addr, sigu: k > 1 ? t.slice(1, k).join(' ') : '', dong: k >= 0 ? t[k] : '', lot: k >= 0 ? t.slice(k + 1).join(' ') : '', bld: it.bld, unit: it.unit, area: Number(it.bldg) || 0, land: Number(it.land) || 0, lat: sp.lat, lng: sp.lng }, plain, kind: TYPE_NAME(it.type) };
+    }
+    return { x: { id: `it:${it.id}`, nolink: true, ph: doc, case: it.caseNo, pn: 1, court: it.court, appr: it.apr, min: it.min, date: it.date, round: it.round, sido: it.addr, bld: it.bld, unit: it.unit, area: Number(it.bldg) || 0, land: Number(it.land) || 0 }, plain, kind: TYPE_NAME(it.type) };
   }
   /* 카드 값(건물 칸 · 조회수 · 특수 줄)이 오면 글 칸만 바꿔 끼운다 — 사진은 그대로 */
   function lscPatch(li, nx) {
@@ -8287,7 +8293,7 @@ span.cal-day.has { cursor: help; }
     const keepL = (root.querySelector('.l1x-ls') || {}).scrollTop || 0; const keepM = (root.querySelector('.l1x-mb') || {}).scrollTop || 0; const same = root.dataset.l1 === (it ? it.id : '');
     const keepS = (root.querySelector('#l1Side') || {}).scrollTop || 0;
     /* 법원 물건과 짝이 맞으면 매물 지도 상세와 같은 판(2026-12-16 사용자 '관심물건 상세 = 매물 상세'), 못 찾으면 예전 물건정보 */
-    const r0 = it ? l1Row(it) : null; const lsd = !!(r0 && r0.x && !r0.x.nolink && !r0.plain);
+    const r0 = it ? l1Row(it) : null; const lsd = !!(r0 && r0.x && !r0.x.nolink);
     if (!lsd && LS.own === 'l1') l1DetEnd();
     /* 카드 — 매물 카드와 같은 꼴(lsCardHtml, 2026-12-16 사용자 '관심물건 카드 = 매물 카드, 입찰가 빼'). 사진 · 조회수 · 건물 칸은 같은 사건의 법원 물건에서 */
     ciLoad();
@@ -8946,10 +8952,11 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
         };
         const [r, res] = await Promise.all([T.loadCourtItems(onPart), T.loadCourtResults ? T.loadCourtResults().catch(() => []) : Promise.resolve([])]);
         /* 상태 — 진행(공고 난 2주 안) · 예정(그 뒤) · 낙찰 · 유찰(지난 기일 결과, 2026-12-14 사용자 'DB 에 있는 예정 · 낙찰 물건까지') */
-        const live = r ? one(r.rows).map((x) => ({ ...x, st: x.off ? '진행외' : x.sched ? '예정' : '진행' })) : [];
+        const live = r ? one(r.rows).map((x) => ({ ...x, ...(x.gap ? { wait: true } : {}), ...(x.off ? { off: String(x.off).replace('(기일 미정)', '') } : {}), st: x.off ? '진행외' : x.gap ? '진행' : x.sched ? '예정' : '진행' })) : [];   /* gap — 기일이 지나고 결과를 기다리는 물건(날짜만 비움, 2026-12-17) */
         const done = [...new Map((res || []).map((x) => [`${x.court}|${x.case}|${x.pn || 1}|${x.date}`, x])).values()].map((x) => ({ ...x, st: ['매각', '02', '04', '06'].includes(String(x.result)) ? '낙찰' : ['유찰', '03'].includes(String(x.result)) ? '유찰' : '진행외', id: `${x.id}_${x.date}` }));   /* 법원 코드표 — 02 매각 · 04 허가 · 06 대금납부는 낙찰, 05 불허가 · 07 미납 · 08 허가취소는 진행외(2026-12-15) */   /* 결과도 한 물건 한 줄 */
         if (r && !r.rows.length) { R.ci = null; ciRetry(); if (S.route === 'listings') lsSidePaint(); return; }   /* 0건은 붙잡지 않는다 — 잠시 뒤 다시 */
-        { const rk = new Set(done.map((x) => `${x.court}|${x.case}|${x.pn || 1}`)); for (let i = live.length - 1; i >= 0; i -= 1) if (live[i].off && rk.has(`${live[i].court}|${live[i].case}|${live[i].pn || 1}`)) live.splice(i, 1); }   /* 진행외 중 이번 주 결과(유찰)로 이미 보이는 것은 뺀다 */
+        { const rk = new Set(done.map((x) => `${x.court}|${x.case}|${x.pn || 1}`)); for (let i = live.length - 1; i >= 0; i -= 1) if (live[i].off && rk.has(`${live[i].court}|${live[i].case}|${live[i].pn || 1}`)) live.splice(i, 1);
+          const rd = new Map(); done.forEach((x) => { const k = `${x.court}|${x.case}|${x.pn || 1}`; if (String(x.date) > String(rd.get(k) || '')) rd.set(k, x.date); }); for (let i = live.length - 1; i >= 0; i -= 1) if (live[i].gap && String(rd.get(`${live[i].court}|${live[i].case}|${live[i].pn || 1}`) || '') >= String(live[i].last)) live.splice(i, 1); }   /* 진행외 중 이번 주 결과(유찰)로 이미 보이는 것은 뺀다 */
         /* 유찰 뒤 다음 기일을 기다리는 물건 — 최근 45일 안 마지막 결과가 유찰이고 진행 · 예정 목록에 아직 없으면 '유찰 · 기일미정'으로 지도에(2026-12-15 사용자 '검암동 풍림아이원 12.09 유찰이 안 나와').
            다음 기일 · 다음 최저가는 짐작하지 않는다 — 직전 유찰 날짜와 직전 최저가만 */
         const waitRows = (() => { const lk = new Set(live.map((x) => `${x.court}|${x.case}|${x.pn || 1}`)); const last = new Map();
@@ -9461,7 +9468,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     LS.unit = unit;   /* 왼쪽 판 — 지역 박스 단계면 지역 목록, 물건 박스면 물건 카드(2026-12-15 시안 ①②) */
     if (unit !== 'item') {   /* 지역 박스 — 흰 상자 '경매 N'(건 글자 없음, 2026-12-15 사용자) · 공매가 들어오면 줄을 더한다 */
       const G = new Map();
-      for (const x of rows) { const sd = lsSidoName(x); const sg = lsSigu(x); const dn = lsDong(x); const key = unit === 'sido' ? sd : unit === 'gu' ? `${sd}|${sg}` : `${sd}|${sg}|${dn}`; const g = G.get(key) || { name: unit === 'sido' ? sd : unit === 'gu' ? sg : dn, n: 0, la: 0, ln: 0, live: 0, sch: 0, fresh: 0 }; g.n += 1; g.la += x.lat; g.ln += x.lng; if (x.wait) g.wait = (g.wait || 0) + 1; else if (x.st === '진행') g.live += 1; else if (x.st === '예정') g.sch += 1; if (!(x.fails > 0) && !x.wait) g.fresh += 1; G.set(key, g); }
+      for (const x of rows) { const sd = lsSidoName(x); const sg = lsSigu(x); const dn = lsDong(x); const key = unit === 'sido' ? sd : unit === 'gu' ? `${sd}|${sg}` : `${sd}|${sg}|${dn}`; const g = G.get(key) || { name: unit === 'sido' ? sd : unit === 'gu' ? sg : dn, n: 0, la: 0, ln: 0, live: 0, sch: 0, fresh: 0 }; g.n += 1; g.la += x.lat; g.ln += x.lng; if (x.wait && !x.gap) g.wait = (g.wait || 0) + 1; else if (x.st === '진행') g.live += 1; else if (x.st === '예정') g.sch += 1; if (!(x.fails > 0) && !x.wait) g.fresh += 1; G.set(key, g); }
       /* 박스 자리 — 받는 중(partial)에는 기억해 둔 자리만(없으면 그리지 않음), 다 받으면 기억한 자리 · 없으면 가운데. 받는 대로 가운데가 바뀌어 박스가 딸깍딸깍 뛰었다(2026-12-15 사용자) */
       const CEN = lsCenters(); const part = !!(R.ci && R.ci.partial);
       if (!part) lsCentersSave(unit, G);
@@ -9471,7 +9478,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     } else {   /* 물건 박스 — 손품조사 · 관심물건 지도와 같은 꼴(tm-card): 위 최저가, 아래 '유찰 N%'(최저가 ÷ 감정가) · 없으면 '신건' */
       const bw = (n) => (CLOUD.T && CLOUD.T.boxWon ? CLOUD.T.boxWon(n) : lsWon(n));
       cards = inView.slice(0, 600).map((x) => ({ key: `i:${x.id}`, at: { lat: x.lat, lng: x.lng }, z: x.id === LS.pick ? 999 : 1,
-        html: `<div class="tm-card${x.id === LS.pick ? ' mine' : ''}" title="${esc(lsShow(ciAddr(x)))}"><div class="v">${x.min ? bw(x.min) : '-'}</div><div class="n">${x.wait ? '기일미정' : x.appr > 0 && x.min > 0 && x.min < x.appr ? `유찰 ${Math.round((x.min / x.appr) * 100)}%` : '신건'}</div></div>` }));
+        html: `<div class="tm-card${x.id === LS.pick ? ' mine' : ''}" title="${esc(lsShow(ciAddr(x)))}"><div class="v">${x.min ? bw(x.min) : '-'}</div><div class="n">${x.appr > 0 && x.min > 0 && x.min < x.appr ? `유찰 ${Math.round((x.min / x.appr) * 100)}%` : x.wait && !x.gap ? '유찰' : '신건'}</div></div>` }));
     }
     LS.layer.set(cards);
     lsSidePaint();
@@ -9608,7 +9615,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const live = T && T.fetchCourtDetail ? T.fetchCourtDetail(x.id, x.pn, true).catch(() => null) : Promise.resolve(null);
     const kept = T && T.fetchCourtDetailKept ? await T.fetchCourtDetailKept(x.id, x.pn).catch(() => null) : null;
     if (kept) live.then((d1) => {   /* 대법원 값이 오면 기일 · 최저가 등만 바꾸고, 사진은 장수가 같으면 스토리지 주소 그대로(다시 받지 않게) */
-      if (!d1 || !LS.det || LS.det.id !== x.id || LS.det.d !== kept) return;
+      if (!d1 || !LS.det || LS.det.id !== x.id || LS.det.d !== kept || !Object.keys(d1.base || {}).length) return;   /* 법원이 속을 비운 상세로는 바꾸지 않는다 — 받아 둔 것을 그대로(2026-12-17) */
       const same = Array.isArray(d1.pics) && Array.isArray(kept.pics) && d1.pics.length === kept.pics.length;
       const noPic = (o) => JSON.stringify(Object.assign({}, o, { pics: 0 }));
       if (same && noPic(d1) === noPic(kept)) return;   /* 바뀐 것 없음 — 다시 그리지 않는다(사진 깜빡임 없게) */
@@ -9857,7 +9864,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     return `<div class="lsx-head"><div class="lsx-ttl"><h1>${esc(path || '지도 영역')}</h1><span class="num">${word} ${list.length.toLocaleString('ko-KR')}곳 · 숫자는 ${word} 전체</span></div>
         <div class="lsx-sort">${sb('n', '건수많은순')}${sb('fresh', '신건많은순')}${sb('name', '가나다순')}</div></div>
       ${!ci.st || ci.st === 'loading' ? '<p class="lsx-empty">불러오는 중입니다…</p>' : ci.st === 'err' ? `<p class="lsx-empty">${esc(ci.err)}</p>` : !list.length ? '<p class="lsx-empty">지도 영역에 물건이 없습니다.</p>'
-        : `<div class="lsx-rgs">${list.map(([key, g]) => `<button type="button" class="lsx-rg" data-act="ls-rg" data-v="${esc(`g:${unit}:${key}`)}"><span class="nm"><b>${esc(g.name || '-')}</b><small class="num">진행 ${g.live.toLocaleString('ko-KR')} · 예정 ${g.sch.toLocaleString('ko-KR')}${g.wait ? ` · 미정 ${g.wait.toLocaleString('ko-KR')}` : ''} · 신건 ${g.fresh.toLocaleString('ko-KR')}</small></span><span class="n">경매<b class="num">${g.n.toLocaleString('ko-KR')}</b></span><span class="cv" aria-hidden="true">›</span></button>`).join('')}</div>`}`;
+        : `<div class="lsx-rgs">${list.map(([key, g]) => `<button type="button" class="lsx-rg" data-act="ls-rg" data-v="${esc(`g:${unit}:${key}`)}"><span class="nm"><b>${esc(g.name || '-')}</b><small class="num">진행 ${g.live.toLocaleString('ko-KR')} · 예정 ${g.sch.toLocaleString('ko-KR')}${g.wait ? ` · 유찰 ${g.wait.toLocaleString('ko-KR')}` : ''} · 신건 ${g.fresh.toLocaleString('ko-KR')}</small></span><span class="n">경매<b class="num">${g.n.toLocaleString('ko-KR')}</b></span><span class="cv" aria-hidden="true">›</span></button>`).join('')}</div>`}`;
   }
   /* 물건 카드(②) */
   /* 물건 카드 한 장 — 매물 목록 · 관심물건 목록이 같이 쓴다(2026-12-16 사용자 '관심물건 카드 = 매물 카드, 입찰가 빼면 똑같아진다').
@@ -9871,7 +9878,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       const cn = it ? it.caseNo : ciCaseNo(x); const has = !it && (!!existingOf(cn) || (R.ciAdded && R.ciAdded.has(x.id))); const busy = !it && R.ciBusy && R.ciBusy.has(x.id);
       const plain = o.plain || LDT([lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : '', x.bld, String(x.unit || '').replace(/(제\s*)?(지하\s*)?\d+\s*층\s*/, '').replace(/(^|\s)제(?=\S)/g, '$1').trim()].filter(Boolean).join(' '));   /* 동 알파벳(A동)은 주소 전체로 바꾼다 — 지번 뒤 낱말만 */
       const addr = x.bld ? esc(plain).replace(esc(x.bld), `<i>${esc(x.bld)}</i>`) : esc(plain);
-      const addrTip = it && x.nolink ? LDT(addrText(it)) : LDT(ciAddr(x));
+      const addrTip = it && (x.nolink || x.own) ? LDT(addrText(it)) : LDT(ciAddr(x));
       const cd = LS_CD.get(x.id) || {}; const f = { ...(facts[x.id] || {}), ...(cd.top ? { top: cd.top } : {}), ...(cd.land ? { land: cd.land } : {}) }; const b = cd.b || null;
       const sn = seen[x.id];
       const fl = /(지하\s*)?(\d+)\s*층/.exec(String(x.unit || '')); const flTxt = fl ? `${fl[1] ? 'B' : ''}${fl[2]}층${f.top ? ` / ${f.top}층` : ''}` : '';
@@ -9881,13 +9888,13 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       const na = '<span class="na">—</span>';
       const cell = (l, v) => `<span class="lb">${l}</span><span>${v || na}</span>`;
       const notes = lsNotes({ remark: `${x.remark || ''} / ${cd.txt || ''}` }, f);
-      const st = x.nolink ? String(x.round || '') : x.wait ? `${dotDate(String(x.last)).slice(5)} 유찰 · 미정` : x.off ? x.off : x.fails > 0 ? `유찰 ${x.fails}회` : '신건';   /* 최저가 옆 글 — 칩 없이(2026-12-16 사용자 '그걸로 되돌려') */
+      const st = x.nolink || x.own ? String(x.round || '') : x.wait ? `${dotDate(String(x.last)).slice(5)} ${x.gap ? '입찰' : '유찰'}` : x.off ? x.off : x.fails > 0 ? `유찰 ${x.fails}회` : '신건';   /* 최저가 옆 글 — 칩 없이(2026-12-16 사용자 '그걸로 되돌려') */
       const kc = o.kind || lsKindShort(x);
       return `${it ? `<div class="lsc l1c${o.on ? ' l1on' : ''}" data-act="card" data-id="${esc(it.id)}" data-v="${esc(it.id)}">` : `<li class="lsc${o.on ? ' on' : ''}" data-act="ls-pick" data-v="${esc(x.id)}">`}
         <div class="lsc-ph"><span class="no">사진 없음</span>${(() => { const src = (!x.nolink || x.ph) && CLOUD.T && CLOUD.T.courtThumbUrl ? CLOUD.T.courtThumbUrl(x.nolink ? x.ph : x.id, x.pn, /근린|상가|점포|판매|사무|업무/.test(String(x.kind || ''))) : '';   /* 값을 기다리지 않고 바로 — 중계 서버가 같은 물건 요청을 하나로 묶는다 */   /* 카드 사진 — 중계 서버 30일 보관본(상세 사진 주소는 하루만 산다) */ return src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="lsPhRetry(this)">` : ''; })()}
           ${(() => { const v = LS_VW.get(x.id); const st2 = v && v !== 'busy' ? v : null; const me = sn ? lsAgo(sn.t) : '';   /* 본 때는 날짜 · 요일 · 시각만(2026-12-16 사용자 '내가 본 때 글 빼') */
             return `<span class="lsc-vw num${sn ? ' me' : ''}${st2 ? '' : ' none'}" data-act="vw-tip" data-tip-pos="right" data-tip="${[st2 ? `누적 ${st2.tot.toLocaleString('ko-KR')} · 오늘 +${st2.today.toLocaleString('ko-KR')} · 2주 평균 ${st2.avg14}/일` : '', me].filter(Boolean).join(' · ')}">${LS_SVG.eye}${st2 ? `<span class="n">${st2.tot.toLocaleString('ko-KR')}</span>${st2.today ? `<span class="up">+${st2.today.toLocaleString('ko-KR')}</span>` : ''}` : ''}</span>`; })()}
-          <span class="lsc-dt num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : '미정'}${dTxt ? ` <b>${dTxt}</b>` : ''}</span></div>
+          ${x.date ? `<span class="lsc-dt num">${dotDate(x.date).slice(2)}${dowText(x.date)}${dTxt ? ` <b>${dTxt}</b>` : ''}</span>` : ''}</div>
         <div class="lsc-bd">
           <div class="lsc-r1 num"><span class="lsc-ac">경매</span><b>${esc(cn)}</b><span class="lsc-ct">${esc(courtDisp(x.court))}</span><span class="sp"></span>${it ? `<button type="button" class="lsc-fdr" data-act="fd-put-open" data-id="${esc(it.id)}" data-tip="${fdOf(it) ? `폴더 ${esc(fdName(fdOf(it)))}` : '폴더에 넣기'}" aria-label="폴더에 넣기">${FD_SVG}</button><button type="button" class="lsc-hrt on" data-act="l1-unfav" data-id="${esc(it.id)}" aria-label="관심물건에서 빼기">${LS_SVG.heart}</button>` : has ? `<button type="button" class="lsc-hrt on" data-act="ci-unfav" data-v="${esc(cn)}" aria-label="관심물건에서 빼기">${LS_SVG.heart}</button>` : `<button type="button" class="lsc-hrt" data-act="ci-add" data-v="${esc(x.id)}" aria-label="관심물건 담기"${busy ? ' aria-busy="true"' : ''}>${LS_SVG.heart}</button>`}</div>
           <div class="lsc-r2"><span class="lsc-kc">${esc(kc)}</span><span class="lsc-ad" data-tip="${esc(addrTip)}" data-tip-trunc>${addr}</span></div>
@@ -9903,7 +9910,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const rate = (x) => (x.appr > 0 && x.min > 0 ? x.min / x.appr : 1);
     const so = LS.sort || 'date';
     view.sort((a, b) => (a.id === LS.pick ? -1 : b.id === LS.pick ? 1 : 0) || (so === 'min' ? (a.min || 0) - (b.min || 0) : so === 'rate' ? rate(a) - rate(b) : 0) || String(a.date || '9999').localeCompare(String(b.date || '9999')));   /* 미정은 입찰일순 맨 뒤 */
-    const all = LS.view || []; const live = all.filter((x) => x.st === '진행' && !x.wait).length; const sch = all.filter((x) => x.st === '예정').length; const wait = all.filter((x) => x.wait).length;
+    const all = LS.view || []; const live = all.filter((x) => x.st === '진행' && (!x.wait || x.gap)).length; const sch = all.filter((x) => x.st === '예정').length; const wait = all.filter((x) => x.wait && !x.gap).length;
     const r = LS.loc || {}; const dongName = r.dong || (all[0] ? lsDong(all[0]) : '');
     const sb = (k, t) => `<button type="button" class="${so === k ? 'on' : ''}" data-act="ls-sort" data-v="${k}">${t}</button>`;
     const today = TODAY_YMD;
@@ -9922,7 +9929,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     };
     const backName = r.sigu || (all[0] ? lsSigu(all[0]) : '');
     return `<div class="lsx-head"><div class="lsx-top"><button type="button" class="lsx-back" data-act="ls-up">‹ ${esc(backName || '지역')} 동 목록</button><span class="lsx-seg num" aria-label="경매 · 공매 건수"><span class="on">전체 ${all.length.toLocaleString('ko-KR')}</span><span>경매 ${all.length.toLocaleString('ko-KR')}</span><span>공매 0</span></span></div>
-        <div class="lsx-ttl"><h1>${esc(dongName || '지도 영역')}</h1><span class="num">지도 영역 ${all.length.toLocaleString('ko-KR')}건 · 진행 ${live.toLocaleString('ko-KR')} · 예정 ${sch.toLocaleString('ko-KR')}${wait ? ` · 미정 ${wait.toLocaleString('ko-KR')}` : ''}</span></div>
+        <div class="lsx-ttl"><h1>${esc(dongName || '지도 영역')}</h1><span class="num">지도 영역 ${all.length.toLocaleString('ko-KR')}건 · 진행 ${live.toLocaleString('ko-KR')} · 예정 ${sch.toLocaleString('ko-KR')}${wait ? ` · 유찰 ${wait.toLocaleString('ko-KR')}` : ''}</span></div>
         ${LS.q ? `<div class="ls-qchip"><span>'${esc(LS.q)}' 검색 <b class="num">${lsRows().length.toLocaleString('ko-KR')}</b>건</span><button type="button" data-act="ls-qclear" aria-label="검색 풀기">×</button></div>` : ''}
         <div class="lsx-sort">${sb('date', '입찰일순')}${sb('min', '최저가순')}${sb('rate', '할인율순')}<button type="button" class="${LS.unseen ? 'on' : ''}" data-act="ls-unseen" data-tip="내가 아직 안 연 물건만">안본물건</button><span class="sp"></span><button type="button" class="${line ? '' : 'on'}" data-act="ls-cmode" data-v="card">카드</button><button type="button" class="${line ? 'on' : ''}" data-act="ls-cmode" data-v="line">한줄</button></div></div>
       ${!ci.st || ci.st === 'loading' ? '<p class="lsx-empty">불러오는 중입니다…</p>' : ci.st === 'err' ? `<p class="lsx-empty">${esc(ci.err)}</p>` : !view.length ? `<p class="lsx-empty">${LS.unseen && all.length ? '지도 영역의 물건을 모두 봤습니다.' : '지도 영역에 물건이 없습니다.'}</p>`
