@@ -9241,11 +9241,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       const noPic = (o) => JSON.stringify(Object.assign({}, o, { pics: 0 }));
       if (same && noPic(d1) === noPic(kept)) return;   /* 바뀐 것 없음 — 다시 그리지 않는다(사진 깜빡임 없게) */
       LS.det.d = Object.assign({}, d1, same ? { pics: kept.pics } : {});
-      const side2 = $('lsSide'); if (!side2 || !same || !side2.classList.contains('det')) { const y = side2 ? side2.scrollTop : 0; lsSidePaint(); if (side2) side2.scrollTop = y; return; }
-      /* 사진은 그대로 두고 글 칸만 바꿔 끼운다 — 통째로 다시 그리면 사진이 하얘졌다 다시 떠 깜빡였다(2026-12-16 사용자) */
-      const tmp = document.createElement('div'); tmp.innerHTML = lsDetailHtml(); const nw = [...tmp.children]; const old = [...side2.children];
-      if (nw.length !== old.length) { const y = side2.scrollTop; lsSidePaint(); side2.scrollTop = y; return; }
-      old.forEach((el, n) => { if (el.matches('.ls-ph, .ls-th, .ls-dbar') || el.outerHTML === nw[n].outerHTML) return; el.replaceWith(nw[n]); });
+      lsSidePaint();   /* 바뀐 칸만 바꿔 끼운다(lsDetPatch) */
     });
     const d = kept || await live;
     if (!LS.det || LS.det.id !== x.id) return;
@@ -9512,12 +9508,22 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       ${!ci.st || ci.st === 'loading' ? '<p class="lsx-empty">불러오는 중입니다…</p>' : ci.st === 'err' ? `<p class="lsx-empty">${esc(ci.err)}</p>` : !view.length ? `<p class="lsx-empty">${LS.unseen && all.length ? '지도 영역의 물건을 모두 봤습니다.' : '지도 영역에 물건이 없습니다.'}</p>`
         : `<ul class="lsx-list${line ? ' line' : ''}">${shown.map(card).join('')}</ul>${view.length > LS.n ? `<button type="button" class="ai-key lsx-more" data-act="ls-more">${Math.min(50, view.length - LS.n)}건 더 보기</button>` : ''}`}`;
   }
+  /* 같은 물건 상세를 다시 그릴 때 — 바뀐 칸만 바꿔 끼운다. 사진 칸은 사진 주소가 같으면 그대로(통째로 다시 그리면 사진이 하얘졌다 다시 떠 깜빡였다 — 지도가 물건으로 옮겨 가 멈출 때 · 건축물대장 · 대법원 값이 올 때, 2026-12-16 사용자 '마지막에 깜빡') */
+  function lsDetPatch(side, html) {
+    const tmp = document.createElement('div'); tmp.innerHTML = html; const nw = [...tmp.children]; const old = [...side.children];
+    if (nw.length !== old.length || nw.some((e, n) => e.className !== old[n].className)) { const y = side.scrollTop; side.innerHTML = html; side.scrollTop = y; return; }
+    const srcs = (e) => [...e.querySelectorAll('img')].map((i) => i.getAttribute('src')).join('|');
+    old.forEach((el, n) => { const e = nw[n]; if (el.outerHTML === e.outerHTML) return; if (el.matches('.ls-ph, .ls-th') && srcs(el) === srcs(e)) return; el.replaceWith(e); });
+  }
   function lsSidePaint() {
     lsBandCount();
     const side = $('lsSide'); if (!side) return;
     if (S.lsMode === 'list') { lsGridPaint(); return; }
     { const v0 = $('lsView'); if (v0) v0.classList.toggle('has-det', !!LS.det); }
-    if (LS.det) { if (LS.det.st === 'loading' && side.classList.contains('swap')) return; side.innerHTML = lsDetailHtml(); side.classList.add('det'); side.classList.remove('lsx'); return; }
+    if (LS.det) { if (LS.det.st === 'loading' && side.classList.contains('swap')) return;
+      const html = lsDetailHtml();
+      if (side.classList.contains('det') && side.dataset.det === LS.det.id && LS.det.st === 'ok' && side.dataset.detSt === 'ok') lsDetPatch(side, html); else side.innerHTML = html;
+      side.dataset.det = LS.det.id; side.dataset.detSt = LS.det.st; side.classList.add('det'); side.classList.remove('lsx'); return; }
     side.classList.remove('det'); side.classList.add('lsx');
     if (LS.unit && LS.unit !== 'item') { side.innerHTML = lsRegionHtml(); return; }
     lsItemsPaint(side);   /* 같은 카드면 글만 고치고 사진은 그대로 — 지도를 조금 움직일 때마다 사진이 깜빡이며 다시 받아졌다 */
