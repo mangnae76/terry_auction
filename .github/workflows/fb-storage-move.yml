@@ -1,5 +1,5 @@
 # 예전 Firebase Storage 파일 → Supabase 스토리지 photos(2026-12-17 사용자 '그 스토리지로 옮겨. 나머지도 전부 다').
-# jobs/fb-storage-move/mode.txt 가 DRY 면 찾기만, GO 면 옮김. 결과는 Supabase cache_docs jobLog 'fbStorageMove-2026-12-17'
+# jobs/fb-storage-move/mode.txt 첫 줄이 DRY 면 찾기만, GO 면 옮김, WIPE 면 주인 없는 5월 물건 3건 · 사진 4장 완전 삭제(wipe.mjs, 12-17 사용자 '흔적도 없이 지워'). 결과는 Supabase cache_docs jobLog 'fbStorageMove-2026-12-17'
 name: 예전 Firebase 파일 옮기기
 on:
   push:
@@ -25,7 +25,9 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: |
-          if [ "$(tr -d '[:space:]' < mode.txt)" = "GO" ]; then export DRY=0; else export DRY=1; fi
+          M="$(head -1 mode.txt | tr -d '[:space:]')"
+          if [ "$M" = "WIPE" ]; then node wipe.mjs; exit 0; fi
+          if [ "$M" = "GO" ]; then export DRY=0; else export DRY=1; fi
           node move.mjs
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
