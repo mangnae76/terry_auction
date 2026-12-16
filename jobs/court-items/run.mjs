@@ -185,12 +185,12 @@ const main = async () => {
   };
   /* 도시형생활주택 — 건축물대장 표제부(국토부 건축HUB) 용도에 '도시형'이 있으면 dosi 1, 없으면 0(2026-12-15 사용자 '건축물대장으로 도생 갈라줘').
      주택 물건만, 지번마다 한 번. 어제 확인한 것은 다시 묻지 않고, 하루 2,500번까지(건축물대장 수집과 한도를 같이 쓴다). 대장 오류는 비워 두고 다음 날 다시 */
-  const BLD = 'https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo';
+  const BLD = 'https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo';   // new globalThis.URL — 파일 위 const URL(법원 주소)이 내장 URL 을 가려 12-15부터 도생 확인이 전부 'URL is not a constructor' 오류였다(12-16 고침)
   const DOSI_MAX = Number(process.env.DOSI_MAX || 2500); let dosiAsk = 0; let dosiYes = 0; let dosiOld = 0; let dosiErr = 0;
   const DOSI = new Map(); const DOSI_ERRS = [];
   const RENAMED = { 28260: ['28275', '28290'] };   // 인천 서구 → 서해구 · 검단구(2026-07) — 법원은 옛 코드
   const bldRows = async (sg, bj5, bun, ji, plat) => {
-    const u = new URL(BLD); u.searchParams.set('serviceKey', process.env.DATA_GO_KR_KEY || '');
+    const u = new globalThis.URL(BLD); u.searchParams.set('serviceKey', process.env.DATA_GO_KR_KEY || '');
     Object.entries({ sigunguCd: sg, bjdongCd: bj5, platGbCd: plat, bun: String(bun).padStart(4, '0'), ji: String(ji).padStart(4, '0'), numOfRows: '50', pageNo: '1', _type: 'json' }).forEach(([k, v]) => u.searchParams.set(k, v));
     let r; let t = '';
     for (let k = 0; k < 2; k += 1) { try { r = await fetch(u, { signal: AbortSignal.timeout(20000) }); t = await r.text(); break; } catch (e) { if (k) throw e; await new Promise((ok) => setTimeout(ok, 1500)); } }   // 국토부가 해외에서 느리다 — 20초 · 한 번 더

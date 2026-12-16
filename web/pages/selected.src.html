@@ -8734,7 +8734,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       const second = sold ? x.sold : x.min; const rate = x.appr > 0 && second > 0 ? Math.round((second / x.appr) * 100) : 0;
       const dist = x._d != null && R.ciPlace ? `<i class="ci-dist">${x._d < 1000 ? `${Math.round(x._d / 10) * 10}m` : `${(x._d / 1000).toFixed(1)}km`}</i>` : '';
       const btn = x.st === '낙찰' || x.st === '유찰' ? '<span class="dash">-</span>' : has ? '<button type="button" class="ci-add done" disabled>추가됨</button>' : R.ciBusy && R.ciBusy.has(x.id) ? '<button type="button" class="ci-add busy" disabled>추가중</button>' : `<button type="button" class="ci-add" data-act="ci-add" data-v="${esc(x.id)}">추가</button>`;
-      return `<tr><td class="num ci-cn"><b>${esc(cn)}</b><span class="sub">${esc(courtPill(x.court))} ${esc(x.dept || '')}</span></td><td class="num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : '—'}</td><td class="ad"><span class="ci-ad"><i class="ci-kind">${esc(ciKindShort(x.kind))}</i>${dist}<span class="tx" data-tip="${esc(full)}" data-tip-trunc>${esc(adr)}</span></span></td><td class="num r ci-two">${area(x)}</td><td class="num r ci-won"><span>${won(x.appr) || '—'}</span><span class="mn${sold ? ' sold' : ''}">${won(second) || '—'}${rate ? `<i>${rate}%</i>` : ''}</span></td><td class="c"><span class="ci-st st-${esc(x.st)}">${esc(x.st)}</span><span class="sub">${x.fails ? `유찰 ${x.fails}회` : '신건'}</span></td><td class="c">${btn}</td></tr>`;
+      return `<tr><td class="num ci-cn"><b>${esc(cn)}</b><span class="sub">${esc(courtPill(x.court))} ${esc(x.dept || '')}</span></td><td class="num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : '—'}</td><td class="ad"><span class="ci-ad"><i class="ci-kind">${esc(lsKindShort(x))}</i>${dist}<span class="tx" data-tip="${esc(full)}" data-tip-trunc>${esc(adr)}</span></span></td><td class="num r ci-two">${area(x)}</td><td class="num r ci-won"><span>${won(x.appr) || '—'}</span><span class="mn${sold ? ' sold' : ''}">${won(second) || '—'}${rate ? `<i>${rate}%</i>` : ''}</span></td><td class="c"><span class="ci-st st-${esc(x.st)}">${esc(x.st)}</span><span class="sub">${x.fails ? `유찰 ${x.fails}회` : '신건'}</span></td><td class="c">${btn}</td></tr>`;
     }).join('') + (xs.length > N ? `<tr><td colspan="7" class="ci-more-td"><button type="button" class="ai-key" data-act="ci-more">${Math.min(100, xs.length - N).toLocaleString('ko-KR')}건 더 보기</button></td></tr>` : '');
   };
   const TAPdf_area = (x) => { try { return CLOUD.T && CLOUD.T.courtItemArea ? CLOUD.T.courtItemArea(x) : (Number(x.area) || 0); } catch (e) { return Number(x.area) || 0; } };
@@ -8829,6 +8829,12 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   const LSF_LAND = { 10101: 'field', 10102: 'paddy', 10103: 'orchard', 10105: 'forest', 10108: 'lot', 10109: 'factoryland', 10111: 'parking', 10112: 'gas', 10113: 'storeland', 10114: 'road', 10127: 'grave', 10128: 'misc' };
   const LSF_USG = { 20101: 'house', 20102: 'multi', 20103: 'res-etc', 20104: 'apt', 20105: 'villa', 20106: 'villa', 20107: 'res-etc', 20108: 'villa', 20109: 'mixed', 20110: 'opi', 20111: 'res-etc',
     21102: 'com-etc', 21103: 'relig', 21105: 'com-etc', 21106: 'med', 21107: 'edu', 21108: 'com-etc', 21109: 'com-etc', 21110: 'sport', 21112: 'lodge', 21113: 'com-etc', 21118: 'tour', 22102: 'store', 22103: 'gas', 23101: 'mixed' };
+  /* 카드 · 상세 종류 칩 — 필터와 같은 분류(lsKindKey)로. 법원 종류 글('상가,오피스텔,근린시설')을 줄이면 숙박시설을 골라도 '오피'로 보였다(2026-12-16 사용자 '물건 종류 하나씩 눌러보고') */
+  const LS_KSHORT = { villa: '다세대', apt: '아파트', opi: '오피', dosi: '도생', house: '단독', multi: '다가구', mixed: '근린주택', 'res-etc': '주거기타',
+    shop: '상가', neigh: '근생', lodge: '숙박', kic: '지산', factory: '공장', store: '창고', med: '의료', edu: '교육', sport: '운동', 'com-etc': '상업기타',
+    lot: '대지', forest: '임야', field: '전', paddy: '답', orchard: '과수원', misc: '잡종지', factoryland: '공장용지', storeland: '창고용지', grave: '묘지', road: '도로', parking: '주차장', 'land-etc': '토지기타',
+    gas: '주유소', relig: '종교', tour: '관광', 'sp-etc': '특수기타' };
+  const lsKindShort = (x) => LS_KSHORT[lsKindKey(x)] || ciKindShort(x.kind);
   const lsKindKey = (x) => {
     if (x._kk) return x._kk;
     const u = String(x.usg || ''); let k;
@@ -9281,7 +9287,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         <div class="ls-th">${parts.th}</div>`;
     const has = !!existingOf(ciCaseNo(x)) || (R.ciAdded && R.ciAdded.has(x.id));
     const head = `<div class="ls-dbar"><button type="button" class="ls-back" data-act="ls-back">‹ 목록</button><span class="sp"></span>${has ? '<span class="ls-has">관심물건</span>' : R.ciBusy && R.ciBusy.has(x.id) ? '<button type="button" class="ci-add busy" disabled>추가중</button>' : `<button type="button" class="ci-add" data-act="ci-add" data-v="${esc(x.id)}">관심물건 추가</button>`}</div>
-      <div class="ls-dchips"><span class="lsc-ac">경매</span><span class="lsc-kc">${esc(ciKindShort(x.kind))}</span><span class="ls-st st-${esc(x.st)}">${esc(x.off || x.st)}</span>${x.fails ? `<span class="ls-fail">유찰 ${x.fails}회</span>` : '<span class="ls-fail new">신건</span>'}</div>
+      <div class="ls-dchips"><span class="lsc-ac">경매</span><span class="lsc-kc">${esc(lsKindShort(x))}</span><span class="ls-st st-${esc(x.st)}">${esc(x.off || x.st)}</span>${x.fails ? `<span class="ls-fail">유찰 ${x.fails}회</span>` : '<span class="ls-fail new">신건</span>'}</div>
       <div class="ls-dcase"><b class="num">${esc(ciCaseNo(x))}</b><button type="button" class="ls-copy" data-act="case-copy" data-v="${esc(ciCaseNo(x))}" aria-label="사건번호 복사"${tip('사건번호 복사')}>${I.copy}</button><small>${esc(courtPill(x.court))} ${esc(x.dept || '')}</small></div>
       <h2 class="ls-dad">${esc(lsShow([shortSido(x.sido), x.sigu, lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : '', x.bld, x.unit].filter(Boolean).join(' ')))}</h2>
       ${(() => { const rd = x.road ? lsShow(shortSido(String(x.road).replace(/\s*\(.*$/, ''))) : ''; const ttl = lsShow([shortSido(x.sido), x.sigu, lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : '', x.bld, x.unit].filter(Boolean).join(' ')); return rd && rd.replace(/\s+/g, '') !== ttl.replace(/\s+/g, '') ? `<p class="ls-drd">${esc(rd)}</p>` : ''; })()}`;   /* 도로명 — 위 주소와 같으면 뺀다 */
@@ -9358,7 +9364,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const chips = (list, cur, act) => list.map(([k, t]) => `<button type="button" class="${(cur || '') === k ? 'on' : ''}" data-act="${act}" data-v="${k}">${t}</button>`).join('');
     const today = TODAY_YMD;
     const card = (x) => { const d = x.date ? Math.round((new Date(`${x.date}T00:00:00`) - new Date(`${today}T00:00:00`)) / 864e5) : null; const rate = x.appr > 0 ? Math.round((x.min / x.appr) * 100) : 0;
-      return `<li class="lg-card" data-act="lg-open" data-v="${esc(x.id)}"><div class="r1"><i class="ls-k">${esc(ciKindShort(x.kind))}</i><span class="ls-st st-${esc(x.st)}">${esc(x.off || x.st)}</span><span class="ls-d num">${d != null && d >= 0 ? `D-${d}` : ''}</span></div>
+      return `<li class="lg-card" data-act="lg-open" data-v="${esc(x.id)}"><div class="r1"><i class="ls-k">${esc(lsKindShort(x))}</i><span class="ls-st st-${esc(x.st)}">${esc(x.off || x.st)}</span><span class="ls-d num">${d != null && d >= 0 ? `D-${d}` : ''}</span></div>
         <p class="ad" data-tip="${esc(lsShow(ciAddr(x)))}" data-tip-trunc>${esc(lsShow([x.sigu, lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : '', x.bld, x.unit].filter(Boolean).join(' ')))}</p>
         <p class="cs num">${esc(ciCaseNo(x))} · ${esc(courtPill(x.court))}</p>
         <dl><dt>감정가</dt><dd class="num">${won(x.appr)}</dd><dt>최저가</dt><dd class="num"><b>${won(x.min)}</b><i>${rate ? `${rate}%` : ''}</i></dd><dt>유찰</dt><dd>${x.fails ? `${x.fails}회` : '신건'}</dd><dt>매각기일</dt><dd class="num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : '-'}</dd><dt>전용</dt><dd class="num">${TAPdf_area(x) ? `${TAPdf_area(x).toFixed(2)}㎡` : '-'}</dd></dl></li>`; };
@@ -9477,7 +9483,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       const plain = LDT([lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : '', x.bld, String(x.unit || '').replace(/(제\s*)?(지하\s*)?\d+\s*층\s*/, '').replace(/(^|\s)제(?=\S)/g, '$1').trim()].filter(Boolean).join(' '));   /* 동 알파벳(A동)은 주소 전체로 바꾼다 — 지번 뒤 낱말만 */
       const addr = x.bld ? esc(plain).replace(esc(x.bld), `<i>${esc(x.bld)}</i>`) : esc(plain);
       const addrTip = LDT(ciAddr(x));
-      if (line) return `<li class="lsl${x.id === LS.pick ? ' on' : ''}" data-act="ls-pick" data-v="${esc(x.id)}"><span class="d num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : ''}</span><span class="lsc-kc">${esc(ciKindShort(x.kind))}</span><span class="a" data-tip="${esc(addrTip)}" data-tip-trunc>${addr.replace(/<\/?i>/g, '')}</span><b class="num">${pc && pc < 100 ? `<small>(${pc}%)</small>` : ''}${won(x.min)}</b></li>`;
+      if (line) return `<li class="lsl${x.id === LS.pick ? ' on' : ''}" data-act="ls-pick" data-v="${esc(x.id)}"><span class="d num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : ''}</span><span class="lsc-kc">${esc(lsKindShort(x))}</span><span class="a" data-tip="${esc(addrTip)}" data-tip-trunc>${addr.replace(/<\/?i>/g, '')}</span><b class="num">${pc && pc < 100 ? `<small>(${pc}%)</small>` : ''}${won(x.min)}</b></li>`;
       const cd = LS_CD.get(x.id) || {}; const f = { ...(facts[x.id] || {}), ...(cd.top ? { top: cd.top } : {}), ...(cd.land ? { land: cd.land } : {}) }; const b = cd.b || null;
       const sn = seen[x.id];
       const fl = /(지하\s*)?(\d+)\s*층/.exec(String(x.unit || '')); const flTxt = fl ? `${fl[1] ? 'B' : ''}${fl[2]}층${f.top ? ` / ${f.top}층` : ''}` : '';
@@ -9495,7 +9501,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         <div class="lsc-bd">
           <div class="lsc-r1 num"><span class="lsc-ac">경매</span><b>${esc(cn)}</b><span class="lsc-ct">${esc(x.court || '')}</span><span class="sp"></span>${(() => { const v = LS_VW.get(x.id); const st2 = v && v !== 'busy' ? v : null; const me = sn ? lsWhen(sn.t) : '';   /* 본 때는 날짜 · 요일 · 시각만(2026-12-16 사용자 '내가 본 때 글 빼') */
             return `<span class="lsc-vw${sn ? ' me' : ''}" data-tip-pos="right" data-tip="${[st2 ? `누적 ${st2.tot.toLocaleString('ko-KR')} · 오늘 +${st2.today.toLocaleString('ko-KR')} · 2주 평균 ${st2.avg14}/일` : '', me].filter(Boolean).join(' · ')}">${LS_SVG.eye}${st2 ? `<span class="n">${st2.tot.toLocaleString('ko-KR')}</span>${st2.today ? `<span class="up">+${st2.today.toLocaleString('ko-KR')}</span>` : ''}` : ''}</span>`; })()}</div>
-          <div class="lsc-r2"><span class="lsc-kc">${esc(ciKindShort(x.kind))}</span><span class="lsc-ad" data-tip="${esc(addrTip)}" data-tip-trunc>${addr}</span></div>
+          <div class="lsc-r2"><span class="lsc-kc">${esc(lsKindShort(x))}</span><span class="lsc-ad" data-tip="${esc(addrTip)}" data-tip-trunc>${addr}</span></div>
           <div class="lsc-pp num"><span class="lb">감정가</span><span></span><b class="am">${won(x.appr) || '-'}</b><span class="lb">최저가</span><span class="fl">${esc(st)}</span><span class="am">${pc && pc < 100 ? `<span class="pc">(${pc}%)</span>` : ''}<b class="mn">${won(x.min) || '-'}</b></span></div>
           <div class="lsc-bi num">${cell('전용', lsArea(TAPdf_area(x)))}${cell('대지', f.land ? lsArea(f.land) : '')}${cell('연식', yr)}${cell('층수', flTxt)}${cell('엘베', elv)}${cell('주차', park)}</div>
         </div>
