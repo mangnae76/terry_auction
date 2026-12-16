@@ -9,7 +9,7 @@ import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import sharp from 'sharp';
 
-const SB = process.env.SUPABASE_URL; const KEY = process.env.SUPABASE_SECRET_KEY; const DRY = process.env.DRY === '1';
+const SB = process.env.SUPABASE_URL; const KEY = process.env.SUPABASE_SECRET_KEY; const DRY = process.env.DRY === '1'; const NO_SHRINK = true;
 initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT ?? '{}')) });
 const db = getFirestore();
 const H = { apikey: KEY, Authorization: `Bearer ${KEY}` };
@@ -62,7 +62,7 @@ for (const uid of uids) {
     const used = !canDel || blob.includes(id);   // 못 읽은 주인은 모두 '쓰는 것'으로 본다
     if (!used) { p.unused++; T.unused++; T.unusedBytes += size; drop.push(path); continue; }
     p.used++; T.used++;
-    if (isPdf) continue;
+    if (isPdf || NO_SHRINK) continue;   // 압축은 하지 않는다(12-17 00:20 사용자 '삭제하면 되지 압축을 왜 해')
     try {
       const buf = await down(path); if (!buf) throw new Error('받기 실패');
       const m = await sharp(buf).metadata();
