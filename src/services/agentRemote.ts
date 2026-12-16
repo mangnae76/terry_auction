@@ -556,7 +556,7 @@ export const enrichHits = async (hs: HitDoc[]): Promise<HitDoc[]> => {
     const x = l[l.length - 1]; const first = l.find((r) => !Number(r.fails) && r.date)?.date ?? '';
     return { ...h, dong: String(x.dong ?? ''), addr: [x.sido, x.sigu, x.dong, x.lot, x.bld, x.unit].filter(Boolean).join(' '), kind: courtKindName(x), area: courtItemArea(x) || null,
       appr: Number(x.appr) || 0, min: Number(x.min) || 0, sold: Number(x.sold) || 0, fails: Number(x.fails) || 0, next: String(x.date ?? ''), state: courtStatusOf(x),
-      ev: first ? [{ d: String(first), l: '1차 매각기일' }] : [] };
+      ev: h.ev.length ? h.ev : first ? [{ d: String(first), l: '1차 매각기일' }] : [] };   /* 기일 이력은 마이 값 그대로 — 법원엔 지난 회차가 없다(2026-12-17) */
   });
 };
 /** 새 꼴 문서 중 법원 줄 조건(동 · 기일)에 맞는 것 — 법원 줄 → 사건번호 → 문서 → 채운 뒤 다시 거름 */
