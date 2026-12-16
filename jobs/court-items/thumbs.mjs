@@ -177,7 +177,7 @@ const main = async () => {
     st.have = done.filter(Boolean).length; list = list.filter((_, n) => !done[n]); }
   /* 두 줄로 겹쳐 받는다(2026-12-16 사용자 '그렇게 해줘') — 한 줄이 사진을 줄여 올리는 동안 다른 줄이 다음 물건을 대법원에 묻는다.
      대법원에 묻는 간격은 약 4초(한 줄 8초 · 두 줄). 막힘이면 두 줄 모두 멈춘다 */
-  const LANES = Number(process.env.LANES || 2);   // 워크플로에서 4(12-16)
+  const LANES = Number(process.env.LANES || 2);   // 워크플로에서 8(12-16 오후)
   let errRun = 0; let i = 0; let stop = false;
   const f0 = (n) => n.toLocaleString('ko-KR');
   const lane = async () => {
