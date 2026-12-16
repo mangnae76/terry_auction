@@ -9229,7 +9229,18 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     let T = CLOUD.T; try { T = T || (await loadParser()); } catch (e) { T = null; }
     /* 건축물대장은 따로 — 상세가 오는 대로 먼저 그린다(2026-12-15 사용자 '상세 불러오기가 너무 느려') */
     if (T && T.getBuildingTitle) T.getBuildingTitle(ciAddr(x)).catch(() => null).then((t) => { if (!LS.det || LS.det.id !== x.id) return; LS.det.t = t; if (LS.det.st !== 'loading') lsSidePaint(); else LS.det.tPending = t; });
-    const d = T && T.fetchCourtDetail ? await T.fetchCourtDetail(x.id, x.pn, true).catch(() => null) : null;
+    /* 스토리지 보관본 먼저(1초 안, 사진은 스토리지에서 바로) → 대법원 값은 뒤에서 덮는다(2026-12-16 사용자 '상세 사진 5초 · 미공은 1초') */
+    const live = T && T.fetchCourtDetail ? T.fetchCourtDetail(x.id, x.pn, true).catch(() => null) : Promise.resolve(null);
+    const kept = T && T.fetchCourtDetailKept ? await T.fetchCourtDetailKept(x.id, x.pn).catch(() => null) : null;
+    if (kept) live.then((d1) => {   /* 대법원 값이 오면 기일 · 최저가 등만 바꾸고, 사진은 장수가 같으면 스토리지 주소 그대로(다시 받지 않게) */
+      if (!d1 || !LS.det || LS.det.id !== x.id || LS.det.d !== kept) return;
+      const same = Array.isArray(d1.pics) && Array.isArray(kept.pics) && d1.pics.length === kept.pics.length;
+      const noPic = (o) => JSON.stringify(Object.assign({}, o, { pics: 0 }));
+      if (same && noPic(d1) === noPic(kept)) return;   /* 바뀐 것 없음 — 다시 그리지 않는다(사진 깜빡임 없게) */
+      LS.det.d = Object.assign({}, d1, same ? { pics: kept.pics } : {});
+      const side2 = $('lsSide'); const y = side2 ? side2.scrollTop : 0; lsSidePaint(); if (side2) side2.scrollTop = y;
+    });
+    const d = kept || await live;
     if (!LS.det || LS.det.id !== x.id) return;
     LS.det = { id: x.id, x, st: d ? 'ok' : 'err', d, t: LS.det.t || LS.det.tPending || null };
     { const side1 = $('lsSide'); if (side1 && side1.classList.contains('swap')) { side1.classList.remove('swap'); side1.classList.add('swapin'); side1.scrollTop = 0; setTimeout(() => side1.classList.remove('swapin'), 450); } }

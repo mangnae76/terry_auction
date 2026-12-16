@@ -12,7 +12,7 @@ export { courtPageText, isCourtPageText } from '../../src/services/courtPageText
 export { parsedFromCase } from '../../src/services/caseRegister';
 export { loadCourtItems, courtItemArea, loadCourtResults, distMeters } from '../../src/services/courtItems';
 export { placeLatLng, regionAt, addrLatLng } from '../../src/services/addressSearch';   /* 검색 — 역 · 학교 근처 물건 */
-export { fetchCourtDetail, courtThumbUrl, fetchCourtBrief, applyCourtDetail, courtPhotosOf } from '../../src/services/courtDetail';   /* 검색 '추가' — 대법원 상세 1건(중계 서버) */
+export { fetchCourtDetail, fetchCourtDetailKept, courtThumbUrl, fetchCourtBrief, applyCourtDetail, courtPhotosOf } from '../../src/services/courtDetail';   /* 검색 '추가' — 대법원 상세 1건(중계 서버) */
 export { saveSitePhoto } from '../../src/services/sitePhotoRepository';   /* 검색 '추가' — 대법원 사진 앞 4장을 본건사진에 */   /* 물건등록 › 검색 — 법원 진행 물건(2026-12-14) */   /* 원클릭 — 물건상세검색 목록 줄 값으로 물건 만들기 */
 // 구글드라이브 폴더 읽기 — claude.ai 바깥(우리 주소)에서 열렸을 때 앱과 같은 워커로 읽는다
 export { listDrivePdfFiles, parseDrivePdfFile, downloadDrivePdfBytes } from '../../src/services/pdfAuctionImport';

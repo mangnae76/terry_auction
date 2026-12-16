@@ -34,6 +34,25 @@ export const fetchCourtDetail = async (docid: string, itemNo: number, allPics = 
   return (await r.json()) as CourtDetail;
 };
 
+/** 스토리지에 미리 넣어 둔 상세(사진 미리 넣기 작업 · 워커가 쓴 detail.json + ph.json) — 대법원에 묻지 않아 1초 안에 나온다(2026-12-16 사용자 '상세 사진 5초').
+ *  사진 주소는 워커를 거치지 않고 스토리지 사진으로 바로. 없으면 null — 그때는 fetchCourtDetail 로. 기일 · 최저가는 뒤에서 대법원 값으로 덮는다(부르는 쪽) */
+const SB_THUMB = `${String((import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? '').replace(/\/$/, '')}/storage/v1/object/public/court-thumb`;
+export const fetchCourtDetailKept = async (docid: string, itemNo: number): Promise<CourtDetail | null> => {
+  const cd = String(docid ?? '').slice(0, 7); const cs = String(docid ?? '').slice(7, 21);
+  if (!/^B\d{6}$/.test(cd) || !/^\d{14}$/.test(cs) || !/^https:/.test(SB_THUMB)) return null;
+  const k = `${SB_THUMB}/${cd}/${cs}/${Math.max(1, Number(itemNo) || 1)}`;
+  const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 2500);   // 스토리지가 늦으면 기다리지 않고 대법원 길로
+  try {
+    const get = (u: string) => fetch(u, { signal: ac.signal, cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const [d, ph] = await Promise.all([get(`${k}/detail.json`), get(`${k}/ph.json`)]) as [CourtDetail | null, string[] | null];
+    if (!d || !Array.isArray((d as { pics?: unknown }).pics)) return null;
+    const pics = ((d as { pics: { kind: string; url: string }[] }).pics);
+    const ok = Array.isArray(ph) && ph.length === pics.length && ph.every((h) => /^[0-9a-f]{20}$/.test(String(h)));
+    (d as { pics: { kind: string; url: string }[] }).pics = ok ? pics.map((p, i) => ({ ...p, url: `${SB_THUMB}/${cd}/${cs}/ph/${ph![i]}` })) : pics;
+    return d;
+  } finally { clearTimeout(tm); }
+};
+
 /** 목록 카드 사진 주소 — 건물 전체 사진 한 장(중계 서버가 물건마다 대법원에 한 번만 묻고 30일 보관, 2026-12-15) */
 export const courtThumbUrl = (docid: string, itemNo: number, shop = false): string => {   // shop — 상가는 감정평가 마지막 장(2026-12-15)
   const cd = String(docid ?? '').slice(0, 7); const cs = String(docid ?? '').slice(7, 21);
