@@ -1,0 +1,32 @@
+# 예전 현장사진 · PDF 한꺼번에 Supabase 로(2026-12-16). jobs/photo-move/mode.txt 가 DRY 면 세기만, GO 면 옮김. 결과는 Supabase cache_docs jobLog 'photoMove-날짜'
+name: 예전 사진 옮기기
+on:
+  push:
+    branches: [main]
+    paths: [jobs/photo-move/**]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: photo-move
+  cancel-in-progress: false
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: jobs/photo-move
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: |
+          if [ "$(tr -d '[:space:]' < mode.txt)" = "GO" ]; then export DRY=0; else export DRY=1; fi
+          node move.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

@@ -1,0 +1,8 @@
+{
+  "name": "photo-move",
+  "private": true,
+  "type": "module",
+  "description": "예전 현장사진 · PDF(Firestore auctionPhotos) → Supabase 스토리지 photos 한꺼번에 옮기기(2026-12-16)",
+  "engines": { "node": ">=20" },
+  "dependencies": { "firebase-admin": "^13.0.0" }
+}
