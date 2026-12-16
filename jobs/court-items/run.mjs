@@ -202,15 +202,19 @@ const main = async () => {
   const isHouse = (x) => /^201/.test(String(x.usg || '')) && !['20101', '20102'].includes(String(x.usg)) || /아파트|연립|다세대|빌라|오피스텔/.test(String(x.kind || ''));
   const fillDosi = async (items, prev) => {
     if (!process.env.DATA_GO_KR_KEY) return;
+    /* 옛 시군구 코드(인천 서구 28260)로 온 물건은 같은 동의 새 코드를 쓴다 — 옛 코드 + 옛 동 코드로 물으면 대장이 비어 와 도생 0 · 연식 0 으로 남았다(2026-12-16 검암동 61건 중 41건) */
+    const NEWCODES = new Set(Object.values(RENAMED).flat()); const dongBj = new Map();
+    for (const x of items) if (/^\d{10}$/.test(x.bj || '') && NEWCODES.has(x.bj.slice(0, 5)) && x.dong) dongBj.set(String(x.dong), x.bj);
     for (const x of items) {
       if (!isHouse(x) || !/^\d{10}$/.test(x.bj || '')) continue;
       const m = /^(산)?\s*(\d+)(?:-(\d+))?/.exec(String(x.lot || '').trim()); if (!m) continue;
       const key = `${x.bj}|${x.lot}`;
       if (DOSI.has(key)) { const c = DOSI.get(key); x.dosi = c.d; x.yr = c.y; continue; }
-      const pv = prev.get(x.id); if (pv && pv.y !== undefined) { x.dosi = pv.d; x.yr = pv.y; DOSI.set(key, pv); dosiOld += 1; continue; }   // 연식(yr)이 없던 어제 값은 다시 묻는다(12-16 연식 더함)
+      const oldCode = !!RENAMED[x.bj.slice(0, 5)]; const bjQ = (oldCode && dongBj.get(String(x.dong || ''))) || x.bj;
+      const pv = prev.get(x.id); if (pv && pv.y !== undefined && !(oldCode && !pv.y && !pv.d)) { x.dosi = pv.d; x.yr = pv.y; DOSI.set(key, pv); dosiOld += 1; continue; }   // 연식(yr)이 없던 어제 값 · 옛 코드로 빈손이었던 값(도생 0 · 연식 0)은 다시 묻는다(12-16)
       if (dosiAsk >= DOSI_MAX) continue;
       try {
-        let rows = []; for (const sg of [x.bj.slice(0, 5), ...(RENAMED[x.bj.slice(0, 5)] || [])]) { dosiAsk += 1; rows = await bldRows(sg, x.bj.slice(5), m[2], m[3] || 0, m[1] ? '1' : '0'); await new Promise((r) => setTimeout(r, 120)); if (rows.length) break; }
+        let rows = []; for (const sg of [...new Set([bjQ.slice(0, 5), x.bj.slice(0, 5), ...(RENAMED[x.bj.slice(0, 5)] || [])])]) { dosiAsk += 1; rows = await bldRows(sg, sg === bjQ.slice(0, 5) ? bjQ.slice(5) : x.bj.slice(5), m[2], m[3] || 0, m[1] ? '1' : '0'); await new Promise((r) => setTimeout(r, 120)); if (rows.length) break; }
         const v = rows.some((r) => /도시형/.test(`${r.mainPurpsCdNm || ''} ${r.etcPurps || ''}`)) ? 1 : 0;
         /* 연식 — 같은 대장 응답의 사용승인일(useAprDay) 해. 동이 여럿이면 가장 많은 해(같으면 이른 해), 없으면 0(다시 묻지 않음) — 매물 필터 '연식'(2026-12-16) */
         const ys = rows.map((r) => Number(String(r.useAprDay || '').slice(0, 4))).filter((y) => y > 1900 && y <= new Date().getFullYear() + 1);

@@ -98,19 +98,25 @@ const lsNames = async (prefix) => { const out = new Set(); for (let off = 0; ; o
 const caseHave = new Map();   // 사건 폴더 ph/ 에 이미 있는 열쇠(이번 실행 동안 기억)
 const phOf = async (cd, cs) => { const k = `${cd}/${cs}`; if (!caseHave.has(k)) { if (caseHave.size > 3000) caseHave.clear(); caseHave.set(k, await lsNames(`${k}/ph/`)); } return caseHave.get(k); };
 
-/** 이미 다 들어간 물건인가 — 대법원에 묻지 않고 스토리지만 본다 */
+/** 이미 다 들어간 물건인가 — 대법원에 묻지 않고 스토리지만 본다. 'have'(새것) · 'stale'(다시 물어 사진이 늘었는지 볼 때) · false(없음)
+ *  법원이 사진을 나중에 더 올린다(2026-12-16 사용자 '새로 받게 해줘야지') — 받은 지 7일 지나면 다시 묻고, 사진이 없던 물건은 하루 지나면 다시 묻는다.
+ *  다시 물을 땐 늘어난 사진만 올리고(같은 사진은 같은 이름) 상세 보관본(기일 · 결과)도 새로 쓴다 */
+const FRESH = Number(process.env.FRESH_DAYS || 7) * 864e5; const NOPIC = 864e5;
+const briefOf = async (path) => { const r = await fetch(pub(path)).catch(() => null); if (!r || !r.ok) return null; try { const j = await r.json(); return { j, t: Date.parse(r.headers.get('last-modified') || '') || 0 }; } catch { return null; } };
 const haveIt = async (cd, cs, seq) => {
   const k = `${cd}/${cs}/${seq}`;
-  const [br, hs] = await Promise.all([getJson(`${k}/brief.json`), getJson(`${k}/ph.json`)]);
-  if (br && br.pic === false) return true;
-  if (br && Array.isArray(hs) && hs.length && Array.isArray(br.ph) && br.ph.length === hs.length) { const have = await phOf(cd, cs); if (hs.every((h) => !h || have.has(h))) return true; }
+  const [b, hs] = await Promise.all([briefOf(`${k}/brief.json`), getJson(`${k}/ph.json`)]); const br = b && b.j;
+  if (!br) return false;
+  const age = Date.now() - (Number(br.at) || b.t || 0);
+  if (br.pic === false) return age < NOPIC ? 'have' : 'stale';
+  if (Array.isArray(hs) && hs.length && Array.isArray(br.ph) && br.ph.length === hs.length) { const have = await phOf(cd, cs); if (hs.every((h) => !h || have.has(h))) return age < FRESH ? 'have' : 'stale'; }
   return false;
 };
 
 /** 물건 하나 — 이미 다 있으면 'have', 넣었으면 'got', 대법원에 없으면 'none', 막힘이면 { block } */
 const one = async (sharp, cd, cs, seq) => {
   const k = `${cd}/${cs}/${seq}`;
-  if (await haveIt(cd, cs, seq)) return 'have';
+  if ((await haveIt(cd, cs, seq)) === 'have') return 'have';
   const a = await ask(cd, cs, seq);
   if (a.block) return a; if (a.err) return { err: a.err }; if (a.none) return 'none';
   const d = a.d;
@@ -146,7 +152,7 @@ const one = async (sharp, cd, cs, seq) => {
     put(`${k}/ph.json`, JSON.stringify(keys), 'application/json'),
     put(`${k}/detail.json`, JSON.stringify(detail), 'application/json'),
   ])).every(Boolean);
-  if (ok) await put(`${k}/brief.json`, JSON.stringify({ land, txt, pic: ps.length > 0, ia, iw, ph: keys }), 'application/json');   // brief 는 맨 끝 — 이것이 있으면 '다 들어감'
+  if (ok) await put(`${k}/brief.json`, JSON.stringify({ land, txt, pic: ps.length > 0, ia, iw, ph: keys, at: Date.now() }), 'application/json');   // brief 는 맨 끝 — 이것이 있으면 '다 들어감'
   return { got: true, n: todo.length, bytes };
 };
 
@@ -174,7 +180,8 @@ const main = async () => {
   /* 이미 들어간 물건은 먼저 한꺼번에 걸러 낸다(스토리지만, 16개씩) — 이어 받기 실행이 앞에서 건너뛰느라 시간을 쓰지 않게(2026-12-16 '다 받을 때까지 계속') */
   if (!DRY) { const done = new Array(list.length).fill(false); let j = 0;
     await Promise.all(Array.from({ length: 16 }, async () => { while (j < list.length) { const n = j; j += 1; const x = list[n]; done[n] = await haveIt(x.id.slice(0, 7), x.id.slice(7, 21), Math.max(1, Number(x.pn) || 1)).catch(() => false); } }));
-    st.have = done.filter(Boolean).length; list = list.filter((_, n) => !done[n]); }
+    st.have = done.filter((v) => v === 'have').length; st.stale = done.filter((v) => v === 'stale').length;
+    list = [...list.filter((_, n) => !done[n]), ...list.filter((_, n) => done[n] === 'stale')]; }   // 새 물건 먼저, 다시 볼 물건(7일 지남)은 뒤에
   /* 두 줄로 겹쳐 받는다(2026-12-16 사용자 '그렇게 해줘') — 한 줄이 사진을 줄여 올리는 동안 다른 줄이 다음 물건을 대법원에 묻는다.
      대법원에 묻는 간격은 약 4초(한 줄 8초 · 두 줄). 막힘이면 두 줄 모두 멈춘다 */
   const LANES = Number(process.env.LANES || 2);   // 워크플로에서 8(12-16 오후)
@@ -198,6 +205,6 @@ const main = async () => {
   st.left = Math.max(0, list.length - i);
   const f = (n) => n.toLocaleString('ko-KR');
   if (process.env.GITHUB_OUTPUT) { const fs = await import('fs'); fs.appendFileSync(process.env.GITHUB_OUTPUT, `left=${st.left}\nblocked=${st.blocked ? 1 : 0}\n`); }   // 남으면 워크플로가 다음 실행을 바로 건다
-  await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기(전국) — 대상 ${f(st.all)}건 · 이미 있음 ${f(st.have)} · 새로 ${f(st.got)}(사진 ${f(st.pics)}장 · ${Math.round(st.bytes / 1048576)}MB) · 대법원에 없음 ${st.none} · 오류 ${st.err}${st.left ? ` · 남음 ${f(st.left)}(다음 실행)` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''} · ${gone} · ${Math.round((Date.now() - t0) / 60000)}분`);
+  await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기(전국) — 대상 ${f(st.all)}건 · 이미 있음 ${f(st.have)}${st.stale ? ` · 다시 본 것 ${f(st.stale)}(7일 지남)` : ''} · 새로 ${f(st.got)}(사진 ${f(st.pics)}장 · ${Math.round(st.bytes / 1048576)}MB) · 대법원에 없음 ${st.none} · 오류 ${st.err}${st.left ? ` · 남음 ${f(st.left)}(다음 실행)` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''} · ${gone} · ${Math.round((Date.now() - t0) / 60000)}분`);
 };
 main().catch(async (e) => { await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기 — 실패 ${String(e && e.message || e).slice(0, 120)}`); process.exit(1); });
