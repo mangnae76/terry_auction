@@ -20,12 +20,12 @@ import {
 } from 'firebase/firestore';
 import { deleteObject, getDownloadURL, ref as storageRef } from 'firebase/storage';
 import { auth, firestore, firestoreDisabledReason, storage } from './firebase';
+import { apiPath } from './apiBase';
 
 const BOOKS = 'ebooks';
 const RECEIPTS = 'ebookReceipts';
-/** 책 파일 조각 — 파일 저장소(결제 계정 필요) 대신 Firestore 글 여러 개에 나눠 담는다(글 하나 1MB 한도) */
+/** 책 파일 조각 — 예전(~12-16) Firestore 글 여러 개에 나눠 담던 것. 이제 새 파일은 Supabase 스토리지(sb:), 조각은 읽기 · 지우기만 */
 const PARTS = 'ebookParts';
-const PART_BYTES = 900 * 1024;
 /** 올릴 수 있는 파일 크기 — 조각 글로 담으니 무료 DB 용량(1GB)을 생각해 50MB 까지 */
 export const EBOOK_MAX_MB = 50;
 
@@ -142,22 +142,38 @@ export const subscribeEbooks = (
 };
 
 const PARTS_PREFIX = 'parts:';
+/** 책 파일 자리 'sb:{책}/{번호}.pdf' — Supabase 스토리지 'ebooks'(비공개). 올리기 · 받기 · 지우기는 중계 서버가(2026-12-16) */
+const SB_PREFIX = 'sb:';
+const idToken = async () => (auth?.currentUser ? await auth.currentUser.getIdToken() : '');
+/** 중계 서버로 책 파일 올리기 — 진행(0~1)을 알리려고 XHR */
+const uploadToSb = (bookId: string, file: File, onProgress?: (r: number) => void): Promise<string> => new Promise((ok, no) => {
+  idToken().then((t) => {
+    if (!t) { no(new Error('로그인이 필요합니다.')); return; }
+    const ext = /\.epub$/i.test(file.name) ? 'epub' : 'pdf';
+    const x = new XMLHttpRequest();
+    x.open('POST', apiPath(`/api-ebook-up?book=${encodeURIComponent(bookId)}&ext=${ext}`));
+    x.setRequestHeader('Authorization', `Bearer ${t}`);
+    x.setRequestHeader('Content-Type', ext === 'epub' ? 'application/epub+zip' : 'application/pdf');
+    x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(e.loaded / e.total); };
+    x.onload = () => { let j: { path?: string; error?: string } = {}; try { j = JSON.parse(x.responseText); } catch { /* 글 아님 */ }
+      if (x.status === 200 && j.path) ok(j.path); else no(new Error(j.error || `올리기 실패 ${x.status}`)); };
+    x.onerror = () => no(new Error('올리기 중 연결이 끊겼습니다.'));
+    x.send(file);
+  }, no);
+});
+const ebookApi = async <T>(path: string, body: unknown): Promise<T> => {
+  const t = await idToken(); if (!t) throw new Error('login');
+  const r = await fetch(apiPath(path), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify(body) });
+  const j = (await r.json().catch(() => ({}))) as T & { error?: string };
+  if (!r.ok) throw new Error(j.error || `서버 오류 ${r.status}`);
+  return j;
+};
+const dropSb = async (path: string) => {
+  if (!path.startsWith(SB_PREFIX)) return;
+  try { await ebookApi('/api-ebook-del', { path: path.slice(SB_PREFIX.length) }); } catch { /* 이미 없으면 그만 */ }
+};
 const partId = (bookId: string, key: string, n: number) => `${bookId}_${key}_${n}`;
 const inTime = <T>(p: Promise<T>, ms = 60000): Promise<T> => Promise.race([p, new Promise<T>((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
-
-/** 책 파일을 조각 글로 담는다 — onProgress(0~1) */
-const writeParts = async (bookId: string, file: File, onProgress?: (r: number) => void): Promise<{ key: string; parts: number }> => {
-  if (!firestore) throw new Error('연결되지 않았습니다.');
-  const buf = new Uint8Array(await file.arrayBuffer());
-  const key = Date.now().toString(36);
-  const parts = Math.max(1, Math.ceil(buf.length / PART_BYTES));
-  for (let n = 0; n < parts; n += 1) {
-    const data = Bytes.fromUint8Array(buf.subarray(n * PART_BYTES, (n + 1) * PART_BYTES));
-    await inTime(setDoc(doc(firestore, PARTS, partId(bookId, key, n)), { book: bookId, key, n, data }));
-    onProgress?.((n + 1) / parts);
-  }
-  return { key, parts };
-};
 
 /** 예전 조각 지우기 — 파일을 바꾸거나 책을 지울 때 */
 const dropParts = async (bookId: string, filePath: string, parts: number) => {
@@ -169,7 +185,7 @@ const dropParts = async (bookId: string, filePath: string, parts: number) => {
 };
 
 const dropFile = async (path: string) => {
-  if (!storage || !path || path.startsWith(PARTS_PREFIX)) return;
+  if (!storage || !path || path.startsWith(PARTS_PREFIX) || path.startsWith(SB_PREFIX)) return;
   try { await deleteObject(storageRef(storage, path)); } catch { /* 이미 없으면 그만 */ }
 };
 
@@ -188,11 +204,11 @@ export const saveEbook = async (
   const next: Ebook = { ...book, id, updatedAt: now, createdAt: book.createdAt || now };
   if (files.pdf) {
     if (files.pdf.size > EBOOK_MAX_MB * 1024 * 1024) throw new Error(`파일이 ${EBOOK_MAX_MB}MB 보다 큽니다.`);
-    const { key, parts } = await writeParts(id, files.pdf, onProgress);
-    const path = `${PARTS_PREFIX}${key}`;
-    if (book.filePath && book.filePath !== path) { await dropParts(id, book.filePath, book.fileParts || 0); await dropFile(book.filePath); }
+    // 2026-12-16부터 Supabase 스토리지로(예전 Firestore 조각 writeParts 는 쓰지 않는다 — 읽기 · 지우기만 남김)
+    const path = `${SB_PREFIX}${await uploadToSb(id, files.pdf, onProgress)}`;
+    if (book.filePath && book.filePath !== path) { await dropParts(id, book.filePath, book.fileParts || 0); await dropFile(book.filePath); await dropSb(book.filePath); }
     next.filePath = path;
-    next.fileParts = parts;
+    next.fileParts = 0;
     next.fileName = files.pdf.name;
     next.fileSize = files.pdf.size;
   }
@@ -223,6 +239,7 @@ export const removeEbook = async (book: Ebook): Promise<void> => {
   await deleteDoc(doc(firestore, BOOKS, book.id));
   await dropParts(book.id, book.filePath, book.fileParts || 0);
   await dropFile(book.filePath);
+  await dropSb(book.filePath);
   await dropFile(book.coverPath);
 };
 
@@ -256,7 +273,12 @@ export const downloadEbook = async (
   }
   win?.close();
   let blob: Blob;
-  if (book.filePath.startsWith(PARTS_PREFIX)) {
+  if (book.filePath.startsWith(SB_PREFIX)) {   // Supabase 스토리지 — 중계 서버가 확인한 뒤 주는 2분짜리 주소
+    const { url } = await ebookApi<{ url: string }>('/api-ebook-url', { book: book.id });
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('책 파일을 받지 못했습니다. 잠시 뒤 다시 눌러 주세요.');
+    blob = await r.blob();
+  } else if (book.filePath.startsWith(PARTS_PREFIX)) {
     const key = book.filePath.slice(PARTS_PREFIX.length);
     const chunks: Uint8Array[] = [];
     for (let n = 0; n < (book.fileParts || 0); n += 1) {

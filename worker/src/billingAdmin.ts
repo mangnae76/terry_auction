@@ -23,7 +23,7 @@ const sb = async (env: AdminEnv, path: string, init: RequestInit = {}) => {
 };
 
 /** 운영자인가 — 기본 계정, 아니면 DB adminConfig/main.admins(문서가 없으면 예전 목록) */
-const isAdmin = async (env: AdminEnv, email: string): Promise<boolean> => {
+export const isAdmin = async (env: AdminEnv, email: string): Promise<boolean> => {
   if (!email) return false;
   if (BASE_ADMIN_EMAILS.includes(email)) return true;
   try {
