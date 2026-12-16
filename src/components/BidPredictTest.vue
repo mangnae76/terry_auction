@@ -209,7 +209,7 @@ const CAL_TIP: TipRow[] = [
   ['경쟁↓', '응찰확률 30%↓ · 예상응찰 1명↓ · 조회수 차트 있는 사건만'],
   ['빨간 날', '그달 물건 많은 날 3일'],
 ];
-const HIT_TIP: TipRow[] = [['사건', '사건번호 · 주소 · 유형 · 면적 · 감정가'], ['결과', '낙찰가 · 응찰자수 · 2등 가격 · 유찰 횟수'], ['기일', '회차마다 날짜 · 결과, 다음 매각기일'], ['조회수', '날마다 조회수 · 유효조회수(그날 하루치)']];
+const HIT_TIP: TipRow[] = [['사건', '사건번호 · 주소 · 종류 · 면적 · 감정가'], ['결과', '낙찰가 · 응찰자수 · 2등 가격 · 유찰 횟수'], ['기일', '회차마다 날짜 · 결과, 다음 매각기일'], ['조회수', '날마다 조회수 · 유효조회수(그날 하루치)']];
 const loadHitDocs = async () => {
   const dong = dongFilter.value.trim();
   const region = !dong && (selSgg.value || selSido.value);
@@ -1000,7 +1000,7 @@ const fbSel = ref<FbSel>(fbSaved?.sel && ['court', 'dept', 'stat', 'kind'].inclu
 const fbOpen = ref(fbSaved?.open !== false);
 watch([fbSel, fbOpen], () => { try { localStorage.setItem('ta.bp.fb', JSON.stringify({ sel: fbSel.value, open: fbOpen.value })); } catch { /* 이 창에서만 */ } });
 const fbPick = (k: FbSel) => { if (fbOpen.value && fbSel.value === k) { fbOpen.value = false; return; } fbSel.value = k; fbOpen.value = true; };   // 같은 칩을 또 누르면 접힌다
-const fbChips = computed(() => ([['court', '법원', !regAllOn.value && calRegions.value.length > 0], ['dept', '계', !!fDept.value], ['stat', '현황', !!fStat.value], ['kind', '유형', !!fKind.value]] as [FbSel, string, boolean][]).map(([k, t, mod]) => ({ k, t, mod })));
+const fbChips = computed(() => ([['court', '법원', !regAllOn.value && calRegions.value.length > 0], ['dept', '계', !!fDept.value], ['stat', '현황', !!fStat.value], ['kind', '종류', !!fKind.value]] as [FbSel, string, boolean][]).map(([k, t, mod]) => ({ k, t, mod })));
 const fbRegion = (r: string) => { calRegions.value = calRegions.value.includes(r) ? calRegions.value.filter((x) => x !== r) : [...calRegions.value, r]; };
 /* 매각기일 ‹ › 넘기기 줄은 뺐다 — 날짜는 달력에서 바로 고른다(2026-12-10 사용자) */
 const fbDayText = computed(() => (dayDate.value ? `${dayDate.value.replace(/-/g, '.')} (${WD[new Date(`${dayDate.value}T00:00:00`).getDay()]})` : ''));
@@ -1019,7 +1019,7 @@ const pickCourt = (v: string) => { fDept.value = v; fDong.value = ''; if (!v) sh
 const goCase = (key: string) => { const dk = deptOf(key); fDong.value = ''; fMine.value = false; if (dk) fDept.value = dk; else showAll.value = true; pick.value = key; pview.value = 'case'; };
 const pickDept = async (d: string, k: string) => { if (dayDate.value !== d) { dayDate.value = d; await nextTick(); } fDong.value = ''; fMine.value = false; showAll.value = false; fDept.value = k; toGo(); };
 const fbReset = () => { fDept.value = ''; fStat.value = ''; fKind.value = ''; fMine.value = false; };
-const fbSum = computed(() => [fbDayText.value.slice(5), dongFilter.value.trim() || '모든동', fDept.value ? (daySum.value.depts.find((d) => d.k === fDept.value)?.label ?? fDept.value) : '모든 계', `현황 ${fStat.value || '전체'}`, `유형 ${fKind.value || '전체'}`, fMine.value ? '선정물건' : ''].filter(Boolean).join(' · '));
+const fbSum = computed(() => [fbDayText.value.slice(5), dongFilter.value.trim() || '모든동', fDept.value ? (daySum.value.depts.find((d) => d.k === fDept.value)?.label ?? fDept.value) : '모든 계', `현황 ${fStat.value || '전체'}`, `종류 ${fKind.value || '전체'}`, fMine.value ? '선정물건' : ''].filter(Boolean).join(' · '));
 
 watch(dayDate, () => { fMine.value = false; fDong.value = dongFilter.value.trim(); });
 
@@ -1156,7 +1156,7 @@ onMounted(() => {
             <label><input type="checkbox" :checked="regAllOn" @change="regToggleAll" /> 전체</label>
             <label v-for="r in allRegions" :key="r" :class="{ off: !regHas.has(r) }"><input v-model="calRegions" type="checkbox" :value="r" :disabled="!regHas.has(r)" /> {{ r }}</label>
           </div></span>
-        <select v-model="calKindDraft" class="bpt-cal-kind" aria-label="유형"><option value="">유형 전체</option><option v-for="k in KIND_GRP" :key="k" :value="k">{{ k }}</option></select><button type="button" class="bpt-cal-go" @click="calSearch">검색</button>
+        <select v-model="calKindDraft" class="bpt-cal-kind" aria-label="종류"><option value="">종류 전체</option><option v-for="k in KIND_GRP" :key="k" :value="k">{{ k }}</option></select><button type="button" class="bpt-cal-go" @click="calSearch">검색</button>
         <span class="bpt-cal-nav"><button type="button" aria-label="이전 달" @click="calStep(-1)">‹</button><b>{{ Number(calMonth.slice(0, 4)) }}년 {{ Number(calMonth.slice(5)) }}월</b><button type="button" aria-label="다음 달" @click="calStep(1)">›</button></span>
       </header>
       <div class="bpt-in">
@@ -1187,7 +1187,7 @@ onMounted(() => {
               </template>
               <template v-else>
                 <div class="bpt-fb-pills n4"><button type="button" :class="{ on: !fKind }" @click="fKind = ''">전체<b>{{ daySum.kindAll }}</b></button><button v-for="k in daySum.kinds" :key="k.k" type="button" :class="{ on: fKind === k.k }" :disabled="!k.mine" @click="pickF('kind', k.k)">{{ k.k }}<b>{{ k.mine }}</b></button></div>
-                <p class="bpt-fb-hint">{{ fKind ? `${fKind} 물건만 표시` : '유형 상관없이 표시' }}</p>
+                <p class="bpt-fb-hint">{{ fKind ? `${fKind} 물건만 표시` : '종류 상관없이 표시' }}</p>
               </template>
             </div>
             <div class="bpt-fb-foot">
@@ -1240,7 +1240,7 @@ onMounted(() => {
           <tr><th>현황</th><td class="chips">
             <button type="button" :class="['bpt-fchip', { on: !fStat }]" @click="fStat = ''">전체<b>{{ daySum.statAll }}</b><small v-if="daySum.total">/{{ daySum.scopeN.toLocaleString('ko-KR') }}</small></button>
             <button v-for="s in daySum.stats" :key="s.k" type="button" :class="['bpt-fchip', { on: fStat === s.k }]" :disabled="!s.mine" @click="pickF('stat', s.k)">{{ s.k }}<b>{{ s.mine }}</b><small v-if="daySum.total">/{{ s.all.toLocaleString('ko-KR') }}</small></button></td></tr>
-          <tr><th>유형</th><td class="chips">
+          <tr><th>종류</th><td class="chips">
             <button type="button" :class="['bpt-fchip', { on: !fKind }]" @click="fKind = ''">전체<b>{{ daySum.kindAll }}</b><small v-if="daySum.total">/{{ daySum.scopeN.toLocaleString('ko-KR') }}</small></button>
             <button v-for="k in daySum.kinds" :key="k.k" type="button" :class="['bpt-fchip', { on: fKind === k.k }]" :disabled="!k.mine" @click="pickF('kind', k.k)">{{ k.k }}<b>{{ k.mine }}</b><small v-if="daySum.total">/{{ k.all.toLocaleString('ko-KR') }}</small></button></td></tr>
           <!-- 채권자별 물건수 줄은 뺐다(2026-11-17 사용자 — 허그는 경쟁 대상이 아니라 거를 까닭이 없다). fCred 는 코드만 남김 -->
@@ -1346,7 +1346,7 @@ onMounted(() => {
       <template v-if="dbOpen">
       <div v-if="dbList.length" class="table-wrap bpt-tbl-wrap bpt-scroll">
         <table class="bpt-tbl">
-          <thead><tr><th>사건번호</th><th class="l">주소</th><th class="r">조회수</th><th>유형</th><th>진행상태</th><th>넣은 곳</th></tr></thead>
+          <thead><tr><th>사건번호</th><th class="l">주소</th><th class="r">조회수</th><th>종류</th><th>진행상태</th><th>넣은 곳</th></tr></thead>
           <tbody>
             <tr v-for="d in dbList" :key="d.key" class="ro">
               <td>{{ caseLabel(d.key) }}</td>

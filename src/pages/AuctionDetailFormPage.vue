@@ -663,7 +663,7 @@ const confirmDelete = async () => {
           </span>
         </div>
         <div v-if="editing.basic" class="dv2-row">
-          <span class="label">물건 유형</span>
+          <span class="label">물건 종류</span>
           <input v-model="form.propertyType" class="dv2-input" placeholder="예: 아파트" />
         </div>
 
@@ -1355,7 +1355,7 @@ const confirmDelete = async () => {
                         floor: '층',
                         buildYear: '연식',
                         apartmentName: '단지/동',
-                        propertyTypeLabel: '유형',
+                        propertyTypeLabel: '종류',
                       }[col] }}</span>
                       <button
                         :class="['filter-btn', { active: isPublicFilterActive(col) }]"

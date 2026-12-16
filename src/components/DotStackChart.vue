@@ -199,7 +199,7 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); ro?.disconnect(); stopTheme?.
 <template>
   <section class="dsc">
     <!-- 제목 — 거래 타임라인 · 동 사분면 · 상세분포와 같은 꼴 -->
-    <strong class="dsc-title">{{ view?.title ?? '유형' }}별 거래 분포 <em>(점 = 거래 · 정상 + 직거래)</em></strong>
+    <strong class="dsc-title">{{ view?.title ?? '종류' }}별 거래 분포 <em>(점 = 거래 · 정상 + 직거래)</em></strong>
     <div class="dsc-top">
       <!-- 상세분포 단추와 같은 꼴(같은 폭 · 높이 40 · 아이콘 18) -->
       <!-- 왼쪽 — 기준 단추 -->

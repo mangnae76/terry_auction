@@ -174,7 +174,7 @@ const fltMod = computed<Record<string, boolean>>(() => {
 const chipKeys = computed<Sel[]>(() => (isRg.value ? ['deal', 'period', 'kind', 'area', 'elev', 'floor'] : isAddr.value ? ['deal', 'period', 'kind', 'radius', 'elev', 'floor', 'basis'] : ['deal', 'period', 'radius', 'elev', 'floor', 'room', 'basis']));   // 지역으로 — 동 전체라 반경이 없고, 기준 물건이 없어 방수 · 기준도 없다
 watch([noItem, chipKeys], () => { if (sel.value && !chipKeys.value.includes(sel.value as Sel)) sel.value = 'deal'; }, { immediate: true });
 const chips = computed(() => chipKeys.value.map((k) => ({
-  k, t: ({ deal: '거래', period: '기간', radius: '반경', elev: '엘베', floor: '층', room: '방수', basis: '기준', kind: '유형', area: '면적' } as Record<Sel, string>)[k],
+  k, t: ({ deal: '거래', period: '기간', radius: '반경', elev: '엘베', floor: '층', room: '방수', basis: '기준', kind: '종류', area: '면적' } as Record<Sel, string>)[k],
   lock: false, mod: !!fltMod.value[k],
 })));
 const meArea = computed(() => Number(E.value?.me?.areaM2) || 0);

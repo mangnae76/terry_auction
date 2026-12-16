@@ -729,7 +729,7 @@ watch(
             <svg class="wlp-filter-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path v-for="(d, i) in typeIcon(store.selectedPropertyType)" :key="i" :d="d" />
             </svg>
-            <span class="wlp-filter-txt">{{ store.selectedPropertyType || '유형' }}</span>
+            <span class="wlp-filter-txt">{{ store.selectedPropertyType || '종류' }}</span>
           </button>
           <template v-if="filterOpen === 'type'">
             <div class="wlp-filter-backdrop" @click="filterOpen = ''" />

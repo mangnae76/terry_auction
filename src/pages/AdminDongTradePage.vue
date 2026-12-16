@@ -331,7 +331,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => { barObserver?.disconnect(); });
 // 웹 경로 표시에 지금 탭 이름을 알린다 — '홈 › 시장분석 › 실거래분석 › 수요공급'
-const TAB_LABEL: Record<string, string> = { map: '랭킹지도', top: '거래랭킹', bld: '건물랭킹', supply: '수요분석', table: '지역별분석', dist: '유형분포', detail: '상세분포', deals: '거래상세', case: '실거래분석', auc: '낙찰분석' };
+const TAB_LABEL: Record<string, string> = { map: '랭킹지도', top: '거래랭킹', bld: '건물랭킹', supply: '수요분석', table: '지역별분석', dist: '종류분포', detail: '상세분포', deals: '거래상세', case: '실거래분석', auc: '낙찰분석' };
 const tellTab = () => {
   if (!webEmbed) return;
   const label = TAB_LABEL[listView.value];
@@ -1598,7 +1598,7 @@ const copyAddress = async (key: string, text: string) => {
 
 const downloadCsv = () => {
   if (listRows.value.length === 0) return;
-  const head = ['계약년월일', '거래금액', '유형', '전용㎡', '전용평', '건축연도', '건축년차', '층', '구분', '주소'];
+  const head = ['계약년월일', '거래금액', '종류', '전용㎡', '전용평', '건축연도', '건축년차', '층', '구분', '주소'];
   const body = listRows.value.map((r) => [
     r.contractDate, r.priceWon, r.houseType, r.areaM2.toFixed(2), r.pyeong.toFixed(2),
     r.buildYear || '', r.buildYear ? thisYear - r.buildYear + 1 : '', r.floor, r.kind, addressOf(r),
@@ -1759,7 +1759,7 @@ const downloadCsv = () => {
               <button type="button" role="tab" :aria-selected="listView === 'top'" :class="{ on: listView === 'top' }" @click="goView('top')">거래랭킹</button>
               <button type="button" role="tab" :aria-selected="listView === 'bld'" :class="{ on: listView === 'bld' }" @click="goView('bld')">건물랭킹</button>
               <button type="button" role="tab" :aria-selected="listView === 'table'" :class="{ on: listView === 'table' }" @click="goView('table')">지역별분석</button>
-              <button type="button" role="tab" :aria-selected="listView === 'dist'" :class="{ on: listView === 'dist' }" @click="props.rankMode ? goView('dist') : onDistTab()">유형분포</button>
+              <button type="button" role="tab" :aria-selected="listView === 'dist'" :class="{ on: listView === 'dist' }" @click="props.rankMode ? goView('dist') : onDistTab()">종류분포</button>
               <button type="button" role="tab" :aria-selected="listView === 'detail'" :class="{ on: listView === 'detail' }" @click="goView('detail')">상세분포</button>
               <button type="button" role="tab" :aria-selected="listView === 'deals'" :class="{ on: listView === 'deals' }" @click="goView('deals')">거래상세</button>
             </nav>
@@ -1774,7 +1774,7 @@ const downloadCsv = () => {
               <button v-if="props.sonMode && isOps" type="button" role="tab" :aria-selected="listView === 'auc'" :class="{ on: listView === 'auc' }" @click="listView = 'auc'">낙찰분석<span class="adm-chip son-op">운영</span></button>
               <template v-if="!props.sonMode">
               <button type="button" role="tab" :aria-selected="listView === 'table'" :class="{ on: listView === 'table' }" @click="listView = 'table'">지역별분석</button>
-              <button type="button" role="tab" :aria-selected="listView === 'dist'" :class="{ on: listView === 'dist' }" @click="onDistTab">유형분포<span class="adm-view-kind" :title="distChart === 'dots' ? '점 쌓기 — 한 번 더 누르면 막대' : distChart === 'bar' ? '막대 — 한 번 더 누르면 도넛' : '도넛 — 한 번 더 누르면 점 쌓기'" :aria-label="distChart === 'dots' ? '점 쌓기' : distChart === 'bar' ? '막대' : '도넛'">
+              <button type="button" role="tab" :aria-selected="listView === 'dist'" :class="{ on: listView === 'dist' }" @click="onDistTab">종류분포<span class="adm-view-kind" :title="distChart === 'dots' ? '점 쌓기 — 한 번 더 누르면 막대' : distChart === 'bar' ? '막대 — 한 번 더 누르면 도넛' : '도넛 — 한 번 더 누르면 점 쌓기'" :aria-label="distChart === 'dots' ? '점 쌓기' : distChart === 'bar' ? '막대' : '도넛'">
                 <svg v-if="distChart === 'dots'" viewBox="0 0 16 16" width="15" height="15" fill="currentColor"><circle cx="3" cy="13" r="1.6" /><circle cx="3" cy="9" r="1.6" /><circle cx="8" cy="13" r="1.6" /><circle cx="8" cy="9" r="1.6" /><circle cx="8" cy="5" r="1.6" /><circle cx="13" cy="13" r="1.6" /></svg>
                 <svg v-else-if="distChart === 'bar'" viewBox="0 0 16 16" width="15" height="15" fill="currentColor"><rect x="1.5" y="8" width="3" height="6.5" rx="1" /><rect x="6.5" y="3" width="3" height="11.5" rx="1" /><rect x="11.5" y="6" width="3" height="8.5" rx="1" /></svg>
                 <svg v-else viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3"><circle cx="8" cy="8" r="5.5" stroke-opacity=".35" /><path d="M8 2.5a5.5 5.5 0 0 1 5.5 5.5" /></svg>
