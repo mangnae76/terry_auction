@@ -6,7 +6,7 @@ import crypto from 'crypto';
 //    열쇠는 대법원 원본 JPG 의 SHA-1 앞 10바이트 — 워커가 같은 사진을 다시 받아도 같은 이름이라 두 번 올리지 않는다.
 //  · 이미 다 들어 있는 물건은 건너뛴다(대법원에 다시 묻지 않음). 수도권 먼저 · 진행 먼저 · 기일 가까운 것부터.
 //  · 두 줄로 겹쳐 받는다(대법원에 약 4초에 한 번) · 천천히(줄마다 물건 사이 1초 쉼) · 대법원이 막으면(403 · 429 · ipcheck · 엉뚱한 화면) 그 자리에서 멈추고 기록에 남긴다 — 우회하지 않는다.
-//  · 하루 세 번(한국 07 · 13 · 19시, 중계 서버가 시작) 한 번에 약 5시간 반까지 — 다 들어가면 새로 생긴 물건만 받는다.
+//  · 하루 세 번(한국 07 · 13 · 19시, 중계 서버가 시작) · 한 번에 1시간 반(RUN_MIN 90) 받고 3분 쉬고 다음 실행이 잇는다(2026-12-16 사용자) — 다 들어가면 새로 생긴 물건만 받는다.
 //  · 아침 7시 실행만 먼저 끝난 물건을 지우고(사건 단위) 워커가 넣은 JPG 를 WebP 로 바꾼다(sweep).
 const SB = process.env.SUPABASE_URL; const KEY = process.env.SUPABASE_SECRET_KEY;
 const PROXY = process.env.PROXY || 'https://terry-auction-proxy.goldenboy-auction.workers.dev';
