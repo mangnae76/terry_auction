@@ -5102,7 +5102,7 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-dbar { display: flex; align-items: center; gap: 8px; } .ls-dbar .sp { flex: 1; } .ls-back { height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; }
 .ls-dbar .ci-add { display: inline-flex; align-items: center; justify-content: center; gap: 4px; } .ls-dbar .ci-add svg { width: 12px; height: 12px; flex: 0 0 auto; }   /* 상세 단추 '＋ 관심물건'(12-16 사용자) */
 .ls-has { height: 28px; padding: 0 10px; border-radius: 6px; background: #e4e7ec; color: #71717a; font-size: 12px; font-weight: 700; line-height: 28px; }
-.ls-dchips { display: flex; gap: 6px; align-items: center; } .ls-dchips > * { flex: 0 0 auto; white-space: nowrap; }   /* 칩 글 줄바꿈 금지(특수기/타 로 쪼개짐, 12-16) */ .ls-rb { padding: 1px 6px; border-radius: 4px; border: 1px solid #d5dae1; color: #333d4b; font-size: 12px; font-weight: 600; } .ls-rbi { color: #8b95a1; font-size: 13px; cursor: help; margin-left: -2px; } .ls-fail { padding: 1px 6px; border-radius: 4px; background: #fdecec; color: #e5484d; font-size: 12px; font-weight: 700; } .ls-fail.new { background: #e8f7f0; color: #15a36b; }
+.ls-dchips { display: flex; gap: 6px; align-items: center; } .ls-dchips > * { flex: 0 0 auto; white-space: nowrap; }   /* 칩 글 줄바꿈 금지(특수기/타 로 쪼개짐, 12-16) */ .ls-rb { padding: 1px 6px; border-radius: 4px; border: 1px solid #d5dae1; color: #333d4b; font-size: 12px; font-weight: 600; } .ls-rbi { color: #8b95a1; font-size: 13px; cursor: help; margin-left: -2px; } .ls-rb.unk { color: #8b95a1; border-style: dashed; font-weight: 500; }   /* 모름 — 흐린 점선 */ .ls-fail { padding: 1px 6px; border-radius: 4px; background: #fdecec; color: #e5484d; font-size: 12px; font-weight: 700; } .ls-fail.new { background: #e8f7f0; color: #15a36b; }
 .ls-dcase { display: flex; align-items: center; gap: 8px; font-size: 15px; } .ls-dcase b { font-weight: 800; } .ls-dcase small { font-size: 12px; color: var(--muted); }
 .ls-dad { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; letter-spacing: -.02em; } .ls-drd { margin: -6px 0 0; font-size: 13px; color: var(--muted); }
 .ls-ph { position: relative; flex: 0 0 auto; width: 100%; height: 0; padding-top: 75%; border-radius: 12px; overflow: hidden; background: #111; }
@@ -6356,7 +6356,7 @@ html, body { overflow-x: clip; }
   .gnb .g-search button { color: #6b7280; } .gnb .g-search button:hover { background: #eef1f6; }
   .gnb .g-search:focus-within, .gnb .g-search:has(input:not(:placeholder-shown)) { background: #fff; border-color: #2b6df3; box-shadow: 0 0 0 1px #2b6df3; }   /* 글이 있으면 포커스가 빠져도 파란 테두리 */
   .gnb .gnb-in > #navWatch { order: 3; margin-right: auto; display: inline-flex; align-items: center; }
-  .gnb .gnb-in > :is(#navMkDong, #navTools, #navStore) { order: 1; }  .gnb .gnb-in > #navMkDong { margin-left: calc(var(--g1l) * .4); }   /* 경매도구 · 콘텐츠도 순위·통계 옆(2026-12-16 사용자) */
+  .gnb .gnb-in > :is(#navMkDong, #navMkSon, #navMkSale, #navTools, #navStore) { order: 1; }  .gnb .gnb-in > #navMkDong { margin-left: calc(var(--g1l) * .4); }   /* 경매도구 · 콘텐츠도 순위·통계 옆(2026-12-16 사용자) */
   .gnb .gnb-in > #navStore { margin-right: calc(var(--g1l) * .4); }
   .gnb .g-lsmenu { height: 36px; border-radius: 8px; } .gnb .g-lsmenu a { height: 30px; padding: 0 12px; border-radius: 6px; font-size: var(--tl-fs); }   /* 지도보기/목록보기 — 알약 말고 둥근 상자(2026-12-16 사용자) */
   .gnb .g-search { width: 320px; height: 36px; border-radius: 8px; }   /* 검색 — 조금 크게, 둥근 상자 */   /* 순위·통계(옛 거래분석, 2026-12-16 사용자) — 지도보기/목록보기 바로 오른쪽 */
@@ -6947,7 +6947,7 @@ span.cal-day.has { cursor: help; }
       <a class="g-menu m3c" href="#/postwin" data-act="go-postwin" id="navPostwin">낙찰이후</a>
       <form class="g-search" id="gSearch" role="search" autocomplete="off">   <!-- 물건 찾기(2026-12-14 사용자 '낙찰이후 오른쪽') — 우리 DB 진행 · 예정 · 낙찰 물건, 역 · 학교면 근처. 물건등록 › 검색 탭으로 -->
         <button type="submit" aria-label="찾기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
-        <input id="gSearchQ" type="search" placeholder="단지 · 주소 · 물건번호 검색" aria-label="단지 · 주소 · 물건번호로 물건 찾기">
+        <input id="gSearchQ" type="search" placeholder="사건번호 · 단지 · 주소 · 법원 · 역 · 학교 검색" aria-label="사건번호 · 단지 · 주소 · 도로명 · 법원 · 역 · 학교 · 장소로 찾기" data-tip="물건 — 사건번호 · 단지 · 지번 · 도로명 · 법원 · 동 / 없으면 역 · 학교 · 장소 근처로 지도 이동" data-tip-pos="below">
       </form>
       <span class="g-lsmenu" id="navListings" role="tablist" aria-label="매물 보기"><a href="#/listings" data-act="go-listings" data-v="map" role="tab">지도보기</a><a href="#/listings/list" data-act="go-listings" data-v="list" role="tab">목록보기</a></span>   <!-- 매물 — 지도로 보기 · 목록으로 보기(2026-12-14 사용자) -->
       <!-- 메뉴 두 묶음(2026-11-03) — 경매 진행(물건등록 ~ 자금관리)은 '›'로 잇고, 세로선 뒤 도구 · 콘텐츠는 아이콘 + 옅은 글. 표시는 placeNavMarks 가 메뉴 사이 한가운데에 놓는다 -->
@@ -9531,7 +9531,11 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         <div class="ls-th">${parts.th}</div>`;
     const has = !!existingOf(ciCaseNo(x)) || (R.ciAdded && R.ciAdded.has(x.id));
     const head = `<div class="ls-dbar"><button type="button" class="ls-back" data-act="ls-back">‹ 목록</button><span class="sp"></span>${has ? '<span class="ls-has">관심물건</span>' : R.ciBusy && R.ciBusy.has(x.id) ? '<button type="button" class="ci-add busy" disabled>추가중</button>' : `<button type="button" class="ci-add" data-act="ci-add" data-v="${esc(x.id)}">${LS_SVG.plus}관심물건</button>`}</div>
-      <div class="ls-dchips"><span class="lsc-ac">경매</span><span class="lsc-kc">${esc(lsKindShort(x))}</span>${(() => { const rb = lsRooms(d); return rb ? `${rb.r ? `<span class="ls-rb">방${rb.r}</span>` : ''}${rb.b ? `<span class="ls-rb">화장실${rb.b}</span>` : ''}<span class="ls-rbi"${tip(`근거 감정평가서 글 · ${rb.src}`)} aria-label="근거">ⓘ</span>` : ''; })()}${x.st === '유찰' && !x.off && x.fails ? '' : `<span class="ls-st st-${esc(x.st)}">${esc(x.off || x.st)}</span>`}${x.fails ? `<span class="ls-fail">유찰 ${x.fails}회</span>` : '<span class="ls-fail new">신건</span>'}</div>
+      <div class="ls-dchips"><span class="lsc-ac">경매</span><span class="lsc-kc">${esc(lsKindShort(x))}</span>${(() => {   /* 방 · 화장실(2026-12-16 사용자) — 주거만. 감정평가서 글에 있는 수만, 없는 쪽은 '모름'(추정 안 함). 상세 자료가 온 뒤에만 */
+        if (!LS.det || LS.det.st !== 'ok' || !['villa', 'apt', 'opi', 'dosi', 'house', 'multi'].includes(lsKindKey(x))) return '';
+        const rb = lsRooms(d) || { r: 0, b: 0, src: '' };
+        const tp = ['감정평가서 글에 적힌 수만', rb.src ? `근거 ${rb.src}` : '글에 방 · 화장실 수 없음', !rb.r || !rb.b ? '도면만 있는 물건은 모름' : ''].filter(Boolean).join(' · ');
+        return `<span class="ls-rb${rb.r ? '' : ' unk'}">${rb.r ? `방${rb.r}` : '방모름'}</span><span class="ls-rb${rb.b ? '' : ' unk'}">${rb.b ? `화장실${rb.b}` : '화장실모름'}</span><span class="ls-rbi"${tip(tp)} aria-label="방 · 화장실 근거">ⓘ</span>`; })()}${x.st === '유찰' && !x.off && x.fails ? '' : `<span class="ls-st st-${esc(x.st)}">${esc(x.off || x.st)}</span>`}${x.fails ? `<span class="ls-fail">유찰 ${x.fails}회</span>` : '<span class="ls-fail new">신건</span>'}</div>
       <div class="ls-dcase"><b class="num">${esc(ciCaseNo(x))}</b><button type="button" class="ls-copy" data-act="case-copy" data-v="${esc(ciCaseNo(x))}" aria-label="사건번호 복사"${tip('사건번호 복사')}>${I.copy}</button><small>${esc(courtPill(x.court))} ${esc(x.dept || '')}</small></div>
       <h2 class="ls-dad">${esc(lsShow([shortSido(x.sido), x.sigu, lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : '', x.bld, x.unit].filter(Boolean).join(' ')))}</h2>
       ${(() => { const rd = x.road ? lsShow(shortSido(String(x.road).replace(/\s*\(.*$/, ''))) : ''; const ttl = lsShow([shortSido(x.sido), x.sigu, lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : '', x.bld, x.unit].filter(Boolean).join(' ')); return rd && rd.replace(/\s+/g, '') !== ttl.replace(/\s+/g, '') ? `<p class="ls-drd">${esc(rd)}</p>` : ''; })()}`;   /* 도로명 — 위 주소와 같으면 뺀다 */
@@ -13831,7 +13835,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
   }
   document.addEventListener('submit', (ev) => { if (!ev.target || ev.target.id !== 'gSearch') return; ev.preventDefault(); const f = ev.target;
     if (f.classList.contains('mini') && !f.classList.contains('open')) { f.classList.add('open'); const i = $('gSearchQ'); if (i) i.focus(); return; }   /* 좁은 화면 — 돋보기를 누르면 칸을 펼친다 */
-    const q = ($('gSearchQ') || {}).value || ''; if (!q.trim()) { toast('찾을 사건번호 · 단지 · 주소를 입력해 주세요.', 'info'); return; } ciGo(q); });
+    const q = ($('gSearchQ') || {}).value || ''; if (!q.trim()) { toast('사건번호 · 단지 · 주소 · 법원 · 역 · 학교를 입력해 주세요.', 'info'); return; } ciGo(q); });
   document.addEventListener('focusout', (ev) => { const f = $('gSearch'); if (!f || !f.classList.contains('open') || f.contains(ev.relatedTarget)) return; if (!(($('gSearchQ') || {}).value || '').trim()) f.classList.remove('open'); });   /* 비운 채 벗어나면 다시 돋보기만 */
   document.addEventListener('keydown', (ev) => { const t = ev.target; if (!t || t.id !== 'ciQ' || ev.key !== 'Enter') return; ev.preventDefault(); ciPlaceSearch(); });
   document.addEventListener('keydown', (ev) => { const t = ev.target; if (!t || t.id !== 'slQ') return; if (ev.key === 'Escape') { slQPaint(false); t.blur(); return; } if (ev.key !== 'Enter') return; ev.preventDefault(); const hit = slQList(t.value); if (hit.length === 1) { slQPaint(false); salePickCard(hit[0].id); } else if (!hit.length) toast('관심물건에 없는 사건번호입니다.', 'info'); });
