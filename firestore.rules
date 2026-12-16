@@ -489,8 +489,10 @@ service cloud.firestore {
     match /cachePlaceHistoryV2/{id} {
       allow read, write: if isAllowedUser();
     }
+    // 2026-12-16 사용자 — Supabase 로 옮김, 옛 앱이 다시 쓰지 못하게
     match /cacheDongUnits/{id} {
-      allow read, write: if isAllowedUser();
+      allow read: if isAllowedUser();
+      allow write: if false;
     }
     // 동 하나의 세대수 세 종류(연립·다세대 · 아파트 · 오피스텔) 한 벌 — 웹 수요분석
     match /cacheDongUnitsAll/{id} {
@@ -505,8 +507,10 @@ service cloud.firestore {
       allow read, write: if isAllowedUser();
     }
     // 달 단위 실거래 — 지역·종류·달이 같으면 값이 같아 모두가 나눠 쓴다
+    // 2026-12-16 사용자 — Supabase 로 옮김, 옛 앱이 다시 쓰지 못하게
     match /cacheTradeMonth/{id} {
-      allow read, write: if isAllowedUser();
+      allow read: if isAllowedUser();
+      allow write: if false;
     }
     // 공동주택 공시가격 — 호실 단위. 연 1회 공시라 한 번 받으면 오래 쓴다
     match /cacheAptPrice/{id} {
