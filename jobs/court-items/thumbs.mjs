@@ -104,24 +104,24 @@ const caseHave = new Map();   // 사건 폴더 ph/ 에 이미 있는 열쇠(이�
 const phOf = async (cd, cs) => { const k = `${cd}/${cs}`; if (!caseHave.has(k)) { if (caseHave.size > 3000) caseHave.clear(); caseHave.set(k, await lsNames(`${k}/ph/`)); } return caseHave.get(k); };
 
 /** 이미 다 들어간 물건인가 — 대법원에 묻지 않고 스토리지만 본다 */
-const haveIt = async (cd, cs, seq) => {
+const haveIt = async (cd, cs, seq, dt = '') => {
   const k = `${cd}/${cs}/${seq}`;
   const [br, hs] = await Promise.all([getJson(`${k}/brief.json`), getJson(`${k}/ph.json`)]);
-  if (br && br.pic === false) return !!(br.land || br.txt) || Date.now() - (Number(br.at) || 0) < 3 * 864e5;   // 속이 빈 채 저장된 물건만 3일마다 다시(상세는 왔는데 사진만 없던 물건은 처음 한 번 — 12-16 결정 그대로) — 기일 사이엔 대법원이 빈 상세를 줬다가 나중에 채운다(2026-12-17)
+  if (br && br.pic === false) return !!(br.land || br.txt) || String(br.dt || '') === dt && Date.now() - (Number(br.at) || 0) < 3 * 864e5;   // 속이 빈 채 저장된 물건만 — 기일이 새로 잡혔으면 바로, 아니면 3일마다 다시(유찰 뒤 다음 기일 전엔 대법원이 사진을 내려놓는다. 상세는 왔는데 사진만 없던 물건은 처음 한 번 — 12-16 결정 그대로) — 기일 사이엔 대법원이 빈 상세를 줬다가 나중에 채운다(2026-12-17)
   if (br && Array.isArray(hs) && hs.length && Array.isArray(br.ph) && br.ph.length === hs.length) { const have = await phOf(cd, cs); if (hs.every((h) => !h || have.has(h))) return true; }
   return false;
 };
 
 /** 물건 하나 — 이미 다 있으면 'have', 넣었으면 'got', 대법원에 없으면 'none', 막힘이면 { block } */
-const one = async (sharp, cd, cs, seq) => {
+const one = async (sharp, cd, cs, seq, dt = '') => {
   const k = `${cd}/${cs}/${seq}`;
-  if (await haveIt(cd, cs, seq)) return 'have';
+  if (await haveIt(cd, cs, seq, dt)) return 'have';
   const a = await ask(cd, cs, seq);
   if (a.block) return a; if (a.err) return { err: a.err }; if (a.none) return 'none';
   const d = a.d;
   if (!Object.keys(d.csBaseInfo || {}).length && !arr(d.csPicLst).length) {   // 빈 껍데기 — 전에 받은 상세 · 사진을 덮지 않고 언제 물었는지만 남긴다
     const old = await getJson(`${k}/brief.json`);
-    if (!old || old.pic === false) await put(`${k}/brief.json`, JSON.stringify({ land: 0, txt: '', ...(old || {}), pic: false, ia: -1, iw: -1, ph: [], at: Date.now() }), 'application/json');
+    if (!old || old.pic === false) await put(`${k}/brief.json`, JSON.stringify({ land: 0, txt: '', ...(old || {}), pic: false, ia: -1, iw: -1, ph: [], at: Date.now(), dt }), 'application/json');
     return 'none';
   }
   const ps = arr(d.csPicLst).filter((x) => x.picFile).map((x) => ({ kind: KIND[String(x.cortAuctnPicDvsCd)] ?? 'etc', bin: Buffer.from(String(x.picFile), 'base64') }));
@@ -192,7 +192,7 @@ const main = async () => {
   /* 이미 들어간 물건은 먼저 한꺼번에 걸러 낸다(스토리지만, 16개씩) — 이어 받기 실행이 앞에서 건너뛰느라 시간을 쓰지 않게(2026-12-16 '다 받을 때까지 계속') */
   if (!DRY) await log(`사진 미리 넣기(전국) 시작 — 이미 받은 물건을 먼저 고르는 중(약 13분, 대법원엔 아직 안 물음) · 대상 ${list.length.toLocaleString('ko-KR')}건`);   // 시작 · 고르기 끝 · 100건마다 기록(2026-12-17 사용자 '왜 기록이 전혀 없어')
   if (!DRY) { const done = new Array(list.length).fill(false); let j = 0;
-    await Promise.all(Array.from({ length: 6 }, async () => { while (j < list.length) { const n = j; j += 1; const x = list[n]; done[n] = await haveIt(x.id.slice(0, 7), x.id.slice(7, 21), Math.max(1, Number(x.pn) || 1)).catch(() => false); } }));
+    await Promise.all(Array.from({ length: 6 }, async () => { while (j < list.length) { const n = j; j += 1; const x = list[n]; done[n] = await haveIt(x.id.slice(0, 7), x.id.slice(7, 21), Math.max(1, Number(x.pn) || 1), String(x.date || '')).catch(() => false); } }));
     st.have = done.filter(Boolean).length; list = list.filter((_, n) => !done[n]);
     await log(`사진 미리 넣기(전국) 받기 시작 — 이미 있음 ${st.have.toLocaleString('ko-KR')} · 받을 것 ${list.length.toLocaleString('ko-KR')}건 · ${Math.round((Date.now() - t0) / 60000)}분`); }
   /* 두 줄로 겹쳐 받는다(2026-12-16 사용자 '그렇게 해줘') — 한 줄이 사진을 줄여 올리는 동안 다른 줄이 다음 물건을 대법원에 묻는다.
@@ -207,7 +207,7 @@ const main = async () => {
       if (Date.now() - chk > 300e3) { chk = Date.now(); if (await courtRuns()) { stop = true; st.rest = true; break; } }   // 새벽 1시 법원 물건이 시작되면 물러난다 — 다음 실행이 기다렸다 잇는다
       const x = list[i]; i += 1;
       const cd = x.id.slice(0, 7); const cs = x.id.slice(7, 21); const seq = Math.max(1, Number(x.pn) || 1);
-      const r = await one(sharp, cd, cs, seq).catch((e) => ({ err: String(e && e.message || e).slice(0, 80) }));
+      const r = await one(sharp, cd, cs, seq, String(x.date || '')).catch((e) => ({ err: String(e && e.message || e).slice(0, 80) }));
       if (r && r.save) {   // 저장 실패 — 법원에 더 묻지 않고 DB 가 돌아올 때까지 기다렸다 이어서(이 물건은 다음 실행이 다시)
         st.err += 1; if (!(await waitDb(Math.max(1, RUN_MIN - (Date.now() - t0) / 60e3)))) { stop = true; break; } continue;
       }

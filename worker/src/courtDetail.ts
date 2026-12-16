@@ -154,7 +154,7 @@ export const handleCourtPic = async (request: Request, env: Env, cors: Record<st
    물건 하나는 대법원 상세를 한 번만 받아 사진 두 장(감정평가 첫 장 · 전경도 첫 장)과 값(대지 · 특수 글)을 함께 30일 남긴다. 대법원이 막으면 1시간 묻지 않는다(우회하지 않음) ===== */
 const cGet = (k: string) => cacheOf().match(new Request(`${C_HOST}/${k}`)).catch(() => undefined);
 const cPut = (k: string, body: BodyInit, type: string, days = 30) => cacheOf().put(new Request(`${C_HOST}/${k}`), new Response(body, { headers: { 'Content-Type': type, 'Cache-Control': `public, max-age=${days * DAY}` } })).catch(() => undefined);
-let BLOCK_UNTIL = 0;
+let BLOCK_UNTIL = 0; let REASK = 0;
 const inflight = new Map<string, Promise<number>>();
 /* Supabase 사진 보관함(2026-12-15 사용자 '슈퍼베이스에 넣어') — 버킷 court-thumb(공개 읽기). 한 번 받은 카드 사진 · 값은 전 세계 어디서나 여기서 꺼낸다(캐시 API 는 지역마다 따로) */
 const SB_BUCKET = 'court-thumb';
@@ -246,13 +246,19 @@ export const handleCourtThumb = async (request: Request, env: Env, cors: Record<
   let hit = await cGet(key); if (hit) { const b = await hit.arrayBuffer(); hit = b.byteLength < 8 ? undefined : new Response(b, { headers: { 'Content-Type': hit.headers.get('Content-Type') || 'image/jpeg' } }); }   // 예전에 남은 0바이트 보관본은 버린다
   if (!hit) {   // Supabase 보관함 — 대법원에 묻지 않음. 사진 번호는 brief 에(상세 사진과 같은 p{번호}.jpg), 예전 보관분은 a.jpg · w.jpg
     const k = `${a.cd}/${a.cs}/${a.seq}`;
-    const br = await sbGet(env, `${k}/brief.json`); let idx = -1;
+    const br = await sbGet(env, `${k}/brief.json`); let idx = -1; let solid = false;
     let ph: string[] = [];
-    if (br) { try { const b = await br.json() as { ia?: number; iw?: number; ph?: string[] }; idx = Number((a.front ? b.iw : b.ia) ?? -1); ph = b.ph ?? []; } catch { idx = -1; } }
+    if (br) { try { const b = await br.json() as { ia?: number; iw?: number; ph?: string[]; land?: number; txt?: string }; solid = !!(b.land || b.txt); idx = Number((a.front ? b.iw : b.ia) ?? -1); ph = b.ph ?? []; } catch { idx = -1; } }
     if (idx < 0) {   // 카드 값이 '사진 없음'이어도 상세에서 받아 둔 사진이 있으면 그것으로(2026-12-17)
       const [dt, hs] = await Promise.all([sbGet(env, `${k}/detail.json`), sbPhOf(env, a.cd, a.cs, a.seq)]);
       if (dt && hs && hs.length) { try { const { ia, iw } = listPicIdx((await dt.json() as { pics?: Array<{ kind?: string }> }).pics ?? []); idx = a.front ? iw : ia; if (idx >= 0) ph = hs; } catch { idx = -1; } }
-      if (idx < 0 && (br || await cGet(`none/${k}`))) return new Response('없음', { status: 404, headers: { ...cors, 'Cache-Control': 'public, max-age=3600', 'X-Case-Photos': String((await sbList(env, `${a.cd}/${a.cs}/ph/`)).size), 'X-Case-Dirs': [...await sbList(env, `${a.cd}/${a.cs}/`)].join(',').slice(0, 200), 'X-Item-Files': [...await sbList(env, `${k}/`)].join(',').slice(0, 300) } });   // 사진이 없다고 적힌 물건 — 화면이 대법원에 묻지 않는다(새벽 작업이 3일마다 다시 묻는다)
+const no = (age: string) => new Response('없음', { status: 404, headers: { ...cors, 'Cache-Control': age } });
+      if (idx < 0 && (solid || await cGet(`none/${k}`))) return no('public, max-age=3600');   // 상세는 왔는데 사진만 없던 물건 · 오늘 이미 물어본 물건
+      if (idx < 0 && br) {   // 속이 빈 채 저장된 물건 — 유찰 뒤 다음 기일이 잡히기 전엔 대법원이 사진을 내려놓았다가 기일이 잡히면 다시 올린다. 볼 때 하루 한 번 다시 묻는다(동시에 2건까지, 나머지는 화면이 잠시 뒤 다시 부른다, 2026-12-17 사용자 '빨리 고쳐서 사진 나오게')
+        if (REASK >= 2) return no('no-store');
+        REASK += 1; try { await fillCard(request, env, a.cd, a.cs, a.seq, a.front); } finally { REASK -= 1; }
+        hit = await cGet(key); if (!hit) return no('no-store');
+      }
     }
     const sb = (idx >= 0 && ph[idx] ? await sbGet(env, `${a.cd}/${a.cs}/ph/${ph[idx]}`) : null) ?? (idx >= 0 ? await sbGet(env, `${k}/p${idx}.jpg`) : null) ?? await sbGet(env, `${k}/${a.front ? 'w' : 'a'}.jpg`);
     if (sb) { const t = sb.headers.get('Content-Type') || 'image/jpeg'; const bin = await sb.arrayBuffer(); await cPut(key, bin, t); hit = new Response(bin, { headers: { 'Content-Type': t } }); }
