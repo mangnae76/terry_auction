@@ -13026,7 +13026,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       const g = cur === j.k ? agJobProg(j, st, pr) : '';
       const chip = (cur === j.k || batch === j.k ? '<span class="dc-chip run">진행중</span>' : stop ? '<span class="dc-chip bad">멈춤</span>' : last && last.d === today ? '<span class="dc-chip ok">완료</span>' : '<span class="dc-chip wait">진행예정</span>')
         + `<span class="dc-pg">${esc(g)}</span>`;
-      const waitNext = !(cur === j.k || batch === j.k) && !stop && !(last && last.d === today) ? nextRunHtml(j) : '';
+      const waitNext = !(cur === j.k || batch === j.k) ? nextRunHtml(j) : '';   /* 완료여도 다음 언제인지 늘 보이게(2026-12-17 사용자) */
       const line = last ? `${agYmd(last.d)} · ${String(last.t || '')}` : '-';
       return `<tr class="${cur === j.k || batch === j.k ? 'is-run' : ''}"><td>${j.time}${j.now ? `<div class="dc-nowrow">${dcNowBtn(j, canNow)}</div>` : ''}</td><td><b class="dc-job">${j.job}</b>${dcSpecBtn(j)}<small class="dc-scope">${j.scope}</small></td><td>${dcUse(j)}</td><td>${dcStore(j)}<small class="dc-scope">${j.storeSub || ''}</small>${agProg(j, g, last)}</td><td><div class="dc-st">${chip}</div>${waitNext}</td><td class="dc-rep" title="${esc(line)}">${esc(line)}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;   /* 저장 — 어디에 쌓이는지(2026-12-04 사용자) */
     });
