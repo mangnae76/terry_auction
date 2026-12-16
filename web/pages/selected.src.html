@@ -9290,12 +9290,12 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
         ${LS.kmore ? (() => { const m = C.n['kind|usg'];   /* 법원 세부 종류 건수 — 다른 칸과 같이 뒤에서 한 번에 센다(2026-12-16). 예전엔 더보기를 누를 때마다 3만여 건을 다시 걸렀다 */
           if (!m && !LSF_PEND.some((j) => j.k === 'kind|usg')) LSF_PEND.push({ sec: 'kind', k: 'kind|usg', grp: (x) => x.usg });
           return `<div class="lsf-km"${m ? '' : ' data-km-pend="1"'}>${lsfUsgOrd(m || LSF_USG_LAST).map(([label, codes]) => `<div class="lsf-sec"><h4>${label}</h4><div class="lsf-tiles sm" style="--cols:6">${codes.map((c) => T('kind', `u:${c}`, LSF_USG_NAMES[c], f.kind.includes(`u:${c}`), m ? (m[c] || 0) : { pend: `kind|u:${c}` })).join('')}</div></div>`).join('')}</div>`; })() : ''}</div>`;
-    } else if (name === '가격면적') {
-      body = sec('최저입찰가', '', '', one('price', 'price', [['~1', '1억이하'], ['1-3', '1~3억'], ['3-5', '3~5억'], ['5-10', '5~10억'], ['10~', '10억이상']], 5, lsfT('price'))
+    } else if (name === '가격면적') {   /* 칸 아래 건수 뺌(2026-12-16 사용자 '가격면적 숫자 밑에 있는 거 다 빼') */
+      body = sec('최저입찰가', '', '', one('price', 'price', [['~1', '1억이하'], ['1-3', '1~3억'], ['3-5', '3~5억'], ['5-10', '5~10억'], ['10~', '10억이상']], 5, null)
           + lsfRange('p') + `<div class="lsf-inp"><input type="text" inputmode="numeric" data-lsfin="pmin" value="${lsNum(f.pmin) ? lsNum(f.pmin).toLocaleString('ko-KR') : ''}" placeholder="최소 입력"><i>~</i><input type="text" inputmode="numeric" data-lsfin="pmax" value="${lsNum(f.pmax) ? lsNum(f.pmax).toLocaleString('ko-KR') : ''}" placeholder="최대 입력"><em>만원</em></div>`)
-        + sec('감정가보다싸게', '', '최저입찰가가 감정가보다 몇 % 낮은지', one('disc', 'disc', [['', '전체'], ['20', '20%이상'], ['30', '30%이상'], ['40', '40%이상'], ['50', '50%이상'], ['60', '60%이상']], 6, lsfT('disc')))
-        + sec('전용면적', '', '', one('area', 'area', [['~10', '10평이하'], ['10-30', '10~30평'], ['30-50', '30~50평'], ['50-100', '50~100평'], ['100~', '100평이상']], 5, lsfT('area')) + lsfRange('a'))
-        + sec('연식', '', '사용승인 기준 · 연식 모르는 물건은 빠짐', one('age', 'age', [['~5', '5년이내'], ['~10', '10년이내'], ['~20', '20년이내'], ['20~', '20년이상'], ['30~', '30년이상']], 5, lsfT('age')) + lsfRange('y'));
+        + sec('감정가보다싸게', '', '최저입찰가가 감정가보다 몇 % 낮은지', one('disc', 'disc', [['', '전체'], ['20', '20%이상'], ['30', '30%이상'], ['40', '40%이상'], ['50', '50%이상'], ['60', '60%이상']], 6, null))
+        + sec('전용면적', '', '', one('area', 'area', [['~10', '10평이하'], ['10-30', '10~30평'], ['30-50', '30~50평'], ['50-100', '50~100평'], ['100~', '100평이상']], 5, null) + lsfRange('a'))
+        + sec('연식', '', '사용승인 기준 · 연식 모르는 물건은 빠짐', one('age', 'age', [['~5', '5년이내'], ['~10', '10년이내'], ['~20', '20년이내'], ['20~', '20년이상'], ['30~', '30년이상']], 5, null) + lsfRange('y'));
     } else if (name === '입찰일') {
       body = sec('마감까지남은날', '', '결과가 나온 물건은 빠짐', one('dday', 'dday', [['', '전체'], ['3', '3일이내'], ['7', '1주일'], ['14', '2주일'], ['30', '1개월']], 5, lsfT('dday')))
         + sec('입찰하는날짜', '', '고른 날짜에 매각기일이 있는 물건만', one('day', 'day', [['today', '오늘'], ['tomorrow', '내일'], ['week', '이번주'], ['nweek', '다음주'], ['month', '이번달'], ['nmonth', '다음달']], 6, lsfT('day'))
