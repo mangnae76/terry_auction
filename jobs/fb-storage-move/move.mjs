@@ -51,7 +51,9 @@ for (const f of files) {
       const more = ALL.map((s) => ({ snap: s, h: hits(s.data(), name) })).filter((x) => x.h.length);
       if (more.length) found = more;
     }
-    const owner = found.map((x) => String(x.snap.get('uid') || '')).find(Boolean) || '';
+    const OWN = ['uid', 'ownerUid', 'ownerId', 'userId', 'createdBy', 'owner'];
+    const owner = found.map((x) => { const d = x.snap.data() || {}; return OWN.map((k) => (typeof d[k] === 'string' ? d[k] : '')).find(Boolean) || ''; }).find(Boolean) || '';
+    { const d = (found[0] && found[0].snap.data()) || {}; row.peek = Object.fromEntries(Object.entries(d).filter(([k]) => /uid|user|owner|creat|updat|address|case|title|name/i.test(k)).map(([k, v]) => [k, String(typeof v === 'object' && v && v.toDate ? v.toDate().toISOString() : v).slice(0, 60)])); row.nkeys = Object.keys(d).length; }
     row.auction = found.map((x) => x.snap.id).join(','); row.uid = owner;
     row.fields = found.flatMap((x) => x.h.map((h) => `${x.snap.id}.${h.field}${h.kind === 'arr' ? `[${h.i}]` : ''}${h.kind === 'deep' ? '(깊은 칸 · 안 고침)' : ''}`));
     if (!owner) { n.noOwner++; row.result = '주인 못 찾음 — 그대로 둠'; rows.push(row); continue; }
