@@ -188,6 +188,9 @@ const main = async () => {
   const BLD = 'https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo';   // new globalThis.URL — 파일 위 const URL(법원 주소)이 내장 URL 을 가려 12-15부터 도생 확인이 전부 'URL is not a constructor' 오류였다(12-16 고침)
   const DOSI_MAX = Number(process.env.DOSI_MAX || 2500); let dosiAsk = 0; let dosiYes = 0; let dosiOld = 0; let dosiErr = 0;
   const DOSI = new Map(); const DOSI_ERRS = [];
+  /* 오래 돌아도 아무것도 안 보이던 것(2026-12-16 인천 도생 2.5시간) — 연속 오류 한도 · 도생만 실행 시간 한도 · 물음 시간 재기 */
+  let dosiErrRun = 0; let dosiStop = ''; let dosiMs = 0; const DOSI_ERR_RUN = Number(process.env.DOSI_ERR_RUN || 25);
+  const DOSI_END = process.env.DOSI_ONLY ? t0 + Number(process.env.DOSI_MINUTES || 330) * 60e3 : Infinity;   // GitHub 6시간에 끊기기 전에 기록을 남긴다
   const RENAMED = { 28260: ['28275', '28290'] };   // 인천 서구 → 서해구 · 검단구(2026-07) — 법원은 옛 코드
   const bldRows = async (sg, bj5, bun, ji, plat) => {
     const u = new globalThis.URL(BLD); u.searchParams.set('serviceKey', process.env.DATA_GO_KR_KEY || '');
@@ -200,7 +203,7 @@ const main = async () => {
     const it = j?.response?.body?.items?.item; return Array.isArray(it) ? it : it ? [it] : [];
   };
   const isHouse = (x) => /^201/.test(String(x.usg || '')) && !['20101', '20102'].includes(String(x.usg)) || /아파트|연립|다세대|빌라|오피스텔/.test(String(x.kind || ''));
-  const fillDosi = async (items, prev) => {
+  const fillDosi = async (items, prev, tick) => {
     if (!process.env.DATA_GO_KR_KEY) return;
     /* 옛 시군구 코드(인천 서구 28260)로 온 물건은 같은 동의 새 코드를 쓴다 — 옛 코드 + 옛 동 코드로 물으면 대장이 비어 와 도생 0 · 연식 0 으로 남았다(2026-12-16 검암동 61건 중 41건) */
     const NEWCODES = new Set(Object.values(RENAMED).flat()); const dongBj = new Map();
@@ -212,15 +215,20 @@ const main = async () => {
       if (DOSI.has(key)) { const c = DOSI.get(key); x.dosi = c.d; x.yr = c.y; continue; }
       const oldCode = !!RENAMED[x.bj.slice(0, 5)]; const bjQ = (oldCode && dongBj.get(String(x.dong || ''))) || x.bj;
       const pv = prev.get(x.id); if (pv && pv.y !== undefined && !(oldCode && !pv.y && !pv.d)) { x.dosi = pv.d; x.yr = pv.y; DOSI.set(key, pv); dosiOld += 1; continue; }   // 연식(yr)이 없던 어제 값 · 옛 코드로 빈손이었던 값(도생 0 · 연식 0)은 다시 묻는다(12-16)
-      if (dosiAsk >= DOSI_MAX) continue;
+      if (dosiAsk >= DOSI_MAX || dosiStop) continue;
+      if (Date.now() > DOSI_END) { dosiStop = `시간 한도 ${Math.round((DOSI_END - t0) / 60e3)}분`; continue; }
+      const q0 = Date.now();
       try {
         let rows = []; for (const sg of [...new Set([bjQ.slice(0, 5), x.bj.slice(0, 5), ...(RENAMED[x.bj.slice(0, 5)] || [])])]) { dosiAsk += 1; rows = await bldRows(sg, sg === bjQ.slice(0, 5) ? bjQ.slice(5) : x.bj.slice(5), m[2], m[3] || 0, m[1] ? '1' : '0'); await new Promise((r) => setTimeout(r, 120)); if (rows.length) break; }
         const v = rows.some((r) => /도시형/.test(`${r.mainPurpsCdNm || ''} ${r.etcPurps || ''}`)) ? 1 : 0;
         /* 연식 — 같은 대장 응답의 사용승인일(useAprDay) 해. 동이 여럿이면 가장 많은 해(같으면 이른 해), 없으면 0(다시 묻지 않음) — 매물 필터 '연식'(2026-12-16) */
         const ys = rows.map((r) => Number(String(r.useAprDay || '').slice(0, 4))).filter((y) => y > 1900 && y <= new Date().getFullYear() + 1);
         const cnt = new Map(); ys.forEach((y) => cnt.set(y, (cnt.get(y) || 0) + 1)); const yr = [...cnt.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] || 0;
-        x.dosi = v; x.yr = yr; DOSI.set(key, { d: v, y: yr }); if (v) dosiYes += 1;
-      } catch (e) { dosiErr += 1; if (DOSI_ERRS.length < 3) DOSI_ERRS.push(String(e && e.message || e).slice(0, 120)); }   // 오류 내용 몇 개를 기록에(2026-12-15 3,804건 모두 오류 — 원인 보려고)
+        x.dosi = v; x.yr = yr; DOSI.set(key, { d: v, y: yr }); if (v) dosiYes += 1; dosiErrRun = 0;
+      } catch (e) { dosiErr += 1; dosiErrRun += 1; if (DOSI_ERRS.length < 3) DOSI_ERRS.push(String(e && e.message || e).slice(0, 120));
+        if (dosiErrRun >= DOSI_ERR_RUN) dosiStop = `대장 연속 오류 ${dosiErrRun}건 — ${String(e && e.message || e).slice(0, 80)}`; }
+      dosiMs += Date.now() - q0;
+      if (tick) await tick();   // 오류 내용 몇 개를 기록에(2026-12-15 3,804건 모두 오류 — 원인 보려고)
     }
   };
   const fillLatLng = async (items, court) => {
@@ -238,17 +246,26 @@ const main = async () => {
   };
   if (process.env.DOSI_ONLY) {
     let saved = 0;
+    /* 실행 기록은 시작 때 정한 id 하나에 중간중간 덮어쓴다 — 운영 화면에서 도는 중인지 · 몇 번 물었는지 · 오류가 나는지 바로 보인다(2026-12-16) */
+    const LOG_ID = `courtItems-${new Date(t0 + 9 * 3600e3).toISOString().replace(/[-:T]/g, '').slice(0, 12)}`;
+    const dosiLine = () => `대장 물음 ${dosiAsk.toLocaleString()}번 · 도생 ${dosiYes.toLocaleString()}곳${dosiErr ? ` · 대장 오류 ${dosiErr.toLocaleString()}건(${DOSI_ERRS.join(' | ')})` : ''}${dosiAsk ? ` · 한 번 평균 ${(dosiMs / dosiAsk / 1000).toFixed(1)}초` : ''}`;
+    const putLog = async (done) => { try { await sbPut([{ collection: 'jobLog', id: LOG_ID, payload: { ok: !dosiStop || /시간 한도/.test(dosiStop), job: 'courtItems', label: done ? '법원 진행 물건 — 도생만' : '법원 진행 물건 — 도생만(도는 중)', running: !done, startedAt: t0, endedAt: Date.now(), err: dosiStop, lines, stat: { dosiAsk, dosiYes, dosiErr } } }]); } catch { /* 기록 실패 */ } };
+    await putLog(false);
     for (const court of list) {
-      if (dosiAsk >= DOSI_MAX) break;
+      if (dosiAsk >= DOSI_MAX || dosiStop) break;
       const r = await sb(`cache_docs?select=payload&collection=eq.${COL}&id=eq.${encodeURIComponent(court)}`, { method: 'GET' }); const d = (await r.json())[0]; if (!d || !d.payload) continue;
       const rows = d.payload.rows || []; const prev = new Map(rows.filter((x) => x.dosi === 0 || x.dosi === 1).map((x) => [x.id, { d: x.dosi, y: x.yr }]));
-      const before = dosiAsk; await fillDosi(rows, prev);
-      if (dosiAsk > before) { await sbPut([{ id: court, payload: { ...d.payload, rows } }]); saved += 1; log(`${court} 도생 확인 — 지금까지 대장 물음 ${dosiAsk.toLocaleString()}번 · 도생 ${dosiYes.toLocaleString()}곳`); }
+      const before = dosiAsk; let lastAsk = dosiAsk; let lastT = Date.now();
+      /* 법원 하나가 1~2시간 걸려도 중간 저장 — 100번 묻거나 3분마다 그 법원 문서와 실행 기록을 덮어쓴다(예전엔 법원이 끝나야 저장, 2026-12-16) */
+      const tick = async () => { if (dosiAsk - lastAsk < 100 && Date.now() - lastT < 180e3) return; lastAsk = dosiAsk; lastT = Date.now();
+        try { await sbPut([{ id: court, payload: { ...d.payload, rows } }]); } catch (e) { log(`${court} 중간 저장 실패 — ${String(e.message || e).slice(0, 80)}`); }
+        log(`${court} 도생 확인 중 — ${dosiLine()}`); await putLog(false); };
+      await fillDosi(rows, prev, tick);
+      if (dosiAsk > before) { await sbPut([{ id: court, payload: { ...d.payload, rows } }]); saved += 1; log(`${court} 도생 확인 — 지금까지 ${dosiLine()}`); await putLog(false); }
     }
-    log(`도생만 — 법원 ${saved}곳 고침 · 대장 물음 ${dosiAsk.toLocaleString()}번 · 도생 ${dosiYes.toLocaleString()}곳${dosiErr ? ` · 대장 오류 ${dosiErr}` : ''}${dosiAsk >= DOSI_MAX ? ' · 한도까지(남은 건 다음 실행)' : ''}`);
+    log(`도생만 — 법원 ${saved}곳 고침 · ${dosiLine()}${dosiAsk >= DOSI_MAX ? ' · 한도까지(남은 건 다음 실행)' : ''}${dosiStop ? ` · 멈춤: ${dosiStop}` : ''} · ${Math.round((Date.now() - t0) / 60e3)}분`);
     await browser.close();
-    const payload = { ok: true, job: 'courtItems', label: '법원 진행 물건 — 도생만', startedAt: t0, endedAt: Date.now(), lines, stat: { dosiAsk, dosiYes } };
-    try { await sbPut([{ collection: 'jobLog', id: `courtItems-${new Date(Date.now() + 9 * 3600e3).toISOString().replace(/[-:T]/g, '').slice(0, 12)}`, payload }]); } catch { /* 기록 실패 */ }
+    await putLog(true);
     return;
   }
   const skipped = []; let skipRun = 0;
@@ -390,6 +407,7 @@ const main = async () => {
     if (pruned) log(`매각결과 2년 넘은 달 ${pruned}개 문서 지움(${cutDay} 전)`);
   } catch (e) { log(`매각결과 2년 정리 실패 — ${String(e.message || e).slice(0, 120)}`); }
   const mins = Math.round((Date.now() - t0) / 6000) / 10;
+  if (dosiStop) log(`도생 확인 멈춤 — ${dosiStop}(남은 건 다음 실행)`);
   if (dosiAsk || dosiOld) log(`도생 확인 — 대장 물음 ${dosiAsk.toLocaleString()}번 · 도생 ${dosiYes.toLocaleString()}곳 · 어제 것 다시 씀 ${dosiOld.toLocaleString()}건${dosiErr ? ` · 대장 오류 ${dosiErr.toLocaleString()}건(다음 날 다시) — ${DOSI_ERRS.join(' | ')}` : ''}${dosiAsk >= DOSI_MAX ? ' · 오늘 한도까지 — 남은 건 다음 날' : ''}`);
   if (geoN) log(`좌표 없는 물건 ${geoN.toLocaleString()}건 중 위치 찾음 ${geoOk.toLocaleString()}건(어제 것 다시 씀 ${geoOld.toLocaleString()}건 · 주소정보누리집 ${grHit.toLocaleString()}건 · 새로 ${(geoOk - geoOld).toLocaleString()}건)${geoOff ? ' · 위치 찾기 중간에 멈춤(시간 · 실패 한도)' : ''}`);
   log(`끝 — ${Object.keys(counts).length}/${list.length}곳 · 검색 물건 ${total.toLocaleString()}건 · 결과 ${results.toLocaleString()}건 · ${mins}분${skipped.length ? ` · 건너뜀 ${skipped.join(', ')}` : ''}${stopped ? ` · 멈춤: ${stopped}` : ''}`);
