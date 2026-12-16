@@ -1,14 +1,17 @@
-// 매물 지도 카드 사진 · 값 미리 받기(2026-12-15 사용자 '새벽에 진행 물건 사진 미리 받아놔' · '슈퍼베이스에 넣어').
-// 수도권 진행 물건마다 중계 서버 /api-court-thumb 를 한 번 부른다 — 중계 서버가 대법원 상세를 한 번 받아 사진(건물 전경 한 장) · 대지 · 특수 글을
-// Supabase 보관함(court-thumb)에 넣는다. 이미 있는 물건은 건너뛴다(대법원에 다시 묻지 않음).
-// 천천히(1.5초 간격) · 대법원이 막으면(503) 그 자리에서 멈추고 기록에 남긴다 — 우회하지 않는다.
-// 목록 · 상세 사진은 같은 곳(물건 폴더의 p{번호}.jpg)에 한 번만 — 목록은 여기서 미리 한 장, 상세는 처음 연 사람이 넣는다(2026-12-16).
-// 끝난 물건(진행 · 예정에 없고 최근 60일 매각결과에도 없는 것)은 보관함에서 지운다 — 8GB 한도 안에서.
+import crypto from 'crypto';
+// 매물 사진 · 카드 값 미리 받기(2026-12-15 사용자 '새벽에 진행 물건 사진 미리 받아놔' · '슈퍼베이스에 넣어').
+// 2026-12-16 사용자 '우리가 그냥 스토리지에 저장하기로 한 거잖아' — 전국 진행 · 예정 물건의 사진 전부를 스토리지(court-thumb)에 미리 넣는다.
+//  · 중계 서버(워커)를 거치지 않고 이 작업이 대법원 상세를 직접 한 번 받아(워커는 무료 요금제 처리 시간 한도에 걸려 Cloudflare 오류로 멈췄다)
+//    사진은 사건 폴더 ph/{내용 열쇠}(같은 사진은 한 장만)에 WebP(화질 75)로, 물건 폴더엔 ph.json(열쇠 목록) · brief.json(대지 · 특수 글 · 목록 사진 번호) · detail.json(상세 보관본)을.
+//    열쇠는 대법원 원본 JPG 의 SHA-1 앞 10바이트 — 워커가 같은 사진을 다시 받아도 같은 이름이라 두 번 올리지 않는다.
+//  · 이미 다 들어 있는 물건은 건너뛴다(대법원에 다시 묻지 않음). 수도권 먼저 · 진행 먼저 · 기일 가까운 것부터.
+//  · 천천히(물건마다 1초 쉼) · 대법원이 막으면(403 · 429 · ipcheck · 엉뚱한 화면) 그 자리에서 멈추고 기록에 남긴다 — 우회하지 않는다.
+//  · 하루 세 번(한국 07 · 13 · 19시, 중계 서버가 시작) 한 번에 약 5시간 반까지 — 다 들어가면 새로 생긴 물건만 받는다.
+//  · 아침 7시 실행만 먼저 끝난 물건을 지우고(사건 단위) 워커가 넣은 JPG 를 WebP 로 바꾼다(sweep).
 const SB = process.env.SUPABASE_URL; const KEY = process.env.SUPABASE_SECRET_KEY;
 const PROXY = process.env.PROXY || 'https://terry-auction-proxy.goldenboy-auction.workers.dev';
-const MAX = Number(process.env.THUMB_MAX || 4000); const PACE = Number(process.env.THUMB_PACE || 1500);
+const PACE = Number(process.env.THUMB_PACE || 1000); const RUN_MIN = Number(process.env.RUN_MIN || 330);
 const CAPITAL = /^(서울|의정부|고양|남양주|인천|부천|수원|성남|여주|평택|안산|안양)/;   // 수도권 법원(본원 · 지원)
-const SHOP = /근린|상가|점포|판매|사무|업무/;   // 상가 — 감정평가 마지막 장(웹 courtThumbUrl 과 같은 구분)
 if (!SB || !KEY) { console.log('Supabase 설정 없음 — 끝'); process.exit(0); }
 const sb = (path) => fetch(`${SB}/rest/v1/${path}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } });
 const sbStore = (path, init = {}) => fetch(`${SB}/storage/v1/object/${path}`, { ...init, headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', ...(init.headers || {}) } });
@@ -63,14 +66,91 @@ const sweep = async (keep) => {
   return `${DRY ? '세어 보기 — ' : ''}끝난 물건 지움 ${canDel ? `${st.gone}건 · 사건 사진 ${st.goneCase}건` : `안 함(물건 ${keep.size}건 — 읽기 덜 됨)`} · 남은 물건 ${st.left}건 · WebP ${st.webp}장(${mb(st.before)}MB → ${mb(st.after)}MB)`;
 };
 
+/* ===== 대법원 상세 한 건 — 워커(worker/src/courtDetail.ts handleCourtDetail)와 같은 길 · 같은 값 ===== */
+const HOME = 'https://www.courtauction.go.kr/pgj/index.on';
+const DETAIL = 'https://www.courtauction.go.kr/pgj/pgj15B/selectAuctnCsSrchRslt.on';
+let SESS = { c: '', at: 0 };
+const fresh = async () => { const h = await fetch(HOME, { redirect: 'follow' }); SESS = { c: (h.headers.getSetCookie?.() ?? []).map((x) => x.split(';')[0]).join('; '), at: Date.now() }; return SESS.c; };
+const ask = async (cd, cs, seq) => {   // { d } · { none } · { block }
+  const go = async (cookie) => fetch(DETAIL, { method: 'POST', headers: { 'Content-Type': 'application/json;charset=UTF-8', Accept: 'application/json', submissionid: 'mf_wfm_mainFrame_sbm_selectGdsDtlSrchDtlInfo', 'sc-userid': 'NONUSER', Referer: `${HOME}?w2xPath=/pgj/ui/pgj100/PGJ159M00.xml`, ...(cookie ? { Cookie: cookie } : {}) },
+    body: JSON.stringify({ dma_srchGdsDtlSrch: { csNo: cs, cortOfcCd: cd, dspslGdsSeq: seq, pgmId: 'PGJ15AF01', srchInfo: { menuNm: '경매사건검색', sideDvsCd: '2' } } }) });
+  const once = async (cookie) => {
+    const r = await go(cookie).catch((e) => ({ status: 0, err: String(e && e.message || e) }));
+    if (r.status === 403 || r.status === 429) return { block: `대법원 응답 ${r.status}` };
+    if (r.status !== 200) return { err: `대법원 응답 ${r.status || r.err}` };
+    const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch { return { block: `엉뚱한 응답 ${t.slice(0, 40).replace(/\s+/g, ' ')}` }; }
+    if (j && j.data && j.data.ipcheck === false) return { block: 'ipcheck false' };
+    const d = j && j.data && j.data.dma_result; return d ? { d } : { none: true };
+  };
+  if (!SESS.c || Date.now() - SESS.at > 10 * 60e3) await fresh();
+  let a = await once(SESS.c);
+  if (a.none || a.err) { await fresh(); a = await once(SESS.c); }   // 세션이 낡았을 수 있다 — 새 세션으로 한 번 더
+  return a;
+};
+const arr = (v) => (Array.isArray(v) ? v : []);
+const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o && o[k] != null && o[k] !== '').map((k) => [k, o[k]]));
+const KIND = { '000241': 'whole', '000244': 'map', '000245': 'appr', '000247': 'plan' };
+const hashOf = (b) => crypto.createHash('sha1').update(b).digest().subarray(0, 10).toString('hex');
+const pub = (path) => `${SB}/storage/v1/object/public/court-thumb/${path}`;
+const put = async (path, body, type, age = 2592000) => { for (let i = 0; i < 3; i += 1) { const r = await fetch(`${SB}/storage/v1/object/court-thumb/${path}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': type, 'x-upsert': 'true', 'Cache-Control': `max-age=${age}` }, body }).catch(() => null); if (r && r.ok) return true; await sleep(1000 * (i + 1)); } return false; };
+const getJson = async (path) => { const r = await fetch(pub(path)).catch(() => null); if (!r || !r.ok) return null; try { return await r.json(); } catch { return null; } };
+const lsNames = async (prefix) => { const out = new Set(); for (let off = 0; ; off += 1000) { const r = await sbStore('list/court-thumb', { method: 'POST', body: JSON.stringify({ prefix, limit: 1000, offset: off }) }); const a = r.ok ? await r.json() : []; a.forEach((x) => out.add(x.name)); if (a.length < 1000) break; } return out; };
+const caseHave = new Map();   // 사건 폴더 ph/ 에 이미 있는 열쇠(이번 실행 동안 기억)
+const phOf = async (cd, cs) => { const k = `${cd}/${cs}`; if (!caseHave.has(k)) { if (caseHave.size > 3000) caseHave.clear(); caseHave.set(k, await lsNames(`${k}/ph/`)); } return caseHave.get(k); };
+
+/** 물건 하나 — 이미 다 있으면 'have', 넣었으면 'got', 대법원에 없으면 'none', 막힘이면 { block } */
+const one = async (sharp, cd, cs, seq) => {
+  const k = `${cd}/${cs}/${seq}`;
+  const [br, hs] = await Promise.all([getJson(`${k}/brief.json`), getJson(`${k}/ph.json`)]);
+  if (br && br.pic === false) return 'have';
+  if (br && Array.isArray(hs) && hs.length && Array.isArray(br.ph) && br.ph.length === hs.length) { const have = await phOf(cd, cs); if (hs.every((h) => !h || have.has(h))) return 'have'; }
+  const a = await ask(cd, cs, seq);
+  if (a.block) return a; if (a.err) return { err: a.err }; if (a.none) return 'none';
+  const d = a.d;
+  const ps = arr(d.csPicLst).filter((x) => x.picFile).map((x) => ({ kind: KIND[String(x.cortAuctnPicDvsCd)] ?? 'etc', bin: Buffer.from(String(x.picFile), 'base64') }));
+  const keys = ps.map((p) => (p.bin.length ? hashOf(p.bin) : ''));
+  const have = await phOf(cd, cs); const todo = [...new Set(keys.filter((h) => h && !have.has(h)))];
+  let bytes = 0;
+  for (let i = 0; i < todo.length; i += 6) {   // 한 번에 6장씩
+    await Promise.all(todo.slice(i, i + 6).map(async (h) => {
+      const src = ps[keys.indexOf(h)].bin; let body = src; let type = 'image/jpeg';
+      if (sharp) { try { const w = await sharp(src).webp({ quality: 75 }).toBuffer(); if (w.length < src.length) { body = w; type = 'image/webp'; } } catch { /* 원본 그대로 */ } }
+      if (await put(`${cd}/${cs}/ph/${h}`, body, type, 31536000)) { have.add(h); bytes += body.length; }
+    }));
+  }
+  const info = d.dspslGdsDxdyInfo || {};
+  const uniq = new Map(); for (const l of arr(d.rgltLandLstAll).flatMap((x) => arr(x))) if (Number(l.rgltRateNmrtVal) > 0) uniq.set(`${l.rgltRateDnmnVal}|${l.rgltRateNmrtVal}`, l);   // 워커 fillCard 와 같은 셈
+  const land = Math.round([...uniq.values()].reduce((s2, l) => s2 + (Number(l.rgltRateNmrtVal) || 0), 0) * 10000) / 10000;
+  const txt = [info.gdsSpcfcRmk, info.ndstrcRghCtt, info.sprfcExstcDts, info.tprtyRnkHypthcStngDts, info.dspslGdsRmk].filter((v) => v != null && String(v).trim()).map((v) => String(v).replace(/\s+/g, ' ').trim()).join(' / ').slice(0, 2000);
+  const ap = ps.map((p, i) => (p.kind === 'appr' ? i : -1)).filter((i) => i >= 0); const wh = ps.findIndex((p) => p.kind === 'whole');
+  const ia = ap.length ? ap[0] : wh; const iw = ap.length ? ap[ap.length - 1] : wh;
+  const detail = {   // 워커 handleCourtDetail(pics=url)과 같은 꼴 — 대법원이 막힐 때 상세 보관본
+    base: pick(d.csBaseInfo, ['csNm', 'clmAmt', 'csCmdcYmd', 'csRcptYmd', 'cortAuctnJdbnNm', 'jdbnTelno', 'cortOfcNm']),
+    dstrt: arr(d.dstrtDemnInfo).map((x) => pick(x, ['dstrtDemnLstprdYmd'])),
+    info: pick(info, ['ndstrcRghCtt', 'sprfcExstcDts', 'gdsSpcfcRmk', 'tprtyRnkHypthcStngDts', 'dspslGdsRmk', 'gdsSpcfcWrtYmd']),
+    dxdy: arr(d.gdsDspslDxdyLst).map((x) => pick(x, ['dxdyYmd', 'dxdyHm', 'auctnDxdyKndCd', 'auctnDxdyRsltCd', 'tsLwsDspslPrc', 'dspslAmt'])),
+    land: arr(d.rgltLandLstAll).map((l) => arr(l).map((x) => pick(x, ['landArDts', 'rgltRateDnmnVal', 'rgltRateNmrtVal']))),
+    bld: arr(d.bldSdtrDtlLstAll).map((l) => arr(l).map((x) => pick(x, ['rletDvsDts', 'bldSdtrDtlDts']))),
+    aee: arr(d.aeeWevlMnpntLst).map((x) => ({ text: x.aeeWevlMnpntCtt, cd: x.aeeWevlMnpntItmCd })),
+    remark: info.dspslGdsRmk ?? null,
+    pics: ps.map((p, i) => ({ kind: p.kind, url: `${PROXY}/api-court-pic?cd=${cd}&cs=${cs}&seq=${seq}&i=${i}` })),
+  };
+  const ok = (await Promise.all([
+    put(`${k}/ph.json`, JSON.stringify(keys), 'application/json'),
+    put(`${k}/detail.json`, JSON.stringify(detail), 'application/json'),
+  ])).every(Boolean);
+  if (ok) await put(`${k}/brief.json`, JSON.stringify({ land, txt, pic: ps.length > 0, ia, iw, ph: keys }), 'application/json');   // brief 는 맨 끝 — 이것이 있으면 '다 들어감'
+  return { got: true, n: todo.length, bytes };
+};
+
 const main = async () => {
-  const t0 = Date.now();
+  const t0 = Date.now(); const kst = new Date(Date.now() + 9 * 3600e3);
   const ids = ((await (await sb('cache_docs?select=id&collection=eq.courtItems')).json()) || []).map((d) => d.id).filter((id) => id !== '_state');
   const rows = []; const keep = new Set();   // keep — 지도에 나오는 물건(전국 진행 · 예정 + 최근 매각결과) 'cd/cs/seq'
   const keyOf = (x) => `${String(x.id).slice(0, 7)}/${String(x.id).slice(7, 21)}/${Math.max(1, Number(x.pn) || 1)}`;
   for (const id of ids) {   // 법원 하나씩(한 번에 다 읽으면 시간 제한)
     const d = ((await (await sb(`cache_docs?select=payload&collection=eq.courtItems&id=eq.${encodeURIComponent(id)}`)).json()) || [])[0];
-    for (const x of (d && d.payload && d.payload.rows) || []) if (/^B\d{6}\d{14}/.test(String(x.id || ''))) { keep.add(keyOf(x)); if (CAPITAL.test(id) && !x.sched && !x.off) rows.push(x); }   // 미리 받기는 수도권 진행(공고 난 2주 안)만
+    for (const x of (d && d.payload && d.payload.rows) || []) if (/^B\d{6}\d{14}/.test(String(x.id || ''))) { keep.add(keyOf(x)); rows.push({ ...x, cap: CAPITAL.test(id) }); }   // 전국 진행 · 예정 전부(2026-12-16)
   }
   const cut = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
   const rids = ((await (await sb('cache_docs?select=id&collection=eq.courtResults')).json()) || []).map((d) => d.id).filter((id) => String(id).slice(-7) >= cut.slice(0, 7));
@@ -78,25 +158,25 @@ const main = async () => {
     const d = ((await (await sb(`cache_docs?select=payload&collection=eq.courtResults&id=eq.${encodeURIComponent(id)}`)).json()) || [])[0];
     for (const x of (d && d.payload && d.payload.rows) || []) if (/^B\d{6}\d{14}/.test(String(x.id || '')) && String(x.date || '') >= cut) keep.add(keyOf(x));
   }
-  const seen = new Set(); const list = rows.filter((x) => { const k = `${x.id.slice(0, 21)}|${x.pn || 1}`; if (seen.has(k)) return false; seen.add(k); return true; });
-  const st = { all: list.length, have: 0, got: 0, none: 0, err: 0, blocked: '' };
-  let asked = 0; let errRun = 0;
+  const seen = new Set(); const list = rows.filter((x) => { const k = keyOf(x); if (seen.has(k)) return false; seen.add(k); return true; })
+    .sort((a, b) => (b.cap - a.cap) || ((a.sched ? 1 : 0) - (b.sched ? 1 : 0)) || String(a.date || '9').localeCompare(String(b.date || '9')) || keyOf(a).localeCompare(keyOf(b)));
+  const morning = kst.getUTCHours() >= 6 && kst.getUTCHours() < 9;   // 아침 7시 실행만 지우기 · 압축
+  const gone = (DRY || morning || process.env.SWEEP) ? await sweep(keep) : '지우기 · 압축은 아침 실행만';
+  let sharp = null; try { sharp = (await import('sharp')).default; } catch { sharp = null; }
+  const st = { all: list.length, have: 0, got: 0, pics: 0, bytes: 0, none: 0, err: 0, blocked: '', left: 0 };
+  let errRun = 0; let i = 0;
   for (const x of DRY ? [] : list) {
-    if (asked >= MAX) break;
-    const cd = x.id.slice(0, 7); const cs = x.id.slice(7, 21); const seq = Math.max(1, Number(x.pn) || 1); const shop = SHOP.test(String(x.kind || ''));
-    const base = `${SB}/storage/v1/object/public/court-thumb/${cd}/${cs}/${seq}`;
-    const br = await fetch(`${base}/brief.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const idx = br ? Number((shop ? br.iw : br.ia) ?? -1) : -1;
-    const at = idx >= 0 && br.ph && br.ph[idx] ? `${SB}/storage/v1/object/public/court-thumb/${cd}/${cs}/ph/${br.ph[idx]}` : idx >= 0 ? `${base}/p${idx}.jpg` : `${base}/${shop ? 'w' : 'a'}.jpg`;   // 사건 폴더(ph/) — 예전 보관분은 물건 폴더
-    const head = br ? await fetch(at, { method: 'HEAD' }).catch(() => null) : null;
-    if ((head && head.ok) || (br && br.pic === false)) { st.have += 1; continue; }
-    asked += 1;
-    const r = await fetch(`${PROXY}/api-court-thumb?cd=${cd}&cs=${cs}&seq=${seq}&v=4${shop ? '&f=w' : ''}`, { headers: { 'User-Agent': 'myturn-thumbs' } }).catch(() => null);
-    if (r && r.status === 503) { st.blocked = (await r.text().catch(() => '')).slice(0, 60) || '대법원 막힘'; break; }   // 막힘 — 그 자리에서 멈춤
-    if (r && r.ok) { st.got += 1; errRun = 0; } else if (r && r.status === 404) { st.none += 1; errRun = 0; } else { st.err += 1; errRun += 1; if (errRun >= 5) { st.blocked = `오류 ${errRun}번 이어짐 — 멈춤`; break; } }
+    if (Date.now() - t0 > RUN_MIN * 60e3) { st.left = list.length - i; break; }   // 다음 실행이 잇는다
+    i += 1;
+    const cd = x.id.slice(0, 7); const cs = x.id.slice(7, 21); const seq = Math.max(1, Number(x.pn) || 1);
+    const r = await one(sharp, cd, cs, seq).catch((e) => ({ err: String(e && e.message || e).slice(0, 80) }));
+    if (r === 'have') { st.have += 1; continue; }
+    if (r && r.block) { st.blocked = r.block; st.left = list.length - i + 1; break; }   // 막힘 — 그 자리에서 멈춤(우회 안 함)
+    if (r === 'none') { st.none += 1; errRun = 0; } else if (r && r.got) { st.got += 1; st.pics += r.n; st.bytes += r.bytes; errRun = 0; } else { st.err += 1; errRun += 1; if (errRun >= 5) { st.blocked = `오류 ${errRun}번 이어짐(${r && r.err}) — 멈춤`; st.left = list.length - i; break; } }
+    if (st.got && st.got % 200 === 0) console.log(`… ${i}/${list.length} · 새로 ${st.got} · 이미 ${st.have}`);
     await sleep(PACE);
   }
-  const gone = await sweep(keep);
-  await (DRY ? async (t) => console.log(t) : log)(`카드 사진 미리 받기 — 수도권 진행 ${st.all.toLocaleString('ko-KR')}건 · 이미 있음 ${st.have.toLocaleString('ko-KR')} · 새로 ${st.got.toLocaleString('ko-KR')} · 사진 없음 ${st.none} · 오류 ${st.err}${st.blocked ? ` · 멈춤(${st.blocked})` : ''} · ${gone} · ${Math.round((Date.now() - t0) / 60000)}분`);
+  const f = (n) => n.toLocaleString('ko-KR');
+  await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기(전국) — 대상 ${f(st.all)}건 · 이미 있음 ${f(st.have)} · 새로 ${f(st.got)}(사진 ${f(st.pics)}장 · ${Math.round(st.bytes / 1048576)}MB) · 대법원에 없음 ${st.none} · 오류 ${st.err}${st.left ? ` · 남음 ${f(st.left)}(다음 실행)` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''} · ${gone} · ${Math.round((Date.now() - t0) / 60000)}분`);
 };
-main().catch(async (e) => { await (DRY ? async (t) => console.log(t) : log)(`카드 사진 미리 받기 — 실패 ${String(e && e.message || e).slice(0, 120)}`); process.exit(1); });
+main().catch(async (e) => { await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기 — 실패 ${String(e && e.message || e).slice(0, 120)}`); process.exit(1); });

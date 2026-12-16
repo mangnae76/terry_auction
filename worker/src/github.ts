@@ -31,7 +31,9 @@ export const ghDispatch = async (env: Env, wf: string, inputs: Record<string, st
 /** 중계 서버 정시 표(UTC cron → 작업) — wrangler.toml crons 와 같이 고친다 */
 export const CRON_JOBS: Record<string, string> = {
   '0 16 * * *': 'court-items.yml',    // 한국 01:00 법원 진행 물건(전국)
-  '0 22 * * *': 'court-thumbs.yml',   // 한국 07:00 매물 카드 사진 미리 받기
+  '0 22 * * *': 'court-thumbs.yml',   // 한국 07:00 매물 사진 전국 미리 넣기(+ 끝난 물건 지움)
+  '0 4 * * *': 'court-thumbs.yml',    // 한국 13:00 이어 받기(2026-12-16 전국)
+  '0 10 * * *': 'court-thumbs.yml',   // 한국 19:00 이어 받기
 };
 
 /** 토큰 점검 — 쓰기 권한이 있는지(이미 켜진 작업을 '켜기' 해 본다 · 아무것도 바뀌지 않음) */
