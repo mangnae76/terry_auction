@@ -5075,7 +5075,7 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-side.det .ls-mb .it-kv th, .ls-side.det .ls-mb .it-kv td { padding-left: 16px; padding-right: 16px; } .ls-side.det .ls-mb .it-kv:not(.it-floor):not(.cols2) tr { grid-template-columns: 150px minmax(0, 1fr); } .ls-side.det .ls-mb .it-kv:not(.it-floor):not(.cols2) th { width: auto; box-sizing: border-box; }   /* 표제부 · 전유부 이름 칸 같은 폭 — 줄 선이 끊기지 않게 */ .ls-side.det .ls-mb .it-kv.cols2 th { width: 96px; }   /* 카드는 관심물건 가운데 칸 규칙 그대로(:is(.l1x-mb, .ls-mb), 2026-12-14 사용자 '똑같이') */
 .ls-dbar { display: flex; align-items: center; gap: 8px; } .ls-dbar .sp { flex: 1; } .ls-back { height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; }
 .ls-has { height: 28px; padding: 0 10px; border-radius: 6px; background: #e4e7ec; color: #71717a; font-size: 12px; font-weight: 700; line-height: 28px; }
-.ls-dchips { display: flex; gap: 6px; align-items: center; } .ls-fail { padding: 1px 6px; border-radius: 4px; background: #fdecec; color: #e5484d; font-size: 12px; font-weight: 700; } .ls-fail.new { background: #e8f7f0; color: #15a36b; }
+.ls-dchips { display: flex; gap: 6px; align-items: center; } .ls-rb { padding: 1px 6px; border-radius: 4px; border: 1px solid #d5dae1; color: #333d4b; font-size: 12px; font-weight: 600; } .ls-rbi { color: #8b95a1; font-size: 13px; cursor: help; margin-left: -2px; } .ls-fail { padding: 1px 6px; border-radius: 4px; background: #fdecec; color: #e5484d; font-size: 12px; font-weight: 700; } .ls-fail.new { background: #e8f7f0; color: #15a36b; }
 .ls-dcase { display: flex; align-items: center; gap: 8px; font-size: 15px; } .ls-dcase b { font-weight: 800; } .ls-dcase small { font-size: 12px; color: var(--muted); }
 .ls-dad { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; letter-spacing: -.02em; } .ls-drd { margin: -6px 0 0; font-size: 13px; color: var(--muted); }
 .ls-ph { position: relative; flex: 0 0 auto; width: 100%; height: 0; padding-top: 75%; border-radius: 12px; overflow: hidden; background: #111; }
@@ -9295,6 +9295,15 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     LS.phI = 0;
     lsSidePaint();
   }
+  /* 방 · 욕실 — 감정평가 요항 글에 적힌 수(예 '방3, 욕실2')만. 기호가 여럿이라 수가 다르면 비움(2026-12-16 사용자 '방 몇 개 화장실 몇 개 중요') */
+  const lsRooms = (d) => {
+    const t = (d && d.aee || []).map((a) => String(a.text || '').replace(/&amp;/g, '&').replace(/&[a-z]+;/g, ' ')).join(' ');
+    const pick = (re) => { const vs = [...t.matchAll(re)].map((m) => Number(m[1])).filter((n) => n > 0 && n < 20); return vs.length && vs.every((n) => n === vs[0]) ? vs[0] : 0; };
+    const r = pick(/(?<![가-힣])(?:방|침실)\s*(\d+)\s*개?/g); const b = pick(/(?:욕실|화장실)\s*(\d+)\s*개?/g);
+    if (!r && !b) return null;
+    const t2 = t.replace(/\s+/g, ' '); const i = t2.search(/(?<![가-힣])(?:방|침실|욕실|화장실)\s*\d/); const a = Math.max(0, t2.lastIndexOf('(', i) > i - 30 ? t2.lastIndexOf('(', i) + 1 : i);
+    return { r, b, src: i < 0 ? '' : t2.slice(a, a + 50).replace(/\).*$/, '').replace(/\.\s.*$/, '').trim() };
+  };
   function lsDetailHtml() {
     const D = LS.det; const x = D.x; const d = D.d || {}; const t = D.t || {}; const b = d.base || {}; const info = d.info || {};
     const iso = (v) => (/^\d{8}$/.test(String(v || '')) ? `${String(v).slice(0, 4)}-${String(v).slice(4, 6)}-${String(v).slice(6, 8)}` : '');
@@ -9323,7 +9332,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
         <div class="ls-th">${parts.th}</div>`;
     const has = !!existingOf(ciCaseNo(x)) || (R.ciAdded && R.ciAdded.has(x.id));
     const head = `<div class="ls-dbar"><button type="button" class="ls-back" data-act="ls-back">‹ 목록</button><span class="sp"></span>${has ? '<span class="ls-has">관심물건</span>' : R.ciBusy && R.ciBusy.has(x.id) ? '<button type="button" class="ci-add busy" disabled>추가중</button>' : `<button type="button" class="ci-add" data-act="ci-add" data-v="${esc(x.id)}">관심물건 추가</button>`}</div>
-      <div class="ls-dchips"><span class="lsc-ac">경매</span><span class="lsc-kc">${esc(lsKindShort(x))}</span><span class="ls-st st-${esc(x.st)}">${esc(x.off || x.st)}</span>${x.fails ? `<span class="ls-fail">유찰 ${x.fails}회</span>` : '<span class="ls-fail new">신건</span>'}</div>
+      <div class="ls-dchips"><span class="lsc-ac">경매</span><span class="lsc-kc">${esc(lsKindShort(x))}</span>${(() => { const rb = lsRooms(d); return rb ? `${rb.r ? `<span class="ls-rb">방${rb.r}</span>` : ''}${rb.b ? `<span class="ls-rb">화장실${rb.b}</span>` : ''}<span class="ls-rbi"${tip(`근거 감정평가서 글 · ${rb.src}`)} aria-label="근거">ⓘ</span>` : ''; })()}<span class="ls-st st-${esc(x.st)}">${esc(x.off || x.st)}</span>${x.fails ? `<span class="ls-fail">유찰 ${x.fails}회</span>` : '<span class="ls-fail new">신건</span>'}</div>
       <div class="ls-dcase"><b class="num">${esc(ciCaseNo(x))}</b><button type="button" class="ls-copy" data-act="case-copy" data-v="${esc(ciCaseNo(x))}" aria-label="사건번호 복사"${tip('사건번호 복사')}>${I.copy}</button><small>${esc(courtPill(x.court))} ${esc(x.dept || '')}</small></div>
       <h2 class="ls-dad">${esc(lsShow([shortSido(x.sido), x.sigu, lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : '', x.bld, x.unit].filter(Boolean).join(' ')))}</h2>
       ${(() => { const rd = x.road ? lsShow(shortSido(String(x.road).replace(/\s*\(.*$/, ''))) : ''; const ttl = lsShow([shortSido(x.sido), x.sigu, lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : '', x.bld, x.unit].filter(Boolean).join(' ')); return rd && rd.replace(/\s+/g, '') !== ttl.replace(/\s+/g, '') ? `<p class="ls-drd">${esc(rd)}</p>` : ''; })()}`;   /* 도로명 — 위 주소와 같으면 뺀다 */
