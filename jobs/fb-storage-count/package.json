@@ -1,0 +1,8 @@
+{
+  "name": "fb-storage-count",
+  "private": true,
+  "type": "module",
+  "description": "예전 Firebase Storage 에 남은 파일을 폴더별로 세기만(지우지 않음, 2026-12-16)",
+  "engines": { "node": ">=20" },
+  "dependencies": { "firebase-admin": "^13.0.0" }
+}

@@ -1,0 +1,27 @@
+# 예전 Firebase Storage 에 남은 파일 세기만(2026-12-16). 지우지 않는다. 결과는 Supabase cache_docs jobLog 'fbStorageCount-날짜'
+name: 예전 Firebase 스토리지 세기
+on:
+  push:
+    branches: [main]
+    paths: [jobs/fb-storage-count/**]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: jobs/fb-storage-count
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node count.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
