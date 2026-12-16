@@ -9241,7 +9241,11 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       const noPic = (o) => JSON.stringify(Object.assign({}, o, { pics: 0 }));
       if (same && noPic(d1) === noPic(kept)) return;   /* 바뀐 것 없음 — 다시 그리지 않는다(사진 깜빡임 없게) */
       LS.det.d = Object.assign({}, d1, same ? { pics: kept.pics } : {});
-      const side2 = $('lsSide'); const y = side2 ? side2.scrollTop : 0; lsSidePaint(); if (side2) side2.scrollTop = y;
+      const side2 = $('lsSide'); if (!side2 || !same || !side2.classList.contains('det')) { const y = side2 ? side2.scrollTop : 0; lsSidePaint(); if (side2) side2.scrollTop = y; return; }
+      /* 사진은 그대로 두고 글 칸만 바꿔 끼운다 — 통째로 다시 그리면 사진이 하얘졌다 다시 떠 깜빡였다(2026-12-16 사용자) */
+      const tmp = document.createElement('div'); tmp.innerHTML = lsDetailHtml(); const nw = [...tmp.children]; const old = [...side2.children];
+      if (nw.length !== old.length) { const y = side2.scrollTop; lsSidePaint(); side2.scrollTop = y; return; }
+      old.forEach((el, n) => { if (el.matches('.ls-ph, .ls-th, .ls-dbar') || el.outerHTML === nw[n].outerHTML) return; el.replaceWith(nw[n]); });
     });
     const d = kept || await live;
     if (!LS.det || LS.det.id !== x.id) return;
@@ -9249,7 +9253,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
       if (p0) await new Promise((res) => { const im = new Image(); im.onload = im.onerror = res; im.src = p0; setTimeout(res, 3000); });
       if (!LS.det || LS.det.id !== x.id) return; }
     LS.det = { id: x.id, x, st: d ? 'ok' : 'err', d, t: LS.det.t || LS.det.tPending || null };
-    { const side1 = $('lsSide'); if (side1 && side1.classList.contains('swap')) { side1.classList.remove('swap'); side1.classList.add('swapin'); side1.scrollTop = 0; setTimeout(() => side1.classList.remove('swapin'), 450); } }
+    { const side1 = $('lsSide'); if (side1 && side1.classList.contains('swap')) { side1.classList.remove('swap'); side1.classList.add('swapin'); side1.scrollTop = 0; setTimeout(() => side1.classList.remove('swapin'), 600); } }
     LS.phI = 0;
     lsSidePaint();
   }
@@ -9275,7 +9279,7 @@ ${it ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hi
     const parts = lsPhParts(flat, gi);
     if (D.st === 'loading') return '<div class="ls-load" role="status" aria-label="불러오는 중"></div>';
     const photo = !flat.length ? '<div class="ls-ph ls-ph-empty">대법원 사진 없음</div>'
-      : `<div class="ls-ph"><div class="ls-ph-trk" style="transform: translateX(-${gi * 100}%)">${flat.map((p, j) => `<img src="${p.url ? esc(p.url) : `data:image/jpeg;base64,${p.file}`}" loading="${Math.abs(j - gi) <= 1 ? 'eager' : 'lazy'}" decoding="async" alt="${esc((LS_PH.find(([k]) => k === p.g) || [])[1] || '사진')}" data-act="ls-fs" data-v="${j}">`).join('')}</div>
+      : `<div class="ls-ph"><div class="ls-ph-trk" style="transform: translateX(-${gi * 100}%)">${flat.map((p, j) => `<img src="${p.url ? esc(p.url) : `data:image/jpeg;base64,${p.file}`}" loading="${Math.abs(j - gi) <= 1 ? 'eager' : 'lazy'}" decoding="${j === gi ? 'sync' : 'async'}" alt="${esc((LS_PH.find(([k]) => k === p.g) || [])[1] || '사진')}" data-act="ls-fs" data-v="${j}">`).join('')}</div>
           ${flat.length > 1 ? `${AR(-1)}${AR(1)}` : ''}
           <div class="tabs">${parts.tabs}</div></div>
         <div class="ls-th">${parts.th}</div>`;
