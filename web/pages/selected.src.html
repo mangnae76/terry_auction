@@ -4474,6 +4474,7 @@ body.list1-on #toolbarShell > .wrap { max-width: none; width: auto; padding: 0; 
 /* 카드 폭 고정 — 스크롤 막대가 자리를 차지하는 브라우저에서도 카드 오른쪽 끝이 필터의 닫기 단추 끝(472)과 세로로 맞게 */
 .l1x-ls > .l1c { width: 450px; max-width: none; box-sizing: border-box; flex: none; }
 .l1x-ls > .lsc.l1c { margin: 0 0 10px; } .l1x-ls > .lsc.l1on { border-color: #1f2a4d; box-shadow: 0 0 0 1px #1f2a4d; }   /* 관심 카드 = 매물 카드 꼴(2026-12-16) — 고른 카드는 예전처럼 까만 테두리 */
+.lsc.l1c > .stg-tabs .stg-dot { position: absolute; left: auto; margin: 0 0 0 3px; top: 50%; transform: translateY(-50%); }   /* 임장 점은 글 옆에 띄워 — 다섯 글 사이 간격이 모두 같게(2026-12-17) */
 .lsc.l1c > .stg-tabs { flex: 0 0 calc(100% + 24px); margin: -2px -12px -12px; border-radius: 0 0 9px 9px; } .lsc.l1c .lsc-r2 > .stg-mark { margin-left: auto; height: 20px; }   /* 단계 탭 — 카드 아래 끝까지, 단계 칩은 주소 줄 끝 */
 .l1f-sum { flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--muted); } .l1f-sum b { color: var(--text); }
 .l1f-fb { flex: 0 0 68px; height: 32px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); font-size: 13px; color: var(--text); cursor: pointer; }
@@ -7874,7 +7875,7 @@ span.cal-day.has { cursor: help; }
       return `<button type="button" class="${cur === k ? 'on' : ''} ${dim ? 'dim' : ''}" data-act="card-step" data-id="${it.id}" data-v="${k}"${cur === k ? ' aria-current="page"' : ''}${full !== t ? ` title="${full}"` : ''}>${t}${dot}</button>`; }).join('')}</nav>`;
   }
   function stgBandHtml(it, where, pick = '') {   /* 사건 카드 맨 아래 띠 — 단계 탭 다섯 + 오른쪽 끝 물건 단추. 목록 카드는 알약 띠 + (고른 카드면) 단계 탭 */
-    if (where === 'list') return S.l1Sel === it.id ? stgTabsHtml(it, 'list', true) : '';   /* 목록 카드도 맨 앞 '목록'(지금 여기 — 굵게 · 밑줄, 2026-12-10 사용자) */   /* 목록 카드 — 알약은 주소 줄로 옮겼고, 고른 카드에만 단계 탭 */
+    if (where === 'list') return S.l1Sel === it.id ? stgTabsHtml(it, 'list') : '';   /* 관심물건 카드엔 '목록' 없음 — 이미 목록이라 다섯 단계만 고르게(2026-12-17 사용자) */   /* 목록 카드 — 알약은 주소 줄로 옮겼고, 고른 카드에만 단계 탭 */
     return `<div class="stg-band" data-stg>${stgTabsHtml(it, stgCur(), true)}${pick}</div>`;
   }
   function phasesHtml(it) {
