@@ -462,6 +462,8 @@ export type HitDoc = {
   creditor: string;
   /** 낙찰자 — 탱크 표기 그대로 가림 글자(김○○, 주○○○○○○○ = 주택도시보증공사). 매각 전이거나 못 읽으면 ''(2026-11-17) */
   winner: string;
+  /** 법원(마이 이름 '인천-본원') — 마이가 법원에 없는 값만 넣는 새 꼴(agent.py HIT_COURT_ONLY)이면 나머지(주소 · 종류 · 면적 · 감정가 · 최저가 · 매각가 · 유찰 · 기일 · 현황)는 이 법원 · 사건번호로 법원 자료에서 채운다 */
+  court: string;
 };
 /** 기일별물건 달력 숫자 — 모든 법원 · 계 · 날짜 · 건수, 달마다 문서 하나(마이가 탱크옥션을 열 때 저장). 어느 법원으로 갈지(2026-11-16) */
 export type CalRow = { d: string; court: string; dept: string; n: number };
@@ -477,7 +479,9 @@ export const loadHitsIn = async (dongs: string[]): Promise<HitDoc[]> => {
   if (await viaSb()) {
     const out: Array<{ path: string; data: Record<string, unknown> }> = [];
     for (let i = 0; i < ds.length; i += 80) out.push(...await sbMaiList('saleData/dayList/hits/', (q) => q.in('data->>dong', ds.slice(i, i + 80))));
-    return hitDocsOf(out.map(asDoc));
+    const old = hitDocsOf(out.map(asDoc));
+    const set = new Set(ds);
+    return [...old, ...await slimHitsWhere((x) => set.has(String(x.dong ?? '')), (h) => set.has(h.dong))];
   }
   const snaps = [];
   for (let i = 0; i < ds.length; i += 30) snaps.push(...(await getDocs(query(collection(db(), 'saleData', 'dayList', 'hits'), where('dong', 'in', ds.slice(i, i + 30))))).docs);
@@ -485,7 +489,7 @@ export const loadHitsIn = async (dongs: string[]): Promise<HitDoc[]> => {
 };
 /** 그 매각기일 사건 전부(MyAgent 가 기일 전날 법원 단위로 받은 차트) — 동과 상관없이 */
 export const loadHitsByNext = async (day: string): Promise<HitDoc[]> => {
-  if (await viaSb()) return hitDocsOf((await sbMaiList('saleData/dayList/hits/', (q) => q.eq('data->>next', day))).map(asDoc));
+  if (await viaSb()) return [...hitDocsOf((await sbMaiList('saleData/dayList/hits/', (q) => q.eq('data->>next', day))).map(asDoc)), ...await slimHitsWhere((x) => x.date === day, (h) => h.next === day)];
   return hitDocsOf((await getDocs(query(collection(db(), 'saleData', 'dayList', 'hits'), where('next', '==', day)))).docs);
 };
 /** 사건번호(key)로 — 기일 결과가 들어오면 next 가 다음 기일로 바뀌어 loadHitsByNext 로는 그날 사건이 빠진다(2026-12-11) */
@@ -494,16 +498,80 @@ export const loadHitsByKeys = async (keys: string[]): Promise<HitDoc[]> => {
   if (await viaSb()) {
     const out: Array<{ path: string; data: Record<string, unknown> }> = [];
     for (let i = 0; i < ks.length; i += 80) out.push(...await sbMaiList('saleData/dayList/hits/', (q) => q.in('data->>key', ks.slice(i, i + 80))));
-    return hitDocsOf(out.map(asDoc));
+    return enrichHits(hitDocsOf(out.map(asDoc)));
   }
   const snaps = [];
   for (let i = 0; i < ks.length; i += 30) snaps.push(...(await getDocs(query(collection(db(), 'saleData', 'dayList', 'hits'), where('key', 'in', ks.slice(i, i + 30))))).docs);
   return hitDocsOf(snaps);
 };
 export const loadHits = async (dong: string): Promise<HitDoc[]> => {
-  const docs = (await viaSb()) ? (await sbMaiList('saleData/dayList/hits/', (q) => q.eq('data->>dong', dong))).map(asDoc)
-    : (await getDocs(query(collection(db(), 'saleData', 'dayList', 'hits'), where('dong', '==', dong)))).docs;
-  return hitDocsOf(docs);
+  if (await viaSb()) return loadHitsIn([dong]);
+  return hitDocsOf((await getDocs(query(collection(db(), 'saleData', 'dayList', 'hits'), where('dong', '==', dong)))).docs);
+};
+
+/* ===== 법원 값 붙이기(2026-12-16 사용자 규칙 '중복은 받지 않고 법원 걸로') =====
+ * 새 꼴 조회수 문서(agent.py HIT_COURT_ONLY 켜면)는 법원에 없는 값만(조회수 · 응찰자 수 · 2등가 · 낙찰자 · 채권자) + 법원 이름(court).
+ * 주소 · 동 · 종류 · 면적 · 감정가 · 최저가 · 매각가 · 유찰 · 기일 · 현황 · 1차 매각기일은 법원 자료(courtItems · courtResults)에서 법원 · 사건번호 · 물건번호로.
+ * 예전 문서(주소가 든 것)는 그 값 그대로 — 화면 숫자가 바뀌지 않게. 새 꼴 문서가 하나도 없으면 법원 자료를 읽지 않는다(느려지지 않게) */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type CourtRow = any;
+const isSlim = (h: HitDoc) => !h.addr && !!h.court;
+let slimAny: { at: number; p: Promise<boolean> } | null = null;
+const hasSlimHits = (): Promise<boolean> => {
+  if (!slimAny || Date.now() - slimAny.at > 10 * 60 * 1000) {
+    /* 표시 문서 한 장(경로로 바로) — 조회수 문서 전체를 훑지 않게. 마이가 새 꼴로 저장을 시작하면 적는다 */
+    slimAny = { at: Date.now(), p: sbMaiGet<{ courtOnly?: boolean }>('saleData/dayList/hitsMode').then((x) => !!x?.courtOnly).catch(() => false) };
+  }
+  return slimAny.p;
+};
+let courtIdxMemo: { at: number; p: Promise<{ idx: Map<string, CourtRow[]>; rows: CourtRow[] }> } | null = null;
+/** '인천-본원|2026-500727|1' → 그 물건의 법원 줄(진행 · 예정 + 지난 결과), 날짜 순 */
+const courtIdx = () => {
+  if (!courtIdxMemo || Date.now() - courtIdxMemo.at > 10 * 60 * 1000) {
+    courtIdxMemo = { at: Date.now(), p: (async () => {
+      const [{ loadCourtItems, loadCourtResults }, { courtToTank }] = await Promise.all([import('./courtItems'), import('./courtDay')]);
+      const [it, res] = await Promise.all([loadCourtItems(), loadCourtResults()]);
+      const rows: CourtRow[] = [...(it?.rows ?? []), ...res];
+      const idx = new Map<string, CourtRow[]>();
+      for (const x of rows) {
+        const m = /^(\d{4})타경(\d+)$/.exec(String(x.case ?? '')); if (!m) continue;
+        const k = `${courtToTank(x.court)}|${m[1]}-${Number(m[2])}|${Number(x.pn) || 1}`;
+        const l = idx.get(k) ?? []; l.push(x); idx.set(k, l);
+      }
+      for (const l of idx.values()) l.sort((a, b) => String(a.date ?? '').localeCompare(String(b.date ?? '')) || Number(!!a.result) - Number(!!b.result));   /* 같은 날이면 결과 줄이 뒤(앞선다) */
+      return { idx, rows };
+    })() };
+    courtIdxMemo.p.catch(() => { courtIdxMemo = null; });
+  }
+  return courtIdxMemo.p;
+};
+const hitCourtKey = (h: Pick<HitDoc, 'court' | 'key'>) => { const m = /^(\d{4}-\d+)(?:\((\d+)\))?$/.exec(h.key); return m ? `${h.court}|${m[1]}|${Number(m[2]) || 1}` : ''; };
+/** 새 꼴 문서에 법원 값 채우기 — 그 물건의 가장 늦은 기일 줄(지금 상태) 기준. 1차 매각기일은 유찰 0회 줄이 있을 때만(없으면 비움, 추정 안 함) */
+export const enrichHits = async (hs: HitDoc[]): Promise<HitDoc[]> => {
+  if (!hs.some(isSlim)) return hs;
+  const [{ idx }, { courtItemArea }, { courtKindName, courtStatusOf }] = await Promise.all([courtIdx(), import('./courtItems'), import('./courtDay')]);
+  return hs.map((h) => {
+    if (!isSlim(h)) return h;
+    const l = idx.get(hitCourtKey(h)); if (!l?.length) return h;
+    const x = l[l.length - 1]; const first = l.find((r) => !Number(r.fails) && r.date)?.date ?? '';
+    return { ...h, dong: String(x.dong ?? ''), addr: [x.sido, x.sigu, x.dong, x.lot, x.bld, x.unit].filter(Boolean).join(' '), kind: courtKindName(x), area: courtItemArea(x) || null,
+      appr: Number(x.appr) || 0, min: Number(x.min) || 0, sold: Number(x.sold) || 0, fails: Number(x.fails) || 0, next: String(x.date ?? ''), state: courtStatusOf(x),
+      ev: first ? [{ d: String(first), l: '1차 매각기일' }] : [] };
+  });
+};
+/** 새 꼴 문서 중 법원 줄 조건(동 · 기일)에 맞는 것 — 법원 줄 → 사건번호 → 문서 → 채운 뒤 다시 거름 */
+const slimHitsWhere = async (pick: (x: CourtRow) => boolean, keep: (h: HitDoc) => boolean): Promise<HitDoc[]> => {
+  if (!(await hasSlimHits())) return [];
+  const { rows } = await courtIdx();
+  const keys = new Set<string>();
+  for (const x of rows) {
+    if (!pick(x)) continue;
+    const m = /^(\d{4})타경(\d+)$/.exec(String(x.case ?? '')); if (!m) continue;
+    const k = `${m[1]}-${Number(m[2])}`; keys.add(k); keys.add(`${k}(${Number(x.pn) || 1})`);
+  }
+  const ks = [...keys]; const out: Array<{ path: string; data: Record<string, unknown> }> = [];
+  for (let i = 0; i < ks.length; i += 80) out.push(...await sbMaiList('saleData/dayList/hits/', (q) => q.in('data->>key', ks.slice(i, i + 80)).not('data->court', 'is', null).is('data->addr', null)));
+  return (await enrichHits(hitDocsOf(out.map(asDoc)))).filter((h) => isSlim({ ...h, addr: '' }) && keep(h));
 };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const hitDocsOf = (docs: any[]): HitDoc[] => {
@@ -512,7 +580,7 @@ const hitDocsOf = (docs: any[]): HitDoc[] => {
     const n = (v: unknown) => (typeof v === 'number' ? v : 0); const arr = <T,>(v: unknown) => (Array.isArray(v) ? (v as T[]) : []);
     return { key: String(x.key ?? ''), tid: String(x.tid ?? d.id), dong: String(x.dong ?? ''), addr: String(x.addr ?? ''), kind: String(x.kind ?? ''), area: typeof x.area === 'number' ? x.area : null,
       appr: n(x.appr), min: n(x.min), sold: n(x.sold), bids: n(x.bids), second: n(x.second), fails: n(x.fails), next: String(x.next ?? ''), state: String(x.state ?? ''), asOf: String(x.asOf ?? ''),
-      ev: arr<{ d: string; l: string }>(x.ev), hd: arr<string>(x.hd), hc: arr<number>(x.hc), he: arr<number>(x.he), at: atMs(x.at), creditor: String(x.creditor ?? ''), winner: String(x.winner ?? '') };
+      ev: arr<{ d: string; l: string }>(x.ev), hd: arr<string>(x.hd), hc: arr<number>(x.hc), he: arr<number>(x.he), at: atMs(x.at), creditor: String(x.creditor ?? ''), winner: String(x.winner ?? ''), court: String(x.court ?? '') };
   });
 };
 
