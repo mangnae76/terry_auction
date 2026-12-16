@@ -51,12 +51,16 @@ export const handleCourtDetail = async (request: Request, env: Env, cors: Record
   let used = reuse || await fresh();
   r = await ask(used);
   if (r.ok) j = await r.json().catch(() => null) as DJ;
-  if (reuse && (!r.ok || !j?.data?.dma_result)) { used = await fresh(); r = await ask(used); j = r.ok ? await r.json().catch(() => null) as DJ : null; }
+  const hollow = (x: DJ) => { const q = x?.data?.dma_result; return !!q && !Object.keys((q.csBaseInfo as Record<string, unknown>) ?? {}).length && !(Array.isArray(q.csPicLst) && q.csPicLst.length); };   // 칸만 있고 속이 빈 상세
+  if (reuse && j?.data?.ipcheck !== false && (!r.ok || !j?.data?.dma_result || hollow(j))) { used = await fresh(); r = await ask(used); j = r.ok ? await r.json().catch(() => null) as DJ : null; }
   /* 대법원이 막거나 고장이면 — 보관함에 넣어 둔 상세(사진 주소 포함)로 보여 준다(2026-12-16 사용자 '대법원이 막으면 사진을 못 보잖아') */
   const kept = async () => { if (!asUrl) return null; const sb = await sbGet(env, `${cd}/${cs}/${seq}/detail.json`); return sb ? json(await sb.text(), 200, { 'X-Cache': 'KEPT' }) : null; };
   if (!r.ok) return (await kept()) ?? json({ error: `대법원 응답 ${r.status}` }, 502);
   const d = j?.data?.dma_result;
   if (!d) return (await kept()) ?? json({ error: '대법원 상세가 비었습니다' }, 502);
+  /* 빈 껍데기 — 기일 사이 · 취하된 사건은 대법원이 칸만 있고 속이 빈 상세를 준다. 전에 받아 둔 상세 · 사진이 있으면 그것을 보여 주고, 빈 값으로 덮어쓰지 않는다(2026-12-17 사용자 '아까는 보였던 사진이 왜 안 보여') */
+  const shell = hollow(j);
+  if (shell) { const kp = await kept(); if (kp) return kp; }
   if (j?.data?.ipcheck === false) return (await kept()) ?? json({ error: '대법원이 접근을 막았습니다(ipcheck)' }, 502);
   const arr = (v: unknown) => (Array.isArray(v) ? v : []);
   /* 당사자(2026-12-16 사용자 '채무자 · 소유자 · 채권자 — 마이 값 없으면 법원 거') — 같은 세션으로 사건 상세 1번. 실패해도 상세는 그대로, 막히면(ipcheck) 더 묻지 않는다 */
@@ -101,15 +105,16 @@ export const handleCourtDetail = async (request: Request, env: Env, cors: Record
     (out as { pics: unknown }).pics = ps.map((p, i) => ({ kind: p.kind, url: `${base}${i}` }));
     /* 보관함(Supabase court-thumb) — 처음 연 물건은 사진 전부 · 상세를 넣고, 그 뒤로 사진은 대법원에 묻지 않는다. 목록 사진과 같은 곳(p{번호}.jpg)에 한 번만(2026-12-16) */
     const keep = (async () => {
+      if (shell) return;   // 빈 껍데기는 스토리지에 남기지 않는다
       const k = `${cd}/${cs}/${seq}`;
       const hs = await sbPics(env, cd, cs, ps);   // 사건 폴더에 없는 사진만 올린다
       await sbPut(env, `${k}/ph.json`, JSON.stringify(hs), 'application/json');
       await sbPut(env, `${k}/detail.json`, JSON.stringify(out), 'application/json');
     })();
-    if (ctx) ctx.waitUntil(keep); else await keep;
+    if (shell) await keep.catch(() => undefined); else if (ctx) ctx.waitUntil(keep); else await keep;
   }
   const body = JSON.stringify(out);
-  if (env.TRADE_CACHE) await env.TRADE_CACHE.put(key, body, { expirationTtl: DAY }).catch(() => undefined);
+  if (env.TRADE_CACHE && !shell) await env.TRADE_CACHE.put(key, body, { expirationTtl: DAY }).catch(() => undefined);
   return json(body, 200, { 'X-Cache': 'MISS' });
 };
 
@@ -215,6 +220,7 @@ const fillCard = (request: Request, env: Env, cd: string, cs: string, seq: numbe
     const info = d.info ?? {};
     const txt = [info.gdsSpcfcRmk, info.ndstrcRghCtt, info.sprfcExstcDts, info.tprtyRnkHypthcStngDts, d.remark].filter((v) => v != null && String(v).trim()).map((v) => String(v).replace(/\s+/g, ' ').trim()).join(' / ').slice(0, 2000);
     const pics = d.pics ?? [];
+    if (!pics.length && !txt && !land) { await cPut(`none/${k}`, '1', 'text/plain', 1); return 404; }   // 빈 껍데기 — '사진 없음'으로 굳히지 않고 하루 뒤 다시
     const bin = (i: number) => (i >= 0 && pics[i] && pics[i].file ? Uint8Array.from(atob(String(pics[i].file)), (c) => c.charCodeAt(0)) : new Uint8Array(0));
     const { ia, iw } = listPicIdx(pics);   // 주거는 감정평가 첫 장 · 상가는 마지막 장이 건물 전경(2026-12-15 사진 확인)
     const need = front ? iw : ia;   // 목록 사진은 그 물건에 맞는 한 장만 보관함에(2026-12-16 사용자 '목록 사진은 한 장인데 왜 2장') — 상세와 같은 사건 폴더
@@ -237,19 +243,24 @@ const cardArgs = (request: Request) => { const u = new URL(request.url); const c
 export const handleCourtThumb = async (request: Request, env: Env, cors: Record<string, string>): Promise<Response> => {
   const a = cardArgs(request); if (!a) return new Response('bad', { status: 400, headers: cors });
   const key = `img2/${a.cd}/${a.cs}/${a.seq}/${a.front ? "w" : "a"}`;
-  let hit = await cGet(key);
+  let hit = await cGet(key); if (hit && Number(hit.headers.get('Content-Length') ?? '9') < 8) hit = undefined;   // 예전에 남은 0바이트 보관본은 버린다
   if (!hit) {   // Supabase 보관함 — 대법원에 묻지 않음. 사진 번호는 brief 에(상세 사진과 같은 p{번호}.jpg), 예전 보관분은 a.jpg · w.jpg
     const k = `${a.cd}/${a.cs}/${a.seq}`;
     const br = await sbGet(env, `${k}/brief.json`); let idx = -1;
     let ph: string[] = [];
     if (br) { try { const b = await br.json() as { ia?: number; iw?: number; ph?: string[] }; idx = Number((a.front ? b.iw : b.ia) ?? -1); ph = b.ph ?? []; } catch { idx = -1; } }
+    if (idx < 0) {   // 카드 값이 '사진 없음'이어도 상세에서 받아 둔 사진이 있으면 그것으로(2026-12-17)
+      const [dt, hs] = await Promise.all([sbGet(env, `${k}/detail.json`), sbPhOf(env, a.cd, a.cs, a.seq)]);
+      if (dt && hs && hs.length) { try { const { ia, iw } = listPicIdx((await dt.json() as { pics?: Array<{ kind?: string }> }).pics ?? []); idx = a.front ? iw : ia; if (idx >= 0) ph = hs; } catch { idx = -1; } }
+      if (idx < 0 && (br || await cGet(`none/${k}`))) return new Response('없음', { status: 404, headers: { ...cors, 'Cache-Control': 'public, max-age=3600' } });   // 사진이 없다고 적힌 물건 — 화면이 대법원에 묻지 않는다(새벽 작업이 3일마다 다시 묻는다)
+    }
     const sb = (idx >= 0 && ph[idx] ? await sbGet(env, `${a.cd}/${a.cs}/ph/${ph[idx]}`) : null) ?? (idx >= 0 ? await sbGet(env, `${k}/p${idx}.jpg`) : null) ?? await sbGet(env, `${k}/${a.front ? 'w' : 'a'}.jpg`);
     if (sb) { const t = sb.headers.get('Content-Type') || 'image/jpeg'; const bin = await sb.arrayBuffer(); await cPut(key, bin, t); hit = new Response(bin, { headers: { 'Content-Type': t } }); }
   }
   if (!hit) { const st = await fillCard(request, env, a.cd, a.cs, a.seq, a.front); if (st !== 200) return new Response(st === 503 ? '대법원 막힘 — 잠시 뒤' : '없음', { status: st, headers: cors }); hit = await cGet(key); }
   const type = (hit && hit.headers.get('Content-Type')) || 'image/jpeg';
   const bin = hit ? await hit.arrayBuffer() : new ArrayBuffer(0);
-  if (bin.byteLength < 8) return new Response('없음', { status: 404, headers: { ...cors, 'Cache-Control': 'public, max-age=86400' } });
+  if (bin.byteLength < 8) return new Response('없음', { status: 404, headers: { ...cors, 'Cache-Control': 'public, max-age=3600' } });
   return new Response(bin, { headers: { ...cors, 'Content-Type': /image/.test(type) ? type : 'image/jpeg', 'Cache-Control': 'public, max-age=604800' } });
 };
 

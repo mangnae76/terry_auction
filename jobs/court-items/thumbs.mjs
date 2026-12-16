@@ -88,7 +88,8 @@ const ask = async (cd, cs, seq) => {   // { d } · { none } · { block }
   };
   if (!SESS.c || Date.now() - SESS.at > 10 * 60e3) await fresh();
   let a = await once(SESS.c);
-  if (a.none || a.err) { await fresh(); a = await once(SESS.c); }   // 세션이 낡았을 수 있다 — 새 세션으로 한 번 더
+  const hollow = a.d && !Object.keys(a.d.csBaseInfo || {}).length && !arr(a.d.csPicLst).length;
+  if (a.none || a.err || hollow) { await fresh(); a = await once(SESS.c); }   // 세션이 낡았을 수 있다 — 새 세션으로 한 번 더
   return a;
 };
 const arr = (v) => (Array.isArray(v) ? v : []);
@@ -106,7 +107,7 @@ const phOf = async (cd, cs) => { const k = `${cd}/${cs}`; if (!caseHave.has(k)) 
 const haveIt = async (cd, cs, seq) => {
   const k = `${cd}/${cs}/${seq}`;
   const [br, hs] = await Promise.all([getJson(`${k}/brief.json`), getJson(`${k}/ph.json`)]);
-  if (br && br.pic === false) return true;
+  if (br && br.pic === false) return Date.now() - (Number(br.at) || 0) < 3 * 864e5;   // '사진 없음'은 3일만 믿는다 — 기일 사이엔 대법원이 빈 상세를 줬다가 나중에 채운다(2026-12-17)
   if (br && Array.isArray(hs) && hs.length && Array.isArray(br.ph) && br.ph.length === hs.length) { const have = await phOf(cd, cs); if (hs.every((h) => !h || have.has(h))) return true; }
   return false;
 };
@@ -118,6 +119,11 @@ const one = async (sharp, cd, cs, seq) => {
   const a = await ask(cd, cs, seq);
   if (a.block) return a; if (a.err) return { err: a.err }; if (a.none) return 'none';
   const d = a.d;
+  if (!Object.keys(d.csBaseInfo || {}).length && !arr(d.csPicLst).length) {   // 빈 껍데기 — 전에 받은 상세 · 사진을 덮지 않고 언제 물었는지만 남긴다
+    const old = await getJson(`${k}/brief.json`);
+    if (!old || old.pic === false) await put(`${k}/brief.json`, JSON.stringify({ land: 0, txt: '', ...(old || {}), pic: false, ia: -1, iw: -1, ph: [], at: Date.now() }), 'application/json');
+    return 'none';
+  }
   const ps = arr(d.csPicLst).filter((x) => x.picFile).map((x) => ({ kind: KIND[String(x.cortAuctnPicDvsCd)] ?? 'etc', bin: Buffer.from(String(x.picFile), 'base64') }));
   const keys = ps.map((p) => (p.bin.length ? hashOf(p.bin) : ''));
   const have = await phOf(cd, cs); const todo = [...new Set(keys.filter((h) => h && !have.has(h)))];
@@ -152,7 +158,7 @@ const one = async (sharp, cd, cs, seq) => {
     put(`${k}/detail.json`, JSON.stringify(detail), 'application/json'),
   ])).every(Boolean);
   if (!ok) return { save: true };
-  await put(`${k}/brief.json`, JSON.stringify({ land, txt, pic: ps.length > 0, ia, iw, ph: keys }), 'application/json');   // brief 는 맨 끝 — 이것이 있으면 '다 들어감'
+  await put(`${k}/brief.json`, JSON.stringify({ land, txt, pic: ps.length > 0, ia, iw, ph: keys, at: Date.now() }), 'application/json');   // brief 는 맨 끝 — 이것이 있으면 '다 들어감'
   return { got: true, n: todo.length, bytes };
 };
 
