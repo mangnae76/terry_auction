@@ -1,0 +1,32 @@
+# 한 번짜리 — '예전 Firebase 파일 옮기기' 실행 기록 전부 삭제(2026-12-17 사용자 '이름 주소 남은 것도 그냥 다 삭제해'). 이 작업 기록엔 이름 · 주소를 찍지 않는다
+name: 실행 기록 지우기
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/gh-runs-wipe.yml]
+permissions:
+  actions: write
+jobs:
+  wipe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          SB: https://weaqixyhfwmcqkrvmlbj.supabase.co
+          SK: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          W=repos/$R/actions/workflows/fb-storage-move.yml/runs
+          N=$(gh api "$W?per_page=100" --jq .total_count)
+          OK=0; BAD=0
+          for id in $(gh api "$W?per_page=100" --jq '.workflow_runs[].id'); do
+            if gh api -X DELETE "repos/$R/actions/runs/$id" --silent; then OK=$((OK+1)); else BAD=$((BAD+1)); fi
+          done
+          sleep 5
+          LEFT=$(gh api "$W?per_page=100" --jq .total_count)
+          T="실행 기록 지우기 — 있던 것 $N · 지움 $OK · 실패 $BAD · 남은 것 $LEFT"
+          echo "$T"
+          NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          curl -sS -o /dev/null -w '%{http_code}\n' -X POST "$SB/rest/v1/cache_docs?on_conflict=collection,id" -H "apikey: $SK" -H "Authorization: Bearer $SK" -H "Content-Type: application/json" -H "Prefer: resolution=merge-duplicates" \
+            -d "$(jq -n --arg t "$T" --arg n "$NOW" '{collection:"jobLog",id:"ghRunsWipe-2026-12-17",saved_at:(now*1000|floor),payload:{text:$t,at:$n},updated_at:$n}')"

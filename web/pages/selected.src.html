@@ -9180,7 +9180,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     sp: (x, f) => { if (!f.sp.length) return true; const t = String(x.remark || ''); const hit = f.sp.map((k) => LSF_SPRX[k] && LSF_SPRX[k].test(t)); return f.spMode === 'all' ? hit.every(Boolean) : f.spMode === 'not' ? !hit.some(Boolean) : hit.some(Boolean); },
     floor: (x, f) => !f.floor.length || (LSF_GROUP[lsKindKey(x)] !== 'land' && f.floor.includes(lsFloor(x))),
     /* 탑층 — 호수 글의 층 = 건물 지상층수면 탑층. 층수는 법원 받기 작업이 건축물대장 표제부에서 넣은 값(x.fl), 없으면 상세를 열어 본 값. 층수 · 엘베를 모르는 물건은 그대로 둔다(2026-12-16 사용자 '그냥 오픈해') */
-    top: (x, f) => { if (!f.top) return true; const m = /(\d+)\s*층/.exec(String(x.unit || '')); if (!m || /지하|^비\d|B\d/.test(String(x.unit || ''))) return true;
+    top: (x, f) => { if (!f.top) return true; const m = /(\d+)\s*층/.exec(String(x.unit || '')); if (!m || lsFloor(x) === 'b') return true;   /* 지하('지1층' 포함)는 탑층이 아니다 */
       const all = Number(x.fl) || Number((LS_FACT.get()[x.id] || {}).top) || 0; if (!all || Number(m[1]) !== all) return true;
       if (f.top === 'notop') return false; const ev = x.ev != null && Number(x.ev) >= 0 ? Number(x.ev) : null; return ev !== 0; },
   };
