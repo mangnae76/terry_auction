@@ -135,6 +135,19 @@ const getAee = async (c, m, st) => {
   if (!inf || !inf.aeeWevlNo) { m.ae = [Date.now(), '', 0]; st.ae.none += 1; return; }
   const no = String(inf.aeeWevlNo);
   if (m.ae && m.ae[1] === no && m.ae[2] > 0) { m.ae = [Date.now(), no, m.ae[2]]; st.ae.same += 1; return; }   // 평가번호 그대로 — 다시 받지 않음
+  /* 2026-12-17 18:50 느림 고침 — 감정원(다른 사이트) 내려받기 · 쪽 나누기 · 올리기를 법원 묻기와 겹쳐 돌린다(2개까지). 법원에 묻는 횟수 · 간격은 그대로 */
+  while (AEEQ.size >= 2) await Promise.race(AEEQ);
+  const t1 = Date.now();
+  const job = aeeFetch(c, m, st, j, inf, no).then(() => tAdd(st, '감정평가서 받기', Date.now() - t1)).catch(async (e) => {
+    if (e instanceof Block) { AEE_BLOCK = AEE_BLOCK || e; return; }
+    if (e instanceof SiteDown) { if (!AEE_OFF) { AEE_OFF = e.message; await log(`법원 서류 — ${e.message} · 이번 실행은 감정평가서 쉼(우회 안 함)`); } return; }
+    st.ae.err += 1; if (st.ae.err === 1) await log(`법원 서류 감정평가서 오류 ${c.k} — ${String(e && e.message || e).slice(0, 300)}`);
+  }).finally(() => { AEEQ.delete(job); touch(c.k); });
+  AEEQ.add(job);
+};
+const AEEQ = new Set(); let AEE_BLOCK = null; let AEE_OFF = '';
+const tAdd = (st, k, ms) => { const v = st.t[k] || (st.t[k] = [0, 0]); v[0] += ms; v[1] += 1; };
+const aeeFetch = async (c, m, st, j, inf, no) => {
   await pace();
   const view = `https://ca.kapanet.or.kr/view/${c.cd.slice(1)}/${c.cs}/${inf.ordTsCnt}/${encodeURIComponent(no)}/${inf.wrtYmd}`;
   const kp = async (u, init) => { for (let t = 0; t < 2; t += 1) { try { return await fetch(u, init()); } catch (e) { if (t) throw new SiteDown(`감정원 접속 안 됨 — ${String(e && e.message || e)}${e && e.cause ? `(${e.cause.code || e.cause.message || ''})` : ''}`); await sleep(5000); } } return null; };
@@ -157,12 +170,12 @@ const getAee = async (c, m, st) => {
     fs.writeFileSync(path.join(dir, 'a.pdf'), pdf);
     await run('pdftoppm', ['-r', '75', '-png', path.join(dir, 'a.pdf'), path.join(dir, 'p')]);   // 75dpi(12-16 결정)
     const pages = fs.readdirSync(dir).filter((f) => /^p-\d+\.png$/.test(f)).sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
-    let bytes = 0;
-    for (let i = 0; i < pages.length; i += 1) {
+    let bytes = 0; let k = 0;   // 쪽 올리기는 스토리지(우리 것)라 6개씩 한꺼번에
+    const one = async () => { while (k < pages.length) { const i = k; k += 1;
       const w = await sharp(path.join(dir, pages[i])).webp({ quality: 60 }).toBuffer();
       if (!(await put(`doc/${c.cd}/${c.cs}/aee/${i + 1}.webp`, w, 'image/webp', 31536000))) throw new Error('저장 실패 aee');
-      bytes += w.length;
-    }
+      bytes += w.length; } };
+    await Promise.all(Array.from({ length: Math.min(6, pages.length) }, one));
     const meta = { no, ordTs: inf.ordTsCnt, wrtYmd: inf.wrtYmd, exmnYmd: inf.exmnYmd, pages: pages.length, bytes, pdfBytes: pdf.length, at: Date.now(), ordList: arr(j.data.dlt_aeeWevlOrdTsLst).map((x) => x.ordTsCnt) };
     if (!(await put(`doc/${c.cd}/${c.cs}/aee.json`, JSON.stringify(meta), 'application/json'))) throw new Error('저장 실패 aee.json');
     m.ae = [Date.now(), no, pages.length]; st.ae.got += 1; st.ae.pages += pages.length; st.ae.bytes += bytes; st.ae.pdf += pdf.length;
@@ -323,15 +336,18 @@ const main = async () => {
   let list = [...cases.values()].map((c) => ({ c, n: needs(c) })).filter((x) => Object.keys(x.n).length)
     .sort((a, b) => (rank(a.c) - rank(b.c)) || (daysTo(a.c.next || a.c.sold) - daysTo(b.c.next || b.c.sold)) || a.c.k.localeCompare(b.c.k));   // 전국 · 진행 → 예정 → 매각(12-17 사용자), 같은 묶음은 가까운 기일부터
   const allTodo = list.length; if (LIMIT) list = list.slice(0, LIMIT);
-  const st = { cases: 0, cs: { got: 0, none: 0, bytes: 0 }, cu: { got: 0, none: 0, bytes: 0 }, mu: { got: 0, none: 0, bytes: 0 }, dx: { got: 0, none: 0, bytes: 0 }, ae: { got: 0, none: 0, same: 0, pages: 0, bytes: 0, pdf: 0 }, sp: { got: 0, none: 0, same: 0, err: 0, bytes: 0 }, err: 0, blocked: '', ms: [] };
+  const st = { cases: 0, cs: { got: 0, none: 0, bytes: 0 }, cu: { got: 0, none: 0, bytes: 0 }, mu: { got: 0, none: 0, bytes: 0 }, dx: { got: 0, none: 0, bytes: 0 }, ae: { got: 0, none: 0, same: 0, pages: 0, bytes: 0, pdf: 0, err: 0 }, sp: { got: 0, none: 0, same: 0, err: 0, bytes: 0 }, err: 0, blocked: '', ms: [], t: {} };
   await log(`법원 서류 시작 — 대상 사건 ${cases.size.toLocaleString('ko-KR')}(매각 결과 ${[...cases.values()].filter((c) => c.sold).length}) · 오늘 할 사건 ${allTodo.toLocaleString('ko-KR')}${LIMIT ? ` · 시험 ${list.length}건만` : ''}${COURTS.length ? ` · ${COURTS.join(' · ')}` : ''}`);
-  let i = 0; let errRun = 0; let AEE_OFF = '';
+  let i = 0; let errRun = 0;
+  const NM = new Map([[getCase, '사건'], [getCurst, '현황'], [getMungun, '문건'], [getDxdy, '기일'], [getAee, '감정 묻기'], [getSpec, '명세서']]);
+  const tLine = () => Object.entries(st.t).map(([k, [a, n]]) => `${k} ${(a / n / 1000).toFixed(1)}`).join(' · ');
   for (; i < list.length; i += 1) {
     if (Date.now() - t0 > RUN_MIN * 60e3) break;
+    if (AEE_BLOCK) { st.blocked = AEE_BLOCK.message; break; }
     const { c, n } = list[i]; const m = memoGet(c.k); const t1 = Date.now();
     try {
       let bad = null;   // 서류 하나가 안 돼도 나머지 서류는 받는다(막힘은 바로 멈춤)
-      const step = async (fn) => { try { await fn(c, m, st); } catch (e) { if (e instanceof Block) throw e; if (e instanceof SiteDown) { AEE_OFF = e.message; await log(`법원 서류 — ${e.message} · 이번 실행은 감정평가서 쉼(우회 안 함)`); return; } bad = e; } await pace(); };
+      const step = async (fn) => { const ts = Date.now(); try { await fn(c, m, st); tAdd(st, NM.get(fn), Date.now() - ts); } catch (e) { if (e instanceof Block) throw e; if (e instanceof SiteDown) { AEE_OFF = e.message; await log(`법원 서류 — ${e.message} · 이번 실행은 감정평가서 쉼(우회 안 함)`); return; } bad = e; } await pace(); };
       if (n.cs) await step(getCase);
       if (n.cu) await step(getCurst);
       if (n.mu) await step(getMungun);
@@ -347,15 +363,17 @@ const main = async () => {
       if (errRun >= 5) { st.blocked = `오류 ${errRun}번 이어짐(${e.why.slice(0, 100)}) — 멈춤`; touch(c.k); break; }
     }
     touch(c.k);
-    if ((i + 1) % 20 === 0) { await memoSave(byCourt); await log(`법원 서류 진행 중 — ${i + 1}/${list.length} · 사건 ${st.cs.got} · 명세서 ${st.sp.got} · 현황 ${st.cu.got} · 문건 ${st.mu.got} · 기일 ${st.dx.got} · 감정 ${st.ae.got} · ${Math.round((Date.now() - t0) / 60000)}분`); }
+    if ((i + 1) % 20 === 0) { await memoSave(byCourt); await log(`법원 서류 진행 중 — ${i + 1}/${list.length} · 사건 ${st.cs.got} · 명세서 ${st.sp.got} · 현황 ${st.cu.got} · 문건 ${st.mu.got} · 기일 ${st.dx.got} · 감정 ${st.ae.got} · ${Math.round((Date.now() - t0) / 60000)}분 · 건당 ${Math.round((Date.now() - t0) / (i + 1) / 1000)}초(단계 평균 초 ${tLine()})`); }
   }
+  await Promise.allSettled([...AEEQ]);   // 뒤에서 받던 감정평가서 마저
+  if (AEE_BLOCK && !st.blocked) st.blocked = AEE_BLOCK.message;
   await memoSave(byCourt);
   if (BR) await BR.close().catch(() => {});
   const swept = (process.env.SWEEP || (new Date(Date.now() + 9 * 3600e3).getUTCDay() === 0 && !LIMIT && !COURTS.length)) ? await sweep(keepCases) : '';
   const left = Math.max(0, list.length - i) + (allTodo - list.length > 0 && !LIMIT ? allTodo - list.length : 0);
   const avg = st.ms.length ? Math.round(st.ms.reduce((a, b) => a + b, 0) / st.ms.length / 1000) : 0;
   const kb = (b, nn) => (nn ? Math.round(b / nn / 1024) : 0);
-  const text = `법원 서류 — 사건 ${st.cases}건(건당 ${avg}초) · 명세서 ${st.sp.got}(평균 ${kb(st.sp.bytes, st.sp.got)}KB · 같음 ${st.sp.same} · 없음 ${st.sp.none} · 실패 ${st.sp.err}) · 사건내역 · 부동산표시 ${st.cs.got}(${kb(st.cs.bytes, st.cs.got)}KB · 없음 ${st.cs.none}) · 현황조사서 ${st.cu.got}(${kb(st.cu.bytes, st.cu.got)}KB · 없음 ${st.cu.none}) · 문건송달 ${st.mu.got}(${kb(st.mu.bytes, st.mu.got)}KB · 없음 ${st.mu.none}) · 기일내역 ${st.dx.got}(${kb(st.dx.bytes, st.dx.got)}KB · 없음 ${st.dx.none}) · 감정평가서 ${st.ae.got}(${st.ae.pages}쪽 · 평균 ${kb(st.ae.bytes, st.ae.got)}KB · 원본 ${kb(st.ae.pdf, st.ae.got)}KB · 같음 ${st.ae.same} · 없음 ${st.ae.none}) · 오류 ${st.err}${AEE_OFF ? ` · 감정평가서 멈춤(${AEE_OFF.slice(0, 60)})` : ''}${left ? ` · 남음 ${left.toLocaleString('ko-KR')}` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''}${swept ? ` · ${swept}` : ''} · ${Math.round((Date.now() - t0) / 60000)}분`;
+  const text = `법원 서류 — 사건 ${st.cases}건(건당 ${avg}초) · 명세서 ${st.sp.got}(평균 ${kb(st.sp.bytes, st.sp.got)}KB · 같음 ${st.sp.same} · 없음 ${st.sp.none} · 실패 ${st.sp.err}) · 사건내역 · 부동산표시 ${st.cs.got}(${kb(st.cs.bytes, st.cs.got)}KB · 없음 ${st.cs.none}) · 현황조사서 ${st.cu.got}(${kb(st.cu.bytes, st.cu.got)}KB · 없음 ${st.cu.none}) · 문건송달 ${st.mu.got}(${kb(st.mu.bytes, st.mu.got)}KB · 없음 ${st.mu.none}) · 기일내역 ${st.dx.got}(${kb(st.dx.bytes, st.dx.got)}KB · 없음 ${st.dx.none}) · 감정평가서 ${st.ae.got}(${st.ae.pages}쪽 · 평균 ${kb(st.ae.bytes, st.ae.got)}KB · 원본 ${kb(st.ae.pdf, st.ae.got)}KB · 같음 ${st.ae.same} · 없음 ${st.ae.none} · 실패 ${st.ae.err}) · 오류 ${st.err}${AEE_OFF ? ` · 감정평가서 멈춤(${AEE_OFF.slice(0, 60)})` : ''}${left ? ` · 남음 ${left.toLocaleString('ko-KR')}` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''}${swept ? ` · ${swept}` : ''} · ${Math.round((Date.now() - t0) / 60000)}분 · 단계 평균 초 ${tLine()}`;
   await log(text, { ok: !st.blocked, stat: { ...st, ms: undefined, avgSec: avg, left } });
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `left=${LIMIT ? 0 : left}\nblocked=${st.blocked ? 1 : 0}\n`);
 };
