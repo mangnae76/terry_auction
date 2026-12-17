@@ -5115,6 +5115,50 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-has { display: inline-flex; align-items: center; gap: 4px; } .ls-has svg { width: 17px; height: 17px; color: #e5484d; }   /* 상세 단추 아이콘 30% 키움(2026-12-16 사용자) */
 .ls-dbar .ci-add, .ls-dbar .ls-has { box-sizing: border-box; width: 96px; height: 32px; margin-left: 0; padding: 0; justify-content: center; border: 1px solid #e5484d; border-radius: 8px; background: var(--surface); color: #e5484d; font-size: 13px; font-weight: 700; line-height: 1; } .ls-dbar .ci-add:hover { background: #fdecec; }   /* 관심물건 단추 — 파란 상자 빼고 빨간 테두리 · 빨간 하트(2026-12-17 사용자). 담긴 뒤엔 옅은 분홍 바탕, 폭은 같게 */
 .ls-dbar .ls-has { background: #fdecec; } :root[data-theme="dark"] .ls-dbar :is(.ls-has, .ci-add:hover) { background: rgba(229, 72, 77, .18); }
+/* ===== 서류 창(2026-12-18 사용자 컨펌 시안 ②-1 그대로) — 남색 머리 · 서류 탭 · 쪽 도구 · 쪽 목록 · 아래 안내 띠. dwOpen 이 body 에 붙인다 ===== */
+.dw-ov { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: rgba(15, 23, 42, .45); }
+.dw-ov .dw { box-sizing: border-box; width: min(1240px, calc(100vw - 48px)); height: min(860px, calc(100vh - 48px)); display: flex; flex-direction: column; background: var(--surface); border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(20, 30, 60, .25); }
+.dw-ov .dw-top { flex: none; height: 56px; background: #253362; display: flex; align-items: center; gap: 16px; padding: 0 12px 0 20px; color: #fff; min-width: 0; }
+.dw-ov .dw-top .cn { flex: none; font-size: 20px; font-weight: 800; letter-spacing: -.2px; white-space: nowrap; } .dw-ov .dw-top .cn small { font-size: 13px; font-weight: 600; color: #c9d3ea; margin-left: 8px; }
+.dw-ov .dw-top .ad { min-width: 0; font-size: 14px; color: #dfe5f3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dw-ov .dw-top .gap { flex: 1; } .dw-ov .dw-top .mp { flex: none; font-size: 13px; color: #dfe5f3; padding: 6px 10px; border-radius: 6px; text-decoration: none; white-space: nowrap; } .dw-ov .dw-top .mp:hover { background: rgba(255, 255, 255, .1); }
+.dw-ov .dw-x { flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: none; color: #c9d3ea; font-size: 16px; cursor: pointer; } .dw-ov .dw-x:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.dw-ov .dw-tabs { flex: none; height: 44px; background: #253362; display: flex; align-items: stretch; gap: 2px; padding: 0 12px; border-top: 1px solid rgba(255, 255, 255, .08); overflow-x: auto; scrollbar-width: none; }
+.dw-ov .dw-tab { position: relative; flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 0 12px; border: 0; border-radius: 0; background: none; font-size: 15px; color: #c9d3ea; cursor: pointer; white-space: nowrap; }
+.dw-ov .dw-tab:hover { color: #fff; } .dw-ov .dw-tab.on { color: #fff; font-weight: 700; }
+.dw-ov .dw-tab.on::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 3px; border-radius: 2px; background: #f07900; }
+.dw-ov .dw-tab.off { color: #7f8bb0; cursor: default; } .dw-ov .dw-tab .ct { font-style: normal; font-size: 12px; padding: 0 6px; border-radius: 9px; background: rgba(255, 255, 255, .14); } .dw-ov .dw-tab .lk { font-style: normal; font-size: 12px; margin-left: 1px; opacity: .75; }
+.dw-ov .dw-bar { flex: none; height: 44px; display: flex; align-items: center; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--surface-2); color: var(--muted); min-width: 0; }
+.dw-ov .dw-bar .gap { flex: 1; } .dw-ov .dw-bar .sp { width: 8px; flex: none; }
+.dw-ov .dw-bar .ib { flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; display: grid; place-items: center; background: none; color: var(--muted); cursor: pointer; } .dw-ov .dw-bar .ib:hover { background: var(--surface-3, #eceef2); } .dw-ov .dw-bar .ib.on { color: #2b6df3; }
+.dw-ov .dw-bar .pg { flex: none; font-size: 14px; margin: 0 6px; white-space: nowrap; } .dw-ov .dw-bar .pg b { display: inline-block; min-width: 34px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); text-align: right; color: var(--text); font-weight: 600; box-sizing: border-box; }
+.dw-ov .dw-bar .zm { flex: none; height: 30px; font-size: 13px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); width: 110px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; } .dw-ov .dw-bar .zm i { font-style: normal; color: var(--muted); }
+.dw-ov .dw-bar .mt { min-width: 0; font-size: 13px; color: var(--muted); margin-left: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dw-ov .dw-body { flex: 1; min-height: 0; display: flex; }
+.dw-ov .dw-side { flex: none; width: 132px; overflow-y: auto; padding: 12px 0; border-right: 1px solid var(--line); background: #f2f3f6; display: flex; flex-direction: column; align-items: center; gap: 8px; box-sizing: border-box; }
+.dw-ov .dw.noside .dw-side { display: none; }
+.dw-ov .dw-th { flex: none; width: 96px; padding: 0; border: 0; background: none; cursor: pointer; text-align: center; }
+.dw-ov .dw-th :is(img, canvas) { display: block; width: 100%; height: auto; min-height: 40px; border: 1px solid var(--line); border-radius: 3px; background: #fff; box-sizing: border-box; }
+.dw-ov .dw-th i { display: block; margin-top: 4px; font-style: normal; font-size: 12px; color: var(--muted); }
+.dw-ov .dw-th.on :is(img, canvas) { outline: 2px solid #2b6df3; outline-offset: 2px; } .dw-ov .dw-th.on i { color: #2b6df3; font-weight: 700; }
+.dw-ov .dw-pg { position: relative; flex: 1; min-width: 0; overflow: auto; background: #e9ebef; padding: 24px; display: flex; justify-content: center; align-items: flex-start; box-sizing: border-box; }
+.dw-ov .dw-page { flex: none; margin: 0 auto; } .dw-ov .dw-page :is(img, canvas) { display: block; max-width: none; background: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .18); }
+.dw-ov .dw-wait { margin: 40px 0 0; font-size: 14px; color: var(--muted); }
+.dw-ov .dw.dm .dw-side, .dw-ov .dw.dm .dw-bar .pgt { display: none; } .dw-ov .dw.dm .dw-pg { display: block; padding: 24px 32px; }
+.dw-ov .dw-sheet { max-width: 960px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 24px 24px; box-sizing: border-box; }
+.dw-ov .dw-h4 { font-size: 15px; font-weight: 800; margin: 20px 0 8px; color: var(--text); } .dw-ov .dw-h4.f, .dw-ov .dw-sheet > .dw-h4:first-child { margin-top: 0; } .dw-ov .dw-h4 small { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+.dw-ov .dw-sheet .it-table { table-layout: fixed; font-size: 14px; } .dw-ov .dw-sheet .it-table :is(th, td) { padding: 9px 12px; line-height: 1.45; vertical-align: middle; }
+.dw-ov .dw-sheet .it-table thead th { font-size: 13px; white-space: nowrap; } .dw-ov .dw-t td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dw-ov .dw-t td.wr, .dw-ov .dw-t td:nth-child(2) { white-space: normal; }
+.dw-ov .dw-kv th { width: auto; white-space: nowrap; } .dw-ov .dw-kv td + th { border-left: 1px solid var(--line); }
+.dw-ov .dw-sheet .tc { text-align: center; } .dw-ov .dw-sheet .tr { text-align: right; } .dw-ov .dw-sheet .num { font-variant-numeric: tabular-nums; } .dw-ov .dw-dim { color: var(--muted); }
+.dw-ov .dw-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 4px; font-size: 13px; color: var(--muted); } .dw-ov .dw-meta b { color: var(--text); font-weight: 600; }
+.dw-ov .dw-cut { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: 14px; line-height: 1.65; background: var(--surface-2); color: var(--text); overflow-wrap: anywhere; } .dw-ov .dw-cut p { margin: 0; } .dw-ov .dw-cut p + p { margin-top: 6px; }
+.dw-ov .dw-lk { display: none; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: var(--surface-2); color: var(--muted); font-size: 14px; }
+.dw-ov .dw-lk b { font-size: 18px; color: var(--text); } .dw-ov .dw-lk .lnk { margin-top: 6px; padding: 9px 18px; border-radius: 8px; background: #2b6df3; color: #fff; font-weight: 600; text-decoration: none; }
+.dw-ov .dw.lkm .dw-bar > :not(.gap) { visibility: hidden; } .dw-ov .dw.lkm .dw-body { display: none; } .dw-ov .dw.lkm .dw-lk { display: flex; }
+.dw-ov .dw-nb { flex: none; display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--surface-2); font-size: 12px; line-height: 1.55; color: var(--muted); }
+.dw-ov .dw-nb p { margin: 0; flex: 1; min-width: 0; } .dw-ov .dw-nb b { color: var(--text); font-weight: 700; } .dw-ov .dw-nb .lnk { flex: none; color: #2b6df3; white-space: nowrap; text-decoration: none; }
+.ls-dbar .ls-doc { display: inline-flex; align-items: center; gap: 4px; } .ls-dbar .ls-doc svg { width: 17px; height: 17px; flex: 0 0 auto; }   /* 상세 '서류' 단추 — 서류 창(dwOpen) */
 .ls-dchips { display: flex; gap: 6px; align-items: center; } .ls-dchips > :is(.lsc-ac, .lsc-kc, .ls-st, .ls-fail, .ls-rb) { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: auto; height: 21px; padding: 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 0; line-height: 1; border-radius: 4px; }   /* 상세 칩(경매 · 종류 · 현황 · 유찰 · 방 · 화) 높이 21 · 글 12 하나로(2026-12-16 사용자 '다 통일') */ .ls-dchips > * { flex: 0 0 auto; white-space: nowrap; }   /* 칩 글 줄바꿈 금지(특수기/타 로 쪼개짐, 12-16) */ .ls-rb { padding: 1px 6px; border-radius: 4px; border: 1px solid #d5dae1; color: #333d4b; font-size: 12px; font-weight: 700; } .ls-rbi { color: #8b95a1; font-size: 13px; cursor: help; margin-left: -2px; } .ls-rb.unk { color: #8b95a1; border-style: dashed; }   /* 굵기는 다른 칩과 같이 700(2026-12-16 사용자 "전부 통일") */   /* 모름 — 흐린 점선 */ .ls-fail { padding: 1px 6px; border-radius: 4px; background: #fdecec; color: #e5484d; font-size: 12px; font-weight: 700; } .ls-fail.new { background: #e8f7f0; color: #15a36b; }
 .ls-dcase { display: flex; align-items: center; gap: 8px; font-size: 15px; } .ls-dcase b { font-weight: 800; } .ls-dcase small { font-size: 12px; color: var(--muted); }
 .ls-dad { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; letter-spacing: -.02em; } .ls-drd { margin: -6px 0 0; font-size: 13px; color: var(--muted); }
@@ -9719,6 +9763,162 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     return `<div class="l1x-tabs ls-sectabs" role="tablist" aria-label="물건정보 칸">${DET_TABS.map((t, i) => (has.has(i) ? `<button type="button" role="tab" data-act="ls-sec" data-v="${i}">${t}</button>` : `<button type="button" role="tab" class="off" aria-disabled="true"${tip('준비중')}>${t}</button>`)).join('')}</div>`;
   }
   /* 굴리면 밑줄이 지금 칸을 따라간다 */
+  /* ===== 서류 창(2026-12-18 사용자 '서류창 오케이 · 실제로 붙여' — 시안 ②-1 그대로: 남색 머리 · 서류 탭 11개 · 쪽 도구 · 쪽 목록 · 아래 안내 띠) =====
+     자료는 docs.mjs 가 스토리지에 받아 둔 것만 읽는다(T.courtDocBase · courtDocJson · openPdfPages). 없는 서류는 탭을 회색 '준비중', 빈 칸은 비움(추정 안 함).
+     지도보기 상세 · 관심물건 상세가 같은 단추(data-act="doc-open")로 연다 — dwOpen(x, d) 하나 */
+  const DW_TABS = [['사진보기', 'ph'], ['사건내역', 'cs'], ['기일내역', 'dx'], ['문건송달', 'mu'], ['현황조사서', 'cu'], ['부동산표시', 'bp'], ['감정평가서', 'ae'], ['매물명세서', 'sp'], ['건물등기', 'rg'], ['세대열람', 'hh'], ['건축물대장', 'bd']];
+  const DW_NOTE = '제공된 정보가 실제 정보와 일치하지 않거나 정보 제공 이후 중요한 변동 사항이 생길 수 있으므로, 법원사이트의 정보를 반드시 재확인 후 입찰 하시기 바랍니다.';
+  const DW_LINK = { rg: ['건물등기', '등기부는 우리가 받지 않음 · 인터넷등기소에서 열람', '등기소 열람 ↗', 'https://www.iros.go.kr/'], hh: ['세대열람', '전입세대열람은 주민센터 · 정부24에서', '정부24 ↗', 'https://www.gov.kr/'] };
+  const DW_SVG = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const DW = { x: null, k: '', p: 1, z: 1, side: true, st: {}, doc: {}, pdf: null, ph: [], n: 0, seq: 0 };
+  const dwDay = (v) => { const m = /(\d{4})\.?(\d{2})\.?(\d{2})/.exec(String(v || '')); if (!m) return ''; const i = `${m[1]}-${m[2]}-${m[3]}`; return `${m[1].slice(2)}.${m[2]}.${m[3]}${dowText(i)}`; };   /* 26.12.15(화) */
+  const dwWon = (v) => { const n = Number(String(v ?? '').replace(/[^\d]/g, '')); return n > 0 ? `${n.toLocaleString('ko-KR')}원` : ''; };
+  const dwArea = (s0) => { const m = /([\d.]+)\s*㎡/.exec(String(s0 || '')); const a = m ? Number(m[1]) : 0; return a > 0 ? `${a.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡ / ${(a * 0.3025).toFixed(2)}평` : ''; };   /* 빌라 면적 규칙 ㎡ / 평 */
+  const dwMask = (s0) => String(s0 || '').replace(/O+/g, (a) => '○'.repeat(Math.min(a.length, 3)));   /* 법원 가림 O → ○(시안 그대로, 셋까지) */
+  const dwHide = (s0, names) => { let s1 = String(s0 || ''); (names || []).forEach((n) => { if (n && n.length > 1) s1 = s1.split(n).join(/^주식회사/.test(n) ? '주식회사 ○○○' : '○○○'); }); return s1.replace(/\(([가-힣]{2,4}), (남|여)/g, '(○○○, $2').replace(/[가-힣]{1,3}\*+/g, '○○○'); };   /* 현황조사서는 법원이 이름을 안 가리거나 '김태*'처럼 반만 가린다 — 모두 ○○○ */
+  const dwTbl = (cols, head, rows, cls) => `<table class="it-table dw-t${cls ? ` ${cls}` : ''}"><colgroup>${cols.map((w) => (w ? `<col style="width:${w}px">` : '<col>')).join('')}</colgroup><thead><tr>${head.map(([h, c]) => `<th class="${c}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v, i) => `<td class="${head[i][1]}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const dwKv = (pairs) => `<table class="it-table dw-kv"><colgroup><col style="width:110px"><col><col style="width:110px"><col></colgroup><tbody>${pairs.map((pr) => `<tr>${pr.map(([a, b, c]) => `<th>${a}</th><td class="${c || ''}">${b}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const dwData = (j) => (j && j.data && typeof j.data === 'object' ? j.data : null);
+  /* 표 서류 다섯 — 법원 JSON 그대로 우리 표로 */
+  function dwBody(k) {
+    const cs = dwData(DW.doc.cs); const cu = dwData(DW.doc.cu); const AREA = {}; ((cu && cu.dlt_ordTsRlet) || []).forEach((r) => { AREA[r.dspslObjctSeq] = r.objctArDts; });
+    const names = ((cu && cu.dlt_ordTsLserLtn) || []).map((r) => String(r.intrpsNm || '').trim()).filter(Boolean);
+    if (k === 'cs') {
+      const b = cs.dma_csBasInf || {}; const G = cs.dlt_dspslGdsDspslObjctLst || []; const dm = (cs.dlt_dstrtDemnLstprdDts || [])[0] || {};
+      let h = dwKv([[['사건번호', esc(b.userCsNo || ''), 'num'], ['사건명', esc(b.csNm || '')]], [['접수일', dwDay(b.csRcptYmd), 'num'], ['개시결정일', dwDay(b.csCmdcYmd), 'num']],
+        [['담당계', `${esc(b.cortAuctnJdbnNm || '')}${b.jdbnTelno ? ` <span class="dw-dim">${esc(b.jdbnTelno)}</span>` : ''}`], ['청구금액', dwWon(b.clmAmt), 'num']],
+        [['배당요구종기', dwDay(dm.dstrtDemnLstprdYmd), 'num'], ['물건 수', G.length ? `${G.length}개` : '']]]);
+      h += '<h4 class="dw-h4">물건내역</h4>' + dwTbl([64, 0, 170, 130, 130, 112], [['물건', 'tc'], ['소재지', ''], ['면적', 'num tr'], ['감정가', 'num tr'], ['최저가', 'num tr'], ['매각기일', 'num']],
+        G.map((g) => [esc(g.dspslGdsSeq), esc(`${g.bldNm || ''} ${String(g.bldDtlDts || '').trim()}`.trim() || g.userSt || ''), dwArea(AREA[g.dspslObjctSeq]), dwWon(g.aeeEvlAmt), dwWon(g.fstPbancLwsDspslPrc), dwDay(g.dspslDxdyYmd)]));
+      const ip = cs.dlt_rletCsIntrpsLst || []; const rows = []; for (let i = 0; i < ip.length; i += 2) rows.push([esc(ip[i].auctnIntrpsDvsNm || ''), esc(dwMask(ip[i].intrpsNm)), esc((ip[i + 1] || {}).auctnIntrpsDvsNm || ''), esc(dwMask((ip[i + 1] || {}).intrpsNm))]);
+      return h + `<h4 class="dw-h4">당사자내역 <small>${ip.length}명</small></h4>` + dwTbl([130, 0, 130, 0], [['구분', ''], ['이름', ''], ['구분', ''], ['이름', '']], rows);
+    }
+    if (k === 'bp') {
+      return dwTbl([64, 96, 0, 0, 170], [['물건', 'tc'], ['구분', ''], ['지번', 'wr'], ['도로명', 'wr'], ['면적', 'num tr']],
+        (cs.dlt_rletCsDspslObjctLst || []).map((o) => [esc(o.dspslObjctSeq), esc(o.auctnLstNm || ''), esc([o.adongSggNm, o.adongEmdNm, o.rprsLtnoAddr, o.bldNm, String(o.bldDtlDts || '').trim()].filter(Boolean).join(' ')),
+          esc([o.rdnmSggNm, o.rdnm, o.rdnmBldNo].filter(Boolean).join(' ')), dwArea(AREA[o.dspslObjctSeq])]));
+    }
+    if (k === 'dx') {
+      const tm = (s0) => { const m = /(\d{4}\.\d{2}\.\d{2})\((\d{2}:\d{2})\)/.exec(String(s0 || '')); return m ? `${dwDay(m[1])} ${m[2]}` : esc(s0 || ''); };
+      return dwTbl([64, 150, 110, 0, 130, 80], [['물건', 'tc'], ['기일', 'num'], ['종류', ''], ['장소', ''], ['최저가', 'num tr'], ['결과', 'tc']],
+        ((dwData(DW.doc.dx) || {}).dlt_dxdyDtsLst || []).map((r) => [esc(r.dspslGdsSeq), tm(r.dxdyTime), esc(r.auctnDxdyKndNm || ''), esc(r.dxdyPlcNm || ''), esc(r.tsLwsDspslPrc || ''), r.dxdyRslt ? esc(r.dxdyRslt) : '']));
+    }
+    if (k === 'mu') {
+      const m = dwData(DW.doc.mu) || {}; const of = (m.dlt_ofdocDtsLst || []).slice().sort((a, b) => String(b.ofdocRcptYmd).localeCompare(String(a.ofdocRcptYmd)));
+      const dl = (m.dlt_dlvrDtsLst || []).slice().sort((a, b) => String(b.dlvrbkRegYmd).localeCompare(String(a.dlvrbkRegYmd)));
+      const rch = (s0) => { const mm = /(\d{4}\.\d{2}\.\d{2})\s*(.*)/.exec(String(s0 || '')); return mm ? `${dwDay(mm[1])} ${esc(mm[2])}` : esc(s0 || ''); };
+      return `<h4 class="dw-h4 f">문건처리내역 <small>${of.length}건 · 최근 순</small></h4>` + dwTbl([112, 0, 120], [['접수일', 'num'], ['접수내역', 'wr'], ['결과', 'tr']], of.map((r) => [dwDay(r.ofdocRcptYmd), esc(dwMask(r.rcptDts)), esc(r.rcptRslt || '')]))
+        + `<h4 class="dw-h4">송달내역 <small>${dl.length}건 · 최근 순</small></h4>` + dwTbl([112, 0, 170], [['송달일', 'num'], ['송달내역', 'wr'], ['송달결과', 'tr']], dl.map((r) => [dwDay(r.dlvrbkRegYmd), esc(dwMask(r.dlvrDts)), rch(r.lastDlvrblRchYmd)]));
+    }
+    if (k === 'cu') {
+      const mi = cu.dma_curstExmnMngInf || {}; const when = [...String(mi.exmnDtDts || '').matchAll(/(\d{4})년(\d{2})월(\d{2})일(\d{2})시(\d{2})분/g)].map((q) => `${dwDay(`${q[1]}${q[2]}${q[3]}`)} ${q[4]}:${q[5]}`).join(' · ');
+      let h = `<div class="dw-meta">${when ? `<span>조사 <b>${when}</b></span>` : ''}${mi.exmndcRcptnYmd ? `<span>법원 받음 <b>${dwDay(mi.exmndcRcptnYmd)}</b></span>` : ''}</div>`;
+      (cu.dlt_ordTsRlet || []).forEach((r) => {
+        const txt = dwHide(r.gdsPossCtt, names).replace(/\r/g, '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').trim();
+        h += `<h4 class="dw-h4">물건 ${esc(r.dspslObjctSeq)} <small>${esc(`${r.bldNm || ''} ${String(r.bldDtlDts || '').trim()}`.trim())}${dwArea(r.objctArDts) ? ` · ${dwArea(r.objctArDts)}` : ''}</small></h4>`;
+        h += txt ? `<div class="dw-cut">${txt.split('\n').filter((q) => q.trim()).map((q) => `<p>${esc(q)}</p>`).join('')}</div>` : '';
+      });
+      const ls0 = cu.dlt_ordTsLserLtn || []; const USE = { '01': '주거', '02': '점포' };
+      if (ls0.length) h += `<h4 class="dw-h4">임대차관계 <small>${ls0.length}명</small></h4>` + dwTbl([64, 0, 80, 150], [['물건', 'tc'], ['점유인', ''], ['용도', 'tc'], ['전입 · 사업자등록', 'num']],
+        ls0.map((r) => [esc(r.objctSeq), esc(dwHide(r.intrpsNm, names)), esc(USE[r.auctnLesUsgCd] || ''), dwDay(r.mvinDtlCtt)]));
+      return h;
+    }
+    return '';
+  }
+  const DW_META = { ph: () => `법원 사진 ${DW.ph.length}장`, cs: () => '법원 사건내역 그대로', bp: () => '법원 부동산 표시 그대로', dx: () => '법원 기일내역 그대로', mu: () => '법원 문건 · 송달 그대로 · 이름 가림', cu: () => '집행관 현황조사서 글 그대로 · 이름 가림',
+    ae: () => { const a = DW.doc.ae || {}; return [a.no ? `평가번호 ${a.no}` : '', a.exmnYmd ? `조사 ${dwDay(a.exmnYmd)}` : '', a.wrtYmd ? `작성 ${dwDay(a.wrtYmd)}` : ''].filter(Boolean).join(' · '); },
+    sp: () => 'PDF 원본' };
+  const dwHas = (k) => (k === 'ph' ? DW.ph.length > 0 : k === 'ae' ? Number((DW.doc.ae || {}).pages) > 0 : k === 'sp' ? !!(DW.doc.sp && DW.doc.sp.file)
+    : k === 'cs' || k === 'bp' ? !!dwData(DW.doc.cs) : k === 'dx' ? !!dwData(DW.doc.dx) : k === 'mu' ? !!dwData(DW.doc.mu) : k === 'cu' ? !!dwData(DW.doc.cu) : !!DW_LINK[k]);
+  const dwPages = () => (DW.k === 'ph' ? DW.ph.length : DW.k === 'ae' ? Number((DW.doc.ae || {}).pages) || 0 : DW.k === 'sp' ? (DW.pdf ? DW.pdf.n : 0) : 0);
+  const dwImg = (k, i) => (k === 'ph' ? (DW.ph[i - 1] || '') : k === 'ae' ? `${DW.base}/aee/${i}.webp` : '');
+  function dwFitW() { const box = $('dwPg'); if (!box) return 595; const W = box.clientWidth - 48; const H = box.clientHeight - 48; return Math.max(240, DW.k === 'ph' ? Math.min(W, H * 4 / 3) : Math.min(W, H / 1.414)); }
+  async function dwDraw() {
+    const n = dwPages(); if (!n) return; DW.p = Math.min(Math.max(1, DW.p), n); const w = Math.round(dwFitW() * DW.z);
+    $('dwPno').textContent = String(DW.p); $('dwPn').textContent = String(n); $('dwZm').firstChild.textContent = DW.z === 1 ? '자동 맞춤 ' : `${Math.round(DW.z * 100)}% `;
+    const pim = $('dwPim'); const pcv = $('dwPcv'); const dl = $('dwDl');
+    if (DW.k === 'sp') { pim.hidden = true; pcv.hidden = false; dl.href = `${DW.base}/${DW.seq}/${DW.doc.sp.file}`; const pdf = DW.pdf; const pi = DW.p; DW.rq = (DW.rq || Promise.resolve()).then(() => (DW.pdf === pdf && DW.p === pi && DW.k === 'sp' ? pdf.draw(pi, pcv, w) : null)).catch(() => {}); await DW.rq; }   /* 한 캔버스에 겹쳐 그리지 않게 차례로 — 실패해도 원본 내려받기는 그대로 */
+    else { pcv.hidden = true; pim.hidden = false; pim.style.width = `${w}px`; pim.src = dwImg(DW.k, DW.p); dl.href = pim.src; }
+    document.querySelectorAll('#dwNav .dw-th').forEach((t, i) => t.classList.toggle('on', i + 1 === DW.p));
+    const on = document.querySelector('#dwNav .dw-th.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  }
+  function dwTabsHtml() {
+    return DW_TABS.map(([n, k]) => { const ok = dwHas(k); const busy = !ok && DW.loading && k !== 'bd'; const c = k === 'ph' ? DW.ph.length : k === 'ae' ? Number((DW.doc.ae || {}).pages) || 0 : k === 'sp' && DW.pdf ? DW.pdf.n : 0;
+      return `<button type="button" class="dw-tab${DW.k === k ? ' on' : ''}${ok ? '' : ' off'}" data-dw="tab" data-k="${k}"${ok ? '' : ` aria-disabled="true"${tip(busy ? '불러오는 중' : '준비중')}`}>${n}${c ? ` <i class="ct">${c}</i>` : ''}${DW_LINK[k] ? '<i class="lk">↗</i>' : ''}</button>`; }).join('');
+  }
+  async function dwShow(k) {
+    if (!dwHas(k)) return; DW.k = k; DW.p = 1; DW.z = 1; const ov = $('dwOv'); if (!ov) return; const w = ov.querySelector('.dw');
+    $('dwTabs').innerHTML = dwTabsHtml(); $('dwNbN').textContent = `[${(DW_TABS.find((t) => t[1] === k) || [''])[0]}]`; $('dwMeta').textContent = (DW_META[k] || (() => ''))();
+    w.classList.remove('lkm', 'dm'); $('dwSheet').hidden = true; $('dwPage').hidden = true;
+    if (DW_LINK[k]) { const [a, b, c, u] = DW_LINK[k]; w.classList.add('lkm'); $('dwLkN').textContent = a; $('dwLkT').textContent = b; const lb = $('dwLkB'); lb.textContent = c; lb.href = u; return; }
+    if (!['ph', 'ae', 'sp'].includes(k)) { w.classList.add('dm'); const sh = $('dwSheet'); sh.innerHTML = dwBody(k); sh.hidden = false; $('dwPg').scrollTop = 0; return; }
+    $('dwPage').hidden = false;
+    if (k === 'sp' && !DW.pdf) {
+      $('dwNav').innerHTML = ''; $('dwPno').textContent = '-'; $('dwPn').textContent = '-';
+      try { DW.pdf = await CLOUD.T.openPdfPages(`${DW.base}/${DW.seq}/${DW.doc.sp.file}`); } catch (e) { DW.pdf = null; }
+      if (DW.k !== 'sp') return; if (!DW.pdf) { $('dwMeta').textContent = '명세서를 열지 못했습니다 — 원본 내려받기로 여세요'; $('dwDl').href = `${DW.base}/${DW.seq}/${DW.doc.sp.file}`; return; }
+      $('dwTabs').innerHTML = dwTabsHtml();
+    }
+    const n = dwPages();
+    $('dwNav').innerHTML = Array.from({ length: n }, (_, i) => (k === 'sp' ? `<button type="button" class="dw-th" data-dw="pg" data-p="${i + 1}"><canvas></canvas><i>${i + 1}</i></button>`
+      : `<button type="button" class="dw-th" data-dw="pg" data-p="${i + 1}"><img loading="lazy" decoding="async" src="${esc(dwImg(k, i + 1))}" alt=""><i>${i + 1}</i></button>`)).join('');
+    if (k === 'sp') document.querySelectorAll('#dwNav canvas').forEach((cv, i) => { DW.pdf.draw(i + 1, cv, 96).catch(() => {}); });
+    $('dwPg').scrollTop = 0; dwDraw();
+  }
+  function dwClose() { const ov = $('dwOv'); if (ov) ov.remove(); DW.x = null; DW.pdf = null; document.removeEventListener('keydown', dwKey, true); }
+  function dwKey(e) {
+    if (!$('dwOv')) return;
+    if (e.key === 'Escape') { e.stopPropagation(); dwClose(); return; }
+    if (!dwPages()) return;
+    if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); if (DW.p < dwPages()) { DW.p += 1; dwDraw(); } }
+    if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); if (DW.p > 1) { DW.p -= 1; dwDraw(); } }
+  }
+  async function dwOpen(x, d) {
+    let T = CLOUD.T; try { T = T || (await loadParser()); } catch (e) { T = null; }
+    if (!T || !T.courtDocBase) { toast('서류 창을 열지 못했습니다 — 잠시 뒤 다시 눌러 주세요.', 'info'); return; }
+    dwClose(); const base = T.courtDocBase(x.id); if (!base) { toast('이 물건은 법원 서류가 없습니다.', 'info'); return; }
+    const seq = Math.max(1, Number(x.pn) || 1);
+    Object.assign(DW, { x, base, seq, k: '', p: 1, z: 1, doc: {}, pdf: null, loading: true, ph: lsPhFlat((d && d.pics) || [], x).map((p) => p.url).filter((u) => u && !/^data:/.test(u)) });
+    const addr = lsShow([shortSido(x.sido), x.sigu, lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : '', x.bld, x.unit].filter(Boolean).join(' '));
+    const q = encodeURIComponent(lsShow(ciAddr(x))); const lat = Number(x.lat); const lng = Number(x.lng);
+    const maps = [['카카오맵', `https://map.kakao.com/link/search/${q}`], ...(lat && lng ? [['로드뷰', `https://map.kakao.com/link/roadview/${lat},${lng}`]] : []), ['네이버맵', `https://map.naver.com/p/search/${q}`]];
+    const ov = document.createElement('div'); ov.id = 'dwOv'; ov.className = 'dw-ov';
+    ov.innerHTML = `<div class="dw" role="dialog" aria-modal="true" aria-label="법원 서류">
+      <div class="dw-top"><b class="cn num">${esc(ciCaseNo(x))}<small id="dwSeq"></small></b><span class="ad">${esc(addr)}</span><span class="gap"></span>${maps.map(([n, u]) => `<a class="mp" href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`).join('')}<button type="button" class="dw-x" data-dw="close" aria-label="창 닫기"${tip('창 닫기')}>✕</button></div>
+      <div class="dw-tabs" id="dwTabs" role="tablist"></div>
+      <div class="dw-bar"><button type="button" class="ib on pgt" data-dw="side" aria-label="쪽 목록 접기"${tip('쪽 목록 접기')}>${DW_SVG('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>')}</button><span class="sp pgt"></span>
+        <button type="button" class="ib pgt" data-dw="prev" aria-label="앞 쪽"${tip('앞 쪽')}>${DW_SVG('<path d="M12 19V5M5 12l7-7 7 7"/>')}</button><button type="button" class="ib pgt" data-dw="next" aria-label="다음 쪽"${tip('다음 쪽')}>${DW_SVG('<path d="M12 5v14M5 12l7 7 7-7"/>')}</button>
+        <span class="pg pgt num"><b id="dwPno">-</b> / <span id="dwPn">-</span></span><span class="mt" id="dwMeta"></span><span class="gap"></span>
+        <button type="button" class="ib pgt" data-dw="out" aria-label="축소"${tip('축소')}>${DW_SVG('<path d="M5 12h14"/>')}</button><button type="button" class="ib pgt" data-dw="in" aria-label="확대"${tip('확대')}>${DW_SVG('<path d="M12 5v14M5 12h14"/>')}</button>
+        <button type="button" class="zm pgt" id="dwZm" data-dw="fit">자동 맞춤 <i>▾</i></button><span class="gap pgt"></span>
+        <a class="ib pgt" id="dwDl" href="#" target="_blank" rel="noopener" aria-label="원본 내려받기"${tip('원본 내려받기')}>${DW_SVG('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>')}</a></div>
+      <div class="dw-body"><nav class="dw-side" id="dwNav"></nav><div class="dw-pg" id="dwPg"><div class="dw-page" id="dwPage" hidden><img id="dwPim" alt="서류 쪽"><canvas id="dwPcv" hidden></canvas></div><div class="dw-sheet" id="dwSheet" hidden></div><p class="dw-wait" id="dwWait">서류를 불러오는 중</p></div></div>
+      <div class="dw-lk"><b id="dwLkN"></b><span id="dwLkT"></span><a class="lnk" id="dwLkB" href="#" target="_blank" rel="noopener"></a></div>
+      <div class="dw-nb"><p><b id="dwNbN">[서류]</b> ${DW_NOTE}</p><a class="lnk" href="https://www.courtauction.go.kr/" target="_blank" rel="noopener">법원경매정보 ↗</a></div></div>`;
+    document.body.appendChild(ov); document.addEventListener('keydown', dwKey, true);
+    ov.addEventListener('click', (e) => {
+      if (e.target === ov) { dwClose(); return; }
+      const b = e.target.closest('[data-dw]'); if (!b) return; const a = b.dataset.dw;
+      if (a === 'close') dwClose();
+      else if (a === 'tab') dwShow(b.dataset.k);
+      else if (a === 'pg') { DW.p = Number(b.dataset.p) || 1; dwDraw(); $('dwPg').scrollTop = 0; }
+      else if (a === 'prev') { if (DW.p > 1) { DW.p -= 1; dwDraw(); } }
+      else if (a === 'next') { if (DW.p < dwPages()) { DW.p += 1; dwDraw(); } }
+      else if (a === 'in') { DW.z = Math.min(2.4, +(DW.z + 0.2).toFixed(1)); dwDraw(); }
+      else if (a === 'out') { DW.z = Math.max(0.6, +(DW.z - 0.2).toFixed(1)); dwDraw(); }
+      else if (a === 'fit') { DW.z = 1; dwDraw(); }
+      else if (a === 'side') { ov.querySelector('.dw').classList.toggle('noside'); b.classList.toggle('on'); dwDraw(); }
+    });
+    $('dwTabs').innerHTML = dwTabsHtml();
+    const J = (p) => T.courtDocJson(`${base}/${p}`);
+    const [cs, cu, mu, dx, ae, sp] = await Promise.all([J('case.json'), J('curst.json'), J('mungun.json'), J('dxdy.json'), J('aee.json'), J(`${seq}/spec.json`)]);
+    if (DW.x !== x) return;
+    DW.doc = { cs, cu, mu, dx, ae: ae && Number(ae.pages) > 0 ? ae : null, sp: sp && sp.file ? sp : null }; DW.loading = false;
+    const G = (dwData(cs) || {}).dlt_dspslGdsDspslObjctLst || []; $('dwSeq').textContent = G.length > 1 ? `물건 ${seq} / ${G.length}` : '';
+    const w = $('dwWait'); if (w) w.remove();
+    const first = ['ae', 'sp', 'cs', 'cu', 'dx', 'mu', 'bp', 'ph'].find(dwHas);
+    if (first) dwShow(first); else { $('dwTabs').innerHTML = dwTabsHtml(); $('dwMeta').textContent = '이 물건은 아직 받은 서류가 없습니다'; }
+  }
   function detSecTabMark(sd) {
     const tb = sd && sd.querySelector('.ls-sectabs'); if (!tb) return; const secs = [...sd.querySelectorAll('.ls-mb > [data-sec]')]; if (!secs.length) return;
     const y = tb.getBoundingClientRect().bottom + 12; let k = Number(secs[0].dataset.sec); secs.forEach((sec) => { if (sec.getBoundingClientRect().top <= y) k = Number(sec.dataset.sec); });
@@ -9752,7 +9952,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
           <div class="tabs">${parts.tabs}</div></div>
         <div class="ls-th">${parts.th}</div>`;
     const has = !!existingOf(ciCaseNo(x)) || (R.ciAdded && R.ciAdded.has(x.id));
-    const head = `<div class="ls-dbar"><button type="button" class="ls-back" data-act="ls-back">‹ 목록</button><span class="sp"></span><button type="button" class="ls-back ls-goto" data-act="ls-goto"${tip('지도에서 이 물건 위치로')}>${LS_SVG.pinRed}물건위치</button>${has ? `<span class="ls-has">${LS_SVG.heartFill}관심물건</span>` : R.ciBusy && R.ciBusy.has(x.id) ? '<button type="button" class="ci-add busy" disabled>추가중</button>' : `<button type="button" class="ci-add" data-act="ci-add" data-v="${esc(x.id)}">${LS_SVG.heartFill}관심물건</button>`}</div>
+    const head = `<div class="ls-dbar"><button type="button" class="ls-back" data-act="ls-back">‹ 목록</button><span class="sp"></span><button type="button" class="ls-back ls-doc" data-act="doc-open"${tip('법원 서류 보기')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>서류</button><button type="button" class="ls-back ls-goto" data-act="ls-goto"${tip('지도에서 이 물건 위치로')}>${LS_SVG.pinRed}물건위치</button>${has ? `<span class="ls-has">${LS_SVG.heartFill}관심물건</span>` : R.ciBusy && R.ciBusy.has(x.id) ? '<button type="button" class="ci-add busy" disabled>추가중</button>' : `<button type="button" class="ci-add" data-act="ci-add" data-v="${esc(x.id)}">${LS_SVG.heartFill}관심물건</button>`}</div>
       <div class="ls-dchips"><span class="lsc-ac">경매</span><span class="lsc-kc">${esc(lsKindShort(x))}</span>${x.st === '유찰' && !x.off && x.fails ? '' : `<span class="ls-st st-${esc(x.st)}">${esc(x.off || x.st)}</span>`}${x.fails ? `<span class="ls-fail">유찰 ${x.fails}회</span>` : '<span class="ls-fail new">신건</span>'}${(() => {   /* 방 · 화장실 한 칩, 유찰 오른쪽(2026-12-16 사용자) — 주거만. 감정평가서 글에 있는 수만, 없는 쪽은 '모름'(추정 안 함). 상세 자료가 온 뒤에만 */
         if (!LS.det || LS.det.st !== 'ok' || !['villa', 'apt', 'opi', 'dosi', 'house', 'multi'].includes(lsKindKey(x))) return '';
         const rb = lsRooms(d) || { r: 0, b: 0, src: '' };
@@ -13371,7 +13571,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const PD_SCHED = [
     { grp: 'auto', k: 'court', at: [{ h: 1 }], file: 'court-items.yml', log: 'courtItems-', nm: '법원경매', time: '새벽 1시', job: '법원 물건 · 매각결과', scope: '전국 60개 법원 · 진행 · 예정 · 결과(2년) · 매각 결과 물건도 좌표 · 건축물대장', use: '매물 지도 · 목록|매각사례|낙찰가예측', store: 'DB(Supabase)', storeSub: 'cache_docs › courtItems · courtResults', dk: 'src', dup: '기일 물건 — 마이는 조회수 · 응찰자 수만', keep: '법원  물건 · 금액 · 매각결과\n마이  법원에 없는 조회수 · 응찰자 수' },
     { grp: 'auto', k: 'courtThumb', at: [{ h: 7 }, { h: 13 }, { h: 19 }], file: 'court-thumbs.yml', log: 'courtThumbs-', nm: '법원사진', time: '법원경매 끝나면 바로', tsub: '7 · 13 · 19시에도', job: '법원 사진 · 상세', scope: '전국 진행 · 예정 · 새 물건만(받은 표시로 1~2분에 거름) · 최근 7일 매각 결과 물건도(사진 없는 것만) · 4줄 · 50분 받고 5분 쉼 · 막히면 그 자리에서 멈춤', use: '매물 카드 사진|매물 상세', store: '스토리지(Supabase)', storeSub: 'court-thumb · 받은 표시 cache_docs › courtThumbDone' },   /* 12-17 사용자 '매일 새 물건만, 목록 바로 뒤에' */
-    { grp: 'auto', k: 'courtDocs', at: [{ h: 13 }], file: 'court-docs.yml', log: 'courtDocs-', nm: '법원서류', time: '법원경매 끝나면 바로', tsub: '13시에도', job: '법원 서류', scope: '사건내역 · 부동산표시 · 매각물건명세서 · 현황조사서 · 문건송달 · 사건 기일내역 · 감정평가서 · 매일 두 번 · 기일 14일 안 사건은 매일 새로(명세서는 기일 7일 전부터) · 전국 · 진행 → 예정 → 최근 7일 매각 순 · 같은 묶음은 가까운 기일 먼저 · 네 줄로 받음(12-17) · 막히면 그 자리에서 멈춤', use: '물건 상세 서류(화면은 아직)', store: '스토리지(Supabase)', storeSub: 'court-thumb › doc/ · 받은 표시 cache_docs › courtDocsDone' },   /* 12-17 사용자 '현황조사서, 감정평가서도, 문건 송달 내역도' · '매각물건 명세서, 부동산 표시, 사건 내역 … 매일매일' — 처음 전부 → 매일 새것 · 바뀐 것만 */
+    { grp: 'auto', k: 'courtDocs', at: [{ h: 13 }], file: 'court-docs.yml', log: 'courtDocs-', nm: '법원서류', time: '법원경매 끝나면 바로', tsub: '13시에도', job: '법원 서류', scope: '사건내역 · 부동산표시 · 매각물건명세서 · 현황조사서 · 문건송달 · 사건 기일내역 · 감정평가서 · 매일 두 번 · 기일 14일 안 사건은 매일 새로(명세서는 기일 7일 전부터) · 전국 · 진행 → 예정 → 최근 7일 매각 순 · 같은 묶음은 가까운 기일 먼저 · 네 줄로 받음(12-17) · 막히면 그 자리에서 멈춤', use: '물건 상세 서류 단추 → 서류 창(지도보기 · 관심물건, 12-18)', store: '스토리지(Supabase)', storeSub: 'court-thumb › doc/ · 받은 표시 cache_docs › courtDocsDone' },   /* 12-17 사용자 '현황조사서, 감정평가서도, 문건 송달 내역도' · '매각물건 명세서, 부동산 표시, 사건 내역 … 매일매일' — 처음 전부 → 매일 새것 · 바뀐 것만 */
     { grp: 'auto', k: 'trade', at: [{ h: 1, m: 17, md: 1 }], file: 'trade-nightly.yml', log: 'trade-', nm: '실거래', time: '매달 1일 새벽 1시 17분', job: '실거래', spec: 'tradeSpec', scope: '국토부 · 전국 256개 시군구 · 최근 3년', use: '순위·통계|매도가분석|손품조사|저가매수', store: 'DB(Supabase)', storeSub: 'cache_docs › cacheTradeMonth', dk: 'src', dup: '건축년도 — 건축물대장에도 있음', keep: '화면  건축물대장 먼저 · 없으면 실거래' },
     { grp: 'auto', k: 'bld', at: [{ h: 3 }], file: 'bld-dong.yml', log: 'bldDong-', nm: '건축물대장', time: '매달 1일 새벽 3시', tsub: '덜 받았으면 매일 이어서', job: '건축물대장', scope: '서울 · 인천 · 경기 · 세대수 · 엘베 · 연식', use: '낙찰가예측|저가매수|순위·통계|손품조사', store: 'DB(Supabase)', storeSub: 'cache_docs › bldDong', dk: 'db', dup: '세대수 · 주차 · 엘베 — 아파트 단지 정보에도 있음', keep: '건축물대장  빌라까지 동마다\n단지 정보  아파트 단지 기준' },
     { grp: 'auto', k: 'prekapt', at: [{ h: 4, m: 20 }], file: 'preload-kapt.yml', log: 'pre-kapt-', nm: 'K-apt', time: '새벽 4시 20분', tsub: '30일 지난 곳만', job: '아파트 단지 정보', scope: '국토부 · 전국 256개 시군구 · 세대수 · 주차', use: '입지비교|손품조사', store: 'DB(Supabase)', storeSub: 'cache_docs › kaptSgg', dk: 'db', dup: '세대수 · 주차 · 승강기 — 건축물대장에도 있음', keep: '단지 정보  아파트 단지 기준\n건축물대장  빌라까지 동마다' },
@@ -16726,6 +16926,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'ls-up': if (LS.mv && LS.mv.native) LS.mv.native.map.setLevel(5); break;   /* 동 목록으로 — 읍면동 박스 단계(250m) */
       case 'ls-au': if (CLOUD.T && CLOUD.T.getAreaUnit && CLOUD.T.toggleAreaUnit && (CLOUD.T.getAreaUnit() === 'py') !== (v === 'py')) CLOUD.T.toggleAreaUnit(); break;   /* 면적 평 · ㎡ — 고정카드와 같은 단위(services/areaUnit) */
       case 'ls-pick': lsPick(v); break;
+      case 'doc-open': { e.stopPropagation(); if (LS.det && LS.det.x) dwOpen(LS.det.x, LS.det.d); break; }   /* 서류 창 — 지도보기 · 관심물건 상세 같은 단추 */
       case 'ls-goto': { e.stopPropagation(); const x = LS.det && LS.det.x; if (!x) break;   /* 물건위치 — 관심 화면이면 관심 지도, 아니면 매물 지도를 이 물건으로 */
         const mv = LS.own === 'l1' ? L1.mv : LS.mv; const sp = LS.own === 'l1' && L1.detIt ? l1Spot(L1.detIt) : null; const lat = Number((sp && sp.lat) || x.lat), lng = Number((sp && sp.lng) || x.lng);
         if (!mv || !mv.native || !(lat && lng)) { toast('이 물건의 위치 정보가 없습니다.', 'info'); break; }
