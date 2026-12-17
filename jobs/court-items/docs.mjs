@@ -204,7 +204,7 @@ const getSpec = async (c, m, st) => {
       let pp = null;
       try {
         [pp] = await Promise.all([CTX.waitForEvent('page', { timeout: 20000 }), pg.locator(`#${bid}`).click({ timeout: 10000 })]);
-        const save = pp.locator('text=파일저장').first;
+        const save = pp.locator('text=파일저장').first();
         await save.waitFor({ timeout: 40000 }).catch(async () => { const t = await pp.content().catch(() => ''); if (/captcha|recaptcha|자동입력/i.test(t)) throw new Block('명세서 보기 캡차'); throw new Error('명세서 파일저장 단추 안 뜸'); });
         await pp.waitForTimeout(4000);
         const [dl] = await Promise.all([pp.waitForEvent('download', { timeout: 60000 }), save.click()]);
