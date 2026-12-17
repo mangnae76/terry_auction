@@ -220,7 +220,9 @@ const main = async () => {
   for (const date of [...byDate.keys()].sort()) {
     const ent = []; const addr = []; const rel = []; const other = [];
     for (const f of byDate.get(date)) for (const t of unpack(f)) {
-      const rows = fieldsOf(t.text); stat.rows += rows.length; const n = rows.length ? rows[0].length : 0;
+      const all = fieldsOf(t.text); const lone = all.filter((p) => p.length === 1);   // 변동 없는 날 파일은 한 칸짜리 줄 하나(12-06 관련지번에서 봄)
+      if (lone.length) log(`  ${date} ${t.name} 한 칸 줄 ${lone.length}개 건너뜀(${JSON.stringify(lone[0][0].slice(0, 30))})`);
+      const rows = all.filter((p) => p.length > 1); stat.rows += rows.length; const n = rows.length ? rows[0].length : 0;
       const enc = /�/.test(t.text) ? ' · 깨진 글자 있음' : '';
       log(`  ${date} ${t.name} ${rows.length.toLocaleString()}줄 · ${n}칸${enc}`);
       const bad = rows.filter((p) => p.length !== n).length; if (bad) throw new Stop(`${t.name} 칸 수가 줄마다 다름(${bad}줄) — 형식 확인 필요, 적용 안 함`);
