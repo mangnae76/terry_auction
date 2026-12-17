@@ -4995,10 +4995,7 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .lsf-rg input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 18px; height: 18px; margin-top: 4px; border-radius: 50%; background: #fff; border: 2px solid #2b6df3; box-shadow: 0 1px 3px rgba(16,24,40,.2); cursor: grab; }
 .lsf-rg input[type=range]::-moz-range-thumb { pointer-events: auto; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #2b6df3; cursor: grab; }
 .lsf-rg input[type=range]::-moz-range-track { background: none; }
-.lsf-kt { display: flex; gap: 22px; margin: 0 0 12px; border-bottom: 1px solid var(--line); }   /* 경매 · 공매 탭 — 글자 탭, 고른 것은 아래 막대(::after, 둥근모서리 U자 방지) */
-.lsf-kt button { position: relative; height: 38px; padding: 0; border: 0; border-radius: 0; background: none; font-size: 15px; font-weight: 700; color: var(--text); cursor: default; }
-.lsf-kt button[disabled] { color: #b4b8c0; font-weight: 600; } .lsf-kt button .lsf-soon { margin-left: 4px; vertical-align: 1px; }
-.lsf-kt button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: #2b6df3; }
+.lsf-gap { height: 18px; }   /* 경매 · 공매 탭 — 글자 탭, 고른 것은 아래 막대(::after, 둥근모서리 U자 방지) */
 .lsf-body { padding: 14px 18px 8px; overflow: auto; min-height: 0; }
 .lsf-pop .lead2 { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
 .lsf-sec + .lsf-sec { margin-top: 18px; }
@@ -9154,7 +9151,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const LSF_ADJ = new Set(['과천시', '광명시', '하남시', '의왕시', '구리시', '성남시 수정구', '성남시 중원구', '성남시 분당구', '수원시 장안구', '수원시 팔달구', '수원시 영통구', '안양시 동안구', '용인시 수지구', '용인시 기흥구', '화성시 동탄구']);
   const lsAdj = (x) => /^서울/.test(String(x.sido || '')) || LSF_ADJ.has(String(x.sigu || ''));
   const lsFloor = (x) => { const u = String(x.unit || ''); if (/지하|지\s*\d+\s*층|^비\d|B\d/.test(u)) return 'b'; const m = /(\d+)\s*층/.exec(u); return m ? (Number(m[1]) <= 1 ? '1' : '2') : 'u'; };
-  const LSF0 = () => ({ kind: [], price: '', pmin: '', pmax: '', disc: '', area: '', amin: '', amax: '', age: '', ymin: '', ymax: '', dday: '', day: '', from: '', to: '', fails: [], fresh: '', early: false, st: ['진행', '예정'], adj: false, spMode: 'any', sp: [], floor: [], top: '' });
+  const LSF0 = () => ({ kind: [], price: '', pmin: '', pmax: '', disc: '', area: '', amin: '', amax: '', age: '', ymin: '', ymax: '', dday: '', day: '', from: '', to: '', fails: [], fresh: '', early: false, st: ['진행', '예정'], adj: false, spMode: 'any', sp: [], floor: [], top: '', src: '' });
   LS.f = (() => { try { const v = JSON.parse(localStorage.getItem('ta-lsf') || 'null'); return v ? { ...LSF0(), ...v } : LSF0(); } catch (e) { return LSF0(); } })();
   LS.fo = '';
   const lsDaysMemo = { t: '', m: new Map() };   /* 같은 날짜는 한 번만 셈한다 — 필터 판 건수 세기가 날짜마다 Date 를 만들어 느렸다(2026-12-16) */
@@ -9177,6 +9174,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   /* 한 조건(sec)이 x 를 통과시키는지 */
   const lsDosi = (x) => x.dosi === 1;   /* 도시형생활주택 — 건축물대장 용도(수집 때 dosi)로만(2026-12-16 사용자 '비고로 하지 말고 대장 값을 써'). 법원 용도 코드엔 도시형이 없다. 대장 확인 전 물건은 법원 종류대로 */
   const LSF_TEST = {
+    src: (x, f) => !f.src || f.src === 'auc',   /* 경매 · 공매(2026-12-17 사용자 '전체 경매 공매 필터') — 법원 물건은 모두 경매, 공매 자료는 아직 없음 */
     kind: (x, f) => !f.kind.length || f.kind.includes(lsKindKey(x)) || f.kind.includes(`g:${LSF_GROUP[lsKindKey(x)]}`) || (!!x.usg && f.kind.includes(`u:${x.usg}`)),   /* u:코드 — 더보기의 법원 세부 종류 */
     price: (x, f) => { const m = Number(x.min) || 0; if (f.price) { const [a, b] = LSF_PRICE[f.price]; if (!(m > a && m <= b) && !(a === 0 && m <= b)) return false; } const lo = lsNum(f.pmin) * 1e4; const hi = lsNum(f.pmax) * 1e4; return (!lo || m >= lo) && (!hi || m <= hi); },
     disc: (x, f) => !f.disc || (x.appr > 0 && Math.round((1 - (Number(x.min) || 0) / x.appr) * 100) >= Number(f.disc)),
@@ -9255,7 +9253,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   /* 띠 칩마다 고른 개수 */
   const LSF_NAMES = ['물건종류', '가격면적', '입찰일', '유찰상태', '특수물건', '토지조건', '집조건', '업종', '층'];
   const lsfN = (n) => { const f = LS.f; const stOn = f.st.join() !== '진행,예정' ? 1 : 0;
-    return n === '물건종류' ? f.kind.length : n === '가격면적' ? (f.price || f.pmin || f.pmax ? 1 : 0) + (f.disc ? 1 : 0) + (f.area || f.amin || f.amax ? 1 : 0) + (f.age || f.ymin || f.ymax ? 1 : 0) : n === '입찰일' ? (f.dday ? 1 : 0) + (f.day || f.from || f.to ? 1 : 0)
+    return n === '물건종류' ? f.kind.length + (f.src ? 1 : 0) : n === '가격면적' ? (f.price || f.pmin || f.pmax ? 1 : 0) + (f.disc ? 1 : 0) + (f.area || f.amin || f.amax ? 1 : 0) + (f.age || f.ymin || f.ymax ? 1 : 0) : n === '입찰일' ? (f.dday ? 1 : 0) + (f.day || f.from || f.to ? 1 : 0)
       : n === '유찰상태' ? f.fails.length + (f.fresh ? 1 : 0) + (f.early ? 1 : 0) + stOn : n === '특수물건' ? f.sp.length + (f.adj ? 1 : 0) : n === '집조건' ? (f.adj ? 1 : 0) : n === '층' ? f.floor.length + (f.top ? 1 : 0) : 0; };
   /* 창 그리기 — 건수는 그 칸을 뺀 나머지 조건 안에서 센다 */
   /* 필터 판 건수 — 판은 바로 그리고 건수는 뒤에서 한 번에 센다(2026-12-16 사용자 '필터 박스 누를 때부터 무거워').
@@ -9308,8 +9306,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       const grp = (g, label, list) => { const sel = f.kind.includes(`g:${g}`) || list.some(([k]) => f.kind.includes(k));
         return `<div class="lsf-sec"><h4><button type="button" class="lsf-ck${sel ? ' on' : ''}" data-act="lsf" data-k="kindck" data-v="${g}" aria-label="${label} 고르기"></button>${label} ${NB(cnt('kind', (x) => LSF_GROUP[lsKindKey(x)] === g, `g:${g}`), '건')}</h4>`
           + tiles(6, T('kind', `g:${g}`, '전체', f.kind.includes(`g:${g}`), cnt('kind', (x) => LSF_GROUP[lsKindKey(x)] === g, `g:${g}`)) + list.map(([k, t]) => T('kind', k, t, f.kind.includes(k), cnt('kind', (x) => lsKindKey(x) === k, k))).join('')) + '</div>'; };
-      /* 경매 · 공매 탭을 주거용 위에(2026-12-16 사용자) — 공매는 자료가 아직 없어 준비중. 오른쪽 칸(사기빌리기 · 온비드밖매물 · 누가왜파나요)은 뺌 */
-      body = `<div><div class="lsf-kt" role="tablist" aria-label="경매 · 공매"><button type="button" role="tab" class="on" aria-selected="true">경매</button><button type="button" role="tab" aria-selected="false" disabled>공매 <span class="lsf-soon">준비중</span></button></div><p class="lead2">물건종류는 여러 개 같이 볼 수 있음</p>${LSF_KINDS.map(([g, label, list]) => grp(g, label, list)).join('')}
+      /* 경매 · 공매 — 탭 대신 고르는 칸 하나(전체 · 경매 · 공매)를 주거용 위에(2026-12-17 사용자 '탭이 아니라 필터'). 공매는 자료가 없어 준비중. 오른쪽 칸은 뺌(12-16) */
+      body = `<div>${sec('경매 · 공매', '', '', tiles(6, T('src', '', '전체', !f.src, cnt('src', () => true, '')) + T('src', 'auc', '경매', f.src === 'auc', cnt('src', () => true, 'auc')) + `<span class="lsf-t off">공매 ${soon}</span>`))}<div class="lsf-gap"></div><p class="lead2">물건종류는 여러 개 같이 볼 수 있음</p>${LSF_KINDS.map(([g, label, list]) => grp(g, label, list)).join('')}
         <p class="d">상가 = 건물 안 한 칸 · 근린생활시설 = 건물 통째 · 지식산업센터 = 공장 호실 — 법원 세부 용도로 나눔</p>
         <button type="button" class="lsf-more" data-act="lsf-kmore" aria-expanded="${!!LS.kmore}">법원 세부 종류 ${LS.kmore ? '접기 ▴' : '더보기 ▾'}</button>
         ${LS.kmore ? (() => { const m = C.n['kind|usg'];   /* 법원 세부 종류 건수 — 다른 칸과 같이 뒤에서 한 번에 센다(2026-12-16). 예전엔 더보기를 누를 때마다 3만여 건을 다시 걸렀다 */
