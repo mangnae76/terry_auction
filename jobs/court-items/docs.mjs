@@ -145,6 +145,8 @@ const getAee = async (c, m, st) => {
   }).finally(() => { AEEQ.delete(job); touch(c.k); });
   AEEQ.add(job);
 };
+/* 2026-12-18 08시 사용자 '감정평가에서 당분간 받지 마' — 07:55 감정원 엉뚱한 응답(HTML)으로 실행이 멈춘 뒤. 다시 받으라 할 때까지 false 로 두지 않는다 */
+const AEE_PAUSE = true;
 const AEEQ = new Set(); let AEE_BLOCK = null; let AEE_OFF = ''; let AEE_OFF_AT = 0;
 const tAdd = (st, k, ms) => { const v = st.t[k] || (st.t[k] = [0, 0]); v[0] += ms; v[1] += 1; };
 const aeeFetch = async (c, m, st, j, inf, no) => {
@@ -335,7 +337,7 @@ const main = async () => {
     if (!m.mu || age(m.mu) >= muEvery) n.mu = 1;
     if (!m.dy || age(m.dy) >= muEvery || (m.dy[1] === 0 && age(m.dy) > 3 * DAY)) n.dx = 1;   // 사건 기일내역 — 문건송달과 같은 때(없음이면 3일 뒤 다시)
     if (!m.cs || age(m.cs) >= muEvery || (m.cs[1] === 0 && age(m.cs) > 3 * DAY)) n.cs = 1;   // 사건내역 · 부동산표시 — 문건송달과 같은 때(12-17)
-    if (!soldOnly && (!m.ae || (m.ae[1] === '' && age(m.ae) > 3 * DAY) || age(m.ae) > 30 * DAY)) n.ae = 1;
+    if (!AEE_PAUSE && !soldOnly && (!m.ae || (m.ae[1] === '' && age(m.ae) > 3 * DAY) || age(m.ae) > 30 * DAY)) n.ae = 1;
     /* 명세서 — 법원 공개는 매각기일 7일 전부터(기간입찰은 입찰 시작 7일 전) · 그 안에선 매일 바뀜 확인(정정) */
     if (!soldOnly && dn <= 7 && dn >= 0 && (m.spIn !== c.next || (dn <= 2 && age([m.spAt]) > 20 * 3600e3))) n.sp = 1;   // 창에 들어오면 한 번 + 기일 2일 전부터 하루 한 번(정정 확인) — 매일 전부 다시 묻지 않게
     return n; };
@@ -385,7 +387,7 @@ const main = async () => {
   const left = Math.max(0, list.length - i) + (allTodo - list.length > 0 && !LIMIT ? allTodo - list.length : 0);
   const avg = st.ms.length ? Math.round(st.ms.reduce((a, b) => a + b, 0) / st.ms.length / 1000) : 0;
   const kb = (b, nn) => (nn ? Math.round(b / nn / 1024) : 0);
-  const text = `법원 서류 — 사건 ${st.cases}건(건당 ${avg}초) · 명세서 ${st.sp.got}(평균 ${kb(st.sp.bytes, st.sp.got)}KB · 같음 ${st.sp.same} · 없음 ${st.sp.none} · 실패 ${st.sp.err}) · 사건내역 · 부동산표시 ${st.cs.got}(${kb(st.cs.bytes, st.cs.got)}KB · 없음 ${st.cs.none}) · 현황조사서 ${st.cu.got}(${kb(st.cu.bytes, st.cu.got)}KB · 없음 ${st.cu.none}) · 문건송달 ${st.mu.got}(${kb(st.mu.bytes, st.mu.got)}KB · 없음 ${st.mu.none}) · 기일내역 ${st.dx.got}(${kb(st.dx.bytes, st.dx.got)}KB · 없음 ${st.dx.none}) · 감정평가서 ${st.ae.got}(${st.ae.pages}쪽 · 평균 ${kb(st.ae.bytes, st.ae.got)}KB · 원본 ${kb(st.ae.pdf, st.ae.got)}KB · 같음 ${st.ae.same} · 없음 ${st.ae.none} · 실패 ${st.ae.err}) · 오류 ${st.err}${AEE_OFF ? ` · 감정평가서 멈춤(${AEE_OFF.slice(0, 60)})` : ''}${left ? ` · 남음 ${left.toLocaleString('ko-KR')}` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''}${swept ? ` · ${swept}` : ''} · ${Math.round((Date.now() - t0) / 60000)}분 · 단계 평균 초 ${tLine()}`;
+  const text = `법원 서류 — 사건 ${st.cases}건(건당 ${avg}초) · 명세서 ${st.sp.got}(평균 ${kb(st.sp.bytes, st.sp.got)}KB · 같음 ${st.sp.same} · 없음 ${st.sp.none} · 실패 ${st.sp.err}) · 사건내역 · 부동산표시 ${st.cs.got}(${kb(st.cs.bytes, st.cs.got)}KB · 없음 ${st.cs.none}) · 현황조사서 ${st.cu.got}(${kb(st.cu.bytes, st.cu.got)}KB · 없음 ${st.cu.none}) · 문건송달 ${st.mu.got}(${kb(st.mu.bytes, st.mu.got)}KB · 없음 ${st.mu.none}) · 기일내역 ${st.dx.got}(${kb(st.dx.bytes, st.dx.got)}KB · 없음 ${st.dx.none}) · 감정평가서 ${st.ae.got}(${st.ae.pages}쪽 · 평균 ${kb(st.ae.bytes, st.ae.got)}KB · 원본 ${kb(st.ae.pdf, st.ae.got)}KB · 같음 ${st.ae.same} · 없음 ${st.ae.none} · 실패 ${st.ae.err}) · 오류 ${st.err}${AEE_PAUSE ? ' · 감정평가서 쉼(사용자 12-18)' : ''}${AEE_OFF ? ` · 감정평가서 멈춤(${AEE_OFF.slice(0, 60)})` : ''}${left ? ` · 남음 ${left.toLocaleString('ko-KR')}` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''}${swept ? ` · ${swept}` : ''} · ${Math.round((Date.now() - t0) / 60000)}분 · 단계 평균 초 ${tLine()}`;
   await log(text, { ok: !st.blocked, stat: { ...st, ms: undefined, avgSec: avg, left } });
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `left=${LIMIT ? 0 : left}\nblocked=${st.blocked ? 1 : 0}\n`);
 };
