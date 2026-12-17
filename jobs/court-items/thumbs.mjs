@@ -4,7 +4,7 @@ import crypto from 'crypto';
 //  · 중계 서버(워커)를 거치지 않고 이 작업이 대법원 상세를 직접 한 번 받아(워커는 무료 요금제 처리 시간 한도에 걸려 Cloudflare 오류로 멈췄다)
 //    사진은 사건 폴더 ph/{내용 열쇠}(같은 사진은 한 장만)에 WebP(화질 75)로, 물건 폴더엔 ph.json(열쇠 목록) · brief.json(대지 · 특수 글 · 목록 사진 번호) · detail.json(상세 보관본)을.
 //    열쇠는 대법원 원본 JPG 의 SHA-1 앞 10바이트 — 워커가 같은 사진을 다시 받아도 같은 이름이라 두 번 올리지 않는다.
-//  · 2026-12-17 15:5x 사용자 '빨리 지금 다시 받아' — 13시 실행이 대법원 막힘(ipcheck false)으로 0건이라 이 줄을 고쳐 바로 한 번 다시 돌린다(코드 고치면 한 번 도는 길).
+//  · 2026-12-17 사용자 '빨리 지금 다시 받아' — 고르기는 받은 표시로만(스토리지 하나씩 보기 58분 뺌), 스토리지 확인은 받기 줄에서.
 //  · 이미 다 들어 있는 물건은 건너뛴다(대법원에 다시 묻지 않음). 수도권 먼저 · 진행 먼저 · 기일 가까운 것부터.
 //  · 두 줄로 겹쳐 받는다(대법원에 약 4초에 한 번) · 천천히(줄마다 물건 사이 1초 쉼) · 대법원이 막으면(403 · 429 · ipcheck · 엉뚱한 화면) 그 자리에서 멈추고 기록에 남긴다 — 우회하지 않는다.
 //  · 매일 법원 물건 받기(새벽 1시)가 끝나면 바로 이어서 새 물건만(2026-12-17) · 이미 받은 물건은 DB 의 받은 표시(courtThumbDone)로 1~2분에 걸러 낸다.
@@ -226,10 +226,11 @@ const main = async () => {
   /* 이미 들어간 물건은 먼저 한꺼번에 걸러 낸다(스토리지만, 16개씩) — 이어 받기 실행이 앞에서 건너뛰느라 시간을 쓰지 않게(2026-12-16 '다 받을 때까지 계속') */
   const byCourt = new Map(); for (const x of rows) { if (!byCourt.has(x.cid)) byCourt.set(x.cid, []); byCourt.get(x.cid).push(keyOf(x)); }
   const memoN = DRY ? 0 : await memoLoad();
-  if (!DRY) await log(`사진 미리 넣기(전국) 시작 — 이미 받은 물건을 먼저 고르는 중(받은 표시 ${memoN.toLocaleString('ko-KR')}건 · 표시 없는 것만 스토리지 확인, 대법원엔 아직 안 물음) · 대상 ${list.length.toLocaleString('ko-KR')}건`);   // 시작 · 고르기 끝 · 100건마다 기록(2026-12-17 사용자 '왜 기록이 전혀 없어')
+  if (!DRY) await log(`사진 미리 넣기(전국) 시작 — 이미 받은 물건을 먼저 고르는 중(받은 표시 ${memoN.toLocaleString('ko-KR')}건 · 표시 없는 것은 받으면서 스토리지 확인) · 대상 ${list.length.toLocaleString('ko-KR')}건`);   // 시작 · 고르기 끝 · 100건마다 기록(2026-12-17 사용자 '왜 기록이 전혀 없어')
   if (!DRY) { const done = new Array(list.length).fill(false); let j = 0;
-    await Promise.all(Array.from({ length: 6 }, async () => { while (j < list.length) { const n = j; j += 1; const x = list[n]; const k = keyOf(x); const dt = String(x.date || ''); const m = memoHave(k, dt); if (m !== null) { done[n] = m; continue; }
-        const h = await haveIt(x.id.slice(0, 7), x.id.slice(7, 21), Math.max(1, Number(x.pn) || 1), dt).catch(() => false); done[n] = !!h; if (h) memoSet(k, h.hollowAt ? [h.hollowAt, 0, 1, dt] : [Date.now(), 0, 0, dt]); } }));   // 스토리지에 다 있던 것 — 표시를 채운다(처음 한 번)
+    /* 12-17 사용자 '빨리 지금 다시 받아' — 표시 없는 물건을 여기서 스토리지로 하나씩 보던 것(1만 7천 건 · 58분)을 뺀다.
+       받기 줄(one)이 대법원에 묻기 전에 같은 스토리지 확인(haveIt)을 하므로 빠지는 것 없음. 여기선 받은 표시로만 거른다(1~2분) */
+    for (; j < list.length; j += 1) { const x = list[j]; const m = memoHave(keyOf(x), String(x.date || '')); done[j] = m !== null ? m : false; }   // 스토리지에 다 있던 것 — 표시를 채운다(처음 한 번)
     st.have = done.filter(Boolean).length; list = list.filter((_, n) => !done[n]); st.pick = Math.round((Date.now() - t0) / 60000); await memoSave(byCourt);
     await log(`사진 미리 넣기(전국) 받기 시작 — 이미 있음 ${st.have.toLocaleString('ko-KR')} · 받을 것 ${list.length.toLocaleString('ko-KR')}건 · ${Math.round((Date.now() - t0) / 60000)}분`); }
   /* 두 줄로 겹쳐 받는다(2026-12-16 사용자 '그렇게 해줘') — 한 줄이 사진을 줄여 올리는 동안 다른 줄이 다음 물건을 대법원에 묻는다.
