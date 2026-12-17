@@ -339,9 +339,21 @@ const main = async () => {
       // 매각결과 — 법원 · 달마다 한 문서에 쌓는다(같은 물건 · 같은 기일은 덮어씀)
       const byMonth = {};
       for (const r of res.rows) { if (!r.docid) continue; const x = { ...slim(r), sold: n(r.maeAmt), result: RESULT_STAT[r.mulStatcd] || r.mulStatcd || '', stat: STAT_NAME[r.mulStatcd] || '' }; if (x.result === '유찰') YU.push(x); const mo = x.date.slice(0, 7); if (mo) (byMonth[mo] ||= []).push(x); }
+      /* 매각 결과 물건도 좌표 · 건축물대장(도생 · 연식 · 층) — 진행 물건과 같게(2026-12-17 사용자 '매각 사례도 마찬가지로').
+         이미 저장된 결과 줄 · 어제 진행 목록에 값이 있으면 그대로 쓰고, 없는 것만 묻는다(매일 같은 결과를 다시 묻지 않게) */
+      const OLDRES = {};
+      for (const mo of Object.keys(byMonth)) OLDRES[mo] = process.env.DRY ? [] : await (await sb(`cache_docs?select=payload&collection=eq.courtResults&id=eq.${encodeURIComponent(`${court}_${mo}`)}`, { method: 'GET' })).json().catch(() => []);
+      { const was = new Map(); for (const old of Object.values(OLDRES)) for (const y of (old && old[0] && old[0].payload && old[0].payload.rows) || []) was.set(y.id, y);
+        for (const y of PREV_ROWS) if (!was.has(y.id)) was.set(y.id, y);
+        const rx = Object.values(byMonth).flat(); const pd = new Map(PREV_DOSI);
+        for (const x of rx) { const y = was.get(x.id); if (!y) continue;
+          if (!(x.lat && x.lng) && y.lat && y.lng) { x.lat = y.lat; x.lng = y.lng; if (y.geo) x.geo = y.geo; }
+          if ((y.dosi === 0 || y.dosi === 1) && !pd.has(x.id)) pd.set(x.id, { d: y.dosi, y: y.yr, f: y.fl, e: y.ev }); }
+        await fillLatLng(rx.filter((x) => !(x.lat && x.lng)), court);
+        await fillDosi(rx, pd); }
       for (const [mo, rs] of Object.entries(byMonth)) {
         const id = `${court}_${mo}`;
-        const old = process.env.DRY ? [] : await (await sb(`cache_docs?select=payload&collection=eq.courtResults&id=eq.${encodeURIComponent(id)}`, { method: 'GET' })).json().catch(() => []);
+        const old = OLDRES[mo] || [];
         const keep = new Map(((old && old[0] && old[0].payload && old[0].payload.rows) || []).map((x) => [`${x.id}_${x.date}`, x]));
         for (const x of rs) keep.set(`${x.id}_${x.date}`, x);
         await sbPut([{ collection: 'courtResults', id, payload: { court, month: mo, at: new Date().toISOString(), rows: [...keep.values()] } }]);
