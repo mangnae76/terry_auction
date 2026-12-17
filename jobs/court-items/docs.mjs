@@ -11,6 +11,8 @@ import { execFile } from 'child_process';
 //  · 현황조사서 — 법원이 주는 JSON 그대로 doc/{cd}/{cs}/curst.json, 사건당 한 번.
 //  · 문건송달내역 — JSON 그대로 doc/{cd}/{cs}/mungun.json. 다음 기일 14일 안 사건은 매일, 나머지는 7일마다, 매각 물건은 매각 뒤 30일까지 7일마다.
 //  · 사건 기일내역 — 법원 사건 상세 '기일내역' 탭 JSON 그대로 doc/{cd}/{cs}/dxdy.json(회차별 전부). 문건송달과 같은 때(12-17 추가).
+//  · 사건내역 · 부동산표시 — 경매사건검색 응답 하나에 둘 다 있다. JSON 그대로 doc/{cd}/{cs}/case.json, 문건송달과 같은 때(12-17 사용자 '매각물건 명세서, 부동산 표시, 사건 내역 … 매일매일').
+//      명세서 확인도 같은 응답을 다시 쓴다 — 한 사건에 같은 질문을 두 번 하지 않는다.
 //  · 감정평가서 — 법원 감정평가 정보 → 감정원 보기 화면(법원 경매 홈페이지를 거친 열람) PDF → 쪽마다 75dpi WebP 화질 60(12-16 결정, 150 다시 안 함)
 //      doc/{cd}/{cs}/aee/{쪽}.webp + aee.json(쪽 수 · 평가번호 · 작성일). 평가번호가 같으면 다시 받지 않는다(30일마다 번호만 확인).
 //  · 대상: 법원 진행 · 예정 물건(courtItems) + 최근 7일 매각 결과 물건(courtResults, 사용자 '매각 사례도 마찬가지로'). 이미 받은 서류는 건너뛰고 없는 것만.
@@ -99,6 +101,19 @@ const getMungun = async (c, m, st) => {
   m.mu = [Date.now(), n]; st.mu.got += 1; st.mu.bytes += Buffer.byteLength(body);
 };
 
+/* ===== 2-2. 사건내역 · 부동산표시(2026-12-17 사용자 '매각물건 명세서, 부동산 표시, 사건 내역 다 법원에서 받을 수 있잖아 … 매일매일') — 경매사건검색(selectAuctnCsSrchRslt) 응답 하나에 둘 다 있다.
+   사건내역 = dma_csBasInf(사건명 · 접수 · 개시결정 · 청구금액) · dlt_dstrtDemnLstprdDts(배당요구종기) · dlt_rletCsIntrpsLst(당사자) · dlt_rletReltCsLst(관련사건) · dlt_csApalRaplDts(항고) · dlt_dspslGdsDspslObjctLst(물건내역)
+   부동산표시 = dlt_rletCsDspslObjctLst(목록내역 — 지번 · 건물명 · 목록 구분). JSON 그대로 doc/{cd}/{cs}/case.json. 받는 때는 문건송달과 같다. 표시 열쇠 cs = [받은 때, 목록 수].
+   명세서 확인(specCheck)도 이 응답을 다시 쓴다(caseRaw) — 같은 사건에 두 번 묻지 않는다. 사건이 끝나면 c._case 를 비운다(메모리). ===== */
+const caseRaw = async (c) => { if (!c._case) c._case = await court('pgj15A/selectAuctnCsSrchRslt.on', { dma_srchCsDtlInf: { cortOfcCd: c.cd, csNo: caseNoOf(c.cs) } }, 'mf_wfm_mainFrame_sbm_selectAuctnCsSrchRslt'); return c._case; };
+const getCase = async (c, m, st) => {
+  const j = await caseRaw(c); const d = (j && j.data) || {};
+  if (!(d.dma_csBasInf && d.dma_csBasInf.csNo)) { m.cs = [Date.now(), 0]; st.cs.none += 1; return; }
+  const body = JSON.stringify(j);
+  if (!(await put(`doc/${c.cd}/${c.cs}/case.json`, body, 'application/json'))) throw new Error('저장 실패 case');
+  m.cs = [Date.now(), arr(d.dlt_rletCsDspslObjctLst).length]; st.cs.got += 1; st.cs.bytes += Buffer.byteLength(body);
+};
+
 /* ===== 2-1. 사건 기일내역(2026-12-17 사용자 '사건 기일 내역도 서류 작업에 같이') — 법원 사건 상세 '기일내역' 탭(PGJ15AF02 · selectCsDtlDxdyDts) JSON 그대로 doc/{cd}/{cs}/dxdy.json.
    물건마다 회차별 매각기일 · 매각결정기일 · 결과 · 최저가 · 장소와 낙찰 뒤 기일까지. 받는 때는 문건송달과 같다.
    경매사건검색(selectAuctnCsSrchRslt)의 기일 목록은 물건마다 마지막 한 줄뿐이라 쓰지 않는다(12-17 확인). 표시 열쇠 dy(처음 dx 로 한 번 잘못 받은 표시는 버림). ===== */
@@ -175,7 +190,7 @@ const specOpen = (x) => { const today = kstToday().replace(/-/g, ''); const dx =
   if (String(x.bidDvsCd) === '000332') return (!!bb && today >= ymdAdd(bb, -7)) || (!!bb && !!be && today >= bb && today <= be);
   return false; };
 const specCheck = async (c) => {   // { seq: { id: 문서번호 | '', on: 단추 켜짐 } , _order: 켜진 물건 순서 }
-  const j = await court('pgj15A/selectAuctnCsSrchRslt.on', { dma_srchCsDtlInf: { cortOfcCd: c.cd, csNo: caseNoOf(c.cs) } }, 'mf_wfm_mainFrame_sbm_selectAuctnCsSrchRslt');
+  const j = await caseRaw(c);   // 사건내역과 같은 응답(2026-12-17)
   const out = {}; const order = [];
   for (const x of arr(j && j.data && j.data.dlt_dspslGdsDspslObjctLst)) { const s = Number(x.dspslGdsSeq) || 1; if (s in out) continue; out[s] = { id: String(x.dspslGdsSpcfcEcdocId || ''), on: specOpen(x) }; order.push(s); }
   return { out, order };
@@ -299,6 +314,7 @@ const main = async () => {
     const muEvery = soldOnly ? (soldAge <= 30 ? 7 * DAY : Infinity) : near ? 20 * 3600e3 : 7 * DAY;
     if (!m.mu || age(m.mu) >= muEvery) n.mu = 1;
     if (!m.dy || age(m.dy) >= muEvery || (m.dy[1] === 0 && age(m.dy) > 3 * DAY)) n.dx = 1;   // 사건 기일내역 — 문건송달과 같은 때(없음이면 3일 뒤 다시)
+    if (!m.cs || age(m.cs) >= muEvery || (m.cs[1] === 0 && age(m.cs) > 3 * DAY)) n.cs = 1;   // 사건내역 · 부동산표시 — 문건송달과 같은 때(12-17)
     if (!soldOnly && (!m.ae || (m.ae[1] === '' && age(m.ae) > 3 * DAY) || age(m.ae) > 30 * DAY)) n.ae = 1;
     /* 명세서 — 법원 공개는 매각기일 7일 전부터(기간입찰은 입찰 시작 7일 전) · 그 안에선 매일 바뀜 확인(정정) */
     if (!soldOnly && dn <= 7 && dn >= 0 && (m.spIn !== c.next || (dn <= 2 && age([m.spAt]) > 20 * 3600e3))) n.sp = 1;   // 창에 들어오면 한 번 + 기일 2일 전부터 하루 한 번(정정 확인) — 매일 전부 다시 묻지 않게
@@ -307,7 +323,7 @@ const main = async () => {
   let list = [...cases.values()].map((c) => ({ c, n: needs(c) })).filter((x) => Object.keys(x.n).length)
     .sort((a, b) => (rank(a.c) - rank(b.c)) || (daysTo(a.c.next || a.c.sold) - daysTo(b.c.next || b.c.sold)) || a.c.k.localeCompare(b.c.k));   // 전국 · 진행 → 예정 → 매각(12-17 사용자), 같은 묶음은 가까운 기일부터
   const allTodo = list.length; if (LIMIT) list = list.slice(0, LIMIT);
-  const st = { cases: 0, cu: { got: 0, none: 0, bytes: 0 }, mu: { got: 0, none: 0, bytes: 0 }, dx: { got: 0, none: 0, bytes: 0 }, ae: { got: 0, none: 0, same: 0, pages: 0, bytes: 0, pdf: 0 }, sp: { got: 0, none: 0, same: 0, err: 0, bytes: 0 }, err: 0, blocked: '', ms: [] };
+  const st = { cases: 0, cs: { got: 0, none: 0, bytes: 0 }, cu: { got: 0, none: 0, bytes: 0 }, mu: { got: 0, none: 0, bytes: 0 }, dx: { got: 0, none: 0, bytes: 0 }, ae: { got: 0, none: 0, same: 0, pages: 0, bytes: 0, pdf: 0 }, sp: { got: 0, none: 0, same: 0, err: 0, bytes: 0 }, err: 0, blocked: '', ms: [] };
   await log(`법원 서류 시작 — 대상 사건 ${cases.size.toLocaleString('ko-KR')}(매각 결과 ${[...cases.values()].filter((c) => c.sold).length}) · 오늘 할 사건 ${allTodo.toLocaleString('ko-KR')}${LIMIT ? ` · 시험 ${list.length}건만` : ''}${COURTS.length ? ` · ${COURTS.join(' · ')}` : ''}`);
   let i = 0; let errRun = 0; let AEE_OFF = '';
   for (; i < list.length; i += 1) {
@@ -316,11 +332,13 @@ const main = async () => {
     try {
       let bad = null;   // 서류 하나가 안 돼도 나머지 서류는 받는다(막힘은 바로 멈춤)
       const step = async (fn) => { try { await fn(c, m, st); } catch (e) { if (e instanceof Block) throw e; if (e instanceof SiteDown) { AEE_OFF = e.message; await log(`법원 서류 — ${e.message} · 이번 실행은 감정평가서 쉼(우회 안 함)`); return; } bad = e; } await pace(); };
+      if (n.cs) await step(getCase);
       if (n.cu) await step(getCurst);
       if (n.mu) await step(getMungun);
       if (n.dx) await step(getDxdy);
       if (n.ae && sharp && !AEE_OFF) await step(getAee);
       if (n.sp) await step(getSpec);
+      delete c._case;
       if (bad) throw bad;
       errRun = 0; st.cases += 1; st.ms.push(Date.now() - t1);
     } catch (e) {
@@ -329,7 +347,7 @@ const main = async () => {
       if (errRun >= 5) { st.blocked = `오류 ${errRun}번 이어짐(${e.why.slice(0, 100)}) — 멈춤`; touch(c.k); break; }
     }
     touch(c.k);
-    if ((i + 1) % 20 === 0) { await memoSave(byCourt); await log(`법원 서류 진행 중 — ${i + 1}/${list.length} · 명세서 ${st.sp.got} · 현황 ${st.cu.got} · 문건 ${st.mu.got} · 기일 ${st.dx.got} · 감정 ${st.ae.got} · ${Math.round((Date.now() - t0) / 60000)}분`); }
+    if ((i + 1) % 20 === 0) { await memoSave(byCourt); await log(`법원 서류 진행 중 — ${i + 1}/${list.length} · 사건 ${st.cs.got} · 명세서 ${st.sp.got} · 현황 ${st.cu.got} · 문건 ${st.mu.got} · 기일 ${st.dx.got} · 감정 ${st.ae.got} · ${Math.round((Date.now() - t0) / 60000)}분`); }
   }
   await memoSave(byCourt);
   if (BR) await BR.close().catch(() => {});
@@ -337,7 +355,7 @@ const main = async () => {
   const left = Math.max(0, list.length - i) + (allTodo - list.length > 0 && !LIMIT ? allTodo - list.length : 0);
   const avg = st.ms.length ? Math.round(st.ms.reduce((a, b) => a + b, 0) / st.ms.length / 1000) : 0;
   const kb = (b, nn) => (nn ? Math.round(b / nn / 1024) : 0);
-  const text = `법원 서류 — 사건 ${st.cases}건(건당 ${avg}초) · 명세서 ${st.sp.got}(평균 ${kb(st.sp.bytes, st.sp.got)}KB · 같음 ${st.sp.same} · 없음 ${st.sp.none} · 실패 ${st.sp.err}) · 현황조사서 ${st.cu.got}(${kb(st.cu.bytes, st.cu.got)}KB · 없음 ${st.cu.none}) · 문건송달 ${st.mu.got}(${kb(st.mu.bytes, st.mu.got)}KB · 없음 ${st.mu.none}) · 기일내역 ${st.dx.got}(${kb(st.dx.bytes, st.dx.got)}KB · 없음 ${st.dx.none}) · 감정평가서 ${st.ae.got}(${st.ae.pages}쪽 · 평균 ${kb(st.ae.bytes, st.ae.got)}KB · 원본 ${kb(st.ae.pdf, st.ae.got)}KB · 같음 ${st.ae.same} · 없음 ${st.ae.none}) · 오류 ${st.err}${AEE_OFF ? ` · 감정평가서 멈춤(${AEE_OFF.slice(0, 60)})` : ''}${left ? ` · 남음 ${left.toLocaleString('ko-KR')}` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''}${swept ? ` · ${swept}` : ''} · ${Math.round((Date.now() - t0) / 60000)}분`;
+  const text = `법원 서류 — 사건 ${st.cases}건(건당 ${avg}초) · 명세서 ${st.sp.got}(평균 ${kb(st.sp.bytes, st.sp.got)}KB · 같음 ${st.sp.same} · 없음 ${st.sp.none} · 실패 ${st.sp.err}) · 사건내역 · 부동산표시 ${st.cs.got}(${kb(st.cs.bytes, st.cs.got)}KB · 없음 ${st.cs.none}) · 현황조사서 ${st.cu.got}(${kb(st.cu.bytes, st.cu.got)}KB · 없음 ${st.cu.none}) · 문건송달 ${st.mu.got}(${kb(st.mu.bytes, st.mu.got)}KB · 없음 ${st.mu.none}) · 기일내역 ${st.dx.got}(${kb(st.dx.bytes, st.dx.got)}KB · 없음 ${st.dx.none}) · 감정평가서 ${st.ae.got}(${st.ae.pages}쪽 · 평균 ${kb(st.ae.bytes, st.ae.got)}KB · 원본 ${kb(st.ae.pdf, st.ae.got)}KB · 같음 ${st.ae.same} · 없음 ${st.ae.none}) · 오류 ${st.err}${AEE_OFF ? ` · 감정평가서 멈춤(${AEE_OFF.slice(0, 60)})` : ''}${left ? ` · 남음 ${left.toLocaleString('ko-KR')}` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''}${swept ? ` · ${swept}` : ''} · ${Math.round((Date.now() - t0) / 60000)}분`;
   await log(text, { ok: !st.blocked, stat: { ...st, ms: undefined, avgSec: avg, left } });
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `left=${LIMIT ? 0 : left}\nblocked=${st.blocked ? 1 : 0}\n`);
 };
