@@ -1,5 +1,6 @@
 # 매물 사진 전국 미리 넣기(2026-12-15 사용자 '새벽에 진행 물건 사진 미리 받아놔' · 12-16 '우리가 그냥 스토리지에 저장하기로 한 거잖아').
 # 전국 진행 · 예정 물건마다 대법원 상세를 한 번 받아 사진 전부(WebP) · 상세 보관본 · 대지 · 특수 글을 Supabase 스토리지(court-thumb)에 넣는다. 내용은 jobs/court-items/thumbs.mjs.
+#  · 법원 물건 받기(새벽 1시)가 끝나면 바로 이어서 새 물건만(2026-12-17) · 이미 받은 물건은 DB 받은 표시(courtThumbDone)로 1~2분에 걸러 냄
 #  · 한국 07 · 13 · 19시(중계 서버가 시작) + 남으면 3분 쉬고 다음 실행(다 받을 때까지). 두 줄로 겹쳐 받기. 한 번에 5시간 반까지 · 5분 쉬고 다음 실행이 잇는다(12-17). 이미 있는 물건은 건너뜀 · 1초 간격 · 대법원이 막으면 그 자리에서 멈춤(우회 안 함)
 #  · 아침 7시 실행만 끝난 물건 지우기(사건 단위) · 워커가 넣은 JPG → WebP
 name: 매물 카드 사진
@@ -10,6 +11,10 @@ on:
     branches: [main]
     paths: [jobs/court-items/thumbs.mjs]
   # 정시 시작은 중계 서버(worker/src/github.ts CRON_JOBS)가 한국 07:00 에 workflow_dispatch 로(GitHub 예약은 늦다, 2026-12-15)
+  # 법원 물건 받기(새벽 1시)가 성공으로 끝나면 바로 이어서 — 새 물건 사진 · 상세가 아침 전에 들어오게(2026-12-17 사용자 '매일 새 물건만, 목록 바로 뒤에')
+  workflow_run:
+    workflows: ['법원 진행 물건']
+    types: [completed]
   workflow_dispatch:
     inputs:
       sweep_only:
@@ -27,6 +32,7 @@ permissions:
 
 jobs:
   thumbs:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}   # 법원 받기가 실패 · 취소면 잇지 않는다
     runs-on: ubuntu-latest
     timeout-minutes: 350
     defaults:

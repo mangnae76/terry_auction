@@ -6,6 +6,7 @@ import crypto from 'crypto';
 //    열쇠는 대법원 원본 JPG 의 SHA-1 앞 10바이트 — 워커가 같은 사진을 다시 받아도 같은 이름이라 두 번 올리지 않는다.
 //  · 이미 다 들어 있는 물건은 건너뛴다(대법원에 다시 묻지 않음). 수도권 먼저 · 진행 먼저 · 기일 가까운 것부터.
 //  · 두 줄로 겹쳐 받는다(대법원에 약 4초에 한 번) · 천천히(줄마다 물건 사이 1초 쉼) · 대법원이 막으면(403 · 429 · ipcheck · 엉뚱한 화면) 그 자리에서 멈추고 기록에 남긴다 — 우회하지 않는다.
+//  · 매일 법원 물건 받기(새벽 1시)가 끝나면 바로 이어서 새 물건만(2026-12-17) · 이미 받은 물건은 DB 의 받은 표시(courtThumbDone)로 1~2분에 걸러 낸다.
 //  · 하루 세 번(한국 07 · 13 · 19시, 중계 서버가 시작) · 한 번에 1시간 반(RUN_MIN 90) 받고 3분 쉬고 다음 실행이 잇는다(2026-12-16 사용자) — 다 들어가면 새로 생긴 물건만 받는다.
 //  · 아침 7시 실행만 먼저 끝난 물건을 지우고(사건 단위) 워커가 넣은 JPG 를 WebP 로 바꾼다(sweep).
 const SB = process.env.SUPABASE_URL; const KEY = process.env.SUPABASE_SECRET_KEY;
@@ -110,7 +111,7 @@ const phOf = async (cd, cs) => { const k = `${cd}/${cs}`; if (!caseHave.has(k)) 
 const haveIt = async (cd, cs, seq, dt = '') => {
   const k = `${cd}/${cs}/${seq}`;
   const [br, hs] = await Promise.all([getJson(`${k}/brief.json`), getJson(`${k}/ph.json`)]);
-  if (br && br.pic === false) return !!(br.land || br.txt) || String(br.dt || '') === dt && Date.now() - (Number(br.at) || 0) < 3 * 864e5;   // 속이 빈 채 저장된 물건만 — 기일이 새로 잡혔으면 바로, 아니면 3일마다 다시(유찰 뒤 다음 기일 전엔 대법원이 사진을 내려놓는다. 상세는 왔는데 사진만 없던 물건은 처음 한 번 — 12-16 결정 그대로) — 기일 사이엔 대법원이 빈 상세를 줬다가 나중에 채운다(2026-12-17)
+  if (br && br.pic === false) return (br.land || br.txt) ? true : (String(br.dt || '') === dt && Date.now() - (Number(br.at) || 0) < 3 * 864e5) ? { hollowAt: Number(br.at) || 0 } : false;   // 속이 빈 채 기다리는 중이면 언제 물었는지도(받은 표시가 3일 규칙을 이어 가게, 12-17)   // 속이 빈 채 저장된 물건만 — 기일이 새로 잡혔으면 바로, 아니면 3일마다 다시(유찰 뒤 다음 기일 전엔 대법원이 사진을 내려놓는다. 상세는 왔는데 사진만 없던 물건은 처음 한 번 — 12-16 결정 그대로) — 기일 사이엔 대법원이 빈 상세를 줬다가 나중에 채운다(2026-12-17)
   if (br && Array.isArray(hs) && hs.length && Array.isArray(br.ph) && br.ph.length === hs.length) { const have = await phOf(cd, cs); if (hs.every((h) => !h || have.has(h))) return true; }
   return false;
 };
@@ -118,7 +119,7 @@ const haveIt = async (cd, cs, seq, dt = '') => {
 /** 물건 하나 — 이미 다 있으면 'have', 넣었으면 'got', 대법원에 없으면 'none', 막힘이면 { block } */
 const one = async (sharp, cd, cs, seq, dt = '') => {
   const k = `${cd}/${cs}/${seq}`;
-  if (await haveIt(cd, cs, seq, dt)) return 'have';
+  { const hv = await haveIt(cd, cs, seq, dt); if (hv) return hv.hollowAt ? { haveHollow: hv.hollowAt } : 'have'; }
   const a = await ask(cd, cs, seq);
   if (a.block) return a; if (a.err) return { err: a.err }; if (a.none) return 'none';
   const d = a.d;
@@ -165,6 +166,32 @@ const one = async (sharp, cd, cs, seq, dt = '') => {
   return { got: true, n: todo.length, bytes };
 };
 
+/** 받은 물건 표시(2026-12-17 사용자 '매일 새 물건만, 걸러 내기 오래 걸리면 안 돼') — 스토리지를 2만 9천 번 뒤지던 걸러 내기(39분)를
+ *  DB 한 곳(cache_docs 'courtThumbDone', 법원 문서 하나 = 문서 하나)의 표시로 바꾼다. 사진 · 상세 자료는 그대로 스토리지에만 있고, 이건 '받았음' 표시뿐.
+ *  값: { 'cd/cs/seq': [받은 때(ms), 사진 수, 0 = 사진 · 상세 다 들어감 | 1 = 속이 빈 채(법원이 안 줌), 기일] }
+ *  표시에 없는 물건만 예전처럼 스토리지를 본다(처음 한 번은 전부 — 그때 표시를 채운다). RECHECK=1 이면 표시를 믿지 않고 전부 스토리지로 */
+const MEMO = new Map(); const MEMO_DIRTY = new Set(); const MEMO_COURT = new Map();   // key → 법원 문서 id
+const memoLoad = async () => {
+  if (process.env.RECHECK) return 0;
+  const ids = ((await (await sb('cache_docs?select=id&collection=eq.courtThumbDone')).json()) || []).map((d) => d.id);
+  for (const id of ids) { const d = ((await (await sb(`cache_docs?select=payload&collection=eq.courtThumbDone&id=eq.${encodeURIComponent(id)}`)).json()) || [])[0];
+    for (const [k, v] of Object.entries((d && d.payload && d.payload.rows) || {})) if (Array.isArray(v)) MEMO.set(k, v); }
+  return MEMO.size;
+};
+const memoSet = (k, v) => { MEMO.set(k, v); const c = MEMO_COURT.get(k); if (c) MEMO_DIRTY.add(c); };
+/** 고친 법원 문서만 다시 쓴다 — 그 법원의 지금 목록에 있는 물건만 남긴다(끝난 물건 표시는 저절로 빠짐) */
+const memoSave = async (byCourt) => {
+  const cs = [...MEMO_DIRTY]; MEMO_DIRTY.clear();
+  for (const c of cs) {
+    const rows = {}; for (const k of byCourt.get(c) || []) { const v = MEMO.get(k); if (v) rows[k] = v; }
+    const r = await fetch(`${SB}/rest/v1/cache_docs`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({ collection: 'courtThumbDone', id: c, saved_at: Date.now(), updated_at: new Date().toISOString(), payload: { court: c, at: new Date().toISOString(), n: Object.keys(rows).length, rows } }), signal: AbortSignal.timeout(60000) }).catch(() => null);
+    if (!r || !r.ok) MEMO_DIRTY.add(c);   // 다음에 다시
+  }
+};
+/** 표시로 본 '이미 다 있음' — 속이 빈 물건은 haveIt 와 같은 규칙(기일이 새로 잡혔거나 3일 지나면 다시 묻는다) */
+const memoHave = (k, dt) => { const v = MEMO.get(k); if (!v) return null; if (!v[2]) return true; return String(v[3] || '') === dt && Date.now() - (Number(v[0]) || 0) < 3 * 864e5; };
+
 /** 법원 물건 받기(court-items)가 도는 동안은 쉰다 — DB · 법원에 두 일이 겹치지 않게(2026-12-17 DB 멈춤 뒤). 3분마다 한 번 묻는다 */
 const courtRuns = async () => { try { const r = await fetch(`${PROXY}/api-gh-runs?wf=court-items.yml&n=1`, { signal: AbortSignal.timeout(20000) }); const x = ((await r.json()).workflow_runs || [])[0]; return !!x && x.status !== 'completed'; } catch { return false; } };
 const waitCourt = async (maxMin) => { const t = Date.now(); let said = false; while (await courtRuns()) { if (!said) { await log('사진 미리 넣기(전국) — 법원 물건 받는 동안 쉼 · 끝나면 이어서'); said = true; } if (Date.now() - t > maxMin * 60e3) return false; await sleep(180000); } return true; };
@@ -178,7 +205,7 @@ const main = async () => {
   const keyOf = (x) => `${String(x.id).slice(0, 7)}/${String(x.id).slice(7, 21)}/${Math.max(1, Number(x.pn) || 1)}`;
   for (const id of ids) {   // 법원 하나씩(한 번에 다 읽으면 시간 제한)
     const d = ((await (await sb(`cache_docs?select=payload&collection=eq.courtItems&id=eq.${encodeURIComponent(id)}`)).json()) || [])[0];
-    for (const x of (d && d.payload && d.payload.rows) || []) if (/^B\d{6}\d{14}/.test(String(x.id || ''))) { keep.add(keyOf(x)); rows.push({ ...x, cap: CAPITAL.test(id) }); }   // 전국 진행 · 예정 전부(2026-12-16)
+    for (const x of (d && d.payload && d.payload.rows) || []) if (/^B\d{6}\d{14}/.test(String(x.id || ''))) { keep.add(keyOf(x)); rows.push({ ...x, cap: CAPITAL.test(id), cid: id }); MEMO_COURT.set(keyOf(x), id); }   // 전국 진행 · 예정 전부(2026-12-16)
   }
   const cut = new Date(Date.now() - 730 * 864e5).toISOString().slice(0, 10);   // 매각 결과 사진도 결과 기록과 같이 2년 보관(2026-12-16 사용자 — 줄일지는 위시리스트, 정하면 한꺼번에)
   const rids = ((await (await sb('cache_docs?select=id&collection=eq.courtResults')).json()) || []).map((d) => d.id).filter((id) => String(id).slice(-7) >= cut.slice(0, 7));
@@ -193,15 +220,18 @@ const main = async () => {
   let sharp = null; try { sharp = (await import('sharp')).default; } catch { sharp = null; }
   const st = { all: list.length, have: 0, got: 0, pics: 0, bytes: 0, none: 0, err: 0, blocked: '', left: 0 };
   /* 이미 들어간 물건은 먼저 한꺼번에 걸러 낸다(스토리지만, 16개씩) — 이어 받기 실행이 앞에서 건너뛰느라 시간을 쓰지 않게(2026-12-16 '다 받을 때까지 계속') */
-  if (!DRY) await log(`사진 미리 넣기(전국) 시작 — 이미 받은 물건을 먼저 고르는 중(약 13분, 대법원엔 아직 안 물음) · 대상 ${list.length.toLocaleString('ko-KR')}건`);   // 시작 · 고르기 끝 · 100건마다 기록(2026-12-17 사용자 '왜 기록이 전혀 없어')
+  const byCourt = new Map(); for (const x of rows) { if (!byCourt.has(x.cid)) byCourt.set(x.cid, []); byCourt.get(x.cid).push(keyOf(x)); }
+  const memoN = DRY ? 0 : await memoLoad();
+  if (!DRY) await log(`사진 미리 넣기(전국) 시작 — 이미 받은 물건을 먼저 고르는 중(받은 표시 ${memoN.toLocaleString('ko-KR')}건 · 표시 없는 것만 스토리지 확인, 대법원엔 아직 안 물음) · 대상 ${list.length.toLocaleString('ko-KR')}건`);   // 시작 · 고르기 끝 · 100건마다 기록(2026-12-17 사용자 '왜 기록이 전혀 없어')
   if (!DRY) { const done = new Array(list.length).fill(false); let j = 0;
-    await Promise.all(Array.from({ length: 6 }, async () => { while (j < list.length) { const n = j; j += 1; const x = list[n]; done[n] = await haveIt(x.id.slice(0, 7), x.id.slice(7, 21), Math.max(1, Number(x.pn) || 1), String(x.date || '')).catch(() => false); } }));
-    st.have = done.filter(Boolean).length; list = list.filter((_, n) => !done[n]);
+    await Promise.all(Array.from({ length: 6 }, async () => { while (j < list.length) { const n = j; j += 1; const x = list[n]; const k = keyOf(x); const dt = String(x.date || ''); const m = memoHave(k, dt); if (m !== null) { done[n] = m; continue; }
+        const h = await haveIt(x.id.slice(0, 7), x.id.slice(7, 21), Math.max(1, Number(x.pn) || 1), dt).catch(() => false); done[n] = !!h; if (h) memoSet(k, h.hollowAt ? [h.hollowAt, 0, 1, dt] : [Date.now(), 0, 0, dt]); } }));   // 스토리지에 다 있던 것 — 표시를 채운다(처음 한 번)
+    st.have = done.filter(Boolean).length; list = list.filter((_, n) => !done[n]); st.pick = Math.round((Date.now() - t0) / 60000); await memoSave(byCourt);
     await log(`사진 미리 넣기(전국) 받기 시작 — 이미 있음 ${st.have.toLocaleString('ko-KR')} · 받을 것 ${list.length.toLocaleString('ko-KR')}건 · ${Math.round((Date.now() - t0) / 60000)}분`); }
   /* 두 줄로 겹쳐 받는다(2026-12-16 사용자 '그렇게 해줘') — 한 줄이 사진을 줄여 올리는 동안 다른 줄이 다음 물건을 대법원에 묻는다.
      대법원에 묻는 간격은 약 4초(한 줄 8초 · 두 줄). 막힘이면 두 줄 모두 멈춘다 */
   const LANES = Number(process.env.LANES || 2);   // 워크플로에서 8(12-16 오후)
-  let errRun = 0; let i = 0; let stop = false; let chk = Date.now();
+  let errRun = 0; let i = 0; let stop = false; let chk = Date.now(); let memoTick = 0;
   const f0 = (n) => n.toLocaleString('ko-KR');
   const lane = async () => {
     while (!stop && !DRY) {
@@ -214,18 +244,21 @@ const main = async () => {
       if (r && r.save) {   // 저장 실패 — 법원에 더 묻지 않고 DB 가 돌아올 때까지 기다렸다 이어서(이 물건은 다음 실행이 다시)
         st.err += 1; if (!(await waitDb(Math.max(1, RUN_MIN - (Date.now() - t0) / 60e3)))) { stop = true; break; } continue;
       }
-      if (r === 'have') { st.have += 1; continue; }
+      const mk = keyOf(x); const mdt = String(x.date || '');
+      if (r === 'have' || (r && r.haveHollow)) { st.have += 1; memoSet(mk, r === 'have' ? [Date.now(), 0, 0, mdt] : [r.haveHollow, 0, 1, mdt]); continue; }
       if (r && r.block) { st.blocked = r.block; stop = true; break; }   // 막힘 — 그 자리에서 멈춤(우회 안 함)
-      if (r === 'none') { st.none += 1; errRun = 0; } else if (r && r.got) { st.got += 1; st.pics += r.n; st.bytes += r.bytes; errRun = 0; } else { st.err += 1; errRun += 1; if (errRun >= 5) { st.blocked = `오류 ${errRun}번 이어짐(${r && r.err}) — 멈춤`; stop = true; break; } }
+      if (r === 'none') { st.none += 1; errRun = 0; memoSet(mk, [Date.now(), 0, 1, mdt]); } else if (r && r.got) { st.got += 1; st.pics += r.n; st.bytes += r.bytes; errRun = 0; memoSet(mk, [Date.now(), r.n, 0, mdt]); } else { st.err += 1; errRun += 1; if (errRun >= 5) { st.blocked = `오류 ${errRun}번 이어짐(${r && r.err}) — 멈춤`; stop = true; break; } }
+      if (r === 'none' || (r && r.got)) { memoTick += 1; if (memoTick % 100 === 0) await memoSave(byCourt); }   // 100건마다 표시 저장 — 실행이 끊겨도 남는다
       if (st.got && st.got % 100 === 0) await log(`사진 미리 넣기(전국) 진행 중 — 남은 ${f0(i)}/${f0(list.length)} · 새로 ${f0(st.got)}(사진 ${f0(st.pics)}장) · 이미 ${f0(st.have)} · ${Math.round((Date.now() - t0) / 60000)}분`);   // 중간 기록 — 다음 실행이 이 실행을 끊어도 남는다
       await sleep(PACE);
     }
   };
   await Promise.all(Array.from({ length: LANES }, (_, n) => sleep(n * 2500).then(lane)));   // 두 번째 줄은 조금 늦게 시작
   st.left = Math.max(0, list.length - i);
+  if (!DRY) await memoSave(byCourt);
   const f = (n) => n.toLocaleString('ko-KR');
   if (process.env.GITHUB_OUTPUT) { const fs = await import('fs'); fs.appendFileSync(process.env.GITHUB_OUTPUT, `left=${st.left}\nblocked=${st.blocked ? 1 : 0}\n`); }   // 남으면 워크플로가 다음 실행을 바로 건다
-  await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기(전국) — 대상 ${f(st.all)}건 · 이미 있음 ${f(st.have)} · 새로 ${f(st.got)}(사진 ${f(st.pics)}장 · ${Math.round(st.bytes / 1048576)}MB) · 대법원에 없음 ${st.none} · 오류 ${st.err}${st.left ? ` · 남음 ${f(st.left)}(다음 실행)` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''} · ${gone} · ${Math.round((Date.now() - t0) / 60000)}분`);
+  await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기(전국) — 대상 ${f(st.all)}건 · 이미 있음 ${f(st.have)} · 새로 ${f(st.got)}(사진 ${f(st.pics)}장 · ${Math.round(st.bytes / 1048576)}MB) · 대법원에 없음 ${st.none} · 오류 ${st.err}${st.left ? ` · 남음 ${f(st.left)}(다음 실행)` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''} · ${st.pick != null ? `고르기 ${st.pick}분 · ` : ''}${gone} · ${Math.round((Date.now() - t0) / 60000)}분`);
 };
 main().catch(async (e) => { await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기 — 실패 ${String(e && e.message || e).slice(0, 120)}`); process.exit(1); });
 // 사진 이어 받기 시작 12-16 20:07
