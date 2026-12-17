@@ -204,9 +204,11 @@ const getSpec = async (c, m, st) => {
       let pp = null;
       try {
         [pp] = await Promise.all([CTX.waitForEvent('page', { timeout: 20000 }), pg.locator(`#${bid}`).click({ timeout: 10000 })]);
+        const ready = CTX.waitForEvent('response', { predicate: (r) => /streamdocs\/v4\/documents\/[^/?]+\/(renderings|texts)\//.test(r.url()), timeout: 90000 }).catch(() => null);   // 보기 화면이 문서를 다 읽은 뒤에 '파일저장'(GitHub 에선 늦게 뜬다 — 12-17 시험)
         const save = pp.locator('text=파일저장').first();
         await save.waitFor({ timeout: 40000 }).catch(async () => { const t = await pp.content().catch(() => ''); if (/captcha|recaptcha|자동입력/i.test(t)) throw new Block('명세서 보기 캡차'); throw new Error('명세서 파일저장 단추 안 뜸'); });
-        await pp.waitForTimeout(4000);
+        if (!(await ready)) throw new Error('명세서 보기 화면이 문서를 못 읽음(90초)');
+        await pp.waitForTimeout(3000);
         /* '파일저장'은 PDF 주소로 넘어간다 — 크롬은 내려받기, 헤드리스 크로미움은 내려받기 대신 응답으로 받는다(12-17 시험: download 60초 안 옴) → 둘 중 먼저 오는 것 */
         const isPdf = (r) => /streamdocs\/v4\/documents\/[^/?]+\?/.test(r.url()) && r.request().method() === 'GET';
         const viaDl = pp.waitForEvent('download', { timeout: 90000 }).then(async (d) => ({ data: fs.readFileSync(await d.path()), name: d.suggestedFilename() }));
@@ -306,7 +308,7 @@ const main = async () => {
       errRun = 0; st.cases += 1; st.ms.push(Date.now() - t1);
     } catch (e) {
       if (e instanceof Block) { st.blocked = e.message; touch(c.k); break; }   // 막힘 — 그 자리에서 멈춤(우회 안 함)
-      st.err += 1; errRun += 1; const why = `${String(e && e.message || e)}${e && e.cause ? `(${e.cause.code || e.cause.message || ''})` : ''}`; e.why = why; console.log('오류', c.k, why.slice(0, 200)); if (errRun === 1) await log(`법원 서류 오류 ${c.k} — ${why.slice(0, 120)}`);
+      st.err += 1; errRun += 1; const why = `${String(e && e.message || e)}${e && e.cause ? `(${e.cause.code || e.cause.message || ''})` : ''}`; e.why = why; console.log('오류', c.k, why.slice(0, 200)); if (errRun === 1) await log(`법원 서류 오류 ${c.k} — ${why.slice(0, 400)}`);
       if (errRun >= 5) { st.blocked = `오류 ${errRun}번 이어짐(${e.why.slice(0, 100)}) — 멈춤`; touch(c.k); break; }
     }
     touch(c.k);
