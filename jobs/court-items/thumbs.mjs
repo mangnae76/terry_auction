@@ -211,7 +211,10 @@ const main = async () => {
   const rids = ((await (await sb('cache_docs?select=id&collection=eq.courtResults')).json()) || []).map((d) => d.id).filter((id) => String(id).slice(-7) >= cut.slice(0, 7));
   for (const id of rids) {
     const d = ((await (await sb(`cache_docs?select=payload&collection=eq.courtResults&id=eq.${encodeURIComponent(id)}`)).json()) || [])[0];
-    for (const x of (d && d.payload && d.payload.rows) || []) if (/^B\d{6}\d{14}/.test(String(x.id || '')) && String(x.date || '') >= cut) keep.add(keyOf(x));
+    for (const x of (d && d.payload && d.payload.rows) || []) if (/^B\d{6}\d{14}/.test(String(x.id || '')) && String(x.date || '') >= cut) {
+      /* 최근 7일 매각 결과 물건 중 사진이 없는 것도 받는다(2026-12-17 사용자 '매각 사례도 마찬가지로') — 법원이 결과를 일주일쯤만 보여 줘서 그 안에. 받은 표시가 있으면 걸러짐 */
+      if (!keep.has(keyOf(x)) && String(x.date || '') >= new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10)) { const cid = String(id).replace(/_\d{4}-\d{2}$/, ''); rows.push({ ...x, cap: CAPITAL.test(cid), cid }); MEMO_COURT.set(keyOf(x), cid); }
+      keep.add(keyOf(x)); }
   }
   const seen = new Set(); let list = rows.filter((x) => { const k = keyOf(x); if (seen.has(k)) return false; seen.add(k); return true; })
     .sort((a, b) => (b.cap - a.cap) || ((a.sched ? 1 : 0) - (b.sched ? 1 : 0)) || String(a.date || '9').localeCompare(String(b.date || '9')) || keyOf(a).localeCompare(keyOf(b)));
