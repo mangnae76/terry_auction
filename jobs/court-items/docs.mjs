@@ -218,7 +218,8 @@ const getSpec = async (c, m, st) => {
   if (!want.length) { m.spIn = c.next; return; }
   const onOrder = order.filter((s) => ids[s] && ids[s].on);
   await pace();
-  const pg = await browserPage();
+  let tq = Date.now(); const lap = (k) => { tAdd(st, k, Date.now() - tq); tq = Date.now(); };   // 명세서 안쪽 단계별 시간(12-17 18:58 사용자 '받는 거 금방인데 왜') — 어디서 기다리는지 숫자로
+  const pg = await browserPage(); lap('명세서①화면');
   let got = null;
   const onresp = async (r) => { if (/selectAuctnCsSrchRslt\.on/.test(r.url()) && r.request().method() === 'POST') { try { got = { s: r.status(), j: await r.json() }; } catch { got = { s: r.status(), j: null }; } } };
   pg.on('response', onresp);
@@ -232,8 +233,8 @@ const getSpec = async (c, m, st) => {
     if (!got) { st.sp.err += 1; return; }
     if (got.s !== 200 || !got.j || typeof got.j !== 'object') throw new Block(`법원 검색 응답 ${got.s}(브라우저)`);
     if (got.j.data && got.j.data.ipcheck === false) throw new Block('법원 ipcheck false(브라우저)');
-    await pg.waitForTimeout(2000);
-    for (const seq of want) {
+    await pg.waitForTimeout(2000); lap('명세서②검색');
+    for (const seq of want) { tq = Date.now();
       const bid = await pg.evaluate(([w, pos, nOn]) => { const bs = [...document.querySelectorAll('[id^=mf_wfm_mainFrame_gen_gdsDts_][id$=_btn_gdsSpcfc]')];
         const on0 = bs.filter((b) => b.offsetParent && !b.disabled); if (on0.length === nOn && pos >= 0) return on0[pos].id;   // 켜진 단추 수가 법원 목록과 같으면 순서로
         for (const b of bs) { let r = b; for (let i = 0; i < 6 && r && !/gdsDts_\d+$/.test(r.id); i += 1) r = r.parentElement;
@@ -248,8 +249,9 @@ const getSpec = async (c, m, st) => {
         const ready = CTX.waitForEvent('response', { predicate: (r) => /streamdocs\/v4\/documents\/[^/?]+\/(renderings|texts)\//.test(r.url()), timeout: 90000 }).catch(() => null);   // 보기 화면이 문서를 다 읽은 뒤에 '파일저장'(GitHub 에선 늦게 뜬다 — 12-17 시험)
         const save = pp.locator('text=파일저장').first();
         await save.waitFor({ timeout: 40000 }).catch(async () => { const t = await pp.content().catch(() => ''); if (/captcha|recaptcha|자동입력/i.test(t)) throw new Block('명세서 보기 캡차'); throw new Error('명세서 파일저장 단추 안 뜸'); });
+        lap('명세서③단추');
         if (!(await ready)) throw new Error('명세서 보기 화면이 문서를 못 읽음(90초)');
-        await pp.waitForTimeout(3000);
+        lap('명세서④문서'); await pp.waitForTimeout(3000);
         /* '파일저장'은 PDF 주소로 넘어간다 — 크롬은 내려받기, 헤드리스 크로미움은 내려받기 대신 응답으로 받는다(12-17 시험: download 60초 안 옴) → 둘 중 먼저 오는 것 */
         const isPdf = (r) => /streamdocs\/v4\/documents\/[^/?]+\?/.test(r.url()) && r.request().method() === 'GET';
         const viaDl = pp.waitForEvent('download', { timeout: 90000 }).then(async (d) => ({ data: fs.readFileSync(await d.path()), name: d.suggestedFilename() }));
@@ -259,7 +261,7 @@ const getSpec = async (c, m, st) => {
         const seen = []; const peek = (r) => { if (/scourt\.go\.kr/.test(r.url()) && seen.length < 12) seen.push(`${r.status()} ${r.url().replace(/\?.*/, '').slice(-60)}`); }; CTX.on('response', peek);
         await save.click();
         const dl = await Promise.any([viaDl, viaRes, viaPop]).catch(() => { throw new Error(`명세서 PDF 안 옴 — 뒤 응답 ${seen.slice(-6).join(' | ')}`); }).finally(() => CTX.off('response', peek));
-        const data = Buffer.from(dl.data);
+        lap('명세서⑤받기'); const data = Buffer.from(dl.data);
         if (data.subarray(0, 4).toString() !== '%PDF') { st.sp.err += 1; continue; }
         const id = (sent && sent.dspslGdsSpcfcEcdocId) || ids[seq].id;
         if (sent && Number(sent.dspslGdsSeq) && Number(sent.dspslGdsSeq) !== seq) { st.sp.err += 1; continue; }   // 다른 물건 단추였다 — 저장 안 함
