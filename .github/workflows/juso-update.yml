@@ -1,0 +1,59 @@
+# 주소 변동분(2026-12-17) — 주소기반산업지원서비스 '변동자료 연계' 일변동(도로명주소 한글 100001 · 출입구 200001)을 받아
+# 스토리지 geo-road 법정동 묶음(2026-11판 전국)에 신규 · 수정 · 폐지를 더한다. 내용은 jobs/juso-update/update.mjs.
+#  · 매일 한국 07:30(일변동은 07시 뒤에 나온다) — 날짜 없이 물으면 지난번 받은 뒤부터(최대 10일)
+#  · once-juso.txt 를 푸시하면 한 번 — 'FROM=YYYYMMDD' · 'TO=YYYYMMDD' · 'DRY=1'(쓰지 않고 셈만) 줄을 읽는다
+#  · 승인키는 시크릿 JUSO_UPDATE_KEY. 막힘 · 거절이면 jobLog 'jusoUpdate-날짜'에 이유를 남기고 멈춘다
+name: 주소 변동분
+run-name: ${{ github.event_name == 'push' && '주소 변동분 — 한 번(once-juso.txt)' || '주소 변동분 — 07:30' }}
+
+on:
+  schedule:
+    - cron: '30 22 * * *'   # UTC 22:30 = 한국 07:30
+  push:
+    branches: [main]
+    paths: ['jobs/juso-update/once-juso.txt']
+  workflow_dispatch:
+    inputs:
+      from:
+        description: '시작일 YYYYMMDD — 비우면 지난번 뒤부터'
+        required: false
+        default: ''
+      to:
+        description: '끝일 YYYYMMDD — 비우면 어제'
+        required: false
+        default: ''
+
+concurrency:
+  group: juso-update
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: jobs/juso-update
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            while IFS='=' read -r k v; do
+              v="$(printf '%s' "$v" | tr -d '[:space:]')"
+              case "$k" in FROM|TO|DRY|CNTC) export "$k=$v";; esac
+            done < once-juso.txt
+          fi
+          echo "기간: ${FROM:-지난번 뒤부터} ~ ${TO:-어제} · 시험: ${DRY:-아님}"
+          node update.mjs
+        env:
+          JUSO_UPDATE_KEY: ${{ secrets.JUSO_UPDATE_KEY }}
+          SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          FROM: ${{ inputs.from || '' }}
+          TO: ${{ inputs.to || '' }}
