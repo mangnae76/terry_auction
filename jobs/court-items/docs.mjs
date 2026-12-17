@@ -1,0 +1,295 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { execFile } from 'child_process';
+// 법원 서류 받기(2026-12-17 사용자 '현황조사서, 감정평가서도, 문건 송달 내역도 … 기본적으로는 데이터를 한 번에 받아서 우리가 갖고 있는 구조').
+// 처음 한 번 전부 받고, 그다음은 매일 새것 · 바뀐 것만. 받은 것은 스토리지(court-thumb)의 doc/ 아래에 둔다.
+//  · 매각물건명세서 — 법원 PDF 원본 그대로(그리기 자료 안 씀, 12-16 결정). 법원 화면 '파일저장'이라 브라우저(Playwright)로.
+//      바뀜은 법원 사건 검색 JSON 의 물건별 명세서 문서 번호(dspslGdsSpcfcEcdocId)로 가린다 — 번호가 그대로면 다시 열지 않는다.
+//      doc/{cd}/{cs}/{seq}/spec-{문서번호}.pdf + spec.json(문서번호 · 받은 때 · 크기). 명세서가 아직 없으면 넘기고 다음 날 다시.
+//  · 현황조사서 — 법원이 주는 JSON 그대로 doc/{cd}/{cs}/curst.json, 사건당 한 번.
+//  · 문건송달내역 — JSON 그대로 doc/{cd}/{cs}/mungun.json. 다음 기일 14일 안 사건은 매일, 나머지는 7일마다, 매각 물건은 매각 뒤 30일까지 7일마다.
+//  · 감정평가서 — 법원 감정평가 정보 → 감정원 보기 화면(법원 경매 홈페이지를 거친 열람) PDF → 쪽마다 75dpi WebP 화질 60(12-16 결정, 150 다시 안 함)
+//      doc/{cd}/{cs}/aee/{쪽}.webp + aee.json(쪽 수 · 평가번호 · 작성일). 평가번호가 같으면 다시 받지 않는다(30일마다 번호만 확인).
+//  · 대상: 법원 진행 · 예정 물건(courtItems) + 최근 7일 매각 결과 물건(courtResults, 사용자 '매각 사례도 마찬가지로'). 이미 받은 서류는 건너뛰고 없는 것만.
+//    법원이 안 주면 '없음'으로 표시하고 넘김(3일 뒤 한 번 더 물음).
+//  · 받은 표시는 DB cache_docs 'courtDocsDone'(법원 하나 = 문서 하나) — 매일 스토리지를 뒤지지 않고 표시로 거른다.
+//  · 한 건씩 순서대로 · 요청 사이 1~2초 · 법원 · 감정원이 막으면(403 · 429 · ipcheck false · 캡차 · 엉뚱한 응답) 그 자리에서 멈추고 기록(우회하지 않는다).
+//  · 한 번에 5시간 반까지 — 남은 것은 다음 실행이 잇는다.
+//  · 끝난 사건 서류는 사진과 같은 규칙으로 지움(진행 · 예정 · 2년 안 매각 결과에 없고, 14일 넘게 손대지 않은 사건 폴더) — 일요일 실행 · SWEEP=1 일 때만.
+//  · doc/ 아래에 두는 까닭: 사진 지우기(thumbs.mjs sweep)는 {cd}/{cs}/ 아래 폴더를 물건 폴더로 보고 지운다 — 감정평가서 폴더가 지워지지 않게 따로.
+const SB = process.env.SUPABASE_URL; const KEY = process.env.SUPABASE_SECRET_KEY;
+const PROXY = process.env.PROXY || 'https://terry-auction-proxy.goldenboy-auction.workers.dev';
+const RUN_MIN = Number(process.env.RUN_MIN || 330);
+const COURTS = String(process.env.COURTS || '').split(',').map((s) => s.trim()).filter(Boolean);   // 비우면 전국
+const LIMIT = Number(process.env.LIMIT || 0);   // 시험 — 사건 수 제한
+const CAPITAL = /^(서울|의정부|고양|남양주|인천|부천|수원|성남|여주|평택|안산|안양)/;
+if (!SB || !KEY) { console.log('Supabase 설정 없음 — 끝'); process.exit(0); }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const pace = () => sleep(1000 + Math.random() * 1000);   // 요청 사이 1~2초
+const sb = (p) => fetch(`${SB}/rest/v1/${p}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` }, signal: AbortSignal.timeout(90000) });
+const sbStore = (p, init = {}) => fetch(`${SB}/storage/v1/object/${p}`, { signal: AbortSignal.timeout(90000), ...init, headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', ...(init.headers || {}) } });
+const upsertDoc = (collection, id, payload) => fetch(`${SB}/rest/v1/cache_docs`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+  body: JSON.stringify({ collection, id, saved_at: Date.now(), updated_at: new Date().toISOString(), payload }), signal: AbortSignal.timeout(60000) }).catch(() => null);
+const LOG_ID = `courtDocs-${new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)}`;
+const LINES = [];
+const log = async (text, extra = {}) => { console.log(text); LINES.push(`${new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16)} ${text}`); await upsertDoc('jobLog', LOG_ID, { job: 'courtDocs', label: '법원 서류', text, lines: LINES.slice(-80), at: new Date().toISOString(), ...extra }); };
+const put = async (p, body, type, age = 2592000) => { for (let i = 0; i < 3; i += 1) { const r = await fetch(`${SB}/storage/v1/object/court-thumb/${p}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': type, 'x-upsert': 'true', 'Cache-Control': `max-age=${age}` }, body, signal: AbortSignal.timeout(120000) }).catch(() => null); if (r && r.ok) return true; await sleep(1000 * (i + 1)); } return false; };
+const arr = (v) => (Array.isArray(v) ? v : []);
+const DAY = 864e5;
+const kstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const daysTo = (ymd) => (ymd ? (Date.parse(`${ymd}T00:00:00+09:00`) - Date.parse(`${kstToday()}T00:00:00+09:00`)) / DAY : Infinity);
+
+/* ===== 법원(법원경매정보) JSON — 사진 받기와 같은 길 ===== */
+const HOME = 'https://www.courtauction.go.kr/pgj/index.on';
+let SESS = { c: '', at: 0 };
+const fresh = async () => { const h = await fetch(HOME, { redirect: 'follow', signal: AbortSignal.timeout(60000) }); SESS = { c: (h.headers.getSetCookie?.() ?? []).map((x) => x.split(';')[0]).join('; '), at: Date.now() }; };
+class Block extends Error {}
+const court = async (p, body, sid) => {   // 막힘이면 Block 을 던진다
+  if (!SESS.c || Date.now() - SESS.at > 10 * 60e3) await fresh();
+  const go = () => fetch(`https://www.courtauction.go.kr/pgj/${p}`, { method: 'POST', headers: { 'Content-Type': 'application/json;charset=UTF-8', Accept: 'application/json', submissionid: sid, 'sc-userid': 'NONUSER', Referer: `${HOME}?w2xPath=/pgj/ui/pgj100/PGJ159M00.xml`, Cookie: SESS.c }, body: JSON.stringify(body), signal: AbortSignal.timeout(90000) });
+  let r = await go().catch((e) => ({ status: 0, err: String(e && e.message || e) }));
+  if (r.status === 0) { await sleep(5000); await fresh(); r = await go().catch((e) => ({ status: 0, err: String(e && e.message || e) })); }
+  if (r.status === 403 || r.status === 429) throw new Block(`법원 응답 ${r.status}`);
+  if (r.status !== 200) throw new Error(`법원 응답 ${r.status || r.err}`);
+  const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch { throw new Block(`법원 엉뚱한 응답 ${t.slice(0, 40).replace(/\s+/g, ' ')}`); }
+  if (j && j.data && j.data.ipcheck === false) throw new Block('법원 ipcheck false');
+  return j;
+};
+const caseNoOf = (cs) => `${cs.slice(0, 4)}타경${Number(cs.slice(8))}`;
+
+/* ===== 받은 표시(courtDocsDone) ===== */
+// rows['cd/cs'] = { cu: [때, 1 있음 | 0 없음], mu: [때, 건수 | 0 없음], ae: [때, 평가번호 | '' 없음, 쪽 수], sp: { seq: [때, 문서번호 | '' 없음] }, spAt: 때 }
+const MEMO = new Map(); const DIRTY = new Set(); const COURT_OF = new Map();
+const memoLoad = async () => {
+  const ids = ((await (await sb('cache_docs?select=id&collection=eq.courtDocsDone')).json()) || []).map((d) => d.id);
+  for (const id of ids) { const d = ((await (await sb(`cache_docs?select=payload&collection=eq.courtDocsDone&id=eq.${encodeURIComponent(id)}`)).json()) || [])[0];
+    for (const [k, v] of Object.entries((d && d.payload && d.payload.rows) || {})) MEMO.set(k, v); }
+};
+const memoGet = (k) => { if (!MEMO.has(k)) MEMO.set(k, {}); return MEMO.get(k); };
+const touch = (k) => { const c = COURT_OF.get(k); if (c) DIRTY.add(c); };
+const memoSave = async (byCourt) => {
+  for (const c of [...DIRTY]) { DIRTY.delete(c);
+    const rows = {}; for (const k of byCourt.get(c) || []) { const v = MEMO.get(k); if (v && Object.keys(v).length) rows[k] = v; }
+    const r = await upsertDoc('courtDocsDone', c, { court: c, at: new Date().toISOString(), n: Object.keys(rows).length, rows });
+    if (!r || !r.ok) DIRTY.add(c);
+  }
+};
+
+/* ===== 1. 현황조사서 ===== */
+const getCurst = async (c, m, st) => {
+  const j = await court('pgj15B/selectCurstExmndc.on', { dma_srchCurstExmn: { cortOfcCd: c.cd, csNo: c.cs, auctnInfOriginDvsCd: '2', ordTsCnt: '' } }, 'mf_wfm_mainFrame_sbm_selectCurstExmndc');
+  const d = (j && j.data) || {}; const has = d.dma_curstExmnMngInf && Object.keys(d.dma_curstExmnMngInf).length;
+  if (!has) { m.cu = [Date.now(), 0]; st.cu.none += 1; return; }
+  const body = JSON.stringify(j);
+  if (!(await put(`doc/${c.cd}/${c.cs}/curst.json`, body, 'application/json'))) throw new Error('저장 실패 curst');
+  m.cu = [Date.now(), 1]; st.cu.got += 1; st.cu.bytes += Buffer.byteLength(body);
+};
+
+/* ===== 2. 문건송달내역 ===== */
+const getMungun = async (c, m, st) => {
+  const j = await court('pgj15A/selectDlvrOfdocDtsDtl.on', { dma_srchDlvrOfdocDts: { cortOfcCd: c.cd, csNo: c.cs, srchFlag: 'F' } }, 'mf_wfm_mainFrame_sbm_selectDlvrOfdocDtsDtl');
+  const d = (j && j.data) || {}; const n = arr(d.dlt_dlvrDtsLst).length + arr(d.dlt_ofdocDtsLst).length;
+  if (!n) { m.mu = [Date.now(), 0]; st.mu.none += 1; return; }
+  const body = JSON.stringify(j);
+  if (!(await put(`doc/${c.cd}/${c.cs}/mungun.json`, body, 'application/json'))) throw new Error('저장 실패 mungun');
+  m.mu = [Date.now(), n]; st.mu.got += 1; st.mu.bytes += Buffer.byteLength(body);
+};
+
+/* ===== 3. 감정평가서 ===== */
+const run = (cmd, args) => new Promise((ok, no) => execFile(cmd, args, { maxBuffer: 64 << 20 }, (e, so, se) => (e ? no(new Error(`${cmd} ${String(se || e.message).slice(0, 120)}`)) : ok(so))));
+let sharp = null;
+const getAee = async (c, m, st) => {
+  const j = await court('pgj15B/selectAeeWevlInfo.on', { dma_srchAeeWevl: { cortOfcCd: c.cd, cortSptNm: '', csNo: c.cs, auctnInfOriginDvsCd: '4', dspslDxdyYmd: '', pgmId: 'PGJ15BP03', ordTsCnt: '' } }, 'mf_wfm_mainFrame_sbm_selectAeeWevlInfo');
+  const inf = j && j.data && j.data.dma_ordTsIndvdAeeWevlInf;
+  if (!inf || !inf.aeeWevlNo) { m.ae = [Date.now(), '', 0]; st.ae.none += 1; return; }
+  const no = String(inf.aeeWevlNo);
+  if (m.ae && m.ae[1] === no && m.ae[2] > 0) { m.ae = [Date.now(), no, m.ae[2]]; st.ae.same += 1; return; }   // 평가번호 그대로 — 다시 받지 않음
+  await pace();
+  const view = `https://ca.kapanet.or.kr/view/${c.cd.slice(1)}/${c.cs}/${inf.ordTsCnt}/${encodeURIComponent(no)}/${inf.wrtYmd}`;
+  const r = await fetch(view, { headers: { Referer: 'https://www.courtauction.go.kr/' }, signal: AbortSignal.timeout(90000) }).catch((e) => ({ status: 0, err: String(e && e.message || e) }));
+  if (r.status === 403 || r.status === 429) throw new Block(`감정원 응답 ${r.status}`);
+  if (r.status !== 200) throw new Error(`감정원 응답 ${r.status || r.err}`);
+  const html = await r.text();
+  if (/id=["']captcha_section["']/.test(html) || /id=["']html_element["']/.test(html)) throw new Block('감정원 캡차 화면');
+  const key = (html.match(/hiddenFileKey"\s+value="([^"]+)"/) || [])[1];
+  if (!key) { if (/<html/i.test(html) && /pdfFrame/.test(html)) throw new Error('감정원 열쇠 없음'); throw new Block(`감정원 엉뚱한 응답 ${html.slice(0, 40).replace(/\s+/g, ' ')}`); }
+  const ck = (r.headers.getSetCookie?.() ?? []).map((x) => x.split(';')[0]).join('; ');
+  await pace();
+  const p = await fetch(`https://ca.kapanet.or.kr/auction/display?key=${key}`, { headers: { Referer: view, ...(ck ? { Cookie: ck } : {}) }, signal: AbortSignal.timeout(300000) }).catch((e) => ({ status: 0, err: String(e && e.message || e) }));
+  if (p.status === 403 || p.status === 429) throw new Block(`감정원 응답 ${p.status}`);
+  if (p.status !== 200) throw new Error(`감정원 PDF ${p.status || p.err}`);
+  const pdf = Buffer.from(await p.arrayBuffer());
+  if (pdf.subarray(0, 4).toString() !== '%PDF') throw new Block(`감정원 PDF 아님 ${pdf.subarray(0, 30).toString().replace(/\s+/g, ' ')}`);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aee-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'a.pdf'), pdf);
+    await run('pdftoppm', ['-r', '75', '-png', path.join(dir, 'a.pdf'), path.join(dir, 'p')]);   // 75dpi(12-16 결정)
+    const pages = fs.readdirSync(dir).filter((f) => /^p-\d+\.png$/.test(f)).sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
+    let bytes = 0;
+    for (let i = 0; i < pages.length; i += 1) {
+      const w = await sharp(path.join(dir, pages[i])).webp({ quality: 60 }).toBuffer();
+      if (!(await put(`doc/${c.cd}/${c.cs}/aee/${i + 1}.webp`, w, 'image/webp', 31536000))) throw new Error('저장 실패 aee');
+      bytes += w.length;
+    }
+    const meta = { no, ordTs: inf.ordTsCnt, wrtYmd: inf.wrtYmd, exmnYmd: inf.exmnYmd, pages: pages.length, bytes, pdfBytes: pdf.length, at: Date.now(), ordList: arr(j.data.dlt_aeeWevlOrdTsLst).map((x) => x.ordTsCnt) };
+    if (!(await put(`doc/${c.cd}/${c.cs}/aee.json`, JSON.stringify(meta), 'application/json'))) throw new Error('저장 실패 aee.json');
+    m.ae = [Date.now(), no, pages.length]; st.ae.got += 1; st.ae.pages += pages.length; st.ae.bytes += bytes; st.ae.pdf += pdf.length;
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+};
+
+/* ===== 4. 매각물건명세서 — 사건 검색 JSON 으로 바뀐 물건만 고르고, 브라우저 '파일저장'으로 PDF 원본 ===== */
+const COURT_URL = 'https://www.courtauction.go.kr/pgj/index.on?w2xPath=/pgj/ui/pgj100/PGJ159M00.xml';
+let BR = null; let CTX = null; let PG = null; let pgUses = 0; const BLOCKED = { why: '' };
+const browserPage = async () => {
+  if (!BR) { const { chromium } = await import('playwright'); BR = await chromium.launch({ headless: true }); CTX = await BR.newContext({ acceptDownloads: true, locale: 'ko-KR', viewport: { width: 1400, height: 1100 } });
+    CTX.on('response', (r) => { if (/courtauction\.go\.kr|scourt\.go\.kr/.test(r.url()) && (r.status() === 403 || r.status() === 429)) BLOCKED.why = `법원 응답 ${r.status()}(브라우저)`; }); }
+  if (!PG || pgUses >= 25) { if (PG) await PG.close().catch(() => {}); PG = await CTX.newPage(); pgUses = 0;
+    await PG.goto(COURT_URL, { waitUntil: 'domcontentloaded', timeout: 60000 }); await PG.waitForSelector('#mf_wfm_mainFrame_sbx_auctnCsSrchCortOfc', { timeout: 30000 }); await PG.waitForTimeout(2500); }
+  pgUses += 1; await PG.evaluate(() => document.querySelectorAll('.w2popup_window, .w2modal').forEach((e) => e.remove())).catch(() => {});
+  return PG;
+};
+const specCheck = async (c) => {   // { seq: 문서번호 | '' }
+  const j = await court('pgj15A/selectAuctnCsSrchRslt.on', { dma_srchCsDtlInf: { cortOfcCd: c.cd, csNo: caseNoOf(c.cs) } }, 'mf_wfm_mainFrame_sbm_selectAuctnCsSrchRslt');
+  const out = {}; for (const x of arr(j && j.data && j.data.dlt_dspslGdsDspslObjctLst)) { const s = Number(x.dspslGdsSeq) || 1; if (!(s in out) || x.dspslGdsSpcfcEcdocId) out[s] = String(x.dspslGdsSpcfcEcdocId || ''); }
+  return out;
+};
+const getSpec = async (c, m, st) => {
+  const ids = await specCheck(c); m.spAt = Date.now(); m.sp = m.sp || {};
+  const want = c.seqs.filter((s) => { const id = ids[s] || ''; if (!id) { m.sp[s] = [Date.now(), '']; return false; } return !(m.sp[s] && m.sp[s][1] === id); });
+  st.sp.none += c.seqs.filter((s) => !ids[s]).length; st.sp.same += c.seqs.filter((s) => ids[s] && m.sp[s] && m.sp[s][1] === ids[s]).length;
+  if (!want.length) return;
+  await pace();
+  const pg = await browserPage();
+  let got = null;
+  const onresp = async (r) => { if (/selectAuctnCsSrchRslt\.on/.test(r.url()) && r.request().method() === 'POST') { try { got = { s: r.status(), j: await r.json() }; } catch { got = { s: r.status(), j: null }; } } };
+  pg.on('response', onresp);
+  try {
+    try { await pg.selectOption('#mf_wfm_mainFrame_sbx_auctnCsSrchCortOfc', { label: c.court }); } catch { st.sp.err += 1; return; }
+    await pg.selectOption('#mf_wfm_mainFrame_sbx_auctnCsSrchCsYear', c.cs.slice(0, 4));
+    await pg.fill('#mf_wfm_mainFrame_ibx_auctnCsSrchCsNo', String(Number(c.cs.slice(8))));
+    await pg.locator('#mf_wfm_mainFrame_btn_auctnCsSrchBtn').click({ timeout: 10000 });
+    for (let i = 0; i < 40 && !got && !BLOCKED.why; i += 1) await pg.waitForTimeout(500);
+    if (BLOCKED.why) throw new Block(BLOCKED.why);
+    if (!got) { st.sp.err += 1; pgUses = 99; return; }
+    if (got.s !== 200 || !got.j || typeof got.j !== 'object') throw new Block(`법원 검색 응답 ${got.s}(브라우저)`);
+    if (got.j.data && got.j.data.ipcheck === false) throw new Block('법원 ipcheck false(브라우저)');
+    await pg.waitForTimeout(2000);
+    for (const seq of want) {
+      const bid = await pg.evaluate((w) => { const bs = [...document.querySelectorAll('[id^=mf_wfm_mainFrame_gen_gdsDts_][id$=_btn_gdsSpcfc]')];
+        for (const b of bs) { let r = b; for (let i = 0; i < 6 && r && !/gdsDts_\d+$/.test(r.id); i += 1) r = r.parentElement;
+          const t = (r ? r.innerText : '').replace(/\s+/g, ' '); const mm = t.match(/물건번호\s*(\d+)/); if (mm && Number(mm[1]) === w) return (b.offsetParent && !b.disabled) ? b.id : 'off'; }
+        const on = bs.filter((b) => b.offsetParent && !b.disabled); return (w === 1 && on.length === 1) ? on[0].id : ''; }, seq);
+      if (!bid || bid === 'off') { m.sp[seq] = [Date.now(), '']; st.sp.none += 1; continue; }
+      let sent = null; const onreq = (q) => { if (/insertDspslGdsSpecArtcWdrwInf/.test(q.url())) { try { sent = JSON.parse(q.postData() || '{}').dma_dspslGdsSpecLog || null; } catch { sent = null; } } };
+      CTX.on('request', onreq);
+      let pp = null;
+      try {
+        [pp] = await Promise.all([CTX.waitForEvent('page', { timeout: 20000 }), pg.locator(`#${bid}`).click({ timeout: 10000 })]);
+        const save = pp.locator('text=파일저장').first;
+        await save.waitFor({ timeout: 40000 }).catch(async () => { const t = await pp.content().catch(() => ''); if (/captcha|recaptcha|자동입력/i.test(t)) throw new Block('명세서 보기 캡차'); throw new Error('명세서 파일저장 단추 안 뜸'); });
+        await pp.waitForTimeout(4000);
+        const [dl] = await Promise.all([pp.waitForEvent('download', { timeout: 60000 }), save.click()]);
+        const data = fs.readFileSync(await dl.path());
+        if (data.subarray(0, 4).toString() !== '%PDF') { st.sp.err += 1; continue; }
+        const id = (sent && sent.dspslGdsSpcfcEcdocId) || ids[seq];
+        if (sent && Number(sent.dspslGdsSeq) && Number(sent.dspslGdsSeq) !== seq) { st.sp.err += 1; continue; }   // 다른 물건 단추였다 — 저장 안 함
+        const base = `doc/${c.cd}/${c.cs}/${seq}`;
+        if (!(await put(`${base}/spec-${id}.pdf`, data, 'application/pdf', 31536000))) throw new Error('저장 실패 spec');
+        await put(`${base}/spec.json`, JSON.stringify({ ecdoc: id, file: `spec-${id}.pdf`, name: (dl.suggestedFilename() || '').slice(0, 120), bytes: data.length, at: Date.now() }), 'application/json');
+        m.sp[seq] = [Date.now(), id]; st.sp.got += 1; st.sp.bytes += data.length;
+      } finally { CTX.off('request', onreq); if (pp) await pp.close().catch(() => {}); }
+      if (BLOCKED.why) throw new Block(BLOCKED.why);
+      await pace();
+    }
+  } finally { pg.off('response', onresp); }
+};
+
+/* ===== 끝난 사건 서류 지우기 — 사진과 같은 규칙 ===== */
+const sweep = async (keepCases) => {
+  if (keepCases.size < 10000) return `지우기 안 함(사건 ${keepCases.size}건 — 읽기 덜 됨)`;
+  const ls = async (prefix) => { const out = []; for (let off = 0; ; off += 1000) { const r = await sbStore('list/court-thumb', { method: 'POST', body: JSON.stringify({ prefix, limit: 1000, offset: off }) }); const a = r.ok ? await r.json() : []; out.push(...a); if (a.length < 1000) break; } return out; };
+  const fresh14 = (f) => f.id && Date.now() - Date.parse(f.updated_at || f.created_at || '') < 14 * DAY;
+  let gone = 0;
+  for (const cdf of await ls('doc/')) { if (!/^B\d{6}$/.test(cdf.name)) continue;
+    for (const csf of await ls(`doc/${cdf.name}/`)) { const ck = `${cdf.name}/${csf.name}`; if (keepCases.has(ck)) continue;
+      const files = []; let young = false;
+      for (const f of await ls(`doc/${ck}/`)) { if (f.id) { files.push(`doc/${ck}/${f.name}`); if (fresh14(f)) young = true; } else for (const g of await ls(`doc/${ck}/${f.name}/`)) if (g.id) { files.push(`doc/${ck}/${f.name}/${g.name}`); if (fresh14(g)) young = true; } }
+      if (young || !files.length) continue;
+      for (let i = 0; i < files.length; i += 500) await sbStore('court-thumb', { method: 'DELETE', body: JSON.stringify({ prefixes: files.slice(i, i + 500) }) });
+      gone += 1; } }
+  return `끝난 사건 서류 지움 ${gone}건`;
+};
+
+/* 법원 물건 받기(court-items)가 도는 동안은 쉰다 — 사진 받기와 같은 규칙 */
+const courtRuns = async () => { try { const r = await fetch(`${PROXY}/api-gh-runs?wf=court-items.yml&n=1`, { signal: AbortSignal.timeout(20000) }); const x = ((await r.json()).workflow_runs || [])[0]; return !!x && x.status !== 'completed'; } catch { return false; } };
+
+const main = async () => {
+  const t0 = Date.now();
+  try { sharp = (await import('sharp')).default; } catch { sharp = null; }
+  if (await courtRuns()) { await log('법원 서류 — 법원 물건 받기가 도는 중이라 이번엔 쉼(다음 실행)'); return; }
+  /* 대상 고르기 — 사건 단위 */
+  const ids = ((await (await sb('cache_docs?select=id&collection=eq.courtItems')).json()) || []).map((d) => d.id).filter((id) => id !== '_state' && (!COURTS.length || COURTS.includes(id)));
+  const cases = new Map(); const keepCases = new Set();
+  const add = (x, cid, sold) => {
+    const id = String(x.id || ''); if (!/^B\d{6}\d{14}/.test(id)) return; const cd = id.slice(0, 7); const cs = id.slice(7, 21); const k = `${cd}/${cs}`; const seq = Math.max(1, Number(x.pn) || 1);
+    if (!cases.has(k)) cases.set(k, { k, cd, cs, court: String(x.court || cid), cid, seqs: [], next: '', sold: '', cap: CAPITAL.test(cid) });
+    const c = cases.get(k); if (!c.seqs.includes(seq)) c.seqs.push(seq);
+    if (sold) { if (!c.sold || String(x.date) > c.sold) c.sold = String(x.date || ''); } else if (x.date && (!c.next || String(x.date) < c.next)) c.next = String(x.date);
+    COURT_OF.set(k, cid);
+  };
+  for (const id of ids) { const d = ((await (await sb(`cache_docs?select=payload&collection=eq.courtItems&id=eq.${encodeURIComponent(id)}`)).json()) || [])[0];
+    for (const x of (d && d.payload && d.payload.rows) || []) { add(x, id, false); keepCases.add(`${String(x.id).slice(0, 7)}/${String(x.id).slice(7, 21)}`); } }
+  /* 최근 7일 매각 결과 물건(사용자 '매각 사례도 마찬가지로') — 진행 · 예정 때 받은 서류가 있으면 건너뛴다 */
+  const cut7 = new Date(Date.now() + 9 * 3600e3 - 7 * DAY).toISOString().slice(0, 10); const cut2y = new Date(Date.now() - 730 * DAY).toISOString().slice(0, 10);
+  const rids = ((await (await sb('cache_docs?select=id&collection=eq.courtResults')).json()) || []).map((d) => d.id).filter((id) => String(id).slice(-7) >= cut2y.slice(0, 7));
+  for (const id of rids) { const d = ((await (await sb(`cache_docs?select=payload&collection=eq.courtResults&id=eq.${encodeURIComponent(id)}`)).json()) || [])[0];
+    for (const x of (d && d.payload && d.payload.rows) || []) { if (!/^B\d{6}\d{14}/.test(String(x.id || ''))) continue; const date = String(x.date || '');
+      if (date >= cut2y) keepCases.add(`${String(x.id).slice(0, 7)}/${String(x.id).slice(7, 21)}`);
+      if (x.result === '매각' && date >= cut7 && (!COURTS.length || COURTS.includes(String(x.court || '')))) add(x, String(x.court || id.split('_')[0]), true); } }
+  const byCourt = new Map(); for (const [k, c] of cases) { if (!byCourt.has(c.cid)) byCourt.set(c.cid, []); byCourt.get(c.cid).push(k); }
+  await memoLoad();
+  /* 오늘 할 일 — 서류마다 따로 */
+  const now = Date.now(); const age = (v) => (v ? now - (Number(v[0]) || 0) : Infinity);
+  const needs = (c) => { const m = MEMO.get(c.k) || {}; const near = daysTo(c.next) <= 14; const soldAge = c.sold ? -daysTo(c.sold) : null; const n = {};
+    if (!m.cu || (m.cu[1] === 0 && age(m.cu) > 3 * DAY)) n.cu = 1;
+    const muEvery = c.sold && !c.next ? (soldAge <= 30 ? 7 * DAY : Infinity) : near ? 20 * 3600e3 : 7 * DAY;
+    if (!m.mu || age(m.mu) >= muEvery) n.mu = 1;
+    if (!m.ae || (m.ae[1] === '' && age(m.ae) > 3 * DAY) || (!c.sold && age(m.ae) > 30 * DAY)) n.ae = 1;
+    const spMiss = c.seqs.some((s) => !(m.sp && m.sp[s]) || (m.sp[s][1] === '' && age(m.sp[s]) > 20 * 3600e3 && (near || age(m.sp[s]) > 3 * DAY)));
+    if (spMiss || (!c.sold && ((near && age([m.spAt]) > 20 * 3600e3) || age([m.spAt]) > 7 * DAY))) n.sp = 1;
+    return n; };
+  let list = [...cases.values()].map((c) => ({ c, n: needs(c) })).filter((x) => Object.keys(x.n).length)
+    .sort((a, b) => (b.c.cap - a.c.cap) || (daysTo(a.c.next || a.c.sold) - daysTo(b.c.next || b.c.sold)) || a.c.k.localeCompare(b.c.k));
+  const allTodo = list.length; if (LIMIT) list = list.slice(0, LIMIT);
+  const st = { cases: 0, cu: { got: 0, none: 0, bytes: 0 }, mu: { got: 0, none: 0, bytes: 0 }, ae: { got: 0, none: 0, same: 0, pages: 0, bytes: 0, pdf: 0 }, sp: { got: 0, none: 0, same: 0, err: 0, bytes: 0 }, err: 0, blocked: '', ms: [] };
+  await log(`법원 서류 시작 — 대상 사건 ${cases.size.toLocaleString('ko-KR')}(매각 결과 ${[...cases.values()].filter((c) => c.sold).length}) · 오늘 할 사건 ${allTodo.toLocaleString('ko-KR')}${LIMIT ? ` · 시험 ${list.length}건만` : ''}${COURTS.length ? ` · ${COURTS.join(' · ')}` : ''}`);
+  let i = 0; let errRun = 0;
+  for (; i < list.length; i += 1) {
+    if (Date.now() - t0 > RUN_MIN * 60e3) break;
+    const { c, n } = list[i]; const m = memoGet(c.k); const t1 = Date.now();
+    try {
+      if (n.cu) { await getCurst(c, m, st); await pace(); }
+      if (n.mu) { await getMungun(c, m, st); await pace(); }
+      if (n.ae && sharp) { await getAee(c, m, st); await pace(); }
+      if (n.sp) { await getSpec(c, m, st); await pace(); }
+      errRun = 0; st.cases += 1; st.ms.push(Date.now() - t1);
+    } catch (e) {
+      if (e instanceof Block) { st.blocked = e.message; touch(c.k); break; }   // 막힘 — 그 자리에서 멈춤(우회 안 함)
+      st.err += 1; errRun += 1; console.log('오류', c.k, String(e && e.message || e).slice(0, 160));
+      if (errRun >= 5) { st.blocked = `오류 ${errRun}번 이어짐(${String(e && e.message || e).slice(0, 80)}) — 멈춤`; touch(c.k); break; }
+    }
+    touch(c.k);
+    if ((i + 1) % 20 === 0) { await memoSave(byCourt); await log(`법원 서류 진행 중 — ${i + 1}/${list.length} · 명세서 ${st.sp.got} · 현황 ${st.cu.got} · 문건 ${st.mu.got} · 감정 ${st.ae.got} · ${Math.round((Date.now() - t0) / 60000)}분`); }
+  }
+  await memoSave(byCourt);
+  if (BR) await BR.close().catch(() => {});
+  const swept = (process.env.SWEEP || (new Date(Date.now() + 9 * 3600e3).getUTCDay() === 0 && !LIMIT && !COURTS.length)) ? await sweep(keepCases) : '';
+  const left = Math.max(0, list.length - i) + (allTodo - list.length > 0 && !LIMIT ? allTodo - list.length : 0);
+  const avg = st.ms.length ? Math.round(st.ms.reduce((a, b) => a + b, 0) / st.ms.length / 1000) : 0;
+  const kb = (b, nn) => (nn ? Math.round(b / nn / 1024) : 0);
+  const text = `법원 서류 — 사건 ${st.cases}건(건당 ${avg}초) · 명세서 ${st.sp.got}(평균 ${kb(st.sp.bytes, st.sp.got)}KB · 같음 ${st.sp.same} · 없음 ${st.sp.none} · 실패 ${st.sp.err}) · 현황조사서 ${st.cu.got}(${kb(st.cu.bytes, st.cu.got)}KB · 없음 ${st.cu.none}) · 문건송달 ${st.mu.got}(${kb(st.mu.bytes, st.mu.got)}KB · 없음 ${st.mu.none}) · 감정평가서 ${st.ae.got}(${st.ae.pages}쪽 · 평균 ${kb(st.ae.bytes, st.ae.got)}KB · 원본 ${kb(st.ae.pdf, st.ae.got)}KB · 같음 ${st.ae.same} · 없음 ${st.ae.none}) · 오류 ${st.err}${left ? ` · 남음 ${left.toLocaleString('ko-KR')}` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''}${swept ? ` · ${swept}` : ''} · ${Math.round((Date.now() - t0) / 60000)}분`;
+  await log(text, { ok: !st.blocked, stat: { ...st, ms: undefined, avgSec: avg, left } });
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `left=${LIMIT ? 0 : left}\nblocked=${st.blocked ? 1 : 0}\n`);
+};
+main().catch(async (e) => { await log(`법원 서류 — 실패 ${String(e && e.message || e).slice(0, 160)}`, { ok: false }); if (BR) await BR.close().catch(() => {}); process.exit(1); });

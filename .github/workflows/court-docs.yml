@@ -1,0 +1,59 @@
+# 법원 서류 받기(2026-12-17 사용자 '현황조사서, 감정평가서도, 문건 송달 내역도 … 데이터를 한 번에 받아서 우리가 갖고 있는 구조').
+# 매각물건명세서(PDF 원본) · 현황조사서 · 문건송달내역(JSON) · 감정평가서(75dpi WebP) — 처음 한 번 전부, 그다음 매일 새것 · 바뀐 것만. 내용은 jobs/court-items/docs.mjs.
+#  · 지금은 시험 중 — 예약 · 이어 달리기 없음. once-docs.txt 를 푸시하면 한 번('법원:건수', 예 '인천지방법원:20' · 비우면 전국 전부)
+name: 법원 서류
+run-name: 법원 서류 받기
+
+on:
+  push:
+    branches: [main]
+    paths: ['jobs/court-items/once-docs.txt']   # 시험 — 이 파일을 푸시하면 한 번
+  workflow_dispatch:
+    inputs:
+      courts:
+        description: '법원만(쉼표) — 비우면 전국'
+        required: false
+        default: ''
+      limit:
+        description: '사건 수 제한(시험)'
+        required: false
+        default: ''
+
+concurrency:
+  group: court-docs
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    defaults:
+      run:
+        working-directory: jobs/court-items
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: jobs/court-items/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium   # 명세서 '파일저장'
+      - run: sudo apt-get install -y -q poppler-utils   # 감정평가서 PDF → 쪽 그림(pdftoppm 75dpi)
+      - run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            ONCE="$(head -1 once-docs.txt | tr -d '[:space:]')"
+            if [ "$ONCE" = "STOP" ]; then echo "멈춤 — once-docs.txt STOP"; exit 0; fi
+            export COURTS="${ONCE%%:*}"; case "$ONCE" in *:*) export LIMIT="${ONCE##*:}";; esac
+          fi
+          echo "법원: ${COURTS:-전국} · 제한: ${LIMIT:-없음}"
+          node docs.mjs
+        env:
+          SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          COURTS: ${{ inputs.courts || '' }}
+          LIMIT: ${{ inputs.limit || '' }}
+          RUN_MIN: '330'
