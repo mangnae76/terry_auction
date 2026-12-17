@@ -1,6 +1,6 @@
 # 주소 변동분(2026-12-17) — 주소기반산업지원서비스 '변동자료 연계' 일변동(도로명주소 한글 100001 · 출입구 200001)을 받아
 # 스토리지 geo-road 법정동 묶음(2026-11판 전국)에 신규 · 수정 · 폐지를 더한다. 내용은 jobs/juso-update/update.mjs.
-#  · 매일 한국 07:30(일변동은 07시 뒤에 나온다) — 날짜 없이 물으면 지난번 받은 뒤부터(최대 10일)
+#  · 매일 한국 07:30(일변동은 07시 뒤에 나온다) — 지난번 반영한 마지막 날(cache_docs jusoUpdate/state) 다음 날부터 어제까지, 처음이면 2026-12-01부터
 #  · once-juso.txt 를 푸시하면 한 번 — 'FROM=YYYYMMDD' · 'TO=YYYYMMDD' · 'DRY=1'(쓰지 않고 셈만) 줄을 읽는다
 #  · 승인키는 시크릿 JUSO_UPDATE_KEY. 막힘 · 거절이면 jobLog 'jusoUpdate-날짜'에 이유를 남기고 멈춘다
 name: 주소 변동분
@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       from:
-        description: '시작일 YYYYMMDD — 비우면 지난번 뒤부터'
+        description: '시작일 YYYYMMDD — 비우면 지난번 반영 다음 날부터'
         required: false
         default: ''
       to:

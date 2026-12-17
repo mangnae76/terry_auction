@@ -31,13 +31,17 @@ const putLog = (done, ok, err = '') => upsertDoc('jobLog', LOG_ID, { ok, job: 'j
 const log = (text) => { const t = hide(text); console.log(t); LINES.push(`${kst().slice(11, 16)} ${t}`); };
 class Stop extends Error {}
 
-/* ===== 날짜 — FROM(YYYYMMDD)이 있으면 FROM~TO 를 10일씩, 없으면 날짜 없이 한 번 ===== */
+/* ===== 날짜 — 늘 기간으로 묻는다(10일씩 나눔). FROM 이 있으면 그것, 없으면 지난번 반영한 마지막 날 다음 날부터,
+   그것도 없으면 2026-12-01(처음 묶음이 2026-11판). 끝은 TO 또는 어제(한국). 반영한 마지막 날은 cache_docs jusoUpdate/state ===== */
+const BASE_FROM = '20261201';
 const ymd = (d) => d.toISOString().slice(0, 10).replace(/-/g, '');
-const ranges = () => {
-  const from = String(process.env.FROM || '').trim(); if (!/^\d{8}$/.test(from)) return [['', '']];
+const D = (s) => new Date(`${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}T00:00:00Z`);
+const getState = async () => { try { const r = await fetch(`${SB}/rest/v1/cache_docs?select=payload&collection=eq.jusoUpdate&id=eq.state`, { headers: { apikey: SBKEY, Authorization: `Bearer ${SBKEY}` }, signal: AbortSignal.timeout(30000) }); return ((await r.json())[0] || {}).payload || null; } catch { return null; } };
+const ranges = (state) => {
+  let from = String(process.env.FROM || '').trim();
+  if (!/^\d{8}$/.test(from)) from = state && /^\d{8}$/.test(state.last || '') ? ymd(new Date(D(state.last).getTime() + 864e5)) : BASE_FROM;
   const yest = ymd(new Date(Date.now() + 9 * 3600e3 - 864e5));
   const to = /^\d{8}$/.test(String(process.env.TO || '').trim()) ? String(process.env.TO).trim() : yest;
-  const D = (s) => new Date(`${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}T00:00:00Z`);
   const out = []; for (let a = D(from); a <= D(to); a = new Date(a.getTime() + 10 * 864e5)) { const b = new Date(Math.min(a.getTime() + 9 * 864e5, D(to).getTime())); out.push([ymd(a), ymd(b)]); }
   return out;
 };
@@ -208,8 +212,9 @@ const flush = async () => {
 const main = async () => {
   if (!KEY) throw new Stop('JUSO_UPDATE_KEY 없음');
   if (!SB || !SBKEY) throw new Stop('SUPABASE_URL · SUPABASE_SECRET_KEY 없음');
-  const rs = ranges();
-  log(`시작 — 자료 ${CODES.join(' · ')} · ${rs[0][0] ? rs.map(([a, b]) => `${a}~${b}`).join(', ') : '날짜 없이(지난번 뒤부터)'}${DRY ? ' · 시험(쓰지 않음)' : ''}`);
+  const state = await getState(); const rs = ranges(state);
+  if (!rs.length) { log(`새로 물을 날 없음 — 지난번 ${state && state.last}까지 반영`); await putLog(true, true); return; }
+  log(`시작 — 자료 ${CODES.join(' · ')} · ${rs.map(([a, b]) => `${a}~${b}`).join(', ')}${DRY ? ' · 시험(쓰지 않음)' : ''}`);
   await putLog(false, true);
   const files = [];
   for (const [a, b] of rs) for (const c of CODES) if (!SKIP.has(c)) files.push(...(await fetchFiles(c, a, b)));
@@ -241,6 +246,8 @@ const main = async () => {
   stat.dongs = DIRTY.size;
   await flush();
   log(`끝 — 바뀐 동 ${stat.dongs.toLocaleString()}곳(새 동 ${stat.newDongs}) · 신규 ${stat.newAddr} · 수정 ${stat.modAddr} · 폐지 ${stat.delAddr} · 출입구 좌표 ${stat.entSet} · 좌표 없어 뺀 것 ${stat.noCoord} · 좌표 이상 ${stat.badCoord} · ${Math.round((Date.now() - t0) / 1000)}초${DRY ? ' · 시험이라 쓰지 않음' : ''}`);
+  const last = [...byDate.keys()].sort().pop();
+  if (!DRY && last && (!state || !state.last || last > state.last)) { await upsertDoc('jusoUpdate', 'state', { last, at: new Date().toISOString() }); log(`반영한 마지막 날 ${last} 저장`); }
   await putLog(true, true);
 };
 main().catch(async (e) => {
