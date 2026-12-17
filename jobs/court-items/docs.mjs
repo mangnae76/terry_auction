@@ -140,12 +140,12 @@ const getAee = async (c, m, st) => {
   const t1 = Date.now();
   const job = aeeFetch(c, m, st, j, inf, no).then(() => tAdd(st, '감정평가서 받기', Date.now() - t1)).catch(async (e) => {
     if (e instanceof Block) { AEE_BLOCK = AEE_BLOCK || e; return; }
-    if (e instanceof SiteDown) { if (!AEE_OFF) { AEE_OFF = e.message; await log(`법원 서류 — ${e.message} · 이번 실행은 감정평가서 쉼(우회 안 함)`); } return; }
+    if (e instanceof SiteDown) { if (!AEE_OFF) { AEE_OFF = e.message; AEE_OFF_AT = Date.now(); await log(`법원 서류 — ${e.message} · 감정평가서만 30분 쉬고 다시(우회 안 함)`); } return; }
     st.ae.err += 1; if (st.ae.err === 1) await log(`법원 서류 감정평가서 오류 ${c.k} — ${String(e && e.message || e).slice(0, 300)}`);
   }).finally(() => { AEEQ.delete(job); touch(c.k); });
   AEEQ.add(job);
 };
-const AEEQ = new Set(); let AEE_BLOCK = null; let AEE_OFF = '';
+const AEEQ = new Set(); let AEE_BLOCK = null; let AEE_OFF = ''; let AEE_OFF_AT = 0;
 const tAdd = (st, k, ms) => { const v = st.t[k] || (st.t[k] = [0, 0]); v[0] += ms; v[1] += 1; };
 const aeeFetch = async (c, m, st, j, inf, no) => {
   await pace();
@@ -188,9 +188,11 @@ let BR = null; let CTX = null; let PG = null; let pgUses = 0; const BLOCKED = { 
 const browserPage = async () => {   // 사건마다 검색 화면을 새로 연다(검색 뒤엔 결과 화면이라 검색 칸이 없다 — 12-17 시험에서 19건 실패)
   if (!BR) { const { chromium } = await import('playwright'); BR = await chromium.launch({ headless: true }); CTX = await BR.newContext({ acceptDownloads: true, locale: 'ko-KR', viewport: { width: 1400, height: 1100 } });
     CTX.on('response', (r) => { if (/courtauction\.go\.kr|scourt\.go\.kr/.test(r.url()) && (r.status() === 403 || r.status() === 429)) BLOCKED.why = `법원 응답 ${r.status()}(브라우저)`; }); }
-  if (!PG || pgUses >= 25) { if (PG) await PG.close().catch(() => {}); PG = await CTX.newPage(); pgUses = 0; }
+  if (!PG || pgUses >= 25) { if (PG) await PG.close().catch(() => {}); PG = await CTX.newPage(); pgUses = 0;
+    await PG.route('**/*', (rt) => (['image', 'font', 'media'].includes(rt.request().resourceType()) ? rt.abort() : rt.continue()));   // 12-17 19:00 시험에서 화면 열기 14.6초 — 검색 화면엔 그림이 필요 없다(보기 창은 그대로)
+  }
   pgUses += 1;
-  await PG.goto(COURT_URL, { waitUntil: 'domcontentloaded', timeout: 60000 }); await PG.waitForSelector('#mf_wfm_mainFrame_sbx_auctnCsSrchCortOfc', { timeout: 30000 }); await PG.waitForTimeout(2500);
+  await PG.goto(COURT_URL, { waitUntil: 'domcontentloaded', timeout: 60000 }); await PG.waitForSelector('#mf_wfm_mainFrame_sbx_auctnCsSrchCortOfc', { timeout: 30000 }); await PG.waitForTimeout(500);
   await PG.evaluate(() => document.querySelectorAll('.w2popup_window, .w2modal').forEach((e) => e.remove())).catch(() => {});
   return PG;
 };
@@ -233,7 +235,7 @@ const getSpec = async (c, m, st) => {
     if (!got) { st.sp.err += 1; return; }
     if (got.s !== 200 || !got.j || typeof got.j !== 'object') throw new Block(`법원 검색 응답 ${got.s}(브라우저)`);
     if (got.j.data && got.j.data.ipcheck === false) throw new Block('법원 ipcheck false(브라우저)');
-    await pg.waitForTimeout(2000); lap('명세서②검색');
+    await pg.waitForSelector('[id^=mf_wfm_mainFrame_gen_gdsDts_][id$=_btn_gdsSpcfc]', { state: 'attached', timeout: 10000 }).catch(() => {}); await pg.waitForTimeout(300); lap('명세서②검색');
     for (const seq of want) { tq = Date.now();
       const bid = await pg.evaluate(([w, pos, nOn]) => { const bs = [...document.querySelectorAll('[id^=mf_wfm_mainFrame_gen_gdsDts_][id$=_btn_gdsSpcfc]')];
         const on0 = bs.filter((b) => b.offsetParent && !b.disabled); if (on0.length === nOn && pos >= 0) return on0[pos].id;   // 켜진 단추 수가 법원 목록과 같으면 순서로
@@ -251,7 +253,7 @@ const getSpec = async (c, m, st) => {
         await save.waitFor({ timeout: 40000 }).catch(async () => { const t = await pp.content().catch(() => ''); if (/captcha|recaptcha|자동입력/i.test(t)) throw new Block('명세서 보기 캡차'); throw new Error('명세서 파일저장 단추 안 뜸'); });
         lap('명세서③단추');
         if (!(await ready)) throw new Error('명세서 보기 화면이 문서를 못 읽음(90초)');
-        lap('명세서④문서'); await pp.waitForTimeout(3000);
+        lap('명세서④문서'); await pp.waitForTimeout(1500);
         /* '파일저장'은 PDF 주소로 넘어간다 — 크롬은 내려받기, 헤드리스 크로미움은 내려받기 대신 응답으로 받는다(12-17 시험: download 60초 안 옴) → 둘 중 먼저 오는 것 */
         const isPdf = (r) => /streamdocs\/v4\/documents\/[^/?]+\?/.test(r.url()) && r.request().method() === 'GET';
         const viaDl = pp.waitForEvent('download', { timeout: 90000 }).then(async (d) => ({ data: fs.readFileSync(await d.path()), name: d.suggestedFilename() }));
@@ -349,11 +351,12 @@ const main = async () => {
     const { c, n } = list[i]; const m = memoGet(c.k); const t1 = Date.now();
     try {
       let bad = null;   // 서류 하나가 안 돼도 나머지 서류는 받는다(막힘은 바로 멈춤)
-      const step = async (fn) => { const ts = Date.now(); try { await fn(c, m, st); tAdd(st, NM.get(fn), Date.now() - ts); } catch (e) { if (e instanceof Block) throw e; if (e instanceof SiteDown) { AEE_OFF = e.message; await log(`법원 서류 — ${e.message} · 이번 실행은 감정평가서 쉼(우회 안 함)`); return; } bad = e; } await pace(); };
+      const step = async (fn) => { const ts = Date.now(); try { await fn(c, m, st); tAdd(st, NM.get(fn), Date.now() - ts); } catch (e) { if (e instanceof Block) throw e; if (e instanceof SiteDown) { AEE_OFF = e.message; AEE_OFF_AT = Date.now(); await log(`법원 서류 — ${e.message} · 감정평가서만 30분 쉬고 다시(우회 안 함)`); return; } bad = e; } await pace(); };
       if (n.cs) await step(getCase);
       if (n.cu) await step(getCurst);
       if (n.mu) await step(getMungun);
       if (n.dx) await step(getDxdy);
+      if (AEE_OFF && Date.now() - AEE_OFF_AT > 30 * 60e3) { AEE_OFF = ''; st.aeRetry = (st.aeRetry || 0) + 1; }   // 30분 지나면 감정원 다시 한 번
       if (n.ae && sharp && !AEE_OFF) await step(getAee);
       if (n.sp) await step(getSpec);
       delete c._case;
