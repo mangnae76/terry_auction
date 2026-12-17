@@ -89,7 +89,13 @@ const ask = async (cd, cs, seq) => {   // { d } · { none } · { block }
     const r = await go(cookie).catch((e) => ({ status: 0, err: String(e && e.message || e) }));
     if (r.status === 403 || r.status === 429) return { block: `대법원 응답 ${r.status}` };
     if (r.status !== 200) return { err: `대법원 응답 ${r.status || r.err}` };
-    const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch { return { block: `엉뚱한 응답 ${t.slice(0, 40).replace(/\s+/g, ' ')}` }; }
+    const t = await r.text(); let j = null;
+    try { j = JSON.parse(t); } catch {
+      // 2026-12-17 18:06 — 법원이 정상으로 답했는데('{"status":200,"message":"물건상세검색 정보가 조회되…') 우리가 읽지 못해 '막힘'으로 멈췄다. 정상 응답이면 그 물건만 오류로 넘기고 길이 · 끝을 남긴다
+      if (/^\s*\{\s*"status"\s*:\s*200/.test(t)) {
+        try { j = JSON.parse(t.replace(/[\u0000-\u001f]/g, ' ')); } catch { return { err: `응답 읽기 실패(정상 응답 · 길이 ${t.length.toLocaleString()} · 끝 ${t.slice(-24).replace(/\s+/g, ' ')})` }; }
+      } else return { block: `엉뚱한 응답 ${t.slice(0, 40).replace(/\s+/g, ' ')}` };
+    }
     if (j && j.data && j.data.ipcheck === false) return { block: 'ipcheck false' };
     const d = j && j.data && j.data.dma_result; return d ? { d } : { none: true };
   };
@@ -260,7 +266,7 @@ const main = async () => {
       const mk = keyOf(x); const mdt = String(x.date || '');
       if (r === 'have' || (r && r.haveHollow)) { st.have += 1; memoSet(mk, r === 'have' ? [Date.now(), 0, 0, mdt] : [r.haveHollow, 0, 1, mdt]); continue; }
       if (r && r.block) { st.blocked = r.block; stop = true; break; }   // 막힘 — 그 자리에서 멈춤(우회 안 함)
-      if (r === 'none') { st.none += 1; errRun = 0; memoSet(mk, [Date.now(), 0, 1, mdt]); } else if (r && r.got) { st.got += 1; st.pics += r.n; st.bytes += r.bytes; errRun = 0; memoSet(mk, [Date.now(), r.n, 0, mdt]); } else { st.err += 1; errRun += 1; if (errRun >= 5) { st.blocked = `오류 ${errRun}번 이어짐(${r && r.err}) — 멈춤`; stop = true; break; } }
+      if (r === 'none') { st.none += 1; errRun = 0; memoSet(mk, [Date.now(), 0, 1, mdt]); } else if (r && r.got) { st.got += 1; st.pics += r.n; st.bytes += r.bytes; errRun = 0; memoSet(mk, [Date.now(), r.n, 0, mdt]); } else { st.err += 1; st.errWhy = `${mk} ${(r && r.err) || ''}`.slice(0, 160); errRun += 1; if (errRun >= 5) { st.blocked = `오류 ${errRun}번 이어짐(${r && r.err}) — 멈춤`; stop = true; break; } }
       if (r === 'none' || (r && r.got)) { memoTick += 1; if (memoTick % 100 === 0) await memoSave(byCourt); }   // 100건마다 표시 저장 — 실행이 끊겨도 남는다
       if (st.got && st.got % 100 === 0) await log(`사진 미리 넣기(전국) 진행 중 — 처리 ${f0(i)}/${f0(list.length)} · 새로 ${f0(st.got)}(사진 ${f0(st.pics)}장) · 이미 ${f0(st.have)} · ${Math.round((Date.now() - t0) / 60000)}분`);   // 중간 기록 — 다음 실행이 이 실행을 끊어도 남는다
       await sleep(PACE);
@@ -271,9 +277,10 @@ const main = async () => {
   if (!DRY) await memoSave(byCourt);
   const f = (n) => n.toLocaleString('ko-KR');
   if (process.env.GITHUB_OUTPUT) { const fs = await import('fs'); fs.appendFileSync(process.env.GITHUB_OUTPUT, `left=${st.left}\nblocked=${st.blocked ? 1 : 0}\n`); }   // 남으면 워크플로가 다음 실행을 바로 건다
-  await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기(전국) — 대상 ${f(st.all)}건 · 이미 있음 ${f(st.have)} · 새로 ${f(st.got)}(사진 ${f(st.pics)}장 · ${Math.round(st.bytes / 1048576)}MB) · 대법원에 없음 ${st.none} · 오류 ${st.err}${st.left ? ` · 남음 ${f(st.left)}(다음 실행)` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''} · ${st.pick != null ? `고르기 ${st.pick}분 · ` : ''}${gone} · ${Math.round((Date.now() - t0) / 60000)}분`);
+  await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기(전국) — 대상 ${f(st.all)}건 · 이미 있음 ${f(st.have)} · 새로 ${f(st.got)}(사진 ${f(st.pics)}장 · ${Math.round(st.bytes / 1048576)}MB) · 대법원에 없음 ${st.none} · 오류 ${st.err}${st.errWhy ? `(마지막 ${st.errWhy})` : ''}${st.left ? ` · 남음 ${f(st.left)}(다음 실행)` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''} · ${st.pick != null ? `고르기 ${st.pick}분 · ` : ''}${gone} · ${Math.round((Date.now() - t0) / 60000)}분`);
 };
 main().catch(async (e) => { await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기 — 실패 ${String(e && e.message || e).slice(0, 120)}`); process.exit(1); });
 // 사진 이어 받기 시작 12-16 20:07
+// 사진 이어 받기 다시 시작 12-17 18:20 — 18:06 '엉뚱한 응답'은 정상 응답(status 200)을 못 읽은 것, 그 물건만 오류로 넘기게 고침
 // 사진 이어 받기 다시 시작 12-17 23:59 — 23:12 ipcheck 막힘 뒤 사용자 '또 돌려, 4줄로'
 // 사진 이어 받기 다시 시작 12-17 01:10 — 00:52 ipcheck 막힘 뒤 사용자 '지금부터 두 줄로 쭉 받아'
