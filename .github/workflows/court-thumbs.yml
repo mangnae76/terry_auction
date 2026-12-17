@@ -49,7 +49,7 @@ jobs:
       - id: run
         run: node thumbs.mjs
         env:
-          LANES: '8'   # 여덟 줄(2026-12-17 16:10 사용자 '8줄로 돌려') — 예전: 두 줄(12-17 01:10) · 네 줄은 84 · 55 · 53분 만에 ipcheck 막힘. 막히면 그 자리에서 멈춤
+          LANES: '4'   # 네 줄(2026-12-17 17:35 사용자 '4줄로 줄여서 지금 바로' · 16:59 8줄 ipcheck 막힘 뒤) — 그 전: 여덟 줄(16:10 '8줄로 돌려') — 예전: 두 줄(12-17 01:10) · 네 줄은 84 · 55 · 53분 만에 ipcheck 막힘. 막히면 그 자리에서 멈춤
           RUN_MIN: '330'   # 쭉 — 한 번에 최대 5시간 반, 남으면 5분 쉬고 잇는다(2026-12-17 사용자)
           SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
