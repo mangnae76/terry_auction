@@ -217,8 +217,10 @@ const main = async () => {
       if (!keep.has(keyOf(x)) && String(x.date || '') >= new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10)) { const cid = String(id).replace(/_\d{4}-\d{2}$/, ''); rows.push({ ...x, cap: CAPITAL.test(cid), cid }); MEMO_COURT.set(keyOf(x), cid); }
       keep.add(keyOf(x)); }
   }
+  const TODAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const seen = new Set(); let list = rows.filter((x) => { const k = keyOf(x); if (seen.has(k)) return false; seen.add(k); return true; })
-    .sort((a, b) => (b.cap - a.cap) || ((a.sched ? 1 : 0) - (b.sched ? 1 : 0)) || String(a.date || '9').localeCompare(String(b.date || '9')) || keyOf(a).localeCompare(keyOf(b)));
+    /* 12-17 — 매각일이 지난 물건(최근 7일 매각 결과)은 맨 뒤로. 대법원이 매각 뒤 상세 · 사진을 내려 빈 응답만 와서, 날짜순으로 맨 앞에 서면 30분을 헛돌았다(301건 모두 빈 응답) */
+    .sort((a, b) => ((String(a.date || '9') < TODAY ? 1 : 0) - (String(b.date || '9') < TODAY ? 1 : 0)) || (b.cap - a.cap) || ((a.sched ? 1 : 0) - (b.sched ? 1 : 0)) || String(a.date || '9').localeCompare(String(b.date || '9')) || keyOf(a).localeCompare(keyOf(b)));
   const morning = kst.getUTCHours() >= 6 && kst.getUTCHours() < 9;   // 아침 7시 실행만 지우기 · 압축
   const gone = (DRY || morning || process.env.SWEEP) ? await sweep(keep) : '지우기 · 압축은 아침 실행만';
   let sharp = null; try { sharp = (await import('sharp')).default; } catch { sharp = null; }
