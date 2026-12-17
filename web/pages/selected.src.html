@@ -5143,14 +5143,14 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-sectabs button { position: relative; height: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 0; background: transparent; font-family: inherit; font-size: 15px; font-weight: 400; line-height: 1; color: #6b7280; white-space: nowrap; cursor: pointer; }
 .ls-sectabs button.on { font-weight: 800; color: #18213a; } .ls-sectabs button.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #18213a; }
 .ls-sectabs button.off { color: #c3c8d1; cursor: default; }
-.ls-side.det .ls-mb .it-card.ls-bmini { padding: 12px 14px; }
-.ls-bmini .bml { font-size: 13px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ls-bmini .bml .tel { color: #6b7280; }
+.ls-side.det .ls-mb .it-card.ls-bmini { padding: 12px 8px; }   /* 12-17 점검 — 표 값 끝을 아래 상자 값 끝(438)과 한 줄로(14 → 8, 표 칸 안쪽 10) */
+.ls-bmini .bml { padding: 0 11px; font-size: 13px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ls-bmini .bml .tel { color: #6b7280; }
 .ls-bm2 { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .ls-bm2 th { width: 96px; background: #f3f6ff; color: #4b5563; font-size: 13px; font-weight: 600; text-align: left; padding: 0 10px; height: 38px; white-space: nowrap; border-top: 1px solid #eef0f5; }
-.ls-bm2 th:nth-child(3) { width: 76px; border-left: 1px solid #eef0f5; }
+.ls-bm2 th:nth-child(3) { width: 62px; border-left: 1px solid #eef0f5; }
 .ls-bm2 th small { font-size: 12px; color: #9ca3af; font-weight: 500; margin-left: 2px; } .ls-bm2 th small.d { display: block; margin: 1px 0 0; line-height: 1.1; }
 .ls-bm2 td { font-size: 14px; font-weight: 600; color: var(--text); text-align: right; padding: 0 10px; height: 38px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid #eef0f5; font-variant-numeric: tabular-nums; }
-.ls-bm2 td em.lo { font-style: normal; color: #2b6df3; }
+.ls-bm2 td em.lo { font-style: normal; color: #2b6df3; } .ls-bm2 td .ar { font-size: 13px; letter-spacing: -0.2px; } .ls-bm2 td:last-child { padding-right: 9px; }   /* 값 끝 438 — 아래 상자와 같은 줄 */
 .ls-bm2 tr:first-child th, .ls-bm2 tr:first-child td { border-top: 0; }
 .ls-bld .it-head { justify-content: flex-start; align-items: baseline; } .ls-bld .it-head .h-s { position: relative; top: 1px; font-size: 13px; font-weight: 500; color: #6b7280; }
 .ls-side.det .ls-mb .ls-bld .it-rows > dd .wv { display: block; white-space: normal; text-align: right; line-height: 1.45; word-break: keep-all; }
@@ -9677,15 +9677,17 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   /* 기본 — 법원 · 계 · 전화 한 줄 + 표 2쌍 × 5줄(감정가|경매종류 · 최저가|소유자 · 보증금|채무자 · 공시가격|채권자 · 전용|대지권) */
   function detBasicHtml(o) {
     const won0 = (v) => (v > 0 ? `${Number(v).toLocaleString('ko-KR')}원` : '');
-    const py = (m) => (m > 0 ? `${(m * 0.3025).toFixed(2)}평` : '');
+    const py = (m) => (m > 0 ? `<span class="ar">${Number(m).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡ / ${(m * 0.3025).toFixed(2)}평</span>` : '');   /* 12-17 점검 — 면적은 어디서나 ㎡ / 평 */
+    const pty = (s0) => { const t0 = msk(s0); return t0.length > 7 ? `<span class="ar">${esc(t0)}</span>` : esc(t0); };   /* 긴 이름은 한 단계 작게(한 줄 규칙) */
+    const msk = (s0) => String(s0 || '').replace(/([가-힣])O+/g, (a, h) => h + '○'.repeat(a.length - 1)).replace(/(^|\s)O+(?=\s|$)/g, (a) => a.replace(/O/g, '○'));   /* 법원 가림 'O' → '○'(이름 가림 규칙) */
     const cell = (v) => v || '<span class="it-none">-</span>';
     const pub = o.pub; const pubV = !pub || pub.busy ? '<span class="it-na">조회 중</span>' : won0(pub.price);
     const pubD = pub && !pub.busy && pub.price && pub.year ? `${String(pub.year).slice(2)}.01.01 기준` : '';
     const rows = [
       ['감정가', won0(o.appr), '경매종류', detKindHtml(o.kind)],
-      [`최저가${o.rate ? ` <small>${o.rate}%</small>` : ''}`, o.min > 0 ? `<em class="lo">${won0(o.min)}</em>` : '', '소유자', esc(o.owner || '')],
-      [`보증금${o.depRate ? ` <small>${o.depRate}%</small>` : ''}`, won0(o.dep), '채무자', esc(o.debtor || '')],
-      [`공시가격${pubD ? `<small class="d">${pubD}</small>` : ''}`, pubV, '채권자', esc(o.creditor || '')],
+      [`최저가${o.rate ? ` <small>${o.rate}%</small>` : ''}`, o.min > 0 ? `<em class="lo">${won0(o.min)}</em>` : '', '소유자', pty(o.owner)],
+      [`보증금${o.depRate ? ` <small>${o.depRate}%</small>` : ''}`, won0(o.dep), '채무자', pty(o.debtor)],
+      [`공시가격${pubD ? `<small class="d">${pubD}</small>` : ''}`, pubV, '채권자', pty(o.creditor)],
       ['전용', py(o.area), '대지권', py(o.land)],
     ];
     return `<section class="it-card ls-bmini" data-sec="0"><div class="bml">${esc(o.court || '')}${o.dept ? ` ${esc(o.dept)}` : ''}${o.tel ? ` <span class="tel num">${esc(o.tel)}</span>` : ''}</div>
