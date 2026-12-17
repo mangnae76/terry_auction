@@ -9174,7 +9174,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   /* 한 조건(sec)이 x 를 통과시키는지 */
   const lsDosi = (x) => x.dosi === 1;   /* 도시형생활주택 — 건축물대장 용도(수집 때 dosi)로만(2026-12-16 사용자 '비고로 하지 말고 대장 값을 써'). 법원 용도 코드엔 도시형이 없다. 대장 확인 전 물건은 법원 종류대로 */
   const LSF_TEST = {
-    src: (x, f) => !f.src || f.src === 'auc',   /* 경매 · 공매(2026-12-17 사용자 '전체 경매 공매 필터') — 법원 물건은 모두 경매, 공매 자료는 아직 없음 */
+    src: (x, f) => !f.src || f.src === 'all' || f.src === 'auc',   /* all = 전체(경매 + 공매) · auc = 경매만 — 법원 물건은 모두 경매 */   /* 경매 · 공매(2026-12-17 사용자 '전체 경매 공매 필터') — 법원 물건은 모두 경매, 공매 자료는 아직 없음 */
     kind: (x, f) => !f.kind.length || f.kind.includes(lsKindKey(x)) || f.kind.includes(`g:${LSF_GROUP[lsKindKey(x)]}`) || (!!x.usg && f.kind.includes(`u:${x.usg}`)),   /* u:코드 — 더보기의 법원 세부 종류 */
     price: (x, f) => { const m = Number(x.min) || 0; if (f.price) { const [a, b] = LSF_PRICE[f.price]; if (!(m > a && m <= b) && !(a === 0 && m <= b)) return false; } const lo = lsNum(f.pmin) * 1e4; const hi = lsNum(f.pmax) * 1e4; return (!lo || m >= lo) && (!hi || m <= hi); },
     disc: (x, f) => !f.disc || (x.appr > 0 && Math.round((1 - (Number(x.min) || 0) / x.appr) * 100) >= Number(f.disc)),
@@ -9307,7 +9307,9 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
         return `<div class="lsf-sec"><h4><button type="button" class="lsf-ck${sel ? ' on' : ''}" data-act="lsf" data-k="kindck" data-v="${g}" aria-label="${label} 고르기"></button>${label} ${NB(cnt('kind', (x) => LSF_GROUP[lsKindKey(x)] === g, `g:${g}`), '건')}</h4>`
           + tiles(6, T('kind', `g:${g}`, '전체', f.kind.includes(`g:${g}`), cnt('kind', (x) => LSF_GROUP[lsKindKey(x)] === g, `g:${g}`)) + list.map(([k, t]) => T('kind', k, t, f.kind.includes(k), cnt('kind', (x) => lsKindKey(x) === k, k))).join('')) + '</div>'; };
       /* 경매 · 공매 — 탭 대신 고르는 칸 하나(전체 · 경매 · 공매)를 주거용 위에(2026-12-17 사용자 '탭이 아니라 필터'). 공매는 자료가 없어 준비중. 오른쪽 칸은 뺌(12-16) */
-      body = `<div>${sec('경매 · 공매', '', '', tiles(6, T('src', '', '전체', !f.src, cnt('src', () => true, '')) + T('src', 'auc', '경매', f.src === 'auc', cnt('src', () => true, 'auc')) + `<span class="lsf-t off">공매 ${soon}</span>`))}<div class="lsf-gap"></div><p class="lead2">물건종류는 여러 개 같이 볼 수 있음</p>${LSF_KINDS.map(([g, label, list]) => grp(g, label, list)).join('')}
+      /* 12-17 사용자 — 주거용과 같은 꼴(머리 체크 + 전체 · 경매 · 공매). 전체를 누르면 머리 체크 · 경매가 같이 켜진다. 공매는 자료가 없어 준비중 */
+      const srcOn = !!f.src;
+      body = `<div><div class="lsf-sec"><h4><button type="button" class="lsf-ck${srcOn ? ' on' : ''}" data-act="lsf" data-k="srcck" data-v="" aria-label="경매 · 공매 고르기"></button>경매 · 공매 ${NB(cnt('src', () => true, ''), '건')}</h4>${tiles(6, T('src', 'all', '전체', f.src === 'all', cnt('src', () => true, '')) + T('src', 'auc', '경매', srcOn, cnt('src', () => true, 'auc')) + `<span class="lsf-t off">공매 ${soon}</span>`)}</div><div class="lsf-gap"></div><p class="lead2">물건종류는 여러 개 같이 볼 수 있음</p>${LSF_KINDS.map(([g, label, list]) => grp(g, label, list)).join('')}
         <p class="d">상가 = 건물 안 한 칸 · 근린생활시설 = 건물 통째 · 지식산업센터 = 공장 호실 — 법원 세부 용도로 나눔</p>
         <button type="button" class="lsf-more" data-act="lsf-kmore" aria-expanded="${!!LS.kmore}">법원 세부 종류 ${LS.kmore ? '접기 ▴' : '더보기 ▾'}</button>
         ${LS.kmore ? (() => { const m = C.n['kind|usg'];   /* 법원 세부 종류 건수 — 다른 칸과 같이 뒤에서 한 번에 센다(2026-12-16). 예전엔 더보기를 누를 때마다 3만여 건을 다시 걸렀다 */
@@ -9389,6 +9391,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const f = LS.f; const tog = (arr, x) => (arr.includes(x) ? arr.filter((y) => y !== x) : [...arr, x]);
     if (k === 'kind' && v.startsWith('u:')) f.kind = tog(f.kind, v);
     else if (k === 'kind') { if (v.startsWith('g:')) { const g = v.slice(2); f.kind = f.kind.includes(v) ? f.kind.filter((y) => y !== v) : [...f.kind.filter((y) => LSF_GROUP[y] !== g), v]; } else f.kind = tog(f.kind.filter((y) => y !== `g:${LSF_GROUP[v]}`), v); }
+    else if (k === 'srcck') f.src = f.src ? '' : 'all';   /* 경매 · 공매 머리 체크 — 켜면 전체(12-17) */
     else if (k === 'kindck') { const on = f.kind.some((y) => y === `g:${v}` || LSF_GROUP[y] === v); f.kind = on ? f.kind.filter((y) => y !== `g:${v}` && LSF_GROUP[y] !== v) : [...f.kind, `g:${v}`]; }
     else if (['fails', 'floor', 'st', 'sp'].includes(k)) { f[k] = v === '' ? [] : tog(f[k], v); if (k === 'st' && !f.st.length) f.st = ['진행', '예정']; }
     else if (k === 'early') f.early = !f.early;
