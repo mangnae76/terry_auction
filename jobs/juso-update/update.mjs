@@ -48,7 +48,7 @@ const SKIP = new Set();   // 승인 안 된 자료 종류(E1008)
 const fetchFiles = async (cntc, from, to) => {
   const q = new URLSearchParams({ cntc_cd: cntc, app_key: KEY, date_gb: 'D', retry_in: 'Y', req_dt: from, req_dt2: to });
   let r;
-  try { r = await fetch(`http://update.juso.go.kr/updateInfo.do?${q}`, { method: 'POST', signal: AbortSignal.timeout(300000) }); }
+  try { r = await fetch(`http://update.juso.go.kr/updateInfo.do?${q}`, { method: 'POST', signal: AbortSignal.timeout(1200000) }); }   // 본문(파일)까지 20분
   catch (e) { throw new Stop(`주소 서버에 닿지 않음(${cntc}${from ? ` ${from}~${to}` : ''}) — ${hide(e && (e.cause?.code || e.cause?.message || e.message) || e)}`); }
   const h = (k) => String(r.headers.get(k) || '').split(',')[0].trim();   // 서버가 같은 머리를 두 번 보내면 fetch 가 'P0000, P0000' 으로 잇는다
   const err = h('err_code').trim(); const total = Number(h('total_count') || 0);
@@ -57,7 +57,10 @@ const fetchFiles = async (cntc, from, to) => {
   log(`${tag} — 응답 ${err || '코드 없음'} · 승인 ${h('approval_yn') || '?'} · 파일 ${total}개(일반 ${h('normal_count') || 0} · 재반영 ${h('retry_count') || 0})`);
   if (err === 'E1008') { log(`${tag} — 이 키에 승인 안 된 자료 종류, 이 자료만 건너뜀`); SKIP.add(cntc); return []; }
   if (err && !OK_CODES.has(err)) throw new Stop(`${tag} 응답 ${err}${({ E0001: ' 승인키 없음', E0002: ' 미승인 키', E0003: ' 없는 키', E0004: ' 연계 신청 필요', E1002: ' 자료 종류 없음', E1004: ' 기간 10일 넘음', E1006: ' 일/월 구분 없음', E1007: ' 날짜 형식', E1008: ' 승인 안 된 자료 종류' })[err] || ''}`);
-  const buf = Buffer.from(await r.arrayBuffer());
+  await putLog(false, true);
+  const tb = Date.now(); let buf;
+  try { buf = Buffer.from(await r.arrayBuffer()); } catch (e) { throw new Stop(`${tag} 파일 받는 중 끊김 — ${hide(e && (e.cause?.code || e.name || e.message) || e)}`); }
+  log(`${tag} — 본문 ${(buf.length / 1e6).toFixed(1)}MB · ${Math.round((Date.now() - tb) / 1000)}초`);
   const files = []; let at = 0;
   for (let i = 0; i < total; i += 1) {
     if (at + 100 > buf.length) throw new Stop(`${tag} 본문이 짧음(${i + 1}번째 파일 정보 없음, ${buf.length}바이트)`);
@@ -178,6 +181,9 @@ const applyRel = async (rows) => {
   }
 };
 
+/* 여럿을 n 개씩 나란히 */
+const pool = async (items, n, fn) => { let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const x = items[i]; i += 1; await fn(x); } })); };
+
 /* ===== 쓰기 ===== */
 const putGz = async (name, obj) => {
   const body = zlib.gzipSync(Buffer.from(JSON.stringify(obj)), { level: 9 });
@@ -188,13 +194,13 @@ const putGz = async (name, obj) => {
   throw new Stop(`스토리지 geo-road/${name} 쓰기 실패`);
 };
 const flush = async () => {
-  for (const bj of DIRTY) {
+  await pool([...DIRTY], 16, async (bj) => {
     const d = DOCS.get(bj);
     const pts = [...d.J.values(), ...[...d.R.values()].flat().map((t) => [t[2], t[3]])];
     let la = Infinity; let lo = Infinity; for (const v of pts) { if (v[0] < la) la = v[0]; if (v[1] < lo) lo = v[1]; } if (!pts.length) { la = 0; lo = 0; }
     const out = { o: [la, lo], j: Object.fromEntries([...d.J].map(([k, v]) => [k, [v[0] - la, v[1] - lo]])), r: Object.fromEntries([...d.R].map(([k, l]) => [k, l.map((t) => [t[0], t[1], t[2] - la, t[3] - lo])])) };
     if (!DRY) await putGz(`${bj}.json.gz`, out);
-  }
+  });
   if (idxDirty && !DRY) await putGz('_idx.json.gz', IDX);
 };
 
@@ -224,8 +230,11 @@ const main = async () => {
       else if (rows.length) other.push(`${t.name}(${n}칸)`);
     }
     if (other.length) throw new Stop(`모르는 형식 ${other.join(', ')} — 가이드 칸 수(도로명주소 24 · 관련지번 14 · 출입구 19)와 다름, 적용 안 함`);
+    const need = [...new Set([...ent, ...addr, ...rel].map((p) => p[1]))].filter((bj) => /^\d{10}$/.test(bj) && !DOCS.has(bj));
+    const tp = Date.now(); await pool(need, 16, (bj) => doc(bj)); if (need.length) log(`  ${date} 동 묶음 ${need.length.toLocaleString()}곳 읽음 · ${Math.round((Date.now() - tp) / 1000)}초`);
     await applyEnt(ent); await applyAddr(addr); await applyRel(rel);
     log(`  ${date} 적용 — 출입구 ${ent.length.toLocaleString()} · 도로명주소 ${addr.length.toLocaleString()} · 관련지번 ${rel.length.toLocaleString()}줄`);
+    await putLog(false, true);
   }
   stat.dongs = DIRTY.size;
   await flush();
