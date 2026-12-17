@@ -3,7 +3,7 @@
 //  · 정시 시작(scheduled) — GitHub 자체 예약은 몇 시간씩 늦어서 중계 서버가 정한 시각에 workflow_dispatch 로 시작한다
 type Env = { GITHUB_TOKEN?: string };
 const REPO = 'mangnae76/terry_auction';
-const WF = new Set(['trade-nightly.yml', 'bld-dong.yml', 'preload-kapt.yml', 'trade-clusters.yml', 'court-items.yml', 'court-thumbs.yml']);
+const WF = new Set(['trade-nightly.yml', 'bld-dong.yml', 'preload-kapt.yml', 'trade-clusters.yml', 'court-items.yml', 'court-thumbs.yml', 'court-docs.yml']);
 const gh = (env: Env, path: string, init: RequestInit = {}) => fetch(`https://api.github.com/repos/${REPO}${path}`, {
   ...init, headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'myturn-worker', 'X-GitHub-Api-Version': '2022-11-28', ...(env.GITHUB_TOKEN ? { Authorization: `Bearer ${env.GITHUB_TOKEN}` } : {}), ...(init.headers || {}) },
 });
@@ -29,10 +29,10 @@ export const ghDispatch = async (env: Env, wf: string, inputs: Record<string, st
 };
 
 /** 중계 서버 정시 표(UTC cron → 작업) — wrangler.toml crons 와 같이 고친다 */
-export const CRON_JOBS: Record<string, string> = {
+export const CRON_JOBS: Record<string, string | string[]> = {   // 무료 요금제는 정시 5개까지 — 새 작업은 있는 시각에 같이 붙인다
   '0 16 * * *': 'court-items.yml',    // 한국 01:00 법원 진행 물건(전국)
   '0 22 * * *': 'court-thumbs.yml',   // 한국 07:00 매물 사진 전국 미리 넣기(+ 끝난 물건 지움)
-  '0 4 * * *': 'court-thumbs.yml',    // 한국 13:00 이어 받기(2026-12-16 전국)
+  '0 4 * * *': ['court-thumbs.yml', 'court-docs.yml'],    // 한국 13:00 사진 이어 받기(2026-12-16 전국) + 법원 서류 두 번째(2026-12-17, 첫 번째는 법원 진행 물건 끝나면 바로)
   '0 10 * * *': 'court-thumbs.yml',   // 한국 19:00 이어 받기
 };
 
