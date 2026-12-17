@@ -184,14 +184,17 @@ const aeeFetch = async (c, m, st, j, inf, no) => {
 
 /* ===== 4. 매각물건명세서 — 사건 검색 JSON 으로 바뀐 물건만 고르고, 브라우저 '파일저장'으로 PDF 원본 ===== */
 const COURT_URL = 'https://www.courtauction.go.kr/pgj/index.on?w2xPath=/pgj/ui/pgj100/PGJ159M00.xml';
-let BR = null; let CTX = null; let PG = null; let pgUses = 0; const BLOCKED = { why: '' };
-const browserPage = async () => {   // 사건마다 검색 화면을 새로 연다(검색 뒤엔 결과 화면이라 검색 칸이 없다 — 12-17 시험에서 19건 실패)
-  if (!BR) { const { chromium } = await import('playwright'); BR = await chromium.launch({ headless: true }); CTX = await BR.newContext({ acceptDownloads: true, locale: 'ko-KR', viewport: { width: 1400, height: 1100 } });
-    CTX.on('response', (r) => { if (/courtauction\.go\.kr|scourt\.go\.kr/.test(r.url()) && (r.status() === 403 || r.status() === 429)) BLOCKED.why = `법원 응답 ${r.status()}(브라우저)`; }); }
-  if (!PG || pgUses >= 25) { if (PG) await PG.close().catch(() => {}); PG = await CTX.newPage(); pgUses = 0;
+let BR = null; const BLOCKED = { why: '' };
+const LANES = Math.max(1, Number(process.env.LANES || 2));   // 12-17 19:15 사용자 '2개씩' — 사건 두 줄(줄마다 브라우저 창 묶음 따로)
+const newLane = (k) => ({ k, CTX: null, PG: null, uses: 0 });
+const browserPage = async (L) => {   // 사건마다 검색 화면을 새로 연다(검색 뒤엔 결과 화면이라 검색 칸이 없다 — 12-17 시험에서 19건 실패)
+  if (!BR) { const { chromium } = await import('playwright'); BR = await chromium.launch({ headless: true }); }
+  if (!L.CTX) { const CTX = await BR.newContext({ acceptDownloads: true, locale: 'ko-KR', viewport: { width: 1400, height: 1100 } });
+    CTX.on('response', (r) => { if (/courtauction\.go\.kr|scourt\.go\.kr/.test(r.url()) && (r.status() === 403 || r.status() === 429)) BLOCKED.why = `법원 응답 ${r.status()}(브라우저)`; }); L.CTX = CTX; }
+  if (!L.PG || L.uses >= 25) { if (L.PG) await L.PG.close().catch(() => {}); L.PG = await L.CTX.newPage(); L.uses = 0; const PG = L.PG;
     await PG.route('**/*', (rt) => (['image', 'font', 'media'].includes(rt.request().resourceType()) ? rt.abort() : rt.continue()));   // 12-17 19:00 시험에서 화면 열기 14.6초 — 검색 화면엔 그림이 필요 없다(보기 창은 그대로)
   }
-  pgUses += 1;
+  L.uses += 1; const PG = L.PG;
   await PG.goto(COURT_URL, { waitUntil: 'domcontentloaded', timeout: 60000 }); await PG.waitForSelector('#mf_wfm_mainFrame_sbx_auctnCsSrchCortOfc', { timeout: 30000 }); await PG.waitForTimeout(500);
   await PG.evaluate(() => document.querySelectorAll('.w2popup_window, .w2modal').forEach((e) => e.remove())).catch(() => {});
   return PG;
@@ -210,7 +213,7 @@ const specCheck = async (c) => {   // { seq: { id: 문서번호 | '', on: 단추
   for (const x of arr(j && j.data && j.data.dlt_dspslGdsDspslObjctLst)) { const s = Number(x.dspslGdsSeq) || 1; if (s in out) continue; out[s] = { id: String(x.dspslGdsSpcfcEcdocId || ''), on: specOpen(x) }; order.push(s); }
   return { out, order };
 };
-const getSpec = async (c, m, st) => {
+const getSpec = async (c, m, st, L) => {
   const { out: ids, order } = await specCheck(c); m.spAt = Date.now(); m.sp = m.sp || {};
   const want = [];
   for (const s of c.seqs) { const x = ids[s] || { id: '', on: false };
@@ -221,7 +224,7 @@ const getSpec = async (c, m, st) => {
   const onOrder = order.filter((s) => ids[s] && ids[s].on);
   await pace();
   let tq = Date.now(); const lap = (k) => { tAdd(st, k, Date.now() - tq); tq = Date.now(); };   // 명세서 안쪽 단계별 시간(12-17 18:58 사용자 '받는 거 금방인데 왜') — 어디서 기다리는지 숫자로
-  const pg = await browserPage(); lap('명세서①화면');
+  const pg = await browserPage(L); const CTX = L.CTX; lap('명세서①화면');
   let got = null;
   const onresp = async (r) => { if (/selectAuctnCsSrchRslt\.on/.test(r.url()) && r.request().method() === 'POST') { try { got = { s: r.status(), j: await r.json() }; } catch { got = { s: r.status(), j: null }; } } };
   pg.on('response', onresp);
@@ -345,13 +348,15 @@ const main = async () => {
   let i = 0; let errRun = 0;
   const NM = new Map([[getCase, '사건'], [getCurst, '현황'], [getMungun, '문건'], [getDxdy, '기일'], [getAee, '감정 묻기'], [getSpec, '명세서']]);
   const tLine = () => Object.entries(st.t).map(([k, [a, n]]) => `${k} ${(a / n / 1000).toFixed(1)}`).join(' · ');
-  for (; i < list.length; i += 1) {
-    if (Date.now() - t0 > RUN_MIN * 60e3) break;
-    if (AEE_BLOCK) { st.blocked = AEE_BLOCK.message; break; }
-    const { c, n } = list[i]; const m = memoGet(c.k); const t1 = Date.now();
+  let nx = 0; let stop = false;
+  const lane = async (L) => { while (!stop && nx < list.length) {
+    if (Date.now() - t0 > RUN_MIN * 60e3) { stop = true; break; }
+    if (AEE_BLOCK) { st.blocked = AEE_BLOCK.message; stop = true; break; }
+    if (st.blocked) { stop = true; break; }
+    const { c, n } = list[nx]; nx += 1; const m = memoGet(c.k); const t1 = Date.now();
     try {
       let bad = null;   // 서류 하나가 안 돼도 나머지 서류는 받는다(막힘은 바로 멈춤)
-      const step = async (fn) => { const ts = Date.now(); try { await fn(c, m, st); tAdd(st, NM.get(fn), Date.now() - ts); } catch (e) { if (e instanceof Block) throw e; if (e instanceof SiteDown) { AEE_OFF = e.message; AEE_OFF_AT = Date.now(); await log(`법원 서류 — ${e.message} · 감정평가서만 30분 쉬고 다시(우회 안 함)`); return; } bad = e; } await pace(); };
+      const step = async (fn) => { const ts = Date.now(); try { await fn(c, m, st, L); tAdd(st, NM.get(fn), Date.now() - ts); } catch (e) { if (e instanceof Block) throw e; if (e instanceof SiteDown) { AEE_OFF = e.message; AEE_OFF_AT = Date.now(); await log(`법원 서류 — ${e.message} · 감정평가서만 30분 쉬고 다시(우회 안 함)`); return; } bad = e; } await pace(); };
       if (n.cs) await step(getCase);
       if (n.cu) await step(getCurst);
       if (n.mu) await step(getMungun);
@@ -363,13 +368,15 @@ const main = async () => {
       if (bad) throw bad;
       errRun = 0; st.cases += 1; st.ms.push(Date.now() - t1);
     } catch (e) {
-      if (e instanceof Block) { st.blocked = e.message; touch(c.k); break; }   // 막힘 — 그 자리에서 멈춤(우회 안 함)
+      if (e instanceof Block) { st.blocked = e.message; touch(c.k); stop = true; break; }   // 막힘 — 그 자리에서 멈춤(우회 안 함)
       st.err += 1; errRun += 1; const why = `${String(e && e.message || e)}${e && e.cause ? `(${e.cause.code || e.cause.message || ''})` : ''}`; e.why = why; console.log('오류', c.k, why.slice(0, 200)); if (errRun === 1) await log(`법원 서류 오류 ${c.k} — ${why.slice(0, 400)}`);
-      if (errRun >= 5) { st.blocked = `오류 ${errRun}번 이어짐(${e.why.slice(0, 100)}) — 멈춤`; touch(c.k); break; }
+      if (errRun >= 5) { st.blocked = `오류 ${errRun}번 이어짐(${e.why.slice(0, 100)}) — 멈춤`; touch(c.k); stop = true; break; }
     }
-    touch(c.k);
-    if ((i + 1) % 20 === 0) { await memoSave(byCourt); await log(`법원 서류 진행 중 — ${i + 1}/${list.length} · 사건 ${st.cs.got} · 명세서 ${st.sp.got} · 현황 ${st.cu.got} · 문건 ${st.mu.got} · 기일 ${st.dx.got} · 감정 ${st.ae.got} · ${Math.round((Date.now() - t0) / 60000)}분 · 건당 ${Math.round((Date.now() - t0) / (i + 1) / 1000)}초(단계 평균 초 ${tLine()})`); }
+    touch(c.k); i += 1;
+    if (i % 20 === 0) { await memoSave(byCourt); await log(`법원 서류 진행 중 — ${i}/${list.length} · ${LANES}줄 · 사건 ${st.cs.got} · 명세서 ${st.sp.got} · 현황 ${st.cu.got} · 문건 ${st.mu.got} · 기일 ${st.dx.got} · 감정 ${st.ae.got} · ${Math.round((Date.now() - t0) / 60000)}분 · 건당 ${Math.round((Date.now() - t0) / i / 1000)}초(단계 평균 초 ${tLine()})`); }
   }
+  };
+  await Promise.all(Array.from({ length: LANES }, (_, k) => lane(newLane(k))));
   await Promise.allSettled([...AEEQ]);   // 뒤에서 받던 감정평가서 마저
   if (AEE_BLOCK && !st.blocked) st.blocked = AEE_BLOCK.message;
   await memoSave(byCourt);
