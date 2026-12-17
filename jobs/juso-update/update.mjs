@@ -50,7 +50,7 @@ const fetchFiles = async (cntc, from, to) => {
   let r;
   try { r = await fetch(`http://update.juso.go.kr/updateInfo.do?${q}`, { method: 'POST', signal: AbortSignal.timeout(300000) }); }
   catch (e) { throw new Stop(`주소 서버에 닿지 않음(${cntc}${from ? ` ${from}~${to}` : ''}) — ${hide(e && (e.cause?.code || e.cause?.message || e.message) || e)}`); }
-  const h = (k) => r.headers.get(k) || '';
+  const h = (k) => String(r.headers.get(k) || '').split(',')[0].trim();   // 서버가 같은 머리를 두 번 보내면 fetch 가 'P0000, P0000' 으로 잇는다
   const err = h('err_code').trim(); const total = Number(h('total_count') || 0);
   const tag = `${cntc}${from ? ` ${from}~${to}` : ' 날짜 없이'}`;
   if (r.status !== 200) { const body = (await r.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 120); throw new Stop(`${tag} HTTP ${r.status}${err ? ` · ${err}` : ''}${body ? ` · ${body}` : ''}`); }
