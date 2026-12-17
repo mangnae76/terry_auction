@@ -12959,7 +12959,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const nextRunHtml = (j) => { const t = j.ev ? j.ev : nextRunAt(j.at); return t ? `<small class="dc-next">다음 ${esc(t)}</small>` : ''; };
   /* 네 가지만(2026-12-17 사용자) — 법원 매각결과를 매각사례로 옮기기는 받기가 아니라 5시에 뒤에서(agent.py court_import). 저장은 모두 DB, 스토리지에 넣는 것은 없다 */
   const AG_SCHED = [
-    { k: '2년치', at: [{ h: 1 }], now: 'schednow', p: '2년치 채우기', use: '매각사례|낙찰가예측', time: '새벽 1~3시', job: '2년치 매각사례', scope: '하룻밤 10곳 · 매각사례 + 응찰자 수', store: 'DB(Supabase)', storeSub: 'auction_sales' },
+    { k: '2년치', at: [{ h: 1 }], now: 'schednow', p: '2년치 채우기', use: '매각사례|낙찰가예측', time: '새벽 1~3시', job: '2년치 매각사례', scope: '하룻밤 40곳 · 매각사례 + 응찰자 수', store: 'DB(Supabase)', storeSub: 'auction_sales' },
     { k: '기일', at: [{ h: 3 }], now: 'daynow', p: '기일목록 · 조회수', use: '낙찰가예측|저가매수 목록', time: '새벽 3시', job: '다음 기일 물건', scope: '전국 60개 법원 · 조회수 · 기일 이력 · 달력 숫자', store: 'DB(Supabase)', storeSub: 'mai_docs › hits · days · cal' },
     { k: '확인', at: [{ h: 5 }], p: '빠짐 확인', use: '낙찰가예측|매각사례', time: '새벽 5시', job: '빠진 것 다시 받기', scope: '조회수 · 응찰자 수 · 법원 물건과 대조', store: 'DB(Supabase)', storeSub: 'mai_docs › hits · auction_sales' },
     { k: '결과', at: [{ h: 18, wk: 1 }], now: 'resultnow', p: '기일 결과', use: '낙찰가예측|저가매수 목록', time: '평일 저녁 6시', job: '그날 기일 결과', scope: '전국 60개 법원 · 응찰자 수 · 2등가 · 낙찰자', store: 'DB(Supabase)', storeSub: 'mai_docs › hits', dk: 'db', dup: '응찰자 수 — 매각사례에도 있음', keep: '받기  탱크는 한 번만 · 값만 복사\n한 곳만 두면  화면마다 두 자료 맞춰 읽어 느려짐' },
@@ -13022,7 +13022,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     try { localStorage.setItem(DS_KEY, JSON.stringify(DS)); } catch (e) { /* 이 창에서만 */ }
   }
   /* 즉시수집(2026-12-05 사용자) — 마이 일을 정해진 시각 전에 지금. 오늘 이미 받은 일은 마이가 알리기만 한다. 명세서는 사건마다 요청 칸이 따로 */
-  const dcNowBtn = (j, can) => (j.now ? `<button type="button" class="dc-spec dc-now" data-act="ag-cmd" data-v="${j.now}" ${can ? '' : 'disabled'} title="${can ? (j.now === 'schednow' ? '다음 10곳 · 응찰 포함' : '지금 받기') : 'MyAgent가 켜져 있고 쉬고 있을 때 누를 수 있습니다'}">즉시수집</button>` : '');
+  const dcNowBtn = (j, can) => (j.now ? `<button type="button" class="dc-spec dc-now" data-act="ag-cmd" data-v="${j.now}" ${can ? '' : 'disabled'} title="${can ? (j.now === 'schednow' ? '다음 40곳 · 응찰 포함' : '지금 받기') : 'MyAgent가 켜져 있고 쉬고 있을 때 누를 수 있습니다'}">즉시수집</button>` : '');
   /* 마이 띠 오늘 요약(2026-12-05 사용자 '공공데이터처럼 오늘 완료 · 진행중 · 멈춤, 멈췄으면 왜') — 아래 자동화 표 칩과 같은 셈 */
   function agSumHtml(st, busy, now) {
     const rep = Array.isArray(st.report) ? st.report : []; const today = agIso(now);
@@ -13041,7 +13041,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const rep = Array.isArray(st.report) ? st.report : [];
     const today = agIso(now);
     const cur = agJobNow(st, busy);
-    const batch = busy ? String(st.batch || '') : '';   /* 지금 도는 묶음(2년치 10곳 등) — 곳 사이 응찰 채우기 중에도 그 줄은 진행중(2026-12-05 사용자) */
+    const batch = busy ? String(st.batch || '') : '';   /* 지금 도는 묶음(2년치 40곳 등) — 곳 사이 응찰 채우기 중에도 그 줄은 진행중(2026-12-05 사용자) */
     let rows = AG_SCHED.map((j) => {
       const last = agJobReport(rep, j);
       /* 멈춤 칩 — 멈췄거나 한 곳도 못 받았을 때만. 일부만 실패면 완료 칩 + 보고 글 '완료 244곳 · 실패 1곳'(2026-12-05 사용자) */
