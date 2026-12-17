@@ -5199,6 +5199,8 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-bld .it-head { justify-content: flex-start; align-items: baseline; } .ls-bld .it-head .h-s { position: relative; top: 1px; font-size: 13px; font-weight: 500; color: #6b7280; }
 .ls-side.det .ls-mb .ls-bld .it-rows > dd .wv { display: block; white-space: normal; text-align: right; line-height: 1.45; word-break: keep-all; }
 /* ===== 지도보기 상세 — 시안 ① 나머지(2026-12-18): 머리 '매물상세' · 결론 한 줄 · 흐름 · 표 · 요항 · 책갈피 · 파일자료 칸 · 주황 접기 탭 ===== */
+/* 관심물건에서 연 상세 — PDF(물건에 저장된 값)에서 온 값은 보라 글자(2026-12-18 사용자 '구분하려고') */
+:is(#lsSide, #l1Side) .pdf-v, :is(#lsSide, #l1Side) .pdf-src td { color: #7c3aed !important; }
 .ls-dbar .ls-dtl { font-size: 18px; font-weight: 800; color: #111827; letter-spacing: -.2px; white-space: nowrap; }
 .ls-conc { display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; min-height: 40px; padding: 0 12px; border: 1px solid #ef6b6b; border-radius: 8px; background: #fff1f1; font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; text-align: left; color: var(--text); }
 .ls-conc b { flex: none; color: #c22e2e; font-weight: 700; } .ls-conc span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .ls-conc i { margin-left: auto; font-style: normal; color: #c22e2e; font-size: 18px; line-height: 1; }
@@ -10167,14 +10169,16 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const sA = sIt ? (sT.withTitleHeader ? sT.withTitleHeader(detailOf(sIt), titleFor(sIt.id)) : detailOf(sIt)) || {} : null; const sApt = !!sA && /아파트/.test(sA.propertyType || '');
     const sS = sApt && sT.summarySeedOf ? { ...sT.summarySeedOf(sA), ...Object.fromEntries(Object.entries(sA.basicSummary || {}).filter(([, q]) => q)) } : {};
     const sMgr = sApt ? ((sA.aptComplexInfo && sA.aptComplexInfo.managementPhone) || '') : ''; const sArr = (sApt && sA.arrearsInfo) || {};
+    const sRaw = sIt ? detailOf(sIt) || {} : {}; const PV = (h) => (h ? `<span class="pdf-v">${h}</span>` : h);   /* 보라 = PDF 값(건축물대장으로 채운 값은 빼고 물건 원본으로 가림) */
+    const sFarPdf = !!(String(((sRaw.buildingHeader || {}).floorAreaRatio) || '').trim() || ((sRaw.basicSummary || {})['sum.far']) || (sRaw.aptComplexInfo && sRaw.aptComplexInfo.floorRatio));
     const sum = itCard('doc', '정보요약', itRows([
       ['관할법원', `${esc(courtDisp(x.court))} ${esc(x.dept || '')}${b.jdbnTelno ? ` <span class="it-na">${esc(String(b.jdbnTelno).replace(/\(.*$/, ''))}</span>` : ''}`],
-      ['사용승인', v(t.approvalDate)], sApt ? ['면적<small class="it-th-sub">공급(전용)</small>', (() => { const q = aptAreaOf(sIt, sA); return q && q !== '-' ? esc(q) : ''; })()] : ['전용면적(㎡/평)', area ? m2py(area) : ''],
-      ...(sApt ? [['용적률', (() => { const n = sS['sum.far'] || ((sA.aptComplexInfo && sA.aptComplexInfo.floorRatio) || '').replace(/[^\d.]/g, ''); return n ? `${esc(n)}%` : ''; })()]] : []), ['대지면적(㎡/평)', share ? m2py(Math.round(share * 10000) / 10000) : ''],
+      ['사용승인', v(t.approvalDate)], sApt ? ['면적<small class="it-th-sub">공급(전용)</small>', (() => { const q = aptAreaOf(sIt, sA); return q && q !== '-' ? (Number(sRaw.buildingAreaM2) > 0 ? PV(esc(q)) : esc(q)) : ''; })()] : ['전용면적(㎡/평)', area ? m2py(area) : ''],
+      ...(sApt ? [['용적률', (() => { const n = sS['sum.far'] || ((sA.aptComplexInfo && sA.aptComplexInfo.floorRatio) || '').replace(/[^\d.]/g, ''); return n ? (sFarPdf ? PV(`${esc(n)}%`) : `${esc(n)}%`) : ''; })()]] : []), ['대지면적(㎡/평)', share ? m2py(Math.round(share * 10000) / 10000) : ''],
       ['동/호', (() => { const u = lsUnit(x.unit); const dm = /([A-Za-z0-9가-힣]+)동/.exec(u); const hm = /(?:\d+층)?\s*([0-9A-Za-z]+)호/.exec(u); return `${dm ? `${esc(dm[1])}동 / ` : ''}${hm ? `${esc(hm[1])}호` : esc(u)}`; })()],
       ['층', fl ? `${fl[1]}층${top ? ` / ${top}층` : ''}` : ''], ['엘베', (() => { const n = Number(String(t.elevator || '').replace(/[^\d]/g, '')); return t.elevator ? (n > 0 ? `있음 ${n}대` : '없음') : ''; })()], ['세대수', v(t.households)],
-      ...(sApt ? [['체납조사(본건)', esc(sArr.surveyDate || '')], ['체납금액', esc(sArr.amount || '')],
-        ['관리소번호', sMgr ? `<a class="it-tel" href="tel:${esc(sMgr.replace(/[^\d+]/g, ''))}">${TEL_ICO}${esc(sMgr)}</a>` : '']] : []),
+      ...(sApt ? [['체납조사(본건)', PV(esc(sArr.surveyDate || ''))], ['체납금액', PV(esc(sArr.amount || ''))],
+        ['관리소번호', sMgr ? `<a class="it-tel pdf-v" href="tel:${esc(sMgr.replace(/[^\d+]/g, ''))}">${TEL_ICO}${esc(sMgr)}</a>` : '']] : []),
     ]));
     /* 기본정보 — 관심물건 물건 화면과 같은 꼴 · 같은 셈(bidRoundsOf · 같은 칩, 2026-12-14 사용자 '관심물건에서 뿌리는 거랑 똑같이') */
     const fm = (n) => (n > 0 ? Number(n).toLocaleString('ko-KR') : '0');
@@ -10185,7 +10189,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       auctionHistory: hist.map((h, k) => ({ round: `${k + 1}차`, date: iso(h.dxdyYmd), minPrice: Number(h.tsLwsDspslPrc) || 0, result: RES[h.auctnDxdyRsltCd] || '' })) };
     const rounds = T0.bidRoundsOf ? T0.bidRoundsOf(pa) : [];
     const basic = itCard('info', '기본정보', `<dl class="it-rows">
-          ${[...partyRows(l1A, d.parties, x, () => { if (LS.det && LS.det.id === x.id) lsSidePaint(); }), ['매각구분', (T0.saleKindOf ? T0.saleKindOf(pa) : '').replace('토건일괄매각', '토지건물 일괄매각')]].map(([k, v2]) => `<dt>${k}</dt><dd>${esc(v2 || '-')}</dd>`).join('')}
+          ${[...partyRows(l1A, d.parties, x, () => { if (LS.det && LS.det.id === x.id) lsSidePaint(); }), ['매각구분', (T0.saleKindOf ? T0.saleKindOf(pa) : '').replace('토건일괄매각', '토지건물 일괄매각')]].map(([k, v2]) => `<dt>${k}</dt><dd${l1A && l1A[{ 소유자: 'ownerName', 채무자: 'debtorName', 채권자: 'creditorName' }[k]] ? ' class="pdf-v"' : ''}>${esc(v2 || '-')}</dd>`).join('')}
         </dl>
         <dl class="it-rows it-rounds">
           <dt>감정가</dt><dd class="amt">${fm(T0.bidBaseValueOf ? T0.bidBaseValueOf(pa) : x.appr)}원</dd>
@@ -10235,7 +10239,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const bldg = itCard('bld', '건축물정보', bout);
     /* 관심물건에서 연 상세만 — 단지정보(아파트) · 체납내역은 물건에 저장된 값이 있을 때, 위 탭 줄(정보요약 · 기본정보 …)은 사진 아래에 붙어 굴리면 위에 멈춤 */
     const l1Isapt = l1It && /아파트/.test(l1A.propertyType || '');
-    const extra = !l1It ? '' : `${l1Isapt && l1A.aptComplexInfo ? aptCardHtml(l1It, l1A) : ''}${l1Isapt && l1A.arrearsInfo && l1A.arrearsInfo.note ? arrearsCardHtml(l1A) : ''}`;
+    const extra = (!l1It ? '' : `${l1Isapt && l1A.aptComplexInfo ? aptCardHtml(l1It, l1A) : ''}${l1Isapt && l1A.arrearsInfo && l1A.arrearsInfo.note ? arrearsCardHtml(l1A) : ''}`).replace(/<section class="it-card /g, '<section class="it-card pdf-src ');
     /* 지도보기 상세(2026-12-17 시안 ①) — 정보요약 · 물건현황 카드는 기본 표로 합치고, 표제부 · 전유부는 한 묶음. 관심물건에서 연 상세는 아직 예전 꼴 그대로 */
     const mapv = LS.own !== 'l1';
     const cards = !mapv ? sum + basic + status + bldg + extra : (() => {
@@ -13789,12 +13793,12 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   /* 마이 표처럼 짧게(2026-12-17 사용자) — 일 · 범위 한 줄 · 쓰는 화면 · 저장 표 이름. 겹침 까닭은 칩 말풍선에. 시간 순 */
   const PD_SCHED = [
     { grp: 'auto', k: 'court', at: [{ h: 1 }], file: 'court-items.yml', log: 'courtItems-', nm: '법원경매', time: '새벽 1시', job: '법원 물건 · 매각결과', scope: '전국 60개 법원 · 진행 · 예정 · 결과(2년) · 매각 결과 물건도 좌표 · 건축물대장', use: '매물 지도 · 목록|매각사례|낙찰가예측', store: 'DB(Supabase)', storeSub: 'cache_docs › courtItems · courtResults', dk: 'src', dup: '기일 물건 — 마이는 조회수 · 응찰자 수만', keep: '법원  물건 · 금액 · 매각결과\n마이  법원에 없는 조회수 · 응찰자 수' },
-    { grp: 'auto', k: 'courtThumb', at: [{ h: 7 }, { h: 13 }, { h: 19 }], file: 'court-thumbs.yml', log: 'courtThumbs-', nm: '법원사진', time: '법원경매 끝나면 바로', tsub: '7 · 13 · 19시에도', job: '법원 사진 · 상세', scope: '전국 진행 · 예정 · 새 물건만(받은 표시로 1~2분에 거름) · 최근 7일 매각 결과 물건도(사진 없는 것만) · 4줄 · 50분 받고 5분 쉼 · 막히면 그 자리에서 멈춤', use: '매물 카드 사진|매물 상세', store: '스토리지(Supabase)', storeSub: 'court-thumb · 받은 표시 cache_docs › courtThumbDone' },   /* 12-17 사용자 '매일 새 물건만, 목록 바로 뒤에' */
-    { grp: 'auto', k: 'courtDocs', at: [{ h: 13 }], file: 'court-docs.yml', log: 'courtDocs-', nm: '법원서류', time: '법원경매 끝나면 바로', tsub: '13시에도', job: '법원 서류', scope: '사건내역 · 부동산표시 · 매각물건명세서 · 현황조사서 · 문건송달 · 사건 기일내역 · 감정평가서 · 매일 두 번 · 기일 14일 안 사건은 매일 새로(명세서는 기일 7일 전부터) · 전국 · 진행 → 예정 → 최근 7일 매각 순 · 같은 묶음은 가까운 기일 먼저 · 네 줄로 받음(12-17) · 막히면 그 자리에서 멈춤', use: '물건 상세 서류 단추 → 서류 창(지도보기 · 관심물건, 12-18)', store: '스토리지(Supabase)', storeSub: 'court-thumb › doc/ · 받은 표시 cache_docs › courtDocsDone' },   /* 12-17 사용자 '현황조사서, 감정평가서도, 문건 송달 내역도' · '매각물건 명세서, 부동산 표시, 사건 내역 … 매일매일' — 처음 전부 → 매일 새것 · 바뀐 것만 */
+    { grp: 'auto', k: 'courtThumb', at: [{ h: 7 }, { h: 13 }, { h: 19 }], file: 'court-thumbs.yml', log: 'courtThumbs-', nm: '법원사진', time: '법원경매 끝나면 바로', tsub: '7 · 13 · 19시에도', job: '법원 사진 · 상세', scope: '전국 진행 · 예정 · 새 물건만 · 최근 7일 매각 물건(사진 없는 것) · 4줄 · 막히면 멈춤', use: '매물 카드 사진|매물 상세', store: '스토리지(Supabase)', storeSub: 'court-thumb · 받은 표시 cache_docs › courtThumbDone' },   /* 12-17 사용자 '매일 새 물건만, 목록 바로 뒤에' */
+    { grp: 'auto', k: 'courtDocs', at: [{ h: 13 }], file: 'court-docs.yml', log: 'courtDocs-', nm: '법원서류', time: '법원경매 끝나면 바로', tsub: '13시에도', job: '법원 서류', scope: '사건내역 · 부동산표시 · 명세서 · 현황조사서 · 문건송달 · 기일내역 · 감정평가서 · 전국 · 기일 가까운 사건부터 · 4줄 · 막히면 멈춤', use: '물건 상세 파일자료|서류 창', store: '스토리지(Supabase)', storeSub: 'court-thumb › doc/ · 받은 표시 cache_docs › courtDocsDone' },   /* 12-17 사용자 '현황조사서, 감정평가서도, 문건 송달 내역도' · '매각물건 명세서, 부동산 표시, 사건 내역 … 매일매일' — 처음 전부 → 매일 새것 · 바뀐 것만 */
+    { grp: 'auto', k: 'prekapt', at: [{ h: 4, m: 20 }], file: 'preload-kapt.yml', log: 'pre-kapt-', nm: 'K-apt', time: '새벽 4시 20분', tsub: '30일 지난 곳만', job: '아파트 단지 정보', scope: '국토부 · 전국 256개 시군구 · 세대수 · 주차', use: '입지비교|손품조사', store: 'DB(Supabase)', storeSub: 'cache_docs › kaptSgg', dk: 'db', dup: '세대수 · 주차 · 승강기 — 건축물대장에도 있음', keep: '단지 정보  아파트 단지 기준\n건축물대장  빌라까지 동마다' },
+    { grp: 'auto', k: 'juso', at: [{ h: 7, m: 30 }], file: 'juso-update.yml', log: 'jusoUpdate-', nm: '주소변동', time: '매일 아침 7시 30분', job: '주소 변동분', scope: '전국 도로명주소 · 출입구 일변동 · 지난번 다음 날부터 어제까지', use: '매물 지도 · 목록', store: '스토리지(Supabase)', storeSub: 'geo-road 동 묶음' },   /* 12-18 주소기반산업지원서비스 연계 승인키 JUSO_UPDATE_KEY */
     { grp: 'auto', k: 'trade', at: [{ h: 1, m: 17, md: 1 }], file: 'trade-nightly.yml', log: 'trade-', nm: '실거래', time: '매달 1일 새벽 1시 17분', job: '실거래', spec: 'tradeSpec', scope: '국토부 · 전국 256개 시군구 · 최근 3년', use: '순위·통계|매도가분석|손품조사|저가매수', store: 'DB(Supabase)', storeSub: 'cache_docs › cacheTradeMonth', dk: 'src', dup: '건축년도 — 건축물대장에도 있음', keep: '화면  건축물대장 먼저 · 없으면 실거래' },
     { grp: 'auto', k: 'bld', at: [{ h: 3 }], file: 'bld-dong.yml', log: 'bldDong-', nm: '건축물대장', time: '매달 1일 새벽 3시', tsub: '덜 받았으면 매일 이어서', job: '건축물대장', scope: '서울 · 인천 · 경기 · 세대수 · 엘베 · 연식', use: '낙찰가예측|저가매수|순위·통계|손품조사', store: 'DB(Supabase)', storeSub: 'cache_docs › bldDong', dk: 'db', dup: '세대수 · 주차 · 엘베 — 아파트 단지 정보에도 있음', keep: '건축물대장  빌라까지 동마다\n단지 정보  아파트 단지 기준' },
-    { grp: 'auto', k: 'juso', at: [{ h: 7, m: 30 }], file: 'juso-update.yml', log: 'jusoUpdate-', nm: '주소변동', time: '매일 아침 7시 30분', job: '주소 변동분', scope: '전국 도로명주소 · 출입구 일변동 · 지난번 다음 날부터 어제까지', use: '매물 지도 · 목록', store: '스토리지(Supabase)', storeSub: 'geo-road 동 묶음' },   /* 12-18 주소기반산업지원서비스 연계 승인키 JUSO_UPDATE_KEY */
-    { grp: 'auto', k: 'prekapt', at: [{ h: 4, m: 20 }], file: 'preload-kapt.yml', log: 'pre-kapt-', nm: 'K-apt', time: '새벽 4시 20분', tsub: '30일 지난 곳만', job: '아파트 단지 정보', scope: '국토부 · 전국 256개 시군구 · 세대수 · 주차', use: '입지비교|손품조사', store: 'DB(Supabase)', storeSub: 'cache_docs › kaptSgg', dk: 'db', dup: '세대수 · 주차 · 승강기 — 건축물대장에도 있음', keep: '단지 정보  아파트 단지 기준\n건축물대장  빌라까지 동마다' },
     { grp: 'auto', k: 'zone', at: [{ h: 5, md: 2 }], file: 'trade-clusters.yml', log: 'zone-clusters-', nm: '상권', time: '매달 2일 새벽 5시', job: '상권', scope: '소상공인 · 서울 · 인천 · 경기 상가 모인 곳', use: '지도 상권|손품조사 입지', store: 'DB(Supabase)', storeSub: 'cache_docs › tradeClusters' },
     /* 볼 때만 — 화면을 열 때 그 자리만. life = 보관 기간 */
     { grp: 'view', job: '물건 상세 · 당사자', scope: '법원경매정보', use: '매물 상세|관심물건 기본정보', store: '스토리지(Supabase)', storeSub: 'court-thumb', life: '물건이 끝날 때까지', life2: '당사자 하루', dk: 'src', dup: '채권자 — 마이에도 있음(운영자만)', keep: '순서  저장된 값 → 마이 → 법원' },
@@ -13841,9 +13845,9 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   async function pdRun(file, force) {
     const key = `ta.pd.gh.${file}`;
     if (!force) { try { const c = JSON.parse(sessionStorage.getItem(key) || 'null'); if (c && Date.now() - c.at < 300000) return c.run; } catch (e) { /* 새로 */ } }
-    const r = await fetch(`${(CLOUD.T && CLOUD.T.apiPath ? CLOUD.T.apiPath('/api-gh-runs') : 'https://terry-auction-proxy.goldenboy-auction.workers.dev/api-gh-runs')}?wf=${encodeURIComponent(file)}&n=1`);   /* 중계 서버(토큰)로 — 시간당 60번 한도 없음(2026-12-15) */
+    const r = await fetch(`${(CLOUD.T && CLOUD.T.apiPath ? CLOUD.T.apiPath('/api-gh-runs') : 'https://terry-auction-proxy.goldenboy-auction.workers.dev/api-gh-runs')}?wf=${encodeURIComponent(file)}&n=5`);   /* 중계 서버(토큰)로 — 시간당 60번 한도 없음(2026-12-15) */
     if (!r.ok) throw new Error(`GitHub ${r.status}`);
-    const x = ((await r.json()).workflow_runs || [])[0];
+    const x = ((await r.json()).workflow_runs || []).find((q) => q.conclusion !== 'skipped');   /* 건너뛴 실행(앞 작업 실패로 안 돈 것)은 빼고 진짜 마지막 실행(12-18) */
     const run = x ? { id: x.id, status: x.status, conclusion: x.conclusion, start: x.run_started_at, end: x.updated_at, url: x.html_url, title: x.display_title } : null;
     try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), run })); } catch (e) { /* 그만 */ }
     return run;
@@ -13882,7 +13886,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     if (run.status !== 'completed') return 'run';
     if (run.conclusion === 'failure') return 'bad';
     /* 실거래는 GitHub 결과만 — 한 번 상한(2만 번)에 닿아 끝나거나 한두 달 저장 실패는 다음 실행이 이어 받으니 멈춤이 아니다(2026-12-05 사용자 '정상이면 완료') */
-    const lg = pdLogLine(j); if (j.k !== 'trade' && lg && /멈춤|실패 [1-9]/.test(lg.t) && lg.d === agIso(Date.now())) return 'bad';   /* 보고에 멈춤(한도 등)이면 멈춤 — MyAgent 표와 같은 셈 */
+    if (['timed_out', 'startup_failure'].includes(run.conclusion)) return 'bad';
+    const lg = pdLogLine(j); if (j.k !== 'trade' && lg && /멈춤|막힘|막혀|실패 [1-9]/.test(lg.t) && lg.d >= pdKst(run.start)) return 'bad';   /* 마지막 실행 보고가 멈춤이면 날이 지나도 멈춤(12-18 — 어제 멈춘 것이 '진행예정'으로 보였다) */
     return run.conclusion === 'success' && pdKst(run.start) === agIso(Date.now()) ? 'ok' : 'wait';
   }
   const PD_CHIP = { run: '진행중', ok: '완료', bad: '멈춤', wait: '진행예정' };
