@@ -10,7 +10,7 @@ import { execFile } from 'child_process';
 //      doc/{cd}/{cs}/{seq}/spec-{문서번호}.pdf + spec.json(문서번호 · 받은 때 · 크기). 명세서가 아직 없으면 넘기고 다음 날 다시.
 //  · 현황조사서 — 법원이 주는 JSON 그대로 doc/{cd}/{cs}/curst.json, 사건당 한 번.
 //  · 문건송달내역 — JSON 그대로 doc/{cd}/{cs}/mungun.json. 다음 기일 14일 안 사건은 매일, 나머지는 7일마다, 매각 물건은 매각 뒤 30일까지 7일마다.
-//  · 사건 기일내역 — 경매사건검색 JSON 그대로 doc/{cd}/{cs}/dxdy.json(대금지급기한 · 배당기일 포함). 문건송달과 같은 때(12-17 추가).
+//  · 사건 기일내역 — 법원 사건 상세 '기일내역' 탭 JSON 그대로 doc/{cd}/{cs}/dxdy.json(회차별 전부). 문건송달과 같은 때(12-17 추가).
 //  · 감정평가서 — 법원 감정평가 정보 → 감정원 보기 화면(법원 경매 홈페이지를 거친 열람) PDF → 쪽마다 75dpi WebP 화질 60(12-16 결정, 150 다시 안 함)
 //      doc/{cd}/{cs}/aee/{쪽}.webp + aee.json(쪽 수 · 평가번호 · 작성일). 평가번호가 같으면 다시 받지 않는다(30일마다 번호만 확인).
 //  · 대상: 법원 진행 · 예정 물건(courtItems) + 최근 7일 매각 결과 물건(courtResults, 사용자 '매각 사례도 마찬가지로'). 이미 받은 서류는 건너뛰고 없는 것만.
@@ -62,7 +62,7 @@ const court = async (p, body, sid) => {   // 막힘이면 Block 을 던진다
 const caseNoOf = (cs) => `${cs.slice(0, 4)}타경${Number(cs.slice(8))}`;
 
 /* ===== 받은 표시(courtDocsDone) ===== */
-// rows['cd/cs'] = { cu: [때, 1 있음 | 0 없음], mu: [때, 건수 | 0 없음], dx: [때, 기일 줄 수 | 0 없음], ae: [때, 평가번호 | '' 없음, 쪽 수], sp: { seq: [때, 문서번호 | '' 없음] }, spAt: 때 }
+// rows['cd/cs'] = { cu: [때, 1 있음 | 0 없음], mu: [때, 건수 | 0 없음], dy: [때, 기일 줄 수 | 0 없음], ae: [때, 평가번호 | '' 없음, 쪽 수], sp: { seq: [때, 문서번호 | '' 없음] }, spAt: 때 }
 const MEMO = new Map(); const DIRTY = new Set(); const COURT_OF = new Map();
 const memoLoad = async () => {
   const ids = ((await (await sb('cache_docs?select=id&collection=eq.courtDocsDone')).json()) || []).map((d) => d.id);
@@ -99,15 +99,16 @@ const getMungun = async (c, m, st) => {
   m.mu = [Date.now(), n]; st.mu.got += 1; st.mu.bytes += Buffer.byteLength(body);
 };
 
-/* ===== 2-1. 사건 기일내역(2026-12-17 사용자 '사건 기일 내역도 서류 작업에 같이') — 경매사건검색 JSON 그대로 doc/{cd}/{cs}/dxdy.json.
-   물건마다 매각기일 · 매각결정기일 · 결과 · 최저가와 낙찰 뒤 대금지급기한 · 배당기일까지. 받는 때는 문건송달과 같다. ===== */
+/* ===== 2-1. 사건 기일내역(2026-12-17 사용자 '사건 기일 내역도 서류 작업에 같이') — 법원 사건 상세 '기일내역' 탭(PGJ15AF02 · selectCsDtlDxdyDts) JSON 그대로 doc/{cd}/{cs}/dxdy.json.
+   물건마다 회차별 매각기일 · 매각결정기일 · 결과 · 최저가 · 장소와 낙찰 뒤 기일까지. 받는 때는 문건송달과 같다.
+   경매사건검색(selectAuctnCsSrchRslt)의 기일 목록은 물건마다 마지막 한 줄뿐이라 쓰지 않는다(12-17 확인). 표시 열쇠 dy(처음 dx 로 한 번 잘못 받은 표시는 버림). ===== */
 const getDxdy = async (c, m, st) => {
-  const j = await court('pgj15A/selectAuctnCsSrchRslt.on', { dma_srchCsDtlInf: { cortOfcCd: c.cd, csNo: c.cs } }, 'mf_wfm_mainFrame_sbm_selectCsDtlInf');
-  const d = (j && j.data) || {}; const n = arr(d.dlt_rletCsGdsDtsDxdyInf).length;
-  if (!n) { m.dx = [Date.now(), 0]; st.dx.none += 1; return; }
+  const j = await court('pgj15A/selectCsDtlDxdyDts.on', { dma_srchDxdyDtsLst: { cortOfcCd: c.cd, csNo: c.cs } }, 'mf_wfm_mainFrame_sbm_selectDxdyDtsLst');
+  const d = (j && j.data) || {}; const n = arr(d.dlt_dxdyDtsLst).length;
+  if (!n) { m.dy = [Date.now(), 0]; st.dx.none += 1; return; }
   const body = JSON.stringify(j);
   if (!(await put(`doc/${c.cd}/${c.cs}/dxdy.json`, body, 'application/json'))) throw new Error('저장 실패 dxdy');
-  m.dx = [Date.now(), n]; st.dx.got += 1; st.dx.bytes += Buffer.byteLength(body);
+  m.dy = [Date.now(), n]; st.dx.got += 1; st.dx.bytes += Buffer.byteLength(body);
 };
 
 /* ===== 3. 감정평가서 ===== */
@@ -297,7 +298,7 @@ const main = async () => {
     if (!soldOnly && (!m.cu || (m.cu[1] === 0 && age(m.cu) > 3 * DAY))) n.cu = 1;
     const muEvery = soldOnly ? (soldAge <= 30 ? 7 * DAY : Infinity) : near ? 20 * 3600e3 : 7 * DAY;
     if (!m.mu || age(m.mu) >= muEvery) n.mu = 1;
-    if (!m.dx || age(m.dx) >= muEvery) n.dx = 1;   // 사건 기일내역 — 문건송달과 같은 때
+    if (!m.dy || age(m.dy) >= muEvery || (m.dy[1] === 0 && age(m.dy) > 3 * DAY)) n.dx = 1;   // 사건 기일내역 — 문건송달과 같은 때(없음이면 3일 뒤 다시)
     if (!soldOnly && (!m.ae || (m.ae[1] === '' && age(m.ae) > 3 * DAY) || age(m.ae) > 30 * DAY)) n.ae = 1;
     /* 명세서 — 법원 공개는 매각기일 7일 전부터(기간입찰은 입찰 시작 7일 전) · 그 안에선 매일 바뀜 확인(정정) */
     if (!soldOnly && dn <= 7 && dn >= 0 && (m.spIn !== c.next || (dn <= 2 && age([m.spAt]) > 20 * 3600e3))) n.sp = 1;   // 창에 들어오면 한 번 + 기일 2일 전부터 하루 한 번(정정 확인) — 매일 전부 다시 묻지 않게
