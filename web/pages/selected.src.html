@@ -9758,7 +9758,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const l1Tabs = !l1It ? '' : (() => { const tmp = document.createElement('div'); tmp.innerHTML = cards; const ts = [...tmp.children].map((c) => String(((c.querySelector('.it-head h2, .it-head h3') || {}).textContent) || '').trim());
       return `<div class="l1x-tabs ls-l1tabs" id="l1Tabs" role="tablist" aria-label="물건정보 칸">${ts.map((t2, i) => `<button type="button" role="tab" data-act="l1-tab" data-v="${i}">${esc(t2)}</button>`).join('')}</div>`; })();
     /* 맨 아래 안내(2026-12-17 사용자 — 참고 사이트처럼 상세 끝에 면책 · 공부 재확인 · 상업 이용 금지) */
-    const disc = '<p class="ls-disc">본 정보는 대법원 법원경매정보 자료와 일치하도록 하였으나 권리사항 변동, 입력 착오 등의 원인으로 실제 사실과 다를 수 있습니다.<br>이용약관에 따라 면책 조건으로 제공되며, 입찰 전 반드시 법원에 비치된 공부(매각물건명세서, 현황조사서 등)를 다시 확인하시기 바랍니다.<br>상업적으로 이용하면 저작권 침해에 해당되어 법적 책임을 물을 수 있습니다.</p>';
+    const disc = '<p class="ls-disc">본 정보는 마이턴옥션이 대법원 법원경매정보 자료와 일치하도록 하였으나 권리사항 변동, 입력 착오 등의 원인으로 실제 사실과 다를 수 있습니다.<br>마이턴옥션 이용약관에 따라 면책 조건으로 제공되며, 입찰 전 반드시 법원에 비치된 공부(매각물건명세서, 현황조사서 등)를 다시 확인하시기 바랍니다.<br>마이턴옥션 정보를 상업적으로 이용하면 저작권 침해에 해당되어 법적 책임을 물을 수 있습니다.</p>';
     return head + photo + (D.st === 'loading' ? '' : `${l1Tabs}<div class="ls-mb">${cards}${disc}</div>`);
   }
   /* 목록으로 보기 — 카드 격자(매각기일 순). 누르면 지도로 보기로 가서 그 물건 상세 */
