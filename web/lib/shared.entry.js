@@ -516,3 +516,4 @@ export { fillSaleYears } from '../../src/services/saleYears';
 export { tradeZoneInfo } from '../../src/services/tradeZoneMap';   // 공공데이터 탭 상권 목록(DB · 파일, 2026-12-05)
 
 export { clearRightsAiJob, cancelRightsAiJob, startRightsAiJob, endRightsAiJob } from '../../src/services/rightsAiJobs';   // 권리분석 진행 — 머리 띠 표시 · 완료 확인(2026-12-10)
+export { lotGeoOf } from '../../src/services/lotGeo';   /* 지도보기 상세 실거래 — 지번 좌표 동 묶음으로 반경 500m(2026-12-18) */
