@@ -9731,6 +9731,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     if (LS.mv) setTimeout(() => LS.mv && LS.mv.relayout(), 0);
     let T = CLOUD.T; try { T = T || (await loadParser()); } catch (e) { T = null; }
     /* 건축물대장은 따로 — 상세가 오는 대로 먼저 그린다(2026-12-15 사용자 '상세 불러오기가 너무 느려') */
+    /* 호실 공용면적 — 건축물대장 전유공용면적(2026-12-18 사용자 '공용면적 받아서 채워'). 물건마다 LS.pu 한 칸 */
+    if (T && T.getUnitPubuse && (!LS.pu || LS.pu.id !== x.id)) { LS.pu = { id: x.id, v: null }; T.getUnitPubuse(ciAddr(x), String(x.unit || '')).catch(() => null).then((v) => { if (!LS.pu || LS.pu.id !== x.id) return; LS.pu.v = v; if (LS.det && LS.det.id === x.id && LS.det.st !== 'loading') lsSidePaint(); }); }
     if (T && T.getBuildingTitle) T.getBuildingTitle(ciAddr(x)).catch(() => null).then((t) => { if (!LS.det || LS.det.id !== x.id) return; LS.det.t = t; if (LS.det.st !== 'loading') lsSidePaint(); else LS.det.tPending = t; });
     /* 스토리지 보관본 먼저(1초 안, 사진은 스토리지에서 바로) → 대법원 값은 뒤에서 덮는다(2026-12-16 사용자 '상세 사진 5초 · 미공은 1초') */
     const live = T && T.fetchCourtDetail ? T.fetchCourtDetail(x.id, x.pn, true).catch(() => null) : Promise.resolve(null);
@@ -9807,7 +9809,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const v = (s0) => (s0 ? esc(String(s0)) : '');
     const rows = [
       ['위치', o.full ? `<span class="wv">${esc(o.full)}</span>` : ''], ['주용도', v(t.mainUse || x.kind)], ['구조', v(o.structure)], ['층수', v(t.floors)], ['해당 층', v(o.fl)],
-      ['전용', m2py(o.area)], ['공용', ''], ['세대', v(t.households)], ['대지', v(t.landAreaTotal)], ['건축', v(t.buildingAreaTotal)], ['연면적', v(t.totalFloorArea)],
+      ['전용', m2py(o.area)], ['공용', m2py(o.common)], ['세대', v(t.households)], ['대지', v(t.landAreaTotal)], ['건축', v(t.buildingAreaTotal)], ['연면적', v(t.totalFloorArea)],
       ['건폐율', v(t.buildingCoverage)], ['용적률', v(t.floorAreaRatio)], ['승강기', v(t.elevator)], ['주차', v(t.parking)],
       ['허가일', v(detDay(t.permitDate))], ['착공일', v(detDay(t.startDate))], ['사용승인', v(detDay(t.approvalDate))],
     ];
@@ -10214,6 +10216,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const st = (/(\S+구조)/.exec(String((own || {}).bldSdtrDtlDts || '')) || [])[1] || '';
     const structure = st || t.structure || '';
     const exAll = area ? `${Number(area).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡ (${(area / 3.305785).toFixed(2)}평)` : '';
+    const puC = LS.pu && LS.pu.id === x.id && LS.pu.v && LS.pu.v.common > 0 ? LS.pu.v.common : 0;   /* 호실 주거공용 — 건축물대장 전유공용면적 */
     let bout = '';
     if (t.landAreaTotal || t.buildingAreaTotal || t.totalFloorArea) {
       bout += '<div class="it-subtab">표제부</div>' + kvTable([
@@ -10231,7 +10234,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     bout += '<div class="it-subtab">전유부</div>' + kvTable([
       `<tr><th>소재지</th><td colspan="3">${vv(full)}</td></tr>`,
       ...(t.households ? [`<tr><th>총 가구/세대/호</th><td>${vv(t.households)}</td><th>주용도</th><td>${vv(t.mainUse || x.kind)}</td></tr>`] : []),
-      `<tr><th>전용면적</th><td>${vv(exAll)}</td><th>공용면적</th><td>-</td></tr>`,
+      `<tr><th>전용면적</th><td>${vv(exAll)}</td><th>공용면적</th><td>${vv(puC ? `${Number(puC).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡ (${(puC / 3.305785).toFixed(2)}평)` : '')}</td></tr>`,
       `<tr><th>층</th><td>${vv(fl ? `${fl[1]}층` : '')}</td><th>층수(지하/지상)</th><td>${vv(t.floors)}</td></tr>`,
       `<tr><th>사용승인일자</th><td>${vv(t.approvalDate)}</td><th>승강기(비상/승용)</th><td>${vv(t.elevator)}</td></tr>`,
       `<tr><th>구조</th><td>${vv(structure)}</td><th>총 주차수</th><td>${vv(t.parking)}</td></tr>`,
@@ -10261,7 +10264,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
         + (() => { const dm = detYmd(((d.dstrt || [])[0] || {}).dstrtDemnLstprdYmd); const nd = detTxt(info.ndstrcRghCtt);
           return detCard(1, 'right', 'check', '권리분석요약', itRows([['청구금액', b.clmAmt > 0 ? `${Number(b.clmAmt).toLocaleString('ko-KR')}원` : ''], ['말소기준 후보', info.tprtyRnkHypthcStngDts ? esc(detSetDay(info.tprtyRnkHypthcStngDts)) : ''],
             ['배당요구종기', dm ? esc(detDay(dm)) : ''], ['인수 주의', nd ? `<span class="wv">${esc(nd)}</span>` : ''], ['임차인 대항력', '<span class="dim">명세서 받은 뒤</span>']])); })()
-        + detBldgHtml({ t, x, full, structure, area, fl: fl ? `${fl[1]}층` : '' })
+        + detBldgHtml({ t, x, full, structure, area, common: puC, fl: fl ? `${fl[1]}층` : '' })
         + detSaleHtml(x)
         + detTradeHtml(x, area);
     })();

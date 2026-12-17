@@ -3,7 +3,8 @@
 //  1) 동 묶음(id = 법정동 10자리) — 새벽 작업(jobs/trade-nightly/blddong.mjs)이 서울 · 경기 · 인천 세대 있는 건물을 동 단위로 받아 둔 것. 동 하나 한 번 읽으면 그 동 건물 전부
 //  2) 묶음에 없는 건물(상가 등 · 다른 시도 · 아직 안 받은 동)만 건축물대장을 하나씩 받아 같은 곳(id = 동코드_지번)에 남긴다. 대장에 없음은 { none: true }
 import { cachedEntryOrStale, cacheKey, CACHE_TTL, readCacheEntry } from './marketCache';
-import { fetchBuildingFacts, fetchBuildingTitleRows, pickBuildingTitle, type BuildingFacts, type BuildingTitle, type TitleRow } from './publicDataApi';
+import { fetchBuildingFacts, fetchBuildingRecap, fetchBuildingTitleRows, fetchUnitSupply, pickBuildingTitle, type BuildingFacts, type BuildingTitle, type RecapRow, type TitleRow } from './publicDataApi';
+import { dongCanon } from './dongName';
 import { resolveRegionFromAddress } from './regionResolver';
 
 /** 묶음 한 칸 — [사용승인 해, 세대수, 주차, 엘베, 건물명, 가구수(판 2부터)] */
@@ -76,10 +77,45 @@ export const getBuildingTitle = (address: string): Promise<BuildingTitle | null>
         const got = await cachedEntryOrStale<{ rows: TitleRow[] } | { none: true }>('bldDong', cacheKey(region.bCode10, key, 't'), 365 * 24 * 60 * 60 * 1000,
           async () => { const rows = await fetchBuildingTitleRows(region.bCode10, key); return rows && rows.length ? { rows } : { none: true }; }, () => true);
         const v = got.value;
-        return !v || 'none' in v ? null : pickBuildingTitle(v.rows, k);
+        const t = !v || 'none' in v ? null : pickBuildingTitle(v.rows, k);
+        if (!t || (t.landAreaTotal && t.buildingCoverage && t.floorAreaRatio)) return t;
+        /* 동이 여럿인 필지 — 대지 · 건폐율 · 용적률은 총괄표제부에서(같은 저장소, id = 동코드_지번_r). 동별 값이 있으면 그대로 */
+        const rc = await cachedEntryOrStale<RecapRow | { none: true }>('bldDong', cacheKey(region.bCode10, key, 'r'), 365 * 24 * 60 * 60 * 1000,
+          async () => (await fetchBuildingRecap(region.bCode10, key)) ?? { none: true }, () => true).catch(() => null);
+        const r = rc?.value; if (!r || 'none' in r) return t;
+        const area = (n: number) => (n ? `${n.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡ (${(n / 3.305785).toLocaleString('ko-KR', { maximumFractionDigits: 3 })}평)` : '');
+        const pct = (n: number) => (n ? `${n.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}%` : '');
+        return { ...t, landAreaTotal: t.landAreaTotal || area(r.plat), buildingCoverage: t.buildingCoverage || pct(r.bc), floorAreaRatio: t.floorAreaRatio || pct(r.vl) };
       } catch { return null; }
     })();
     titles.set(k, p);
+  }
+  return p;
+};
+
+/** 주소 · 호실 글('에이동 5층502호') → 그 호실의 전용 · 공용(주거공용 = 공급 − 전용)면적, 건축물대장 전유공용면적.
+ *  아파트 단지 면적과 같은 저장소 · 같은 열쇠(cacheBldFacts sup_…)에 한 해(2026-12-18 사용자 '공용면적 받아서 채워'). 못 찾으면 null */
+const pubuses = new Map<string, Promise<{ exclusive: number; common: number } | null>>();
+export const getUnitPubuse = (address: string, unitText: string): Promise<{ exclusive: number; common: number } | null> => {
+  const k = `${String(address ?? '').trim()}|${String(unitText ?? '').trim()}`;
+  let p = pubuses.get(k);
+  if (!p) {
+    p = (async () => {
+      try {
+        const u = String(unitText ?? '');
+        const ho = (/(\d+)\s*호/.exec(u) || [])[1] || ''; if (!ho) return null;
+        const dm = /([A-Za-z0-9가-힣.]+)동(?!\S*호)/.exec(u.replace(/\d+\s*층.*$/, '').trim()) || /([A-Za-z0-9가-힣.]+)동/.exec(u);
+        const dong = dm ? dongCanon(dm[1]) : '';
+        const region = await resolveRegionFromAddress(String(address ?? '').trim());
+        if (!region?.bCode10 || !region.jibun) return null;
+        const key = jibunKeyOf(region.jibun); if (!key) return null;
+        const got = await cachedEntryOrStale('cacheBldFacts', cacheKey('sup', region.bCode10, key, dong || '-', ho), 365 * 24 * 60 * 60 * 1000,
+          () => fetchUnitSupply(region.bCode10, key, dong, ho), (v) => v !== null);
+        const v = got.value; if (!v) return null;
+        return { exclusive: v.exclusive, common: Math.round((v.supply - v.exclusive) * 100) / 100 };
+      } catch { return null; }
+    })();
+    pubuses.set(k, p);
   }
   return p;
 };

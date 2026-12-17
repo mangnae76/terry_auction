@@ -1347,6 +1347,33 @@ export const fetchBuildingTitleRows = async (bCode10: string, jibun: string): Pr
     hh: cnt(r.hhldCnt) || cnt(r.hoCnt) || cnt(r.fmlyCnt), strct: String(r.strctCdNm ?? ''),
   }));
 };
+/** 건축물대장 총괄표제부 — 동이 여럿인 필지는 대지면적 · 건폐율 · 용적률이 동별 표제부에 0으로 오고 여기에만 있다(2026-12-18 사용자 '표제부 받아서 채워').
+ *  필지 하나에 한 줄(여럿이면 첫 줄). 없으면 null */
+const BLD_RECAP_API_PATH = BLD_TITLE_API_PATH.replace(/getBrTitleInfo$/, 'getBrRecapTitleInfo');
+export type RecapRow = { plat: number; arch: number; tot: number; bc: number; vl: number; hh: number };
+export const fetchBuildingRecap = async (bCode10: string, jibun: string): Promise<RecapRow | null> => {
+  const m = jibun.replace(/\s+/g, ' ').match(/^(산\s*)?(\d+)(?:-(\d+))?$/);
+  if (!m || bCode10.length < 10) return null;
+  const url = buildApiUrl(BLD_RECAP_API_PATH);
+  setServiceKey(url);
+  url.searchParams.set('sigunguCd', bCode10.slice(0, 5));
+  url.searchParams.set('bjdongCd', bCode10.slice(5, 10));
+  url.searchParams.set('platGbCd', m[1] ? '1' : '0');
+  url.searchParams.set('bun', m[2].padStart(4, '0'));
+  url.searchParams.set('ji', (m[3] ?? '0').padStart(4, '0'));
+  url.searchParams.set('numOfRows', '10');
+  url.searchParams.set('pageNo', '1');
+  url.searchParams.set('_type', 'json');
+  const json = await requestJson(url);
+  if (!json?.response?.header) throw new Error('건축물대장 조회 실패(응답 오류)');
+  const code = String(json?.response?.header?.resultCode ?? '00');
+  if (!/^0+$/.test(code)) throw new Error(`건축물대장 조회 실패(${code})`);
+  const rows = asArray(json?.response?.body?.items?.item) as Record<string, unknown>[];
+  if (rows.length === 0) return null;
+  const n = (v: unknown) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : 0; };
+  const r = rows[0];
+  return { plat: n(r.platArea), arch: n(r.archArea), tot: n(r.totArea), bc: n(r.bcRat), vl: n(r.vlRat), hh: cnt(r.hhldCnt) || cnt(r.hoCnt) || cnt(r.fmlyCnt) };
+};
 /** 필지의 동들 중 주소에 적힌 동(예: '비동' · '101동'), 없으면 세대가 가장 많은 주거 동 → 화면 꼴 */
 export const pickBuildingTitle = (rows: TitleRow[], addressHint = ''): BuildingTitle | null => {
   if (!rows.length) return null;
