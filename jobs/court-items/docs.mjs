@@ -14,6 +14,7 @@ import { execFile } from 'child_process';
 //  · 감정평가서 — 법원 감정평가 정보 → 감정원 보기 화면(법원 경매 홈페이지를 거친 열람) PDF → 쪽마다 75dpi WebP 화질 60(12-16 결정, 150 다시 안 함)
 //      doc/{cd}/{cs}/aee/{쪽}.webp + aee.json(쪽 수 · 평가번호 · 작성일). 평가번호가 같으면 다시 받지 않는다(30일마다 번호만 확인).
 //  · 대상: 법원 진행 · 예정 물건(courtItems) + 최근 7일 매각 결과 물건(courtResults, 사용자 '매각 사례도 마찬가지로'). 이미 받은 서류는 건너뛰고 없는 것만.
+//    순서: 전국 · 진행 → 예정 → 매각(12-17 사용자 '진행, 그 다음 예정, 그 다음 매각'), 같은 묶음은 가까운 기일부터. 수도권 먼저는 뺌.
 //    법원이 안 주면 '없음'으로 표시하고 넘김(3일 뒤 한 번 더 물음).
 //  · 받은 표시는 DB cache_docs 'courtDocsDone'(법원 하나 = 문서 하나) — 매일 스토리지를 뒤지지 않고 표시로 거른다.
 //  · 한 건씩 순서대로 · 요청 사이 1~2초 · 법원 · 감정원이 막으면(403 · 429 · ipcheck false · 캡차 · 엉뚱한 응답) 그 자리에서 멈추고 기록(우회하지 않는다).
@@ -25,7 +26,6 @@ const PROXY = process.env.PROXY || 'https://terry-auction-proxy.goldenboy-auctio
 const RUN_MIN = Number(process.env.RUN_MIN || 330);
 const COURTS = String(process.env.COURTS || '').split(',').map((s) => s.trim()).filter(Boolean);   // 비우면 전국
 const LIMIT = Number(process.env.LIMIT || 0);   // 시험 — 사건 수 제한
-const CAPITAL = /^(서울|의정부|고양|남양주|인천|부천|수원|성남|여주|평택|안산|안양)/;
 if (!SB || !KEY) { console.log('Supabase 설정 없음 — 끝'); process.exit(0); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pace = () => sleep(1000 + Math.random() * 1000);   // 요청 사이 1~2초
@@ -275,9 +275,9 @@ const main = async () => {
   const cases = new Map(); const keepCases = new Set();
   const add = (x, cid, sold) => {
     const id = String(x.id || ''); if (!/^B\d{6}\d{14}/.test(id)) return; const cd = id.slice(0, 7); const cs = id.slice(7, 21); const k = `${cd}/${cs}`; const seq = Math.max(1, Number(x.pn) || 1);
-    if (!cases.has(k)) cases.set(k, { k, cd, cs, court: String(x.court || cid), cid, seqs: [], next: '', sold: '', cap: CAPITAL.test(cid) });
+    if (!cases.has(k)) cases.set(k, { k, cd, cs, court: String(x.court || cid), cid, seqs: [], next: '', sold: '', live: false });
     const c = cases.get(k); if (!c.seqs.includes(seq)) c.seqs.push(seq);
-    if (sold) { if (!c.sold || String(x.date) > c.sold) c.sold = String(x.date || ''); } else if (x.date && (!c.next || String(x.date) < c.next)) c.next = String(x.date);
+    if (sold) { if (!c.sold || String(x.date) > c.sold) c.sold = String(x.date || ''); } else { if (!x.sched) c.live = true; if (x.date && (!c.next || String(x.date) < c.next)) c.next = String(x.date); }
     COURT_OF.set(k, cid);
   };
   for (const id of ids) { const d = ((await (await sb(`cache_docs?select=payload&collection=eq.courtItems&id=eq.${encodeURIComponent(id)}`)).json()) || [])[0];
@@ -303,8 +303,9 @@ const main = async () => {
     /* 명세서 — 법원 공개는 매각기일 7일 전부터(기간입찰은 입찰 시작 7일 전) · 그 안에선 매일 바뀜 확인(정정) */
     if (!soldOnly && dn <= 7 && dn >= 0 && (m.spIn !== c.next || (dn <= 2 && age([m.spAt]) > 20 * 3600e3))) n.sp = 1;   // 창에 들어오면 한 번 + 기일 2일 전부터 하루 한 번(정정 확인) — 매일 전부 다시 묻지 않게
     return n; };
+  const rank = (c) => (c.next ? (c.live ? 0 : 1) : 2);   // 0 진행 · 1 예정 · 2 매각 결과
   let list = [...cases.values()].map((c) => ({ c, n: needs(c) })).filter((x) => Object.keys(x.n).length)
-    .sort((a, b) => ((a.c.next ? 0 : 1) - (b.c.next ? 0 : 1)) || (b.c.cap - a.c.cap) || (daysTo(a.c.next || a.c.sold) - daysTo(b.c.next || b.c.sold)) || a.c.k.localeCompare(b.c.k));   // 진행 · 예정 먼저(가까운 기일부터), 매각 결과는 뒤
+    .sort((a, b) => (rank(a.c) - rank(b.c)) || (daysTo(a.c.next || a.c.sold) - daysTo(b.c.next || b.c.sold)) || a.c.k.localeCompare(b.c.k));   // 전국 · 진행 → 예정 → 매각(12-17 사용자), 같은 묶음은 가까운 기일부터
   const allTodo = list.length; if (LIMIT) list = list.slice(0, LIMIT);
   const st = { cases: 0, cu: { got: 0, none: 0, bytes: 0 }, mu: { got: 0, none: 0, bytes: 0 }, dx: { got: 0, none: 0, bytes: 0 }, ae: { got: 0, none: 0, same: 0, pages: 0, bytes: 0, pdf: 0 }, sp: { got: 0, none: 0, same: 0, err: 0, bytes: 0 }, err: 0, blocked: '', ms: [] };
   await log(`법원 서류 시작 — 대상 사건 ${cases.size.toLocaleString('ko-KR')}(매각 결과 ${[...cases.values()].filter((c) => c.sold).length}) · 오늘 할 사건 ${allTodo.toLocaleString('ko-KR')}${LIMIT ? ` · 시험 ${list.length}건만` : ''}${COURTS.length ? ` · ${COURTS.join(' · ')}` : ''}`);
