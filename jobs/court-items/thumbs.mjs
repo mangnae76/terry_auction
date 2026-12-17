@@ -6,6 +6,7 @@ import crypto from 'crypto';
 //    열쇠는 대법원 원본 JPG 의 SHA-1 앞 10바이트 — 워커가 같은 사진을 다시 받아도 같은 이름이라 두 번 올리지 않는다.
 //  · 2026-12-17 사용자 '빨리 지금 다시 받아' — 고르기는 받은 표시로만(스토리지 하나씩 보기 58분 뺌), 스토리지 확인은 받기 줄에서.
 //  · 2026-12-17 16:10 사용자 '8줄로 돌려' — 줄 수는 워크플로 LANES(8).
+//  · 2026-12-17 16:30 사용자 '50분간 받아. 그리고 5분 쉬어' — 줄 전부 50분 받기 · 5분 쉬기를 되풀이.
 //  · 이미 다 들어 있는 물건은 건너뛴다(대법원에 다시 묻지 않음). 수도권 먼저 · 진행 먼저 · 기일 가까운 것부터.
 //  · 두 줄로 겹쳐 받는다(대법원에 약 4초에 한 번) · 천천히(줄마다 물건 사이 1초 쉼) · 대법원이 막으면(403 · 429 · ipcheck · 엉뚱한 화면) 그 자리에서 멈추고 기록에 남긴다 — 우회하지 않는다.
 //  · 매일 법원 물건 받기(새벽 1시)가 끝나면 바로 이어서 새 물건만(2026-12-17) · 이미 받은 물건은 DB 의 받은 표시(courtThumbDone)로 1~2분에 걸러 낸다.
@@ -240,11 +241,15 @@ const main = async () => {
      대법원에 묻는 간격은 약 4초(한 줄 8초 · 두 줄). 막힘이면 두 줄 모두 멈춘다 */
   const LANES = Number(process.env.LANES || 2);   // 워크플로에서 8(12-16 오후)
   let errRun = 0; let i = 0; let stop = false; let chk = Date.now(); let memoTick = 0;
+  /* 2026-12-17 사용자 '50분간 받아. 그리고 5분 쉬어. 그리고 다시 50분간 받아' — 줄 전부가 50분 받고 5분 쉬기를 되풀이(대법원에 묻지 않음) */
+  const WORK_MIN = 50; const REST_MIN = 5; let workStart = Date.now(); let restUntil = 0;
   const f0 = (n) => n.toLocaleString('ko-KR');
   const lane = async () => {
     while (!stop && !DRY) {
       if (Date.now() - t0 > RUN_MIN * 60e3) { stop = true; break; }   // 다음 실행이 잇는다
       if (i >= list.length) break;
+      if (!restUntil && Date.now() - workStart > WORK_MIN * 60e3) { restUntil = Date.now() + REST_MIN * 60e3; await log(`사진 미리 넣기(전국) 50분 받음 — 5분 쉼 · 처리 ${f0(i)}/${f0(list.length)} · 새로 ${f0(st.got)}(사진 ${f0(st.pics)}장)`); }
+      if (restUntil) { while (!stop && restUntil && Date.now() < restUntil) await sleep(5000); if (restUntil && Date.now() >= restUntil) { restUntil = 0; workStart = Date.now(); await log('사진 미리 넣기(전국) 5분 쉼 끝 — 다시 50분 받기'); } if (stop) break; continue; }
       if (Date.now() - chk > 300e3) { chk = Date.now(); if (await courtRuns()) { stop = true; st.rest = true; break; } }   // 새벽 1시 법원 물건이 시작되면 물러난다 — 다음 실행이 기다렸다 잇는다
       const x = list[i]; i += 1;
       const cd = x.id.slice(0, 7); const cs = x.id.slice(7, 21); const seq = Math.max(1, Number(x.pn) || 1);
@@ -257,7 +262,7 @@ const main = async () => {
       if (r && r.block) { st.blocked = r.block; stop = true; break; }   // 막힘 — 그 자리에서 멈춤(우회 안 함)
       if (r === 'none') { st.none += 1; errRun = 0; memoSet(mk, [Date.now(), 0, 1, mdt]); } else if (r && r.got) { st.got += 1; st.pics += r.n; st.bytes += r.bytes; errRun = 0; memoSet(mk, [Date.now(), r.n, 0, mdt]); } else { st.err += 1; errRun += 1; if (errRun >= 5) { st.blocked = `오류 ${errRun}번 이어짐(${r && r.err}) — 멈춤`; stop = true; break; } }
       if (r === 'none' || (r && r.got)) { memoTick += 1; if (memoTick % 100 === 0) await memoSave(byCourt); }   // 100건마다 표시 저장 — 실행이 끊겨도 남는다
-      if (st.got && st.got % 100 === 0) await log(`사진 미리 넣기(전국) 진행 중 — 남은 ${f0(i)}/${f0(list.length)} · 새로 ${f0(st.got)}(사진 ${f0(st.pics)}장) · 이미 ${f0(st.have)} · ${Math.round((Date.now() - t0) / 60000)}분`);   // 중간 기록 — 다음 실행이 이 실행을 끊어도 남는다
+      if (st.got && st.got % 100 === 0) await log(`사진 미리 넣기(전국) 진행 중 — 처리 ${f0(i)}/${f0(list.length)} · 새로 ${f0(st.got)}(사진 ${f0(st.pics)}장) · 이미 ${f0(st.have)} · ${Math.round((Date.now() - t0) / 60000)}분`);   // 중간 기록 — 다음 실행이 이 실행을 끊어도 남는다
       await sleep(PACE);
     }
   };
