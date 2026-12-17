@@ -189,7 +189,7 @@ const main = async () => {
   const DOSI_MAX = Number(process.env.DOSI_MAX || 2500); let dosiAsk = 0; let dosiYes = 0; let dosiOld = 0; let dosiErr = 0;
   const DOSI = new Map(); const DOSI_ERRS = [];
   /* 오래 돌아도 아무것도 안 보이던 것(2026-12-16 인천 도생 2.5시간) — 연속 오류 한도 · 도생만 실행 시간 한도 · 물음 시간 재기 */
-  let dosiErrRun = 0; let dosiStop = ''; let dosiMs = 0; const DOSI_ERR_RUN = Number(process.env.DOSI_ERR_RUN || 25);
+  let dosiErrRun = 0; let dosiWait = 0; let dosiStop = ''; let dosiMs = 0; const DOSI_ERR_RUN = Number(process.env.DOSI_ERR_RUN || 25);
   const DOSI_END = process.env.DOSI_ONLY ? t0 + Number(process.env.DOSI_MINUTES || 330) * 60e3 : Infinity;   // GitHub 6시간에 끊기기 전에 기록을 남긴다
   const RENAMED = { 28260: ['28275', '28290'] };   // 인천 서구 → 서해구 · 검단구(2026-07) — 법원은 옛 코드
   const bldRows = async (sg, bj5, bun, ji, plat) => {
@@ -240,8 +240,13 @@ const main = async () => {
         const ys = rows.map((r) => Number(String(r.useAprDay || '').slice(0, 4))).filter((y) => y > 1900 && y <= new Date().getFullYear() + 1);
         const cnt = new Map(); ys.forEach((y) => cnt.set(y, (cnt.get(y) || 0) + 1)); const yr = [...cnt.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] || 0;
         const fe = floorsOf(rows, x); x.dosi = v; x.yr = yr; putFl(x, fe); DOSI.set(key, { d: v, y: yr, ...fe }); if (v) dosiYes += 1; dosiErrRun = 0;
-      } catch (e) { dosiErr += 1; dosiErrRun += 1; if (DOSI_ERRS.length < 3) DOSI_ERRS.push(String(e && e.message || e).slice(0, 120));
-        if (dosiErrRun >= DOSI_ERR_RUN) dosiStop = `대장 연속 오류 ${dosiErrRun}건 — ${String(e && e.message || e).slice(0, 80)}`; }
+      } catch (e) { const why = `${String(e && e.message || e)}${e && e.cause ? `(${e.cause.code || e.cause.message || ''})` : ''}`;   // 'fetch failed' 만으론 까닭을 몰랐다(2026-12-17)
+        dosiErr += 1; dosiErrRun += 1; if (DOSI_ERRS.length < 3) DOSI_ERRS.push(why.slice(0, 120));
+        if (dosiErrRun >= DOSI_ERR_RUN) {
+          /* 공공데이터 서버에 잠깐 못 닿으면 5분 쉬고 이어서 — 세 번까지. 예전엔 25번 실패하면 그날 치를 통째로 포기했다(2026-12-17 새벽) */
+          if (dosiWait < 3 && dosiAsk < DOSI_MAX) { dosiWait += 1; dosiErrRun = 0; log(`대장 서버에 못 닿음 — 5분 쉬고 다시(${dosiWait}/3) · ${why.slice(0, 80)}`); await new Promise((ok) => setTimeout(ok, 300e3)); }
+          else dosiStop = `대장 연속 오류 ${dosiErrRun}건 — ${why.slice(0, 80)}`;
+        } }
       dosiMs += Date.now() - q0;
       if (tick) await tick();   // 오류 내용 몇 개를 기록에(2026-12-15 3,804건 모두 오류 — 원인 보려고)
     }
