@@ -17,6 +17,7 @@ const KEY = process.env.JUSO_UPDATE_KEY || '';
 const SB = process.env.SUPABASE_URL || '';
 const SBKEY = process.env.SUPABASE_SECRET_KEY || '';
 const DRY = !!process.env.DRY;   // 받기 · 풀기 · 셈만, 스토리지에 쓰지 않음
+const CNTC_NAME = { 100001: '도로명주소', 200001: '출입구' };   // 보고 글엔 번호 말고 이름(화면이 번호에 쉼표를 붙임, 12-18)
 const CODES = String(process.env.CNTC || '100001,200001').split(',').map((s) => s.trim()).filter(Boolean);
 const t0 = Date.now();
 const kst = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString();
@@ -53,10 +54,10 @@ const fetchFiles = async (cntc, from, to) => {
   const q = new URLSearchParams({ cntc_cd: cntc, app_key: KEY, date_gb: 'D', retry_in: 'Y', req_dt: from, req_dt2: to });
   let r;
   try { r = await fetch(`http://update.juso.go.kr/updateInfo.do?${q}`, { method: 'POST', signal: AbortSignal.timeout(1200000) }); }   // 본문(파일)까지 20분
-  catch (e) { throw new Stop(`주소 서버에 닿지 않음(${cntc}${from ? ` ${from}~${to}` : ''}) — ${hide(e && (e.cause?.code || e.cause?.message || e.message) || e)}`); }
+  catch (e) { throw new Stop(`주소 서버에 닿지 않음(${CNTC_NAME[cntc] || cntc}${from ? ` ${from}~${to}` : ''}) — ${hide(e && (e.cause?.code || e.cause?.message || e.message) || e)}`); }
   const h = (k) => String(r.headers.get(k) || '').split(',')[0].trim();   // 서버가 같은 머리를 두 번 보내면 fetch 가 'P0000, P0000' 으로 잇는다
   const err = h('err_code').trim(); const total = Number(h('total_count') || 0);
-  const tag = `${cntc}${from ? ` ${from}~${to}` : ' 날짜 없이'}`;
+  const tag = `${CNTC_NAME[cntc] || cntc}${from ? ` ${from}~${to}` : ' 날짜 없이'}`;
   if (r.status !== 200) { const body = (await r.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 120); throw new Stop(`${tag} HTTP ${r.status}${err ? ` · ${err}` : ''}${body ? ` · ${body}` : ''}`); }
   log(`${tag} — 응답 ${err || '코드 없음'} · 승인 ${h('approval_yn') || '?'} · 파일 ${total}개(일반 ${h('normal_count') || 0} · 재반영 ${h('retry_count') || 0})`);
   if (err === 'E1008') { log(`${tag} — 이 키에 승인 안 된 자료 종류, 이 자료만 건너뜀`); SKIP.add(cntc); return []; }
