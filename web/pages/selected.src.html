@@ -5207,12 +5207,8 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-c { display: inline-grid; place-items: center; height: 20px; padding: 0 7px; border-radius: 4px; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; box-sizing: border-box; }
 .ls-c.lv { border: 1px solid #2b6df3; color: #2b6df3; } .ls-c.yu { border: 1px solid #ef6b6b; color: #c22e2e; } .ls-c.rb { border: 1px solid #d5dbe6; color: #6b7280; font-weight: 500; } .ls-c.sel { border: 1px solid #e03131; background: #e03131; color: #fff; border-radius: 3px; }
 .ls-dc .it-head { justify-content: flex-start; align-items: baseline; gap: 6px; } .ls-dc .it-head .h-s { position: relative; top: 1px; font-size: 13px; font-weight: 500; color: #6b7280; } .ls-dc .it-head .ls-c { position: relative; top: -1px; margin-left: 2px; }
-.ls-mb .pflow { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); margin: 2px 0 14px; }
-.ls-mb .pflow::before { content: ""; position: absolute; left: 12.5%; right: 12.5%; top: 5px; height: 2px; background: #e5e7eb; }
-.ls-mb .pf { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
-.ls-mb .pf i { width: 12px; height: 12px; margin-bottom: 4px; border-radius: 50%; background: #fff; border: 2px solid #cbd2dc; box-sizing: border-box; }
-.ls-mb .pf.done i { background: #9ca3af; border-color: #9ca3af; } .ls-mb .pf.now i { background: #fff; border-color: #F07900; box-shadow: 0 0 0 3px rgba(240,121,0,.15); }
-.ls-mb .pf span { font-size: 12px; color: #6b7280; } .ls-mb .pf b { font-size: 13px; font-weight: 600; color: #4b5563; } .ls-mb .pf.now b { color: #E06A00; } .ls-mb .pf em { font-style: normal; font-size: 12px; color: #9ca3af; }
+.ls-mb .ls-ten-d { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 10px; font-size: 13px; color: #6b7280; }
+.ls-mb .ls-ten-d b { margin-left: 4px; font-weight: 600; color: #111827; }
 .ls-mb .it-table.ls-tb { font-size: 13px; }
 .ls-mb .it-table.ls-tb th { background: #f3f6ff; color: #1f3a72; font-size: 12px; font-weight: 700; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: middle; line-height: 1.3; }
 .ls-mb .it-table.ls-tb td { padding: 7px 8px; border-top: 1px solid #eef0f5; vertical-align: middle; line-height: 1.35; font-variant-numeric: tabular-nums; }
@@ -10003,17 +9999,16 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const RES = { '001': '매각', '002': '유찰', '003': '변경', '004': '취하', '005': '기각', '006': '정지', '007': '연기', '008': '취소' };
     const day = (q) => new Date(`${q.slice(0, 4)}-${q.slice(4, 6)}-${q.slice(6, 8)}T00:00:00`).getTime();
     const hist = (d.dxdy || []).filter((h) => h.auctnDxdyKndCd === '01' && detYmd(h.dxdyYmd).length === 8);
-    const cmd = detYmd(b.csCmdcYmd); const dm = detYmd(((d.dstrt || [])[0] || {}).dstrtDemnLstprdYmd); const first = hist.length ? detYmd(hist[0].dxdyYmd) : '';
+    const first = hist.length ? detYmd(hist[0].dxdyYmd) : '';
     const now = String(x.date || '').replace(/-/g, ''); const today = TODAY_YMD.replace(/-/g, '');
-    const step = (nm, v, cur) => `<div class="pf ${cur ? 'now' : v && v <= today ? 'done' : ''}"><i></i><span>${nm}</span><b class="num">${v ? esc(detDay(v)) : '-'}</b>${v && cmd && v !== cmd ? `<em class="num">+${Math.round((day(v) - day(cmd)) / 864e5).toLocaleString('ko-KR')}일</em>` : ''}</div>`;
-    const flow = `<div class="pflow">${step('개시결정', cmd)}${step('배당요구종기', dm)}${step('최초진행', first)}${step('이번 매각', now, true)}</div>`;
+    /* 흐름 줄(개시결정 → 이번 매각)은 뺌 — 날짜는 아래 회차 표에, 말소기준 · 배당요구종기는 임차인 현황 위에(2026-12-18 사용자 '탱크처럼') */
     const appr = Number(x.appr) || 0;
     const rows = hist.map((h, k) => { const dt = detYmd(h.dxdyYmd); const p = Number(h.tsLwsDspslPrc) || 0; const r0 = RES[String(h.auctnDxdyRsltCd || '')] || (dt >= today ? '진행' : '');
       return `<tr${now && dt === now ? ' class="now"' : ''}><td class="ce">${k + 1}차</td><td class="ce num">${esc(detDay(dt))}</td><td class="nr num">${p ? p.toLocaleString('ko-KR') : '-'}</td><td class="nr num">${p && appr ? `${Math.round((p / appr) * 100)}%` : '-'}</td><td class="ce">${detChip(r0)}</td></tr>`; });
     const dec = (d.dxdy || []).find((h) => h.auctnDxdyKndCd === '02' && detYmd(h.dxdyYmd) >= (now || first || '0'));
     if (dec) { const hm = /^\d{4}$/.test(String(dec.dxdyHm || '')) ? `${String(dec.dxdyHm).slice(0, 2)}시 ${String(dec.dxdyHm).slice(2)}분` : ''; rows.push(`<tr><td class="ce">매각결정</td><td class="ce num">${esc(detDay(detYmd(dec.dxdyYmd)))}</td><td class="nr dim">${hm}</td><td class="nr"></td><td class="ce"></td></tr>`); }
     const tb = `<table class="it-table ls-tb"><thead><tr><th class="ce">회차</th><th class="ce">매각기일</th><th class="nr">최저가</th><th class="nr">최저가율</th><th class="ce">결과</th></tr></thead><tbody>${rows.length ? rows.join('') : '<tr><td colspan="5" class="ls-emp">기일내역 없음</td></tr>'}</tbody></table>`;
-    return detCard(0, 'dxdy', 'info', '입찰진행내역', flow + tb);
+    return detCard(0, 'dxdy', 'info', '입찰진행내역', tb);
   }
   /* 토지/건물 현황 + 감정평가 요항(법원 감정평가 요약 글 그대로, 같은 항목은 한 줄로) */
   function detLandHtml(o) {
@@ -10030,7 +10025,9 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     return detCard(1, 'land', 'status', '토지/건물 현황', tb + yh, '<small class="h-s">감정평가서 요약</small>');
   }
   /* 임차인 현황 — 스토리지 현황조사서(curst.json) 임대차관계. 이름은 ○○○, 배당 · 대항력은 명세서 값이 없어 '-' */
-  function detTenHtml(fd) {
+  function detTenHtml(fd, dt) {
+    const dd = (v) => (v && v.length === 8 ? esc(detDay(v)) : '-');
+    const days = `<p class="ls-ten-d"><span>말소기준일 <b class="num">${dd(dt && dt.mal)}</b></span><span>소액기준일 <b class="num">-</b></span><span>배당요구종기일 <b class="num">${dd(dt && dt.dm)}</b></span></p>`;   /* 탱크와 같은 자리 · 순서(2026-12-18 사용자). 소액기준일은 법원이 주지 않아 비움 */
     const head = '<thead><tr><th class="lt">임차인</th><th class="ce">점유</th><th class="ce">전입 · 확정 · 배당</th><th class="nr">보증금</th><th class="ce">대항력</th></tr></thead>';
     const cu = fd && fd.st === 'ok' ? dwData(fd.cu) : null; const ls0 = (cu && cu.dlt_ordTsLserLtn) || [];
     const empty = !fd || fd.st === 'loading' ? '현황조사서 불러오는 중' : !cu ? '명세서 · 현황조사서 받는 중' : !ls0.length ? '현황조사서 임대차 없음' : '';
@@ -10040,7 +10037,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const body = empty ? `<tr><td colspan="5" class="ls-emp">${empty}</td></tr>` : ls0.map((r) => `<tr><td class="lt">${esc(nm(r.intrpsNm))}</td><td class="ce">${esc(USE[r.auctnLesUsgCd] || '-')}${r.lesPartCtt ? `<small>${esc(detTxt(r.lesPartCtt))}</small>` : ''}</td>
       <td class="ce num">${r.mvinDtlCtt ? esc(detDay(detTxt(r.mvinDtlCtt))) : '-'}<small>확정 ${r.rgstryCrtcpCfmtnCtt ? esc(detDay(detTxt(r.rgstryCrtcpCfmtnCtt))) : '-'} · 배당 -</small></td>
       <td class="nr num">${won0(r.lesDposDts) || '-'}${won0(r.mmrntAmtDts) ? `<small>월 ${won0(r.mmrntAmtDts)}</small>` : ''}</td><td class="ce dim">-</td></tr>`).join('');
-    return detCard(1, 'ten', 'user', '임차인 현황', `<table class="it-table ls-tb ls-ten"><colgroup><col style="width:64px"><col style="width:64px"><col><col style="width:92px"><col style="width:48px"></colgroup>${head}<tbody>${body}</tbody></table>`, ls0.length ? `<small class="h-s">현황조사서 ${ls0.length}명</small>` : '');
+    return detCard(1, 'ten', 'user', '임차인 현황', `${days}<table class="it-table ls-tb ls-ten"><colgroup><col style="width:64px"><col style="width:64px"><col><col style="width:92px"><col style="width:48px"></colgroup>${head}<tbody>${body}</tbody></table>`, ls0.length ? `<small class="h-s">현황조사서 ${ls0.length}명</small>` : '');
   }
   /* 매각사례 — 같은 법원 · 같은 종류 · 최근 1년 낙찰(우리 DB 법원 결과) 최근 5건 */
   function detSaleHtml(x) {
@@ -10254,7 +10251,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
           owner: own0, debtor: debt0, creditor: cred0, area, land: share ? Math.round(share * 10000) / 10000 : 0 })
         + detDxHtml(d, x, b)
         + detLandHtml({ share: share ? Math.round(share * 10000) / 10000 : 0, whole: dn ? Number(dn.rgltRateDnmnVal) || 0 : 0, area, structure, fl: fl ? fl[1] : '', top, appr: x.appr, bulk: /일괄매각/.test(String(x.remark || d.remark || '')), aee: d.aee })
-        + detTenHtml(LS.fd && LS.fd.id === x.id ? LS.fd : null)
+        + detTenHtml(LS.fd && LS.fd.id === x.id ? LS.fd : null, { mal: detYmd(info.tprtyRnkHypthcStngDts), dm: detYmd(((d.dstrt || [])[0] || {}).dstrtDemnLstprdYmd) })
         + detCard(1, 'reg', 'doc', '건물등기', '<div class="ls-none"><p>등기부 없음 · 권리분석요약은 등기 빼고 계산</p><a class="lnk" href="https://www.iros.go.kr/" target="_blank" rel="noopener">등기소 열람 ↗</a></div>', '<span class="ls-c yu">등기 빠짐</span>')
         + (() => { const wv = (s0) => { const t0 = detTxt(s0); return t0 ? `<span class="wv">${esc(t0)}</span>` : ''; };
           const rows = [['소멸 안 되는 권리', wv(info.ndstrcRghCtt)], ['최선순위 설정', info.tprtyRnkHypthcStngDts ? esc(detSetDay(info.tprtyRnkHypthcStngDts)) : ''],
