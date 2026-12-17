@@ -293,8 +293,8 @@ const main = async () => {
       errRun = 0; st.cases += 1; st.ms.push(Date.now() - t1);
     } catch (e) {
       if (e instanceof Block) { st.blocked = e.message; touch(c.k); break; }   // 막힘 — 그 자리에서 멈춤(우회 안 함)
-      st.err += 1; errRun += 1; console.log('오류', c.k, String(e && e.message || e).slice(0, 160));
-      if (errRun >= 5) { st.blocked = `오류 ${errRun}번 이어짐(${String(e && e.message || e).slice(0, 80)}) — 멈춤`; touch(c.k); break; }
+      st.err += 1; errRun += 1; const why = `${String(e && e.message || e)}${e && e.cause ? `(${e.cause.code || e.cause.message || ''})` : ''}`; e.why = why; console.log('오류', c.k, why.slice(0, 200)); if (errRun === 1) await log(`법원 서류 오류 ${c.k} — ${why.slice(0, 120)}`);
+      if (errRun >= 5) { st.blocked = `오류 ${errRun}번 이어짐(${e.why.slice(0, 100)}) — 멈춤`; touch(c.k); break; }
     }
     touch(c.k);
     if ((i + 1) % 20 === 0) { await memoSave(byCourt); await log(`법원 서류 진행 중 — ${i + 1}/${list.length} · 명세서 ${st.sp.got} · 현황 ${st.cu.got} · 문건 ${st.mu.got} · 감정 ${st.ae.got} · ${Math.round((Date.now() - t0) / 60000)}분`); }
