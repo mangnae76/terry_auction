@@ -9859,7 +9859,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   LS.gn = 60;
   function lsGridPaint() {
     const el = $('lsGrid'); if (!el) return; const ci = R.ci || {};
-    const rows = lsRows().slice().sort((a, b) => a.date.localeCompare(b.date) || a.case.localeCompare(b.case));
+    const grp = (x) => (!x.date ? 2 : x.date < TODAY_YMD ? 1 : 0);   /* 오늘 · 앞으로 → 지난 기일(최근 먼저) → 기일 없음(12-17 — 날짜 빈 옛 물건이 맨 위에 깔려 상세가 비어 보였음) */
+    const rows = lsRows().slice().sort((a, b) => (grp(a) - grp(b)) || (grp(a) === 1 ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)) || a.case.localeCompare(b.case));
     const chips = (list, cur, act) => list.map(([k, t]) => `<button type="button" class="${(cur || '') === k ? 'on' : ''}" data-act="${act}" data-v="${k}">${t}</button>`).join('');
     const today = TODAY_YMD;
     const card = (x) => { const d = x.date ? Math.round((new Date(`${x.date}T00:00:00`) - new Date(`${today}T00:00:00`)) / 864e5) : null; const rate = x.appr > 0 ? Math.round((x.min / x.appr) * 100) : 0;
