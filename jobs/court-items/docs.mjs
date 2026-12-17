@@ -5,6 +5,7 @@ import { execFile } from 'child_process';
 // 법원 서류 받기(2026-12-17 사용자 '현황조사서, 감정평가서도, 문건 송달 내역도 … 기본적으로는 데이터를 한 번에 받아서 우리가 갖고 있는 구조').
 // 처음 한 번 전부 받고, 그다음은 매일 새것 · 바뀐 것만. 받은 것은 스토리지(court-thumb)의 doc/ 아래에 둔다.
 //  · 매각물건명세서 — 법원 PDF 원본 그대로(그리기 자료 안 씀, 12-16 결정). 법원 화면 '파일저장'이라 브라우저(Playwright)로.
+//      법원은 매각기일 7일 전부터만 단추를 켠다(매각 뒤엔 꺼짐) — 그 창에 들어온 기일마다 한 번 + 기일 2일 전부터 하루 한 번 바뀜 확인.
 //      바뀜은 법원 사건 검색 JSON 의 물건별 명세서 문서 번호(dspslGdsSpcfcEcdocId)로 가린다 — 번호가 그대로면 다시 열지 않는다.
 //      doc/{cd}/{cs}/{seq}/spec-{문서번호}.pdf + spec.json(문서번호 · 받은 때 · 크기). 명세서가 아직 없으면 넘기고 다음 날 다시.
 //  · 현황조사서 — 법원이 주는 JSON 그대로 doc/{cd}/{cs}/curst.json, 사건당 한 번.
@@ -141,24 +142,38 @@ const getAee = async (c, m, st) => {
 /* ===== 4. 매각물건명세서 — 사건 검색 JSON 으로 바뀐 물건만 고르고, 브라우저 '파일저장'으로 PDF 원본 ===== */
 const COURT_URL = 'https://www.courtauction.go.kr/pgj/index.on?w2xPath=/pgj/ui/pgj100/PGJ159M00.xml';
 let BR = null; let CTX = null; let PG = null; let pgUses = 0; const BLOCKED = { why: '' };
-const browserPage = async () => {
+const browserPage = async () => {   // 사건마다 검색 화면을 새로 연다(검색 뒤엔 결과 화면이라 검색 칸이 없다 — 12-17 시험에서 19건 실패)
   if (!BR) { const { chromium } = await import('playwright'); BR = await chromium.launch({ headless: true }); CTX = await BR.newContext({ acceptDownloads: true, locale: 'ko-KR', viewport: { width: 1400, height: 1100 } });
     CTX.on('response', (r) => { if (/courtauction\.go\.kr|scourt\.go\.kr/.test(r.url()) && (r.status() === 403 || r.status() === 429)) BLOCKED.why = `법원 응답 ${r.status()}(브라우저)`; }); }
-  if (!PG || pgUses >= 25) { if (PG) await PG.close().catch(() => {}); PG = await CTX.newPage(); pgUses = 0;
-    await PG.goto(COURT_URL, { waitUntil: 'domcontentloaded', timeout: 60000 }); await PG.waitForSelector('#mf_wfm_mainFrame_sbx_auctnCsSrchCortOfc', { timeout: 30000 }); await PG.waitForTimeout(2500); }
-  pgUses += 1; await PG.evaluate(() => document.querySelectorAll('.w2popup_window, .w2modal').forEach((e) => e.remove())).catch(() => {});
+  if (!PG || pgUses >= 25) { if (PG) await PG.close().catch(() => {}); PG = await CTX.newPage(); pgUses = 0; }
+  pgUses += 1;
+  await PG.goto(COURT_URL, { waitUntil: 'domcontentloaded', timeout: 60000 }); await PG.waitForSelector('#mf_wfm_mainFrame_sbx_auctnCsSrchCortOfc', { timeout: 30000 }); await PG.waitForTimeout(2500);
+  await PG.evaluate(() => document.querySelectorAll('.w2popup_window, .w2modal').forEach((e) => e.remove())).catch(() => {});
   return PG;
 };
-const specCheck = async (c) => {   // { seq: 문서번호 | '' }
+/* 법원 화면이 명세서 단추를 켜는 조건 그대로(PGJ15AF01 — 기일입찰은 매각기일 7일 전부터, 기간입찰은 입찰 시작 7일 전부터, 명세서 문서 번호가 있을 때).
+   단추가 꺼진 물건(공개 전 · 매각 뒤)은 열지 않는다 — 법원이 공개한 것만 받는다 */
+const ymdAdd = (ymd, d) => { const t = new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8)) + d * DAY); return t.toISOString().slice(0, 10).replace(/-/g, ''); };
+const specOpen = (x) => { const today = kstToday().replace(/-/g, ''); const dx = String(x.dspslDxdyYmd || ''); const bb = String(x.bidBgngYmd || ''); const be = String(x.bidEndYmd || '');
+  if (!x.dspslGdsSpcfcEcdocId) return false;
+  if (String(x.bidDvsCd) === '000331') return !!dx && today >= ymdAdd(dx, -7);
+  if (String(x.bidDvsCd) === '000332') return (!!bb && today >= ymdAdd(bb, -7)) || (!!bb && !!be && today >= bb && today <= be);
+  return false; };
+const specCheck = async (c) => {   // { seq: { id: 문서번호 | '', on: 단추 켜짐 } , _order: 켜진 물건 순서 }
   const j = await court('pgj15A/selectAuctnCsSrchRslt.on', { dma_srchCsDtlInf: { cortOfcCd: c.cd, csNo: caseNoOf(c.cs) } }, 'mf_wfm_mainFrame_sbm_selectAuctnCsSrchRslt');
-  const out = {}; for (const x of arr(j && j.data && j.data.dlt_dspslGdsDspslObjctLst)) { const s = Number(x.dspslGdsSeq) || 1; if (!(s in out) || x.dspslGdsSpcfcEcdocId) out[s] = String(x.dspslGdsSpcfcEcdocId || ''); }
-  return out;
+  const out = {}; const order = [];
+  for (const x of arr(j && j.data && j.data.dlt_dspslGdsDspslObjctLst)) { const s = Number(x.dspslGdsSeq) || 1; if (s in out) continue; out[s] = { id: String(x.dspslGdsSpcfcEcdocId || ''), on: specOpen(x) }; order.push(s); }
+  return { out, order };
 };
 const getSpec = async (c, m, st) => {
-  const ids = await specCheck(c); m.spAt = Date.now(); m.sp = m.sp || {};
-  const want = c.seqs.filter((s) => { const id = ids[s] || ''; if (!id) { m.sp[s] = [Date.now(), '']; return false; } return !(m.sp[s] && m.sp[s][1] === id); });
-  st.sp.none += c.seqs.filter((s) => !ids[s]).length; st.sp.same += c.seqs.filter((s) => ids[s] && m.sp[s] && m.sp[s][1] === ids[s]).length;
+  const { out: ids, order } = await specCheck(c); m.spAt = Date.now(); m.spIn = c.next; m.sp = m.sp || {};
+  const want = [];
+  for (const s of c.seqs) { const x = ids[s] || { id: '', on: false };
+    if (!x.id || !x.on) { if (!(m.sp[s] && m.sp[s][1])) m.sp[s] = [Date.now(), '']; st.sp.none += 1; continue; }   // 공개 전 · 매각 뒤 · 명세서 없음 — 받은 것은 그대로 둔다
+    if (m.sp[s] && m.sp[s][1] === x.id) { st.sp.same += 1; continue; }
+    want.push(s); }
   if (!want.length) return;
+  const onOrder = order.filter((s) => ids[s] && ids[s].on);
   await pace();
   const pg = await browserPage();
   let got = null;
@@ -171,15 +186,16 @@ const getSpec = async (c, m, st) => {
     await pg.locator('#mf_wfm_mainFrame_btn_auctnCsSrchBtn').click({ timeout: 10000 });
     for (let i = 0; i < 40 && !got && !BLOCKED.why; i += 1) await pg.waitForTimeout(500);
     if (BLOCKED.why) throw new Block(BLOCKED.why);
-    if (!got) { st.sp.err += 1; pgUses = 99; return; }
+    if (!got) { st.sp.err += 1; return; }
     if (got.s !== 200 || !got.j || typeof got.j !== 'object') throw new Block(`법원 검색 응답 ${got.s}(브라우저)`);
     if (got.j.data && got.j.data.ipcheck === false) throw new Block('법원 ipcheck false(브라우저)');
     await pg.waitForTimeout(2000);
     for (const seq of want) {
-      const bid = await pg.evaluate((w) => { const bs = [...document.querySelectorAll('[id^=mf_wfm_mainFrame_gen_gdsDts_][id$=_btn_gdsSpcfc]')];
+      const bid = await pg.evaluate(([w, pos, nOn]) => { const bs = [...document.querySelectorAll('[id^=mf_wfm_mainFrame_gen_gdsDts_][id$=_btn_gdsSpcfc]')];
+        const on0 = bs.filter((b) => b.offsetParent && !b.disabled); if (on0.length === nOn && pos >= 0) return on0[pos].id;   // 켜진 단추 수가 법원 목록과 같으면 순서로
         for (const b of bs) { let r = b; for (let i = 0; i < 6 && r && !/gdsDts_\d+$/.test(r.id); i += 1) r = r.parentElement;
           const t = (r ? r.innerText : '').replace(/\s+/g, ' '); const mm = t.match(/물건번호\s*(\d+)/); if (mm && Number(mm[1]) === w) return (b.offsetParent && !b.disabled) ? b.id : 'off'; }
-        const on = bs.filter((b) => b.offsetParent && !b.disabled); return (w === 1 && on.length === 1) ? on[0].id : ''; }, seq);
+        return (w === 1 && on0.length === 1) ? on0[0].id : ''; }, [seq, onOrder.indexOf(seq), onOrder.length]);
       if (!bid || bid === 'off') { m.sp[seq] = [Date.now(), '']; st.sp.none += 1; continue; }
       let sent = null; const onreq = (q) => { if (/insertDspslGdsSpecArtcWdrwInf/.test(q.url())) { try { sent = JSON.parse(q.postData() || '{}').dma_dspslGdsSpecLog || null; } catch { sent = null; } } };
       CTX.on('request', onreq);
@@ -192,7 +208,7 @@ const getSpec = async (c, m, st) => {
         const [dl] = await Promise.all([pp.waitForEvent('download', { timeout: 60000 }), save.click()]);
         const data = fs.readFileSync(await dl.path());
         if (data.subarray(0, 4).toString() !== '%PDF') { st.sp.err += 1; continue; }
-        const id = (sent && sent.dspslGdsSpcfcEcdocId) || ids[seq];
+        const id = (sent && sent.dspslGdsSpcfcEcdocId) || ids[seq].id;
         if (sent && Number(sent.dspslGdsSeq) && Number(sent.dspslGdsSeq) !== seq) { st.sp.err += 1; continue; }   // 다른 물건 단추였다 — 저장 안 함
         const base = `doc/${c.cd}/${c.cs}/${seq}`;
         if (!(await put(`${base}/spec-${id}.pdf`, data, 'application/pdf', 31536000))) throw new Error('저장 실패 spec');
@@ -251,16 +267,17 @@ const main = async () => {
   await memoLoad();
   /* 오늘 할 일 — 서류마다 따로 */
   const now = Date.now(); const age = (v) => (v ? now - (Number(v[0]) || 0) : Infinity);
-  const needs = (c) => { const m = MEMO.get(c.k) || {}; const near = daysTo(c.next) <= 14; const soldAge = c.sold ? -daysTo(c.sold) : null; const n = {};
-    if (!m.cu || (m.cu[1] === 0 && age(m.cu) > 3 * DAY)) n.cu = 1;
-    const muEvery = c.sold && !c.next ? (soldAge <= 30 ? 7 * DAY : Infinity) : near ? 20 * 3600e3 : 7 * DAY;
+  const needs = (c) => { const m = MEMO.get(c.k) || {}; const dn = daysTo(c.next); const near = dn <= 14; const soldOnly = !!c.sold && !c.next; const soldAge = c.sold ? -daysTo(c.sold) : null; const n = {};
+    /* 매각 뒤엔 법원이 명세서 · 현황조사서 · 감정평가서를 닫는다(12-17 시험 — 단추 꺼짐 · 빈 응답) — 매각 물건은 문건송달만, 앞서 받은 서류는 그대로 */
+    if (!soldOnly && (!m.cu || (m.cu[1] === 0 && age(m.cu) > 3 * DAY))) n.cu = 1;
+    const muEvery = soldOnly ? (soldAge <= 30 ? 7 * DAY : Infinity) : near ? 20 * 3600e3 : 7 * DAY;
     if (!m.mu || age(m.mu) >= muEvery) n.mu = 1;
-    if (!m.ae || (m.ae[1] === '' && age(m.ae) > 3 * DAY) || (!c.sold && age(m.ae) > 30 * DAY)) n.ae = 1;
-    const spMiss = c.seqs.some((s) => !(m.sp && m.sp[s]) || (m.sp[s][1] === '' && age(m.sp[s]) > 20 * 3600e3 && (near || age(m.sp[s]) > 3 * DAY)));
-    if (spMiss || (!c.sold && ((near && age([m.spAt]) > 20 * 3600e3) || age([m.spAt]) > 7 * DAY))) n.sp = 1;
+    if (!soldOnly && (!m.ae || (m.ae[1] === '' && age(m.ae) > 3 * DAY) || age(m.ae) > 30 * DAY)) n.ae = 1;
+    /* 명세서 — 법원 공개는 매각기일 7일 전부터(기간입찰은 입찰 시작 7일 전) · 그 안에선 매일 바뀜 확인(정정) */
+    if (!soldOnly && dn <= 7 && dn >= 0 && (m.spIn !== c.next || (dn <= 2 && age([m.spAt]) > 20 * 3600e3))) n.sp = 1;   // 창에 들어오면 한 번 + 기일 2일 전부터 하루 한 번(정정 확인) — 매일 전부 다시 묻지 않게
     return n; };
   let list = [...cases.values()].map((c) => ({ c, n: needs(c) })).filter((x) => Object.keys(x.n).length)
-    .sort((a, b) => (b.c.cap - a.c.cap) || (daysTo(a.c.next || a.c.sold) - daysTo(b.c.next || b.c.sold)) || a.c.k.localeCompare(b.c.k));
+    .sort((a, b) => ((a.c.next ? 0 : 1) - (b.c.next ? 0 : 1)) || (b.c.cap - a.c.cap) || (daysTo(a.c.next || a.c.sold) - daysTo(b.c.next || b.c.sold)) || a.c.k.localeCompare(b.c.k));   // 진행 · 예정 먼저(가까운 기일부터), 매각 결과는 뒤
   const allTodo = list.length; if (LIMIT) list = list.slice(0, LIMIT);
   const st = { cases: 0, cu: { got: 0, none: 0, bytes: 0 }, mu: { got: 0, none: 0, bytes: 0 }, ae: { got: 0, none: 0, same: 0, pages: 0, bytes: 0, pdf: 0 }, sp: { got: 0, none: 0, same: 0, err: 0, bytes: 0 }, err: 0, blocked: '', ms: [] };
   await log(`법원 서류 시작 — 대상 사건 ${cases.size.toLocaleString('ko-KR')}(매각 결과 ${[...cases.values()].filter((c) => c.sold).length}) · 오늘 할 사건 ${allTodo.toLocaleString('ko-KR')}${LIMIT ? ` · 시험 ${list.length}건만` : ''}${COURTS.length ? ` · ${COURTS.join(' · ')}` : ''}`);
