@@ -207,14 +207,22 @@ const getSpec = async (c, m, st) => {
         const save = pp.locator('text=파일저장').first();
         await save.waitFor({ timeout: 40000 }).catch(async () => { const t = await pp.content().catch(() => ''); if (/captcha|recaptcha|자동입력/i.test(t)) throw new Block('명세서 보기 캡차'); throw new Error('명세서 파일저장 단추 안 뜸'); });
         await pp.waitForTimeout(4000);
-        const [dl] = await Promise.all([pp.waitForEvent('download', { timeout: 60000 }), save.click()]);
-        const data = fs.readFileSync(await dl.path());
+        /* '파일저장'은 PDF 주소로 넘어간다 — 크롬은 내려받기, 헤드리스 크로미움은 내려받기 대신 응답으로 받는다(12-17 시험: download 60초 안 옴) → 둘 중 먼저 오는 것 */
+        const isPdf = (r) => /streamdocs\/v4\/documents\/[^/?]+\?/.test(r.url()) && r.request().method() === 'GET';
+        const viaDl = pp.waitForEvent('download', { timeout: 90000 }).then(async (d) => ({ data: fs.readFileSync(await d.path()), name: d.suggestedFilename() }));
+        const viaRes = CTX.waitForEvent('response', { predicate: isPdf, timeout: 90000 }).then(async (r) => ({ data: await r.body(), name: decodeURIComponent((String(r.headers()['content-disposition'] || '').match(/filename\*?=(?:UTF-8'')?"?([^";]+)/i) || [])[1] || '') }));
+        const viaPop = CTX.waitForEvent('page', { timeout: 90000 }).then((np) => np.waitForEvent('download', { timeout: 90000 })).then(async (d) => ({ data: fs.readFileSync(await d.path()), name: d.suggestedFilename() }));   // 새 창에서 내려받는 경우
+        viaDl.catch(() => {}); viaRes.catch(() => {}); viaPop.catch(() => {});
+        const seen = []; const peek = (r) => { if (/scourt\.go\.kr/.test(r.url()) && seen.length < 12) seen.push(`${r.status()} ${r.url().replace(/\?.*/, '').slice(-60)}`); }; CTX.on('response', peek);
+        await save.click();
+        const dl = await Promise.any([viaDl, viaRes, viaPop]).catch(() => { throw new Error(`명세서 PDF 안 옴 — 뒤 응답 ${seen.slice(-6).join(' | ')}`); }).finally(() => CTX.off('response', peek));
+        const data = Buffer.from(dl.data);
         if (data.subarray(0, 4).toString() !== '%PDF') { st.sp.err += 1; continue; }
         const id = (sent && sent.dspslGdsSpcfcEcdocId) || ids[seq].id;
         if (sent && Number(sent.dspslGdsSeq) && Number(sent.dspslGdsSeq) !== seq) { st.sp.err += 1; continue; }   // 다른 물건 단추였다 — 저장 안 함
         const base = `doc/${c.cd}/${c.cs}/${seq}`;
         if (!(await put(`${base}/spec-${id}.pdf`, data, 'application/pdf', 31536000))) throw new Error('저장 실패 spec');
-        await put(`${base}/spec.json`, JSON.stringify({ ecdoc: id, file: `spec-${id}.pdf`, name: (dl.suggestedFilename() || '').slice(0, 120), bytes: data.length, at: Date.now() }), 'application/json');
+        await put(`${base}/spec.json`, JSON.stringify({ ecdoc: id, file: `spec-${id}.pdf`, name: String(dl.name || '').slice(0, 120), bytes: data.length, at: Date.now() }), 'application/json');
         m.sp[seq] = [Date.now(), id]; st.sp.got += 1; st.sp.bytes += data.length;
       } finally { CTX.off('request', onreq); if (pp) await pp.close().catch(() => {}); }
       if (BLOCKED.why) throw new Block(BLOCKED.why);
