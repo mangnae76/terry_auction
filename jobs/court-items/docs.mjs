@@ -168,13 +168,13 @@ const specCheck = async (c) => {   // { seq: { id: 문서번호 | '', on: 단추
   return { out, order };
 };
 const getSpec = async (c, m, st) => {
-  const { out: ids, order } = await specCheck(c); m.spAt = Date.now(); m.spIn = c.next; m.sp = m.sp || {};
+  const { out: ids, order } = await specCheck(c); m.spAt = Date.now(); m.sp = m.sp || {};
   const want = [];
   for (const s of c.seqs) { const x = ids[s] || { id: '', on: false };
     if (!x.id || !x.on) { if (!(m.sp[s] && m.sp[s][1])) m.sp[s] = [Date.now(), '']; st.sp.none += 1; continue; }   // 공개 전 · 매각 뒤 · 명세서 없음 — 받은 것은 그대로 둔다
     if (m.sp[s] && m.sp[s][1] === x.id) { st.sp.same += 1; continue; }
     want.push(s); }
-  if (!want.length) return;
+  if (!want.length) { m.spIn = c.next; return; }
   const onOrder = order.filter((s) => ids[s] && ids[s].on);
   await pace();
   const pg = await browserPage();
@@ -230,6 +230,7 @@ const getSpec = async (c, m, st) => {
       if (BLOCKED.why) throw new Block(BLOCKED.why);
       await pace();
     }
+    if (want.every((q) => m.sp[q] && m.sp[q][1] === ids[q].id)) m.spIn = c.next;   // 다 받았을 때만 '이 기일 확인함' — 실패한 물건은 다음 실행이 다시
   } finally { pg.off('response', onresp); }
 };
 
