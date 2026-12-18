@@ -213,6 +213,8 @@ const waitCourt = async (maxMin) => { const t = Date.now(); let said = false; wh
 
 const main = async () => {
   const t0 = Date.now(); const kst = new Date(Date.now() + 9 * 3600e3);
+  /* 12-18 14:55 사용자 '지금 받지 말고 30분 있다 받아' — 15:25(KST)까지 대법원에 묻지 않고 기다린다(기다린 시간도 한 번 실행 한도 안) */
+  { const HOLD = Date.parse('2026-12-18T15:25:00+09:00'); if (Date.now() < HOLD) { await log(`사진 미리 넣기(전국) — 15:25까지 쉼(사용자 '30분 있다 받아') · 그 뒤 이어서`); await new Promise((r) => setTimeout(r, HOLD - Date.now())); } }
   if (!DRY && !(await waitDb(300))) { console.log('DB 가 5시간 넘게 답하지 않음 — 끝'); process.exit(1); }
   if (!DRY) { await sleep(60000); if (!(await waitCourt(Math.max(1, 310 - (Date.now() - t0) / 60e3)))) { if (process.env.GITHUB_OUTPUT) { const fs = await import('fs'); fs.appendFileSync(process.env.GITHUB_OUTPUT, 'left=1\nblocked=0\n'); } return; } }   // 오래 쉬었으면 다음 실행이 잇는다
   const ids = ((await (await sb('cache_docs?select=id&collection=eq.courtItems')).json()) || []).map((d) => d.id).filter((id) => id !== '_state');

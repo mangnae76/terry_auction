@@ -305,6 +305,8 @@ const courtRuns = async () => { try { const r = await fetch(`${PROXY}/api-gh-run
 
 const main = async () => {
   const t0 = Date.now();
+  /* 12-18 14:55 사용자 '지금 받지 말고 30분 있다 받아' — 15:25(KST)까지 대법원에 묻지 않고 기다린다(기다린 시간도 한 번 실행 한도 안) */
+  { const HOLD = Date.parse('2026-12-18T15:25:00+09:00'); if (Date.now() < HOLD) { await log(`법원 서류 — 15:25까지 쉼(사용자 '30분 있다 받아') · 그 뒤 이어서`); await new Promise((r) => setTimeout(r, HOLD - Date.now())); } }
   try { sharp = (await import('sharp')).default; } catch { sharp = null; }
   if (await courtRuns()) { await log('법원 서류 — 법원 물건 받기가 도는 중이라 이번엔 쉼(다음 실행)'); return; }
   /* 대상 고르기 — 사건 단위 */
