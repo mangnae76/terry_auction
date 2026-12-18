@@ -9105,7 +9105,10 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   };
   const CI_STS = [['', '전체'], ['진행', '진행'], ['예정', '예정'], ['낙찰', '낙찰'], ['유찰', '유찰'], ['진행외', '진행외']];
   const CI_NEAR = 1000;   /* 역 · 학교 근처 — 1km 안 */
-  const ciText = (x, q) => `${x.case}${x.court}${courtDisp(x.court)}${ciAddr(x)}${x.road}${LDT(ciAddr(x))}`.replace(/\s+/g, '').includes(q);
+  /* 사건번호 검색 규칙(2026-12-19 사용자) — '2026타경131' · '2026-131' · '2026 131' · '2026.131' · '타경131' · '131' 모두 번호 그대로 맞춘다(글자 일부 아님 — 1310 · 13100 은 안 걸림). 연도 없으면 그 번호 모든 해 */
+  const caseQ = (q) => { const t = String(q || '').replace(/\s+/g, ''); let m = /^((?:19|20)\d{2})(?:타경|-|\.|_)?(\d{1,7})$/.exec(t); if (m) return { y: m[1], n: Number(m[2]) }; m = /^(?:타경)?(\d{1,7})$/.exec(t); return m ? { y: '', n: Number(m[1]) } : null; };
+  const caseHit = (x, c) => { const cs = String((x && (x.case || x.caseNo)) || '').replace(/\s+/g, ''); return c.y ? cs === `${c.y}타경${c.n}` : cs.endsWith(`타경${c.n}`); };
+  const ciText = (x, q) => { const c = caseQ(q); if (c) return caseHit(x, c); return `${x.case}${x.court}${courtDisp(x.court)}${ciAddr(x)}${x.road}${LDT(ciAddr(x))}`.replace(/\s+/g, '').includes(q); };
   const ciFiltered = () => {
     const ci = R.ci; if (!ci || ci.st !== 'ok') return [];
     const base = ci.rows.filter((x) => (!R.ciCourt || x.court === R.ciCourt) && (!R.ciKind || ciKindOf(x.kind) === R.ciKind) && (!R.ciSt || x.st === R.ciSt));
@@ -9381,9 +9384,9 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const lsFavOn = () => !!LS.fav && S.lsMode !== 'list';
   const lsFavRows = () => { const ids = new Set(live().map((it) => l1Row(it).x).filter((x) => !x.nolink).map((x) => x.id)); return ((R.ci && R.ci.rows) || []).filter((x) => x.lat && x.lng && ids.has(x.id)); };
   const LSR_CC = { rows: null, key: '', v: null };   /* 거른 결과 기억 — 띠 · 지도 · 목록이 한 번 그릴 때 여러 번 불러 매번 3만여 건을 다시 걸렀다(2026-12-16) */
-  const lsRows = () => { if (lsFavOn()) return lsFavRows(); const q = LS.q.replace(/\s+/g, ''); const rows = (R.ci && R.ci.rows) || []; const key = `${JSON.stringify(LS.f)}|${q}|${rows.length}|${LS_CD.size}|${TODAY_YMD}|${R.ciVer || 0}`;
+  const lsRows = () => { if (lsFavOn()) return lsFavRows(); const q = LS.q.replace(/\s+/g, ''); const rows = (R.ci && R.ci.rows) || []; const key = `${JSON.stringify(LS.f)}|${q}|${LS.qIds ? LS.qIds.size : ''}|${rows.length}|${LS_CD.size}|${TODAY_YMD}|${R.ciVer || 0}`;
     if (LSR_CC.rows === rows && LSR_CC.key === key) return LSR_CC.v;
-    const v = rows.filter((x) => x.lat && x.lng && !lsCar(x) && lsPass(x) && (!q || ciText(x, q))); LSR_CC.rows = rows; LSR_CC.key = key; LSR_CC.v = v; return v; };   /* LS.q — 상단 검색으로 거른 것 */
+    const v = rows.filter((x) => x.lat && x.lng && !lsCar(x) && lsPass(x) && (!q || (LS.qIds ? LS.qIds.has(x.id) : ciText(x, q)))); LSR_CC.rows = rows; LSR_CC.key = key; LSR_CC.v = v; return v; };   /* LS.q — 상단 검색으로 거른 것 */
   /* 띠 칩마다 고른 개수 */
   const LSF_NAMES = ['물건종류', '가격면적', '입찰일', '유찰상태', '특수물건', '토지조건', '집조건', '업종', '층'];
   const lsfN = (n) => { const f = LS.f; const stOn = f.st.join() !== '진행,예정' ? 1 : 0;
@@ -9396,7 +9399,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const lsfT = (k) => { const o = {}; return (x, v) => LSF_TEST[k](x, o[v] || (o[v] = { ...LSF0(), [k]: v })); };   /* 칸 하나 = 조건 객체 하나(물건마다 새로 만들지 않는다) */
   const LSF_CC = { rows: null, len: -1, q: null, all: null, key: '', pools: {}, n: {} };
   const lsfBase = () => { const rows = (R.ci && R.ci.rows) || []; const q = LS.q.replace(/\s+/g, '');
-    if (LSF_CC.rows !== rows || LSF_CC.len !== rows.length || LSF_CC.q !== q || LSF_CC.ver !== (R.ciVer || 0)) { LSF_CC.rows = rows; LSF_CC.len = rows.length; LSF_CC.q = q; LSF_CC.ver = R.ciVer || 0; LSF_CC.all = rows.filter((x) => x.lat && x.lng && !lsCar(x) && (!q || ciText(x, q))); LSF_CC.key = ''; }
+    if (LSF_CC.rows !== rows || LSF_CC.len !== rows.length || LSF_CC.q !== q || LSF_CC.ver !== (R.ciVer || 0)) { LSF_CC.rows = rows; LSF_CC.len = rows.length; LSF_CC.q = q; LSF_CC.ver = R.ciVer || 0; LSF_CC.all = rows.filter((x) => x.lat && x.lng && !lsCar(x) && (!q || (LS.qIds ? LS.qIds.has(x.id) : ciText(x, q)))); LSF_CC.key = ''; }
     return LSF_CC.all; };
   const lsfCc = () => { lsfBase(); const key = `${JSON.stringify(LS.f)}|${LS_CD.size}|${TODAY_YMD}`; if (LSF_CC.key !== key) { LSF_CC.key = key; LSF_CC.pools = {}; LSF_CC.n = {}; } return LSF_CC; };
   const lsfYield = (() => { const ch = new MessageChannel(); const q = []; ch.port1.onmessage = () => { const fn = q.shift(); if (fn) fn(); }; return (fn) => { q.push(fn); ch.port2.postMessage(0); }; })();   /* 뒤 탭에서도 늦춰지지 않는 양보 */
@@ -14676,23 +14679,22 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const map = LS.mv.native.map; const k = LS.mv.native.k;
     /* 사건번호는 글자 일부가 아니라 번호 그대로(2026-12-19 사용자 — '2026타경131'이 전국 1310 · 13100 … 까지 걸려 지도가 전국으로 넓어졌다, '2026-30498'은 못 찾았다).
        같은 번호가 여러 법원에 있으면 지금 거른 조건(법원 등) 안 것 → 그래도 여럿이면 지금 지도 가운데에서 가까운 법원 것 */
-    const cm = /^(\d{4})\s*(?:타경|-|\.|_)?\s*(\d{1,7})$/.exec(q.trim()); const onlyNo = !cm && /^\d{2,7}$/.test(flat);
-    const caseNo = cm ? `${cm[1]}타경${Number(cm[2])}` : '';
-    let hits = cm ? all.filter((x) => x.case === caseNo) : onlyNo ? all.filter((x) => String(x.case || '').endsWith(`타경${Number(flat)}`)) : all.filter((x) => ciText(x, flat));
-    if ((cm || onlyNo) && new Set(hits.map((x) => x.court)).size > 1) {
+    const cq = caseQ(q); LS.qIds = null;
+    let hits = all.filter((x) => ciText(x, flat));
+    if (cq && new Set(hits.map((x) => x.court)).size > 1) {
       const inF = hits.filter((x) => lsPass(x)); if (inF.length) hits = inF;
       if (new Set(hits.map((x) => x.court)).size > 1) { const c0 = map.getCenter(); const d = (x) => (x.lat - c0.getLat()) ** 2 + (x.lng - c0.getLng()) ** 2; const near = hits.reduce((a2, x) => (d(x) < d(a2) ? x : a2)); hits = hits.filter((x) => x.court === near.court && x.case === near.case); }
     }
     if (hits.length) {
-      LS.q = q; LS.st = ''; LS.kind = '';
+      LS.q = q; LS.st = ''; LS.kind = ''; if (cq) LS.qIds = new Set(hits.map((x) => x.id));   /* 사건번호 — 고른 법원 것만 목록 · 박스에 */
       if (hits.length === 1) { map.setLevel(3); map.setCenter(new k.LatLng(hits[0].lat, hits[0].lng)); lsPick(hits[0].id); }   /* 한 건이면 상세까지 */
       else { const b = new k.LatLngBounds(); hits.forEach((x) => b.extend(new k.LatLng(x.lat, x.lng))); map.setBounds(b, 60, 60, 60, 60); }
       lsDraw(); return;
     }
     LS.q = '';
     let T = CLOUD.T; try { T = T || (await loadParser()); } catch (e) { T = null; }
-    if (cm || onlyNo) {   /* 법원 진행 · 예정 목록에 없는 사건(유찰 뒤 다음 기일 전 등) — 관심물건에 있으면 그 주소로, 없으면 지도는 그대로 */
-      const fav = live().find((it) => String(it.caseNo || '').replace(/\s+/g, '') === caseNo || (onlyNo && String(it.caseNo || '').replace(/\s+/g, '').endsWith(`타경${Number(flat)}`)));
+    if (cq) {   /* 법원 진행 · 예정 목록에 없는 사건(유찰 뒤 다음 기일 전 등) — 관심물건에 있으면 그 주소로, 없으면 지도는 그대로 */
+      const fav = live().find((it) => caseHit(it, cq));
       const pf = fav && T && T.placeLatLng ? await T.placeLatLng(fav.addr).catch(() => null) : null;
       if (pf) { map.setLevel(3); map.setCenter(new k.LatLng(pf.lat, pf.lng)); toast(`${fav.caseNo} — 법원 진행 · 예정 목록에 없어 관심물건 주소로 옮겼습니다.`, 'info'); }
       else toast(`'${q}' — 법원 진행 · 예정 목록에 없는 사건입니다.`, 'info');
@@ -17321,7 +17323,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'ls-phi': lsPhMove(Number(v) || 0); break;
       case 'ls-fs': LS.phI = Number(v) || 0; lsFsOpen(); break;   /* 사진 전체 화면 */
       case 'ls-fsx': lsFsClose(); break;
-      case 'ls-qclear': LS.q = ''; LS.pick = ''; { const i = $('gSearchQ'); if (i) i.value = ''; } if (S.lsMode === 'list') lsGridPaint(); else { lsDraw(); lsLocPaint(); } break;
+      case 'ls-qclear': LS.q = ''; LS.qIds = null; LS.pick = ''; { const i = $('gSearchQ'); if (i) i.value = ''; } if (S.lsMode === 'list') lsGridPaint(); else { lsDraw(); lsLocPaint(); } break;
       case 'ls-loc': LS.locOpen = !LS.locOpen; lsLocPaint(); break;
       case 'ls-dong': lsGoDong(v); break;
       case 'ci-st': R.ciSt = v; R.ciN = 50; renderRegister(); break;
