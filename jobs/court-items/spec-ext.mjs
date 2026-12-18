@@ -3,7 +3,7 @@
 //    주소 = {SPEC_SRC}/{사건연도}/{법원코드 6자리}/{1000 + 경매계}/{사건번호 14자리}/{물건번호}/Mulgun.pdf
 //    받는 곳 주소(SPEC_SRC)는 GitHub 비밀값 — 코드 · 기록에 남기지 않는다.
 //  · 대상: 법원 진행 · 예정 물건(courtItems) 중 SIDO(예 '인천')에 있는 것. 시군구마다 한 묶음, 묶음을 LANES 줄이 나눠 동시에 받는다.
-//  · 저장: 법원 서류와 같은 자리 doc/{cd}/{cs}/{seq}/spec-x{해시}.pdf + spec.json(src 'x'). 화면(courtDocs)은 spec.json 의 file 을 읽으니 따로 고칠 것 없음.
+//  · 저장: 법원 서류와 같은 자리 doc/{cd}/{cs}/{seq}/spec-{해시}-myturn.pdf + spec.json(src 'x'). 화면(courtDocs)은 spec.json 의 file 을 읽으니 따로 고칠 것 없음.
 //    법원에서 받은 명세서(spec.json 에 src 없음)가 있으면 덮지 않는다. 같은 파일이면 다시 쓰지 않는다.
 //  · 받은 표시: cache_docs 'specExt'(시도 하나 = 문서 하나) — rows['cd/cs/seq'] = [때, 바이트 | 0 없음 | -1 경매계 모름]. 없음은 하루 뒤 다시.
 //    법원 서류 받기(docs.mjs)는 이 표시에 있는 물건의 명세서를 건너뛴다(같은 서류를 두 곳에서 받지 않게).
@@ -75,7 +75,7 @@ const main = async () => {
       const buf = Buffer.from(await r.arrayBuffer());
       if (r.status !== 200 || buf.subarray(0, 4).toString() !== '%PDF') { st.none += 1; errRun = 0; MEMO.set(it.k, [Date.now(), 0]); return; }   // 없는 물건이 PDF 아닌 글로 올 때
       errRun = 0;
-      const h = crypto.createHash('sha1').update(buf).digest('hex').slice(0, 10); const file = `spec-x${h}.pdf`;
+      const h = crypto.createHash('sha1').update(buf).digest('hex').slice(0, 10); const file = `spec-${h}-myturn.pdf`;   // 받는 곳 파일 이름(물건 뜻 영문)은 버리고 우리 이름을 붙인다(12-18 사용자)
       if (old && old.file === file) { st.same += 1; MEMO.set(it.k, [Date.now(), buf.length]); return; }
       if (!(await put(`${base}/${file}`, buf, 'application/pdf', 31536000))) { st.err += 1; return; }
       await put(`${base}/spec.json`, JSON.stringify({ file, src: 'x', bytes: buf.length, at: Date.now() }), 'application/json', 300);
