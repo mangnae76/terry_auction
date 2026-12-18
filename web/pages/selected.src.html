@@ -5225,7 +5225,10 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-mb .ls-none { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px dashed #d5dbe6; border-radius: 8px; } .ls-mb .ls-none p { margin: 0; font-size: 13px; color: #6b7280; }
 .ls-mb .ls-none .lnk { flex: none; color: #2b6df3; font-size: 13px; font-weight: 700; white-space: nowrap; text-decoration: none; }
 .ls-mb .ls-fl { display: flex; align-items: center; gap: 5px; margin: 0 0 8px; font-size: 13px; color: #4b5563; } .ls-mb .ls-fl .fn { width: 13px; height: 13px; flex: none; color: #6b7280; }
-.ls-mb .ls-trtabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0 0 8px; } .ls-mb .ls-note { margin: 6px 0 0; font-size: 12px; color: #6b7280; }
+.ls-mb .ls-trtabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0 0 8px; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; background: var(--surface); }   /* 실거래 전체 · 매매 · 전세 · 월세 — 알약 말고 라운드 박스 한 줄 탭(2026-12-18 사용자) */
+.ls-mb .ls-trtabs .l1f-opt { height: 34px; border: 0; border-radius: 0; border-left: 1px solid var(--line-2); font-size: 13px; }
+.ls-mb .ls-trtabs .l1f-opt:first-child { border-left: 0; }
+.ls-mb .ls-trtabs .l1f-opt.on { background: #eef4ff; color: #2b6df3; font-weight: 700; box-shadow: inset 0 0 0 1px #2b6df3; border-radius: 8px; } .ls-mb .ls-note { margin: 6px 0 0; font-size: 12px; color: #6b7280; }
 .ls-mb .ls-more { margin: 8px 0 0; padding: 7px; border: 1px solid var(--line); border-radius: 8px; text-align: center; font-size: 13px; font-weight: 700; color: #2b6df3; } .ls-mb .ls-more a { color: inherit; text-decoration: none; }
 .ls-side.det .ls-mb .ls-dc .it-rows > dd .wv { display: block; white-space: normal; text-align: right; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; } .ls-side.det .ls-mb .ls-dc .it-rows > dd .dim { color: #9ca3af; font-weight: 500; }
 /* 책갈피 — 왼쪽 칸(470) 오른쪽 끝에 세로로. 파일자료 칸이 열리면 그 칸 왼쪽 여백 위에 놓인다 */
@@ -9774,24 +9777,22 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const h = (hist || []).find((r) => iso(r.dxdyYmd) === x.date); const hm = h && /^\d{4}$/.test(String(h.dxdyHm || '')) ? `${String(h.dxdyHm).slice(0, 2)}:${String(h.dxdyHm).slice(2)}` : '';
     return `${sk ? `<span class="skind">${esc(sk.replace(/토지\s*건물\s*일괄매각/, '토지 · 건물 일괄매각'))}</span>` : ''}${x.date ? `<span class="mday">매각일 <b class="num">${esc(dd(x.date))}${hm ? ` ${hm}` : ''}</b></span>` : ''}`;
   }
-  /* 기본 — 법원 · 계 · 전화 한 줄 + 표 2쌍 × 5줄(감정가|경매종류 · 최저가|소유자 · 보증금|채무자 · 공시가격|채권자 · 전용|대지권) */
+  /* 기본 — 법원 · 계 · 전화 한 줄 + 표 2쌍 × 4줄(감정가|소유자 · 최저가|채무자 · 전용|채권자 · 대지권) */
   function detBasicHtml(o) {
     const won0 = (v) => (v > 0 ? `${Number(v).toLocaleString('ko-KR')}원` : '');
     const py = (m) => (m > 0 ? `<span class="ar">${Number(m).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡ / ${(m * 0.3025).toFixed(2)}평</span>` : '');   /* 12-17 점검 — 면적은 어디서나 ㎡ / 평 */
     const pty = (s0) => { const t0 = msk(s0); return t0.length > 7 ? `<span class="ar">${esc(t0)}</span>` : esc(t0); };   /* 긴 이름은 한 단계 작게(한 줄 규칙) */
     const msk = (s0) => String(s0 || '').replace(/([가-힣])O+/g, (a, h) => h + '○'.repeat(a.length - 1)).replace(/(^|\s)O+(?=\s|$)/g, (a) => a.replace(/O/g, '○'));   /* 법원 가림 'O' → '○'(이름 가림 규칙) */
     const cell = (v) => v || '<span class="it-none">-</span>';
-    const pub = o.pub; const pubV = !pub || pub.busy ? '<span class="it-na">조회 중</span>' : won0(pub.price);
-    const pubD = pub && !pub.busy && pub.price && pub.year ? `${String(pub.year).slice(2)}.01.01 기준` : '';
+    /* 2026-12-18 사용자 — 보증금 · 경매종류는 입찰진행내역 마지막 차수 밑, 공시가격은 토지/건물 현황 표 아래로 옮김. 전용은 대지권 바로 위 */
     const rows = [
-      ['감정가', won0(o.appr), '경매종류', detKindHtml(o.kind)],
-      [`최저가${o.rate ? ` <small>${o.rate}%</small>` : ''}`, o.min > 0 ? `<em class="lo">${won0(o.min)}</em>` : '', '소유자', pty(o.owner)],
-      [`보증금${o.depRate ? ` <small>${o.depRate}%</small>` : ''}`, won0(o.dep), '채무자', pty(o.debtor)],
-      [`공시가격${pubD ? `<small class="d">${pubD}</small>` : ''}`, pubV, '채권자', pty(o.creditor)],
-      ['전용', py(o.area), '대지권', py(o.land)],
+      ['감정가', won0(o.appr), '소유자', pty(o.owner)],
+      [`최저가${o.rate ? ` <small>${o.rate}%</small>` : ''}`, o.min > 0 ? `<em class="lo">${won0(o.min)}</em>` : '', '채무자', pty(o.debtor)],
+      ['전용', py(o.area), '채권자', pty(o.creditor)],
+      ['대지권', py(o.land), '', null],
     ];
     return `<section class="it-card ls-bmini" data-sec="0"><div class="bml">${esc(o.court || '')}${o.dept ? ` ${esc(o.dept)}` : ''}${o.tel ? ` <span class="tel num">${esc(o.tel)}</span>` : ''}</div>
-      <table class="ls-bm2"><tbody>${rows.map(([a, v1, c, v2]) => `<tr><th>${a}</th><td>${cell(v1)}</td><th>${c}</th><td>${cell(v2)}</td></tr>`).join('')}</tbody></table></section>`;
+      <table class="ls-bm2"><tbody>${rows.map(([a, v1, c, v2]) => `<tr><th>${a}</th><td>${cell(v1)}</td><th>${c}</th><td>${v2 === null ? '' : cell(v2)}</td></tr>`).join('')}</tbody></table></section>`;
   }
   /* 입찰진행내역 — 관심물건 물건 화면과 같은 칩 꼴 · 같은 셈(bidRoundsOf) */
   function detRoundsHtml(rounds, T0) {
@@ -9996,7 +9997,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     return `<button type="button" class="ls-conc" data-act="ls-jump" data-v="note"><b>입찰 전 확인 ${n}건</b><span>${esc(shown)}</span><i aria-hidden="true">›</i></button>`;
   }
   /* 입찰진행내역 — 위 흐름 4칸(개시결정부터 며칠) + 회차 표 + 매각결정 줄 */
-  function detDxHtml(d, x, b) {
+  function detDxHtml(d, x, b, ex = {}) {
     const RES = { '001': '매각', '002': '유찰', '003': '변경', '004': '취하', '005': '기각', '006': '정지', '007': '연기', '008': '취소' };
     const day = (q) => new Date(`${q.slice(0, 4)}-${q.slice(4, 6)}-${q.slice(6, 8)}T00:00:00`).getTime();
     const hist = (d.dxdy || []).filter((h) => h.auctnDxdyKndCd === '01' && detYmd(h.dxdyYmd).length === 8);
@@ -10006,6 +10007,9 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const appr = Number(x.appr) || 0;
     const rows = hist.map((h, k) => { const dt = detYmd(h.dxdyYmd); const p = Number(h.tsLwsDspslPrc) || 0; const r0 = RES[String(h.auctnDxdyRsltCd || '')] || (dt >= today ? '진행' : '');
       return `<tr${now && dt === now ? ' class="now"' : ''}><td class="ce">${k + 1}차</td><td class="ce num">${esc(detDay(dt))}</td><td class="nr num">${p ? p.toLocaleString('ko-KR') : '-'}</td><td class="nr num">${p && appr ? `${Math.round((p / appr) * 100)}%` : '-'}</td><td class="ce">${detChip(r0)}</td></tr>`; });
+    /* 마지막 차수 밑 — 보증금 · 경매종류(2026-12-18 사용자, 기본 표에서 옮김). 값 끝은 최저가 칸 끝에 맞춤 */
+    if (hist.length) rows.push(`<tr class="ex"><td class="ce">보증금</td><td class="ce dim">${ex.depRate ? `최저가 ${ex.depRate}%` : ''}</td><td class="nr num">${ex.dep > 0 ? Number(ex.dep).toLocaleString('ko-KR') : '-'}</td><td class="nr"></td><td class="ce"></td></tr>`,
+      `<tr class="ex"><td class="ce">경매종류</td><td class="ce"></td><td class="nr">${detKindHtml(ex.kind) || '-'}</td><td class="nr"></td><td class="ce"></td></tr>`);
     const dec = (d.dxdy || []).find((h) => h.auctnDxdyKndCd === '02' && detYmd(h.dxdyYmd) >= (now || first || '0'));
     if (dec) { const hm = /^\d{4}$/.test(String(dec.dxdyHm || '')) ? `${String(dec.dxdyHm).slice(0, 2)}시 ${String(dec.dxdyHm).slice(2)}분` : ''; rows.push(`<tr><td class="ce">매각결정</td><td class="ce num">${esc(detDay(detYmd(dec.dxdyYmd)))}</td><td class="nr dim">${hm}</td><td class="nr"></td><td class="ce"></td></tr>`); }
     const tb = `<table class="it-table ls-tb"><thead><tr><th class="ce">회차</th><th class="ce">매각기일</th><th class="nr">최저가</th><th class="nr">최저가율</th><th class="ce">결과</th></tr></thead><tbody>${rows.length ? rows.join('') : '<tr><td colspan="5" class="ls-emp">기일내역 없음</td></tr>'}</tbody></table>`;
@@ -10019,7 +10023,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const bld = o.area > 0 ? `전유 ${m2(o.area)}${sub ? `<small>${esc(sub)}</small>` : ''}` : '<span class="dim">-</span>';
     const tb = `<table class="it-table ls-tb"><thead><tr><th class="ce">구분</th><th class="lt">면적 · 현황</th><th class="nr">감정가</th></tr></thead><tbody>
       <tr><td class="ce">토지</td><td class="lt">${land}</td><td class="nr num" rowspan="2">${o.appr > 0 ? Number(o.appr).toLocaleString('ko-KR') : '-'}${o.bulk ? '<small>일괄</small>' : ''}</td></tr>
-      <tr><td class="ce">건물</td><td class="lt">${bld}</td></tr></tbody></table>`;
+      <tr><td class="ce">건물</td><td class="lt">${bld}</td></tr>${o.pubRow || ''}</tbody></table>`;   /* 공시가격 줄 — 기본 표에서 옮김(2026-12-18 사용자) */
     const grp = new Map(); (o.aee || []).forEach((a) => { const t0 = detTxt(a.text); if (!t0 || /^의견란.*참고/.test(t0)) return; const k = DET_AEE[a.cd] || '기타'; grp.set(k, grp.has(k) ? `${grp.get(k)} ${t0}` : t0); });
     const ord = [...Object.values(DET_AEE), '기타'].filter((k) => grp.has(k));
     const yh = ord.length ? `<div class="ls-yh"><p class="ls-yh-t">감정평가 요항</p>${ord.map((k) => `<div class="ls-yr"><span>${esc(k)}</span><p>${esc(grp.get(k))}</p></div>`).join('')}</div>` : '';
@@ -10076,7 +10080,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const body = sa.st === 'loading' ? '<tr><td colspan="5" class="ls-emp">불러오는 중</td></tr>' : sa.st === 'err' ? '<tr><td colspan="5" class="ls-emp">매각사례를 읽지 못했습니다</td></tr>' : [1, 3, 6, 12].map(rowOf).join('');
     const ops = !!(CLOUD.T && CLOUD.T.isAdminEmail && CLOUD.auth && CLOUD.T.isAdminEmail(CLOUD.auth.email));   /* 매각분석 탭은 운영진만 */
     const n = list.length;
-    const more = sa.st === 'ok' && n && ops ? `<p class="ls-more"><a href="#/market/sale" data-act="go-market" data-name="매각분석" data-k="sale">전체 ${n.toLocaleString('ko-KR')}건 · 매각분석 ›</a></p>` : '';
+    const more = '';   /* 매각분석으로 잇는 단추 뺌(2026-12-18 사용자 '매각 분석은 연결하지 마') — 건수는 위 설명 줄에 있다 */
     return detCard(2, 'sale', 'gavel', '매각사례', `<p class="ls-fl">${DET_FUN}${esc(lsDong(x))} · ${esc(k0)} · 최근 1년${sa.st === 'ok' ? ` · ${n.toLocaleString('ko-KR')}건` : ''}</p><table class="it-table ls-tb fix"><colgroup><col style="width:74px"><col><col style="width:64px"><col style="width:44px"><col style="width:96px"></colgroup><thead><tr><th class="ce">기간</th><th class="nr">평균 감정가<small>평균 매각가</small></th><th class="nr">매각가율</th><th class="nr">입찰</th><th class="nr">예상 매각가</th></tr></thead><tbody>${body}</tbody></table><p class="ls-note">예상 매각가 = 본건 감정가 ${won(appr)}원 × 평균 매각가율</p>${more}`);
   }
   /* 실거래 — 그 건물(같은 동 · 같은 지번)만, 2년, 전체 · 매매 · 전세 · 월세(2026-12-18 사용자 '반경이 아니라 자기 건물'). 매매는 계약해제 뺌. 고른 탭은 물건이 바뀌어도 그대로 */
@@ -10282,8 +10286,9 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
           appr: T0.bidBaseValueOf ? T0.bidBaseValueOf(pa) : x.appr, kind: b.csNm || '',
           min: curMin, rate, dep, depRate: curMin > 0 && dep > 0 ? Math.round((dep / curMin) * 100) : 0, pub,
           owner: own0, debtor: debt0, creditor: cred0, area, land: share ? Math.round(share * 10000) / 10000 : 0 })
-        + detDxHtml(d, x, b)
-        + detLandHtml({ share: share ? Math.round(share * 10000) / 10000 : 0, whole: dn ? Number(dn.rgltRateDnmnVal) || 0 : 0, area, structure, fl: fl ? fl[1] : '', top, appr: x.appr, bulk: /일괄매각/.test(String(x.remark || d.remark || '')), aee: d.aee })
+        + detDxHtml(d, x, b, { dep, depRate: curMin > 0 && dep > 0 ? Math.round((dep / curMin) * 100) : 0, kind: b.csNm || '' })
+        + detLandHtml({ pubRow: (() => { const pv = !pub || pub.busy ? '<span class="dim">조회 중</span>' : pub.price > 0 ? Number(pub.price).toLocaleString('ko-KR') : '-';
+            return `<tr><td class="ce">공시가격</td><td class="lt">${pub && !pub.busy && pub.price && pub.year ? `${String(pub.year).slice(2)}.01.01 기준` : ''}</td><td class="nr num">${pv}</td></tr>`; })(), share: share ? Math.round(share * 10000) / 10000 : 0, whole: dn ? Number(dn.rgltRateDnmnVal) || 0 : 0, area, structure, fl: fl ? fl[1] : '', top, appr: x.appr, bulk: /일괄매각/.test(String(x.remark || d.remark || '')), aee: d.aee })
         + detTenHtml(LS.fd && LS.fd.id === x.id ? LS.fd : null, { mal: detYmd(info.tprtyRnkHypthcStngDts), so: detSoAek(info.tprtyRnkHypthcStngDts, x.date), dm: detYmd(((d.dstrt || [])[0] || {}).dstrtDemnLstprdYmd) })
         + detCard(1, 'reg', 'doc', '건물등기', '<div class="ls-none"><p>등기부 없음 · 권리분석요약은 등기 빼고 계산</p><a class="lnk" href="https://www.iros.go.kr/" target="_blank" rel="noopener">등기소 열람 ↗</a></div>', '<span class="ls-c yu">등기 빠짐</span>')
         + (() => { const wv = (s0) => { const t0 = detTxt(s0); return t0 ? `<span class="wv">${esc(t0)}</span>` : ''; };

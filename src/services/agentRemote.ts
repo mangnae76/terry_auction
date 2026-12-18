@@ -126,12 +126,21 @@ const rowOfRec = (x: SaleRecord): SaleRow | null => {
 /** 한 동네 매각사례 — 지도 상세 매각사례 칸(2026-12-18 사용자, 탱크처럼 1 · 3 · 6 · 12개월). auction_sales 하나만 읽는다(탱크 2년치 + 법원 매일분).
  *  소재지에 '시군구 동 ' 이 든 것 · 매각일 since 뒤 · 매각가 있는 것만. 시도 · 종류는 부른 쪽에서 거른다 */
 export type AreaSale = { case_no: string; addr: string; sale_date: string; appraised: number | null; sale_price: number | null; sale_rate: number | null; bidders: number | null; kind: string | null; area: number | null; origin: string | null };
+/* 인천 2026 개편 — 탱크 2년치는 옛 이름('서구 검암동'), 새 줄은 새 이름('서해구 검암동')으로 적혀 있다. 동으로 좁히니 둘 다 읽어 한 번만 센다(2026-12-18 검암동 22건 → 실제 수백 건) */
+const SIGU_ALIAS: Record<string, string[]> = { '서해구': ['서구'], '검단구': ['서구'], '서구': ['서해구', '검단구'], '미추홀구': ['남구'], '남구': ['미추홀구'], '영종구': ['중구'], '제물포구': ['중구', '동구'], '중구': ['영종구', '제물포구'], '동구': ['제물포구'] };
 export const fetchAreaSales = async (sigu: string, dong: string, since: string): Promise<AreaSale[]> => {
   if (!sigu || !dong) return [];
-  const { data, error } = await (await sbClient()).from('auction_sales').select('case_no,addr,sale_date,appraised,sale_price,sale_rate,bidders,kind,area,origin')
-    .ilike('addr', `%${sigu} ${dong} %`).gte('sale_date', since).gt('sale_price', 0).order('sale_date', { ascending: false }).limit(3000);
-  if (error) throw new Error(error.message);
-  return (data ?? []) as AreaSale[];
+  const sb = await sbClient();
+  const names = [...new Set([sigu, ...(SIGU_ALIAS[sigu] ?? [])])];
+  const parts = await Promise.all(names.map(async (g) => {
+    const { data, error } = await sb.from('auction_sales').select('case_no,addr,sale_date,appraised,sale_price,sale_rate,bidders,kind,area,origin')
+      .ilike('addr', `%${g} ${dong} %`).gte('sale_date', since).gt('sale_price', 0).order('sale_date', { ascending: false }).limit(3000);
+    if (error) throw new Error(error.message);
+    return (data ?? []) as AreaSale[];
+  }));
+  const seen = new Set<string>();
+  return parts.flat().filter((r) => { const k = `${r.case_no}|${r.sale_date}|${r.addr}`; if (seen.has(k)) return false; seen.add(k); return true; })
+    .sort((a, b) => String(b.sale_date).localeCompare(String(a.sale_date)));
 };
 
 /** Supabase 매각물건 판 — 건수 + 마지막으로 고친 시각(ms)을 판 번호로 */
