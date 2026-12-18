@@ -306,6 +306,15 @@ const main = async () => {
       } catch (e) { log(`유찰 읽기 실패 ${mo} ${String(e.message || e).slice(0, 80)}`); }
     }
     log(`다음 기일만 — 저장된 최근 35일 유찰 ${YU.length.toLocaleString()}건`);
+    /* 이미 진행 · 예정 목록에 앞날 기일로 있는 물건 · 유찰 뒤 다른 결과(매각 등)가 난 물건은 묻지 않는다 — 남은 것만(2026-12-19, 21,087 → 약 7,500) */
+    try {
+      const last = new Map(); YU.forEach((y) => { const k = `${y.court}|${y.case}|${y.pn || 1}`; const o = last.get(k); if (!o || String(y.date) > String(o.date)) last.set(k, y); });
+      const later = new Set(); for (const mo of mos) { try { const r = await sb(`cache_docs?select=payload&collection=eq.courtResults&id=like.${encodeURIComponent(`*_${mo}`)}`, { method: 'GET' }); for (const d of await r.json()) for (const y of (d && d.payload && d.payload.rows) || []) { const k = `${y.court}|${y.case}|${y.pn || 1}`; const o = last.get(k); if (o && y.result !== '유찰' && String(y.date) > String(o.date)) later.add(k); } } catch { /* 그대로 */ } }
+      const live = new Set(); const r2 = await sb('cache_docs?select=payload&collection=eq.courtItems', { method: 'GET' }); for (const d of await r2.json()) for (const y of (d && d.payload && d.payload.rows) || []) if (y.date && y.date >= today) live.add(`${y.court}|${y.case}|${y.pn || 1}`);
+      const keep = [...last.entries()].filter(([k]) => !live.has(k) && !later.has(k)).map(([, y]) => y);
+      YU.length = 0; YU.push(...keep);
+      log(`다음 기일만 — 그중 진행 · 예정 목록에 없는 것 ${YU.length.toLocaleString()}건(물건)`);
+    } catch (e) { log(`목록 대조 실패 — 전부 묻는다 ${String(e.message || e).slice(0, 80)}`); }
     list = [];
   }
   const before = list.length; list = list.filter((c) => !doneToday.has(c));
@@ -405,14 +414,19 @@ const main = async () => {
     } catch (e) { return { bad: String(e && e.message || e).slice(0, 80) }; }
   }, [cd, caseNo]);
   /* 기일내역(사건 단위) — 앞으로 잡힌 매각기일 · 그 최저가. 사건 요약(위)은 유찰 뒤에도 지난 기일 · 지난 최저가를 그대로 보여 준다(2026-12-19 확인: 2026타경30498 요약은 26.12.16 · 285,600,000, 기일내역엔 27.01.27 · 199,920,000) */
-  const askDates = (cd, caseNo) => page.evaluate(async ([cd2, cs2]) => {
+  /* 브라우저 안에서 물으면 HTTP 500(2026-12-19 #32 첫 사건) — 이 컴퓨터에서 쿠키를 받아 직접 물으면 200. 그래서 Node 에서 직접 묻는다 */
+  let dCookie = ''; const dHome = 'https://www.courtauction.go.kr/pgj/index.on';
+  const dSess = async () => { try { const h = await fetch(dHome, { redirect: 'follow' }); dCookie = (h.headers.getSetCookie?.() ?? []).map((x) => x.split(';')[0]).join('; '); } catch { dCookie = ''; } };
+  const askDates = async (cd, caseNo, again) => {
     try {
-      const r = await fetch('/pgj/pgj15A/selectCsDtlDxdyDts.on', { method: 'POST', headers: { 'Content-Type': 'application/json;charset=UTF-8', Accept: 'application/json', submissionid: 'mf_wfm_mainFrame_sbm_selectDxdyDtsLst', 'sc-userid': 'NONUSER' }, body: JSON.stringify({ dma_srchDxdyDtsLst: { cortOfcCd: cd2, csNo: cs2 } }) });
-      if (r.status !== 200) return { bad: `HTTP ${r.status}` };
+      if (!dCookie) await dSess();
+      const r = await fetch('https://www.courtauction.go.kr/pgj/pgj15A/selectCsDtlDxdyDts.on', { method: 'POST', headers: { 'Content-Type': 'application/json;charset=UTF-8', Accept: 'application/json', submissionid: 'mf_wfm_mainFrame_sbm_selectDxdyDtsLst', 'sc-userid': 'NONUSER', Referer: `${dHome}?w2xPath=/pgj/ui/pgj100/PGJ159M00.xml`, Cookie: dCookie }, body: JSON.stringify({ dma_srchDxdyDtsLst: { cortOfcCd: cd, csNo: caseNo } }) });
+      if (r.status !== 200) { if (!again) { dCookie = ''; await new Promise((ok) => setTimeout(ok, 3000)); return askDates(cd, caseNo, true); } return { err: `HTTP ${r.status}` }; }
       const j = await r.json(); if (j?.data?.ipcheck === false) return { bad: 'ipcheck false' };
       return { rows: (j?.data?.dlt_dxdyDtsLst || []).map((x) => [Number(x.dspslGdsSeq) || 1, String(x.dxdyTime || ''), String(x.auctnDxdyKndNm || ''), String(x.tsLwsDspslPrc || ''), String(x.dxdyRslt || '')]) };
-    } catch (e) { return { bad: String(e && e.message || e).slice(0, 80) }; }
-  }, [cd, caseNo]);
+    } catch (e) { return { err: String(e && e.message || e).slice(0, 80) }; }
+  };
+  let dErrRun = 0;   // 잇달아 실패한 수 — 한 건 실패는 넘기고, 10건 잇달아면 막힘으로 보고 멈춤
   if ((YU.length || GONE.size) && !process.env.NX_OFF) {
     try { await page.goto('https://www.courtauction.go.kr/pgj/index.on?w2xPath=/pgj/ui/pgj100/PGJ159M00.xml', { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.waitForTimeout(5000); } catch { /* 다음에 */ }   // 경매사건검색 화면에서 묻는다
     const byCourt = new Map(); YU.filter((x) => nxIn(x.court)).forEach((x) => { const k = `${x.case}|${x.pn || 1}`; const m = byCourt.get(x.court) || new Map(); if (!m.has(k)) m.set(k, x); byCourt.set(x.court, m); });
@@ -431,13 +445,15 @@ const main = async () => {
         if (nxStop || nxAsk >= NX_MAX) break;
         if (Date.now() - lastRest > 10 * 60 * 1000) { await page.waitForTimeout(90 * 1000); lastRest = Date.now(); }
         const cd = String(list[0][1].id || '').slice(0, 7);
-        nxAsk += 1; const dd = await askDates(cd, caseNo); await page.waitForTimeout(2500);
+        nxAsk += 1; const dd = await askDates(cd, csNoOf(caseNo));   /* 법원 꼴 사건번호(2022타경41995 → 20220130041995) — 글자 그대로 넘겨 HTTP 500 이었다(2026-12-19) */ await page.waitForTimeout(2500);
         if (dd.bad) { nxStop = `${court} ${caseNo} — ${dd.bad}`; break; }
+        if (dd.err) { dErrRun += 1; if (dErrRun >= 10) { nxStop = `${court} ${caseNo} — 잇달아 10건 실패(${dd.err})`; break; } continue; }   // 그 사건만 넘김(기억에 안 적어 다음에 다시)
+        dErrRun = 0;
         /* 물건마다 오늘 뒤 결과 없는 매각기일 중 가장 이른 것 */
         const bySeq = new Map(); (dd.rows || []).forEach(([sq, tm, knd, pr, rs]) => { const m = /^(\d{4})\.(\d{2})\.(\d{2})/.exec(tm); if (!m || knd !== '매각기일' || rs) return; const d = `${m[1]}-${m[2]}-${m[3]}`; if (d <= today0) return; const o = bySeq.get(sq); if (!o || d < o.d) bySeq.set(sq, { d, mn: Number(pr.replace(/[^0-9]/g, '')) || 0 }); });
         let a = { g: [], hist: {} };
         if (list.some(([k, x]) => !bySeq.has(Number(x.pn) || 1) && (GONE_K.has(`${court}|${k}`) || (memo[k] && memo[k].off)))) {   // 기일 없이 사라진 물건만 상태(변경 · 정지 · 취하 …)를 요약에서
-          nxAsk += 1; a = await askCase(cd, caseNo); await page.waitForTimeout(2500);
+          nxAsk += 1; a = await askCase(cd, csNoOf(caseNo)); await page.waitForTimeout(2500);
           if (a.bad) { nxStop = `${court} ${caseNo} — ${a.bad}`; break; }
         }
         if (process.env.NX_DEBUG) log(`  사건 ${caseNo} → ${JSON.stringify([...bySeq])}`);
