@@ -10161,6 +10161,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   }
   function detSecTabMark(sd) {
     const tb = sd && sd.querySelector('.ls-sectabs'); if (!tb) return; const secs = [...sd.querySelectorAll('.ls-mb > [data-sec]')]; if (!secs.length) return;
+    /* 누른 탭은 손으로 다시 굴리기 전까지 그대로 — 아래 칸이 짧으면 끝까지 굴러도 그 칸이 탭 줄 밑에 닿지 못해 앞 탭에 밑줄이 남았다(2026-12-18 매각사례) */
+    if (sd._secPick != null) { [...tb.children].forEach((b2, i) => { b2.classList.toggle('on', i === sd._secPick); b2.setAttribute('aria-selected', String(i === sd._secPick)); }); return; }
     const y = tb.getBoundingClientRect().bottom + 12; let k = Number(secs[0].dataset.sec); secs.forEach((sec) => { if (sec.getBoundingClientRect().top <= y) k = Number(sec.dataset.sec); });
     if (sd.scrollTop + sd.clientHeight >= sd.scrollHeight - 2) k = Number(secs[secs.length - 1].dataset.sec);
     [...tb.children].forEach((b2, i) => { b2.classList.toggle('on', i === k); b2.setAttribute('aria-selected', String(i === k)); });
@@ -10536,8 +10538,11 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     if (LS.det) { if (LS.det.st === 'loading' && side.classList.contains('swap')) return;
       const html = lsDetailHtml();
       if (side.classList.contains('det') && side.dataset.det === LS.det.id && LS.det.st === 'ok' && side.dataset.detSt === 'ok') lsDetPatch(side, html); else side.innerHTML = html;
+      if (side.dataset.det !== LS.det.id) side._secPick = null;   /* 다른 물건 — 고른 탭은 지움 */
       side.dataset.det = LS.det.id; side.dataset.detSt = LS.det.st; side.classList.add('det'); side.classList.remove('lsx');
-      if (!side.dataset.secOn) { side.dataset.secOn = '1'; side.addEventListener('scroll', () => { if (side.classList.contains('det')) detSecTabMark(side); }, { passive: true }); }
+      if (!side.dataset.secOn) { side.dataset.secOn = '1'; const unpick = () => { if (side._secPick != null) { side._secPick = null; detSecTabMark(side); } };
+        ['wheel', 'touchmove', 'keydown', 'mousedown'].forEach((ev) => side.addEventListener(ev, (e) => { if (ev === 'mousedown' && e.target.closest && e.target.closest('.ls-sectabs')) return; unpick(); }, { passive: true }));
+        side.addEventListener('scroll', () => { if (side.classList.contains('det')) detSecTabMark(side); }, { passive: true }); }
       detSecTabMark(side); return; }
     side.classList.remove('det'); side.classList.add('lsx');
     if (LS.unit && LS.unit !== 'item') { side.innerHTML = lsRegionHtml(); return; }
@@ -17347,7 +17352,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'ls-jump': { const sd = $('lsSide'); if (sd) { const sec = sd.querySelector(`.ls-mb > [data-k="${v}"]`); const tb = sd.querySelector('.ls-sectabs');   /* 결론 한 줄 · 국토부실거래 — 그 칸으로 */
         const stuck = tb ? (parseFloat(getComputedStyle(sd).paddingTop) || 0) + (parseFloat(getComputedStyle(tb).top) || 0) + tb.offsetHeight : 0;
         if (sec) sd.scrollTo({ top: Math.max(0, sd.scrollTop + sec.getBoundingClientRect().top - sd.getBoundingClientRect().top - stuck - 8), behavior: 'smooth' }); } break; }
-      case 'ls-sec': { const sd = $('lsSide'); if (sd) { const sec = sd.querySelector(`.ls-mb > [data-sec="${Number(v)}"]`); const tb = sd.querySelector('.ls-sectabs');   /* 탭 줄이 위에 멈춘 자리(판 위 여백 + sticky top + 탭 높이) 밑으로 — 아직 안 멈췄을 때 탭 자리로 재면 덜 내려갔다 */
+      case 'ls-sec': { const sd = $('lsSide'); if (sd) { sd._secPick = Number(v); detSecTabMark(sd); const sec = sd.querySelector(`.ls-mb > [data-sec="${Number(v)}"]`); const tb = sd.querySelector('.ls-sectabs');   /* 탭 줄이 위에 멈춘 자리(판 위 여백 + sticky top + 탭 높이) 밑으로 — 아직 안 멈췄을 때 탭 자리로 재면 덜 내려갔다 */
         const stuck = tb ? (parseFloat(getComputedStyle(sd).paddingTop) || 0) + (parseFloat(getComputedStyle(tb).top) || 0) + tb.offsetHeight : 0;
         if (sec) sd.scrollTo({ top: Math.max(0, sd.scrollTop + sec.getBoundingClientRect().top - sd.getBoundingClientRect().top - stuck - 8), behavior: 'smooth' }); } break; }
       case 'l1-tab': { const sd = $('l1Side'); if (sd) { const sec = sd.querySelectorAll('.ls-mb > .it-card')[Number(v)]; const tb = sd.querySelector('.ls-l1tabs'); if (sec) sd.scrollTo({ top: Math.max(0, sd.scrollTop + sec.getBoundingClientRect().top - (tb ? tb.getBoundingClientRect().bottom : sd.getBoundingClientRect().top) - 8), behavior: 'smooth' }); break; }
