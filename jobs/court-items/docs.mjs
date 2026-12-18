@@ -342,11 +342,16 @@ const main = async () => {
     if (!soldOnly && dn <= 7 && dn >= 0 && (m.spIn !== c.next || (dn <= 2 && age([m.spAt]) > 20 * 3600e3))) n.sp = 1;   // 창에 들어오면 한 번 + 기일 2일 전부터 하루 한 번(정정 확인) — 매일 전부 다시 묻지 않게
     return n; };
   const rank = (c) => (c.next ? (c.live ? 0 : 1) : 2);   // 0 진행 · 1 예정 · 2 매각 결과
-  let list = [...cases.values()].map((c) => ({ c, n: needs(c) })).filter((x) => Object.keys(x.n).length)
+  const all = [...cases.values()].map((c) => ({ c, n: needs(c) })).filter((x) => Object.keys(x.n).length)
     .sort((a, b) => (rank(a.c) - rank(b.c)) || (daysTo(a.c.next || a.c.sold) - daysTo(b.c.next || b.c.sold)) || a.c.k.localeCompare(b.c.k));   // 전국 · 진행 → 예정 → 매각(12-17 사용자), 같은 묶음은 가까운 기일부터
+  /* 2026-12-18 사용자 '명세서 따로 받고 나머지 서류 먼저' — 명세서가 한 사건 49초 중 37초. 앞 단계는 명세서 뺀 서류 전부, 뒤 단계는 명세서만(같은 순서) */
+  const restOf = (n) => { const r = { ...n }; delete r.sp; return r; };
+  let list = [...all.map((x) => ({ c: x.c, n: restOf(x.n) })).filter((x) => Object.keys(x.n).length), ...all.filter((x) => x.n.sp).map((x) => ({ c: x.c, n: { sp: 1 } }))];
+  const spTodo = all.filter((x) => x.n.sp).length;
+  const restN = list.length - spTodo;   // 앞 단계(명세서 뺀 서류) 일 수
   const allTodo = list.length; if (LIMIT) list = list.slice(0, LIMIT);
   const st = { cases: 0, cs: { got: 0, none: 0, bytes: 0 }, cu: { got: 0, none: 0, bytes: 0 }, mu: { got: 0, none: 0, bytes: 0 }, dx: { got: 0, none: 0, bytes: 0 }, ae: { got: 0, none: 0, same: 0, pages: 0, bytes: 0, pdf: 0, err: 0 }, sp: { got: 0, none: 0, same: 0, err: 0, bytes: 0 }, err: 0, blocked: '', ms: [], t: {} };
-  await log(`법원 서류 시작 — 대상 사건 ${cases.size.toLocaleString('ko-KR')}(매각 결과 ${[...cases.values()].filter((c) => c.sold).length}) · 오늘 할 사건 ${allTodo.toLocaleString('ko-KR')}${LIMIT ? ` · 시험 ${list.length}건만` : ''}${COURTS.length ? ` · ${COURTS.join(' · ')}` : ''}`);
+  await log(`법원 서류 시작 — 대상 사건 ${cases.size.toLocaleString('ko-KR')}(매각 결과 ${[...cases.values()].filter((c) => c.sold).length}) · 오늘 할 사건 ${all.length.toLocaleString('ko-KR')}(나머지 서류 먼저 ${restN.toLocaleString('ko-KR')} → 명세서 따로 ${spTodo.toLocaleString('ko-KR')})${LIMIT ? ` · 시험 ${list.length}건만` : ''}${COURTS.length ? ` · ${COURTS.join(' · ')}` : ''}`);
   let i = 0; let errRun = 0;
   const NM = new Map([[getCase, '사건'], [getCurst, '현황'], [getMungun, '문건'], [getDxdy, '기일'], [getAee, '감정 묻기'], [getSpec, '명세서']]);
   const tLine = () => Object.entries(st.t).map(([k, [a, n]]) => `${k} ${(a / n / 1000).toFixed(1)}`).join(' · ');
@@ -375,7 +380,7 @@ const main = async () => {
       if (errRun >= 5) { st.blocked = `오류 ${errRun}번 이어짐(${e.why.slice(0, 100)}) — 멈춤`; touch(c.k); stop = true; break; }
     }
     touch(c.k); i += 1;
-    if (i % 20 === 0) { await memoSave(byCourt); await log(`법원 서류 진행 중 — ${i}/${list.length} · ${LANES}줄 · 사건 ${st.cs.got} · 명세서 ${st.sp.got} · 현황 ${st.cu.got} · 문건 ${st.mu.got} · 기일 ${st.dx.got} · 감정 ${st.ae.got} · ${Math.round((Date.now() - t0) / 60000)}분 · 건당 ${Math.round((Date.now() - t0) / i / 1000)}초(단계 평균 초 ${tLine()})`); }
+    if (i % 20 === 0) { await memoSave(byCourt); await log(`법원 서류 진행 중 — ${i <= restN ? `나머지 서류 ${i}/${restN}` : `명세서 단계 ${i - restN}/${list.length - restN}`}(전체 ${i}/${list.length}) · ${LANES}줄 · 사건 ${st.cs.got} · 명세서 ${st.sp.got} · 현황 ${st.cu.got} · 문건 ${st.mu.got} · 기일 ${st.dx.got} · 감정 ${st.ae.got} · ${Math.round((Date.now() - t0) / 60000)}분 · 건당 ${Math.round((Date.now() - t0) / i / 1000)}초(단계 평균 초 ${tLine()})`); }
   }
   };
   await Promise.all(Array.from({ length: LANES }, (_, k) => lane(newLane(k))));
