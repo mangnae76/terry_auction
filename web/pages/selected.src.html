@@ -14673,7 +14673,16 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   async function lsSearch() {
     const q = LS.pendingQ; LS.pendingQ = ''; if (!q || !R.ci || R.ci.st !== 'ok' || !LS.mv || !LS.mv.native) return;
     const flat = q.replace(/\s+/g, ''); const all = R.ci.rows.filter((x) => (x.st === '진행' || x.st === '예정') && x.lat && x.lng);
-    const hits = all.filter((x) => ciText(x, flat)); const map = LS.mv.native.map; const k = LS.mv.native.k;
+    const map = LS.mv.native.map; const k = LS.mv.native.k;
+    /* 사건번호는 글자 일부가 아니라 번호 그대로(2026-12-19 사용자 — '2026타경131'이 전국 1310 · 13100 … 까지 걸려 지도가 전국으로 넓어졌다, '2026-30498'은 못 찾았다).
+       같은 번호가 여러 법원에 있으면 지금 거른 조건(법원 등) 안 것 → 그래도 여럿이면 지금 지도 가운데에서 가까운 법원 것 */
+    const cm = /^(\d{4})\s*(?:타경|-|\.|_)?\s*(\d{1,7})$/.exec(q.trim()); const onlyNo = !cm && /^\d{2,7}$/.test(flat);
+    const caseNo = cm ? `${cm[1]}타경${Number(cm[2])}` : '';
+    let hits = cm ? all.filter((x) => x.case === caseNo) : onlyNo ? all.filter((x) => String(x.case || '').endsWith(`타경${Number(flat)}`)) : all.filter((x) => ciText(x, flat));
+    if ((cm || onlyNo) && new Set(hits.map((x) => x.court)).size > 1) {
+      const inF = hits.filter((x) => lsPass(x)); if (inF.length) hits = inF;
+      if (new Set(hits.map((x) => x.court)).size > 1) { const c0 = map.getCenter(); const d = (x) => (x.lat - c0.getLat()) ** 2 + (x.lng - c0.getLng()) ** 2; const near = hits.reduce((a2, x) => (d(x) < d(a2) ? x : a2)); hits = hits.filter((x) => x.court === near.court && x.case === near.case); }
+    }
     if (hits.length) {
       LS.q = q; LS.st = ''; LS.kind = '';
       if (hits.length === 1) { map.setLevel(3); map.setCenter(new k.LatLng(hits[0].lat, hits[0].lng)); lsPick(hits[0].id); }   /* 한 건이면 상세까지 */
@@ -14682,6 +14691,13 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     }
     LS.q = '';
     let T = CLOUD.T; try { T = T || (await loadParser()); } catch (e) { T = null; }
+    if (cm || onlyNo) {   /* 법원 진행 · 예정 목록에 없는 사건(유찰 뒤 다음 기일 전 등) — 관심물건에 있으면 그 주소로, 없으면 지도는 그대로 */
+      const fav = live().find((it) => String(it.caseNo || '').replace(/\s+/g, '') === caseNo || (onlyNo && String(it.caseNo || '').replace(/\s+/g, '').endsWith(`타경${Number(flat)}`)));
+      const pf = fav && T && T.placeLatLng ? await T.placeLatLng(fav.addr).catch(() => null) : null;
+      if (pf) { map.setLevel(3); map.setCenter(new k.LatLng(pf.lat, pf.lng)); toast(`${fav.caseNo} — 법원 진행 · 예정 목록에 없어 관심물건 주소로 옮겼습니다.`, 'info'); }
+      else toast(`'${q}' — 법원 진행 · 예정 목록에 없는 사건입니다.`, 'info');
+      lsDraw(); return;
+    }
     const pl = T && T.placeLatLng ? await T.placeLatLng(q).catch(() => null) : null;
     if (pl) { map.setLevel(5); map.setCenter(new k.LatLng(pl.lat, pl.lng)); toast(`${pl.name} 근처입니다.`, 'info'); } else toast(`'${q}' 물건이나 위치를 찾지 못했습니다.`, 'info');
     lsDraw();
