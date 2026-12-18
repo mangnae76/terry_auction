@@ -212,29 +212,8 @@ const courtRuns = async () => { try { const r = await fetch(`${PROXY}/api-gh-run
 const waitCourt = async (maxMin) => { const t = Date.now(); let said = false; while (await courtRuns()) { if (!said) { await log('사진 미리 넣기(전국) — 법원 물건 받는 동안 쉼 · 끝나면 이어서'); said = true; } if (Date.now() - t > maxMin * 60e3) return false; await sleep(180000); } return true; };
 
 const main = async () => {
-  /* 12-18 22:4x 사용자 '사진 멈춰' — 다시 하라고 할 때까지 사진 받기 끔(7시 · 19시 정기 실행도 바로 끝남). 다시 켜려면 PAUSED 를 false 로 */
-  /* 12-18 23시 진단(사용자 '안 받아진 원인 찾아') — 23:30 전 실행 한 번만: 대법원 상세 2건을 그대로 묻고 날것 응답을 기록(사진 받기는 안 함) */
-  if (Date.now() < Date.parse('2026-12-18T23:30:00+09:00')) {
-    const out = [];
-    const h = await fetch(HOME, { redirect: 'follow' }).catch((e) => ({ status: 0, err: String(e) }));
-    const ck = (h.headers?.getSetCookie?.() ?? []).map((x) => x.split(';')[0]).join('; ');
-    out.push(`첫 화면 ${h.status} · 쿠키 ${ck.split('; ').map((x) => x.split('=')[0]).join(',') || '없음'}`);
-    for (const [cd, cs] of [['B000511', '20260130000145'], ['B000214', '20260130071402']]) {
-      const r = await fetch(DETAIL, { method: 'POST', headers: { 'Content-Type': 'application/json;charset=UTF-8', Accept: 'application/json', submissionid: 'mf_wfm_mainFrame_sbm_selectGdsDtlSrchDtlInfo', 'sc-userid': 'NONUSER', Referer: `${HOME}?w2xPath=/pgj/ui/pgj100/PGJ159M00.xml`, ...(ck ? { Cookie: ck } : {}) }, body: JSON.stringify({ dma_srchGdsDtlSrch: { csNo: cs, cortOfcCd: cd, dspslGdsSeq: 1, pgmId: 'PGJ15AF01', srchInfo: { menuNm: '경매사건검색', sideDvsCd: '2' } } }) }).catch((e) => ({ status: 0, text: async () => String(e) }));
-      const t = await r.text();
-      out.push(`${cd}/${cs} → ${r.status} · 길이 ${t.length} · ${t.slice(0, 300).replace(/\s+/g, ' ')}`);
-      await new Promise((z) => setTimeout(z, 3000));
-    }
-    const ip = await fetch('https://api.ipify.org').then((x) => x.text()).catch(() => '?');
-    await log(`사진 진단 — 실행기 IP ${ip} | ${out.join(' | ')}`);
-    if (process.env.GITHUB_OUTPUT) { const fs = await import('fs'); fs.appendFileSync(process.env.GITHUB_OUTPUT, 'left=0\nblocked=0\n'); }
-    return;   // 진단 기록이 '멈춤' 글에 덮이지 않게
-  }
-  const PAUSED = true;
-  if (PAUSED) { if (!DRY) await log(`사진 미리 넣기(전국) — 멈춤(사용자 12-18 '사진 멈춰') · 대법원에 묻지 않음`); if (process.env.GITHUB_OUTPUT) { const fs = await import('fs'); fs.appendFileSync(process.env.GITHUB_OUTPUT, 'left=0\nblocked=0\n'); } return; }
+  /* 12-18 22:4x '사진 멈춰' → 23:0x 원인(4줄 × 1~3MB 몰아 받기가 대법원 제한에 걸림, 실행기 IP는 안 막힘) 찾고 사용자 '두 줄로 천천히 사진 받아' — 워크플로 LANES 2 · THUMB_PACE 4000 */
   const t0 = Date.now(); const kst = new Date(Date.now() + 9 * 3600e3);
-  /* 12-18 14:55 사용자 '지금 받지 말고 30분 있다 받아' — 15:25(KST)까지 대법원에 묻지 않고 기다린다(기다린 시간도 한 번 실행 한도 안) */
-  { const HOLD = Date.parse('2026-12-18T15:25:00+09:00'); if (Date.now() < HOLD) { await log(`사진 미리 넣기(전국) — 15:25까지 쉼(사용자 '30분 있다 받아') · 그 뒤 이어서`); await new Promise((r) => setTimeout(r, HOLD - Date.now())); } }
   if (!DRY && !(await waitDb(300))) { console.log('DB 가 5시간 넘게 답하지 않음 — 끝'); process.exit(1); }
   if (!DRY) { await sleep(60000); if (!(await waitCourt(Math.max(1, 310 - (Date.now() - t0) / 60e3)))) { if (process.env.GITHUB_OUTPUT) { const fs = await import('fs'); fs.appendFileSync(process.env.GITHUB_OUTPUT, 'left=1\nblocked=0\n'); } return; } }   // 오래 쉬었으면 다음 실행이 잇는다
   const ids = ((await (await sb('cache_docs?select=id&collection=eq.courtItems')).json()) || []).map((d) => d.id).filter((id) => id !== '_state');
