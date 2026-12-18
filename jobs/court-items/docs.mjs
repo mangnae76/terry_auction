@@ -330,6 +330,8 @@ const main = async () => {
       if (x.result === '매각' && date >= cut7 && (!COURTS.length || COURTS.includes(String(x.court || '')))) add(x, String(x.court || id.split('_')[0]), true); } }
   const byCourt = new Map(); for (const [k, c] of cases) { if (!byCourt.has(c.cid)) byCourt.set(c.cid, []); byCourt.get(c.cid).push(k); }
   await memoLoad();
+  /* 명세서 바로 받기(spec-ext.mjs)로 받은 물건은 법원 명세서 단계에서 뺀다 — 같은 서류를 두 곳에서 받지 않게(2026-12-18 사용자 '법원에서는 안 받아도 되잖아'). 그쪽에 없는 것만 법원에서 */
+  const EXT = new Set(); try { for (const d of ((await (await sb('cache_docs?select=payload&collection=eq.specExt')).json()) || [])) for (const [k, v] of Object.entries((d.payload && d.payload.rows) || {})) if (Array.isArray(v) && v[1] > 0) EXT.add(k); } catch { /* 없으면 전부 법원에서 */ }
   /* 오늘 할 일 — 서류마다 따로 */
   const now = Date.now(); const age = (v) => (v ? now - (Number(v[0]) || 0) : Infinity);
   const needs = (c) => { const m = MEMO.get(c.k) || {}; const dn = daysTo(c.next); const near = dn <= 14; const soldOnly = !!c.sold && !c.next; const soldAge = c.sold ? -daysTo(c.sold) : null; const n = {};
@@ -341,7 +343,7 @@ const main = async () => {
     if (!m.cs || age(m.cs) >= muEvery || (m.cs[1] === 0 && age(m.cs) > 3 * DAY)) n.cs = 1;   // 사건내역 · 부동산표시 — 문건송달과 같은 때(12-17)
     if (!AEE_PAUSE && !soldOnly && (!m.ae || (m.ae[1] === '' && age(m.ae) > 3 * DAY) || age(m.ae) > 30 * DAY)) n.ae = 1;
     /* 명세서 — 법원 공개는 매각기일 7일 전부터(기간입찰은 입찰 시작 7일 전) · 그 안에선 매일 바뀜 확인(정정) */
-    if (!soldOnly && dn <= 7 && dn >= 0 && (m.spIn !== c.next || (dn <= 2 && age([m.spAt]) > 20 * 3600e3))) n.sp = 1;   // 창에 들어오면 한 번 + 기일 2일 전부터 하루 한 번(정정 확인) — 매일 전부 다시 묻지 않게
+    if (!soldOnly && dn <= 7 && dn >= 0 && c.seqs.some((q) => !EXT.has(`${c.k}/${q}`)) && (m.spIn !== c.next || (dn <= 2 && age([m.spAt]) > 20 * 3600e3))) n.sp = 1;   // 창에 들어오면 한 번 + 기일 2일 전부터 하루 한 번(정정 확인) — 매일 전부 다시 묻지 않게
     return n; };
   const rank = (c) => (c.next ? (c.live ? 0 : 1) : 2);   // 0 진행 · 1 예정 · 2 매각 결과
   const all = [...cases.values()].map((c) => ({ c, n: needs(c) })).filter((x) => Object.keys(x.n).length)

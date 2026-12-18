@@ -1,0 +1,51 @@
+# 매각물건명세서 바로 받기(2026-12-18 사용자 '시도를 주면 구마다 병렬로 · 인천부터 8줄') — 내용은 jobs/court-items/spec-ext.mjs.
+#  · once-spec.txt 첫 줄('인천' · '서울' …)을 푸시하면 그 시도 한 번. 손으로는 Actions 에서 시도를 넣고 실행.
+#  · 받는 곳 주소는 비밀값 SPEC_SRC(코드에 두지 않는다).
+name: 명세서 바로 받기
+run-name: 명세서 바로 받기
+
+on:
+  push:
+    branches: [main]
+    paths: ['jobs/court-items/once-spec.txt']
+  workflow_dispatch:
+    inputs:
+      sido:
+        description: '시도(예 인천 · 서울 · 경기)'
+        required: true
+        default: '인천'
+      lanes:
+        description: '동시에 받을 줄 수'
+        required: false
+        default: '8'
+
+concurrency:
+  group: spec-ext
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  spec:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    defaults:
+      run:
+        working-directory: jobs/court-items
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: |
+          if [ "${{ github.event_name }}" = "push" ]; then export SIDO="$(head -1 once-spec.txt | tr -d '[:space:]')"; fi
+          echo "시도: ${SIDO} · 줄: ${LANES}"
+          node spec-ext.mjs
+        env:
+          SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SPEC_SRC: ${{ secrets.SPEC_SRC }}
+          SIDO: ${{ inputs.sido || '' }}
+          LANES: ${{ inputs.lanes || '8' }}
+          RUN_MIN: '330'
