@@ -409,7 +409,9 @@ const main = async () => {
     const byCourt = new Map(); YU.filter((x) => nxIn(x.court)).forEach((x) => { const k = `${x.case}|${x.pn || 1}`; const m = byCourt.get(x.court) || new Map(); if (!m.has(k)) m.set(k, x); byCourt.set(x.court, m); });
     for (const c of GONE.keys()) if (nxIn(c) && !byCourt.has(c)) byCourt.set(c, new Map());   // 유찰은 없어도 사라진 물건이 있으면
     let lastRest = Date.now();
-    for (const [court, m] of byCourt) {
+    const NX_FIRST = (process.env.NX_FIRST || '').split(',').map((t) => t.trim()).filter(Boolean);   // 먼저 볼 법원(2026-12-19 사용자 — 부천 유찰 뒤 예정이 바로 필요)
+    const nxList = [...byCourt].sort(([a], [b]) => (NX_FIRST.includes(b) ? 1 : 0) - (NX_FIRST.includes(a) ? 1 : 0));
+    for (const [court, m] of nxList) {
       let memo = {}; try { const r = await sb(`cache_docs?select=payload&collection=eq.courtNext&id=eq.${encodeURIComponent(court)}`, { method: 'GET' }); const d = (await r.json())[0]; memo = (d && d.payload && d.payload.rows) || {}; } catch { memo = {}; }
       /* 목록에서 기일 전에 사라진 물건(변경 · 연기 · 정지 · 취하 …) — 진행 외로 상태를 확인한다 */
       (GONE.get(court) || []).forEach((x) => { const k = `${x.case}|${x.pn || 1}`; if (!m.has(k)) { m.set(k, x); GONE_K.add(`${court}|${k}`); } });
