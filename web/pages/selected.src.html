@@ -5942,6 +5942,7 @@ img.eb-cv { aspect-ratio: auto; height: auto; max-height: 260px; object-fit: con
 .sort-btn.on { border-color: #d2e2fb; background: #eaf1ff; color: var(--blue); }
 .sort-btn:hover { filter: brightness(.96); }
 .sort-btn svg { width: 15px; height: 15px; }
+.sort-btn .sort-ar { display: inline-block; width: 12px; margin-left: 3px; font-style: normal; font-size: 11px; text-align: center; }   /* ↕▲▼ 폭 고정 — 바뀌어도 단추 폭 그대로 */
 .cnt-btn {
   display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 9px; border-radius: 6px; border: 1px solid var(--line-2);
   background: var(--surface); color: var(--text); font-size: 14px; white-space: nowrap; transition: border-color .15s, background .15s;
@@ -7536,7 +7537,7 @@ span.cal-day.has { cursor: help; }
     saleTab: H0.saleTab || 'near', /* 매각분석 탭 — near 매각사례(예전 same 도 매각사례로) · predict 낙찰가예측 */
     /* 낙찰이후 · 자금관리 · 더보기의 하위 탭 */
     pageTab: Object.fromEntries(Object.keys(APP_PAGE_NAMES).map((k) => [k, H0.route === k ? H0.sub : SUB_TAB_KEYS[k][0]])),
-    layout: store.get('wlp.web.layout', 'card'), sort: store.get('wlp.web.sort', 'reg'),
+    layout: store.get('wlp.web.layout', 'card'), sort: store.get('wlp.web.sort', 'reg'), caseDesc: !!store.get('wlp.web.caseDesc', false),
     stage: 'all', type: '', court: '', date: '', bday: '', q: '',   /* bday — 관심물건 '날짜' 칸에서 고른 매각기일(2026-12-13 사용자, 웹만) */
     pop: '', calMonth: null, pick: false, picked: new Set(), binPicked: new Set(), menu: null, modal: null,
     aiPane: { draft: undefined, show: false, msg: '', ok: false, checking: false }, /* 마이페이지의 키 칸 — 창과 같은 모양이되 늘 펼쳐져 있다 */
@@ -7646,6 +7647,9 @@ span.cal-day.has { cursor: help; }
       TRIP.order = m; if (!same && S.route === 'list' && S.sort === 'route') render();
     }).catch(() => { /* 못 읽으면 매각기일 순 그대로 */ });
   };
+  /* 사건번호 → 견줄 수(연도 · 번호 · 물건번호). '2026타경131(2)' = 2026 · 131 · 2, 못 읽으면 -1 */
+  const caseOrd = (it) => { const t = String((it && it.caseNo) || '').replace(/\s+/g, ''); const m = /((?:19|20)\d{2})타경(\d{1,7})(?:\D+(\d{1,3}))?/.exec(t); return m ? Number(m[1]) * 1e10 + Number(m[2]) * 1e3 + Number(m[3] || 0) : -1; };
+  const caseSortBtn = () => { const on = S.sort === 'case'; const ar = on ? (S.caseDesc ? '▼' : '▲') : '↕'; return `<button type="button" class="sort-btn sort-case ${on ? 'on' : ''}" data-act="sort-case" aria-label="${on ? `정렬: 사건번호 ${S.caseDesc ? '내림차순' : '오름차순'}. 누르면 ${S.caseDesc ? '오름차순' : '내림차순'}으로 바뀝니다` : '사건번호순으로 정렬'}">사건번호순<i class="sort-ar" aria-hidden="true">${ar}</i></button>`; };
   const visible = () => {
     if (S.sort === 'route') tripOrderLoad(false);   /* 목록을 그릴 때 5초에 한 번 — 임장경로에서 순서를 바꾸고 오면 따라온다 */
     let list = live().filter(passesCommon);
@@ -7655,6 +7659,7 @@ span.cal-day.has { cursor: help; }
        임장경로 화면의 들를 순서는 주소로만 저장돼 여기서는 쓰지 않는다 — 같은 무리 안은 매각기일 순 */
     const r = (it) => (it.status === '임장예정' ? 0 : it.status === '임장완료' ? 1 : 2);
     const ro = (it) => { const n = tripOrderOf(it); return n == null ? 9999 : n; };   /* 임장경로의 들르는 순서(없으면 뒤로) */
+    if (S.sort === 'case') { const d = S.caseDesc ? -1 : 1; return list.sort((a, b) => { const x = caseOrd(a); const y = caseOrd(b); return (x < 0) - (y < 0) || d * (x - y) || a.date.localeCompare(b.date); }); }   /* 사건번호순 ▲▼ — 지난 기일도 섞어 번호 그대로(2026-12-19 사용자), 번호 없는 물건은 맨 뒤 */
     return list.sort((a, b) => {
       const p = (isPast(a) ? 1 : 0) - (isPast(b) ? 1 : 0);
       if (p) return p;
@@ -7854,7 +7859,7 @@ span.cal-day.has { cursor: help; }
       ${S.pop === 'type' ? `<div class="pop" role="menu" aria-label="종류">${TYPE_PICKS.map((t) => `<button type="button" class="opt ${S.type === t.v ? 'on' : ''}" data-act="set-type" data-v="${esc(t.v)}">${t.icon}${esc(t.label)}<span class="r">${live().filter((it) => !t.v || typeOf(it.type) === t.v).length}</span></button>`).join('')}</div>` : ''}`;
     $('tbCourt').innerHTML = `<button type="button" class="chip dd ${S.court ? 'on' : ''}" data-act="pop" data-id="court" aria-expanded="${S.pop === 'court'}" aria-label="법원 고르기">${I.court}<span class="txt">${S.court ? esc(courtDisp(S.court)) : '법원'}</span><i class="tri"></i></button>
       ${S.pop === 'court' ? `<div class="pop" role="menu" aria-label="법원" style="min-width:230px"><button type="button" class="opt ${!S.court ? 'on' : ''}" data-act="set-court" data-v="">${I.court}전체<span class="r">${live().length}</span></button>${courts().map((ct) => `<button type="button" class="opt ${S.court === ct ? 'on' : ''}" data-act="set-court" data-v="${esc(ct)}">${esc(courtDisp(ct))}<span class="r">${live().filter((it) => it.court === ct).length}</span></button>`).join('')}</div>` : ''}`;
-    $('tbSort').innerHTML = `<button type="button" class="sort-btn ${S.sort === 'route' ? 'on' : ''}" data-act="toggle-sort" aria-label="${S.sort === 'route' ? '정렬: 임장순. 누르면 날짜순으로 바뀝니다' : '정렬: 날짜순. 누르면 임장순으로 바뀝니다'}"${tip(S.sort === 'route' ? '임장순 (누르면 날짜순)' : '날짜순 (누르면 임장순)')}>${S.sort === 'route' ? I.sortRoute : I.sortDate}${S.sort === 'route' ? '임장순' : '날짜순'}${SWAP}</button>
+    $('tbSort').innerHTML = `<button type="button" class="sort-btn ${S.sort === 'route' ? 'on' : ''}" data-act="toggle-sort" aria-label="${S.sort === 'route' ? '정렬: 임장순. 누르면 날짜순으로 바뀝니다' : '정렬: 날짜순. 누르면 임장순으로 바뀝니다'}"${tip(S.sort === 'route' ? '임장순 (누르면 날짜순)' : '날짜순 (누르면 임장순)')}>${S.sort === 'route' ? I.sortRoute : I.sortDate}${S.sort === 'route' ? '임장순' : '날짜순'}${SWAP}</button>${caseSortBtn()}
       <button type="button" class="sort-btn layout ${S.layout === 'list' ? 'on' : ''}" data-act="toggle-layout" aria-pressed="${S.layout === 'list'}" aria-label="${S.layout === 'list' ? '보기: 목록. 누르면 카드로 바뀝니다' : '보기: 카드. 누르면 목록으로 바뀝니다'}"${tip(S.layout === 'list' ? '목록 (누르면 카드)' : '카드 (누르면 목록)')}>${S.layout === 'list' ? I.list : I.grid}${S.layout === 'list' ? '목록' : '카드'}${SWAP}</button>`;
     /* 달력이 열린 채 날짜를 고르거나 달을 넘길 때는 열림 애니메이션 없이 다시 그린다(no-anim) — 상자가 튀지 않게 */
     $('tbDate').innerHTML = `<button type="button" class="chip ${S.date ? 'on' : ''}" data-act="pop" data-id="cal" aria-expanded="${S.pop === 'cal'}"${tip('입찰일 요약 보기')}>${I.cal}<span class="num">${S.list1 && innerWidth >= 1101 ? dotDate(S.date || TODAY_YMD).slice(5) : dotDate(S.date || TODAY_YMD)}</span></button>${S.pop === 'cal' ? calendarHtml() : ''}`;
@@ -8244,7 +8249,7 @@ span.cal-day.has { cursor: help; }
       + `<button type="button" class="l1f-fic ${f ? 'on' : ''}" data-act="l1-ftoggle" aria-label="${f ? '필터 닫기' : '필터 열기'}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2.4" fill="var(--surface)"/><circle cx="16" cy="12" r="2.4" fill="var(--surface)"/><circle cx="10" cy="18" r="2.4" fill="var(--surface)"/></svg></button>`;
     /* 정렬(임장순 ⇄ 날짜순) — 아랫줄 맨 앞. 예전 띠의 정렬 단추와 같은 동작 */
     const REG_BTN = `<button type="button" class="l1-regbtn ${S.route === 'register' ? 'on' : ''} ${items.some((x) => !x.trashed && !x.archived) ? '' : 'pulse'}" data-act="go-register">＋ 물건등록</button>`;   /* 머리 메뉴에서 옮겨 온 물건등록(2026-12-08) */
-    $('l1fSort').innerHTML = REG_BTN + `<button type="button" class="sort-btn ${S.sort === 'route' ? 'on' : ''}" data-act="toggle-sort" aria-label="${S.sort === 'route' ? '정렬: 임장순. 누르면 날짜순으로 바뀝니다' : '정렬: 날짜순. 누르면 임장순으로 바뀝니다'}">${S.sort === 'route' ? I.sortRoute : I.sortDate}${S.sort === 'route' ? '임장순' : '날짜순'}</button>`;
+    $('l1fSort').innerHTML = REG_BTN + `<button type="button" class="sort-btn ${S.sort === 'route' ? 'on' : ''}" data-act="toggle-sort" aria-label="${S.sort === 'route' ? '정렬: 임장순. 누르면 날짜순으로 바뀝니다' : '정렬: 날짜순. 누르면 임장순으로 바뀝니다'}">${S.sort === 'route' ? I.sortRoute : I.sortDate}${S.sort === 'route' ? '임장순' : '날짜순'}</button>${caseSortBtn()}`;
     const body = $('l1fBody'); const foot = $('l1fFoot'); $('l1fView').hidden = !!f; $('l1fQ').hidden = f !== 'q'; body.hidden = !f || f === 'q'; foot.hidden = !f;
     if (f === 'q') foot.innerHTML = REG_BTN + `<button type="button" class="l1f-fb" data-act="l1-reset">초기화</button><button type="button" class="l1f-fb" data-act="l1-fclose">닫기</button>`;
     else if (f) {
@@ -9382,7 +9387,9 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const lsCar = (x) => /자동차|중기/.test(String(x.kind || '')) || /^3/.test(String(x.usg || ''));   /* 자동차 · 중기 — 부동산 지도에선 뺀다(주소가 차 사용본거지라 위치가 엉뚱하다) */
   /* 매물 지도 '♥관심' 칩(2026-12-16 시안 v25 4단계) — 켜면 매물 필터 · 검색은 쉬고 관심물건(법원 자료와 짝이 맞는 것)만. 목록보기에선 쉰다 */
   const lsFavOn = () => !!LS.fav && S.lsMode !== 'list';
-  const lsFavRows = () => { const ids = new Set(live().map((it) => l1Row(it).x).filter((x) => !x.nolink).map((x) => x.id)); return ((R.ci && R.ci.rows) || []).filter((x) => x.lat && x.lng && ids.has(x.id)); };
+  const lsFavRows = () => { const xs = live().map((it) => l1Row(it).x).filter((x) => !x.nolink); const ids = new Set(xs.map((x) => x.id));
+    const base = ((R.ci && R.ci.rows) || []).filter((x) => x.lat && x.lng && ids.has(x.id)); const have = new Set(base.map((x) => x.id));
+    return [...base, ...xs.filter((x) => !have.has(x.id) && x.lat && x.lng)]; };   /* 법원 목록에 없는 관심물건도 주소 위치가 있으면 지도에(2026-12-19 2020타경30464) */
   const LSR_CC = { rows: null, key: '', v: null };   /* 거른 결과 기억 — 띠 · 지도 · 목록이 한 번 그릴 때 여러 번 불러 매번 3만여 건을 다시 걸렀다(2026-12-16) */
   const lsRows = () => { if (lsFavOn()) return lsFavRows(); const q = LS.q.replace(/\s+/g, ''); const rows = (R.ci && R.ci.rows) || []; const key = `${JSON.stringify(LS.f)}|${q}|${LS.qIds ? LS.qIds.size : ''}|${rows.length}|${LS_CD.size}|${TODAY_YMD}|${R.ciVer || 0}`;
     if (LSR_CC.rows === rows && LSR_CC.key === key) return LSR_CC.v;
@@ -14695,9 +14702,18 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     let T = CLOUD.T; try { T = T || (await loadParser()); } catch (e) { T = null; }
     if (cq) {   /* 법원 진행 · 예정 목록에 없는 사건(유찰 뒤 다음 기일 전 등) — 관심물건에 있으면 그 주소로, 없으면 지도는 그대로 */
       const fav = live().find((it) => caseHit(it, cq));
-      const pf = fav && T && T.placeLatLng ? await T.placeLatLng(fav.addr).catch(() => null) : null;
-      if (pf) { map.setLevel(3); map.setCenter(new k.LatLng(pf.lat, pf.lng)); toast(`${fav.caseNo} — 법원 진행 · 예정 목록에 없어 관심물건 주소로 옮겼습니다.`, 'info'); }
-      else toast(`'${q}' — 법원 진행 · 예정 목록에 없는 사건입니다.`, 'info');
+      /* 주소는 주소 찾기로(장소 이름 찾기로는 지번 주소를 못 찾았다 — 2020타경30464, 2026-12-19), 찾으면 그 물건 박스를 지도에 더해 바로 보이게 */
+      let pf = fav && l1Spot(fav);
+      if (fav && !pf && T && T.geocodeAddress) pf = await T.geocodeAddress(addrText(fav), { quick: true }).catch(() => null);
+      if (fav && !pf && T && T.placeLatLng) pf = await T.placeLatLng(addrText(fav)).catch(() => null);
+      if (fav && pf) {
+        L1.spots[fav.id] = { lat: pf.lat, lng: pf.lng };
+        const r0 = l1Row(fav).x; const row = { ...r0, lat: pf.lat, lng: pf.lng, st: r0.st || '진행', favOnly: true };
+        if (!R.ci.rows.some((y) => y.id === row.id)) { R.ci.rows = [...R.ci.rows, row]; R.ciVer = (R.ciVer || 0) + 1; }
+        LS.q = q; LS.st = ''; LS.kind = ''; LS.qIds = new Set([row.id]);
+        map.setLevel(3); map.setCenter(new k.LatLng(pf.lat, pf.lng)); if (!row.nolink) lsPick(row.id);
+        toast(`${fav.caseNo} — 법원 진행 · 예정 목록에 없어 관심물건 주소로 보여 드립니다.`, 'info');
+      } else toast(`'${q}' — 법원 진행 · 예정 목록에 없는 사건입니다.`, 'info');
       lsDraw(); return;
     }
     const pl = T && T.placeLatLng ? await T.placeLatLng(q).catch(() => null) : null;
@@ -14837,7 +14853,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   window.addEventListener('son:pick', () => { if (S.route === 'market' && S.marketTab === 'son') renderSonHead(); });
   /* 로그인 뒤 내 설정 DB 의 화면 설정을 받으면(services/uiPrefSync) — 정렬 · 보기 · 물건등록 방식 · 스토어 탭 · 도우미 접힘을 다시 읽어 그린다 */
   window.addEventListener('ui-prefs:loaded', () => {
-    S.layout = store.get('wlp.web.layout', S.layout); S.sort = store.get('wlp.web.sort', S.sort);
+    S.layout = store.get('wlp.web.layout', S.layout); S.sort = store.get('wlp.web.sort', S.sort); S.caseDesc = !!store.get('wlp.web.caseDesc', S.caseDesc);
     if (S.storeTab && !S.storeTabPinned) S.storeTab = store.get('wlp.web.storeTab2', S.storeTab);
     try { R.mode = localStorage.getItem('wlp.web.regMode') === 'manual' ? 'manual' : 'auto'; } catch (e) { /* 그만 */ }
     /* 마지막으로 본 물건 — 이 창에서 이미 물건을 열었으면 그 물건을 DB 로 올리고, 아니면 다른 기기에서 본 물건으로(2026-11-15) */
@@ -16781,7 +16797,8 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'cal-move': { const base = S.calMonth || (S.date ? parseYmd(S.date) : new Date(TODAY)); S.calMonth = new Date(base.getFullYear(), base.getMonth() + Number(v), 1); S.calPatch = true; renderToolbar(); S.calPatch = false; break; }
       /* 날짜를 골라도 달력은 열어 둔다 — 아래 목록이 바로 따라 바뀌는 것을 보며 다른 날로 옮겨 볼 수 있게. 고른 날을 다시 누르면 풀린다 */
       case 'set-date': S.date = v && S.date !== v ? v : ''; S.calPatch = true; renderToolbar(); renderContent(); S.calPatch = false; break;
-      case 'toggle-sort': S.sort = S.sort === 'route' ? 'reg' : 'route'; store.set('wlp.web.sort', S.sort); render(); break;
+      case 'toggle-sort': S.sort = S.sort === 'reg' ? 'route' : 'reg'; store.set('wlp.web.sort', S.sort); render(); break;   /* 사건번호순에서 누르면 날짜순으로 */
+      case 'sort-case': if (S.sort === 'case') S.caseDesc = !S.caseDesc; else { S.sort = 'case'; S.caseDesc = false; } store.set('wlp.web.sort', S.sort); store.set('wlp.web.caseDesc', S.caseDesc); render(); break;   /* 사건번호순 — 처음 오름차순, 다시 누르면 내림차순(2026-12-19 사용자) */
       case 'clear-q': S.q = ''; $('q').value = ''; $('q').focus(); render(); break;
       case 'reset-filters': S.type = ''; S.court = ''; S.bday = ''; S.date = ''; S.q = ''; $('q').value = ''; render(); break;
       case 'reset-all': S.type = ''; S.court = ''; S.bday = ''; S.date = ''; S.q = ''; S.stage = 'all'; fdViewSet(''); $('q').value = ''; render(); break;
