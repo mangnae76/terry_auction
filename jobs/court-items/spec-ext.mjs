@@ -19,7 +19,7 @@ const PACE = Number(process.env.PACE || 300);
 const DAY = 864e5;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const f0 = (n) => Number(n || 0).toLocaleString('ko-KR');
-const sb = (p) => fetch(`${SB}/rest/v1/${p}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` }, signal: AbortSignal.timeout(90000) });
+const sb = async (p) => { let e0; for (let i = 0; i < 4; i += 1) { try { const r = await fetch(`${SB}/rest/v1/${p}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` }, signal: AbortSignal.timeout(90000) }); if (r.ok) return r; e0 = new Error(`DB ${r.status}`); } catch (e) { e0 = e; } await sleep(5000 * (i + 1)); } throw e0; };   // DB 가 잠깐 안 받으면 다시(12-18 경기 첫 실행 28초 만에 실패)
 const upsertDoc = (collection, id, payload) => fetch(`${SB}/rest/v1/cache_docs`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
   body: JSON.stringify({ collection, id, saved_at: Date.now(), updated_at: new Date().toISOString(), payload }), signal: AbortSignal.timeout(60000) }).catch(() => null);
 const kstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
@@ -101,4 +101,4 @@ const main = async () => {
   await log(`명세서 바로 받기 끝 — ${SIDO} · 처리 ${f0(st.done)}/${f0(total)} · 새로 ${f0(st.got)}(${Math.round(st.bytes / 1048576)}MB) · 같음 ${f0(st.same)} · 법원본 있음 ${f0(st.court)} · 없음 ${f0(st.none)} · 경매계 모름 ${f0(st.noGye)} · 오류 ${f0(st.err)}${st.block ? ` · 막혀 5분 쉬고 다시 ${st.block}번` : ''} · ${Math.round((Date.now() - t0) / 60000)}분${left ? ` · 남음 ${f0(left)}` : ''}`, { stat: { ...st, left, total } });
   out(left);
 };
-main().catch(async (e) => { await log(`명세서 바로 받기 — 실패 ${String(e && e.message || e).slice(0, 160)}`, { ok: false }); process.exit(1); });
+main().catch(async (e) => { console.error('실패', e); await log(`명세서 바로 받기 — 실패 ${String(e && e.message || e).slice(0, 160)}`, { ok: false }); process.exit(1); });
