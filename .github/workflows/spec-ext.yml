@@ -19,8 +19,8 @@ on:
         required: false
         default: '8'
 
-concurrency:
-  group: spec-ext
+concurrency:   # 시도마다 따로 돌게(12-18 사용자 '경기도 8줄 돌려' — 한 줄로 묶으면 기다리던 서울이 취소된다)
+  group: spec-ext-${{ inputs.sido || github.sha }}
   cancel-in-progress: false
 
 permissions:

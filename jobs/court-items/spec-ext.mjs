@@ -23,7 +23,7 @@ const sb = (p) => fetch(`${SB}/rest/v1/${p}`, { headers: { apikey: KEY, Authoriz
 const upsertDoc = (collection, id, payload) => fetch(`${SB}/rest/v1/cache_docs`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
   body: JSON.stringify({ collection, id, saved_at: Date.now(), updated_at: new Date().toISOString(), payload }), signal: AbortSignal.timeout(60000) }).catch(() => null);
 const kstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-const LOG_ID = `specExt-${kstDay()}`; const LINES = [];
+const LOG_ID = `specExt-${kstDay()}-${SIDO}`;   // 시도마다 기록 따로(동시에 돌 때 덮지 않게) const LINES = [];
 const log = async (text, extra = {}) => { console.log(text); LINES.push(`${new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16)} ${text}`); await upsertDoc('jobLog', LOG_ID, { job: 'specExt', label: '명세서 바로 받기', text, lines: LINES.slice(-80), at: new Date().toISOString(), ...extra }); };
 const put = async (p, body, type, age) => { for (let i = 0; i < 3; i += 1) { const r = await fetch(`${SB}/storage/v1/object/court-thumb/${p}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': type, 'x-upsert': 'true', 'Cache-Control': `max-age=${age}` }, body, signal: AbortSignal.timeout(120000) }).catch(() => null); if (r && r.ok) return true; await sleep(1000 * (i + 1)); } return false; };
 const getJson = async (p) => { const r = await fetch(`${SB}/storage/v1/object/public/court-thumb/${p}`, { signal: AbortSignal.timeout(30000) }).catch(() => null); if (!r || !r.ok) return null; try { return await r.json(); } catch { return null; } };
