@@ -227,6 +227,8 @@ const main = async () => {
     }
     const ip = await fetch('https://api.ipify.org').then((x) => x.text()).catch(() => '?');
     await log(`사진 진단 — 실행기 IP ${ip} | ${out.join(' | ')}`);
+    if (process.env.GITHUB_OUTPUT) { const fs = await import('fs'); fs.appendFileSync(process.env.GITHUB_OUTPUT, 'left=0\nblocked=0\n'); }
+    return;   // 진단 기록이 '멈춤' 글에 덮이지 않게
   }
   const PAUSED = true;
   if (PAUSED) { if (!DRY) await log(`사진 미리 넣기(전국) — 멈춤(사용자 12-18 '사진 멈춰') · 대법원에 묻지 않음`); if (process.env.GITHUB_OUTPUT) { const fs = await import('fs'); fs.appendFileSync(process.env.GITHUB_OUTPUT, 'left=0\nblocked=0\n'); } return; }
