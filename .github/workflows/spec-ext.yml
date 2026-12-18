@@ -22,16 +22,16 @@ on:
         required: false
         default: '8'
 
-concurrency:   # 시도마다 따로 돌게(12-18 사용자 '경기도 8줄 돌려' — 한 줄로 묶으면 기다리던 서울이 취소된다)
-  group: spec-ext-${{ inputs.sido || (github.event_name == 'workflow_run' && 'daily') || github.sha }}
-  cancel-in-progress: false
-
 permissions:
   contents: read
 
 jobs:
   spec:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && !contains(github.event.workflow_run.head_commit.message, '[다음기일만]')) }}   # 다음 기일만 실행 뒤엔 잇지 않는다(12-19)
+    # 동시 실행 묶음은 일 단위(12-19) — 건너뛴 실행이 돌던 실행을 끊지 않게(01:08 서류 #26 이 #25 를 끊음)
+    concurrency:   # 시도마다 따로 돌게(12-18 사용자 '경기도 8줄 돌려' — 한 줄로 묶으면 기다리던 서울이 취소된다)
+      group: spec-ext-${{ inputs.sido || (github.event_name == 'workflow_run' && 'daily') || github.sha }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 350
     defaults:

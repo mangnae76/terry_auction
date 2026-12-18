@@ -23,17 +23,17 @@ on:
         required: false
         default: ''
 
-concurrency:
-  group: court-docs
-  cancel-in-progress: true
-
 permissions:
   contents: read
   actions: write   # 한도 끝나면 다음 실행 걸기(12-18)
 
 jobs:
   docs:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}   # 법원 받기가 실패 · 취소면 잇지 않는다
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && !contains(github.event.workflow_run.head_commit.message, '[다음기일만]')) }}   # 다음 기일만 실행 뒤엔 잇지 않는다(12-19)
+    # 동시 실행 묶음은 일 단위(12-19) — 건너뛴 실행이 돌던 실행을 끊지 않게(01:08 서류 #26 이 #25 를 끊음)
+    concurrency:
+      group: court-docs
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 358   # 받기 330분 + 준비 · 5분 쉼
     defaults:

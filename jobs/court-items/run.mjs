@@ -297,6 +297,17 @@ const main = async () => {
   if (!process.env.FORCE && !process.env.DRY) {
     try { const r = await sb(`cache_docs?select=id,at:payload->>at&collection=eq.${COL}`, { method: 'GET' }); for (const d of await r.json()) if (d.at && kst(d.at) === today) doneToday.add(d.id); } catch { /* 못 읽으면 다 받는다 */ }
   }
+  if (process.env.NX_ONLY) {   /* 다음 기일만(2026-12-19 사용자) — 법원 목록은 안 받고, 저장된 매각결과에서 최근 35일 유찰을 YU 로 */
+    const d35 = new Date(Date.now() + 9 * 3600e3 - 35 * 864e5).toISOString().slice(0, 10);
+    const mos = [...new Set([today.slice(0, 7), d35.slice(0, 7)])];
+    for (const mo of mos) {
+      try { const r = await sb(`cache_docs?select=payload&collection=eq.courtResults&id=like.${encodeURIComponent(`*_${mo}`)}`, { method: 'GET' });
+        for (const d of await r.json()) for (const y of (d && d.payload && d.payload.rows) || []) if (y.result === '유찰' && y.date >= d35 && y.court) YU.push(y);
+      } catch (e) { log(`유찰 읽기 실패 ${mo} ${String(e.message || e).slice(0, 80)}`); }
+    }
+    log(`다음 기일만 — 저장된 최근 35일 유찰 ${YU.length.toLocaleString()}건`);
+    list = [];
+  }
   const before = list.length; list = list.filter((c) => !doneToday.has(c));
   if (before !== list.length) log(`오늘 이미 받은 ${before - list.length}곳은 건너뜀 — 남은 ${list.length}곳`);
   /* 오늘 밤 이미 받은 법원에서 빠진 12.16 기일 물건 되살리기(2026-12-17) — 전날 저녁 사본(gap-seed.json). 문서에 없고 결과도 없는 것만. 12-24 뒤로는 안 쓴다 */
@@ -373,7 +384,7 @@ const main = async () => {
      법원 목록 화면(물건상세검색 · 매각예정)은 약 6주 뒤까지만 보여 준다. 요청 사이 2.5초 · 10분마다 90초 쉼 · 한 번에 NX_MAX 건 · 막힘 신호면 이 단계만 바로 멈춤(우회 안 함).
      확인한 사건은 courtNext(법원마다)에 기억 — 다음 기일이 지나기 전엔 다시 안 열고, 기일이 안 잡힌 사건은 3일 뒤 다시 ===== */
   let nxAsk = 0; let nxNew = 0; let nxOff = 0; let nxStop = ''; const GONE_K = new Set(); const NX_MAX = Number(process.env.NX_MAX || 1500);
-  const NX_COURTS = (process.env.NX_COURTS || CAPITAL.join(',')).split(',').map((t) => t.trim()).filter(Boolean);   // 처음엔 수도권만(막히는지 본 뒤 전국)
+  const NX_ALL = !process.env.NX_COURTS; const NX_COURTS = (process.env.NX_COURTS || '').split(',').map((t) => t.trim()).filter(Boolean); const nxIn = (c) => NX_ALL || NX_COURTS.includes(c);   // 전국(2026-12-19 사용자 — 부천 · 회원빌 등 유찰 뒤 예정이 안 나옴), NX_COURTS 주면 그 법원만
   const today0 = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const ymd = (v) => (/^\d{8}$/.test(String(v || '')) ? `${String(v).slice(0, 4)}-${String(v).slice(4, 6)}-${String(v).slice(6, 8)}` : '');
   const csNoOf = (c) => { const m = /^(\d{4})타경(\d+)$/.exec(c || ''); return m ? `${m[1]}0130${m[2].padStart(6, '0')}` : ''; };
@@ -395,8 +406,8 @@ const main = async () => {
   }, [cd, caseNo]);
   if ((YU.length || GONE.size) && !process.env.NX_OFF) {
     try { await page.goto('https://www.courtauction.go.kr/pgj/index.on?w2xPath=/pgj/ui/pgj100/PGJ159M00.xml', { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.waitForTimeout(5000); } catch { /* 다음에 */ }   // 경매사건검색 화면에서 묻는다
-    const byCourt = new Map(); YU.filter((x) => NX_COURTS.includes(x.court)).forEach((x) => { const k = `${x.case}|${x.pn || 1}`; const m = byCourt.get(x.court) || new Map(); if (!m.has(k)) m.set(k, x); byCourt.set(x.court, m); });
-    for (const c of GONE.keys()) if (NX_COURTS.includes(c) && !byCourt.has(c)) byCourt.set(c, new Map());   // 유찰은 없어도 사라진 물건이 있으면
+    const byCourt = new Map(); YU.filter((x) => nxIn(x.court)).forEach((x) => { const k = `${x.case}|${x.pn || 1}`; const m = byCourt.get(x.court) || new Map(); if (!m.has(k)) m.set(k, x); byCourt.set(x.court, m); });
+    for (const c of GONE.keys()) if (nxIn(c) && !byCourt.has(c)) byCourt.set(c, new Map());   // 유찰은 없어도 사라진 물건이 있으면
     let lastRest = Date.now();
     for (const [court, m] of byCourt) {
       let memo = {}; try { const r = await sb(`cache_docs?select=payload&collection=eq.courtNext&id=eq.${encodeURIComponent(court)}`, { method: 'GET' }); const d = (await r.json())[0]; memo = (d && d.payload && d.payload.rows) || {}; } catch { memo = {}; }
