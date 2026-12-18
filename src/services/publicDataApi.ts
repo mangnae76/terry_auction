@@ -1942,6 +1942,9 @@ export interface DongTradeDetailRow {
   rgstDate?: string;
   /** 연립 / 다세대 — 연립다세대 거래에만 온다 */
   houseType: string;
+  /** 전월세 자료일 때만 — 전세 / 월세, 월세(원). priceWon 은 보증금 */
+  rent?: '전세' | '월세';
+  monthlyWon?: number;
 }
 
 export interface DongTradeDetailResult {
@@ -1961,7 +1964,7 @@ export const fetchDongTradeDetails = async (params: {
   propertyType: 'apt' | 'villa' | 'officetel';
   months?: number;
   /** 매매(기본) / 전세 — 전세면 전월세 자료에서 월세 없는 것만, 값은 보증금 */
-  dealKind?: 'sale' | 'jeonse';
+  dealKind?: 'sale' | 'jeonse' | 'rent';   // rent — 전세 · 월세 모두(월세는 monthlyWon, 2026-12-18 지도 상세 실거래 탭)
 }): Promise<DongTradeDetailResult> => {
   const months = Math.max(1, params.months ?? 12);
   const dealYmds = recentDealYmds(months);
@@ -1976,7 +1979,8 @@ export const fetchDongTradeDetails = async (params: {
     return { ...empty, error: '시군구 코드(5자리)를 찾지 못했습니다.' };
   }
 
-  const jeonse = params.dealKind === 'jeonse';
+  const rentAll = params.dealKind === 'rent';
+  const jeonse = params.dealKind === 'jeonse' || rentAll;
   const RENT_PATH = { apt: APT_RENT_API_PATH, villa: VILLA_RENT_API_PATH, officetel: OFFICETEL_RENT_API_PATH } as const;
   const path = jeonse ? RENT_PATH[params.propertyType] : pathsForPropertyType(params.propertyType)[0];
   const settled = await inBatches(
@@ -1999,7 +2003,8 @@ export const fetchDongTradeDetails = async (params: {
   raw.forEach((row) => {
     const d = rowDealDate(row);
     if (d && d < since) return;
-    if (jeonse && num(row.monthlyRent ?? row['월세금액']) > 0) return; // 월세는 뺀다
+    const monthlyMan = jeonse ? num(row.monthlyRent ?? row['월세금액']) : 0;
+    if (jeonse && !rentAll && monthlyMan > 0) return; // 월세는 뺀다(rent 면 둔다)
     const y = String(row.dealYear ?? row['년'] ?? '').padStart(4, '0');
     const m = String(row.dealMonth ?? row['월'] ?? '').padStart(2, '0');
     const dd = String(row.dealDay ?? row['일'] ?? '').padStart(2, '0');
@@ -2028,6 +2033,7 @@ export const fetchDongTradeDetails = async (params: {
       kind: isCancelled ? '계약해제' : (isDirect ? '직거래' : '정상거래'),
       houseType: String(row.houseType ?? row['주택유형'] ?? '').trim(),
       rgstDate: String(row.rgstDate ?? row['등기일자'] ?? '').trim(),
+      ...(jeonse ? { rent: monthlyMan > 0 ? '월세' as const : '전세' as const, monthlyWon: monthlyMan > 0 ? monthlyMan * 10_000 : 0 } : {}),
     });
   });
 

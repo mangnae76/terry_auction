@@ -5225,6 +5225,7 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-mb .ls-none { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px dashed #d5dbe6; border-radius: 8px; } .ls-mb .ls-none p { margin: 0; font-size: 13px; color: #6b7280; }
 .ls-mb .ls-none .lnk { flex: none; color: #2b6df3; font-size: 13px; font-weight: 700; white-space: nowrap; text-decoration: none; }
 .ls-mb .ls-fl { display: flex; align-items: center; gap: 5px; margin: 0 0 8px; font-size: 13px; color: #4b5563; } .ls-mb .ls-fl .fn { width: 13px; height: 13px; flex: none; color: #6b7280; }
+.ls-mb .ls-trtabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0 0 8px; } .ls-mb .ls-note { margin: 6px 0 0; font-size: 12px; color: #6b7280; }
 .ls-mb .ls-more { margin: 8px 0 0; padding: 7px; border: 1px solid var(--line); border-radius: 8px; text-align: center; font-size: 13px; font-weight: 700; color: #2b6df3; } .ls-mb .ls-more a { color: inherit; text-decoration: none; }
 .ls-side.det .ls-mb .ls-dc .it-rows > dd .wv { display: block; white-space: normal; text-align: right; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; } .ls-side.det .ls-mb .ls-dc .it-rows > dd .dim { color: #9ca3af; font-weight: 500; }
 /* 책갈피 — 왼쪽 칸(470) 오른쪽 끝에 세로로. 파일자료 칸이 열리면 그 칸 왼쪽 여백 위에 놓인다 */
@@ -10025,9 +10026,15 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     return detCard(1, 'land', 'status', '토지/건물 현황', tb + yh, '<small class="h-s">감정평가서 요약</small>');
   }
   /* 임차인 현황 — 스토리지 현황조사서(curst.json) 임대차관계. 이름은 ○○○, 배당 · 대항력은 명세서 값이 없어 '-' */
+  /* 소액기준일(2026-12-18 사용자 '근거 찾아서 맞게') — 주택임대차보호법 시행령 부칙 '이 영 시행 전에 담보물권을 취득한 자에 대해서는 종전의 규정'(대법원 2017다48300).
+     법원 '최선순위 설정'이 근저당 · 저당 · 담보가등기 · 전세권이면 그 날. 가압류 · 압류 · 경매개시처럼 담보물권이 아니면 배당 때 현행 기준(대구지법 2003가단134010 · 실무) — 이번 매각기일로 표시. 종류 글이 없으면 비움 */
+  const detSoAek = (raw, sale) => { const t = detTxt(raw); const y = detYmd(raw); if (!t || y.length !== 8) return null;
+    if (/근저당|저당|담보\s*가등기|가등기\s*담보|전세권/.test(t)) return { v: y, why: '최선순위 담보물권 설정일' };
+    if (!/[가-힣]/.test(t.replace(/^[\d.\s]+/, ''))) return null;
+    const s0 = detYmd(sale); return s0.length === 8 ? { v: s0, why: '담보물권이 없어 배당 때 현행 기준 — 이번 매각기일로 표시' } : null; };
   function detTenHtml(fd, dt) {
     const dd = (v) => (v && v.length === 8 ? esc(detDay(v)) : '-');
-    const days = `<p class="ls-ten-d"><span>말소기준일 <b class="num">${dd(dt && dt.mal)}</b></span><span>소액기준일 <b class="num">-</b></span><span>배당요구종기일 <b class="num">${dd(dt && dt.dm)}</b></span></p>`;   /* 탱크와 같은 자리 · 순서(2026-12-18 사용자). 소액기준일은 법원이 주지 않아 비움 */
+    const days = `<p class="ls-ten-d"><span>말소기준일 <b class="num">${dd(dt && dt.mal)}</b></span><span${dt && dt.so ? tip(dt.so.why) : ''}>소액기준일 <b class="num">${dt && dt.so ? dd(dt.so.v) : '-'}</b></span><span>배당요구종기일 <b class="num">${dd(dt && dt.dm)}</b></span></p>`;   /* 탱크와 같은 자리 · 순서(2026-12-18 사용자). 소액기준일은 법원이 주지 않아 비움 */
     const head = '<thead><tr><th class="lt">임차인</th><th class="ce">점유</th><th class="ce">전입 · 확정 · 배당</th><th class="nr">보증금</th><th class="ce">대항력</th></tr></thead>';
     const cu = fd && fd.st === 'ok' ? dwData(fd.cu) : null; const ls0 = (cu && cu.dlt_ordTsLserLtn) || [];
     const empty = !fd || fd.st === 'loading' ? '현황조사서 불러오는 중' : !cu ? '명세서 · 현황조사서 받는 중' : !ls0.length ? '현황조사서 임대차 없음' : '';
@@ -10040,41 +10047,67 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     return detCard(1, 'ten', 'user', '임차인 현황', `${days}<table class="it-table ls-tb ls-ten"><colgroup><col style="width:64px"><col style="width:64px"><col><col style="width:92px"><col style="width:48px"></colgroup>${head}<tbody>${body}</tbody></table>`, ls0.length ? `<small class="h-s">현황조사서 ${ls0.length}명</small>` : '');
   }
   /* 매각사례 — 같은 법원 · 같은 종류 · 최근 1년 낙찰(우리 DB 법원 결과) 최근 5건 */
-  function detSaleHtml(x) {
-    const ci = R.ci || {}; const k0 = lsKindShort(x); const y1 = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
-    const list = ((ci.st === 'ok' && ci.rows) || []).filter((r) => r.st === '낙찰' && r.court === x.court && lsKindShort(r) === k0 && String(r.date) >= y1 && Number(r.sold) > 0 && r.case !== x.case).sort((a, b) => String(b.date).localeCompare(String(a.date)));
-    const ad = (r) => lsShow([lsDong(r), r.bld, r.unit].filter(Boolean).join(' '));
-    const body = !ci.st || ci.st === 'loading' ? '<tr><td colspan="5" class="ls-emp">불러오는 중</td></tr>' : !list.length ? '<tr><td colspan="5" class="ls-emp">최근 1년 같은 종류 낙찰 없음</td></tr>'
-      : list.slice(0, 5).map((r) => { const a = TAPdf_area(r); return `<tr><td class="ce num">${esc(detDay(r.date))}</td><td class="lt"><b class="num">${esc(ciCaseNo(r))}</b><small${tip(ad(r))}>${esc(ad(r))}</small></td><td class="nr num">${Number(r.sold).toLocaleString('ko-KR')}${r.appr > 0 ? `<small>${((r.sold / r.appr) * 100).toFixed(1)}%</small>` : ''}</td><td class="nr num">${Number(r.fails) || 0}</td><td class="nr num">${a ? `${a.toFixed(2)}㎡<small>${(a * 0.3025).toFixed(2)}평</small>` : '-'}</td></tr>`; }).join('');
-    const ops = !!(CLOUD.T && CLOUD.T.isAdminEmail && CLOUD.auth && CLOUD.T.isAdminEmail(CLOUD.auth.email));   /* 매각분석 탭은 운영진만 */
-    const more = list.length ? `<p class="ls-more">${ops ? `<a href="#/market/sale" data-act="go-market" data-name="매각분석" data-k="sale">전체 ${list.length.toLocaleString('ko-KR')}건 · 매각분석 ›</a>` : `전체 ${list.length.toLocaleString('ko-KR')}건`}</p>` : '';
-    return detCard(2, 'sale', 'gavel', '매각사례', `<p class="ls-fl">${DET_FUN}${esc(courtDisp(x.court))} · ${esc(k0)} · 최근 1년</p><table class="it-table ls-tb fix"><colgroup><col style="width:84px"><col><col style="width:96px"><col style="width:38px"><col style="width:68px"></colgroup><thead><tr><th class="ce">매각일</th><th class="lt">사건 · 건물</th><th class="nr">낙찰가<small>낙찰가율</small></th><th class="nr">유찰</th><th class="nr">전용</th></tr></thead><tbody>${body}</tbody></table>${more}`);
+  /* 매각사례 — auction_sales 하나(탱크 2년치 + 법원 매일분, 2026-12-18 사용자 '탱크처럼 1 · 3 · 6 · 12개월'). 같은 시도 · 시군구 · 동 + 같은 종류, 매각된 것만.
+     평균 감정가 · 평균 매각가 · 평균 매각가율(건마다 매각가 ÷ 감정가의 평균) · 평균 입찰인수 · 예상 매각가(본건 감정가 × 평균 매각가율) */
+  const SALE_KK = (n) => { const t = String(n || ''); return /도시형/.test(t) ? 'dosi' : /아파트/.test(t) ? 'apt' : /오피스텔/.test(t) ? 'opi' : /다세대|연립|빌라/.test(t) ? 'villa' : lsKindKey({ kind: t }); };
+  const caseKey = (c) => { const m = /(\d{4})\D*?(\d+)/.exec(String(c || '')); return m ? `${m[1]}-${Number(m[2])}` : String(c || ''); };
+  function detSaleLoad(x) {
+    const T = CLOUD.T; const dong = lsDong(x); const sigu = String(x.sigu || '').trim();
+    if (!T || !T.fetchAreaSales || !dong || !sigu) { LS.sa = { id: x.id, st: 'none' }; return; }
+    LS.sa = { id: x.id, st: 'loading' };
+    const since = new Date(Date.now() - 366 * 864e5).toISOString().slice(0, 10);
+    const done = (v) => { if (!LS.sa || LS.sa.id !== x.id) return; LS.sa = { id: x.id, ...v }; if (LS.det && LS.det.id === x.id) lsSidePaint(); };
+    const go = (n) => T.fetchAreaSales(sigu, dong, since).then((rows) => done({ st: 'ok', rows: rows || [] })).catch(() => (n < 3 ? new Promise((ok) => setTimeout(ok, 2500 * (n + 1))).then(() => go(n + 1)) : done({ st: 'err' })));   /* 막 열었을 때 로그인 전이면 실패 — 잠깐 뒤 다시 */
+    go(0);
   }
-  /* 실거래 — 같은 동 · 1년 매매(계약해제 뺌), 지번 좌표 묶음이 있으면 반경 500m 안만 · 가까운 순 5건. 선정물건 줄은 값이 없어 '-' */
+  function detSaleHtml(x) {
+    const sa = LS.sa && LS.sa.id === x.id ? LS.sa : null; if (!sa || sa.st === 'none') return '';
+    const kk = lsKindKey(x); const k0 = lsKindShort(x); const sido = String(x.sido || '').trim(); const me = caseKey(x.case); const appr = Number(x.appr) || 0;
+    const list = (sa.rows || []).filter((r) => Number(r.sale_price) > 0 && Number(r.appraised) > 0 && SALE_KK(r.kind) === kk && (!sido || String(r.addr || '').startsWith(sido)) && caseKey(r.case_no) !== me);
+    const won = (v) => (v > 0 ? Math.round(v).toLocaleString('ko-KR') : '-');
+    const ago = (m) => { const d = new Date(); d.setMonth(d.getMonth() - m); return d.toISOString().slice(0, 10); };
+    const rowOf = (m) => {
+      const g = list.filter((r) => String(r.sale_date) >= ago(m)); const n = g.length;
+      if (!n) return `<tr><td class="ce">${m}개월<small>0건</small></td><td class="nr dim">-<small>-</small></td><td class="nr dim">-</td><td class="nr dim">-</td><td class="nr dim">-</td></tr>`;
+      const avg = (f) => { const v = g.map(f).filter((q) => q != null && Number.isFinite(q)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+      const ap = avg((r) => Number(r.appraised)); const sp = avg((r) => Number(r.sale_price)); const rt = avg((r) => Number(r.sale_price) / Number(r.appraised)); const bd = avg((r) => (r.bidders != null ? Number(r.bidders) : null));
+      return `<tr><td class="ce">${m}개월<small class="num">${n.toLocaleString('ko-KR')}건</small></td><td class="nr num">${won(ap)}<small>${won(sp)}</small></td><td class="nr num">${rt != null ? `${(rt * 100).toFixed(2)}%` : '-'}</td><td class="nr num">${bd != null ? bd.toFixed(1) : '-'}</td><td class="nr num">${appr > 0 && rt != null ? won(appr * rt) : '-'}</td></tr>`;
+    };
+    const body = sa.st === 'loading' ? '<tr><td colspan="5" class="ls-emp">불러오는 중</td></tr>' : sa.st === 'err' ? '<tr><td colspan="5" class="ls-emp">매각사례를 읽지 못했습니다</td></tr>' : [1, 3, 6, 12].map(rowOf).join('');
+    const ops = !!(CLOUD.T && CLOUD.T.isAdminEmail && CLOUD.auth && CLOUD.T.isAdminEmail(CLOUD.auth.email));   /* 매각분석 탭은 운영진만 */
+    const n = list.length;
+    const more = sa.st === 'ok' && n && ops ? `<p class="ls-more"><a href="#/market/sale" data-act="go-market" data-name="매각분석" data-k="sale">전체 ${n.toLocaleString('ko-KR')}건 · 매각분석 ›</a></p>` : '';
+    return detCard(2, 'sale', 'gavel', '매각사례', `<p class="ls-fl">${DET_FUN}${esc(lsDong(x))} · ${esc(k0)} · 최근 1년${sa.st === 'ok' ? ` · ${n.toLocaleString('ko-KR')}건` : ''}</p><table class="it-table ls-tb fix"><colgroup><col style="width:74px"><col><col style="width:64px"><col style="width:44px"><col style="width:96px"></colgroup><thead><tr><th class="ce">기간</th><th class="nr">평균 감정가<small>평균 매각가</small></th><th class="nr">매각가율</th><th class="nr">입찰</th><th class="nr">예상 매각가</th></tr></thead><tbody>${body}</tbody></table><p class="ls-note">예상 매각가 = 본건 감정가 ${won(appr)}원 × 평균 매각가율</p>${more}`);
+  }
+  /* 실거래 — 그 건물(같은 동 · 같은 지번)만, 2년, 전체 · 매매 · 전세 · 월세(2026-12-18 사용자 '반경이 아니라 자기 건물'). 매매는 계약해제 뺌. 고른 탭은 물건이 바뀌어도 그대로 */
   const DET_TRK = { villa: ['villa', '연립다세대'], dosi: ['villa', '연립다세대'], apt: ['apt', '아파트'], opi: ['officetel', '오피스텔'] };
+  const LS_TRTAB_KEY = 'ta.web.lsTrTab';
+  const lsTrTab = () => { try { const v = localStorage.getItem(LS_TRTAB_KEY); return ['all', '매매', '전세', '월세'].includes(v) ? v : 'all'; } catch (e) { return 'all'; } };
+  const lotKey = (s) => { const m = /(\d+)(?:\s*-\s*(\d+))?/.exec(String(s || '').replace(/^산\s*/, '')); return m ? `${Number(m[1])}-${Number(m[2] || 0)}` : ''; };
   function detTradeLoad(x) {
-    const k = DET_TRK[lsKindKey(x)]; const T = CLOUD.T; if (!k || !x.bj || !T || !T.fetchDongTradeDetails) { LS.tr = { id: x.id, st: 'none' }; return; }
-    LS.tr = { id: x.id, st: 'loading' }; const dong = lsDong(x);
-    T.fetchDongTradeDetails({ lawdCd5: String(x.bj).slice(0, 5), propertyType: k[0], months: 12 }).then(async (res) => {
-      const rows = ((res && res.rows) || []).filter((r) => r.kind !== '계약해제' && String(r.umdNm || '').trim() === dong);
-      let geo; try { geo = T.lotGeoOf ? await T.lotGeoOf(String(x.bj), [...new Set(rows.map((r) => r.jibun).filter(Boolean))]) : undefined; } catch (e) { geo = undefined; }
-      const lat = Number(x.lat); const lng = Number(x.lng); const rad = (q) => (q * Math.PI) / 180;
-      const dist = (p) => { const dLa = rad(p.lat - lat); const dLo = rad(p.lng - lng); const h = Math.sin(dLa / 2) ** 2 + Math.cos(rad(lat)) * Math.cos(rad(p.lat)) * Math.sin(dLo / 2) ** 2; return Math.round(12742000 * Math.asin(Math.sqrt(h))); };
-      const radius = !!(geo && lat && lng);
-      const out = rows.map((r) => ({ ...r, m: radius && geo[r.jibun] ? dist(geo[r.jibun]) : null })).filter((r) => !radius || (r.m != null && r.m <= 500))
-        .sort((a, b) => (radius ? a.m - b.m : 0) || String(b.contractDate).localeCompare(String(a.contractDate)));
-      if (LS.tr && LS.tr.id === x.id) { LS.tr = { id: x.id, st: 'ok', rows: out, radius, label: k[1], dong }; if (LS.det && LS.det.id === x.id) lsSidePaint(); }
+    const k = DET_TRK[lsKindKey(x)]; const T = CLOUD.T; const lk = lotKey(x.lot);
+    if (!k || !x.bj || !lk || !T || !T.fetchDongTradeDetails) { LS.tr = { id: x.id, st: 'none' }; return; }
+    LS.tr = { id: x.id, st: 'loading' }; const dong = lsDong(x); const cd = String(x.bj).slice(0, 5);
+    const mine = (r) => String(r.umdNm || '').trim() === dong && lotKey(r.jibun) === lk;
+    Promise.all([T.fetchDongTradeDetails({ lawdCd5: cd, propertyType: k[0], months: 24 }), T.fetchDongTradeDetails({ lawdCd5: cd, propertyType: k[0], months: 24, dealKind: 'rent' })]).then(([sa, re]) => {
+      const out = [...((sa && sa.rows) || []).filter((r) => r.kind !== '계약해제' && mine(r)).map((r) => ({ ...r, type: '매매' })),
+        ...((re && re.rows) || []).filter(mine).map((r) => ({ ...r, type: r.rent || '전세' }))].sort((a, b) => (b.dealTime || 0) - (a.dealTime || 0));
+      const err = [sa && sa.error, re && re.error].filter(Boolean).join(' / ');
+      if (LS.tr && LS.tr.id === x.id) { LS.tr = { id: x.id, st: 'ok', rows: out, label: k[1], dong, err }; if (LS.det && LS.det.id === x.id) lsSidePaint(); }
     }).catch(() => { if (LS.tr && LS.tr.id === x.id) { LS.tr = { id: x.id, st: 'err' }; if (LS.det && LS.det.id === x.id) lsSidePaint(); } });
   }
   function detTradeHtml(x, area) {
     const tr = LS.tr && LS.tr.id === x.id ? LS.tr : null; if (!tr || tr.st === 'none') return '';
-    const rows = tr.rows || []; const fl = /(\d+)\s*층/.exec(String(x.unit || ''));
-    const me = `<tr class="me"><td class="ce"><span class="ls-c sel">선정물건</span></td><td class="nr dim">-</td><td class="nr num">${area > 0 ? `${area.toFixed(2)}㎡<small>${(area * 0.3025).toFixed(2)}평</small>` : '-'}</td><td class="nr num">${fl ? fl[1] : '-'}</td><td class="lt">${tr.radius ? '0m' : '-'}<small>${esc(lsShow([x.lot, x.bld, x.unit].filter(Boolean).join(' ')))}</small></td></tr>`;
-    const body = tr.st === 'loading' ? '<tr><td colspan="5" class="ls-emp">불러오는 중</td></tr>' : tr.st === 'err' ? '<tr><td colspan="5" class="ls-emp">실거래를 읽지 못했습니다</td></tr>' : !rows.length ? '<tr><td colspan="5" class="ls-emp">조건에 맞는 거래 없음</td></tr>'
-      : rows.slice(0, 5).map((r) => { const py = Number(r.areaM2) > 0 ? Number(r.areaM2) * 0.3025 : 0; const ad = [r.jibun, r.name].filter(Boolean).join(' ');
-        return `<tr><td class="ce num">${esc(detDay(r.contractDate))}</td><td class="nr num">${Number(r.priceWon).toLocaleString('ko-KR')}${py ? `<small>${Math.round(r.priceWon / py).toLocaleString('ko-KR')}</small>` : ''}</td><td class="nr num">${Number(r.areaM2) > 0 ? `${Number(r.areaM2).toFixed(2)}㎡<small>${py.toFixed(2)}평</small>` : '-'}</td><td class="nr num">${esc(String(r.floor ?? '-'))}</td><td class="lt">${r.m != null ? `${r.m.toLocaleString('ko-KR')}m` : '-'}<small${tip(ad)}>${esc(ad)}</small></td></tr>`; }).join('');
-    const n = rows.length;
-    return detCard(3, 'trade', 'won', '실거래', `<p class="ls-fl">${DET_FUN}${esc(tr.dong || lsDong(x))}${tr.radius ? ' · 반경 500m' : ''} · 1년${tr.st === 'ok' ? ` · ${n.toLocaleString('ko-KR')}건` : ''} · ${esc(tr.label || '')}</p><table class="it-table ls-tb fix"><colgroup><col style="width:84px"><col style="width:96px"><col style="width:68px"><col style="width:30px"><col></colgroup><thead><tr><th class="ce">계약일</th><th class="nr">실거래가<small>평당가</small></th><th class="nr">전용</th><th class="nr">층</th><th class="lt">거리 · 주소</th></tr></thead><tbody>${me}${body}</tbody></table>${n ? `<p class="ls-more"><a href="#/market/dong" data-act="go-market" data-name="순위·통계" data-k="dong">전체 ${n.toLocaleString('ko-KR')}건 · 실거래분석 ›</a></p>` : ''}`);
+    const all = tr.rows || []; const tab = lsTrTab(); const rows = tab === 'all' ? all : all.filter((r) => r.type === tab); const fl = /(\d+)\s*층/.exec(String(x.unit || ''));
+    const cnt = (t) => (t === 'all' ? all.length : all.filter((r) => r.type === t).length);
+    const tabs = `<div class="ls-trtabs">${[['all', '전체'], ['매매', '매매'], ['전세', '전세'], ['월세', '월세']].map(([v, n]) => `<button type="button" class="l1f-opt${tab === v ? ' on' : ''}" data-act="ls-trtab" data-v="${v}" data-t="${n} ${cnt(v)}">${n}${tr.st === 'ok' ? ` <i class="num">${cnt(v).toLocaleString('ko-KR')}</i>` : ''}</button>`).join('')}</div>`;
+    const m2 = (a) => (Number(a) > 0 ? `${Number(a).toFixed(2)}㎡<small>${(Number(a) * 0.3025).toFixed(2)}평</small>` : '-');
+    const me = `<tr class="me"><td class="ce"><span class="ls-c sel">선정물건</span></td><td class="ce dim">-</td><td class="nr dim">-</td><td class="nr num">${area > 0 ? m2(area) : '-'}</td><td class="nr num">${fl ? fl[1] : '-'}</td></tr>`;
+    const price = (r) => (r.type === '월세' ? `${Number(r.priceWon).toLocaleString('ko-KR')}<small>월 ${Number(r.monthlyWon || 0).toLocaleString('ko-KR')}</small>` : Number(r.priceWon).toLocaleString('ko-KR'));
+    const body = tr.st === 'loading' ? '<tr><td colspan="5" class="ls-emp">불러오는 중</td></tr>' : tr.st === 'err' ? '<tr><td colspan="5" class="ls-emp">실거래를 읽지 못했습니다</td></tr>' : !rows.length ? '<tr><td colspan="5" class="ls-emp">이 건물 거래 없음(2년)</td></tr>'
+      : rows.slice(0, 10).map((r) => `<tr><td class="ce num">${esc(detDay(r.contractDate))}</td><td class="ce">${esc(r.type)}</td><td class="nr num">${price(r)}</td><td class="nr num">${m2(r.areaM2)}</td><td class="nr num">${esc(String(r.floor || '-'))}</td></tr>`).join('');
+    const n = rows.length; const nm = (all[0] && all[0].name) || x.bld || '';
+    return detCard(3, 'trade', 'won', '실거래', `<p class="ls-fl">${DET_FUN}${esc(tr.dong || lsDong(x))} ${esc(x.lot || '')}${nm ? ` ${esc(nm)}` : ''} · 이 건물 · 2년 · ${esc(tr.label || '')}</p>${tabs}<table class="it-table ls-tb fix"><colgroup><col style="width:84px"><col style="width:44px"><col><col style="width:76px"><col style="width:34px"></colgroup><thead><tr><th class="ce">계약일</th><th class="ce">구분</th><th class="nr">금액<small>보증금 · 월세</small></th><th class="nr">전용</th><th class="nr">층</th></tr></thead><tbody>${me}${body}</tbody></table>${tr.err ? `<p class="ls-note">${esc(tr.err)}</p>` : ''}${n > 10 ? `<p class="ls-more"><a href="#/market/dong" data-act="go-market" data-name="순위·통계" data-k="dong">전체 ${n.toLocaleString('ko-KR')}건 · 실거래분석 ›</a></p>` : ''}`);
   }
   /* 스토리지 서류 — 상세를 열면 한 번 읽어 둔다(임차인 칸 · 파일자료 칸이 같이 씀) */
   function detDocsLoad(x) {
@@ -10251,7 +10284,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
           owner: own0, debtor: debt0, creditor: cred0, area, land: share ? Math.round(share * 10000) / 10000 : 0 })
         + detDxHtml(d, x, b)
         + detLandHtml({ share: share ? Math.round(share * 10000) / 10000 : 0, whole: dn ? Number(dn.rgltRateDnmnVal) || 0 : 0, area, structure, fl: fl ? fl[1] : '', top, appr: x.appr, bulk: /일괄매각/.test(String(x.remark || d.remark || '')), aee: d.aee })
-        + detTenHtml(LS.fd && LS.fd.id === x.id ? LS.fd : null, { mal: detYmd(info.tprtyRnkHypthcStngDts), dm: detYmd(((d.dstrt || [])[0] || {}).dstrtDemnLstprdYmd) })
+        + detTenHtml(LS.fd && LS.fd.id === x.id ? LS.fd : null, { mal: detYmd(info.tprtyRnkHypthcStngDts), so: detSoAek(info.tprtyRnkHypthcStngDts, x.date), dm: detYmd(((d.dstrt || [])[0] || {}).dstrtDemnLstprdYmd) })
         + detCard(1, 'reg', 'doc', '건물등기', '<div class="ls-none"><p>등기부 없음 · 권리분석요약은 등기 빼고 계산</p><a class="lnk" href="https://www.iros.go.kr/" target="_blank" rel="noopener">등기소 열람 ↗</a></div>', '<span class="ls-c yu">등기 빠짐</span>')
         + (() => { const wv = (s0) => { const t0 = detTxt(s0); return t0 ? `<span class="wv">${esc(t0)}</span>` : ''; };
           const rows = [['소멸 안 되는 권리', wv(info.ndstrcRghCtt)], ['최선순위 설정', info.tprtyRnkHypthcStngDts ? esc(detSetDay(info.tprtyRnkHypthcStngDts)) : ''],
@@ -10273,8 +10306,10 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     if (mapv) {   /* 지도보기 — 머리 · 칸 탭 · 칩/사건/주소 · 결론 한 줄 · 사진 · 칸들(시안 ① 순서). 서류 · 실거래는 처음 한 번 읽어 둔다 */
       if (!LS.fd || LS.fd.id !== x.id) detDocsLoad(x);
       if (!LS.tr || LS.tr.id !== x.id) detTradeLoad(x);
+      if (!LS.sa || LS.sa.id !== x.id) detSaleLoad(x);
       return dbar + secTabs + infoH + detConcHtml(info) + photo + `<div class="ls-mb">${cards}${disc}</div>`;
     }
+    if (!LS.sa || LS.sa.id !== x.id) detSaleLoad(x);   /* 관심물건 상세도 매각사례는 같게 */
     return head + photo + (D.st === 'loading' ? '' : `${l1Tabs}${secTabs}<div class="ls-mb">${cards}${disc}</div>`);
   }
   /* 목록으로 보기 — 카드 격자(매각기일 순). 누르면 지도로 보기로 가서 그 물건 상세 */
@@ -10457,11 +10492,25 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
         : `<ul class="lsx-list${line ? ' line' : ''}">${shown.map(card).join('')}</ul>${view.length > LS.n ? `<button type="button" class="ai-key lsx-more" data-act="ls-more">${Math.min(50, view.length - LS.n)}건 더 보기</button>` : ''}`}`;
   }
   /* 같은 물건 상세를 다시 그릴 때 — 바뀐 칸만 바꿔 끼운다. 사진 칸은 사진 주소가 같으면 그대로(통째로 다시 그리면 사진이 하얘졌다 다시 떠 깜빡였다 — 지도가 물건으로 옮겨 가 멈출 때 · 건축물대장 · 대법원 값이 올 때, 2026-12-16 사용자 '마지막에 깜빡') */
+  /* 상세 다시 그리기 — 바뀐 칸만 갈아 끼운다(2026-12-18 사용자 '다 받고 나서 기본부터 실거래까지 글이 깜빡'). 서류 · 실거래 · 공용면적 · 매각사례가 늦게 올 때마다
+     .ls-mb 통째를 바꿔 모든 칸이 깜빡였다. 칸(data-k) · 클래스로 짝을 지어 같은 것은 그대로 두고, .ls-mb 안은 한 단계 더 들어가 칸마다 비교. 사진은 주소가 같으면 그대로 */
+  const lsSrcs = (e) => [...e.querySelectorAll('img')].map((q) => q.getAttribute('src')).join('|');
+  function lsPatchKids(op, np) {
+    const key = (e) => e.getAttribute('data-k') || `${e.tagName}.${e.className}`;
+    const pool = new Map(); [...op.children].forEach((e) => { const k = key(e); if (!pool.has(k)) pool.set(k, e); });
+    const plan = [...np.children].map((e) => {
+      const k = key(e); const o = pool.get(k); if (!o) return e;
+      pool.delete(k);
+      if (o.outerHTML === e.outerHTML || (o.matches('.ls-ph, .ls-th') && lsSrcs(o) === lsSrcs(e))) return o;
+      if (o.matches('.ls-mb') && o.className === e.className) { lsPatchKids(o, e); return o; }
+      return e;
+    });
+    const keep = new Set(plan); [...op.children].forEach((o) => { if (!keep.has(o)) o.remove(); });   /* 안 쓰는 것부터 빼야 남는 칸이 옮겨지지 않는다(옮기면 다시 그려짐) */
+    plan.forEach((e, n) => { const cur = op.children[n]; if (cur !== e) op.insertBefore(e, cur || null); });
+  }
   function lsDetPatch(side, html) {
-    const tmp = document.createElement('div'); tmp.innerHTML = html; const nw = [...tmp.children]; const old = [...side.children];
-    if (nw.length !== old.length || nw.some((e, n) => e.className !== old[n].className)) { const y = side.scrollTop; side.innerHTML = html; side.scrollTop = y; return; }
-    const srcs = (e) => [...e.querySelectorAll('img')].map((i) => i.getAttribute('src')).join('|');
-    old.forEach((el, n) => { const e = nw[n]; if (el.outerHTML === e.outerHTML) return; if (el.matches('.ls-ph, .ls-th') && srcs(el) === srcs(e)) return; el.replaceWith(e); });
+    const tmp = document.createElement('div'); tmp.innerHTML = html; const y = side.scrollTop;
+    lsPatchKids(side, tmp); side.scrollTop = y;
   }
   /* 상세 판 — 관심물건 화면에서 연 상세(LS.own 'l1')는 관심 가운데 칸(#l1Side), 아니면 매물 지도 왼쪽 판(2026-12-16 사용자 '관심물건 상세 = 매물 상세') */
   const lsSideEl = () => (LS.own === 'l1' ? $('l1Side') : $('lsSide'));
@@ -17244,6 +17293,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
         if (LS.mv) setTimeout(() => LS.mv && LS.mv.relayout(), 0); break; }
       case 'ls-pf': { const v0 = $('lsView'); if (v0) lsMapKeep(() => v0.classList.toggle('pf', v === '1')); break; }   /* 주황 탭 — 접어 지도 크게 · 펴기 */
       case 'ls-file': { e.stopPropagation(); if (LS.det && LS.det.x) dwOpen(LS.det.x, LS.det.d, v); break; }   /* 파일자료 — 서류 창 그 탭으로 */
+      case 'ls-trtab': { e.stopPropagation(); try { localStorage.setItem(LS_TRTAB_KEY, v); } catch (er) { /* 그만 */ } lsSidePaint(); break; }   /* 실거래 탭 — 고른 것 기억(물건 · 새로고침에도) */
       case 'ls-jump': { const sd = $('lsSide'); if (sd) { const sec = sd.querySelector(`.ls-mb > [data-k="${v}"]`); const tb = sd.querySelector('.ls-sectabs');   /* 결론 한 줄 · 국토부실거래 — 그 칸으로 */
         const stuck = tb ? (parseFloat(getComputedStyle(sd).paddingTop) || 0) + (parseFloat(getComputedStyle(tb).top) || 0) + tb.offsetHeight : 0;
         if (sec) sd.scrollTo({ top: Math.max(0, sd.scrollTop + sec.getBoundingClientRect().top - sd.getBoundingClientRect().top - stuck - 8), behavior: 'smooth' }); } break; }
