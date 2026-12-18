@@ -301,7 +301,7 @@ const sweep = async (keepCases) => {
 };
 
 /* 법원 물건 받기(court-items)가 도는 동안은 쉰다 — 사진 받기와 같은 규칙 */
-const courtRuns = async () => { try { const r = await fetch(`${PROXY}/api-gh-runs?wf=court-items.yml&n=1`, { signal: AbortSignal.timeout(20000) }); const x = ((await r.json()).workflow_runs || [])[0]; return !!x && x.status !== 'completed'; } catch { return false; } };
+const courtRuns = async () => { try { const r = await fetch(`${PROXY}/api-gh-runs?wf=court-items.yml&n=5`, { signal: AbortSignal.timeout(20000) }); return ((await r.json()).workflow_runs || []).some((x) => x.status !== 'completed' && !/\[다음기일만\]/.test(String((x.head_commit || {}).message || ''))); } catch { return false; } };   // 유찰→예정만 도는 실행은 비키지 않는다(12-19 — 그것 때문에 서류가 통째로 쉼)
 
 const main = async () => {
   const t0 = Date.now();

@@ -209,7 +209,7 @@ const NONE_DISTRUST = [Date.UTC(2026, 11, 18, 3, 50), Date.UTC(2026, 11, 18, 4, 
 const memoHave = (k, dt) => { const v = MEMO.get(k); if (!v) return null; if (!v[2]) return true; if (!v[1] && Number(v[0]) >= NONE_DISTRUST[0] && Number(v[0]) <= NONE_DISTRUST[1]) return null; return String(v[3] || '') === dt && Date.now() - (Number(v[0]) || 0) < 3 * 864e5; };
 
 /** 법원 물건 받기(court-items)가 도는 동안은 쉰다 — DB · 법원에 두 일이 겹치지 않게(2026-12-17 DB 멈춤 뒤). 3분마다 한 번 묻는다 */
-const courtRuns = async () => { try { const r = await fetch(`${PROXY}/api-gh-runs?wf=court-items.yml&n=1`, { signal: AbortSignal.timeout(20000) }); const x = ((await r.json()).workflow_runs || [])[0]; return !!x && x.status !== 'completed'; } catch { return false; } };
+const courtRuns = async () => { try { const r = await fetch(`${PROXY}/api-gh-runs?wf=court-items.yml&n=5`, { signal: AbortSignal.timeout(20000) }); return ((await r.json()).workflow_runs || []).some((x) => x.status !== 'completed' && !/\[다음기일만\]/.test(String((x.head_commit || {}).message || ''))); } catch { return false; } };   // 유찰→예정만 도는 실행은 비키지 않는다(12-19 — 그것 때문에 서류가 통째로 쉼)
 const waitCourt = async (maxMin) => { const t = Date.now(); let said = false; while (await courtRuns()) { if (!said) { await log('사진 미리 넣기(전국) — 법원 물건 받는 동안 쉼 · 끝나면 이어서'); said = true; } if (Date.now() - t > maxMin * 60e3) return false; await sleep(180000); } return true; };
 
 const main = async () => {
