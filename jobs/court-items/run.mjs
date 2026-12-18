@@ -306,6 +306,13 @@ const main = async () => {
       } catch (e) { log(`유찰 읽기 실패 ${mo} ${String(e.message || e).slice(0, 80)}`); }
     }
     log(`다음 기일만 — 저장된 최근 35일 유찰 ${YU.length.toLocaleString()}건`);
+    /* 앞서 더한 예정 줄의 유찰 횟수 바로잡기(+1 이 붙어 들어감, fx 없는 줄만 한 번) */
+    try { const r0 = await sb(`cache_docs?select=id,payload&collection=eq.${COL}`, { method: 'GET' }); let fixed = 0;
+      for (const d of await r0.json()) { const rows = (d && d.payload && d.payload.rows) || []; let ch = 0;
+        const rows2 = rows.map((y) => (y.nx && y.sched && !y.fx ? (ch += 1, { ...y, fails: Math.max(0, (Number(y.fails) || 0) - 1), fx: 1 }) : y));
+        if (ch && !process.env.DRY) { await sbPut([{ id: d.id, payload: { ...d.payload, rows: rows2 } }]); fixed += ch; } }
+      log(`예정 줄 유찰 횟수 바로잡음 ${fixed.toLocaleString()}건`);
+    } catch (e) { log(`유찰 횟수 바로잡기 실패 ${String(e.message || e).slice(0, 80)}`); }
     /* 이미 진행 · 예정 목록에 앞날 기일로 있는 물건 · 유찰 뒤 다른 결과(매각 등)가 난 물건은 묻지 않는다 — 남은 것만(2026-12-19, 21,087 → 약 7,500) */
     try {
       const last = new Map(); YU.forEach((y) => { const k = `${y.court}|${y.case}|${y.pn || 1}`; const o = last.get(k); if (!o || String(y.date) > String(o.date)) last.set(k, y); });
@@ -470,7 +477,7 @@ const main = async () => {
       const keep = {}; Object.entries(memo).forEach(([k, v]) => { if ((v.d && v.d >= today0) || (!v.d && v.t >= new Date(Date.now() + 9 * 3600e3 - 35 * 864e5).toISOString().slice(0, 10))) keep[k] = v; });
       if (!process.env.DRY) { try { await sbPut([{ collection: 'courtNext', id: court, payload: { court, at: new Date().toISOString(), rows: keep } }]); } catch (e) { log(`다음 기일 기억 저장 실패 ${court} ${String(e.message || e).slice(0, 80)}`); } }
       /* 그 법원 문서에 예정 물건으로 더한다(목록에 이미 있으면 그대로) */
-      const add = [...Object.values(keep).filter((v) => v.d && v.d >= today0).map((v) => ({ ...v.x, date: v.d, min: v.min || v.x.min, fails: (Number(v.x.fails) || 0) + 1, sched: true, nx: true })),
+      const add = [...Object.values(keep).filter((v) => v.d && v.d >= today0).map((v) => ({ ...v.x, date: v.d, min: v.min || v.x.min, fails: Number(v.x.fails) || 0, fx: 1, sched: true, nx: true })),   /* 결과 줄 fails 는 그 유찰까지 센 수라 +1 하지 않는다(12-19 — 30498 49% 인데 3회로 나옴) */
         /* 진행 외 — 기일 없이 상태 이름(유찰 뒤 기일 미정 · 변경 · 정지 · 취하 …). 화면은 '진행외' 칩에서만 */
         ...Object.values(keep).filter((v) => !v.d).map((v) => ({ ...v.x, date: '', sched: false, nx: true, off: v.off || '유찰(기일 미정)' }))];
       if (add.length && !process.env.DRY) {
