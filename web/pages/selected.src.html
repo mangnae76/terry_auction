@@ -10775,15 +10775,16 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     <table class="it-table dc-spec-t"><thead><tr><th>칸</th><th>내용</th></tr></thead><tbody>
       <tr><td>사건번호</td><td>2025-507682 꼴 · 물건번호는 (2)</td></tr>
       <tr><td>소재지</td><td>시도부터 지번 · 호수까지 전체 주소</td></tr>
-      <tr><td>종류</td><td>다세대 · 연립 · 도시형생활주택 · 아파트 · 오피스텔</td></tr>
+      <tr><td>종류</td><td>다세대주택 · 연립주택 · 도시형생활주택 · 아파트 · 오피스텔(주거)</td></tr>
       <tr><td>매각일</td><td>낙찰된 날</td></tr>
       <tr><td>감정가 · 최저가 · 매각가</td><td>원 단위</td></tr>
-      <tr><td>매각가율</td><td>매각가 ÷ 감정가</td></tr>
+      <tr><td>매각가율</td><td>매각가 ÷ 감정가(0.7517 꼴)</td></tr>
       <tr><td>유찰회수</td><td>낙찰 전 유찰 횟수</td></tr>
-      <tr><td>응찰자 수</td><td>법원에 없음 — 마이가 응찰 목록으로 채움</td></tr>
-      <tr><td>전용면적 · 층 · 건축연도</td><td>탱크 사건 줄에 있으면</td></tr>
-      <tr><td>출처</td><td>인근 · 동일지번 · 법원</td></tr>
-      <tr><td>상세ID · 원본</td><td>탱크 사건 번호 · 사건 한 줄 전체(도로명 · 대지권)</td></tr></tbody></table>
+      <tr><td>응찰자 수</td><td>탱크 줄은 처음부터 · 법원 줄은 마이가 응찰 목록으로 채움</td></tr>
+      <tr><td>전용면적 · 층</td><td>거의 모든 줄</td></tr>
+      <tr><td>건축연도 · 연월</td><td>탱크 줄만 · 법원 줄엔 없음</td></tr>
+      <tr><td>출처</td><td>인근(탱크) · 법원</td></tr>
+      <tr><td>상세ID · 원본</td><td>탱크 사건 번호(T2382432 꼴) · 사건 한 줄 전체(도로명 · 대지권)</td></tr></tbody></table>
     <h3>겹칠 때</h3>
     <ul><li>법원 매각결과가 들어오면 감정가 · 최저가 · 매각일 · 매각가 · 유찰회수는 법원 값으로 덮음</li>
     <li>응찰자 수 · 상세ID 는 탱크 값 그대로</li></ul>
@@ -13569,7 +13570,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     { k: '2년치', at: [{ h: 1 }], now: 'schednow', p: '2년치 채우기', spec: 'saleSpec', use: '매각사례|낙찰가예측', time: '매일 새벽 1~3시', job: '2년치 매각사례', scope: '하룻밤 40곳 · 매각사례 + 응찰자 수', store: 'DB(Supabase)', storeSub: 'auction_sales' },
     { k: '기일', at: [{ h: 3 }], now: 'daynow', p: '기일목록 · 조회수', use: '낙찰가예측|저가매수 목록', time: '매일 새벽 3시', job: '다음 기일 물건', scope: '전국 60개 법원 · 조회수 · 기일 이력 · 달력 숫자 · 법원이 주택이면 탱크 분류가 달라도 받음(12-17)', store: 'DB(Supabase)', storeSub: 'mai_docs › hits · days · cal' },
     { k: '확인', at: [{ h: 5 }], p: '빠짐 확인', use: '낙찰가예측|매각사례', time: '매일 새벽 5시', job: '빠진 것 다시 받기', scope: '조회수 · 응찰자 수 · 법원 물건과 대조 · 탱크에 응찰자 수가 없는 건 다시 받지 않음(12-17)', store: 'DB(Supabase)', storeSub: 'mai_docs › hits · auction_sales' },
-    { k: '결과', at: [{ h: 18, wk: 1 }], now: 'resultnow', p: '기일 결과', use: '낙찰가예측|저가매수 목록', time: '매일 저녁 6시 · 주말 제외', job: '그날 기일 결과', scope: '전국 60개 법원 · 조회수 · 응찰자 수 · 2등가 · 낙찰자', store: 'DB(Supabase)', storeSub: 'mai_docs › hits', dk: 'db', dup: '응찰자 수 — 매각사례에도 있음', keep: '받기  탱크는 한 번만 · 값만 복사\n한 곳만 두면  화면마다 두 자료 맞춰 읽어 느려짐' },
+    { k: '결과', at: [{ h: 18, wk: 1 }], now: 'resultnow', p: '기일 결과', use: '낙찰가예측|저가매수 목록', time: '매일 저녁 6시', tsub: '(주말 제외)', job: '그날 기일 결과', scope: '전국 60개 법원 · 조회수 · 응찰자 수 · 2등가 · 낙찰자', store: 'DB(Supabase)', storeSub: 'mai_docs › hits', dk: 'db', dup: '응찰자 수 — 매각사례에도 있음', keep: '받기  탱크는 한 번만 · 값만 복사\n한 곳만 두면  화면마다 두 자료 맞춰 읽어 느려짐' },
   ];
   /* 마이 자동 일 머리말(run_tag) — '2년치 3/10곳 · ' · '2026.12.03 기일목록 5/16법원 · ' · '2026.12.03 매각분 · '(예전 '2년치(2024.12.04 ~) · ' 도) */
   const AG_TAG_RE = /^(2년치(?:\([^)]*\))?(?: [\d,]+\/[\d,]+곳)?|\d{4}\.\d{2}\.\d{2} (?:매각분|기일목록(?: [\d,]+\/[\d,]+법원)?))\s*·\s*(.*)$/;
@@ -13666,7 +13667,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
         + `<span class="dc-pg">${esc(g)}</span>`;
       const waitNext = !isRun(j) ? nextRunHtml(j) : '';   /* 완료여도 다음 언제인지 늘 보이게(2026-12-17 사용자) */
       const line = last ? `${agYmd(last.d)} · ${String(last.t || '')}` : '-';
-      return `<tr class="${isRun(j) ? 'is-run' : ''}"><td>${j.time}${j.now ? `<div class="dc-nowrow">${dcNowBtn(j, canNow)}</div>` : ''}</td><td><b class="dc-job">${j.job}</b>${dcSpecBtn(j)}<small class="dc-scope">${j.scope}</small></td><td>${dcUse(j)}</td><td>${dcStore(j)}<small class="dc-scope">${j.storeSub || ''}</small>${agProg(j, g, last)}</td><td><div class="dc-st">${chip}</div>${waitNext}</td><td class="dc-rep" title="${esc(line)}">${esc(line)}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;   /* 저장 — 어디에 쌓이는지(2026-12-04 사용자) */
+      return `<tr class="${isRun(j) ? 'is-run' : ''}"><td>${j.time}${j.tsub ? `<small class="dc-scope">${j.tsub}</small>` : ''}${j.now ? `<div class="dc-nowrow">${dcNowBtn(j, canNow)}</div>` : ''}</td><td><b class="dc-job">${j.job}</b>${dcSpecBtn(j)}<small class="dc-scope">${j.scope}</small></td><td>${dcUse(j)}</td><td>${dcStore(j)}<small class="dc-scope">${j.storeSub || ''}</small>${agProg(j, g, last)}</td><td><div class="dc-st">${chip}</div>${waitNext}</td><td class="dc-rep" title="${esc(line)}">${esc(line)}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;   /* 저장 — 어디에 쌓이는지(2026-12-04 사용자) */
     });
     rows = dcSortRows('ag', rows);
     return `<section class="dc-card" aria-label="수집데이터 자동화"><h2 class="dc-h">수집데이터 자동화<small>PC만 켜 두면 MyAgent가 알아서 받습니다</small></h2>`
