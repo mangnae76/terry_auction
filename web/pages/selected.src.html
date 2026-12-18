@@ -894,6 +894,7 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
 .dc .dc-bar i { display: block; height: 100%; background: var(--blue); border-radius: 3px; transition: width .3s; }
 .dc .dc-n { margin-top: 4px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dc .dc-acts { display: flex; gap: 6px; }
+.dc small.dc-2y { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }   /* 2년치 칸 수도권 · 지방 줄(2026-12-18) */
 .dc .dc-prog { margin-top: 6px; } .dc .dc-prog-bar { height: 6px; border-radius: 3px; background: #edf0f5; overflow: hidden; } .dc .dc-prog-bar i { display: block; height: 100%; background: var(--blue); border-radius: 3px; } .dc .dc-prog small { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; } .dc .dc-prog small b { color: var(--text); font-weight: 800; }   /* 저장 칸 진행률 — 전체 중 쌓인 비율 */
 .dc .dc-mai.dc-mai-ag { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; }   /* 마이 — 막대를 줄이고 오늘 요약 칸을 브라우저열기 왼쪽에(2026-12-05) */
 .dc .dc-sum { min-width: 0; padding-left: 16px; border-left: 1px solid var(--line, #e3e8f0); }   /* 칸막이 */
@@ -10792,7 +10793,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   /* 2년치 매각사례 명세(2026-12-18 사용자 '매각사례에 데이터가 뭐가 들어가는지 적어줘') — 칸은 마이 supabase_mirror.py sale_row 그대로 */
   DOCS.saleSpec = { title: '2년치 매각사례 명세', body: () => `
     <h3>받는 곳 · 때 · 범위</h3>
-    <ul><li>마이(탱크) 인근매각사례 — 수도권(서울 · 인천 · 경기) 시군구 × 연립다세대 · 아파트 · 오피스텔 = 249곳</li><li>지방은 나중에(탱크 결제가 수도권만)</li>
+    <ul><li>마이(탱크) 인근매각사례 — 전국 시군구 × 연립다세대 · 아파트 · 오피스텔 = 768곳</li><li>수도권(서울 · 인천 · 경기) 249곳 완료(12-18) · 지방 519곳은 12-18부터</li>
     <li>매일 새벽 1~3시 하룻밤 40곳 · 즉시수집으로 더 받음 · 다 받으면 이 일은 끝</li>
     <li>매각일 기준 2년치 · 2년 넘은 줄은 마이가 매일 지움</li>
     <li>그 뒤 새 매각은 법원 매각결과 — 새벽 5시 마이가 이 표로 옮김</li>
@@ -13562,7 +13563,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     return `<div class="dc-prog" title="${got.toLocaleString('ko-KR')} / ${all.toLocaleString('ko-KR')}${unit}"><div class="dc-prog-bar"><i style="width:${pct}%"></i></div><small><b>${pct}%</b> · ${got.toLocaleString('ko-KR')}/${all.toLocaleString('ko-KR')}${unit}</small></div>`;
   }
   /* 마이 줄 막대 — 받는 중이면 지금 진행(N/M), 아니면 2년치는 끝낸 곳/전체(full2y · 보고의 '누적 a/b곳'), 매일은 최근 보고의 완료/(완료+실패). 기일 · 응찰 · 명세서는 전체 수를 몰라 받는 중에만 */
-  const AG_2Y_ALL = 249;   /* sched_plan.json 수도권 시군구 × 종류 — 지방은 나중(2026-12-18 사용자) */
+  const AG_2Y_ALL = 768; const AG_2Y_SUDO = 249; const AG_2Y_JIBANG = 519;   /* sched_plan.json 시군구 × 종류 768곳 = 수도권 249(12-18 다 받음) + 지방 519(12-18 22:5x 사용자 '지방도 2년치') */
+  const isSudo2y = (k) => /^(11|28|41)/.test(k);
   const nOf = (t) => Number(String(t).replace(/,/g, ''));
   /* 완료 칩 글 — 2년치는 전부 받기 전엔 '40곳 완료'(그날 받은 곳 수, 누적은 아래 막대 'N/768곳'). 그냥 '완료'면 다 끝난 줄 안다(2026-12-18 사용자) */
   function agDoneTxt(j, lt) {
@@ -13574,7 +13576,10 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const m = /^([\d,]+)\/([\d,]+)(\S*)$/.exec(g || '');
     if (m) return dcProgHtml(nOf(m[1]), nOf(m[2]), m[3] || '곳');
     const lt = last ? String(last.t || '') : '';
-    if (j.k === '2년치') { const a = /누적 [\d,]+\/([\d,]+)곳/.exec(lt); return dcProgHtml(Object.keys(AG.full2y || {}).length, a ? nOf(a[1]) : AG_2Y_ALL, '곳'); }
+    if (j.k === '2년치') {   /* 한 칸에 수도권(완료) · 지방(받은 · 남은 · 전체) 같이 — 2026-12-18 사용자 '수도권 완료 처리, 지방 남은 · 받아야 할 · 받은 개수 나눠서, 종전 셀에' */
+      const ks = Object.keys(AG.full2y || {}); const sd = ks.filter(isSudo2y).length; const jb = ks.length - sd;
+      return `<small class="dc-2y">수도권 ${sd >= AG_2Y_SUDO ? '완료' : '받는 중'} ${sd.toLocaleString('ko-KR')}/${AG_2Y_SUDO}곳</small>${dcProgHtml(jb, AG_2Y_JIBANG, '곳')}<small class="dc-2y">지방 받을 ${AG_2Y_JIBANG}곳 · 받음 ${jb.toLocaleString('ko-KR')}곳 · 남음 ${(AG_2Y_JIBANG - jb).toLocaleString('ko-KR')}곳</small>`;
+    }
     if (j.k === '매일') { const d = /완료 ([\d,]+)곳(?: · 실패 ([\d,]+)곳)?/.exec(lt); if (d) { const ok = nOf(d[1]); return dcProgHtml(ok, ok + (d[2] ? nOf(d[2]) : 0), '곳'); } }
     return '';
   }
@@ -13593,7 +13598,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const nextRunHtml = (j) => { const t = j.ev ? j.ev : nextRunAt(j.at); return t ? `<small class="dc-next">다음 ${esc(t)}</small>` : ''; };
   /* 네 가지만(2026-12-17 사용자) — 법원 매각결과를 매각사례로 옮기기는 받기가 아니라 5시에 뒤에서(agent.py court_import). 저장은 모두 DB, 스토리지에 넣는 것은 없다 */
   const AG_SCHED = [
-    { k: '2년치', at: [{ h: 1 }], now: 'schednow', p: '2년치 채우기', spec: 'saleSpec', use: '매각사례|낙찰가예측', time: '매일 새벽 1~3시', job: '2년치 매각사례', scope: '수도권 249곳 · 하룻밤 40곳 · 매각사례 + 응찰자 수', store: 'DB(Supabase)', storeSub: 'auction_sales' },
+    { k: '2년치', at: [{ h: 1 }], now: 'schednow', p: '2년치 채우기', spec: 'saleSpec', use: '매각사례|낙찰가예측', time: '매일 새벽 1~3시', job: '2년치 매각사례', scope: '수도권 249곳(완료) · 지방 519곳(12-18부터) · 하룻밤 40곳 · 매각사례 + 응찰자 수', store: 'DB(Supabase)', storeSub: 'auction_sales' },
     { k: '기일', at: [{ h: 3 }], now: 'daynow', p: '기일목록 · 조회수', use: '낙찰가예측|저가매수 목록', time: '매일 새벽 3시', job: '다음 기일 물건', scope: '전국 60개 법원 · 조회수 · 기일 이력 · 달력 숫자 · 법원이 주택이면 탱크 분류가 달라도 받음(12-17)', store: 'DB(Supabase)', storeSub: 'mai_docs › hits · days · cal' },
     { k: '확인', at: [{ h: 5 }], p: '빠짐 확인', use: '낙찰가예측|매각사례', time: '매일 새벽 5시', job: '빠진 것 다시 받기', scope: '조회수 · 응찰자 수 · 법원 물건과 대조 · 탱크에 응찰자 수가 없는 건 다시 받지 않음(12-17)', store: 'DB(Supabase)', storeSub: 'mai_docs › hits · auction_sales' },
     { k: '결과', at: [{ h: 18, wk: 1 }], now: 'resultnow', p: '기일 결과', use: '낙찰가예측|저가매수 목록', time: '매일 저녁 6시', tsub: '(주말 제외)', job: '그날 기일 결과', scope: '전국 60개 법원 · 조회수 · 응찰자 수 · 2등가 · 낙찰자', store: 'DB(Supabase)', storeSub: 'mai_docs › hits', dk: 'db', dup: '응찰자 수 — 매각사례에도 있음', keep: '받기  탱크는 한 번만 · 값만 복사\n한 곳만 두면  화면마다 두 자료 맞춰 읽어 느려짐' },
