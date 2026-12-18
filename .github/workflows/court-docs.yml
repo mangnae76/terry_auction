@@ -29,12 +29,13 @@ concurrency:
 
 permissions:
   contents: read
+  actions: write   # 한도 끝나면 다음 실행 걸기(12-18)
 
 jobs:
   docs:
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}   # 법원 받기가 실패 · 취소면 잇지 않는다
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 358   # 받기 330분 + 준비 · 5분 쉼
     defaults:
       run:
         working-directory: jobs/court-items
@@ -48,7 +49,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium   # 명세서 '파일저장'
       - run: sudo apt-get install -y -q poppler-utils   # 감정평가서 PDF → 쪽 그림(pdftoppm 75dpi)
-      - run: |
+      - id: run
+        run: |
           if [ "${{ github.event_name }}" = "push" ]; then
             ONCE="$(head -1 once-docs.txt | tr -d '[:space:]')"
             if [ "$ONCE" = "STOP" ]; then echo "멈춤 — once-docs.txt STOP"; exit 0; fi
@@ -62,3 +64,9 @@ jobs:
           COURTS: ${{ inputs.courts || '' }}
           LIMIT: ${{ inputs.limit || '' }}
           RUN_MIN: '330'
+      # 5.5시간 한도로 끝났는데 남은 서류가 있으면 5분 쉬고 다음 실행(2026-12-18 23시 사용자 '한도 상관없이 계속 이어가') — 전국 전부. 시험(건수 제한) 실행은 left=0 이라 잇지 않음
+      - if: ${{ steps.run.outputs.left != '' && steps.run.outputs.left != '0' && steps.run.outputs.blocked != '1' }}
+        run: sleep 300 && gh workflow run court-docs.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
