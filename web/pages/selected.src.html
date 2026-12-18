@@ -7605,9 +7605,16 @@ span.cal-day.has { cursor: help; }
     items = items.map((x) => (x.id === id ? { ...x, ...web } : x));
     const st = CLOUD.store; if (!CLOUD.on || !st) return;
     if (FD_DRY) { console.info('[점검] 물건 저장 건너뜀', id, patch); return; }
-    const a = CLOUD.raw.get(id) || [...(st.auctions || []), ...(st.archivedAuctions || [])].find((q) => q.id === id); if (!a) return;
-    const next = { ...a, ...patch }; CLOUD.raw.set(id, next);
-    Promise.resolve(st.saveAuction(next, { silent: true })).catch((err) => toast(userMsg(err, '저장하지 못했습니다. 다시 해 주세요.'), 'info'));
+    const write = (tries) => {
+      const a = CLOUD.raw.get(id) || [...(st.auctions || []), ...(st.archivedAuctions || [])].find((q) => q.id === id);
+      if (!a) {   /* 막 담은 물건 — 목록에 들어올 때까지 기다렸다 저장(2026-12-19 부천 폴더 0개: 전엔 조용히 건너뛰어 새로고침하면 비었다) */
+        if (tries < 60) { setTimeout(() => write(tries + 1), 500); return; }
+        toast('폴더를 저장하지 못했습니다. 다시 넣어 주세요.', 'info'); return;
+      }
+      const next = { ...a, ...patch }; CLOUD.raw.set(id, next);
+      Promise.resolve(st.saveAuction(next, { silent: true })).catch((err) => toast(userMsg(err, '폴더를 저장하지 못했습니다. 다시 넣어 주세요.'), 'info'));
+    };
+    write(0);
   };
   const fdNewId = () => `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   /* 날짜 칸 — 물건들의 매각기일(가까운 날부터, 지난 날은 뒤로) · 이름표 '26.12.16 (수)' */
@@ -8231,7 +8238,7 @@ span.cal-day.has { cursor: help; }
     $('l1fChips').innerHTML = chip('stage', S.stage === 'all' ? '단계' : `${esc(st.label)}<small class="num">${(c[st.key] || 0).toLocaleString('ko-KR')}</small>`, S.stage !== 'all')   /* 안 골랐으면 칸 이름 '단계'(유형 · 법원과 같게, 2026-12-14 사용자) */
       + chip('type', type ? esc(type.label) : '종류', !!S.type)
       + chip('court', S.court ? esc(courtPill(S.court)) : '법원', !!S.court)   /* 탭 칸엔 짧게 '부천', 아래 알약엔 '부천법원'(2026-12-14 사용자) */
-      + `<button type="button" class="l1f-chip l1f-fd ${FD.pop && FD.pop.mode === 'view' ? 'sel' : ''}" data-act="fd-open" aria-haspopup="dialog" aria-expanded="${!!(FD.pop && FD.pop.mode === 'view')}"${FD.view ? ` data-tip="${esc(fdName(FD.view))}"` : ''}><span>${FD.view ? `<em class="fdn">${esc(fdName(FD.view)) || '관심'}</em><i class="l1f-dot" aria-label="조건 걸림"></i>` : '관심'}</span></button>`   /* 폴더 — 누르면 폴더 판(시안 v25) */
+      + `<button type="button" class="l1f-chip l1f-fd ${FD.pop && FD.pop.mode === 'view' ? 'sel' : ''}" data-act="fd-open" aria-haspopup="dialog" aria-expanded="${!!(FD.pop && FD.pop.mode === 'view')}"${FD.view ? ` data-tip="${esc(fdName(FD.view))}"` : ''}><span>관심${FD.view ? '<i class="l1f-dot" aria-label="조건 걸림"></i>' : ''}</span></button>`   /* 폴더 — 누르면 폴더 판(시안 v25) */
       /* 입찰일 탭은 뺐다 — 아래 줄 달력(입찰일 요약) 하나로(2026-12-14 사용자) */
       + chip('q', '<svg class="l1f-qi" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>검색', !!S.q)
       + `<button type="button" class="l1f-fic ${f ? 'on' : ''}" data-act="l1-ftoggle" aria-label="${f ? '필터 닫기' : '필터 열기'}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2.4" fill="var(--surface)"/><circle cx="16" cy="12" r="2.4" fill="var(--surface)"/><circle cx="10" cy="18" r="2.4" fill="var(--surface)"/></svg></button>`;
@@ -9203,8 +9210,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       /* 등록 알림은 누를 때 이미 띄웠다(위) — 사진 저장까지 기다리면 몇 초 늦게 떠 박자가 어긋났다(2026-12-16 사용자) */
       addOk = true;
       if (saved && saved.id && FD.pop && FD.pop.pend === x.id) { FD.pop.id = saved.id; setTimeout(fdPaint, 0); }
-      else if (saved && saved.id && FD.want && FD.want.pend === x.id) { const w = FD.want.f; FD.want = null; fdSetItem(saved.id, { webFolder: w }); toast(`'${fdName(w)}' 폴더에 넣었습니다.`); }   /* 담은 자리에서 폴더 고르기(안 골라도 된다) — 시안 v25 */
-    } finally { R.ciBusy.delete(x.id); if (!addOk && FD.pop && FD.pop.pend === x.id) { FD.pop = null; fdPaint(); } if (!addOk && FD.want && FD.want.pend === x.id) FD.want = null; if (S.route === 'listings') lsSidePaint(); else renderRegister(); }
+      else if (saved && saved.id && FD.wants && FD.wants.has(x.id)) { const w = FD.wants.get(x.id); FD.wants.delete(x.id); fdSetItem(saved.id, { webFolder: w }); toast(`'${fdName(w)}' 폴더에 넣었습니다.`); }   /* 담은 자리에서 폴더 고르기(안 골라도 된다) — 시안 v25 */
+    } finally { R.ciBusy.delete(x.id); if (!addOk && FD.pop && FD.pop.pend === x.id) { FD.pop = null; fdPaint(); } if (!addOk && FD.wants) FD.wants.delete(x.id); if (S.route === 'listings') lsSidePaint(); else renderRegister(); }
   };
   /* ===== 매물목록(2026-12-14 사용자 '검색칸 오른쪽에 매물목록 · 지도 보기 · 등록된 경매 물건 전부') =====
      자료는 물건등록 › 검색과 같은 것(R.ci — 법원 진행 · 예정, GitHub 매일 아침). 위치(lat · lng)가 있는 물건만.
@@ -17312,7 +17319,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'fd-put-open': e.stopPropagation(); if (FD.pop && FD.pop.mode === 'put' && FD.pop.id === id) { fdClose(); break; } FD.pop = { mode: 'put', id }; fdPaint(); l1FilterPaint(); break;
       case 'fd-close': fdClose(); break;
       case 'fd-view': fdViewSet(v); FD.pop = null; fdPaint(); render(); break;
-      case 'fd-put': { const pid = FD.pop && FD.pop.id; if (!pid && FD.pop && FD.pop.pend && v) { FD.want = { pend: FD.pop.pend, f: v }; FD.pop = null; fdPaint(); toast(`담는 중 — 끝나면 '${fdName(v)}' 폴더에 넣습니다.`, 'info'); break; } if (!pid) break; fdSetItem(pid, { webFolder: v || '' }); toast(v ? `'${fdName(v)}' 폴더에 넣었습니다.` : '폴더에서 뺐습니다.'); FD.pop = null; fdPaint(); render(); break; }
+      case 'fd-put': { const pid = FD.pop && FD.pop.id; if (!pid && FD.pop && FD.pop.pend && v) { (FD.wants || (FD.wants = new Map())).set(FD.pop.pend, v); FD.pop = null; fdPaint(); toast(`담는 중 — 끝나면 '${fdName(v)}' 폴더에 넣습니다.`, 'info'); break; } if (!pid) break; fdSetItem(pid, { webFolder: v || '' }); toast(v ? `'${fdName(v)}' 폴더에 넣었습니다.` : '폴더에서 뺐습니다.'); FD.pop = null; fdPaint(); render(); break; }
       case 'fd-new': S.modal = { kind: 'fdname', mode: 'new', put: FD.pop && FD.pop.mode !== 'view' ? FD.pop.id : '', title: '새 폴더', ok: '만들기', value: '', okAct: 'fd-name-ok' }; renderModal(); break;
       case 'fd-edit': S.modal = { kind: 'fdedit', draft: FD.list.map((f) => ({ ...f })), okAct: 'fd-edit-save' }; renderModal(); break;
       case 'fd-ren': if (S.modal && S.modal.kind === 'fdedit') { const i = Number(v); const f = S.modal.draft[i]; if (f) { S.modal = { kind: 'fdname', mode: 'ren', idx: i, title: '폴더 이름 바꾸기', ok: '바꾸기', value: f.name, okAct: 'fd-name-ok', back: S.modal }; renderModal(); } } break;
