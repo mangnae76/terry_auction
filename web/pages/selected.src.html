@@ -13479,7 +13479,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     '2년치 매각사례': '표  auction_sales\n줄  사건 한 건 한 줄 · bidders(응찰자 수)\n법원 매각결과  새벽 5시에 이 표로 옮김(탱크 안 씀)',
     '다음 기일 물건': '표  mai_docs\n조회수 · 기일 이력  saleData/dayList/hits/\n기일목록  saleData/dayList/days/(사건번호 · 탱크 번호 · 상태 · 조회수)\n달력 숫자  saleData/dayList/cal/',
     '빠진 것 다시 받기': '표  mai_docs\n조회수 · 응찰자 수  saleData/dayList/hits/\n매각사례 응찰 칸  auction_sales',
-    '그날 기일 결과': '표  mai_docs\n응찰자 수 · 2등가 · 낙찰자  saleData/dayList/hits/',
+    '그날 기일 결과': '표  mai_docs\n조회수 · 응찰자 수 · 2등가 · 낙찰자  saleData/dayList/hits/',
     '법원 물건 · 매각결과': '표  cache_docs\n묶음  courtItems(법원마다 진행 · 예정) · courtResults(법원 × 달 매각결과)',
     '실거래': '표  cache_docs\n묶음  cacheTradeMonth(시군구 × 종류 × 달)',
     '건축물대장': '표  cache_docs\n묶음  bldDong(법정동마다)',
@@ -13509,6 +13509,12 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   /* 마이 줄 막대 — 받는 중이면 지금 진행(N/M), 아니면 2년치는 끝낸 곳/전체(full2y · 보고의 '누적 a/b곳'), 매일은 최근 보고의 완료/(완료+실패). 기일 · 응찰 · 명세서는 전체 수를 몰라 받는 중에만 */
   const AG_2Y_ALL = 768;   /* sched_plan.json 시군구 × 종류 */
   const nOf = (t) => Number(String(t).replace(/,/g, ''));
+  /* 완료 칩 글 — 2년치는 전부 받기 전엔 '40곳 완료'(그날 받은 곳 수, 누적은 아래 막대 'N/768곳'). 그냥 '완료'면 다 끝난 줄 안다(2026-12-18 사용자) */
+  function agDoneTxt(j, lt) {
+    if (j.k !== '2년치') return '완료';
+    const a = /누적 ([\d,]+)\/([\d,]+)곳/.exec(lt || ''); const d = /완료 ([\d,]+)곳/.exec(lt || '');
+    return a && nOf(a[1]) < nOf(a[2]) && d ? `${d[1]}곳 완료` : '완료';
+  }
   function agProg(j, g, last) {
     const m = /^([\d,]+)\/([\d,]+)(\S*)$/.exec(g || '');
     if (m) return dcProgHtml(nOf(m[1]), nOf(m[2]), m[3] || '곳');
@@ -13535,7 +13541,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     { k: '2년치', at: [{ h: 1 }], now: 'schednow', p: '2년치 채우기', use: '매각사례|낙찰가예측', time: '새벽 1~3시', job: '2년치 매각사례', scope: '하룻밤 40곳 · 매각사례 + 응찰자 수', store: 'DB(Supabase)', storeSub: 'auction_sales' },
     { k: '기일', at: [{ h: 3 }], now: 'daynow', p: '기일목록 · 조회수', use: '낙찰가예측|저가매수 목록', time: '새벽 3시', job: '다음 기일 물건', scope: '전국 60개 법원 · 조회수 · 기일 이력 · 달력 숫자 · 법원이 주택이면 탱크 분류가 달라도 받음(12-17)', store: 'DB(Supabase)', storeSub: 'mai_docs › hits · days · cal' },
     { k: '확인', at: [{ h: 5 }], p: '빠짐 확인', use: '낙찰가예측|매각사례', time: '새벽 5시', job: '빠진 것 다시 받기', scope: '조회수 · 응찰자 수 · 법원 물건과 대조 · 탱크에 응찰자 수가 없는 건 다시 받지 않음(12-17)', store: 'DB(Supabase)', storeSub: 'mai_docs › hits · auction_sales' },
-    { k: '결과', at: [{ h: 18, wk: 1 }], now: 'resultnow', p: '기일 결과', use: '낙찰가예측|저가매수 목록', time: '평일 저녁 6시', job: '그날 기일 결과', scope: '전국 60개 법원 · 응찰자 수 · 2등가 · 낙찰자', store: 'DB(Supabase)', storeSub: 'mai_docs › hits', dk: 'db', dup: '응찰자 수 — 매각사례에도 있음', keep: '받기  탱크는 한 번만 · 값만 복사\n한 곳만 두면  화면마다 두 자료 맞춰 읽어 느려짐' },
+    { k: '결과', at: [{ h: 18, wk: 1 }], now: 'resultnow', p: '기일 결과', use: '낙찰가예측|저가매수 목록', time: '평일 저녁 6시', job: '그날 기일 결과', scope: '전국 60개 법원 · 조회수 · 응찰자 수 · 2등가 · 낙찰자', store: 'DB(Supabase)', storeSub: 'mai_docs › hits', dk: 'db', dup: '응찰자 수 — 매각사례에도 있음', keep: '받기  탱크는 한 번만 · 값만 복사\n한 곳만 두면  화면마다 두 자료 맞춰 읽어 느려짐' },
   ];
   /* 마이 자동 일 머리말(run_tag) — '2년치 3/10곳 · ' · '2026.12.03 기일목록 5/16법원 · ' · '2026.12.03 매각분 · '(예전 '2년치(2024.12.04 ~) · ' 도) */
   const AG_TAG_RE = /^(2년치(?:\([^)]*\))?(?: [\d,]+\/[\d,]+곳)?|\d{4}\.\d{2}\.\d{2} (?:매각분|기일목록(?: [\d,]+\/[\d,]+법원)?))\s*·\s*(.*)$/;
@@ -13622,7 +13628,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       const stop = !!last && (/멈춤/.test(lt) || /완료 0곳/.test(lt) || (/실패/.test(lt) && !/완료 [\d,]+곳|새로|채움/.test(lt)));
       /* 칩은 같은 폭, 숫자 자리는 늘 비워 둔다 — 칩 · 숫자가 줄마다 같은 x(2026-12-04 사용자) */
       const g = cur === j.k ? agJobProg(j, st, pr) : '';
-      const chip = (cur === j.k || batch === j.k ? '<span class="dc-chip run">진행중</span>' : stop ? '<span class="dc-chip bad">멈춤</span>' : last && last.d === today ? '<span class="dc-chip ok">완료</span>' : '<span class="dc-chip wait">진행예정</span>')
+      const chip = (cur === j.k || batch === j.k ? '<span class="dc-chip run">진행중</span>' : stop ? '<span class="dc-chip bad">멈춤</span>' : last && last.d === today ? `<span class="dc-chip ok">${esc(agDoneTxt(j, lt))}</span>` : '<span class="dc-chip wait">진행예정</span>')
         + `<span class="dc-pg">${esc(g)}</span>`;
       const waitNext = !(cur === j.k || batch === j.k) ? nextRunHtml(j) : '';   /* 완료여도 다음 언제인지 늘 보이게(2026-12-17 사용자) */
       const line = last ? `${agYmd(last.d)} · ${String(last.t || '')}` : '-';
