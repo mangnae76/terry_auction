@@ -32,7 +32,7 @@ export const ghDispatch = async (env: Env, wf: string, inputs: Record<string, st
 export const CRON_JOBS: Record<string, string | string[]> = {   // 무료 요금제는 정시 5개까지 — 새 작업은 있는 시각에 같이 붙인다
   '0 16 * * *': 'court-items.yml',    // 한국 01:00 법원 진행 물건(전국)
   '0 22 * * *': 'court-thumbs.yml',   // 한국 07:00 매물 사진 전국 미리 넣기(+ 끝난 물건 지움)
-  '0 4 * * *': ['court-thumbs.yml', 'court-docs.yml'],    // 한국 13:00 사진 이어 받기(2026-12-16 전국) + 법원 서류 두 번째(2026-12-17, 첫 번째는 법원 진행 물건 끝나면 바로)
+  '0 4 * * *': [],   // 12-18 사용자 '지금 돌리고 13시 실행 돌리지 마' — 예전: ['court-thumbs.yml', 'court-docs.yml'](13시에 새로 걸면 도는 실행을 끊는다).    // 한국 13:00 사진 이어 받기(2026-12-16 전국) + 법원 서류 두 번째(2026-12-17, 첫 번째는 법원 진행 물건 끝나면 바로)
   '0 10 * * *': 'court-thumbs.yml',   // 한국 19:00 이어 받기
 };
 
