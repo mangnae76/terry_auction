@@ -14134,7 +14134,20 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     else if (j.k === 'bld' && PD.bld) { got = PD_SIDO.reduce((a, [sd]) => a + (PD.bld.got[sd] || 0), 0); all = Object.values(PD_BLD_ALL).reduce((a, b) => a + b, 0); unit = '곳'; }
     else if (j.k === 'prekapt' && PD.pre && PD.pre.kapt != null) { got = PD.pre.kapt; all = 256; unit = '시군구'; }
     else if (j.k === 'zone' && PD.pre && PD.pre.zone != null) { got = PD.pre.zone; all = 3; unit = '시도'; }
+    else if (j.k === 'courtThumb' || j.k === 'courtDocs') { const r = pdCourtProg(j); if (r) { got = r.got; all = r.all; unit = '건'; } }
     return dcProgHtml(got, all, unit);
+  }
+  /* 법원 사진 · 서류 게이지(2026-12-18 사용자 '몇 개 중 몇 개 · 몇 % · 단지 정보처럼 밑에 게이지') — 그날 실행 기록의 마지막 시작 줄 + 그 뒤 진행 줄로.
+     사진: 전체 = 시작 때 이미 있음 + 받을 것, 받음 = 이미 있음 + 새로(대법원에 사진 없는 물건은 받음에 안 들어감). 서류: 전체 = 대상 사건, 받음 = 대상 − 오늘 할 + 처리 */
+  function pdCourtProg(j) {
+    const doc = (PD.log[j.k] || [])[0]; if (!doc || !doc.payload) return null;
+    const L = (doc.payload.lines || []).map(String); const n = (x) => Number(String(x).replace(/,/g, ''));
+    const start = j.k === 'courtThumb' ? /받기 시작 — 이미 있음 ([\d,]+) · 받을 것 ([\d,]+)건/ : /법원 서류 시작 — 대상 사건 ([\d,]+).*?오늘 할 사건 ([\d,]+)/;
+    let s = -1; let m = null; for (let x = L.length - 1; x >= 0; x -= 1) { m = start.exec(L[x]); if (m) { s = x; break; } }
+    if (!m) return null;
+    const a = n(m[1]); const b = n(m[2]); let k = 0;
+    for (const l of L.slice(s + 1)) { const q = j.k === 'courtThumb' ? /새로 ([\d,]+)/.exec(l) : (/\(전체 ([\d,]+)\/[\d,]+\)/.exec(l) || /처리 ([\d,]+)\/[\d,]+/.exec(l)); if (q) k = n(q[1]); }
+    return j.k === 'courtThumb' ? { got: a + k, all: a + b } : { got: Math.min(a, a - b + k), all: a };
   }
   function pdRows(tab) {
     if (tab === 'trade') {

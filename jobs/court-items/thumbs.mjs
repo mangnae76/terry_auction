@@ -101,7 +101,7 @@ const ask = async (cd, cs, seq) => {   // { d } · { none } · { block }
       } else return { block: `엉뚱한 응답 ${t.slice(0, 40).replace(/\s+/g, ' ')}` };
     }
     if (j && j.data && j.data.ipcheck === false) return { block: 'ipcheck false' };
-    const d = j && j.data && j.data.dma_result; return d ? { d } : { none: true };
+    const d = j && j.data && j.data.dma_result; return d ? { d } : { none: true, msg: String((j && j.message) || '').slice(0, 60) };
   };
   if (!SESS.c || Date.now() - SESS.at > 10 * 60e3) await fresh();
   let a = await once(SESS.c);
@@ -129,17 +129,18 @@ const haveIt = async (cd, cs, seq, dt = '') => {
   return false;
 };
 
+const NONE_MSG = new Map();   // 상세를 아예 안 준 응답의 message 별 수(막힘 · 없는 물건 가르기, 12-18)
 /** 물건 하나 — 이미 다 있으면 'have', 넣었으면 'got', 대법원에 없으면 'none', 막힘이면 { block } */
 const one = async (sharp, cd, cs, seq, dt = '') => {
   const k = `${cd}/${cs}/${seq}`;
   { const hv = await haveIt(cd, cs, seq, dt); if (hv) return hv.hollowAt ? { haveHollow: hv.hollowAt } : 'have'; }
   const a = await ask(cd, cs, seq);
-  if (a.block) return a; if (a.err) return { err: a.err }; if (a.none) return 'none';
+  if (a.block) return a; if (a.err) return { err: a.err }; if (a.none) { if (!NONE_MSG.has(a.msg)) NONE_MSG.set(a.msg, 0); NONE_MSG.set(a.msg, NONE_MSG.get(a.msg) + 1); return 'none'; }
   const d = a.d;
   if (!Object.keys(d.csBaseInfo || {}).length && !arr(d.csPicLst).length) {   // 빈 껍데기 — 전에 받은 상세 · 사진을 덮지 않고 언제 물었는지만 남긴다
     const old = await getJson(`${k}/brief.json`);
     if (!old || old.pic === false) await put(`${k}/brief.json`, JSON.stringify({ land: 0, txt: '', ...(old || {}), pic: false, ia: -1, iw: -1, ph: [], at: Date.now(), dt }), 'application/json');
-    return 'none';
+    return 'hollow';   // 상세는 왔는데 사진 · 기본정보가 빔 — 대법원이 사진을 내려놓은 물건(막힘 아님, 12-18 23시 나눔)
   }
   const ps = arr(d.csPicLst).filter((x) => x.picFile).map((x) => ({ kind: KIND[String(x.cortAuctnPicDvsCd)] ?? 'etc', bin: Buffer.from(String(x.picFile), 'base64') }));
   const keys = ps.map((p) => (p.bin.length ? hashOf(p.bin) : ''));
@@ -280,7 +281,8 @@ const main = async () => {
       if (r === 'have' || (r && r.haveHollow)) { st.have += 1; memoSet(mk, r === 'have' ? [Date.now(), 0, 0, mdt] : [r.haveHollow, 0, 1, mdt]); continue; }
       if (r && r.block) { RETRY.push(x); await blockRest(r.block); continue; }   // 막힘 — 5분 쉬고 그 물건부터 다시(사용자 규칙 12-18 '끊기면 5분 후 다시, 묻지도 멈추지도 마')
       /* '없음'은 사진을 하나라도 받은 뒤에 확정(12-18 — 막힐 때 빈 응답이 '없음'으로 1,345건 적혔다). 잇달아 60번 · 새 사진 0이면 막힘으로 보고 멈춤, 확정 안 된 '없음'은 버려 다음 실행이 다시 묻는다 */
-      if (r === 'none') { st.none += 1; errRun = 0; NONE.buf.push([mk, Date.now(), mdt, x]); NONE.run += 1; if (NONE.run >= 60) { RETRY.push(...NONE.buf.map((q) => q[3]).filter(Boolean)); NONE.buf = []; NONE.run = 0; await blockRest('사진 없음 60번 이어짐 · 새 사진 0'); continue; } } else if (r && r.got) { st.got += 1; st.pics += r.n; st.bytes += r.bytes; errRun = 0; memoSet(mk, [Date.now(), r.n, 0, mdt]); noneFlush(); } else { st.err += 1; st.errWhy = `${mk} ${(r && r.err) || ''}`.slice(0, 160); errRun += 1; if (errRun >= 5) { const w = `오류 ${errRun}번 이어짐(${r && r.err})`; errRun = 0; await blockRest(w); continue; } }
+      if (r === 'hollow') { st.hollow = (st.hollow || 0) + 1; errRun = 0; NONE.run = 0; memoSet(mk, [Date.now(), 0, 1, mdt]); memoTick += 1; if (memoTick % 100 === 0) await memoSave(byCourt); if (st.hollow % 100 === 0) await log(`사진 미리 넣기(전국) 진행 중 — 처리 ${f0(i)}/${f0(list.length)} · 새로 ${f0(st.got)} · 사진 내려간 물건 ${f0(st.hollow)} · 이미 ${f0(st.have)}`); await sleep(PACE); continue; }   // 대법원이 답은 했고 사진만 없음 — 막힘 아님(12-18)
+      if (r === 'none') { st.none += 1; errRun = 0; NONE.buf.push([mk, Date.now(), mdt, x]); NONE.run += 1; if (NONE.run >= 60) { RETRY.push(...NONE.buf.map((q) => q[3]).filter(Boolean)); NONE.buf = []; NONE.run = 0; await blockRest(`상세 없음 60번 이어짐 · 새 사진 0 · 응답 '${[...NONE_MSG.entries()].sort((p, q) => q[1] - p[1]).map(([m2, c2]) => `${m2 || '빈 글'} ${c2}`).slice(0, 2).join(' / ')}'`); continue; } } else if (r && r.got) { st.got += 1; st.pics += r.n; st.bytes += r.bytes; errRun = 0; memoSet(mk, [Date.now(), r.n, 0, mdt]); noneFlush(); } else { st.err += 1; st.errWhy = `${mk} ${(r && r.err) || ''}`.slice(0, 160); errRun += 1; if (errRun >= 5) { const w = `오류 ${errRun}번 이어짐(${r && r.err})`; errRun = 0; await blockRest(w); continue; } }
       if (r === 'none' || (r && r.got)) { memoTick += 1; if (memoTick % 100 === 0) await memoSave(byCourt); }   // 100건마다 표시 저장 — 실행이 끊겨도 남는다
       if (st.got && st.got % 100 === 0) await log(`사진 미리 넣기(전국) 진행 중 — 처리 ${f0(i)}/${f0(list.length)} · 새로 ${f0(st.got)}(사진 ${f0(st.pics)}장) · 이미 ${f0(st.have)} · ${Math.round((Date.now() - t0) / 60000)}분`);   // 중간 기록 — 다음 실행이 이 실행을 끊어도 남는다
       await sleep(PACE);
@@ -292,7 +294,7 @@ const main = async () => {
   if (!DRY) await memoSave(byCourt);
   const f = (n) => n.toLocaleString('ko-KR');
   if (process.env.GITHUB_OUTPUT) { const fs = await import('fs'); fs.appendFileSync(process.env.GITHUB_OUTPUT, `left=${st.left}\nblocked=${st.blocked ? 1 : 0}\n`); }   // 남으면 워크플로가 다음 실행을 바로 건다
-  await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기(전국) — 대상 ${f(st.all)}건 · 이미 있음 ${f(st.have)} · 새로 ${f(st.got)}(사진 ${f(st.pics)}장 · ${Math.round(st.bytes / 1048576)}MB) · 대법원에 없음 ${st.none}${st.noneDrop ? `(막혀서 안 적음 ${st.noneDrop})` : ''} · 오류 ${st.err}${st.errWhy ? `(마지막 ${st.errWhy})` : ''}${st.left ? ` · 남음 ${f(st.left)}(다음 실행)` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''}${st.blockN ? ` · 막혀 5분 쉬고 다시 ${st.blockN}번(마지막 ${String(st.blockLast).slice(0, 60)})` : ''} · ${st.pick != null ? `고르기 ${st.pick}분 · ` : ''}${gone} · ${Math.round((Date.now() - t0) / 60000)}분`);
+  await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기(전국) — 대상 ${f(st.all)}건 · 이미 있음 ${f(st.have)} · 새로 ${f(st.got)}(사진 ${f(st.pics)}장 · ${Math.round(st.bytes / 1048576)}MB) · 사진 내려간 물건 ${f(st.hollow || 0)} · 상세 없음 ${st.none}${st.noneDrop ? `(막혀서 안 적음 ${st.noneDrop})` : ''} · 오류 ${st.err}${st.errWhy ? `(마지막 ${st.errWhy})` : ''}${st.left ? ` · 남음 ${f(st.left)}(다음 실행)` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''}${st.blockN ? ` · 막혀 5분 쉬고 다시 ${st.blockN}번(마지막 ${String(st.blockLast).slice(0, 60)})` : ''} · ${st.pick != null ? `고르기 ${st.pick}분 · ` : ''}${gone} · ${Math.round((Date.now() - t0) / 60000)}분`);
 };
 main().catch(async (e) => { await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기 — 실패 ${String(e && e.message || e).slice(0, 120)}`); process.exit(1); });
 // 사진 이어 받기 시작 12-16 20:07
