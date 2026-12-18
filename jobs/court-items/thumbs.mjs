@@ -212,6 +212,9 @@ const courtRuns = async () => { try { const r = await fetch(`${PROXY}/api-gh-run
 const waitCourt = async (maxMin) => { const t = Date.now(); let said = false; while (await courtRuns()) { if (!said) { await log('사진 미리 넣기(전국) — 법원 물건 받는 동안 쉼 · 끝나면 이어서'); said = true; } if (Date.now() - t > maxMin * 60e3) return false; await sleep(180000); } return true; };
 
 const main = async () => {
+  /* 12-18 22:4x 사용자 '사진 멈춰' — 다시 하라고 할 때까지 사진 받기 끔(7시 · 19시 정기 실행도 바로 끝남). 다시 켜려면 PAUSED 를 false 로 */
+  const PAUSED = true;
+  if (PAUSED) { if (!DRY) await log(`사진 미리 넣기(전국) — 멈춤(사용자 12-18 '사진 멈춰') · 대법원에 묻지 않음`); if (process.env.GITHUB_OUTPUT) { const fs = await import('fs'); fs.appendFileSync(process.env.GITHUB_OUTPUT, 'left=0\nblocked=0\n'); } return; }
   const t0 = Date.now(); const kst = new Date(Date.now() + 9 * 3600e3);
   /* 12-18 14:55 사용자 '지금 받지 말고 30분 있다 받아' — 15:25(KST)까지 대법원에 묻지 않고 기다린다(기다린 시간도 한 번 실행 한도 안) */
   { const HOLD = Date.parse('2026-12-18T15:25:00+09:00'); if (Date.now() < HOLD) { await log(`사진 미리 넣기(전국) — 15:25까지 쉼(사용자 '30분 있다 받아') · 그 뒤 이어서`); await new Promise((r) => setTimeout(r, HOLD - Date.now())); } }
