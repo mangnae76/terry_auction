@@ -343,7 +343,8 @@ const main = async () => {
     if (!m.cs || age(m.cs) >= muEvery || (m.cs[1] === 0 && age(m.cs) > 3 * DAY)) n.cs = 1;   // 사건내역 · 부동산표시 — 문건송달과 같은 때(12-17)
     if (!AEE_PAUSE && !soldOnly && (!m.ae || (m.ae[1] === '' && age(m.ae) > 3 * DAY) || age(m.ae) > 30 * DAY)) n.ae = 1;
     /* 명세서 — 법원 공개는 매각기일 7일 전부터(기간입찰은 입찰 시작 7일 전) · 그 안에선 매일 바뀜 확인(정정) */
-    if (!soldOnly && dn <= 7 && dn >= 0 && c.seqs.some((q) => !EXT.has(`${c.k}/${q}`)) && (m.spIn !== c.next || (dn <= 2 && age([m.spAt]) > 20 * 3600e3))) n.sp = 1;   // 창에 들어오면 한 번 + 기일 2일 전부터 하루 한 번(정정 확인) — 매일 전부 다시 묻지 않게
+    /* 12-19 사용자 '법원에서는 매각물건 명세서는 아예 안 받는 거니까 그냥 잊어' — 법원 명세서 단계는 끔, 명세서는 바로 받기(spec-ext)만 */
+    if (false && !soldOnly && dn <= 7 && dn >= 0 && c.seqs.some((q) => !EXT.has(`${c.k}/${q}`)) && (m.spIn !== c.next || (dn <= 2 && age([m.spAt]) > 20 * 3600e3))) n.sp = 1;   // 창에 들어오면 한 번 + 기일 2일 전부터 하루 한 번(정정 확인) — 매일 전부 다시 묻지 않게
     return n; };
   const rank = (c) => (c.next ? (c.live ? 0 : 1) : 2);   // 0 진행 · 1 예정 · 2 매각 결과
   const all = [...cases.values()].map((c) => ({ c, n: needs(c) })).filter((x) => Object.keys(x.n).length)
