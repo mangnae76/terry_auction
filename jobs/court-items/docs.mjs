@@ -356,11 +356,15 @@ const main = async () => {
   const NM = new Map([[getCase, '사건'], [getCurst, '현황'], [getMungun, '문건'], [getDxdy, '기일'], [getAee, '감정 묻기'], [getSpec, '명세서']]);
   const tLine = () => Object.entries(st.t).map(([k, [a, n]]) => `${k} ${(a / n / 1000).toFixed(1)}`).join(' · ');
   let nx = 0; let stop = false;
-  const lane = async (L) => { while (!stop && nx < list.length) {
+  /* 막힘 · 오류 이어짐 — 모든 줄이 5분 쉬고 새 접속으로 그 사건부터 다시(사용자 규칙 12-18 '끊기면 5분 후 다시, 묻지도 멈추지도 마'). 한 번 실행 한도(RUN_MIN)는 그대로 */
+  const RETRY = []; let blockUntil = 0;
+  const blockRest = async (why) => { if (Date.now() >= blockUntil) { blockUntil = Date.now() + 5 * 60e3; st.blockN = (st.blockN || 0) + 1; st.blockLast = why; await log(`법원 막힘(${String(why).slice(0, 120)}) — 5분 쉬고 다시 · ${st.blockN}번째 · 처리 ${i.toLocaleString('ko-KR')}/${list.length.toLocaleString('ko-KR')}`); }
+    while (!stop && Date.now() < blockUntil && Date.now() - t0 < RUN_MIN * 60e3) await sleep(5000); SESS = { c: '', at: 0 }; };
+  const lane = async (L) => { while (!stop && (nx < list.length || RETRY.length)) {
     if (Date.now() - t0 > RUN_MIN * 60e3) { stop = true; break; }
-    if (AEE_BLOCK) { st.blocked = AEE_BLOCK.message; stop = true; break; }
-    if (st.blocked) { stop = true; break; }
-    const { c, n } = list[nx]; nx += 1; const m = memoGet(c.k); const t1 = Date.now();
+    if (AEE_BLOCK) { const w = AEE_BLOCK.message; AEE_BLOCK = null; await blockRest(w); continue; }
+    if (Date.now() < blockUntil) { await blockRest('쉬는 중'); continue; }
+    const { c, n } = RETRY.length ? RETRY.shift() : list[nx++]; const m = memoGet(c.k); const t1 = Date.now();
     try {
       let bad = null;   // 서류 하나가 안 돼도 나머지 서류는 받는다(막힘은 바로 멈춤)
       const step = async (fn) => { const ts = Date.now(); try { await fn(c, m, st, L); tAdd(st, NM.get(fn), Date.now() - ts); } catch (e) { if (e instanceof Block) throw e; if (e instanceof SiteDown) { AEE_OFF = e.message; AEE_OFF_AT = Date.now(); await log(`법원 서류 — ${e.message} · 감정평가서만 30분 쉬고 다시(우회 안 함)`); return; } bad = e; } await pace(); };
@@ -375,9 +379,9 @@ const main = async () => {
       if (bad) throw bad;
       errRun = 0; st.cases += 1; st.ms.push(Date.now() - t1);
     } catch (e) {
-      if (e instanceof Block) { st.blocked = e.message; touch(c.k); stop = true; break; }   // 막힘 — 그 자리에서 멈춤(우회 안 함)
+      if (e instanceof Block) { RETRY.push({ c, n }); await blockRest(e.message); continue; }   // 막힘 — 5분 쉬고 그 사건부터 다시(우회 안 함)
       st.err += 1; errRun += 1; const why = `${String(e && e.message || e)}${e && e.cause ? `(${e.cause.code || e.cause.message || ''})` : ''}`; e.why = why; console.log('오류', c.k, why.slice(0, 200)); if (errRun === 1) await log(`법원 서류 오류 ${c.k} — ${why.slice(0, 400)}`);
-      if (errRun >= 5) { st.blocked = `오류 ${errRun}번 이어짐(${e.why.slice(0, 100)}) — 멈춤`; touch(c.k); stop = true; break; }
+      if (errRun >= 5) { const w = `오류 ${errRun}번 이어짐(${e.why.slice(0, 100)})`; errRun = 0; touch(c.k); i += 1; await blockRest(w); continue; }
     }
     touch(c.k); i += 1;
     if (i % 20 === 0) { await memoSave(byCourt); await log(`법원 서류 진행 중 — ${i <= restN ? `나머지 서류 ${i}/${restN}` : `명세서 단계 ${i - restN}/${list.length - restN}`}(전체 ${i}/${list.length}) · ${LANES}줄 · 사건 ${st.cs.got} · 명세서 ${st.sp.got} · 현황 ${st.cu.got} · 문건 ${st.mu.got} · 기일 ${st.dx.got} · 감정 ${st.ae.got} · ${Math.round((Date.now() - t0) / 60000)}분 · 건당 ${Math.round((Date.now() - t0) / i / 1000)}초(단계 평균 초 ${tLine()})`); }
@@ -385,7 +389,7 @@ const main = async () => {
   };
   await Promise.all(Array.from({ length: LANES }, (_, k) => lane(newLane(k))));
   await Promise.allSettled([...AEEQ]);   // 뒤에서 받던 감정평가서 마저
-  if (AEE_BLOCK && !st.blocked) st.blocked = AEE_BLOCK.message;
+  if (AEE_BLOCK) { st.blockN = (st.blockN || 0) + 1; st.blockLast = AEE_BLOCK.message; }   // 끝난 뒤 막힘 — 다음 실행이 잇는다(멈춤 표시 안 함)
   await memoSave(byCourt);
   if (BR) await BR.close().catch(() => {});
   const swept = (process.env.SWEEP || (new Date(Date.now() + 9 * 3600e3).getUTCDay() === 0 && !LIMIT && !COURTS.length)) ? await sweep(keepCases) : '';
@@ -393,7 +397,7 @@ const main = async () => {
   const avg = st.ms.length ? Math.round(st.ms.reduce((a, b) => a + b, 0) / st.ms.length / 1000) : 0;
   const kb = (b, nn) => (nn ? Math.round(b / nn / 1024) : 0);
   const text = `법원 서류 — 사건 ${st.cases}건(건당 ${avg}초) · 명세서 ${st.sp.got}(평균 ${kb(st.sp.bytes, st.sp.got)}KB · 같음 ${st.sp.same} · 없음 ${st.sp.none} · 실패 ${st.sp.err}) · 사건내역 · 부동산표시 ${st.cs.got}(${kb(st.cs.bytes, st.cs.got)}KB · 없음 ${st.cs.none}) · 현황조사서 ${st.cu.got}(${kb(st.cu.bytes, st.cu.got)}KB · 없음 ${st.cu.none}) · 문건송달 ${st.mu.got}(${kb(st.mu.bytes, st.mu.got)}KB · 없음 ${st.mu.none}) · 기일내역 ${st.dx.got}(${kb(st.dx.bytes, st.dx.got)}KB · 없음 ${st.dx.none}) · 감정평가서 ${st.ae.got}(${st.ae.pages}쪽 · 평균 ${kb(st.ae.bytes, st.ae.got)}KB · 원본 ${kb(st.ae.pdf, st.ae.got)}KB · 같음 ${st.ae.same} · 없음 ${st.ae.none} · 실패 ${st.ae.err}) · 오류 ${st.err}${AEE_PAUSE ? ' · 감정평가서 쉼(사용자 12-18)' : ''}${AEE_OFF ? ` · 감정평가서 멈춤(${AEE_OFF.slice(0, 60)})` : ''}${left ? ` · 남음 ${left.toLocaleString('ko-KR')}` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''}${swept ? ` · ${swept}` : ''} · ${Math.round((Date.now() - t0) / 60000)}분 · 단계 평균 초 ${tLine()}`;
-  await log(text, { ok: !st.blocked, stat: { ...st, ms: undefined, avgSec: avg, left } });
+  await log(text + (st.blockN ? ` · 막혀 5분 쉬고 다시 ${st.blockN}번(마지막 ${String(st.blockLast).slice(0, 60)})` : ''), { ok: !st.blocked, stat: { ...st, ms: undefined, avgSec: avg, left } });
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `left=${LIMIT ? 0 : left}\nblocked=${st.blocked ? 1 : 0}\n`);
 };
 main().catch(async (e) => { await log(`법원 서류 — 실패 ${String(e && e.message || e).slice(0, 160)}`, { ok: false }); if (BR) await BR.close().catch(() => {}); process.exit(1); });
