@@ -203,7 +203,9 @@ const memoSave = async (byCourt) => {
   }
 };
 /** 표시로 본 '이미 다 있음' — 속이 빈 물건은 haveIt 와 같은 규칙(기일이 새로 잡혔거나 3일 지나면 다시 묻는다) */
-const memoHave = (k, dt) => { const v = MEMO.get(k); if (!v) return null; if (!v[2]) return true; return String(v[3] || '') === dt && Date.now() - (Number(v[0]) || 0) < 3 * 864e5; };
+/* 12-18 12:53~13:12 실행(#46)은 새 사진 0장에 '없음' 1,345 — 법원이 막으며 빈 응답을 준 것으로 봄. 그때 적힌 '없음'은 믿지 않고 다시 묻는다 */
+const NONE_DISTRUST = [Date.UTC(2026, 11, 18, 3, 50), Date.UTC(2026, 11, 18, 4, 15)];
+const memoHave = (k, dt) => { const v = MEMO.get(k); if (!v) return null; if (!v[2]) return true; if (!v[1] && Number(v[0]) >= NONE_DISTRUST[0] && Number(v[0]) <= NONE_DISTRUST[1]) return null; return String(v[3] || '') === dt && Date.now() - (Number(v[0]) || 0) < 3 * 864e5; };
 
 /** 법원 물건 받기(court-items)가 도는 동안은 쉰다 — DB · 법원에 두 일이 겹치지 않게(2026-12-17 DB 멈춤 뒤). 3분마다 한 번 묻는다 */
 const courtRuns = async () => { try { const r = await fetch(`${PROXY}/api-gh-runs?wf=court-items.yml&n=1`, { signal: AbortSignal.timeout(20000) }); const x = ((await r.json()).workflow_runs || [])[0]; return !!x && x.status !== 'completed'; } catch { return false; } };
@@ -251,6 +253,7 @@ const main = async () => {
      대법원에 묻는 간격은 약 4초(한 줄 8초 · 두 줄). 막힘이면 두 줄 모두 멈춘다 */
   const LANES = Number(process.env.LANES || 2);   // 워크플로에서 8(12-16 오후)
   let errRun = 0; let i = 0; let stop = false; let chk = Date.now(); let memoTick = 0;
+  const NONE = { buf: [], run: 0 }; const noneFlush = () => { for (const [k, at, dt] of NONE.buf) memoSet(k, [at, 0, 1, dt]); NONE.buf = []; NONE.run = 0; };
   /* 2026-12-17 사용자 '50분간 받아. 그리고 5분 쉬어. 그리고 다시 50분간 받아' — 줄 전부가 50분 받고 5분 쉬기를 되풀이(대법원에 묻지 않음) */
   const WORK_MIN = 50; const REST_MIN = 5; let workStart = Date.now(); let restUntil = 0;
   const f0 = (n) => n.toLocaleString('ko-KR');
@@ -270,18 +273,20 @@ const main = async () => {
       const mk = keyOf(x); const mdt = String(x.date || '');
       if (r === 'have' || (r && r.haveHollow)) { st.have += 1; memoSet(mk, r === 'have' ? [Date.now(), 0, 0, mdt] : [r.haveHollow, 0, 1, mdt]); continue; }
       if (r && r.block) { st.blocked = r.block; stop = true; break; }   // 막힘 — 그 자리에서 멈춤(우회 안 함)
-      if (r === 'none') { st.none += 1; errRun = 0; memoSet(mk, [Date.now(), 0, 1, mdt]); } else if (r && r.got) { st.got += 1; st.pics += r.n; st.bytes += r.bytes; errRun = 0; memoSet(mk, [Date.now(), r.n, 0, mdt]); } else { st.err += 1; st.errWhy = `${mk} ${(r && r.err) || ''}`.slice(0, 160); errRun += 1; if (errRun >= 5) { st.blocked = `오류 ${errRun}번 이어짐(${r && r.err}) — 멈춤`; stop = true; break; } }
+      /* '없음'은 사진을 하나라도 받은 뒤에 확정(12-18 — 막힐 때 빈 응답이 '없음'으로 1,345건 적혔다). 잇달아 60번 · 새 사진 0이면 막힘으로 보고 멈춤, 확정 안 된 '없음'은 버려 다음 실행이 다시 묻는다 */
+      if (r === 'none') { st.none += 1; errRun = 0; NONE.buf.push([mk, Date.now(), mdt]); NONE.run += 1; if (NONE.run >= 60) { st.blocked = `사진 없음 ${NONE.run}번 이어짐 · 새 사진 0 — 막힘으로 봄`; stop = true; break; } } else if (r && r.got) { st.got += 1; st.pics += r.n; st.bytes += r.bytes; errRun = 0; memoSet(mk, [Date.now(), r.n, 0, mdt]); noneFlush(); } else { st.err += 1; st.errWhy = `${mk} ${(r && r.err) || ''}`.slice(0, 160); errRun += 1; if (errRun >= 5) { st.blocked = `오류 ${errRun}번 이어짐(${r && r.err}) — 멈춤`; stop = true; break; } }
       if (r === 'none' || (r && r.got)) { memoTick += 1; if (memoTick % 100 === 0) await memoSave(byCourt); }   // 100건마다 표시 저장 — 실행이 끊겨도 남는다
       if (st.got && st.got % 100 === 0) await log(`사진 미리 넣기(전국) 진행 중 — 처리 ${f0(i)}/${f0(list.length)} · 새로 ${f0(st.got)}(사진 ${f0(st.pics)}장) · 이미 ${f0(st.have)} · ${Math.round((Date.now() - t0) / 60000)}분`);   // 중간 기록 — 다음 실행이 이 실행을 끊어도 남는다
       await sleep(PACE);
     }
   };
   await Promise.all(Array.from({ length: LANES }, (_, n) => sleep(n * 2500).then(lane)));   // 두 번째 줄은 조금 늦게 시작
+  if (!st.blocked) noneFlush(); else st.noneDrop = NONE.buf.length;   // 막혀서 멈췄으면 확정 안 된 '없음'은 적지 않음
   st.left = Math.max(0, list.length - i);
   if (!DRY) await memoSave(byCourt);
   const f = (n) => n.toLocaleString('ko-KR');
   if (process.env.GITHUB_OUTPUT) { const fs = await import('fs'); fs.appendFileSync(process.env.GITHUB_OUTPUT, `left=${st.left}\nblocked=${st.blocked ? 1 : 0}\n`); }   // 남으면 워크플로가 다음 실행을 바로 건다
-  await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기(전국) — 대상 ${f(st.all)}건 · 이미 있음 ${f(st.have)} · 새로 ${f(st.got)}(사진 ${f(st.pics)}장 · ${Math.round(st.bytes / 1048576)}MB) · 대법원에 없음 ${st.none} · 오류 ${st.err}${st.errWhy ? `(마지막 ${st.errWhy})` : ''}${st.left ? ` · 남음 ${f(st.left)}(다음 실행)` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''} · ${st.pick != null ? `고르기 ${st.pick}분 · ` : ''}${gone} · ${Math.round((Date.now() - t0) / 60000)}분`);
+  await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기(전국) — 대상 ${f(st.all)}건 · 이미 있음 ${f(st.have)} · 새로 ${f(st.got)}(사진 ${f(st.pics)}장 · ${Math.round(st.bytes / 1048576)}MB) · 대법원에 없음 ${st.none}${st.noneDrop ? `(막혀서 안 적음 ${st.noneDrop})` : ''} · 오류 ${st.err}${st.errWhy ? `(마지막 ${st.errWhy})` : ''}${st.left ? ` · 남음 ${f(st.left)}(다음 실행)` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''} · ${st.pick != null ? `고르기 ${st.pick}분 · ` : ''}${gone} · ${Math.round((Date.now() - t0) / 60000)}분`);
 };
 main().catch(async (e) => { await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기 — 실패 ${String(e && e.message || e).slice(0, 120)}`); process.exit(1); });
 // 사진 이어 받기 시작 12-16 20:07
