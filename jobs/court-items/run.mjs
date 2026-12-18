@@ -450,12 +450,13 @@ const main = async () => {
       (GONE.get(court) || []).forEach((x) => { const k = `${x.case}|${x.pn || 1}`; if (!m.has(k)) { m.set(k, x); GONE_K.add(`${court}|${k}`); } });
       /* 이번 결과의 유찰 + 기억에 있는데 아직 다음 기일을 못 찾은 유찰(결과 화면은 1주만 보여 주고, 다음 기일은 유찰 뒤 몇 주 지나 잡힌다) */
       Object.entries(memo).forEach(([k, v]) => { if (!m.has(k) && v && v.x && !v.d) m.set(k, v.x); });
-      const cases = new Map(); for (const [k, x] of m) { const o = memo[k]; const recheck = !o || (o.d && o.d < today0) || (!o.d && (process.env.NX_ONLY || !o.t || o.t < new Date(Date.now() + 9 * 3600e3 - 3 * 864e5).toISOString().slice(0, 10))); /* 다음기일만 실행은 기일 못 찾은 것 모두 다시(요약 화면만 보던 때 '없음'으로 적힌 것) */ if (recheck) { const c = cases.get(x.case) || []; c.push([k, x]); cases.set(x.case, c); } }
+      const cases = new Map(); for (const [k, x] of m) { const o = memo[k]; const recheck = !o || (o.d && o.d < today0) || (!o.d && ((process.env.NX_ONLY && o.t !== today0) || !o.t || o.t < new Date(Date.now() + 9 * 3600e3 - 3 * 864e5).toISOString().slice(0, 10))); /* 다음기일만 실행은 기일 못 찾은 것 모두 다시(요약 화면만 보던 때 '없음'으로 적힌 것) */ if (recheck) { const c = cases.get(x.case) || []; c.push([k, x]); cases.set(x.case, c); } }
       for (const [caseNo, list] of cases) {
         if (nxStop || nxAsk >= NX_MAX) break;
         if (Date.now() - lastRest > 10 * 60 * 1000) { await page.waitForTimeout(90 * 1000); lastRest = Date.now(); }
         const cd = String(list[0][1].id || '').slice(0, 7);
-        nxAsk += 1; const dd = await askDates(cd, csNoOf(caseNo));   /* 법원 꼴 사건번호(2022타경41995 → 20220130041995) — 글자 그대로 넘겨 HTTP 500 이었다(2026-12-19) */ await page.waitForTimeout(2500);
+        nxAsk += 1; let dd = await askDates(cd, csNoOf(caseNo));   /* 법원 꼴 사건번호(2022타경41995 → 20220130041995) — 글자 그대로 넘겨 HTTP 500 이었다(2026-12-19) */ await page.waitForTimeout(2500);
+        for (let w = 1; dd.bad && w <= 24; w += 1) { log(`  법원 막힘(${dd.bad}) — 5분 쉬고 다시 · ${w}번째 · ${court} ${caseNo}`); await nxLog(false); await page.waitForTimeout(300000); dCookie = ''; dd = await askDates(cd, csNoOf(caseNo)); }   /* 규칙(12-18 사용자) — 끊기면 5분 쉬고 다시, 묻지도 멈추지도 않는다. 2시간 넘게 막히면 그때 멈춤 */
         if (dd.bad) { nxStop = `${court} ${caseNo} — ${dd.bad}`; break; }
         if (dd.err) { dErrRun += 1; if (dErrRun >= 10) { nxStop = `${court} ${caseNo} — 잇달아 10건 실패(${dd.err})`; break; } continue; }   // 그 사건만 넘김(기억에 안 적어 다음에 다시)
         dErrRun = 0;
