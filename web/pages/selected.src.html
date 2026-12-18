@@ -9777,22 +9777,21 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const h = (hist || []).find((r) => iso(r.dxdyYmd) === x.date); const hm = h && /^\d{4}$/.test(String(h.dxdyHm || '')) ? `${String(h.dxdyHm).slice(0, 2)}:${String(h.dxdyHm).slice(2)}` : '';
     return `${sk ? `<span class="skind">${esc(sk.replace(/토지\s*건물\s*일괄매각/, '토지 · 건물 일괄매각'))}</span>` : ''}${x.date ? `<span class="mday">매각일 <b class="num">${esc(dd(x.date))}${hm ? ` ${hm}` : ''}</b></span>` : ''}`;
   }
-  /* 기본 — 법원 · 계 · 전화 한 줄 + 표 2쌍 × 4줄(감정가|소유자 · 최저가|채무자 · 전용|채권자 · 대지권) */
+  /* 기본 — 법원 · 계 · 전화 한 줄 + 표 2쌍 × 3줄(전용|소유자 · 대지권|채무자 · 경매|채권자) */
   function detBasicHtml(o) {
-    const won0 = (v) => (v > 0 ? `${Number(v).toLocaleString('ko-KR')}원` : '');
     const py = (m) => (m > 0 ? `<span class="ar">${Number(m).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡ / ${(m * 0.3025).toFixed(2)}평</span>` : '');   /* 12-17 점검 — 면적은 어디서나 ㎡ / 평 */
     const pty = (s0) => { const t0 = msk(s0); return t0.length > 7 ? `<span class="ar">${esc(t0)}</span>` : esc(t0); };   /* 긴 이름은 한 단계 작게(한 줄 규칙) */
     const msk = (s0) => String(s0 || '').replace(/([가-힣])O+/g, (a, h) => h + '○'.repeat(a.length - 1)).replace(/(^|\s)O+(?=\s|$)/g, (a) => a.replace(/O/g, '○'));   /* 법원 가림 'O' → '○'(이름 가림 규칙) */
     const cell = (v) => v || '<span class="it-none">-</span>';
     /* 2026-12-18 사용자 — 보증금 · 경매종류는 입찰진행내역 마지막 차수 밑, 공시가격은 토지/건물 현황 표 아래로 옮김. 전용은 대지권 바로 위 */
+    /* 감정가 · 최저가는 뺌 — 입찰진행내역 맨 위에 있다(2026-12-18 사용자 '위에 감정가 최저가 필요 없지') */
     const rows = [
-      ['감정가', won0(o.appr), '소유자', pty(o.owner)],
-      [`최저가${o.rate ? ` <small>${o.rate}%</small>` : ''}`, o.min > 0 ? `<em class="lo">${won0(o.min)}</em>` : '', '채무자', pty(o.debtor)],
-      ['전용', py(o.area), '채권자', pty(o.creditor)],
-      ['대지권', py(o.land), '', null],
+      ['전용', py(o.area), '소유자', pty(o.owner)],
+      ['대지권', py(o.land), '채무자', pty(o.debtor)],
+      ['경매', detKindHtml(o.kind), '채권자', pty(o.creditor)],   /* 경매종류 → '경매' 한 칸, 채권자 옆(2026-12-18 사용자) */
     ];
     return `<section class="it-card ls-bmini" data-sec="0"><div class="bml">${esc(o.court || '')}${o.dept ? ` ${esc(o.dept)}` : ''}${o.tel ? ` <span class="tel num">${esc(o.tel)}</span>` : ''}</div>
-      <table class="ls-bm2"><tbody>${rows.map(([a, v1, c, v2]) => `<tr><th>${a}</th><td>${cell(v1)}</td><th>${c}</th><td>${v2 === null ? '' : cell(v2)}</td></tr>`).join('')}</tbody></table></section>`;
+      <table class="ls-bm2"><tbody>${rows.map(([a, v1, c, v2]) => `<tr><th>${a}</th><td>${v1 === null ? '' : cell(v1)}</td><th>${c}</th><td>${v2 === null ? '' : cell(v2)}</td></tr>`).join('')}</tbody></table></section>`;
   }
   /* 입찰진행내역 — 관심물건 물건 화면과 같은 칩 꼴 · 같은 셈(bidRoundsOf) */
   function detRoundsHtml(rounds, T0) {
@@ -10003,16 +10002,21 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const hist = (d.dxdy || []).filter((h) => h.auctnDxdyKndCd === '01' && detYmd(h.dxdyYmd).length === 8);
     const first = hist.length ? detYmd(hist[0].dxdyYmd) : '';
     const now = String(x.date || '').replace(/-/g, ''); const today = TODAY_YMD.replace(/-/g, '');
-    /* 흐름 줄(개시결정 → 이번 매각)은 뺌 — 날짜는 아래 회차 표에, 말소기준 · 배당요구종기는 임차인 현황 위에(2026-12-18 사용자 '탱크처럼') */
-    const appr = Number(x.appr) || 0;
-    const rows = hist.map((h, k) => { const dt = detYmd(h.dxdyYmd); const p = Number(h.tsLwsDspslPrc) || 0; const r0 = RES[String(h.auctnDxdyRsltCd || '')] || (dt >= today ? '진행' : '');
-      return `<tr${now && dt === now ? ' class="now"' : ''}><td class="ce">${k + 1}차</td><td class="ce num">${esc(detDay(dt))}</td><td class="nr num">${p ? p.toLocaleString('ko-KR') : '-'}</td><td class="nr num">${p && appr ? `${Math.round((p / appr) * 100)}%` : '-'}</td><td class="ce">${detChip(r0)}</td></tr>`; });
-    /* 마지막 차수 밑 — 보증금 · 경매종류(2026-12-18 사용자, 기본 표에서 옮김). 값 끝은 최저가 칸 끝에 맞춤 */
-    if (hist.length) rows.push(`<tr class="ex"><td class="ce">보증금</td><td class="ce dim">${ex.depRate ? `최저가 ${ex.depRate}%` : ''}</td><td class="nr num">${ex.dep > 0 ? Number(ex.dep).toLocaleString('ko-KR') : '-'}</td><td class="nr"></td><td class="ce"></td></tr>`,
-      `<tr class="ex"><td class="ce">경매종류</td><td class="ce"></td><td class="nr">${detKindHtml(ex.kind) || '-'}</td><td class="nr"></td><td class="ce"></td></tr>`);
+    /* 2026-12-18 사용자 — 관심물건 기본정보와 같은 꼴 · 같은 셈(bidRoundsOf): 감정가 → 1차 최저가(율 · 결과 · 날짜 · 금액) → … → 보증금. 매각결정은 맨 아래(경매종류는 기본 표 채권자 옆) */
+    const T0 = ex.T0 || {}; const appr = Number(x.appr) || 0;
+    const pa = { metrics: { appraisalValue: appr, minimumBidValue: ex.min || 0, depositValue: 0 }, eventDate: x.date || '',
+      auctionHistory: hist.map((h, k) => ({ round: `${k + 1}차`, date: detYmd(h.dxdyYmd), minPrice: Number(h.tsLwsDspslPrc) || 0, result: RES[String(h.auctnDxdyRsltCd || '')] || '' })) };
+    const rounds = T0.bidRoundsOf ? T0.bidRoundsOf(pa) : [];
+    const fm = (n) => (n > 0 ? Number(n).toLocaleString('ko-KR') : '0');
+    const tone = (st0) => (T0.roundToneOf ? T0.roundToneOf(st0) : '');
     const dec = (d.dxdy || []).find((h) => h.auctnDxdyKndCd === '02' && detYmd(h.dxdyYmd) >= (now || first || '0'));
-    if (dec) { const hm = /^\d{4}$/.test(String(dec.dxdyHm || '')) ? `${String(dec.dxdyHm).slice(0, 2)}시 ${String(dec.dxdyHm).slice(2)}분` : ''; rows.push(`<tr><td class="ce">매각결정</td><td class="ce num">${esc(detDay(detYmd(dec.dxdyYmd)))}</td><td class="nr dim">${hm}</td><td class="nr"></td><td class="ce"></td></tr>`); }
-    const tb = `<table class="it-table ls-tb"><thead><tr><th class="ce">회차</th><th class="ce">매각기일</th><th class="nr">최저가</th><th class="nr">최저가율</th><th class="ce">결과</th></tr></thead><tbody>${rows.length ? rows.join('') : '<tr><td colspan="5" class="ls-emp">기일내역 없음</td></tr>'}</tbody></table>`;
+    const decHm = dec && /^\d{4}$/.test(String(dec.dxdyHm || '')) ? ` ${String(dec.dxdyHm).slice(0, 2)}:${String(dec.dxdyHm).slice(2)}` : '';
+    const tb = !rounds.length ? '<p class="it-na">기일내역 없음</p>' : `<dl class="it-rows it-rounds">
+      <dt>감정가</dt><dd class="amt">${fm(T0.bidBaseValueOf ? T0.bidBaseValueOf(pa) : appr)}원</dd>
+      ${rounds.map((r) => `<dt class="it-round-dt"><span>${esc(r.label)}</span>${r.rate ? `<span class="it-chip pct">${esc(r.rate)}</span>` : ''}${r.status ? `<span class="it-chip ${tone(r.status)}">${esc(r.status)}</span>` : ''}${r.date ? `<span class="it-date ${tone(r.status) === 'st-now' ? 'now' : ''}">${esc(detDay(r.date))}</span>` : ''}</dt><dd class="amt ${r.current ? 'now' : ''}">${fm(r.price)}원</dd>`).join('')}
+      <dt>보증금 (${ex.depRate || 10}%)</dt><dd class="amt deposit">${fm(ex.dep)}원</dd>
+      ${dec ? `<dt>매각결정</dt><dd class="num">${esc(detDay(detYmd(dec.dxdyYmd)))}${decHm}</dd>` : ''}
+    </dl>`;
     return detCard(0, 'dxdy', 'info', '입찰진행내역', tb);
   }
   /* 토지/건물 현황 + 감정평가 요항(법원 감정평가 요약 글 그대로, 같은 항목은 한 줄로) */
@@ -10286,7 +10290,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
           appr: T0.bidBaseValueOf ? T0.bidBaseValueOf(pa) : x.appr, kind: b.csNm || '',
           min: curMin, rate, dep, depRate: curMin > 0 && dep > 0 ? Math.round((dep / curMin) * 100) : 0, pub,
           owner: own0, debtor: debt0, creditor: cred0, area, land: share ? Math.round(share * 10000) / 10000 : 0 })
-        + detDxHtml(d, x, b, { dep, depRate: curMin > 0 && dep > 0 ? Math.round((dep / curMin) * 100) : 0, kind: b.csNm || '' })
+        + detDxHtml(d, x, b, { T0, min: curMin, dep, depRate: curMin > 0 && dep > 0 ? Math.round((dep / curMin) * 100) : 0, kind: b.csNm || '' })
         + detLandHtml({ pubRow: (() => { const pv = !pub || pub.busy ? '<span class="dim">조회 중</span>' : pub.price > 0 ? Number(pub.price).toLocaleString('ko-KR') : '-';
             return `<tr><td class="ce">공시가격</td><td class="lt">${pub && !pub.busy && pub.price && pub.year ? `${String(pub.year).slice(2)}.01.01 기준` : ''}</td><td class="nr num">${pv}</td></tr>`; })(), share: share ? Math.round(share * 10000) / 10000 : 0, whole: dn ? Number(dn.rgltRateDnmnVal) || 0 : 0, area, structure, fl: fl ? fl[1] : '', top, appr: x.appr, bulk: /일괄매각/.test(String(x.remark || d.remark || '')), aee: d.aee })
         + detTenHtml(LS.fd && LS.fd.id === x.id ? LS.fd : null, { mal: detYmd(info.tprtyRnkHypthcStngDts), so: detSoAek(info.tprtyRnkHypthcStngDts, x.date), dm: detYmd(((d.dstrt || [])[0] || {}).dstrtDemnLstprdYmd) })
