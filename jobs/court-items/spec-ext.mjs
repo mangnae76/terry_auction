@@ -59,7 +59,7 @@ const main = async () => {
   const total = Q.reduce((a, [, xs]) => a + xs.length, 0);
   const st = { got: 0, same: 0, court: 0, none: 0, noGye: 0, err: 0, bytes: 0, done: 0, block: 0 };
   await log(`명세서 바로 받기 시작 — ${SIDO} 물건 ${f0(items.size)}건 · 오늘 볼 것 ${f0(total)}건 · 시군구 ${f0(Q.length)}곳 · ${LANES}줄`);
-  let blockUntil = 0; let errRun = 0; let stop = false;
+  let blockUntil = 0; let errRun = 0; let stop = false; const ERRS = new Map();
   const rest = async (why) => { if (Date.now() >= blockUntil) { blockUntil = Date.now() + 5 * 60e3; st.block += 1; await log(`명세서 받는 곳 막힘(${why}) — 5분 쉬고 다시 · ${st.block}번째 · 처리 ${f0(st.done)}/${f0(total)}`); } while (Date.now() < blockUntil && !stop) await sleep(5000); };
   const one = async (it) => {
     if (!it.gye) { st.noGye += 1; MEMO.set(it.k, [Date.now(), -1]); return; }
@@ -67,12 +67,17 @@ const main = async () => {
     const old = await getJson(`${base}/spec.json`);
     if (old && !old.src) { st.court += 1; MEMO.set(it.k, [Date.now(), Number(old.bytes) || 1]); return; }   // 법원에서 받은 것이 있음 — 덮지 않음
     const url = `${SRC}/${it.cs.slice(0, 4)}/${it.cd.slice(1)}/${1000 + it.gye}/${it.cs}/${it.seq}/Mulgun.pdf`;
+    let tries = 0;
     for (;;) {
       if (stop) return;
       if (Date.now() < blockUntil) { await rest('쉬는 중'); continue; }
       const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(60000) }).catch((e) => ({ status: 0, err: e }));
+      if (r.status === 0) { const why = `${(r.err && r.err.cause && (r.err.cause.code || r.err.cause.message)) || (r.err && r.err.name) || '?'}`; ERRS.set(why, (ERRS.get(why) || 0) + 1); }
       if (r.status === 404) { st.none += 1; errRun = 0; MEMO.set(it.k, [Date.now(), 0]); return; }
-      if (r.status === 403 || r.status === 429 || r.status >= 500 || r.status === 0) { errRun += 1; if (errRun >= 5) { errRun = 0; await rest(`응답 ${r.status || '없음'}`); } else await sleep(2000); continue; }
+      if (r.status === 403 || r.status === 429 || r.status >= 500 || r.status === 0) {
+        tries += 1; if (tries >= 3) { st.err += 1; MEMO.set(it.k, [Date.now(), 0]); errRun += 1; if (errRun >= 8) { errRun = 0; await rest(`응답 ${r.status || '없음'} · 원인 ${[...ERRS.entries()].map(([w, c]) => `${w} ${c}`).join(' / ').slice(0, 120)}`); } return; }   // 한 건이 3번 실패하면 그 건만 넘김(다음 날 다시), 여러 건이 잇달아 실패해야 막힘으로 봄(12-19 경기 '응답 없음')
+        await sleep(2000 * tries); continue;
+      }
       const buf = Buffer.from(await r.arrayBuffer());
       if (r.status !== 200 || buf.subarray(0, 4).toString() !== '%PDF') { st.none += 1; errRun = 0; MEMO.set(it.k, [Date.now(), 0]); return; }   // 없는 물건이 PDF 아닌 글로 올 때
       errRun = 0;
@@ -99,7 +104,7 @@ const main = async () => {
   await Promise.all(Array.from({ length: Math.min(LANES, Q.length || 1) }, (_, n) => sleep(n * 300).then(lane)));
   await saveMemo();
   const left = Math.max(0, total - st.done);
-  await log(`명세서 바로 받기 끝 — ${SIDO} · 처리 ${f0(st.done)}/${f0(total)} · 새로 ${f0(st.got)}(${Math.round(st.bytes / 1048576)}MB) · 같음 ${f0(st.same)} · 법원본 있음 ${f0(st.court)} · 없음 ${f0(st.none)} · 경매계 모름 ${f0(st.noGye)} · 오류 ${f0(st.err)}${st.block ? ` · 막혀 5분 쉬고 다시 ${st.block}번` : ''} · ${Math.round((Date.now() - t0) / 60000)}분${left ? ` · 남음 ${f0(left)}` : ''}`, { stat: { ...st, left, total } });
+  await log(`명세서 바로 받기 끝 — ${SIDO} · 처리 ${f0(st.done)}/${f0(total)} · 새로 ${f0(st.got)}(${Math.round(st.bytes / 1048576)}MB) · 같음 ${f0(st.same)} · 법원본 있음 ${f0(st.court)} · 없음 ${f0(st.none)} · 경매계 모름 ${f0(st.noGye)} · 오류 ${f0(st.err)}${ERRS.size ? `(${[...ERRS.entries()].map(([w, c]) => `${w} ${c}`).join(' / ').slice(0, 120)})` : ''}${st.block ? ` · 막혀 5분 쉬고 다시 ${st.block}번` : ''} · ${Math.round((Date.now() - t0) / 60000)}분${left ? ` · 남음 ${f0(left)}` : ''}`, { stat: { ...st, left, total } });
   out(left);
 };
 main().catch(async (e) => { console.error('실패', e); await log(`명세서 바로 받기 — 실패 ${String(e && e.message || e).slice(0, 160)}`, { ok: false }); process.exit(1); });
