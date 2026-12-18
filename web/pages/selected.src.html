@@ -5225,10 +5225,16 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-mb .ls-none { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px dashed #d5dbe6; border-radius: 8px; } .ls-mb .ls-none p { margin: 0; font-size: 13px; color: #6b7280; }
 .ls-mb .ls-none .lnk { flex: none; color: #2b6df3; font-size: 13px; font-weight: 700; white-space: nowrap; text-decoration: none; }
 .ls-mb .ls-fl { display: flex; align-items: center; gap: 5px; margin: 0 0 8px; font-size: 13px; color: #4b5563; } .ls-mb .ls-fl .fn { width: 13px; height: 13px; flex: none; color: #6b7280; }
-.ls-mb .ls-trtabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0 0 8px; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; background: var(--surface); }   /* 실거래 전체 · 매매 · 전세 · 월세 — 알약 말고 라운드 박스 한 줄 탭(2026-12-18 사용자) */
-.ls-mb .ls-trtabs .l1f-opt { height: 34px; border: 0; border-radius: 0; border-left: 1px solid var(--line-2); font-size: 13px; }
-.ls-mb .ls-trtabs .l1f-opt:first-child { border-left: 0; }
-.ls-mb .ls-trtabs .l1f-opt.on { background: #eef4ff; color: #2b6df3; font-weight: 700; box-shadow: inset 0 0 0 1px #2b6df3; border-radius: 8px; } .ls-mb .ls-note { margin: 6px 0 0; font-size: 12px; color: #6b7280; }
+.ls-mb [data-k="trade"] .it-head { display: flex; align-items: center; gap: 8px; }   /* 실거래 — 관심물건 실거래와 같은 꼴(2026-12-18 사용자): 제목 옆 N건 · 오른쪽 매매 | 전월세 */
+.ls-mb .ls-dcnt { margin-left: -2px; margin-right: auto; font-size: 15px; font-weight: 800; color: #18213a; } .ls-mb .ls-dcnt small { margin-left: 1px; font-size: 12px; font-weight: 400; color: #6b7280; }
+.ls-mb .ls-dkind { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 160px; height: 34px; box-sizing: border-box; padding: 2px; gap: 2px; border-radius: 8px; background: #f1f3f7; flex: none; }
+.ls-mb .ls-dkind button { height: auto; min-height: 0; border: 0; border-radius: 6px; background: transparent; color: #6b7280; font-family: inherit; font-size: 14px; font-weight: 400; cursor: pointer; padding: 0; } .ls-mb .ls-dkind button.on { background: #18213a; color: #fff; font-weight: 800; }
+.ls-mb .ls-dlast { display: flex; align-items: center; gap: 10px; padding: 12px; margin: 0 0 10px; border: 1px solid #e3e8f0; border-radius: 10px; }
+.ls-mb .ls-dlast .ico { flex: none; width: 30px; height: 30px; border-radius: 50%; background: #fff4d6; color: #b7791f; display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 800; }
+.ls-mb .ls-dlast .lt { display: flex; flex-direction: column; } .ls-mb .ls-dlast .lt b { font-size: 14px; font-weight: 800; } .ls-mb .ls-dlast small { font-size: 12px; color: #6b7280; }
+.ls-mb .ls-dlast .lv { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; } .ls-mb .ls-dlast .lv b { font-size: 20px; font-weight: 800; }
+.ls-mb .ls-dlt td b { font-weight: 700; } .ls-mb .ls-dlt td small.mo { display: inline; margin: 0; }
+.ls-mb .ls-dk { height: 18px; padding: 0 3px; border-radius: 4px; background: #eef1f5; color: #4b5563; font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; } .ls-mb .ls-dk.d { background: #fff4d6; color: #92400e; }
 .ls-mb .ls-more { margin: 8px 0 0; padding: 7px; border: 1px solid var(--line); border-radius: 8px; text-align: center; font-size: 13px; font-weight: 700; color: #2b6df3; } .ls-mb .ls-more a { color: inherit; text-decoration: none; }
 .ls-side.det .ls-mb .ls-dc .it-rows > dd .wv { display: block; white-space: normal; text-align: right; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; } .ls-side.det .ls-mb .ls-dc .it-rows > dd .dim { color: #9ca3af; font-weight: 500; }
 /* 책갈피 — 왼쪽 칸(470) 오른쪽 끝에 세로로. 파일자료 칸이 열리면 그 칸 왼쪽 여백 위에 놓인다 */
@@ -10090,7 +10096,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   /* 실거래 — 그 건물(같은 동 · 같은 지번)만, 2년, 전체 · 매매 · 전세 · 월세(2026-12-18 사용자 '반경이 아니라 자기 건물'). 매매는 계약해제 뺌. 고른 탭은 물건이 바뀌어도 그대로 */
   const DET_TRK = { villa: ['villa', '연립다세대'], dosi: ['villa', '연립다세대'], apt: ['apt', '아파트'], opi: ['officetel', '오피스텔'] };
   const LS_TRTAB_KEY = 'ta.web.lsTrTab';
-  const lsTrTab = () => { try { const v = localStorage.getItem(LS_TRTAB_KEY); return ['all', '매매', '전세', '월세'].includes(v) ? v : 'all'; } catch (e) { return 'all'; } };
+  const lsTrTab = () => { try { const v = localStorage.getItem(LS_TRTAB_KEY); return v === 'rent' || v === '전세' || v === '월세' ? 'rent' : 'sale'; } catch (e) { return 'sale'; } };   /* 매매 · 전월세 둘(관심물건 실거래와 같게, 2026-12-18 사용자) */
   const lotKey = (s) => { const m = /(\d+)(?:\s*-\s*(\d+))?/.exec(String(s || '').replace(/^산\s*/, '')); return m ? `${Number(m[1])}-${Number(m[2] || 0)}` : ''; };
   function detTradeLoad(x) {
     const k = DET_TRK[lsKindKey(x)]; const T = CLOUD.T; const lk = lotKey(x.lot);
@@ -10105,17 +10111,23 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     }).catch(() => { if (LS.tr && LS.tr.id === x.id) { LS.tr = { id: x.id, st: 'err' }; if (LS.det && LS.det.id === x.id) lsSidePaint(); } });
   }
   function detTradeHtml(x, area) {
+    /* 2026-12-18 사용자 — 관심물건 실거래와 같은 꼴: 제목 옆 N건 · 오른쪽 매매 | 전월세 → 최근 실거래 상자 → 표(계약일 · 면적 · 거래금액 · 전용단가 · 층 · 방식). 필터 설명 줄은 뺌 */
     const tr = LS.tr && LS.tr.id === x.id ? LS.tr : null; if (!tr || tr.st === 'none') return '';
-    const all = tr.rows || []; const tab = lsTrTab(); const rows = tab === 'all' ? all : all.filter((r) => r.type === tab); const fl = /(\d+)\s*층/.exec(String(x.unit || ''));
-    const cnt = (t) => (t === 'all' ? all.length : all.filter((r) => r.type === t).length);
-    const tabs = `<div class="ls-trtabs">${[['all', '전체'], ['매매', '매매'], ['전세', '전세'], ['월세', '월세']].map(([v, n]) => `<button type="button" class="l1f-opt${tab === v ? ' on' : ''}" data-act="ls-trtab" data-v="${v}" data-t="${n} ${cnt(v)}">${n}${tr.st === 'ok' ? ` <i class="num">${cnt(v).toLocaleString('ko-KR')}</i>` : ''}</button>`).join('')}</div>`;
+    const all = tr.rows || []; const tab = lsTrTab(); const rows = all.filter((r) => (tab === 'sale' ? r.type === '매매' : r.type !== '매매')); const fl = /(\d+)\s*층/.exec(String(x.unit || ''));
+    const ok = tr.st === 'ok';
+    const man = (w) => { const m = Math.round((Number(w) || 0) / 1e4); if (!m) return '-'; const e = Math.floor(m / 1e4); const r = m % 1e4; return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}만` : ''}` : `${r.toLocaleString('ko-KR')}만`; };   /* 관심물건 won() 과 같은 꼴 */
+    const perPy = (r) => (r.type !== '월세' && Number(r.areaM2) > 0 && Number(r.priceWon) > 0 ? `${Math.round(Number(r.priceWon) / (Number(r.areaM2) * 0.3025) / 1e4).toLocaleString('ko-KR')}만` : '-');
     const m2 = (a) => (Number(a) > 0 ? `${Number(a).toFixed(2)}㎡<small>${(Number(a) * 0.3025).toFixed(2)}평</small>` : '-');
-    const me = `<tr class="me"><td class="ce"><span class="ls-c sel">선정물건</span></td><td class="ce dim">-</td><td class="nr dim">-</td><td class="nr num">${area > 0 ? m2(area) : '-'}</td><td class="nr num">${fl ? fl[1] : '-'}</td></tr>`;
-    const price = (r) => (r.type === '월세' ? `${Number(r.priceWon).toLocaleString('ko-KR')}<small>월 ${Number(r.monthlyWon || 0).toLocaleString('ko-KR')}</small>` : Number(r.priceWon).toLocaleString('ko-KR'));
-    const body = tr.st === 'loading' ? '<tr><td colspan="5" class="ls-emp">불러오는 중</td></tr>' : tr.st === 'err' ? '<tr><td colspan="5" class="ls-emp">실거래를 읽지 못했습니다</td></tr>' : !rows.length ? '<tr><td colspan="5" class="ls-emp">이 건물 거래 없음(2년)</td></tr>'
-      : rows.slice(0, 10).map((r) => `<tr><td class="ce num">${esc(detDay(r.contractDate))}</td><td class="ce">${esc(r.type)}</td><td class="nr num">${price(r)}</td><td class="nr num">${m2(r.areaM2)}</td><td class="nr num">${esc(String(r.floor || '-'))}</td></tr>`).join('');
-    const n = rows.length; const nm = (all[0] && all[0].name) || x.bld || '';
-    return detCard(3, 'trade', 'won', '실거래', `<p class="ls-fl">${DET_FUN}${esc(tr.dong || lsDong(x))} ${esc(x.lot || '')}${nm ? ` ${esc(nm)}` : ''} · 이 건물 · 2년 · ${esc(tr.label || '')}</p>${tabs}<table class="it-table ls-tb fix"><colgroup><col style="width:84px"><col style="width:44px"><col><col style="width:76px"><col style="width:34px"></colgroup><thead><tr><th class="ce">계약일</th><th class="ce">구분</th><th class="nr">금액<small>보증금 · 월세</small></th><th class="nr">전용</th><th class="nr">층</th></tr></thead><tbody>${me}${body}</tbody></table>${tr.err ? `<p class="ls-note">${esc(tr.err)}</p>` : ''}${n > 10 ? `<p class="ls-more"><a href="#/market/dong" data-act="go-market" data-name="순위·통계" data-k="dong">전체 ${n.toLocaleString('ko-KR')}건 · 실거래분석 ›</a></p>` : ''}`);
+    const amt = (r) => `${man(r.priceWon)}${r.type === '월세' ? `<small class="mo">/${Math.round((Number(r.monthlyWon) || 0) / 1e4).toLocaleString('ko-KR')}</small>` : ''}`;
+    const way = (r) => (r.type !== '매매' ? '-' : r.kind === '직거래' ? '<span class="ls-dk d">직거래</span>' : '<span class="ls-dk">중개</span>');
+    const head = `${ok && rows.length ? `<b class="ls-dcnt num">${rows.length.toLocaleString('ko-KR')}<small>건</small></b>` : '<span class="ls-dcnt"></span>'}<span class="ls-dkind">${[['sale', '매매'], ['rent', '전월세']].map(([v, n]) => `<button type="button" class="${tab === v ? 'on' : ''}" data-act="ls-trtab" data-v="${v}">${n}</button>`).join('')}</span>`;
+    const last = ok ? rows[0] : null;
+    const box = last ? `<div class="ls-dlast"><i class="ico" aria-hidden="true">₩</i><span class="lt"><b>최근 실거래</b><small class="num">${esc(detDay(last.contractDate))}</small></span><span class="lv"><b class="num">${last.type === '월세' ? `${man(last.priceWon)}/${Math.round((Number(last.monthlyWon) || 0) / 1e4).toLocaleString('ko-KR')}` : man(last.priceWon)}</b><small>${esc(String(last.floor || '-'))}층 · ${esc(last.type)}</small><small>전용 ${Number(last.areaM2) > 0 ? `${Number(last.areaM2).toFixed(2)}㎡` : '-'}${perPy(last) !== '-' ? ` · 전용단가 ${perPy(last)}` : ''}</small></span></div>` : '';
+    const me = `<tr class="me"><td class="lt"><span class="ls-c sel">선정물건</span></td><td class="ce num">${area > 0 ? m2(area) : '-'}</td><td class="ce dim">-</td><td class="nr dim">-</td><td class="ce num">${fl ? `${fl[1]}층` : '-'}</td><td class="nr dim">-</td></tr>`;
+    const body = tr.st === 'loading' ? '<tr><td colspan="6" class="ls-emp">불러오는 중</td></tr>' : tr.st === 'err' ? '<tr><td colspan="6" class="ls-emp">실거래를 읽지 못했습니다</td></tr>' : !rows.length ? `<tr><td colspan="6" class="ls-emp">이 건물 ${tab === 'sale' ? '매매' : '전월세'} 거래 없음(2년)</td></tr>`
+      : rows.slice(0, 10).map((r) => `<tr><td class="lt num">${esc(detDay(r.contractDate))}</td><td class="ce num">${m2(r.areaM2)}</td><td class="ce num"${tip(r.type)}><b>${amt(r)}</b></td><td class="nr num">${perPy(r)}</td><td class="ce num">${esc(String(r.floor || '-'))}층</td><td class="nr">${way(r)}</td></tr>`).join('');
+    const n = rows.length;
+    return detCard(3, 'trade', 'won', '실거래', `${box}<table class="it-table ls-tb fix ls-dlt"><colgroup><col style="width:92px"><col style="width:70px"><col><col style="width:62px"><col style="width:40px"><col style="width:52px"></colgroup><thead><tr><th class="lt">계약일</th><th class="ce">면적</th><th class="ce">거래금액</th><th class="nr">전용단가</th><th class="ce">층</th><th class="nr">방식</th></tr></thead><tbody>${me}${body}</tbody></table>${tr.err ? `<p class="ls-note">${esc(tr.err)}</p>` : ''}${n > 10 ? `<p class="ls-more"><a href="#/market/dong" data-act="go-market" data-name="순위·통계" data-k="dong">전체 ${n.toLocaleString('ko-KR')}건 · 실거래분석 ›</a></p>` : ''}`, head);
   }
   /* 스토리지 서류 — 상세를 열면 한 번 읽어 둔다(임차인 칸 · 파일자료 칸이 같이 씀) */
   function detDocsLoad(x) {
