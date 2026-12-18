@@ -321,13 +321,13 @@ const main = async () => {
   };
   for (const id of ids) { const d = ((await (await sb(`cache_docs?select=payload&collection=eq.courtItems&id=eq.${encodeURIComponent(id)}`)).json()) || [])[0];
     for (const x of (d && d.payload && d.payload.rows) || []) { add(x, id, false); keepCases.add(`${String(x.id).slice(0, 7)}/${String(x.id).slice(7, 21)}`); } }
-  /* 최근 7일 매각 결과 물건(사용자 '매각 사례도 마찬가지로') — 진행 · 예정 때 받은 서류가 있으면 건너뛴다 */
+  /* 매각 결과 물건은 열지 않는다(2026-12-19 사용자 '매각 물건 왜 자꾸 여는 거야, 그건 딴 데서 봤잖아') — 예전엔 최근 7일 매각 물건 문건송달. keepCases(지우기 막기)만 남김 */
   const cut7 = new Date(Date.now() + 9 * 3600e3 - 7 * DAY).toISOString().slice(0, 10); const cut2y = new Date(Date.now() - 730 * DAY).toISOString().slice(0, 10);
   const rids = ((await (await sb('cache_docs?select=id&collection=eq.courtResults')).json()) || []).map((d) => d.id).filter((id) => String(id).slice(-7) >= cut2y.slice(0, 7));
   for (const id of rids) { const d = ((await (await sb(`cache_docs?select=payload&collection=eq.courtResults&id=eq.${encodeURIComponent(id)}`)).json()) || [])[0];
     for (const x of (d && d.payload && d.payload.rows) || []) { if (!/^B\d{6}\d{14}/.test(String(x.id || ''))) continue; const date = String(x.date || '');
       if (date >= cut2y) keepCases.add(`${String(x.id).slice(0, 7)}/${String(x.id).slice(7, 21)}`);
-      if (x.result === '매각' && date >= cut7 && (!COURTS.length || COURTS.includes(String(x.court || '')))) add(x, String(x.court || id.split('_')[0]), true); } }
+      if (false && x.result === '매각' && date >= cut7 && (!COURTS.length || COURTS.includes(String(x.court || '')))) add(x, String(x.court || id.split('_')[0]), true); } }
   const byCourt = new Map(); for (const [k, c] of cases) { if (!byCourt.has(c.cid)) byCourt.set(c.cid, []); byCourt.get(c.cid).push(k); }
   await memoLoad();
   /* 명세서 바로 받기(spec-ext.mjs)로 받은 물건은 법원 명세서 단계에서 뺀다 — 같은 서류를 두 곳에서 받지 않게(2026-12-18 사용자 '법원에서는 안 받아도 되잖아'). 그쪽에 없는 것만 법원에서 */
