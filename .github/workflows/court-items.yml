@@ -43,7 +43,7 @@ jobs:
             if [ "$ONCE" = "STOP" ]; then echo "멈춤 — once-courts.txt STOP"; exit 0; fi
             case "$ONCE" in DOSI:*) export DOSI_FIRST="${ONCE#DOSI:}"; ONCE="DOSI";; esac   # 'DOSI:인천지방법원' — 그 법원 먼저(2026-12-16)
             case "$ONCE" in NX:*) export NX_FIRST="${ONCE#NX:}"; ONCE="NX";; esac   # 'NX:부천지원,인천지방법원' — 그 법원 먼저(2026-12-19)
-            if [ "$ONCE" = "NX" ]; then export NX_ONLY=1 FORCE=1; echo "푸시 실행 — 다음 기일만(저장된 최근 유찰로, 법원 목록은 안 받음)"; ONCE=""; fi   # 2026-12-19
+            if [ "$ONCE" = "NX" ]; then export NX_ONLY=1 FORCE=1 NX_MAX=6000; echo "푸시 실행 — 다음 기일만(저장된 최근 유찰로, 법원 목록은 안 받음)"; ONCE=""; fi   # 2026-12-19
             if [ "$ONCE" = "DOSI" ]; then export DOSI_ONLY=1 DOSI_MAX=9000; echo "푸시 실행 — 도생만(법원 사이트 안 엶)"; ONCE=""; fi   # 2026-12-15
             if [ -n "$ONCE" ]; then export COURTS="$ONCE" FORCE=1 NX_OFF=1 DOSI_MAX=5000; echo "푸시 실행 — 이 법원만 다시(다음 기일 단계는 끔): $ONCE"; fi   # 고른 법원만, 오늘 받았어도 다시(2026-12-15)
           fi
