@@ -404,6 +404,15 @@ const main = async () => {
       return { g: (j?.data?.dlt_dspslGdsDspslObjctLst || []).map((x) => [Number(x.dspslGdsSeq) || 1, String(x.dspslDxdyYmd || ''), Number(x.fstPbancLwsDspslPrc) || 0, String(x.gdsDspslProgYn || ''), String(x.csProgStatCd || ''), String(x.ultmtDvsCd || ''), String(x.auctnDxdyGdsStatCd || '')]), hist };
     } catch (e) { return { bad: String(e && e.message || e).slice(0, 80) }; }
   }, [cd, caseNo]);
+  /* 기일내역(사건 단위) — 앞으로 잡힌 매각기일 · 그 최저가. 사건 요약(위)은 유찰 뒤에도 지난 기일 · 지난 최저가를 그대로 보여 준다(2026-12-19 확인: 2026타경30498 요약은 26.12.16 · 285,600,000, 기일내역엔 27.01.27 · 199,920,000) */
+  const askDates = (cd, caseNo) => page.evaluate(async ([cd2, cs2]) => {
+    try {
+      const r = await fetch('/pgj/pgj15A/selectCsDtlDxdyDts.on', { method: 'POST', headers: { 'Content-Type': 'application/json;charset=UTF-8', Accept: 'application/json', submissionid: 'mf_wfm_mainFrame_sbm_selectDxdyDtsLst', 'sc-userid': 'NONUSER' }, body: JSON.stringify({ dma_srchDxdyDtsLst: { cortOfcCd: cd2, csNo: cs2 } }) });
+      if (r.status !== 200) return { bad: `HTTP ${r.status}` };
+      const j = await r.json(); if (j?.data?.ipcheck === false) return { bad: 'ipcheck false' };
+      return { rows: (j?.data?.dlt_dxdyDtsLst || []).map((x) => [Number(x.dspslGdsSeq) || 1, String(x.dxdyTime || ''), String(x.auctnDxdyKndNm || ''), String(x.tsLwsDspslPrc || ''), String(x.dxdyRslt || '')]) };
+    } catch (e) { return { bad: String(e && e.message || e).slice(0, 80) }; }
+  }, [cd, caseNo]);
   if ((YU.length || GONE.size) && !process.env.NX_OFF) {
     try { await page.goto('https://www.courtauction.go.kr/pgj/index.on?w2xPath=/pgj/ui/pgj100/PGJ159M00.xml', { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.waitForTimeout(5000); } catch { /* 다음에 */ }   // 경매사건검색 화면에서 묻는다
     const byCourt = new Map(); YU.filter((x) => nxIn(x.court)).forEach((x) => { const k = `${x.case}|${x.pn || 1}`; const m = byCourt.get(x.court) || new Map(); if (!m.has(k)) m.set(k, x); byCourt.set(x.court, m); });
@@ -417,15 +426,21 @@ const main = async () => {
       (GONE.get(court) || []).forEach((x) => { const k = `${x.case}|${x.pn || 1}`; if (!m.has(k)) { m.set(k, x); GONE_K.add(`${court}|${k}`); } });
       /* 이번 결과의 유찰 + 기억에 있는데 아직 다음 기일을 못 찾은 유찰(결과 화면은 1주만 보여 주고, 다음 기일은 유찰 뒤 몇 주 지나 잡힌다) */
       Object.entries(memo).forEach(([k, v]) => { if (!m.has(k) && v && v.x && !v.d) m.set(k, v.x); });
-      const cases = new Map(); for (const [k, x] of m) { const o = memo[k]; const recheck = !o || (o.d && o.d < today0) || (!o.d && (!o.t || o.t < new Date(Date.now() + 9 * 3600e3 - 3 * 864e5).toISOString().slice(0, 10))); if (recheck) { const c = cases.get(x.case) || []; c.push([k, x]); cases.set(x.case, c); } }
+      const cases = new Map(); for (const [k, x] of m) { const o = memo[k]; const recheck = !o || (o.d && o.d < today0) || (!o.d && (process.env.NX_ONLY || !o.t || o.t < new Date(Date.now() + 9 * 3600e3 - 3 * 864e5).toISOString().slice(0, 10))); /* 다음기일만 실행은 기일 못 찾은 것 모두 다시(요약 화면만 보던 때 '없음'으로 적힌 것) */ if (recheck) { const c = cases.get(x.case) || []; c.push([k, x]); cases.set(x.case, c); } }
       for (const [caseNo, list] of cases) {
         if (nxStop || nxAsk >= NX_MAX) break;
         if (Date.now() - lastRest > 10 * 60 * 1000) { await page.waitForTimeout(90 * 1000); lastRest = Date.now(); }
         const cd = String(list[0][1].id || '').slice(0, 7);
-        nxAsk += 1; const a = await askCase(cd, caseNo); await page.waitForTimeout(2500);
-        if (process.env.NX_DEBUG) log(`  사건 ${caseNo} → ${a.bad || JSON.stringify(a.g)}`);
-        if (a.bad) { nxStop = `${court} ${caseNo} — ${a.bad}`; break; }
-        const bySeq = new Map((a.g || []).map(([sq, d, mn, yn]) => [sq, { d: ymd(d), mn, yn }]));
+        nxAsk += 1; const dd = await askDates(cd, caseNo); await page.waitForTimeout(2500);
+        if (dd.bad) { nxStop = `${court} ${caseNo} — ${dd.bad}`; break; }
+        /* 물건마다 오늘 뒤 결과 없는 매각기일 중 가장 이른 것 */
+        const bySeq = new Map(); (dd.rows || []).forEach(([sq, tm, knd, pr, rs]) => { const m = /^(\d{4})\.(\d{2})\.(\d{2})/.exec(tm); if (!m || knd !== '매각기일' || rs) return; const d = `${m[1]}-${m[2]}-${m[3]}`; if (d <= today0) return; const o = bySeq.get(sq); if (!o || d < o.d) bySeq.set(sq, { d, mn: Number(pr.replace(/[^0-9]/g, '')) || 0 }); });
+        let a = { g: [], hist: {} };
+        if (list.some(([k, x]) => !bySeq.has(Number(x.pn) || 1) && (GONE_K.has(`${court}|${k}`) || (memo[k] && memo[k].off)))) {   // 기일 없이 사라진 물건만 상태(변경 · 정지 · 취하 …)를 요약에서
+          nxAsk += 1; a = await askCase(cd, caseNo); await page.waitForTimeout(2500);
+          if (a.bad) { nxStop = `${court} ${caseNo} — ${a.bad}`; break; }
+        }
+        if (process.env.NX_DEBUG) log(`  사건 ${caseNo} → ${JSON.stringify([...bySeq])}`);
         const full = new Map((a.g || []).map((g) => [g[0], g]));
         for (const [k, x] of list) {
           const g = bySeq.get(Number(x.pn) || 1); const ok = g && g.d > today0;
