@@ -13915,7 +13915,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const PD_SCHED = [
     { grp: 'auto', k: 'court', at: [{ h: 1 }], file: 'court-items.yml', log: 'courtItems-', nm: '법원경매', time: '매일 새벽 1시', job: '법원 물건 · 매각결과', scope: '전국 60개 법원 · 진행 · 예정 · 결과(2년) · 매각 결과 물건도 좌표 · 건축물대장', use: '매물 지도 · 목록|매각사례|낙찰가예측', store: 'DB(Supabase)', storeSub: 'cache_docs › courtItems · courtResults', dk: 'src', dup: '기일 물건 — 마이는 조회수 · 응찰자 수만', keep: '법원  물건 · 금액 · 매각결과\n마이  법원에 없는 조회수 · 응찰자 수' },
     { grp: 'auto', k: 'courtThumb', at: [{ h: 7 }, { h: 19 }], file: 'court-thumbs.yml', log: 'courtThumbs-', nm: '법원사진', time: '매일 법원경매 끝나면 바로', tsub: '두 줄 · 천천히(12-18)', job: '법원 사진 · 상세', scope: '전국 진행 · 예정 · 새 물건만 · 최근 7일 매각 물건(사진 없는 것) · 2줄 · 한 건마다 4초 쉼 · 사진 없음 60번 이어지면 막힘으로 봄(12-18) · 막히면 5분 쉬고 그 자리부터 다시, 멈추지 않음(12-18)', use: '매물 카드 사진|매물 상세', store: '스토리지(Supabase)', storeSub: 'court-thumb · 받은 표시 cache_docs › courtThumbDone' },   /* 12-17 사용자 '매일 새 물건만, 목록 바로 뒤에' */
-    { grp: 'auto', k: 'courtDocs', at: [], file: 'court-docs.yml', log: 'courtDocs-', nm: '법원서류', time: '매일 법원경매 끝나면 바로', tsub: '13시 실행 뺌(12-18)', job: '법원 서류', scope: '사건내역 · 부동산표시 · 명세서 · 현황조사서 · 문건송달 · 기일내역 · 감정평가서(12-18부터 쉼) · 전국 · 기일 가까운 사건부터 · 명세서 뺀 서류 먼저, 명세서는 뒤에 따로(12-18) · 막히면 5분 쉬고 그 자리부터 다시, 멈추지 않음(12-18) · 4줄', use: '물건 상세 파일자료|서류 창', store: '스토리지(Supabase)', storeSub: 'court-thumb › doc/ · 받은 표시 cache_docs › courtDocsDone' },   /* 12-17 사용자 '현황조사서, 감정평가서도, 문건 송달 내역도' · '매각물건 명세서, 부동산 표시, 사건 내역 … 매일매일' — 처음 전부 → 매일 새것 · 바뀐 것만 */
+    { grp: 'auto', k: 'courtDocs', at: [], file: 'court-docs.yml', log: 'courtDocs-', nm: '법원서류', time: '매일 법원경매 끝나면 바로', tsub: '13시 실행 뺌(12-18)', job: '법원 서류', scope: '사건내역 · 부동산표시 · 명세서 · 현황조사서 · 문건송달 · 기일내역 · 감정평가서(12-18부터 쉼) · 전국 · 기일 가까운 사건부터 · 명세서는 바로 받기에 없는 것만(12-18) · 막히면 5분 쉬고 그 자리부터 다시, 멈추지 않음(12-18) · 4줄', use: '물건 상세 파일자료|서류 창', store: '스토리지(Supabase)', storeSub: 'court-thumb › doc/ · 받은 표시 cache_docs › courtDocsDone' },   /* 12-17 사용자 '현황조사서, 감정평가서도, 문건 송달 내역도' · '매각물건 명세서, 부동산 표시, 사건 내역 … 매일매일' — 처음 전부 → 매일 새것 · 바뀐 것만 */
+    { grp: 'auto', k: 'specExt', at: [], file: 'spec-ext.yml', log: 'specExt-', nm: '명세서', time: '매일 법원경매 끝나면 바로', tsub: '처음 전국 한 번(12-18)', job: '매각물건명세서', scope: '전국 진행 · 예정 물건 · 처음 전부 → 매일 새 물건 · 아직 없던 것 · 기일 2일 안은 정정 확인 · 시군구마다 동시에 8줄 · 법원에서 받은 명세서는 덮지 않음 · 막히면 5분 쉬고 다시', use: '물건 상세 파일자료|서류 창', store: '스토리지(Supabase)', storeSub: 'court-thumb › doc/ · 받은 표시 cache_docs › specExt' },   /* 12-18 사용자 '매각물건 명세서 전국 다 받고, 그다음 매일 전국 진행 · 예정 새 물건 · 운영에 리스팅' */
     { grp: 'auto', k: 'prekapt', at: [{ h: 4, m: 20 }], file: 'preload-kapt.yml', log: 'pre-kapt-', nm: 'K-apt', time: '매일 새벽 4시 20분', tsub: '30일 지난 곳만', job: '아파트 단지 정보', scope: '국토부 · 전국 256개 시군구 · 세대수 · 주차', use: '입지비교|손품조사', store: 'DB(Supabase)', storeSub: 'cache_docs › kaptSgg', dk: 'db', dup: '세대수 · 주차 · 승강기 — 건축물대장에도 있음', keep: '단지 정보  아파트 단지 기준\n건축물대장  빌라까지 동마다' },
     { grp: 'auto', k: 'juso', at: [{ h: 7, m: 30 }], file: 'juso-update.yml', log: 'jusoUpdate-', nm: '주소변동', time: '매일 아침 7시 30분', job: '주소 변동분', scope: '전국 도로명주소 · 출입구 일변동 · 지난번 다음 날부터 어제까지', use: '매물 지도 · 목록', store: '스토리지(Supabase)', storeSub: 'geo-road 동 묶음' },   /* 12-18 주소기반산업지원서비스 연계 승인키 JUSO_UPDATE_KEY */
     { grp: 'auto', k: 'trade', at: [{ h: 1, m: 17, md: 1 }], file: 'trade-nightly.yml', log: 'trade-', nm: '실거래', time: '매달 1일 새벽 1시 17분', job: '실거래', spec: 'tradeSpec', scope: '국토부 · 전국 256개 시군구 · 최근 3년', use: '순위·통계|매도가분석|손품조사|저가매수', store: 'DB(Supabase)', storeSub: 'cache_docs › cacheTradeMonth', dk: 'src', dup: '건축년도 — 건축물대장에도 있음', keep: '화면  건축물대장 먼저 · 없으면 실거래' },
@@ -14134,7 +14135,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     else if (j.k === 'bld' && PD.bld) { got = PD_SIDO.reduce((a, [sd]) => a + (PD.bld.got[sd] || 0), 0); all = Object.values(PD_BLD_ALL).reduce((a, b) => a + b, 0); unit = '곳'; }
     else if (j.k === 'prekapt' && PD.pre && PD.pre.kapt != null) { got = PD.pre.kapt; all = 256; unit = '시군구'; }
     else if (j.k === 'zone' && PD.pre && PD.pre.zone != null) { got = PD.pre.zone; all = 3; unit = '시도'; }
-    else if (j.k === 'courtThumb' || j.k === 'courtDocs') { const r = pdCourtProg(j); if (r) { got = r.got; all = r.all; unit = '건'; } }
+    else if (j.k === 'courtThumb' || j.k === 'courtDocs' || j.k === 'specExt') { const r = pdCourtProg(j); if (r) { got = r.got; all = r.all; unit = '건'; } }
     return dcProgHtml(got, all, unit);
   }
   /* 법원 사진 · 서류 게이지(2026-12-18 사용자 '몇 개 중 몇 개 · 몇 % · 단지 정보처럼 밑에 게이지') — 그날 실행 기록의 마지막 시작 줄 + 그 뒤 진행 줄로.
@@ -14142,11 +14143,11 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   function pdCourtProg(j) {
     const doc = (PD.log[j.k] || [])[0]; if (!doc || !doc.payload) return null;
     const L = (doc.payload.lines || []).map(String); const n = (x) => Number(String(x).replace(/,/g, ''));
-    const start = j.k === 'courtThumb' ? /받기 시작 — 이미 있음 ([\d,]+) · 받을 것 ([\d,]+)건/ : /법원 서류 시작 — 대상 사건 ([\d,]+).*?오늘 할 사건 ([\d,]+)/;
+    const start = j.k === 'courtThumb' ? /받기 시작 — 이미 있음 ([\d,]+) · 받을 것 ([\d,]+)건/ : j.k === 'specExt' ? /명세서 바로 받기 시작 — \S+ 물건 ([\d,]+)건 · 오늘 볼 것 ([\d,]+)건/ : /법원 서류 시작 — 대상 사건 ([\d,]+).*?오늘 할 사건 ([\d,]+)/;
     let s = -1; let m = null; for (let x = L.length - 1; x >= 0; x -= 1) { m = start.exec(L[x]); if (m) { s = x; break; } }
     if (!m) return null;
     const a = n(m[1]); const b = n(m[2]); let k = 0;
-    for (const l of L.slice(s + 1)) { const q = j.k === 'courtThumb' ? /새로 ([\d,]+)/.exec(l) : (/\(전체 ([\d,]+)\/[\d,]+\)/.exec(l) || /처리 ([\d,]+)\/[\d,]+/.exec(l)); if (q) k = n(q[1]); }
+    for (const l of L.slice(s + 1)) { const q = j.k === 'courtThumb' ? /새로 ([\d,]+)/.exec(l) : j.k === 'specExt' ? /처리 ([\d,]+)\/[\d,]+/.exec(l) : (/\(전체 ([\d,]+)\/[\d,]+\)/.exec(l) || /처리 ([\d,]+)\/[\d,]+/.exec(l)); if (q) k = n(q[1]); }
     return j.k === 'courtThumb' ? { got: a + k, all: a + b } : { got: Math.min(a, a - b + k), all: a };
   }
   function pdRows(tab) {

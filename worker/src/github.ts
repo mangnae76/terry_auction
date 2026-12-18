@@ -3,7 +3,7 @@
 //  · 정시 시작(scheduled) — GitHub 자체 예약은 몇 시간씩 늦어서 중계 서버가 정한 시각에 workflow_dispatch 로 시작한다
 type Env = { GITHUB_TOKEN?: string };
 const REPO = 'mangnae76/terry_auction';
-const WF = new Set(['trade-nightly.yml', 'bld-dong.yml', 'preload-kapt.yml', 'trade-clusters.yml', 'court-items.yml', 'court-thumbs.yml', 'court-docs.yml', 'juso-update.yml']);   // 주소 변동분(2026-12-18)
+const WF = new Set(['trade-nightly.yml', 'bld-dong.yml', 'preload-kapt.yml', 'trade-clusters.yml', 'court-items.yml', 'court-thumbs.yml', 'court-docs.yml', 'juso-update.yml', 'spec-ext.yml']);   // 주소 변동분 · 명세서 바로 받기(2026-12-18)
 const gh = (env: Env, path: string, init: RequestInit = {}) => fetch(`https://api.github.com/repos/${REPO}${path}`, {
   ...init, headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'myturn-worker', 'X-GitHub-Api-Version': '2022-11-28', ...(env.GITHUB_TOKEN ? { Authorization: `Bearer ${env.GITHUB_TOKEN}` } : {}), ...(init.headers || {}) },
 });

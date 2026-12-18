@@ -8,6 +8,9 @@ on:
   push:
     branches: [main]
     paths: ['jobs/court-items/once-spec.txt']
+  workflow_run:   # 매일 — 법원 진행 물건 받기가 끝나면 전국 새 물건(12-18 사용자 '매일매일 전국 진행 · 예정 새 물건')
+    workflows: ['법원 진행 물건']
+    types: [completed]
   workflow_dispatch:
     inputs:
       sido:
@@ -20,7 +23,7 @@ on:
         default: '8'
 
 concurrency:   # 시도마다 따로 돌게(12-18 사용자 '경기도 8줄 돌려' — 한 줄로 묶으면 기다리던 서울이 취소된다)
-  group: spec-ext-${{ inputs.sido || github.sha }}
+  group: spec-ext-${{ inputs.sido || (github.event_name == 'workflow_run' && 'daily') || github.sha }}
   cancel-in-progress: false
 
 permissions:
@@ -28,6 +31,7 @@ permissions:
 
 jobs:
   spec:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     defaults:
@@ -40,6 +44,7 @@ jobs:
           node-version: 22
       - run: |
           if [ "${{ github.event_name }}" = "push" ]; then export SIDO="$(head -1 once-spec.txt | tr -d '[:space:]')"; fi
+          if [ "${{ github.event_name }}" = "workflow_run" ]; then export SIDO=전국; fi
           echo "시도: ${SIDO} · 줄: ${LANES}"
           node spec-ext.mjs
         env:

@@ -2,7 +2,7 @@
 //  · 법원 화면을 열지 않는다. 명세서 PDF 를 보관한 자료 서버에서 주소를 만들어 파일만 받는다(로그인 없이 열림, 12-18 시험 4건).
 //    주소 = {SPEC_SRC}/{사건연도}/{법원코드 6자리}/{1000 + 경매계}/{사건번호 14자리}/{물건번호}/Mulgun.pdf
 //    받는 곳 주소(SPEC_SRC)는 GitHub 비밀값 — 코드 · 기록에 남기지 않는다.
-//  · 대상: 법원 진행 · 예정 물건(courtItems) 중 SIDO(예 '인천')에 있는 것. 시군구마다 한 묶음, 묶음을 LANES 줄이 나눠 동시에 받는다.
+//  · 대상: 법원 진행 · 예정 물건(courtItems) 중 SIDO(예 '인천' · '전국')에 있는 것. 매일 법원 물건 받기가 끝나면 전국으로 새 물건만(12-18 사용자). 시군구마다 한 묶음, 묶음을 LANES 줄이 나눠 동시에 받는다.
 //  · 저장: 법원 서류와 같은 자리 doc/{cd}/{cs}/{seq}/spec-{해시}-myturn.pdf + spec.json(src 'x'). 화면(courtDocs)은 spec.json 의 file 을 읽으니 따로 고칠 것 없음.
 //    법원에서 받은 명세서(spec.json 에 src 없음)가 있으면 덮지 않는다. 같은 파일이면 다시 쓰지 않는다.
 //  · 받은 표시: cache_docs 'specExt'(시도 하나 = 문서 하나) — rows['cd/cs/seq'] = [때, 바이트 | 0 없음 | -1 경매계 모름]. 없음은 하루 뒤 다시.
@@ -23,12 +23,13 @@ const sb = async (p) => { let e0; for (let i = 0; i < 4; i += 1) { try { const r
 const upsertDoc = (collection, id, payload) => fetch(`${SB}/rest/v1/cache_docs`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
   body: JSON.stringify({ collection, id, saved_at: Date.now(), updated_at: new Date().toISOString(), payload }), signal: AbortSignal.timeout(60000) }).catch(() => null);
 const kstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-const LOG_ID = `specExt-${kstDay()}-${SIDO}`;   // 시도마다 기록 따로(동시에 돌 때 덮지 않게) const LINES = [];
+const LOG_ID = `specExt-${kstDay()}-${SIDO}`; const LINES = [];   // 시도마다 기록 따로(동시에 돌 때 덮지 않게)
 const log = async (text, extra = {}) => { console.log(text); LINES.push(`${new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16)} ${text}`); await upsertDoc('jobLog', LOG_ID, { job: 'specExt', label: '명세서 바로 받기', text, lines: LINES.slice(-80), at: new Date().toISOString(), ...extra }); };
 const put = async (p, body, type, age) => { for (let i = 0; i < 3; i += 1) { const r = await fetch(`${SB}/storage/v1/object/court-thumb/${p}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': type, 'x-upsert': 'true', 'Cache-Control': `max-age=${age}` }, body, signal: AbortSignal.timeout(120000) }).catch(() => null); if (r && r.ok) return true; await sleep(1000 * (i + 1)); } return false; };
 const getJson = async (p) => { const r = await fetch(`${SB}/storage/v1/object/public/court-thumb/${p}`, { signal: AbortSignal.timeout(30000) }).catch(() => null); if (!r || !r.ok) return null; try { return await r.json(); } catch { return null; } };
 const out = (left) => { if (process.env.GITHUB_OUTPUT) import('fs').then((fs) => fs.appendFileSync(process.env.GITHUB_OUTPUT, `left=${left}\n`)); };
 
+const inArea = (sd) => (SIDO === '전국' ? true : SIDO === '지방' ? !/^(서울|경기|인천)/.test(sd) : sd.startsWith(SIDO));   // '지방' = 수도권 밖 전부
 const main = async () => {
   if (!SB || !KEY) { console.log('Supabase 설정 없음 — 끝'); return; }
   if (!SRC) { await log('명세서 바로 받기 — 받는 곳 주소(비밀값 SPEC_SRC)가 없어 시작 못 함'); return; }
@@ -40,18 +41,18 @@ const main = async () => {
   for (const id of ids) {
     const d = ((await (await sb(`cache_docs?select=payload&collection=eq.courtItems&id=eq.${encodeURIComponent(id)}`)).json()) || [])[0];
     for (const x of (d && d.payload && d.payload.rows) || []) {
-      const did = String(x.id || ''); if (!/^B\d{6}\d{14}/.test(did) || !String(x.sido || '').startsWith(SIDO)) continue;
+      const did = String(x.id || ''); if (!/^B\d{6}\d{14}/.test(did) || !inArea(String(x.sido || ''))) continue;
       const cd = did.slice(0, 7); const cs = did.slice(7, 21); const seq = Math.max(1, Number(x.pn) || 1); const k = `${cd}/${cs}/${seq}`;
-      if (!items.has(k)) items.set(k, { k, cd, cs, seq, gye: Number((/(\d+)\s*계/.exec(String(x.dept || '')) || [])[1]) || 0, sigu: String(x.sigu || '-') });
+      if (!items.has(k)) items.set(k, { k, cd, cs, seq, gye: Number((/(\d+)\s*계/.exec(String(x.dept || '')) || [])[1]) || 0, sigu: `${String(x.sido || '').slice(0, 2)} ${String(x.sigu || '-')}`, sd: String(x.sido || '').slice(0, 2) || '-', date: String(x.date || '') });
     }
   }
   /* 받은 표시 */
-  const memoDoc = ((await (await sb(`cache_docs?select=payload&collection=eq.specExt&id=eq.${encodeURIComponent(SIDO)}`)).json()) || [])[0];
-  const MEMO = new Map(Object.entries((memoDoc && memoDoc.payload && memoDoc.payload.rows) || {}));
-  const keep = new Set(items.keys());
-  const saveMemo = async () => { const rows = {}; for (const [k, v] of MEMO) if (keep.has(k)) rows[k] = v; await upsertDoc('specExt', SIDO, { sido: SIDO, at: new Date().toISOString(), n: Object.keys(rows).length, rows }); };
+  /* 받은 표시는 시도 앞 두 글자(인천 · 경기 · 경상 …)마다 문서 하나 — 전국으로 돌 때도 같은 문서를 쓴다 */
+  const MEMO = new Map(); for (const d of ((await (await sb('cache_docs?select=payload&collection=eq.specExt')).json()) || [])) for (const [k, v] of Object.entries((d.payload && d.payload.rows) || {})) MEMO.set(k, v);
+  const saveMemo = async () => { const by = new Map(); for (const it of items.values()) { const v = MEMO.get(it.k); if (!v) continue; if (!by.has(it.sd)) by.set(it.sd, {}); by.get(it.sd)[it.k] = v; } for (const [sd, rows] of by) await upsertDoc('specExt', sd, { sido: sd, at: new Date().toISOString(), n: Object.keys(rows).length, rows }); };
   const now = Date.now();
-  const todo = [...items.values()].filter((it) => { const m = MEMO.get(it.k); if (!m) return true; if (m[1] > 0) return now - m[0] > 3 * DAY; return now - m[0] > DAY; });   // 받은 것은 3일마다 바뀜 확인, 없음은 하루 뒤 다시
+  const dTo = (d) => (d ? Math.round((Date.parse(`${d}T00:00:00+09:00`) - now) / DAY) : 99);
+  const todo = [...items.values()].filter((it) => { const m = MEMO.get(it.k); if (!m) return true; if (m[1] > 0) { const dn = dTo(it.date); return dn >= 0 && dn <= 2 && now - m[0] > 20 * 3600e3; } return now - m[0] > 20 * 3600e3; });   // 새 물건 · 아직 없던 것(하루 뒤 다시) · 기일 2일 안이면 하루 한 번 정정 확인
   /* 시군구 묶음 — 묶음 하나를 한 줄이 맡는다(구마다 동시에) */
   const groups = new Map(); for (const it of (LIMIT ? todo.slice(0, LIMIT) : todo)) { if (!groups.has(it.sigu)) groups.set(it.sigu, []); groups.get(it.sigu).push(it); }
   const Q = [...groups.entries()].sort((a, b) => b[1].length - a[1].length);   // 큰 구부터
