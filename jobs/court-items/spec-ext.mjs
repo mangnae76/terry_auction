@@ -96,7 +96,7 @@ const main = async () => {
         if (Date.now() - t0 > RUN_MIN * 60e3) { stop = true; break; }
         await one(it).catch(() => { st.err += 1; });
         st.done += 1;
-        if (st.done % 100 === 0) { await saveMemo(); await log(`명세서 바로 받기 진행 중 — 처리 ${f0(st.done)}/${f0(total)} · 새로 ${f0(st.got)} · 같음 ${f0(st.same)} · 법원본 있음 ${f0(st.court)} · 없음 ${f0(st.none)} · ${Math.round((Date.now() - t0) / 60000)}분`); }
+        if (st.done % 100 === 0) { if (st.done % 2000 === 0) await saveMemo(); await log(`명세서 바로 받기 진행 중 — 처리 ${f0(st.done)}/${f0(total)} · 새로 ${f0(st.got)} · 같음 ${f0(st.same)} · 법원본 있음 ${f0(st.court)} · 없음 ${f0(st.none)} · ${Math.round((Date.now() - t0) / 60000)}분`); }
         await sleep(PACE);
       }
     }
