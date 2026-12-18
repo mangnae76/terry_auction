@@ -433,7 +433,10 @@ const main = async () => {
       return { rows: (j?.data?.dlt_dxdyDtsLst || []).map((x) => [Number(x.dspslGdsSeq) || 1, String(x.dxdyTime || ''), String(x.auctnDxdyKndNm || ''), String(x.tsLwsDspslPrc || ''), String(x.dxdyRslt || '')]) };
     } catch (e) { return { err: String(e && e.message || e).slice(0, 80) }; }
   };
-  let dErrRun = 0;   // 잇달아 실패한 수 — 한 건 실패는 넘기고, 10건 잇달아면 막힘으로 보고 멈춤
+  let dErrRun = 0;
+  /* 도는 중 기록(2026-12-19 #34 가 중간에 죽어 기록이 하나도 없었다) — 법원 하나 끝날 때마다 */
+  const nxLogId = `courtItems-nx-${new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace(/[-:T]/g, '')}`;
+  const nxLog = async (done) => { try { await sbPut([{ collection: 'jobLog', id: nxLogId, payload: { ok: true, job: 'courtItems', label: done ? '유찰→예정' : '유찰→예정(도는 중)', running: !done, endedAt: Date.now(), lines: lines.slice(-60), text: lines[lines.length - 1] || '' } }]); } catch { /* 기록 실패 */ } };   // 잇달아 실패한 수 — 한 건 실패는 넘기고, 10건 잇달아면 막힘으로 보고 멈춤
   if ((YU.length || GONE.size) && !process.env.NX_OFF) {
     try { await page.goto('https://www.courtauction.go.kr/pgj/index.on?w2xPath=/pgj/ui/pgj100/PGJ159M00.xml', { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.waitForTimeout(5000); } catch { /* 다음에 */ }   // 경매사건검색 화면에서 묻는다
     const byCourt = new Map(); YU.filter((x) => nxIn(x.court)).forEach((x) => { const k = `${x.case}|${x.pn || 1}`; const m = byCourt.get(x.court) || new Map(); if (!m.has(k)) m.set(k, x); byCourt.set(x.court, m); });
@@ -487,9 +490,10 @@ const main = async () => {
             await sbPut([{ id: court, payload: { ...d.payload, rows: rows2, n: rows2.length, nx: add.length } }]); }
         } catch (e) { log(`다음 기일 더하기 실패 ${court} ${String(e.message || e).slice(0, 80)}`); }
       } else if (process.env.DRY) log(`(시험) ${court} 다음 기일 예정 ${add.length}건`);
+      log(`  ${court} — 지금까지 사건 ${nxAsk.toLocaleString()}건 · 예정 ${nxNew.toLocaleString()}건`); await nxLog(false);
       if (nxStop || nxAsk >= NX_MAX) break;
     }
-    log(`다음 기일 · 진행 외 — 사건 ${nxAsk.toLocaleString()}건 조회 · 다음 매각기일 잡힌 물건 ${nxNew.toLocaleString()}건 · 진행 외 상태 ${nxOff.toLocaleString()}건${nxStop ? ` · 멈춤: ${nxStop}` : nxAsk >= NX_MAX ? ' · 오늘 한도까지(남은 건 다음 날)' : ''}`);
+    log(`다음 기일 · 진행 외 — 사건 ${nxAsk.toLocaleString()}건 조회 · 다음 매각기일 잡힌 물건 ${nxNew.toLocaleString()}건 · 진행 외 상태 ${nxOff.toLocaleString()}건${nxStop ? ` · 멈춤: ${nxStop}` : nxAsk >= NX_MAX ? ' · 오늘 한도까지(남은 건 다음 날)' : ''}`); await nxLog(true);
   }
   await browser.close();
   // 매각결과는 그날 기준 2년치만(2026-12-14 사용자, 마이 자료와 같은 규칙) — 넘은 달 문서는 지우고, 경계 달은 넘은 날짜 줄만 뺀다
@@ -518,4 +522,4 @@ const main = async () => {
   try { await sbPut([{ collection: 'jobLog', id: `courtItems-${stamp}`, payload }, { id: '_state', payload: { at: new Date().toISOString(), counts, total, results, stopped } }]); } catch (e) { console.log('기록 실패', e.message); }
   if (stopped) process.exitCode = 1;
 };
-main().catch((e) => { console.error(e); process.exit(1); });
+main().catch(async (e) => { console.error(e); try { await sbPut([{ collection: 'jobLog', id: `courtItems-err-${new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace(/[-:T]/g, '')}`, payload: { ok: false, job: 'courtItems', label: '법원 진행 물건 — 실패', err: String((e && e.stack) || e).slice(0, 600), lines: lines.slice(-40), text: `실패 — ${String((e && e.message) || e).slice(0, 160)}` } }]); } catch { /* 기록 실패 */ } process.exit(1); });   // 죽어도 까닭을 남긴다(2026-12-19 #34)
