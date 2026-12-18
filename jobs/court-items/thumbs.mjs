@@ -213,6 +213,21 @@ const waitCourt = async (maxMin) => { const t = Date.now(); let said = false; wh
 
 const main = async () => {
   /* 12-18 22:4x 사용자 '사진 멈춰' — 다시 하라고 할 때까지 사진 받기 끔(7시 · 19시 정기 실행도 바로 끝남). 다시 켜려면 PAUSED 를 false 로 */
+  /* 12-18 23시 진단(사용자 '안 받아진 원인 찾아') — 23:30 전 실행 한 번만: 대법원 상세 2건을 그대로 묻고 날것 응답을 기록(사진 받기는 안 함) */
+  if (Date.now() < Date.parse('2026-12-18T23:30:00+09:00')) {
+    const out = [];
+    const h = await fetch(HOME, { redirect: 'follow' }).catch((e) => ({ status: 0, err: String(e) }));
+    const ck = (h.headers?.getSetCookie?.() ?? []).map((x) => x.split(';')[0]).join('; ');
+    out.push(`첫 화면 ${h.status} · 쿠키 ${ck.split('; ').map((x) => x.split('=')[0]).join(',') || '없음'}`);
+    for (const [cd, cs] of [['B000511', '20260130000145'], ['B000214', '20260130071402']]) {
+      const r = await fetch(DETAIL, { method: 'POST', headers: { 'Content-Type': 'application/json;charset=UTF-8', Accept: 'application/json', submissionid: 'mf_wfm_mainFrame_sbm_selectGdsDtlSrchDtlInfo', 'sc-userid': 'NONUSER', Referer: `${HOME}?w2xPath=/pgj/ui/pgj100/PGJ159M00.xml`, ...(ck ? { Cookie: ck } : {}) }, body: JSON.stringify({ dma_srchGdsDtlSrch: { csNo: cs, cortOfcCd: cd, dspslGdsSeq: 1, pgmId: 'PGJ15AF01', srchInfo: { menuNm: '경매사건검색', sideDvsCd: '2' } } }) }).catch((e) => ({ status: 0, text: async () => String(e) }));
+      const t = await r.text();
+      out.push(`${cd}/${cs} → ${r.status} · 길이 ${t.length} · ${t.slice(0, 300).replace(/\s+/g, ' ')}`);
+      await new Promise((z) => setTimeout(z, 3000));
+    }
+    const ip = await fetch('https://api.ipify.org').then((x) => x.text()).catch(() => '?');
+    await log(`사진 진단 — 실행기 IP ${ip} | ${out.join(' | ')}`);
+  }
   const PAUSED = true;
   if (PAUSED) { if (!DRY) await log(`사진 미리 넣기(전국) — 멈춤(사용자 12-18 '사진 멈춰') · 대법원에 묻지 않음`); if (process.env.GITHUB_OUTPUT) { const fs = await import('fs'); fs.appendFileSync(process.env.GITHUB_OUTPUT, 'left=0\nblocked=0\n'); } return; }
   const t0 = Date.now(); const kst = new Date(Date.now() + 9 * 3600e3);
