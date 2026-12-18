@@ -10766,7 +10766,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   /* 2년치 매각사례 명세(2026-12-18 사용자 '매각사례에 데이터가 뭐가 들어가는지 적어줘') — 칸은 마이 supabase_mirror.py sale_row 그대로 */
   DOCS.saleSpec = { title: '2년치 매각사례 명세', body: () => `
     <h3>받는 곳 · 때 · 범위</h3>
-    <ul><li>마이(탱크) 인근매각사례 — 전국 256개 시군구 × 연립다세대 · 아파트 · 오피스텔 = 768곳</li>
+    <ul><li>마이(탱크) 인근매각사례 — 수도권(서울 · 인천 · 경기) 시군구 × 연립다세대 · 아파트 · 오피스텔 = 249곳</li><li>지방은 나중에(탱크 결제가 수도권만)</li>
     <li>매일 새벽 1~3시 하룻밤 40곳 · 즉시수집으로 더 받음 · 다 받으면 이 일은 끝</li>
     <li>매각일 기준 2년치 · 2년 넘은 줄은 마이가 매일 지움</li>
     <li>그 뒤 새 매각은 법원 매각결과 — 새벽 5시 마이가 이 표로 옮김</li>
@@ -13536,7 +13536,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     return `<div class="dc-prog" title="${got.toLocaleString('ko-KR')} / ${all.toLocaleString('ko-KR')}${unit}"><div class="dc-prog-bar"><i style="width:${pct}%"></i></div><small><b>${pct}%</b> · ${got.toLocaleString('ko-KR')}/${all.toLocaleString('ko-KR')}${unit}</small></div>`;
   }
   /* 마이 줄 막대 — 받는 중이면 지금 진행(N/M), 아니면 2년치는 끝낸 곳/전체(full2y · 보고의 '누적 a/b곳'), 매일은 최근 보고의 완료/(완료+실패). 기일 · 응찰 · 명세서는 전체 수를 몰라 받는 중에만 */
-  const AG_2Y_ALL = 768;   /* sched_plan.json 시군구 × 종류 */
+  const AG_2Y_ALL = 249;   /* sched_plan.json 수도권 시군구 × 종류 — 지방은 나중(2026-12-18 사용자) */
   const nOf = (t) => Number(String(t).replace(/,/g, ''));
   /* 완료 칩 글 — 2년치는 전부 받기 전엔 '40곳 완료'(그날 받은 곳 수, 누적은 아래 막대 'N/768곳'). 그냥 '완료'면 다 끝난 줄 안다(2026-12-18 사용자) */
   function agDoneTxt(j, lt) {
@@ -13567,7 +13567,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const nextRunHtml = (j) => { const t = j.ev ? j.ev : nextRunAt(j.at); return t ? `<small class="dc-next">다음 ${esc(t)}</small>` : ''; };
   /* 네 가지만(2026-12-17 사용자) — 법원 매각결과를 매각사례로 옮기기는 받기가 아니라 5시에 뒤에서(agent.py court_import). 저장은 모두 DB, 스토리지에 넣는 것은 없다 */
   const AG_SCHED = [
-    { k: '2년치', at: [{ h: 1 }], now: 'schednow', p: '2년치 채우기', spec: 'saleSpec', use: '매각사례|낙찰가예측', time: '매일 새벽 1~3시', job: '2년치 매각사례', scope: '하룻밤 40곳 · 매각사례 + 응찰자 수', store: 'DB(Supabase)', storeSub: 'auction_sales' },
+    { k: '2년치', at: [{ h: 1 }], now: 'schednow', p: '2년치 채우기', spec: 'saleSpec', use: '매각사례|낙찰가예측', time: '매일 새벽 1~3시', job: '2년치 매각사례', scope: '수도권 249곳 · 하룻밤 40곳 · 매각사례 + 응찰자 수', store: 'DB(Supabase)', storeSub: 'auction_sales' },
     { k: '기일', at: [{ h: 3 }], now: 'daynow', p: '기일목록 · 조회수', use: '낙찰가예측|저가매수 목록', time: '매일 새벽 3시', job: '다음 기일 물건', scope: '전국 60개 법원 · 조회수 · 기일 이력 · 달력 숫자 · 법원이 주택이면 탱크 분류가 달라도 받음(12-17)', store: 'DB(Supabase)', storeSub: 'mai_docs › hits · days · cal' },
     { k: '확인', at: [{ h: 5 }], p: '빠짐 확인', use: '낙찰가예측|매각사례', time: '매일 새벽 5시', job: '빠진 것 다시 받기', scope: '조회수 · 응찰자 수 · 법원 물건과 대조 · 탱크에 응찰자 수가 없는 건 다시 받지 않음(12-17)', store: 'DB(Supabase)', storeSub: 'mai_docs › hits · auction_sales' },
     { k: '결과', at: [{ h: 18, wk: 1 }], now: 'resultnow', p: '기일 결과', use: '낙찰가예측|저가매수 목록', time: '매일 저녁 6시', tsub: '(주말 제외)', job: '그날 기일 결과', scope: '전국 60개 법원 · 조회수 · 응찰자 수 · 2등가 · 낙찰자', store: 'DB(Supabase)', storeSub: 'mai_docs › hits', dk: 'db', dup: '응찰자 수 — 매각사례에도 있음', keep: '받기  탱크는 한 번만 · 값만 복사\n한 곳만 두면  화면마다 두 자료 맞춰 읽어 느려짐' },
