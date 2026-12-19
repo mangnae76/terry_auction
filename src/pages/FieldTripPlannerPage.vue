@@ -5,7 +5,7 @@ import { Clipboard } from '@capacitor/clipboard';
 import { Share } from '@capacitor/share';
 import { Capacitor } from '@capacitor/core';
 import { currentRouteJob, trackRouteJob } from '../services/routeJob';
-import { createMapView, type LatLng, type MapView, type PinOpts } from '../services/mapView';
+import { createMapView, type LatLng, type MapView, type PinHandle, type PinOpts } from '../services/mapView';
 import { computed, inject, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { saveFieldTripPlan } from '../services/auctionRepository';
@@ -1012,6 +1012,42 @@ const legSummary = (idx: number): string => {
     + `<i class="tp-sep">|</i>출발부터 <b>${km(sumKm)}</b> · 약 <b>${min(sumMin)}</b>`;
 };
 
+/* 목록 줄 ⇄ 지도 번호 잇기(2026-12-19 사용자 '2번 누르면 선택돼야, 지도랑 연결돼서').
+   줄을 누르면 그 번호로 지도를 옮기고 말풍선을 띄우며, 지도 번호를 누르면 그 줄을 칠하고 목록에서 보이게 한다.
+   주소로 기억한다 — 순서를 바꿔도 같은 곳이 선택된 채로 남는다 */
+const pickedAddr = ref('');
+let stopPins: { addr: string; pin: PinHandle }[] = [];
+const paintPickedPin = () => {
+  stopPins.forEach(({ addr, pin }) => {
+    const on = !!pickedAddr.value && addr === pickedAddr.value;
+    const b = pin.el()?.querySelector('.trip-marker-badge');
+    if (b) b.classList.toggle('picked', on);
+    pin.setZ(on ? 50 : 10);
+  });
+};
+const pickStop = (idx: number, e?: Event) => {
+  const t = e?.target as HTMLElement | null;
+  if (t?.closest('button')) return;   // 줄 안 단추(임장조사 · 네비 · 완료 · 빼기)는 제 일만
+  const p = fullPath.value[idx];
+  if (!p) return;
+  pickedAddr.value = p.address;
+  paintPickedPin();
+  const v = mv;
+  if (!v || !Number.isFinite(p.lat) || !Number.isFinite(p.lng)) return;
+  v.focus({ lat: p.lat, lng: p.lng }, 15);
+  const label = p.kind === 'start' ? 'S' : p.kind === 'end' ? 'E' : String(stopOrdinal(idx));
+  v.openPop({ lat: p.lat, lng: p.lng }, `<b class="tp-addr">${label}. ${p.address}</b><span class="tp-info">${legSummary(idx)}</span>`, 'trip-pop');
+};
+const pickFromMap = (addr: string) => {
+  pickedAddr.value = addr;
+  paintPickedPin();
+  void nextTick(() => {
+    const i = fullPath.value.findIndex((x) => x.address === addr);
+    const row = i >= 0 ? document.querySelector(`.ftp-stop[data-idx="${i}"]`) : null;
+    row?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+};
+
 const drawRouteMap = async () => {
   await ensureMap();
   const v = mv;
@@ -1019,6 +1055,7 @@ const drawRouteMap = async () => {
     return;
   }
   v.clear();
+  stopPins = [];
   if (fullPath.value.length === 0) {
     return;
   }
@@ -1064,13 +1101,17 @@ const drawRouteMap = async () => {
       label = String(stopOrdinal(idx));
       kind = 'stop';
     }
-    v.pin({ lat: point.lat, lng: point.lng }, {
+    const pin = v.pin({ lat: point.lat, lng: point.lng }, {
       ...badgePin(label, kind, kind === 'stop' && isVisited(point.address)),
       z: 10,
+      onClick: () => pickFromMap(point.address),
       /* 주소가 길어도 잘리지 않게 — 글에 맞춰 좌우로 눕힌다 (줄바꿈은 CSS 에서 막는다) */
       popup: { html: `<b class="tp-addr">${label}. ${point.address}</b><span class="tp-info">${legSummary(idx)}</span>`, className: 'trip-pop' },
     });
+    stopPins.push({ addr: point.address, pin });
   });
+  if (pickedAddr.value && !fullPath.value.some((x) => x.address === pickedAddr.value)) pickedAddr.value = '';   // 뺀 곳이면 선택도 걷는다
+  paintPickedPin();
 
   // 끌고 있는 동안 화면이 튀지 않게 확대/이동은 놓은 뒤에만 맞춘다
   if (dragFromIdx.value === null) v.fitPoints(line, 40);
@@ -2124,7 +2165,9 @@ watch(() => authStore.uid, (newUid) => {
               visited: stop.kind === 'stop' && isVisited(stop.address),
               dragging: dragFromIdx === idx,
               grab: stop.kind === 'stop',
+              picked: !!pickedAddr && pickedAddr === stop.address,
             }]"
+            @click="pickStop(idx, $event)"
             @pointerdown="onRowPointerDown(idx, $event)"
             @pointermove="onRowPointerMove"
             @pointerup="onRowPointerUp"
@@ -3156,6 +3199,9 @@ watch(() => authStore.uid, (newUid) => {
 .ftp-stop.grab.dragging { cursor: grabbing; }
 .ftp-stop-badge.drag:active { cursor: grabbing; }
 .ftp-stop.dragging { border-color: #2b6df3; background: #e8f0ff; }
+/* 고른 줄 — 지도 번호와 같이 칠한다(2026-12-19) */
+.ftp-stop { cursor: pointer; }
+.ftp-stop.picked { border-color: #2b6df3; background: #e8f0ff; }
 /* 끌고 있는 동안에는 번호를 빨갛게 — 어느 줄을 옮기는 중인지 바로 구분된다 */
 .ftp-stop.dragging .ftp-stop-badge { background: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18); }
 .ftp-stop-badge.tone-start { background: #16a085; }
