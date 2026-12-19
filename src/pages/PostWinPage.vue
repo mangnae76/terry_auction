@@ -883,7 +883,7 @@ const toggleSection = (key: string) => {
         </div>
         <!-- 체크는 '그 물건의 기록'이라 물건을 골라야 눌린다 — 까닭을 적어 둔다 -->
         <p v-if="!webEmbed && checkable && !picked" class="pw-nopick">
-          낙찰 물건이 없으면 체크할 수 없습니다 — 선정물건에서 단계를 <b>낙찰</b>로 바꿔 주세요.
+          낙찰 물건이 없으면 체크할 수 없습니다 — 물건 단계를 <b>낙찰</b>로 바꿔 주세요.
         </p>
         <!-- 앱 — 탭 줄은 진행절차의 하위 탭 여섯 -->
         <nav v-if="appFlow" class="pw-tabs pw-flow-tabs" role="tablist">
@@ -1057,7 +1057,7 @@ const toggleSection = (key: string) => {
       </nav>
       <!-- 웹 — 물건이 없을 때 알림은 탭 줄 아래(탭은 사건 카드 바로 밑, 손품조사와 같은 자리) -->
       <p v-if="webEmbed && checkable && !picked && activeTab !== 'flow'" class="pw-nopick">
-        낙찰 물건이 없으면 체크할 수 없습니다 — 선정물건에서 단계를 <b>낙찰</b>로 바꿔 주세요.
+        낙찰 물건이 없으면 체크할 수 없습니다 — 물건 단계를 <b>낙찰</b>로 바꿔 주세요.
       </p>
       <!-- 웹 진행절차 — 박스 탭 셋: 진행절차(일정 · 해야 할 일) · 명도분석(비용 · 리스크) · 세금분석 -->
       <nav v-if="activeTab === 'flow' && webEmbed" class="pw-chaptabs" role="tablist">
@@ -1065,7 +1065,7 @@ const toggleSection = (key: string) => {
       </nav>
       <!-- 웹 — 물건이 없을 때 알림은 탭 줄 아래(탭은 사건 카드 바로 밑, 손품조사와 같은 자리) -->
       <p v-if="webEmbed && checkable && !picked && activeTab === 'flow'" class="pw-nopick">
-        낙찰 물건이 없으면 체크할 수 없습니다 — 선정물건에서 단계를 <b>낙찰</b>로 바꿔 주세요.
+        낙찰 물건이 없으면 체크할 수 없습니다 — 물건 단계를 <b>낙찰</b>로 바꿔 주세요.
       </p>
       <section v-if="activeTab === 'flow' && (flowSub === 'need' || flowSub === 'biz')" class="pw-card pw-ledger">
         <header class="pw-card-head"><h2>{{ flowSub === 'need' ? '필요경비' : '사업경비' }}<span class="pw-ledger-cap">{{ BOOK_HINT[flowSub] }}</span></h2></header>

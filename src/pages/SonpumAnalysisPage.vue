@@ -112,7 +112,7 @@ const isOps = computed(() => isAdminEmail(authS.email));
 
 <template>
   <section :class="['son', { 'son-app': sonApp }]">
-    <p v-if="!list.length" class="son-empty">선정물건이 없습니다. 물건을 등록하면 여기서 손품조사를 할 수 있습니다.</p>
+    <p v-if="!list.length" class="son-empty">관심물건이 없습니다. 물건을 등록하면 여기서 손품조사를 할 수 있습니다.</p>
     <!-- 물건은 선정물건에서 마지막으로 연 물건(웹이 'son.pick' 에 적는다) — 위 머리 카드가 그 물건이라 따로 고르는 칸은 없다 -->
     <template v-else-if="auction">
 

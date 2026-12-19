@@ -893,7 +893,7 @@ const auctionIdByAddress = (address: string) => auctionByAddress(address)?.id ??
 const goDetailByAddress = (address: string) => {
   const id = auctionIdByAddress(address);
   if (!id) {
-    showToast('선정물건에 없는 주소라 상세가 없습니다', 'info');
+    showToast('관심물건에 없는 주소라 상세가 없습니다', 'info');
     return;
   }
   router.push({ path: `/auctions/${id}`, query: { tab: 'field' } });   // 임장조사 열기 — 앱 · 웹 모두 임장조사(앱은 다섯째 탭, 2026-11-09)
@@ -1221,7 +1221,7 @@ const runOptimizeInner = async () => {
     // 방문완료한 곳도 경로에서 빼지 않는다 — 번호를 유지한 채 주소에만 줄을 긋는다.
     // (예전처럼 몰래 빼면 주소칸에서도 지워져 목록 수가 어긋났다)
     if (parsedAddresses.length === 0) {
-      message.value = '경로에 올린 물건이 없습니다. 선정물건에서 임장예정으로 옮겨 주세요.';
+      message.value = '경로에 올린 물건이 없습니다. 물건 단계를 임장예정으로 바꿔 주세요.';
       orderedStops.value = [];
       fullPath.value = [];
       // 계산할 게 없으면 '다시 계산해야 한다'는 표시도 내려야 한다 (안 그러면 영원히 쿵쿵거린다)
@@ -2289,7 +2289,7 @@ watch(() => authStore.uid, (newUid) => {
               ><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ftp-stop-glyph-svg"><rect x="2.3" y="2.3" width="19.4" height="19.4" rx="2.6" /><path d="M8 12h8" /></svg></button>
             </article>
         </template>
-        <p v-if="fullPath.length === 0 && queuedRows.length === 0 && missingRows.length === 0" class="ftp-empty guide">선정물건에서 임장예정으로 옮기면 여기에 담깁니다.</p>
+        <p v-if="fullPath.length === 0 && queuedRows.length === 0 && missingRows.length === 0" class="ftp-empty guide">물건 단계를 임장예정으로 바꾸면 여기에 담깁니다.</p>
 
         <!-- 경로제외물건 — 선정물건의 모든 단계가 여기로 내려온다.
              번호 줄 + 이 줄 = 선정물건 전체 건수(1:1). 한 물건이 두 군데 나오지 않는다. -->

@@ -117,7 +117,7 @@ const stName = (c: CompareItem) => (c.check?.vs ? `✓ ${c.check.vs}` : c.check?
         <header class="fcs-h">
           <span class="fcs-grip" aria-hidden="true" />
           <div class="fcs-t">
-            <b>{{ auction?.address?.split(' ').slice(-3).join(' ') || '선정물건' }}와 비교</b>
+            <b>{{ auction?.address?.split(' ').slice(-3).join(' ') || '관심물건' }}와 비교</b>
             <small>현장에서 가까운 순(시세분석 지도 번호) · {{ doneCount }} / {{ items.length }} 봄</small>
           </div>
           <button type="button" class="fcs-x" aria-label="닫기" @click="emit('close')">✕</button>

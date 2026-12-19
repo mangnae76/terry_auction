@@ -165,7 +165,7 @@ const stageTone = (item: AuctionDetail) => (stageToneOf(item) === 'bidding' ? 'b
 
     <p v-if="items.length === 0" class="trs-empty">
       {{ shelfName }}이 비어 있습니다.<br />
-      <small>선정물건에서 {{ isArchive ? '보관함에 넣은' : '치운' }} 물건이 여기에 모입니다.</small>
+      <small>예전에 {{ isArchive ? '보관함에 넣은' : '치운' }} 물건이 여기에 있습니다.</small>
     </p>
 
     <div class="trs-list">

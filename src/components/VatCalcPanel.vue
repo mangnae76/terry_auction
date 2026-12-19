@@ -132,7 +132,7 @@ const copy = async () => { try { await navigator.clipboard.writeText(contract.va
       <!-- 1 · 물건 (왼쪽) · 2 · 공식 자료 (오른쪽) — 두 카드 아래 끝 맞춤(규칙) -->
       <div class="lc-card">
         <h3 class="lc-ttl"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18" /><path d="M5 21V8l7-4 7 4v13" /><path d="M10 21v-5h4v5" /></svg>물건<em class="tg in">적는 칸</em></h3>
-        <div class="lc-row"><span class="lc-k">선정물건</span><select v-model="pickId" class="lc-in wide l"><option value="">선정물건 선택</option><option v-for="a in items" :key="a.id" :value="a.id">{{ a.caseNumber }} · {{ letterDongText(a.address) }}</option></select></div>
+        <div class="lc-row"><span class="lc-k">관심물건</span><select v-model="pickId" class="lc-in wide l"><option value="">선정물건 선택</option><option v-for="a in items" :key="a.id" :value="a.id">{{ a.caseNumber }} · {{ letterDongText(a.address) }}</option></select></div>
         <p class="lc-sub">고르면 물건정보의 주소 · 동호 · 전용 · 공급면적 · 대지권 면적이 채워집니다.</p>
         <p v-if="landMissing" class="lc-sub warn">{{ landMissing }}</p>
         <hr class="vt-div" />

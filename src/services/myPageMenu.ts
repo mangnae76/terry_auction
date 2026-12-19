@@ -10,6 +10,6 @@ export interface MyPageItem {
 }
 
 export const MY_PAGE_ITEMS: MyPageItem[] = [
-  { name: '마이페이지', desc: '선정물건·계정 자리 모음', path: '/more', query: { tab: 'mypage' } },
+  { name: '마이페이지', desc: '관심물건·계정 자리 모음', path: '/more', query: { tab: 'mypage' } },
   { name: '결제하기', desc: '이용 기간 고르고 결제 진행', path: '/billing' },
 ];

@@ -15,7 +15,7 @@ const router = useRouter();
   <nav class="amb">
     <button type="button" :class="['amb-item', { active: active === 'watchlist' }]" @click="router.push('/auctions/watchlist')">
       <span class="amb-icon amb-mask" :style="{ '--i': `url(${starIcon})` }" />
-      <span>선정물건</span>
+      <span>관심물건</span>
     </button>
     <button type="button" :class="['amb-item', { active: active === 'field-trip' }]" @click="router.push('/field-trip')">
       <span class="amb-icon amb-mask" :style="{ '--i': `url(${pinIcon})` }" />

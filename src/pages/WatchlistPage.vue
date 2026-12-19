@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { courtPillName } from '../utils/auctionSummary';
 import { bidUnsetOf } from '../services/confirmedPlan';
-import { caseLabelOf } from '../utils/caseLabel';
 import { weekdayLabel } from '../stores/scheduleStore';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -14,10 +13,13 @@ import AppMobileHeader from '../components/AppMobileHeader.vue';
 import AppMobileBottomNav from '../components/AppMobileBottomNav.vue';
 import AppToast from '../components/AppToast.vue';
 import AppConfirm from '../components/AppConfirm.vue';
-import { ddayText, stageBeforeSaleError } from '../utils/auctionDates';
+import { ddayText } from '../utils/auctionDates';
 import { skipsToday, type ConfirmBox } from '../services/confirmBox';
+import { COURT_ST, courtNowOf, type CourtSt } from '../services/courtNext';
+import { courtThumbUrl } from '../services/courtDetail';
+import { FAV_REMOVE_ASK, favHasWork } from '../services/favRemove';
 import { addressParts } from '../utils/addressName';
-import { bidStageOf as bidStageShared, hasBidResult as hasBidResultShared, stageDates, stageLabelOf, stageToneOf, BID_STAGE_LABELS } from '../utils/stageLabel';
+import { bidStageOf, hasBidResult as hasBidResultShared } from '../utils/stageLabel';
 import searchIcon from '../assets/icones/searchs (1).png';
 import chevronDownIcon from '../assets/icones/chevron-down (1).png';
 import filesIcon from '../assets/icones/files (1).png';
@@ -104,25 +106,18 @@ const toggleSortMode = async () => {
 onMounted(() => { void loadRouteOrder(); });
 watch(() => authStore.uid, () => { void loadRouteOrder(); });
 
-/** 입찰진행은 단계(status)가 아니라 입찰상태라서, 스토어 필터 위에 한 겹 더 건다 */
-const bidRunningOnly = ref(false);
-/** 결과가 난 물건(낙찰·유찰·경매취소·매도)만 보기 — 띠의 '그외' */
-const bidResultOnly = ref(false);
-const displayedAuctions = computed<AuctionDetail[]>(() => {
+/** 위 탭(진행 · 예정 · 매각 · 종국 · 진행외)만 뺀 나머지 거르기를 다 지난 물건 — 탭 숫자와 목록이 늘 맞는다 */
+const tabPool = computed<AuctionDetail[]>(() => {
   const base = store.filteredAuctions
-    .filter((item) => !item.id.startsWith('onbid-'))
-    .filter((item) => !bidRunningOnly.value || isBidRunning(item))
-    // '입찰산정'으로 걸러 볼 때는 그 자리에 선 물건만 남긴다 — 띠의 숫자와 목록이 같아야 한다.
-    // (입찰진행과 결과가 난 물건은 제 칸에서 본다)
-    .filter((item) => !bidResultOnly.value || hasBidResult(item))
+    .filter((item) => !item.id.startsWith('onbid-') && !gone.value.has(item.id))
     .filter((item) => inStgFilter(item, stgFilter.value))
     .filter((item) => !bday.value || String(item.eventDate ?? '').slice(0, 10) === bday.value)
     .filter((item) => {
-      if (store.activeStatus !== '입찰' || bidRunningOnly.value || bidResultOnly.value) return true;
+      if (store.activeStatus !== '입찰') return true;
       return !isBidRunning(item) && !hasBidResult(item);
     });
   const q = searchQuery.value.replace(/\s+/g, '').toLowerCase();
-  const found = !q
+  return !q
     ? base
     : base.filter((item) => {
       const haystack = `${item.caseNumber ?? ''}${item.address ?? ''}${item.courtName ?? ''}`
@@ -130,6 +125,9 @@ const displayedAuctions = computed<AuctionDetail[]>(() => {
         .toLowerCase();
       return haystack.includes(q);
     });
+});
+const displayedAuctions = computed<AuctionDetail[]>(() => {
+  const found = tabPool.value.filter((item) => !saleTab.value || saleStOf(item) === saleTab.value);
   // 입찰일이 지난 물건은 어떤 정렬이든 목록 맨 아래로 내린다 — 오늘 볼 것이 위에 있어야 한다
   const dateKey = (raw: string | undefined) => {
     const digits = (raw ?? '').replace(/\D/g, '');
@@ -153,7 +151,6 @@ const displayedAuctions = computed<AuctionDetail[]>(() => {
   });
 });
 
-// 별표 중요도 — 누를 때마다 1 → 2 → 3 → 빈 별 로 돌아간다
 // 입찰일이 지난 물건은 목록에 날짜를 띄우지 않는다
 const todayKey = (() => {
   const d = new Date();
@@ -165,17 +162,39 @@ const bidPassed = (item: AuctionDetail) => {
   return digits.length >= 8 && digits.slice(0, 8) < todayKey;
 };
 
-/** '176,250,000원 (75%)' — 매각가가 없으면 빈 글 */
-const soldText = (item: AuctionDetail) => {
-  const v = store.courtEnd[item.id]?.sold ?? 0; const base = item.metrics.appraisalValue;
-  return v > 0 ? `${formatWon(v)}원${base > 0 ? ` (${Math.round((v / base) * 100)}%)` : ''}` : '';
-};
+/** 매각된 물건의 매각가(법원 매각결과) — 아직이거나 모르면 0 */
+const soldOf = (item: AuctionDetail) => (store.courtEnd[item.id]?.label === '매각' ? store.courtEnd[item.id].sold : 0);
+/** 감정가 대비 — '(75%)' */
+const ofAppr = (item: AuctionDetail, v: number) => (v > 0 && item.metrics.appraisalValue > 0 ? `(${Math.round((v / item.metrics.appraisalValue) * 100)}%)` : '');
 
-const cyclePriority = async (item: AuctionDetail, evt: MouseEvent) => {
-  evt.stopPropagation();
-  const next = ((item.priority ?? 0) + 1) % 4;
-  await store.saveAuction({ ...item, priority: next });
+/* ===== 위 탭 — 전체 · 진행 · 예정 · 매각 · 종국 · 진행외(2026-12-20 사용자). 나누는 규칙은 services/courtNext 한곳 ===== */
+const saleStOf = (item: AuctionDetail): CourtSt => (store.courtNow[item.id] ?? courtNowOf(item, [], [], todayIso())).st;
+const SALE_TAB_KEY = 'wlp.saleTab';
+const readSaleTab = (): CourtSt | '' => {
+  try { const v = localStorage.getItem(SALE_TAB_KEY) as CourtSt; return COURT_ST.includes(v) ? v : ''; } catch { return ''; }
 };
+const saleTab = ref<CourtSt | ''>(readSaleTab());
+const pickSaleTab = (v: CourtSt | '') => {
+  saleTab.value = v;
+  try { localStorage.setItem(SALE_TAB_KEY, v); } catch { /* 저장 못 해도 화면은 그대로 동작한다 */ }
+};
+const saleTabs = computed<Array<{ key: CourtSt | ''; label: string; n: number }>>(() => {
+  const n: Record<string, number> = {};
+  tabPool.value.forEach((item) => { const k = saleStOf(item); n[k] = (n[k] ?? 0) + 1; });
+  return [{ key: '', label: '전체', n: tabPool.value.length }, ...COURT_ST.map((k) => ({ key: k, label: k, n: n[k] ?? 0 }))];
+});
+
+/** 카드 사진 — 법원 사진 하나(웹 카드와 같은 주소). 실패하면 8초 · 1분 뒤 두 번 더 묻고, 그래도 없으면 '사진 없음' */
+const photoOf = (item: AuctionDetail) => { const c = store.courtNow[item.id]; return c?.doc ? courtThumbUrl(c.doc, c.pn, c.shop) : ''; };
+const onPhotoError = (evt: Event) => {
+  const im = evt.target as HTMLImageElement; const n = Number(im.dataset.r || 0);
+  im.style.visibility = 'hidden';
+  if (n >= 2) return;
+  im.dataset.r = String(n + 1);
+  const src = im.src.replace(/&r=\d$/, '');
+  window.setTimeout(() => { if (im.isConnected) im.src = `${src}&r=${n + 1}`; }, n ? 60000 : 8000);
+};
+const onPhotoLoad = (evt: Event) => { (evt.target as HTMLImageElement).style.visibility = ''; };
 
 const goDetail = (id: string) => {
   router.push(`/auctions/${id}`);
@@ -189,169 +208,24 @@ const askConfirm = (box: ConfirmBox) => {
   confirmBox.value = box;
 };
 
-const removeItem = (id: string, evt: MouseEvent) => {
+// 관심물건에서 빼기 — 빨간 하트 하나(2026-12-20 사용자 '하트 누르면 되니까 쓰레기통도 필요 없겠지'). 보관 · 휴지통 · 별 · 골라서 지우기는 뺐다.
+// 화면에서 먼저 빼고 저장은 뒤에서 — 저장이 실패하면 되살리고 알린다(웹 unfavItem 과 같다)
+const gone = ref<Set<string>>(new Set());
+const unfav = (item: AuctionDetail, evt: MouseEvent) => {
   evt.stopPropagation();
-  askConfirm({
-    title: '목록에서 지우겠습니까?',
-    desc: '휴지통에서 되살릴 수 있습니다. 단계와 적어 둔 내용은 그대로 돌아옵니다.',
-    okLabel: '삭제',
-    skipKey: 'wlp.skip.removeOne',
-    run: () => store.deleteAuction(id),
-  });
-};
-
-// 여러 건을 골라 한 번에 치운다 — 하나씩 ✕ 를 누르지 않아도 되게
-const pickMode = ref(false);
-const listPicked = ref<Record<string, boolean>>({});
-const pickedListIds = computed(() => displayedAuctions.value
-  .filter((item) => listPicked.value[item.id] === true)
-  .map((item) => item.id));
-const allListPicked = computed(() => displayedAuctions.value.length > 0
-  && displayedAuctions.value.every((item) => listPicked.value[item.id] === true));
-const togglePickMode = () => {
-  pickMode.value = !pickMode.value;
-  listPicked.value = {};
-};
-const toggleListPick = (id: string) => {
-  listPicked.value = { ...listPicked.value, [id]: !listPicked.value[id] };
-};
-const toggleAllListPicked = () => {
-  if (allListPicked.value) { listPicked.value = {}; return; }
-  const next: Record<string, boolean> = {};
-  displayedAuctions.value.forEach((item) => { next[item.id] = true; });
-  listPicked.value = next;
-};
-/** 고른 물건을 휴지통으로 — 전체삭제와 같은 자리로 간다 */
-const removePicked = () => {
-  const ids = pickedListIds.value;
-  if (ids.length === 0) return;
-  askConfirm({
-    title: `고른 ${ids.length}건을 지우겠습니까?`,
-    desc: '휴지통에서 되살릴 수 있습니다. 단계와 적어 둔 내용은 그대로 돌아옵니다.',
-    okLabel: '삭제',
-    skipKey: 'wlp.skip.removePicked',
-    run: async () => {
-      await store.hideAuctions(ids);
-      listPicked.value = {};
-      pickMode.value = false;
-    },
-  });
-};
-/** 고른 물건을 보관함으로 — 버리는 것이 아니라 잠시 내려놓는다 */
-const archivePicked = async () => {
-  const ids = pickedListIds.value;
-  if (ids.length === 0) return;
-  await store.archiveAuctions(ids, true);
-  listPicked.value = {};
-  pickMode.value = false;
-};
-
-// 숨긴 물건 — 목록을 펼쳐 고른 것만 되살린다
-const hiddenOpen = ref(false);
-// 보관함 — 휴지통과 따로 둔다. 버린 것이 아니라 잠시 내려놓은 물건이다
-const archiveOpen = ref(false);
-const archivedPicked = ref<Record<string, boolean>>({});
-const toggleArchiveMenu = () => {
-  archiveOpen.value = !archiveOpen.value;
-  if (archiveOpen.value) archivedPicked.value = {};
-};
-const toggleArchivedPick = (id: string) => {
-  archivedPicked.value = { ...archivedPicked.value, [id]: !archivedPicked.value[id] };
-};
-const pickedArchivedIds = computed(() =>
-  store.archivedAuctions.filter((item) => archivedPicked.value[item.id]).map((item) => item.id));
-const allArchivedPicked = computed(() =>
-  store.archivedAuctions.length > 0 && pickedArchivedIds.value.length === store.archivedAuctions.length);
-const toggleAllArchived = () => {
-  if (allArchivedPicked.value) { archivedPicked.value = {}; return; }
-  const next: Record<string, boolean> = {};
-  store.archivedAuctions.forEach((item) => { next[item.id] = true; });
-  archivedPicked.value = next;
-};
-const unarchivePicked = async () => {
-  const ids = pickedArchivedIds.value;
-  if (ids.length === 0) return;
-  await store.archiveAuctions(ids, false);
-  archivedPicked.value = {};
-  if (store.archivedAuctions.length === 0) archiveOpen.value = false;
-};
-const archiveItem = (id: string, evt: MouseEvent) => {
-  evt.stopPropagation();
-  // 휴지통과 같이 한 번 묻는다 — 누르자마자 카드가 사라지면 당황스럽다
-  askConfirm({
-    title: '보관함에 넣겠습니까?',
-    desc: '',
-    okLabel: '보관',
-    skipKey: 'wlp.skip.archiveOne',
-    tone: 'calm',
-    run: async () => {
-      await store.archiveAuctions([id], true);
-      flashToast('보관함에 넣었습니다.', 'success');
-    },
-  });
-};
-const hiddenPicked = ref<Record<string, boolean>>({});
-const toggleHiddenMenu = () => {
-  hiddenOpen.value = !hiddenOpen.value;
-  if (hiddenOpen.value) hiddenPicked.value = {};
-};
-const toggleHiddenPick = (id: string) => {
-  hiddenPicked.value = { ...hiddenPicked.value, [id]: !hiddenPicked.value[id] };
-};
-const pickedHiddenIds = computed(() => Object.keys(hiddenPicked.value).filter((id) => hiddenPicked.value[id]));
-const allHiddenPicked = computed(
-  () => store.hiddenAuctions.length > 0 && pickedHiddenIds.value.length === store.hiddenAuctions.length,
-);
-const toggleAllHidden = () => {
-  if (allHiddenPicked.value) {
-    hiddenPicked.value = {};
-    return;
-  }
-  const map: Record<string, boolean> = {};
-  store.hiddenAuctions.forEach((item) => { map[item.id] = true; });
-  hiddenPicked.value = map;
-};
-// 고른 숨긴 물건을 완전히 지운다 (되살릴 수 없음)
-const purgePicked = async () => {
-  const ids = pickedHiddenIds.value;
-  if (ids.length === 0) return;
-  askConfirm({
-    title: `${ids.length}건을 완전히 삭제할까요?`,
-    desc: '삭제하면 되살릴 수 없습니다. 이 확인은 건너뛸 수 없습니다.',
-    okLabel: '완전삭제',
-    skipKey: '',
-    run: async () => {
-      const { removed, failed } = await store.purgeAuctions(ids);
-      hiddenPicked.value = {};
-      if (store.hiddenAuctions.length === 0) hiddenOpen.value = false;
-      // 못 지운 것은 목록에 그대로 남는다 — 조용히 넘어가지 않는다
-      if (failed.length > 0) {
-        const why = failed[0].reason.includes('permission')
-          ? '권한이 없습니다 (다른 계정으로 만든 물건일 수 있습니다)'
-          : failed[0].reason;
-        flashToast(
-          `${failed.length}건을 지우지 못했습니다 — ${why}`
-          + (removed.length > 0 ? ` · ${removed.length}건은 삭제됨` : ''),
-          'error',
-        );
-      }
-    },
-  });
-};
-
-const restorePicked = async () => {
-  const ids = pickedHiddenIds.value;
-  if (ids.length === 0) return;
-  await store.restoreHiddenAuctions(ids);
-  hiddenPicked.value = {};
-  hiddenOpen.value = false;
+  const out = async () => {
+    gone.value = new Set([...gone.value, item.id]);
+    flashToast('관심물건에서 뺐습니다.', 'success');
+    const ok = await store.purgeAuctions([item.id]).then((r) => r.failed.length === 0, () => false);
+    if (ok) return;
+    gone.value = new Set([...gone.value].filter((id) => id !== item.id));
+    flashToast('빼지 못했습니다. 잠시 뒤 다시 해 주세요.', 'error');
+  };
+  if (favHasWork(item)) askConfirm({ ...FAV_REMOVE_ASK, run: out });
+  else void out();
 };
 
 // 복사 알림 — 앱 공통 토스트(AppToast)로 띄운다
-// 쓰레기통 아이콘 — 번들 PNG가 흰색 단색이라 보이지 않아 데이터 URI SVG를 직접 쓴다
-// 숨긴 물건 보관함 — 담긴 '곳'이라 상자, 버리는 '동작'인 휴지통과 구분한다
-const BOX_ICON = 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%236b7280%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%272.5%27%20y%3D%274%27%20width%3D%2719%27%20height%3D%275%27%20rx%3D%271%27%2F%3E%3Cpath%20d%3D%27M4.5%209v9.5a1.5%201.5%200%200%200%201.5%201.5h12a1.5%201.5%200%200%200%201.5-1.5V9%27%2F%3E%3Cpath%20d%3D%27M10%2013h4%27%2F%3E%3C%2Fsvg%3E';
-const TRASH_ICON = 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%236b7280%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%206h18%27%2F%3E%3Cpath%20d%3D%27M8%206V4a1%201%200%200%201%201-1h6a1%201%200%200%201%201%201v2%27%2F%3E%3Cpath%20d%3D%27M19%206v14a2%202%200%200%201-2%202H7a2%202%200%200%201-2-2V6%27%2F%3E%3Cpath%20d%3D%27M10%2011v6%27%2F%3E%3Cpath%20d%3D%27M14%2011v6%27%2F%3E%3C%2Fsvg%3E';
 const toastText = ref('');
 const toastTone = ref<'info' | 'success' | 'error'>('success');
 const flashToast = (text: string, tone: 'info' | 'success' | 'error' = 'success') => {
@@ -369,43 +243,8 @@ const copyItem = async (item: AuctionDetail, evt: MouseEvent) => {
   }
 };
 
-type PhaseKey = 'desk' | 'plan' | 'visited' | 'bid';
-
-/** 휴지통·보관함 목록의 단계 태그 — 규칙은 utils/stageLabel 한곳에 있다 */
-const stageLabel = stageLabelOf;
-const stageTone = (item: AuctionDetail) => {
-  const tone = stageToneOf(item);
-  // 이 화면의 태그 색은 '진행(빨강) / 그 밖(기본)' 둘뿐이다
-  return tone === 'bidding' ? 'bidding' : 'normal';
-};
-
-const PHASE_TO_STATUS: Record<PhaseKey, AuctionStatus> = {
-  desk: '손품',
-  plan: '임장예정',
-  visited: '임장완료',
-  bid: '입찰',
-};
-
-// 상태 칸 — 이름과 어울리는 아이콘(선 그림)을 같이 둔다
-/** 상단 상태 카드 — 누르면 그 상태만 걸러 보여 준다 (한 번 더 누르면 전체) */
-const filterByPhase = (key: PhaseKey) => {
-  const status = PHASE_TO_STATUS[key];
-  const was = store.activeStatus === status && !bidRunningOnly.value && !bidResultOnly.value;
-  bidRunningOnly.value = false;
-  bidResultOnly.value = false;
-  store.setFilter(was ? '전체' : status);
-};
-const isPhaseFiltered = (key: PhaseKey) =>
-  store.activeStatus === PHASE_TO_STATUS[key] && !bidRunningOnly.value && !bidResultOnly.value;
-/** 전체 — 필터를 풀고 모두 보여 준다 */
-const showAllPhases = () => {
-  bidRunningOnly.value = false;
-  bidResultOnly.value = false;
-  store.setFilter('전체');
-};
-
 /* 하단 필터 — 기본 select는 화면 아래쪽에서 목록이 가려져, 위로 펼쳐지는 목록을 직접 만든다 */
-type FilterKey = '' | 'court' | 'type';
+type FilterKey = '' | 'court' | 'type' | 'stg';
 const filterOpen = ref<FilterKey>('');
 const PROPERTY_TYPE_OPTIONS = ['연립·다세대', '아파트', '다가구', '상가'];
 // 드롭다운 옵션 앞에 붙는 작은 그림 — 24x24 좌표의 path만 모아 둔다 ('' 는 '전체')
@@ -423,147 +262,6 @@ const toggleFilter = (key: FilterKey) => {
 // 다른 칸(유형 · 법원 · 단계)을 고르면 날짜는 풀린다 — 날짜로 굳지 않게(2026-12-13 사용자)
 const pickCourt = (v: string) => { store.setCourt(v); bday.value = ''; filterOpen.value = ''; };
 const pickType = (v: string) => { store.setPropertyType(v); bday.value = ''; filterOpen.value = ''; };
-
-const PHASE_LABELS: Array<{ key: PhaseKey; label: string; paths: string[] }> = [
-  // 손품 — 집게손가락으로 짚어 보는 모양
-  { key: 'desk', label: '손품조사', paths: ['M8 13V5.5a1.5 1.5 0 0 1 3 0V12', 'M11 11.5v-2a1.5 1.5 0 0 1 3 0V12', 'M14 11.5v-1a1.5 1.5 0 0 1 3 0V12', 'M17 12a1.5 1.5 0 0 1 3 0v3a6 6 0 0 1-6 6h-2a7 7 0 0 1-5-2.1L5 16a1.5 1.5 0 0 1 2.1-2.1L8 14.5'] },
-  // 지도 핀 — 갈 곳
-  { key: 'plan', label: '임장예정', paths: ['M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z', 'M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z'] },
-  // 체크 — 다녀옴
-  { key: 'visited', label: '임장완료', paths: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'm8.5 12 2.5 2.5 4.5-5'] },
-  // 입찰표
-  { key: 'bid', label: '입찰산정', paths: ['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z', 'M14 2v6h6', 'M8 13h8', 'M8 17h5'] },
-];
-// 상태별 건수 — 숨긴 물건과 온비드 임시항목은 빼고 센다
-const totalPhaseCount = computed(
-  () => store.auctions.filter((item) => !item.id.startsWith('onbid-')).length,
-);
-const phaseCounts = computed<Record<PhaseKey, number>>(() => {
-  const counts: Record<PhaseKey, number> = { desk: 0, plan: 0, visited: 0, bid: 0 };
-  store.auctions
-    .filter((item) => !item.id.startsWith('onbid-'))
-    .forEach((item) => {
-      // 입찰진행은 아래 전용 카드가 센다 — 여기서 빼야 다섯 칸 합이 전체와 맞는다
-      if (isBidRunning(item)) return;
-      // 결과(낙찰·유찰·취소·매도)가 난 물건은 흐름에서 내려간다 — 더 손댈 일이 없다
-      if (hasBidResult(item)) return;
-      const hit = PHASE_LABELS.find((p) => PHASE_TO_STATUS[p.key] === item.status);
-      if (hit) counts[hit.key] += 1;
-    });
-  return counts;
-});
-const bidRunningCount = computed(
-  () => store.auctions.filter((item) => !item.id.startsWith('onbid-') && isBidRunning(item)).length,
-);
-/** 결과가 난 물건 수 — 네 단계와 입찰진행에서 빠진 물건이 모두 여기 모인다 */
-const bidResultCount = computed(
-  () => store.auctions.filter((item) => !item.id.startsWith('onbid-') && hasBidResult(item)).length,
-);
-/** 입찰진행 카드 — 단계 필터를 '입찰'로 두고 그 위에 진행만 남긴다 */
-const filterByBidRunning = () => {
-  bidResultOnly.value = false;
-  if (bidRunningOnly.value) {
-    bidRunningOnly.value = false;
-    store.setFilter('전체');
-    return;
-  }
-  bidRunningOnly.value = true;
-  store.setFilter('입찰');
-};
-/** 그외 — 결과가 난 물건만. 전체 = 네 단계 + 입찰진행 + 그외 가 되어 셈이 맞는다 */
-const filterByBidResult = () => {
-  bidRunningOnly.value = false;
-  if (bidResultOnly.value) {
-    bidResultOnly.value = false;
-    store.setFilter('전체');
-    return;
-  }
-  bidResultOnly.value = true;
-  store.setFilter('입찰');
-};
-
-const phaseClass = (status: AuctionStatus, target: PhaseKey) =>
-  status === PHASE_TO_STATUS[target] ? 'phase-active' : '';
-
-// 네 번째·다섯 번째 알약은 입찰가산정의 입찰상태를 그대로 비춘다 (규칙은 utils/stageLabel)
-const bidStageOf = bidStageShared;
-/** 4번째 알약 — 늘 '입찰산정'. 입찰 뒤의 상태가 켜져 있으면 '지금 단계'는 5번째이므로 여기는 꺼 둔다 */
-const bidPhaseTone = (item: AuctionDetail) =>
-  item.status === '입찰' && !bidStageOf(item) ? 'phase-active' : '';
-/** 5번째 알약 — 입찰 뒤의 상태를 그대로 적는다 (아직이면 '입찰진행'이 다음 자리다) */
-const bidResultLabel = (item: AuctionDetail) => BID_STAGE_LABELS[bidStageOf(item)] ?? '입찰진행';
-const bidResultTone = (item: AuctionDetail) => {
-  const stage = bidStageOf(item);
-  if (stage === '진행') return 'phase-bidding';
-  if (stage === '낙찰' || stage === '매도') return 'phase-active';
-  if (stage === '유찰' || stage === '취소') return 'phase-closed';
-  return '';
-};
-/** 마지막 알약 — 첫 누름은 '입찰진행'으로 전진, 그다음부터는 메뉴를 연다.
- *  결과(낙찰·유찰·취소·매도)를 고치러 물건정보까지 들어가지 않아도 되게. */
-const bidMenuId = ref('');
-/** 메뉴는 글(body) 위에 띄운다 — 카드 안에 두면 다음 카드에 덮여 보이지 않았다 */
-const bidMenuPos = ref({ left: 0, top: 0 });
-const bidMenuItem = computed(() => displayedAuctions.value.find((x) => x.id === bidMenuId.value) ?? null);
-const openBidMenu = (id: string, el: HTMLElement) => {
-  const box = el.getBoundingClientRect();
-  const width = 156;
-  bidMenuPos.value = {
-    left: Math.max(8, Math.min(box.right - width, window.innerWidth - width - 8)),
-    top: box.bottom + 4,
-  };
-  bidMenuId.value = id;
-};
-/** 메뉴에 세우는 차례 — 물건상세 단계 메뉴와 같다 ('' 는 입찰산정으로 되돌리기) */
-const BID_MENU: Array<{ value: string; label: string; sep?: boolean }> = [
-  { value: '진행', label: '입찰진행' },
-  { value: '낙찰', label: '낙찰', sep: true },
-  { value: '유찰', label: '유찰' },
-  { value: '취소', label: '경매취소' },
-  { value: '매도', label: '매도', sep: true },
-  { value: '', label: '입찰산정으로 되돌리기', sep: true },
-];
-const toggleBidRunning = async (item: AuctionDetail, evt: MouseEvent) => {
-  evt.stopPropagation();
-  // 아직 아무것도 아니면 한 번 누름으로 입찰진행까지 간다
-  if (!bidStageOf(item)) {
-    const dates = stageDates(item, '진행');
-    await store.saveAuction({
-      ...item, status: '입찰', bidStatus: '진행',
-      wonDate: dates.wonDate, sellDate: dates.sellDate,
-    });
-    return;
-  }
-  if (bidMenuId.value === item.id) { bidMenuId.value = ''; return; }
-  openBidMenu(item.id, evt.currentTarget as HTMLElement);
-};
-/** 메뉴에서 고른 자리로 옮긴다 — 날짜 규칙은 물건상세와 같은 것을 쓴다 */
-const pickBidStage = async (item: AuctionDetail, value: string, evt: MouseEvent) => {
-  evt.stopPropagation();
-  bidMenuId.value = '';
-  if (bidStageOf(item) === value) return;
-  // 입찰 기일 전엔 낙찰 · 유찰 · 취소 · 매도를 고를 수 없다(utils/auctionDates)
-  const early = stageBeforeSaleError(item, value);
-  if (early) { confirmBox.value = { title: '선택할 수 없습니다', desc: early, okLabel: '확인', skipKey: '', tone: 'calm', alertOnly: true, icon: 'warn', run: () => {} }; return; }
-  const dates = stageDates(item, value);
-  await store.saveAuction({
-    ...item, status: '입찰', bidStatus: value,
-    wonDate: dates.wonDate, sellDate: dates.sellDate,
-  });
-  const label = value ? (BID_STAGE_LABELS[value] ?? value) : '입찰산정';
-  flashToast(`'${label}'으로 바꿨습니다.${dates.note ? ` · ${dates.note}` : ''}`, 'success');
-};
-/** 4번째 알약 — 입찰 뒤의 상태를 내리고 '입찰산정'으로 돌아온다 */
-const onBidPhaseClick = async (item: AuctionDetail, evt: MouseEvent) => {
-  evt.stopPropagation();
-  if (item.status === '입찰' && !bidStageOf(item)) return;
-  // 뒤로 물러서면 낙찰일·매도일도 같이 내린다 — 날짜만 남으면 세금신고가 어긋난다
-  const dates = stageDates(item, '');
-  await store.saveAuction({
-    ...item, status: '입찰', bidStatus: '',
-    wonDate: dates.wonDate, sellDate: dates.sellDate,
-  });
-};
 
 // 단계에서 '탈락'을 없앤 뒤 남아 있는 옛 물건들 — 조용히 감추지 않고 알린 뒤 옮긴다
 const legacyFailed = computed(() =>
@@ -584,62 +282,21 @@ const moveLegacyFailedToTrash = async () => {
   });
 };
 
-const setPhase = async (item: AuctionDetail, target: PhaseKey, evt: MouseEvent) => {
-  evt.stopPropagation();
-  // 입찰진행 해제는 스토어의 setStatus 가 함께 처리한다
-  await store.setStatus(item.id, PHASE_TO_STATUS[target]);
-  // 입찰 앞 단계로 돌아가면 낙찰일·매도일을 내린다 (단계를 바꾼 뒤 다시 읽어 지운다)
-  const after = store.getById(item.id);
-  if (after && PHASE_TO_STATUS[target] !== '입찰' && (after.wonDate || after.sellDate)) {
-    await store.saveAuction({ ...after, wonDate: '', sellDate: '' });
-  }
-};
-
-/* ===== 웹과 통일(2026-12-13 사용자 시안) — 카드 단계는 칩 하나(검토중 · 임장예정 · 임장완료 · 낙찰), 위 필터 넷, 카드 아래 여섯 칸, 날짜 달력 ===== */
-type StgKey = 'desk' | 'plan' | 'done' | 'bid' | 'won';
+/* ===== 웹과 통일(2026-12-13 사용자 시안) — 단계 거르기, 카드 아래 칸, 날짜 달력. 카드의 단계 칩은 뺐다(2026-12-20 사용자) — 바꾸는 것은 물건상세 위 단계 단추 ===== */
 /** 낙찰 — 입찰상태가 낙찰 · 매도(웹 stgWon 과 같다) */
 const isWon = (item: AuctionDetail) => ['낙찰', '매도'].includes(bidStageOf(item));
-/** 카드 칩 — 저장 값은 그대로, 화면 글만(손품 → 검토중, 입찰 · 입찰진행 · 유찰 · 취소 → 입찰) */
-const stgOf = (item: AuctionDetail): [StgKey, string] => (isWon(item) ? ['won', '낙찰']
-  : item.status === '임장완료' ? ['done', '임장완료']
-    : item.status === '임장예정' ? ['plan', '임장예정']
-      : item.status === '입찰' ? ['bid', '입찰'] : ['desk', '검토중']);
-const STG_MENU: Array<[Exclude<StgKey, 'bid'>, string]> = [['desk', '검토중'], ['plan', '임장예정'], ['done', '임장완료'], ['won', '낙찰']];
-const stgMenuId = ref('');
-const stgMenuPos = ref({ left: 0, top: 0 });
-const stgMenuItem = computed(() => displayedAuctions.value.find((x) => x.id === stgMenuId.value) ?? null);
-const openStgMenu = (item: AuctionDetail, evt: MouseEvent) => {
-  evt.stopPropagation();
-  if (stgMenuId.value === item.id) { stgMenuId.value = ''; return; }
-  const box = (evt.currentTarget as HTMLElement).getBoundingClientRect();
-  const width = 132;
-  stgMenuPos.value = { left: Math.max(8, Math.min(box.right - width, window.innerWidth - width - 8)), top: box.bottom + 4 };
-  stgMenuId.value = item.id;
-};
-const pickStg = async (item: AuctionDetail, key: Exclude<StgKey, 'bid'>, evt: MouseEvent) => {
-  evt.stopPropagation();
-  stgMenuId.value = '';
-  if (stgOf(item)[0] === key) return;
-  if (key === 'won') { await pickBidStage(item, '낙찰', evt); return; }   // 날짜 규칙 · 기일 전 막기는 입찰 결과와 같은 함수
-  const go = async () => { await setPhase(item, key === 'done' ? 'visited' : key, evt); };
-  // 낙찰을 풀면 낙찰일 · 매도일이 지워진다 — 웹처럼 한 번 묻는다
-  if (isWon(item)) { askConfirm({ title: '낙찰을 풀겠습니까?', desc: '낙찰일이 지워집니다.', okLabel: '바꾸기', skipKey: '', tone: 'calm', run: go }); return; }
-  await go();
-};
-
-/** 위 필터 넷 — 전체 · 임장예정 · 임장완료 · 낙찰(웹 관심물건과 같다). 날짜를 고르면 그날 물건으로 센다 */
+/** 단계 거르기 — 전체 · 임장예정 · 임장완료 · 낙찰(거르기 줄의 단계 칸) */
 type StgFilter = '' | 'plan' | 'done' | 'won';
 const stgFilter = ref<StgFilter>('');
 const inStgFilter = (item: AuctionDetail, f: StgFilter) => (f === '' ? true
   : f === 'won' ? isWon(item) : !isWon(item) && item.status === (f === 'plan' ? '임장예정' : '임장완료'));
-const stgPool = computed(() => store.auctions.filter((item) => !item.id.startsWith('onbid-') && (!bday.value || String(item.eventDate ?? '').slice(0, 10) === bday.value)));
-const stgCount = (f: StgFilter) => stgPool.value.filter((item) => inStgFilter(item, f)).length;
+const STG_FILTERS: Array<[StgFilter, string]> = [['', '전체'], ['plan', '임장예정'], ['done', '임장완료'], ['won', '낙찰']];
+const stgText = computed(() => (stgFilter.value ? STG_FILTERS.find(([k]) => k === stgFilter.value)?.[1] : '단계'));
 const pickStgFilter = (f: StgFilter) => {
-  bidRunningOnly.value = false;
-  bidResultOnly.value = false;
   store.setFilter('전체');
   bday.value = '';
-  stgFilter.value = stgFilter.value === f ? '' : f;
+  stgFilter.value = f;
+  filterOpen.value = '';
 };
 
 /** 카드 아래 여섯 칸 — 누르면 그 물건의 그 화면(웹 사건 카드 '목록 › 권리 › 손품 › 임장 › 입찰 › 낙찰이후', 목록 카드라 첫 칸은 물건) */
@@ -685,13 +342,11 @@ watch(
   () => [route.name, route.query.status] as const,
   ([name, status]) => {
     if (name !== 'auction-watchlist') return;
-    // 띠에서 켜 둔 '입찰진행'·'그외'도 같이 푼다 — 안 그러면 단계와 목록이 어긋난다
-    bidRunningOnly.value = false;
-    bidResultOnly.value = false;
     store.resetListFilters();
     stgFilter.value = '';
     // 더보기 > 마이페이지에서 ?status=… 로 들어오면 그 단계만 걸러 준다(임장예정 · 임장완료는 위 필터 넷으로)
     if (typeof status === 'string' && status) {
+      saleTab.value = '';   // 그 단계 물건이 모두 보이게 — 적어 둔 탭은 그대로 둔다
       if (status === '임장예정' || status === '임장완료') stgFilter.value = status === '임장예정' ? 'plan' : 'done';
       else store.setFilter(status as AuctionStatus | '전체');
     }
@@ -711,8 +366,8 @@ watch(
           v-model="searchQuery"
           type="search"
           class="wlp-search-input"
-          placeholder="선정물건리스트의 주소,사건명 검색..."
-          aria-label="선정물건리스트의 주소, 사건명 검색"
+          placeholder="관심물건 리스트의 주소, 사건명 검색"
+          aria-label="관심물건 리스트의 주소, 사건명 검색"
         />
         <button
           type="button"
@@ -786,6 +441,18 @@ watch(
             </ul>
           </template>
         </div>
+        <div class="wlp-filter-cell">
+          <button type="button" :class="['wlp-filter-btn', { on: !!stgFilter }]" @click="toggleFilter('stg')">
+            <svg class="wlp-filter-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
+            <span class="wlp-filter-txt">{{ stgText }}</span>
+          </button>
+          <template v-if="filterOpen === 'stg'">
+            <div class="wlp-filter-backdrop" @click="filterOpen = ''" />
+            <ul class="wlp-filter-pop">
+              <li v-for="[k, t] in STG_FILTERS" :key="k" :class="['wlp-filter-opt', { on: stgFilter === k }]" @click="pickStgFilter(k)">{{ t }}</li>
+            </ul>
+          </template>
+        </div>
         <div class="wlp-filter-cell sort">
           <button
             type="button"
@@ -808,150 +475,14 @@ watch(
             <span>{{ sortMode === 'route' ? '임장순' : '날짜순' }}</span>
           </button>
         </div>
-        <div class="wlp-filter-cell fixed">
-          <span class="wlp-hidden-note">
-            <button type="button" class="wlp-restore-btn" :title="`보관함 ${store.archivedCount}건`" @click.stop="toggleArchiveMenu">
-              <img :src="BOX_ICON" alt="" class="wlp-restore-ico" /><em class="wlp-restore-x">×</em>{{ store.archivedCount }}
-            </button>
-            <template v-if="archiveOpen">
-              <div class="wlp-hidden-backdrop" @click="archiveOpen = false" />
-              <div class="wlp-hidden-panel" @click.stop>
-                <p class="wlp-hidden-title">
-                  보관함 <span class="x">×</span> {{ store.archivedCount }}건
-                  <button type="button" class="close" aria-label="닫기" @click="archiveOpen = false">×</button>
-                </p>
-                <p class="wlp-hidden-head">
-                  <button type="button" @click="toggleAllArchived">{{ allArchivedPicked ? '전체해제' : '전체선택' }}</button>
-                  <button
-                    type="button"
-                    class="apply"
-                    :disabled="pickedArchivedIds.length === 0"
-                    @click="unarchivePicked"
-                  >꺼내기 {{ pickedArchivedIds.length > 0 ? `(${pickedArchivedIds.length})` : '' }}</button>
-                </p>
-                <p v-if="store.archivedAuctions.length === 0" class="wlp-hidden-empty">보관함이 비어 있습니다.</p>
-                <ul class="wlp-hidden-list">
-                  <li
-                    v-for="item in store.archivedAuctions"
-                    :key="item.id"
-                    class="wlp-hidden-item"
-                    @click="toggleArchivedPick(item.id)"
-                  >
-                    <input type="checkbox" :checked="archivedPicked[item.id] === true" @click.stop="toggleArchivedPick(item.id)" />
-                    <span class="wlp-hidden-texts">
-                      <span class="case">
-                        {{ caseLabelOf(item) }}
-                        <em :class="['wlp-hidden-tag', `tone-${stageTone(item)}`]">{{ stageLabel(item) }}</em>
-                      </span>
-                      <span class="addr"
-                      >{{ cardAddressParts(item).before || (cardAddressParts(item).name ? '' : '주소 없음')
-                      }}<b v-if="cardAddressParts(item).name" class="wlp-addr-name">{{ cardAddressParts(item).name }}</b
-                      >{{ cardAddressParts(item).mid
-                      }}<b v-if="cardAddressParts(item).unit" class="wlp-addr-name">{{ cardAddressParts(item).unit }}</b></span>
-                    </span>
-                  </li>
-                </ul>
-              </div>
-            </template>
-          </span>
-        </div>
-        <div class="wlp-filter-cell fixed">
-          <span class="wlp-hidden-note">
-            <button type="button" class="wlp-restore-btn" :title="`휴지통 ${store.hiddenCount}건`" @click.stop="toggleHiddenMenu">
-              <img :src="TRASH_ICON" alt="" class="wlp-restore-ico" /><em class="wlp-restore-x">×</em>{{ store.hiddenCount }}
-            </button>
-            <template v-if="hiddenOpen">
-              <div class="wlp-hidden-backdrop" @click="hiddenOpen = false" />
-              <div class="wlp-hidden-panel" @click.stop>
-                <p class="wlp-hidden-title">
-                  휴지통 <span class="x">×</span> {{ store.hiddenCount }}건
-                  <button type="button" class="close" aria-label="닫기" @click="hiddenOpen = false">×</button>
-                </p>
-                <p class="wlp-hidden-head">
-                  <button type="button" @click="toggleAllHidden">{{ allHiddenPicked ? '전체해제' : '전체선택' }}</button>
-                  <button
-                    type="button"
-                    class="apply"
-                    :disabled="pickedHiddenIds.length === 0"
-                    @click="restorePicked"
-                  >복원 {{ pickedHiddenIds.length > 0 ? `(${pickedHiddenIds.length})` : '' }}</button>
-                  <button
-                    type="button"
-                    class="purge"
-                    :disabled="pickedHiddenIds.length === 0"
-                    @click="purgePicked"
-                  >완전삭제</button>
-                </p>
-                <p v-if="store.hiddenAuctions.length === 0" class="wlp-hidden-empty">휴지통이 비어 있습니다.</p>
-                <ul class="wlp-hidden-list">
-                  <li
-                    v-for="item in store.hiddenAuctions"
-                    :key="item.id"
-                    class="wlp-hidden-item"
-                    @click="toggleHiddenPick(item.id)"
-                  >
-                    <input type="checkbox" :checked="hiddenPicked[item.id] === true" @click.stop="toggleHiddenPick(item.id)" />
-                    <span class="wlp-hidden-texts">
-                      <span class="case">
-                        {{ caseLabelOf(item) }}
-                        <em :class="['wlp-hidden-tag', `tone-${stageTone(item)}`]">{{ stageLabel(item) }}</em>
-                      </span>
-                      <span class="addr"
-                      >{{ cardAddressParts(item).before || (cardAddressParts(item).name ? '' : '주소 없음')
-                      }}<b v-if="cardAddressParts(item).name" class="wlp-addr-name">{{ cardAddressParts(item).name }}</b
-                      >{{ cardAddressParts(item).mid
-                      }}<b v-if="cardAddressParts(item).unit" class="wlp-addr-name">{{ cardAddressParts(item).unit }}</b></span>
-                    </span>
-                  </li>
-                </ul>
-                <button
-                  type="button"
-                  class="wlp-hidden-more"
-                  @click="hiddenOpen = false; router.push('/trash')"
-                >카드로 자세히 보기<span class="arr">›</span></button>
-              </div>
-            </template>
-          </span>
-        </div>
-        <div class="wlp-filter-cell fixed">
-          <!-- 고르기 — 켜면 카드에 체크가 붙고 여러 건을 한 번에 치운다 -->
-          <button
-            type="button"
-            :class="['wlp-pick-btn', { on: pickMode }]"
-            :disabled="displayedAuctions.length === 0"
-            title="골라서 지우기"
-            aria-label="골라서 지우기"
-            @click="togglePickMode"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="3" />
-              <path d="m8 12 3 3 5-6" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- 단계 필터 넷 — 웹 관심물건과 같다(전체 · 임장예정 · 임장완료 · 낙찰), 줄 끝 빈자리에 날짜 달력 단추(2026-12-13 사용자 시안) -->
-      <div v-if="!statsCollapsed" class="wlp-steps wlp-steps4">
-        <button type="button" :class="['wlp-step', 'st-all', { on: stgFilter === '' && store.activeStatus === '전체' }]" @click="pickStgFilter('')">전체 <em>({{ stgCount('') }})</em></button>
-        <button type="button" :class="['wlp-step', 'st-desk', { on: stgFilter === 'plan' }]" @click="pickStgFilter('plan')">임장예정 <em>({{ stgCount('plan') }})</em></button>
-        <button type="button" :class="['wlp-step', 'st-plan', { on: stgFilter === 'done' }]" @click="pickStgFilter('done')">임장완료 <em>({{ stgCount('done') }})</em></button>
-        <button type="button" :class="['wlp-step', 'st-running', { on: stgFilter === 'won' }]" @click="pickStgFilter('won')">낙찰 <em>({{ stgCount('won') }})</em></button>
         <button type="button" :class="['wlp-bday-btn', { on: !!bday }]" :aria-expanded="bdayOpen" aria-label="입찰일 달력" @click.stop="toggleBday">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18" /></svg>{{ bdayChipText }}
         </button>
       </div>
 
-      <!-- 고르기 띠 — 켜져 있을 때만 선다 -->
-      <div v-if="pickMode" class="wlp-pickbar">
-        <button type="button" @click="toggleAllListPicked">{{ allListPicked ? '전체해제' : '전체선택' }}</button>
-        <button type="button" class="box" :disabled="pickedListIds.length === 0" @click="archivePicked">
-          보관함{{ pickedListIds.length > 0 ? ` (${pickedListIds.length})` : '' }}
-        </button>
-        <button type="button" class="purge" :disabled="pickedListIds.length === 0" @click="removePicked">
-          삭제{{ pickedListIds.length > 0 ? ` (${pickedListIds.length})` : '' }}
-        </button>
-        <button type="button" @click="togglePickMode">닫기</button>
+      <!-- 탭 — 전체 · 진행 · 예정 · 매각 · 종국 · 진행외(2026-12-20 사용자). 숫자는 위 거르기까지 지난 건수 -->
+      <div v-if="!statsCollapsed" class="wlp-sale-tabs" role="tablist" aria-label="매각 상태">
+        <button v-for="t in saleTabs" :key="t.key" type="button" role="tab" :aria-selected="saleTab === t.key" :class="{ on: saleTab === t.key }" @click="pickSaleTab(t.key)">{{ t.label }}<em>{{ t.n }}</em></button>
       </div>
 
       <p v-if="legacyFailed.length > 0" class="wlp-legacy-note">
@@ -961,7 +492,7 @@ watch(
     </div>
 
     <button type="button" class="wlp-fab" @click="router.push('/auctions/import')">
-      <span class="wlp-fab-plus">+</span> 선정물건등록
+      <span class="wlp-fab-plus">+</span> 관심물건등록
     </button>
 
     <div class="wlp-list-scroll">
@@ -969,26 +500,10 @@ watch(
       <article
         v-for="item in displayedAuctions"
         :key="item.id"
-        :class="['wlp-card', {
-          'wlp-card-compact': listCollapsed,
-          'wlp-card-past': bidPassed(item),
-          'wlp-card-picked': pickMode && listPicked[item.id] === true,
-        }]"
-        @click="pickMode ? toggleListPick(item.id) : goDetail(item.id)"
+        :class="['wlp-card', { 'wlp-card-compact': listCollapsed }]"
+        @click="goDetail(item.id)"
       >
-        <span v-if="bidPassed(item) && !store.courtEnd[item.id]" class="wlp-ribbon" aria-label="갱신 필요" title="갱신 필요">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20.5 12a8.5 8.5 0 1 1-2.5-6" /><path d="M20.5 3.5V9H15" />
-          </svg>
-        </span>
         <div class="wlp-card-top">
-          <input
-            v-if="pickMode"
-            type="checkbox"
-            class="wlp-card-check"
-            :checked="listPicked[item.id] === true"
-            @click.stop="toggleListPick(item.id)"
-          />
           <div class="wlp-card-meta">
             <span class="wlp-meta-date">
               <img :src="calendarDaysIcon" alt="" class="wlp-meta-date-icon" />
@@ -999,74 +514,40 @@ watch(
             <!-- 매각기일 D-day — 사건번호 바로 옆(웹 목록과 같은 글) -->
             <em v-if="ddayText(item.eventDate)" :class="['wlp-meta-dday', { sold: store.courtEnd[item.id]?.label === '매각' }]">{{ store.courtEnd[item.id]?.label || ddayText(item.eventDate) }}</em>
           </div>
-          <div v-if="!pickMode" class="wlp-card-actions">
-            <button
-              type="button"
-              class="wlp-card-icon wlp-card-star"
-              :aria-label="`중요도 ${item.priority ?? 0}`"
-              title="중요도 (1→2→3)"
-              @click="cyclePriority(item, $event)"
-            >
-              <svg
-                v-for="n in 3"
-                :key="n"
-                viewBox="0 0 24 24"
-                width="15"
-                height="15"
-                :fill="(item.priority ?? 0) >= n ? '#facc15' : 'none'"
-                :stroke="(item.priority ?? 0) >= n ? '#eab308' : '#a8adb8'"
-                stroke-width="2"
-                stroke-linejoin="round"
-              >
-                <polygon points="12 2.6 15 9 22 9.8 17 14.5 18.3 21.4 12 18 5.7 21.4 7 14.5 2 9.8 9 9" />
-              </svg>
-            </button>
+          <div class="wlp-card-actions">
             <button type="button" class="wlp-card-icon" aria-label="주소복사" title="주소복사" @click="copyItem(item, $event)">
               <img :src="filesIcon" alt="" />
             </button>
-            <button type="button" class="wlp-card-icon" aria-label="보관함에 넣기" title="보관함에 넣기" @click="archiveItem(item.id, $event)">
-              <img :src="BOX_ICON" alt="" />
-            </button>
-            <button type="button" class="wlp-card-icon wlp-card-close" aria-label="휴지통으로" title="휴지통으로 보내기" @click="removeItem(item.id, $event)">
-              <img :src="TRASH_ICON" alt="" />
+            <button type="button" class="wlp-card-icon wlp-card-heart" aria-label="관심물건에서 빼기" @click="unfav(item, $event)">
+              <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z" /></svg>
             </button>
           </div>
         </div>
 
         <h3 v-if="!listCollapsed" class="wlp-address">
-          <span v-if="propTypeMark(item.propertyType)" class="wlp-type-mark">{{ propTypeMark(item.propertyType) }}</span><span :class="{ done: item.status === '임장완료' }"
-        >{{ cardAddressParts(item).before
+          <span v-if="propTypeMark(item.propertyType)" class="wlp-type-mark">{{ propTypeMark(item.propertyType) }}</span><span>{{ cardAddressParts(item).before
         }}<b v-if="cardAddressParts(item).name" class="wlp-addr-name">{{ cardAddressParts(item).name }}</b
         >{{ cardAddressParts(item).mid
         }}<b v-if="cardAddressParts(item).unit" class="wlp-addr-name">{{ cardAddressParts(item).unit }}</b></span>
-          <button v-if="!pickMode" type="button" :class="['wlp-stg', stgOf(item)[0]]" aria-haspopup="menu" @click="openStgMenu(item, $event)">{{ stgOf(item)[1] }}<i>▾</i></button>
         </h3>
 
-        <div v-if="!listCollapsed" class="wlp-price-row">
-          <div class="wlp-price-box">
-            <small>감정가</small>
-            <strong v-if="item.metrics.appraisalValue > 0">{{ formatWon(item.metrics.appraisalValue) }}<em>원</em></strong>
-            <strong v-else class="wlp-price-none">{{ DASH }}</strong>
+        <!-- 사진(왼쪽) + 값(오른쪽 끝 맞춤) — 2026-12-20 사용자 '앱도 사진을 넣고' -->
+        <div v-if="!listCollapsed" class="wlp-body">
+          <div class="wlp-photo">
+            <span>사진 없음</span>
+            <img v-if="photoOf(item)" :key="photoOf(item)" :src="photoOf(item)" alt="" loading="lazy" decoding="async" @error="onPhotoError" @load="onPhotoLoad" />
           </div>
-          <div class="wlp-price-box">
-            <small>{{ item.auctionRound || '최저' }}</small>
-            <strong v-if="item.metrics.minimumBidValue > 0">{{ formatWon(item.metrics.minimumBidValue) }}<em>원</em></strong>
-            <strong v-else class="wlp-price-none">{{ DASH }}</strong>
-          </div>
-          <div class="wlp-price-box wlp-price-mine">
-            <small>입찰가</small>
+          <ul class="wlp-vals">
+            <li><span>감정가</span><b v-if="item.metrics.appraisalValue > 0">{{ formatWon(item.metrics.appraisalValue) }}<i>원</i></b><b v-else class="none">{{ DASH }}</b></li>
+            <li><span>{{ item.auctionRound ? `${item.auctionRound} ` : '' }}최저가 <small>{{ ofAppr(item, item.metrics.minimumBidValue) }}</small></span><b v-if="item.metrics.minimumBidValue > 0">{{ formatWon(item.metrics.minimumBidValue) }}<i>원</i></b><b v-else class="none">{{ DASH }}</b></li>
             <!-- 등록 때 최저가 기본값 그대로(손대지 않음)면 '산정 전' — 정한 값처럼 보이지 않게(2026-12-14 사용자) -->
-            <strong v-if="bidUnsetOf(item)" class="wlp-price-none">산정 전</strong>
-            <strong v-else-if="item.metrics.myBidValue > 0">{{ formatWon(item.metrics.myBidValue) }}<em>원</em></strong>
-            <strong v-else class="wlp-price-none">{{ DASH }}</strong>
-          </div>
+            <li class="mine"><span>입찰가</span><b v-if="bidUnsetOf(item)" class="none">산정 전</b><b v-else-if="item.metrics.myBidValue > 0">{{ formatWon(item.metrics.myBidValue) }}<i>원</i></b><b v-else class="none">{{ DASH }}</b></li>
+            <li v-if="soldOf(item) > 0" class="sold"><span>매각가 <small>{{ ofAppr(item, soldOf(item)) }}</small></span><b>{{ formatWon(soldOf(item)) }}<i>원</i></b></li>
+          </ul>
         </div>
 
-        <!-- 매각된 물건 — 매각가와 감정가 대비(법원 매각결과, 2026-12-20 사용자 '매각이 됐으면 얼마에 됐다고') -->
-        <p v-if="!listCollapsed && store.courtEnd[item.id]?.label === '매각'" class="wlp-sold">매각<b v-if="soldText(item)">{{ soldText(item) }}</b></p>
-
         <!-- 여섯 칸 — 누르면 그 물건의 그 화면. 임장 옆 점은 임장예정 파랑 · 임장완료 초록(웹과 같다) -->
-        <nav v-if="!listCollapsed && !pickMode" class="wlp-nav6" aria-label="이 물건 화면" @click.stop>
+        <nav v-if="!listCollapsed" class="wlp-nav6" aria-label="이 물건 화면" @click.stop>
           <template v-for="([k, t], i) in CARD_STEPS" :key="k"><span v-if="i > 0" class="wlp-nav-sep" aria-hidden="true">›</span><button type="button" @click.stop="goStep(item, k)">{{ t }}<i v-if="k === 'field'" :class="['wlp-dot', fieldDot(item)]" /></button></template>
         </nav>
       </article>
@@ -1076,14 +557,8 @@ watch(
       </p>
     </div>
 
-    <!-- 단계 칩 메뉴 · 날짜 달력 — 카드 밖(글 위)에 뜬다 -->
+    <!-- 날짜 달력 — 카드 밖(글 위)에 뜬다 -->
     <Teleport to="body">
-      <template v-if="stgMenuItem">
-        <div class="wlp-bid-backdrop" @click.stop="stgMenuId = ''" />
-        <ul class="wlp-stg-menu" role="menu" :style="{ left: `${stgMenuPos.left}px`, top: `${stgMenuPos.top}px` }" @click.stop>
-          <li v-for="[k, t] in STG_MENU" :key="k" :class="['wlp-stg-opt', k, { on: stgOf(stgMenuItem)[0] === k }]" role="menuitem" @click="pickStg(stgMenuItem, k, $event)"><i />{{ t }}<b v-if="stgOf(stgMenuItem)[0] === k">✓</b></li>
-        </ul>
-      </template>
       <template v-if="bdayOpen">
         <div class="wlp-bid-backdrop" @click.stop="bdayOpen = false" />
         <div class="wlp-bday-pop" role="dialog" aria-label="입찰일 달력" :style="{ left: `${bdayPos.left}px`, top: `${bdayPos.top}px` }" @click.stop>
@@ -1110,31 +585,6 @@ watch(
         </div>
       </template>
     </Teleport>
-    <!-- 결과 고르기 메뉴 — 카드 밖(글 위)에 떠서 다음 카드에 덮이지 않는다 -->
-    <Teleport to="body">
-      <template v-if="bidMenuItem">
-        <div class="wlp-bid-backdrop" @click.stop="bidMenuId = ''" />
-        <ul
-          class="wlp-bid-menu"
-          :style="{ left: `${bidMenuPos.left}px`, top: `${bidMenuPos.top}px` }"
-          @click.stop
-        >
-          <li
-            v-for="opt in BID_MENU"
-            :key="opt.value || 'reset'"
-            :class="['wlp-bid-opt', {
-              on: bidStageOf(bidMenuItem) === opt.value,
-              sep: opt.sep,
-              hot: opt.value === '진행',
-              done: opt.value === '낙찰' || opt.value === '매도',
-              back: opt.value === '',
-            }]"
-            @click="pickBidStage(bidMenuItem, opt.value, $event)"
-          >{{ opt.label }}</li>
-        </ul>
-      </template>
-    </Teleport>
-
     <AppConfirm :box="confirmBox" @close="confirmBox = null" />
 
     <AppMobileBottomNav active="watchlist" />
@@ -1681,7 +1131,6 @@ watch(
 .wlp-meta-date-icon { width: 12px; height: 12px; object-fit: contain; flex-shrink: 0; }
 .wlp-meta-dow { margin-left: -4px; }   /* 요일은 날짜에 붙여 쓴다(26.12.15(화), 2026-12-13 사용자) */
 .wlp-meta-dday { flex: 0 0 auto; font-style: normal; font-weight: 700; color: #2b6df3; white-space: nowrap; }
-.wlp-card-past .wlp-meta-dday { color: #9ca3af; font-weight: 600; }
 .wlp-meta-sep { color: #cbd5e1; flex: 0 0 auto; }
 .wlp-card-actions {
   display: inline-flex;
@@ -1708,75 +1157,22 @@ watch(
 .wlp-card-icon svg { width: 16px; height: 16px; display: block; }
 .wlp-card-icon:active { background: #f1f5f9; }
 .wlp-card-close { color: #6b7280; }
-/* 중요도 별 — 채워지면 노란 별 안에 숫자를 얹는다 */
-/* 중요도 — 작은 별 3개를 순서대로 채운다 */
-.wlp-card-star {
-  width: auto; height: 34px;
-  display: inline-flex; align-items: center; gap: 2px;
-  /* 별 묶음과 옆 아이콘 사이가 별 사이 간격보다 넓어야 묶여 보인다 */
-  margin-right: 3px;
-}
-/* 별도 복사·휴지통과 같은 16px — 셋이 같은 크기로 보여야 한다 */
-.wlp-card-star svg { width: 16px; height: 16px; }
+.wlp-card-heart { width: 28px; color: #e5484d; }   /* 웹 카드 빨간 하트와 같은 색 */
+.wlp-card-heart svg { width: 18px; height: 18px; }
 
 .wlp-type-mark {
   display: inline-flex; align-items: center; justify-content: center;
   width: 18px; height: 18px; border-radius: 50%;
   background: #2b6df3; color: #fff;
   font-size: 11px; font-weight: 800; line-height: 1;
-  margin-right: 5px; vertical-align: middle;
-}
-/* 입찰일이 지난 물건 — 배경은 그대로 두고 안의 요소만 아주 흐리게 */
-.wlp-card-past { background: #fff; overflow: hidden; }
-/* 왼쪽 위 모서리를 꽉 채우는 빨간 삼각형 */
-.wlp-card-past::before {
-  content: '';
-  position: absolute; top: 0; left: 0; z-index: 1;
-  width: 0; height: 0;
-  border-top: 30px solid #b91c1c;
-  border-right: 30px solid transparent;
-}
-/* 그 위에 얹는 새로고침 아이콘 */
-.wlp-ribbon {
-  position: absolute; z-index: 2;
-  top: 2px; left: 2px;
-  display: inline-flex; pointer-events: none;
-}
-.wlp-card-past .wlp-ribbon svg { stroke: #fff !important; }
-.wlp-card-past *,
-.wlp-card-past .wlp-address span,
-.wlp-card-past .wlp-price-box strong,
-.wlp-card-past .wlp-price-box small { color: #c9ced9 !important; }
-.wlp-card-past .wlp-sold, .wlp-card-past .wlp-sold b, .wlp-card-past .wlp-meta-dday.sold { color: #e03131 !important; }
-.wlp-card-past img { filter: grayscale(1) brightness(0) invert(0.84); }
-/* 카드 단추(주소복사·보관함·휴지통)는 지난 카드에서도 그대로 산다 — 눌러야 하는 것이니까 */
-.wlp-card-past .wlp-card-icon { color: #6b7280 !important; }
-.wlp-card-past .wlp-card-icon img { filter: none; }
-.wlp-card-past svg { stroke: #dbdfe7 !important; fill: none !important; }
-.wlp-card-past .wlp-type-mark { background: #e4e8ef !important; color: #fff !important; }
-.wlp-card-past .wlp-price-box { background: #fbfcfe !important; }
-/* 입찰일이 지난 카드는 '꺼진' 알약만 색을 뺀다 — 켜진 단계는 그대로 보이고, 눌러 바꿀 수도 있다 */
-.wlp-card-past .wlp-phase {
-  background: #fff !important; border-color: #ebeef3 !important; color: #9ca3af !important;
-}
-.wlp-card-past .wlp-phase.phase-active {
-  border-color: #6b85f0 !important; background: #dce5ff !important; color: #3850c2 !important;
-}
-.wlp-card-past .wlp-phase.phase-bidding {
-  border-color: #ef6b6b !important; background: #ffdede !important; color: #c22e2e !important;
-}
-.wlp-card-past .wlp-phase.phase-closed {
-  border-color: #cbd5e1 !important; background: #f3f4f6 !important; color: #6b7280 !important;
+  vertical-align: middle;
 }
 /* 이 알약은 다른 화면으로 넘어간다는 신호 — 선택된 칸에서만 파랗게 */
 .wlp-phase-go { margin-left: 4px; font-size: 9px; color: #9ca3af; vertical-align: 1px; }
 .wlp-phase-go.on { color: #2b6df3; }
 
-/* 임장경로에서 방문 체크한 물건은 여기서도 주소에 줄을 긋는다 */
 /* 손으로 적어 둔 건물명 — 물건상세 상단 주소와 같은 파랑 */
 .wlp-addr-name { color: #2b6df3; font-weight: 800; }
-.wlp-address span.done { text-decoration: line-through; color: #9ca3af; }
-.wlp-address span.done .wlp-addr-name { color: #9ca3af; }
 .wlp-address {
   font-size: 12px;   /* 13 → 12 · 자간 조금 — 단지 이름 · 호까지 한 줄에(안산파크푸르지오 잘림, 2026-11-15 사용자, 앱) */
   letter-spacing: -0.45px;
@@ -1789,53 +1185,19 @@ watch(
   text-overflow: ellipsis;
 }
 
-.wlp-sold { display: flex; justify-content: space-between; align-items: center; margin: 6px 0 0; padding: 7px 10px; border-radius: 8px; background: #fdecec; color: #e03131; font-size: 13px; font-weight: 700; }
-.wlp-sold b { font-weight: 800; font-variant-numeric: tabular-nums; }
-.wlp-price-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px;
-}
-.wlp-price-box {
-  background: #f4f6f9;   /* 감정가 · 차수 · 입찰가 같은 회색 — 진하면 정신없어 다시 흐리게(#f0f2f6 → #f4f6f9, 2026-12-14 사용자) */
-  border-radius: 8px;
-  padding: 4px 7px;
-  display: flex;
-  flex-direction: row;
-  align-items: baseline;
-  gap: 4px;
-  min-width: 0;
-}
-.wlp-price-box small {
-  font-size: 10px;
-  color: #6b7280;
-  font-weight: 400;
-  flex-shrink: 0;
-}
-.wlp-price-box strong {
-  font-size: 11px;
-  font-weight: 800;
-  color: #111827;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-  flex: 1 1 auto;
-  text-align: right;
-}
-.wlp-price-box strong em {
-  font-style: normal;
-  /* '원'은 '감정가·입찰가' 라벨과 같은 크기로 — 보조 글자끼리 한 값으로 묶는다 */
-  font-size: 10px;
-  font-weight: 400;
-  color: #6b7280;
-  margin-left: 1px;
-}
-.wlp-price-mine {
-  background: #f4f6f9;   /* 입찰가도 같은 회색 — 값 글자만 파랑(2026-12-14 사용자) */
-}
-.wlp-price-mine strong { color: #1d4ed8; }
-.wlp-price-mine strong.wlp-price-none { color: #9ca3af; font-weight: 600; }   /* '산정 전' · 없음 — 흐린 회색(값처럼 보이지 않게) */
+/* 사진 + 값 — 값은 오른쪽 끝에서 '원' 까지 세로로 맞춘다 */
+.wlp-body { display: flex; gap: 10px; align-items: stretch; }
+.wlp-photo { position: relative; flex: 0 0 104px; min-height: 76px; overflow: hidden; border-radius: 8px; background: #e4e8ef; }
+.wlp-photo span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; color: #71717a; }
+.wlp-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.wlp-vals { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; justify-content: space-around; gap: 3px; }
+.wlp-vals li { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 1.4; color: #6b7280; white-space: nowrap; }
+.wlp-vals small { font-size: 11px; color: #6b7280; }
+.wlp-vals b { font-size: 13.5px; font-weight: 800; color: #111827; font-variant-numeric: tabular-nums; }
+.wlp-vals b i { font-style: normal; font-size: 11px; font-weight: 400; color: #6b7280; margin-left: 1px; }
+.wlp-vals .mine b { color: #1d4ed8; }
+.wlp-vals b.none { color: #9ca3af; font-weight: 600; font-size: 12px; }   /* '산정 전' — 값처럼 보이지 않게 흐리게 */
+.wlp-vals .sold b, .wlp-meta-dday.sold { color: #e03131; }
 
 .wlp-phase-row {
   display: flex;
@@ -1914,8 +1276,15 @@ watch(
 }
 .wlp-phase-arrow.swap { color: #94a3b8; }
 
+/* ===== 매각 상태 탭 ===== */
+.wlp-sale-tabs { display: grid; grid-template-columns: repeat(6, auto); justify-content: space-between; margin: 2px 0 0; padding: 0 10px; background: #fff; border-top: 1px solid #e3e8f0; border-bottom: 1px solid #cbd5e1; }
+.wlp-sale-tabs button { position: relative; display: inline-flex; align-items: center; justify-content: center; height: 38px; padding: 0 4px; border: 0; border-radius: 0; background: none; color: #6b7280; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.wlp-sale-tabs em { margin-left: 4px; font-style: normal; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.wlp-sale-tabs button.on { color: #2b6df3; }
+.wlp-sale-tabs button.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: #2b6df3; }
+
 /* ===== Floating + 물건등록 ===== */
-/* 선정물건 등록 — 목록 제목 자리에 둔다 */
+/* 관심물건 등록 — 목록 제목 자리에 둔다 */
 .wlp-add-btn {
   background: #2b6df3;
   color: #fff;

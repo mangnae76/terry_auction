@@ -14,6 +14,8 @@ export type CourtItem = {
   lat?: number; lng?: number;
   /** 예정 물건(매각예정물건 화면) */
   sched?: boolean;
+  /** 기일이 없는 진행외 물건의 이름 — '유찰(기일 미정)' · 변경 · 취하 … */
+  off?: string;
   /** 매각결과 — 낙찰가 · '매각' | '유찰' */
   sold?: number; result?: string;
 };

@@ -1229,7 +1229,7 @@ const saveCompare = async () => {
   const m = mySpot.value;
   await store.saveAuction({ ...a, fieldCompare: { savedAt: Date.now(), items, ...(m ? { origin: { lat: m.lat, lng: m.lng, address: props.auction.address } } : {}) } }, { where: '손품조사 › 시세분석', note: `임장 비교 물건 ${items.length}곳 넣음` });
   addOpen.value = false;
-  addMsg.value = ['임장예정', '임장완료'].includes(a.status) ? '' : '임장예정 물건만 임장경로에 나옵니다 — 선정물건에서 임장예정으로 바꿔 주세요';
+  addMsg.value = ['임장예정', '임장완료'].includes(a.status) ? '' : '임장예정 물건만 임장경로에 나옵니다 — 물건 단계를 임장예정으로 바꿔 주세요';
 };
 // 현장 체크 → 표 주소 밑 칩
 const fieldChips = (jibun: string) => {

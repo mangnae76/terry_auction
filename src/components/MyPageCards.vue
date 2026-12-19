@@ -55,13 +55,13 @@ interface Card {
 
 const PICK_CARDS = computed<Card[]>(() => [
   {
-    icon: '⭐', title: '나의 선정물건', lead: true,
+    icon: '⭐', title: '나의 관심물건', lead: true,
     desc: '내가 등록한 물건을 한자리에서',
     path: '/auctions/watchlist',
     tally: `경매 ${auctionCount.value}건 · 공매 ${publicSaleCount.value}건`,
     tallies: typeTally.value,
   },
-  { icon: '📦', title: '보관함', desc: '선정물건 중 보관 물건', path: '/archive' },
+  { icon: '📦', title: '보관함', desc: '관심물건 중 보관 물건', path: '/archive' },
   { icon: '🗑️', title: '휴지통', desc: '물건 지우기 및 되살리기', path: '/trash' },
   { icon: '🔔', title: '알림설정', desc: '기한·일정 알림', path: '/notifications' },
 ]);   // 중개업체 관리 · 인테리어 업체는 지움(2026-12-01 사용자) — 경매도구 › 중개업체 · 인테리어 업체로   // 입찰 캘린더는 기타설정에서 뺐다 — 앱은 머리글 날짜, 웹은 마이페이지 탭으로 들어간다(2026-11-09)
@@ -156,9 +156,9 @@ const go = (c: Card) => {
     <!-- 내 자리 한눈에 — 누르면 그 화면으로 간다 -->
     <div :class="['mpc-sum', { 'mpc-sum-app': !webEmbed }]">
       <span class="mpc-who">{{ auth.nickname || '게스트' }} 님<em>( {{ loginId }} )</em></span>
-      <!-- 웹 — 나의 선정물건은 이름 바로 옆 칸으로(아래 카드 묶음에서는 뺀다) -->
+      <!-- 웹 — 나의 관심물건은 이름 바로 옆 칸으로(아래 카드 묶음에서는 뺀다) -->
       <button v-if="webEmbed" type="button" class="mpc-cell" @click="go(PICK_CARDS[0])">
-        <span class="mpc-chip">나의선정물건</span>
+        <span class="mpc-chip">나의관심물건</span>
         <span class="mpc-val">{{ (auctionCount + publicSaleCount).toLocaleString('ko-KR') }}<small>건</small></span>
       </button>
       <!-- 회원등급 · 누적 포인트 — 앱 · 웹 모두 서비스 오픈 때까지 숨긴다(POINTS_OPEN) -->
@@ -185,9 +185,9 @@ const go = (c: Card) => {
         <span v-if="!webEmbed && !freeMember" class="mpc-val">{{ PLAN_REST_DAYS.toLocaleString('ko-KR') }}<small>일</small></span>
         <span v-else class="mpc-val">{{ freeMember ? '무료회원' : `${PLAN_REST_DAYS}일` }}</span>
       </button>
-      <!-- 앱 — 나의 선정물건은 결제내역 오른쪽에(사이에 세로 줄). 건수 옆에 기타설정 카드와 같은 세부(경매 · 공매 수, 종류별 수)를 한 줄로 -->
+      <!-- 앱 — 나의 관심물건은 결제내역 오른쪽에(사이에 세로 줄). 건수 옆에 기타설정 카드와 같은 세부(경매 · 공매 수, 종류별 수)를 한 줄로 -->
       <button v-if="!webEmbed" type="button" class="mpc-cell mpc-cell-pick" @click="go(PICK_CARDS[0])">
-        <span class="mpc-chip">나의선정물건</span>
+        <span class="mpc-chip">나의관심물건</span>
         <!-- 건수 옆 같은 줄에 세부 -->
         <span class="mpc-pick-row">
           <span class="mpc-val">{{ (auctionCount + publicSaleCount).toLocaleString('ko-KR') }}<small>건</small></span>
@@ -226,7 +226,7 @@ const go = (c: Card) => {
       </button>
     </div>
 
-    <!-- 기타설정 — 예전 「선정물건」 묶음(보관함 · 휴지통 · 알림설정 …). 계정관리 아래로. 나의 선정물건은 위 내 자리 칸에 있어 앱 · 웹 모두 뺀다 -->
+    <!-- 기타설정 — 예전 「선정물건」 묶음(보관함 · 휴지통 · 알림설정 …). 계정관리 아래로. 나의 관심물건은 위 내 자리 칸에 있어 앱 · 웹 모두 뺀다 -->
     <h2 v-if="!webEmbed" class="mpc-h2">기타설정</h2>
     <div v-if="!webEmbed" class="mpc-grid">
       <button
@@ -352,7 +352,7 @@ const go = (c: Card) => {
 }
 /* 내 자리 칸 안의 세부 — 건수 아래 가운데로 */
 .mpc-cell-tally { justify-content: center; margin-top: 0; }
-/* 앱 — 결제내역은 내용 폭만, 나의선정물건이 남는 폭을 다 쓴다. 두 칸 사이에 세로 줄.
+/* 앱 — 결제내역은 내용 폭만, 나의관심물건이 남는 폭을 다 쓴다. 두 칸 사이에 세로 줄.
    두 칸 모두 위에서부터 쌓아 이름표 · 숫자 줄이 가로로 맞고, 세부는 건수 옆 같은 줄에 선다 */
 .mpc-sum-app { display: flex; align-items: stretch; }
 .mpc-sum-app .mpc-cell { flex: 0 0 auto; justify-content: flex-start; padding: 6px 12px; }

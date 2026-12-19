@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AuctionDetail } from '../types/auction';
 import type { CourtItem } from './courtItems';
-import { applyCourtNext, courtDocOf } from './courtNext';
+import { applyCourtNext, courtDocOf, courtNowOf } from './courtNext';
 
 const T = '2026-12-20';
 const A = (o: Record<string, unknown> = {}) => ({ id: 'a', caseNumber: '2026타경500727', courtName: '인천지방법원', propertyNumber: '', eventDate: '2026-11-24', status: '손품', auctionRound: '2차',
@@ -36,4 +36,21 @@ describe('유찰된 물건의 다음 기일', () => {
     expect(applyCourtNext(r, [C()], [], T)).toBeNull();
   });
   it('법원 이름', () => { expect([courtDocOf('인천지방법원 부천지원'), courtDocOf('부산지방법원 동부지원'), courtDocOf('동부지원')]).toEqual(['부천지원', '부산동부지원', '부산동부지원']); });
+});
+
+describe('관심물건 탭', () => {
+  const st = (a: Record<string, unknown>, i: CourtItem[], r: CourtItem[] = []) => courtNowOf(A(a), i, r, T).st;
+  it('법원 자료로 다섯 가지', () => {
+    expect(st({}, [C()])).toBe('진행');
+    expect(st({}, [C({ sched: true })])).toBe('예정');
+    expect(st({}, [], [C({ date: '2026-11-24', result: '매각' })])).toBe('매각');
+    expect(st({}, [C({ date: '', off: '취하' })])).toBe('종국');
+    expect(st({}, [C({ date: '2026-11-24', off: '유찰(기일 미정)' })])).toBe('진행외');
+    expect(st({ wonDate: '2026-11-24' }, [])).toBe('매각');
+  });
+  it('재매각으로 다시 나온 물건은 매각이 아니라 진행', () => { expect(st({}, [C()], [C({ date: '2026-11-24', result: '매각' })])).toBe('진행'); });
+  it('법원 자료에 없으면 매각기일로', () => {
+    expect([st({ eventDate: '2026-12-29' }, []), st({ eventDate: '2027-02-18' }, []), st({}, [])]).toEqual(['진행', '예정', '진행외']);
+  });
+  it('사진을 찾을 법원 물건 번호', () => { expect(courtNowOf(A(), [], [C({ id: 'B000X', pn: 1, kind: '근린상가', result: '매각' })], T)).toEqual({ st: '매각', doc: 'B000X', pn: 1, shop: true }); });
 });

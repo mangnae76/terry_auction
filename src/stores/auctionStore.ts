@@ -22,7 +22,7 @@ import { startAdminSync } from '../services/adminConfigRepository';
 import { mergeReimport } from '../services/pdfReimport';
 import { changedLabels, editDetailOn } from '../services/editFieldLabels';
 import { editLogTag } from '../services/editLogText';
-import { applyCourtNext, courtDocOf, needsCourtNext, type CourtEnd } from '../services/courtNext';
+import { applyCourtNext, courtDocOf, courtNowOf, needsCourtNext, type CourtEnd, type CourtNow } from '../services/courtNext';
 import type { CourtItem } from '../services/courtItems';
 
 const createNearBidRow = (): NearBidRow => ({
@@ -944,6 +944,8 @@ export const useAuctionStore = defineStore('auction', () => {
   let courtDocs: { key: string; items: CourtItem[]; results: CourtItem[] } = { key: '', items: [], results: [] };
   /** 다음 기일이 없는 지난 물건의 마지막 결과 — 매각(매각가) · 유찰 · 불허가 */
   const courtEnd = ref<Record<string, CourtEnd>>({});
+  /** 관심물건 위 탭(진행 · 예정 · 매각 · 종국 · 진행외)과 카드 사진 번호 — 법원 자료를 읽기 전엔 비어 있다 */
+  const courtNow = ref<Record<string, CourtNow>>({});
   const kstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const applyCourt = () => {
     const today = kstToday(); const end: Record<string, CourtEnd> = {};
@@ -956,12 +958,13 @@ export const useAuctionStore = defineStore('auction', () => {
       if (was) lastWritten.set(a.id, { ...was, eventDate: now.eventDate, auctionRound: now.auctionRound, auctionHistory: now.auctionHistory, metrics: now.metrics });
       return r.auction;
     });
+    courtNow.value = Object.fromEntries(allAuctions.value.map((a) => [a.id, courtNowOf(a, courtDocs.items, courtDocs.results, today)]));
     courtEnd.value = end;   // 결과를 먼저 — 목록을 보는 쪽(웹)이 바뀐 목록을 그릴 때 같이 읽는다
     allAuctions.value = next;
   };
   const syncCourtNext = async () => {
-    const today = kstToday(); const mine = allAuctions.value.filter(needsCourtNext);
-    if (!mine.length) { courtEnd.value = {}; return; }
+    const today = kstToday(); const mine = allAuctions.value.filter((a) => !!a.eventDate && (needsCourtNext(a) || /타경/.test(String(a.caseNumber ?? ''))));   // 낙찰 물건도 — 탭 · 사진 번호
+    if (!mine.length) { courtEnd.value = {}; courtNow.value = {}; return; }
     const past = mine.filter((a) => a.eventDate.slice(0, 10) < today);
     const courts = [...new Set(mine.map((a) => courtDocOf(a.courtName)).filter(Boolean))].sort();
     const months = [...new Set(past.map((a) => `${courtDocOf(a.courtName)}_${a.eventDate.slice(0, 7)}`))].sort();
@@ -1570,6 +1573,7 @@ export const useAuctionStore = defineStore('auction', () => {
 
   return {
     courtEnd,
+    courtNow,
     auctions,
     hiddenAuctions,
     hiddenCount,

@@ -82,3 +82,25 @@ export const applyCourtNext = (a: AuctionDetail, items: CourtItem[], results: Co
     },
   };
 };
+
+/** 관심물건 위 탭 — 법원 자료로 지금 어디쯤인지(2026-12-20 사용자). 종국은 취하 · 취소 · 기각만(배당종결 자료는 없어 매각된 물건은 매각에 남는다) */
+export type CourtSt = '진행' | '예정' | '매각' | '종국' | '진행외';
+export const COURT_ST: CourtSt[] = ['진행', '예정', '매각', '종국', '진행외'];
+/** doc · pn · shop — 카드 사진을 찾는 법원 물건 번호 */
+export type CourtNow = { st: CourtSt; doc: string; pn: number; shop: boolean };
+const DAY = 86400000;
+export const courtNowOf = (a: AuctionDetail, items: CourtItem[], results: CourtItem[], today: string): CourtNow => {
+  const its = pick(a, items); const res = pick(a, results).sort((x, y) => ymd(y.date).localeCompare(ymd(x.date)));
+  const next = its.filter((r) => ymd(r.date) >= today && !r.off).sort((x, y) => ymd(x.date).localeCompare(ymd(y.date)))[0];
+  const off = its.find((r) => r.off); const one = next ?? off ?? its[0] ?? res[0];
+  const ref = { doc: String(one?.id ?? ''), pn: Number(one?.pn) || 1, shop: /근린|상가|점포|판매|사무|업무/.test(String(one?.kind ?? a.propertyType ?? '')) };
+  const won = a.status === '낙찰' || !!a.wonDate || /낙찰|매도/.test(String(a.bidStatus ?? ''));
+  const date = ymd(a.eventDate); const last = res[0] ? resultOf(res[0]) : '';
+  const st: CourtSt = won ? '매각'
+    : next ? (next.sched ? '예정' : '진행')
+      : off ? (/취하|기각|각하|취소|배당/.test(String(off.off)) ? '종국' : '진행외')
+        : last === '매각' ? '매각'
+          // 법원 자료에 없는 물건 — 적어 둔 매각기일로(법원은 2주 앞 물건부터 진행으로 올린다)
+          : date >= today ? ((Date.parse(date) - Date.parse(today)) / DAY <= 14 ? '진행' : '예정') : '진행외';
+  return { st, ...ref };
+};

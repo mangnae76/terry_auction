@@ -49,6 +49,7 @@ import { balanceDueError, balanceDueOf, stageBeforeSaleError, wonDateError, wonD
 import AgencyTable from '../components/AgencyTable.vue';
 import AgencyBookModal from '../components/AgencyBookModal.vue';
 import PhotoCountMark from '../components/PhotoCountMark.vue';
+import { FAV_REMOVE_ASK, favHasWork } from '../services/favRemove';
 import { skipsToday, type ConfirmBox } from '../services/confirmBox';
 import FormattedNumberInput from '../components/FormattedNumberInput.vue';
 import UnitText from '../components/UnitText.vue';
@@ -241,8 +242,6 @@ const saleKind = computed(() => saleKindOf(auction.value));
 // 상단바 단계 드롭다운 — 관심/임장/입찰/낙찰/탈락. 목록으로 돌아가지 않고 여기서 바꾼다.
 // 쓰레기통 아이콘 — 번들 PNG가 흰색 단색이라 보이지 않아 데이터 URI SVG를 직접 쓴다
 /** 보관함 — 선정물건 카드와 같은 상자 그림을 쓴다 */
-const BOX_ICON = 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%236b7280%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%272.5%27%20y%3D%274%27%20width%3D%2719%27%20height%3D%275%27%20rx%3D%271%27%2F%3E%3Cpath%20d%3D%27M4.5%209v9.5a1.5%201.5%200%200%200%201.5%201.5h12a1.5%201.5%200%200%200%201.5-1.5V9%27%2F%3E%3Cpath%20d%3D%27M10%2013h4%27%2F%3E%3C%2Fsvg%3E';
-const TRASH_ICON = 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%236b7280%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%206h18%27%2F%3E%3Cpath%20d%3D%27M8%206V4a1%201%200%200%201%201-1h6a1%201%200%200%201%201%201v2%27%2F%3E%3Cpath%20d%3D%27M19%206v14a2%202%200%200%201-2%202H7a2%202%200%200%201-2-2V6%27%2F%3E%3Cpath%20d%3D%27M10%2011v6%27%2F%3E%3Cpath%20d%3D%27M14%2011v6%27%2F%3E%3C%2Fsvg%3E';
 const stageOpen = ref(false);
 /** 단계 목록 — 앞의 넷은 단계(status), 뒤의 여섯은 입찰 뒤의 상태(bidStatus)다.
  *  단계 칸을 늘리지 않고 예전부터 있던 bidStatus 한 칸을 그대로 쓴다. */
@@ -336,44 +335,23 @@ const pickStage = async (key: string) => {
   flashToast(`단계를 '${AUCTION_STATUS_LABELS[st]}'으로 바꿨습니다.`, 'success');
 };
 
-// 숨기기 — 삭제가 아니라 '숨김'이다. 선정물건의 '숨긴 N건'에서 되살릴 수 있다.
 // 확인창은 앱 전체가 같은 것을 쓴다 (AppConfirm)
 const confirmBox = ref<ConfirmBox | null>(null);
 const askConfirm = (box: ConfirmBox) => {
   if (skipsToday(box.skipKey)) { void box.run(); return; }
   confirmBox.value = box;
 };
-const hideThisAuction = () => {
+/** 관심물건에서 빼기 — 빨간 하트(관심물건 카드와 같은 규칙, services/favRemove). 보관함 · 휴지통 단추는 뺐다(2026-12-20 사용자) */
+const unfavThis = () => {
   const target = auction.value;
   if (!target) return;
-  askConfirm({
-    title: '목록에서 지우겠습니까?',
-    desc: '휴지통에서 되살릴 수 있습니다. 단계와 적어 둔 내용은 그대로 돌아옵니다.',
-    okLabel: '삭제',
-    skipKey: 'wlp.skip.removeOne',
-    run: async () => {
-      await store.deleteAuction(target.id);
-      router.replace('/auctions/watchlist');
-    },
-  });
-};
-/** 보관함에 넣기 — 버리는 것이 아니라 잠시 내려놓는 것이라 묻지 않는다.
- *  꺼내면 단계도 적어 둔 것도 그대로 돌아온다 (선정물건 카드의 상자 단추와 같다) */
-const archiveThisAuction = () => {
-  const target = auction.value;
-  if (!target) return;
-  // 화면을 떠나는 일이라 한 번 묻는다 (선정물건 카드의 상자 단추와 같은 규칙)
-  askConfirm({
-    title: '보관함에 넣겠습니까?',
-    desc: '',
-    okLabel: '보관',
-    skipKey: 'wlp.skip.archiveOne',
-    tone: 'calm',
-    run: async () => {
-      await store.archiveAuctions([target.id], true);
-      router.replace('/auctions/watchlist');
-    },
-  });
+  const out = async () => {
+    const ok = await store.purgeAuctions([target.id]).then((r) => r.failed.length === 0, () => false);
+    if (ok) router.replace('/auctions/watchlist');
+    else flashToast('빼지 못했습니다. 잠시 뒤 다시 해 주세요.', 'error');
+  };
+  if (favHasWork(target)) askConfirm({ ...FAV_REMOVE_ASK, run: out });
+  else void out();
 };
 
 const jibunAddress = computed(() => auction.value?.address || '');
@@ -7776,7 +7754,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
             <button type="button" class="adp-card-btn" :aria-expanded="cardOpen" aria-haspopup="listbox" @click.stop="cardOpen = !cardOpen">물건카드 <i class="x">×</i>{{ cardPicks.length }}<img :src="chevronDownIcon" :class="['adp-chev sm', { up: !cardOpen }]" alt="" /></button>
             <template v-if="cardOpen">
               <div class="adp-stage-backdrop" @click="cardOpen = false" />
-              <div class="adp-card-list" role="listbox" aria-label="선정물건" @click.stop>
+              <div class="adp-card-list" role="listbox" aria-label="관심물건" @click.stop>
                 <button v-for="x in cardPicks" :key="x.id" type="button" role="option" :aria-selected="x.id === auction?.id" :class="['adp-card-opt', { on: x.id === auction?.id }]" @click="pickCard(x.id)">
                   <span class="r1"><b class="case">{{ x.caseNo }}</b><i class="bar" /><span class="court">{{ x.court || '–' }}</span><span class="apr">감정가 <b>{{ x.apr }}</b></span></span>
                   <span class="r2"><em>매각기일</em><b>{{ x.date }}</b><i class="bar" /><span class="addr">{{ x.addr }}<b v-if="x.bld"> {{ x.bld }}</b></span></span>
@@ -7784,11 +7762,8 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
               </div>
             </template>
           </span>
-          <button type="button" class="adp-hide-btn" aria-label="보관함에 넣기" title="보관함에 넣기" @click="archiveThisAuction">
-            <img :src="BOX_ICON" alt="" class="adp-hide-ico" />
-          </button>
-          <button type="button" class="adp-hide-btn" aria-label="휴지통으로 보내기" title="휴지통으로 보내기" @click="hideThisAuction">
-            <img :src="TRASH_ICON" alt="" class="adp-hide-ico" />
+          <button type="button" class="adp-hide-btn adp-heart" aria-label="관심물건에서 빼기" @click="unfavThis">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z" /></svg>
           </button>
         </span>
       </header>
@@ -7806,6 +7781,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
       <div class="adp-prop-head">
         <span class="adp-prop-kind">{{ propTypeLabel }}</span>
         <button
+          v-if="webEmbed"
           type="button"
           class="adp-star-btn adp-prop-star"
           :aria-label="`중요도 ${priority}`"
@@ -11839,7 +11815,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
   color: #6b7280; cursor: pointer;
 }
 .adp-hide-btn:active { background: #f3f4f6; }
-.adp-hide-ico { width: 17px; height: 17px; display: block; object-fit: contain; } /* 보관함·휴지통 — 15에서 15% 키움 */
+.adp-heart { color: #e5484d; }   /* 관심물건에서 빼기 — 카드 하트와 같은 색 */
 
 .adp-tabs {
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));

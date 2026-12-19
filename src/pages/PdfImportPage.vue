@@ -646,7 +646,7 @@ watch(favorites, (list) => {
 const clearImportRows = () => {
   askConfirm({
     title: '목록을 비울까요?',
-    desc: '읽어 온 목록만 지웁니다. 이미 등록한 선정물건은 그대로 남습니다.',
+    desc: '읽어 온 목록만 지웁니다. 이미 등록한 관심물건은 그대로 남습니다.',
     okLabel: '비우기',
     skipKey: '',
     run: () => {
@@ -1025,7 +1025,7 @@ const onDropFiles = async (e: DragEvent) => {
             <strong>드라이브에 없는 물건 {{ missingAuctions.length }}건</strong>
             <button type="button" @click="sendMissingToTrash">휴지통으로</button>
           </div>
-          <p>스캔한 폴더에서 PDF가 사라졌습니다. 선정물건은 그대로 남아 있습니다 — 치우려면 누르세요.</p>
+          <p>스캔한 폴더에서 PDF가 사라졌습니다. 관심물건은 그대로 남아 있습니다 — 치우려면 누르세요.</p>
           <ul>
             <li v-for="m in missingAuctions" :key="m.id">{{ m.label }}</li>
           </ul>
