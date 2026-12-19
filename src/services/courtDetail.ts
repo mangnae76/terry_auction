@@ -141,7 +141,15 @@ export const courtPhotosOf = (d: CourtDetail | null): Array<{ kind: CourtPicKind
  *  법원 이름(부천지원 · 인천지방법원)으로 courtItems 문서의 첫 줄 id 앞 7자(법원 코드)를 찾고, 사건번호 2026타경502233 → 20260130502233.
  *  스토리지 detail.json · ph.json(사진 미리 넣기)만 읽는다 — 없으면 빈 값(대법원에 묻지 않음) */
 let COURT_CD: Promise<Array<{ id: string; cd: string }>> | null = null;
-export const courtKeptShotsFor = async (courtName: string, caseNumber: string, itemNo: string | number): Promise<{ whole: string[]; plan: string[] }> => {
+/** 사진 고르기 — 웹 지도보기 사진 칸(lsPhFlat · LS_PH)과 같은 규칙: 건물 사진은 감정평가 첫 장(상가 · 업무는 감정평가 마지막 장), 없으면 전경.
+ *  도면은 법원 '도면' + '기타'(건물개황도). 지적 · 위치도(map)는 넣지 않는다 */
+export const courtShotPick = (pics: Array<{ kind?: string; url?: string }>, propertyKind = ''): { whole: string[]; plan: string[] } => {
+  const of = (k: string) => pics.filter((p) => p.kind === k && p.url).map((p) => String(p.url));
+  const ap = of('appr'); const shop = /근린|상가|점포|판매|사무|업무/.test(propertyKind);
+  const first = (shop ? ap[ap.length - 1] : ap[0]) || of('whole')[0] || '';
+  return { whole: first ? [first] : [], plan: [...of('plan'), ...of('etc')] };
+};
+export const courtKeptShotsFor = async (courtName: string, caseNumber: string, itemNo: string | number, propertyKind = ''): Promise<{ whole: string[]; plan: string[] }> => {
   const none = { whole: [] as string[], plan: [] as string[] };
   const m = /(\d{4})\s*타경\s*(\d+)/.exec(String(caseNumber ?? '')); if (!m) return none;
   if (!COURT_CD) COURT_CD = (async () => {
@@ -156,6 +164,5 @@ export const courtKeptShotsFor = async (courtName: string, caseNumber: string, i
   const hit = list.find((c) => /지원$/.test(c.id) && (n0.endsWith(c.id) || n1 === c.id)) || list.find((c) => n0 === c.id || n0.startsWith(c.id));
   if (!hit) return none;
   const d = await fetchCourtDetailKept(`${hit.cd}${m[1]}0130${m[2].padStart(6, '0')}`, Number(itemNo) || 1).catch(() => null);
-  const pics = ((d?.pics ?? []) as Array<{ kind?: string; url?: string }>).filter((p) => p.url);
-  return { whole: pics.filter((p) => p.kind === 'whole').map((p) => String(p.url)), plan: pics.filter((p) => p.kind === 'plan').map((p) => String(p.url)) };
+  return courtShotPick((d?.pics ?? []) as Array<{ kind?: string; url?: string }>, propertyKind);
 };

@@ -531,7 +531,7 @@ watch(() => [auction.value?.id, auction.value?.courtName, auction.value?.caseNum
   const a = auction.value; if (webEmbed || !id || !a || a.courtPics) return;   /* 앱만(웹 안에 띄운 화면은 웹이 법원 사진을 따로 보여 준다) */
   try {
     const { courtKeptShotsFor } = await import('../services/courtDetail');
-    const r = await courtKeptShotsFor(a.courtName, a.caseNumber, a.propertyNumber);
+    const r = await courtKeptShotsFor(a.courtName, a.caseNumber, a.propertyNumber, a.propertyType || '');
     if (auction.value?.id === id) courtShots.value = [...r.whole.slice(0, 1), ...r.plan];
   } catch { /* 없으면 빈 칸 그대로 */ }
 }, { immediate: true });

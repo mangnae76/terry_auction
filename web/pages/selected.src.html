@@ -9218,7 +9218,18 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
         const a = (CLOUD.store.auctions || []).find((q) => q.id === saved.id) || saved;
         /* 건물 전체 · 현관문 → 본건사진, 개황도 → 평면도 칸. 이미 사진이 있는 물건은 건드리지 않는다 */
         if (!(a.exteriorUrls || []).length && !(a.floorPlanUrls || []).length && !a.floorPlanUrl) {
-          const pics = T.courtPhotosOf(det); const got = new Set(pics.map((x) => x.kind));
+          /* 2026-12-19 사용자 '도면 구분 정확하게 · 이상한 사진' — 지도보기 사진 칸과 같은 규칙(courtShotPick): 건물은 감정평가 첫 장(상가는 마지막 장) 한 장,
+             도면은 법원 도면 + 기타(건물개황도). 스토리지에 미리 받아 둔 사진이 있으면 그것으로, 없으면 예전 중계 서버 사진 그대로 */
+          let pics = [];
+          try {
+            const kept = T.fetchCourtDetailKept && T.courtShotPick ? await T.fetchCourtDetailKept(x.id, x.pn) : null;
+            if (kept && Array.isArray(kept.pics) && kept.pics.length) {
+              const pk = T.courtShotPick(kept.pics, String(x.kind || ''));
+              for (const [u, plan] of [...pk.whole.map((u) => [u, false]), ...pk.plan.map((u) => [u, true])]) { try { const r0 = await fetch(u); if (r0.ok) pics.push({ kind: plan ? 'plan' : 'whole', plan, blob: await r0.blob() }); } catch (e) { /* 한 장 못 받으면 넘김 */ } }
+            }
+          } catch (e) { pics = []; }
+          if (!pics.length) pics = T.courtPhotosOf(det);
+          const got = new Set(pics.map((x) => x.kind));
           for (const { plan, blob } of pics) {
             let r = null;   /* 한 번 실패하면 한 번 더(2026-12-14 사용자 'DB 에 잘 넣도록') */
             for (let t = 0; t < 2 && !r; t += 1) { try { r = await T.saveSitePhoto(a.id, CLOUD.prefsUid, blob); } catch (e) { console.warn(`[검색] 사진 저장 실패(${t + 1}번째)`, e); } }
