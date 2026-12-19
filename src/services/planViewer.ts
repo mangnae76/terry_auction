@@ -1,7 +1,7 @@
 // 도면 크게 보기 — 방위표(2026-12-20 사용자 '그 방법으로 웹 앱에 넣어'). 앱(사진 크게 보기)과 웹(사진 전체 화면)이 같이 쓴다.
 //  · 지도와 모양이 맞는 도면 — 원본 그대로, 왼쪽 위에 방위표만.
-//  · 아리송한 도면 — 실제 지도(카카오 위성 · 지도) 위에 도면을 1:1(비율 그대로)로 겹쳐 사용자가 밀고 돌려 맞춘다. 저장하지 않는다.
-//    처음엔 건물 선만 그렸는데, 위아래가 똑같이 파인 도면은 헷갈려 실제 지붕이 보이게 바꿨다(2026-12-20 사용자). 카카오가 안 열리면 건물 선 그림 그대로.
+//  · 아리송한 도면 — 실제 지도(카카오) 위에 도면을 1:1(비율 그대로)로 겹쳐 사용자가 밀고 돌려 맞춘다. 저장하지 않는다.
+//    처음엔 건물 선만 그렸는데, 위아래가 똑같이 파인 도면은 헷갈려 실제 지도로 바꿨다. 위성도 넣어 봤으나 도움이 안 돼 뺐다(2026-12-20 사용자). 카카오가 안 열리면 건물 선 그림 그대로.
 //  · 현장모드(앱만) — 휴대폰 방향 감지로 도면과 방위표가 실제 방향대로 돈다.
 // 거실 향은 적지 않는다 — 도면에서 거실이 어느 쪽인지 자동으로 알 수 없다. 겹침 % 도 적지 않는다.
 import { fetchFootprints, judgePlans, pickBuildings, placePlan, planMasks, type Footprint, type Gray, type PlanPlace } from './planCompass';
@@ -49,7 +49,7 @@ const pathOf = (P: Footprint['P']) => `M${P.map(([x, y]) => `${x.toFixed(1)} ${y
 const mapSvg = (v: PlanView, src: string, real: boolean): string => {
   const R = v.r * 1.12; const p = v.place; const [cx, cy, cw, ch] = p.crop;
   const name = (b: Footprint) => `${b.nm} ${b.dc}`.trim();
-  return `<svg class="pcv-map" viewBox="${-R} ${-R} ${2 * R} ${2 * R}">${real ? '' : `${v.near.map((b) => `<path d="${pathOf(b.P)}" fill="#f3f5f8" stroke="#cfd6de" stroke-width=".2"/>`).join('')}${v.near.filter(name).map((b) => { const xs = b.P.map((q) => q[0]); const ys = b.P.map((q) => q[1]); return `<text x="${((Math.max(...xs) + Math.min(...xs)) / 2).toFixed(1)}" y="${((Math.max(...ys) + Math.min(...ys)) / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="${R / 16}" font-weight="600" fill="#9aa5b3">${esc(name(b))}</text>`; }).join('')}<path d="${pathOf(v.me.P)}" fill="#fff3c9"/>`}<g class="pcv-pl" style="${real ? 'opacity:.68' : 'mix-blend-mode:multiply'}"><svg x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" viewBox="${cx} ${cy} ${cw} ${ch}"><image href="${esc(src)}" width="${v.imgW}" height="${v.imgH}"/></svg></g><path d="${pathOf(v.me.P)}" fill="none" stroke="#2b6df3" stroke-width="${R / 55}" stroke-linejoin="round" opacity=".85"/></svg>`;
+  return `<svg class="pcv-map" viewBox="${-R} ${-R} ${2 * R} ${2 * R}">${real ? '' : `${v.near.map((b) => `<path d="${pathOf(b.P)}" fill="#f3f5f8" stroke="#cfd6de" stroke-width=".2"/>`).join('')}${v.near.filter(name).map((b) => { const xs = b.P.map((q) => q[0]); const ys = b.P.map((q) => q[1]); return `<text x="${((Math.max(...xs) + Math.min(...xs)) / 2).toFixed(1)}" y="${((Math.max(...ys) + Math.min(...ys)) / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="${R / 16}" font-weight="600" fill="#9aa5b3">${esc(name(b))}</text>`; }).join('')}<path d="${pathOf(v.me.P)}" fill="#fff3c9"/>`}<g class="pcv-pl" style="${real ? 'opacity:.85' : 'mix-blend-mode:multiply'}"><svg x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" viewBox="${cx} ${cy} ${cw} ${ch}"><image href="${esc(src)}" width="${v.imgW}" height="${v.imgH}"/></svg></g><path d="${pathOf(v.me.P)}" fill="none" stroke="#2b6df3" stroke-width="${R / 55}" stroke-linejoin="round" opacity=".85"/></svg>`;
 };
 const CSS = `.pcv{position:absolute;inset:0;display:flex;flex-direction:column;background:#000;color:#fff;font-size:16px;line-height:1.4;user-select:none;-webkit-user-select:none}
 .pcv [hidden]{display:none!important}
@@ -59,8 +59,7 @@ const CSS = `.pcv{position:absolute;inset:0;display:flex;flex-direction:column;b
 .pcv-view{flex:1;min-height:0;position:relative;overflow:hidden;background:#fff;touch-action:none}.pcv-hold{position:absolute;inset:0}.pcv-hold.ed{cursor:grab}.pcv-hold.ed:active{cursor:grabbing}
 .pcv-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;will-change:transform;-webkit-touch-callout:none;-webkit-user-drag:none}
 .pcv-map{position:absolute;inset:0;width:100%;height:100%;overflow:visible;will-change:transform}.pcv-map text{paint-order:stroke;stroke:#fff;stroke-width:.6px}
-.pcv-km{position:absolute;left:50%;top:50%;pointer-events:none;will-change:transform}.pcv-km img{max-width:none!important;max-height:none!important}.pcv-cr{position:absolute;left:12px;bottom:8px;z-index:2;font-size:12px;color:#fff;text-shadow:0 0 3px #000;pointer-events:none}
-.pcv-ty{position:absolute;right:12px;top:12px;z-index:3;display:flex;background:#fff;border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.3);overflow:hidden;pointer-events:auto}.pcv-ty button{width:52px;height:36px;padding:0;border:0;background:#fff;color:#4a5563;font-size:14px;font-weight:600}.pcv-ty button.on{background:#e8f0ff;color:#2b6df3}
+.pcv-km{position:absolute;left:50%;top:50%;pointer-events:none;will-change:transform}.pcv-km img{max-width:none!important;max-height:none!important}.pcv-cr{position:absolute;left:12px;bottom:8px;z-index:2;font-size:12px;color:#6b7684;pointer-events:none}
 .pcv-cp{position:absolute;left:12px;top:12px;width:78px;height:78px;pointer-events:none;z-index:2}.pcv-cp svg{display:block;width:100%;height:100%}
 .pcv-ah{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:2;background:#fff;color:#1b2430;padding:3px 8px;border-radius:6px;font-size:13px;font-weight:700;text-align:center;line-height:1.1;pointer-events:none}.pcv-ah svg{display:block;margin:0 auto 2px}
 .pcv-ft{flex:none;background:#10151c;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}.pcv-t{font-size:20px;font-weight:700;min-height:28px}.pcv-m{font-size:14px;color:#c3ccd6;min-height:20px}
@@ -79,23 +78,23 @@ export const mountPlanViewer = (el: HTMLElement, o: PlanViewerOpt): { destroy: (
   const root = document.createElement('div'); root.className = `pcv${o.pc ? ' pc' : ''}`;
   const SW = '<button type="button" class="pcv-sw" hidden>도면보기</button>';
   root.innerHTML = `${o.pc ? '' : `<div class="pcv-top"><b>${esc(o.title ?? '')}</b>${SW}<button type="button" class="pcv-x" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`}
-    <div class="pcv-view"><div class="pcv-km" hidden></div><div class="pcv-hold"></div><div class="pcv-ty" hidden><button type="button" data-ty="SKYVIEW" class="on">위성</button><button type="button" data-ty="ROADMAP">지도</button></div><div class="pcv-cr" hidden>© kakao</div><div class="pcv-cp" hidden></div><div class="pcv-ah" hidden><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><path d="M9 0 18 12H0Z" fill="#2b6df3"/></svg>내 앞</div></div>
+    <div class="pcv-view"><div class="pcv-km" hidden></div><div class="pcv-hold"></div><div class="pcv-cr" hidden>© kakao</div><div class="pcv-cp" hidden></div><div class="pcv-ah" hidden><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><path d="M9 0 18 12H0Z" fill="#2b6df3"/></svg>내 앞</div></div>
     <div class="pcv-ft"><div class="pcv-t"></div><div class="pcv-m"></div><div class="pcv-rw" hidden>${o.pc ? SW : ''}<button type="button" class="pcv-90">90° 돌리기</button><button type="button" class="pcv-rs">처음으로</button><button type="button" class="pcv-ok">맞춤</button></div>${o.pc ? '' : '<button type="button" class="pcv-fd" hidden>현장모드</button>'}</div>`;
   el.appendChild(root);
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!; const H = $('.pcv-hold');
   let v: PlanView | null = null; let st: 'wait' | 'ok' | 'q' | 'none' = 'wait'; let asMap = false; let done = false; let dead = false; let T = { x: 0, y: 0, s: 1, r: 0 };
   let on = false; let got = false; let X = 0; let Y = 1; let raf = 0; let acc: number | null = null; let timer = 0; let first = true; let LH = 0; let lastTap = 0;
   // 실제 지도 — 카카오 가장 가까운 단계를 도면 축척에 맞춰 키워 깐다(1m = 지금 화면의 몇 px 인지로). 돌리기(현장모드)는 지도째 돈다
-  let km: { k: any; map: any; m: number } | null = null; let ty = 'SKYVIEW';   // eslint-disable-line @typescript-eslint/no-explicit-any
+  let km: { k: any; map: any; m: number } | null = null;   // eslint-disable-line @typescript-eslint/no-explicit-any
   const kmFit = (h: number) => {
-    const b = $('.pcv-km'); const show = !!km && asMap && !!v; b.hidden = !show; $('.pcv-ty').hidden = !show; $('.pcv-cr').hidden = !show; if (!km || !show || !v) return;
+    const b = $('.pcv-km'); const show = !!km && asMap && !!v; b.hidden = !show; $('.pcv-cr').hidden = !show; if (!km || !show || !v) return;
     const w = H.clientWidth; const z = Math.min(w, H.clientHeight) / (2 * v.r * 1.12) / km.m; const side = Math.ceil(Math.hypot(w, H.clientHeight) / z) + 8;
     if (b.clientWidth !== side) { b.style.width = `${side}px`; b.style.height = `${side}px`; km.map.relayout(); km.map.setCenter(new km.k.LatLng(v.at.lat, v.at.lng)); }
     b.style.transform = `translate(-50%,-50%) rotate(${-h}deg) scale(${z})`;
   };
   const kmOpen = async () => {
     const k = await loadKakaoMaps().catch(() => null); if (!k || dead || !v) return; const b = $('.pcv-km'); b.hidden = false; b.style.width = '200px'; b.style.height = '200px';
-    try { const c = new k.LatLng(v.at.lat, v.at.lng); const map = new k.Map(b, { center: c, level: 1, draggable: false, scrollwheel: false, disableDoubleClick: true, keyboardShortcuts: false }); map.setMapTypeId(k.MapTypeId[ty]);
+    try { const c = new k.LatLng(v.at.lat, v.at.lng); const map = new k.Map(b, { center: c, level: 1, draggable: false, scrollwheel: false, disableDoubleClick: true, keyboardShortcuts: false });
       const pj = map.getProjection(); const p0 = pj.containerPointFromCoords(c); const p1 = pj.containerPointFromCoords(new k.LatLng(v.at.lat, v.at.lng + 100 / (111320 * Math.cos(v.at.lat * RAD)))); const m = Math.hypot(p1.x - p0.x, p1.y - p0.y) / 100;
       if (!(m > 0)) { b.hidden = true; return; } km = { k, map, m }; draw(); redo(); } catch { b.hidden = true; }
   };
@@ -116,7 +115,7 @@ export const mountPlanViewer = (el: HTMLElement, o: PlanViewerOpt): { destroy: (
     $('.pcv-ah').hidden = !on; if (on) return;
     if (st === 'q' && !asMap) { t.textContent = '도면 원본'; m.textContent = done ? '직접 맞춘 방향, 저장 안 함' : '지도보기에서 방향 맞추기'; return; }
     t.textContent = st === 'ok' ? '방향 확인됨' : st === 'q' ? (done ? '직접 맞춤' : '지도에 맞춰 확인') : st === 'wait' ? '방향 찾는 중' : '방향 못 찾음';
-    m.textContent = st === 'ok' ? '지도와 건물 모양 일치' : st === 'q' ? (done ? '저장 안 함' : mouse ? `끌어서 밀기 · 휠로 돌리기, ${km && ty === 'SKYVIEW' ? '지붕에' : '파란 테두리에'} 맞추기` : `손가락으로 밀고 돌려 ${km && ty === 'SKYVIEW' ? '지붕에' : '파란 테두리에'} 맞추기`) : st === 'none' ? '지도와 맞는 건물 모양 없음' : '';
+    m.textContent = st === 'ok' ? '지도와 건물 모양 일치' : st === 'q' ? (done ? '저장 안 함' : mouse ? '끌어서 밀기 · 휠로 돌리기, 파란 테두리에 맞추기' : '손가락으로 밀고 돌려 파란 테두리에 맞추기') : st === 'none' ? '지도와 맞는 건물 모양 없음' : '';
   };
   const paint = (h: number) => { LH = h; place(h); $('.pcv-t').textContent = `${dirOf(h)}쪽을 보는 중`; $('.pcv-m').textContent = acc !== null && (acc < 0 || acc > 25) ? '나침반이 흔들림, 8자로 돌려 주세요' : st === 'q' && !done ? '도면 방향은 아직 모름' : `${Math.round((h + 360) % 360)}°`; };
   const redo = () => { text(); if (on) paint(LH); else place(0); };
@@ -146,7 +145,7 @@ export const mountPlanViewer = (el: HTMLElement, o: PlanViewerOpt): { destroy: (
   H.addEventListener('pointerdown', down); H.addEventListener('pointermove', move); H.addEventListener('pointerup', up); H.addEventListener('pointercancel', up); H.addEventListener('wheel', wheel, { passive: false });
   root.addEventListener('click', (e) => {
     e.stopPropagation(); const b = (e.target as HTMLElement).closest('button'); if (!b) return; const c = b.classList;   // 웹 전체 화면은 빈 곳을 누르면 닫힌다 — 이 판 안은 빼고
-    if (b.dataset.ty) { ty = b.dataset.ty; km?.map.setMapTypeId(km.k.MapTypeId[ty]); root.querySelectorAll<HTMLElement>('.pcv-ty button').forEach((x) => x.classList.toggle('on', x === b)); redo(); } else if (c.contains('pcv-x')) o.onClose?.(); else if (c.contains('pcv-sw')) { asMap = !asMap; draw(); redo(); } else if (c.contains('pcv-90')) { T.r = (T.r + 90) % 360; done = false; draw(); redo(); } else if (c.contains('pcv-rs')) { T = { x: 0, y: 0, s: 1, r: 0 }; done = false; draw(); redo(); } else if (c.contains('pcv-ok')) { done = !done; H.classList.toggle('ed', !done); redo(); } else if (c.contains('pcv-fd')) { if (on) stop(); else void start(); }
+    if (c.contains('pcv-x')) o.onClose?.(); else if (c.contains('pcv-sw')) { asMap = !asMap; draw(); redo(); } else if (c.contains('pcv-90')) { T.r = (T.r + 90) % 360; done = false; draw(); redo(); } else if (c.contains('pcv-rs')) { T = { x: 0, y: 0, s: 1, r: 0 }; done = false; draw(); redo(); } else if (c.contains('pcv-ok')) { done = !done; H.classList.toggle('ed', !done); redo(); } else if (c.contains('pcv-fd')) { if (on) stop(); else void start(); }
   });
   const hide = () => { if (document.hidden && on) stop(); }; document.addEventListener('visibilitychange', hide); const size = () => place(on ? LH : 0); window.addEventListener('resize', size);
   draw(); redo();
