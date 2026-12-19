@@ -136,3 +136,26 @@ export const courtPhotosOf = (d: CourtDetail | null): Array<{ kind: CourtPicKind
     const kind = (['whole', 'door', 'plan'].includes(String(x.kind)) ? x.kind : 'whole') as CourtPicKind;
     return { kind, plan: kind === 'plan', blob: new Blob([u8], { type: 'image/jpeg' }) };
   });
+
+/** 앱 물건 → 우리 스토리지 법원 사진(2026-12-19 사용자 '앱 사진 칸에 건물 사진 하나랑 도면'). 물건에 법원 코드가 없어
+ *  법원 이름(부천지원 · 인천지방법원)으로 courtItems 문서의 첫 줄 id 앞 7자(법원 코드)를 찾고, 사건번호 2026타경502233 → 20260130502233.
+ *  스토리지 detail.json · ph.json(사진 미리 넣기)만 읽는다 — 없으면 빈 값(대법원에 묻지 않음) */
+let COURT_CD: Promise<Array<{ id: string; cd: string }>> | null = null;
+export const courtKeptShotsFor = async (courtName: string, caseNumber: string, itemNo: string | number): Promise<{ whole: string[]; plan: string[] }> => {
+  const none = { whole: [] as string[], plan: [] as string[] };
+  const m = /(\d{4})\s*타경\s*(\d+)/.exec(String(caseNumber ?? '')); if (!m) return none;
+  if (!COURT_CD) COURT_CD = (async () => {
+    const { getSupabase } = await import('./supabase');
+    const sb = await getSupabase(); if (!sb) return [];
+    const { data } = await sb.from('cache_docs').select('id, r0:payload->rows->0->>id').eq('collection', 'courtItems');
+    return ((data ?? []) as Array<{ id: string; r0: string | null }>).filter((d) => /^B\d{6}/.test(String(d.r0 ?? ''))).map((d) => ({ id: d.id, cd: String(d.r0).slice(0, 7) }));
+  })().catch(() => { COURT_CD = null; return []; });
+  const n0 = String(courtName ?? '').replace(/\s+/g, ''); if (!n0) return none;
+  const list = await COURT_CD;
+  const n1 = n0.replace(/지방법원(?=.+지원$)/, '');   /* '대구지방법원 서부지원' → '대구서부지원' */
+  const hit = list.find((c) => /지원$/.test(c.id) && (n0.endsWith(c.id) || n1 === c.id)) || list.find((c) => n0 === c.id || n0.startsWith(c.id));
+  if (!hit) return none;
+  const d = await fetchCourtDetailKept(`${hit.cd}${m[1]}0130${m[2].padStart(6, '0')}`, Number(itemNo) || 1).catch(() => null);
+  const pics = ((d?.pics ?? []) as Array<{ kind?: string; url?: string }>).filter((p) => p.url);
+  return { whole: pics.filter((p) => p.kind === 'whole').map((p) => String(p.url)), plan: pics.filter((p) => p.kind === 'plan').map((p) => String(p.url)) };
+};

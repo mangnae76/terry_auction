@@ -523,6 +523,19 @@ const propertyPhotos = computed<PropertyPhoto[]>(() => [
   ...exteriorList.value.map((url) => ({ url, kind: 'exterior' as const })),
   ...floorPlanList.value.map((url) => ({ url, kind: 'floorPlan' as const })),
 ]);
+/* 법원 사진(우리 스토리지) — 건물 사진 한 장 + 도면, 본건사진 칸 뒤에 읽기 전용으로(2026-12-19 사용자 '그 사진 공간에 넣어').
+   웹 검색 등록 때 이미 법원 사진을 옮겨 둔 물건(courtPics)은 겹치지 않게 뺀다. 지우기 단추 없음 */
+const courtShots = ref<string[]>([]);
+watch(() => [auction.value?.id, auction.value?.courtName, auction.value?.caseNumber] as const, async ([id]) => {
+  courtShots.value = [];
+  const a = auction.value; if (webEmbed || !id || !a || a.courtPics) return;   /* 앱만(웹 안에 띄운 화면은 웹이 법원 사진을 따로 보여 준다) */
+  try {
+    const { courtKeptShotsFor } = await import('../services/courtDetail');
+    const r = await courtKeptShotsFor(a.courtName, a.caseNumber, a.propertyNumber);
+    if (auction.value?.id === id) courtShots.value = [...r.whole.slice(0, 1), ...r.plan];
+  } catch { /* 없으면 빈 칸 그대로 */ }
+}, { immediate: true });
+const photoGridItems = computed(() => [...propertyPhotos.value.map((p) => p.url), ...courtShots.value]);
 const removePropertyPhoto = async (photo: PropertyPhoto) => {
   if (photo.kind === 'exterior') {
     await removeExteriorAt(exteriorList.value.indexOf(photo.url));
@@ -7701,7 +7714,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
   setMktVal, persistSoon, addLowRowG, removeLowRowG, removeLowRowAtG, lowUnitTextG, lowAreaShow, lowAreaSet, openAskMap, subjectBuildingName, LOW_ROW_MAX,
   sonConcLines, sonConcOff, toggleSonConc, setConcOwn, fieldVal, setExtraNote,
   sonGroups, sonBasis, setSonBasis, sonFinal, sameAdjPct, setSameAdj, sameWhy, toggleSameWhy,
-  propertyPhotos, photoSrc, brokenImages, onImageError, removePropertyPhoto, pickPhotoFor, addExteriorUrl, pasteImageInto, exteriorInput, exteriorErrMsg, floorPlanErrMsg, floorPlanUploading,
+  propertyPhotos, photoGridItems, courtShots, photoSrc, brokenImages, onImageError, removePropertyPhoto, pickPhotoFor, addExteriorUrl, pasteImageInto, exteriorInput, exteriorErrMsg, floorPlanErrMsg, floorPlanUploading,
   indivTip, agencyRows, AGENCY_ROW_MIN, addAgencyRow, removeAgencyRow, removeLastAgencyRow, fullAddress, openAgencyBook: () => { agencyBookOpen.value = true; } });
 </script>
 
@@ -7874,7 +7887,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
             </div>
             <p v-if="floorPlanUploading" class="adp-sub-note">업로드 중…</p>
             <p v-if="exteriorErrMsg || floorPlanErrMsg" class="adp-plan-err">{{ exteriorErrMsg || floorPlanErrMsg }}</p>
-            <PhotoGrid class="adp-pg" :items="propertyPhotos.map((p) => p.url)" :src="photoSrc" :broken="brokenImages" alt="본건사진" @open="openLightbox" @error="onImageError" @remove="(i: number) => removePropertyPhoto(propertyPhotos[i])" @add="pickPhotoFor('exterior')" />
+            <PhotoGrid class="adp-pg" :items="photoGridItems" :lock-from="propertyPhotos.length" :src="photoSrc" :broken="brokenImages" alt="본건사진" @open="openLightbox" @error="onImageError" @remove="(i: number) => removePropertyPhoto(propertyPhotos[i])" @add="pickPhotoFor('exterior')" />
           </div>
           <dl v-if="!isCollapsed('summary')" class="adp-base-rows adp-sum-rows">
             <div class="adp-base-row">
@@ -9926,7 +9939,8 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
           <p v-if="exteriorErrMsg || floorPlanErrMsg" class="adp-plan-err">{{ exteriorErrMsg || floorPlanErrMsg }}</p>
           <PhotoGrid
             class="adp-pg"
-            :items="propertyPhotos.map((p) => p.url)"
+            :items="photoGridItems"
+            :lock-from="propertyPhotos.length"
             :src="photoSrc"
             :broken="brokenImages"
             alt="본건사진"

@@ -15,7 +15,9 @@ const props = withDefaults(defineProps<{
   alt?: string;
   /** 빈 칸 안내 — 앞 빈 칸부터 차례로(예: 법원에 없어 못 받은 '도면 없음', 2026-12-14) */
   notes?: string[];
-}>(), { max: 4, broken: () => ({}), readonly: false, alt: '사진', notes: () => [] });
+  /** 이 순번부터는 지우기 단추 없음(법원 사진처럼 우리가 보여 주기만 하는 것, 2026-12-19) */
+  lockFrom?: number;
+}>(), { max: 4, broken: () => ({}), readonly: false, alt: '사진', notes: () => [], lockFrom: Infinity });
 
 const emit = defineEmits<{
   (e: 'open', src: string): void;
@@ -44,7 +46,7 @@ const blanks = () => Math.max(0, props.max - props.items.length);
         @error="ok[entry] = false; emit('error', entry)"
       />
       <button
-        v-if="!readonly"
+        v-if="!readonly && i < lockFrom"
         type="button"
         class="pg-del"
         :aria-label="`${alt} 삭제`"
