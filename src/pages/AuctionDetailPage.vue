@@ -11815,7 +11815,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
   color: #6b7280; cursor: pointer;
 }
 .adp-hide-btn:active { background: #f3f4f6; }
-.adp-heart { color: #e5484d; }   /* 관심물건에서 빼기 — 카드 하트와 같은 색 */
+.adp-hide-btn.adp-heart { padding: 0; color: #e5484d; } .adp-heart svg { flex: 0 0 18px; }   /* 관심물건에서 빼기 — 카드 하트와 같은 색 */
 
 .adp-tabs {
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
