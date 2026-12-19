@@ -16,6 +16,7 @@ import {
 } from '../services/auctionRepository';
 import { useAuthStore } from './authStore';
 import { stageLabelOf } from '../utils/stageLabel';
+import { courtDisp } from '../services/courtName';
 import { startUiPrefSync } from '../services/uiPrefSync';
 import { startAdminSync } from '../services/adminConfigRepository';
 import { mergeReimport } from '../services/pdfReimport';
@@ -729,7 +730,8 @@ export const useAuctionStore = defineStore('auction', () => {
   const syncReady = ref(false);
   let unsubscribeRealtime: (() => void) | null = null;
 
-  const courtOptions = computed(() => ['전체', ...new Set(auctions.value.map((item) => item.courtName))]);
+  // 보이는 이름 하나로 묶는다 — '부천지원' · '인천지방법원 부천지원' 이 둘 다 '부천법원'으로 두 번 나왔다(2026-12-19 사용자, 웹과 같은 규칙)
+  const courtOptions = computed(() => ['전체', ...[...new Set(auctions.value.map((item) => courtDisp(item.courtName)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'))]);
   const regionOptions = computed(() => [
     '전체',
     ...new Set(
@@ -744,7 +746,7 @@ export const useAuctionStore = defineStore('auction', () => {
     auctions.value
       .filter((item) => {
         const statusMatched = activeStatus.value === '전체' || item.status === activeStatus.value;
-        const courtMatched = selectedCourt.value === '전체' || item.courtName === selectedCourt.value;
+        const courtMatched = selectedCourt.value === '전체' || courtDisp(item.courtName) === courtDisp(selectedCourt.value);
         const itemRegion = item.address.trim().split(/\s+/).slice(0, 2).join(' ');
         const regionMatched = selectedRegion.value === '전체' || itemRegion === selectedRegion.value;
         const bidDateMatched = selectedBidDate.value.length === 0 || item.eventDate === selectedBidDate.value;
@@ -761,7 +763,7 @@ export const useAuctionStore = defineStore('auction', () => {
       })
       .sort((a, b) => {
         if (sortMode.value === 'court') {
-          return a.courtName.localeCompare(b.courtName, 'ko');
+          return courtDisp(a.courtName).localeCompare(courtDisp(b.courtName), 'ko');
         }
         if (sortMode.value === 'region') {
           const regionA = a.address.trim().split(/\s+/).slice(0, 2).join(' ');
