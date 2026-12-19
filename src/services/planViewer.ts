@@ -3,8 +3,8 @@
 //  · 아리송한 도면 — 실제 지도(카카오) 위에 도면을 1:1(비율 그대로)로 겹쳐 사용자가 밀고 돌려 맞춘다. 저장하지 않는다.
 //    처음엔 건물 선만 그렸는데, 위아래가 똑같이 파인 도면은 헷갈려 실제 지도로 바꿨다. 위성도 넣어 봤으나 도움이 안 돼 뺐다(2026-12-20 사용자). 카카오가 안 열리면 건물 선 그림 그대로.
 //  · 현장모드(앱만) — 휴대폰 방향 감지로 도면과 방위표가 실제 방향대로 돈다.
-// 거실 향은 적지 않는다 — 도면에서 거실이 어느 쪽인지 자동으로 알 수 없다. 겹침 % 도 적지 않는다.
-import { fetchFootprints, judgePlans, pickBuildings, placePlan, planMasks, type Footprint, type Gray, type PlanPlace } from './planCompass';
+// 거실 향은 적지 않는다 — 도면에서 거실이 어느 쪽인지 자동으로 알 수 없다. 일치율(%)은 사용자가 맞춤을 눌렀을 때만, 건물 모양이 겹치는 정도로 적는다(2026-12-20 사용자).
+import { fetchFootprints, judgePlans, pickBuildings, placePlan, planFit, planMasks, type Footprint, type Gray, type PlanPlace } from './planCompass';
 import { loadKakaoMaps } from './mapView';
 
 const RAD = Math.PI / 180; const DECL = -8.7;   // 우리나라 자북 → 진북
@@ -12,7 +12,7 @@ const N8 = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'];
 const dirOf = (d: number) => N8[Math.round((((d % 360) + 360) % 360) / 45) % 8];
 const esc = (s: string) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export type PlanView = { st: 'ok' | 'q'; ang: number; imgW: number; imgH: number; place: PlanPlace & { w: number; h: number }; me: Footprint; near: Footprint[]; r: number; at: { lat: number; lng: number } };
+export type PlanView = { st: 'ok' | 'q'; ang: number; imgW: number; imgH: number; place: PlanPlace & { w: number; h: number }; me: Footprint; near: Footprint[]; r: number; at: { lat: number; lng: number }; mask: Gray };
 export type PlanAsk = { srcs: string[]; index: number; unit: string; bldName: string; kind?: string; pos: () => Promise<{ lat: number; lng: number } | null> };
 
 /** 주소에서 지번 · 도로 번호 뒤(건물 이름 · 동 · 호)만 — 법정동 '괴안동'을 건물 동으로 읽지 않게 */
@@ -40,7 +40,7 @@ export const loadPlanView = async (a0: PlanAsk): Promise<PlanView | null> => {
   let f = await judgePlans(lists, blds, rest); if (!f) return null;
   if (f.plan !== a.index) { const o = await judgePlans([me.m], blds, rest); if (f.st !== 'ok' || !o || o.st !== 'ok' || Math.abs(((o.ang - f.ang + 540) % 360) - 180) > 12) return null; f = o; }   // 다른 장은 그 장도 확실하고 방향이 같을 때만
   const b = blds[f.bi]; const place = placePlan(f.mask, b.P, f.ang, me.w, me.h); const [cx, cy] = place.cx; const mv = (P: Footprint['P']) => P.map(([x, y]) => [x - cx, y - cy] as [number, number]);
-  return { st: f.st, ang: f.ang, imgW: me.w, imgH: me.h, place, me: { ...b, P: mv(b.P) }, near: all.filter((x) => x !== b).map((x) => ({ ...x, P: mv(x.P) })).filter((x) => Math.min(...x.P.map((p) => Math.abs(p[0]))) < 70 && Math.min(...x.P.map((p) => Math.abs(p[1]))) < 70), r: Math.max(...mv(b.P).map((p) => Math.hypot(p[0], p[1]))), at: { lat: pos.lat - cy / 110950, lng: pos.lng + cx / (111320 * Math.cos(pos.lat * RAD)) } };
+  return { st: f.st, ang: f.ang, imgW: me.w, imgH: me.h, place, me: { ...b, P: mv(b.P) }, near: all.filter((x) => x !== b).map((x) => ({ ...x, P: mv(x.P) })).filter((x) => Math.min(...x.P.map((p) => Math.abs(p[0]))) < 70 && Math.min(...x.P.map((p) => Math.abs(p[1]))) < 70), r: Math.max(...mv(b.P).map((p) => Math.hypot(p[0], p[1]))), at: { lat: pos.lat - cy / 110950, lng: pos.lng + cx / (111320 * Math.cos(pos.lat * RAD)) }, mask: f.mask };
 };
 
 /* ---------- 그림 ---------- */
@@ -49,7 +49,7 @@ const pathOf = (P: Footprint['P']) => `M${P.map(([x, y]) => `${x.toFixed(1)} ${y
 const mapSvg = (v: PlanView, src: string, real: boolean): string => {
   const R = v.r * 1.12; const p = v.place; const [cx, cy, cw, ch] = p.crop;
   const name = (b: Footprint) => `${b.nm} ${b.dc}`.trim();
-  return `<svg class="pcv-map" viewBox="${-R} ${-R} ${2 * R} ${2 * R}">${real ? '' : `${v.near.map((b) => `<path d="${pathOf(b.P)}" fill="#f3f5f8" stroke="#cfd6de" stroke-width=".2"/>`).join('')}${v.near.filter(name).map((b) => { const xs = b.P.map((q) => q[0]); const ys = b.P.map((q) => q[1]); return `<text x="${((Math.max(...xs) + Math.min(...xs)) / 2).toFixed(1)}" y="${((Math.max(...ys) + Math.min(...ys)) / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="${R / 16}" font-weight="600" fill="#9aa5b3">${esc(name(b))}</text>`; }).join('')}<path d="${pathOf(v.me.P)}" fill="#fff3c9"/>`}<g class="pcv-pl" style="${real ? 'opacity:.85' : 'mix-blend-mode:multiply'}"><svg x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" viewBox="${cx} ${cy} ${cw} ${ch}"><image href="${esc(src)}" width="${v.imgW}" height="${v.imgH}"/></svg></g><path d="${pathOf(v.me.P)}" fill="none" stroke="#2b6df3" stroke-width="${R / 55}" stroke-linejoin="round" opacity=".85"/></svg>`;
+  return `<div class="pcv-map"><svg viewBox="${-R} ${-R} ${2 * R} ${2 * R}">${real ? '' : `${v.near.map((b) => `<path d="${pathOf(b.P)}" fill="#f3f5f8" stroke="#cfd6de" stroke-width=".2"/>`).join('')}${v.near.filter(name).map((b) => { const xs = b.P.map((q) => q[0]); const ys = b.P.map((q) => q[1]); return `<text x="${((Math.max(...xs) + Math.min(...xs)) / 2).toFixed(1)}" y="${((Math.max(...ys) + Math.min(...ys)) / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="${R / 16}" font-weight="600" fill="#9aa5b3">${esc(name(b))}</text>`; }).join('')}<path d="${pathOf(v.me.P)}" fill="#fff3c9"/>`}<g class="pcv-pl" style="${real ? 'opacity:.85' : 'mix-blend-mode:multiply'}"><svg x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" viewBox="${cx} ${cy} ${cw} ${ch}"><image href="${esc(src)}" width="${v.imgW}" height="${v.imgH}"/></svg></g><path d="${pathOf(v.me.P)}" fill="none" stroke="#2b6df3" stroke-width="${R / 55}" stroke-linejoin="round" opacity=".85"/></svg></div>`;
 };
 const CSS = `.pcv{position:absolute;inset:0;display:flex;flex-direction:column;background:#000;color:#fff;font-size:16px;line-height:1.4;user-select:none;-webkit-user-select:none}
 .pcv [hidden]{display:none!important}
@@ -58,7 +58,7 @@ const CSS = `.pcv{position:absolute;inset:0;display:flex;flex-direction:column;b
 .pcv-x{flex:none;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;display:flex;align-items:center;justify-content:center}.pcv-x svg{width:18px;height:18px;display:block}
 .pcv-view{flex:1;min-height:0;position:relative;overflow:hidden;background:#fff;touch-action:none}.pcv-hold{position:absolute;inset:0}.pcv-hold.ed{cursor:grab}.pcv-hold.ed:active{cursor:grabbing}
 .pcv-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;will-change:transform;-webkit-touch-callout:none;-webkit-user-drag:none}
-.pcv-map{position:absolute;inset:0;width:100%;height:100%;overflow:visible;will-change:transform}.pcv-map text{paint-order:stroke;stroke:#fff;stroke-width:.6px}
+.pcv-map{position:absolute;inset:0}.pcv-map>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.pcv-map text{paint-order:stroke;stroke:#fff;stroke-width:.6px}
 .pcv-km{position:absolute;left:50%;top:50%;pointer-events:none;will-change:transform}.pcv-km img{max-width:none!important;max-height:none!important}.pcv-cr{position:absolute;left:12px;bottom:8px;z-index:2;font-size:12px;color:#6b7684;pointer-events:none}
 .pcv-cp{position:absolute;left:12px;top:12px;width:78px;height:78px;pointer-events:none;z-index:2}.pcv-cp svg{display:block;width:100%;height:100%}
 .pcv-ah{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:2;background:#fff;color:#1b2430;padding:3px 8px;border-radius:6px;font-size:13px;font-weight:700;text-align:center;line-height:1.1;pointer-events:none}.pcv-ah svg{display:block;margin:0 auto 2px}
@@ -102,7 +102,7 @@ export const mountPlanViewer = (el: HTMLElement, o: PlanViewerOpt): { destroy: (
   const place = (h: number) => {
     kmFit(on ? h : 0);
     const cp = $('.pcv-cp'); const known = st === 'ok' || (st === 'q' && (asMap || done)); cp.hidden = !known; const a = v ? v.ang + (st === 'q' ? T.r : 0) : 0;
-    if (asMap && v) { $('.pcv-map').style.transform = `rotate(${-h}deg)`; root.querySelectorAll('.pcv-map text').forEach((e) => e.setAttribute('transform', `rotate(${h} ${e.getAttribute('x')} ${e.getAttribute('y')})`)); const qx = v.place.x + v.place.w / 2; const qy = v.place.y + v.place.h / 2; const g = v.ang * RAD;   // 돌릴 때는 도면 한가운데를 축으로 — 건물 가운데로 돌리면 반대쪽으로 튄다
+    if (asMap && v) { $('.pcv-map').style.transform = h ? `rotate(${-h}deg)` : 'none'; root.querySelectorAll('.pcv-map text').forEach((e) => e.setAttribute('transform', `rotate(${h} ${e.getAttribute('x')} ${e.getAttribute('y')})`)); const qx = v.place.x + v.place.w / 2; const qy = v.place.y + v.place.h / 2; const g = v.ang * RAD;   // 돌릴 때는 도면 한가운데를 축으로 — 건물 가운데로 돌리면 반대쪽으로 튄다
       $('.pcv-pl').setAttribute('transform', `translate(${T.x + qx * Math.cos(g) - qy * Math.sin(g)} ${T.y + qx * Math.sin(g) + qy * Math.cos(g)}) rotate(${a}) scale(${T.s}) translate(${-qx} ${-qy})`); cp.innerHTML = compassSvg(-h); return; }
     const im = root.querySelector<HTMLElement>('.pcv-img'); if (im) im.style.transform = `translate(${Z.x}px,${Z.y}px) rotate(${on && known ? a - h : 0}deg) scale(${Z.s * (on && known ? 0.84 : 1)})`;
     if (known) cp.innerHTML = compassSvg(on ? -h : -a);
@@ -114,8 +114,9 @@ export const mountPlanViewer = (el: HTMLElement, o: PlanViewerOpt): { destroy: (
     const sw = $('.pcv-sw'); sw.hidden = st !== 'q'; sw.textContent = asMap ? '도면보기' : '지도보기'; const fd = root.querySelector<HTMLElement>('.pcv-fd'); if (fd) { fd.hidden = !o.field || !(st === 'ok' || st === 'q'); fd.classList.toggle('on', on); }
     $('.pcv-ah').hidden = !on; if (on) return;
     if (st === 'q' && !asMap) { t.textContent = '도면 원본'; m.textContent = done ? '직접 맞춘 방향, 저장 안 함' : '지도보기에서 방향 맞추기'; return; }
-    t.textContent = st === 'ok' ? '방향 확인됨' : st === 'q' ? (done ? '직접 맞춤' : '지도에 맞춰 확인') : st === 'wait' ? '방향 찾는 중' : '방향 못 찾음';
-    m.textContent = st === 'ok' ? '지도와 건물 모양 일치' : st === 'q' ? (done ? '저장 안 함' : mouse ? '끌어서 밀기 · 휠로 돌리기, 파란 테두리에 맞추기' : '손가락으로 밀고 돌려 파란 테두리에 맞추기') : st === 'none' ? '지도와 맞는 건물 모양 없음' : '';
+    if (st === 'none' && /#map$/.test(o.src)) { t.textContent = '도면 원본'; m.textContent = '위치도와 한 장에 있는 도면'; return; }
+    t.textContent = st === 'ok' ? '방향 확인됨' : st === 'q' ? (done && v ? `건물 모양 ${Math.floor(planFit(v.mask, v.place, v.imgW, v.me.P, v.ang, T) * 100)}% 이상 일치` : '지도에 맞춰 확인') : st === 'wait' ? '방향 찾는 중' : '방향 못 찾음';
+    m.textContent = st === 'ok' ? '지도와 건물 모양 일치' : st === 'q' ? (done ? '참고용, 사실과 다를 수 있으니 임장으로 확인하세요' : mouse ? '끌어서 밀기 · 휠로 돌리기, 파란 테두리에 맞추기' : '손가락으로 밀고 돌려 파란 테두리에 맞추기') : st === 'none' ? '지도와 맞는 건물 모양 없음' : '';
   };
   const paint = (h: number) => { LH = h; place(h); $('.pcv-t').textContent = `${dirOf(h)}쪽을 보는 중`; $('.pcv-m').textContent = acc !== null && (acc < 0 || acc > 25) ? '나침반이 흔들림, 8자로 돌려 주세요' : st === 'q' && !done ? '도면 방향은 아직 모름' : `${Math.round((h + 360) % 360)}°`; };
   const redo = () => { text(); if (on) paint(LH); else place(0); };

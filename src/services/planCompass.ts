@@ -228,6 +228,16 @@ export const placePlan = (mask: Gray, P: Pt[], ang: number, imgW: number, imgH: 
   return { x: z[1] + (X0 / k - mx) * z[0], y: z[2] + (Y0 / k - my) * z[0], w: (X1 - X0) * s, h: (Y1 - Y0) * s, s, cx: c, crop: [X0, Y0, X1 - X0, Y1 - Y0] };
 };
 
+/** 사용자가 맞춘 자리에서 도면과 건물 테두리가 얼마나 겹치나(0~1, 겹친 넓이 ÷ 합친 넓이). P 는 건물 상자 가운데가 0, T 는 도면 가운데를 축으로 민 · 돌린 · 키운 값.
+ *  모양이 겹치는 정도일 뿐 방향이 맞다는 뜻은 아니다 — 네모난 건물은 거꾸로 놓아도 높게 나온다 */
+export const planFit = (mask: Gray, pl: PlanPlace & { w: number; h: number }, imgW: number, P: Pt[], ang: number, T: { x: number; y: number; s: number; r: number }): number => {
+  const k = imgW / mask.w; const qx = pl.x + pl.w / 2; const qy = pl.y + pl.h / 2; const g = ang * RAD; const a = (ang + T.r) * RAD; const X = T.x + qx * Math.cos(g) - qy * Math.sin(g); const Y = T.y + qx * Math.sin(g) + qy * Math.cos(g);
+  let foot = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i, i += 1) foot += P[j][0] * P[i][1] - P[i][0] * P[j][1]; foot = Math.abs(foot) / 2;
+  const st = Math.max(1, Math.round(Math.sqrt((mask.w * mask.h) / 40000))); const px = (k * st * pl.s * T.s) ** 2; let n = 0; let hit = 0;
+  for (let y = 0; y < mask.h; y += st) for (let x = 0; x < mask.w; x += st) if (mask.d[y * mask.w + x]) { n += 1; const u = (pl.x + ((x + 0.5) * k - pl.crop[0]) * pl.s - qx) * T.s; const w = (pl.y + ((y + 0.5) * k - pl.crop[1]) * pl.s - qy) * T.s; if (inside(P, X + u * Math.cos(a) - w * Math.sin(a), Y + u * Math.sin(a) + w * Math.cos(a))) hit += 1; }
+  return Math.min(1, (hit * px) / (n * px + foot - hit * px || 1));
+};
+
 /* ---------- 자료 받기 ---------- */
 type Feat = { properties?: { buld_nm?: string | null; buld_nm_dc?: string | null }; geometry?: { type?: string; coordinates?: number[][][][] | number[][][] } };
 export const footprintsFrom = (feats: Feat[], lat: number, lng: number): Footprint[] => {
