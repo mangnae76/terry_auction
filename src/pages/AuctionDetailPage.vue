@@ -11300,7 +11300,8 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
       <template v-if="auction && !sonpumMode && (webEmbed ? activeTab === 'survey' : activeTab === 'field')">
 
         <!-- 현장사진 — 본건사진 아래 · 현장조사 위에 따로 카드(앱 · 웹, 2026-12-13 사용자 '본건사진처럼 하나'). 사진이 들어오면 접힌 상태가 기본 -->
-        <section class="adp-card">
+        <!-- 앱에서는 뺐다(2026-12-19 사용자 '앱의 현장사진 항목은 지워') — 웹(손품조사 안 화면)은 그대로. 저장된 사진(sitePhotos)은 지우지 않는다 -->
+        <section v-if="webEmbed" class="adp-card">
           <header class="adp-card-head" @click="togglePhotoFold('site')">
             <h2><svg class="adp-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-3h4l2 3h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>현장사진<PhotoCountMark :n="photoAreaCount('site')" /></h2>
             <!-- 큰 단추 대신 제목 줄 오른쪽에 작은 아이콘 단추 둘 (카메라 · 사진 추가) — 본건사진과 같은 꼴 -->
