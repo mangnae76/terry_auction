@@ -85,12 +85,14 @@ const sweep = async (keep) => {
 const HOME = 'https://www.courtauction.go.kr/pgj/index.on';
 const DETAIL = 'https://www.courtauction.go.kr/pgj/pgj15B/selectAuctnCsSrchRslt.on';
 let SESS = { c: '', at: 0 };
-const fresh = async () => { const h = await fetch(HOME, { redirect: 'follow' }); SESS = { c: (h.headers.getSetCookie?.() ?? []).map((x) => x.split(';')[0]).join('; '), at: Date.now() }; return SESS.c; };
+/* 'fetch failed'만으로는 어디서 왜 끊겼는지 모른다(12-19 13시 막힘) — 곳(대법원 · 스토리지)과 까닭(연결 끊김 · 거절 · 시간 초과 · 이름 못 찾음)을 같이 적는다 */
+const why = (e) => { const c = e && e.cause; const code = (c && (c.code || c.name)) || ''; return `${String((e && e.message) || e).slice(0, 40)}${code ? `(${code})` : ''}`; };
+const fresh = async () => { const h = await fetch(HOME, { redirect: 'follow' }).catch((e) => { throw new Error(`대법원 첫 화면 ${why(e)}`); }); SESS = { c: (h.headers.getSetCookie?.() ?? []).map((x) => x.split(';')[0]).join('; '), at: Date.now() }; return SESS.c; };
 const ask = async (cd, cs, seq) => {   // { d } · { none } · { block }
   const go = async (cookie) => fetch(DETAIL, { method: 'POST', headers: { 'Content-Type': 'application/json;charset=UTF-8', Accept: 'application/json', submissionid: 'mf_wfm_mainFrame_sbm_selectGdsDtlSrchDtlInfo', 'sc-userid': 'NONUSER', Referer: `${HOME}?w2xPath=/pgj/ui/pgj100/PGJ159M00.xml`, ...(cookie ? { Cookie: cookie } : {}) },
     body: JSON.stringify({ dma_srchGdsDtlSrch: { csNo: cs, cortOfcCd: cd, dspslGdsSeq: seq, pgmId: 'PGJ15AF01', srchInfo: { menuNm: '경매사건검색', sideDvsCd: '2' } } }) });
   const once = async (cookie) => {
-    const r = await go(cookie).catch((e) => ({ status: 0, err: String(e && e.message || e) }));
+    const r = await go(cookie).catch((e) => ({ status: 0, err: `상세 ${why(e)}` }));
     if (r.status === 403 || r.status === 429) return { block: `대법원 응답 ${r.status}` };
     if (r.status !== 200) return { err: `대법원 응답 ${r.status || r.err}` };
     const t = await r.text(); let j = null;
@@ -273,7 +275,7 @@ const main = async () => {
       if (Date.now() < blockUntil) { await blockRest('쉬는 중'); continue; }   // 다른 줄이 막힘으로 쉬는 중이면 같이 쉰다
       const x = RETRY.length ? RETRY.shift() : list[i++];
       const cd = x.id.slice(0, 7); const cs = x.id.slice(7, 21); const seq = Math.max(1, Number(x.pn) || 1);
-      const r = await one(sharp, cd, cs, seq, String(x.date || '')).catch((e) => ({ err: String(e && e.message || e).slice(0, 80) }));
+      const r = await one(sharp, cd, cs, seq, String(x.date || '')).catch((e) => ({ err: (/^대법원/.test(String(e && e.message)) ? String(e.message) : `스토리지 · 기타 ${why(e)}`).slice(0, 80) }));
       if (r && r.save) {   // 저장 실패 — 법원에 더 묻지 않고 DB 가 돌아올 때까지 기다렸다 이어서(이 물건은 다음 실행이 다시)
         st.err += 1; if (!(await waitDb(Math.max(1, RUN_MIN - (Date.now() - t0) / 60e3)))) { stop = true; break; } continue;
       }
