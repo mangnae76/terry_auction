@@ -504,13 +504,14 @@ const propertyPhotos = computed<PropertyPhoto[]>(() => [
 /* 법원 사진(우리 스토리지) — 건물 사진 한 장 + 도면, 본건사진 칸 뒤에 읽기 전용으로(2026-12-19 사용자 '그 사진 공간에 넣어').
    웹 검색 등록 때 이미 법원 사진을 옮겨 둔 물건(courtPics)은 겹치지 않게 뺀다. 지우기 단추 없음 */
 const courtShots = ref<string[]>([]);
+const courtPlans = ref<string[]>([]);   // 그중 도면 — 크게 볼 때 방위표(2026-12-20)
 watch(() => [auction.value?.id, auction.value?.courtName, auction.value?.caseNumber] as const, async ([id]) => {
-  courtShots.value = [];
-  const a = auction.value; if (webEmbed || !id || !a || a.courtPics) return;   /* 앱만(웹 안에 띄운 화면은 웹이 법원 사진을 따로 보여 준다) */
+  courtShots.value = []; courtPlans.value = [];
+  const a = auction.value; if (webEmbed || !id || !a || (a.courtPics && (a.floorPlanUrls?.length || a.floorPlanUrl))) return;   /* 앱만(웹 안에 띄운 화면은 웹이 법원 사진을 따로 보여 준다) */
   try {
     const { courtKeptShotsFor } = await import('../services/courtDetail');
     const r = await courtKeptShotsFor(a.courtName, a.caseNumber, a.propertyNumber, a.propertyType || '');
-    if (auction.value?.id === id) courtShots.value = [...r.whole.slice(0, 1), ...r.plan];
+    if (auction.value?.id === id) { courtShots.value = [...(a.courtPics ? [] : r.whole.slice(0, 1)), ...r.plan]; courtPlans.value = r.plan; }   // 옮겨 둔 물건은 도면만 — 그때 도면이 없던 것(2026-12-20)
   } catch { /* 없으면 빈 칸 그대로 */ }
 }, { immediate: true });
 const photoGridItems = computed(() => [...propertyPhotos.value.map((p) => p.url), ...courtShots.value]);
@@ -742,8 +743,25 @@ let lbGesture = false;
 const clampScale = (n: number) => Math.min(LB_MAX, Math.max(1, n));
 const resetLightboxZoom = () => { lbScale.value = 1; lbX.value = 0; lbY.value = 0; };
 const snapBackIfUnzoomed = () => { if (lbScale.value <= 1) { lbX.value = 0; lbY.value = 0; } };
-const openLightbox = (url: string) => { lightboxUrl.value = url; resetLightboxZoom(); };
-const closeLightbox = () => { lightboxUrl.value = ''; resetLightboxZoom(); };
+// 도면이면 방위표 화면(services/planViewer, 웹과 같은 부품) — 맞는 도면은 방위표만, 아리송하면 지도 위에 겹쳐 맞추기, 앱은 현장모드까지(2026-12-20 사용자)
+const planHost = ref<HTMLElement | null>(null);
+const lightboxPlan = ref(false);
+let planViewer: { destroy: () => void } | null = null;
+const planSrcs = () => [...floorPlanList.value.map(photoSrc), ...courtPlans.value].filter(Boolean);
+const openLightbox = async (url: string) => {
+  lightboxUrl.value = url; resetLightboxZoom();
+  const srcs = planSrcs(); const index = srcs.indexOf(url); const a = auction.value; lightboxPlan.value = index >= 0 && !!a;
+  if (index < 0 || !a) return;
+  const { mountPlanViewer, loadPlanView, unitPartOf } = await import('../services/planViewer'); await nextTick();
+  if (!planHost.value || lightboxUrl.value !== url) return;
+  const name = a.basicSummary?.['sum.buildingName'] || buildingNameOf(a.address ?? ''); const unit = unitPartOf(a.address ?? '');
+  planViewer = mountPlanViewer(planHost.value, {
+    src: url, title: unit || a.address || '도면', field: !webEmbed, onClose: closeLightbox,
+    load: () => loadPlanView({ srcs, index, unit, bldName: name, kind: a.propertyType, pos: () => geocodeAddress(a.address ?? '', { quick: true }) }),
+  });
+};
+const closeLightbox = () => { planViewer?.destroy(); planViewer = null; lightboxPlan.value = false; lightboxUrl.value = ''; resetLightboxZoom(); };
+onBeforeUnmount(() => { planViewer?.destroy(); planViewer = null; });
 const lbDown = (e: PointerEvent) => {
   lbGesture = false;
   (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
@@ -11706,7 +11724,8 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
       </div>
     </div>
 
-    <div v-if="lightboxUrl" class="adp-lightbox">
+    <div v-if="lightboxUrl && lightboxPlan" ref="planHost" class="adp-lightbox" />
+    <div v-else-if="lightboxUrl" class="adp-lightbox">
       <button type="button" class="adp-lightbox-close" aria-label="닫기" @click="closeLightbox">×</button>
       <div
         class="adp-lightbox-stage"

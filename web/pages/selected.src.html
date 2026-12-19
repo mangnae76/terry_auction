@@ -9753,15 +9753,26 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     el.innerHTML = `<button type="button" class="fs-x" data-act="ls-fsx" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <div class="fs-view"><div class="fs-trk" style="transform: translateX(-${LS.phI * 100}%)">${flat.map((p) => `<img src="${p.url ? esc(p.url) : `data:image/jpeg;base64,${p.file}`}" decoding="async" alt="">`).join('')}</div></div>${flat.length > 1 ? `${AR(-1)}${AR(1)}` : ''}
       <div class="fs-bar"></div><div class="fs-th">${flat.map((p, j) => `<img src="${p.url ? esc(p.url) : `data:image/jpeg;base64,${p.file}`}" loading="lazy" alt="" data-act="ls-phi" data-v="${j}">`).join('')}</div>`;
-    el.hidden = false; lsFsSync();
+    lsPvOff(); el.hidden = false; lsFsSync();
   }
   function lsFsSync() {
     const el = $('lsFs'); if (!el || el.hidden) return; const flat = lsPhFlat((LS.det && LS.det.d && LS.det.d.pics) || [], LS.det && LS.det.x);
     const trk = el.querySelector('.fs-trk'); if (trk) trk.style.transform = `translateX(-${LS.phI * 100}%)`;
     const bar = el.querySelector('.fs-bar'); if (bar) bar.innerHTML = lsPhParts(flat, LS.phI).tabs;
+    lsPvSync(el, flat);
     const th = el.querySelector('.fs-th'); if (th) { [...th.children].forEach((im, k) => im.classList.toggle('on', k === LS.phI)); const on = th.children[LS.phI]; if (on) th.scrollTo({ left: Math.max(0, on.offsetLeft - th.offsetLeft - (th.clientWidth - on.offsetWidth) / 2), behavior: 'smooth' }); }
   }
-  const lsFsClose = () => { const el = $('lsFs'); if (el) el.hidden = true; };
+  /* 도면 방위표(2026-12-20 사용자) — 전체 화면에서 도면 장이면 services/planViewer 를 덧씌운다. 맞는 도면은 왼쪽 위 방위표만, 아리송하면 흐린 지도 위에 겹쳐 맞추기(저장 안 함) */
+  let lsPv = null; let lsPvKey = '';
+  function lsPvOff() { if (lsPv) lsPv.destroy(); lsPv = null; lsPvKey = ''; }
+  function lsPvSync(el, flat) {
+    const p = flat[LS.phI]; const T = CLOUD.T; const x = LS.det && LS.det.x; const key = p && p.g === 'plan' && p.url ? p.url : ''; if (key === lsPvKey) return; lsPvOff();
+    const view = el.querySelector('.fs-view'); if (!key || !x || !view || !T || !T.mountPlanViewer) return; lsPvKey = key;
+    const srcs = flat.filter((q) => q.g === 'plan' && q.url).map((q) => q.url);
+    lsPv = T.mountPlanViewer(view, { pc: true, src: key, load: () => T.loadPlanView({ srcs, index: srcs.indexOf(key), unit: String(x.unit || ''), bldName: String(x.bld || ''), kind: String(x.kind || ''),
+      pos: async () => (Number(x.lat) && Number(x.lng) ? { lat: Number(x.lat), lng: Number(x.lng) } : T.geocodeAddress ? T.geocodeAddress(ciAddr(x), { quick: true }) : null) }) });
+  }
+  const lsFsClose = () => { lsPvOff(); const el = $('lsFs'); if (el) el.hidden = true; };
   document.addEventListener('keydown', (ev) => { const el = $('lsFs'); if (!el || el.hidden) return; if (ev.key === 'Escape') lsFsClose(); else if (ev.key === 'ArrowRight') lsPhMove(LS.phI + 1); else if (ev.key === 'ArrowLeft') lsPhMove(LS.phI - 1); });
   document.addEventListener('click', (ev) => {   /* 사진 밖 아무 데나 누르면 닫기 — 단추 · 작은 사진은 제 할 일, 큰 사진은 보이는 그림 칸 안만 사진(2026-12-16 사용자) */
     const el = $('lsFs'); if (!el || el.hidden || !el.contains(ev.target)) return;
@@ -9793,7 +9804,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     if (kept) live.then((d1) => {   /* 대법원 값이 오면 기일 · 최저가 등만 바꾸고, 사진은 장수가 같으면 스토리지 주소 그대로(다시 받지 않게) */
       if (!d1 || !LS.det || LS.det.id !== x.id || LS.det.d !== kept) return;
       if (!Object.keys(d1.base || {}).length) { if ((d1.dxdy || []).length > (kept.dxdy || []).length) { LS.det.d = Object.assign({}, kept, { dxdy: d1.dxdy }); lsSidePaint(); } return; }   /* 속이 빈 상세라도 회차(사건 기일내역)가 더 있으면 그것만 채운다(2026-12-20) */   /* 법원이 속을 비운 상세로는 바꾸지 않는다 — 받아 둔 것을 그대로(2026-12-17) */
-      const same = Array.isArray(d1.pics) && Array.isArray(kept.pics) && d1.pics.length === kept.pics.length;
+      const same = Array.isArray(d1.pics) && Array.isArray(kept.pics) && d1.pics.length === new Set(kept.pics.map((p) => String(p.url).replace(/#map$/, ''))).size;   /* 도면이 든 위치도는 도면 칸에도 한 번 더 들어 있다(2026-12-20) — 겹친 장은 빼고 센다 */
       const noPic = (o) => JSON.stringify(Object.assign({}, o, { pics: 0 }));
       if (same && noPic(d1) === noPic(kept)) return;   /* 바뀐 것 없음 — 다시 그리지 않는다(사진 깜빡임 없게) */
       LS.det.d = Object.assign({}, d1, same ? { pics: kept.pics } : {}, (kept.dxdy || []).length > (d1.dxdy || []).length ? { dxdy: kept.dxdy } : {});

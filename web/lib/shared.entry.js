@@ -518,3 +518,4 @@ export { tradeZoneInfo } from '../../src/services/tradeZoneMap';   // 공공데�
 
 export { clearRightsAiJob, cancelRightsAiJob, startRightsAiJob, endRightsAiJob } from '../../src/services/rightsAiJobs';   // 권리분석 진행 — 머리 띠 표시 · 완료 확인(2026-12-10)
 export { lotGeoOf } from '../../src/services/lotGeo';   /* 지도보기 상세 실거래 — 지번 좌표 동 묶음으로 반경 500m(2026-12-18) */
+export { mountPlanViewer, loadPlanView } from '../../src/services/planViewer';   /* 도면 방위표 — 사진 전체 화면(2026-12-20, 앱과 같은 부품) */

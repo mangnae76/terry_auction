@@ -45,6 +45,21 @@ export const fetchCourtDetail = async (docid: string, itemNo: number, allPics = 
   return d;
 };
 
+/** 위치도 한 장에 호별배치도 · 내부구조도를 같이 넣어 온 감정평가(서광더뷰 2026타경30464, 2026-12-20 사용자 '왜 도면이 없어?') —
+ *  법원 도면이 한 장도 없을 때만, 위치도 중 흰 바탕 칸이 있는 장을 도면 칸에도 넣는다(지적 칸에는 그대로).
+ *  기준: 높이 22% 띠의 흰 점(248 초과) 비율 45% 이상 — 위치도 85장에서 도면 든 장 0.68 이상 · 지도뿐인 장 0.19 이하로 갈렸다 */
+const mapHasPlan = async (url: string): Promise<boolean> => {
+  const bm = await createImageBitmap(await (await fetch(url, { signal: AbortSignal.timeout(1500) })).blob()); const W = 160; const H = 200; const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d', { willReadFrequently: true })!; g.imageSmoothingQuality = 'high'; g.drawImage(bm, 0, 0, W, H); const p = g.getImageData(0, 0, W, H).data;
+  const row = Array.from({ length: H }, (_, y) => { let n = 0; for (let x = 12; x < 148; x += 1) { const i = (y * W + x) * 4; if (Math.min(p[i], p[i + 1], p[i + 2]) > 248) n += 1; } return n / 136; });
+  const N = 44; let sum = 0; let best = 0; row.forEach((v, y) => { sum += v; if (y >= N) sum -= row[y - N]; if (y >= N - 1) best = Math.max(best, sum / N); }); return best >= 0.45;
+};
+const withMapPlans = async (pics: { kind: string; url: string }[]): Promise<{ kind: string; url: string }[]> => {
+  if (typeof document === 'undefined' || pics.some((p) => p.kind === 'plan' || p.kind === 'etc')) return pics;
+  const maps = pics.filter((p) => p.kind === 'map').slice(0, 12); if (!maps.length) return pics;
+  const hit = await Promise.all(maps.map((p) => mapHasPlan(p.url).catch(() => false))); return [...pics, ...maps.filter((_, i) => hit[i]).map((p) => ({ ...p, kind: 'plan', url: `${p.url}#map` }))];   // #map — 지도와 섞인 장 표시: 크게 보기에서 건물에 겹치지 않고 원본만(한 집 내부구조도를 건물 전체에 덮지 않게)
+};
+
 /** 스토리지에 미리 넣어 둔 상세(사진 미리 넣기 작업 · 워커가 쓴 detail.json + ph.json) — 대법원에 묻지 않아 1초 안에 나온다(2026-12-16 사용자 '상세 사진 5초').
  *  사진 주소는 워커를 거치지 않고 스토리지 사진으로 바로. 없으면 null — 그때는 fetchCourtDetail 로. 기일 · 최저가는 뒤에서 대법원 값으로 덮는다(부르는 쪽) */
 const SB_THUMB = `${String((import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? '').replace(/\/$/, '')}/storage/v1/object/public/court-thumb`;
@@ -60,6 +75,7 @@ export const fetchCourtDetailKept = async (docid: string, itemNo: number): Promi
     const pics = ((d as { pics: { kind: string; url: string }[] }).pics);
     const ok = Array.isArray(ph) && ph.length === pics.length && ph.every((h) => /^[0-9a-f]{20}$/.test(String(h)));
     (d as { pics: { kind: string; url: string }[] }).pics = ok ? pics.map((p, i) => ({ ...p, url: `${SB_THUMB}/${cd}/${cs}/ph/${ph![i]}` })) : pics;
+    if (ok) (d as { pics: { kind: string; url: string }[] }).pics = await withMapPlans((d as { pics: { kind: string; url: string }[] }).pics);
     return await withDates(d, cd, cs, itemNo);
   } finally { clearTimeout(tm); }
 };
@@ -153,7 +169,7 @@ export const courtPhotosOf = (d: CourtDetail | null): Array<{ kind: CourtPicKind
  *  스토리지 detail.json · ph.json(사진 미리 넣기)만 읽는다 — 없으면 빈 값(대법원에 묻지 않음) */
 let COURT_CD: Promise<Array<{ id: string; cd: string }>> | null = null;
 /** 사진 고르기 — 웹 지도보기 사진 칸(lsPhFlat · LS_PH)과 같은 규칙: 건물 사진은 감정평가 첫 장(상가 · 업무는 감정평가 마지막 장), 없으면 전경.
- *  도면은 법원 '도면' + '기타'(건물개황도). 지적 · 위치도(map)는 넣지 않는다 */
+ *  도면은 법원 '도면' + '기타'(건물개황도). 지적 · 위치도(map)는 넣지 않는다(도면이 같이 든 위치도는 fetchCourtDetailKept 가 도면으로 넣어 준다) */
 export const courtShotPick = (pics: Array<{ kind?: string; url?: string }>, propertyKind = ''): { whole: string[]; plan: string[] } => {
   const of = (k: string) => pics.filter((p) => p.kind === k && p.url).map((p) => String(p.url));
   const ap = of('appr'); const shop = /근린|상가|점포|판매|사무|업무/.test(propertyKind);
