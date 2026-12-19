@@ -5087,7 +5087,7 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .lsc .lsc-ph .lsc-vw { position: absolute; left: 6px; top: 5px; z-index: 1; gap: 3px; height: 18px; padding: 0; background: none; color: #fff; font-weight: 700; line-height: 1; white-space: nowrap; text-shadow: 0 0 3px rgba(0,0,0,.9), 0 1px 2px rgba(0,0,0,.8); } .lsc .lsc-ph .lsc-vw:empty, .lsc .lsc-ph .lsc-vw.none { display: none; } .lsc .lsc-ph .lsc-vw svg { width: 15px; height: 15px; color: #fff; stroke-width: 2.4; filter: drop-shadow(0 0 1.5px rgba(0,0,0,.95)) drop-shadow(0 1px 1px rgba(0,0,0,.7)); } .lsc .lsc-ph .lsc-vw:not(.me) svg { color: #aeb4bf; } .lsc .lsc-ph .lsc-vw.me svg { color: #fff; stroke-width: 2.8; }   /* 안 본 물건 회색 눈 · 본 물건 흰 눈(2026-12-16 사용자) */ .lsc .lsc-ph .lsc-vw .up { color: #ffd84d; }   /* 사진 위 조회수 — 알약 없이 눈 · 숫자만, 검은 그림자로 사진 위에서도 보이게(2026-12-16 사용자 '알약에서 빼'). 내가 본 물건은 파란 눈(굵게), 오늘 +N 노랑 */
 .lsc-ad { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 700; } .lsc-ad i { font-style: normal; color: inherit; }   /* 건물명도 까만 글(2026-12-16 사용자 "주소 다 까만색, 파란색 쓰지 마") */
 .lsc-pp { display: grid; grid-template-columns: auto 1fr auto; column-gap: 6px; row-gap: 3px; align-items: center; margin-top: 6px; font-size: 12px; white-space: nowrap; }
-.lsc-pp .lb, .lsc-bi .lb { color: #71717a; } .lsc-pp .am { text-align: right; } .lsc-pp b { font-size: 13px; font-weight: 700; } .lsc-pp .mn { color: #2b6df3; } .lsc-pp .pc { margin-right: 4px; color: #71717a; } .lsc-pp .fl { justify-self: start; color: #52525b; }
+.lsc-pp .lb, .lsc-bi .lb { color: #71717a; } .lsc-pp .am { text-align: right; } .lsc-pp b { font-size: 13px; font-weight: 700; } .lsc-pp .mn { color: #2b6df3; } .lsc-pp .sd { color: #e03131; } .lsc-pp .pc { margin-right: 4px; color: #71717a; } .lsc-pp .fl { justify-self: start; color: #52525b; }
 .lsc-bi { display: grid; grid-template-columns: auto 56px auto 42px auto 1fr; column-gap: 6px; row-gap: 3px; margin-top: 5px; font-size: 12px; color: #52525b; white-space: nowrap; } .lsc-bi .lb:nth-child(6n+3), .lsc-bi .lb:nth-child(6n+5) { margin-left: 6px; } .lsc-bi .na { color: #c4c4cc; }
 .lsc-sp { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: -2px; padding-top: 8px; border-top: 1px solid #eef0f4; }
 .lsc-nt { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; white-space: nowrap; } .lsc-nt.w { color: #b45309; } .lsc-nt.i { color: #52525b; } .lsc-nt svg { width: 13px; height: 13px; flex: none; }
@@ -9791,7 +9791,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const live = T && T.fetchCourtDetail ? T.fetchCourtDetail(x.id, x.pn, true).catch(() => null) : Promise.resolve(null);
     const kept = T && T.fetchCourtDetailKept ? await T.fetchCourtDetailKept(x.id, x.pn).catch(() => null) : null;
     if (kept) live.then((d1) => {   /* 대법원 값이 오면 기일 · 최저가 등만 바꾸고, 사진은 장수가 같으면 스토리지 주소 그대로(다시 받지 않게) */
-      if (!d1 || !LS.det || LS.det.id !== x.id || LS.det.d !== kept || !Object.keys(d1.base || {}).length) return;   /* 법원이 속을 비운 상세로는 바꾸지 않는다 — 받아 둔 것을 그대로(2026-12-17) */
+      if (!d1 || !LS.det || LS.det.id !== x.id || LS.det.d !== kept) return;
+      if (!Object.keys(d1.base || {}).length) { if ((d1.dxdy || []).length > (kept.dxdy || []).length) { LS.det.d = Object.assign({}, kept, { dxdy: d1.dxdy }); lsSidePaint(); } return; }   /* 속이 빈 상세라도 회차(사건 기일내역)가 더 있으면 그것만 채운다(2026-12-20) */   /* 법원이 속을 비운 상세로는 바꾸지 않는다 — 받아 둔 것을 그대로(2026-12-17) */
       const same = Array.isArray(d1.pics) && Array.isArray(kept.pics) && d1.pics.length === kept.pics.length;
       const noPic = (o) => JSON.stringify(Object.assign({}, o, { pics: 0 }));
       if (same && noPic(d1) === noPic(kept)) return;   /* 바뀐 것 없음 — 다시 그리지 않는다(사진 깜빡임 없게) */
@@ -10586,7 +10587,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
         <div class="lsc-bd">
           <div class="lsc-r1 num"><span class="lsc-ac">경매</span><b>${esc(cn)}</b><span class="lsc-ct">${esc(courtDisp(x.court))}</span><span class="sp"></span>${it ? `<button type="button" class="lsc-fdr" data-act="fd-put-open" data-id="${esc(it.id)}" data-tip="${fdOf(it) ? `폴더 ${esc(fdName(fdOf(it)))}` : '폴더에 넣기'}" aria-label="폴더에 넣기">${FD_SVG}</button><button type="button" class="lsc-hrt on" data-act="l1-unfav" data-id="${esc(it.id)}" aria-label="관심물건에서 빼기">${LS_SVG.heart}</button>` : has ? `<button type="button" class="lsc-hrt on" data-act="ci-unfav" data-v="${esc(cn)}" aria-label="관심물건에서 빼기">${LS_SVG.heart}</button>` : `<button type="button" class="lsc-hrt" data-act="ci-add" data-v="${esc(x.id)}" aria-label="관심물건 담기"${busy ? ' aria-busy="true"' : ''}>${LS_SVG.heart}</button>`}</div>
           <div class="lsc-r2"><span class="lsc-kc">${esc(kc)}</span><span class="lsc-ad" data-tip="${esc(addrTip)}" data-tip-trunc>${addr}</span></div>
-          <div class="lsc-pp num"><span class="lb">감정가</span><span></span><b class="am">${won(x.appr) || '-'}</b><span class="lb">최저가</span><span class="fl">${esc(st)}</span><span class="am">${pc && pc < 100 ? `<span class="pc">(${pc}%)</span>` : ''}<b class="mn">${won(x.min) || '-'}</b></span></div>
+          <div class="lsc-pp num"><span class="lb">감정가</span><span></span><b class="am">${won(x.appr) || '-'}</b><span class="lb">최저가</span><span class="fl">${esc(st)}</span><span class="am">${pc && pc < 100 ? `<span class="pc">(${pc}%)</span>` : ''}<b class="mn">${won(x.min) || '-'}</b></span>${isRes && x.sold > 0 ? `<span class="lb">매각가</span><span></span><span class="am">${x.appr > 0 ? `<span class="pc">(${Math.round((x.sold / x.appr) * 100)}%)</span>` : ''}<b class="sd">${won(x.sold)}</b></span>` : ''}</div>
           <div class="lsc-bi num">${cell('전용', lsArea(TAPdf_area(x)))}${cell('대지', f.land ? lsArea(f.land) : x.land > 0 ? lsArea(x.land) : '')}${cell('연식', yr)}${cell('층수', flTxt)}${cell('엘베', elv)}${cell('주차', park)}</div>
         </div>
         ${notes.length ? `<div class="lsc-sp" data-tip-pos="left" data-tip="${esc(`${x.remark || ''} ${cd.txt || ''}`.replace(/\s+/g, ' ').trim().slice(0, 300))}">${notes.map((o) => `<span class="lsc-nt ${o.w ? 'w' : 'i'}">${o.w ? LS_SVG.warn : LS_SVG.info}${esc(o.t)}</span>`).join('')}</div>` : ''}${it ? stgBandHtml(it, 'list') : ''}${it ? '</div>' : '</li>'}`;
@@ -11474,7 +11475,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       ];
       /* 기본정보 — 소유자·채무자·채권자·매각구분(차수는 뺐다 — 아래 회차별 최저가에 있다, 2026-12-13 사용자) / 감정가 · 회차별 최저가(비율·결과·날짜) · 보증금 */
       const fm = (n) => (n > 0 ? Number(n).toLocaleString('ko-KR') : '0');
-      const rounds = T.bidRoundsOf(a);
+      const ce = ((CLOUD.store && CLOUD.store.courtEnd) || {})[it.id]; const sd = ce && ce.label === '매각' ? ce : null;   /* 법원 매각결과 — 매각된 물건은 매각가 줄을 더하고 뒤 예정 회차는 뺀다(2026-12-20) */
+      const rounds = T.bidRoundsOf(a).filter((r) => !sd || r.date <= sd.date);
       /* 소유자 · 채무자 · 채권자 — 저장 값 → (운영진) 마이 채권자 → 대법원 당사자. 늦게 오면 그 세 칸 글만 바꾼다(12-16) */
       const pX = (l1Row(it) || {}).x || null;
       const pPatch = () => document.querySelectorAll(`dl[data-party="${it.id}"]`).forEach((el) => { const dds = el.querySelectorAll(':scope > dd'); partyRows(a, partyCourtOf(it), pX).forEach(([, v], i) => { if (dds[i]) dds[i].textContent = v || '-'; }); });
@@ -11484,6 +11486,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
         <dl class="it-rows it-rounds">
           <dt>감정가</dt><dd class="amt">${fm(T.bidBaseValueOf(a))}원</dd>
           ${rounds.map((r) => `<dt class="it-round-dt"><span>${esc(r.label)}</span>${r.rate ? `<span class="it-chip pct">${esc(r.rate)}</span>` : ''}${r.status ? `<span class="it-chip ${T.roundToneOf(r.status)}">${esc(r.status)}</span>` : ''}${r.date ? `<span class="it-date ${T.roundToneOf(r.status) === 'st-now' ? 'now' : ''}">${esc(r.date)}</span>` : ''}</dt><dd class="amt ${r.current ? 'now' : ''}">${fm(r.price)}원</dd>`).join('')}
+          ${sd && sd.sold > 0 ? `<dt class="it-round-dt"><span>매각가</span>${T.bidBaseValueOf(a) > 0 ? `<span class="it-chip pct">${Math.round((sd.sold / T.bidBaseValueOf(a)) * 100)}%</span>` : ''}<span class="it-chip ${T.roundToneOf('매각')}">매각</span><span class="it-date">${esc(sd.date)}</span></dt><dd class="amt sold">${fm(sd.sold)}원</dd>` : ''}
           <dt>보증금 (10%)</dt><dd class="amt deposit">${fm(T.depositAmountOf(a))}원</dd>
         </dl>`;
       /* 왼쪽: 정보요약 · 기본정보 · (아파트면 단지정보) · 물건현황 · 건축물정보 / 오른쪽: 입지정보 (단지정보가 없는 아파트면 체납내역도 오른쪽) */

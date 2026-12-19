@@ -22,6 +22,8 @@ import { startAdminSync } from '../services/adminConfigRepository';
 import { mergeReimport } from '../services/pdfReimport';
 import { changedLabels, editDetailOn } from '../services/editFieldLabels';
 import { editLogTag } from '../services/editLogText';
+import { applyCourtNext, courtDocOf, needsCourtNext, type CourtEnd } from '../services/courtNext';
+import type { CourtItem } from '../services/courtItems';
 
 const createNearBidRow = (): NearBidRow => ({
   saleInfo: '',
@@ -937,6 +939,40 @@ export const useAuctionStore = defineStore('auction', () => {
       });
     }, 2500);
   };
+  // 유찰된 물건의 매각기일을 법원 자료의 다음 기일로 넘긴다(services/courtNext, 2026-12-20). 담아 둔 물건의 법원 문서만 읽는다(바뀐 날만 새로, 나머지는 보관본).
+  // 화면 값만 바꾸고 여기서 저장하지 않는다 — 사용자가 그 물건을 고쳐 저장할 때 같이 저장된다
+  let courtDocs: { key: string; items: CourtItem[]; results: CourtItem[] } = { key: '', items: [], results: [] };
+  /** 다음 기일이 없는 지난 물건의 마지막 결과 — 매각(매각가) · 유찰 · 불허가 */
+  const courtEnd = ref<Record<string, CourtEnd>>({});
+  const kstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const applyCourt = () => {
+    const today = kstToday(); const end: Record<string, CourtEnd> = {};
+    const next = allAuctions.value.map((a) => {
+      const r = applyCourtNext(a, courtDocs.items, courtDocs.results, today);
+      if (!r) return a;
+      if (r.end) end[a.id] = r.end;
+      // 넘긴 칸은 '이미 있는 값'으로 친다 — 물건을 열기만 해도 저장되는 일이 없게
+      const was = lastWritten.get(a.id); const now = fieldsOf(r.auction);
+      if (was) lastWritten.set(a.id, { ...was, eventDate: now.eventDate, auctionRound: now.auctionRound, auctionHistory: now.auctionHistory, metrics: now.metrics });
+      return r.auction;
+    });
+    courtEnd.value = end;   // 결과를 먼저 — 목록을 보는 쪽(웹)이 바뀐 목록을 그릴 때 같이 읽는다
+    allAuctions.value = next;
+  };
+  const syncCourtNext = async () => {
+    const today = kstToday(); const mine = allAuctions.value.filter(needsCourtNext);
+    if (!mine.length) { courtEnd.value = {}; return; }
+    const past = mine.filter((a) => a.eventDate.slice(0, 10) < today);
+    const courts = [...new Set(mine.map((a) => courtDocOf(a.courtName)).filter(Boolean))].sort();
+    const months = [...new Set(past.map((a) => `${courtDocOf(a.courtName)}_${a.eventDate.slice(0, 7)}`))].sort();
+    const key = `${today}|${courts.join()}|${months.join()}`;
+    if (courtDocs.key === key) { applyCourt(); return; }
+    try {
+      const { loadCourtDocs } = await import('../services/courtItems');
+      const d = await loadCourtDocs(courts, months);
+      if (d.items.length) { courtDocs = { key, ...d }; applyCourt(); }
+    } catch { /* 법원 자료를 못 읽으면 담을 때 값 그대로 */ }
+  };
   const resubscribeForUid = (uid: string) => {
     // 화면 설정(정렬 · 읽음 표시 · 마지막 물건 …)을 내 설정 DB 와 맞춘다 — 웹 · 앱 같이
     void startUiPrefSync(uid);
@@ -959,6 +995,7 @@ export const useAuctionStore = defineStore('auction', () => {
         // 서버에 있는 값 — 바뀐 물건만 지금 떠 둔다(화면이 안쪽 칸을 고치기 전에). 저장할 때 이것과 같으면 쓰지 않는다
         const changed = new Set(changedIds ?? []);
         allAuctions.value.forEach((a) => { if (changed.has(a.id)) lastWritten.set(a.id, fieldsOf(a)); });
+        void syncCourtNext();
         scheduleNameFill();
         if (import.meta.env.DEV) {
           // 세는 일도 개발 중에만 — 자료가 많으면 동기화마다 도는 자리였다
@@ -1532,6 +1569,7 @@ export const useAuctionStore = defineStore('auction', () => {
   };
 
   return {
+    courtEnd,
     auctions,
     hiddenAuctions,
     hiddenCount,

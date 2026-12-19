@@ -165,6 +165,12 @@ const bidPassed = (item: AuctionDetail) => {
   return digits.length >= 8 && digits.slice(0, 8) < todayKey;
 };
 
+/** '176,250,000원 (75%)' — 매각가가 없으면 빈 글 */
+const soldText = (item: AuctionDetail) => {
+  const v = store.courtEnd[item.id]?.sold ?? 0; const base = item.metrics.appraisalValue;
+  return v > 0 ? `${formatWon(v)}원${base > 0 ? ` (${Math.round((v / base) * 100)}%)` : ''}` : '';
+};
+
 const cyclePriority = async (item: AuctionDetail, evt: MouseEvent) => {
   evt.stopPropagation();
   const next = ((item.priority ?? 0) + 1) % 4;
@@ -970,7 +976,7 @@ watch(
         }]"
         @click="pickMode ? toggleListPick(item.id) : goDetail(item.id)"
       >
-        <span v-if="bidPassed(item)" class="wlp-ribbon" aria-label="갱신 필요" title="갱신 필요">
+        <span v-if="bidPassed(item) && !store.courtEnd[item.id]" class="wlp-ribbon" aria-label="갱신 필요" title="갱신 필요">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20.5 12a8.5 8.5 0 1 1-2.5-6" /><path d="M20.5 3.5V9H15" />
           </svg>
@@ -991,7 +997,7 @@ watch(
             <span class="wlp-meta-court">{{ shortCourt(item.courtName) }}</span>
             <span class="wlp-meta-case">{{ item.caseNumber || DASH }}</span>
             <!-- 매각기일 D-day — 사건번호 바로 옆(웹 목록과 같은 글) -->
-            <em v-if="ddayText(item.eventDate)" class="wlp-meta-dday">{{ ddayText(item.eventDate) }}</em>
+            <em v-if="ddayText(item.eventDate)" :class="['wlp-meta-dday', { sold: store.courtEnd[item.id]?.label === '매각' }]">{{ store.courtEnd[item.id]?.label || ddayText(item.eventDate) }}</em>
           </div>
           <div v-if="!pickMode" class="wlp-card-actions">
             <button
@@ -1055,6 +1061,9 @@ watch(
             <strong v-else class="wlp-price-none">{{ DASH }}</strong>
           </div>
         </div>
+
+        <!-- 매각된 물건 — 매각가와 감정가 대비(법원 매각결과, 2026-12-20 사용자 '매각이 됐으면 얼마에 됐다고') -->
+        <p v-if="!listCollapsed && store.courtEnd[item.id]?.label === '매각'" class="wlp-sold">매각<b v-if="soldText(item)">{{ soldText(item) }}</b></p>
 
         <!-- 여섯 칸 — 누르면 그 물건의 그 화면. 임장 옆 점은 임장예정 파랑 · 임장완료 초록(웹과 같다) -->
         <nav v-if="!listCollapsed && !pickMode" class="wlp-nav6" aria-label="이 물건 화면" @click.stop>
@@ -1738,6 +1747,7 @@ watch(
 .wlp-card-past .wlp-address span,
 .wlp-card-past .wlp-price-box strong,
 .wlp-card-past .wlp-price-box small { color: #c9ced9 !important; }
+.wlp-card-past .wlp-sold, .wlp-card-past .wlp-sold b, .wlp-card-past .wlp-meta-dday.sold { color: #e03131 !important; }
 .wlp-card-past img { filter: grayscale(1) brightness(0) invert(0.84); }
 /* 카드 단추(주소복사·보관함·휴지통)는 지난 카드에서도 그대로 산다 — 눌러야 하는 것이니까 */
 .wlp-card-past .wlp-card-icon { color: #6b7280 !important; }
@@ -1779,6 +1789,8 @@ watch(
   text-overflow: ellipsis;
 }
 
+.wlp-sold { display: flex; justify-content: space-between; align-items: center; margin: 6px 0 0; padding: 7px 10px; border-radius: 8px; background: #fdecec; color: #e03131; font-size: 13px; font-weight: 700; }
+.wlp-sold b { font-weight: 800; font-variant-numeric: tabular-nums; }
 .wlp-price-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

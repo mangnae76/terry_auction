@@ -7383,7 +7383,9 @@ const setRightsCase = async (id: string) => {
 
 // 지난 회차는 결과값으로, 이번 회차는 in_progress, 남은 회차는 pending
 // 배지 색만 결정한다 — 문구는 PDF '결과' 칸 표기를 그대로 쓴다
-const bidRounds = computed(() => bidRoundsOf(auction.value));
+/** 법원 매각결과(services/courtNext) — 매각된 물건이면 매각가 줄을 더하고 그 뒤 예정 회차는 뺀다(2026-12-20) */
+const courtSold = computed(() => { const e = store.courtEnd[auction.value?.id ?? '']; return e?.label === '매각' ? e : null; });
+const bidRounds = computed(() => { const e = courtSold.value; return bidRoundsOf(auction.value).filter((r) => !e || r.date <= e.date); });
 
 const roundTone = roundToneOf;
 /** 수익분석 입찰정보 — 물건정보 기일내역의 날짜를 글자로(고친 적 없는 고정 날짜라 상자로 두지 않는다).
@@ -8020,6 +8022,15 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                 <span v-if="row.date" :class="['adp-base-date', { now: roundTone(row.status) === 'st-now' }]">{{ row.date }}</span>
               </dt>
               <dd :class="['amt', { now: row.current }]">{{ formatMoney(row.price) }}원</dd>
+            </div>
+            <div v-if="courtSold && courtSold.sold > 0" class="adp-base-row round">
+              <dt class="adp-base-round-dt">
+                <span>매각가</span>
+                <span v-if="bidBaseValue > 0" class="adp-base-chip pct">{{ Math.round((courtSold.sold / bidBaseValue) * 100) }}%</span>
+                <span class="adp-base-chip st-sold">매각</span>
+                <span class="adp-base-date">{{ courtSold.date }}</span>
+              </dt>
+              <dd class="amt adp-sold">{{ formatMoney(courtSold.sold) }}원</dd>
             </div>
             <div class="adp-base-row">
               <dt>보증금 (10%)</dt>
@@ -12106,6 +12117,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
    좌우 여백을 줄여 '100%'도 고정폭 안에 들어오게 한다 (안 그러면 그 행만 다시 밀린다) */
 .adp-base-chip.pct { min-width: 46px; padding-left: 5px; padding-right: 5px; }
 .adp-base-row.round .adp-base-chip:not(.pct) { min-width: 38px; }
+.adp-base-row .amt.adp-sold { color: #e03131; font-weight: 700; }
 .adp-base-chip.st-now { background: #e0eaff; color: #2563eb; }
 .adp-base-chip.st-failed { background: #fee2e2; color: #b91c1c; }
 .adp-base-chip.st-sold { background: #dcfce7; color: #15803d; }

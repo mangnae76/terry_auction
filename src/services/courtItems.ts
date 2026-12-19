@@ -83,6 +83,17 @@ export const loadCourtResults = async (): Promise<CourtItem[]> => {
   return docs.flatMap((d) => d.payload?.rows ?? []);
 };
 
+/** 법원 몇 곳만 — 담아 둔 물건의 다음 기일 찾기(services/courtNext). 진행 · 예정 문서와 그 달 매각결과 문서만 읽는다 */
+export const loadCourtDocs = async (courts: string[], resultIds: string[]): Promise<{ items: CourtItem[]; results: CourtItem[] }> => {
+  const take = async (c: string, want: string[]) => {
+    if (!want.length) return [];
+    const w = new Set(want); const docs = await loadDocsById<{ rows?: CourtItem[] }>(c, (await listIds(c)).filter((d) => w.has(d.id)));
+    return docs.flatMap((d) => d.payload?.rows ?? []);
+  };
+  const [items, results] = await Promise.all([take('courtItems', courts), take('courtResults', resultIds)]);
+  return { items, results };
+};
+
 /** 두 위경도 사이 거리(m) */
 export const distMeters = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
   const R = 6371000; const r = (d: number) => (d * Math.PI) / 180;
