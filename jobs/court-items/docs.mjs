@@ -337,7 +337,7 @@ const main = async () => {
   const needs = (c) => { const m = MEMO.get(c.k) || {}; const dn = daysTo(c.next); const near = dn <= 14; const soldOnly = !!c.sold && !c.next; const soldAge = c.sold ? -daysTo(c.sold) : null; const n = {};
     /* 매각 뒤엔 법원이 명세서 · 현황조사서 · 감정평가서를 닫는다(12-17 시험 — 단추 꺼짐 · 빈 응답) — 매각 물건은 문건송달만, 앞서 받은 서류는 그대로 */
     if (!soldOnly && (!m.cu || (m.cu[1] === 0 && age(m.cu) > 3 * DAY))) n.cu = 1;
-    const muEvery = soldOnly ? (soldAge <= 30 ? 7 * DAY : Infinity) : near ? 20 * 3600e3 : 7 * DAY;
+    const muEvery = soldOnly ? (soldAge <= 30 ? 7 * DAY : Infinity) : near ? 44 * 3600e3 : 7 * DAY;   // 12-19 사용자 '하루에 한 번 심하고 2, 3일에 한 번만' — 기일 14일 안도 이틀에 한 번(매일 새벽 실행 기준, 44시간)
     if (!m.mu || age(m.mu) >= muEvery) n.mu = 1;
     if (!m.dy || age(m.dy) >= muEvery || (m.dy[1] === 0 && age(m.dy) > 3 * DAY)) n.dx = 1;   // 사건 기일내역 — 문건송달과 같은 때(없음이면 3일 뒤 다시)
     if (!m.cs || age(m.cs) >= muEvery || (m.cs[1] === 0 && age(m.cs) > 3 * DAY)) n.cs = 1;   // 사건내역 · 부동산표시 — 문건송달과 같은 때(12-17)
