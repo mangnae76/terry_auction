@@ -362,7 +362,11 @@ const main = async () => {
         const gap = PREV_ROWS.filter((y) => { const d = y.gap ? y.last : y.date; return !y.nx && d && d < d0 && d >= d21 && !now.has(one(y)); }).map((y) => ({ ...y, date: '', last: y.gap ? y.last : y.date, gap: 1 }));
         if (gap.length) { items.push(...gap); log(`${court} 기일 지나고 결과 기다리는 물건 ${gap.length}건 남김`); }
       }
-      await sbPut([{ id: court, payload: { court, at: new Date().toISOString(), n: items.length, live: live.rows.length, sched: sched.rows.length, rows: items } }]);
+      /* 유찰 뒤 다음 기일로 넣어 둔 물건(nx)은 새 목록에 없어도 그대로 이어 간다(2026-12-19) — 전엔 여기서 다 지워지고 맨 끝 다음 기일 단계가 다시 넣어서, 그 단계가 막히거나 시간이 다 되면 빠진 채 남았다. 새 목록에 들어왔거나 매각된 것만 뺀다 */
+      const inNew = new Set(items.map(one)); const ended = new Set(res.rows.filter((r) => RESULT_STAT[r.mulStatcd] === '매각').map((r) => `${r.srnSaNo}|${Number(r.maemulSer) || 1}`));
+      const carry = PREV_ROWS.filter((y) => y.nx && !inNew.has(one(y)) && !ended.has(one(y)) && (!y.date || y.date >= today));
+      const allRows = [...items, ...carry];
+      await sbPut([{ id: court, payload: { court, at: new Date().toISOString(), n: allRows.length, live: live.rows.length, sched: sched.rows.length, nx: carry.length, rows: allRows } }]);
       // 매각결과 — 법원 · 달마다 한 문서에 쌓는다(같은 물건 · 같은 기일은 덮어씀)
       const byMonth = {};
       for (const r of res.rows) { if (!r.docid) continue; const x = { ...slim(r), sold: n(r.maeAmt), result: RESULT_STAT[r.mulStatcd] || r.mulStatcd || '', stat: STAT_NAME[r.mulStatcd] || '' }; if (x.result === '유찰') YU.push(x); const mo = x.date.slice(0, 7); if (mo) (byMonth[mo] ||= []).push(x); }
@@ -437,20 +441,29 @@ const main = async () => {
   /* 도는 중 기록(2026-12-19 #34 가 중간에 죽어 기록이 하나도 없었다) — 법원 하나 끝날 때마다 */
   const nxLogId = `courtItems-nx-${new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace(/[-:T]/g, '')}`;
   const nxLog = async (done) => { try { await sbPut([{ collection: 'jobLog', id: nxLogId, payload: { ok: true, job: 'courtItems', label: done ? '유찰→예정' : '유찰→예정(도는 중)', running: !done, endedAt: Date.now(), lines: lines.slice(-60), text: lines[lines.length - 1] || '' } }]); } catch { /* 기록 실패 */ } };   // 잇달아 실패한 수 — 한 건 실패는 넘기고, 10건 잇달아면 막힘으로 보고 멈춤
-  if ((YU.length || GONE.size) && !process.env.NX_OFF) {
+  /* 법원이 물건 줄에는 '동부지원'이라 적어 준다 — 우리 문서 이름은 '부산동부지원'. 이름이 달라 다음 기일을 받고도 넣을 문서를 못 찾았다(2026-12-19 사용자 '82건', 전국에서 이 법원만 다름) */
+  const docCourt = (c) => (c === '동부지원' ? '부산동부지원' : c);
+  const cntOdd = (o) => !!(o && o.d && o.n == null && o.x && o.x.appr && o.min < o.x.appr * 0.6 ** (Number(o.x.fails) || 0));   // 최저가가 유찰 횟수보다 많이 내려간 것 — 횟수를 기일내역으로 한 번 확인
+  const savedCourts = Object.keys(counts);   // 이번에 목록을 새로 저장한 법원 — 물을 사건이 없어도 예정 물건을 다시 맞춘다
+  if ((YU.length || GONE.size || savedCourts.length) && !process.env.NX_OFF) {
     try { await page.goto('https://www.courtauction.go.kr/pgj/index.on?w2xPath=/pgj/ui/pgj100/PGJ159M00.xml', { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.waitForTimeout(5000); } catch { /* 다음에 */ }   // 경매사건검색 화면에서 묻는다
-    const byCourt = new Map(); YU.filter((x) => nxIn(x.court)).forEach((x) => { const k = `${x.case}|${x.pn || 1}`; const m = byCourt.get(x.court) || new Map(); if (!m.has(k)) m.set(k, x); byCourt.set(x.court, m); });
-    for (const c of GONE.keys()) if (nxIn(c) && !byCourt.has(c)) byCourt.set(c, new Map());   // 유찰은 없어도 사라진 물건이 있으면
+    const byCourt = new Map(); YU.filter((x) => nxIn(docCourt(x.court))).forEach((x) => { const c = docCourt(x.court); const k = `${x.case}|${x.pn || 1}`; const m = byCourt.get(c) || new Map(); if (!m.has(k)) m.set(k, x); byCourt.set(c, m); });
+    for (const c of [...GONE.keys(), ...savedCourts]) if (nxIn(c) && !byCourt.has(c)) byCourt.set(c, new Map());   // 유찰은 없어도 사라진 물건이 있으면
     let lastRest = Date.now();
     const NX_FIRST = (process.env.NX_FIRST || '').split(',').map((t) => t.trim()).filter(Boolean);   // 먼저 볼 법원(2026-12-19 사용자 — 부천 유찰 뒤 예정이 바로 필요)
-    const nxList = [...byCourt].sort(([a], [b]) => (NX_FIRST.includes(b) ? 1 : 0) - (NX_FIRST.includes(a) ? 1 : 0));
+    const seenAt = new Map(); try { const r = await sb('cache_docs?select=id,at:payload->>at&collection=eq.courtNext', { method: 'GET' }); for (const d of await r.json()) seenAt.set(d.id, String(d.at || '')); } catch { /* 순서만 못 정함 */ }
+    const nxList = [...byCourt].sort(([a], [b]) => ((NX_FIRST.includes(b) ? 1 : 0) - (NX_FIRST.includes(a) ? 1 : 0)) || (seenAt.get(a) || '').localeCompare(seenAt.get(b) || ''));   // 본 지 오래된 법원부터 — 하루 한도에 걸려도 같은 법원만 밀리지 않게(2026-12-19)
     for (const [court, m] of nxList) {
-      let memo = {}; try { const r = await sb(`cache_docs?select=payload&collection=eq.courtNext&id=eq.${encodeURIComponent(court)}`, { method: 'GET' }); const d = (await r.json())[0]; memo = (d && d.payload && d.payload.rows) || {}; } catch { memo = {}; }
+      let memo = {};
+      try {
+        const readMemo = async (c) => { const r = await sb(`cache_docs?select=payload&collection=eq.courtNext&id=eq.${encodeURIComponent(c)}`, { method: 'GET' }); const a = await r.json(); if (!Array.isArray(a)) throw new Error('기억 응답이 목록이 아님'); return (a[0] && a[0].payload && a[0].payload.rows) || {}; };
+        memo = await readMemo(court); if (court === '부산동부지원' && !Object.keys(memo).length) memo = await readMemo('동부지원');   // 예전 이름으로 적힌 기억을 한 번 옮긴다
+      } catch (e) { log(`  ${court} 다음 기일 기억 읽기 실패 — 이번엔 그대로 둠 ${String(e.message || e).slice(0, 80)}`); continue; }   // 빈 기억으로 덮으면 예정 물건이 지워진다
       /* 목록에서 기일 전에 사라진 물건(변경 · 연기 · 정지 · 취하 …) — 진행 외로 상태를 확인한다 */
       (GONE.get(court) || []).forEach((x) => { const k = `${x.case}|${x.pn || 1}`; if (!m.has(k)) { m.set(k, x); GONE_K.add(`${court}|${k}`); } });
       /* 이번 결과의 유찰 + 기억에 있는데 아직 다음 기일을 못 찾은 유찰(결과 화면은 1주만 보여 주고, 다음 기일은 유찰 뒤 몇 주 지나 잡힌다) */
-      Object.entries(memo).forEach(([k, v]) => { if (!m.has(k) && v && v.x && !v.d) m.set(k, v.x); });
-      const cases = new Map(); for (const [k, x] of m) { const o = memo[k]; const recheck = !o || (o.d && o.d < today0) || (!o.d && ((process.env.NX_ONLY && o.t !== today0) || !o.t || o.t < new Date(Date.now() + 9 * 3600e3 - 3 * 864e5).toISOString().slice(0, 10))); /* 다음기일만 실행은 기일 못 찾은 것 모두 다시(요약 화면만 보던 때 '없음'으로 적힌 것) */ if (recheck) { const c = cases.get(x.case) || []; c.push([k, x]); cases.set(x.case, c); } }
+      Object.entries(memo).forEach(([k, v]) => { if (!m.has(k) && v && v.x && (!v.d || cntOdd(v))) m.set(k, v.x); });
+      const cases = new Map(); for (const [k, x] of m) { const o = memo[k]; const recheck = !o || (o.d && o.d < today0) || cntOdd(o) || (!o.d && ((process.env.NX_ONLY && o.t !== today0) || !o.t || o.t < new Date(Date.now() + 9 * 3600e3 - 3 * 864e5).toISOString().slice(0, 10))); /* 다음기일만 실행은 기일 못 찾은 것 모두 다시(요약 화면만 보던 때 '없음'으로 적힌 것) */ if (recheck) { const c = cases.get(x.case) || []; c.push([k, x]); cases.set(x.case, c); } }
       for (const [caseNo, list] of cases) {
         if (nxStop || nxAsk >= NX_MAX) break;
         if (Date.now() - lastRest > 10 * 60 * 1000) { await page.waitForTimeout(90 * 1000); lastRest = Date.now(); }
@@ -462,6 +475,8 @@ const main = async () => {
         dErrRun = 0;
         /* 물건마다 오늘 뒤 결과 없는 매각기일 중 가장 이른 것 */
         const bySeq = new Map(); (dd.rows || []).forEach(([sq, tm, knd, pr, rs]) => { const m = /^(\d{4})\.(\d{2})\.(\d{2})/.exec(tm); if (!m || knd !== '매각기일' || rs) return; const d = `${m[1]}-${m[2]}-${m[3]}`; if (d <= today0) return; const o = bySeq.get(sq); if (!o || d < o.d) bySeq.set(sq, { d, mn: Number(pr.replace(/[^0-9]/g, '')) || 0 }); });
+        /* 유찰 횟수는 기일내역에서 센다 — 법원 목록의 유찰 수가 틀린 물건이 있다(부산 2025타경623 물건 7, 목록 3회 · 기일내역 7회, 2026-12-19) */
+        const cnt = new Map(); (dd.rows || []).forEach(([sq, , knd, , rs]) => { if (knd === '매각기일' && /유찰/.test(rs)) cnt.set(sq, (cnt.get(sq) || 0) + 1); });
         let a = { g: [], hist: {} };
         if (list.some(([k, x]) => !bySeq.has(Number(x.pn) || 1) && (GONE_K.has(`${court}|${k}`) || (memo[k] && memo[k].off)))) {   // 기일 없이 사라진 물건만 상태(변경 · 정지 · 취하 …)를 요약에서
           nxAsk += 1; a = await askCase(cd, csNoOf(caseNo)); await page.waitForTimeout(2500);
@@ -473,7 +488,7 @@ const main = async () => {
           const g = bySeq.get(Number(x.pn) || 1); const ok = g && g.d > today0;
           const gone = GONE_K.has(`${court}|${k}`) || (memo[k] && memo[k].off);
           const off = !ok && gone ? offName(full.get(Number(x.pn) || 1) || [], (a.hist || {})[Number(x.pn) || 1]) : '';
-          memo[k] = { d: ok ? g.d : '', min: ok ? g.mn : 0, t: today0, off, x: { ...x, result: undefined, sold: undefined } };
+          memo[k] = { d: ok ? g.d : '', min: ok ? g.mn : 0, n: cnt.get(Number(x.pn) || 1) || null, t: today0, off, x: { ...x, result: undefined, sold: undefined } };
           if (ok) nxNew += 1; if (off) nxOff += 1;
         }
       }
@@ -481,18 +496,17 @@ const main = async () => {
       const keep = {}; Object.entries(memo).forEach(([k, v]) => { if ((v.d && v.d >= today0) || (!v.d && v.t >= new Date(Date.now() + 9 * 3600e3 - 35 * 864e5).toISOString().slice(0, 10))) keep[k] = v; });
       if (!process.env.DRY) { try { await sbPut([{ collection: 'courtNext', id: court, payload: { court, at: new Date().toISOString(), rows: keep } }]); } catch (e) { log(`다음 기일 기억 저장 실패 ${court} ${String(e.message || e).slice(0, 80)}`); } }
       /* 그 법원 문서에 예정 물건으로 더한다(목록에 이미 있으면 그대로) */
-      const add = [...Object.values(keep).filter((v) => v.d && v.d >= today0).map((v) => ({ ...v.x, date: v.d, min: v.min || v.x.min, fails: Number(v.x.fails) || 0, fx: 1, sched: true, nx: true })),   /* 결과 줄 fails 는 그 유찰까지 센 수라 +1 하지 않는다(12-19 — 30498 49% 인데 3회로 나옴) */
+      const add = [...Object.values(keep).filter((v) => v.d && v.d >= today0).map((v) => ({ ...v.x, date: v.d, min: v.min || v.x.min, fails: v.n || Number(v.x.fails) || 0, fx: 1, sched: true, nx: true })),   /* 결과 줄 fails 는 그 유찰까지 센 수라 +1 하지 않는다(12-19 — 30498 49% 인데 3회로 나옴) */
         /* 진행 외 — 기일 없이 상태 이름(유찰 뒤 기일 미정 · 변경 · 정지 · 취하 …). 화면은 '진행외' 칩에서만 */
-        ...Object.values(keep).filter((v) => !v.d).map((v) => ({ ...v.x, date: '', sched: false, nx: true, off: v.off || '유찰(기일 미정)' }))];
+        ...Object.values(keep).filter((v) => !v.d).map((v) => ({ ...v.x, fails: v.n || Number(v.x.fails) || 0, date: '', sched: false, nx: true, off: v.off || '유찰(기일 미정)' }))];
       if (add.length && !process.env.DRY) {
         try {
           const r = await sb(`cache_docs?select=payload&collection=eq.${COL}&id=eq.${encodeURIComponent(court)}`, { method: 'GET' }); const d = (await r.json())[0];
-          if (d && d.payload) { const have = new Set((d.payload.rows || []).filter((y) => !y.nx).map((y) => `${y.case}|${y.pn || 1}`)); const rows2 = [...(d.payload.rows || []).filter((y) => !y.nx), ...add.filter((y) => !have.has(`${y.case}|${y.pn || 1}`) )];
+          if (d && d.payload) { const have = new Set((d.payload.rows || []).filter((y) => !y.nx).map((y) => `${y.case}|${y.pn || 1}`)); const rows2 = [...(d.payload.rows || []).filter((y) => !y.nx).map((y) => { const v = keep[`${y.case}|${y.pn || 1}`]; return v && v.n && v.d === y.date && v.n !== y.fails ? { ...y, fails: v.n } : y; }), ...add.filter((y) => !have.has(`${y.case}|${y.pn || 1}`) )];
             await sbPut([{ id: court, payload: { ...d.payload, rows: rows2, n: rows2.length, nx: add.length } }]); }
         } catch (e) { log(`다음 기일 더하기 실패 ${court} ${String(e.message || e).slice(0, 80)}`); }
       } else if (process.env.DRY) log(`(시험) ${court} 다음 기일 예정 ${add.length}건`);
-      log(`  ${court} — 지금까지 사건 ${nxAsk.toLocaleString()}건 · 예정 ${nxNew.toLocaleString()}건`); await nxLog(false);
-      if (nxStop || nxAsk >= NX_MAX) break;
+      log(`  ${court} — 지금까지 사건 ${nxAsk.toLocaleString()}건 · 예정 ${nxNew.toLocaleString()}건`); await nxLog(false);   // 한도 · 막힘으로 더 묻지 않아도 남은 법원의 예정 물건은 기억으로 다시 맞춘다(2026-12-19, 전엔 여기서 끝나 뒤 법원의 예정 물건이 빠졌다)
     }
     log(`다음 기일 · 진행 외 — 사건 ${nxAsk.toLocaleString()}건 조회 · 다음 매각기일 잡힌 물건 ${nxNew.toLocaleString()}건 · 진행 외 상태 ${nxOff.toLocaleString()}건${nxStop ? ` · 멈춤: ${nxStop}` : nxAsk >= NX_MAX ? ' · 오늘 한도까지(남은 건 다음 날)' : ''}`); await nxLog(true);
   }
