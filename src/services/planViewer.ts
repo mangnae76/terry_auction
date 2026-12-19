@@ -146,7 +146,7 @@ export const mountPlanViewer = (el: HTMLElement, o: PlanViewerOpt): { destroy: (
   H.addEventListener('pointerdown', down); H.addEventListener('pointermove', move); H.addEventListener('pointerup', up); H.addEventListener('pointercancel', up); H.addEventListener('wheel', wheel, { passive: false });
   root.addEventListener('click', (e) => {
     e.stopPropagation(); const b = (e.target as HTMLElement).closest('button'); if (!b) return; const c = b.classList;   // 웹 전체 화면은 빈 곳을 누르면 닫힌다 — 이 판 안은 빼고
-    if (c.contains('pcv-x')) o.onClose?.(); else if (c.contains('pcv-sw')) { asMap = !asMap; draw(); redo(); } else if (c.contains('pcv-90')) { T.r = (T.r + 90) % 360; done = false; draw(); redo(); } else if (c.contains('pcv-rs')) { T = { x: 0, y: 0, s: 1, r: 0 }; done = false; draw(); redo(); } else if (c.contains('pcv-ok')) { done = !done; H.classList.toggle('ed', !done); redo(); } else if (c.contains('pcv-fd')) { if (on) stop(); else void start(); }
+    if (c.contains('pcv-x')) o.onClose?.(); else if (c.contains('pcv-sw')) { asMap = !asMap; draw(); redo(); } else if (c.contains('pcv-90')) { T.r = (T.r + 90) % 360; done = false; H.classList.add('ed'); redo(); } else if (c.contains('pcv-rs')) { T = { x: 0, y: 0, s: 1, r: 0 }; done = false; H.classList.add('ed'); redo(); } else if (c.contains('pcv-ok')) { done = !done; H.classList.toggle('ed', !done); redo(); } else if (c.contains('pcv-fd')) { if (on) stop(); else void start(); }
   });
   const hide = () => { if (document.hidden && on) stop(); }; document.addEventListener('visibilitychange', hide); const size = () => place(on ? LH : 0); window.addEventListener('resize', size);
   draw(); redo();
