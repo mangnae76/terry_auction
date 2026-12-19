@@ -8356,9 +8356,21 @@ span.cal-day.has { cursor: help; }
     L1.ciSrc = rows; L1.ciMap = m; return m; };
   /* 소유자 · 채무자 · 채권자(2026-12-16 사용자 '마이 값 없으면 법원 거') — 물건에 저장된 값(마이 · 직접 입력) → 채권자만 마이 조회수 문서(운영진만, 크롤링 자료는 고객 화면에 쓰지 않음) → 대법원 사건 상세 당사자(이름은 대법원이 가림 '권OO').
      function 으로 둔다 — 첫 그리기가 이 줄보다 먼저 돌아도 되게 */
+  /* 소유자 실명 — 법원은 가려 주지만(이OO) 명세서 '부동산의 표시' · 현황조사서 글에 이름이 있을 때만 넣는다(2026-12-19 사용자 '명세서 현황조사서에 이름 있을 때'). 가림 첫 글자와 같아야 쓴다 */
+  function detOwnerReal(fd, masked) {
+    if (!fd || fd.st !== 'ok') return '';
+    const f0 = (/^[가-힣]/.exec(String(masked || '').trim()) || [''])[0]; const ok = (n) => !f0 || n[0] === f0;
+    const show = (l) => (l.length > 2 ? `${l[0]} 외 ${l.length - 1}` : l.join(' · '));
+    const sp = fd.ten && typeof fd.ten === 'object' && Array.isArray(fd.ten.owners) ? fd.ten.owners : [];
+    if (sp.length && ok(sp[0])) return show(sp);
+    const t = JSON.stringify(dwData(fd.cu) || {}); const STOP = /^(아닌|및|등|외|가족|본인|겸|측|으로|에게|세대|이외|부부|모친|부친|배우자)/;
+    const l = [...t.matchAll(/소유자\s*[`'‘“]\s*([가-힣]{2,4})\s*[`'’”]/g), ...t.matchAll(/소유자\s+([가-힣]{2,4}?)(?=(?:이|가|은|는|의)?\s*(?:세대주|세대|\())/g)].map((m) => m[1]).filter((n) => !STOP.test(n) && ok(n));
+    return l.length ? show([...new Set(l)]) : '';
+  }
   function partyRows(saved, court, x, onGot) {
     const s = saved || {}; const c = court || {};
-    return [['소유자', s.ownerName || c.owner || ''], ['채무자', s.debtorName || c.debtor || ''], ['채권자', s.creditorName || partyHitCred(x, onGot) || c.creditor || '']];
+    const real = x && LS.fd && LS.fd.id === x.id ? detOwnerReal(LS.fd, c.owner) : '';
+    return [['소유자', s.ownerName || real || c.owner || ''], ['채무자', s.debtorName || c.debtor || ''], ['채권자', s.creditorName || partyHitCred(x, onGot) || c.creditor || '']];
   }
   function partyHitCred(x, onGot) {
     const T = CLOUD.T; if (!x || !(CLOUD.on && T && T.isAdminEmail && CLOUD.auth && T.isAdminEmail(CLOUD.auth.email)) || !T.loadHitsByKeys) return '';
@@ -10416,6 +10428,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       return dbar + secTabs + infoH + detConcHtml(info) + photo + `<div class="ls-mb">${cards}${disc}</div>`;
     }
     if (!LS.sa || LS.sa.id !== x.id) detSaleLoad(x);   /* 관심물건 상세도 매각사례는 같게 */
+    if (!LS.fd || LS.fd.id !== x.id) detDocsLoad(x);   /* 소유자 실명(명세서 · 현황조사서)도 같게 */
     return head + photo + (D.st === 'loading' ? '' : `${l1Tabs}${secTabs}<div class="ls-mb">${cards}${disc}</div>`);
   }
   /* 목록으로 보기 — 카드 격자(매각기일 순). 누르면 지도로 보기로 가서 그 물건 상세 */
