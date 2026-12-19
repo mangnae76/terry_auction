@@ -499,11 +499,13 @@ const onStopDragMove = (e: PointerEvent) => {
 };
 const onStopDragEnd = async () => {
   if (dragFromIdx.value === null) return;
+  const held = dragFromIdx.value;
   dragFromIdx.value = null;
   window.setTimeout(() => { swallowClick = false; }, 0);
   const moved = dragMoved;
   dragMoved = false;
   if (moved) await refreshRouteAfterReorder();
+  else pickStop(held);   // 번호는 누르는 순간 잡혀서 누르기가 먹힌다 — 안 옮기고 떼면 그 줄 고르기(2026-12-19)
 };
 // 줄 아무 데나 잡아 끈다(2026-12-12 사용자, 낙찰이후 진행절차와 같게) — 손가락은 꾹 눌러(0.4초) 잡고, 그 전에 움직이면 스크롤.
 // 마우스는 6px 넘게 움직이면 잡는다(그냥 누르면 주소 말풍선 · 단추가 그대로 눌린다). 번호는 예전처럼 바로 잡힌다. 단추 자리는 잡히지 않는다
@@ -891,7 +893,7 @@ const auctionIdByAddress = (address: string) => auctionByAddress(address)?.id ??
 const goDetailByAddress = (address: string) => {
   const id = auctionIdByAddress(address);
   if (!id) {
-    showToast('연결된 물건을 찾지 못했습니다.', 'info');
+    showToast('선정물건에 없는 주소라 상세가 없습니다', 'info');
     return;
   }
   router.push({ path: `/auctions/${id}`, query: { tab: 'field' } });   // 임장조사 열기 — 앱 · 웹 모두 임장조사(앱은 다섯째 탭, 2026-11-09)
@@ -1048,6 +1050,8 @@ const pickFromMap = (addr: string) => {
   });
 };
 
+/* 부르는 쪽은 기다리지 않는다(void) — 지도를 못 열면(앱 주소가 카카오에 등록 안 됨) 끝나지 않아
+   동선 계산이 '계산 중'에 멈추고 저장도 안 됐다(2026-12-19) */
 const drawRouteMap = async () => {
   await ensureMap();
   const v = mv;
@@ -1140,7 +1144,7 @@ const refreshRouteAfterReorder = async () => {
   roadLegs.value = [];
   roadGeometry.value = [];
   roadFailedLegs.value = [];
-  await drawRouteMap();
+  void drawRouteMap();
   // 바뀐 순서를 바로 저장한다 — 선정물건의 '임장경로' 정렬이 이 값(fieldTripDraft.orderedStops)을 읽는다
   cacheCurrentPlanLocally();
   void savePlan({ silent: true });
@@ -1162,7 +1166,7 @@ const refreshRouteAfterReorder = async () => {
       driveMinutes.value = road.totalDurationMinutes;
       totalMinutes.value = driveMinutes.value + stayMinutes.value;
     }
-    await drawRouteMap();
+    void drawRouteMap();
     message.value = `바꾼 순서로 물건 ${orderedStops.value.length}곳을 다시 계산했습니다.`;
   } catch (error) {
     message.value = userMessage(error, '실도로 경로를 찾지 못했습니다. 잠시 뒤 다시 해 주세요.');
@@ -1303,7 +1307,7 @@ const runOptimizeInner = async () => {
           driveMinutes.value = road.totalDurationMinutes;
           totalMinutes.value = driveMinutes.value + stayMinutes.value;
         }
-        await drawRouteMap();
+        void drawRouteMap();
         // 구간(연결선) 수는 물건 수보다 늘 하나 많다 — 물건 수로 알려야 목록·통계와 숫자가 맞는다
         message.value = `${travelMode.value === 'car' ? '자동차' : '도보'} 경로 완료 · 물건 ${orderedStops.value.length}곳${
           road.failedLegs.length > 0 ? ` · 실패 ${road.failedLegs.length}건` : ''
@@ -2199,8 +2203,7 @@ watch(() => authStore.uid, (newUid) => {
             <button
               v-if="stop.kind === 'stop'"
               type="button"
-              class="ftp-stop-icon"
-              :disabled="!auctionIdByAddress(stop.address)"
+              :class="['ftp-stop-icon', { none: !auctionIdByAddress(stop.address) }]"
               aria-label="임장조사 열기"
               title="임장조사 열기"
               @click="goDetailByAddress(stop.address)"
@@ -3194,6 +3197,7 @@ watch(() => authStore.uid, (newUid) => {
   background: #2b6df3;
 }
 .ftp-stop-icon:disabled { opacity: 0.35; cursor: default; }
+.ftp-stop-icon.none { opacity: 0.35; }   /* 지운 물건 · 손으로 적은 주소 — 누르면 까닭을 알려 준다 */
 .ftp-stop-badge.drag { cursor: grab; touch-action: none; user-select: none; }
 .ftp-stop.grab { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }   /* 줄을 꾹 눌러 끈다 — 그 전엔 세로 스크롤 */
 .ftp-stop.grab.dragging { cursor: grabbing; }
