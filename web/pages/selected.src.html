@@ -7626,7 +7626,7 @@ span.cal-day.has { cursor: help; }
   const bdayCalHtml = () => { const mark = {}; live().forEach((it) => { if (!it.date) return; mark[it.date] = mark[it.date] || {}; mark[it.date].bid = (mark[it.date].bid || 0) + 1; }); const base = S.bdayMonth || (S.bday ? parseYmd(S.bday) : new Date(TODAY)); return calBoxHtml({ base, mark, kinds: { bid: ['입찰일', HM_KIND.bid[1]] }, sel: S.bday, dayAct: 'set-bday', moveAct: 'bday-move', allAct: 'set-bday' }); };
   const passesCommon = (it) => {
     if (S.type && typeOf(it.type) !== S.type) return false;
-    if (S.court && it.court !== S.court) return false;
+    if (S.court && courtDisp(it.court) !== courtDisp(S.court)) return false;
     if (S.bday && it.date !== S.bday) return false;   /* 날짜 칸 — 그 매각기일 물건만 */
     if (S.date && !calDayIds().has(it.id)) return false;   /* 달력에서 고른 날 — 그날 일정(매각기일 · 낙찰일 · 잔금기한 · 매도일)이 있는 물건 */
     if (S.q) { const q = S.q.replace(/\s+/g, '').toLowerCase(); if (!`${it.caseNo}${it.addr}${it.bld}${it.unit}${it.court}${courtDisp(it.court)}`.replace(/\s+/g, '').toLowerCase().includes(q)) return false; }
@@ -7672,7 +7672,7 @@ span.cal-day.has { cursor: help; }
     live().forEach((it) => { c.all += 1; c[stageKey(it)] += 1; });
     return c;
   };
-  const courts = () => [...new Set(live().map((it) => String(it.court || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));   /* 법원이 빈 물건은 목록에 올리지 않는다 — 글자 없는 빈 줄이 하나 생기던 것(2026-12-06) */
+  const courts = () => [...new Set(live().map((it) => courtDisp(it.court)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));   /* 법원 알약은 보이는 이름 하나로 — '부천지원' · '인천지방법원 부천지원' 이 따로 서던 것(2026-12-19 사용자 '법원 알약은 하나여야지') */   /* 법원이 빈 물건은 목록에 올리지 않는다 — 글자 없는 빈 줄이 하나 생기던 것(2026-12-06) */
 
   const won = (n) => (n > 0 ? Math.round(n).toLocaleString('ko-KR') : '');
   const eok = (n) => { if (!(n > 0)) return ''; const e = Math.floor(n / 1e8); const m = Math.round((n % 1e8) / 1e4); return `${e ? `${e}억 ` : ''}${m ? `${m.toLocaleString('ko-KR')}만` : ''}`.trim() + '원'; };
@@ -7858,7 +7858,7 @@ span.cal-day.has { cursor: help; }
     $('tbType').innerHTML = `<button type="button" class="chip dd ${S.type ? 'on' : ''}" data-act="pop" data-id="type" aria-expanded="${S.pop === 'type'}" aria-label="종류 고르기">${type.icon}<span class="txt">${esc(type.label)}</span><i class="tri"></i></button>
       ${S.pop === 'type' ? `<div class="pop" role="menu" aria-label="종류">${TYPE_PICKS.map((t) => `<button type="button" class="opt ${S.type === t.v ? 'on' : ''}" data-act="set-type" data-v="${esc(t.v)}">${t.icon}${esc(t.label)}<span class="r">${live().filter((it) => !t.v || typeOf(it.type) === t.v).length}</span></button>`).join('')}</div>` : ''}`;
     $('tbCourt').innerHTML = `<button type="button" class="chip dd ${S.court ? 'on' : ''}" data-act="pop" data-id="court" aria-expanded="${S.pop === 'court'}" aria-label="법원 고르기">${I.court}<span class="txt">${S.court ? esc(courtDisp(S.court)) : '법원'}</span><i class="tri"></i></button>
-      ${S.pop === 'court' ? `<div class="pop" role="menu" aria-label="법원" style="min-width:230px"><button type="button" class="opt ${!S.court ? 'on' : ''}" data-act="set-court" data-v="">${I.court}전체<span class="r">${live().length}</span></button>${courts().map((ct) => `<button type="button" class="opt ${S.court === ct ? 'on' : ''}" data-act="set-court" data-v="${esc(ct)}">${esc(courtDisp(ct))}<span class="r">${live().filter((it) => it.court === ct).length}</span></button>`).join('')}</div>` : ''}`;
+      ${S.pop === 'court' ? `<div class="pop" role="menu" aria-label="법원" style="min-width:230px"><button type="button" class="opt ${!S.court ? 'on' : ''}" data-act="set-court" data-v="">${I.court}전체<span class="r">${live().length}</span></button>${courts().map((ct) => `<button type="button" class="opt ${courtDisp(S.court) === ct ? 'on' : ''}" data-act="set-court" data-v="${esc(ct)}">${esc(ct)}<span class="r">${live().filter((it) => courtDisp(it.court) === ct).length}</span></button>`).join('')}</div>` : ''}`;
     $('tbSort').innerHTML = `<button type="button" class="sort-btn ${S.sort === 'route' ? 'on' : ''}" data-act="toggle-sort" aria-label="${S.sort === 'route' ? '정렬: 임장순. 누르면 날짜순으로 바뀝니다' : '정렬: 날짜순. 누르면 임장순으로 바뀝니다'}"${tip(S.sort === 'route' ? '임장순 (누르면 날짜순)' : '날짜순 (누르면 임장순)')}>${S.sort === 'route' ? I.sortRoute : I.sortDate}${S.sort === 'route' ? '임장순' : '날짜순'}${SWAP}</button>${caseSortBtn()}
       <button type="button" class="sort-btn layout ${S.layout === 'list' ? 'on' : ''}" data-act="toggle-layout" aria-pressed="${S.layout === 'list'}" aria-label="${S.layout === 'list' ? '보기: 목록. 누르면 카드로 바뀝니다' : '보기: 카드. 누르면 목록으로 바뀝니다'}"${tip(S.layout === 'list' ? '목록 (누르면 카드)' : '카드 (누르면 목록)')}>${S.layout === 'list' ? I.list : I.grid}${S.layout === 'list' ? '목록' : '카드'}${SWAP}</button>`;
     /* 달력이 열린 채 날짜를 고르거나 달을 넘길 때는 열림 애니메이션 없이 다시 그린다(no-anim) — 상자가 튀지 않게 */
@@ -8257,7 +8257,7 @@ span.cal-day.has { cursor: help; }
       body.className = `l1f-body g-${f}`;
       body.innerHTML = f === 'stage' ? all.map((x) => opt('set-stage', x.key, esc(x.label), c[x.key] || 0, S.stage === x.key, `step st-${x.key}`)).join('')
         : f === 'type' ? TYPE_PICKS.map((t) => opt('set-type', t.v, esc(t.label), live().filter((it) => !t.v || typeOf(it.type) === t.v).length, (S.type || '') === t.v)).join('')
-          : opt('set-court', '', '전체', live().length, !S.court) + courts().map((ct) => opt('set-court', ct, esc(courtDisp(ct)), live().filter((it) => it.court === ct).length, S.court === ct)).join('');
+          : opt('set-court', '', '전체', live().length, !S.court) + courts().map((ct) => opt('set-court', ct, esc(ct), live().filter((it) => courtDisp(it.court) === ct).length, courtDisp(S.court) === ct)).join('');
       foot.innerHTML = REG_BTN + `<button type="button" class="l1f-fb" data-act="l1-reset">초기화</button><button type="button" class="l1f-fb" data-act="l1-fclose">닫기</button>`;
     }
     { const bp = $('l1fBdayPop'); if (bp) bp.innerHTML = S.pop === 'bday' ? `<div class="pop cal-hm" role="dialog" aria-label="입찰일 달력">${bdayCalHtml()}</div>` : ''; }   /* 날짜 칸 — 따로 뜨는 작은 달력(2026-12-13 사용자 '팝업처럼') */
@@ -9116,7 +9116,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const ciText = (x, q) => { const c = caseQ(q); if (c) return caseHit(x, c); return `${x.case}${x.court}${courtDisp(x.court)}${ciAddr(x)}${x.road}${LDT(ciAddr(x))}`.replace(/\s+/g, '').includes(q); };
   const ciFiltered = () => {
     const ci = R.ci; if (!ci || ci.st !== 'ok') return [];
-    const base = ci.rows.filter((x) => (!R.ciCourt || x.court === R.ciCourt) && (!R.ciKind || ciKindOf(x.kind) === R.ciKind) && (!R.ciSt || x.st === R.ciSt));
+    const base = ci.rows.filter((x) => (!R.ciCourt || courtDisp(x.court) === R.ciCourt) && (!R.ciKind || ciKindOf(x.kind) === R.ciKind) && (!R.ciSt || x.st === R.ciSt));
     const pl = R.ciPlace; const T = CLOUD.T;
     if (pl && T && T.distMeters) {   /* 장소 근처 — 위경도가 있는 물건만, 가까운 순 */
       return base.filter((x) => x.lat && x.lng).map((x) => ({ x, d: T.distMeters(pl, x) })).filter((o) => o.d <= CI_NEAR).sort((a, b) => a.d - b.d).map((o) => Object.assign(o.x, { _d: o.d }));
@@ -9157,7 +9157,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   };
   const TAPdf_area = (x) => { try { return CLOUD.T && CLOUD.T.courtItemArea ? CLOUD.T.courtItemArea(x) : (Number(x.area) || 0); } catch (e) { return Number(x.area) || 0; } };
   const ciBox = () => {
-    const ci = R.ci || {}; const courts = [...new Set((ci.rows || []).map((x) => x.court))];
+    const ci = R.ci || {}; const courts = [...new Set((ci.rows || []).map((x) => courtDisp(x.court)).filter(Boolean))];
     const at = ci.at ? (() => { const d = new Date(ci.at); return Number.isNaN(+d) ? '' : `${dotDate(d.toLocaleDateString('sv-SE')).slice(2)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} 받음`; })() : '';
     return `
       <!-- 검색 — 법원 진행 · 예정 · 낙찰 · 유찰 물건(전국 60곳, 12-15)을 찾아 추가, 역 · 학교 이름이면 그 근처 1km -->
@@ -9166,7 +9166,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       <div class="rgx-bar ci-bar">
         <span class="rgx-flt" role="group" aria-label="상태로 거르기">${CI_STS.map(([k, t]) => `<button type="button" class="${(R.ciSt || '') === k ? 'on' : ''}" data-act="ci-st" data-v="${k}">${t}</button>`).join('')}</span>
         <span class="rgx-flt" role="group" aria-label="종류로 거르기">${CI_KINDS.map(([k, t]) => `<button type="button" class="${(R.ciKind || '') === k ? 'on' : ''}" data-act="ci-kind" data-v="${k}">${t}</button>`).join('')}</span>
-        <select id="ciCourt" class="ci-sel" aria-label="법원"><option value="">법원 전체</option>${courts.map((c) => `<option value="${esc(c)}"${R.ciCourt === c ? ' selected' : ''}>${esc(courtDisp(c))}</option>`).join('')}</select>
+        <select id="ciCourt" class="ci-sel" aria-label="법원"><option value="">법원 전체</option>${courts.map((c) => `<option value="${esc(c)}"${R.ciCourt === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
         <label class="rgx-q ${R.ciQ ? 'on' : ''}"><input id="ciQ" type="search" placeholder="단지 · 주소 · 물건번호 검색" aria-label="단지 · 주소 · 물건번호로 찾기" value="${esc(R.ciQ || '')}"></label>
       </div>
       <div class="ci-count" id="ciCount">${ciCount()}</div>
