@@ -455,7 +455,7 @@ const main = async () => {
         if (nxStop || nxAsk >= NX_MAX) break;
         if (Date.now() - lastRest > 10 * 60 * 1000) { await page.waitForTimeout(90 * 1000); lastRest = Date.now(); }
         const cd = String(list[0][1].id || '').slice(0, 7);
-        nxAsk += 1; let dd = await askDates(cd, csNoOf(caseNo));   /* 법원 꼴 사건번호(2022타경41995 → 20220130041995) — 글자 그대로 넘겨 HTTP 500 이었다(2026-12-19) */ await page.waitForTimeout(2500);
+        nxAsk += 1; let dd = await askDates(cd, csNoOf(caseNo));   /* 법원 꼴 사건번호(2022타경41995 → 20220130041995) — 글자 그대로 넘겨 HTTP 500 이었다(2026-12-19) */ await page.waitForTimeout(4000);   /* 12-19 — 2.5초 간격으로 5시간(약 6천 번) 묻고 실행기 IP 가 막힘 → 4초 */
         for (let w = 1; dd.bad && w <= 24; w += 1) { log(`  법원 막힘(${dd.bad}) — 5분 쉬고 다시 · ${w}번째 · ${court} ${caseNo}`); await nxLog(false); await page.waitForTimeout(300000); dCookie = ''; dd = await askDates(cd, csNoOf(caseNo)); }   /* 규칙(12-18 사용자) — 끊기면 5분 쉬고 다시, 묻지도 멈추지도 않는다. 2시간 넘게 막히면 그때 멈춤 */
         if (dd.bad) { nxStop = `${court} ${caseNo} — ${dd.bad}`; break; }
         if (dd.err) { dErrRun += 1; if (dErrRun >= 10) { nxStop = `${court} ${caseNo} — 잇달아 10건 실패(${dd.err})`; break; } continue; }   // 그 사건만 넘김(기억에 안 적어 다음에 다시)

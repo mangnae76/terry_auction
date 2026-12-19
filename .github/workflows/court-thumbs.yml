@@ -50,7 +50,7 @@ jobs:
         run: node thumbs.mjs
         env:
           LANES: '2'   # 두 줄 · 천천히(2026-12-18 23시 사용자 '두 줄로 천천히 사진 받아') — 4줄 × 1~3MB 몰아 받기가 대법원 제한에 걸림(한 건씩은 정상). 예전: 4줄(12-17 17:35) · 8줄(16:10)
-          THUMB_PACE: '4000'   # 한 줄이 한 건 받고 4초 쉼(전엔 1초)
+          THUMB_PACE: '6000'   # 12-19 4초로도 50분 받고 실행기 IP 막힘 → 6초 ·   # 한 줄이 한 건 받고 4초 쉼(전엔 1초)
           RUN_MIN: '330'   # 쭉 — 한 번에 최대 5시간 반, 남으면 5분 쉬고 잇는다(2026-12-17 사용자)
           SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

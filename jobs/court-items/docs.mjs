@@ -187,7 +187,7 @@ const aeeFetch = async (c, m, st, j, inf, no) => {
 /* ===== 4. 매각물건명세서 — 사건 검색 JSON 으로 바뀐 물건만 고르고, 브라우저 '파일저장'으로 PDF 원본 ===== */
 const COURT_URL = 'https://www.courtauction.go.kr/pgj/index.on?w2xPath=/pgj/ui/pgj100/PGJ159M00.xml';
 let BR = null; const BLOCKED = { why: '' };
-const LANES = Math.max(1, Number(process.env.LANES || 4));   // 12-17 19:15 사용자 '2개씩' → 23:50 '4줄로 받아'(하루 약 3,000건을 두 줄로는 16시간) — 줄마다 브라우저 창 묶음 따로
+const LANES = Math.max(1, Number(process.env.LANES || 2));   /* 12-19 4줄(분당 약 90번)로 550~650사건마다 실행기 IP 가 막혀 25~70분씩 멈춤 → 2줄 */   // 12-17 19:15 사용자 '2개씩' → 23:50 '4줄로 받아'(하루 약 3,000건을 두 줄로는 16시간) — 줄마다 브라우저 창 묶음 따로
 const newLane = (k) => ({ k, CTX: null, PG: null, uses: 0 });
 const browserPage = async (L) => {   // 사건마다 검색 화면을 새로 연다(검색 뒤엔 결과 화면이라 검색 칸이 없다 — 12-17 시험에서 19건 실패)
   if (!BR) { const { chromium } = await import('playwright'); BR = await chromium.launch({ headless: true }); }
