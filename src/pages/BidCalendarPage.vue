@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { caseDash } from '../utils/caseLabel';
 // 입찰 캘린더 — 선정해 둔 물건의 입찰일을 달력에 펼쳐 본다.
 import { shownAddressOf } from '../utils/addressName';
 import { BALANCE_DUE_DAYS } from '../utils/auctionDates';
@@ -424,7 +425,7 @@ const webEmbed = inject('webEmbed', false);
             <span class="cal-list-main">
               <b>
                 <em v-if="show.star && (it.a.priority ?? 0) > 0" class="star">{{ '★'.repeat(it.a.priority ?? 0) }}</em>
-                {{ it.a.caseNumber || '사건번호 없음' }}<em class="fail">{{ failText(it.a) }}</em>
+                {{ caseDash(it.a.caseNumber) || '사건번호 없음' }}<em class="fail">{{ failText(it.a) }}</em>
               </b>
               <small v-if="show.addr">{{ shownAddressOf(it.a) || '주소 없음' }}</small>
               <small v-if="show.cat" class="cat">{{ areaTag(it.a) }}</small>

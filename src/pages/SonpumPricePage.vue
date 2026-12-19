@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { caseDash } from '../utils/caseLabel';
 import { dongCanon } from '../services/dongName';
 import { clampAroundBase } from '../services/rangeClamp';
 import RangeInputBox from '../components/RangeInputBox.vue';
@@ -2109,7 +2110,7 @@ if ((props.shell || props.app) && engineSink) {   // 앱 — 손품조사 위 �
   <section :class="['pa', 'pa-card', { shell: props.shell, fs, stick: webEmbed && !props.app, stuck: estStuck, web: webEmbed && !props.app, 'mk-v': mkV, 'mk-auc': aucTab, 'mk-dong': dongOnly && !aucTab }]" aria-label="시세분석">
     <!-- 전체화면 머리 — 예전 위 남색 띠(닫기 · 사건 · 조회기간 · 조회)를 걷고 왼쪽 판 맨 위 흰 상자로(2026-12-03 사용자). 닫기는 오른쪽 위 도구 막대 -->
     <div v-if="fs" class="fs-top">
-      <b class="fs-t">{{ aucTab ? '낙찰분석' : '실거래분석' }}<small>{{ [props.auction.caseNumber, regionText].filter(Boolean).join(' · ') }}</small></b>
+      <b class="fs-t">{{ aucTab ? '낙찰분석' : '실거래분석' }}<small>{{ [caseDash(props.auction.caseNumber), regionText].filter(Boolean).join(' · ') }}</small></b>
       <span class="fs-r">
         <template v-if="!props.months">
         <span class="pa-seg pa-out" role="radiogroup" aria-label="조회기간">

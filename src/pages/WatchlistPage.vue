@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { courtPillName } from '../utils/auctionSummary';
-import { bidUnsetOf } from '../services/confirmedPlan';
 import { weekdayLabel } from '../stores/scheduleStore';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { propTypeMark } from '../utils/propertyType';
+import { caseDash } from '../utils/caseLabel';
+import { propTypeChip } from '../utils/propertyType';
 import { useAuctionStore } from '../stores/auctionStore';
 import { useAuthStore } from '../stores/authStore';
 import { loadUserPrefs } from '../services/userPrefsRepository';
@@ -18,23 +18,16 @@ import { skipsToday, type ConfirmBox } from '../services/confirmBox';
 import { COURT_ST, courtNowOf, type CourtSt } from '../services/courtNext';
 import { courtThumbUrl } from '../services/courtDetail';
 import { FAV_REMOVE_ASK, favHasWork } from '../services/favRemove';
-import { addressParts } from '../utils/addressName';
+import { cardPlaceOf } from '../utils/addressName';
 import { bidStageOf, hasBidResult as hasBidResultShared } from '../utils/stageLabel';
 import searchIcon from '../assets/icones/searchs (1).png';
 import chevronDownIcon from '../assets/icones/chevron-down (1).png';
 import filesIcon from '../assets/icones/files (1).png';
-import calendarDaysIcon from '../assets/icones/calendar-days (1).png';
 
 const store = useAuctionStore();
 const authStore = useAuthStore();
 const route = useRoute();
 const router = useRouter();
-/** 카드에 보여 줄 주소 — 주소에 건물명이 없는 물건은 정보요약에 적어 둔 이름을 끼워 준다 */
-/** 카드 주소를 토막내 색을 입힌다 — 건물명과 호수가 파랗다 (물건상세와 같은 규칙) */
-const cardAddressParts = (item: AuctionDetail) =>
-  addressParts(item.address ?? '', item.basicSummary?.['sum.buildingName']);
-
-const listCollapsed = ref(false);
 const statsCollapsed = ref(false); // 기본은 펴 둔다 — 단계별 건수가 먼저 보여야 한다
 // 상태 카드 6개와 아래 필터 줄을 한 번에 접는다 (접을 때 열린 드롭다운도 닫는다)
 const toggleStats = () => {
@@ -120,7 +113,7 @@ const tabPool = computed<AuctionDetail[]>(() => {
   return !q
     ? base
     : base.filter((item) => {
-      const haystack = `${item.caseNumber ?? ''}${item.address ?? ''}${item.courtName ?? ''}`
+      const haystack = `${item.caseNumber ?? ''} ${caseDash(item.caseNumber)} ${item.address ?? ''}${item.courtName ?? ''}`
         .replace(/\s+/g, '')
         .toLowerCase();
       return haystack.includes(q);
@@ -166,6 +159,26 @@ const bidPassed = (item: AuctionDetail) => {
 const soldOf = (item: AuctionDetail) => (store.courtEnd[item.id]?.label === '매각' ? store.courtEnd[item.id].sold : 0);
 /** 감정가 대비 — '(75%)' */
 const ofAppr = (item: AuctionDetail, v: number) => (v > 0 && item.metrics.appraisalValue > 0 ? `(${Math.round((v / item.metrics.appraisalValue) * 100)}%)` : '');
+
+/** 최저가 옆 글 — 웹 카드와 같다(유찰 2회 · 신건) */
+const failsOf = (item: AuctionDetail) => { const n = parseInt(item.auctionRound || '', 10) || 0; return n > 1 ? `유찰 ${n - 1}회` : n === 1 ? '신건' : ''; };
+/** 전용면적 — 제곱미터 (평) */
+const areaOf = (item: AuctionDetail) => {
+  const m2 = Number(item.buildingAreaM2) || 0;
+  return m2 > 0 ? `${m2.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡ (${(m2 * 0.3025).toFixed(2)}평)` : DASH;
+};
+/** 잘린 주소를 누르면 끝까지 흘렀다 돌아온다 — 안 잘린 주소는 카드처럼 물건으로 들어간다(2026-12-20 사용자 '잘리면 스크롤') */
+const slideAddr = (evt: MouseEvent) => {
+  const el = evt.currentTarget as HTMLElement;
+  if (el.classList.contains('run')) { evt.stopPropagation(); return; }
+  const over = el.scrollWidth - el.clientWidth;
+  if (over <= 1) return;
+  evt.stopPropagation();
+  el.style.setProperty('--mv', `${-over - 2}px`);
+  el.style.setProperty('--t', `${Math.min(8, 3 + over / 40)}s`);
+  el.classList.add('run');
+  el.firstElementChild?.addEventListener('animationend', () => el.classList.remove('run'), { once: true });
+};
 
 /* ===== 위 탭 — 전체 · 진행 · 예정 · 매각 · 종국 · 진행외(2026-12-20 사용자). 나누는 규칙은 services/courtNext 한곳 ===== */
 const saleStOf = (item: AuctionDetail): CourtSt => (store.courtNow[item.id] ?? courtNowOf(item, [], [], todayIso())).st;
@@ -500,54 +513,42 @@ watch(
       <article
         v-for="item in displayedAuctions"
         :key="item.id"
-        :class="['wlp-card', { 'wlp-card-compact': listCollapsed }]"
+        class="wlp-card"
         @click="goDetail(item.id)"
       >
-        <div class="wlp-card-top">
-          <div class="wlp-card-meta">
-            <span class="wlp-meta-date">
-              <img :src="calendarDaysIcon" alt="" class="wlp-meta-date-icon" />
-              {{ shortYmd(item.eventDate) }}<span v-if="item.eventDate && weekdayLabel(item.eventDate)" class="wlp-meta-dow">({{ weekdayLabel(item.eventDate) }})</span>
-            </span>
-            <span class="wlp-meta-court">{{ shortCourt(item.courtName) }}</span>
-            <span class="wlp-meta-case">{{ item.caseNumber || DASH }}</span>
-            <!-- 매각기일 D-day — 사건번호 바로 옆(웹 목록과 같은 글) -->
-            <em v-if="ddayText(item.eventDate)" :class="['wlp-meta-dday', { sold: store.courtEnd[item.id]?.label === '매각' }]">{{ store.courtEnd[item.id]?.label || ddayText(item.eventDate) }}</em>
-          </div>
-          <div class="wlp-card-actions">
-            <button type="button" class="wlp-card-icon" aria-label="주소복사" title="주소복사" @click="copyItem(item, $event)">
-              <img :src="filesIcon" alt="" />
-            </button>
-            <button type="button" class="wlp-card-icon wlp-card-heart" aria-label="관심물건에서 빼기" @click="unfav(item, $event)">
-              <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z" /></svg>
-            </button>
-          </div>
-        </div>
-
-        <h3 v-if="!listCollapsed" class="wlp-address">
-          <span v-if="propTypeMark(item.propertyType)" class="wlp-type-mark">{{ propTypeMark(item.propertyType) }}</span><span>{{ cardAddressParts(item).before
-        }}<b v-if="cardAddressParts(item).name" class="wlp-addr-name">{{ cardAddressParts(item).name }}</b
-        >{{ cardAddressParts(item).mid
-        }}<b v-if="cardAddressParts(item).unit" class="wlp-addr-name">{{ cardAddressParts(item).unit }}</b></span>
-        </h3>
-
-        <!-- 사진(왼쪽) + 값(오른쪽 끝 맞춤) — 2026-12-20 사용자 '앱도 사진을 넣고' -->
-        <div v-if="!listCollapsed" class="wlp-body">
+        <!-- 웹 카드와 같은 꼴(2026-12-20 사용자) — 사진(날짜 · D-day) | 경매 사건번호 / 종류 주소 / 감정가 · 최저가 · 전용 -->
+        <div class="wlp-body">
           <div class="wlp-photo">
-            <span>사진 없음</span>
+            <span class="no">사진 없음</span>
             <img v-if="photoOf(item)" :key="photoOf(item)" :src="photoOf(item)" alt="" loading="lazy" decoding="async" @error="onPhotoError" @load="onPhotoLoad" />
+            <span v-if="item.eventDate" class="dt">{{ shortYmd(item.eventDate) }}<template v-if="weekdayLabel(item.eventDate)">({{ weekdayLabel(item.eventDate) }})</template> <b>{{ store.courtEnd[item.id]?.label || ddayText(item.eventDate) }}</b></span>
           </div>
-          <ul class="wlp-vals">
-            <li><span>감정가</span><b v-if="item.metrics.appraisalValue > 0">{{ formatWon(item.metrics.appraisalValue) }}<i>원</i></b><b v-else class="none">{{ DASH }}</b></li>
-            <li><span>{{ item.auctionRound ? `${item.auctionRound} ` : '' }}최저가 <small>{{ ofAppr(item, item.metrics.minimumBidValue) }}</small></span><b v-if="item.metrics.minimumBidValue > 0">{{ formatWon(item.metrics.minimumBidValue) }}<i>원</i></b><b v-else class="none">{{ DASH }}</b></li>
-            <!-- 등록 때 최저가 기본값 그대로(손대지 않음)면 '산정 전' — 정한 값처럼 보이지 않게(2026-12-14 사용자) -->
-            <li class="mine"><span>입찰가</span><b v-if="bidUnsetOf(item)" class="none">산정 전</b><b v-else-if="item.metrics.myBidValue > 0">{{ formatWon(item.metrics.myBidValue) }}<i>원</i></b><b v-else class="none">{{ DASH }}</b></li>
-            <li v-if="soldOf(item) > 0" class="sold"><span>매각가 <small>{{ ofAppr(item, soldOf(item)) }}</small></span><b>{{ formatWon(soldOf(item)) }}<i>원</i></b></li>
-          </ul>
+          <div class="wlp-info">
+            <div class="wlp-r1">
+              <span class="wlp-chip ac">{{ item.id.startsWith('onbid-') ? '공매' : '경매' }}</span>
+              <b>{{ caseDash(item.caseNumber) || DASH }}</b>
+              <button type="button" class="wlp-card-icon" aria-label="주소복사" title="주소복사" @click="copyItem(item, $event)">
+                <img :src="filesIcon" alt="" />
+              </button>
+              <button type="button" class="wlp-card-icon wlp-card-heart" aria-label="관심물건에서 빼기" @click="unfav(item, $event)">
+                <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z" /></svg>
+              </button>
+            </div>
+            <div class="wlp-r2">
+              <span v-if="propTypeChip(item.propertyType)" class="wlp-chip">{{ propTypeChip(item.propertyType) }}</span>
+              <h3 class="wlp-address" @click="slideAddr"><span>{{ cardPlaceOf(item) }}</span></h3>
+            </div>
+            <div class="wlp-vals">
+              <span>감정가</span><i /><b>{{ item.metrics.appraisalValue > 0 ? formatWon(item.metrics.appraisalValue) : DASH }}</b>
+              <span>최저가</span><i>{{ failsOf(item) }}</i><span class="am"><small>{{ ofAppr(item, item.metrics.minimumBidValue) }}</small><b class="mn">{{ item.metrics.minimumBidValue > 0 ? formatWon(item.metrics.minimumBidValue) : DASH }}</b></span>
+              <template v-if="soldOf(item) > 0"><span>매각가</span><i /><span class="am"><small>{{ ofAppr(item, soldOf(item)) }}</small><b class="sd">{{ formatWon(soldOf(item)) }}</b></span></template>
+              <span>전용</span><i /><b class="ar">{{ areaOf(item) }}</b>
+            </div>
+          </div>
         </div>
 
         <!-- 여섯 칸 — 누르면 그 물건의 그 화면. 임장 옆 점은 임장예정 파랑 · 임장완료 초록(웹과 같다) -->
-        <nav v-if="!listCollapsed" class="wlp-nav6" aria-label="이 물건 화면" @click.stop>
+        <nav class="wlp-nav6" aria-label="이 물건 화면" @click.stop>
           <template v-for="([k, t], i) in CARD_STEPS" :key="k"><span v-if="i > 0" class="wlp-nav-sep" aria-hidden="true">›</span><button type="button" @click.stop="goStep(item, k)">{{ t }}<i v-if="k === 'field'" :class="['wlp-dot', fieldDot(item)]" /></button></template>
         </nav>
       </article>
@@ -767,8 +768,6 @@ watch(
 .wlp-bday-k b { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: #2b6df3; vertical-align: 1px; }
 .wlp-bday-k i { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border: 1.5px solid #f07900; border-radius: 50%; vertical-align: 0; }
 /* 카드 단계 칩(웹 목록 카드와 같은 색) · 메뉴 */
-.wlp-address { display: flex; align-items: center; gap: 6px; }
-.wlp-address > span:not(.wlp-type-mark) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .wlp-stg { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 7px; border: 0; border-radius: 6px; background: #f1f3f7; color: #6b7280; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: -0.2px; cursor: pointer; }
 .wlp-stg::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .wlp-stg i { font-style: normal; font-size: 8px; opacity: .7; margin-left: auto; }
@@ -1099,46 +1098,6 @@ watch(
   cursor: pointer;
   position: relative;
 }
-.wlp-card-compact {
-  padding: 6px 10px;
-}
-.wlp-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-/* 첫 줄은 무슨 일이 있어도 한 줄 — 줄바꿈을 허용하면 사건번호가 내려가
-   카드마다 높이가 달라진다. 좁으면 법원 → 사건번호 차례로 줄임표로 접는다 */
-.wlp-card-meta {
-  display: flex;
-  align-items: center;
-  /* 날짜·법원·사건번호 사이는 여백으로 가른다. 날짜에 요일이 붙어 길어져 법원 · 사건번호가 잘렸다 — 글자 · 여백을 조금 줄였다(2026-11-15 사용자, 앱) */
-  gap: 4px;
-  font-size: 11px;
-  letter-spacing: -0.2px;
-  color: #4b5563;
-  flex-wrap: nowrap;
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-}
-.wlp-meta-date { color: #111827; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; }
-/* 법원이 먼저 양보하고(shrink 3), 사건번호는 되도록 지킨다 */
-.wlp-price-none { color: #9ca3af; }
-.wlp-meta-court { flex: 0 3 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wlp-meta-case { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wlp-meta-date-icon { width: 12px; height: 12px; object-fit: contain; flex-shrink: 0; }
-.wlp-meta-dow { margin-left: -4px; }   /* 요일은 날짜에 붙여 쓴다(26.12.15(화), 2026-12-13 사용자) */
-.wlp-meta-dday { flex: 0 0 auto; font-style: normal; font-weight: 700; color: #2b6df3; white-space: nowrap; }
-.wlp-meta-sep { color: #cbd5e1; flex: 0 0 auto; }
-.wlp-card-actions {
-  display: inline-flex;
-  gap: 3px;   /* 1 → 3 · 아이콘 칸 21 → 24 · 그림 14 → 16 — 아이콘이 작고 서로 붙어 잘못 눌림, D-day 옆 빈자리로 넓힘(2026-12-12 사용자, 앱) */
-  align-items: center;
-  flex-shrink: 0;
-  margin-left: auto;
-}
 .wlp-card-icon {
   width: 24px;
   height: 30px;
@@ -1160,44 +1119,34 @@ watch(
 .wlp-card-heart { width: 28px; color: #e5484d; }   /* 웹 카드 빨간 하트와 같은 색 */
 .wlp-card-heart svg { width: 18px; height: 18px; }
 
-.wlp-type-mark {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 18px; height: 18px; border-radius: 50%;
-  background: #2b6df3; color: #fff;
-  font-size: 11px; font-weight: 800; line-height: 1;
-  vertical-align: middle;
-}
 /* 이 알약은 다른 화면으로 넘어간다는 신호 — 선택된 칸에서만 파랗게 */
 .wlp-phase-go { margin-left: 4px; font-size: 9px; color: #9ca3af; vertical-align: 1px; }
 .wlp-phase-go.on { color: #2b6df3; }
 
-/* 손으로 적어 둔 건물명 — 물건상세 상단 주소와 같은 파랑 */
-.wlp-addr-name { color: #2b6df3; font-weight: 800; }
-.wlp-address {
-  font-size: 12px;   /* 13 → 12 · 자간 조금 — 단지 이름 · 호까지 한 줄에(안산파크푸르지오 잘림, 2026-11-15 사용자, 앱) */
-  letter-spacing: -0.45px;
-  font-weight: 800;
-  color: #111827;
-  margin: 0;
-  line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* 사진 + 값 — 값은 오른쪽 끝에서 '원' 까지 세로로 맞춘다 */
+/* 카드 — 웹 매물 · 관심 카드(.lsc)와 같은 꼴. 글자는 폰이라 조금 크게 */
 .wlp-body { display: flex; gap: 10px; align-items: stretch; }
-.wlp-photo { position: relative; flex: 0 0 104px; min-height: 76px; overflow: hidden; border-radius: 8px; background: #e4e8ef; }
-.wlp-photo span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; color: #71717a; }
+.wlp-photo { position: relative; flex: 0 0 116px; min-height: 118px; overflow: hidden; border-radius: 8px; background: #e4e8ef; }
+.wlp-photo .no { position: absolute; inset: 0 0 24px; display: grid; place-items: center; font-size: 12px; color: #71717a; }
 .wlp-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.wlp-vals { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; justify-content: space-around; gap: 3px; }
-.wlp-vals li { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 1.4; color: #6b7280; white-space: nowrap; }
-.wlp-vals small { font-size: 11px; color: #6b7280; }
-.wlp-vals b { font-size: 13.5px; font-weight: 800; color: #111827; font-variant-numeric: tabular-nums; }
-.wlp-vals b i { font-style: normal; font-size: 11px; font-weight: 400; color: #6b7280; margin-left: 1px; }
-.wlp-vals .mine b { color: #1d4ed8; }
-.wlp-vals b.none { color: #9ca3af; font-weight: 600; font-size: 12px; }   /* '산정 전' — 값처럼 보이지 않게 흐리게 */
-.wlp-vals .sold b, .wlp-meta-dday.sold { color: #e03131; }
+.wlp-photo .dt { position: absolute; left: 0; right: 0; bottom: 0; height: 24px; line-height: 24px; background: rgba(0, 0, 0, .5); color: #fff; font-size: 12px; letter-spacing: -0.2px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wlp-photo .dt b { font-weight: 800; }
+.wlp-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.wlp-r1, .wlp-r2 { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.wlp-r1 { height: 28px; }
+.wlp-r1 > b { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14px; color: #111827; font-variant-numeric: tabular-nums; }
+.wlp-r1 .wlp-card-icon { height: 28px; } .wlp-r1 .wlp-card-icon + .wlp-card-icon { margin-left: -4px; }
+.wlp-chip { flex: 0 0 36px; box-sizing: border-box; height: 18px; line-height: 18px; border-radius: 3px; background: #e8ebf0; color: #3f3f46; font-size: 11px; letter-spacing: -0.4px; text-align: center; overflow: hidden; }
+.wlp-chip.ac { background: #eef4ff; color: #2b6df3; }
+/* 한 줄 — 잘리면 '…', 누르면 끝까지 흘렀다 돌아온다(2026-12-20 사용자) */
+.wlp-address { flex: 1 1 0; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.6; color: #111827; }
+.wlp-address.run { text-overflow: clip; }
+.wlp-address.run > span { display: inline-block; animation: wlpAddr var(--t, 5s) ease-in-out; }
+@keyframes wlpAddr { 0%, 100% { transform: none; } 45%, 65% { transform: translateX(var(--mv, 0)); } }
+.wlp-vals { display: grid; grid-template-columns: auto 1fr auto; column-gap: 6px; row-gap: 3px; align-items: baseline; margin-top: auto; padding-top: 4px; font-size: 12px; line-height: 1.4; color: #6b7280; white-space: nowrap; }
+.wlp-vals i { font-style: normal; color: #52525b; }
+.wlp-vals b { justify-self: end; font-size: 14px; font-weight: 700; color: #111827; font-variant-numeric: tabular-nums; }
+.wlp-vals .am { justify-self: end; } .wlp-vals small { margin-right: 4px; font-size: 12px; color: #6b7280; }
+.wlp-vals .mn { color: #2b6df3; } .wlp-vals .sd { color: #e03131; } .wlp-vals .ar { font-size: 13px; }
 
 .wlp-phase-row {
   display: flex;
@@ -1490,10 +1439,8 @@ watch(
 }
 /* 360 폭 폰(앱) — 맨 끝에 둬야 위 기본 규칙을 덮는다(2026-11-15 사용자 '잘리지 않을 정도로 · 좁으면 요일 · D-day 빼도') */
 @media (max-width: 374px) {
-  .wlp-card-meta { gap: 4px; }
-  .wlp-meta-dow, .wlp-meta-dday { display: none; }
-  .wlp-meta-date-icon { width: 11px; height: 11px; }
-  .wlp-address { font-size: 11px; letter-spacing: -0.6px; }
+  .wlp-photo { flex-basis: 108px; } .wlp-photo .dt { font-size: 11px; letter-spacing: -0.3px; }
+  .wlp-vals b { font-size: 13px; } .wlp-vals .ar { font-size: 12px; }
 }
 /* 폰 폭(앱) — 거르기 줄: 보관함 · 휴지통의 '×'를 빼고 여백을 줄여 물건종류 · 법원 칸에 글이 두세 자 보이게(2026-11-15 사용자) */
 @media (max-width: 430px) {

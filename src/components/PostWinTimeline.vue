@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { caseDash } from '../utils/caseLabel';
 // 낙찰이후 · 진행절차 (웹) — 고른 낙찰 물건의 낙찰일(없으면 입찰기일)에서 시작해
 // 단계마다 '앞 단계 + N일'로 날짜를 셈한다. [완료]를 누르면 그날이 적히고 뒤 단계가 따라 밀린다.
 // 단계는 물건마다 저장한다(auction.postWinFlow). 처음 열면 기본 절차로 채운다.
@@ -263,7 +264,7 @@ const resetDefault = () => {
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18" /></svg>
         진행절차
       </h2>
-      <span v-if="auction?.caseNumber" class="pwt-cap">경매 <b>{{ auction.caseNumber }}</b> 사건을 기록 관리합니다</span>
+      <span v-if="auction?.caseNumber" class="pwt-cap">경매 <b>{{ caseDash(auction.caseNumber) }}</b> 사건을 기록 관리합니다</span>
       <!-- 잔금 납부 기한부터 아래는 법원 · 상대방 · 공사 사정에 따라 바뀐다 — 예상 일정임을 제목 옆에 알린다(날짜는 연필로 고친다) -->
       <span v-if="auction" class="pwt-cap pwt-est">잔금 납부 기한부터는 예상 일정입니다. 상황에 맞게 날짜를 바꿔 쓰세요.</span>
       <button v-if="auction" type="button" :class="['pwt-btn', 'deal', { on: !!flow.endedAt }]" @click="endByDeal">{{ flow.endedAt ? `명도협의종결 (${flow.endedAt}) — 되돌리기` : '명도협의종결' }}</button>

@@ -3,5 +3,9 @@
 // 법원 · 탱크옥션 검색이 다른 물건으로 알아듣는다. 그래서 띄어서 화면에만 붙인다.
 import type { AuctionDetail } from '../types/auction';
 
+/** 눈에 보이는 사건번호 꼴 — '2026타경30270' → '2026-30270'(2026-12-20 사용자, 앱 · 웹 모두).
+ *  화면 글에만 쓴다. 저장 값 · 견줄 열쇠 · 복사 · 입찰서류 · 파일 이름은 '타경' 그대로 */
+export const caseDash = (t?: string | null): string => String(t ?? '').replace(/(\d{4})\s*타경\s*(\d+)/g, '$1-$2');
+
 export const caseLabelOf = (a: Pick<AuctionDetail, 'caseNumber'> & { dupNo?: number } | null | undefined): string =>
   (a ? `${a.caseNumber ?? ''}${a.dupNo ? ` (${a.dupNo})` : ''}` : '');

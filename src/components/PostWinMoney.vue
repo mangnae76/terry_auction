@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { caseDash } from '../utils/caseLabel';
 import { userMessage } from '../services/userMessage';
 // 낙찰이후 · 진행절차 옆 박스 탭(웹) — 명도분석(협의 · 강제집행 비용 비교) / 세금분석(A안 기준 차익 · 예상 세금).
 // 명도분석 기본값은 물건 값(대출 · 면적)에서, 없으면 대략의 시세. 칸마다 고쳐 쓴다.
@@ -290,7 +291,7 @@ const effPct = computed(() => { const g = who.value === 'biz' ? gain.value : per
       <h2 v-if="mode === 'evict'"><svg class="pwm-h2-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 1.9 1.9.8-1.9.8L19 20.4l-.8-1.9-1.9-.8 1.9-.8z"/></svg>{{ webEmbed ? '명도분석' : 'AI 명도분석' }}</h2>
       <h2 v-else>세금분석</h2>
       <span v-if="brief && mode === 'tax'" class="pwm-cap">필요경비 · 사업경비로 예상 세금을 계산합니다</span>
-      <span v-else-if="auction?.caseNumber" class="pwm-cap">경매 <b>{{ auction.caseNumber }}</b> {{ mode === 'evict' ? '사건의 명도 비용을 비교합니다' : '사건의 예상 세금을 필요경비 · 사업경비 탭의 값으로 계산합니다' }}</span>
+      <span v-else-if="auction?.caseNumber" class="pwm-cap">경매 <b>{{ caseDash(auction.caseNumber) }}</b> {{ mode === 'evict' ? '사건의 명도 비용을 비교합니다' : '사건의 예상 세금을 필요경비 · 사업경비 탭의 값으로 계산합니다' }}</span>
       <button v-if="mode === 'evict' && !webEmbed" type="button" class="pwm-ai-start head" :disabled="aiBusy" @click="aiFill">{{ aiBusy ? 'AI가 읽는 중…' : 'AI 명도분석 시작' }}</button>
     </header>
     <!-- ===== 명도분석 ===== -->

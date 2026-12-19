@@ -82,7 +82,7 @@ import { simCond, type SonPriceOut } from '../services/priceAnalysis';
 import { lookupAddress, priceUnitText } from '../services/addressLookup';
 import { updateStamp } from '../services/updateStamp';
 import { addressParts, buildingNameOf, dropKnownFloor, hasBuildingName, isUnitToken, letterDongName } from '../utils/addressName';
-import { caseLabelOf } from '../utils/caseLabel';
+import { caseDash, caseLabelOf } from '../utils/caseLabel';
 import { stageDates, bidStageOf, stageLabelOf } from '../utils/stageLabel';
 import { useAuthStore } from '../stores/authStore';
 import { isAdminEmail } from '../services/accessControl';
@@ -7725,7 +7725,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
     <div ref="stickyHead" class="adp-sticky-head">
       <header class="adp-topbar">
         <button class="adp-back" type="button" aria-label="뒤로" @click="goBack"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7" /></svg></button>
-        <h1 class="adp-page-title">{{ caseLabel || '물건상세' }}</h1>
+        <h1 class="adp-page-title">{{ caseDash(caseLabel) || '물건상세' }}</h1>
         <span class="adp-top-right">
           <!-- 원본 PDF 단추 — 앱은 뺐다(2026-11-09, 사건번호 옆이 좁다). 웹만 -->
           <button
@@ -7774,7 +7774,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
               <div class="adp-stage-backdrop" @click="cardOpen = false" />
               <div class="adp-card-list" role="listbox" aria-label="관심물건" @click.stop>
                 <button v-for="x in cardPicks" :key="x.id" type="button" role="option" :aria-selected="x.id === auction?.id" :class="['adp-card-opt', { on: x.id === auction?.id }]" @click="pickCard(x.id)">
-                  <span class="r1"><b class="case">{{ x.caseNo }}</b><i class="bar" /><span class="court">{{ x.court || '–' }}</span><span class="apr">감정가 <b>{{ x.apr }}</b></span></span>
+                  <span class="r1"><b class="case">{{ caseDash(x.caseNo) }}</b><i class="bar" /><span class="court">{{ x.court || '–' }}</span><span class="apr">감정가 <b>{{ x.apr }}</b></span></span>
                   <span class="r2"><em>매각기일</em><b>{{ x.date }}</b><i class="bar" /><span class="addr">{{ x.addr }}<b v-if="x.bld"> {{ x.bld }}</b></span></span>
                 </button>
               </div>
@@ -10723,7 +10723,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                 </div>
                 <aside v-if="cmpFs" class="cmp-fs-list">
                   <!-- 접기 — 지도를 넓게 보게 목록을 접는다(머리 줄만 남김, 2026-11-11 사용자) -->
-                  <div class="cmp-fs-lh"><b>{{ cmpN }} 입지비교<small>{{ [auction?.caseNumber, [supRegion?.sigungu, supRegion?.dong].filter(Boolean).join(' ')].filter(Boolean).join(' · ') }}</small></b><span class="cmp-fs-n">{{ cmpHold ? `받는 중 ${cmpProg.done.toLocaleString('ko-KR')} / ${cmpProg.total.toLocaleString('ko-KR')}` : `${cmpRows.length}곳` }}</span><button type="button" class="cmp-fs-fold" :aria-label="cmpFsFold ? '목록 펼치기' : '목록 접기'" :aria-expanded="!cmpFsFold" @click="cmpFsFold = !cmpFsFold"><img :src="chevronDownIcon" :class="['adp-chev', { up: !cmpFsFold }]" alt="" /></button></div>
+                  <div class="cmp-fs-lh"><b>{{ cmpN }} 입지비교<small>{{ [caseDash(auction?.caseNumber), [supRegion?.sigungu, supRegion?.dong].filter(Boolean).join(' ')].filter(Boolean).join(' · ') }}</small></b><span class="cmp-fs-n">{{ cmpHold ? `받는 중 ${cmpProg.done.toLocaleString('ko-KR')} / ${cmpProg.total.toLocaleString('ko-KR')}` : `${cmpRows.length}곳` }}</span><button type="button" class="cmp-fs-fold" :aria-label="cmpFsFold ? '목록 펼치기' : '목록 접기'" :aria-expanded="!cmpFsFold" @click="cmpFsFold = !cmpFsFold"><img :src="chevronDownIcon" :class="['adp-chev', { up: !cmpFsFold }]" alt="" /></button></div>
                   <!-- 전체화면 거르기 — 왼쪽 창 머리 아래(목록 바로 위, 접어도 남는다). 밖과 같은 부품(필터 기본 부품 세트)을 좁은 꼴로 — 엘베 · 층 · 기준까지 같은 값(2026-11-12 사용자) -->
                   <SearchFilterBar v-model:draft="cmpDraft" compact :range-options="CMP_RANGES" :period-options="CMP_PERIODS_REF" :hide="webEmbed ? ['period'] : []" :kind-count="cmpKindCount" :base-area="supMyArea" :base-year="cmpMyYear" :area-max="cmpAreaBarMax" :year-min="CMP_YEAR_MIN" :year-max="cmpYearMax" :sim-range="cmpSimRanges" :is-default="cmpIsDefault" :can-save="cmpLiveReady" :loading="cmpLoading" :saving="cmpSaving" :saved="cmpSnapOn && !cmpDirty" :saved-day="cmpSnapDay" @apply="cmpApply" @reset="cmpReset" @save="cmpSave" />
                   <template v-if="!cmpFsFold">

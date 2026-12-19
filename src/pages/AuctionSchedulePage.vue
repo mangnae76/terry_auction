@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { caseDash } from '../utils/caseLabel';
 import { letterDongText } from '../utils/addressName';
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
@@ -170,7 +171,7 @@ onMounted(async () => {
                 @click="openCase(entry)"
               >
                 <td class="case-no">
-                  {{ entry.caseNo }}
+                  {{ caseDash(entry.caseNo) }}
                   <span v-if="isMyCase(entry)" class="mine-star">★</span>
                 </td>
                 <td>{{ entry.itemNo || '-' }}</td>

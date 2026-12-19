@@ -54,6 +54,15 @@ export const shownPlaceOf = (a?: { address?: string | null; basicSummary?: Recor
   return (i >= 0 ? p.slice(i) : p.slice(-3)).join(' ');
 };
 
+/** 카드 주소 — 구(없으면 시 · 군)부터 호까지, 층은 뺀다('서구 검암동 597-4 DS리치빌 203호'). 관심물건 카드(앱) — 웹 카드와 같은 꼴(2026-12-20 사용자 '구까지는 쓰는 게') */
+export const cardPlaceOf = (a?: { address?: string | null; basicSummary?: Record<string, string> | null } | null): string => {
+  const p = shownAddressOf(a).split(/\s+/).filter(Boolean);
+  const i = p.findIndex((t) => /[동읍면리가]$/.test(t) && !/^\d/.test(t));
+  const from = i > 0 && /[시군구]$/.test(p[i - 1]) && !/(특별|광역|자치)시$/.test(p[i - 1]) ? i - 1 : i;
+  return (i >= 0 ? p.slice(from) : p.slice(-3)).join(' ')
+    .replace(/(^|\s)(제\s*)?(지하\s*)?\d+\s*층\s*(?=\S*호)/, '$1').replace(/(^|\s)제(?=\d+호)/g, '$1').trim();
+};
+
 /** 보여 줄 주소를 세 토막으로 가른다 — 손으로 적어 둔 건물명만 따로 칠하려고.
  *  이름을 안 적었거나 주소에서 못 찾으면 before 에 주소를 통째로 담아 돌려준다. */
 /** 주소 안에 이미 적힌 건물명 — 지번 바로 뒤에서 동·층·호 앞까지 ('… 679-2, 부경캐슬 3층 304호' → '부경캐슬').

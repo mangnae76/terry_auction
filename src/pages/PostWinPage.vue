@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { caseLabelOf } from '../utils/caseLabel';
+import { caseDash, caseLabelOf } from '../utils/caseLabel';
 // 낙찰 이후 — 명도와 매도까지의 일을 모아 둘 자리.
 // 틀은 자금관리(.fin-shell)와 같은 짜임이다: 위는 붙박이(제목 + 탭 + 물건 카드),
 // 아래만 구른다. 카드는 물건상세의 권리분석과 같은 꼴 — 제목줄을 누르면 접힌다.
@@ -913,7 +913,7 @@ const toggleSection = (key: string) => {
         <!-- 낙찰 물건이 없어도 카드 틀 · 줄 · 띠 · 알약 · 낙찰목록 자리는 그대로(2026-12-08 사용자 '나타났다 사라졌다 하지 말고 고정') — 글만 비운다 -->
         <div :class="['toolbar', 'item-head', { 'pw-empty': !webHead }]">
           <div class="ih-top">
-            <h1 class="ih-title"><template v-if="webHead"><span class="ih-tag" data-act="ih-tagback">경매</span><span class="num">{{ webHead.caseNo }}</span></template><template v-else><span class="ih-tag" data-act="ih-tagback">경매</span>낙찰 물건이 없습니다</template></h1>
+            <h1 class="ih-title"><template v-if="webHead"><span class="ih-tag" data-act="ih-tagback">경매</span><span class="num">{{ caseDash(webHead.caseNo) }}</span></template><template v-else><span class="ih-tag" data-act="ih-tagback">경매</span>낙찰 물건이 없습니다</template></h1>
             <span class="ih-court"><template v-if="!webHead">물건 목록에서 선택하세요</template><template v-if="webHead">{{ webHead.court || '–' }} · 낙찰일 <span class="num">{{ (webHead.won || '–').replace(/^20(\d\d\.)/, '$1') }}</span></template></span>
           </div>
           <div class="ih-prop">
@@ -960,7 +960,7 @@ const toggleSection = (key: string) => {
         <article v-if="picked" class="pw-obj">
           <!-- 첫 줄: 사건번호 | 관할법원 · 경매계 · 전화 (정보요약에 적어 둔 값) -->
           <p class="top">
-            <span class="case lead">{{ caseLabelOf(picked) }}</span>
+            <span class="case lead">{{ caseDash(caseLabelOf(picked)) }}</span>
             <i class="bar" />
             <span class="court">{{ courtInfoOf(picked).name || '–' }}</span>
             <span v-if="courtInfoOf(picked).dept" class="dept">{{ courtInfoOf(picked).dept }}</span>
@@ -975,7 +975,7 @@ const toggleSection = (key: string) => {
           <p class="addrline">
             <span class="pd lead"><em>낙찰일</em><b>{{ shortYmd(picked.wonDate) || '–' }}</b></span>
             <i class="bar" />
-            <span class="addr">{{ shortAddr(picked.address) || picked.caseNumber }}</span>
+            <span class="addr">{{ shortAddr(picked.address) || caseDash(picked.caseNumber) }}</span>
           </p>
         </article>
         <p v-else class="pw-obj empty">낙찰한 물건이 없습니다</p>
@@ -1004,7 +1004,7 @@ const toggleSection = (key: string) => {
               @click="pickAuction(a.id)"
             >
               <p class="top">
-                <span class="case lead">{{ caseLabelOf(a) }}</span>
+                <span class="case lead">{{ caseDash(caseLabelOf(a)) }}</span>
                 <i class="bar" />
                 <span class="court">{{ courtInfoOf(a).name }}</span>
                 <span v-if="courtInfoOf(a).dept" class="dept">{{ courtInfoOf(a).dept }}</span>
@@ -1012,7 +1012,7 @@ const toggleSection = (key: string) => {
               <p class="addrline">
                 <span class="pd lead"><em>낙찰일</em><b>{{ shortYmd(a.wonDate) || '–' }}</b></span>
                 <i class="bar" />
-                <span class="addr">{{ shortAddr(a.address) || a.caseNumber }}</span>
+                <span class="addr">{{ shortAddr(a.address) || caseDash(a.caseNumber) }}</span>
               </p>
             </article>
           </div>

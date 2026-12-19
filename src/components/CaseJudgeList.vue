@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { caseDash } from '../utils/caseLabel';
 /* 사건 판단 표 — 물건등록 › 관심물건과 매각분석 › 저가매수가 같이 쓰는 한 표(2026-11-20 사용자 '두 표가 달라야 될 이유가 없다').
  * 머리 · 사건 · 주소 | 감정가 · 최저가 | 기일 · 유찰 | 예상 매도가 1 | 예상 매도가 2 | 최저가 낙찰 차익 | 응찰 확률 | 최저가 낙찰 확률 | 처리(2026-11-20 사용자 최종 시안).
  * 줄 꼴 · 칸 폭 · 색은 이 한 곳 — 탭마다 다른 것(분류 · 관심도 · 펼침)은 속성으로 */
@@ -122,7 +123,7 @@ const onRow = (r: JudgeRow) => { if (props.expandable) emit('toggle', r); };
           <!-- 줄마다 왼쪽 칩 | 오른쪽 글 — 종류 칩은 사건번호 줄, 주소 칩은 주소 줄과 같은 높이(2026-11-20 사용자) -->
             <span :class="['type-mark sm lc1', { blank: !r.kind }]">{{ r.kind ? propTypeChip(r.kind) : '' }}</span>
             
-          <span class="cno">{{ r.caseNo }}<small v-if="r.pn"> (물번 {{ r.pn }})</small><small v-if="r.court" class="ct">{{ r.court }}</small><span v-if="judged(r) && judgeOf(r).hot" class="tchip hot cnohot">가격매력</span></span>
+          <span class="cno">{{ caseDash(r.caseNo) }}<small v-if="r.pn"> (물번 {{ r.pn }})</small><small v-if="r.court" class="ct">{{ r.court }}</small><span v-if="judged(r) && judgeOf(r).hot" class="tchip hot cnohot">가격매력</span></span>
           <span class="lc2" @click.stop><button v-if="r.addr" type="button" :class="['cpy', { done: copiedId === r.id }]" :data-tip="copiedId === r.id ? '복사됨' : '지번주소 복사'" :aria-label="`${r.caseNo} 주소 복사`" @click="copyAddr(r)"><svg v-if="copiedId !== r.id" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.5h8.5A2.5 2.5 0 0 1 19 7v11" /><rect x="5" y="7.5" width="11" height="13" rx="2" /></svg><svg v-else viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>주소</button></span>
           <span class="ad">{{ noSido(r.addr) }}</span>   <!-- 화면엔 시 · 도 빼고(복사는 전체), 2026-11-20 사용자 -->
           <i class="lc3" aria-hidden="true" />
