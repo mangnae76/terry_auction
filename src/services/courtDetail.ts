@@ -5,6 +5,7 @@
 import type { AuctionHistoryRow } from '../types/auction';
 import type { ParsedPdfAuction } from './pdfAuctionImport';
 import { apiPath } from './apiBase';
+import { dxBetter, dxFresh, dxRowsOf } from './courtDates';
 
 /** 중계 서버가 돌려주는 상세(대법원 응답에서 쓰는 칸만) */
 export type CourtDetail = {
@@ -25,13 +26,23 @@ const unEsc = (s?: string | null) => String(s ?? '').replace(/&amp;/g, '&').repl
 /** 기일 결과 코드 — 대법원 '기일결과'(001 매각 · 002 유찰 · 그 밖은 원문 없이 비움) */
 const RESULT: Record<string, string> = { '001': '매각', '002': '유찰', '003': '변경', '004': '취하', '005': '기각', '006': '정지', '007': '연기', '008': '취소' };
 
+/** 회차가 비었거나 지난 회차에서 멈춘 상세면 받아 둔 사건 기일내역으로 채운다(services/courtDates). 없으면 그대로 */
+const withDates = async <T extends CourtDetail | null>(d: T, cd: string, cs: string, itemNo: number): Promise<T | CourtDetail> => {
+  if (d && dxFresh(d.dxdy)) return d;
+  const raw = await fetch(`${SB_THUMB}/doc/${cd}/${cs}/dxdy.json`, { cache: 'no-cache', signal: AbortSignal.timeout(2500) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const rows = dxRowsOf(raw, Math.max(1, Number(itemNo) || 1));
+  if (!dxBetter(d?.dxdy, rows)) return d;
+  return d ? { ...d, dxdy: rows } : { base: {}, dxdy: rows, pics: [] };
+};
+
 /** 법원 물건 고유번호(docid = 법원코드 7 + 사건 14 + …) · 물건번호 → 중계 서버에서 상세 1건 */
 export const fetchCourtDetail = async (docid: string, itemNo: number, allPics = false): Promise<CourtDetail | null> => {
   const cd = String(docid ?? '').slice(0, 7); const cs = String(docid ?? '').slice(7, 21);
   if (!/^B\d{6}$/.test(cd) || !/^\d{14}$/.test(cs)) return null;
   const r = await fetch(apiPath(`/api-court-detail?cd=${cd}&cs=${cs}&seq=${Math.max(1, Number(itemNo) || 1)}${allPics ? '&pics=url' : ''}`));   // allPics — 매물목록 상세(사진 전부 보기만) · 사진은 주소만(한 장씩 따로 받음, 2026-12-15 — 사진을 글로 넣어 6MB · 5초 걸렸다)
-  if (!r.ok) throw new Error(`대법원 상세를 읽지 못했습니다(${r.status})`);
-  return (await r.json()) as CourtDetail;
+  const d = await withDates(r.ok ? (await r.json()) as CourtDetail : null, cd, cs, itemNo);
+  if (!d) throw new Error(`대법원 상세를 읽지 못했습니다(${r.status})`);
+  return d;
 };
 
 /** 스토리지에 미리 넣어 둔 상세(사진 미리 넣기 작업 · 워커가 쓴 detail.json + ph.json) — 대법원에 묻지 않아 1초 안에 나온다(2026-12-16 사용자 '상세 사진 5초').
@@ -49,7 +60,7 @@ export const fetchCourtDetailKept = async (docid: string, itemNo: number): Promi
     const pics = ((d as { pics: { kind: string; url: string }[] }).pics);
     const ok = Array.isArray(ph) && ph.length === pics.length && ph.every((h) => /^[0-9a-f]{20}$/.test(String(h)));
     (d as { pics: { kind: string; url: string }[] }).pics = ok ? pics.map((p, i) => ({ ...p, url: `${SB_THUMB}/${cd}/${cs}/ph/${ph![i]}` })) : pics;
-    return d;
+    return await withDates(d, cd, cs, itemNo);
   } finally { clearTimeout(tm); }
 };
 

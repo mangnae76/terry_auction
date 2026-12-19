@@ -315,7 +315,7 @@ const main = async () => {
   const add = (x, cid, sold) => {
     const id = String(x.id || ''); if (!/^B\d{6}\d{14}/.test(id)) return; const cd = id.slice(0, 7); const cs = id.slice(7, 21); const k = `${cd}/${cs}`; const seq = Math.max(1, Number(x.pn) || 1);
     if (!cases.has(k)) cases.set(k, { k, cd, cs, court: String(x.court || cid), cid, seqs: [], next: '', sold: '', live: false });
-    const c = cases.get(k); if (!c.seqs.includes(seq)) c.seqs.push(seq);
+    const c = cases.get(k); if (!c.seqs.includes(seq)) c.seqs.push(seq); if (x.nx) c.nx = true;
     if (sold) { if (!c.sold || String(x.date) > c.sold) c.sold = String(x.date || ''); } else { if (!x.sched) c.live = true; if (x.date && (!c.next || String(x.date) < c.next)) c.next = String(x.date); }
     COURT_OF.set(k, cid);
   };
@@ -334,12 +334,15 @@ const main = async () => {
   const EXT = new Set(); try { for (const d of ((await (await sb('cache_docs?select=payload&collection=eq.specExt')).json()) || [])) for (const [k, v] of Object.entries((d.payload && d.payload.rows) || {})) if (Array.isArray(v) && v[1] > 0) EXT.add(k); } catch { /* 없으면 전부 법원에서 */ }
   /* 오늘 할 일 — 서류마다 따로 */
   const now = Date.now(); const age = (v) => (v ? now - (Number(v[0]) || 0) : Infinity);
+  /* 유찰 → 예정이 된 물건인데 기일내역이 없거나 12-19 밤보다 옛것 — 이 사건들 먼저(2026-12-20 사용자 '유찰 진행 내용이 없어'). 그 뒤로는 유찰→예정 단계(run.mjs)가 묻는 김에 저장한다 */
+  const dxFirst = (c) => { const m = MEMO.get(c.k) || {}; return !!c.nx && (!m.dy || Number(m.dy[0]) < Date.parse('2026-12-19T21:00:00+09:00')); };
   const needs = (c) => { const m = MEMO.get(c.k) || {}; const dn = daysTo(c.next); const near = dn <= 14; const soldOnly = !!c.sold && !c.next; const soldAge = c.sold ? -daysTo(c.sold) : null; const n = {};
     /* 매각 뒤엔 법원이 명세서 · 현황조사서 · 감정평가서를 닫는다(12-17 시험 — 단추 꺼짐 · 빈 응답) — 매각 물건은 문건송달만, 앞서 받은 서류는 그대로 */
     if (!soldOnly && (!m.cu || (m.cu[1] === 0 && age(m.cu) > 3 * DAY))) n.cu = 1;
     const muEvery = soldOnly ? (soldAge <= 30 ? 7 * DAY : Infinity) : near ? 44 * 3600e3 : 7 * DAY;   // 12-19 사용자 '하루에 한 번 심하고 2, 3일에 한 번만' — 기일 14일 안도 이틀에 한 번(매일 새벽 실행 기준, 44시간)
     if (!m.mu || age(m.mu) >= muEvery) n.mu = 1;
     if (!m.dy || age(m.dy) >= muEvery || (m.dy[1] === 0 && age(m.dy) > 3 * DAY)) n.dx = 1;   // 사건 기일내역 — 문건송달과 같은 때(없음이면 3일 뒤 다시)
+    if (dxFirst(c)) n.dx = 1;
     if (!m.cs || age(m.cs) >= muEvery || (m.cs[1] === 0 && age(m.cs) > 3 * DAY)) n.cs = 1;   // 사건내역 · 부동산표시 — 문건송달과 같은 때(12-17)
     if (!AEE_PAUSE && !soldOnly && (!m.ae || (m.ae[1] === '' && age(m.ae) > 3 * DAY) || age(m.ae) > 30 * DAY)) n.ae = 1;
     /* 명세서 — 법원 공개는 매각기일 7일 전부터(기간입찰은 입찰 시작 7일 전) · 그 안에선 매일 바뀜 확인(정정) */
@@ -351,7 +354,10 @@ const main = async () => {
     .sort((a, b) => (rank(a.c) - rank(b.c)) || (daysTo(a.c.next || a.c.sold) - daysTo(b.c.next || b.c.sold)) || a.c.k.localeCompare(b.c.k));   // 전국 · 진행 → 예정 → 매각(12-17 사용자), 같은 묶음은 가까운 기일부터
   /* 2026-12-18 사용자 '명세서 따로 받고 나머지 서류 먼저' — 명세서가 한 사건 49초 중 37초. 앞 단계는 명세서 뺀 서류 전부, 뒤 단계는 명세서만(같은 순서) */
   const restOf = (n) => { const r = { ...n }; delete r.sp; return r; };
-  let list = [...all.map((x) => ({ c: x.c, n: restOf(x.n) })).filter((x) => Object.keys(x.n).length), ...all.filter((x) => x.n.sp).map((x) => ({ c: x.c, n: { sp: 1 } }))];
+  /* 유찰 → 예정 물건의 기일내역만 맨 앞에(한 사건 요청 한 번) — 나머지 서류는 원래 순서대로 뒤에서 */
+  const dxOnly = all.filter((x) => dxFirst(x.c)).map((x) => ({ c: x.c, n: { dx: 1 } })); all.forEach((x) => { if (dxFirst(x.c)) delete x.n.dx; });
+  if (dxOnly.length) await log(`법원 서류 — 유찰 뒤 예정 물건 기일내역 먼저 ${dxOnly.length.toLocaleString('ko-KR')}사건`);
+  let list = [...dxOnly, ...all.map((x) => ({ c: x.c, n: restOf(x.n) })).filter((x) => Object.keys(x.n).length), ...all.filter((x) => x.n.sp).map((x) => ({ c: x.c, n: { sp: 1 } }))];
   const spTodo = all.filter((x) => x.n.sp).length;
   const restN = list.length - spTodo;   // 앞 단계(명세서 뺀 서류) 일 수
   const allTodo = list.length; if (LIMIT) list = list.slice(0, LIMIT);

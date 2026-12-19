@@ -434,6 +434,8 @@ const main = async () => {
       const r = await fetch('https://www.courtauction.go.kr/pgj/pgj15A/selectCsDtlDxdyDts.on', { method: 'POST', headers: { 'Content-Type': 'application/json;charset=UTF-8', Accept: 'application/json', submissionid: 'mf_wfm_mainFrame_sbm_selectDxdyDtsLst', 'sc-userid': 'NONUSER', Referer: `${dHome}?w2xPath=/pgj/ui/pgj100/PGJ159M00.xml`, Cookie: dCookie }, body: JSON.stringify({ dma_srchDxdyDtsLst: { cortOfcCd: cd, csNo: caseNo } }) });
       if (r.status !== 200) { if (!again) { dCookie = ''; await new Promise((ok) => setTimeout(ok, 3000)); return askDates(cd, caseNo, true); } return { err: `HTTP ${r.status}` }; }
       const j = await r.json(); if (j?.data?.ipcheck === false) return { bad: 'ipcheck false' };
+      /* 받은 김에 원문도 남긴다 — 물건 상세 입찰진행내역이 이 파일로 회차를 채운다(법원은 유찰 뒤 다음 공고 전까지 물건 상세를 비워 둔다, 2026-12-20 사용자 '검암동 유찰 진행 내용이 없어') */
+      if ((j?.data?.dlt_dxdyDtsLst || []).length && !process.env.DRY) await fetch(`${process.env.SUPABASE_URL}/storage/v1/object/court-thumb/doc/${cd}/${caseNo}/dxdy.json`, { method: 'POST', headers: { apikey: process.env.SUPABASE_SECRET_KEY, Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}`, 'Content-Type': 'application/json', 'x-upsert': 'true', 'Cache-Control': 'max-age=2592000' }, body: JSON.stringify(j), signal: AbortSignal.timeout(20000) }).catch(() => null);
       return { rows: (j?.data?.dlt_dxdyDtsLst || []).map((x) => [Number(x.dspslGdsSeq) || 1, String(x.dxdyTime || ''), String(x.auctnDxdyKndNm || ''), String(x.tsLwsDspslPrc || ''), String(x.dxdyRslt || '')]) };
     } catch (e) { return { err: String(e && e.message || e).slice(0, 80) }; }
   };
