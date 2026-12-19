@@ -9903,7 +9903,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       });
       const ls0 = cu.dlt_ordTsLserLtn || []; const USE = { '01': '주거', '02': '점포' };
       if (ls0.length) h += `<h4 class="dw-h4">임대차관계 <small>${ls0.length}명</small></h4>` + dwTbl([64, 0, 80, 150], [['물건', 'tc'], ['점유인', ''], ['용도', 'tc'], ['전입 · 사업자등록', 'num']],
-        ls0.map((r) => [esc(r.objctSeq), esc(dwHide(r.intrpsNm, names)), esc(USE[r.auctnLesUsgCd] || ''), dwDay(r.mvinDtlCtt)]));
+        ls0.map((r) => [esc(r.objctSeq), esc(String(r.intrpsNm || '').trim()), esc(USE[r.auctnLesUsgCd] || ''), dwDay(r.mvinDtlCtt)]));
       return h;
     }
     return '';
@@ -10074,7 +10074,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const cu = fd && fd.st === 'ok' ? dwData(fd.cu) : null; const ls0 = (cu && cu.dlt_ordTsLserLtn) || [];
     const empty = !fd || fd.st === 'loading' ? '현황조사서 불러오는 중' : !cu ? '명세서 · 현황조사서 받는 중' : !ls0.length ? '현황조사서 임대차 없음' : '';
     const USE = { '01': '주거', '02': '점포' };
-    const nm = (s0) => { const t0 = String(s0 || '').trim(); return /(주식회사|㈜|\(주\))/.test(t0) ? '주식회사 ○○○' : /(공사|공단|은행)$/.test(t0) ? t0 : '○○○'; };   /* 서류 창(dwHide)과 같게 회사도 가림, 공공기관 · 은행만 그대로 */
+    const nm = (s0) => String(s0 || '').trim() || '-';   /* 현황조사서 임차인 이름 그대로(2026-12-19 사용자 '현황조사서에 이름 나오니까 넣어') — 예전엔 ○○○ 로 가림 */
     const won0 = (s0) => { const n = Number(String(s0 || '').replace(/[^\d]/g, '')); return n > 0 ? n.toLocaleString('ko-KR') : ''; };
     const body = empty ? `<tr><td colspan="5" class="ls-emp">${empty}</td></tr>` : ls0.map((r) => `<tr><td class="lt">${esc(nm(r.intrpsNm))}</td><td class="ce">${esc(USE[r.auctnLesUsgCd] || '-')}${r.lesPartCtt ? `<small>${esc(detTxt(r.lesPartCtt))}</small>` : ''}</td>
       <td class="ce num">${r.mvinDtlCtt ? esc(detDay(detTxt(r.mvinDtlCtt))) : '-'}<small>확정 ${r.rgstryCrtcpCfmtnCtt ? esc(detDay(detTxt(r.rgstryCrtcpCfmtnCtt))) : '-'} · 배당 -</small></td>
