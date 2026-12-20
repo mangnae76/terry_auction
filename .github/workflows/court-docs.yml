@@ -51,9 +51,9 @@ jobs:
       - run: sudo apt-get install -y -q poppler-utils   # 감정평가서 PDF → 쪽 그림(pdftoppm 75dpi)
       - id: run
         run: |
+          ONCE="$(head -1 once-docs.txt | tr -d '[:space:]')"
+          if [ "$ONCE" = "STOP" ]; then echo "멈춤 — once-docs.txt STOP"; exit 0; fi   # 첫 줄이 STOP 이면 어떤 시작(푸시 · 새벽 · 이어받기)이든 받지 않는다(2026-12-20 사용자 '서류 받기는 멈춰')
           if [ "${{ github.event_name }}" = "push" ]; then
-            ONCE="$(head -1 once-docs.txt | tr -d '[:space:]')"
-            if [ "$ONCE" = "STOP" ]; then echo "멈춤 — once-docs.txt STOP"; exit 0; fi
             export COURTS="${ONCE%%:*}"; case "$ONCE" in *:*) export LIMIT="${ONCE##*:}";; esac
           fi
           echo "법원: ${COURTS:-전국} · 제한: ${LIMIT:-없음}"
