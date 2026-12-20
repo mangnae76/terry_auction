@@ -39,6 +39,11 @@
         "regex": "^/company$",
         "destination": "/company/",
         "type": 301
+      },
+      {
+        "regex": "^/sian$",
+        "destination": "/sian/",
+        "type": 301
       }
     ],
     "rewrites": [
@@ -161,6 +166,46 @@
           {
             "key": "Cache-Control",
             "value": "public, max-age=604800"
+          }
+        ]
+      },
+      {
+        "source": "/sian/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=86400"
+          },
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex"
+          }
+        ]
+      },
+      {
+        "source": "/sian/",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=0, must-revalidate, s-maxage=31536000"
+          }
+        ]
+      },
+      {
+        "source": "/sian/*.{html,json}",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=0, must-revalidate, s-maxage=31536000"
+          }
+        ]
+      },
+      {
+        "source": "/sian/b/all.json",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=0, must-revalidate, s-maxage=31536000"
           }
         ]
       }

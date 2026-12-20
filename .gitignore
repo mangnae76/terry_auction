@@ -55,3 +55,6 @@ web/site/
 
 # Cloudflare wrangler 임시 폴더
 worker/.wrangler/
+
+# 경매검색 시안(웹 주소용) — 사진 묶음 200MB+ 라 저장소엔 안 넣음. mkweb.py 로 만듦
+public/sian/
