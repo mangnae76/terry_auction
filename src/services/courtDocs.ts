@@ -1,7 +1,7 @@
 // 법원 서류(서류 창) — jobs/court-items/docs.mjs 가 스토리지 court-thumb/doc/{법원}/{사건}/ 에 넣어 둔 것을 읽기만 한다(2026-12-18 사용자 '서류화면 실제로 붙여').
 //  · case.json · curst.json · mungun.json · dxdy.json(법원 JSON 그대로) · aee.json + aee/{쪽}.webp · {물건}/spec.json + spec-{문서번호}.pdf
 //  · 없으면 null — 부르는 쪽이 그 탭을 '준비중'으로. 값을 만들어 채우지 않는다(추정 금지).
-import { getDocument } from 'pdfjs-dist';
+import { getDocument, OPS } from 'pdfjs-dist';
 
 const SB = String((import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? '').replace(/\/$/, '');
 const BASE = `${SB}/storage/v1/object/public/court-thumb`;
@@ -48,6 +48,7 @@ export const openPdfPages = async (url: string): Promise<PdfPages> => {
 
 /** 매각물건명세서 PDF → 점유자 표 줄(2026-12-19 사용자 '명세서 받았잖아, 대항력 적용'). 법원 PDF 는 글자 PDF — 머리 칸 x 위치로 칸을 나누고,
  *  전입(사업자등록) 칸 글이 있는 줄을 한 건으로 잡아 위아래 글을 가장 가까운 건에 붙인다. 이름이 두 건 사이 가운데 있으면 가까운 건에서 빌린다.
+ *  2026-12-20 사용자 '점유자 이름 잘리는 버그 고쳐' — 사람마다 그어진 가로선(표 왼쪽 끝에서 시작)으로 먼저 묶고, 그 안에서만 나눈다(이름 여러 줄이 옆 사람에게 새지 않게).
  *  '조사된 임차내역 없음'이면 none. 칸을 못 찾으면 null(부르는 쪽이 현황조사서로). 값은 PDF 글 그대로 — 만들어 채우지 않는다 */
 export interface SpecTenant { name: string; part: string; src: string; use: string; period: string; dep: string; rent: string; mvin: string; fix: string; dmd: string }
 export const specTenants = async (url: string): Promise<{ none: boolean; rows: SpecTenant[]; owners: string[] } | null> => {
@@ -55,10 +56,13 @@ export const specTenants = async (url: string): Promise<{ none: boolean; rows: S
     const r = await fetch(url); if (!r.ok) return null;
     const pdf = await getDocument({ data: new Uint8Array(await r.arrayBuffer()) }).promise;
     type It = { x: number; y: number; s: string; p: number };
-    const items: It[] = [];
+    const items: It[] = []; const cuts: Array<{ x: number; y: number }> = [];
     for (let p = 1; p <= Math.min(pdf.numPages, 6); p += 1) {
       const pg = await pdf.getPage(p); const tc = await pg.getTextContent();
       (tc.items as Array<{ str?: string; transform?: number[] }>).forEach((it) => { const s = String(it.str || '').trim(); if (s && it.transform) items.push({ x: it.transform[4], y: it.transform[5] - p * 10000, s, p }); });
+      const ol = await pg.getOperatorList();
+      ol.fnArray.forEach((f, j) => { if (f !== OPS.constructPath) return; const a = ol.argsArray[j] as [number, unknown, ArrayLike<number> | null]; const b = a[2];
+        if (a[0] === OPS.stroke && b && Math.abs(b[1] - b[3]) < 1.5 && b[2] - b[0] > 8) cuts.push({ x: b[0], y: b[1] - p * 10000 }); });
     }
     const all = items.map((i) => i.s).join(' ');
     /* 소유자 — '부동산의 표시' 쪽 '소유자 홍길동'(공유면 바로 아래 줄에 이름이 더 있다). 명세서에 소유자 줄이 없는 일이 많다(12-19 30건 중 0건) — 없으면 빈 목록 */
@@ -69,19 +73,31 @@ export const specTenants = async (url: string): Promise<{ none: boolean; rows: S
     const own = [...new Set(owners)];
     const hx = (re: RegExp) => { const f = items.find((i) => re.test(i.s)); return f ? f.x : -1; };
     const h = { who: hx(/^점유자$/), occ: hx(/^점유$/), part: hx(/^부분$/), src: hx(/^정보출처$/), right: hx(/^점유의$/), per: hx(/^임대차기간$/), dep: hx(/^보\s*증\s*금$/), rent: hx(/^차\s*임$/), mv: hx(/^전입신고일자/), fix: hx(/^확정일자$/), dmd: hx(/^요구여부$/) };
-    const top = items.find((i) => /^록\s*신청일자$/.test(i.s)); const end = items.find((i) => /^<비고>$/.test(i.s));
+    const top = items.find((i) => /^록\s*신청일자$/.test(i.s)); const end = items.find((i) => /^<비고>/.test(i.s));
     if (!top || Object.values(h).some((v) => v < 0)) return own.length ? { none: false, rows: [], owners: own } : null;
     const body = items.filter((i) => i.y < top.y - 3 && (!end || i.y > end.y + 3));
     if (/조사된\s*임차\s*내역\s*없음/.test(all) && !body.some((i) => i.x >= h.mv - 3 && i.x < h.fix - 8)) return { none: true, rows: [], owners: own };
     const col = (x: number) => (x < (h.who + h.occ) / 2 ? 'name' : x < h.src - 6 ? 'part' : x < h.right - 6 ? 'src' : x < h.per - 6 ? 'use' : x < h.dep - 12 ? 'period' : x < h.rent - 12 ? 'dep' : x < h.mv - 3 ? 'rent' : x < h.fix - 8 ? 'mvin' : x < h.dmd - 8 ? 'fix' : 'dmd');
     const anchors = [...new Set(body.filter((i) => col(i.x) === 'mvin').map((i) => i.y))].sort((a, b) => b - a);
     if (!anchors.length) return { none: true, rows: [], owners: own };
-    const near = (y: number) => anchors.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a), anchors[0]);
+    /* 사람 칸 — 표 왼쪽 끝에서 시작하는 가로선 사이. 쪽이 바뀌는 곳도 경계(괄호가 안 닫힌 이름은 다음 칸과 잇는다) */
+    const x0 = Math.min(...body.map((i) => i.x), h.who);
+    const bars = [...cuts.filter((c) => c.x < x0 + 2).map((c) => c.y), ...[...new Set(body.map((i) => i.p))].map((p) => 5000 - p * 10000)].sort((a, b) => b - a);
+    const cell = (y: number) => bars.filter((b) => b > y).length;
+    const near = (y: number) => { const l = anchors.filter((a) => cell(a) === cell(y)); const q = l.length ? l : anchors; return q.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a), q[0]); };
     const recs = new Map<number, Record<string, It[]>>(anchors.map((a) => [a, {}]));
-    body.forEach((i) => { const c = col(i.x); const g = recs.get(near(i.y)) as Record<string, It[]>; (g[c] = g[c] || []).push(i); });
+    const names = new Map<number, It[]>();
+    body.forEach((i) => { const c = col(i.x); if (c === 'name') { const k = cell(i.y); names.set(k, [...(names.get(k) || []), i]); return; } const g = recs.get(near(i.y)) as Record<string, It[]>; (g[c] = g[c] || []).push(i); });
     const txt = (l: It[] | undefined, sep: string) => (l || []).sort((a, b) => b.y - a.y || a.x - b.x).map((i) => i.s).join(sep).replace(/\s+/g, ' ').trim();
-    const rows = anchors.map((a) => { const g = recs.get(a) as Record<string, It[]>; return { y: a, name: txt(g.name, ''), part: txt(g.part, ' '), src: txt(g.src, ''), use: txt(g.use, ''), period: txt(g.period, ''), dep: txt(g.dep, ''), rent: txt(g.rent, ''), mvin: txt(g.mvin, ''), fix: txt(g.fix, ''), dmd: txt(g.dmd, ''), ny: (g.name || []).map((i) => i.y) }; });
-    rows.forEach((r) => { if (r.name) return; let best = ''; let bd = 1e9; rows.forEach((q) => { if (!q.name) return; q.ny.forEach((y) => { const d = Math.abs(y - r.y); if (d < bd) { bd = d; best = q.name; } }); }); r.name = best; });
-    return { none: false, rows: rows.map(({ y, ny, ...o }) => { void y; void ny; return o; }), owners: own };
+    const nm = new Map<number, string>(); const ks = [...names.keys()].sort((a, b) => a - b);
+    ks.forEach((k) => nm.set(k, txt(names.get(k), '')));
+    const open = (t: string) => (t.match(/\(/g) || []).length - (t.match(/\)/g) || []).length;
+    ks.forEach((k, n) => { const b = ks[n + 1]; if (b === undefined) return; const p = nm.get(k) as string; const q = nm.get(b) as string; if (open(p) > 0 && open(q) < 0) { nm.set(k, p + q); nm.set(b, p + q); } });
+    /* 이름 없는 칸은 쪽이 바뀌며 갈라진 같은 사람 — 쪽 경계 건너편 이름을 쓴다 */
+    const cut = (a: number, b: number) => bars.slice(a, b).some((v) => (v - 5000) % 10000 === 0);
+    const used = [...new Set(body.map((i) => cell(i.y)))].sort((a, b) => a - b);
+    const who = (k: number) => { const n = used.indexOf(k); const a = used[n - 1]; const b = used[n + 1]; return nm.get(k) || (a !== undefined && cut(a, k) ? nm.get(a) : '') || (b !== undefined && cut(k, b) ? nm.get(b) : '') || ''; };
+    const rows = anchors.map((a) => { const g = recs.get(a) as Record<string, It[]>; return { y: a, name: who(cell(a)), part: txt(g.part, ' '), src: txt(g.src, ''), use: txt(g.use, ''), period: txt(g.period, ''), dep: txt(g.dep, ''), rent: txt(g.rent, ''), mvin: txt(g.mvin, ''), fix: txt(g.fix, ''), dmd: txt(g.dmd, '') }; });
+    return { none: false, rows: rows.map(({ y, ...o }) => { void y; return o; }), owners: own };
   } catch { return null; }
 };
