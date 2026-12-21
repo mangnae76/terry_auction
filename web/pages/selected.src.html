@@ -10302,7 +10302,6 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       const pre = lsShow([shortSido(x.sido), x.sigu, lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : ''].filter(Boolean).join(' '));
       const post = lsShow([x.bld, x.unit].filter(Boolean).join(' ')); const full = [pre, post].filter(Boolean).join(' ');
       const rd = x.road ? lsShow(shortSido(String(x.road).replace(/\s*\(.*$/, ''))) : ''; const rdOk = rd && rd.replace(/\s+/g, '') !== full.replace(/\s+/g, '');
-      const ICD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h6M10 16h6"/></svg>';
       const ICP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>';
       const ICH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
       const ICC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>';
@@ -10314,9 +10313,9 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
         return `<nav class="hc-stg" aria-label="단계"><button type="button" class="on" aria-current="page">상세</button>${STG_STEPS.map(([k, t2, fu]) => `<button type="button" data-act="card-step" data-id="${hIt.id}" data-v="${k}"${fu !== t2 ? tip(fu) : ''}>${t2}${k === 'field' && (plan || done) ? `<i class="stg-dot ${done ? 'done' : ''}" aria-hidden="true"></i>` : ''}</button>`).join('')}</nav>`; })() : '';
       return `<div class="ls-dbar ls-hc${stg ? ' stg' : ''}" aria-label="사건 카드">
         <div class="r"><button type="button" class="bk" data-act="ls-back" aria-label="목록으로"${tip('목록으로')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="tg">경매</span><button type="button" class="no num" data-act="case-copy" data-v="${esc(cn)}" aria-label="사건번호 ${esc(caseDash(cn))} 복사"${tip('사건번호 복사')}>${esc(caseDash(cn))}</button><span class="ct num"${tip(`${courtDisp(x.court)}${x.date ? ` · ${dd(x.date)}${hm}` : ''}${dT ? ` ${dT}` : ''}`)}>${esc(courtDisp(x.court))}${x.date ? `<i class="sep">·</i>${esc(dd(x.date))}` : ''}${dT ? `<em>${dT}</em>` : ''}</span>
-          <span class="ics"><button type="button" class="ic" data-act="doc-open" aria-label="서류"${tip('법원 서류 보기')}>${ICD}</button><button type="button" class="ic" data-act="ls-goto" aria-label="물건위치"${tip('지도에서 이 물건 위치로')}>${ICP}</button>${hrt}</span></div>
+          <span class="ics"><button type="button" class="ic" data-act="ls-goto" aria-label="물건위치"${tip('지도에서 이 물건 위치로')}>${ICP}</button>${hrt}</span></div>
         <div class="r"><span class="chip kc">${esc(lsKindShort(x))}</span>${x.st === '유찰' && !x.off && x.fails ? '' : `<span class="chip ls-st st-${esc(x.st)}">${esc(x.off || x.st)}</span>`}${x.fails ? `<span class="chip ls-fail">유찰 ${x.fails}회</span>` : '<span class="chip ls-fail new">신건</span>'}${sk ? `<span class="chip ${sk[1]}">${sk[0]}</span>` : ''}${ar ? `<span class="mt num">${esc(ar)}</span>` : ''}${apt && l1 && T2 && T2.getAreaUnit ? `<button type="button" class="unit" data-act="area-unit" aria-label="${py ? '면적을 ㎡로' : '면적을 평으로'}"${tip(py ? '면적을 ㎡로' : '면적을 평으로')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>${py ? '㎡' : '평'}</button>` : ''}${rb}</div>
-        <div class="r"><button type="button" class="cpc" data-act="ls-adcopy" data-v="${esc(full)}" aria-label="지번주소 복사"${tip('지번주소 복사')}>${ICC}주소</button><span class="ad"${tip(rdOk ? `${full} · 도로명 ${rd}` : full)}${rdOk ? '' : ' data-tip-trunc'}>${esc(pre)}${post ? ` <b>${esc(post)}</b>` : ''}</span><button type="button" class="fold" data-act="ls-fold" aria-expanded="${!LS.fold}" aria-label="${LS.fold ? '전체 펼치기' : '전체 접기'}"${tip('전체 접기 · 펼치기')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button></div>
+        <div class="r"><button type="button" class="cpc" data-act="ls-adcopy" data-v="${esc(full)}" aria-label="지번주소 복사"${tip('지번주소 복사')}>${ICC}주소</button><span class="ad"${tip(rdOk ? `${full} · 도로명 ${rd}` : full)}${rdOk ? '' : ' data-tip-trunc'}>${esc(pre)}${post ? ` <b>${esc(post)}</b>` : ''}</span></div>
         ${stg}</div>`; })();
     const head = hc;
     if (D.st === 'err') return head + photo + '<p class="ls-empty">대법원 상세를 읽지 못했습니다 — 잠시 뒤 다시 눌러 주세요.</p>';
@@ -10440,11 +10439,11 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       if (!LS.tr || LS.tr.id !== x.id) detTradeLoad(x);
       if (!LS.sa || LS.sa.id !== x.id) detSaleLoad(x);
       if (!LS.hb || LS.hb.id !== x.id) detHitLoad(x);   /* 응찰 · 2등(마이 사건 문서) */
-      return hc + secTabs + detConcHtml(info) + photo + `<div class="ls-mb${LS.fold ? ' folded' : ''}">${cards}${disc}</div>`;
+      return hc + secTabs + detConcHtml(info) + photo + `<div class="ls-mb">${cards}${disc}</div>`;
     }
     if (!LS.sa || LS.sa.id !== x.id) detSaleLoad(x);   /* 관심물건 상세도 매각사례는 같게 */
     if (!LS.fd || LS.fd.id !== x.id) detDocsLoad(x);   /* 소유자 실명(명세서 · 현황조사서)도 같게 */
-    return head + photo + (D.st === 'loading' ? '' : `${l1Tabs}${secTabs}<div class="ls-mb${LS.fold ? ' folded' : ''}">${cards}${disc}</div>`);
+    return head + photo + (D.st === 'loading' ? '' : `${l1Tabs}${secTabs}<div class="ls-mb">${cards}${disc}</div>`);
   }
   /* 목록으로 보기 — 카드 격자(매각기일 순). 누르면 지도로 보기로 가서 그 물건 상세 */
   LS.gn = 60;
@@ -10619,7 +10618,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       if (line) return `<li class="lsl${x.id === LS.pick ? ' on' : ''}" data-act="ls-pick" data-v="${esc(x.id)}"><span class="d num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : ''}</span><span class="lsc-kc">${esc(lsKindShort(x))}</span><span class="a" data-tip="${esc(addrTip)}" data-tip-trunc>${addr.replace(/<\/?i>/g, '')}</span><b class="num">${pc && pc < 100 ? `<small>(${pc}%)</small>` : ''}${won(x.min)}</b></li>`;
     };
     const backName = r.sigu || (all[0] ? lsSigu(all[0]) : '');
-    return `<div class="lsx-head"><div class="lsx-top"><button type="button" class="lsx-back" data-act="ls-up">‹ ${esc(backName || '지역')} 동 목록</button><span class="lsx-seg num" aria-label="경매 · 공매 건수"><span class="on">전체 ${all.length.toLocaleString('ko-KR')}</span><span>경매 ${all.length.toLocaleString('ko-KR')}</span><span>공매 0</span></span></div>
+    return `<div class="lsx-head"><div class="lsx-top"><button type="button" class="lsx-back" data-act="ls-up">‹ ${esc(backName || '지역')} 동 목록</button></div>
         <div class="lsx-ttl"><h1>${esc(dongName || '지도 영역')}</h1><span class="num">지도 영역 ${all.length.toLocaleString('ko-KR')}건 · 진행 ${live.toLocaleString('ko-KR')} · 예정 ${sch.toLocaleString('ko-KR')}${wait ? ` · 유찰 ${wait.toLocaleString('ko-KR')}` : ''}</span></div>
         ${LS.q ? `<div class="ls-qchip"><span>'${esc(LS.q)}' 검색 <b class="num">${lsRows().length.toLocaleString('ko-KR')}</b>건</span><button type="button" data-act="ls-qclear" aria-label="검색 풀기">×</button></div>` : ''}
         <div class="lsx-sort">${sb('date', '입찰일순')}${sb('min', '최저가순')}${sb('rate', '할인율순')}<button type="button" class="${LS.unseen ? 'on' : ''}" data-act="ls-unseen" data-tip="내가 아직 안 연 물건만">안본물건</button><span class="sp"></span><button type="button" class="${line ? '' : 'on'}" data-act="ls-cmode" data-v="card">카드</button><button type="button" class="${line ? 'on' : ''}" data-act="ls-cmode" data-v="line">한줄</button></div></div>
@@ -17445,7 +17444,6 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'vw-tip': e.stopPropagation(); t.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); break;   /* 사진 위 눈 — 눌러도 상세로 가지 않고 조회수 말풍선(2026-12-16 사용자) */
       case 'hc-unfav': { e.stopPropagation(); const t0 = LS.own === 'l1' && L1.detIt ? L1.detIt : existingOf(v); if (t0) unfavItem(t0); break; }   /* 고정카드 빨간 ♥ — 관심물건에서 빼면 일반 물건(2026-12-21 사용자) */
       case 'ls-adcopy': e.stopPropagation(); copyText(String(v || '')); break;
-      case 'ls-fold': { e.stopPropagation(); LS.fold = !LS.fold; const sd = e.target.closest('.ls-side'); if (sd) { const mb = sd.querySelector('.ls-mb'); if (mb) mb.classList.toggle('folded', LS.fold); const fb = sd.querySelector('.ls-hc .fold'); if (fb) { fb.setAttribute('aria-expanded', String(!LS.fold)); fb.setAttribute('aria-label', LS.fold ? '전체 펼치기' : '전체 접기'); } } break; }
       case 'ci-unfav': { e.stopPropagation(); const it0 = existingOf(v); if (it0) unfavItem(it0); break; }   /* 매물 지도 빨간 하트 — 바로 뺀다(2026-12-16 사용자) */
       case 'ci-fav-open': { e.stopPropagation(); const it0 = existingOf(v); if (it0) { FD.pop = { mode: 'added', id: it0.id }; fdPaint(); } break; }   /* 이미 담긴 빨간 하트 — 상세로 가지 않고 담기 상자(폴더 · 메모) */
       /* ===== 관심물건 폴더(시안 v25) ===== */
