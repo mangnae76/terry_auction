@@ -226,9 +226,12 @@ const syncStatusWatch = () => {
     } catch { /* Firestore 없음 */ }
   } else if (!need && statusUn) { statusUn(); statusUn = null; }
 };
+/** 법원 서류 받기 멈춤(2026-12-22 사용자 '법원 서류 꺼') — 이 PC 마이에게 명세서 받기 명령을 보내지 않는다. 이미 받아 둔 것은 그대로 붙인다. 다시 켤 땐 false */
+export const MAI_SPEC_OFF = true;
 /** 기다리는 요청을 한 번에 — 마이가 켜져 있고 쉬고 있을 때만 */
 const flush = () => {
   if (flushT) { clearTimeout(flushT); flushT = null; }
+  if (MAI_SPEC_OFF) return;
   syncStatusWatch();
   const pend = log.filter((r) => !r.sent && !r.fail && !answered(r) && Date.now() - r.at < FAIL_AGAIN_MS);
   if (!pend.length || sending || !isAdmin()) return;
@@ -313,6 +316,7 @@ export const ensureSpec = async (id: string, why = 'slot'): Promise<void> => {
 /** 사건번호로 직접 요청(데이터수집 탭) — 관심물건에 있으면 그 물건 법원으로, 없으면 적은 글의 법원 이름으로. 돌려주는 값은 화면 안내 한 줄 */
 export const requestSpecCase = async (text: string): Promise<string> => {
   if (!isAdmin()) return '운영진만 요청할 수 있습니다.';
+  if (MAI_SPEC_OFF) return '법원 서류 받기를 멈춰 두었습니다.';
   const key0 = caseKey(text);
   if (!key0) return '사건번호를 2026타경500727 꼴로 넣어 주세요.';
   const a = allItems().find((x) => !x.hidden && (specKeyOf(x) === key0 || caseKey(x.caseNumber) === key0));

@@ -43,6 +43,7 @@ jobs:
         with:
           node-version: 22
       - run: |
+          if [ "$(head -1 once-docs.txt | tr -d '[:space:]')" = "STOP" ]; then echo "멈춤 — once-docs.txt STOP(법원 서류 받기 멈춤)"; exit 0; fi   # 2026-12-22 사용자 '법원 서류 꺼'
           if [ "${{ github.event_name }}" = "push" ]; then export SIDO="$(head -1 once-spec.txt | tr -d '[:space:]')"; fi
           if [ "${{ github.event_name }}" = "workflow_run" ]; then export SIDO=전국; fi
           echo "시도: ${SIDO} · 줄: ${LANES}"
