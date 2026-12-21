@@ -163,6 +163,10 @@ css += ' .win .wrel {display:flex;align-items:center;flex-wrap:wrap;gap:6px;padd
 # 감정평가 요항 글 — 법원 글 앞 동그라미(○) 빼고, 중간 동그라미는 점으로(2026-12-21 사용자 '동그라미 빼')
 js = sub(js, "<p>${esc(grp.get(k))}</p>", r"<p>${esc(String(grp.get(k)).replace(/^\s*[○◯]\s*/,'').replace(/\s*[○◯]\s*/g,' · '))}</p>", 1)
 
+# 명세서 쪽 그림 — 웹이 blob 주소(JPEG)로 넘기면 그대로 쓴다(2026-12-21 '명세서 바로 나와야지')
+js = sub(js, '<img src="data:image/webp;base64,${o.p[n]}"', '<img src="${/^(blob|data):/.test(o.p[n])?o.p[n]:`data:image/webp;base64,${o.p[n]}`}"', 1)
+js = sub(js, 'u=n=>`data:image/webp;base64,${SPG.o.p[n]}`', 'u=n=>/^(blob|data):/.test(SPG.o.p[n])?SPG.o.p[n]:`data:image/webp;base64,${SPG.o.p[n]}`', 1)
+
 # 따로 뜬 창은 남색 제목 줄(사건번호 · 7 / 52) 없음 — 창 이름 줄이 그 일을 한다(2026-12-21 사용자 '그거 빼라고')
 css += ' :host(.pop) .win .wb {display:none}'
 

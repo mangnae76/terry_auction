@@ -11079,6 +11079,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   async function lgwNd(id) {
     const r = LG.L.find((q) => q.i === id) || lgRows().find((q) => q.i === id); if (!r) return null; const x = r.x;
     let T = CLOUD.T; try { T = T || (await loadParser()); } catch (e) { T = null; } if (!T) return null;
+    const t00 = performance.now(); const TM = (LGW.tm || (LGW.tm = {}))[id] = {}; const tmk = (k, pr) => { Promise.resolve(pr).then(() => { TM[k] = Math.round(performance.now() - t00); }, () => { TM[k] = -1; }); return pr; };   /* 단계별 걸린 시간(ms) — 느린 곳 찾기 */
     const cut = (pr, ms) => Promise.race([Promise.resolve(pr).catch(() => null), new Promise((ok) => setTimeout(() => ok(null), ms))]);
     const base = T.courtDocBase ? T.courtDocBase(x.id) : ''; const seq = Math.max(1, Number(x.pn) || 1);
     const J = (f) => (base && T.courtDocJson ? T.courtDocJson(`${base}/${f}`).catch(() => null) : Promise.resolve(null));
@@ -11088,13 +11089,19 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const pubP = T.lookupAddress ? T.lookupAddress(ciAddr(x), { withPrice: true }).then((h) => (h && h.price ? { price: h.price.price, year: h.price.year } : null)) : null;
     const trP = lgwTrades(x, T); const dong = lsDong(x); const sigu = String(x.sigu || '').trim();
     const saP = T.fetchAreaSales && dong && sigu ? T.fetchAreaSales(sigu, dong, new Date(Date.now() - 366 * 864e5).toISOString().slice(0, 10)).then((rows) => lgwSales(x, rows)) : null;
-    const [d, docs] = await Promise.all([cut(dP, 15000), docsP]); const spJ = docs[5];
-    LGW.meta.set(id, { base, seq, file: spJ && spJ.file ? spJ.file : '' });
-    const spP = spJ && spJ.file && T.specTenants ? T.specTenants(`${base}/${seq}/${spJ.file}`) : null;
-    const [t, pu, pub, tr, sl, sp] = await Promise.all([cut(tP, 8000), cut(puP, 8000), cut(pubP, 8000), cut(trP, 10000), cut(saP, 10000), cut(spP, 10000)]);
+    /* 명세서 — 법원 상세(최대 15초) 기다리지 않고 서류 목록이 오면 바로 읽고(가릴 이름 · 부동산의 표시 쪽), 지금 연 물건이면 쪽 그림까지 미리(2026-12-21 사용자 '명세서 바로 나와야지') */
+    const spP = docsP.then((dc) => { const spJ = dc[5]; const m = { base, seq, file: spJ && spJ.file ? spJ.file : '' }; LGW.meta.set(id, m);
+      return Promise.resolve(m.file && T.specTenants ? T.specTenants(`${base}/${seq}/${m.file}`) : null).catch(() => null).then((sp0) => { Object.assign(m, { hide: lgwHide(sp0), bp: (sp0 && sp0.bp) || [] }); return sp0; }); });
+    (LGW.spw || (LGW.spw = new Map())).set(id, spP); spP.then(() => { if (LGW.cur === id) setTimeout(() => lgwOpgM(id), 0); });
+    const [d, docs] = await Promise.all([cut(dP, 15000), docsP]);
+    [['d', dP], ['docs', docsP], ['t', tP], ['pu', puP], ['pub', pubP], ['tr', trP], ['sl', saP], ['sp', spP]].forEach(([k, q]) => tmk(k, q));
+    /* 건물 · 면적 · 공시가 · 실거래 · 매각사례는 1.2초까지만 기다리고 먼저 보여 준다 — 전유공용면적(pu)이 답 없이 8초를 막아 상세 서류 칸까지 늦던 것(2026-12-21 '명세서 바로 나와야지').
+       늦게 온 값은 같은 자료(nd)에 다시 계산해 채워, 창이 다음에 그릴 때 보인다 */
+    const [t, pu, pub, tr, sl, sp] = await Promise.all([cut(tP, 1200), cut(puP, 1200), cut(pubP, 1200), cut(trP, 1200), cut(saP, 1200), cut(spP, 10000)]);
     if (!d) return null;
-    { const mt = LGW.meta.get(id); if (mt) Object.assign(mt, { hide: lgwHide(sp), bp: (sp && sp.bp) || [] }); }
     const nd = lgwMake(x, d, docs, { t, pu, pub, tr, sl, sp });
+    if ([t, pu, pub, tr, sl].some((v, k) => v == null && [tP, puP, pubP, trP, saP][k])) Promise.all([cut(tP, 15000), cut(puP, 15000), cut(pubP, 15000), cut(trP, 15000), cut(saP, 15000)]).then(([t2, pu2, pub2, tr2, sl2]) => {
+      try { const n2 = lgwMake(x, d, docs, { t: t2 || t, pu: pu2 || pu, pub: pub2 || pub, tr: tr2 || tr, sl: sl2 || sl, sp }); const mx = nd.mx; Object.assign(nd, n2); if (mx) nd.mx = mx; } catch (e) { /* 그대로 */ } });
     setTimeout(() => lgwPlan(x, id, nd), 0);
     const row = LGW.rows.find((q) => q.i === id); if (row && !row.tm) { const h = nd.dx.find((q) => q[1] === nd.now); if (h && /^\d{4}$/.test(h[2])) row.tm = h[2]; }
     if (row && !row.ld && nd.sh) row.ld = nd.sh;
@@ -11116,19 +11123,27 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     console.info(`[도면얹기] ${x.case || id} 못 맞춤 — 도면 ${srcs.length}장 · ${JSON.stringify({ unit: x.unit, bld: x.bld, kind: x.kind, lat: x.lat, lng: x.lng, geo: x.geo })}`);
   }
   /* 명세서 원본 — PDF 쪽을 시안 그림 꼴 { p: webp base64[], c: [[0,0,1130,h]], b: [] }로(상세 안 원본 · 서류 창 명세서 둘 다 이것을 쓴다). 부동산의 표시 쪽은 따로 가려 두지 않아 빈칸 */
+  /* 쪽 그림 한 번만 — 미리 그린 것 · 누른 것 같이 쓴다. 최근 10건, 밀려나면 그림 주소 풀기 */
+  const lgwOpgM = (id) => { const c = LGW.opc || (LGW.opc = new Map()); if (c.has(id)) return c.get(id);
+    const pr = lgwOpg(id).catch(() => null).then((o) => { if (!o) c.delete(id); return o; }); c.set(id, pr);
+    if (c.size > 10) { const k0 = c.keys().next().value; const p0 = c.get(k0); c.delete(k0); Promise.resolve(p0).then((o) => { if (o) o.p.forEach((u) => { if (/^blob:/.test(u)) URL.revokeObjectURL(u); }); }); }
+    return pr; };
   async function lgwOpg(id) {
+    await (LGW.spw && LGW.spw.get(id));   /* 가릴 이름을 안 뒤에 그린다 */
     const m = LGW.meta.get(id); const T = CLOUD.T; if (!m || !m.file || !T || !T.openPdfPages) return null;
     const pdf = await T.openPdfPages(`${m.base}/${m.seq}/${m.file}`); const o = { p: [], c: [], b: (m.bp || []).filter((n) => n <= Math.min(pdf.n, 12)).map((n) => n - 1) };   /* b — 부동산의 표시 쪽(목록 칸) */
     for (let i = 1; i <= Math.min(pdf.n, 12); i += 1) { const cv = document.createElement('canvas'); await pdf.draw(i, cv, 1130, m.hide || []);   /* 임차인 이름만 가림 */
-      const u = cv.toDataURL('image/webp', 0.8); o.p.push(u.slice(u.indexOf(',') + 1)); o.c.push([0, 0, 1130, Math.round((1130 * cv.height) / Math.max(1, cv.width))]); }
+      const bl = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.85)); if (!bl) continue; o.p.push(URL.createObjectURL(bl)); o.c.push([0, 0, 1130, Math.round((1130 * cv.height) / Math.max(1, cv.width))]); }
     return o.p.length ? o : null;
   }
   const lgwFavSync = () => { const f = LG.L.filter(lgHas).map((r) => r.i); if (LGW.ex) LGW.ex.favs(f); if (LGW.px && LGW.pw && !LGW.pw.closed && LGW.pxDoc === LGW.pw.document) LGW.px.favs(f); };   /* 화면 안 창 · 따로 뜬 창 둘 다 */
   const LGW_STG = { 권리분석: 'rights', 손품조사: 'survey1', 입찰: 'profit' };
   const lgwApi = () => ({
     today: TODAY_YMD,
-    nd: (id) => lgwNdM(id).then((d) => { const i = LG.L.findIndex((q) => q.i === id); const n = i >= 0 ? LG.L[i + 1] : null; if (n) setTimeout(() => lgwNdM(n.i), 400); return d; }),
-    opg: (id) => lgwOpg(id).catch(() => null),
+    nd: (id) => { LGW.cur = id; const pr = lgwNdM(id).then((d) => { const i = LG.L.findIndex((q) => q.i === id); const n = i >= 0 ? LG.L[i + 1] : null; if (n) setTimeout(() => lgwNdM(n.i), 400); return d; });
+      const s0 = LGW.spw && LGW.spw.get(id); if (s0) s0.then(() => { if (LGW.cur === id) lgwOpgM(id); });   /* 미리 받아 둔 물건(다음 물건)도 열면 바로 그림 */
+      return pr; },
+    opg: (id) => lgwOpgM(id),
     heart: (id) => { const r = LG.L.find((q) => q.i === id); if (!r) return; const it = existingOf(ciCaseNo(r.x));
       const pr = it ? unfavItem(it) : ciAdd(id); lgwFavSync(); Promise.resolve(pr).catch(() => {}).then(() => setTimeout(lgwFavSync, 0)); },   /* 누르자마자 창 하트부터, 저장 끝나면 한 번 더 맞춤 */
     stage: (id, w6) => { const r = LG.L.find((q) => q.i === id); const v = LGW_STG[w6]; if (!r || !v) return ''; const it = existingOf(ciCaseNo(r.x));

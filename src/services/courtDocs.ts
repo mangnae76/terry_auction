@@ -45,11 +45,21 @@ const hideNames = (ctx: CanvasRenderingContext2D, vt: number[], scale: number, i
   });
 };
 
+/** 같은 PDF 는 한 번만 받는다 — 점유자 읽기(specTenants)와 쪽 그리기(openPdfPages)가 같은 명세서를 두 번 받던 것(2026-12-21 '명세서 왜 오래 걸려'). 최근 8개 */
+const PB = new Map<string, Promise<ArrayBuffer>>();
+const pdfBytes = (url: string): Promise<ArrayBuffer> => {
+  let p = PB.get(url);
+  if (!p) {
+    p = fetch(url).then((r) => { if (!r.ok) throw new Error(`pdf ${r.status}`); return r.arrayBuffer(); });
+    p.catch(() => PB.delete(url)); PB.set(url, p);
+    if (PB.size > 8) PB.delete(PB.keys().next().value as string);
+  }
+  return p;
+};
+
 /** PDF 원본 → 쪽 그리기(명세서). 파일을 한 번 받아 쪽마다 캔버스에 그린다 */
 export const openPdfPages = async (url: string): Promise<PdfPages> => {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`pdf ${r.status}`);
-  const pdf = await getDocument({ data: new Uint8Array(await r.arrayBuffer()) }).promise;
+  const pdf = await getDocument({ data: new Uint8Array((await pdfBytes(url)).slice(0)) }).promise;
   return {
     n: pdf.numPages,
     draw: async (i, cv, w, hide) => {
@@ -76,8 +86,7 @@ export type SpecRead = { none: boolean; rows: SpecTenant[]; owners: string[]; no
 /*  note — '<비고>' 아래부터 첫 '※' 앞까지 글 그대로(줄은 \n). bp — 맨 위가 '부동산의 표시'인 쪽 번호(별지 원본, 앞 12쪽만) */
 export const specTenants = async (url: string): Promise<SpecRead | null> => {
   try {
-    const r = await fetch(url); if (!r.ok) return null;
-    const pdf = await getDocument({ data: new Uint8Array(await r.arrayBuffer()) }).promise;
+    const pdf = await getDocument({ data: new Uint8Array((await pdfBytes(url)).slice(0)) }).promise;
     type It = { x: number; y: number; s: string; p: number };
     const items: It[] = []; const cuts: Array<{ x: number; y: number }> = [];
     const bp: number[] = [];
