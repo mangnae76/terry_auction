@@ -9,7 +9,7 @@ globalThis.pdfjsWorker = pdfjsWorker;
 export { parsePdfBytes, parseAuctionPdfText, buildLineText } from '../../src/services/pdfAuctionImport';
 export { parsedFromCase } from '../../src/services/caseRegister';
 export { loadCourtItems, courtItemArea, loadCourtResults, distMeters } from '../../src/services/courtItems';
-export { placeLatLng, regionAt, addrLatLng } from '../../src/services/addressSearch';   /* 검색 — 역 · 학교 근처 물건 */
+export { placeLatLng, regionAt, addrLatLng, addrJibuns } from '../../src/services/addressSearch';   /* 검색 — 역 · 학교 근처 물건 */
 export { fetchCourtDetail, fetchCourtDetailKept, courtThumbUrl, fetchCourtBrief, applyCourtDetail, courtPhotosOf, courtShotPick } from '../../src/services/courtDetail';   /* 검색 '추가' — 대법원 상세 1건(중계 서버) */
 export { courtDocBase, courtDocJson, openPdfPages, specTenants } from '../../src/services/courtDocs';   /* 서류 창 — 스토리지에 받아 둔 법원 서류 읽기 · 명세서 PDF 쪽 그리기(2026-12-18) */
 export { saveSitePhoto } from '../../src/services/sitePhotoRepository';

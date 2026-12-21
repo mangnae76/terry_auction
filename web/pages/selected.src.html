@@ -10362,7 +10362,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       <tr><td class="ce">건물</td><td class="lt">${bld}</td></tr>${o.pubRow || ''}</tbody></table>`;   /* 공시가격 줄 — 기본 표에서 옮김(2026-12-18 사용자) */
     const grp = new Map(); (o.aee || []).forEach((a) => { const t0 = detTxt(a.text); if (!t0 || /^의견란.*참고/.test(t0)) return; const k = DET_AEE[a.cd] || '기타'; grp.set(k, grp.has(k) ? `${grp.get(k)} ${t0}` : t0); });
     const ord = [...Object.values(DET_AEE), '기타'].filter((k) => grp.has(k));
-    const yh = ord.length ? `<div class="ls-yh"><p class="ls-yh-t">감정평가 요항</p>${ord.map((k) => `<div class="ls-yr"><span>${esc(k)}</span><p>${esc(grp.get(k))}</p></div>`).join('')}</div>` : '';
+    const yh = ord.length ? `<div class="ls-yh"><p class="ls-yh-t">감정평가 요항</p>${ord.map((k) => `<div class="ls-yr"><span>${esc(k)}</span><p>${esc(String(grp.get(k)).replace(/^\s*[○◯]\s*/,'').replace(/\s*[○◯]\s*/g,' · '))}</p></div>`).join('')}</div>` : '';
     return detCard(1, 'land', 'status', '토지/건물 현황', tb + yh, '<small class="h-s">감정평가서 요약</small>');
   }
   /* 임차인 현황 — 명세서 PDF 점유자 표(대항력 · 배당요구, 2026-12-19), 못 읽으면 현황조사서(curst.json) 임대차관계 */
@@ -10746,9 +10746,9 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     ['입찰', [['재매각', /재매각/], ['농취증필요', /농지취득자격/]]]];
   const lgSpOf = (x) => { const t = `${x.remark || ''} ${(LS_CD.get(x.id) || {}).txt || ''}`; return LG_SG.flatMap(([, l]) => l.filter(([, rx]) => rx.test(t)).map(([n]) => n)); };
   const LG_PS = ['진행물건', '신건', '유찰'];   /* 진행상태 고르기 — 참고 사이트의 매각 · 변경 · 취하 등은 경매검색 자료(진행 · 예정 · 유찰 대기)에 없어 넣지 않음(2026-12-21) */
-  const LGF0 = () => ({ ps: '', src: 'all', by: 'addr', s: '', g: '', d: '', ct: '', q: '', yr: '', no: '', st: [], f1: '', f2: '', d1: '', d2: '', p1: '', p2: '', m1: '', m2: '', r1: '', r2: '', a1: '', a2: '', un: '㎡', l1: '', l2: '', y1: '', y2: '', k: LG_KG[0][1].map(([t]) => t), sm: 'any', sp: [] });
+  const LGF0 = () => ({ ps: '', src: 'all', by: 'addr', s: '', g: '', d: '', ct: '', q: '', pt: null, ja: null, yr: '', no: '', st: [], f1: '', f2: '', d1: '', d2: '', p1: '', p2: '', m1: '', m2: '', r1: '', r2: '', a1: '', a2: '', un: '㎡', l1: '', l2: '', y1: '', y2: '', k: LG_KG[0][1].map(([t]) => t), sm: 'any', sp: [] });
   const lgClone = (o) => JSON.parse(JSON.stringify(o));
-  const LG = { F: (() => { try { const v = JSON.parse(localStorage.getItem('ta-lgf') || 'null'); return v ? { ...LGF0(), ...v, q: '', st: [], f1: /^([1-9]|10)$/.test(String(v.f1 || '')) ? String(v.f1) : '', f2: /^([1-9]|10)$/.test(String(v.f2 || '')) ? String(v.f2) : '' } : LGF0(); } catch (e) { return LGF0(); } })(),   /* 건물명 입력은 뺐다 — 예전에 적어 둔 글은 지운다 */
+  const LG = { F: (() => { try { const v = JSON.parse(localStorage.getItem('ta-lgf') || 'null'); return v ? { ...LGF0(), ...v, q: '', pt: null, ja: null, st: [], f1: /^([1-9]|10)$/.test(String(v.f1 || '')) ? String(v.f1) : '', f2: /^([1-9]|10)$/.test(String(v.f2 || '')) ? String(v.f2) : '' } : LGF0(); } catch (e) { return LGF0(); } })(),   /* 건물명 입력은 뺐다 — 예전에 적어 둔 글은 지운다 */
     V: (() => { const v0 = { st: '', so: 'dt', up: 1, n: 20, p: 1, v: 't' }; try { const v = JSON.parse(localStorage.getItem('ta-lgv') || 'null'); return v ? { ...v0, n: [20, 50, 100].includes(v.n) ? v.n : 20, v: v.v === 'c' ? 'c' : 't' } : v0; } catch (e) { return v0; } })(),
     open: new Set(['k0']), more: true, sel: new Set(), L: [], cc: { rows: null, v: null }, bound: false };
   LG.A = lgClone(LG.F);
@@ -10762,12 +10762,20 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     { const full = new Map(); v.forEach((r) => { if (/\s/.test(r.g)) { const k = `${r.s}|${r.g.split(/\s+/).pop()}`; if (!full.has(k)) full.set(k, r.g); } });   /* '권선구' 만 적힌 줄 → '수원시 권선구'(같은 시도에 있을 때만, 2026-12-21) */
       v.forEach((r) => { if (r.g && !/\s/.test(r.g)) { const f2 = full.get(`${r.s}|${r.g}`); if (f2) r.g = f2; } }); }
     v.forEach((r) => { r.g0 = r.g; const m = /^(\S+?시)\s*\S+구$/.exec(r.g); if (m) r.g = m[1]; });   /* 구가 있는 시(부천 · 수원 · 성남 …) — g 는 시 전체('부천시'), g0 은 구까지('부천시 소사구'). 시군구 칸엔 둘 다(시 전체 먼저), 읍면동은 구를 고를 때만(2026-12-21 사용자, 참고 사이트와 같게) */
+    { const n = new Map(); v.forEach((r) => { const k = `${r.x.court}|${r.x.case}`; n.set(k, (n.get(k) || 0) + 1); }); v.forEach((r) => { if (!(Number(r.x.pn) > 1) && n.get(`${r.x.court}|${r.x.case}`) > 1) r.c = `${r.c}(1)`; }); }   /* 물건이 여럿인 사건은 1번도 (1) — 빠지면 다른 물건으로 입찰할 수 있다(2026-12-21 사용자 '안 쓰면 큰일나') */
     LG.cc = { rows, ver: R.ciVer || 0, v }; return v; };
   const lgN = (v) => (v === '' || v == null ? null : Number(String(v).replace(/,/g, '')));
   const lgIn = (n, a, b, m = 1) => { const p = lgN(a); const q = lgN(b); return (p == null || n >= p * m) && (q == null || n <= q * m); };
+  const lgAddrH = (x) => `${ciAddr(x)} ${x.road || ''} ${LDT(ciAddr(x))}`.replace(/\s/g, '');
+  /* 주소 검색 — 지번 · 도로명 · 법정동 글. 통째로 맞거나, 띄어 쓴 낱말이 모두 들어 있으면('인천 서구 검암로 123' · '검암동 675-16번지')(2026-12-21 사용자 '지번 · 도로명 전부') */
+  const lgAddrQ = (x, q) => { const h = lgAddrH(x); const t = String(q || '').replace(/번지/g, ' ').replace(/[,()]/g, ' ').trim(); if (!t) return true; if (h.includes(t.replace(/\s/g, ''))) return true; const w = t.split(/\s+/).filter(Boolean); return w.length > 1 && w.every((s0) => h.includes(s0)); };
+  const lgJbHit = (x, k) => { const h = lgAddrH(x); let i = h.indexOf(k); while (i >= 0) { if (!/[\d-]/.test(h[i + k.length] || '') && !/\d/.test(h[i - 1] || '')) return true; i = h.indexOf(k, i + 1); } return false; };   /* '검암동675-16' — 1675-16 · 675-161 은 아님 */
+  const lgKm = (p, x) => Math.hypot((x.lat - p.la) * 111, (x.lng - p.lo) * 111 * Math.cos(p.la * Math.PI / 180));
   const lgHit = (r, f) => {
     if (f.by === 'addr') { if (f.s && r.s !== f.s) return false; if (f.g && r.g !== f.g && r.g0 !== f.g) return false; if (f.d && r.d !== f.d) return false; } else if (f.ct && r.t !== f.ct) return false;
-    if (f.q) { const x = r.x; const h = `${ciAddr(x)} ${x.road || ''} ${LDT(ciAddr(x))}`.replace(/\s/g, ''); if (!h.includes(f.q.replace(/\s/g, ''))) return false; }
+    if (f.q && !lgAddrQ(r.x, f.q)) return false;
+    if (f.ja && !f.ja.ks.some((k) => lgJbHit(r.x, k))) return false;   /* 도로명 → 카카오 지번 */
+    if (f.pt) { const x = r.x; if (!(x.lat && x.lng) || lgKm(f.pt, x) > 1) return false; }   /* 장소(학교 · 역 …) 1km 안 */
     if (f.yr && !r.c.startsWith(`${f.yr}-`)) return false;
     if (f.no && r.c.replace(/\(.*/, '').split('-')[1] !== String(f.no).replace(/\D/g, '')) return false;
     if (f.st.length && !f.st.includes(r.st)) return false;
@@ -10808,7 +10816,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const lgChips = (f) => { const o = []; const rr = (a, b, u, t) => { if (a !== '' || b !== '') o.push(`${t} ${a}~${b}${u}`); };
     if (f.src === 'auc') o.push('경매');
     if (f.by === 'addr') { const t = [f.s, f.g, f.d].filter(Boolean).join(' '); if (t) o.push(t); } else if (f.ct) o.push(f.ct);
-    if (f.q) o.push(f.q); if (f.yr || f.no) o.push(`${f.yr || '전체'}-${f.no || '전체'}`); if (f.st.length) o.push(f.st.join(' · ')); if (f.ps) o.push(f.ps);
+    if (f.q) o.push(f.q); if (f.ja) o.push(f.ja.q); if (f.pt) o.push(`${f.pt.n} 1km 안`); if (f.yr || f.no) o.push(`${f.yr || '전체'}-${f.no || '전체'}`); if (f.st.length) o.push(f.st.join(' · ')); if (f.ps) o.push(f.ps);
     let k = [...f.k]; LG_KG.forEach(([t, l]) => { const n = l.map(([v]) => v); if (n.every((v) => k.includes(v))) { o.push(`${t} 전체`); k = k.filter((v) => !n.includes(v)); } }); if (k.length) o.push(k.join(' · '));
     if (f.d1 || f.d2) o.push(`입찰일 ${f.d1 ? lgDF(f.d1) : ''}~${f.d2 ? lgDF(f.d2) : ''}`);
     rr(f.f1, f.f2, '회', '유찰'); rr(f.p1, f.p2, '만원', '감정가'); rr(f.m1, f.m2, '만원', '최저가'); rr(f.r1, f.r2, '%', '최저가율'); rr(f.a1, f.a2, f.un, '전용'); rr(f.l1, f.l2, '층', '해당층'); rr(f.y1, f.y2, '년', '준공');
@@ -10838,7 +10846,17 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       ${more ? `<fieldset><legend>특수물건</legend><span class="q-tg q-wide">${[['any', '하나라도'], ['all', '모두'], ['not', '제외']].map(([v, t]) => `<button type="button" data-sm="${v}" aria-pressed="${F.sm === v}" class="${F.sm === v ? 'q-on' : ''}">${t}</button>`).join('')}</span>${gp('sp', LG_SG)}</fieldset>` : ''}<button type="button" class="q-more" id="q-mo">${more ? '조건줄이기' : '층, 준공연도, 특수물건'}</button>`; };
   const lgCnt = () => { const b = $('q-go'); if (b) b.textContent = `검색 ${lgRows().filter((r) => lgHit(r, LG.F)).length.toLocaleString('ko-KR')}건`; };
   /* 머리글 검색창 — 경매검색 목록에서는 지도가 없어 검색어가 버려졌다(12-21 사용자). 사건번호면 연도 · 번호 칸에, 아니면 주소 글로 거르고 바로 검색 */
-  const lgQuick = (q) => { const cq = caseQ(q); const F = LG.F; if (cq) { F.yr = cq.y; F.no = String(cq.n); F.q = ''; } else { F.q = q; F.yr = ''; F.no = ''; } lgFormPaint(); const b = $('q-go'); if (b) b.click(); };
+  /* 머리글 검색 — 사건번호 → 주소 글자(지번 · 도로명 · 동) → 둘 다 없으면 장소(학교 · 역 …)를 카카오로 찾아 1km 안(2026-12-21 사용자 '검암초등학교 · 역 검색 안 되니') */
+  const lgQuick = async (q) => { q = String(q || '').trim(); if (!q) return; const cq = caseQ(q); const F = LG.F; F.pt = null; F.ja = null;
+    if (cq) { F.yr = cq.y; F.no = String(cq.n); F.q = ''; }
+    else { F.yr = ''; F.no = '';
+      if (lgRows().some((r) => lgAddrQ(r.x, q))) F.q = q;
+      else { F.q = ''; const T = CLOUD.T;
+        const jb = T && T.addrJibuns ? await T.addrJibuns(q).catch(() => []) : []; const ks = [...new Set(jb.map((h) => { const m = /(\S+[동리가로])\s+(산\s*)?(\d+(?:-\d+)?)$/.exec(h.jibun); return m ? `${m[1]}${m[2] ? '산' : ''}${m[3]}` : ''; }).filter(Boolean))];
+        if (ks.length && lgRows().some((r) => ks.some((k) => lgJbHit(r.x, k)))) { F.ja = { q, ks }; lgFormPaint(); const b0 = $('q-go'); if (b0) b0.click(); return; }
+        const pl = T && T.placeLatLng ? await T.placeLatLng(q).catch(() => null) : null;
+        if (!pl) { toast(`'${q}' 물건이나 위치를 찾지 못했습니다.`, 'info'); return; } F.pt = { n: pl.name, la: pl.lat, lo: pl.lng }; } }
+    lgFormPaint(); const b = $('q-go'); if (b) b.click(); };
   const lgFormPaint = () => { const f = $('q-f'); if (!f) return; const y = f.scrollTop; f.innerHTML = lgForm(); f.scrollTop = y; lgCnt(); };
   /* 결과 */
   const lgSum = () => { const s = $('q-sum'); if (!s) return; const c = lgChips(LG.A); s.innerHTML = `<svg class="q-fi" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8.5V20l-4-2v-4.5z"/></svg>${(c.length ? c : ['전체']).map((t) => `<span class="num">${esc(t)}</span>`).join('')}`; };
@@ -11035,7 +11053,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       dx: hist.map((h, k) => [`${k + 1}차`, detYmd(h.dxdyYmd), String(h.dxdyHm || ''), Number(h.tsLwsDspslPrc) || 0, LGW_RS[String(h.auctnDxdyRsltCd || '')] || '', Number(h.dspslAmt) || 0]), now,
       mal, mt, so, nd, sf, rm, sr, wr: detYmd(info.gdsSpcfcWrtYmd), kw: [...new Set(DET_KW.filter(([re]) => re.test(q.join(' '))).map((k) => k[1]))], nq: q.length,
       sh, wh: dn ? Number(dn.rgltRateDnmnVal) || 0 : 0, lots: lands.map((l) => detTxt(l.landArDts)).filter(Boolean), str: (/(\S+구조)/.exec(String(own.bldSdtrDtlDts || '')) || [])[1] || t.structure || '',
-      ae: Object.keys(AEN).filter((k) => grp.has(k)).map((k) => [AEN[k], H(grp.get(k))]), rb: [rq.r ? `방 ${rq.r}` : '', rq.b ? `화장실 ${rq.b}` : ''].filter(Boolean).join(' · '),
+      ae: Object.keys(AEN).filter((k) => grp.has(k)).map((k) => [AEN[k], H(String(grp.get(k)).replace(/^\s*[○◯]\s*/, '').replace(/\s*[○◯]\s*/g, ' · '))]), rb: [rq.r ? `방 ${rq.r}` : '', rq.b ? `화장실 ${rq.b}` : ''].filter(Boolean).join(' · '),
       t, pu: [Number(o.pu && o.pu.exclusive) || 0, Number(o.pu && o.pu.common) || 0], pub: [pub ? Number(pub.price) || 0 : 0, pub ? String(pub.year || '') : ''],
       ten: lgwTen(o.sp, mal), tn: o.sp && o.sp.none ? 1 : 0, tno: o.sp && o.sp.note ? lgwMask(o.sp.note, lgwHide(o.sp)) : '', tr: o.tr || null, doc: D,
       p: flat.filter((q0) => q0.url).map((q0) => [q0.g === 'plan' ? 'pl' : q0.g === 'map' ? 'mp' : 'ph', q0.url]), pk: 0, sl: o.sl || null, so1: spJ && spJ.file ? 1 : 0, sbp: o.sp && o.sp.bp && o.sp.bp.some((n) => n <= 12) ? 1 : 0, mo };

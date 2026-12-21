@@ -43,6 +43,14 @@ export const searchAddress = async (q: string): Promise<AddressHit[]> => {
   return out.slice(0, 10);
 };
 
+/** 도로명 · 지번 글 → 카카오 주소 검색의 지번 주소들('인천 서구 검암동 675-16'). 경매검색 머리글 검색이 도로명을 지번으로 바꿔 맞출 때(2026-12-21) */
+export const addrJibuns = async (q: string): Promise<{ jibun: string; road: string; type: string }[]> => {
+  const query = q.trim(); if (query.length < 2) return [];
+  try {
+    return (await get('/v2/local/search/address.json', query, 30)).map((d) => ({ jibun: String(((d.address as { address_name?: string } | null) ?? null)?.address_name ?? ''), road: String(((d.road_address as { address_name?: string } | null) ?? null)?.address_name ?? ''), type: String(d.address_type ?? '') })).filter((h) => h.jibun);
+  } catch { return []; }
+};
+
 /** 지번 주소 → 카카오 주소 검색이 아는 건물명(도로명 주소의 building_name). 없으면 ''.
  *  건축물대장에 이름이 비어 있는 작은 빌라(검암동 614-3 '디자인' 등)를 채운다(2026-11-19). 지번마다 한 번만 묻고 이 브라우저에 기억한다 */
 const NAME_KEY = 'ta.kakaoBldName';
