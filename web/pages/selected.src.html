@@ -7152,8 +7152,8 @@ span.cal-day.has { cursor: help; }
 #lgPage .q-f input::placeholder { color: var(--color-muted); }
 #lgPage .q-f .q-v { border-color: var(--color-accent); }
 #lgPage .q-gr, #lgPage .q-ctl > select { flex: 1 1 40%; width: 100%; }
-#lgPage .q-ctl.q-ctl3 { display: grid; grid-template-columns: minmax(68px, 1fr) minmax(84px, 1fr) minmax(0, 1fr); }   /* 시도 · 시군구 · 읍면동 한 줄(2026-12-21 사용자) — 가장 긴 '남양주시' 가 296 판에서도 안 잘리게 */
-#lgPage .q-ctl.q-ctl3 > select { min-width: 0; text-overflow: ellipsis; -webkit-appearance: none; appearance: none; padding: 0 22px 0 8px; background: var(--color-paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236b7280' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 8px center; }
+#lgPage .q-ctl.q-ctl3 { display: grid; grid-template-columns: 66px minmax(0, 1.7fr) minmax(0, 1fr); }   /* 시도 · 시군구 · 읍면동 한 줄(2026-12-21 사용자) — 시군구는 '고양시 일산동구' 까지 들어가게 넓게 */
+#lgPage .q-ctl.q-ctl3 > select { min-width: 0; text-overflow: ellipsis; -webkit-appearance: none; appearance: none; padding: 0 18px 0 6px; background: var(--color-paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236b7280' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 6px center; }
 #lgPage .q-rng { display: grid; grid-template-columns: minmax(0px, 1fr) auto minmax(0px, 1fr) 28px; align-items: center; gap: var(--space-2xs); width: 100%; }
 #lgPage .q-rng input { width: 100%; text-align: right; }
 #lgPage .q-rng.q-day { grid-template-columns: minmax(0px, 1fr); }
@@ -10744,7 +10744,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const lgSpOf = (x) => { const t = `${x.remark || ''} ${(LS_CD.get(x.id) || {}).txt || ''}`; return LG_SG.flatMap(([, l]) => l.filter(([, rx]) => rx.test(t)).map(([n]) => n)); };
   const LGF0 = () => ({ src: 'all', by: 'addr', s: '', g: '', d: '', ct: '', q: '', yr: '', no: '', st: [], f1: '', f2: '', d1: '', d2: '', p1: '', p2: '', m1: '', m2: '', r1: '', r2: '', a1: '', a2: '', un: '㎡', l1: '', l2: '', y1: '', y2: '', k: LG_KG[0][1].map(([t]) => t), sm: 'any', sp: [] });
   const lgClone = (o) => JSON.parse(JSON.stringify(o));
-  const LG = { F: (() => { try { const v = JSON.parse(localStorage.getItem('ta-lgf') || 'null'); return v ? { ...LGF0(), ...v, q: '', g: String(v.g || '').replace(/^(\S+?시)\s*\S+구$/, '$1'), d: /^\S+?시\s*\S+구$/.test(String(v.g || '')) ? '' : v.d || '' } : LGF0(); } catch (e) { return LGF0(); } })(),   /* 예전에 저장한 '부천시 원미구' → '부천시' */
+  const LG = { F: (() => { try { const v = JSON.parse(localStorage.getItem('ta-lgf') || 'null'); return v ? { ...LGF0(), ...v, q: '' } : LGF0(); } catch (e) { return LGF0(); } })(),   /* 건물명 입력은 뺐다 — 예전에 적어 둔 글은 지운다 */
     V: (() => { const v0 = { st: '', so: 'dt', up: 1, n: 20, p: 1, v: 't' }; try { const v = JSON.parse(localStorage.getItem('ta-lgv') || 'null'); return v ? { ...v0, n: [20, 50, 100].includes(v.n) ? v.n : 20, v: v.v === 'c' ? 'c' : 't' } : v0; } catch (e) { return v0; } })(),
     open: new Set(['k0']), more: true, sel: new Set(), L: [], cc: { rows: null, v: null }, bound: false };
   LG.A = lgClone(LG.F);
@@ -10757,12 +10757,12 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       ap: Number(x.appr) || 0, m: Number(x.min) || 0, f: Number(x.fails) || 0, dt: x.date || '', a: TAPdf_area(x) || 0, fl: lgFl(x) }));
     { const full = new Map(); v.forEach((r) => { if (/\s/.test(r.g)) { const k = `${r.s}|${r.g.split(/\s+/).pop()}`; if (!full.has(k)) full.set(k, r.g); } });   /* '권선구' 만 적힌 줄 → '수원시 권선구'(같은 시도에 있을 때만, 2026-12-21) */
       v.forEach((r) => { if (r.g && !/\s/.test(r.g)) { const f2 = full.get(`${r.s}|${r.g}`); if (f2) r.g = f2; } }); }
-    v.forEach((r) => { r.g0 = r.g; const m = /^(\S+?시)\s*\S+구$/.exec(r.g); if (m) r.g = m[1]; });   /* 구가 있는 시(부천 · 수원 · 성남 …)는 시군구 칸에 시 하나로(2026-12-21 사용자). 새 창 주소엔 구까지(g0) */
+    v.forEach((r) => { r.g0 = r.g; const m = /^(\S+?시)\s*\S+구$/.exec(r.g); if (m) r.g = m[1]; });   /* 구가 있는 시(부천 · 수원 · 성남 …) — g 는 시 전체('부천시'), g0 은 구까지('부천시 소사구'). 시군구 칸엔 둘 다(시 전체 먼저), 읍면동은 구를 고를 때만(2026-12-21 사용자, 참고 사이트와 같게) */
     LG.cc = { rows, ver: R.ciVer || 0, v }; return v; };
   const lgN = (v) => (v === '' || v == null ? null : Number(String(v).replace(/,/g, '')));
   const lgIn = (n, a, b, m = 1) => { const p = lgN(a); const q = lgN(b); return (p == null || n >= p * m) && (q == null || n <= q * m); };
   const lgHit = (r, f) => {
-    if (f.by === 'addr') { if (f.s && r.s !== f.s) return false; if (f.g && r.g !== f.g) return false; if (f.d && r.d !== f.d) return false; } else if (f.ct && r.t !== f.ct) return false;
+    if (f.by === 'addr') { if (f.s && r.s !== f.s) return false; if (f.g && r.g !== f.g && r.g0 !== f.g) return false; if (f.d && r.d !== f.d) return false; } else if (f.ct && r.t !== f.ct) return false;
     if (f.q) { const x = r.x; const h = `${ciAddr(x)} ${x.road || ''} ${LDT(ciAddr(x))}`.replace(/\s/g, ''); if (!h.includes(f.q.replace(/\s/g, ''))) return false; }
     if (f.yr && !r.c.startsWith(`${f.yr}-`)) return false;
     if (f.no && r.c.replace(/\(.*/, '').split('-')[1] !== String(f.no).replace(/\D/g, '')) return false;
@@ -10822,7 +10822,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const plus = (n) => { const d = new Date(`${TODAY_YMD}T00:00:00`); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
     const yNow = new Date(`${TODAY_YMD}T00:00:00`).getFullYear(); const more = LG.more;
     return `<fieldset><legend>경매 · 공매</legend><span class="q-tg q-wide q-src">${[['all', '전체'], ['auc', '경매']].map(([v, t]) => `<button type="button" data-src="${v}" aria-pressed="${F.src === v}" class="${F.src === v ? 'q-on' : ''}">${t}</button>`).join('')}<button type="button" disabled>공매<small>준비중</small></button></span></fieldset>
-      <fieldset><legend>지역</legend><span class="q-tg q-wide">${[['addr', '주소'], ['court', '법원']].map(([v, t]) => `<button type="button" data-by="${v}" aria-pressed="${F.by === v}" class="${F.by === v ? 'q-on' : ''}">${t}</button>`).join('')}</span><div class="q-ctl${F.by === 'addr' ? ' q-ctl3' : ''}" style="margin-top:var(--space-xs)">${F.by === 'addr' ? op('s', uniq('s'), '시도') + op('g', F.s ? uniq('g', (r) => r.s === F.s).filter((n) => /[시군구]$/.test(n)) : [], '시군구') + op('d', F.g && !base.some((r) => r.s === F.s && r.g === F.g && r.g0 !== r.g) ? uniq('d', (r) => r.s === F.s && r.g === F.g).filter((n) => /(동|가|리|읍|면)\d*$/.test(n)) : [], '읍면동') : op('ct', uniq('t'), '법원 선택')}</div></fieldset>
+      <fieldset><legend>지역</legend><span class="q-tg q-wide">${[['addr', '주소'], ['court', '법원']].map(([v, t]) => `<button type="button" data-by="${v}" aria-pressed="${F.by === v}" class="${F.by === v ? 'q-on' : ''}">${t}</button>`).join('')}</span><div class="q-ctl${F.by === 'addr' ? ' q-ctl3' : ''}" style="margin-top:var(--space-xs)">${F.by === 'addr' ? op('s', uniq('s'), '시도') + op('g', F.s ? [...new Set([...uniq('g', (r) => r.s === F.s), ...uniq('g0', (r) => r.s === F.s && r.g0 !== r.g)])].filter((n) => /[시군구]$/.test(n)).sort((a, b) => a.localeCompare(b, 'ko')) : [], '시군구') + op('d', F.g && !base.some((r) => r.s === F.s && r.g === F.g && r.g0 !== r.g) ? uniq('d', (r) => r.s === F.s && r.g0 === F.g).filter((n) => /(동|가|리|읍|면)\d*$/.test(n)) : [], '읍면동') : op('ct', uniq('t'), '법원 선택')}</div></fieldset>
       <fieldset><legend>사건</legend>${rw('사건번호', `<div class="q-rng" style="grid-template-columns:84px minmax(0,1fr)">${op('yr', Array.from({ length: 6 }, (_, i) => String(yNow - i)), '연도')}${ip('no', 'q-gr', '번호 입력')}</div>`)}${rw('진행상태', ck('st', ['진행', '예정', '유찰']))}</fieldset>
       <fieldset><legend>물건종류</legend>${gp('k', LG_KG)}</fieldset>
       <fieldset><legend>가격</legend>${rw('감정가', rr(rg('p1', 'p2', '만원')))}${rw('최저가', rr(rg('m1', 'm2', '만원')) + qk('m', [['1억 이하', '|10,000'], ['2억 이하', '|20,000']]))}${rw('최저가율', rr(rg('r1', 'r2', '%')) + qk('r', [['70% 이하', '|70'], ['50% 이하', '|50']]))}</fieldset>
