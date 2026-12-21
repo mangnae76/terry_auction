@@ -10853,17 +10853,15 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       ${more ? `<fieldset><legend>특수물건</legend><span class="q-tg q-wide">${[['any', '하나라도'], ['all', '모두'], ['not', '제외']].map(([v, t]) => `<button type="button" data-sm="${v}" aria-pressed="${F.sm === v}" class="${F.sm === v ? 'q-on' : ''}">${t}</button>`).join('')}</span>${gp('sp', LG_SG)}</fieldset>` : ''}<button type="button" class="q-more" id="q-mo">${more ? '조건줄이기' : '층, 준공연도, 특수물건'}</button>`; };
   const lgCnt = () => { const b = $('q-go'); if (b) b.textContent = `검색 ${lgRows().filter((r) => lgHit(r, LG.F)).length.toLocaleString('ko-KR')}건`; };
   /* 머리글 검색창 — 경매검색 목록에서는 지도가 없어 검색어가 버려졌다(12-21 사용자). 사건번호면 연도 · 번호 칸에, 아니면 주소 글로 거르고 바로 검색 */
-  /* 머리글 검색 — 사건번호 → 주소 글자(지번 · 도로명 · 동) → 둘 다 없으면 장소(학교 · 역 …)를 카카오로 찾아 1km 안(2026-12-21 사용자 '검암초등학교 · 역 검색 안 되니') */
+  /* 머리글 검색(목록) — 사건번호 → 단지 · 주소 글자(지번 · 동) → 도로명(카카오로 지번 바꿔). 역 · 학교 · 법원은 지도에서만(2026-12-21 사용자) */
   const lgQuick = async (q) => { q = String(q || '').trim(); if (!q) return; const cq = caseQ(q); const F = LG.F; F.pt = null; F.ja = null; F.by = 'addr'; F.s = ''; F.g = ''; F.d = ''; F.ct = '';   /* 머리글 검색이 의도 — 지역 칸은 비운다 */
-    { const core = (t) => String(t || '').replace(/\s/g, '').replace(/(지방법원|법원|지원)$/, ''); if (!cq && /(법원|지원)$/.test(q.replace(/\s/g, ''))) { const ct = [...new Set(lgRows().map((r) => r.t))].find((t) => core(t) === core(q)); if (ct) { F.by = 'court'; F.ct = ct; F.q = ''; F.yr = ''; F.no = ''; lgFormPaint(); const b1 = $('q-go'); if (b1) b1.click(); return; } } }   /* '인천법원' · '인천지방법원' → 법원 칸 */
     if (cq) { F.yr = cq.y; F.no = String(cq.n); F.q = ''; }
     else { F.yr = ''; F.no = '';
       if (lgRows().some((r) => lgAddrQ(r.x, q))) F.q = q;
       else { F.q = ''; const T = CLOUD.T;
         const jb = T && T.addrJibuns ? await T.addrJibuns(q).catch(() => []) : []; const ks = [...new Set(jb.map((h) => { const m = /(\S+[동리가로])\s+(산\s*)?(\d+(?:-\d+)?)$/.exec(h.jibun); return m ? `${m[1]}${m[2] ? '산' : ''}${m[3]}` : ''; }).filter(Boolean))];
         if (ks.length && lgRows().some((r) => ks.some((k) => lgJbHit(r.x, k)))) { F.ja = { q, ks }; lgFormPaint(); const b0 = $('q-go'); if (b0) b0.click(); return; }
-        const pl = T && T.placeLatLng ? await T.placeLatLng(q).catch(() => null) : null;
-        if (!pl) { toast(`'${q}' 물건이나 위치를 찾지 못했습니다.`, 'info'); return; } F.pt = { n: pl.name, la: pl.lat, lo: pl.lng }; } }
+        toast(`'${q}' — 사건번호 · 단지 · 주소로 찾은 물건이 없습니다.`, 'info'); return; } }   /* 목록은 사건번호 · 단지 · 주소만 — 역 · 학교 · 법원은 지도 검색(2026-12-21 사용자) */
     lgFormPaint(); const b = $('q-go'); if (b) b.click(); };
   const lgFormPaint = () => { const f = $('q-f'); if (!f) return; const y = f.scrollTop; f.innerHTML = lgForm(); f.scrollTop = y; lgCnt(); };
   /* 결과 */
@@ -12006,7 +12004,12 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     requestAnimationFrame(() => document.documentElement.classList.toggle('mk-map-lock',
       S.route === 'market' && !!document.querySelector('#marketView .tsp-in-dong, #marketView .app-market[data-k="ranking"]')));
   }
+  /* 머리글 검색칸 글 — 경매검색 목록은 사건번호 · 단지 · 주소만, 지도는 법원 · 역 · 학교까지(2026-12-21 사용자) */
+  const GS_LIST = () => S.lsMode === 'list';
+  function gsPh() { const i = $('gSearchQ'); if (!i) return; const L = GS_LIST(); const ph = L ? '사건번호 · 단지 · 주소 검색' : '사건번호 · 단지 · 주소 · 법원 · 역 · 학교 등 검색';
+    if (i.placeholder !== ph) { i.placeholder = ph; i.setAttribute('aria-label', L ? '사건번호 · 단지 · 지번 · 도로명으로 찾기' : '사건번호 · 단지 · 주소 · 도로명 · 법원 · 역 · 학교 · 장소로 찾기'); i.dataset.tip = L ? '목록 — 사건번호 · 단지 · 지번 · 도로명' : '지도 — 사건번호 · 단지 · 지번 · 도로명 · 법원 · 동 / 없으면 역 · 학교 · 장소 근처로 지도 이동'; } }
   function render() {
+    try { gsPh(); } catch (e) { /* 머리글 전 */ }
     { const g = window.__LGW; if (g && g.ex && g.ex.on() && !(S.route === 'listings' && S.lsMode === 'list')) g.ex.shut(); }   /* 경매검색 새 창 — 다른 화면으로 가면 닫는다 */
     renderHeader();
     try { placeNavMarks(); } catch (e) { /* 처음 그릴 때는 아직 정의 전 — 아래에서 따로 부른다 */ }
@@ -15537,7 +15540,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   }
   document.addEventListener('submit', (ev) => { if (!ev.target || ev.target.id !== 'gSearch') return; ev.preventDefault(); const f = ev.target;
     if (f.classList.contains('mini') && !f.classList.contains('open')) { f.classList.add('open'); const i = $('gSearchQ'); if (i) i.focus(); return; }   /* 좁은 화면 — 돋보기를 누르면 칸을 펼친다 */
-    const q = ($('gSearchQ') || {}).value || ''; if (!q.trim()) { toast('사건번호 · 단지 · 주소 · 법원 · 역 · 학교를 입력해 주세요.', 'info'); return; } ciGo(q); });
+    const q = ($('gSearchQ') || {}).value || ''; if (!q.trim()) { toast(GS_LIST() ? '사건번호 · 단지 · 주소를 입력해 주세요.' : '사건번호 · 단지 · 주소 · 법원 · 역 · 학교를 입력해 주세요.', 'info'); return; } ciGo(q); });
   document.addEventListener('focusout', (ev) => { const f = $('gSearch'); if (!f || !f.classList.contains('open') || f.contains(ev.relatedTarget)) return; if (!(($('gSearchQ') || {}).value || '').trim()) f.classList.remove('open'); });   /* 비운 채 벗어나면 다시 돋보기만 */
   document.addEventListener('keydown', (ev) => { const t = ev.target; if (!t || t.id !== 'slQ') return; if (ev.key === 'Escape') { slQPaint(false); t.blur(); return; } if (ev.key !== 'Enter') return; ev.preventDefault(); const hit = slQList(t.value); if (hit.length === 1) { slQPaint(false); salePickCard(hit[0].id); } else if (!hit.length) toast('관심물건에 없는 사건번호입니다.', 'info'); });
   document.addEventListener('mousedown', (ev) => { const el = $('slPop'); if (el && !el.hidden && !(ev.target.closest && ev.target.closest('#slPop, .slc-q'))) slQPaint(false); });
