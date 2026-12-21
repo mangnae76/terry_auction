@@ -122,6 +122,9 @@ css += '\n.win #wf.ndw #wm > * { display:none } .win #wf.ndw #wm::before { conte
 js = sub(js, "[['북', 0, -35], ['동', 36, 0], ['남', 0, 36], ['서', -36, 0]]", "[['N', 0, -35], ['E', 36, 0], ['S', 0, 36], ['W', -36, 0]]", 1)
 js = sub(js, "fill=\"${s === '북' ? '#e0342b' : '#1b2430'}\"", "fill=\"${s === 'N' ? '#e0342b' : '#1b2430'}\"", 1)
 
+# 감정가 대비 막대(진행 막대처럼 보임) 뺌(2026-12-21 사용자 '그런 거 하지 마')
+js = sub(js, '<div class="gauge" role="img" aria-label="감정가의 ${RT(x)}%"><i style="transform:scaleX(${Math.min(1,RT(x)/100)})"></i></div>', '', 1)
+
 ex = """
 API.ex={
  open:(rows,id)=>{DB=rows;L=rows.slice();cur=-1;open(id)},

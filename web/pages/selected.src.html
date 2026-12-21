@@ -7184,7 +7184,7 @@ span.cal-day.has { cursor: help; }
 #lgPage .q-box-i svg { grid-area: 1 / 1; }
 #lgPage .q-kh .q-sh { min-width: 72px; height: 36px; text-align: right; color: var(--color-muted); }
 #lgPage .q-kh .q-sh:hover { color: var(--color-accent-deep); }
-#lgPage .q-kg .q-ck { padding: 0 0 var(--space-sm) var(--space-lg); } #lgPage .q-kg .q-ck button:not(.q-on) { color: #687184; border-color: #e1e5ec; font-weight: 400; } #lgPage .q-kg .q-ck .q-on, #lgPage .q-kg .q-ck .q-on:hover { color: #3a68cf; border-color: #c9d9fb; background: #f4f8ff; font-weight: 500; }   /* 하부 고르기 칸(물건종류 · 특수물건 권리 · 물건 · 입찰) — 글 · 테두리를 흐리게 해 묶음 이름과 갈리게(2026-12-21 사용자, 괜찮으면 다른 곳도 같은 규칙으로) */
+#lgPage .q-kg .q-ck { padding: 0 0 var(--space-sm) var(--space-lg); } #lgPage .q-kg .q-ck button:not(.q-on) { color: #687184; border-color: #e1e5ec; } #lgPage .q-kg .q-ck .q-on, #lgPage .q-kg .q-ck .q-on:hover { color: #3a68cf; border-color: #c9d9fb; background: #f4f8ff; }   /* 글 크기 · 굵기는 그대로, 색만(2026-12-21 사용자) */   /* 하부 고르기 칸(물건종류 · 특수물건 권리 · 물건 · 입찰) — 글 · 테두리를 흐리게 해 묶음 이름과 갈리게(2026-12-21 사용자, 괜찮으면 다른 곳도 같은 규칙으로) */
 #lgPage .q-more { width: 100%; height: 36px; margin-top: var(--space-md); border: 1px solid var(--color-line); border-radius: var(--radius-input); font-weight: 500; }
 #lgPage .q-more:hover { background: var(--color-paper-2); }
 #lgPage .q-act { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-xs); padding: var(--space-sm) var(--space-md) var(--space-md) 0; border-top: 1px solid var(--color-rule); background: var(--color-paper); }
@@ -7229,8 +7229,6 @@ span.cal-day.has { cursor: help; }
 #lgPage .q-pb dt { text-align: left; color: var(--color-muted); }
 #lgPage .q-pb dd { margin: 0px; }
 #lgPage .q-pb .q-mn { font-size: var(--text-md); font-weight: 700; color: var(--color-accent-deep); }
-#lgPage .q-gauge { grid-column: 1 / -1; height: 6px; margin-block: var(--space-2xs); border-radius: 3px; background: var(--color-paper-3); overflow: hidden; }
-#lgPage .q-gauge i { display: block; height: 100%; background: var(--color-accent); transform-origin: left center; }
 #lgPage .q-st b { display: block; font-weight: 700; }
 #lgPage .q-st small, #lgPage .q-da small { display: block; font-size: var(--text-sm); color: var(--color-muted); }
 #lgPage .q-da b { display: block; font-weight: 500; }
@@ -10840,7 +10838,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   /* 결과 */
   const lgSum = () => { const s = $('q-sum'); if (!s) return; const c = lgChips(LG.A); s.innerHTML = `<svg class="q-fi" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8.5V20l-4-2v-4.5z"/></svg>${(c.length ? c : ['전체']).map((t) => `<span class="num">${esc(t)}</span>`).join('')}`; };
   const lgPb = (r, mx) => `<div class="q-pb" data-s="${won(mx)}"><b>${won(r.ap) || '-'}</b><b class="q-mn">${won(r.m) || '-'}</b>${r.a && r.m ? `<small>평당 ${Math.round(r.m / (r.a * 0.3025) / 1e4).toLocaleString('ko-KR')}만</small>` : '<small>&nbsp;</small>'}</div>`;
-  const lgPbC = (r) => `<dl class="q-pb num"><dt>감정가</dt><dd>${won(r.ap) || '-'}</dd><div class="q-gauge" role="img" aria-label="감정가의 ${lgRt(r)}%"><i style="transform:scaleX(${Math.min(1, lgRt(r) / 100)})"></i></div><dt>${lgRt(r)}%</dt><dd class="q-mn">${won(r.m) || '-'}</dd></dl>`;
+  /* 사진 보기 카드 — 감정가 대비 막대(진행 막대처럼 보임)는 뺐다(2026-12-21 사용자 '그런 거 하지 마') */
+  const lgPbC = (r) => `<dl class="q-pb num"><dt>감정가</dt><dd>${won(r.ap) || '-'}</dd><dt>${lgRt(r)}%</dt><dd class="q-mn">${won(r.m) || '-'}</dd></dl>`;
   const lgStT = (r) => (r.f ? `유찰 ${r.f}회` : '신건');
   const lgTt = (r, ct) => `<div class="q-tt"><span class="q-chip q-a">경매</span><div class="q-r1"><span class="q-cn num">${esc(r.c)}</span>${ct ? `<span class="q-ct">${esc(r.t)}</span>` : ''}</div><span class="q-chip">${esc(LS_KSHORT[lsKindKey(r.x)] || r.k)}</span><div class="q-ad" data-tip="${esc(LDT(ciAddr(r.x)))}" data-tip-trunc>${esc(lgAddr(r.x))}</div>`;
   function lgDraw() {

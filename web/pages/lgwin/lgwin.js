@@ -53,7 +53,7 @@ const SPC=x=>[['전용',x.a?`${+x.a.toFixed(2)}㎡`:'',x.a?`(${PY(x.a)}평)`:'']
 const spx=x=>`<dl class="spx num">${SPC(x).map(([l,v,p])=>`<div><dt>${l}</dt><dd>${v?v+(p?`<i>${p}</i>`:''):'<span class="na">—</span>'}</dd></div>`).join('')}</dl>`;
 const addr=x=>[x.g.split(' ').pop(),x.d,x.l,x.b,x.u].filter(Boolean).join(' '),PH=x=>`<div class="ph">${x.p?`<i style="${SPR(x)}"></i>`:'시안 사진 생략'}</div>`,DD=x=>{if(!x.dt)return'';const n=DAY(x.dt);return n===0?'D-DAY':n>0?'D-'+n:'D+'+-n},RT=x=>x.ap?Math.round(x.m/x.ap*100):0,ST=x=>x.f?`유찰 ${x.f}회`:'신건';
 const KEY={ap:x=>x.ap||0,m:x=>x.m||0,f:x=>RT(x),dt:x=>x.dt||'9999',a:x=>x.a||0};
-const pb=x=>`<dl class="pb num"><dt>감정가</dt><dd>${W(x.ap)}</dd><div class="gauge" role="img" aria-label="감정가의 ${RT(x)}%"><i style="transform:scaleX(${Math.min(1,RT(x)/100)})"></i></div><dt>${RT(x)}%</dt><dd class="mn">${W(x.m)}</dd></dl>`;
+const pb=x=>`<dl class="pb num"><dt>감정가</dt><dd>${W(x.ap)}</dd><dt>${RT(x)}%</dt><dd class="mn">${W(x.m)}</dd></dl>`;
 const dayOf=x=>x.dt||'',tmOf=x=>x.tm?`${x.tm.slice(0,2)}:${x.tm.slice(2)}`:'';
 const P2=n=>String(n).padStart(2,'0'),SAW=(()=>{try{return JSON.parse(API.seenGet())||{}}catch(e){return{}}})();Object.keys(SAW).forEach(i=>seen.add(i));
 const sawAt=i=>{if(!SAW[i])return'<span class="no">-</span>';const t=new Date(SAW[i]);return `<b>${DF(`${t.getFullYear()}-${P2(t.getMonth()+1)}-${P2(t.getDate())}`)}</b><small>${P2(t.getHours())}:${P2(t.getMinutes())}</small>`},sawSet=i=>{SAW[i]=Date.now();try{const k=Object.entries(SAW).sort((a,b)=>b[1]-a[1]).slice(0,500);API.seenSet(JSON.stringify(Object.fromEntries(k)))}catch(e){}};
