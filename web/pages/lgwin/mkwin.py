@@ -129,6 +129,17 @@ js = sub(js, '<div class="gauge" role="img" aria-label="감정가의 ${RT(x)}%">
 js = sub(js, '<dt>${RT(x)}%</dt><dd class="mn">${W(x.m)}</dd></dl>', '<dt>최저가</dt><dd class="mn">${x.ap?`<span class="rp">(${RT(x)}%)</span> `:\'\'}${W(x.m)}</dd></dl>', 1)
 css += '\n.pb .mn { font-size:inherit!important;font-weight:inherit!important } .pb .rp { color:var(--color-muted) }'
 
+# 이전 · 다음 물건 — 글 단추 대신 창 양옆 화살표(2026-12-21 사용자 '공간도 비어 있잖아, 양쪽에'), 빈 위 줄은 없애고 몇 번째인지는 제목 줄로('한 줄 위로 끌어올려')
+js = sub(js, "<button type=\"button\" class=\"bt\" data-go=\"-1\"${cur<1?' disabled':''}>‹ 이전물건</button><button type=\"button\" class=\"bt\" data-go=\"1\"${cur>=L.length-1?' disabled':''}>다음물건 ›</button>", "", 3)
+js = sub(js, "${FM||W6?wHead(x):`<div class=\"wt\"><span class=\"u num\">${(cur+1).toLocaleString('ko-KR')} / ${L.length.toLocaleString('ko-KR')}</span></div>`}", "${FM||W6?wHead(x):''}", 1)
+js = sub(js, "<div class=\"wb\"><span>마이턴옥션 경매 ${x.c}</span>${WB3('win')}</div>", "<div class=\"wb\"><span>마이턴옥션 경매 ${x.c}</span><b class=\"wbn num\">${(cur+1).toLocaleString('ko-KR')} / ${L.length.toLocaleString('ko-KR')}</b>${WB3('win')}</div>", 1)
+js = sub(js, " <div class=\"ws\" id=\"ws\">", " <button type=\"button\" class=\"wgo wgl\" data-go=\"-1\"${cur<1?' disabled':''} aria-label=\"이전 물건\" data-tp=\"이전 물건\"><svg viewBox=\"0 0 12 20\" width=\"12\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 2 2 10l8 8\"/></svg></button><button type=\"button\" class=\"wgo wgr\" data-go=\"1\"${cur>=L.length-1?' disabled':''} aria-label=\"다음 물건\" data-tp=\"다음 물건\"><svg viewBox=\"0 0 12 20\" width=\"12\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 2l8 8-8 8\"/></svg></button>\n <div class=\"ws\" id=\"ws\">", 1)
+css += '\n.win .wb .wbn { flex:none;margin:0 12px;font-size:13px;font-weight:500;opacity:.85 } .win .wgo { position:absolute;top:50%;z-index:6;display:grid;place-items:center;width:22px;height:64px;margin-top:-32px;padding:0;border:0;border-radius:6px;background:transparent;color:#6b7280;cursor:pointer } .win .wgo:hover:not(:disabled) { background:#eef1f5;color:#111827 } .win .wgo:disabled { opacity:.25;cursor:default } .win .wgl { left:2px } .win .wgr { right:1px }'
+# 공시가 — 상세 주소 오른쪽 둘째 줄 '토지·건물 일괄매각' 바로 오른쪽(2026-12-21 사용자). 첫 줄(임차권등기 · 대항력)에서는 뺌
+js = sub(js, ",p?p<=1e8?'공시가 1억 이하':`공시가 ${e}~${e+1}억`:''].filter(Boolean)};", "].filter(Boolean)},APB=d=>{const p=+((d.pub||[])[0])||0,e=Math.floor(p/1e8);return p?p<=1e8?'공시가 1억 이하':`공시가 ${e}~${e+1}억`:''};", 1)
+js = sub(js, "const k=AKD(x,d,lg),w=AWN(x,d),t=String(x.tm||'');return k||w.length||x.dt?", "const k=AKD(x,d,lg),w=AWN(x,d),t=String(x.tm||''),pb=APB(d);return k||w.length||x.dt||pb?", 1)
+js = sub(js, "${k||x.dt?`<div class=\"num dl\">${k?`<span class=\"kd k2\">${k}</span>`:''}${k&&x.dt?'<i class=\"k2\">/</i>':''}", "${k||x.dt||pb?`<div class=\"num dl\">${k?`<span class=\"kd k2\">${k}</span>`:''}${k&&pb?'<i class=\"k2\">/</i>':''}${pb?`<span class=\"wn\">${pb}</span>`:''}${pb&&x.dt?'<i>/</i>':k&&x.dt?'<i class=\"k2\">/</i>':''}", 1)
+
 ex = """
 API.ex={
  open:(rows,id)=>{DB=rows;L=rows.slice();cur=-1;open(id)},

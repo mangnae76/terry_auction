@@ -10876,6 +10876,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   function lgBind(el) {
     if (el.__lg) return; el.__lg = true;
     window.addEventListener('resize', () => { if (S.route === 'listings' && S.lsMode === 'list') { const v = $('lsView'); const pg = $('lgPage'); if (v && pg) pg.style.setProperty('--lg-h', `${Math.max(320, window.innerHeight - v.getBoundingClientRect().top)}px`); lgAx(); } });
+    el.addEventListener('pointerover', (e) => { const o = e.target.closest && e.target.closest('#q-res tr.q-it[data-o], #q-res article[data-o]'); if (!o || o === LG.hov) return; LG.hov = o; clearTimeout(LG.hovT); LG.hovT = setTimeout(() => { if (LG.hov === o) lgwNdM(o.dataset.o); }, 250); });
     el.addEventListener('click', (e) => {
       const t = e.target.closest('button, input[type="checkbox"], tr[data-o], article[data-o]'); if (!t || !el.contains(t) || t.closest('[data-act]') && t.closest('[data-act]') !== t.closest('tr[data-o], article[data-o]')) return;
       const d = t.dataset; const F = LG.F; const V = LG.V;
@@ -11036,6 +11037,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       p: flat.filter((q0) => q0.url).map((q0) => [q0.g === 'plan' ? 'pl' : q0.g === 'map' ? 'mp' : 'ph', q0.url]), pk: 0, sl: o.sl || null, so1: spJ && spJ.file ? 1 : 0, sbp: o.sp && o.sp.bp && o.sp.bp.some((n) => n <= 12) ? 1 : 0, mo };
   }
   /* 한 물건 자료 모으기 — 서로 기다리지 않게 한꺼번에, 늦는 것은 끊고(빈칸) */
+  /* 상세 자료 한 번 받은 것은 기억(60건), 줄에 마우스를 올리면 미리 받기 · 연 뒤엔 다음 물건 미리(2026-12-21 사용자 '상세 창 느리다') */
+  const lgwNdM = (id) => { const m = LGW.ndp || (LGW.ndp = new Map()); if (m.has(id)) return m.get(id); const pr = lgwNd(id).catch(() => null).then((d) => { if (!d) m.delete(id); return d; }); m.set(id, pr); if (m.size > 60) m.delete(m.keys().next().value); return pr; };
   async function lgwNd(id) {
     const r = LG.L.find((q) => q.i === id) || lgRows().find((q) => q.i === id); if (!r) return null; const x = r.x;
     let T = CLOUD.T; try { T = T || (await loadParser()); } catch (e) { T = null; } if (!T) return null;
@@ -11086,7 +11089,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const LGW_STG = { 권리분석: 'rights', 손품조사: 'survey1', 입찰: 'profit' };
   const lgwApi = () => ({
     today: TODAY_YMD,
-    nd: (id) => lgwNd(id),
+    nd: (id) => lgwNdM(id).then((d) => { const i = LG.L.findIndex((q) => q.i === id); const n = i >= 0 ? LG.L[i + 1] : null; if (n) setTimeout(() => lgwNdM(n.i), 400); return d; }),
     opg: (id) => lgwOpg(id).catch(() => null),
     heart: (id) => { const r = LG.L.find((q) => q.i === id); if (!r) return; const it = existingOf(ciCaseNo(r.x));
       const pr = it ? unfavItem(it) : ciAdd(id); lgwFavSync(); Promise.resolve(pr).catch(() => {}).then(() => setTimeout(lgwFavSync, 0)); },   /* 누르자마자 창 하트부터, 저장 끝나면 한 번 더 맞춤 */
@@ -11109,7 +11112,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   async function lgOpen(id) {
     try { await lgwLoad(); } catch (e) { toast('상세 창을 열지 못했습니다 — 잠시 뒤 다시 눌러 주세요.', 'info'); return; }
     if (!LGW.ex) { let host = $('lgwHost'); if (!host) { host = document.createElement('div'); host.id = 'lgwHost'; document.body.appendChild(host); } LGW.ex = window.LGW_INIT(host, lgwApi()); }
-    LGW.rows = LG.L.map(lgwX); lgwFavSync(); LGW.ex.open(LGW.rows, id);
+    if (LGW.rowsOf !== LG.L || !LGW.rows) { LGW.rows = LG.L.map(lgwX); LGW.rowsOf = LG.L; } lgwFavSync(); LGW.ex.open(LGW.rows, id);   /* 목록이 그대로면 1.7만 줄을 다시 만들지 않는다(열기 빠르게, 12-21) */
   }
   function lsGridPaint() {
     const el = $('lsGrid'); if (!el) return; lgBind(el);
