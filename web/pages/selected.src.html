@@ -5234,7 +5234,7 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-rail .ix:hover { color: #2b6df3; } .ls-rail .ix.on { background: #fff; color: #2b6df3; } .ls-rail .ix.on .rt { font-weight: 700; } .ls-rail .ix.off { cursor: default; } .ls-rail .ix.off:hover { color: #9ca3af; }
 #lsView > .ls-files { grid-row: 2; min-height: 0; overflow-y: auto; padding: 12px 10px 12px 36px; background: #f7f8fa; border-right: 1px solid var(--line); }
 #lsView > .ls-files[hidden] { display: none; }
-#lsView.has-det.fx { grid-template-columns: 470px 198px minmax(0, 1fr); }
+#lsView.has-det.fx { grid-template-columns: 470px 167px minmax(0, 1fr); }   /* 파일자료 칸 = 경매검색 상세 자료 줄과 같은 120 상자(2026-12-21) */
 .ls-files .flist { background: #fff; border: 1px solid #eef0f5; border-radius: 10px; overflow: hidden; padding-bottom: 6px; }
 .ls-files .fh { margin: 0; padding: 8px 10px; display: flex; align-items: center; gap: 4px; background: #f3f6ff; border-bottom: 1px solid #eef0f5; font-size: 13px; font-weight: 800; color: #111827; } .ls-files .fh + .fi { margin-top: 4px; } .ls-files .fi + .fh { margin-top: 6px; border-top: 1px solid #eef0f5; }
 .ls-files .ii { color: #9ca3af; font-weight: 400; font-size: 13px; cursor: help; }
@@ -5243,6 +5243,13 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-files .fi i { font-style: normal; font-size: 11px; font-weight: 700; color: #2b6df3; background: #eef3ff; border-radius: 8px; padding: 1px 6px; }
 .ls-files .fi.off { color: #9ca3af; cursor: default; } .ls-files .fi.off:hover { background: none; color: #9ca3af; } .ls-files .fi.off small { margin-left: auto; font-size: 11px; color: #9ca3af; }
 .ls-files .fi.lk em { margin-left: auto; font-style: normal; font-size: 12px; color: #2b6df3; }
+/* 경매검색 상세 자료 줄과 같은 꼴(2026-12-20 사용자 '준비 안 된 건 회색만 · 링크는 화살표 없이 파란 글 · 가로폭 맞춰', 12-21 적용) */
+.ls-files .flist { width: 120px; box-sizing: border-box; border-color: var(--line); }
+.ls-files .fh { padding: 8px; border-color: var(--line) !important; }
+.ls-files .fi { width: calc(100% - 8px); margin: 0 4px; padding: 0 4px; gap: 4px; font-size: 13px; letter-spacing: -.2px; border-radius: 6px; }
+.ls-files .fi i { padding: 1px 5px; }
+.ls-files .fi.lk { color: #2b6df3; } .ls-files .fi.lk:hover { color: #1d4fd7; }
+.ls-files .fi:focus-visible { outline-offset: -2px; }
 /* 주황 접기 탭 — 목록 · 상세 · 파일자료를 접어 지도를 크게, 지도 왼쪽 끝 탭으로 다시 펴기 */
 #lsView > .ls-pft { position: absolute; top: calc(50% + 22px); transform: translateY(-50%); z-index: 40; width: 28px; height: 72px; min-height: 0; margin: 0; padding: 0; display: grid; place-items: center; background: #fff4ea; border: 1px solid #f6d2b2; border-left: 0; border-radius: 0 10px 10px 0; color: #E06A00; line-height: 0; cursor: pointer; box-shadow: 0 2px 6px rgba(240,121,0,.16); }
 #lsView > .ls-pft:hover { color: #fff; background: #F07900; border-color: #F07900; }
@@ -10126,18 +10133,18 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       if (LS.fd.ten === 'loading') T.specTenants(`${base}/${seq}/${sp.file}`).catch(() => null).then((t) => { if (!LS.fd || LS.fd.id !== x.id) return; LS.fd.ten = t || 'err'; if (LS.det && LS.det.id === x.id) lsSidePaint(); });
     });
   }
-  /* 파일자료 · 참고자료 칸(지도 옆) — 누르면 서류 창(dwOpen)의 그 탭. 못 받는 것은 바깥 링크, 아직 없는 것은 회색 '준비중' */
+  /* 파일자료 · 참고자료 칸(지도 옆) — 누르면 서류 창(dwOpen)의 그 탭. 못 받는 것은 바깥 링크(파란 글), 아직 없는 것은 회색 이름만 */
   const LS_FILES = [['사진보기', 'ph'], ['사건내역', 'cs'], ['기일내역', 'dx'], ['문건송달', 'mu'], ['현황조사서', 'cu'], ['부동산표시', 'bp'], ['감정평가서', 'ae'], ['매물명세서', 'sp'], ['건물등기', 'rg'], ['세대열람', 'hh'], ['건축물대장', 'bd']];
   const LS_REFS = [['국토부실거래', 'tr'], ['토지이용계획', 'tu', 'https://www.eum.go.kr/', '토지이음'], ['도시계획', 'up', 'https://www.eum.go.kr/', '토지이음'], ['예상배당표', 'dv'], ['입찰표작성', 'bf'], ['최우선변제금', 'pr']];
   function lsFilesHtml() {
-    const D = LS.det; const x = D.x; const fd = LS.fd && LS.fd.id === x.id ? LS.fd : null; const busy = !fd || fd.st === 'loading';
+    const D = LS.det; const x = D.x; const fd = LS.fd && LS.fd.id === x.id ? LS.fd : null;
     const ph = lsPhFlat((D.d && D.d.pics) || [], x).length; const ae = fd && fd.ae ? Number(fd.ae.pages) || 0 : 0;
     const has = (k) => (k === 'ph' ? ph > 0 : !fd || fd.st !== 'ok' ? false : k === 'cs' || k === 'bp' ? !!dwData(fd.cs) : k === 'dx' ? !!dwData(fd.dx) : k === 'mu' ? !!dwData(fd.mu) : k === 'cu' ? !!dwData(fd.cu) : k === 'ae' ? ae > 0 : k === 'sp' ? !!fd.sp : false);
-    const off = (n, t) => `<div class="fi off"${tip(t)}><span>${n}</span><small>${t}</small></div>`;
-    const lk = (n, u, t) => `<a class="fi lk" href="${esc(u)}" target="_blank" rel="noopener"${tip(`${t}로 열림`)}><span>${n}</span><em>↗</em></a>`;
-    const files = LS_FILES.map(([n, k]) => (DW_LINK[k] ? lk(n, DW_LINK[k][3], k === 'rg' ? '인터넷등기소' : '정부24') : has(k) ? `<button type="button" class="fi" data-act="ls-file" data-v="${k}"><span>${n}</span>${k === 'ph' && ph ? `<i>${ph}</i>` : k === 'ae' && ae ? `<i>${ae}</i>` : ''}</button>` : off(n, busy && k !== 'bd' ? '불러오는 중' : '준비중'))).join('');
+    const off = (n) => `<div class="fi off" aria-disabled="true"><span>${n}</span></div>`;   /* 준비 안 된 것은 회색 이름만(12-20 사용자) */
+    const lk = (n, u) => `<a class="fi lk" href="${esc(u)}" target="_blank" rel="noopener"><span>${n}</span></a>`;   /* 링크는 화살표 없이 파란 글(12-20 사용자) */
+    const files = LS_FILES.map(([n, k]) => (DW_LINK[k] ? lk(n, DW_LINK[k][3], k === 'rg' ? '인터넷등기소' : '정부24') : has(k) ? `<button type="button" class="fi" data-act="ls-file" data-v="${k}"><span>${n}</span>${k === 'ph' && ph ? `<i>${ph}</i>` : k === 'ae' && ae ? `<i>${ae}</i>` : ''}</button>` : off(n))).join('');
     const tr = LS.tr && LS.tr.id === x.id && LS.tr.st !== 'none';
-    const refs = LS_REFS.map(([n, k, u, t]) => (u ? lk(n, u, t) : k === 'tr' && tr ? `<button type="button" class="fi" data-act="ls-jump" data-v="trade"><span>${n}</span></button>` : off(n, '준비중'))).join('');
+    const refs = LS_REFS.map(([n, k, u, t]) => (u ? lk(n, u, t) : k === 'tr' && tr ? `<button type="button" class="fi" data-act="ls-jump" data-v="trade"><span>${n}</span></button>` : off(n))).join('');
     return `<div class="flist"><p class="fh">파일자료 <span class="ii"${tip('법원이 매각 뒤 서류를 내려도 받아 둔 원본으로 열림')}>ⓘ</span></p>${files}<p class="fh">참고자료</p>${refs}</div>`;
   }
   /* 책갈피(목록 · 상세 · 파일) · 주황 접기 탭 — 지도보기 왼쪽 칸 오른쪽 끝 */
