@@ -43,6 +43,7 @@ r("if(!x||!(c.fit||f))return false;","if(!x||!x.la||!ND[x.i])return false;")
 r("f=c.mx;if(!x","f=c.mx||{};if(!x")
 r('<img class="mv-mk b0" alt="" draggable="false"><img class="mv-mk b1" alt="" draggable="false">','<div class="mv-km"></div>')
 r("const MSK=new Image();MSK.src='d/mask.png';","const MSK=new Image();")
+r('<button type="button" class="bt bl" data-w6="권리분석" data-dm="권리분석 화면">권리분석</button><button type="button" class="bt bl" data-w6="손품조사" data-dm="손품조사 화면">손품조사</button><button type="button" class="bt bl" data-w6="입찰" data-dm="수익분석 화면">수익분석</button>','')   # 목록 상세 — 단계 단추 뺌(2026-12-21 사용자 '목록 상세다')
 r('<span class="mv-kr">© kakao</span>','')
 r('<span>지도<small>시안에는 이 물건 지도 그림 없음, 실제 화면은 카카오 지도</small></span>',"<span>${x.i in ND?'위치 좌표 없음':'불러오는 중'}</span>")
 r("const mpaint=el=>{","""const MLL=(a,b)=>{const x=L[cur],[cx,cy]=FIT.place.cx;return KLL(x.la-(b+cy)/110960,x.ln+(a+cx)/(111320*Math.cos(x.la*Math.PI/180)))};
