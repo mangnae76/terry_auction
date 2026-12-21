@@ -7152,7 +7152,7 @@ span.cal-day.has { cursor: help; }
 #lgPage .q-f input::placeholder { color: var(--color-muted); }
 #lgPage .q-f .q-v { border-color: var(--color-accent); }
 #lgPage .q-gr, #lgPage .q-ctl > select { flex: 1 1 40%; width: 100%; }
-#lgPage .q-ctl.q-ctl3 { display: grid; grid-template-columns: 66px minmax(0, 1.7fr) minmax(0, 1fr); }   /* 시도 · 시군구 · 읍면동 한 줄(2026-12-21 사용자) — 시군구는 '고양시 일산동구' 까지 들어가게 넓게 */
+#lgPage .q-ctl.q-ctl3 { display: grid; grid-template-columns: 80px minmax(0, 124px) minmax(66px, 1fr); }   /* 시도 · 시군구 · 읍면동 한 줄(2026-12-21 사용자) — 시도는 '경기도' + 한 글자 여유, 시군구는 가장 긴 '고양시 일산동구' 딱 맞게, 나머지는 읍면동 */
 #lgPage .q-ctl.q-ctl3 > select { min-width: 0; text-overflow: ellipsis; -webkit-appearance: none; appearance: none; padding: 0 18px 0 6px; background: var(--color-paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236b7280' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 6px center; }
 #lgPage .q-rng { display: grid; grid-template-columns: minmax(0px, 1fr) auto minmax(0px, 1fr) 28px; align-items: center; gap: var(--space-2xs); width: 100%; }
 #lgPage .q-rng input { width: 100%; text-align: right; }
