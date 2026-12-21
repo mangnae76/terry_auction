@@ -7359,6 +7359,7 @@ span.cal-day.has { cursor: help; }
 #lgPage * { scrollbar-width: thin; scrollbar-color: rgb(217, 221, 228) transparent; }
 @media (min-width: 901px){#lgPage #q-res td:has(> .q-ph) { position: relative; }}
 @media (min-width: 901px){#lgPage #q-res .q-t tbody td:nth-child(2) > .q-ph { position: absolute; inset: 10px 8px; width: 136px; height: auto; }}
+@media (min-width: 901px){#lgPage #q-res .q-t tbody td:nth-child(2) > .q-ph { bottom: var(--phb, 10px); }}   /* 사진 아래 = 층수 · 엘베 줄 아래(대항력 줄은 사진 밖) — lgAx 가 줄마다 잰다 */
 @media (min-width: 901px){#lgPage #q-res .q-ph i { inset: 0px auto 0px 50%; height: 100%; min-width: 100%; aspect-ratio: 136 / 100; transform: translateX(-50%); }}
 #lgPage .q-main > .q-hd { align-items: center; flex-wrap: wrap; gap: 6px 14px; }
 #lgPage .q-main > .q-hd .q-sum { margin: 0px; flex: 0 1 auto; min-width: 0px; }
@@ -10864,13 +10865,14 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     requestAnimationFrame(lgAx);
   }
   /* 주소가 두 줄이 되면 값 칸 아래 여백을 그만큼(시안 axs — 값 줄 높이를 맞춘다) */
-  const lgAx = () => { document.querySelectorAll('#q-res tr.q-it').forEach((r) => { const a = r.querySelector('.q-ad'); if (!a) return; const h = parseFloat(getComputedStyle(a).lineHeight) || a.offsetHeight; const n = a.offsetHeight - h; r.style.setProperty('--ax', `${n > 4 ? n : 0}px`); }); };
+  const lgAx = () => { document.querySelectorAll('#q-res tr.q-it').forEach((r) => { const sp = r.querySelector('.q-spx'); const td = sp && sp.closest('td'); if (td) r.style.setProperty('--phb', `${Math.max(10, Math.round(td.getBoundingClientRect().bottom - sp.getBoundingClientRect().bottom))}px`);   /* 사진은 경매 칩 위 ~ 층수 · 엘베 줄 아래까지 고정 — 대항력 · 임차권 줄(있다 없다 함)은 사진 밖(12-20 결정, 12-21 빠진 것 고침) */
+    const a = r.querySelector('.q-ad'); if (!a) return; const h = parseFloat(getComputedStyle(a).lineHeight) || a.offsetHeight; const n = a.offsetHeight - h; r.style.setProperty('--ax', `${n > 4 ? n : 0}px`); }); };
   /* 늦게 오는 값(건축물대장 · 법원 상세 · 조회수) — 줄의 값 칸만 바꿔 끼운다(사진은 그대로) */
   function lgPatch() { const res = $('q-res'); if (!res) return; const by = new Map(LG.L.map((r) => [r.i, r]));
     res.querySelectorAll('[data-o]').forEach((el) => { const r = by.get(el.dataset.o); if (!r) return;
       const sw = (sel, html) => { const o = el.querySelector(sel); if (!o) return; const t = document.createElement('div'); t.innerHTML = html; const n = t.firstElementChild; if (n && o.outerHTML !== n.outerHTML) o.replaceWith(n); };
       sw('.q-spx', lgSpx(r)); sw('.q-nt', lgNt(r)); const vw = el.querySelector('.q-vw'); if (vw) { const h = lgVw(r); if (vw.innerHTML !== h) vw.innerHTML = h; }
-      const hb = el.querySelector('.q-h[data-act]'); if (hb) { const t = document.createElement('div'); t.innerHTML = lgHeart(r); const n = t.firstElementChild; if (hb.outerHTML !== n.outerHTML) hb.replaceWith(n); } }); }
+      const hb = el.querySelector('.q-h[data-act]'); if (hb) { const t = document.createElement('div'); t.innerHTML = lgHeart(r); const n = t.firstElementChild; if (hb.outerHTML !== n.outerHTML) hb.replaceWith(n); } });  requestAnimationFrame(lgAx); }
   function lgBind(el) {
     if (el.__lg) return; el.__lg = true;
     window.addEventListener('resize', () => { if (S.route === 'listings' && S.lsMode === 'list') { const v = $('lsView'); const pg = $('lgPage'); if (v && pg) pg.style.setProperty('--lg-h', `${Math.max(320, window.innerHeight - v.getBoundingClientRect().top)}px`); lgAx(); } });
