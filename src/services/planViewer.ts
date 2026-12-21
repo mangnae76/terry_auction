@@ -44,7 +44,8 @@ export const loadPlanView = async (a0: PlanAsk): Promise<PlanView | null> => {
 };
 
 /* ---------- 그림 ---------- */
-export const compassSvg = (deg: number): string => `<svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="48" fill="#fff" stroke="#1b2430" stroke-width="2"/><g transform="rotate(${deg})"><path d="M0-26 8 0H-8Z" fill="#e0342b"/><path d="M0 26 8 0H-8Z" fill="#9aa5b3"/>${([['북', 0, -35], ['동', 36, 0], ['남', 0, 36], ['서', -36, 0]] as const).map(([s, x, y]) => `<text transform="translate(${x} ${y}) rotate(${-deg})" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="700" fill="${s === '북' ? '#e0342b' : '#1b2430'}">${s}</text>`).join('')}</g></svg>`;
+/* 방위 글자는 알파벳 N · E · S · W(2026-12-21 사용자 '알파벳으로 바꿔') */
+export const compassSvg = (deg: number): string => `<svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="48" fill="#fff" stroke="#1b2430" stroke-width="2"/><g transform="rotate(${deg})"><path d="M0-26 8 0H-8Z" fill="#e0342b"/><path d="M0 26 8 0H-8Z" fill="#9aa5b3"/>${([['N', 0, -35], ['E', 36, 0], ['S', 0, 36], ['W', -36, 0]] as const).map(([s, x, y]) => `<text transform="translate(${x} ${y}) rotate(${-deg})" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="700" fill="${s === 'N' ? '#e0342b' : '#1b2430'}">${s}</text>`).join('')}</g></svg>`;
 const pathOf = (P: Footprint['P']) => `M${P.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`;
 const mapSvg = (v: PlanView, src: string, real: boolean): string => {
   const R = v.r * 1.12; const p = v.place; const [cx, cy, cw, ch] = p.crop;

@@ -109,6 +109,19 @@ js = sub(js, "'mock.dw'", "'lgw.dw'")
 # 닫을 때 목록 다시 그리지 않음(목록은 웹 것)
 js = sub(js, "WID='';draw();if(MP())mlist()};", "WID='';API.closed&&API.closed()};", 1)
 
+# 관심담기 — 위 줄에서 빼고 상세 머리 '부천법원 경매12계' 오른쪽으로(2026-12-21 사용자). 관심물건 창(FM · W6)은 머리에 따로 있어 그대로
+js = sub(js, "<span class=\"sp\"></span><button type=\"button\" class=\"bt red\" data-h=\"${x.i}\" data-w>${fav.has(x.i)?'♥ 관심물건':'♡ 관심담기'}</button></div>`}", "</div>`}", 1)
+js = sub(js, "${d.tel?`<span>(${E(d.tel)})</span>`:''}</div></div>", "${d.tel?`<span>(${E(d.tel)})</span>`:''}${FM||W6?'':`<button type=\"button\" class=\"bt red dhh\" data-h=\"${x.i}\" data-w>${fav.has(x.i)?'♥ 관심물건':'♡ 관심담기'}</button>`}</div></div>", 1)
+css += '\n.win .dh .dhh { display:inline-flex;align-items:center;justify-content:center;align-self:center;box-sizing:border-box;width:96px;height:32px;margin:0 0 0 6px;padding:0;font-size:13px;line-height:1;color:#e5484d;border-color:#f2b8ba;font-weight:700;cursor:pointer } .win .dh .dhh:hover { background:#fdecec }'
+
+# 처음 열 때 자료(ND)가 오기 전엔 덜 된 상세('-' · '법원 사진 없음')를 보이지 않고 '불러오는 중' 하나만(2026-12-21 사용자 '처음에 깨져 있다')
+js = sub(js, "$('win').classList.add('on');$('wf').classList.toggle('cc',!!(FM||W6));", "$('win').classList.add('on');$('wf').classList.toggle('cc',!!(FM||W6));$('wf').classList.toggle('ndw',!(id in ND));", 1)
+css += '\n.win #wf.ndw #wm > * { display:none } .win #wf.ndw #wm::before { content:"불러오는 중";display:block;padding:160px 0;text-align:center;color:var(--mute);font-size:14px } .win #wf.ndw :is(#wv, #vf, #vr) { visibility:hidden }'
+
+# 방위표 글자 알파벳(2026-12-21 사용자) — src/services/planViewer.ts compassSvg 와 같게
+js = sub(js, "[['북', 0, -35], ['동', 36, 0], ['남', 0, 36], ['서', -36, 0]]", "[['N', 0, -35], ['E', 36, 0], ['S', 0, 36], ['W', -36, 0]]", 1)
+js = sub(js, "fill=\"${s === '북' ? '#e0342b' : '#1b2430'}\"", "fill=\"${s === 'N' ? '#e0342b' : '#1b2430'}\"", 1)
+
 ex = """
 API.ex={
  open:(rows,id)=>{DB=rows;L=rows.slice();cur=-1;open(id)},

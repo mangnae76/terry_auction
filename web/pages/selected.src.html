@@ -10802,7 +10802,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     return `<div class="q-ph">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="lsPhRetry(this)">` : '사진 없음'}</div>`; };
   const lgVw = (r) => { const v = LS_VW.get(r.i); const st2 = v && v !== 'busy' ? v : null; const sn = LS_SEEN.get()[r.i];
     return `<b>${st2 ? st2.tot.toLocaleString('ko-KR') : '-'}</b><small>${sn ? esc(lsWhen(sn.t)) : '-'}</small>`; };
-  const lgHas = (r) => !!existingOf(ciCaseNo(r.x)) || !!(R.ciAdded && R.ciAdded.has(r.i));
+  const lgHas = (r) => !!existingOf(ciCaseNo(r.x)) || !!(R.ciAdded && R.ciAdded.has(r.i)) || !!(R.ciBusy && R.ciBusy.has(r.i));   /* 담는 중(법원 상세 · 저장 · 사진)도 바로 찬 하트 — 실패하면 되돌린다(2026-12-21 사용자 '반응이 느리다') */
   const lgHeart = (r) => { const has = lgHas(r); return `<button type="button" class="q-h${has ? ' q-on' : ''}" data-act="${has ? 'hc-unfav' : 'ci-add'}" data-v="${esc(has ? ciCaseNo(r.x) : r.i)}" aria-label="${has ? '관심물건에서 빼기' : '관심물건 담기'}">${LG_HT}</button>`; };
   const lgChips = (f) => { const o = []; const rr = (a, b, u, t) => { if (a !== '' || b !== '') o.push(`${t} ${a}~${b}${u}`); };
     if (f.src === 'auc') o.push('경매');
@@ -11088,7 +11088,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     nd: (id) => lgwNd(id),
     opg: (id) => lgwOpg(id).catch(() => null),
     heart: (id) => { const r = LG.L.find((q) => q.i === id); if (!r) return; const it = existingOf(ciCaseNo(r.x));
-      Promise.resolve(it ? unfavItem(it) : ciAdd(id)).catch(() => {}).then(() => setTimeout(lgwFavSync, 200)); },
+      const pr = it ? unfavItem(it) : ciAdd(id); lgwFavSync(); Promise.resolve(pr).catch(() => {}).then(() => setTimeout(lgwFavSync, 0)); },   /* 누르자마자 창 하트부터, 저장 끝나면 한 번 더 맞춤 */
     stage: (id, w6) => { const r = LG.L.find((q) => q.i === id); const v = LGW_STG[w6]; if (!r || !v) return ''; const it = existingOf(ciCaseNo(r.x));
       if (!it) return '관심물건에 담은 물건만 열립니다';
       LGW.ex.shut(); if (v === 'rights') S.rights1 = true; S.lastItemId = it.id; S.itemTabNext = v; go('item', it.id); return ''; },
@@ -11636,9 +11636,9 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const work = !!(it0.memo || (it0.status && it0.status !== '손품') || (a0 && (hv(a0.rightsAi) || hv(a0.rightsChecks) || hv(a0.rightsDocUrls) || hv(a0.marketPicks) || hv(a0.sitePhotos) || hv(a0.surveyForm) || (T0.confirmedMarkOf && T0.confirmedMarkOf(a0) >= 0))));
     /* 화면에서 먼저 빼고 저장은 뒤에서(2026-12-16 사용자 '경쾌하게 빠지지가 않고') — 저장이 실패하면 되살리고 알린다 */
     const out = () => { const cid = (l1Row(it0).x || {}).id;
-      items = items.filter((x) => x.id !== it0.id); if (R.ciAdded && cid) R.ciAdded.delete(cid); if (S.l1Sel === it0.id) S.l1Sel = ''; if (L1.detIt && L1.detIt.id === it0.id) L1.open = false; if (S.itemId === it0.id && (S.route === 'item' || S.route === 'postwin')) { S.itemId = ''; go('list'); } if (FD.pop && FD.pop.id === it0.id) fdClose(); toast('관심물건에서 뺐습니다.', 'success', 'hrt'); render();   /* 뺄 때만 알림 — 등록 알림은 뺐다(2026-12-16 사용자) */
+      items = items.filter((x) => x.id !== it0.id); if (R.ciAdded && cid) R.ciAdded.delete(cid); if (S.l1Sel === it0.id) S.l1Sel = ''; if (L1.detIt && L1.detIt.id === it0.id) L1.open = false; if (S.itemId === it0.id && (S.route === 'item' || S.route === 'postwin')) { S.itemId = ''; go('list'); } if (FD.pop && FD.pop.id === it0.id) fdClose(); toast('관심물건에서 뺐습니다.', 'success', 'hrt'); render(); lgwFavSync();   /* 뺄 때만 알림 — 등록 알림은 뺐다(2026-12-16 사용자) */
       if (!CLOUD.on) return;
-      const back = () => { if (!items.some((x) => x.id === it0.id)) items = [it0, ...items]; if (R.ciAdded && cid) R.ciAdded.add(cid); render(); toast('빼지 못했습니다. 잠시 뒤 다시 해 주세요.', 'info', 'hrt'); };
+      const back = () => { if (!items.some((x) => x.id === it0.id)) items = [it0, ...items]; if (R.ciAdded && cid) R.ciAdded.add(cid); render(); lgwFavSync(); toast('빼지 못했습니다. 잠시 뒤 다시 해 주세요.', 'info', 'hrt'); };
       CLOUD.store.purgeAuctions([it0.id]).then((r) => { if (!r || (r.failed && r.failed.length)) back(); }, back); };
     if (work) askConfirm({ title: '관심물건에서 빼겠습니까?', desc: '이 물건의 분석 내용(권리분석 · 손품조사 · 임장 · 수익분석 · 메모)이 모두 삭제되고 되돌릴 수 없습니다. 앱에서도 사라집니다.', icon: 'warn', tone: 'danger', okLabel: '빼기', cancelLabel: '그대로두기', skipKey: 'unfavWork', run: out });
     else void out();
