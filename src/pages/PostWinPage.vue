@@ -184,12 +184,6 @@ if (typeof window !== 'undefined') {
   const onPick = (e: Event) => take(String((e as CustomEvent).detail || ''));
   window.addEventListener('pw:pick', onPick); onBeforeUnmount(() => window.removeEventListener('pw:pick', onPick));
 }
-/* 상태 칩 글 — 웹 목록 카드와 같은 셈(저장 값 '손품'은 화면에 '검토중') */
-const stgKind = computed<[string, string]>(() => {
-  const a = picked.value; if (!a) return ['desk', '검토중'];
-  if (['낙찰', '매도'].includes(String(a.bidStatus || ''))) return ['won', '낙찰'];
-  return a.status === '임장완료' ? ['done', '임장완료'] : a.status === '임장예정' ? ['plan', '임장예정'] : a.status === '입찰' ? ['bid', '입찰'] : ['desk', '검토중'];
-});
 const webHead = computed(() => {
   const a = picked.value;
   if (!a) return null;
@@ -912,23 +906,27 @@ const toggleSection = (key: string) => {
       <div v-if="webEmbed" class="pw-webhead">
         <!-- 낙찰 물건이 없어도 카드 틀 · 줄 · 띠 · 알약 · 낙찰목록 자리는 그대로(2026-12-08 사용자 '나타났다 사라졌다 하지 말고 고정') — 글만 비운다 -->
         <div :class="['toolbar', 'item-head', { 'pw-empty': !webHead }]">
-          <div class="ih-top">
-            <h1 class="ih-title"><template v-if="webHead"><span class="ih-tag" data-act="ih-tagback">경매</span><span class="num">{{ caseDash(webHead.caseNo) }}</span></template><template v-else><span class="ih-tag" data-act="ih-tagback">경매</span>낙찰 물건이 없습니다</template></h1>
-            <span class="ih-court"><template v-if="!webHead">물건 목록에서 선택하세요</template><template v-if="webHead">{{ webHead.court || '–' }} · 낙찰일 <span class="num">{{ (webHead.won || '–').replace(/^20(\d\d\.)/, '$1') }}</span></template></span>
-          </div>
-          <div class="ih-prop">
-            <span class="ih-kind">{{ webHead ? webHead.kind : '–' }}</span>
-            <!-- 매각구분은 기본정보로(2026-12-10) — 위험한 매각만 빨간 칩. 낙찰 알약은 이 줄 오른쪽 -->
-            <span class="ih-line"><span class="ih-sale"><template v-if="webHead && /지분|토지별도|건물만|토지만/.test(webHead.sale)"><span class="ih-warn">{{ webHead.sale.replace('토지건물 ', '') }}</span></template>{{ webHead ? webHead.meta : '' }}</span></span>
-            <button type="button" class="ih-copy" aria-label="주소 복사" :disabled="!webHead" @click="copyAddr">주소</button>
-            <!-- 사이 빈칸은 {{ ' ' }} 로 — <template> 첫머리 빈칸은 Vue 가 지워서 '집원미성빌4403호'처럼 붙는다 -->
-            <p class="ih-addr"><template v-if="webHead">{{ shortSido(webHead.addr) }}<template v-if="webHead.bld">{{ ' ' }}<b>{{ webHead.bld }}</b></template><template v-if="webHead.unit">{{ ' ' }}<b>{{ webHead.unit }}</b></template></template></p>
-            <!-- 상태 칩 — 다른 화면 사건 카드와 같은 칩. 누르면 웹이 펼쳐 고르게 한다(data-act stg-menu, 2026-12-10) -->
-            <button v-if="webHead && picked" type="button" :class="['stg-mark', stgKind[0]]" data-act="stg-menu" :data-id="picked.id" aria-haspopup="menu" data-tip="상태 바꾸기" data-tip-pos="left">{{ stgKind[1] }}<i class="stg-caret">▾</i></button>
-            <button v-if="hasTable && !editing" type="button" :class="['ih-fold', { up: allCollapsed }]" :aria-label="allCollapsed ? '전체 펼치기' : '전체 접기'" @click="toggleAll"><img :src="chevronDownIcon" alt="" /></button>
-            <!-- 카드 아래 띠 — 다른 화면의 사건 카드와 같은 꼴. 낙찰 물건이 없으면 알약은 꺼진 채 그 자리에 -->
-            <!-- 맨 아래 띠 — 단계 탭 다섯(시험, 2026-12-10) + 오른쪽 끝 낙찰목록. 탭은 웹이 누름을 받는다(data-act card-step) -->
-            <div class="stg-band"><nav class="stg-tabs t6" aria-label="단계"><button v-for="st in STG_STEPS" :key="st[0]" type="button" :class="{ on: st[0] === 'postwin' }" data-act="card-step" :data-id="picked ? picked.id : ''" :data-v="st[0]" :title="st[2] !== st[1] ? st[2] : undefined">{{ st[1] }}<i v-if="st[0] === 'field'" :class="['stg-dot', { done: picked?.status === '임장완료', off: !(picked && (picked.status === '임장예정' || picked.status === '임장완료')) }]" /></button></nav>
+          <!-- 고정카드 — 권리 · 손품 · 임장 · 입찰 · 지도검색 · 관심물건 상세와 같은 새 카드(2026-12-21 사용자 시안). 상태 칩은 뺌. 누름은 웹이 받는다(data-act) -->
+          <div class="ls-hc ih-hc stg" aria-label="사건 카드">
+            <div class="r">
+              <button type="button" class="bk" data-act="go-list" aria-label="관심물건으로" data-tip="관심물건으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+              <span class="tg">경매</span>
+              <template v-if="webHead"><button type="button" class="no num" data-act="case-copy" :data-v="webHead.caseNo" :aria-label="`사건번호 ${caseDash(webHead.caseNo)} 복사`" data-tip="사건번호 복사">{{ caseDash(webHead.caseNo) }}</button><span class="ct num" :data-tip="`${webHead.court || ''} · 낙찰일 ${webHead.won || ''}`">{{ webHead.court || '–' }}<i class="sep">·</i>낙찰일 {{ (webHead.won || '–').replace(/^20(\d\d\.)/, '$1') }}</span></template>
+              <span v-else class="ct">낙찰 물건이 없습니다 · 물건 목록에서 선택하세요</span>
+              <span class="ics">
+                <button type="button" class="ic" data-act="ih-doc" :data-id="picked ? picked.id : ''" :disabled="!picked" aria-label="서류" data-tip="법원 서류 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4M10 12h6M10 16h6" /></svg></button>
+                <button type="button" class="ic" data-act="ih-goto" :data-id="picked ? picked.id : ''" :disabled="!picked" aria-label="물건위치" data-tip="관심물건 지도에서 이 물건 위치로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z" /><circle cx="12" cy="10" r="2.2" /></svg></button>
+                <button type="button" class="ic h" data-act="ih-unfav" :data-id="picked ? picked.id : ''" :disabled="!picked" aria-pressed="true" aria-label="관심물건에서 빼기" data-tip="관심물건에서 빼기" data-tip-pos="left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg></button>
+              </span>
+            </div>
+            <div class="r"><span class="chip kc">{{ webHead ? webHead.kind : '–' }}</span><span v-if="webHead && webHead.sale" :class="['chip', /지분|토지별도|건물만|토지만/.test(webHead.sale) ? 'wn' : 'bl']">{{ webHead.sale.replace('토지건물 일괄매각', '토지건물일괄') }}</span><span class="mt num">{{ webHead ? webHead.meta : '' }}</span></div>
+            <div class="r">
+              <button type="button" class="cpc" aria-label="지번주소 복사" data-tip="지번주소 복사" :disabled="!webHead" @click="copyAddr"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a1 1 0 0 1 1-1h9" /></svg>주소</button>
+              <!-- 사이 빈칸은 {{ ' ' }} 로 — <template> 첫머리 빈칸은 Vue 가 지워서 붙는다 -->
+              <span class="ad" :data-tip="webHead ? webHead.full : undefined" data-tip-trunc><template v-if="webHead">{{ shortSido(webHead.addr) }}<template v-if="webHead.bld || webHead.unit">{{ ' ' }}<b>{{ [webHead.bld, webHead.unit].filter(Boolean).join(' ') }}</b></template></template></span>
+              <button v-if="hasTable && !editing" type="button" :class="['fold', { up: allCollapsed }]" :aria-label="allCollapsed ? '전체 펼치기' : '전체 접기'" data-tip="전체 접기 · 펼치기" data-tip-pos="left" @click="toggleAll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg></button>
+            </div>
+            <div class="stg-band hc-band"><nav class="hc-stg" aria-label="단계"><button type="button" data-act="card-step" :data-id="picked ? picked.id : ''" data-v="det" data-tip="관심물건 상세">상세</button><button v-for="st in STG_STEPS" :key="st[0]" type="button" :class="{ on: st[0] === 'postwin' }" data-act="card-step" :data-id="picked ? picked.id : ''" :data-v="st[0]" :aria-current="st[0] === 'postwin' ? 'page' : undefined" :data-tip="st[2] !== st[1] ? st[2] : undefined">{{ st[1] }}<i v-if="st[0] === 'field' && picked && (picked.status === '임장예정' || picked.status === '임장완료')" :class="['stg-dot', { done: picked.status === '임장완료' }]" aria-hidden="true" /></button></nav>
               <span class="pw-pickanchor"><button type="button" :class="['ih-pdf', 'pw-pickbtn', { off: !pickList.length, pulse: !picked && pickList.length }]" @click.stop="togglePickList">물건 <i class="pw-x">×</i><span class="cnt">{{ pickList.length }}</span><img :src="chevronDownIcon" :class="['pw-obj-chev', { up: pickOpen }]" alt="" /></button></span>
             </div>
           </div>

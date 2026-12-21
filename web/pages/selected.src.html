@@ -5192,6 +5192,11 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 /* 관심물건에서 연 상세 — PDF(물건에 저장된 값)에서 온 값은 보라 글자(2026-12-18 사용자 '구분하려고') */
 :is(#lsSide, #l1Side) .pdf-v, :is(#lsSide, #l1Side) .pdf-src td { color: #7c3aed !important; }
 .ls-dbar .ls-dtl { font-size: 18px; font-weight: 800; color: #111827; letter-spacing: -.2px; white-space: nowrap; }
+/* 단계 화면 고정카드(.ih-hc) — 바깥 틀(#itemHead)은 그대로, 안쪽은 새 카드 한 장 */
+:is(body:is(.sonmap-on, .casecard-on) #itemHead, body.post1-on .pw-webhead .item-head):has(> .ih-hc) { display: block !important; padding: 0 !important; }
+.ih-hc { padding: 0; } .ih-hc .fold.up svg { transform: rotate(180deg); }
+.ih-hc .stg-band.hc-band { display: flex !important; align-items: center; gap: 6px; margin: 6px 0 0 !important; padding: 0 8px 0 0 !important; flex: none !important; height: 40px; background: #fafbfd !important; border-top: 1px solid var(--line) !important; border-radius: 0 0 11px 11px !important; }
+.ih-hc .hc-band > .hc-stg { flex: 1 1 auto; min-width: 0; height: 40px; margin: 0; border: 0; background: transparent; }
 /* 고정카드(.ls-hc) — 지도검색 · 관심물건 상세 머리 하나, 폭 470 꽉(2026-12-21 사용자 시안) */
 .ls-side.det .ls-dbar.ls-hc { display: block; padding: 0; margin: -12px -12px 0; border-bottom: 1px solid var(--line); background-color: var(--surface); }
 .ls-hc .r { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; white-space: nowrap; min-width: 0; }
@@ -6363,7 +6368,7 @@ table.list { width: 100%; border-collapse: collapse; min-width: 1150px; }
 /* 손가락 화면에서는 말풍선을 끈다 — 숨은 말풍선이 가로 스크롤을 만들지 않게 */
 @media (hover: none), (max-width: 640px) { [data-tip]::after { display: none; } }
 /* 표 상자(가로 스크롤)는 밖으로 나간 말풍선을 자른다 — 표 안 말풍선은 맨 위층(.tip-float)에 따로 띄운다 */
-:is(.table-wrap, table, .bida-eq, .adp-profit-sticky, .smp-llt, .lsc-ph) [data-tip]::after, :is(.c-addr, .ih-addr, .lsc-hrt)[data-tip]::after, :is(#lsSide, #l1Side) [data-tip]::after { display: none; }   /* 수익분석 붙박이 띠 · 위 상자도 — 위 제목 띠(층이 위)에 가려졌다(2026-12-12 사용자) */   /* 표 안 말풍선은 모두 맨 위층(.tip-float) 검은 말풍선 하나로 — 매각분석 · 시세분석 표가 가로 스크롤 상자라 ::after 말풍선이 잘렸다(2026-11-14 사용자 '까만 툴팁 다 같게') */
+:is(.table-wrap, table, .bida-eq, .adp-profit-sticky, .smp-llt, .lsc-ph) [data-tip]::after, :is(.c-addr, .ih-addr, .lsc-hrt)[data-tip]::after, :is(#lsSide, #l1Side, .ih-hc) [data-tip]::after { display: none; }   /* 수익분석 붙박이 띠 · 위 상자도 — 위 제목 띠(층이 위)에 가려졌다(2026-12-12 사용자) */   /* 표 안 말풍선은 모두 맨 위층(.tip-float) 검은 말풍선 하나로 — 매각분석 · 시세분석 표가 가로 스크롤 상자라 ::after 말풍선이 잘렸다(2026-11-14 사용자 '까만 툴팁 다 같게') */
 .tip-float { position: fixed; z-index: 9999; left: 0; top: 0; background: #1f2937; color: #f9fafb; font-size: 14px; font-weight: 600; line-height: 1.3; padding: 5px 8px; border-radius: 6px; white-space: normal; max-width: min(520px, calc(100vw - 16px)); overflow-wrap: anywhere;
   pointer-events: none; opacity: 0; transition: opacity .12s; }
 .tip-float.on { opacity: 1; transition-delay: .2s; }
@@ -10915,7 +10920,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const work = !!(it0.memo || (it0.status && it0.status !== '손품') || (a0 && (hv(a0.rightsAi) || hv(a0.rightsChecks) || hv(a0.rightsDocUrls) || hv(a0.marketPicks) || hv(a0.sitePhotos) || hv(a0.surveyForm) || (T0.confirmedMarkOf && T0.confirmedMarkOf(a0) >= 0))));
     /* 화면에서 먼저 빼고 저장은 뒤에서(2026-12-16 사용자 '경쾌하게 빠지지가 않고') — 저장이 실패하면 되살리고 알린다 */
     const out = () => { const cid = (l1Row(it0).x || {}).id;
-      items = items.filter((x) => x.id !== it0.id); if (R.ciAdded && cid) R.ciAdded.delete(cid); if (S.l1Sel === it0.id) S.l1Sel = ''; if (L1.detIt && L1.detIt.id === it0.id) L1.open = false; if (FD.pop && FD.pop.id === it0.id) fdClose(); toast('관심물건에서 뺐습니다.', 'success', 'hrt'); render();   /* 뺄 때만 알림 — 등록 알림은 뺐다(2026-12-16 사용자) */
+      items = items.filter((x) => x.id !== it0.id); if (R.ciAdded && cid) R.ciAdded.delete(cid); if (S.l1Sel === it0.id) S.l1Sel = ''; if (L1.detIt && L1.detIt.id === it0.id) L1.open = false; if (S.itemId === it0.id && (S.route === 'item' || S.route === 'postwin')) { S.itemId = ''; go('list'); } if (FD.pop && FD.pop.id === it0.id) fdClose(); toast('관심물건에서 뺐습니다.', 'success', 'hrt'); render();   /* 뺄 때만 알림 — 등록 알림은 뺐다(2026-12-16 사용자) */
       if (!CLOUD.on) return;
       const back = () => { if (!items.some((x) => x.id === it0.id)) items = [it0, ...items]; if (R.ciAdded && cid) R.ciAdded.add(cid); render(); toast('빼지 못했습니다. 잠시 뒤 다시 해 주세요.', 'info', 'hrt'); };
       CLOUD.store.purgeAuctions([it0.id]).then((r) => { if (!r || (r.failed && r.failed.length)) back(); }, back); };
@@ -11344,25 +11349,20 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const metaText = itemMetaText(it);   /* '2012-04(15년차) · 전용 15.2평' — 매각분석 카드도 같은 함수(2026-12-10) */
     const stage = T && CLOUD.raw.has(it.id) ? T.stageLabelOf(a) : stageLabel(it);
     const hot = stage === '입찰진행'; const done = stage === '낙찰' || stage === '매도'; const off = stage === '유찰' || /취소/.test(stage);
-    /* 고정카드의 PDF 단추는 뺐다(2026-11-07) */
+    /* 고정카드 — 지도검색 · 관심물건 상세와 같은 새 카드(2026-12-21 사용자 시안). 상태 칩 · 별 · 사진 · 보관함 · 휴지통은 뺌 */
+    const ICD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h6M10 16h6"/></svg>';
+    const ICP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>';
+    const ICH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+    const ICC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>';
+    const wn = /지분|토지별도|건물만|토지만/.test(sale); const cur = stgCur(); const pdone = it.status === '임장완료'; const pplan = it.status === '임장예정';
+    const full = [it.addr, it.bld, it.unit].filter(Boolean).join(' ');
     return `
-      <div class="ih-top">
-        <button type="button" class="ih-back" data-act="go-list" aria-label="뒤로"${tip('관심물건으로')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg></button>
-        <h1 class="ih-title"><span class="ih-tag" data-act="ih-tagback">경매</span><span class="num">${esc(caseDash(it.caseNo))}</span></h1>
-        <span class="ih-court">${esc(courtDisp(it.court) || DASH)} · <span class="ih-dlab">매각기일 </span><span class="num">${it.date ? `<span class="ih-yr">${dotDate(it.date).slice(0, 2)}</span>${dotDate(it.date).slice(2)}${dowText(it.date)}` : DASH}</span> <em>${it.date ? ddayText(it.date) : ''}</em></span>
-        <span class="ih-right">
-          <button type="button" class="ih-stage ${hot ? 'hot' : ''} ${done ? 'done' : ''} ${off ? 'off' : ''}" data-act="stage-menu" data-id="${it.id}" aria-haspopup="menu"${tip('단계 바꾸기')}>${esc(stage)}<i class="caret">▾</i></button>${stgBandHtml(it, S.route === 'item' && S.itemTab === 'bid' ? 'bid' : 'card', pick)}
-          <button type="button" class="ih-photo" data-act="son-photo" aria-label="본건사진 · 기타사진"${tip('본건사진 · 기타사진')}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="1.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m21.5 16-5-5-9 9"/></svg><em class="x">×</em><b>${window.__sonPhotoN || 0}</b></button>
-          <button type="button" class="ibtn" data-act="archive" data-id="${it.id}" aria-label="보관함에 넣기"${tip('보관함에 넣기')}>${I.box}</button>
-          <button type="button" class="ibtn del" data-act="delete" data-id="${it.id}" aria-label="휴지통으로 보내기"${tip('휴지통으로 보내기', 'right')}>${I.trash}</button>
-        </span>
-      </div>
-      <div class="ih-prop">
-        <span class="ih-kind">${esc(kind)}</span>
-        <span class="ih-line"><span class="ih-sale">${/지분|토지별도|건물만|토지만/.test(sale) ? `<span class="ih-warn">${esc(sale.replace('토지건물 ', ''))}</span>` : ''}${esc(metaText)}</span>${stgPillsHtml(it)}${apt ? unitBtnHtml() : ''}<span class="ih-stars">${starsHtml(it)}</span></span>
-        <button type="button" class="ih-copy" data-act="item-copy" data-id="${it.id}" aria-label="주소 복사"${tip('지번주소 복사')}>${I.copy}주소</button>
-        <p class="ih-addr" data-tip="${esc([it.addr, it.bld, it.unit].filter(Boolean).join(' '))}" data-tip-trunc>${esc(shortSido(it.addr))}${it.bld ? ` <b>${esc(it.bld)}</b>` : ''}${it.unit ? ` <b>${esc(it.unit)}</b>` : ''}</p>${stgMarkHtml(it)}
-        <button type="button" class="ih-fold" id="ihFold" data-act="fold-all" aria-label="전체 접기"${tip('전체 접기 · 펼치기', 'left')}><img src="${CHEV_PNG}" alt=""></button>
+      <div class="ls-hc ih-hc stg" aria-label="사건 카드">
+        <div class="r"><button type="button" class="bk" data-act="go-list" aria-label="관심물건으로"${tip('관심물건으로')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="tg">경매</span><button type="button" class="no num" data-act="case-copy" data-v="${esc(it.caseNo)}" aria-label="사건번호 ${esc(caseDash(it.caseNo))} 복사"${tip('사건번호 복사')}>${esc(caseDash(it.caseNo))}</button><span class="ct num"${tip(`${courtDisp(it.court) || ''}${it.date ? ` · 매각기일 ${dotDate(it.date).slice(2)}${dowText(it.date)} ${ddayText(it.date)}` : ''}`)}>${esc(courtDisp(it.court) || DASH)}${it.date ? `<i class="sep">·</i>${dotDate(it.date).slice(2)}${dowText(it.date)}<em>${ddayText(it.date)}</em>` : ''}</span>
+          <span class="ics"><button type="button" class="ic" data-act="ih-doc" data-id="${it.id}" aria-label="서류"${tip('법원 서류 보기')}>${ICD}</button><button type="button" class="ic" data-act="ih-goto" data-id="${it.id}" aria-label="물건위치"${tip('관심물건 지도에서 이 물건 위치로')}>${ICP}</button><button type="button" class="ic h" data-act="ih-unfav" data-id="${it.id}" aria-pressed="true" aria-label="관심물건에서 빼기"${tip('관심물건에서 빼기', 'left')}>${ICH}</button></span></div>
+        <div class="r"><span class="chip kc">${esc(kind)}</span>${sale ? `<span class="chip ${wn ? 'wn' : 'bl'}">${esc(sale.replace('토지건물 일괄매각', '토지건물일괄'))}</span>` : ''}<span class="mt num">${esc(metaText)}</span>${apt ? unitBtnHtml().replace('class="ih-unit"', 'class="unit"') : ''}</div>
+        <div class="r"><button type="button" class="cpc" data-act="item-copy" data-id="${it.id}" aria-label="지번주소 복사"${tip('지번주소 복사')}>${ICC}주소</button><span class="ad"${tip(full)} data-tip-trunc>${esc(shortSido(it.addr))}${it.bld || it.unit ? ` <b>${esc([it.bld, it.unit].filter(Boolean).join(' '))}</b>` : ''}</span><button type="button" class="fold${S.itFold ? ' up' : ''}" id="ihFold" data-act="fold-all" aria-label="${S.itFold ? '전체 펼치기' : '전체 접기'}"${tip('전체 접기 · 펼치기', 'left')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button></div>
+        <div class="stg-band hc-band"><nav class="hc-stg" aria-label="단계"><button type="button" data-act="card-step" data-id="${it.id}" data-v="det"${tip('관심물건 상세')}>상세</button>${STG_STEPS.map(([k, t2, fu]) => `<button type="button" class="${cur === k ? 'on' : ''}" data-act="card-step" data-id="${it.id}" data-v="${k}"${cur === k ? ' aria-current="page"' : ''}${fu !== t2 ? tip(fu) : ''}>${t2}${k === 'field' && (pplan || pdone) ? `<i class="stg-dot ${pdone ? 'done' : ''}" aria-hidden="true"></i>` : ''}</button>`).join('')}</nav>${pick || ''}</div>
       </div>`;
   }
   function itemTabHtml(it, tab) {
@@ -16893,6 +16893,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
         e.stopPropagation();
         if (v === 'list') { go('list'); break; }
         if (!it) break;
+        if (v === 'det') { S.l1Sel = it.id; L1.open = true; go('list'); break; }   /* 상세 — 관심물건 목록 자리에 그 물건 상세(2026-12-21 시안) */
         if (v === 'postwin') { window.__pwPick = id; window.dispatchEvent(new CustomEvent('pw:pick', { detail: id })); S.lastItemId = id; go('postwin'); break; }
         if (v === 'rights') S.rights1 = true;
         S.lastItemId = id;
@@ -16994,6 +16995,9 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
         break;
       }
       case 'go-list': go('list'); break;
+      case 'ih-doc': { const r0 = it ? l1Row(it) : null; if (!r0 || !r0.x || r0.x.nolink) { toast('이 물건은 법원 서류가 없습니다.', 'info'); break; } dwOpen(r0.x, LS.det && LS.det.x && LS.det.x.id === r0.x.id ? LS.det.d : null); break; }   /* 단계 화면 카드 서류 — 상세와 같은 서류 창 */
+      case 'ih-goto': { if (!it) break; S.l1Sel = it.id; L1.open = true; go('list'); setTimeout(() => { const sp = l1Spot(it); const mv = L1.mv; if (mv && mv.native && sp && sp.lat && sp.lng) { mv.native.map.setLevel(3); mv.native.map.setCenter(new mv.native.k.LatLng(Number(sp.lat), Number(sp.lng))); } }, 700); break; }   /* 물건위치 — 관심물건 지도를 이 물건으로 */
+      case 'ih-unfav': { if (it) unfavItem(it); break; }   /* 빨간 ♥ — 빼면 관심물건 목록으로(unfavItem) */
       case 'go-home': go('home'); break;
       /* 홈 — 물건 · 일정 · 최근 분석 줄은 그 물건의 그 탭, 전체보기는 각 화면으로 */
       case 'hm-item': if (S.modal && S.modal.kind === 'recent') { S.modal = null; renderModal(); } S.itemTabNext = t.dataset.tab || 'basic'; go('item', t.dataset.v); break;
@@ -17569,7 +17573,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
   const tipFloat = document.createElement('div'); tipFloat.className = 'tip-float'; tipFloat.setAttribute('role', 'tooltip'); document.body.appendChild(tipFloat);
   const hideTipFloat = () => tipFloat.classList.remove('on');
   document.addEventListener('mouseover', (e) => {
-    const el = e.target.closest(':is(.table-wrap, table, .bida-eq, .adp-profit-sticky, .smp-llt, .lsc-ph) [data-tip], :is(.c-addr, .ih-addr, .lsc-hrt)[data-tip], :is(#lsSide, #l1Side) [data-tip]');   /* 매물 · 관심 왼쪽 판(카드 · 상세) 말풍선은 모두 맨 위층 — 판에 잘렸다(2026-12-16 사용자 '한 줄이든 두 줄이든 안 잘리게') */   /* 카드 하트 — 카드 판에 잘렸다(2026-12-16 사용자 '하트 툴팁 잘린다') */   /* 사진 위 눈(조회수) — 사진 칸(overflow hidden)에 잘려 안 보였다(2026-12-16 사용자) */   /* 물건 카드 · 사건 카드 주소도 — 잘렸을 때만(2026-12-13 사용자 '주소 툴팁 나오게') */   /* 손품조사 실거래 · 경매결과 목록도(굴러가는 판이라 ::after 가 잘린다, 2026-12-13 사용자 '툴팁 다시') */
+    const el = e.target.closest(':is(.table-wrap, table, .bida-eq, .adp-profit-sticky, .smp-llt, .lsc-ph) [data-tip], :is(.c-addr, .ih-addr, .lsc-hrt)[data-tip], :is(#lsSide, #l1Side, .ih-hc) [data-tip]');   /* 매물 · 관심 왼쪽 판(카드 · 상세) 말풍선은 모두 맨 위층 — 판에 잘렸다(2026-12-16 사용자 '한 줄이든 두 줄이든 안 잘리게') */   /* 카드 하트 — 카드 판에 잘렸다(2026-12-16 사용자 '하트 툴팁 잘린다') */   /* 사진 위 눈(조회수) — 사진 칸(overflow hidden)에 잘려 안 보였다(2026-12-16 사용자) */   /* 물건 카드 · 사건 카드 주소도 — 잘렸을 때만(2026-12-13 사용자 '주소 툴팁 나오게') */   /* 손품조사 실거래 · 경매결과 목록도(굴러가는 판이라 ::after 가 잘린다, 2026-12-13 사용자 '툴팁 다시') */
     /* 잘렸는지는 칸 자신뿐 아니라 안쪽 줄(주소 두 줄 · 이름처럼 안에서 … 으로 줄이는 것)까지 본다(2026-12-12 낙찰가예측 주소에 말풍선이 안 떴다) */
     const cut = (x) => [x, ...x.querySelectorAll('*')].some((c) => c.clientWidth > 0 && c.scrollWidth > c.clientWidth + 1);
     if (!el || (el.hasAttribute('data-tip-trunc') && !cut(el))) { hideTipFloat(); return; }
