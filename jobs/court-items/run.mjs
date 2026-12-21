@@ -194,28 +194,32 @@ const main = async () => {
   const RENAMED = { 28260: ['28275', '28290'] };   // 인천 서구 → 서해구 · 검단구(2026-07) — 법원은 옛 코드
   const bldRows = async (sg, bj5, bun, ji, plat) => {
     const u = new globalThis.URL(BLD); u.searchParams.set('serviceKey', process.env.DATA_GO_KR_KEY || '');
-    Object.entries({ sigunguCd: sg, bjdongCd: bj5, platGbCd: plat, bun: String(bun).padStart(4, '0'), ji: String(ji).padStart(4, '0'), numOfRows: '50', pageNo: '1', _type: 'json' }).forEach(([k, v]) => u.searchParams.set(k, v));
+    Object.entries({ sigunguCd: sg, bjdongCd: bj5, platGbCd: plat, bun: String(bun).padStart(4, '0'), ji: String(ji).padStart(4, '0'), numOfRows: '100', pageNo: '1', _type: 'json' }).forEach(([k, v]) => u.searchParams.set(k, v));
+    /* 대장을 끝까지 — 예전엔 50줄 한 쪽만 받아 큰 단지는 그 동이 빠져 엘베가 '모름'이었다(2026-12-21 사용자 '빨리 해결해') */
+    const all = []; for (let pg = 1; pg <= 10; pg += 1) { u.searchParams.set('pageNo', String(pg));
     let r; let t = '';
     for (let k = 0; k < 2; k += 1) { try { r = await fetch(u, { signal: AbortSignal.timeout(20000) }); t = await r.text(); break; } catch (e) { if (k) throw e; await new Promise((ok) => setTimeout(ok, 1500)); } }   // 국토부가 해외에서 느리다 — 20초 · 한 번 더
     if (!t.trim().startsWith('{')) throw new Error(`JSON 아님 HTTP ${r && r.status} ${t.slice(0, 80).replace(/\s+/g, ' ')}`);
     if (/LIMITED_NUMBER_OF_SERVICE_REQUESTS|SERVICE_KEY_IS_NOT_REGISTERED|SERVICE_ACCESS_DENIED/i.test(t)) { dosiAsk = DOSI_MAX; throw new Error('한도 · 키'); }
     const j = JSON.parse(t); const code = String(j?.response?.header?.resultCode ?? ''); if (code && !/^0+$/.test(code) && code !== '03') throw new Error(`코드 ${code}`);
-    const it = j?.response?.body?.items?.item; return Array.isArray(it) ? it : it ? [it] : [];
+    const it = j?.response?.body?.items?.item; const got = Array.isArray(it) ? it : it ? [it] : []; all.push(...got);
+    const total = Number(j?.response?.body?.totalCount) || 0; if (!got.length || all.length >= total) break; if (pg > 1) dosiAsk += 1; }
+    return all;
   };
-  const isHouse = (x) => /^201/.test(String(x.usg || '')) && !['20101', '20102'].includes(String(x.usg)) || /아파트|연립|다세대|빌라|오피스텔/.test(String(x.kind || ''));
+  const isHouse = (x) => /^201/.test(String(x.usg || '')) || /아파트|연립|다세대|빌라|오피스텔|단독|다가구|주택/.test(String(x.kind || ''));   // 단독 · 다가구도 — 엘베를 대장에서 맞춘다(2026-12-21, 예전엔 빼서 엘베 '모름' 1,850건)
   /* 건물 전체 지상층수 · 엘베 — 같은 표제부 응답에 들어 있던 값(grndFlrCnt · 승강기). 매물 필터 '탑층'(2026-12-16 사용자 '표제부 다 받고 있어').
      지번에 건물이 여럿이면 호수 글의 동(101동 · A동)과 같은 동 줄, 동이 안 맞으면 주거 줄들의 층수가 모두 같을 때만 — 아니면 모름(0 · -1, 추정 안 함) */
   const dongKey = (t) => String(t || '').toUpperCase().replace(/제|동$|\s/g, '').replace(/^(\d+)동.*/, '$1');
   const floorsOf = (rows, x) => {
     const live = rows.filter((r) => /주택|아파트|연립|다세대|오피스텔|도시형|다가구/.test(`${r.mainPurpsCdNm || ''} ${r.etcPurps || ''}`));
-    const list = live.length ? live : rows; if (!list.length) return { f: 0, e: -1 };
+    const list = live.length ? live : rows; if (!list.length) return { f: 0, e: -2 };
     const fl = (r) => Number(String(r.grndFlrCnt ?? '').replace(/[^\d]/g, '')) || 0;
     const ev = (r) => (Number(String(r.rideUseElvtCnt ?? '').replace(/[^\d]/g, '')) || 0) + (Number(String(r.emgenUseElvtCnt ?? '').replace(/[^\d]/g, '')) || 0);
     let pick = list.length === 1 ? list[0] : null;
     if (!pick) { const dm = /([0-9A-Za-z가-힣]+)동/.exec(String(x.unit || '')); if (dm) { const k = dongKey(dm[1]); pick = list.find((r) => r.dongNm && dongKey(r.dongNm) === k) || null; } }
     if (pick) return { f: fl(pick), e: ev(pick) };
     const fs = new Set(list.map(fl)); const es = new Set(list.map((r) => (ev(r) > 0 ? 1 : 0)));
-    return { f: fs.size === 1 ? [...fs][0] : 0, e: es.size === 1 ? [...es][0] : -1 };
+    return { f: fs.size === 1 ? [...fs][0] : 0, e: es.size === 1 ? [...es][0] : -2 };   // -2 = 대장 끝까지 보고도 못 맞춤(추정 안 함), -1 = 예전 50줄 때 모름 → 한 번 다시 묻는다
   };
   const putFl = (x, c) => { if (c && c.f !== undefined) { x.fl = Number(c.f) || 0; x.ev = c.e === undefined ? -1 : Number(c.e); } };
   const fillDosi = async (items, prev, tick) => {
@@ -229,7 +233,7 @@ const main = async () => {
       const key = `${x.bj}|${x.lot}`;
       if (DOSI.has(key)) { const c = DOSI.get(key); x.dosi = c.d; x.yr = c.y; putFl(x, c); continue; }
       const oldCode = !!RENAMED[x.bj.slice(0, 5)]; const bjQ = (oldCode && dongBj.get(String(x.dong || ''))) || x.bj;
-      const pv = prev.get(x.id); if (pv && pv.y !== undefined && pv.f !== undefined && !(oldCode && !pv.y && !pv.d)) { x.dosi = pv.d; x.yr = pv.y; putFl(x, pv); DOSI.set(key, pv); dosiOld += 1; continue; }   // 층수(f)가 없던 값은 다시 묻는다(2026-12-16 탑층)   // 연식(yr)이 없던 어제 값 · 옛 코드로 빈손이었던 값(도생 0 · 연식 0)은 다시 묻는다(12-16)
+      const pv = prev.get(x.id); if (pv && pv.y !== undefined && pv.f !== undefined && Number(pv.e) !== -1 && !(oldCode && !pv.y && !pv.d)) { x.dosi = pv.d; x.yr = pv.y; putFl(x, pv); DOSI.set(key, pv); dosiOld += 1; continue; }   // 층수(f)가 없던 값은 다시 묻는다(2026-12-16 탑층)   // 연식(yr)이 없던 어제 값 · 옛 코드로 빈손이었던 값(도생 0 · 연식 0)은 다시 묻는다(12-16)
       if (dosiAsk >= DOSI_MAX || dosiStop) continue;
       if (Date.now() > DOSI_END) { dosiStop = `시간 한도 ${Math.round((DOSI_END - t0) / 60e3)}분`; continue; }
       const q0 = Date.now();
