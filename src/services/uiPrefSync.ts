@@ -35,6 +35,8 @@ export const SYNCED_UI_KEYS = [
   'son.market.priceQ',       // 시장분석 › 시세예측 › 시세분석 — 마지막 조회 주소 · 종류 · 기간
   'adm.rank.period',         // 시장분석 › 거래랭킹 기간
   'adm.bld.noNew',           // 시장분석 — 새 건물(신축 첫 해) 빼기
+  // 경매검색 조회일시 — 내가 본 물건 최근 1,000건('id:시각36' 쉼표 줄, 약 34KB). 화면은 ta-lsSeen 을 그대로 읽고, 웹이 둘을 맞춘다(2026-12-21)
+  'ta.web.seen',
 ];
 const SYNCED = new Set(SYNCED_UI_KEYS);
 

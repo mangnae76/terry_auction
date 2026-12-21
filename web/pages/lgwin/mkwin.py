@@ -27,9 +27,44 @@ css = sub(css, r'(?<![\w-]):root(?![\w-])', ':host', regex=True)
 css = sub(css, r'(?<![\w.#-])html(?![\w-])', ':host', regex=True)
 css = sub(css, r'(?<![\w.#-])body(?![\w-])', '.bd', regex=True)
 css = (':host{all:initial;display:contents}\n.bd{display:contents}\n.lgw-hid{display:none!important}\n'
-       + css)
+       + css + '\n' + '.mapv .mv-km, #gk { position:absolute!important;left:0;top:0;width:100%;height:100% } .mapv .mv-km { z-index:0;transform-origin:0 0 } .mapv > :not(.mv-km) { z-index:1 } .mapv .mv-pl { pointer-events:none } .mapv.zm :is(.mv-ov,.mv-pl,.mv-ol) { opacity:0 }\n#gk img, .mv-km img { max-width:none } .mm { touch-action:auto } #mb { z-index:1 } #hw .hwm { position:absolute;inset:0 } #hw .hwm img { max-width:none }\n.mm .mt, .mm .fvc, .mm #loc { z-index:2 }\n')
 
 # ---- 스크립트
+# ---- 지도: 시안 지도 그림 → 실제 카카오 지도(사용자 주소 시안 /sian/ 의 mkweb.py 상세 지도 부분 그대로). 문서 참조 바꾸기 전에 건다
+def r(a, b, n=1):
+    global js
+    assert js.count(a) == n, (js.count(a), a[:90]); js = js.replace(a, b)
+s = None
+r("let FIT=FIT0,", """let KR=0;const KV=()=>kakao.maps,KLL=(a,b)=>new (KV().LatLng)(a,b),KEV=(m,l,f)=>l.split(' ').forEach(t=>KV().event.addListener(m,t,f));
+Promise.resolve(API.kakao&&API.kakao()).then(k=>{if(k&&window.kakao&&window.kakao.maps){KR=1;mall()}}).catch(()=>0);
+let FIT=FIT0,""")
+# 상세 지도
+r("if(!x||!(c.fit||f))return false;","if(!x||!x.la||!ND[x.i])return false;")
+r("f=c.mx;if(!x","f=c.mx||{};if(!x")
+r('<img class="mv-mk b0" alt="" draggable="false"><img class="mv-mk b1" alt="" draggable="false">','<div class="mv-km"></div>')
+r("const MSK=new Image();MSK.src='d/mask.png';","const MSK=new Image();")
+r('<span class="mv-kr">© kakao</span>','')
+r('<span>지도<small>시안에는 이 물건 지도 그림 없음, 실제 화면은 카카오 지도</small></span>',"<span>${x.i in ND?'위치 좌표 없음':'불러오는 중'}</span>")
+r("const mpaint=el=>{","""const MLL=(a,b)=>{const x=L[cur],[cx,cy]=FIT.place.cx;return KLL(x.la-(b+cy)/110960,x.ln+(a+cx)/(111320*Math.cos(x.la*Math.PI/180)))};
+const KM=el=>{const id=L[cur].i,w=el.clientWidth,h=el.clientHeight;let m=el._km;const V=()=>MS.L&&MS.L.i===id?[KLL(MS.L.a,MS.L.b),MS.L.l]:[MLL(0,0),Math.max(1,Math.min(14,Math.round(1+Math.log2(4.004/(MS.z*Math.min(w/34,h/26))))))];
+ if(!m){const [c,l]=V();m=el._km=new (KV().Map)(el.querySelector('.mv-km'),{center:c,level:l});el._id=id;el._sz='';const ov=on=>el.classList.toggle('zm',on),sv=()=>{const c=m.getCenter();MS.L={i:el._id,a:c.getLat(),b:c.getLng(),l:m.getLevel()}};KEV(m,'zoom_start',()=>ov(1));KEV(m,'center_changed',()=>{if(!el.classList.contains('zm'))mpaint(el)});KEV(m,'zoom_changed idle',()=>{if(!el.isConnected||L[cur].i!==el._id)return;sv();ov(0);mpaint(el)})}
+ else if(el._id!==id){el._id=id;const [c,l]=V();m.setLevel(l);m.setCenter(c)}
+ const z=MS.xz=m.getLevel()>1?1:MS.xz||1,sz=w+'x'+h+'x'+z;if(el._sz!==sz){const c=m.getCenter(),d=el.querySelector('.mv-km');el._sz=sz;d.style.width=w/z+'px';d.style.height=h/z+'px';d.style.transform=z>1?`scale(${z})`:'';m.relayout();m.setCenter(c)}
+ {const on=!MS.ed&&z===1;if(el._ed!==on){el._ed=on;m.setDraggable(on);m.setZoomable(on)}}
+ const p=m.getProjection(),o=p.containerPointFromCoords(MLL(0,0)),e=p.containerPointFromCoords(MLL(200,0)),k=(e.x-o.x)/200*z;MS.x=(w/2-o.x*z)/k;MS.y=(h/2-o.y*z)/k;el._k=k;return k};
+const KX=f=>{MS.xz=Math.max(1,Math.min(4,(MS.xz||1)*f));mall()},KZ=d=>{const M=[...document.querySelectorAll('.mapv')].filter(e=>e._km&&e.clientWidth);if(M.length&&M.every(e=>e._km.getLevel()===1)){if(d<0)return KX(2);if(MS.xz>1)return KX(.5)}M.forEach(el=>{const m=el._km;m.setLevel(Math.max(1,Math.min(14,m.getLevel()+d)),{animate:true})})};
+const mpaint=el=>{""")
+r("if(!w||!kset())return;const k=MS.z*Math.min(w/34,h/26),q=","if(!w||!kset()||!KR)return;const k=KM(el),q=")
+a=js.index("/* 배율에 맞는 지도 그림");b=js.index("const p=FIT.place,s=p.s*k",a);js=js[:a]+js[b:]
+r("const K=()=>MS.z*Math.min(el.clientWidth/34,el.clientHeight/26);","const K=()=>el._k||1;let wt=0;")
+r("if(e.target.closest('button'))return;g=[e.clientX,e.clientY];el.setPointerCapture","if(!(MS.ed||MS.xz>1)||e.target.closest('button'))return;g=[e.clientX,e.clientY];el.setPointerCapture")
+a=js.index(" el.addEventListener('wheel',e=>{e.preventDefault();if(MS.ed)");b=js.index("{passive:false})});",a)
+js=js[:a]+" el.addEventListener('wheel',e=>{if(MS.ed){e.preventDefault();MS.T.r+=e.deltaY<0?-1:1;return mall()}const m=el._km;if(!m)return;if(m.getLevel()>1)el._lt=Date.now();const up=e.deltaY<0,dp=m.getLevel()===1&&(up||MS.xz>1);if(e.target.closest('.mv-km')&&!dp)return;e.preventDefault();e.stopPropagation();if(Date.now()-Math.max(wt,(el._lt||0)+100)<300||Math.abs(e.deltaY)<4)return;wt=Date.now();const r=el.getBoundingClientRect();if(dp){const z=MS.xz||1,n=Math.max(1,Math.min(4,z*(up?2:.5)));if(n===z)return;const a=(e.clientX-r.left-r.width/2)/K(),b=(e.clientY-r.top-r.height/2)/K(),c=MLL(MS.x+a*(1-z/n),MS.y+b*(1-z/n));MS.xz=n;mall();document.querySelectorAll('.mapv').forEach(q=>q._km&&q._km.setCenter(c));return mall()}m.setLevel(Math.max(1,Math.min(14,m.getLevel()+(e.deltaY>0?1:-1))),{anchor:m.getProjection().coordsFromContainerPoint(new (KV().Point)(e.clientX-r.left,e.clientY-r.top)),animate:true})},"+js[b:].replace('{passive:false})','{passive:false,capture:true})',1)
+r("if(k==='in'||k==='out')mz(k==='in'?1.5:1/1.5);","if(k==='in'||k==='out')return KZ(k==='in'?-1:1);")
+r("if(MS.z<.3){MS.x=MS.y=0;MS.z=.45}","document.querySelectorAll('.mapv').forEach(el=>{const m=el._km;if(m){m.setLevel(1);m.setCenter(MLL(0,0));const t=.8*Math.min(el.clientWidth,el.clientHeight)/(8*(FIT.r||8));MS.xz=t>=4?4:t>=2?2:1}})")
+r("else{MS.x-=dx;MS.y-=dy;mlim()}mall()","else{const c=MLL(MS.x-dx,MS.y-dy);document.querySelectorAll('.mapv').forEach(q=>q._km&&q._km.setCenter(c))}mall()")
+r("Object.assign(MS,{x:0,y:0,z:1,","Object.assign(MS,{x:0,y:0,z:1,xz:1,")
+
 js = sub(js, "const $=i=>document.getElementById(i)", "const $=i=>R0.getElementById(i)", 1)
 js = sub(js, "const $1=id=>document.getElementById(id)", "const $1=id=>R0.getElementById(id)", 1)
 js = sub(js, "document.querySelectorAll(", "R0.querySelectorAll(")
@@ -70,12 +105,6 @@ js = sub(js, "const OPG=i=>JG('q'+ND[i].pk).then(a=>(a&&a[i])||null)",
          "const OPC={},OPG=i=>OPC[i]||(OPC[i]=Promise.resolve(API.opg?API.opg(i):null).catch(()=>null).then(o=>{if(!o)delete OPC[i];return o}))", 1)
 js = sub(js, "'mock.dwm'", "'lgw.dwm'")
 js = sub(js, "'mock.dw'", "'lgw.dw'")
-# 지도 = 웹 카카오 지도(바깥 DOM)를 슬롯으로 비춰 넣는다 — 지도 도구 CSS 가 웹 것 그대로 먹게
-js = sub(js, '<div class="mph mpk"><span>지도<small>시안에는 이 물건 지도 그림 없음, 실제 화면은 카카오 지도</small></span></div>',
-         '<div class="mph mpk lgw-km" data-kq="${q}" style="display:block;position:relative;padding:0;border-style:solid;overflow:hidden"><slot name="km-${q}"></slot></div>', 1)
-# 명세서는 PDF 원본 그대로(가리지 않음) — 웹 서류 창과 같은 글
-js = sub(js, "sp?'PDF 원본, 임차인 이름만 가림':", "sp?'PDF 원본':", 1)
-js = sub(js, "sp:['매물명세서','법원 원본, 임차인 이름만 가림']", "sp:['매물명세서','법원 원본']", 1)
 # 닫을 때 목록 다시 그리지 않음(목록은 웹 것)
 js = sub(js, "WID='';draw();if(MP())mlist()};", "WID='';API.closed&&API.closed()};", 1)
 
@@ -86,7 +115,8 @@ API.ex={
  favs:ids=>{Set.prototype.clear.call(fav);ids.forEach(i=>Set.prototype.add.call(fav,i));const b=R0.querySelector('#wf [data-h][data-w]');if(b)b.textContent=fav.has(b.dataset.h)?'♥ 관심물건':'♡ 관심담기'},
  nd:(i,d)=>{ND[i]=d;if(WID===i)open(i)},
  on:()=>$('win').classList.contains('on'),
- wid:()=>WID
+ wid:()=>WID,
+ mx:(i,m)=>{if(!ND[i])return;ND[i].mx=m;if(WID!==i)return;KCI='';R0.querySelectorAll('.cp[data-k="mp"]').forEach(c=>cpSet(c,PIX[c.dataset.q].mp));mall()}
 };"""
 
 out = ('/* 경매검색 새 창 — web/pages/lgwin/mkwin.py 가 시안(sian.index.html)에서 만든 파일. 손으로 고치지 말 것 */\n'

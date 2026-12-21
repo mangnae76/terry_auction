@@ -5034,7 +5034,7 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 /* 물건 카드 — 사진 120 · 본문 · 아래 특수 줄 */
 .lsc { position: relative; display: flex; flex-wrap: wrap; gap: 10px; width: 450px; box-sizing: border-box; margin: 0 auto; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); cursor: pointer; } .lsc:hover { border-color: #c9d6ee; } .lsc.on { border-color: #2b6df3; box-shadow: 0 0 0 1px #2b6df3; }
 .lsc-ph { position: relative; flex: 0 0 120px; align-self: stretch; min-height: 120px; overflow: hidden; border-radius: 8px; background: #e4e8ef; }
-.lsc-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lsc-ph img, #lgPage .q-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }   /* 카드 사진 — 지도검색 · 경매검색 같은 규칙(사진을 칸에 맞춰 줄임, 2026-12-21 경매검색은 원래 크기 가운데만 보여 하늘만 나왔음) */
 .lsc-ph .no { position: absolute; inset: 0 0 24px; display: grid; place-items: center; font-size: 12px; color: #71717a; }
 .lsc-dt { position: absolute; left: 0; right: 0; bottom: 0; height: 24px; line-height: 24px; background: rgba(0,0,0,.5); color: #fff; font-size: 12px; text-align: center; white-space: nowrap; } .lsc-dt b { margin-left: 2px; color: #fff; font-weight: 800; }   /* D-day 흰 글(2026-12-16 사용자 "흰색이 더 잘 보이겠다") */
 .lsc-bd { flex: 1; min-width: 0; }
@@ -7152,6 +7152,8 @@ span.cal-day.has { cursor: help; }
 #lgPage .q-f input::placeholder { color: var(--color-muted); }
 #lgPage .q-f .q-v { border-color: var(--color-accent); }
 #lgPage .q-gr, #lgPage .q-ctl > select { flex: 1 1 40%; width: 100%; }
+#lgPage .q-ctl.q-ctl3 { display: grid; grid-template-columns: minmax(68px, 1fr) minmax(84px, 1fr) minmax(0, 1fr); }   /* 시도 · 시군구 · 읍면동 한 줄(2026-12-21 사용자) — 가장 긴 '남양주시' 가 296 판에서도 안 잘리게 */
+#lgPage .q-ctl.q-ctl3 > select { min-width: 0; text-overflow: ellipsis; -webkit-appearance: none; appearance: none; padding: 0 22px 0 8px; background: var(--color-paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236b7280' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 8px center; }
 #lgPage .q-rng { display: grid; grid-template-columns: minmax(0px, 1fr) auto minmax(0px, 1fr) 28px; align-items: center; gap: var(--space-2xs); width: 100%; }
 #lgPage .q-rng input { width: 100%; text-align: right; }
 #lgPage .q-rng.q-day { grid-template-columns: minmax(0px, 1fr); }
@@ -10742,7 +10744,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const lgSpOf = (x) => { const t = `${x.remark || ''} ${(LS_CD.get(x.id) || {}).txt || ''}`; return LG_SG.flatMap(([, l]) => l.filter(([, rx]) => rx.test(t)).map(([n]) => n)); };
   const LGF0 = () => ({ src: 'all', by: 'addr', s: '', g: '', d: '', ct: '', q: '', yr: '', no: '', st: [], f1: '', f2: '', d1: '', d2: '', p1: '', p2: '', m1: '', m2: '', r1: '', r2: '', a1: '', a2: '', un: '㎡', l1: '', l2: '', y1: '', y2: '', k: LG_KG[0][1].map(([t]) => t), sm: 'any', sp: [] });
   const lgClone = (o) => JSON.parse(JSON.stringify(o));
-  const LG = { F: (() => { try { const v = JSON.parse(localStorage.getItem('ta-lgf') || 'null'); return v ? { ...LGF0(), ...v } : LGF0(); } catch (e) { return LGF0(); } })(),
+  const LG = { F: (() => { try { const v = JSON.parse(localStorage.getItem('ta-lgf') || 'null'); return v ? { ...LGF0(), ...v, q: '', g: String(v.g || '').replace(/^(\S+?시)\s*\S+구$/, '$1'), d: /^\S+?시\s*\S+구$/.test(String(v.g || '')) ? '' : v.d || '' } : LGF0(); } catch (e) { return LGF0(); } })(),   /* 예전에 저장한 '부천시 원미구' → '부천시' */
     V: (() => { const v0 = { st: '', so: 'dt', up: 1, n: 20, p: 1, v: 't' }; try { const v = JSON.parse(localStorage.getItem('ta-lgv') || 'null'); return v ? { ...v0, n: [20, 50, 100].includes(v.n) ? v.n : 20, v: v.v === 'c' ? 'c' : 't' } : v0; } catch (e) { return v0; } })(),
     open: new Set(['k0']), more: true, sel: new Set(), L: [], cc: { rows: null, v: null }, bound: false };
   LG.A = lgClone(LG.F);
@@ -10755,6 +10757,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       ap: Number(x.appr) || 0, m: Number(x.min) || 0, f: Number(x.fails) || 0, dt: x.date || '', a: TAPdf_area(x) || 0, fl: lgFl(x) }));
     { const full = new Map(); v.forEach((r) => { if (/\s/.test(r.g)) { const k = `${r.s}|${r.g.split(/\s+/).pop()}`; if (!full.has(k)) full.set(k, r.g); } });   /* '권선구' 만 적힌 줄 → '수원시 권선구'(같은 시도에 있을 때만, 2026-12-21) */
       v.forEach((r) => { if (r.g && !/\s/.test(r.g)) { const f2 = full.get(`${r.s}|${r.g}`); if (f2) r.g = f2; } }); }
+    v.forEach((r) => { r.g0 = r.g; const m = /^(\S+?시)\s*\S+구$/.exec(r.g); if (m) r.g = m[1]; });   /* 구가 있는 시(부천 · 수원 · 성남 …)는 시군구 칸에 시 하나로(2026-12-21 사용자). 새 창 주소엔 구까지(g0) */
     LG.cc = { rows, ver: R.ciVer || 0, v }; return v; };
   const lgN = (v) => (v === '' || v == null ? null : Number(String(v).replace(/,/g, '')));
   const lgIn = (n, a, b, m = 1) => { const p = lgN(a); const q = lgN(b); return (p == null || n >= p * m) && (q == null || n <= q * m); };
@@ -10819,7 +10822,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const plus = (n) => { const d = new Date(`${TODAY_YMD}T00:00:00`); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
     const yNow = new Date(`${TODAY_YMD}T00:00:00`).getFullYear(); const more = LG.more;
     return `<fieldset><legend>경매 · 공매</legend><span class="q-tg q-wide q-src">${[['all', '전체'], ['auc', '경매']].map(([v, t]) => `<button type="button" data-src="${v}" aria-pressed="${F.src === v}" class="${F.src === v ? 'q-on' : ''}">${t}</button>`).join('')}<button type="button" disabled>공매<small>준비중</small></button></span></fieldset>
-      <fieldset><legend>지역</legend><span class="q-tg q-wide">${[['addr', '주소'], ['court', '법원']].map(([v, t]) => `<button type="button" data-by="${v}" aria-pressed="${F.by === v}" class="${F.by === v ? 'q-on' : ''}">${t}</button>`).join('')}</span><div class="q-ctl" style="margin-top:var(--space-xs)">${F.by === 'addr' ? op('s', uniq('s'), '시도') + op('g', F.s ? uniq('g', (r) => r.s === F.s).filter((n) => /[시군구]$/.test(n)) : [], '시군구') + op('d', F.g ? uniq('d', (r) => r.s === F.s && r.g === F.g).filter((n) => /(동|가|리|읍|면)\d*$/.test(n)) : [], '읍면동') : op('ct', uniq('t'), '법원 선택')}${ip('q', 'q-gr', '건물명, 지번 입력', 'text')}</div></fieldset>
+      <fieldset><legend>지역</legend><span class="q-tg q-wide">${[['addr', '주소'], ['court', '법원']].map(([v, t]) => `<button type="button" data-by="${v}" aria-pressed="${F.by === v}" class="${F.by === v ? 'q-on' : ''}">${t}</button>`).join('')}</span><div class="q-ctl${F.by === 'addr' ? ' q-ctl3' : ''}" style="margin-top:var(--space-xs)">${F.by === 'addr' ? op('s', uniq('s'), '시도') + op('g', F.s ? uniq('g', (r) => r.s === F.s).filter((n) => /[시군구]$/.test(n)) : [], '시군구') + op('d', F.g && !base.some((r) => r.s === F.s && r.g === F.g && r.g0 !== r.g) ? uniq('d', (r) => r.s === F.s && r.g === F.g).filter((n) => /(동|가|리|읍|면)\d*$/.test(n)) : [], '읍면동') : op('ct', uniq('t'), '법원 선택')}</div></fieldset>
       <fieldset><legend>사건</legend>${rw('사건번호', `<div class="q-rng" style="grid-template-columns:84px minmax(0,1fr)">${op('yr', Array.from({ length: 6 }, (_, i) => String(yNow - i)), '연도')}${ip('no', 'q-gr', '번호 입력')}</div>`)}${rw('진행상태', ck('st', ['진행', '예정', '유찰']))}</fieldset>
       <fieldset><legend>물건종류</legend>${gp('k', LG_KG)}</fieldset>
       <fieldset><legend>가격</legend>${rw('감정가', rr(rg('p1', 'p2', '만원')))}${rw('최저가', rr(rg('m1', 'm2', '만원')) + qk('m', [['1억 이하', '|10,000'], ['2억 이하', '|20,000']]))}${rw('최저가율', rr(rg('r1', 'r2', '%')) + qk('r', [['70% 이하', '|70'], ['50% 이하', '|50']]))}</fieldset>
@@ -10906,6 +10909,13 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const LGW_RS = { '001': '매각', '002': '유찰', '003': '변경', '004': '취하', '005': '기각', '006': '정지', '007': '연기', '008': '취소' };
   const LGW_CO = /공사|은행|회사|법인|재단|조합|금고|보험|캐피탈|대부|카드|공단|센터|교회|협회|학교|저축|신협|구청|시청|주식|보증|유한|유동화|\(주\)|㈜/;
   /* 임차인 이름 — 사람은 첫 글자 + ○○, 회사는 그대로(시안 규칙). 괄호 안 '임차인 홍길동'도 가림 */
+  /* 명세서 원본에서 가릴 사람 이름 — 점유자 칸 이름(괄호 안 '임차인 홍길동' 포함) + 비고 줄 맨 앞 '홍길동:' . 회사 이름은 두고(채권자 · 회사는 안 가림) */
+  const LGW_NSTOP = /^(임차인|점유자|소유자|채권자|채무자|참고|비고|기타|주의|현황|조사|등기|신고|결과|미상|불명)$/;
+  const lgwHide = (sp) => { const out = new Set(); const add = (t0) => { const t = String(t0 || '').replace(/[\s*]+/g, ''); if (/^[가-힣]{2,4}$/.test(t) && !LGW_CO.test(t) && !LGW_NSTOP.test(t)) out.add(t); };
+    ((sp && sp.rows) || []).forEach((r) => { const s = String(r.name || '').replace(/\s+/g, ''); const m = /^(.+?)\((.*?)\)?$/.exec(s); if (!m) { add(s); return; } add(m[1]); add(m[2].replace(/^(임차인|양도인|승계인|전세권자|임차권자|입주자):?/, '')); });
+    String((sp && sp.note) || '').split('\n').forEach((l) => { const m = /^\s*([가-힣]{2,4})\s*[:：]/.exec(l); if (m) add(m[1]); });
+    return [...out].sort((a, b) => b.length - a.length); };
+  const lgwMask = (s, hide) => hide.reduce((a, n) => a.split(n).join(`${n[0]}○○`), String(s || ''));
   const lgwNm = (n0) => { const s0 = String(n0 || '').replace(/\s+/g, '').replace(/\*+/g, ''); if (!s0) return '-';
     const one = (t) => (!t ? '' : LGW_CO.test(t) ? t.slice(0, 24) : /^[A-Za-z]/.test(t) ? `${t[0]}○○○` : `${t[0]}○○`);
     const m = /^(.+?)\((.*?)\)?$/.exec(s0); if (!m) return one(s0);
@@ -10918,7 +10928,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     if (e || m) return Math.round((e ? Number(e[1]) * 1e8 : 0) + (m ? Number(m[1]) * 1e4 : 0)); const n = Number(t0.replace(/[^\d]/g, '')); return Number.isFinite(n) ? n : 0; };
   /* 시안 목록 줄 꼴(items.json) — 경매검색 한 줄에서 */
   const lgwX = (r) => { const x = r.x; const f = LS_FACT.get()[x.id] || {};
-    return { i: r.i, c: r.c, t: r.t, dp: x.dept || '', k: r.k, s: r.s, g: r.g, d: r.d, l: x.lot || '', b: x.bld || '', u: lsUnit(x.unit || ''), rd: x.road || '',
+    return { i: r.i, c: r.c, t: r.t, dp: x.dept || '', k: r.k, s: r.s, g: r.g0 || r.g, d: r.d, l: x.lot || '', b: x.bld || '', u: lsUnit(x.unit || ''), rd: x.road || '',
       a: r.a, ap: r.ap, m: r.m, f: r.f, dt: r.dt, tm: /^\d{4}$/.test(String(x.time || '')) ? String(x.time) : '', st: r.st, fl: r.fl, n: lgSpOf(x), pn: Number(x.pn) || 1,
       ld: Number(f.land) || 0, tx: x.remark || '', la: Number(x.lat) || 0, ln: Number(x.lng) || 0, top: Number(f.top) || 0, p: 0 }; };
   /* 스토리지 서류(법원 JSON 그대로) → 시안 doc 꼴 */
@@ -11015,8 +11025,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       sh, wh: dn ? Number(dn.rgltRateDnmnVal) || 0 : 0, lots: lands.map((l) => detTxt(l.landArDts)).filter(Boolean), str: (/(\S+구조)/.exec(String(own.bldSdtrDtlDts || '')) || [])[1] || t.structure || '',
       ae: Object.keys(AEN).filter((k) => grp.has(k)).map((k) => [AEN[k], H(grp.get(k))]), rb: [rq.r ? `방 ${rq.r}` : '', rq.b ? `화장실 ${rq.b}` : ''].filter(Boolean).join(' · '),
       t, pu: [Number(o.pu && o.pu.exclusive) || 0, Number(o.pu && o.pu.common) || 0], pub: [pub ? Number(pub.price) || 0 : 0, pub ? String(pub.year || '') : ''],
-      ten: lgwTen(o.sp, mal), tn: o.sp && o.sp.none ? 1 : 0, tno: '', tr: o.tr || null, doc: D,
-      p: flat.filter((q0) => q0.url).map((q0) => [q0.g === 'plan' ? 'pl' : q0.g === 'map' ? 'mp' : 'ph', q0.url]), pk: 0, sl: o.sl || null, so1: spJ && spJ.file ? 1 : 0, sbp: 0, mo };
+      ten: lgwTen(o.sp, mal), tn: o.sp && o.sp.none ? 1 : 0, tno: o.sp && o.sp.note ? lgwMask(o.sp.note, lgwHide(o.sp)) : '', tr: o.tr || null, doc: D,
+      p: flat.filter((q0) => q0.url).map((q0) => [q0.g === 'plan' ? 'pl' : q0.g === 'map' ? 'mp' : 'ph', q0.url]), pk: 0, sl: o.sl || null, so1: spJ && spJ.file ? 1 : 0, sbp: o.sp && o.sp.bp && o.sp.bp.some((n) => n <= 12) ? 1 : 0, mo };
   }
   /* 한 물건 자료 모으기 — 서로 기다리지 않게 한꺼번에, 늦는 것은 끊고(빈칸) */
   async function lgwNd(id) {
@@ -11036,16 +11046,32 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const spP = spJ && spJ.file && T.specTenants ? T.specTenants(`${base}/${seq}/${spJ.file}`) : null;
     const [t, pu, pub, tr, sl, sp] = await Promise.all([cut(tP, 8000), cut(puP, 8000), cut(pubP, 8000), cut(trP, 10000), cut(saP, 10000), cut(spP, 10000)]);
     if (!d) return null;
+    { const mt = LGW.meta.get(id); if (mt) Object.assign(mt, { hide: lgwHide(sp), bp: (sp && sp.bp) || [] }); }
     const nd = lgwMake(x, d, docs, { t, pu, pub, tr, sl, sp });
+    setTimeout(() => lgwPlan(x, id, nd), 0);
     const row = LGW.rows.find((q) => q.i === id); if (row && !row.tm) { const h = nd.dx.find((q) => q[1] === nd.now); if (h && /^\d{4}$/.test(h[2])) row.tm = h[2]; }
     if (row && !row.ld && nd.sh) row.ld = nd.sh;
     return nd;
   }
+  /* 도면얹기 · 외곽선 — 지도검색 사진 전체 화면과 같은 loadPlanView(건물 외곽선은 브이월드, 도면 방향 · 자리는 planCompass). 도면을 앞에서부터 넷까지 보고
+     맞는 것이 나오면 창의 지도만 다시 그린다. 못 맞추면 지도와 물건 자리만(도면 단추 없음). 저장하지 않는다 */
+  async function lgwPlan(x, id, nd) {
+    const T = CLOUD.T; const srcs = (nd.p || []).filter((q) => q[0] === 'pl').map((q) => q[1]); if (!T || !T.loadPlanView || !srcs.length || !Number(x.lat) || !Number(x.lng)) return;
+    const pos = async () => ({ lat: Number(x.lat), lng: Number(x.lng) });
+    for (let i = 0; i < Math.min(4, srcs.length); i += 1) {
+      let v = null; try { v = await T.loadPlanView({ srcs, index: i, unit: String(x.unit || ''), bldName: String(x.bld || ''), kind: String(x.kind || ''), pos }); } catch (e) { v = null; }
+      if (!v || !v.place || !v.mask) continue;
+      const [cx, cy] = v.place.cx; const m = v.mask; const cv = document.createElement('canvas'); cv.width = m.w; cv.height = m.h; const g = cv.getContext('2d'); const im = g.createImageData(m.w, m.h);
+      for (let k = 0; k < m.d.length; k += 1) if (m.d[k]) im.data[k * 4 + 3] = 255; g.putImageData(im, 0, 0);
+      const mx = { pi: i, P: v.me.P.map(([a, b]) => [a + cx, b + cy]), ang: v.ang, w: v.imgW, h: v.imgH, place: v.place, ms: cv.toDataURL('image/png'), r: v.r, st: v.st };
+      if (LGW.ex) LGW.ex.mx(id, mx); return;
+    }
+  }
   /* 명세서 원본 — PDF 쪽을 시안 그림 꼴 { p: webp base64[], c: [[0,0,1130,h]], b: [] }로(상세 안 원본 · 서류 창 명세서 둘 다 이것을 쓴다). 부동산의 표시 쪽은 따로 가려 두지 않아 빈칸 */
   async function lgwOpg(id) {
     const m = LGW.meta.get(id); const T = CLOUD.T; if (!m || !m.file || !T || !T.openPdfPages) return null;
-    const pdf = await T.openPdfPages(`${m.base}/${m.seq}/${m.file}`); const o = { p: [], c: [], b: [] };
-    for (let i = 1; i <= Math.min(pdf.n, 12); i += 1) { const cv = document.createElement('canvas'); await pdf.draw(i, cv, 1130);
+    const pdf = await T.openPdfPages(`${m.base}/${m.seq}/${m.file}`); const o = { p: [], c: [], b: (m.bp || []).filter((n) => n <= Math.min(pdf.n, 12)).map((n) => n - 1) };   /* b — 부동산의 표시 쪽(목록 칸) */
+    for (let i = 1; i <= Math.min(pdf.n, 12); i += 1) { const cv = document.createElement('canvas'); await pdf.draw(i, cv, 1130, m.hide || []);   /* 임차인 이름만 가림 */
       const u = cv.toDataURL('image/webp', 0.8); o.p.push(u.slice(u.indexOf(',') + 1)); o.c.push([0, 0, 1130, Math.round((1130 * cv.height) / Math.max(1, cv.width))]); }
     return o.p.length ? o : null;
   }
@@ -11063,6 +11089,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     seenGet: () => { try { const o = LS_SEEN.get(); return JSON.stringify(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, new Date(v && v.t).getTime() || 0]).filter(([, t]) => t > 0))); } catch (e) { return '{}'; } },
     seenSet: (js) => { try { const o = JSON.parse(js); const id = Object.keys(o).reduce((a, k) => (!a || o[k] > o[a] ? k : a), ''); if (id) lgwSeen(id); } catch (e) { /* 다음에 */ } },
     closed: () => {},
+    kakao: () => (CLOUD.T ? Promise.resolve(CLOUD.T) : loadParser()).then((T) => (T && T.loadKakaoMaps ? T.loadKakaoMaps() : null)).catch(() => null),
   });
   /* 내가 본 때 · 우리 조회수(같은 사람 하루 한 번, 운영진 빼고) — 지도검색 상세(lsOpenDetail)와 같게 */
   const lgwSeen = (id) => { const prev = LS_SEEN.get()[id]; const T0 = CLOUD.T; const ops = !!(T0 && T0.isAdminEmail && CLOUD.auth && T0.isAdminEmail(CLOUD.auth.email));
@@ -11072,23 +11099,9 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const lgwLoad = () => (window.LGW_INIT ? Promise.resolve() : LGW.p || (LGW.p = new Promise((ok, no) => {
     const s = document.createElement('script'); s.src = `${/\/web$/.test(location.pathname) ? '/web/' : ''}lgwin.js?v={{LGW_V}}`; s.async = true;
     s.onload = () => (window.LGW_INIT ? ok() : no(new Error('lgw'))); s.onerror = () => { LGW.p = null; no(new Error('lgw')); }; document.head.appendChild(s); })));
-  /* 지도 칸 — 시안의 지도 자리(slot km-*)에 웹 카카오 지도(바깥 DOM)를 비춰 넣는다. 도구 · 확대 단추 · 지도 규칙은 다른 지도와 같은 createMapView · mountKakaoTools */
-  function lgwMaps(host) {
-    const T = CLOUD.T; if (!T || !T.createMapView || !LGW.ex) return; const id = LGW.ex.wid(); const r = LGW.rows.find((q) => q.i === id);
-    host.shadowRoot.querySelectorAll('.lgw-km[data-kq]').forEach((ph) => { const q = ph.dataset.kq; let el = host.querySelector(`:scope > [slot="km-${q}"]`);
-      if (!el) { el = document.createElement('div'); el.slot = `km-${q}`; el.className = 'l1-map-host'; el.innerHTML = '<div class="l1-map-in"></div><div class="sx-map-tools l1-map-tools"></div>'; host.appendChild(el);
-        const o = { el, mv: null, id: '' }; el.__lgw = o;
-        T.createMapView(el.querySelector('.l1-map-in'), { zoomControl: 'topright', kakaoTools: true, leaflet: { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.25 } }).then((mv) => { o.mv = mv;
-          if (mv.native && T.mountKakaoTools) { try { T.mountKakaoTools(el.querySelector('.l1-map-tools'), mv.native.k, mv.native.map, null, () => {}); } catch (e) { /* 도구 없이 지도만 */ } }
-          new ResizeObserver(() => { if (el.clientWidth) mv.relayout(); }).observe(el); lgwMaps(host); }).catch(() => {}); }
-      const o = el.__lgw; if (!o.mv || !r || !r.la || !r.ln || o.id === id) return; o.id = id; const p = { lat: r.la, lng: r.ln };
-      o.mv.clear(); o.mv.relayout(); o.mv.fitRadius(p, 120);
-      o.mv.pin(p, { className: 'cmp-bub me', html: `<div class="cb"><b><span class="nm">${esc(r.b || caseDash(r.c) || '경매물건')}</span></b><span>경매물건</span></div>`, z: 1000, interactive: false }); });
-  }
   async function lgOpen(id) {
     try { await lgwLoad(); } catch (e) { toast('상세 창을 열지 못했습니다 — 잠시 뒤 다시 눌러 주세요.', 'info'); return; }
-    if (!LGW.ex) { let host = $('lgwHost'); if (!host) { host = document.createElement('div'); host.id = 'lgwHost'; document.body.appendChild(host); } LGW.ex = window.LGW_INIT(host, lgwApi());
-      let t0 = 0; new MutationObserver(() => { if (!t0) t0 = requestAnimationFrame(() => { t0 = 0; lgwMaps(host); }); }).observe(host.shadowRoot, { childList: true, subtree: true }); }
+    if (!LGW.ex) { let host = $('lgwHost'); if (!host) { host = document.createElement('div'); host.id = 'lgwHost'; document.body.appendChild(host); } LGW.ex = window.LGW_INIT(host, lgwApi()); }
     LGW.rows = LG.L.map(lgwX); lgwFavSync(); LGW.ex.open(LGW.rows, id);
   }
   function lsGridPaint() {
@@ -11107,8 +11120,19 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const lsStore = (key, cap) => { let m = null;
     const get = () => { if (!m) { try { m = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) { m = {}; } } return m; };
     const put = (id, v) => { const o = get(); o[id] = { ...(o[id] || {}), ...v, t: Date.now() }; const ks = Object.keys(o); if (ks.length > cap) ks.sort((p, q) => (o[p].t || 0) - (o[q].t || 0)).slice(0, ks.length - cap).forEach((k) => { delete o[k]; }); try { localStorage.setItem(key, JSON.stringify(o)); } catch (e) { /* 저장소가 차면 이 브라우저에서만 못 남김 */ } };
-    return { get, put }; };
-  const LS_SEEN = lsStore('ta-lsSeen', 2000);   /* 내가 연 물건 — { id: { t } } · 2,000건(약 60KB, localStorage 규칙) */
+    const save = () => { try { localStorage.setItem(key, JSON.stringify(get())); } catch (e) { /* 그만 */ } };
+    return { get, put, save }; };
+  const LS_SEEN0 = lsStore('ta-lsSeen', 2000);   /* 내가 연 물건 — { id: { t } } · 2,000건(약 60KB, localStorage 규칙) */
+  /* 조회일시 계정 저장(2026-12-21) — 최근 1,000건을 'id:시각36' 쉼표 줄로 ta.web.seen 에 적으면 services/uiPrefSync 가 내 설정 DB 로 올린다.
+     로그인해 DB 값을 받으면(ui-prefs:loaded) 이 브라우저 것과 합친다(늦은 시각이 이김) — 다른 기기에서 본 것도 조회일시에 남는다 */
+  const SEEN_SYNC = 'ta.web.seen'; let seenT = 0;
+  const seenPack = () => Object.entries(LS_SEEN0.get()).filter(([, v]) => v && v.t > 0).sort((a, b) => b[1].t - a[1].t).slice(0, 1000).map(([k, v]) => `${k}:${Math.round(v.t).toString(36)}`).join(',');
+  const seenUp = () => { clearTimeout(seenT); seenT = setTimeout(() => { try { localStorage.setItem(SEEN_SYNC, seenPack()); } catch (e) { /* 그만 */ } }, 2000); };
+  const seenDown = () => { let s = ''; try { s = localStorage.getItem(SEEN_SYNC) || ''; } catch (e) { /* 그만 */ } if (!s) return false; const o = LS_SEEN0.get(); let ch = false;
+    s.split(',').forEach((q) => { const i = q.lastIndexOf(':'); const k = q.slice(0, i); const tt = parseInt(q.slice(i + 1), 36); if (k && tt > 0 && !(o[k] && o[k].t >= tt)) { o[k] = { ...(o[k] || {}), t: tt }; ch = true; } });
+    if (ch) LS_SEEN0.save(); return ch; };
+  const LS_SEEN = { get: LS_SEEN0.get, put: (id, v) => { LS_SEEN0.put(id, v); seenUp(); } };
+  seenDown();
   const LS_FACT = lsStore('ta-lsFacts', 1500);  /* 한 번 연 상세에서 얻은 값 — { id: { top, land, pub, pic } } · 1,500건 */
   const LS_CD = new Map(); let lsCdT = 0;   /* 카드 값 — id → { b: 건축물대장 사실, top: 전체 층, land, txt: 법원 특수 글, done } */
   const lsQ = { run: 0, wait: [] }; const lsQPush = (fn) => { lsQ.wait.push(fn); lsQNext(); };
@@ -15576,6 +15600,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   window.addEventListener('son:pick', () => { if (S.route === 'market' && S.marketTab === 'son') renderSonHead(); });
   /* 로그인 뒤 내 설정 DB 의 화면 설정을 받으면(services/uiPrefSync) — 정렬 · 보기 · 물건등록 방식 · 스토어 탭 · 도우미 접힘을 다시 읽어 그린다 */
   window.addEventListener('ui-prefs:loaded', () => {
+    if (seenDown()) { seenUp(); if (S.route === 'listings' && S.lsMode === 'list' && $('q-res')) setTimeout(lgPatch, 0); }   /* 다른 기기에서 본 물건 — 합친 것을 다시 올리고 조회일시 칸을 고친다 */
     S.layout = store.get('wlp.web.layout', S.layout); S.sort = store.get('wlp.web.sort', S.sort); S.caseDesc = !!store.get('wlp.web.caseDesc', S.caseDesc);
     if (S.storeTab && !S.storeTabPinned) S.storeTab = store.get('wlp.web.storeTab2', S.storeTab);
     try { R.mode = localStorage.getItem('wlp.web.regMode') === 'manual' ? 'manual' : 'auto'; } catch (e) { /* 그만 */ }

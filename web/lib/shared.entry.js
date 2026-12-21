@@ -113,6 +113,7 @@ export { geocodeAddress, parseAddressLines } from '../../src/services/routeOptim
 export { createMapView } from '../../src/services/mapView';
 /* 카카오 지도 스크립트를 사이트가 뜨자마자 미리 받는다(2026-11-30 사용자: 다른 사이트는 지도가 바로 뜬다) */
 import { preloadKakaoMaps } from '../../src/services/mapView';
+export { loadKakaoMaps } from '../../src/services/mapView';   /* 경매검색 새 창 지도(시안 지도 엔진 + 카카오) — 같은 SDK 를 한 번만 받는다 */
 try { (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => preloadKakaoMaps()); } catch { /* 그만 */ }
 /* 지도 공통 — 고른 건물(필지) 테두리 · 읍면동 점선 경계(손품조사 지도들과 같게, 2026-11-11) */
 export { parcelShapeOf, dongShapeOf } from '../../src/services/zoning';
