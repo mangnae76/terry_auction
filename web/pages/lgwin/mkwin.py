@@ -125,6 +125,10 @@ js = sub(js, "fill=\"${s === '북' ? '#e0342b' : '#1b2430'}\"", "fill=\"${s === 
 # 감정가 대비 막대(진행 막대처럼 보임) 뺌(2026-12-21 사용자 '그런 거 하지 마')
 js = sub(js, '<div class="gauge" role="img" aria-label="감정가의 ${RT(x)}%"><i style="transform:scaleX(${Math.min(1,RT(x)/100)})"></i></div>', '', 1)
 
+# 카드 금액 공식 — 감정가 아래 최저가, 퍼센트는 금액 옆, 글 크기 · 굵기 같게 색만(2026-12-21 사용자). 웹 lgPbC 와 같게
+js = sub(js, '<dt>${RT(x)}%</dt><dd class="mn">${W(x.m)}</dd></dl>', '<dt>최저가</dt><dd class="mn">${x.ap?`<span class="rp">(${RT(x)}%)</span> `:\'\'}${W(x.m)}</dd></dl>', 1)
+css += '\n.pb .mn { font-size:inherit!important;font-weight:inherit!important } .pb .rp { color:var(--color-muted) }'
+
 ex = """
 API.ex={
  open:(rows,id)=>{DB=rows;L=rows.slice();cur=-1;open(id)},
