@@ -3432,6 +3432,8 @@ type FieldRow = {
   extra?: { id: string; placeholder: string; money?: boolean };
   /** 직접 적는 항목 */
   text?: boolean;
+  /** 적는 칸 앞 기호 단추(눌러 넣고 이어서 숫자) — 출입문 · 현관 비번(2026-12-21 사용자) */
+  keys?: string[];
   placeholder?: string;
   suffix?: string;
   /** 줄 밑에 비고 한 칸을 더 낸다 — 고른 값만으로는 모자란 말을 적는 자리 */
@@ -3502,8 +3504,8 @@ const FIELD_SECTIONS: Array<{ title: string; special?: 'report'; items: FieldRow
       { id: 'fs.bikeKeep', label: '자전거보관', options: ['O', 'X'], noteOptions: ['사용', '방치'] },
       { id: 'fs.cleanCo', label: '계단청소', options: ['O', 'X'], noteOptions: oxPicks('관리') },
       { id: 'fs.elevator', label: '엘리베이터', options: ['O', 'X'], noteOptions: ['엘리베이터 있음', '엘리베이터 없음'] },
-      { id: 'fs.doorCode', label: '출입문비번', text: true, placeholder: '비밀번호입력' },
-      { id: 'fs.entryCode', label: '현관비번', text: true, placeholder: '비밀번호입력' },
+      { id: 'fs.doorCode', label: '출입문비번', text: true, keys: ['bell', 'key', '#', '*'], placeholder: '비밀번호입력' },   /* 공동현관 — 종(호출) · 열쇠 · 샵 · 별(2026-12-21 사용자) */
+      { id: 'fs.entryCode', label: '현관비번', text: true, keys: ['#', '*'], placeholder: '비밀번호입력' },
     ],
   },
   {
@@ -4116,6 +4118,18 @@ const setFieldVal = (id: string, value: string) => {
   sf.fieldValues[id] = value;
 };
 // 현장조사는 편집 버튼 없이 바로 고친다 — 적는 즉시 저장한다
+/* 비번 기호 단추 — 누르면 커서 자리에 기호를 넣고 칸에 커서를 둔다(이어서 숫자). 종 · 열쇠는 그림 글자로 적어 둔다 */
+const FS_KEY_CH: Record<string, string> = { bell: '🔔', key: '🔑', '#': '#', '*': '*' };
+const FS_KEY_NAME: Record<string, string> = { bell: '종', key: '열쇠', '#': '샵', '*': '별' };
+const fsKeyIns = (id: string, k: string, ev: Event) => {
+  const inp = (ev.currentTarget as HTMLElement).closest('.adp-fs-unit')?.querySelector('input') as HTMLInputElement | null;
+  const v = fieldVal(id); const ch = FS_KEY_CH[k] ?? k;
+  const live = !!inp && document.activeElement === inp;
+  const a = live && inp!.selectionStart != null ? inp!.selectionStart : v.length;
+  const b = live && inp!.selectionEnd != null ? inp!.selectionEnd : a;
+  setFieldValNow(id, v.slice(0, a) + ch + v.slice(b));
+  void nextTick(() => { if (!inp) return; inp.focus(); const p = a + ch.length; try { inp.setSelectionRange(p, p); } catch { /* 그만 */ } });
+};
 const setFieldValNow = (id: string, value: string) => {
   setFieldVal(id, value);
   persistSoon();
@@ -11463,7 +11477,17 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                   </span>
                   <template v-else-if="item.text">
                     <span class="adp-fs-unit">
-                      <input class="adp-fs-input" :placeholder="item.placeholder" :value="fieldVal(item.id)" @input="setFieldValNow(item.id, ($event.target as HTMLInputElement).value)" />{{ item.suffix }}
+                      <span v-if="item.keys" class="adp-fs-keys" role="group" :aria-label="`${item.label} 기호`"><button
+                        v-for="k in item.keys"
+                        :key="k"
+                        type="button"
+                        class="adp-fs-key"
+                        :aria-label="`${FS_KEY_NAME[k]} 넣기`"
+                        :data-tip="FS_KEY_NAME[k]"
+                        @mousedown.prevent
+                        @click="fsKeyIns(item.id, k, $event)"
+                      ><svg v-if="k === 'bell'" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></svg><svg v-else-if="k === 'key'" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4" /><path d="M12 12h9M18 12v3M15.5 12v2.5" /></svg><b v-else>{{ k }}</b></button></span>
+                      <input class="adp-fs-input" :inputmode="item.keys ? 'numeric' : undefined" :placeholder="item.placeholder" :value="fieldVal(item.id)" @input="setFieldValNow(item.id, ($event.target as HTMLInputElement).value)" />{{ item.suffix }}
                     </span>
                   </template>
                   <template v-else>
@@ -14721,6 +14745,14 @@ input.cmp-rk.in.typed { background: #fff8e6; border-color: #d97706; color: #b453
 .adp-survey-body textarea::placeholder { color: #9ca3af; opacity: 1; }
 .adp-fs-unit { display: flex; align-items: center; justify-content: flex-end; gap: 3px; width: 100%; }
 .adp-fs-unit .adp-fs-input { flex: 1 1 auto; min-width: 0; }
+/* 비번 기호 단추 — 칸 앞 작은 네모(종 · 열쇠 · 샵 · 별), 칸 높이와 같게 */
+.adp-fs-keys { display: inline-flex; gap: 3px; flex: 0 0 auto; align-self: stretch; margin-right: 3px; }
+.adp-fs-key { display: inline-grid; place-items: center; width: 28px; height: auto; min-height: 28px; box-sizing: border-box; padding: 0; border: 1px solid #e3e8f0; border-radius: 6px; background: #fff; color: #4b5563; cursor: pointer; }
+.adp-fs-key svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.adp-fs-key b { font-size: 15px; font-weight: 700; line-height: 1; }
+.adp-fs-key:hover { border-color: #2b6df3; color: #2b6df3; }
+.adp-fs-key:active { background: #eef4ff; }
+.adp-fs-key:focus-visible { outline: 2px solid #2b6df3; outline-offset: 1px; }
 /* 선택 버튼은 줄바꿈 없이 한 줄에 둔다 */
 /* 고르는 단추가 한 개인 줄(미납관리비)과 두 개인 줄(전기·수도·가스)이 섞여 있어
    옆 입력칸의 폭이 줄마다 달랐다 — 최소 폭을 맞춰 칸 끝을 나란히 세운다.

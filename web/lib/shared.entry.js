@@ -7,15 +7,13 @@ globalThis.pdfjsWorker = pdfjsWorker;
 
 // PDF 읽기 — 앱 선정물건등록(PdfImportPage)과 같은 규칙
 export { parsePdfBytes, parseAuctionPdfText, buildLineText } from '../../src/services/pdfAuctionImport';
-// 원클릭 등록(2026-12-14) — 법원경매정보 물건상세 화면 글 → PDF 인쇄본 글 꼴(같은 파서로 읽는다)
-export { courtPageText, isCourtPageText } from '../../src/services/courtPageText';
 export { parsedFromCase } from '../../src/services/caseRegister';
 export { loadCourtItems, courtItemArea, loadCourtResults, distMeters } from '../../src/services/courtItems';
 export { placeLatLng, regionAt, addrLatLng } from '../../src/services/addressSearch';   /* 검색 — 역 · 학교 근처 물건 */
 export { fetchCourtDetail, fetchCourtDetailKept, courtThumbUrl, fetchCourtBrief, applyCourtDetail, courtPhotosOf, courtShotPick } from '../../src/services/courtDetail';   /* 검색 '추가' — 대법원 상세 1건(중계 서버) */
 export { courtDocBase, courtDocJson, openPdfPages, specTenants } from '../../src/services/courtDocs';   /* 서류 창 — 스토리지에 받아 둔 법원 서류 읽기 · 명세서 PDF 쪽 그리기(2026-12-18) */
 export { saveSitePhoto } from '../../src/services/sitePhotoRepository';
-export { courtPicsRedo } from '../../src/services/courtPicsRedo';   /* 예전 법원 사진 → 새 규칙(건물 1장 + 도면), 2026-12-19 */   /* 검색 '추가' — 대법원 사진 앞 4장을 본건사진에 */   /* 물건등록 › 검색 — 법원 진행 물건(2026-12-14) */   /* 원클릭 — 물건상세검색 목록 줄 값으로 물건 만들기 */
+export { courtPicsRedo } from '../../src/services/courtPicsRedo';   /* 예전 법원 사진 → 새 규칙(건물 1장 + 도면), 2026-12-19 */   /* 검색 '추가' — 대법원 사진 앞 4장을 본건사진에 */   /* 법원 진행 물건(2026-12-14) */
 // 구글드라이브 폴더 읽기 — claude.ai 바깥(우리 주소)에서 열렸을 때 앱과 같은 워커로 읽는다
 export { listDrivePdfFiles, parseDrivePdfFile, downloadDrivePdfBytes } from '../../src/services/pdfAuctionImport';
 // AI 자동 파싱 — 앱과 같은 Gemini 키 보관 · 키 확인 · 빈칸 채우기 (키는 로그인 계정마다 userPrefs/{uid}.geminiKey)
