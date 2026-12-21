@@ -11075,7 +11075,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       const [cx, cy] = v.place.cx; const m = v.mask; const cv = document.createElement('canvas'); cv.width = m.w; cv.height = m.h; const g = cv.getContext('2d'); const im = g.createImageData(m.w, m.h);
       for (let k = 0; k < m.d.length; k += 1) if (m.d[k]) im.data[k * 4 + 3] = 255; g.putImageData(im, 0, 0);
       const mx = { pi: i, P: v.me.P.map(([a, b]) => [a + cx, b + cy]), ang: v.ang, w: v.imgW, h: v.imgH, place: v.place, ms: cv.toDataURL('image/png'), r: v.r, st: v.st };
-      if (LGW.ex) LGW.ex.mx(id, mx); return;
+      if (LGW.ex) LGW.ex.mx(id, mx); if (LGW.px && LGW.pw && !LGW.pw.closed && LGW.pxDoc === LGW.pw.document) LGW.px.mx(id, mx); return;   /* 따로 뜬 창에도 도면얹기 · 경계 */
     }
   }
   /* 명세서 원본 — PDF 쪽을 시안 그림 꼴 { p: webp base64[], c: [[0,0,1130,h]], b: [] }로(상세 안 원본 · 서류 창 명세서 둘 다 이것을 쓴다). 부동산의 표시 쪽은 따로 가려 두지 않아 빈칸 */
