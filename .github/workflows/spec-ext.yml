@@ -11,6 +11,8 @@ on:
   workflow_run:   # 매일 — 법원 진행 물건 받기가 끝나면 전국 새 물건(12-18 사용자 '매일매일 전국 진행 · 예정 새 물건')
     workflows: ['법원 진행 물건']
     types: [completed]
+  schedule:   # 예비 — 아침 7시(한국) 한 번 더. 이어 받기가 안 돌았거나 빠진 날도 그날 새 물건을 받는다(12-22 사용자 '매일 받으라고 했잖아'). 이미 받은 것은 '같음'으로 건너뜀
+    - cron: '0 22 * * *'
   workflow_dispatch:
     inputs:
       sido:
@@ -27,7 +29,7 @@ permissions:
 
 jobs:
   spec:
-    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && !contains(github.event.workflow_run.head_commit.message, '[다음기일만]')) }}   # 다음 기일만 실행 뒤엔 잇지 않는다(12-19)
+    if: ${{ github.event_name != 'workflow_run' || ((github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure') && !contains(github.event.workflow_run.head_commit.message, '[다음기일만]')) }}   # 다음 기일만 실행 뒤엔 잇지 않는다(12-19)
     # 동시 실행 묶음은 일 단위(12-19) — 건너뛴 실행이 돌던 실행을 끊지 않게(01:08 서류 #26 이 #25 를 끊음)
     concurrency:   # 시도마다 따로 돌게(12-18 사용자 '경기도 8줄 돌려' — 한 줄로 묶으면 기다리던 서울이 취소된다)
       group: spec-ext-${{ inputs.sido || (github.event_name == 'workflow_run' && 'daily') || github.sha }}
@@ -43,9 +45,8 @@ jobs:
         with:
           node-version: 22
       - run: |
-          if [ "$(head -1 once-docs.txt | tr -d '[:space:]')" = "STOP" ]; then echo "멈춤 — once-docs.txt STOP(법원 서류 받기 멈춤)"; exit 0; fi   # 2026-12-22 사용자 '법원 서류 꺼'
           if [ "${{ github.event_name }}" = "push" ]; then export SIDO="$(head -1 once-spec.txt | tr -d '[:space:]')"; fi
-          if [ "${{ github.event_name }}" = "workflow_run" ]; then export SIDO=전국; fi
+          if [ "${{ github.event_name }}" = "workflow_run" ] || [ "${{ github.event_name }}" = "schedule" ]; then export SIDO=전국; fi   # 법원 물건 받기가 막혀 실패해도 받은 법원 몫은 이어서(12-22)
           echo "시도: ${SIDO} · 줄: ${LANES}"
           node spec-ext.mjs
         env:
