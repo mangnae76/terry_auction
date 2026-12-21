@@ -79,7 +79,7 @@ const CSS_V = await hashOf('pdfparse.css');
 await writeFile(path.join(out, 'lgwin.js'), await readFile(path.join(here, 'pages/lgwin/lgwin.js')));
 const LGW_V = await hashOf('lgwin.js');
 // 경매검색 상세를 따로 뜨는 브라우저 창으로 — 창 페이지(lgwpop.html), lgwin.js 를 그 창에서 받는다(2026-12-21)
-await writeFile(path.join(out, 'lgwpop.html'), (await readFile(path.join(here, 'pages/lgwin/pop.html'), 'utf8')).split('{{LGW_V}}').join(LGW_V));
+await writeFile(path.join(out, 'lgwpop.html'), (await readFile(path.join(here, 'pages/lgwin/pop.html'), 'utf8')).split('{{LGW_V}}').join(LGW_V).split('{{MARK}}').join('data:image/png;base64,' + (await readFile(path.join(root, 'src/assets/icones/log/LOGO_MARK.png'))).toString('base64')));   // 창 아이콘 — 주사위 동그라미 로고(12-21 사용자)
 const body = src.replace(/^<!--[\s\S]*?-->\s*/, '').split('{{LOGO_WHITE}}').join(logo).split('{{BUILD_ID}}').join(BUILD_ID).split('{{PDF_V}}').join(PDF_V).split('{{CSS_V}}').join(CSS_V).split('{{LGW_V}}').join(LGW_V);
 const doc = `<!doctype html>
 <html lang="ko">

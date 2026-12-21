@@ -148,7 +148,7 @@ js = sub(js, "function place(){if(SM())return;", "function place(){if(API.pop){c
 js = sub(js, "if(d.x!==undefined)return shut();", "if(d.x!==undefined)return API.pop?window.close():shut();", 1)
 js = sub(js, "if(e.target.id==='win')return shut();", "if(e.target.id==='win')return API.pop?0:shut();", 1)
 js = sub(js, "$('win').classList.contains('on')&&!wisMin('win'))shut()", "$('win').classList.contains('on')&&!wisMin('win')&&!API.pop)shut()", 1)
-js = sub(js, "$('wf').innerHTML=`<div class=\"wb\">", "if(API.pop)document.title=`마이턴옥션 경매 ${x.c}`;$('wf').innerHTML=`<div class=\"wb\">", 1)
+js = sub(js, "$('wf').innerHTML=`<div class=\"wb\">", "if(API.pop)document.title=`경매 ${x.c}`;$('wf').innerHTML=`<div class=\"wb\">", 1)
 css += ':host(.pop) .win .wb :is([data-wn="win"],[data-mx],[data-x]) {display:none} :host(.pop) .win .wb {cursor:default} :host(.pop) .win .wf {resize:none;min-width:0}'
 
 # 제목 줄 — '마이턴옥션' 글 대신 로고, 따로 뜬 창은 더 두껍게 · 관련 물건번호(같은 사건 다른 물건 · 유찰) 줄(2026-12-21 사용자, 참고 사이트 자리)
