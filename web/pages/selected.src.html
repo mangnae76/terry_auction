@@ -11067,16 +11067,17 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   /* 도면얹기 · 외곽선 — 지도검색 사진 전체 화면과 같은 loadPlanView(건물 외곽선은 브이월드, 도면 방향 · 자리는 planCompass). 도면을 앞에서부터 넷까지 보고
      맞는 것이 나오면 창의 지도만 다시 그린다. 못 맞추면 지도와 물건 자리만(도면 단추 없음). 저장하지 않는다 */
   async function lgwPlan(x, id, nd) {
-    const T = CLOUD.T; const srcs = (nd.p || []).filter((q) => q[0] === 'pl').map((q) => q[1]); if (!T || !T.loadPlanView || !srcs.length || !Number(x.lat) || !Number(x.lng)) return;
+    const T = CLOUD.T; const srcs = (nd.p || []).filter((q) => q[0] === 'pl').map((q) => q[1]); if (!T || !T.loadPlanView || !srcs.length || !Number(x.lat) || !Number(x.lng)) { console.info(`[도면얹기] ${x.case || id} 시작 안 함 — 도면 ${srcs.length}장 · 좌표 ${Number(x.lat) ? '있음' : '없음'} · 도구 ${T && T.loadPlanView ? '있음' : '없음'}`); return; }
     const pos = async () => ({ lat: Number(x.lat), lng: Number(x.lng) });
     for (let i = 0; i < Math.min(4, srcs.length); i += 1) {
-      let v = null; try { v = await T.loadPlanView({ srcs, index: i, unit: String(x.unit || ''), bldName: String(x.bld || ''), kind: String(x.kind || ''), pos }); } catch (e) { v = null; }
-      if (!v || !v.place || !v.mask) continue;
+      let v = null, why = ''; try { v = await T.loadPlanView({ srcs, index: i, unit: String(x.unit || ''), bldName: String(x.bld || ''), kind: String(x.kind || ''), pos }); } catch (e) { v = null; why = String(e && e.message || e).slice(0, 120); }
+      if (!v || !v.place || !v.mask) { console.info(`[도면얹기] ${x.case || id} ${i + 1}번 도면 — ${why || (!v ? '결과 없음' : !v.place ? '자리 없음' : '가림 없음')}${v && v.st ? ` (${v.st})` : ''}`); continue; }
       const [cx, cy] = v.place.cx; const m = v.mask; const cv = document.createElement('canvas'); cv.width = m.w; cv.height = m.h; const g = cv.getContext('2d'); const im = g.createImageData(m.w, m.h);
       for (let k = 0; k < m.d.length; k += 1) if (m.d[k]) im.data[k * 4 + 3] = 255; g.putImageData(im, 0, 0);
       const mx = { pi: i, P: v.me.P.map(([a, b]) => [a + cx, b + cy]), ang: v.ang, w: v.imgW, h: v.imgH, place: v.place, ms: cv.toDataURL('image/png'), r: v.r, st: v.st };
       if (LGW.ex) LGW.ex.mx(id, mx); if (LGW.px && LGW.pw && !LGW.pw.closed && LGW.pxDoc === LGW.pw.document) LGW.px.mx(id, mx); return;   /* 따로 뜬 창에도 도면얹기 · 경계 */
     }
+    console.info(`[도면얹기] ${x.case || id} 못 맞춤 — 도면 ${srcs.length}장 · ${JSON.stringify({ unit: x.unit, bld: x.bld, kind: x.kind, lat: x.lat, lng: x.lng, geo: x.geo })}`);
   }
   /* 명세서 원본 — PDF 쪽을 시안 그림 꼴 { p: webp base64[], c: [[0,0,1130,h]], b: [] }로(상세 안 원본 · 서류 창 명세서 둘 다 이것을 쓴다). 부동산의 표시 쪽은 따로 가려 두지 않아 빈칸 */
   async function lgwOpg(id) {
