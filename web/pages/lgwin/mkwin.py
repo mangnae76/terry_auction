@@ -140,6 +140,9 @@ js = sub(js, ",p?p<=1e8?'공시가 1억 이하':`공시가 ${e}~${e+1}억`:''].f
 js = sub(js, "const k=AKD(x,d,lg),w=AWN(x,d),t=String(x.tm||'');return k||w.length||x.dt?", "const k=AKD(x,d,lg),w=AWN(x,d),t=String(x.tm||''),pb=APB(d);return k||w.length||x.dt||pb?", 1)
 js = sub(js, "${k||x.dt?`<div class=\"num dl\">${k?`<span class=\"kd k2\">${k}</span>`:''}${k&&x.dt?'<i class=\"k2\">/</i>':''}", "${k||x.dt||pb?`<div class=\"num dl\">${k?`<span class=\"kd k2\">${k}</span>`:''}${k&&pb?'<i class=\"k2\">/</i>':''}${pb?`<span class=\"wn\">${pb}</span>`:''}${pb&&x.dt?'<i>/</i>':k&&x.dt?'<i class=\"k2\">/</i>':''}", 1)
 
+# 권리 위험 줄은 빨강(갈색 말고) — 2026-12-21 사용자
+css += '.nt, .olist .nt { color: #e03131 }'
+
 ex = """
 API.ex={
  open:(rows,id)=>{DB=rows;L=rows.slice();cur=-1;open(id)},
