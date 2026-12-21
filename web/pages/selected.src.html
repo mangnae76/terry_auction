@@ -10839,7 +10839,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     if (!ci.st || ci.st === 'loading') { res.innerHTML = '<p class="q-em">불러오는 중입니다…</p>'; return; }
     if (ci.st === 'err') { res.innerHTML = `<p class="q-em">${esc(ci.err || '물건을 불러오지 못했습니다.')}</p>`; return; }
     const all = lgRows().filter((r) => lgHit(r, LG.A)); const c = (k) => all.filter((r) => r.st === k).length; const kf = LG_KEY[V.so] || LG_KEY.dt;
-    LG.L = all.filter((r) => !V.st || r.st === V.st).sort((a, b) => { const p = kf(a); const q = kf(b); return (p < q ? -1 : p > q ? 1 : 0) * V.up || a.c.localeCompare(b.c); });
+    LG.L = all.filter((r) => !V.st || r.st === V.st).sort((a, b) => { if (V.so === 'dt' && !a.dt !== !b.dt) return a.dt ? -1 : 1;   /* 입찰일 없는 줄(유찰 대기)은 오름 · 내림 모두 맨 아래 */
+      const p = kf(a); const q = kf(b); return (p < q ? -1 : p > q ? 1 : 0) * V.up || a.c.localeCompare(b.c); });
     LG.drawn = (R.ci && R.ci.rows) || null; LG.drawnSt = R.ci && R.ci.st;
     const L = LG.L; const pn = Math.max(1, Math.ceil(L.length / V.n)); V.p = Math.min(V.p, pn); const RW = L.slice((V.p - 1) * V.n, V.p * V.n);
     const so = (s, t) => `<button type="button" data-so="${s}" class="${V.so === s ? (V.up > 0 ? 'q-up' : 'q-dn') : ''}">${t}</button>`;
@@ -10908,7 +10909,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     }
     { const v = $('lsView'); const pg = $('lgPage'); if (v && pg) pg.style.setProperty('--lg-h', `${Math.max(320, window.innerHeight - v.getBoundingClientRect().top)}px`); }
     { const rows = (R.ci && R.ci.rows) || null; if (!$('q-f').childElementCount || LG.formRows !== rows) { LG.formRows = rows; lgFormPaint(); } else lgCnt(); }   /* 시도 · 시군구 · 법원 목록은 자료가 오면 다시 */
-    lgSum(); lgDraw();
+    lgSum();
+    { const res = $('q-res'); if (res && res.childElementCount && LG.drawn === ((R.ci && R.ci.rows) || null) && LG.drawnSt === (R.ci && R.ci.st)) lgPatch(); else lgDraw(); }   /* 다른 일로 화면을 다시 그릴 때(♥ 담기 등)는 값 · 하트만 — 표를 새로 만들면 사진을 다시 받았다 */
   }
   /* ===== 매물 지도 왼쪽 판 — 지역 목록(①) · 물건 카드(②)(2026-12-15 시안) =====
      카드 값은 법원 목록 + 건축물대장 동 묶음(연식 · 엘베 · 주차 · 세대, 서울 · 경기 · 인천) + 한 번 연 상세(대지 · 전체 층 · 공시가 · 사진)만. 없는 값은 '—'(추정 안 함) */
