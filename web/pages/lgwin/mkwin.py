@@ -162,6 +162,7 @@ css += ' .win .wrel {display:flex;align-items:center;flex-wrap:wrap;gap:6px;padd
 
 # 감정평가 요항 글 — 법원 글 앞 동그라미(○) 빼고, 중간 동그라미는 점으로(2026-12-21 사용자 '동그라미 빼')
 js = sub(js, "<p>${esc(grp.get(k))}</p>", r"<p>${esc(String(grp.get(k)).replace(/^\s*[○◯]\s*/,'').replace(/\s*[○◯]\s*/g,' · '))}</p>", 1)
+js = sub(js, 'return t.elevator?n>0?`있음 ${n}대`:"없음":""', 'return t.elevator?n>0?`있음 ${n}대`:"없음":"모름"', 1)   # 엘베는 있음 · 없음 · 모름 셋 중 하나(2026-12-21)
 
 # 명세서 쪽 그림 — 웹이 blob 주소(JPEG)로 넘기면 그대로 쓴다(2026-12-21 '명세서 바로 나와야지')
 js = sub(js, '<img src="data:image/webp;base64,${o.p[n]}"', '<img src="${/^(blob|data):/.test(o.p[n])?o.p[n]:`data:image/webp;base64,${o.p[n]}`}"', 1)

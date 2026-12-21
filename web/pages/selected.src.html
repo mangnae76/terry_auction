@@ -10626,7 +10626,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       ['사용승인', v(t.approvalDate)], sApt ? ['면적<small class="it-th-sub">공급(전용)</small>', (() => { const q = aptAreaOf(sIt, sA); return q && q !== '-' ? (Number(sRaw.buildingAreaM2) > 0 ? PV(esc(q)) : esc(q)) : ''; })()] : ['전용면적(㎡/평)', area ? m2py(area) : ''],
       ...(sApt ? [['용적률', (() => { const n = sS['sum.far'] || ((sA.aptComplexInfo && sA.aptComplexInfo.floorRatio) || '').replace(/[^\d.]/g, ''); return n ? (sFarPdf ? PV(`${esc(n)}%`) : `${esc(n)}%`) : ''; })()]] : []), ['대지면적(㎡/평)', share ? m2py(Math.round(share * 10000) / 10000) : ''],
       ['동/호', (() => { const u = lsUnit(x.unit); const dm = /([A-Za-z0-9가-힣]+)동/.exec(u); const hm = /(?:\d+층)?\s*([0-9A-Za-z]+)호/.exec(u); return `${dm ? `${esc(dm[1])}동 / ` : ''}${hm ? `${esc(hm[1])}호` : esc(u)}`; })()],
-      ['층', fl ? `${fl[1]}층${top ? ` / ${top}층` : ''}` : ''], ['엘베', (() => { const n = Number(String(t.elevator || '').replace(/[^\d]/g, '')); return t.elevator ? (n > 0 ? `있음 ${n}대` : '없음') : ''; })()], ['세대수', v(t.households)],
+      ['층', fl ? `${fl[1]}층${top ? ` / ${top}층` : ''}` : ''], ['엘베', (() => { const n = Number(String(t.elevator || '').replace(/[^\d]/g, '')); return t.elevator ? (n > 0 ? `있음 ${n}대` : '없음') : '모름'; })()], ['세대수', v(t.households)],
       ...(sApt ? [['체납조사(본건)', PV(esc(sArr.surveyDate || ''))], ['체납금액', PV(esc(sArr.amount || ''))],
         ['관리소번호', sMgr ? `<a class="it-tel pdf-v" href="tel:${esc(sMgr.replace(/[^\d+]/g, ''))}">${TEL_ICO}${esc(sMgr)}</a>` : '']] : []),
     ]));
@@ -10780,6 +10780,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     LG.cc = { rows, ver: R.ciVer || 0, v }; return v; };
   /* 엘베 대수 — 법원 받기 작업이 건축물대장에서 넣은 값(x.ev, 지도검색 탑층과 같은 값) → 없으면 카드가 받아 온 동 묶음. 모르면 null(2026-12-21 사용자) */
   const lgEv = (x) => { if (x.ev != null && x.ev !== '' && Number(x.ev) >= 0) return Number(x.ev); const b = (LS_CD.get(x.id) || {}).b; return b && b.elevator != null && b.elevator !== '' ? Number(b.elevator) || 0 : null; };
+  /* 엘베 표시는 늘 있음 · 없음 · 모름 셋 중 하나 — 모르는 것을 없음으로 적지 않는다(2026-12-21 사용자) */
+  const lgEvT = (x) => { const e = lgEv(x); return e == null ? '모름' : e > 0 ? '있음' : '없음'; };
   const lgN = (v) => (v === '' || v == null ? null : Number(String(v).replace(/,/g, '')));
   const lgIn = (n, a, b, m = 1) => { const p = lgN(a); const q = lgN(b); return (p == null || n >= p * m) && (q == null || n <= q * m); };
   const lgAddrH = (x) => `${ciAddr(x)} ${x.road || ''} ${LDT(ciAddr(x))}`.replace(/\s/g, '');
@@ -10804,7 +10806,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     if ((f.a1 || f.a2) && (!r.a || !lgIn(f.un === '평' ? r.a * 0.3025 : r.a, f.a1, f.a2))) return false;
     if ((f.l1 || f.l2) && (!r.fl || !lgIn(r.fl, f.l1, f.l2))) return false;
     if (f.y1 || f.y2) { const y = lsYear(r.x); if (!y || !lgIn(y, f.y1, f.y2)) return false; }
-    if (f.ev) { const e = lgEv(r.x); if (e == null || (f.ev === 'y' ? !(e > 0) : e !== 0)) return false; }   /* 엘베 — 모르는 물건은 빠진다 */
+    if (f.ev) { const e = lgEv(r.x); if (f.ev === 'u' ? e != null : (e == null || (f.ev === 'y' ? !(e > 0) : e !== 0))) return false; }   /* 엘베 있음 · 없음 · 모름 */
     if (f.sp.length && f.sm !== 'none') { const n = lgSpOf(r.x); const c = f.sp.filter((s) => n.includes(s)).length; if (f.sm === 'any' ? !c : f.sm === 'all' ? c < f.sp.length : c) return false; }
     return true; };
   const LG_KEY = { ap: (r) => r.ap, m: (r) => r.m, f: (r) => (r.ap ? r.m / r.ap : 0), dt: (r) => r.dt || '9999' };
@@ -10819,7 +10821,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const lgSpx = (r) => { const x = r.x; const cd = LS_CD.get(x.id) || {}; const facts = LS_FACT.get()[x.id] || {}; const b = cd.b || null; const top = cd.top || facts.top || Number(x.fl) || 0; const land = cd.land || facts.land || (x.land > 0 ? x.land : 0);
     const yr = (b && b.year) || Number(x.yr) || 0; const now = new Date(`${TODAY_YMD}T00:00:00`).getFullYear();
     const L = [['전용', r.a ? `${+Number(r.a).toFixed(2)}㎡` : '', r.a ? `(${lgPy(r.a)}평)` : ''], ['대지', land ? `${+Number(land).toFixed(2)}㎡` : '', land ? `(${lgPy(land)}평)` : ''], ['연식', yr ? `${yr}년 / ${now - yr}년차` : ''],
-      ['층수', r.fl ? `${r.fl < 0 ? `B${-r.fl}` : r.fl}층${top ? ` / ${top}층` : ''}` : ''], ['엘베', b ? (b.elevator > 0 ? '있음' : '없음') : ''], ['주차', b && (b.parking > 0 || b.households > 0) ? `${Number(b.parking || 0).toLocaleString('ko-KR')}대${b.households > 0 ? ` / ${Number(b.households).toLocaleString('ko-KR')}세대` : ''}` : '']];
+      ['층수', r.fl ? `${r.fl < 0 ? `B${-r.fl}` : r.fl}층${top ? ` / ${top}층` : ''}` : ''], ['엘베', lgEvT(x)], ['주차', b && (b.parking > 0 || b.households > 0) ? `${Number(b.parking || 0).toLocaleString('ko-KR')}대${b.households > 0 ? ` / ${Number(b.households).toLocaleString('ko-KR')}세대` : ''}` : '']];
     return `<dl class="q-spx num">${L.map(([l, v, p]) => `<div><dt>${l}</dt><dd>${v ? esc(v) + (p ? `<i>${esc(p)}</i>` : '') : '<span class="q-na">—</span>'}</dd></div>`).join('')}</dl>`; };
   const lgNt = (r) => { const sp = lgSpOf(r.x).filter((n) => LG_RISK.has(n)); const ok = /확약서/.test(`${r.x.remark || ''} ${(LS_CD.get(r.x.id) || {}).txt || ''}`);
     return `<div class="q-nt">${sp.map(esc).join(' · ')}${ok ? `${sp.length ? ' · ' : ''}<span class="q-ok">확약서제출</span>` : ''}</div>`; };   /* 확약서(허그 대항력 포기 · 말소 동의 등) — 위험이 줄어드는 것이라 빨강 아닌 초록(12-21 사용자 '임차권등기 옆에') */
@@ -10836,7 +10838,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     if (f.q) o.push(f.q); if (f.ja) o.push(f.ja.q); if (f.pt) o.push(`${f.pt.n} 1km 안`); if (f.yr || f.no) o.push(`${f.yr || '전체'}-${f.no || '전체'}`); if (f.st.length) o.push(f.st.join(' · ')); if (f.ps) o.push(f.ps);
     let k = [...f.k]; LG_KG.forEach(([t, l]) => { const n = l.map(([v]) => v); if (n.every((v) => k.includes(v))) { o.push(`${t} 전체`); k = k.filter((v) => !n.includes(v)); } }); if (k.length) o.push(k.join(' · '));
     if (f.d1 || f.d2) o.push(`입찰일 ${f.d1 ? lgDF(f.d1) : ''}~${f.d2 ? lgDF(f.d2) : ''}`);
-    rr(f.f1, f.f2, '회', '유찰'); rr(f.p1, f.p2, '만원', '감정가'); rr(f.m1, f.m2, '만원', '최저가'); rr(f.r1, f.r2, '%', '최저가율'); rr(f.a1, f.a2, f.un, '전용'); rr(f.l1, f.l2, '층', '해당층'); rr(f.y1, f.y2, '년', '준공'); if (f.ev) o.push(f.ev === 'y' ? '엘베 있음' : '엘베 없음');
+    rr(f.f1, f.f2, '회', '유찰'); rr(f.p1, f.p2, '만원', '감정가'); rr(f.m1, f.m2, '만원', '최저가'); rr(f.r1, f.r2, '%', '최저가율'); rr(f.a1, f.a2, f.un, '전용'); rr(f.l1, f.l2, '층', '해당층'); rr(f.y1, f.y2, '년', '준공'); if (f.ev) o.push(`엘베 ${{ y: '있음', n: '없음', u: '모름' }[f.ev]}`);
     if (f.sp.length && f.sm !== 'none') o.push(`특수물건 ${{ any: '선택1개이상', all: '선택모두', not: '선택제외' }[f.sm]} ${f.sp.join(' · ')}`);
     return o; };
   /* 조건 판 */
@@ -10861,7 +10863,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       <fieldset><legend>물건종류</legend>${gp('k', LG_KG)}</fieldset>
       <fieldset><legend>가격</legend>${rw('감정가', rr(rg('p1', 'p2', '만원')))}${rw('최저가', rr(rg('m1', 'm2', '만원')) + qk('m', [['1억 이하', '|10,000'], ['2억 이하', '|20,000']]))}${rw('최저가율', rr(rg('r1', 'r2', '%')) + qk('r', [['70% 이하', '|70'], ['50% 이하', '|50']]))}</fieldset>
       <fieldset><legend>입찰</legend>${rw('입찰일', `<div class="q-rng q-day"><input type="date" class="num${F.d1 ? ' q-v' : ''}" data-f="d1" id="q-f-d1" value="${esc(F.d1)}" aria-label="입찰일 시작"><span class="q-u">~</span><input type="date" class="num${F.d2 ? ' q-v' : ''}" data-f="d2" id="q-f-d2" value="${esc(F.d2)}" aria-label="입찰일 끝"></div>${qk('d', [['7일', `${TODAY_YMD}|${plus(7)}`], ['14일', `${TODAY_YMD}|${plus(14)}`], ['30일', `${TODAY_YMD}|${plus(30)}`]])}`)}</fieldset>
-      <fieldset><legend>건물</legend>${rw('전용면적', rr(rg('a1', 'a2', '')) + `<span class="q-tg">${['㎡', '평'].map((u) => `<button type="button" data-un="${u}" aria-pressed="${F.un === u}" class="${F.un === u ? 'q-on' : ''}">${u}</button>`).join('')}</span>`)}${more ? rw('해당층', rr(rg('l1', 'l2', '층'))) + rw('준공연도', rr(rg('y1', 'y2', '년')) + qk('y', [['5년내', `${yNow - 5}|`], ['10년내', `${yNow - 10}|`]])) : ''}${rw('엘베', `<span class="q-tg q-wide">${[['', '전체'], ['y', '있음'], ['n', '없음']].map(([v, t]) => `<button type="button" data-ev="${v}" aria-pressed="${F.ev === v}" class="${F.ev === v ? 'q-on' : ''}">${t}</button>`).join('')}</span>`)}</fieldset>
+      <fieldset><legend>건물</legend>${rw('전용면적', rr(rg('a1', 'a2', '')) + `<span class="q-tg">${['㎡', '평'].map((u) => `<button type="button" data-un="${u}" aria-pressed="${F.un === u}" class="${F.un === u ? 'q-on' : ''}">${u}</button>`).join('')}</span>`)}${more ? rw('해당층', rr(rg('l1', 'l2', '층'))) + rw('준공연도', rr(rg('y1', 'y2', '년')) + qk('y', [['5년내', `${yNow - 5}|`], ['10년내', `${yNow - 10}|`]])) : ''}${rw('엘베', `<span class="q-tg q-wide">${[['', '전체'], ['y', '있음'], ['n', '없음'], ['u', '모름']].map(([v, t]) => `<button type="button" data-ev="${v}" aria-pressed="${F.ev === v}" class="${F.ev === v ? 'q-on' : ''}">${t}</button>`).join('')}</span>`)}</fieldset>
       ${more ? `<fieldset><legend>특수물건</legend><span class="q-tg q-wide q-sm2">${[['none', '적용안함'], ['any', '선택1개이상'], ['all', '선택모두'], ['not', '선택제외']].map(([v, t]) => `<button type="button" data-sm="${v}" aria-pressed="${F.sm === v}" class="${F.sm === v ? 'q-on' : ''}">${t}</button>`).join('')}</span>${gp('sp', LG_SG)}</fieldset>` : ''}<button type="button" class="q-more" id="q-mo">${more ? '조건줄이기' : '층, 준공연도, 특수물건'}</button>`; };
   const lgCnt = () => { const b = $('q-go'); if (b) b.textContent = `검색 ${lgRows().filter((r) => lgHit(r, LG.F)).length.toLocaleString('ko-KR')}건`; };
   /* 머리글 검색창 — 경매검색 목록에서는 지도가 없어 검색어가 버려졌다(12-21 사용자). 사건번호면 연도 · 번호 칸에, 아니면 주소 글로 거르고 바로 검색 */
@@ -10929,7 +10931,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       if (d.src) { F.src = d.src; lgFormPaint(); return; }
       if (d.by) { F.by = d.by; lgFormPaint(); return; }
       if (d.un) { F.un = d.un; lgFormPaint(); return; }
-      if (d.ev !== undefined) { F.ev = d.ev; lgFormPaint(); return; }   /* 엘베 전체 · 있음 · 없음 */
+      if (d.ev !== undefined) { F.ev = d.ev; lgFormPaint(); return; }   /* 엘베 전체 · 있음 · 없음 · 모름 */
       if (d.sm) { F.sm = d.sm; if (d.sm === 'none') F.sp = []; lgFormPaint(); return; }   /* 적용안함 — 고른 칩도 푼다 */
       if (d.c) { const a = F[d.c]; const i = a.indexOf(d.v); if (i < 0) a.push(d.v); else a.splice(i, 1); if (d.c === 'sp' && F.sp.length && F.sm === 'none') F.sm = 'any'; lgFormPaint(); return; }   /* 적용안함에서 칩을 고르면 선택1개이상으로 */
       if (d.g) { const G = d.g === 'k' ? LG_KG : LG_SG; const l = G[Number(d.v)][1].map(([v]) => v); const all = l.every((v) => F[d.g].includes(v)); F[d.g] = all ? F[d.g].filter((v) => !l.includes(v)) : [...new Set([...F[d.g], ...l])]; if (d.g === 'sp' && F.sp.length && F.sm === 'none') F.sm = 'any'; lgFormPaint(); return; }
@@ -11327,7 +11329,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       const sn = seen[x.id];
       const fl = /(지하\s*)?(\d+)\s*층/.exec(String(x.unit || '')); const flTxt = fl ? `${fl[1] ? 'B' : ''}${fl[2]}층${f.top ? ` / ${f.top}층` : ''}` : '';
       const yr = b && b.year ? `${b.year}년 / ${new Date(`${today}T00:00:00`).getFullYear() - b.year}년차` : '';
-      const elv = b ? (b.elevator > 0 ? '있음' : '없음') : '';
+      const ev0 = x.ev != null && x.ev !== '' && Number(x.ev) >= 0 ? Number(x.ev) : (b && b.elevator != null && b.elevator !== '' ? Number(b.elevator) || 0 : null); const elv = ev0 == null ? '모름' : ev0 > 0 ? '있음' : '없음';   /* 있음 · 없음 · 모름(경매검색 목록과 같은 셈) */
       const park = b && (b.parking > 0 || b.households > 0) ? `${b.parking > 0 ? `${Number(b.parking).toLocaleString('ko-KR')}대` : '0대'}${b.households > 0 ? ` / ${Number(b.households).toLocaleString('ko-KR')}세대` : ''}` : '';
       const na = '<span class="na">—</span>';
       const cell = (l, v) => `<span class="lb">${l}</span><span>${v || na}</span>`;
@@ -12214,7 +12216,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
           const ns = raw.match(/\d+/g); const n = ns ? ns.reduce((x, y) => x + Number(y), 0) : null;
           const ox = ((a.surveyForm || {}).indivValues || {})['ind.elevator'] || '';
           if (n !== null) return n > 0 ? hi(`있음 ${n}대`) : hi('없음');
-          return ox === 'O' ? hi('있음') : ox === 'X' ? hi('없음') : '-';
+          return ox === 'O' ? hi('있음') : ox === 'X' ? hi('없음') : '모름';
         })()]]),
         /* 아파트는 '총 / 해당면적' 세대수를 한 줄에, 그 아래 공동주택가격 · 맨 아래 체납(2026-11-10) */
         isApt ? ['세대수(총/해당면적)', `${sv('sum.units') ? `${Number(sv('sum.units')).toLocaleString('ko-KR')}세대` : '-'} / ${areaUnits ? `${Number(areaUnits).toLocaleString('ko-KR')}세대` : '-'}`]
