@@ -10836,6 +10836,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       <fieldset><legend>건물</legend>${rw('전용면적', rr(rg('a1', 'a2', '')) + `<span class="q-tg">${['㎡', '평'].map((u) => `<button type="button" data-un="${u}" aria-pressed="${F.un === u}" class="${F.un === u ? 'q-on' : ''}">${u}</button>`).join('')}</span>`)}${more ? rw('해당층', rr(rg('l1', 'l2', '층'))) + rw('준공연도', rr(rg('y1', 'y2', '년')) + qk('y', [['5년내', `${yNow - 5}|`], ['10년내', `${yNow - 10}|`]])) : ''}</fieldset>
       ${more ? `<fieldset><legend>특수물건</legend><span class="q-tg q-wide">${[['any', '하나라도'], ['all', '모두'], ['not', '제외']].map(([v, t]) => `<button type="button" data-sm="${v}" aria-pressed="${F.sm === v}" class="${F.sm === v ? 'q-on' : ''}">${t}</button>`).join('')}</span>${gp('sp', LG_SG)}</fieldset>` : ''}<button type="button" class="q-more" id="q-mo">${more ? '조건줄이기' : '층, 준공연도, 특수물건'}</button>`; };
   const lgCnt = () => { const b = $('q-go'); if (b) b.textContent = `검색 ${lgRows().filter((r) => lgHit(r, LG.F)).length.toLocaleString('ko-KR')}건`; };
+  /* 머리글 검색창 — 경매검색 목록에서는 지도가 없어 검색어가 버려졌다(12-21 사용자). 사건번호면 연도 · 번호 칸에, 아니면 주소 글로 거르고 바로 검색 */
+  const lgQuick = (q) => { const cq = caseQ(q); const F = LG.F; if (cq) { F.yr = cq.y; F.no = String(cq.n); F.q = ''; } else { F.q = q; F.yr = ''; F.no = ''; } lgFormPaint(); const b = $('q-go'); if (b) b.click(); };
   const lgFormPaint = () => { const f = $('q-f'); if (!f) return; const y = f.scrollTop; f.innerHTML = lgForm(); f.scrollTop = y; lgCnt(); };
   /* 결과 */
   const lgSum = () => { const s = $('q-sum'); if (!s) return; const c = lgChips(LG.A); s.innerHTML = `<svg class="q-fi" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8.5V20l-4-2v-4.5z"/></svg>${(c.length ? c : ['전체']).map((t) => `<span class="num">${esc(t)}</span>`).join('')}`; };
@@ -10903,10 +10905,10 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       if (d.tomap !== undefined) { LS.q = '경매검색 결과'; LS.qIds = new Set(LG.L.map((r) => r.i)); LS.pick = ''; S.lsMode = 'map'; writeHash(true); render(); return; }
       if (d.o && !e.target.closest('button, input, a')) { lgOpen(d.o); }
     });
-    const onIn = (e) => { const k = e.target.dataset && e.target.dataset.f; if (!k || !e.target.closest('#q-f')) return; let v = e.target.value;
+    const onIn = (e) => { const k = e.target.dataset && e.target.dataset.f; if (!k || !e.target.closest('#q-f')) return; if (e.type === 'input' && e.target.tagName === 'SELECT') return; let v = e.target.value;   /* 고르는 칸은 change 한 번만(input · change 두 번 다시 그리던 것) */
       if (/^[pm][12]$/.test(k)) { v = v.replace(/\D/g, ''); v = v ? Number(v).toLocaleString('ko-KR') : ''; e.target.value = v; }
       LG.F[k] = v; e.target.classList.toggle('q-v', !!v);
-      if (e.target.tagName === 'SELECT') { if (k === 's') { LG.F.g = ''; LG.F.d = ''; } if (k === 'g') LG.F.d = ''; lgFormPaint(); return; }
+      if (e.target.tagName === 'SELECT') { if (k === 's' || k === 'g') { if (k === 's') { LG.F.g = ''; LG.F.d = ''; } if (k === 'g') LG.F.d = ''; lgFormPaint(); return; } clearTimeout(LG.ct); LG.ct = setTimeout(lgCnt, 0); return; }   /* 시 · 구처럼 아래 칸이 바뀌는 것만 다시 그린다 — 진행상태 · 연도 등은 그대로 두고 건수만(다시 그려 딸깍거리던 것, 12-21) */
       clearTimeout(LG.ct); LG.ct = setTimeout(lgCnt, 150); };
     el.addEventListener('input', onIn); el.addEventListener('change', (e) => { if (e.target.id === 'q-pn') { LG.V.n = Number(e.target.value) || 20; LG.V.p = 1; lgVSave(); lgDraw(); return; } if (e.target.tagName === 'SELECT' || e.target.type === 'date') onIn(e); });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('#q-f input')) { e.preventDefault(); $('q-go') && $('q-go').click(); } if (e.key === 'Enter' && e.target.matches('tr[data-o], article[data-o]')) lgOpen(e.target.dataset.o); });
@@ -15462,7 +15464,9 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   document.addEventListener('input', (ev) => { if (ev.target && ev.target.id === 'slQ') slQPaint(true, ev.target.value); });
   /* 물건 찾기 — 머리띠 검색칸 · 검색 탭 칸의 엔터/돋보기(2026-12-14) */
   /* 상단 검색 → 매물목록 지도로(2026-12-14 사용자 '검색하면 맵에서 해당 물건으로') */
-  const ciGo = (q) => { LS.pendingQ = String(q || '').trim(); LS.pick = ''; if (S.route !== 'listings') { S.route = 'listings'; writeHash(true); render(); } if (R.ci && R.ci.st === 'ok' && LS.mv) lsSearch(); };
+  const ciGo = (q) => { LS.pendingQ = String(q || '').trim(); LS.pick = ''; if (S.route !== 'listings') { S.route = 'listings'; writeHash(true); render(); }
+    if (S.lsMode === 'list') { const v = LS.pendingQ; LS.pendingQ = ''; const go1 = (n) => { if ($('q-f') && $('q-go')) lgQuick(v); else if (n < 40) setTimeout(() => go1(n + 1), 150); }; go1(0); return; }   /* 목록 화면 — 목록 검색으로 */
+    if (R.ci && R.ci.st === 'ok' && LS.mv) lsSearch(); };
   async function lsSearch() {
     const q = LS.pendingQ; LS.pendingQ = ''; if (!q || !R.ci || R.ci.st !== 'ok' || !LS.mv || !LS.mv.native) return;
     const flat = q.replace(/\s+/g, ''); const all = R.ci.rows.filter((x) => (x.st === '진행' || x.st === '예정' || x.wait) && x.lat && x.lng);   /* 유찰 뒤 다음 기일 기다리는 물건도(2026-12-19 사용자 '2026타경30498 왜 안 보여' — 지도엔 있는데 검색에서 빠졌다) */
