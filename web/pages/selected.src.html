@@ -7123,6 +7123,286 @@ span.cal-day.has { cursor: help; }
   .ftp-od-row > .ftp-fav:not(#_) { flex: 1 1 0; flex-direction: row; gap: 6px; height: 38px; }
   .app-detail .bida-kpi :is(.bida-ok, .bida-chip, .chip, em) { font-size: 11px !important; }
 }
+/* ===== 경매검색(2026-12-21 시안 CSS 를 #lgPage 안 q- 이름으로 옮김 — 시안 규칙 그대로, 아래 네 줄만 웹 틀에 맞춤) ===== */
+#lgPage{ --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px; --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem; --text-display-s: 1.44rem; --text-display: 1.728rem; --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem; --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1); --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms; --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150); --container: 1440px; --gutter: 24px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px; --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600; --color-paper: #fdfdfe; --color-paper-2: #f3f5f9; --color-paper-3: #e4e8ef; --color-ink: #131a2a; --color-ink-2: #3d475c; --color-muted: #5c667a; --color-rule: #dde2ea; --color-accent: #2b6df3; --color-accent-ink: #fdfdfe; --color-focus: #213366; --font-display: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; --font-body: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; --font-outlier: var(--font-body); --radius-card: 8px; --radius-input: 6px; --color-navy: #213366; --color-navy-2: #33457a; --color-navy-ink: #dbe2f3; --color-brand: #f07900; --color-accent-soft: #eaf1ff; --color-accent-deep: #1b4fc4; --color-accent-rule: #b9cffb; --color-field-rule: #8590a5; --color-line: #c4ccd9; --color-warn: #9a3d06; --color-warn-soft: #fff6ea; --color-warn-rule: #f1d3a8; --color-heart: #d9363b; --color-scrim: rgb(19 26 42 / 0.55); --panel: 350px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none; --tracking-display: -0.02em;  background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-sm); line-height: 1.5; letter-spacing: -0.01em; -webkit-font-smoothing: antialiased; caret-color: var(--color-accent);}
+#lgPage *, #lgPage ::before, #lgPage ::after { box-sizing: border-box; }
+#lgPage h1, #lgPage h2, #lgPage h3 { margin: 0px; font-family: var(--font-display); font-weight: var(--display-weight, 700); font-synthesis: none; letter-spacing: var(--tracking-display); line-height: 1.05; overflow-wrap: break-word; min-width: 0px; text-wrap: balance; }
+#lgPage h1 { max-width: 20ch; font-size: var(--text-display); }
+#lgPage svg { display: block; }
+#lgPage button, #lgPage input, #lgPage select, #lgPage textarea { font: inherit; }
+#lgPage .q-num, #lgPage .q-figure, #lgPage td.q-num { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce){#lgPage :not(.q-keep-motion), #lgPage :not(.q-keep-motion)::before, #lgPage :not(.q-keep-motion)::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }}
+#lgPage button { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0px; padding: 0px; cursor: pointer; }
+#lgPage button:active { transform: translateY(1px); }
+#lgPage button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+#lgPage input, #lgPage select { letter-spacing: inherit; color: inherit; }
+#lgPage .q-num { font-variant-numeric: tabular-nums; }
+#lgPage h1 { font-size: var(--text-xl); line-height: 1.2; }
+#lgPage .q-box { position: sticky; top: 56px; height: calc(100dvh - 56px); display: flex; flex-direction: column; border-right: 1px solid var(--color-rule); }
+#lgPage .q-f { flex: 1 1 0%; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-md) var(--space-md) var(--space-lg) 0; }
+#lgPage .q-f fieldset { border: 0px; margin: 0px; padding: 0px; min-width: 0px; }
+#lgPage .q-f fieldset + fieldset { margin-top: var(--space-md); padding-top: var(--space-md); border-top: 1px solid var(--color-rule); }
+#lgPage .q-f legend { float: left; padding: 0px; width: 100%; font-size: var(--text-md); font-weight: 700; margin-bottom: var(--space-xs); }
+#lgPage .q-f legend + * { clear: both; }
+#lgPage .q-row { display: grid; grid-template-columns: 64px minmax(0px, 1fr); align-items: start; gap: var(--space-xs); }
+#lgPage .q-row + .q-row { margin-top: var(--space-xs); }
+#lgPage .q-row > b { line-height: 36px; font-weight: 500; color: var(--color-ink-2); }
+#lgPage .q-ctl { display: flex; flex-wrap: wrap; gap: var(--space-xs); min-width: 0px; }
+#lgPage .q-f input:not([type="checkbox"]), #lgPage .q-f select, #lgPage .q-bar select { height: 36px; min-width: 0px; padding: 0 var(--space-xs); border: 1px solid var(--color-field-rule); border-radius: var(--radius-input); background: var(--color-paper); }
+#lgPage .q-f input::placeholder { color: var(--color-muted); }
+#lgPage .q-f .q-v { border-color: var(--color-accent); }
+#lgPage .q-gr, #lgPage .q-ctl > select { flex: 1 1 40%; width: 100%; }
+#lgPage .q-rng { display: grid; grid-template-columns: minmax(0px, 1fr) auto minmax(0px, 1fr) 28px; align-items: center; gap: var(--space-2xs); width: 100%; }
+#lgPage .q-rng input { width: 100%; text-align: right; }
+#lgPage .q-rng.q-day { grid-template-columns: minmax(0px, 1fr); }
+#lgPage .q-rng.q-day input { text-align: left; }
+#lgPage .q-rng.q-day .q-u { display: none; }
+#lgPage .q-u { color: var(--color-muted); }
+#lgPage .q-tg { display: inline-flex; flex: 0 0 auto; border: 1px solid var(--color-line); border-radius: var(--radius-input); overflow: hidden; }
+#lgPage .q-tg button { height: 34px; padding: 0 var(--space-sm); color: var(--color-ink-2); }
+#lgPage .q-tg button + button { border-left: 1px solid var(--color-line); }
+#lgPage .q-tg .q-on { background: var(--color-accent-soft); color: var(--color-accent-deep); font-weight: 700; }
+#lgPage .q-tg.q-wide { display: flex; width: 100%; }
+#lgPage .q-tg.q-wide button { flex: 1 1 0%; }
+#lgPage .q-src small { margin-left: var(--space-2xs); font-size: 12px; font-weight: 400; }
+#lgPage .q-src button:disabled { color: var(--color-ink-2); background: var(--color-paper-2, #f3f5f8); opacity: 1; cursor: default; }
+#lgPage .q-q, #lgPage .q-ck { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
+#lgPage .q-q button, #lgPage .q-ck button { height: 32px; padding: 0 var(--space-xs); border: 1px solid var(--color-line); border-radius: var(--radius-input); white-space: nowrap; color: var(--color-ink-2); background: var(--color-paper); }
+#lgPage .q-q button:hover, #lgPage .q-ck button:hover, #lgPage .q-bt:hover, #lgPage .q-pg button:hover { background: var(--color-paper-2); }
+#lgPage .q-q .q-on, #lgPage .q-ck .q-on, #lgPage .q-q .q-on:hover, #lgPage .q-ck .q-on:hover { border-color: var(--color-accent); background: var(--color-accent-soft); color: var(--color-accent-deep); font-weight: 700; }
+#lgPage .q-f #q-f-no { text-align: left; }
+#lgPage .q-row .q-ck button { height: 36px; }
+#lgPage .q-kg { clear: both; }
+#lgPage .q-kh { display: flex; align-items: center; min-height: 36px; gap: var(--space-xs); }
+#lgPage .q-kh .q-all { flex: 1 1 0%; display: flex; align-items: center; gap: var(--space-xs); min-height: 36px; text-align: left; font-weight: 500; }
+#lgPage .q-box-i { flex: 0 0 auto; width: 16px; height: 16px; border: 1.5px solid var(--color-muted); border-radius: var(--space-2xs); display: grid; place-items: center; }
+#lgPage .q-box-i svg { width: 12px; fill: none; stroke: var(--color-paper); stroke-width: 2; opacity: 0; }
+#lgPage .q-on > .q-box-i, #lgPage .q-some > .q-box-i { background: var(--color-accent); border-color: var(--color-accent); }
+#lgPage .q-on > .q-box-i .q-y, #lgPage .q-some > .q-box-i .q-h { opacity: 1; }
+#lgPage .q-box-i svg { grid-area: 1 / 1; }
+#lgPage .q-kh .q-sh { min-width: 72px; height: 36px; text-align: right; color: var(--color-muted); }
+#lgPage .q-kh .q-sh:hover { color: var(--color-accent-deep); }
+#lgPage .q-kg .q-ck { padding: 0 0 var(--space-sm) var(--space-lg); }
+#lgPage .q-more { width: 100%; height: 36px; margin-top: var(--space-md); border: 1px solid var(--color-line); border-radius: var(--radius-input); font-weight: 500; }
+#lgPage .q-more:hover { background: var(--color-paper-2); }
+#lgPage .q-act { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-xs); padding: var(--space-sm) var(--space-md) var(--space-md) 0; border-top: 1px solid var(--color-rule); background: var(--color-paper); }
+#lgPage .q-bt { height: 36px; padding: 0 var(--space-sm); border: 1px solid var(--color-line); border-radius: var(--radius-input); font-weight: 500; white-space: nowrap; background: var(--color-paper); }
+#lgPage .q-bt.q-go { grid-column: 1 / -1; order: -1; height: 40px; font-size: var(--text-md); font-weight: 700; border-color: var(--color-accent); background: var(--color-accent); color: var(--color-accent-ink); }
+#lgPage .q-bt.q-go:hover { background: var(--color-accent-deep); }
+#lgPage .q-main { padding-block: var(--space-md) var(--space-2xl); min-width: 0px; }
+#lgPage .q-hd { display: flex; align-items: baseline; gap: var(--space-sm); }
+#lgPage .q-sum { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-sm); margin-top: var(--space-xs); color: var(--color-ink-2); }
+#lgPage .q-sum span + span { padding-left: var(--space-sm); border-left: 1px solid var(--color-line); }
+#lgPage .q-sum button { display: none; }
+#lgPage .q-tabs { display: flex; gap: clamp(var(--space-xs), 4vw, var(--space-lg)); margin-top: var(--space-md); border-bottom: 1px solid var(--color-line); }
+#lgPage .q-tabs button { position: relative; height: 44px; white-space: nowrap; font-size: var(--text-md); color: var(--color-ink-2); }
+#lgPage .q-tabs b { margin-left: var(--space-2xs); font-weight: 500; }
+#lgPage .q-tabs .q-on { color: var(--color-accent-deep); font-weight: 700; }
+#lgPage .q-tabs .q-on::after { content: ""; position: absolute; inset: auto 0px -1px; height: 3px; background: var(--color-accent); }
+#lgPage .q-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); padding-block: var(--space-sm); }
+#lgPage .q-bar .q-sp { flex: 1 1 0%; }
+#lgPage table { width: 100%; border-collapse: collapse; }
+#lgPage .q-t { table-layout: fixed; }
+#lgPage .q-t th { height: 40px; padding: 0 var(--space-xs); font-weight: 700; white-space: nowrap; color: var(--color-ink-2); border-bottom: 1px solid var(--color-ink); }
+#lgPage .q-t td { padding: var(--space-sm) var(--space-xs); vertical-align: middle; border-bottom: 1px solid var(--color-rule); }
+#lgPage .q-t .q-it { cursor: pointer; }
+#lgPage .q-t .q-it:hover { background: var(--color-paper-2); }
+#lgPage .q-c { text-align: center; }
+#lgPage .q-dd { color: var(--color-accent-deep); font-weight: 700; }
+#lgPage .q-t th button { font-weight: 700; height: 40px; }
+#lgPage .q-t th button::after { content: "↕"; margin-left: var(--space-2xs); font-weight: 400; color: var(--color-muted); }
+#lgPage .q-t th .q-up::after { content: "▲"; color: var(--color-accent-deep); }
+#lgPage .q-t th button:hover { color: var(--color-accent-deep); }
+#lgPage .q-ph { position: relative; width: 120px; height: 88px; border-radius: var(--radius-input); overflow: hidden; background: var(--color-paper-3); color: var(--color-ink-2); display: grid; place-items: center; font-size: var(--text-xs); }
+#lgPage .q-ph i, #lgPage .q-big i { position: absolute; inset: 0px; }
+#lgPage .q-r1 { display: flex; align-items: center; gap: var(--space-xs); color: var(--color-muted); }
+#lgPage .q-cn { color: var(--color-ink-2); font-weight: 500; }
+#lgPage .q-ad { margin-top: var(--space-2xs); font-size: var(--text-md); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#lgPage .q-nt { display: flex; flex-wrap: wrap; gap: 0 var(--space-sm); color: var(--color-warn); font-weight: 500; }
+#lgPage .q-pb { display: grid; grid-template-columns: auto minmax(0px, 1fr); gap: 0 var(--space-xs); text-align: right; }
+#lgPage .q-pb dt { text-align: left; color: var(--color-muted); }
+#lgPage .q-pb dd { margin: 0px; }
+#lgPage .q-pb .q-mn { font-size: var(--text-md); font-weight: 700; color: var(--color-accent-deep); }
+#lgPage .q-gauge { grid-column: 1 / -1; height: 6px; margin-block: var(--space-2xs); border-radius: 3px; background: var(--color-paper-3); overflow: hidden; }
+#lgPage .q-gauge i { display: block; height: 100%; background: var(--color-accent); transform-origin: left center; }
+#lgPage .q-st b { display: block; font-weight: 700; }
+#lgPage .q-st small, #lgPage .q-da small { display: block; font-size: var(--text-sm); color: var(--color-muted); }
+#lgPage .q-da b { display: block; font-weight: 500; }
+#lgPage .q-h { width: 40px; height: 40px; display: inline-grid; place-items: center; border-radius: var(--radius-pill); }
+#lgPage .q-h svg { width: 22px; fill: none; stroke: var(--color-muted); stroke-width: 2; }
+#lgPage .q-h:hover svg { stroke: var(--color-heart); }
+#lgPage .q-h.q-on svg { fill: var(--color-heart); stroke: var(--color-heart); }
+#lgPage input[type="checkbox"] { width: 16px; height: 16px; margin: 0px; vertical-align: middle; accent-color: var(--color-accent); }
+#lgPage .q-pg { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2xs); margin-top: var(--space-lg); }
+#lgPage .q-pg button { min-width: 36px; height: 36px; border-radius: var(--radius-input); color: var(--color-ink-2); }
+#lgPage .q-pg .q-on, #lgPage .q-pg .q-on:hover { background: var(--color-accent-soft); color: var(--color-accent-deep); font-weight: 700; }
+#lgPage .q-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--space-lg) var(--space-md); }
+#lgPage .q-cards article { min-width: 0px; cursor: pointer; }
+#lgPage .q-cards .q-ph { width: 100%; height: auto; aspect-ratio: 4 / 3; margin-bottom: var(--space-xs); }
+#lgPage .q-cards .q-pb { margin: var(--space-xs) 0 0; }
+#lgPage .q-cards article:hover .q-ad { color: var(--color-accent-deep); }
+#lgPage .q-cards .q-dl { display: flex; justify-content: space-between; margin-top: var(--space-2xs); color: var(--color-ink-2); }
+@media (max-width: 60rem){#lgPage .q-box { position: static; height: auto; border-right: 0px; padding-top: var(--space-md); }}
+@media (max-width: 60rem){#lgPage .q-f, #lgPage .q-act { padding-right: 0px; overflow: visible; }}
+@media (max-width: 60rem){#lgPage .q-f input:not([type="checkbox"]), #lgPage .q-f select, #lgPage .q-bar select, #lgPage .q-bt, #lgPage .q-q button, #lgPage .q-ck button, #lgPage .q-tg button { min-height: 44px; font-size: var(--text-md); }}
+@media (max-width: 60rem){#lgPage .q-t thead, #lgPage .q-t colgroup { display: none; }}
+@media (max-width: 60rem){#lgPage .q-t, #lgPage .q-t tbody { display: block; }}
+@media (max-width: 60rem){#lgPage .q-day { display: block; }}
+@media (max-width: 60rem){#lgPage .q-it { display: grid; grid-template-columns: 112px minmax(0px, 1fr) 44px; gap: var(--space-2xs) var(--space-sm); padding-block: var(--space-sm); border-bottom: 1px solid var(--color-rule); }}
+@media (max-width: 60rem){#lgPage .q-t .q-it td { padding: 0px; border: 0px; }}
+@media (max-width: 60rem){#lgPage .q-it td:nth-child(1), #lgPage .q-it td:nth-child(7) { display: none; }}
+@media (max-width: 60rem){#lgPage .q-it .q-ph { width: 112px; height: 84px; }}
+@media (max-width: 60rem){#lgPage .q-it td:nth-child(4) { grid-column: 1 / -1; }}
+@media (max-width: 60rem){#lgPage .q-it td:nth-child(5), #lgPage .q-it td:nth-child(6) { grid-column: span 1; text-align: left; }}
+@media (max-width: 60rem){#lgPage .q-it td:nth-child(6) { grid-column: 2 / -1; }}
+@media (max-width: 60rem){#lgPage .q-it td:nth-child(8) { grid-area: 1 / 3; }}
+@media (max-width: 60rem){#lgPage .q-ad { white-space: normal; }}
+@media (max-width: 60rem){#lgPage .q-r1 > * { white-space: nowrap; }}
+@media (max-width: 60rem){#lgPage .q-bar .q-sp { display: none; }}
+@media (max-width: 60rem){#lgPage .q-r1 span:last-child:not(.q-cn) { display: none; }}
+#lgPage .q-it .q-ad { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; word-break: keep-all; line-height: 1.4; }
+#lgPage .q-src button { white-space: nowrap; padding-inline: 4px; }
+@media (min-width: 60.01rem){#lgPage .q-f { padding-inline: 18px; }}
+@media (min-width: 60.01rem){#lgPage .q-act { padding-inline: 18px; }}
+@media (min-width: 60.01rem){#lgPage .q-main { padding-inline: var(--space-lg); }}
+#lgPage .q-olist { --line: #e5e7eb; --line2: #cfd6e2; --ink: #111827; --sub: #4b5563; --mute: #6b7280; --blue: #2b6df3; --navy: #213366; --soft: #f5f7fa; --pale: #eef4ff; --warn: #b45309; --red: #e03131; border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; font-size: 14px; line-height: 1.5; letter-spacing: -0.2px; color: var(--ink); background: rgb(255, 255, 255); }
+#lgPage .q-olist table.q-t { width: 100%; border-collapse: collapse; table-layout: fixed; }
+#lgPage .q-olist .q-t th { background: var(--soft); height: 44px; font-size: 13px; font-weight: 700; color: rgb(55, 65, 81); white-space: nowrap; padding: 0px 8px; }
+#lgPage .q-olist .q-t td { border-top: 1px solid var(--line); padding: 10px 8px; vertical-align: middle; }
+#lgPage .q-olist .q-t tbody tr { cursor: pointer; }
+#lgPage .q-olist .q-t tbody tr:hover { background: rgb(247, 250, 255); }
+#lgPage .q-olist .q-c { text-align: center; }
+#lgPage .q-olist .q-t th button { font-weight: 700; }
+#lgPage .q-olist .q-t th button::after { content: "↕"; font-size: 11px; color: rgb(163, 171, 184); margin-left: 3px; font-weight: 400; }
+#lgPage .q-olist .q-t th .q-up::after { content: "▲"; color: var(--blue); }
+#lgPage .q-olist .q-ph { position: relative; width: 136px; height: 100px; border-radius: 6px; background: rgb(228, 232, 239); overflow: hidden; display: grid; place-items: center; font-size: 12px; color: rgb(113, 113, 122); }
+#lgPage .q-olist .q-ph i { position: absolute; inset: 0px; }
+#lgPage .q-olist .q-r1 { display: flex; align-items: center; gap: 5px; }
+#lgPage .q-olist .q-cn { font-size: 15px; font-weight: 700; margin-left: 2px; }
+#lgPage .q-olist .q-ct { color: var(--mute); font-size: 13px; }
+#lgPage .q-olist .q-ad { font-size: 15px; font-weight: 700; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#lgPage .q-olist .q-nt { color: var(--warn); font-size: 13px; font-weight: 500; }
+#lgPage .q-olist .q-pr b { display: block; font-size: 15px; font-weight: 700; }
+#lgPage .q-olist .q-pr .q-mn { color: var(--blue); }
+#lgPage .q-olist .q-pr small { display: block; font-size: 12px; color: var(--mute); }
+#lgPage .q-olist .q-st b { display: block; font-weight: 500; }
+#lgPage .q-olist .q-st small, #lgPage .q-olist .q-da small { display: block; font-size: 13px; color: var(--mute); }
+#lgPage .q-olist .q-da b { display: block; font-weight: 700; }
+#lgPage .q-olist .q-da .q-dd { color: var(--blue); font-weight: 700; }
+#lgPage .q-olist .q-t th { border-bottom: 0px; }
+#lgPage .q-olist .q-t td { border-bottom: 0px; }
+#lgPage .q-olist .q-nt { display: block; }
+#lgPage .q-olist .q-t th button { height: 44px; }
+#lgPage .q-olist .q-ad { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; word-break: keep-all; }
+#lgPage .q-olist .q-vw .q-no { color: rgb(163, 171, 184); }
+#lgPage .q-olist .q-k1 { width: 40px; }
+#lgPage .q-olist .q-k2 { width: 152px; }
+#lgPage .q-olist .q-k4 { width: 138px; }
+#lgPage .q-olist .q-k5 { width: 92px; }
+#lgPage .q-olist .q-k6 { width: 120px; }
+#lgPage .q-olist .q-k7 { width: 56px; }
+#lgPage .q-olist .q-k8 { width: 104px; }
+@media (min-width: 144rem){#lgPage .q-olist .q-k4 { width: 190px; }}
+@media (min-width: 144rem){#lgPage .q-olist .q-k5 { width: 130px; }}
+@media (min-width: 144rem){#lgPage .q-olist .q-k6 { width: 160px; }}
+@media (min-width: 144rem){#lgPage .q-olist .q-k7 { width: 80px; }}
+@media (min-width: 144rem){#lgPage .q-olist .q-k8 { width: 124px; }}
+@media (max-width: 75rem){#lgPage .q-olist .q-k1 { width: 32px; }}
+@media (max-width: 75rem){#lgPage .q-olist .q-k2 { width: 112px; }}
+@media (max-width: 75rem){#lgPage .q-olist .q-k4 { width: 122px; }}
+@media (max-width: 75rem){#lgPage .q-olist .q-k5 { width: 76px; }}
+@media (max-width: 75rem){#lgPage .q-olist .q-k6 { width: 104px; }}
+@media (max-width: 75rem){#lgPage .q-olist .q-k7 { width: 48px; }}
+@media (max-width: 75rem){#lgPage .q-olist .q-k8 { width: 88px; }}
+@media (max-width: 75rem){#lgPage .q-olist .q-t th, #lgPage .q-olist .q-t td { padding-inline: 5px; }}
+@media (max-width: 75rem){#lgPage .q-olist .q-ph { width: 100px; height: 76px; }}
+@media (max-width: 60rem){#lgPage .q-olist { border: 0px; border-radius: 0px; }}
+@media (max-width: 60rem){#lgPage .q-olist .q-t .q-it { display: grid; grid-template-columns: 112px minmax(0px, 1fr) 44px; border-bottom: 1px solid var(--line); }}
+@media (max-width: 60rem){#lgPage .q-olist .q-t td { padding: 0px; border: 0px; }}
+@media (max-width: 60rem){#lgPage .q-olist .q-ph { width: 112px; height: 84px; }}
+@media (max-width: 60rem){#lgPage .q-olist .q-it td:nth-child(1), #lgPage .q-olist .q-it td:nth-child(8) { display: none; }}
+@media (max-width: 60rem){#lgPage .q-olist .q-it td:nth-child(7) { display: block; grid-area: 1 / 3; }}
+@media (max-width: 60rem){#lgPage .q-olist .q-it td:nth-child(4) { grid-column: 1 / 3; text-align: left; }}
+#lgPage .q-olist .q-r1 { flex-wrap: wrap; }
+#lgPage .q-olist .q-r1 > * { white-space: nowrap; }
+@media (max-width: 60rem){#lgPage .q-olist .q-it td:nth-child(5) { grid-area: 2 / 1; text-align: center; white-space: nowrap; }}
+@media (max-width: 60rem){#lgPage .q-olist .q-it td:nth-child(4) { grid-area: 2 / 2 / auto / -1; text-align: left; }}
+@media (max-width: 60rem){#lgPage .q-olist .q-it td:nth-child(6) { grid-area: 3 / 2 / auto / -1; display: flex; flex-wrap: wrap; gap: 0px 8px; align-items: baseline; }}
+#lgPage .q-inf, #lgPage .q-cards article { container-type: inline-size; }
+#lgPage .q-spx { grid-column: 1 / -1; display: grid; grid-template-columns: 158px minmax(0px, 1fr); gap: 2px 14px; margin: 3px 0px 0px; font-size: 13px; color: rgb(75, 85, 99); white-space: nowrap; }
+#lgPage .q-spx div { display: grid; grid-template-columns: 28px minmax(0px, 1fr); gap: 6px; min-width: 0px; }
+#lgPage .q-spx dt { color: rgb(107, 114, 128); }
+#lgPage .q-spx dd { margin: 0px; }
+#lgPage .q-spx i { font-style: normal; margin-left: 4px; color: rgb(107, 114, 128); }
+#lgPage .q-spx .q-na { color: rgb(163, 171, 184); }
+@container (max-width: 305px){#lgPage .q-spx { grid-template-columns: 124px minmax(0px, 1fr); gap: 2px 6px; }}
+@container (max-width: 305px){#lgPage .q-spx i { display: none; }}
+@container (max-width: 225px){#lgPage .q-spx { grid-template-columns: minmax(0px, 1fr); }}
+@container (max-width: 225px){#lgPage .q-spx i { display: inline; }}
+@container (min-width: 500px){#lgPage .q-spx { grid-template-columns: 158px 158px minmax(0px, 1fr); }}
+#lgPage .q-tt { display: grid; grid-template-columns: 48px minmax(0px, 1fr); gap: 4px 8px; align-items: start; }
+#lgPage .q-tt > .q-r1, #lgPage .q-tt > .q-ad { min-height: 22px; line-height: 22px; margin: 0px; min-width: 0px; }
+#lgPage .q-tt .q-cn { margin-left: 0px; }
+#lgPage .q-tt > .q-ar, #lgPage .q-tt > .q-nt { grid-column: 2; min-width: 0px; }
+#lgPage .q-tt > .q-nt:empty { display: none; }
+#lgPage .q-bt.q-tm { border-color: var(--color-accent); color: var(--color-accent-deep); }
+#lgPage .q-chip { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; box-sizing: border-box; height: var(--ch,22px); min-width: var(--cw,48px); padding: 0px 6px; border-radius: 4px; background: rgb(232, 235, 240); color: rgb(63, 63, 70); font-size: var(--cf,12px); font-weight: 500; line-height: 1; white-space: nowrap; }
+#lgPage .q-chip.q-a { background: rgb(238, 244, 255); color: rgb(43, 109, 243); }
+#lgPage #q-res .q-tt { grid-template-columns: 48px minmax(0px, 1fr); column-gap: 8px; }
+#lgPage #q-res .q-tt > .q-r1 { display: flex; gap: 0px 6px; flex-wrap: wrap; height: 22px; overflow: hidden; }
+#lgPage #q-res .q-r1 > span { white-space: nowrap; margin: 0px; }
+#lgPage #q-res .q-tt > :is(.q-ar, .q-spx, .q-nt) { grid-column: 1 / -1; }
+#lgPage * { scrollbar-width: thin; scrollbar-color: rgb(217, 221, 228) transparent; }
+@media (min-width: 901px){#lgPage #q-res td:has(> .q-ph) { position: relative; }}
+@media (min-width: 901px){#lgPage #q-res .q-t tbody td:nth-child(2) > .q-ph { position: absolute; inset: 10px 8px; width: 136px; height: auto; }}
+@media (min-width: 901px){#lgPage #q-res .q-ph i { inset: 0px auto 0px 50%; height: 100%; min-width: 100%; aspect-ratio: 136 / 100; transform: translateX(-50%); }}
+#lgPage .q-main > .q-hd { align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+#lgPage .q-main > .q-hd .q-sum { margin: 0px; flex: 0 1 auto; min-width: 0px; }
+#lgPage .q-main > .q-hd .q-sum .q-fi { flex: 0 0 auto; color: var(--blue,#2b6df3); }
+@media (min-width: 901px){#lgPage #q-res .q-t tbody tr.q-it > td:first-child { vertical-align: middle; padding-top: 10px; padding-bottom: 10px; }}
+@media (min-width: 901px){#lgPage #q-res .q-t tbody td:first-child input { display: block; margin: 0px auto; }}
+@media (min-width: 901px){#lgPage #q-res .q-t tbody tr.q-it > td:nth-child(n+4) { vertical-align: middle; padding-top: 10px; padding-bottom: calc(10px + var(--ax,0px)); }}
+#lgPage .q-far { display: block; flex: 0 0 auto; }
+#lgPage .q-sh[aria-expanded="true"] > .q-far { transform: rotate(180deg); }
+#lgPage .q-sh[data-sh] { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; min-width: 28px; min-height: 24px; }
+#lgPage .q-sh[data-sh] b { font-weight: 600; }
+#lgPage .q-win .q-tri #q-vb .q-vsec:is([data-v="dx"], [data-v="mu"]) table.q-d :is(th, td, td *) { font-size: 12px; letter-spacing: -0.3px; }
+#lgPage #q-res .q-tt :is(.q-cn, .q-ad) { font-size: 13px; }
+#lgPage #q-res .q-tt { grid-template-columns: 42px minmax(0px, 1fr); }
+#lgPage #q-res .q-tt > .q-chip { --cw: 42px; --ch: 19px; --cf: 11px; padding: 0px 4px; align-self: center; }
+#lgPage #q-res th .q-sub { display: block; font-size: 12px; font-weight: 400; line-height: 1.3; }
+@media (min-width: 60.01rem){#lgPage .q-shell > .q-main { padding-top: 24px; }}
+@media (min-width: 60.01rem){#lgPage .q-shell > .q-main > :is(.q-hd, #q-res) { width: min(100%, max(1096px, 70%)); margin-inline: auto; }}
+@media (min-width: 60.01rem){#lgPage .q-shell > .q-main > .q-hd { margin-top: 0px; margin-bottom: 28px; }}
+@media (min-width: 60.01rem){#lgPage .q-shell > .q-main > .q-hd h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.48px; line-height: 1.4; }}
+@media (min-width: 60.01rem){#lgPage .q-shell > .q-main > #q-res { margin-top: 0px; }}
+#lgPage .q-qt.q-gr :is(th, td), #lgPage .q-qt.q-gr :is(.q-n, .q-e, .q-t, .q-c) { width: auto; max-width: none; text-align: center; white-space: normal; }
+#lgPage .q-olist :is(.q-k4, .q-k5, .q-k6, .q-k7, .q-k8) { width: 102px !important; }
+@media (min-width: 144rem){#lgPage .q-olist :is(.q-k4, .q-k5, .q-k6, .q-k7, .q-k8) { width: 137px !important; }}
+@media (max-width: 75rem){#lgPage .q-olist :is(.q-k4, .q-k5, .q-k6, .q-k7, .q-k8) { width: 86px !important; }}
+@media (max-width: 75rem){#lgPage .q-olist .q-pr b, #lgPage .q-olist .q-pb::after { font-size: 13px !important; }}
+@media (min-width: 901px) and (max-width: 75rem){#lgPage #q-res .q-t tbody td:nth-child(2) > .q-ph { width: 96px; }}
+#lgPage .q-olist thead th { text-align: center !important; vertical-align: middle; }
+#lgPage .q-olist .q-t th.q-two2 button { display: block; width: max-content; height: 18px; line-height: 18px; margin: 0px auto; padding: 0px; }
+#lgPage .q-olist .q-t thead th button { position: relative; }
+#lgPage .q-olist .q-t thead th button::after { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); line-height: 1; }
+#lgPage .q-olist .q-pb { display: inline-block; text-align: right; white-space: nowrap; }
+#lgPage .q-olist .q-pb::after { content: attr(data-s); display: block; height: 0px; overflow: hidden; visibility: hidden; font-size: 15px; font-weight: 700; }
+@media (max-width: 1535px){#lgPage .q-olist .q-pr b, #lgPage .q-olist .q-pb::after { font-size: 14px; }}
+#lgPage .q-fmt { display: none; }
+#lgPage .q-fmt button { width: 64px; padding: 0px; }
+#lgPage .q-bar .q-bt:disabled { color: rgb(163, 171, 184); cursor: default; }
+#lgPage .q-olist .q-it .q-h.q-on svg { fill: rgb(224, 49, 49); stroke: rgb(224, 49, 49); }
+#lgPage .q-olist .q-r1 { min-width: 0px; }
+#lgPage .q-olist .q-r1 > :not(.q-mmo) { flex: 0 0 auto; white-space: nowrap; }
+@media (max-width: 60rem){#lgPage .q-fmt button, #lgPage .q-bx9 button { min-height: 36px; }}
+@media (max-width: 60rem){#lgPage #q-res .q-tabs { flex-wrap: wrap; }}
+#lsView.mode-list > .ls-band { display: none; }
+#lsView.mode-list .ls-grid:has(> #lgPage) { max-width: none; padding: 0; }
+#lgPage .q-shell { display: grid; grid-template-columns: var(--panel) minmax(0, 1fr); align-items: start; position: relative; }
+#lgPage .q-box { top: 0; height: var(--lg-h, calc(100dvh - 56px)); }
+@media (max-width: 75rem) { #lgPage { --panel: 296px; } }
+@media (max-width: 60rem) { #lgPage { --gutter: 24px; } }
 </style>
 
 <header class="gnb">
@@ -10187,7 +10467,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const head = `${ok && rows.length ? `<b class="ls-dcnt num">${rows.length.toLocaleString('ko-KR')}<small>건</small></b>` : '<span class="ls-dcnt"></span>'}<span class="ls-dkind">${[['sale', '매매'], ['rent', '전월세']].map(([v, n]) => `<button type="button" class="${tab === v ? 'on' : ''}" data-act="ls-trtab" data-v="${v}">${n}</button>`).join('')}</span>`;
     const last = ok ? rows[0] : null;
     const box = last ? `<div class="ls-dlast"><i class="ico" aria-hidden="true">₩</i><span class="lt"><b>최근 실거래</b><small class="num">${esc(detDay(last.contractDate))}</small></span><span class="lv"><b class="num">${last.type === '월세' ? `${man(last.priceWon)}/${Math.round((Number(last.monthlyWon) || 0) / 1e4).toLocaleString('ko-KR')}` : man(last.priceWon)}</b><small>${esc(String(last.floor || '-'))}층 · ${esc(last.type)}</small><small>전용 ${Number(last.areaM2) > 0 ? `${Number(last.areaM2).toFixed(2)}㎡` : '-'}${perPy(last) !== '-' ? ` · 전용단가 ${perPy(last)}` : ''}</small></span></div>` : '';
-    const me = `<tr class="me"><td class="lt"><span class="ls-c sel">선정물건</span></td><td class="ce num">${area > 0 ? m2(area) : '-'}</td><td class="ce dim">-</td><td class="nr dim">-</td><td class="ce num">${fl ? `${fl[1]}층` : '-'}</td><td class="nr dim">-</td></tr>`;
+    const me = `<tr class="me"><td class="lt"><span class="ls-c sel">본건</span></td><td class="ce num">${area > 0 ? m2(area) : '-'}</td><td class="ce dim">-</td><td class="nr dim">-</td><td class="ce num">${fl ? `${fl[1]}층` : '-'}</td><td class="nr dim">-</td></tr>`;
     const body = tr.st === 'loading' ? '<tr><td colspan="6" class="ls-emp">불러오는 중</td></tr>' : tr.st === 'err' ? '<tr><td colspan="6" class="ls-emp">실거래를 읽지 못했습니다</td></tr>' : !rows.length ? `<tr><td colspan="6" class="ls-emp">이 건물 ${tab === 'sale' ? '매매' : '전월세'} 거래 없음(2년)</td></tr>`
       : rows.slice(0, 10).map((r) => `<tr><td class="lt num">${esc(detDay(r.contractDate))}</td><td class="ce num">${m2(r.areaM2)}</td><td class="ce num"${tip(r.type)}><b>${amt(r)}</b></td><td class="nr num">${perPy(r)}</td><td class="ce num">${esc(String(r.floor || '-'))}층</td><td class="nr">${way(r)}</td></tr>`).join('');
     const n = rows.length;
@@ -10447,20 +10727,188 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   }
   /* 목록으로 보기 — 카드 격자(매각기일 순). 누르면 지도로 보기로 가서 그 물건 상세 */
   LS.gn = 60;
+  /* ===== 경매검색(2026-12-21 시안 그대로 적용) — 왼쪽 조건 판(350) · 결과 표(진행상태 탭 · 정렬 · 쪽) · 사진 보기
+     조건은 고치는 동안 '검색 N건'만 바뀌고, 검색을 눌러야 표가 바뀐다(조회가 의도). 꾸밈은 시안 CSS 를 #lgPage 안에 q- 이름으로 옮긴 것 */
+  const LG_KG = [['주거용', [['다세대', 'villa'], ['아파트', 'apt'], ['오피스텔', 'opi'], ['도생', 'dosi'], ['단독주택', 'house'], ['다가구', 'multi'], ['근린주택', 'mixed'], ['주거기타', 'res-etc']]],
+    ['상업용', [['상가', 'shop'], ['근린시설', 'neigh'], ['숙박시설', 'lodge'], ['지식산업센터', 'kic'], ['공장', 'factory'], ['창고', 'store'], ['의료시설', 'med'], ['교육시설', 'edu'], ['운동시설', 'sport'], ['상업기타', 'com-etc']]],
+    ['토지', [['대지', 'lot'], ['임야', 'forest'], ['전', 'field'], ['답', 'paddy'], ['과수원', 'orchard'], ['잡종지', 'misc'], ['도로', 'road'], ['공장용지', 'factoryland'], ['창고용지', 'storeland'], ['주차장', 'parking'], ['토지기타', 'land-etc']]],
+    ['그 밖', [['차량 · 기타', 'etc']]]];
+  const LG_K2N = Object.fromEntries(LG_KG.flatMap(([, l]) => l.map(([t, k]) => [k, t])));
+  const lgKind = (x) => { if (lsCar(x)) return '차량 · 기타'; const k = lsKindKey(x); return LG_K2N[k] || (LSF_GROUP[k] === 'land' ? '토지기타' : '차량 · 기타'); };
+  const LG_DH = /대항력\s*(이\s*)?있는\s*(최선순위\s*)?임차인|대항력\s*있음|매수인에게\s*대항할\s*수\s*있는|잔액(을|은)?\s*매수인(이|에게)\s*인수(함|됨|될)|선순위\s*(주택)?임차권자/;
+  const LG_SG = [['권리', [['대항력임차인', LG_DH], ['임차권등기', /임차권\s*등기/], ['인수조건변경', /인수\s*조건\s*변경/], ['유치권', /유치권/], ['법정지상권', /법정지상권/], ['분묘', /분묘/], ['전세권', /전세권/], ['가등기가처분', /가등기|가처분/]]],
+    ['물건', [['지분매각', /지분/], ['토지만매각', /토지만/], ['건물만매각', /건물만/], ['대지권미등기', /대지권\s*미등기/], ['토지별도등기', /별도\s*등기/], ['위반건축물', /위반\s*건축물/]]],
+    ['입찰', [['재매각', /재매각/], ['농취증필요', /농지취득자격/]]]];
+  const lgSpOf = (x) => { const t = `${x.remark || ''} ${(LS_CD.get(x.id) || {}).txt || ''}`; return LG_SG.flatMap(([, l]) => l.filter(([, rx]) => rx.test(t)).map(([n]) => n)); };
+  const LGF0 = () => ({ src: 'all', by: 'addr', s: '', g: '', d: '', ct: '', q: '', yr: '', no: '', st: [], f1: '', f2: '', d1: '', d2: '', p1: '', p2: '', m1: '', m2: '', r1: '', r2: '', a1: '', a2: '', un: '㎡', l1: '', l2: '', y1: '', y2: '', k: LG_KG[0][1].map(([t]) => t), sm: 'any', sp: [] });
+  const lgClone = (o) => JSON.parse(JSON.stringify(o));
+  const LG = { F: (() => { try { const v = JSON.parse(localStorage.getItem('ta-lgf') || 'null'); return v ? { ...LGF0(), ...v } : LGF0(); } catch (e) { return LGF0(); } })(),
+    V: (() => { const v0 = { st: '', so: 'dt', up: 1, n: 20, p: 1, v: 't' }; try { const v = JSON.parse(localStorage.getItem('ta-lgv') || 'null'); return v ? { ...v0, n: [20, 50, 100].includes(v.n) ? v.n : 20, v: v.v === 'c' ? 'c' : 't' } : v0; } catch (e) { return v0; } })(),
+    open: new Set(['k0']), more: true, sel: new Set(), L: [], cc: { rows: null, v: null }, bound: false };
+  LG.A = lgClone(LG.F);
+  const lgVSave = () => { try { localStorage.setItem('ta-lgv', JSON.stringify({ n: LG.V.n, v: LG.V.v })); } catch (e) { /* 다음에 */ } };
+  /* 물건 한 줄 값 — 법원 목록 자료로 한 번만 만든다 */
+  const lgSt = (x) => (x.st === '유찰' && x.wait ? '유찰' : (x.st === '진행' || x.st === '예정') && !x.off ? x.st : '');
+  const lgFl = (x) => { const m = /(지하\s*)?(\d+)\s*층/.exec(String(x.unit || '')); return m ? (m[1] ? -Number(m[2]) : Number(m[2])) : 0; };
+  const lgRows = () => { const rows = (R.ci && R.ci.rows) || []; if (LG.cc.rows === rows && LG.cc.ver === (R.ciVer || 0)) return LG.cc.v;
+    const v = rows.filter((x) => lgSt(x)).map((x) => ({ x, i: x.id, st: lgSt(x), s: lsSidoName(x), g: lsSigu(x), d: lsDong(x), t: courtDisp(x.court), c: caseDash(ciCaseNo(x)), k: lgKind(x),
+      ap: Number(x.appr) || 0, m: Number(x.min) || 0, f: Number(x.fails) || 0, dt: x.date || '', a: TAPdf_area(x) || 0, fl: lgFl(x) }));
+    { const full = new Map(); v.forEach((r) => { if (/\s/.test(r.g)) { const k = `${r.s}|${r.g.split(/\s+/).pop()}`; if (!full.has(k)) full.set(k, r.g); } });   /* '권선구' 만 적힌 줄 → '수원시 권선구'(같은 시도에 있을 때만, 2026-12-21) */
+      v.forEach((r) => { if (r.g && !/\s/.test(r.g)) { const f2 = full.get(`${r.s}|${r.g}`); if (f2) r.g = f2; } }); }
+    LG.cc = { rows, ver: R.ciVer || 0, v }; return v; };
+  const lgN = (v) => (v === '' || v == null ? null : Number(String(v).replace(/,/g, '')));
+  const lgIn = (n, a, b, m = 1) => { const p = lgN(a); const q = lgN(b); return (p == null || n >= p * m) && (q == null || n <= q * m); };
+  const lgHit = (r, f) => {
+    if (f.by === 'addr') { if (f.s && r.s !== f.s) return false; if (f.g && r.g !== f.g) return false; if (f.d && r.d !== f.d) return false; } else if (f.ct && r.t !== f.ct) return false;
+    if (f.q) { const x = r.x; const h = `${ciAddr(x)} ${x.road || ''} ${LDT(ciAddr(x))}`.replace(/\s/g, ''); if (!h.includes(f.q.replace(/\s/g, ''))) return false; }
+    if (f.yr && !r.c.startsWith(`${f.yr}-`)) return false;
+    if (f.no && r.c.replace(/\(.*/, '').split('-')[1] !== String(f.no).replace(/\D/g, '')) return false;
+    if (f.st.length && !f.st.includes(r.st)) return false;
+    if (f.k.length && !f.k.includes(r.k)) return false;
+    if ((f.f1 !== '' || f.f2 !== '') && !lgIn(r.f, f.f1, f.f2)) return false;
+    if ((f.d1 || f.d2) && (!r.dt || (f.d1 && r.dt < f.d1) || (f.d2 && r.dt > f.d2))) return false;
+    if (!lgIn(r.ap, f.p1, f.p2, 1e4) || !lgIn(r.m, f.m1, f.m2, 1e4)) return false;
+    if ((f.r1 || f.r2) && !lgIn(r.ap ? (r.m / r.ap) * 100 : 0, f.r1, f.r2)) return false;
+    if ((f.a1 || f.a2) && (!r.a || !lgIn(f.un === '평' ? r.a * 0.3025 : r.a, f.a1, f.a2))) return false;
+    if ((f.l1 || f.l2) && (!r.fl || !lgIn(r.fl, f.l1, f.l2))) return false;
+    if (f.y1 || f.y2) { const y = lsYear(r.x); if (!y || !lgIn(y, f.y1, f.y2)) return false; }
+    if (f.sp.length) { const n = lgSpOf(r.x); const c = f.sp.filter((s) => n.includes(s)).length; if (f.sm === 'any' ? !c : f.sm === 'all' ? c < f.sp.length : c) return false; }
+    return true; };
+  const LG_KEY = { ap: (r) => r.ap, m: (r) => r.m, f: (r) => (r.ap ? r.m / r.ap : 0), dt: (r) => r.dt || '9999' };
+  const lgRt = (r) => (r.ap ? Math.round((r.m / r.ap) * 100) : 0);
+  const lgDF = (d) => (d ? `${dotDate(d).slice(2)}${dowText(d)}` : '');
+  const lgDD = (d) => { if (!d) return ''; const n = lsDays(d); return n === 0 ? 'D-DAY' : n > 0 ? `D-${n}` : `D+${-n}`; };
+  const LG_HT = '<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>';
+  const LG_CK = '<span class="q-box-i"><svg class="q-y" viewBox="0 0 12 12"><path d="M2.5 6.2 5 8.6l4.5-5"/></svg><svg class="q-h" viewBox="0 0 12 12"><path d="M3 6h6"/></svg></span>';
+  const LG_AR = '<svg class="q-far" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5l3.5 3.5 3.5-3.5"/></svg>';
+  const lgAddr = (x) => LDT([guOf(x.sigu), lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : '', x.bld, String(x.unit || '').replace(/(제\s*)?(지하\s*)?\d+\s*층\s*/, '').replace(/(^|\s)제(?=\S)/g, '$1').trim()].filter(Boolean).join(' '));
+  const lgPy = (m) => (m * 0.3025).toFixed(2);
+  const lgSpx = (r) => { const x = r.x; const cd = LS_CD.get(x.id) || {}; const facts = LS_FACT.get()[x.id] || {}; const b = cd.b || null; const top = cd.top || facts.top || Number(x.fl) || 0; const land = cd.land || facts.land || (x.land > 0 ? x.land : 0);
+    const yr = (b && b.year) || Number(x.yr) || 0; const now = new Date(`${TODAY_YMD}T00:00:00`).getFullYear();
+    const L = [['전용', r.a ? `${+Number(r.a).toFixed(2)}㎡` : '', r.a ? `(${lgPy(r.a)}평)` : ''], ['대지', land ? `${+Number(land).toFixed(2)}㎡` : '', land ? `(${lgPy(land)}평)` : ''], ['연식', yr ? `${yr}년 / ${now - yr}년차` : ''],
+      ['층수', r.fl ? `${r.fl < 0 ? `B${-r.fl}` : r.fl}층${top ? ` / ${top}층` : ''}` : ''], ['엘베', b ? (b.elevator > 0 ? '있음' : '없음') : ''], ['주차', b && (b.parking > 0 || b.households > 0) ? `${Number(b.parking || 0).toLocaleString('ko-KR')}대${b.households > 0 ? ` / ${Number(b.households).toLocaleString('ko-KR')}세대` : ''}` : '']];
+    return `<dl class="q-spx num">${L.map(([l, v, p]) => `<div><dt>${l}</dt><dd>${v ? esc(v) + (p ? `<i>${esc(p)}</i>` : '') : '<span class="q-na">—</span>'}</dd></div>`).join('')}</dl>`; };
+  const lgNt = (r) => `<div class="q-nt">${lgSpOf(r.x).filter((n) => LG_SG[0][1].some(([k]) => k === n)).map(esc).join(' · ')}</div>`;
+  const lgPh = (r) => { const x = r.x; const src = CLOUD.T && CLOUD.T.courtThumbUrl ? CLOUD.T.courtThumbUrl(x.id, x.pn, /근린|상가|점포|판매|사무|업무/.test(String(x.kind || ''))) : '';
+    return `<div class="q-ph">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="lsPhRetry(this)">` : '사진 없음'}</div>`; };
+  const lgVw = (r) => { const v = LS_VW.get(r.i); const st2 = v && v !== 'busy' ? v : null; const sn = LS_SEEN.get()[r.i];
+    return `<b>${st2 ? st2.tot.toLocaleString('ko-KR') : '-'}</b><small>${sn ? esc(lsWhen(sn.t)) : '-'}</small>`; };
+  const lgHas = (r) => !!existingOf(ciCaseNo(r.x)) || !!(R.ciAdded && R.ciAdded.has(r.i));
+  const lgHeart = (r) => { const has = lgHas(r); return `<button type="button" class="q-h${has ? ' q-on' : ''}" data-act="${has ? 'hc-unfav' : 'ci-add'}" data-v="${esc(has ? ciCaseNo(r.x) : r.i)}" aria-label="${has ? '관심물건에서 빼기' : '관심물건 담기'}">${LG_HT}</button>`; };
+  const lgChips = (f) => { const o = []; const rr = (a, b, u, t) => { if (a !== '' || b !== '') o.push(`${t} ${a}~${b}${u}`); };
+    if (f.src === 'auc') o.push('경매');
+    if (f.by === 'addr') { const t = [f.s, f.g, f.d].filter(Boolean).join(' '); if (t) o.push(t); } else if (f.ct) o.push(f.ct);
+    if (f.q) o.push(f.q); if (f.yr || f.no) o.push(`${f.yr || '전체'}-${f.no || '전체'}`); if (f.st.length) o.push(f.st.join(' · '));
+    let k = [...f.k]; LG_KG.forEach(([t, l]) => { const n = l.map(([v]) => v); if (n.every((v) => k.includes(v))) { o.push(`${t} 전체`); k = k.filter((v) => !n.includes(v)); } }); if (k.length) o.push(k.join(' · '));
+    if (f.d1 || f.d2) o.push(`입찰일 ${f.d1 ? lgDF(f.d1) : ''}~${f.d2 ? lgDF(f.d2) : ''}`);
+    rr(f.f1, f.f2, '회', '유찰'); rr(f.p1, f.p2, '만원', '감정가'); rr(f.m1, f.m2, '만원', '최저가'); rr(f.r1, f.r2, '%', '최저가율'); rr(f.a1, f.a2, f.un, '전용'); rr(f.l1, f.l2, '층', '해당층'); rr(f.y1, f.y2, '년', '준공');
+    if (f.sp.length) o.push(`특수물건 ${{ any: '하나라도', all: '모두', not: '제외' }[f.sm]} ${f.sp.join(' · ')}`);
+    return o; };
+  /* 조건 판 */
+  const lgForm = () => { const F = LG.F; const base = lgRows();
+    const uniq = (k, w) => [...new Set(base.filter(w || (() => true)).map((r) => r[k]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
+    const op = (k, l, t) => `<select data-f="${k}" id="q-f-${k}" class="${F[k] ? 'q-v' : ''}" aria-label="${t}"><option value="">${t}</option>${l.map((v) => `<option${F[k] === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
+    const ip = (k, c, t, m = 'numeric') => `<input data-f="${k}" id="q-f-${k}" class="${c} num${F[k] ? ' q-v' : ''}" value="${esc(F[k])}" placeholder="${t}" aria-label="${t}" inputmode="${m}" autocomplete="off">`;
+    const rg = (a, b, u) => `${ip(a, '', '최소')}<span class="q-u">~</span>${ip(b, '', '최대')}<span class="q-u">${u}</span>`;
+    const isQ = (a, v) => { const [p, q] = v.split('|'); return F[`${a}1`] === p && F[`${a}2`] === q; };
+    const qk = (a, l) => `<span class="q-q">${l.map(([t, v]) => `<button type="button" data-q="${a}" data-v="${v}"${isQ(a, v) ? ' class="q-on"' : ''}>${t}</button>`).join('')}</span>`;
+    const ck = (k, l) => `<span class="q-ck">${l.map((v) => `<button type="button" data-c="${k}" data-v="${esc(v)}" aria-pressed="${F[k].includes(v)}" class="${F[k].includes(v) ? 'q-on' : ''}">${esc(v)}</button>`).join('')}</span>`;
+    const gp = (k, G) => G.map(([t, l0], i) => { const l = l0.map(([v]) => v); const n = l.filter((v) => F[k].includes(v)).length; const o = LG.open.has(k + i);
+      return `<div class="q-kg"><div class="q-kh"><button type="button" data-g="${k}" data-v="${i}" aria-pressed="${n === l.length}" class="q-all ${n === l.length ? 'q-on' : n ? 'q-some' : ''}">${LG_CK}${t}</button><button type="button" class="q-sh num" data-sh="${k + i}" aria-expanded="${o}" aria-label="${t} ${o ? '접기' : '펴기'}">${n ? `<b>${n}/${l.length}</b>` : ''}${LG_AR}</button></div>${o ? ck(k, l) : ''}</div>`; }).join('');
+    const rw = (t, h) => `<div class="q-row"><b>${t}</b><div class="q-ctl">${h}</div></div>`; const rr = (h) => `<div class="q-rng">${h}</div>`;
+    const plus = (n) => { const d = new Date(`${TODAY_YMD}T00:00:00`); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const yNow = new Date(`${TODAY_YMD}T00:00:00`).getFullYear(); const more = LG.more;
+    return `<fieldset><legend>경매 · 공매</legend><span class="q-tg q-wide q-src">${[['all', '전체'], ['auc', '경매']].map(([v, t]) => `<button type="button" data-src="${v}" aria-pressed="${F.src === v}" class="${F.src === v ? 'q-on' : ''}">${t}</button>`).join('')}<button type="button" disabled>공매<small>준비중</small></button></span></fieldset>
+      <fieldset><legend>지역</legend><span class="q-tg q-wide">${[['addr', '주소'], ['court', '법원']].map(([v, t]) => `<button type="button" data-by="${v}" aria-pressed="${F.by === v}" class="${F.by === v ? 'q-on' : ''}">${t}</button>`).join('')}</span><div class="q-ctl" style="margin-top:var(--space-xs)">${F.by === 'addr' ? op('s', uniq('s'), '시도') + op('g', F.s ? uniq('g', (r) => r.s === F.s).filter((n) => /[시군구]$/.test(n)) : [], '시군구') + op('d', F.g ? uniq('d', (r) => r.s === F.s && r.g === F.g).filter((n) => /(동|가|리|읍|면)\d*$/.test(n)) : [], '읍면동') : op('ct', uniq('t'), '법원 선택')}${ip('q', 'q-gr', '건물명, 지번 입력', 'text')}</div></fieldset>
+      <fieldset><legend>사건</legend>${rw('사건번호', `<div class="q-rng" style="grid-template-columns:84px minmax(0,1fr)">${op('yr', Array.from({ length: 6 }, (_, i) => String(yNow - i)), '연도')}${ip('no', 'q-gr', '번호 입력')}</div>`)}${rw('진행상태', ck('st', ['진행', '예정', '유찰']))}</fieldset>
+      <fieldset><legend>물건종류</legend>${gp('k', LG_KG)}</fieldset>
+      <fieldset><legend>가격</legend>${rw('감정가', rr(rg('p1', 'p2', '만원')))}${rw('최저가', rr(rg('m1', 'm2', '만원')) + qk('m', [['1억 이하', '|10,000'], ['2억 이하', '|20,000']]))}${rw('최저가율', rr(rg('r1', 'r2', '%')) + qk('r', [['70% 이하', '|70'], ['50% 이하', '|50']]))}</fieldset>
+      <fieldset><legend>입찰</legend>${rw('입찰일', `<div class="q-rng q-day"><input type="date" class="num${F.d1 ? ' q-v' : ''}" data-f="d1" id="q-f-d1" value="${esc(F.d1)}" aria-label="입찰일 시작"><span class="q-u">~</span><input type="date" class="num${F.d2 ? ' q-v' : ''}" data-f="d2" id="q-f-d2" value="${esc(F.d2)}" aria-label="입찰일 끝"></div>${qk('d', [['7일', `${TODAY_YMD}|${plus(7)}`], ['14일', `${TODAY_YMD}|${plus(14)}`], ['30일', `${TODAY_YMD}|${plus(30)}`]])}`)}${rw('유찰횟수', rr(rg('f1', 'f2', '회')) + qk('f', [['신건', '0|0'], ['1회+', '1|'], ['2회+', '2|']]))}</fieldset>
+      <fieldset><legend>건물</legend>${rw('전용면적', rr(rg('a1', 'a2', '')) + `<span class="q-tg">${['㎡', '평'].map((u) => `<button type="button" data-un="${u}" aria-pressed="${F.un === u}" class="${F.un === u ? 'q-on' : ''}">${u}</button>`).join('')}</span>`)}${more ? rw('해당층', rr(rg('l1', 'l2', '층'))) + rw('준공연도', rr(rg('y1', 'y2', '년')) + qk('y', [['5년내', `${yNow - 5}|`], ['10년내', `${yNow - 10}|`]])) : ''}</fieldset>
+      ${more ? `<fieldset><legend>특수물건</legend><span class="q-tg q-wide">${[['any', '하나라도'], ['all', '모두'], ['not', '제외']].map(([v, t]) => `<button type="button" data-sm="${v}" aria-pressed="${F.sm === v}" class="${F.sm === v ? 'q-on' : ''}">${t}</button>`).join('')}</span>${gp('sp', LG_SG)}</fieldset>` : ''}<button type="button" class="q-more" id="q-mo">${more ? '조건줄이기' : '층, 준공연도, 특수물건'}</button>`; };
+  const lgCnt = () => { const b = $('q-go'); if (b) b.textContent = `검색 ${lgRows().filter((r) => lgHit(r, LG.F)).length.toLocaleString('ko-KR')}건`; };
+  const lgFormPaint = () => { const f = $('q-f'); if (!f) return; const y = f.scrollTop; f.innerHTML = lgForm(); f.scrollTop = y; lgCnt(); };
+  /* 결과 */
+  const lgSum = () => { const s = $('q-sum'); if (!s) return; const c = lgChips(LG.A); s.innerHTML = `<svg class="q-fi" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8.5V20l-4-2v-4.5z"/></svg>${(c.length ? c : ['전체']).map((t) => `<span class="num">${esc(t)}</span>`).join('')}`; };
+  const lgPb = (r, mx) => `<div class="q-pb" data-s="${won(mx)}"><b>${won(r.ap) || '-'}</b><b class="q-mn">${won(r.m) || '-'}</b>${r.a && r.m ? `<small>평당 ${Math.round(r.m / (r.a * 0.3025) / 1e4).toLocaleString('ko-KR')}만</small>` : '<small>&nbsp;</small>'}</div>`;
+  const lgPbC = (r) => `<dl class="q-pb num"><dt>감정가</dt><dd>${won(r.ap) || '-'}</dd><div class="q-gauge" role="img" aria-label="감정가의 ${lgRt(r)}%"><i style="transform:scaleX(${Math.min(1, lgRt(r) / 100)})"></i></div><dt>${lgRt(r)}%</dt><dd class="q-mn">${won(r.m) || '-'}</dd></dl>`;
+  const lgStT = (r) => (r.f ? `유찰 ${r.f}회` : '신건');
+  const lgTt = (r, ct) => `<div class="q-tt"><span class="q-chip q-a">경매</span><div class="q-r1"><span class="q-cn num">${esc(r.c)}</span>${ct ? `<span class="q-ct">${esc(r.t)}</span>` : ''}</div><span class="q-chip">${esc(LS_KSHORT[lsKindKey(r.x)] || r.k)}</span><div class="q-ad" data-tip="${esc(LDT(ciAddr(r.x)))}" data-tip-trunc>${esc(lgAddr(r.x))}</div>`;
+  function lgDraw() {
+    const res = $('q-res'); if (!res) return; const ci = R.ci || {}; const V = LG.V;
+    if (!ci.st || ci.st === 'loading') { res.innerHTML = '<p class="q-em">불러오는 중입니다…</p>'; return; }
+    if (ci.st === 'err') { res.innerHTML = `<p class="q-em">${esc(ci.err || '물건을 불러오지 못했습니다.')}</p>`; return; }
+    const all = lgRows().filter((r) => lgHit(r, LG.A)); const c = (k) => all.filter((r) => r.st === k).length; const kf = LG_KEY[V.so] || LG_KEY.dt;
+    LG.L = all.filter((r) => !V.st || r.st === V.st).sort((a, b) => { const p = kf(a); const q = kf(b); return (p < q ? -1 : p > q ? 1 : 0) * V.up || a.c.localeCompare(b.c); });
+    LG.drawn = (R.ci && R.ci.rows) || null; LG.drawnSt = R.ci && R.ci.st;
+    const L = LG.L; const pn = Math.max(1, Math.ceil(L.length / V.n)); V.p = Math.min(V.p, pn); const RW = L.slice((V.p - 1) * V.n, V.p * V.n);
+    const so = (s, t) => `<button type="button" data-so="${s}" class="${V.so === s ? (V.up > 0 ? 'q-up' : 'q-dn') : ''}">${t}</button>`;
+    const a0 = Math.max(1, Math.min(V.p - 4, pn - 8)); const ps = Array.from({ length: Math.min(9, pn) }, (_, i) => a0 + i);
+    const mx = Math.max(0, ...RW.map((r) => r.ap), ...RW.map((r) => r.m)); const seen = LS_SEEN.get();
+    lsCardNeed(RW.map((r) => r.x)); lsVwNeed(RW.map((r) => r.x));
+    res.innerHTML = `<div class="q-tabs" role="tablist" aria-label="진행상태">${[['', '전체', all.length], ['진행', '진행', c('진행')], ['예정', '예정', c('예정')], ['유찰', '유찰', c('유찰')]].map(([v, t, n]) => `<button type="button" role="tab" aria-selected="${V.st === v}" data-st="${v}" class="${V.st === v ? 'q-on' : ''}">${t}<b class="num">${n.toLocaleString('ko-KR')}</b></button>`).join('')}</div>
+      <div class="q-bar"><button type="button" class="q-bt" id="q-fv"${LG.sel.size ? '' : ' disabled'}>선택관심담기${LG.sel.size ? ` ${LG.sel.size}` : ''}</button><button type="button" class="q-bt q-tm" data-tomap="">지도에서 보기</button><span class="q-sp"></span><select id="q-pn" aria-label="한 번에 보기">${[20, 50, 100].map((n) => `<option value="${n}"${V.n === n ? ' selected' : ''}>${n}건씩</option>`).join('')}</select><span class="q-tg">${[['t', '목록'], ['c', '사진']].map(([v, t]) => `<button type="button" data-vw="${v}" aria-pressed="${V.v === v}" class="${V.v === v ? 'q-on' : ''}">${t}</button>`).join('')}</span></div>
+      ${!RW.length ? '<p class="q-em">조건에 맞는 물건이 없습니다. 지역이나 물건종류를 넓혀 보세요.</p>' : V.v === 'c'
+        ? `<div class="q-cards">${RW.map((r) => `<article data-o="${esc(r.i)}" tabindex="0">${lgPh(r)}${lgTt(r, false)}</div>${lgPbC(r)}<div class="q-dl num"><span>${lgDF(r.dt)} <span class="q-dd">${lgDD(r.dt)}</span></span><span>${lgStT(r)}</span></div>${lgSpx(r)}</article>`).join('')}</div>`
+        : `<div class="q-olist"><table class="q-t"><colgroup><col class="q-k1"><col class="q-k2"><col><col class="q-k4"><col class="q-k5"><col class="q-k6"><col class="q-k7"><col class="q-k8"></colgroup><thead><tr><th class="q-c"><input type="checkbox" id="q-al" aria-label="모두 고르기"${RW.every((r) => LG.sel.has(r.i)) ? ' checked' : ''}></th><th class="q-c">사진</th><th class="q-c">물건</th><th class="q-c q-two2">${so('ap', '감정가')}${so('m', '최저가')}</th><th class="q-c">${so('f', '진행상태')}</th><th class="q-c">${so('dt', '입찰일')}</th><th class="q-c">관심</th><th class="q-c">조회수<small class="q-sub">(열람일시)</small></th></tr></thead><tbody>${RW.map((r) => `<tr data-o="${esc(r.i)}" tabindex="0" class="q-it${seen[r.i] ? ' q-seen' : ''}"><td class="q-c"><input type="checkbox" data-s="${esc(r.i)}" aria-label="${esc(r.c)} 고르기"${LG.sel.has(r.i) ? ' checked' : ''}></td><td>${lgPh(r)}</td><td><div class="q-inf">${lgTt(r, true)}${lgSpx(r)}${lgNt(r)}</div></div></td><td class="q-c q-pr num">${lgPb(r, mx)}</td><td class="q-c q-st num"><b>${lgStT(r)}</b><small>(${lgRt(r)}%)</small></td><td class="q-c q-da num"><small>${esc(String(r.x.dept || '').replace('경매', ''))}</small><b>${lgDF(r.dt)}</b>${r.dt ? `<small>${/^\d{4}$/.test(String(r.x.time || '')) ? `${r.x.time.slice(0, 2)}:${r.x.time.slice(2)} ` : ''}<span class="q-dd">${lgDD(r.dt)}</span></small>` : ''}</td><td class="q-c">${lgHeart(r)}</td><td class="q-c q-vw num">${lgVw(r)}</td></tr>`).join('')}</tbody></table></div>`}
+      ${pn > 1 ? `<nav class="q-pg num" aria-label="쪽"><button type="button" data-p="${V.p - 1}"${V.p < 2 ? ' disabled' : ''} aria-label="이전">‹</button>${ps.map((i) => `<button type="button" data-p="${i}" class="${i === V.p ? 'q-on' : ''}"${i === V.p ? ' aria-current="page"' : ''}>${i}</button>`).join('')}<button type="button" data-p="${V.p + 1}"${V.p >= pn ? ' disabled' : ''} aria-label="다음">›</button></nav>` : ''}`;
+    requestAnimationFrame(lgAx);
+  }
+  /* 주소가 두 줄이 되면 값 칸 아래 여백을 그만큼(시안 axs — 값 줄 높이를 맞춘다) */
+  const lgAx = () => { document.querySelectorAll('#q-res tr.q-it').forEach((r) => { const a = r.querySelector('.q-ad'); if (!a) return; const h = parseFloat(getComputedStyle(a).lineHeight) || a.offsetHeight; const n = a.offsetHeight - h; r.style.setProperty('--ax', `${n > 4 ? n : 0}px`); }); };
+  /* 늦게 오는 값(건축물대장 · 법원 상세 · 조회수) — 줄의 값 칸만 바꿔 끼운다(사진은 그대로) */
+  function lgPatch() { const res = $('q-res'); if (!res) return; const by = new Map(LG.L.map((r) => [r.i, r]));
+    res.querySelectorAll('[data-o]').forEach((el) => { const r = by.get(el.dataset.o); if (!r) return;
+      const sw = (sel, html) => { const o = el.querySelector(sel); if (!o) return; const t = document.createElement('div'); t.innerHTML = html; const n = t.firstElementChild; if (n && o.outerHTML !== n.outerHTML) o.replaceWith(n); };
+      sw('.q-spx', lgSpx(r)); sw('.q-nt', lgNt(r)); const vw = el.querySelector('.q-vw'); if (vw) { const h = lgVw(r); if (vw.innerHTML !== h) vw.innerHTML = h; }
+      const hb = el.querySelector('.q-h[data-act]'); if (hb) { const t = document.createElement('div'); t.innerHTML = lgHeart(r); const n = t.firstElementChild; if (hb.outerHTML !== n.outerHTML) hb.replaceWith(n); } }); }
+  function lgBind(el) {
+    if (el.__lg) return; el.__lg = true;
+    window.addEventListener('resize', () => { if (S.route === 'listings' && S.lsMode === 'list') { const v = $('lsView'); const pg = $('lgPage'); if (v && pg) pg.style.setProperty('--lg-h', `${Math.max(320, window.innerHeight - v.getBoundingClientRect().top)}px`); lgAx(); } });
+    el.addEventListener('click', (e) => {
+      const t = e.target.closest('button, input[type="checkbox"], tr[data-o], article[data-o]'); if (!t || !el.contains(t) || t.closest('[data-act]') && t.closest('[data-act]') !== t.closest('tr[data-o], article[data-o]')) return;
+      const d = t.dataset; const F = LG.F; const V = LG.V;
+      if (t.id === 'q-go') { LG.A = lgClone(F); V.p = 1; lgSum(); lgDraw(); const v = $('lsView'); if (v) v.scrollTop = 0; return; }
+      if (t.id === 'q-rs') { LG.F = LGF0(); lgFormPaint(); return; }
+      if (t.id === 'q-sv') { try { localStorage.setItem('ta-lgf', JSON.stringify(F)); } catch (e2) { /* 못 저장 */ } t.textContent = '저장됨'; setTimeout(() => { t.textContent = '조건저장'; }, 1200); return; }
+      if (t.id === 'q-mo') { LG.more = !LG.more; lgFormPaint(); return; }
+      if (d.sh) { if (LG.open.has(d.sh)) LG.open.delete(d.sh); else LG.open.add(d.sh); lgFormPaint(); return; }
+      if (d.src) { F.src = d.src; lgFormPaint(); return; }
+      if (d.by) { F.by = d.by; lgFormPaint(); return; }
+      if (d.un) { F.un = d.un; lgFormPaint(); return; }
+      if (d.sm) { F.sm = d.sm; lgFormPaint(); return; }
+      if (d.c) { const a = F[d.c]; const i = a.indexOf(d.v); if (i < 0) a.push(d.v); else a.splice(i, 1); lgFormPaint(); return; }
+      if (d.g) { const G = d.g === 'k' ? LG_KG : LG_SG; const l = G[Number(d.v)][1].map(([v]) => v); const all = l.every((v) => F[d.g].includes(v)); F[d.g] = all ? F[d.g].filter((v) => !l.includes(v)) : [...new Set([...F[d.g], ...l])]; lgFormPaint(); return; }
+      if (d.q) { const [p, q] = d.v.split('|'); const on = F[`${d.q}1`] === p && F[`${d.q}2`] === q; F[`${d.q}1`] = on ? '' : p; F[`${d.q}2`] = on ? '' : q; lgFormPaint(); return; }
+      if (d.st !== undefined && t.closest('.q-tabs')) { V.st = d.st; V.p = 1; lgDraw(); return; }
+      if (d.so) { V.up = V.so === d.so ? -V.up : 1; V.so = d.so; V.p = 1; lgDraw(); return; }
+      if (d.vw) { V.v = d.vw; lgVSave(); lgDraw(); return; }
+      if (d.p) { V.p = Number(d.p); lgDraw(); const v = $('lsView'); if (v) v.scrollTop = 0; return; }
+      if (t.id === 'q-al') { LG.L.slice((V.p - 1) * V.n, V.p * V.n).forEach((r) => { if (t.checked) LG.sel.add(r.i); else LG.sel.delete(r.i); }); lgDraw(); return; }
+      if (d.s) { e.stopPropagation(); if (t.checked) LG.sel.add(d.s); else LG.sel.delete(d.s); lgDraw(); return; }
+      if (t.id === 'q-fv') { const ids = [...LG.sel].filter((id) => { const r = LG.L.find((q) => q.i === id); return r && !lgHas(r); }); LG.sel.clear(); lgDraw(); ids.reduce((p, id) => p.then(() => ciAdd(id)).catch(() => {}), Promise.resolve()); return; }
+      if (d.tomap !== undefined) { LS.q = '경매검색 결과'; LS.qIds = new Set(LG.L.map((r) => r.i)); LS.pick = ''; S.lsMode = 'map'; writeHash(true); render(); return; }
+      if (d.o && !e.target.closest('button, input, a')) { lgOpen(d.o); }
+    });
+    const onIn = (e) => { const k = e.target.dataset && e.target.dataset.f; if (!k || !e.target.closest('#q-f')) return; let v = e.target.value;
+      if (/^[pm][12]$/.test(k)) { v = v.replace(/\D/g, ''); v = v ? Number(v).toLocaleString('ko-KR') : ''; e.target.value = v; }
+      LG.F[k] = v; e.target.classList.toggle('q-v', !!v);
+      if (e.target.tagName === 'SELECT') { if (k === 's') { LG.F.g = ''; LG.F.d = ''; } if (k === 'g') LG.F.d = ''; lgFormPaint(); return; }
+      clearTimeout(LG.ct); LG.ct = setTimeout(lgCnt, 150); };
+    el.addEventListener('input', onIn); el.addEventListener('change', (e) => { if (e.target.id === 'q-pn') { LG.V.n = Number(e.target.value) || 20; LG.V.p = 1; lgVSave(); lgDraw(); return; } if (e.target.tagName === 'SELECT' || e.target.type === 'date') onIn(e); });
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('#q-f input')) { e.preventDefault(); $('q-go') && $('q-go').click(); } if (e.key === 'Enter' && e.target.matches('tr[data-o], article[data-o]')) lgOpen(e.target.dataset.o); });
+  }
+  /* 줄을 누르면 — 물건 상세(새 창은 다음 단계, 지금은 지도검색 상세로) */
+  const lgOpen = (id) => { S.lsMode = 'map'; writeHash(true); render(); setTimeout(() => { const x = lsRows().find((r) => r.id === id); if (x && LS.mv && LS.mv.native) { LS.mv.native.map.setLevel(3); LS.mv.native.map.setCenter(new LS.mv.native.k.LatLng(x.lat, x.lng)); } lsPick(id); }, 300); };
   function lsGridPaint() {
-    const el = $('lsGrid'); if (!el) return; const ci = R.ci || {};
-    const grp = (x) => (!x.date ? 2 : x.date < TODAY_YMD ? 1 : 0);   /* 오늘 · 앞으로 → 지난 기일(최근 먼저) → 기일 없음(12-17 — 날짜 빈 옛 물건이 맨 위에 깔려 상세가 비어 보였음) */
-    const rows = lsRows().slice().sort((a, b) => (grp(a) - grp(b)) || (grp(a) === 1 ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)) || a.case.localeCompare(b.case));
-    const chips = (list, cur, act) => list.map(([k, t]) => `<button type="button" class="${(cur || '') === k ? 'on' : ''}" data-act="${act}" data-v="${k}">${t}</button>`).join('');
-    const today = TODAY_YMD;
-    const card = (x) => { const d = x.date ? Math.round((new Date(`${x.date}T00:00:00`) - new Date(`${today}T00:00:00`)) / 864e5) : null; const rate = x.appr > 0 ? Math.round((x.min / x.appr) * 100) : 0;
-      return `<li class="lg-card" data-act="lg-open" data-v="${esc(x.id)}"><div class="r1"><i class="ls-k">${esc(lsKindShort(x))}</i><span class="ls-st st-${esc(x.st)}">${esc(x.off || x.st)}</span><span class="ls-d num">${d != null && d >= 0 ? `D-${d}` : ''}</span></div>
-        <p class="ad" data-tip="${esc(lsShow(ciAddr(x)))}" data-tip-trunc>${esc(lsShow([x.sigu, lsDong(x), /(동|가|리|읍|면)\d*$/.test(String(x.dong || '')) ? x.lot : '', x.bld, x.unit].filter(Boolean).join(' ')))}</p>
-        <p class="cs num">${esc(caseDash(ciCaseNo(x)))} · ${esc(courtPill(x.court))}</p>
-        <dl><dt>감정가</dt><dd class="num">${won(x.appr)}</dd><dt>최저가</dt><dd class="num"><b>${won(x.min)}</b><i>${rate ? `${rate}%` : ''}</i></dd><dt>유찰</dt><dd>${x.fails ? `${x.fails}회` : '신건'}</dd><dt>매각기일</dt><dd class="num">${x.date ? `${dotDate(x.date).slice(2)}${dowText(x.date)}` : '-'}</dd><dt>전용</dt><dd class="num">${TAPdf_area(x) ? `${TAPdf_area(x).toFixed(2)}㎡` : '-'}</dd></dl></li>`; };
-    el.innerHTML = `<div class="lg-head"><h1>목록으로 보기</h1><span class="ls-cnt">전체 <b class="num">${rows.length.toLocaleString('ko-KR')}</b>건 · 매각기일 가까운 순</span>
-        ${LS.q ? `<span class="ls-qchip"><span>'${esc(LS.q)}' 검색</span><button type="button" data-act="ls-qclear" aria-label="검색 풀기">×</button></span>` : ''}</div>
-      ${!ci.st || ci.st === 'loading' ? '<p class="ls-empty">불러오는 중입니다…</p>' : !rows.length ? '<p class="ls-empty">물건이 없습니다.</p>' : `<ul class="lg-list">${rows.slice(0, LS.gn).map(card).join('')}</ul>${rows.length > LS.gn ? `<button type="button" class="ai-key ls-more" data-act="lg-more">${Math.min(60, rows.length - LS.gn)}건 더 보기</button>` : ''}`}`;
+    const el = $('lsGrid'); if (!el) return; lgBind(el);
+    if (!$('lgPage')) {
+      el.innerHTML = `<div id="lgPage"><div class="q-shell"><section class="q-box" id="q-box" aria-label="검색 조건"><div class="q-f" id="q-f"></div><div class="q-act"><button type="button" class="q-bt" id="q-rs">초기화</button><button type="button" class="q-bt" id="q-sv">조건저장</button><button type="button" class="q-bt q-go num" id="q-go">검색</button></div></section>
+        <div class="q-main"><div class="q-hd"><h1>경매검색</h1><div class="q-sum" id="q-sum"></div></div><div id="q-res"></div></div></div></div>`;
+    }
+    { const v = $('lsView'); const pg = $('lgPage'); if (v && pg) pg.style.setProperty('--lg-h', `${Math.max(320, window.innerHeight - v.getBoundingClientRect().top)}px`); }
+    { const rows = (R.ci && R.ci.rows) || null; if (!$('q-f').childElementCount || LG.formRows !== rows) { LG.formRows = rows; lgFormPaint(); } else lgCnt(); }   /* 시도 · 시군구 · 법원 목록은 자료가 오면 다시 */
+    lgSum(); lgDraw();
   }
   /* ===== 매물 지도 왼쪽 판 — 지역 목록(①) · 물건 카드(②)(2026-12-15 시안) =====
      카드 값은 법원 목록 + 건축물대장 동 묶음(연식 · 엘베 · 주차 · 세대, 서울 · 경기 · 인천) + 한 번 연 상세(대지 · 전체 층 · 공시가 · 사진)만. 없는 값은 '—'(추정 안 함) */
@@ -10473,7 +10921,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const LS_CD = new Map(); let lsCdT = 0;   /* 카드 값 — id → { b: 건축물대장 사실, top: 전체 층, land, txt: 법원 특수 글, done } */
   const lsQ = { run: 0, wait: [] }; const lsQPush = (fn) => { lsQ.wait.push(fn); lsQNext(); };
   function lsQNext() { while (lsQ.run < 6 && lsQ.wait.length) { const fn = lsQ.wait.shift(); lsQ.run += 1; Promise.resolve().then(fn).catch(() => {}).finally(() => { lsQ.run -= 1; lsQNext(); }); } }   /* 한 번에 4건씩 — 법원 · 공공데이터에 몰리지 않게 */
-  const lsCdPaint = () => { clearTimeout(lsCdT); lsCdT = setTimeout(() => { if (S.route === 'listings' && !LS.det && LS.unit === 'item') lsCardsPatch(); else l1CardsPatch(); }, 200); };
+  const lsCdPaint = () => { clearTimeout(lsCdT); lsCdT = setTimeout(() => { if (S.route === 'listings' && S.lsMode === 'list') lgPatch(); else if (S.route === 'listings' && !LS.det && LS.unit === 'item') lsCardsPatch(); else l1CardsPatch(); }, 200); };
   /* 카드 값만 고치기 — 판 전체를 다시 그리면 받는 중인 사진이 처음부터 다시 받아져 안 나왔다(2026-12-15 사용자 '사진이 안 나와').
      새로 그린 판에서 같은 카드의 글 칸(본문 · 특수 줄)만 옮겨 넣고 사진 칸은 그대로 둔다. 카드 수 · 순서가 바뀌었으면 전체를 다시 */
   function lsCardsPatch() { const side = $('lsSide'); if (!side || LS.det) return; if (LS.unit === 'item') lsItemsPaint(side); }
@@ -10506,7 +10954,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const T = CLOUD.T; if (!T || !T.loadItemViews) return;
     const ids = xs.map((x) => x.id).filter((id) => !LS_VW.has(id)); if (!ids.length) return;
     ids.forEach((id) => LS_VW.set(id, 'busy'));
-    T.loadItemViews(ids).then((m) => { ids.forEach((id) => LS_VW.set(id, m.get(id) || { tot: 0, today: 0, avg14: 0 })); clearTimeout(lsVwT); lsVwT = setTimeout(() => { if (S.route === 'listings' && !LS.det && LS.unit === 'item') lsCardsPatch(); else l1CardsPatch(); }, 120); })
+    T.loadItemViews(ids).then((m) => { ids.forEach((id) => LS_VW.set(id, m.get(id) || { tot: 0, today: 0, avg14: 0 })); clearTimeout(lsVwT); lsVwT = setTimeout(() => { if (S.route === 'listings' && S.lsMode === 'list') lgPatch(); else if (S.route === 'listings' && !LS.det && LS.unit === 'item') lsCardsPatch(); else l1CardsPatch(); }, 120); })
       .catch(() => ids.forEach((id) => LS_VW.delete(id)));
   }
   const lsAgo = (t) => { if (!t) return '열어 본 물건'; const m = Math.floor((Date.now() - t) / 60000); if (m < 1) return '방금 열어 봄'; if (m < 60) return `${m}분 전 열어 봄`; const h = Math.floor(m / 60); if (h < 24) return `${h}시간 전 열어 봄`; const d = Math.floor(h / 24); if (d < 7) return `${d}일 전 열어 봄`; return `${lsWhen(t).split(' ')[0]} 열어 봄`; };   /* 본 때 — '3일 전 열어 봄'(2026-12-16 사용자) */
@@ -10649,6 +11097,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   /* 상세 판 — 관심물건 화면에서 연 상세(LS.own 'l1')는 관심 가운데 칸(#l1Side), 아니면 매물 지도 왼쪽 판(2026-12-16 사용자 '관심물건 상세 = 매물 상세') */
   const lsSideEl = () => (LS.own === 'l1' ? $('l1Side') : $('lsSide'));
   function lsSidePaint() {
+    if (S.route === 'listings' && S.lsMode === 'list' && LS.own !== 'l1') { if ($('lgPage') && LG.drawn === ((R.ci && R.ci.rows) || null) && LG.drawnSt === (R.ci && R.ci.st)) lgPatch(); else lsGridPaint(); return; }   /* 경매검색 — 하트 · 값만 고쳐 끼운다 */
     if (LS.own === 'l1') { const side = $('l1Side'); if (!side || !LS.det) return; if (LS.det.st === 'loading' && side.classList.contains('swap')) return;
       const html = lsDetailHtml();
       if (side.dataset.det === LS.det.id && LS.det.st === 'ok' && side.dataset.detSt === 'ok') lsDetPatch(side, html); else side.innerHTML = html;
