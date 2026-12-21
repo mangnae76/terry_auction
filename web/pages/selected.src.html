@@ -11086,7 +11086,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       const u = cv.toDataURL('image/webp', 0.8); o.p.push(u.slice(u.indexOf(',') + 1)); o.c.push([0, 0, 1130, Math.round((1130 * cv.height) / Math.max(1, cv.width))]); }
     return o.p.length ? o : null;
   }
-  const lgwFavSync = () => { if (LGW.ex) LGW.ex.favs(LG.L.filter(lgHas).map((r) => r.i)); };
+  const lgwFavSync = () => { const f = LG.L.filter(lgHas).map((r) => r.i); if (LGW.ex) LGW.ex.favs(f); if (LGW.px && LGW.pw && !LGW.pw.closed && LGW.pxDoc === LGW.pw.document) LGW.px.favs(f); };   /* 화면 안 창 · 따로 뜬 창 둘 다 */
   const LGW_STG = { 권리분석: 'rights', 손품조사: 'survey1', 입찰: 'profit' };
   const lgwApi = () => ({
     today: TODAY_YMD,
@@ -11096,7 +11096,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       const pr = it ? unfavItem(it) : ciAdd(id); lgwFavSync(); Promise.resolve(pr).catch(() => {}).then(() => setTimeout(lgwFavSync, 0)); },   /* 누르자마자 창 하트부터, 저장 끝나면 한 번 더 맞춤 */
     stage: (id, w6) => { const r = LG.L.find((q) => q.i === id); const v = LGW_STG[w6]; if (!r || !v) return ''; const it = existingOf(ciCaseNo(r.x));
       if (!it) return '관심물건에 담은 물건만 열립니다';
-      LGW.ex.shut(); if (v === 'rights') S.rights1 = true; S.lastItemId = it.id; S.itemTabNext = v; go('item', it.id); return ''; },
+      if (LGW.ex) LGW.ex.shut(); try { window.focus(); } catch (e) { /* 창 앞으로는 브라우저가 막기도 */ } if (v === 'rights') S.rights1 = true; S.lastItemId = it.id; S.itemTabNext = v; go('item', it.id); return ''; },
     seenGet: () => { try { const o = LS_SEEN.get(); return JSON.stringify(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, new Date(v && v.t).getTime() || 0]).filter(([, t]) => t > 0))); } catch (e) { return '{}'; } },
     seenSet: (js) => { try { const o = JSON.parse(js); const id = Object.keys(o).reduce((a, k) => (!a || o[k] > o[a] ? k : a), ''); if (id) lgwSeen(id); } catch (e) { /* 다음에 */ } },
     closed: () => {},
@@ -11110,10 +11110,30 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const lgwLoad = () => (window.LGW_INIT ? Promise.resolve() : LGW.p || (LGW.p = new Promise((ok, no) => {
     const s = document.createElement('script'); s.src = `${/\/web$/.test(location.pathname) ? '/web/' : ''}lgwin.js?v={{LGW_V}}`; s.async = true;
     s.onload = () => (window.LGW_INIT ? ok() : no(new Error('lgw'))); s.onerror = () => { LGW.p = null; no(new Error('lgw')); }; document.head.appendChild(s); })));
-  async function lgOpen(id) {
+  /* 상세는 따로 뜨는 브라우저 창 — 참고 사이트처럼 window.open, 같은 이름 창 하나를 다시 쓴다(2026-12-21 사용자 '윈도우 창이 새롭게 떠야').
+     창 페이지(lgwpop.html)가 lgwin.js 를 받아 준비되면 여기 __lgwPopReady 를 부르고, 자료 · 관심담기 · 단계 이동은 이 목록 창이 맡는다 */
+  const lgwPopApi = () => ({ ...lgwApi(), pop: true,
+    kakao: () => { const w = LGW.pw; if (!w || w.closed) return Promise.resolve(null);
+      if (w.kakao && w.kakao.maps && w.kakao.maps.LatLng) return Promise.resolve(w.kakao.maps);
+      if (LGW.pkP && LGW.pkW === w.document) return LGW.pkP; LGW.pkW = w.document;
+      return (LGW.pkP = lgwApi().kakao().then(() => new Promise((ok) => { const src = (document.querySelector('script[data-kakao-maps]') || {}).src; if (!src) { ok(null); return; }
+        const sc = w.document.createElement('script'); sc.src = src; sc.async = true; sc.onload = () => { try { w.kakao.maps.load(() => ok(w.kakao.maps)); } catch (e) { ok(null); } }; sc.onerror = () => ok(null); w.document.head.appendChild(sc); }))); },   /* 카카오 지도는 그 창 안에 따로 — 열쇠는 이 창이 받은 주소 그대로 */
+  });
+  const lgwRows = () => { if (LGW.rowsOf !== LG.L || !LGW.rows) { LGW.rows = LG.L.map(lgwX); LGW.rowsOf = LG.L; } return LGW.rows; };
+  window.__lgwPopReady = (w) => { LGW.pw = w; LGW.pkP = null; LGW.px = w.LGW_INIT(w.document.getElementById('lgwHost'), lgwPopApi()); LGW.pxDoc = w.document; const rows = lgwRows(); lgwFavSync(); if (LGW.want) LGW.px.open(rows, LGW.want); };
+  function lgOpen(id) {
+    LGW.want = id; const pw = LGW.pw && !LGW.pw.closed ? LGW.pw : null;
+    if (pw && LGW.px && LGW.pxDoc === pw.document) { lgwFavSync(); LGW.px.open(lgwRows(), id); try { pw.focus(); } catch (e) { /* 창 앞으로 */ } return; }
+    if (pw) { try { pw.focus(); } catch (e) { /* 아직 뜨는 중 — 준비되면 LGW.want 를 연다 */ } return; }
+    const W = Math.min(1280, (screen.availWidth || 1280) - 20), H = screen.availHeight || 900;
+    const w = window.open('/web/lgwpop.html?v={{LGW_V}}', 'mtView', `scrollbars=yes,resizable=yes,left=10,top=0,width=${W},height=${H}`);
+    if (w) { LGW.pw = w; return; }
+    toast('팝업이 막혀 화면 안에서 엽니다 — 주소창 오른쪽에서 팝업을 허용해 주세요.', 'info'); lgOpenIn(id);
+  }
+  async function lgOpenIn(id) {
     try { await lgwLoad(); } catch (e) { toast('상세 창을 열지 못했습니다 — 잠시 뒤 다시 눌러 주세요.', 'info'); return; }
     if (!LGW.ex) { let host = $('lgwHost'); if (!host) { host = document.createElement('div'); host.id = 'lgwHost'; document.body.appendChild(host); } LGW.ex = window.LGW_INIT(host, lgwApi()); }
-    if (LGW.rowsOf !== LG.L || !LGW.rows) { LGW.rows = LG.L.map(lgwX); LGW.rowsOf = LG.L; } lgwFavSync(); LGW.ex.open(LGW.rows, id);   /* 목록이 그대로면 1.7만 줄을 다시 만들지 않는다(열기 빠르게, 12-21) */
+    lgwRows(); lgwFavSync(); LGW.ex.open(LGW.rows, id);   /* 목록이 그대로면 1.7만 줄을 다시 만들지 않는다(열기 빠르게, 12-21) */
   }
   function lsGridPaint() {
     const el = $('lsGrid'); if (!el) return; lgBind(el);

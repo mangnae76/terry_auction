@@ -143,6 +143,14 @@ js = sub(js, "${k||x.dt?`<div class=\"num dl\">${k?`<span class=\"kd k2\">${k}</
 # 권리 위험 줄은 빨강(갈색 말고) — 2026-12-21 사용자
 css += '.nt, .olist .nt { color: #e03131 }'
 
+# 따로 뜨는 브라우저 창(window.open, 참고 사이트와 같게) — API.pop 이면 창을 화면 가득, 닫기는 창 닫기(2026-12-21 사용자)
+js = sub(js, "function place(){if(SM())return;", "function place(){if(API.pop){const w=$('wf');w.classList.add('full');w.style.width=innerWidth+'px';w.style.height=innerHeight+'px';w.style.left=w.style.top='0px';return}if(SM())return;", 1)
+js = sub(js, "if(d.x!==undefined)return shut();", "if(d.x!==undefined)return API.pop?window.close():shut();", 1)
+js = sub(js, "if(e.target.id==='win')return shut();", "if(e.target.id==='win')return API.pop?0:shut();", 1)
+js = sub(js, "$('win').classList.contains('on')&&!wisMin('win'))shut()", "$('win').classList.contains('on')&&!wisMin('win')&&!API.pop)shut()", 1)
+js = sub(js, "$('wf').innerHTML=`<div class=\"wb\">", "if(API.pop)document.title=`마이턴옥션 경매 ${x.c}`;$('wf').innerHTML=`<div class=\"wb\">", 1)
+css += ':host(.pop) .win .wb :is([data-wn="win"],[data-mx],[data-x]) {display:none} :host(.pop) .win .wb {cursor:default} :host(.pop) .win .wf {resize:none;min-width:0}'
+
 ex = """
 API.ex={
  open:(rows,id)=>{DB=rows;L=rows.slice();cur=-1;open(id)},
