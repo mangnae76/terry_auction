@@ -7285,7 +7285,7 @@ span.cal-day.has { cursor: help; }
 #lgPage .q-olist .q-cn { font-size: 15px; font-weight: 700; margin-left: 2px; }
 #lgPage .q-olist .q-ct { color: var(--mute); font-size: 13px; }
 #lgPage .q-olist .q-ad { font-size: 15px; font-weight: 700; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#lgPage .q-olist .q-nt { color: #e03131; font-size: 13px; font-weight: 500; }
+#lgPage .q-olist .q-nt { color: #e03131; font-size: 13px; font-weight: 500; } #lgPage .q-nt .q-ok { color: #15803d; }
 #lgPage .q-olist .q-pr b { display: block; font-size: 15px; font-weight: 700; }
 #lgPage .q-olist .q-pr .q-mn { color: var(--blue); }
 #lgPage .q-olist .q-pr small { display: block; font-size: 12px; color: var(--mute); }
@@ -10796,7 +10796,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const L = [['전용', r.a ? `${+Number(r.a).toFixed(2)}㎡` : '', r.a ? `(${lgPy(r.a)}평)` : ''], ['대지', land ? `${+Number(land).toFixed(2)}㎡` : '', land ? `(${lgPy(land)}평)` : ''], ['연식', yr ? `${yr}년 / ${now - yr}년차` : ''],
       ['층수', r.fl ? `${r.fl < 0 ? `B${-r.fl}` : r.fl}층${top ? ` / ${top}층` : ''}` : ''], ['엘베', b ? (b.elevator > 0 ? '있음' : '없음') : ''], ['주차', b && (b.parking > 0 || b.households > 0) ? `${Number(b.parking || 0).toLocaleString('ko-KR')}대${b.households > 0 ? ` / ${Number(b.households).toLocaleString('ko-KR')}세대` : ''}` : '']];
     return `<dl class="q-spx num">${L.map(([l, v, p]) => `<div><dt>${l}</dt><dd>${v ? esc(v) + (p ? `<i>${esc(p)}</i>` : '') : '<span class="q-na">—</span>'}</dd></div>`).join('')}</dl>`; };
-  const lgNt = (r) => `<div class="q-nt">${lgSpOf(r.x).filter((n) => LG_SG[0][1].some(([k]) => k === n)).map(esc).join(' · ')}</div>`;
+  const lgNt = (r) => { const sp = lgSpOf(r.x).filter((n) => LG_SG[0][1].some(([k]) => k === n)); const ok = /확약서/.test(`${r.x.remark || ''} ${(LS_CD.get(r.x.id) || {}).txt || ''}`);
+    return `<div class="q-nt">${sp.map(esc).join(' · ')}${ok ? `${sp.length ? ' · ' : ''}<span class="q-ok">확약서제출</span>` : ''}</div>`; };   /* 확약서(허그 대항력 포기 · 말소 동의 등) — 위험이 줄어드는 것이라 빨강 아닌 초록(12-21 사용자 '임차권등기 옆에') */
   const lgPh = (r) => { const x = r.x; const src = CLOUD.T && CLOUD.T.courtThumbUrl ? CLOUD.T.courtThumbUrl(x.id, x.pn, /근린|상가|점포|판매|사무|업무/.test(String(x.kind || ''))) : '';
     return `<div class="q-ph">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="lsPhRetry(this)">` : '사진 없음'}</div>`; };
   const lgVw = (r) => { const v = LS_VW.get(r.i); const st2 = v && v !== 'busy' ? v : null; const sn = LS_SEEN.get()[r.i];
