@@ -5340,6 +5340,7 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-th { position: relative; flex: 0 0 auto; display: flex; gap: 4px; overflow-x: auto; padding: 3px 2px; scroll-behavior: smooth; scrollbar-width: none; } .ls-th::-webkit-scrollbar { display: none; } .ls-th img { flex: 0 0 56px; width: 56px; height: 56px; object-fit: cover; border-radius: 4px; opacity: .65; cursor: pointer; }   /* 작은 사진 — 한 줄로 옆으로 굴리고, 큰 사진을 넘기면 같이 따라간다(2026-12-15 사용자) */ .ls-th img.on { opacity: 1; outline: 2px solid #2b6df3; outline-offset: 1px; }
 .ls-hist { margin-top: 8px; } .ls-hist th.r, .ls-hist td.r { text-align: right; } .ls-hist th.c, .ls-hist td.c { text-align: center; }
 .ls-pre { white-space: pre-line; font-size: 12px; }
+.ls-pin { display: flex; flex-direction: column; align-items: center; pointer-events: none; } .ls-pin span { margin-bottom: 2px; padding: 3px 8px; border-radius: 6px; background: #e03131; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.25); } .ls-pin svg { display: block; filter: drop-shadow(0 2px 3px rgba(0,0,0,.3)); }
 .ls-qchip { display: flex; align-items: center; justify-content: space-between; height: 34px; padding: 0 6px 0 12px; border: 1px solid #2b6df3; border-radius: 8px; background: #eef4ff; font-size: 13px; color: #1f3f8a; } .ls-qchip b { font-weight: 800; } .ls-qchip button { width: 26px; height: 26px; border: 0; border-radius: 50%; background: none; font-size: 18px; color: #2b6df3; cursor: pointer; } .ls-qchip button:hover { background: #dbe6ff; }
 .ls-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .ls-card { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; display: grid; gap: 4px; } .ls-card:hover { background: #f6f8fa; } .ls-card.on { border-color: #2b6df3; box-shadow: 0 0 0 1px #2b6df3 inset; }
@@ -9869,8 +9870,14 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   };
   /* 카드 사진이 안 오면 8초 · 60초 뒤 두 번 더 — 서버가 잠깐 멈췄던 사진이 '사진 없음'으로 굳지 않게(2026-12-17 사용자) */
   window.lsPhRetry = (im) => { const n = Number(im.dataset.r || 0); if (n >= 2) { im.remove(); return; } im.dataset.r = String(n + 1); im.style.visibility = 'hidden'; const s = im.src.replace(/&r=\d$/, ''); im.onload = () => { im.style.visibility = ''; }; setTimeout(() => { if (im.isConnected) im.src = `${s}&r=${n + 1}`; }, n ? 60000 : 8000); };
+  /* 검색한 곳 핀(2026-12-21 사용자 '검색하면 핀을 넣어줘라') — 장소 · 주소 · 한 건 물건. 검색 풀기(×) · 새 검색이면 뺀다 */
+  function lsPin(pt) { LS.pinAt = pt || null; if (LS.pin) { try { LS.pin.setMap(null); } catch (e) { /* 없음 */ } LS.pin = null; }
+    const nv = LS.mv && LS.mv.native; if (!pt || !nv) return;
+    const el = document.createElement('div'); el.className = 'ls-pin'; el.innerHTML = `${pt.n ? `<span>${esc(pt.n)}</span>` : ''}<svg viewBox="0 0 24 32" width="30" height="40" aria-hidden="true"><path d="M12 31s10-11.2 10-19A10 10 0 0 0 2 12c0 7.8 10 19 10 19z" fill="#e03131" stroke="#fff" stroke-width="1.6"/><circle cx="12" cy="12" r="4" fill="#fff"/></svg>`;
+    LS.pin = new nv.k.CustomOverlay({ position: new nv.k.LatLng(pt.la, pt.lo), content: el, yAnchor: 1, zIndex: 60 }); LS.pin.setMap(nv.map); LS.pinMap = nv.map; }
   function lsDraw() {
     const mv = LS.mv; const rows = lsRows();
+    if (LS.pinAt && mv && mv.native && (!LS.pin || LS.pinMap !== mv.native.map)) lsPin(LS.pinAt);
     if (!mv || !mv.native || !LS.layer) { LS.view = rows; lsSidePaint(); return; }
     const map = mv.native.map; const k = mv.native.k; const lv = map.getLevel(); const b = map.getBounds();
     const inView = rows.filter((x) => b.contain(new k.LatLng(x.lat, x.lng)));
@@ -10847,7 +10854,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const lgCnt = () => { const b = $('q-go'); if (b) b.textContent = `검색 ${lgRows().filter((r) => lgHit(r, LG.F)).length.toLocaleString('ko-KR')}건`; };
   /* 머리글 검색창 — 경매검색 목록에서는 지도가 없어 검색어가 버려졌다(12-21 사용자). 사건번호면 연도 · 번호 칸에, 아니면 주소 글로 거르고 바로 검색 */
   /* 머리글 검색 — 사건번호 → 주소 글자(지번 · 도로명 · 동) → 둘 다 없으면 장소(학교 · 역 …)를 카카오로 찾아 1km 안(2026-12-21 사용자 '검암초등학교 · 역 검색 안 되니') */
-  const lgQuick = async (q) => { q = String(q || '').trim(); if (!q) return; const cq = caseQ(q); const F = LG.F; F.pt = null; F.ja = null;
+  const lgQuick = async (q) => { q = String(q || '').trim(); if (!q) return; const cq = caseQ(q); const F = LG.F; F.pt = null; F.ja = null; F.by = 'addr'; F.s = ''; F.g = ''; F.d = ''; F.ct = '';   /* 머리글 검색이 의도 — 지역 칸은 비운다 */
+    { const core = (t) => String(t || '').replace(/\s/g, '').replace(/(지방법원|법원|지원)$/, ''); if (!cq && /(법원|지원)$/.test(q.replace(/\s/g, ''))) { const ct = [...new Set(lgRows().map((r) => r.t))].find((t) => core(t) === core(q)); if (ct) { F.by = 'court'; F.ct = ct; F.q = ''; F.yr = ''; F.no = ''; lgFormPaint(); const b1 = $('q-go'); if (b1) b1.click(); return; } } }   /* '인천법원' · '인천지방법원' → 법원 칸 */
     if (cq) { F.yr = cq.y; F.no = String(cq.n); F.q = ''; }
     else { F.yr = ''; F.no = '';
       if (lgRows().some((r) => lgAddrQ(r.x, q))) F.q = q;
@@ -10921,7 +10929,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       if (t.id === 'q-al') { LG.L.slice((V.p - 1) * V.n, V.p * V.n).forEach((r) => { if (t.checked) LG.sel.add(r.i); else LG.sel.delete(r.i); }); lgDraw(); return; }
       if (d.s) { e.stopPropagation(); if (t.checked) LG.sel.add(d.s); else LG.sel.delete(d.s); lgDraw(); return; }
       if (t.id === 'q-fv') { const ids = [...LG.sel].filter((id) => { const r = LG.L.find((q) => q.i === id); return r && !lgHas(r); }); LG.sel.clear(); lgDraw(); ids.reduce((p, id) => p.then(() => ciAdd(id)).catch(() => {}), Promise.resolve()); return; }
-      if (d.tomap !== undefined) { LS.q = '경매검색 결과'; LS.qIds = new Set(LG.L.map((r) => r.i)); LS.pick = ''; S.lsMode = 'map'; writeHash(true); render(); return; }
+      if (d.tomap !== undefined) { LS.pinAt = LG.A && LG.A.pt ? LG.A.pt : null; LS.q = '경매검색 결과'; LS.qIds = new Set(LG.L.map((r) => r.i)); LS.pick = ''; S.lsMode = 'map'; writeHash(true); render(); return; }
       if (d.o && !e.target.closest('button, input, a')) { lgOpen(d.o); }
     });
     const onIn = (e) => { const k = e.target.dataset && e.target.dataset.f; if (!k || !e.target.closest('#q-f')) return; if (e.type === 'input' && e.target.tagName === 'SELECT') return; let v = e.target.value;   /* 고르는 칸은 change 한 번만(input · change 두 번 다시 그리던 것) */
@@ -15492,7 +15500,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const map = LS.mv.native.map; const k = LS.mv.native.k;
     /* 사건번호는 글자 일부가 아니라 번호 그대로(2026-12-19 사용자 — '2026타경131'이 전국 1310 · 13100 … 까지 걸려 지도가 전국으로 넓어졌다, '2026-30498'은 못 찾았다).
        같은 번호가 여러 법원에 있으면 지금 거른 조건(법원 등) 안 것 → 그래도 여럿이면 지금 지도 가운데에서 가까운 법원 것 */
-    const cq = caseQ(q); LS.qIds = null;
+    const cq = caseQ(q); LS.qIds = null; lsPin(null);
     let hits = all.filter((x) => ciText(x, flat));
     if (cq && new Set(hits.map((x) => x.court)).size > 1) {
       const inF = hits.filter((x) => lsPass(x)); if (inF.length) hits = inF;
@@ -15500,7 +15508,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     }
     if (hits.length) {
       LS.q = q; LS.st = ''; LS.kind = ''; if (cq) LS.qIds = new Set(hits.map((x) => x.id));   /* 사건번호 — 고른 법원 것만 목록 · 박스에 */
-      if (hits.length === 1) { map.setLevel(3); map.setCenter(new k.LatLng(hits[0].lat, hits[0].lng)); lsPick(hits[0].id); }   /* 한 건이면 상세까지 */
+      if (hits.length === 1) { map.setLevel(3); map.setCenter(new k.LatLng(hits[0].lat, hits[0].lng)); lsPin({ n: '', la: hits[0].lat, lo: hits[0].lng }); lsPick(hits[0].id); }   /* 한 건이면 상세까지 */
       else { const b = new k.LatLngBounds(); hits.forEach((x) => b.extend(new k.LatLng(x.lat, x.lng))); map.setBounds(b, 60, 60, 60, 60); }
       lsDraw(); return;
     }
@@ -15522,8 +15530,9 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       } else toast(`'${q}' — 법원 진행 · 예정 목록에 없는 사건입니다.`, 'info');
       lsDraw(); return;
     }
-    const pl = T && T.placeLatLng ? await T.placeLatLng(q).catch(() => null) : null;
-    if (pl) { map.setLevel(5); map.setCenter(new k.LatLng(pl.lat, pl.lng)); toast(`${pl.name} 근처입니다.`, 'info'); } else toast(`'${q}' 물건이나 위치를 찾지 못했습니다.`, 'info');
+    const ad = /\d/.test(q) && T && T.addrLatLng ? await T.addrLatLng(q).catch(() => null) : null;   /* 도로명 · 지번 주소면 그 자리 */
+    const pl = ad ? { name: q, lat: ad.lat, lng: ad.lng } : T && T.placeLatLng ? await T.placeLatLng(q).catch(() => null) : null;
+    if (pl) { map.setLevel(ad ? 3 : 5); map.setCenter(new k.LatLng(pl.lat, pl.lng)); lsPin({ n: pl.name, la: pl.lat, lo: pl.lng }); toast(`${pl.name} 근처입니다.`, 'info'); } else toast(`'${q}' 물건이나 위치를 찾지 못했습니다.`, 'info');
     lsDraw();
   }
   document.addEventListener('submit', (ev) => { if (!ev.target || ev.target.id !== 'gSearch') return; ev.preventDefault(); const f = ev.target;
@@ -18162,7 +18171,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'ls-phi': lsPhMove(Number(v) || 0); break;
       case 'ls-fs': LS.phI = Number(v) || 0; lsFsOpen(); break;   /* 사진 전체 화면 */
       case 'ls-fsx': lsFsClose(); break;
-      case 'ls-qclear': LS.q = ''; LS.qIds = null; LS.pick = ''; { const i = $('gSearchQ'); if (i) i.value = ''; } if (S.lsMode === 'list') lsGridPaint(); else { lsDraw(); lsLocPaint(); } break;
+      case 'ls-qclear': LS.q = ''; LS.qIds = null; LS.pick = ''; lsPin(null); { const i = $('gSearchQ'); if (i) i.value = ''; } if (S.lsMode === 'list') lsGridPaint(); else { lsDraw(); lsLocPaint(); } break;
       case 'ls-loc': LS.locOpen = !LS.locOpen; lsLocPaint(); break;
       case 'ls-dong': lsGoDong(v); break;
       case 'ci-add': ciAdd(v); break;
