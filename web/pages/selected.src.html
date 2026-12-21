@@ -4119,6 +4119,7 @@ body.trip-full :is(.foot, .foot-note) { display: none; }
 .mn-form ::placeholder { color: #9ca3af; }
 /* 고르지 않은 칸(물건종류 · 매각기일 '연도-월-일')도 안내 글자처럼 회색 — 고르면 검정 */
 .mn-form select:has(option[value=""]:checked), .mn-form input[type="date"]:invalid { color: #9ca3af; }
+#lgPage .q-day input[type="date"], .lsf-inp input[type="date"] { cursor: pointer; }
 .mn-form select option { color: var(--text); }
 .mn-form select:focus, .mn-form textarea:focus { outline: 0; border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
 /* 칸 나눔 — 묶음 이름 한 줄씩 */
@@ -8333,7 +8334,7 @@ span.cal-day.has { cursor: help; }
     document.body.appendChild(d); d.dataset.anchor = id;
   }
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.stg-menu, .stg-mark')) stgMenuClose(); }, true);
-  document.addEventListener('click', (e) => { const i = e.target.closest && e.target.closest('.stg-wd'); if (i && i.showPicker) { try { i.showPicker(); } catch (er) { /* 그만 */ } } });   /* 날짜 칸 어디를 눌러도 달력 */
+  document.addEventListener('click', (e) => { const i = e.target.closest && e.target.closest('.stg-wd, #lgPage .q-day input[type="date"], .lsf-inp input[type="date"]'); if (i && i.showPicker) { try { i.showPicker(); } catch (er) { /* 그만 */ } } }, true);   /* 날짜 칸 어디를 눌러도 달력 — 경매검색 입찰일 · 지도검색 기간도(달력 아이콘만 눌리던 것, 2026-12-21 사용자) */
   window.addEventListener('scroll', (e) => { if (!(e.target && e.target.closest && e.target.closest('.stg-menu'))) stgMenuClose(); }, true); window.addEventListener('hashchange', stgMenuClose);
   /* 화면에 든 물건 값만 바꾼다(저장은 따로) — update() 는 단계 저장을 다시 불러 낙찰일을 매각기일로 덮는다 */
   const setLocal = (id, patch) => { items = items.map((x) => (x.id === id ? { ...x, ...patch } : x)); };
@@ -10754,7 +10755,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   /* 특수조건 — 참고 사이트 묶음 그대로(권리 · 임차인 · 물건현황 · 자격 · 형식적경매, 2026-12-21 사용자). 법원 물건비고 · 카드 글에 그 말이 있는지로만 가린다.
      참고 사이트의 '선순위' · '오늘 공고' · 'NPL' · '감정시점 1년' · '공시가격(주거용)' 등은 글로 가릴 수 없거나 자료가 없어 넣지 않음. 형식적경매는 법원 사건명에만 있어(목록 자료엔 없음) 사건명을 받을 때까지 뺌 */
   const LG_SG = [['권리', [['유치권', /유치권/], ['유치권배제', /유치권[^.\n]{0,20}(배제|부존재|불성립)/], ['법정지상권', /법정지상권/], ['분묘기지권', /분묘/], ['가등기', /가등기/], ['가처분', /가처분/], ['지분입찰', /지분/]]],
-    ['임차인', [['대항력임차인', LG_DH], ['임차권등기', /임차권\s*등기/], ['전세권', /전세권/], ['임차권인수조건변경', /인수\s*조건\s*변경/], ['임차인우선매수', /임차인[^.\n]{0,10}우선\s*매수/]]],
+    ['임차인', [['대항력임차인', LG_DH], ['임차권등기', /임차권\s*등기/], ['전세권', /전세권/], ['임차권인수조건변경', { test: (t) => lsGive(t) }], ['임차인우선매수', /임차인[^.\n]{0,10}우선\s*매수/]]],
     ['물건현황', [['맹지', /맹지/], ['위반건축물', /위반\s*건축물/], ['재매각', /재매각/], ['일괄매각', /일괄\s*매각/], ['대지권미등기', /대지권\s*미등기/], ['토지별도등기', /별도\s*등기/], ['건물만매각', /건물만/], ['토지만매각', /토지만/]]],
     ['자격', [['공유자우선매수', /공유자[^.\n]{0,10}우선\s*매수/], ['농취증필요', /농지취득자격/], ['채권자매수청구', /채권자[^.\n]{0,15}매수\s*(청구|신청)/], ['대위변제', /대위\s*변제/], ['임금채권자', /임금\s*채권/]]]];
   const LG_RISK = new Set(['대항력임차인', '임차권등기', '임차권인수조건변경', '전세권', '유치권', '법정지상권', '분묘기지권', '가등기', '가처분', '지분입찰', '대지권미등기', '토지별도등기', '건물만매각', '토지만매각']);   /* 권리 · 등기 주요 이슈는 목록에 다 쓴다(2026-12-21 사용자) */   /* 목록 빨간 위험 줄 */
@@ -10823,8 +10824,10 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const L = [['전용', r.a ? `${+Number(r.a).toFixed(2)}㎡` : '', r.a ? `(${lgPy(r.a)}평)` : ''], ['대지', land ? `${+Number(land).toFixed(2)}㎡` : '', land ? `(${lgPy(land)}평)` : ''], ['연식', yr ? `${yr}년 / ${now - yr}년차` : ''],
       ['층수', r.fl ? `${r.fl < 0 ? `B${-r.fl}` : r.fl}층${top ? ` / ${top}층` : ''}` : ''], ['엘베', lgEvT(x)], ['주차', b && (b.parking > 0 || b.households > 0) ? `${Number(b.parking || 0).toLocaleString('ko-KR')}대${b.households > 0 ? ` / ${Number(b.households).toLocaleString('ko-KR')}세대` : ''}` : '']];
     return `<dl class="q-spx num">${L.map(([l, v, p]) => `<div><dt>${l}</dt><dd>${v ? esc(v) + (p ? `<i>${esc(p)}</i>` : '') : '<span class="q-na">—</span>'}</dd></div>`).join('')}</dl>`; };
-  const lgNt = (r) => { const sp = lgSpOf(r.x).filter((n) => LG_RISK.has(n)); const ok = /확약서/.test(`${r.x.remark || ''} ${(LS_CD.get(r.x.id) || {}).txt || ''}`);
-    return `<div class="q-nt">${sp.map(esc).join(' · ')}${ok ? `${sp.length ? ' · ' : ''}<span class="q-ok">확약서제출</span>` : ''}</div>`; };   /* 확약서(허그 대항력 포기 · 말소 동의 등) — 위험이 줄어드는 것이라 빨강 아닌 초록(12-21 사용자 '임차권등기 옆에') */
+  const lgNt = (r) => { const cd = LS_CD.get(r.x.id) || {}; const t = `${r.x.remark || ''} ${cd.txt || ''}`; const give = lsGive(t);
+    const sp = lgSpOf(r.x).filter((n) => LG_RISK.has(n) && n !== '임차권인수조건변경'); const ok = []; if (give) { const o = lsOrg(t); ok.push(`${o ? `${o} ` : ''}임차권인수조건변경`); } else if (/확약서/.test(t)) ok.push('확약서제출');
+    const pt = lsPubTag(Number((LS_FACT.get()[r.x.id] || {}).pub) || Number(cd.pub) || 0); if (pt) ok.push(pt);
+    return `<div class="q-nt">${sp.map(esc).join(' · ')}${ok.map((o, i) => `${sp.length || i ? ' · ' : ''}<span class="q-ok">${esc(o)}</span>`).join('')}</div>`; };   /* 빨강 = 위험, 초록 = 허그 등 확약 · 공시가 1억/2억 이하(2026-12-21 사용자 '목록에 왜 안 나오냐') */   /* 확약서(허그 대항력 포기 · 말소 동의 등) — 위험이 줄어드는 것이라 빨강 아닌 초록(12-21 사용자 '임차권등기 옆에') */
   const lgPh = (r) => { const x = r.x; const src = CLOUD.T && CLOUD.T.courtThumbUrl ? CLOUD.T.courtThumbUrl(x.id, x.pn, /근린|상가|점포|판매|사무|업무/.test(String(x.kind || ''))) : '';
     return `<div class="q-ph">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="lsPhRetry(this)">` : '사진 없음'}</div>`; };
   const lgVw = (r) => { const v = LS_VW.get(r.i); const st2 = v && v !== 'busy' ? v : null; const sn = LS_SEEN.get()[r.i];
@@ -10863,7 +10866,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       <fieldset><legend>물건종류</legend>${gp('k', LG_KG)}</fieldset>
       <fieldset><legend>가격</legend>${rw('감정가', rr(rg('p1', 'p2', '만원')))}${rw('최저가', rr(rg('m1', 'm2', '만원')) + qk('m', [['1억 이하', '|10,000'], ['2억 이하', '|20,000']]))}${rw('최저가율', rr(rg('r1', 'r2', '%')) + qk('r', [['70% 이하', '|70'], ['50% 이하', '|50']]))}</fieldset>
       <fieldset><legend>입찰</legend>${rw('입찰일', `<div class="q-rng q-day"><input type="date" class="num${F.d1 ? ' q-v' : ''}" data-f="d1" id="q-f-d1" value="${esc(F.d1)}" aria-label="입찰일 시작"><span class="q-u">~</span><input type="date" class="num${F.d2 ? ' q-v' : ''}" data-f="d2" id="q-f-d2" value="${esc(F.d2)}" aria-label="입찰일 끝"></div>${qk('d', [['7일', `${TODAY_YMD}|${plus(7)}`], ['14일', `${TODAY_YMD}|${plus(14)}`], ['30일', `${TODAY_YMD}|${plus(30)}`]])}`)}</fieldset>
-      <fieldset><legend>건물</legend>${rw('전용면적', rr(rg('a1', 'a2', '')) + `<span class="q-tg">${['㎡', '평'].map((u) => `<button type="button" data-un="${u}" aria-pressed="${F.un === u}" class="${F.un === u ? 'q-on' : ''}">${u}</button>`).join('')}</span>`)}${more ? rw('해당층', rr(rg('l1', 'l2', '층'))) + rw('준공연도', rr(rg('y1', 'y2', '년')) + qk('y', [['5년내', `${yNow - 5}|`], ['10년내', `${yNow - 10}|`]])) : ''}${rw('엘베', `<span class="q-tg q-wide">${[['', '전체'], ['y', '있음'], ['n', '없음'], ['u', '모름']].map(([v, t]) => `<button type="button" data-ev="${v}" aria-pressed="${F.ev === v}" class="${F.ev === v ? 'q-on' : ''}">${t}</button>`).join('')}</span>`)}</fieldset>
+      <fieldset><legend>건물</legend>${rw('전용면적', rr(rg('a1', 'a2', '')) + `<span class="q-tg">${['㎡', '평'].map((u) => `<button type="button" data-un="${u}" aria-pressed="${F.un === u}" class="${F.un === u ? 'q-on' : ''}">${u}</button>`).join('')}</span>`)}${more ? rw('해당층', rr(rg('l1', 'l2', '층'))) + rw('준공연도', rr(rg('y1', 'y2', '년')) + qk('y', [['5년내', `${yNow - 5}|`], ['10년내', `${yNow - 10}|`]])) : ''}${rw('엘베', `<span class="q-tg q-wide">${[['y', '있음'], ['n', '없음'], ['u', '모름']].map(([v, t]) => `<button type="button" data-ev="${v}" aria-pressed="${F.ev === v}" class="${F.ev === v ? 'q-on' : ''}">${t}</button>`).join('')}</span>`)}</fieldset>
       ${more ? `<fieldset><legend>특수물건</legend><span class="q-tg q-wide q-sm2">${[['none', '적용안함'], ['any', '선택1개이상'], ['all', '선택모두'], ['not', '선택제외']].map(([v, t]) => `<button type="button" data-sm="${v}" aria-pressed="${F.sm === v}" class="${F.sm === v ? 'q-on' : ''}">${t}</button>`).join('')}</span>${gp('sp', LG_SG)}</fieldset>` : ''}<button type="button" class="q-more" id="q-mo">${more ? '조건줄이기' : '층, 준공연도, 특수물건'}</button>`; };
   const lgCnt = () => { const b = $('q-go'); if (b) b.textContent = `검색 ${lgRows().filter((r) => lgHit(r, LG.F)).length.toLocaleString('ko-KR')}건`; };
   /* 머리글 검색창 — 경매검색 목록에서는 지도가 없어 검색어가 버려졌다(12-21 사용자). 사건번호면 연도 · 번호 칸에, 아니면 주소 글로 거르고 바로 검색 */
@@ -10931,7 +10934,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       if (d.src) { F.src = d.src; lgFormPaint(); return; }
       if (d.by) { F.by = d.by; lgFormPaint(); return; }
       if (d.un) { F.un = d.un; lgFormPaint(); return; }
-      if (d.ev !== undefined) { F.ev = d.ev; lgFormPaint(); return; }   /* 엘베 전체 · 있음 · 없음 · 모름 */
+      if (d.ev !== undefined) { F.ev = F.ev === d.ev ? '' : d.ev; lgFormPaint(); return; }   /* 엘베 있음 · 없음 · 모름 — 다시 누르면 풀림(전체 단추 없음, 2026-12-21 사용자) */
       if (d.sm) { F.sm = d.sm; if (d.sm === 'none') F.sp = []; lgFormPaint(); return; }   /* 적용안함 — 고른 칩도 푼다 */
       if (d.c) { const a = F[d.c]; const i = a.indexOf(d.v); if (i < 0) a.push(d.v); else a.splice(i, 1); if (d.c === 'sp' && F.sp.length && F.sm === 'none') F.sm = 'any'; lgFormPaint(); return; }   /* 적용안함에서 칩을 고르면 선택1개이상으로 */
       if (d.g) { const G = d.g === 'k' ? LG_KG : LG_SG; const l = G[Number(d.v)][1].map(([v]) => v); const all = l.every((v) => F[d.g].includes(v)); F[d.g] = all ? F[d.g].filter((v) => !l.includes(v)) : [...new Set([...F[d.g], ...l])]; if (d.g === 'sp' && F.sp.length && F.sm === 'none') F.sm = 'any'; lgFormPaint(); return; }
@@ -11256,6 +11259,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
         if (!f && T.getBuildingFacts) f = await T.getBuildingFacts(addr).catch(() => null);
         c.b = f || null; if (f && f.year && !Number(x.yr)) R.ciVer = (R.ciVer || 0) + 1; lsCdPaint(); });   /* 연식이 새로 들어오면 연식 거르기 기억을 버린다 */
       lsQPush(async () => { const t = T.getBuildingTitle ? await T.getBuildingTitle(addr).catch(() => null) : null; const top = Number(String((t && t.floors) || '').split('/').pop().replace(/[^\d]/g, '')) || 0; if (top) { c.top = top; LS_FACT.put(x.id, { top }); } lsCdPaint(); });   /* 전체 층 — 표제부 */
+      if (/아파트|연립|다세대|빌라|도생/.test(String(x.kind || '')) && !(Number((LS_FACT.get()[x.id] || {}).pub) > 0) && T.lookupAddress) lsQPush(async () => { const h = await T.lookupAddress(addr, { withPrice: true }).catch(() => null); const pv = h && h.price ? Number(h.price.price) || 0 : 0; if (pv > 0) { c.pub = pv; LS_FACT.put(x.id, { pub: pv }); } lsCdPaint(); });   /* 공시가 — 상세와 같은 셈 · 같은 저장소, 목록 · 카드의 '공시가 1억/2억 이하'(2026-12-21) */
       if (!x.nolink) lsQPush(async () => { const r = T.fetchCourtBrief ? await T.fetchCourtBrief(x.id, x.pn).catch(() => null) : null; c.brief = true; if (r) { c.txt = r.txt || ''; if (r.land > 0) { c.land = r.land; LS_FACT.put(x.id, { land: r.land }); } } lsCdPaint(); });   /* 대지 · 특수 글 — 법원 상세(중계 서버 30일) */
     });
   }
@@ -11271,8 +11275,12 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const lsWhen = (t) => { const d = new Date(t); const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return `${dotDate(ymd).slice(2)}${dowText(ymd)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   /* 특수 내용 — 법원 물건비고 + 매각물건명세서 글의 낱말(⚠ 주의 · ⓘ 알림). 시안대로 임차권등기와 허그 인수조건변경을 함께 띄운다 */
   const LS_ORG = [[/주택도시보증공사|HUG/, '허그'], [/한국토지주택공사|\bLH\b/, 'LH'], [/서울주택도시공사|\bSH\b/, 'SH'], [/한국주택금융공사/, 'HF'], [/서울보증보험|SGI/, 'SGI']];   /* 기관 줄임말 — 서울보증보험은 SH 가 아니라 SGI(보증보험사) */
+  /* 허그 등 확약(임차권 인수조건 변경) — 문구가 여러 가지(대항력 포기 · 반환청구권 포기 · 임차권등기 말소 동의), 12-15 실제 1,841건 중 1,823건. 목록 · 지도 카드 같은 셈 */
+  const lsGive = (t) => /대항력.{0,20}포기/.test(t) || /인수\s*조건\s*변경/.test(t) || (/확약서/.test(t) && /(포기|말소.{0,8}동의)/.test(t)) || /반환\s*청구권.{0,10}포기/.test(t) || /우선변제권만\s*주장/.test(t);
+  const lsOrg = (t) => (LS_ORG.find(([re]) => re.test(t)) || [])[1] || '';
+  const lsPubTag = (pub) => (pub > 0 && pub <= 1e8 ? '공시가 1억 이하' : pub > 1e8 && pub <= 2e8 ? '공시가 2억 이하' : '');   /* 공시가 1억 · 2억 이하(취득세) — 목록 · 지도 카드 같은 셈 */
   const lsNotes = (x, f) => { const t = String(x.remark || ''); const out = []; const add = (s2, w) => { if (!out.some((o) => o.t === s2)) out.push({ t: s2, w }); };
-    const give = /대항력.{0,20}포기/.test(t) || /인수\s*조건\s*변경/.test(t) || (/확약서/.test(t) && /(포기|말소.{0,8}동의)/.test(t)) || /반환\s*청구권.{0,10}포기/.test(t) || /우선변제권만\s*주장/.test(t);   /* 허그 등 확약 — 문구가 여러 가지(대항력 포기 · 반환청구권 포기 · 임차권등기 말소 동의), 12-15 실제 1,841건 중 1,823건 */
+    const give = lsGive(t);   /* 허그 등 확약 — 문구가 여러 가지(대항력 포기 · 반환청구권 포기 · 임차권등기 말소 동의), 12-15 실제 1,841건 중 1,823건 */
     if (/대항력\s*(이\s*)?있는\s*(최선순위\s*)?임차인|대항력\s*있음|매수인에게\s*대항할\s*수\s*있는|잔액(을|은)?\s*매수인(이|에게)\s*인수(함|됨|될)|선순위\s*(주택)?임차권자/.test(t)) add('대항력 있는 임차인', true);
     if (/임차권\s*등기/.test(t)) add('임차권등기', true);
     if (/선순위\s*전세권/.test(t)) add('선순위 전세권', true);
@@ -11281,8 +11289,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     if (/지분\s*(매각|경매)/.test(t)) add('지분매각', true);
     if (/대지권\s*미등기/.test(t)) add('대지권미등기', true);
     if (/위반\s*건축물/.test(t)) add('위반건축물', true);
-    if (give) { const o = (LS_ORG.find(([re]) => re.test(t)) || [])[1]; add(`${o ? `${o} ` : ''}임차권인수조건변경`, false); }
-    if (f && f.pub > 0 && f.pub <= 1e8) add('공시가 1억 이하', false);
+    if (give) { const o = lsOrg(t); add(`${o ? `${o} ` : ''}임차권인수조건변경`, false); }
+    if (f && lsPubTag(f.pub)) add(lsPubTag(f.pub), false);
     if (/재매각/.test(t)) add('재매각', false);
     if (/보증금.{0,20}20\s*%|20\s*%.{0,6}보증금/.test(t)) add('보증금 20%', false);
     return out; };
