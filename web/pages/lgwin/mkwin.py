@@ -113,8 +113,8 @@ js = sub(js, "WID='';draw();if(MP())mlist()};", "WID='';API.closed&&API.closed()
 
 # 관심담기 — 위 줄에서 빼고 상세 머리 '부천법원 경매12계' 오른쪽으로(2026-12-21 사용자). 관심물건 창(FM · W6)은 머리에 따로 있어 그대로
 js = sub(js, "<span class=\"sp\"></span><button type=\"button\" class=\"bt red\" data-h=\"${x.i}\" data-w>${fav.has(x.i)?'♥ 관심물건':'♡ 관심담기'}</button></div>`}", "</div>`}", 1)
-js = sub(js, "${d.tel?`<span>(${E(d.tel)})</span>`:''}</div></div>", "${d.tel?`<span>(${E(d.tel)})</span>`:''}${FM||W6?'':`<button type=\"button\" class=\"bt red dhh\" data-h=\"${x.i}\" data-w>${fav.has(x.i)?'♥ 관심물건':'♡ 관심담기'}</button>`}</div></div>", 1)
-css += '\n.win .dh .dhh { display:inline-flex;align-items:center;justify-content:center;align-self:center;box-sizing:border-box;width:96px;height:32px;margin:0 0 0 6px;padding:0;font-size:13px;line-height:1;color:#e5484d;border-color:#f2b8ba;font-weight:700;cursor:pointer } .win .dh .dhh:hover { background:#fdecec }'
+js = sub(js, '<span class="num">${x.c}</span></h2>', '<span class="num">${x.c}</span>${FM||W6?\'\':`<button type="button" class="bt red dhh" data-h="${x.i}" data-w>${fav.has(x.i)?\'♥ 관심물건\':\'♡ 관심담기\'}</button>`}</h2>', 1)   # 관심담기는 사건번호 바로 오른쪽(2026-12-21 사용자 '그냥 놔줘')
+css += '\n.win .dh .dhh { display:inline-flex;align-items:center;justify-content:center;align-self:center;box-sizing:border-box;width:96px;height:32px;margin:0 0 0 4px;padding:0;font-size:13px;line-height:1;color:#e5484d;border-color:#f2b8ba;font-weight:700;cursor:pointer } .win .dh .dhh:hover { background:#fdecec }'
 
 # 처음 열 때 자료(ND)가 오기 전엔 덜 된 상세('-' · '법원 사진 없음')를 보이지 않고 '불러오는 중' 하나만(2026-12-21 사용자 '처음에 깨져 있다')
 js = sub(js, "$('win').classList.add('on');$('wf').classList.toggle('cc',!!(FM||W6));", "$('win').classList.add('on');$('wf').classList.toggle('cc',!!(FM||W6));$('wf').classList.toggle('ndw',!(id in ND));", 1)
@@ -167,6 +167,9 @@ js = sub(js, "<p>${esc(grp.get(k))}</p>", r"<p>${esc(String(grp.get(k)).replace(
 js = sub(js, '<svg class="mv-ol"><path/></svg>', '<svg class="mv-pc"><path/></svg><svg class="mv-ol"><path/></svg>', 1)   # 기본 경계(필지) 층
 js = sub(js, "q('.mv-ol').style.display=MS.line&&FIT.P.length?'':'none';", "q('.mv-ol').style.display=MS.line&&FIT.P.length?'':'none';{const pc=el._pid===L[cur].i?el._pc:null,pp=q('.mv-pc');if(pp){if(pc&&pc.length)pp.firstElementChild.setAttribute('d','M'+pc.map(([x,y])=>`${X(x-cx).toFixed(1)} ${Y(y-cy).toFixed(1)}`).join('L')+'Z');pp.style.display=pc&&pc.length?'':'none'}}", 1)
 css += ' .mapv.zm .mv-pc {opacity:0} .mapv .mv-pc {position:absolute;inset:0;width:100%;height:100%;pointer-events:none} .mapv .mv-pc path {fill:rgba(224,62,62,.08);stroke:#e03e3e;stroke-width:2.4;stroke-linejoin:round}'
+js = sub(js, "const MRO=new ResizeObserver(l=>l.forEach(e=>mpaint(e.target)));", "const MRO=new ResizeObserver(l=>l.forEach(e=>mpaint(e.target)));\nconst WGT=()=>{const wf=R0.querySelector('#wf');if(!wf)return;const g=wf.querySelectorAll('.wgo');if(!g.length)return;const t=wf.querySelector('table.d.bs');if(!t||!t.offsetParent){g.forEach(e=>{e.style.top=''});return}const a=wf.getBoundingClientRect(),b=t.getBoundingClientRect(),lo=((wf.querySelector('.wb')||{}).offsetHeight||0)+36,y=Math.max(lo,Math.min(a.height-36,b.top-a.top+b.height/2));g.forEach(e=>{e.style.top=Math.round(y)+'px'})};\nlet WGQ=0;const WGS=()=>{if(!WGQ)WGQ=requestAnimationFrame(()=>{WGQ=0;WGT()})};new MutationObserver(WGS).observe(R0,{childList:true,subtree:true});R0.addEventListener('scroll',WGS,true);(host.ownerDocument.defaultView||window).addEventListener('resize',WGS);   // 이전 · 다음 물건 화살표는 정보 표(전용면적 ~ 보증금) 세로 가운데에(2026-12-21 사용자)", 1)
+js = sub(js, '<div id="s-dx">${dxD()}<div class="two"><div id="bpic">${bpic()}</div><div class="dxb">${dxT()}</div></div></div>', '<div id="s-dx"><div class="two"><div id="bpic">${bpic()}</div><div class="dxb">${dxT()}${dxD()}</div></div></div>', 1)   # 입찰 N일전 · 날짜 시간은 마지막 차수 밑에(2026-12-21 사용자)
+css += ' .win .dxb .dxd {margin:8px 0 0}'
 js = sub(js, 'return t.elevator?n>0?`있음 ${n}대`:"없음":""', 'return t.elevator?n>0?`있음 ${n}대`:"없음":"모름"', 1)   # 엘베는 있음 · 없음 · 모름 셋 중 하나(2026-12-21)
 
 # 명세서 쪽 그림 — 웹이 blob 주소(JPEG)로 넘기면 그대로 쓴다(2026-12-21 '명세서 바로 나와야지')
