@@ -4552,7 +4552,7 @@ body:is(.post1-on, .fin1-on) #appPageContent, .rt1-rs, body.reg-in-list .rgx-r {
 .l1x-mh { position: relative; flex: 0 0 auto; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 10px 40px 10px 12px; border-bottom: 1px solid #eef1f6; white-space: nowrap; }   /* 손품조사1 상세 머리와 같은 값(규칙) */
 .l1x-mh h2 { margin: 0; font-size: 16px; font-weight: 800; color: var(--text); } .l1x-mh b { font-size: 12px; font-weight: 400; color: var(--text); } .l1x-mh .ad { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--text); }   /* 사건번호 · 주소는 검정(사용자) */
 .l1x-x { position: absolute; right: 8px; top: 8px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 0; background: transparent; font-size: 22px; line-height: 1; color: #374151; cursor: pointer; }
-ight: 45vh; }   /* 마지막 상자도 위 끝까지 올라오게 */ :is(.l1x-mb, .ls-mb) .card-side { margin: 0 0 12px; } :is(.l1x-mb, .ls-mb) .it-grid { display: block; } :is(.l1x-mb, .ls-mb) .it-grid > * { margin: 0 0 12px; }
+   /* 2026-12-21 줄 머리가 잘린 'ight: 45vh; }' 조각을 지움(45vh 여백은 위 .l1x-mb::after). 그 조각 때문에 늘 무시되던 '.card-side 아래 12px' 규칙도 같이 지움 — 지금 보이는 모습 그대로 */ :is(.l1x-mb, .ls-mb) .it-grid { display: block; } :is(.l1x-mb, .ls-mb) .it-grid > * { margin: 0 0 12px; }
 .l1x-map { position: absolute; left: 906px; right: 0; top: 0; bottom: 0; } .l1x.l1-closed .l1x-map { left: 494px; }
 .l1-map-host, .l1-map-in { position: absolute; inset: 0; }
 .l1-regw { position: absolute; left: 0; top: 0; } .l1-reg { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); min-width: 78px; border: 1.5px solid #2b6df3; border-radius: 7px; overflow: hidden; background: #fff; text-align: center; white-space: nowrap; box-shadow: 0 2px 6px rgba(15,23,42,.22); cursor: pointer; }   /* 내 물건 묶음 카드 — 지역 이름 · 물건 수 · 유찰률 */
@@ -10047,7 +10047,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   /* ===== 지도보기 상세 — 시안 ① 나머지 칸(2026-12-18 사용자 '지도 보기의 상세 페이지 · 거기까지만') =====
      결론 한 줄 · 입찰진행내역(흐름 + 표) · 토지/건물 현황(+감정평가 요항) · 임차인 현황 · 건물등기 · 참고/주의 · 권리분석요약 · 매각사례 · 실거래.
      값은 법원 상세(d) · 스토리지 서류(현황조사서) · 우리 DB(법원 결과 · 실거래)에 있는 것만. 없는 값은 '-'(추정 안 함) */
-  const DET_AEE = { '00083001': '위치 · 주변', '00083003': '교통', '00083015': '건물', '00083006': '이용상태', '00083017': '설비', '00083008': '토지', '00083004': '인접도로', '00083011': '이용계획', '00083014': '공부와 차이', '00083026': '임대관계' };
+  /* 감정평가 요항 칸 이름 — 00083005 · 00083009 는 같은 칸이 다른 번호로 오는 것(2026-12-21, '기타'로 빠지던 것) */
+  const DET_AEE = { '00083001': '위치 · 주변', '00083003': '교통', '00083015': '건물', '00083006': '이용상태', '00083017': '설비', '00083008': '토지', '00083004': '인접도로', '00083005': '인접도로', '00083009': '토지', '00083011': '이용계획', '00083014': '공부와 차이', '00083026': '임대관계' };
   const detTxt = (s0) => String(s0 || '').replace(/&amp;/g, '&').replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/<br\s*\/?>/gi, ' ').replace(/\s+/g, ' ').trim();
   const detNone = (s0) => !s0 || /^(해당\s*사항\s*없음|없\s*음|-)\.?$/.test(s0);
   const detYmd = (v) => String(v || '').replace(/[^\d]/g, '').slice(0, 8);
@@ -11411,7 +11412,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const a = detailOf(it); const T = CLOUD.T;
     const kind = TYPE_NAME(it.type) || '다세대';
     /* 매각구분 · 전용 면적 · 사용승인 — 앱 saleKindOf · headMetaLineOf. 웹은 '토건일괄매각'을 풀어 쓴다. 면적 앞 글은 '전용'(예전 '건물', 2026-11-10) */
-    const sale = (T ? T.saleKindOf(a) : '토건일괄매각').replace('토건일괄매각', '토지건물 일괄매각');
+    const sale = (T ? T.saleKindOf(a) : '').replace('토건일괄매각', '토지건물 일괄매각');
     /* 연차를 앞에, 면적을 뒤에(2026-11-11). 아파트는 '공급㎡ (전용)' + 오른쪽 ㎡ · 평 단추, 빌라는 '전용 ㎡/평' 그대로 */
     const apt = isAptItem(a);
     const metaText = itemMetaText(it);   /* '2012-04(15년차) · 전용 15.2평' — 매각분석 카드도 같은 함수(2026-12-10) */

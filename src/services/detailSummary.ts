@@ -14,7 +14,9 @@ export const trunc2 = (v: number) => {
 // === 상단 고정 카드 ===
 
 export const saleKindOf = (a: Pick<AuctionDetail, 'saleClassification'> | null | undefined): string => {
-  const raw = a?.saleClassification || '토지건물 일괄매각';
+  // 법원 자료에 매각구분이 없으면 비운다 — 예전엔 '토지건물 일괄매각'으로 채워 없는 값을 보여줬다(2026-12-21, 추정값 금지)
+  const raw = (a?.saleClassification || '').trim();
+  if (!raw) return '';
   const m = raw.match(/(토지[·.]?\s*건물\s*일괄매각)/);
   // 한 줄에 년식까지 담아야 해서 '토지·건물 일괄매각' 을 '토건일괄매각' 으로 줄인다.
   // 띄어쓰기도 뺀다 — 좁은 화면에서 '16년차' 가 잘려 나갔다.

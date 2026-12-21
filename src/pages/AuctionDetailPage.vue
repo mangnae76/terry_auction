@@ -7825,7 +7825,7 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
                폭이 모자라면 뒤(매각구분)부터 말줄임된다 — 계속 참조하는 면적·연식이 남는다 -->
           <span class="adp-prop-sale">
             <!-- 앱 — 폰 폭엔 매각구분까지 다 안 들어가 면적이 잘렸다. 앱은 연차 · 면적만(2026-11-13) -->
-            <template v-if="webEmbed">{{ saleKind }}<template v-if="headMetaLine"> · {{ headMetaLine }}</template></template><template v-else>{{ appHeadMeta || saleKind }}</template>
+            <template v-if="webEmbed">{{ saleKind }}<template v-if="headMetaLine">{{ saleKind ? ' · ' : '' }}{{ headMetaLine }}</template></template><template v-else>{{ appHeadMeta || saleKind }}</template>
           </span>
           <!-- 앱 — 아파트 면적 단위 단추(웹 고정카드 '↻ 평 / ↻ ㎡'와 같은 단추 · 같은 값, 모든 탭이 같이 바뀐다) -->
           <button v-if="!webEmbed && isApartment" type="button" class="adp-unit-btn" :aria-label="areaUnit === 'py' ? '면적을 ㎡로' : '면적을 평으로'" @click.stop="toggleAreaUnit"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 5v6h-6" /></svg>{{ areaUnit === 'py' ? '㎡' : '평' }}</button>
