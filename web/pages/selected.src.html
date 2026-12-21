@@ -11101,6 +11101,9 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     seenGet: () => { try { const o = LS_SEEN.get(); return JSON.stringify(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, new Date(v && v.t).getTime() || 0]).filter(([, t]) => t > 0))); } catch (e) { return '{}'; } },
     seenSet: (js) => { try { const o = JSON.parse(js); const id = Object.keys(o).reduce((a, k) => (!a || o[k] > o[a] ? k : a), ''); if (id) lgwSeen(id); } catch (e) { /* 다음에 */ } },
     closed: () => {},
+    logo: () => { const im = document.querySelector('.g-logo img'); return im ? im.src : ''; },   /* 창 제목 줄 로고 — 웹 머리글 흰 로고 그대로 */
+    rel: (id) => { const all = lgRows(); const r0 = all.find((q) => q.i === id); if (!r0) return []; const c = r0.x.court, k = r0.x.case;   /* 관련 물건번호 — 같은 법원 · 같은 사건의 물건들(참고 사이트 상세 맨 위와 같은 자리, 12-21) */
+      return all.filter((q) => q.x.court === c && q.x.case === k).sort((a2, b2) => (Number(a2.x.pn) || 1) - (Number(b2.x.pn) || 1)).map(lgwX); },
     kakao: () => (CLOUD.T ? Promise.resolve(CLOUD.T) : loadParser()).then((T) => (T && T.loadKakaoMaps ? T.loadKakaoMaps() : null)).catch(() => null),
   });
   /* 내가 본 때 · 우리 조회수(같은 사람 하루 한 번, 운영진 빼고) — 지도검색 상세(lsOpenDetail)와 같게 */

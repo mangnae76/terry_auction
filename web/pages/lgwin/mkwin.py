@@ -151,6 +151,15 @@ js = sub(js, "$('win').classList.contains('on')&&!wisMin('win'))shut()", "$('win
 js = sub(js, "$('wf').innerHTML=`<div class=\"wb\">", "if(API.pop)document.title=`마이턴옥션 경매 ${x.c}`;$('wf').innerHTML=`<div class=\"wb\">", 1)
 css += ':host(.pop) .win .wb :is([data-wn="win"],[data-mx],[data-x]) {display:none} :host(.pop) .win .wb {cursor:default} :host(.pop) .win .wf {resize:none;min-width:0}'
 
+# 제목 줄 — '마이턴옥션' 글 대신 로고, 따로 뜬 창은 더 두껍게 · 관련 물건번호(같은 사건 다른 물건 · 유찰) 줄(2026-12-21 사용자, 참고 사이트 자리)
+js = sub(js, "<div class=\"wb\"><span>마이턴옥션 경매 ${x.c}</span>", "<div class=\"wb\"><span class=\"wbt\">${API.logo&&API.logo()?`<img class=\"wlg\" src=\"${API.logo()}\" alt=\"MYTURN AUCTION\">`:''}<em>경매 ${x.c}</em></span>", 1)
+js = sub(js, "${WB3('win')}</div>\n ${FM||W6?wHead(x):''}", "${WB3('win')}</div>\n ${FM||W6?wHead(x):RELH(x)}", 1)
+js = sub(js, "const dtl=x=>{", "const RX={};const RELH=x=>{const a=API.rel?API.rel(x.i):[];if(!a||a.length<2)return '';return `<div class=\"wrel\"><span class=\"wrl\">관련 물건번호</span>${a.map(y=>`<button type=\"button\" class=\"wrc${y.i===x.i?' on':''}\" data-rel=\"${y.i}\"${y.i===x.i?' aria-current=\"true\"':''}><b class=\"num\">${y.pn}</b><span>${y.st==='진행외'?'진행외':y.f?`유찰 ${y.f}회`:'신건'}</span>${y.ap?`<span class=\"num wrp\">${Math.round(y.m/y.ap*100)}%</span>`:''}</button>`).join('')}</div>`};\nconst dtl=x=>{", 1)
+js = sub(js, "if(d.go){cur=L.findIndex(", "if(d.rel){if(d.rel!==WID){const y=(API.rel?API.rel(WID):[]).find(z=>z.i===d.rel);if(y)RX[y.i]=y;open(d.rel)}return}if(d.go){cur=L.findIndex(", 1)
+js = sub(js, "const inL=id=>{cur=L.findIndex(x=>x.i===id);if(cur<0){const x=DB.find(x=>x.i===id);", "const inL=id=>{cur=L.findIndex(x=>x.i===id);if(cur<0){const x=DB.find(x=>x.i===id)||RX[id];", 1)
+css += '.win .wb .wbt {display:flex;align-items:center;gap:12px;min-width:0} .win .wb .wlg {height:22px;width:auto;display:block;flex:none} .win .wb .wbt em {font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} :host(.pop) .win .wb {height:52px;padding-left:20px;font-size:15px} :host(.pop) .win .wb .wlg {height:28px}'
+css += ' .win .wrel {display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 22px;border-bottom:1px solid var(--line);flex:none;font-size:13px} .win .wrel .wrl {color:var(--mute);margin-right:6px;white-space:nowrap} .win .wrel .wrc {display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;margin:0;border:1px solid var(--line2);border-radius:7px;background:#fff;color:#4b5563;font-size:13px;font-weight:400;white-space:nowrap;cursor:pointer} .win .wrel .wrc b {color:var(--ink);font-weight:700} .win .wrel .wrc:hover {border-color:#b9cffb} .win .wrel .wrc.on {border-color:#2b6df3;background:#eef4ff;color:#1b4fc4} .win .wrel .wrc .wrp {color:var(--mute)}'
+
 ex = """
 API.ex={
  open:(rows,id)=>{DB=rows;L=rows.slice();cur=-1;open(id)},
