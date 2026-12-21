@@ -50,9 +50,11 @@ r("const mpaint=el=>{","""const MLL=(a,b)=>{const x=L[cur],[cx,cy]=FIT.place.cx;
 const KM=el=>{const id=L[cur].i,w=el.clientWidth,h=el.clientHeight;let m=el._km;const V=()=>MS.L&&MS.L.i===id?[KLL(MS.L.a,MS.L.b),MS.L.l]:[MLL(0,0),Math.max(1,Math.min(14,Math.round(1+Math.log2(4.004/(MS.z*Math.min(w/34,h/26))))))];
  if(!m){const [c,l]=V();m=el._km=new (KV().Map)(el.querySelector('.mv-km'),{center:c,level:l});el._id=id;el._sz='';const ov=on=>el.classList.toggle('zm',on),sv=()=>{const c=m.getCenter();MS.L={i:el._id,a:c.getLat(),b:c.getLng(),l:m.getLevel()}};KEV(m,'zoom_start',()=>ov(1));KEV(m,'center_changed',()=>{if(!el.classList.contains('zm'))mpaint(el)});KEV(m,'zoom_changed idle',()=>{if(!el.isConnected||L[cur].i!==el._id)return;sv();ov(0);mpaint(el)})}
  else if(el._id!==id){el._id=id;const [c,l]=V();m.setLevel(l);m.setCenter(c)}
+ KPC(el,m);
  const z=MS.xz=m.getLevel()>1?1:MS.xz||1,sz=w+'x'+h+'x'+z;if(el._sz!==sz){const c=m.getCenter(),d=el.querySelector('.mv-km');el._sz=sz;d.style.width=w/z+'px';d.style.height=h/z+'px';d.style.transform=z>1?`scale(${z})`:'';m.relayout();m.setCenter(c)}
  {const on=!MS.ed&&z===1;if(el._ed!==on){el._ed=on;m.setDraggable(on);m.setZoomable(on)}}
  const p=m.getProjection(),o=p.containerPointFromCoords(MLL(0,0)),e=p.containerPointFromCoords(MLL(200,0)),k=(e.x-o.x)/200*z;MS.x=(w/2-o.x*z)/k;MS.y=(h/2-o.y*z)/k;el._k=k;return k};
+const KPC=(el,m)=>{const x=L[cur];if(!x||el._pid===x.i)return;el._pid=x.i;el._pc=null;Promise.resolve(API.parcel&&API.parcel(x.la,x.ln)).then(sh=>{if(!sh||sh.length<3||el._pid!==x.i||!el.isConnected)return;const kx=111320*Math.cos(x.la*Math.PI/180);el._pc=sh.map(q=>[(q.lng-x.ln)*kx,(x.la-q.lat)*110960]);mpaint(el)}).catch(()=>0)};   // 기본 경계(필지)는 도면과 상관없이 늘 — 지도검색 지도와 같은 빨간 테두리. 따로 뜬 창에선 카카오 다각형이 안 붙어 SVG 층에 그린다(2026-12-21 사용자)
 const KX=f=>{MS.xz=Math.max(1,Math.min(4,(MS.xz||1)*f));mall()},KZ=d=>{const M=[...document.querySelectorAll('.mapv')].filter(e=>e._km&&e.clientWidth);if(M.length&&M.every(e=>e._km.getLevel()===1)){if(d<0)return KX(2);if(MS.xz>1)return KX(.5)}M.forEach(el=>{const m=el._km;m.setLevel(Math.max(1,Math.min(14,m.getLevel()+d)),{animate:true})})};
 const mpaint=el=>{""")
 r("if(!w||!kset())return;const k=MS.z*Math.min(w/34,h/26),q=","if(!w||!kset()||!KR)return;const k=KM(el),q=")
@@ -162,6 +164,9 @@ css += ' .win .wrel {display:flex;align-items:center;flex-wrap:wrap;gap:6px;padd
 
 # 감정평가 요항 글 — 법원 글 앞 동그라미(○) 빼고, 중간 동그라미는 점으로(2026-12-21 사용자 '동그라미 빼')
 js = sub(js, "<p>${esc(grp.get(k))}</p>", r"<p>${esc(String(grp.get(k)).replace(/^\s*[○◯]\s*/,'').replace(/\s*[○◯]\s*/g,' · '))}</p>", 1)
+js = sub(js, '<svg class="mv-ol"><path/></svg>', '<svg class="mv-pc"><path/></svg><svg class="mv-ol"><path/></svg>', 1)   # 기본 경계(필지) 층
+js = sub(js, "q('.mv-ol').style.display=MS.line&&FIT.P.length?'':'none';", "q('.mv-ol').style.display=MS.line&&FIT.P.length?'':'none';{const pc=el._pid===L[cur].i?el._pc:null,pp=q('.mv-pc');if(pp){if(pc&&pc.length)pp.firstElementChild.setAttribute('d','M'+pc.map(([x,y])=>`${X(x-cx).toFixed(1)} ${Y(y-cy).toFixed(1)}`).join('L')+'Z');pp.style.display=pc&&pc.length?'':'none'}}", 1)
+css += ' .mapv.zm .mv-pc {opacity:0} .mapv .mv-pc {position:absolute;inset:0;width:100%;height:100%;pointer-events:none} .mapv .mv-pc path {fill:rgba(224,62,62,.08);stroke:#e03e3e;stroke-width:2.4;stroke-linejoin:round}'
 js = sub(js, 'return t.elevator?n>0?`있음 ${n}대`:"없음":""', 'return t.elevator?n>0?`있음 ${n}대`:"없음":"모름"', 1)   # 엘베는 있음 · 없음 · 모름 셋 중 하나(2026-12-21)
 
 # 명세서 쪽 그림 — 웹이 blob 주소(JPEG)로 넘기면 그대로 쓴다(2026-12-21 '명세서 바로 나와야지')
