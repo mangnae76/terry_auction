@@ -194,6 +194,153 @@ js = sub(js, "const cpPh=q=>{", PWJ + "const cpPh=q=>{", 1)
 js = sub(js, "if(d.bg!==undefined){PIX.w.ph=Math.max(0,BV().indexOf(BF()[+d.bg||0]));dwGo('ph');return true}", "if(d.bg!==undefined){PIX.w.ph=Math.max(0,BV().indexOf(BF()[+d.bg||0]));if(!PWO(PIX.w.ph))dwGo('ph');return true}", 1)
 js = sub(js, "if(d.big){const q=c.dataset.q;Object.assign(PIX.w,PIX[q]);dwGo(d.big);return true}", "if(d.big){const q=c.dataset.q;Object.assign(PIX.w,PIX[q]);if(!(d.big==='ph'&&PWO(PIX.w.ph)))dwGo(d.big);return true}", 1)
 
+# ---- 밤모드(2026-12-22 사용자 '상세는 밤 모드 안 하냐') — 위 CSS 의 색을 밝기로 밤 색에 옮긴 규칙을 :host(.dark) 로 자동으로 만든다.
+#      웹이 밤모드면 호스트에 dark 를 붙인다(목록 창 · 따로 뜬 창 둘 다). 지도 · 사진 · 서류 그림은 그대로
+def _dark_css(src):
+    import re as _re
+    SUR=(24,32,49)
+    def parse(c):
+        c=c.strip().lower()
+        m=_re.fullmatch(r'#([0-9a-f]{3,8})',c)
+        if m:
+            h=m.group(1)
+            if len(h) in (3,4): h=''.join(ch*2 for ch in h)
+            r,g,b=int(h[0:2],16),int(h[2:4],16),int(h[4:6],16); a=int(h[6:8],16)/255 if len(h)==8 else 1
+            return r,g,b,a
+        m=_re.fullmatch(r'rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)',c)
+        if m:
+            a=m.group(4); a=1 if a is None else (float(a[:-1])/100 if a.endswith('%') else float(a))
+            return float(m.group(1)),float(m.group(2)),float(m.group(3)),a
+        if c=='white': return 255,255,255,1
+        return None
+    def hx(r,g,b,a=1):
+        r,g,b=[max(0,min(255,round(v))) for v in (r,g,b)]
+        return f'#{r:02x}{g:02x}{b:02x}' if a>=1 else f'rgba({r},{g},{b},{round(a,3)})'
+    def mix(c,d,t): return tuple(c[i]*t+d[i]*(1-t) for i in range(3))
+    def L(r,g,b): return (0.299*r+0.587*g+0.114*b)/255
+    def S(r,g,b): return (max(r,g,b)-min(r,g,b))/255
+    def mp(col,kind):
+        q=parse(col)
+        if not q: return None
+        r,g,b,a=q; l=L(r,g,b); s=S(r,g,b)
+        if a<1:
+            if kind=='bg' and l>0.85: return hx(*SUR,a)
+            return None
+        if kind=='bg':
+            if s<0.12:
+                if l>=0.97: return '#182031'
+                if l>=0.92: return '#1d2638'
+                if l>=0.80: return '#232d42'
+                if l>=0.62: return '#2f3a52'
+                return None
+            if l>0.78: return hx(*mix((r,g,b),SUR,0.18))
+            return None
+        if kind=='tx':
+            if s<0.15:
+                if l<0.30: return '#e6ebf5'
+                if l<0.50: return '#c3cad6'
+                if l<0.62: return '#a3abb8'
+                return None
+            if l<0.36: return hx(*mix((r,g,b),(255,255,255),0.45))
+            return None
+        if kind=='bd':
+            if s<0.15 and l>0.70: return '#2f3a52'
+            if s>=0.15 and l>0.80: return hx(*mix((r,g,b),SUR,0.30))
+            return None
+        return None
+    COL=r'#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|\bwhite\b'
+    def kind_of(prop,val):
+        p=prop.strip().lower()
+        if p.startswith('--'):
+            if _re.search(r'line|rule|bd|border|sep',p): return 'bd'
+            if _re.search(r'ink|sub|mute|text|tx|fg|lab',p): return 'tx'
+            q=parse(val.strip())
+            if q and S(*q[:3])>=0.15: return None   # 이름으로 쓰임을 모르는 색 변수(남색 · 강조)는 그대로 — 바탕으로도 쓰인다
+            if q and L(*q[:3])<0.5: return 'tx'
+            return 'bg'
+        if p in ('color','caret-color','-webkit-text-fill-color'): return 'tx'
+        if p.startswith('background'): return 'bg'
+        if p.startswith('border') or p.startswith('outline') or p in ('box-shadow','column-rule','text-decoration-color','text-decoration'): return 'bd'
+        if p in ('fill','stroke'): return 'auto'
+        return None
+    def conv(prop,val):
+        k=kind_of(prop,val)
+        if not k: return None
+        ch=[False]
+        def rep(m):
+            kk=k
+            if k=='auto':
+                q=parse(m.group(0)); 
+                if not q: return m.group(0)
+                kk='tx' if L(*q[:3])<0.5 else 'bg'
+            v=mp(m.group(0),kk)
+            if v: ch[0]=True; return v
+            return m.group(0)
+        out=_re.sub(COL,rep,val)
+        return out if ch[0] else None
+    def split_top(s,sep):
+        out=[];d=0;q='';cur=''
+        for ch in s:
+            if q:
+                cur+=ch
+                if ch==q: q=''
+                continue
+            if ch in '"\'': q=ch
+            elif ch=='(': d+=1
+            elif ch==')': d-=1
+            if ch==sep and d==0: out.append(cur); cur=''
+            else: cur+=ch
+        out.append(cur); return out
+    def pre(sel):
+        sel=sel.strip()
+        if not sel: return ''
+        if sel.startswith(':host('): return ':host(' + sel[6:].replace(')', '.dark)', 1) if False else sel.replace(':host(', ':host(.dark', 1).replace(':host(.dark.', ':host(.dark.',1) if False else _re.sub(r'^:host\(([^)]*)\)', lambda m: ':host(' + m.group(1) + '.dark)', sel)
+        if sel.startswith(':host'): return ':host(.dark)' + sel[5:]
+        return ':host(.dark) ' + sel
+    def blocks(s):
+        # 최상위 블록 [(머리, 몸)] — 주석 · 글자 안 괄호는 건너뜀
+        s=_re.sub(r'/\*.*?\*/','',s,flags=_re.S)
+        res=[];i=0;n=len(s)
+        while i<n:
+            j=i;q=''
+            while j<n and not (s[j]=='{' and not q):
+                if q:
+                    if s[j]==q: q=''
+                elif s[j] in '"\'': q=s[j]
+                j+=1
+            if j>=n: break
+            head=s[i:j].strip(); d=1;k=j+1;q=''
+            while k<n and d:
+                c=s[k]
+                if q:
+                    if c==q: q=''
+                elif c in '"\'': q=c
+                elif c=='{': d+=1
+                elif c=='}': d-=1
+                k+=1
+            res.append((head.split(';')[-1].strip() if not head.startswith('@') else head, s[j+1:k-1])); i=k
+        return res
+    def run(s):
+        out=[]
+        for head,body in blocks(s):
+            if head.startswith('@media') or head.startswith('@supports'):
+                inner=run(body)
+                if inner: out.append(head+'{'+inner+'}')
+                continue
+            if head.startswith('@'): continue
+            decls=[]
+            for dcl in split_top(body,';'):
+                if ':' not in dcl: continue
+                pr,_,v=dcl.partition(':')
+                nv=conv(pr,v)
+                if nv is not None: decls.append(pr.strip()+':'+nv.strip())
+            if not decls: continue
+            sels=[pre(x) for x in split_top(head,',') if x.strip()]
+            if sels: out.append(','.join(sels)+'{'+';'.join(decls)+'}')
+        return '\n'.join(out)
+    return run(src)
+css += '\n/* 밤모드 — mkwin.py 가 위 색에서 만든 것 */\n' + _dark_css(css) + '\n:host(.dark) .bd, :host(.dark) .win {color-scheme:dark}'
+
 ex = """
 API.ex={
  open:(rows,id)=>{DB=rows;L=rows.slice();cur=-1;open(id)},
