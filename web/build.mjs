@@ -75,7 +75,10 @@ const { createHash } = await import('node:crypto');
 const hashOf = async (f) => createHash('sha1').update(await readFile(path.join(out, f))).digest('hex').slice(0, 10);
 const PDF_V = await hashOf('pdfparse.js');
 const CSS_V = await hashOf('pdfparse.css');
-const body = src.replace(/^<!--[\s\S]*?-->\s*/, '').split('{{LOGO_WHITE}}').join(logo).split('{{BUILD_ID}}').join(BUILD_ID).split('{{PDF_V}}').join(PDF_V).split('{{CSS_V}}').join(CSS_V);
+// 경매검색 새 창(시안 그대로, 섀도 DOM) — web/pages/lgwin/lgwin.js 를 그대로 옮긴다. 처음 줄을 누를 때만 받는다(2026-12-21)
+await writeFile(path.join(out, 'lgwin.js'), await readFile(path.join(here, 'pages/lgwin/lgwin.js')));
+const LGW_V = await hashOf('lgwin.js');
+const body = src.replace(/^<!--[\s\S]*?-->\s*/, '').split('{{LOGO_WHITE}}').join(logo).split('{{BUILD_ID}}').join(BUILD_ID).split('{{PDF_V}}').join(PDF_V).split('{{CSS_V}}').join(CSS_V).split('{{LGW_V}}').join(LGW_V);
 const doc = `<!doctype html>
 <html lang="ko">
 <head>

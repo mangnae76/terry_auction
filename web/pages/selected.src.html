@@ -10900,7 +10900,197 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('#q-f input')) { e.preventDefault(); $('q-go') && $('q-go').click(); } if (e.key === 'Enter' && e.target.matches('tr[data-o], article[data-o]')) lgOpen(e.target.dataset.o); });
   }
   /* 줄을 누르면 — 물건 상세(새 창은 다음 단계, 지금은 지도검색 상세로) */
-  const lgOpen = (id) => { S.lsMode = 'map'; writeHash(true); render(); setTimeout(() => { const x = lsRows().find((r) => r.id === id); if (x && LS.mv && LS.mv.native) { LS.mv.native.map.setLevel(3); LS.mv.native.map.setCenter(new LS.mv.native.k.LatLng(x.lat, x.lng)); } lsPick(id); }, 300); };
+  /* 줄을 누르면 — 물건 상세 새 창(2026-12-21 사용자 '시안대로 해'). 창은 시안 화면을 그대로 옮긴 lgwin.js(섀도 DOM)가 그리고,
+     값은 여기서 웹 자료(법원 상세 · 스토리지 서류 · 명세서 · 건축물대장 · 공시가 · 실거래 · 매각사례)로 시안 자료 꼴(ND)을 만들어 넘긴다. 없는 값은 비움(추정 안 함) */
+  const LGW = window.__LGW || (window.__LGW = { ex: null, p: null, rows: [], meta: new Map(), nd: new Map() });
+  const LGW_RS = { '001': '매각', '002': '유찰', '003': '변경', '004': '취하', '005': '기각', '006': '정지', '007': '연기', '008': '취소' };
+  const LGW_CO = /공사|은행|회사|법인|재단|조합|금고|보험|캐피탈|대부|카드|공단|센터|교회|협회|학교|저축|신협|구청|시청|주식|보증|유한|유동화|\(주\)|㈜/;
+  /* 임차인 이름 — 사람은 첫 글자 + ○○, 회사는 그대로(시안 규칙). 괄호 안 '임차인 홍길동'도 가림 */
+  const lgwNm = (n0) => { const s0 = String(n0 || '').replace(/\s+/g, '').replace(/\*+/g, ''); if (!s0) return '-';
+    const one = (t) => (!t ? '' : LGW_CO.test(t) ? t.slice(0, 24) : /^[A-Za-z]/.test(t) ? `${t[0]}○○○` : `${t[0]}○○`);
+    const m = /^(.+?)\((.*?)\)?$/.exec(s0); if (!m) return one(s0);
+    const inner = m[2].replace(/^(임차인|양도인|승계인|전세권자|임차권자|입주자)\s*:?\s*/, (a, k) => `${k} `).replace(/(임차인|양도인|승계인|전세권자|임차권자|입주자) ([가-힣A-Za-z]{2,5})/, (a, k, nm) => `${k} ${one(nm)}`);
+    return `${one(m[1])}(${inner})`; };
+  const lgwYmd = (v) => { const m = /(\d{4})\D{0,3}(\d{1,2})\D{0,3}(\d{1,2})/.exec(String(v || '')); return m ? `${m[1]}${m[2].padStart(2, '0')}${m[3].padStart(2, '0')}` : ''; };
+  const lgwIso = (v) => { const y = lgwYmd(v); return y ? `${y.slice(0, 4)}-${y.slice(4, 6)}-${y.slice(6, 8)}` : ''; };
+  /* 돈 글 → 원('2억4,900만원' · '249,000,000') */
+  const lgwWon = (s0) => { const t0 = String(s0 || '').replace(/[,\s원]/g, ''); if (!t0 || /미상/.test(t0)) return 0; const e = /([\d.]+)억/.exec(t0); const m = /([\d.]+)만/.exec(t0);
+    if (e || m) return Math.round((e ? Number(e[1]) * 1e8 : 0) + (m ? Number(m[1]) * 1e4 : 0)); const n = Number(t0.replace(/[^\d]/g, '')); return Number.isFinite(n) ? n : 0; };
+  /* 시안 목록 줄 꼴(items.json) — 경매검색 한 줄에서 */
+  const lgwX = (r) => { const x = r.x; const f = LS_FACT.get()[x.id] || {};
+    return { i: r.i, c: r.c, t: r.t, dp: x.dept || '', k: r.k, s: r.s, g: r.g, d: r.d, l: x.lot || '', b: x.bld || '', u: lsUnit(x.unit || ''), rd: x.road || '',
+      a: r.a, ap: r.ap, m: r.m, f: r.f, dt: r.dt, tm: /^\d{4}$/.test(String(x.time || '')) ? String(x.time) : '', st: r.st, fl: r.fl, n: lgSpOf(x), pn: Number(x.pn) || 1,
+      ld: Number(f.land) || 0, tx: x.remark || '', la: Number(x.lat) || 0, ln: Number(x.lng) || 0, top: Number(f.top) || 0, p: 0 }; };
+  /* 스토리지 서류(법원 JSON 그대로) → 시안 doc 꼴 */
+  function lgwDoc(csJ, cuJ, muJ, dxJ, x) {
+    const c = dwData(csJ); const u = dwData(cuJ); const m = dwData(muJ); const dx = dwData(dxJ); const o = {};
+    const PN = (r) => ['adongSggNm', 'adongEmdNm', 'adongRiNm', 'rprsLtnoAddr', 'bldNm', 'bldDtlDts'].map((k) => String(r[k] || '').trim()).filter(Boolean).join(' ');
+    const RN = (r) => ['rdnmSggNm', 'rdnmEmdNm', 'rdnm', 'rdnmBldNo'].map((k) => String(r[k] || '').trim()).filter(Boolean).join(' ');
+    const AD = (r) => r.userSt || ['adongSdNm', 'adongSggNm', 'adongEmdNm', 'adongRiNm', 'rprsLtnoAddr', 'bldNm', 'bldDtlDts'].map((k) => String(r[k] || '')).join(' ').replace(/\s+/g, ' ').trim();
+    if (c && c.dma_csBasInf) {
+      const b = c.dma_csBasInf; const G = c.dlt_dspslGdsDspslObjctLst || [];
+      o.cs = { no: b.userCsNo || '', nm: b.csNm || '', rc: b.csRcptYmd || '', st: b.csCmdcYmd || '', jd: b.cortAuctnJdbnNm || '', tel: b.jdbnTelno || '', clm: Number(b.clmAmt) || 0, dm: ((c.dlt_dstrtDemnLstprdDts || [])[0] || {}).dstrtDemnLstprdYmd || '',
+        gl: G.map((r) => [r.dspslGdsSeq, [r.bldNm || '', String(r.bldDtlDts || '').trim()].filter(Boolean).join(' ') || PN(r), r.aeeEvlAmt, r.fstPbancLwsDspslPrc, r.dspslDxdyYmd]),
+        ip: (c.dlt_rletCsIntrpsLst || []).map((i) => [i.auctnIntrpsDvsNm || '', i.intrpsNm || '']),
+        sp: { '03': '정지', '04': '정지' }[b.auctnSuspStatCd] || '', ap: b.rletApalYn === 'Y', ul: b.ultmtDvsCd === '000' ? '미종국' : '', ud: b.csUltmtYmd || '',
+        jg: (c.dlt_dstrtDemnLstprdDts || []).map((r) => [r.dspslObjctSeq, AD(r), r.dstrtDemnLstprdYmd || '']),
+        hg: (c.dlt_csApalRaplDts || []).map((r) => [r.printApalAplyYmd || '', r.apalPrpndr || '', r.aplPrpndRslt || '', r.apalPrpndRsltYmd || '']),
+        rel: (c.dlt_rletReltCsLst || []).map((r) => [r.cortOfcNm || '', r.userReltCsNo || '', r.reltCsDvsNm || '']),
+        ml: (c.dlt_rletCsDspslObjctLst || []).map((r) => [r.dspslObjctSeq, AD(r), r.auctnLstNm || '', r.ultmtNm || '']),
+        gr: Object.fromEntries(G.filter((r) => r.dspslGdsRmk).map((r) => [String(r.dspslGdsSeq), r.dspslGdsRmk])) };
+      o.bp = (c.dlt_rletCsDspslObjctLst || []).map((r) => [r.dspslObjctSeq, r.auctnLstNm || '', PN(r), RN(r)]);
+      o.rate = Number((G.find((r) => String(r.dspslGdsSeq) === String(x.pn || 1)) || {}).prchDposRate) || 0;
+      o.mo = [...new Set(G.filter((r) => String(r.dspslGdsSeq) === String(x.pn || 1)).map((r) => Number(r.dspslObjctSeq)).filter((n) => n > 0))].sort((a, b) => a - b);
+    }
+    if (dx) o.dx = (dx.dlt_dxdyDtsLst || []).map((r) => [r.dspslGdsSeq, r.dxdyTime || '', r.auctnDxdyKndNm || '', r.dxdyPlcNm || '', r.tsLwsDspslPrc || '', r.dxdyRslt || '']);
+    if (m) { o.of = (m.dlt_ofdocDtsLst || []).map((r) => [r.ofdocRcptYmd || '', r.rcptDts || '', r.rcptRslt || '']); o.dl = (m.dlt_dlvrDtsLst || []).map((r) => [r.dlvrbkRegYmd || '', r.dlvrDts || '', r.lastDlvrblRchYmd || '']); }
+    if (u) {
+      const w = u.dma_curstExmnMngInf || {}; const L = u.dlt_ordTsLserLtn || []; const names = L.map((r) => String(r.intrpsNm || '').trim()).filter((n) => n.length > 1 && !LGW_CO.test(n));
+      const POSS = { '01': '채무자(소유자)점유', '02': '임차인(별지)점유', '03': '기타점유', '05': '채무자(소유자)점유, 임차인(별지)점유', '08': '기타점유', '09': '미상', '10': '채무자(소유자)점유, 기타점유' };
+      o.cu = { when: w.exmnDtDts || '', rc: w.exmndcRcptnYmd || '', t: (u.dlt_ordTsRlet || []).slice(0, 6).map((r) => [PN(r), dwHide(r.gdsPossCtt || '', names)]),
+        le: L.map((r) => [r.objctSeq, lgwNm(r.intrpsNm), { '01': '주거', '02': '점포', '03': '주거 및 점포' }[r.auctnLesUsgCd] || r.auctnLesUsgCd || '', String(r.mvinDtlCtt || '').replace(/\D/g, '').slice(0, 8), r.lesDposDts || '', r.mmrntAmtDts || '', r.lesPartCtt || '', dwHide(r.gdsPossCtt || '', names), ((/\d{4}\.\s?\d+\.\s?\d+/.exec(String(r.fxdtDtlCtt || r.lesFxdtDtlCtt || ''))) || [''])[0]]),
+        rl: (u.dlt_ordTsRlet || []).map((r) => [r.objctSeq, r.printSt || '', POSS[r.auctnPossRltnCd] || '', r.lesCnt]) };
+    }
+    return o;
+  }
+  /* 명세서 점유자 → 시안 임차인 줄 [이름, 출처, 용도, 부분, 전입, 확정, 배당요구, 보증금, 차임, 대항력, 기간, 임차권, 기타[], 묶음[], 목록[]] */
+  function lgwTen(sp, mal) {
+    if (!sp || typeof sp !== 'object' || sp.none || !Array.isArray(sp.rows)) return [];
+    const pri = (r) => (/권리신고/.test(r.src) ? 0 : /등기/.test(r.src) ? 1 : 2);
+    const by = new Map(); sp.rows.forEach((r) => { const k = String(r.name || '').replace(/\s+/g, ''); if (!by.has(k)) by.set(k, []); by.get(k).push(r); });
+    return [...by.values()].map((l) => { l.sort((a, b) => pri(a) - pri(b));
+      const pick = (f) => { const v = l.map((r) => String(r[f] || '').trim()).find((v0) => v0 && !/^미상$/.test(v0)); return v === undefined ? '' : v; };
+      const mv = lgwYmd(pick('mvin')); const fx = lgwYmd(pick('fix')); const dm = l.map((r) => lgwYmd(r.dmd)).find(Boolean) || '';
+      const use = /점포|상가/.test(l.map((r) => r.use + r.part).join('')) ? '점포' : /주거|주택/.test(l.map((r) => r.use).join('')) ? '주거' : '';
+      const kw = l.map((r) => r.use).join(' '); const lk = /임차권/.test(kw) ? 1 : 0;
+      return [lgwNm(l[0].name), [...new Set(l.map((r) => String(r.src || '').replace(/등기사항(전부)?증명서/, '등기')).filter(Boolean))].join(' · '), use, pick('part'), mv, fx, dm, lgwWon(pick('dep')), lgwWon(pick('rent')),
+        !mv || !mal ? '미상' : mv < mal ? '있음' : '없음', pick('period'), lk ? '임차권' : '', [], [dm, 0, lk, 0], []];
+    });
+  }
+  /* 매각사례 1 · 3 · 6 · 12개월 [달, 건수, 평균 감정가, 평균 매각가, 평균 매각가율, 평균 입찰] — 지도검색 상세(detSaleHtml)와 같은 거르기 */
+  function lgwSales(x, rows) {
+    if (!Array.isArray(rows)) return null;
+    const kk = lsKindKey(x); const sido = String(x.sido || '').trim(); const me = caseKey(x.case);
+    const list = rows.filter((r) => Number(r.sale_price) > 0 && Number(r.appraised) > 0 && SALE_KK(r.kind) === kk && (!sido || String(r.addr || '').startsWith(sido)) && caseKey(r.case_no) !== me);
+    const ago = (m) => { const d = new Date(); d.setMonth(d.getMonth() - m); return d.toISOString().slice(0, 10); };
+    const avg = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0);
+    return [1, 3, 6, 12].map((m) => { const g = list.filter((r) => String(r.sale_date) >= ago(m)); if (!g.length) return [m, 0];
+      const bd = g.filter((r) => r.bidders != null).map((r) => Number(r.bidders)).filter((v) => Number.isFinite(v));   /* 지도검색 상세(detSaleHtml)와 같게 — 0명도 평균에 */
+      return [m, g.length, Math.round(avg(g.map((r) => Number(r.appraised)))), Math.round(avg(g.map((r) => Number(r.sale_price)))), Math.round(avg(g.map((r) => Number(r.sale_price) / Number(r.appraised))) * 1000) / 10, bd.length ? Math.round(avg(bd) * 10) / 10 : 0]; });
+  }
+  /* 실거래 — 그 건물(같은 동 · 같은 지번), 2년, 매매는 계약해제 뺌(detTradeLoad 와 같게) */
+  async function lgwTrades(x, T) {
+    const k = DET_TRK[lsKindKey(x)]; const lk = lotKey(x.lot); if (!k || !x.bj || !lk || !T.fetchDongTradeDetails) return null;
+    const dong = lsDong(x); const cd = String(x.bj).slice(0, 5); const mine = (r) => String(r.umdNm || '').trim() === dong && lotKey(r.jibun) === lk;
+    const [sa, re] = await Promise.all([T.fetchDongTradeDetails({ lawdCd5: cd, propertyType: k[0], months: 24 }), T.fetchDongTradeDetails({ lawdCd5: cd, propertyType: k[0], months: 24, dealKind: 'rent' })]);
+    const out = [...((sa && sa.rows) || []).filter((r) => r.kind !== '계약해제' && mine(r)).map((r) => ({ ...r, type: '매매' })), ...((re && re.rows) || []).filter(mine).map((r) => ({ ...r, type: r.rent || '전세' }))].sort((a, b) => (b.dealTime || 0) - (a.dealTime || 0));
+    const f = (r) => [lgwIso(r.contractDate), Number(r.areaM2) || 0, Math.round((Number(r.priceWon) || 0) / 1e4), Math.round((Number(r.monthlyWon) || 0) / 1e4), String(r.floor ?? ''), r.type, r.kind === '직거래' ? '직거래' : '중개'];
+    const s0 = out.filter((r) => r.type === '매매'); const r0 = out.filter((r) => r.type !== '매매');
+    return { sn: s0.length, s: s0.slice(0, 10).map(f), rn: r0.length, r: r0.slice(0, 10).map(f) };
+  }
+  /* 시안 자료 꼴(ND) 하나 — 법원 상세(d) + 서류 + 명세서 점유자 + 건축물대장 + 공시가 + 실거래 + 매각사례 */
+  function lgwMake(x, d, docs, o) {
+    d = d || {}; const info = d.info || {}; const b = d.base || {}; const p = d.parties || {}; const [csJ, cuJ, muJ, dxJ, , spJ] = docs || [];
+    const D = lgwDoc(csJ, cuJ, muJ, dxJ, x); const rate = D.rate || 10; const mo = D.mo && D.mo.length ? D.mo : [Number(String(x.id).slice(22)) || 1]; delete D.rate; delete D.mo;
+    const names = [...((dwData(cuJ) || {}).dlt_ordTsLserLtn || []).map((r) => String(r.intrpsNm || '').trim()), ...((o.sp && o.sp.rows) || []).map((r) => String(r.name || '').replace(/\(.*$/, '').trim())].filter((n) => n.length > 1 && !LGW_CO.test(n));
+    const H = (s0) => dwHide(s0, names);
+    const mt = detTxt(info.tprtyRnkHypthcStngDts); const ds = [...mt.matchAll(/(\d{4})\s*\.\s*(\d{1,2})\s*\.\s*(\d{1,2})/g)].map((m) => `${m[1]}${m[2].padStart(2, '0')}${m[3].padStart(2, '0')}`).sort(); const mal = ds[0] || '';
+    const now = String(x.date || '').replace(/-/g, '');
+    const so = mal && /근저당|저당|담보\s*가등기|전세권/.test(mt) ? [mal, '담보물권 설정일'] : mal && /[가-힣]/.test(mt) ? [now, '담보물권 없어 이번 기일'] : null;
+    const [nd, sf, rm, sr] = ['ndstrcRghCtt', 'sprfcExstcDts', 'dspslGdsRmk', 'gdsSpcfcRmk'].map((k) => { const s0 = detTxt(info[k]); return detNone(s0) ? '' : H(s0); });
+    const q = [nd, sf, rm].filter(Boolean);
+    const lands = (d.land || []).flat(); const uniq = new Map(lands.filter((l) => Number(l.rgltRateNmrtVal) > 0).map((l) => [`${l.rgltRateDnmnVal}|${l.rgltRateNmrtVal}`, l]));
+    const sh = Math.round([...uniq.values()].reduce((a, l) => a + (Number(l.rgltRateNmrtVal) || 0), 0) * 10000) / 10000; const dn = [...uniq.values()][0];
+    const own = (d.bld || []).flat().find((r) => /전유/.test(r.rletDvsDts || '')) || {}; const t = o.t || {};
+    const AEN = { '위치 · 주변': '위치 · 주변환경', 이용상태: '이용상태', '공부와 차이': '공부와의 차이', 임대관계: '임대관계' };
+    const grp = new Map(); (d.aee || []).forEach((a) => { const t0 = detTxt(a.text); if (!t0 || /^의견란.*참고/.test(t0)) return; const k = DET_AEE[a.cd] || '기타'; grp.set(k, grp.has(k) ? `${grp.get(k)} ${t0}` : t0); });
+    const rq = lsRooms(d) || { r: 0, b: 0 };
+    const hist = (d.dxdy || []).filter((h) => h.auctnDxdyKndCd === '01' && detYmd(h.dxdyYmd).length === 8);
+    const flat = lsPhFlat(d.pics || [], x);
+    const pub = o.pub && o.pub.price ? o.pub : null;
+    return { v: 1, ow: p.owner || '', db: p.debtor || '', cr: p.creditor || '', tel: detTel(b.jdbnTelno), nm: b.csNm || '', st: b.csCmdcYmd || '', clm: Number(b.clmAmt) || 0,
+      dm: detYmd(((d.dstrt || [])[0] || {}).dstrtDemnLstprdYmd), rate, rd: x.road ? String(x.road) : ((D.bp || [])[0] || [])[3] || '',
+      dx: hist.map((h, k) => [`${k + 1}차`, detYmd(h.dxdyYmd), String(h.dxdyHm || ''), Number(h.tsLwsDspslPrc) || 0, LGW_RS[String(h.auctnDxdyRsltCd || '')] || '', Number(h.dspslAmt) || 0]), now,
+      mal, mt, so, nd, sf, rm, sr, wr: detYmd(info.gdsSpcfcWrtYmd), kw: [...new Set(DET_KW.filter(([re]) => re.test(q.join(' '))).map((k) => k[1]))], nq: q.length,
+      sh, wh: dn ? Number(dn.rgltRateDnmnVal) || 0 : 0, lots: lands.map((l) => detTxt(l.landArDts)).filter(Boolean), str: (/(\S+구조)/.exec(String(own.bldSdtrDtlDts || '')) || [])[1] || t.structure || '',
+      ae: Object.keys(AEN).filter((k) => grp.has(k)).map((k) => [AEN[k], H(grp.get(k))]), rb: [rq.r ? `방 ${rq.r}` : '', rq.b ? `화장실 ${rq.b}` : ''].filter(Boolean).join(' · '),
+      t, pu: [Number(o.pu && o.pu.exclusive) || 0, Number(o.pu && o.pu.common) || 0], pub: [pub ? Number(pub.price) || 0 : 0, pub ? String(pub.year || '') : ''],
+      ten: lgwTen(o.sp, mal), tn: o.sp && o.sp.none ? 1 : 0, tno: '', tr: o.tr || null, doc: D,
+      p: flat.filter((q0) => q0.url).map((q0) => [q0.g === 'plan' ? 'pl' : q0.g === 'map' ? 'mp' : 'ph', q0.url]), pk: 0, sl: o.sl || null, so1: spJ && spJ.file ? 1 : 0, sbp: 0, mo };
+  }
+  /* 한 물건 자료 모으기 — 서로 기다리지 않게 한꺼번에, 늦는 것은 끊고(빈칸) */
+  async function lgwNd(id) {
+    const r = LG.L.find((q) => q.i === id) || lgRows().find((q) => q.i === id); if (!r) return null; const x = r.x;
+    let T = CLOUD.T; try { T = T || (await loadParser()); } catch (e) { T = null; } if (!T) return null;
+    const cut = (pr, ms) => Promise.race([Promise.resolve(pr).catch(() => null), new Promise((ok) => setTimeout(() => ok(null), ms))]);
+    const base = T.courtDocBase ? T.courtDocBase(x.id) : ''; const seq = Math.max(1, Number(x.pn) || 1);
+    const J = (f) => (base && T.courtDocJson ? T.courtDocJson(`${base}/${f}`).catch(() => null) : Promise.resolve(null));
+    const dP = (T.fetchCourtDetailKept ? T.fetchCourtDetailKept(x.id, x.pn).catch(() => null) : Promise.resolve(null)).then((k) => k || (T.fetchCourtDetail ? T.fetchCourtDetail(x.id, x.pn, true).catch(() => null) : null));
+    const docsP = Promise.all([J('case.json'), J('curst.json'), J('mungun.json'), J('dxdy.json'), Promise.resolve(null), J(`${seq}/spec.json`)]);
+    const tP = T.getBuildingTitle ? T.getBuildingTitle(ciAddr(x)) : null; const puP = T.getUnitPubuse ? T.getUnitPubuse(ciAddr(x), String(x.unit || '')) : null;
+    const pubP = T.lookupAddress ? T.lookupAddress(ciAddr(x), { withPrice: true }).then((h) => (h && h.price ? { price: h.price.price, year: h.price.year } : null)) : null;
+    const trP = lgwTrades(x, T); const dong = lsDong(x); const sigu = String(x.sigu || '').trim();
+    const saP = T.fetchAreaSales && dong && sigu ? T.fetchAreaSales(sigu, dong, new Date(Date.now() - 366 * 864e5).toISOString().slice(0, 10)).then((rows) => lgwSales(x, rows)) : null;
+    const [d, docs] = await Promise.all([cut(dP, 15000), docsP]); const spJ = docs[5];
+    LGW.meta.set(id, { base, seq, file: spJ && spJ.file ? spJ.file : '' });
+    const spP = spJ && spJ.file && T.specTenants ? T.specTenants(`${base}/${seq}/${spJ.file}`) : null;
+    const [t, pu, pub, tr, sl, sp] = await Promise.all([cut(tP, 8000), cut(puP, 8000), cut(pubP, 8000), cut(trP, 10000), cut(saP, 10000), cut(spP, 10000)]);
+    if (!d) return null;
+    const nd = lgwMake(x, d, docs, { t, pu, pub, tr, sl, sp });
+    const row = LGW.rows.find((q) => q.i === id); if (row && !row.tm) { const h = nd.dx.find((q) => q[1] === nd.now); if (h && /^\d{4}$/.test(h[2])) row.tm = h[2]; }
+    if (row && !row.ld && nd.sh) row.ld = nd.sh;
+    return nd;
+  }
+  /* 명세서 원본 — PDF 쪽을 시안 그림 꼴 { p: webp base64[], c: [[0,0,1130,h]], b: [] }로(상세 안 원본 · 서류 창 명세서 둘 다 이것을 쓴다). 부동산의 표시 쪽은 따로 가려 두지 않아 빈칸 */
+  async function lgwOpg(id) {
+    const m = LGW.meta.get(id); const T = CLOUD.T; if (!m || !m.file || !T || !T.openPdfPages) return null;
+    const pdf = await T.openPdfPages(`${m.base}/${m.seq}/${m.file}`); const o = { p: [], c: [], b: [] };
+    for (let i = 1; i <= Math.min(pdf.n, 12); i += 1) { const cv = document.createElement('canvas'); await pdf.draw(i, cv, 1130);
+      const u = cv.toDataURL('image/webp', 0.8); o.p.push(u.slice(u.indexOf(',') + 1)); o.c.push([0, 0, 1130, Math.round((1130 * cv.height) / Math.max(1, cv.width))]); }
+    return o.p.length ? o : null;
+  }
+  const lgwFavSync = () => { if (LGW.ex) LGW.ex.favs(LG.L.filter(lgHas).map((r) => r.i)); };
+  const LGW_STG = { 권리분석: 'rights', 손품조사: 'survey1', 입찰: 'profit' };
+  const lgwApi = () => ({
+    today: TODAY_YMD,
+    nd: (id) => lgwNd(id),
+    opg: (id) => lgwOpg(id).catch(() => null),
+    heart: (id) => { const r = LG.L.find((q) => q.i === id); if (!r) return; const it = existingOf(ciCaseNo(r.x));
+      Promise.resolve(it ? unfavItem(it) : ciAdd(id)).catch(() => {}).then(() => setTimeout(lgwFavSync, 200)); },
+    stage: (id, w6) => { const r = LG.L.find((q) => q.i === id); const v = LGW_STG[w6]; if (!r || !v) return ''; const it = existingOf(ciCaseNo(r.x));
+      if (!it) return '관심물건에 담은 물건만 열립니다';
+      LGW.ex.shut(); if (v === 'rights') S.rights1 = true; S.lastItemId = it.id; S.itemTabNext = v; go('item', it.id); return ''; },
+    seenGet: () => { try { const o = LS_SEEN.get(); return JSON.stringify(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, new Date(v && v.t).getTime() || 0]).filter(([, t]) => t > 0))); } catch (e) { return '{}'; } },
+    seenSet: (js) => { try { const o = JSON.parse(js); const id = Object.keys(o).reduce((a, k) => (!a || o[k] > o[a] ? k : a), ''); if (id) lgwSeen(id); } catch (e) { /* 다음에 */ } },
+    closed: () => {},
+  });
+  /* 내가 본 때 · 우리 조회수(같은 사람 하루 한 번, 운영진 빼고) — 지도검색 상세(lsOpenDetail)와 같게 */
+  const lgwSeen = (id) => { const prev = LS_SEEN.get()[id]; const T0 = CLOUD.T; const ops = !!(T0 && T0.isAdminEmail && CLOUD.auth && T0.isAdminEmail(CLOUD.auth.email));
+    const counted = prev && prev.t && new Date(prev.t).toDateString() === new Date().toDateString();
+    if (!ops && !counted && T0 && T0.bumpItemView) T0.bumpItemView(id).then((st) => { if (st) LS_VW.set(id, st); }).catch(() => {});
+    LS_SEEN.put(id, {}); setTimeout(() => { if (S.route === 'listings' && S.lsMode === 'list' && $('q-res')) lgPatch(); }, 0); };
+  const lgwLoad = () => (window.LGW_INIT ? Promise.resolve() : LGW.p || (LGW.p = new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = `${/\/web$/.test(location.pathname) ? '/web/' : ''}lgwin.js?v={{LGW_V}}`; s.async = true;
+    s.onload = () => (window.LGW_INIT ? ok() : no(new Error('lgw'))); s.onerror = () => { LGW.p = null; no(new Error('lgw')); }; document.head.appendChild(s); })));
+  /* 지도 칸 — 시안의 지도 자리(slot km-*)에 웹 카카오 지도(바깥 DOM)를 비춰 넣는다. 도구 · 확대 단추 · 지도 규칙은 다른 지도와 같은 createMapView · mountKakaoTools */
+  function lgwMaps(host) {
+    const T = CLOUD.T; if (!T || !T.createMapView || !LGW.ex) return; const id = LGW.ex.wid(); const r = LGW.rows.find((q) => q.i === id);
+    host.shadowRoot.querySelectorAll('.lgw-km[data-kq]').forEach((ph) => { const q = ph.dataset.kq; let el = host.querySelector(`:scope > [slot="km-${q}"]`);
+      if (!el) { el = document.createElement('div'); el.slot = `km-${q}`; el.className = 'l1-map-host'; el.innerHTML = '<div class="l1-map-in"></div><div class="sx-map-tools l1-map-tools"></div>'; host.appendChild(el);
+        const o = { el, mv: null, id: '' }; el.__lgw = o;
+        T.createMapView(el.querySelector('.l1-map-in'), { zoomControl: 'topright', kakaoTools: true, leaflet: { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.25 } }).then((mv) => { o.mv = mv;
+          if (mv.native && T.mountKakaoTools) { try { T.mountKakaoTools(el.querySelector('.l1-map-tools'), mv.native.k, mv.native.map, null, () => {}); } catch (e) { /* 도구 없이 지도만 */ } }
+          new ResizeObserver(() => { if (el.clientWidth) mv.relayout(); }).observe(el); lgwMaps(host); }).catch(() => {}); }
+      const o = el.__lgw; if (!o.mv || !r || !r.la || !r.ln || o.id === id) return; o.id = id; const p = { lat: r.la, lng: r.ln };
+      o.mv.clear(); o.mv.relayout(); o.mv.fitRadius(p, 120);
+      o.mv.pin(p, { className: 'cmp-bub me', html: `<div class="cb"><b><span class="nm">${esc(r.b || caseDash(r.c) || '경매물건')}</span></b><span>경매물건</span></div>`, z: 1000, interactive: false }); });
+  }
+  async function lgOpen(id) {
+    try { await lgwLoad(); } catch (e) { toast('상세 창을 열지 못했습니다 — 잠시 뒤 다시 눌러 주세요.', 'info'); return; }
+    if (!LGW.ex) { let host = $('lgwHost'); if (!host) { host = document.createElement('div'); host.id = 'lgwHost'; document.body.appendChild(host); } LGW.ex = window.LGW_INIT(host, lgwApi());
+      let t0 = 0; new MutationObserver(() => { if (!t0) t0 = requestAnimationFrame(() => { t0 = 0; lgwMaps(host); }); }).observe(host.shadowRoot, { childList: true, subtree: true }); }
+    LGW.rows = LG.L.map(lgwX); lgwFavSync(); LGW.ex.open(LGW.rows, id);
+  }
   function lsGridPaint() {
     const el = $('lsGrid'); if (!el) return; lgBind(el);
     if (!$('lgPage')) {
@@ -11729,6 +11919,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       S.route === 'market' && !!document.querySelector('#marketView .tsp-in-dong, #marketView .app-market[data-k="ranking"]')));
   }
   function render() {
+    { const g = window.__LGW; if (g && g.ex && g.ex.on() && !(S.route === 'listings' && S.lsMode === 'list')) g.ex.shut(); }   /* 경매검색 새 창 — 다른 화면으로 가면 닫는다 */
     renderHeader();
     try { placeNavMarks(); } catch (e) { /* 처음 그릴 때는 아직 정의 전 — 아래에서 따로 부른다 */ }
     const reg = S.route === 'register'; const regIn = reg && !!S.list1 && innerWidth >= 1101; const item = S.route === 'item';   /* regIn — 물건등록을 관심물건 왼쪽 판 옆(지도 자리)에 연다(2026-12-08 사용자) */ const trip = S.route === 'trip'; const my = S.route === 'mypage'; const market = S.route === 'market'; const page = !!APP_PAGE_NAMES[S.route]; const info = S.route === 'store' || S.route === 'mobile'; const home = S.route === 'home';
