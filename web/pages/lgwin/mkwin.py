@@ -160,6 +160,9 @@ js = sub(js, "const inL=id=>{cur=L.findIndex(x=>x.i===id);if(cur<0){const x=DB.f
 css += '.win .wb .wbt {display:flex;align-items:center;gap:12px;min-width:0} .win .wb .wlg {height:22px;width:auto;display:block;flex:none} .win .wb .wbt em {font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} :host(.pop) .win .wb {height:52px;padding-left:20px;font-size:15px} :host(.pop) .win .wb .wlg {height:28px}'
 css += ' .win .wrel {display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 22px;border-bottom:1px solid var(--line);flex:none;font-size:13px} .win .wrel .wrl {color:var(--mute);margin-right:6px;white-space:nowrap} .win .wrel .wrc {display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;margin:0;border:1px solid var(--line2);border-radius:7px;background:#fff;color:#4b5563;font-size:13px;font-weight:400;white-space:nowrap;cursor:pointer} .win .wrel .wrc b {color:var(--ink);font-weight:700} .win .wrel .wrc:hover {border-color:#b9cffb} .win .wrel .wrc.on {border-color:#2b6df3;background:#eef4ff;color:#1b4fc4} .win .wrel .wrc .wrp {color:var(--mute)}'
 
+# 따로 뜬 창은 남색 제목 줄(사건번호 · 7 / 52) 없음 — 창 이름 줄이 그 일을 한다(2026-12-21 사용자 '그거 빼라고')
+css += ' :host(.pop) .win .wb {display:none}'
+
 ex = """
 API.ex={
  open:(rows,id)=>{DB=rows;L=rows.slice();cur=-1;open(id)},
