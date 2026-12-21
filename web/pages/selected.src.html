@@ -7169,6 +7169,7 @@ span.cal-day.has { cursor: help; }
 #lgPage .q-tg .q-on { background: var(--color-accent-soft); color: var(--color-accent-deep); font-weight: 700; }
 #lgPage .q-tg.q-wide { display: flex; width: 100%; }
 #lgPage .q-tg.q-wide button { flex: 1 1 0%; }
+#lgPage .q-tg.q-sm2 { display: grid; grid-template-columns: 1fr 1fr; } #lgPage .q-tg.q-sm2 button { font-size: 13px; white-space: nowrap; } #lgPage .q-tg.q-sm2 button:nth-child(odd) { border-left: 0; } #lgPage .q-tg.q-sm2 button:nth-child(n+3) { border-top: 1px solid var(--color-line); }   /* 특수물건 네 단추 — 두 줄(2026-12-21 사용자) */
 #lgPage .q-src small { margin-left: var(--space-2xs); font-size: 12px; font-weight: 400; }
 #lgPage .q-src button:disabled { color: var(--color-ink-2); background: var(--color-paper-2, #f3f5f8); opacity: 1; cursor: default; }
 #lgPage .q-q, #lgPage .q-ck { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
@@ -10858,7 +10859,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       <fieldset><legend>가격</legend>${rw('감정가', rr(rg('p1', 'p2', '만원')))}${rw('최저가', rr(rg('m1', 'm2', '만원')) + qk('m', [['1억 이하', '|10,000'], ['2억 이하', '|20,000']]))}${rw('최저가율', rr(rg('r1', 'r2', '%')) + qk('r', [['70% 이하', '|70'], ['50% 이하', '|50']]))}</fieldset>
       <fieldset><legend>입찰</legend>${rw('입찰일', `<div class="q-rng q-day"><input type="date" class="num${F.d1 ? ' q-v' : ''}" data-f="d1" id="q-f-d1" value="${esc(F.d1)}" aria-label="입찰일 시작"><span class="q-u">~</span><input type="date" class="num${F.d2 ? ' q-v' : ''}" data-f="d2" id="q-f-d2" value="${esc(F.d2)}" aria-label="입찰일 끝"></div>${qk('d', [['7일', `${TODAY_YMD}|${plus(7)}`], ['14일', `${TODAY_YMD}|${plus(14)}`], ['30일', `${TODAY_YMD}|${plus(30)}`]])}`)}</fieldset>
       <fieldset><legend>건물</legend>${rw('전용면적', rr(rg('a1', 'a2', '')) + `<span class="q-tg">${['㎡', '평'].map((u) => `<button type="button" data-un="${u}" aria-pressed="${F.un === u}" class="${F.un === u ? 'q-on' : ''}">${u}</button>`).join('')}</span>`)}${more ? rw('해당층', rr(rg('l1', 'l2', '층'))) + rw('준공연도', rr(rg('y1', 'y2', '년')) + qk('y', [['5년내', `${yNow - 5}|`], ['10년내', `${yNow - 10}|`]])) : ''}</fieldset>
-      ${more ? `<fieldset><legend>특수물건</legend><span class="q-tg q-wide">${[['none', '적용안함'], ['any', '선택1개이상'], ['all', '선택모두'], ['not', '선택제외']].map(([v, t]) => `<button type="button" data-sm="${v}" aria-pressed="${F.sm === v}" class="${F.sm === v ? 'q-on' : ''}">${t}</button>`).join('')}</span>${gp('sp', LG_SG)}</fieldset>` : ''}<button type="button" class="q-more" id="q-mo">${more ? '조건줄이기' : '층, 준공연도, 특수물건'}</button>`; };
+      ${more ? `<fieldset><legend>특수물건</legend><span class="q-tg q-wide q-sm2">${[['none', '적용안함'], ['any', '선택1개이상'], ['all', '선택모두'], ['not', '선택제외']].map(([v, t]) => `<button type="button" data-sm="${v}" aria-pressed="${F.sm === v}" class="${F.sm === v ? 'q-on' : ''}">${t}</button>`).join('')}</span>${gp('sp', LG_SG)}</fieldset>` : ''}<button type="button" class="q-more" id="q-mo">${more ? '조건줄이기' : '층, 준공연도, 특수물건'}</button>`; };
   const lgCnt = () => { const b = $('q-go'); if (b) b.textContent = `검색 ${lgRows().filter((r) => lgHit(r, LG.F)).length.toLocaleString('ko-KR')}건`; };
   /* 머리글 검색창 — 경매검색 목록에서는 지도가 없어 검색어가 버려졌다(12-21 사용자). 사건번호면 연도 · 번호 칸에, 아니면 주소 글로 거르고 바로 검색 */
   /* 머리글 검색(목록) — 사건번호 → 단지 · 주소 글자(지번 · 동) → 도로명(카카오로 지번 바꿔). 역 · 학교 · 법원은 지도에서만(2026-12-21 사용자) */
