@@ -129,7 +129,7 @@ export const buildingDongSpots = (lat: number, lng: number, name: string) => {
       collection: 'vwBldDongSpots', id: key, browserKey: bk, browserTtl: 30 * DAY, dbTtl: 180 * DAY, ok: (v) => !!v && Object.keys(v).length > 0,
       fetch: async () => {
         const d = 0.0007;
-        const q = new URLSearchParams({ service: 'data', request: 'GetFeature', data: 'LT_C_SPBD', geomFilter: `BOX(${lng - d},${lat - d},${lng + d},${lat + d})`, format: 'json', size: '200', crs: 'EPSG:4326', geometry: 'true', attribute: 'true' });
+        const q = new URLSearchParams({ service: 'data', request: 'GetFeature', data: 'LT_C_SPBD', geomFilter: `BOX(${lng - d},${lat - d},${lng + d},${lat + d})`, format: 'json', size: '1000', crs: 'EPSG:4326', geometry: 'true', attribute: 'true' });
         try {
           const res = await fetch(`${VWORLD_BASE}/req/data?${q.toString()}`);
           if (!res.ok) return null;

@@ -249,7 +249,8 @@ export const footprintsFrom = (feats: Feat[], lat: number, lng: number): Footpri
 const FP = new Map<string, Promise<Footprint[]>>();
 export const fetchFootprints = (lat: number, lng: number, wide = false): Promise<Footprint[]> => {
   const k = `${lat.toFixed(6)},${lng.toFixed(6)},${wide ? 1 : 0}`; const had = FP.get(k); if (had) return had;
-  const q = new URLSearchParams({ service: 'data', request: 'GetFeature', format: 'json', size: '80', crs: 'EPSG:4326', data: 'LT_C_SPBD', geomFilter: `POINT(${lng} ${lat})`, buffer: wide ? '120' : '45' });
+  const q = new URLSearchParams({ service: 'data', request: 'GetFeature', format: 'json', size: '1000', crs: 'EPSG:4326', data: 'LT_C_SPBD', geomFilter: `POINT(${lng} ${lat})`, buffer: wide ? '120' : '45' });
+  // 한도는 1000 — 80이면 작은 집이 많은 동네에서 아파트 동이 잘려 도면을 못 맞췄다(송학크레지움캐슬 111개 중 80개만, 2026-12-21 사용자)
   const p = fetch(`${apiPath('/api-vworld')}/req/data?${q}`, { signal: AbortSignal.timeout(12000) }).then((r) => r.json()).then((j) => footprintsFrom(j?.response?.result?.featureCollection?.features ?? [], lat, lng));
   FP.set(k, p); p.catch(() => FP.delete(k)); if (FP.size > 30) FP.delete(FP.keys().next().value as string); return p;
 };
