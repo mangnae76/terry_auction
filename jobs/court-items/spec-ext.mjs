@@ -52,7 +52,7 @@ const main = async () => {
   const saveMemo = async () => { const by = new Map(); for (const it of items.values()) { const v = MEMO.get(it.k); if (!v) continue; if (!by.has(it.sd)) by.set(it.sd, {}); by.get(it.sd)[it.k] = v; } for (const [sd, rows] of by) await upsertDoc('specExt', sd, { sido: sd, at: new Date().toISOString(), n: Object.keys(rows).length, rows }); };
   const now = Date.now();
   const dTo = (d) => (d ? Math.round((Date.parse(`${d}T00:00:00+09:00`) - now) / DAY) : 99);
-  const todo = [...items.values()].filter((it) => { const m = MEMO.get(it.k); if (!m) return true; if (m[1] > 0) { const dn = dTo(it.date); return dn >= 0 && dn <= 2 && now - m[0] > 20 * 3600e3; } return now - m[0] > 20 * 3600e3; });   // 새 물건 · 아직 없던 것(하루 뒤 다시) · 기일 2일 안이면 하루 한 번 정정 확인
+  const todo = [...items.values()].filter((it) => { const m = MEMO.get(it.k); if (!m) return true; if (m[1] > 0) { const dn = dTo(it.date); return dn >= 0 && dn <= 2 && now - m[0] > 12 * 3600e3; } return now - m[0] > 12 * 3600e3; });   // 12시간(12-22 — 20시간이면 오후에 본 것을 다음 날 새벽 · 아침에 못 봐 하루를 거름)   // 새 물건 · 아직 없던 것(하루 뒤 다시) · 기일 2일 안이면 하루 한 번 정정 확인
   /* 시군구 묶음 — 묶음 하나를 한 줄이 맡는다(구마다 동시에) */
   const groups = new Map(); for (const it of (LIMIT ? todo.slice(0, LIMIT) : todo)) { if (!groups.has(it.sigu)) groups.set(it.sigu, []); groups.get(it.sigu).push(it); }
   const Q = [...groups.entries()].sort((a, b) => b[1].length - a[1].length);   // 큰 구부터
