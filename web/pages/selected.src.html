@@ -10754,15 +10754,15 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   /* 특수조건 — 참고 사이트 묶음 그대로(권리 · 임차인 · 물건현황 · 자격 · 형식적경매, 2026-12-21 사용자). 법원 물건비고 · 카드 글에 그 말이 있는지로만 가린다.
      참고 사이트의 '선순위' · '오늘 공고' · 'NPL' · '감정시점 1년' · '공시가격(주거용)' 등은 글로 가릴 수 없거나 자료가 없어 넣지 않음. 형식적경매는 법원 사건명에만 있어(목록 자료엔 없음) 사건명을 받을 때까지 뺌 */
   const LG_SG = [['권리', [['유치권', /유치권/], ['유치권배제', /유치권[^.\n]{0,20}(배제|부존재|불성립)/], ['법정지상권', /법정지상권/], ['분묘기지권', /분묘/], ['가등기', /가등기/], ['가처분', /가처분/], ['지분입찰', /지분/]]],
-    ['임차인', [['대항력임차인', LG_DH], ['임차권등기', /임차권\s*등기/], ['전세권', /전세권/], ['인수조건변경', /인수\s*조건\s*변경/], ['임차인우선매수', /임차인[^.\n]{0,10}우선\s*매수/]]],
+    ['임차인', [['대항력임차인', LG_DH], ['임차권등기', /임차권\s*등기/], ['전세권', /전세권/], ['임차권인수조건변경', /인수\s*조건\s*변경/], ['임차인우선매수', /임차인[^.\n]{0,10}우선\s*매수/]]],
     ['물건현황', [['맹지', /맹지/], ['위반건축물', /위반\s*건축물/], ['재매각', /재매각/], ['일괄매각', /일괄\s*매각/], ['대지권미등기', /대지권\s*미등기/], ['토지별도등기', /별도\s*등기/], ['건물만매각', /건물만/], ['토지만매각', /토지만/]]],
     ['자격', [['공유자우선매수', /공유자[^.\n]{0,10}우선\s*매수/], ['농취증필요', /농지취득자격/], ['채권자매수청구', /채권자[^.\n]{0,15}매수\s*(청구|신청)/], ['대위변제', /대위\s*변제/], ['임금채권자', /임금\s*채권/]]]];
-  const LG_RISK = new Set(['대항력임차인', '임차권등기', '인수조건변경', '유치권', '법정지상권', '분묘기지권', '전세권', '가등기', '가처분']);   /* 목록 빨간 위험 줄 */
+  const LG_RISK = new Set(['대항력임차인', '임차권등기', '임차권인수조건변경', '전세권', '유치권', '법정지상권', '분묘기지권', '가등기', '가처분', '지분입찰', '대지권미등기', '토지별도등기', '건물만매각', '토지만매각']);   /* 권리 · 등기 주요 이슈는 목록에 다 쓴다(2026-12-21 사용자) */   /* 목록 빨간 위험 줄 */
   const lgSpOf = (x) => { const t = `${x.remark || ''} ${(LS_CD.get(x.id) || {}).txt || ''}`; return LG_SG.flatMap(([, l]) => l.filter(([, rx]) => rx.test(t)).map(([n]) => n)); };
   const LG_PS = ['진행물건', '신건', '유찰'];   /* 진행상태 고르기 — 참고 사이트의 매각 · 변경 · 취하 등은 경매검색 자료(진행 · 예정 · 유찰 대기)에 없어 넣지 않음(2026-12-21) */
   const LGF0 = () => ({ ps: '', src: 'all', by: 'addr', s: '', g: '', d: '', ct: '', q: '', pt: null, ja: null, yr: '', no: '', st: [], f1: '', f2: '', d1: '', d2: '', p1: '', p2: '', m1: '', m2: '', r1: '', r2: '', a1: '', a2: '', un: '㎡', ev: '', l1: '', l2: '', y1: '', y2: '', k: LG_KG[0][1].map(([t]) => t), sm: 'none', sp: [] });
   const lgClone = (o) => JSON.parse(JSON.stringify(o));
-  const LG = { F: (() => { try { const v = JSON.parse(localStorage.getItem('ta-lgf') || 'null'); return v ? { ...LGF0(), ...v, q: '', pt: null, ja: null, st: [], sp: (v.sp || []).filter((n) => LG_SG.some(([, l]) => l.some(([k]) => k === n))), sm: ['none', 'any', 'all', 'not'].includes(v.sm) ? v.sm : 'none', f1: /^([1-9]|10)$/.test(String(v.f1 || '')) ? String(v.f1) : '', f2: /^([1-9]|10)$/.test(String(v.f2 || '')) ? String(v.f2) : '' } : LGF0(); } catch (e) { return LGF0(); } })(),   /* 건물명 입력은 뺐다 — 예전에 적어 둔 글은 지운다 */
+  const LG = { F: (() => { try { const v = JSON.parse(localStorage.getItem('ta-lgf') || 'null'); return v ? { ...LGF0(), ...v, q: '', pt: null, ja: null, st: [], sp: (v.sp || []).map((n) => (n === '인수조건변경' ? '임차권인수조건변경' : n)).filter((n) => LG_SG.some(([, l]) => l.some(([k]) => k === n))), sm: ['none', 'any', 'all', 'not'].includes(v.sm) ? v.sm : 'none', f1: /^([1-9]|10)$/.test(String(v.f1 || '')) ? String(v.f1) : '', f2: /^([1-9]|10)$/.test(String(v.f2 || '')) ? String(v.f2) : '' } : LGF0(); } catch (e) { return LGF0(); } })(),   /* 건물명 입력은 뺐다 — 예전에 적어 둔 글은 지운다 */
     V: (() => { const v0 = { st: '', so: 'dt', up: 1, n: 20, p: 1, v: 't' }; try { const v = JSON.parse(localStorage.getItem('ta-lgv') || 'null'); return v ? { ...v0, n: [20, 50, 100].includes(v.n) ? v.n : 20, v: v.v === 'c' ? 'c' : 't' } : v0; } catch (e) { return v0; } })(),
     open: new Set(['k0']), more: true, sel: new Set(), L: [], cc: { rows: null, v: null }, bound: false };
   LG.A = lgClone(LG.F);
@@ -11280,7 +11280,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     if (/지분\s*(매각|경매)/.test(t)) add('지분매각', true);
     if (/대지권\s*미등기/.test(t)) add('대지권미등기', true);
     if (/위반\s*건축물/.test(t)) add('위반건축물', true);
-    if (give) { const o = (LS_ORG.find(([re]) => re.test(t)) || [])[1]; add(`${o ? `${o} ` : ''}인수조건변경`, false); }
+    if (give) { const o = (LS_ORG.find(([re]) => re.test(t)) || [])[1]; add(`${o ? `${o} ` : ''}임차권인수조건변경`, false); }
     if (f && f.pub > 0 && f.pub <= 1e8) add('공시가 1억 이하', false);
     if (/재매각/.test(t)) add('재매각', false);
     if (/보증금.{0,20}20\s*%|20\s*%.{0,6}보증금/.test(t)) add('보증금 20%', false);
