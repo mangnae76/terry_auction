@@ -254,6 +254,27 @@ const main = async () => {
       dosiMs += Date.now() - q0;
       if (tick) await tick();   // 오류 내용 몇 개를 기록에(2026-12-15 3,804건 모두 오류 — 원인 보려고)
     }
+    await kaptEvFill(items);
+  };
+  /* 아파트 엘베 — 동이 여럿이라 대장으로 못 맞춘 아파트는 단지 정보(K-apt, 우리 DB kaptSgg — 아파트 단지 정보 작업이 받아 둔 승강기 대수)로.
+     지번이 같은 단지 하나일 때만(동 · 리가 겹쳐 둘 이상이면 이름까지 같을 때만), 승강기 대수 > 0 이면 있음 · 0 이면 없음(2026-12-21 사용자 '여러 동이면 아파트잖아') */
+  const KAPT = new Map(); let kaptFix = 0;
+  const kaptDoc = (sg5) => { if (!KAPT.has(sg5)) KAPT.set(sg5, sb(`cache_docs?select=payload&collection=eq.kaptSgg&id=eq.${sg5}`, { method: 'GET' }).then((r) => r.json()).then((d) => (d && d[0] && d[0].payload && d[0].payload.items) || []).catch(() => [])); return KAPT.get(sg5); };
+  const sq = (t) => String(t || '').replace(/\s+/g, '');
+  const kaptEvFill = async (items) => {
+    if (!process.env.SUPABASE_URL) return;
+    for (const x of items) {
+      if (!/아파트/.test(String(x.kind || '')) || (x.ev != null && x.ev !== '' && Number(x.ev) >= 0) || !/^\d{10}$/.test(x.bj || '')) continue;
+      const lot = String(x.lot || '').replace(/번지$/, '').trim(); if (!/^산?\s*\d+(-\d+)?$/.test(lot)) continue;
+      const sgs = [...new Set([x.bj.slice(0, 5), ...(RENAMED[x.bj.slice(0, 5)] || [])])];
+      const re = new RegExp(`(^|\\s)${lot.replace(/\s+/g, '\\s*')}(\\s|$|번지|,)`);
+      let hits = [];
+      for (const sg of sgs) { const list = await kaptDoc(sg); hits.push(...list.filter((k) => k.t && k.ev != null && k.addr && re.test(k.addr) && (!x.dong || String(k.addr).includes(x.dong) || String(k.as3 || '').includes(x.dong)))); }
+      if (hits.length > 1) { const nm = sq(x.bld).replace(/아파트|단지/g, ''); const h2 = nm ? hits.filter((k) => { const a = sq(k.n).replace(/아파트|단지/g, ''); return a && (a.includes(nm) || nm.includes(a)); }) : []; hits = h2; }
+      if (hits.length !== 1) continue;
+      x.ev = Number(hits[0].ev) > 0 ? Number(hits[0].ev) : 0; x.evk = 1; kaptFix += 1;   // evk = 단지 정보로 맞춤
+      const key = `${x.bj}|${x.lot}`; const c = DOSI.get(key); if (c) DOSI.set(key, { ...c, e: x.ev });
+    }
   };
   const fillLatLng = async (items, court) => {
     const prev = await oldGeo(court);
@@ -279,13 +300,13 @@ const main = async () => {
       if (dosiAsk >= DOSI_MAX || dosiStop) break;
       const r = await sb(`cache_docs?select=payload&collection=eq.${COL}&id=eq.${encodeURIComponent(court)}`, { method: 'GET' }); const d = (await r.json())[0]; if (!d || !d.payload) continue;
       const rows = d.payload.rows || []; const prev = new Map(rows.filter((x) => x.dosi === 0 || x.dosi === 1).map((x) => [x.id, { d: x.dosi, y: x.yr, f: x.fl, e: x.ev }]));
-      const before = dosiAsk; let lastAsk = dosiAsk; let lastT = Date.now();
+      const before = dosiAsk; const kBefore = kaptFix; let lastAsk = dosiAsk; let lastT = Date.now();
       /* 법원 하나가 1~2시간 걸려도 중간 저장 — 100번 묻거나 3분마다 그 법원 문서와 실행 기록을 덮어쓴다(예전엔 법원이 끝나야 저장, 2026-12-16) */
       const tick = async () => { if (dosiAsk - lastAsk < 100 && Date.now() - lastT < 180e3) return; lastAsk = dosiAsk; lastT = Date.now();
         try { await sbPut([{ id: court, payload: { ...d.payload, rows } }]); } catch (e) { log(`${court} 중간 저장 실패 — ${String(e.message || e).slice(0, 80)}`); }
         log(`${court} 도생 확인 중 — ${dosiLine()}`); await putLog(false); };
       await fillDosi(rows, prev, tick);
-      if (dosiAsk > before) { await sbPut([{ id: court, payload: { ...d.payload, rows } }]); saved += 1; log(`${court} 도생 확인 — 지금까지 ${dosiLine()}`); await putLog(false); }
+      if (dosiAsk > before || kaptFix > kBefore) { await sbPut([{ id: court, payload: { ...d.payload, rows } }]); saved += 1; log(`${court} 도생 확인 — 지금까지 ${dosiLine()} · 아파트 엘베 단지 정보로 ${kaptFix}건`); await putLog(false); }
     }
     log(`도생만 — 법원 ${saved}곳 고침 · ${dosiLine()}${dosiAsk >= DOSI_MAX ? ' · 한도까지(남은 건 다음 실행)' : ''}${dosiStop ? ` · 멈춤: ${dosiStop}` : ''} · ${Math.round((Date.now() - t0) / 60e3)}분`);
     await browser.close();
