@@ -204,6 +204,8 @@ const rvOpen = (pos: any, again = false) => {
     }, 5000);
   });
 };
+/* 사진 칸 ✕ — 사진만 닫지 않고 로드뷰도 끈다. 사진만 닫으면 다음에 누른 로드뷰 단추가 '끄기'로 먹어 안 눌리는 것처럼 보였다(2026-12-22 사용자) */
+const rvEnd = () => { if (tool.value === 'rv') startTool('rv'); else rvClose(); };
 const rvClose = () => { rvShown.value = false; rvDrop(); paintBox()?.classList.remove('kt-rvout'); };
 
 // ===== 지적도 · 겹침 =====
@@ -853,7 +855,7 @@ onBeforeUnmount(() => { (rvEl.value?.ownerDocument.defaultView ?? window).remove
   <div v-show="rvShown" class="kt-rv" :style="rvPos" @click.stop @mousedown.stop @wheel.stop>
     <div ref="rvEl" class="kt-rv-in" />
     <p v-if="rvMsg" class="kt-rv-msg">{{ rvMsg }}</p>
-    <button type="button" class="kt-rv-x" aria-label="로드뷰 닫기" @click="rvClose">✕</button>
+    <button type="button" class="kt-rv-x" aria-label="로드뷰 닫기" @click="rvEnd">✕</button>
   </div>
 </template>
 
