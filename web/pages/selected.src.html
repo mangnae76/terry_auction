@@ -11154,7 +11154,15 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   }
   const lgwFavSync = () => { const f = LG.L.filter(lgHas).map((r) => r.i); if (LGW.ex) LGW.ex.favs(f); if (LGW.px && LGW.pw && !LGW.pw.closed && LGW.pxDoc === LGW.pw.document) LGW.px.favs(f); };   /* 화면 안 창 · 따로 뜬 창 둘 다 */
   const LGW_STG = { 권리분석: 'rights', 손품조사: 'survey1', 입찰: 'profit' };
+  /* 웹 지도 오른쪽 도구 막대(KakaoMapTools)를 상세 창(섀도 안 · 따로 뜬 창) 지도에 — 부품 CSS(.kt…)를 그 섀도 안에 한 번 넣고 붙인다(2026-12-22 사용자 '오른쪽 메뉴 동일하게') */
+  const lgwKtCss = () => { if (LGW.ktCss) return LGW.ktCss; let t = '';
+    for (const sh of document.styleSheets) { let rs = null; try { rs = sh.cssRules; } catch (e) { rs = null; } if (!rs) continue; for (const r of rs) { const c = r.cssText || ''; if (/\.kt[\s.:,{\[-]/.test(c)) t += `${c}\n`; } }
+    if (t) LGW.ktCss = t; return t; };
+  const lgwTools = (el, k, map) => { const T = CLOUD.T; if (!el || !T || !T.mountKakaoTools) return null; const root = el.getRootNode();
+    if (root && root.host && !root.querySelector('style[data-kt]')) { const st = document.createElement('style'); st.setAttribute('data-kt', '1'); st.textContent = lgwKtCss(); root.appendChild(st); }
+    return T.mountKakaoTools(el, k, map, null, null); };
   const lgwApi = () => ({
+    tools: (el, k, map) => lgwTools(el, k, map),
     cur: (id) => lgwDwFollow(id),   /* 상세에서 물건이 바뀌면 따로 뜬 파일 자료 창도 같은 물건으로(12-22) */
     today: TODAY_YMD,
     nd: (id) => { LGW.cur = id; const pr = lgwNdM(id).then((d) => { const i = LG.L.findIndex((q) => q.i === id); const n = i >= 0 ? LG.L[i + 1] : null; if (n) setTimeout(() => lgwNdM(n.i), 400); return d; });
