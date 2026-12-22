@@ -447,6 +447,15 @@ css += ' .kt-rv img, .kt-rv-in img, .drv img { max-width:none!important;max-heig
 #   그 규칙을 섀도 안 style[data-kk] 로 그대로 옮긴다(규칙 수가 바뀔 때만 다시)
 js = sub(js, "const KTM=(el,m)=>{", "const KKS=()=>{let n=0,t='';for(const sh of document.styleSheets){const o=sh.ownerNode;if(!o||o.tagName!=='STYLE'||o.textContent.trim())continue;try{for(const r of sh.cssRules){t+=r.cssText+'\\n';n++}}catch(e){}}if(n===KKS.n)return;KKS.n=n;let st=R0.querySelector('style[data-kk]');if(!st){st=document.createElement('style');st.setAttribute('data-kk','');R0.appendChild(st)}st.textContent=t};setInterval(KKS,700);const KTM=(el,m)=>{", 1)
 
+# 새창 3 '로드뷰' — 따로 만든 반반 화면을 걷고 관심물건 지도와 똑같이: 카카오맵 화면(지도 + 오른쪽 메뉴)에서 메뉴의 로드뷰를 켜고 물건 자리 사진을 연다(2026-12-22 사용자 '관심물건이랑 그냥 똑같이 해')
+js = sub(js, "${k==='rv'?'<div class=\"drs\"><div class=\"dkm\"><div class=\"dkm-m drm\"></div></div><div class=\"dkm\"><div class=\"dkm-m drv\"></div></div></div>':''}", "", 1)
+js = sub(js, "${k==='km'?`<div class=\"dwp dv\"><div><div class=\"cmp kmf\">", "${k==='km'||k==='rv'?`<div class=\"dwp dv\"><div><div class=\"cmp kmf\">", 1)
+js = sub(js, "${k==='km'||k==='rv'?'':`${sp?", "${k==='km'||k==='rv'?'':`${sp?", 1)
+js = sub(js, "if(k==='km')dwKm(o,x);if(k==='rv')dwRv(o,x);", "if(k==='km'||k==='rv')dwKm(o,x,k==='rv');", 1)
+js = sub(js, "const dwKm=(o,x)=>{let n=0;const t=setInterval(()=>{const mv=o.querySelector('.kmf .mapv');if(!o.isConnected||!mv||++n>60){clearInterval(t);return}if(!mv._km)return;clearInterval(t);",
+ "const RVON=(mv,x)=>{let n=0;const t=setInterval(()=>{if(!mv.isConnected||++n>40){clearInterval(t);return}const b=[...mv.querySelectorAll('.kmt .kt button')].find(b=>b.textContent.trim()==='로드뷰');if(!b)return;clearInterval(t);if(!b.classList.contains('on'))b.click();setTimeout(()=>{try{KV().event.trigger(mv._km,'click',{latLng:KLL(x.la,x.ln)})}catch(e){}},300)},150)};"
+ "const dwKm=(o,x,rv)=>{let n=0;const t=setInterval(()=>{const mv=o.querySelector('.kmf .mapv');if(!o.isConnected||!mv||++n>60){clearInterval(t);return}if(!mv._km)return;clearInterval(t);if(rv)RVON(mv,x);", 1)
+
 # 새창 3 — 화면 폭 전부로 열고, 지도/사진은 여백 줄여 꽉 차게(2026-12-22 사용자 '길게 화면 꽉 차게')
 css += ' .dwo .dwp:has(.cmp) { padding:12px } .dwo .dwp > div:has(.cmp) { max-width:none;padding:12px 14px 14px } @media (max-width:900px) { .dwo .dwp:has(.cmp) { padding:12px } }'
 

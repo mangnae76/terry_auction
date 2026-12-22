@@ -170,7 +170,7 @@ const rvOpen = (pos: any) => {
   rvShown.value = true; rvMsg.value = '';
   requestAnimationFrame(() => {
     if (!rvEl.value) return;
-    if (!rv) { rv = new k.Roadview(rvEl.value); rvWalk = attachRvWalker(k, map, rv, { doc: rvEl.value.ownerDocument }); }
+    if (!rv) { rv = new k.Roadview(rvEl.value); rvWalk = attachRvWalker(k, map, rv, { doc: rvEl.value.ownerDocument, avoid: () => rvEl.value?.parentElement ?? null }); }
     rvClient.getNearestPanoId(pos, 60, (panoId: number | null) => {
       if (!panoId) { rvMsg.value = '이 근처에는 로드뷰가 없습니다 — 파란 길 위를 눌러 주세요.'; return; }
       rv.setPanoId(panoId, pos);

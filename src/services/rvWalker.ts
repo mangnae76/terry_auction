@@ -7,17 +7,25 @@ export interface RvWalker { show: () => void; hide: () => void; destroy: () => v
 
 const FAN = 'M60 60 L32 11.5 A56 56 0 0 1 88 11.5 Z';
 
-export const attachRvWalker = (k: any, map: any, rv: any, opt: { follow?: boolean; doc?: Document } = {}): RvWalker => {
+export const attachRvWalker = (k: any, map: any, rv: any, opt: { follow?: boolean; doc?: Document; avoid?: () => HTMLElement | null } = {}): RvWalker => {
   const doc = opt.doc || document;
   const el = doc.createElement('div');
   el.style.cssText = 'position:relative;width:120px;height:120px;pointer-events:none';
-  el.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><path data-rv="fan" d="${FAN}" style="fill:rgba(43,109,243,.22);stroke:#2b6df3;stroke-width:1.5;pointer-events:auto;cursor:grab"/></svg>`
-    + '<i data-rv="dot" style="position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;box-sizing:border-box;border-radius:50%;background:#2b6df3;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)"></i>'
-    + '<i data-rv="knob" title="끌어서 방향 돌리기" style="position:absolute;left:50%;top:6px;width:18px;height:18px;margin-left:-9px;box-sizing:border-box;border-radius:50%;background:#fff;border:3px solid #2b6df3;box-shadow:0 1px 3px rgba(0,0,0,.35);pointer-events:auto;cursor:grab"></i>';
+  el.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><circle data-rv="ring" cx="60" cy="60" r="58" style="fill:rgba(255,255,255,.01);pointer-events:auto;cursor:grab"/><path data-rv="fan" d="${FAN}" style="fill:rgba(43,109,243,.22);stroke:#2b6df3;stroke-width:1.5;pointer-events:auto;cursor:grab"/></svg>`
+    + '<i data-rv="dot" style="pointer-events:auto;cursor:grab;position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;box-sizing:border-box;border-radius:50%;background:#2b6df3;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)"></i>'
+    + '<i data-rv="knob" title="끌어서 방향 돌리기" style="position:absolute;left:50%;top:6px;width:22px;height:22px;margin-left:-11px;box-sizing:border-box;border-radius:50%;background:#fff;border:3px solid #2b6df3;box-shadow:0 1px 3px rgba(0,0,0,.35);pointer-events:auto;cursor:grab"></i>';
   const ov = new k.CustomOverlay({ content: el, xAnchor: 0.5, yAnchor: 0.5, zIndex: 70, clickable: true });
   let shown = false;
   const turn = () => { try { el.style.transform = `rotate(${rv.getViewpoint().pan}deg)`; } catch { /* 아직 사진 없음 */ } };
-  const place = () => { const p = rv.getPosition && rv.getPosition(); if (!p || !shown) return; ov.setPosition(p); ov.setMap(map); turn(); };
+  /* 로드뷰 사진 칸(avoid)이 점을 덮으면 지도를 옆으로 밀어 사진 칸 왼쪽 빈 곳 가운데에 보이게 — 덮이면 잡아 돌릴 수가 없다(2026-12-22) */
+  const clear = () => requestAnimationFrame(() => {
+    const pe = opt.avoid && opt.avoid(); const dot = el.querySelector('[data-rv=dot]') as HTMLElement | null;
+    if (!pe || !dot || !pe.offsetParent || !shown) return;
+    const pr = pe.getBoundingClientRect(); const d = dot.getBoundingClientRect(); if (!pr.width || !d.width) return;
+    const pad = 64; if (d.right + pad < pr.left || d.left - pad > pr.right || d.bottom < pr.top || d.top > pr.bottom) return;
+    const ml = (pe.offsetParent as HTMLElement).getBoundingClientRect().left; map.panBy(Math.round(d.left + d.width / 2 - (ml + pr.left) / 2), 0);
+  });
+  const place = () => { const p = rv.getPosition && rv.getPosition(); if (!p || !shown) return; ov.setPosition(p); ov.setMap(map); turn(); clear(); };
   const onPos = () => { place(); if (shown && opt.follow) { const p = rv.getPosition(); if (p) map.panTo(p); } };
   const onView = () => turn();
   k.event.addListener(rv, 'position_changed', onPos);
@@ -31,9 +39,9 @@ export const attachRvWalker = (k: any, map: any, rv: any, opt: { follow?: boolea
   };
   ['mousedown', 'click', 'dblclick', 'touchstart', 'wheel'].forEach((t) => el.addEventListener(t, (e) => e.stopPropagation()));
   el.addEventListener('pointerdown', (e) => {
-    const t = e.target as Element; if (!t.closest || !t.closest('[data-rv=fan],[data-rv=knob]')) return;
+    const t = e.target as Element; if (!t.closest || !t.closest('[data-rv]')) return;
     e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch { /* 옛 브라우저 */ }
-    drag = true; map.setDraggable(false); rot(e);
+    drag = true; map.setDraggable(false); if (!t.closest('[data-rv=dot]')) rot(e);   // 점 둘레 어디를 잡아도 돈다(가운데 점은 끌기 시작만)
   });
   el.addEventListener('pointermove', (e) => { if (drag) rot(e); });
   const up = () => { if (!drag) return; drag = false; map.setDraggable(true); };
