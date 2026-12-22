@@ -227,7 +227,7 @@ const syncStatusWatch = () => {
   } else if (!need && statusUn) { statusUn(); statusUn = null; }
 };
 /** 법원 서류 받기 멈춤(2026-12-22 사용자 '법원 서류 꺼') — 이 PC 마이에게 명세서 받기 명령을 보내지 않는다. 이미 받아 둔 것은 그대로 붙인다. 다시 켤 땐 false */
-export const MAI_SPEC_OFF = true;
+export const MAI_SPEC_OFF = false;
 /** 기다리는 요청을 한 번에 — 마이가 켜져 있고 쉬고 있을 때만 */
 const flush = () => {
   if (flushT) { clearTimeout(flushT); flushT = null; }
