@@ -440,6 +440,13 @@ js = sub(js, "const KM=el=>{", "const KTM=(el,m)=>{if(!API.tools||el.querySelect
 js = sub(js, "m=el._km=new (KV().Map)(el.querySelector('.mv-km'),{center:c,level:l});", "m=el._km=new (KV().Map)(el.querySelector('.mv-km'),{center:c,level:l});KTM(el,m);", 1)
 css += ' .mapv:has(> .kmt) .mv-tb > :not(:first-child) { display:none!important } .mapv > .kmt .kt { top:76px;right:8px;max-height:calc(100% - 84px);overflow-y:auto;scrollbar-width:none } .mapv > .kmt .kt::-webkit-scrollbar { display:none } #win .mapv > .kmt .kt { top:calc(82px + var(--dy,0px));max-height:calc(100% - 90px - var(--dy,0px)) }'
 
+# 로드뷰 사진 조각 — 상세 창의 img max-width:100% 가 걸려 입체가 깨지고 까맣게 나왔다. 지도 바닥처럼 풀어 준다(2026-12-22 사용자 '상세2 로드뷰 까맣게')
+css += ' .kt-rv img, .kt-rv-in img, .drv img { max-width:none!important;max-height:none!important }'
+
+# 카카오 로드뷰 입체 꾸밈 — 카카오는 문서 머리의 빈 <style> 에 insertRule 로 넣어 섀도 안(상세 · 새창 3)엔 안 닿았다 → 사진 조각이 납작하게 쌓여 까맣게(2026-12-22 사용자).
+#   그 규칙을 섀도 안 style[data-kk] 로 그대로 옮긴다(규칙 수가 바뀔 때만 다시)
+js = sub(js, "const KTM=(el,m)=>{", "const KKS=()=>{let n=0,t='';for(const sh of document.styleSheets){const o=sh.ownerNode;if(!o||o.tagName!=='STYLE'||o.textContent.trim())continue;try{for(const r of sh.cssRules){t+=r.cssText+'\\n';n++}}catch(e){}}if(n===KKS.n)return;KKS.n=n;let st=R0.querySelector('style[data-kk]');if(!st){st=document.createElement('style');st.setAttribute('data-kk','');R0.appendChild(st)}st.textContent=t};setInterval(KKS,700);const KTM=(el,m)=>{", 1)
+
 # 새창 3 — 화면 폭 전부로 열고, 지도/사진은 여백 줄여 꽉 차게(2026-12-22 사용자 '길게 화면 꽉 차게')
 css += ' .dwo .dwp:has(.cmp) { padding:12px } .dwo .dwp > div:has(.cmp) { max-width:none;padding:12px 14px 14px } @media (max-width:900px) { .dwo .dwp:has(.cmp) { padding:12px } }'
 
