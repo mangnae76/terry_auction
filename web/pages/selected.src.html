@@ -2395,6 +2395,8 @@ html body .app-detail.tab-rights td.adp-rdoc-note-cell:has(.adp-rdoc-label) { pa
 .rt-wrap { margin-bottom: 12px; padding: 20px; border: 1px solid var(--card-line); border-radius: 12px; background: var(--surface); }
 .rt-title { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: 16px; line-height: 24px; font-weight: 800; color: var(--text); }
 .rt-title svg { width: 18px; height: 18px; color: var(--blue); flex: none; }   /* AI 아이콘 — 물건등록 '자동등록'과 같은 ✦ */   /* 줄 높이를 정수로 — 아래 탭 밑선이 반 픽셀에 걸려 두껍게(흐리게) 보이지 않게 */
+/* 권리 탭 AI 키 줄 — 키는 물건등록과 같은 한 곳(계정마다 서버), 여기서도 등록 · 켜기(2026-12-22 사용자) */
+#rtUp .rt-key { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 0; font-size: 13px; color: var(--muted); }
 /* 권리분석 위 두 칸 — 왼쪽 알 수 있는 것 · 오른쪽 서류 올리기(2026-11-05). 앱 'AI 분석 요청' 카드는 감추고 이 칸이 대신한다 */
 .app-detail.tab-rights .adp-card:has(.adp-docs) { display: none !important; }
 .rt-top { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 12px; align-items: start; }
@@ -16141,6 +16143,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const rtBigHtml = () => `<nav class="pg-tabs rt-big" aria-label="권리분석">${[['ai', 'AI 권리분석', ''], ['self', '직접 권리분석', '3']].map(([k, t, n]) => `<button type="button" class="${rtBig === k ? 'on' : ''}" data-act="rt-big" data-v="${k}"><span data-t="${t}">${t}</span>${n ? `<em class="rtb-n">${n}</em>` : ''}</button>`).join('')}</nav>`;
   function rt1MenuPaint() { const m = $('rt1Menu'); if (!m) return; const h = rt1MenuHtml(); if (m.dataset.h !== h) { m.dataset.h = h; m.innerHTML = h; } }
   const rtDocsOf = (el) => [...el.querySelectorAll('.adp-docs .adp-doc')];
+  window.__rtRepaint = () => { try { const el = $('appDetailMount'); if (S.route === 'item' && S.itemTab === 'rights' && el) rtPaint(el); } catch (e) { /* 권리 탭 아님 */ } };   /* AI 키를 등록 · 켜면 권리 탭 키 줄도 바로(12-22) */
   function rtPaint(el) {
     rt1MenuPaint();
     const up = $('rtUp'); if (!up || !el) return;
@@ -16182,6 +16185,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       ${RT.msg ? `<p class="rt-err">${esc(RT.msg)}</p>` : ''}
       ${errs.map((t) => `<p class="rt-err">${esc(t)}</p>`).join('')}
       ${busy ? `<p class="rt-more">서류가 많으면 2~3분 걸립니다${sec ? ` · ${sec}초` : ''}<button type="button" class="rt-cancel" data-act="rt-cancel">취소</button></p>` : ''}
+      <p class="rt-key"><span>${!R.aiKey ? 'AI 키 없음' : R.aiOn ? 'AI 키 등록됨' : 'AI 자동 분석 꺼짐'}</span>${!R.aiKey ? `<button type="button" class="ai-key" data-act="ai-key">${I.key}키등록</button>` : R.aiOn ? `<button type="button" class="ai-key" data-act="ai-key">${I.key}키바꾸기</button>` : '<button type="button" class="ai-key" data-act="ai-toggle">켜기</button>'}</p>
       <button type="button" class="rt-go ${done && !RT.fresh && !busy ? 'done' : ''}" data-act="rt-start" ${can ? '' : 'disabled'} ${done && !RT.fresh && !busy ? 'title="누르면 다시 분석할지 묻습니다"' : ''}>${busy ? '분석 중…' : done && !RT.fresh ? '분석 완료' : '권리분석 시작하기'}</button>
       <p class="rt-cap">서류를 올리면 분석을 시작할 수 있습니다.</p>`;
     if (up.dataset.h !== html) { up.innerHTML = html; up.dataset.h = html; }
@@ -17149,7 +17153,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   function renderMy() { $('myContent').innerHTML = mySetHtml(); aiUnlock(S.aiPane, false); }
   /* AI 설정은 두 자리(자동등록 · 마이페이지)에서 보인다 — 바뀌면 지금 보는 쪽만 다시 그린다 */
   const rerenderAi = () => {
-if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'mypage') renderMy(); else if (S.route === 'register') renderRegister(); };
+if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'mypage') renderMy(); else if (S.route === 'register') renderRegister(); if (window.__rtRepaint) window.__rtRepaint(); };
   /* 화면이 바뀌면 맨 위로 — 앱 화면(Vue)이 늦게 붙어 높이가 바뀌어도 위에 있게 한 번 더 (BUG-0007) */
   const toTop = () => { window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0)); setTimeout(() => window.scrollTo(0, 0), 250); };
   /* 화면 바꾸기 — #/ 선정물건, #/register 선정물건등록 (뒤로가기로 돌아온다) */
@@ -18161,7 +18165,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
           m.checking = false; m.ok = r.ok; m.msg = r.message;
           if (!r.ok) { aiRedraw(); return; }
           try { await T.setGeminiKey((CLOUD.auth && CLOUD.auth.isLoggedIn && CLOUD.auth.uid) || '', key); } catch (err) { m.ok = false; m.msg = userMsg(err, '키를 저장하지 못했습니다'); aiRedraw(); return; }
-          R.aiKey = key; R.aiOn = true;
+          R.aiKey = key; R.aiOn = true; if (window.__rtRepaint) window.__rtRepaint();
           m.draft = undefined; m.msg = ''; m.ok = false;
           if (S.modal && S.modal.kind === 'ai') { S.modal = null; renderModal(); }
           rerenderAi(); toast('키를 확인했습니다. AI 자동 분석을 켰습니다.');
@@ -18170,7 +18174,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       }
       case 'ai-del': {
         if (CLOUD.T) CLOUD.T.clearGeminiKey((CLOUD.auth && CLOUD.auth.uid) || '').catch(() => {});
-        R.aiKey = ''; R.aiOn = false;
+        R.aiKey = ''; R.aiOn = false; if (window.__rtRepaint) window.__rtRepaint();
         const m = aiCtx(); if (m) { m.draft = undefined; m.msg = ''; m.ok = false; m.show = false; }
         if (S.modal && S.modal.kind === 'ai') { S.modal = null; renderModal(); }
         rerenderAi(); toast('키를 지웠습니다.', 'info'); break;
