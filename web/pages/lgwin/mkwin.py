@@ -201,6 +201,8 @@ js = sub(js, "if(d.big){const q=c.dataset.q;Object.assign(PIX.w,PIX[q]);dwGo(d.b
 DWJ = r"""const DWO=k=>{if(API.dwp)return false;const x=L[cur];if(!x)return false;const OW=host.ownerDocument.defaultView||window,S=OW.screen||screen;OW.__lgwDw={k,id:x.i};const aw=S.availWidth||1280,W=Math.min(1240,aw-40),H=S.availHeight||900;let w=null;try{w=OW.open(new URL('lgwdw.html',OW.document.baseURI).href,'mtFile',`resizable=yes,left=${Math.max(0,aw-W-10)},top=0,width=${W},height=${H}`)}catch(e){w=null}if(!w)return false;try{w.focus()}catch(e){}return true};
 """
 js = sub(js, "const cpPh=q=>{", DWJ + "const cpPh=q=>{", 1)
+# 상세에서 물건이 바뀌면 목록 창에 알린다 — 따로 뜬 파일 자료 창이 같은 물건으로 따라간다(12-22 사용자)
+js = sub(js, "seen.add(id);sawSet(id);", "seen.add(id);sawSet(id);if(API.cur)try{API.cur(id)}catch(e){}", 1)
 js = sub(js, "if(d.dw!==undefined){if(!t.closest('#dw'))PIX.w.mp=0;return dwGo(d.dw)}", "if(d.dw!==undefined){if(!t.closest('#dw'))PIX.w.mp=0;if(!t.closest('#dw')&&DWO(d.dw))return true;return dwGo(d.dw)}", 1)
 js = sub(js, "if(!(d.big==='ph'&&PWO(PIX.w.ph)))dwGo(d.big);return true}", "if(!(d.big==='ph'&&PWO(PIX.w.ph))&&!(d.big!=='ph'&&DWO(d.big)))dwGo(d.big);return true}", 1)
 css += ' :host(.dwp) #win {display:none!important} :host(.dwp) #dw .dwb {position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;border-radius:0!important;box-shadow:none!important} :host(.dwp) #dw .dwt .wc, :host(.dwp) #dw [data-rz] {display:none!important} :host(.dwp) #dw .dwt {cursor:default}'

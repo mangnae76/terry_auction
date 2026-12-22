@@ -11152,6 +11152,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const lgwFavSync = () => { const f = LG.L.filter(lgHas).map((r) => r.i); if (LGW.ex) LGW.ex.favs(f); if (LGW.px && LGW.pw && !LGW.pw.closed && LGW.pxDoc === LGW.pw.document) LGW.px.favs(f); };   /* 화면 안 창 · 따로 뜬 창 둘 다 */
   const LGW_STG = { 권리분석: 'rights', 손품조사: 'survey1', 입찰: 'profit' };
   const lgwApi = () => ({
+    cur: (id) => lgwDwFollow(id),   /* 상세에서 물건이 바뀌면 따로 뜬 파일 자료 창도 같은 물건으로(12-22) */
     today: TODAY_YMD,
     nd: (id) => { LGW.cur = id; const pr = lgwNdM(id).then((d) => { const i = LG.L.findIndex((q) => q.i === id); const n = i >= 0 ? LG.L[i + 1] : null; if (n) setTimeout(() => lgwNdM(n.i), 400); return d; });
       const s0 = LGW.spw && LGW.spw.get(id); if (s0) s0.then(() => { if (LGW.cur === id) lgwOpgM(id); });   /* 미리 받아 둔 물건(다음 물건)도 열면 바로 그림 */
@@ -11198,9 +11199,11 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   /* 파일 자료도 따로 뜨는 브라우저 창 — 상세 창처럼 창 밖으로(2026-12-22 사용자 '왜 상세창 안에 가둬놓냐').
      상세(따로 뜬 창이든 이 창 안이든)에서 자료 칸을 누르면 lgwdw.html 이 뜨고, 준비되면 여기서 그 물건 · 그 칸을 연다 */
   window.__lgwDwReady = (w, want) => { LGW.dw = w;
-    LGW.dx = w.LGW_INIT(w.document.getElementById('lgwHost'), { ...lgwApi(), pop: true, dwp: true, kakao: () => lgwKakaoIn(w) });
-    lgwTheme(); const rows = lgwRows(); const f = LG.L.filter(lgHas).map((r) => r.i); try { LGW.dx.favs(f); } catch (e) { /* 관심 표시 없음 */ }
+    LGW.dx = w.LGW_INIT(w.document.getElementById('lgwHost'), { ...lgwApi(), pop: true, dwp: true, cur: null, kakao: () => lgwKakaoIn(w) });
+    LGW.dxDoc = w.document; lgwTheme(); const rows = lgwRows(); const f = LG.L.filter(lgHas).map((r) => r.i); try { LGW.dx.favs(f); } catch (e) { /* 관심 표시 없음 */ }
     if (want && want.id != null) { LGW.dx.open(rows, want.id); setTimeout(() => { try { LGW.dx.dw(want.k); } catch (e) { /* 칸 없음 */ } }, 0); } };
+  const lgwDwFollow = (id) => { const w = LGW.dw; if (!w || w.closed || !LGW.dx || LGW.dxDoc !== w.document) return;
+    try { if (LGW.dx.wid() !== id) LGW.dx.open(lgwRows(), id); } catch (e) { /* 창이 닫히는 중 */ } };
   function lgOpen(id) {
     LGW.want = id; const pw = LGW.pw && !LGW.pw.closed ? LGW.pw : null;
     if (pw && LGW.px && LGW.pxDoc === pw.document) { lgwFavSync(); LGW.px.open(lgwRows(), id); try { pw.focus(); } catch (e) { /* 창 앞으로 */ } return; }
