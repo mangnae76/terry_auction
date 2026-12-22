@@ -11212,7 +11212,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   window.__lgwDwReady = (w, want) => { LGW.dw = w;
     LGW.dx = w.LGW_INIT(w.document.getElementById('lgwHost'), { ...lgwApi(), pop: true, dwp: true, cur: null, kakao: () => lgwKakaoIn(w) });
     LGW.dxDoc = w.document; lgwTheme(); const rows = lgwRows(); const f = LG.L.filter(lgHas).map((r) => r.i); try { LGW.dx.favs(f); } catch (e) { /* 관심 표시 없음 */ }
-    if (want && want.id != null) { LGW.dx.open(rows, want.id); setTimeout(() => { try { LGW.dx.dw(want.k); } catch (e) { /* 칸 없음 */ } }, 0); } };
+    if (want && want.id != null) { LGW.dx.open(rows, want.id); setTimeout(() => { try { LGW.dx.dw(want.k, want.i); } catch (e) { /* 칸 없음 */ } }, 0); } };
   const lgwDwFollow = (id) => { const w = LGW.dw; if (!w || w.closed || !LGW.dx || LGW.dxDoc !== w.document) return;
     try { if (LGW.dx.wid() !== id) LGW.dx.open(lgwRows(), id); } catch (e) { /* 창이 닫히는 중 */ } };
   function lgOpen(id) {

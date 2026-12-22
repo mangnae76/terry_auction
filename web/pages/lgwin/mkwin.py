@@ -198,7 +198,7 @@ js = sub(js, "if(d.big){const q=c.dataset.q;Object.assign(PIX.w,PIX[q]);dwGo(d.b
 
 # 파일 자료(서류 창)도 상세 창처럼 따로 뜨는 브라우저 창으로(2026-12-22 사용자 '파일 자료도 새창, 창 밖으로 나가게, 상세창처럼').
 #   누른 창이 lgwdw.html 을 열고, 그 창은 목록 창(__lgwDwReady)에 붙어 같은 lgwin.js 를 '파일 자료만' 모드(host.dwp)로 그린다. 창이 막히면 예전처럼 안 칸
-DWJ = r"""const DWO=k=>{if(API.dwp)return false;const x=L[cur];if(!x)return false;const OW=host.ownerDocument.defaultView||window,S=OW.screen||screen;OW.__lgwDw={k,id:x.i};const W=S.availWidth||1280,H=S.availHeight||900,X=S.availLeft||0,Y=S.availTop||0;let w=null;try{w=OW.open(new URL('lgwdw.html',OW.document.baseURI).href,'mtFile',`resizable=yes,left=${X},top=${Y},width=${W},height=${H}`)}catch(e){w=null}if(!w)return false;try{w.moveTo(X,Y);w.resizeTo(W,H)}catch(e){}try{w.focus()}catch(e){}return true};
+DWJ = r"""const DWO=(k,i)=>{if(API.dwp)return false;const x=L[cur];if(!x)return false;const OW=host.ownerDocument.defaultView||window,S=OW.screen||screen;OW.__lgwDw={k,id:x.i,i};const W=S.availWidth||1280,H=S.availHeight||900,X=S.availLeft||0,Y=S.availTop||0;let w=null;try{w=OW.open(new URL('lgwdw.html',OW.document.baseURI).href,'mtFile',`resizable=yes,left=${X},top=${Y},width=${W},height=${H}`)}catch(e){w=null}if(!w)return false;try{w.moveTo(X,Y);w.resizeTo(W,H)}catch(e){}try{w.focus()}catch(e){}return true};
 """
 js = sub(js, "const cpPh=q=>{", DWJ + "const cpPh=q=>{", 1)
 # 상세에서 물건이 바뀌면 목록 창에 알린다 — 따로 뜬 파일 자료 창이 같은 물건으로 따라간다(12-22 사용자)
@@ -428,6 +428,9 @@ css += ' .dwo .kmf { height:100% } .dwo .kmf .cv-ch, .dwo .kmf .mv-tb { display:
 css += ' .dwo .drs { flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;background:var(--line) } .dwo .drs .dkm { min-height:240px } .dwo .drw { position:relative;width:120px;height:120px;pointer-events:none } .dwo .drw svg { position:absolute;inset:0;width:100%;height:100%;overflow:visible } .dwo .drw .drf { fill:rgba(43,109,243,.22);stroke:#2b6df3;stroke-width:1.5;pointer-events:auto;cursor:grab } .dwo .drw .drc { position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;box-sizing:border-box;border-radius:50%;background:#2b6df3;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4) } .dwo .drw .drh { position:absolute;left:50%;top:6px;width:18px;height:18px;margin-left:-9px;box-sizing:border-box;border-radius:50%;background:#fff;border:3px solid #2b6df3;box-shadow:0 1px 3px rgba(0,0,0,.35);pointer-events:auto;cursor:grab } .dwo .drw.on .drf, .dwo .drw.on .drh { cursor:grabbing } @media (max-width:900px) { .dwo .drs { grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr)) } }'
 
 
+# 상세1 왼쪽 큰 사진 → 까만 사진 창 대신 새창 3(파일 자료 창) 지도/사진 탭, 누른 사진 그대로(2026-12-22 사용자 '창 3번을 띄우는 거였어')
+js = sub(js, "if(d.bg!==undefined){PIX.w.ph=Math.max(0,BV().indexOf(BF()[+d.bg||0]));if(!PWO(PIX.w.ph))dwGo('ph');return true}", "if(d.bg!==undefined){PIX.w.ph=Math.max(0,BV().indexOf(BF()[+d.bg||0]));PIX.w.mp=0;if(!DWO('pm',PIX.w.ph))dwGo('pm');return true}", 1)
+
 # 새창 3 — 화면 폭 전부로 열고, 지도/사진은 여백 줄여 꽉 차게(2026-12-22 사용자 '길게 화면 꽉 차게')
 css += ' .dwo .dwp:has(.cmp) { padding:12px } .dwo .dwp > div:has(.cmp) { max-width:none;padding:12px 14px 14px } @media (max-width:900px) { .dwo .dwp:has(.cmp) { padding:12px } }'
 
@@ -439,7 +442,7 @@ API.ex={
  nd:(i,d)=>{ND[i]=d;if(WID===i)open(i)},
  on:()=>$('win').classList.contains('on'),
  wid:()=>WID,
- dw:k=>{if(L[cur])dwGo(k)},
+ dw:(k,i)=>{if(!L[cur])return;if(i!=null)PIX.w.ph=i;dwGo(k)},
  mx:(i,m)=>{if(!ND[i])return;ND[i].mx=m;if(WID!==i)return;KCI='';R0.querySelectorAll('.cp[data-k="mp"]').forEach(c=>cpSet(c,PIX[c.dataset.q].mp));mall()}
 };"""
 
