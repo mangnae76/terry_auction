@@ -15,7 +15,7 @@ import { attachRvWalker, type RvWalker } from '../services/rvWalker';
 /** nearCenter — 내 물건이 없는 지도(랭킹지도)는 지금 지도에 보이는 동네 전체에서 '주변'을 찾는다. 지도를 옮기면 다시 찾는다 */
 /** fs — 주면 ＋ 위에 전체화면 단추(아이콘 + 작은 '전체' · 켜져 있으면 '닫기'). 누르면 'fs' 를 알린다(2026-12-02 사용자 — 왼쪽 위 자리는 박스 숫자 · 연도 상자) */
 /** boxes — 지도에 빌라 박스(실거래 상자)가 있으면 칠하기 묶음 맨 위에 '실거래' 단추(기본으로 켜짐). 빌라 실거래분석 · 낙찰분석 · 매매수요만 */
-const props = defineProps<{ k: any; map: any; near?: { lat: number; lng: number } | null; nearCenter?: boolean; fs?: 'on' | 'off'; boxes?: boolean; rvBox?: () => HTMLElement | null; noSchool?: boolean }>();   // noSchool — 교육 단추 숨김(상세2 지도, 2026-12-22 사용자)   // rvBox — 로드뷰 사진을 지도 밖 다른 칸 자리에 띄울 때(새창 3 지도/사진은 오른쪽 사진 칸, 2026-12-22)   // 불리언이면 안 넘겨도 false 가 돼 모든 지도에 단추가 생긴다 — 글로 받는다
+const props = defineProps<{ k: any; map: any; near?: { lat: number; lng: number } | null; nearCenter?: boolean; fs?: 'on' | 'off'; boxes?: boolean; rvBox?: () => HTMLElement | null }>();   // rvBox — 로드뷰 사진을 지도 밖 다른 칸 자리에 띄울 때(새창 3 지도/사진은 오른쪽 사진 칸, 2026-12-22)   // 불리언이면 안 넘겨도 false 가 돼 모든 지도에 단추가 생긴다 — 글로 받는다
 const emit = defineEmits<{ (e: 'fs'): void }>();
 /** 지도 칸 — 도구를 붙인 칸이 크기 0(지도검색 .ls-map-tools · 상세 창 .kmt)이어도 위로 올라가 실제 지도 크기를 잰다(2026-12-22 — 칠하기 캔버스 높이 0으로 노후 · 경사 · 학원 · 상권이 안 그려졌다) */
 const paintBox = (): HTMLElement | null => { let e = (root.value?.parentElement ?? null) as HTMLElement | null; while (e && (e.clientWidth < 40 || e.clientHeight < 40)) e = e.parentElement; return e; };
@@ -775,7 +775,7 @@ onBeforeUnmount(() => { (rvEl.value?.ownerDocument.defaultView ?? window).remove
     </div>
     <div class="kt-g">
       <button type="button" :class="{ on: searchOpen }" @click="searchOpen = !searchOpen; layerOpen = false; if (searchOpen) measureSearch()"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg><span>검색</span></button>
-      <button v-if="!props.noSchool" type="button" :class="{ on: school }" @click="toggleSchool"><svg viewBox="0 0 24 24"><path d="M12 4 2 9l10 5 10-5-10-5Z" /><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5" /></svg><span>교육</span></button>
+      <!-- 교육 단추는 뺌 — 주변이 있어서(2026-12-22 사용자, 모든 지도) -->
       <button v-if="hasNear()" type="button" :class="{ on: nearOn }" :data-tip="props.near ? '선정물건 둘레 생활시설' : '지도에 보이는 곳의 생활시설'" @click="toggleNear"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10Z" /><circle cx="12" cy="11" r="2.2" /></svg><span>주변</span></button>
     </div>
 

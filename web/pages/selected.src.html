@@ -11162,7 +11162,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const rvBox = () => { const cp = el.closest('.cp'); const two = cp && cp.parentElement; if (!two || !two.classList.contains('two2')) return null;
       const o = [...two.children].find((c) => c !== cp && c.classList.contains('cp')); if (!o) return null;
       return [...o.children].reduce((a, c) => (!a || c.getBoundingClientRect().height > a.getBoundingClientRect().height ? c : a), null); };
-    return T.mountKakaoTools(el, k, map, near || null, null, { rvBox, noSchool: true }); };   /* 상세2 · 새창 3 지도는 교육 단추 없음 — 주변이 있어서(2026-12-22 사용자) */   /* near — 물건 자리(주변 단추, 2026-12-22) */
+    return T.mountKakaoTools(el, k, map, near || null, null, { rvBox }); };   /* near — 물건 자리(주변 단추, 2026-12-22) */
   const lgwApi = () => ({
     tools: (el, k, map, near) => lgwTools(el, k, map, near),
     rvWalker: (k, map, rv, opt) => { const T = CLOUD.T; return T && T.attachRvWalker ? T.attachRvWalker(k, map, rv, opt) : null; },   /* 새창 3 로드뷰 — 웹 지도 도구와 같은 방향 표시(2026-12-22) */
