@@ -39,7 +39,7 @@ const waitDb = async (maxMin) => { const t = Date.now(); let said = false; while
  *  · 남는 사건의 사진(ph/)이 JPG 면 WebP(화질 75)로 같은 자리에 갈아 끼운다 — 약 3분의 1, 눈으로 차이 없음(사용자 '압축하고 사건마다 한 번 저장').
  *  읽기가 덜 된 날(물건 1만 건 미만)은 지우지 않는다(압축은 한다) */
 const DRY = !!process.env.SWEEP_DRY;   // 세어 보기만(지우지 않고, 미리 받기 · 압축도 안 함)
-const sweep = async (keep) => {
+const sweep = async (keep, until = Infinity) => {   // until — 이 시각이 지나면 멈춘다(다음 아침이 잇는다)
   const canDel = keep.size >= 10000;
   const cases = new Set([...keep].map((k) => k.split('/').slice(0, 2).join('/')));
   const ls = async (prefix) => { const out = []; for (let off = 0; ; off += 1000) { const r = await sbStore('list/court-thumb', { method: 'POST', body: JSON.stringify({ prefix, limit: 1000, offset: off }) }); const a = r.ok ? await r.json() : []; out.push(...a); if (a.length < 1000) break; } return out; };
@@ -50,7 +50,10 @@ const sweep = async (keep) => {
   const fresh = (fs) => fs.some((f) => f.id && Date.now() - Date.parse(f.updated_at || f.created_at || '') < 14 * 864e5);
   for (const c of await ls('')) {
     if (!/^B\d{6}$/.test(c.name)) continue;
-    for (const s of await ls(`${c.name}/`)) {
+    if (Date.now() > until) { st.cut = true; break; }
+    /* 사건 폴더를 6개씩 같이 훑는다(스토리지만 묻는다, 대법원 아님) — 하나씩 훑어 아침 실행이 사진 받기 전에 229분 걸렸다(2026-12-22) */
+    const caseDirs = await ls(`${c.name}/`); let ci = 0;
+    await Promise.all(Array.from({ length: 6 }, async () => { for (;;) { if (Date.now() > until) { st.cut = true; return; } const s = caseDirs[ci]; ci += 1; if (!s) return; await (async () => {
       const ck = `${c.name}/${s.name}`; let live = cases.has(ck); const qs = await ls(`${ck}/`);
       if (!live) { for (const q of qs) if (q.name !== 'ph' && fresh(await ls(`${ck}/${q.name}/`))) { live = true; break; } }
       for (const q of qs) {
@@ -75,10 +78,10 @@ const sweep = async (keep) => {
         const fl = (await ls(`${k}/`)).filter((f) => f.id); if (fresh(fl)) { st.left += 1; continue; } const files = fl.map((f) => `${k}/${f.name}`);
         if (files.length && await del(files)) { st.gone += 1; if (DRY && st.gone <= 5) console.log('지울 것', k, files.length); }
       }
-    }
+    })(); } }));
   }
   const mb = (b) => Math.round(b / 1048576);
-  return `${DRY ? '세어 보기 — ' : ''}끝난 물건 지움 ${canDel ? `${st.gone}건 · 사건 사진 ${st.goneCase}건` : `안 함(물건 ${keep.size}건 — 읽기 덜 됨)`} · 남은 물건 ${st.left}건 · WebP ${st.webp}장(${mb(st.before)}MB → ${mb(st.after)}MB)`;
+  return `${DRY ? '세어 보기 — ' : ''}${st.cut ? '(시간이 다 돼 중간까지) ' : ''}끝난 물건 지움 ${canDel ? `${st.gone}건 · 사건 사진 ${st.goneCase}건` : `안 함(물건 ${keep.size}건 — 읽기 덜 됨)`} · 남은 물건 ${st.left}건 · WebP ${st.webp}장(${mb(st.before)}MB → ${mb(st.after)}MB)`;
 };
 
 /* ===== 대법원 상세 한 건 — 워커(worker/src/courtDetail.ts handleCourtDetail)와 같은 길 · 같은 값 ===== */
@@ -240,7 +243,7 @@ const main = async () => {
     /* 12-17 — 매각일이 지난 물건(최근 7일 매각 결과)은 맨 뒤로. 대법원이 매각 뒤 상세 · 사진을 내려 빈 응답만 와서, 날짜순으로 맨 앞에 서면 30분을 헛돌았다(301건 모두 빈 응답) */
     .sort((a, b) => ((String(a.date || '9') < TODAY ? 1 : 0) - (String(b.date || '9') < TODAY ? 1 : 0)) || (b.cap - a.cap) || ((a.sched ? 1 : 0) - (b.sched ? 1 : 0)) || String(a.date || '9').localeCompare(String(b.date || '9')) || keyOf(a).localeCompare(keyOf(b)));
   const morning = kst.getUTCHours() >= 6 && kst.getUTCHours() < 9;   // 아침 7시 실행만 지우기 · 압축
-  const gone = (DRY || morning || process.env.SWEEP) ? await sweep(keep) : '지우기 · 압축은 아침 실행만';
+  /* 지우기 · 압축은 사진을 다 받은 뒤로 옮김(2026-12-22) — 아침 실행이 스토리지 전체를 먼저 훑느라 받기 시작까지 229분 걸렸다(12-20 다른 시간 실행은 2분) */
   let sharp = null; try { sharp = (await import('sharp')).default; } catch { sharp = null; }
   const st = { all: list.length, have: 0, got: 0, pics: 0, bytes: 0, none: 0, err: 0, blocked: '', left: 0 };
   /* 이미 들어간 물건은 먼저 한꺼번에 걸러 낸다(스토리지만, 16개씩) — 이어 받기 실행이 앞에서 건너뛰느라 시간을 쓰지 않게(2026-12-16 '다 받을 때까지 계속') */
@@ -294,6 +297,7 @@ const main = async () => {
   if (!st.blocked) noneFlush(); else st.noneDrop = NONE.buf.length;   // 막혀서 멈췄으면 확정 안 된 '없음'은 적지 않음
   st.left = Math.max(0, list.length - i);
   if (!DRY) await memoSave(byCourt);
+  const gone = (DRY || morning || process.env.SWEEP) ? await sweep(keep, t0 + RUN_MIN * 60e3) : '지우기 · 압축은 아침 실행만';
   const f = (n) => n.toLocaleString('ko-KR');
   if (process.env.GITHUB_OUTPUT) { const fs = await import('fs'); fs.appendFileSync(process.env.GITHUB_OUTPUT, `left=${st.left}\nblocked=${st.blocked ? 1 : 0}\n`); }   // 남으면 워크플로가 다음 실행을 바로 건다
   await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기(전국) — 대상 ${f(st.all)}건 · 이미 있음 ${f(st.have)} · 새로 ${f(st.got)}(사진 ${f(st.pics)}장 · ${Math.round(st.bytes / 1048576)}MB) · 사진 내려간 물건 ${f(st.hollow || 0)} · 상세 없음 ${st.none}${st.noneDrop ? `(막혀서 안 적음 ${st.noneDrop})` : ''} · 오류 ${st.err}${st.errWhy ? `(마지막 ${st.errWhy})` : ''}${st.left ? ` · 남음 ${f(st.left)}(다음 실행)` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''}${st.blockN ? ` · 막혀 5분 쉬고 다시 ${st.blockN}번(마지막 ${String(st.blockLast).slice(0, 60)})` : ''} · ${st.pick != null ? `고르기 ${st.pick}분 · ` : ''}${gone} · ${Math.round((Date.now() - t0) / 60000)}분`);
