@@ -22,7 +22,8 @@ export const attachRvWalker = (k: any, map: any, rv: any, opt: { follow?: boolea
     if (!pe || !dot || !pe.offsetParent || !shown) return;
     const pr = pe.getBoundingClientRect(); const d = dot.getBoundingClientRect(); if (!pr.width || !d.width) return;
     const pad = 64; if (d.right + pad < pr.left || d.left - pad > pr.right || d.bottom < pr.top || d.top > pr.bottom) return;
-    const ml = (pe.offsetParent as HTMLElement).getBoundingClientRect().left; map.panBy(Math.round(d.left + d.width / 2 - (ml + pr.left) / 2), 0);
+    const ml = (pe.offsetParent as HTMLElement).getBoundingClientRect().left; const mn = map.getNode(); const z = mn.offsetWidth ? mn.getBoundingClientRect().width / mn.offsetWidth : 1;   // CSS 확대된 지도는 화면 px 를 배율로 나눠 민다
+    map.panBy(Math.round((d.left + d.width / 2 - (ml + pr.left) / 2) / z), 0);
   });
   const place = () => { const p = rv.getPosition && rv.getPosition(); if (!p || !shown) return; ov.setPosition(p); ov.setMap(map); turn(); clear(); };
   const onPos = () => { place(); if (shown && opt.follow) { const p = rv.getPosition(); if (p) map.panTo(p); } };

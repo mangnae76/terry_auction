@@ -42,7 +42,19 @@ const win = (): Window => (root.value?.ownerDocument?.defaultView ?? window) as 
 // ===== 그린 것 · 듣는 것 정리 =====
 let drawn: any[] = [];          // 재기 · 반경 · 검색 · 학교 표식
 let listeners: Array<[string, (e: any) => void]> = [];
-const on = (type: string, fn: (e: any) => void) => { k.event.addListener(map, type, fn); listeners.push([type, fn]); };
+/* 지도 칸이 CSS 로 확대돼(새창 3 크게 보기 scale) 있으면 카카오가 누른 자리를 배율만큼 틀리게 읽는다(4배에서 89m) — 마지막 마우스 자리로 바로잡는다.
+   예전엔 켜는 순간 확대를 1배로 되돌려 지도가 확 줄며 딸깍했다(2026-12-22 사용자) */
+let lastXY: [number, number] | null = null;
+const mapNode: HTMLElement = map.getNode();
+const trackXY = (ev: PointerEvent) => { lastXY = [ev.clientX, ev.clientY]; };
+mapNode.addEventListener('pointerdown', trackXY, true); mapNode.addEventListener('pointermove', trackXY, true);
+const mapZoom = () => { const w = mapNode.offsetWidth; return w ? mapNode.getBoundingClientRect().width / w : 1; };
+const fixE = (e: any) => {
+  const z = mapZoom(); if (!e?.latLng || !lastXY || Math.abs(z - 1) < 0.01) return e;
+  const r = mapNode.getBoundingClientRect();
+  return { ...e, latLng: map.getProjection().coordsFromContainerPoint(new k.Point((lastXY[0] - r.left) / z, (lastXY[1] - r.top) / z)) };
+};
+const on = (type: string, fn: (e: any) => void) => { const g = (e: any) => fn(fixE(e)); k.event.addListener(map, type, g); listeners.push([type, g]); };
 const offAll = () => { listeners.forEach(([t, fn]) => k.event.removeListener(map, t, fn)); listeners = []; };
 const clearDrawn = () => { drawn.forEach((o) => o.setMap(null)); drawn = []; };
 const keep = <T,>(o: T): T => { drawn.push(o); return o; };
@@ -761,6 +773,7 @@ onBeforeUnmount(() => { (rvEl.value?.ownerDocument.defaultView ?? window).remove
   clearNear(); k.event.removeListener(map, 'idle', onNearIdle);
   k.event.removeListener(map, 'idle', onSlopeIdle); k.event.removeListener(map, 'zoom_start', slopeHide); slopeOv?.setMap(null);
   k.event.removeListener(map, 'idle', onAgeIdle); k.event.removeListener(map, 'zoom_start', ageHide); ageOv?.setMap(null);
+  mapNode.removeEventListener('pointerdown', trackXY, true); mapNode.removeEventListener('pointermove', trackXY, true);
   acad.dispose(); trade.dispose(); root.value?.parentElement?.classList.remove('kt-thematic');
 });
 </script>
