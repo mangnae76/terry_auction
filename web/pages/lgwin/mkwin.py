@@ -203,6 +203,20 @@ DWJ = r"""const DWO=k=>{if(API.dwp)return false;const x=L[cur];if(!x)return fals
 js = sub(js, "const cpPh=q=>{", DWJ + "const cpPh=q=>{", 1)
 # 상세에서 물건이 바뀌면 목록 창에 알린다 — 따로 뜬 파일 자료 창이 같은 물건으로 따라간다(12-22 사용자)
 js = sub(js, "seen.add(id);sawSet(id);", "seen.add(id);sawSet(id);if(API.cur)try{API.cur(id)}catch(e){}", 1)
+# 상세2 지도 — 빨간 필지 경계는 '경계' 단추를 따라가고 기본은 끔, 고른 것은 저장. 대신 물건 위치에 빨간 핀(2026-12-22 사용자 '빨간 경계 기본은 끄고 저장되게, 차라리 핀을 달아')
+#   예전 저장값(lgw.mbb)의 경계 켬은 따르지 않는다 — 기본 끔이 바로 보이게. 새로 고른 것은 lgw.mbb2 에
+js = sub(js, "plan:true,line:true,tl:true", "plan:true,line:false,tl:true", 1)
+js = sub(js, "try{const o=JSON.parse(localStorage.getItem('lgw.mbb'));if(o)MBK.forEach(k=>{if(typeof o[k]==='boolean')MS[k]=o[k]})}catch(e){}", "try{const o=JSON.parse(localStorage.getItem('lgw.mbb'));if(o)MBK.forEach(k=>{if(k!=='line'&&typeof o[k]==='boolean')MS[k]=o[k]})}catch(e){}try{const o=JSON.parse(localStorage.getItem('lgw.mbb2'));if(o)MBK.forEach(k=>{if(typeof o[k]==='boolean')MS[k]=o[k]})}catch(e){}", 1)
+js = sub(js, "if(k!=='plan')try{localStorage.setItem('lgw.mbb',", "if(k!=='plan')try{localStorage.setItem('lgw.mbb2',", 1)
+# 물건을 바꿀 때마다 경계를 다시 켜던 것 — 저장한 값으로 되돌린다(도면맞추기 중 잠깐 켠 것도 다음 물건에선 저장값)
+js = sub(js, "plan:true,line:true,ed:false,done:0});", "plan:true,line:(()=>{try{const o=JSON.parse(localStorage.getItem('lgw.mbb2'));return !!(o&&o.line)}catch(e){return false}})(),ed:false,done:0});", 1)
+js = sub(js, "pp.style.display=pc&&pc.length?'':'none'", "pp.style.display=MS.line&&pc&&pc.length?'':'none'", 1)
+RPN = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="#c2410c" stroke="#fff" stroke-width="1.4" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>'
+js = sub(js, '<div class="mv-ov">${OVH()}</div>', '<div class="mv-ov"><i class="mpin" aria-label="물건 위치">' + RPN + '</i>${OVH()}</div>', 1)
+js = sub(js, "put(me,MS.me,mx-me.offsetWidth/2,Y(y0)-me.offsetHeight-8);", "const pn=q('.mv-ov .mpin'),py=Y(-cy);if(pn)pn.style.transform=`translate(${Math.round(X(-cx))}px,${Math.round(py)}px) translate(-50%,-100%)`;put(me,MS.me,mx-me.offsetWidth/2,Math.min(Y(y0),py-30)-me.offsetHeight-8);", 1)
+# 상세1 — 구분 · 매각기일 표 위 선은 흰색, 입찰진행~건축물 탭 줄 아래 선은 검정(2026-12-22 사용자)
+css += ' .win table.d.dxt {border-top-color:#fff} .win .stb {border-bottom-color:#374151}'
+css += ' .mapv .mv-ov .mpin {position:absolute;left:0;top:0;display:block;width:30px;height:30px;line-height:0;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35));z-index:2} .mapv .mv-ov .mpin svg {display:block}'
 js = sub(js, "if(d.dw!==undefined){if(!t.closest('#dw'))PIX.w.mp=0;return dwGo(d.dw)}", "if(d.dw!==undefined){if(!t.closest('#dw'))PIX.w.mp=0;if(!t.closest('#dw')&&DWO(d.dw))return true;return dwGo(d.dw)}", 1)
 js = sub(js, "if(!(d.big==='ph'&&PWO(PIX.w.ph)))dwGo(d.big);return true}", "if(!(d.big==='ph'&&PWO(PIX.w.ph))&&!(d.big!=='ph'&&DWO(d.big)))dwGo(d.big);return true}", 1)
 css += ' :host(.dwp) #win {display:none!important} :host(.dwp) #dw .dwb {position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;border-radius:0!important;box-shadow:none!important} :host(.dwp) #dw .dwt .wc, :host(.dwp) #dw [data-rz] {display:none!important} :host(.dwp) #dw .dwt {cursor:default}'
