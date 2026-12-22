@@ -11181,21 +11181,26 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     s.onload = () => (window.LGW_INIT ? ok() : no(new Error('lgw'))); s.onerror = () => { LGW.p = null; no(new Error('lgw')); }; document.head.appendChild(s); })));
   /* 상세는 따로 뜨는 브라우저 창 — 참고 사이트처럼 window.open, 같은 이름 창 하나를 다시 쓴다(2026-12-21 사용자 '윈도우 창이 새롭게 떠야').
      창 페이지(lgwpop.html)가 lgwin.js 를 받아 준비되면 여기 __lgwPopReady 를 부르고, 자료 · 관심담기 · 단계 이동은 이 목록 창이 맡는다 */
-  const lgwPopApi = () => ({ ...lgwApi(), pop: true,
-    kakao: () => { const w = LGW.pw; if (!w || w.closed) return Promise.resolve(null);
-      if (w.kakao && w.kakao.maps && w.kakao.maps.LatLng) return Promise.resolve(w.kakao.maps);
-      if (LGW.pkP && LGW.pkW === w.document) return LGW.pkP; LGW.pkW = w.document;
-      return (LGW.pkP = lgwApi().kakao().then(() => new Promise((ok) => { const src = (document.querySelector('script[data-kakao-maps]') || {}).src; if (!src) { ok(null); return; }
-        const sc = w.document.createElement('script'); sc.src = src; sc.async = true; sc.onload = () => { try { w.kakao.maps.load(() => ok(w.kakao.maps)); } catch (e) { ok(null); } }; sc.onerror = () => ok(null); w.document.head.appendChild(sc); }))); },   /* 카카오 지도는 그 창 안에 따로 — 열쇠는 이 창이 받은 주소 그대로 */
-  });
+  const lgwKakaoIn = (w) => { if (!w || w.closed) return Promise.resolve(null);
+    if (w.kakao && w.kakao.maps && w.kakao.maps.LatLng) return Promise.resolve(w.kakao.maps);
+    if (w.__pkP) return w.__pkP;
+    return (w.__pkP = lgwApi().kakao().then(() => new Promise((ok) => { const src = (document.querySelector('script[data-kakao-maps]') || {}).src; if (!src) { ok(null); return; }
+      const sc = w.document.createElement('script'); sc.src = src; sc.async = true; sc.onload = () => { try { w.kakao.maps.load(() => ok(w.kakao.maps)); } catch (e) { ok(null); } }; sc.onerror = () => ok(null); w.document.head.appendChild(sc); }))); };   /* 카카오 지도는 그 창 안에 따로 — 열쇠는 이 창이 받은 주소 그대로, 창마다 한 번 */
+  const lgwPopApi = () => ({ ...lgwApi(), pop: true, kakao: () => lgwKakaoIn(LGW.pw) });
   const lgwRows = () => { if (LGW.rowsOf !== LG.L || !LGW.rows) { LGW.rows = LG.L.map(lgwX); LGW.rowsOf = LG.L; } return LGW.rows; };
   /* 상세 창 밤모드 — 웹이 밤모드면 상세(이 창 안 · 따로 뜬 창 모두)도 같이(12-22) */
   const lgwTheme = () => { const d = isDark();
     const one = (doc) => { try { const h = doc && doc.getElementById('lgwHost'); if (h) h.classList.toggle('dark', d); if (doc !== document && doc.body) { doc.documentElement.style.background = doc.body.style.background = d ? '#0f141f' : '#fff'; doc.documentElement.style.colorScheme = d ? 'dark' : 'light'; } } catch (e) { /* 닫힌 창 */ } };
-    one(document); if (LGW.pw && !LGW.pw.closed) one(LGW.pw.document); };
+    one(document); if (LGW.pw && !LGW.pw.closed) one(LGW.pw.document); if (LGW.dw && !LGW.dw.closed) one(LGW.dw.document); };
   window.__lgwTheme = lgwTheme;
   try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => lgwTheme()); } catch (e) { /* 옛 브라우저 */ }
   window.__lgwPopReady = (w) => { LGW.pw = w; LGW.pkP = null; LGW.px = w.LGW_INIT(w.document.getElementById('lgwHost'), lgwPopApi()); LGW.pxDoc = w.document; lgwTheme(); const rows = lgwRows(); lgwFavSync(); if (LGW.want) LGW.px.open(rows, LGW.want); };
+  /* 파일 자료도 따로 뜨는 브라우저 창 — 상세 창처럼 창 밖으로(2026-12-22 사용자 '왜 상세창 안에 가둬놓냐').
+     상세(따로 뜬 창이든 이 창 안이든)에서 자료 칸을 누르면 lgwdw.html 이 뜨고, 준비되면 여기서 그 물건 · 그 칸을 연다 */
+  window.__lgwDwReady = (w, want) => { LGW.dw = w;
+    LGW.dx = w.LGW_INIT(w.document.getElementById('lgwHost'), { ...lgwApi(), pop: true, dwp: true, kakao: () => lgwKakaoIn(w) });
+    lgwTheme(); const rows = lgwRows(); const f = LG.L.filter(lgHas).map((r) => r.i); try { LGW.dx.favs(f); } catch (e) { /* 관심 표시 없음 */ }
+    if (want && want.id != null) { LGW.dx.open(rows, want.id); setTimeout(() => { try { LGW.dx.dw(want.k); } catch (e) { /* 칸 없음 */ } }, 0); } };
   function lgOpen(id) {
     LGW.want = id; const pw = LGW.pw && !LGW.pw.closed ? LGW.pw : null;
     if (pw && LGW.px && LGW.pxDoc === pw.document) { lgwFavSync(); LGW.px.open(lgwRows(), id); try { pw.focus(); } catch (e) { /* 창 앞으로 */ } return; }

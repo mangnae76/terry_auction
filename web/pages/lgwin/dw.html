@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>경매 파일 자료</title>
+<link rel="icon" type="image/png" href="{{MARK}}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap">
+<style>
+  html, body { margin: 0; height: 100%; background: #fff; font-family: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; }
+  #msg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #5c667a; font-size: 15px; }
+  #msg[hidden] { display: none; }
+</style>
+</head>
+<body>
+<!-- 경매검색 파일 자료(서류 창)를 따로 뜨는 브라우저 창으로(2026-12-22 사용자 '상세창처럼 창 밖으로').
+     상세 창(또는 목록 창)이 열고, 그림 · 동작은 lgwin.js 를 '파일 자료만' 모드(dwp)로, 자료는 목록 창이 맡는다 -->
+<div id="lgwHost" class="pop dwp"></div>
+<div id="msg">불러오는 중</div>
+<script src="lgwin.js?v={{LGW_V}}"></script>
+<script>
+  (function () {
+    var msg = document.getElementById('msg');
+    var tries = 0;
+    function hook() {
+      var o = null;
+      var want = null;
+      try { want = window.opener && window.opener.__lgwDw; o = window.opener && !window.opener.closed ? (window.opener.__lgwDwReady ? window.opener : (window.opener.opener && !window.opener.opener.closed && window.opener.opener.__lgwDwReady ? window.opener.opener : null)) : null; } catch (e) { o = null; }
+      if (o && want && window.LGW_INIT) { msg.hidden = true; o.__lgwDwReady(window, want); return; }
+      if (++tries < 40) { setTimeout(hook, 100); return; }
+      msg.textContent = '경매검색 목록 창에서 물건을 다시 눌러 주세요';
+    }
+    hook();
+  })();
+</script>
+</body>
+</html>
