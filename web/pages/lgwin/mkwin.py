@@ -431,6 +431,9 @@ css += ' .dwo .drs { flex:1;min-width:0;min-height:0;display:grid;grid-template-
 # 상세1 왼쪽 큰 사진 → 까만 사진 창 대신 새창 3(파일 자료 창) 지도/사진 탭, 누른 사진 그대로(2026-12-22 사용자 '창 3번을 띄우는 거였어')
 js = sub(js, "if(d.bg!==undefined){PIX.w.ph=Math.max(0,BV().indexOf(BF()[+d.bg||0]));if(!PWO(PIX.w.ph))dwGo('ph');return true}", "if(d.bg!==undefined){PIX.w.ph=Math.max(0,BV().indexOf(BF()[+d.bg||0]));PIX.w.mp=0;if(!DWO('pm',PIX.w.ph))dwGo('pm');return true}", 1)
 
+# 상세2 큰 사진도 까만 사진 창 대신 새창 3 지도/사진 탭(2026-12-22 사용자)
+js = sub(js, "if(!(d.big==='ph'&&PWO(PIX.w.ph))&&", "if(!(d.big==='ph'&&DWO('pm',PIX.w.ph))&&", 1)
+
 # 새창 3 — 화면 폭 전부로 열고, 지도/사진은 여백 줄여 꽉 차게(2026-12-22 사용자 '길게 화면 꽉 차게')
 css += ' .dwo .dwp:has(.cmp) { padding:12px } .dwo .dwp > div:has(.cmp) { max-width:none;padding:12px 14px 14px } @media (max-width:900px) { .dwo .dwp:has(.cmp) { padding:12px } }'
 
