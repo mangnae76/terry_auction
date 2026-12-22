@@ -168,6 +168,7 @@ const startTool = (t: Tool) => {
 const rvEl = ref<HTMLElement | null>(null);
 const rvShown = ref(false);
 const rvMsg = ref('');
+const rvWait = ref(false);   // 사진 준비 전 — 로드뷰 안쪽(방향 글자 · 화살표)이 꾸밈 없이 드러나 보여 가린다(2026-12-22 사용자 사진)
 let rv: any = null;
 let rvWalk: RvWalker | null = null;   // 지도 위 보는 자리 · 방향(부채꼴, 끌어서 돌리기) — services/rvWalker 하나(2026-12-22)
 const rvClient = new k.RoadviewClient();
@@ -187,13 +188,13 @@ const rvOpen = (pos: any, again = false) => {
   if (props.rvBox) { const w = rvEl.value?.ownerDocument.defaultView ?? window; w.removeEventListener('resize', onRvResize); w.addEventListener('resize', onRvResize); }
   win().requestAnimationFrame(() => {
     const el = rvEl.value; if (!el) return;
-    if (!rv || again) { rvDrop(); rv = new k.Roadview(el); rvWalk = attachRvWalker(k, map, rv, { doc: el.ownerDocument, avoid: () => el.parentElement ?? null });
+    if (!rv || again) { rvDrop(); rvWait.value = true; rv = new k.Roadview(el); rvWalk = attachRvWalker(k, map, rv, { doc: el.ownerDocument, avoid: () => el.parentElement ?? null });
       el.addEventListener('webglcontextlost', () => { if (rvShown.value && rvTry < 2) { rvTry += 1; rvOpen(pos, true); } }, true); }   // 그래픽 판이 끊기면 다시 만든다
     const me = rv; let ok = false;
-    if (me.__ready) ok = true; else k.event.addListener(me, 'init', () => { ok = true; me.__ready = true; if (rv === me) me.relayout(); });   // 이미 떠 있는 판은 init 을 다시 안 부른다
+    if (me.__ready) ok = true; else k.event.addListener(me, 'init', () => { ok = true; me.__ready = true; if (rv === me) { me.relayout(); rvWait.value = false; } });   // 이미 떠 있는 판은 init 을 다시 안 부른다
     rvClient.getNearestPanoId(pos, 60, (panoId: number | null) => {
       if (rv !== me) return;
-      if (!panoId) { ok = true; rvMsg.value = '이 근처에는 로드뷰가 없습니다 — 파란 길 위를 눌러 주세요.'; return; }
+      if (!panoId) { ok = true; rvWait.value = false; rvMsg.value = '이 근처에는 로드뷰가 없습니다 — 파란 길 위를 눌러 주세요.'; return; }
       me.setPanoId(panoId, pos);
       me.relayout();
       rvWalk?.show();
@@ -206,7 +207,7 @@ const rvOpen = (pos: any, again = false) => {
 };
 /* 사진 칸 ✕ — 사진만 닫지 않고 로드뷰도 끈다. 사진만 닫으면 다음에 누른 로드뷰 단추가 '끄기'로 먹어 안 눌리는 것처럼 보였다(2026-12-22 사용자) */
 const rvEnd = () => { if (tool.value === 'rv') startTool('rv'); else rvClose(); };
-const rvClose = () => { rvShown.value = false; rvDrop(); paintBox()?.classList.remove('kt-rvout'); };
+const rvClose = () => { rvShown.value = false; rvWait.value = false; rvDrop(); paintBox()?.classList.remove('kt-rvout'); };
 
 // ===== 지적도 · 겹침 =====
 // 겹쳐 보기 목록 — 겹침 단추 윗변에 맞춰 연다(전체화면 단추가 있는 지도 · 없는 지도 모두). 지적편집도는 바깥 '지적도' 단추로만(2026-12-02 사용자)
@@ -853,7 +854,7 @@ onBeforeUnmount(() => { (rvEl.value?.ownerDocument.defaultView ?? window).remove
   </div>
   <!-- 로드뷰 -->
   <div v-show="rvShown" class="kt-rv" :style="rvPos" @click.stop @mousedown.stop @wheel.stop>
-    <div ref="rvEl" class="kt-rv-in" />
+    <div ref="rvEl" :class="['kt-rv-in', { wait: rvWait }]" />
     <p v-if="rvMsg" class="kt-rv-msg">{{ rvMsg }}</p>
     <button type="button" class="kt-rv-x" aria-label="로드뷰 닫기" @click="rvEnd">✕</button>
   </div>
@@ -906,6 +907,7 @@ onBeforeUnmount(() => { (rvEl.value?.ownerDocument.defaultView ?? window).remove
 .kt-hint button { height: 24px; padding: 0 10px; border: 0; border-radius: 999px; background: #fff; color: #111827; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .kt-rv { position: absolute; right: 70px; top: 10px; bottom: 10px; aspect-ratio: 1 / 1; max-width: calc(100% - 90px); z-index: 650; background: #111; border: 2px solid #2b6df3; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 16px rgba(15, 23, 42, .35); }   /* 오른쪽 정사각형(2026-12-02 사용자 — 가로로 길게 나와 많이 일그러졌다). 도구 막대 왼쪽, 위아래 10px 띄우고 높이 = 폭 */
 .kt-rv-in { position: absolute; inset: 0; }
+.kt-rv-in.wait { opacity: 0; }   /* 사진 준비 전엔 어두운 바탕만 */
 :global(.kt-rvout) { z-index: 30 !important; }
 .kt-rv-msg { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; color: #fff; font-size: 13px; background: rgba(17, 24, 39, .7); }
 .kt-rv-x { position: absolute; right: 8px; top: 8px; z-index: 2; width: 30px; height: 30px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .92); font-size: 14px; cursor: pointer; }
