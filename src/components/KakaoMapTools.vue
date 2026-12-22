@@ -3,7 +3,7 @@
 // 카카오맵 기능만 쓴다(학군 경계 · 개발 정보는 카카오에 없어 넣지 않았다). 지도는 부르는 화면이 만들어 k(kakao.maps) · map 으로 넘긴다.
 // 재기 · 반경은 지도를 눌러 점을 찍고, 오른쪽 클릭이나 [끝내기]로 마친다(재기 상태도 꺼지고 그린 것은 남는다). 재는 중 같은 단추나 [취소]는 그린 것을 지우고 재기를 그만둔다. 다 잰 결과 글의 ✕는 그 그림을 지운다(2026-12-05).
 import { ACAD_CLS as ACAD_TIERS, TRADE_CLS as TRADE_TIERS } from '../services/zoneTiers';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { readCacheEntry } from '../services/marketCache';
 import { ageReady, ageTile, ageTileX, ageTileY } from '../services/buildingAge';
 import { academyZonesOf, sggCodeAt, type AcademyZone } from '../services/academyMap';
@@ -224,10 +224,33 @@ const rvClose = () => { rvShown.value = false; rvWait.value = false; rvDrop(); p
 // ===== 지적도 · 겹침 =====
 // 겹쳐 보기 목록 — 겹침 단추 윗변에 맞춰 연다(전체화면 단추가 있는 지도 · 없는 지도 모두). 지적편집도는 바깥 '지적도' 단추로만(2026-12-02 사용자)
 const layerTop = ref(0);
+// 재기 · 로드뷰 안내 띠 — 지도 위 지명 알약(.mv-rg, 상세2 · 새창 3)이 있으면 덮지 않게 그 바로 아래로(2026-12-22 사용자)
+const hintEl = ref<HTMLElement | null>(null);
+const hintTop = ref(0);
+const placeHint = () => {
+  const h = hintEl.value; const op = h?.offsetParent as HTMLElement | null; if (!h || !op) { hintTop.value = 0; return; }
+  const pill = [...((op.closest('.mapv') || op).querySelectorAll('.mv-rg'))].find((e) => (e as HTMLElement).offsetWidth) as HTMLElement | undefined;
+  hintTop.value = pill ? Math.round(pill.getBoundingClientRect().bottom - op.getBoundingClientRect().top + 6) : 0;
+};
+watch(hint, async (v) => { if (v) placeHint(); await nextTick(); measureLayerTop(); }, { flush: 'post' });   // 안내 띠가 뜨고 지면 설명 창 자리도 다시
 const layerBtn = ref<HTMLElement | null>(null);
 const searchPos = ref<Record<string, string>>({});
 const measureSearch = () => { const rt = root.value?.getBoundingClientRect(); const bx = paintBox()?.getBoundingClientRect(); if (!rt || !bx) { searchPos.value = {}; return; } const room = Math.round(bx.bottom - rt.top - 8); const top = Math.max(0, Math.min(214, room - 300)); searchPos.value = { top: `${top}px`, maxHeight: `${Math.max(120, Math.min(300, room - top))}px` }; };   /* 2026-12-22 — 낮은 지도(상세 창)에선 214px 아래로 결과가 지도 밖에 잘렸다. 지도 높이 안에 들어오게 올림 */
-const measureLayerTop = () => { const bt = layerBtn.value?.getBoundingClientRect(); const rt = root.value?.getBoundingClientRect(); if (bt && rt) layerTop.value = Math.round(bt.top - rt.top); };
+/* 겹침 단추 윗변 — 범례 · 겹쳐 보기 목록이 지도 맨 위에 붙어 로드뷰 안내 띠 · 지명 알약과 겹쳤다(2026-12-22 사용자). 지도 아래로 넘치면 넘치지 않게만 올린다 */
+const sideEl = ref<HTMLElement | null>(null);
+const sideMax = ref(0);
+const measureLayerTop = () => {
+  const bt = layerBtn.value?.getBoundingClientRect(); const rt = root.value?.getBoundingClientRect(); if (!bt || !rt || !bt.height) return;
+  let top = Math.round(bt.top - rt.top);
+  const bx = paintBox()?.getBoundingClientRect(); const se = sideEl.value; const sh = se?.scrollHeight || 0;
+  const limit = bx ? Math.round(bx.bottom - rt.top - 8) : Infinity;
+  if (sh) top = Math.min(top, limit - sh);   // 지도 아래로 넘치면 올린다
+  const hb = hintEl.value?.getBoundingClientRect(); const sr = se?.getBoundingClientRect();
+  if (hb && hb.height && sr && hb.right > sr.left && hb.left < sr.right) top = Math.max(top, Math.round(hb.bottom - rt.top + 6));   // 안내 띠 아래에서 시작
+  top = Math.max(0, top);
+  sideMax.value = sh && limit - top < sh ? Math.max(80, limit - top) : 0;   // 그래도 자리가 모자라면(낮은 상세 창) 설명 창 안을 굴린다
+  layerTop.value = top;
+};
 onMounted(() => window.setTimeout(measureLayerTop, 0));
 const openLayers = () => { measureLayerTop(); layerOpen.value = !layerOpen.value; searchOpen.value = false; };
 const OVER: Record<'district' | 'terrain' | 'traffic' | 'bicycle', string> = { district: 'USE_DISTRICT', terrain: 'TERRAIN', traffic: 'TRAFFIC', bicycle: 'BICYCLE' };
@@ -554,6 +577,11 @@ const dealOff = ref(false);   // 사람이 [실거래]를 눌러 끈 것만 — 
 const pickHide = ref(false);
 const setDealOff = (v: boolean) => { dealOff.value = v; };
 const pickOn = computed(() => ageOn.value || slopeOn.value || acadOn.value || tradeOn.value);
+watch(() => layerOpen.value || slopeOn.value || ageOn.value || acadOn.value || tradeOn.value, (v) => { if (v) measureLayerTop(); }, { flush: 'post' });   // 열 때마다 — 숨은 칸에서 만들어진 지도(새창 3)는 처음 잰 값이 0
+// 설명 창이 늦게 그려지거나(켜진 채 열림) 설명 창 · 지도 높이가 바뀌면 다시 재서 지도 밖으로 넘치지 않게
+let sideRO: ResizeObserver | null = null;
+watch(sideEl, (el) => { sideRO?.disconnect(); sideRO = null; if (el && typeof ResizeObserver !== 'undefined') { sideRO = new ResizeObserver(() => measureLayerTop()); sideRO.observe(el); const bx = paintBox(); if (bx) sideRO.observe(bx); } });
+onBeforeUnmount(() => sideRO?.disconnect());
 // 처음엔 늘 실거래(박스) — 저장돼 있던 칠하기는 끈다(하나씩 규칙 + 'F5 하면 늘 박스', 2026-12-05). 실거래 단추가 없는 지도는 저장된 것 중 하나만 남긴다
 if (props.boxes) offOthers('deal'); else offOthers(ageOn.value ? 'age' : slopeOn.value ? 'slope' : acadOn.value ? 'acad' : 'trade');
 const dealOn = computed(() => !boxesHidden.value);   // 실거래 단추 켜짐 = 박스가 보임
@@ -786,10 +814,10 @@ onBeforeUnmount(() => { (rvEl.value?.ownerDocument.defaultView ?? window).remove
     <!-- 바탕 묶음(옅은 회색, 여러 개 같이) — 로드뷰 · 위성 · 지적도 · 겹쳐 보기 -->
     <div class="kt-gs">   <!-- 단추 묶음만 — 좁은 지도에서 이 안만 굴러가게(창 · 범례는 밖이라 안 잘림) -->
     <div class="kt-g base">
-      <button ref="layerBtn" type="button" :class="{ on: tool === 'rv' }" @click="startTool('rv')"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2" /><path d="M9 21l1.5-7L8 12l2-4h4l2 4-2.5 2L15 21" /></svg><span>로드뷰</span></button>
+      <button type="button" :class="{ on: tool === 'rv' }" @click="startTool('rv')"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2" /><path d="M9 21l1.5-7L8 12l2-4h4l2 4-2.5 2L15 21" /></svg><span>로드뷰</span></button>
       <button type="button" :class="{ on: layers.sky }" @click="toggleLayer('sky')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.6 2.4 2.6 14.6 0 17M12 3.5c-2.6 2.4-2.6 14.6 0 17" /></svg><span>위성</span></button>
       <button type="button" :class="{ on: layers.district }" @click="toggleLayer('district')"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5" /><path d="M3.5 9.5h17M3.5 15h17M9.5 3.5v17M15 3.5v17" /></svg><span>지적도</span></button>
-      <button type="button" :class="{ on: layerOpen || layers.terrain || layers.traffic || layers.bicycle }" @click="openLayers"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 8 12 13l9.5-5L12 3Z" /><path d="m2.5 12.5 9.5 5 9.5-5M2.5 17l9.5 5 9.5-5" /></svg><span>겹침</span></button>
+      <button ref="layerBtn" type="button" :class="{ on: layerOpen || layers.terrain || layers.traffic || layers.bicycle }" @click="openLayers"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 8 12 13l9.5-5L12 3Z" /><path d="m2.5 12.5 9.5 5 9.5-5M2.5 17l9.5 5 9.5-5" /></svg><span>겹침</span></button>
     </div>
     <!-- 칠하기 묶음(흰색, 여러 개 같이) — 실거래(박스, 기본) · 노후 · 경사 · 학원 · 상권 -->
     <div class="kt-g pick">
@@ -813,7 +841,7 @@ onBeforeUnmount(() => { (rvEl.value?.ownerDocument.defaultView ?? window).remove
     </div>
     <!-- 겹쳐 보기 목록(지형도 · 교통 · 자전거) + 그 아래 노후 · 경사 범례(2026-12-02 사용자 — 왼쪽에 두면 지도를 많이 가린다). 위성 단추 높이에서 시작, 목록이 닫혀 있으면 범례가 그 자리.
          겹쳐 보기는 하나만이라 범례도 늘 하나 -->
-    <div v-if="layerOpen || slopeOn || ageOn || acadOn || tradeOn" class="kt-side" :style="{ top: `${layerTop}px` }" @click.stop>
+    <div v-if="layerOpen || slopeOn || ageOn || acadOn || tradeOn" ref="sideEl" class="kt-side" :style="sideMax ? { top: `${layerTop}px`, maxHeight: `${sideMax}px`, overflowY: 'auto' } : { top: `${layerTop}px` }" @click.stop>
       <div v-if="layerOpen" class="kt-pop kt-layers">
         <b>겹쳐 보기</b>
         <label><input type="checkbox" :checked="layers.terrain" @change="toggleLayer('terrain')" />지형도</label>
@@ -860,7 +888,7 @@ onBeforeUnmount(() => { (rvEl.value?.ownerDocument.defaultView ?? window).remove
   </div>
 
   <!-- 재기 안내 -->
-  <div v-if="hint" class="kt-hint kt-noprint" @click.stop>
+  <div v-if="hint" ref="hintEl" class="kt-hint kt-noprint" :style="hintTop ? { top: `${hintTop}px` } : undefined" @click.stop>
     {{ hint }}
     <button v-if="tool === 'dist' || tool === 'area'" type="button" @click="finish">끝내기</button>
     <button type="button" @click="startTool(tool)">취소</button>
