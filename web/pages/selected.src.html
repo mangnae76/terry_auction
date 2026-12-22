@@ -16189,6 +16189,32 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       <button type="button" class="rt-go ${done && !RT.fresh && !busy ? 'done' : ''}" data-act="rt-start" ${can ? '' : 'disabled'} ${done && !RT.fresh && !busy ? 'title="누르면 다시 분석할지 묻습니다"' : ''}>${busy ? '분석 중…' : done && !RT.fresh ? '분석 완료' : '권리분석 시작하기'}</button>
       <p class="rt-cap">서류를 올리면 분석을 시작할 수 있습니다.</p>`;
     if (up.dataset.h !== html) { up.innerHTML = html; up.dataset.h = html; }
+    if (!spec.has && !busy && !RT.busy) rtAutoSpec();
+  }
+  /* 법원 명세서 자동 넣기(2026-12-22 사용자 '매각물건명세서가 있는 거는 파일을 그냥 올려주라고') — 매물명세 칸이 비었고 스토리지에 법원 원본이 있으면
+     손으로 올린 것과 같은 길(rtUpload)로 넣는다. 법원 + 사건번호 + 물건번호로 찾고, 한 번 넣은 물건은 사용자가 지워도 다시 넣지 않는다 */
+  const RT_AUTO_KEY = 'rt.autoSpec';
+  const RTA = { tried: new Set(), wait: 0 };
+  const rtAutoDone = () => { try { return JSON.parse(localStorage.getItem(RT_AUTO_KEY) || '[]'); } catch (e) { return []; } };
+  async function rtAutoSpec() {
+    const id = RT.id; if (!id || RTA.tried.has(id) || rtAutoDone().includes(id)) return;
+    const it = items.find((x) => x.id === id); const T = CLOUD.T; if (!it || !T || !T.courtDocBase || !T.courtDocJson) return;
+    if (!R.ci || R.ci.st !== 'ok') { ciLoad(); if (!RTA.wait) RTA.wait = setTimeout(() => { RTA.wait = 0; const el = $('appDetailMount'); if (RT.id === id && el) rtPaint(el); }, 2500); return; }
+    RTA.tried.add(id);
+    const x = l1Row(it).x; const doc = x && /^B\d{20}/.test(String(x.id || '')) ? String(x.id) : l1DocId(it);
+    const pn = Math.max(1, Number((x && x.pn) || (/\((\d+)\)/.exec(String(it.caseNo || '')) || [])[1]) || 1);
+    const base = doc ? T.courtDocBase(doc) : ''; if (!base) return;
+    const sp = await T.courtDocJson(`${base}/${pn}/spec.json`); if (!sp || !sp.file) return;
+    let f = null;
+    try { const r = await fetch(`${base}/${pn}/${sp.file}`, { cache: 'no-cache' }); if (r.ok) f = new File([await r.blob()], `${String(it.caseNo || '').replace(/\s+/g, '')} 매각물건명세서.pdf`, { type: 'application/pdf' }); } catch (e) { f = null; }
+    const el = $('appDetailMount'); if (!f) return;
+    if (RT.id !== id || RT.busy || !el) { RTA.tried.delete(id); return; }   /* 다른 물건으로 갔거나 올리는 중 — 다음에 이 물건을 열 때 다시 */
+    const slot = () => rtDocsOf(el)[RT_DOCS[0].i]; if (rtDocsOf(el).length < 4 || slot().querySelector('.adp-doc-box.has')) return;
+    await rtUpload([f]);
+    if (RT.id === id && slot() && slot().querySelector('.adp-doc-box.has')) {
+      try { localStorage.setItem(RT_AUTO_KEY, JSON.stringify([...rtAutoDone().filter((v) => v !== id), id].slice(-300))); } catch (e) { /* 이 창에서만 */ }
+      if (!RT.msg) { RT.msg = '법원 매각물건명세서를 넣었습니다.'; rtPaint(el); }
+    }
   }
   const rtWait = (ok, ms) => new Promise((done) => { const t0 = Date.now(); const tick = () => { if (ok() || Date.now() - t0 > ms) done(); else setTimeout(tick, 120); }; tick(); });
   /* PDF 글자 — 올리기 전에 사건번호 · 서류 종류를 본다(물건등록과 같은 pdf.js). 스캔본처럼 글자가 없으면 '' */
@@ -16206,13 +16232,14 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     if (!list.length) { rtPaint(el); return; }
     RT.busy = true; rtPaint(el);
     /* 매각물건명세서 하나만 받는다(2026-11-05 — 서류마다 우리 서버에 쌓이면 부담이라). 여러 개를 넣어도 첫 파일만 */
-    const wrong = []; const skipped = [];
+    const wrong = []; const skipped = []; const rid = RT.id;
     const a = RT.id && CLOUD.raw.get(RT.id); const own = rtCaseKeys(a && (a.caseNumber || a.caseNo))[0] || '';
     const spec = RT_DOCS.find((d) => d.k === 'saleSpec');
     for (const f of list.slice(0, 1)) {
       if (rtDocsOf(el).length < 4) break;
       /* 사건번호가 이 물건과 다르면 — 저장 · AI 보내기 전에 바로 알린다 */
       const text = await rtPdfText(f);
+      if (RT.id !== rid) break;   /* 글을 읽는 사이 다른 물건으로 넘어갔으면 그 물건 칸에 넣지 않는다 */
       const keys = [...new Set(rtCaseKeys(text))];
       if (own && keys.length && !keys.includes(own)) { wrong.push(keys[0]); continue; }
       /* 다른 서류(등기부 · 현황조사서 · 전입세대)로 보이면 받지 않는다 — 파일 이름 · 첫머리 글로 본다 */
