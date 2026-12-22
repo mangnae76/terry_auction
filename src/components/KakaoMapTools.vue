@@ -175,21 +175,33 @@ const placeRv = () => {
   paintBox()?.classList.toggle('kt-rvout', !!rvPos.value.position);   // 지도 칸이 자기 층이라 옆 칸 사진이 위로 그려졌다 — 띄운 동안 지도 칸을 올림
 };
 const onRvResize = () => { if (!rvShown.value) return; placeRv(); requestAnimationFrame(() => rv?.relayout()); };
-const rvOpen = (pos: any) => {
+/* 로드뷰 그림판 버리기 — 닫을 때마다 버리고 열 때 새로 만든다. 숨긴 채 남겨 둔 그림판이 다시 열 때 까맣게 나왔다(2026-12-22 사용자 상세2 사진) */
+const rvDrop = () => { rvWalk?.destroy(); rvWalk = null; rv = null; if (rvEl.value) rvEl.value.innerHTML = ''; };
+let rvTry = 0;
+const rvOpen = (pos: any, again = false) => {
   rvShown.value = true; rvMsg.value = ''; placeRv();
+  if (!again) rvTry = 0;
   if (props.rvBox) { const w = rvEl.value?.ownerDocument.defaultView ?? window; w.removeEventListener('resize', onRvResize); w.addEventListener('resize', onRvResize); }
   requestAnimationFrame(() => {
-    if (!rvEl.value) return;
-    if (!rv) { rv = new k.Roadview(rvEl.value); rvWalk = attachRvWalker(k, map, rv, { doc: rvEl.value.ownerDocument, avoid: () => rvEl.value?.parentElement ?? null }); }
+    const el = rvEl.value; if (!el) return;
+    if (!rv || again) { rvDrop(); rv = new k.Roadview(el); rvWalk = attachRvWalker(k, map, rv, { doc: el.ownerDocument, avoid: () => el.parentElement ?? null });
+      el.addEventListener('webglcontextlost', () => { if (rvShown.value && rvTry < 2) { rvTry += 1; rvOpen(pos, true); } }, true); }   // 그래픽 판이 끊기면 다시 만든다
+    const me = rv; let ok = false;
+    if (me.__ready) ok = true; else k.event.addListener(me, 'init', () => { ok = true; me.__ready = true; if (rv === me) me.relayout(); });   // 이미 떠 있는 판은 init 을 다시 안 부른다
     rvClient.getNearestPanoId(pos, 60, (panoId: number | null) => {
-      if (!panoId) { rvMsg.value = '이 근처에는 로드뷰가 없습니다 — 파란 길 위를 눌러 주세요.'; return; }
-      rv.setPanoId(panoId, pos);
-      rv.relayout();
+      if (rv !== me) return;
+      if (!panoId) { ok = true; rvMsg.value = '이 근처에는 로드뷰가 없습니다 — 파란 길 위를 눌러 주세요.'; return; }
+      me.setPanoId(panoId, pos);
+      me.relayout();
       rvWalk?.show();
     });
+    window.setTimeout(() => {   // 5초 안에 사진이 안 뜨면 까만 칸으로 두지 않고 새로 불러온다 — 두 번 해도 안 되면 알림
+      if (ok || rv !== me || !rvShown.value) return;
+      if (rvTry < 2) { rvTry += 1; rvOpen(pos, true); } else rvMsg.value = '로드뷰를 불러오지 못했습니다 — 파란 길을 다시 눌러 주세요.';
+    }, 5000);
   });
 };
-const rvClose = () => { rvShown.value = false; rvWalk?.hide(); paintBox()?.classList.remove('kt-rvout'); };
+const rvClose = () => { rvShown.value = false; rvDrop(); paintBox()?.classList.remove('kt-rvout'); };
 
 // ===== 지적도 · 겹침 =====
 // 겹쳐 보기 목록 — 겹침 단추 윗변에 맞춰 연다(전체화면 단추가 있는 지도 · 없는 지도 모두). 지적편집도는 바깥 '지적도' 단추로만(2026-12-02 사용자)
@@ -739,7 +751,7 @@ onBeforeUnmount(() => { (rvEl.value?.ownerDocument.defaultView ?? window).remove
   measuring(false);
   offAll(); stopDraw(); clearDrawn();
   if (school.value) k.event.removeListener(map, 'idle', onIdle);
-  schoolMarks.forEach((m) => m.setMap(null)); found?.setMap(null); rvWalk?.destroy(); rvWalk = null;
+  schoolMarks.forEach((m) => m.setMap(null)); found?.setMap(null); rvDrop();
   clearNear(); k.event.removeListener(map, 'idle', onNearIdle);
   k.event.removeListener(map, 'idle', onSlopeIdle); k.event.removeListener(map, 'zoom_start', slopeHide); slopeOv?.setMap(null);
   k.event.removeListener(map, 'idle', onAgeIdle); k.event.removeListener(map, 'zoom_start', ageHide); ageOv?.setMap(null);
