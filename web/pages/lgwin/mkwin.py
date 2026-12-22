@@ -438,7 +438,7 @@ js = sub(js, "if(!(d.big==='ph'&&PWO(PIX.w.ph))&&", "if(!(d.big==='ph'&&DWO('pm'
 #   우리 ＋− 묶음(1단계보다 더 크게 보기 포함)은 그대로 두고 그 아래에 붙인다(2026-12-22 사용자 '같은 지도 같은 로드뷰인데 왜 따로 작동해, 전부 수정')
 js = sub(js, "const KM=el=>{", "const KTM=(el,m)=>{if(!API.tools||el.querySelector(':scope > .kmt'))return;const d=document.createElement('div');d.className='kmt';el.appendChild(d);const x=L[cur];try{API.tools(d,KV(),m,x&&x.la?{lat:x.la,lng:x.ln}:null)}catch(e){}};const KM=el=>{", 1)
 js = sub(js, "m=el._km=new (KV().Map)(el.querySelector('.mv-km'),{center:c,level:l});", "m=el._km=new (KV().Map)(el.querySelector('.mv-km'),{center:c,level:l});KTM(el,m);", 1)
-css += ' .mapv:has(> .kmt) .mv-tb { display:none!important } .mapv > .kmt .kt { top:8px;right:8px;max-height:calc(100% - 16px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin } .mapv > .kmt .kt > * { flex-shrink:0 } #win .mapv > .kmt .kt { top:calc(14px + var(--dy,0px));max-height:calc(100% - 22px - var(--dy,0px)) }'   # 2026-12-22 사용자 — 상세 지도도 관심물건 지도처럼 메뉴 세로 한 줄, 우리 ＋− 묶음 뺌. 넘치면 그 줄 안에서 굴림(막대 보이게)
+css += ' .mapv:has(> .kmt) .mv-tb { display:none!important } .mapv > .kmt .kt { top:8px;right:8px;max-height:calc(100% - 16px) } .mapv > .kmt .kt > :not(.kt-gs) { flex-shrink:0 } .mapv > .kmt .kt-gs { display:flex;flex-direction:column;gap:6px;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;padding:0 0 4px 4px;margin-left:-4px } .mapv > .kmt .kt-gs > * { flex-shrink:0 } #win .mapv > .kmt .kt { top:calc(14px + var(--dy,0px));max-height:calc(100% - 22px - var(--dy,0px)) }'   # 2026-12-22 사용자 — 상세 지도도 관심물건 지도처럼 메뉴 세로 한 줄, 우리 ＋− 묶음 뺌. 넘치면 그 줄 안에서 굴림(막대 보이게)
 
 # 로드뷰 사진 조각 — 상세 창의 img max-width:100% 가 걸려 입체가 깨지고 까맣게 나왔다. 지도 바닥처럼 풀어 준다(2026-12-22 사용자 '상세2 로드뷰 까맣게')
 css += ' .kt-rv img, .kt-rv-in img, .drv img { max-width:none!important;max-height:none!important }'
@@ -455,6 +455,14 @@ js = sub(js, "if(k==='km')dwKm(o,x);if(k==='rv')dwRv(o,x);", "if(k==='km'||k==='
 js = sub(js, "const dwKm=(o,x)=>{let n=0;const t=setInterval(()=>{const mv=o.querySelector('.kmf .mapv');if(!o.isConnected||!mv||++n>60){clearInterval(t);return}if(!mv._km)return;clearInterval(t);",
  "const RVON=(mv,x)=>{let n=0;const t=setInterval(()=>{if(!mv.isConnected||++n>40){clearInterval(t);return}const b=[...mv.querySelectorAll('.kmt .kt button')].find(b=>b.textContent.trim()==='로드뷰');if(!b)return;clearInterval(t);if(!b.classList.contains('on'))b.click();setTimeout(()=>{try{KV().event.trigger(mv._km,'click',{latLng:KLL(x.la,x.ln)})}catch(e){}},300)},150)};"
  "const dwKm=(o,x,rv)=>{let n=0;const t=setInterval(()=>{const mv=o.querySelector('.kmf .mapv');if(!o.isConnected||!mv||++n>60){clearInterval(t);return}if(!mv._km)return;clearInterval(t);if(rv)RVON(mv,x);", 1)
+
+# 2026-12-22 사용자 — 상세 지도를 크게 확대했을 때 우리 지도 끌기가 마우스를 가져가 지도 메뉴(거리재기 · 면적재기 · 반경 · 로드뷰 길 누르기 · 사진 돌리기)가 안 되던 것.
+# 메뉴 · 로드뷰 사진 위와 재기 · 로드뷰 중에는 카카오에 그대로 넘긴다. 메뉴 위 휠도 메뉴가 굴러가게
+js = sub(js, "el.addEventListener('pointerdown',e=>{if(!(MS.ed||MS.xz>1)||e.target.closest('button'))return;", "el.addEventListener('pointerdown',e=>{if(!(MS.ed||MS.xz>1)||e.target.closest('button')||e.target.closest('.kmt')||[...el.querySelectorAll('.kmt .kt-hint, .kmt .kt-rv')].some(x=>x.offsetWidth))return;", 1)
+js = sub(js, "el.addEventListener('wheel',e=>{if(MS.ed)", "el.addEventListener('wheel',e=>{if(e.target.closest('.kmt'))return;if(MS.ed)", 1)
+
+# 2026-12-22 사용자 — 상세 지도를 크게(CSS 확대) 본 채로 거리재기 · 면적재기 · 반경 · 로드뷰를 켜면 누른 자리가 어긋나 안 되던 것. 켜는 순간 확대를 1배로
+js = sub(js, "const d=document.createElement('div');d.className='kmt';el.appendChild(d);const x=L[cur];", "const d=document.createElement('div');d.className='kmt';el.appendChild(d);d.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.kt button');if(b&&/로드뷰|거리재기|면적재기|반경표시/.test(b.textContent)&&MS.xz>1){MS.xz=1;mall()}},true);const x=L[cur];", 1)
 
 # 새창 3 — 화면 폭 전부로 열고, 지도/사진은 여백 줄여 꽉 차게(2026-12-22 사용자 '길게 화면 꽉 차게')
 css += ' .dwo .dwp:has(.cmp) { padding:12px } .dwo .dwp > div:has(.cmp) { max-width:none;padding:12px 14px 14px } @media (max-width:900px) { .dwo .dwp:has(.cmp) { padding:12px } }'

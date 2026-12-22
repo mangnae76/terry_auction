@@ -724,6 +724,7 @@ onBeforeUnmount(() => {
       <button type="button" :class="['kt-fs', props.fs === 'on' ? 'close' : 'open']" :title="props.fs === 'on' ? '전체화면 닫기' : '지도 전체화면으로 보기'" :aria-label="props.fs === 'on' ? '전체화면 닫기' : '지도 전체화면으로 보기'" @click="emit('fs')"><svg v-if="props.fs !== 'on'" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg><svg v-else viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg><span>{{ props.fs === 'on' ? '닫기' : '전체' }}</span></button>
     </div>
     <!-- 바탕 묶음(옅은 회색, 여러 개 같이) — 로드뷰 · 위성 · 지적도 · 겹쳐 보기 -->
+    <div class="kt-gs">   <!-- 단추 묶음만 — 좁은 지도에서 이 안만 굴러가게(창 · 범례는 밖이라 안 잘림) -->
     <div class="kt-g base">
       <button ref="layerBtn" type="button" :class="{ on: tool === 'rv' }" @click="startTool('rv')"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2" /><path d="M9 21l1.5-7L8 12l2-4h4l2 4-2.5 2L15 21" /></svg><span>로드뷰</span></button>
       <button type="button" :class="{ on: layers.sky }" @click="toggleLayer('sky')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.6 2.4 2.6 14.6 0 17M12 3.5c-2.6 2.4-2.6 14.6 0 17" /></svg><span>위성</span></button>
@@ -749,6 +750,7 @@ onBeforeUnmount(() => {
       <button v-if="hasNear()" type="button" :class="{ on: nearOn }" :data-tip="props.near ? '선정물건 둘레 생활시설' : '지도에 보이는 곳의 생활시설'" @click="toggleNear"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10Z" /><circle cx="12" cy="11" r="2.2" /></svg><span>주변</span></button>
     </div>
 
+    </div>
     <!-- 겹쳐 보기 목록(지형도 · 교통 · 자전거) + 그 아래 노후 · 경사 범례(2026-12-02 사용자 — 왼쪽에 두면 지도를 많이 가린다). 위성 단추 높이에서 시작, 목록이 닫혀 있으면 범례가 그 자리.
          겹쳐 보기는 하나만이라 범례도 늘 하나 -->
     <div v-if="layerOpen || slopeOn || ageOn || acadOn || tradeOn" class="kt-side" :style="{ top: `${layerTop}px` }" @click.stop>
@@ -813,6 +815,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .kt { position: absolute; right: 10px; top: 10px; z-index: 600; display: flex; flex-direction: column; gap: 6px; }
+.kt-gs { display: contents; }
 .kt-g { display: flex; flex-direction: column; background: #fff; border: 1px solid #d7deea; border-radius: 9px; box-shadow: 0 1px 4px rgba(17, 24, 39, .14); overflow: hidden; }
 .kt-g button { width: 48px; height: 36px; border: 0; border-top: 1px solid #edf0f6; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; cursor: pointer; color: #374151; font-family: inherit; }
 .kt-g button:first-child { border-top: 0; }
