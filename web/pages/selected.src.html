@@ -16194,16 +16194,22 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   /* 법원 명세서 자동 넣기(2026-12-22 사용자 '매각물건명세서가 있는 거는 파일을 그냥 올려주라고') — 매물명세 칸이 비었고 스토리지에 법원 원본이 있으면
      손으로 올린 것과 같은 길(rtUpload)로 넣는다. 법원 + 사건번호 + 물건번호로 찾고, 한 번 넣은 물건은 사용자가 지워도 다시 넣지 않는다 */
   const RT_AUTO_KEY = 'rt.autoSpec';
-  const RTA = { tried: new Set(), wait: 0 };
+  const RTA = { tried: new Set(), cu: new Set(), wait: 0 };
   const rtAutoDone = () => { try { return JSON.parse(localStorage.getItem(RT_AUTO_KEY) || '[]'); } catch (e) { return []; } };
-  async function rtAutoSpec() {
-    const id = RT.id; if (!id || RTA.tried.has(id) || rtAutoDone().includes(id)) return;
-    const it = items.find((x) => x.id === id); const T = CLOUD.T; if (!it || !T || !T.courtDocBase || !T.courtDocJson) return;
-    if (!R.ci || R.ci.st !== 'ok') { ciLoad(); if (!RTA.wait) RTA.wait = setTimeout(() => { RTA.wait = 0; const el = $('appDetailMount'); if (RT.id === id && el) rtPaint(el); }, 2500); return; }
-    RTA.tried.add(id);
+  /* 담은 물건 → 법원 서류 폴더(법원 + 사건번호 + 물건번호). 법원 목록이 아직이면 'wait' */
+  function rtCourtOf(it) {
+    const T = CLOUD.T; if (!it || !T || !T.courtDocBase || !T.courtDocJson) return null;
+    if (!R.ci || R.ci.st !== 'ok') { ciLoad(); return 'wait'; }
     const x = l1Row(it).x; const doc = x && /^B\d{20}/.test(String(x.id || '')) ? String(x.id) : l1DocId(it);
     const pn = Math.max(1, Number((x && x.pn) || (/\((\d+)\)/.exec(String(it.caseNo || '')) || [])[1]) || 1);
-    const base = doc ? T.courtDocBase(doc) : ''; if (!base) return;
+    const base = doc ? T.courtDocBase(doc) : ''; return base ? { base, pn } : null;
+  }
+  const rtLater = (id) => { if (!RTA.wait) RTA.wait = setTimeout(() => { RTA.wait = 0; const el = $('appDetailMount'); if (RT.id === id && el) rtPaint(el); }, 2500); };
+  async function rtAutoSpec() {
+    const id = RT.id; if (!id || RTA.tried.has(id) || rtAutoDone().includes(id)) return;
+    const it = items.find((x) => x.id === id); const T = CLOUD.T; const c = rtCourtOf(it);
+    if (c === 'wait') { rtLater(id); return; }
+    RTA.tried.add(id); if (!c) return; const { base, pn } = c;
     const sp = await T.courtDocJson(`${base}/${pn}/spec.json`); if (!sp || !sp.file) return;
     let f = null;
     try { const r = await fetch(`${base}/${pn}/${sp.file}`, { cache: 'no-cache' }); if (r.ok) f = new File([await r.blob()], `${String(it.caseNo || '').replace(/\s+/g, '')} 매각물건명세서.pdf`, { type: 'application/pdf' }); } catch (e) { f = null; }
@@ -16215,6 +16221,30 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       try { localStorage.setItem(RT_AUTO_KEY, JSON.stringify([...rtAutoDone().filter((v) => v !== id), id].slice(-300))); } catch (e) { /* 이 창에서만 */ }
       if (!RT.msg) { RT.msg = '법원 매각물건명세서를 넣었습니다.'; rtPaint(el); }
     }
+  }
+  /* 집행관 현황조사 조사일 · 점유관계 자동 채우기(2026-12-22 사용자) — 법원 현황조사서(curst.json)에서 빈 칸만.
+     조사일 = 마지막 방문일, 점유관계 = 법원 글에 그 말이 있을 때만('아무도 만나지 못하여'는 폐문부재로도 — 사용자 결정). 전입일은 세대열람이 없어 넣지 않는다 */
+  const RT_CU_KEY = 'rt.autoCu';
+  const RT_CU_RULES = [['폐문부재', /폐문|아무도\s*만나지\s*못|이해관계인을\s*만나지\s*못/], ['점유미상', /점유관계\s*미상|점유관계를\s*확인하지\s*못|점유자\s*미상/],
+    ['세대열람 O', /등재되어\s*있/], ['세대열람 X', /등재(자|된\s*자)(가|는|이)?\s*없/], ['임차인점유', /임차인[이가]?\s*점유/]];
+  const rtCuDone = () => { try { return JSON.parse(localStorage.getItem(RT_CU_KEY) || '[]'); } catch (e) { return []; } };
+  async function rtAutoCurst(id) {
+    if (!id || RTA.cu.has(id) || rtCuDone().includes(id)) return;
+    const it = items.find((x) => x.id === id); const T = CLOUD.T; const c = rtCourtOf(it);
+    if (c === 'wait') { setTimeout(() => { if (RT.id === id) rtAutoCurst(id); }, 2500); return; }
+    RTA.cu.add(id); if (!c) return;
+    const j = await T.courtDocJson(`${c.base}/curst.json`); const d = j && (j.data || j); if (!d) return;
+    const m = (d.dma_curstExmnMngInf || {}); const days = [...String(m.exmnDtDts || '').matchAll(/(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/g)].map((q) => `${q[1]}-${q[2].padStart(2, '0')}-${q[3].padStart(2, '0')}`).sort();
+    const rows = Array.isArray(d.dlt_ordTsRlet) ? d.dlt_ordTsRlet : []; const mine = rows.filter((r) => Number(r.dspslObjctSeq) === c.pn);
+    const txt = (mine.length ? mine : rows).map((r) => String(r.gdsPossCtt || '')).join(' ').replace(/<br\s*\/?>/gi, ' ');
+    const picks = RT_CU_RULES.filter(([, re]) => re.test(txt)).map(([k]) => k).filter((k, i, a) => !(k === '세대열람 O' && a.includes('세대열람 X')));
+    const day = days[days.length - 1] || '';
+    const cur = CLOUD.raw && CLOUD.raw.get(id); if (!cur || !CLOUD.store || (!day && !picks.length)) return;
+    const n0 = cur.rightsDocNotes || {}; const n = { ...n0 };
+    if (day && !n['doc.survey.date']) n['doc.survey.date'] = day;
+    if (picks.length && !String(n['doc.survey.note'] || '').trim()) n['doc.survey.note'] = picks.join(', ');
+    if (n['doc.survey.date'] === n0['doc.survey.date'] && n['doc.survey.note'] === n0['doc.survey.note']) { try { localStorage.setItem(RT_CU_KEY, JSON.stringify([...rtCuDone(), id].slice(-300))); } catch (e) { /* 이 창에서만 */ } return; }
+    try { await CLOUD.store.saveAuction({ ...cur, rightsDocNotes: n }, { silent: true }); localStorage.setItem(RT_CU_KEY, JSON.stringify([...rtCuDone().filter((v) => v !== id), id].slice(-300))); } catch (e) { RTA.cu.delete(id); }
   }
   const rtWait = (ok, ms) => new Promise((done) => { const t0 = Date.now(); const tick = () => { if (ok() || Date.now() - t0 > ms) done(); else setTimeout(tick, 120); }; tick(); });
   /* PDF 글자 — 올리기 전에 사건번호 · 서류 종류를 본다(물건등록과 같은 pdf.js). 스캔본처럼 글자가 없으면 '' */
@@ -16323,7 +16353,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     closeAppDetail();
     /* 임장조사 아래 — 다녀온 뒤 할 일(임장 결과로 수익분석 다시 보기). 앱 화면 안의 같은 단추는 웹에서 감춘다(웹 탭이 따라 바뀌게) */
     /* 탭 맨 위 안내 — 물건등록 · 선정물건과 같은 꼴(왼쪽 주황 막대, 상자 없이) */
-    if (tab === 'rights') { if (RT.id !== it.id) { RT.fresh = false; RT.msg = ''; } RT.id = it.id; specEnsure(it.id, 'slot'); }   /* 매물명세가 비었으면 마이에게(운영진만, 2026-12-04) */
+    if (tab === 'rights') { if (RT.id !== it.id) { RT.fresh = false; RT.msg = ''; } RT.id = it.id; specEnsure(it.id, 'slot'); rtAutoCurst(it.id); }   /* 매물명세가 비었으면 마이에게(운영진만, 2026-12-04) */
     const lead = ITEM_LEAD[tab] ? `<div class="rg-lead it-lead">${ITEM_LEAD[tab].map((t, i) => `<p class="l${i + 1}">${t}</p>`).join('')}</div>` : '';
     if (v1) {
       /* 현장조사 — 왼쪽 위에 [임장경로 | 현장조사] 전환, 그 아래 사건 카드(규격), 오른쪽에 현장 카드들(시안 구성) */
