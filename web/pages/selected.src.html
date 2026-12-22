@@ -14477,7 +14477,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const AG_SCHED = [
     { k: '2년치', at: [{ h: 1 }], now: 'schednow', p: '2년치 채우기', spec: 'saleSpec', use: '매각사례|낙찰가예측', time: '매일 새벽 1~3시', job: '2년치 매각사례', scope: '수도권 249곳(완료) · 지방 519곳(12-18부터) · 하룻밤 40곳 · 매각사례 + 응찰자 수', store: 'DB(Supabase)', storeSub: 'auction_sales' },
     { k: '기일', at: [{ h: 3 }], now: 'daynow', p: '기일목록 · 조회수', use: '낙찰가예측|저가매수 목록', time: '매일 새벽 3시', job: '다음 기일 물건', scope: '전국 60개 법원 · 조회수 · 기일 이력 · 달력 숫자 · 법원이 주택이면 탱크 분류가 달라도 받음(12-17)', store: 'DB(Supabase)', storeSub: 'mai_docs › hits · days · cal' },
-    { k: '확인', at: [{ h: 5 }], p: '빠짐 확인', use: '낙찰가예측|매각사례', time: '매일 새벽 5시', job: '빠진 것 다시 받기', scope: '조회수 · 응찰자 수 · 법원 물건과 대조 · 탱크에 응찰자 수가 없는 건 다시 받지 않음(12-17) · 기일이 바뀐 물건은 빼고 셈(12-20)', store: 'DB(Supabase)', storeSub: 'mai_docs › hits · auction_sales' },
+    { k: '확인', at: [{ h: 5 }], p: '빠짐 확인', use: '낙찰가예측|매각사례', time: '매일 새벽 5시', job: '빠진 것 다시 받기', scope: '조회수 · 응찰자 수(법원 · 날짜 목록으로, 세종 포함 12-22) · 물건 맞추기는 늘 법원 + 사건번호 + 물건번호(규칙 · 일괄매각처럼 같은 사건 · 같은 낙찰가가 여럿이어도 물건번호로 가림 12-22) · 법원 물건과 대조 · 탱크에 응찰자 수가 없는 건 7일 뒤 다시 · 회원 지역 밖 상세는 건너뜀(12-22) · 기일이 바뀐 물건은 빼고 셈(12-20)', store: 'DB(Supabase)', storeSub: 'mai_docs › hits · auction_sales' },
     { k: '결과', at: [{ h: 18, wk: 1 }], now: 'resultnow', p: '기일 결과', use: '낙찰가예측|저가매수 목록', time: '매일 저녁 6시', tsub: '(주말 제외)', job: '그날 기일 결과', scope: '전국 60개 법원 · 조회수 · 응찰자 수 · 2등가 · 낙찰자', store: 'DB(Supabase)', storeSub: 'mai_docs › hits', dk: 'db', dup: '응찰자 수 — 매각사례에도 있음', keep: '받기  탱크는 한 번만 · 값만 복사\n한 곳만 두면  화면마다 두 자료 맞춰 읽어 느려짐' },
   ];
   /* 마이 자동 일 머리말(run_tag) — '2년치 3/10곳 · ' · '2026.12.03 기일목록 5/16법원 · ' · '2026.12.03 매각분 · '(예전 '2년치(2024.12.04 ~) · ' 도) */
