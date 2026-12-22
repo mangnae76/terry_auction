@@ -11163,6 +11163,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     return T.mountKakaoTools(el, k, map, null, null); };
   const lgwApi = () => ({
     tools: (el, k, map) => lgwTools(el, k, map),
+    rvWalker: (k, map, rv, opt) => { const T = CLOUD.T; return T && T.attachRvWalker ? T.attachRvWalker(k, map, rv, opt) : null; },   /* 새창 3 로드뷰 — 웹 지도 도구와 같은 방향 표시(2026-12-22) */
     cur: (id) => lgwDwFollow(id),   /* 상세에서 물건이 바뀌면 따로 뜬 파일 자료 창도 같은 물건으로(12-22) */
     today: TODAY_YMD,
     nd: (id) => { LGW.cur = id; const pr = lgwNdM(id).then((d) => { const i = LG.L.findIndex((q) => q.i === id); const n = i >= 0 ? LG.L[i + 1] : null; if (n) setTimeout(() => lgwNdM(n.i), 400); return d; });

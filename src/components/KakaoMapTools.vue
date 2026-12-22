@@ -8,6 +8,7 @@ import { readCacheEntry } from '../services/marketCache';
 import { ageReady, ageTile, ageTileX, ageTileY } from '../services/buildingAge';
 import { academyZonesOf, sggCodeAt, type AcademyZone } from '../services/academyMap';
 import { tradeZonesOf, type TradeZone } from '../services/tradeZoneMap';
+import { attachRvWalker, type RvWalker } from '../services/rvWalker';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /** near — 주어지면 '주변' 단추가 생긴다(그 점 둘레 500m · 1km 안 지하철 · 버스 · 병원 · 약국 · 마트 · 편의점 · 공원 · 관공서). 웹 시세분석만 넘긴다 */
@@ -163,23 +164,22 @@ const rvEl = ref<HTMLElement | null>(null);
 const rvShown = ref(false);
 const rvMsg = ref('');
 let rv: any = null;
-let rvMark: any = null;
+let rvWalk: RvWalker | null = null;   // 지도 위 보는 자리 · 방향(부채꼴, 끌어서 돌리기) — services/rvWalker 하나(2026-12-22)
 const rvClient = new k.RoadviewClient();
 const rvOpen = (pos: any) => {
   rvShown.value = true; rvMsg.value = '';
   requestAnimationFrame(() => {
     if (!rvEl.value) return;
-    if (!rv) rv = new k.Roadview(rvEl.value);
+    if (!rv) { rv = new k.Roadview(rvEl.value); rvWalk = attachRvWalker(k, map, rv, { doc: rvEl.value.ownerDocument }); }
     rvClient.getNearestPanoId(pos, 60, (panoId: number | null) => {
       if (!panoId) { rvMsg.value = '이 근처에는 로드뷰가 없습니다 — 파란 길 위를 눌러 주세요.'; return; }
       rv.setPanoId(panoId, pos);
       rv.relayout();
-      rvMark?.setMap(null);
-      rvMark = new k.CustomOverlay({ map, position: pos, content: '<span class="kt-rv-at"></span>', xAnchor: 0.5, yAnchor: 0.5, zIndex: 70 });
+      rvWalk?.show();
     });
   });
 };
-const rvClose = () => { rvShown.value = false; rvMark?.setMap(null); rvMark = null; };
+const rvClose = () => { rvShown.value = false; rvWalk?.hide(); };
 
 // ===== 지적도 · 겹침 =====
 // 겹쳐 보기 목록 — 겹침 단추 윗변에 맞춰 연다(전체화면 단추가 있는 지도 · 없는 지도 모두). 지적편집도는 바깥 '지적도' 단추로만(2026-12-02 사용자)
@@ -687,7 +687,7 @@ onBeforeUnmount(() => {
   measuring(false);
   offAll(); stopDraw(); clearDrawn();
   if (school.value) k.event.removeListener(map, 'idle', onIdle);
-  schoolMarks.forEach((m) => m.setMap(null)); found?.setMap(null); rvMark?.setMap(null);
+  schoolMarks.forEach((m) => m.setMap(null)); found?.setMap(null); rvWalk?.destroy(); rvWalk = null;
   clearNear(); k.event.removeListener(map, 'idle', onNearIdle);
   k.event.removeListener(map, 'idle', onSlopeIdle); k.event.removeListener(map, 'zoom_start', slopeHide); slopeOv?.setMap(null);
   k.event.removeListener(map, 'idle', onAgeIdle); k.event.removeListener(map, 'zoom_start', ageHide); ageOv?.setMap(null);
@@ -843,7 +843,6 @@ onBeforeUnmount(() => {
 :global(.kt-lbl .kt-lbl-x) { flex: none; width: 16px; height: 16px; min-height: 0; padding: 0; display: grid; place-items: center; border: 0; border-radius: 4px; background: none; box-shadow: none; font-size: 10px; line-height: 1; color: #6b7280; cursor: pointer; pointer-events: auto; }   /* 범례 닫기와 같은 회색 ✕(16px) */
 :global(.kt-lbl .kt-lbl-x:hover) { background: #f3f4f6; color: #111827; }
 :global(.kt-dot) { display: block; width: 9px; height: 9px; border-radius: 50%; background: #fff; border: 2px solid #e03e3e; }
-:global(.kt-rv-at) { display: block; width: 16px; height: 16px; border-radius: 50%; background: #2b6df3; border: 3px solid #fff; box-shadow: 0 0 0 2px #2b6df3; }
 :global(.kt-thematic .tm-wrap), :global(.kt-thematic .tm-opts) { display: none !important; }   /* 박스를 숨기면 박스 숫자 · 연도 상자(TmBoxOpts)도 같이(2026-12-02 사용자) */
 :global(.kt-found) { background: #e03e3e; color: #fff; border-radius: 8px; padding: 5px 10px; font-size: 12.5px; white-space: nowrap; box-shadow: 0 2px 8px rgba(17, 24, 39, .3); }
 :global(.kt-near) { background: #fff; border: 1.5px solid var(--c); color: var(--c); border-radius: 6px; padding: 2px 7px; font-size: 11.5px; font-weight: 700; white-space: nowrap; box-shadow: 0 1px 4px rgba(17, 24, 39, .15); }
