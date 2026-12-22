@@ -15,8 +15,10 @@ import { attachRvWalker, type RvWalker } from '../services/rvWalker';
 /** nearCenter — 내 물건이 없는 지도(랭킹지도)는 지금 지도에 보이는 동네 전체에서 '주변'을 찾는다. 지도를 옮기면 다시 찾는다 */
 /** fs — 주면 ＋ 위에 전체화면 단추(아이콘 + 작은 '전체' · 켜져 있으면 '닫기'). 누르면 'fs' 를 알린다(2026-12-02 사용자 — 왼쪽 위 자리는 박스 숫자 · 연도 상자) */
 /** boxes — 지도에 빌라 박스(실거래 상자)가 있으면 칠하기 묶음 맨 위에 '실거래' 단추(기본으로 켜짐). 빌라 실거래분석 · 낙찰분석 · 매매수요만 */
-const props = defineProps<{ k: any; map: any; near?: { lat: number; lng: number } | null; nearCenter?: boolean; fs?: 'on' | 'off'; boxes?: boolean }>();   // 불리언이면 안 넘겨도 false 가 돼 모든 지도에 단추가 생긴다 — 글로 받는다
+const props = defineProps<{ k: any; map: any; near?: { lat: number; lng: number } | null; nearCenter?: boolean; fs?: 'on' | 'off'; boxes?: boolean; rvBox?: () => HTMLElement | null }>();   // rvBox — 로드뷰 사진을 지도 밖 다른 칸 자리에 띄울 때(새창 3 지도/사진은 오른쪽 사진 칸, 2026-12-22)   // 불리언이면 안 넘겨도 false 가 돼 모든 지도에 단추가 생긴다 — 글로 받는다
 const emit = defineEmits<{ (e: 'fs'): void }>();
+/** 지도 칸 — 도구를 붙인 칸이 크기 0(지도검색 .ls-map-tools · 상세 창 .kmt)이어도 위로 올라가 실제 지도 크기를 잰다(2026-12-22 — 칠하기 캔버스 높이 0으로 노후 · 경사 · 학원 · 상권이 안 그려졌다) */
+const paintBox = (): HTMLElement | null => { let e = (root.value?.parentElement ?? null) as HTMLElement | null; while (e && (e.clientWidth < 40 || e.clientHeight < 40)) e = e.parentElement; return e; };
 const hasNear = () => !!props.near || !!props.nearCenter;
 const nearPoint = (): { lat: number; lng: number } | null => {
   if (props.near) return props.near;
@@ -166,8 +168,16 @@ const rvMsg = ref('');
 let rv: any = null;
 let rvWalk: RvWalker | null = null;   // 지도 위 보는 자리 · 방향(부채꼴, 끌어서 돌리기) — services/rvWalker 하나(2026-12-22)
 const rvClient = new k.RoadviewClient();
+const rvPos = ref<Record<string, string>>({});
+const placeRv = () => {
+  const b = props.rvBox?.(); const r = b?.getBoundingClientRect();
+  rvPos.value = r && r.width > 40 && r.height > 40 ? { position: 'fixed', left: `${Math.round(r.left)}px`, top: `${Math.round(r.top)}px`, width: `${Math.round(r.width)}px`, height: `${Math.round(r.height)}px`, right: 'auto', bottom: 'auto', aspectRatio: 'auto', maxWidth: 'none' } : {};
+  paintBox()?.classList.toggle('kt-rvout', !!rvPos.value.position);   // 지도 칸이 자기 층이라 옆 칸 사진이 위로 그려졌다 — 띄운 동안 지도 칸을 올림
+};
+const onRvResize = () => { if (!rvShown.value) return; placeRv(); requestAnimationFrame(() => rv?.relayout()); };
 const rvOpen = (pos: any) => {
-  rvShown.value = true; rvMsg.value = '';
+  rvShown.value = true; rvMsg.value = ''; placeRv();
+  if (props.rvBox) { const w = rvEl.value?.ownerDocument.defaultView ?? window; w.removeEventListener('resize', onRvResize); w.addEventListener('resize', onRvResize); }
   requestAnimationFrame(() => {
     if (!rvEl.value) return;
     if (!rv) { rv = new k.Roadview(rvEl.value); rvWalk = attachRvWalker(k, map, rv, { doc: rvEl.value.ownerDocument, avoid: () => rvEl.value?.parentElement ?? null }); }
@@ -179,12 +189,14 @@ const rvOpen = (pos: any) => {
     });
   });
 };
-const rvClose = () => { rvShown.value = false; rvWalk?.hide(); };
+const rvClose = () => { rvShown.value = false; rvWalk?.hide(); paintBox()?.classList.remove('kt-rvout'); };
 
 // ===== 지적도 · 겹침 =====
 // 겹쳐 보기 목록 — 겹침 단추 윗변에 맞춰 연다(전체화면 단추가 있는 지도 · 없는 지도 모두). 지적편집도는 바깥 '지적도' 단추로만(2026-12-02 사용자)
 const layerTop = ref(0);
 const layerBtn = ref<HTMLElement | null>(null);
+const searchPos = ref<Record<string, string>>({});
+const measureSearch = () => { const rt = root.value?.getBoundingClientRect(); const bx = paintBox()?.getBoundingClientRect(); if (!rt || !bx) { searchPos.value = {}; return; } const room = Math.round(bx.bottom - rt.top - 8); const top = Math.max(0, Math.min(214, room - 300)); searchPos.value = { top: `${top}px`, maxHeight: `${Math.max(120, Math.min(300, room - top))}px` }; };   /* 2026-12-22 — 낮은 지도(상세 창)에선 214px 아래로 결과가 지도 밖에 잘렸다. 지도 높이 안에 들어오게 올림 */
 const measureLayerTop = () => { const bt = layerBtn.value?.getBoundingClientRect(); const rt = root.value?.getBoundingClientRect(); if (bt && rt) layerTop.value = Math.round(bt.top - rt.top); };
 onMounted(() => window.setTimeout(measureLayerTop, 0));
 const openLayers = () => { measureLayerTop(); layerOpen.value = !layerOpen.value; searchOpen.value = false; };
@@ -238,7 +250,7 @@ const slopeDraw = async () => {
   const run = ++slopeRun;
   if (!slopeOn.value || map.getLevel() > SLOPE_LV) { slopeOv?.setMap(null); slopeNote.value = slopeOn.value ? '축척 100m 이하로 확대하면 보입니다' : ''; return; }
   // 지도 칸 크기 — 도구 막대(root)가 든 지도 칸. 카카오 지도에 getNode 가 없어 여기서 잰다
-  const box = (root.value?.parentElement ?? null) as HTMLElement | null; if (!box) return;
+  const box = paintBox(); if (!box) return;
   const W = box.clientWidth; const H = box.clientHeight;
   const b = map.getBounds(); const sw = b.getSouthWest(); const ne = b.getNorthEast();
   const tx0 = Math.floor(lng2x(sw.getLng())); const tx1 = Math.floor(lng2x(ne.getLng())); const ty0 = Math.floor(lat2y(ne.getLat())); const ty1 = Math.floor(lat2y(sw.getLat()));
@@ -318,7 +330,7 @@ const ageTilesOf = (W0: number, S0: number, E0: number, N0: number) => {
 /** 받아 둔 타일만으로 지금 화면을 그린다(동기 — 타일이 올 때마다 다시 부른다) */
 const agePaint = () => {
   if (!ageOn.value || map.getLevel() > AGE_LV) return;
-  const box = (root.value?.parentElement ?? null) as HTMLElement | null; if (!box) return;
+  const box = paintBox(); if (!box) return;
   const W = box.clientWidth; const H = box.clientHeight;
   const b = map.getBounds(); const sw = b.getSouthWest(); const ne = b.getNorthEast();
   const W0 = sw.getLng(); const S0 = sw.getLat(); const E0 = ne.getLng(); const N0 = ne.getLat();
@@ -419,7 +431,7 @@ const makeZoneLayer = (o: { key: string; store: string; lv: number; z: number; c
   const hide = () => { if (cv) cv.style.visibility = 'hidden'; };
   const paint = () => {
     if (!on.value || map.getLevel() > o.lv) return;
-    const box = (root.value?.parentElement ?? null) as HTMLElement | null; if (!box) return;
+    const box = paintBox(); if (!box) return;
     const W = box.clientWidth; const H = box.clientHeight;
     if (!cv) { cv = document.createElement('canvas'); cv.style.pointerEvents = 'none'; cv.style.display = 'block'; }
     const dpr = window.devicePixelRatio || 1;
@@ -651,13 +663,37 @@ const placeInfo = (d: any, pos: any, kind: NearKind) => {
   el.addEventListener('click', (e) => { e.stopPropagation(); if ((e.target as Element).closest('.kt-pi-x')) placeClose(); });
   placeOv = new k.CustomOverlay({ map, position: pos, xAnchor: 0.5, yAnchor: 1.18, zIndex: 80, content: el, clickable: true });
 };
+/* 받아 둔 목록으로 한 종류만 그린다 — 칸 하나 켤 때마다 18종을 다시 묻던 탓에 요청이 몰려 실패하면 아무것도 안 나왔다(2026-12-22 상세 · 지도검색 '부동산 안 나와') */
+const nearRows: Record<string, any[]> = {};
+const paintNear = (kind: NearKind) => {
+  clearNear(kind.key);
+  if (!nearOn.value || !nearShow.value[kind.key]) return;
+  const doc = root.value?.ownerDocument ?? document;
+  nearMarks[kind.key] = (nearRows[kind.key] ?? []).map((d) => {
+    const el = doc.createElement('div'); el.className = 'kt-near'; el.style.setProperty('--c', kind.color); el.textContent = `${kind.ic} ${String(d.place_name ?? '')}`;
+    const pos = new k.LatLng(Number(d.y), Number(d.x));
+    ['mousedown', 'touchstart', 'dblclick'].forEach((t) => el.addEventListener(t, (e) => e.stopPropagation()));
+    el.addEventListener('click', (e) => { e.stopPropagation(); placeInfo(d, pos, kind); });
+    return new k.CustomOverlay({ map, position: pos, xAnchor: 0.5, yAnchor: 1, zIndex: 32, content: el, clickable: true });
+  });
+};
+/* 켰는데 화면 안에 하나도 없으면(상세 창처럼 크게 확대) 물건 자리와 가장 가까운 3곳이 보이게 넓힌다 */
+const nearIntoView = (keys: string[]) => {
+  const on = keys.filter((x) => nearShow.value[x]); if (!on.length) return;
+  const rows = on.flatMap((x) => nearRows[x] ?? []); if (!rows.length) return;
+  const b = map.getBounds(); if (rows.some((d) => b.contain(new k.LatLng(Number(d.y), Number(d.x))))) return;
+  const c = nearPoint(); const nb = new k.LatLngBounds(); if (c) nb.extend(new k.LatLng(c.lat, c.lng));
+  rows.slice().sort((p, q) => Number(p.distance || 0) - Number(q.distance || 0)).slice(0, 3).forEach((d) => nb.extend(new k.LatLng(Number(d.y), Number(d.x))));
+  map.setBounds(nb, 60, 60, 60, 60);
+};
+const paintOrDraw = (keys: string[]) => { if (keys.every((x) => nearRows[x])) { NEAR_KINDS.filter((x) => keys.includes(x.key)).forEach(paintNear); nearIntoView(keys); } else drawNear(); };
 const drawNear = () => {
   const c = nearPoint(); if (!c) return;
   const loc = new k.LatLng(c.lat, c.lng);
   // 내 물건이 있으면 그 둘레 500m · 1km, 없는 지도(랭킹지도)는 지금 보이는 동네 전체
   const byArea = !props.near;
   const R = byArea ? Infinity : nearRadius.value;
-  const opt: any = byArea ? { useMapBounds: true } : { location: loc, radius: R, sort: k.services.SortBy.DISTANCE };
+  const opt: any = byArea ? { bounds: map.getBounds() } :   /* useMapBounds 는 Places 에 지도를 넘겨야 먹는다 — 안 넘겨 전국 45곳을 받아 화면엔 하나도 없었다(2026-12-22) */ { location: loc, radius: R, sort: k.services.SortBy.DISTANCE };
   NEAR_KINDS.forEach((kind) => {
     // 카카오는 한 쪽에 15곳 — 세 쪽(45곳)까지 받아 모은다
     let acc: any[] = [];
@@ -672,15 +708,8 @@ const drawNear = () => {
         && (!kind.keep || kind.keep.test(String(d.place_name))) && (!kind.skip || !kind.skip.test(String(d.place_name)))
         && (!kind.keepCat || kind.keepCat.test(String(d.category_name))));
       nearCount.value = { ...nearCount.value, [kind.key]: rows.length };
-      if (!nearOn.value || !nearShow.value[kind.key]) return;
-      const doc = root.value?.ownerDocument ?? document;
-      nearMarks[kind.key] = rows.map((d) => {
-        const el = doc.createElement('div'); el.className = 'kt-near'; el.style.setProperty('--c', kind.color); el.textContent = `${kind.ic} ${String(d.place_name ?? '')}`;
-        const pos = new k.LatLng(Number(d.y), Number(d.x));
-        ['mousedown', 'touchstart', 'dblclick'].forEach((t) => el.addEventListener(t, (e) => e.stopPropagation()));
-        el.addEventListener('click', (e) => { e.stopPropagation(); placeInfo(d, pos, kind); });
-        return new k.CustomOverlay({ map, position: pos, xAnchor: 0.5, yAnchor: 1, zIndex: 32, content: el, clickable: true });
-      });
+      nearRows[kind.key] = rows;
+      paintNear(kind);
     };
     if (kind.code) places.categorySearch(kind.code, page, opt);
     else places.keywordSearch(kind.word, page, kind.cat ? { ...opt, category_group_code: kind.cat } : opt);
@@ -696,17 +725,17 @@ const toggleNear = () => {
     if (props.nearCenter && !props.near) k.event.addListener(map, 'idle', onNearIdle);   // 지도 가운데 기준 — 옮기면 다시
   } else { clearNear(); k.event.removeListener(map, 'idle', onNearIdle); }
 };
-const toggleNearKind = (key: string) => { nearShow.value = { ...nearShow.value, [key]: !nearShow.value[key] }; drawNear(); };
+const toggleNearKind = (key: string) => { nearShow.value = { ...nearShow.value, [key]: !nearShow.value[key] }; paintOrDraw([key]); };
 /** 묶음 — 다 켜져 있으면 다 끄고, 아니면 다 켠다 */
 const groupState = (g: NearKind['group']) => { const ks = kindsOf(g); const n = ks.filter((x) => nearShow.value[x.key]).length; return n === 0 ? 'off' : n === ks.length ? 'on' : 'some'; };
-const toggleNearGroup = (g: NearKind['group']) => { const turn = groupState(g) !== 'on'; const next = { ...nearShow.value }; kindsOf(g).forEach((x) => { next[x.key] = turn; }); nearShow.value = next; drawNear(); };
+const toggleNearGroup = (g: NearKind['group']) => { const turn = groupState(g) !== 'on'; const next = { ...nearShow.value }; kindsOf(g).forEach((x) => { next[x.key] = turn; }); nearShow.value = next; paintOrDraw(kindsOf(g).map((x) => x.key)); };
 const groupCount = (g: NearKind['group']) => kindsOf(g).reduce((a, x) => a + (nearCount.value[x.key] ?? 0), 0);
 const setNearRadius = (r: number) => { if (nearRadius.value === r) return; nearRadius.value = r; nearCount.value = {}; drawNear(); };
 const radText = (r: number) => (r >= 1000 ? `${r / 1000}km` : `${r}m`);
 
 // 인쇄 단추는 뺐다(2026-12-02 사용자 — 모든 지도)
 
-onBeforeUnmount(() => {
+onBeforeUnmount(() => { (rvEl.value?.ownerDocument.defaultView ?? window).removeEventListener('resize', onRvResize);
   measuring(false);
   offAll(); stopDraw(); clearDrawn();
   if (school.value) k.event.removeListener(map, 'idle', onIdle);
@@ -745,7 +774,7 @@ onBeforeUnmount(() => {
       <button type="button" :class="{ on: tool === 'radius' }" @click="startTool('radius')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 12h8.5" /><circle cx="12" cy="12" r="1.2" /></svg><span>반경표시</span></button>
     </div>
     <div class="kt-g">
-      <button type="button" :class="{ on: searchOpen }" @click="searchOpen = !searchOpen; layerOpen = false"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg><span>검색</span></button>
+      <button type="button" :class="{ on: searchOpen }" @click="searchOpen = !searchOpen; layerOpen = false; if (searchOpen) measureSearch()"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg><span>검색</span></button>
       <button type="button" :class="{ on: school }" @click="toggleSchool"><svg viewBox="0 0 24 24"><path d="M12 4 2 9l10 5 10-5-10-5Z" /><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5" /></svg><span>교육</span></button>
       <button v-if="hasNear()" type="button" :class="{ on: nearOn }" :data-tip="props.near ? '선정물건 둘레 생활시설' : '지도에 보이는 곳의 생활시설'" @click="toggleNear"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10Z" /><circle cx="12" cy="11" r="2.2" /></svg><span>주변</span></button>
     </div>
@@ -792,7 +821,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <!-- 검색 -->
-    <div v-if="searchOpen" class="kt-pop kt-search">
+    <div v-if="searchOpen" class="kt-pop kt-search" :style="searchPos">
       <form @submit.prevent="runSearch"><input v-model="q" type="search" placeholder="장소 · 주소 검색" autofocus /><button type="submit">찾기</button></form>
       <p v-if="searchMsg" class="kt-msg">{{ searchMsg }}</p>
       <button v-for="r in results" :key="`${r.x},${r.y},${r.name}`" type="button" class="kt-res" @click="goPlace(r)"><b>{{ r.name }}</b><small>{{ r.addr }}</small></button>
@@ -806,7 +835,7 @@ onBeforeUnmount(() => {
     <button type="button" @click="startTool(tool)">취소</button>
   </div>
   <!-- 로드뷰 -->
-  <div v-show="rvShown" class="kt-rv" @click.stop @mousedown.stop @wheel.stop>
+  <div v-show="rvShown" class="kt-rv" :style="rvPos" @click.stop @mousedown.stop @wheel.stop>
     <div ref="rvEl" class="kt-rv-in" />
     <p v-if="rvMsg" class="kt-rv-msg">{{ rvMsg }}</p>
     <button type="button" class="kt-rv-x" aria-label="로드뷰 닫기" @click="rvClose">✕</button>
@@ -859,6 +888,7 @@ onBeforeUnmount(() => {
 .kt-hint button { height: 24px; padding: 0 10px; border: 0; border-radius: 999px; background: #fff; color: #111827; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .kt-rv { position: absolute; right: 70px; top: 10px; bottom: 10px; aspect-ratio: 1 / 1; max-width: calc(100% - 90px); z-index: 650; background: #111; border: 2px solid #2b6df3; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 16px rgba(15, 23, 42, .35); }   /* 오른쪽 정사각형(2026-12-02 사용자 — 가로로 길게 나와 많이 일그러졌다). 도구 막대 왼쪽, 위아래 10px 띄우고 높이 = 폭 */
 .kt-rv-in { position: absolute; inset: 0; }
+:global(.kt-rvout) { z-index: 30 !important; }
 .kt-rv-msg { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; color: #fff; font-size: 13px; background: rgba(17, 24, 39, .7); }
 .kt-rv-x { position: absolute; right: 8px; top: 8px; z-index: 2; width: 30px; height: 30px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .92); font-size: 14px; cursor: pointer; }
 /* 지도 위 표식(카카오가 지도 안에 그린다 — :deep 없이 전역 이름이라 kt- 로 묶는다) */

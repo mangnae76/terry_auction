@@ -5356,7 +5356,8 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .ls-card .r4 { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
 .ls-empty { margin: 24px 0; text-align: center; color: var(--muted); font-size: 13px; } .ls-more { align-self: center; }
 .ls-map { position: relative; min-width: 0; } .ls-map-in { position: absolute; inset: 0; }
-.ls-map-tools { position: absolute; right: 12px; top: 60px; z-index: 10; }
+.ls-map-tools { position: absolute; inset: 60px 12px 0 0; z-index: 10; pointer-events: none; }   /* 2026-12-22 — 크기 0 칸이라 로드뷰 사진 칸이 4px로 찌그러지고 재기 안내 띠가 잘렸다. 지도 크기로 펴고 빈 곳은 지도로 눌림 통과 */
+.ls-map-tools > * { pointer-events: auto; }
 /* 매물 지도 '♥관심' 칩(2026-12-16 시안 v25) — 지도 왼쪽 위 하나. 켜면 빨간 옅은 칩 · 매물 필터 띠는 쉰다(흐리게, 누르지 않음) */
 .ls-favchip { position: absolute; left: 14px; top: 12px; z-index: 10; display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 13px; border-radius: 17px; background: #fff; border: 1px solid #dfe4ec; color: #333d4b; font: inherit; font-size: 13px; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,.08); cursor: pointer; }
 .ls-favchip svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
@@ -11160,7 +11161,11 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     if (t) LGW.ktCss = t; return t; };
   const lgwTools = (el, k, map, near) => { const T = CLOUD.T; if (!el || !T || !T.mountKakaoTools) return null; const root = el.getRootNode();
     if (root && root.host && !root.querySelector('style[data-kt]')) { const st = document.createElement('style'); st.setAttribute('data-kt', '1'); st.textContent = lgwKtCss(); root.appendChild(st); }
-    return T.mountKakaoTools(el, k, map, near || null, null); };   /* near — 물건 자리(주변 단추, 2026-12-22) */
+    /* 새창 3 지도/사진(좌우 두 칸)은 로드뷰 사진을 오른쪽 사진 · 도면 칸 자리에 — 지도를 가리지 않게(2026-12-22 사용자 '로드뷰를 도면 쪽으로') */
+    const rvBox = () => { const cp = el.closest('.cp'); const two = cp && cp.parentElement; if (!two || !two.classList.contains('two2')) return null;
+      const o = [...two.children].find((c) => c !== cp && c.classList.contains('cp')); if (!o) return null;
+      return [...o.children].reduce((a, c) => (!a || c.getBoundingClientRect().height > a.getBoundingClientRect().height ? c : a), null); };
+    return T.mountKakaoTools(el, k, map, near || null, null, { rvBox }); };   /* near — 물건 자리(주변 단추, 2026-12-22) */
   const lgwApi = () => ({
     tools: (el, k, map, near) => lgwTools(el, k, map, near),
     rvWalker: (k, map, rv, opt) => { const T = CLOUD.T; return T && T.attachRvWalker ? T.attachRvWalker(k, map, rv, opt) : null; },   /* 새창 3 로드뷰 — 웹 지도 도구와 같은 방향 표시(2026-12-22) */
