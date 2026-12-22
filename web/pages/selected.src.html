@@ -11130,6 +11130,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       const [cx, cy] = v.place.cx; const m = v.mask; const cv = document.createElement('canvas'); cv.width = m.w; cv.height = m.h; const g = cv.getContext('2d'); const im = g.createImageData(m.w, m.h);
       for (let k = 0; k < m.d.length; k += 1) if (m.d[k]) im.data[k * 4 + 3] = 255; g.putImageData(im, 0, 0);
       const mx = { pi: i, P: v.me.P.map(([a, b]) => [a + cx, b + cy]), ang: v.ang, w: v.imgW, h: v.imgH, place: v.place, ms: cv.toDataURL('image/png'), r: v.r, st: v.st };
+      nd.mx = mx;   /* 자료에도 남긴다 — 미리 불러온 이전 · 다음 물건은 창에 아직 없어 mx 가 버려졌고, 넘어가면 도면 · 경계가 안 나왔다(2026-12-22) */
       if (LGW.ex) LGW.ex.mx(id, mx); if (LGW.px && LGW.pw && !LGW.pw.closed && LGW.pxDoc === LGW.pw.document) LGW.px.mx(id, mx); return;   /* 따로 뜬 창에도 도면얹기 · 경계 */
     }
     console.info(`[도면얹기] ${x.case || id} 못 맞춤 — 도면 ${srcs.length}장 · ${JSON.stringify({ unit: x.unit, bld: x.bld, kind: x.kind, lat: x.lat, lng: x.lng, geo: x.geo })}`);
