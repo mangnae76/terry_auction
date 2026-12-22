@@ -17,7 +17,7 @@ export const attachRvWalker = (k: any, map: any, rv: any, opt: { follow?: boolea
   let shown = false;
   const turn = () => { try { el.style.transform = `rotate(${rv.getViewpoint().pan}deg)`; } catch { /* 아직 사진 없음 */ } };
   /* 로드뷰 사진 칸(avoid)이 점을 덮으면 지도를 옆으로 밀어 사진 칸 왼쪽 빈 곳 가운데에 보이게 — 덮이면 잡아 돌릴 수가 없다(2026-12-22) */
-  const clear = () => requestAnimationFrame(() => {
+  const clear = () => ((opt.doc && opt.doc.defaultView) || window).requestAnimationFrame(() => {   // 지도가 든 창 것으로 — 목록 창이 가려져도 돈다
     const pe = opt.avoid && opt.avoid(); const dot = el.querySelector('[data-rv=dot]') as HTMLElement | null;
     if (!pe || !dot || !pe.offsetParent || !shown) return;
     const pr = pe.getBoundingClientRect(); const d = dot.getBoundingClientRect(); if (!pr.width || !d.width) return;

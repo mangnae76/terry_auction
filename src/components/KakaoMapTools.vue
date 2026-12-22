@@ -35,6 +35,9 @@ const searchOpen = ref(false);
 const layers = ref({ district: false, sky: false, terrain: false, traffic: false, bicycle: false });
 const school = ref(false);
 const root = ref<HTMLElement | null>(null);
+/* 지도가 든 창 — 상세2 · 새창 3 은 따로 뜬 창인데 이 코드는 목록 창에서 돈다. 목록 창의 requestAnimationFrame 은 그 창이 가려지면 멈춰서
+   로드뷰가 까만 칸으로만 떴다(2026-12-22 사용자, 상세2 창이 목록 창을 다 덮을 때). 화면 맞춤은 늘 지도가 든 창 것으로 */
+const win = (): Window => (root.value?.ownerDocument?.defaultView ?? window) as Window;
 
 // ===== 그린 것 · 듣는 것 정리 =====
 let drawn: any[] = [];          // 재기 · 반경 · 검색 · 학교 표식
@@ -174,7 +177,7 @@ const placeRv = () => {
   rvPos.value = r && r.width > 40 && r.height > 40 ? { position: 'fixed', left: `${Math.round(r.left)}px`, top: `${Math.round(r.top)}px`, width: `${Math.round(r.width)}px`, height: `${Math.round(r.height)}px`, right: 'auto', bottom: 'auto', aspectRatio: 'auto', maxWidth: 'none' } : {};
   paintBox()?.classList.toggle('kt-rvout', !!rvPos.value.position);   // 지도 칸이 자기 층이라 옆 칸 사진이 위로 그려졌다 — 띄운 동안 지도 칸을 올림
 };
-const onRvResize = () => { if (!rvShown.value) return; placeRv(); requestAnimationFrame(() => rv?.relayout()); };
+const onRvResize = () => { if (!rvShown.value) return; placeRv(); win().requestAnimationFrame(() => rv?.relayout()); };
 /* 로드뷰 그림판 버리기 — 닫을 때마다 버리고 열 때 새로 만든다. 숨긴 채 남겨 둔 그림판이 다시 열 때 까맣게 나왔다(2026-12-22 사용자 상세2 사진) */
 const rvDrop = () => { rvWalk?.destroy(); rvWalk = null; rv = null; if (rvEl.value) rvEl.value.innerHTML = ''; };
 let rvTry = 0;
@@ -182,7 +185,7 @@ const rvOpen = (pos: any, again = false) => {
   rvShown.value = true; rvMsg.value = ''; placeRv();
   if (!again) rvTry = 0;
   if (props.rvBox) { const w = rvEl.value?.ownerDocument.defaultView ?? window; w.removeEventListener('resize', onRvResize); w.addEventListener('resize', onRvResize); }
-  requestAnimationFrame(() => {
+  win().requestAnimationFrame(() => {
     const el = rvEl.value; if (!el) return;
     if (!rv || again) { rvDrop(); rv = new k.Roadview(el); rvWalk = attachRvWalker(k, map, rv, { doc: el.ownerDocument, avoid: () => el.parentElement ?? null });
       el.addEventListener('webglcontextlost', () => { if (rvShown.value && rvTry < 2) { rvTry += 1; rvOpen(pos, true); } }, true); }   // 그래픽 판이 끊기면 다시 만든다
@@ -195,7 +198,7 @@ const rvOpen = (pos: any, again = false) => {
       me.relayout();
       rvWalk?.show();
     });
-    window.setTimeout(() => {   // 5초 안에 사진이 안 뜨면 까만 칸으로 두지 않고 새로 불러온다 — 두 번 해도 안 되면 알림
+    win().setTimeout(() => {   // 5초 안에 사진이 안 뜨면 까만 칸으로 두지 않고 새로 불러온다 — 두 번 해도 안 되면 알림
       if (ok || rv !== me || !rvShown.value) return;
       if (rvTry < 2) { rvTry += 1; rvOpen(pos, true); } else rvMsg.value = '로드뷰를 불러오지 못했습니다 — 파란 길을 다시 눌러 주세요.';
     }, 5000);
@@ -378,7 +381,7 @@ const agePaint = () => {
 };
 /** 타일이 잇따라 올 때 한 화면 틀에 한 번만 그린다 */
 let agePaintQ = 0;
-const agePaintSoon = () => { if (agePaintQ) return; agePaintQ = requestAnimationFrame(() => { agePaintQ = 0; agePaint(); }); };
+const agePaintSoon = () => { if (agePaintQ) return; agePaintQ = win().requestAnimationFrame(() => { agePaintQ = 0; agePaint(); }); };
 const ageDraw = async () => {
   const run = ++ageRun;
   const lv = map.getLevel();
