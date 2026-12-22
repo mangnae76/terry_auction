@@ -11,10 +11,9 @@ export const attachRvWalker = (k: any, map: any, rv: any, opt: { follow?: boolea
   const doc = opt.doc || document;
   const el = doc.createElement('div');
   el.style.cssText = 'position:relative;width:120px;height:120px;pointer-events:none';
-  el.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><circle data-rv="ring" cx="60" cy="60" r="58" style="fill:rgba(255,255,255,.01);pointer-events:auto;cursor:grab"/><path data-rv="fan" d="${FAN}" style="fill:rgba(43,109,243,.22);stroke:#2b6df3;stroke-width:1.5;pointer-events:auto;cursor:grab"/></svg>`
-    + '<i data-rv="dot" style="pointer-events:auto;cursor:grab;position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;box-sizing:border-box;border-radius:50%;background:#2b6df3;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)"></i>'
-    + '<i data-rv="knob" title="끌어서 방향 돌리기" style="position:absolute;left:50%;top:6px;width:22px;height:22px;margin-left:-11px;box-sizing:border-box;border-radius:50%;background:#fff;border:3px solid #2b6df3;box-shadow:0 1px 3px rgba(0,0,0,.35);pointer-events:auto;cursor:grab"></i>';
-  const ov = new k.CustomOverlay({ content: el, xAnchor: 0.5, yAnchor: 0.5, zIndex: 70, clickable: true });
+  el.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><circle data-rv="ring" cx="60" cy="60" r="58" style="pointer-events:none;fill:rgba(255,255,255,.01)"/><path data-rv="fan" d="${FAN}" style="fill:rgba(43,109,243,.22);stroke:#2b6df3;stroke-width:1.5;pointer-events:auto;cursor:grab"/></svg>`
+    + '<i data-rv="dot" style="pointer-events:none;position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;box-sizing:border-box;border-radius:50%;background:#2b6df3;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)"></i>'
+      const ov = new k.CustomOverlay({ content: el, xAnchor: 0.5, yAnchor: 0.5, zIndex: 70, clickable: false });
   let shown = false;
   const turn = () => { try { el.style.transform = `rotate(${rv.getViewpoint().pan}deg)`; } catch { /* 아직 사진 없음 */ } };
   /* 로드뷰 사진 칸(avoid)이 점을 덮으면 지도를 옆으로 밀어 사진 칸 왼쪽 빈 곳 가운데에 보이게 — 덮이면 잡아 돌릴 수가 없다(2026-12-22) */
@@ -30,22 +29,7 @@ export const attachRvWalker = (k: any, map: any, rv: any, opt: { follow?: boolea
   const onView = () => turn();
   k.event.addListener(rv, 'position_changed', onPos);
   k.event.addListener(rv, 'viewpoint_changed', onView);
-  /* 끌어서 돌리기 — 점 가운데에서 누른 자리 쪽이 보는 방향(북 0 · 동 90) */
-  let drag = false;
-  const rot = (e: PointerEvent) => {
-    const r = (el.querySelector('[data-rv=dot]') as HTMLElement).getBoundingClientRect();
-    const a = (Math.atan2(e.clientX - r.left - r.width / 2, r.top + r.height / 2 - e.clientY) * 180 / Math.PI + 360) % 360;
-    const v = rv.getViewpoint(); rv.setViewpoint({ pan: a, tilt: v.tilt, zoom: v.zoom });
-  };
-  ['mousedown', 'click', 'dblclick', 'touchstart', 'wheel'].forEach((t) => el.addEventListener(t, (e) => e.stopPropagation()));
-  el.addEventListener('pointerdown', (e) => {
-    const t = e.target as Element; if (!t.closest || !t.closest('[data-rv]')) return;
-    e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch { /* 옛 브라우저 */ }
-    drag = true; map.setDraggable(false); if (!t.closest('[data-rv=dot]')) rot(e);   // 점 둘레 어디를 잡아도 돈다(가운데 점은 끌기 시작만)
-  });
-  el.addEventListener('pointermove', (e) => { if (drag) rot(e); });
-  const up = () => { if (!drag) return; drag = false; map.setDraggable(true); };
-  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
+  /* 2026-12-22 사용자 — 지도에서는 돌리지 않는다(사진에서만 돌림). 보는 방향 표시만 남김 */
   return {
     show: () => { shown = true; place(); },
     hide: () => { shown = false; up(); ov.setMap(null); },
