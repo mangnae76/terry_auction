@@ -127,7 +127,7 @@ import KakaoMapTools from '../../src/components/KakaoMapTools.vue';
 /* onFs 를 주면 도구 막대에 전체 · 닫기 단추(다른 지도와 같게, 2026-12-03 — 지도 왼쪽 위 따로 있던 전체화면 단추 · 위 남색 띠의 닫기를 걷음). setFs(true/false) 로 모양만 맞춘다 */
 export const mountKakaoTools = (el, k, map, near, onFs, opts) => {   /* opts.nearCenter — 위치가 없는 지도(지도검색 · 관심물건)도 보이는 곳 기준 '주변'(2026-12-22) */
   const st = vueReactive({ near: near || null, fs: onFs ? 'off' : undefined });
-  const app = createApp({ render: () => h(KakaoMapTools, { k, map, near: st.near, nearCenter: !!(opts && opts.nearCenter), rvBox: (opts && opts.rvBox) || undefined, fs: st.fs, onFs: () => { if (onFs) onFs(); } }) });
+  const app = createApp({ render: () => h(KakaoMapTools, { k, map, near: st.near, nearCenter: !!(opts && opts.nearCenter), rvBox: (opts && opts.rvBox) || undefined, noSchool: !!(opts && opts.noSchool), fs: st.fs, onFs: () => { if (onFs) onFs(); } }) });
   app.mount(el);
   return { setNear: (p) => { st.near = p || null; }, setFs: (on) => { if (onFs) st.fs = on ? 'on' : 'off'; }, unmount: () => app.unmount() };
 };
