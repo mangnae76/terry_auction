@@ -411,6 +411,25 @@ js += r"""
 """
 css += ' .cp[data-q="w"] .bx { overflow:hidden } .cp[data-q="w"] .bx > img { transform-origin:center center;transition:transform .12s ease-out;cursor:zoom-in;user-select:none } .cp[data-q="w"] .bx.zon > img { cursor:grab } .cp[data-q="w"] .bx.zdr > img { cursor:grabbing;transition:none } .cp[data-q="w"] .bx .zt { position:absolute;right:12px;bottom:12px;z-index:3;display:flex;gap:6px } .cp[data-q="w"] .bx .zt button { height:34px;min-width:34px;padding:0 10px;border:1px solid #c9d2e3;border-radius:8px;background:rgba(255,255,255,.92);color:#1f2a44;font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15) } .cp[data-q="w"] .bx .zt button:disabled { opacity:.4;cursor:default } @media (prefers-reduced-motion: reduce) { .cp[data-q="w"] .bx > img { transition:none } }'
 
+# ---- 서류(파일 자료) 창 — 지도보기 · 사진보기 탭을 '지도/사진' 하나로, 늘 좌우 두 칸(2026-12-22 사용자 '아예 같이 합쳐, 좌우로')
+js = sub(js, "DWS=[...BX.slice(0,9),['rg','건물등기'],['hh','세대열람'],BX[9]]", "DWS=[['pm','지도/사진'],...BX.slice(2,9),['rg','건물등기'],['hh','세대열람'],BX[9]]", 1)
+js = sub(js, "else if(PK2(k))pmSet(PW,k,op&&PK2(WK));WK=k;const N=q=>PK2(k)?PK2(q)&&PW[q]:q===k,", "else if(PK2(k)){PW.ph=PW.mp=true}WK=k;const N=q=>q==='pm'?PK2(k):PK2(k)?PK2(q)&&PW[q]:q===k,", 1)
+js = sub(js, "((op&&o.querySelector(`.dwn [data-dw=\"${k}\"]`))||", "((op&&o.querySelector(`.dwn [data-dw=\"${PK2(k)?'pm':k}\"]`))||", 1)
+
+# ---- 서류(파일 자료) 창 위 '로드뷰'도 이 창 안에서(카카오 로드뷰, 물건 자리 가장 가까운 곳), 네이버맵은 뺌(2026-12-22 사용자 '카카오맵하고 로드뷰만')
+js = sub(js, "${x.la?`<a href=\"https://map.kakao.com/link/roadview/${x.la},${x.ln}\" target=\"_blank\" rel=\"noopener\">로드뷰</a>`:''}<a href=\"https://map.naver.com/p/search/${ea}\" target=\"_blank\" rel=\"noopener\">네이버맵</a>", "<button type=\"button\" class=\"dka${k==='rv'?' on':''}\" data-dw=\"rv\" aria-pressed=\"${k==='rv'}\">로드뷰</button>", 1)
+js = sub(js, "PK2(k)||lk||k==='km'?'':", "PK2(k)||lk||k==='km'||k==='rv'?'':", 1)
+js = sub(js, "${k==='km'?'':`${sp?", "${k==='rv'?'<div class=\"drs\"><div class=\"dkm\"><div class=\"dkm-m drm\"></div></div><div class=\"dkm\"><div class=\"dkm-m drv\"></div></div></div>':''}${k==='km'||k==='rv'?'':`${sp?", 1)
+js = sub(js, "if(k==='km')dwKm(o,x);", "if(k==='km')dwKm(o,x);if(k==='rv')dwRv(o,x);", 1)
+js = sub(js, "const dwKm=(o,x)=>{", "const dwRv=(o,x)=>{const b=o.querySelector('.drv'),mb=o.querySelector('.drm');if(!b||!mb)return;const no=(e,t)=>{e.innerHTML=`<p class=\"dkm-no\">${t}</p>`};if(!x.la){no(b,'위치 좌표 없음');return}"
+ "Promise.resolve(API.kakao&&API.kakao()).then(()=>{if(!b.isConnected||!window.kakao||!kakao.maps||!KV().Roadview){no(b,'로드뷰를 열지 못했습니다');return}const c=KLL(x.la,x.ln),m=new (KV().Map)(mb,{center:c,level:3}),rv=new (KV().Roadview)(b),rc=new (KV().RoadviewClient)();"
+ "new (KV().Marker)({position:c,map:m});m.addOverlayMapTypeId(KV().MapTypeId.ROADVIEW);const dot=document.createElement('div');dot.className='drw';const wk=new (KV().CustomOverlay)({content:dot,position:c,xAnchor:.5,yAnchor:.5,zIndex:3});"
+ "const go=(p,r)=>rc.getNearestPanoId(p,r,id=>{if(!b.isConnected)return;if(id==null){if(r>60)no(b,'이 근처 100m 안에 로드뷰가 없습니다');return}rv.setPanoId(id,p)});"
+ "KEV(rv,'position_changed',()=>{const p=rv.getPosition();wk.setPosition(p);wk.setMap(m);m.panTo(p)});KEV(rv,'viewpoint_changed',()=>{dot.style.transform=`rotate(${rv.getViewpoint().pan}deg)`});"
+ "KEV(m,'click',e=>go(e.latLng,50));go(c,100);new ResizeObserver(()=>{if(b.isConnected){rv.relayout();m.relayout()}}).observe(o.querySelector('.drs'))}).catch(()=>no(b,'로드뷰를 열지 못했습니다'))};const dwKm=(o,x)=>{", 1)
+css += ' .dwo .drs { flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;background:var(--line) } .dwo .drs .dkm { min-height:240px } .dwo .drw { width:22px;height:22px;border-radius:50%;background:#2b6df3;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);position:relative } .dwo .drw::after { content:"";position:absolute;left:50%;top:-9px;margin-left:-5px;border:5px solid transparent;border-bottom:8px solid #2b6df3 } @media (max-width:900px) { .dwo .drs { grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr)) } }'
+
+
 ex = """
 API.ex={
  open:(rows,id)=>{DB=rows;L=rows.slice();cur=-1;open(id)},
