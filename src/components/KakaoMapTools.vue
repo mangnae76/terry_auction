@@ -630,8 +630,27 @@ const nearOpen = ref(false);
 const nearShow = ref<Record<string, boolean>>(Object.fromEntries(NEAR_KINDS.map((x) => [x.key, false])));
 const nearCount = ref<Record<string, number>>({});
 const nearMarks: Record<string, any[]> = {};
-const clearNear = (key?: string) => { (key ? [key] : Object.keys(nearMarks)).forEach((kk) => { (nearMarks[kk] ?? []).forEach((m) => m.setMap(null)); nearMarks[kk] = []; }); };
+const clearNear = (key?: string) => { (key ? [key] : Object.keys(nearMarks)).forEach((kk) => { (nearMarks[kk] ?? []).forEach((m) => m.setMap(null)); nearMarks[kk] = []; }); if (!key) placeClose(); };
 const esc = (t: unknown) => String(t ?? '').replace(/[&<>"]/g, '');
+/* 주변 표시를 누르면 정보 상자 — 이름 · 업종 · 전화번호 · 주소 · 거리 · 카카오맵 장소 링크(2026-12-22 사용자 '부동산 누르면 전화번호까지'). 하나만 띄운다 */
+let placeOv: any = null;
+const placeClose = () => { placeOv?.setMap(null); placeOv = null; };
+const placeInfo = (d: any, pos: any, kind: NearKind) => {
+  placeClose();
+  const doc = root.value?.ownerDocument ?? document;
+  const el = doc.createElement('div'); el.className = 'kt-pi'; el.style.setProperty('--c', kind.color);
+  const tel = String(d.phone ?? '').trim(); const addr = String(d.road_address_name || d.address_name || '').trim();
+  const cat = String(d.category_name ?? '').split('>').pop()?.trim() || kind.label;
+  const dist = d.distance ? `${Number(d.distance).toLocaleString('ko-KR')}m` : '';
+  el.innerHTML = `<div class="kt-pi-h"><b>${esc(d.place_name)}</b><button type="button" class="kt-pi-x" aria-label="닫기">✕</button></div>`
+    + `<div class="kt-pi-c">${esc(cat)}${dist ? ` · ${esc(dist)}` : ''}</div>`
+    + `<div class="kt-pi-r"><span>전화</span>${tel ? `<a href="tel:${esc(tel.replace(/[^0-9+]/g, ''))}">${esc(tel)}</a>` : '<em>번호 없음</em>'}</div>`
+    + (addr ? `<div class="kt-pi-r"><span>주소</span><i>${esc(addr)}</i></div>` : '')
+    + (d.place_url ? `<a class="kt-pi-k" href="${esc(d.place_url)}" target="_blank" rel="noopener">카카오맵에서 보기</a>` : '');
+  ['mousedown', 'touchstart', 'dblclick', 'wheel'].forEach((t) => el.addEventListener(t, (e) => e.stopPropagation()));
+  el.addEventListener('click', (e) => { e.stopPropagation(); if ((e.target as Element).closest('.kt-pi-x')) placeClose(); });
+  placeOv = new k.CustomOverlay({ map, position: pos, xAnchor: 0.5, yAnchor: 1.18, zIndex: 80, content: el, clickable: true });
+};
 const drawNear = () => {
   const c = nearPoint(); if (!c) return;
   const loc = new k.LatLng(c.lat, c.lng);
@@ -654,10 +673,14 @@ const drawNear = () => {
         && (!kind.keepCat || kind.keepCat.test(String(d.category_name))));
       nearCount.value = { ...nearCount.value, [kind.key]: rows.length };
       if (!nearOn.value || !nearShow.value[kind.key]) return;
-      nearMarks[kind.key] = rows.map((d) => new k.CustomOverlay({
-        map, position: new k.LatLng(Number(d.y), Number(d.x)), xAnchor: 0.5, yAnchor: 1, zIndex: 32,
-        content: `<div class="kt-near" style="--c:${kind.color}" title="${esc(d.place_name)} · ${esc(d.distance)}m">${kind.ic} ${esc(d.place_name)}</div>`,
-      }));
+      const doc = root.value?.ownerDocument ?? document;
+      nearMarks[kind.key] = rows.map((d) => {
+        const el = doc.createElement('div'); el.className = 'kt-near'; el.style.setProperty('--c', kind.color); el.textContent = `${kind.ic} ${String(d.place_name ?? '')}`;
+        const pos = new k.LatLng(Number(d.y), Number(d.x));
+        ['mousedown', 'touchstart', 'dblclick'].forEach((t) => el.addEventListener(t, (e) => e.stopPropagation()));
+        el.addEventListener('click', (e) => { e.stopPropagation(); placeInfo(d, pos, kind); });
+        return new k.CustomOverlay({ map, position: pos, xAnchor: 0.5, yAnchor: 1, zIndex: 32, content: el, clickable: true });
+      });
     };
     if (kind.code) places.categorySearch(kind.code, page, opt);
     else places.keywordSearch(kind.word, page, kind.cat ? { ...opt, category_group_code: kind.cat } : opt);
@@ -722,8 +745,8 @@ onBeforeUnmount(() => {
     </div>
     <div class="kt-g">
       <button type="button" :class="{ on: searchOpen }" @click="searchOpen = !searchOpen; layerOpen = false"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg><span>검색</span></button>
-      <button v-if="!hasNear()" type="button" :class="{ on: school }" @click="toggleSchool"><svg viewBox="0 0 24 24"><path d="M12 4 2 9l10 5 10-5-10-5Z" /><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5" /></svg><span>교육</span></button>
-      <button v-if="hasNear()" type="button" :class="{ on: nearOn }" :title="props.near ? '선정물건 둘레 생활시설' : '지도에 보이는 곳의 생활시설'" @click="toggleNear"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10Z" /><circle cx="12" cy="11" r="2.2" /></svg><span>주변</span></button>
+      <button type="button" :class="{ on: school }" @click="toggleSchool"><svg viewBox="0 0 24 24"><path d="M12 4 2 9l10 5 10-5-10-5Z" /><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5" /></svg><span>교육</span></button>
+      <button v-if="hasNear()" type="button" :class="{ on: nearOn }" :data-tip="props.near ? '선정물건 둘레 생활시설' : '지도에 보이는 곳의 생활시설'" @click="toggleNear"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10Z" /><circle cx="12" cy="11" r="2.2" /></svg><span>주변</span></button>
     </div>
 
     <!-- 겹쳐 보기 목록(지형도 · 교통 · 자전거) + 그 아래 노후 · 경사 범례(2026-12-02 사용자 — 왼쪽에 두면 지도를 많이 가린다). 위성 단추 높이에서 시작, 목록이 닫혀 있으면 범례가 그 자리.
@@ -845,6 +868,18 @@ onBeforeUnmount(() => {
 :global(.kt-dot) { display: block; width: 9px; height: 9px; border-radius: 50%; background: #fff; border: 2px solid #e03e3e; }
 :global(.kt-thematic .tm-wrap), :global(.kt-thematic .tm-opts) { display: none !important; }   /* 박스를 숨기면 박스 숫자 · 연도 상자(TmBoxOpts)도 같이(2026-12-02 사용자) */
 :global(.kt-found) { background: #e03e3e; color: #fff; border-radius: 8px; padding: 5px 10px; font-size: 12.5px; white-space: nowrap; box-shadow: 0 2px 8px rgba(17, 24, 39, .3); }
+:global(.kt-pi) { position: relative; min-width: 200px; max-width: 260px; padding: 10px 12px; background: #fff; border: 1.5px solid var(--c, #2b6df3); border-radius: 8px; box-shadow: 0 4px 14px rgba(17, 24, 39, .2); color: #111827; font-size: 12.5px; line-height: 1.45; white-space: normal; }
+:global(.kt-pi-h) { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+:global(.kt-pi-h b) { font-size: 14px; font-weight: 700; }
+:global(.kt-pi-x) { flex: none; width: 20px; height: 20px; min-height: 0; padding: 0; border: 0; border-radius: 4px; background: none; color: #6b7280; font-size: 12px; cursor: pointer; }
+:global(.kt-pi-c) { margin: 2px 0 6px; color: #6b7280; font-size: 12px; }
+:global(.kt-pi-r) { display: flex; gap: 8px; margin-top: 3px; }
+:global(.kt-pi-r span) { flex: none; width: 28px; color: #6b7280; }
+:global(.kt-pi-r a) { color: #2b6df3; font-weight: 700; text-decoration: none; }
+:global(.kt-pi-r i) { font-style: normal; }
+:global(.kt-pi-r em) { font-style: normal; color: #9ca3af; }
+:global(.kt-pi-k) { display: inline-block; margin-top: 8px; color: #2b6df3; font-size: 12px; text-decoration: none; }
+:global(.kt-near) { cursor: pointer; }
 :global(.kt-near) { background: #fff; border: 1.5px solid var(--c); color: var(--c); border-radius: 6px; padding: 2px 7px; font-size: 11.5px; font-weight: 700; white-space: nowrap; box-shadow: 0 1px 4px rgba(17, 24, 39, .15); }
 .kt-nearpop { display: grid; gap: 6px; min-width: 170px; }
 .kt-nearpop b { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }

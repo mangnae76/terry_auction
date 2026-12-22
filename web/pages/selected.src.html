@@ -8560,7 +8560,7 @@ span.cal-day.has { cursor: help; }
     if (!L1.mv && !L1.mvP && T && T.createMapView) {
       L1.mvP = T.createMapView(L1.host.querySelector('.l1-map-in'), { zoomControl: 'topright', kakaoTools: true, leaflet: { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.25 } })
         .then((mv) => { L1.mv = mv; L1.mvP = null; L1.fit = '';
-          if (mv.native && T.mountKakaoTools) { try { T.mountKakaoTools(L1.host.querySelector('.l1-map-tools'), mv.native.k, mv.native.map, null, () => {}); } catch (e) { /* 도구 없이 지도만 */ } }
+          if (mv.native && T.mountKakaoTools) { try { T.mountKakaoTools(L1.host.querySelector('.l1-map-tools'), mv.native.k, mv.native.map, null, () => {}, { nearCenter: true }); } catch (e) { /* 도구 없이 지도만 */ } }
           if (mv.native) { try { mv.native.k.event.addListener(mv.native.map, 'zoom_changed', () => l1Draw()); } catch (e) { /* 확대 신호 없이 */ } }   /* 줌이 바뀌면 박스 · 지역 카드를 다시 맞춘다 */
           l1Draw(); })
         .catch(() => { L1.mvP = null; });
@@ -9860,7 +9860,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       const host = $('lsMapIn');
       LS.mvP = T.createMapView(host, { zoomControl: 'topright', kakaoTools: true, leaflet: { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.25 } })
         .then((mv) => { LS.mv = mv; LS.mvP = null; LS.layer = mv.cardLayer(30); LS.layer.onClick(lsBoxClick);
-          if (mv.native && T.mountKakaoTools) { try { T.mountKakaoTools(document.querySelector('.ls-map-tools'), mv.native.k, mv.native.map, null, () => {}); } catch (e) { /* 도구 없이 */ } }
+          if (mv.native && T.mountKakaoTools) { try { T.mountKakaoTools(document.querySelector('.ls-map-tools'), mv.native.k, mv.native.map, null, () => {}, { nearCenter: true }); } catch (e) { /* 도구 없이 */ } }
           if (mv.native) { try { mv.native.map.setCenter(new mv.native.k.LatLng(37.5, 126.95)); mv.native.map.setLevel(10); mv.native.k.event.addListener(mv.native.map, 'idle', () => lsDraw()); } catch (e) { /* 그만 */ } }
           lsDraw(); if (LS.pendingQ && R.ci && R.ci.st === 'ok') lsSearch(); })
         .catch(() => { LS.mvP = null; });
@@ -11158,11 +11158,11 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const lgwKtCss = () => { if (LGW.ktCss) return LGW.ktCss; let t = '';
     for (const sh of document.styleSheets) { let rs = null; try { rs = sh.cssRules; } catch (e) { rs = null; } if (!rs) continue; for (const r of rs) { const c = r.cssText || ''; if (/\.kt[\s.:,{\[-]/.test(c)) t += `${c}\n`; } }
     if (t) LGW.ktCss = t; return t; };
-  const lgwTools = (el, k, map) => { const T = CLOUD.T; if (!el || !T || !T.mountKakaoTools) return null; const root = el.getRootNode();
+  const lgwTools = (el, k, map, near) => { const T = CLOUD.T; if (!el || !T || !T.mountKakaoTools) return null; const root = el.getRootNode();
     if (root && root.host && !root.querySelector('style[data-kt]')) { const st = document.createElement('style'); st.setAttribute('data-kt', '1'); st.textContent = lgwKtCss(); root.appendChild(st); }
-    return T.mountKakaoTools(el, k, map, null, null); };
+    return T.mountKakaoTools(el, k, map, near || null, null); };   /* near — 물건 자리(주변 단추, 2026-12-22) */
   const lgwApi = () => ({
-    tools: (el, k, map) => lgwTools(el, k, map),
+    tools: (el, k, map, near) => lgwTools(el, k, map, near),
     rvWalker: (k, map, rv, opt) => { const T = CLOUD.T; return T && T.attachRvWalker ? T.attachRvWalker(k, map, rv, opt) : null; },   /* 새창 3 로드뷰 — 웹 지도 도구와 같은 방향 표시(2026-12-22) */
     cur: (id) => lgwDwFollow(id),   /* 상세에서 물건이 바뀌면 따로 뜬 파일 자료 창도 같은 물건으로(12-22) */
     today: TODAY_YMD,
