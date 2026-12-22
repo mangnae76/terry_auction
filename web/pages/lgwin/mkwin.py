@@ -436,9 +436,9 @@ js = sub(js, "if(!(d.big==='ph'&&PWO(PIX.w.ph))&&", "if(!(d.big==='ph'&&DWO('pm'
 
 # 모든 상세 지도(상세2 · 새창 3 지도/사진 · 카카오맵)의 오른쪽 도구 — 시안 때 모양만 있던 단추 대신 웹 지도와 같은 KakaoMapTools(로드뷰 · 위성 · 지적도 …).
 #   우리 ＋− 묶음(1단계보다 더 크게 보기 포함)은 그대로 두고 그 아래에 붙인다(2026-12-22 사용자 '같은 지도 같은 로드뷰인데 왜 따로 작동해, 전부 수정')
-js = sub(js, "const KM=el=>{", "const KTM=(el,m)=>{if(!API.tools||el.querySelector(':scope > .kmt'))return;const d=document.createElement('div');d.className='kmt';el.appendChild(d);const x=L[cur];try{API.tools(d,KV(),m,x&&x.la?{lat:x.la,lng:x.ln}:null)}catch(e){}const ro=()=>el.classList.toggle('ktrow',el.clientHeight>0&&el.clientHeight<640);ro();try{new ResizeObserver(ro).observe(el)}catch(e){}};const KM=el=>{", 1)
+js = sub(js, "const KM=el=>{", "const KTM=(el,m)=>{if(!API.tools||el.querySelector(':scope > .kmt'))return;const d=document.createElement('div');d.className='kmt';el.appendChild(d);const x=L[cur];try{API.tools(d,KV(),m,x&&x.la?{lat:x.la,lng:x.ln}:null)}catch(e){}};const KM=el=>{", 1)
 js = sub(js, "m=el._km=new (KV().Map)(el.querySelector('.mv-km'),{center:c,level:l});", "m=el._km=new (KV().Map)(el.querySelector('.mv-km'),{center:c,level:l});KTM(el,m);", 1)
-css += ' .mapv:has(> .kmt) .mv-tb > :not(:first-child) { display:none!important } .mapv > .kmt .kt { top:76px;right:8px;max-height:calc(100% - 84px);overflow-y:auto;scrollbar-width:none } .mapv > .kmt .kt::-webkit-scrollbar { display:none } #win .mapv > .kmt .kt { top:calc(82px + var(--dy,0px));max-height:calc(100% - 90px - var(--dy,0px)) } .mapv.ktrow > .kmt .kt { flex-direction:row-reverse;align-items:flex-start;overflow:visible;max-height:none } .mapv.ktrow > .kmt .kt-g button { height:30px }'
+css += ' .mapv:has(> .kmt) .mv-tb { display:none!important } .mapv > .kmt .kt { top:8px;right:8px;max-height:calc(100% - 16px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin } .mapv > .kmt .kt > * { flex-shrink:0 } #win .mapv > .kmt .kt { top:calc(14px + var(--dy,0px));max-height:calc(100% - 22px - var(--dy,0px)) }'   # 2026-12-22 사용자 — 상세 지도도 관심물건 지도처럼 메뉴 세로 한 줄, 우리 ＋− 묶음 뺌. 넘치면 그 줄 안에서 굴림(막대 보이게)
 
 # 로드뷰 사진 조각 — 상세 창의 img max-width:100% 가 걸려 입체가 깨지고 까맣게 나왔다. 지도 바닥처럼 풀어 준다(2026-12-22 사용자 '상세2 로드뷰 까맣게')
 css += ' .kt-rv img, .kt-rv-in img, .drv img { max-width:none!important;max-height:none!important }'
