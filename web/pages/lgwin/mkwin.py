@@ -381,6 +381,20 @@ def _dark_css(src):
     return run(src)
 css += '\n/* 밤모드 — mkwin.py 가 위 색에서 만든 것 */\n' + _dark_css(css) + '\n:host(.dark) .bd, :host(.dark) .win {color-scheme:dark}'
 
+# ---- 서류(파일 자료) 창 위 '카카오맵' — 바깥 링크 대신 이 창 안을 카카오 지도로 채운다. 아래 탭(지도보기 · 사진보기 · 건축물대장 …)을 누르면 그 자료로(2026-12-22 사용자)
+js = sub(js, '<a href="https://map.kakao.com/link/search/${ea}" target="_blank" rel="noopener">카카오맵</a>', '<button type="button" class="dka${k===\'km\'?\' on\':\'\'}" data-dw="km" aria-pressed="${k===\'km\'}">카카오맵</button>', 1)
+js = sub(js, "${PK2(k)||lk?'':`<div class=\"dbr\">", "${PK2(k)||lk||k==='km'?'':`<div class=\"dbr\">", 1)
+js = sub(js, "<div class=\"dbd\">${sp?", "<div class=\"dbd\">${k==='km'?'<div class=\"dkm\"><div class=\"dkm-m\"></div><div class=\"dkm-t\"><button type=\"button\" data-km=\"sky\">스카이뷰</button><button type=\"button\" data-km=\"in\" aria-label=\"크게\">＋</button><button type=\"button\" data-km=\"out\" aria-label=\"작게\">−</button></div></div>':''}${k==='km'?'':`${sp?", 1)
+js = sub(js, "<div>${dvT(k,!SM(),PW)}</div>`}</div></div>", "<div>${dvT(k,!SM(),PW)}</div>`}</div>`}</div></div>", 1)
+js = sub(js, "if(sp)dwSp();mwake();opFill();(op?o.querySelector(`.dwn [data-dw=\"${k}\"]`):o.querySelector('.dwt .xx')).focus({preventScroll:true})};",
+ "if(sp)dwSp();if(k==='km')dwKm(o,x);mwake();opFill();((op&&o.querySelector(`.dwn [data-dw=\"${k}\"]`))||o.querySelector('.dwt .xx')).focus({preventScroll:true})};"
+ "const dwKm=(o,x)=>{const w=o.querySelector('.dkm'),b=o.querySelector('.dkm-m');if(!b)return;if(!x.la){b.innerHTML='<p class=\"dkm-no\">위치 좌표 없음</p>';return}"
+ "Promise.resolve(API.kakao&&API.kakao()).then(()=>{if(!b.isConnected||!window.kakao||!kakao.maps)return;const c=KLL(x.la,x.ln),m=new (KV().Map)(b,{center:c,level:3});new (KV().Marker)({position:c,map:m});"
+ "new ResizeObserver(()=>{if(b.isConnected)m.relayout()}).observe(b);"
+ "w.querySelector('.dkm-t').onclick=e=>{const t=e.target.closest('[data-km]');if(!t)return;const a=t.dataset.km;if(a==='in')m.setLevel(m.getLevel()-1,{animate:true});else if(a==='out')m.setLevel(m.getLevel()+1,{animate:true});else{const on=!t.classList.contains('on');t.classList.toggle('on',on);m.setMapTypeId(on?KV().MapTypeId.HYBRID:KV().MapTypeId.ROADMAP)}}}).catch(()=>0)};", 1)
+css += ' .dwo .dwt .dka { flex:none;display:inline-flex;align-items:center;height:32px;padding:0 10px;border:0;border-radius:6px;background:none;color:#dfe5f3;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap } .dwo .dwt .dka:hover, .dwo .dwt .dka.on { background:rgba(255,255,255,.14);color:#fff } .dwo .dwt .dka:focus-visible { outline:2px solid #fff;outline-offset:-2px }'
+css += ' .dwo .dkm { position:relative;flex:1;min-width:0;min-height:0 } .dwo .dkm-m { position:absolute;inset:0 } .dwo .dkm-no { margin:0;padding:24px;color:var(--muted);font-size:14px } .dwo .dkm-t { position:absolute;top:12px;right:12px;z-index:2;display:flex;gap:6px } .dwo .dkm-t button { height:34px;min-width:34px;padding:0 10px;border:1px solid #c9d2e3;border-radius:8px;background:#fff;color:#1f2a44;font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15) } .dwo .dkm-t button.on { background:#2b6df3;border-color:#2b6df3;color:#fff } .dwo .nar .dwt .dka { display:none }'
+
 ex = """
 API.ex={
  open:(rows,id)=>{DB=rows;L=rows.slice();cur=-1;open(id)},
