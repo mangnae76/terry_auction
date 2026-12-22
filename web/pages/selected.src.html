@@ -10152,7 +10152,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const dwWon = (v) => { const n = Number(String(v ?? '').replace(/[^\d]/g, '')); return n > 0 ? `${n.toLocaleString('ko-KR')}원` : ''; };
   const dwArea = (s0) => { const m = /([\d.]+)\s*㎡/.exec(String(s0 || '')); const a = m ? Number(m[1]) : 0; return a > 0 ? `${a.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡ / ${(a * 0.3025).toFixed(2)}평` : ''; };   /* 빌라 면적 규칙 ㎡ / 평 */
   const dwMask = (s0) => String(s0 || '').replace(/O+/g, (a) => '○'.repeat(Math.min(a.length, 3)));   /* 법원 가림 O → ○(시안 그대로, 셋까지) */
-  const dwHide = (s0, names) => { let s1 = String(s0 || ''); (names || []).forEach((n) => { if (n && n.length > 1) s1 = s1.split(n).join(/^주식회사/.test(n) ? '주식회사 ○○○' : '○○○'); }); return s1.replace(/\(([가-힣]{2,4}), (남|여)/g, '(○○○, $2').replace(/[가-힣]{1,3}\*+/g, '○○○'); };   /* 현황조사서는 법원이 이름을 안 가리거나 '김태*'처럼 반만 가린다 — 모두 ○○○ */
+  const dwHide = (s0) => String(s0 || '');   /* 이름은 받은 그대로(2026-12-22 사용자 규칙 '이름 다 나오게 해. 어떤 거든') */
   const dwTbl = (cols, head, rows, cls) => `<table class="it-table dw-t${cls ? ` ${cls}` : ''}"><colgroup>${cols.map((w) => (w ? `<col style="width:${w}px">` : '<col>')).join('')}</colgroup><thead><tr>${head.map(([h, c]) => `<th class="${c}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v, i) => `<td class="${head[i][1]}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const dwKv = (pairs) => `<table class="it-table dw-kv"><colgroup><col style="width:110px"><col><col style="width:110px"><col></colgroup><tbody>${pairs.map((pr) => `<tr>${pr.map(([a, b, c]) => `<th>${a}</th><td class="${c || ''}">${b}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const dwData = (j) => (j && j.data && typeof j.data === 'object' ? j.data : null);
@@ -10202,7 +10202,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     }
     return '';
   }
-  const DW_META = { ph: () => `법원 사진 ${DW.ph.length}장`, cs: () => '법원 사건내역 그대로', bp: () => '법원 부동산 표시 그대로', dx: () => '법원 기일내역 그대로', mu: () => '법원 문건 · 송달 그대로 · 이름 가림', cu: () => '집행관 현황조사서 글 그대로 · 이름 가림',
+  const DW_META = { ph: () => `법원 사진 ${DW.ph.length}장`, cs: () => '법원 사건내역 그대로', bp: () => '법원 부동산 표시 그대로', dx: () => '법원 기일내역 그대로', mu: () => '법원 문건 · 송달 그대로', cu: () => '집행관 현황조사서 글 그대로',
     ae: () => { const a = DW.doc.ae || {}; return [a.no ? `평가번호 ${a.no}` : '', a.exmnYmd ? `조사 ${dwDay(a.exmnYmd)}` : '', a.wrtYmd ? `작성 ${dwDay(a.wrtYmd)}` : ''].filter(Boolean).join(' · '); },
     sp: () => 'PDF 원본' };
   const dwHas = (k) => (k === 'ph' ? DW.ph.length > 0 : k === 'ae' ? Number((DW.doc.ae || {}).pages) > 0 : k === 'sp' ? !!(DW.doc.sp && DW.doc.sp.file)
@@ -10972,13 +10972,10 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   /* 임차인 이름 — 사람은 첫 글자 + ○○, 회사는 그대로(시안 규칙). 괄호 안 '임차인 홍길동'도 가림 */
   /* 명세서 원본에서 가릴 사람 이름 — 점유자 칸 이름(괄호 안 '임차인 홍길동' 포함) + 비고 줄 맨 앞 '홍길동:' . 회사 이름은 두고(채권자 · 회사는 안 가림) */
   const LGW_NSTOP = /^(임차인|점유자|소유자|채권자|채무자|참고|비고|기타|주의|현황|조사|등기|신고|결과|미상|불명)$/;
-  const lgwHide = (sp) => { const out = new Set(); const add = (t0) => { const t = String(t0 || '').replace(/[\s*]+/g, ''); if (/^[가-힣]{2,4}$/.test(t) && !LGW_CO.test(t) && !LGW_NSTOP.test(t)) out.add(t); };
-    ((sp && sp.rows) || []).forEach((r) => { const s = String(r.name || '').replace(/\s+/g, ''); const m = /^(.+?)\((.*?)\)?$/.exec(s); if (!m) { add(s); return; } add(m[1]); add(m[2].replace(/^(임차인|양도인|승계인|전세권자|임차권자|입주자):?/, '')); });
-    String((sp && sp.note) || '').split('\n').forEach((l) => { const m = /^\s*([가-힣]{2,4})\s*[:：]/.exec(l); if (m) add(m[1]); });
-    return [...out].sort((a, b) => b.length - a.length); };
-  const lgwMask = (s, hide) => hide.reduce((a, n) => a.split(n).join(`${n[0]}○○`), String(s || ''));
+  const lgwHide = () => [];   /* 명세서 원본 이름 가리지 않음(2026-12-22 사용자 규칙) */
+  const lgwMask = (s) => String(s || '');
   const lgwNm = (n0) => { const s0 = String(n0 || '').replace(/\s+/g, '').replace(/\*+/g, ''); if (!s0) return '-';
-    const one = (t) => (!t ? '' : LGW_CO.test(t) ? t.slice(0, 24) : /^[A-Za-z]/.test(t) ? `${t[0]}○○○` : `${t[0]}○○`);
+    const one = (t) => (!t ? '' : LGW_CO.test(t) ? t.slice(0, 24) : t);   /* 사람 이름 그대로(2026-12-22 사용자 규칙) */
     const m = /^(.+?)\((.*?)\)?$/.exec(s0); if (!m) return one(s0);
     const inner = m[2].replace(/^(임차인|양도인|승계인|전세권자|임차권자|입주자)\s*:?\s*/, (a, k) => `${k} `).replace(/(임차인|양도인|승계인|전세권자|임차권자|입주자) ([가-힣A-Za-z]{2,5})/, (a, k, nm) => `${k} ${one(nm)}`);
     return `${one(m[1])}(${inner})`; };
@@ -11149,7 +11146,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     await (LGW.spw && LGW.spw.get(id));   /* 가릴 이름을 안 뒤에 그린다 */
     const m = LGW.meta.get(id); const T = CLOUD.T; if (!m || !m.file || !T || !T.openPdfPages) return null;
     const pdf = await T.openPdfPages(`${m.base}/${m.seq}/${m.file}`); const o = { p: [], c: [], b: (m.bp || []).filter((n) => n <= Math.min(pdf.n, 12)).map((n) => n - 1) };   /* b — 부동산의 표시 쪽(목록 칸) */
-    for (let i = 1; i <= Math.min(pdf.n, 12); i += 1) { const cv = document.createElement('canvas'); await pdf.draw(i, cv, 1130, m.hide || []);   /* 임차인 이름만 가림 */
+    for (let i = 1; i <= Math.min(pdf.n, 12); i += 1) { const cv = document.createElement('canvas'); await pdf.draw(i, cv, 1130, m.hide || []);
       const bl = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.85)); if (!bl) continue; o.p.push(URL.createObjectURL(bl)); o.c.push([0, 0, 1130, Math.round((1130 * cv.height) / Math.max(1, cv.width))]); }
     return o.p.length ? o : null;
   }

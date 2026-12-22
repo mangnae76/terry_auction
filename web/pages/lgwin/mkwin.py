@@ -464,6 +464,12 @@ js = sub(js, "el.addEventListener('wheel',e=>{if(MS.ed)", "el.addEventListener('
 # 2026-12-22 사용자 — 상세 지도를 크게(CSS 확대) 본 채로 거리재기 · 면적재기 · 반경 · 로드뷰를 켜면 누른 자리가 어긋나 안 되던 것. 켜는 순간 확대를 1배로
 js = sub(js, "const d=document.createElement('div');d.className='kmt';el.appendChild(d);const x=L[cur];", "const d=document.createElement('div');d.className='kmt';el.appendChild(d);d.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.kt button');if(b&&/로드뷰|거리재기|면적재기|반경표시/.test(b.textContent)&&MS.xz>1){MS.xz=1;mall()}},true);const x=L[cur];", 1)
 
+# 이름 가림 글 걷기 — 이름은 어디든 그대로(2026-12-22 사용자 규칙 '이름 다 나오게 해. 어떤 거든')
+js = sub(js, "cu:['현황조사서','임차인 이름만 가림']", "cu:['현황조사서','']", 1)
+js = sub(js, "sp:['매물명세서','법원 원본, 임차인 이름만 가림']", "sp:['매물명세서','법원 원본']", 1)
+js = sub(js, "${d.ten.length?`${d.ten.length}명 · 이름 가림`:''}", "${d.ten.length?`${d.ten.length}명`:''}", 1)
+js = sub(js, "${sp?'PDF 원본, 임차인 이름만 가림':DVN[k][1]}", "${sp?'PDF 원본':DVN[k][1]}", 1)
+
 # 새창 3 — 화면 폭 전부로 열고, 지도/사진은 여백 줄여 꽉 차게(2026-12-22 사용자 '길게 화면 꽉 차게')
 css += ' .dwo .dwp:has(.cmp) { padding:12px } .dwo .dwp > div:has(.cmp) { max-width:none;padding:12px 14px 14px } @media (max-width:900px) { .dwo .dwp:has(.cmp) { padding:12px } }'
 
