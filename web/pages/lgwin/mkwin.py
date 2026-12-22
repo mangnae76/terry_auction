@@ -198,7 +198,7 @@ js = sub(js, "if(d.big){const q=c.dataset.q;Object.assign(PIX.w,PIX[q]);dwGo(d.b
 
 # 파일 자료(서류 창)도 상세 창처럼 따로 뜨는 브라우저 창으로(2026-12-22 사용자 '파일 자료도 새창, 창 밖으로 나가게, 상세창처럼').
 #   누른 창이 lgwdw.html 을 열고, 그 창은 목록 창(__lgwDwReady)에 붙어 같은 lgwin.js 를 '파일 자료만' 모드(host.dwp)로 그린다. 창이 막히면 예전처럼 안 칸
-DWJ = r"""const DWO=k=>{if(API.dwp)return false;const x=L[cur];if(!x)return false;const OW=host.ownerDocument.defaultView||window,S=OW.screen||screen;OW.__lgwDw={k,id:x.i};const aw=S.availWidth||1280,W=Math.min(1240,aw-40),H=S.availHeight||900;let w=null;try{w=OW.open(new URL('lgwdw.html',OW.document.baseURI).href,'mtFile',`resizable=yes,left=${Math.max(0,aw-W-10)},top=0,width=${W},height=${H}`)}catch(e){w=null}if(!w)return false;try{w.focus()}catch(e){}return true};
+DWJ = r"""const DWO=k=>{if(API.dwp)return false;const x=L[cur];if(!x)return false;const OW=host.ownerDocument.defaultView||window,S=OW.screen||screen;OW.__lgwDw={k,id:x.i};const W=S.availWidth||1280,H=S.availHeight||900,X=S.availLeft||0,Y=S.availTop||0;let w=null;try{w=OW.open(new URL('lgwdw.html',OW.document.baseURI).href,'mtFile',`resizable=yes,left=${X},top=${Y},width=${W},height=${H}`)}catch(e){w=null}if(!w)return false;try{w.moveTo(X,Y);w.resizeTo(W,H)}catch(e){}try{w.focus()}catch(e){}return true};
 """
 js = sub(js, "const cpPh=q=>{", DWJ + "const cpPh=q=>{", 1)
 # 상세에서 물건이 바뀌면 목록 창에 알린다 — 따로 뜬 파일 자료 창이 같은 물건으로 따라간다(12-22 사용자)
@@ -427,6 +427,9 @@ js = sub(js, "const dwKm=(o,x)=>{", "const dwRv=(o,x)=>{const b=o.querySelector(
 css += ' .dwo .kmf { height:100% } .dwo .kmf .cv-ch, .dwo .kmf .mv-tb { display:none!important } .dwo .kmf .kmt { position:absolute;right:12px;top:12px;z-index:10 }'
 css += ' .dwo .drs { flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;background:var(--line) } .dwo .drs .dkm { min-height:240px } .dwo .drw { width:22px;height:22px;border-radius:50%;background:#2b6df3;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);position:relative } .dwo .drw::after { content:"";position:absolute;left:50%;top:-9px;margin-left:-5px;border:5px solid transparent;border-bottom:8px solid #2b6df3 } @media (max-width:900px) { .dwo .drs { grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr)) } }'
 
+
+# 새창 3 — 화면 폭 전부로 열고, 지도/사진은 여백 줄여 꽉 차게(2026-12-22 사용자 '길게 화면 꽉 차게')
+css += ' .dwo .dwp:has(.cmp) { padding:12px } .dwo .dwp > div:has(.cmp) { max-width:none;padding:12px 14px 14px } @media (max-width:900px) { .dwo .dwp:has(.cmp) { padding:12px } }'
 
 ex = """
 API.ex={
