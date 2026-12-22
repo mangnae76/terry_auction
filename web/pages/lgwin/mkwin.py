@@ -424,7 +424,7 @@ js = sub(js, "const dwKm=(o,x)=>{", "const dwRv=(o,x)=>{const b=o.querySelector(
  "const go=(p,r)=>rc.getNearestPanoId(p,r,id=>{if(!b.isConnected)return;if(id==null){if(r>60)no(b,'이 근처 100m 안에 로드뷰가 없습니다');return}rv.setPanoId(id,p)});"
  ""
  "KEV(m,'click',e=>go(e.latLng,50));go(c,100);new ResizeObserver(()=>{if(b.isConnected){rv.relayout();m.relayout()}}).observe(o.querySelector('.drs'))}).catch(()=>no(b,'로드뷰를 열지 못했습니다'))};const dwKm=(o,x)=>{", 1)
-css += ' .dwo .kmf { height:100% } .dwo .kmf .cv-ch, .dwo .kmf .mv-tb { display:none!important } .dwo .kmf .kmt { position:absolute;right:12px;top:12px;z-index:10 }'
+css += ' .dwo .kmf { height:100% } .dwo .kmf .cv-ch { display:none!important }'
 css += ' .dwo .drs { flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;background:var(--line) } .dwo .drs .dkm { min-height:240px } @media (max-width:900px) { .dwo .drs { grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr)) } }'
 
 
@@ -433,6 +433,12 @@ js = sub(js, "if(d.bg!==undefined){PIX.w.ph=Math.max(0,BV().indexOf(BF()[+d.bg||
 
 # 상세2 큰 사진도 까만 사진 창 대신 새창 3 지도/사진 탭(2026-12-22 사용자)
 js = sub(js, "if(!(d.big==='ph'&&PWO(PIX.w.ph))&&", "if(!(d.big==='ph'&&DWO('pm',PIX.w.ph))&&", 1)
+
+# 모든 상세 지도(상세2 · 새창 3 지도/사진 · 카카오맵)의 오른쪽 도구 — 시안 때 모양만 있던 단추 대신 웹 지도와 같은 KakaoMapTools(로드뷰 · 위성 · 지적도 …).
+#   우리 ＋− 묶음(1단계보다 더 크게 보기 포함)은 그대로 두고 그 아래에 붙인다(2026-12-22 사용자 '같은 지도 같은 로드뷰인데 왜 따로 작동해, 전부 수정')
+js = sub(js, "const KM=el=>{", "const KTM=(el,m)=>{if(!API.tools||el.querySelector(':scope > .kmt'))return;const d=document.createElement('div');d.className='kmt';el.appendChild(d);try{API.tools(d,KV(),m)}catch(e){}};const KM=el=>{", 1)
+js = sub(js, "m=el._km=new (KV().Map)(el.querySelector('.mv-km'),{center:c,level:l});", "m=el._km=new (KV().Map)(el.querySelector('.mv-km'),{center:c,level:l});KTM(el,m);", 1)
+css += ' .mapv:has(> .kmt) .mv-tb > :not(:first-child) { display:none!important } .mapv > .kmt .kt { top:76px;right:8px;max-height:calc(100% - 84px);overflow-y:auto;scrollbar-width:none } .mapv > .kmt .kt::-webkit-scrollbar { display:none } #win .mapv > .kmt .kt { top:calc(82px + var(--dy,0px));max-height:calc(100% - 90px - var(--dy,0px)) }'
 
 # 새창 3 — 화면 폭 전부로 열고, 지도/사진은 여백 줄여 꽉 차게(2026-12-22 사용자 '길게 화면 꽉 차게')
 css += ' .dwo .dwp:has(.cmp) { padding:12px } .dwo .dwp > div:has(.cmp) { max-width:none;padding:12px 14px 14px } @media (max-width:900px) { .dwo .dwp:has(.cmp) { padding:12px } }'
