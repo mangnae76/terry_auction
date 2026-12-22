@@ -32,7 +32,7 @@ export const attachRvWalker = (k: any, map: any, rv: any, opt: { follow?: boolea
   /* 2026-12-22 사용자 — 지도에서는 돌리지 않는다(사진에서만 돌림). 보는 방향 표시만 남김 */
   return {
     show: () => { shown = true; place(); },
-    hide: () => { shown = false; up(); ov.setMap(null); },
-    destroy: () => { shown = false; up(); ov.setMap(null); k.event.removeListener(rv, 'position_changed', onPos); k.event.removeListener(rv, 'viewpoint_changed', onView); },
+    hide: () => { shown = false; ov.setMap(null); },   // up() — 끌어 돌리기를 뺄 때(12-22 18:37) 지운 함수를 부르던 것, 끄기가 거기서 멈춰 로드뷰 단추가 켜진 채 갇혔다
+    destroy: () => { shown = false; ov.setMap(null); k.event.removeListener(rv, 'position_changed', onPos); k.event.removeListener(rv, 'viewpoint_changed', onView); },
   };
 };
