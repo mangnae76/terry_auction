@@ -420,7 +420,7 @@ js = sub(js, "${k==='km'?'':`${sp?", "${k==='rv'?'<div class=\"drs\"><div class=
 js = sub(js, "if(k==='km')dwKm(o,x);", "if(k==='km')dwKm(o,x);if(k==='rv')dwRv(o,x);", 1)
 js = sub(js, "const dwKm=(o,x)=>{", "const dwRv=(o,x)=>{const b=o.querySelector('.drv'),mb=o.querySelector('.drm');if(!b||!mb)return;const no=(e,t)=>{e.innerHTML=`<p class=\"dkm-no\">${t}</p>`};if(!x.la){no(b,'위치 좌표 없음');return}"
  "Promise.resolve(API.kakao&&API.kakao()).then(()=>{if(!b.isConnected||!window.kakao||!kakao.maps||!KV().Roadview){no(b,'로드뷰를 열지 못했습니다');return}const c=KLL(x.la,x.ln),m=new (KV().Map)(mb,{center:c,level:3}),rv=new (KV().Roadview)(b),rc=new (KV().RoadviewClient)();"
- "new (KV().Marker)({position:c,map:m});m.addOverlayMapTypeId(KV().MapTypeId.ROADVIEW);const W=API.rvWalker&&API.rvWalker(KV(),m,rv,{follow:true,doc:document});if(W)W.show();"
+ "new (KV().Marker)({position:c,map:m});m.addOverlayMapTypeId(KV().MapTypeId.ROADVIEW);const W=API.rvWalker&&API.rvWalker(KV(),m,rv,{follow:true,doc:document});if(W)W.show();if(API.tools){const kt=document.createElement('div');kt.className='kmt';mb.appendChild(kt);try{API.tools(kt,KV(),m)}catch(e){}}"
  "const go=(p,r)=>rc.getNearestPanoId(p,r,id=>{if(!b.isConnected)return;if(id==null){if(r>60)no(b,'이 근처 100m 안에 로드뷰가 없습니다');return}rv.setPanoId(id,p)});"
  ""
  "KEV(m,'click',e=>go(e.latLng,50));go(c,100);new ResizeObserver(()=>{if(b.isConnected){rv.relayout();m.relayout()}}).observe(o.querySelector('.drs'))}).catch(()=>no(b,'로드뷰를 열지 못했습니다'))};const dwKm=(o,x)=>{", 1)
