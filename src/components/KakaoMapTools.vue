@@ -848,6 +848,7 @@ onBeforeUnmount(() => { (rvEl.value?.ownerDocument.defaultView ?? window).remove
 .kt-g { display: flex; flex-direction: column; background: #fff; border: 1px solid #d7deea; border-radius: 9px; box-shadow: 0 1px 4px rgba(17, 24, 39, .14); overflow: hidden; }
 .kt-g button { width: 48px; height: 36px; border: 0; border-top: 1px solid #edf0f6; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; cursor: pointer; color: #374151; font-family: inherit; }
 .kt-g button:first-child { border-top: 0; }
+.kt button:active, .kt-side button:active, .kt-pop button:active, .kt-rv button:active, .kt-hint button:active { transform: none; }   /* 웹 전체 button:active 1px 내림이 지도 단추를 딸깍 움직였다(2026-12-22 사용자) */
 .kt-g button:hover { background: #f4f7ff; }
 .kt-g button.on { background: #eaf0ff; color: #2b6df3; }
 /* 전체 · 닫기 — 눈에 먼저 들어오게 옅은 색(2026-12-03 사용자). 전체는 파랑, 닫기는 빨강 */
