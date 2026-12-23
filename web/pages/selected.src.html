@@ -5053,6 +5053,7 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 .fd-ord { display: flex; align-items: center; gap: 6px; height: 46px; margin: 0 0 8px; padding: 0 6px 0 10px; border: 1px solid var(--line); border-radius: 10px; font-weight: 600; } .fd-ord svg { width: 16px; height: 16px; color: var(--muted); flex: 0 0 auto; } .fd-ord .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fd-ord .ed { flex: 0 0 auto; display: flex; gap: 4px; margin-left: auto; } .fd-ord .ed button { height: 30px; min-width: 30px; padding: 0 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text-2); font-size: 12px; cursor: pointer; } .fd-ord .ed button:disabled { opacity: .3; cursor: default; } .fd-ord .ed .r { color: #e5484d; }
 .fd-none { margin: 6px 0 4px; color: var(--muted); font-size: 13px; }
+.fd-ord { padding-left: 2px; } .fd-ord .dg { flex: 0 0 auto; display: grid; place-items: center; width: 28px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: grab; touch-action: none; } .fd-ord .dg svg { width: 18px; height: 18px; } .fd-ord .dg:hover { color: var(--text-2); background: var(--surface-2, #f3f5f9); } .fd-ord .dg:focus-visible { outline: 2px solid #2b6df3; outline-offset: -2px; } .fd-ord.drg { position: relative; z-index: 2; background: var(--blue-soft); box-shadow: 0 4px 12px rgba(17, 24, 39, .16); } .fd-ord.drg .dg { cursor: grabbing; color: #2b6df3; }   /* 폴더 편집 손잡이(12-23) */
 .l1-fdh { display: flex; align-items: baseline; gap: 8px; padding: 2px 2px 10px; } .l1-fdh b { font-size: 16px; font-weight: 800; } .l1-fdh span { font-size: 13px; color: var(--muted); }   /* 폴더를 고르면 카드 위 '폴더명 N건' */
 .l1-fdempty { margin: 24px 0; text-align: center; color: var(--muted); font-size: 14px; }
 .lsc-vw { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: #71717a; } .lsc-vw svg { width: 14px; height: 14px; display: block; color: #a1a1aa; } .lsc-vw.me svg { color: #2b6df3; } .lsc-vw .up { color: #2b6df3; }
@@ -8652,12 +8653,28 @@ span.cal-day.has { cursor: help; }
     if (m.kind === 'fdmemo') return wrap(`<h2>메모</h2><textarea id="fdMemoIn" class="fd-in fd-ta" maxlength="100" placeholder="메모 입력">${esc(m.value || '')}</textarea><div class="fd-cnt"><span id="fdCnt" class="num">${String(m.value || '').length}</span>/100</div>${two('취소', '저장하기')}`, '메모');
     if (m.kind === 'fddel') return wrap(`<h2>'${esc(m.name)}' 폴더를 지울까요?</h2><p class="s">안에 든 물건 ${m.n.toLocaleString('ko-KR')}건은 지워지지 않고 '폴더없음'으로 옮겨집니다.</p>${two('그대로두기', '지우기', 'danger')}`, '폴더 지우기');
     const d = m.draft || [];
-    return wrap(`<h2>폴더 편집</h2><p class="s">▲▼로 순서를 바꿉니다</p><div id="fdOrds">${fdOrdRows(d)}</div>${two('취소', '저장하기')}`, '폴더 편집');
+    return wrap(`<h2>폴더 편집</h2><p class="s">손잡이를 끌거나 ▲▼로 순서를 바꿉니다</p><div id="fdOrds">${fdOrdRows(d)}</div>${two('취소', '저장하기')}`, '폴더 편집');
   }
   /* 폴더 편집 줄 — 이름바꾸기 · 폴더지우기 · ▲▼(2026-12-16 사용자). 순서를 바꾸면 창을 다시 그리지 않고 줄만 바꿔 끼우고, 옮긴 줄에 잠깐 파란 불(번쩍임 없이 바뀐 게 보이게) */
   function fdOrdRows(d, hi) {
-    return d.length ? d.map((f, i) => `<div class="fd-ord${i === hi ? ' moved' : ''}">${FD_SVG}<span class="nm">${esc(f.name)}</span><span class="ed"><button type="button" data-act="fd-ren" data-v="${i}">이름바꾸기</button><button type="button" class="r" data-act="fd-del" data-v="${i}">폴더지우기</button><button type="button" data-act="fd-up" data-v="${i}" aria-label="위로"${i === 0 ? ' disabled' : ''}>▲</button><button type="button" data-act="fd-down" data-v="${i}" aria-label="아래로"${i === d.length - 1 ? ' disabled' : ''}>▼</button></span></div>`).join('')
+    return d.length ? d.map((f, i) => `<div class="fd-ord${i === hi ? ' moved' : ''}"><button type="button" class="dg" data-v="${i}" aria-label="${esc(f.name)} 순서 바꾸기, 위아래 화살표" data-tip="끌어서 순서 바꾸기"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></g></svg></button><span class="nm">${esc(f.name)}</span><span class="ed"><button type="button" data-act="fd-ren" data-v="${i}">이름바꾸기</button><button type="button" class="r" data-act="fd-del" data-v="${i}">폴더지우기</button><button type="button" data-act="fd-up" data-v="${i}" aria-label="위로"${i === 0 ? ' disabled' : ''}>▲</button><button type="button" data-act="fd-down" data-v="${i}" aria-label="아래로"${i === d.length - 1 ? ' disabled' : ''}>▼</button></span></div>`).join('')
       : '<p class="fd-none">만든 폴더가 없습니다.</p>';
+  }
+  /* 폴더 편집 손잡이 — 끌기 · 위아래 화살표 키(2026-12-23 사용자 '관심물건 화면 폴더 편집에도 똑같이', 경매검색 창과 같은 꼴) */
+  if (!window.__fdDg) {
+    window.__fdDg = 1;
+    const fdRe = (d, j) => { const box = $('fdOrds'); if (!box) return; box.innerHTML = fdOrdRows(d, j); box.querySelectorAll('.dg')[j]?.focus({ preventScroll: true }); };
+    document.addEventListener('pointerdown', (e) => {
+      const h = e.target.closest?.('#fdOrds .fd-ord .dg'); if (!h || e.button || !S.modal || S.modal.kind !== 'fdedit') return;
+      e.preventDefault(); const row = h.closest('.fd-ord'), box = row.parentElement, rows = () => [...box.querySelectorAll('.fd-ord')], from = Number(h.dataset.v); let mv = 0; row.classList.add('drg');
+      const m = (ev) => { mv = 1; const y = ev.clientY, l = rows().filter((r) => r !== row), t = l.find((r) => { const q = r.getBoundingClientRect(); return y < q.top + q.height / 2; }); if (t) { if (row.nextElementSibling !== t) box.insertBefore(row, t); } else if (l.length && l[l.length - 1].nextElementSibling !== row) l[l.length - 1].after(row); };
+      const u = () => { removeEventListener('pointermove', m); removeEventListener('pointerup', u); removeEventListener('pointercancel', u); row.classList.remove('drg'); if (!mv || !S.modal || S.modal.kind !== 'fdedit') return; const d = S.modal.draft, ord = rows().map((r) => Number(r.querySelector('.dg').dataset.v)), nd = ord.map((i) => d[i]); if (nd.some((x) => !x)) return; d.splice(0, d.length, ...nd); fdRe(d, ord.indexOf(from)); };
+      addEventListener('pointermove', m); addEventListener('pointerup', u); addEventListener('pointercancel', u);
+    });
+    document.addEventListener('keydown', (e) => {
+      const h = e.target.closest?.('#fdOrds .fd-ord .dg'); if (!h || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || !S.modal || S.modal.kind !== 'fdedit') return;
+      e.preventDefault(); e.stopPropagation(); const d = S.modal.draft, i = Number(h.dataset.v), j = e.key === 'ArrowUp' ? i - 1 : i + 1; if (!d[i] || !d[j]) return; [d[i], d[j]] = [d[j], d[i]]; fdRe(d, j);
+    }, true);
   }
   /* 본건사진 + 기타사진 — 물건정보(정보요약) 맨 위(2026-12-13 사용자). 임장조사 본건사진과 같은 물건 칸이라 서로 맞는다.
      앱 부품 하나를 물건마다 한 번 띄우고, 화면을 다시 그려도 같은 상자를 옮겨 붙인다(다시 띄우지 않는다) */
