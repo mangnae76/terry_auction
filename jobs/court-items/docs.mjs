@@ -32,7 +32,7 @@ const COURTS = String(process.env.COURTS || '').split(',').map((s) => s.trim()).
 const LIMIT = Number(process.env.LIMIT || 0);   // 시험 — 사건 수 제한
 if (!SB || !KEY) { console.log('Supabase 설정 없음 — 끝'); process.exit(0); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const pace = () => sleep(2000 + Math.random() * 3000);   // 요청 사이 2~5초(2026-12-23 사용자 '짧은 시간에 수천 건 요청하면 디도스로 보고 IP 차단 — 2~5초 지연'). 예전 1~2초
+const pace = () => sleep(2000 + Math.random() * 1000);   // 요청 사이 2~3초(2026-12-23 사용자 '짧은 시간에 수천 건 요청하면 IP 차단 — 지연' → 21:45 '2초 하자, 2, 3초'). 예전 1~2초
 const sb = (p) => fetch(`${SB}/rest/v1/${p}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` }, signal: AbortSignal.timeout(90000) });
 const sbStore = (p, init = {}) => fetch(`${SB}/storage/v1/object/${p}`, { signal: AbortSignal.timeout(90000), ...init, headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', ...(init.headers || {}) } });
 const upsertDoc = (collection, id, payload) => fetch(`${SB}/rest/v1/cache_docs`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
@@ -372,8 +372,8 @@ const main = async () => {
   let nx = 0; let stop = false;
   /* 막힘 · 오류 이어짐 — 모든 줄이 5분 쉬고 새 접속으로 그 사건부터 다시(사용자 규칙 12-18 '끊기면 5분 후 다시, 묻지도 멈추지도 마'). 한 번 실행 한도(RUN_MIN)는 그대로 */
   const RETRY = []; let blockUntil = 0;
-  /* 300건 묶음(2026-12-23 사용자 '한꺼번에 너무 많이 보내면 막히니 300건씩') — 두 줄 합쳐 처리 300건마다 모든 줄이 5분 쉰다(법원에 묻지 않음). 막힘 5분 쉼은 따로 그대로 */
-  const BATCH = 300; const BATCH_REST = 5 * 60e3; let restUntil = 0; let restAt = 0;
+  /* 300건 묶음(2026-12-23 사용자 '한꺼번에 너무 많이 보내면 막히니 300건씩') — 두 줄 합쳐 처리 300건마다 모든 줄이 2~3분 쉰다(21:45 '쉬는 시간은 5분 아니라 2, 3분', 법원에 묻지 않음). 막힘 5분 쉼은 따로 그대로 */
+  const BATCH = 300; const BATCH_REST = () => (120 + Math.random() * 60) * 1000; let restUntil = 0; let restAt = 0;
   const blockRest = async (why) => { if (Date.now() >= blockUntil) { blockUntil = Date.now() + 5 * 60e3; st.blockN = (st.blockN || 0) + 1; st.blockLast = why; await log(`법원 막힘(${String(why).slice(0, 120)}) — 5분 쉬고 다시 · ${st.blockN}번째 · 처리 ${i.toLocaleString('ko-KR')}/${list.length.toLocaleString('ko-KR')}`); }
     while (!stop && Date.now() < blockUntil && Date.now() - t0 < RUN_MIN * 60e3) await sleep(5000); SESS = { c: '', at: 0 }; };
   const lane = async (L) => { while (!stop && (nx < list.length || RETRY.length)) {
@@ -402,7 +402,7 @@ const main = async () => {
     }
     touch(c.k); i += 1;
     RUN.done = i;
-    if (i - restAt >= BATCH && i < list.length) { restAt = i; restUntil = Date.now() + BATCH_REST; st.restN = (st.restN || 0) + 1; await log(`법원 서류 300건 받음 — 5분 쉼 · 처리 ${i.toLocaleString('ko-KR')}/${list.length.toLocaleString('ko-KR')}`); }
+    if (i - restAt >= BATCH && i < list.length) { restAt = i; const w = BATCH_REST(); restUntil = Date.now() + w; st.restN = (st.restN || 0) + 1; await log(`법원 서류 300건 받음 — ${Math.round(w / 1000)}초 쉼 · 처리 ${i.toLocaleString('ko-KR')}/${list.length.toLocaleString('ko-KR')}`); }
     if (i % 20 === 0) { await memoSave(byCourt); await log(`법원 서류 진행 중 — ${i}/${list.length} · ${LANES}줄 · 사건 ${st.cs.got} · 현황 ${st.cu.got} · 문건 ${st.mu.got} · 기일 ${st.dx.got} · 감정 ${st.ae.got} · ${Math.round((Date.now() - t0) / 60000)}분 · 건당 ${Math.round((Date.now() - t0) / i / 1000)}초(단계 평균 초 ${tLine()})`); }
   }
   };
