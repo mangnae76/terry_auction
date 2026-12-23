@@ -449,6 +449,7 @@ const main = async () => {
   /* ===== 다음 기일 — 유찰된 물건의 사건 상세(기일내역)에서 앞으로 잡힌 매각기일 · 최저가를 읽어 예정 물건으로(2026-12-15 사용자 '1월 3월 예정 물건 받는 경로').
      법원 목록 화면(물건상세검색 · 매각예정)은 약 6주 뒤까지만 보여 준다. 요청 사이 2.5초 · 10분마다 90초 쉼 · 한 번에 NX_MAX 건 · 막힘 신호면 이 단계만 바로 멈춤(우회 안 함).
      확인한 사건은 courtNext(법원마다)에 기억 — 다음 기일이 지나기 전엔 다시 안 열고, 기일이 안 잡힌 사건은 3일 뒤 다시 ===== */
+  const nxLate = () => Date.now() - t0 > Number(process.env.NX_UNTIL_MIN || 315) * 60e3;   // 시작 뒤 315분이면 더 묻지 않는다(작업 한도 360분 · 뒤에 도생 · 좌표 · 기록이 남아 있다, 2026-12-24)
   let nxAsk = 0; let nxNew = 0; let nxOff = 0; let nxStop = ''; const GONE_K = new Set(); const NX_MAX = Number(process.env.NX_MAX || 1500);
   const NX_ALL = !process.env.NX_COURTS; const NX_COURTS = (process.env.NX_COURTS || '').split(',').map((t) => t.trim()).filter(Boolean); const nxIn = (c) => NX_ALL || NX_COURTS.includes(c);   // 전국(2026-12-19 사용자 — 부천 · 회원빌 등 유찰 뒤 예정이 안 나옴), NX_COURTS 주면 그 법원만
   const today0 = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
@@ -513,7 +514,7 @@ const main = async () => {
       Object.entries(memo).forEach(([k, v]) => { if (!m.has(k) && v && v.x && (!v.d || cntOdd(v))) m.set(k, v.x); });
       const cases = new Map(); for (const [k, x] of m) { const o = memo[k]; const recheck = !o || (o.d && o.d < today0) || cntOdd(o) || (!o.d && ((process.env.NX_ONLY && o.t !== today0) || !o.t || o.t < new Date(Date.now() + 9 * 3600e3 - 3 * 864e5).toISOString().slice(0, 10))); /* 다음기일만 실행은 기일 못 찾은 것 모두 다시(요약 화면만 보던 때 '없음'으로 적힌 것) */ if (recheck) { const c = cases.get(x.case) || []; c.push([k, x]); cases.set(x.case, c); } }
       for (const [caseNo, list] of cases) {
-        if (nxStop || nxAsk >= NX_MAX) break;
+        if (nxStop || nxAsk >= NX_MAX || nxLate()) break;   // 실행 한도(6시간) 앞에서 스스로 끝낸다 — 12-24 한 줄이 다른 줄 몫까지 받아 01:00~07:01 에 끊겼고, 뒤 법원 예정 맞추기 · 사진 · 서류가 안 이어졌다
         if (Date.now() - lastRest > 10 * 60 * 1000) { await page.waitForTimeout(90 * 1000); lastRest = Date.now(); }
         const cd = String(list[0][1].id || '').slice(0, 7);
         nxAsk += 1; let dd = await askDates(cd, csNoOf(caseNo));   /* 법원 꼴 사건번호(2022타경41995 → 20220130041995) — 글자 그대로 넘겨 HTTP 500 이었다(2026-12-19) */ await page.waitForTimeout(4000);   /* 12-19 — 2.5초 간격으로 5시간(약 6천 번) 묻고 실행기 IP 가 막힘 → 4초 */
@@ -556,7 +557,7 @@ const main = async () => {
       } else if (process.env.DRY) log(`(시험) ${court} 다음 기일 예정 ${add.length}건`);
       log(`  ${court} — 지금까지 사건 ${nxAsk.toLocaleString()}건 · 예정 ${nxNew.toLocaleString()}건`); await nxLog(false);   // 한도 · 막힘으로 더 묻지 않아도 남은 법원의 예정 물건은 기억으로 다시 맞춘다(2026-12-19, 전엔 여기서 끝나 뒤 법원의 예정 물건이 빠졌다)
     }
-    log(`다음 기일 · 진행 외 — 사건 ${nxAsk.toLocaleString()}건 조회 · 다음 매각기일 잡힌 물건 ${nxNew.toLocaleString()}건 · 진행 외 상태 ${nxOff.toLocaleString()}건${nxStop ? ` · 멈춤: ${nxStop}` : nxAsk >= NX_MAX ? ' · 오늘 한도까지(남은 건 다음 날)' : ''}`); await nxLog(true);
+    log(`다음 기일 · 진행 외 — 사건 ${nxAsk.toLocaleString()}건 조회 · 다음 매각기일 잡힌 물건 ${nxNew.toLocaleString()}건 · 진행 외 상태 ${nxOff.toLocaleString()}건${nxStop ? ` · 멈춤: ${nxStop}` : nxAsk >= NX_MAX ? ' · 오늘 한도까지(남은 건 다음 날)' : nxLate() ? ' · 실행 시간 한도 앞에서 멈춤(남은 건 다음 날)' : ''}`); await nxLog(true);
   }
   await browser.close();
   // 매각결과는 그날 기준 2년치만(2026-12-14 사용자, 마이 자료와 같은 규칙) — 넘은 달 문서는 지우고, 경계 달은 넘은 날짜 줄만 뺀다

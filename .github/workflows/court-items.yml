@@ -92,3 +92,14 @@ jobs:
           gh workflow run court-items.yml -R "${{ github.repository }}" -f again="$N"
         env:
           GH_TOKEN: ${{ github.token }}
+
+  # 다시 받기 실행이 성공으로 끝나면 사진을 직접 건다(2026-12-24) — 저절로 다시 건 실행(GITHUB_TOKEN)이 끝나도 사진 쪽 workflow_run 이 안 걸려
+  #  12-24 07:36 다시 받기가 성공했는데 사진 · 서류가 시작되지 않았다. 사진이 끝나면 서류는 사진이 건다(court-thumbs.yml)
+  next:
+    needs: load
+    if: ${{ success() && fromJSON(inputs.again || '0') > 0 }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run court-thumbs.yml -R "${{ github.repository }}" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
