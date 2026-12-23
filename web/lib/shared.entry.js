@@ -118,7 +118,7 @@ export { parcelShapeOf, dongShapeOf } from '../../src/services/zoning';
 export { distM, simCond, simDefText, SIM_STEPS } from '../../src/services/priceAnalysis';
 export { getBuildingFacts, getBuildingTitle, bundleFacts, getUnitPubuse } from '../../src/services/buildingFacts';
 export { attachRvWalker } from '../../src/services/rvWalker';   // 로드뷰 보는 방향 지도 표시 — 웹 지도 도구 · 새창 3 같이(2026-12-22)
-export { loadItemViews, bumpItemView } from '../../src/services/itemViews';   // 매물 지도 카드 — 우리 웹 · 앱 조회수(2026-12-15)   // getBuildingTitle — 물건정보 표제부 빈 칸을 건축물대장으로 보여 주기(저장 안 함, 2026-12-10)
+export { loadItemViews, loadAllItemViews, bumpItemView } from '../../src/services/itemViews';   // 매물 지도 카드 — 우리 웹 · 앱 조회수(2026-12-15)   // getBuildingTitle — 물건정보 표제부 빈 칸을 건축물대장으로 보여 주기(저장 안 함, 2026-12-10)
 /* 경매사례 지도 오른쪽 도구 막대 — 손품조사 시세분석과 같은 KakaoMapTools(로드뷰 · 지적도 · 재기 · 주변 생활시설 …)를 웹 칸에 띄운다 */
 import { reactive as vueReactive } from 'vue';
 import KakaoMapTools from '../../src/components/KakaoMapTools.vue';

@@ -44,6 +44,20 @@ export const loadItemViews = async (ids: string[]): Promise<Map<string, ItemView
   return out;
 };
 
+/** 조회수 있는 물건 전부(1,000개씩) — 경매검색 '조회수' 정렬용(2026-12-23 사용자). 없는 물건은 0 으로 본다 */
+export const loadAllItemViews = async (): Promise<Map<string, ItemViewStat>> => {
+  const out = new Map<string, ItemViewStat>(); const today = ymdOf();
+  const sb = await getSupabase().catch(() => null); if (!sb) return out;
+  for (let i = 0; i < 50000; i += 1000) {
+    const { data, error } = await sb.from('cache_docs').select('id, payload').eq('collection', COL).order('id').range(i, i + 999);
+    if (error) throw error;
+    const rows = (data ?? []) as Array<{ id: string; payload: ItemViews }>;
+    for (const r of rows) out.set(r.id, viewStatOf(r.payload, today));
+    if (rows.length < 1000) break;
+  }
+  return out;
+};
+
 /** 상세를 열 때 한 번 센다 — 새 숫자를 돌려준다. 못 쓰면 null */
 export const bumpItemView = async (id: string): Promise<ItemViewStat | null> => {
   if (!id) return null;
