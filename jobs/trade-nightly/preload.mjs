@@ -185,6 +185,7 @@ export const runKapt = async ({ log, serviceKey, budget = 8000, limit = 0 }) => 
       const oldBy = new Map(old.filter((x) => x.t && Date.now() - x.t < 180 * DAY).map((x) => [x.c, x]));
       const items = list.map((r) => ({ ...(oldBy.get(r.c) ?? {}), ...r }));
       const need = items.filter((x) => !x.t);
+      const empty = new Set();   // 국토부 목록엔 있는데 기본정보가 통째로 빈 단지(테스트 · test001 · 한국부동산원테스트1 등 시험용) — 받을 것이 없어 뺀다(2026-12-23 확인)
       await pool(need, 2, async (x) => {   // 넷씩 부르면 초당 제한에 걸린다 — 둘씩
         if (st.quota || used >= budget) return;
         used += 1;
@@ -195,10 +196,12 @@ export const runKapt = async ({ log, serviceKey, budget = 8000, limit = 0 }) => 
           // 하루 한도(22)가 표준 헤더 꼴로 오면 여기서 잡는다 — 못 잡으면 예산이 끝날 때까지 헛되이 부른다
           if ([b, d].some((r) => String(r?.response?.header?.resultCode ?? '') === '22')) { const e = new Error('하루 호출 한도'); e.quota = true; throw e; }
           // 기본 · 상세 둘 다 온 단지만 '받음'으로 적는다 — 한쪽만 오면 주차 · 승강기(또는 세대수)가 0 으로 180일 굳는다(2026-12-06 점검)
+          if (String(b?.response?.header?.resultCode ?? '00') === '00' && b?.response?.body && !bi.kaptCode && !bi.kaptName && !bi.kaptAddr && !bi.kaptdaCnt) { empty.add(x.c); return; }
           if (!bi.kaptCode || !di.kaptCode) return;   // 못 받은 것으로 — 다음 실행 때 다시(화면은 그때 직접 받는다)
           Object.assign(x, { addr: String(bi.kaptAddr ?? ''), hh: num(bi.kaptdaCnt) || num(bi.hoCnt), use: String(bi.kaptUsedate ?? ''), pu: num(di.kaptdPcnt), pd: num(di.kaptdPcntu), ev: num(di.kaptdEcnt), t: Date.now() });
         } catch (e) { if (e.quota) { st.quota = true; log(`K-apt 하루 호출 한도 — ${c}에서 멈춤`); } else st.failed += 1; }
       });
+      if (empty.size) { log(`${c} 기본정보 빈 단지 ${empty.size}곳 뺌 — ${items.filter((x) => empty.has(x.c)).map((x) => x.n.trim()).join(', ')}`); for (let i = items.length - 1; i >= 0; i -= 1) if (empty.has(items[i].c)) items.splice(i, 1); }
       const done = items.every((x) => x.t);
       await sbPut('kaptSgg', c, { done, n: items.length, got: items.filter((x) => x.t).length, items });   // n 단지 수 · got 값까지 받은 단지 — 공공데이터 수집목록이 이것만 읽는다
       st.saved += 1; st.complexes += items.filter((x) => x.t).length; if (!done) st.partial += 1;
