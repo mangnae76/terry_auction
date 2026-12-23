@@ -7369,7 +7369,7 @@ span.cal-day.has { cursor: help; }
 #lgPage #q-res .q-tt :is(.q-cn, .q-ad) { font-size: 13px; }
 #lgPage #q-res .q-tt { grid-template-columns: 42px minmax(0px, 1fr); }
 #lgPage #q-res .q-tt > .q-chip { --cw: 42px; --ch: 19px; --cf: 11px; padding: 0px 4px; align-self: center; }
-#lgPage #q-res th .q-sub { display: block; font-size: 12px; font-weight: 400; line-height: 1.3; }
+#lgPage #q-res th .q-sub { display: inline; margin-left: 2px; font-size: 12px; font-weight: 400; } /* 12-23 사용자 '조회수 열람일시 내려쓰기 수정' — 한 줄, 머리 44 */
 @media (min-width: 60.01rem){#lgPage .q-shell > .q-main { padding-top: 24px; }}
 @media (min-width: 60.01rem){#lgPage .q-shell > .q-main > :is(.q-hd, #q-res) { width: min(100%, max(1096px, 70%)); margin-inline: auto; }}
 @media (min-width: 60.01rem){#lgPage .q-shell > .q-main > .q-hd { margin-top: 0px; margin-bottom: 28px; }}
@@ -7379,6 +7379,9 @@ span.cal-day.has { cursor: help; }
 #lgPage .q-olist :is(.q-k4, .q-k5, .q-k6, .q-k7, .q-k8) { width: 102px !important; }
 @media (min-width: 144rem){#lgPage .q-olist :is(.q-k4, .q-k5, .q-k6, .q-k7, .q-k8) { width: 137px !important; }}
 @media (max-width: 75rem){#lgPage .q-olist :is(.q-k4, .q-k5, .q-k6, .q-k7, .q-k8) { width: 86px !important; }}
+#lgPage .q-olist .q-k7 { width: 90px !important; } #lgPage .q-olist .q-k8 { width: 114px !important; }
+@media (min-width: 144rem){#lgPage .q-olist .q-k7 { width: 125px !important; } #lgPage .q-olist .q-k8 { width: 149px !important; }}
+@media (max-width: 75rem){#lgPage .q-olist .q-k7 { width: 72px !important; } #lgPage .q-olist .q-k8 { width: 100px !important; }}
 @media (max-width: 75rem){#lgPage .q-olist .q-pr b, #lgPage .q-olist .q-pb::after { font-size: 13px !important; }}
 @media (min-width: 901px) and (max-width: 75rem){#lgPage #q-res .q-t tbody td:nth-child(2) > .q-ph { width: 96px; }}
 #lgPage .q-olist thead th { text-align: center !important; vertical-align: middle; }
