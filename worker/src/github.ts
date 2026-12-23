@@ -3,7 +3,7 @@
 //  · 정시 시작(scheduled) — GitHub 자체 예약은 몇 시간씩 늦어서 중계 서버가 정한 시각에 workflow_dispatch 로 시작한다
 type Env = { GITHUB_TOKEN?: string };
 const REPO = 'mangnae76/terry_auction';
-const WF = new Set(['trade-nightly.yml', 'bld-dong.yml', 'preload-kapt.yml', 'trade-clusters.yml', 'court-items.yml', 'court-thumbs.yml', 'court-docs.yml', 'juso-update.yml', 'spec-ext.yml']);   // 주소 변동분 · 명세서 바로 받기(2026-12-18)
+const WF = new Set(['trade-nightly.yml', 'bld-dong.yml', 'preload-kapt.yml', 'trade-clusters.yml', 'court-items.yml', 'court-thumbs.yml', 'court-docs.yml', 'juso-update.yml']);   // 주소 변동분 · 명세서 바로 받기(2026-12-18)
 const gh = (env: Env, path: string, init: RequestInit = {}) => fetch(`https://api.github.com/repos/${REPO}${path}`, {
   ...init, headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'myturn-worker', 'X-GitHub-Api-Version': '2022-11-28', ...(env.GITHUB_TOKEN ? { Authorization: `Bearer ${env.GITHUB_TOKEN}` } : {}), ...(init.headers || {}) },
 });
@@ -34,7 +34,7 @@ export const CRON_JOBS: Record<string, string | string[]> = {
   '0 16 * * *': 'court-items.yml',    // 한국 01:00 법원 진행 물건(전국)
   '0 22 * * *': [],   // 12-23 사용자 '새벽에 한 줄로' — 예전: 'court-thumbs.yml'(한국 07:00 사진). 이제 새벽 1시 진행 물건 → 사진 → 서류가 차례로 잇는다(지우기는 다 받은 뒤)
   '0 4 * * *': [],   // 12-18 사용자 '지금 돌리고 13시 실행 돌리지 마' — 예전: ['court-thumbs.yml', 'court-docs.yml'](13시에 새로 걸면 도는 실행을 끊는다).    // 한국 13:00 사진 이어 받기(2026-12-16 전국) + 법원 서류 두 번째(2026-12-17, 첫 번째는 법원 진행 물건 끝나면 바로)
-  '0 20 * * *': ['preload-kapt.yml'],   // 예전 'spec-ext.yml|sido=전국'(명세서 05:00) — 12-23 사용자 '이제부터 마이옥션에서 받지 마'로 뺌   // + 한국 05:00 K-apt(12-23 사용자 '워커 예약으로' — GitHub 자체 04:20 예약이 4시간 반 늦음)   // 한국 05:00 명세서 바로 받기 한 번 더(12-23 사용자 '아침 7시보다 새벽 5시') — 예전 이 자리 '0 10'(19시 사진, 12-23 뺌)
+  '0 20 * * *': ['preload-kapt.yml'],   // 명세서(마이옥션) 05:00 은 12-23 지움 — 사용자 '명세서도 법원에서, 마이옥션 받기는 아예 지워'   // + 한국 05:00 K-apt(12-23 사용자 '워커 예약으로' — GitHub 자체 04:20 예약이 4시간 반 늦음)   // 한국 05:00 명세서 바로 받기 한 번 더(12-23 사용자 '아침 7시보다 새벽 5시') — 예전 이 자리 '0 10'(19시 사진, 12-23 뺌)
 };
 
 /** 토큰 점검 — 쓰기 권한이 있는지(이미 켜진 작업을 '켜기' 해 본다 · 아무것도 바뀌지 않음) */
