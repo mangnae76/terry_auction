@@ -1,0 +1,26 @@
+# 실행 기록 바로잡기(2026-12-23 사용자 '오늘 칸 숫자도 바로 잡아') — jobs/court-items/joblog-fix.json 을 푸시하면 한 번.
+# GitHub 실행 기록 끝 줄에서 옮긴 건수로 jobLog 를 고쳐 쓴다(운영 › 자료 받기 현황). 내용은 jobs/court-items/joblog-fix.mjs
+name: 실행 기록 바로잡기
+run-name: 실행 기록 바로잡기(joblog-fix.json)
+
+on:
+  push:
+    branches: [main]
+    paths: ['jobs/court-items/joblog-fix.json']
+
+permissions:
+  contents: read
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node jobs/court-items/joblog-fix.mjs
+        env:
+          SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

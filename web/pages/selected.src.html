@@ -15115,9 +15115,13 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       if (isToday && PDD.ci != null) o.got = Math.max(o.got, PDD.ci);
       if (o.all != null) o.got = Math.min(o.got, o.all);
     } else if ((r.k === 'thumb' || r.k === 'docs') && docs.some((d) => Array.isArray(d.payload.runs) && d.payload.runs.length)) {
-      /* 실행별 건수(runs, 2026-12-23) — 하루에 여러 번 돌아도 받을 양은 그날 첫 실행의 받을 것, 받은 양은 모든 실행의 합(예전엔 마지막 실행 기록만 남아 서류 2,160건이 220건으로 보였다) */
-      const runs = docs.flatMap((d) => (Array.isArray(d.payload.runs) ? d.payload.runs : []));
-      const first = runs.find((x) => x && x.todo != null); o.all = first ? Number(first.todo) : null; o.got = runs.reduce((s, x) => s + (Number(x && x.done) || 0), 0); o.unit = '건';
+      /* 실행별 건수(runs, 2026-12-23) — 하루에 여러 번 돌아도 모든 실행을 더한다(예전엔 마지막 실행 기록만 남아 서류 2,160건이 220건으로 보였다) */
+      /* runs 가 없는 기록(고치기 전 코드로 돈 실행)은 마지막 진행 줄 · 끝 줄에서 한 실행으로 읽는다 */
+      const runsOf = (d) => { if (Array.isArray(d.payload.runs)) return d.payload.runs; const LL = pddLines(d); const p = pddLast(LL, /진행 중 — ([\d,]+)\/([\d,]+)/); if (p) return [{ todo: pddN(p[2]), done: pddN(p[1]) }]; const t = pddLast(LL, /대상 ([\d,]+)건 · 이미 있음 ([\d,]+) · 새로 ([\d,]+)/); return t ? [{ todo: pddN(t[1]) - pddN(t[2]), done: pddN(t[3]) }] : []; };
+      const runs = docs.flatMap(runsOf);
+      /* 받을 양 = 앞 실행들이 받은 것 + 마지막 실행의 받을 것(그날 새로 생긴 일까지), 받은 양 = 모든 실행의 합 */
+      let k = -1; runs.forEach((x, j) => { if (x && x.todo != null) k = j; });
+      o.all = k < 0 ? null : runs.reduce((s, x, j) => s + (Number(j === k ? x.todo : x && x.done) || 0), 0); o.got = runs.reduce((s, x) => s + (Number(x && x.done) || 0), 0); o.unit = '건';
       if (r.k === 'docs') { const e = pddLast(L, /오류 \S+ — (.+)$/); if (e && failed) o.note = e[1].slice(0, 40); }
       if (runs.length > 1) o.note = [o.note, `실행 ${runs.length}번`].filter(Boolean).join(' · ');
     } else if (r.k === 'thumb') {
