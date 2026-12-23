@@ -905,7 +905,7 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
 .dc .dc-sched .it-table :is(th, td).c { text-align: center; }   /* 칩 칸은 머리글 · 칸 모두 가운데 */
 .dc .dc-sched .it-table { table-layout: fixed; }   /* 옆 넘김 없이 — 글은 줄바꿈 */
 .dc .dc-sched .it-table td { vertical-align: middle; }
-.dc .dc-sched .it-table td:first-child { white-space: nowrap; }
+.dc .dc-sched .it-table td:first-child { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }   /* 받는 시간도 칸 안에서 줄바꿈 — 한 줄 고정이라 긴 글('끝나면 바로 · 아침 7시 한 번 더')이 옆 '일' 칸 위로 겹쳤다(2026-12-23 사용자) */
 .dc .dc-sched .it-table td:first-child .dc-scope { white-space: normal; }   /* 받는 시간 아래 설명은 칸 안에서 줄바꿈(옆 칸으로 넘치던 것, 12-05) */
 .dc .dc-job:has(+ .dc-spec) { display: inline; } .dc .dc-job + .dc-spec { margin-left: 6px; }   /* 명세 — 이름 오른쪽에 붙여(2026-12-06 사용자) */
 .dc .dc-nowrow { margin-top: 4px; } .dc .dc-nowrow .dc-spec { margin-left: 0; }   /* 즉시수집 — 받는 시간 밑 */   /* 제목 아래 줄 첫 단추(명세 · 즉시수집)는 글과 같은 왼쪽 선 */
@@ -14987,7 +14987,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   const PDV_COLS = ['일', '쓰는화면', '저장', '보관', '겹침'];
   const pdvRow = (j) => `<tr><td><b class="dc-job">${j.job}</b><small class="dc-scope">${j.scope}</small></td><td>${dcUse(j)}</td><td>${dcStore(j)}${j.storeSub ? `<small class="dc-scope"${j.stip ? ` tabindex="0" data-tip="${esc(j.stip)}"` : ''}>${j.storeSub}</small>` : ''}</td><td>${j.life}${j.life2 ? `<small class="dc-scope">${j.life2}</small>` : ''}</td><td class="dc-dupc">${dcDupCell(j)}</td></tr>`;
   const pdTable = (g) => { const js = PD_SCHED.filter((j) => j.grp === g); return g === 'auto'
-    ? `<table class="it-table"><colgroup><col style="width:150px"><col style="width:260px"><col style="width:130px"><col style="width:220px"><col style="width:150px"><col><col style="width:160px"></colgroup>${dcHeadHtml('pd')}<tbody>${dcSortRows('pd', js.map(pdRow))}</tbody></table>`
+    ? `<table class="it-table"><colgroup><col style="width:130px"><col><col style="width:130px"><col style="width:190px"><col style="width:150px"><col style="width:180px"><col style="width:140px"></colgroup>${dcHeadHtml('pd')}<tbody>${dcSortRows('pd', js.map(pdRow))}</tbody></table>`
     : `<table class="it-table"><colgroup><col><col style="width:210px"><col style="width:240px"><col style="width:190px"><col style="width:190px"></colgroup>${dcHeadHtml(`pdv-${g}`, PDV_COLS)}<tbody>${dcSortRows(`pdv-${g}`, js.map(pdvRow))}</tbody></table>`; };
   /* 묶음은 상자 탭으로(2026-12-04 사용자 '탭으로 나눠') — 수집목록과 같은 폴더 꼴 탭, 고른 탭은 이 브라우저에 남긴다 */
   const PDG_KEY = 'ta.web.public.grp2';   /* 12-17 처음 열면 자동부터 */
@@ -15000,7 +15000,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     ['사건 · 주소'],
     ['사건번호 · 물건번호 · 법원 · 경매계', '○', '○'], ['지번 주소 · 건물명 · 동호수', '○ 칸별', '○ 한 줄'], ['도로명 주소 · 좌표', '○', '✕'],
     ['물건'],
-    ['용도 · 전용면적', '○', '○'], ['물건비고(위반건축물 · 지분 등)', '○', '✕'], ['대지권 · 청구금액 · 감정평가 요약 · 사진', '○ 진행 · 예정 물건 · 스토리지(받는 중)', '✕'], ['명세서 · 현황조사서', '○ 마이가 법원 사이트에서', '✕'], ['감정평가서', '✕', '✕'],
+    ['용도 · 전용면적', '○', '○'], ['물건비고(위반건축물 · 지분 등)', '○', '✕'], ['대지권 · 청구금액 · 감정평가 요약 · 사진', '○ 진행 · 예정 물건 · 스토리지(받는 중)', '✕'], ['명세서', '○ 마이옥션에서(명세서 바로 받기)', '✕'], ['현황조사서', '○ 법원 서류(GitHub)', '✕'], ['감정평가서', '✕', '✕'],
     ['금액 · 기일'],
     ['감정가 · 최저가 · 유찰 횟수', '○', '○'], ['매각기일', '○ 시각 · 법정 · 결정기일', '○ 날짜만'], ['기일내역(회차별)', '△ 상세 받은 때까지', '○'],
     ['관심도'],
