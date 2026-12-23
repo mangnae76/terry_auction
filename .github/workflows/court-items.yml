@@ -74,19 +74,21 @@ jobs:
           KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}   # 좌표 없는 물건 주소로 위치 찾기(2026-12-15)
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}   # 건축물대장 — 도생 가르기(2026-12-15)
           COURTS: ${{ inputs.courts || '' }}
+          AGAIN: ${{ inputs.again || '0' }}   # 실패 뒤 다시 받기 몇 번째인지 — 남은 법원이 없으면 바로 끝
           # NX_OFF 지움(2026-12-19 사용자 '유찰 뒤 법원처럼 예정 · 49%로') — 다음 기일 · 진행 외 단계 다시 켬, 막히면 그 단계만 멈춤
 
-  # 실패 알림 · 다시 받기(2026-12-23 사용자) — 두 줄이 다 끝난 뒤 하나라도 실패면 20분 쉬고 저절로 다시(하루 3번까지). 오늘 받은 법원은 건너뛰고 남은 곳만 받는다.
+  # 실패 알림 · 다시 받기(2026-12-23 사용자) — 두 줄이 다 끝난 뒤 하나라도 실패면 10분 쉬고 새 실행기(새 IP)로 저절로 다시(하루 6번까지). 오늘 받은 법원은 건너뛰고 남은 곳만 받는다.
+  #  12-23 규칙: 첫 화면이 3번 안 열리면 그 실행기 IP 가 막힌 것 — 그 줄은 바로 그만두고, 다른 줄이 그 몫을 이어 받는다(run.mjs)
   #  12-23 01:00 첫 화면이 안 열려 꺼진 뒤 09:38 에 사람이 다시 걸 때까지 아무도 몰랐다
   again:
     needs: load
-    if: ${{ failure() && fromJSON(inputs.again || '0') < 3 }}
+    if: ${{ failure() && fromJSON(inputs.again || '0') < 6 }}
     runs-on: ubuntu-latest
     steps:
       - run: |
           N=$(( ${{ inputs.again || '0' }} + 1 ))
-          echo "실패 — 20분 쉬고 다시(${N}번째)"
-          sleep 1200
+          echo "실패 — 10분 쉬고 새 실행기로 다시(${N}번째)"
+          sleep 600
           gh workflow run court-items.yml -R "${{ github.repository }}" -f again="$N"
         env:
           GH_TOKEN: ${{ github.token }}

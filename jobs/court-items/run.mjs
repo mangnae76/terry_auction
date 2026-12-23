@@ -73,10 +73,11 @@ const main = async () => {
     let names = [];
     const onList = async (r) => { if (!r.url().includes('selectCortOfcLst')) return; try { const j = JSON.parse(await r.text()); const l = (j.data && j.data.cortOfcLst) || []; if (l.length > names.length) names = l.map((x) => String(x.name || '').trim()).filter(Boolean); } catch { /* 다음 응답 */ } };
     page.on('response', onList);
-    /* 첫 화면이 안 열리면 5분 쉬고 다시(규칙 12-18 · 묻지도 멈추지도 않음) — 12-23 01:00 첫 화면 60초 초과 한 번에 그대로 꺼져 그날 새 물건을 못 받았다. 2시간까지 */
+    /* 첫 화면이 안 열리면 5분 쉬고 다시 — 단 두 번까지(12-23 규칙). 그날 두 줄 시험에서 2번 줄 실행기는 10:41~12:11 16번 모두 60초 초과, 같은 때 1번 줄(다른 실행기)은 정상 —
+       법원이 그 실행기 IP 만 안 받는 것이라 같은 IP 로 오래 기다려 봐야 소용없다. 그만두면 다른 줄이 이 줄 몫을 이어 받고(아래 '이어 받기'), 다 끝난 뒤 실패면 새 실행기로 다시(court-items.yml again) */
     for (let k = 0; ; k += 1) {
       try { await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 }); break; }
-      catch (e) { if (k >= 24) throw e; lines.push(`${new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 19)} 첫 화면이 안 열림(${String(e.message || e).split('\n')[0].slice(0, 80)}) — 5분 쉬고 다시 ${k + 1}번째`); console.log(lines[lines.length - 1]); await page.waitForTimeout(5 * 60e3); }
+      catch (e) { if (k >= 2) { const er = new Error(`법원 첫 화면이 이 실행기에서 안 열림(3번 · IP 막힘으로 봄) — ${String(e.message || e).split('\n')[0].slice(0, 80)}`); throw er; } lines.push(`${new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 19)} 첫 화면이 안 열림(${String(e.message || e).split('\n')[0].slice(0, 80)}) — 5분 쉬고 다시 ${k + 1}번째`); console.log(lines[lines.length - 1]); await page.waitForTimeout(5 * 60e3); }
     }
     for (let i = 0; i < 30 && names.length < 30; i += 1) await page.waitForTimeout(500);
     page.off('response', onList);
@@ -356,6 +357,7 @@ const main = async () => {
     list = [];
   }
   /* 두 줄(2026-12-23 사용자) — GitHub 실행 둘이 법원을 번갈아 반씩(LANE 0 · 1 / LANES 2). 서버가 달라 IP 도 달라 한 곳에 몰리지 않는다. 기록 이름 · 줄 번호도 따로 */
+  const ALL = [...list];   // 이어 받기용 — 줄로 나누기 전 전체
   if (LANES > 1 && !courts.length) { list = list.filter((_, i) => i % LANES === LANE); lines.push(`${LANE + 1}번 줄 — 법원 ${list.length}곳(${LANES}줄 중)`); }
   const before = list.length; list = list.filter((c) => !doneToday.has(c));
   if (before !== list.length) log(`오늘 이미 받은 ${before - list.length}곳은 건너뜀 — 남은 ${list.length}곳`);
@@ -372,8 +374,18 @@ const main = async () => {
       } catch (e) { log(`${court} 기일 지난 물건 되살리기 실패 ${String(e.message || e).slice(0, 80)}`); } }
     if (back) log(`기일 지나고 결과 기다리는 물건 ${back.toLocaleString()}건 되살림`);
   }
+  /* 이어 받기(12-23 사용자 '원인 찾아 대응하고 규칙화') — 내 몫이 끝나면 다른 줄이 아직 못 받은 법원을 뒤에서부터 받는다(다른 줄은 앞에서부터라 겹침은 만나는 곳 한 곳뿐).
+     받기 직전에 오늘 받았는지 다시 본다. 고른 법원만 받는 실행 · 한 줄 실행엔 없음 */
+  const OWN = list.length; const MINE = new Set(list);
+  const doneNow = async (c) => { try { const d = (await (await sb(`cache_docs?select=at:payload->>at&collection=eq.${COL}&id=eq.${encodeURIComponent(c)}`, { method: 'GET' })).json())[0]; return !!(d && d.at && kst(d.at) === today); } catch { return false; } };
+  const leftovers = async () => { const done = new Set(); try { const r = await sb(`cache_docs?select=id,at:payload->>at&collection=eq.${COL}`, { method: 'GET' }); for (const d of await r.json()) if (d.at && kst(d.at) === today) done.add(d.id); } catch { return []; }
+    return ALL.filter((c) => !done.has(c) && !MINE.has(c)).reverse(); };
+  const stealOn = LANES > 1 && !courts.length && !process.env.DRY;
+  if (stealOn && !list.length) { const more = await leftovers(); if (more.length) { more.forEach((c) => MINE.add(c)); list.push(...more); log(`내 몫은 다 받음 — 다른 줄이 못 받은 법원 ${more.length}곳 이어 받기`); } }
+  if (Number(process.env.AGAIN || 0) > 0 && !list.length) { process.env.NX_OFF = '1'; log('실패 뒤 다시 받기 — 남은 법원이 없어(다른 줄이 다 받음) 다음 기일 단계 없이 끝'); }
   for (const [ci, court] of list.entries()) {
     try {
+      if (ci >= OWN && (await doneNow(court))) { log(`${court} 다른 줄이 받음 — 건너뜀`); continue; }
       const live = await collect(SCREENS.live, court); await page.waitForTimeout(6000);
       const sched = await collect(SCREENS.sched, court); await page.waitForTimeout(6000);
       const res = await collect(SCREENS.result, court);
@@ -431,6 +443,7 @@ const main = async () => {
       stopped = `${court} — ${msg}`; break;
     }
     skipRun = 0;
+    if (stealOn && ci === list.length - 1) { const more = await leftovers(); if (more.length) { more.forEach((c) => MINE.add(c)); list.push(...more); log(`내 몫은 다 받음 — 다른 줄이 못 받은 법원 ${more.length}곳 이어 받기`); } }
     if (ci < list.length - 1) await page.waitForTimeout(8000);
   }
   /* ===== 다음 기일 — 유찰된 물건의 사건 상세(기일내역)에서 앞으로 잡힌 매각기일 · 최저가를 읽어 예정 물건으로(2026-12-15 사용자 '1월 3월 예정 물건 받는 경로').

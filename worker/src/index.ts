@@ -1,10 +1,10 @@
 import { handleSocialLogin } from './socialLogin';
 import { handleCourtDetail, handleCourtPic, handleCourtThumb, handleCourtBrief, handleGeoPut } from './courtDetail';
-import { handleGhRuns, ghDispatch, CRON_JOBS, handleGhCheck } from './github';
-import { handleBilling } from './billing';
+import { handleGhRuns, ghDispatch, CRON_JOBS, handleGhCheck, handleGhJobLog } from './github';
+import { handleBilling, claimsOf } from './billing';
 import { handlePush, runDailyPush } from './push';
 import { handleEbook } from './ebook';
-import { handleBillingAdmin } from './billingAdmin';
+import { handleBillingAdmin, isAdmin } from './billingAdmin';
 
 export interface Env {
   KAKAO_REST_API_KEY?: string;
@@ -334,6 +334,7 @@ export default {
     if (url.pathname.startsWith('/api-pay-')) return handleBilling(request, env, cors, url.pathname);   // 결제 — 주문 · 승인 · 입금 알림
     if (url.pathname === '/api-geo-put') return handleGeoPut(request, env as never, cors);   // 위치정보요약DB 묶음 올리기(비밀값 GEO_LOAD_TOKEN, 2026-12-16)
     if (url.pathname === '/api-gh-runs') return handleGhRuns(request, env, cors);   
+    if (url.pathname === '/api-gh-joblog') return handleGhJobLog(request, env as never, cors, async (r) => isAdmin(env as never, (await claimsOf(r)).email));   // 운영진만 — GitHub 실행 기록 끝부분(12-23, 막힘 원인 보기)
     if (url.pathname === '/api-gh-check') return handleGhCheck(request, env, cors);   // 토큰 쓰기 권한 점검(바뀌는 것 없음)   // 운영 › 공공데이터 GitHub 현황(토큰, 2026-12-15)
     if (url.pathname === '/api-court-brief') return handleCourtBrief(request, env, cors);   // 목록 카드 대지 · 특수 내용(2026-12-15)
     if (url.pathname === '/api-court-thumb') return handleCourtThumb(request, env, cors);   // 목록 카드 사진 한 장 — 물건마다 대법원에 한 번만(2026-12-15)

@@ -41,3 +41,25 @@ export const handleGhCheck = async (_request: Request, env: Env, cors: Record<st
   const r = await gh(env, '/actions/workflows/court-thumbs.yml/enable', { method: 'PUT' });
   return new Response(JSON.stringify({ token: !!env.GITHUB_TOKEN, write: r.status === 204, status: r.status }), { headers: { 'Content-Type': 'application/json', ...cors } });
 };
+
+/** 실행 기록 보기(운영진만) — /api-gh-joblog?run=실행번호&n=줄수(기본 200, 최대 600)&q=거를말
+ *  GitHub 실행 기록은 로그인해야 열려 이 PC 에서 원인을 못 봤다(12-23 두 줄 시험 2번 줄이 1시간 반 동안 한 곳도 못 받음, 사용자 '원인 찾아 대응하고 규칙화').
+ *  작업(job)마다 기록 끝 n줄(q 가 있으면 그 말이 든 줄만). 비밀값은 GitHub 가 *** 로 가려 둔다 */
+export const handleGhJobLog = async (request: Request, env: Env & Record<string, unknown>, cors: Record<string, string>, isAdminReq: (r: Request) => Promise<boolean>): Promise<Response> => {
+  const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', ...cors } });
+  if (!(await isAdminReq(request).catch(() => false))) return out({ error: '운영자만 볼 수 있습니다' }, 403);
+  const u = new URL(request.url); const run = String(u.searchParams.get('run') ?? '');
+  if (!/^\d{6,15}$/.test(run)) return out({ error: 'run' }, 400);
+  const n = Math.min(600, Math.max(20, Number(u.searchParams.get('n') ?? '200') || 200)); const q = String(u.searchParams.get('q') ?? '').slice(0, 40);
+  const jr = await gh(env, `/actions/runs/${run}/jobs?per_page=30`); if (!jr.ok) return out({ error: `jobs ${jr.status}` }, 502);
+  const jobs = ((await jr.json()) as { jobs?: Array<{ id: number; name: string; status: string; conclusion: string | null; started_at: string; completed_at: string | null }> }).jobs ?? [];
+  const res = [];
+  for (const j of jobs) {
+    /* 기록은 저장소 주소로 넘겨준다(302) — 넘겨받은 주소엔 인증 머리글을 붙이지 않는다(붙이면 401) */
+    const l0 = await gh(env, `/actions/jobs/${j.id}/logs`, { redirect: 'manual' }); const loc = l0.headers.get('location');
+    const lr = loc ? await fetch(loc) : l0; let lines: string[] = [];
+    if (lr.ok) { const all = (await lr.text()).split('\n').map((l) => l.replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z\s?/, '')); lines = (q ? all.filter((l) => l.includes(q)) : all).slice(-n); }
+    res.push({ id: j.id, name: j.name, status: j.status, conclusion: j.conclusion, started: j.started_at, ended: j.completed_at, log: lr.ok ? lines : `기록 못 읽음 ${lr.status}` });
+  }
+  return out({ run, jobs: res });
+};
