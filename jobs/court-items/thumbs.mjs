@@ -238,11 +238,12 @@ const main = async () => {
       if (!keep.has(keyOf(x)) && String(x.date || '') >= new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10)) { const cid = String(id).replace(/_\d{4}-\d{2}$/, ''); rows.push({ ...x, cap: CAPITAL.test(cid), cid }); MEMO_COURT.set(keyOf(x), cid); }
       keep.add(keyOf(x)); }
   }
+  /* 지우기 · 압축만(2026-12-23 사용자 '새벽에 한 줄로') — 사진을 다 받은 실행 뒤 따로 도는 일(court-thumbs.yml sweep). 대법원은 안 쓰고 스토리지만 돈다 */
+  if (process.env.SWEEP_ONLY) { const g = await sweep(keep, t0 + RUN_MIN * 60e3); await log(`사진 정리(다 받은 뒤) — ${g}`); return; }
   const TODAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const seen = new Set(); let list = rows.filter((x) => { const k = keyOf(x); if (seen.has(k)) return false; seen.add(k); return true; })
     /* 12-17 — 매각일이 지난 물건(최근 7일 매각 결과)은 맨 뒤로. 대법원이 매각 뒤 상세 · 사진을 내려 빈 응답만 와서, 날짜순으로 맨 앞에 서면 30분을 헛돌았다(301건 모두 빈 응답) */
     .sort((a, b) => ((String(a.date || '9') < TODAY ? 1 : 0) - (String(b.date || '9') < TODAY ? 1 : 0)) || (b.cap - a.cap) || ((a.sched ? 1 : 0) - (b.sched ? 1 : 0)) || String(a.date || '9').localeCompare(String(b.date || '9')) || keyOf(a).localeCompare(keyOf(b)));
-  const morning = kst.getUTCHours() >= 6 && kst.getUTCHours() < 9;   // 아침 7시 실행만 지우기 · 압축
   /* 지우기 · 압축은 사진을 다 받은 뒤로 옮김(2026-12-22) — 아침 실행이 스토리지 전체를 먼저 훑느라 받기 시작까지 229분 걸렸다(12-20 다른 시간 실행은 2분) */
   let sharp = null; try { sharp = (await import('sharp')).default; } catch { sharp = null; }
   const st = { all: list.length, have: 0, got: 0, pics: 0, bytes: 0, none: 0, err: 0, blocked: '', left: 0 };
@@ -297,7 +298,7 @@ const main = async () => {
   if (!st.blocked) noneFlush(); else st.noneDrop = NONE.buf.length;   // 막혀서 멈췄으면 확정 안 된 '없음'은 적지 않음
   st.left = Math.max(0, list.length - i);
   if (!DRY) await memoSave(byCourt);
-  const gone = (DRY || morning || process.env.SWEEP) ? await sweep(keep, t0 + RUN_MIN * 60e3) : '지우기 · 압축은 아침 실행만';
+  const gone = (DRY || process.env.SWEEP) ? await sweep(keep, t0 + RUN_MIN * 60e3) : '지우기 · 압축은 다 받은 뒤 따로';   // 아침 실행만 하던 것을 다 받은 뒤 따로(12-23)
   const f = (n) => n.toLocaleString('ko-KR');
   if (process.env.GITHUB_OUTPUT) { const fs = await import('fs'); fs.appendFileSync(process.env.GITHUB_OUTPUT, `left=${st.left}\nblocked=${st.blocked ? 1 : 0}\n`); }   // 남으면 워크플로가 다음 실행을 바로 건다
   await (DRY ? async (t) => console.log(t) : log)(`사진 미리 넣기(전국) — 대상 ${f(st.all)}건 · 이미 있음 ${f(st.have)} · 새로 ${f(st.got)}(사진 ${f(st.pics)}장 · ${Math.round(st.bytes / 1048576)}MB) · 사진 내려간 물건 ${f(st.hollow || 0)} · 상세 없음 ${st.none}${st.noneDrop ? `(막혀서 안 적음 ${st.noneDrop})` : ''} · 오류 ${st.err}${st.errWhy ? `(마지막 ${st.errWhy})` : ''}${st.left ? ` · 남음 ${f(st.left)}(다음 실행)` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''}${st.blockN ? ` · 막혀 5분 쉬고 다시 ${st.blockN}번(마지막 ${String(st.blockLast).slice(0, 60)})` : ''} · ${st.pick != null ? `고르기 ${st.pick}분 · ` : ''}${gone} · ${Math.round((Date.now() - t0) / 60000)}분`);

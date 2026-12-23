@@ -1,6 +1,6 @@
 # 법원 서류 받기(2026-12-17 사용자 '현황조사서, 감정평가서도, 문건 송달 내역도 … 데이터를 한 번에 받아서 우리가 갖고 있는 구조').
-# 사건내역 · 부동산표시(JSON, 12-17 추가) · 매각물건명세서(PDF 원본) · 현황조사서 · 문건송달내역 · 사건 기일내역(JSON) · 감정평가서(75dpi WebP) — 처음 한 번 전부, 그다음 매일 새것 · 바뀐 것만. 내용은 jobs/court-items/docs.mjs.
-#  · 매일 두 번(12-17 사용자 '스케줄링 걸어야'): 법원 진행 물건이 성공으로 끝나면 바로(새벽 3시쯤) + 한국 13:00(중계 서버 정시 표, 사진 이어 받기와 같은 시각). 수도권 · 가까운 기일 먼저.
+# 사건내역 · 부동산표시(JSON, 12-17 추가) · 현황조사서 · 문건송달내역 · 사건 기일내역(JSON) · 감정평가서(75dpi WebP) — 처음 한 번 전부, 그다음 매일 새것 · 바뀐 것만. 내용은 jobs/court-items/docs.mjs.
+#  · 12-23부터 대법원 한 줄 — 새벽 1시 법원 진행 물건 → 사진 → (사진 다 받으면) 서류. 남으면 5분 쉬고 이어서, 다음 새벽 1시 진행 물건이 오면 거기서 멈춤. 수도권 · 가까운 기일 먼저.
 #  · once-docs.txt 를 푸시하면 한 번('법원:건수', 예 '인천지방법원:20' · 비우면 전국 전부)
 name: 법원 서류
 run-name: 법원 서류 받기
@@ -9,9 +9,7 @@ on:
   push:
     branches: [main]
     paths: ['jobs/court-items/once-docs.txt']   # 시험 — 이 파일을 푸시하면 한 번
-  workflow_run:
-    workflows: ['법원 진행 물건']   # 새 다음 기일 · 새 물건을 받은 뒤에
-    types: [completed]
+  # 12-23부터 법원 진행 물건 뒤에 바로 시작하지 않는다 — 사진을 다 받은 실행(court-thumbs.yml)이 이 작업을 건다(대법원 한 줄: 진행 물건 → 사진 → 서류)
   workflow_dispatch:
     inputs:
       courts:
@@ -31,9 +29,9 @@ jobs:
   docs:
     if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && !contains(github.event.workflow_run.head_commit.message, '[다음기일만]')) }}   # 다음 기일만 실행 뒤엔 잇지 않는다(12-19)
     # 동시 실행 묶음은 일 단위(12-19) — 건너뛴 실행이 돌던 실행을 끊지 않게(01:08 서류 #26 이 #25 를 끊음)
-    concurrency:
-      group: court-docs
-      cancel-in-progress: true
+    concurrency:   # 대법원 한 줄(12-23) — 진행 물건 · 사진과 같은 묶음. 새 실행은 기다리고, 새벽 1시 진행 물건만 도는 서류를 끊는다
+      group: court-site
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 358   # 받기 330분 + 준비 · 5분 쉼
     defaults:
@@ -65,7 +63,7 @@ jobs:
           LIMIT: ${{ inputs.limit || '' }}
           RUN_MIN: '330'
       # 5.5시간 한도로 끝났는데 남은 서류가 있으면 5분 쉬고 다음 실행(2026-12-18 23시 사용자 '한도 상관없이 계속 이어가') — 전국 전부. 시험(건수 제한) 실행은 left=0 이라 잇지 않음
-      - if: ${{ steps.run.outputs.left != '' && steps.run.outputs.left != '0' && steps.run.outputs.blocked != '1' }}
+      - if: ${{ steps.run.outputs.left != '' && steps.run.outputs.left != '0' }}   # 막혀서 멈춘 때도 5분 쉬고 다음 실행(규칙 12-18, 12-23 — 아침 · 오후 다시 걸기가 없으니)
         run: sleep 300 && gh workflow run court-docs.yml --ref main
         env:
           GH_TOKEN: ${{ github.token }}

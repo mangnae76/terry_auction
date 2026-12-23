@@ -1,8 +1,8 @@
 # 매물 사진 전국 미리 넣기(2026-12-15 사용자 '새벽에 진행 물건 사진 미리 받아놔' · 12-16 '우리가 그냥 스토리지에 저장하기로 한 거잖아').
 # 전국 진행 · 예정 물건마다 대법원 상세를 한 번 받아 사진 전부(WebP) · 상세 보관본 · 대지 · 특수 글을 Supabase 스토리지(court-thumb)에 넣는다. 내용은 jobs/court-items/thumbs.mjs.
 #  · 법원 물건 받기(새벽 1시)가 끝나면 바로 이어서 새 물건만(2026-12-17) · 이미 받은 물건은 DB 받은 표시(courtThumbDone)로 1~2분에 걸러 냄
-#  · 한국 07 · 13 · 19시(중계 서버가 시작) + 남으면 3분 쉬고 다음 실행(다 받을 때까지). 두 줄로 겹쳐 받기. 한 번에 5시간 반까지 · 5분 쉬고 다음 실행이 잇는다(12-17). 이미 있는 물건은 건너뜀 · 1초 간격 · 대법원이 막으면 그 자리에서 멈춤(우회 안 함)
-#  · 아침 7시 실행만 끝난 물건 지우기(사건 단위) · 워커가 넣은 JPG → WebP
+#  · (12-23부터 아침 · 저녁 7시 시작 없음 — 새벽 1시 법원 진행 물건 뒤 → 사진 → 서류 한 줄) 남으면 5분 쉬고 다음 실행(다 받을 때까지). 두 줄로 겹쳐 받기. 한 번에 5시간 반까지 · 5분 쉬고 다음 실행이 잇는다(12-17). 이미 있는 물건은 건너뜀 · 1초 간격 · 대법원이 막으면 그 자리에서 멈춤(우회 안 함)
+#  · 끝난 물건 지우기(사건 단위) · 워커가 넣은 JPG → WebP 는 그날 다 받은 뒤 sweep 이 한 번(12-23)
 name: 매물 카드 사진
 run-name: 매물 사진 전국 미리 넣기
 
@@ -30,9 +30,13 @@ jobs:
   thumbs:
     if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && !contains(github.event.workflow_run.head_commit.message, '[다음기일만]')) }}   # 다음 기일만 실행 뒤엔 잇지 않는다(12-19)
     # 동시 실행 묶음은 일 단위(12-19) — 건너뛴 실행이 돌던 실행을 끊지 않게(01:08 서류 #26 이 #25 를 끊음)
+    # 대법원 한 줄(2026-12-23 사용자 '새벽에 한 줄로') — 법원 진행 물건 · 사진 · 서류가 같은 묶음 court-site 에서 하나씩만 돈다.
+    # 사진 · 서류는 새 실행이 앞 실행을 끊지 않고 기다린다. 새벽 1시 법원 진행 물건만 도는 사진 · 서류를 끊고 먼저 받는다
     concurrency:
-      group: court-thumbs
-      cancel-in-progress: true   # 새 실행이 앞 실행을 끊고 잇는다 — 넣은 것은 스토리지에 남고, 중간 기록도 남는다(2026-12-16)
+      group: court-site
+      cancel-in-progress: false
+    outputs:
+      left: ${{ steps.run.outputs.left }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     defaults:
@@ -55,8 +59,40 @@ jobs:
           SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           SWEEP_DRY: ${{ inputs.sweep_only }}
-      # 다 받을 때까지 1시간 반 받고 3분 쉬기를 되풀이 — 남은 물건이 있고 막히지 않았으면 3분 뒤 다음 실행을 건다(다 받으면 하루 세 번만 새 물건을 채운다)
-      - if: ${{ steps.run.outputs.left != '' && steps.run.outputs.left != '0' && steps.run.outputs.blocked != '1' && inputs.sweep_only == '' }}   # 1시간 받고 5분 쉬고 다음 실행(12-16 19:40 사용자 '3~5분 쉬었다가 다시, 4줄로'). 막히면(blocked) 잇지 않는다
-        run: sleep 300 && gh workflow run court-thumbs.yml --ref main   # 5분 쉬고 다음 실행(대법원에 쉴 틈, 12-16)
+      # 남으면 5분 쉬고 다음 실행 — 막혀서 멈춘 때도(규칙 12-18 '끊기면 5분 쉬고 다시, 멈추지 마'). 아침 · 저녁 7시 다시 걸기를 뺐으니 이게 이어 받기의 전부(12-23)
+      - if: ${{ steps.run.outputs.left != '' && steps.run.outputs.left != '0' && inputs.sweep_only == '' }}
+        run: sleep 300 && gh workflow run court-thumbs.yml --ref main
         env:
           GH_TOKEN: ${{ github.token }}
+      # 다 받았으면 바로 법원 서류(대법원 한 줄의 다음 차례, 12-23). 지우기 · 압축은 아래 sweep 이 따로
+      - if: ${{ steps.run.outputs.left == '0' && inputs.sweep_only == '' }}
+        run: gh workflow run court-docs.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # 지우기 · 압축 — 그날 사진을 다 받은 뒤 한 번(아침 7시 실행만 하던 것, 12-23). 스토리지만 돌아 대법원 한 줄과 따로 돈다
+  sweep:
+    needs: thumbs
+    if: ${{ needs.thumbs.outputs.left == '0' && inputs.sweep_only == '' }}
+    concurrency:
+      group: court-thumbs-sweep
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 320
+    defaults:
+      run:
+        working-directory: jobs/court-items
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: jobs/court-items/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: node thumbs.mjs
+        env:
+          SWEEP_ONLY: '1'
+          RUN_MIN: '300'
+          SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

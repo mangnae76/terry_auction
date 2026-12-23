@@ -18,7 +18,8 @@ on:
         default: ''
 
 concurrency:
-  group: court-items${{ contains(github.event.head_commit.message, '[다음기일만]') && '-nx' || '' }}   # 다음 기일만 실행은 도는 실행을 끊지 않고 옆에서(2026-12-19)
+  group: ${{ contains(github.event.head_commit.message, '[다음기일만]') && 'court-items-nx' || 'court-site' }}   # 다음 기일만 실행은 도는 실행을 끊지 않고 옆에서(2026-12-19)
+  # 대법원 한 줄(12-23) — 사진 · 서류와 같은 묶음 court-site. 새벽 1시에 이 실행이 시작되면 돌던 사진 · 서류를 끊고 먼저 받는다
   cancel-in-progress: true   # 푸시로 멈추기(2026-12-15 사용자 '멈춰') — 새 실행이 도는 실행을 끊는다. 다시 돌리면 오늘 받은 법원은 건너뛰고 이어서(run.mjs)
 
 jobs:
