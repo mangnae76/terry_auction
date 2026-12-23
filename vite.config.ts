@@ -172,16 +172,6 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/api-osrm/, ''),
         },
-        '/api-naver-land': {
-          target: 'https://new.land.naver.com',
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api-naver-land/, ''),
-          headers: {
-            Referer: 'https://new.land.naver.com/',
-            'User-Agent':
-              'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',
-          },
-        },
         '/api-court': {
           target: 'https://www.courtauction.go.kr',
           changeOrigin: true,

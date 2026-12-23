@@ -8701,7 +8701,15 @@ span.cal-day.has { cursor: help; }
     /* 2026-12-23 사용자 '채권자 빼고 법원 데이터로 이름 나온 걸로, 채권자만 김땡땡처럼, 앞으로' — 저장 값(PDF 등록 · 마이 · 탱크)은 쓰지 않는다.
        소유자는 법원 서류(명세서 · 현황조사서)의 실명 → 없으면 법원 가린 이름, 채무자는 채무자겸소유자(법원 가린 이름이 소유자와 같음)면 소유자 실명, 채권자는 늘 법원 가린 이름 */
     void s; void onGot;
-    const own = real || c.owner || ''; const debt = c.debtor && c.debtor === c.owner && real ? real : c.debtor || '';
+    const fdc = x && LS.fd && LS.fd.id === x.id && LS.fd.st === 'ok' ? dwData(LS.fd.cs) : null;
+    const debt = c.debtor && c.debtor === c.owner && real ? real : c.debtor || '';
+    const own = (() => {   /* 소유자 칸 — 사건내역의 소유자 · 채무자겸소유자 · 공유자 같이(2026-12-23 사용자 '공유자도 소유 칸에 같이'), 두 명은 이름 둘 · 셋부터 '외 N', 실명은 그 사람 자리에 */
+      const ip = fdc && Array.isArray(fdc.dlt_rletCsIntrpsLst) ? fdc.dlt_rletCsIntrpsLst : [];
+      const u = [...new Map(ip.filter((r) => /소유자|공유자/.test(r.auctnIntrpsDvsNm || '') && r.intrpsNm).map((r) => [String(r.intrpsNm).trim(), r.auctnIntrpsDvsNm])).entries()];
+      if (!u.length || (real && / · | 외 /.test(real))) return real || c.owner || '';
+      let used = !real; const ns = u.map(([n, k]) => { if (!used && /소유자/.test(k) && n[0] === real[0]) { used = true; return real; } return n; }); if (real && !used) ns.unshift(real);
+      return ns.length > 2 ? `${ns[0]} 외 ${ns.length - 1}` : ns.join(' · ');
+    })();
     return [['소유자', own], ['채무자', debt], ['채권자', c.creditor || '']];
   }
   /* 물건 화면(선정물건 상세)용 — 법원 물건과 이어진 관심물건이면 대법원 당사자를 한 번 받아 둔다(같은 물건은 다시 묻지 않음) */

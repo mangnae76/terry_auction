@@ -39,15 +39,7 @@ interface Route {
 const ROUTES: Route[] = [
   { prefix: '/api-data', target: 'https://apis.data.go.kr', authKind: 'data' },
   { prefix: '/api-onbid', target: 'https://openapi.onbid.co.kr' },
-  {
-    prefix: '/api-naver-land',
-    target: 'https://new.land.naver.com',
-    headers: {
-      Referer: 'https://new.land.naver.com/',
-      'User-Agent':
-        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',
-    },
-  },
+  /* 네이버 부동산 길(/api-naver-land) 지움 — 2026-12-23 사용자 '네이버도 받으면 절대 안 돼', 법원 · 공공 자료만 */
   {
     prefix: '/api-geo',
     target: 'https://nominatim.openstreetmap.org',

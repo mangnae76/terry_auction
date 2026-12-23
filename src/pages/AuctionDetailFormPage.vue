@@ -416,7 +416,7 @@ const autoFetchMarketPrices = async () => {
     const naverPropertyType = mapNaverPropertyType(form.value.propertyType);
     const areaM2 = extractTargetAreaM2();
 
-    const naverEnabled = import.meta.env.VITE_ENABLE_NAVER_LAND === 'true';
+    const naverEnabled = false;   // 네이버 부동산 호가 받기 끔 — 2026-12-23 사용자 '네이버도 받으면 절대 안 돼'(법원 · 공공 자료만)
 
     const [realResult, naverResult] = await Promise.allSettled([
       fetchRealTradeAverage({
