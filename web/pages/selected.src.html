@@ -840,27 +840,6 @@ button { cursor: pointer; }
 .mk-sale .ag-sched .it-table { font-size: 13px; }   /* 자동 일정 — 공통 표(.it-table, 모서리 8)(2026-12-04) */
 .mk-sale .ag-sched .it-table :is(th, td) { padding: 6px 10px; }
 /* 매각물건명세서 — 수집 보고 아래(2026-12-04). 마이가 법원경매정보에서 받은 명세서 요청 · 결과 최근 20줄, 사건번호로 직접 요청 */
-.mk-sale .ag-spec { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-.mk-sale .ag-spec-top { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
-.mk-sale .ag-spec-top .ag-report-h { margin: 0; }
-.mk-sale .ag-spec-top .ag-qgrp { flex: 0 1 auto; margin-left: auto; }
-.mk-sale .ag-spec-top #specIn { width: 180px; height: 32px; font-size: 13px; }
-.mk-sale .ag-spec ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
-.mk-sale .ag-spec li { display: grid; grid-template-columns: 84px 132px minmax(0, 1fr) 64px 44px; align-items: center; gap: 10px; min-height: 28px; font-size: 13px; color: #374151; }
-.mk-sale .ag-spec-d { font-variant-numeric: tabular-nums; color: #6b7280; }
-.mk-sale .ag-spec-c { font-variant-numeric: tabular-nums; }
-.mk-sale .ag-spec-a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #4b5563; }
-.mk-sale .ag-spec-st { justify-self: start; padding: 2px 8px; border-radius: 5px; font-size: 12px; white-space: nowrap; background: #f1f3f6; color: #4b5563; }
-.mk-sale .ag-spec-st.ok { background: #e7f6ef; color: #0f766e; }
-.mk-sale .ag-spec-st.run { background: #eef3fe; color: #2b6df3; }
-.mk-sale .ag-spec-st.none { background: #fff3e6; color: #c2410c; }
-.mk-sale .ag-spec-st.bad { background: #fdecec; color: #dc2626; }
-.mk-sale .ag-spec-open { height: 24px; padding: 0 8px; border: 1px solid var(--line-2, #cfd8e6); border-radius: 6px; background: var(--surface); font: inherit; font-size: 12px; cursor: pointer; }
-.mk-sale .ag-spec-note { margin: 0 0 6px; font-size: 12px; color: #2b6df3; }
-.mk-sale .ag-spec-prog { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 12px; color: #4b5563; }   /* 명세서 받기 진행 — 위 마이 진행 막대와 따로(2026-12-04) */
-.mk-sale .ag-spec-prog .sx-bar { flex: 0 1 240px; }
-.mk-sale .ag-spec-prog .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-@media (max-width: 720px) { .mk-sale .ag-spec li { grid-template-columns: 84px minmax(0, 1fr) 64px 44px; } .mk-sale .ag-spec-a { display: none; } .mk-sale .ag-spec-top #specIn { width: 140px; } }
 body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › MyAgent 탭 — 위 지역 조회 띠를 통째로 감추고 탭 줄을 올린다(2026-12-04) */
 /* ===== 시장분석 › MyAgent(2026-12-04 시안 v2) — 위 마이 상태 · 자동 일정 및 보고 · 일마다 세 칸 · 맨 아래 수집 목록. 모든 마이 명령이 여기 ===== */
 .mk-sale .sx-top.dc { gap: 12px; }
@@ -913,7 +892,6 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
 .dc .dc-sched .it-table th[data-act]:hover { color: var(--text); }
 .dc .dc-sched .it-table th .sdir { margin-left: 3px; font-style: normal; font-size: 10px; color: #c3c9d4; }
 .dc .dc-sched .it-table th .sdir.on { color: #6b7280; }
-.ag-spec-acts { display: inline-flex; align-items: center; gap: 6px; } a.ag-spec-go { display: inline-flex; align-items: center; text-decoration: none; color: var(--text, #18213a); } .ag-spec-none { display: inline-block; min-width: 40px; text-align: center; color: var(--muted); }   /* 시간은 한 줄 — '매각사례 받은 뒤'가 꺾여 줄이 어긋나 보였다(2026-12-04) */
 .dc .dc-job { display: block; font-weight: 700; color: var(--text); }
 .dc .dc-scope { display: block; margin-top: 1px; font-size: 12px; color: var(--muted); }
 .dc .dc-st { display: flex; align-items: center; gap: 8px; white-space: nowrap; }   /* 칩 + 숫자 칸 — 왼쪽, 칩 폭 고정(칩 칸 가운데 규칙의 예외) */
@@ -965,9 +943,6 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
 .dc .dc-kind .adm-seg-btn { padding: 6px 9px; font-size: 12px; }
 .dc .dc-act { min-width: 104px; }
 .dc .dc-where { margin: 0; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
-.dc .ag-spec { margin-top: 0; }
-.dc .ag-spec-prog { margin: 0; }
-.dc .ag-spec-prog .sx-bar { flex: 1 1 auto; }
 /* 4 수집 목록 — 바깥 카드 하나, 이름은 카드 제목 크기 */
 .dc .dc-sched tr.is-run > td { background: #eef4ff; box-shadow: inset 0 1px 0 #2b6df3, inset 0 -1px 0 #2b6df3; }   /* 도는 자동 일 — 연파랑 줄 + 파란 테두리 */
 .dc .dc-sched tr.is-run > td:first-child { box-shadow: inset 1px 1px 0 #2b6df3, inset 0 -1px 0 #2b6df3; }
@@ -988,7 +963,6 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
 .dc .dc-ctl .dc-court { width: 150px; }
 .dc .dc-ctl .dc-date { width: 140px; }
 .dc .dc-ctl .dc-grow1 { flex: 1 1 240px; }
-.dc .dc-ctl .dc-grow1 .ag-spec-prog { width: 100%; }
 .dc .dc-ctl .dc-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 0 100%; }
 .dc .dc-ctl .dc-kind { flex-wrap: wrap; }
 .dc .dc-ctl .ag-add-main { flex: 0 0 auto; }
@@ -1018,8 +992,6 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
 .dc .cl-tbl th .sdir { margin-left: 3px; font-style: normal; font-size: 10px; color: #c3c9d4; }
 .dc .cl-tbl th .sdir.on { color: #6b7280; }
 .dc .cl-tbl td.none { color: var(--muted); }
-.dc .cl-tbl[data-t="spec"] th:nth-child(2) { width: 42%; }
-.dc .cl-tbl .ag-spec-open { height: 24px; padding: 0 10px; border: 1px solid var(--line-2, #cfd8e6); border-radius: 6px; background: var(--surface); font: inherit; font-size: 12px; color: var(--text); cursor: pointer; }
 @media (max-width: 900px) { .dc .dc-mai, .dc .dc-mai.dc-mai-ag { grid-template-columns: minmax(0, 1fr); } .dc .dc-sum { padding-left: 0; border-left: 0; } .dc .dc-acts { flex-wrap: wrap; } }
 .mk-sale .sx-collect-row .ag-lab { flex: 0 0 auto; }   /* 수집기간 · 종류 — 지역으로 수집과 같은 작은 이름 + 단추(2026-12-04) */
 .mk-sale .ag-q-tools.ag-q-line .adm-f { flex: 1 1 0; min-width: 0; }
@@ -2435,8 +2407,6 @@ html body .app-detail.tab-rights td.adp-rdoc-note-cell:has(.adp-rdoc-label) { pa
 @keyframes rt-spin { to { transform: rotate(360deg); } }
 /* 분석 결과 — 탭 셋 · 카드들(상자 없이 왼쪽 칸에 카드가 쌓인다) */
 .rt-res { display: grid; gap: 12px; min-width: 0; }
-.rt-spec { margin: 4px 0 0; font-size: 12px; color: var(--muted); }   /* 매물명세 — 마이가 법원에서 받는 상태(운영진만, 2026-12-04) */
-.rt-spec.ok { color: #0f766e; } .rt-spec.run { color: #2b6df3; } .rt-spec.bad { color: #dc2626; }
 .cm-tabs { --boxtab-on: var(--surface); position: relative; height: 34px; margin: 0 0 12px; box-sizing: border-box; }
 /* 시장분석 › 매각분석 탭 줄(매각사례 · 낙찰가예측) — 물건 머리 카드(#sonShell) 바로 아래 붙박이(2026-11-17 사용자) */
 .market-content { --boxtab-h: 40px; }
@@ -14514,7 +14484,6 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     if (st.enriching || st.lastCmd === 'enrich') return st.batch ? '' : '확인';   /* 매각사례 받은 뒤 응찰자 수 채우기 */
     const tg = String(st.target || ''); const ms = String(st.message || ''); const has = (re) => re.test(tg) || re.test(ms);
     if (has(/^2년치[(\s]/)) return '2년치';
-    if (tg === '법원 매각물건명세서' || st.lastCmd === 'spec') return '명세서';
     if (has(/^\d{4}\.\d{2}\.\d{2} (기일목록|조회수)/)) return '기일';
     if (has(/^빠진 것 다시 받기/)) return '확인';
     if (has(/^\d{4}\.\d{2}\.\d{2} 매각분/)) return '매일';
@@ -14645,18 +14614,17 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     } catch (e) { AG.note = userMsg(e, '명령을 보내지 못했습니다. 다시 해 주세요.'); }
     AG.noteAt = Date.now(); AG.sending = false; agPaint();
   }
-  /* ===== 수집 목록(2026-12-04 사용자) — 탭 셋: 인근매각사례(동네별) · 기일목록(법원 · 계 · 기일) · 매각물건명세서(요청). 머리글을 누르면 정렬 ▲▼, 찾기 칸으로 거르기, 고른 탭은 이 브라우저에 ===== */
+  /* ===== 수집 목록(2026-12-04 사용자) — 탭 셋: 인근매각사례(동네별) · 기일목록(법원 · 계 · 기일). 머리글을 누르면 정렬 ▲▼, 찾기 칸으로 거르기, 고른 탭은 이 브라우저에 ===== */
   const CL_KEY = 'ta.web.collect.tab';
-  const CL_TABS = [['near', '인근매각사례'], ['day', '기일목록'], ['spec', '매각물건명세서']];
+  const CL_TABS = [['near', '인근매각사례'], ['day', '기일목록']];   /* 매각물건명세서 탭은 마이가 법원에서 받던 것 — 마이옥션으로 바뀌어 지움(2026-12-23 사용자) */
   const CL = {
     tab: (() => { try { const v = localStorage.getItem(CL_KEY); return CL_TABS.some(([k]) => k === v) ? v : 'near'; } catch (e) { return 'near'; } })(),
-    q: { near: '', day: '', spec: '' }, sort: { near: { k: 'at', desc: true }, day: { k: 'date', desc: true }, spec: { k: 'at', desc: true } }, day: null, dayBusy: false,
+    q: { near: '', day: '' }, sort: { near: { k: 'at', desc: true }, day: { k: 'date', desc: true } }, day: null, dayBusy: false,
   };
   /* 칸 — [열쇠, 이름, 꼴(글은 왼쪽 · n 숫자 오른쪽 · c 칩 가운데)] — 머리글도 같은 쪽(2026-12-04 사용자) */
   const CL_COLS = {
     near: [['region', '동네', 'l'], ['kind', '종류'], ['what', '수집내용'], ['n', '물건', 'n'], ['at', '수집일'], ['y2', '2년', 'c'], ['site', '사이트']],
     day: [['court', '법원'], ['dept', '계'], ['date', '기일'], ['n', '물건', 'n'], ['at', '수집일']],
-    spec: [['key', '사건번호'], ['name', '물건', 'l'], ['state', '상태', 'c'], ['at', '요청'], ['pdf', '열기', 'c'], ['go', '이동', 'c']],
   };
   const clStamp = (ms) => (!ms ? '-' : CLOUD.T && CLOUD.T.updateStamp ? CLOUD.T.updateStamp(ms) : agMD(ms));
   /* 기일목록 탭 — 줄 수를 세려고 문서를 통째로 읽는다(지난 30일 ~ 앞으로 30일, 탭을 열 때만) */
@@ -14671,9 +14639,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   function clRows(tab) {
     if (tab === 'near') return agCovView().map((c) => ({ region: c.region, kind: c.kind, what: '인근매각사례', n: c.n, at: c.at || 0, y2: agFull2y(c) ? '받음' : '아직', site: c.site || '-' }));
     if (tab === 'day') { clLoadDay(); return CL.day || []; }
-    const T = CLOUD.T; if (!T || !T.specRows) return [];
-    specListStart();
-    return T.specRows(SP.heads, 1000).map((r) => { const it = r.id ? byId(r.id) : null; return { key: r.key.replace('-', '타경'), raw: r.key, name: it ? [it.addr, it.bld].filter(Boolean).join(' ') : '-', state: r.text, st: r.state, at: r.at || 0, pdf: r.state === 'ok' ? 1 : 0, id: it ? it.id : '' }; });
+    return [];
   }
   /* 2년 — 그 동네의 시군구 × 종류를 MyAgent 새벽 일정이 2년치 끝까지 받았는지(full2y '시군구코드|종류'). 옛 '인천 서구'는 서해구 · 검단구 둘 다 본다 */
   const agFullSido = (short) => regSidos().find((f) => AG_SIDO[f] === short) || '';
@@ -14684,12 +14650,9 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
   }
   function clCell(tab, k, r) {
     if (k === 'y2') return `<span class="dc-tag ${r.y2 === '받음' ? 'ok' : 'wait'}">${r.y2}</span>`;
-    if (k === 'at') return tab === 'spec' ? spTime(r.at) : clStamp(r.at);
+    if (k === 'at') return clStamp(r.at);
     if (k === 'n') return Number(r.n || 0).toLocaleString('ko-KR');
     if (k === 'date') return agYmd(r.date);
-    if (k === 'state') return `<span class="ag-spec-st ${r.st}">${esc(r.state)}</span>`;
-    if (k === 'pdf') return r.st === 'ok' ? `<button type="button" class="ag-spec-open" data-act="spec-open" data-v="${esc(r.raw)}">열기</button>` : '-';   /* 받은 PDF 열기 */
-    if (k === 'go') return r.id ? `<a class="ag-spec-open ag-spec-go" href="${itemHash(r.id, 'rights')}">권리분석</a>` : '-';   /* 그 물건 권리분석으로 — 열기와 칸을 나눔(2026-12-04 사용자) */
     return esc(r[k] == null || r[k] === '' ? '-' : String(r[k]));
   }
   function clBody() {
@@ -14718,11 +14681,10 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       + `<div class="dc-ctl">${ctl}</div>`
       + `<div class="cl-wrap"><table class="it-table cl-tbl" data-t="${tab}"><thead><tr>${head}</tr></thead><tbody id="clBody">${clBody()}</tbody></table></div></div></section>`;
   }
-  /* 지금 도는 일의 칸 — 'near' 인근매각사례 · 'day' 기일목록 · 'spec' 명세서. 그 칸에 파란 테두리(2026-12-04 사용자) */
+  /* 지금 도는 일의 칸 — 'near' 인근매각사례 · 'day' 기일목록. 그 칸에 파란 테두리(2026-12-04 사용자) */
   function agRunBox() {
     const st = AG.status || {}; if (!st.busy) return '';
     const tg = String(st.target || ''); const ms = String(st.message || ''); const lc = String(st.lastCmd || ''); const both = `${tg} ${ms}`;
-    if (lc === 'spec' || tg === '법원 매각물건명세서') return 'spec';
     if (/기일목록|기일 목록/.test(both) || lc === 'daylist' || lc === 'hits') return 'day';
     if (/매각분|^2년치|^(대기열|읍면동) /.test(tg) || /^(2년치|대기열|읍면동) |매각분/.test(ms) || ['queue', 'auto', 'screen', 'enrich'].includes(lc) || st.enriching) return 'near';
     return '';
@@ -14801,7 +14763,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const ioBtns = `<button type="button" class="ag-btn" data-act="sx-import" ${busy || AG.io ? 'disabled' : ''}>${AG.io ? '저장하는 중…' : '데이터로드'}</button><button type="button" class="ag-btn" data-act="sx-excel">엑셀다운로드</button>`;
     /* 위 마이 상태(전체 폭) → 왼쪽: 수집데이터 자동화 및 보고 + 그 아래 손으로 받기 세 칸(가로) · 오른쪽: 수집목록 탭 상자(왼쪽 높이에 맞춰 안에서 넘김)(2026-12-04 사용자 최종) */
     /* 수집목록 한 상자(2026-12-04 사용자) — 상자 탭 셋, 탭마다 위 한 줄 칸 · 단추 → 가는 선 → 목록 */
-    const ctl = { near: nearCtl, day: dlCtlHtml(ready && free), spec: specListHtml() };
+    const ctl = { near: nearCtl, day: dlCtlHtml(ready && free) };
     return `<div class="sx-top dc" id="agPanel">${mai}`
       + `<div class="dc-grid"><div class="dc-left">${agSchedHtml(st0, busy, pr, now, online && free)}</div>`
       + `<div class="dc-right">${clHtml(`저장 총 ${cnt.toLocaleString('ko-KR')}건`, `${metaUpd ? `<span class="sx-meta">${metaUpd}</span>` : ''}${ioBtns}`, ctl[CL.tab] || '')}</div>`
@@ -15239,7 +15201,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const el = $('agPanel'); if (!el || !agSaleOpen()) return;
     if (!force && sxHoldPick(el, () => agPaint())) return;
     /* 사건번호 입력칸 — 다시 그려도 쓰던 글자 · 커서는 그대로 */
-    const act = document.activeElement; const fid = act && ['agQIn', 'clQ', 'specIn', 'dlFrom', 'dlTo'].includes(act.id) ? act.id : ''; const qs = fid ? act.selectionStart : 0;
+    const act = document.activeElement; const fid = act && ['agQIn', 'clQ', 'dlFrom', 'dlTo'].includes(act.id) ? act.id : ''; const qs = fid ? act.selectionStart : 0;
     el.outerHTML = agPanelHtml();
     const ni = fid && $(fid); if (ni) { ni.focus(); try { ni.setSelectionRange(qs, qs); } catch (e) { /* 그만 */ } }
   }
@@ -15332,54 +15294,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     AG.unsub.forEach((u) => { try { u(); } catch (e) { /* 그만 */ } });
     AG.unsub = []; if (AG.tick) clearInterval(AG.tick); AG.tick = null; AG.on = false;
   }
-  /* ===== 매각물건명세서 자동 받기(운영진만, 2026-12-04) — 셈 · 요청 · 붙이기는 src/services/specAuto.ts 한 곳.
-     물건 등록 · 권리분석 탭(매물명세가 빔)에서 specEnsure, MyAgent 탭에 최근 요청 · 결과 목록과 사건번호 요청 칸 ===== */
-  const SP = { heads: [], on: false, draft: '', note: '', noteAt: 0, busy: false };
-  const specEnsure = (id, why) => { const T = CLOUD.T; if (!T || !T.ensureSpec || !agIsAdmin()) return; T.ensureSpec(id, why).catch(() => {}); };
-  function specRepaint() {
-    if (S.route === 'item' && S.itemTab === 'rights') { const el = $('appDetailMount'); if (el) rtPaint(el); }
-    if (S.route === 'market' && S.marketTab === 'collect') agPaint();
-  }
-  const specNoteHtml = () => {
-    const T = CLOUD.T; const v = T && T.specSlotText && RT.id ? T.specSlotText(RT.id) : null;
-    return v && v.t ? `<p class="rt-spec ${v.tone}">${esc(v.t)}</p>` : '';
-  };
-  function specListStart() {
-    const T = CLOUD.T; if (SP.on || !agIsAdmin() || !T || !T.watchSpecHeads) return;
-    SP.on = true;
-    try { T.watchSpecHeads((rows) => { SP.heads = rows; specRepaint(); }, () => { SP.on = false; }); } catch (e) { SP.on = false; }
-  }
-  const spTime = (ms) => { if (!ms) return '-'; const d = new Date(ms); const p = (n) => String(n).padStart(2, '0'); return `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
-  /* 명세서 탭 위 한 줄 — 사건번호 · 요청 · 진행(2026-12-04, 표는 아래 수집 목록) */
-  function specListHtml() {
-    const T = CLOUD.T; if (!T || !T.specRows) return '';
-    specListStart();
-    const rows = T.specRows(SP.heads, 1000);
-    const note = SP.note && Date.now() - SP.noteAt < 6000 ? `<p class="ag-spec-note" role="status">${esc(SP.note)}</p>` : '';
-    /* 진행 — 마이가 명세서를 받는 동안은 마이 진행(N / M), 쉬는 동안 보낼 차례인 요청이 있으면 대기 건수. 막대 자리는 늘 둔다(흔들림 없게) */
-    const st = AG.status || {}; const run = agRunBox() === 'spec'; const pr = run && st.prog && st.prog.n > 0 ? st.prog : null;
-    const wait = rows.filter((r) => r.state === 'wait').length; const going = rows.filter((r) => r.state === 'run').length;
-    const ptxt = run ? (pr ? `${(pr.i + 1).toLocaleString('ko-KR')} / ${pr.n.toLocaleString('ko-KR')} 받는 중 · 법원경매정보` : '받기 시작')
-      : wait || going ? `${going ? `보냄 ${going.toLocaleString('ko-KR')}건` : ''}${going && wait ? ' · ' : ''}${wait ? `대기 ${wait.toLocaleString('ko-KR')}건 · MyAgent가 쉬면 보냅니다` : ''}` : '받는 것 없음';
-    const prog = `<div class="ag-spec-prog"><span class="sx-bar"><b style="width:${pr ? Math.min(100, Math.round(((pr.i + 1) / pr.n) * 100)) : 0}%"></b></span><span class="num">${ptxt}</span></div>`;
-    return `<span class="dc-g"><span class="dc-lab">사건번호</span><input type="text" class="adm-input dc-case${SP.draft ? ' filled' : ''}" id="specIn" placeholder="사건번호 입력" maxlength="40" value="${esc(SP.draft)}"><button type="button" class="ag-btn ag-add-main" data-act="spec-req" ${SP.busy ? 'disabled' : ''}>요청</button></span>`
-      + `<span class="dc-g dc-grow1">${prog}</span>${note}`;
-  }
-  async function specRequest() {
-    const T = CLOUD.T; if (!T || !T.requestSpecCase || SP.busy) return;
-    const v = String(($('specIn') || {}).value || SP.draft || '').trim();
-    if (!v) { SP.note = '사건번호를 넣어 주세요.'; SP.noteAt = Date.now(); agPaint(); return; }
-    SP.busy = true; agPaint();
-    try { SP.note = await T.requestSpecCase(v); if (/요청했습니다|이미/.test(SP.note)) SP.draft = ''; } catch (e) { SP.note = userMsg(e, '요청하지 못했습니다. 다시 해 주세요.'); }
-    SP.noteAt = Date.now(); SP.busy = false; agPaint();
-    setTimeout(() => { if (Date.now() - SP.noteAt >= 6000) agPaint(); }, 6100);
-  }
-  function specOpen(key) {
-    const T = CLOUD.T; if (!T || !T.specFileUrl) return;
-    const w = window.open('', '_blank');   /* 누른 자리에서 바로 열어 둔다 — 받은 뒤에 열면 팝업 막힘 */
-    T.specFileUrl(key).then((u) => { if (!u) { if (w) w.close(); toast('명세서 파일을 읽지 못했습니다.', 'info'); return; } if (w) w.location.href = u; else window.open(u, '_blank'); })
-      .catch(() => { if (w) w.close(); toast('명세서 파일을 읽지 못했습니다.', 'info'); });
-  }
+
   async function agSend(name) {
     if (!AG.on || AG.sending) return;
     const collect = name === 'screen' || name === 'auto';
@@ -16180,7 +16095,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const spec = rows[0];
     const docBox = (r) => `<div class="rt-doc ${r.has ? 'has' : ''}">
         <div class="rt-doc-h"><b>${r.name} <small>${r.has && !r.pdf ? '사진' : 'PDF'}</small></b>${r.has ? '<span class="rt-tag ok">올림</span>' : ''}${r.need ? '<span class="rt-tag need rt-must">필수</span>' : ''}</div>
-        ${r.need ? '<p class="rt-how">법원경매정보, 유료 경매지 →<br>내려받은 PDF를 그대로 올려 주세요.</p>' : ''}${r.k === 'saleSpec' ? specNoteHtml() : ''}
+        ${r.need ? '<p class="rt-how">법원경매정보, 유료 경매지 →<br>내려받은 PDF를 그대로 올려 주세요.</p>' : ''}
         ${r.has ? `<div class="rt-file"><button type="button" class="rt-name" data-act="rt-open" data-v="${r.i}" title="열기">${esc(r.file)}</button><button type="button" class="rt-x" data-act="rt-del" data-v="${r.i}" aria-label="${r.name} 지우기">${I.x}</button></div>` : ''}
         ${r.err ? `<p class="rt-err">${esc(r.err)}</p>` : ''}
       </div>`;
@@ -16364,7 +16279,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     closeAppDetail();
     /* 임장조사 아래 — 다녀온 뒤 할 일(임장 결과로 수익분석 다시 보기). 앱 화면 안의 같은 단추는 웹에서 감춘다(웹 탭이 따라 바뀌게) */
     /* 탭 맨 위 안내 — 물건등록 · 선정물건과 같은 꼴(왼쪽 주황 막대, 상자 없이) */
-    if (tab === 'rights') { if (RT.id !== it.id) { RT.fresh = false; RT.msg = ''; } RT.id = it.id; specEnsure(it.id, 'slot'); rtAutoCurst(it.id); }   /* 매물명세가 비었으면 마이에게(운영진만, 2026-12-04) */
+    if (tab === 'rights') { if (RT.id !== it.id) { RT.fresh = false; RT.msg = ''; } RT.id = it.id; rtAutoCurst(it.id); }
     const lead = ITEM_LEAD[tab] ? `<div class="rg-lead it-lead">${ITEM_LEAD[tab].map((t, i) => `<p class="l${i + 1}">${t}</p>`).join('')}</div>` : '';
     if (v1) {
       /* 현장조사 — 왼쪽 위에 [임장경로 | 현장조사] 전환, 그 아래 사건 카드(규격), 오른쪽에 현장 카드들(시안 구성) */
@@ -17491,7 +17406,6 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       const arr = Array.isArray(list) ? list : []; const first = arr[0] || {};
       Object.assign(SV, { id: 'import', state: 'ing', label: arr.length > 1 ? `${arr.length}건` : (first.caseNumber || '') }); paintSaveMark();
       try { const r = await imp(list, ...rest); SV.state = 'ok'; SV.at = Date.now(); rememberSave('import', SV.at); (Array.isArray(r) ? r : []).forEach((x) => x && x.id && rememberSave(x.id, SV.at)); paintSaveMark();
-        (Array.isArray(r) ? r : []).forEach((x) => x && x.id && specEnsure(x.id, 'reg'));   /* 운영진 — 등록한 물건의 매각물건명세서를 마이에게(2026-12-04) */
         return r; }
       catch (e) { SV.state = 'err'; paintSaveMark(); throw e; }
     }; }
@@ -17505,7 +17419,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
     if (T.mountSiteNotice) { try { const el = document.createElement('div'); el.id = 'siteNotice'; document.body.appendChild(el); T.mountSiteNotice(el); } catch (e) { /* 안내만 안 뜬다 */ } }
     window.addEventListener('myturn:login', () => { openAppLogin(); });   /* 점검 화면의 '운영자로그인' */
     window.addEventListener('admins:changed', () => { render(); });
-    if (T.onSpecChange) T.onSpecChange(specRepaint);   /* 매각물건명세서 상태가 바뀌면 권리분석 칸 · MyAgent 목록만 다시 */   /* 운영자 목록(DB adminConfig)이 오면 운영 단추 · 칩을 다시 그린다 */
+    /* 운영자 목록(DB adminConfig)이 오면 운영 단추 · 칩을 다시 그린다 */
     if (T.subscribeEbooks) { try { T.subscribeEbooks((rows) => { EB.list = Array.isArray(rows) ? rows : []; ebOpenShared(); if (S.route === 'home') renderHome(); if (S.route === 'store' && S.storeTab !== 'manage' && S.storeTab !== 'mine' && (S.storeTab !== 'mobile' || EB.list.some((b) => b.kind === 'mobile'))) renderInfo(); }, () => { /* 책 카드만 비어 보인다 */ }); } catch (e) { /* 책 카드만 비어 보인다 */ } }
     const fromStore = () => {
       if (!CLOUD.on) return;
@@ -17553,7 +17467,6 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
         if (pUid) loadRegPrefs(pUid); else { R.favs = DEMO_FOLDERS.slice(); R.sel = [R.favs[0].url]; regLoadedKey = ''; }
       }
       if (!ok && CLOUD.on) { CLOUD.on = false; CLOUD.raw = new Map(); items = DEMO_ITEMS.slice(); }
-      if (ok && T.resumeSpecAuto) { try { T.resumeSpecAuto(); } catch (e) { /* 그만 */ } }   /* 매각물건명세서 — 새로고침 전에 보낸 요청을 이어 본다(운영진만) */
       render();
       /* 대문의 '로그인' 단추로 왔으면(?login=1) 로그인 창을 바로 연다 — 한 번만, 주소에서는 지운다 */
       if (!loginAsked && /[?&]login=1\b/.test(location.search)) {
@@ -18043,7 +17956,6 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'ag-sel': agSel[t.dataset.k] = t.dataset.k === 'months' ? Number(t.dataset.v) : t.dataset.v; agSaveSel(); agPaint(); break;
       case 'ag-cmd': void agSend(t.dataset.v); break;
       case 'ag-q-add': agQueueAdd(); break;
-      case 'spec-req': void specRequest(); break;
       case 'dl-cmd': void dlSend(v); break;
       case 'pd-tab': if (PD_TABS.some(([k]) => k === v) && PL.tab !== v) { PL.tab = v; try { localStorage.setItem(PD_KEY, v); } catch (err) { /* 그만 */ } pdPaint(); } break;   /* 공공데이터 수집목록 탭(2026-12-04) */
       case 'pd-sort': { const o = PL.sort[PL.tab]; if (o.k === v) o.desc = !o.desc; else { o.k = v; o.desc = ['got', 'all', 'pct', 'n'].includes(v); } pdPaint(); break; }
@@ -18054,7 +17966,6 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'cl-sort': { const o = CL.sort[CL.tab]; if (o.k === v) o.desc = !o.desc; else { o.k = v; o.desc = v === 'at' || v === 'date' || v === 'n'; } agPaint(true); break; }   /* 머리글 정렬 ▲▼ */
       case 'go-collect': S.marketTab = 'collect'; if (S.route === 'market') { writeHash(true); renderSubTabs(); renderMarket(); toTop(); } else go('market'); break;   /* 자료가 없으면 — 시장분석 › MyAgent으로 */   /* 기일목록받기 · 조회수받기(2026-12-04) */
       case 'ag-mai': void agMai(v); break;   /* 마이 다시시작 · 대기 · 실행 */
-      case 'spec-open': specOpen(v); break;
       case 'ag-q-del': void agQueueSave(AG.queue.filter((q) => agQid(q) !== t.dataset.v)); break;
       case 'ag-reg-kind': AG.reg.kind = t.dataset.v; try { localStorage.setItem(AG_REG_KEY, JSON.stringify(AG.reg)); } catch (err) { /* 그만 */ } agPaint(); break;
       case 'slow-reload': location.reload(); break;
