@@ -8698,17 +8698,11 @@ span.cal-day.has { cursor: help; }
   function partyRows(saved, court, x, onGot) {
     const s = saved || {}; const c = court || {};
     const real = x && LS.fd && LS.fd.id === x.id ? detOwnerReal(LS.fd, c.owner) : '';
-    return [['소유자', s.ownerName || real || c.owner || ''], ['채무자', s.debtorName || c.debtor || ''], ['채권자', s.creditorName || partyHitCred(x, onGot) || c.creditor || '']];
-  }
-  function partyHitCred(x, onGot) {
-    const T = CLOUD.T; if (!x || !(CLOUD.on && T && T.isAdminEmail && CLOUD.auth && T.isAdminEmail(CLOUD.auth.email)) || !T.loadHitsByKeys) return '';
-    const m = /^(\d{4})\s*타경\s*(\d+)/.exec(String(x.case || '')); if (!m) return '';
-    const base = `${m[1]}-${m[2]}`; const pn = Number(x.pn) || 1; const keys = [base, `${base}(${pn})`];
-    const M = partyHitCred.M || (partyHitCred.M = new Map()); const k = keys[1];
-    const v = M.get(k); if (v !== undefined) return v === 'busy' ? '' : v;
-    M.set(k, 'busy');
-    T.loadHitsByKeys(keys).then((hs) => { M.set(k, String(((hs || []).find((h) => h && h.creditor) || {}).creditor || '')); }).catch(() => { M.set(k, ''); }).then(() => { if (onGot && M.get(k)) onGot(); });
-    return '';
+    /* 2026-12-23 사용자 '채권자 빼고 법원 데이터로 이름 나온 걸로, 채권자만 김땡땡처럼, 앞으로' — 저장 값(PDF 등록 · 마이 · 탱크)은 쓰지 않는다.
+       소유자는 법원 서류(명세서 · 현황조사서)의 실명 → 없으면 법원 가린 이름, 채무자는 채무자겸소유자(법원 가린 이름이 소유자와 같음)면 소유자 실명, 채권자는 늘 법원 가린 이름 */
+    void s; void onGot;
+    const own = real || c.owner || ''; const debt = c.debtor && c.debtor === c.owner && real ? real : c.debtor || '';
+    return [['소유자', own], ['채무자', debt], ['채권자', c.creditor || '']];
   }
   /* 물건 화면(선정물건 상세)용 — 법원 물건과 이어진 관심물건이면 대법원 당사자를 한 번 받아 둔다(같은 물건은 다시 묻지 않음) */
   function partyCourtOf(it, onGot) {
@@ -10628,7 +10622,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       auctionHistory: hist.map((h, k) => ({ round: `${k + 1}차`, date: iso(h.dxdyYmd), minPrice: Number(h.tsLwsDspslPrc) || 0, result: RES[h.auctnDxdyRsltCd] || '' })) };
     const rounds = T0.bidRoundsOf ? T0.bidRoundsOf(pa) : [];
     const basic = itCard('info', '기본정보', `<dl class="it-rows">
-          ${[...partyRows(l1A, d.parties, x, () => { if (LS.det && LS.det.id === x.id) lsSidePaint(); }), ['매각구분', (T0.saleKindOf ? T0.saleKindOf(pa) : '').replace('토건일괄매각', '토지건물 일괄매각')]].map(([k, v2]) => `<dt>${k}</dt><dd${l1A && l1A[{ 소유자: 'ownerName', 채무자: 'debtorName', 채권자: 'creditorName' }[k]] ? ' class="pdf-v"' : ''}>${esc(v2 || '-')}</dd>`).join('')}
+          ${[...partyRows(l1A, d.parties, x, () => { if (LS.det && LS.det.id === x.id) lsSidePaint(); }), ['매각구분', (T0.saleKindOf ? T0.saleKindOf(pa) : '').replace('토건일괄매각', '토지건물 일괄매각')]].map(([k, v2]) => `<dt>${k}</dt><dd>${esc(v2 || '-')}</dd>`).join('')}
         </dl>
         <dl class="it-rows it-rounds">
           <dt>감정가</dt><dd class="amt">${fm(T0.bidBaseValueOf ? T0.bidBaseValueOf(pa) : x.appr)}원</dd>
