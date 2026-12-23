@@ -157,7 +157,7 @@ grep -c 'public: true' src/router/index.ts   # 항상 2 여야 합니다
 
 경매·실거래·지도 API 는 CORS 가 막혀 있어 **직접 호출하지 않습니다.**
 
-- **개발 중**: `vite.config.ts` 의 프록시가 처리합니다 (`/api-data`, `/api-kakao`, `/api-court`, `/api-naver-land`, `/api-ecos`, `/api-geo`, `/api-vworld`, `/api-osrm`, `/api-onbid`, `/api-kakao-navi`)
+- **개발 중**: `vite.config.ts` 의 프록시가 처리합니다 (`/api-data`, `/api-kakao`, `/api-court`, `/api-ecos`, `/api-geo`, `/api-vworld`, `/api-osrm`, `/api-onbid`, `/api-kakao-navi`)
 - **운영·앱**: `worker/` 의 Cloudflare Worker 가 같은 일을 합니다. `VITE_API_BASE` 에 Worker 주소를 넣습니다
 
 새 외부 API 를 붙인다면 **두 곳 모두**에 경로를 추가해야 운영에서도 동작합니다.

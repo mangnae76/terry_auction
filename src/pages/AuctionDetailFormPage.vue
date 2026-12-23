@@ -7,7 +7,6 @@ import { useAuctionStore } from '../stores/auctionStore';
 import type { AuctionDetail } from '../types/auction';
 import { resolveRegionFromAddress } from '../services/regionResolver';
 import { fetchRealTradeAverage, type RealTradeMatchRow } from '../services/publicDataApi';
-import { fetchNaverOfferAverage } from '../services/naverLandApi';
 
 const props = defineProps<{
   mode: 'create' | 'view' | 'edit';
@@ -377,22 +376,6 @@ const formatWonShort = (won: number): string => {
 const fetchingMarket = ref(false);
 const marketFetchNote = ref<string>('');
 
-const mapNaverPropertyType = (
-  type: string | undefined,
-): 'apt' | 'villa' | 'officetel' => {
-  const t = (type ?? '').toLowerCase();
-  if (t.includes('오피스텔') || t.includes('officetel')) return 'officetel';
-  if (
-    t.includes('빌라') ||
-    t.includes('연립') ||
-    t.includes('다세대') ||
-    t.includes('villa')
-  ) {
-    return 'villa';
-  }
-  return 'apt';
-};
-
 const extractTargetAreaM2 = (): number => {
   const fromExcel = Number(
     String(form.value.excelAnalysis?.realTradeArea ?? '').replace(/[^\d.]/g, ''),
@@ -413,12 +396,10 @@ const autoFetchMarketPrices = async () => {
       marketFetchNote.value = '주소 → 법정동 코드 변환 실패 (카카오 주소검색 확인)';
       return;
     }
-    const naverPropertyType = mapNaverPropertyType(form.value.propertyType);
     const areaM2 = extractTargetAreaM2();
 
-    const naverEnabled = false;   // 네이버 부동산 호가 받기 끔 — 2026-12-23 사용자 '네이버도 받으면 절대 안 돼'(법원 · 공공 자료만)
-
-    const [realResult, naverResult] = await Promise.allSettled([
+    /* 네이버 부동산 호가 받기 지움 — 2026-12-23 사용자 '네이버도 받으면 절대 안 돼'(법원 · 공공 자료만). 실거래(국토부)만 */
+    const [realResult] = await Promise.allSettled([
       fetchRealTradeAverage({
         lawdCd5: region.lawdCd5,
         dong: region.dong,
@@ -426,19 +407,6 @@ const autoFetchMarketPrices = async () => {
         propertyType: 'all',
         months: 3,
       }),
-      naverEnabled
-        ? fetchNaverOfferAverage({
-            cortarNo: region.bCode10,
-            areaM2,
-            propertyType: naverPropertyType,
-            months: 3,
-          })
-        : Promise.resolve({
-            average: NaN,
-            sampleCount: 0,
-            fallbackUsed: false,
-            error: '네이버부동산 호가 조회 비활성화 (VITE_ENABLE_NAVER_LAND=true 필요, 백엔드 프록시 권장)',
-          }),
     ]);
 
     const parts: string[] = [];
@@ -464,28 +432,6 @@ const autoFetchMarketPrices = async () => {
           ? realResult.reason.message
           : '';
       parts.push(`실거래가 표본 없음${err ? ` (${err})` : ''}`);
-    }
-
-    if (naverResult.status === 'fulfilled' && Number.isFinite(naverResult.value.average)) {
-      const n = naverResult.value;
-      form.value.excelAnalysis.nearOfferAvgPrice = n.average.toLocaleString('ko-KR');
-      parts.push(
-        `호가 ${n.sampleCount}건 평균 ${n.average.toLocaleString('ko-KR')}원${
-          n.fallbackUsed ? ' (면적필터 해제)' : ''
-        }`,
-      );
-    } else {
-      const err =
-        naverResult.status === 'fulfilled'
-          ? naverResult.value.error
-          : naverResult.reason instanceof Error
-          ? naverResult.reason.message
-          : '';
-      if (!naverEnabled) {
-        parts.push('호가 자동조회 비활성');
-      } else {
-        parts.push(`호가 조회 실패${err ? `: ${err}` : ''}`);
-      }
     }
 
     marketFetchNote.value = `${region.sigungu} ${region.dong} · ${parts.join(' / ')}`;
