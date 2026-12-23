@@ -19,6 +19,8 @@ const URL = 'https://www.courtauction.go.kr/pgj/index.on?w2xPath=/pgj/ui/pgj100/
 const PG = 'mf_wfm_mainFrame_pgl_gdsDtlSrchPage';
 const COL = 'courtItems';
 const lines = [];
+const LANES = Math.max(1, Number(process.env.LANES || 1)); const LANE = Math.min(LANES - 1, Math.max(0, Number(process.env.LANE || 0)));
+const LSUF = LANES > 1 ? `-L${LANE + 1}` : '';   // 실행 기록 이름 끝 — 두 줄이 같은 분에 끝나도 덮지 않게
 const log = (m) => { const s = `${new Date().toLocaleTimeString('en-GB', { hour12: false, timeZone: 'Asia/Seoul' })} ${m}`; console.log(s); lines.push(s); };
 
 const sb = (path, init = {}) => fetch(`${process.env.SUPABASE_URL}/rest/v1/${path}`, {
@@ -353,6 +355,8 @@ const main = async () => {
     } catch (e) { log(`목록 대조 실패 — 전부 묻는다 ${String(e.message || e).slice(0, 80)}`); }
     list = [];
   }
+  /* 두 줄(2026-12-23 사용자) — GitHub 실행 둘이 법원을 번갈아 반씩(LANE 0 · 1 / LANES 2). 서버가 달라 IP 도 달라 한 곳에 몰리지 않는다. 기록 이름 · 줄 번호도 따로 */
+  if (LANES > 1 && !courts.length) { list = list.filter((_, i) => i % LANES === LANE); lines.push(`${LANE + 1}번 줄 — 법원 ${list.length}곳(${LANES}줄 중)`); }
   const before = list.length; list = list.filter((c) => !doneToday.has(c));
   if (before !== list.length) log(`오늘 이미 받은 ${before - list.length}곳은 건너뜀 — 남은 ${list.length}곳`);
   /* 오늘 밤 이미 받은 법원에서 빠진 12.16 기일 물건 되살리기(2026-12-17) — 전날 저녁 사본(gap-seed.json). 문서에 없고 결과도 없는 것만. 12-24 뒤로는 안 쓴다 */
@@ -470,7 +474,7 @@ const main = async () => {
   };
   let dErrRun = 0;
   /* 도는 중 기록(2026-12-19 #34 가 중간에 죽어 기록이 하나도 없었다) — 법원 하나 끝날 때마다 */
-  const nxLogId = `courtItems-nx-${new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace(/[-:T]/g, '')}`;
+  const nxLogId = `courtItems-nx-${new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace(/[-:T]/g, '')}${LSUF}`;
   const nxLog = async (done) => { try { await sbPut([{ collection: 'jobLog', id: nxLogId, payload: { ok: true, job: 'courtItems', label: done ? '유찰→예정' : '유찰→예정(도는 중)', running: !done, endedAt: Date.now(), lines: lines.slice(-60), text: lines[lines.length - 1] || '' } }]); } catch { /* 기록 실패 */ } };   // 잇달아 실패한 수 — 한 건 실패는 넘기고, 10건 잇달아면 막힘으로 보고 멈춤
   /* 법원이 물건 줄에는 '동부지원'이라 적어 준다 — 우리 문서 이름은 '부산동부지원'. 이름이 달라 다음 기일을 받고도 넣을 문서를 못 찾았다(2026-12-19 사용자 '82건', 전국에서 이 법원만 다름) */
   const docCourt = (c) => (c === '동부지원' ? '부산동부지원' : c);
@@ -564,8 +568,8 @@ const main = async () => {
   if (geoN) log(`좌표 없는 물건 ${geoN.toLocaleString()}건 중 위치 찾음 ${geoOk.toLocaleString()}건(어제 것 다시 씀 ${geoOld.toLocaleString()}건 · 주소정보누리집 ${grHit.toLocaleString()}건 · 새로 ${(geoOk - geoOld).toLocaleString()}건)${geoOff ? ' · 위치 찾기 중간에 멈춤(시간 · 실패 한도)' : ''}`);
   log(`끝 — ${Object.keys(counts).length}/${list.length}곳 · 검색 물건 ${total.toLocaleString()}건 · 결과 ${results.toLocaleString()}건 · ${mins}분${skipped.length ? ` · 건너뜀 ${skipped.join(', ')}` : ''}${stopped ? ` · 멈춤: ${stopped}` : ''}`);
   const stamp = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace(/[-:T]/g, '');
-  const payload = { ok: !stopped, job: 'courtItems', label: '법원 진행 물건', startedAt: t0, endedAt: Date.now(), err: stopped, lines, stat: { courts: counts, total, results, skipped } };
-  try { await sbPut([{ collection: 'jobLog', id: `courtItems-${stamp}`, payload }, { id: '_state', payload: { at: new Date().toISOString(), counts, total, results, stopped } }]); } catch (e) { console.log('기록 실패', e.message); }
+  const payload = { ok: !stopped, job: 'courtItems', label: LANES > 1 ? `법원 진행 물건 ${LANE + 1}번 줄` : '법원 진행 물건', lane: LANES > 1 ? LANE + 1 : 0, lanes: LANES, startedAt: t0, endedAt: Date.now(), err: stopped, lines, stat: { courts: counts, total, results, skipped } };
+  try { await sbPut([{ collection: 'jobLog', id: `courtItems-${stamp}${LSUF}`, payload }, ...(LANES > 1 ? [] : [{ id: '_state', payload: { at: new Date().toISOString(), counts, total, results, stopped } }])]); } catch (e) { console.log('기록 실패', e.message); }
   if (stopped) process.exitCode = 1;
 };
-main().catch(async (e) => { console.error(e); try { await sbPut([{ collection: 'jobLog', id: `courtItems-err-${new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace(/[-:T]/g, '')}`, payload: { ok: false, job: 'courtItems', label: '법원 진행 물건 — 실패', err: String((e && e.stack) || e).slice(0, 600), lines: lines.slice(-40), text: `실패 — ${String((e && e.message) || e).slice(0, 160)}` } }]); } catch { /* 기록 실패 */ } process.exit(1); });   // 죽어도 까닭을 남긴다(2026-12-19 #34)
+main().catch(async (e) => { console.error(e); try { await sbPut([{ collection: 'jobLog', id: `courtItems-err-${new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace(/[-:T]/g, '')}${LSUF}`, payload: { ok: false, job: 'courtItems', lane: LANES > 1 ? LANE + 1 : 0, lanes: LANES, label: `법원 진행 물건${LANES > 1 ? ` ${LANE + 1}번 줄` : ''} — 실패`, err: String((e && e.stack) || e).slice(0, 600), lines: lines.slice(-40), text: `실패 — ${String((e && e.message) || e).slice(0, 160)}` } }]); } catch { /* 기록 실패 */ } process.exit(1); });   // 죽어도 까닭을 남긴다(2026-12-19 #34)

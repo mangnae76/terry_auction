@@ -63,14 +63,14 @@ const listIds = async (collection: string): Promise<Array<{ id: string; u: strin
 
 /** 수도권 법원 먼저 — 지도가 처음 보여 주는 곳부터 받아 그린다(2026-12-15 전국을 다 받기까지 지도가 늦게 떴다) */
 const CAPITAL_FIRST = /^(서울|인천|의정부|고양|남양주|수원|성남|여주|평택|안산|안양|부천)/;
-export const loadCourtItems = async (onPart?: (rows: CourtItem[], courts: number) => void): Promise<{ rows: CourtItem[]; at: string; courts: number } | null> => {
+export const loadCourtItems = async (onPart?: (rows: CourtItem[], courts: number) => void): Promise<{ rows: CourtItem[]; at: string; courts: number; ats: string[] } | null> => {
   const sb = await getSupabase(); if (!sb) return null;
   const ids = (await listIds('courtItems')).sort((a, b) => Number(!CAPITAL_FIRST.test(a.id)) - Number(!CAPITAL_FIRST.test(b.id)));
   const part: CourtItem[] = []; let n = 0;
   const docs = await loadDocsById<{ at?: string; rows?: CourtItem[] }>('courtItems', ids, onPart ? (d) => { n += 1; if (Array.isArray(d.payload?.rows)) part.push(...d.payload!.rows!); onPart(part, n); } : undefined);
   const rows = docs.flatMap((d) => (Array.isArray(d.payload?.rows) ? d.payload!.rows! : []));
   const at = docs.map((d) => String(d.payload?.at || '')).sort().pop() || '';
-  return { rows, at, courts: docs.length };
+  return { rows, at, courts: docs.length, ats: docs.map((d) => String(d.payload?.at || '')) };   // ats — 법원마다 받은 때(오늘 다 받았나, 12-23)
 };
 
 /** 법원 면적 원문('철근콘크리트조 48.06㎡')에서 전용 ㎡ — 없으면 목록의 정수 값 */
