@@ -24,7 +24,13 @@ const upsertDoc = (collection, id, payload) => fetch(`${SB}/rest/v1/cache_docs`,
   body: JSON.stringify({ collection, id, saved_at: Date.now(), updated_at: new Date().toISOString(), payload }), signal: AbortSignal.timeout(60000) }).catch(() => null);
 const kstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const LOG_ID = `specExt-${kstDay()}-${SIDO}`; const LINES = [];   // 시도마다 기록 따로(동시에 돌 때 덮지 않게)
-const log = async (text, extra = {}) => { console.log(text); LINES.push(`${new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16)} ${text}`); await upsertDoc('jobLog', LOG_ID, { job: 'specExt', label: '명세서 바로 받기', text, lines: LINES.slice(-80), at: new Date().toISOString(), ...extra }); };
+/* 같은 날 앞 실행 기록 — 덮지 않고 이어 쓴다(12-23 사용자 '같은 날 여러 번 돌면 기록 이어서 쌓이게'). 앞 실행의 '진행 중' 줄은 빼고 시작 · 끝 · 막힘 줄만(최근 40줄) */
+let PREV = null;
+const prevLoad = async () => { if (PREV) return; PREV = [];
+  try { const d = ((await (await sb(`cache_docs?select=payload&collection=eq.jobLog&id=eq.${encodeURIComponent(LOG_ID)}`)).json()) || [])[0];
+    const ls = ((d && d.payload && d.payload.lines) || []).filter((l) => !/진행 중/.test(String(l))); if (ls.length) PREV = [...ls.slice(-40), '── 다음 실행 ──']; } catch { /* 못 읽으면 이번 실행만 */ } };
+const log = async (text, extra = {}) => { console.log(text); await prevLoad(); LINES.push(`${new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16)} ${text}`);
+  await upsertDoc('jobLog', LOG_ID, { job: 'specExt', label: '명세서 바로 받기', text, lines: [...PREV, ...LINES.slice(-(80 - PREV.length))], at: new Date().toISOString(), ...extra }); };
 const put = async (p, body, type, age) => { for (let i = 0; i < 3; i += 1) { const r = await fetch(`${SB}/storage/v1/object/court-thumb/${p}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': type, 'x-upsert': 'true', 'Cache-Control': `max-age=${age}` }, body, signal: AbortSignal.timeout(120000) }).catch(() => null); if (r && r.ok) return true; await sleep(1000 * (i + 1)); } return false; };
 const getJson = async (p) => { const r = await fetch(`${SB}/storage/v1/object/public/court-thumb/${p}`, { signal: AbortSignal.timeout(30000) }).catch(() => null); if (!r || !r.ok) return null; try { return await r.json(); } catch { return null; } };
 const out = (left) => { if (process.env.GITHUB_OUTPUT) import('fs').then((fs) => fs.appendFileSync(process.env.GITHUB_OUTPUT, `left=${left}\n`)); };
