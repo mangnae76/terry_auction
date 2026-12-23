@@ -71,7 +71,11 @@ const main = async () => {
     let names = [];
     const onList = async (r) => { if (!r.url().includes('selectCortOfcLst')) return; try { const j = JSON.parse(await r.text()); const l = (j.data && j.data.cortOfcLst) || []; if (l.length > names.length) names = l.map((x) => String(x.name || '').trim()).filter(Boolean); } catch { /* 다음 응답 */ } };
     page.on('response', onList);
-    await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    /* 첫 화면이 안 열리면 5분 쉬고 다시(규칙 12-18 · 묻지도 멈추지도 않음) — 12-23 01:00 첫 화면 60초 초과 한 번에 그대로 꺼져 그날 새 물건을 못 받았다. 2시간까지 */
+    for (let k = 0; ; k += 1) {
+      try { await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 }); break; }
+      catch (e) { if (k >= 24) throw e; lines.push(`${new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 19)} 첫 화면이 안 열림(${String(e.message || e).split('\n')[0].slice(0, 80)}) — 5분 쉬고 다시 ${k + 1}번째`); console.log(lines[lines.length - 1]); await page.waitForTimeout(5 * 60e3); }
+    }
     for (let i = 0; i < 30 && names.length < 30; i += 1) await page.waitForTimeout(500);
     page.off('response', onList);
     const opts = await page.$$eval('#mf_wfm_mainFrame_sbx_rletCortOfc option', (os) => os.map((o) => o.textContent.trim()).filter((t) => t && t !== '전체'));
