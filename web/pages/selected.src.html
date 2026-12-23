@@ -8689,7 +8689,7 @@ span.cal-day.has { cursor: help; }
     if (!fd || fd.st !== 'ok') return '';
     const f0 = (/^[가-힣]/.exec(String(masked || '').trim()) || [''])[0]; const ok = (n) => !f0 || n[0] === f0;
     const show = (l) => (l.length > 2 ? `${l[0]} 외 ${l.length - 1}` : l.join(' · '));
-    const sp = fd.ten && typeof fd.ten === 'object' && Array.isArray(fd.ten.owners) ? fd.ten.owners : [];
+    const sp = !(fd.sp && fd.sp.src === 'x') && fd.ten && typeof fd.ten === 'object' && Array.isArray(fd.ten.owners) ? fd.ten.owners : [];   /* 법원에서 받은 명세서만 — 예전 마이옥션 본(src x)은 빼기(2026-12-23 사용자 '법원 걸로') */
     if (sp.length && ok(sp[0])) return show(sp);
     const t = JSON.stringify(dwData(fd.cu) || {}); const STOP = /^(아닌|및|등|외|가족|본인|겸|측|으로|에게|세대|이외|부부|모친|부친|배우자)/;
     const l = [...t.matchAll(/소유자\s*[`'‘“]\s*([가-힣]{2,4})\s*[`'’”]/g), ...t.matchAll(/소유자\s+([가-힣]{2,4}?)(?=(?:이|가|은|는|의)?\s*(?:세대주|세대|\())/g)].map((m) => m[1]).filter((n) => !STOP.test(n) && ok(n));
@@ -11062,7 +11062,8 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const hist = (d.dxdy || []).filter((h) => h.auctnDxdyKndCd === '01' && detYmd(h.dxdyYmd).length === 8);
     const flat = lsPhFlat(d.pics || [], x);
     const pub = o.pub && o.pub.price ? o.pub : null;
-    return { v: 1, ow: p.owner || '', db: p.debtor || '', cr: p.creditor || '', tel: detTel(b.jdbnTelno), nm: b.csNm || '', st: b.csCmdcYmd || '', clm: Number(b.clmAmt) || 0,
+    const ownR = detOwnerReal({ st: 'ok', ten: o.sp, sp: spJ, cu: cuJ }, p.owner);   /* 소유자 실명 — 법원 서류(명세서 · 현황조사서)에 있을 때만, 관심물건 상세와 같은 함수(2026-12-23 사용자 '소유자 실명 있으면 붙여줘. 법원 걸로') */
+    return { v: 1, ow: ownR || p.owner || '', db: ownR && ((p.debtor && p.debtor === p.owner) || ((D.cs || {}).ip || []).some((r) => /채무자겸소유자/.test(r[0]))) ? ownR : p.debtor || '', cr: p.creditor || '', tel: detTel(b.jdbnTelno), nm: b.csNm || '', st: b.csCmdcYmd || '', clm: Number(b.clmAmt) || 0,
       dm: detYmd(((d.dstrt || [])[0] || {}).dstrtDemnLstprdYmd), rate, rd: x.road ? String(x.road) : ((D.bp || [])[0] || [])[3] || '',
       dx: hist.map((h, k) => [`${k + 1}차`, detYmd(h.dxdyYmd), String(h.dxdyHm || ''), Number(h.tsLwsDspslPrc) || 0, LGW_RS[String(h.auctnDxdyRsltCd || '')] || '', Number(h.dspslAmt) || 0]), now,
       mal, mt, so, nd, sf, rm, sr, wr: detYmd(info.gdsSpcfcWrtYmd), kw: [...new Set(DET_KW.filter(([re]) => re.test(q.join(' '))).map((k) => k[1]))], nq: q.length,
