@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { prevOf } from './logkeep.mjs';
 // 매물 사진 · 카드 값 미리 받기(2026-12-15 사용자 '새벽에 진행 물건 사진 미리 받아놔' · '슈퍼베이스에 넣어').
 // 2026-12-16 사용자 '우리가 그냥 스토리지에 저장하기로 한 거잖아' — 전국 진행 · 예정 물건의 사진 전부를 스토리지(court-thumb)에 미리 넣는다.
 //  · 중계 서버(워커)를 거치지 않고 이 작업이 대법원 상세를 직접 한 번 받아(워커는 무료 요금제 처리 시간 한도에 걸려 Cloudflare 오류로 멈췄다)
@@ -24,10 +25,17 @@ if (!SB || !KEY) { console.log('Supabase 설정 없음 — 끝'); process.exit(0
 const sb = (path) => fetch(`${SB}/rest/v1/${path}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` }, signal: AbortSignal.timeout(90000) });
 const sbStore = (path, init = {}) => fetch(`${SB}/storage/v1/object/${path}`, { signal: AbortSignal.timeout(90000), ...init, headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', ...(init.headers || {}) } });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const log = async (text) => {   // 실행 기록(jobLog) — 운영 페이지가 읽는다
+/* 실행 기록(jobLog) — 운영 페이지가 읽는다. 2026-12-23 — 줄(lines)을 남기고 같은 날 앞 실행 기록을 덮지 않는다(예전엔 마지막 한 줄만 남아 '사진 정리' 줄이 받은 건수를 지웠다).
+   날짜는 한국 날짜(예전 UTC — 새벽 실행이 전날 칸에 들어갔다). RUN = 이 실행의 받을 것 · 받은 것(ST.got) */
+const LOG_ID = `courtThumbs-${new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)}`;
+const LINES = []; let PREV = null; let ST = null; const RUN = { at: Date.now(), todo: null, done: 0 };
+const log = async (text) => {
   console.log(text);
+  if (!PREV) PREV = await prevOf(SB, KEY, LOG_ID);
+  if (ST) RUN.done = ST.got;
+  LINES.push(`${new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16)} ${text}`);
   await fetch(`${SB}/rest/v1/cache_docs`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
-    body: JSON.stringify({ collection: 'jobLog', id: `courtThumbs-${new Date().toISOString().slice(0, 10)}`, saved_at: Date.now(), updated_at: new Date().toISOString(), payload: { text, at: new Date().toISOString() } }), signal: AbortSignal.timeout(30000) }).catch(() => {});
+    body: JSON.stringify({ collection: 'jobLog', id: LOG_ID, saved_at: Date.now(), updated_at: new Date().toISOString(), payload: { job: 'courtThumbs', label: '법원 사진', text, lines: [...PREV.lines, ...LINES.slice(-80)], runs: [...PREV.runs, RUN], at: new Date().toISOString() } }), signal: AbortSignal.timeout(30000) }).catch(() => {});
 };
 /** 우리 DB · 스토리지가 답하나 — 둘 다 같은 DB 에 기댄다. 12-17 01:38 DB 가 멈춘 동안 법원에서 받은 사진이 저장되지 않고 버려졌다 */
 const dbOk = async () => { try { const r = await fetch(`${SB}/rest/v1/cache_docs?select=id&collection=eq.courtItems&limit=1`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` }, signal: AbortSignal.timeout(20000) }); return r.ok && (await r.json()).length > 0; } catch { return false; } };
@@ -247,6 +255,7 @@ const main = async () => {
   /* 지우기 · 압축은 사진을 다 받은 뒤로 옮김(2026-12-22) — 아침 실행이 스토리지 전체를 먼저 훑느라 받기 시작까지 229분 걸렸다(12-20 다른 시간 실행은 2분) */
   let sharp = null; try { sharp = (await import('sharp')).default; } catch { sharp = null; }
   const st = { all: list.length, have: 0, got: 0, pics: 0, bytes: 0, none: 0, err: 0, blocked: '', left: 0 };
+  ST = st;
   /* 이미 들어간 물건은 먼저 한꺼번에 걸러 낸다(스토리지만, 16개씩) — 이어 받기 실행이 앞에서 건너뛰느라 시간을 쓰지 않게(2026-12-16 '다 받을 때까지 계속') */
   const byCourt = new Map(); for (const x of rows) { if (!byCourt.has(x.cid)) byCourt.set(x.cid, []); byCourt.get(x.cid).push(keyOf(x)); }
   const memoN = DRY ? 0 : await memoLoad();
@@ -256,6 +265,7 @@ const main = async () => {
        받기 줄(one)이 대법원에 묻기 전에 같은 스토리지 확인(haveIt)을 하므로 빠지는 것 없음. 여기선 받은 표시로만 거른다(1~2분) */
     for (; j < list.length; j += 1) { const x = list[j]; const m = memoHave(keyOf(x), String(x.date || '')); done[j] = m !== null ? m : false; }   // 스토리지에 다 있던 것 — 표시를 채운다(처음 한 번)
     st.have = done.filter(Boolean).length; list = list.filter((_, n) => !done[n]); st.pick = Math.round((Date.now() - t0) / 60000); await memoSave(byCourt);
+    RUN.todo = list.length;
     await log(`사진 미리 넣기(전국) 받기 시작 — 이미 있음 ${st.have.toLocaleString('ko-KR')} · 받을 것 ${list.length.toLocaleString('ko-KR')}건 · ${Math.round((Date.now() - t0) / 60000)}분`); }
   /* 두 줄로 겹쳐 받는다(2026-12-16 사용자 '그렇게 해줘') — 한 줄이 사진을 줄여 올리는 동안 다른 줄이 다음 물건을 대법원에 묻는다.
      대법원에 묻는 간격은 약 4초(한 줄 8초 · 두 줄). 막힘이면 두 줄 모두 멈춘다 */

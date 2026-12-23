@@ -5,7 +5,7 @@ import { getSupabase } from './supabase';
 export type JobLogDoc = {
   id: string;
   savedAt: number;
-  payload: { ok?: boolean; job?: string; label?: string; startedAt?: number; endedAt?: number; err?: string; lines?: string[]; stat?: Record<string, unknown> | null };
+  payload: { ok?: boolean; job?: string; label?: string; startedAt?: number; endedAt?: number; err?: string; lines?: string[]; stat?: Record<string, unknown> | null; runs?: Array<{ at?: number; todo?: number | null; done?: number }> };   // runs — 법원 사진 · 서류 실행별 받을 것 · 받은 것(2026-12-23)
 };
 
 /** 실행 기록 — id 앞머리('trade-' · 'bldDong-')로 최근 것부터 */

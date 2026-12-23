@@ -2,6 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { execFile } from 'child_process';
+import { prevOf } from './logkeep.mjs';
 // 법원 서류 받기(2026-12-17 사용자 '현황조사서, 감정평가서도, 문건 송달 내역도 … 기본적으로는 데이터를 한 번에 받아서 우리가 갖고 있는 구조').
 // 처음 한 번 전부 받고, 그다음은 매일 새것 · 바뀐 것만. 받은 것은 스토리지(court-thumb)의 doc/ 아래에 둔다.
 //  · 매각물건명세서 — 법원에서 받는다(12-23 사용자 '이제부터 법원에서 받아. 느려도. 마이옥션 받기는 아예 지워'). 기일 7일 안에 들면 한 번 + 2일 전부터 하루 한 번.
@@ -38,7 +39,9 @@ const upsertDoc = (collection, id, payload) => fetch(`${SB}/rest/v1/cache_docs`,
   body: JSON.stringify({ collection, id, saved_at: Date.now(), updated_at: new Date().toISOString(), payload }), signal: AbortSignal.timeout(60000) }).catch(() => null);
 const LOG_ID = `courtDocs-${new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)}`;
 const LINES = [];
-const log = async (text, extra = {}) => { console.log(text); LINES.push(`${new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16)} ${text}`); await upsertDoc('jobLog', LOG_ID, { job: 'courtDocs', label: '법원 서류', text, lines: LINES.slice(-80), at: new Date().toISOString(), ...extra }); };
+/* 같은 날 앞 실행 기록을 덮지 않고 이어 쓴다(2026-12-23 — 운영 표가 마지막 실행 건수만 보였다). RUN = 이 실행의 받을 것 · 받은 것 */
+let PREV = null; const RUN = { at: Date.now(), todo: null, done: 0 };
+const log = async (text, extra = {}) => { console.log(text); if (!PREV) PREV = await prevOf(SB, KEY, LOG_ID); LINES.push(`${new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16)} ${text}`); await upsertDoc('jobLog', LOG_ID, { job: 'courtDocs', label: '법원 서류', text, lines: [...PREV.lines, ...LINES.slice(-80)], runs: [...PREV.runs, RUN], at: new Date().toISOString(), ...extra }); };
 const put = async (p, body, type, age = 2592000) => { for (let i = 0; i < 3; i += 1) { const r = await fetch(`${SB}/storage/v1/object/court-thumb/${p}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': type, 'x-upsert': 'true', 'Cache-Control': `max-age=${age}` }, body, signal: AbortSignal.timeout(120000) }).catch(() => null); if (r && r.ok) return true; await sleep(1000 * (i + 1)); } return false; };
 const arr = (v) => (Array.isArray(v) ? v : []);
 const DAY = 864e5;
@@ -360,6 +363,7 @@ const main = async () => {
   const spTodo = all.filter((x) => x.n.sp).length;
   const restN = list.length - spTodo;   // 앞 단계(명세서 뺀 서류) 일 수
   const allTodo = list.length; if (LIMIT) list = list.slice(0, LIMIT);
+  RUN.todo = list.length;
   const st = { cases: 0, cs: { got: 0, none: 0, bytes: 0 }, cu: { got: 0, none: 0, bytes: 0 }, mu: { got: 0, none: 0, bytes: 0 }, dx: { got: 0, none: 0, bytes: 0 }, ae: { got: 0, none: 0, same: 0, pages: 0, bytes: 0, pdf: 0, err: 0 }, sp: { got: 0, none: 0, same: 0, err: 0, bytes: 0 }, err: 0, blocked: '', ms: [], t: {} };
   await log(`법원 서류 시작 — 대상 사건 ${cases.size.toLocaleString('ko-KR')}(매각 결과 ${[...cases.values()].filter((c) => c.sold).length}) · 오늘 할 사건 ${all.length.toLocaleString('ko-KR')}${LIMIT ? ` · 시험 ${list.length}건만` : ''}${COURTS.length ? ` · ${COURTS.join(' · ')}` : ''}`);
   let i = 0; let errRun = 0;
@@ -394,6 +398,7 @@ const main = async () => {
       if (errRun >= 5) { const w = `오류 ${errRun}번 이어짐(${e.why.slice(0, 100)})`; errRun = 0; touch(c.k); i += 1; await blockRest(w); continue; }
     }
     touch(c.k); i += 1;
+    RUN.done = i;
     if (i % 20 === 0) { await memoSave(byCourt); await log(`법원 서류 진행 중 — ${i}/${list.length} · ${LANES}줄 · 사건 ${st.cs.got} · 현황 ${st.cu.got} · 문건 ${st.mu.got} · 기일 ${st.dx.got} · 감정 ${st.ae.got} · ${Math.round((Date.now() - t0) / 60000)}분 · 건당 ${Math.round((Date.now() - t0) / i / 1000)}초(단계 평균 초 ${tLine()})`); }
   }
   };
@@ -406,6 +411,7 @@ const main = async () => {
   const left = Math.max(0, list.length - i) + (allTodo - list.length > 0 && !LIMIT ? allTodo - list.length : 0);
   const avg = st.ms.length ? Math.round(st.ms.reduce((a, b) => a + b, 0) / st.ms.length / 1000) : 0;
   const kb = (b, nn) => (nn ? Math.round(b / nn / 1024) : 0);
+  RUN.done = i;
   const text = `법원 서류 — 사건 ${st.cases}건(건당 ${avg}초) · 사건내역 · 부동산표시 ${st.cs.got}(${kb(st.cs.bytes, st.cs.got)}KB · 없음 ${st.cs.none}) · 현황조사서 ${st.cu.got}(${kb(st.cu.bytes, st.cu.got)}KB · 없음 ${st.cu.none}) · 문건송달 ${st.mu.got}(${kb(st.mu.bytes, st.mu.got)}KB · 없음 ${st.mu.none}) · 기일내역 ${st.dx.got}(${kb(st.dx.bytes, st.dx.got)}KB · 없음 ${st.dx.none}) · 감정평가서 ${st.ae.got}(${st.ae.pages}쪽 · 평균 ${kb(st.ae.bytes, st.ae.got)}KB · 원본 ${kb(st.ae.pdf, st.ae.got)}KB · 같음 ${st.ae.same} · 없음 ${st.ae.none} · 실패 ${st.ae.err}) · 오류 ${st.err}${AEE_PAUSE ? ' · 감정평가서 쉼(사용자 12-18)' : ''}${AEE_OFF ? ` · 감정평가서 멈춤(${AEE_OFF.slice(0, 60)})` : ''}${left ? ` · 남음 ${left.toLocaleString('ko-KR')}` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''}${swept ? ` · ${swept}` : ''} · ${Math.round((Date.now() - t0) / 60000)}분 · 단계 평균 초 ${tLine()}`;
   await log(text + (st.blockN ? ` · 막혀 5분 쉬고 다시 ${st.blockN}번(마지막 ${String(st.blockLast).slice(0, 60)})` : ''), { ok: !st.blocked, stat: { ...st, ms: undefined, avgSec: avg, left } });
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `left=${LIMIT ? 0 : left}\nblocked=${st.blocked ? 1 : 0}\n`);
