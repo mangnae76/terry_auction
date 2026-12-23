@@ -4,7 +4,7 @@ import path from 'path';
 import { execFile } from 'child_process';
 // 법원 서류 받기(2026-12-17 사용자 '현황조사서, 감정평가서도, 문건 송달 내역도 … 기본적으로는 데이터를 한 번에 받아서 우리가 갖고 있는 구조').
 // 처음 한 번 전부 받고, 그다음은 매일 새것 · 바뀐 것만. 받은 것은 스토리지(court-thumb)의 doc/ 아래에 둔다.
-//  · 매각물건명세서 — 지금은 받지 않는다(스위치 SPEC_COURT 꺼짐, 12-23 사용자 '당분간 마이옥션, 법원에서는 아직 받지 마'). 명세서는 명세서 바로 받기(spec-ext.mjs)가 매일.
+//  · 매각물건명세서 — 법원에서 받는다(12-23 사용자 '이제부터 법원에서 받아. 느려도. 마이옥션 받기는 아예 지워'). 기일 7일 안에 들면 한 번 + 2일 전부터 하루 한 번.
 //      켜면: 법원 PDF 원본 그대로(그리기 자료 안 씀, 12-16 결정). 법원 화면 '파일저장'이라 브라우저(Playwright)로.
 //      법원은 매각기일 7일 전부터만 단추를 켠다(매각 뒤엔 꺼짐) — 그 창에 들어온 기일마다 한 번 + 기일 2일 전부터 하루 한 번 바뀜 확인.
 //      바뀜은 법원 사건 검색 JSON 의 물건별 명세서 문서 번호(dspslGdsSpcfcEcdocId)로 가린다 — 번호가 그대로면 다시 열지 않는다.
@@ -188,7 +188,6 @@ const aeeFetch = async (c, m, st, j, inf, no) => {
 /* ===== 4. 매각물건명세서 — 사건 검색 JSON 으로 바뀐 물건만 고르고, 브라우저 '파일저장'으로 PDF 원본 ===== */
 const COURT_URL = 'https://www.courtauction.go.kr/pgj/index.on?w2xPath=/pgj/ui/pgj100/PGJ159M00.xml';
 let BR = null; const BLOCKED = { why: '' };
-const SPEC_COURT = process.env.SPEC_COURT === '1';   // 법원 명세서 받기 스위치 — 기본 꺼짐(12-23 사용자 '아직 법원에서 받지 마')
 const LANES = Math.max(1, Number(process.env.LANES || 2));   /* 12-19 4줄(분당 약 90번)로 550~650사건마다 실행기 IP 가 막혀 25~70분씩 멈춤 → 2줄 */   // 12-17 19:15 사용자 '2개씩' → 23:50 '4줄로 받아'(하루 약 3,000건을 두 줄로는 16시간) — 줄마다 브라우저 창 묶음 따로
 const newLane = (k) => ({ k, CTX: null, PG: null, uses: 0 });
 const browserPage = async (L) => {   // 사건마다 검색 화면을 새로 연다(검색 뒤엔 결과 화면이라 검색 칸이 없다 — 12-17 시험에서 19건 실패)
@@ -346,9 +345,8 @@ const main = async () => {
     if (!m.cs || age(m.cs) >= muEvery || (m.cs[1] === 0 && age(m.cs) > 3 * DAY)) n.cs = 1;   // 사건내역 · 부동산표시 — 문건송달과 같은 때(12-17)
     if (!AEE_PAUSE && !soldOnly && (!m.ae || (m.ae[1] === '' && age(m.ae) > 3 * DAY) || age(m.ae) > 30 * DAY)) n.ae = 1;
     /* 명세서 — 법원 공개는 매각기일 7일 전부터(기간입찰은 입찰 시작 7일 전) · 그 안에선 매일 바뀜 확인(정정) */
-    /* 법원 명세서 단계 — 코드는 두고 꺼 둠(12-23 사용자 '당분간 마이옥션으로 받고 저 기능도 유지, 대신 법원에서 받지는 마. 아직').
-       켤 땐 실행 환경에 SPEC_COURT=1. 켜면 마이옥션본이 있어도 법원본을 받는다(법원본 우선). 12-17 기록 건당 약 39초 · 2줄 */
-    if (SPEC_COURT && !soldOnly && dn <= 7 && dn >= 0 && (m.spIn !== c.next || (dn <= 2 && age([m.spAt]) > 20 * 3600e3))) n.sp = 1;   // 창에 들어오면 한 번 + 기일 2일 전부터 하루 한 번(정정 확인) — 매일 전부 다시 묻지 않게
+    /* 법원 명세서 단계 — 늘 켬(12-23 사용자 '이제부터 법원에서 받아. 느려도'). 예전 마이옥션본(-myturn.pdf)이 있어도 법원본을 받는다(법원본 우선). 12-17 기록 건당 약 39초 · 2줄 */
+    if (!soldOnly && dn <= 7 && dn >= 0 && (m.spIn !== c.next || (dn <= 2 && age([m.spAt]) > 20 * 3600e3))) n.sp = 1;   // 창에 들어오면 한 번 + 기일 2일 전부터 하루 한 번(정정 확인) — 매일 전부 다시 묻지 않게
     return n; };
   const rank = (c) => (c.next ? (c.live ? 0 : 1) : 2);   // 0 진행 · 1 예정 · 2 매각 결과
   const all = [...cases.values()].map((c) => ({ c, n: needs(c) })).filter((x) => Object.keys(x.n).length)
