@@ -20,6 +20,10 @@ on:
         description: '사건 수 제한(시험)'
         required: false
         default: ''
+      again:
+        description: '실패 뒤 다시 받기 몇 번째(저절로 채움)'
+        required: false
+        default: '0'
 
 permissions:
   contents: read
@@ -68,3 +72,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+
+  # 실패 뒤 다시 받기(2026-12-23 사용자 '원인 찾아 대응해서 다시 받아') — 12-23 02:51 실행이 시작 7분 뒤(처리 80건) 실행기째 죽음
+  #  ('The hosted runner lost communication with the server' · 기록도 못 올림). 한 사건 500 오류는 건너뛰고 잇는 코드라 원인 아님.
+  #  실행기가 죽으면 위 '남으면 5분 뒤 다음 실행' 단계도 못 돌아 아무도 다시 걸지 않았다 → 새 실행기(새 IP)에서 10분 쉬고 다시(하루 6번까지, 진행 물건과 같은 규칙)
+  again:
+    needs: docs
+    if: ${{ failure() && fromJSON(inputs.again || '0') < 6 }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          N=$(( ${{ inputs.again || '0' }} + 1 ))
+          echo "서류 실패 — 10분 쉬고 새 실행기로 다시(${N}번째)"
+          sleep 600
+          gh workflow run court-docs.yml -R "${{ github.repository }}" -f again="$N"
+        env:
+          GH_TOKEN: ${{ github.token }}
