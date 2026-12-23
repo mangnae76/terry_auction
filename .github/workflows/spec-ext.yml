@@ -27,7 +27,7 @@ permissions:
 
 jobs:
   spec:
-    if: ${{ github.event_name != 'workflow_run' || ((github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure') && !contains(github.event.workflow_run.head_commit.message, '[다음기일만]')) }}   # 다음 기일만 실행 뒤엔 잇지 않는다(12-19)
+    if: ${{ false && (github.event_name != 'workflow_run' || ((github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure') && !contains(github.event.workflow_run.head_commit.message, '[다음기일만]'))) }}   # 꺼짐 — 12-23 사용자 '이제부터 마이옥션에서 받지 마'. 다시 켤 땐 'false && (' 와 끝 ')' 를 뺀다   # 다음 기일만 실행 뒤엔 잇지 않는다(12-19)
     # 동시 실행 묶음은 일 단위(12-19) — 건너뛴 실행이 돌던 실행을 끊지 않게(01:08 서류 #26 이 #25 를 끊음)
     concurrency:   # 시도마다 따로 돌게(12-18 사용자 '경기도 8줄 돌려' — 한 줄로 묶으면 기다리던 서울이 취소된다)
       group: spec-ext-${{ ((github.event_name == 'workflow_run' || inputs.sido == '전국') && 'daily') || inputs.sido || github.sha }}   # 새벽 5시 전국과 진행 물건 뒤 전국은 같은 묶음 — 겹쳐 같은 물건을 두 번 받지 않게
