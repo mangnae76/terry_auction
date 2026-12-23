@@ -104,7 +104,9 @@ const main = async () => {
   await Promise.all(Array.from({ length: Math.min(LANES, Q.length || 1) }, (_, n) => sleep(n * 300).then(lane)));
   await saveMemo();
   const left = Math.max(0, total - st.done);
-  await log(`명세서 바로 받기 끝 — ${SIDO} · 처리 ${f0(st.done)}/${f0(total)} · 새로 ${f0(st.got)}(${Math.round(st.bytes / 1048576)}MB) · 같음 ${f0(st.same)} · 법원본 있음 ${f0(st.court)} · 없음 ${f0(st.none)} · 경매계 모름 ${f0(st.noGye)} · 오류 ${f0(st.err)}${ERRS.size ? `(${[...ERRS.entries()].map(([w, c]) => `${w} ${c}`).join(' / ').slice(0, 120)})` : ''}${st.block ? ` · 막혀 5분 쉬고 다시 ${st.block}번` : ''} · ${Math.round((Date.now() - t0) / 60000)}분${left ? ` · 남음 ${f0(left)}` : ''}`, { stat: { ...st, left, total } });
+  /* 명세서 없는 물건 — 진행 · 예정 물건 중 아직 PDF 가 없는 것(마이옥션에 없음 · 경매계 모름 · 오늘 못 본 것). 기일 7일 안은 따로(12-23 사용자 '운영에 띄워') */
+  const miss = [...items.values()].filter((it) => !(((MEMO.get(it.k) || [])[1] || 0) > 0)); const soon = miss.filter((it) => { const d = dTo(it.date); return d >= 0 && d <= 7; });
+  await log(`명세서 바로 받기 끝 — ${SIDO} · 명세서 없음 ${f0(miss.length)}/${f0(items.size)}건(기일 7일 안 ${f0(soon.length)}건) · 처리 ${f0(st.done)}/${f0(total)} · 새로 ${f0(st.got)}(${Math.round(st.bytes / 1048576)}MB) · 같음 ${f0(st.same)} · 법원본 있음 ${f0(st.court)} · 없음 ${f0(st.none)} · 경매계 모름 ${f0(st.noGye)} · 오류 ${f0(st.err)}${ERRS.size ? `(${[...ERRS.entries()].map(([w, c]) => `${w} ${c}`).join(' / ').slice(0, 120)})` : ''}${st.block ? ` · 막혀 5분 쉬고 다시 ${st.block}번` : ''} · ${Math.round((Date.now() - t0) / 60000)}분${left ? ` · 남음 ${f0(left)}` : ''}`, { stat: { ...st, left, total } });
   out(left);
 };
 main().catch(async (e) => { console.error('실패', e); await log(`명세서 바로 받기 — 실패 ${String(e && e.message || e).slice(0, 160)}`, { ok: false }); process.exit(1); });

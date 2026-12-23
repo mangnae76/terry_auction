@@ -29,11 +29,11 @@ export const ghDispatch = async (env: Env, wf: string, inputs: Record<string, st
 };
 
 /** 중계 서버 정시 표(UTC cron → 작업) — wrangler.toml crons 와 같이 고친다 */
-export const CRON_JOBS: Record<string, string | string[]> = {   // 무료 요금제는 정시 5개까지 — 새 작업은 있는 시각에 같이 붙인다
+export const CRON_JOBS: Record<string, string | string[]> = {   // 'file.yml|key=value' 꼴이면 inputs 를 같이 보낸다   // 무료 요금제는 정시 5개까지 — 새 작업은 있는 시각에 같이 붙인다
   '0 16 * * *': 'court-items.yml',    // 한국 01:00 법원 진행 물건(전국)
   '0 22 * * *': [],   // 12-23 사용자 '새벽에 한 줄로' — 예전: 'court-thumbs.yml'(한국 07:00 사진). 이제 새벽 1시 진행 물건 → 사진 → 서류가 차례로 잇는다(지우기는 다 받은 뒤)
   '0 4 * * *': [],   // 12-18 사용자 '지금 돌리고 13시 실행 돌리지 마' — 예전: ['court-thumbs.yml', 'court-docs.yml'](13시에 새로 걸면 도는 실행을 끊는다).    // 한국 13:00 사진 이어 받기(2026-12-16 전국) + 법원 서류 두 번째(2026-12-17, 첫 번째는 법원 진행 물건 끝나면 바로)
-  '0 10 * * *': [],   // 12-23 — 예전: 'court-thumbs.yml'(한국 19:00 이어 받기). 도는 실행을 끊기만 해서 뺌
+  '0 20 * * *': 'spec-ext.yml|sido=전국',   // 한국 05:00 명세서 바로 받기 한 번 더(12-23 사용자 '아침 7시보다 새벽 5시') — 예전 이 자리 '0 10'(19시 사진, 12-23 뺌)
 };
 
 /** 토큰 점검 — 쓰기 권한이 있는지(이미 켜진 작업을 '켜기' 해 본다 · 아무것도 바뀌지 않음) */

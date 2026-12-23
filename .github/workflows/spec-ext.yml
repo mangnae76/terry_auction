@@ -11,9 +11,7 @@ on:
   workflow_run:   # 매일 — 법원 진행 물건 받기가 끝나면 전국 새 물건(12-18 사용자 '매일매일 전국 진행 · 예정 새 물건')
     workflows: ['법원 진행 물건']
     types: [completed]
-  schedule:   # 예비 — 아침 7시(한국) 한 번 더. 이어 받기가 안 돌았거나 빠진 날도 그날 새 물건을 받는다(12-22 사용자 '매일 받으라고 했잖아'). 이미 받은 것은 '같음'으로 건너뜀
-    - cron: '0 22 * * *'
-  workflow_dispatch:
+  workflow_dispatch:   # 예비 — 새벽 5시(한국) 한 번 더는 워커가 sido=전국 으로 건다(12-23 사용자 '아침 7시보다 새벽 5시', GitHub 자체 예약은 몇 시간씩 늦거나 빠져 뺌). 이미 받은 것은 '같음'으로 건너뜀
     inputs:
       sido:
         description: '시도(예 인천 · 서울 · 경기)'
@@ -32,7 +30,7 @@ jobs:
     if: ${{ github.event_name != 'workflow_run' || ((github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure') && !contains(github.event.workflow_run.head_commit.message, '[다음기일만]')) }}   # 다음 기일만 실행 뒤엔 잇지 않는다(12-19)
     # 동시 실행 묶음은 일 단위(12-19) — 건너뛴 실행이 돌던 실행을 끊지 않게(01:08 서류 #26 이 #25 를 끊음)
     concurrency:   # 시도마다 따로 돌게(12-18 사용자 '경기도 8줄 돌려' — 한 줄로 묶으면 기다리던 서울이 취소된다)
-      group: spec-ext-${{ inputs.sido || (github.event_name == 'workflow_run' && 'daily') || github.sha }}
+      group: spec-ext-${{ ((github.event_name == 'workflow_run' || inputs.sido == '전국') && 'daily') || inputs.sido || github.sha }}   # 새벽 5시 전국과 진행 물건 뒤 전국은 같은 묶음 — 겹쳐 같은 물건을 두 번 받지 않게
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 350

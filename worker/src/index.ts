@@ -310,7 +310,7 @@ export default {
   /** 매일 아침 9시(KST, wrangler.toml crons) — 이용권 만료 알림(2026-12-12) */
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     const wfs = CRON_JOBS[event.cron];   // 정시 작업 시작(2026-12-15) — GitHub 자체 예약은 몇 시간씩 늦는다 · 한 시각에 여럿(2026-12-17)
-    if (wfs) { ctx.waitUntil(Promise.all([wfs].flat().map((wf) => ghDispatch(env, wf).then((why) => console.log('dispatch', wf, why || 'ok'))))); return; }
+    if (wfs) { ctx.waitUntil(Promise.all([wfs].flat().map((w0) => { const [wf, q] = w0.split('|'); return ghDispatch(env, wf, Object.fromEntries(new URLSearchParams(q || ''))).then((why) => console.log('dispatch', w0, why || 'ok')); }))); return; }
     if (!env.FIREBASE_SERVICE_ACCOUNT_JSON || !env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return;
     ctx.waitUntil(runDailyPush(env).then((r) => console.log('daily push', JSON.stringify(r))).catch((e) => console.log('daily push 실패', String(e))));
   },
