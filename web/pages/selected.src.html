@@ -895,6 +895,17 @@ body.sale-collect #sonShell { display: none !important; }   /* 시장분석 › 
 .dc .dc-job { display: block; font-weight: 700; color: var(--text); }
 .dc .dc-scope { display: block; margin-top: 1px; font-size: 12px; color: var(--muted); }
 .dc .dc-st { display: flex; align-items: center; gap: 8px; white-space: nowrap; }   /* 칩 + 숫자 칸 — 왼쪽, 칩 폭 고정(칩 칸 가운데 규칙의 예외) */
+/* 자료 받기 현황 — 공공데이터 수집 상자 아래 전일 · 오늘 표 · 접기(2026-12-23) */
+.dc .pdd-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dc .pdd-top .dc-h { margin: 0; }
+.dc .pdd-fold { min-width: 76px; }   /* 접기 · 펼치기 폭 그대로 */
+.dc .pdd-sub { margin: 14px 0 8px; font-size: 15px; font-weight: 800; color: var(--text); }
+.dc .pdd-wait { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.dc .pdd-tbl td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dc .pdd-tbl .pdd-n { display: inline-block; min-width: 9ch; text-align: right; font-variant-numeric: tabular-nums; }   /* 숫자 일의 자리 맞춤, 칸 가운데 */
+.dc .pdd-tbl .pdd-p { display: inline-block; min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
+.dc .pdd-tbl .pdd-w { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dc .pdd-tbl .pdd-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dc .dc-chip { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 64px; height: 22px; border-radius: 11px; font-size: 12px; font-weight: 700; box-sizing: border-box; }
 .dc .dc-chip.wait { background: #f1f3f5; color: #6b7280; }
 .dc .dc-chip.run { background: #2b6df3; color: #fff; }
@@ -14868,7 +14879,18 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     /* 상권 — DB(tradeClusters, 매달 GitHub) 먼저 · 없으면 사이트 파일(2026-12-05) */
     const zone = Promise.all(PD_SIDO.map(([sd, nm]) => (T && T.tradeZoneInfo ? T.tradeZoneInfo(sd) : Promise.resolve(null)).catch(() => null)
       .then((x) => ({ sido: nm, sd, file: x && x.src === 'DB' ? 'DB(tradeClusters)' : `trade-clusters-${sd}.json`, n: x ? x.n : null, at: (x && x.at) || '-' })))).then((rows) => { PD.zone = rows; });
-    Promise.all([...jobs, bld, trade, zone, pre, kapt]).finally(() => { PD.busy = false; pdPaint(); });
+    /* 자료 받기 현황(12-23) — 사흘치 실행 기록 한 번 · 오늘 받은 법원 수 · 마이 보고(상태 문서 하나만 지켜봄, 보고가 바뀔 때만 그 상자만 다시) */
+    const y0 = new Date(); y0.setHours(0, 0, 0, 0);
+    const dd = (async () => {
+      try { if (T && T.listJobLogsSince) PDD.logs = await T.listJobLogsSince(y0.getTime() - 2 * 86400000); } catch (e) { PDD.logs = PDD.logs || []; }
+      try { if (T && T.countDocsSince) PDD.ci = await T.countDocsSince('courtItems', y0.toISOString()); } catch (e) { PDD.ci = null; }
+      if (!PDD.logs) PDD.logs = [];
+      if (S.route === 'market' && S.marketTab === 'public') pddPaint();   /* 다른 칸(실거래 셈 등 20초+)을 기다리지 않고 이 상자만 먼저 */
+    })();
+    if (!PDD.unsub && T && T.watchAgentStatus && CLOUD.auth && CLOUD.auth.uid) {
+      try { PDD.unsub = T.watchAgentStatus(CLOUD.auth.uid, (st) => { const sig = JSON.stringify((st && st.report) || []); if (sig === PDD.maiSig && PDD.mai) return; PDD.maiSig = sig; PDD.mai = st || {}; if (S.route === 'market' && S.marketTab === 'public') pddPaint(); }, () => {}); } catch (e) { /* 마이 칸은 '확인안함' */ }
+    }
+    Promise.all([...jobs, bld, trade, zone, pre, kapt, dd]).finally(() => { PD.busy = false; pdPaint(); });
   }
   const pdKst = (iso) => (iso ? agIso(new Date(iso).getTime() + 9 * 3600000 + new Date().getTimezoneOffset() * 60000) : '');   /* 한국 날짜 */
   /* 실행 기록 마지막 줄 — 'HH:MM:SS ' 떼고, 끝 · 멈춤 줄을 먼저 */
@@ -15015,6 +15037,112 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       + `<div class="dc-now" role="status" aria-live="polite"><div class="dc-what"><span>오늘</span>완료 <b>${n('ok')}</b> · 진행중 <b>${n('run')}</b> · 멈춤 <b>${n('bad')}</b>${stops ? ` · ${esc(stops)}` : ''}</div><div class="dc-n">자동 일 ${live.length}개(GitHub) 기준 · ${when} 확인</div></div>`
       + `<div class="dc-acts"><button type="button" class="ag-btn" data-act="pd-refresh" ${PD.busy ? 'disabled' : ''}>새로고침</button></div></section>`;
   }
+  /* ===== 자료 받기 현황 — 전일 표 · 오늘 표(2026-12-23 사용자 규칙 '출처 · 얼만큼 · 얼마나 · % · 몇 시에', 공공데이터 수집 상자 아래 · 접기) =====
+     실행 기록(jobLog 사흘치 한 번에) + 오늘 받은 법원 수(courtItems 문서 수) + 마이 보고(상태 문서 report 최근 30줄). 숫자는 기록 줄에서만 읽고, 없으면 '-'(추정 안 함) */
+  const PDD_KEY = 'ta.web.public.daily';
+  let PDD_FOLD = (() => { try { return localStorage.getItem(PDD_KEY) === '1'; } catch (e) { return false; } })();
+  const PDD = { logs: null, ci: null, mai: null, maiSig: '', unsub: null };
+  const PDD_ROWS = [
+    { k: 'court', at: '01:00', job: '법원 진행 물건', src: '대법원 경매', pre: 'courtItems-', run: 'court' },
+    { k: 'm2y', at: '01:00~03:00', job: '매각사례 · 응찰자 수 2년치', src: '마이', mai: '2년치' },
+    { k: 'mday', at: '03:00', job: '다음 기일 물건 · 조회수', src: '마이', mai: '기일' },
+    { k: 'spec', at: '진행 물건 뒤 · 05:00', job: '매각물건명세서', src: '마이옥션', pre: 'specExt-', run: 'specExt' },
+    { k: 'kapt', at: '05:00', job: '아파트 단지 정보', src: 'K-apt', pre: 'pre-kapt-', run: 'prekapt' },
+    { k: 'mchk', at: '05:00', job: '빠진 것 다시 받기', src: '마이', mai: '확인' },
+    { k: 'thumb', at: '진행 물건 뒤', job: '법원 사진', src: '대법원 경매', pre: 'courtThumbs-', run: 'courtThumb' },
+    { k: 'docs', at: '사진 뒤', job: '법원 서류', src: '대법원 경매', pre: 'courtDocs-', run: 'courtDocs' },
+    { k: 'juso', at: '09:00', job: '주소 변동분', src: '주소정보 누리집', pre: 'jusoUpdate-', run: 'juso' },
+    { k: 'mres', at: '18:00', job: '그날 기일 결과', src: '마이', mai: '결과', wk: 1 },
+    { k: 'trade', at: '01:17 · 매달 1일', job: '실거래', src: '국토부', pre: 'trade-', run: 'trade', md: 1 },
+    { k: 'bld', at: '03:00 · 매달 1일', job: '건축물대장', src: '건축HUB', pre: 'bldDong-', run: 'bld', md: 1 },
+    { k: 'zone', at: '05:00 · 매달 2일', job: '상권', src: '소상공인', pre: 'zone-clusters-', run: 'zone', md: 2 },
+  ];
+  const PDD_ST = { ok: ['ok', '완료'], run: ['run', '받는중'], part: ['bad', '덜받음'], bad: ['bad', '실패'], wait: ['wait', '진행예정'], miss: ['bad', '안돎'], none: ['wait', '확인안함'] };
+  const pddN = (x) => Number(String(x).replace(/,/g, ''));
+  const pddHm = (ms) => (ms ? new Date(ms).toTimeString().slice(0, 5) : '');
+  const pddFmt = (iso) => `${iso.slice(2, 4)}.${iso.slice(5, 7)}.${iso.slice(8, 10)}(${'일월화수목금토'[new Date(`${iso}T00:00:00`).getDay()]})`;
+  /* 기록의 날 — id 에 한국 날짜(-YYYY-MM-DD · -YYYYMMDDHHMM)가 있으면 그것(서류처럼 밤에 시작해 새벽에 끝나도 시작한 날), 없으면 저장 시각 */
+  const pddDayOf = (d) => { const m = /-(20\d{2})-(\d{2})-(\d{2})(?:-|$)/.exec(d.id) || /-(20\d{2})(\d{2})(\d{2})\d{4}(?:-|$)/.exec(d.id); return m ? `${m[1]}-${m[2]}-${m[3]}` : agIso(d.savedAt); };
+  const pddLines = (d) => { const L = (d.payload.lines || []).map(String); return L.length ? L : d.payload.text ? [String(d.payload.text)] : []; };   /* text 는 마지막 줄과 같아 줄이 있으면 안 붙인다(두 번 세던 것) */
+  const pddLast = (L, re) => { for (let i = L.length - 1; i >= 0; i -= 1) { const m = re.exec(L[i]); if (m) return m; } return null; };
+  const pddSpan = (d) => { const s = d.payload.startedAt; const e = d.payload.endedAt || Date.parse(d.payload.at || '') || d.savedAt; const a = pddHm(s); const z = pddHm(e); return a && a !== z ? `${a}~${z}` : z; };
+  function pddCalc(r, day, today) {
+    const o = { all: null, got: null, unit: '', allT: '', gotT: '', when: [], note: '', st: '' };
+    const isToday = day === today;
+    const run = r.run ? PD.run[r.run] : null;
+    const running = isToday && run && run.status !== 'completed' && pdKst(run.start) === today;
+    if (r.mai) {
+      const rep = ((PDD.mai && Array.isArray(PDD.mai.report)) ? PDD.mai.report : []).filter((x) => x.d === day && x.k === r.mai);
+      if (!PDD.mai) { o.st = 'none'; return o; }
+      const T0 = rep.map((x) => String(x.t || ''));
+      if (r.mai === '2년치') { const m = T0.map((t) => /완료 ([\d,]+)곳(?: · 실패 ([\d,]+)곳)?/.exec(t)).find(Boolean); if (m) { o.got = pddN(m[1]); o.all = o.got + (m[2] ? pddN(m[2]) : 0); o.unit = '곳'; } const a = T0.map((t) => /누적 ([\d,]+\/[\d,]+)곳/.exec(t)).find(Boolean); if (a) o.note = `누적 ${a[1]}곳`; }
+      else if (r.mai === '기일') { const m = T0.map((t) => /목록 ([\d,]+)개 · 물건 ([\d,]+)건/.exec(t)).find(Boolean); if (m) { o.gotT = `물건 ${m[2]}건`; o.note = `목록 ${m[1]}개`; } }
+      else if (r.mai === '확인') { T0.forEach((t) => { const m = /받아야 ([\d,]+) · 받음 ([\d,]+)/.exec(t); if (m) { o.all = (o.all || 0) + pddN(m[1]); o.got = (o.got || 0) + pddN(m[2]); o.unit = '건'; } }); }
+      else if (r.mai === '결과') { const m = T0.map((t) => /사건 ([\d,]+)건/.exec(t)).find(Boolean); if (m) o.gotT = `사건 ${m[1]}건`; }
+      const stop = T0.some((t) => /멈춤/.test(t));
+      o.st = !rep.length ? (isToday ? 'wait' : 'miss') : stop ? 'bad' : (o.all != null && o.got < o.all) ? 'part' : 'ok';
+      if (stop) o.note = T0.find((t) => /멈춤/.test(t)).slice(0, 60);
+      return o;
+    }
+    const docs = (PDD.logs || []).filter((d) => d.id.startsWith(r.pre) && pddDayOf(d) === day).sort((a, b) => a.savedAt - b.savedAt);
+    const L = docs.flatMap(pddLines);
+    const failed = docs.some((d) => d.payload.ok === false || /-err-/.test(d.id)) || (!!run && run.status === 'completed' && run.conclusion === 'failure' && pdKst(run.start) === day);   /* GitHub 실행이 실패로 끝났으면(서류 12-23 02:53 법원 오류 500) */
+    o.when = docs.map((d) => (/-err-/.test(d.id) || d.payload.ok === false ? `${pddHm(d.savedAt)} 실패` : pddSpan(d)));
+    if (r.k === 'court') {
+      const a = pddLast((PDD.logs || []).flatMap(pddLines), /법원 ([\d,]+)곳\(/); o.all = a ? pddN(a[1]) : null; o.unit = '곳';
+      o.got = docs.filter((d) => !/-err-/.test(d.id)).reduce((s, d) => { const m = pddLast(pddLines(d), /끝 — ([\d,]+)\/[\d,]+곳/); return s + (m ? pddN(m[1]) : 0); }, 0);
+      if (isToday && PDD.ci != null) o.got = Math.max(o.got, PDD.ci);
+      if (o.all != null) o.got = Math.min(o.got, o.all);
+    } else if (r.k === 'thumb') {
+      const m = pddLast(L, /대상 ([\d,]+)건 · 이미 있음 ([\d,]+) · 새로 ([\d,]+)/); if (m) { o.all = pddN(m[1]) - pddN(m[2]); o.got = pddN(m[3]); o.unit = '건'; }
+    } else if (r.k === 'docs') {
+      const m = pddLast(L, /오늘 할 사건 ([\d,]+)/) || pddLast(L, /진행 중 — [\d,]+\/([\d,]+)/); if (m) { o.all = pddN(m[1]); o.unit = '건'; const g = pddLast(L, /진행 중 — ([\d,]+)\/[\d,]+|법원 서류 — 사건 ([\d,]+)건/); o.got = g ? pddN(g[1] || g[2]) : 0; }   /* 시작 줄이 80줄 밖으로 밀렸으면 진행 줄의 전체 수 */
+      const e = pddLast(L, /오류 \S+ — (.+)$/); if (e && failed) o.note = e[1].slice(0, 40);
+    } else if (r.k === 'spec') {
+      L.forEach((l) => { const s = /오늘 볼 것 ([\d,]+)건/.exec(l); if (s) o.all = (o.all || 0) + pddN(s[1]); const e = /끝 — .*처리 ([\d,]+)\/[\d,]+/.exec(l); if (e) o.got = (o.got || 0) + pddN(e[1]); });
+      o.unit = '건'; if (o.all != null && o.got == null) o.got = 0;
+      const n = pddLast(L, /명세서 없음 ([\d,]+\/[\d,]+)건/); if (n) o.note = `명세서 없음 ${n[1]}건`;
+    } else if (r.k === 'kapt') {
+      const a = pddLast(L, /받을 곳 ([\d,]+)곳/); const g = pddLast(L, /저장 ([\d,]+)곳/); if (a) { o.all = pddN(a[1]); o.got = g ? pddN(g[1]) : 0; o.unit = '곳'; }
+    } else if (r.k === 'juso') {
+      const g = pddLast(L, /끝 — 바뀐 동 ([\d,]+)곳/); if (docs.length) { o.all = 1; o.got = g ? 1 : 0; o.unit = '일치'; if (g) o.note = `바뀐 동 ${g[1]}곳`; }
+    } else if (r.k === 'bld') {
+      if (L.some((l) => /이번 달은 이미 끝/.test(l))) { o.allT = '이번 달'; o.gotT = '끝'; o.pct = 100; }
+    } else {
+      const e = pddLast(L, /끝 — (.+)$/); if (e) o.note = e[1].slice(0, 50);
+    }
+    const done = o.all != null && o.got != null && o.got >= o.all;
+    o.st = running ? 'run' : !docs.length ? (isToday ? 'wait' : 'miss') : (failed && !done) ? 'bad' : (o.all != null && o.got != null && o.got < o.all) ? (isToday && !failed ? 'run' : 'part') : (o.all == null && o.pct == null && !o.note && !/^(trade|zone)$/.test(r.k)) ? 'none' : 'ok';
+    if (o.st === 'run' && !running) o.st = isToday ? 'part' : o.st;
+    if (running) o.when.push('받는 중');
+    return o;
+  }
+  function pddTable(day, today) {
+    const dom = Number(day.slice(8, 10)); const wd = new Date(`${day}T00:00:00`).getDay();
+    const fmtQ = (n, unit, t) => (t ? esc(t) : n == null ? '-' : `${n.toLocaleString('ko-KR')}${unit}`);
+    const rows = PDD_ROWS.map((r) => ({ r, o: pddCalc(r, day, today) })).filter(({ r, o }) => (!r.md || r.md === dom || o.when.length) && (!r.wk || (wd !== 0 && wd !== 6) || o.st !== 'miss'));
+    const body = rows.map(({ r, o }) => {
+      const pct = o.pct != null ? o.pct : (o.all ? Math.floor((Math.min(o.got || 0, o.all) / o.all) * 100) : o.all === 0 ? 100 : null);
+      const [cls, lab] = PDD_ST[o.st] || PDD_ST.none;
+      const when = [o.when.slice(-3).join(' · '), o.note].filter(Boolean).join(' · ');
+      return `<tr><td class="c">${esc(r.at)}</td><td class="c">${esc(r.job)}</td><td class="c">${esc(r.src)}</td>`
+        + `<td class="c"><span class="pdd-n">${fmtQ(o.all, o.unit, o.allT)}</span></td><td class="c"><span class="pdd-n">${fmtQ(o.got, o.unit, o.gotT)}</span></td>`
+        + `<td class="c"><span class="pdd-p">${pct == null ? '-' : `${pct}%`}</span></td>`
+        + `<td class="c"><div class="pdd-w"><span class="dc-chip ${cls}">${lab}</span><span class="pdd-t"${when ? ` data-tip="${esc(when)}" data-tip-trunc` : ''}>${esc(when || '-')}</span></div></td></tr>`;
+    }).join('');
+    return `<div class="dc-sched"><table class="it-table pdd-tbl"><colgroup><col style="width:150px"><col style="width:200px"><col style="width:120px"><col style="width:120px"><col style="width:120px"><col style="width:64px"><col></colgroup>`
+      + `<thead><tr>${['정해진 시각', '자료', '출처', '받을 양', '받은 양', '%', '실제'].map((h) => `<th scope="col" class="c">${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+  }
+  function pdDailyHtml() {
+    const today = agIso(Date.now()); const yday = agIso(Date.now() - 86400000);
+    const ready = PDD.logs != null;
+    const head = `<div class="pdd-top"><h2 class="dc-h">자료 받기 현황<small>전일 · 오늘 · 실행 기록 기준${PD.at ? ` · ${pddHm(PD.at)} 확인` : ''}</small></h2>`
+      + `<button type="button" class="ag-btn pdd-fold" data-act="pd-daily-fold" aria-expanded="${!PDD_FOLD}">${PDD_FOLD ? '펼치기' : '접기'}</button></div>`;
+    const body = !ready ? '<p class="pdd-wait">불러오는 중입니다</p>'
+      : `<h3 class="pdd-sub">전일 ${pddFmt(yday)}</h3>${pddTable(yday, today)}<h3 class="pdd-sub">오늘 ${pddFmt(today)}</h3>${pddTable(today, today)}`;
+    return `<section class="dc-card pdd${PDD_FOLD ? ' fold' : ''}" id="pddBox" aria-label="자료 받기 현황">${head}<div class="pdd-body"${PDD_FOLD ? ' hidden' : ''}>${body}</div></section>`;
+  }
+  const pddPaint = () => { const el = $('pddBox'); if (el) el.outerHTML = pdDailyHtml(); };
   /* 저장 칸 진행률 막대 — 받아야 할 전체 중 지금까지 쌓인 비율(하루 몫 아님, 2026-12-06 사용자) */
   function pdProg(j) {
     let got = null; let all = 0; let unit = '';
@@ -15095,7 +15223,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       + `<div class="cl-wrap"><table class="it-table cl-tbl" data-t="pd-${tab}"><thead><tr>${head}</tr></thead><tbody id="pdBody">${pdBody()}</tbody></table></div></div></section>`;
   }
   function pdHtml() {
-    return `<div class="app-market mk-sale sx dc-page" data-k="sale" data-s="public"><div class="sx-top dc" id="pdPanel">${pdTopHtml()}`
+    return `<div class="app-market mk-sale sx dc-page" data-k="sale" data-s="public"><div class="sx-top dc" id="pdPanel">${pdTopHtml()}${pdDailyHtml()}`
       + `<div class="dc-grid"><div class="dc-left">${pdSchedHtml()}</div><div class="dc-right">${pdListHtml()}</div></div></div></div>`;
   }
   /* 다시 그리기 — 찾기 칸에 글을 쓰는 중이면 그 칸 · 커서를 되살린다 */
@@ -17979,6 +18107,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'ag-cmd': void agSend(t.dataset.v); break;
       case 'ag-q-add': agQueueAdd(); break;
       case 'dl-cmd': void dlSend(v); break;
+      case 'pd-daily-fold': PDD_FOLD = !PDD_FOLD; try { localStorage.setItem(PDD_KEY, PDD_FOLD ? '1' : '0'); } catch (err) { /* 그만 */ } pddPaint(); break;   /* 자료 받기 현황 접기(12-23) */
       case 'pd-tab': if (PD_TABS.some(([k]) => k === v) && PL.tab !== v) { PL.tab = v; try { localStorage.setItem(PD_KEY, v); } catch (err) { /* 그만 */ } pdPaint(); } break;   /* 공공데이터 수집목록 탭(2026-12-04) */
       case 'pd-sort': { const o = PL.sort[PL.tab]; if (o.k === v) o.desc = !o.desc; else { o.k = v; o.desc = ['got', 'all', 'pct', 'n'].includes(v); } pdPaint(); break; }
       case 'pd-refresh': pdLoad(true); pdPaint(); break;   /* GitHub · DB 현황 다시 받기 */

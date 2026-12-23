@@ -17,6 +17,22 @@ export const listJobLogs = async (prefix: string, limit = 3): Promise<JobLogDoc[
   return (data as Array<{ id: string; saved_at: number; payload: JobLogDoc['payload'] }>).map((d) => ({ id: d.id, savedAt: Number(d.saved_at) || 0, payload: d.payload ?? {} }));
 };
 
+/** 자료 받기 현황(공공데이터 › 운영, 2026-12-23 사용자 '전일 표 · 오늘 표') — 어느 시각 뒤로 저장된 실행 기록 전부(앞머리 가리지 않음, 최근 것부터 150개까지) */
+export const listJobLogsSince = async (sinceMs: number): Promise<JobLogDoc[]> => {
+  const sb = await getSupabase(); if (!sb) return [];
+  const { data, error } = await sb.from('cache_docs').select('id, saved_at, payload').eq('collection', 'jobLog').gte('saved_at', sinceMs)
+    .order('saved_at', { ascending: false }).limit(150);
+  if (error || !data) return [];
+  return (data as Array<{ id: string; saved_at: number; payload: JobLogDoc['payload'] }>).map((d) => ({ id: d.id, savedAt: Number(d.saved_at) || 0, payload: d.payload ?? {} }));
+};
+
+/** 한 묶음에서 어느 시각 뒤로 고쳐진 문서 수(셈만) — 오늘 받은 법원 수(courtItems, 법원마다 한 문서) */
+export const countDocsSince = async (collection: string, sinceIso: string): Promise<number | null> => {
+  const sb = await getSupabase(); if (!sb) return null;
+  const { count, error } = await sb.from('cache_docs').select('id', { count: 'exact', head: true }).eq('collection', collection).gte('updated_at', sinceIso);
+  return error ? null : Number(count) || 0;
+};
+
 /** 건축물대장 동 묶음 — 시도(11 · 28 · 41)마다 받은 동 수(판 2 이상, id = 법정동 10자리)와 진행 상태(_state). 줄은 읽지 않고 셈만 */
 export const bldDongProgress = async (sidos = ['11', '28', '41']): Promise<{ got: Record<string, number>; state: { fullDone?: boolean; fullStart?: string; lastDelta?: string } | null } | null> => {
   const sb = await getSupabase(); if (!sb) return null;

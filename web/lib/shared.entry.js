@@ -58,7 +58,7 @@ export {
 } from '../../src/services/agentRemote';
 export { boxWon, TM_CARD_LEVEL, tmVal, tmYear, setTmVal, setTmYear } from '../../src/services/tradeMarks';   // 보기 단추(실거래가 · 준공년) — 매각분석 아래 줄도 같은 값(2026-12-10)
 export { zoomUnitOf } from '../../src/services/regionZoom';   /* 물건목록1 지도 — 줌아웃 묶음 단계(동 · 구 · 시도)를 손품조사 지도와 같은 기준으로 */
-export { listJobLogs, bldDongProgress, tradeMonthProgress, preloadProgress, kaptSggList } from '../../src/services/jobStatus';   /* 시장분석 › 공공데이터(운영) — 새벽 적재 기록 · 건축물대장 받은 수(2026-12-04) */
+export { listJobLogs, listJobLogsSince, countDocsSince, bldDongProgress, tradeMonthProgress, preloadProgress, kaptSggList } from '../../src/services/jobStatus';   /* 시장분석 › 공공데이터(운영) — 새벽 적재 기록 · 건축물대장 받은 수(2026-12-04) */
 /* 경매사례 — 엑셀 불러오기 · 백업 · 엑셀다운로드(PC 프로그램과 같은 양식). exceljs 는 단추를 누를 때 /vendor/ 에서 불러온다 */
 export { readWorkbook as readSaleWorkbook, exportNear as exportSaleNear, exportData as exportSaleData } from '../../src/services/saleExcel';
 export { mergeRecords as mergeSaleRecords, prepare as prepareSaleRows, normalizeRecords as normalizeSaleRecords } from '../../src/services/saleAnalysis';
