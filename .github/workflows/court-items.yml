@@ -52,6 +52,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - run: |
+          if [ -f HOLD ]; then echo "멈춤 — jobs/court-items/HOLD 있음(2026-12-24 사용자 '법원 것도 받지 마, 일단 홀드')"; exit 0; fi   # 어떤 시작이든(워커 01:00 · 푸시 · 다시 받기)
           if [ "${{ github.event_name }}" = "push" ]; then
             ONCE="$(tr -d '[:space:]' < once-courts.txt 2>/dev/null)"
             if [ "$ONCE" = "STOP" ]; then echo "멈춤 — once-courts.txt STOP"; exit 0; fi

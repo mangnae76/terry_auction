@@ -59,6 +59,7 @@ jobs:
             export COURTS="${ONCE%%:*}"; case "$ONCE" in *:*) export LIMIT="${ONCE##*:}";; esac
           fi
           echo "법원: ${COURTS:-전국} · 제한: ${LIMIT:-없음}"
+          if [ -f HOLD ]; then echo "멈춤 — jobs/court-items/HOLD 있음(2026-12-24 사용자 '법원 것도 받지 마, 일단 홀드')"; exit 0; fi
           node docs.mjs
         env:
           SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co

@@ -51,7 +51,9 @@ jobs:
           cache-dependency-path: jobs/court-items/package-lock.json
       - run: npm ci --no-audit --no-fund   # sharp — 사진 WebP 압축(2026-12-16)
       - id: run
-        run: node thumbs.mjs
+        run: |
+          if [ -f HOLD ]; then echo "멈춤 — jobs/court-items/HOLD 있음(2026-12-24 사용자 '법원 것도 받지 마, 일단 홀드')"; exit 0; fi
+          node thumbs.mjs
         env:
           LANES: '2'   # 두 줄 · 천천히(2026-12-18 23시 사용자 '두 줄로 천천히 사진 받아') — 4줄 × 1~3MB 몰아 받기가 대법원 제한에 걸림(한 건씩은 정상). 예전: 4줄(12-17 17:35) · 8줄(16:10)
           THUMB_PACE: '6000'   # 12-19 4초로도 50분 받고 실행기 IP 막힘 → 6초 ·   # 한 줄이 한 건 받고 4초 쉼(전엔 1초)
@@ -90,7 +92,9 @@ jobs:
           cache: npm
           cache-dependency-path: jobs/court-items/package-lock.json
       - run: npm ci --no-audit --no-fund
-      - run: node thumbs.mjs
+      - run: |
+          if [ -f HOLD ]; then echo "멈춤 — jobs/court-items/HOLD 있음(2026-12-24 사용자 '법원 것도 받지 마, 일단 홀드')"; exit 0; fi
+          node thumbs.mjs
         env:
           SWEEP_ONLY: '1'
           RUN_MIN: '300'
