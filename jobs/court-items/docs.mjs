@@ -359,9 +359,10 @@ const main = async () => {
   /* 유찰 → 예정 물건의 기일내역만 맨 앞에(한 사건 요청 한 번) — 나머지 서류는 원래 순서대로 뒤에서 */
   const dxOnly = all.filter((x) => dxFirst(x.c)).map((x) => ({ c: x.c, n: { dx: 1 } })); all.forEach((x) => { if (dxFirst(x.c)) delete x.n.dx; });
   if (dxOnly.length) await log(`법원 서류 — 유찰 뒤 예정 물건 기일내역 먼저 ${dxOnly.length.toLocaleString('ko-KR')}사건`);
-  let list = [...dxOnly, ...all.map((x) => ({ c: x.c, n: restOf(x.n) })).filter((x) => Object.keys(x.n).length), ...all.filter((x) => x.n.sp).map((x) => ({ c: x.c, n: { sp: 1 } }))];
+  /* 2026-12-24 사용자 '그래 바꿔봐' — 명세서를 맨 앞으로. 명세서는 기일 7일 전부터만 열려 놓치면 다시 못 받고, 12-23 은 앞 단계가 30%에서 끊겨 명세서 차례가 오지 않았다. 나머지 서류는 밀려도 다음 날 받는다 */
+  let list = [...all.filter((x) => x.n.sp).map((x) => ({ c: x.c, n: { sp: 1 } })), ...dxOnly, ...all.map((x) => ({ c: x.c, n: restOf(x.n) })).filter((x) => Object.keys(x.n).length)];
   const spTodo = all.filter((x) => x.n.sp).length;
-  const restN = list.length - spTodo;   // 앞 단계(명세서 뺀 서류) 일 수
+  const restN = list.length - spTodo;   // 뒤 단계(명세서 뺀 서류) 일 수 — 12-24부터 명세서가 앞
   const allTodo = list.length; if (LIMIT) list = list.slice(0, LIMIT);
   RUN.todo = list.length;
   const st = { cases: 0, cs: { got: 0, none: 0, bytes: 0 }, cu: { got: 0, none: 0, bytes: 0 }, mu: { got: 0, none: 0, bytes: 0 }, dx: { got: 0, none: 0, bytes: 0 }, ae: { got: 0, none: 0, same: 0, pages: 0, bytes: 0, pdf: 0, err: 0 }, sp: { got: 0, none: 0, same: 0, err: 0, bytes: 0 }, err: 0, blocked: '', ms: [], t: {} };
@@ -374,7 +375,9 @@ const main = async () => {
   const RETRY = []; let blockUntil = 0;
   /* 300건 묶음(2026-12-23 사용자 '한꺼번에 너무 많이 보내면 막히니 300건씩') — 두 줄 합쳐 처리 300건마다 모든 줄이 2~3분 쉰다(21:45 '쉬는 시간은 5분 아니라 2, 3분', 법원에 묻지 않음). 막힘 5분 쉼은 따로 그대로 */
   const BATCH = 300; const BATCH_REST = () => (120 + Math.random() * 60) * 1000; let restUntil = 0; let restAt = 0;
-  const blockRest = async (why) => { if (Date.now() >= blockUntil) { blockUntil = Date.now() + 5 * 60e3; st.blockN = (st.blockN || 0) + 1; st.blockLast = why; await log(`법원 막힘(${String(why).slice(0, 120)}) — 5분 쉬고 다시 · ${st.blockN}번째 · 처리 ${i.toLocaleString('ko-KR')}/${list.length.toLocaleString('ko-KR')}`); }
+  /* 2026-12-24 사용자 '그래 바꿔봐' — 막힘이 이어지면 쉬는 시간을 5 → 10 → 20 → 30분으로 늘린다(12-24 10:41부터 5분마다 9번 다시 물어도 그대로 막힘). 한 건이라도 받으면 다시 5분부터 */
+  const BLOCK_MIN = [5, 10, 20, 30]; let blockRun = 0;
+  const blockRest = async (why) => { if (Date.now() >= blockUntil) { const bm = BLOCK_MIN[Math.min(blockRun, BLOCK_MIN.length - 1)]; blockRun += 1; blockUntil = Date.now() + bm * 60e3; st.blockN = (st.blockN || 0) + 1; st.blockLast = why; await log(`법원 막힘(${String(why).slice(0, 120)}) — ${bm}분 쉬고 다시 · ${st.blockN}번째(이어서 ${blockRun}번) · 처리 ${i.toLocaleString('ko-KR')}/${list.length.toLocaleString('ko-KR')}`); }
     while (!stop && Date.now() < blockUntil && Date.now() - t0 < RUN_MIN * 60e3) await sleep(5000); SESS = { c: '', at: 0 }; };
   const lane = async (L) => { while (!stop && (nx < list.length || RETRY.length)) {
     if (Date.now() - t0 > RUN_MIN * 60e3) { stop = true; break; }
@@ -394,9 +397,9 @@ const main = async () => {
       if (n.sp) await step(getSpec);
       delete c._case;
       if (bad) throw bad;
-      errRun = 0; st.cases += 1; st.ms.push(Date.now() - t1);
+      errRun = 0; blockRun = 0; st.cases += 1; st.ms.push(Date.now() - t1);
     } catch (e) {
-      if (e instanceof Block) { RETRY.push({ c, n }); await blockRest(e.message); continue; }   // 막힘 — 5분 쉬고 그 사건부터 다시(우회 안 함)
+      if (e instanceof Block) { RETRY.push({ c, n }); await blockRest(e.message); continue; }   // 막힘 — 쉬고(5 → 10 → 20 → 30분) 그 사건부터 다시(우회 안 함)
       st.err += 1; errRun += 1; const why = `${String(e && e.message || e)}${e && e.cause ? `(${e.cause.code || e.cause.message || ''})` : ''}`; e.why = why; console.log('오류', c.k, why.slice(0, 200)); if (errRun === 1) await log(`법원 서류 오류 ${c.k} — ${why.slice(0, 400)}`);
       if (errRun >= 5) { const w = `오류 ${errRun}번 이어짐(${e.why.slice(0, 100)})`; errRun = 0; touch(c.k); i += 1; await blockRest(w); continue; }
     }
@@ -417,7 +420,7 @@ const main = async () => {
   const kb = (b, nn) => (nn ? Math.round(b / nn / 1024) : 0);
   RUN.done = i;
   const text = `법원 서류 — 사건 ${st.cases}건(건당 ${avg}초) · 사건내역 · 부동산표시 ${st.cs.got}(${kb(st.cs.bytes, st.cs.got)}KB · 없음 ${st.cs.none}) · 현황조사서 ${st.cu.got}(${kb(st.cu.bytes, st.cu.got)}KB · 없음 ${st.cu.none}) · 문건송달 ${st.mu.got}(${kb(st.mu.bytes, st.mu.got)}KB · 없음 ${st.mu.none}) · 기일내역 ${st.dx.got}(${kb(st.dx.bytes, st.dx.got)}KB · 없음 ${st.dx.none}) · 감정평가서 ${st.ae.got}(${st.ae.pages}쪽 · 평균 ${kb(st.ae.bytes, st.ae.got)}KB · 원본 ${kb(st.ae.pdf, st.ae.got)}KB · 같음 ${st.ae.same} · 없음 ${st.ae.none} · 실패 ${st.ae.err}) · 오류 ${st.err}${AEE_PAUSE ? ' · 감정평가서 쉼(사용자 12-18)' : ''}${AEE_OFF ? ` · 감정평가서 멈춤(${AEE_OFF.slice(0, 60)})` : ''}${left ? ` · 남음 ${left.toLocaleString('ko-KR')}` : ''}${st.blocked ? ` · 멈춤(${st.blocked})` : ''}${swept ? ` · ${swept}` : ''} · ${Math.round((Date.now() - t0) / 60000)}분 · 단계 평균 초 ${tLine()}`;
-  await log(text + ` · 300건 쉼 ${st.restN || 0}번` + (st.blockN ? ` · 막혀 5분 쉬고 다시 ${st.blockN}번(마지막 ${String(st.blockLast).slice(0, 60)})` : ''), { ok: !st.blocked, stat: { ...st, ms: undefined, avgSec: avg, left } });
+  await log(text + ` · 300건 쉼 ${st.restN || 0}번` + (st.blockN ? ` · 막혀 쉬고 다시 ${st.blockN}번(마지막 ${String(st.blockLast).slice(0, 60)})` : ''), { ok: !st.blocked, stat: { ...st, ms: undefined, avgSec: avg, left } });
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `left=${LIMIT ? 0 : left}\nblocked=${st.blocked ? 1 : 0}\n`);
 };
 main().catch(async (e) => { await log(`법원 서류 — 실패 ${String(e && e.message || e).slice(0, 160)}`, { ok: false }); if (BR) await BR.close().catch(() => {}); process.exit(1); });
