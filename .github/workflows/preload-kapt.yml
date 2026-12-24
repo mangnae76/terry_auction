@@ -26,7 +26,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: node run-preload.mjs
+      - run: |
+          if [ -f "$GITHUB_WORKSPACE/HOLD_ALL" ]; then echo "멈춤 — HOLD_ALL 있음(2026-12-24 사용자 '일단 다 돌리지 마. 아무것도.')"; exit 0; fi
+          node run-preload.mjs
         env:
           PART: kapt
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}

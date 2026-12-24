@@ -49,6 +49,7 @@ jobs:
             done < once-juso.txt
           fi
           echo "기간: ${FROM:-지난번 뒤부터} ~ ${TO:-어제} · 시험: ${DRY:-아님}"
+          if [ -f "$GITHUB_WORKSPACE/HOLD_ALL" ]; then echo "멈춤 — HOLD_ALL 있음(2026-12-24 사용자 '일단 다 돌리지 마. 아무것도.')"; exit 0; fi
           node update.mjs
         env:
           JUSO_UPDATE_KEY: ${{ secrets.JUSO_UPDATE_KEY }}

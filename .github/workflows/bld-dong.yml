@@ -7,8 +7,9 @@ name: 건축물대장 동 묶음
 run-name: ${{ github.event_name == 'push' && '건축물대장 동 묶음 — 서울 · 경기 · 인천 전체 한 번(2026-12-04)' || '건축물대장 동 묶음 — 새벽 3시' }}
 
 on:
-  schedule:
-    - cron: '0 18 * * *'   # UTC 18:00 = 한국 03:00
+  # 12-24 사용자 '일단 다 돌리지 마' — 예약 뺌. 다시: schedule: - cron: '0 18 * * *'
+  # schedule:
+  #   - cron: '0 18 * * *'   # UTC 18:00 = 한국 03:00
   push:
     branches: [main]
     paths: ['jobs/trade-nightly/once-blddong.txt']   # 오늘 전체 한 번(이 컴퓨터엔 실행 단추 권한이 없어 푸시로 시작)
@@ -38,7 +39,9 @@ jobs:
           cache: npm
           cache-dependency-path: jobs/trade-nightly/package-lock.json
       - run: npm ci --no-audit --no-fund
-      - run: node run-blddong.mjs
+      - run: |
+          if [ -f "$GITHUB_WORKSPACE/HOLD_ALL" ]; then echo "멈춤 — HOLD_ALL 있음(2026-12-24 사용자 '일단 다 돌리지 마. 아무것도.')"; exit 0; fi
+          node run-blddong.mjs
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
