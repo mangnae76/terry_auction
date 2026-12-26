@@ -4,9 +4,8 @@ name: 상권 · 상가 모인 곳
 run-name: ${{ github.event_name == 'push' && '상권 · 상가 모인 곳 — 처음 한 번(2026-12-05)' || '상권 · 상가 모인 곳 — 매달 2일 새벽 5시' }}
 
 on:
-  # 12-24 사용자 '일단 다 돌리지 마' — 예약 뺌. 다시: schedule: - cron: '0 20 1 * *'
-  # schedule:
-  #   - cron: '0 20 1 * *'
+  schedule:
+    - cron: '0 20 1 * *'
   push:
     branches: [main]
     paths: ['jobs/trade-zones/once-clusters.txt']   # 처음 한 번(이 컴퓨터엔 실행 단추 권한이 없어 푸시로 시작)
