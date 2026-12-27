@@ -18,7 +18,7 @@ const urlOf = (path, t) => (process.env.DATA_GO_KR_KEY && t % 2 === 0 ? `${DIREC
 const get = async (path) => {
   for (let t = 0; t < 8; t += 1) {
     try {
-      const res = await fetch(urlOf(path, t), { headers: { Origin: 'https://terryauction-6b374.web.app' }, signal: AbortSignal.timeout(60000) });
+      const res = await fetch(urlOf(path, t), { headers: { Origin: 'https://ws-desk-7q4k.web.app' }, signal: AbortSignal.timeout(60000) });
       if (res.ok) { const j = await res.json(); if (j.header?.resultCode === '00' || j.header?.resultCode === '03') return { body: j.body ?? {}, ym: j.header?.stdrYm ?? '' }; }
     } catch { /* 다시 */ }
     await sleep(1000 * (t + 1));

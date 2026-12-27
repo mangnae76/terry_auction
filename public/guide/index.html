@@ -631,7 +631,7 @@ html[data-mode="web"] .mode-tabs a[data-tab="web"],html[data-mode="video"] .mode
      3) 가장 높은 버전이 자동으로 '최신'. 이전 버전은 머리띠의 버전 단추에서 다시 볼 수 있다.
      4) 자체 서버에 올리면 주소 뒤 ?v=1.0.0 으로 그 버전을 바로 연다.
    ===================================================================== */
-const APP_ORIGIN = 'https://terryauction-6b374.web.app';
+const APP_ORIGIN = 'https://ws-desk-7q4k.web.app';
 const APP_URL = APP_ORIGIN + '/web';
 const PROMO_URL = APP_ORIGIN + '/myturn-promo/index.html?mode=hero';
 /* 이용가이드에 붙이는 소개 영상 — 재생 전 화면(썸네일 · ▶ 소개 영상 보기)부터. 누르기 전엔 소리도 재생도 없다 */
@@ -749,11 +749,11 @@ const V1 = {
     call: '이제 마이턴하세요!',
   },
   shots: {
-    home: { src: 'shot-home.webp?v=3', w: 1600, h: 1758, url: 'terryauction-6b374.web.app/web#/', alt: '로그인 후 대문 — 다음 할 일, 나의 경매 일정, 공지사항, 최근 분석 내역, 투자 지표 · 실거래 동향' },
-    list: { src: 'shot-list.webp?v=3', w: 1600, h: 1052, url: 'terryauction-6b374.web.app/web#/list', alt: '관심물건 · 물건카드 화면 — 도구 상자, 단계별 물건 수, 물건 카드와 수익률 분석' },
-    basic: { src: 'shot-basic.webp?v=3', w: 1600, h: 1052, url: 'terryauction-6b374.web.app/web#/item/…', alt: '물건상세 · 물건정보 화면 — 사건 머리, 정보요약, 기본정보, 입지정보, 물건현황' },
-    register: { src: 'shot-register.webp?v=3', w: 1600, h: 715, url: 'terryauction-6b374.web.app/web#/register', alt: '물건등록 화면 — 자동등록(AI 자동 분석 · 구글 드라이브 연동), 직접입력, AI 자동 파싱' },
-    manual: { src: 'shot-manual.webp?v=3', w: 1600, h: 1233, url: 'terryauction-6b374.web.app/web#/register', alt: '물건등록 › 직접입력을 펼친 화면 — 사건번호, 소재지, 매각기일 · 금액, 관계인, 물건, 메모' },
+    home: { src: 'shot-home.webp?v=3', w: 1600, h: 1758, url: 'ws-desk-7q4k.web.app/web#/', alt: '로그인 후 대문 — 다음 할 일, 나의 경매 일정, 공지사항, 최근 분석 내역, 투자 지표 · 실거래 동향' },
+    list: { src: 'shot-list.webp?v=3', w: 1600, h: 1052, url: 'ws-desk-7q4k.web.app/web#/list', alt: '관심물건 · 물건카드 화면 — 도구 상자, 단계별 물건 수, 물건 카드와 수익률 분석' },
+    basic: { src: 'shot-basic.webp?v=3', w: 1600, h: 1052, url: 'ws-desk-7q4k.web.app/web#/item/…', alt: '물건상세 · 물건정보 화면 — 사건 머리, 정보요약, 기본정보, 입지정보, 물건현황' },
+    register: { src: 'shot-register.webp?v=3', w: 1600, h: 715, url: 'ws-desk-7q4k.web.app/web#/register', alt: '물건등록 화면 — 자동등록(AI 자동 분석 · 구글 드라이브 연동), 직접입력, AI 자동 파싱' },
+    manual: { src: 'shot-manual.webp?v=3', w: 1600, h: 1233, url: 'ws-desk-7q4k.web.app/web#/register', alt: '물건등록 › 직접입력을 펼친 화면 — 사건번호, 소재지, 매각기일 · 금액, 관계인, 물건, 메모' },
   },
   /* 첫 화면 — '웹으로 보기 · 영상으로 보기' 고르기 */
   home: {
@@ -1471,7 +1471,7 @@ GUIDE.release({
   patch(c) {
     const page = (aid) => c.sections.find((s) => s.id === 'pages').subs.find((x) => x.aid === aid);
     /* 홈 — 그림을 새로 찍고 번호 · 설명을 지금 상자 순서대로 */
-    c.shots.home = { src: 'shot-home.webp?v=4', w: 1600, h: 1419, url: 'terryauction-6b374.web.app/web#/', alt: '로그인 후 대문 — 다음 할 일, 나의 경매 일정, 신규 콘텐츠, 최근 분석 내역, 이벤트 · 공지사항 · 업데이트' };
+    c.shots.home = { src: 'shot-home.webp?v=4', w: 1600, h: 1419, url: 'ws-desk-7q4k.web.app/web#/', alt: '로그인 후 대문 — 다음 할 일, 나의 경매 일정, 신규 콘텐츠, 최근 분석 내역, 이벤트 · 공지사항 · 업데이트' };
     const hs = page('help-home').blocks.find((b) => b.t === 'shot');
     if (hs) {
       hs.pins = [[7, 8.4], [7, 17.6], [7, 38], [30.2, 38], [7, 65.7], [50.5, 65.7], [7, 86.8], [37, 86.8], [64.1, 86.8]];
@@ -1629,7 +1629,7 @@ GUIDE.release({
   v: '1.8.1', date: '2026-11-23', base: '1.8.0', title: '페이지안내 화면 그림',
   notes: ['페이지안내 — 화면 공통 구성 · 관심물건 · 물건정보 그림을 오늘 화면으로 바꾸고, 손품조사 · 수익분석 · 임장조사 · 기일입찰 · 임장경로 · 낙찰이후 · 자금관리 · 시장분석에 화면 그림을 넣었습니다'],
   patch(c) {
-    const U = 'terryauction-6b374.web.app/web#/';
+    const U = 'ws-desk-7q4k.web.app/web#/';
     const add = (k, h, url, alt) => { c.shots[k] = { src: `shot-${k}.webp?v=4`, w: 1600, h, url: U + url, alt }; };
     add('layout', 330, 'market/dong', '화면 공통 구성 — 남색 머리띠(상단 메뉴 · 바로가기 · 내 계정), 흰 띠(경로 · 하위 탭), 그 아래 박스 탭');
     add('list', 1052, 'list', '관심물건 · 물건카드 화면 — 도구 줄, 단계별 물건 수, 물건 카드와 분석 진행 · 수익률 분석');

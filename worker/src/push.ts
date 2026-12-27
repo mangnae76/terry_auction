@@ -10,7 +10,7 @@ export interface PushEnv {
 }
 
 const FB_PROJECT = 'terryauction-6b374';
-const SITE = 'https://terryauction-6b374.web.app';
+const SITE = 'https://ws-desk-7q4k.web.app';
 
 const sb = async (env: PushEnv, path: string, init: RequestInit = {}) => {
   const r = await fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, {

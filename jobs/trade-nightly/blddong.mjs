@@ -118,7 +118,7 @@ const ned = async (op, admCode) => {
     const u = new URL(`${PROXY}/api-vworld/ned/data/${op}`);
     Object.entries({ admCode, format: 'json', numOfRows: '1000', pageNo: String(page) }).forEach(([k, v]) => u.searchParams.set(k, v));
     let j = null;
-    for (let i = 0; i < 3 && !j; i += 1) { try { const r = await fetch(u.toString(), { headers: { Origin: 'https://terryauction-6b374.web.app' }, signal: AbortSignal.timeout(10000) }); j = await r.json(); } catch { await sleep(1000 * (i + 1)); } }
+    for (let i = 0; i < 3 && !j; i += 1) { try { const r = await fetch(u.toString(), { headers: { Origin: 'https://ws-desk-7q4k.web.app' }, signal: AbortSignal.timeout(10000) }); j = await r.json(); } catch { await sleep(1000 * (i + 1)); } }
     const box = j?.admVOList; const list = asArray(box?.admVOList);
     out.push(...list);
     if (list.length < 1000 || out.length >= Number(box?.totalCount ?? 0)) break;

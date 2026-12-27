@@ -55,7 +55,7 @@ export const shareKakaoCard = async (o: { title: string; desc: string; url: stri
     const link = { webUrl: o.url, mobileWebUrl: o.url };
     K.Share.sendDefault({
       objectType: 'feed',
-      content: { title: o.title.slice(0, 100), description: o.desc.slice(0, 180), imageUrl: 'https://terryauction-6b374.web.app/share/myturn-card.png', imageWidth: 800, imageHeight: 400, link },
+      content: { title: o.title.slice(0, 100), description: o.desc.slice(0, 180), imageUrl: 'https://ws-desk-7q4k.web.app/share/myturn-card.png', imageWidth: 800, imageHeight: 400, link },
       buttons: [{ title: o.button, link }],
     });
     return true;

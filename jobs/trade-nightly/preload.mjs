@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PROXY = process.env.PROXY_BASE ?? 'https://terry-auction-proxy.goldenboy-auction.workers.dev';
-const ORIGIN = { Origin: 'https://terryauction-6b374.web.app' };
+const ORIGIN = { Origin: 'https://ws-desk-7q4k.web.app' };
 const DAY = 24 * 3600 * 1000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const asList = (v) => (Array.isArray(v) ? v : v && typeof v === 'object' ? [v] : []);

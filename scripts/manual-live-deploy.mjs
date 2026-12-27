@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
-const SITE = 'terryauction-6b374';
+const SITE = 'ws-desk-7q4k'; // 26.12.27 새 사이트(옛 사이트는 닫아 둠)
 const API = 'https://firebasehosting.googleapis.com/v1beta1';
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MANUAL_DIR = join(REPO, 'web/manual');
@@ -25,7 +25,7 @@ function accessToken() {
   const read = () => JSON.parse(readFileSync(cfgPath, 'utf8')).tokens || {};
   let t = read();
   if (!t.access_token || !(Number(t.expires_at) > Date.now() + 120_000)) {
-    execFileSync('npx', ['-y', 'firebase-tools', 'hosting:channel:list', '--project', SITE], { stdio: 'ignore' });
+    execFileSync('npx', ['-y', 'firebase-tools', 'hosting:channel:list', '--project', 'terryauction-6b374'], { stdio: 'ignore' });
     t = read();
   }
   if (!t.access_token) throw new Error('firebase-tools 로그인이 없습니다 — 터미널에서 npx firebase-tools login');

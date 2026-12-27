@@ -71,7 +71,7 @@ const handleReturn = async () => {
 
 /** 휴대폰 앱 — 앱 안에서는 결제를 받지 않고(스토어 규정) 웹 결제하기를 브라우저로 연다(2026-12-12) */
 const inApp = Capacitor.isNativePlatform();
-const WEB_BILLING = 'https://terryauction-6b374.web.app/web#/more/billing';
+const WEB_BILLING = 'https://ws-desk-7q4k.web.app/web#/more/billing';
 const openWebBilling = async () => {
   const { Browser } = await import('@capacitor/browser');
   await Browser.open({ url: WEB_BILLING });

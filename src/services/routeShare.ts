@@ -43,4 +43,4 @@ export const loadRouteShare = async (id: string): Promise<RouteShare | null> => 
   }
 };
 
-export const routeShareUrl = (id: string) => `https://terryauction-6b374.web.app/r/${id}`;
+export const routeShareUrl = (id: string) => `https://ws-desk-7q4k.web.app/r/${id}`;

@@ -6,6 +6,7 @@
     "rules": "storage.rules"
   },
   "hosting": {
+    "site": "ws-desk-7q4k",
     "public": "dist",
     "ignore": [
       "firebase.json",

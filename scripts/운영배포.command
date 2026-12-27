@@ -1,9 +1,9 @@
 #!/bin/zsh
 # 운영배포 — 개발 주소(dev 채널)에서 확인한 판을 그대로 운영 주소로 복사한다(다시 빌드하지 않음).
 # 두 번 눌러 실행. 바탕화면 복사본도 이 파일과 같다.
-PROJECT="terryauction-6b374"
-DEV_URL="https://terryauction-6b374--dev-79tpjcas.web.app/web"
-LIVE_URL="https://terryauction-6b374.web.app/web"
+PROJECT="ws-desk-7q4k"  # 26.12.27 새 사이트. 옛 사이트 terryauction-6b374 는 닫아 둠, 그쪽으로 복사하지 않기
+DEV_URL="(npm run deploy:dev 가 알려 주는 ws-desk-7q4k dev 채널 주소)"
+LIVE_URL="https://ws-desk-7q4k.web.app/web"
 LOG="$HOME/Library/Logs/myturn-live-deploy.log"
 export PATH="/usr/local/bin:/opt/homebrew/bin:$PATH"
 

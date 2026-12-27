@@ -7,7 +7,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const get = async (path) => {
   for (let t = 0; t < 8; t += 1) {
     try {
-      const res = await fetch(`${BASE}/${path}`, { headers: { Origin: 'https://terryauction-6b374.web.app' } });
+      const res = await fetch(`${BASE}/${path}`, { headers: { Origin: 'https://ws-desk-7q4k.web.app' } });
       if (res.ok) { const j = await res.json(); if (j.header?.resultCode === '00' || j.header?.resultCode === '03') return j.body ?? {}; }
     } catch { /* 다시 */ }
     await sleep(800 * (t + 1));
