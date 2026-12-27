@@ -1,0 +1,8 @@
+{
+  "name": "member-purge",
+  "private": true,
+  "type": "module",
+  "description": "남길 세 계정 말고 회원 계정 · 그 회원 자료 지우기(2026-12-27 사용자). once.txt 의 MODE=DRY 는 세기만",
+  "engines": { "node": ">=20" },
+  "dependencies": { "firebase-admin": "^13.0.0" }
+}

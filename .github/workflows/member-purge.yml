@@ -1,0 +1,30 @@
+# 회원 정리(2026-12-27 사용자) — 남길 세 계정 말고 회원 계정과 그 자료를 지운다. jobs/member-purge/once.txt 를 푸시하면 한 번.
+# MODE=DRY 는 세기만, MODE=DELETE 는 지움. 결과는 Supabase cache_docs jobLog 'memberPurge-…'
+name: 회원 정리
+on:
+  push:
+    branches: [main]
+    paths: ['jobs/member-purge/once.txt']
+permissions:
+  contents: read
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: jobs/member-purge
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: |
+          MODE="$(grep -E '^MODE=' once.txt | cut -d= -f2 | tr -d '[:space:]')"
+          echo "모드: ${MODE:-DRY}"
+          MODE="${MODE:-DRY}" node purge.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
