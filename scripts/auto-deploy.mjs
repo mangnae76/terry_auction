@@ -61,12 +61,36 @@ const deploy = () => {
     const d = run('npx', ['-y', 'firebase-tools', 'deploy', '--only', 'hosting', '--non-interactive']);
     if (!d.ok || !d.out.includes(`hosting[${SITE}]: release complete`)) { log(`배포 실패\n${d.out.slice(-1500)}`); notify('배포 실패 — 기록 확인'); return; }
     log(`끝 ${Math.round((Date.now() - t0) / 1000)}초 → https://${SITE}.web.app`);
+    gitSync();
   } catch (e) {
     log(`오류 ${e?.message || e}`);
   } finally {
     busy = false;
     if (again) { again = false; schedule(); }
   }
+};
+
+// 배포가 끝나면 지켜보는 곳의 바뀐 파일만 커밋 · 푸시(26.12.27 사용자 '깃에도 다 올려줘야 돼, 자동으로').
+// jobs · worker · docs 는 넣지 않는다(작업 실행 파일이 반쯤 고친 채 올라가 GitHub 작업이 돌 수 있어서).
+const SECRET = /(sb_secret_|service_role|-----BEGIN [A-Z ]*PRIVATE KEY|"private_key"|AIza[0-9A-Za-z_-]{30,}.*secret|ghp_[0-9A-Za-z]{30,}|github_pat_|xox[bp]-|sk-ant-)/;
+const gitSync = () => {
+  const paths = WATCH.filter((w) => existsSync(path.join(ROOT, w)));
+  run('git', ['add', '-A', '--', ...paths]);
+  const names = run('git', ['diff', '--cached', '--name-only', '--', ...paths]).out.trim().split('\n').filter(Boolean);
+  if (!names.length) { log('깃 — 바뀐 파일 없음'); return; }
+  const bad = names.filter((f) => /(^|\/)\.env|credentials|service-account|\.pem$|\.key$/.test(f));
+  const diff = run('git', ['diff', '--cached', '-U0', '--', ...paths]).out;
+  if (bad.length || SECRET.test(diff.split('\n').filter((l) => l.startsWith('+')).join('\n'))) {
+    run('git', ['reset', '-q', '--', ...paths]);
+    log(`깃 — 비밀값으로 보이는 것이 있어 커밋 안 함 ${bad.join(' ')}`); notify('비밀값 의심 — 깃 커밋 안 함'); return;
+  }
+  const head = names.slice(0, 6).join(', ') + (names.length > 6 ? ` 외 ${names.length - 6}개` : '');
+  const msg = `자동 배포 · ${ts()} — ${head}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`;
+  const c = run('git', ['commit', '-q', '-m', msg, '--', ...paths]);
+  if (!c.ok) { log(`깃 커밋 실패\n${c.out.slice(-800)}`); notify('깃 커밋 실패 — 기록 확인'); return; }
+  const p = run('git', ['push', '-q']);
+  if (!p.ok) { log(`깃 푸시 실패\n${p.out.slice(-800)}`); notify('깃 푸시 실패 — 기록 확인'); return; }
+  log(`깃 — 커밋 · 푸시 ${names.length}개`);
 };
 
 const schedule = () => { clearTimeout(timer); timer = setTimeout(deploy, QUIET_MS); };
