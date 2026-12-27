@@ -7436,6 +7436,12 @@ body:not(.l1-band) #l1fChips .lsf-c.on { color: var(--blue); }
 .l1-pop .tp-hint { margin: 0 34px 0 auto; position: relative; top: 1px; font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; } .l1-pop .tp-hint b { color: var(--text); font-weight: 700; }
 .l1-pop .fd-x { position: absolute; width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text-2); font-size: 18px; line-height: 1; display: grid; place-items: center; cursor: pointer; }
 .l1-pop legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* 판 제목이 같은 말 — 읽는 기계에만 */
+#l1fPop .l1k { display: grid; gap: 6px; } #l1fPop .l1k-g { display: grid; gap: 6px; } #l1fPop .l1k-l { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }   /* 종류 판 — 경매검색 물건종류와 같은 묶음(주거용 · 상업용 · 토지 · 그 밖), 줄 44 · 14(관심물건 판 공통) */
+#l1fPop .l1k-b { height: 44px; min-width: 0; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 14px; font-weight: 600; color: var(--text-2); white-space: nowrap; cursor: pointer; }
+#l1fPop .l1k-b:hover { background: var(--color-paper-2, #f6f7f9); } #l1fPop .l1k-b.q-on, #l1fPop .l1k-b.q-on:hover { border-color: var(--color-accent, #2b6df3); background: var(--color-accent-soft, #eef4ff); color: var(--color-accent-deep, #1d4fc4); }
+#l1fPop .l1k-a { width: 100%; } #l1fPop .l1k small { min-width: var(--cw, 2ch); text-align: left; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); } #l1fPop .l1k .q-on small { color: inherit; }
+#l1fPop .l1k-h { width: 100%; height: 36px; margin-top: 4px; padding: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none; text-align: left; font-size: 14px; font-weight: 700; color: var(--text); cursor: pointer; }
+.lsf-pop.l1-pop { overflow: hidden; } .lsf-pop.l1-pop .lsf-body { border-radius: 10px; }   /* 굴러가는 판 — 바깥은 넘침 숨김, 안쪽만 굴린다 */
 #l1fPop .lgq .q-tg.q-l1 { border-radius: 10px; } #l1fPop .lgq .q-tg.q-l1 button, #l1fPop .lgq .q-tg.q-l1 button.q-on { height: 44px; font-size: 14px; font-weight: 600; }   /* 고른 칸도 굵기 같게 — 폭 흔들림 없이 */
 #l1fPop .lgq .q-f select { height: 44px; font-size: 14px; border-radius: 10px; }
 </style>
@@ -7955,9 +7961,9 @@ body:not(.l1-band) #l1fChips .lsf-c.on { color: var(--blue); }
   const fdCount = (fid) => live().filter((it) => (fid === '_none' ? !fdOf(it) : fdOf(it) === fid)).length;
   const fdViewSet = (v) => { FD.view = v || ''; try { if (FD.view) localStorage.setItem('ta.web.l1Folder', FD.view); else localStorage.removeItem('ta.web.l1Folder'); } catch (e) { /* 이 창에서만 */ } };
   /* 관심물건 띠 — 현황(경매검색 진행상태와 같은 셋) · 유찰 N회~N회 · 종류. 고른 값은 이 브라우저에 남긴다(새로고침에도, 2026-12-27 사용자) */
-  S.ps = ''; S.f1 = ''; S.f2 = '';
-  try { const v = JSON.parse(localStorage.getItem('ta.web.l1F') || 'null'); if (v) { const n = (x) => (/^([1-9]|10)$/.test(String(x || '')) ? String(x) : ''); S.ps = ['진행물건', '신건', '유찰'].includes(v.ps) ? v.ps : ''; S.f1 = n(v.f1); S.f2 = n(v.f2); S.type = typeof v.type === 'string' ? v.type : ''; } } catch (e) { /* 처음 값 */ }
-  const l1FSave = () => { try { localStorage.setItem('ta.web.l1F', JSON.stringify({ ps: S.ps, f1: S.f1, f2: S.f2, type: S.type })); } catch (e) { /* 이 창에서만 */ } };
+  S.ps = ''; S.f1 = ''; S.f2 = ''; S.kd = [];
+  try { const v = JSON.parse(localStorage.getItem('ta.web.l1F') || 'null'); if (v) { const n = (x) => (/^([1-9]|10)$/.test(String(x || '')) ? String(x) : ''); S.ps = ['진행물건', '신건', '유찰'].includes(v.ps) ? v.ps : ''; S.f1 = n(v.f1); S.f2 = n(v.f2); S.kd = Array.isArray(v.kd) ? v.kd.filter((x) => typeof x === 'string') : ({ '연립·다세대': ['다세대'], 아파트: ['아파트'], 오피스텔: ['오피스텔'], 다가구: ['다가구'], 상가: ['상가'] }[v.type] || []); } } catch (e) { /* 처음 값 */ }   /* 종류 — 경매검색과 같은 분류 이름 여럿(kd). 옛 값(type 하나)은 같은 이름으로 옮겨 읽는다(2026-12-27 사용자 '종류는 경매검색처럼 다') */
+  const l1FSave = () => { try { localStorage.setItem('ta.web.l1F', JSON.stringify({ ps: S.ps, f1: S.f1, f2: S.f2, kd: S.kd })); } catch (e) { /* 이 창에서만 */ } };
   const fdLoad = (p) => {
     FD.list = Array.isArray(p && p.webFolders) ? p.webFolders.filter((f) => f && f.id && f.name).map((f) => ({ id: String(f.id), name: String(f.name).slice(0, 20) })) : [];
     FD.loaded = true; if (FD.view && FD.view !== '_none' && !fdHas(FD.view)) fdViewSet('');
@@ -7996,7 +8002,8 @@ body:not(.l1-band) #l1fChips .lsf-c.on { color: var(--blue); }
   /* 날짜 칸 — 작은 달력(오른쪽 달력 단추와 같은 부품). 매각기일 있는 날에 점, 누르면 그날 물건만(2026-12-13 사용자 '미니 달력') */
   const bdayCalHtml = () => { const mark = {}; live().forEach((it) => { if (!it.date) return; mark[it.date] = mark[it.date] || {}; mark[it.date].bid = (mark[it.date].bid || 0) + 1; }); const base = S.bdayMonth || (S.bday ? parseYmd(S.bday) : new Date(TODAY)); return calBoxHtml({ base, mark, kinds: { bid: ['입찰일', HM_KIND.bid[1]] }, sel: S.bday, dayAct: 'set-bday', moveAct: 'bday-move', allAct: 'set-bday' }); };
   const passesCommon = (it) => {
-    if (S.type && typeOf(it.type) !== S.type) return false;
+    if (S.type && !S.list1 && typeOf(it.type) !== S.type) return false;   /* 예전 화면 종류 칸 */
+    if (S.kd.length && !S.kd.includes(l1Kind(it))) return false;   /* 관심물건 종류 — 경매검색과 같은 분류(l1Kind) */
     if (S.court && !S.list1 && courtDisp(it.court) !== courtDisp(S.court)) return false;   /* 법원 칩은 관심물건 띠에서 뺐다(2026-12-27 사용자) — 예전 화면만 */
     if (S.ps || S.f1 !== '' || S.f2 !== '') { const p = l1Ps(it);   /* 현황 · 유찰 — 경매검색 진행상태 · 유찰횟수와 같은 판정(lgSt · lgIn) */
       if (S.ps && !p.on) return false; if (S.ps === '신건' && p.f !== 0) return false; if (S.ps === '유찰' && !(p.f > 0)) return false;
@@ -8610,15 +8617,15 @@ body:not(.l1-band) #l1fChips .lsf-c.on { color: var(--blue); }
     if (!on) { l1Return(); return; }
     l1Borrow();
     /* 띠 칩(2026-12-27 사용자, 참고 화면 꼴) — 관심폴더 고르기 · 관리 · 현황 · 유찰 · 종류 · 검색. 단계 · 법원 칩은 뺐다. 건수는 모두 지금 조건 그대로 센 값(l1N) */
-    if (S.type && !TYPE_PICKS.some((t) => t.v === S.type)) S.type = '';   /* 뺀 유형(다가구 · 상가)에 서 있었으면 전체로 */
-    const type = PROPERTY_TYPES.find((t) => t.v === S.type && t.v);
+    if (S.kd.some((v) => !L1_KD_ALL().includes(v))) S.kd = S.kd.filter((v) => L1_KD_ALL().includes(v));   /* 분류표에 없는 옛 값은 버린다 */
+    const kdTxt = (() => { const o = []; let k = [...S.kd]; LG_KG.forEach(([t, l]) => { const n = l.map(([v]) => v); if (n.length > 1 && n.every((v) => k.includes(v))) { o.push(`${t} 전체`); k = k.filter((v) => !n.includes(v)); } }); LG_KG.forEach(([, l]) => l.forEach(([v]) => { if (k.includes(v)) o.push(v); })); return o.join(' · '); })();   /* 경매검색 조건 요약과 같은 말(묶음을 다 고르면 '주거용 전체') */
     const f = L1.flt || '';
     const fdOn = !!(FD.pop && FD.pop.mode === 'view'); const fdNm = FD.view ? fdName(FD.view) || '전체' : '전체';
     const flTxt = S.f1 !== '' && S.f2 !== '' ? (S.f1 === S.f2 ? `${S.f1}회` : `${S.f1}~${S.f2}회`) : S.f1 !== '' ? `${S.f1}회~` : S.f2 !== '' ? `~${S.f2}회` : '';
     /* 현황 · 유찰 · 종류 — 지도검색 띠와 같은 칩(lsf-c · 점 · ▾)과 같은 판(lsf-pop lgp, 경매검색 칸 꼴)이 칩 아래로(2026-12-27 사용자 '탑다운 — 지도검색 물건종류 누르면 뜨는 박스와 같게') */
     const dd = (k, name, val) => `<button type="button" class="lsf-c${val ? ' on' : ''}${L1.dd === k ? ' open' : ''}" data-act="l1-dd" data-v="${k}" aria-expanded="${L1.dd === k}"${val ? ` aria-label="${name} — ${esc(val)}" data-tip="${name} ${esc(val)}"` : ''}><i class="dot" aria-hidden="true"></i>${name}</button>`;
     $('l1fChips').innerHTML = `<button type="button" class="l1f-chip l1f-fd ${fdOn ? 'sel' : ''}" data-act="fd-open" aria-haspopup="dialog" aria-expanded="${fdOn}" aria-label="관심폴더 ${esc(fdNm)}" data-tip="관심폴더">${FD_SVG}<span class="nm">${esc(fdNm)}</span><small class="num">${visible().length.toLocaleString('ko-KR')}</small><svg class="ar" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5l3.5 3.5 3.5-3.5"/></svg></button>`   /* 관심폴더 — 누르면 폴더 판(전체 · 폴더마다 건수 · 폴더없음 · 새폴더) */
-      + dd('ps', '현황', S.ps || '') + dd('fl', '유찰', flTxt) + dd('type', '종류', type ? type.label : '');   /* 필터 아이콘 · 관리 단추 · 검색 칩은 뺐다(2026-12-27 사용자) — 폴더 관리는 관심폴더 판 안 '관리', 검색은 위 머리글 검색칸 */
+      + dd('ps', '현황', S.ps || '') + dd('fl', '유찰', flTxt) + dd('type', '종류', kdTxt);   /* 필터 아이콘 · 관리 단추 · 검색 칩은 뺐다(2026-12-27 사용자) — 폴더 관리는 관심폴더 판 안 '관리', 검색은 위 머리글 검색칸 */
     /* 정렬(임장순 ⇄ 날짜순) — 아랫줄 맨 앞. 예전 띠의 정렬 단추와 같은 동작 */
     const REG_BTN = '';   /* '＋ 물건등록' 단추는 위 메뉴(관심물건 왼쪽)로 옮겼다(2026-12-21 사용자) */
     $('l1fSort').innerHTML = REG_BTN + `<button type="button" class="sort-btn ${S.sort === 'route' ? 'on' : ''}" data-act="toggle-sort" aria-label="${S.sort === 'route' ? '정렬: 임장순. 누르면 날짜순으로 바뀝니다' : '정렬: 날짜순. 누르면 임장순으로 바뀝니다'}">${S.sort === 'route' ? I.sortRoute : I.sortDate}${S.sort === 'route' ? '임장순' : '날짜순'}</button>${caseSortBtn()}`;
@@ -8693,12 +8700,15 @@ body:not(.l1-band) #l1fChips .lsf-c.on { color: var(--blue); }
     const fsel = (kk) => `<select data-l1f="${kk}" class="${S[kk] ? 'q-v' : ''}" aria-label="유찰횟수 ${kk === 'f1' ? '부터' : '까지'}"><option value="">선택</option>${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}"${S[kk] === String(i + 1) ? ' selected' : ''}>${i + 1}회</option>`).join('')}</select>`;   /* 경매검색 유찰횟수와 같은 칸(1회~10회 · '선택') */
     const body = k === 'ps' ? `<fieldset><legend>현황</legend>${tg([['', '전체'], ...LG_PS.map((x) => [x, x])], S.ps || '', 'ps')}</fieldset>`
       : k === 'fl' ? `<fieldset><legend>유찰</legend>${rw('유찰횟수', `<div class="q-rng q-fl">${fsel('f1')}<span class="q-u">~</span>${fsel('f2')}</div>`)}</fieldset>`
-        : `<fieldset><legend>물건종류</legend>${tg(TYPE_PICKS.map((t) => [t.v, t.label]), S.type || '', 'type')}</fieldset>`;
-    const has = k === 'ps' ? !!S.ps : k === 'fl' ? !!(S.f1 || S.f2) : !!S.type;
+        : `<fieldset><legend>물건종류</legend><div class="l1k" style="--cw:${cw}ch"><button type="button" class="l1k-b l1k-a${S.kd.length ? '' : ' q-on'}" data-l1k="" aria-pressed="${!S.kd.length}">전체<small class="num">${n({ kd: [] })}</small></button>${LG_KG.map(([t, l0], i) => { const l = l0.map(([v]) => v); const c = l.filter((v) => S.kd.includes(v)).length;
+          return `<div class="l1k-g"><button type="button" class="l1k-h q-all ${c === l.length ? 'q-on' : c ? 'q-some' : ''}" data-l1g="${i}" aria-pressed="${c === l.length}">${LG_CK}<span>${esc(t)}</span><small class="num">${n({ kd: l })}</small></button><div class="l1k-l">${l.map((v) => `<button type="button" class="l1k-b${S.kd.includes(v) ? ' q-on' : ''}" data-l1k="${esc(v)}" aria-pressed="${S.kd.includes(v)}">${esc(v)}<small class="num">${n({ kd: [v] })}</small></button>`).join('')}</div></div>`; }).join('')}</div></fieldset>`;   /* 종류 — 경매검색 물건종류와 같은 묶음 · 이름 · 순서(LG_KG), 여럿 고르기 · 묶음 이름으로 통째 고르기(2026-12-27 사용자 '경매검색처럼 다') */
+    const has = k === 'ps' ? !!S.ps : k === 'fl' ? !!(S.f1 || S.f2) : !!S.kd.length;
     const html = `<div class="lsf-pop lgp l1-pop" id="l1fPop" data-n="${k}" role="dialog" aria-label="${name} 필터"><div class="tp-h"><h3>${name}</h3><span class="tp-hint">조건에 맞는 물건 <b class="num">${visible().length.toLocaleString('ko-KR')}</b>건</span><button type="button" class="fd-x" data-act="l1-dd-close" aria-label="닫기">×</button></div><div class="lsf-body"><div class="lgq"><div class="q-f q-fm">${body}</div></div></div>
       <div class="fd-two"><button type="button" class="btn gray" data-act="l1-dd-reset" data-v="${k}"${has ? '' : ' disabled'}>초기화</button><button type="button" class="btn primary" data-act="l1-dd-close">목록에서 보기</button></div></div>`;   /* 띠 판 공통 꼴 — 제목 줄 · 고르는 줄 · 바닥 단추 둘(관심폴더 관리 모드와 같은 fd-two) */
+    const sc0 = el && el.dataset.n === k ? (el.querySelector('.lsf-body') || {}).scrollTop || 0 : 0;   /* 다시 그려도 굴린 자리 그대로(종류 판은 길다) */
     if (el) el.outerHTML = html; else host.insertAdjacentHTML('beforeend', html);
     el = $('l1fPop'); const hr = host.getBoundingClientRect(); const cr = chip.getBoundingClientRect();
+    el.style.maxHeight = `${Math.max(240, Math.round(innerHeight - cr.bottom - 6 - 12))}px`; if (sc0) { const sb = el.querySelector('.lsf-body'); if (sb) sb.scrollTop = sc0; }   /* 화면 아래로 넘지 않게 — 넘는 만큼은 판 안에서 굴린다 */
     const lw = S.route === 'list' || S.route === 'register' ? l1ListBox() : null;   /* 관심물건 목록 화면 · 물건등록 왼쪽 목록 — 판 왼쪽 · 오른쪽 끝선을 아래 목록 판과 같게(2026-12-27 사용자) */
     if (lw) { const op = el.offsetParent || host; el.style.width = `${Math.round(lw.width)}px`; el.style.left = `${Math.round(lw.left - op.getBoundingClientRect().left - op.clientLeft)}px`; }   /* 기준 상자 테두리 두께까지 빼야 끝선이 1px 안 어긋난다 */
     else el.style.left = `${Math.round(Math.max(8, Math.min(cr.left - hr.left, innerWidth - hr.left - el.offsetWidth - 8)))}px`;
@@ -8712,6 +8722,10 @@ body:not(.l1-band) #l1fChips .lsf-c.on { color: var(--blue); }
   document.addEventListener('pointerdown', (e) => { if (FD.pop && !e.target.closest('#fdPop, #modalRoot, [data-act="fd-open"], [data-act="fd-put-open"], #lsMapIn, .l1-map-in')) { if (e.target.closest('#l1fChips')) document.addEventListener('pointerup', () => setTimeout(fdClose), { once: true, capture: true }); else fdClose(); } }, true);   /* 띠 칩(현황 · 유찰 · 종류)을 눌렀으면 그 칩 눌림이 먹힌 뒤 닫는다 — 먼저 닫으면 띠를 다시 그려 한 번 더 눌러야 했다 */   /* 지도를 끌거나 눌러도 닫지 않는다(2026-12-16 사용자) */   /* 판 밖 아무 데나 누르면 닫기 */
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && FD.pop && !S.modal) fdClose(); });
   window.addEventListener('resize', () => { if (FD.pop) fdPaint(); });
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#l1fPop [data-l1k], #l1fPop [data-l1g]'); if (!b) return; e.preventDefault();   /* 종류 — 하나씩 켜고 끄기 · 묶음 통째(경매검색 물건종류와 같은 동작) · 전체는 모두 풀기 */
+    if (b.dataset.l1g !== undefined) { const l = LG_KG[Number(b.dataset.l1g)][1].map(([v]) => v); const all = l.every((v) => S.kd.includes(v)); S.kd = all ? S.kd.filter((v) => !l.includes(v)) : [...new Set([...S.kd, ...l])]; }
+    else { const v = b.dataset.l1k; S.kd = !v ? [] : S.kd.includes(v) ? S.kd.filter((y) => y !== v) : [...S.kd, v]; }
+    S.bday = ''; S.pop = ''; l1FSave(); render(); const nb = b.dataset.l1g !== undefined ? document.querySelector(`#l1fPop [data-l1g="${b.dataset.l1g}"]`) : [...document.querySelectorAll('#l1fPop [data-l1k]')].find((y) => y.dataset.l1k === b.dataset.l1k); if (nb) nb.focus({ preventScroll: true }); });
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#l1fPop [data-l1p]'); if (!b) return; e.preventDefault(); const k = b.dataset.l1p; S[k] = b.dataset.v; S.bday = ''; S.pop = ''; l1FSave(); render(); });   /* 판 안 단추 — 고르면 바로 목록에(판은 열어 둔다, 지도검색과 같게) */
   document.addEventListener('change', (e) => { const t = e.target; const k = t && t.dataset && t.dataset.l1f; if (!k || !t.closest('#l1fPop, #l1fBody')) return; S[k] = t.value; S.bday = ''; l1FSave(); render(); });   /* 관심물건 유찰 N회~N회 */
   /* 창 — 새 폴더 · 이름 바꾸기(한 꼴) · 편집 · 지우기 · 메모. 글자 수 0/20 */
@@ -8835,6 +8849,16 @@ body:not(.l1-band) #l1fChips .lsf-c.on { color: var(--blue); }
      법원 목록에서 빠진 물건(own · nolink)은 다음 매각기일이 오늘 이후일 때만 진행물건. 유찰 횟수는 법원 줄 값, 없으면 회차 − 1 */
   const l1Ps = (it) => { const x = l1Row(it).x; const on = x.own || x.nolink ? !!it.date && String(it.date) >= TODAY_YMD : !!lgSt(x);
     const f = x.fails != null && x.fails !== '' ? Number(x.fails) || 0 : Math.max(0, (parseInt(it.round, 10) || 1) - 1); return { on, f }; };
+  /* 관심물건 종류 — 경매검색 물건종류와 같은 분류 이름(LG_KG). 법원 줄과 이어진 물건(l1Row — 사건번호 + 법원)은 법원 줄을 경매검색과 같은 함수(lgKind)로,
+     이어지지 않은 물건(법원 목록에서 빠짐 · 직접 등록)은 물건에 적힌 종류 글을 같은 분류표로 옮긴다. 한 물건은 한 종류로만(2026-12-27 사용자 '종류는 경매검색처럼 다') */
+  const L1_KD_ALL = () => L1_KD_ALL.v || (L1_KD_ALL.v = LG_KG.flatMap(([, l]) => l.map(([v]) => v)));
+  const l1KindText = (raw, unit) => { const n = String(raw || '').replace(/\s+/g, ''); const ho = /\d+호/.test(String(unit || '').replace(/\s+/g, ''));
+    const T = [[/도시형|도생/, '도생'], [/오피스텔/, '오피스텔'], [/아파트|주상복합/, '아파트'], [/다세대|연립|빌라/, '다세대'], [/근린주택|상가주택/, '근린주택'], [/다가구/, '다가구'], [/단독/, '단독주택'],
+      [/지식산업|아파트형공장/, '지식산업센터'], [/근린생활|근린시설|근생/, ho ? '상가' : '근린시설'], [/상가|점포|판매/, '상가'], [/숙박|모텔|호텔|여관/, '숙박시설'], [/공장용지/, '공장용지'], [/창고용지/, '창고용지'], [/공장/, '공장'], [/창고/, '창고'],
+      [/의료|병원/, '의료시설'], [/교육|학원|학교/, '교육시설'], [/운동|체육/, '운동시설'], [/업무|사무/, ho ? '상가' : '상업기타'], [/^대지?$|대지/, '대지'], [/임야/, '임야'], [/^전$/, '전'], [/^답$/, '답'], [/전답/, '전'], [/과수원/, '과수원'], [/잡종지/, '잡종지'], [/도로/, '도로'], [/주차장/, '주차장'],
+      [/주택|주거|기숙사/, '주거기타'], [/토지|농지|목장|묘지|유지|구거|하천|제방/, '토지기타'], [/상업|근린|시설/, '상업기타']];
+    return (T.find(([re]) => re.test(n)) || [0, '차량 · 기타'])[1]; };
+  const l1Kind = (it) => { const x = l1Row(it).x; return x.own || x.nolink ? l1KindText(it.type, it.unit) : lgKind(x); };
   /* 띠의 건수 — 다른 칸에 걸어 둔 조건을 모두 지킨 채 그 칸 값만 바꿔 센다. 폴더 판 · 현황 · 종류 건수가 아래 카드 수와 늘 맞게(2026-12-27 '개수가 안 맞는 느낌') */
   const l1N = (over, fdv) => { const keep = {}; Object.keys(over || {}).forEach((k) => { keep[k] = S[k]; S[k] = over[k]; }); const fv = FD.view; if (fdv !== undefined) FD.view = fdv;
     try { return live().filter((it) => passesCommon(it) && (S.list1 || S.stage === 'all' || stageKey(it) === S.stage) && fdMatch(it)).length; } finally { Object.assign(S, keep); FD.view = fv; } };
@@ -8933,7 +8957,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       if (note && !r.querySelector('.demo-note')) r.insertAdjacentHTML('afterbegin', note);
     });
     if (!list.length && !(l1Here && FD.view)) {   /* 빈 폴더는 카드 판 그대로(머리 '폴더명 0건') */
-      const filtered = S.type || (S.court && !S.list1) || S.bday || S.date || S.q || (S.stage !== 'all' && !S.list1) || S.ps || S.f1 || S.f2 || FD.view;
+      const filtered = S.type || S.kd.length || (S.court && !S.list1) || S.bday || S.date || S.q || (S.stage !== 'all' && !S.list1) || S.ps || S.f1 || S.f2 || FD.view;
       /* 달력에서 물건 없는 날을 고른 것 — 지울 조건을 권할 일이 아니라 그날 목록이 비었다는 한 줄이면 된다 */
       if (S.date) { root.innerHTML = '<div class="empty"><b>목록이 없습니다</b></div>'; return; }
       root.innerHTML = `<div class="empty"><b>${filtered ? '조건에 맞는 물건이 없습니다' : '표시할 물건이 없습니다'}</b><span>${filtered ? (['won', 'fail', 'cancel', 'sold'].includes(S.stage) ? '카드의 낙찰·유찰·취소·매도 알약을 누르면 여기에 모입니다.' : '걸어 둔 조건을 바꾸거나 지워 보세요.') : '선정물건등록으로 첫 물건을 넣어 보세요.'}</span><button type="button" data-act="${filtered ? 'reset-all' : 'register'}">${filtered ? '조건모두지우기' : '선정물건등록'}</button></div>`;
@@ -17909,8 +17933,8 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'toggle-sort': S.sort = S.sort === 'reg' ? 'route' : 'reg'; store.set('wlp.web.sort', S.sort); render(); break;   /* 사건번호순에서 누르면 날짜순으로 */
       case 'sort-case': if (S.sort === 'case') S.caseDesc = !S.caseDesc; else { S.sort = 'case'; S.caseDesc = false; } store.set('wlp.web.sort', S.sort); store.set('wlp.web.caseDesc', S.caseDesc); render(); break;   /* 사건번호순 — 처음 오름차순, 다시 누르면 내림차순(2026-12-19 사용자) */
       case 'clear-q': S.q = ''; $('q').value = ''; $('q').focus(); render(); break;
-      case 'reset-filters': S.type = ''; S.court = ''; S.bday = ''; S.date = ''; S.q = ''; S.ps = ''; S.f1 = ''; S.f2 = ''; l1FSave(); $('q').value = ''; render(); break;
-      case 'reset-all': S.type = ''; S.court = ''; S.bday = ''; S.date = ''; S.q = ''; S.stage = 'all'; S.ps = ''; S.f1 = ''; S.f2 = ''; l1FSave(); fdViewSet(''); $('q').value = ''; render(); break;
+      case 'reset-filters': S.type = ''; S.kd = []; S.court = ''; S.bday = ''; S.date = ''; S.q = ''; S.ps = ''; S.f1 = ''; S.f2 = ''; l1FSave(); $('q').value = ''; render(); break;
+      case 'reset-all': S.type = ''; S.kd = []; S.court = ''; S.bday = ''; S.date = ''; S.q = ''; S.stage = 'all'; S.ps = ''; S.f1 = ''; S.f2 = ''; l1FSave(); fdViewSet(''); $('q').value = ''; render(); break;
       case 'toggle-pick': S.pick = !S.pick; S.picked = new Set(); render(); break;
       case 'pick-one': e.stopPropagation(); if (S.picked.has(id)) S.picked.delete(id); else S.picked.add(id); render(); break;
       case 'pick-all': { const shown = visible().map((x) => x.id); S.picked = shown.every((x) => S.picked.has(x)) ? new Set() : new Set(shown); render(); break; }
@@ -18494,10 +18518,10 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'fd-memo-ok': { const m = S.modal; const inp = $('fdMemoIn'); if (!m || !inp) break; const val = inp.value.trim().slice(0, 100); S.modal = null; renderModal(); const was = (byId(m.id) || {}).memo || ''; if (val !== was) { fdSetItem(m.id, { webMemo: val }); toast(val ? '메모를 저장했습니다.' : '메모를 지웠습니다.'); } fdPaint(); break; }
       case 'l1-dd': { e.stopPropagation(); const open = L1.dd !== v; if (FD.pop && FD.pop.mode === 'view') { FD.pop = null; fdPaint(); } if (L1.flt) { L1.flt = ''; l1FltSave(); } S.pop = ''; L1.dd = open ? v : ''; l1FilterPaint();
         if (open) { const p = $('l1fPop'); const c = p && (p.querySelector('.q-on, select') || p.querySelector('button')); if (c) c.focus({ preventScroll: true }); } break; }   /* 현황 · 유찰 · 종류 판 — 한 번에 하나만(폴더 판 · 검색 칸은 닫는다) */
-      case 'l1-dd-reset': { if (v === 'ps') S.ps = ''; else if (v === 'fl') { S.f1 = ''; S.f2 = ''; } else S.type = ''; S.bday = ''; l1FSave(); render(); break; }
+      case 'l1-dd-reset': { if (v === 'ps') S.ps = ''; else if (v === 'fl') { S.f1 = ''; S.f2 = ''; } else { S.type = ''; S.kd = []; } S.bday = ''; l1FSave(); render(); break; }
       case 'l1-dd-close': l1DdClose(true); break;
       case 'l1-fclose': L1.flt = ''; l1FltSave(); l1FilterPaint(); break;
-      case 'l1-reset': { S.stage = 'all'; S.type = ''; S.court = ''; S.bday = ''; S.date = ''; S.q = ''; S.pop = ''; S.ps = ''; S.f1 = ''; S.f2 = ''; l1FSave(); fdViewSet(''); const q = $('q'); if (q) q.value = ''; render(); break; }
+      case 'l1-reset': { S.stage = 'all'; S.type = ''; S.kd = []; S.court = ''; S.bday = ''; S.date = ''; S.q = ''; S.pop = ''; S.ps = ''; S.f1 = ''; S.f2 = ''; l1FSave(); fdViewSet(''); const q = $('q'); if (q) q.value = ''; render(); break; }
       case 'trip-sw': {   /* 임장조사 — 임장경로(지도 · 동선) ⇄ 현장조사(물건별 현장 기록) */
         if (v === 'route') { go('trip'); break; }
         if (S.route === 'item') { S.itemTab = 'field'; writeHash(true); render(); toTop(); break; }
