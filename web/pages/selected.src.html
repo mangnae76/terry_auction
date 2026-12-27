@@ -4443,7 +4443,7 @@ body.list1-on #toolbarShell > .wrap { max-width: none; width: auto; padding: 0; 
 .l1f-view .cnt-btn .num { display: inline-block; min-width: 2ch; text-align: left; font-variant-numeric: tabular-nums; }   /* 보관함 · 휴지통 — 99 까지 들어갈 자리를 처음부터(건수가 바뀌어도 단추 폭 그대로, 2026-12-10) */   /* 물건등록 · 정렬 단추 사이(붙어 보이던 것, 2026-12-10) */ .l1f-view .tools { margin-left: auto !important; }
 .l1f-q { padding: 10px 12px; } .l1f-q[hidden] { display: none; } .l1f-q .search { display: flex; width: 100%; height: 36px; } .l1f-qi { vertical-align: -3px; margin-right: 4px; } .l1f-view .tools { margin-left: 0; padding-left: 0; gap: 6px; } .l1f-view .cnt-btn { padding: 0 7px; }
 .l1f-body { height: 102px; padding: 10px 9px; display: grid; gap: 6px; align-content: center; overflow-y: auto; } .l1f-body[hidden] { display: none; }
-.l1f-body:is(.g-stage, .g-type, .g-court, .g-ps) { grid-template-columns: repeat(4, minmax(0, 1fr)); }   /* 전체 · 유형 · 법원 알약 크기 하나로(유형 4칸, 2026-12-14 사용자) — 예전 전체 5칸 · 법원 3칸 */ #l1Flt > #l1fBdayPop { position: absolute !important; top: 52px; left: 50%; transform: translateX(-50%); width: max-content; z-index: 30; } .l1-bpop:empty { display: none; } .l1-bpop .pop { position: static; margin: 0; box-shadow: 0 8px 24px rgba(15, 23, 42, .16); }   /* 날짜 칸 달력 — 칩 줄 바로 아래 가운데에 뜬다 */ #l1fChips { grid-template-columns: minmax(0, 1.6fr) 44px repeat(4, minmax(0, 1fr)) 53px; }   /* 관심폴더 · 관리 · 현황 · 유찰 · 종류 · 검색 + 필터 단추(2026-12-27 사용자 — 단계 · 법원 칩 뺌) */ #l1fChips .l1f-chip { font-size: 13px; letter-spacing: -0.4px; } #l1fChips .l1f-chip > span { overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }   /* 물건등록 왼쪽 상자(폭 470) — 칸이 좁아 글자 13, 넘치면 … */ #l1fChips .l1f-fd .fdn { display: inline-block; max-width: 66px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; font-style: normal; }   /* 폴더 이름이 길면 줄임(전체 이름은 말풍선) */ .l1f-opt.past { color: var(--text-3, #9aa3b2); }   /* 날짜 칸(2026-12-13) — 법원 칸과 같은 셋 칸, 지난 매각기일은 흐리게 */
+.l1f-body:is(.g-stage, .g-type, .g-court, .g-ps) { grid-template-columns: repeat(4, minmax(0, 1fr)); }   /* 전체 · 유형 · 법원 알약 크기 하나로(유형 4칸, 2026-12-14 사용자) — 예전 전체 5칸 · 법원 3칸 */ #l1Flt > #l1fBdayPop { position: absolute !important; top: 52px; left: 50%; transform: translateX(-50%); width: max-content; z-index: 30; } .l1-bpop:empty { display: none; } .l1-bpop .pop { position: static; margin: 0; box-shadow: 0 8px 24px rgba(15, 23, 42, .16); }   /* 날짜 칸 달력 — 칩 줄 바로 아래 가운데에 뜬다 */ #l1fChips { grid-template-columns: minmax(0, 1.6fr) 44px repeat(4, minmax(0, 1fr)); }   /* 관심폴더 · 관리 · 현황 · 유찰 · 종류 · 검색(2026-12-27 사용자 — 단계 · 법원 칩 뺌, 필터 단추 뺌) */ #l1fChips .l1f-chip { font-size: 13px; letter-spacing: -0.4px; } #l1fChips .l1f-chip > span { overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }   /* 물건등록 왼쪽 상자(폭 470) — 칸이 좁아 글자 13, 넘치면 … */ #l1fChips .l1f-fd .fdn { display: inline-block; max-width: 66px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; font-style: normal; }   /* 폴더 이름이 길면 줄임(전체 이름은 말풍선) */ .l1f-opt.past { color: var(--text-3, #9aa3b2); }   /* 날짜 칸(2026-12-13) — 법원 칸과 같은 셋 칸, 지난 매각기일은 흐리게 */
 .l1f-opt, .l1f-opt.step { display: flex; align-items: center; justify-content: center; gap: 3px; min-width: 0; height: 32px; padding: 0 4px; border: 1px solid var(--line-2); border-radius: 16px; background: var(--surface); box-shadow: none; font-size: 12px; font-weight: 400; letter-spacing: -0.4px; white-space: nowrap; cursor: pointer; }
 .l1f-opt { color: var(--text-2); } .l1f-opt.step { color: var(--c); } .l1f-opt i { font-style: normal; font-weight: 700; }
 .l1f-opt.on, .l1f-opt.step.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; }
@@ -7416,6 +7416,11 @@ span.cal-day.has { cursor: help; }
 @media (max-width: 60rem) { :is(#lgPage, .lgq) { --gutter: 24px; } }
 /* 지도검색 띠 판 — 경매검색 조건 칸을 그대로 넣는 판(2026-12-27 사용자 '지도검색 필터도 경매검색과 같게') */
 .lsf-pop.lgp { width: 400px; }
+/* 관심물건 현황 · 유찰 · 종류 판(2026-12-27) — 지도검색 띠 판 그대로, 단추 안 건수만 더함. 띠(position fixed) 바로 아래 */
+:is(#lgPage, .lgq) .q-tg.q-l1 button { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 6px; white-space: nowrap; } .lgq .q-tg.q-l1 button small { min-width: var(--cw, 2ch); text-align: left; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); } .lgq .q-tg.q-l1 button.q-on small { color: inherit; }   /* 건수 칸은 전체 물건 수 자릿수만큼 잡아 두어, 다른 조건으로 건수가 바뀌어도 단추 폭이 흔들리지 않게 */
+#l1fChips .lsf-c { flex: 0 0 auto; }
+body:not(.l1-band) #l1fChips .lsf-c { width: auto; min-width: 0; height: 48px; gap: 4px; padding: 0 4px; border: 0; border-radius: 0; background: transparent; letter-spacing: -0.4px; white-space: nowrap; }   /* 물건등록 왼쪽 상자(띠 아님) — 칸 그리드에 맞춰 테두리 없는 칸 칩, 점 · ▾ 는 그대로 */
+body:not(.l1-band) #l1fChips .lsf-c.on { color: var(--blue); }
 .lgq { background: transparent; }
 .lgq .q-f.q-fm { flex: none; overflow: visible; padding: 0 0 var(--space-xs); }
 </style>
@@ -8500,9 +8505,9 @@ span.cal-day.has { cursor: help; }
   /* ===== 관심물건1(2026-12-06) — 물건카드 + 물건정보를 한 화면에. 왼쪽 판 카드 목록, 가운데 고른 물건의 물건정보, 오른쪽 지도.
      위 거르기 띠 · 카드 · 물건정보 상자는 예전 것을 그대로 쓴다(값 · 단추 · 저장 로직 같음). 예전 물건카드 탭은 그대로 둔다 */
   /* 필터는 처음에 펼쳐 둔다(2026-12-07 사용자) — 접거나 다른 칩을 고르면 이 브라우저에 기억한다 */
-  const l1FltLoad = () => { try { const v = localStorage.getItem('ta.web.l1Flt'); return v == null || v === 'stage' || v === 'court' ? 'ps' : (['ps', 'fl', 'type'].includes(v) ? v : ''); } catch (e) { return 'ps'; } };   /* 단계 · 법원 칩을 뺐다(2026-12-27) — 그 칩이 열려 있었으면 현황으로 */
-  const l1FltSave = () => { try { localStorage.setItem('ta.web.l1Flt', L1.flt === 'q' ? 'ps' : (L1.flt || '')); } catch (e) { /* 이 창에서만 */ } };
-  const L1 = { host: null, mv: null, mvP: null, layer: null, spots: {}, busy: false, fit: '', open: true, flt: l1FltLoad() };
+  const l1FltLoad = () => '';   /* 현황 · 유찰 · 종류를 띠의 펼침 목록으로 바꾸고 필터 아이콘을 뺐다(2026-12-27 사용자) — 아래 펼침 칸은 검색만 쓰니 처음엔 닫아 둔다 */
+  const l1FltSave = () => { try { localStorage.removeItem('ta.web.l1Flt'); } catch (e) { /* 이 창에서만 */ } };
+  const L1 = { host: null, mv: null, mvP: null, layer: null, spots: {}, busy: false, fit: '', open: true, flt: l1FltLoad(), dd: '' };   /* dd — 열린 펼침 목록(ps 현황 · type 종류) */
   const l1Spot = (it) => L1.spots[it.id] || null;
   const l1Short = (a) => String(a || '').trim().split(/\s+/).slice(-2).join(' ');   /* 건물명이 없으면 주소 끝 두 마디(동 · 지번) */
   async function l1Geo(list) {
@@ -8596,27 +8601,18 @@ span.cal-day.has { cursor: help; }
     const chip = (k, txt, mod, attrs) => `<button type="button" class="l1f-chip ${f === k ? 'sel' : ''}" ${attrs || `data-act="l1-chip" data-v="${k}" aria-expanded="${f === k}"`}><span>${txt}${mod ? '<i class="l1f-dot" aria-label="조건 걸림"></i>' : ''}</span></button>`;
     const fdOn = !!(FD.pop && FD.pop.mode === 'view'); const fdNm = FD.view ? fdName(FD.view) || '전체' : '전체';
     const flTxt = S.f1 !== '' && S.f2 !== '' ? (S.f1 === S.f2 ? `${S.f1}회` : `${S.f1}~${S.f2}회`) : S.f1 !== '' ? `${S.f1}회~` : S.f2 !== '' ? `~${S.f2}회` : '';
+    /* 현황 · 유찰 · 종류 — 지도검색 띠와 같은 칩(lsf-c · 점 · ▾)과 같은 판(lsf-pop lgp, 경매검색 칸 꼴)이 칩 아래로(2026-12-27 사용자 '탑다운 — 지도검색 물건종류 누르면 뜨는 박스와 같게') */
+    const dd = (k, name, val) => `<button type="button" class="lsf-c${val ? ' on' : ''}${L1.dd === k ? ' open' : ''}" data-act="l1-dd" data-v="${k}" aria-expanded="${L1.dd === k}"${val ? ` aria-label="${name} — ${esc(val)}" data-tip="${name} ${esc(val)}"` : ''}><i class="dot" aria-hidden="true"></i>${name}</button>`;
     $('l1fChips').innerHTML = `<button type="button" class="l1f-chip l1f-fd ${fdOn ? 'sel' : ''}" data-act="fd-open" aria-haspopup="dialog" aria-expanded="${fdOn}" aria-label="관심폴더 ${esc(fdNm)}" data-tip="관심폴더">${FD_SVG}<span class="nm">${esc(fdNm)}</span><small class="num">${visible().length.toLocaleString('ko-KR')}</small><svg class="ar" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5l3.5 3.5 3.5-3.5"/></svg></button>`   /* 관심폴더 — 누르면 폴더 판(전체 · 폴더마다 건수 · 폴더없음 · 새폴더) */
       + '<button type="button" class="l1f-chip l1f-mg" data-act="fd-edit">관리</button>'   /* 관리 — 폴더 편집 창(이름바꾸기 · 폴더지우기 · 순서) */
-      + chip('ps', S.ps ? esc(S.ps) : '현황', !!S.ps)
-      + chip('fl', flTxt ? `유찰 ${flTxt}` : '유찰', !!flTxt)
-      + chip('type', type ? esc(type.label) : '종류', !!S.type)
-      + chip('q', '<svg class="l1f-qi" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>검색', !!S.q)
-      + `<button type="button" class="l1f-fic ${f ? 'on' : ''}" data-act="l1-ftoggle" aria-label="${f ? '필터 닫기' : '필터 열기'}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2.4" fill="var(--surface)"/><circle cx="16" cy="12" r="2.4" fill="var(--surface)"/><circle cx="10" cy="18" r="2.4" fill="var(--surface)"/></svg></button>`;
+      + dd('ps', '현황', S.ps || '') + dd('fl', '유찰', flTxt) + dd('type', '종류', type ? type.label : '')
+      + chip('q', '<svg class="l1f-qi" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>검색', !!S.q);   /* 필터 아이콘은 뺐다(2026-12-27 사용자) */
     /* 정렬(임장순 ⇄ 날짜순) — 아랫줄 맨 앞. 예전 띠의 정렬 단추와 같은 동작 */
     const REG_BTN = '';   /* '＋ 물건등록' 단추는 위 메뉴(관심물건 왼쪽)로 옮겼다(2026-12-21 사용자) */
     $('l1fSort').innerHTML = REG_BTN + `<button type="button" class="sort-btn ${S.sort === 'route' ? 'on' : ''}" data-act="toggle-sort" aria-label="${S.sort === 'route' ? '정렬: 임장순. 누르면 날짜순으로 바뀝니다' : '정렬: 날짜순. 누르면 임장순으로 바뀝니다'}">${S.sort === 'route' ? I.sortRoute : I.sortDate}${S.sort === 'route' ? '임장순' : '날짜순'}</button>${caseSortBtn()}`;
-    const body = $('l1fBody'); const foot = $('l1fFoot'); $('l1fView').hidden = !!f; $('l1fQ').hidden = f !== 'q'; body.hidden = !f || f === 'q'; foot.hidden = !f;
-    if (f === 'q') foot.innerHTML = REG_BTN + `<button type="button" class="l1f-fb" data-act="l1-reset">초기화</button><button type="button" class="l1f-fb" data-act="l1-fclose">닫기</button>`;
-    else if (f) {
-      const opt = (act, v, label, n, on, cls) => `<button type="button" class="l1f-opt ${cls || ''} ${on ? 'on' : ''}" data-act="${act}" data-v="${esc(v)}">${label}${n == null ? '' : `<i class="num">${Number(n).toLocaleString('ko-KR')}</i>`}</button>`;
-      body.className = `l1f-body g-${f}`;
-      const fsel = (k) => `<select data-l1f="${k}" class="${S[k] ? 'q-v' : ''}" aria-label="유찰횟수 ${k === 'f1' ? '부터' : '까지'}"><option value="">선택</option>${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}"${S[k] === String(i + 1) ? ' selected' : ''}>${i + 1}회</option>`).join('')}</select>`;   /* 경매검색 유찰횟수와 같은 칸(1회~10회 · '선택') */
-      body.innerHTML = f === 'ps' ? [['', '전체'], ...LG_PS.map((k) => [k, k])].map(([k, t]) => opt('set-ps', k, esc(t), l1N({ ps: k }), (S.ps || '') === k)).join('')
-        : f === 'type' ? TYPE_PICKS.map((t) => opt('set-type', t.v, esc(t.label), l1N({ type: t.v }), (S.type || '') === t.v)).join('')
-          : `<div class="lgq"><div class="q-f q-fm"><div class="q-row"><b>유찰횟수</b><div class="q-rng q-fl">${fsel('f1')}<span class="q-u">~</span>${fsel('f2')}</div></div></div></div><p class="l1f-fn">조건에 맞는 물건 <b class="num">${visible().length.toLocaleString('ko-KR')}</b>건</p>`;
-      foot.innerHTML = REG_BTN + `<button type="button" class="l1f-fb" data-act="l1-reset">초기화</button><button type="button" class="l1f-fb" data-act="l1-fclose">닫기</button>`;
-    }
+    const body = $('l1fBody'); const foot = $('l1fFoot'); if (f && f !== 'q') L1.flt = ''; const fq = L1.flt === 'q'; $('l1fView').hidden = fq; $('l1fQ').hidden = !fq; body.hidden = true; foot.hidden = !fq;
+    if (f === 'q') foot.innerHTML = REG_BTN + `<button type="button" class="l1f-fb" data-act="l1-reset">초기화</button><button type="button" class="l1f-fb" data-act="l1-fclose">닫기</button>`;   /* 아래 펼침 칸은 검색만(현황 · 유찰 · 종류는 띠의 펼침 목록, 2026-12-27) */
+    l1DdPaint();
     { const bp = $('l1fBdayPop'); if (bp) bp.innerHTML = S.pop === 'bday' ? `<div class="pop cal-hm" role="dialog" aria-label="입찰일 달력">${bdayCalHtml()}</div>` : ''; }   /* 날짜 칸 — 따로 뜨는 작은 달력(2026-12-13 사용자 '팝업처럼') */
     l1Fit(); requestAnimationFrame(l1Fit);
   }
@@ -8666,11 +8662,36 @@ span.cal-day.has { cursor: help; }
     left = Math.max(12, Math.min(left, innerWidth - W - 12));
     el.style.left = `${Math.round(left)}px`; el.style.top = `${Math.round(top)}px`; el.style.maxHeight = `${Math.max(240, innerHeight - top - 12)}px`;
   }
+  /* 현황 · 유찰 · 종류 판 — 지도검색 띠 판과 같은 부품(lsf-pop lgp · lsf-body · lgq · q-row · lsf-foot). 건수는 띠에 걸린 다른 조건 그대로(l1N), 고르면 바로 목록에 */
+  function l1DdPaint() {
+    const host = $('l1Flt'); let el = $('l1fPop'); const k = L1.dd; const chip = k ? document.querySelector(`#l1fChips [data-act="l1-dd"][data-v="${k}"]`) : null;
+    if (!k || !chip || !host || host.hidden) { if (el) el.remove(); if (k && !chip) L1.dd = ''; return; }
+    const name = { ps: '현황', fl: '유찰', type: '종류' }[k]; const n = (o) => l1N(o).toLocaleString('ko-KR');
+    const cw = Math.max(2, String(live().length).length);   /* 건수 자릿수 — 전체 물건 수 기준으로 고정 */
+    const tg = (rows, cur, kk) => `<span class="q-tg q-wide q-l1" style="--cw:${cw}ch">${rows.map(([v, t]) => `<button type="button" data-l1p="${kk}" data-v="${esc(v)}" aria-pressed="${cur === v}" class="${cur === v ? 'q-on' : ''}">${esc(t)}<small class="num">${n({ [kk]: v })}</small></button>`).join('')}</span>`;
+    const rw = (t, h) => `<div class="q-row"><b>${t}</b><div class="q-ctl">${h}</div></div>`;
+    const fsel = (kk) => `<select data-l1f="${kk}" class="${S[kk] ? 'q-v' : ''}" aria-label="유찰횟수 ${kk === 'f1' ? '부터' : '까지'}"><option value="">선택</option>${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}"${S[kk] === String(i + 1) ? ' selected' : ''}>${i + 1}회</option>`).join('')}</select>`;   /* 경매검색 유찰횟수와 같은 칸(1회~10회 · '선택') */
+    const body = k === 'ps' ? `<fieldset><legend>현황</legend>${tg([['', '전체'], ...LG_PS.map((x) => [x, x])], S.ps || '', 'ps')}</fieldset>`
+      : k === 'fl' ? `<fieldset><legend>유찰</legend>${rw('유찰횟수', `<div class="q-rng q-fl">${fsel('f1')}<span class="q-u">~</span>${fsel('f2')}</div>`)}</fieldset>`
+        : `<fieldset><legend>물건종류</legend>${tg(TYPE_PICKS.map((t) => [t.v, t.label]), S.type || '', 'type')}</fieldset>`;
+    const has = k === 'ps' ? !!S.ps : k === 'fl' ? !!(S.f1 || S.f2) : !!S.type;
+    const html = `<div class="lsf-pop lgp l1-pop" id="l1fPop" data-n="${k}" role="dialog" aria-label="${name} 필터"><div class="lsf-body"><div class="lgq"><div class="q-f q-fm">${body}</div></div></div>
+      <div class="lsf-foot"><span>고르면 <b>바로 목록에 반영</b> · 조건에 맞는 물건 <b class="num">${visible().length.toLocaleString('ko-KR')}</b>건</span><button type="button" class="lsf-reset" data-act="l1-dd-reset" data-v="${k}"${has ? '' : ' disabled'}>↻ 초기화</button><button type="button" class="lsf-go" data-act="l1-dd-close">목록에서 보기</button></div></div>`;
+    if (el) el.outerHTML = html; else host.insertAdjacentHTML('beforeend', html);
+    el = $('l1fPop'); const hr = host.getBoundingClientRect(); const cr = chip.getBoundingClientRect();
+    el.style.left = `${Math.round(Math.max(8, Math.min(cr.left - hr.left, innerWidth - hr.left - el.offsetWidth - 8)))}px`;
+    el.style.top = `${Math.round(cr.bottom - hr.top + 6)}px`;   /* 칩 바로 아래 6px(지도검색 띠 판과 같은 틈) — 물건등록 왼쪽 상자처럼 칩 아래 줄이 더 있어도 칩에 붙게 */
+  }
+  const l1DdClose = (back) => { if (!L1.dd) return; const k = L1.dd; L1.dd = ''; l1FilterPaint(); if (back) { const c = document.querySelector(`#l1fChips [data-act="l1-dd"][data-v="${k}"]`); if (c) c.focus(); } };
+  document.addEventListener('pointerdown', (e) => { if (L1.dd && !e.target.closest('#l1fPop, [data-act="l1-dd"]')) l1DdClose(); }, true);   /* 판 밖을 누르면 닫기 */
+  document.addEventListener('keydown', (e) => { if (L1.dd && !S.modal && e.key === 'Escape') { e.preventDefault(); l1DdClose(true); } });
+  window.addEventListener('resize', () => { if (L1.dd) l1DdPaint(); });
   const fdClose = () => { if (!FD.pop) return; const v = FD.pop.mode === 'view'; FD.pop = null; fdPaint(); if (v) l1FilterPaint(); };
   document.addEventListener('pointerdown', (e) => { if (FD.pop && !e.target.closest('#fdPop, #modalRoot, [data-act="fd-open"], [data-act="fd-put-open"], #lsMapIn, .l1-map-in')) fdClose(); }, true);   /* 지도를 끌거나 눌러도 닫지 않는다(2026-12-16 사용자) */   /* 판 밖 아무 데나 누르면 닫기 */
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && FD.pop && !S.modal) fdClose(); });
   window.addEventListener('resize', () => { if (FD.pop) fdPaint(); });
-  document.addEventListener('change', (e) => { const t = e.target; const k = t && t.dataset && t.dataset.l1f; if (!k || !t.closest('#l1fBody')) return; S[k] = t.value; S.bday = ''; l1FSave(); render(); });   /* 관심물건 유찰 N회~N회 */
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#l1fPop [data-l1p]'); if (!b) return; e.preventDefault(); const k = b.dataset.l1p; S[k] = b.dataset.v; S.bday = ''; S.pop = ''; l1FSave(); render(); });   /* 판 안 단추 — 고르면 바로 목록에(판은 열어 둔다, 지도검색과 같게) */
+  document.addEventListener('change', (e) => { const t = e.target; const k = t && t.dataset && t.dataset.l1f; if (!k || !t.closest('#l1fPop, #l1fBody')) return; S[k] = t.value; S.bday = ''; l1FSave(); render(); });   /* 관심물건 유찰 N회~N회 */
   /* 창 — 새 폴더 · 이름 바꾸기(한 꼴) · 편집 · 지우기 · 메모. 글자 수 0/20 */
   document.addEventListener('input', (e) => { const t = e.target; if (t && (t.id === 'fdNameIn' || t.id === 'fdMemoIn')) { const c = $('fdCnt'); if (c) c.textContent = String(t.value.length); } });
   document.addEventListener('keydown', (e) => { const t = e.target; if (t && t.id === 'fdNameIn' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const ok = $('dlgOk'); if (ok) ok.click(); } });
@@ -18404,7 +18425,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       case 'ci-unfav': { e.stopPropagation(); const it0 = favFind(v); if (it0) unfavItem(it0); break; }   /* 매물 지도 빨간 하트 — 바로 뺀다(2026-12-16 사용자) */
       case 'ci-fav-open': { e.stopPropagation(); const it0 = favFind(v); if (it0) { FD.pop = { mode: 'added', id: it0.id }; fdPaint(); } break; }   /* 이미 담긴 빨간 하트 — 상세로 가지 않고 담기 상자(폴더 · 메모) */
       /* ===== 관심물건 폴더(시안 v25) ===== */
-      case 'fd-open': e.stopPropagation(); if (FD.pop && FD.pop.mode === 'view') { fdClose(); break; } FD.pop = { mode: 'view' }; if (L1.flt) { L1.flt = ''; l1FltSave(); } S.pop = ''; l1FilterPaint(); fdPaint(); break;
+      case 'fd-open': e.stopPropagation(); if (FD.pop && FD.pop.mode === 'view') { fdClose(); break; } L1.dd = ''; FD.pop = { mode: 'view' }; if (L1.flt) { L1.flt = ''; l1FltSave(); } S.pop = ''; l1FilterPaint(); fdPaint(); break;
       case 'fd-put-open': e.stopPropagation(); if (FD.pop && FD.pop.mode === 'put' && FD.pop.id === id) { fdClose(); break; } FD.pop = { mode: 'put', id }; fdPaint(); l1FilterPaint(); break;
       case 'fd-close': fdClose(); break;
       case 'fd-view': fdViewSet(v); FD.pop = null; fdPaint(); render(); break;
@@ -18434,8 +18455,11 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       }
       case 'fd-memo': { const pid = FD.pop && FD.pop.id; const pit = pid ? byId(pid) : null; if (!pit) { toast('저장 중입니다. 잠시 뒤 눌러 주세요.', 'info'); break; } S.modal = { kind: 'fdmemo', id: pid, value: pit.memo || '', okAct: 'fd-memo-ok' }; renderModal(); break; }
       case 'fd-memo-ok': { const m = S.modal; const inp = $('fdMemoIn'); if (!m || !inp) break; const val = inp.value.trim().slice(0, 100); S.modal = null; renderModal(); const was = (byId(m.id) || {}).memo || ''; if (val !== was) { fdSetItem(m.id, { webMemo: val }); toast(val ? '메모를 저장했습니다.' : '메모를 지웠습니다.'); } fdPaint(); break; }
-      case 'l1-chip': L1.flt = L1.flt === v ? '' : v; l1FltSave(); S.pop = ''; l1FilterPaint(); if (L1.flt === 'q') { const q = $('q'); if (q) q.focus(); } break;   /* 검색 칩 — 칸을 펴고 바로 적게 */
-      case 'l1-ftoggle': L1.flt = L1.flt ? '' : 'ps'; l1FltSave(); S.pop = ''; l1FilterPaint(); break;
+      case 'l1-chip': L1.dd = ''; L1.flt = L1.flt === v ? '' : v; l1FltSave(); S.pop = ''; l1FilterPaint(); if (L1.flt === 'q') { const q = $('q'); if (q) q.focus(); } break;   /* 검색 칩 — 칸을 펴고 바로 적게 */
+      case 'l1-dd': { e.stopPropagation(); const open = L1.dd !== v; if (FD.pop && FD.pop.mode === 'view') { FD.pop = null; fdPaint(); } if (L1.flt) { L1.flt = ''; l1FltSave(); } S.pop = ''; L1.dd = open ? v : ''; l1FilterPaint();
+        if (open) { const p = $('l1fPop'); const c = p && (p.querySelector('.q-on, select') || p.querySelector('button')); if (c) c.focus({ preventScroll: true }); } break; }   /* 현황 · 유찰 · 종류 판 — 한 번에 하나만(폴더 판 · 검색 칸은 닫는다) */
+      case 'l1-dd-reset': { if (v === 'ps') S.ps = ''; else if (v === 'fl') { S.f1 = ''; S.f2 = ''; } else S.type = ''; S.bday = ''; l1FSave(); render(); break; }
+      case 'l1-dd-close': l1DdClose(true); break;
       case 'l1-fclose': L1.flt = ''; l1FltSave(); l1FilterPaint(); break;
       case 'l1-reset': { S.stage = 'all'; S.type = ''; S.court = ''; S.bday = ''; S.date = ''; S.q = ''; S.pop = ''; S.ps = ''; S.f1 = ''; S.f2 = ''; l1FSave(); fdViewSet(''); const q = $('q'); if (q) q.value = ''; render(); break; }
       case 'trip-sw': {   /* 임장조사 — 임장경로(지도 · 동선) ⇄ 현장조사(물건별 현장 기록) */
