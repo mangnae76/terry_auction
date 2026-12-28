@@ -7357,42 +7357,42 @@ span.cal-day.has { cursor: help; }
 :is(#lgPage, .lgq) .q-bt.q-tm { border-color: var(--color-accent); color: var(--color-accent-deep); }
 :is(#lgPage, .lgq) .q-chip { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; box-sizing: border-box; height: var(--ch,22px); min-width: var(--cw,48px); padding: 0px 6px; border-radius: 4px; background: rgb(232, 235, 240); color: rgb(63, 63, 70); font-size: var(--cf,12px); font-weight: 500; line-height: 1; white-space: nowrap; }
 :is(#lgPage, .lgq) .q-chip.q-a { background: rgb(238, 244, 255); color: rgb(43, 109, 243); }
-:is(#lgPage, .lgq) #q-res .q-tt { grid-template-columns: 48px minmax(0px, 1fr); column-gap: 8px; }
-:is(#lgPage, .lgq) #q-res .q-tt > .q-r1 { display: flex; gap: 0px 6px; flex-wrap: wrap; height: 22px; overflow: hidden; }
-:is(#lgPage, .lgq) #q-res .q-r1 > span { white-space: nowrap; margin: 0px; }
-:is(#lgPage, .lgq) #q-res .q-tt > :is(.q-ar, .q-spx, .q-nt) { grid-column: 1 / -1; }
+:is(#lgPage, .lgq) :is(#q-res, .fv-res) .q-tt { grid-template-columns: 48px minmax(0px, 1fr); column-gap: 8px; }
+:is(#lgPage, .lgq) :is(#q-res, .fv-res) .q-tt > .q-r1 { display: flex; gap: 0px 6px; flex-wrap: wrap; height: 22px; overflow: hidden; }
+:is(#lgPage, .lgq) :is(#q-res, .fv-res) .q-r1 > span { white-space: nowrap; margin: 0px; }
+:is(#lgPage, .lgq) :is(#q-res, .fv-res) .q-tt > :is(.q-ar, .q-spx, .q-nt) { grid-column: 1 / -1; }
 :is(#lgPage, .lgq) * { scrollbar-width: thin; scrollbar-color: rgb(217, 221, 228) transparent; }
-@media (min-width: 901px){:is(#lgPage, .lgq) #q-res td:has(> .q-ph) { position: relative; }}
-@media (min-width: 901px){:is(#lgPage, .lgq) #q-res .q-t tbody td:nth-child(2) > .q-ph { position: absolute; inset: 10px 8px; width: 136px; height: auto; }}
-@media (min-width: 901px){:is(#lgPage, .lgq) #q-res .q-t tbody td:nth-child(2) > .q-ph { bottom: var(--phb, 10px); }}   /* 사진 아래 = 층수 · 엘베 줄 아래(대항력 줄은 사진 밖) — lgAx 가 줄마다 잰다 */
-@media (min-width: 901px){:is(#lgPage, .lgq) #q-res .q-ph i { inset: 0px auto 0px 50%; height: 100%; min-width: 100%; aspect-ratio: 136 / 100; transform: translateX(-50%); }}
+@media (min-width: 901px){:is(#lgPage, .lgq) :is(#q-res, .fv-res) td:has(> .q-ph) { position: relative; }}
+@media (min-width: 901px){:is(#lgPage, .lgq) :is(#q-res, .fv-res) .q-t tbody td:nth-child(2) > .q-ph { position: absolute; inset: 10px 8px; width: 136px; height: auto; }}
+@media (min-width: 901px){:is(#lgPage, .lgq) :is(#q-res, .fv-res) .q-t tbody td:nth-child(2) > .q-ph { bottom: var(--phb, 10px); }}   /* 사진 아래 = 층수 · 엘베 줄 아래(대항력 줄은 사진 밖) — lgAx 가 줄마다 잰다 */
+@media (min-width: 901px){:is(#lgPage, .lgq) :is(#q-res, .fv-res) .q-ph i { inset: 0px auto 0px 50%; height: 100%; min-width: 100%; aspect-ratio: 136 / 100; transform: translateX(-50%); }}
 :is(#lgPage, .lgq) .q-main > .q-hd { align-items: center; flex-wrap: wrap; gap: 6px 14px; }
 :is(#lgPage, .lgq) .q-main > .q-hd .q-sum { margin: 0px; flex: 0 1 auto; min-width: 0px; }
 :is(#lgPage, .lgq) .q-main > .q-hd .q-sum .q-fi { flex: 0 0 auto; color: var(--blue,#2b6df3); }
-@media (min-width: 901px){:is(#lgPage, .lgq) #q-res .q-t tbody tr.q-it > td:first-child { vertical-align: middle; padding-top: 10px; padding-bottom: 10px; }}
-@media (min-width: 901px){:is(#lgPage, .lgq) #q-res .q-t tbody td:first-child input { display: block; margin: 0px auto; }}
-@media (min-width: 901px){:is(#lgPage, .lgq) #q-res .q-t tbody tr.q-it > td:nth-child(n+4) { vertical-align: middle; padding-top: 10px; padding-bottom: calc(10px + var(--ax,0px)); }}
+@media (min-width: 901px){:is(#lgPage, .lgq) :is(#q-res, .fv-res) .q-t tbody tr.q-it > td:first-child { vertical-align: middle; padding-top: 10px; padding-bottom: 10px; }}
+@media (min-width: 901px){:is(#lgPage, .lgq) :is(#q-res, .fv-res) .q-t tbody td:first-child input { display: block; margin: 0px auto; }}
+@media (min-width: 901px){:is(#lgPage, .lgq) :is(#q-res, .fv-res) .q-t tbody tr.q-it > td:nth-child(n+4) { vertical-align: middle; padding-top: 10px; padding-bottom: calc(10px + var(--ax,0px)); }}
 :is(#lgPage, .lgq) .q-far { display: block; flex: 0 0 auto; }
 :is(#lgPage, .lgq) .q-sh[aria-expanded="true"] > .q-far { transform: rotate(180deg); }
 :is(#lgPage, .lgq) .q-sh[data-sh] { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; min-width: 28px; min-height: 24px; }
 :is(#lgPage, .lgq) .q-sh[data-sh] b { font-weight: 600; }
 :is(#lgPage, .lgq) .q-win .q-tri #q-vb .q-vsec:is([data-v="dx"], [data-v="mu"]) table.q-d :is(th, td, td *) { font-size: 12px; letter-spacing: -0.3px; }
-:is(#lgPage, .lgq) #q-res .q-tt :is(.q-cn, .q-ad) { font-size: 13px; }
-:is(#lgPage, .lgq) #q-res .q-tt { grid-template-columns: 42px minmax(0px, 1fr); }
-:is(#lgPage, .lgq) #q-res .q-tt > .q-chip { --cw: 42px; --ch: 19px; --cf: 11px; padding: 0px 4px; align-self: center; }
-:is(#lgPage, .lgq) #q-res th .q-sub { font-size: 12px; font-weight: 400; }
+:is(#lgPage, .lgq) :is(#q-res, .fv-res) .q-tt :is(.q-cn, .q-ad) { font-size: 13px; }
+:is(#lgPage, .lgq) :is(#q-res, .fv-res) .q-tt { grid-template-columns: 42px minmax(0px, 1fr); }
+:is(#lgPage, .lgq) :is(#q-res, .fv-res) .q-tt > .q-chip { --cw: 42px; --ch: 19px; --cf: 11px; padding: 0px 4px; align-self: center; }
+:is(#lgPage, .lgq) :is(#q-res, .fv-res) th .q-sub { font-size: 12px; font-weight: 400; }
 :is(#lgPage, .lgq) .q-olist .q-t th.q-vwh button { display: block; width: max-content; height: auto; line-height: 18px; margin: 0px auto; padding: 0px; } /* 12-23 사용자 — 조회수 / (열람일시) ↕ 두 줄, 빈 줄 없이, 화살표는 열람일시 오른쪽 */
 @media (min-width: 60.01rem){:is(#lgPage, .lgq) .q-shell > .q-main { padding-top: 24px; }}
-@media (min-width: 60.01rem){:is(#lgPage, .lgq) .q-shell > .q-main > :is(.q-hd, #q-res) { width: min(100%, max(1096px, 70%)); margin-inline: auto; }}
+@media (min-width: 60.01rem){:is(#lgPage, .lgq) .q-shell > .q-main > :is(.q-hd, #q-res, .fv-res) { width: min(100%, max(1096px, 70%)); margin-inline: auto; }}
 @media (min-width: 60.01rem){:is(#lgPage, .lgq) .q-shell > .q-main > .q-hd { margin-top: 0px; margin-bottom: 28px; }}
 @media (min-width: 60.01rem){:is(#lgPage, .lgq) .q-shell > .q-main > .q-hd h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.48px; line-height: 1.4; }}
-@media (min-width: 60.01rem){:is(#lgPage, .lgq) .q-shell > .q-main > #q-res { margin-top: 0px; }}
+@media (min-width: 60.01rem){:is(#lgPage, .lgq) .q-shell > .q-main > :is(#q-res, .fv-res) { margin-top: 0px; }}
 :is(#lgPage, .lgq) .q-qt.q-gr :is(th, td), :is(#lgPage, .lgq) .q-qt.q-gr :is(.q-n, .q-e, .q-t, .q-c) { width: auto; max-width: none; text-align: center; white-space: normal; }
 :is(#lgPage, .lgq) .q-olist :is(.q-k4, .q-k5, .q-k6, .q-k7, .q-k8) { width: 102px !important; }
 @media (min-width: 144rem){:is(#lgPage, .lgq) .q-olist :is(.q-k4, .q-k5, .q-k6, .q-k7, .q-k8) { width: 137px !important; }}
 @media (max-width: 75rem){:is(#lgPage, .lgq) .q-olist :is(.q-k4, .q-k5, .q-k6, .q-k7, .q-k8) { width: 86px !important; }}
 @media (max-width: 75rem){:is(#lgPage, .lgq) .q-olist .q-pr b, :is(#lgPage, .lgq) .q-olist .q-pb::after { font-size: 13px !important; }}
-@media (min-width: 901px) and (max-width: 75rem){:is(#lgPage, .lgq) #q-res .q-t tbody td:nth-child(2) > .q-ph { width: 96px; }}
+@media (min-width: 901px) and (max-width: 75rem){:is(#lgPage, .lgq) :is(#q-res, .fv-res) .q-t tbody td:nth-child(2) > .q-ph { width: 96px; }}
 :is(#lgPage, .lgq) .q-olist thead th { text-align: center !important; vertical-align: middle; }
 :is(#lgPage, .lgq) .q-olist .q-t th.q-two2 button { display: block; width: max-content; height: 18px; line-height: 18px; margin: 0px auto; padding: 0px; }
 :is(#lgPage, .lgq) .q-olist .q-t thead th button { position: relative; }
@@ -7408,12 +7408,84 @@ span.cal-day.has { cursor: help; }
 :is(#lgPage, .lgq) .q-olist .q-r1 { min-width: 0px; }
 :is(#lgPage, .lgq) .q-olist .q-r1 > :not(.q-mmo) { flex: 0 0 auto; white-space: nowrap; }
 @media (max-width: 60rem){:is(#lgPage, .lgq) .q-fmt button, :is(#lgPage, .lgq) .q-bx9 button { min-height: 36px; }}
-@media (max-width: 60rem){:is(#lgPage, .lgq) #q-res .q-tabs { flex-wrap: wrap; }}
+@media (max-width: 60rem){:is(#lgPage, .lgq) :is(#q-res, .fv-res) .q-tabs { flex-wrap: wrap; }}
 #lsView.mode-list > .ls-band { display: none; }
 #lsView.mode-list .ls-grid:has(> :is(#lgPage, .lgq)) { max-width: none; padding: 0; }
 :is(#lgPage, .lgq) .q-shell { display: grid; grid-template-columns: var(--panel) minmax(0, 1fr); align-items: start; position: relative; }
 :is(#lgPage, .lgq) .q-box { top: 0; height: var(--lg-h, calc(100dvh - 56px)); }
 @media (max-width: 75rem) { :is(#lgPage, .lgq) { --panel: 296px; } }
+/* ===== 관심물건 목록형(2026-12-28 시안 #fav) — 틀 · 표 · 탭 줄은 위 경매검색 규칙(.lgq) 그대로, 여기는 관심물건에만 있는 것(폴더 칸 · 폴더 칩 · 단계 단추 · 체크 칸 없는 표) ===== */
+.fvx { position: fixed; left: 0; right: 0; bottom: 0; top: var(--l1-top, 76px); z-index: 1; overflow: auto; background: var(--bg); }
+#fvPage .fv-act { grid-template-columns: minmax(0, 1fr); }
+#fvPage .fv-fd .fd-lab { display: flex; align-items: center; margin: 0 0 6px; font-size: 12px; font-weight: 700; color: var(--color-ink-2); }
+#fvPage .fv-fd .fd-lab button { margin-left: auto; color: #2b6df3; font-size: 12px; font-weight: 600; }
+#fvPage .fv-fd .fd-opt { display: flex; align-items: center; gap: 8px; width: 100%; height: 44px; margin: 0 0 8px; padding: 0 12px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-paper); font-size: 14px; font-weight: 600; text-align: left; }
+#fvPage .fv-fd .fd-opt:hover { border-color: #b8c1d1; }
+#fvPage .fv-fd .fd-opt svg { width: 17px; height: 17px; flex: 0 0 auto; color: var(--color-muted); }
+#fvPage .fv-fd .fd-opt .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#fvPage .fv-fd .fd-opt i { flex: 0 0 auto; font-style: normal; font-size: 12px; font-weight: 500; color: var(--color-muted); }
+#fvPage .fv-fd .fd-opt .here { flex: 0 0 auto; margin-left: auto; font-size: 12px; font-weight: 500; color: #2b6df3; }
+#fvPage .fv-fd .fd-opt.cur { border-color: #2b6df3; background: var(--color-accent-soft); }
+#fvPage .fv-fd .fd-opt.add { margin-bottom: 0; border: 1px dashed #e5484d; color: #e5484d; } #fvPage .fv-fd .fd-opt.add svg { color: #e5484d; }
+#fvPage .q-f .fv-g4 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; }
+#fvPage .q-f .q-ck button small { margin-left: 4px; font-size: 12px; font-weight: 400; color: var(--color-muted); }
+#fvPage .fv-srt button { padding: 0 4px; white-space: nowrap; } #fvPage .fv-srt i { margin-left: 3px; font-style: normal; font-size: 11px; font-weight: 400; color: var(--color-muted); }
+#fvPage .fv-cal .cal-hm { clear: both; }
+#fvPage .q-tt .fv-memo { max-width: 16em; height: 20px; padding: 0 6px; border-radius: 4px; background: #fff4d6; color: #8a5a00; font-size: 12px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; }
+:root[data-theme="dark"] #fvPage .q-tt .fv-memo { background: #4a3b12; color: #ffd98a; }
+/* 표 — 체크 칸이 없어 사진이 첫 칸(경매검색은 둘째 칸) */
+@media (min-width: 901px) { #fvPage .fv-res .q-t tbody tr.q-it > td:first-child > .q-ph { position: absolute; inset: 10px 8px; width: 136px; height: auto; bottom: var(--phb, 10px); }
+  #fvPage .fv-res .q-t tbody tr.q-it > td { padding-bottom: 6px !important; }
+  #fvPage .fv-res .q-t tbody tr.q-it > td:nth-child(n+3) { vertical-align: middle; padding-top: 10px; padding-bottom: calc(6px + var(--ax, 0px)) !important; } }
+@media (min-width: 901px) and (max-width: 75rem) { #fvPage .fv-res .q-t tbody tr.q-it > td:first-child > .q-ph { width: 96px; } }
+#fvPage .q-olist .q-t th.fv-h2 { line-height: 18px; }
+#fvPage .fv-fav .q-h { display: grid; margin: 0 auto; }
+#fvPage .fv-fdb { box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; width: 84px; max-width: 100%; height: 24px; padding: 0 6px; border: 1px solid #dfe4ec; border-radius: 6px; background: var(--color-paper); font-size: 12px; color: var(--color-muted); white-space: nowrap; }
+#fvPage .fv-fdb span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } #fvPage .fv-fdb svg { flex: 0 0 auto; width: 14px; height: 14px; }
+#fvPage .fv-fdb.in { color: var(--color-ink-2); font-weight: 600; } #fvPage .fv-fdb.in svg { fill: #ffd98a; stroke: #c98a12; } #fvPage .fv-fdb:hover { border-color: #9db9f5; }
+:root[data-theme="dark"] #fvPage .fv-fdb { border-color: var(--color-field-rule); }
+/* 줄 아래 단계 단추 — 옅은 가름선 아래 76×28 다섯 */
+#fvPage .q-olist .q-t tbody tr.fv-stx, #fvPage .q-olist .q-t tbody tr.fv-stx:hover { background: none; cursor: default; }
+#fvPage .q-olist .q-t tbody tr.fv-stx > td { padding: 0 8px 10px 160px; border: 0; }
+#fvPage .q-olist .q-t tbody tr.fv-stx > td::before { content: ''; display: block; height: 0; margin: 0 0 8px; border-top: 1px solid #e3e8f0; }
+:root[data-theme="dark"] #fvPage .q-olist .q-t tbody tr.fv-stx > td::before { border-top-color: var(--color-field-rule); }
+@media (max-width: 75rem) { #fvPage .q-olist .q-t tbody tr.fv-stx > td { padding-left: 117px; } }
+#fvPage .q-olist .q-t tbody tr.q-it:hover + tr.fv-stx { background: rgb(247, 250, 255); }
+:root[data-theme="dark"] #fvPage .q-olist .q-t tbody tr.q-it:hover + tr.fv-stx { background: none; }
+#fvPage .fv-stp { display: grid; grid-template-columns: repeat(5, 76px); gap: 6px; }
+#fvPage .fv-stp button { display: flex; align-items: center; justify-content: center; height: 28px; padding: 0; border: 1px solid #c9d6ee; border-radius: 6px; background: var(--color-paper); color: var(--color-accent-deep, #1b4fc4); font-size: 12px; font-weight: 600; white-space: nowrap; }
+#fvPage .fv-stp button:hover { border-color: #2b6df3; background: var(--color-accent-soft, #eef4ff); }
+#fvPage .fv-stp i { flex: 0 0 auto; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: #2b6df3; } #fvPage .fv-stp i.done { background: #15803d; } #fvPage .fv-stp i.off { display: none; }
+:root[data-theme="dark"] #fvPage .fv-stp button { border-color: var(--color-field-rule); }
+#fvPage .fv-cards .fv-cf { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--color-rule); } #fvPage .fv-cards .fv-fdb { width: 96px; }
+#fvPage .fv-cards .fv-stp { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 8px; } #fvPage .fv-cards .fv-stp button { letter-spacing: -0.4px; }
+/* 지도형 띠 맨 앞 — 목록 · 지도 알약 */
+.l1f-vw { display: inline-flex; flex: 0 0 auto; height: 30px; margin-right: 6px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); vertical-align: middle; }
+.l1f-vw button { width: 52px; height: 100%; padding: 0; border: 0; border-radius: 0; background: none; color: var(--text-2); font-size: 13px; font-weight: 600; cursor: pointer; }
+.l1f-vw button + button { border-left: 1px solid var(--line); }
+.l1f-vw button.on { background: var(--blue-soft); color: #1b4fc4; font-weight: 700; }
+:root[data-theme="dark"] .l1f-vw button.on { color: #9db9f5; }
+/* ===== 관심물건 목록형 상세(.l1x.fvd) — 단계 화면(권리분석)과 같은 틀: 왼쪽 고정카드(12 · 12 · 470) + 자료, 세로 선 x 494, 오른쪽 큰 제목 '물건상세' + 문서(.rt1-c 와 같은 폭 셈) ===== */
+.l1x.fvd { background: var(--surface); }
+.l1x.fvd > .l1x-l, .l1x.fvd > .l1x-map, .l1x.fvd > .l1-rail, .l1x.fvd > .l1-pft { display: none !important; }
+.l1x.fvd > .l1x-m { left: 494px !important; right: 0; top: 0 !important; bottom: 0; width: auto !important; border: 0; border-left: 1px solid var(--line); border-radius: 0; box-shadow: none; overflow: visible; }
+.l1x.fvd > .l1x-m.l1x-lsd > .ls-side, .l1x.fvd > .l1x-m > .l1x-mb { display: block; height: 100%; padding: 12px 24px 60px; overflow-x: hidden; overflow-y: auto; }
+.l1x.fvd #l1Side::before, .l1x.fvd > .l1x-m:not(.l1x-lsd)::before { content: '물건상세'; display: block; width: min(100%, max(1096px, 70%)); margin: 12px auto 20px; font-size: 24px; font-weight: 600; letter-spacing: -0.48px; line-height: 1.4; color: var(--text); }
+.l1x.fvd > .l1x-m:not(.l1x-lsd)::before { flex: 0 0 auto; margin-top: 24px; padding: 0 24px; box-sizing: content-box; width: min(calc(100% - 48px), max(1096px, 70%)); }
+.l1x.fvd #l1Side > :is(.ls-l1tabs, .ls-sectabs, .ls-mb), .l1x.fvd > .l1x-m:not(.l1x-lsd) > .l1x-tabs, .l1x.fvd .l1x-mb > .it-grid { width: min(100%, max(1096px, 70%)); margin-left: auto !important; margin-right: auto !important; }
+.l1x.fvd > .l1x-m:not(.l1x-lsd) > .l1x-tabs { width: min(calc(100% - 48px), max(1096px, 70%)); }
+.l1x.fvd #l1Side > :is(.ls-l1tabs, .ls-sectabs) { top: -12px !important; margin-bottom: 12px; }
+.l1x.fvd #l1Side > .ls-dbar.ls-hc { position: fixed; left: 12px; top: calc(var(--l1-top, 76px) + 12px); width: 470px; margin: 0; border: 1px solid #e3e8f0; border-radius: 12px; overflow: hidden; z-index: 6; }
+.l1x.fvd #l1Side > .ls-ph { position: fixed; left: 12px; top: calc(var(--l1-top, 76px) + var(--fvd-pt, 164px)); width: 470px; margin: 0; z-index: 4; }
+.l1x.fvd #l1Side > .ls-ph:not(.ls-ph-empty) { height: 352px; padding-top: 0; }   /* 붙박이라 % 여백이 화면 폭 기준이 된다 — 470 × 3/4 로 고정 */
+.l1x.fvd #l1Side > .ls-th { position: fixed; left: 12px; top: calc(var(--l1-top, 76px) + var(--fvd-tt, 524px)); width: 470px; margin: 0; z-index: 4; }
+.l1x.fvd > .l1-files { display: block; position: absolute; left: 12px; top: var(--fvd-ft, 320px) !important; bottom: 0; width: 470px; padding: 0 0 12px; border: 0; background: none; overflow-y: auto; z-index: 3; }
+.l1x.fvd > .l1-files[hidden] { display: none; }
+.l1x.fvd > .l1x-m:not(.l1x-lsd) > .l1x-mh { position: fixed; left: 12px; top: calc(var(--l1-top, 76px) + 12px); width: 470px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); z-index: 6; }
+.l1x.fvd :is(#l1Side, .l1x-mb)::-webkit-scrollbar { display: block; width: 8px; } .l1x.fvd :is(#l1Side, .l1x-mb)::-webkit-scrollbar-button { display: none; width: 0; height: 0; } .l1x.fvd :is(#l1Side, .l1x-mb)::-webkit-scrollbar-thumb { background: transparent; background-clip: padding-box; } .l1x.fvd :is(#l1Side, .l1x-mb).is-scroll::-webkit-scrollbar-thumb { background: #cfd6e2; background-clip: padding-box; }   /* 권리분석 오른쪽 칸(.rt1-rs)과 같은 8px 막대 — 문서 폭이 같아진다 */
+.l1x.fvd :is(#l1Side, .l1x-mb) { scrollbar-gutter: stable; }
+.l1x.fvd > .l1-files .flist { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; padding-bottom: 6px; }   /* 왼쪽 자료 칸 — 파일자료 · 참고자료를 폭 470 에 네 칸씩 */
+.l1x.fvd > .l1-files .flist .fh { grid-column: 1 / -1; } .l1x.fvd > .l1-files .flist .fi { width: auto; margin: 2px 4px 0; }
 @media (max-width: 60rem) { :is(#lgPage, .lgq) { --gutter: 24px; } }
 /* 지도검색 띠 판 — 경매검색 조건 칸을 그대로 넣는 판(2026-12-27 사용자 '지도검색 필터도 경매검색과 같게') */
 .lsf-pop.lgp { width: 400px; }
@@ -7897,7 +7969,7 @@ body:not(.l1-band) #l1fChips .lsf-c.on { color: var(--blue); }
     if (head === 'register') return { route: 'register' };   /* 물건등록 › 검색 탭은 2026-12-21 지움(경매검색이 대신) — 예전 #/register/search 도 물건등록으로 */   /* 관심물건 탭은 2026-11-21 사용자 요청으로 지움 — #/register/fav 도 물건등록으로 */
     if (head === 'listings') return { route: 'listings', lsMode: m[2] === 'list' ? 'list' : 'map' };   /* 매물 — 지도로 보기 · 목록으로 보기 */
     if (PLAIN_ROUTES.includes(head)) return { route: head };
-    if (head === 'list') return { route: 'list' };
+    if (head === 'list') return { route: 'list', fv: m[2] === 'map' ? 'map' : m[2] === 'det' ? 'list' : '', fvDet: m[2] === 'det' ? (m[3] || '') : '' };   /* 관심물건 — #/list 목록형 · #/list/map 지도형 · #/list/det/물건 목록형 상세(2026-12-28) */
     return { route: 'home' };   /* #/ · 빈 주소 — 홈(로그인 후 대문, 2026-11-03). 선정물건은 #/list */
   };
   const H0 = readHash();
@@ -7931,6 +8003,16 @@ body:not(.l1-band) #l1fChips .lsf-c.on { color: var(--blue); }
     ebOpen: H0.ebook || '', /* 공유 링크로 들어온 책 — 목록이 오면 자세히보기 창을 연다 */
   };
   S.lsMode = H0.lsMode || 'map';   /* 물건등록 › 검색 탭 — 새로고침에도 남게 */
+  /* 관심물건 보기(2026-12-28 사용자 '관심물건 시안 적용' · '관심물건에도 지도 보기로 변경할 수 있어야지') — 목록형이 기본, 지도형은 예전 화면 그대로.
+     고른 보기는 이 브라우저(ta.web.fvMode)와 주소(#/list · #/list/map)에 남긴다. 1100px 아래는 예전 그대로(보기 가르지 않음) */
+  const FV_KEY = 'ta.web.fvMode';
+  S.fvMode = H0.route === 'list' && H0.fv ? H0.fv : (() => { try { return localStorage.getItem(FV_KEY) === 'map' ? 'map' : 'list'; } catch (e) { return 'list'; } })();
+  S.l1Sel = H0.route === 'list' && H0.fvDet ? H0.fvDet : '';
+  const fvWide = () => innerWidth >= 1101;
+  const fvOn = () => S.route === 'list' && !!S.list1 && S.fvMode !== 'map' && fvWide();
+  const fvModeSet = (v) => { S.fvMode = v === 'map' ? 'map' : 'list'; try { localStorage.setItem(FV_KEY, S.fvMode); } catch (e) { /* 이 창에서만 */ } };
+  const fvDetId = () => { try { return fvOn() && S.l1Sel && L1.open ? S.l1Sel : ''; } catch (e) { return ''; } };
+  const fvHash = () => (!fvWide() ? '#/list' : S.fvMode === 'map' ? '#/list/map' : fvDetId() ? `#/list/det/${fvDetId()}` : '#/list');
   /* 마지막으로 본 물건 — 새로고침(F5)해도 남긴다. 관심물건 › 하위 탭 · 전체 메뉴 수익분석이 이 물건으로 간다.
      없으면 목록 맨 위 물건으로 가서, 시장분석에서 새로고침하면 보던 물건(정성드림빌) 대신 입찰일 가까운 다른 물건으로 바뀌었다(2026-11-15 사용자).
      시장분석 › 매각분석의 '물건으로' 고른 물건(ta.web.sale.item)과는 따로 둔다 */
@@ -7944,6 +8026,7 @@ body:not(.l1-band) #l1fChips .lsf-c.on { color: var(--blue); }
     : S.route === 'market' && S.marketTab === 'sale' ? `#/market/sale/${S.saleTab}`
     : SUB_TAB_KEYS[S.route] ? `#/${S.route}/${S.route === 'market' ? S.marketTab : S.pageTab[S.route]}`
       : S.route === 'listings' && S.lsMode === 'list' ? '#/listings/list'
+      : S.route === 'list' ? fvHash()
       : S.route === 'home' ? '#/' : `#/${S.route}`);   /* 물건등록 · 관심물건은 새 꼴 하나뿐이라 주소도 #/register · #/list (예전 #/register1 · #/list1 도 그대로 읽는다) */
   /** 주소에 적는다 — 화면 · 하위 탭을 사람이 바꾸면 push(뒤로 가기로 바로 전 탭), 옛 주소 고치기 · 권한 때문에 돌리기 같은 자동 이동은 replace */
   const writeHash = (push) => { try { const h = hashOf(); if (location.hash !== h) history[push ? 'pushState' : 'replaceState'](null, '', h); } catch (e) { /* 주소 표시만 못 바꾼다 */ } };
@@ -8611,9 +8694,9 @@ body:not(.l1-band) #l1fChips .lsf-c.on { color: var(--blue); }
     de.style.setProperty('--l1-fh', `${Math.round(el.getBoundingClientRect().height)}px`); }   /* 필터 상자 높이 — 그 아래부터 카드 판 */
   function l1FilterPaint() {
     const el = $('l1Flt'); if (!el) return;
-    const on = (S.route === 'list' || (S.route === 'register' && innerWidth >= 1101)) && !!S.list1; el.hidden = !on;
+    const on = (S.route === 'list' || (S.route === 'register' && innerWidth >= 1101)) && !!S.list1 && !fvOn(); el.hidden = !on;   /* 목록형(fvOn)은 띠 없이 왼쪽 판에서 거른다 */
     document.body.classList.toggle('l1-band', on && S.route === 'list');   /* 관심물건 목록 — 필터는 맨 위 한 줄 띠(2026-12-21 시안) */
-    if (!on && FD.pop && FD.pop.mode !== 'added') { FD.pop = null; fdPaint(); }   /* 다른 화면으로 가면 폴더 판을 닫는다(매물 하트로 뜬 판은 그 화면 것) */
+    if (!on && !fvOn() && FD.pop && FD.pop.mode !== 'added') { FD.pop = null; fdPaint(); }   /* 다른 화면으로 가면 폴더 판을 닫는다(매물 하트로 뜬 판은 그 화면 것) */
     if (!on) { l1Return(); return; }
     l1Borrow();
     /* 띠 칩(2026-12-27 사용자, 참고 화면 꼴) — 관심폴더 고르기 · 관리 · 현황 · 유찰 · 종류 · 검색. 단계 · 법원 칩은 뺐다. 건수는 모두 지금 조건 그대로 센 값(l1N) */
@@ -8624,7 +8707,8 @@ body:not(.l1-band) #l1fChips .lsf-c.on { color: var(--blue); }
     const flTxt = S.f1 !== '' && S.f2 !== '' ? (S.f1 === S.f2 ? `${S.f1}회` : `${S.f1}~${S.f2}회`) : S.f1 !== '' ? `${S.f1}회~` : S.f2 !== '' ? `~${S.f2}회` : '';
     /* 현황 · 유찰 · 종류 — 지도검색 띠와 같은 칩(lsf-c · 점 · ▾)과 같은 판(lsf-pop lgp, 경매검색 칸 꼴)이 칩 아래로(2026-12-27 사용자 '탑다운 — 지도검색 물건종류 누르면 뜨는 박스와 같게') */
     const dd = (k, name, val) => `<button type="button" class="lsf-c${val ? ' on' : ''}${L1.dd === k ? ' open' : ''}" data-act="l1-dd" data-v="${k}" aria-expanded="${L1.dd === k}"${val ? ` aria-label="${name} — ${esc(val)}" data-tip="${name} ${esc(val)}"` : ''}><i class="dot" aria-hidden="true"></i>${name}</button>`;
-    $('l1fChips').innerHTML = `<button type="button" class="l1f-chip l1f-fd ${fdOn ? 'sel' : ''}" data-act="fd-open" aria-haspopup="dialog" aria-expanded="${fdOn}" aria-label="관심폴더 ${esc(fdNm)}" data-tip="관심폴더">${FD_SVG}<span class="nm">${esc(fdNm)}</span><small class="num">${visible().length.toLocaleString('ko-KR')}</small><svg class="ar" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5l3.5 3.5 3.5-3.5"/></svg></button>`   /* 관심폴더 — 누르면 폴더 판(전체 · 폴더마다 건수 · 폴더없음 · 새폴더) */
+    const vwPill = S.route === 'list' && fvWide() ? '<span class="l1f-vw" role="group" aria-label="보기"><button type="button" data-act="fv-mode" data-v="list" aria-pressed="false">목록</button><button type="button" class="on" data-act="fv-mode" data-v="map" aria-pressed="true">지도</button></span>' : '';   /* 지도형 띠 맨 앞 — 목록형으로 돌아가는 알약(2026-12-28) */
+    $('l1fChips').innerHTML = vwPill + `<button type="button" class="l1f-chip l1f-fd ${fdOn ? 'sel' : ''}" data-act="fd-open" aria-haspopup="dialog" aria-expanded="${fdOn}" aria-label="관심폴더 ${esc(fdNm)}" data-tip="관심폴더">${FD_SVG}<span class="nm">${esc(fdNm)}</span><small class="num">${visible().length.toLocaleString('ko-KR')}</small><svg class="ar" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5l3.5 3.5 3.5-3.5"/></svg></button>`   /* 관심폴더 — 누르면 폴더 판(전체 · 폴더마다 건수 · 폴더없음 · 새폴더) */
       + dd('ps', '현황', S.ps || '') + dd('fl', '유찰', flTxt) + dd('type', '종류', kdTxt);   /* 필터 아이콘 · 관리 단추 · 검색 칩은 뺐다(2026-12-27 사용자) — 폴더 관리는 관심폴더 판 안 '관리', 검색은 위 머리글 검색칸 */
     /* 정렬(임장순 ⇄ 날짜순) — 아랫줄 맨 앞. 예전 띠의 정렬 단추와 같은 동작 */
     const REG_BTN = '';   /* '＋ 물건등록' 단추는 위 메뉴(관심물건 왼쪽)로 옮겼다(2026-12-21 사용자) */
@@ -8639,7 +8723,8 @@ body:not(.l1-band) #l1fChips .lsf-c.on { color: var(--blue); }
   const fdAddr = (it) => { const t = LDT(it.addr || '').split(/\s+/).filter(Boolean); const k = t.findIndex((w) => /(동|가|리|읍|면)\d*$/.test(w));
     return [...(k >= 0 ? t.slice(k) : t.slice(-2)), it.bld, String(it.unit || '').replace(/(제\s*)?(지하\s*)?\d+\s*층\s*/, '').trim()].filter(Boolean).join(' '); };
   function fdPaint() {
-    let el = $('fdPop'); const p = FD.pop;
+    let el = $('fdPop'); let p = FD.pop;
+    if (p && p.fv && !p.mg) { FD.pop = null; p = null; }   /* 목록형 왼쪽 판의 '관리' — 저장 · 취소하면 판을 닫는다(폴더 목록은 왼쪽 판에 있다) */
     if (!p) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('div'); el.id = 'fdPop'; el.className = 'fd-pop'; el.setAttribute('role', 'dialog'); document.body.appendChild(el); }
     const it = p.id ? byId(p.id) : null; const cur = it ? fdOf(it) : '';
@@ -8685,6 +8770,7 @@ body:not(.l1-band) #l1fChips .lsf-c.on { color: var(--blue); }
     if (p.mode === 'view' && (S.route === 'list' || lw) && chips && chips.getClientRects().length) { const r = chips.getBoundingClientRect(); left = lw ? lw.left : r.left; top = r.bottom + 6; }
     else { top = p.mg && el.dataset.top ? Number(el.dataset.top) : Math.max(80, Math.round((innerHeight - el.offsetHeight) / 2)); if (!p.mg) el.dataset.top = top; }   /* 관리 모드로 바뀌어도 판 윗줄은 제자리 */   /* 담았어요 · 어느 폴더 — 화면 가운데(2026-12-16 사용자 '박스 가운데 띄워도 돼', 칩 아래는 관심 폴더 판만) */
     if (!lw) left = Math.max(12, Math.min(left, innerWidth - W - 12));
+    if (p.fv) { const a = document.querySelector('#fvF .fv-fd'); if (a) { const r = a.getBoundingClientRect(); left = Math.max(12, r.left); top = Math.max(80, Math.min(r.top, innerHeight - 320)); } }   /* 왼쪽 판 관심폴더 칸 자리에 */
     el.style.left = `${Math.round(left)}px`; el.style.top = `${Math.round(top)}px`; el.style.maxHeight = `${Math.max(240, innerHeight - top - 12)}px`;
   }
   /* 관심물건 화면 아래 목록 판(카드 판 .l1x-l)의 화면 자리 — 띠 아래 펼침 판들을 이 끝선에 맞춘다 */
@@ -8722,12 +8808,12 @@ body:not(.l1-band) #l1fChips .lsf-c.on { color: var(--blue); }
   document.addEventListener('pointerdown', (e) => { if (FD.pop && !e.target.closest('#fdPop, #modalRoot, [data-act="fd-open"], [data-act="fd-put-open"], #lsMapIn, .l1-map-in')) { if (e.target.closest('#l1fChips')) document.addEventListener('pointerup', () => setTimeout(fdClose), { once: true, capture: true }); else fdClose(); } }, true);   /* 띠 칩(현황 · 유찰 · 종류)을 눌렀으면 그 칩 눌림이 먹힌 뒤 닫는다 — 먼저 닫으면 띠를 다시 그려 한 번 더 눌러야 했다 */   /* 지도를 끌거나 눌러도 닫지 않는다(2026-12-16 사용자) */   /* 판 밖 아무 데나 누르면 닫기 */
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && FD.pop && !S.modal) fdClose(); });
   window.addEventListener('resize', () => { if (FD.pop) fdPaint(); });
-  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#l1fPop [data-l1k], #l1fPop [data-l1g]'); if (!b) return; e.preventDefault();   /* 종류 — 하나씩 켜고 끄기 · 묶음 통째(경매검색 물건종류와 같은 동작) · 전체는 모두 풀기 */
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#l1fPop [data-l1k], #l1fPop [data-l1g], #fvF [data-l1k], #fvF [data-l1g]'); if (!b) return; e.preventDefault(); const bx = b.closest('#fvF') ? '#fvF' : '#l1fPop';   /* 종류 — 하나씩 켜고 끄기 · 묶음 통째(경매검색 물건종류와 같은 동작) · 전체는 모두 풀기 */
     if (b.dataset.l1g !== undefined) { const l = LG_KG[Number(b.dataset.l1g)][1].map(([v]) => v); const all = l.every((v) => S.kd.includes(v)); S.kd = all ? S.kd.filter((v) => !l.includes(v)) : [...new Set([...S.kd, ...l])]; }
     else { const v = b.dataset.l1k; S.kd = !v ? [] : S.kd.includes(v) ? S.kd.filter((y) => y !== v) : [...S.kd, v]; }
-    S.bday = ''; S.pop = ''; l1FSave(); render(); const nb = b.dataset.l1g !== undefined ? document.querySelector(`#l1fPop [data-l1g="${b.dataset.l1g}"]`) : [...document.querySelectorAll('#l1fPop [data-l1k]')].find((y) => y.dataset.l1k === b.dataset.l1k); if (nb) nb.focus({ preventScroll: true }); });
-  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#l1fPop [data-l1p]'); if (!b) return; e.preventDefault(); const k = b.dataset.l1p; S[k] = b.dataset.v; S.bday = ''; S.pop = ''; l1FSave(); render(); });   /* 판 안 단추 — 고르면 바로 목록에(판은 열어 둔다, 지도검색과 같게) */
-  document.addEventListener('change', (e) => { const t = e.target; const k = t && t.dataset && t.dataset.l1f; if (!k || !t.closest('#l1fPop, #l1fBody')) return; S[k] = t.value; S.bday = ''; l1FSave(); render(); });   /* 관심물건 유찰 N회~N회 */
+    S.bday = ''; S.pop = ''; l1FSave(); render(); const nb = b.dataset.l1g !== undefined ? document.querySelector(`${bx} [data-l1g="${b.dataset.l1g}"]`) : [...document.querySelectorAll(`${bx} [data-l1k]`)].find((y) => y.dataset.l1k === b.dataset.l1k); if (nb) nb.focus({ preventScroll: true }); });
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#l1fPop [data-l1p], #fvPage [data-l1p]'); if (!b) return; e.preventDefault(); const k = b.dataset.l1p; S[k] = b.dataset.v; S.bday = ''; S.pop = ''; l1FSave(); render(); });   /* 판 안 단추 — 고르면 바로 목록에(판은 열어 둔다, 지도검색과 같게) */
+  document.addEventListener('change', (e) => { const t = e.target; const k = t && t.dataset && t.dataset.l1f; if (!k || !t.closest('#l1fPop, #l1fBody, #fvF')) return; S[k] = t.value; S.bday = ''; l1FSave(); render(); });   /* 관심물건 유찰 N회~N회 */
   /* 창 — 새 폴더 · 이름 바꾸기(한 꼴) · 편집 · 지우기 · 메모. 글자 수 0/20 */
   document.addEventListener('input', (e) => { const t = e.target; if (t && (t.id === 'fdNameIn' || t.id === 'fdMemoIn')) { const c = $('fdCnt'); if (c) c.textContent = String(t.value.length); } });
   document.addEventListener('keydown', (e) => { const t = e.target; if (t && t.id === 'fdNameIn' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const ok = $('dlgOk'); if (ok) ok.click(); } });
@@ -8869,6 +8955,7 @@ body:not(.l1-band) #l1fChips .lsf-c.on { color: var(--blue); }
     const vw = li.querySelector('.lsc-ph .lsc-vw'); const nvw = nx.querySelector('.lsc-ph .lsc-vw'); if (vw && nvw && vw.outerHTML !== nvw.outerHTML) vw.replaceWith(nvw);
   }
   function l1CardsPatch() {
+    if (fvOn() && $('fvRes')) { fvPatch(); return; }
     const l = document.querySelector('.l1x-ls'); if (!l || !(S.route === 'list' && S.list1)) return; const seen = LS_SEEN.get(); const facts = LS_FACT.get(); const tmp = document.createElement('div');
     l.querySelectorAll(':scope > .lsc.l1c').forEach((el) => { const it = byId(el.dataset.id); if (!it) return; const r = l1Row(it);
       tmp.innerHTML = lsCardHtml(r.x, { l1: it, on: it.id === S.l1Sel, seen, facts, plain: r.plain, kind: r.kind }); if (tmp.firstElementChild) lscPatch(el, tmp.firstElementChild); });
@@ -8891,7 +8978,7 @@ body:not(.l1-band) #l1fChips .lsf-c.on { color: var(--blue); }
   }
   function renderList1(list, root) {
     if (!list.some((it) => it.id === S.l1Sel)) S.l1Sel = '';   /* 처음엔 아무것도 고르지 않는다(2026-12-07 사용자 '나오자마자 상세가 뜨면 답답') — 카드 · 지도 점을 눌러야 물건정보가 뜬다 */
-    const it = S.l1Sel ? byId(S.l1Sel) : null; const open = !!it && L1.open;
+    const it = S.l1Sel ? byId(S.l1Sel) : null; const open = !!it && L1.open; const fvd = fvOn();   /* fvd — 목록형에서 연 상세: 왼쪽 고정카드 · 자료, 세로 선, 오른쪽 물건상세(카드 목록 · 지도 없음) */
     if (it) { S.itemId = it.id; setLastItem(it.id); }   /* 위 탭(권리분석 · 손품조사 …)을 누르면 방금 고른 물건으로 이어진다 */
     const keepL = (root.querySelector('.l1x-ls') || {}).scrollTop || 0; const keepM = (root.querySelector('.l1x-mb') || {}).scrollTop || 0; const same = root.dataset.l1 === (it ? it.id : '');
     const keepS = (root.querySelector('#l1Side') || {}).scrollTop || 0;
@@ -8902,10 +8989,10 @@ body:not(.l1-band) #l1fChips .lsf-c.on { color: var(--blue); }
     ciLoad();
     const seen = LS_SEEN.get(); const facts = LS_FACT.get(); const rows = list.map(l1Row);
     const card = (x, i) => lsCardHtml(rows[i].x, { l1: x, on: !!it && x.id === it.id, seen, facts, plain: rows[i].plain, kind: rows[i].kind });
-    lsCardNeed(rows.map((r) => r.x)); lsVwNeed(rows.filter((r) => !r.x.nolink).map((r) => r.x));
+    if (!fvd) { lsCardNeed(rows.map((r) => r.x)); lsVwNeed(rows.filter((r) => !r.x.nolink).map((r) => r.x)); }
     if (L1.host && L1.host.parentNode) L1.host.remove();   /* 지도는 다시 만들지 않고 옮겨 붙인다 */
-    root.innerHTML = `<div class="l1x${open ? '' : ' l1-closed'}${L1.pf ? ' pf' : ''}">
-      <aside class="l1x-l" aria-label="카드 목록"><div class="l1x-ls">${FD.view ? `<div class="l1-fdh"><b>${esc(fdName(FD.view))}</b><span class="num">${list.length.toLocaleString('ko-KR')}건</span></div>` : ''}${list.length ? list.map(card).join('') : `<p class="l1-fdempty">${S.type || S.court || S.bday || S.date || S.q || S.stage !== 'all' ? '조건에 맞는 물건이 없습니다.' : '이 폴더에 든 물건이 없습니다.'}</p>`}</div></aside>
+    root.innerHTML = `<div class="l1x${open ? '' : ' l1-closed'}${L1.pf && !fvd ? ' pf' : ''}${fvd ? ' fvd' : ''}">
+      <aside class="l1x-l" aria-label="카드 목록"><div class="l1x-ls">${fvd ? '' : FD.view ? `<div class="l1-fdh"><b>${esc(fdName(FD.view))}</b><span class="num">${list.length.toLocaleString('ko-KR')}건</span></div>` : ''}${fvd ? '' : list.length ? list.map(card).join('') : `<p class="l1-fdempty">${S.type || S.court || S.bday || S.date || S.q || S.stage !== 'all' ? '조건에 맞는 물건이 없습니다.' : '이 폴더에 든 물건이 없습니다.'}</p>`}</div></aside>
 ${it && lsd ? `      <section class="l1x-m l1x-lsd" aria-label="물건정보"${open ? '' : ' hidden'}><div class="ls-side det" id="l1Side"></div></section>` : ''}
 ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '' : ' hidden'}>
         <div class="l1x-mh"><h2>물건정보</h2><b class="num">${esc(caseDash(it.caseNo))}</b><button type="button" class="case-copy" data-act="case-copy" data-v="${esc(it.caseNo)}" aria-label="사건번호 복사"${tip('사건번호 복사')}>${I.copy}</button><span class="ad">${esc([it.bld, it.unit].filter(Boolean).join(' ') || l1Short(it.addr))}</span><button type="button" class="l1x-x" data-act="l1-close" aria-label="물건정보 닫기">×</button></div>
@@ -8918,7 +9005,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     </div>`;
     root.dataset.l1 = it ? it.id : '';
     if (lsd) l1DetShow(r0.x, it, same ? keepS : 0);
-    document.body.classList.toggle('l1-pf', !!L1.pf); l1RailSync();
+    document.body.classList.toggle('l1-pf', !!L1.pf && !fvd); l1RailSync();
     const l = root.querySelector('.l1x-ls'); if (l) l.scrollTop = keepL; const m = root.querySelector('.l1x-mb');
     if (L1.fromMap) { L1.fromMap = false; const on = l && l.querySelector('.l1on'); if (on) { const a = on.getBoundingClientRect(); const b = l.getBoundingClientRect(); if (a.top < b.top || a.bottom > b.bottom) l.scrollTop += a.top - b.top - Math.max(0, (b.height - a.height) / 2); } }   /* 지도 박스 · 점으로 고르면 왼쪽 목록을 그 카드로 굴린다(2026-12-11 사용자) */
     if (m) {
@@ -8937,9 +9024,113 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     }
     const fit = l1Fit;
     root.querySelectorAll('.l1x-ls, .l1x-mb, #l1Side').forEach((el) => { let t = 0; el.addEventListener('scroll', () => { el.classList.add('is-scroll'); clearTimeout(t); t = setTimeout(() => el.classList.remove('is-scroll'), 800); }, { passive: true }); });   /* 스크롤 막대는 굴릴 때만 */
+    if (fvd) { fit(); fvdFit(); requestAnimationFrame(fvdFit); return; }   /* 목록형 상세 — 지도를 띄우지 않는다 */
     fit(); requestAnimationFrame(() => { fit(); l1Map(); if (L1.mv && it && l1Spot(it) && !same) L1.mv.focus(l1Spot(it), 16); });
     void l1Geo(list);
   }
+  /* ===== 관심물건 목록형(2026-12-28 사용자 '관심물건 시안 적용해. 웹에 적용해.') =====
+     경매검색 목록과 같은 틀(.lgq · q-shell · q-top · q-olist)과 같은 줄 부품(lgSpx · lgNt · lgPb · lgVw …)을 쓴다. 거르기 · 폴더 · 정렬 · 하트 · 폴더 담기는
+     지도형(띠)과 같은 상태(S.ps · S.f1 · S.f2 · S.kd · S.bday · FD.view · S.sort)와 같은 처리기(data-l1p · data-l1f · data-l1k · fd-view · l1-unfav · fd-put-open · card-step)를 그대로.
+     표 줄마다 아래에 단계 단추(권리분석 · 손품조사 · 임장조사 · 입찰분석 · 낙찰이후). 탭 줄 오른쪽 [지도에서 보기][20건씩][목록/사진] */
+  const FV = { p: 1, so: '', up: 1, n: 20, v: 't', open: new Set([0]), sig: '', y: 0, RW: null };
+  try { const o = JSON.parse(localStorage.getItem('ta.web.fvV') || '{}') || {}; if ([20, 50, 100].includes(o.n)) FV.n = o.n; if (o.v === 'c') FV.v = 'c'; } catch (e) { /* 기본값 */ }
+  const fvVSave = () => { try { localStorage.setItem('ta.web.fvV', JSON.stringify({ n: FV.n, v: FV.v })); } catch (e) { /* 이 창에서만 */ } };
+  const fvTry = (f, d) => { try { return f(); } catch (e) { return d; } };
+  const FV_STG = [['rights', '권리분석'], ['survey1', '손품조사'], ['field', '임장조사'], ['profit', '입찰분석'], ['postwin', '낙찰이후']];   /* 목록 줄 단추는 네 글자(2026-12-28 사용자) — 가는 화면은 카드 단계 탭과 같다(card-step) */
+  /* 한 줄 자료 — 법원 줄과 이어진 물건은 경매검색과 같은 값, 이어지지 않은 물건(own · nolink)은 물건에 적힌 값 */
+  const fvRow = (it) => { const w = l1Row(it); const x = w.x; const loose = !!(x.own || x.nolink); const p = l1Ps(it);
+    return { it, x, w, i: x.id, loose, on: p.on, t: courtDisp(x.court || it.court), c: caseDash(it.caseNo), k: loose ? (w.kind || '') : lgKind(x),
+      ap: Number(x.appr) || 0, m: Number(x.min) || 0, f: p.f, dt: x.date || '', a: (loose ? Number(x.area) : TAPdf_area(x)) || 0, fl: lgFl(x) }; };
+  const fvTt = (r, ct) => { const it = r.it; const ks = fvTry(() => LS_KSHORT[lsKindKey(r.loose ? { kind: r.w.kind || '', usg: '', unit: it.unit } : r.x)], '') || r.k;
+    const ad = r.loose ? (r.w.plain || it.addr || '') : lgAddr(r.x); const full = r.loose ? [it.addr, it.bld, it.unit].filter(Boolean).join(' ') : LDT(ciAddr(r.x));
+    return `<div class="q-tt"><span class="q-chip q-a">경매</span><div class="q-r1"><span class="q-cn num">${esc(r.c)}</span>${ct ? `<span class="q-ct">${esc(r.t)}</span>` : ''}${it.memo ? `<span class="fv-memo" data-tip="${esc(it.memo)}" data-tip-trunc>${esc(it.memo)}</span>` : ''}</div><span class="q-chip">${esc(ks)}</span><div class="q-ad" data-tip="${esc(full)}" data-tip-trunc>${esc(ad)}</div>`; };
+  const fvPh = (r) => { const id = r.x.nolink ? r.x.ph : r.x.id; return id ? lgPh({ x: { id, pn: r.x.pn, kind: r.loose ? r.w.kind : r.x.kind } }) : '<div class="q-ph">사진 없음</div>'; };
+  const fvHeart = (it) => `<button type="button" class="q-h q-on" data-act="l1-unfav" data-id="${it.id}" aria-label="관심물건에서 빼기">${LG_HT}</button>`;
+  const fvFdb = (it) => { const n = fdOf(it) ? fdName(fdOf(it)) : ''; return `<button type="button" class="fv-fdb${n ? ' in' : ''}" data-act="fd-put-open" data-id="${it.id}" aria-haspopup="dialog" aria-label="폴더 ${esc(n || '폴더없음')}">${FD_SVG}<span>${esc(n || '폴더없음')}</span></button>`; };
+  const fvStp = (it) => { const done = it.status === '임장완료'; const plan = it.status === '임장예정';
+    return `<nav class="fv-stp" aria-label="단계">${FV_STG.map(([k, t]) => `<button type="button" data-act="card-step" data-id="${it.id}" data-v="${k}"${k === 'field' && (plan || done) ? ` aria-label="${t} ${done ? '임장완료' : '임장예정'}" data-tip="${done ? '임장완료' : '임장예정'}"` : ''}>${t}${k === 'field' ? `<i class="${done ? 'done' : plan ? '' : 'off'}" aria-hidden="true"></i>` : ''}</button>`).join('')}</nav>`; };
+  const fvStT = (r) => (r.on ? lgStT(r) : r.x.off ? String(r.x.off) : '-');   /* 진행 중이 아니면 법원이 적은 상태 글, 없으면 비움 */
+  const fvSorted = (rows) => { const kf = { ap: (r) => r.ap, m: (r) => r.m, f: (r) => (r.ap ? r.m / r.ap : 0), dt: (r) => r.dt || '9999' }[FV.so]; if (!kf) return rows;   /* 표 머리 정렬 — 안 눌렀으면 왼쪽 판 정렬(날짜순 · 임장순 · 사건순) 그대로 */
+    return [...rows].sort((a, b) => { if (FV.so === 'dt' && !a.dt !== !b.dt) return a.dt ? -1 : 1; const p = kf(a); const q = kf(b); return (p < q ? -1 : p > q ? 1 : 0) * FV.up || a.c.localeCompare(b.c); }); };
+  const fvKdTxt = () => { const o = []; let k = [...S.kd]; LG_KG.forEach(([t, l]) => { const n = l.map(([v]) => v); if (n.length > 1 && n.every((v) => k.includes(v))) { o.push(`${t} 전체`); k = k.filter((v) => !n.includes(v)); } }); LG_KG.forEach(([, l]) => l.forEach(([v]) => { if (k.includes(v)) o.push(v); })); return o.join(' · '); };
+  const fvChips = () => { const o = []; if (FD.view) o.push(fdName(FD.view) || '폴더'); if (S.ps) o.push(S.ps);
+    if (S.f1 !== '' || S.f2 !== '') o.push(`유찰 ${S.f1}~${S.f2}회`); if (S.kd.length) o.push(fvKdTxt()); if (S.bday) o.push(`입찰일 ${lgDF(S.bday)}`); if (S.q) o.push(S.q); return o; };
+  /* 왼쪽 조건 판 — 관심폴더 › 현황 › 유찰 › 종류 › 정렬 › 일정. 건수는 다른 칸 조건을 지킨 채 그 칸만 바꿔 센 값(l1N, 띠 판과 같은 셈) */
+  const fvForm = () => { const n = (o, fdv) => l1N(o, fdv).toLocaleString('ko-KR');
+    const fo = (v, name) => { const cur = (FD.view || '') === v; return `<button type="button" class="fd-opt${cur ? ' cur' : ''}" data-act="fd-view" data-v="${esc(v)}" aria-pressed="${cur}">${FD_SVG}<span class="nm">${esc(name)}</span><i class="num">${n({}, v)}</i>${cur ? '<span class="here">보는 중</span>' : ''}</button>`; };
+    const fsel = (kk) => `<select data-l1f="${kk}" class="num${S[kk] ? ' q-v' : ''}" aria-label="유찰횟수 ${kk === 'f1' ? '부터' : '까지'}"><option value="">선택</option>${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}"${S[kk] === String(i + 1) ? ' selected' : ''}>${i + 1}회</option>`).join('')}</select>`;
+    const srt = !FV.so ? S.sort : '';
+    return `<fieldset class="fv-fd"><legend>관심폴더</legend><p class="fd-lab">폴더로 보기<button type="button" data-act="fv-fd-edit">관리</button></p>${fo('', '전체')}${FD.list.map((f) => fo(f.id, f.name)).join('')}${fo('_none', '폴더없음')}<button type="button" class="fd-opt add" data-act="fd-new">${FD_SVG}<span class="nm">＋ 새폴더만들기</span></button></fieldset>`
+      + `<fieldset><legend>현황</legend><span class="q-ck fv-g4">${[['', '전체'], ...LG_PS.map((x) => [x, x])].map(([v, t]) => `<button type="button" data-l1p="ps" data-v="${esc(v)}" aria-pressed="${(S.ps || '') === v}" class="${(S.ps || '') === v ? 'q-on' : ''}">${esc(t)}<small class="num">${n({ ps: v })}</small></button>`).join('')}</span></fieldset>`
+      + `<fieldset><legend>유찰</legend><div class="q-row"><b>유찰횟수</b><div class="q-ctl"><div class="q-rng q-fl">${fsel('f1')}<span class="q-u">~</span>${fsel('f2')}</div></div></div></fieldset>`
+      + `<fieldset class="fv-kd"><legend>종류</legend>${LG_KG.map(([t, l0], i) => { const l = l0.map(([v]) => v); const c = l.filter((v) => S.kd.includes(v)).length; const o = FV.open.has(i);
+        return `<div class="q-kg"><div class="q-kh"><button type="button" data-l1g="${i}" aria-pressed="${c === l.length}" class="q-all ${c === l.length ? 'q-on' : c ? 'q-some' : ''}">${LG_CK}${esc(t)}</button><button type="button" class="q-sh num" data-sh="fv${i}" data-fvsh="${i}" aria-expanded="${o}" aria-label="${esc(t)} ${o ? '접기' : '펴기'}">${c ? `<b>${c}/${l.length}</b>` : ''}${LG_AR}</button></div>${o ? `<span class="q-ck">${l.map((v) => `<button type="button" data-l1k="${esc(v)}" aria-pressed="${S.kd.includes(v)}" class="${S.kd.includes(v) ? 'q-on' : ''}">${esc(v)}<small class="num">${n({ kd: [v] })}</small></button>`).join('')}</span>` : ''}</div>`; }).join('')}</fieldset>`
+      + `<fieldset><legend>정렬</legend><span class="q-tg q-wide fv-srt" role="group" aria-label="정렬">${[['reg', '날짜순'], ['route', '임장순'], ['case', '사건순']].map(([k, t]) => `<button type="button" data-fvsort="${k}" aria-pressed="${srt === k}" class="${srt === k ? 'q-on' : ''}">${t}${k === 'case' ? `<i aria-hidden="true">${srt === 'case' ? (S.caseDesc ? '▼' : '▲') : '↕'}</i>` : ''}</button>`).join('')}</span></fieldset>`
+      + `<fieldset class="fv-cal"><legend>일정</legend><div class="cal-hm">${bdayCalHtml()}</div></fieldset>`; };
+  const fvFormPaint = () => { const f = $('fvF'); if (!f) return; const y = f.scrollTop; f.innerHTML = fvForm(); f.scrollTop = y; };
+  const fvFit = () => { const v = $('fvx'); const pg = $('fvPage'); if (v && pg) pg.style.setProperty('--lg-h', `${Math.max(320, window.innerHeight - v.getBoundingClientRect().top)}px`); };
+  /* 주소가 두 줄이면 값 칸 아래 여백을 그만큼 · 사진 아래 끝은 층수 · 엘베 줄 아래(경매검색 lgAx 와 같은 셈) */
+  const fvAx = () => { document.querySelectorAll('#fvRes tr.q-it').forEach((r) => { const sp = r.querySelector('.q-spx'); const td = sp && sp.closest('td'); if (td) r.style.setProperty('--phb', `${Math.max(6, Math.round(td.getBoundingClientRect().bottom - sp.getBoundingClientRect().bottom))}px`);
+    const a = r.querySelector('.q-ad'); if (!a) return; const h = parseFloat(getComputedStyle(a).lineHeight) || a.offsetHeight; const n = a.offsetHeight - h; r.style.setProperty('--ax', `${n > 4 ? n : 0}px`); }); };
+  function fvPaint(list, root) {
+    if (LS.own === 'l1') l1DetEnd();
+    if (L1.host && L1.host.parentNode) L1.host.remove();   /* 지도형에서 넘어왔으면 지도는 떼어 둔다(돌아가면 다시 붙인다) */
+    if (S.l1Sel && L1.open && !list.some((it) => it.id === S.l1Sel)) L1.open = false;   /* 고른 물건이 목록에 없으면(뺌 · 걸러짐) 표로 */
+    l1Fit(); ciLoad();
+    const sig = [FD.view, S.ps, S.f1, S.f2, S.kd.join(), S.bday, S.q, S.sort, S.caseDesc, FV.so, FV.up, FV.n].join('|'); if (sig !== FV.sig) { FV.sig = sig; FV.p = 1; }
+    const rows = fvSorted(list.map(fvRow)); const pn = Math.max(1, Math.ceil(rows.length / FV.n)); FV.p = Math.min(Math.max(1, FV.p), pn); const RW = rows.slice((FV.p - 1) * FV.n, FV.p * FV.n); FV.RW = RW;
+    lsCardNeed(RW.map((r) => r.x)); lsVwNeed(RW.filter((r) => !r.x.nolink).map((r) => r.x));
+    let fresh = false;
+    if (!$('fvPage') || !root.contains($('fvPage'))) { fresh = true; delete root.dataset.l1;
+      root.innerHTML = '<div class="fvx" id="fvx"><div class="lgq" id="fvPage"><div class="q-shell"><section class="q-box" aria-label="관심물건 조건"><div class="q-f" id="fvF"></div><div class="q-act fv-act"><button type="button" class="q-bt" data-act="l1-reset">초기화</button></div></section>'
+        + '<div class="q-main"><div class="q-hd"><h1>관심물건</h1><div class="q-sum" id="fvSum"></div></div><div class="fv-res" id="fvRes"></div></div></div></div></div>'; }
+    fvFit(); fvFormPaint();
+    const chips = fvChips();
+    $('fvSum').innerHTML = `<svg class="q-fi" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8.5V20l-4-2v-4.5z"/></svg>${(chips.length ? chips : ['조건 없음']).map((t) => `<span class="num">${esc(t)}</span>`).join('')}<span class="num">관심물건 ${rows.length.toLocaleString('ko-KR')}건</span>`;
+    const cur = FV.so || (S.sort === 'reg' ? 'dt' : ''); const up = FV.so ? FV.up : 1;
+    const so = (k, t) => `<button type="button" data-fvso="${k}" class="${cur === k ? (up > 0 ? 'q-up' : 'q-dn') : ''}">${t}</button>`;
+    const a0 = Math.max(1, Math.min(FV.p - 4, pn - 8)); const ps = Array.from({ length: Math.min(9, pn) }, (_, i) => a0 + i);
+    const mx = Math.max(0, ...RW.map((r) => r.ap), ...RW.map((r) => r.m)); const seen = LS_SEEN.get();
+    const da = (r) => `<small>${esc(String(courtDisp(r.x.court || r.it.court) || '').replace(/법원$/, '') + String(r.x.dept || '').replace(/경매\s*/, ''))}</small><b>${lgDF(r.dt)}</b>${r.dt ? `<small>${/^\d{4}$/.test(String(r.x.time || '')) ? `${r.x.time.slice(0, 2)}:${r.x.time.slice(2)} ` : ''}<span class="q-dd">${lgDD(r.dt)}</span></small>` : ''}`;
+    const empty = S.kd.length || S.bday || S.q || S.ps || S.f1 !== '' || S.f2 !== '' || FD.view ? '조건에 맞는 물건이 없습니다.' : '관심물건이 없습니다.';
+    $('fvRes').innerHTML = `<div class="q-top"><div class="q-tabs" role="tablist" aria-label="현황">${[['', '전체'], ...LG_PS.map((x) => [x, x])].map(([v, t]) => `<button type="button" role="tab" aria-selected="${(S.ps || '') === v}" data-l1p="ps" data-v="${esc(v)}" class="${(S.ps || '') === v ? 'q-on' : ''}">${esc(t)}<b class="num">${l1N({ ps: v }).toLocaleString('ko-KR')}</b></button>`).join('')}</div>
+      <div class="q-bar"><button type="button" class="q-bt q-tm" data-act="fv-mode" data-v="map">지도에서 보기</button><select id="fv-pn" aria-label="한 번에 보기">${[20, 50, 100].map((n) => `<option value="${n}"${FV.n === n ? ' selected' : ''}>${n}건씩</option>`).join('')}</select><span class="q-tg">${[['t', '목록'], ['c', '사진']].map(([v, t]) => `<button type="button" data-fvw="${v}" aria-pressed="${FV.v === v}" class="${FV.v === v ? 'q-on' : ''}">${t}</button>`).join('')}</span></div></div>
+      ${!RW.length ? `<p class="q-em">${empty}</p>` : FV.v === 'c'
+        ? `<div class="q-cards fv-cards">${RW.map((r) => `<article data-fo="${r.it.id}" tabindex="0"><div class="q-phw">${fvPh(r)}${fvHeart(r.it)}</div>${fvTt(r, false)}</div>${lgPbC(r)}<div class="q-dl num"><span>${lgDF(r.dt)} <span class="q-dd">${lgDD(r.dt)}</span></span><span>${esc(fvStT(r))}</span></div>${fvTry(() => lgSpx(r), '')}<div class="fv-cf">${fvFdb(r.it)}</div>${fvStp(r.it)}</article>`).join('')}</div>`
+        : `<div class="q-olist"><table class="q-t"><colgroup><col class="q-k2"><col><col class="q-k4"><col class="q-k5"><col class="q-k6"><col class="q-k7"><col class="q-k8"></colgroup><thead><tr><th class="q-c">사진</th><th class="q-c">물건</th><th class="q-c q-two2">${so('ap', '감정가')}${so('m', '최저가')}</th><th class="q-c">${so('f', '진행상태')}</th><th class="q-c">${so('dt', '입찰일')}</th><th class="q-c fv-h2">관심<br><small class="q-sub">(폴더)</small></th><th class="q-c fv-h2">조회수<br><small class="q-sub">(열람일시)</small></th></tr></thead><tbody>${RW.map((r) => `<tr data-fo="${r.it.id}" tabindex="0" class="q-it${seen[r.i] ? ' q-seen' : ''}"><td>${fvPh(r)}</td><td><div class="q-inf">${fvTt(r, true)}${fvTry(() => lgSpx(r), '')}${fvTry(() => lgNt(r), '')}</div></div></td><td class="q-c q-pr num">${lgPb(r, mx)}</td><td class="q-c q-st num"><b>${esc(fvStT(r))}</b>${r.on && r.ap ? `<small>(${lgRt(r)}%)</small>` : ''}</td><td class="q-c q-da num">${da(r)}</td><td class="q-c fv-fav">${fvHeart(r.it)}${fvFdb(r.it)}</td><td class="q-c q-vw num">${lgVw(r)}</td></tr><tr class="fv-stx"><td colspan="7">${fvStp(r.it)}</td></tr>`).join('')}</tbody></table></div>`}
+      ${pn > 1 ? `<nav class="q-pg num" aria-label="쪽"><button type="button" data-fvp="${FV.p - 1}"${FV.p < 2 ? ' disabled' : ''} aria-label="이전">‹</button>${ps.map((i) => `<button type="button" data-fvp="${i}" class="${i === FV.p ? 'q-on' : ''}"${i === FV.p ? ' aria-current="page"' : ''}>${i}</button>`).join('')}<button type="button" data-fvp="${FV.p + 1}"${FV.p >= pn ? ' disabled' : ''} aria-label="다음">›</button></nav>` : ''}`;
+    if (fresh) $('fvx').scrollTop = FV.y || 0;
+    fvAx(); requestAnimationFrame(fvAx);
+  }
+  /* 늦게 오는 값(건축물대장 · 법원 상세 · 조회수) — 값 칸만 바꿔 끼운다(사진은 그대로) */
+  function fvPatch() { const res = $('fvRes'); if (!res || !FV.RW) return; const by = new Map(FV.RW.map((r) => [r.it.id, r]));
+    res.querySelectorAll('[data-fo]').forEach((el) => { const r = by.get(el.dataset.fo); if (!r) return;
+      const sw = (sel, html) => { const o = el.querySelector(sel); if (!o || !html) return; const t = document.createElement('div'); t.innerHTML = html; const n = t.firstElementChild; if (n && o.outerHTML !== n.outerHTML) o.replaceWith(n); };
+      sw('.q-spx', fvTry(() => lgSpx(r), '')); sw('.q-nt', fvTry(() => lgNt(r), '')); const vw = el.querySelector('.q-vw'); if (vw) { const h = lgVw(r); if (vw.innerHTML !== h) vw.innerHTML = h; } });
+    requestAnimationFrame(fvAx); }
+  const fvOpen = (id) => { const v = $('fvx'); FV.y = v ? v.scrollTop : 0; S.l1Sel = id; L1.open = true; writeHash(true); renderContent(); };
+  /* 목록형 상세 — 왼쪽 고정카드 아래로 사진 · 파일자료를 차례로 놓는다(카드 · 사진 높이를 재서 자리 값으로) */
+  function fvdFit() { const x0 = document.querySelector('.l1x.fvd'); if (!x0) return; const top = x0.getBoundingClientRect().top;
+    const c = x0.querySelector('#l1Side > .ls-dbar, .l1x-m:not(.l1x-lsd) > .l1x-mh'); const ph = x0.querySelector('#l1Side > .ls-ph'); const th = x0.querySelector('#l1Side > .ls-th');
+    let y = (c ? Math.round(c.getBoundingClientRect().bottom - top) : 12) + 8; x0.style.setProperty('--fvd-pt', `${y}px`);
+    if (ph && ph.offsetHeight) y += ph.offsetHeight + 6; x0.style.setProperty('--fvd-tt', `${y}px`);
+    if (th && th.offsetHeight) y += th.offsetHeight + 6; x0.style.setProperty('--fvd-ft', `${y + 2}px`); }
+  window.addEventListener('resize', () => { if (!fvOn()) return; if ($('fvPage')) { fvFit(); fvAx(); } fvdFit(); });
+  document.addEventListener('click', (e) => { const t0 = e.target; if (!t0 || !t0.closest) return;
+    const mb = t0.closest('[data-act="fv-mode"]');
+    if (mb) { fvModeSet(mb.dataset.v); L1.dd = ''; if (FD.pop) { FD.pop = null; fdPaint(); } S.l1Sel = ''; L1.open = true; S.pop = ''; FV.y = 0; writeHash(true); render(); toTop(); return; }   /* 목록형 ↔ 지도형 — 거르기 · 폴더 · 정렬은 같은 상태라 그대로 이어진다 */
+    if (!t0.closest('#fvPage')) return;
+    const b = t0.closest('button, tr[data-fo], article[data-fo]'); if (!b) return; const d = b.dataset;
+    if (d.fvso) { const cur = FV.so || (S.sort === 'reg' ? 'dt' : ''); FV.up = cur === d.fvso ? -(FV.so ? FV.up : 1) : 1; FV.so = d.fvso; renderContent(); return; }
+    if (d.fvsort) { FV.so = ''; if (d.fvsort === 'case') { if (S.sort === 'case') S.caseDesc = !S.caseDesc; else { S.sort = 'case'; S.caseDesc = false; } } else S.sort = d.fvsort; store.set('wlp.web.sort', S.sort); store.set('wlp.web.caseDesc', S.caseDesc); render(); return; }
+    if (d.fvw) { FV.v = d.fvw; fvVSave(); renderContent(); return; }
+    if (d.fvp) { FV.p = Number(d.fvp) || 1; renderContent(); const v = $('fvx'); if (v) v.scrollTop = 0; return; }
+    if (d.fvsh !== undefined) { const i = Number(d.fvsh); if (FV.open.has(i)) FV.open.delete(i); else FV.open.add(i); fvFormPaint(); const nb = document.querySelector(`#fvF [data-fvsh="${i}"]`); if (nb) nb.focus({ preventScroll: true }); return; }
+    if (d.act === 'fv-fd-edit') { L1.dd = ''; FD.pop = { mode: 'view', fv: true, mg: { draft: FD.list.map((f) => ({ ...f })) } }; fdPaint(); return; }
+    if (d.fo && !t0.closest('button, input, select, a')) fvOpen(d.fo);
+  });
+  document.addEventListener('change', (e) => { const t = e.target; if (t && t.id === 'fv-pn') { FV.n = Number(t.value) || 20; fvVSave(); renderContent(); const v = $('fvx'); if (v) v.scrollTop = 0; } });
+  document.addEventListener('keydown', (e) => { const t = e.target; if (e.key === 'Enter' && t && t.matches && t.matches('#fvRes tr[data-fo], #fvRes article[data-fo]')) fvOpen(t.dataset.fo); });
   function renderContent() {
     const list = visible();
     const root = $('content');
@@ -8956,6 +9147,10 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       const r = $('content'); if (!r) return;
       if (note && !r.querySelector('.demo-note')) r.insertAdjacentHTML('afterbegin', note);
     });
+    if (l1Here && fvOn()) {   /* 관심물건 목록형(2026-12-28) — 고른 물건이 있으면 목록형 상세, 아니면 표 */
+      if (S.l1Sel && L1.open && list.some((it) => it.id === S.l1Sel)) { renderList1(list, root); return; }
+      fvPaint(list, root); return;
+    }
     if (!list.length && !(l1Here && FD.view)) {   /* 빈 폴더는 카드 판 그대로(머리 '폴더명 0건') */
       const filtered = S.type || S.kd.length || (S.court && !S.list1) || S.bday || S.date || S.q || (S.stage !== 'all' && !S.list1) || S.ps || S.f1 || S.f2 || FD.view;
       /* 달력에서 물건 없는 날을 고른 것 — 지울 조건을 권할 일이 아니라 그날 목록이 비었다는 한 줄이면 된다 */
@@ -10598,7 +10793,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       + `<button type="button" class="ix${L1.open && can ? ' on' : ''}${can ? '' : ' off'}" data-act="l1-ix" data-v="det"${tip(can ? '상세보기' : '고른 물건 없음')}><span class="rt">상세</span>${AR(0)}</button>`
       + (det ? `<button type="button" class="ix fx${LS.fx ? ' on' : ''}" data-act="l1-ix" data-v="fx"${tip(LS.fx ? '파일자료 접기' : '파일자료 펴기')}><span class="rt">파일</span>${AR(LS.fx)}</button>` : '');
     if (rl.innerHTML !== h) rl.innerHTML = h;
-    const on = !!(det && LS.fx && LS.det.st === 'ok'); if (x0.classList.contains('fx') !== on) { x0.classList.toggle('fx', on); l1MapRelayout(); } fx.hidden = !on;
+    const fvd = x0.classList.contains('fvd'); const on = !!(det && (LS.fx || fvd) && LS.det.st === 'ok'); if (x0.classList.contains('fx') !== on) { x0.classList.toggle('fx', on); l1MapRelayout(); } fx.hidden = !on;   /* 목록형 상세 — 파일자료는 왼쪽 자료 칸에 늘 */
     if (on) { const fh = lsFilesHtml(); if (fx.dataset.h !== fh) { fx.innerHTML = fh; fx.dataset.h = fh; } }
   }
   const l1MapRelayout = () => { setTimeout(() => { if (L1.mv && L1.mv.relayout) L1.mv.relayout(); }, 0); };
@@ -11522,7 +11717,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     if (LS.own === 'l1') { const side = $('l1Side'); if (!side || !LS.det) return; if (LS.det.st === 'loading' && side.classList.contains('swap')) return;
       const html = lsDetailHtml();
       if (side.dataset.det === LS.det.id && LS.det.st === 'ok' && side.dataset.detSt === 'ok') lsDetPatch(side, html); else side.innerHTML = html;
-      side.dataset.det = LS.det.id; side.dataset.detSt = LS.det.st; l1TabMark(); l1RailSync(); return; }
+      side.dataset.det = LS.det.id; side.dataset.detSt = LS.det.st; l1TabMark(); l1RailSync(); fvdFit(); return; }
     lsBandCount();
     const side = $('lsSide'); if (!side) return;
     lsRailSync();
@@ -17391,7 +17586,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
   /* 예전 물건 화면은 열지 않는다(2026-12-07 사용자 '지우라니까') — 물건정보(basic)는 관심물건에서 그 물건을 고른 화면으로, 예전 손품조사(survey · verify)는 손품조사 지도 화면(survey1)으로 보낸다. 좁은 화면(1100 이하)은 그대로 */
   const itemTabNew = (tb) => (innerWidth < 1101 ? tb : tb === 'survey' || tb === 'verify' ? 'survey1' : tb);
   function go(route, id) {
-    if (route === 'item' && innerWidth >= 1101 && (S.itemTabNext || 'basic') === 'basic') { S.itemTabNext = ''; setLastItem(id); S.l1Sel = id; try { L1.open = true; } catch (e) { /* 아직 */ } S.list1 = true; if (S.route === 'list') { render(); toTop(); return; } route = 'list'; id = undefined; }
+    if (route === 'item' && innerWidth >= 1101 && (S.itemTabNext || 'basic') === 'basic') { S.itemTabNext = ''; setLastItem(id); S.l1Sel = id; try { L1.open = true; } catch (e) { /* 아직 */ } S.list1 = true; if (S.route === 'list') { render(); toTop(); writeHash(true); return; } route = 'list'; id = undefined; }
     if (S.route === route && (route !== 'item' || S.itemId === id)) { toTop(); return; }
     S.route = route; S.pop = ''; S.menu = null;
     if (route === 'item') { S.itemId = id; setLastItem(id); S.itemTab = itemTabNew(S.itemTabNext || 'basic'); S.itemTabNext = ''; }
@@ -17409,7 +17604,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
     if (h.route === 'market') { S.marketTab = h.sub; if (h.saleTab) S.saleTab = h.saleTab; }
     if (h.route === 'register') { S.regTab = 'direct'; S.reg1 = true; }
     if (h.route === 'listings') S.lsMode = h.lsMode || 'map';
-    if (h.route === 'list') S.list1 = true;
+    if (h.route === 'list') { S.list1 = true; if (fvWide()) { fvModeSet(h.fv || 'list'); if (S.fvMode !== 'map') { if (h.fvDet) { S.l1Sel = h.fvDet; L1.open = true; } else L1.open = false; } else { S.l1Sel = ''; L1.open = true; } } }   /* 뒤로 · 앞으로 — 목록형 ↔ 지도형 ↔ 목록형 상세 */
     if (h.storeTab) { S.storeTab = h.storeTab; S.storeTabPinned = true; }
     if (h.fromManual) fromManual();
     if (h.ebook) { S.ebOpen = h.ebook; setTimeout(ebOpenShared, 0); }
@@ -17965,7 +18160,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
       }
       case 'card-step': {   /* 카드 단계 탭 — 그 물건으로 그 화면(머리 메뉴와 같은 화면) */
         e.stopPropagation();
-        if (v === 'list') { go('list'); break; }
+        if (v === 'list') { if (S.fvMode !== 'map' && fvWide()) L1.open = false; go('list'); break; }   /* 목록형 — '목록'은 표로(상세는 '상세') */
         if (!it) break;
         if (v === 'det') { S.l1Sel = it.id; L1.open = true; go('list'); break; }   /* 상세 — 관심물건 목록 자리에 그 물건 상세(2026-12-21 시안) */
         if (v === 'postwin') { window.__pwPick = id; window.dispatchEvent(new CustomEvent('pw:pick', { detail: id })); S.lastItemId = id; go('postwin'); break; }
@@ -18458,7 +18653,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
         const mv = LS.own === 'l1' ? L1.mv : LS.mv; const sp = LS.own === 'l1' && L1.detIt ? l1Spot(L1.detIt) : null; const lat = Number((sp && sp.lat) || x.lat), lng = Number((sp && sp.lng) || x.lng);
         if (!mv || !mv.native || !(lat && lng)) { toast('이 물건의 위치 정보가 없습니다.', 'info'); break; }
         mv.native.map.setLevel(3); mv.native.map.setCenter(new mv.native.k.LatLng(lat, lng)); break; }
-      case 'ls-back': if (LS.own === 'l1') { lsFsClose(); L1.open = false; renderContent(); break; } if (LS.det && LS.det.x) LS.lastDet = LS.det.x; lsFsClose(); { const sd = $('lsSide'); if (sd) sd.classList.remove('swap', 'swapin'); } LS.det = null; LS.pick = ''; lsDraw(); if (LS.mv) setTimeout(() => LS.mv && LS.mv.relayout(), 0); break;
+      case 'ls-back': if (LS.own === 'l1') { lsFsClose(); L1.open = false; if (fvOn()) writeHash(true); renderContent(); break; } if (LS.det && LS.det.x) LS.lastDet = LS.det.x; lsFsClose(); { const sd = $('lsSide'); if (sd) sd.classList.remove('swap', 'swapin'); } LS.det = null; LS.pick = ''; lsDraw(); if (LS.mv) setTimeout(() => LS.mv && LS.mv.relayout(), 0); break;
       case 'lg-more': LS.gn += 60; lsGridPaint(); break;
       case 'lg-open': { S.lsMode = 'map'; writeHash(true); render(); const id = v; setTimeout(() => { const x = lsRows().find((r) => r.id === id); if (x && LS.mv && LS.mv.native) { LS.mv.native.map.setLevel(3); LS.mv.native.map.setCenter(new LS.mv.native.k.LatLng(x.lat, x.lng)); } lsPick(id); }, 300); } break;
       case 'ls-ph': lsPhMove(LS.phI + Number(v)); break;   /* 사진 끝에서 다음은 도면 · 지적으로 이어서, 미끄러지게 */
@@ -18565,7 +18760,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
         if (sec) sd.scrollTo({ top: Math.max(0, sd.scrollTop + sec.getBoundingClientRect().top - sd.getBoundingClientRect().top - stuck - 8), behavior: 'smooth' }); } break; }
       case 'l1-tab': { const sd = $('l1Side'); if (sd) { const sec = sd.querySelectorAll('.ls-mb > .it-card')[Number(v)]; const tb = sd.querySelector('.ls-l1tabs'); if (sec) sd.scrollTo({ top: Math.max(0, sd.scrollTop + sec.getBoundingClientRect().top - (tb ? tb.getBoundingClientRect().bottom : sd.getBoundingClientRect().top) - 8), behavior: 'smooth' }); break; }
         const m = document.querySelector('.l1x-mb'); const sec = m && m.querySelectorAll('.it-card:not(.l1-ph)')[Number(v)]; if (sec) m.scrollTo({ top: Math.max(0, m.scrollTop + sec.getBoundingClientRect().top - m.getBoundingClientRect().top - 8), behavior: 'smooth' }); break; }   /* 고른 상자가 칸 맨 위에 딱(예전엔 칸 자리만큼 덜 내려가 윗상자가 보였다, 2026-12-10) */
-      case 'l1-close': L1.open = false; renderContent(); break;
+      case 'l1-close': L1.open = false; if (fvOn()) writeHash(true); renderContent(); break;
       case 'l1-open': L1.open = true; renderContent(); break;
       case 'rg-view': S.reg1 = v === '1'; render(); writeHash(true); break;
       /* 목록 비우기 — 한 번 묻는다. 읽어 온 줄만 지우고 등록한 선정물건은 그대로다 */
