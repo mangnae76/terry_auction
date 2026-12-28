@@ -5358,7 +5358,7 @@ body.son1-on #marketView { position: static; } body.son1-on :is(#crumbSlotMarket
 #lsView.fav-on .lsf-chips { opacity: .4; pointer-events: none; }
 /* 보관함 · 휴지통 · 골라서 정리 — 웹에선 뺐다(2026-12-16 시안 v25, 빼기는 빨간 하트). 앱에서 넣은 물건도 웹은 보통 목록에 보인다 */
 #tbTools :is([data-pop="archive"], [data-pop="trash"], [data-act="toggle-pick"]), .ibtn:is([data-act="archive"], [data-act="delete"]), .pickbar { display: none !important; }
-.ls-loc { position: absolute; right: 64px; top: 14px; z-index: 12; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; } .ls-qmap { background: #eef4ff; box-shadow: 0 2px 8px rgba(15,23,42,.15); }   /* 참고 화면처럼 오른쪽 위, 도구 막대 왼쪽 */
+.ls-loc { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 12; display: flex; flex-direction: column; align-items: center; gap: 6px; }   /* 지도 가로 정가운데, 세로는 그대로(2026-12-28 사용자) — 예전: right 64px · 오른쪽 맞춤 */ .ls-qmap { background: #eef4ff; box-shadow: 0 2px 8px rgba(15,23,42,.15); }   /* 참고 화면처럼 오른쪽 위, 도구 막대 왼쪽 */
 .ls-loc-b { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px 0 14px; border: 0; border-radius: 23px; background: #fff; box-shadow: 0 2px 10px rgba(15,23,42,.18); font-size: 16px; font-weight: 700; color: #27272a; cursor: pointer; white-space: nowrap; }
 .ls-loc-b i { font-style: normal; color: #71717a; font-weight: 500; } .ls-loc-b .cv { color: #52525b; margin-left: -2px; }
 .ls-loc-pop { margin-top: 6px; width: 240px; max-height: 360px; overflow: auto; padding: 6px; border-radius: 12px; background: #fff; box-shadow: 0 4px 16px rgba(15,23,42,.2); display: flex; flex-direction: column; gap: 2px; }
@@ -8007,7 +8007,7 @@ body:not(.l1-band) #l1fChips .lsf-c.on { color: var(--blue); }
   /* 관심물건 보기(2026-12-28 사용자 '관심물건 시안 적용' · '관심물건에도 지도 보기로 변경할 수 있어야지') — 목록형이 기본, 지도형은 예전 화면 그대로.
      고른 보기는 이 브라우저(ta.web.fvMode)와 주소(#/list · #/list/map)에 남긴다. 1100px 아래는 예전 그대로(보기 가르지 않음) */
   const FV_KEY = 'ta.web.fvMode';
-  S.fvMode = H0.route === 'list' && H0.fv ? H0.fv : (() => { try { return localStorage.getItem(FV_KEY) === 'map' ? 'map' : 'list'; } catch (e) { return 'list'; } })();
+  S.fvMode = H0.route === 'list' && H0.fv ? H0.fv : 'list';   /* 처음은 무조건 목록(2026-12-28 사용자 '관심물건을 누르면 무조건 목록부터') — 주소가 #/list/map 일 때만 지도. 예전: 브라우저에 기억한 보기 */
   S.l1Sel = H0.route === 'list' && H0.fvDet ? H0.fvDet : '';
   const fvWide = () => innerWidth >= 1101;
   const fvOn = () => S.route === 'list' && !!S.list1 && S.fvMode !== 'map' && fvWide();
@@ -18265,7 +18265,8 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
         requestAnimationFrame(() => { const el = manual ? $('rgSecManual') : null; if (el) el.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0); });
         break;
       }
-      case 'go-list': go('list'); break;
+      case 'go-list': if (t.closest('.gnb, .g-mega, #gMega')) { fvModeSet('list'); if (fvWide()) { S.l1Sel = ''; L1.open = false; } }   /* 위 메뉴 '관심물건'은 무조건 목록부터(2026-12-28 사용자) — 화면 안 '관심물건으로' 뒤로 단추는 보던 보기로 */
+        go('list'); break;
       case 'ih-doc': { const r0 = it ? l1Row(it) : null; if (!r0 || !r0.x || r0.x.nolink) { toast('이 물건은 법원 서류가 없습니다.', 'info'); break; } dwOpen(r0.x, LS.det && LS.det.x && LS.det.x.id === r0.x.id ? LS.det.d : null); break; }   /* 단계 화면 카드 서류 — 상세와 같은 서류 창 */
       case 'ih-goto': { if (!it) break; S.l1Sel = it.id; L1.open = true; go('list'); setTimeout(() => { const sp = l1Spot(it); const mv = L1.mv; if (mv && mv.native && sp && sp.lat && sp.lng) { mv.native.map.setLevel(3); mv.native.map.setCenter(new mv.native.k.LatLng(Number(sp.lat), Number(sp.lng))); } }, 700); break; }   /* 물건위치 — 관심물건 지도를 이 물건으로 */
       case 'ih-unfav': { if (it) unfavItem(it); break; }   /* 빨간 ♥ — 빼면 관심물건 목록으로(unfavItem) */
