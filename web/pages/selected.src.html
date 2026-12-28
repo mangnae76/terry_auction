@@ -7419,6 +7419,7 @@ span.cal-day.has { cursor: help; }
 #fvPage .fv-act { grid-template-columns: minmax(0, 1fr); }
 #fvPage .fv-fd .fd-lab { display: flex; align-items: center; margin: 0 0 6px; font-size: 12px; font-weight: 700; color: var(--color-ink-2); }
 #fvPage .fv-fd .fd-lab button { margin-left: auto; color: #2b6df3; font-size: 12px; font-weight: 600; }
+#fvPage .fv-fd legend { display: flex; align-items: center; } #fvPage .fv-fd legend .fd-mg { margin-left: auto; height: auto; padding: 0; border: 0; background: none; color: #2b6df3; font-size: 14px; font-weight: 600; cursor: pointer; }   /* '폴더로 보기' 글을 빼고 '관리'를 제목 줄 오른쪽 끝에 14px 로(2026-12-28 사용자) */
 #fvPage .fv-fd .fd-opt { display: flex; align-items: center; gap: 8px; width: 100%; height: 44px; margin: 0 0 8px; padding: 0 12px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-paper); font-size: 14px; font-weight: 600; text-align: left; }
 #fvPage .fv-fd .fd-opt:hover { border-color: #b8c1d1; }
 #fvPage .fv-fd .fd-opt svg { width: 17px; height: 17px; flex: 0 0 auto; color: var(--color-muted); }
@@ -9060,7 +9061,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const fo = (v, name) => { const cur = (FD.view || '') === v; return `<button type="button" class="fd-opt${cur ? ' cur' : ''}" data-act="fd-view" data-v="${esc(v)}" aria-pressed="${cur}">${FD_SVG}<span class="nm">${esc(name)}</span><i class="num">${n({}, v)}</i>${cur ? '<span class="here">보는 중</span>' : ''}</button>`; };
     const fsel = (kk) => `<select data-l1f="${kk}" class="num${S[kk] ? ' q-v' : ''}" aria-label="유찰횟수 ${kk === 'f1' ? '부터' : '까지'}"><option value="">선택</option>${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}"${S[kk] === String(i + 1) ? ' selected' : ''}>${i + 1}회</option>`).join('')}</select>`;
     const srt = !FV.so ? S.sort : '';
-    return `<fieldset class="fv-fd"><legend>관심폴더</legend><p class="fd-lab">폴더로 보기<button type="button" data-act="fv-fd-edit">관리</button></p>${fo('', '전체')}${FD.list.map((f) => fo(f.id, f.name)).join('')}${fo('_none', '폴더없음')}<button type="button" class="fd-opt add" data-act="fd-new">${FD_SVG}<span class="nm">＋ 새폴더만들기</span></button></fieldset>`
+    return `<fieldset class="fv-fd"><legend>관심폴더<button type="button" class="fd-mg" data-act="fv-fd-edit">관리</button></legend>${fo('', '전체')}${FD.list.map((f) => fo(f.id, f.name)).join('')}${fo('_none', '폴더없음')}<button type="button" class="fd-opt add" data-act="fd-new">${FD_SVG}<span class="nm">＋ 새폴더만들기</span></button></fieldset>`
       + `<fieldset><legend>현황</legend><span class="q-ck fv-g4">${[['', '전체'], ...LG_PS.map((x) => [x, x])].map(([v, t]) => `<button type="button" data-l1p="ps" data-v="${esc(v)}" aria-pressed="${(S.ps || '') === v}" class="${(S.ps || '') === v ? 'q-on' : ''}">${esc(t)}<small class="num">${n({ ps: v })}</small></button>`).join('')}</span></fieldset>`
       + `<fieldset><legend>유찰</legend><div class="q-row"><b>유찰횟수</b><div class="q-ctl"><div class="q-rng q-fl">${fsel('f1')}<span class="q-u">~</span>${fsel('f2')}</div></div></div></fieldset>`
       + `<fieldset class="fv-kd"><legend>종류</legend>${LG_KG.map(([t, l0], i) => { const l = l0.map(([v]) => v); const c = l.filter((v) => S.kd.includes(v)).length; const o = FV.open.has(i);
@@ -18696,7 +18697,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
         if (m.mode === 'ren') { rd[m.idx].name = name; S.modal = null; renderModal(); fdPaint(); break; }
         const f = { id: fdNewId(), name }; FD.list = [...FD.list, f]; fdSaveList(); S.modal = null; renderModal();
         if (m.put) { fdSetItem(m.put, { webFolder: f.id }); toast(`'${name}' 폴더를 만들어 넣었습니다.`); FD.pop = null; fdPaint(); render(); }
-        else { toast(`'${name}' 폴더를 만들었습니다.`); fdPaint(); l1FilterPaint(); }
+        else { toast(`'${name}' 폴더를 만들었습니다.`); fdPaint(); l1FilterPaint(); fvFormPaint(); }   /* 목록형 왼쪽 판 관심폴더 칸도 바로 다시 그린다 — 새로고침해야 새 폴더가 보이던 것(2026-12-28 사용자) */
         break;
       }
       case 'fd-del-ok': { const m = S.modal; if (!m) break; if (FD.pop && FD.pop.mg) FD.pop.mg.draft.splice(m.idx, 1); S.modal = null; renderModal(); fdPaint(); break; }
