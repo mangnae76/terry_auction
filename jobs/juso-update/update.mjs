@@ -53,8 +53,16 @@ const SKIP = new Set();   // 승인 안 된 자료 종류(E1008)
 const fetchFiles = async (cntc, from, to) => {
   const q = new URLSearchParams({ cntc_cd: cntc, app_key: KEY, date_gb: 'D', retry_in: 'Y', req_dt: from, req_dt2: to });
   let r;
-  try { r = await fetch(`http://update.juso.go.kr/updateInfo.do?${q}`, { method: 'POST', signal: AbortSignal.timeout(1200000) }); }   // 본문(파일)까지 20분
-  catch (e) { throw new Stop(`주소 서버에 닿지 않음(${CNTC_NAME[cntc] || cntc}${from ? ` ${from}~${to}` : ''}) — ${hide(e && (e.cause?.code || e.cause?.message || e.message) || e)}`); }
+  /* 연결 자체가 안 될 때(연결 시간 초과 등)만 3분 쉬고 두 번 더 — 12-27 · 12-28 09:00 이틀 연속 연결 시간 초과로 멈춤. 응답이 온 뒤의 오류는 다시 두드리지 않는다 */
+  const CONN = new Set(['UND_ERR_CONNECT_TIMEOUT', 'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EAI_AGAIN', 'ENOTFOUND']);
+  for (let n = 1; ; n += 1) {
+    try { r = await fetch(`http://update.juso.go.kr/updateInfo.do?${q}`, { method: 'POST', signal: AbortSignal.timeout(1200000) }); break; }   // 본문(파일)까지 20분
+    catch (e) {
+      const code = e && e.cause && e.cause.code;
+      if (n < 3 && CONN.has(code)) { log(`주소 서버 연결 안 됨(${code}) — 3분 쉬고 다시(${n}/2)`); await new Promise((res) => setTimeout(res, 180000)); continue; }
+      throw new Stop(`주소 서버에 닿지 않음(${CNTC_NAME[cntc] || cntc}${from ? ` ${from}~${to}` : ''}) — ${hide(e && (e.cause?.code || e.cause?.message || e.message) || e)}`);
+    }
+  }
   const h = (k) => String(r.headers.get(k) || '').split(',')[0].trim();   // 서버가 같은 머리를 두 번 보내면 fetch 가 'P0000, P0000' 으로 잇는다
   const err = h('err_code').trim(); const total = Number(h('total_count') || 0);
   const tag = `${CNTC_NAME[cntc] || cntc}${from ? ` ${from}~${to}` : ' 날짜 없이'}`;
