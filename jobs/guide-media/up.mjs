@@ -1,6 +1,7 @@
 // 이용가이드 영상의 소리(배경음 · 음성)를 Supabase 스토리지 'guide' 보관 칸에 올린다(2026-12-16).
 // 영상 HTML 안에 글자(base64)로 넣어 두던 소리를 빼서 Firebase Hosting 다운로드(무료 월 10GB)를 줄이려고 — HTML 은 Supabase 가 글자로만 내보내서 Firebase 에 둔다.
 // 파일 이름에 내용 해시가 붙어 있어 한 번 올린 이름은 바뀌지 않는다 → 1년 캐시.
+// 2026-12-28 다시 올림 — 스토리지에 'guide' 칸이 없어져(Bucket not found) 이용가이드 영상 소리 · 그림 38개가 안 나옴. 칸이 없으면 아래에서 새로 만들고 files 를 모두 올린다.
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
