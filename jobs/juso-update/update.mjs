@@ -55,13 +55,17 @@ const fetchFiles = async (cntc, from, to) => {
   let r;
   /* 연결 자체가 안 될 때(연결 시간 초과 등)만 3분 쉬고 두 번 더 — 12-27 · 12-28 09:00 이틀 연속 연결 시간 초과로 멈춤. 응답이 온 뒤의 오류는 다시 두드리지 않는다 */
   const CONN = new Set(['UND_ERR_CONNECT_TIMEOUT', 'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EAI_AGAIN', 'ENOTFOUND']);
+  /* 12-29 원인 찾기 — 사흘째 GitHub 실행기에서만 연결 시간 초과(맥은 0.04초). 80 포트가 안 되면 곧바로 443(https)도 해 보고 어느 쪽이 됐는지 남긴다 */
+  const stop = (e) => new Stop(`주소 서버에 닿지 않음(${CNTC_NAME[cntc] || cntc}${from ? ` ${from}~${to}` : ''}) — ${hide(e && (e.cause?.code || e.cause?.message || e.message) || e)}`);
   for (let n = 1; ; n += 1) {
-    try { r = await fetch(`http://update.juso.go.kr/updateInfo.do?${q}`, { method: 'POST', signal: AbortSignal.timeout(1200000) }); break; }   // 본문(파일)까지 20분
-    catch (e) {
-      const code = e && e.cause && e.cause.code;
-      if (n < 3 && CONN.has(code)) { log(`주소 서버 연결 안 됨(${code}) — 3분 쉬고 다시(${n}/2)`); await new Promise((res) => setTimeout(res, 180000)); continue; }
-      throw new Stop(`주소 서버에 닿지 않음(${CNTC_NAME[cntc] || cntc}${from ? ` ${from}~${to}` : ''}) — ${hide(e && (e.cause?.code || e.cause?.message || e.message) || e)}`);
+    let last = null;
+    for (const sch of ['http', 'https']) {
+      try { r = await fetch(`${sch}://update.juso.go.kr/updateInfo.do?${q}`, { method: 'POST', signal: AbortSignal.timeout(1200000) }); if (sch === 'https' || n > 1) log(`주소 서버 연결됨 — ${sch} · ${n}번째`); break; }   // 본문(파일)까지 20분
+      catch (e) { last = e; const code = e && e.cause && e.cause.code; if (!CONN.has(code)) throw stop(e); log(`주소 서버 연결 안 됨(${sch} · ${code})`); }
     }
+    if (r) break;
+    if (n >= 3) throw stop(last);
+    log(`3분 쉬고 다시(${n}/2)`); await new Promise((res) => setTimeout(res, 180000));
   }
   const h = (k) => String(r.headers.get(k) || '').split(',')[0].trim();   // 서버가 같은 머리를 두 번 보내면 fetch 가 'P0000, P0000' 으로 잇는다
   const err = h('err_code').trim(); const total = Number(h('total_count') || 0);
@@ -223,6 +227,8 @@ const main = async () => {
   if (!SB || !SBKEY) throw new Stop('SUPABASE_URL · SUPABASE_SECRET_KEY 없음');
   const state = await getState(); const rs = ranges(state);
   if (!rs.length) { log(`새로 물을 날 없음 — 지난번 ${state && state.last}까지 반영`); await putLog(true, true); return; }
+  /* 실행기 위치(원인 찾기 12-29) — 어느 지역 · 어느 IP 대역에서 막히는지 성공 · 실패 날을 견줘 본다 */
+  try { const w = await (await fetch('https://ipinfo.io/json', { signal: AbortSignal.timeout(8000) })).json(); log(`실행기 위치 — ${w.ip} · ${w.city || '?'} ${w.region || ''} ${w.country || ''} · ${w.org || ''}`); } catch { log('실행기 위치 — 확인 안 됨'); }
   log(`시작 — 자료 ${CODES.join(' · ')} · ${rs.map(([a, b]) => `${a}~${b}`).join(', ')}${DRY ? ' · 시험(쓰지 않음)' : ''}`);
   await putLog(false, true);
   const files = [];
