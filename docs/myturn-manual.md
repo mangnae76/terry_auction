@@ -5,8 +5,8 @@
 
 기준 견본
 - 1호 「매각불허가 신청」 web/manual/unpermit.html, 2호 「명도 · 인도명령」 web/manual/evict.html
-- 운영 주소 https://terryauction-6b374.web.app/web/manual/<슬러그>.html
-- 등록 위치 https://terryauction-6b374.web.app/web/#/store › 관리(운영) 탭
+- 운영 주소 https://ws-desk-7q4k.web.app/web/manual/<슬러그>.html (2026-12-29 새 사이트로 — 옛 주소 terryauction-6b374.web.app 는 닫아 둠. 옛 사이트로 되돌릴 땐 이 두 줄의 주소만 바꾼다)
+- 등록 위치 https://ws-desk-7q4k.web.app/web/#/store › 관리(운영) 탭
 - 저장소: Mac ~/gitsource/terry_auction (배포는 여기서만. Windows 사본은 쓰지 않는다)
 
 ## 1. 조사 (사실만, 요점 위주)
