@@ -143,10 +143,18 @@ const lot = computed(() => res.value?.parts.lot ?? '');
 const sameRaw = computed(() => res.value?.rows ?? []);
 /** 빌라 경매지번 매매가 — 그 건물 매매가 고른 기간(1년 등) 안에 없으면 2년까지 찾는다. 2년 넘게는 안 본다(2026-11-15 사용자) */
 const sameRaw2y = ref<typeof sameRaw.value>([]);
+/** 선정물건 연식 — 물건에 사용승인일이 없으면(경매검색에서 담은 관심물건) 건축물대장에서. 기준 직접범위 건축 칸 가운데 내 연식이 비고 범위가 -5~5 로 나왔다(2026-12-29 사용자) */
+const meFactYear = ref(0);
+watch(() => [props.auction.id, props.auction.address, props.auction.approvalDate], async () => {
+  meFactYear.value = 0;
+  if (Number(String(props.auction.approvalDate ?? '').slice(0, 4))) return;
+  const id = props.auction.id; const f = await getBuildingFacts(props.auction.address).catch(() => null);
+  if (props.auction.id === id) meFactYear.value = Number(f?.year) || 0;
+}, { immediate: true });
 const me = computed(() => {
   // 아파트는 물건 자료 전용(다른 탭 · 고정카드와 같은 84.39)이 먼저 — 실거래에서 고른 값(84.40)과 끝자리가 달라 직접범위 끝이 84.4 로 보였다(2026-11-11)
   const areaM2 = (props.kind === 'apt' ? Number(props.auction.buildingAreaM2) || 0 : 0) || res.value?.baseAreaM2 || props.auction.buildingAreaM2 || 0;
-  const year = Number(String(props.auction.approvalDate ?? '').slice(0, 4)) || sameRaw.value.find((r) => r.buildYear)?.buildYear || 0;
+  const year = Number(String(props.auction.approvalDate ?? '').slice(0, 4)) || meFactYear.value || sameRaw.value.find((r) => r.buildYear)?.buildYear || 0;
   return { areaM2, year, floor: floorOfHo(res.value?.parts.ho ?? '') };
 });
 const myPy = computed(() => me.value.areaM2 / PY);
@@ -946,7 +954,7 @@ const sfSet = (v: SearchFilter) => {
   if (mkV.value) floorLv.value = v.floorLv ?? null;
   if (v.mode !== simMode.value) setSimMode(v.mode);   // 직접범위로 가면 유사도 범위에서 시작
 };
-const sfSimRange = (s: number) => { const c = simCond(s, me.value); return { area: [c.mMin, c.mMax] as [number, number], year: [c.yMin, c.yMax] as [number, number] }; };
+const sfSimRange = (s: number) => { const c = simCond(s, me.value); return { area: [c.mMin, c.mMax] as [number, number], year: (me.value.year ? [c.yMin, c.yMax] : [null, null]) as [number, number] }; };   // 연식을 모르면 건축 범위는 비움(-5~5 금지)
 /** 반경 '동전체' — 받아 둔 이 동 거래 전부(거리로 거르지 않는다). 시세예측 빌라만 */
 const DONG = -1;
 /** 지역으로 · 시군구만(동 안 고름) — 건물 위치는 찾지 않고(수천 곳이라 느리다) 지도는 동 카드로 본다 */

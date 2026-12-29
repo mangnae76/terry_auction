@@ -108,7 +108,7 @@ const simD = computed<number>({
   set: (v) => { simLive.value = v; window.clearTimeout(simT); if (simHeld) return; simT = window.setTimeout(() => simCommit(v), 200); },   // 키보드 화살표 등은 0.2초 뒤
 });
 /** 유사도 막대 옆 글 — 그 %로 정해지는 면적 · 건축 */
-const simText = computed(() => { const r = props.simRange(simD.value);   /* 끄는 동안에도 글이 따라가게 */ return `면적 ${r.area[0]}~${r.area[1]}㎡ · 건축 ${r.year[0]}~${r.year[1]}년`; });
+const simText = computed(() => { const r = props.simRange(simD.value);   /* 끄는 동안에도 글이 따라가게 */ return `면적 ${r.area[0]}~${r.area[1]}㎡${r.year[0] == null ? '' : ` · 건축 ${r.year[0]}~${r.year[1]}년`}`; });
 /** 기준 — 직접범위로 가면 지금 유사도 범위에서 시작하고, 유사도로 가면 유사도 범위로(둘은 같이 움직인다, 시세분석과 같다) */
 const modeD = computed<'sim' | 'range'>({
   get: () => props.draft.mode,

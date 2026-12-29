@@ -20,11 +20,14 @@ const props = defineProps<{
   /** 기준값이 없어도(동 전체 — 기준 물건 없음) 가운데 칸 자리를 이 글 폭만큼 두고 물결(~)을 넣는다. 물건으로와 입력 칸 자리가 같게(2026-11-29 사용자) */
   keepBase?: string;
   hiText: string;
+  /** 연도 두 자리로 적기 — 좁은 칸(지도형 필터)에서 '05 · 10 · 15'(2026-12-29 사용자). 적은 두 자리는 연도로 바꿔 저장 */
+  yy?: boolean;
 }>();
 const emit = defineEmits<{ update: [lo: number | null, hi: number | null] }>();
 const typeIn = (el: HTMLInputElement, moved: 'lo' | 'hi') => {
   const raw = String(el.value).replace(/[^\d.]/g, '');
-  const n = Number(raw);
+  let n = Number(raw);
+  if (props.yy && raw && Number.isFinite(n) && n < 100) n = n <= props.max % 100 ? 2000 + n : 1900 + n;
   if (!raw || !Number.isFinite(n)) {
     if (props.allowBlank && !raw) { el.value = ''; emit('update', moved === 'lo' ? null : props.lo, moved === 'hi' ? null : props.hi); return; }
     el.value = moved === 'lo' ? props.loText : props.hiText; return;
@@ -38,7 +41,7 @@ const typeIn = (el: HTMLInputElement, moved: 'lo' | 'hi') => {
   const a = moved === 'lo' ? (props.hi == null ? v : Math.min(v, props.hi)) : props.lo;
   const b = moved === 'hi' ? (props.lo == null ? v : Math.max(v, props.lo)) : props.hi;
   emit('update', a, b);
-  el.value = String((moved === 'lo' ? a : b) ?? '');
+  const out = String((moved === 'lo' ? a : b) ?? ''); el.value = props.yy ? out.slice(-2) : out;
 };
 </script>
 
