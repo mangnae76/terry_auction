@@ -844,6 +844,7 @@ const bldNameRaw = (j: string, raw?: string) => {
   const r = allRows.value.find((x) => x.jibun === j && !isJibunName(x.name)); if (r) return noLotTail(r.name);
   const a = aucList.value.find((x) => x.a.lot === j && !isJibunName(x.a.name)); if (a) return a.a.name;
   const l = locRows.value.find((x) => !x.r.mine && x.r.jibun === j && !isJibunName(x.r.name)); if (l) return String(l.r.name);
+  if (j && j === String(E.value?.lot ?? '')) { const mine = String(E.value?.myBldName ?? '').trim(); if (mine) return mine; }   // 선정물건 지번 — 물건 주소에 적힌 건물명(2027-01-02 사용자 '755-2가 노블하우스잖아, 규칙으로')
   for (const x of allRows.value) { if (x.jibun !== j) continue; const w = String(hoOf(x) || '').split(/\s+/)[0]; if (w.length >= 3 && /[가-힣]/.test(w) && !/^[A-Za-z0-9가-힣]?\d*동$/.test(w) && !/호$/.test(w)) return w; }
   return raw && raw.trim() ? raw : j;
 };

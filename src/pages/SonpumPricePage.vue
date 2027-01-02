@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { caseDash } from '../utils/caseLabel';
+import { buildingNameOf as addrBldNameOf, letterDongName as letterBld } from '../utils/addressName';
 import { dongCanon } from '../services/dongName';
 import { clampAroundBase } from '../services/rangeClamp';
 import RangeInputBox from '../components/RangeInputBox.vue';
@@ -185,9 +186,11 @@ const myPub = computed(() => res.value?.price?.price ?? 0);
 const pubMissing = computed(() => !!res.value && !myPub.value);
 const curPub = computed(() => (pubMissing.value ? typedPub.value : myPub.value));
 const myElev = computed(() => elevs.value[lot.value] ?? null);
+/** 선정물건 건물명 — 물건 주소에 적힌 이름 · 정보요약 건물명(주소엔 건물명 규칙). 실거래 자료에 이름이 없는 지번도 지번만 적지 않게(2027-01-02 사용자 '755-2가 노블하우스잖아, 규칙으로') */
+const myBldName = computed(() => letterBld(addrBldNameOf(props.auction?.address ?? '') || String(props.auction?.basicSummary?.['sum.buildingName'] ?? '').trim()));
 /** 지도 빨간 이름표 — 건물명 · 동 · 호(못 찾으면 지번 주소). '선정물건' · '검색주소' 대신 실제 이름(2026-11-14 사용자) */
 const myLabel = computed(() => {
-  const p = res.value?.parts; const nm = res.value?.price?.name || sameRaw.value[0]?.name || '';
+  const p = res.value?.parts; const nm = res.value?.price?.name || sameRaw.value[0]?.name || myBldName.value || '';
   const dong = p?.buildingDong && !nm.includes(`${p.buildingDong}동`) ? `${p.buildingDong}동` : '';
   const ho = p?.ho ? `${p.ho}호` : '';
   return [nm || [region.value?.dong, lot.value].filter(Boolean).join(' '), dong, ho].filter(Boolean).join(' ');
@@ -393,7 +396,9 @@ const gapSigned = (v: number) => `${v < 0 ? '-' : '+'}${n0(Math.abs(v))}`;
 const gapText = (r: PriceRow) => (r.pub ? (r.price - r.pub * HUG_RATE < 0 ? '갭 마이너스' : '갭 있음') : '공시가 없음');
 const elevText = (r: PriceRow) => (r.elev === undefined ? '조회 중' : r.elev === null ? '-' : r.elev > 0 ? `${r.elev}대있음` : '없음');
 // 아파트 동(653동)도 — 같은 단지 안에서 어느 동 거래인지 보이게(2026-11-11 사용자). 국토부가 동을 안 준 거래는 비운다
-const addrOf = (r: PriceRow) => [r.umdNm, r.jibun, r.name, hoCand(r)].filter(Boolean).join(' ');   // 앱 · 웹 같게 — 확정 호, 아니면 후보 '401·402호 중'
+/** 줄 건물명 — 자료에 이름이 없어도 선정물건 지번이면 물건 주소의 건물명(2027-01-02) */
+const nmOf = (r: { name?: string; jibun: string }) => r.name || (r.jibun && r.jibun === lot.value ? myBldName.value : '');
+const addrOf = (r: PriceRow) => [r.umdNm, r.jibun, nmOf(r), hoCand(r)].filter(Boolean).join(' ');   // 앱 · 웹 같게 — 확정 호, 아니면 후보 '401·402호 중'
 /** 표에 보이는 주소 — 선정물건과 같은 읍면동이면 동 이름을 빼 짧게(말풍선 · 정렬은 전체 주소) */
 const addrShort = (r: PriceRow) => { const a = addrOf(r); const d = region.value?.dong; return d && r.umdNm === d ? a.replace(new RegExp(`^${d}\\s+`), '') : a; };
 const COLS: Array<ColumnDef<PriceRow>> = [
@@ -407,7 +412,7 @@ const COLS: Array<ColumnDef<PriceRow>> = [
   { key: 'year', label: '건축', text: (r) => (r.buildYear ? `${r.buildYear}년` : '-'), order: (r) => r.buildYear ?? 0 },
   { key: 'dist', label: '거리', text: (r) => `${Math.floor((r.dist ?? 0) / 100) * 100}m대`, order: (r) => -(r.dist ?? 0) },
   { key: 'floor', label: '층', text: (r) => `${r.floorNo}층`, order: (r) => r.floorNo },
-  { key: 'name', label: '주소', text: (r) => r.name || r.jibun },
+  { key: 'name', label: '주소', text: (r) => nmOf(r) || r.jibun },
 ];
 const colFilter = useColumnFilters<PriceRow>(kindRows, COLS);
 if (sv?.keep) colFilter.picked.value = { ...colFilter.picked.value, ...sv.keep };
@@ -880,7 +885,7 @@ const medOf = (rs: Array<{ perPy: number; name?: string; jibun: string }>) => {
   if (!srt.length || !(myPy.value > 0)) return {};
   const odd = srt.length % 2 === 1; const mid = srt[(srt.length - 1) >> 1];
   const medPy = odd ? mid.perPy : (srt[srt.length / 2 - 1].perPy + srt[srt.length / 2].perPy) / 2;
-  return { med: Math.round(medPy * myPy.value / 1e4) * 1e4, medPy, medName: odd ? (mid.name || mid.jibun) : '', medPair: odd ? '' : [srt[srt.length / 2 - 1], srt[srt.length / 2]].map((r) => r.name || r.jibun).join(' · ') };
+  return { med: Math.round(medPy * myPy.value / 1e4) * 1e4, medPy, medName: odd ? (nmOf(mid) || mid.jibun) : '', medPair: odd ? '' : [srt[srt.length / 2 - 1], srt[srt.length / 2]].map((r) => nmOf(r) || r.jibun).join(' · ') };
 };
 /** 앱 — 선정물건 줄 예상가는 중간값(위 '예상 매도가' 칸과 같은 숫자, 2026-12-13 사용자) */
 const sonFinalEst = inject<Ref<number> | null>('sonFinalEst', null);   // 빌라 — 시세 기준 묶음 · 보정 뒤(물건상세가 건넨다)
@@ -892,7 +897,7 @@ if (sonPriceOut) {
     sonPriceOut.value = v ? {
       kind: kindF.value, est: v.est, n: v.n, avgPy: v.avgPy, myPy: myPy.value, ...medOf(rs), sameFloor: rangeCond.value.floor === 0, other: rs.some((r) => !r.same),
       elevFiltered: !!cond.value.elev, yearFiltered: cond.value.yMin > 1980 || cond.value.yMax < new Date().getFullYear(),
-      rows: rs.map((r) => ({ same: !!r.same, name: r.name || r.jibun, dong: r.dong, floorNo: r.floorNo, price: r.price, areaM2: r.areaM2, perPy: r.perPy, umd: r.umdNm, jibun: r.jibun })),
+      rows: rs.map((r) => ({ same: !!r.same, name: nmOf(r) || r.jibun, dong: r.dong, floorNo: r.floorNo, price: r.price, areaM2: r.areaM2, perPy: r.perPy, umd: r.umdNm, jibun: r.jibun })),
       ...(sonPriceOut.value?.picks ? { picks: sonPriceOut.value.picks } : {}),
     } : null;
   }, { immediate: true });
@@ -2104,7 +2109,7 @@ if ((props.shell || props.app) && engineSink) {   // 앱 — 손품조사 위 �
     allRows, candLv, kindRows, shownRows, listRows, saleRows, jeonseRows, stats, view, dongStat, mkV,
     trendOn, trendData, trendMsg, trendWin, dmListings, trendSvg, dongMonthly,
     aucOn, aucRaw, aucAfter, aucRows, aucStat, aucReady,
-    focus, dropped, savedAt, saving, myHo, myDong, choicesDirty, meOpen, focusAuc, undoSnap,   // undoSnap — 초기화 되돌리기 중인가(되돌릴 땐 보기 단추를 기본값으로 덮지 않는다) · meOpen · focusAuc — 손품조사1 상세판이 선정물건 · 경매 박스 누름도 따른다(2026-12-05)
+    focus, dropped, savedAt, saving, myHo, myDong, myBldName, choicesDirty, meOpen, focusAuc, undoSnap,   // undoSnap — 초기화 되돌리기 중인가(되돌릴 땐 보기 단추를 기본값으로 덮지 않는다) · meOpen · focusAuc — 손품조사1 상세판이 선정물건 · 경매 박스 누름도 따른다(2026-12-05)
     soldInWin, splitPick,   // 낙찰 뒤 되판 거래인가 · 나눠 찍기에서 누른 실거래 한 건 — 손품조사1 상세 실거래 표 파란 칠에서 뺀다
     run, sfSet, sfSimRange, reset, lotAddr, isOff, toggleDrop, clearDrop, pickRow, rowKey, hoCand, saveNow, closePop,
     focusJibun: (j: string) => { const p = spots.value[j]; meOpen.value = false; focus.value = j; if (p && mv) focusShown(p); },
