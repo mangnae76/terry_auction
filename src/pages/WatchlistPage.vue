@@ -19,7 +19,7 @@ import { COURT_ST, courtNowOf, type CourtSt } from '../services/courtNext';
 import { courtThumbUrl } from '../services/courtDetail';
 import { FAV_REMOVE_ASK, favHasWork } from '../services/favRemove';
 import { cardPlaceOf } from '../utils/addressName';
-import { bidStageOf, hasBidResult as hasBidResultShared } from '../utils/stageLabel';
+import { hasBidResult as hasBidResultShared } from '../utils/stageLabel';
 import searchIcon from '../assets/icones/searchs (1).png';
 import chevronDownIcon from '../assets/icones/chevron-down (1).png';
 import filesIcon from '../assets/icones/files (1).png';
@@ -61,16 +61,18 @@ const formatWon = (value: number) => {
   return Math.round(value).toLocaleString('ko-KR');
 };
 
-// 정렬 — 날짜순(기본, 입찰일이 빠른 것부터) / 임장순(임장경로에서 계산한 동선 순서)
+// 정렬 — 날짜순(기본, 입찰일이 빠른 것부터) / 임장순(임장경로에서 계산한 동선 순서) / 사건번호순(2027-01-02 사용자 — 웹 관심물건과 같은 셈: 연도 · 번호 · 물건번호)
 const SORT_MODE_KEY = 'wlp.sortMode';
-const readSortMode = (): 'reg' | 'route' => {
+type SortMode = 'reg' | 'route' | 'case';
+const readSortMode = (): SortMode => {
   try {
-    return localStorage.getItem(SORT_MODE_KEY) === 'route' ? 'route' : 'reg';
+    const v = localStorage.getItem(SORT_MODE_KEY);
+    return v === 'route' || v === 'case' ? v : 'reg';
   } catch {
     return 'reg';
   }
 };
-const sortMode = ref<'reg' | 'route'>(readSortMode());
+const sortMode = ref<SortMode>(readSortMode());
 // 로그인 뒤 내 설정 DB 값이 들어오면 다시 읽는다(다른 기기에서 고른 정렬) — services/uiPrefSync
 const onUiPrefs = () => { const m = readSortMode(); if (m !== sortMode.value) sortMode.value = m; };
 window.addEventListener('ui-prefs:loaded', onUiPrefs);
@@ -94,17 +96,16 @@ const loadRouteOrder = async () => {
   routeOrder.value = (draft?.orderedStops ?? []).map((stop) => normAddr(stop.address)).filter(Boolean);
 };
 const toggleSortMode = async () => {
-  sortMode.value = sortMode.value === 'reg' ? 'route' : 'reg';
+  sortMode.value = sortMode.value === 'reg' ? 'route' : sortMode.value === 'route' ? 'case' : 'reg';   // 날짜순 → 임장순 → 사건번호순 → 날짜순
   if (sortMode.value === 'route') await loadRouteOrder();
 };
 onMounted(() => { void loadRouteOrder(); });
 watch(() => authStore.uid, () => { void loadRouteOrder(); });
 
-/** 폴더 칸만 뺀 거르기(종류 · 법원 · 단계 · 검색)를 지난 물건 — 폴더 목록의 건수는 여기서 센다 */
+/** 폴더 칸만 뺀 거르기(종류 · 법원 · 검색)를 지난 물건 — 폴더 목록의 건수는 여기서 센다 */
 const prePool = computed<AuctionDetail[]>(() => {
   const base = store.filteredAuctions
     .filter((item) => !item.id.startsWith('onbid-') && !gone.value.has(item.id))
-    .filter((item) => inStgFilter(item, stgFilter.value))
     .filter((item) => {
       if (store.activeStatus !== '입찰') return true;
       return !isBidRunning(item) && !hasBidResult(item);
@@ -131,6 +132,14 @@ const displayedAuctions = computed<AuctionDetail[]>(() => {
   const byDate = (a: AuctionDetail, b: AuctionDetail) =>
     dateKey(a.eventDate).localeCompare(dateKey(b.eventDate));
   const pastRank = (item: AuctionDetail) => (bidPassed(item) ? 1 : 0);
+  if (sortMode.value === 'case') {
+    // 사건번호순 — 연도 · 번호 · 물건번호 작은 것부터(웹 caseOrd 와 같다). 지난 기일도 섞고, 번호를 못 읽으면 뒤로
+    const ord = (item: AuctionDetail) => {
+      const m = /((?:19|20)\d{2})타경(\d{1,7})(?:\D+(\d{1,3}))?/.exec(String(item.caseNumber ?? '').replace(/\s+/g, ''));
+      return m ? Number(m[1]) * 1e10 + Number(m[2]) * 1e3 + Number(m[3] || 0) : -1;
+    };
+    return [...found].sort((a, b) => { const x = ord(a); const y = ord(b); return Number(x < 0) - Number(y < 0) || x - y || byDate(a, b); });
+  }
   if (sortMode.value !== 'route' || routeOrder.value.length === 0) {
     // 입찰일정순 — 입찰일이 빠른 물건부터, 날짜가 없으면 뒤로
     return [...found].sort((a, b) => pastRank(a) - pastRank(b) || byDate(a, b));
@@ -259,7 +268,7 @@ const copyItem = async (item: AuctionDetail, evt: MouseEvent) => {
 };
 
 /* 하단 필터 — 기본 select는 화면 아래쪽에서 목록이 가려져, 위로 펼쳐지는 목록을 직접 만든다 */
-type FilterKey = '' | 'court' | 'type' | 'stg' | 'fd';
+type FilterKey = '' | 'court' | 'type' | 'fd';
 const filterOpen = ref<FilterKey>('');
 const PROPERTY_TYPE_OPTIONS = ['연립·다세대', '아파트', '다가구', '상가'];
 // 드롭다운 옵션 앞에 붙는 작은 그림 — 24x24 좌표의 path만 모아 둔다 ('' 는 '전체')
@@ -297,20 +306,7 @@ const moveLegacyFailedToTrash = async () => {
 };
 
 /* ===== 웹과 통일(2026-12-13 사용자 시안) — 단계 거르기, 카드 아래 칸. 카드의 단계 칩은 뺐다(2026-12-20 사용자) — 바꾸는 것은 물건상세 위 단계 단추 ===== */
-/** 낙찰 — 입찰상태가 낙찰 · 매도(웹 stgWon 과 같다) */
-const isWon = (item: AuctionDetail) => ['낙찰', '매도'].includes(bidStageOf(item));
-/** 단계 거르기 — 전체 · 임장예정 · 임장완료 · 낙찰(거르기 줄의 단계 칸) */
-type StgFilter = '' | 'plan' | 'done' | 'won';
-const stgFilter = ref<StgFilter>('');
-const inStgFilter = (item: AuctionDetail, f: StgFilter) => (f === '' ? true
-  : f === 'won' ? isWon(item) : !isWon(item) && item.status === (f === 'plan' ? '임장예정' : '임장완료'));
-const STG_FILTERS: Array<[StgFilter, string]> = [['', '전체'], ['plan', '임장예정'], ['done', '임장완료'], ['won', '낙찰']];
-const stgText = computed(() => (stgFilter.value ? STG_FILTERS.find(([k]) => k === stgFilter.value)?.[1] : '단계'));
-const pickStgFilter = (f: StgFilter) => {
-  store.setFilter('전체');
-  stgFilter.value = f;
-  filterOpen.value = '';
-};
+/* 단계 거르기 칸은 뺐다(2027-01-02 사용자 '단계 필터는 필요 없으면 일단 빼줘' — 웹 관심물건에도 없다). 단계 값 자체는 그대로(임장경로 · 낙찰이후가 쓴다) */
 
 /** 카드 아래 여섯 칸 — 누르면 그 물건의 그 화면(웹 사건 카드 '목록 › 권리 › 손품 › 임장 › 입찰 › 낙찰이후', 목록 카드라 첫 칸은 물건) */
 const CARD_STEPS: Array<[string, string]> = [['basic', '물건정보'], ['rights', '권리분석'], ['survey', '손품조사'], ['profit', '수익분석'], ['field', '임장조사']];   // 물건 화면 탭 이름 · 차례 그대로(2026-12-13 사용자)   // 앱 탭 이름대로 '수익분석', 낙찰이후는 아래 메인 메뉴에 있어 뺐다(2026-12-13 사용자)
@@ -361,14 +357,12 @@ watch(
   ([name, status]) => {
     if (name !== 'auction-watchlist') return;
     store.resetListFilters();
-    stgFilter.value = '';
     fdFilter.value = readFd();   // 적어 둔 폴더로(아래 ?status 진입 때만 이번 한 번 푼다)
-    // 더보기 > 마이페이지에서 ?status=… 로 들어오면 그 단계만 걸러 준다(임장예정 · 임장완료는 위 필터 넷으로)
+    // 더보기 > 마이페이지에서 ?status=… 로 들어오면 그 단계만 걸러 준다
     if (typeof status === 'string' && status) {
       saleTab.value = '';   // 그 단계 물건이 모두 보이게 — 적어 둔 탭은 그대로 둔다
       fdFilter.value = '';   // 폴더도 이번만 푼다(적어 둔 폴더는 그대로)
-      if (status === '임장예정' || status === '임장완료') stgFilter.value = status === '임장예정' ? 'plan' : 'done';
-      else store.setFilter(status as AuctionStatus | '전체');
+      store.setFilter(status as AuctionStatus | '전체');
     }
   },
   { immediate: true },
@@ -461,18 +455,6 @@ watch(
             </ul>
           </template>
         </div>
-        <div class="wlp-filter-cell">
-          <button type="button" :class="['wlp-filter-btn', { on: !!stgFilter }]" @click="toggleFilter('stg')">
-            <svg class="wlp-filter-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
-            <span class="wlp-filter-txt">{{ stgText }}</span>
-          </button>
-          <template v-if="filterOpen === 'stg'">
-            <div class="wlp-filter-backdrop" @click="filterOpen = ''" />
-            <ul class="wlp-filter-pop">
-              <li v-for="[k, t] in STG_FILTERS" :key="k" :class="['wlp-filter-opt', { on: stgFilter === k }]" @click="pickStgFilter(k)">{{ t }}</li>
-            </ul>
-          </template>
-        </div>
         <!-- 폴더 — 웹 관심폴더로 거르기만(2027-01-02 사용자). 목록은 칸 오른쪽 끝에 맞춰 펼친다(화면 밖으로 나가지 않게) -->
         <div class="wlp-filter-cell">
           <button type="button" :class="['wlp-filter-btn', { on: !!fdFilter }]" @click="toggleFilter('fd')">
@@ -489,9 +471,9 @@ watch(
         <div class="wlp-filter-cell sort">
           <button
             type="button"
-            :class="['wlp-sort-btn', { on: sortMode === 'route' }]"
-            :title="sortMode === 'route' ? '임장순 (누르면 날짜순)' : '날짜순 (누르면 임장순)'"
-            :aria-label="sortMode === 'route' ? '정렬: 임장순. 누르면 날짜순으로 바뀝니다' : '정렬: 날짜순. 누르면 임장순으로 바뀝니다'"
+            :class="['wlp-sort-btn', { on: sortMode !== 'reg' }]"
+            :title="sortMode === 'route' ? '임장순 (누르면 사건번호순)' : sortMode === 'case' ? '사건번호순 (누르면 날짜순)' : '날짜순 (누르면 임장순)'"
+            :aria-label="sortMode === 'route' ? '정렬: 임장순. 누르면 사건번호순으로 바뀝니다' : sortMode === 'case' ? '정렬: 사건번호순. 누르면 날짜순으로 바뀝니다' : '정렬: 날짜순. 누르면 임장순으로 바뀝니다'"
             @click="toggleSortMode"
           >
             <svg class="wlp-sort-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -500,12 +482,15 @@ watch(
                 <path d="M12 22s6.5-5.4 6.5-10.5a6.5 6.5 0 1 0-13 0C5.5 16.6 12 22 12 22Z" />
                 <circle cx="12" cy="11" r="2.3" />
               </template>
+              <template v-else-if="sortMode === 'case'">
+                <path d="M9 4 7 20M17 4l-2 16M4.5 9h16M3.5 15h16" />
+              </template>
               <template v-else>
                 <path d="M4 6h11M4 12h7M4 18h4" />
                 <path d="M18.5 4v15M18.5 19l-2.5-2.6M18.5 19l2.5-2.6" />
               </template>
             </svg>
-            <span>{{ sortMode === 'route' ? '임장순' : '날짜순' }}</span>
+            <span>{{ sortMode === 'route' ? '임장순' : sortMode === 'case' ? '사건순' : '날짜순' }}</span>
           </button>
         </div>
       </div>
@@ -874,7 +859,7 @@ watch(
 .wlp-sort-btn.on { border-color: #d2e2fb; background: #eaf1ff; color: #2b6df3; }
 /* 필터 줄에 놓인 정렬 버튼 — 옆 칸들과 높이·폭을 맞춘다 */
 .wlp-filter-cell .wlp-sort-btn { width: 100%; height: 30px; padding: 5px 6px; gap: 2px; line-height: 1.35; }
-/* 필터 줄 상자 높이 하나 — 전체 · 법원 · 단계 · 폴더 · 날짜순 모두 30(2026-12-14 사용자 '세로 폭 맞춰') */
+/* 필터 줄 상자 높이 하나 — 전체 · 법원 · 폴더 · 날짜순 모두 30(2026-12-14 사용자 '세로 폭 맞춰') */
 .wlp-filter-btn { box-sizing: border-box; height: 30px; }
 /* 그림은 글자와 같은 색을 따라간다 (날짜순 초록 → 임장순 파랑) */
 .wlp-sort-ico { flex: 0 0 auto; width: 13px; height: 13px; }
