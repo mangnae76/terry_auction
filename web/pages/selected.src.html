@@ -17940,6 +17940,8 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
         CLOUD.redoRan = true;
         setTimeout(async () => {
           const uid = auth.uid; const list = [...st.auctions, ...st.archivedAuctions, ...st.hiddenAuctions].filter((a) => a && a.courtPics && a.courtPics.v !== 2);
+          /* 법원 사진을 옮긴 적 없는 물건(PDF 등록 등)도 평면도 칸이 비어 있으면 도면만 받는다 — 지금 관심물건만, 한 번에 30건까지, 물어본 뒤 7일은 쉼(2027-01-02) */
+          list.push(...st.auctions.filter((a) => a && !a.courtPics && !(a.floorPlanUrls || []).length && !a.floorPlanUrl && a.courtName && /타경/.test(String(a.caseNumber || '')) && !(a.courtPlanAsk && Date.now() - Number(a.courtPlanAsk) < 7 * 864e5)).slice(0, 30));
           let done = 0, none = 0, bad = 0;
           for (const a0 of list) {
             if (auth.uid !== uid) break;

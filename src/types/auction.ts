@@ -612,6 +612,8 @@ export interface AuctionDetail {
   floorPlanUrls?: string[];
   /** 검색 '추가' 때 대법원에 있던 사진(2026-12-14) — false 면 법원에 없어서 못 받음('도면 없음' 표시), 없으면(undefined) 안 받은 물건 */
   courtPics?: { whole?: boolean; door?: boolean; plan?: boolean; at?: number; /** 2 = 새 규칙(건물 1장 + 도면)으로 다시 넣음(2026-12-19) */ v?: number; /** 도면만 대법원에 다시 물어본 시각 — 없었으면 7일 안엔 다시 묻지 않는다(2027-01-02) */ planAsk?: number };
+  /** 법원 사진을 옮긴 적 없는 물건(PDF 등록 등)에 도면만 대법원에서 받아 넣었거나 물어본 시각 — 7일 안엔 다시 묻지 않는다(2027-01-02) */
+  courtPlanAsk?: number;
   /** 본건전경 링크 여러 장 */
   exteriorUrls?: string[];
   saleClassification?: string;

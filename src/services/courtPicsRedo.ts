@@ -13,6 +13,20 @@ export const courtPicsRedo = async (
   a: AuctionDetail, uid: string, save: (next: AuctionDetail) => Promise<unknown>,
 ): Promise<'done' | 'skip' | 'none'> => {
   const cp = a.courtPics;
+  if (!cp && uid) {
+    /* 법원 사진을 옮긴 적 없는 물건(PDF 등록 등) — 평면도 칸이 비어 있으면 도면만 대법원 상세에서 받아 넣는다
+       (2027-01-02 사용자 '검암동 · 경서동 앱에 추가되어 있는 것들 도면 찾아서 넣어줘'). 건물 사진은 건드리지 않는다 */
+    if ((a.floorPlanUrls ?? []).length || a.floorPlanUrl) return 'skip';
+    if (a.courtPlanAsk && Date.now() - Number(a.courtPlanAsk) < 7 * 864e5) return 'skip';
+    if (!a.courtName || !/타경/.test(String(a.caseNumber ?? ''))) return 'skip';
+    const live = await courtKeptShotsFor(a.courtName, a.caseNumber, a.propertyNumber, a.propertyType || '', true);
+    const got: string[] = [];
+    for (const u of live.plan) {
+      try { const r = await fetch(u); if (!r.ok) continue; got.push((await saveSitePhoto(a.id, uid, await r.blob())).photoId); } catch { /* 한 장 못 받으면 넘김 */ }
+    }
+    await save({ ...a, ...(got.length ? { floorPlanUrls: got } : {}), courtPlanAsk: Date.now() });
+    return got.length ? 'done' : 'none';
+  }
   if (!cp || cp.v === 2 || !uid) return 'skip';
   const at = Number(cp.at) || 0; if (!at) return 'skip';
   const isOld = (e: string) => { const t = tsOf(e); return t > 0 && t <= at + 5000; };

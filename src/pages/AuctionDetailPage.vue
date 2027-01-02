@@ -511,7 +511,9 @@ watch(() => [auction.value?.id, auction.value?.courtName, auction.value?.caseNum
   try {
     const { courtKeptShotsFor } = await import('../services/courtDetail');
     const r = await courtKeptShotsFor(a.courtName, a.caseNumber, a.propertyNumber, a.propertyType || '');
-    if (auction.value?.id === id) { courtShots.value = [...(a.courtPics ? [] : r.whole.slice(0, 1)), ...r.plan]; courtPlans.value = r.plan; }   // 옮겨 둔 물건은 도면만 — 그때 도면이 없던 것(2026-12-20)
+    const planIn = !!a.courtPlanAsk && !!(a.floorPlanUrls?.length);   /* 도면을 이미 평면도 칸에 넣어 둔 물건 — 겹쳐 보이지 않게(2027-01-02) */
+    const plan = planIn ? [] : r.plan;
+    if (auction.value?.id === id) { courtShots.value = [...(a.courtPics ? [] : r.whole.slice(0, 1)), ...plan]; courtPlans.value = plan; }   // 옮겨 둔 물건은 도면만 — 그때 도면이 없던 것(2026-12-20)
   } catch { /* 없으면 빈 칸 그대로 */ }
 }, { immediate: true });
 const photoGridItems = computed(() => [...propertyPhotos.value.map((p) => p.url), ...courtShots.value]);
