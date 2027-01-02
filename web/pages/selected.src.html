@@ -10915,7 +10915,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
       });
     }
     const pubPart = !pub || pub.busy ? '<span class="it-na">공동주택가격 조회 중…</span>'
-      : pub.price ? `공동주택가격 ${Number(pub.price).toLocaleString('ko-KR')}원<br><span class="it-na">(${pub.year ? `${esc(String(pub.year).slice(2))}.01.01 기준 · ` : ''}검증)</span>`   /* 날짜는 아래 줄로(2026-12-15 사용자) */
+      : pub.price ? `공동주택가격 ${Number(pub.price).toLocaleString('ko-KR')}원 · 허그 전세 ${Math.round(Number(pub.price) * 1.26).toLocaleString('ko-KR')}원 <span class="it-na">(× 126%)</span><br><span class="it-na">(${pub.year ? `${esc(String(pub.year).slice(2))}.01.01 기준 · ` : ''}검증)</span>`   /* 날짜는 아래 줄로(2026-12-15 사용자) */
         : `<span class="it-na">공동주택가격 없음<br>(${String(((d) => (d.getMonth() >= 4 ? d.getFullYear() : d.getFullYear() - 1))(new Date())).slice(2)}.01.01 기준)</span>`;
     const status = itCard('status', '물건현황', `<table class="it-kv cols2"><tbody><tr><th rowspan="2">공시가격</th><td>${esc(full)}</td></tr><tr><td>${pubPart}</td></tr></tbody></table>`);
     const bl = (d.bld || []).flat(); const own = bl.find((r) => /전유/.test(r.rletDvsDts || ''));
@@ -12724,7 +12724,7 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     const pub = CLOUD.pubPrice.get(it.id);
     if (!pub && CLOUD.T && CLOUD.T.lookupAddress && full) fetchPubFor(it.id);
     const pubPart = !pub || pub.busy ? '<span class="it-na">공동주택가격 조회 중…</span>'
-      : pub.price ? `공동주택가격 ${Number(pub.price).toLocaleString('ko-KR')}원<br><span class="it-na">(${pub.year ? `${esc(String(pub.year).slice(2))}.01.01 기준 · ` : ''}검증)</span>`   /* 날짜는 아래 줄로(2026-12-15 사용자) */
+      : pub.price ? `공동주택가격 ${Number(pub.price).toLocaleString('ko-KR')}원 · 허그 전세 ${Math.round(Number(pub.price) * 1.26).toLocaleString('ko-KR')}원 <span class="it-na">(× 126%)</span><br><span class="it-na">(${pub.year ? `${esc(String(pub.year).slice(2))}.01.01 기준 · ` : ''}검증)</span>`   /* 날짜는 아래 줄로(2026-12-15 사용자) */
         : `<span class="it-na">공동주택가격 없음<br>(${String(((d) => (d.getMonth() >= 4 ? d.getFullYear() : d.getFullYear() - 1))(new Date())).slice(2)}.01.01 기준)</span>`;   /* 올해 값만 쓴다(앱 vworldApi PRICE_YEAR) */
     const price = `${pdfPart} / ${pubPart}`;
     return itCard('status', '물건현황', `<table class="it-kv cols2"><tbody><tr><th rowspan="2">공시가격</th><td>${esc(full)}</td></tr><tr><td>${price}</td></tr></tbody></table>`);
