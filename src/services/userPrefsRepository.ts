@@ -6,6 +6,8 @@ import { firestore, firestoreDisabledReason } from './firebase';
 export interface UserPrefs {
   /** 화면 설정(정렬 · 보기 · 읽음 표시 · 마지막 물건 …) — services/uiPrefSync 가 localStorage 와 맞춘다 */
   ui?: Record<string, string>;
+  /** 관심폴더 목록 · 순서 — 웹 관심물건에서 만든다. 앱 관심물건 폴더 칸은 읽기만 */
+  webFolders?: Array<{ id: string; name: string }>;
   /** 입찰달력 · 칸에 보일 항목(소재지 · 분류 · 중요도) — 기기마다 같게 */
   calendarShow?: Record<string, boolean>;
   // 늘 도는 중개업소 — 상담표의 상호 드롭다운과 '중개업소 관리' 화면이 같이 쓴다

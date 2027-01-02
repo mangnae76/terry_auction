@@ -603,6 +603,8 @@ export interface AuctionDetail {
   bidCost: BidCostAnalysis;
   marketDemand: MarketDemandAnalysis;
   importMeta?: ImportMeta;
+  /** 관심폴더 id — 웹 관심물건에서 넣는다(목록은 계정 설정 webFolders). 앱은 읽어서 거르기만 */
+  webFolder?: string;
   sitePhotos?: string[];
   /** @deprecated 단일 평면도 — floorPlanUrls로 옮겨간 기존 데이터 호환용 */
   floorPlanUrl?: string;

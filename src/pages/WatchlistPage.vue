@@ -89,6 +89,7 @@ const hasBidResult = hasBidResultShared;
 const routeOrder = ref<string[]>([]);
 const loadRouteOrder = async () => {
   const prefs = await loadUserPrefs(authStore.uid);
+  applyFolders(prefs);   // 같은 설정 문서에 폴더 목록이 있다 — 따로 한 번 더 읽지 않는다
   const draft = prefs?.fieldTripDraft as { orderedStops?: Array<{ address?: string }> } | null | undefined;
   routeOrder.value = (draft?.orderedStops ?? []).map((stop) => normAddr(stop.address)).filter(Boolean);
 };
@@ -99,12 +100,11 @@ const toggleSortMode = async () => {
 onMounted(() => { void loadRouteOrder(); });
 watch(() => authStore.uid, () => { void loadRouteOrder(); });
 
-/** 위 탭(진행 · 예정 · 매각 · 종국 · 진행외)만 뺀 나머지 거르기를 다 지난 물건 — 탭 숫자와 목록이 늘 맞는다 */
-const tabPool = computed<AuctionDetail[]>(() => {
+/** 폴더 칸만 뺀 거르기(종류 · 법원 · 단계 · 검색)를 지난 물건 — 폴더 목록의 건수는 여기서 센다 */
+const prePool = computed<AuctionDetail[]>(() => {
   const base = store.filteredAuctions
     .filter((item) => !item.id.startsWith('onbid-') && !gone.value.has(item.id))
     .filter((item) => inStgFilter(item, stgFilter.value))
-    .filter((item) => !bday.value || String(item.eventDate ?? '').slice(0, 10) === bday.value)
     .filter((item) => {
       if (store.activeStatus !== '입찰') return true;
       return !isBidRunning(item) && !hasBidResult(item);
@@ -119,6 +119,8 @@ const tabPool = computed<AuctionDetail[]>(() => {
       return haystack.includes(q);
     });
 });
+/** 위 탭(진행 · 예정 · 매각 · 종국 · 진행외)만 뺀 나머지 거르기를 다 지난 물건 — 탭 숫자와 목록이 늘 맞는다 */
+const tabPool = computed<AuctionDetail[]>(() => prePool.value.filter((item) => inFolder(item, fdFilter.value)));
 const displayedAuctions = computed<AuctionDetail[]>(() => {
   const found = tabPool.value.filter((item) => !saleTab.value || saleStOf(item) === saleTab.value);
   // 입찰일이 지난 물건은 어떤 정렬이든 목록 맨 아래로 내린다 — 오늘 볼 것이 위에 있어야 한다
@@ -257,7 +259,7 @@ const copyItem = async (item: AuctionDetail, evt: MouseEvent) => {
 };
 
 /* 하단 필터 — 기본 select는 화면 아래쪽에서 목록이 가려져, 위로 펼쳐지는 목록을 직접 만든다 */
-type FilterKey = '' | 'court' | 'type' | 'stg';
+type FilterKey = '' | 'court' | 'type' | 'stg' | 'fd';
 const filterOpen = ref<FilterKey>('');
 const PROPERTY_TYPE_OPTIONS = ['연립·다세대', '아파트', '다가구', '상가'];
 // 드롭다운 옵션 앞에 붙는 작은 그림 — 24x24 좌표의 path만 모아 둔다 ('' 는 '전체')
@@ -272,9 +274,8 @@ const typeIcon = (opt: string) => TYPE_ICON_PATHS[opt] ?? [];
 const toggleFilter = (key: FilterKey) => {
   filterOpen.value = filterOpen.value === key ? '' : key;
 };
-// 다른 칸(유형 · 법원 · 단계)을 고르면 날짜는 풀린다 — 날짜로 굳지 않게(2026-12-13 사용자)
-const pickCourt = (v: string) => { store.setCourt(v); bday.value = ''; filterOpen.value = ''; };
-const pickType = (v: string) => { store.setPropertyType(v); bday.value = ''; filterOpen.value = ''; };
+const pickCourt = (v: string) => { store.setCourt(v); filterOpen.value = ''; };
+const pickType = (v: string) => { store.setPropertyType(v); filterOpen.value = ''; };
 
 // 단계에서 '탈락'을 없앤 뒤 남아 있는 옛 물건들 — 조용히 감추지 않고 알린 뒤 옮긴다
 const legacyFailed = computed(() =>
@@ -295,7 +296,7 @@ const moveLegacyFailedToTrash = async () => {
   });
 };
 
-/* ===== 웹과 통일(2026-12-13 사용자 시안) — 단계 거르기, 카드 아래 칸, 날짜 달력. 카드의 단계 칩은 뺐다(2026-12-20 사용자) — 바꾸는 것은 물건상세 위 단계 단추 ===== */
+/* ===== 웹과 통일(2026-12-13 사용자 시안) — 단계 거르기, 카드 아래 칸. 카드의 단계 칩은 뺐다(2026-12-20 사용자) — 바꾸는 것은 물건상세 위 단계 단추 ===== */
 /** 낙찰 — 입찰상태가 낙찰 · 매도(웹 stgWon 과 같다) */
 const isWon = (item: AuctionDetail) => ['낙찰', '매도'].includes(bidStageOf(item));
 /** 단계 거르기 — 전체 · 임장예정 · 임장완료 · 낙찰(거르기 줄의 단계 칸) */
@@ -307,7 +308,6 @@ const STG_FILTERS: Array<[StgFilter, string]> = [['', '전체'], ['plan', '임�
 const stgText = computed(() => (stgFilter.value ? STG_FILTERS.find(([k]) => k === stgFilter.value)?.[1] : '단계'));
 const pickStgFilter = (f: StgFilter) => {
   store.setFilter('전체');
-  bday.value = '';
   stgFilter.value = f;
   filterOpen.value = '';
 };
@@ -321,35 +321,40 @@ const goStep = (item: AuctionDetail, key: string) => {
 /** 임장 옆 점 — 웹과 같다(임장예정 파랑 · 임장완료 초록, 그 밖은 자리만) */
 const fieldDot = (item: AuctionDetail) => (item.status === '임장완료' ? 'done' : item.status === '임장예정' ? 'plan' : 'off');
 
-/** 날짜 — 필터 줄 끝 단추 → 작은 달력(매각기일 있는 날 점), 누르면 그날 물건만 · 다시 누르면 풀림(웹 관심물건 날짜 칸과 같다) */
-const bday = ref('');
-const bdayOpen = ref(false);
-const bdayMonth = ref<Date | null>(null);
-const bdayPos = ref({ left: 0, top: 0 });
+/** 폴더 — 웹 관심폴더를 읽어 거르기만 한다(2027-01-02 사용자 '입찰일을 빼고 단계 오른쪽에 · 폴더로'). 필터 줄의 입찰일 단추 · 작은 달력은 뺐다.
+ *  폴더 목록 · 순서는 계정 설정 webFolders [{id,name}], 물건의 폴더는 물건 문서 webFolder(웹 FD 와 같은 곳). 앱에서 만들기 · 옮기기는 하지 않는다(쓰기 없음).
+ *  지운 폴더에 있던 물건은 '폴더없음'으로 센다(웹과 같다). 고른 폴더는 이 기기에 id 하나만 남긴다 */
+const FD_NONE = '_none';
+const FD_KEY = 'wlp.folder';
+const folders = ref<Array<{ id: string; name: string }>>([]);
+const foldersLoaded = ref(false);
+const readFd = () => { try { return (localStorage.getItem(FD_KEY) || '').slice(0, 80); } catch { return ''; } };
+const fdFilter = ref(readFd());
+const fdHas = (id: string) => folders.value.some((f) => f.id === id);
+const rawFd = (item: AuctionDetail) => String(item.webFolder ?? '');
+/** 물건의 폴더 — 목록에 없는(지운) 폴더면 빈 값. 목록이 오기 전엔 물건 칸 그대로 */
+const fdOf = (item: AuctionDetail) => { const f = rawFd(item); return !foldersLoaded.value ? f : f && fdHas(f) ? f : ''; };
+const inFolder = (item: AuctionDetail, f: string) => (!f ? true : f === FD_NONE ? !fdOf(item) : fdOf(item) === f);
+const setFd = (v: string) => {
+  fdFilter.value = v;
+  try { if (v) localStorage.setItem(FD_KEY, v); else localStorage.removeItem(FD_KEY); } catch { /* 저장 못 해도 화면은 그대로 동작한다 */ }
+};
+const applyFolders = (prefs: { webFolders?: Array<{ id?: unknown; name?: unknown }> } | null) => {
+  if (!prefs) return;   // 못 읽었으면 고른 폴더를 지우지 않는다
+  const list = Array.isArray(prefs.webFolders) ? prefs.webFolders : [];
+  folders.value = list.filter((f) => f && f.id && f.name).map((f) => ({ id: String(f.id), name: String(f.name).slice(0, 20) }));
+  foldersLoaded.value = true;
+  if (fdFilter.value && fdFilter.value !== FD_NONE && !fdHas(fdFilter.value)) setFd('');   // 보던 폴더가 지워졌으면 전체로
+};
+const fdOptions = computed<Array<{ id: string; name: string; n: number }>>(() => {
+  const n = (f: string) => prePool.value.filter((item) => (!saleTab.value || saleStOf(item) === saleTab.value) && inFolder(item, f)).length;
+  return [{ id: '', name: '전체' }, ...folders.value, { id: FD_NONE, name: '폴더없음' }].map((f) => ({ ...f, n: n(f.id) }));
+});
+const fdText = computed(() => (!fdFilter.value ? '폴더' : fdFilter.value === FD_NONE ? '폴더없음' : folders.value.find((f) => f.id === fdFilter.value)?.name || '폴더'));
+const pickFd = (v: string) => { setFd(v); filterOpen.value = ''; };
+
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
-const bdayBase = computed(() => bdayMonth.value ?? (bday.value ? new Date(`${bday.value}T00:00:00`) : new Date()));
-const bdayMarks = computed(() => new Set(store.auctions.filter((x) => !x.id.startsWith('onbid-')).map((x) => String(x.eventDate ?? '').slice(0, 10)).filter(Boolean)));
-const bdayCells = computed(() => {
-  const y = bdayBase.value.getFullYear(); const m = bdayBase.value.getMonth();
-  const start = new Date(y, m, 1).getDay(); const days = new Date(y, m + 1, 0).getDate();
-  const out: Array<{ d: number; key: string; wd: number } | null> = [];
-  for (let i = 0; i < start; i += 1) out.push(null);
-  for (let d = 1; d <= days; d += 1) out.push({ d, key: `${y}-${pad2(m + 1)}-${pad2(d)}`, wd: (start + d - 1) % 7 });
-  while (out.length < 42) out.push(null);   // 늘 6줄 — 달마다 높이가 바뀌지 않게
-  return out;
-});
-const bdayChipText = computed(() => (bday.value ? `${bday.value.slice(5).replace('-', '.')}(${weekdayLabel(bday.value)})` : '입찰일'));   // 이름은 입찰일(2026-12-13 사용자)
-const toggleBday = (evt: MouseEvent) => {
-  if (bdayOpen.value) { bdayOpen.value = false; return; }
-  const box = (evt.currentTarget as HTMLElement).getBoundingClientRect();
-  const width = 300;
-  bdayPos.value = { left: Math.max(8, Math.min(box.right - width, window.innerWidth - width - 8)), top: box.bottom + 6 };
-  bdayMonth.value = null;
-  bdayOpen.value = true;
-};
-const moveBday = (n: number) => { const b = bdayBase.value; bdayMonth.value = new Date(b.getFullYear(), b.getMonth() + n, 1); };
-const pickBday = (key: string) => { bday.value = key && bday.value !== key ? key : ''; bdayOpen.value = false; };
 
 watch(
   () => [route.name, route.query.status] as const,
@@ -357,9 +362,11 @@ watch(
     if (name !== 'auction-watchlist') return;
     store.resetListFilters();
     stgFilter.value = '';
+    fdFilter.value = readFd();   // 적어 둔 폴더로(아래 ?status 진입 때만 이번 한 번 푼다)
     // 더보기 > 마이페이지에서 ?status=… 로 들어오면 그 단계만 걸러 준다(임장예정 · 임장완료는 위 필터 넷으로)
     if (typeof status === 'string' && status) {
       saleTab.value = '';   // 그 단계 물건이 모두 보이게 — 적어 둔 탭은 그대로 둔다
+      fdFilter.value = '';   // 폴더도 이번만 푼다(적어 둔 폴더는 그대로)
       if (status === '임장예정' || status === '임장완료') stgFilter.value = status === '임장예정' ? 'plan' : 'done';
       else store.setFilter(status as AuctionStatus | '전체');
     }
@@ -466,6 +473,19 @@ watch(
             </ul>
           </template>
         </div>
+        <!-- 폴더 — 웹 관심폴더로 거르기만(2027-01-02 사용자). 목록은 칸 오른쪽 끝에 맞춰 펼친다(화면 밖으로 나가지 않게) -->
+        <div class="wlp-filter-cell">
+          <button type="button" :class="['wlp-filter-btn', { on: !!fdFilter }]" @click="toggleFilter('fd')">
+            <svg class="wlp-filter-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4.2l2 2H19a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z" /></svg>
+            <span class="wlp-filter-txt">{{ fdText }}</span>
+          </button>
+          <template v-if="filterOpen === 'fd'">
+            <div class="wlp-filter-backdrop" @click="filterOpen = ''" />
+            <ul class="wlp-filter-pop end">
+              <li v-for="f in fdOptions" :key="f.id" :class="['wlp-filter-opt', 'fd', { on: fdFilter === f.id }]" @click="pickFd(f.id)"><span>{{ f.name }}</span><em>{{ f.n.toLocaleString('ko-KR') }}</em></li>
+            </ul>
+          </template>
+        </div>
         <div class="wlp-filter-cell sort">
           <button
             type="button"
@@ -488,9 +508,6 @@ watch(
             <span>{{ sortMode === 'route' ? '임장순' : '날짜순' }}</span>
           </button>
         </div>
-        <button type="button" :class="['wlp-bday-btn', { on: !!bday }]" :aria-expanded="bdayOpen" aria-label="입찰일 달력" @click.stop="toggleBday">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18" /></svg>{{ bdayChipText }}
-        </button>
       </div>
 
       <!-- 탭 — 전체 · 진행 · 예정 · 매각 · 종국 · 진행외(2026-12-20 사용자). 숫자는 위 거르기까지 지난 건수 -->
@@ -558,34 +575,6 @@ watch(
       </p>
     </div>
 
-    <!-- 날짜 달력 — 카드 밖(글 위)에 뜬다 -->
-    <Teleport to="body">
-      <template v-if="bdayOpen">
-        <div class="wlp-bid-backdrop" @click.stop="bdayOpen = false" />
-        <div class="wlp-bday-pop" role="dialog" aria-label="입찰일 달력" :style="{ left: `${bdayPos.left}px`, top: `${bdayPos.top}px` }" @click.stop>
-          <div class="wlp-bday-h">
-            <button type="button" aria-label="이전 달" @click="moveBday(-1)">‹</button>
-            <b>{{ bdayBase.getFullYear() }}년 {{ bdayBase.getMonth() + 1 }}월</b>
-            <button type="button" aria-label="다음 달" @click="moveBday(1)">›</button>
-            <button type="button" class="all" @click="pickBday('')">전체보기</button>
-          </div>
-          <div class="wlp-bday-g">
-            <span v-for="(w, i) in ['일', '월', '화', '수', '목', '금', '토']" :key="w" :class="['w', { sun: i === 0, sat: i === 6 }]">{{ w }}</span>
-            <template v-for="(c, i) in bdayCells" :key="i">
-              <span v-if="!c" class="d" />
-              <button
-                v-else
-                type="button"
-                :class="['d', { sun: c.wd === 0, sat: c.wd === 6, m: bdayMarks.has(c.key), sel: bday === c.key, today: c.key === todayIso() }]"
-                :disabled="!bdayMarks.has(c.key)"
-                @click="pickBday(c.key)"
-              >{{ c.d }}</button>
-            </template>
-          </div>
-          <div class="wlp-bday-k"><span><b />입찰일</span><span><i />오늘</span></div>
-        </div>
-      </template>
-    </Teleport>
     <AppConfirm :box="confirmBox" @close="confirmBox = null" />
 
     <AppMobileBottomNav active="watchlist" />
@@ -744,29 +733,9 @@ watch(
    흰색은 단계별 색 규칙과 자릿수가 같아 밀리므로 .st-*.on 쪽에 같이 적는다 */
 /* 단계가 이어진다는 표시 — 카드의 단계 화살표(▶ 10px)와 같은 모양에 절반 크기 */
 .wlp-step-arrow { flex: 0 0 auto; color: #9ca3af; font-size: 4px; margin: 0 -1px; }
-/* 웹과 통일(2026-12-13) — 단계 필터 넷 + 줄 끝 날짜 단추 */
+/* 웹과 통일(2026-12-13) — 단계 필터 넷(줄 끝 날짜 단추는 2027-01-02 뺌) */
 .wlp-steps4 { justify-content: flex-start; gap: 6px; }
 .wlp-steps4 .wlp-step { padding: 5px 9px; }   /* 넷뿐이라 알약 안쪽을 넓힌다 — 전체 · 낙찰이 빡빡했다(2026-12-13 사용자) */
-.wlp-bday-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; box-sizing: border-box; height: 30px; padding: 0 8px; border: 1px solid #e3e8f0; border-radius: 7px; background: #fff; color: #6b7280; font: inherit; font-size: 11.5px; font-weight: 600; letter-spacing: -0.3px; white-space: nowrap; cursor: pointer; }
-.wlp-bday-btn.on { border-color: #2b6df3; background: #eef4ff; color: #2b6df3; font-weight: 700; }
-.wlp-bday-pop { position: fixed; z-index: 1201; width: 300px; box-sizing: border-box; padding: 10px 12px; background: #fff; border: 1px solid #e3e8f0; border-radius: 12px; box-shadow: 0 10px 28px rgba(15, 23, 42, .2); }
-.wlp-bday-h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-.wlp-bday-h b { font-size: 14px; font-weight: 800; color: #111827; }
-.wlp-bday-h button { width: 28px; height: 28px; border: 1px solid #e3e8f0; border-radius: 7px; background: #fff; color: #6b7280; font: inherit; font-size: 15px; cursor: pointer; }
-.wlp-bday-h button.all { width: auto; margin-left: auto; padding: 0 9px; font-size: 12px; font-weight: 600; }
-.wlp-bday-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
-.wlp-bday-g .w { height: 22px; line-height: 22px; font-size: 11px; font-weight: 700; color: #6b7280; }
-.wlp-bday-g .d { position: relative; height: 34px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #111827; font: inherit; font-size: 13px; }
-.wlp-bday-g .sun { color: #e03131; } .wlp-bday-g .sat { color: #2b6df3; }
-.wlp-bday-g .d:disabled { cursor: default; }
-.wlp-bday-g .d.m { background: #f3f6fb; font-weight: 700; cursor: pointer; }
-.wlp-bday-g .d.m::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #2b6df3; }
-.wlp-bday-g .d.sel { background: #2b6df3; color: #fff; }
-.wlp-bday-g .d.sel::after { background: #fff; }
-.wlp-bday-g .d.today { box-shadow: inset 0 0 0 1.5px #f07900; }
-.wlp-bday-k { display: flex; gap: 12px; margin-top: 6px; font-size: 11px; color: #6b7280; }
-.wlp-bday-k b { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: #2b6df3; vertical-align: 1px; }
-.wlp-bday-k i { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border: 1.5px solid #f07900; border-radius: 50%; vertical-align: 0; }
 /* 카드 단계 칩(웹 목록 카드와 같은 색) · 메뉴 */
 .wlp-stg { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 7px; border: 0; border-radius: 6px; background: #f1f3f7; color: #6b7280; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: -0.2px; cursor: pointer; }
 .wlp-stg::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
@@ -905,7 +874,7 @@ watch(
 .wlp-sort-btn.on { border-color: #d2e2fb; background: #eaf1ff; color: #2b6df3; }
 /* 필터 줄에 놓인 정렬 버튼 — 옆 칸들과 높이·폭을 맞춘다 */
 .wlp-filter-cell .wlp-sort-btn { width: 100%; height: 30px; padding: 5px 6px; gap: 2px; line-height: 1.35; }
-/* 필터 줄 상자 높이 하나 — 전체 · 법원 · 날짜순 · 보관함 · 휴지통 · 고르기 · 입찰일 모두 30(2026-12-14 사용자 '세로 폭 맞춰') */
+/* 필터 줄 상자 높이 하나 — 전체 · 법원 · 단계 · 폴더 · 날짜순 모두 30(2026-12-14 사용자 '세로 폭 맞춰') */
 .wlp-filter-btn { box-sizing: border-box; height: 30px; }
 /* 그림은 글자와 같은 색을 따라간다 (날짜순 초록 → 임장순 파랑) */
 .wlp-sort-ico { flex: 0 0 auto; width: 13px; height: 13px; }
@@ -1188,7 +1157,6 @@ watch(
 .wlp-phase-row .wlp-phase:has(.wlp-phase-caret) { position: relative; }
 
 /* 마지막 알약의 메뉴 — 알약 바로 아래, 글 위에 뜬다 */
-.wlp-bid-backdrop { position: fixed; inset: 0; z-index: 120; }
 .wlp-bid-menu {
   position: fixed; z-index: 121;
   margin: 0; padding: 4px 0; list-style: none; width: 156px;
@@ -1295,6 +1263,12 @@ watch(
 /* 고른 줄은 그림도 같이 물든다 */
 .wlp-filter-opt.on .wlp-opt-ico { color: currentColor; }
 .wlp-filter-opt.on { color: #2a5fbf; }
+/* 폴더 목록 — 줄 끝 칸이라 오른쪽 끝에 맞춰 펼치고, 이름 옆에 건수(긴 이름은 줄임표) */
+.wlp-filter-pop.end { left: auto; right: 0; }
+.wlp-filter-opt.fd { justify-content: space-between; gap: 12px; }
+.wlp-filter-opt.fd span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.wlp-filter-opt.fd em { flex: 0 0 auto; font-style: normal; font-size: 12px; color: #9ca3af; font-variant-numeric: tabular-nums; }
+.wlp-filter-opt.fd.on em { color: #2a5fbf; }
 
 /* 바로 아래 자식만 — 안쪽 팝업의 체크박스까지 상자로 그려지면 안 된다 */
 .wlp-filter-btn,
