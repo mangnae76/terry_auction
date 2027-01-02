@@ -240,15 +240,25 @@ const cardArgs = (request: Request) => { const u = new URL(request.url); const c
   return /^B\d{6}$/.test(cd) && /^\d{14}$/.test(cs) && seq >= 1 && seq <= 999 ? { cd, cs, seq, front: u.searchParams.get('f') === 'w' } : null; };
 
 /** 목록 카드 사진 한 장 — 건물 전경(감정평가 첫 장), 상가는 f=w 로 전경도 첫 장 */
+/* 카드 사진 바꿔 쓰기 — 법원에 올라온 감정평가 첫 장 자체가 잘린 파일인 물건(아래 절반 회색). 값은 법원 사진 목록의 번호.
+ * 2027-01-03 사용자 '대표 사진 깨진 채로 나와, 다른 걸로 엎어쳐' — 2026타경504197(경서동 753-2 정원아트빌) → 1번(건물 전경) */
+const THUMB_FIX: Record<string, number> = { 'B000240/20260130504197/1': 1 };
 export const handleCourtThumb = async (request: Request, env: Env, cors: Record<string, string>): Promise<Response> => {
   const a = cardArgs(request); if (!a) return new Response('bad', { status: 400, headers: cors });
-  const key = `img2/${a.cd}/${a.cs}/${a.seq}/${a.front ? "w" : "a"}`;
+  const fix = THUMB_FIX[`${a.cd}/${a.cs}/${a.seq}`];   // 법원 원본이 깨진 물건 — 다른 장으로(아래 표)
+  const key = `img2/${a.cd}/${a.cs}/${a.seq}/${a.front ? "w" : "a"}${fix !== undefined ? `-i${fix}` : ''}`;
   let hit = await cGet(key); if (hit) { const b = await hit.arrayBuffer(); hit = b.byteLength < 8 ? undefined : new Response(b, { headers: { 'Content-Type': hit.headers.get('Content-Type') || 'image/jpeg' } }); }   // 예전에 남은 0바이트 보관본은 버린다
+  if (!hit && fix !== undefined) {   // 바꿔 쓰는 물건 — 상세 사진 한 장 길(handleCourtPic)로 받아 30일 보관
+    const sub = new URL(request.url); sub.pathname = '/api-court-pic'; sub.search = `?cd=${a.cd}&cs=${a.cs}&seq=${a.seq}&i=${fix}`;
+    const r = await handleCourtPic(new Request(sub.toString()), env, {}).catch(() => null);
+    if (r && r.ok) { const t = r.headers.get('Content-Type') || 'image/jpeg'; const bin = await r.arrayBuffer(); if (bin.byteLength >= 8) { await cPut(key, bin, t); hit = new Response(bin, { headers: { 'Content-Type': t } }); } }
+  }
   if (!hit) {   // Supabase 보관함 — 대법원에 묻지 않음. 사진 번호는 brief 에(상세 사진과 같은 p{번호}.jpg), 예전 보관분은 a.jpg · w.jpg
     const k = `${a.cd}/${a.cs}/${a.seq}`;
     const br = await sbGet(env, `${k}/brief.json`); let idx = -1; let solid = false;
     let ph: string[] = [];
     if (br) { try { const b = await br.json() as { ia?: number; iw?: number; ph?: string[]; land?: number; txt?: string }; solid = !!(b.land || b.txt); idx = Number((a.front ? b.iw : b.ia) ?? -1); ph = b.ph ?? []; } catch { idx = -1; } }
+    if (fix !== undefined) idx = fix;
     if (idx < 0) {   // 카드 값이 '사진 없음'이어도 상세에서 받아 둔 사진이 있으면 그것으로(2026-12-17)
       const [dt, hs] = await Promise.all([sbGet(env, `${k}/detail.json`), sbPhOf(env, a.cd, a.cs, a.seq)]);
       if (dt && hs && hs.length) { try { const { ia, iw } = listPicIdx((await dt.json() as { pics?: Array<{ kind?: string }> }).pics ?? []); idx = a.front ? iw : ia; if (idx >= 0) ph = hs; } catch { idx = -1; } }
