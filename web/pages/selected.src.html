@@ -18277,6 +18277,7 @@ if (S.modal && S.modal.kind === 'aiset') renderModal(); else if (S.route === 'my
         break;
       }
       case 'go-list': if (t.closest('.gnb, .g-mega, #gMega')) { fvModeSet('list'); if (fvWide()) { S.l1Sel = ''; L1.open = false; } }   /* 위 메뉴 '관심물건'은 무조건 목록부터(2026-12-28 사용자) — 화면 안 '관심물건으로' 뒤로 단추는 보던 보기로 */
+        if (S.route === 'list' && t.closest('.gnb, .g-mega, #gMega')) { S.pop = ''; render(); toTop(); writeHash(true); break; }   /* 이미 관심물건(상세가 열린 채)이면 go 가 '같은 화면'이라 그대로 둔다 — 목록으로 다시 그린다(2027-01-02 사용자 '왜 상세에 계속 남아 있어') */
         go('list'); break;
       case 'ih-doc': { const r0 = it ? l1Row(it) : null; if (!r0 || !r0.x || r0.x.nolink) { toast('이 물건은 법원 서류가 없습니다.', 'info'); break; } dwOpen(r0.x, LS.det && LS.det.x && LS.det.x.id === r0.x.id ? LS.det.d : null); break; }   /* 단계 화면 카드 서류 — 상세와 같은 서류 창 */
       case 'ih-goto': { if (!it) break; S.l1Sel = it.id; L1.open = true; go('list'); setTimeout(() => { const sp = l1Spot(it); const mv = L1.mv; if (mv && mv.native && sp && sp.lat && sp.lng) { mv.native.map.setLevel(3); mv.native.map.setCenter(new mv.native.k.LatLng(Number(sp.lat), Number(sp.lng))); } }, 700); break; }   /* 물건위치 — 관심물건 지도를 이 물건으로 */
