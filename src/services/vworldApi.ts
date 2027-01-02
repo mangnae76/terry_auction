@@ -91,7 +91,9 @@ const callPage = async (pnu: string, pageNo: number, stdrYear?: string): Promise
 /** 공시가격은 무조건 올해(그해 1월 1일 기준) 값만 쓴다 — 지난해 값으로 메우지 않는다(사용자 결정, 2026-11-10).
  *  연도 없이 부르면 오래된 해부터 1,000줄씩 와서, 큰 단지(1,129세대 × 10년 = 11,290줄)는 첫 쪽에 2020년만 담겼다
  *  (2026타경50132 — 2026년 3억 4,500만 원 대신 2020년 2억 9,300만 원). 올해 연도를 붙이고 쪽을 넘겨 다 받는다 */
-export const PRICE_YEAR = String(new Date().getFullYear());
+/* 그해 공시가는 4월 말에 나온다 — 1~4월에 '올해'를 찾으면 전부 빈칸 · 받아 둔 캐시도 다 빗나간다(2027-01-03 사용자 '공시가가 빠져 있어, 빨리 집어넣어').
+ * 5월 1일 전까지는 공시된 가장 늦은 해(지난해)를 쓴다 */
+export const PRICE_YEAR = ((d) => String(d.getMonth() >= 4 ? d.getFullYear() : d.getFullYear() - 1))(new Date());
 const callOnce = async (pnu: string, year: string = PRICE_YEAR): Promise<PriceRow[]> => {   /* year — 매각사례는 매각 당시 연도(2026-12-10), 나머지는 올해 */
   const rows: PriceRow[] = [];
   for (let page = 1; page <= 5; page += 1) {
