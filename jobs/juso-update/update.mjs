@@ -226,7 +226,7 @@ const main = async () => {
   if (!KEY) throw new Stop('JUSO_UPDATE_KEY 없음');
   if (!SB || !SBKEY) throw new Stop('SUPABASE_URL · SUPABASE_SECRET_KEY 없음');
   const state = await getState(); const rs = ranges(state);
-  if (!rs.length) { log(`새로 물을 날 없음 — 지난번 ${state && state.last}까지 반영`); await putLog(true, true); return; }
+  if (!rs.length) { log(`새로 물을 날 없음 — 지난번 ${state && state.last}까지 반영`); return; }   // 기록은 덮지 않는다(01-02 — 14:00 한 번 더 실행이 11:00 받은 기록을 지우지 않게)
   /* 실행기 위치(원인 찾기 12-29) — 어느 지역 · 어느 IP 대역에서 막히는지 성공 · 실패 날을 견줘 본다 */
   try { const w = await (await fetch('https://ipinfo.io/json', { signal: AbortSignal.timeout(8000) })).json(); log(`실행기 위치 — ${w.ip} · ${w.city || '?'} ${w.region || ''} ${w.country || ''} · ${w.org || ''}`); } catch { log('실행기 위치 — 확인 안 됨'); }
   log(`시작 — 자료 ${CODES.join(' · ')} · ${rs.map(([a, b]) => `${a}~${b}`).join(', ')}${DRY ? ' · 시험(쓰지 않음)' : ''}`);
