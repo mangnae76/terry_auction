@@ -8093,17 +8093,17 @@ if (detailSink) detailSink.value = reactive({ sonCaseSaleRow, cmpUnitBase, total
               <col />
             </colgroup>
             <tbody>
-              <tr><th rowspan="2">공시가격</th><td>{{ fullAddress }}</td></tr>
+              <tr><th>주소</th><td>{{ fullAddress }}</td></tr>
               <!-- 웹과 같다 — PDF 금액(없으면 PDF 표기) / 공동주택가격(시세분석과 같은 브이월드 조회). 아파트도 빌라와 같이 둘 다 -->
               <tr>
+                <th>공시가격</th>
                 <td>
                   <template v-if="auction?.officialPriceValue">공동주택공시가 {{ formatMoney(auction?.officialPriceValue) }}원 <span class="adp-na">(PDF)</span></template>
                   <template v-else-if="officialPdfNote">{{ officialPdfNote }} <span class="adp-na">(PDF)</span></template>
-                  <span v-else class="adp-na">PDF에 공시가격 없음</span>
-                  /
-                  <template v-if="officialPriceAuto">공동주택가격 {{ formatMoney(officialPriceAuto) }}원 · 허그 전세 {{ formatMoney(Math.round(Number(officialPriceAuto) * 1.26)) }}원 <span class="adp-na">(× 126%)</span> <span class="adp-na">({{ officialPriceYear ? `${officialPriceYear}-01-01 기준 · ` : '' }}검증)</span></template>
-                  <span v-else-if="officialPriceDone" class="adp-na">{{ PRICE_YEAR }}-01-01 기준 공동주택가격 없음</span>
-                  <span v-else class="adp-na">공동주택가격 조회 중…</span>
+                  <template v-if="auction?.officialPriceValue || officialPdfNote"> / </template>
+                  <template v-if="officialPriceAuto">{{ formatMoney(officialPriceAuto) }}원 · 허그 전세 {{ formatMoney(Math.round(Number(officialPriceAuto) * 1.26)) }}원 <span class="adp-na">(× 126%)</span> <span class="adp-na">({{ officialPriceYear ? `${officialPriceYear}-01-01 기준 · ` : '' }}검증)</span></template>
+                  <span v-else-if="officialPriceDone" class="adp-na">{{ PRICE_YEAR }}-01-01 기준 없음</span>
+                  <span v-else class="adp-na">조회 중…</span>
                 </td>
               </tr>
             </tbody>

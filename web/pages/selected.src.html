@@ -10914,10 +10914,10 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
         if (LS.det && LS.det.id === x.id) lsSidePaint();
       });
     }
-    const pubPart = !pub || pub.busy ? '<span class="it-na">공동주택가격 조회 중…</span>'
-      : pub.price ? `공동주택가격 ${Number(pub.price).toLocaleString('ko-KR')}원 · 허그 전세 ${Math.round(Number(pub.price) * 1.26).toLocaleString('ko-KR')}원 <span class="it-na">(× 126%)</span><br><span class="it-na">(${pub.year ? `${esc(String(pub.year).slice(2))}.01.01 기준 · ` : ''}검증)</span>`   /* 날짜는 아래 줄로(2026-12-15 사용자) */
-        : `<span class="it-na">공동주택가격 없음<br>(${String(((d) => (d.getMonth() >= 4 ? d.getFullYear() : d.getFullYear() - 1))(new Date())).slice(2)}.01.01 기준)</span>`;
-    const status = itCard('status', '물건현황', `<table class="it-kv cols2"><tbody><tr><th rowspan="2">공시가격</th><td>${esc(full)}</td></tr><tr><td>${pubPart}</td></tr></tbody></table>`);
+    const pubPart = !pub || pub.busy ? '<span class="it-na">조회 중…</span>'
+      : pub.price ? `${Number(pub.price).toLocaleString('ko-KR')}원 · 허그 전세 ${Math.round(Number(pub.price) * 1.26).toLocaleString('ko-KR')}원 <span class="it-na">(× 126%)</span><br><span class="it-na">(${pub.year ? `${esc(String(pub.year).slice(2))}.01.01 기준 · ` : ''}검증)</span>`   /* 날짜는 아래 줄로(2026-12-15 사용자) */
+        : `<span class="it-na">없음<br>(${String(((d) => (d.getMonth() >= 4 ? d.getFullYear() : d.getFullYear() - 1))(new Date())).slice(2)}.01.01 기준)</span>`;
+    const status = itCard('status', '물건현황', `<table class="it-kv cols2"><tbody><tr><th>주소</th><td>${esc(full)}</td></tr><tr><th>공시가격</th><td>${pubPart}</td></tr></tbody></table>`);
     const bl = (d.bld || []).flat(); const own = bl.find((r) => /전유/.test(r.rletDvsDts || ''));
     const st = (/(\S+구조)/.exec(String((own || {}).bldSdtrDtlDts || '')) || [])[1] || '';
     const structure = st || t.structure || '';
@@ -12720,14 +12720,14 @@ ${it && !lsd ? `      <section class="l1x-m" aria-label="물건정보"${open ? '
     /* 표기가 없을 때 남는 '1억 미만'은 물건을 만들 때 넣는 기본값이라 PDF 값으로 보이지 않는다 — '1억 이상'은 PDF 에서만 온다 */
     const note = a.officialPriceNote || (a.officialPriceBand === '1억 이상' ? '공시가 1억 이상' : '');
     const pdfPart = a.officialPriceValue ? `공동주택공시가 ${Number(a.officialPriceValue).toLocaleString('ko-KR')}원 <span class="it-na">(PDF)</span>`
-      : note ? `${esc(note)} <span class="it-na">(PDF)</span>` : '<span class="it-na">PDF에 공시가격 없음</span>';
+      : note ? `${esc(note)} <span class="it-na">(PDF)</span>` : '';   /* PDF 값이 없으면 글 없이(2027-01-03 사용자 '저 스트링 빼') */
     const pub = CLOUD.pubPrice.get(it.id);
     if (!pub && CLOUD.T && CLOUD.T.lookupAddress && full) fetchPubFor(it.id);
-    const pubPart = !pub || pub.busy ? '<span class="it-na">공동주택가격 조회 중…</span>'
-      : pub.price ? `공동주택가격 ${Number(pub.price).toLocaleString('ko-KR')}원 · 허그 전세 ${Math.round(Number(pub.price) * 1.26).toLocaleString('ko-KR')}원 <span class="it-na">(× 126%)</span><br><span class="it-na">(${pub.year ? `${esc(String(pub.year).slice(2))}.01.01 기준 · ` : ''}검증)</span>`   /* 날짜는 아래 줄로(2026-12-15 사용자) */
-        : `<span class="it-na">공동주택가격 없음<br>(${String(((d) => (d.getMonth() >= 4 ? d.getFullYear() : d.getFullYear() - 1))(new Date())).slice(2)}.01.01 기준)</span>`;   /* 올해 값만 쓴다(앱 vworldApi PRICE_YEAR) */
-    const price = `${pdfPart} / ${pubPart}`;
-    return itCard('status', '물건현황', `<table class="it-kv cols2"><tbody><tr><th rowspan="2">공시가격</th><td>${esc(full)}</td></tr><tr><td>${price}</td></tr></tbody></table>`);
+    const pubPart = !pub || pub.busy ? '<span class="it-na">조회 중…</span>'
+      : pub.price ? `${Number(pub.price).toLocaleString('ko-KR')}원 · 허그 전세 ${Math.round(Number(pub.price) * 1.26).toLocaleString('ko-KR')}원 <span class="it-na">(× 126%)</span><br><span class="it-na">(${pub.year ? `${esc(String(pub.year).slice(2))}.01.01 기준 · ` : ''}검증)</span>`   /* 날짜는 아래 줄로(2026-12-15 사용자) */
+        : `<span class="it-na">없음<br>(${String(((d) => (d.getMonth() >= 4 ? d.getFullYear() : d.getFullYear() - 1))(new Date())).slice(2)}.01.01 기준)</span>`;   /* 올해 값만 쓴다(앱 vworldApi PRICE_YEAR) */
+    const price = pdfPart ? `${pdfPart} / ${pubPart}` : pubPart;
+    return itCard('status', '물건현황', `<table class="it-kv cols2"><tbody><tr><th>주소</th><td>${esc(full)}</td></tr><tr><th>공시가격</th><td>${price}</td></tr></tbody></table>`);
   }
   /* 공동주택가격 — 물건마다 한 번(창을 열어 둔 동안). 호실 단위 캐시는 브이월드 쪽에 있다 */
   async function fetchPubFor(id) {
