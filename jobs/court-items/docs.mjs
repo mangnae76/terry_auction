@@ -32,7 +32,9 @@ const COURTS = String(process.env.COURTS || '').split(',').map((s) => s.trim()).
 const LIMIT = Number(process.env.LIMIT || 0);   // 시험 — 사건 수 제한
 if (!SB || !KEY) { console.log('Supabase 설정 없음 — 끝'); process.exit(0); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const pace = () => sleep(2000 + Math.random() * 1000);   // 요청 사이 2~3초(2026-12-23 사용자 '짧은 시간에 수천 건 요청하면 IP 차단 — 지연' → 21:45 '2초 하자, 2, 3초'). 예전 1~2초
+const PACE0 = Math.max(2000, Number(process.env.DOC_PACE || 2000));   // 한 동만 받을 땐 더 천천히(2027-01-02)
+const DONG = String(process.env.DONG || '').trim();   // 한 동만(2027-01-02 사용자 '경서동 거는 … 저속으로 받아')
+const pace = () => sleep(PACE0 + Math.random() * 1000);   // 요청 사이 2~3초(2026-12-23 사용자 '짧은 시간에 수천 건 요청하면 IP 차단 — 지연' → 21:45 '2초 하자, 2, 3초'). 예전 1~2초
 const sb = (p) => fetch(`${SB}/rest/v1/${p}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` }, signal: AbortSignal.timeout(90000) });
 const sbStore = (p, init = {}) => fetch(`${SB}/storage/v1/object/${p}`, { signal: AbortSignal.timeout(90000), ...init, headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', ...(init.headers || {}) } });
 const upsertDoc = (collection, id, payload) => fetch(`${SB}/rest/v1/cache_docs`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
@@ -324,7 +326,7 @@ const main = async () => {
     COURT_OF.set(k, cid);
   };
   for (const id of ids) { const d = ((await (await sb(`cache_docs?select=payload&collection=eq.courtItems&id=eq.${encodeURIComponent(id)}`)).json()) || [])[0];
-    for (const x of (d && d.payload && d.payload.rows) || []) { add(x, id, false); keepCases.add(`${String(x.id).slice(0, 7)}/${String(x.id).slice(7, 21)}`); } }
+    for (const x of (d && d.payload && d.payload.rows) || []) { if (!DONG || String(x.dong || '').includes(DONG)) add(x, id, false); keepCases.add(`${String(x.id).slice(0, 7)}/${String(x.id).slice(7, 21)}`); } }
   /* 매각 결과 물건은 열지 않는다(2026-12-19 사용자 '매각 물건 왜 자꾸 여는 거야, 그건 딴 데서 봤잖아') — 예전엔 최근 7일 매각 물건 문건송달. keepCases(지우기 막기)만 남김 */
   const cut7 = new Date(Date.now() + 9 * 3600e3 - 7 * DAY).toISOString().slice(0, 10); const cut2y = new Date(Date.now() - 730 * DAY).toISOString().slice(0, 10);
   const rids = ((await (await sb('cache_docs?select=id&collection=eq.courtResults')).json()) || []).map((d) => d.id).filter((id) => String(id).slice(-7) >= cut2y.slice(0, 7));

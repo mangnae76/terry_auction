@@ -52,8 +52,13 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - run: |
-          if [ -f HOLD ]; then echo "멈춤 — jobs/court-items/HOLD 있음(2026-12-24 사용자 '법원 것도 받지 마, 일단 홀드')"; exit 0; fi   # 어떤 시작이든(워커 01:00 · 푸시 · 다시 받기)
-          if [ "${{ github.event_name }}" = "push" ]; then
+          # 한 동만(2027-01-02 사용자 '경서동 거는 예정 · 진행 · 매각물건 저속으로 받아, 사진도') — ONLY 파일 '날짜 법원 동'. 적힌 날과 다음 날까지만 HOLD 를 이 동에 한해 비켜 간다
+          ONLY_OK=""; if [ -s ONLY ]; then read -r OD OC ODONG < ONLY; LIM="$(TZ=Asia/Seoul date -d "$OD +1 day" +%F 2>/dev/null)"; NOW="$(TZ=Asia/Seoul date +%F)"; if [ -n "$LIM" ] && [ -n "$ODONG" ] && [ ! "$NOW" \> "$LIM" ]; then ONLY_OK=1; echo "한 동만 — $OC $ODONG($OD)"; fi; fi
+          if [ -f HOLD ] && [ -z "$ONLY_OK" ]; then echo "멈춤 — jobs/court-items/HOLD 있음(2026-12-24 사용자 '법원 것도 받지 마, 일단 홀드')"; exit 0; fi   # 어떤 시작이든(워커 01:00 · 푸시 · 다시 받기)
+          if [ -n "$ONLY_OK" ]; then
+            if [ "${{ github.event_name }}" != "push" ]; then echo "한 동만 — 목록은 푸시로 한 번만 받는다(새벽 시작은 쉼)"; exit 0; fi
+            export COURTS="$OC" FORCE=1 NX_OFF=1 DOSI_MAX=5000; echo "한 동만 — 목록은 $OC 한 곳(진행 · 예정 · 결과), 다음 기일 단계 끔"
+          elif [ "${{ github.event_name }}" = "push" ]; then
             ONCE="$(tr -d '[:space:]' < once-courts.txt 2>/dev/null)"
             if [ "$ONCE" = "STOP" ]; then echo "멈춤 — once-courts.txt STOP"; exit 0; fi
             case "$ONCE" in DOSI:*) export DOSI_FIRST="${ONCE#DOSI:}"; ONCE="DOSI";; esac   # 'DOSI:인천지방법원' — 그 법원 먼저(2026-12-16)

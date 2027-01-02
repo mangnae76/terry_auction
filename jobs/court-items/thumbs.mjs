@@ -252,6 +252,8 @@ const main = async () => {
   const seen = new Set(); let list = rows.filter((x) => { const k = keyOf(x); if (seen.has(k)) return false; seen.add(k); return true; })
     /* 12-17 — 매각일이 지난 물건(최근 7일 매각 결과)은 맨 뒤로. 대법원이 매각 뒤 상세 · 사진을 내려 빈 응답만 와서, 날짜순으로 맨 앞에 서면 30분을 헛돌았다(301건 모두 빈 응답) */
     .sort((a, b) => ((String(a.date || '9') < TODAY ? 1 : 0) - (String(b.date || '9') < TODAY ? 1 : 0)) || (b.cap - a.cap) || ((a.sched ? 1 : 0) - (b.sched ? 1 : 0)) || String(a.date || '9').localeCompare(String(b.date || '9')) || keyOf(a).localeCompare(keyOf(b)));
+  /* 한 동만(2027-01-02 사용자 '경서동 거는 … 저속으로 받아, 사진도') — DONG · ONLY_COURT 가 있으면 그 법원 그 동 물건만 받는다. 지우기 기준(keep)은 그대로 */
+  if (process.env.DONG) { const dg = String(process.env.DONG).trim(); const oc = String(process.env.ONLY_COURT || '').trim(); list = list.filter((x) => String(x.dong || '').includes(dg) && (!oc || x.cid === oc)); }
   /* 지우기 · 압축은 사진을 다 받은 뒤로 옮김(2026-12-22) — 아침 실행이 스토리지 전체를 먼저 훑느라 받기 시작까지 229분 걸렸다(12-20 다른 시간 실행은 2분) */
   let sharp = null; try { sharp = (await import('sharp')).default; } catch { sharp = null; }
   const st = { all: list.length, have: 0, got: 0, pics: 0, bytes: 0, none: 0, err: 0, blocked: '', left: 0 };

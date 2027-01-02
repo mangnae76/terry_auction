@@ -59,7 +59,10 @@ jobs:
             export COURTS="${ONCE%%:*}"; case "$ONCE" in *:*) export LIMIT="${ONCE##*:}";; esac
           fi
           echo "법원: ${COURTS:-전국} · 제한: ${LIMIT:-없음}"
-          if [ -f HOLD ]; then echo "멈춤 — jobs/court-items/HOLD 있음(2026-12-24 사용자 '법원 것도 받지 마, 일단 홀드')"; exit 0; fi
+          # 한 동만(2027-01-02 사용자 '경서동 거는 예정 · 진행 · 매각물건 저속으로 받아, 사진도') — ONLY 파일 '날짜 법원 동'. 적힌 날과 다음 날까지만 HOLD 를 이 동에 한해 비켜 간다
+          ONLY_OK=""; if [ -s ONLY ]; then read -r OD OC ODONG < ONLY; LIM="$(TZ=Asia/Seoul date -d "$OD +1 day" +%F 2>/dev/null)"; NOW="$(TZ=Asia/Seoul date +%F)"; if [ -n "$LIM" ] && [ -n "$ODONG" ] && [ ! "$NOW" \> "$LIM" ]; then ONLY_OK=1; echo "한 동만 — $OC $ODONG($OD)"; fi; fi
+          if [ -f HOLD ] && [ -z "$ONLY_OK" ]; then echo "멈춤 — jobs/court-items/HOLD 있음(2026-12-24 사용자 '법원 것도 받지 마, 일단 홀드')"; exit 0; fi
+          if [ -n "$ONLY_OK" ]; then export COURTS="$OC" DONG="$ODONG" LANES=1 DOC_PACE=6000 LIMIT=""; echo "한 동만 — 한 줄 · 요청 사이 6~7초"; fi
           node docs.mjs
         env:
           SUPABASE_URL: https://weaqixyhfwmcqkrvmlbj.supabase.co
