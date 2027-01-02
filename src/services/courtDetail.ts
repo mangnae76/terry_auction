@@ -176,7 +176,7 @@ export const courtShotPick = (pics: Array<{ kind?: string; url?: string }>, prop
   const first = (shop ? ap[ap.length - 1] : ap[0]) || of('whole')[0] || '';
   return { whole: first ? [first] : [], plan: [...of('plan'), ...of('etc')] };
 };
-export const courtKeptShotsFor = async (courtName: string, caseNumber: string, itemNo: string | number, propertyKind = ''): Promise<{ whole: string[]; plan: string[] }> => {
+export const courtKeptShotsFor = async (courtName: string, caseNumber: string, itemNo: string | number, propertyKind = '', livePlan = false): Promise<{ whole: string[]; plan: string[] }> => {
   const none = { whole: [] as string[], plan: [] as string[] };
   const m = /(\d{4})\s*타경\s*(\d+)/.exec(String(caseNumber ?? '')); if (!m) return none;
   if (!COURT_CD) COURT_CD = (async () => {
@@ -190,6 +190,11 @@ export const courtKeptShotsFor = async (courtName: string, caseNumber: string, i
   const n1 = n0.replace(/지방법원(?=.+지원$)/, '');   /* '대구지방법원 서부지원' → '대구서부지원' */
   const hit = list.find((c) => /지원$/.test(c.id) && (n0.endsWith(c.id) || n1 === c.id)) || list.find((c) => n0 === c.id || n0.startsWith(c.id));
   if (!hit) return none;
-  const d = await fetchCourtDetailKept(`${hit.cd}${m[1]}0130${m[2].padStart(6, '0')}`, Number(itemNo) || 1).catch(() => null);
+  const docid = `${hit.cd}${m[1]}0130${m[2].padStart(6, '0')}`;
+  if (livePlan) {   // 도면만 중계 서버(대법원 상세)에서 — 스토리지 보관본을 못 읽을 때 쓰는 길(2027-01-02 사용자 '도면 넣어줘 · 법원 사이트 접속해서 받아도 괜찮아')
+    const live = await fetchCourtDetail(docid, Number(itemNo) || 1, true);   // 못 읽으면 던진다 — '도면 없음'으로 적지 않게
+    return { whole: [], plan: courtShotPick((live?.pics ?? []) as Array<{ kind?: string; url?: string }>, propertyKind).plan };
+  }
+  const d = await fetchCourtDetailKept(docid, Number(itemNo) || 1).catch(() => null);
   return courtShotPick((d?.pics ?? []) as Array<{ kind?: string; url?: string }>, propertyKind);
 };

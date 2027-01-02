@@ -18,11 +18,23 @@ export const courtPicsRedo = async (
   const isOld = (e: string) => { const t = tsOf(e); return t > 0 && t <= at + 5000; };
   const ext = a.exteriorUrls ?? []; const fp = a.floorPlanUrls ?? [];
   const shots = await courtKeptShotsFor(a.courtName, a.caseNumber, a.propertyNumber, a.propertyType || '');
-  if (!shots.whole.length && !shots.plan.length) return 'none';
   const up = async (u: string): Promise<string> => {
     const r = await fetch(u); if (!r.ok) throw new Error(`사진 ${r.status}`);
     return (await saveSitePhoto(a.id, uid, await r.blob())).photoId;
   };
+  if (!shots.whole.length && !shots.plan.length) {
+    /* 스토리지 보관본을 못 읽을 때 — 도면이 없는 물건만 도면을 대법원 상세에서 받아 평면도 칸에 더한다(2027-01-02 사용자
+       '경서동 도면이 안 들어간 것들 넣어줘 · 사진은 필요 없고 도면 · 법원 사이트 접속해서 받아도 괜찮아').
+       건물 사진은 그대로 둔다. 도면이 법원에도 없으면 물어본 시각만 적고 7일 안엔 다시 묻지 않는다 */
+    if (cp.plan || fp.length || a.floorPlanUrl) return 'none';
+    if (cp.planAsk && Date.now() - Number(cp.planAsk) < 7 * 864e5) return 'none';
+    const live = await courtKeptShotsFor(a.courtName, a.caseNumber, a.propertyNumber, a.propertyType || '', true);
+    const got: string[] = [];
+    for (const u of live.plan) { try { got.push(await up(u)); } catch { /* 한 장 못 받으면 넘김 */ } }
+    if (!got.length) { await save({ ...a, courtPics: { ...cp, planAsk: Date.now() } }); return 'none'; }
+    await save({ ...a, floorPlanUrls: [...fp, ...got], courtPics: { ...cp, plan: true, v: 2, planAsk: Date.now() } });
+    return 'done';
+  }
   const newExt: string[] = []; const newPlan: string[] = [];
   for (const u of shots.whole) newExt.push(await up(u));
   for (const u of shots.plan) newPlan.push(await up(u));
